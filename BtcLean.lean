@@ -163,3 +163,5 @@ import BtcLean.Consensus.Pow.DifficultyContext
 import BtcLean.Consensus.HeaderChain.Params
 import BtcLean.Consensus.HeaderChain.Rule
 import BtcLean.Consensus.HeaderChain.Valid
+import BtcLean.Consensus.ForkChoice
+import BtcLean.Consensus.HeaderChain.ForkChoice
