@@ -106,6 +106,27 @@ proves a chain's work stays below `2 ^ 256`, so a fork-choice leaf that uses
 Core's wrapped value must state that bound; `Consensus/HeaderChain/Valid.lean`
 states it as a hypothesis and shows that no unconditional bound exists.
 
+### `BtcLean.Consensus.Pow.EquivalentTime`
+
+`PowParams.blockProofEquivalentTime` is `GetBlockProofEquivalentTime`
+(`src/chain.cpp:146-160`): the difference of two `nChainWork` values times
+the target spacing, modulo `2 ^ 256`, divided by the tip's block proof,
+signed, and saturated at `INT64_MAX` when the quotient needs more than 63
+bits. Division by a zero proof, where Core throws, returns `none`.
+
+Checked claims:
+
+- `PowParams.blockProofEquivalentTime_of_mul`: on a chain whose blocks all
+  carry bits with positive work `w`, the equivalent time between the entries
+  with work `a * w` and `c * w` is `(a - c)` times the spacing, when the
+  product does not wrap and the result fits in 63 bits.
+
+Why it matters: Core uses it only to decide whether `assumevalid` may skip
+script checks (`src/validation.cpp:2483`) and whether a stale block may be
+served to a peer (`src/net_processing.cpp:2034`). Neither changes which
+chain is valid, so it sits beside the consensus rules rather than in them;
+it is here so that Core's `GetBlockProofEquivalentTime_test` runs.
+
 ### `BtcLean.Consensus.Pow.Retarget`
 
 `PowParams.getNextWorkRequired`, `calculateNextWorkRequired` and
@@ -187,8 +208,9 @@ its hash meets it.
 ## Evidence
 
 `Tests/Pow.lean` checks every `SetCompact`/`GetCompact` case of Core's
-`bignum_SetCompact`, every case of `pow_tests.cpp` except
-`GetBlockProofEquivalentTime_test` and the non-mainnet sanity checks, the
+`bignum_SetCompact`, every case of `pow_tests.cpp` except the non-mainnet
+sanity checks (`GetBlockProofEquivalentTime_test` runs with its 1000 random
+index triples replaced by a fixed generator's), the
 genesis and block 170 headers under the proof-of-work rule, and the
 retargets at heights 32256 and 870912 from their real 80-byte headers. The
 heights of those headers are not authenticated.

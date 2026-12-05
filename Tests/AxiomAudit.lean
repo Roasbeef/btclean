@@ -1391,6 +1391,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.Pow.workOfTarget_antitone
 #assert_axioms BtcLean.Consensus.Pow.chainWork_append
 #assert_axioms BtcLean.Consensus.Pow.coreChainWork_eq
+#assert_axioms BtcLean.Consensus.PowParams.blockProofEquivalentTime_of_mul
 #assert_axioms BtcLean.Consensus.PowParams.clampedTimespan_mem
 #assert_axioms BtcLean.Consensus.PowParams.getNextWorkRequired_of_not_boundary
 #assert_axioms BtcLean.Consensus.PowParams.getNextWorkRequired_of_boundary

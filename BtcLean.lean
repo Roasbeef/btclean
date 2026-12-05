@@ -167,6 +167,7 @@ import BtcLean.Consensus.Pow.Compact
 import BtcLean.Consensus.Pow.Params
 import BtcLean.Consensus.Pow.CheckProofOfWork
 import BtcLean.Consensus.Pow.Work
+import BtcLean.Consensus.Pow.EquivalentTime
 import BtcLean.Consensus.Pow.Retarget
 import BtcLean.Consensus.Pow.DifficultyContext
 import BtcLean.Consensus.HeaderChain.Params

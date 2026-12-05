@@ -1,4 +1,5 @@
 import BtcLean.Consensus.Pow.Work
+import BtcLean.Consensus.Pow.EquivalentTime
 import BtcLean.Consensus.Pow.DifficultyContext
 import Tests.GoldenVectors
 /-!
@@ -9,10 +10,11 @@ import Tests.GoldenVectors
 
   The Core cases are every `SetCompact`/`GetCompact` check of
   `bignum_SetCompact` (`src/test/arith_uint256_tests.cpp:419-545`), and every
-  case of `src/test/pow_tests.cpp` except `GetBlockProofEquivalentTime_test`
-  (that function is not transcribed; it serves sync heuristics, not header
-  validity) and the sanity checks of the non-mainnet chains (only the mainnet
-  parameters are defined). Each guard cites its Core test.
+  case of `src/test/pow_tests.cpp` except the sanity checks of the non-mainnet
+  chains (only the mainnet parameters are defined).
+  `GetBlockProofEquivalentTime_test` draws its 1000 index triples at random;
+  here they come from a fixed linear congruential generator, so the check
+  is the same on every run. Each guard cites its Core test.
 
   The real headers are the genesis and block 170 headers already in
   `Tests/GoldenVectors.lean`, and two retargets: height 32256, the first
@@ -139,6 +141,43 @@ def hashOfNat (n : Nat) : Hash256 :=
 #guard blockProof 0x1d00ffff == 0x100010001
 #guard blockProof 0x1d00ffff == workOfTarget (setCompact 0x1d00ffff)
 #guard blockProof 0 == 0 && blockProof 0x04923456 == 0 && blockProof 0xff123456 == 0
+
+/-! ## `GetBlockProofEquivalentTime_test` (`pow_tests.cpp:137-157`) -/
+
+/-- The time of block `i` of Core's synthetic chain: `1269211443 + i * 600`. -/
+def equivalentTimeBlockTime (i : Nat) : UInt32 :=
+  UInt32.ofNat (1269211443 + i * PowParams.mainnet.targetSpacing)
+
+/-- The `nChainWork` of the 10000 blocks of Core's synthetic chain, all with
+bits `0x207fffff`: block `i` holds the work of block `i - 1` plus that
+block's proof, and block 0 holds zero, as the test assigns it. -/
+def equivalentTimeChainWork : Array Nat :=
+  (List.range 9999).foldl (fun works _ => works.push (works.back! + blockProof 0x207fffff)) #[0]
+
+/-- The index triples standing in for Core's 1000 `InsecureRandRange(10000)`
+draws: a 64-bit linear congruential generator (Knuth's MMIX constants) from
+seed 1, each index the high 32 bits of a state modulo 10000. The draws are
+fixed so the check is reproducible; Core's are random per run. -/
+def equivalentTimeIndices : List (Nat × Nat × Nat) :=
+  let step (x : Nat) : Nat := (6364136223846793005 * x + 1442695040888963407) % 2 ^ 64
+  let index (x : Nat) : Nat := x / 2 ^ 32 % 10000
+  ((List.range 1000).foldl (fun (acc : List (Nat × Nat × Nat) × Nat) _ =>
+    let x₁ := step acc.2
+    let x₂ := step x₁
+    let x₃ := step x₂
+    ((index x₁, index x₂, index x₃) :: acc.1, x₃)) ([], 1)).1
+
+-- The synthetic chain has 10000 blocks and each block adds work 2.
+#guard equivalentTimeChainWork.size == 10000 && blockProof 0x207fffff == 2
+#guard equivalentTimeIndices.length == 1000
+
+-- For each triple `(p1, p2, p3)` the equivalent time from `p2` to `p1` at the
+-- tip `p3` is the difference of their block times. The tip enters only
+-- through its bits, which are `0x207fffff` for every block.
+#guard equivalentTimeIndices.all fun (i₁, i₂, _) =>
+  PowParams.mainnet.blockProofEquivalentTime equivalentTimeChainWork[i₁]!
+    equivalentTimeChainWork[i₂]! 0x207fffff ==
+    some ((equivalentTimeBlockTime i₁).toNat - (equivalentTimeBlockTime i₂).toNat : Int)
 
 /-! ## Real headers -/
 
