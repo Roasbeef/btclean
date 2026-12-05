@@ -172,6 +172,12 @@ def withCoin (s : ChainState) (o : OutPoint) (value : UInt64) (bytes : List UInt
 
 -- Header: the previous-block hash is not the tip's.
 #guard verdict { good with header := { good.header with prevBlockHash := 0 } } == "header"
+-- Header: the time is below the median time past. Only the time changes; the
+-- test proof-of-work limit is met by the changed header's hash too, so the
+-- median-time-past rule is the part of the header rule that fails.
+#guard verdict { good with header := { good.header with time := 0 } } == "header"
+#guard testPow.proofOfWorkRule.check
+  { good.header with time := 0 }
 -- Header: version 3, below what BIP65 requires.
 #guard verdict { good with header := { good.header with version := 3 } } == "header"
 -- Stateless: the merkle root is not the transactions'.
@@ -238,5 +244,42 @@ def withCoin (s : ChainState) (o : OutPoint) (value : UInt64) (bytes : List UInt
     next.utxos.lookup ⟨(b.txs.val.headD spend).txid, 1⟩ == none
       && (next.utxos.lookup ⟨(b.txs.val.headD spend).txid, 0⟩).isSome
   | none => false
+
+/-! ## An unspendable output recreating an unspent outpoint -/
+
+/-- The test parameters with BIP30 skipped below height 1,000,000 on this
+chain: `BIP34Hash` is the hash of this chain's block 2. -/
+def skipParams : ChainParams :=
+  { testParams with bip34Hash := (ancestorHash? state.headers 2).getD 0 }
+
+/-- A spend of block 1's coinbase output whose first output is `OP_RETURN`. -/
+def recreated : Tx := tx 2 [input coin1 []] [out 0 [0x6a], out 4_900_000_000 opTrue]
+
+/-- The outpoint of `recreated`'s `OP_RETURN` output. -/
+def staleCoin : OutPoint := ⟨recreated.txid, 0⟩
+
+/-- A state whose set already holds a spendable coin at `staleCoin`, as if an
+earlier transaction with `recreated`'s txid had created it. -/
+def staleState : ChainState := withCoin state staleCoin 100_000_000 opTrue
+
+/-- Block 102: the coinbase, `recreated`, then a spend of `staleCoin`. -/
+def recreateBlock : Block :=
+  blockOn tip 102 [coinbaseAt 102 5_100_000_000, recreated,
+    tx 2 [input staleCoin []] [out 100_000_000 opTrue]]
+
+-- BIP30 is skipped for this block under `skipParams` and enforced under
+-- `testParams`.
+#guard !decide (skipParams.Bip30Enforced staleState.headers recreateBlock.header)
+#guard verdict (s := staleState) recreateBlock == "bad-txns-BIP30"
+-- Core's `AddCoin` drops the `OP_RETURN` output before its overwrite test and
+-- keeps the old coin, so the later spend reads the spendable coin and the
+-- block connects, as it does in Core.
+#guard match connectBlockVerdict testPow skipParams staleState recreateBlock with
+  | .ok next => next.utxos.lookup staleCoin == none
+  | .error _ => false
+-- The tree's running set replaces the coin with the `OP_RETURN` output, so
+-- the script rule over that set rejects the same block.
+#guard !(Script.connectBlockScriptsUtxoRule skipParams.scriptFlags 102).check
+  (staleState.utxos, recreateBlock)
 
 end Tests.ConnectBlock

@@ -5,6 +5,7 @@ import BtcLean.Consensus.CoinbaseHeight
 import BtcLean.Consensus.BlockFinality
 import BtcLean.Consensus.Bip30
 import BtcLean.Consensus.BlockInputs
+import BtcLean.Consensus.BlockCoreView
 import BtcLean.Consensus.SequenceLocks
 import BtcLean.Consensus.BlockSigOpsConnect
 import BtcLean.Consensus.Rule.Composition
@@ -153,14 +154,15 @@ namespace BtcLean.Consensus
 open BtcLean.Consensus.Pow
 
 /-- What the rules of a block read: the chain state, the block, and the coin
-lists `UtxoSet.blockSpentCoins?` computes for the block from the state's coin
-set, computed once. -/
+lists `UtxoSet.blockSpentCoinsCore?` computes for the block from the state's
+coin set through Core's running view, computed once. -/
 abbrev ConnectInput := ChainState × Block × Option (List (List Coin))
 
 /-- The input the rules of `b` on `s` read, with the coin lists computed from
-the state's coin set at the state's next height. -/
+the state's coin set at the state's next height through Core's running
+view. -/
 def connectInput (s : ChainState) (b : Block) : ConnectInput :=
-  (s, b, s.utxos.blockSpentCoins? s.height b.txs.val)
+  (s, b, s.utxos.blockSpentCoinsCore? s.height b.txs.val)
 
 /-- A rule over (state, block) as a rule over the connect input. -/
 def Rule.onBlock {α : Type*} (rule : Rule α) (project : ChainState × Block → α) :
@@ -189,8 +191,8 @@ def Rule.onCoins {α : Type*} (family : ChainState → Rule (List (List Coin) ×
     cases input.2.2 <;> simp [(family input.1).check_iff]
 
 /-- The BIP68 rule over (height, previous headers tip-first, UTXO set before
-the block, block): the coin lists computed from the set with
-`UtxoSet.blockSpentCoins?` exist and `sequenceLocksRule` holds on them. -/
+the block, block), over the tree's running set: the coin lists computed from
+the set with `UtxoSet.blockSpentCoins?` exist and `sequenceLocksRule` holds on them. -/
 def sequenceLocksUtxoRule (params : ChainParams) :
     Rule (Nat × List BlockHeader × UtxoSet × Block) where
   Holds input := ∃ spentCoins ∈ input.2.2.1.blockSpentCoins? input.1 input.2.2.2.txs.val,
@@ -212,7 +214,8 @@ abbrev headerParams (pow : PowParams) (params : ChainParams) : HeaderChainParams
 proof-of-work parameters `pow` and the chain parameters `params`: every rule
 Bitcoin Core v28.0 enforces when it accepts and connects a block, each at the
 height `s.height`, with the previous headers `s.headers` and Core's coin set
-`s.utxos`. -/
+`s.utxos`. The rules that read the coins a transaction spends read them from
+Core's running view inside the block, `UtxoSet.blockSpentCoinsCore?`. -/
 structure BlockConnects (pow : PowParams) (params : ChainParams) (s : ChainState) (b : Block) :
     Prop where
   /-- `AcceptBlockHeader`: the header extends the tip, its proof of work
@@ -232,23 +235,30 @@ structure BlockConnects (pow : PowParams) (params : ChainParams) (s : ChainState
   /-- `bad-txns-BIP30`: where enforced, no output overwrites a coin of the
   set before the block. -/
   bip30 : (bip30Rule params).Holds (s.headers, s.utxos, b)
-  /-- `CheckTxInputs` on every non-coinbase transaction: inputs present and
-  mature, values in range, inputs covering outputs, fee in range. -/
-  inputs : (blockInputsRule s.height).Holds (s.utxos, b)
-  /-- `bad-txns-accumulated-fee-outofrange`: the fee sum is in range. -/
-  fees : (blockFeesUtxoRule s.height).Holds (s.utxos, b)
-  /-- `bad-txns-nonfinal` (BIP68): every non-coinbase transaction passes
-  `SequenceLocks`. -/
-  sequenceLocks : (sequenceLocksUtxoRule params).Holds (s.height, s.headers, s.utxos, b)
-  /-- `bad-blk-sigops`: the signature-operation cost under the block's flags
-  is at most 80,000. -/
-  sigOpCost : (connectBlockSigOpCostUtxoRule params.scriptFlags s.height).Holds (s.utxos, b)
-  /-- `CheckInputScripts`: every input of every non-coinbase transaction
-  passes `scriptCheck` under the block's flags. -/
-  scripts : (Script.connectBlockScriptsUtxoRule params.scriptFlags s.height).Holds (s.utxos, b)
-  /-- `bad-cb-amount`: the coinbase pays at most the fees plus the
-  subsidy. -/
-  coinbaseAmount : (coinbaseAmountUtxoRule params s.height).Holds (s.utxos, b)
+  /-- `CheckTxInputs` on every non-coinbase transaction, against Core's
+  running view: inputs present and mature, values in range, inputs covering
+  outputs, fee in range. -/
+  inputs : (blockInputsCoreRule s.height).Holds (s.utxos, b)
+  /-- `bad-txns-accumulated-fee-outofrange`: Core's coin lists exist and the
+  fee sum is in range. -/
+  fees : ∃ spentCoins ∈ s.utxos.blockSpentCoinsCore? s.height b.txs.val,
+    blockFeesRule.Holds (spentCoins, b.txs.val)
+  /-- `bad-txns-nonfinal` (BIP68): Core's coin lists exist and every
+  non-coinbase transaction passes `SequenceLocks`. -/
+  sequenceLocks : ∃ spentCoins ∈ s.utxos.blockSpentCoinsCore? s.height b.txs.val,
+    (sequenceLocksRule params).Holds (s.height, s.headers, b, spentCoins)
+  /-- `bad-blk-sigops`: Core's coin lists exist and the signature-operation
+  cost under the block's flags is at most 80,000. -/
+  sigOpCost : ∃ spentCoins ∈ s.utxos.blockSpentCoinsCore? s.height b.txs.val,
+    (connectBlockSigOpCostRule params.scriptFlags s.height).Holds (spentCoins, b)
+  /-- `CheckInputScripts`: Core's coin lists exist and every input of every
+  non-coinbase transaction passes `scriptCheck` under the block's flags. -/
+  scripts : ∃ spentCoins ∈ s.utxos.blockSpentCoinsCore? s.height b.txs.val,
+    (Script.connectBlockScriptsRule params.scriptFlags s.height).Holds (spentCoins, b)
+  /-- `bad-cb-amount`: Core's coin lists exist and the coinbase pays at most
+  the fees plus the subsidy. -/
+  coinbaseAmount : ∃ spentCoins ∈ s.utxos.blockSpentCoinsCore? s.height b.txs.val,
+    (coinbaseAmountRule params s.height).Holds (spentCoins, b)
 
 /-- The rules of `BlockConnects` over the connect input, each with a name, in
 Core's order: header, `CheckBlock`, `ContextualCheckBlock`, `ConnectBlock`.
@@ -265,7 +275,7 @@ def blockConnectsRules (pow : PowParams) (params : ChainParams) :
       fun input => (input.1.height, input.1.headers, input.2)),
     ("bad-txns-BIP30", Rule.onBlock (bip30Rule params)
       fun input => (input.1.headers, input.1.utxos, input.2)),
-    ("inputs", Rule.onBlockAt (fun s => blockInputsRule s.height)
+    ("inputs", Rule.onBlockAt (fun s => blockInputsCoreRule s.height)
       fun input => (input.1.utxos, input.2)),
     ("bad-txns-accumulated-fee-outofrange", Rule.onCoins (fun _ => blockFeesRule)
       fun input => input.2.txs.val),
@@ -372,20 +382,21 @@ theorem connectBlockVerdict_eq_error {pow : PowParams} {params : ChainParams} {s
   · cases h
 
 /-- In a block that connects, every coin a non-coinbase transaction spends,
-as `UtxoSet.blockSpentCoins?` computes it from the state's coin set, has a
-spendable scriptPubKey: the script rule rejects any spend of an unspendable
-one. -/
+as `UtxoSet.blockSpentCoinsCore?` computes it from the state's coin set, has
+a spendable scriptPubKey: the script rule rejects any spend of an
+unspendable one. -/
 theorem BlockConnects.spentCoins_spendable {pow : PowParams} {params : ChainParams}
     {s : ChainState} {b : Block} (h : BlockConnects pow params s b)
     {spentCoins : List (List Coin)}
-    (hcoins : s.utxos.blockSpentCoins? s.height b.txs.val = some spentCoins) :
+    (hcoins : s.utxos.blockSpentCoinsCore? s.height b.txs.val = some spentCoins) :
     ∀ coins tx, (coins, tx) ∈ spentCoins.zip b.txs.val → ¬ tx.Coinbase →
       ∀ coin ∈ coins, coin.isSpendable = true := by
   intro coins tx hmem hcb coin hcoin
-  have hscripts := (Script.connectBlockScriptsUtxoRule_holds_iff_of_eq_some _ _ hcoins).mp
-    h.scripts
+  obtain ⟨found, hfound, hscripts⟩ := h.scripts
+  rw [hcoins, Option.mem_def, Option.some.injEq] at hfound
+  subst hfound
   obtain ⟨-, hpass⟩ := (Script.connectBlockScriptsRule_holds_iff _ _ _ _).mp hscripts
-  obtain ⟨-, haligned⟩ := spentCoinsAligned_of_blockSpentCoins? hcoins
+  obtain ⟨-, haligned⟩ := spentCoinsAligned_of_blockSpentCoinsCore? hcoins
   have hlen : coins.length = tx.body.inputs.val.length := by
     have hswap : (tx, coins) ∈ b.txs.val.zip spentCoins := by
       rw [← List.zip_swap]
@@ -402,16 +413,16 @@ theorem BlockConnects.spentCoins_spendable {pow : PowParams} {params : ChainPara
       at hcheck
     exact absurd hcheck Bool.false_ne_true
 
-/-- A block that connects satisfies the premises of the supply bound at the
-state's height: the coin lists exist, only the first transaction is
+/-- A block that connects satisfies the premises of the supply bound under
+Core's fold at the state's height: Core's coin lists exist, only the first transaction is
 coinbase-shaped, every transaction's spent outpoints are distinct, every
 other transaction's coins cover its outputs, and the coinbase amount rule
 holds. -/
 theorem BlockConnects.supplyPremises {pow : PowParams} {params : ChainParams} {s : ChainState}
     {b : Block} (h : BlockConnects pow params s b) :
-    BlockSupplyPremises params s.height s.utxos b := by
+    BlockSupplyPremisesCore params s.height s.utxos b := by
   obtain ⟨spentCoins, hmem, hamount⟩ := h.coinbaseAmount
-  have hcoins : s.utxos.blockSpentCoins? s.height b.txs.val = some spentCoins := hmem
+  have hcoins : s.utxos.blockSpentCoinsCore? s.height b.txs.val = some spentCoins := hmem
   have hstateless := (Block.statelessChecks_iff _ _ _).mp
     ((blockStatelessRule_check_iff _ _ _).mp (((blockStatelessRule _).check_iff _).mpr h.stateless))
   obtain ⟨-, -, ⟨coinbase, rest, htxs, hcb, hrest⟩, -⟩ := hstateless
@@ -429,6 +440,30 @@ theorem BlockConnects.supplyPremises {pow : PowParams} {params : ChainParams} {s
         simp [hinputs]
       · exact hshape.elim
     · exact (hrest tx htx).allInputOutpointsDistinct
-  · exact BlockInputsValid.valueOut_le h.inputs hcoins
+  · exact BlockInputsValidCore.valueOut_le h.inputs hcoins
+
+/-- The total value of the coin set after a block that connects is at most
+the total before it plus the subsidy at the state's height. -/
+theorem BlockConnects.totalValue_successor_le {pow : PowParams} {params : ChainParams}
+    {s : ChainState} {b : Block} (h : BlockConnects pow params s b) :
+    (s.successor b).utxos.totalValue
+      ≤ s.utxos.totalValue + blockSubsidy params.subsidyHalvingInterval s.height :=
+  UtxoSet.totalValue_applyTxsCore_le_of_supplyPremisesCore h.supplyPremises
+
+/-- In a block that connects onto a state whose coin set holds only
+spendable coins, when every transaction has at most `2 ^ 32` outputs and
+creates no outpoint the tree's running set holds after its spends, the
+tree's computation `UtxoSet.blockSpentCoins?` gives the same coin lists as
+Core's running view, which the rules read. -/
+theorem BlockConnects.blockSpentCoins?_eq_core {pow : PowParams} {params : ChainParams}
+    {s : ChainState} {b : Block} (h : BlockConnects pow params s b)
+    (hspendable : UtxoSet.FilteredOf s.utxos s.utxos)
+    (hfresh : ∀ i (hi : i < b.txs.val.length), b.txs.val[i].body.outputs.val.length ≤ 2 ^ 32 ∧
+      ∀ o ∈ b.txs.val[i].body.creates.map Prod.fst,
+        o ∉ (s.utxos.applyTxs s.height (b.txs.val.take i)).spend b.txs.val[i].body.spends) :
+    ∃ spentCoins, s.utxos.blockSpentCoinsCore? s.height b.txs.val = some spentCoins ∧
+      s.utxos.blockSpentCoins? s.height b.txs.val = some spentCoins := by
+  obtain ⟨spentCoins, hcoins, -⟩ := h.scripts
+  exact ⟨spentCoins, hcoins, hspendable.blockSpentCoins?_of_core hfresh hcoins⟩
 
 end BtcLean.Consensus
