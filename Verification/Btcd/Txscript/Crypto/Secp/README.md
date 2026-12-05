@@ -149,7 +149,7 @@ own model check rejects nothing else. Left without a body:
 | --- | --- | --- |
 | `FieldVal.String`, `ModNScalar.String`, `hexToFieldVal`, `hexToModNScalar` | `encoding/hex` | not on a verify path; the `endo*` constants become package state |
 | `inverseCandidate` | `math/big` | assumed only to return 32 bytes (finding 35) |
-| package initialisation (`initialize'`) | the generator never translates package initialisation | the `endo*` constants are package state; the zero values of `s256BytePointsOnce` and `s256BytePointsData` are what connecting the table proof to `s256BytePoints` would assume (finding 41) |
+| package initialisation (`initialize'`) | the generator never translates package initialisation | the `endo*` constants are package state; the state of `s256BytePointsOnce` is the precondition `BytePointsOnce` of `wpScalarBaseMultNonConst`, derived from the zero-valued `Once` by `bytePointsOnce_init` (finding 41) |
 
 ### Patched dcrd
 
@@ -164,7 +164,7 @@ btcd fork builds against the Roasbeef/dcrd fork (branch `secp256k1-goose`, at
 | `FieldVal.Set`, `ModNScalar.Set` copy through a local (`v := *val; *f = v`) | `*f = *val`, a struct copy between two memory places | translated; proved from their bodies (`wpFieldSet`, `wpScalarSet`, [Copy.lean](Copy.lean)), no longer contracts |
 | `ModNScalar.InverseValNonConst` takes a candidate from `inverseCandidate` (`math/big.Int.ModInverse`, as before), keeps it when `w·a = 1` (`inverseValChecked`), and otherwise computes `a^(n-2)` (`inverseFermat`, every `Mul2` into a temporary); the same result for every input, 0 included | `math/big.Int.ModInverse`, unchecked | `inverseValChecked` and `inverseFermat` translated and proved (`wpInverseValNonConst`, [ScalarInverse.lean](ScalarInverse.lean)); `inverseCandidate` untranslated, assumed only to return 32 bytes (`InverseCandidateContract`) |
 | `G` and `n` as a field value are built by `makeJacobianG()` and `makeOrderAsFieldVal()` from the bytes of `Gx`, `Gy` and `n`, where they are used (`61b34b6d`; `af55f957` first set the package variables `jacobianG` and `ecdsa.orderAsFieldVal` with them) | package variables set by called function literals over the `math/big` curve parameters | both functions proved from their bodies (`wpMakeJacobianG`, `wpMakeOrderAsFieldVal`, [Init.lean](Init.lean)); no package variable left to assume |
-| the byte-point table is computed on first use by `computeBytePoints` (`computeWindow`, `windowToAffine`) under the same `sync.Once` (`0331d2c0`); the old constant stays in a test file, and the computed table is compared with it entry for entry | a base64, zlib-compressed string constant decoded on first use | translated; the table is proved relative to `AddNonConst` and the field contracts (`wpComputeBytePoints`, [Table.lean](Table.lean)) |
+| the byte-point table is computed on first use by `computeBytePoints` (`computeWindow`, `windowToAffine`) under the same `sync.Once` (`0331d2c0`); the old constant stays in a test file, and the computed table is compared with it entry for entry | a base64, zlib-compressed string constant decoded on first use | translated; the table is proved relative to `AddNonConst` and the field contracts (`wpComputeBytePoints`, [Table.lean](Table.lean)), and `ScalarBaseMultNonConst` from the table (`wpScalarBaseMultNonConst`, [BaseMult.lean](BaseMult.lean)) |
 
 A type's `TypeAssumptions` lists its whole method set, including methods in
 files that are not translated (`PublicKey.ToECDSA` names `crypto/ecdsa`);
@@ -207,11 +207,14 @@ since `p < 2n`), `smul_onCurve` (from `CurveFacts`).
   `SetByteSlice`, `IsZero`, `Mul2`, `PutBytes`; and `inverseCandidate`
   returns some 32 bytes (`InverseCandidateContract`, the one assumption about
   the `math/big` helper; `InverseValNonConst` is proved);
-* `SecpGroup`: `ScalarBaseMultNonConst` represents `k⋅G`,
+* `SecpGroup`: `ScalarBaseMultNonConst` represents `k⋅G` (proved from the
+  table by `wpScalarBaseMultNonConst` under a precondition the verifiers do
+  not yet supply, see [Precomputed table](#status)),
   `ScalarMultNonConst` represents `k⋅Q` for an affine `Q` on the curve,
   `AddNonConst` represents `P₁ + P₂` for points on the curve (`JacRep`:
-  normalized coordinates; `Z = 0` for the point at infinity, else `Z`
-  invertible with `X ≡ x·Z²`, `Y ≡ y·Z³`);
+  normalized coordinates; the point at infinity when Go's test
+  `(X = 0 ∧ Y = 0) ∨ Z = 0` holds, else `Z` invertible with `X ≡ x·Z²`,
+  `Y ≡ y·Z³`);
 * `ParsePubKeyContract`: `secp256k1.ParsePubKey` returns a key representing
   the `parseSec1` point, or a non-nil error;
 * no package state: `Signature.Verify` builds `n` as a field value with
@@ -334,13 +337,35 @@ The group facts are `smul_add`, `smul_one` and `smul_mul` of
 `BtcLean/Crypto/Secp256k1/GroupLaw.lean`; no multiple in the table is the
 point at infinity because it is positive and below `n`
 (`window_ne_infinity`, through `smul_generator_eq_infinity_iff`). The theorem
-is not yet connected to the verify path: `ScalarBaseMultNonConst` is still
-`SecpGroup.scalarBaseMult`. Connecting it needs (1) `s256BytePoints`'s
-`sync.Once` (Perennial proves `Once.Do` from `isOnce`, which needs the zero
-values the untranslated package initialisation leaves) and (2) a contract for
-`AddNonConst(result, pt, result)` with the result aliasing the first argument
-and for entry 0 read as the point at infinity, neither covered by
-`AddNonConstContract` (finding 41).
+feeds `ScalarBaseMultNonConst` ([BaseMult.lean](BaseMult.lean)):
+
+| Go | Theorem | Result |
+| --- | --- | --- |
+| `ScalarBaseMultNonConst(k, r)`, through `scalarBaseMultNonConst` of `curve_precompute.go` (the normal build; the `tinygo` build's slow path is not proved) | `wpScalarBaseMultNonConst`, `wpScalarBaseMultNonConstPrecompute` | `r` represents `k⋅G`, given `BytePointsOnce` |
+| `scalarBaseMultNonConstFast(k, r)` | `wpScalarBaseMultNonConstFast` | the loop adds entry `kb[i]` of window `i`; the result represents `partialSum bs i ⋅ G` (`tableEntry_jacRep`, `partialSum_succ`), `k⋅G` after 32 bytes |
+| `s256BytePoints()`, `loadBytePoints()` | `wpS256BytePoints`, `wpLoadBytePoints` | a pointer to a read-only table in `TableRep`, from Perennial's `sync.Once.Do` (`wpOnceDo`) |
+| `FieldVal.Zero`, `ModNScalar.Bytes` | `wpFieldZero`, `wpScalarBytes` | the zero value; the 32 big-endian bytes of the scalar |
+
+What `wpScalarBaseMultNonConst` assumes beyond the table's hypotheses:
+`BytePointsOnce`, an in-logic, persistent precondition (Perennial's
+`isPkgInit` of `sync` and the `isOnce` invariant of `s256BytePointsOnce`;
+`bytePointsOnce_init` derives it from the zero-valued `Once` and ownership
+of `s256BytePointsData`, whose initial value does not matter);
+`AddNonConstInPlaceContract`, a strengthened assumption about `AddNonConst`
+for the aliased call `AddNonConst(result, pt, result)` (each helper reads a
+coordinate of `p1` before writing that coordinate of `result`; dcrd's
+`EquivalentNonConst` makes the same call); `ScalarPutBytesUncheckedContract`
+for the write `ModNScalar.Bytes` makes; `sync.Assumptions` and the
+`FuncUnfold`s of the five functions. Entry 0 of a window, `X = Y = 0`,
+`Z = 1`, is the point at infinity under `JacRep`, which since this proof
+uses Go's infinity test instead of `Z = 0`: the fast path returns that
+encoding for `k = 0`, so `ScalarBaseMultContract` with `Z = 0` did not hold
+of the code at `k = 0`. The verifiers still use the field
+`SecpGroup.scalarBaseMult`: their triples are closed and have no
+precondition that could carry `BytePointsOnce`, so connecting the theorem
+needs that resource threaded through `wpVerify`, `wpSchnorrVerifyInner`,
+`wpTaprootOutputKeyFromTweak` and the leaf contracts above them, and the two
+new contracts made fields (finding 41).
 
 ## Plan
 
@@ -354,6 +379,8 @@ and for entry 0 read as the point at infinity, neither covered by
 3. **Group law and scalar multiplication.** Jacobian addition and doubling
    against `Point.add`/`Point.double`, the windowed and GLV scalar
    multiplications against `Point.smul`. The precomputed table is proved
-   relative to `AddNonConst` (`wpComputeBytePoints`); the lookups in
-   `scalarBaseMultNonConstFast` and the `sync.Once` behind `s256BytePoints`
-   are what remains between it and `ScalarBaseMultContract`.
+   relative to `AddNonConst` (`wpComputeBytePoints`), and
+   `ScalarBaseMultNonConst` from it (`wpScalarBaseMultNonConst`, given the
+   `sync.Once` state as a precondition and the aliased `AddNonConst` call);
+   what remains is to supply that precondition to the verifiers so that
+   `ScalarBaseMultContract` stops being a field.

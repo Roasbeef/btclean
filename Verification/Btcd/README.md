@@ -281,7 +281,11 @@ a field of the structure `ExecHyps`
   structures `SecpEcdsaHyps` (the translated secp256k1/v4 and btcec code
   under `ECDSAVerifyRS` and `ECDSAPubKeyParses`, contracts for its field,
   scalar and group operations (the scalar inverse is proved; only its
-  `math/big` helper is assumed, to return some 32 bytes, finding 35), the
+  `math/big` helper is assumed, to return some 32 bytes, finding 35; the
+  group contract for `ScalarBaseMultNonConst` is still a field, although
+  `wpScalarBaseMultNonConst` proves the same statement from the byte-point
+  table given the package state of its `sync.Once` as a precondition and a
+  contract for the aliased `AddNonConst` call, finding 41), the
   key parser as `parseSec1`; no package variable since the dcrd fork
   builds `n` as a field value where `Verify` uses it, finding 40), `SecpSchnorrHyps` (btcec's
   schnorr code under `SchnorrPubKeyParse`, `SchnorrSignatureParse` and
