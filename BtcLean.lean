@@ -65,6 +65,7 @@ import BtcLean.Block.Commitment
 import BtcLean.Block.WitnessCommitment
 import BtcLean.Block.BlockHash
 import BtcLean.Block.Chain
+import BtcLean.Block.Weight
 import BtcLean.Consensus.Limits
 import BtcLean.Consensus.Rule
 import BtcLean.Consensus.Activation.Height

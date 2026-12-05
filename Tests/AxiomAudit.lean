@@ -792,6 +792,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.blockSigOpCostRule_check_eq_false
 #assert_axioms BtcLean.Consensus.legacySigOpCountRule_check_eq_false
 
+/-! ## Block size, weight and the block rules without chain state -/
+
+#assert_axioms BtcLean.Tx.encode_body_length_le
+#assert_axioms BtcLean.Block.strippedSize_eq
+#assert_axioms BtcLean.Block.size_eq
+#assert_axioms BtcLean.Block.strippedSize_le_size
+#assert_axioms BtcLean.Block.length_le_strippedSize
+
 /-! ## Bitcoin Core's ComputeMerkleRoot -/
 
 #assert_axioms BtcLean.Impl.BitcoinCore.computeRoot_eq_root

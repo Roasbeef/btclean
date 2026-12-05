@@ -95,6 +95,34 @@ commitment preimage. Together the two commitments make a block's header
 (plus its coinbase) a binding commitment to every byte of the block, which
 is what block validity will demand of witness-carrying blocks.
 
+## Size and weight
+
+`Weight.lean` measures a block the two ways Core does
+([Bitcoin Core v28.0, `consensus/validation.h` lines
+145–156](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/validation.h#L145-L156)):
+`Block.strippedSize` is the length of the serialization without witness data
+(the header, the CompactSize count, and each transaction's `TxBody`
+encoding), `Block.size` is the length of the block codec's serialization,
+and `Block.weight` is `3 · strippedSize + size`. Both serializations come
+from the existing codecs; nothing is encoded by hand. The limits and the
+rules that compare against them are in
+[`Consensus/BlockStateless.lean`](../Consensus/README.md#block-size-coinbase-and-transaction-rules).
+
+Checked claims:
+
+- `Tx.encode_body_length_le`: a transaction's witness-free serialization is
+  at most as long as its full serialization.
+- `Block.strippedSize_eq` and `Block.size_eq`: each size is 80 header bytes,
+  the CompactSize count, and the sum of the transactions' sizes.
+- `Block.strippedSize_le_size`: the stripped size is at most the total size.
+- `Block.length_le_strippedSize`: the stripped size is at least the number of
+  transactions.
+
+Why it matters: the weight is the block's resource bound since SegWit, and
+fork choice only weighs blocks that respect it. Defining it over the
+verified codecs means the bound is stated about the same bytes the codecs
+parse.
+
 ## Block hashes and the chain
 
 `BlockHeader.hash` — the double-SHA-256 of a header's 80-byte encoding, the
