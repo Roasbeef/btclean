@@ -1,6 +1,7 @@
 import BtcLean.Consensus.Header.HeaderContext
 import BtcLean.Consensus.Rule.Composition
 import BtcLean.Consensus.Activation.ScriptFlags
+import BtcLean.Consensus.ChainParams
 /-!
   # The header version rule
 
@@ -23,9 +24,10 @@ import BtcLean.Consensus.Activation.ScriptFlags
 
   `HeaderVersionParams.mainnet` holds `CMainParams`' values
   (`src/kernel/chainparams.cpp:92-95`): BIP34 at 227,931, BIP66 at 363,725
-  and BIP65 at 388,381. The last two are read from
-  `ScriptFlagParams.mainnet`, which already holds them for the script flags;
-  BIP34's height is written here as a literal. `HeaderVersionParams` is only
+  and BIP65 at 388,381. BIP34's height is read from
+  `ChainParams.mainnet.bip34Height`, and the last two from
+  `ScriptFlagParams.mainnet`, which already holds them for the script flags,
+  so each height is written once in the tree. `HeaderVersionParams` is only
   the three heights the rule reads, not a network parameter set: a chain
   parameters structure can build one from its own fields and pass it to
   `versionRule`. The rule trusts the height it is given; heights are not
@@ -115,10 +117,11 @@ theorem versionRule_holds_of_height_le (p : HeaderVersionParams) {ctx ctx' : Hea
   omega
 
 /-- Bitcoin Core v28.0's mainnet heights (`CMainParams`,
-`src/kernel/chainparams.cpp:92-95`). BIP66 and BIP65 are the heights
+`src/kernel/chainparams.cpp:92-95`). BIP34 is the height
+`ChainParams.mainnet` holds, and BIP66 and BIP65 are the heights
 `ScriptFlagParams.mainnet` already holds. -/
 def mainnet : HeaderVersionParams where
-  bip34Height := 227931
+  bip34Height := ChainParams.mainnet.bip34Height
   bip66Height := ScriptFlagParams.mainnet.derSigHeight
   bip65Height := ScriptFlagParams.mainnet.checkLockTimeVerifyHeight
 
@@ -126,7 +129,7 @@ def mainnet : HeaderVersionParams where
 theorem mainnet_versionRule_holds_of_lt_bip34 {ctx : HeaderContext}
     (h : ctx.height < 227931) : mainnet.versionRule.Holds ctx := by
   rw [versionRule_holds_iff]
-  simp only [mainnet, ScriptFlagParams.mainnet]
+  simp only [mainnet, ChainParams.mainnet, ScriptFlagParams.mainnet]
   omega
 
 /-- On mainnet, from height 227,931 below 363,725 a header is accepted
@@ -135,7 +138,7 @@ theorem mainnet_versionRule_holds_iff_bip34 {ctx : HeaderContext}
     (h₁ : 227931 ≤ ctx.height) (h₂ : ctx.height < 363725) :
     mainnet.versionRule.Holds ctx ↔ 2 ≤ ctx.header.signedVersion := by
   rw [versionRule_holds_iff]
-  simp only [mainnet, ScriptFlagParams.mainnet]
+  simp only [mainnet, ChainParams.mainnet, ScriptFlagParams.mainnet]
   omega
 
 /-- On mainnet, from height 363,725 below 388,381 a header is accepted
@@ -144,7 +147,7 @@ theorem mainnet_versionRule_holds_iff_bip66 {ctx : HeaderContext}
     (h₁ : 363725 ≤ ctx.height) (h₂ : ctx.height < 388381) :
     mainnet.versionRule.Holds ctx ↔ 3 ≤ ctx.header.signedVersion := by
   rw [versionRule_holds_iff]
-  simp only [mainnet, ScriptFlagParams.mainnet]
+  simp only [mainnet, ChainParams.mainnet, ScriptFlagParams.mainnet]
   omega
 
 /-- On mainnet, from height 388,381 on a header is accepted exactly when its
@@ -153,7 +156,7 @@ theorem mainnet_versionRule_holds_iff_bip65 {ctx : HeaderContext}
     (h : 388381 ≤ ctx.height) :
     mainnet.versionRule.Holds ctx ↔ 4 ≤ ctx.header.signedVersion := by
   rw [versionRule_holds_iff]
-  simp only [mainnet, ScriptFlagParams.mainnet]
+  simp only [mainnet, ChainParams.mainnet, ScriptFlagParams.mainnet]
   omega
 
 end HeaderVersionParams
