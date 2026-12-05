@@ -162,6 +162,7 @@ import BtcLean.Consensus.BlockSigOpsConnect
 import BtcLean.Consensus.BlockInputs
 import BtcLean.Script.Spend.Unspendable
 import BtcLean.Consensus.BlockUnspendable
+import BtcLean.Consensus.BlockCoreView
 import BtcLean.Consensus.Pow.Compact
 import BtcLean.Consensus.Pow.Params
 import BtcLean.Consensus.Pow.CheckProofOfWork
