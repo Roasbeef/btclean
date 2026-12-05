@@ -1,4 +1,5 @@
 import BtcLean.Crypto.Secp256k1.Field
+import BtcLean.Crypto.Secp256k1.FieldInv
 /-!
   # secp256k1 points and the group law
 
@@ -18,11 +19,13 @@ import BtcLean.Crypto.Secp256k1.Field
   `k` (most significant first). It is defined for every `k : Nat`, with
   `0 • P = O`.
 
-  Every inverse is a Fermat exponentiation, so one affine addition costs about
-  256 field squarings. That is slow next to production code but plenty for
-  running test vectors, and it keeps the specification free of projective
-  coordinates. An optimized implementation can be proved equal to this one
-  later.
+  Every inverse is a Fermat exponentiation in the specification, so one affine
+  addition costs about 256 field squarings. That keeps the specification free
+  of projective coordinates. Compiled code runs the inverse by the extended
+  Euclidean algorithm instead, through the `csimp` lemma
+  `Field.inv_eq_invEuclid` (`Secp256k1/FieldInv.lean`), which proves the two
+  inverses equal; this module imports it so that the compiled `double`, `add`
+  and `smul` use it.
 
   The group axioms are proved downstream, so this module stays executable
   and light: `Secp256k1.Weierstrass` maps points on the curve injectively to
