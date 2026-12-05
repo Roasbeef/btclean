@@ -812,6 +812,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Block.strippedSize_bound_of_weight_le
 #assert_axioms BtcLean.Block.length_bound_of_strippedSize_bound
 #assert_axioms BtcLean.Block.lengthWithinLimits_of_weight_le
+#assert_axioms BtcLean.Block.merkleChecked_iff
+#assert_axioms BtcLean.Block.merkleCommits_of_merkleChecked
+#assert_axioms BtcLean.Block.merkleCommits_and_not_merkleChecked_of_pair
+#assert_axioms BtcLean.Block.not_forall_merkleCommits_imp_merkleChecked
+#assert_axioms BtcLean.Consensus.merkleRule_check_iff
 
 /-! ## Bitcoin Core's ComputeMerkleRoot -/
 

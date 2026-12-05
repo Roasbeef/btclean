@@ -516,3 +516,37 @@ Why it matters: these are the block-wide bounds no transaction premise
 implies. With them as `Rule`s, the block's shape (one coinbase, first) and
 its size are requirements the block fold can carry with the same laws as
 the transaction premises.
+
+## The merkle rule
+
+`BlockMerkle.lean` states Core's `CheckMerkleRoot` as `Block.MerkleChecked`
+over the transcription `Impl.BitcoinCore.computeMerkleRoot`
+([Bitcoin Core v28.0, `validation.cpp` lines
+3918–3943](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L3918-L3943);
+`merkle.cpp` lines 45–73): the root over the txids is the header's
+(`bad-txnmrklroot`) and the mutated flag is clear (`bad-txns-duplicate`).
+This is the consensus condition. The existing `Block.merkleCommits` asks for
+`Merkle.Canonical` in place of the clear flag and is strictly weaker.
+
+Checked claims:
+
+- `Block.merkleChecked_iff`: Core's check holds exactly when the spec
+  `Merkle.root` of the txids is the header's root and the flag is clear.
+- `Block.merkleCommits_of_merkleChecked`: Core's check implies
+  `merkleCommits`.
+- `Block.merkleCommits_and_not_merkleChecked_of_pair` and
+  `Block.not_forall_merkleCommits_imp_merkleChecked`: a block of one
+  transaction twice satisfies `merkleCommits` and fails Core's check, so the
+  converse fails.
+- `merkleRule_check_iff`: the rule accepts exactly the blocks passing Core's
+  check.
+- Tests (`Tests/BlockMerkle.lean`): Core's `merkle_tests.cpp` block cases
+  (empty block, one transaction, repeated last transaction, left and right
+  subtrees, witness root) and the merkle part of `validation_tests.cpp`
+  `block_malleation`, including the 64-byte-transaction case as far as the
+  merkle computation. Core's random-transaction `merkle_test` is skipped.
+
+Why it matters: the merkle rule is what makes a header commit to one
+transaction list. Stating it as Core checks it, and proving the tree's
+`merkleCommits` follows, lets the binding theorems over `merkleCommits` be
+used for every block consensus accepts.

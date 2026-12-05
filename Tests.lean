@@ -1,5 +1,6 @@
 import Tests.GoldenVectors
 import Tests.BlockFixtures
+import Tests.BlockMerkle
 import Tests.Bench
 import Tests.AxiomAudit
 import Tests.ModuleAudit

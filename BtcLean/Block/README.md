@@ -44,9 +44,15 @@ structure whose byte-level meaning is already pinned down.
 
 ## The merkle commitment
 
-`Block.merkleCommits` (`Commitment.lean`) is the consensus condition tying a
-block's body to its header: a canonical txid list whose merkle root is the
-header's. The tree spec it is stated over, and its binding theorems, live in
+`Block.merkleCommits` (`Commitment.lean`) ties a block's body to its header:
+a canonical txid list whose merkle root is the header's. It is a consequence
+of the consensus condition, not the condition itself. Core's
+`CheckMerkleRoot` also rejects a block when its merkle computation finds an
+equal adjacent pair at any level, which a canonical list can still have
+(`[a, a]`); that rule is `Block.MerkleChecked` in
+[`Consensus/BlockMerkle.lean`](../Consensus/README.md#the-merkle-rule), and
+`Block.merkleCommits_of_merkleChecked` proves it implies `merkleCommits`. The
+tree spec `merkleCommits` is stated over, and its binding theorems, live in
 `../Crypto/` (see that README's `BtcLean.Merkle` section).
 
 ## The witness commitment
