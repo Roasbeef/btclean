@@ -91,9 +91,9 @@ Checked claims:
 - `ValidHeaderChain.chainWork_lt_cons`: a valid extension has strictly more
   work.
 - `coreChainWork_eq_chainWork_of_lt`, `ValidHeaderChain.length_mul_le_chainWork`:
-  Core's wrapped `nChainWork` equals `chainWork` below `2 ^ 256`; no
-  unconditional bound exists, since every header of a valid mainnet chain
-  adds at least `2 ^ 32`.
+  Core's wrapped `nChainWork` equals `chainWork` below `2 ^ 256`; no bound
+  independent of length exists, since every header of a valid mainnet chain
+  adds at least `2 ^ 32`. `WorkBound.lean` bounds the work by length.
 
 Why it matters: these are the properties fork choice and BIP113 time locks
 assume of the chain they read.
@@ -123,8 +123,56 @@ Checked claims:
   chain-work comparison.
 
 Why it matters: this is the consensus part of which chain a node follows.
-Ties, `nMinimumChainWork`, `assumevalid`, checkpoints, `invalidateblock` and
-`preciousblock` are local and are not modelled.
+Ties are broken by a node-supplied order (`PreferredWithTieBreak` in
+`Consensus/ForkChoice.lean`); `nMinimumChainWork`, `assumevalid`,
+checkpoints, `invalidateblock` and `preciousblock` are local and are not
+modelled.
+
+### `BtcLean.Consensus.HeaderChain.WorkBound`
+
+Proves that a valid mainnet header chain of at most 209,664 headers has
+work below `2 ^ 256`, so that for such chains Core's wrapped `nChainWork`
+comparison is the chain-work comparison with no further hypothesis. The
+bound comes from the retarget rule: each retarget divides the target plus
+one by at most `131076 / 2 ^ 15`, a little over 4, so a header with `k`
+retargets below it has work at most about `2 ^ 32 * 4 ^ k`. At 103
+retargets the sum stays below `2 ^ 256`; at 104 the argument gives
+nothing.
+
+Checked claims:
+
+- `Pow.blockProof_le_of_deriveTarget`, `Pow.blockProof_0x01010000`: a
+  header that passes the range check has work at most `2 ^ 255`, and target
+  1 (`0x01010000`) has exactly that work, so validity of each header alone
+  bounds only two-header chains.
+- `ValidHeaderChain.mainnet_genesis_target`,
+  `ValidHeaderChain.mainnet_target_add_one_lower`: with genesis target
+  `G = 0xffff * 2 ^ 208`, a header with `k` retargets below it has target
+  `t` with `(G + 1) * 2 ^ (15 * k) ≤ 131076 ^ k * (t + 1)`.
+- `ValidHeaderChain.mainnet_chainWork_lt`: a valid mainnet chain of at most
+  209,664 headers has work below `2 ^ 256`.
+- `ValidHeaderChain.mainnet_coreChainWork_eq`,
+  `ValidHeaderChain.mainnet_coreChainWork_lt_iff`,
+  `HeaderChainParams.mainnet_preferredHeaderChain_iff_coreChainWork`: for
+  such chains Core's wrapped work equals the chain work, the two
+  comparisons agree, and header-chain preference with either work is the
+  same.
+
+Decision (chain-work wrap): the length bound replaces the raw `2 ^ 256`
+hypothesis only for chains of at most 209,664 headers, which mainnet passed
+in 2012. The argument is close to what the rules allow: a valid chain may
+compress each period's timestamps to a quarter of its timespan, and then
+reaches `2 ^ 256` work after about 107 periods. So no consensus rule
+bounds the work of a chain as long as today's, and statements about Core's
+comparison on longer chains keep `chainWork headers < 2 ^ 256` as a
+hypothesis about the size of real chains (mainnet's work is below
+`2 ^ 100`). The bound is stated for mainnet only; with minimum difficulty
+blocks a header's bits need not follow its parent's, and the induction
+here does not cover that.
+
+Why it matters: fork choice in Core compares wrapped 256-bit sums, and this
+is the one range in which that comparison is proved to be the unbounded
+one from the validity rules alone.
 
 ## Evidence
 

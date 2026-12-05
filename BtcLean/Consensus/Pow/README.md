@@ -102,9 +102,10 @@ Checked claims:
   modulo `2 ^ 256`.
 
 Why it matters: fork choice compares chains by this sum. Nothing here
-proves a chain's work stays below `2 ^ 256`, so a fork-choice leaf that uses
-Core's wrapped value must state that bound; `Consensus/HeaderChain/Valid.lean`
-states it as a hypothesis and shows that no unconditional bound exists.
+proves a chain's work stays below `2 ^ 256`;
+`Consensus/HeaderChain/WorkBound.lean` proves it for valid mainnet chains of
+at most 209,664 headers, and beyond that a fork-choice leaf that uses Core's
+wrapped value states the bound as a hypothesis.
 
 ### `BtcLean.Consensus.Pow.EquivalentTime`
 
