@@ -1,5 +1,6 @@
 import Tests.BlockFixtures
 import Tests.BlockScriptsFixture
+import Tests.BlockRules
 import Tests.CoreCpp
 import Tests.ScriptSpend.FlagSubsets
 import Tests.SighashJson
@@ -23,9 +24,17 @@ def main : IO UInt32 := do
     "0000000000000000001c8018d9cb3b742ef25114f27563e3fc4a1902167f9893"
     block481824SigOpChecks
   let blockScripts ← Tests.BlockScriptsFixture.check
+  let stateless ← checkFixture
+    "0000000000000000001c8018d9cb3b742ef25114f27563e3fc4a1902167f9893"
+    block481824StatelessChecks
+  let sizes ← reportBlockSizes
+    "0000000000000000001c8018d9cb3b742ef25114f27563e3fc4a1902167f9893"
+  let boundaries ← Tests.BlockRules.checkBoundaries
   let sighash ← Tests.SighashJson.check
   let wycheproof ← Tests.WycheproofEcdsa.check
   let coreCpp ← Tests.CoreCpp.check
   let flagSubsets ← Tests.ScriptSpend.checkFamily
   return if ok && sigOps && blockScripts && sighash && wycheproof && coreCpp && flagSubsets then 0
     else 1
+  return if ok && sigOps && stateless && sizes && boundaries && sighash && wycheproof
+    && coreCpp && flagSubsets then 0 else 1

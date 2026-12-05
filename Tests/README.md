@@ -459,3 +459,18 @@ The pinned vectors may exercise some of these paths without naming the code
 run under `CONST_SCRIPTCODE`, and the asset dumps contain failing tapscript
 spends), but their format records only that the spend fails, so those rows
 compare a verdict and not the name. Rows 1 to 18 are what fix the names.
+
+## Block rules without chain state
+
+`Tests/BlockMerkle.lean` and `Tests/BlockRules.lean` run the block rules of
+`Consensus/BlockStateless.lean`, `BlockMerkle.lean`, `BlockWitness.lean` and
+`BlockCheck.lean`. Core has no data file for these rules, so the cases are
+transcribed from its C++ tests (`v28.0`) or built by hand:
+
+| Source | Cases | Where |
+| --- | --- | --- |
+| `merkle_tests.cpp` | `merkle_test_empty_block`, `_oneTx_block`, `_OddTxWithRepeatedLastTx_block`, `_LeftSubtreeRightSubtree`, `_BlockWitness`; `merkle_test` skipped (random transactions) | build |
+| `validation_tests.cpp` `block_malleation` | merkle part, with the 64-byte `tx3` case checked as far as the merkle computation (the witness-aware decoder rejects `tx3`'s bytes); witness part, all six steps | build |
+| hand-built | a reject case for `bad-blk-length`, `bad-cb-missing`, `bad-cb-multiple`, `bad-cb-length`, `bad-txns-vin-empty`, `bad-txns-prevout-null`, `bad-witness-nonce-size`, `bad-witness-merkle-match`, `unexpected-witness`; `GetWitnessCommitmentIndex` cases | build |
+| hand-built | weight exactly 4,000,000 and 4,000,001; stripped size exactly 1,000,000 and 1,000,001 bytes | `lake test` |
+| block 481824 fixture | the composed rule at heights 481,824 (accepted) and 481,823 (rejected), weight at most 4,000,000, size and weight printed | `lake test` |

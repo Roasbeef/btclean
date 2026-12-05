@@ -824,6 +824,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Block.witnessMalleationChecked_of_le_of_isSome
 #assert_axioms BtcLean.Block.witnessMalleationChecked_of_le_of_isNone
 #assert_axioms BtcLean.Consensus.witnessRule_check_iff
+#assert_axioms BtcLean.Consensus.blockStatelessRule_check_iff
+#assert_axioms BtcLean.Block.statelessChecks_iff
+#assert_axioms BtcLean.Block.merkleCommits_of_blockStatelessRule
 
 /-! ## Bitcoin Core's ComputeMerkleRoot -/
 

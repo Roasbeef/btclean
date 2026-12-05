@@ -123,6 +123,9 @@ Checked claims:
 - `Block.strippedSize_le_size`: the stripped size is at most the total size.
 - `Block.length_le_strippedSize`: the stripped size is at least the number of
   transactions.
+- Fixture (`lake test`): block 481824 has a stripped size of 988,519 bytes,
+  a total size of 989,323 bytes (the fixture's byte count) and a weight of
+  3,954,880, within the 4,000,000 limit.
 
 Why it matters: the weight is the block's resource bound since SegWit, and
 fork choice only weighs blocks that respect it. Defining it over the

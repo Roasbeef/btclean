@@ -511,6 +511,10 @@ Checked claims:
   the witness bytes.
 - `checkBlockRule_check_iff`: the bundle accepts exactly the blocks passing
   all five rules.
+- Tests (`Tests/BlockRules.lean`): a reject case for each string, the
+  coinbase scriptSig bounds at 1, 2, 100 and 101 bytes, exact sizes of small
+  blocks, and, under `lake test`, blocks of weight exactly 4,000,000 and
+  4,000,001 and of stripped size exactly 1,000,000 and 1,000,001 bytes.
 
 Why it matters: these are the block-wide bounds no transaction premise
 implies. With them as `Rule`s, the block's shape (one coinbase, first) and
@@ -578,7 +582,36 @@ Checked claims:
   `_of_le_of_isNone`: the rule in each of Core's three branches.
 - `witnessRule_check_iff`: the rule over (height, block) accepts exactly the
   inputs satisfying `WitnessMalleationChecked`.
+- Tests (`Tests/BlockRules.lean`): the witness part of `validation_tests.cpp`
+  `block_malleation`, and reject cases for each of the three strings,
+  including a valid commitment with witness data before activation and a
+  commitment-shaped output that is accepted before activation and rejected
+  at it.
 
 Why it matters: the witness commitment is what makes the header bind the
 witness bytes. The rule fixes when it is required, so the binding theorems
 over `witnessCommits` apply to every SegWit block consensus accepts.
+
+## The composed block rule without chain state
+
+`BlockCheck.lean` composes the merkle rule, the `CheckBlock` bundle, the
+witness rule and the weight rule into `blockStatelessRule segwitHeight :
+Rule (Nat × Block)`, in Core's order. Only the witness rule reads the
+height. The header checks, `bad-txns-nonfinal`, `bad-cb-height` and
+everything in `ConnectBlock` are not part of it.
+
+Checked claims:
+
+- `blockStatelessRule_check_iff`: the composed rule accepts (height, block)
+  exactly when the block passes Core's merkle check, the five `CheckBlock`
+  rules, the witness rule at that height, and the weight rule.
+- `Block.statelessChecks_iff`: the same, with the transaction checks as a
+  `CoinbaseWellFormed` coinbase followed by `WellFormed` transactions.
+- `Block.merkleCommits_of_blockStatelessRule`: an accepted block satisfies
+  `merkleCommits`.
+- Fixture (`lake test`): block 481824 passes the composed rule at height
+  481,824 and fails it at 481,823, where its witness data is unexpected.
+
+Why it matters: this is the part of block acceptance that reads only the
+block. The block fold adds the header, finality, BIP34 and `ConnectBlock`
+requirements to it.

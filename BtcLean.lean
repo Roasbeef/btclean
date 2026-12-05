@@ -85,6 +85,7 @@ import BtcLean.Consensus.CheckTransaction
 import BtcLean.Consensus.BlockStateless
 import BtcLean.Consensus.BlockMerkle
 import BtcLean.Consensus.BlockWitness
+import BtcLean.Consensus.BlockCheck
 import BtcLean.BitVM.BitCommitment
 import BtcLean.Impl.BitcoinCore.Merkle
 import BtcLean.Impl.Btcd.Finality

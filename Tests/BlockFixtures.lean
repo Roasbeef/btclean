@@ -121,6 +121,24 @@ def block481824SigOpChecks (b : Block) : Bool :=
   && (b.txs.val.head?.map Tx.legacySigOpCount) == some 1
   && (Consensus.legacySigOpCountRule Tx.legacySigOpCount).check b.txs.val
 
+/-- The composed block rule of `Consensus/BlockCheck.lean` on block 481824, at
+its height and with the mainnet SegWit height: Core's merkle check, the
+`CheckBlock` size, coinbase, transaction and legacy signature-operation
+rules, the witness rule and the weight rule all pass. At height 481,823 the
+same block fails, because before activation its witness data is rejected
+(`unexpected-witness`). Core's `GetWitnessCommitmentIndex` finds the
+commitment, and the bytes it compares are the recorded commitment. The
+weight is at most 4,000,000, and the total size is the fixture's byte count. -/
+def block481824StatelessChecks (b : Block) : Bool :=
+  let segwitHeight := Consensus.ScriptFlagParams.mainnet.segwitHeight
+  (Consensus.blockStatelessRule segwitHeight).check (481824, b)
+  && !(Consensus.blockStatelessRule segwitHeight).check (481823, b)
+  && !(Consensus.witnessRule segwitHeight).check (481823, b)
+  && b.witnessCommitmentIndex != -1
+  && b.coreWitnessCommitment? == b.recordedWitnessCommitment?
+  && b.weight ≤ 4_000_000
+  && b.size == (Codec.encode b).length
+
 /-- Where a fixture block is cached locally, by display hash. Gitignored. -/
 def fixturePath (blockHash : String) : System.FilePath :=
   System.FilePath.mk "Tests" / "fixtures" / s!"block-{blockHash}.bin"
@@ -163,6 +181,21 @@ def checkFixture (blockHash : String) (spot : Block → Bool) : IO Bool := do
     return true
   else
     IO.eprintln s!"block {blockHash}: FAILED (cached at {path})"
+    return false
+
+/-- Print a fixture block's stripped size, total size and weight, and check
+that its total size is the cached file's byte count. Returns `true` on
+success. -/
+def reportBlockSizes (blockHash : String) : IO Bool := do
+  let path ← fetchFixture blockHash
+  let bytes ← IO.FS.readBinFile path
+  match Codec.decode (α := Block) (byteArrayToList bytes) with
+  | some (b, []) =>
+    IO.println s!"block {blockHash}: stripped size {b.strippedSize} bytes, \
+                  size {b.size} bytes, weight {b.weight}"
+    return b.size == bytes.size
+  | _ =>
+    IO.eprintln s!"block {blockHash}: FAILED to decode (cached at {path})"
     return false
 
 end Tests.BlockFixtures
