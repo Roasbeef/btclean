@@ -60,7 +60,9 @@ import Txscript.Init.ScriptPkgs
   `Ripemd160Contract` takes `ripemd160Pkg` (the tables), the Schnorr
   signature-parse and verification contracts and
   `TaprootOutputKeyFromTweakContract` take `schnorrPkg`, and
-  `TaprootOutputKeyContract` takes `taprootTweakPkg`. A caller holding
+  `TaprootOutputKeyContract` takes `taprootTweakPkg`, and
+  `ECDSAVerifyRSContract` takes `bytePointsPkg` (the byte-point table behind
+  `ScalarBaseMultNonConst`, which `schnorrPkg` also brings). A caller holding
   `scriptPkgs` meets all of them.
 
   Conventions (as in the other Script triples): Go bytes are `w8`, the Lean
@@ -260,7 +262,7 @@ def ECDSAVerifyRSContract : Prop :=
     hash.length = 32 → r.arr.length = 32 → s.arr.length = 32 →
     1 ≤ natOfBytes (toU8 r.arr) → natOfBytes (toU8 r.arr) < groupOrder →
     1 ≤ natOfBytes (toU8 s.arr) → natOfBytes (toU8 s.arr) < groupOrder →
-    {{ (spk ↦*{dq} pubKey ∗ shash ↦*{dq} hash : IProp GF) }}
+    {{ (bytePointsPkg ∗ spk ↦*{dq} pubKey ∗ shash ↦*{dq} hash : IProp GF) }}
       (App (App (App (App (Val #(functions scriptcrypto.ECDSAVerifyRS [])) (Val #spk))
         (Val #shash)) (Val #r)) (Val #s))
     {{ RET #(ecdsaVerifyRS (toU8 pubKey) (toU8 hash) (natOfBytes (toU8 r.arr))

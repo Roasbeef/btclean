@@ -26,8 +26,10 @@ import Iris.Instances.IProp.Instance
   for a pure fact, a Hoare triple, or a proposition with no ownership in it
   (the read-only points-to of a variable of a field-less struct type, such
   as `binary.LittleEndian`, is the pure fact that its address is not null).
-  This module keeps the refutation checked, so a reviewer can point at it
-  when a closed hypothesis about owned state is proposed again.
+  This module keeps the refutation checked as lemmas a reviewer can cite
+  when a closed hypothesis about owned state is proposed again. It is not a
+  regression check: the build does not fail if such a hypothesis is
+  reintroduced elsewhere.
 
   Checked claims:
   * `iOwn_closed_false`: a closed entailment of a ghost ownership `iOwn γ v`

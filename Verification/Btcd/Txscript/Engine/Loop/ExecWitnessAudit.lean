@@ -82,7 +82,7 @@ run_cmd do
       ``Perennial.TxscriptEngine.Exec.newEngine_execute_any,
       ``Perennial.TxscriptEngine.Exec.newEngine_execute_any_scriptCheck,
       ``Perennial.TxscriptEngine.Exec.newEngine_execute_any_with,
-      ``Perennial.TxscriptEngine.Exec.spendPathInit_newEngine_execute_any,
+      ``Perennial.TxscriptEngine.Exec.spendPathInit_newEngine_execute_any_scriptCheck,
       ``Perennial.TxscriptEngine.policyOf_eq_none,
       ``Perennial.TxscriptEngine.standardVerifyFlags_eq,
       ``Perennial.TxscriptEngine.verifyFlagsOf_standard,

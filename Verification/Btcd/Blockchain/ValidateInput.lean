@@ -612,11 +612,12 @@ theorem wpValidateInput [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptIni
       intro h; exact this (hiff.mpr h)
 
 /-- **Package initialisation, then the per-input check** (the non-vacuity check on the node
-path). Under the hypotheses of `wpValidateInput`, from the package state `spendPathInit` does not
-initialise (`TxscriptInit.ExtraPkgState`) and the item, transaction, view and cache facts,
-running the translated package initialisers `TxscriptInit.spendPathInit()` returns, and
-afterwards `validateInput(it, vp, flags, sigCache)` returns `nil` exactly when `scriptCheck`
-accepts input `idx`. -/
+path). Under the hypotheses of `wpValidateInput`, from the package state the composed program
+reads and does not allocate (`TxscriptInit.ExtraPkgInit`) and the item, transaction, view and
+cache facts: the trusted initialiser of `crypto/fips140`'s `enabled` returns, then the translated
+package initialisers `TxscriptInit.spendPathInit()` return, and then
+`validateInput(it, vp, flags, sigCache)` returns `nil` exactly when `scriptCheck` accepts input
+`idx`. -/
 theorem spendPathInit_validateInput [OutPointKeyContract]
     [FuncUnfold txscript.v2.spendPathOpcodeInit [] txscript.v2.spendPathOpcodeInit.impl]
     [FuncUnfold crypto.internal.fips140.sha256.spendPathVarsInit []
@@ -639,22 +640,41 @@ theorem spendPathInit_validateInput [OutPointKeyContract]
     (hfits : TxFits tx)
     (hpol : PolicyOff flags)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
-    {{ (TxscriptInit.ExtraPkgState GF ∗ ItemRep it m sh idx ∗ TxscriptSighash.ownMsgTx m tx ∗
+    {{ (TxscriptInit.ExtraPkgInit GF ∗ ItemRep it m sh idx ∗ TxscriptSighash.ownMsgTx m tx ∗
         ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
-      (App (Val TxscriptInit.spendPathInit) (Val #()))
+      (App (Val crypto.fips140.enabled.init) (Val #()))
     {{ RET #();
-        WP (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #it))
-          (Val #vp)) (Val #flags)) (Val #sigCache))
-          {{ v, ∃ e : GoInterface, ⌜v = #e ∧ (e = interface.nil ↔
-            _root_.BtcLean.Script.scriptCheck (flagsOf flags) coins (sint.Z idx).toNat tx =
-              true)⌝ }} }} := by
-  iintro %Φ ⟨#HE, Hit, Htx, Hv, Hhc⟩ HΦ
+        WP (App (Val TxscriptInit.spendPathInit) (Val #())) {{ u,
+          WP (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #it))
+            (Val #vp)) (Val #flags)) (Val #sigCache))
+            {{ v, ∃ e : GoInterface, ⌜v = #e ∧ (e = interface.nil ↔
+              _root_.BtcLean.Script.scriptCheck (flagsOf flags) coins (sint.Z idx).toNat tx =
+                true)⌝ }} }} }} := by
+  have := H.cryptoSha.secpEcdsa.syncCode; have := H.cryptoSha.secpEcdsa.fieldVal
+  have := H.cryptoSha.secpEcdsa.modNScalar; have := H.cryptoSha.secpEcdsa.jacobianPoint
+  have := H.cryptoSha.secpEcdsa.publicKey; have := H.cryptoSha.secpEcdsa.bytePointTable
+  iintro %Φ ⟨HX, Hit, Htx, Hv, Hhc⟩ HΦ
+  unfold TxscriptInit.ExtraPkgInit TxscriptInit.BytePointsInit
+  icases HX with ⟨#Herr, %_, %_, %_, %_, %_, %_, #Hsync, Ho, Hu⟩
+  iapply wp_fupd
+  wp_apply TxscriptHash.wpFips140EnabledInit as ⟨%b, He, %Hb⟩
+  ipersist He
+  ihave #HF : iprop(TxscriptHash.Fips140EnabledInit (GF := GF)) $$ []
+  · unfold TxscriptHash.Fips140EnabledInit
+    iexists b
+    iframe He
+    ipureintro; exact Hb
+  imodintro
+  iapply HΦ
   wp_apply (TxscriptInit.wpSpendPathInit H.cryptoSha.sha256Code H.cryptoSha.sha256Generic
     H.cryptoSha.recordApproved) as %S #HG
-  ihave #Hpkg := TxscriptInit.spendPkg_intro S $$ [HG HE]
-  · iframe HG HE
-  iapply HΦ
+  imod TxscriptSecp.bytePointsOnce_init ⊤ $$ [Hsync Ho Hu] with #HO
+  · iframe Hsync Ho Hu
+  ihave #HB := TxscriptSecp.bytePointsState_intro $$ HO
+  ihave #Hpkg := TxscriptInit.spendPkg_intro S $$ []
+  · unfold TxscriptInit.ExtraPkgState
+    iframe HG HF Herr HB
   iapply (wpValidateInput H S B it m vp view coins tx idx flags sigCache sh hcoins hskip hfits
     hpol hwb) $$ [Hit Htx Hv Hhc]
   · iframe Hpkg Hit Htx Hv Hhc

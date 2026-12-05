@@ -1,4 +1,5 @@
 import Txscript.Crypto.Secp.Arith
+import Txscript.Crypto.Secp.BytePointsState
 
 /-!
   # What the ECDSA verification leaf rests on
@@ -72,6 +73,38 @@ structure SecpEcdsaHyps [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalCont
   /-- secp256k1/v4's `ecdsa.modNScalarToField` unfolds to its body. -/
   [modNScalarToField_unfold : FuncUnfold secp256k1.v4.ecdsa.modNScalarToField []
     secp256k1.v4.ecdsa.modNScalarToField.impl]
+  /-- Goose's translation of `sync` is the code that runs (Perennial's `sync.Assumptions`, for
+  the `sync.Once` behind the byte-point table). -/
+  [syncCode : sync.Assumptions]
+  /-- The type facts of the byte-point table. -/
+  [bytePointTable : secp256k1.v4.bytePointTable.TypeAssumptions]
+  /-- `ScalarBaseMultNonConst` unfolds to its body. -/
+  [scalarBaseMultNonConst_unfold : FuncUnfold secp256k1.v4.ScalarBaseMultNonConst []
+    secp256k1.v4.ScalarBaseMultNonConst.impl]
+  /-- `scalarBaseMultNonConst` (`curve_precompute.go`, the normal build) unfolds to its body. -/
+  [scalarBaseMultPrecompute_unfold : FuncUnfold secp256k1.v4.scalarBaseMultNonConst []
+    secp256k1.v4.scalarBaseMultNonConst.impl]
+  /-- `scalarBaseMultNonConstFast` unfolds to its body. -/
+  [scalarBaseMultFast_unfold : FuncUnfold secp256k1.v4.scalarBaseMultNonConstFast []
+    secp256k1.v4.scalarBaseMultNonConstFast.impl]
+  /-- `s256BytePoints` unfolds to its body. -/
+  [s256BytePoints_unfold : FuncUnfold secp256k1.v4.s256BytePoints []
+    secp256k1.v4.s256BytePoints.impl]
+  /-- `loadBytePoints` unfolds to its body. -/
+  [loadBytePoints_unfold : FuncUnfold secp256k1.v4.loadBytePoints []
+    secp256k1.v4.loadBytePoints.impl]
+  /-- `computeBytePoints` unfolds to its body. -/
+  [computeBytePoints_unfold : FuncUnfold secp256k1.v4.computeBytePoints []
+    secp256k1.v4.computeBytePoints.impl]
+  /-- `computeWindow` unfolds to its body. -/
+  [computeWindow_unfold : FuncUnfold secp256k1.v4.computeWindow []
+    secp256k1.v4.computeWindow.impl]
+  /-- `windowToAffine` unfolds to its body. -/
+  [windowToAffine_unfold : FuncUnfold secp256k1.v4.windowToAffine []
+    secp256k1.v4.windowToAffine.impl]
+  /-- `makeJacobianG` unfolds to its body. -/
+  [makeJacobianG_unfold : FuncUnfold secp256k1.v4.makeJacobianG []
+    secp256k1.v4.makeJacobianG.impl]
   /-- The field and scalar operations. -/
   arith : SecpArith GF
   /-- The group operations. -/

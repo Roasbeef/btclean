@@ -1,6 +1,7 @@
 import Txscript.Crypto.Secp.ScalarInverse
 import Txscript.Crypto.Secp.EcdsaFacts
 import Txscript.Crypto.Secp.Init
+import Txscript.Crypto.Secp.BaseMult
 
 /-!
   # dcrd's ECDSA verifier against `Ecdsa.verify`
@@ -144,7 +145,8 @@ scalars and a public key representing a point `P` on the curve, returns
 `Ecdsa.verify P z r s` with `z` the first (at most) 32 bytes of the hash, read
 big-endian; given the field, scalar and group contracts, `CurveFacts`, and the
 translated `makeOrderAsFieldVal`, which returns `n`. -/
-theorem wpVerify (A : SecpArith GF) (G : SecpGroup GF) (F : CurveFacts)
+theorem wpVerify (A : SecpArith GF) (G : SecpGroup GF) (F : CurveFacts) (E : SecpEcdsaHyps GF)
+    (B : SecpSchnorrArith GF)
     [FuncUnfold secp256k1.v4.ecdsa.modNScalarToField [] secp256k1.v4.ecdsa.modNScalarToField.impl]
     [FuncUnfold secp256k1.v4.inverseFermat [] secp256k1.v4.inverseFermat.impl]
     [FuncUnfold secp256k1.v4.ecdsa.makeOrderAsFieldVal []
@@ -152,7 +154,7 @@ theorem wpVerify (A : SecpArith GF) (G : SecpGroup GF) (F : CurveFacts)
     (sig pk : Loc) (sv : secp256k1.v4.ecdsa.Signature) (k : secp256k1.v4.PublicKey) (P : Point)
     (sh : GoSlice) (hash : List w8) (dq dqk dqh : DFrac)
     (hr : MsValid sv.r') (hs : MsValid sv.s') (hk : PubKeyRep k P) (hP : P.OnCurve) :
-    {{ (sig ↦{dq} sv ∗ pk ↦{dqk} k ∗ sh ↦*{dqh} hash : IProp GF) }}
+    {{ (bytePointsPkg ∗ sig ↦{dq} sv ∗ pk ↦{dqk} k ∗ sh ↦*{dqh} hash : IProp GF) }}
       (App (App (Val #(methods (go.GoType.PointerType secp256k1.v4.ecdsa.Signature.ty)
         go!"Verify" #sig)) (Val #sh)) (Val #pk))
     {{ RET #(Ecdsa.verify P (natOfBytes (toU8 (hash.take 32))) (msNat sv.r') (msNat sv.s'));
@@ -206,7 +208,7 @@ theorem wpVerify (A : SecpArith GF) (G : SecpGroup GF) (F : CurveFacts)
   have hJQ := jacRep_of_pubKey hk HzQ.1 HzQ.2
   obtain ⟨-, -, hPxy⟩ := hk
   rw [hPxy] at hJQ hP
-  wp_apply (G.scalarBaseMult nu1 _ u1v _ (DFrac.own 1) Hu1v.1) $$ [$Hu1 $u1G]
+  wp_apply (wpScalarBaseMultNonConst_pkg E B nu1 _ u1v _ (DFrac.own 1) Hu1v.1) $$ [$Hu1 $u1G]
     as %J1 ⟨Hu1, u1G, %HJ1⟩
   wp_apply (G.scalarMult nu2 _ _ u2v _ _ _ _ (DFrac.own 1) (DFrac.own 1) Hu2v.1 hJQ hP)
     $$ [$Hu2 $Q $u2Q] as %J2 ⟨Hu2, Q, u2Q, %HJ2⟩

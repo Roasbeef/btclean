@@ -25,8 +25,8 @@ import Txscript.Crypto.Hash.TaggedHash
   * `tagCache_insert`: adding a key with its SHA-256 to a map whose entries
     are the SHA-256 of their keys keeps that property.
   * `wpChainhashVarsInit`: from zero-valued variables and `sha256K`,
-    chainhash's `spendPathVarsInit()` leaves the three BIP341 tags holding
-    their strings and `precomputedTags` holding a map each of whose entries
+    chainhash's `spendPathVarsInit()` leaves the three BIP341 tags,
+    `TagBIP0340Challenge` and `TagTapTweak` holding their strings and `precomputedTags` holding a map each of whose entries
     is the SHA-256 of its key.
 -/
 
@@ -84,9 +84,9 @@ variable [go.Semantics]
 variable [chainhash.v2.Hash.TypeAssumptions]
 
 /-- With `_K` initialised and Go's generic SHA-256 (the hypotheses of `wpSum256`), chainhash's
-`spendPathVarsInit()`, run on its eight zero-valued package variables, leaves the three BIP341
-tags `TagTapSighash`, `TagTapLeaf` and `TagTapBranch` holding read-only slices of their strings,
-and `precomputedTags` holding a map each of whose entries is the Go-shaped SHA-256 of its key. -/
+`spendPathVarsInit()`, run on its eight zero-valued package variables, leaves the five tags the
+spend path reads (`TagTapSighash`, `TagTapLeaf`, `TagTapBranch`, `TagBIP0340Challenge` and
+`TagTapTweak`) holding read-only slices of their strings, and `precomputedTags` holding a map each of whose entries is the Go-shaped SHA-256 of its key. -/
 theorem wpChainhashVarsInit
     [FuncUnfold chainhash.v2.spendPathVarsInit [] chainhash.v2.spendPathVarsInit.impl]
     (K : Sha256Code) (E : GenericSha256Executed) (hR : RecordApprovedSpec (GF := GF) (hG := hG)) :
@@ -100,11 +100,14 @@ theorem wpChainhashVarsInit
         globalAddr chainhash.v2.TagTapTweak ↦ (zero_val GoSlice) ∗
         globalAddr chainhash.v2.precomputedTags ↦ (zero_val GoMap) : IProp GF) }}
       (App (Val #(functions chainhash.v2.spendPathVarsInit [])) (Val #()))
-    {{ (sS sL sB : GoSlice) (mref : Loc) (m : GMap GoString chainhash.v2.Hash), RET #();
+    {{ (sS sL sB : GoSlice) (mref : Loc) (m : GMap GoString chainhash.v2.Hash) (sC sT : GoSlice),
+        RET #();
         globalAddr chainhash.v2.TagTapSighash ↦ sS ∗ sS ↦*□ go!"TapSighash" ∗
         globalAddr chainhash.v2.TagTapLeaf ↦ sL ∗ sL ↦*□ go!"TapLeaf" ∗
         globalAddr chainhash.v2.TagTapBranch ↦ sB ∗ sB ↦*□ go!"TapBranch" ∗
         globalAddr chainhash.v2.precomputedTags ↦ mref ∗ mref ↦$ m ∗
+        globalAddr chainhash.v2.TagBIP0340Challenge ↦ sC ∗ sC ↦*□ go!"BIP0340/challenge" ∗
+        globalAddr chainhash.v2.TagTapTweak ↦ sT ∗ sT ↦*□ go!"TapTweak" ∗
         ⌜∀ k h, m !! k = some h → h = array.mk 32 (TxscriptHash.S256.sha256 k)⌝ }} := by
   have := K.new_unfold; have := K.blockGeneric_unfold; have := K.digest_type
   have := K.hash_type; have := K.bits; have := K.byteorder
@@ -190,6 +193,10 @@ theorem wpChainhashVarsInit
   · iexact HsL
   isplitr
   · iexact HsB
+  isplitr
+  · iexact Hs1
+  isplitr
+  · iexact Hs7
   ipureintro
   let f : GoString → chainhash.v2.Hash := fun k => array.mk 32 (TxscriptHash.S256.sha256 k)
   refine tagCache_insert f _ _ (tagCache_insert f _ _ (tagCache_insert f _ _

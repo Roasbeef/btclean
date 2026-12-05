@@ -34,7 +34,7 @@ import Txscript.Init.HashInit
   imports `crypto/sha256`; txscript imports chainhash). `wpSpendPathInit`
   proves that it establishes `SpendPathGlobals`, the read-only values of
   the variables, which the top-level theorems take in their preconditions
-  (`spendPathInit_newEngine_execute_any` composes the two). Chainhash's store runs
+  (`spendPathInit_newEngine_execute_any_scriptCheck` composes the two). Chainhash's store runs
   `sha256.Sum256` seven times, so `wpSpendPathInit` takes the hypotheses
   of the SHA-256 proofs (`Sha256Code`, `GenericSha256Executed`,
   `RecordApprovedSpec`). What remains trusted is that the Go runtime runs
@@ -57,10 +57,10 @@ import Txscript.Init.HashInit
   * `wpWireAlloc`, `wpChainhashAlloc`, `wpScriptcryptoAlloc`,
     `wpTxscriptAlloc`, `wpRipemdAlloc`: the generated allocations give
     zero-valued variables.
-  * `tag_bytes`: the tag strings are the Lean tags.
+  * `tag_bytes`, `tag_bytes_secp`: the tag strings are the Lean tags.
   * `wpSpendPathInit`: `spendPathInit()` establishes `SpendPathGlobals`.
   * `SpendPathGlobals.sig`, `.tap`, `.pure`, `.opcodeTable`,
-    `.witness`, `.ripemd`, `.sha256K`, `.precomputedTags`: the globals give
+    `.witness`, `.ripemd`, `.sha256K`, `.precomputedTags`, `.secp`: the globals give
     `ownSigGlobals` and `ownTapGlobals`, the two tweak errors at different
     pointers, wire's `littleEndian` at a non-null address, the opcode table
     at the address of `opcodeArray`, the tables, tags and tweak errors
@@ -403,8 +403,9 @@ OP_SUCCESS table, the opcode table at the address of `opcodeArray`, the
 three BIP341 tags, the group order and the half order
 (both packages), the six `errors.New` errors, the two tweak errors at
 different pointers, the four RIPEMD-160 tables of `x/crypto/ripemd160`,
-SHA-256's round-constant table `_K`, and chainhash's tag cache holding a map
-each of whose entries is the SHA-256 of its key. -/
+SHA-256's round-constant table `_K`, chainhash's tag cache holding a map
+each of whose entries is the SHA-256 of its key, and the BIP340 challenge and
+TapTweak tags. -/
 noncomputable def SpendPathGlobals (S : SpendPathState) : IProp GF :=
   iprop(globalAddr encoding.binary.LittleEndian ↦□ (zero_val encoding.binary.littleEndian) ∗
     globalAddr wire.v2.littleEndian ↦□ (zero_val encoding.binary.littleEndian) ∗
@@ -428,6 +429,10 @@ noncomputable def SpendPathGlobals (S : SpendPathState) : IProp GF :=
     TxscriptHash.RipeGo.ripemdTables ∗
     TxscriptHash.S256Go.sha256K ∗
     TxscriptHash.S256Go.precomputedTagsSha256 ∗
+    globalAddr chainhash.v2.TagBIP0340Challenge ↦□ S.tagChallenge ∗
+    S.tagChallenge ↦*□ ofU8 "BIP0340/challenge".toUTF8.toList ∗
+    globalAddr chainhash.v2.TagTapTweak ↦□ S.tagTapTweak ∗
+    S.tagTapTweak ↦*□ ofU8 _root_.BtcLean.Btcd.ScriptCrypto.tapTweakTag ∗
     ⌜S.tweak ≠ S.infinity⌝)
 
 /-- The globals are persistent. -/
@@ -441,6 +446,12 @@ theorem tag_bytes :
     go!"TapLeaf" = ofU8 TxscriptTaproot.tapLeafTag ∧
     go!"TapBranch" = ofU8 TxscriptTaproot.tapBranchTag := by
   refine ⟨?_, ?_, ?_⟩ <;> decide +kernel
+
+/-- The bytes of the BIP340 challenge and TapTweak tags as Go strings are the Lean tags. -/
+theorem tag_bytes_secp :
+    go!"BIP0340/challenge" = ofU8 "BIP0340/challenge".toUTF8.toList ∧
+    go!"TapTweak" = ofU8 _root_.BtcLean.Btcd.ScriptCrypto.tapTweakTag := by
+  refine ⟨?_, ?_⟩ <;> decide +kernel
 
 /-- **The spend path's package initialisation establishes the globals.**
 Given the hypotheses of the SHA-256 proofs (the code assumptions, that the
@@ -473,7 +484,8 @@ theorem wpSpendPathInit [encoding.binary.littleEndian.TypeAssumptions]
   ihave #HK' : iprop(TxscriptHash.S256Go.sha256K (GF := GF)) $$ [HK]
   · unfold TxscriptHash.S256Go.sha256K; iexact HK
   wp_apply (wpChainhashVarsInit K E hR) $$ [C1 C2 C3 HS HL HB C7 Hpt]
-    as %sS %sL %sB %mref %m ⟨HS, #HsS, HL, #HsL, HB, #HsB, Hpt, Hm, %Hmv⟩
+    as %sS %sL %sB %mref %m %sC %sT ⟨HS, #HsS, HL, #HsL, HB, #HsB, Hpt, Hm, HC, #HsC, HT, #HsT,
+      %Hmv⟩
   · iframe
     iexact HK'
   wp_apply wpScriptcryptoVarsInit $$ [Hg Hh Ht Hi] as %p₅ %p₆ ⟨Hg, Hh, Ht, Hi, #Hm5, #Hm6⟩
@@ -510,13 +522,16 @@ theorem wpSpendPathInit [encoding.binary.littleEndian.TypeAssumptions]
   ipersist Rn'
   ipersist Rr'
   ipersist Hpt
+  ipersist HC
+  ipersist HT
   imod ownMap_persist $$ Hm with #Hm
   imodintro
-  ispecialize HΦ $$ %(SpendPathState.mk p₁ p₂ p₃ p₄ p₅ p₆ sS sL sB)
+  ispecialize HΦ $$ %(SpendPathState.mk p₁ p₂ p₃ p₄ p₅ p₆ sS sL sB sC sT)
   iapply HΦ
   unfold SpendPathGlobals TxscriptTokenizer.isSuccessTable
   obtain ⟨e1, e2, e3⟩ := tag_bytes
-  rw [← e1, ← e2, ← e3]
+  obtain ⟨e4, e5⟩ := tag_bytes_secp
+  rw [← e1, ← e2, ← e3, ← e4, ← e5]
   dsimp only
   isplitr
   · iexact Hble
@@ -568,6 +583,14 @@ theorem wpSpendPathInit [encoding.binary.littleEndian.TypeAssumptions]
     iexists mref, m
     iframe Hpt Hm
     ipureintro; exact Hmv
+  isplitr
+  · iexact HC
+  isplitr
+  · iexact HsC
+  isplitr
+  · iexact HT
+  isplitr
+  · iexact HsT
   ipureintro; exact hne
 
 end
@@ -629,7 +652,7 @@ theorem SpendPathGlobals.tap (S : SpendPathState) :
 theorem SpendPathGlobals.pure (S : SpendPathState) :
     SpendPathGlobals GF S ⊢ ⌜S.tweak ≠ S.infinity ∧ globalAddr wire.v2.littleEndian ≠ null⌝ := by
   unfold SpendPathGlobals
-  iintro #⟨-, Hwle, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, %hne⟩
+  iintro #⟨-, Hwle, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, %hne⟩
   ihave %hnn := typedPointsto_not_null _ _ _ $$ Hwle
   ipureintro; exact ⟨hne, hnn⟩
 
@@ -662,6 +685,20 @@ theorem SpendPathGlobals.precomputedTags (S : SpendPathState) :
   unfold SpendPathGlobals
   iintro #⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, Ht, -⟩
   iexact Ht
+
+/-- The globals give the package variables the Schnorr and Taproot leaves read that
+`spendPathInit` initialises: `scriptcrypto.groupOrder` holding the bytes of `n`, and the BIP340
+challenge and TapTweak tags. -/
+theorem SpendPathGlobals.secp (S : SpendPathState) :
+    SpendPathGlobals GF S ⊢
+      globalAddr scriptcrypto.groupOrder ↦□ (array.mk 32 (ofU8 groupOrderBytes) : GoArray w8 32) ∗
+        globalAddr chainhash.v2.TagBIP0340Challenge ↦□ S.tagChallenge ∗
+        S.tagChallenge ↦*□ ofU8 "BIP0340/challenge".toUTF8.toList ∗
+        globalAddr chainhash.v2.TagTapTweak ↦□ S.tagTapTweak ∗
+        S.tagTapTweak ↦*□ ofU8 _root_.BtcLean.Btcd.ScriptCrypto.tapTweakTag := by
+  unfold SpendPathGlobals
+  iintro #⟨-, -, -, -, -, -, -, -, -, -, Hg, -, -, -, -, -, -, -, -, -, -, -, HC, HsC, HT, HsT, -⟩
+  iframe Hg HC HsC HT HsT
 
 /-- The globals give the tables, the TapLeaf and TapBranch tags and the two
 tweak errors, the package variables `verifyWitnessProgram` reads besides the

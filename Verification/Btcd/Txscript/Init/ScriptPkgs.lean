@@ -6,6 +6,7 @@ import Txscript.Crypto.Secp.SchnorrArith
 import Txscript.Crypto.Spec
 import Txscript.Crypto.Bytes
 import Txscript.Tokenizer.State
+import Txscript.Crypto.Secp.BytePointsState
 
 /-!
   # The package state the script check reads, as package facts
@@ -30,10 +31,14 @@ import Txscript.Tokenizer.State
     output-key leaves.
   * `opcodeTablePkg`: txscript's `opcodeArray` and `opcodeArrayRef`
     (`isOpcodeTable`), read by the tokenizer of `calcSignatureHash`.
+  * `bytePointsPkg`: secp256k1/v4's `s256BytePointsOnce` and
+    `s256BytePointsData` (`TxscriptSecp.bytePointsState`), read by
+    `ScalarBaseMultNonConst` in the ECDSA and Schnorr verifiers and the
+    Taproot tweak.
 
   The dependencies follow the callers: `chainhashPkg` brings `sha256Pkg`
-  (`TaggedHash` calls SHA-256), `schnorrPkg` brings `chainhashPkg`, and
-  `taprootTweakPkg` brings `schnorrPkg`. `scriptPkgs` brings all seven and
+  (`TaggedHash` calls SHA-256), `schnorrPkg` brings `chainhashPkg` and
+  `bytePointsPkg`, and `taprootTweakPkg` brings `schnorrPkg`. `scriptPkgs` brings all eight and
   states nothing itself: it is the one fact the triples above the
   cryptographic leaves take, from which `wp_apply` proves each leaf's fact.
 
@@ -121,11 +126,16 @@ noncomputable abbrev chainhashPkg : IProp GF :=
   pkgFact go!"btclean/chainhash" iprop(sha256Pkg (GF := GF) ∗ True)
     (TxscriptHash.S256Go.precomputedTagsSha256 (GF := GF))
 
+/-- **The byte-point table's package state** (`TxscriptSecp.bytePointsState`), as a package
+fact. -/
+noncomputable abbrev bytePointsPkg : IProp GF :=
+  pkgFact go!"btclean/secp256k1/bytePoints" iprop(True) (TxscriptSecp.bytePointsState GF)
+
 /-- **The Schnorr leaves' package state** (`schnorrPkgState`), as a package fact that brings
-`chainhashPkg`. -/
+`chainhashPkg` and `bytePointsPkg`. -/
 noncomputable abbrev schnorrPkg : IProp GF :=
-  pkgFact go!"btclean/scriptcrypto/schnorr" iprop(chainhashPkg (GF := GF) ∗ True)
-    (schnorrPkgState (GF := GF))
+  pkgFact go!"btclean/scriptcrypto/schnorr"
+    iprop(chainhashPkg (GF := GF) ∗ bytePointsPkg (GF := GF) ∗ True) (schnorrPkgState (GF := GF))
 
 /-- **The Taproot output-key leaves' package state** (`taprootTweakState`), as a package fact
 that brings `schnorrPkg`. -/
@@ -139,11 +149,12 @@ noncomputable abbrev opcodeTablePkg : IProp GF :=
     (TxscriptTokenizer.isOpcodeTable (GF := GF) (globalAddr txscript.v2.opcodeArray))
 
 /-- **The package state the script check reads that does not depend on an allocated value**: a
-package fact that brings the seven facts above and states nothing else. -/
+package fact that brings the eight facts above and states nothing else. -/
 noncomputable abbrev scriptPkgs : IProp GF :=
   pkgFact go!"btclean/script" iprop(sha256Pkg (GF := GF) ∗ fips140Pkg (GF := GF) ∗
     ripemd160Pkg (GF := GF) ∗ chainhashPkg (GF := GF) ∗ schnorrPkg (GF := GF) ∗
-    taprootTweakPkg (GF := GF) ∗ opcodeTablePkg (GF := GF) ∗ True) iprop(True)
+    taprootTweakPkg (GF := GF) ∗ opcodeTablePkg (GF := GF) ∗ bytePointsPkg (GF := GF) ∗ True)
+    iprop(True)
 
 /-- `scriptPkgs` gives the opcode table at the address of `opcodeArray`. -/
 theorem scriptPkgs_opcodeTable :

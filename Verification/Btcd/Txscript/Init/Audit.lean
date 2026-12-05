@@ -50,6 +50,8 @@ run_cmd do
       ``Perennial.TxscriptInit.wpChainhashVarsInit,
       ``Perennial.TxscriptInit.wpTxscriptAlloc,
       ``Perennial.TxscriptInit.tag_bytes,
+      ``Perennial.TxscriptInit.tag_bytes_secp,
+      ``Perennial.TxscriptInit.SpendPathGlobals.secp,
       ``Perennial.TxscriptInit.wpSpendPathInit,
       ``Perennial.TxscriptInit.SpendPathGlobals.sig,
       ``Perennial.TxscriptInit.SpendPathGlobals.tap,

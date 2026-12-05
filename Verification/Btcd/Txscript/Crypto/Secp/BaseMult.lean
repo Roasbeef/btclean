@@ -1,6 +1,7 @@
-import Txscript.Crypto.Secp.Table
+import Txscript.Crypto.Secp.BytePointsState
+import Txscript.Crypto.Secp.Hyps
+import Txscript.Init.ScriptPkgs
 import Txscript.Crypto.Secp.ScalarInverse
-import Txscript.Crypto.Secp.Schnorr
 import Perennial.Proof.sync.Once__Do
 import Perennial.Proof.sync.Once__doSlow
 import Perennial.Proof.sync.Mutex__Lock
@@ -65,12 +66,13 @@ import Perennial.Proof.internal.sync.Link
     representation of `k⋅G` (the statement of `ScalarBaseMultContract`, with
     `BytePointsOnce` added to the precondition).
 
-  Not yet connected: the ECDSA and Schnorr verifiers and the Taproot tweak
-  still use the field `SecpGroup.scalarBaseMult`. Their contracts are closed
-  triples with no precondition that could carry `BytePointsOnce`, so
-  replacing the field needs that resource threaded through the verifier
-  triples and the `scriptcrypto` leaf contracts up to the callers that hold
-  the package state.
+  * `wpScalarBaseMultNonConst_pkg`: the same from the package fact
+    `bytePointsPkg` and the ECDSA leaves' hypotheses, the form the ECDSA
+    verifier (`wpVerify`), the Schnorr verifier (`wpBtcecScalarBaseMult`)
+    and the Taproot tweak use. `SecpGroup` no longer has a
+    `scalarBaseMult` field; `AddNonConstInPlaceContract` and
+    `ScalarPutBytesUncheckedContract` are the fields
+    `SecpGroup.addNonConstInPlace` and `SecpArith.scalarPutBytesUnchecked`.
 -/
 
 namespace Perennial
@@ -338,39 +340,6 @@ theorem wpOnceDo : sync.Once.Do.spec (GF := GF) (hG := hG) :=
       sync.atomic.Bool.wp_Load sync.atomic.Bool.wp_Store
       (sync.Mutex.Unlock.wp_proof internal.sync.Mutex.wp_Unlock))
 
-variable (GF) in
-/-- The precondition of the one run of `loadBytePoints`: ownership of the
-package variable `s256BytePointsData`, at any value. -/
-noncomputable def BytePointsUnset : IProp GF :=
-  iprop(∃ v : Loc, globalAddr secp256k1.v4.s256BytePointsData ↦ v)
-
-variable (GF) in
-/-- What every call of `s256BytePointsOnce.Do(loadBytePoints)` returns:
-`s256BytePointsData` holds, read-only, a pointer to a read-only table in
-`TableRep`. -/
-noncomputable def BytePointsReady : IProp GF :=
-  iprop(∃ (t : Loc) (T : List (GoArray secp256k1.v4.JacobianPoint 256)),
-    globalAddr secp256k1.v4.s256BytePointsData ↦□ t ∗
-    t ↦□ (array.mk 32 T : secp256k1.v4.bytePointTable) ∗ ⌜TableRep T⌝)
-
-/-- The table, once computed, is persistent. -/
-instance instPersistentBytePointsReady : Persistent (BytePointsReady GF) := by
-  unfold BytePointsReady; infer_instance
-
-variable (GF) in
-/-- The package state `s256BytePoints` needs: Perennial's `isPkgInit` of
-`sync` (the precondition of its `Once.Do` specification), and the invariant of
-`s256BytePointsOnce`: `loadBytePoints` runs once, from `BytePointsUnset`, and
-every `Do` returns `BytePointsReady`. -/
-noncomputable def BytePointsOnce : IProp GF :=
-  iprop(isPkgInit (PROP := IProp GF) pkg_id.sync ∗
-    sync.isOnce (globalAddr secp256k1.v4.s256BytePointsOnce) (BytePointsUnset GF)
-      (BytePointsReady GF))
-
-/-- `BytePointsOnce` is persistent. -/
-instance instPersistentBytePointsOnce : Persistent (BytePointsOnce GF) := by
-  unfold BytePointsOnce; infer_instance
-
 omit [secp256k1.v4.FieldVal.TypeAssumptions] [secp256k1.v4.ModNScalar.TypeAssumptions]
   [secp256k1.v4.PublicKey.TypeAssumptions] [secp256k1.v4.JacobianPoint.TypeAssumptions]
   [secp256k1.v4.bytePointTable.TypeAssumptions] in
@@ -453,8 +422,7 @@ theorem wpS256BytePoints (A : SecpArith GF) (B : SecpSchnorrArith GF) (G : SecpG
 scalar write behind `ModNScalar.Bytes` and `BytePointsOnce`,
 `scalarBaseMultNonConstFast(k, r)` stores a representation of `k⋅G`. -/
 theorem wpScalarBaseMultNonConstFast (A : SecpArith GF) (B : SecpSchnorrArith GF)
-    (G : SecpGroup GF) (hIn : AddNonConstInPlaceContract GF)
-    (hPB : ScalarPutBytesUncheckedContract GF)
+    (G : SecpGroup GF)
     [FuncUnfold secp256k1.v4.scalarBaseMultNonConstFast []
       secp256k1.v4.scalarBaseMultNonConstFast.impl]
     [FuncUnfold secp256k1.v4.s256BytePoints [] secp256k1.v4.s256BytePoints.impl]
@@ -484,7 +452,7 @@ theorem wpScalarBaseMultNonConstFast (A : SecpArith GF) (B : SecpSchnorrArith GF
   ihave Hr := jac_combine_dq _ (secp256k1.v4.JacobianPoint.mk (zero_val _) (zero_val _)
     (zero_val _)) (DFrac.own 1) Hrn $$ [RX RY RZ]
   · iframe
-  wp_apply (wpScalarBytes hPB k vk dq hk) $$ [$Hk] as Hk
+  wp_apply (wpScalarBytes A.scalarPutBytesUnchecked k vk dq hk) $$ [$Hk] as Hk
   try wp_auto
   set bs := bytesOfNat 32 (msNat vk) with hbs
   have hbsl : bs.length = 32 := bytesOfNat_length 32 _
@@ -543,7 +511,7 @@ theorem wpScalarBaseMultNonConstFast (A : SecpArith GF) (B : SecpSchnorrArith GF
     try wp_auto
     have hP := Point.smul_onCurve Point.generator_onCurve (partialSum bs n)
     have hE := Point.smul_onCurve Point.generator_onCurve (b * 256 ^ (31 - n))
-    wp_apply (hIn r _ J _ _ _ DFrac.discard HJ hent hP hE)
+    wp_apply (G.addNonConstInPlace r _ J _ _ _ DFrac.discard HJ hent hP hE)
       $$ [$Hr $He] as %J' ⟨Hr, -, %HJ'⟩
     try wp_auto
     wp_for_post
@@ -571,8 +539,7 @@ theorem wpScalarBaseMultNonConstFast (A : SecpArith GF) (B : SecpSchnorrArith GF
 normal build (no `tinygo` tag) compiles, stores a representation of `k⋅G`:
 it calls `scalarBaseMultNonConstFast`. -/
 theorem wpScalarBaseMultNonConstPrecompute (A : SecpArith GF) (B : SecpSchnorrArith GF)
-    (G : SecpGroup GF) (hIn : AddNonConstInPlaceContract GF)
-    (hPB : ScalarPutBytesUncheckedContract GF)
+    (G : SecpGroup GF)
     [FuncUnfold secp256k1.v4.scalarBaseMultNonConst [] secp256k1.v4.scalarBaseMultNonConst.impl]
     [FuncUnfold secp256k1.v4.scalarBaseMultNonConstFast []
       secp256k1.v4.scalarBaseMultNonConstFast.impl]
@@ -590,7 +557,7 @@ theorem wpScalarBaseMultNonConstPrecompute (A : SecpArith GF) (B : SecpSchnorrAr
         ⌜JacRep J (Point.smul (msNat vk) Point.generator)⌝ }} := by
   wp_start as ⟨#HO, Hk, Hr⟩
   wp_auto
-  wp_apply (wpScalarBaseMultNonConstFast A B G hIn hPB k r vk J0 dq hk) $$ [$HO $Hk $Hr]
+  wp_apply (wpScalarBaseMultNonConstFast A B G k r vk J0 dq hk) $$ [$HO $Hk $Hr]
     as %J ⟨Hk, Hr, %HJ⟩
   try wp_auto
   iapply HΦ
@@ -606,8 +573,7 @@ translated bodies, and the package state `BytePointsOnce`,
 representation of `k⋅G` and leaves `k` unchanged: the statement of
 `ScalarBaseMultContract` with `BytePointsOnce` added to the precondition. -/
 theorem wpScalarBaseMultNonConst (A : SecpArith GF) (B : SecpSchnorrArith GF)
-    (G : SecpGroup GF) (hIn : AddNonConstInPlaceContract GF)
-    (hPB : ScalarPutBytesUncheckedContract GF)
+    (G : SecpGroup GF)
     [FuncUnfold secp256k1.v4.ScalarBaseMultNonConst [] secp256k1.v4.ScalarBaseMultNonConst.impl]
     [FuncUnfold secp256k1.v4.scalarBaseMultNonConst [] secp256k1.v4.scalarBaseMultNonConst.impl]
     [FuncUnfold secp256k1.v4.scalarBaseMultNonConstFast []
@@ -626,7 +592,7 @@ theorem wpScalarBaseMultNonConst (A : SecpArith GF) (B : SecpSchnorrArith GF)
         ⌜JacRep J (Point.smul (msNat vk) Point.generator)⌝ }} := by
   wp_start as ⟨#HO, Hk, Hr⟩
   wp_auto
-  wp_apply (wpScalarBaseMultNonConstPrecompute A B G hIn hPB k r vk J0 dq hk) $$ [$HO $Hk $Hr]
+  wp_apply (wpScalarBaseMultNonConstPrecompute A B G k r vk J0 dq hk) $$ [$HO $Hk $Hr]
     as %J ⟨Hk, Hr, %HJ⟩
   try wp_auto
   iapply HΦ
@@ -635,6 +601,37 @@ theorem wpScalarBaseMultNonConst (A : SecpArith GF) (B : SecpSchnorrArith GF)
   exact HJ
 
 end once
+
+section pkg
+variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [go.Semantics]
+variable [secp256k1.v4.FieldVal.TypeAssumptions] [secp256k1.v4.ModNScalar.TypeAssumptions]
+variable [secp256k1.v4.JacobianPoint.TypeAssumptions] [secp256k1.v4.PublicKey.TypeAssumptions]
+
+/-- **`ScalarBaseMultNonConst` computes `k⋅G`, from the package fact.** Given the ECDSA leaves'
+hypotheses (the translated bodies, the code assumptions of `sync` and the table's type, the
+field, scalar and group contracts) and the further field contracts, with the byte-point
+table's package state (`bytePointsPkg`), `ScalarBaseMultNonConst(k, r)` for a scalar below `n`
+stores a representation of `k⋅G`. -/
+theorem wpScalarBaseMultNonConst_pkg (E : SecpEcdsaHyps GF) (B : SecpSchnorrArith GF)
+    (k r : Loc) (vk : secp256k1.v4.ModNScalar) (J0 : secp256k1.v4.JacobianPoint) (dq : DFrac)
+    (hk : MsValid vk) :
+    {{ (bytePointsPkg ∗ k ↦{dq} vk ∗ r ↦ J0 : IProp GF) }}
+      (App (App (Val #(functions secp256k1.v4.ScalarBaseMultNonConst [])) (Val #k)) (Val #r))
+    {{ (J : secp256k1.v4.JacobianPoint), RET #(); k ↦{dq} vk ∗ r ↦ J ∗
+        ⌜JacRep J (Point.smul (msNat vk) Point.generator)⌝ }} := by
+  have := E.syncCode; have := E.bytePointTable
+  have := E.scalarBaseMultNonConst_unfold; have := E.scalarBaseMultPrecompute_unfold
+  have := E.scalarBaseMultFast_unfold; have := E.s256BytePoints_unfold
+  have := E.loadBytePoints_unfold; have := E.computeBytePoints_unfold
+  have := E.computeWindow_unfold; have := E.windowToAffine_unfold; have := E.makeJacobianG_unfold
+  iintro %Φ ⟨#Hpkg, Hk, Hr⟩ HΦ
+  ihave #HS := pkgFact_access _ _ _ $$ Hpkg
+  ihave #HO := bytePointsState_elim $$ HS
+  iapply (wpScalarBaseMultNonConst E.arith B E.group k r vk J0 dq hk) $$ [$HO $Hk $Hr] HΦ
+
+end pkg
 
 end TxscriptSecp
 end Perennial

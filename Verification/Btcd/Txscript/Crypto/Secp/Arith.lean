@@ -265,7 +265,9 @@ def ScalarPutBytesUncheckedContract : Prop :=
 
 /-! ### Jacobian points -/
 
-/-- `ScalarBaseMultNonConst(k, result)` stores a representation of `k⋅G`. -/
+/-- `ScalarBaseMultNonConst(k, result)` stores a representation of `k⋅G`. Not assumed: it was a
+field of `SecpGroup`; `wpScalarBaseMultNonConst` (`BaseMult.lean`) proves this statement with
+the byte-point table's package state added to the precondition, and the verifiers use that. -/
 def ScalarBaseMultContract : Prop :=
   ∀ (k r : Loc) (vk : secp256k1.v4.ModNScalar) (J0 : secp256k1.v4.JacobianPoint) (dq : DFrac),
     MsValid vk →
@@ -367,6 +369,9 @@ structure SecpArith [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
   inverseCandidate : InverseCandidateContract GF
   /-- `ModNScalar.PutBytes` writes 32 big-endian bytes. -/
   scalarPutBytes : ScalarPutBytesContract GF
+  /-- `ModNScalar.PutBytesUnchecked` writes 32 big-endian bytes to the front of the slice (the
+  write `ModNScalar.Bytes` makes). -/
+  scalarPutBytesUnchecked : ScalarPutBytesUncheckedContract GF
 
 /-- The group operations the protocol proofs call, as contracts. -/
 structure SecpGroup [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
@@ -374,12 +379,13 @@ structure SecpGroup [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
     [secp256k1.v4.FieldVal.TypeAssumptions] [secp256k1.v4.ModNScalar.TypeAssumptions]
     [secp256k1.v4.JacobianPoint.TypeAssumptions] [secp256k1.v4.PublicKey.TypeAssumptions] :
     Prop where
-  /-- `ScalarBaseMultNonConst` computes `k⋅G`. -/
-  scalarBaseMult : ScalarBaseMultContract GF
   /-- `ScalarMultNonConst` computes `k⋅Q`. -/
   scalarMult : ScalarMultContract GF
   /-- `AddNonConst` adds. -/
   addNonConst : AddNonConstContract GF
+  /-- `AddNonConst` adds when the result aliases the first argument (the call the byte-point
+  table's lookups make). -/
+  addNonConstInPlace : AddNonConstInPlaceContract GF
 
 end TxscriptSecp
 end Perennial

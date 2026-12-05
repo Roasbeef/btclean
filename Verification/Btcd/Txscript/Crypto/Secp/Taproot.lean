@@ -104,14 +104,15 @@ variable [secp256k1.v4.JacobianPoint.TypeAssumptions] [secp256k1.v4.PublicKey.Ty
 set_option maxHeartbeats 4000000 in
 -- The proof symbolically executes the whole body, about twenty calls, with
 -- the two affine paths of Go's infinity test written out twice.
-/-- With the package variables of the two tweak errors and of `groupOrder`,
+/-- With the package variables of the two tweak errors and of `groupOrder`, and the package
+state `schnorrPkg` (which brings the byte-point table's, `bytePointsPkg`),
 `scriptcrypto.taprootOutputKeyFromTweak(internalKey, tweak)` returns zeros
 and `ErrTapTweakOutOfRange` if `t = int(tweak) ≥ n`; else zeros and a non-nil
 error if `parseXOnly` rejects the key; else, with `P` the lifted key, zeros
 and `ErrTapTweakInfinity` if `P + t⋅G` is the point at infinity, and the 32
 bytes of `x(P + t⋅G)`, the parity of `y` and nil otherwise. -/
 theorem wpTaprootOutputKeyFromTweak (A : SecpArith GF) (B : SecpSchnorrArith GF)
-    (G : SecpGroup GF) (CF : CurveFacts) (F : SchnorrFacts) (Hp : ParsePubKeyContract GF)
+    (G : SecpGroup GF) (E : SecpEcdsaHyps GF) (CF : CurveFacts) (F : SchnorrFacts) (Hp : ParsePubKeyContract GF)
     [secp256k1.v4.ecdsa.Signature.TypeAssumptions]
     [FuncUnfold github_com.btcsuite.btcd.btcec.v2.NewPublicKey []
       github_com.btcsuite.btcd.btcec.v2.NewPublicKey.impl]
@@ -131,7 +132,7 @@ theorem wpTaprootOutputKeyFromTweak (A : SecpArith GF) (B : SecpSchnorrArith GF)
       github_com.btcsuite.btcd.btcec.v2.schnorr.SerializePubKey.impl]
     (sik : GoSlice) (internalKey : List w8) (tweak : GoArray w8 32) (dq : DFrac)
     (tweakError infinityError : GoInterface) (htl : tweak.arr.length = 32) :
-    {{ (sik ↦*{dq} internalKey ∗
+    {{ (schnorrPkg ∗ sik ↦*{dq} internalKey ∗
         globalAddr scriptcrypto.ErrTapTweakOutOfRange ↦□ tweakError ∗
         globalAddr scriptcrypto.ErrTapTweakInfinity ↦□ infinityError ∗
         globalAddr scriptcrypto.groupOrder ↦□
@@ -209,7 +210,7 @@ theorem wpTaprootOutputKeyFromTweak (A : SecpArith GF) (B : SecpSchnorrArith GF)
     try wp_auto
     -- `ScalarBaseMultNonConst(&tweakScalar, &tPoint)` and
     -- `AddNonConst(&internalPoint, &tPoint, &taprootKey)`.
-    wp_apply (wpBtcecScalarBaseMult G tweakScalar_ptr tPoint_ptr vt _ (DFrac.own 1) Hvt.1)
+    wp_apply (wpBtcecScalarBaseMult E B tweakScalar_ptr tPoint_ptr vt _ (DFrac.own 1) Hvt.1)
       $$ [$tweakScalar $tPoint] as %J1 ⟨tweakScalar, tPoint, %HJ1⟩
     rw [hmt] at HJ1
     have hon1 := smul_onCurve CF Point.generator_onCurve (natOfBytes (toU8 tweak.arr))
@@ -390,7 +391,7 @@ of `chainhash.TagTapTweak`, and a merkle root shorter than `2 ^ 63 - 32`
 bytes, `scriptcrypto.TaprootOutputKey(internalKey, merkleRoot)` returns zeros
 and a non-nil error if `parseXOnly` rejects the key, and otherwise the tweak
 outcome of the lifted key under `t = int(tapTweak(key, root))`.
-The precondition also holds the package state `chainhashPkg`. -/
+The precondition also holds the package state `schnorrPkg`. -/
 theorem wpTaprootOutputKey (C : ScriptCryptoContracts GF) (A : SecpArith GF)
     (B : SecpSchnorrArith GF) (G : SecpGroup GF) (CF : CurveFacts) (F : SchnorrFacts)
     (Hp : ParsePubKeyContract GF)
@@ -417,7 +418,7 @@ theorem wpTaprootOutputKey (C : ScriptCryptoContracts GF) (A : SecpArith GF)
       github_com.btcsuite.btcd.btcec.v2.schnorr.SerializePubKey.impl]
     (stag sik smr : GoSlice) (internalKey merkleRoot : List w8) (dq : DFrac)
     (tweakError infinityError : GoInterface) (hsmall : merkleRoot.length + 32 < 2 ^ 63) :
-    {{ (chainhashPkg ∗ sik ↦*{dq} internalKey ∗ smr ↦*{dq} merkleRoot ∗
+    {{ (schnorrPkg ∗ sik ↦*{dq} internalKey ∗ smr ↦*{dq} merkleRoot ∗
         globalAddr scriptcrypto.ErrTapTweakOutOfRange ↦□ tweakError ∗
         globalAddr scriptcrypto.ErrTapTweakInfinity ↦□ infinityError ∗
         globalAddr scriptcrypto.groupOrder ↦□
@@ -466,7 +467,7 @@ theorem wpTaprootOutputKey (C : ScriptCryptoContracts GF) (A : SecpArith GF)
       · iexact Htag
     try wp_auto
     -- `taprootOutputKeyFromTweak(internalKey, h)`.
-    wp_apply (wpTaprootOutputKeyFromTweak A B G CF F Hp sik internalKey
+    wp_apply (wpTaprootOutputKeyFromTweak A B G C.secpEcdsa CF F Hp sik internalKey
       (array.mk 32 (ofU8 (Script.Taproot.tapTweak (toU8 internalKey) (toU8 merkleRoot))))
       dq tweakError infinityError
       (by simp [ofU8, Script.Taproot.tapTweak_length]))
@@ -516,7 +517,7 @@ theorem taprootOutputKeyFromTweakContract_of (E : SecpEcdsaHyps GF) (S : SecpSch
   ihave #HS := pkgFact_access _ _ _ $$ Hpkg
   unfold schnorrPkgState
   icases HS with ⟨#Hgo, -, -⟩
-  wp_apply (wpTaprootOutputKeyFromTweak E.arith S.arith E.group E.curve S.facts E.parsePubKey
+  wp_apply (wpTaprootOutputKeyFromTweak E.arith S.arith E.group E E.curve S.facts E.parsePubKey
     sik internalKey tweak dq tweakError infinityError htl)
     $$ [$Hik $Hte $Hie $Hgo] as %key %odd %err ⟨Hik, %Hout⟩
   iapply HΦ

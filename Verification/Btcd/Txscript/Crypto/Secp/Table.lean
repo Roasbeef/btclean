@@ -201,6 +201,15 @@ variable [go.Semantics]
 variable [secp256k1.v4.FieldVal.TypeAssumptions] [secp256k1.v4.ModNScalar.TypeAssumptions]
 variable [secp256k1.v4.JacobianPoint.TypeAssumptions] [secp256k1.v4.PublicKey.TypeAssumptions]
 
+omit [GooseSemantics] [secp256k1.v4.FieldVal.TypeAssumptions]
+  [secp256k1.v4.ModNScalar.TypeAssumptions] [secp256k1.v4.JacobianPoint.TypeAssumptions]
+  [secp256k1.v4.PublicKey.TypeAssumptions] in
+/-- A slice over the whole 32-byte array at `l`, from index 0. -/
+theorem slice_arrayIndexRef_zero32 (l : Loc) :
+    slice.mk (arrayIndexRef w8 (sint.Z (W64 0)) l) (W64 32 - W64 0) (W64 32 - W64 0) =
+      slice.mk l (W64 32) (W64 32) := by
+  rw [show sint.Z (W64 0) = 0 from rfl, go.arrayIndexRef_0]; rfl
+
 omit [secp256k1.v4.ModNScalar.TypeAssumptions] [secp256k1.v4.PublicKey.TypeAssumptions] in
 /-- `p.Set(o)` copies the point at `o` into `p`, field by field, and leaves `o`
 unchanged. -/

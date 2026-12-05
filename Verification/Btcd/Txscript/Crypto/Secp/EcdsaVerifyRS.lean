@@ -41,7 +41,7 @@ hash and `r`, `s` in `[1, n - 1]`, returns `ecdsaVerifyRS`: it parses the key
 with btcec (`ParsePubKeyContract`), loads `r` and `s` into scalars and runs
 dcrd's `Signature.Verify` (`wpVerify`). -/
 theorem wpECDSAVerifyRS (A : SecpArith GF) (G : SecpGroup GF) (F : CurveFacts)
-    (Hp : ParsePubKeyContract GF)
+    (Hp : ParsePubKeyContract GF) (E : SecpEcdsaHyps GF) (B : SecpSchnorrArith GF)
     [FuncUnfold github_com.btcsuite.btcd.txscript.v2.internal.scriptcrypto.ECDSAVerifyRS []
       github_com.btcsuite.btcd.txscript.v2.internal.scriptcrypto.ECDSAVerifyRS.impl]
     [FuncUnfold github_com.btcsuite.btcd.btcec.v2.ParsePubKey []
@@ -57,7 +57,7 @@ theorem wpECDSAVerifyRS (A : SecpArith GF) (G : SecpGroup GF) (F : CurveFacts)
     (hlen : hash.length = 32) (hrl : r.arr.length = 32) (hsl : s.arr.length = 32)
     (hr1 : 1 ≤ natOfBytes (toU8 r.arr)) (hrn : natOfBytes (toU8 r.arr) < groupOrder)
     (hs1 : 1 ≤ natOfBytes (toU8 s.arr)) (hsn : natOfBytes (toU8 s.arr) < groupOrder) :
-    {{ (spk ↦*{dq} pubKey ∗ shash ↦*{dq} hash : IProp GF) }}
+    {{ (bytePointsPkg ∗ spk ↦*{dq} pubKey ∗ shash ↦*{dq} hash : IProp GF) }}
       (App (App (App (App (Val #(functions
         github_com.btcsuite.btcd.txscript.v2.internal.scriptcrypto.ECDSAVerifyRS []))
         (Val #spk)) (Val #shash)) (Val #r)) (Val #s))
@@ -102,7 +102,7 @@ theorem wpECDSAVerifyRS (A : SecpArith GF) (G : SecpGroup GF) (F : CurveFacts)
     try wp_auto
     wp_apply (wpBtcecNewSignature rs_ptr ss_ptr rv sv (DFrac.own 1) (DFrac.own 1)) $$ [$rs $ss]
       as %sig ⟨rs, ss, Hsig⟩
-    wp_apply (wpVerify A G F sig key ⟨rv, sv⟩ k P shash hash (DFrac.own 1) (DFrac.own 1) dq
+    wp_apply (wpVerify A G F E B sig key ⟨rv, sv⟩ k P shash hash (DFrac.own 1) (DFrac.own 1) dq
       Hrv.1 Hsv.1 hk (parseSec1_onCurve hP)) $$ [$Hsig $Hkey $Hh]
       as ⟨Hsig, Hkey, Hh⟩
     have htake : hash.take 32 = hash := List.take_of_length_le (by omega)
@@ -116,10 +116,11 @@ theorem wpECDSAVerifyRS (A : SecpArith GF) (G : SecpGroup GF) (F : CurveFacts)
 
 end
 
-/-- `SecpEcdsaHyps` gives the former trusted ECDSA leaf `ECDSAVerifyRSContract`. -/
+/-- `SecpEcdsaHyps`, with the further field contracts of `SecpSchnorrHyps` that the byte-point
+table needs, gives the former trusted ECDSA leaf `ECDSAVerifyRSContract`. -/
 theorem ecdsaVerifyRSContract_of [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
     {hlc : HasLC} {GF : BundledGFunctors} [HeapGS hlc GF] [go.Semantics]
-    (H : SecpEcdsaHyps GF) : ECDSAVerifyRSContract GF := by
+    (H : SecpEcdsaHyps GF) (S : SecpSchnorrHyps GF) : ECDSAVerifyRSContract GF := by
   have := H.fieldVal
   have := H.modNScalar
   have := H.jacobianPoint
@@ -134,7 +135,7 @@ theorem ecdsaVerifyRSContract_of [GooseExts] [GooseSemantics] [GooseInterp] [GoG
   have := H.makeOrderAsFieldVal_unfold
   intro spk shash pubKey hash r s dq hlen hrl hsl hr1 hrn hs1 hsn
   wp_start_folded as ⟨Hpk, Hh⟩
-  wp_apply (wpECDSAVerifyRS H.arith H.group H.curve H.parsePubKey spk shash
+  wp_apply (wpECDSAVerifyRS H.arith H.group H.curve H.parsePubKey H S.arith spk shash
     pubKey hash r s dq hlen hrl hsl hr1 hrn hs1 hsn) $$ [$Hpk $Hh] as ⟨Hpk, Hh⟩
   iapply HΦ
   iframe
@@ -146,11 +147,11 @@ namespace TxscriptCrypto
 open Iris
 
 /-- `scriptcrypto.ECDSAVerifyRS` meets its contract, proved from the
-`SecpEcdsaHyps` field. -/
+`SecpEcdsaHyps` and `SecpSchnorrHyps` fields. -/
 theorem ScriptCryptoContracts.ecdsaVerifyRS [GooseExts] [GooseSemantics] [GooseInterp]
     [GoGlobalContext] {hlc : HasLC} {GF : BundledGFunctors} [HeapGS hlc GF] [go.Semantics]
     (C : ScriptCryptoContracts GF) : ECDSAVerifyRSContract GF :=
-  TxscriptSecp.ecdsaVerifyRSContract_of C.secpEcdsa
+  TxscriptSecp.ecdsaVerifyRSContract_of C.secpEcdsa C.secpSchnorr
 
 end TxscriptCrypto
 end Perennial

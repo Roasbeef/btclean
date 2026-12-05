@@ -128,7 +128,8 @@ theorem wpECDSASignatureParses
 slices and the initialized `groupOrder` and `halfOrder`, the translated
 `ECDSAVerify` returns the Lean rule's `Ecdsa.verifyEncoded false`: Core's lax
 parse, both values in `[1, n - 1]`, low-S normalisation and textbook ECDSA on
-the SEC1 key; it gives the slices back. -/
+the SEC1 key; it gives the slices back.
+The precondition also holds the package state `bytePointsPkg`. -/
 theorem wpECDSAVerify
     [FuncUnfold scriptcrypto.ECDSAVerify [] scriptcrypto.ECDSAVerify.impl]
     [FuncUnfold scriptcrypto.parseDERLax [] scriptcrypto.parseDERLax.impl]
@@ -137,7 +138,7 @@ theorem wpECDSAVerify
     [FuncUnfold scriptcrypto.normalizeS [] scriptcrypto.normalizeS.impl]
     (C : ScriptCryptoContracts GF) (spk ssig shash : GoSlice) (pubKey sig hash : List w8)
     (dq : DFrac) (hlen : hash.length = 32) :
-    {{ (spk ↦*{dq} pubKey ∗ ssig ↦*{dq} sig ∗ shash ↦*{dq} hash ∗
+    {{ (bytePointsPkg ∗ spk ↦*{dq} pubKey ∗ ssig ↦*{dq} sig ∗ shash ↦*{dq} hash ∗
         globalAddr scriptcrypto.groupOrder ↦□
           (array.mk 32 (ofU8 groupOrderBytes) : GoArray w8 32) ∗
         globalAddr scriptcrypto.halfOrder ↦□

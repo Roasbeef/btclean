@@ -58,15 +58,19 @@ import Txscript.Engine.FlagsDecode
   * `newEngine_execute_any_with`: `newEngine_execute_any` against the full
     rule `verifyScriptWith` under the flag word's decoded policy flags
     (`policyOf`, `FlagsDecode.lean`).
-  * `spendPathInit_newEngine_execute_any`: the composition with the package
-    initialisation. From `ExtraPkgState` and the caller facts,
-    `spendPathInit()` returns, and afterwards the weakest precondition of
-    `NewEngine` holds for the postcondition of `newEngine_execute_any`. It
-    shows the hypotheses of the top-level theorem satisfiable by running the
-    translated initialisers. What stays trusted: that Go runs the package
-    initialisers before the spend path, and that the generated store
-    functions are those initialisers (the generator copies them; Go's
-    package initialisation is not translated).
+  * `spendPathInit_newEngine_execute_any_scriptCheck`: the composition with
+    the package initialisation. From `ExtraPkgInit` (the package state the
+    composed program reads and does not allocate, listed with the argument
+    for disjointness in `Init/SpendPathPkgs.lean`) and the caller facts,
+    the trusted initialiser of `crypto/fips140`'s `enabled` returns, then
+    `spendPathInit()` returns, and afterwards `NewEngine` and `Execute` meet
+    the postcondition of `newEngine_execute_any_scriptCheck`. The package
+    state the top-level theorem takes is thus an output of the initialisers,
+    except `errSchnorrSTooBig` and the byte-point table's `sync.Once`, whose
+    packages' initialisers are not translated. What stays trusted: that Go
+    runs the package initialisers before the spend path, and that the
+    generated store functions are those initialisers (the generator copies
+    them; Go's package initialisation is not translated).
 -/
 
 set_option linter.unusedSectionVars false
@@ -809,14 +813,14 @@ theorem newEngine_execute_any_with (H : ExecHyps GF) (S : TxscriptInit.SpendPath
 
 
 /-- **Package initialisation, then the spend path** (the non-vacuity check). Under the
-hypotheses of `newEngine_execute_any`, from the package state `spendPathInit` does not
-initialise (`TxscriptInit.ExtraPkgState`) and the caller facts of `wpNewEngine`, running the
-translated package initialisers `TxscriptInit.spendPathInit()` returns, and afterwards the
-weakest precondition of `NewEngine` holds for the postcondition of `newEngine_execute_any`:
-`NewEngine` either returns a non-`nil` error, and then `verifyScript` fails the spend, or
-returns `nil` and an engine on which `vm.Execute()` returns `nil` exactly when
-`verifyScript` succeeds. -/
-theorem spendPathInit_newEngine_execute_any
+hypotheses of `newEngine_execute_any_scriptCheck`, from the package state the composed program
+reads and does not allocate (`TxscriptInit.ExtraPkgInit`: `errSchnorrSTooBig` and the byte-point
+table's zero `sync.Once`) and the caller facts of `wpNewEngine`: the trusted initialiser of
+`crypto/fips140`'s `enabled` returns; then the translated package initialisers
+`TxscriptInit.spendPathInit()` return; and then `NewEngine` either returns a non-`nil` error,
+and `scriptCheck` fails input `i`, or returns `nil` and an engine on which `vm.Execute()` returns
+`nil` exactly when `scriptCheck` accepts input `i`. -/
+theorem spendPathInit_newEngine_execute_any_scriptCheck
     [FuncUnfold txscript.v2.spendPathOpcodeInit [] txscript.v2.spendPathOpcodeInit.impl]
     [FuncUnfold crypto.internal.fips140.sha256.spendPathVarsInit []
       crypto.internal.fips140.sha256.spendPathVarsInit.impl]
@@ -828,46 +832,67 @@ theorem spendPathInit_newEngine_execute_any
     [FuncUnfold golang_org.x.crypto.ripemd160.spendPathVarsInit []
       golang_org.x.crypto.ripemd160.spendPathVarsInit.impl]
     (H : ExecHyps GF)
-    (pk : GoSlice) (pkBytes : List w8) (m : Loc)
+    (pk : GoSlice) (m : Loc) (coins : List _root_.BtcLean.Coin)
     (tx : _root_.BtcLean.Tx) (idx : w64) (flags : w32) (sigCache hashCache : Loc)
     (amount : w64) (ii : GoInterfaceOk)
     (lookup : _root_.BtcLean.OutPoint → Option _root_.BtcLean.TxOut)
-    (inp : _root_.BtcLean.TxIn) (spent : List _root_.BtcLean.TxOut)
-    (hspent : spent.length = tx.body.inputs.val.length)
-    (hagree : Setup.FetcherAgrees lookup tx spent)
+    (inp : _root_.BtcLean.TxIn) (coin : _root_.BtcLean.Coin)
+    (hlen : coins.length = tx.body.inputs.val.length)
+    (hcoin : coins[(sint.Z idx).toNat]? = some coin)
+    (hagree : Setup.FetcherAgrees lookup tx (coins.map _root_.BtcLean.Coin.output))
     (hpos : 0 ≤ sint.Z idx) (hinp : tx.body.inputs.val[(sint.Z idx).toNat]? = some inp)
     (hfits : TxFits tx)
-    (hamount : amount = (⟨spent, (sint.Z idx).toNat, tx⟩ : SpendContext).amount.toBitVec)
+    (hamount : amount = (⟨coins.map _root_.BtcLean.Coin.output, (sint.Z idx).toNat, tx⟩ :
+      SpendContext).amount.toBitVec)
     (hpol : PolicyOff flags)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true)
-    (hres : Setup.recordedProgram flags inp.scriptSig.code.val (toU8 pkBytes)
-        (!(tx.inputWitness (sint.Z idx).toNat).isEmpty) ≠ none →
+    (hres : Setup.recordedProgram flags inp.scriptSig.code.val
+        coin.output.scriptPubKey.code.val (!(tx.inputWitness (sint.Z idx).toNat).isEmpty) ≠ none →
       (hashCache ≠ null ∨ Setup.AllResolve lookup tx) ∧ (lookup inp.prevout).isSome)
-    (hvers : SpendVersions (spendParamsOf flags ⟨spent, (sint.Z idx).toNat, tx⟩
-      inp.scriptSig.code.val (toU8 pkBytes))) :
-    {{ (TxscriptInit.ExtraPkgState GF ∗ TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗
-        Setup.FetcherSpec ii lookup ∗ Sig.ownHashCache hashCache tx spent : IProp GF) }}
-      (App (Val TxscriptInit.spendPathInit) (Val #()))
+    (hnn : TxscriptSighash.isNullOutPoint inp.prevout = false) :
+    {{ (TxscriptInit.ExtraPkgInit GF ∗
+        TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ ofU8 coin.output.scriptPubKey.code.val ∗
+        Setup.FetcherSpec ii lookup ∗
+        Sig.ownHashCache hashCache tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
+      (App (Val crypto.fips140.enabled.init) (Val #()))
     {{ RET #();
-        WP (Setup.newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))
-          {{ v, ∃ (vm : Loc) (err : GoInterface), ⌜v = PairV #vm #err⌝ ∗
-            (⌜err ≠ interface.nil ∧ ∃ e, _root_.BtcLean.Script.verifyScript (flagsOf flags)
-              ⟨spent, (sint.Z idx).toNat, tx⟩ inp.scriptSig.code.val (toU8 pkBytes)
-              (tx.inputWitness (sint.Z idx).toNat) = .error e⌝ ∨
-            ⌜err = interface.nil⌝ ∗
-              WP (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"Execute"))
-                (Val #())) {{ v, ∃ e : GoInterface, ⌜v = #e ∧ (e = interface.nil ↔
-                  _root_.BtcLean.Script.verifyScript (flagsOf flags)
-                    ⟨spent, (sint.Z idx).toNat, tx⟩ inp.scriptSig.code.val (toU8 pkBytes)
-                    (tx.inputWitness (sint.Z idx).toNat) = .ok ())⌝ }}) }} }} := by
-  iintro %Φ ⟨#HE, Htx, Hpk, Hf, Hhc⟩ HΦ
+        WP (App (Val TxscriptInit.spendPathInit) (Val #())) {{ u,
+          WP (Setup.newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))
+            {{ v, ∃ (vm : Loc) (err : GoInterface), ⌜v = PairV #vm #err⌝ ∗
+              (⌜err ≠ interface.nil ∧
+                _root_.BtcLean.Script.scriptCheck (flagsOf flags) coins (sint.Z idx).toNat tx =
+                  false⌝ ∨
+              ⌜err = interface.nil⌝ ∗
+                WP (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!!
+                  go!"Execute")) (Val #())) {{ v, ∃ e : GoInterface, ⌜v = #e ∧
+                    (e = interface.nil ↔ _root_.BtcLean.Script.scriptCheck (flagsOf flags) coins
+                      (sint.Z idx).toNat tx = true)⌝ }}) }} }} }} := by
+  have := H.cryptoSha.secpEcdsa.syncCode; have := H.cryptoSha.secpEcdsa.fieldVal
+  have := H.cryptoSha.secpEcdsa.modNScalar; have := H.cryptoSha.secpEcdsa.jacobianPoint
+  have := H.cryptoSha.secpEcdsa.publicKey; have := H.cryptoSha.secpEcdsa.bytePointTable
+  iintro %Φ ⟨HX, Htx, Hpk, Hf, Hhc⟩ HΦ
+  unfold TxscriptInit.ExtraPkgInit TxscriptInit.BytePointsInit
+  icases HX with ⟨#Herr, %_, %_, %_, %_, %_, %_, #Hsync, Ho, Hu⟩
+  iapply wp_fupd
+  wp_apply TxscriptHash.wpFips140EnabledInit as ⟨%b, He, %Hb⟩
+  ipersist He
+  ihave #HF : iprop(TxscriptHash.Fips140EnabledInit (GF := GF)) $$ []
+  · unfold TxscriptHash.Fips140EnabledInit
+    iexists b
+    iframe He
+    ipureintro; exact Hb
+  imodintro
+  iapply HΦ
   wp_apply (TxscriptInit.wpSpendPathInit H.cryptoSha.sha256Code H.cryptoSha.sha256Generic
     H.cryptoSha.recordApproved) as %S #HG
-  iapply HΦ
-  iapply (newEngine_execute_any H S pk pkBytes m tx idx flags sigCache hashCache amount ii
-    lookup inp spent hspent hagree hpos hinp hfits hamount hpol hwb hres hvers)
+  imod TxscriptSecp.bytePointsOnce_init ⊤ $$ [Hsync Ho Hu] with #HO
+  · iframe Hsync Ho Hu
+  ihave #HB := TxscriptSecp.bytePointsState_intro $$ HO
+  iapply (newEngine_execute_any_scriptCheck H S pk m coins tx idx flags sigCache hashCache
+    amount ii lookup inp coin hlen hcoin hagree hpos hinp hfits hamount hpol hwb hres hnn)
     $$ [Htx Hpk Hf Hhc]
-  · iframe HG HE Htx Hpk Hf Hhc
+  · unfold TxscriptInit.ExtraPkgState
+    iframe HG HF Herr HB Htx Hpk Hf Hhc
   inext
   iintro %vm %err Hpost
   iexists vm, err

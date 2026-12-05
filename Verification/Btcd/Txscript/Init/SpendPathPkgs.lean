@@ -9,16 +9,37 @@ import Txscript.Init.ScriptPkgs
 
   * `SpendPathGlobals GF S`: what the translated package initialisation
     `spendPathInit` leaves for the values `S` it allocates
-    (`wpSpendPathInit`);
-  * `ExtraPkgState`: the package variables the spend path reads that
-    `spendPathInit` does not initialise. These are `crypto/fips140`'s
-    `enabled` (`Fips140EnabledInit`, which `wpFips140EnabledInit` proves
-    the trusted initialiser of `enabled` leaves, up to making it read-only),
-    `scriptcrypto.errSchnorrSTooBig`, and chainhash's `TagBIP0340Challenge`
-    and `TagTapTweak`. They are stated as preconditions, not proved: no
-    translated initialiser for them is in the snapshot.
+    (`wpSpendPathInit`). This includes `scriptcrypto.groupOrder` and
+    chainhash's `TagBIP0340Challenge` and `TagTapTweak`, which
+    `spendPathInit` allocates and initialises.
+  * `ExtraPkgState GF`: the package variables the spend path reads that
+    `spendPathInit` does not allocate: `crypto/fips140`'s `enabled`
+    (`Fips140EnabledInit`), `scriptcrypto.errSchnorrSTooBig`
+    (`ErrSTooBigState`), and the `sync.Once` of the byte-point table
+    (`TxscriptSecp.bytePointsState`).
 
-  From the two the module derives the package fact `scriptPkgs` the
+  The composition theorems (`spendPathInit_newEngine_execute_any_scriptCheck`,
+  `spendPathInit_validateInput`) run `enabled`'s initialiser and
+  `spendPathInit()` before the spend path and start from `ExtraPkgInit GF`
+  and the caller facts. `ExtraPkgInit` owns exactly these globals:
+  `scriptcrypto.errSchnorrSTooBig` (read-only, some value),
+  `secp256k1/v4.s256BytePointsOnce` (the zero `sync.Once`) and
+  `secp256k1/v4.s256BytePointsData` (any value), besides Perennial's
+  `isPkgInit` of `sync`. None is allocated by the composed program: the
+  `GlobalAlloc`s of `crypto.fips140.enabled.init` and of `spendPathInit`
+  (`wpWireAlloc`, `wpChainhashAlloc`, `wpScriptcryptoAlloc`,
+  `wpTxscriptAlloc`, `wpRipemdAlloc`, `wpSha256Alloc` and the allocation of
+  `binary.LittleEndian`) target `crypto/fips140.enabled`, wire's
+  `littleEndian`, chainhash's seven tags and `precomputedTags`,
+  `scriptcrypto.groupOrder`, `halfOrder` and the two tweak errors,
+  txscript's eight variables, the four RIPEMD-160 tables, `_K` and
+  `binary.LittleEndian`. So the precondition is disjoint from everything
+  the program allocates. `errSchnorrSTooBig` and the two `sync.Once`
+  variables belong to packages (`secp256k1/v4/schnorr`, `secp256k1/v4`)
+  whose initialisers are not translated; they stay preconditions, which the
+  Go runtime's initialisation of those packages provides.
+
+  From the two parts the module derives the package fact `scriptPkgs` the
   triples below the top level take (`scriptPkgs_of`), and the pure facts
   the contract structures need (`SpendPathPure`, `spendPathPure_of`).
 
@@ -55,13 +76,42 @@ variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
 
 variable (GF) in
-/-- **The package variables the spend path reads that `spendPathInit` does not initialise**,
-read-only: `crypto/fips140`'s `enabled` (`Fips140EnabledInit`), the Schnorr leaves' package
-state (`schnorrPkgState`, whose `groupOrder` part `spendPathInit` also establishes) and
-`chainhash.TagTapTweak` (`taprootTweakState`). -/
+/-- `scriptcrypto.errSchnorrSTooBig` holds, read-only, some error value (its type facts are part
+of the statement, since the error type's points-to needs them). -/
+noncomputable def ErrSTooBigState : IProp GF :=
+  iprop(∃ (_ : secp256k1.v4.schnorr.Error.TypeAssumptions) (ev : secp256k1.v4.schnorr.Error),
+    globalAddr scriptcrypto.errSchnorrSTooBig ↦□ ev)
+
+/-- `ErrSTooBigState` is persistent. -/
+instance errSTooBigState_persistent : Persistent (ErrSTooBigState GF) := by
+  unfold ErrSTooBigState; infer_instance
+
+variable (GF) in
+/-- **The package variables the spend path reads that `spendPathInit` does not allocate**,
+read-only: `crypto/fips140`'s `enabled` (`Fips140EnabledInit`), `scriptcrypto.errSchnorrSTooBig`
+(`ErrSTooBigState`) and the byte-point table's `sync.Once` (`TxscriptSecp.bytePointsState`). -/
 noncomputable def ExtraPkgState : IProp GF :=
-  iprop(TxscriptHash.Fips140EnabledInit (GF := GF) ∗ schnorrPkgState (GF := GF) ∗
-    taprootTweakState (GF := GF))
+  iprop(TxscriptHash.Fips140EnabledInit (GF := GF) ∗ ErrSTooBigState GF ∗
+    TxscriptSecp.bytePointsState GF)
+
+variable (GF) in
+/-- What the byte-point table's `sync.Once` needs before its first use, with the code
+assumptions it mentions bound: Perennial's `isPkgInit` of `sync`, the zero-valued
+`s256BytePointsOnce`, and ownership of `s256BytePointsData` at any value
+(`TxscriptSecp.bytePointsOnce_init`). -/
+noncomputable def BytePointsInit : IProp GF :=
+  iprop(∃ (_ : sync.Assumptions) (_ : secp256k1.v4.FieldVal.TypeAssumptions)
+    (_ : secp256k1.v4.ModNScalar.TypeAssumptions) (_ : secp256k1.v4.JacobianPoint.TypeAssumptions)
+    (_ : secp256k1.v4.PublicKey.TypeAssumptions) (_ : secp256k1.v4.bytePointTable.TypeAssumptions),
+    isPkgInit (PROP := IProp GF) pkg_id.sync ∗
+      globalAddr secp256k1.v4.s256BytePointsOnce ↦ (zero_val sync.Once) ∗
+      TxscriptSecp.BytePointsUnset GF)
+
+variable (GF) in
+/-- **The precondition of the composition theorems**: `ErrSTooBigState` and `BytePointsInit`,
+the package state the composed program reads and does not allocate (module header). -/
+noncomputable def ExtraPkgInit : IProp GF :=
+  iprop(ErrSTooBigState GF ∗ BytePointsInit GF)
 
 /-- `ExtraPkgState` is persistent. -/
 instance extraPkgState_persistent : Persistent (ExtraPkgState GF) := by
@@ -99,8 +149,9 @@ theorem scriptPkgs_of (S : SpendPathState) :
   ihave #HT := SpendPathGlobals.precomputedTags (GF := GF) S $$ HG
   ihave #HR := SpendPathGlobals.ripemd (GF := GF) S $$ HG
   ihave #HO := SpendPathGlobals.opcodeTable (GF := GF) S $$ HG
+  ihave #⟨Hgo, HC, HsC, HTw, HsTw⟩ := SpendPathGlobals.secp (GF := GF) S $$ HG
   unfold ExtraPkgState
-  icases HE with ⟨#HF, #HS, #HW⟩
+  icases HE with ⟨#HF, #Herr, #HB⟩
   ihave #Psha : iprop(sha256Pkg (GF := GF)) $$ []
   · iapply pkgFact_intro; iframe HK
   ihave #Pfips : iprop(fips140Pkg (GF := GF)) $$ []
@@ -109,14 +160,25 @@ theorem scriptPkgs_of (S : SpendPathState) :
   · iapply pkgFact_intro; iframe HR
   ihave #Pch : iprop(chainhashPkg (GF := GF)) $$ []
   · iapply pkgFact_intro; iframe Psha HT
+  ihave #Pbp : iprop(bytePointsPkg (GF := GF)) $$ []
+  · iapply pkgFact_intro; iframe HB
+  ihave #Hsch : iprop(schnorrPkgState (GF := GF)) $$ []
+  · unfold schnorrPkgState ErrSTooBigState
+    iframe Hgo Herr
+    iexists S.tagChallenge
+    iframe HC HsC
   ihave #Psch : iprop(schnorrPkg (GF := GF)) $$ []
-  · iapply pkgFact_intro; iframe Pch HS
+  · iapply pkgFact_intro; iframe Pch Pbp Hsch
+  ihave #Htw : iprop(taprootTweakState (GF := GF)) $$ []
+  · unfold taprootTweakState
+    iexists S.tagTapTweak
+    iframe HTw HsTw
   ihave #Ptw : iprop(taprootTweakPkg (GF := GF)) $$ []
-  · iapply pkgFact_intro; iframe Psch HW
+  · iapply pkgFact_intro; iframe Psch Htw
   ihave #Pop : iprop(opcodeTablePkg (GF := GF)) $$ []
   · iapply pkgFact_intro; iframe HO
   iapply pkgFact_intro
-  iframe Psha Pfips Pripe Pch Psch Ptw Pop
+  iframe Psha Pfips Pripe Pch Psch Ptw Pop Pbp
 
 variable (GF) in
 /-- **The top-level package state as one package fact**: `SpendPathGlobals GF S` and

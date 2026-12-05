@@ -6,7 +6,7 @@ import Perennial.Golang.Defn
   `SpendPathState` names the values that `spendPathInit`
   (`SpendPath.lean`) leaves in the package variables the spend path reads
   and that are not fixed by the program text: the six `errors.New` pointers
-  and the three tag slices. Everything else (the order constants, the
+  and the five tag slices the spend path reads. Everything else (the order constants, the
   OP_SUCCESS table, the tag bytes) is a fixed value.
 
   Checked claims: none; this module fixes a structure.
@@ -36,6 +36,10 @@ structure SpendPathState where
   tagLeaf : GoSlice
   /-- The slice `chainhash.TagTapBranch` holds. -/
   tagBranch : GoSlice
+  /-- The slice `chainhash.TagBIP0340Challenge` holds. -/
+  tagChallenge : GoSlice
+  /-- The slice `chainhash.TagTapTweak` holds. -/
+  tagTapTweak : GoSlice
 
 end TxscriptInit
 end Perennial
