@@ -1196,4 +1196,46 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms LeanScript.Layertree.layertree_refinementD
 #assert_axioms LeanScript.Layertree.layertree_lineageD
 
+/-! ## Proof of work -/
+
+#assert_axioms BtcLean.Consensus.Pow.setCompact_lt
+#assert_axioms BtcLean.Consensus.Pow.setCompact_add_one_lt
+#assert_axioms BtcLean.Consensus.Pow.compactSize_getCompact
+#assert_axioms BtcLean.Consensus.Pow.compactWord_getCompact
+#assert_axioms BtcLean.Consensus.Pow.setCompact_getCompact
+#assert_axioms BtcLean.Consensus.Pow.setCompact_getCompact_le
+#assert_axioms BtcLean.Consensus.Pow.lt_setCompact_getCompact_add
+#assert_axioms BtcLean.Consensus.Pow.mul_le_setCompact_getCompact
+#assert_axioms BtcLean.Consensus.Pow.encoded_of_window
+#assert_axioms BtcLean.Consensus.Pow.getCompact_setCompact_getCompact
+#assert_axioms BtcLean.Consensus.Pow.compactNegative_getCompact
+#assert_axioms BtcLean.Consensus.Pow.compactOverflow_getCompact
+#assert_axioms BtcLean.Consensus.PowParams.mainnet_interval
+#assert_axioms BtcLean.Consensus.PowParams.mainnet_powLimitCompact
+#assert_axioms BtcLean.Consensus.Pow.hashToNat_lt
+#assert_axioms BtcLean.Consensus.PowParams.deriveTarget_eq_some_iff
+#assert_axioms BtcLean.Consensus.PowParams.checkProofOfWork_iff
+#assert_axioms BtcLean.Consensus.PowParams.hashToNat_le_powLimit_of_checkProofOfWork
+#assert_axioms BtcLean.Consensus.PowParams.proofOfWorkRule
+#assert_axioms BtcLean.Consensus.Pow.blockProof_eq_workOfTarget
+#assert_axioms BtcLean.Consensus.Pow.blockProof_of_deriveTarget
+#assert_axioms BtcLean.Consensus.Pow.blockProof_pos
+#assert_axioms BtcLean.Consensus.Pow.blockProof_lt
+#assert_axioms BtcLean.Consensus.Pow.workOfTarget_antitone
+#assert_axioms BtcLean.Consensus.Pow.chainWork_append
+#assert_axioms BtcLean.Consensus.Pow.coreChainWork_eq
+#assert_axioms BtcLean.Consensus.PowParams.clampedTimespan_mem
+#assert_axioms BtcLean.Consensus.PowParams.getNextWorkRequired_of_not_boundary
+#assert_axioms BtcLean.Consensus.PowParams.getNextWorkRequired_of_boundary
+#assert_axioms BtcLean.Consensus.PowParams.getNextWorkRequired_eq_of_head_eq
+#assert_axioms BtcLean.Consensus.PowParams.mainnet_retarget_bounds
+#assert_axioms BtcLean.Consensus.PowParams.mainnet_calculateNextWorkRequired_bounds
+#assert_axioms BtcLean.Consensus.PowParams.mainnet_calculateNextWorkRequired_le_powLimit
+#assert_axioms BtcLean.Consensus.PowParams.mainnet_calculateNextWorkRequired_le_mul_four
+#assert_axioms BtcLean.Consensus.PowParams.mainnet_calculateNextWorkRequired_lower
+#assert_axioms BtcLean.Consensus.PowParams.requiredBitsRule
+#assert_axioms BtcLean.Consensus.PowParams.requiredBitsRule_holds_of_not_boundary
+#assert_axioms BtcLean.Consensus.PowParams.requiredBitsRule_holds_of_boundary
+#assert_axioms BtcLean.Chain.work_append
+
 end Tests.AxiomAudit
