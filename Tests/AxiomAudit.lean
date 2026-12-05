@@ -799,6 +799,19 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Block.size_eq
 #assert_axioms BtcLean.Block.strippedSize_le_size
 #assert_axioms BtcLean.Block.length_le_strippedSize
+#assert_axioms BtcLean.Tx.WellFormed.not_coinbase
+#assert_axioms BtcLean.Tx.checkTransaction_iff
+#assert_axioms BtcLean.Consensus.blockLengthRule_check_iff
+#assert_axioms BtcLean.Consensus.blockWeightRule_check_iff
+#assert_axioms BtcLean.Consensus.coinbaseFirstRule_check_iff
+#assert_axioms BtcLean.Consensus.coinbaseUniqueRule_check_iff
+#assert_axioms BtcLean.Consensus.checkTransactionsRule_check_iff
+#assert_axioms BtcLean.Consensus.legacySigOpsRule_check_iff
+#assert_axioms BtcLean.Consensus.checkBlockRule_check_iff
+#assert_axioms BtcLean.Block.coinbaseTransactions_iff
+#assert_axioms BtcLean.Block.strippedSize_bound_of_weight_le
+#assert_axioms BtcLean.Block.length_bound_of_strippedSize_bound
+#assert_axioms BtcLean.Block.lengthWithinLimits_of_weight_le
 
 /-! ## Bitcoin Core's ComputeMerkleRoot -/
 

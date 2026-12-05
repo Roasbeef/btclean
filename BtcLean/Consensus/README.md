@@ -454,3 +454,65 @@ the mainnet subsidy around the first four halvings.
 Why it matters: the coinbase amount rule caps each block's new coins by this
 function, and the sum theorem is the supply bound that rule implies once
 fees are shown to move existing coins only.
+## `CheckTransaction` for every transaction
+
+`CheckTransaction.lean` states Core's `CheckTransaction` clause for clause as
+`Tx.CheckTransaction`, for coinbase and non-coinbase transactions alike
+([Bitcoin Core v28.0, `tx_check.cpp` lines
+11–60](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_check.cpp#L11-L60)):
+some input, some output, the stripped-size bound in Core's weight-unit form,
+the output values within `maxMoney`, no repeated prevout, and then either the
+coinbase scriptSig length or no null prevout. It reuses the named predicates
+of `TxStateless.lean`.
+
+Checked claims:
+
+- `Tx.WellFormed.not_coinbase`: a transaction satisfying the non-coinbase
+  premises is not a coinbase.
+- `Tx.checkTransaction_iff`: `CheckTransaction` holds exactly when the
+  transaction is a coinbase satisfying `CoinbaseWellFormed`, or is not a
+  coinbase and satisfies `WellFormed`.
+
+Why it matters: Core runs one function on every transaction of a block,
+while the tree has one premise record per kind of transaction. This theorem
+is what lets the block rule below be stated either way.
+
+## Block size, coinbase and transaction rules
+
+`BlockStateless.lean` states the checks of `CheckBlock` that read only the
+block, apart from the merkle check, and the weight check of
+`ContextualCheckBlock`, each as a `Rule Block` with a `_check_iff` theorem
+([Bitcoin Core v28.0, `validation.cpp` lines
+4028–4056](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L4028-L4056)
+and [4270–4271](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L4270-L4271)):
+`blockLengthRule` (`bad-blk-length`, all three of Core's clauses: a
+transaction exists, the count times 4 and the stripped size times 4 are at
+most 4,000,000), `coinbaseFirstRule` (`bad-cb-missing`),
+`coinbaseUniqueRule` (`bad-cb-multiple`), `checkTransactionsRule`
+(`CheckTransaction` on every transaction), `legacySigOpsRule` (the existing
+`legacySigOpCountRule` with Core's legacy count, unchanged) and
+`blockWeightRule` (`bad-blk-weight`). `checkBlockRule` bundles the five
+`CheckBlock` rules in Core's order.
+
+Checked claims:
+
+- One `_check_iff` per rule: each accepts exactly the blocks satisfying the
+  condition Core writes, stated with the literal limits.
+- `Block.coinbaseTransactions_iff`: the first transaction is a coinbase, no
+  later one is, and every transaction passes `CheckTransaction`, exactly when
+  the transactions are a `CoinbaseWellFormed` transaction followed by
+  `WellFormed` transactions.
+- `Block.strippedSize_bound_of_weight_le` and
+  `Block.length_bound_of_strippedSize_bound`: the weight bound implies the
+  stripped-size clause of `bad-blk-length`, which implies the
+  transaction-count clause. `Block.lengthWithinLimits_of_weight_le`: with
+  the weight bound, only the non-empty clause of `bad-blk-length` adds a
+  requirement. The converse fails: the stripped-size clause does not bound
+  the witness bytes.
+- `checkBlockRule_check_iff`: the bundle accepts exactly the blocks passing
+  all five rules.
+
+Why it matters: these are the block-wide bounds no transaction premise
+implies. With them as `Rule`s, the block's shape (one coinbase, first) and
+its size are requirements the block fold can carry with the same laws as
+the transaction premises.
