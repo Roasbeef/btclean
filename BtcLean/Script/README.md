@@ -388,8 +388,14 @@ block at `height` under the flag parameters `p`, over the pair (coins spent
 by each transaction, block): the generic block rule
 (`Consensus/BlockScripts.lean`, `blockScriptsRule`) instantiated with
 `scriptCheck` under `p.blockScriptFlags height` at the header's hash. The
-coins each transaction spends and the height are inputs: they are not
-computed from a UTXO set, and no function derives them yet (issue #22).
+coins each transaction spends and the height are inputs.
+
+`connectBlockScriptsUtxoRule p height` is the same rule over (UTXO set
+before the block, block). It computes the coin lists with
+`UtxoSet.blockSpentCoins?` (`Consensus/BlockSpentCoins.lean`), which threads
+the set through the block's transactions in order, so a transaction may
+spend an output created earlier in the same block, and it fails when any
+non-coinbase input's coin is missing. The height is still an input.
 
 Checked claims:
 
@@ -406,16 +412,31 @@ Checked claims:
 - `connectBlockScriptsRule_check_eq_false_of_length_ne`: a non-coinbase
   transaction with at least one input and a coin list of the wrong length
   fails the block.
+- `connectBlockScriptsUtxoRule_holds_iff`: the rule over (UTXO set, block)
+  holds exactly when the coin lists computed from the set are some
+  `spentCoins` on which `connectBlockScriptsRule` holds.
+- `connectBlockScriptsUtxoRule_holds_iff_of_eq_some`: when the computed coin
+  lists are `spentCoins`, the rule over (UTXO set, block) holds exactly when
+  `connectBlockScriptsRule` holds on `spentCoins`.
+- `connectBlockScriptsUtxoRule_check_eq_false_of_eq_none`: when a coin is
+  missing, the rule over (UTXO set, block) fails.
 
-The evidence is one block, mainnet block 170, with its real spent coin
-(`Tests/BlockScripts.lean`). It is not linked to btcd's `checkBlockScripts`,
-and the flag parameters have no version-bits state or testnet and signet
-values.
+The evidence is two mainnet blocks and one hand-built block. Block 170, with
+its real spent coin, runs in the build through both rules
+(`Tests/BlockScripts.lean`), and a hand-built block there checks a spend of
+an output created earlier in the same block. Block 769436, a 2022 block
+whose 91 inputs include P2PKH, P2SH, P2WPKH, P2WSH and P2TR spends, runs
+under `lake test` from a UTXO set built from the transactions it spends
+from, each checked against its txid (`Tests/BlockScriptsFixture.lean`): it
+passes, and fails when one coin's amount or scriptPubKey is changed. Its
+height is not authenticated, and its coins are bound to its outpoints by
+txid only. None of this is linked to btcd's `checkBlockScripts`, and the
+flag parameters have no version-bits state or testnet and signet values.
 
 Why it matters: this is the block-level script requirement as one rule that
 the block fold can conjoin with the others. It shows which flags and which
 coins a block's inputs are checked under.
-[Block rule](Spend/Block.lean) · [Generic rule](../Consensus/BlockScripts.lean) · [Block 170](../../Tests/BlockScripts.lean) · [Bitcoin Core v28.0 `ConnectBlock`](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2659)
+[Block rule](Spend/Block.lean) · [Generic rule](../Consensus/BlockScripts.lean) · [Coin lists](../Consensus/BlockSpentCoins.lean) · [Block 170](../../Tests/BlockScripts.lean) · [Block 769436](../../Tests/BlockScriptsFixture.lean) · [Bitcoin Core v28.0 `ConnectBlock`](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2659)
 
 ## Every script verification flag
 

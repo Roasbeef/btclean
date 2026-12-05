@@ -303,5 +303,44 @@ Checked claims:
 
 Why it matters: the block fold (#37) needs the script requirement as a
 `Rule` it can carry with the order and conjunction laws of the others; this
-fixes its form and the pairing of transactions with coin lists. The coin
-lists themselves, derived from the UTXO fold, remain to be done (issue #22).
+fixes its form and the pairing of transactions with coin lists.
+
+## The coins each transaction of a block spends
+
+`BlockSpentCoins.lean` computes the coin lists the block script rule takes,
+from the UTXO set before the block. `UtxoSet.blockSpentCoins? utxos height
+txs` threads the set through the transactions in order with the
+`Chainstate/` action `UtxoSet.apply`, as `ConnectBlock` calls `UpdateCoins`
+after each transaction ([Bitcoin Core v28.0, `validation.cpp` lines
+2618–2679](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2618-L2679)),
+so a transaction may spend an output created earlier in the same block. A
+coinbase-shaped transaction spends nothing and gets an empty list. Every
+other transaction gets `Tx.spentCoins?`, the lookup of its inputs in the
+current set, which returns `none` when an outpoint is missing; one missing
+outpoint makes the whole computation `none`, so no input is dropped (the
+existing `Tx.spentCoins` drops missing coins with `filterMap`). Created
+coins are stamped with the block's height and the creating transaction's
+coinbase shape, as Core's `AddCoins` does. This is not the block fold: it
+checks nothing but the presence of the spent coins.
+
+Checked claims:
+
+- `Tx.spentCoins?_eq_some_iff`: the lookup succeeds with a coin list exactly
+  when the list has one coin per input and each coin is the set's entry at
+  the input's outpoint.
+- `Tx.spentCoins?_eq_none_iff`: the lookup fails exactly when some input
+  names an outpoint that is not in the set.
+- `UtxoSet.blockSpentCoins?_eq_some_iff`: the computation succeeds with a
+  list exactly when there is one coin list per transaction and list `i` is
+  `Tx.inputCoins?` of transaction `i` in the set after applying the first
+  `i` transactions: empty for a coinbase-shaped transaction, otherwise the
+  lookup of its inputs.
+- `UtxoSet.blockSpentCoins?_eq_none_iff`: the computation fails exactly when
+  some transaction `i` that is not coinbase-shaped has an input whose
+  outpoint is missing from the set after applying the first `i`
+  transactions.
+
+Why it matters: the script rule can now be stated over (UTXO set, block),
+which the [script layer](../Script/README.md#the-script-rule-of-a-block)
+does with `connectBlockScriptsUtxoRule`, instead of over coin lists supplied
+from outside.

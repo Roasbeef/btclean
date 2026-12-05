@@ -6,7 +6,9 @@ Lean definitions. Most checks are `#guard`s that run while the file builds
 under `lake test` or by hand. Files over a few kilobytes are fetched, never
 committed: they are cached under the gitignored `Tests/fixtures/` and every read by `lake test` and by `Tests/ScriptSpend/full-run.sh` is checked against
 a SHA-256 written next to the URL that names it. Running `FullRun.lean`
-directly reads the cached asset file as it is.
+directly reads the cached asset file as it is. Chain data is checked against
+the hash that names it instead: a block against its header hash and
+commitments, a transaction against its txid.
 
 ## Core vector files
 
@@ -243,7 +245,44 @@ the others finish. Results are logged in
 block-9 coinbase it spends, both already in `Tests/GoldenVectors.lean`;
 nothing is fetched. The block with the real coin passes, the same block with
 a different coin for the payment fails, a coin list of the wrong length
-fails, and the coinbase is skipped. This is one block, not a SegWit-era one.
+fails, and the coinbase is skipped. The same file runs
+`connectBlockScriptsUtxoRule`, which computes the coin lists from a UTXO
+set: block 170 passes from a set holding only the coin its payment spends
+and fails from the empty set, and a hand-built block with `OP_TRUE` scripts
+passes when a transaction spends the output of the transaction before it,
+and fails with the two swapped or from the empty set.
+
+`Tests/BlockScriptsFixture.lean` runs `connectBlockScriptsUtxoRule
+ScriptFlagParams.mainnet 769436` under `lake test` on mainnet block 769436
+(`000000000000000000053cd897636612255175a96bf058614f967a7287120aef`,
+2022-12-29), from a UTXO set holding the coins the block spends. The block
+is fetched by hash and authenticated like the block-481824 fixture. Each of
+the 89 transactions it spends from is fetched by txid from esplora
+(`/tx/:txid/raw`), cached under `Tests/fixtures/txs/`, decoded with no bytes
+left over, and checked to hash to the txid the block's own input names, so
+the explorer is not trusted for the coins. Its 91 inputs are 16 P2PKH, 16
+P2SH, 52 P2WPKH, 4 P2WSH and 3 P2TR spends, checked under every consensus
+flag. The block passes (about 12 seconds compiled, on one machine); it fails
+when one P2WPKH coin's amount, one P2TR coin's amount or one P2PKH coin's
+scriptPubKey is changed, and when one coin is removed from the set. The
+block has no spend of an output created in the same block.
+
+This block was chosen over block 481824, the SegWit activation block the
+codec fixture uses, after measuring: block 481824 spends outputs of 4,441
+distinct transactions (5,192 inputs, 7 with a witness), and fetching them
+from blockstream.info was refused with HTTP 429 after about 660 requests,
+so each CI run, which does not keep `Tests/fixtures/`, would depend on the
+explorer's rate limit. At the rate measured on block 769436 its scripts
+would also take minutes rather than seconds; that is an extrapolation, not
+a measurement.
+
+What this evidence does not show: the height 769436 is not authenticated
+(the coinbase's BIP34 height push is checked against it, which is a
+consistency check, not a proof that the header is in the best chain at that
+height); the coins are bound to the block's outpoints by txid only, so
+nothing checks that they were unspent before the block; their provenance is
+not known and the script rule does not read it. It is one block, which Core
+accepted, run through the model; it is not a proof about other blocks.
 
 Historical mainnet spends run through the same entry point.
 `Tests/ScriptSpend/mainnet_spends.py` holds a list of 17 real spends
