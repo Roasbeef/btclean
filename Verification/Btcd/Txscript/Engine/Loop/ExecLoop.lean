@@ -66,6 +66,7 @@ theorem next_of_loop (st : TokenizerState) (hf : st.failed = false) (hp : st.rem
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable {pc : IProp GF}
 variable [go.Semantics]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
@@ -94,52 +95,54 @@ witness program, with the `GetStack` contract, the tokenizer's width specs and
 the handler table: from the loop state, `vm.Step()` returns a non-nil error
 only when the engine-order verdict is false, `(true, nil)` with the verdict
 being `CheckErrorCondition(true)`'s decision on the engine it leaves, or
-`(false, nil)` with the loop state again. -/
+`(false, nil)` with the loop state again.
+The precondition also holds the package state `handlerCtx (extrasRep GF sc pc)`. -/
 theorem refines_step_loop (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (hgs : Setup.GetStackContract (GF := GF))
     (P : SpendParams) (sc : SpendContext) (hnw : P.wp = none)
-    (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc) (Setup.sigRep sc)) (vm tbl : Loc) :
-    {{ (LoopState P sc vm tbl : IProp GF) }}
+    (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc pc) (Setup.sigRep (pc := pc) sc)) (vm tbl : Loc) :
+    {{ (handlerCtx (extrasRep GF sc pc) ∗ LoopState (pc := pc) P sc vm tbl : IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"Step")) (Val #()))
     {{ (done : Bool) (err : GoInterface), RET (PairV #done #err);
-        EndPost P sc vm tbl done err }} := by
-  iintro %Φ HL HΦ
+        EndPost (pc := pc) P sc vm tbl done err }} := by
+  iintro %Φ ⟨#Hpkg, HL⟩ HΦ
   unfold LoopState
   icases HL with ⟨%F, %ctx, %s, %stage, %BL, %stInit, %wInit, He, Hres, %hf⟩
   have hnext : F.tok.next.1 = true := next_of_loop F.tok hf.notFailed hf.pending hf.remTok
-  icases (ownEngine_unfold (tokenizerRep GF) (extrasRep GF sc) vm F ctx s).1 $$ He with
+  icases (ownEngine_unfold (tokenizerRep GF) (extrasRep GF sc pc) vm F ctx s).1 $$ He with
     ⟨Hm, Hds, Has, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
-  ihave He : ownEngine (tokenizerRep GF) (extrasRep GF sc) vm F ctx s $$
+  ihave He : ownEngine (tokenizerRep GF) (extrasRep GF sc pc) vm F ctx s $$
       [Hm Hds Has Hc Hn Hcs Hb Ht Hx]
-  · iapply (ownEngine_unfold (tokenizerRep GF) (extrasRep GF sc) vm F ctx s).2
+  · iapply (ownEngine_unfold (tokenizerRep GF) (extrasRep GF sc pc) vm F ctx s).2
     iframe
     ipureintro; exact Hrel
   cases hd : (F.tok.next.2.failed || decide (F.tok.next.2.script.length ≤ F.tok.next.2.offset))
   · iapply (refines_step_mid le16 le32 P sc hnw T vm tbl F ctx s stage BL stInit wInit hf hnext
-      hd) $$ [$He $Hres]
+      hd) $$ [$Hpkg $He $Hres]
     iexact HΦ
   · iapply (refines_step_end le16 le32 hgs P sc hnw vm tbl F ctx s stage BL stInit wInit hf hnext
       (refines_dispatchOpcode_table T _) (execCover_loop hf)
       (fun s1 hc => dispatchCover_legacy P sc F ctx s stage BL stInit wInit hf hnw Hrel hnext
-        (scriptIdx_nonneg hf) s1 hc) hd) $$ [$He $Hres]
+        (scriptIdx_nonneg hf) s1 hc) hd) $$ [$Hpkg $He $Hres]
     iexact HΦ
 
 /-- **`execute`.** For a spend whose engine recorded no witness program, with
 the `GetStack` contract, the tokenizer's width specs and the handler table:
 from the loop state, `vm.execute()` returns `nil` exactly when the spend's
-engine-order verdict is true. -/
+engine-order verdict is true.
+The precondition also holds the package state `handlerCtx (extrasRep GF sc pc)`. -/
 theorem wpExecuteLoop (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (hgs : Setup.GetStackContract (GF := GF))
     (P : SpendParams) (sc : SpendContext) (hnw : P.wp = none)
-    (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc) (Setup.sigRep sc)) (vm tbl : Loc) :
-    {{ (LoopState P sc vm tbl : IProp GF) }}
+    (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc pc) (Setup.sigRep (pc := pc) sc)) (vm tbl : Loc) :
+    {{ (handlerCtx (extrasRep GF sc pc) ∗ LoopState (pc := pc) P sc vm tbl : IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!!
         go!"execute")) (Val #()))
     {{ (err : GoInterface), RET #err; ⌜err = interface.nil ↔ P.verdict = true⌝ }} := by
   wp_start as HL
   wp_auto
   ihave IH : iprop(∃ d : Bool, "done" ∷ done_ptr ↦ d ∗
-      "Hst" ∷ (if d then ownDone P vm else LoopState P sc vm tbl)) $$ [done HL]
+      "Hst" ∷ (if d then ownDone P vm else LoopState (pc := pc) P sc vm tbl)) $$ [done HL]
   · iexists false
     isplitl [done]
     · iexact done
@@ -197,17 +200,18 @@ noncomputable def ownReady (P : SpendParams) (sc : SpendContext) (vm tbl : Loc) 
     structFieldRef txscript.v2.Engine go!"stepCallback" vm ↦ func.nil ∗
     (structFieldRef txscript.v2.Engine go!"version" vm ↦ W16 0 -∗
       structFieldRef txscript.v2.Engine go!"stepCallback" vm ↦ func.nil -∗
-      LoopState P sc vm tbl))
+      LoopState (pc := pc) P sc vm tbl))
 
 /-- **`Execute`.** For a spend whose engine recorded no witness program, with
 the `GetStack` contract, the tokenizer's width specs and the handler table:
 from `ownReady`, `vm.Execute()` returns `nil` exactly when the spend's
-engine-order verdict is true. -/
+engine-order verdict is true.
+The precondition also holds the package state `handlerCtx (extrasRep GF sc pc)`. -/
 theorem wpExecute (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (hgs : Setup.GetStackContract (GF := GF))
     (P : SpendParams) (sc : SpendContext) (hnw : P.wp = none)
-    (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc) (Setup.sigRep sc)) (vm tbl : Loc) :
-    {{ (ownReady P sc vm tbl : IProp GF) }}
+    (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc pc) (Setup.sigRep (pc := pc) sc)) (vm tbl : Loc) :
+    {{ (handlerCtx (extrasRep GF sc pc) ∗ ownReady (pc := pc) P sc vm tbl : IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"Execute")) (Val #()))
     {{ (err : GoInterface), RET #err; ⌜err = interface.nil ↔ P.verdict = true⌝ }} := by
   wp_start as HR

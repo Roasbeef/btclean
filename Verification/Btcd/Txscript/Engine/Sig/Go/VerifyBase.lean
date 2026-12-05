@@ -51,12 +51,13 @@ variable [FuncUnfold scriptcrypto.normalizeS [] scriptcrypto.normalizeS.impl]
 variable [FuncUnfold scriptcrypto.ECDSAVerify [] scriptcrypto.ECDSAVerify.impl]
 
 /-- `verifySigCheck(c)` on an ECDSA check (kind `0`) of a 32-byte hash returns
-the Lean `Ecdsa.verifyEncoded false` of the key, signature and hash. -/
+the Lean `Ecdsa.verifyEncoded false` of the key, signature and hash.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifySigCheckECDSA
     [FuncUnfold txscript.v2.verifySigCheck [] txscript.v2.verifySigCheck.impl]
     (C : ScriptCryptoContracts GF) (c : Loc) (chk : txscript.v2.sigCheck) (pk sig hash : List w8)
     (hk : chk.kind' = W8 0) (hlen : hash.length = 32) :
-    {{ (c ↦ chk ∗ chk.pubKey' ↦*□ pk ∗ chk.sig' ↦*□ sig ∗ chk.sigHash' ↦*□ hash ∗
+    {{ (scriptPkgs ∗ c ↦ chk ∗ chk.pubKey' ↦*□ pk ∗ chk.sig' ↦*□ sig ∗ chk.sigHash' ↦*□ hash ∗
         globalAddr scriptcrypto.groupOrder ↦□
           (array.mk 32 (ofU8 groupOrderBytes) : GoArray w8 32) ∗
         globalAddr scriptcrypto.halfOrder ↦□
@@ -89,12 +90,13 @@ variable [txscript.v2.TaprootSigHashMidState.TypeAssumptions]
 variable [txscript.v2.TxSigHashes.TypeAssumptions]
 
 /-- `checkSignature(sigCache, c)` on an ECDSA check of a 32-byte hash returns
-the Lean `Ecdsa.verifyEncoded false` (through `SigDeps.checkSignature`). -/
+the Lean `Ecdsa.verifyEncoded false` (through `SigDeps.checkSignature`).
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpCheckSignatureECDSA
     [FuncUnfold txscript.v2.verifySigCheck [] txscript.v2.verifySigCheck.impl]
     (D : SigDeps GF) (C : ScriptCryptoContracts GF) (sc c : Loc) (chk : txscript.v2.sigCheck)
     (pk sig hash : List w8) (hk : chk.kind' = W8 0) (hlen : hash.length = 32) :
-    {{ (c ↦ chk ∗ chk.pubKey' ↦*□ pk ∗ chk.sig' ↦*□ sig ∗ chk.sigHash' ↦*□ hash ∗
+    {{ (scriptPkgs ∗ c ↦ chk ∗ chk.pubKey' ↦*□ pk ∗ chk.sig' ↦*□ sig ∗ chk.sigHash' ↦*□ hash ∗
         globalAddr scriptcrypto.groupOrder ↦□
           (array.mk 32 (ofU8 groupOrderBytes) : GoArray w8 32) ∗
         globalAddr scriptcrypto.halfOrder ↦□
@@ -126,13 +128,15 @@ local notation "engineField" => structFieldRef txscript.v2.Engine
 
 /-- `b.verifySig(sigHash)` on a base verifier whose key and signature fields
 hold `pk` and `sig` returns the Lean `Ecdsa.verifyEncoded false` of them and a
-32-byte hash. -/
+32-byte hash.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpBaseVerifySig [txscript.v2.baseSigVerifier.TypeAssumptions]
     [txscript.v2.SigHashType.TypeAssumptions] [txscript.v2.Engine.TypeAssumptions]
     [FuncUnfold txscript.v2.verifySigCheck [] txscript.v2.verifySigCheck.impl]
     (D : SigDeps GF) (C : ScriptCryptoContracts GF) (bp : Loc) (b : txscript.v2.baseSigVerifier)
     (sc : Loc) (hsl : GoSlice) (pk sig hash : List w8) (hlen : hash.length = 32) :
-    {{ (bp ↦ b ∗ engineField go!"sigCache" b.vm' ↦□ sc ∗ b.pkBytes' ↦*□ pk ∗ b.sigBytes' ↦*□ sig ∗
+    {{ (scriptPkgs ∗
+        bp ↦ b ∗ engineField go!"sigCache" b.vm' ↦□ sc ∗ b.pkBytes' ↦*□ pk ∗ b.sigBytes' ↦*□ sig ∗
         hsl ↦*□ hash ∗ ownSigGlobals GF D.ecdsaErr D.le D.errIdx : IProp GF) }}
       (App (Val (bp @!! go.GoType.PointerType txscript.v2.baseSigVerifier.ty @!! go!"verifySig"))
         (Val #hsl))
@@ -163,7 +167,8 @@ noncomputable def baseResult (pk sig full sub : List w8) (tx : _root_.BtcLean.Tx
 /-- `b.Verify()` on a represented base verifier returns `baseResult` for the
 represented transaction and an input index naming one of its inputs, for a
 full signature shorter than `2 ^ 63 - 5` bytes and a script code that, after
-signature removal, tokenizes to its end with fewer than `2 ^ 31` bytes. -/
+signature removal, tokenizes to its end with fewer than `2 ^ 31` bytes.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpBaseVerify [txscript.v2.baseSigVerifier.TypeAssumptions]
     [txscript.v2.SigHashType.TypeAssumptions] [txscript.v2.Engine.TypeAssumptions]
     [txscript.v2.verifyResult.TypeAssumptions]
@@ -176,7 +181,7 @@ theorem wpBaseVerify [txscript.v2.baseSigVerifier.TypeAssumptions]
     (htok : (_root_.BtcLean.Script.Token.tokenize
       (Sig.removeSignature (toU8 sub) (toU8 full)).1).isSome)
     (hidx : 0 ≤ sint.Z idx) (hidx2 : (sint.Z idx).toNat < tx.body.inputs.val.length) :
-    {{ (bp ↦ b ∗ BaseRep vm pkSl sigSl b ht sig sub ∗ pkSl ↦*□ pk ∗ sigSl ↦*□ full ∗
+    {{ (scriptPkgs ∗ bp ↦ b ∗ BaseRep vm pkSl sigSl b ht sig sub ∗ pkSl ↦*□ pk ∗ sigSl ↦*□ full ∗
         TxscriptSighash.ownMsgTx (structFieldRef txscript.v2.Engine go!"tx" vm) tx ∗
         engineField go!"txIdx" vm ↦□ idx ∗ engineField go!"sigCache" vm ↦□ sc ∗
         ownSigGlobals GF D.ecdsaErr D.le D.errIdx : IProp GF) }}
@@ -219,7 +224,8 @@ theorem wpBaseVerify [txscript.v2.baseSigVerifier.TypeAssumptions]
 
 /-- `v.Verify()` on a verifier of kind `sigVerifierBase` returns the legacy
 verifier's `baseResult`, under the size and tokenization hypotheses of
-`wpBaseVerify`. -/
+`wpBaseVerify`.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifyBase [txscript.v2.baseSigVerifier.TypeAssumptions]
     [txscript.v2.SigHashType.TypeAssumptions] [txscript.v2.Engine.TypeAssumptions]
     [txscript.v2.verifyResult.TypeAssumptions] [txscript.v2.sigVerifier.TypeAssumptions]
@@ -234,7 +240,8 @@ theorem wpVerifyBase [txscript.v2.baseSigVerifier.TypeAssumptions]
     (htok : (_root_.BtcLean.Script.Token.tokenize
       (Sig.removeSignature (toU8 sub) (toU8 full)).1).isSome)
     (hidx : 0 ≤ sint.Z idx) (hidx2 : (sint.Z idx).toNat < tx.body.inputs.val.length) :
-    {{ (l ↦ v ∗ BaseRep vm pkSl sigSl v.base' ht sig sub ∗ pkSl ↦*□ pk ∗ sigSl ↦*□ full ∗
+    {{ (scriptPkgs ∗
+        l ↦ v ∗ BaseRep vm pkSl sigSl v.base' ht sig sub ∗ pkSl ↦*□ pk ∗ sigSl ↦*□ full ∗
         TxscriptSighash.ownMsgTx (structFieldRef txscript.v2.Engine go!"tx" vm) tx ∗
         engineField go!"txIdx" vm ↦□ idx ∗ engineField go!"sigCache" vm ↦□ sc ∗
         ownSigGlobals GF D.ecdsaErr D.le D.errIdx : IProp GF) }}

@@ -40,14 +40,15 @@ variable [chainhash.v2.Hash.TypeAssumptions]
 and the initialized package variable `chainhash.TagTapBranch` holding the
 bytes of `"TapBranch"`, the translated `tapBranchHash` returns BIP341's
 `tapBranchHash` of the two children's bytes as a `chainhash.Hash` value, and
-gives both slices back. -/
+gives both slices back.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpTapBranchHash
     [FuncUnfold txscript.v2.tapBranchHash [] txscript.v2.tapBranchHash.impl]
     [FuncUnfold scriptcrypto.TaggedHash [] scriptcrypto.TaggedHash.impl]
     (C : ScriptCryptoContracts GF) (T : TaprootVerifyContracts GF)
     (sl sr stag : GoSlice) (l r : List w8) (dql dqr : DFrac)
     (small : l.length + r.length < 2 ^ 63) :
-    {{ (sl ↦*{dql} l ∗ sr ↦*{dqr} r ∗ globalAddr chainhash.v2.TagTapBranch ↦□ stag ∗
+    {{ (scriptPkgs ∗ sl ↦*{dql} l ∗ sr ↦*{dqr} r ∗ globalAddr chainhash.v2.TagTapBranch ↦□ stag ∗
         stag ↦*□ ofU8 tapBranchTag : IProp GF) }}
       (App (App (Val #(functions txscript.v2.tapBranchHash [])) (Val #sl)) (Val #sr))
     {{ RET #(array.mk 32 (ofU8 (Script.Taproot.tapBranchHash (toU8 l) (toU8 r))) :

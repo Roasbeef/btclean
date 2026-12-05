@@ -44,6 +44,7 @@ open Setup (ExtrasState ownExtras extrasRep tokenizerRep ownElements)
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable {pc : IProp GF}
 variable [go.Semantics]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
@@ -75,27 +76,29 @@ contract, the tokenizer's width specs, an accept-only dispatch refinement of
 that token and its precondition after counting, and CONST_SCRIPTCODE off,
 `vm.Step()` returns a non-nil error, `(true, nil)` with the verdict being
 `CheckErrorCondition(true)`'s decision on the engine it leaves, or
-`(false, nil)` with the loop state of the next stage. -/
+`(false, nil)` with the loop state of the next stage.
+The precondition also holds the package state `handlerCtx (extrasRep GF sc pc)`. -/
 theorem refines_step_end (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (hgs : Setup.GetStackContract (GF := GF))
     (P : SpendParams) (sc : SpendContext)
     (hnw : P.wp = none)
-    {pre : StepPre (tokenizerRep GF) (extrasRep GF sc)} (vm tbl : Loc)
+    {pre : StepPre (tokenizerRep GF) (extrasRep GF sc pc)} (vm tbl : Loc)
     (F : EngineFrame TokenizerState ExtrasState) (ctx : Context) (s : ExecState)
     (stage : Stage) (BL stInit : List (List UInt8)) (wInit : Int)
     (hf : LoopFacts P stage F ctx s BL stInit wInit)
     (hnext : F.tok.next.1 = true)
-    (D : DispatchRefinesStrict (tokenizerRep GF) (extrasRep GF sc) pre
+    (D : DispatchRefinesStrict (tokenizerRep GF) (extrasRep GF sc pc) pre
       (Setup.lastByteOf F.tok.next.2))
     (hpre : ∀ s1, countOpcode ctx (UInt8.ofBitVec (Setup.lastByteOf F.tok.next.2)) s = .ok s1 →
       pre { F with tok := F.tok.next.2 } ctx s1 F.tok.next.2.lastData)
     (hdone : (F.tok.next.2.failed ||
       decide (F.tok.next.2.script.length ≤ F.tok.next.2.offset)) = true) :
-    {{ (ownEngine (tokenizerRep GF) (extrasRep GF sc) vm F ctx s ∗
+    {{ (handlerCtx (extrasRep GF sc pc) ∗
+        ownEngine (tokenizerRep GF) (extrasRep GF sc pc) vm F ctx s ∗
         ownLoopRes P vm tbl stage F BL : IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"Step")) (Val #()))
     {{ (done : Bool) (err : GoInterface), RET (PairV #done #err);
-        EndPostStrict P sc vm tbl done err }} := by
+        EndPostStrict (pc := pc) P sc vm tbl done err }} := by
   have hinv := hf.inv
   have hscript := hf.short
   have hpos : F.tok.next.2.position = (s.opcodePosition : Int) := by
@@ -120,7 +123,7 @@ theorem refines_step_end (le16 : LittleEndianUint16Spec (GF := GF))
       simp at hnext
     omega
   wp_start as ⟨He, Hres⟩
-  icases (ownEngine_unfold (tokenizerRep GF) (extrasRep GF sc) vm F ctx s).1 $$ He with
+  icases (ownEngine_unfold (tokenizerRep GF) (extrasRep GF sc pc) vm F ctx s).1 $$ He with
     ⟨Hm, Hds, Has, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   have hrest := run_of_next ctx F.tok s Hrel.script hnext
   have hrem := remaining_of_done F.tok hnext hdone
@@ -129,9 +132,9 @@ theorem refines_step_end (le16 : LittleEndianUint16Spec (GF := GF))
   have hver := hf.verdict
   rw [hrun] at hver
   wp_auto
-  wp_apply (Setup.stepRep le16 le32 sc).checkValidPC vm F.mode F.extra trivial $$ [$Hm $Hx]
+  wp_apply (Setup.stepRep (pc := pc) le16 le32 sc).checkValidPC vm F.mode F.extra trivial $$ [$Hm $Hx]
     as ⟨Hm, Hx⟩
-  wp_apply (Setup.stepRep le16 le32 sc).wpNext (tokenizerRef vm) F.tok $$ [$Ht] as Ht
+  wp_apply (Setup.stepRep (pc := pc) le16 le32 sc).wpNext (tokenizerRef vm) F.tok $$ [$Ht] as Ht
   rw [hnext]
   wp_auto
   icases Setup.ownTokenizer_openOp (tokenizerRef vm) F.tok hnext $$ Ht with
@@ -139,17 +142,17 @@ theorem refines_step_end (le16 : LittleEndianUint16Spec (GF := GF))
   wp_auto
   ispecialize Ht $$ Hopf
   wp_apply TxscriptTokenizer.wpData (tokenizerRef vm) F.tok.next.2 $$ [$Ht] as %dsl ⟨Ht, #Hd⟩
-  have hrel' : FrameRel (tokenizerRep GF) (extrasRep GF sc) { F with tok := F.tok.next.2 } ctx :=
+  have hrel' : FrameRel (tokenizerRep GF) (extrasRep GF sc pc) { F with tok := F.tok.next.2 } ctx :=
     ⟨Hrel.flags, Hrel.sigVersion, by rw [Hrel.script]; simp [tokenizerRep,
       TokenizerState.next_script], Hrel.dstackMinimal, Hrel.checker⟩
-  ihave Heng : ownEngine (tokenizerRep GF) (extrasRep GF sc) vm { F with tok := F.tok.next.2 }
+  ihave Heng : ownEngine (tokenizerRep GF) (extrasRep GF sc pc) vm { F with tok := F.tok.next.2 }
       ctx s $$ [Hm Hds Has Hc Hn Hcs Hb Ht Hx]
-  · iapply (ownEngine_unfold (tokenizerRep GF) (extrasRep GF sc) vm _ ctx s).2
+  · iapply (ownEngine_unfold (tokenizerRep GF) (extrasRep GF sc pc) vm _ ctx s).2
     simp only [tokenizerRep, extrasRep]
     iframe
     ipureintro; exact hrel'
 
-  have hep : ExecPre (tokenizerRep GF) (extrasRep GF sc) { F with tok := F.tok.next.2 } s
+  have hep : ExecPre (tokenizerRep GF) (extrasRep GF sc pc) { F with tok := F.tok.next.2 } s
       (Setup.lastByteOf F.tok.next.2) F.tok.next.2.lastData :=
     ⟨hpos, hinv.small, lt_of_le_of_lt (offset_next_le F.tok hnext) hscript, hposSmall,
       hinv.opCount_lt, countedNoData_next F.tok hnext⟩
@@ -226,10 +229,10 @@ theorem refines_step_end (le16 : LittleEndianUint16Spec (GF := GF))
       rw [hver]
       simp [hd, bind, Except.bind, checkStackSize, hbig, TxscriptCrypto.toU8]
     clear hver
-    icases (Setup.stepRep le16 le32 sc).openOpcodeIdx vm F.mode F.extra $$ Hx with
+    icases (Setup.stepRep (pc := pc) le16 le32 sc).openOpcodeIdx vm F.mode F.extra $$ Hx with
       ⟨%w, Hidx, Hx⟩
     wp_auto
-    wp_apply (Setup.stepRep le16 le32 sc).wpDone (tokenizerRef vm) F.tok.next.2 $$ [$Ht] as Ht
+    wp_apply (Setup.stepRep (pc := pc) le16 le32 sc).wpDone (tokenizerRef vm) F.tok.next.2 $$ [$Ht] as Ht
     rw [hdone]
     wp_auto
     unfold ownCondStack

@@ -57,6 +57,7 @@ theorem tame_head [GooseExts] {P : SpendParams} {stage : Stage}
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable {pc : IProp GF}
 variable [go.Semantics]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
@@ -90,18 +91,18 @@ theorem dispatchCover_loop (P : SpendParams) (sc : SpendContext) (hsc : P.sc = s
     (F : EngineFrame TokenizerState ExtrasState) (ctx : Context) (s : ExecState)
     (stage : Stage) (BL stInit : List (List UInt8)) (wInit : Int)
     (hf : LoopFacts P stage F ctx s BL stInit wInit)
-    (hrelF : FrameRel (tokenizerRep GF) (extrasRep GF sc) F ctx)
+    (hrelF : FrameRel (tokenizerRep GF) (extrasRep GF sc pc) F ctx)
     (hleaf : F.mode.taprootCtx ≠ null → F.extra.leaf.isSome)
     (hnext : F.tok.next.1 = true) (hidx : 0 ≤ sint.Z F.mode.scriptIdx)
     (s1 : ExecState)
     (hc : countOpcode ctx (UInt8.ofBitVec (Setup.lastByteOf F.tok.next.2)) s = .ok s1) :
-    DispatchCoverMinimal (tokenizerRep GF) (extrasRep GF sc) (Setup.sigRep sc)
+    DispatchCoverMinimal (tokenizerRep GF) (extrasRep GF sc pc) (Setup.sigRep (pc := pc) sc)
       (Setup.lastByteOf F.tok.next.2).toNat { F with tok := F.tok.next.2 } ctx s1
       F.tok.next.2.lastData := by
   by_cases hnw : P.wp = none
   · exact dispatchCover_legacy P sc F ctx s stage BL stInit wInit hf hnw hrelF hnext hidx s1 hc
   obtain ⟨⟨v, p⟩, hw⟩ := Option.ne_none_iff_exists'.mp hnw
-  have hlink : ∀ op, (Setup.sigRep sc).StepLink F.extra ctx op s1 := fun op =>
+  have hlink : ∀ op, (Setup.sigRep (pc := pc) sc).StepLink F.extra ctx op s1 := fun op =>
     Setup.stepLink_of_checker (GF := GF) sc F.mode F.extra ctx hrelF.checker hrelF.sigVersion
       hleaf op s1
   have hpol : PolicyOffMinimal F.mode.flags := by rw [hf.rel.word]; exact hf.rel.policy
@@ -126,7 +127,7 @@ theorem dispatchCover_loop (P : SpendParams) (sc : SpendContext) (hsc : P.sc = s
         by_contra hcn
         exact hsvb (ite_eq_right hcn)
       have hver0 : F.mode.witnessVersion = W64 0 := hwa.1.2
-      have hcov : Sig.WitnessV0SigCoverMinimal (tokenizerRep GF) (Setup.sigRep sc)
+      have hcov : Sig.WitnessV0SigCoverMinimal (tokenizerRep GF) (Setup.sigRep (pc := pc) sc)
           { F with tok := F.tok.next.2 } ctx :=
         { taproot := htap
           program := hwpne
@@ -152,18 +153,18 @@ theorem dispatchCover_loop (P : SpendParams) (sc : SpendContext) (hsc : P.sc = s
         | exact Or.inr htap
     · -- tapscript
       have hv1 : F.mode.witnessVersion = W64 1 := hf.rel.tapVersion htap
-      have hcov : Sig.TapSigCoverMinimal (tokenizerRep GF) (Setup.sigRep sc)
+      have hcov : Sig.TapSigCoverMinimal (tokenizerRep GF) (Setup.sigRep (pc := pc) sc)
           { F with tok := F.tok.next.2 } ctx :=
         { taproot := htap
           prog := hwpne
           version := by rw [hv1]; decide
           policy := hpol
           script := hf.viewScript }
-      have hadd : Sig.CheckSigAddCoverMinimal (tokenizerRep GF) (Setup.sigRep sc)
+      have hadd : Sig.CheckSigAddCoverMinimal (tokenizerRep GF) (Setup.sigRep (pc := pc) sc)
           { F with tok := F.tok.next.2 } ctx :=
         { taproot := htap
           policy := hpol }
-      have hbud : Sig.TapBudgetFits (tokenizerRep GF) (X := extrasRep GF sc)
+      have hbud : Sig.TapBudgetFits (tokenizerRep GF) (X := extrasRep GF sc pc)
           { F with tok := F.tok.next.2 } ctx s1 :=
         tapBudgetFits_of_count hf.inv hc
       have hif : IfModeWeak F.mode := fun _ => Or.inl ⟨hwpne, hv1⟩

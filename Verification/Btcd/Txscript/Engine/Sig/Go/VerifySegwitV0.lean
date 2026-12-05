@@ -129,7 +129,8 @@ instance ownHashCache_persistent (hc : Loc) (tx : _root_.BtcLean.Tx)
 that is `nil` or built for the represented transaction and spent outputs (one
 per input, some input counting as version 0), previous-output entries that
 build the cache when it is `nil` (`BuildsCache`), and an input index naming an
-input, returns `segwitResult` of the engine's input amount. -/
+input, returns `segwitResult` of the engine's input amount.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifySegwitV0
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
     (K : SighashContracts GF) (bp : Loc) (b : txscript.v2.baseSigVerifier)
@@ -140,7 +141,7 @@ theorem wpVerifySegwitV0
     (hspent : spent.length = tx.body.inputs.val.length)
     (hv0 : hasV0Inputs tx.body spent = true)
     (hidx : 0 ≤ sint.Z idx) (hidx2 : (sint.Z idx).toNat < tx.body.inputs.val.length) :
-    {{ (bp ↦ b ∗ BaseRep vm pkSl sigSl b ht sig sub ∗ pkSl ↦*□ pk ∗
+    {{ (scriptPkgs ∗ bp ↦ b ∗ BaseRep vm pkSl sigSl b ht sig sub ∗ pkSl ↦*□ pk ∗
         ownMsgTx (engineField go!"tx" vm) tx ∗
         engineField go!"txIdx" vm ↦□ idx ∗ engineField go!"inputAmount" vm ↦□ amt ∗
         engineField go!"sigCache" vm ↦□ sc ∗ engineField go!"hashCache" vm ↦□ hc ∗
@@ -206,7 +207,8 @@ theorem wpVerifySegwitV0
 
 /-- `v.Verify()` on a verifier of kind `sigVerifierSegwitV0` (`2`) returns the
 witness v0 verifier's `segwitResult`, under the hypotheses of
-`wpVerifySegwitV0`. -/
+`wpVerifySegwitV0`.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifyWitnessV0 [txscript.v2.sigVerifier.TypeAssumptions]
     [txscript.v2.sigVerifierKind.TypeAssumptions] [txscript.v2.taprootSigVerifier.TypeAssumptions]
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
@@ -218,7 +220,7 @@ theorem wpVerifyWitnessV0 [txscript.v2.sigVerifier.TypeAssumptions]
     (hspent : spent.length = tx.body.inputs.val.length)
     (hv0 : hasV0Inputs tx.body spent = true)
     (hidx : 0 ≤ sint.Z idx) (hidx2 : (sint.Z idx).toNat < tx.body.inputs.val.length) :
-    {{ (l ↦ v ∗ BaseRep vm pkSl sigSl v.base' ht sig sub ∗ pkSl ↦*□ pk ∗
+    {{ (scriptPkgs ∗ l ↦ v ∗ BaseRep vm pkSl sigSl v.base' ht sig sub ∗ pkSl ↦*□ pk ∗
         ownMsgTx (engineField go!"tx" vm) tx ∗
         engineField go!"txIdx" vm ↦□ idx ∗ engineField go!"inputAmount" vm ↦□ amt ∗
         engineField go!"sigCache" vm ↦□ sc ∗ engineField go!"hashCache" vm ↦□ hc ∗

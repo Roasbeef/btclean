@@ -87,7 +87,8 @@ variable [blockchain.UtxoEntry.TypeAssumptions]
 
 /-- `NewTxSigHashes(m, view)`, for a view holding the coins `coins` for the
 inputs of the transaction at `m`, returns a non-`nil` cache built for the
-transaction and the coins' outputs. -/
+transaction and the coins' outputs.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpNewTxSigHashes_view [encoding.binary.ByteOrder.TypeAssumptions]
     [FuncUnfold txscript.v2.NewTxSigHashes [] txscript.v2.NewTxSigHashes.impl]
     [FuncUnfold txscript.v2.fetchPrevOuts [] txscript.v2.fetchPrevOuts.impl]
@@ -109,7 +110,7 @@ theorem wpNewTxSigHashes_view [encoding.binary.ByteOrder.TypeAssumptions]
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
     (coins : List _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx)
     (hcoins : CoinsOfView view tx coins) :
-    {{ (ownMsgTx m tx ∗ ownUtxoView vp view ∗
+    {{ (scriptPkgs ∗ ownMsgTx m tx ∗ ownUtxoView vp view ∗
         globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (App (App (Val #(functions txscript.v2.NewTxSigHashes [])) (Val #m))
         (Val #(interface.mkOk (go.GoType.PointerType blockchain.UtxoViewpoint.ty) #vp)))

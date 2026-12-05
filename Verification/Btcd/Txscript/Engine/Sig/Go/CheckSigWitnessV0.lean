@@ -119,7 +119,8 @@ local notation "engineField" => structFieldRef txscript.v2.Engine
 /-- **`opcodeCheckSig` in a witness v0 script, with previous outputs that may
 be unresolved** (module header): the Go-order model's outcome, or, with no
 hash cache and a previous output `newTxSigHashes` reads unresolved, the
-script error `ErrMissingPrevOut` and some data stack. -/
+script error `ErrMissingPrevOut` and some data stack.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpOpcodeCheckSigWitnessV0_any
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
@@ -146,7 +147,7 @@ theorem wpOpcodeCheckSigWitnessV0_any
     (hW : ∀ code ht, ops.witnessV0Sighash code ht =
       some (_root_.BtcLean.Script.Sighash.witnessV0 code (UInt64.ofBitVec v.inputAmount) tx
         (sint.Z v.txIdx).toNat ht).bytes) :
-    {{ (ownMode vm m ∗ ownDStack vm m s.stack ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗
+    {{ (scriptPkgs ∗ ownMode vm m ∗ ownDStack vm m s.stack ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗
         ownSigView vm m v ∗ engineField go!"scripts" vm ↦ v.scripts ∗
         TxscriptSighash.ownMsgTx (engineField go!"tx" vm) tx ∗
         ownPrevOuts v.prevOuts outs ∗ ownHashCache v.hashCache tx spent ∗
@@ -526,7 +527,8 @@ theorem wpOpcodeCheckSigWitnessV0_any
 
 /-- **`opcodeCheckSig` in a witness v0 script** (module header): with fully
 resolved previous outputs when the hash cache is `nil`, the Go-order model's
-outcome. -/
+outcome.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpOpcodeCheckSigWitnessV0
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
@@ -552,7 +554,7 @@ theorem wpOpcodeCheckSigWitnessV0
     (hW : ∀ code ht, ops.witnessV0Sighash code ht =
       some (_root_.BtcLean.Script.Sighash.witnessV0 code (UInt64.ofBitVec v.inputAmount) tx
         (sint.Z v.txIdx).toNat ht).bytes) :
-    {{ (ownMode vm m ∗ ownDStack vm m s.stack ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗
+    {{ (scriptPkgs ∗ ownMode vm m ∗ ownDStack vm m s.stack ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗
         ownSigView vm m v ∗ engineField go!"scripts" vm ↦ v.scripts ∗
         TxscriptSighash.ownMsgTx (engineField go!"tx" vm) tx ∗
         ownPrevOuts v.prevOuts outs ∗ ownHashCache v.hashCache tx spent ∗

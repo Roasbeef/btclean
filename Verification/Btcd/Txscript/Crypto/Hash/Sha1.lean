@@ -52,7 +52,7 @@ variable [go.Semantics]
 theorem enforcedSpec_of (E : Fips140OnlyOffContract GF) :
     TxscriptHash.EnforcedSpec (GF := GF) (hG := hG) := by
   unfold Fips140OnlyOffContract at E
-  iintro %Φ _ HΦ
+  iintro %Φ #Hpkg HΦ
   wp_apply E
   iapply HΦ
   ipureintro

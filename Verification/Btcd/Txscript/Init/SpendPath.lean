@@ -58,7 +58,7 @@ import Txscript.Init.HashInit
     zero-valued variables.
   * `tag_bytes`: the tag strings are the Lean tags.
   * `wpSpendPathInit`: `spendPathInit()` establishes `SpendPathGlobals`.
-  * `SpendPathGlobals.sig`, `.tap`, `.pure`, `.pure_of`, `.opcodeTable`,
+  * `SpendPathGlobals.sig`, `.tap`, `.pure`, `.opcodeTable`,
     `.witness`, `.ripemd`, `.sha256K`, `.precomputedTags`: the globals give
     `ownSigGlobals` and `ownTapGlobals`, the two tweak errors at different
     pointers, wire's `littleEndian` at a non-null address, the opcode table
@@ -678,24 +678,6 @@ theorem SpendPathGlobals.witness (S : SpendPathState) :
   unfold SpendPathGlobals
   iintro #⟨-, -, Hsu, Ht, -, -, HL, HsL, HB, HsB, -, -, -, -, -, -, -, Htw, Hin, -, -⟩
   iframe Ht Hsu HL HsL HB HsB Htw Hin
-
-/-- `SpendPathGlobals.witness` from the globals as a closed fact. -/
-theorem SpendPathGlobals.witness_of (S : SpendPathState) (h : ⊢ SpendPathGlobals GF S) :
-    ⊢ TxscriptTokenizer.isOpcodeTable (GF := GF) (globalAddr txscript.v2.opcodeArray) ∗
-        TxscriptTokenizer.isSuccessTable ∗
-        globalAddr chainhash.v2.TagTapLeaf ↦□ S.tagLeaf ∗
-        S.tagLeaf ↦*□ ofU8 TxscriptTaproot.tapLeafTag ∗
-        globalAddr chainhash.v2.TagTapBranch ↦□ S.tagBranch ∗
-        S.tagBranch ↦*□ ofU8 TxscriptTaproot.tapBranchTag ∗
-        globalAddr scriptcrypto.ErrTapTweakOutOfRange ↦□ errOf S.tweak ∗
-        globalAddr scriptcrypto.ErrTapTweakInfinity ↦□ errOf S.infinity :=
-  h.trans (SpendPathGlobals.witness S)
-
-/-- From the globals as a closed fact: the two tweak errors are at different
-pointers and wire's `littleEndian` is at a non-null address. -/
-theorem SpendPathGlobals.pure_of (S : SpendPathState) (h : ⊢ SpendPathGlobals GF S) :
-    S.tweak ≠ S.infinity ∧ globalAddr wire.v2.littleEndian ≠ null :=
-  pure_soundness (PROP := IProp GF) (h.trans (SpendPathGlobals.pure S))
 
 end
 

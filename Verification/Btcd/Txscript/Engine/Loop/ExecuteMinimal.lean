@@ -107,7 +107,8 @@ after counting, for any flag word: `vm.executeOpcode(op, data)` on an
 engine representing `(ctx, s)` returns nil only when the Lean `dispatch` of
 the token `(v, data)` succeeds, the engine then representing the new state,
 and returns a non-nil error whenever the Lean `dispatch` fails. The data
-stack's minimal flag may be either value. -/
+stack's minimal flag may be either value.
+The precondition also holds the package state `handlerCtx X`. -/
 theorem refines_executeOpcode_minimal
     [FuncUnfold txscript.v2.checkMinimalDataPush [] txscript.v2.checkMinimalDataPush.impl]
     {pre : StepPre I X} (v : w8) (D : DispatchRefinesStrict I X pre v)
@@ -115,7 +116,8 @@ theorem refines_executeOpcode_minimal
     (s : ExecState) (name : GoString) (data : List w8)
     (hep : ExecPre I X F s v data)
     (hpre : ∀ s1, countOpcode ctx (UInt8.ofBitVec v) s = .ok s1 → pre F ctx s1 data) :
-    {{ (ownEngine I X vm F ctx s ∗ ownOpcode opp v name ∗ dataSl ↦*□ data : IProp GF) }}
+    {{ (handlerCtx X ∗
+        ownEngine I X vm F ctx s ∗ ownOpcode opp v name ∗ dataSl ↦*□ data : IProp GF) }}
       (App (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"executeOpcode"))
         (Val #opp)) (Val #dataSl))
     {{ (err : GoInterface), RET #err;

@@ -178,7 +178,8 @@ attribute [-instance] go.SliceSemantics.composite_literal_slice in
 open Classical in
 /-- **`opcodeCheckSig` in a tapscript** (module header).
 The cache may be `nil` and the previous outputs need not be resolved; the
-tapscript sighash of `ops` is undefined where `TapReady` fails. -/
+tapscript sighash of `ops` is undefined where `TapReady` fails.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpOpcodeCheckSigTapscript_any
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
     (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
@@ -205,7 +206,7 @@ theorem wpOpcodeCheckSigTapscript_any
       else Option.none)
     (hV : ∀ pk sig hash, ops.schnorrVerify pk sig hash =
       _root_.BtcLean.Secp256k1.Schnorr.verify pk hash sig) :
-    {{ (ownMode vm m ∗ ownDStack vm m s.stack ∗ ownTapBudget m s.validationWeight ∗
+    {{ (scriptPkgs ∗ ownMode vm m ∗ ownDStack vm m s.stack ∗ ownTapBudget m s.validationWeight ∗
         tapField go!"codeSepPos" m.taprootCtx ↦ tapCodeSepPos s.codeSeparator ∗
         ownSigView vm m v ∗ TxscriptSighash.ownMsgTx (engineField go!"tx" vm) tx ∗
         TxscriptSighash.ownPrevOuts v.prevOuts outs ∗
@@ -580,7 +581,8 @@ theorem wpOpcodeCheckSigTapscript_any
 
 
 
-/-- **`opcodeCheckSig` in a tapscript** (module header). -/
+/-- **`opcodeCheckSig` in a tapscript** (module header).
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpOpcodeCheckSigTapscript
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
     (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
@@ -604,7 +606,7 @@ theorem wpOpcodeCheckSigTapscript
         (some { tapleafHash := leaf, codeSeparatorPosition := pos })).map (·.bytes))
     (hV : ∀ pk sig hash, ops.schnorrVerify pk sig hash =
       _root_.BtcLean.Secp256k1.Schnorr.verify pk hash sig) :
-    {{ (ownMode vm m ∗ ownDStack vm m s.stack ∗ ownTapBudget m s.validationWeight ∗
+    {{ (scriptPkgs ∗ ownMode vm m ∗ ownDStack vm m s.stack ∗ ownTapBudget m s.validationWeight ∗
         tapField go!"codeSepPos" m.taprootCtx ↦ tapCodeSepPos s.codeSeparator ∗
         ownSigView vm m v ∗ TxscriptSighash.ownMsgTx (engineField go!"tx" vm) tx ∗
         TxscriptSighash.ownPrevOuts v.prevOuts outs ∗
@@ -619,7 +621,7 @@ theorem wpOpcodeCheckSigTapscript
           { flags := m.flags, dstackMinimal := m.dstackMinimal, witnessProgramNil := false,
             witnessV0Active := false, taprootActive := true, script := toU8 v.scriptBytes } s)
           err }} := by
-  iintro %Φ ⟨Hm, Hd, Hbud, Hpos, #Hview, #Htx, #Hpo, #Hsh, #Hg, #Htg⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Hm, Hd, Hbud, Hpos, #Hview, #Htx, #Hpo, #Hsh, #Hg, #Htg⟩ HΦ
   ihave %Hshnn : ⌜v.hashCache ≠ null⌝ $$ []
   · unfold TxscriptSighash.sigHashesV1; icases Hsh with ⟨%h, -⟩; ipureintro; exact h
   have hag : (sint.Z v.txIdx).toNat < tx.body.inputs.val.length → ∀ o,
@@ -642,7 +644,8 @@ theorem wpOpcodeCheckSigTapscript
     hprog hver hbud hsmall hidx hspent hag hleaf hP hS
     (fun h pos => by simp only [hR' h, ↓reduceIte]; exact hT h pos)
     hV) $$ [Hm Hd Hbud Hpos Hsh]
-  · isplitl [Hm]; iexact Hm
+  · isplitr; iexact Hpkg
+    isplitl [Hm]; iexact Hm
     isplitl [Hd]; iexact Hd
     isplitl [Hbud]; iexact Hbud
     isplitl [Hpos]; iexact Hpos

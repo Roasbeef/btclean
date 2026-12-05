@@ -319,7 +319,7 @@ for the converse): `NewEngine` either returns a non-`nil` error, and then
 `vm.Execute()` returns an error value that is `nil` only when `verifyScript`
 succeeds, and, for a `PolicyOff` flag word, is `nil` whenever
 `verifyScript` succeeds. -/
-theorem newEngine_execute_any_minimal_iff (H : ExecHyps GF)
+theorem newEngine_execute_any_minimal_iff (H : ExecHyps GF) (S : TxscriptInit.SpendPathState)
     (pk : GoSlice) (pkBytes : List w8) (m : Loc)
     (tx : _root_.BtcLean.Tx) (idx : w64) (flags : w32) (sigCache hashCache : Loc)
     (amount : w64) (ii : GoInterfaceOk)
@@ -338,7 +338,8 @@ theorem newEngine_execute_any_minimal_iff (H : ExecHyps GF)
       (hashCache ≠ null ∨ Setup.AllResolve lookup tx) ∧ (lookup inp.prevout).isSome)
     (hkinds : SpendVersions (spendParamsOf flags ⟨spent, (sint.Z idx).toNat, tx⟩
       inp.scriptSig.code.val (toU8 pkBytes))) :
-    {{ (TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗
+    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF ∗
+        TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗
         Setup.FetcherSpec ii lookup ∗ Sig.ownHashCache hashCache tx spent : IProp GF) }}
       (Setup.newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))
     {{ (vm : Loc) (err : GoInterface), RET (PairV #vm #err);
@@ -357,7 +358,7 @@ theorem newEngine_execute_any_minimal_iff (H : ExecHyps GF)
                   (tx.inputWitness (sint.Z idx).toNat) = .ok () → e = interface.nil)⌝ }} }} := by
   iintro %Φ Hpre HΦ
   by_cases hb : PolicyOff flags
-  · iapply (Exec.newEngine_execute_any H pk pkBytes m tx idx flags sigCache
+  · iapply (Exec.newEngine_execute_any H S pk pkBytes m tx idx flags sigCache
       hashCache amount ii lookup inp spent hspent hagree hpos hinp hfits hamount
       hb hwb hres hkinds) $$ [$Hpre]
     inext
@@ -375,7 +376,7 @@ theorem newEngine_execute_any_minimal_iff (H : ExecHyps GF)
     iexists e
     ipureintro
     exact ⟨hv1, hv2.1, fun _ => hv2.2⟩
-  · iapply (newEngine_execute_any H pk pkBytes m tx idx flags sigCache
+  · iapply (newEngine_execute_any H S pk pkBytes m tx idx flags sigCache
       hashCache amount ii lookup inp spent hspent hagree hpos hinp hfits hamount
       hwb hkinds) $$ [$Hpre]
     inext

@@ -1,4 +1,5 @@
 import Txscript.Sighash.Repr
+import Txscript.Init.ScriptPkgs
 
 /-!
   # The trusted contracts of the signature-hash code
@@ -193,7 +194,7 @@ Cross-check. Go (`crypto/sha256`): `New` returns a fresh `*sha256.Digest`
 reset to the initial state; `Write` absorbs the bytes and never fails. Not
 translated by Perennial (only `Sum256` is, as a trusted primitive). -/
 def Sha256NewContract (digest : GoInterfaceOk → List w8 → IProp GF) : Prop :=
-  {{ (True : IProp GF) }}
+  {{ (sha256Pkg : IProp GF) }}
     (App (Val #(functions crypto.sha256.New [])) (Val #()))
   {{ (ii : GoInterfaceOk), RET #(interface.ok ii); digest ii [] ∗ writeSpec GF ii (digest ii) }}
 
@@ -205,7 +206,7 @@ without changing the state; with `b = nil` the result is a new 32-byte
 slice. -/
 def DigestSumNilContract (digest : GoInterfaceOk → List w8 → IProp GF) : Prop :=
   ∀ (ii : GoInterfaceOk) (bs : List w8),
-    {{ digest ii bs }}
+    {{ sha256Pkg ∗ digest ii bs }}
       (App (Val #(methods ii.ty go!"Sum" ii.v)) (Val #slice.nil))
     {{ (r : GoSlice), RET #r; r ↦* ofU8 (Sha256.sha256 (toU8 bs)) ∗ digest ii bs }}
 
@@ -239,7 +240,8 @@ Cross-check. Go (`chainhash/hashfuncs.go`, fork commit `28648f33`):
 return Hash(sha256.Sum256(first))`. Proved: `doubleHashRawContract_of`. -/
 def DoubleHashRawContract : Prop :=
   ∀ (serialize : GoFunc) (P : IProp GF) (Q : List w8 → IProp GF),
-    {{ P ∗ (∀ (ii : GoInterfaceOk) (S : List w8 → IProp GF), writeSpec GF ii S -∗ S [] -∗ P -∗
+    {{ sha256Pkg ∗ P ∗ (∀ (ii : GoInterfaceOk) (S : List w8 → IProp GF), writeSpec GF ii S -∗
+        S [] -∗ P -∗
         WP (App (Val #serialize) (Val #(interface.ok ii)))
           {{ v, ∃ (bs : List w8) (err : GoInterface), ⌜v = #err⌝ ∗ S bs ∗ Q bs }}) }}
       (App (Val #(functions chainhash.v2.DoubleHashRaw [])) (Val #serialize))

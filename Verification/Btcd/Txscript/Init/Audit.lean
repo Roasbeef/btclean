@@ -3,6 +3,7 @@ import Txscript.Init.SigDeps
 import Txscript.Init.SigDepsResidual
 import Txscript.Init.SpendPath
 import Txscript.Init.OpcodeInit
+import Txscript.Init.SpendPathPkgs
 import Lean
 
 /-!
@@ -52,7 +53,6 @@ run_cmd do
       ``Perennial.TxscriptInit.SpendPathGlobals.sig,
       ``Perennial.TxscriptInit.SpendPathGlobals.tap,
       ``Perennial.TxscriptInit.SpendPathGlobals.pure,
-      ``Perennial.TxscriptInit.SpendPathGlobals.pure_of,
       ``Perennial.TxscriptInit.SpendPathGlobals.opcodeTable,
       ``Perennial.TxscriptInit.SpendPathGlobals.witness,
       ``Perennial.TxscriptInit.wpEntryStmt,
@@ -60,7 +60,16 @@ run_cmd do
       ``Perennial.TxscriptInit.spendPathOpcodeInit_impl,
       ``Perennial.TxscriptInit.opcodeEntries_fields,
       ``Perennial.TxscriptInit.opcodeEntries_table,
-      ``Perennial.TxscriptInit.wpTxscriptOpcodeInit] do
+      ``Perennial.TxscriptInit.wpTxscriptOpcodeInit,
+      ``Perennial.pkgFact_persistent,
+      ``Perennial.pkgFact_access,
+      ``Perennial.pkgFact_deps,
+      ``Perennial.pkgFact_intro,
+      ``Perennial.scriptPkgs_opcodeTable,
+      ``Perennial.TxscriptInit.spendPathPure_of,
+      ``Perennial.TxscriptInit.scriptPkgs_of,
+      ``Perennial.TxscriptInit.spendPkg_access,
+      ``Perennial.TxscriptInit.spendPkg_intro] do
     let axioms ← liftCoreM (collectAxioms name)
     -- The repository's codec laws carry `bv_decide` certificates; they reach
     -- the `SigDeps` corollaries through the `Codec` instances `SigDeps`

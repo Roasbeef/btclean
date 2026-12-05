@@ -217,10 +217,11 @@ theorem refines_of_stackHandler_minimal {h : GoString}
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (hcond value hv)
   rw [runOpcode_of_executing hexecuting, hexec value hv]
   have hsmall : s.stack.length < 2 ^ 30 := by have := hpre.small; omega
-  iintro %Φ ⟨Heng, #Hop, #Hdata⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Heng, #Hop, #Hdata⟩ HΦ
   icases ownEngine_dstack I X vm F ctx s $$ Heng with ⟨Hd, %Hrel, Hclose⟩
+  ihave ⟨#Hsp, -⟩ := pkgFact_deps _ _ _ $$ Hpkg
   iapply (hh vm opp dataSl F.mode.dstackMinimal s.stack value name data hcov hsmall)
-    $$ [$Hd $Hop $Hdata]
+    $$ [$Hsp $Hd $Hop $Hdata]
   inext
   iintro %err Hpost
   iapply HΦ

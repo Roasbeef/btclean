@@ -23,11 +23,11 @@ import Txscript.Crypto.Hash.Ripemd160Digest
   The call `h.Write`, `h.Sum` goes through the `hash.Hash` interface value
   `New` returns, resolved to `*digest`'s methods.
 
-  Remaining assumptions, fields of `ScriptCryptoContracts`: the package
-  tables hold their initialisers' values (`ripemd160Tables`, proved for
-  the top-level theorems from the generated package initialisation,
-  `TxscriptInit.SpendPathGlobals.ripemd`, through `ExecHyps.crypto`), and
-  the code assumptions (`ripemd160Code`).
+  Remaining assumptions: the code assumptions (`ripemd160Code`, a field of
+  `ScriptCryptoContracts`), and, as a precondition of the contract, the
+  package tables holding their initialisers' values (the package fact
+  `ripemd160Pkg`; the generated package initialisation establishes them,
+  `TxscriptInit.SpendPathGlobals.ripemd`).
 
   Which implementation. `x/crypto/ripemd160` has one, portable Go
   implementation on every architecture (no assembly), so the theorem covers
@@ -52,16 +52,15 @@ variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
 
-/-- With the package tables initialised and Goose's translations in place, the translated
-`scriptcrypto.Ripemd160(data)` returns `BtcLean.Ripemd160.ripemd160` of the slice's bytes and
-gives the slice back (`Ripemd160Contract`). -/
-theorem ripemd160Contract_of (K : Ripemd160Code) (hT : ⊢ ripemdTables (GF := GF)) :
-    Ripemd160Contract GF := by
+/-- With Goose's translations in place, the translated `scriptcrypto.Ripemd160(data)`, called
+with the package tables initialised (`ripemd160Pkg`), returns `BtcLean.Ripemd160.ripemd160` of the
+slice's bytes and gives the slice back (`Ripemd160Contract`). -/
+theorem ripemd160Contract_of (K : Ripemd160Code) : Ripemd160Contract GF := by
   have := K.new_unfold; have := K.block_unfold; have := K.wrapper_unfold
   have := K.digest_type; have := K.hash_type; have := K.bits
   intro s data dq
   wp_start as Hs
-  ihave #Ht := hT
+  ihave #Ht := pkgFact_access _ _ _ $$ Hpkg
   wp_auto
   wp_apply wpNew as %p ⟨%v, Hp, %Hv⟩
   wp_apply (wpWrite p v [] s dq data Hv) $$ [Hp Hs] as ⟨%v2, Hp, %Hv2, Hs⟩
@@ -77,10 +76,9 @@ theorem ripemd160Contract_of (K : Ripemd160Code) (hT : ⊢ ripemdTables (GF := G
   rw [hEq]
   iapply HΦ $$ Hs
 
-/-- `scriptcrypto.Ripemd160` computes RIPEMD-160, from the structure's `ripemd160Code` and
-`ripemd160Tables` fields. -/
+/-- `scriptcrypto.Ripemd160` computes RIPEMD-160, from the structure's `ripemd160Code` field. -/
 theorem ScriptCryptoContracts.ripemd160 (C : ScriptCryptoContracts GF) : Ripemd160Contract GF :=
-  ripemd160Contract_of C.ripemd160Code C.ripemd160Tables
+  ripemd160Contract_of C.ripemd160Code
 
 end
 end TxscriptCrypto

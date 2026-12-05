@@ -131,13 +131,13 @@ theorem wpCalcSignatureHashRO
     (htok : (_root_.BtcLean.Script.Token.tokenize (toU8 code)).isSome)
     (ht : w32) (txl : Loc) (tx : _root_.BtcLean.Tx) (idx : w64)
     (hidx : 0 ≤ sint.Z idx) (hin : (sint.Z idx).toNat < tx.body.inputs.val.length) :
-    {{ (sub ↦*□ code ∗ ownMsgTx txl tx ∗ isOpcodeTable tbl ∗
+    {{ (scriptPkgs ∗ sub ↦*□ code ∗ ownMsgTx txl tx ∗ isOpcodeTable tbl ∗
         globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (App (App (App (App (Val #(functions txscript.v2.calcSignatureHash [])) (Val #sub))
         (Val #ht)) (Val #txl)) (Val #idx))
     {{ (h : GoSlice), RET #h; h ↦*□ ofU8 (_root_.BtcLean.Script.Sighash.legacy (toU8 code) tx
         (sint.Z idx).toNat (UInt32.ofBitVec ht)).bytes }} := by
-  iintro %Φ ⟨#Hsub, #Htx, #Htbl, #Hle⟩ HΦ
+  iintro %Φ ⟨#Hpkg, #Hsub, #Htx, #Htbl, #Hle⟩ HΦ
   iapply wp_fupd
   wp_apply (TxscriptSighash.wpCalcSignatureHash K le16 le32 tbl sub code hlen htok ht txl tx idx
     le hidx hin) $$ [] as %r ⟨Hr, -⟩
@@ -158,8 +158,9 @@ theorem removeSignatureSpec_of
   fun sub sig code s hs => wpRemoveSignatureRO beq sub sig code s hs
 
 /-- `CalcSignatureHashSpec` holds, given the sighash contracts, the two
-`LittleEndian` specs, the opcode table and the `LittleEndian` variable, each
-as a persistent fact (`wpCalcSignatureHashRO`). -/
+`LittleEndian` specs and the `LittleEndian` variable (a pure fact, its type having no fields);
+the opcode table comes from the package state `scriptPkgs` in the contract's precondition
+(`wpCalcSignatureHashRO`). -/
 theorem calcSignatureHashSpec_of
     [FuncUnfold txscript.v2.calcSignatureHash [] txscript.v2.calcSignatureHash.impl]
     [FuncUnfold txscript.v2.shallowCopyTx [] txscript.v2.shallowCopyTx.impl]
@@ -170,15 +171,14 @@ theorem calcSignatureHashSpec_of
     [txscript.v2.TaprootSigHashMidState.TypeAssumptions]
     [txscript.v2.TxSigHashes.TypeAssumptions]
     (K : SighashContracts GF) (le16 : LittleEndianUint16Spec (GF := GF))
-    (le32 : LittleEndianUint32Spec (GF := GF)) (tbl : Loc)
-    (Htbl : ⊢ isOpcodeTable (GF := GF) tbl) (le : encoding.binary.littleEndian)
+    (le32 : LittleEndianUint32Spec (GF := GF)) (le : encoding.binary.littleEndian)
     (Hle : ⊢ (globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF)) :
     CalcSignatureHashSpec GF := by
   intro sub code ht txl tx idx hlen htok hidx hin
-  iintro %Φ ⟨#Hc, #Htx⟩ HΦ
-  ihave #Ht := Htbl
+  iintro %Φ ⟨#Hpkg, #Hc, #Htx⟩ HΦ
+  ihave #Ht := scriptPkgs_opcodeTable $$ Hpkg
   ihave #Hl := Hle
-  wp_apply (wpCalcSignatureHashRO K le16 le32 tbl le sub code hlen htok ht txl tx idx hidx hin)
+  wp_apply (wpCalcSignatureHashRO K le16 le32 (globalAddr txscript.v2.opcodeArray) le sub code hlen htok ht txl tx idx hidx hin)
     as %h #Hh
   on_goal 1 => (isplitr; iexact Hc; isplitr; iexact Htx; isplitr; iexact Ht; iexact Hl)
   iapply HΦ

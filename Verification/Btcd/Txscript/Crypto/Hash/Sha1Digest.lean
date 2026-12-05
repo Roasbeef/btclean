@@ -53,11 +53,12 @@ variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
 variable [package_sem : crypto.sha1.Assumptions]
 
-/-- `d.Write(p)` of a digest that has absorbed `m` absorbs `p`, and returns `len(p)` and `nil`. -/
+/-- With `crypto/fips140`'s package variable initialised (`fips140Pkg`), `d.Write(p)` of a digest
+that has absorbed `m` absorbs `p`, and returns `len(p)` and `nil`. -/
 abbrev crypto.sha1.digest.Write.spec : Prop :=
   ∀ (d : Loc) (v : crypto.sha1.digest) (m : List w8) (p : GoSlice) (dq : DFrac) (bs : List w8),
     crypto.sha1.absorbed v m →
-    {{ (d ↦ v ∗ p ↦*{dq} bs : IProp GF) }}
+    {{ (fips140Pkg ∗ d ↦ v ∗ p ↦*{dq} bs : IProp GF) }}
       (App (Val (d @!! go.GoType.PointerType crypto.sha1.digest.ty @!! go!"Write")) (Val #p))
     {{ RET (PairV #(W64 (bs.length : Int)) #interface.nil);
         ∃ v' : crypto.sha1.digest, d ↦ v' ∗ ⌜crypto.sha1.absorbed v' (m ++ bs)⌝ ∗ p ↦*{dq} bs }}
@@ -71,12 +72,12 @@ variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
 variable [package_sem : crypto.sha1.Assumptions]
 
-/-- `d.checkSum()` of a digest that has absorbed `m` pads `m` (FIPS 180-4 §5.1.1) and returns its
-SHA-1 digest. -/
+/-- With `crypto/fips140`'s package variable initialised (`fips140Pkg`), `d.checkSum()` of a
+digest that has absorbed `m` pads `m` (FIPS 180-4 §5.1.1) and returns its SHA-1 digest. -/
 abbrev crypto.sha1.digest.checkSum.spec : Prop :=
   ∀ (d : Loc) (v : crypto.sha1.digest) (m : List w8),
     crypto.sha1.absorbed v m →
-    {{ (d ↦ v : IProp GF) }}
+    {{ (fips140Pkg ∗ d ↦ v : IProp GF) }}
       (App (Val (d @!! go.GoType.PointerType crypto.sha1.digest.ty @!! go!"checkSum")) (Val #()))
     {{ RET #(array.mk 20 (crypto.sha1.sha1 m) : GoArray w8 20); ∃ v' : crypto.sha1.digest, d ↦ v' }}
 
@@ -89,11 +90,12 @@ variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
 variable [package_sem : crypto.sha1.Assumptions]
 
-/-- **`Sum(data)` is the SHA-1 digest of `data`** (FIPS 180-4, `crypto.sha1.sha1`), when the run's
-`fips140` GODEBUG setting is unset or `off` (`GodebugFips140Off`; in mode `only`, `Sum` panics). -/
+/-- **`Sum(data)` is the SHA-1 digest of `data`** (FIPS 180-4, `crypto.sha1.sha1`), with
+`crypto/fips140`'s package variable initialised (`fips140Pkg`), when the run's `fips140` GODEBUG
+setting is unset or `off` (`GodebugFips140Off`; in mode `only`, `Sum` panics). -/
 abbrev crypto.sha1.Sum.spec : Prop :=
   ∀ (s : GoSlice) (dq : DFrac) (data : List w8),
-    {{ (s ↦*{dq} data : IProp GF) }}
+    {{ (fips140Pkg ∗ s ↦*{dq} data : IProp GF) }}
       (App (Val (@! crypto.sha1.Sum)) (Val #s))
     {{ RET #(array.mk 20 (crypto.sha1.sha1 data) : GoArray w8 20); s ↦*{dq} data }}
 

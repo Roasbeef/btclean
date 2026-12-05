@@ -62,10 +62,11 @@ variable [go.Semantics]
 
 /-- Given read access to a slice holding `data`, the translated `Sha256`
 returns the SHA-256 digest of its bytes as a `[32]byte` value and gives the
-slice back. -/
+slice back.
+The precondition also holds the package state `sha256Pkg`. -/
 theorem wpSha256 [FuncUnfold scriptcrypto.Sha256 [] scriptcrypto.Sha256.impl]
     (C : ScriptCryptoContracts GF) (s : GoSlice) (data : List w8) (dq : DFrac) :
-    {{ (s ↦*{dq} data : IProp GF) }}
+    {{ (sha256Pkg ∗ s ↦*{dq} data : IProp GF) }}
       (App (Val #(functions scriptcrypto.Sha256 [])) (Val #s))
     {{ RET #(array.mk 32 (ofU8 (Sha256.sha256 (toU8 data))) : GoArray w8 32);
         s ↦*{dq} data }} := by
@@ -77,10 +78,11 @@ theorem wpSha256 [FuncUnfold scriptcrypto.Sha256 [] scriptcrypto.Sha256.impl]
 
 /-- Given read access to a slice holding `data`, the translated `Sha1`
 returns the SHA-1 digest of its bytes as a `[20]byte` value and gives the
-slice back. -/
+slice back.
+The precondition also holds the package state `fips140Pkg`. -/
 theorem wpSha1 [FuncUnfold scriptcrypto.Sha1 [] scriptcrypto.Sha1.impl]
     (C : ScriptCryptoContracts GF) (s : GoSlice) (data : List w8) (dq : DFrac) :
-    {{ (s ↦*{dq} data : IProp GF) }}
+    {{ (fips140Pkg ∗ s ↦*{dq} data : IProp GF) }}
       (App (Val #(functions scriptcrypto.Sha1 [])) (Val #s))
     {{ RET #(array.mk 20 (ofU8 (Sha1.sha1 (toU8 data))) : GoArray w8 20); s ↦*{dq} data }} := by
   wp_start as Hs
@@ -91,11 +93,12 @@ theorem wpSha1 [FuncUnfold scriptcrypto.Sha1 [] scriptcrypto.Sha1.impl]
 
 /-- Given read access to a slice holding `data`, the translated
 `chainhash.DoubleHashH` returns `sha256d` of its bytes as a `chainhash.Hash`
-value and gives the slice back. -/
+value and gives the slice back.
+The precondition also holds the package state `sha256Pkg`. -/
 theorem wpDoubleHashH [FuncUnfold chainhash.v2.DoubleHashH [] chainhash.v2.DoubleHashH.impl]
     [chainhash.v2.Hash.TypeAssumptions]
     (C : ScriptCryptoContracts GF) (s : GoSlice) (data : List w8) (dq : DFrac) :
-    {{ (s ↦*{dq} data : IProp GF) }}
+    {{ (sha256Pkg ∗ s ↦*{dq} data : IProp GF) }}
       (App (Val #(functions chainhash.v2.DoubleHashH [])) (Val #s))
     {{ RET #(array.mk 32 (ofU8 (Sha256.sha256d (toU8 data))) : chainhash.v2.Hash);
         s ↦*{dq} data }} := by
@@ -117,12 +120,13 @@ theorem wpDoubleHashH [FuncUnfold chainhash.v2.DoubleHashH [] chainhash.v2.Doubl
 
 /-- Given read access to a slice holding `data`, the translated `Hash256`
 returns `sha256d` of its bytes as a `[32]byte` value and gives the slice
-back. -/
+back.
+The precondition also holds the package state `sha256Pkg`. -/
 theorem wpHash256 [FuncUnfold scriptcrypto.Hash256 [] scriptcrypto.Hash256.impl]
     [FuncUnfold chainhash.v2.DoubleHashH [] chainhash.v2.DoubleHashH.impl]
     [chainhash.v2.Hash.TypeAssumptions]
     (C : ScriptCryptoContracts GF) (s : GoSlice) (data : List w8) (dq : DFrac) :
-    {{ (s ↦*{dq} data : IProp GF) }}
+    {{ (sha256Pkg ∗ s ↦*{dq} data : IProp GF) }}
       (App (Val #(functions scriptcrypto.Hash256 [])) (Val #s))
     {{ RET #(array.mk 32 (ofU8 (Sha256.sha256d (toU8 data))) : GoArray w8 32);
         s ↦*{dq} data }} := by
@@ -134,10 +138,11 @@ theorem wpHash256 [FuncUnfold scriptcrypto.Hash256 [] scriptcrypto.Hash256.impl]
 
 /-- Given read access to a slice holding `data`, the translated `Hash160`
 returns `hash160` (RIPEMD-160 of SHA-256) of its bytes as a `[20]byte` value
-and gives the slice back. -/
+and gives the slice back.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpHash160 [FuncUnfold scriptcrypto.Hash160 [] scriptcrypto.Hash160.impl]
     (C : ScriptCryptoContracts GF) (s : GoSlice) (data : List w8) (dq : DFrac) :
-    {{ (s ↦*{dq} data : IProp GF) }}
+    {{ (scriptPkgs ∗ s ↦*{dq} data : IProp GF) }}
       (App (Val #(functions scriptcrypto.Hash160 [])) (Val #s))
     {{ RET #(array.mk 20 (ofU8 (Hash160.hash160 (toU8 data))) : GoArray w8 20);
         s ↦*{dq} data }} := by
@@ -160,12 +165,13 @@ theorem wpHash160 [FuncUnfold scriptcrypto.Hash160 [] scriptcrypto.Hash160.impl]
 attribute [-instance] go.SliceSemantics.composite_literal_slice in
 /-- Given read access to a tag slice and a message slice, the translated
 `TaggedHash` returns the BIP340 tagged hash `taggedHashBytes` of their bytes
-as a `[32]byte` value and gives both slices back. -/
+as a `[32]byte` value and gives both slices back.
+The precondition also holds the package state `chainhashPkg`. -/
 theorem wpTaggedHash [FuncUnfold scriptcrypto.TaggedHash [] scriptcrypto.TaggedHash.impl]
     [chainhash.v2.Hash.TypeAssumptions]
     (C : ScriptCryptoContracts GF) (stag smsg : GoSlice) (tag msg : List w8)
     (dqTag dqMsg : DFrac) :
-    {{ (stag ↦*{dqTag} tag ∗ smsg ↦*{dqMsg} msg : IProp GF) }}
+    {{ (chainhashPkg ∗ stag ↦*{dqTag} tag ∗ smsg ↦*{dqMsg} msg : IProp GF) }}
       (App (App (Val #(functions scriptcrypto.TaggedHash [])) (Val #stag)) (Val #smsg))
     {{ RET #(array.mk 32 (ofU8 (taggedHashBytes (toU8 tag) (toU8 msg))) : GoArray w8 32);
         stag ↦*{dqTag} tag ∗ smsg ↦*{dqMsg} msg }} := by
@@ -191,14 +197,15 @@ theorem wpTaggedHash [FuncUnfold scriptcrypto.TaggedHash [] scriptcrypto.TaggedH
 lengths sum below `2 ^ 63`, and the initialized package variable
 `chainhash.TagTapTweak` holding the bytes of `"TapTweak"`, the translated
 `TapTweakHash` returns BIP341's `tapTweak` of the two byte strings as a
-`[32]byte` value and gives both slices back. -/
+`[32]byte` value and gives both slices back.
+The precondition also holds the package state `chainhashPkg`. -/
 theorem wpTapTweakHash
     [FuncUnfold scriptcrypto.TapTweakHash [] scriptcrypto.TapTweakHash.impl]
     [FuncUnfold scriptcrypto.TaggedHash [] scriptcrypto.TaggedHash.impl]
     [chainhash.v2.Hash.TypeAssumptions]
     (C : ScriptCryptoContracts GF) (sik smr stag : GoSlice) (internalKey merkleRoot : List w8)
     (dq : DFrac) (small : internalKey.length + merkleRoot.length < 2 ^ 63) :
-    {{ (sik ↦*{dq} internalKey ∗ smr ↦*{dq} merkleRoot ∗
+    {{ (chainhashPkg ∗ sik ↦*{dq} internalKey ∗ smr ↦*{dq} merkleRoot ∗
         globalAddr chainhash.v2.TagTapTweak ↦□ stag ∗
         stag ↦*□ ofU8 tapTweakTag : IProp GF) }}
       (App (App (Val #(functions scriptcrypto.TapTweakHash [])) (Val #sik)) (Val #smr))
@@ -230,12 +237,13 @@ theorem wpTapTweakHash
 
 /-- With the tag slice holding the UTF-8 bytes of a `String` tag, the
 translated `TaggedHash` returns the Lean rule's `Secp256k1.taggedHash` of
-that tag and the message bytes. -/
+that tag and the message bytes.
+The precondition also holds the package state `chainhashPkg`. -/
 theorem wpTaggedHash_string [FuncUnfold scriptcrypto.TaggedHash [] scriptcrypto.TaggedHash.impl]
     [chainhash.v2.Hash.TypeAssumptions]
     (C : ScriptCryptoContracts GF) (stag smsg : GoSlice) (tag : String) (msg : List w8)
     (dqTag dqMsg : DFrac) :
-    {{ (stag ↦*{dqTag} ofU8 tag.toUTF8.toList ∗ smsg ↦*{dqMsg} msg : IProp GF) }}
+    {{ (chainhashPkg ∗ stag ↦*{dqTag} ofU8 tag.toUTF8.toList ∗ smsg ↦*{dqMsg} msg : IProp GF) }}
       (App (App (Val #(functions scriptcrypto.TaggedHash [])) (Val #stag)) (Val #smsg))
     {{ RET #(array.mk 32 (ofU8 (taggedHash tag (toU8 msg))) : GoArray w8 32);
         stag ↦*{dqTag} ofU8 tag.toUTF8.toList ∗ smsg ↦*{dqMsg} msg }} := by

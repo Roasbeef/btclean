@@ -33,6 +33,7 @@ open Setup (ExtrasState ownExtras extrasRep tokenizerRep ownElements)
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable {pc : IProp GF}
 variable [go.Semantics]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
@@ -65,7 +66,7 @@ noncomputable def ownReady (P : SpendParams) (sc : SpendContext) (vm tbl : Loc) 
     structFieldRef txscript.v2.Engine go!"stepCallback" vm ↦ func.nil ∗
     (structFieldRef txscript.v2.Engine go!"version" vm ↦ W16 0 -∗
       structFieldRef txscript.v2.Engine go!"stepCallback" vm ↦ func.nil -∗
-      LoopState P sc vm tbl))
+      LoopState (pc := pc) P sc vm tbl))
 
 
 end

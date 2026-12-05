@@ -77,8 +77,8 @@ structure SigDepsResidual where
   le : encoding.binary.littleEndian
   /-- The value of `errSigHashInputIndex`. -/
   errIdx : GoInterface
-  /-- The package variables hold their values (package initialization). -/
-  globals : ⊢ ownSigGlobals GF (ecdsaErrOf ecdsaErrPtr) le errIdx
+  /-- The address of `binary.LittleEndian` is not null (as `SigDeps.leAddr`). -/
+  leAddr : globalAddr encoding.binary.LittleEndian ≠ null
   /-- The signature cache's method returns what `verifySigCheck` returns. -/
   sigCache : SigCacheMethodContract (GF := GF)
 
@@ -113,7 +113,7 @@ noncomputable def SigDepsResidual.deps (R : SigDepsResidual GF) (rs : RemoveSign
   le := R.le
   errIdx := R.errIdx
   ecdsaErr_ne_nil := errorString_ne_nil R.ecdsaErrPtr
-  globals := R.globals
+  leAddr := R.leAddr
   removeSignature := rs
   calcSignatureHash := cs
   errorsAsScript := wpErrorsAsScript

@@ -76,7 +76,8 @@ valid, `Next()` reading a token after which `Done()` is false, the
 assumptions of `refines_executeOpcode` for that token and a stack bound on the
 dispatch result: `vm.Step()` returns `(false, nil)` exactly when the Lean
 `step` on the token succeeds, and the engine then represents the new state
-with the tokenizer advanced; otherwise it returns a non-nil error. -/
+with the tokenizer advanced; otherwise it returns a non-nil error.
+The precondition also holds the package state `handlerCtx X`. -/
 theorem refines_step (R : StepRep I X) {pre : StepPre I X}
     (vm : Loc) (F : EngineFrame I.State X.State) (ctx : Context) (s : ExecState)
     (hvalid : R.ValidPC F.mode F.extra) (hnext : (R.next F.tok).1 = true)
@@ -90,7 +91,7 @@ theorem refines_step (R : StepRep I X) {pre : StepPre I X}
         toU8 (R.lastData (R.next F.tok).2)⟩ (I.offset (R.next F.tok).2) s = .ok s1 →
       s1.stack.length + s1.altStack.length < 2 ^ 30)
     (hdone : R.done (R.next F.tok).2 = false) :
-    {{ (ownEngine I X vm F ctx s : IProp GF) }}
+    {{ (handlerCtx X ∗ ownEngine I X vm F ctx s : IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"Step")) (Val #()))
     {{ (done : Bool) (err : GoInterface), RET (PairV #done #err);
         StepPost I X vm { F with tok := (R.next F.tok).2 } ctx

@@ -152,7 +152,8 @@ outcome `checkMultiSig ops (witnessV0Env m v) s` on the data stack and
 `numOps` (`MultiSigPost`), or, with no hash cache and a previous output
 `newTxSigHashes` reads unresolved, the script error `ErrMissingPrevOut` with
 some data stack and operation count; it leaves the mode and `lastCodeSep`
-unchanged (module header). -/
+unchanged (module header).
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpOpcodeCheckMultiSigWitnessV0_any
     [FuncUnfold txscript.v2.opcodeCheckMultiSig [] txscript.v2.opcodeCheckMultiSig.impl]
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
@@ -180,7 +181,7 @@ theorem wpOpcodeCheckMultiSigWitnessV0_any
     (hW : ∀ code ht, ops.witnessV0Sighash code ht =
       some (_root_.BtcLean.Script.Sighash.witnessV0 code (UInt64.ofBitVec v.inputAmount) tx
         (sint.Z v.txIdx).toNat ht).bytes) :
-    {{ (ownMode vm m ∗ ownDStack vm m s.stack ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗
+    {{ (scriptPkgs ∗ ownMode vm m ∗ ownDStack vm m s.stack ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗
         engineField go!"numOps" vm ↦ nops ∗
         ownSigView vm m v ∗ engineField go!"scripts" vm ↦ v.scripts ∗
         TxscriptSighash.ownMsgTx (engineField go!"tx" vm) tx ∗
@@ -1237,7 +1238,8 @@ counting as version 0), fully resolved previous outputs when the cache is
 `opcodeCheckMultiSig` returns the Go-order model's outcome
 `checkMultiSig ops (witnessV0Env m v) s` on the data stack and `numOps`
 (`MultiSigPost`), and leaves the mode and `lastCodeSep` unchanged (module
-header). -/
+header).
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpOpcodeCheckMultiSigWitnessV0
     [FuncUnfold txscript.v2.opcodeCheckMultiSig [] txscript.v2.opcodeCheckMultiSig.impl]
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
@@ -1264,7 +1266,7 @@ theorem wpOpcodeCheckMultiSigWitnessV0
     (hW : ∀ code ht, ops.witnessV0Sighash code ht =
       some (_root_.BtcLean.Script.Sighash.witnessV0 code (UInt64.ofBitVec v.inputAmount) tx
         (sint.Z v.txIdx).toNat ht).bytes) :
-    {{ (ownMode vm m ∗ ownDStack vm m s.stack ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗
+    {{ (scriptPkgs ∗ ownMode vm m ∗ ownDStack vm m s.stack ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗
         engineField go!"numOps" vm ↦ nops ∗
         ownSigView vm m v ∗ engineField go!"scripts" vm ↦ v.scripts ∗
         TxscriptSighash.ownMsgTx (engineField go!"tx" vm) tx ∗

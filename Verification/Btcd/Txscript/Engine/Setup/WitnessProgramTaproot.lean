@@ -178,7 +178,8 @@ program, a data stack of fewer than `2 ^ 31` items, a witness of fewer than
 resource `R` and a verdict `kv` such that `verifyTaprootKeySpend` on the
 program and any signature slice returns `nil` only when `kv` holds of the
 signature, and, when `Exact` holds, whenever it does,
-`VerifyWitnessProgramSpecWith` holds with `R`, `kv` and `Exact`. -/
+`VerifyWitnessProgramSpecWith` holds with `R`, `kv` and `Exact`.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifyWitnessProgram_taproot_gen (C : ScriptCryptoContracts GF)
     (K : TxscriptSighash.SighashContracts GF)
     (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF)
@@ -194,7 +195,7 @@ theorem wpVerifyWitnessProgram_taproot_gen (C : ScriptCryptoContracts GF)
     (hwp : wp ≠ slice.nil) (hstk : stack.length < 2 ^ 31) (hwl : wit.length < 2 ^ 31)
     (hsize : goWitnessSize wit + 50 < 2 ^ 31)
     (KS : ∀ (sigSl : GoSlice) (raw : List w8),
-      {{ (TxscriptSighash.ownMsgTx (engineField go!"tx" vm) tx ∗ wp ↦*□ prog ∗
+      {{ (scriptPkgs ∗ TxscriptSighash.ownMsgTx (engineField go!"tx" vm) tx ∗ wp ↦*□ prog ∗
           sigSl ↦*□ raw ∗ R ∗ TxscriptSighash.ownPrevOuts po outs ∗
           ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗
           ownTapGlobals GF TD.errType TD.errSingle TD.stag : IProp GF) }}

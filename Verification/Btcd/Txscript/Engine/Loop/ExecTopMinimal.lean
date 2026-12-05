@@ -136,6 +136,7 @@ variable [GooseSemantics]
 variable [GooseInterp]
 variable [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable {pc : IProp GF}
 variable [go.Semantics]
 variable [bytes.Buffer.TypeAssumptions]
 variable [bytes.readOp.TypeAssumptions]
@@ -363,9 +364,10 @@ theorem ownReady_of_started_any {flags : BitVec 32} {sc : SpendContext}
     (hf : LoopFacts (spendParamsOf flags sc sig (toU8 pkBytes)) (firstStage sig) F
       (Setup.newEngineContext flags sc sig (toU8 pkBytes)) (ExecState.initial [] 0)
       [sig, toU8 pkBytes] [] 0) :
-    (Setup.ownStarted vm sc F (Setup.newEngineContext flags sc sig (toU8 pkBytes)) sig pkBytes ∗
+    (Setup.ownStarted (pc := pc) vm sc F (Setup.newEngineContext flags sc sig (toU8 pkBytes))
+      sig pkBytes ∗
       isOpcodeTable tbl : IProp GF) ⊢
-      ownReady (spendParamsOf flags sc sig (toU8 pkBytes)) sc vm tbl := by
+      ownReady (pc := pc) (spendParamsOf flags sc sig (toU8 pkBytes)) sc vm tbl := by
   unfold Setup.ownStarted
   rw [hfr.version]
   iintro ⟨⟨Hv, Hcb, Hw, Hcap, ⟨%s1, %s2, %hsl, #H1, #H2⟩, %hpure⟩, #Htbl⟩

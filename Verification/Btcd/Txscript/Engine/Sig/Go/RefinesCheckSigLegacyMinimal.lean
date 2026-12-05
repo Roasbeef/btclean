@@ -80,7 +80,8 @@ legacy script under any flag word, given a signature view
 of the extras, the dependencies and the crypto contracts (module header). -/
 theorem refines_opcodeCheckSig_legacy_minimal
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X) :
+    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx) :
     SigHandlerRefinesStrict I X (LegacySigCoverMinimal I S)
       (LinkedPre I S (LegacySigPre I S) (.checkSig false))
       txscript.v2.opcodeCheckSig (· = W8 0xac) := by
@@ -90,7 +91,7 @@ theorem refines_opcodeCheckSig_legacy_minimal
   rw [runOpcode_of_executing hexecuting,
     show Opcode.ofByte (UInt8.ofBitVec (W8 0xac)) = .checkSig false by decide]
   simp only [execute]
-  iintro %Φ ⟨Heng, #Hop, #Hdata⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Heng, #Hop, #Hdata⟩ HΦ
   unfold ownEngine
   icases Heng with ⟨Hm, Hd, Ha, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
@@ -108,7 +109,8 @@ theorem refines_opcodeCheckSig_legacy_minimal
     · simp [BitVec.msb_eq_decide]; omega
   unfold ownCodeSep
   icases Hcs with ⟨⟨%lcs, Hlcs, %Hlcsv⟩, Htcs⟩
-  ihave #Hg := D.globals
+  ihave ⟨-, #HX⟩ := pkgFact_deps _ _ _ $$ Hpkg
+  ihave #Hg := hX $$ HX
   wp_apply wpOpcodeCheckSigLegacy D C (SigOps.ofSpend sc annex leaf) vm opp dataSl F.mode s
     (S.view F.extra) (S.tx F.extra) lcs hcov.taproot hcov.noWitness
     hcov.scriptIdx
@@ -176,7 +178,8 @@ theorem refines_opcodeCheckSigVerify_legacy_minimal
     [FuncUnfold txscript.v2.abstractVerify [] txscript.v2.abstractVerify.impl]
     [FuncUnfold txscript.v2.asBool [] txscript.v2.asBool.impl]
     [txscript.v2.opcode.TypeAssumptions]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X) :
+    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx) :
     SigHandlerRefinesStrict I X (LegacySigCoverMinimal I S)
       (LinkedPre I S (LegacySigPre I S) (.checkSig true))
       txscript.v2.opcodeCheckSigVerify (· = W8 0xad) := by
@@ -204,7 +207,8 @@ theorem refines_opcodeCheckSigVerify_legacy_minimal
     · simp [BitVec.msb_eq_decide]; omega
   unfold ownCodeSep
   icases Hcs with ⟨⟨%lcs, Hlcs, %Hlcsv⟩, Htcs⟩
-  ihave #Hg := D.globals
+  ihave ⟨-, #HX⟩ := pkgFact_deps _ _ _ $$ Hpkg
+  ihave #Hg := hX $$ HX
   wp_auto
   wp_apply wpOpcodeCheckSigLegacy D C (SigOps.ofSpend sc annex leaf) vm opp dataSl F.mode s
     (S.view F.extra) (S.tx F.extra) lcs hcov.taproot hcov.noWitness

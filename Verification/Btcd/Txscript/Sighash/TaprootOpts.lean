@@ -194,10 +194,11 @@ theorem wpWithBaseTapscriptVersion
   iexact Hsl
 
 /-- `chainhash.HashB(b)` returns a fresh, non-`nil` slice holding the SHA-256
-of the slice's bytes, and gives the slice back. -/
+of the slice's bytes, and gives the slice back.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpHashB [FuncUnfold chainhash.v2.HashB [] chainhash.v2.HashB.impl]
     (C : ScriptCryptoContracts GF) (s : GoSlice) (data : List w8) (dq : DFrac) :
-    {{ (s ↦*{dq} data : IProp GF) }}
+    {{ (scriptPkgs ∗ s ↦*{dq} data : IProp GF) }}
       (App (Val #(functions chainhash.v2.HashB [])) (Val #s))
     {{ (r : GoSlice), RET #r; r ↦* ofU8 (Sha256.sha256 (toU8 data)) ∗ ⌜r ≠ slice.nil⌝ ∗
         s ↦*{dq} data }} := by
@@ -216,12 +217,13 @@ theorem wpHashB [FuncUnfold chainhash.v2.HashB [] chainhash.v2.HashB.impl]
   exact absurd this (by decide)
 
 /-- `WithAnnex(annex)` with a read-only annex returns a closure that sets the
-annex. -/
+annex.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpWithAnnex [FuncUnfold txscript.v2.WithAnnex [] txscript.v2.WithAnnex.impl]
     [FuncUnfold wire.v2.WriteVarBytes [] wire.v2.WriteVarBytes.impl]
     [FuncUnfold chainhash.v2.HashB [] chainhash.v2.HashB.impl]
     (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (sl : GoSlice) (annex : List w8) :
-    {{ (sl ↦*□ annex : IProp GF) }}
+    {{ (scriptPkgs ∗ sl ↦*□ annex : IProp GF) }}
       (App (Val #(functions txscript.v2.WithAnnex [])) (Val #sl))
     {{ (f : GoFunc), RET #f;
         tapOptSpec f (fun opts => { opts with annex := some (toU8 annex) }) }} := by

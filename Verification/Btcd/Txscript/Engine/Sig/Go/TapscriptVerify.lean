@@ -107,12 +107,14 @@ end acc
 variable [txscript.v2.sigCheck.TypeAssumptions] [txscript.v2.sigCheckKind.TypeAssumptions]
 
 /-- `verifySigCheck(c)` on a Schnorr check (kind `1`) of a 32-byte hash
-returns the Lean `Schnorr.verify` of the key, hash and signature. -/
+returns the Lean `Schnorr.verify` of the key, hash and signature.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifySigCheckSchnorr
     [FuncUnfold txscript.v2.verifySigCheck [] txscript.v2.verifySigCheck.impl]
     (C : ScriptCryptoContracts GF) (c : Loc) (chk : txscript.v2.sigCheck) (pk sig hash : List w8)
     (hk : chk.kind' = W8 1) (hlen : hash.length = 32) :
-    {{ (c ↦ chk ∗ chk.pubKey' ↦*□ pk ∗ chk.sig' ↦*□ sig ∗ chk.sigHash' ↦*□ hash : IProp GF) }}
+    {{ (scriptPkgs ∗
+        c ↦ chk ∗ chk.pubKey' ↦*□ pk ∗ chk.sig' ↦*□ sig ∗ chk.sigHash' ↦*□ hash : IProp GF) }}
       (App (Val #(functions txscript.v2.verifySigCheck [])) (Val #c))
     {{ RET #(_root_.BtcLean.Secp256k1.Schnorr.verify (toU8 pk) (toU8 hash) (toU8 sig));
         c ↦ chk }} := by
@@ -140,12 +142,14 @@ variable [txscript.v2.TaprootSigHashMidState.TypeAssumptions]
 variable [txscript.v2.TxSigHashes.TypeAssumptions]
 
 /-- `checkSignature(sigCache, c)` on a Schnorr check of a 32-byte hash
-returns the Lean `Schnorr.verify` (through `SigDeps.checkSignature`). -/
+returns the Lean `Schnorr.verify` (through `SigDeps.checkSignature`).
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpCheckSignatureSchnorr
     [FuncUnfold txscript.v2.verifySigCheck [] txscript.v2.verifySigCheck.impl]
     (D : SigDeps GF) (C : ScriptCryptoContracts GF) (sc c : Loc) (chk : txscript.v2.sigCheck)
     (pk sig hash : List w8) (hk : chk.kind' = W8 1) (hlen : hash.length = 32) :
-    {{ (c ↦ chk ∗ chk.pubKey' ↦*□ pk ∗ chk.sig' ↦*□ sig ∗ chk.sigHash' ↦*□ hash : IProp GF) }}
+    {{ (scriptPkgs ∗
+        c ↦ chk ∗ chk.pubKey' ↦*□ pk ∗ chk.sig' ↦*□ sig ∗ chk.sigHash' ↦*□ hash : IProp GF) }}
       (App (App (Val #(functions txscript.v2.checkSignature [])) (Val #sc)) (Val #c))
     {{ RET #(_root_.BtcLean.Secp256k1.Schnorr.verify (toU8 pk) (toU8 hash) (toU8 sig));
         c ↦ chk }} := by
@@ -170,13 +174,14 @@ theorem wpCheckSignatureSchnorr
 
 /-- `t.verifySig(sigHash)` on a taproot verifier whose key and signature
 fields hold `pk` and `sig` returns the Lean `Schnorr.verify` of them and a
-32-byte hash. -/
+32-byte hash.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpTapVerifySig [txscript.v2.taprootSigVerifier.TypeAssumptions]
     [txscript.v2.SigHashType.TypeAssumptions]
     [FuncUnfold txscript.v2.verifySigCheck [] txscript.v2.verifySigCheck.impl]
     (D : SigDeps GF) (C : ScriptCryptoContracts GF) (tp : Loc) (t : txscript.v2.taprootSigVerifier)
     (hsl : GoSlice) (pk sig hash : List w8) (hlen : hash.length = 32) :
-    {{ (tp ↦ t ∗ t.pkBytes' ↦*□ pk ∗ t.sigBytes' ↦*□ sig ∗ hsl ↦*□ hash : IProp GF) }}
+    {{ (scriptPkgs ∗ tp ↦ t ∗ t.pkBytes' ↦*□ pk ∗ t.sigBytes' ↦*□ sig ∗ hsl ↦*□ hash : IProp GF) }}
       (App (Val (tp @!! go.GoType.PointerType txscript.v2.taprootSigVerifier.ty @!!
         go!"verifySig")) (Val #hsl))
     {{ RET #(_root_.BtcLean.Secp256k1.Schnorr.verify (toU8 pk) (toU8 hash) (toU8 sig));
@@ -226,7 +231,8 @@ open Classical in
 with a cache that may be `nil` and previous outputs that need not be
 resolved, returns `tapscriptResult` for every `SigOps` whose Schnorr field is
 BIP340 verification and whose tapscript sighash is the Lean one where
-`TapReady` holds for the hash type and undefined where it fails. -/
+`TapReady` holds for the hash type and undefined where it fails.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifyTapscript_any (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
     (K : TxscriptSighash.SighashContracts GF) (ops : SigOps)
     (l : Loc) (v : txscript.v2.sigVerifier) (vm tc : Loc) (hvm : v.vm' = vm)
@@ -247,7 +253,7 @@ theorem wpVerifyTapscript_any (D : SigDeps GF) (T : TapSigDeps GF D) (C : Script
       else Option.none)
     (hV : ∀ pk sig hash, ops.schnorrVerify pk sig hash =
       _root_.BtcLean.Secp256k1.Schnorr.verify pk hash sig) :
-    {{ (l ↦ v ∗ TapRep pkSl sigSl c v.taproot' sig ht ∗ pkSl ↦*□ pk ∗
+    {{ (scriptPkgs ∗ l ↦ v ∗ TapRep pkSl sigSl c v.taproot' sig ht ∗ pkSl ↦*□ pk ∗
         engineField go!"taprootCtx" vm ↦ tc ∗ tapField go!"codeSepPos" tc ↦ posw ∗
         tapField go!"tapLeafHash" tc ↦□ leafArr ∗ tapField go!"annex" tc ↦□ c.annex ∗
         c.annex ↦*□ annexBytes ∗ (⌜c.hashCache = null⌝ ∨
@@ -410,7 +416,8 @@ theorem wpVerifyTapscript_any (D : SigDeps GF) (T : TapSigDeps GF D) (C : Script
 /-- `v.verifyTapscript()` on a sigVerifier whose taproot part is represented
 returns `tapscriptResult` for every `SigOps` whose tapscript sighash and
 Schnorr fields are the Lean functions the Go calls compute (module
-header). -/
+header).
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifyTapscript (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
     (K : TxscriptSighash.SighashContracts GF) (ops : SigOps)
     (l : Loc) (v : txscript.v2.sigVerifier) (vm tc : Loc) (hvm : v.vm' = vm)
@@ -428,7 +435,7 @@ theorem wpVerifyTapscript (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryp
         (some { tapleafHash := leaf, codeSeparatorPosition := pos })).map (·.bytes))
     (hV : ∀ pk sig hash, ops.schnorrVerify pk sig hash =
       _root_.BtcLean.Secp256k1.Schnorr.verify pk hash sig) :
-    {{ (l ↦ v ∗ TapRep pkSl sigSl c v.taproot' sig ht ∗ pkSl ↦*□ pk ∗
+    {{ (scriptPkgs ∗ l ↦ v ∗ TapRep pkSl sigSl c v.taproot' sig ht ∗ pkSl ↦*□ pk ∗
         engineField go!"taprootCtx" vm ↦ tc ∗ tapField go!"codeSepPos" tc ↦ posw ∗
         tapField go!"tapLeafHash" tc ↦□ leafArr ∗ tapField go!"annex" tc ↦□ c.annex ∗
         c.annex ↦*□ annexBytes ∗ TxscriptSighash.sigHashesV1 c.hashCache tx.body spent ∗
@@ -439,7 +446,7 @@ theorem wpVerifyTapscript (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryp
         (Val #()))
     {{ RET #(goVerifyResult (tapscriptResult ops (UInt32.ofBitVec posw) (toU8 pk) sig ht));
         l ↦ v ∗ engineField go!"taprootCtx" vm ↦ tc ∗ tapField go!"codeSepPos" tc ↦ posw }} := by
-  iintro %Φ ⟨Hl, #Hrep, #Hpk, Htc, Hpos, #Hleaf, #Han, #Hanb, #Hsh, #Htx, #Hpo, #Hg, #Htg⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Hl, #Hrep, #Hpk, Htc, Hpos, #Hleaf, #Han, #Hanb, #Hsh, #Htx, #Hpo, #Hg, #Htg⟩ HΦ
   ihave %Hshnn : ⌜c.hashCache ≠ null⌝ $$ []
   · unfold TxscriptSighash.sigHashesV1; icases Hsh with ⟨%h, -⟩; ipureintro; exact h
   have hag : (sint.Z c.idx).toNat < tx.body.inputs.val.length → ∀ o,
@@ -469,7 +476,8 @@ theorem wpVerifyTapscript (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryp
     hleaf annexBytes tx spent outs hidx hspent hag
     (fun h pos => by simp only [hR' h, ↓reduceIte]; exact hT h pos)
     hV) $$ [Hl Htc Hpos]
-  · isplitl [Hl]; iexact Hl
+  · isplitr; iexact Hpkg
+    isplitl [Hl]; iexact Hl
     isplitr; iexact Hrep; isplitr; iexact Hpk
     isplitl [Htc]; iexact Htc
     isplitl [Hpos]; iexact Hpos
@@ -484,7 +492,8 @@ open Classical in
 `v.verifyTapscript()`: it returns `tapscriptResult` under the hypotheses of
 `wpVerifyTapscript`.
 The cache may be `nil` and the previous outputs need not be resolved; the
-tapscript sighash of `ops` is undefined where `TapReady` fails. -/
+tapscript sighash of `ops` is undefined where `TapReady` fails.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifyTapscriptKind_any (D : SigDeps GF) (T : TapSigDeps GF D)
     (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF) (ops : SigOps)
     (l : Loc) (v : txscript.v2.sigVerifier) (hk : v.kind' = W8 3) (vm tc : Loc)
@@ -506,7 +515,7 @@ theorem wpVerifyTapscriptKind_any (D : SigDeps GF) (T : TapSigDeps GF D)
       else Option.none)
     (hV : ∀ pk sig hash, ops.schnorrVerify pk sig hash =
       _root_.BtcLean.Secp256k1.Schnorr.verify pk hash sig) :
-    {{ (l ↦ v ∗ TapRep pkSl sigSl c v.taproot' sig ht ∗ pkSl ↦*□ pk ∗
+    {{ (scriptPkgs ∗ l ↦ v ∗ TapRep pkSl sigSl c v.taproot' sig ht ∗ pkSl ↦*□ pk ∗
         engineField go!"taprootCtx" vm ↦ tc ∗ tapField go!"codeSepPos" tc ↦ posw ∗
         tapField go!"tapLeafHash" tc ↦□ leafArr ∗ tapField go!"annex" tc ↦□ c.annex ∗
         c.annex ↦*□ annexBytes ∗
@@ -529,7 +538,8 @@ theorem wpVerifyTapscriptKind_any (D : SigDeps GF) (T : TapSigDeps GF D)
 
 /-- `v.Verify()` on a verifier of kind `sigVerifierTapscript` (`3`) is
 `v.verifyTapscript()`: it returns `tapscriptResult` under the hypotheses of
-`wpVerifyTapscript`. -/
+`wpVerifyTapscript`.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifyTapscriptKind (D : SigDeps GF) (T : TapSigDeps GF D)
     (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF) (ops : SigOps)
     (l : Loc) (v : txscript.v2.sigVerifier) (hk : v.kind' = W8 3) (vm tc : Loc)
@@ -548,7 +558,7 @@ theorem wpVerifyTapscriptKind (D : SigDeps GF) (T : TapSigDeps GF D)
         (some { tapleafHash := leaf, codeSeparatorPosition := pos })).map (·.bytes))
     (hV : ∀ pk sig hash, ops.schnorrVerify pk sig hash =
       _root_.BtcLean.Secp256k1.Schnorr.verify pk hash sig) :
-    {{ (l ↦ v ∗ TapRep pkSl sigSl c v.taproot' sig ht ∗ pkSl ↦*□ pk ∗
+    {{ (scriptPkgs ∗ l ↦ v ∗ TapRep pkSl sigSl c v.taproot' sig ht ∗ pkSl ↦*□ pk ∗
         engineField go!"taprootCtx" vm ↦ tc ∗ tapField go!"codeSepPos" tc ↦ posw ∗
         tapField go!"tapLeafHash" tc ↦□ leafArr ∗ tapField go!"annex" tc ↦□ c.annex ∗
         c.annex ↦*□ annexBytes ∗ TxscriptSighash.sigHashesV1 c.hashCache tx.body spent ∗

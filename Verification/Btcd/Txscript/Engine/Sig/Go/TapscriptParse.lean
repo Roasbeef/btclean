@@ -56,7 +56,8 @@ variable [FuncUnfold txscript.v2.scriptError [] txscript.v2.scriptError.impl]
 
 /-- `parseTaprootSigAndPubKey(pk, rawSig)` returns the transcription's
 outcome for every `SigOps` whose Schnorr parse fields are the contracts'
-(module header). -/
+(module header).
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpParseTaprootSigAndPubKey
     [FuncUnfold txscript.v2.parseTaprootSigAndPubKey []
       txscript.v2.parseTaprootSigAndPubKey.impl]
@@ -65,7 +66,7 @@ theorem wpParseTaprootSigAndPubKey
       (_root_.BtcLean.Secp256k1.parseXOnly pk).isSome)
     (hS : ops.schnorrSignatureParses = _root_.BtcLean.Btcd.ScriptCrypto.schnorrSigParses)
     (pkSl sigSl : GoSlice) (pk raw : List w8) :
-    {{ (pkSl ↦*□ pk ∗ sigSl ↦*□ raw : IProp GF) }}
+    {{ (scriptPkgs ∗ pkSl ↦*□ pk ∗ sigSl ↦*□ raw : IProp GF) }}
       (App (App (Val #(functions txscript.v2.parseTaprootSigAndPubKey [])) (Val #pkSl))
         (Val #sigSl))
     {{ (r : GoSlice) (ht : w32) (err : GoInterface), RET (PairV (PairV #r #ht) #err);

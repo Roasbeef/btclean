@@ -389,7 +389,8 @@ theorem wpTaprootOutputKeyFromTweak (A : SecpArith GF) (B : SecpSchnorrArith GF)
 of `chainhash.TagTapTweak`, and a merkle root shorter than `2 ^ 63 - 32`
 bytes, `scriptcrypto.TaprootOutputKey(internalKey, merkleRoot)` returns zeros
 and a non-nil error if `parseXOnly` rejects the key, and otherwise the tweak
-outcome of the lifted key under `t = int(tapTweak(key, root))`. -/
+outcome of the lifted key under `t = int(tapTweak(key, root))`.
+The precondition also holds the package state `chainhashPkg`. -/
 theorem wpTaprootOutputKey (C : ScriptCryptoContracts GF) (A : SecpArith GF)
     (B : SecpSchnorrArith GF) (G : SecpGroup GF) (CF : CurveFacts) (F : SchnorrFacts)
     (Hp : ParsePubKeyContract GF)
@@ -416,7 +417,7 @@ theorem wpTaprootOutputKey (C : ScriptCryptoContracts GF) (A : SecpArith GF)
       github_com.btcsuite.btcd.btcec.v2.schnorr.SerializePubKey.impl]
     (stag sik smr : GoSlice) (internalKey merkleRoot : List w8) (dq : DFrac)
     (tweakError infinityError : GoInterface) (hsmall : merkleRoot.length + 32 < 2 ^ 63) :
-    {{ (sik ↦*{dq} internalKey ∗ smr ↦*{dq} merkleRoot ∗
+    {{ (chainhashPkg ∗ sik ↦*{dq} internalKey ∗ smr ↦*{dq} merkleRoot ∗
         globalAddr scriptcrypto.ErrTapTweakOutOfRange ↦□ tweakError ∗
         globalAddr scriptcrypto.ErrTapTweakInfinity ↦□ infinityError ∗
         globalAddr scriptcrypto.groupOrder ↦□
@@ -512,7 +513,9 @@ theorem taprootOutputKeyFromTweakContract_of (E : SecpEcdsaHyps GF) (S : SecpSch
   have := T.secpNewPublicKey_unfold
   intro sik internalKey tweak dq tweakError infinityError htl
   wp_start_folded as ⟨Hik, #Hte, #Hie⟩
-  ihave #Hgo := S.groupOrder
+  ihave #HS := pkgFact_access _ _ _ $$ Hpkg
+  unfold schnorrPkgState
+  icases HS with ⟨#Hgo, -, -⟩
   wp_apply (wpTaprootOutputKeyFromTweak E.arith S.arith E.group E.curve S.facts E.parsePubKey
     sik internalKey tweak dq tweakError infinityError htl)
     $$ [$Hik $Hte $Hie $Hgo] as %key %odd %err ⟨Hik, %Hout⟩
@@ -544,11 +547,14 @@ theorem taprootOutputKeyContract_of (C : ScriptCryptoContracts GF) :
   have := C.secpTaproot.taggedHash_unfold
   have := C.secpTaproot.btcecNewPublicKey_unfold
   have := C.secpTaproot.secpNewPublicKey_unfold
-  obtain ⟨stag, Htg⟩ := C.secpTaproot.tagTapTweak
   intro sik smr internalKey merkleRoot dq tweakError infinityError hsmall
   wp_start_folded as ⟨Hik, Hmr, #Hte, #Hie⟩
-  ihave #Hgo := C.secpSchnorr.groupOrder
-  ihave ⟨#Hg, #Htag⟩ := Htg
+  ihave #HT := pkgFact_access _ _ _ $$ Hpkg
+  ihave ⟨#Hsch, -⟩ := pkgFact_deps _ _ _ $$ Hpkg
+  ihave #HS := pkgFact_access _ _ _ $$ Hsch
+  unfold taprootTweakState schnorrPkgState
+  icases HT with ⟨%stag, #Hg, #Htag⟩
+  icases HS with ⟨#Hgo, -, -⟩
   wp_apply (wpTaprootOutputKey C C.secpEcdsa.arith C.secpSchnorr.arith C.secpEcdsa.group
     C.secpEcdsa.curve C.secpSchnorr.facts C.secpEcdsa.parsePubKey
     stag sik smr internalKey merkleRoot dq tweakError infinityError hsmall)

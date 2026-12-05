@@ -68,7 +68,8 @@ def HandlerRefinesStrict (cover : EngineFrame I.State X.State → Context → Pr
   ∀ (vm opp : Loc) (dataSl : GoSlice) (F : EngineFrame I.State X.State) (ctx : Context)
     (s : ExecState) (value : w8) (name : GoString) (data : List w8),
     cover F ctx → handles value → HandlerPre I X F s value →
-    {{ (ownEngine I X vm F ctx s ∗ ownOpcode opp value name ∗ dataSl ↦*□ data : IProp GF) }}
+    {{ (handlerCtx X ∗ ownEngine I X vm F ctx s ∗ ownOpcode opp value name ∗
+        dataSl ↦*□ data : IProp GF) }}
       (App (App (App (Val #(functions h [])) (Val #opp)) (Val #dataSl)) (Val #vm))
     {{ (err : GoInterface), RET #err;
         HandlerPostStrict I X vm F ctx

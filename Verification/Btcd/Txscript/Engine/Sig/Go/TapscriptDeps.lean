@@ -8,12 +8,12 @@ import Txscript.Sighash.TaprootSighash
   `calcTaprootSignatureHashRaw`, which reads four package variables that the
   legacy path does not: `errInvalidTaprootSigHashType`,
   `errSigHashSingleNoOutput`, `chainhash.TagTapSighash` and the tag's bytes.
-  `TapSigDeps` takes their values and their read-only points-to facts
-  (package initialization) as hypotheses, alongside `SigDeps`; nothing here
-  is an `axiom`.
+  `TapSigDeps` takes their values alongside `SigDeps`; nothing here is an
+  `axiom`.
 
-  `ownTapGlobals` bundles them; `TapSigDeps.globals` says they hold their
-  values, and three fields say that the three error values the sighash can
+  `ownTapGlobals` bundles their read-only points-to facts. It is a
+  precondition of the handler triples (taken from the extras' package
+  context, `ExtrasRep.ctx`), never a closed hypothesis. Three fields say that the three error values the sighash can
   return (`errSigHashInputIndex` included) are non-nil (`errors.New`
   values).
 -/
@@ -55,8 +55,6 @@ structure TapSigDeps (D : SigDeps GF) where
   errSingle : GoInterface
   /-- The value of `chainhash.TagTapSighash`. -/
   stag : GoSlice
-  /-- The package variables hold their values (package initialization). -/
-  globals : ⊢ ownTapGlobals GF errType errSingle stag
   /-- `errInvalidTaprootSigHashType` is a non-nil error. -/
   errType_ne_nil : errType ≠ interface.nil
   /-- `errSigHashSingleNoOutput` is a non-nil error. -/

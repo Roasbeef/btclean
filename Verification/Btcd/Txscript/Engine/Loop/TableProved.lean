@@ -256,7 +256,9 @@ theorem handlerTable_of_proved
     (L : LockTimeRep X)
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : Sig.SigDeps GF) (T : Sig.TapSigDeps GF D)
     (K : TxscriptSighash.SighashContracts GF) (S : SigRep X) (H : Sig.HashCacheRep S)
-    (R : TapSigRep S) :
+    (R : TapSigRep S)
+    (hX : X.ctx ⊢ Sig.ownSigGlobals GF D.ecdsaErr D.le D.errIdx)
+    (hXt : X.ctx ⊢ Sig.ownTapGlobals GF T.errType T.errSingle T.stag) :
     HandlerTable I X S where
   opFalse := refines_opcodeFalse I X
   pushData := refines_opcodePushData I X
@@ -319,22 +321,22 @@ theorem handlerTable_of_proved
   hash160 := refines_opcodeHash160 C I X
   hash256 := refines_opcodeHash256 C I X
   codeSeparator := refines_opcodeCodeSeparator I X
-  checkSigLegacy := Sig.refines_opcodeCheckSig_legacy I D C S
-  checkSigWitnessV0 := Sig.refines_opcodeCheckSig_witnessV0 I D C K S H
-  checkSigTapscript := Sig.refines_opcodeCheckSig_tapscript I D T C K S R
-  checkSigVerifyLegacy := Sig.refines_opcodeCheckSigVerify_legacy I D C S
-  checkSigVerifyWitnessV0 := Sig.refines_opcodeCheckSigVerify_witnessV0 I D C K S H
-  checkSigVerifyTapscript := Sig.refines_opcodeCheckSigVerify_tapscript I D T C K S R
-  checkMultiSigLegacy := Sig.refines_opcodeCheckMultiSig_legacy I D C S
-  checkMultiSigWitnessV0 := Sig.refines_opcodeCheckMultiSig_witnessV0 I D C K S H
+  checkSigLegacy := Sig.refines_opcodeCheckSig_legacy I D C S hX
+  checkSigWitnessV0 := Sig.refines_opcodeCheckSig_witnessV0 I D C K S hX H
+  checkSigTapscript := Sig.refines_opcodeCheckSig_tapscript I D T C K S hX hXt R
+  checkSigVerifyLegacy := Sig.refines_opcodeCheckSigVerify_legacy I D C S hX
+  checkSigVerifyWitnessV0 := Sig.refines_opcodeCheckSigVerify_witnessV0 I D C K S hX H
+  checkSigVerifyTapscript := Sig.refines_opcodeCheckSigVerify_tapscript I D T C K S hX hXt R
+  checkMultiSigLegacy := Sig.refines_opcodeCheckMultiSig_legacy I D C S hX
+  checkMultiSigWitnessV0 := Sig.refines_opcodeCheckMultiSig_witnessV0 I D C K S hX H
   checkMultiSigTapscript := Sig.refines_opcodeCheckMultiSig_tapscript I
-  checkMultiSigVerifyLegacy := Sig.refines_opcodeCheckMultiSigVerify_legacy I D C S
+  checkMultiSigVerifyLegacy := Sig.refines_opcodeCheckMultiSigVerify_legacy I D C S hX
   checkMultiSigVerifyWitnessV0 :=
-    Sig.refines_opcodeCheckMultiSigVerify_witnessV0 I D C K S H
+    Sig.refines_opcodeCheckMultiSigVerify_witnessV0 I D C K S hX H
   checkMultiSigVerifyTapscript := Sig.refines_opcodeCheckMultiSigVerify_tapscript I
   checkLockTimeVerify := refines_opcodeCheckLockTimeVerify I X L
   checkSequenceVerify := refines_opcodeCheckSequenceVerify I X L
-  checkSigAddTapscript := Sig.refines_opcodeCheckSigAdd I D T C K S R
+  checkSigAddTapscript := Sig.refines_opcodeCheckSigAdd I D T C K S hX hXt R
   checkSigAddNoTaproot := Sig.refines_opcodeCheckSigAdd_noTaproot I
   invalid := refines_opcodeInvalid I X
 

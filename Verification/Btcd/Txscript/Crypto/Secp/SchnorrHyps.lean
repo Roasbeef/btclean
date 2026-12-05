@@ -18,9 +18,12 @@ import Txscript.Crypto.Secp.SchnorrArith
     btcec's schnorr `Signature`, secp256k1/v4's schnorr `Error` and
     `ErrorKind`, and `chainhash.Hash`, as Goose translates them;
   * the further field, scalar and `fmt` contracts (`SecpSchnorrArith`);
-  * package state: `scriptcrypto.groupOrder` holds the bytes of `n`,
-    `scriptcrypto.errSchnorrSTooBig` holds some value, and
-    `chainhash.TagBIP0340Challenge` holds the bytes of `"BIP0340/challenge"`;
+  * not a field: the package state (`scriptcrypto.groupOrder` holds the
+    bytes of `n`, `scriptcrypto.errSchnorrSTooBig` holds some value, and
+    `chainhash.TagBIP0340Challenge` holds the bytes of `"BIP0340/challenge"`)
+    is the package fact `schnorrPkg` at the front of the contracts'
+    preconditions (`Init/ScriptPkgs.lean`), since ownership of package
+    variables cannot be a closed hypothesis;
   * `SchnorrFacts`, no longer a field: `n⋅P = O` for every point on the
     curve, and `schnorrFacts` proves it from
     `Point.smul_groupOrder_of_onCurve` (issue 21).
@@ -85,17 +88,6 @@ structure SecpSchnorrHyps [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalCo
   [isOnCurve_unfold : FuncUnfold secp256k1.v4.isOnCurve [] secp256k1.v4.isOnCurve.impl]
   /-- The further field, scalar and `fmt` operations. -/
   arith : SecpSchnorrArith GF
-  /-- The package variable `scriptcrypto.groupOrder` holds the bytes of `n`. -/
-  groupOrder : ⊢ (globalAddr scriptcrypto.groupOrder ↦□
-    (array.mk 32 (ofU8 groupOrderBytes) : GoArray w8 32) : IProp GF)
-  /-- The package variable `scriptcrypto.errSchnorrSTooBig` holds a value. -/
-  errSTooBig : ∃ ev : secp256k1.v4.schnorr.Error,
-    ⊢ (globalAddr scriptcrypto.errSchnorrSTooBig ↦□ ev :
-      IProp GF)
-  /-- The package variable `chainhash.TagBIP0340Challenge` holds the tag's bytes. -/
-  challengeTag : ∃ stag : GoSlice,
-    ⊢ (globalAddr github_com.btcsuite.btcd.chainhash.v2.TagBIP0340Challenge ↦□ stag ∗
-      stag ↦*□ ofU8 "BIP0340/challenge".toUTF8.toList : IProp GF)
 
 /-- `n⋅P = O` for every point on the curve: proved in `BtcLean`, not assumed. -/
 theorem SecpSchnorrHyps.facts [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]

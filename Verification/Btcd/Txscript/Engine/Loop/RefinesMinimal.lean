@@ -46,7 +46,8 @@ def ByteRefinesStrict (pre : StepPre I X) (h : GoString) (v : w8) : Prop :=
   ∀ (vm opp : Loc) (dataSl : GoSlice) (F : EngineFrame I.State X.State) (ctx : Context)
     (s : ExecState) (name : GoString) (data : List w8),
     pre F ctx s data → HandlerPre I X F s v →
-    {{ (ownEngine I X vm F ctx s ∗ ownOpcode opp v name ∗ dataSl ↦*□ data : IProp GF) }}
+    {{ (handlerCtx X ∗ ownEngine I X vm F ctx s ∗ ownOpcode opp v name ∗
+        dataSl ↦*□ data : IProp GF) }}
       (App (App (App (Val #(functions h [])) (Val #opp)) (Val #dataSl)) (Val #vm))
     {{ (err : GoInterface), RET #err;
         HandlerPostStrict I X vm F ctx
@@ -60,7 +61,8 @@ def DispatchRefinesStrict (pre : StepPre I X) (v : w8) : Prop :=
   ∀ (vm opp : Loc) (dataSl : GoSlice) (F : EngineFrame I.State X.State) (ctx : Context)
     (s : ExecState) (name : GoString) (data : List w8),
     pre F ctx s data → HandlerPre I X F s v →
-    {{ (ownEngine I X vm F ctx s ∗ ownOpcode opp v name ∗ dataSl ↦*□ data : IProp GF) }}
+    {{ (handlerCtx X ∗ ownEngine I X vm F ctx s ∗ ownOpcode opp v name ∗
+        dataSl ↦*□ data : IProp GF) }}
       (App (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"dispatchOpcode"))
         (Val #opp)) (Val #dataSl))
     {{ (err : GoInterface), RET #err;
@@ -140,18 +142,20 @@ theorem refines_dispatchOpcode_strict {pre : StepPre I X} {v : w8}
   intro vm opp dataSl F ctx s name data hpre hp
   have hh := H vm opp dataSl F ctx s name data hpre hp
   have hd := wpDispatchOpcode vm opp dataSl v name
-    (iprop(ownEngine I X vm F ctx s ∗ dataSl ↦*□ data))
+    (iprop(handlerCtx X ∗ ownEngine I X vm F ctx s ∗ dataSl ↦*□ data))
     (fun err => HandlerPostStrict I X vm F ctx
       (runOpcode ctx (toU8 data) (I.offset F.tok) (Opcode.ofByte (UInt8.ofBitVec v)) s) err)
     (by
-      iintro %Φ ⟨⟨He, #Hd⟩, #Hop⟩ HΦ
-      iapply hh $$ [$He]
+      iintro %Φ ⟨⟨#Hpkg, He, #Hd⟩, #Hop⟩ HΦ
+      iapply hh $$ [$Hpkg $He]
       · isplitl [] <;> iassumption
       · iexact HΦ)
-  iintro %Φ ⟨He, #Hop, #Hd⟩ HΦ
+  iintro %Φ ⟨#Hpkg, He, #Hop, #Hd⟩ HΦ
   iapply hd $$ [He]
   · isplitl [He]
-    · isplitl [He]
+    · isplitr
+      · iexact Hpkg
+      isplitl [He]
       · iexact He
       · iexact Hd
     · iexact Hop

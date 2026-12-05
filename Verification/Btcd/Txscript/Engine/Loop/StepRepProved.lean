@@ -71,6 +71,7 @@ namespace Setup
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable {pc : IProp GF}
 variable [go.Semantics]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
@@ -172,7 +173,7 @@ theorem ownExtras_openOpcodeIdx (sc : SpendContext) (vm : Loc) (m : EngineMode)
 triples over `ownTokenizer`, and the concrete extras of the spend `sc`. -/
 noncomputable def stepRep (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (sc : SpendContext) :
-    StepRep (tokenizerRep GF) (extrasRep GF sc) where
+    StepRep (tokenizerRep GF) (extrasRep GF sc pc) where
   next st := TokenizerState.next st
   done st := st.failed || decide (st.script.length ≤ st.offset)
   lastByte := lastByteOf

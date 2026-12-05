@@ -88,7 +88,8 @@ with no policy bit set, given a signature view of the extras, the dependencies
 and the crypto contracts (module header). -/
 theorem refines_opcodeCheckMultiSig_legacy_minimal
     [FuncUnfold txscript.v2.opcodeCheckMultiSig [] txscript.v2.opcodeCheckMultiSig.impl]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X) :
+    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx) :
     SigHandlerRefinesStrict I X (LegacySigCoverMinimal I S)
       (LinkedPre I S (MultiSigLegacyPre I S) (.checkMultiSig false))
       txscript.v2.opcodeCheckMultiSig (· = W8 0xae) := by
@@ -98,7 +99,7 @@ theorem refines_opcodeCheckMultiSig_legacy_minimal
   rw [runOpcode_of_executing hexecuting,
     show Opcode.ofByte (UInt8.ofBitVec (W8 0xae)) = .checkMultiSig false by decide]
   simp only [execute]
-  iintro %Φ ⟨Heng, #Hop, #Hdata⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Heng, #Hop, #Hdata⟩ HΦ
   unfold ownEngine
   icases Heng with ⟨Hm, Hd, Ha, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
@@ -118,7 +119,8 @@ theorem refines_opcodeCheckMultiSig_legacy_minimal
   icases Hcs with ⟨⟨%lcs, Hlcs, %Hlcsv⟩, Htcs⟩
   unfold ownNumOps
   icases Hn with ⟨%nops, Hn, %Hnv⟩
-  ihave #Hg := D.globals
+  ihave ⟨-, #HX⟩ := pkgFact_deps _ _ _ $$ Hpkg
+  ihave #Hg := hX $$ HX
   wp_apply wpOpcodeCheckMultiSigLegacy_minimal D C
       (SigOps.ofSpend sc annex leaf) vm opp dataSl F.mode s
     (S.view F.extra) (S.tx F.extra) lcs nops hcov.taproot hcov.noWitness
@@ -185,7 +187,8 @@ theorem refines_opcodeCheckMultiSigVerify_legacy_minimal
     [FuncUnfold txscript.v2.abstractVerify [] txscript.v2.abstractVerify.impl]
     [FuncUnfold txscript.v2.asBool [] txscript.v2.asBool.impl]
     [txscript.v2.opcode.TypeAssumptions]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X) :
+    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx) :
     SigHandlerRefinesStrict I X (LegacySigCoverMinimal I S)
       (LinkedPre I S (MultiSigLegacyPre I S) (.checkMultiSig true))
       txscript.v2.opcodeCheckMultiSigVerify (· = W8 0xaf) := by
@@ -215,7 +218,8 @@ theorem refines_opcodeCheckMultiSigVerify_legacy_minimal
   icases Hcs with ⟨⟨%lcs, Hlcs, %Hlcsv⟩, Htcs⟩
   unfold ownNumOps
   icases Hn with ⟨%nops, Hn, %Hnv⟩
-  ihave #Hg := D.globals
+  ihave ⟨-, #HX⟩ := pkgFact_deps _ _ _ $$ Hpkg
+  ihave #Hg := hX $$ HX
   wp_auto
   wp_apply wpOpcodeCheckMultiSigLegacy_minimal D C
       (SigOps.ofSpend sc annex leaf) vm opp dataSl F.mode s

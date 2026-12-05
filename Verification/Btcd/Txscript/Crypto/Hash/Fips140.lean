@@ -1,6 +1,7 @@
 import Perennial.Golang.Theory
 import Perennial.Proof.ProofPrelude
 import Perennial.Code.crypto.internal.fips140only
+import Txscript.Init.PkgFact
 
 /-!
   # `crypto/internal/fips140only.Enforced` from the `fips140` setting
@@ -172,4 +173,16 @@ theorem wpFips140OnlyEnforced_false [crypto.internal.fips140only.Assumptions]
 
 end
 end TxscriptHash
+
+section
+variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF] [go.Semantics]
+
+/-- **`crypto/fips140`'s `enabled` holds its initialiser's value** (`Fips140EnabledInit`), as a
+package fact (`Init/PkgFact.lean`). -/
+noncomputable abbrev fips140Pkg : IProp GF :=
+  pkgFact go!"btclean/crypto/fips140" iprop(True) (TxscriptHash.Fips140EnabledInit (GF := GF))
+
+end
+
 end Perennial

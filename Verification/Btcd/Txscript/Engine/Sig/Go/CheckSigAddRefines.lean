@@ -150,7 +150,9 @@ theorem refines_opcodeCheckSigAdd
       txscript.v2.checkMinimalDataEncoding.impl]
     [FuncUnfold txscript.v2.MakeScriptNum [] txscript.v2.MakeScriptNum.impl]
     (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF) (S : SigRep X) (R : TapSigRep S) :
+    (K : TxscriptSighash.SighashContracts GF) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx)
+    (hXt : X.ctx ⊢ ownTapGlobals GF T.errType T.errSingle T.stag) (R : TapSigRep S) :
     SigHandlerRefines I X (CheckSigAddCover I S)
       (LinkedPre I S (TapBudgetFits I) .checkSigAdd) txscript.v2.opcodeCheckSigAdd
       (· = W8 0xba) := by
@@ -160,7 +162,7 @@ theorem refines_opcodeCheckSigAdd
   rw [runOpcode_of_executing hexecuting,
     show Opcode.ofByte (UInt8.ofBitVec (W8 0xba)) = .checkSigAdd by decide]
   simp only [execute]
-  iintro %Φ ⟨Heng, #Hop, #Hdata⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Heng, #Hop, #Hdata⟩ HΦ
   unfold ownEngine
   icases Heng with ⟨Hm, Hd, Ha, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
@@ -181,8 +183,9 @@ theorem refines_opcodeCheckSigAdd
     · simp [BitVec.msb_eq_decide]; omega
   have hidxN : (sint.Z (S.view F.extra).txIdx).toNat = sc.index := by rw [hidxZ]; simp
   icases ownCodeSep_tap_open vm F.mode s.codeSeparator hcov.taproot $$ Hcs with ⟨Hlcs, Htcs⟩
-  ihave #Hg := D.globals
-  ihave #Htg := T.globals
+  ihave ⟨-, #HX⟩ := pkgFact_deps _ _ _ $$ Hpkg
+  ihave #Hg := hX $$ HX
+  ihave #Htg := hXt $$ HX
   wp_apply wpOpcodeCheckSigAdd D T C K (SigOps.ofSpend sc annex leaf) vm opp dataSl F.mode s
     (S.view F.extra) (S.tx F.extra) (S.spentOutputs F.extra) (S.prevOutEntries F.extra)
     leaf hcov.taproot hcov.minimal hbud (by have := hpre.small; omega)
@@ -284,7 +287,7 @@ theorem refines_opcodeCheckSigAdd_noTaproot
   rw [runOpcode_of_executing hexecuting,
     show Opcode.ofByte (UInt8.ofBitVec (W8 0xba)) = .checkSigAdd by decide]
   simp only [execute]
-  iintro %Φ ⟨Heng, #Hop, #Hdata⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Heng, #Hop, #Hdata⟩ HΦ
   icases ownEngine_mode I X vm F ctx s $$ Heng with ⟨Hm, %Hrel, Hclose⟩
   have hnt : ctx.sigVersion ≠ .tapscript := by
     rw [Hrel.sigVersion, Ne, EngineMode.sigVersion_eq_tapscript_iff]

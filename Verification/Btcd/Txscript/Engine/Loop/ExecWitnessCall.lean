@@ -331,7 +331,8 @@ with the spend `sc` (index below `2 ^ 63`, whose witness is `wit`), the
 signed input's previous-output entry resolved, and, when the key path's
 inputs are needed, a hash cache that is not `nil` and some input counting as
 spending a version 1 output: `vm.verifyWitnessProgram(wsl)` returns `err`
-and leaves the engine as `callPost` of `callOutcome` says. -/
+and leaves the engine as `callPost` of `callOutcome` says.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpWitnessCall (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF)
     (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF)
     (TD : Sig.TapSigDeps GF D) (W : Setup.WitnessProgramDeps T)
@@ -344,7 +345,8 @@ theorem wpWitnessCall (C : ScriptCryptoContracts GF) (K : TxscriptSighash.Sighas
     (hres : ∃ o, ex.prevOutEntries[sc.index]? = some (some o))
     (hkey : Setup.keyPathInputs m.witnessProgramBytes m.witnessVersion m.flags m.bip16 →
       ex.sig.hashCache ≠ null ∧ TxscriptSighash.hasV1Inputs sc.tx.body sc.spentOutputs = true) :
-    {{ (ownMode vm m ∗ ownDStack vm m st ∗ ownExtras GF sc vm { m with scriptIdx := j } ex ∗
+    {{ (scriptPkgs ∗
+        ownMode vm m ∗ ownDStack vm m st ∗ ownExtras GF sc vm { m with scriptIdx := j } ex ∗
         ownSliceCap GoSlice ex.sig.scripts (DFrac.own 1) ∗
         Setup.ownWitnessGlobals tbl stagL stagB T D TD ∗ Setup.ownWitnessItems wsl wit :
         IProp GF) }}

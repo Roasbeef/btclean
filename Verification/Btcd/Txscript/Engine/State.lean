@@ -226,6 +226,18 @@ structure ExtrasRep where
   own : Loc → EngineMode → State → IProp GF
   /-- The Lean signature checker these fields implement. -/
   checker : State → SignatureChecker → Prop
+  /-- The package state the signature handlers read beside `scriptPkgs` (the signature and
+  Taproot sighash globals, for the concrete extras). It is part of the handlers' precondition
+  through `handlerCtx`, never a closed fact. -/
+  ctx : IProp GF
+
+variable {GF} in
+/-- **The package state an opcode handler may read**: a package fact that brings `scriptPkgs`
+and the extras' `ctx`, at the front of the precondition of every handler triple. A handler
+that reads neither leaves it alone; one that calls a cryptographic leaf gets the leaf's fact
+from it through `wp_apply`. -/
+noncomputable abbrev handlerCtx (X : ExtrasRep GF) : IProp GF :=
+  pkgFact go!"btclean/txscript/handler" iprop(scriptPkgs (GF := GF) ∗ X.ctx) iprop(True)
 
 end
 

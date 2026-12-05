@@ -316,24 +316,25 @@ def itemVerdict (idxs : List Nat) (flags : w32) (coins : List _root_.BtcLean.Coi
 
 /-- The persistent facts the per-input check reads: the items, the
 transaction, the view and the sighash cache. -/
-noncomputable def itemCtx [OutPointKeyContract] (its : List Loc) (idxs : List Nat) (m sh vp : Loc)
+noncomputable def itemCtx [OutPointKeyContract] (S : TxscriptInit.SpendPathState) (its : List Loc)
+    (idxs : List Nat) (m sh vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx)
     (coins : List _root_.BtcLean.Coin) : IProp GF :=
-  iprop(([∗list] x ∈ its.zip idxs, ItemRep x.1 m sh (W64 (x.2 : Int))) ∗
+  iprop(TxscriptInit.spendPkg GF S ∗ ([∗list] x ∈ its.zip idxs, ItemRep x.1 m sh (W64 (x.2 : Int))) ∗
     TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
     Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output))
 
 instance itemCtx_persistent [OutPointKeyContract] (its : List Loc) (idxs : List Nat)
     (m sh vp : Loc) (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
     (tx : _root_.BtcLean.Tx) (coins : List _root_.BtcLean.Coin) :
-    Persistent (itemCtx (GF := GF) its idxs m sh vp view tx coins) := by
+    Persistent (itemCtx (GF := GF) S its idxs m sh vp view tx coins) := by
   unfold itemCtx; infer_instance
 
 -- The statement's instance context is large; elaborating the proof needs more.
 set_option maxHeartbeats 1000000 in
 variable [blockchain.txValidator.TypeAssumptions] in
 /-- **The goroutine validator over a transaction's items** (module header). -/
-theorem wpValidateItemsConcurrent [OutPointKeyContract] (H : ExecHyps GF) (B : ErrorBuilders GF)
+theorem wpValidateItemsConcurrent [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
     (NC : NumCPUSpec GF) (v : Loc) (tvl : blockchain.txValidator)
     (items : GoSlice) (its : List Loc) (idxs : List Nat) (m vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
@@ -347,7 +348,7 @@ theorem wpValidateItemsConcurrent [OutPointKeyContract] (H : ExecHyps GF) (B : E
     (hfits : TxFits tx)
     (hpol : PolicyOff flags)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
-    {{ (v ↦□ tvl ∗ items ↦*□ its ∗
+    {{ (TxscriptInit.spendPkg GF S ∗ v ↦□ tvl ∗ items ↦*□ its ∗
         ([∗list] x ∈ its.zip idxs, ItemRep x.1 m sh (W64 (x.2 : Int))) ∗
         TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) ∗
@@ -360,7 +361,7 @@ theorem wpValidateItemsConcurrent [OutPointKeyContract] (H : ExecHyps GF) (B : E
         _root_.BtcLean.Script.scriptCheck (flagsOf flags) coins i tx = true⌝ }} := by
   subst hvp hfl hsc
   have hval : ∀ (k : Nat) (p : Loc), its[k]? = some p →
-      {{ itemCtx (GF := GF) its idxs m sh tvl.utxoView' view tx coins }}
+      {{ itemCtx (GF := GF) S its idxs m sh tvl.utxoView' view tx coins }}
         (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #p))
           (Val #tvl.utxoView')) (Val #tvl.flags')) (Val #tvl.sigCache'))
         {{ (e : GoInterface), RET #e;
@@ -368,7 +369,7 @@ theorem wpValidateItemsConcurrent [OutPointKeyContract] (H : ExecHyps GF) (B : E
     intro k p hk
     iintro %Φ' #Hctx HΦ'
     unfold itemCtx
-    icases Hctx with ⟨#Hreps', #Htx', #Hvw', #Hhc'⟩
+    icases Hctx with ⟨#Hpkg', #Hreps', #Htx', #Hvw', #Hhc'⟩
     have hkl : k < idxs.length := by
       have := (List.getElem?_eq_some_iff.1 hk).1; omega
     obtain ⟨j, hj⟩ : ∃ j, idxs[k]? = some j := ⟨_, List.getElem?_eq_getElem hkl⟩
@@ -378,7 +379,7 @@ theorem wpValidateItemsConcurrent [OutPointKeyContract] (H : ExecHyps GF) (B : E
     have hjmem : j ∈ idxs := List.mem_of_getElem? hj
     obtain ⟨hj63, hjskip⟩ := hidx j hjmem
     have hjn := sint_W64_toNat hj63
-    iapply (wpValidateInput H B p m tvl.utxoView' view coins tx (W64 (j : Int)) tvl.flags'
+    iapply (wpValidateInput H S B p m tvl.utxoView' view coins tx (W64 (j : Int)) tvl.flags'
       tvl.sigCache' sh hcoins (by rw [hjn]; exact hjskip)
       hfits hpol hwb) $$ [] [HΦ']
     · iframe #
@@ -393,12 +394,13 @@ theorem wpValidateItemsConcurrent [OutPointKeyContract] (H : ExecHyps GF) (B : E
     · intro h j' hj'
       rw [hj] at hj'; cases hj'; exact h
     · intro h; exact h j hj
-  iintro %Φ ⟨#Hv, #Hits, #Hreps, #Htx, #Hvw, #Hhc, #Hcv, Hov, #Hcq, Hoq, #Hcr, Hor⟩ HΦ
-  ihave #Hctx : itemCtx (GF := GF) its idxs m sh tvl.utxoView' view tx coins $$ []
+  iintro %Φ ⟨#Hpkg, #Hv, #Hits, #Hreps, #Htx, #Hvw, #Hhc, #Hcv, Hov, #Hcq, Hoq, #Hcr, Hor⟩
+    HΦ
+  ihave #Hctx : itemCtx (GF := GF) S its idxs m sh tvl.utxoView' view tx coins $$ []
   · unfold itemCtx
     iframe #
   wp_apply (wpTxValidatorValidate NC v tvl items its (itemVerdict idxs tvl.flags' coins tx)
-    (itemCtx (GF := GF) its idxs m sh tvl.utxoView' view tx coins) γv γq γr hval)
+    (itemCtx (GF := GF) S its idxs m sh tvl.utxoView' view tx coins) γv γq γr hval)
     $$ [Hov Hoq Hor] as %e %he
   · iframe
     iframe #
@@ -423,7 +425,7 @@ variable [FuncUnfold blockchain.txValidateItems [] blockchain.txValidateItems.im
 with timestamp `time` after the parent at height `p`, the flag conditions
 discharged: the policy bits by `policyOff_blockFlagWord`, the witness bit
 only with P2SH by `Activation.witness_bip16_blockFlagWord_of_chain`. -/
-theorem wpValidateTxInputs_block [OutPointKeyContract] (H : ExecHyps GF) (B : ErrorBuilders GF)
+theorem wpValidateTxInputs_block [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
     (t m vp : Loc) (tv : btcutil.v2.Tx)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
     (coins : List _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx)
@@ -438,7 +440,7 @@ theorem wpValidateTxInputs_block [OutPointKeyContract] (H : ExecHyps GF) (B : Er
     (htv : tv.msgTx' = m)
     (hcoins : CoinsOfView view tx coins)
     (hfits : TxFits tx) :
-    {{ (t ↦□ tv ∗ TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
+    {{ (TxscriptInit.spendPkg GF S ∗ t ↦□ tv ∗ TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
       (App (App (App (App (App (Val #(functions blockchain.validateTxInputs [])) (Val #t))
         (Val #sh)) (Val #vp))
@@ -448,7 +450,7 @@ theorem wpValidateTxInputs_block [OutPointKeyContract] (H : ExecHyps GF) (B : Er
         _root_.BtcLean.Script.scriptCheck
           (flagsOf (blockFlagWord (decide (Activation.bip16Activation ≤ time)) derSig cltv csv
             segwit taproot)) coins i tx = true⌝ }} :=
-  wpValidateTxInputs H B t m vp tv view coins tx _ sigCache sh htv hcoins hfits
+  wpValidateTxInputs H S B t m vp tv view coins tx _ sigCache sh htv hcoins hfits
     (policyOff_blockFlagWord _ _ _ _ _ _)
     (Activation.witness_bip16_blockFlagWord_of_chain ts p time s derSig cltv csv segwit taproot
       forced startedAt hp hhdr ht hstate hparams)
@@ -457,7 +459,7 @@ variable [blockchain.txValidator.TypeAssumptions] in
 /-- `wpValidateItemsConcurrent` under the flag word `blockScriptFlags` returns
 for a block with timestamp `time` after the parent at height `p`, with the
 flag conditions discharged as in `wpValidateTxInputs_block`. -/
-theorem wpValidateItemsConcurrent_block [OutPointKeyContract] (H : ExecHyps GF)
+theorem wpValidateItemsConcurrent_block [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState)
     (B : ErrorBuilders GF) (NC : NumCPUSpec GF) (v : Loc) (tvl : blockchain.txValidator)
     (items : GoSlice) (its : List Loc) (idxs : List Nat) (m vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
@@ -479,7 +481,7 @@ theorem wpValidateItemsConcurrent_block [OutPointKeyContract] (H : ExecHyps GF)
       inp.prevout.vout ≠ 0xffffffff)
     (hcoins : CoinsOfView view tx coins)
     (hfits : TxFits tx) :
-    {{ (v ↦□ tvl ∗ items ↦*□ its ∗
+    {{ (TxscriptInit.spendPkg GF S ∗ v ↦□ tvl ∗ items ↦*□ its ∗
         ([∗list] x ∈ its.zip idxs, ItemRep x.1 m sh (W64 (x.2 : Int))) ∗
         TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) ∗
@@ -492,7 +494,7 @@ theorem wpValidateItemsConcurrent_block [OutPointKeyContract] (H : ExecHyps GF)
         _root_.BtcLean.Script.scriptCheck
           (flagsOf (blockFlagWord (decide (Activation.bip16Activation ≤ time)) derSig cltv csv
             segwit taproot)) coins i tx = true⌝ }} :=
-  wpValidateItemsConcurrent H B NC v tvl items its idxs m vp view coins tx _ sigCache sh
+  wpValidateItemsConcurrent H S B NC v tvl items its idxs m vp view coins tx _ sigCache sh
     γv γq γr hvp hfl hsc hlen hidx hcoins hfits (policyOff_blockFlagWord _ _ _ _ _ _)
     (Activation.witness_bip16_blockFlagWord_of_chain ts p time s derSig cltv csv segwit taproot
       forced startedAt hp hhdr ht hstate hparams)

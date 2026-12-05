@@ -255,7 +255,8 @@ witness `w`, read-only key and signature slices, a cache that is `nil` or
 holds the BIP341 sub-hashes, one spent output per input and previous-output
 entries that need not be resolved (agreeing with the spent outputs where
 they are), `verifyTaprootKeySpend` returns the `nil` error only when
-`keySpendVerdict` holds for the witness's annex. -/
+`keySpendVerdict` holds for the witness's annex.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifyTaprootKeySpend_any
     (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
     (K : TxscriptSighash.SighashContracts GF)
@@ -273,7 +274,7 @@ theorem wpVerifyTaprootKeySpend_any
     (hspent : spent.length = tx.body.inputs.val.length)
     (hag : (sint.Z idx).toNat < tx.body.inputs.val.length → ∀ o,
       outs[(sint.Z idx).toNat]? = some (some o) → spent[(sint.Z idx).toNat]? = some o) :
-    {{ (TxscriptSighash.ownMsgTx m tx ∗ pkSl ↦*□ pk ∗ sigSl ↦*□ raw ∗
+    {{ (scriptPkgs ∗ TxscriptSighash.ownMsgTx m tx ∗ pkSl ↦*□ pk ∗ sigSl ↦*□ raw ∗
         (⌜hashCache = null⌝ ∨ TxscriptSighash.sigHashesV1 hashCache tx.body spent) ∗
         TxscriptSighash.ownPrevOuts prevOuts outs ∗
         ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗
@@ -392,7 +393,8 @@ attribute [-instance] go.SliceSemantics.composite_literal_slice in
 witness `w`, read-only key and signature slices, the BIP341 sub-hashes in the
 cache, one spent output per input and `prevOuts` holding the signed input's
 spent output, `verifyTaprootKeySpend` returns the `nil` error exactly when
-`keySpendVerdict` holds for the witness's annex. -/
+`keySpendVerdict` holds for the witness's annex.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifyTaprootKeySpend
     (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
     (K : TxscriptSighash.SighashContracts GF)
@@ -410,7 +412,7 @@ theorem wpVerifyTaprootKeySpend
     (hspent : spent.length = tx.body.inputs.val.length)
     (hprev : ∀ o, spent[(sint.Z idx).toNat]? = some o →
       outs[(sint.Z idx).toNat]? = some (some o)) :
-    {{ (TxscriptSighash.ownMsgTx m tx ∗ pkSl ↦*□ pk ∗ sigSl ↦*□ raw ∗
+    {{ (scriptPkgs ∗ TxscriptSighash.ownMsgTx m tx ∗ pkSl ↦*□ pk ∗ sigSl ↦*□ raw ∗
         TxscriptSighash.sigHashesV1 hashCache tx.body spent ∗
         TxscriptSighash.ownPrevOuts prevOuts outs ∗
         ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗

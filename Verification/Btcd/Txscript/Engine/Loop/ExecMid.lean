@@ -169,6 +169,7 @@ theorem remTok_next (st : TokenizerState) (hf : st.failed = false) (hn : st.next
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable {pc : IProp GF}
 variable [go.Semantics]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
@@ -220,7 +221,7 @@ theorem execCover_loop {P : SpendParams} {sc : SpendContext} {stage : Stage}
     {F : EngineFrame TokenizerState ExtrasState} {ctx : Context} {s : ExecState}
     {BL stInit : List (List UInt8)} {wInit : Int}
     (hf : LoopFacts P stage F ctx s BL stInit wInit) :
-    ExecCover (tokenizerRep GF) (extrasRep GF sc) F :=
+    ExecCover (tokenizerRep GF) (extrasRep GF sc pc) F :=
   ⟨hf.rel.dmin, by rw [hf.rel.word]; exact hf.rel.policy.constScriptCode⟩
 
 /-- In the loop state, after a `next` that reads a token the tokenizer's
@@ -312,11 +313,11 @@ theorem dispatchCover_legacy (P : SpendParams) (sc : SpendContext)
     (F : EngineFrame TokenizerState ExtrasState) (ctx : Context) (s : ExecState)
     (stage : Stage) (BL stInit : List (List UInt8)) (wInit : Int)
     (hf : LoopFacts P stage F ctx s BL stInit wInit) (hnw : P.wp = none)
-    (hrelF : FrameRel (tokenizerRep GF) (extrasRep GF sc) F ctx)
+    (hrelF : FrameRel (tokenizerRep GF) (extrasRep GF sc pc) F ctx)
     (hnext : F.tok.next.1 = true) (hidx : 0 ≤ sint.Z F.mode.scriptIdx)
     (s1 : ExecState)
     (hc : countOpcode ctx (UInt8.ofBitVec (Setup.lastByteOf F.tok.next.2)) s = .ok s1) :
-    DispatchCover (tokenizerRep GF) (extrasRep GF sc) (Setup.sigRep sc)
+    DispatchCover (tokenizerRep GF) (extrasRep GF sc pc) (Setup.sigRep (pc := pc) sc)
       (Setup.lastByteOf F.tok.next.2).toNat { F with tok := F.tok.next.2 } ctx s1
       F.tok.next.2.lastData := by
   have htap : F.mode.taprootCtx = null := hf.rel.wpNone hnw
@@ -324,29 +325,29 @@ theorem dispatchCover_legacy (P : SpendParams) (sc : SpendContext)
     have := hf.rel.witness; rw [hnw] at this; exact this.1
   have hpol : PolicyOff F.mode.flags := by rw [hf.rel.word]; exact hf.rel.policy
   have hdmin : F.mode.dstackMinimal = false := hf.rel.dmin
-  have hleg : Sig.LegacySigCover (tokenizerRep GF) (Setup.sigRep sc)
+  have hleg : Sig.LegacySigCover (tokenizerRep GF) (Setup.sigRep (pc := pc) sc)
       { F with tok := F.tok.next.2 } ctx :=
     ⟨htap, hwpn, hpol, hf.viewScript, hidx⟩
-  have hcs : Sig.CodeSepInScript (tokenizerRep GF) (Setup.sigRep sc)
+  have hcs : Sig.CodeSepInScript (tokenizerRep GF) (Setup.sigRep (pc := pc) sc)
       { F with tok := F.tok.next.2 } ctx s1 :=
     codeSepInScript_of_count hf.inv hc hf.viewScript
-  have hms : Sig.MultiSigPre (tokenizerRep GF) (Setup.sigRep sc)
+  have hms : Sig.MultiSigPre (tokenizerRep GF) (Setup.sigRep (pc := pc) sc)
       { F with tok := F.tok.next.2 } ctx s1 :=
     multiSigPre_of_count hf.inv hc hf.viewScript
   have hsv : ctx.sigVersion = .base := by
     rw [hrelF.sigVersion]; exact Sig.sigVersion_legacy htap hwpn
-  have hlf : Sig.LegacyCodeFits (tokenizerRep GF) (Setup.sigRep sc)
+  have hlf : Sig.LegacyCodeFits (tokenizerRep GF) (Setup.sigRep (pc := pc) sc)
       { F with tok := F.tok.next.2 } ctx s1 :=
     legacyCodeFits_of_count hf.inv hf.codeInv hc hf.viewScript hf.tokenizes (hf.fits hsv).1
       (by rw [hrelF.script, TxscriptCrypto.length_toU8]; exact hf.short)
-  have hcs' : Sig.LegacySigPre (tokenizerRep GF) (Setup.sigRep sc)
+  have hcs' : Sig.LegacySigPre (tokenizerRep GF) (Setup.sigRep (pc := pc) sc)
       { F with tok := F.tok.next.2 } ctx s1 := And.intro hcs hlf
-  have hms' : Sig.MultiSigLegacyPre (tokenizerRep GF) (Setup.sigRep sc)
+  have hms' : Sig.MultiSigLegacyPre (tokenizerRep GF) (Setup.sigRep (pc := pc) sc)
       { F with tok := F.tok.next.2 } ctx s1 := And.intro hms hlf
   have hif : IfModeAgrees F.mode := by
     unfold IfModeAgrees MinimalIfStrict
     simp [hwpn, htap]
-  have hlink : ∀ op, (Setup.sigRep sc).StepLink F.extra ctx op s1 := fun op =>
+  have hlink : ∀ op, (Setup.sigRep (pc := pc) sc).StepLink F.extra ctx op s1 := fun op =>
     Setup.stepLink_of_checker (GF := GF) sc F.mode F.extra ctx hrelF.checker hrelF.sigVersion
       (fun h => absurd htap h) op s1
   unfold DispatchCover
@@ -369,28 +370,30 @@ recorded no witness program, in the loop state of a stage whose tokenizer
 reads a token after which it is not done: with the tokenizer's width specs and
 the handler table, `vm.Step()` returns a non-nil error only when the
 engine-order verdict is false, and otherwise `(false, nil)` with the loop
-state of the same stage. -/
+state of the same stage.
+The precondition also holds the package state `handlerCtx (extrasRep GF sc pc)`. -/
 theorem refines_step_mid (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (P : SpendParams) (sc : SpendContext)
-    (hnw : P.wp = none) (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc) (Setup.sigRep sc))
+    (hnw : P.wp = none) (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc pc) (Setup.sigRep (pc := pc) sc))
     (vm tbl : Loc) (F : EngineFrame TokenizerState ExtrasState) (ctx : Context) (s : ExecState)
     (stage : Stage) (BL stInit : List (List UInt8)) (wInit : Int)
     (hf : LoopFacts P stage F ctx s BL stInit wInit)
     (hnext : F.tok.next.1 = true)
     (hndone : (F.tok.next.2.failed ||
       decide (F.tok.next.2.script.length ≤ F.tok.next.2.offset)) = false) :
-    {{ (ownEngine (tokenizerRep GF) (extrasRep GF sc) vm F ctx s ∗
+    {{ (handlerCtx (extrasRep GF sc pc) ∗
+        ownEngine (tokenizerRep GF) (extrasRep GF sc pc) vm F ctx s ∗
         ownLoopRes P vm tbl stage F BL : IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"Step")) (Val #()))
     {{ (done : Bool) (err : GoInterface), RET (PairV #done #err);
-        EndPost P sc vm tbl done err }} := by
+        EndPost (pc := pc) P sc vm tbl done err }} := by
   have hidx := scriptIdx_nonneg hf
-  iintro %Φ ⟨He, Hres⟩ HΦ
-  icases (ownEngine_unfold (tokenizerRep GF) (extrasRep GF sc) vm F ctx s).1 $$ He with
+  iintro %Φ ⟨#Hpkg, He, Hres⟩ HΦ
+  icases (ownEngine_unfold (tokenizerRep GF) (extrasRep GF sc pc) vm F ctx s).1 $$ He with
     ⟨Hm, Hds, Has, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
-  ihave He : ownEngine (tokenizerRep GF) (extrasRep GF sc) vm F ctx s $$
+  ihave He : ownEngine (tokenizerRep GF) (extrasRep GF sc pc) vm F ctx s $$
       [Hm Hds Has Hc Hn Hcs Hb Ht Hx]
-  · iapply (ownEngine_unfold (tokenizerRep GF) (extrasRep GF sc) vm F ctx s).2
+  · iapply (ownEngine_unfold (tokenizerRep GF) (extrasRep GF sc pc) vm F ctx s).2
     iframe
     ipureintro; exact Hrel
   have hscript : ctx.script = toU8 F.tok.script := Hrel.script
@@ -399,7 +402,7 @@ theorem refines_step_mid (le16 : LittleEndianUint16Spec (GF := GF))
       (posSmall_loop hf hnext)
       (fun s1 hc => dispatchCover_legacy P sc F ctx s stage BL stInit wInit hf hnw Hrel hnext hidx
         s1 hc)
-      hndone) $$ [$He]
+      hndone) $$ [$Hpkg $He]
   inext
   iintro %done %err Hpost
   cases hst : step ctx ⟨UInt8.ofBitVec (Setup.lastByteOf F.tok.next.2),

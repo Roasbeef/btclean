@@ -41,13 +41,15 @@ import Txscript.Crypto.Hash.Sha256Equiv
     `crypto/internal/fips140.RecordApproved()` returns and touches no
     memory the proof owns (it sets a per-goroutine flag through
     `go:linkname`ed runtime functions; Goose rejects the package).
-  * `⊢ sha256K`: the package variable `_K` holds its initialiser's values,
-    read-only. This is package state: it is assumed only as part of
-    `ExecHyps.globals`, which `wpSpendPathInit` shows the translated
-    initialisation establishes. `generate_sha256.py` copies `_K`'s initialiser into a translated store
-    function, `TxscriptInit.wpSha256VarsInit` proves that it leaves `_K`
-    holding `S256.goK`, and `TxscriptInit.wpSpendPathInit` establishes
-    `sha256K` as part of `SpendPathGlobals`, from which `ExecHyps` takes it.
+  * `sha256K`: the package variable `_K` holds its initialiser's values,
+    read-only. This is package state, so it is a precondition, never a
+    closed hypothesis: the contracts proved here take it as the package fact
+    `sha256Pkg` at the front of their preconditions. `generate_sha256.py`
+    copies `_K`'s initialiser into a translated store function,
+    `TxscriptInit.wpSha256VarsInit` proves that it leaves `_K` holding
+    `S256.goK`, and `TxscriptInit.wpSpendPathInit` establishes `sha256K` as
+    part of `SpendPathGlobals`, which the top-level theorems take in their
+    preconditions.
     `sha256K_eq_roundConstants` restates it with BtcLean's FIPS 180-4 round
     constants `Sha256.roundConstants` in place of `S256.goK`.
   * `Sha256Code`: Goose's translation of the rest is the code that runs
@@ -170,11 +172,11 @@ theorem wpSum256 (K : Sha256Code) (E : GenericSha256Executed)
 implementation is the one executed, the FIPS service indicator's specification, `_K`'s
 initialisation and the code assumptions. -/
 theorem sum256Contract_of (K : Sha256Code) (E : GenericSha256Executed)
-    (hR : RecordApprovedSpec (GF := GF) (hG := hG)) (hK : ⊢ sha256K (GF := GF)) :
+    (hR : RecordApprovedSpec (GF := GF) (hG := hG)) :
     TxscriptCrypto.Sum256Contract GF := by
   intro s data dq
-  iintro %Φ Hs HΦ
-  ihave #HK := hK
+  iintro %Φ ⟨#Hpkg, Hs⟩ HΦ
+  ihave #HK := pkgFact_access _ _ _ $$ Hpkg
   rw [← sha256_go]
   iapply (wpSum256 K E hR s data dq) $$ [Hs] HΦ
   iframe; iexact HK
@@ -185,15 +187,15 @@ noncomputable abbrev sha256Digest (ii : GoInterfaceOk) (bs : List w8) : IProp GF
   iprop(∃ (p : Loc) (v : Digest),
     ⌜ii = interface.mk (go.GoType.PointerType Digest.ty) #p⌝ ∗ p ↦ v ∗ ⌜absorbed v bs⌝)
 
-/-- A SHA-256 digest is a writer whose state is `sha256Digest ii`
-(`TxscriptSighash.writeSpec`). -/
-theorem digestWriteSpec (K : Sha256Code) (E : GenericSha256Executed)
-    (hK : ⊢ sha256K (GF := GF)) (ii : GoInterfaceOk) :
-    ⊢ TxscriptSighash.writeSpec GF ii (sha256Digest ii) := by
+/-- With `_K` initialised (`sha256Pkg`), a SHA-256 digest is a writer whose state is
+`sha256Digest ii` (`TxscriptSighash.writeSpec`). -/
+theorem digestWriteSpec (K : Sha256Code) (E : GenericSha256Executed) (ii : GoInterfaceOk) :
+    sha256Pkg ⊢ TxscriptSighash.writeSpec GF ii (sha256Digest ii) := by
   have := K.blockGeneric_unfold; have := K.digest_type; have := K.bits
   have := E.block_unfold
   unfold TxscriptSighash.writeSpec
-  ihave #HK := hK
+  iintro #Hpkg
+  ihave #HK := pkgFact_access _ _ _ $$ Hpkg
   imodintro
   iintro %bs %d %sl %dq %Φ Hdig Hsl HΦ
   icases Hdig with ⟨%p, %v, %Hii, Hp, %Hv⟩
@@ -207,13 +209,12 @@ theorem digestWriteSpec (K : Sha256Code) (E : GenericSha256Executed)
 
 /-- `crypto/sha256.New()` returns a digest that has absorbed nothing and is a writer
 (`TxscriptSighash.Sha256NewContract` for `sha256Digest`). -/
-theorem sha256NewContract_of (K : Sha256Code) (E : GenericSha256Executed)
-    (hK : ⊢ sha256K (GF := GF)) :
+theorem sha256NewContract_of (K : Sha256Code) (E : GenericSha256Executed) :
     TxscriptSighash.Sha256NewContract GF (sha256Digest (GF := GF)) := by
   unfold TxscriptSighash.Sha256NewContract
-  iintro %Φ _ HΦ
+  iintro %Φ #Hpkg HΦ
   wp_apply (wpHashNew K E) as %p ⟨%v, Hp, %Hv⟩
-  ihave #Hw := digestWriteSpec K E hK (interface.mk (go.GoType.PointerType Digest.ty) #p)
+  ihave #Hw := digestWriteSpec K E (interface.mk (go.GoType.PointerType Digest.ty) #p) $$ Hpkg
   iapply HΦ
   iframe Hw
   iexists p, v
@@ -224,19 +225,19 @@ theorem sha256NewContract_of (K : Sha256Code) (E : GenericSha256Executed)
 value: the digest is unchanged and the result is what `append` returns for `in` and a slice
 holding the 32 digest bytes. -/
 theorem wpDigestSum (K : Sha256Code) (E : GenericSha256Executed)
-    (hR : RecordApprovedSpec (GF := GF) (hG := hG)) (hK : ⊢ sha256K (GF := GF))
+    (hR : RecordApprovedSpec (GF := GF) (hG := hG))
     (ii : GoInterfaceOk) (bs : List w8) (inp : GoSlice) (Φ : val → IProp GF) :
-    (sha256Digest ii bs ∗ (sha256Digest ii bs -∗ ∀ hs : GoSlice,
+    (sha256Pkg ∗ sha256Digest ii bs ∗ (sha256Digest ii bs -∗ ∀ hs : GoSlice,
         hs ↦* ofU8 (Sha256.sha256 (toU8 bs)) -∗
         WP (App (App (Val #(functions go.append [go.byte.SliceType])) (Val #inp)) (Val #hs))
           {{ r, ∃ s : GoSlice, ⌜r = #s⌝ ∗ Φ #s }}) : IProp GF) ⊢
       WP (App (Val #(methods ii.ty go!"Sum" ii.v)) (Val #inp)) {{ Φ }} := by
   have := K.blockGeneric_unfold; have := K.digest_type; have := K.bits; have := K.byteorder
   have := E.block_unfold
-  iintro ⟨Hdig, HΦ⟩
+  iintro ⟨#Hpkg, Hdig, HΦ⟩
   icases Hdig with ⟨%p, %v, %Hii, Hp, %Hv⟩
   subst Hii
-  ihave #HK := hK
+  ihave #HK := pkgFact_access _ _ _ $$ Hpkg
   iapply wpSum hR p v bs inp Φ Hv
   iframe Hp
   isplitl []
@@ -251,12 +252,12 @@ theorem wpDigestSum (K : Sha256Code) (E : GenericSha256Executed)
 /-- `h.Sum(nil)` of a SHA-256 digest returns a fresh slice holding `SHA-256(bs)` and leaves the
 digest unchanged (`TxscriptSighash.DigestSumNilContract` for `sha256Digest`). -/
 theorem digestSumNilContract_of (K : Sha256Code) (E : GenericSha256Executed)
-    (hR : RecordApprovedSpec (GF := GF) (hG := hG)) (hK : ⊢ sha256K (GF := GF)) :
+    (hR : RecordApprovedSpec (GF := GF) (hG := hG)) :
     TxscriptSighash.DigestSumNilContract GF (sha256Digest (GF := GF)) := by
   intro ii bs
-  iintro %Φ Hdig HΦ
-  iapply wpDigestSum K E hR hK ii bs slice.nil Φ
-  iframe Hdig
+  iintro %Φ ⟨#Hpkg, Hdig⟩ HΦ
+  iapply wpDigestSum K E hR ii bs slice.nil Φ
+  iframe Hdig Hpkg
   iintro Hdig %hs Hhs
   ihave Hnil := ownSlice_nil (V := w8) (GF := GF) (DFrac.own 1)
   ihave Hcap := ownSliceCap_nil (V := w8) (GF := GF)

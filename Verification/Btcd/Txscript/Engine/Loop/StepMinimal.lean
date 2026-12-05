@@ -40,6 +40,7 @@ namespace TxscriptEngine
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable {pc : IProp GF}
 variable [go.Semantics]
 variable [txscript.v2.Engine.TypeAssumptions] [txscript.v2.opcode.TypeAssumptions]
 variable [txscript.v2.ScriptFlags.TypeAssumptions] [txscript.v2.stack.TypeAssumptions]
@@ -89,7 +90,8 @@ an accept-only dispatch refinement for that token, CONST_SCRIPTCODE off, the
 other assumptions of `refines_executeOpcode_minimal` and a stack bound on the
 dispatch result: `vm.Step()` returns `(false, nil)` only when the Lean `step`
 on the token succeeds, the engine then representing the new state with the
-tokenizer advanced, and returns a non-nil error whenever it fails. -/
+tokenizer advanced, and returns a non-nil error whenever it fails.
+The precondition also holds the package state `handlerCtx X`. -/
 theorem refines_step_strict (R : StepRep I X) {pre : StepPre I X}
     (vm : Loc) (F : EngineFrame I.State X.State) (ctx : Context) (s : ExecState)
     (hvalid : R.ValidPC F.mode F.extra) (hnext : (R.next F.tok).1 = true)
@@ -102,7 +104,7 @@ theorem refines_step_strict (R : StepRep I X) {pre : StepPre I X}
         toU8 (R.lastData (R.next F.tok).2)⟩ (I.offset (R.next F.tok).2) s = .ok s1 →
       s1.stack.length + s1.altStack.length < 2 ^ 30)
     (hdone : R.done (R.next F.tok).2 = false) :
-    {{ (ownEngine I X vm F ctx s : IProp GF) }}
+    {{ (handlerCtx X ∗ ownEngine I X vm F ctx s : IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"Step")) (Val #()))
     {{ (done : Bool) (err : GoInterface), RET (PairV #done #err);
         StepPostStrict I X vm { F with tok := (R.next F.tok).2 } ctx
@@ -223,7 +225,8 @@ token after which `Done()` is false, the tokenizer's position, offset and
 `CountedNoData` facts, the dispatch refinement and its precondition after
 counting: `vm.Step()` returns `(false, nil)` only when the Lean `step` on the
 token succeeds, the engine then representing the new state, and a non-nil
-error whenever it fails. -/
+error whenever it fails.
+The precondition also holds the package state `handlerCtx X`. -/
 theorem refines_step_inv_strict (R : StepRep I X) {pre : StepPre I X}
     (vm : Loc) (F : EngineFrame I.State X.State) (ctx : Context) (s : ExecState)
     (hvalid : R.ValidPC F.mode F.extra) (hnext : (R.next F.tok).1 = true)
@@ -235,7 +238,7 @@ theorem refines_step_inv_strict (R : StepRep I X) {pre : StepPre I X}
     (hpre : ∀ s1, countOpcode ctx (UInt8.ofBitVec (R.lastByte (R.next F.tok).2)) s = .ok s1 →
       pre { F with tok := (R.next F.tok).2 } ctx s1 (R.lastData (R.next F.tok).2))
     (hdone : R.done (R.next F.tok).2 = false) :
-    {{ (ownEngine I X vm F ctx s : IProp GF) }}
+    {{ (handlerCtx X ∗ ownEngine I X vm F ctx s : IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"Step")) (Val #()))
     {{ (done : Bool) (err : GoInterface), RET (PairV #done #err);
         StepPostStrict I X vm { F with tok := (R.next F.tok).2 } ctx
@@ -257,13 +260,14 @@ and on which `next` reads a token after which `Done()` is false, `StepInv`,
 the opcode positions agreeing, the dispatch refinement and its
 precondition after counting, CONST_SCRIPTCODE off: `vm.Step()` returns
 `(false, nil)` only when the Lean `step` on the token succeeds, the engine then
-representing the new state, and a non-nil error whenever it fails. -/
+representing the new state, and a non-nil error whenever it fails.
+The precondition also holds the package state `handlerCtx (Setup.extrasRep GF sc pc)`. -/
 theorem refines_step_concrete_strict (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (sc : SpendContext)
-    {pre : StepPre (Setup.tokenizerRep GF) (Setup.extrasRep GF sc)} (vm : Loc)
+    {pre : StepPre (Setup.tokenizerRep GF) (Setup.extrasRep GF sc pc)} (vm : Loc)
     (F : EngineFrame TokenizerState Setup.ExtrasState) (ctx : Context) (s : ExecState)
     (hnext : F.tok.next.1 = true) (hscript : F.tok.script.length < 2 ^ 31)
-    (D : DispatchRefinesStrict (Setup.tokenizerRep GF) (Setup.extrasRep GF sc) pre
+    (D : DispatchRefinesStrict (Setup.tokenizerRep GF) (Setup.extrasRep GF sc pc) pre
       (Setup.lastByteOf F.tok.next.2))
     (hinv : StepInv ctx s)
     (hpos : F.tok.next.2.position = (s.opcodePosition : Int))
@@ -272,14 +276,15 @@ theorem refines_step_concrete_strict (le16 : LittleEndianUint16Spec (GF := GF))
       pre { F with tok := F.tok.next.2 } ctx s1 F.tok.next.2.lastData)
     (hdone : (F.tok.next.2.failed ||
       decide (F.tok.next.2.script.length ≤ F.tok.next.2.offset)) = false) :
-    {{ (ownEngine (Setup.tokenizerRep GF) (Setup.extrasRep GF sc) vm F ctx s : IProp GF) }}
+    {{ (handlerCtx (Setup.extrasRep GF sc pc) ∗
+        ownEngine (Setup.tokenizerRep GF) (Setup.extrasRep GF sc pc) vm F ctx s : IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"Step")) (Val #()))
     {{ (done : Bool) (err : GoInterface), RET (PairV #done #err);
-        StepPostStrict (Setup.tokenizerRep GF) (Setup.extrasRep GF sc) vm
+        StepPostStrict (Setup.tokenizerRep GF) (Setup.extrasRep GF sc pc) vm
           { F with tok := F.tok.next.2 }
           ctx (step ctx ⟨UInt8.ofBitVec (Setup.lastByteOf F.tok.next.2),
             toU8 F.tok.next.2.lastData⟩ F.tok.next.2.offset s) done err }} :=
-  refines_step_inv_strict (Setup.stepRep le16 le32 sc) vm F ctx s trivial hnext D hinv
+  refines_step_inv_strict (Setup.stepRep (pc := pc) le16 le32 sc) vm F ctx s trivial hnext D hinv
     hpos
     (lt_of_le_of_lt (offset_next_le F.tok hnext) hscript) hposSmall
     (countedNoData_next F.tok hnext) hpre hdone

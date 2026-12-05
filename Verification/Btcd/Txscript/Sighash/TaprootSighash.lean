@@ -172,7 +172,8 @@ hash type below 256 and one spent output per input:
 where `TapReady` holds, `calcTaprootSignatureHashRaw` returns the bytes of the
 Lean `Sighash.taproot` and `nil` where that is defined, and otherwise the
 error `taprootError` names; where it fails, it returns the script error
-`ErrMissingPrevOut`. -/
+`ErrMissingPrevOut`.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpCalcTaprootSignatureHashRaw_any
     [FuncUnfold txscript.v2.calcTaprootSignatureHashRaw []
       txscript.v2.calcTaprootSignatureHashRaw.impl]
@@ -190,7 +191,8 @@ theorem wpCalcTaprootSignatureHashRaw_any
     (hspent : spent.length = tx.body.inputs.val.length)
     (hag : (sint.Z idx).toNat < tx.body.inputs.val.length → ∀ o,
       outs[(sint.Z idx).toNat]? = some (some o) → spent[(sint.Z idx).toNat]? = some o) :
-    {{ ((⌜sh = null⌝ ∨ sigHashesV1 sh tx.body spent) ∗ ownMsgTx m tx ∗ ownPrevOuts sl outs ∗
+    {{ (scriptPkgs ∗
+        (⌜sh = null⌝ ∨ sigHashesV1 sh tx.body spent) ∗ ownMsgTx m tx ∗ ownPrevOuts sl outs ∗
         optsl ↦*□ fs.map Prod.fst ∗ ([∗list] f ∈ fs, tapOptSpec f.1 f.2) ∗
         globalAddr encoding.binary.LittleEndian ↦□ le ∗
         globalAddr txscript.v2.errInvalidTaprootSigHashType ↦□ errType ∗
@@ -856,7 +858,8 @@ output, option closures `fs` (each with its update), the initialized package
 variables, a non-negative index, a hash type below 256 and one spent output
 per input, `calcTaprootSignatureHashRaw` returns the bytes of the Lean
 `Sighash.taproot` (with the annex and extension the options describe) and
-`nil` where that is defined, and otherwise the error `taprootError` names. -/
+`nil` where that is defined, and otherwise the error `taprootError` names.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpCalcTaprootSignatureHashRaw
     [FuncUnfold txscript.v2.calcTaprootSignatureHashRaw []
       txscript.v2.calcTaprootSignatureHashRaw.impl]
@@ -873,7 +876,7 @@ theorem wpCalcTaprootSignatureHashRaw
     (hidx : 0 ≤ sint.Z idx) (hht : hType.toNat < 256)
     (hspent : spent.length = tx.body.inputs.val.length)
     (hprev : ∀ o, spent[(sint.Z idx).toNat]? = some o → outs[(sint.Z idx).toNat]? = some (some o)) :
-    {{ (sigHashesV1 sh tx.body spent ∗ ownMsgTx m tx ∗ ownPrevOuts sl outs ∗
+    {{ (scriptPkgs ∗ sigHashesV1 sh tx.body spent ∗ ownMsgTx m tx ∗ ownPrevOuts sl outs ∗
         optsl ↦*□ fs.map Prod.fst ∗ ([∗list] f ∈ fs, tapOptSpec f.1 f.2) ∗
         globalAddr encoding.binary.LittleEndian ↦□ le ∗
         globalAddr txscript.v2.errInvalidTaprootSigHashType ↦□ errType ∗
@@ -888,7 +891,7 @@ theorem wpCalcTaprootSignatureHashRaw
         | some h => ⌜err = interface.nil⌝ ∗ r ↦* ofU8 h.bytes
         | none => ⌜err = taprootError tx.body (sint.Z idx).toNat (UInt8.ofNat hType.toNat)
             errType errIndex errSingle⌝ }} := by
-  iintro %Φ ⟨#Hsh, Hrest⟩ HΦ
+  iintro %Φ ⟨#Hpkg, #Hsh, Hrest⟩ HΦ
   ihave %Hshnn : ⌜sh ≠ null⌝ $$ []
   · unfold sigHashesV1; icases Hsh with ⟨%h, -⟩; ipureintro; exact h
   have hag : (sint.Z idx).toNat < tx.body.inputs.val.length → ∀ o,
@@ -901,7 +904,8 @@ theorem wpCalcTaprootSignatureHashRaw
     exact hso
   iapply (wpCalcTaprootSignatureHashRaw_any C K sh hType m tx idx sl outs spent optsl fs le
     errType errIndex errSingle stag hidx hht hspent hag) $$ [Hrest]
-  · isplitl []
+  · isplitr; iexact Hpkg
+    isplitl []
     · iright; iexact Hsh
     iexact Hrest
   have hR : TapReady sh outs tx.body.inputs.val.length (sint.Z idx).toNat

@@ -183,7 +183,9 @@ cache of the extras, the dependencies and the contracts (module header). -/
 theorem refines_opcodeCheckSig_tapscript
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
     (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF) (S : SigRep X) (R : TapSigRep S) :
+    (K : TxscriptSighash.SighashContracts GF) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx)
+    (hXt : X.ctx ⊢ ownTapGlobals GF T.errType T.errSingle T.stag) (R : TapSigRep S) :
     SigHandlerRefines I X (TapSigCover I S)
       (LinkedPre I S (TapBudgetFits I) (.checkSig false)) txscript.v2.opcodeCheckSig
       (· = W8 0xac) := by
@@ -193,7 +195,7 @@ theorem refines_opcodeCheckSig_tapscript
   rw [runOpcode_of_executing hexecuting,
     show Opcode.ofByte (UInt8.ofBitVec (W8 0xac)) = .checkSig false by decide]
   simp only [execute]
-  iintro %Φ ⟨Heng, #Hop, #Hdata⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Heng, #Hop, #Hdata⟩ HΦ
   unfold ownEngine
   icases Heng with ⟨Hm, Hd, Ha, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
@@ -214,8 +216,9 @@ theorem refines_opcodeCheckSig_tapscript
     · simp [BitVec.msb_eq_decide]; omega
   have hidxN : (sint.Z (S.view F.extra).txIdx).toNat = sc.index := by rw [hidxZ]; simp
   icases ownCodeSep_tap_open vm F.mode s.codeSeparator hcov.taproot $$ Hcs with ⟨Hlcs, Htcs⟩
-  ihave #Hg := D.globals
-  ihave #Htg := T.globals
+  ihave ⟨-, #HX⟩ := pkgFact_deps _ _ _ $$ Hpkg
+  ihave #Hg := hX $$ HX
+  ihave #Htg := hXt $$ HX
   wp_apply wpOpcodeCheckSigTapscript D T C K (SigOps.ofSpend sc annex leaf) vm opp dataSl F.mode s
     (S.view F.extra) (S.tx F.extra) (S.spentOutputs F.extra) (S.prevOutEntries F.extra)
     leaf hcov.taproot hcov.prog hcov.version hbud
@@ -289,7 +292,9 @@ theorem refines_opcodeCheckSigVerify_tapscript
     [FuncUnfold txscript.v2.asBool [] txscript.v2.asBool.impl]
     [txscript.v2.opcode.TypeAssumptions]
     (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF) (S : SigRep X) (R : TapSigRep S) :
+    (K : TxscriptSighash.SighashContracts GF) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx)
+    (hXt : X.ctx ⊢ ownTapGlobals GF T.errType T.errSingle T.stag) (R : TapSigRep S) :
     SigHandlerRefines I X (TapSigCover I S)
       (LinkedPre I S (TapBudgetFits I) (.checkSig true)) txscript.v2.opcodeCheckSigVerify
       (· = W8 0xad) := by
@@ -320,8 +325,9 @@ theorem refines_opcodeCheckSigVerify_tapscript
     · simp [BitVec.msb_eq_decide]; omega
   have hidxN : (sint.Z (S.view F.extra).txIdx).toNat = sc.index := by rw [hidxZ]; simp
   icases ownCodeSep_tap_open vm F.mode s.codeSeparator hcov.taproot $$ Hcs with ⟨Hlcs, Htcs⟩
-  ihave #Hg := D.globals
-  ihave #Htg := T.globals
+  ihave ⟨-, #HX⟩ := pkgFact_deps _ _ _ $$ Hpkg
+  ihave #Hg := hX $$ HX
+  ihave #Htg := hXt $$ HX
   wp_auto
   wp_apply wpOpcodeCheckSigTapscript D T C K (SigOps.ofSpend sc annex leaf) vm opp dataSl F.mode s
     (S.view F.extra) (S.tx F.extra) (S.spentOutputs F.extra) (S.prevOutEntries F.extra)

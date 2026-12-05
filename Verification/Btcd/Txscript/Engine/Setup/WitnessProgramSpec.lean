@@ -223,7 +223,8 @@ def VerifyWitnessProgramSpec (T : TxscriptTaproot.TaprootVerifyContracts GF)
     (stack : List (List w8)) (tbl : Loc) (stagL stagB : GoSlice) (tx : _root_.BtcLean.Tx)
     (idx : w64) (po : GoSlice) (outs : List (Option _root_.BtcLean.TxOut)) (hc sigc : Loc)
     (spent : List _root_.BtcLean.TxOut) : Prop :=
-  {{ (ownWitnessMode vm wp prog wv fl b16 ∗ engineField go!"scripts" vm ↦ ss ∗ ss ↦*□ sl ∗
+  {{ (scriptPkgs ∗ ownWitnessMode vm wp prog wv fl b16 ∗ engineField go!"scripts" vm ↦ ss ∗
+      ss ↦*□ sl ∗
       ownSliceCap GoSlice ss (DFrac.own 1) ∗ engineField go!"taprootCtx" vm ↦ null ∗
       ownStack (structFieldRef txscript.v2.Engine go!"dstack" vm) minimal stack ∗
       ownWitnessItems wsl wit ∗ ownWitnessGlobals tbl stagL stagB T D TD ∗
@@ -249,7 +250,8 @@ def VerifyWitnessProgramSpecWith (T : TxscriptTaproot.TaprootVerifyContracts GF)
     (stack : List (List w8)) (tbl : Loc) (stagL stagB : GoSlice) (tx : _root_.BtcLean.Tx)
     (idx : w64) (po : GoSlice) (outs : List (Option _root_.BtcLean.TxOut)) (hc sigc : Loc)
     (R : IProp GF) (kv : List UInt8 → Bool) (Exact : Prop) : Prop :=
-  {{ (ownWitnessMode vm wp prog wv fl b16 ∗ engineField go!"scripts" vm ↦ ss ∗ ss ↦*□ sl ∗
+  {{ (scriptPkgs ∗ ownWitnessMode vm wp prog wv fl b16 ∗ engineField go!"scripts" vm ↦ ss ∗
+      ss ↦*□ sl ∗
       ownSliceCap GoSlice ss (DFrac.own 1) ∗ engineField go!"taprootCtx" vm ↦ null ∗
       ownStack (structFieldRef txscript.v2.Engine go!"dstack" vm) minimal stack ∗
       ownWitnessItems wsl wit ∗ ownWitnessGlobals tbl stagL stagB T D TD ∗

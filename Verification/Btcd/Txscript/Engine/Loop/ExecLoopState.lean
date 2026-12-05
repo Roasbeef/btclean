@@ -201,6 +201,7 @@ structure LoopFacts [GooseExts] (P : SpendParams) (stage : Stage)
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable {pc : IProp GF}
 variable [go.Semantics]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
@@ -224,7 +225,7 @@ noncomputable def ownLoopRes (P : SpendParams) (vm tbl : Loc) (stage : Stage)
 noncomputable def LoopState (P : SpendParams) (sc : SpendContext) (vm tbl : Loc) : IProp GF :=
   iprop(∃ (F : EngineFrame TokenizerState ExtrasState) (ctx : Context) (s : ExecState)
       (stage : Stage) (BL stInit : List (List UInt8)) (wInit : Int),
-    ownEngine (tokenizerRep GF) (extrasRep GF sc) vm F ctx s ∗ ownLoopRes P vm tbl stage F BL ∗
+    ownEngine (tokenizerRep GF) (extrasRep GF sc pc) vm F ctx s ∗ ownLoopRes P vm tbl stage F BL ∗
     ⌜LoopFacts P stage F ctx s BL stInit wInit⌝)
 
 /-- What `CheckErrorCondition(true)` reads, with the verdict its decision
@@ -240,7 +241,7 @@ noncomputable def EndPost (P : SpendParams) (sc : SpendContext) (vm tbl : Loc) (
     (err : GoInterface) : IProp GF :=
   iprop(⌜err ≠ interface.nil ∧ P.verdict = false⌝ ∨
     (⌜done = true ∧ err = interface.nil⌝ ∗ ownDone P vm) ∨
-    (⌜done = false ∧ err = interface.nil⌝ ∗ LoopState P sc vm tbl))
+    (⌜done = false ∧ err = interface.nil⌝ ∗ LoopState (pc := pc) P sc vm tbl))
 
 end
 

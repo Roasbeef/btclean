@@ -161,7 +161,8 @@ noncomputable def ModelPost (vm : Loc) (m : EngineMode) (r : Except SigError Exe
   | .ok s' => iprop(⌜err = interface.nil⌝ ∗ ownDStack vm m s'.stack)
   | .error _ => iprop(⌜err ≠ interface.nil⌝ ∗ ∃ st, ownDStack vm m st)
 
-/-- **`opcodeCheckSig` in a legacy script** (module header). -/
+/-- **`opcodeCheckSig` in a legacy script** (module header).
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpOpcodeCheckSigLegacy
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
     (D : SigDeps GF) (C : ScriptCryptoContracts GF) (ops : SigOps)
@@ -181,7 +182,7 @@ theorem wpOpcodeCheckSigLegacy
       _root_.BtcLean.Secp256k1.Ecdsa.verifyEncoded false pk sig hash)
     (hL : ∀ code ht, ops.legacySighash code ht =
       (_root_.BtcLean.Script.Sighash.legacy code tx (sint.Z v.txIdx).toNat ht).bytes) :
-    {{ (ownMode vm m ∗ ownDStack vm m s.stack ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗
+    {{ (scriptPkgs ∗ ownMode vm m ∗ ownDStack vm m s.stack ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗
         ownSigView vm m v ∗ engineField go!"scripts" vm ↦ v.scripts ∗
         TxscriptSighash.ownMsgTx (structFieldRef txscript.v2.Engine go!"tx" vm) tx ∗
         ownSigGlobals GF D.ecdsaErr D.le D.errIdx : IProp GF) }}

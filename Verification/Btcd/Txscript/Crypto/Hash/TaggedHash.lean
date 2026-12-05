@@ -30,9 +30,11 @@ import Txscript.Sighash.Writer
   `digestSumNilContract_of`), the translated bodies of `NewHash` and
   `Hash.SetBytes`, and the tag cache's invariant:
 
-  * `precomputedTagsSha256`, **the tag cache holds SHA-256 hashes**: the
-    package variable `precomputedTags` holds, read-only, a map each of whose
-    entries is the SHA-256 of its key. Go fills it in the package
+  * `precomputedTagsSha256` (`Init/ScriptPkgs.lean`), **the tag cache holds
+    SHA-256 hashes**: the package variable `precomputedTags` holds,
+    read-only, a map each of whose entries is the SHA-256 of its key. The
+    contract takes it, with `_K`, as the package fact `chainhashPkg` at the
+    front of its precondition. Go fills it in the package
     initialiser with `sha256.Sum256` of each BIP340 and BIP341 tag; the
     generated store function chainhash's `spendPathVarsInit` does the same,
     and `TxscriptInit.wpChainhashVarsInit` proves that it leaves this
@@ -117,39 +119,28 @@ theorem newHashContract_of [FuncUnfold chainhash.v2.NewHash [] chainhash.v2.NewH
   iapply HΦ
   iframe
 
-/-- **The tag cache holds SHA-256 hashes.** The package variable `chainhash.precomputedTags`
-holds, read-only, a map each of whose entries is the SHA-256 of its key. -/
-noncomputable def precomputedTagsSha256 : IProp GF :=
-  iprop(∃ (mref : Loc) (m : GMap GoString chainhash.v2.Hash),
-    globalAddr chainhash.v2.precomputedTags ↦□ mref ∗ mref ↦$□ m ∗
-    ⌜∀ k h, m !! k = some h → h = array.mk 32 (S256.sha256 k)⌝)
-
-/-- `precomputedTagsSha256` is persistent. -/
-instance instPersistentPrecomputedTagsSha256 : Persistent (precomputedTagsSha256 (GF := GF)) := by
-  unfold precomputedTagsSha256; infer_instance
-
 /-- **`chainhash.TaggedHash` is the BIP340 tagged hash** (`ChainhashTaggedHashContract`): given
 the translated bodies of `TaggedHash` and `NewHash`, the type facts of `chainhash.Hash`, that the
-generic SHA-256 is the one executed, the FIPS service indicator's specification, `_K`'s
-initialisation, the SHA-256 code assumptions and that the tag cache holds SHA-256 hashes,
-`TaggedHash(tag, msgs...)` returns a fresh `chainhash.Hash` holding
+generic SHA-256 is the one executed, the FIPS service indicator's specification and the SHA-256
+code assumptions, with the tag cache holding SHA-256 hashes and `_K` initialised
+(`chainhashPkg`, which brings `sha256Pkg`), `TaggedHash(tag, msgs...)` returns a fresh `chainhash.Hash` holding
 `SHA-256(SHA-256(tag) ‖ SHA-256(tag) ‖ m₁ ‖ … ‖ mₖ)` and gives every slice back. -/
 theorem chainhashTaggedHashContract_of
     [FuncUnfold chainhash.v2.TaggedHash [] chainhash.v2.TaggedHash.impl]
     [FuncUnfold chainhash.v2.NewHash [] chainhash.v2.NewHash.impl]
     [chainhash.v2.Hash.TypeAssumptions]
     (K : Sha256Code) (E : GenericSha256Executed)
-    (hR : RecordApprovedSpec (GF := GF) (hG := hG)) (hK : ⊢ sha256K (GF := GF))
-    (hT : ⊢ precomputedTagsSha256 (GF := GF)) :
+    (hR : RecordApprovedSpec (GF := GF) (hG := hG)) :
     TxscriptCrypto.ChainhashTaggedHashContract GF := by
   have hN := newHashContract_of (GF := GF)
   have := K.new_unfold; have := K.blockGeneric_unfold; have := K.digest_type
   have := K.hash_type; have := K.bits; have := K.byteorder
   have := E.sum256_unfold; have := E.hashNew_unfold; have := E.block_unfold
-  unfold precomputedTagsSha256 at hT
   intro stag smsgs tag slices msgs dqTag dqMsgs dqMsg hlen
   wp_start as ⟨Htag, Hsl, Hms⟩
-  ihave #HT := hT
+  ihave #HT := pkgFact_access _ _ _ $$ Hpkg
+  ihave ⟨#Hsha, -⟩ := pkgFact_deps _ _ _ $$ Hpkg
+  unfold precomputedTagsSha256
   icases HT with ⟨%mref, %m, #Hg, #Hm, %Hm⟩
   wp_auto
   wp_apply (wp_bytes_to_string stag tag dqTag) $$ [Htag] as Htag
@@ -157,7 +148,7 @@ theorem chainhashTaggedHashContract_of
   wp_apply (wp_map_lookup2 (K := GoString) (V := chainhash.v2.Hash) go.string chainhash.v2.Hash.ty
     mref m tag DFrac.discard) $$ [Hm] as -
   · iexact Hm
-  ihave #HK := hK
+  ihave #HK := pkgFact_access _ _ _ $$ Hsha
   rcases hk : m !! tag with _ | h
   on_goal 1 =>
     simp only [Option.isSome_none, Bool.false_eq_true, decide_false, Option.getD_none]
@@ -170,7 +161,7 @@ theorem chainhashTaggedHashContract_of
     wp_auto
   all_goals
     wp_apply (wpHashNew K E) as %p ⟨%v, Hp, %Hv⟩
-    ihave #Hw := digestWriteSpec K E hK (interface.mk (go.GoType.PointerType Digest.ty) #p)
+    ihave #Hw := digestWriteSpec K E (interface.mk (go.GoType.PointerType Digest.ty) #p) $$ Hsha
     imod (typedPointsto_dfractional _ _).dfractional_persist _ $$ shaTag with #shaTag
     ihave #Hsh := TxscriptSighash.slice_array_dq (GF := GF) shaTag_ptr 32 _ DFrac.discard
       (by simp [S256Go.sha256_go, ofU8, Sha256.sha256_length]) $$ shaTag
@@ -248,7 +239,7 @@ theorem chainhashTaggedHashContract_of
       word
     · have hend : (sint.Z n).toNat = msgs.length := by word
       rw [hend, List.take_of_length_le (le_refl _)]
-      wp_apply (digestSumNilContract_of K E hR hK
+      wp_apply (digestSumNilContract_of K E hR
         (interface.mk (go.GoType.PointerType Digest.ty) #p) _) $$ [Hd] as %r ⟨Hr, Hd⟩
       · iexact Hd
       have heq : Sha256.sha256 (toU8 (S256.sha256 tag ++ S256.sha256 tag ++ msgs.flatten)) =

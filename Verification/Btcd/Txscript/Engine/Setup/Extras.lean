@@ -190,11 +190,12 @@ noncomputable def ownExtras (sc : SpendContext) (vm : Loc) (m : EngineMode)
     ⌜ExtrasFacts sc m st⌝)
 
 /-- **The concrete `ExtrasRep`** of the engine verifying the spend `sc`
-(module header). -/
-noncomputable def extrasRep (sc : SpendContext) : ExtrasRep GF where
+(module header), whose handlers read the package state `ctx` beside `scriptPkgs`. -/
+noncomputable def extrasRep (sc : SpendContext) (ctx : IProp GF) : ExtrasRep GF where
   State := ExtrasState
   own := ownExtras GF sc
   checker := extrasChecker sc
+  ctx := ctx
 
 variable {GF}
 

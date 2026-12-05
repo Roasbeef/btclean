@@ -134,13 +134,15 @@ under `pre`, with MINIMALDATA and CONST_SCRIPTCODE off, `ExecPre`, and `pre`
 of the state after counting: `vm.executeOpcode(op, data)` on an engine
 representing `(ctx, s)` returns nil exactly when the Lean `dispatch` of the
 token `(v, data)` succeeds, and then the engine represents the new state;
-otherwise it returns a non-nil error. -/
+otherwise it returns a non-nil error.
+The precondition also holds the package state `handlerCtx X`. -/
 theorem refines_executeOpcode {pre : StepPre I X} (v : w8) (D : DispatchRefines I X pre v)
     (vm opp : Loc) (dataSl : GoSlice) (F : EngineFrame I.State X.State) (ctx : Context)
     (s : ExecState) (name : GoString) (data : List w8)
     (hcov : ExecCover I X F) (hep : ExecPre I X F s v data)
     (hpre : ∀ s1, countOpcode ctx (UInt8.ofBitVec v) s = .ok s1 → pre F ctx s1 data) :
-    {{ (ownEngine I X vm F ctx s ∗ ownOpcode opp v name ∗ dataSl ↦*□ data : IProp GF) }}
+    {{ (handlerCtx X ∗
+        ownEngine I X vm F ctx s ∗ ownOpcode opp v name ∗ dataSl ↦*□ data : IProp GF) }}
       (App (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"executeOpcode"))
         (Val #opp)) (Val #dataSl))
     {{ (err : GoInterface), RET #err;

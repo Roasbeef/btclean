@@ -97,7 +97,8 @@ index, the hash type, the verifier's annex (absent for a nil slice), the key
 and the signature, and gives the verifier back.
 With a cache that may be `nil` and previous outputs that need not be resolved
 (`TapReady` may fail), the result is the zero result where `TapReady`
-fails. -/
+fails.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpTaprootSigVerifierVerify_any
     (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
     (K : TxscriptSighash.SighashContracts GF)
@@ -109,7 +110,7 @@ theorem wpTaprootSigVerifierVerify_any
     (hidx : 0 ≤ sint.Z c.idx) (hspent : spent.length = tx.body.inputs.val.length)
     (hag : (sint.Z c.idx).toNat < tx.body.inputs.val.length → ∀ o,
       outs[(sint.Z c.idx).toNat]? = some (some o) → spent[(sint.Z c.idx).toNat]? = some o) :
-    {{ (tp ↦ t ∗ TapRep pkSl sigSl c t sig ht ∗ pkSl ↦*□ pk ∗
+    {{ (scriptPkgs ∗ tp ↦ t ∗ TapRep pkSl sigSl c t sig ht ∗ pkSl ↦*□ pk ∗
         c.annex ↦*□ annexBytes ∗ (⌜c.hashCache = null⌝ ∨
           TxscriptSighash.sigHashesV1 c.hashCache tx.body spent) ∗
         TxscriptSighash.ownMsgTx c.tx tx ∗ TxscriptSighash.ownPrevOuts c.prevOuts outs ∗
@@ -255,7 +256,8 @@ theorem wpTaprootSigVerifierVerify_any
 /-- `t.Verify()` on a key-path verifier represented by `TapRep` returns
 `keySpendResult` of the represented transaction, its spent outputs, the input
 index, the hash type, the verifier's annex (absent for a nil slice), the key
-and the signature, and gives the verifier back. -/
+and the signature, and gives the verifier back.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpTaprootSigVerifierVerify
     (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
     (K : TxscriptSighash.SighashContracts GF)
@@ -267,7 +269,7 @@ theorem wpTaprootSigVerifierVerify
     (hidx : 0 ≤ sint.Z c.idx) (hspent : spent.length = tx.body.inputs.val.length)
     (hprev : ∀ o, spent[(sint.Z c.idx).toNat]? = some o →
       outs[(sint.Z c.idx).toNat]? = some (some o)) :
-    {{ (tp ↦ t ∗ TapRep pkSl sigSl c t sig ht ∗ pkSl ↦*□ pk ∗
+    {{ (scriptPkgs ∗ tp ↦ t ∗ TapRep pkSl sigSl c t sig ht ∗ pkSl ↦*□ pk ∗
         c.annex ↦*□ annexBytes ∗ TxscriptSighash.sigHashesV1 c.hashCache tx.body spent ∗
         TxscriptSighash.ownMsgTx c.tx tx ∗ TxscriptSighash.ownPrevOuts c.prevOuts outs ∗
         ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗
@@ -277,7 +279,7 @@ theorem wpTaprootSigVerifierVerify
     {{ RET #(goVerifyResult (keySpendResult spent tx (sint.Z c.idx).toNat ht
           (if c.annex = slice.nil then Option.none else some (toU8 annexBytes)) (toU8 pk) sig));
         tp ↦ t }} := by
-  iintro %Φ ⟨Ht, #Hrep, #Hpk, #Hanb, #Hsh, #Htx, #Hpo, #Hg, #Htg⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Ht, #Hrep, #Hpk, #Hanb, #Hsh, #Htx, #Hpo, #Hg, #Htg⟩ HΦ
   ihave %Hshnn : ⌜c.hashCache ≠ null⌝ $$ []
   · unfold TxscriptSighash.sigHashesV1; icases Hsh with ⟨%h, -⟩; ipureintro; exact h
   have hag : (sint.Z c.idx).toNat < tx.body.inputs.val.length → ∀ o,
@@ -297,7 +299,8 @@ theorem wpTaprootSigVerifierVerify
     · exact Or.inr (Or.inl (by omega))
   iapply (wpTaprootSigVerifierVerify_any D T C K tp t pkSl sigSl pk c sig ht annexBytes tx
     spent outs hidx hspent hag) $$ [Ht]
-  · isplitl [Ht]; iexact Ht
+  · isplitr; iexact Hpkg
+    isplitl [Ht]; iexact Ht
     isplitr; iexact Hrep; isplitr; iexact Hpk; isplitr; iexact Hanb
     isplitr; iright; iexact Hsh
     isplitr; iexact Htx; isplitr; iexact Hpo; isplitr; iexact Hg; iexact Htg

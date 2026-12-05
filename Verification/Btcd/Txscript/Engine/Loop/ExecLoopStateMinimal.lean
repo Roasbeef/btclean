@@ -154,6 +154,7 @@ structure LoopFacts [GooseExts] (P : SpendParams) (stage : Stage)
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable {pc : IProp GF}
 variable [go.Semantics]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
@@ -178,7 +179,7 @@ noncomputable def ownDone (P : SpendParams) (vm : Loc) : IProp GF :=
 noncomputable def LoopState (P : SpendParams) (sc : SpendContext) (vm tbl : Loc) : IProp GF :=
   iprop(∃ (F : EngineFrame TokenizerState ExtrasState) (ctx : Context) (s : ExecState)
       (stage : Stage) (BL stInit : List (List UInt8)) (wInit : Int),
-    ownEngine (tokenizerRep GF) (extrasRep GF sc) vm F ctx s ∗ ownLoopRes P vm tbl stage F BL ∗
+    ownEngine (tokenizerRep GF) (extrasRep GF sc pc) vm F ctx s ∗ ownLoopRes P vm tbl stage F BL ∗
     ⌜LoopFacts P stage F ctx s BL stInit wInit⌝)
 
 
@@ -187,7 +188,7 @@ noncomputable def EndPost (P : SpendParams) (sc : SpendContext) (vm tbl : Loc) (
     (err : GoInterface) : IProp GF :=
   iprop(⌜err ≠ interface.nil ∧ P.verdict = false⌝ ∨
     (⌜done = true ∧ err = interface.nil⌝ ∗ ownDone P vm) ∨
-    (⌜done = false ∧ err = interface.nil⌝ ∗ LoopState P sc vm tbl))
+    (⌜done = false ∧ err = interface.nil⌝ ∗ LoopState (pc := pc) P sc vm tbl))
 
 /-- **What `Step` leaves at the end of a script, accept-only** (module
 header): a non-nil error, the end of the last script with the verdict being
@@ -196,12 +197,12 @@ noncomputable def EndPostStrict (P : SpendParams) (sc : SpendContext) (vm tbl : 
     (done : Bool) (err : GoInterface) : IProp GF :=
   iprop(⌜err ≠ interface.nil⌝ ∨
     (⌜done = true ∧ err = interface.nil⌝ ∗ ownDone P vm) ∨
-    (⌜done = false ∧ err = interface.nil⌝ ∗ LoopState P sc vm tbl))
+    (⌜done = false ∧ err = interface.nil⌝ ∗ LoopState (pc := pc) P sc vm tbl))
 
 /-- `EndPost` entails `EndPostStrict`. -/
 theorem endPost_strict (P : SpendParams) (sc : SpendContext) (vm tbl : Loc) (done : Bool)
     (err : GoInterface) :
-    EndPost (GF := GF) P sc vm tbl done err ⊢ EndPostStrict P sc vm tbl done err := by
+    EndPost (pc := pc) (GF := GF) P sc vm tbl done err ⊢ EndPostStrict (pc := pc) P sc vm tbl done err := by
   unfold EndPost EndPostStrict
   iintro (%H | H | H)
   · ileft

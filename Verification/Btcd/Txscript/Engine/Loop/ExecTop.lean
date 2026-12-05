@@ -212,6 +212,7 @@ variable [GooseSemantics]
 variable [GooseInterp]
 variable [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable {pc : IProp GF}
 variable [go.Semantics]
 variable [bytes.Buffer.TypeAssumptions]
 variable [bytes.readOp.TypeAssumptions]
@@ -440,9 +441,10 @@ theorem ownReady_of_started_any {flags : BitVec 32} {sc : SpendContext}
     (hf : LoopFacts (spendParamsOf flags sc sig (toU8 pkBytes)) (firstStage sig) F
       (Setup.newEngineContext flags sc sig (toU8 pkBytes)) (ExecState.initial [] 0)
       [sig, toU8 pkBytes] [] 0) :
-    (Setup.ownStarted vm sc F (Setup.newEngineContext flags sc sig (toU8 pkBytes)) sig pkBytes ∗
+    (Setup.ownStarted (pc := pc) vm sc F (Setup.newEngineContext flags sc sig (toU8 pkBytes))
+      sig pkBytes ∗
       isOpcodeTable tbl : IProp GF) ⊢
-      ownReady (spendParamsOf flags sc sig (toU8 pkBytes)) sc vm tbl := by
+      ownReady (pc := pc) (spendParamsOf flags sc sig (toU8 pkBytes)) sc vm tbl := by
   unfold Setup.ownStarted
   rw [hfr.version]
   iintro ⟨⟨Hv, Hcb, Hw, Hcap, ⟨%s1, %s2, %hsl, #H1, #H2⟩, %hpure⟩, #Htbl⟩
@@ -506,9 +508,10 @@ theorem ownReady_of_started {flags : BitVec 32} {sc : SpendContext}
       sigCache hashCache idx amount lookup sc.tx inp F)
     (hpol : PolicyOff flags)
     (hnw : (spendParamsOf flags sc sig (toU8 pkBytes)).wp = none) :
-    (Setup.ownStarted vm sc F (Setup.newEngineContext flags sc sig (toU8 pkBytes)) sig pkBytes ∗
+    (Setup.ownStarted (pc := pc) vm sc F (Setup.newEngineContext flags sc sig (toU8 pkBytes))
+      sig pkBytes ∗
       isOpcodeTable tbl : IProp GF) ⊢
-      ownReady (spendParamsOf flags sc sig (toU8 pkBytes)) sc vm tbl :=
+      ownReady (pc := pc) (spendParamsOf flags sc sig (toU8 pkBytes)) sc vm tbl :=
   ownReady_of_started_any vm tbl hfr (loopFacts_initial hfr hpol hnw)
 
 /-- **The engine-order verdict against the rule, for any spend.** When the
@@ -582,7 +585,7 @@ records no witness program: `NewEngine` either returns a non-`nil` error, and
 then `verifyScript` fails the spend; or returns `nil` and an engine `vm` on
 which `vm.Execute()` returns an error value that is `nil` exactly when
 `verifyScript` succeeds. -/
-theorem newEngine_execute (H : ExecHyps GF)
+theorem newEngine_execute (H : ExecHyps GF) (S : TxscriptInit.SpendPathState)
     (pk : GoSlice) (pkBytes : List w8) (m : Loc)
     (tx : _root_.BtcLean.Tx) (idx : w64) (flags : w32) (sigCache hashCache : Loc)
     (amount : w64) (ii : GoInterfaceOk)
@@ -597,7 +600,8 @@ theorem newEngine_execute (H : ExecHyps GF)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true)
     (hnw : Setup.recordedProgram flags inp.scriptSig.code.val (toU8 pkBytes)
       (!(tx.inputWitness (sint.Z idx).toNat).isEmpty) = none) :
-    {{ (TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗
+    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF ∗
+        TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗
         Setup.FetcherSpec ii lookup ∗ Sig.ownHashCache hashCache tx spent : IProp GF) }}
       (Setup.newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))
     {{ (vm : Loc) (err : GoInterface), RET (PairV #vm #err);
@@ -610,19 +614,24 @@ theorem newEngine_execute (H : ExecHyps GF)
               _root_.BtcLean.Script.verifyScript (flagsOf flags)
                 ⟨spent, (sint.Z idx).toNat, tx⟩ inp.scriptSig.code.val (toU8 pkBytes)
                 (tx.inputWitness (sint.Z idx).toNat) = .ok ())⌝ }} }} := by
-  have le16 := H.deps.littleEndianUint16Spec
-  have le32 := H.deps.littleEndianUint32Spec
   have hEqual := bytesEqualContract_proved (GF := GF)
   let tbl := globalAddr txscript.v2.opcodeArray
-  iintro %Φ ⟨#Htx, #Hpk, #Hf, #Hhc⟩ HΦ
-  ihave #Htbl := H.opcodeTable
-  ihave #Hle := H.deps.littleEndian_global
-  iapply (Setup.wpNewEngine le16 le32 Setup.isScriptHashScriptContract_holds
+  iintro %Φ ⟨#HG, #HE, #Htx, #Hpk, #Hf, #Hhc⟩ HΦ
+  ihave %hp := TxscriptInit.spendPathPure_of (GF := GF) S $$ HG
+  have le16 := (H.deps S hp).littleEndianUint16Spec
+  have le32 := (H.deps S hp).littleEndianUint32Spec
+  ihave #Hsp := TxscriptInit.scriptPkgs_of (GF := GF) S $$ [HG HE]
+  · iframe HG HE
+  ihave #Hctx := H.handlerCtx_of S hp ⟨spent, (sint.Z idx).toNat, tx⟩ $$ [HG HE]
+  · iframe HG HE
+  ihave #Htbl := TxscriptInit.SpendPathGlobals.opcodeTable (GF := GF) S $$ HG
+  ihave #Hle := (H.deps S hp).littleEndian_global
+  iapply (Setup.wpNewEngine (pc := H.ctx S hp) le16 le32 Setup.isScriptHashScriptContract_holds
     Setup.isWitnessProgramScriptContract_holds Setup.extractWitnessProgramInfoContract_holds
-    hEqual H.crypto H.sighash pk pkBytes m tbl tx idx
-    flags sigCache hashCache amount ii lookup H.deps.le inp spent hspent hagree hpos hinp
+    hEqual H.crypto (H.sighash S hp) pk pkBytes m tbl tx idx
+    flags sigCache hashCache amount ii lookup (H.deps S hp).le inp spent hspent hagree hpos hinp
     hsiglen hamount hpol.toMinimal hwb (hpol _ (by decide)) (hpol _ (by decide)))
-    $$ [$Htx $Hpk $Htbl $Hf $Hhc $Hle]
+    $$ [$Hsp $Htx $Hpk $Htbl $Hf $Hhc $Hle]
   inext
   iintro %vm %err Hpost
   iapply HΦ
@@ -632,15 +641,17 @@ theorem newEngine_execute (H : ExecHyps GF)
   isplitl []
   · ipureintro; exact Hnil
   have T := handlerTable_of_proved (tokenizerRep GF)
-    (extrasRep GF ⟨spent, (sint.Z idx).toNat, tx⟩)
-    hEqual H.crypto (Setup.lockTimeRep _) H.deps H.tapDeps H.sighash
-    (Setup.sigRep _) (Setup.hashCacheRep _) (Setup.tapSigRep _)
-  ihave HR := ownReady_of_started (sc := ⟨spent, (sint.Z idx).toNat, tx⟩) vm tbl Hfr hpol hnw
+    (extrasRep GF ⟨spent, (sint.Z idx).toNat, tx⟩ (H.ctx S hp))
+    hEqual H.crypto (Setup.lockTimeRep (pc := H.ctx S hp) _) (H.deps S hp) (H.tapDeps S hp)
+    (H.sighash S hp) (Setup.sigRep (pc := H.ctx S hp) _) (Setup.hashCacheRep (pc := H.ctx S hp) _)
+    (Setup.tapSigRep (pc := H.ctx S hp) _) (ownWitnessGlobals_sig _ _ _ _ _ _)
+    (ownWitnessGlobals_tap _ _ _ _ _ _)
+  ihave HR := ownReady_of_started (pc := H.ctx S hp) (sc := ⟨spent, (sint.Z idx).toNat, tx⟩) vm tbl Hfr hpol hnw
     $$ [Hst Htbl]
   · isplitl [Hst]
     · iexact Hst
     · iexact Htbl
-  iapply (wpExecute le16 le32 (Setup.getStackContract_holds (GF := GF)) _ _ hnw T vm tbl) $$ [$HR]
+  iapply (wpExecute le16 le32 (Setup.getStackContract_holds (GF := GF)) _ _ hnw T vm tbl) $$ [$Hctx $HR]
   inext
   iintro %e %He
   iexists e
@@ -653,7 +664,7 @@ coin `i`'s, under the hypotheses of `newEngine_execute`: `NewEngine` either
 returns a non-`nil` error, and then `scriptCheck` fails input `i`; or returns
 `nil` and an engine on which `vm.Execute()` returns `nil` exactly when
 `scriptCheck` accepts input `i`. -/
-theorem newEngine_execute_scriptCheck (H : ExecHyps GF)
+theorem newEngine_execute_scriptCheck (H : ExecHyps GF) (S : TxscriptInit.SpendPathState)
     (pk : GoSlice) (m : Loc) (coins : List _root_.BtcLean.Coin)
     (tx : _root_.BtcLean.Tx) (idx : w64) (flags : w32) (sigCache hashCache : Loc)
     (amount : w64) (ii : GoInterfaceOk)
@@ -670,7 +681,8 @@ theorem newEngine_execute_scriptCheck (H : ExecHyps GF)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true)
     (hnw : Setup.recordedProgram flags inp.scriptSig.code.val
       coin.output.scriptPubKey.code.val (!(tx.inputWitness (sint.Z idx).toNat).isEmpty) = none) :
-    {{ (TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ ofU8 coin.output.scriptPubKey.code.val ∗
+    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF ∗
+        TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ ofU8 coin.output.scriptPubKey.code.val ∗
         Setup.FetcherSpec ii lookup ∗
         Sig.ownHashCache hashCache tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
       (Setup.newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))
@@ -689,7 +701,7 @@ theorem newEngine_execute_scriptCheck (H : ExecHyps GF)
   have hpkU : toU8 (ofU8 coin.output.scriptPubKey.code.val) = coin.output.scriptPubKey.code.val :=
     TxscriptCrypto.toU8_ofU8 _
   iintro %Φ Hpre HΦ
-  iapply (newEngine_execute H pk (ofU8 coin.output.scriptPubKey.code.val) m tx idx flags
+  iapply (newEngine_execute H S pk (ofU8 coin.output.scriptPubKey.code.val) m tx idx flags
     sigCache hashCache amount ii lookup inp _ hspent hagree hpos hinp hsiglen hamount hpol hwb
     (by rw [hpkU]; exact hnw)) $$ [$Hpre]
   inext

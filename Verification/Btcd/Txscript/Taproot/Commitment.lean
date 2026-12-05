@@ -118,7 +118,8 @@ script, and the initialized tag and tweak-error variables, the translated
 `verifyTaprootLeafCommitmentFields` returns the nil error exactly when the
 Lean `tweakPubKey` of the internal key towards the root the control block and
 script commit to is the program with the control block's parity, and gives
-everything back. -/
+everything back.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifyTaprootLeafCommitmentFields
     [FuncUnfold txscript.v2.verifyTaprootLeafCommitmentFields []
       txscript.v2.verifyTaprootLeafCommitmentFields.impl]
@@ -134,7 +135,7 @@ theorem wpVerifyTaprootLeafCommitmentFields
     (hrel : CbRel T cb lcb proof) (hkey : (parseXOnly lcb.internalKey).isSome)
     (sprog sscript stagL stagB : GoSlice) (prog script : List w8)
     (q dqp dw ds : DFrac) :
-    {{ (pcb ↦{q} cb ∗ cb.internalKey' ↦*□ ofU8 lcb.internalKey ∗
+    {{ (scriptPkgs ∗ pcb ↦{q} cb ∗ cb.internalKey' ↦*□ ofU8 lcb.internalKey ∗
         cb.inclusionProof' ↦*{dqp} proof ∗ sprog ↦*{dw} prog ∗ sscript ↦*{ds} script ∗
         globalAddr chainhash.v2.TagTapLeaf ↦□ stagL ∗ stagL ↦*□ ofU8 tapLeafTag ∗
         globalAddr chainhash.v2.TagTapBranch ↦□ stagB ∗ stagB ↦*□ ofU8 tapBranchTag ∗

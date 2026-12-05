@@ -43,14 +43,15 @@ variable [txscript.v2.TapscriptLeafVersion.TypeAssumptions]
 /-- Given read access to a script slice and the initialized package variable
 `chainhash.TagTapLeaf` holding the bytes of `"TapLeaf"`, the translated
 `tapLeafHash` returns BIP341's `tapLeafHash` of the leaf version's byte and
-the script's bytes as a `chainhash.Hash` value, and gives the slice back. -/
+the script's bytes as a `chainhash.Hash` value, and gives the slice back.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpTapLeafHash
     [FuncUnfold txscript.v2.tapLeafHash [] txscript.v2.tapLeafHash.impl]
     [FuncUnfold wire.v2.WriteVarBytes [] wire.v2.WriteVarBytes.impl]
     [FuncUnfold scriptcrypto.TaggedHash [] scriptcrypto.TaggedHash.impl]
     (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (T : TaprootVerifyContracts GF)
     (lv : txscript.v2.TapscriptLeafVersion) (s stag : GoSlice) (script : List w8) (dq : DFrac) :
-    {{ (s ↦*{dq} script ∗ globalAddr chainhash.v2.TagTapLeaf ↦□ stag ∗
+    {{ (scriptPkgs ∗ s ↦*{dq} script ∗ globalAddr chainhash.v2.TagTapLeaf ↦□ stag ∗
         stag ↦*□ ofU8 tapLeafTag : IProp GF) }}
       (App (App (Val #(functions txscript.v2.tapLeafHash [])) (Val #lv)) (Val #s))
     {{ RET #(array.mk 32 (ofU8 (Script.Taproot.tapLeafHash (UInt8.ofBitVec (T.leafByte lv))

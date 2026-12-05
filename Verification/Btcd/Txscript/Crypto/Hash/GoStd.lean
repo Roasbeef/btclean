@@ -5,6 +5,7 @@ import Perennial.Code.math.bits
 import Perennial.Code.internal.byteorder
 import Perennial.Code.crypto.internal.boring
 import Perennial.Code.crypto.internal.fips140only
+import Txscript.Crypto.Hash.Fips140
 
 /-!
   # Standard-library leaves of the hash proofs
@@ -170,10 +171,11 @@ abbrev UnreachableSpec : Prop :=
     (App (Val (@! crypto.internal.boring.Unreachable)) (Val #()))
   {{ RET #(); True }}
 
-/-- `crypto/internal/fips140only.Enforced()` returns `false`: the run is not in FIPS 140-only
+/-- With `crypto/fips140`'s package variable initialised (`fips140Pkg`),
+`crypto/internal/fips140only.Enforced()` returns `false`: the run is not in FIPS 140-only
 mode. -/
 abbrev EnforcedSpec : Prop :=
-  {{ (True : IProp GF) }}
+  {{ (fips140Pkg : IProp GF) }}
     (App (Val (@! crypto.internal.fips140only.Enforced)) (Val #()))
   {{ (b : Bool), RET #b; ⌜b = false⌝ }}
 

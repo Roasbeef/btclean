@@ -91,7 +91,8 @@ running script, an input index naming an input, an operation count below
 `2 ^ 62` and a small data stack, `opcodeCheckMultiSig` returns the Go-order
 model's outcome `checkMultiSig ops (legacyEnv m v) s` on the data stack and
 `numOps` (`MultiSigPost`), and leaves the mode and `lastCodeSep` unchanged
-(module header). -/
+(module header).
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpOpcodeCheckMultiSigLegacy_minimal
     [FuncUnfold txscript.v2.opcodeCheckMultiSig [] txscript.v2.opcodeCheckMultiSig.impl]
     (D : SigDeps GF) (C : ScriptCryptoContracts GF) (ops : SigOps)
@@ -114,7 +115,7 @@ theorem wpOpcodeCheckMultiSigLegacy_minimal
       _root_.BtcLean.Secp256k1.Ecdsa.verifyEncoded false pk sig hash)
     (hL : ∀ code ht, ops.legacySighash code ht =
       (_root_.BtcLean.Script.Sighash.legacy code tx (sint.Z v.txIdx).toNat ht).bytes) :
-    {{ (ownMode vm m ∗ ownDStack vm m s.stack ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗
+    {{ (scriptPkgs ∗ ownMode vm m ∗ ownDStack vm m s.stack ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗
         engineField go!"numOps" vm ↦ nops ∗
         ownSigView vm m v ∗ engineField go!"scripts" vm ↦ v.scripts ∗
         TxscriptSighash.ownMsgTx (engineField go!"tx" vm) tx ∗

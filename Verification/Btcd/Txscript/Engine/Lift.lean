@@ -148,7 +148,7 @@ def StackHandler (cover : Bool → Prop) (h : GoString)
   ∀ (vm opp : Loc) (dataSl : GoSlice) (minimal : Bool) (st : List (List UInt8)) (value : w8)
     (name : GoString) (data : List w8),
     cover minimal → st.length < 2 ^ 30 →
-    {{ (ownStack (dstackRef vm) minimal (st.map ofU8) ∗ ownOpcode opp value name ∗
+    {{ (scriptPkgs ∗ ownStack (dstackRef vm) minimal (st.map ofU8) ∗ ownOpcode opp value name ∗
         dataSl ↦*□ data : IProp GF) }}
       (App (App (App (Val #(functions h [])) (Val #opp)) (Val #dataSl)) (Val #vm))
     {{ (err : GoInterface), RET #err; StackPost vm minimal (f st) err }}
@@ -170,10 +170,11 @@ theorem refines_of_stackHandler {cover : Bool → Prop} {h : GoString}
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (hcond value hv)
   rw [runOpcode_of_executing hexecuting, hexec value hv]
   have hsmall : s.stack.length < 2 ^ 30 := by have := hpre.small; omega
-  iintro %Φ ⟨Heng, #Hop, #Hdata⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Heng, #Hop, #Hdata⟩ HΦ
   icases ownEngine_dstack I X vm F ctx s $$ Heng with ⟨Hd, %Hrel, Hclose⟩
+  ihave ⟨#Hsp, -⟩ := pkgFact_deps _ _ _ $$ Hpkg
   iapply (hh vm opp dataSl F.mode.dstackMinimal s.stack value name data hcov hsmall)
-    $$ [$Hd $Hop $Hdata]
+    $$ [$Hsp $Hd $Hop $Hdata]
   inext
   iintro %err Hpost
   iapply HΦ

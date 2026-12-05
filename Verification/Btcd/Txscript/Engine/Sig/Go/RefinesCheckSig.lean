@@ -129,7 +129,8 @@ def SigHandlerRefines (cover : EngineFrame I.State X.State → Context → Prop)
   ∀ (vm opp : Loc) (dataSl : GoSlice) (F : EngineFrame I.State X.State) (ctx : Context)
     (s : ExecState) (value : w8) (name : GoString) (data : List w8),
     cover F ctx → pre F ctx s → handles value → HandlerPre I X F s value →
-    {{ (ownEngine I X vm F ctx s ∗ ownOpcode opp value name ∗ dataSl ↦*□ data : IProp GF) }}
+    {{ (handlerCtx X ∗ ownEngine I X vm F ctx s ∗ ownOpcode opp value name ∗
+        dataSl ↦*□ data : IProp GF) }}
       (App (App (App (Val #(functions h [])) (Val #opp)) (Val #dataSl)) (Val #vm))
     {{ (err : GoInterface), RET #err;
         HandlerPost I X vm F ctx
@@ -160,7 +161,7 @@ theorem SigHandlerRefines.of_sigLink {S : SigRep X}
       X.checker st c → SigLink (S.ops st) c m.sigVersion) :
     SigHandlerRefines I X cover pre h handles := by
   intro vm opp dataSl F ctx s value name data hcov hp hv hpre
-  iintro %Φ ⟨He, Hop, Hd⟩ HΦ
+  iintro %Φ ⟨#Hpkg, He, Hop, Hd⟩ HΦ
   icases (ownEngine_unfold I X vm F ctx s).1 $$ He with
     ⟨Hm, Hds, Has, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   ihave He : ownEngine I X vm F ctx s $$ [Hm Hds Has Hc Hn Hcs Hb Ht Hx]
@@ -170,7 +171,7 @@ theorem SigHandlerRefines.of_sigLink {S : SigRep X}
   have hsl : SigLink (S.ops F.extra) ctx.checker ctx.sigVersion := by
     rw [Hrel.sigVersion]; exact hl F.mode F.extra ctx.checker Hrel.checker
   have hlink : S.StepLink F.extra ctx op s := S.stepLink_of_sigLink hsl op s
-  iapply (H vm opp dataSl F ctx s value name data hcov ⟨hp, hlink⟩ hv hpre) $$ [$He $Hop $Hd]
+  iapply (H vm opp dataSl F ctx s value name data hcov ⟨hp, hlink⟩ hv hpre) $$ [$Hpkg $He $Hop $Hd]
   iexact HΦ
 
 /-- The legacy-script cover of the signature handlers (module header). -/
@@ -279,7 +280,8 @@ policy bit set, given a signature view of the extras, the dependencies and the
 crypto contracts (module header). -/
 theorem refines_opcodeCheckSig_legacy
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X) :
+    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx) :
     SigHandlerRefines I X (LegacySigCover I S)
       (LinkedPre I S (LegacySigPre I S) (.checkSig false)) txscript.v2.opcodeCheckSig
       (· = W8 0xac) := by
@@ -289,7 +291,7 @@ theorem refines_opcodeCheckSig_legacy
   rw [runOpcode_of_executing hexecuting,
     show Opcode.ofByte (UInt8.ofBitVec (W8 0xac)) = .checkSig false by decide]
   simp only [execute]
-  iintro %Φ ⟨Heng, #Hop, #Hdata⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Heng, #Hop, #Hdata⟩ HΦ
   unfold ownEngine
   icases Heng with ⟨Hm, Hd, Ha, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
@@ -307,7 +309,8 @@ theorem refines_opcodeCheckSig_legacy
     · simp [BitVec.msb_eq_decide]; omega
   unfold ownCodeSep
   icases Hcs with ⟨⟨%lcs, Hlcs, %Hlcsv⟩, Htcs⟩
-  ihave #Hg := D.globals
+  ihave ⟨-, #HX⟩ := pkgFact_deps _ _ _ $$ Hpkg
+  ihave #Hg := hX $$ HX
   wp_apply wpOpcodeCheckSigLegacy D C (SigOps.ofSpend sc annex leaf) vm opp dataSl F.mode s
     (S.view F.extra) (S.tx F.extra) lcs hcov.taproot hcov.noWitness
     hcov.scriptIdx
@@ -381,7 +384,8 @@ theorem refines_opcodeCheckSigVerify_legacy
     [FuncUnfold txscript.v2.abstractVerify [] txscript.v2.abstractVerify.impl]
     [FuncUnfold txscript.v2.asBool [] txscript.v2.asBool.impl]
     [txscript.v2.opcode.TypeAssumptions]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X) :
+    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx) :
     SigHandlerRefines I X (LegacySigCover I S)
       (LinkedPre I S (LegacySigPre I S) (.checkSig true))
       txscript.v2.opcodeCheckSigVerify (· = W8 0xad) := by
@@ -409,7 +413,8 @@ theorem refines_opcodeCheckSigVerify_legacy
     · simp [BitVec.msb_eq_decide]; omega
   unfold ownCodeSep
   icases Hcs with ⟨⟨%lcs, Hlcs, %Hlcsv⟩, Htcs⟩
-  ihave #Hg := D.globals
+  ihave ⟨-, #HX⟩ := pkgFact_deps _ _ _ $$ Hpkg
+  ihave #Hg := hX $$ HX
   wp_auto
   wp_apply wpOpcodeCheckSigLegacy D C (SigOps.ofSpend sc annex leaf) vm opp dataSl F.mode s
     (S.view F.extra) (S.tx F.extra) lcs hcov.taproot hcov.noWitness

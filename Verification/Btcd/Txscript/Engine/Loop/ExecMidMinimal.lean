@@ -43,6 +43,7 @@ open Setup (ExtrasState ownExtras extrasRep tokenizerRep)
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable {pc : IProp GF}
 variable [go.Semantics]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
@@ -179,38 +180,38 @@ theorem dispatchCover_legacy (P : SpendParams) (sc : SpendContext)
     (F : EngineFrame TokenizerState ExtrasState) (ctx : Context) (s : ExecState)
     (stage : Stage) (BL stInit : List (List UInt8)) (wInit : Int)
     (hf : LoopFacts P stage F ctx s BL stInit wInit) (hnw : P.wp = none)
-    (hrelF : FrameRel (tokenizerRep GF) (extrasRep GF sc) F ctx)
+    (hrelF : FrameRel (tokenizerRep GF) (extrasRep GF sc pc) F ctx)
     (hnext : F.tok.next.1 = true) (hidx : 0 ≤ sint.Z F.mode.scriptIdx)
     (s1 : ExecState)
     (hc : countOpcode ctx (UInt8.ofBitVec (Setup.lastByteOf F.tok.next.2)) s = .ok s1) :
-    DispatchCoverMinimal (tokenizerRep GF) (extrasRep GF sc) (Setup.sigRep sc)
+    DispatchCoverMinimal (tokenizerRep GF) (extrasRep GF sc pc) (Setup.sigRep (pc := pc) sc)
       (Setup.lastByteOf F.tok.next.2).toNat { F with tok := F.tok.next.2 } ctx s1
       F.tok.next.2.lastData := by
   have htap : F.mode.taprootCtx = null := hf.rel.wpNone hnw
   have hwpn : F.mode.witnessProgram = slice.nil := by
     have := hf.rel.witness; rw [hnw] at this; exact this.1
   have hpol : PolicyOffMinimal F.mode.flags := by rw [hf.rel.word]; exact hf.rel.policy
-  have hleg : Sig.LegacySigCoverMinimal (tokenizerRep GF) (Setup.sigRep sc)
+  have hleg : Sig.LegacySigCoverMinimal (tokenizerRep GF) (Setup.sigRep (pc := pc) sc)
       { F with tok := F.tok.next.2 } ctx :=
     ⟨htap, hwpn, hpol, hf.viewScript, hidx⟩
-  have hcs : Sig.CodeSepInScript (tokenizerRep GF) (Setup.sigRep sc)
+  have hcs : Sig.CodeSepInScript (tokenizerRep GF) (Setup.sigRep (pc := pc) sc)
       { F with tok := F.tok.next.2 } ctx s1 :=
     codeSepInScript_of_count hf.inv hc hf.viewScript
-  have hms : Sig.MultiSigPre (tokenizerRep GF) (Setup.sigRep sc)
+  have hms : Sig.MultiSigPre (tokenizerRep GF) (Setup.sigRep (pc := pc) sc)
       { F with tok := F.tok.next.2 } ctx s1 :=
     multiSigPre_of_count hf.inv hc hf.viewScript
   have hsv : ctx.sigVersion = .base := by
     rw [hrelF.sigVersion]; exact Sig.sigVersion_legacy htap hwpn
-  have hlf : Sig.LegacyCodeFits (tokenizerRep GF) (Setup.sigRep sc)
+  have hlf : Sig.LegacyCodeFits (tokenizerRep GF) (Setup.sigRep (pc := pc) sc)
       { F with tok := F.tok.next.2 } ctx s1 :=
     legacyCodeFits_of_count hf.inv hf.codeInv hc hf.viewScript hf.tokenizes (hf.fits hsv).1
       (by rw [hrelF.script, TxscriptCrypto.length_toU8]; exact hf.short)
-  have hcs' : Sig.LegacySigPre (tokenizerRep GF) (Setup.sigRep sc)
+  have hcs' : Sig.LegacySigPre (tokenizerRep GF) (Setup.sigRep (pc := pc) sc)
       { F with tok := F.tok.next.2 } ctx s1 := And.intro hcs hlf
-  have hms' : Sig.MultiSigLegacyPre (tokenizerRep GF) (Setup.sigRep sc)
+  have hms' : Sig.MultiSigLegacyPre (tokenizerRep GF) (Setup.sigRep (pc := pc) sc)
       { F with tok := F.tok.next.2 } ctx s1 := And.intro hms hlf
   have hif : IfModeWeak F.mode := fun h => absurd htap h
-  have hlink : ∀ op, (Setup.sigRep sc).StepLink F.extra ctx op s1 := fun op =>
+  have hlink : ∀ op, (Setup.sigRep (pc := pc) sc).StepLink F.extra ctx op s1 := fun op =>
     Setup.stepLink_of_checker (GF := GF) sc F.mode F.extra ctx hrelF.checker hrelF.sigVersion
       (fun h => absurd htap h) op s1
   unfold DispatchCoverMinimal

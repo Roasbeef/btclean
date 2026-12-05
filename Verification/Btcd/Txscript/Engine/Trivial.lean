@@ -85,7 +85,7 @@ theorem refines_of_error {h : GoString} {handles : w8 → Prop}
   intro vm opp dataSl F ctx s value name data _ hv hpre
   obtain ⟨e, he⟩ := hexec value hv ctx (toU8 data) (I.offset F.tok) s hpre.reachable
   rw [he]
-  iintro %Φ ⟨Heng, #Hop, #Hdata⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Heng, #Hop, #Hdata⟩ HΦ
   iapply (hh vm opp dataSl value name hv) $$ [$Hop]
   inext
   iintro %err %Herr

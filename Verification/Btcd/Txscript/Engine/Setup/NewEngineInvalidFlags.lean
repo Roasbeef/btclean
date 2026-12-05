@@ -88,7 +88,8 @@ attribute [-instance] go.SliceSemantics.composite_literal_slice
 /-- **`NewEngine` rejects CLEANSTACK without P2SH and WITNESS.** For an index
 naming input `inp` of a represented transaction, under the caller facts of
 `wpNewEngine`, a flag word with the CLEANSTACK bit set and both the P2SH and
-the WITNESS bits clear makes `NewEngine` return a non-`nil` error. -/
+the WITNESS bits clear makes `NewEngine` return a non-`nil` error.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpNewEngine_cleanStack_invalid (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF))
     (hIsSH : IsScriptHashScriptContract (GF := GF))
@@ -110,7 +111,7 @@ theorem wpNewEngine_cleanStack_invalid (le16 : LittleEndianUint16Spec (GF := GF)
       (⟨spent, (sint.Z idx).toNat, tx⟩ : _root_.BtcLean.Script.SpendContext).amount.toBitVec)
     (hcs : hasFlagBit flags flagCleanStack = true) (hb : hasFlagBit flags flagBip16 = false)
     (hwit : hasFlagBit flags flagWitness = false) :
-    {{ (ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗ isOpcodeTable tbl ∗ FetcherSpec ii lookup ∗
+    {{ (scriptPkgs ∗ ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗ isOpcodeTable tbl ∗ FetcherSpec ii lookup ∗
         Sig.ownHashCache hashCache tx spent ∗
         globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))
@@ -207,7 +208,8 @@ theorem wpNewEngine_cleanStack_invalid (le16 : LittleEndianUint16Spec (GF := GF)
 /-- **`NewEngine` rejects WITNESS without P2SH.** For an index naming input
 `inp` of a represented transaction, under the caller facts of `wpNewEngine`
 `PolicyOffMinimal`, SIGPUSHONLY and CLEANSTACK clear, a flag word with the
-WITNESS bit set and the P2SH bit clear makes `NewEngine` return a non-`nil` error. -/
+WITNESS bit set and the P2SH bit clear makes `NewEngine` return a non-`nil` error.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpNewEngine_witness_noP2sh_invalid (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF))
     (hIsSH : IsScriptHashScriptContract (GF := GF))
@@ -230,7 +232,7 @@ theorem wpNewEngine_witness_noP2sh_invalid (le16 : LittleEndianUint16Spec (GF :=
     (hpol : PolicyOffMinimal flags) (hspo : hasFlagBit flags flagSigPushOnly = false)
     (hcs : hasFlagBit flags flagCleanStack = false) (hwit : hasFlagBit flags flagWitness = true)
     (hb : hasFlagBit flags flagBip16 = false) :
-    {{ (ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗ isOpcodeTable tbl ∗ FetcherSpec ii lookup ∗
+    {{ (scriptPkgs ∗ ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗ isOpcodeTable tbl ∗ FetcherSpec ii lookup ∗
         Sig.ownHashCache hashCache tx spent ∗
         globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))

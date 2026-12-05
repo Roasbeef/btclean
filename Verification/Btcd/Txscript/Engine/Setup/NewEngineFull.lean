@@ -35,7 +35,7 @@ import Txscript.Engine.Setup.NewEngineFullFrame
     first into a `scriptCheck` failure;
   * a `nil` error and an engine `vm` with `ownStarted`: the `version` and
     `stepCallback` (`nil`) fields `Execute` reads, and, once they are given
-    back, `ownEngine (tokenizerRep GF) (extrasRep GF sc) vm F ctx
+    back, `ownEngine (tokenizerRep GF) (extrasRep GF sc pc) vm F ctx
     (ExecState.initial [] 0)`: the representation the loop layer's
     `refines_step` consumes, in the rule's initial state for the first script
     (`newEngineContext`: the scriptSig, or the scriptPubKey for an empty
@@ -103,6 +103,7 @@ namespace Setup
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable {pc : IProp GF}
 variable [go.Semantics]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
@@ -201,7 +202,7 @@ noncomputable def ownStarted (vm : Loc) (sc : _root_.BtcLean.Script.SpendContext
     engineField go!"stepCallback" vm ↦ func.nil ∗
     (engineField go!"version" vm ↦ F.mode.version -∗
       engineField go!"stepCallback" vm ↦ func.nil -∗
-      ownEngine (tokenizerRep GF) (extrasRep GF sc) vm F ctx
+      ownEngine (tokenizerRep GF) (extrasRep GF sc pc) vm F ctx
         (_root_.BtcLean.Script.ExecState.initial [] 0)) ∗
     ownSliceCap GoSlice F.extra.sig.scripts (DFrac.own 1) ∗
     (∃ s1 s2 : GoSlice, ⌜F.extra.sig.scriptList = [s1, s2]⌝ ∗ s1 ↦*□ ofU8 sig ∗
@@ -249,7 +250,8 @@ error, and then the Lean rule `verifyScript` fails the spend; or returns
 `nil` and an engine with `ownStarted`: once its `version` and `nil`
 `stepCallback` fields are given back, it represents the rule's initial state
 for the first script (`newEngineContext`, `ExecState.initial [] 0`) with the
-concrete tokenizer and extras, and its frame satisfies `NewEngineFrame`. -/
+concrete tokenizer and extras, and its frame satisfies `NewEngineFrame`.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpNewEngine_policy (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF))
     (hIsSH : IsScriptHashScriptContract (GF := GF))
@@ -271,7 +273,7 @@ theorem wpNewEngine_policy (le16 : LittleEndianUint16Spec (GF := GF))
       (⟨spent, (sint.Z idx).toNat, tx⟩ : _root_.BtcLean.Script.SpendContext).amount.toBitVec)
     (hpol : PolicyOffMinimal flags)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
-    {{ (ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗ isOpcodeTable tbl ∗ FetcherSpec ii lookup ∗
+    {{ (scriptPkgs ∗ ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗ isOpcodeTable tbl ∗ FetcherSpec ii lookup ∗
         Sig.ownHashCache hashCache tx spent ∗
         globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))
@@ -283,7 +285,7 @@ theorem wpNewEngine_policy (le16 : LittleEndianUint16Spec (GF := GF))
         ⌜err = interface.nil⌝ ∗ ∃ F, ⌜NewEngineFrame flags inp.scriptSig.code.val pkBytes
             (!(tx.inputWitness (sint.Z idx).toNat).isEmpty) sigCache hashCache idx amount lookup
             tx inp F⌝ ∗
-          ownStarted vmp ⟨spent, (sint.Z idx).toNat, tx⟩ F
+          ownStarted (pc := pc) vmp ⟨spent, (sint.Z idx).toNat, tx⟩ F
             (newEngineContext flags ⟨spent, (sint.Z idx).toNat, tx⟩ inp.scriptSig.code.val
               (toU8 pkBytes)) inp.scriptSig.code.val pkBytes : IProp GF) }} := by
   unfold newEngineCall
@@ -1074,7 +1076,7 @@ theorem wpNewEngine_policy (le16 : LittleEndianUint16Spec (GF := GF))
     have hcons : ExtrasConsistent ⟨spent, (sint.Z idx).toNat, tx⟩ F.extra :=
       ⟨hk', hspent, hidxN.symm, rfl, hamount, Hrel.2.1, Hrel.1, ⟨inp, hinp, Hvi.2.symm⟩,
         fun _ h => by cases h⟩
-    have hrel : FrameRel (tokenizerRep GF) (extrasRep GF ⟨spent, (sint.Z idx).toNat, tx⟩) F
+    have hrel : FrameRel (tokenizerRep GF) (extrasRep GF ⟨spent, (sint.Z idx).toNat, tx⟩ pc) F
         (newEngineContext flags ⟨spent, (sint.Z idx).toNat, tx⟩ inp.scriptSig.code.val
           (toU8 pkBytes)) :=
       { flags := rfl, sigVersion := hsv.symm, script := hfbsU.symm,
@@ -1211,7 +1213,8 @@ the spend; or returns `nil` and an engine with `ownStarted`: once its
 `version` and `nil` `stepCallback` fields are given back, it represents the
 rule's initial state for the first script (`newEngineContext`,
 `ExecState.initial [] 0`) with the concrete tokenizer and extras, and its
-frame satisfies `NewEngineFrame`. -/
+frame satisfies `NewEngineFrame`.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpNewEngine (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF))
     (hIsSH : IsScriptHashScriptContract (GF := GF))
@@ -1235,7 +1238,7 @@ theorem wpNewEngine (le16 : LittleEndianUint16Spec (GF := GF))
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true)
     (hspo : hasFlagBit flags flagSigPushOnly = false)
     (hcs : hasFlagBit flags flagCleanStack = false) :
-    {{ (ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗ isOpcodeTable tbl ∗ FetcherSpec ii lookup ∗
+    {{ (scriptPkgs ∗ ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗ isOpcodeTable tbl ∗ FetcherSpec ii lookup ∗
         Sig.ownHashCache hashCache tx spent ∗
         globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))
@@ -1246,7 +1249,7 @@ theorem wpNewEngine (le16 : LittleEndianUint16Spec (GF := GF))
         ⌜err = interface.nil⌝ ∗ ∃ F, ⌜NewEngineFrame flags inp.scriptSig.code.val pkBytes
             (!(tx.inputWitness (sint.Z idx).toNat).isEmpty) sigCache hashCache idx amount lookup
             tx inp F⌝ ∗
-          ownStarted vmp ⟨spent, (sint.Z idx).toNat, tx⟩ F
+          ownStarted (pc := pc) vmp ⟨spent, (sint.Z idx).toNat, tx⟩ F
             (newEngineContext flags ⟨spent, (sint.Z idx).toNat, tx⟩ inp.scriptSig.code.val
               (toU8 pkBytes)) inp.scriptSig.code.val pkBytes : IProp GF) }} := by
   iintro %Φ Hpre HΦ

@@ -119,7 +119,8 @@ Lean sub-hashes, a represented transaction, the initialized `LittleEndian`
 and `errSigHashInputIndex` variables and a non-negative index,
 `calcWitnessSignatureHashRaw` returns the Lean `witnessV0` digest of
 `witnessScriptCode code` (as a fresh slice) and `nil` when the index names an
-input, and the `errSigHashInputIndex` value otherwise. -/
+input, and the `errSigHashInputIndex` value otherwise.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpCalcWitnessSignatureHashRaw
     [FuncUnfold txscript.v2.calcWitnessSignatureHashRaw []
       txscript.v2.calcWitnessSignatureHashRaw.impl]
@@ -128,7 +129,7 @@ theorem wpCalcWitnessSignatureHashRaw
     (K : SighashContracts GF) (sub : GoSlice) (code : List w8) (sh : Loc) (hashType : w32)
     (m : Loc) (tx : Tx) (idx amt : w64) (le : encoding.binary.littleEndian) (errIdx : GoInterface)
     (hidx : 0 ≤ sint.Z idx) :
-    {{ (sub ↦*□ code ∗ sigHashesV0 sh tx.body ∗ ownMsgTx m tx ∗
+    {{ (scriptPkgs ∗ sub ↦*□ code ∗ sigHashesV0 sh tx.body ∗ ownMsgTx m tx ∗
         globalAddr encoding.binary.LittleEndian ↦□ le ∗
         globalAddr txscript.v2.errSigHashInputIndex ↦□ errIdx : IProp GF) }}
       (App (App (App (App (App (App (Val #(functions txscript.v2.calcWitnessSignatureHashRaw []))

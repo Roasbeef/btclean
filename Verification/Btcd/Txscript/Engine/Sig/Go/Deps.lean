@@ -28,8 +28,9 @@ import Txscript.Tokenizer.Iterate
   (`wpCalcWitnessSignatureHashRaw`) given the `SighashContracts`.
 
   The package variables the handlers read are bundled read-only in
-  `ownSigGlobals`; `SigDeps.globals` says they hold their values (package
-  initialization), with `errECDSAParse` a non-nil error.
+  `ownSigGlobals`, a precondition of the handler triples (taken from the
+  extras' package context, `ExtrasRep.ctx`), never a closed hypothesis;
+  `errECDSAParse` is a non-nil error.
 -/
 
 namespace Perennial
@@ -84,13 +85,13 @@ def RemoveSignatureSpec : Prop :=
 
 /-- The specification of `calcSignatureHash(script, hashType, tx, idx)` on a
 read-only script code that tokenizes to its end with fewer than `2 ^ 31`
-bytes, for an index naming an input of the represented transaction: it
-returns the legacy sighash, read-only. -/
+bytes, for an index naming an input of the represented transaction, with the package state
+`scriptPkgs` (the opcode table among it): it returns the legacy sighash, read-only. -/
 def CalcSignatureHashSpec : Prop :=
   ∀ (sub : GoSlice) (code : List w8) (ht : w32) (txl : Loc) (tx : _root_.BtcLean.Tx) (idx : w64),
     code.length < 2 ^ 31 → (_root_.BtcLean.Script.Token.tokenize (toU8 code)).isSome →
     0 ≤ sint.Z idx → (sint.Z idx).toNat < tx.body.inputs.val.length →
-    {{ (sub ↦*□ code ∗ TxscriptSighash.ownMsgTx txl tx : IProp GF) }}
+    {{ (scriptPkgs ∗ sub ↦*□ code ∗ TxscriptSighash.ownMsgTx txl tx : IProp GF) }}
       (App (App (App (App (Val #(functions txscript.v2.calcSignatureHash [])) (Val #sub))
         (Val #ht)) (Val #txl)) (Val #idx))
     {{ (h : GoSlice), RET #h; h ↦*□ ofU8 (_root_.BtcLean.Script.Sighash.legacy (toU8 code) tx
@@ -106,8 +107,10 @@ structure SigDeps where
   errIdx : GoInterface
   /-- `errECDSAParse` is a non-nil error. -/
   ecdsaErr_ne_nil : ecdsaErr ≠ interface.nil
-  /-- The package variables hold their values (package initialization). -/
-  globals : ⊢ ownSigGlobals GF ecdsaErr le errIdx
+  /-- The address of `binary.LittleEndian` is not null. Its type has no fields, so this pure
+  fact is all its read-only points-to says (`TxscriptInit.littleEndian_global`). The other package
+  variables are not a field: ownership of them is a precondition (`ownSigGlobals`). -/
+  leAddr : globalAddr encoding.binary.LittleEndian ≠ null
   /-- `removeSignature` meets its specification (`RemoveSignatureSpec`). -/
   removeSignature : RemoveSignatureSpec GF
   /-- `calcSignatureHash` meets its specification (`CalcSignatureHashSpec`). -/

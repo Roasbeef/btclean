@@ -47,14 +47,16 @@ variable {I : TokenizerRep GF} {X : ExtrasRep GF} {S : SigRep X}
 MINIMALDATA and CONST_SCRIPTCODE off, `ExecPre`, and the handler cover of the
 byte on the state after counting: `vm.executeOpcode(op, data)` returns nil
 exactly when the Lean `dispatch` of the token `(v, data)` succeeds, and the
-engine then represents its result; otherwise it returns a non-nil error. -/
+engine then represents its result; otherwise it returns a non-nil error.
+The precondition also holds the package state `handlerCtx X`. -/
 theorem refines_executeOpcode_table (T : HandlerTable I X S) (v : w8)
     (vm opp : Loc) (dataSl : GoSlice) (F : EngineFrame I.State X.State) (ctx : Context)
     (s : ExecState) (name : GoString) (data : List w8)
     (hcov : ExecCover I X F) (hep : ExecPre I X F s v data)
     (hpre : ∀ s1, countOpcode ctx (UInt8.ofBitVec v) s = .ok s1 →
       DispatchCover I X S v.toNat F ctx s1 data) :
-    {{ (ownEngine I X vm F ctx s ∗ ownOpcode opp v name ∗ dataSl ↦*□ data : IProp GF) }}
+    {{ (handlerCtx X ∗
+        ownEngine I X vm F ctx s ∗ ownOpcode opp v name ∗ dataSl ↦*□ data : IProp GF) }}
       (App (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"executeOpcode"))
         (Val #opp)) (Val #dataSl))
     {{ (err : GoInterface), RET #err;

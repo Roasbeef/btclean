@@ -62,6 +62,7 @@ structure SpendKinds [GooseExts] (P : SpendParams) : Prop where
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable {pc : IProp GF}
 variable [go.Semantics]
 variable [wire.v2.MsgTx.TypeAssumptions] [txscript.v2.ScriptFlags.TypeAssumptions]
 variable [txscript.v2.stack.TypeAssumptions] [txscript.v2.ScriptTokenizer.TypeAssumptions]
@@ -124,33 +125,35 @@ variable [FuncUnfold txscript.v2.isOpcodeAlwaysIllegal [] txscript.v2.isOpcodeAl
 variable [FuncUnfold txscript.v2.isOpcodeConditional [] txscript.v2.isOpcodeConditional.impl]
 variable [txscript.v2.StepInfo.TypeAssumptions]
 
-/-- **`Step` inside a script, for any spend** (module header). -/
+/-- **`Step` inside a script, for any spend** (module header).
+The precondition also holds the package state `handlerCtx (extrasRep GF P.sc pc)`. -/
 theorem refines_step_mid_any (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (P : SpendParams) (hk : SpendKinds P)
-    (T : HandlerTable (tokenizerRep GF) (extrasRep GF P.sc) (Setup.sigRep P.sc))
+    (T : HandlerTable (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep (pc := pc) P.sc))
     (vm tbl : Loc) (F : EngineFrame TokenizerState ExtrasState) (ctx : Context) (s : ExecState)
     (stage : Stage) (BL stInit : List (List UInt8)) (wInit : Int)
     (hf : LoopFacts P stage F ctx s BL stInit wInit)
     (hnext : F.tok.next.1 = true)
     (hndone : (F.tok.next.2.failed ||
       decide (F.tok.next.2.script.length ≤ F.tok.next.2.offset)) = false) :
-    {{ (ownEngine (tokenizerRep GF) (extrasRep GF P.sc) vm F ctx s ∗
+    {{ (handlerCtx (extrasRep GF P.sc pc) ∗
+        ownEngine (tokenizerRep GF) (extrasRep GF P.sc pc) vm F ctx s ∗
         ownLoopRes P vm tbl stage F BL : IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"Step")) (Val #()))
     {{ (done : Bool) (err : GoInterface), RET (PairV #done #err);
-        EndPost P P.sc vm tbl done err }} := by
+        EndPost (pc := pc) P P.sc vm tbl done err }} := by
   have hidx := scriptIdx_nonneg hf
-  iintro %Φ ⟨He, Hres⟩ HΦ
-  icases (ownEngine_unfold (tokenizerRep GF) (extrasRep GF P.sc) vm F ctx s).1 $$ He with
+  iintro %Φ ⟨#Hpkg, He, Hres⟩ HΦ
+  icases (ownEngine_unfold (tokenizerRep GF) (extrasRep GF P.sc pc) vm F ctx s).1 $$ He with
     ⟨Hm, Hds, Has, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   ihave Hx : Setup.ownExtras GF P.sc vm F.mode F.extra $$ [Hx]
   · iExactEq Hx; rfl
   icases Setup.leaf_of_own P.sc vm F.mode F.extra $$ Hx with ⟨Hx, %hleaf⟩
-  ihave Hx : (extrasRep GF P.sc).own vm F.mode F.extra $$ [Hx]
+  ihave Hx : (extrasRep GF P.sc pc).own vm F.mode F.extra $$ [Hx]
   · iExactEq Hx; rfl
-  ihave He : ownEngine (tokenizerRep GF) (extrasRep GF P.sc) vm F ctx s $$
+  ihave He : ownEngine (tokenizerRep GF) (extrasRep GF P.sc pc) vm F ctx s $$
       [Hm Hds Has Hc Hn Hcs Hb Ht Hx]
-  · iapply (ownEngine_unfold (tokenizerRep GF) (extrasRep GF P.sc) vm F ctx s).2
+  · iapply (ownEngine_unfold (tokenizerRep GF) (extrasRep GF P.sc pc) vm F ctx s).2
     iframe
     ipureintro; exact Hrel
   have hscript : ctx.script = toU8 F.tok.script := Hrel.script
@@ -159,7 +162,7 @@ theorem refines_step_mid_any (le16 : LittleEndianUint16Spec (GF := GF))
       (posSmall_loop hf hnext)
       (fun s1 hc => dispatchCover_loop P P.sc rfl hk.index hk.v0 F ctx s stage BL stInit wInit
         hf Hrel hleaf hnext hidx s1 hc)
-      hndone) $$ [$He]
+      hndone) $$ [$Hpkg $He]
   inext
   iintro %done %err Hpost
   cases hst : step ctx ⟨UInt8.ofBitVec (Setup.lastByteOf F.tok.next.2),
@@ -193,45 +196,47 @@ theorem refines_step_mid_any (le16 : LittleEndianUint16Spec (GF := GF))
     ipureintro
     exact loopFacts_step hf hscript hnext hndone hst
 
-/-- **One `Step` from the loop state, for any spend** (module header). -/
+/-- **One `Step` from the loop state, for any spend** (module header).
+The precondition also holds the package state `handlerCtx (extrasRep GF P.sc pc)`. -/
 theorem refines_step_loop_any (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (hgs : Setup.GetStackContract (GF := GF))
     (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF)
     (Tv : TxscriptTaproot.TaprootVerifyContracts GF) (SD : Sig.SigDeps GF)
     (TSD : Sig.TapSigDeps GF SD) (W : Setup.WitnessProgramDeps Tv)
     (P : SpendParams) (hk : SpendKinds P)
-    (T : HandlerTable (tokenizerRep GF) (extrasRep GF P.sc) (Setup.sigRep P.sc))
+    (T : HandlerTable (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep (pc := pc) P.sc))
     (vm tbl : Loc) (stagL stagB : GoSlice) :
-    {{ (LoopState P P.sc vm tbl ∗ Setup.ownWitnessGlobals tbl stagL stagB Tv SD TSD :
+    {{ (handlerCtx (extrasRep GF P.sc pc) ∗
+        LoopState (pc := pc) P P.sc vm tbl ∗ Setup.ownWitnessGlobals tbl stagL stagB Tv SD TSD :
         IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"Step")) (Val #()))
     {{ (done : Bool) (err : GoInterface), RET (PairV #done #err);
-        EndPost P P.sc vm tbl done err }} := by
-  iintro %Φ ⟨HL, #Hglob⟩ HΦ
+        EndPost (pc := pc) P P.sc vm tbl done err }} := by
+  iintro %Φ ⟨#Hpkg, HL, #Hglob⟩ HΦ
   unfold LoopState
   icases HL with ⟨%F, %ctx, %s, %stage, %BL, %stInit, %wInit, He, Hres, %hf⟩
   have hnext : F.tok.next.1 = true := next_of_loop F.tok hf.notFailed hf.pending hf.remTok
-  icases (ownEngine_unfold (tokenizerRep GF) (extrasRep GF P.sc) vm F ctx s).1 $$ He with
+  icases (ownEngine_unfold (tokenizerRep GF) (extrasRep GF P.sc pc) vm F ctx s).1 $$ He with
     ⟨Hm, Hds, Has, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   ihave Hx : Setup.ownExtras GF P.sc vm F.mode F.extra $$ [Hx]
   · iExactEq Hx; rfl
   icases Setup.leaf_of_own P.sc vm F.mode F.extra $$ Hx with ⟨Hx, %hleaf⟩
-  ihave Hx : (extrasRep GF P.sc).own vm F.mode F.extra $$ [Hx]
+  ihave Hx : (extrasRep GF P.sc pc).own vm F.mode F.extra $$ [Hx]
   · iExactEq Hx; rfl
-  ihave He : ownEngine (tokenizerRep GF) (extrasRep GF P.sc) vm F ctx s $$
+  ihave He : ownEngine (tokenizerRep GF) (extrasRep GF P.sc pc) vm F ctx s $$
       [Hm Hds Has Hc Hn Hcs Hb Ht Hx]
-  · iapply (ownEngine_unfold (tokenizerRep GF) (extrasRep GF P.sc) vm F ctx s).2
+  · iapply (ownEngine_unfold (tokenizerRep GF) (extrasRep GF P.sc pc) vm F ctx s).2
     iframe
     ipureintro; exact Hrel
   cases hd : (F.tok.next.2.failed || decide (F.tok.next.2.script.length ≤ F.tok.next.2.offset))
   · iapply (refines_step_mid_any le16 le32 P hk T vm tbl F ctx s stage BL stInit wInit hf hnext
-      hd) $$ [$He $Hres]
+      hd) $$ [$Hpkg $He $Hres]
     iexact HΦ
   · by_cases hnw : P.wp = none
     · iapply (refines_step_end le16 le32 hgs P P.sc hnw vm tbl F ctx s stage BL stInit wInit hf
         hnext (refines_dispatchOpcode_table T _) (execCover_loop hf)
         (fun s1 hc => dispatchCover_legacy P P.sc F ctx s stage BL stInit wInit hf hnw Hrel
-          hnext (scriptIdx_nonneg hf) s1 hc) hd) $$ [$He $Hres]
+          hnext (scriptIdx_nonneg hf) s1 hc) hd) $$ [$Hpkg $He $Hres]
       iexact HΦ
     · obtain ⟨⟨pv, pp⟩, hw⟩ := Option.ne_none_iff_exists'.mp hnw
       obtain ⟨hhc, hprev⟩ := hf.rel.ready hnw
@@ -252,22 +257,24 @@ theorem refines_step_loop_any (le16 : LittleEndianUint16Spec (GF := GF))
         hk.size hk.index vm tbl stagL stagB F ctx s stage BL stInit wInit hf hres hkey
         hf.rel.widx hnext (refines_dispatchOpcode_table T _) (execCover_loop hf)
         (fun s1 hc => dispatchCover_loop P P.sc rfl hk.index hk.v0 F ctx s stage BL stInit wInit
-          hf Hrel hleaf hnext (scriptIdx_nonneg hf) s1 hc) hd) $$ [$He $Hres]
+          hf Hrel hleaf hnext (scriptIdx_nonneg hf) s1 hc) hd) $$ [$Hpkg $He $Hres]
       · iexact Hglob
       iexact HΦ
 
 /-- **`execute`, for any spend** (module header): from the loop state and the
 globals, `vm.execute()` returns `nil` exactly when the spend's engine-order
-verdict is true. -/
+verdict is true.
+The precondition also holds the package state `handlerCtx (extrasRep GF P.sc pc)`. -/
 theorem wpExecuteLoop_any (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (hgs : Setup.GetStackContract (GF := GF))
     (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF)
     (Tv : TxscriptTaproot.TaprootVerifyContracts GF) (SD : Sig.SigDeps GF)
     (TSD : Sig.TapSigDeps GF SD) (W : Setup.WitnessProgramDeps Tv)
     (P : SpendParams) (hk : SpendKinds P)
-    (T : HandlerTable (tokenizerRep GF) (extrasRep GF P.sc) (Setup.sigRep P.sc))
+    (T : HandlerTable (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep (pc := pc) P.sc))
     (vm tbl : Loc) (stagL stagB : GoSlice) :
-    {{ (LoopState P P.sc vm tbl ∗ Setup.ownWitnessGlobals tbl stagL stagB Tv SD TSD :
+    {{ (handlerCtx (extrasRep GF P.sc pc) ∗
+        LoopState (pc := pc) P P.sc vm tbl ∗ Setup.ownWitnessGlobals tbl stagL stagB Tv SD TSD :
         IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!!
         go!"execute")) (Val #()))
@@ -275,7 +282,7 @@ theorem wpExecuteLoop_any (le16 : LittleEndianUint16Spec (GF := GF))
   wp_start as ⟨HL, #Hglob⟩
   wp_auto
   ihave IH : iprop(∃ d : Bool, "done" ∷ done_ptr ↦ d ∗
-      "Hst" ∷ (if d then ownDone P vm else LoopState P P.sc vm tbl)) $$ [done HL]
+      "Hst" ∷ (if d then ownDone P vm else LoopState (pc := pc) P P.sc vm tbl)) $$ [done HL]
   · iexists false
     isplitl [done]
     · iexact done
@@ -330,16 +337,18 @@ theorem wpExecuteLoop_any (le16 : LittleEndianUint16Spec (GF := GF))
 
 /-- **`Execute`, for any spend** (module header): from `ownReady` and the
 globals, `vm.Execute()` returns `nil` exactly when the spend's engine-order
-verdict is true. -/
+verdict is true.
+The precondition also holds the package state `handlerCtx (extrasRep GF P.sc pc)`. -/
 theorem wpExecute_any (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (hgs : Setup.GetStackContract (GF := GF))
     (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF)
     (Tv : TxscriptTaproot.TaprootVerifyContracts GF) (SD : Sig.SigDeps GF)
     (TSD : Sig.TapSigDeps GF SD) (W : Setup.WitnessProgramDeps Tv)
     (P : SpendParams) (hk : SpendKinds P)
-    (T : HandlerTable (tokenizerRep GF) (extrasRep GF P.sc) (Setup.sigRep P.sc))
+    (T : HandlerTable (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep (pc := pc) P.sc))
     (vm tbl : Loc) (stagL stagB : GoSlice) :
-    {{ (ownReady P P.sc vm tbl ∗ Setup.ownWitnessGlobals tbl stagL stagB Tv SD TSD :
+    {{ (handlerCtx (extrasRep GF P.sc pc) ∗
+        ownReady (pc := pc) P P.sc vm tbl ∗ Setup.ownWitnessGlobals tbl stagL stagB Tv SD TSD :
         IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"Execute")) (Val #()))
     {{ (err : GoInterface), RET #err; ⌜err = interface.nil ↔ P.verdict = true⌝ }} := by

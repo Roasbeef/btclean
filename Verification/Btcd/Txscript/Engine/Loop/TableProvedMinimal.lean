@@ -238,7 +238,9 @@ theorem handlerTableMinimal_of_proved (C : ScriptCryptoContracts GF)
     (L : LockTimeRep X)
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : Sig.SigDeps GF) (T : Sig.TapSigDeps GF D)
     (K : TxscriptSighash.SighashContracts GF) (S : SigRep X) (H : Sig.HashCacheRep S)
-    (R : TapSigRep S) :
+    (R : TapSigRep S)
+    (hX : X.ctx ⊢ Sig.ownSigGlobals GF D.ecdsaErr D.le D.errIdx)
+    (hXt : X.ctx ⊢ Sig.ownTapGlobals GF T.errType T.errSingle T.stag) :
     HandlerTableMinimal I X S where
   nop := refines_opcodeNop_strict I X
   opIf := refines_opcodeIf_strict I X
@@ -265,18 +267,19 @@ theorem handlerTableMinimal_of_proved (C : ScriptCryptoContracts GF)
   min := refines_opcodeMin_strict I X
   max := refines_opcodeMax_strict I X
   within := refines_opcodeWithin_strict I X
-  checkSigLegacy := Sig.refines_opcodeCheckSig_legacy_minimal I D C S
-  checkSigWitnessV0 := Sig.refines_opcodeCheckSig_witnessV0_minimal I D C K S H
-  checkSigTapscript := Sig.refines_opcodeCheckSig_tapscript_minimal I D T C K S H R
-  checkSigVerifyLegacy := Sig.refines_opcodeCheckSigVerify_legacy_minimal I D C S
-  checkSigVerifyWitnessV0 := Sig.refines_opcodeCheckSigVerify_witnessV0_minimal I D C K S H
-  checkSigVerifyTapscript := Sig.refines_opcodeCheckSigVerify_tapscript_minimal I D T C K S H R
-  checkMultiSigLegacy := Sig.refines_opcodeCheckMultiSig_legacy_minimal I D C S
-  checkMultiSigWitnessV0 := Sig.refines_opcodeCheckMultiSig_witnessV0_minimal I D C K S H
-  checkMultiSigVerifyLegacy := Sig.refines_opcodeCheckMultiSigVerify_legacy_minimal I D C S
+  checkSigLegacy := Sig.refines_opcodeCheckSig_legacy_minimal I D C S hX
+  checkSigWitnessV0 := Sig.refines_opcodeCheckSig_witnessV0_minimal I D C K S hX H
+  checkSigTapscript := Sig.refines_opcodeCheckSig_tapscript_minimal I D T C K S hX hXt H R
+  checkSigVerifyLegacy := Sig.refines_opcodeCheckSigVerify_legacy_minimal I D C S hX
+  checkSigVerifyWitnessV0 := Sig.refines_opcodeCheckSigVerify_witnessV0_minimal I D C K S hX H
+  checkSigVerifyTapscript :=
+    Sig.refines_opcodeCheckSigVerify_tapscript_minimal I D T C K S hX hXt H R
+  checkMultiSigLegacy := Sig.refines_opcodeCheckMultiSig_legacy_minimal I D C S hX
+  checkMultiSigWitnessV0 := Sig.refines_opcodeCheckMultiSig_witnessV0_minimal I D C K S hX H
+  checkMultiSigVerifyLegacy := Sig.refines_opcodeCheckMultiSigVerify_legacy_minimal I D C S hX
   checkMultiSigVerifyWitnessV0 :=
-    Sig.refines_opcodeCheckMultiSigVerify_witnessV0_minimal I D C K S H
-  checkSigAddTapscript := Sig.refines_opcodeCheckSigAdd_minimal I D T C K S H R
+    Sig.refines_opcodeCheckMultiSigVerify_witnessV0_minimal I D C K S hX H
+  checkSigAddTapscript := Sig.refines_opcodeCheckSigAdd_minimal I D T C K S hX hXt H R
   checkLockTimeVerify := refines_opcodeCheckLockTimeVerify_strict I X L
   checkSequenceVerify := refines_opcodeCheckSequenceVerify_strict I X L
 

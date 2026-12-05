@@ -76,7 +76,7 @@ theorem refines_opcodeCheckMultiSig_tapscript
   rw [runOpcode_of_executing hexecuting,
     show Opcode.ofByte (UInt8.ofBitVec (W8 0xae)) = .checkMultiSig false by decide]
   simp only [execute]
-  iintro %Φ ⟨Heng, #Hop, #Hdata⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Heng, #Hop, #Hdata⟩ HΦ
   icases ownEngine_mode I X vm F ctx s $$ Heng with ⟨Hm, %Hrel, Hclose⟩
   have ht : ctx.sigVersion = .tapscript := by
     rw [Hrel.sigVersion, EngineMode.sigVersion_eq_tapscript_iff]

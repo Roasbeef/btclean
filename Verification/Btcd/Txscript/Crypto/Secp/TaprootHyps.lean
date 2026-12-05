@@ -12,7 +12,9 @@ import Txscript.Crypto.Secp.SchnorrHyps
     `TapTweakHash` and `TaggedHash`, and of btcec's and secp256k1/v4's
     `NewPublicKey` (`wpBtcecNewPublicKey`, `Copy.lean`), as Goose translates
     them;
-  * package state: `chainhash.TagTapTweak` holds the bytes of `"TapTweak"`.
+  * not a field: the package state (`chainhash.TagTapTweak` holds the bytes
+    of `"TapTweak"`) is the package fact `taprootTweakPkg` at the front of
+    the contract's precondition (`Init/ScriptPkgs.lean`).
 -/
 
 namespace Perennial
@@ -45,10 +47,6 @@ structure SecpTaprootHyps [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalCo
   /-- secp256k1/v4's `NewPublicKey` unfolds to its body. -/
   [secpNewPublicKey_unfold : FuncUnfold secp256k1.v4.NewPublicKey []
     secp256k1.v4.NewPublicKey.impl]
-  /-- The package variable `chainhash.TagTapTweak` holds the tag's bytes. -/
-  tagTapTweak : ∃ stag : GoSlice,
-    ⊢ (globalAddr github_com.btcsuite.btcd.chainhash.v2.TagTapTweak ↦□ stag ∗
-      stag ↦*□ ofU8 tapTweakTag : IProp GF)
 
 end TxscriptSecp
 end Perennial

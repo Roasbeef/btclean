@@ -86,7 +86,8 @@ variable [txscript.v2.taprootSigVerifier.TypeAssumptions]
 
 /-- `newTaprootSigVerifier(pk, raw, tx, idx, prevOuts, sigCache, hashCache,
 annex)` returns, when the transcription's parse succeeds, the nil error and a
-pointer to a represented verifier; otherwise a non-nil error. -/
+pointer to a represented verifier; otherwise a non-nil error.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpNewTaprootSigVerifier
     [FuncUnfold txscript.v2.newTaprootSigVerifier [] txscript.v2.newTaprootSigVerifier.impl]
     (C : ScriptCryptoContracts GF) (ops : SigOps)
@@ -94,7 +95,7 @@ theorem wpNewTaprootSigVerifier
       (_root_.BtcLean.Secp256k1.parseXOnly pk).isSome)
     (hS : ops.schnorrSignatureParses = _root_.BtcLean.Btcd.ScriptCrypto.schnorrSigParses)
     (pkSl sigSl : GoSlice) (pk raw : List w8) (c : TapCtx) :
-    {{ (pkSl ↦*□ pk ∗ sigSl ↦*□ raw : IProp GF) }}
+    {{ (scriptPkgs ∗ pkSl ↦*□ pk ∗ sigSl ↦*□ raw : IProp GF) }}
       (App (App (App (App (App (App (App (App
         (Val #(functions txscript.v2.newTaprootSigVerifier [])) (Val #pkSl)) (Val #sigSl))
         (Val #c.tx)) (Val #c.idx)) (Val #c.prevOuts)) (Val #c.sigCache)) (Val #c.hashCache))
@@ -154,7 +155,8 @@ variable [txscript.v2.baseSigVerifier.TypeAssumptions]
 /-- `newBaseTapscriptSigVerifier(pk, raw, vm)` returns the transcription's
 outcome (`TapOutcome`) for every `SigOps` whose Schnorr parse fields are the
 contracts', reading the engine's transaction pointer, input index, previous
-outputs, caches and the taproot context's annex (module header). -/
+outputs, caches and the taproot context's annex (module header).
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpNewBaseTapscriptSigVerifier
     [FuncUnfold txscript.v2.newTaprootSigVerifier [] txscript.v2.newTaprootSigVerifier.impl]
     [FuncUnfold txscript.v2.newBaseTapscriptSigVerifier []
@@ -166,7 +168,7 @@ theorem wpNewBaseTapscriptSigVerifier
     (vm : Loc) (w : w32) (tc : Loc) (c : TapCtx)
     (hc : c.tx = engineField go!"tx" vm)
     (pkSl sigSl : GoSlice) (pk raw : List w8) :
-    {{ (engineField go!"flags" vm ↦ w ∗ engineField go!"taprootCtx" vm ↦ tc ∗
+    {{ (scriptPkgs ∗ engineField go!"flags" vm ↦ w ∗ engineField go!"taprootCtx" vm ↦ tc ∗
         engineField go!"txIdx" vm ↦□ c.idx ∗ engineField go!"prevOuts" vm ↦□ c.prevOuts ∗
         engineField go!"sigCache" vm ↦□ c.sigCache ∗
         engineField go!"hashCache" vm ↦□ c.hashCache ∗ tapField go!"annex" tc ↦□ c.annex ∗

@@ -13,19 +13,18 @@ import Txscript.Crypto.Hash.TaggedHash
   (`TaggedHash.lean`): the translated bodies of `TaggedHash` and `NewHash`.
   The two package-state facts those proofs also need, `_K` holding the
   round constants (`sha256K`) and the tag cache holding SHA-256 hashes
-  (`precomputedTagsSha256`), are not fields: they are part of
-  `TxscriptInit.SpendPathGlobals`, which `TxscriptInit.wpSpendPathInit`
-  proves the translated package initialisation establishes, and are
-  parameters of `ScriptCryptoSha256.residual`, which builds
-  `ScriptCryptoResidual` (what `ExecHyps.cryptoStd` takes), and of
-  `ScriptCryptoSha256.contracts`, which builds the full structure. Every
-  theorem stated over either holds under these hypotheses in place of
-  `Sum256Contract`, unchanged.
+  (`precomputedTagsSha256`), are not fields and not hypotheses: they are
+  the package facts `sha256Pkg` and `chainhashPkg` at the front of the
+  preconditions of `Sum256Contract` and `ChainhashTaggedHashContract`, and
+  `TxscriptInit.wpSpendPathInit` proves the translated package
+  initialisation establishes them (as part of
+  `TxscriptInit.SpendPathGlobals`). `ScriptCryptoSha256.residual` builds
+  `ScriptCryptoResidual` (what `ExecHyps.cryptoStd` takes), and
+  `ScriptCryptoSha256.contracts` the full structure.
 
   Checked claims:
   * `ScriptCryptoSha256.residual`, `ScriptCryptoSha256.contracts`: the two
-    structures from `ScriptCryptoSha256` and the two package-state facts,
-    with `sum256 := sum256Contract_of …` and
+    structures from `ScriptCryptoSha256`, with `sum256 := sum256Contract_of …` and
     `chainhashTaggedHash := chainhashTaggedHashContract_of …`.
 -/
 
@@ -51,8 +50,6 @@ structure ScriptCryptoSha256 [GooseExts] [GooseSemantics] [GooseInterp] [GoGloba
   sha256Code : Sha256Code
   /-- The process environment: the run's `fips140` GODEBUG setting is not `only`. -/
   godebugFips140NotOnly : TxscriptHash.GodebugFips140NotOnly
-  /-- `crypto/fips140`'s package variable `enabled` holds what its initialiser leaves. -/
-  fips140Enabled : ⊢ TxscriptHash.Fips140EnabledInit (GF := GF)
   /-- Goose's translation of `crypto/sha1` is the code that runs. -/
   sha1Code : crypto.sha1.Assumptions
   /-- `chainhash.TaggedHash` unfolds to its translated body. -/
@@ -73,33 +70,29 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext] {hlc : HasLC}
   {GF : BundledGFunctors} [HeapGS hlc GF] [go.Semantics]
 
-/-- `TxscriptCrypto.ScriptCryptoResidual` from `ScriptCryptoSha256`, `_K` holding the round
-constants and the tag cache holding SHA-256 hashes: its `sum256` field is `sum256Contract_of`
-and its `chainhashTaggedHash` field `chainhashTaggedHashContract_of`. -/
-theorem ScriptCryptoSha256.residual (R : ScriptCryptoSha256 GF) (hK : ⊢ S256Go.sha256K (GF := GF))
-    (hT : ⊢ precomputedTagsSha256 (GF := GF)) :
+/-- `TxscriptCrypto.ScriptCryptoResidual` from `ScriptCryptoSha256`: its `sum256` field is
+`sum256Contract_of` and its `chainhashTaggedHash` field `chainhashTaggedHashContract_of`, whose
+preconditions hold `_K`'s and the tag cache's package facts. -/
+theorem ScriptCryptoSha256.residual (R : ScriptCryptoSha256 GF) :
     TxscriptCrypto.ScriptCryptoResidual GF :=
   have := R.taggedHashUnfold
   have := R.newHashUnfold
   have := R.secpSchnorr.hash
-  { sum256 := sum256Contract_of R.sha256Code R.sha256Generic R.recordApproved hK
+  { sum256 := sum256Contract_of R.sha256Code R.sha256Generic R.recordApproved
     godebugFips140NotOnly := R.godebugFips140NotOnly
-    fips140Enabled := R.fips140Enabled
     sha1Code := R.sha1Code
     chainhashTaggedHash := chainhashTaggedHashContract_of R.sha256Code R.sha256Generic
-      R.recordApproved hK hT
+      R.recordApproved
     ripemd160Code := R.ripemd160Code
     secpEcdsa := R.secpEcdsa
     secpSchnorr := R.secpSchnorr
     secpTaproot := R.secpTaproot }
 
-/-- `TxscriptCrypto.ScriptCryptoContracts` from `ScriptCryptoSha256`, `_K` holding the round
-constants, the tag cache holding SHA-256 hashes and the RIPEMD-160 tables. -/
-theorem ScriptCryptoSha256.contracts (R : ScriptCryptoSha256 GF)
-    (hK : ⊢ S256Go.sha256K (GF := GF)) (hT : ⊢ precomputedTagsSha256 (GF := GF))
-    (hR : ⊢ TxscriptHash.RipeGo.ripemdTables (GF := GF)) :
+/-- `TxscriptCrypto.ScriptCryptoContracts` from `ScriptCryptoSha256`
+(`ScriptCryptoResidual.contracts` of `ScriptCryptoSha256.residual`). -/
+theorem ScriptCryptoSha256.contracts (R : ScriptCryptoSha256 GF) :
     TxscriptCrypto.ScriptCryptoContracts GF :=
-  (R.residual hK hT).contracts hR
+  R.residual.contracts
 
 end
 

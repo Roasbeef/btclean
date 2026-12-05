@@ -51,7 +51,7 @@ def StackHandlerData (cover : Bool → Prop) (h : GoString) (hdata : w8 → List
   ∀ (vm opp : Loc) (dataSl : GoSlice) (minimal : Bool) (st : List (List UInt8)) (value : w8)
     (name : GoString) (data : List w8),
     cover minimal → hdata value data → st.length < 2 ^ 30 →
-    {{ (ownStack (dstackRef vm) minimal (st.map ofU8) ∗ ownOpcode opp value name ∗
+    {{ (scriptPkgs ∗ ownStack (dstackRef vm) minimal (st.map ofU8) ∗ ownOpcode opp value name ∗
         dataSl ↦*□ data : IProp GF) }}
       (App (App (App (Val #(functions h [])) (Val #opp)) (Val #dataSl)) (Val #vm))
     {{ (err : GoInterface), RET #err; StackPost vm minimal (f value data st) err }}
@@ -65,7 +65,8 @@ def HandlerRefinesOn (cover : EngineFrame I.State X.State → Context → Prop) 
   ∀ (vm opp : Loc) (dataSl : GoSlice) (F : EngineFrame I.State X.State) (ctx : Context)
     (s : ExecState) (value : w8) (name : GoString) (data : List w8),
     cover F ctx → handles value → hdata value data → HandlerPre I X F s value →
-    {{ (ownEngine I X vm F ctx s ∗ ownOpcode opp value name ∗ dataSl ↦*□ data : IProp GF) }}
+    {{ (handlerCtx X ∗ ownEngine I X vm F ctx s ∗ ownOpcode opp value name ∗
+        dataSl ↦*□ data : IProp GF) }}
       (App (App (App (Val #(functions h [])) (Val #opp)) (Val #dataSl)) (Val #vm))
     {{ (err : GoInterface), RET #err;
         HandlerPost I X vm F ctx
@@ -98,10 +99,11 @@ theorem refines_of_stackHandlerData {cover : Bool → Prop} {h : GoString}
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (hcond value hv)
   rw [runOpcode_of_executing hexecuting, hexec value data hv hd]
   have hsmall : s.stack.length < 2 ^ 30 := by have := hpre.small; omega
-  iintro %Φ ⟨Heng, #Hop, #Hdata⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Heng, #Hop, #Hdata⟩ HΦ
   icases ownEngine_dstack I X vm F ctx s $$ Heng with ⟨Hd, %Hrel, Hclose⟩
+  ihave ⟨#Hsp, -⟩ := pkgFact_deps _ _ _ $$ Hpkg
   iapply (hh vm opp dataSl F.mode.dstackMinimal s.stack value name data hcov hd hsmall)
-    $$ [$Hd $Hop $Hdata]
+    $$ [$Hsp $Hd $Hop $Hdata]
   inext
   iintro %err Hpost
   iapply HΦ

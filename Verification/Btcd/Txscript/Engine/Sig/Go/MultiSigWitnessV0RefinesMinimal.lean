@@ -107,7 +107,8 @@ header). -/
 theorem refines_opcodeCheckMultiSig_witnessV0_minimal
     [FuncUnfold txscript.v2.opcodeCheckMultiSig [] txscript.v2.opcodeCheckMultiSig.impl]
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
-    (K : SighashContracts GF) (S : SigRep X) (H : HashCacheRep S) :
+    (K : SighashContracts GF) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx) (H : HashCacheRep S) :
     SigHandlerRefinesStrict I X (WitnessV0SigCoverMinimal I S)
       (LinkedPre I S (MultiSigWitnessV0Pre I S) (.checkMultiSig false))
       txscript.v2.opcodeCheckMultiSig (· = W8 0xae) := by
@@ -118,7 +119,7 @@ theorem refines_opcodeCheckMultiSig_witnessV0_minimal
   rw [runOpcode_of_executing hexecuting,
     show Opcode.ofByte (UInt8.ofBitVec (W8 0xae)) = .checkMultiSig false by decide]
   simp only [execute]
-  iintro %Φ ⟨Heng, #Hop, #Hdata⟩ HΦ
+  iintro %Φ ⟨#Hpkg, Heng, #Hop, #Hdata⟩ HΦ
   unfold ownEngine
   icases Heng with ⟨Hm, Hd, Ha, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
@@ -140,7 +141,8 @@ theorem refines_opcodeCheckMultiSig_witnessV0_minimal
   icases Hcs with ⟨⟨%lcs, Hlcs, %Hlcsv⟩, Htcs⟩
   unfold ownNumOps
   icases Hn with ⟨%nops, Hn, %Hnv⟩
-  ihave #Hg := D.globals
+  ihave ⟨-, #HX⟩ := pkgFact_deps _ _ _ $$ Hpkg
+  ihave #Hg := hX $$ HX
   wp_apply wpOpcodeCheckMultiSigWitnessV0_any D C K
       (SigOps.ofSpend sc annex leaf) vm opp dataSl
     F.mode s (S.view F.extra) (S.tx F.extra) (S.spentOutputs F.extra) lcs nops hcov.taproot
@@ -229,7 +231,8 @@ theorem refines_opcodeCheckMultiSigVerify_witnessV0_minimal
     [FuncUnfold txscript.v2.asBool [] txscript.v2.asBool.impl]
     [txscript.v2.opcode.TypeAssumptions]
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
-    (K : SighashContracts GF) (S : SigRep X) (H : HashCacheRep S) :
+    (K : SighashContracts GF) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx) (H : HashCacheRep S) :
     SigHandlerRefinesStrict I X (WitnessV0SigCoverMinimal I S)
       (LinkedPre I S (MultiSigWitnessV0Pre I S) (.checkMultiSig true))
       txscript.v2.opcodeCheckMultiSigVerify (· = W8 0xaf) := by
@@ -262,7 +265,8 @@ theorem refines_opcodeCheckMultiSigVerify_witnessV0_minimal
   icases Hcs with ⟨⟨%lcs, Hlcs, %Hlcsv⟩, Htcs⟩
   unfold ownNumOps
   icases Hn with ⟨%nops, Hn, %Hnv⟩
-  ihave #Hg := D.globals
+  ihave ⟨-, #HX⟩ := pkgFact_deps _ _ _ $$ Hpkg
+  ihave #Hg := hX $$ HX
   wp_auto
   wp_apply wpOpcodeCheckMultiSigWitnessV0_any D C K
       (SigOps.ofSpend sc annex leaf) vm opp dataSl

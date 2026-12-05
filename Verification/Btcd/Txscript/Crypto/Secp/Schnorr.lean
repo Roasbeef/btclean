@@ -693,7 +693,8 @@ set_option maxHeartbeats 4000000 in
 -- The proof symbolically executes the whole verifier, about forty calls, in one goal.
 /-- btcec's `schnorrVerify(sig, hash, pubKeyBytes)`, on a signature with `r`
 normalized and `s` a scalar and the 32-byte encoding of `x` with `liftX x = P`,
-returns a nil error exactly when `schnorrCore P r s hash` holds. -/
+returns a nil error exactly when `schnorrCore P r s hash` holds.
+The precondition also holds the package state `chainhashPkg`. -/
 theorem wpSchnorrVerifyInner (A : SecpArith GF) (B : SecpSchnorrArith GF) (G : SecpGroup GF)
     [FuncUnfold secp256k1.v4.isOnCurve [] secp256k1.v4.isOnCurve.impl]
     [FuncUnfold github_com.btcsuite.btcd.btcec.v2.schnorr.SerializePubKey []
@@ -720,7 +721,7 @@ theorem wpSchnorrVerifyInner (A : SecpArith GF) (B : SecpSchnorrArith GF) (G : S
     (sp : Loc) (sv : github_com.btcsuite.btcd.btcec.v2.schnorr.Signature) (sh spk stag : GoSlice)
     (hash : List w8) (x : Nat) (P : Point) (dqs dqh dqk : DFrac)
     (hr : FvNorm sv.r') (hsv : MsValid sv.s') (hP : liftX x = some P) :
-    {{ (sp ↦{dqs} sv ∗ sh ↦*{dqh} hash ∗ spk ↦*{dqk} ofU8 (bytesOfNat 32 x) ∗
+    {{ (chainhashPkg ∗ sp ↦{dqs} sv ∗ sh ↦*{dqh} hash ∗ spk ↦*{dqk} ofU8 (bytesOfNat 32 x) ∗
         globalAddr github_com.btcsuite.btcd.chainhash.v2.TagBIP0340Challenge ↦□ stag ∗
         stag ↦*□ ofU8 "BIP0340/challenge".toUTF8.toList : IProp GF) }}
       (App (App (App (Val #(functions github_com.btcsuite.btcd.btcec.v2.schnorr.schnorrVerify []))
@@ -991,7 +992,8 @@ theorem wpSchnorrVerifyInner (A : SecpArith GF) (B : SecpSchnorrArith GF) (G : S
 
 
 /-- btcec's schnorr `Signature.Verify(hash, pubKey)` returns `schnorrCore` on the
-key's point. -/
+key's point.
+The precondition also holds the package state `chainhashPkg`. -/
 theorem wpSchnorrSigVerify (A : SecpArith GF) (B : SecpSchnorrArith GF) (G : SecpGroup GF)
     (CF : CurveFacts) (F : SchnorrFacts) (Hp : ParsePubKeyContract GF)
     (Ht : ChainhashTaggedHashContract GF)
@@ -1019,7 +1021,7 @@ theorem wpSchnorrSigVerify (A : SecpArith GF) (B : SecpSchnorrArith GF) (G : Sec
     (hash : List w8) (pk : Loc) (k : secp256k1.v4.PublicKey) (x y : Nat) (dqs dqh dqk : DFrac)
     (hr : FvNorm sv.r') (hsv : MsValid sv.s') (hk : PubKeyRep k (.affine x y))
     (hP : liftX x = some (.affine x y)) :
-    {{ (sp ↦{dqs} sv ∗ sh ↦*{dqh} hash ∗ pk ↦{dqk} k ∗
+    {{ (chainhashPkg ∗ sp ↦{dqs} sv ∗ sh ↦*{dqh} hash ∗ pk ↦{dqk} k ∗
         globalAddr github_com.btcsuite.btcd.chainhash.v2.TagBIP0340Challenge ↦□ stag ∗
         stag ↦*□ ofU8 "BIP0340/challenge".toUTF8.toList : IProp GF) }}
       (App (App (Val #(methods (go.GoType.PointerType
@@ -1138,7 +1140,8 @@ theorem wpSchnorrSignatureParseLeaf (A : SecpArith GF) (B : SecpSchnorrArith GF)
     rw [hpars, hb]; simp
 
 /-- `scriptcrypto.SchnorrVerify` returns whether the hash is 32 bytes and BIP340
-verification accepts, given the package variables the path reads. -/
+verification accepts, given the package variables the path reads.
+The precondition also holds the package state `chainhashPkg`. -/
 theorem wpSchnorrVerifyLeaf (A : SecpArith GF) (B : SecpSchnorrArith GF) (G : SecpGroup GF)
     (CF : CurveFacts) (F : SchnorrFacts) (Hp : ParsePubKeyContract GF)
     (Ht : ChainhashTaggedHashContract GF)
@@ -1174,7 +1177,7 @@ theorem wpSchnorrVerifyLeaf (A : SecpArith GF) (B : SecpSchnorrArith GF) (G : Se
       github_com.btcsuite.btcd.btcec.v2.schnorr.NewSignature.impl]
     (ev : secp256k1.v4.schnorr.Error) (stag : GoSlice)
     (spk ssig shash : GoSlice) (pubKey sig hash : List w8) (dq : DFrac) :
-    {{ (spk ↦*{dq} pubKey ∗ ssig ↦*{dq} sig ∗ shash ↦*{dq} hash ∗
+    {{ (chainhashPkg ∗ spk ↦*{dq} pubKey ∗ ssig ↦*{dq} sig ∗ shash ↦*{dq} hash ∗
         globalAddr scriptcrypto.groupOrder ↦□
           (array.mk 32 (ofU8 groupOrderBytes) : GoArray w8 32) ∗
         globalAddr scriptcrypto.errSchnorrSTooBig ↦□ ev ∗
@@ -1272,11 +1275,11 @@ theorem schnorrSignatureParseContract_of (E : SecpEcdsaHyps GF) (S : SecpSchnorr
   have := S.parseSignature_unfold
   have := S.newSignature_unfold
   have := S.signatureError_unfold
-  obtain ⟨ev, Hev⟩ := S.errSTooBig
   intro s sig dq
   wp_start_folded as Hs
-  ihave #Hgo := S.groupOrder
-  ihave #Hev := Hev
+  ihave #HS := pkgFact_access _ _ _ $$ Hpkg
+  unfold schnorrPkgState
+  icases HS with ⟨#Hgo, ⟨%hEi, %ev, #Hev⟩, -⟩
   wp_apply (wpSchnorrSignatureParseLeaf E.arith S.arith ev s sig dq) $$ [$Hs $Hgo $Hev]
     as %err ⟨Hs, %Herr⟩
   iapply HΦ
@@ -1311,13 +1314,12 @@ theorem schnorrVerifyContract_of (E : SecpEcdsaHyps GF) (S : SecpSchnorrHyps GF)
   have := S.scalarMult_unfold
   have := S.addNonConst_unfold
   have := S.isOnCurve_unfold
-  obtain ⟨ev, Hev⟩ := S.errSTooBig
-  obtain ⟨stag, Htg⟩ := S.challengeTag
   intro spk ssig shash pubKey sig hash dq
   wp_start_folded as ⟨Hk, Hs, Hh⟩
-  ihave #Hgo := S.groupOrder
-  ihave #Hev := Hev
-  ihave ⟨#Hg, #Htag⟩ := Htg
+  ihave #HS := pkgFact_access _ _ _ $$ Hpkg
+  ihave ⟨#Hch, -⟩ := pkgFact_deps _ _ _ $$ Hpkg
+  unfold schnorrPkgState
+  icases HS with ⟨#Hgo, ⟨%hEi, %ev, #Hev⟩, %stag, #Hg, #Htag⟩
   wp_apply (wpSchnorrVerifyLeaf E.arith S.arith E.group E.curve S.facts E.parsePubKey Ht ev stag
     spk ssig shash pubKey sig hash dq) $$ [$Hk $Hs $Hh $Hgo $Hev $Hg $Htag] as ⟨Hk, Hs, Hh⟩
   iapply HΦ

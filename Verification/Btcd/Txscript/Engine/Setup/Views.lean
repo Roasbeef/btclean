@@ -51,6 +51,7 @@ namespace Setup
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable {pc : IProp GF}
 variable [go.Semantics]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
@@ -70,7 +71,7 @@ theorem lockLink_of_checker (sc : SpendContext) (st : ExtrasState) (c : Signatur
   exact ⟨sc, inp, hinp, hseq, hlt.symm, hver.symm, fun _ _ _ => rfl, fun _ _ _ => rfl⟩
 
 /-- **`LockTimeRep` of the concrete extras**, for every spend. -/
-noncomputable def lockTimeRep (sc : SpendContext) : LockTimeRep (extrasRep GF sc) where
+noncomputable def lockTimeRep (sc : SpendContext) : LockTimeRep (extrasRep GF sc pc) where
   view st := st.lock
   view_own vm m st := by
     change ownExtras GF sc vm m st ⊢ ownExtras GF sc vm m st ∗ _
@@ -110,7 +111,7 @@ theorem leaf_of_own (sc : SpendContext) (vm : Loc) (m : EngineMode) (st : Extras
 
 /-- **`SigRep` of the concrete extras**: the represented transaction and
 spent outputs are the spend's, the previous-output entries the state's. -/
-noncomputable def sigRep (sc : SpendContext) : SigRep (extrasRep GF sc) where
+noncomputable def sigRep (sc : SpendContext) : SigRep (extrasRep GF sc pc) where
   view st := st.sig
   view_own vm m st := by
     change ownExtras GF sc vm m st ⊢ ownExtras GF sc vm m st ∗ _
@@ -162,7 +163,7 @@ state. It is derived from the link on every query, `sigLink_ofSpend`. -/
 theorem stepLink_of_checker (sc : SpendContext) (m : EngineMode) (st : ExtrasState)
     (ctx : Context) (h : extrasChecker sc st ctx.checker)
     (hv : ctx.sigVersion = m.sigVersion) (hm : m.taprootCtx ≠ null → st.leaf.isSome)
-    (op : Opcode) (s : ExecState) : (sigRep (GF := GF) sc).StepLink st ctx op s := by
+    (op : Opcode) (s : ExecState) : (sigRep (GF := GF) (pc := pc) sc).StepLink st ctx op s := by
   change Sig.SigLinkOn (sigOpsOf sc st) ctx.checker ctx.sigVersion
     (_root_.BtcLean.Script.Interpreter.executeQueries ctx op s)
   rw [h.1]
@@ -176,7 +177,7 @@ theorem stepLink_of_checker (sc : SpendContext) (m : EngineMode) (st : ExtrasSta
 
 /-- **`HashCacheRep` of the concrete extras**: the hash cache is `nil` or the
 one `newTxSigHashes` builds for the spend. -/
-theorem hashCacheRep (sc : SpendContext) : Sig.HashCacheRep (sigRep (GF := GF) sc) where
+theorem hashCacheRep (sc : SpendContext) : Sig.HashCacheRep (sigRep (GF := GF) (pc := pc) sc) where
   view_hashCache vm m st := by
     change ownExtras GF sc vm m st ⊢ ownExtras GF sc vm m st ∗
       Sig.ownHashCache st.sig.hashCache sc.tx sc.spentOutputs
@@ -190,7 +191,7 @@ variable [encoding.binary.littleEndian.TypeAssumptions] [io.Writer.TypeAssumptio
 /-- **`TapSigRep` of the concrete extras**: with a taproot context, a cache
 that is not `nil` is the one `newTxSigHashes` builds for the spend, and some
 input of the spend counts as spending a version 1 output. -/
-theorem tapSigRep (sc : SpendContext) : TapSigRep (sigRep (GF := GF) sc) where
+theorem tapSigRep (sc : SpendContext) : TapSigRep (sigRep (GF := GF) (pc := pc) sc) where
   hashCache_own vm m st htap hnn := by
     change ownExtras GF sc vm m st ⊢ ownExtras GF sc vm m st ∗
       TxscriptSighash.ownTxSigHashes st.sig.hashCache sc.tx sc.spentOutputs

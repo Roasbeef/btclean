@@ -325,11 +325,12 @@ theorem wpPutUint64 (le : encoding.binary.littleEndian) (b : GoSlice) (space rem
 
 /-- Given read access to a slice holding `data`, the translated
 `chainhash.HashH` returns the SHA-256 digest of its bytes as a
-`chainhash.Hash` value and gives the slice back. -/
+`chainhash.Hash` value and gives the slice back.
+The precondition also holds the package state `scriptPkgs`. -/
 theorem wpHashH [FuncUnfold chainhash.v2.HashH [] chainhash.v2.HashH.impl]
     [chainhash.v2.Hash.TypeAssumptions]
     (C : ScriptCryptoContracts GF) (s : GoSlice) (data : List w8) (dq : DFrac) :
-    {{ (s ↦*{dq} data : IProp GF) }}
+    {{ (scriptPkgs ∗ s ↦*{dq} data : IProp GF) }}
       (App (Val #(functions chainhash.v2.HashH [])) (Val #s))
     {{ RET #(array.mk 32 (ofU8 (Sha256.sha256 (toU8 data))) : chainhash.v2.Hash);
         s ↦*{dq} data }} := by

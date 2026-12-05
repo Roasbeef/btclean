@@ -52,7 +52,8 @@ the two tables, `ExecPre`, and
 `DispatchCoverMinimal` of the byte on the state after counting:
 `vm.executeOpcode(op, data)` returns nil only when the Lean `dispatch` of the
 token `(v, data)` succeeds, the engine then representing its result, and
-returns a non-nil error whenever the Lean `dispatch` fails. -/
+returns a non-nil error whenever the Lean `dispatch` fails.
+The precondition also holds the package state `handlerCtx X`. -/
 theorem refines_executeOpcode_tableMinimal (T : HandlerTable I X S)
     (M : HandlerTableMinimal I X S) (v : w8)
     (vm opp : Loc) (dataSl : GoSlice) (F : EngineFrame I.State X.State) (ctx : Context)
@@ -60,7 +61,8 @@ theorem refines_executeOpcode_tableMinimal (T : HandlerTable I X S)
     (hep : ExecPre I X F s v data)
     (hpre : ∀ s1, countOpcode ctx (UInt8.ofBitVec v) s = .ok s1 →
       DispatchCoverMinimal I X S v.toNat F ctx s1 data) :
-    {{ (ownEngine I X vm F ctx s ∗ ownOpcode opp v name ∗ dataSl ↦*□ data : IProp GF) }}
+    {{ (handlerCtx X ∗
+        ownEngine I X vm F ctx s ∗ ownOpcode opp v name ∗ dataSl ↦*□ data : IProp GF) }}
       (App (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"executeOpcode"))
         (Val #opp)) (Val #dataSl))
     {{ (err : GoInterface), RET #err;

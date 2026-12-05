@@ -17,10 +17,11 @@ open Lean Elab Command in
 run_cmd do
   let allowed := [``propext, ``Classical.choice, ``Quot.sound]
   for name in [
-      ``Perennial.TxscriptEngine.Exec.ExecHyps.opcodeTable,
+      ``Perennial.TxscriptEngine.Exec.ExecHyps.handlerCtx_of,
+      ``Perennial.TxscriptEngine.Exec.ownWitnessGlobals_sig,
+      ``Perennial.TxscriptEngine.Exec.ownWitnessGlobals_tap,
       ``Perennial.TxscriptEngine.Exec.ExecHyps.crypto,
       ``Perennial.TxscriptEngine.Exec.ExecHyps.cryptoStd,
-      ``Perennial.TxscriptEngine.Exec.ExecHyps.sha256K,
       ``Perennial.TxscriptEngine.Exec.ExecHyps.sighashStd_digest,
       ``Perennial.TxscriptEngine.Exec.ExecHyps.witnessGlobals,
       ``Perennial.TxscriptEngine.Exec.eval_eq_runScript,
