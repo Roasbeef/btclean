@@ -1235,3 +1235,38 @@ theorems over the tree's view (fees, scripts, supply) apply to it only when
 no outpoint is recreated while unspent. These results say when that holds
 on a valid chain, and state exactly what is assumed: no collision among the
 chain's transactions, and the pre-BIP34 coinbase history of mainnet.
+
+## Connecting a block on a hash-map coin set
+
+`ConnectBlockFast.lean` runs `connectBlockVerdict` on a `FastChainState`,
+whose coin set is the hash map `CoinMap`. `fastConnectBlockVerdict`
+restricts the map to the outpoints the block's transactions spend and
+create (`txsCoinKeys`), runs the unchanged rule on that small `Finmap`, and
+writes the resulting coins back into the map. The rule reads the coin set
+only at those outpoints, so the verdict and the successor state are the
+ones the rule gives on the whole set. `connectBlockVerdict`,
+`BlockConnects` and `UtxoSet` are unchanged.
+
+Checked claims:
+
+- `connectBlockVerdict_find?_congr`: two states with the same headers whose
+  coin sets agree at every spent and created outpoint of the block get the
+  same first failing rule; it rests on the congruence lemmas
+  `UtxoSet.checkBlockInputsCore_congr`, `UtxoSet.blockSpentCoinsCore?_congr`,
+  `createsNoUnspent_congr` and `UtxoSet.lookup_applyTxsCore_congr`.
+- `UtxoSet.lookup_applyTxsCore_of_notMem`: applying a block's transactions
+  leaves every other outpoint unchanged.
+- `fastConnectBlockVerdict_toChainState`, `fastConnectBlock_toChainState`,
+  `fastConnectBlocks_toChainState`: mapping the fast result through its
+  abstraction gives exactly `connectBlockVerdict`, `connectBlock` and
+  `connectBlocks` on the abstraction of the state.
+- `FastChainState.toChainState_genesis`: the fast genesis state abstracts
+  to `ChainState.genesis`.
+
+`Tests/MainnetFold.lean` folds `fastConnectBlockVerdict` over all 14,131
+blocks of its fixture in about 23 seconds; folding `connectBlockVerdict`
+directly took about 5 minutes 20 seconds.
+
+Why it matters: the mainnet fold is the test that every rule agrees with the
+chain Core accepted. At linear cost per block it runs on every `lake test`
+and can grow to more blocks.

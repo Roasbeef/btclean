@@ -1522,6 +1522,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.CoinMap.toUtxoSet_empty
 #assert_axioms BtcLean.CoinMap.lookup_restrict
 #assert_axioms BtcLean.CoinMap.getElem?_writeBack
+#assert_axioms BtcLean.UtxoSet.lookup_applyTxsCore_congr
+#assert_axioms BtcLean.UtxoSet.lookup_applyTxsCore_of_notMem
+#assert_axioms BtcLean.UtxoSet.blockSpentCoinsCore?_congr
+#assert_axioms BtcLean.UtxoSet.checkBlockInputsCore_congr
+#assert_axioms BtcLean.Consensus.createsNoUnspent_congr
+#assert_axioms BtcLean.Consensus.connectBlockVerdict_find?_congr
+#assert_axioms BtcLean.Consensus.fastConnectBlockVerdict_toChainState
+#assert_axioms BtcLean.Consensus.fastConnectBlock_toChainState
+#assert_axioms BtcLean.Consensus.fastConnectBlocks_toChainState
+#assert_axioms BtcLean.Consensus.FastChainState.toChainState_genesis
 
 /-! ## Consensus: repeated txids (issue 27) -/
 
