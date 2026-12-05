@@ -1522,6 +1522,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.NoTxidCollision.body_eq
 #assert_axioms BtcLean.Consensus.NoTxidCollision.of_collisionResistant
 #assert_axioms BtcLean.Consensus.NoTxidCollision.mono
+#assert_axioms BtcLean.Tx.coinbase_iff_of_body_eq
 #assert_axioms BtcLean.UtxoSet.mem_applyCore
 #assert_axioms BtcLean.UtxoSet.mem_applyTxsCore_take
 #assert_axioms BtcLean.UtxoSet.mem_applyTxsCore_take_of_mem_spends
@@ -1531,5 +1532,24 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.BlockConnects.coreFresh_of_createsNoUnspent
 #assert_axioms BtcLean.Consensus.BlockConnects.fresh_of_bip30Enforced
 #assert_axioms BtcLean.Consensus.BlockConnects.blockSpentCoins?_eq_core_of_createsNoUnspent
+
+#assert_axioms BtcLean.Consensus.spentStaysSpent_genesis
+#assert_axioms BtcLean.Consensus.BlockConnects.txid_new_of_spentStaysSpent
+#assert_axioms BtcLean.Consensus.BlockConnects.mem_of_creates_old
+#assert_axioms BtcLean.Consensus.BlockConnects.creates_notMem_of_spentStaysSpent
+#assert_axioms BtcLean.Consensus.BlockConnects.spentStaysSpent_successor
+#assert_axioms BtcLean.Consensus.ChainState.successors_take_succ
+#assert_axioms BtcLean.Consensus.ChainState.height_successors
+#assert_axioms BtcLean.Consensus.BlocksConnect.getElem
+#assert_axioms BtcLean.Consensus.ValidChain.coinbase_of_mem_history
+#assert_axioms BtcLean.Consensus.ValidChain.coinbaseNewOrOverwrites
+#assert_axioms BtcLean.Consensus.ValidChain.spentStaysSpent
+#assert_axioms BtcLean.Consensus.ValidChain.coreFresh
+#assert_axioms BtcLean.Consensus.ValidChain.createsNoUnspent
+#assert_axioms BtcLean.Consensus.ValidChain.fresh
+#assert_axioms BtcLean.Consensus.ValidChain.blockSpentCoins?_eq_core
+#assert_axioms BtcLean.Consensus.ChainParams.mainnet_bip34ImpliesBip30Limit_le
+#assert_axioms BtcLean.Consensus.ValidChain.coreFresh_mainnet
+#assert_axioms BtcLean.Consensus.ValidChain.fresh_mainnet
 
 end Tests.AxiomAudit

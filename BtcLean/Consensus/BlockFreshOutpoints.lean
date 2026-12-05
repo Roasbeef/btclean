@@ -102,7 +102,7 @@ theorem NoTxidCollision.mono {txs txs' : List Tx} (h : NoTxidCollision txs)
 
 /-- Two transactions with the same body are both coinbase-shaped or both
 not. -/
-theorem Tx.coinbase_iff_of_body_eq {t₁ t₂ : Tx} (h : t₁.body = t₂.body) :
+theorem _root_.BtcLean.Tx.coinbase_iff_of_body_eq {t₁ t₂ : Tx} (h : t₁.body = t₂.body) :
     t₁.Coinbase ↔ t₂.Coinbase := by
   unfold Tx.Coinbase
   rw [h]
