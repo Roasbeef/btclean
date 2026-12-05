@@ -51,9 +51,10 @@ import BtcLean.Consensus.Limits
     is spent twice, no input claims the null outpoint, the outputs create at most
     `maxMoney` satoshis in total, and the stripped serialization fits within the
     historical one-million-byte ceiling.
-  * `Tx.WellFormed.outputs_length_le`: a transaction satisfying the local
-    premises has at most `2 ^ 32` outputs, so its `UInt32` output indices
-    cannot wrap.
+  * `Tx.outputs_length_le_of_strippedSize`, `Tx.WellFormed.outputs_length_le`:
+    a transaction within the stripped-size bound, in particular one
+    satisfying the local premises, has at most `2 ^ 32` outputs, so its
+    `UInt32` output indices cannot wrap.
 -/
 
 namespace BtcLean
@@ -216,12 +217,14 @@ private theorem TxOut.list_length_le_encodeElems_length (outputs : List TxOut) :
     have houtput := TxOut.one_le_encode_length output
     omega
 
-/-- A transaction satisfying the local premises has at most `2 ^ 32` outputs:
-the stripped transaction-size rule is far tighter than the width of an outpoint's
-`vout`, so the `UInt32` indices used by the UTXO action cannot wrap
+/-- A transaction whose stripped serialization fits within the stripped
+transaction-size bound has at most `2 ^ 32` outputs: that bound is far
+tighter than the width of an outpoint's `vout`, so the `UInt32` indices used
+by the UTXO action cannot wrap
 ([Bitcoin Core v28.0, `tx_check.cpp` lines
 18–21](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_check.cpp#L18-L21)). -/
-theorem Tx.WellFormed.outputs_length_le {tx : Tx} (h : tx.WellFormed) :
+theorem Tx.outputs_length_le_of_strippedSize {tx : Tx}
+    (h : tx.StrippedSizeLeMaxStrippedTransactionSize) :
     tx.body.outputs.val.length ≤ 2 ^ 32 := by
   have helems := TxOut.list_length_le_encodeElems_length tx.body.outputs.val
   have houtputs :
@@ -243,9 +246,15 @@ theorem Tx.WellFormed.outputs_length_le {tx : Tx} (h : tx.WellFormed) :
             ++ Serialize.Codec.encode tx.body.lockTime))).length
     simp only [List.length_append]
     omega
-  have hsize := h.strippedSizeLeMaxStrippedTransactionSize
+  have hsize := h
   unfold Tx.StrippedSizeLeMaxStrippedTransactionSize Consensus.maxStrippedTransactionSize at hsize
   omega
+
+/-- A transaction satisfying the local premises has at most `2 ^ 32` outputs,
+so its `UInt32` output indices cannot wrap. -/
+theorem Tx.WellFormed.outputs_length_le {tx : Tx} (h : tx.WellFormed) :
+    tx.body.outputs.val.length ≤ 2 ^ 32 :=
+  Tx.outputs_length_le_of_strippedSize h.strippedSizeLeMaxStrippedTransactionSize
 
 instance instDecidableWellFormed : DecidablePred Tx.WellFormed :=
   fun _ => decidable_of_iff _ Tx.isWellFormed_iff

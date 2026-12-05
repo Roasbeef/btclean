@@ -201,6 +201,8 @@ import BtcLean.Script.Spend.Unspendable
     `BlockSupplyPremisesCore`.
   * `BlockConnects.totalValue_successor_le`: connecting a block raises the
     total value of the coin set by at most the subsidy at its height.
+  * `BlockConnects.outputs_length_le`: every transaction of a block that
+    connects has at most `2 ^ 32` outputs.
   * `BlockConnects.blockSpentCoins?_eq_core`: for a block that connects onto
     a set without unspendable coins, with fresh created outpoints, the
     tree's coin lists `UtxoSet.blockSpentCoins?` are the ones the rules
@@ -527,20 +529,37 @@ theorem BlockConnects.totalValue_successor_le {pow : PowParams} {params : ChainP
       ≤ s.utxos.totalValue + blockSubsidy params.subsidyHalvingInterval s.height :=
   UtxoSet.totalValue_applyTxsCore_le_of_supplyPremisesCore h.supplyPremises
 
+/-- Every transaction of a block that connects has at most `2 ^ 32` outputs:
+the stateless conjunct bounds each transaction's stripped size by the block
+weight limit (`CheckTransaction`, `tx_check.cpp:18-21`), and each output
+takes at least one byte of it. -/
+theorem BlockConnects.outputs_length_le {pow : PowParams} {params : ChainParams}
+    {s : ChainState} {b : Block} (h : BlockConnects pow params s b) :
+    ∀ tx ∈ b.txs.val, tx.body.outputs.val.length ≤ 2 ^ 32 := by
+  have hstateless := (Block.statelessChecks_iff _ _ _).mp
+    ((blockStatelessRule_check_iff _ _ _).mp (((blockStatelessRule _).check_iff _).mpr h.stateless))
+  obtain ⟨-, -, ⟨coinbase, rest, htxs, hcb, hrest⟩, -⟩ := hstateless
+  intro tx htx
+  rw [htxs] at htx
+  rcases List.mem_cons.mp htx with rfl | htx
+  · exact Tx.outputs_length_le_of_strippedSize hcb.strippedSizeLeMaxStrippedTransactionSize
+  · exact (hrest tx htx).outputs_length_le
+
 /-- In a block that connects onto a state whose coin set holds only
-spendable coins, when every transaction has at most `2 ^ 32` outputs and
-creates no outpoint the tree's running set holds after its spends, the
-tree's computation `UtxoSet.blockSpentCoins?` gives the same coin lists as
-Core's running view, which the rules read. -/
+spendable coins, when every transaction creates no outpoint the tree's
+running set holds after its spends, the tree's computation
+`UtxoSet.blockSpentCoins?` gives the same coin lists as Core's running view,
+which the rules read. -/
 theorem BlockConnects.blockSpentCoins?_eq_core {pow : PowParams} {params : ChainParams}
     {s : ChainState} {b : Block} (h : BlockConnects pow params s b)
     (hspendable : UtxoSet.FilteredOf s.utxos s.utxos)
-    (hfresh : ∀ i (hi : i < b.txs.val.length), b.txs.val[i].body.outputs.val.length ≤ 2 ^ 32 ∧
+    (hfresh : ∀ i (hi : i < b.txs.val.length),
       ∀ o ∈ b.txs.val[i].body.creates.map Prod.fst,
         o ∉ (s.utxos.applyTxs s.height (b.txs.val.take i)).spend b.txs.val[i].body.spends) :
     ∃ spentCoins, s.utxos.blockSpentCoinsCore? s.height b.txs.val = some spentCoins ∧
       s.utxos.blockSpentCoins? s.height b.txs.val = some spentCoins := by
   obtain ⟨spentCoins, hcoins, -⟩ := h.scripts
-  exact ⟨spentCoins, hcoins, hspendable.blockSpentCoins?_of_core hfresh hcoins⟩
+  exact ⟨spentCoins, hcoins, hspendable.blockSpentCoins?_of_core
+    (fun i hi => ⟨h.outputs_length_le _ (List.getElem_mem hi), hfresh i hi⟩) hcoins⟩
 
 end BtcLean.Consensus

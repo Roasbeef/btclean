@@ -1515,4 +1515,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.exists_preferredBlockChain
 #assert_axioms BtcLean.Consensus.isPreferredBlockChain_iff
 
+/-! ## Consensus: repeated txids (issue 27) -/
+
+#assert_axioms BtcLean.Tx.outputs_length_le_of_strippedSize
+#assert_axioms BtcLean.Consensus.BlockConnects.outputs_length_le
+
 end Tests.AxiomAudit
