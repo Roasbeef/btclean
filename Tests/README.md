@@ -262,11 +262,11 @@ the 89 transactions it spends from is fetched by txid from esplora
 left over, and checked to hash to the txid the block's own input names, so
 the explorer is not trusted for the coins. Its 91 inputs are 16 P2PKH, 16
 P2SH, 52 P2WPKH, 4 P2WSH and 3 P2TR spends, checked under every consensus
-flag. The block passes (about 12 seconds compiled, on one machine); it fails
-when one P2WPKH coin's amount, one P2TR coin's amount or the public key
-hash in one P2PKH coin's scriptPubKey is changed, and when one coin is
-removed from the set. The
-block has no spend of an output created in the same block.
+flag. The block passes (12 and 26 seconds compiled, in two runs on one
+machine); it fails when one P2WPKH coin's amount, one P2TR coin's amount
+or the public key hash in one P2PKH coin's scriptPubKey is changed, and
+when one coin is removed from the set. The block has no spend of an output
+created in the same block.
 
 This block was chosen over block 481824, the SegWit activation block the
 codec fixture uses, after measuring: block 481824 spends outputs of 4,441
