@@ -958,3 +958,27 @@ while the input value is within `maxMoney`.
 Why it matters: the composed block rule needs the input checks as a fold
 against the running set, separate from the premises that belong to other
 block-level rules.
+
+## Core's block fold without unspendable outputs
+
+`BlockUnspendable.lean` folds `UtxoSet.applyCore` over a block
+(`UtxoSet.applyTxsCore`) and shows that the coins it leaves out never
+change a verdict that also runs the scripts.
+
+Checked claims:
+
+- `UtxoSet.FilteredOf.applyTxs`, `UtxoSet.filteredOf_applyTxs_empty`:
+  Core's fold is the tree's fold with unspendable coins removed, given
+  distinct created outpoints fresh in the running set (the freshness
+  `createsNoUnspent_running_of_createsNoUnspent` supplies).
+- `spentCoins?_filteredOf`: when the tree's set finds a transaction's coins,
+  Core's set finds the same coins, or `scriptCheck` rejects an input with
+  those coins under every flag set.
+
+Tests: `Tests/Unspendable.lean` transcribes the unspendable cases of Core's
+`coins_tests.cpp` simulation, checks the `IsUnspendable` boundaries, and
+runs a block that spends an `OP_RETURN` output.
+
+Why it matters: where Core rejects a block for spending an output it never
+added (`bad-txns-inputs-missingorspent`), the tree's rules reject the same
+block in the script rule, so the two sets give the same block verdicts.

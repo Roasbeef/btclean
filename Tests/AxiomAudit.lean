@@ -252,6 +252,24 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.blockInputsValid_of_foldlM_applyChecked
 #assert_axioms BtcLean.BlockInputsValid.valueOut_le
 
+/-! ## Unspendable outputs -/
+
+#assert_axioms BtcLean.Script.isUnspendable_iff
+#assert_axioms BtcLean.UtxoSet.filteredOf_empty
+#assert_axioms BtcLean.UtxoSet.FilteredOf.lookup_of_spendable
+#assert_axioms BtcLean.UtxoSet.FilteredOf.lookup_of_unspendable
+#assert_axioms BtcLean.UtxoSet.FilteredOf.spend
+#assert_axioms BtcLean.UtxoSet.FilteredOf.apply
+#assert_axioms BtcLean.UtxoSet.FilteredOf.applyTxs
+#assert_axioms BtcLean.UtxoSet.filteredOf_applyTxs_empty
+#assert_axioms BtcLean.Script.Token.read_opReturn
+#assert_axioms BtcLean.Script.eval_of_length_gt
+#assert_axioms BtcLean.Script.eval_opReturn
+#assert_axioms BtcLean.Script.eval_of_isUnspendable
+#assert_axioms BtcLean.Script.verifyScript_of_isUnspendable
+#assert_axioms BtcLean.Script.scriptCheck_of_isUnspendable
+#assert_axioms BtcLean.spentCoins?_filteredOf
+
 /-! ## Serialization -/
 
 #assert_axioms BtcLean.Serialize.encode_injective

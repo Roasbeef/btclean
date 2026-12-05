@@ -67,3 +67,30 @@ Checked claims:
 
 Why it matters: the supply bound in `Consensus/BlockReward.lean` uses these,
 so it does not depend on BIP30, which Core does not enforce at every height.
+
+## Unspendable outputs
+
+`Unspendable.lean` adds Core's action `UtxoSet.applyCore`, which, like
+`CCoinsViewCache::AddCoin` ([Bitcoin Core v28.0, `coins.cpp` line
+72](https://github.com/bitcoin/bitcoin/blob/v28.0/src/coins.cpp#L72)),
+never inserts an output whose scriptPubKey `IsUnspendable()`: nonempty
+with first byte `OP_RETURN`, or longer than 10,000 bytes
+([`script.h` lines
+560–563](https://github.com/bitcoin/bitcoin/blob/v28.0/src/script/script.h#L560-L563)).
+`UtxoSet.apply` is unchanged. `UtxoSet.FilteredOf core tree` says `core`
+is `tree` with the coins of unspendable scriptPubKey removed.
+
+Checked claims:
+
+- `Script.isUnspendable_iff`: the predicate is Core's.
+- `UtxoSet.filteredOf_empty`, `UtxoSet.FilteredOf.spend`,
+  `UtxoSet.FilteredOf.apply`: the relation holds for the empty sets and is
+  preserved by spends and by a transaction whose created outpoints are
+  distinct and fresh after its spends.
+- `UtxoSet.FilteredOf.lookup_of_spendable`,
+  `UtxoSet.FilteredOf.lookup_of_unspendable`: in related sets lookups agree
+  at spendable coins, and Core's set is empty where the tree's coin is
+  unspendable.
+
+Why it matters: the composed block rule can use either set; the script
+layer shows the difference never changes a verdict.

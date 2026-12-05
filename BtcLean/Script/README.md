@@ -639,3 +639,22 @@ every script verdict, so a block model without it accepts blocks Core
 rejects. With the count stated against Core's tokenizer and its block rule
 stated as a `Rule`, the block fold can carry it as one more conjunct.
 [Count](SigOps/Count.lean) · [P2SH](SigOps/PayToScriptHash.lean) · [Witness](SigOps/Witness.lean) · [Transaction cost](SigOps/Transaction.lean) · [Templates](SigOps/Templates.lean) · [Block rules](SigOps/Block.lean) · [Vectors](../../Tests/SigOps.lean) · [Bitcoin Core v28.0 `GetSigOpCount`](https://github.com/bitcoin/bitcoin/blob/v28.0/src/script/script.cpp#L159-L205) · [`GetTransactionSigOpCost`](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L111-L162)
+
+## Spending an unspendable output
+
+`Spend/Unspendable.lean` proves that a spend of a coin whose scriptPubKey
+`IsUnspendable()` fails `scriptCheck` under every flag set. Both cases fail
+while evaluating the scriptPubKey, in `verifyScript`'s first step, before
+the P2SH and witness-program dispatch, so no hypothesis about those
+templates is needed: a script over 10,000 bytes fails the size check, and a
+script beginning with `OP_RETURN` fails on its first opcode.
+
+Checked claims:
+
+- `Token.read_opReturn`, `eval_opReturn`, `eval_of_length_gt`,
+  `eval_of_isUnspendable`: evaluation of an unspendable script fails.
+- `verifyScript_of_isUnspendable`, `scriptCheck_of_isUnspendable`: the
+  spend fails for every flag set, scriptSig and witness.
+
+Why it matters: it is the fact behind Core keeping such outputs out of its
+coin set (`Chainstate/Unspendable.lean`).

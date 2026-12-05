@@ -45,3 +45,4 @@ import Tests.BlockReward
 import Tests.Bip30
 import Tests.BlockSigOpsConnect
 import Tests.BlockInputs
+import Tests.Unspendable
