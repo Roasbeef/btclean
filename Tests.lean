@@ -24,6 +24,7 @@ import Tests.ScriptPolicy
 import Tests.ScriptErrorCodes
 import Tests.SigOps
 import Tests.BlockScripts
+import Tests.BlockScriptsFixture
 import Tests.LeanScript
 import Tests.LeanScriptSurface
 import Tests.LeanScriptMachineSurface
