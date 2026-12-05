@@ -26,9 +26,11 @@ import Perennial.Proof.internal.sync.Link
   `TableRep`. `isOnce` comes from `init_Once`, which consumes the zero-valued
   `Once` and `P` (`bytePointsOnce_init`). Package initialisation is not
   translated, so nothing here produces those two package variables; the
-  theorems take `isOnce` as a precondition (persistent, so a caller can use it
-  for every call), and `bytePointsOnce_init` states what a caller holding the
-  two variables as package initialisation leaves them must give up for it.
+  theorems take `BytePointsOnce` (`isOnce` and Perennial's `isPkgInit` of
+  `sync`, which `Once.Do`'s specification requires) as an in-logic
+  precondition, persistent, so a caller can use it for every call, and
+  `bytePointsOnce_init` states what a caller holding the two variables as
+  package initialisation leaves them must give up for it.
   The value of `s256BytePointsData` before the first call does not matter:
   `loadBytePoints` overwrites it.
 
@@ -43,18 +45,32 @@ import Perennial.Proof.internal.sync.Link
   * `wpFieldZero`: `FieldVal.Zero` stores the zero value.
   * `wpScalarBytes`: `ModNScalar.Bytes` returns the 32-byte big-endian
     encoding of the scalar.
-  * `bytePointsOnce_init`: the zero-valued `s256BytePointsOnce` and
+  * `wpOnceDo`: Perennial's specification of `sync.Once.Do`, linked from
+    its proofs.
+  * `bytePointsOnce_init`: with `sync` initialised, the zero-valued `s256BytePointsOnce` and
     ownership of `s256BytePointsData` give `isOnce` for the two.
   * `wpLoadBytePoints`: `loadBytePoints` leaves `s256BytePointsData` holding
     a table in `TableRep`, read-only.
   * `wpS256BytePoints`: `s256BytePoints()` returns a pointer to a read-only
     table in `TableRep`.
+  * `byte_index`: Go's byte-to-`int` conversion, read as an index, is the
+    byte's value.
   * `partialSum_succ`, `partialSum_full`: the sum of the table entries read
     for the first `i` bytes is `natOfBytes (take i) · 256^(32-i)`, and `k` at
     `i = 32`.
-  * `wpScalarBaseMultNonConst`: `ScalarBaseMultNonConst(k, r)` stores a
+  * `tableEntry_jacRep`: entry `b` of window `i` represents
+    `(b·256^(31-i))⋅G`, entry 0 as the point at infinity.
+  * `wpScalarBaseMultNonConstFast`, `wpScalarBaseMultNonConstPrecompute`,
+    `wpScalarBaseMultNonConst`: `ScalarBaseMultNonConst(k, r)` stores a
     representation of `k⋅G` (the statement of `ScalarBaseMultContract`, with
-    `isOnce` added to the precondition).
+    `BytePointsOnce` added to the precondition).
+
+  Not yet connected: the ECDSA and Schnorr verifiers and the Taproot tweak
+  still use the field `SecpGroup.scalarBaseMult`. Their contracts are closed
+  triples with no precondition that could carry `BytePointsOnce`, so
+  replacing the field needs that resource threaded through the verifier
+  triples and the `scriptcrypto` leaf contracts up to the callers that hold
+  the package state.
 -/
 
 namespace Perennial
@@ -238,6 +254,68 @@ theorem wpScalarBytes (hPB : ScalarPutBytesUncheckedContract GF) (s : Loc)
 
 end
 
+/-! ### The sum of the table entries -/
+
+section pure
+variable [GooseExts]
+
+/-- The scalar the loop of `scalarBaseMultNonConstFast` has added after the
+first `i` of the 32 big-endian bytes `bs`: `natOfBytes (take i bs) · 256^(32-i)`. -/
+def partialSum (bs : List UInt8) (i : Nat) : Nat := natOfBytes (bs.take i) * 256 ^ (32 - i)
+
+omit [GooseExts] in
+/-- Go's conversion of a byte to an `int`, read as a signed index, is the
+byte's value. -/
+theorem byte_index (b : UInt8) : sint.Z (W64 (uint.Z b.toBitVec)) = (b.toNat : Int) := by
+  have hb := b.toNat_lt
+  have h : uint.Z b.toBitVec = (b.toNat : Int) := rfl
+  rw [h]
+  simp only [sint.Z, W64, BitVec.toInt_ofInt]
+  apply Int.bmod_eq_of_le <;> omega
+
+omit [GooseExts] in
+/-- Before the first byte the sum is `0`. -/
+theorem partialSum_zero (bs : List UInt8) : partialSum bs 0 = 0 := by
+  simp [partialSum, natOfBytes]
+
+omit [GooseExts] in
+/-- Byte `i` adds `bs[i]·256^(31-i)` to the sum. -/
+theorem partialSum_succ (bs : List UInt8) {i : Nat} (hi : i < bs.length) (hi32 : i < 32) :
+    partialSum bs (i + 1) = partialSum bs i + bs[i].toNat * 256 ^ (31 - i) := by
+  unfold partialSum
+  rw [List.take_add_one, List.getElem?_eq_getElem hi, Option.toList_some,
+    natOfBytes_append_singleton, show 32 - i = (31 - i) + 1 by omega,
+    show 32 - (i + 1) = 31 - i by omega, pow_succ]
+  ring
+
+omit [GooseExts] in
+/-- After all 32 bytes the sum is the number the bytes denote. -/
+theorem partialSum_full (bs : List UInt8) (h : bs.length = 32) :
+    partialSum bs 32 = natOfBytes bs := by
+  simp [partialSum, List.take_of_length_le (le_of_eq h)]
+
+/-- Entry `b` of window `i` of a table in `TableRep` represents
+`(b·256^(31-i))⋅G`: the point at infinity for `b = 0` (Go's infinity test
+holds of `ZeroEntry`), else through Go's affine form. -/
+theorem tableEntry_jacRep {T : List (GoArray secp256k1.v4.JacobianPoint 256)} (hT : TableRep T)
+    {i b : Nat} (hi : i < 32) (hb : b < 256) :
+    JacRep ((T.getD i (zero_val _)).arr.getD b (zero_val _))
+      (Point.smul (b * 256 ^ (31 - i)) Point.generator) := by
+  obtain ⟨-, hw⟩ := hT
+  obtain ⟨-, h0, hall⟩ := hw i hi
+  rcases Nat.eq_zero_or_pos b with rfl | hb0
+  · obtain ⟨hX, hY, hZ, -⟩ := h0
+    rw [zero_mul, Point.smul_zero]
+    refine ⟨?_, ?_, hZ, Or.inl ⟨?_, ?_⟩⟩
+    · rw [hX]; exact fvNorm_zero.1
+    · rw [hY]; exact fvNorm_zero.1
+    · rw [hX]; exact fvNorm_zero.2
+    · rw [hY]; exact fvNorm_zero.2
+  · rw [← smul_window]
+    exact (hall b hb0 hb).jacRep
+
+end pure
+
 /-! ### The `sync.Once` behind `s256BytePoints` -/
 
 section once
@@ -370,6 +448,191 @@ theorem wpS256BytePoints (A : SecpArith GF) (B : SecpSchnorrArith GF) (G : SecpG
   iframe #
   ipureintro
   exact HT
+
+/-- With the field and group contracts, the aliased `AddNonConst` call, the
+scalar write behind `ModNScalar.Bytes` and `BytePointsOnce`,
+`scalarBaseMultNonConstFast(k, r)` stores a representation of `k⋅G`. -/
+theorem wpScalarBaseMultNonConstFast (A : SecpArith GF) (B : SecpSchnorrArith GF)
+    (G : SecpGroup GF) (hIn : AddNonConstInPlaceContract GF)
+    (hPB : ScalarPutBytesUncheckedContract GF)
+    [FuncUnfold secp256k1.v4.scalarBaseMultNonConstFast []
+      secp256k1.v4.scalarBaseMultNonConstFast.impl]
+    [FuncUnfold secp256k1.v4.s256BytePoints [] secp256k1.v4.s256BytePoints.impl]
+    [FuncUnfold secp256k1.v4.loadBytePoints [] secp256k1.v4.loadBytePoints.impl]
+    [FuncUnfold secp256k1.v4.computeBytePoints [] secp256k1.v4.computeBytePoints.impl]
+    [FuncUnfold secp256k1.v4.computeWindow [] secp256k1.v4.computeWindow.impl]
+    [FuncUnfold secp256k1.v4.windowToAffine [] secp256k1.v4.windowToAffine.impl]
+    [FuncUnfold secp256k1.v4.makeJacobianG [] secp256k1.v4.makeJacobianG.impl]
+    (k r : Loc) (vk : secp256k1.v4.ModNScalar) (J0 : secp256k1.v4.JacobianPoint) (dq : DFrac)
+    (hk : MsValid vk) :
+    {{ (BytePointsOnce GF ∗ k ↦{dq} vk ∗ r ↦ J0 : IProp GF) }}
+      (App (App (Val #(functions secp256k1.v4.scalarBaseMultNonConstFast [])) (Val #k))
+        (Val #r))
+    {{ (J : secp256k1.v4.JacobianPoint), RET #(); k ↦{dq} vk ∗ r ↦ J ∗
+        ⌜JacRep J (Point.smul (msNat vk) Point.generator)⌝ }} := by
+  wp_start as ⟨#HO, Hk, Hr⟩
+  wp_auto
+  wp_apply (wpS256BytePoints A B G) $$ [$HO] as %t %T ⟨#Ht, %HT⟩
+  ihave %Hrn := typedPointsto_not_null _ _ _ $$ Hr
+  iStructNamedPrefix Hr "R"
+  wp_apply (wpFieldZero _ J0.X') $$ [$RX] as RX
+  try wp_auto
+  wp_apply (wpFieldZero _ J0.Y') $$ [$RY] as RY
+  try wp_auto
+  wp_apply (wpFieldZero _ J0.Z') $$ [$RZ] as RZ
+  try wp_auto
+  ihave Hr := jac_combine_dq _ (secp256k1.v4.JacobianPoint.mk (zero_val _) (zero_val _)
+    (zero_val _)) (DFrac.own 1) Hrn $$ [RX RY RZ]
+  · iframe
+  wp_apply (wpScalarBytes hPB k vk dq hk) $$ [$Hk] as Hk
+  try wp_auto
+  set bs := bytesOfNat 32 (msNat vk) with hbs
+  have hbsl : bs.length = 32 := bytesOfNat_length 32 _
+  ihave IH : iprop(∃ (i : w64) (J : secp256k1.v4.JacobianPoint),
+      "i" ∷ i_ptr ↦ i ∗ "Hr" ∷ r ↦ J ∗
+      "%Hi" ∷ ⌜0 ≤ sint.Z i ∧ sint.Z i ≤ 32 ∧
+        JacRep J (Point.smul (partialSum bs (sint.Z i).toNat) Point.generator)⌝)
+      $$ [i Hr]
+  · iexists (W64 0), _
+    iframe
+    ipureintro
+    refine ⟨by decide, by decide, ?_⟩
+    rw [show (sint.Z (W64 0)).toNat = 0 by decide, partialSum_zero, Point.smul_zero]
+    exact ⟨fvNorm_zero.1, fvNorm_zero.1, fvNorm_zero.1, Or.inr fvNorm_zero.2⟩
+  wp_for IH
+  obtain ⟨Hi0, Hi32, HJ⟩ := Hi
+  wp_if_destruct
+  · have hi32 : sint.Z i < 32 := by
+      have : sint.Z (W64 32) = 32 := by decide
+      omega
+    have hidx : 0 ≤ sint.Z i ∧ sint.Z i < 32 := ⟨Hi0, hi32⟩
+    set n := (sint.Z i).toNat with hn
+    have hnl : n < bs.length := by omega
+    simp only [hidx, _root_.and_self, ↓reduceIte]
+    icases array_acc (V := w8) kb_ptr (sint.Z i) (DFrac.own 1) 32 (array.mk 32 (ofU8 bs))
+      (bs[n]).toBitVec Hi0
+      (by simp only [ofU8, List.getElem?_map, ← hn, List.getElem?_eq_getElem hnl, Option.map_some])
+      $$ kb with ⟨Hb, Hbclose⟩
+    try wp_auto
+    simp only [hidx, _root_.and_self, ↓reduceIte]
+    have hlk : (ofU8 bs)[(sint.Z i).toNat]? = some (bs[n]).toBitVec := by
+      simp only [ofU8, List.getElem?_map, ← hn, List.getElem?_eq_getElem hnl, Option.map_some]
+    generalize hbyte : (bs[n]).toBitVec = byte at hlk
+    try wp_auto
+    ihave kb := Hbclose $$ Hb
+    rw [list_set_getElem?_self (ofU8 bs) _ _ hlk]
+    subst hbyte
+    rw [byte_index]
+    set b := (bs[n]).toNat with hbdef
+    have hb : b < 256 := UInt8.toNat_lt _
+    have hbidx : 0 ≤ (b : Int) ∧ (b : Int) < 256 := ⟨by omega, by omega⟩
+    simp only [hbidx, _root_.and_self, ↓reduceIte]
+    obtain ⟨hTl, hTw⟩ := HT
+    obtain ⟨hwl, -, -⟩ := hTw n (by omega)
+    have hTn : T[(sint.Z i).toNat]? = some (T.getD n (zero_val _)) := by
+      rw [List.getD_eq_getElem?_getD, ← hn, List.getElem?_eq_getElem (by omega), Option.getD_some]
+    icases array_acc (V := GoArray secp256k1.v4.JacobianPoint 256) t (sint.Z i) DFrac.discard 32
+      (array.mk 32 T) _ Hi0 hTn $$ Ht with ⟨#Hw, -⟩
+    have hent := tableEntry_jacRep ⟨hTl, hTw⟩ (show n < 32 by omega) hb
+    generalize hW : T.getD n (zero_val _) = W at hwl hent
+    have hwb : W.arr[((b : Int)).toNat]? = some (W.arr.getD b (zero_val _)) := by
+      rw [Int.toNat_natCast, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega),
+        Option.getD_some]
+    icases array_acc (V := secp256k1.v4.JacobianPoint) _ (b : Int) DFrac.discard 256
+      W _ (by omega) hwb $$ Hw with ⟨#He, -⟩
+    try wp_auto
+    have hP := Point.smul_onCurve Point.generator_onCurve (partialSum bs n)
+    have hE := Point.smul_onCurve Point.generator_onCurve (b * 256 ^ (31 - n))
+    wp_apply (hIn r _ J _ _ _ DFrac.discard HJ hent hP hE)
+      $$ [$Hr $He] as %J' ⟨Hr, -, %HJ'⟩
+    try wp_auto
+    wp_for_post
+    iframe
+    iexists i + W64 1, J'
+    iframe
+    ipureintro
+    have hi1 : (sint.Z (i + W64 1)).toNat = n + 1 := by rw [hn]; word
+    refine ⟨by word, by word, ?_⟩
+    rw [hi1, partialSum_succ bs hnl (by omega), Point.smul_add Point.generator_onCurve]
+    exact HJ'
+  · have hi32 : sint.Z i = 32 := by
+      have : sint.Z (W64 32) = 32 := by decide
+      omega
+    try wp_auto
+    iapply HΦ
+    iframe
+    ipureintro
+    have hlt : msNat vk < 256 ^ 32 := lt_trans hk.2 (by unfold groupOrder; norm_num)
+    rw [hi32, show (32 : Int).toNat = 32 from rfl, partialSum_full bs hbsl, hbs,
+      natOfBytes_bytesOfNat hlt] at HJ
+    exact HJ
+
+/-- `scalarBaseMultNonConst(k, r)` of `curve_precompute.go`, the file the
+normal build (no `tinygo` tag) compiles, stores a representation of `k⋅G`:
+it calls `scalarBaseMultNonConstFast`. -/
+theorem wpScalarBaseMultNonConstPrecompute (A : SecpArith GF) (B : SecpSchnorrArith GF)
+    (G : SecpGroup GF) (hIn : AddNonConstInPlaceContract GF)
+    (hPB : ScalarPutBytesUncheckedContract GF)
+    [FuncUnfold secp256k1.v4.scalarBaseMultNonConst [] secp256k1.v4.scalarBaseMultNonConst.impl]
+    [FuncUnfold secp256k1.v4.scalarBaseMultNonConstFast []
+      secp256k1.v4.scalarBaseMultNonConstFast.impl]
+    [FuncUnfold secp256k1.v4.s256BytePoints [] secp256k1.v4.s256BytePoints.impl]
+    [FuncUnfold secp256k1.v4.loadBytePoints [] secp256k1.v4.loadBytePoints.impl]
+    [FuncUnfold secp256k1.v4.computeBytePoints [] secp256k1.v4.computeBytePoints.impl]
+    [FuncUnfold secp256k1.v4.computeWindow [] secp256k1.v4.computeWindow.impl]
+    [FuncUnfold secp256k1.v4.windowToAffine [] secp256k1.v4.windowToAffine.impl]
+    [FuncUnfold secp256k1.v4.makeJacobianG [] secp256k1.v4.makeJacobianG.impl]
+    (k r : Loc) (vk : secp256k1.v4.ModNScalar) (J0 : secp256k1.v4.JacobianPoint) (dq : DFrac)
+    (hk : MsValid vk) :
+    {{ (BytePointsOnce GF ∗ k ↦{dq} vk ∗ r ↦ J0 : IProp GF) }}
+      (App (App (Val #(functions secp256k1.v4.scalarBaseMultNonConst [])) (Val #k)) (Val #r))
+    {{ (J : secp256k1.v4.JacobianPoint), RET #(); k ↦{dq} vk ∗ r ↦ J ∗
+        ⌜JacRep J (Point.smul (msNat vk) Point.generator)⌝ }} := by
+  wp_start as ⟨#HO, Hk, Hr⟩
+  wp_auto
+  wp_apply (wpScalarBaseMultNonConstFast A B G hIn hPB k r vk J0 dq hk) $$ [$HO $Hk $Hr]
+    as %J ⟨Hk, Hr, %HJ⟩
+  try wp_auto
+  iapply HΦ
+  iframe
+  ipureintro
+  exact HJ
+
+/-- **`ScalarBaseMultNonConst` computes `k⋅G`.** With the field contracts of
+`SecpArith` and `SecpSchnorrArith`, `AddNonConstContract` (in `SecpGroup`),
+the aliased `AddNonConst` call, the scalar write behind `ModNScalar.Bytes`, the
+translated bodies, and the package state `BytePointsOnce`,
+`ScalarBaseMultNonConst(k, r)` for a scalar below `n` stores in `r` a
+representation of `k⋅G` and leaves `k` unchanged: the statement of
+`ScalarBaseMultContract` with `BytePointsOnce` added to the precondition. -/
+theorem wpScalarBaseMultNonConst (A : SecpArith GF) (B : SecpSchnorrArith GF)
+    (G : SecpGroup GF) (hIn : AddNonConstInPlaceContract GF)
+    (hPB : ScalarPutBytesUncheckedContract GF)
+    [FuncUnfold secp256k1.v4.ScalarBaseMultNonConst [] secp256k1.v4.ScalarBaseMultNonConst.impl]
+    [FuncUnfold secp256k1.v4.scalarBaseMultNonConst [] secp256k1.v4.scalarBaseMultNonConst.impl]
+    [FuncUnfold secp256k1.v4.scalarBaseMultNonConstFast []
+      secp256k1.v4.scalarBaseMultNonConstFast.impl]
+    [FuncUnfold secp256k1.v4.s256BytePoints [] secp256k1.v4.s256BytePoints.impl]
+    [FuncUnfold secp256k1.v4.loadBytePoints [] secp256k1.v4.loadBytePoints.impl]
+    [FuncUnfold secp256k1.v4.computeBytePoints [] secp256k1.v4.computeBytePoints.impl]
+    [FuncUnfold secp256k1.v4.computeWindow [] secp256k1.v4.computeWindow.impl]
+    [FuncUnfold secp256k1.v4.windowToAffine [] secp256k1.v4.windowToAffine.impl]
+    [FuncUnfold secp256k1.v4.makeJacobianG [] secp256k1.v4.makeJacobianG.impl]
+    (k r : Loc) (vk : secp256k1.v4.ModNScalar) (J0 : secp256k1.v4.JacobianPoint) (dq : DFrac)
+    (hk : MsValid vk) :
+    {{ (BytePointsOnce GF ∗ k ↦{dq} vk ∗ r ↦ J0 : IProp GF) }}
+      (App (App (Val #(functions secp256k1.v4.ScalarBaseMultNonConst [])) (Val #k)) (Val #r))
+    {{ (J : secp256k1.v4.JacobianPoint), RET #(); k ↦{dq} vk ∗ r ↦ J ∗
+        ⌜JacRep J (Point.smul (msNat vk) Point.generator)⌝ }} := by
+  wp_start as ⟨#HO, Hk, Hr⟩
+  wp_auto
+  wp_apply (wpScalarBaseMultNonConstPrecompute A B G hIn hPB k r vk J0 dq hk) $$ [$HO $Hk $Hr]
+    as %J ⟨Hk, Hr, %HJ⟩
+  try wp_auto
+  iapply HΦ
+  iframe
+  ipureintro
+  exact HJ
 
 end once
 
