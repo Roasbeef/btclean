@@ -38,4 +38,5 @@ import Tests.LeanScriptMachine
 import Tests.ChainParams
 import Tests.CoinbaseHeight
 import Tests.BlockFinality
+import Tests.SequenceLocks
 import Tests.BlockSubsidy

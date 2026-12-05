@@ -152,6 +152,7 @@ import BtcLean.Consensus.ChainParams
 import BtcLean.Consensus.CoinbaseHeight
 import BtcLean.Consensus.BlockFinality
 import BtcLean.Consensus.Ancestor
+import BtcLean.Consensus.SequenceLocks
 import BtcLean.Consensus.BlockSubsidy
 import BtcLean.Consensus.Pow.Compact
 import BtcLean.Consensus.Pow.Params

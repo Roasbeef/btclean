@@ -168,6 +168,26 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.blockFinalityRule_holds_iff_finalityRules
 #assert_axioms BtcLean.Consensus.blockFinalityRule_not_holds_of_single_input
 
+/-! ## Ancestors and BIP68 sequence locks -/
+
+#assert_axioms BtcLean.Consensus.ancestorHeaders_parent
+#assert_axioms BtcLean.Consensus.ancestorHeaders_length
+#assert_axioms BtcLean.Consensus.ancestorHeaders_append
+#assert_axioms BtcLean.Consensus.ancestorMedianTimePast_append
+#assert_axioms BtcLean.Consensus.calculateSequenceLocks_of_not_enforced
+#assert_axioms BtcLean.Consensus.evaluateSequenceLocks_noLock
+#assert_axioms BtcLean.Consensus.evaluateSequenceLocks_mono
+#assert_axioms BtcLean.Consensus.sequenceLocks_of_not_enforced
+#assert_axioms BtcLean.Consensus.sequenceLocks_of_disabled
+#assert_axioms BtcLean.Consensus.sequenceLockStep_lt_iff
+#assert_axioms BtcLean.Consensus.foldl_sequenceLockStep_lt_iff
+#assert_axioms BtcLean.Consensus.sequenceLocks_iff
+#assert_axioms BtcLean.Consensus.sequenceLocks_heightLock_iff
+#assert_axioms BtcLean.Consensus.sequenceLocks_of_append
+#assert_axioms BtcLean.Consensus.spentCoinsAligned_of_blockSpentCoins?
+#assert_axioms BtcLean.Consensus.sequenceLocksRule
+#assert_axioms BtcLean.Consensus.sequenceLocksRule_holds_of_lt
+
 /-! ## Serialization -/
 
 #assert_axioms BtcLean.Serialize.encode_injective

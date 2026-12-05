@@ -663,3 +663,78 @@ transaction, including the coinbase, which no per-transaction premise in
 the tree covered. Under the header timestamp rule the existing
 per-transaction bundle and Core's block check are the same requirement, so
 the composed block rule can use either.
+
+## Ancestors by height
+
+`Ancestor.lean` gives `CBlockIndex::GetAncestor(height)` ([Bitcoin Core
+v28.0, `chain.h` lines
+324–325](https://github.com/bitcoin/bitcoin/blob/v28.0/src/chain.h#L324-L325))
+over the tip-first list of a block's previous headers. Genesis has height 0,
+so for a list that starts at genesis the list of a block at `height` has
+`height` headers. `ancestorHeaders height previous a` drops the first
+`height - 1 - a` headers, leaving the ancestor at `a` and its own
+ancestors, and `ancestorMedianTimePast` is that list's median time past.
+The lookup is total: for `a` at least `height` it returns the whole list,
+a case BIP68 never reaches because a spent coin is never above the block
+spending it.
+
+Checked claims:
+
+- `ancestorHeaders_parent`: the ancestor at `height - 1` is the parent.
+- `ancestorHeaders_length`: with `height` previous headers, the list of an
+  ancestor at `a < height` has `a + 1` headers.
+- `ancestorHeaders_append`, `ancestorMedianTimePast_append`: more headers
+  on top, with the height raised by their number, do not change the list or
+  the median time past of an ancestor below the old height.
+
+Why it matters: BIP68 time locks, the BIP34 hash check and the difficulty
+retarget all read an ancestor at a given height, and this states once what
+that ancestor is in the list representation.
+
+## BIP68 sequence locks
+
+`SequenceLocks.lean` transcribes `CalculateSequenceLocks`,
+`EvaluateSequenceLocks` and `SequenceLocks` ([Bitcoin Core v28.0,
+`tx_verify.cpp` lines
+39–110](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L39-L110))
+and states their use in `ConnectBlock` ([`validation.cpp` lines 2581–2585
+and
+2638–2646](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2581-L2646))
+as a `Rule` over a height, the previous headers, the block, and one coin
+list per transaction. Locks are enforced from the CSV height on for
+transactions of version at least 2, compared unsigned since v28.0's
+`version` is a `uint32_t`. Inputs with the disable bit are skipped; a type
+bit gives a time lock from the median time past of the ancestor below the
+coin's block, and otherwise a height lock from the coin's height. The lock
+pair is an `Int × Int` starting at `(-1, -1)`, as in Core. The coinbase is
+skipped, and the coin lists must be aligned with the transactions, which
+the lists `UtxoSet.blockSpentCoins?` computes always are.
+
+Checked claims:
+
+- `calculateSequenceLocks_of_not_enforced`, `sequenceLocks_of_not_enforced`,
+  `sequenceLocksRule_holds_of_lt`: without the flag, with a version below 2,
+  or below the CSV height, nothing is enforced.
+- `sequenceLocks_of_disabled`: a transaction whose inputs all have the
+  disable bit set passes.
+- `sequenceLocks_iff`, `sequenceLocks_heightLock_iff`: when enforced, a
+  transaction passes exactly when every height lock satisfies coin height
+  plus lock at most the block's height and every time lock satisfies
+  ancestor median time past plus lock seconds at most the parent's median
+  time past.
+- `evaluateSequenceLocks_mono`, `sequenceLocks_of_append`: a satisfied lock
+  stays satisfied at larger heights and median times past, and so on top of
+  more headers that satisfy the timestamp rule.
+- `spentCoinsAligned_of_blockSpentCoins?`: the coins `blockSpentCoins?`
+  computes are aligned with the block's transactions.
+
+Tests: `Tests/SequenceLocks.lean` transcribes the relative-lock checks of
+Core's `CreateNewBlock_validity` (`src/test/miner_tests.cpp` lines
+421–506) on a hand-built chain, including the median-time-past adjustment
+of lines 459–470, and runs the block rule on a block whose coins come from
+`blockSpentCoins?`, with a coin created earlier in the same block.
+
+Why it matters: this is the last `bad-txns-nonfinal` check of block
+acceptance, and the one relative lock times (payment channels, CSV scripts)
+depend on. The monotonicity theorem is the property such protocols rely
+on: once a relative lock has matured, a longer chain does not undo it.
