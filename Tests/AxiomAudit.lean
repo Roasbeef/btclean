@@ -157,6 +157,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.sum_blockSubsidy_mainnet
 #assert_axioms BtcLean.Consensus.sum_blockSubsidy_mainnet_lt_maxMoney
 
+/-! ## Block finality -/
+
+#assert_axioms BtcLean.TxBody.isFinal_iff_lockTimeSatisfied
+#assert_axioms BtcLean.TxBody.isFinal_of_single_input_iff
+#assert_axioms BtcLean.Consensus.lockTimeCutoff_eq_timeFor
+#assert_axioms BtcLean.Consensus.blockFinalityRule
+#assert_axioms BtcLean.Consensus.blockFinalityRule_holds_iff
+#assert_axioms BtcLean.Consensus.blockFinalityRule_holds_of_finalityRules
+#assert_axioms BtcLean.Consensus.blockFinalityRule_holds_iff_finalityRules
+#assert_axioms BtcLean.Consensus.blockFinalityRule_not_holds_of_single_input
+
 /-! ## Serialization -/
 
 #assert_axioms BtcLean.Serialize.encode_injective
