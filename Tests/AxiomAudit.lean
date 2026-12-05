@@ -149,6 +149,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.coinbaseHeightRule
 #assert_axioms BtcLean.Consensus.coinbaseHeightRule_holds_of_lt
 #assert_axioms BtcLean.Consensus.coinbaseHeightRule_holds_iff
+#assert_axioms BtcLean.Consensus.blockSubsidy_of_lt
+#assert_axioms BtcLean.Consensus.blockSubsidy_antitone
+#assert_axioms BtcLean.Consensus.blockSubsidy_le_initial
+#assert_axioms BtcLean.Consensus.blockSubsidy_eq_zero_of_le
+#assert_axioms BtcLean.Consensus.blockSubsidy_mainnet_eq_zero_iff
+#assert_axioms BtcLean.Consensus.sum_blockSubsidy_mainnet
+#assert_axioms BtcLean.Consensus.sum_blockSubsidy_mainnet_lt_maxMoney
 
 /-! ## Serialization -/
 

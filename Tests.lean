@@ -34,3 +34,4 @@ import Tests.ExtInterpreter
 import Tests.LeanScriptMachine
 import Tests.ChainParams
 import Tests.CoinbaseHeight
+import Tests.BlockSubsidy

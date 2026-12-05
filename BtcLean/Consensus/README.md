@@ -421,3 +421,36 @@ BIP30 check from the BIP34 height up to 1,983,702; the upper limit exists
 because some blocks before BIP34 have scriptSigs that begin with the prefix
 of a later height ([`validation.cpp` lines
 2507–2533](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2507-L2533)).
+
+## Block subsidy
+
+`BlockSubsidy.lean` transcribes `GetBlockSubsidy` ([Bitcoin Core v28.0,
+`validation.cpp` lines
+1919–1930](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L1919-L1930)):
+`50 * COIN` shifted right by `height / interval`, and zero from 64 halvings
+on. The `bad-cb-amount` rule that compares the coinbase's outputs with the
+subsidy plus fees is not stated here, since the fee sum needs the coins the
+block spends.
+
+Checked claims:
+
+- `blockSubsidy_of_lt`: below 64 halvings the subsidy is `50 * coin` divided
+  by two to the number of halvings.
+- `blockSubsidy_antitone`, `blockSubsidy_le_initial`: the subsidy never
+  increases with height and is at most 50 bitcoin.
+- `blockSubsidy_eq_zero_of_le`: for a positive interval the subsidy is zero
+  from height `64 * interval`.
+- `blockSubsidy_mainnet_eq_zero_iff`: on mainnet the subsidy is zero exactly
+  from height 6,930,000, after 33 halvings, since 50 bitcoin is below 2^33
+  satoshis.
+- `sum_blockSubsidy_mainnet`, `sum_blockSubsidy_mainnet_lt_maxMoney`: the
+  mainnet subsidies of all heights sum to 2,099,999,997,690,000 satoshis,
+  below `maxMoney`.
+
+Tests: `Tests/BlockSubsidy.lean` transcribes Core's `block_subsidy_test` and
+`subsidy_limit_test` (`src/test/validation_tests.cpp` lines 24–67) and checks
+the mainnet subsidy around the first four halvings.
+
+Why it matters: the coinbase amount rule caps each block's new coins by this
+function, and the sum theorem is the supply bound that rule implies once
+fees are shown to move existing coins only.
