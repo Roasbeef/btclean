@@ -344,3 +344,34 @@ Why it matters: the script rule can now be stated over (UTXO set, block),
 which the [script layer](../Script/README.md#the-script-rule-of-a-block)
 does with `connectBlockScriptsUtxoRule`, instead of over coin lists supplied
 from outside.
+fixes its form and the pairing of transactions with coin lists. The coin
+lists themselves, derived from the UTXO fold, remain to be done (issue #22).
+
+## Chain parameters
+
+`ChainParams.lean` collects the consensus parameters block acceptance reads
+that no other module owns, with Bitcoin Core v28.0's mainnet values
+([`kernel/chainparams.cpp` lines
+87–138](https://github.com/bitcoin/bitcoin/blob/v28.0/src/kernel/chainparams.cpp#L87-L138)):
+the genesis block, the subsidy halving interval (210,000), the BIP34 height
+(227,931) and hash, the two blocks `IsBIP30Repeat` exempts (91,842 and
+91,880, [`validation.cpp` lines
+6304–6308](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L6304-L6308)),
+`BIP34_IMPLIES_BIP30_LIMIT` (1,983,702, [`validation.cpp` line
+2533](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2533)),
+and the existing `ScriptFlagParams` as one field, so the script deployment
+heights are stated once. Proof-of-work parameters are not part of it. The
+genesis block is built field by field from the arguments Core passes to
+`CreateGenesisBlock`; `Tests/ChainParams.lean` checks that it encodes to the
+genesis bytes in `Tests/GoldenVectors.lean`.
+
+Checked claims:
+
+- `ChainParams.mainnetGenesis_hash`: the genesis header hashes to Core's
+  asserted `hashGenesisBlock`, checked by the kernel.
+- `ChainParams.mainnetGenesis_merkleRoot`: the genesis merkle root field is
+  the txid of the genesis coinbase, checked by the kernel.
+
+Why it matters: the composed block rule takes its heights, its genesis state
+and its BIP30 exceptions from one record, and the genesis block it starts
+from is tied by proof to the hash every node agrees on.

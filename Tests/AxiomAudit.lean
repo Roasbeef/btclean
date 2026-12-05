@@ -134,6 +134,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.HeaderContext.finalityRules_holds_txContext_iff
 #assert_axioms BtcLean.Consensus.LockTime.past_medianTimePast_of_timestampsAfterMedian
 
+/-! ## Chain parameters, BIP34 and the block subsidy -/
+
+#assert_axioms BtcLean.Consensus.ChainParams.mainnetGenesis_hash
+#assert_axioms BtcLean.Consensus.ChainParams.mainnetGenesis_merkleRoot
+
 /-! ## Serialization -/
 
 #assert_axioms BtcLean.Serialize.encode_injective
