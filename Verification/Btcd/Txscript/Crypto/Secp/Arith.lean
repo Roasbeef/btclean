@@ -34,8 +34,17 @@ import Txscript.Crypto.Secp.Repr
     the Lean rule's `Point.smul` and `Point.add`.
 
   Receivers and arguments are distinct locations, as at every call site the
-  protocol proofs reach; aliasing calls (`f.Mul(val)`, `AddNonConst(q, p, q)`)
-  are not covered.
+  protocol proofs reach; aliasing calls (`f.Mul(val)`) are not covered, except
+  one: `AddNonConstInPlaceContract` states `AddNonConst(r, p2, r)`, the call
+  `scalarBaseMultNonConstFast` makes. It is a strengthened assumption about
+  `AddNonConst`, not a proof of it: every helper it dispatches to
+  (`addZ1AndZ2EqualsOne`, `addZ1EqualsZ2`, `addZ2EqualsOne`, `addGeneric`,
+  and through them `DoubleNonConst`) reads each coordinate of `p1` before it
+  writes the same coordinate of `result`, and dcrd's `EquivalentNonConst`
+  makes the same aliased call. `ScalarPutBytesUncheckedContract`, the scalar
+  write `ModNScalar.Bytes` calls, is stated here for the same proof
+  (`BaseMult.lean`). Neither is a field of `SecpArith` or `SecpGroup` yet;
+  `wpScalarBaseMultNonConst` takes them as arguments.
 -/
 
 namespace Perennial
@@ -244,6 +253,16 @@ def ScalarPutBytesContract : Prop :=
         (Val #b))
     {{ RET #(); s ↦{dq} v ∗ b ↦ (array.mk 32 (ofU8 (bytesOfNat 32 (msNat v))) : GoArray w8 32) }}
 
+/-- `s.PutBytesUnchecked(b)` for a slice of at least 32 bytes writes the 32-byte
+big-endian encoding of the scalar to the slice's first 32 bytes. -/
+def ScalarPutBytesUncheckedContract : Prop :=
+  ∀ (s : Loc) (sl : GoSlice) (v : secp256k1.v4.ModNScalar) (bs : List w8) (dq : DFrac),
+    MsValid v → 32 ≤ bs.length →
+    {{ (s ↦{dq} v ∗ sl ↦* bs : IProp GF) }}
+      (App (Val #(methods (go.GoType.PointerType secp256k1.v4.ModNScalar.ty)
+        go!"PutBytesUnchecked" #s)) (Val #sl))
+    {{ RET #(); s ↦{dq} v ∗ sl ↦* (ofU8 (bytesOfNat 32 (msNat v)) ++ bs.drop 32) }}
+
 /-! ### Jacobian points -/
 
 /-- `ScalarBaseMultNonConst(k, result)` stores a representation of `k⋅G`. -/
@@ -276,6 +295,17 @@ def AddNonConstContract : Prop :=
       (App (App (App (Val #(functions secp256k1.v4.AddNonConst [])) (Val #p₁)) (Val #p₂))
         (Val #r))
     {{ (J : secp256k1.v4.JacobianPoint), RET #(); p₁ ↦{dq₁} J₁ ∗ p₂ ↦{dq₂} J₂ ∗ r ↦ J ∗
+        ⌜JacRep J (Point.add P₁ P₂)⌝ }}
+
+/-- `AddNonConst(r, p2, r)`, with the result aliasing the first argument, for
+two points on the curve, stores a representation of their sum in `r`. -/
+def AddNonConstInPlaceContract : Prop :=
+  ∀ (r p₂ : Loc) (J₁ J₂ : secp256k1.v4.JacobianPoint) (P₁ P₂ : Point) (dq₂ : DFrac),
+    JacRep J₁ P₁ → JacRep J₂ P₂ → P₁.OnCurve → P₂.OnCurve →
+    {{ (r ↦ J₁ ∗ p₂ ↦{dq₂} J₂ : IProp GF) }}
+      (App (App (App (Val #(functions secp256k1.v4.AddNonConst [])) (Val #r)) (Val #p₂))
+        (Val #r))
+    {{ (J : secp256k1.v4.JacobianPoint), RET #(); r ↦ J ∗ p₂ ↦{dq₂} J₂ ∗
         ⌜JacRep J (Point.add P₁ P₂)⌝ }}
 
 /-! ### Public keys -/
