@@ -210,6 +210,24 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.sum_blockSubsidy_mainnet_le
 #assert_axioms BtcLean.UtxoSet.totalValue_applyBlocks_mainnet_lt_maxMoney
 
+/-! ## BIP30 -/
+
+#assert_axioms BtcLean.Consensus.instDecidableCreatesNoUnspent
+#assert_axioms BtcLean.Consensus.bip30Rule
+#assert_axioms BtcLean.Consensus.bip30Rule_holds_iff
+#assert_axioms BtcLean.Consensus.bip30Enforced_iff
+#assert_axioms BtcLean.Consensus.bip30Rule_holds_of_not_enforced
+#assert_axioms BtcLean.Consensus.ancestorHash?_eq_none
+#assert_axioms BtcLean.Consensus.mainnet_bip30Enforced_of_le_bip34Height
+#assert_axioms BtcLean.Consensus.mainnet_bip30Enforced_of_limit_le
+#assert_axioms BtcLean.Consensus.mainnet_not_bip30Enforced_of_ancestor
+#assert_axioms BtcLean.Consensus.mainnet_not_bip30Enforced_of_repeat
+#assert_axioms BtcLean.UtxoSet.mem_applyTxs
+#assert_axioms BtcLean.Consensus.createsNoUnspent_running_of_createsNoUnspent
+#assert_axioms BtcLean.Consensus.not_createsNoUnspent_of_mem
+#assert_axioms BtcLean.Consensus.spend_then_recreate
+#assert_axioms BtcLean.Consensus.overwrite_source
+
 /-! ## Serialization -/
 
 #assert_axioms BtcLean.Serialize.encode_injective

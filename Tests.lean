@@ -42,3 +42,4 @@ import Tests.BlockFinality
 import Tests.SequenceLocks
 import Tests.BlockSubsidy
 import Tests.BlockReward
+import Tests.Bip30

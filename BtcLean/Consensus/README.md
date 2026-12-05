@@ -828,3 +828,55 @@ exercises the fee arithmetic and not the input rules.
 Why it matters: this is the monetary rule of a block, and the supply bound
 is the statement that no chain the rules accept holds more than the sum of
 the subsidies.
+
+## BIP30
+
+`Bip30.lean` transcribes `ConnectBlock`'s BIP30 check ([Bitcoin Core v28.0,
+`validation.cpp` lines
+2505–2577](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2505-L2577))
+as `bip30Rule`, over (previous headers tip-first, set before the block,
+block). The check is enforced unless the block is one of the two
+`IsBIP30Repeat` blocks or its chain has `BIP34Hash` at the BIP34 height,
+and it is enforced again from `BIP34_IMPLIES_BIP30_LIMIT` (1,983,702) on.
+When enforced, no output of any transaction of the block, the coinbase
+included, may be keyed by an outpoint of the set before the block
+(`bad-txns-BIP30`).
+
+The existing `Tx.Admissible.creates_do_not_overwrite` is unchanged. It
+differs from the block rule in four ways: it covers non-coinbase
+transactions only, reads the running set, applies at every height, and has
+no exceptions. The block rule with distinct txids implies it for every
+transaction; the converse fails for a coinbase recreating an unspent output
+and for a transaction that spends an unspent output a later transaction of
+the block recreates. Where Core does not check BIP30, a non-coinbase
+overwrite makes Core's `AddCoin` throw, while the Lean fold replaces the
+coin; `overwrite_source` shows such an overwrite needs a repeated txid.
+
+Checked claims:
+
+- `bip30Rule_holds_iff`, `bip30Enforced_iff`,
+  `bip30Rule_holds_of_not_enforced`: the rule and when it is enforced.
+- `mainnet_bip30Enforced_of_le_bip34Height`,
+  `mainnet_bip30Enforced_of_limit_le`,
+  `mainnet_not_bip30Enforced_of_ancestor`,
+  `mainnet_not_bip30Enforced_of_repeat`: the mainnet cases.
+- `UtxoSet.mem_applyTxs`: an outpoint after a list of transactions was in
+  the set before or is created by one of them.
+- `createsNoUnspent_running_of_createsNoUnspent`: the block rule and
+  distinct txids give the per-transaction condition for every transaction.
+- `not_createsNoUnspent_of_mem`, `spend_then_recreate`: the two cases where
+  the per-transaction condition holds and the block rule fails.
+- `overwrite_source`: an overwrite in the running set comes from a coin in
+  the set before the block with the same txid, or from an earlier
+  transaction of the block with an equal body or a double-SHA-256 collision.
+
+Tests: `Tests/Bip30.lean` runs a repeated coinbase through the enforced
+case, the repeat exception (with a repeat list naming the hand-built block),
+the BIP34 skip window and the limit, and the spend-then-recreate block. The
+mainnet duplicate-coinbase blocks 91,722, 91,812, 91,842 and 91,880 are not
+in the tree, so the mainnet repeat exception is checked by theorem only.
+
+Why it matters: BIP30 keeps an unspent output from being replaced by a
+transaction with the same txid, which would make the first output
+unspendable; the composed block rule needs Core's exact enforcement schedule,
+not the height-free per-transaction condition.
