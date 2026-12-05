@@ -62,20 +62,24 @@ def getOpLength : List UInt8 → Option Nat
     else if op = 0x4e then push 4
     else some 1
 
+/-- The inner `while` of Core's `FindAndDelete`: drop `pattern` from the front
+of `s` as long as it is a prefix, at most `n` times. -/
+def skipPattern (pattern : List UInt8) : Nat → List UInt8 → List UInt8
+  | 0, s => s
+  | n + 1, s =>
+    if pattern ≠ [] ∧ pattern <+: s then skipPattern pattern n (s.drop pattern.length) else s
+
 /-- Core's `FindAndDelete` loop, from position `pc` with `pc2` the start of
 the pending copy: copy `[pc2, pc)`, skip every occurrence of `pattern` at
 `pc`, then read the next operation; when the read fails, copy the rest from
 `pc2`. `fuel` bounds the operations read. -/
 def findAndDeleteLoop (pattern : List UInt8) :
     Nat → List UInt8 → List UInt8 → List UInt8 → List UInt8
-  | 0, _, pending, _ => pending
+  | 0, _, pending, result => result ++ pending
   | fuel + 1, script, pending, result =>
     -- `pending` is `[pc2, end)` and `script` is `[pc, end)`; copy `[pc2, pc)`.
     let result := result ++ pending.take (pending.length - script.length)
-    let rec skip : Nat → List UInt8 → List UInt8
-      | 0, s => s
-      | n + 1, s => if pattern ≠ [] ∧ pattern <+: s then skip n (s.drop pattern.length) else s
-    let script := skip script.length script
+    let script := skipPattern pattern script.length script
     match getOpLength script with
     | none => result ++ script
     | some n => findAndDeleteLoop pattern fuel (script.drop n) script result
