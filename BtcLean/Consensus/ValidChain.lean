@@ -239,6 +239,63 @@ theorem ValidChain.blockChainWork_lt {pow : PowParams} {params : ChainParams}
   rw [hheaders, hrest]
   exact hv.chainWork_lt_cons
 
+/-! ## The coin set of a valid block chain -/
+
+/-- After any list of blocks from a state whose coin set holds only spendable
+coins, the coin set still holds only spendable coins. From
+`ChainState.genesis` this covers the state after every valid block chain. -/
+theorem ChainState.filteredOf_successors :
+    ∀ {s : ChainState} (blocks : List Block), UtxoSet.FilteredOf s.utxos s.utxos →
+      UtxoSet.FilteredOf (s.successors blocks).utxos (s.successors blocks).utxos
+  | _, [], h => h
+  | s, b :: blocks, h => ChainState.filteredOf_successors (s := s.successor b) blocks
+    (ChainState.filteredOf_successor h b)
+
+/-- After blocks that connect onto `s`, the total value of the coin set is at
+most its total before them plus the subsidies of the heights `s.height` to
+`s.height + n - 1`, for `n` blocks. -/
+theorem BlocksConnect.totalValue_successors_le {pow : PowParams}
+    {params : ChainParams} :
+    ∀ {s : ChainState} {blocks : List Block}, BlocksConnect pow params s blocks →
+      (s.successors blocks).utxos.totalValue
+        ≤ s.utxos.totalValue + ∑ k ∈ Finset.range blocks.length,
+          blockSubsidy params.subsidyHalvingInterval (s.height + k)
+  | _, [], _ => by simp [ChainState.successors]
+  | s, b :: blocks, ⟨hconnects, hrest⟩ => by
+    have hone := hconnects.totalValue_successor_le
+    have ih := BlocksConnect.totalValue_successors_le hrest
+    rw [ChainState.height_successor] at ih
+    change ((s.successor b).successors blocks).utxos.totalValue ≤ _
+    rw [List.length_cons, Finset.sum_range_succ']
+    simp only [Nat.add_zero]
+    have hshift : ∑ k ∈ Finset.range blocks.length,
+        blockSubsidy params.subsidyHalvingInterval (s.height + (k + 1))
+        = ∑ k ∈ Finset.range blocks.length,
+          blockSubsidy params.subsidyHalvingInterval (s.height + 1 + k) :=
+      Finset.sum_congr rfl fun k _ => by rw [Nat.add_assoc, Nat.add_comm k 1]
+    rw [hshift]
+    omega
+
+/-- On mainnet, the total value of the coin set after the blocks of any valid
+block chain is at most 2,099,999,997,690,000 satoshis, and so below
+`maxMoney`. -/
+theorem ValidChain.totalValue_mainnet_lt_maxMoney {pow : PowParams} {genesis : Block}
+    {blocks : List Block} (h : ValidChain pow ChainParams.mainnet (genesis :: blocks)) :
+    ((ChainState.genesis ChainParams.mainnet).successors blocks).utxos.totalValue
+        ≤ 2_099_999_997_690_000 ∧
+      ((ChainState.genesis ChainParams.mainnet).successors blocks).utxos.totalValue
+        < maxMoney := by
+  have hbound := h.2.totalValue_successors_le
+  have hempty : (ChainState.genesis ChainParams.mainnet).utxos.totalValue = 0 := rfl
+  have hheight : (ChainState.genesis ChainParams.mainnet).height = 1 := rfl
+  rw [hempty, hheight] at hbound
+  have hsplit := Finset.sum_range_add
+    (blockSubsidy ChainParams.mainnet.subsidyHalvingInterval) 1 blocks.length
+  have htotal := sum_blockSubsidy_mainnet_le (1 + blocks.length)
+  have hmax : (2_099_999_997_690_000 : Nat) < maxMoney := by
+    rw [maxMoney]; norm_num
+  omega
+
 /-! ## Fork choice -/
 
 /-- `chain` is a candidate, it is a valid block chain, and no valid block
