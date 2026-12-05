@@ -259,7 +259,8 @@ statement of what stands.
   SegWit forms, with verified serialization in both directions and proofs that
   transaction ids are binding commitments to the transaction.
 - [`Block/`](BtcLean/Block/README.md): Every byte of a block parses
-  through a verified codec (checked against real mainnet blocks), block
+  through a verified codec (checked against real mainnet blocks), a block's
+  size and weight are measured from those same bytes, block
   hashes are proved binding, the coinbase's SegWit witness commitment
   provably binds every witness in the block, and a chain's tip hash provably
   commits to the entire history behind it.
@@ -277,16 +278,16 @@ statement of what stands.
   are not consensus; the consensus rule is unchanged.
 - [`Chainstate/`](BtcLean/Chainstate/README.md): The set of spendable
   coins and the single action every transaction performs on it, with the
-  accounting identity the supply-limit theorem in `Consensus/` is built on.
-- [`Consensus/`](BtcLean/Consensus/README.md): The reusable transaction
-  requirements, composable height-activated checks, the script flags
-  Bitcoin Core applies to each mainnet block, the block
-  signature-operation limit, the block's script rule, and guarded transition step that
-  block-extension validity composes, with proofs connecting executable
-  decisions to the facts the ledger accounting needs, up to one statement of
-  when a block connects onto a chain, which valid chain a node prefers, and
-  a proof that the coins of any valid mainnet chain stay below 21 million
-  bitcoin.
+  accounting identity the supply-limit theorem in `Consensus/` is built on,
+  and Bitcoin Core's variant of that action, which never stores an
+  unspendable output.
+- [`Consensus/`](BtcLean/Consensus/README.md): One statement of when
+  Bitcoin Core v28.0 accepts a block onto a mainnet chain (header, proof of
+  work and difficulty, block structure, soft-fork rules, inputs, fees,
+  scripts and the coinbase reward), an executable checker proved to decide
+  it and tested on the first 4,032 mainnet blocks, which valid chain a node
+  prefers, and a proof that the coins of any valid mainnet chain stay below
+  21 million bitcoin.
 - [`Impl/`](BtcLean/Impl/README.md): Bitcoin Core’s merkle-root algorithm
   and btcd’s Linux/riscv64 instructions for transaction finality, Script
   tokenization through one-byte returns, and an executed code separator
@@ -299,7 +300,8 @@ statement of what stands.
   `NewEngine` and the execution loop are proved against the Lean rules, and the
   top-level theorem that the fork's `NewEngine` and `Execute` agree with the
   Lean `verifyScript` is proved under stated assumptions, which the directory's
-  README lists.
+  README lists, starting from the package state that the translated package
+  initialisation leaves.
 - [`Packed/`](BtcLean/Packed/README.md): A fast packed-byte form of
   every serializer, proved to compute exactly what the specification
   computes and measured at hundreds of times the spec decoder's speed on a
