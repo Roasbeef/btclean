@@ -550,3 +550,35 @@ Why it matters: the merkle rule is what makes a header commit to one
 transaction list. Stating it as Core checks it, and proving the tree's
 `merkleCommits` follows, lets the binding theorems over `merkleCommits` be
 used for every block consensus accepts.
+
+## The witness commitment rule
+
+`BlockWitness.lean` states Core's `CheckWitnessMalleation` as
+`Block.WitnessMalleationChecked segwitHeight height`, following its control
+flow ([Bitcoin Core v28.0, `validation.cpp` lines
+3951–3997](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L3951-L3997),
+called at line 4260 with the commitment expected from the SegWit height):
+when the commitment is expected and the coinbase records one, the block
+satisfies `Block.witnessCommits` (`bad-witness-nonce-size`,
+`bad-witness-merkle-match`); otherwise, including every block before
+activation, no transaction is `isSegWit` (`unexpected-witness`).
+`Block.witnessCommitmentIndex` transcribes `GetWitnessCommitmentIndex`
+(`consensus/validation.h` lines 164–182). The SegWit height is a parameter;
+the mainnet value is `ScriptFlagParams.mainnet.segwitHeight` (481,824).
+
+Checked claims:
+
+- `TxOut.witnessCommitment?_isSome_iff`: an output records a commitment
+  exactly when Core's byte test accepts it.
+- `Block.recordedWitnessCommitment?_isSome_iff`: the coinbase records a
+  commitment exactly when `GetWitnessCommitmentIndex` is not `-1`.
+- `Block.coreWitnessCommitment?_eq`: the 32 bytes Core compares, at the index
+  `GetWitnessCommitmentIndex` returns, are `recordedWitnessCommitment?`.
+- `Block.witnessMalleationChecked_of_lt`, `_of_le_of_isSome`,
+  `_of_le_of_isNone`: the rule in each of Core's three branches.
+- `witnessRule_check_iff`: the rule over (height, block) accepts exactly the
+  inputs satisfying `WitnessMalleationChecked`.
+
+Why it matters: the witness commitment is what makes the header bind the
+witness bytes. The rule fixes when it is required, so the binding theorems
+over `witnessCommits` apply to every SegWit block consensus accepts.

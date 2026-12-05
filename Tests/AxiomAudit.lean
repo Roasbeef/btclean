@@ -817,6 +817,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Block.merkleCommits_and_not_merkleChecked_of_pair
 #assert_axioms BtcLean.Block.not_forall_merkleCommits_imp_merkleChecked
 #assert_axioms BtcLean.Consensus.merkleRule_check_iff
+#assert_axioms BtcLean.TxOut.witnessCommitment?_isSome_iff
+#assert_axioms BtcLean.Block.recordedWitnessCommitment?_isSome_iff
+#assert_axioms BtcLean.Block.coreWitnessCommitment?_eq
+#assert_axioms BtcLean.Block.witnessMalleationChecked_of_lt
+#assert_axioms BtcLean.Block.witnessMalleationChecked_of_le_of_isSome
+#assert_axioms BtcLean.Block.witnessMalleationChecked_of_le_of_isNone
+#assert_axioms BtcLean.Consensus.witnessRule_check_iff
 
 /-! ## Bitcoin Core's ComputeMerkleRoot -/
 
