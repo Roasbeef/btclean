@@ -1304,5 +1304,61 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.PowParams.requiredBitsRule_holds_of_not_boundary
 #assert_axioms BtcLean.Consensus.PowParams.requiredBitsRule_holds_of_boundary
 #assert_axioms BtcLean.Chain.work_append
+#assert_axioms BtcLean.Consensus.Pow.encodedSize_mono
+#assert_axioms BtcLean.Consensus.Pow.mul_two_lt_pow_encodedSize
+#assert_axioms BtcLean.Consensus.Pow.setCompact_getCompact_mono
+#assert_axioms BtcLean.Consensus.PowParams.mainnet_retarget_mono
+#assert_axioms BtcLean.Consensus.PowParams.mainnet_retarget_le_powLimit
+#assert_axioms
+  BtcLean.Consensus.PowParams.mainnet_permittedDifficultyTransition_calculateNextWorkRequired
+
+/-! ## Header chains and fork choice -/
+
+#assert_axioms BtcLean.Consensus.HeaderVersionParams.ofChainParams_mainnet
+#assert_axioms BtcLean.Consensus.HeaderChainParams.mainnet
+#assert_axioms BtcLean.Consensus.HeaderChainParams.mainnet_genesis_hash
+#assert_axioms BtcLean.Consensus.HeaderChainParams.mainnet_genesis_prevBlockHash
+#assert_axioms BtcLean.Consensus.HeaderChainParams.mainnet_genesis_proofOfWork
+#assert_axioms BtcLean.Consensus.DifficultyContext.toHeaderContext_toDifficultyContext
+#assert_axioms BtcLean.Consensus.HeaderContext.toDifficultyContext_toHeaderContext
+#assert_axioms BtcLean.Consensus.HeaderContext.onTop_prevHeight_add_one
+#assert_axioms BtcLean.Consensus.HeaderChainParams.bitsRule_requiredBits_holds_iff
+#assert_axioms BtcLean.Consensus.HeaderChainParams.headerRule
+#assert_axioms BtcLean.Consensus.HeaderChainParams.linkRule_holds_iff
+#assert_axioms BtcLean.Consensus.HeaderChainParams.headerRule_holds_iff
+#assert_axioms BtcLean.Consensus.HeaderChainParams.checkHeaderChain_iff
+#assert_axioms BtcLean.Consensus.HeaderChainParams.validHeaderChainRule
+#assert_axioms BtcLean.Consensus.HeaderChainParams.mainnet_workOfTarget_powLimit
+#assert_axioms BtcLean.Consensus.instDecidablePredValidHeaderChain
+#assert_axioms BtcLean.Consensus.chainWork_lt_cons_of_proofOfWork
+#assert_axioms BtcLean.Consensus.coreChainWork_eq_chainWork_of_lt
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.of_append
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.getLast?_eq
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.headerRule_of_append
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.proofOfWork
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.target_le_powLimit
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.isChain
+#assert_axioms BtcLean.IsChain.exists_chain
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.tip_commits
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.timestampsAfterMedian
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.medianTimePast_le
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.bits_eq_of_not_boundary
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.bits_eq_of_boundary
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.mainnet_target_bounds
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.mainnet_permittedDifficultyTransition
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.chainWork_lt_cons
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.length_mul_le_chainWork
+#assert_axioms BtcLean.Consensus.Preferred.work_eq
+#assert_axioms BtcLean.Consensus.preferred_union_iff
+#assert_axioms BtcLean.Consensus.not_preferred_of_lt
+#assert_axioms BtcLean.Consensus.exists_preferred
+#assert_axioms BtcLean.Consensus.isPreferred_iff
+#assert_axioms BtcLean.Consensus.coreChainWork_lt_iff
+#assert_axioms BtcLean.Consensus.HeaderChainParams.preferredHeaderChain_extend
+#assert_axioms BtcLean.Consensus.HeaderChainParams.PreferredHeaderChain.chainWork_eq
+#assert_axioms BtcLean.Consensus.HeaderChainParams.preferredHeaderChain_union_iff
+#assert_axioms BtcLean.Consensus.HeaderChainParams.not_preferredHeaderChain_of_lt
+#assert_axioms BtcLean.Consensus.HeaderChainParams.exists_preferredHeaderChain
+#assert_axioms BtcLean.Consensus.HeaderChainParams.isPreferredHeaderChain_iff
 
 end Tests.AxiomAudit
