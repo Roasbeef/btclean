@@ -166,9 +166,10 @@ theorem refines_opcodeCheckSig_witnessV0
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
     (K : SighashContracts GF) (S : SigRep X) (H : HashCacheRep S) :
-    SigHandlerRefines I X (WitnessV0SigCover I S) (WitnessV0SigPre I S)
+    SigHandlerRefines I X (WitnessV0SigCover I S)
+      (LinkedPre I S (WitnessV0SigPre I S) (.checkSig false))
       txscript.v2.opcodeCheckSig (· = W8 0xac) := by
-  intro vm opp dataSl F ctx s value name data hcov ⟨hcs, hp2⟩ hv hpre
+  intro vm opp dataSl F ctx s value name data hcov ⟨⟨hcs, hp2⟩, hstep⟩ hv hpre
   subst hv
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (by decide)
   rw [runOpcode_of_executing hexecuting,
@@ -180,9 +181,9 @@ theorem refines_opcodeCheckSig_witnessV0
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
   icases S.view_tx vm F.mode F.extra $$ Hx with ⟨Hx, #Htx, #Hpo⟩
   icases H.view_hashCache vm F.mode F.extra $$ Hx with ⟨Hx, #Hhc⟩
-  icases S.view_link vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
+  icases S.view_ops vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
   icases S.scripts_open vm F.mode F.extra $$ Hx with ⟨Hscr, Hx⟩
-  obtain ⟨sc, annex, leaf, hsl, hscTx, -, hspent, hidxv, hidxlt, hamt, -⟩ := hlink
+  obtain ⟨sc, annex, leaf, hops, hscTx, -, hspent, hidxv, hidxlt, hamt, -⟩ := hlink
   ihave %Hlt := ownMsgTx_inputs_lt _ (S.tx F.extra) $$ Htx
   have hidxZ : sint.Z (S.view F.extra).txIdx = (sc.index : Int) := by
     rw [hidxv]; rw [hscTx] at hidxlt
@@ -215,7 +216,7 @@ theorem refines_opcodeCheckSig_witnessV0
     (by rw [Hrel.sigVersion, sigVersion_witnessV0 hcov.taproot hcov.program hcov.version
           hcov.scriptIdxWitness]
         exact ⟨rfl, rfl, rfl⟩)
-    hcov.script (by rw [Hrel.sigVersion]; exact hsl.on _)
+    hcov.script (by rw [← hops]; exact hstep)
   simp only [Bool.false_eq_true, ↓reduceIte] at hagree
   iapply HΦ
   unfold ModelPost
@@ -278,9 +279,10 @@ theorem refines_opcodeCheckSigVerify_witnessV0
     [txscript.v2.opcode.TypeAssumptions]
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
     (K : SighashContracts GF) (S : SigRep X) (H : HashCacheRep S) :
-    SigHandlerRefines I X (WitnessV0SigCover I S) (WitnessV0SigPre I S)
+    SigHandlerRefines I X (WitnessV0SigCover I S)
+      (LinkedPre I S (WitnessV0SigPre I S) (.checkSig true))
       txscript.v2.opcodeCheckSigVerify (· = W8 0xad) := by
-  intro vm opp dataSl F ctx s value name data hcov ⟨hcs, hp2⟩ hv hpre
+  intro vm opp dataSl F ctx s value name data hcov ⟨⟨hcs, hp2⟩, hstep⟩ hv hpre
   subst hv
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (by decide)
   rw [runOpcode_of_executing hexecuting,
@@ -292,9 +294,9 @@ theorem refines_opcodeCheckSigVerify_witnessV0
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
   icases S.view_tx vm F.mode F.extra $$ Hx with ⟨Hx, #Htx, #Hpo⟩
   icases H.view_hashCache vm F.mode F.extra $$ Hx with ⟨Hx, #Hhc⟩
-  icases S.view_link vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
+  icases S.view_ops vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
   icases S.scripts_open vm F.mode F.extra $$ Hx with ⟨Hscr, Hx⟩
-  obtain ⟨sc, annex, leaf, hsl, hscTx, -, hspent, hidxv, hidxlt, hamt, -⟩ := hlink
+  obtain ⟨sc, annex, leaf, hops, hscTx, -, hspent, hidxv, hidxlt, hamt, -⟩ := hlink
   ihave %Hlt := ownMsgTx_inputs_lt _ (S.tx F.extra) $$ Htx
   have hidxZ : sint.Z (S.view F.extra).txIdx = (sc.index : Int) := by
     rw [hidxv]; rw [hscTx] at hidxlt
@@ -328,7 +330,7 @@ theorem refines_opcodeCheckSigVerify_witnessV0
     (by rw [Hrel.sigVersion, sigVersion_witnessV0 hcov.taproot hcov.program hcov.version
           hcov.scriptIdxWitness]
         exact ⟨rfl, rfl, rfl⟩)
-    hcov.script (by rw [Hrel.sigVersion]; exact hsl.on _)
+    hcov.script (by rw [← hops]; exact hstep)
   simp only [↓reduceIte, checkSigVerify, bind, Except.bind] at hagree
   unfold ModelPost
   revert hagree

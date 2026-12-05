@@ -1,6 +1,6 @@
 import Txscript.Engine.State
 import Txscript.Sighash.Repr
-import Txscript.Engine.Sig.Link
+import Txscript.Engine.Sig.LinkOn
 
 /-!
   # The signature view of the engine extras
@@ -23,7 +23,7 @@ import Txscript.Engine.Sig.Link
 
   ## The interface
 
-  `SigRep X` has nine fields.
+  `SigRep X` has ten fields.
 
   * `view : X.State → SigView`: the Go values listed above.
   * `view_own`: `X.own vm m st` yields, without being consumed,
@@ -46,22 +46,36 @@ import Txscript.Engine.Sig.Link
     the entries its path reads: legacy scripts read none; witness v0 reads
     all of them when `vm.hashCache` is `nil` (to build a cache) and none
     otherwise; tapscript reads the signed input's.
-  * `view_link`: whenever `X.checker st c`, `X.own vm m st` yields, without
-    being consumed, `SigViewLink (view st) m (tx st) (spentOutputs st) c`:
-    there is a spend `sc`, an annex and a tapleaf hash such that
-    `SigLink (SigOps.ofSpend sc annex leaf) c m.sigVersion` (`Link.lean`;
-    the Lean transaction checker satisfies it, `sigLink_ofSpend`, and
-    outside tapscript so does `sc.signatureChecker none none`), the
-    transaction, spent outputs (one per input), index (naming an input) and
-    amount are the spend's, and in tapscript the annex and tapleaf hash are
-    the taproot context's. It is read off the ownership because which
-    checker the extras represent depends on the mode. The handler triples
-    restrict the link to the opcode's queries (`SigLink.on`), which is what
-    the verdict theorems take.
+  * `ops : X.State → SigOps`: the fork's signature calls as the extras
+    implement them, and `view_ops`: whenever `X.checker st c`, `X.own vm m
+    st` yields, without being consumed, `SigViewOps (view st) m (tx st)
+    (spentOutputs st) (ops st)`: `ops st` is the Lean instantiation
+    `SigOps.ofSpend sc annex leaf` of a spend `sc` whose transaction, spent
+    outputs (one per input), index (naming an input) and amount are the
+    represented ones, and in tapscript the annex and tapleaf hash are the
+    taproot context's.
   * `view_agree`: `X.own` yields, without being consumed, that every
     resolved entry of `prevOutEntries` is its input's spent output. With
     previous outputs that need not resolve, the handler theorems without the
     resolution precondition take this agreement instead.
+
+  ## The checker link is a step's precondition
+
+  `SigRep` does not state that the calls `ops st` answer the Lean checker.
+  An extras state is fixed for a whole script, so the interface cannot name
+  the step being run, and the only link it could state is the one on every
+  query (`SigLink`). Instead, a signature handler triple takes the link on
+  the queries of the step it runs, `S.StepLink st ctx op s`:
+  `SigLinkOn (S.ops st) ctx.checker ctx.sigVersion (executeQueries ctx op
+  s)` (`LinkOn.lean`, `Interpreter.executeQueries`). The verdict theorems
+  of this directory need no more. Whoever runs the steps discharges it: the
+  concrete extras do so for every step from `sigLink_ofSpend`
+  (`Setup/Views.lean`), and a link on every query gives it for every step
+  (`SigRep.stepLink_of_sigLink`).
+
+  Checked claims:
+  * `SigRep.stepLink_of_sigLink`: a link on every query is the step link
+    of every step.
 
   ## What an instantiation must provide
 
@@ -76,22 +90,22 @@ import Txscript.Engine.Sig.Link
      (finding 21);
   3. tying `vm.scripts[vm.scriptIdx]` to the tokenizer's script, which
      `FrameRel` ties to `ctx.script`;
-  4. making the represented checker `sc.signatureChecker annex (some leaf)`
-     in tapscript, with the annex and leaf of the taproot context, and the
-     rule's `sc.signatureChecker none none` (or one with the same answers)
-     otherwise.
+  4. taking `ops st` to be `SigOps.ofSpend sc annex leaf`, with the annex
+     and leaf of the taproot context in tapscript.
 
   The Perennial triples of the handlers then show each Go handler returns
   the Go-order model with `ops := SigOps.ofSpend sc annex leaf` and
   `env` read from `ownMode`, `dstack.verifyMinimalData` and the script;
-  the verdict theorems of this directory finish the refinement.
+  given the step link, the verdict theorems of this directory finish the
+  refinement.
 -/
 
 namespace Perennial
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Iris.ProofMode
 open github_com.btcsuite.btcd
 open TxscriptCrypto (toU8 ofU8)
-open _root_.BtcLean.Script (SignatureChecker SpendContext)
+open _root_.BtcLean.Script (Context ExecState Opcode SignatureChecker SpendContext)
+open _root_.BtcLean.Script.Interpreter (executeQueries)
 
 namespace TxscriptEngine
 
@@ -123,15 +137,15 @@ structure SigView where
   /-- `vm.taprootCtx.tapLeafHash`. -/
   tapLeafHash : GoArray w8 32
 
-/-- The Lean side of a signature view (module header): one spend, annex and
-tapleaf hash whose Lean instantiation of the signature calls answers the
-checker under the mode's signature version, with the given transaction, one
-spent output per input, the view's index (naming an input) and amount, and in
-tapscript the view's annex and tapleaf hash. -/
-def SigViewLink (v : SigView) (m : EngineMode) (tx : _root_.BtcLean.Tx)
-    (spentOutputs : List _root_.BtcLean.TxOut) (c : SignatureChecker) : Prop :=
+/-- The Lean side of a signature view (module header): the signature calls
+are the Lean instantiation `SigOps.ofSpend sc annex leaf` of a spend, annex and
+tapleaf hash with the given transaction, one spent output per input, the
+view's index (naming an input) and amount, and in tapscript the view's annex
+and tapleaf hash. -/
+def SigViewOps (v : SigView) (m : EngineMode) (tx : _root_.BtcLean.Tx)
+    (spentOutputs : List _root_.BtcLean.TxOut) (ops : Sig.SigOps) : Prop :=
   ∃ (sc : SpendContext) (annex : Option (List UInt8)) (leaf : _root_.BtcLean.Hash256),
-    Sig.SigLink (Sig.SigOps.ofSpend sc annex leaf) c m.sigVersion ∧ sc.tx = tx ∧
+    ops = Sig.SigOps.ofSpend sc annex leaf ∧ sc.tx = tx ∧
     sc.spentOutputs = spentOutputs ∧ spentOutputs.length = tx.body.inputs.val.length ∧
     v.txIdx = BitVec.ofNat 64 sc.index ∧ sc.index < sc.tx.body.inputs.val.length ∧
     v.inputAmount = sc.amount.toBitVec ∧
@@ -188,18 +202,38 @@ structure SigRep (X : ExtrasRep GF) where
     X.own vm m st ⊢ X.own vm m st ∗
       TxscriptSighash.ownMsgTx (structFieldRef txscript.v2.Engine go!"tx" vm) (tx st) ∗
       TxscriptSighash.ownPrevOuts (view st).prevOuts (prevOutEntries st)
-  /-- The checker the extras implement is answered, under the mode's
-  signature version, by the Lean instantiation of the signature calls for
-  the represented spend. -/
-  view_link : ∀ (vm : Loc) (m : EngineMode) (st : X.State) (c : SignatureChecker),
+  /-- The fork's signature calls as the extras implement them. -/
+  ops : X.State → Sig.SigOps
+  /-- The signature calls are the Lean instantiation for the represented
+  spend. -/
+  view_ops : ∀ (vm : Loc) (m : EngineMode) (st : X.State) (c : SignatureChecker),
     X.checker st c →
-    X.own vm m st ⊢ X.own vm m st ∗ ⌜SigViewLink (view st) m (tx st) (spentOutputs st) c⌝
+    X.own vm m st ⊢ X.own vm m st ∗ ⌜SigViewOps (view st) m (tx st) (spentOutputs st) (ops st)⌝
   /-- Every resolved previous-output entry is the spent output of its
   input. -/
   view_agree : ∀ (vm : Loc) (m : EngineMode) (st : X.State),
     X.own vm m st ⊢ X.own vm m st ∗
       ⌜∀ (i : Nat) (o : _root_.BtcLean.TxOut),
         (prevOutEntries st)[i]? = some (some o) → (spentOutputs st)[i]? = some o⌝
+
+variable {X : ExtrasRep GF}
+
+/-- The signature calls of an extras state answer the context's checker on
+the queries the rule's opcode `op` asks in state `s` (module header). -/
+def SigRep.StepLink (S : SigRep X) (st : X.State) (ctx : Context) (op : Opcode)
+    (s : ExecState) : Prop :=
+  Sig.SigLinkOn (S.ops st) ctx.checker ctx.sigVersion (executeQueries ctx op s)
+
+omit [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
+  [wire.v2.TxWitness.TypeAssumptions] [wire.v2.TxIn.TypeAssumptions]
+  [wire.v2.TxOut.TypeAssumptions] [wire.v2.MsgTx.TypeAssumptions] in
+/-- If the signature calls of an extras state answer the context's checker
+on every query, they answer it on the queries of every opcode in every
+state. -/
+theorem SigRep.stepLink_of_sigLink (S : SigRep X) {st : X.State} {ctx : Context}
+    (h : Sig.SigLink (S.ops st) ctx.checker ctx.sigVersion) (op : Opcode) (s : ExecState) :
+    S.StepLink st ctx op s :=
+  h.on _
 
 end
 

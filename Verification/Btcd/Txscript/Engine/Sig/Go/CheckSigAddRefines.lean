@@ -151,9 +151,10 @@ theorem refines_opcodeCheckSigAdd
     [FuncUnfold txscript.v2.MakeScriptNum [] txscript.v2.MakeScriptNum.impl]
     (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
     (K : TxscriptSighash.SighashContracts GF) (S : SigRep X) (R : TapSigRep S) :
-    SigHandlerRefines I X (CheckSigAddCover I S) (TapBudgetFits I) txscript.v2.opcodeCheckSigAdd
+    SigHandlerRefines I X (CheckSigAddCover I S)
+      (LinkedPre I S (TapBudgetFits I) .checkSigAdd) txscript.v2.opcodeCheckSigAdd
       (· = W8 0xba) := by
-  intro vm opp dataSl F ctx s value name data hcov hbud hv hpre
+  intro vm opp dataSl F ctx s value name data hcov ⟨hbud, hstep⟩ hv hpre
   subst hv
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (by decide)
   rw [runOpcode_of_executing hexecuting,
@@ -167,8 +168,8 @@ theorem refines_opcodeCheckSigAdd
   icases R.hashCache_own vm F.mode F.extra hcov.taproot hcov.hashCache $$ Hx with ⟨Hx, #Hhc⟩
   icases R.hasV1 vm F.mode F.extra hcov.taproot $$ Hx with ⟨Hx, %hv1⟩
   ihave Hsh := TxscriptSighash.ownTxSigHashes_sigHashesV1 _ _ _ hv1 $$ Hhc
-  icases S.view_link vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
-  obtain ⟨sc, annex, leaf, hsl, hscTx, hspS, hlenS, hidxv, hidxlt, -, htapl⟩ := hlink
+  icases S.view_ops vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
+  obtain ⟨sc, annex, leaf, hops, hscTx, hspS, hlenS, hidxv, hidxlt, -, htapl⟩ := hlink
   obtain ⟨hann, hleaf⟩ := htapl hcov.taproot
   ihave %Hlt := ownMsgTx_inputs_lt _ (S.tx F.extra) $$ Htx
   have hidxZ : sint.Z (S.view F.extra).txIdx = (sc.index : Int) := by
@@ -199,7 +200,7 @@ theorem refines_opcodeCheckSigAdd
     ⟨F.mode.flags, F.mode.dstackMinimal, false, false, true, toU8 (S.view F.extra).scriptBytes⟩
     ctx s hcov.policy hcov.minimal
     (by rw [Hrel.sigVersion, sigVersion_tapscript hcov.taproot]; exact ⟨rfl, rfl, rfl⟩)
-    (by rw [Hrel.sigVersion]; exact hsl.on _)
+    (by rw [← hops]; exact hstep)
   iapply HΦ
   unfold TapModelPost
   revert hagree

@@ -122,9 +122,10 @@ theorem refines_opcodeCheckSig_tapscript_minimal
     (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
     (K : TxscriptSighash.SighashContracts GF) (S : SigRep X) (H : HashCacheRep S)
     (R : TapSigRep S) :
-    SigHandlerRefinesStrict I X (TapSigCoverMinimal I S) (TapBudgetFits I)
+    SigHandlerRefinesStrict I X (TapSigCoverMinimal I S)
+      (LinkedPre I S (TapBudgetFits I) (.checkSig false))
       txscript.v2.opcodeCheckSig (· = W8 0xac) := by
-  intro vm opp dataSl F ctx s value name data hcov hbud hv hpre
+  intro vm opp dataSl F ctx s value name data hcov ⟨hbud, hstep⟩ hv hpre
   subst hv
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (by decide)
   rw [runOpcode_of_executing hexecuting,
@@ -139,8 +140,8 @@ theorem refines_opcodeCheckSig_tapscript_minimal
   icases R.hasV1 vm F.mode F.extra hcov.taproot $$ Hx with ⟨Hx, %hv1⟩
   icases S.view_agree vm F.mode F.extra $$ Hx with ⟨Hx, %hag⟩
   ihave Hsh := ownHashCache_sigHashesV1 _ _ _ hv1 $$ Hhc
-  icases S.view_link vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
-  obtain ⟨sc, annex, leaf, hsl, hscTx, hspS, hlenS, hidxv, hidxlt, -, htapl⟩ := hlink
+  icases S.view_ops vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
+  obtain ⟨sc, annex, leaf, hops, hscTx, hspS, hlenS, hidxv, hidxlt, -, htapl⟩ := hlink
   obtain ⟨hann, hleaf⟩ := htapl hcov.taproot
   ihave %Hlt := ownMsgTx_inputs_lt _ (S.tx F.extra) $$ Htx
   have hidxZ : sint.Z (S.view F.extra).txIdx = (sc.index : Int) := by
@@ -193,7 +194,7 @@ theorem refines_opcodeCheckSig_tapscript_minimal
     ⟨F.mode.flags, F.mode.dstackMinimal, false, false, true, toU8 (S.view F.extra).scriptBytes⟩
     ctx s false Hrel.flags
     (by rw [Hrel.sigVersion, sigVersion_tapscript hcov.taproot]; exact ⟨rfl, rfl, rfl⟩)
-    hcov.script (by rw [Hrel.sigVersion]; exact hsl.on _)
+    hcov.script (by rw [← hops]; exact hstep)
   simp only [Bool.false_eq_true, ↓reduceIte] at hagree
   iapply HΦ
   unfold TapModelPost
@@ -245,9 +246,10 @@ theorem refines_opcodeCheckSigVerify_tapscript_minimal
     (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
     (K : TxscriptSighash.SighashContracts GF) (S : SigRep X) (H : HashCacheRep S)
     (R : TapSigRep S) :
-    SigHandlerRefinesStrict I X (TapSigCoverMinimal I S) (TapBudgetFits I)
+    SigHandlerRefinesStrict I X (TapSigCoverMinimal I S)
+      (LinkedPre I S (TapBudgetFits I) (.checkSig true))
       txscript.v2.opcodeCheckSigVerify (· = W8 0xad) := by
-  intro vm opp dataSl F ctx s value name data hcov hbud hv hpre
+  intro vm opp dataSl F ctx s value name data hcov ⟨hbud, hstep⟩ hv hpre
   subst hv
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (by decide)
   rw [runOpcode_of_executing hexecuting,
@@ -262,8 +264,8 @@ theorem refines_opcodeCheckSigVerify_tapscript_minimal
   icases R.hasV1 vm F.mode F.extra hcov.taproot $$ Hx with ⟨Hx, %hv1⟩
   icases S.view_agree vm F.mode F.extra $$ Hx with ⟨Hx, %hag⟩
   ihave Hsh := ownHashCache_sigHashesV1 _ _ _ hv1 $$ Hhc
-  icases S.view_link vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
-  obtain ⟨sc, annex, leaf, hsl, hscTx, hspS, hlenS, hidxv, hidxlt, -, htapl⟩ := hlink
+  icases S.view_ops vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
+  obtain ⟨sc, annex, leaf, hops, hscTx, hspS, hlenS, hidxv, hidxlt, -, htapl⟩ := hlink
   obtain ⟨hann, hleaf⟩ := htapl hcov.taproot
   ihave %Hlt := ownMsgTx_inputs_lt _ (S.tx F.extra) $$ Htx
   have hidxZ : sint.Z (S.view F.extra).txIdx = (sc.index : Int) := by
@@ -320,7 +322,7 @@ theorem refines_opcodeCheckSigVerify_tapscript_minimal
     ⟨F.mode.flags, F.mode.dstackMinimal, false, false, true, toU8 (S.view F.extra).scriptBytes⟩
     ctx s true Hrel.flags
     (by rw [Hrel.sigVersion, sigVersion_tapscript hcov.taproot]; exact ⟨rfl, rfl, rfl⟩)
-    hcov.script (by rw [Hrel.sigVersion]; exact hsl.on _)
+    hcov.script (by rw [← hops]; exact hstep)
   simp only [↓reduceIte, checkSigVerify, bind, Except.bind] at hagree
   unfold TapModelPost
   revert hagree

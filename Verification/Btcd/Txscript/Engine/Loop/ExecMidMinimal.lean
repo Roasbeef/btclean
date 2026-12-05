@@ -210,6 +210,9 @@ theorem dispatchCover_legacy (P : SpendParams) (sc : SpendContext)
   have hms' : Sig.MultiSigLegacyPre (tokenizerRep GF) (Setup.sigRep sc)
       { F with tok := F.tok.next.2 } ctx s1 := And.intro hms hlf
   have hif : IfModeWeak F.mode := fun h => absurd htap h
+  have hlink : ∀ op, (Setup.sigRep sc).StepLink F.extra ctx op s1 := fun op =>
+    Setup.stepLink_of_checker (GF := GF) sc F.mode F.extra ctx hrelF.checker hrelF.sigVersion
+      (fun h => absurd htap h) op s1
   unfold DispatchCoverMinimal
   simp only [ite_apply]
   repeat' refine ite_intro (fun hc => ?_) (fun hc => ?_)
@@ -218,8 +221,8 @@ theorem dispatchCover_legacy (P : SpendParams) (sc : SpendContext)
     | exact ⟨trivial, lastData_of_zero F.tok hnext (by
         apply BitVec.eq_of_toNat_eq; simpa using hc)⟩
     | exact hif
-    | exact Or.inl (Or.inl ⟨hleg, hcs'⟩)
-    | exact Or.inl (Or.inl ⟨hleg, hms'⟩)
+    | exact Or.inl (Or.inl ⟨hleg, hcs', hlink _⟩)
+    | exact Or.inl (Or.inl ⟨hleg, hms', hlink _⟩)
     | exact Or.inr htap
 
 

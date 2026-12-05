@@ -138,9 +138,10 @@ theorem refines_opcodeCheckMultiSig_witnessV0
     [FuncUnfold txscript.v2.opcodeCheckMultiSig [] txscript.v2.opcodeCheckMultiSig.impl]
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
     (K : SighashContracts GF) (S : SigRep X) (H : HashCacheRep S) :
-    SigHandlerRefines I X (WitnessV0SigCover I S) (MultiSigWitnessV0Pre I S)
+    SigHandlerRefines I X (WitnessV0SigCover I S)
+      (LinkedPre I S (MultiSigWitnessV0Pre I S) (.checkMultiSig false))
       txscript.v2.opcodeCheckMultiSig (· = W8 0xae) := by
-  intro vm opp dataSl F ctx s value name data hcov hms hv hpre
+  intro vm opp dataSl F ctx s value name data hcov ⟨hms, hstep⟩ hv hpre
   obtain ⟨⟨hcs, hp2⟩, hopc⟩ := hms
   subst hv
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (by decide)
@@ -153,9 +154,9 @@ theorem refines_opcodeCheckMultiSig_witnessV0
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
   icases S.view_tx vm F.mode F.extra $$ Hx with ⟨Hx, #Htx, #Hpo⟩
   icases H.view_hashCache vm F.mode F.extra $$ Hx with ⟨Hx, #Hhc⟩
-  icases S.view_link vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
+  icases S.view_ops vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
   icases S.scripts_open vm F.mode F.extra $$ Hx with ⟨Hscr, Hx⟩
-  obtain ⟨sc, annex, leaf, hsl, hscTx, -, hspent, hidxv, hidxlt, hamt, -⟩ := hlink
+  obtain ⟨sc, annex, leaf, hops, hscTx, -, hspent, hidxv, hidxlt, hamt, -⟩ := hlink
   ihave %Hlt := ownMsgTx_inputs_lt _ (S.tx F.extra) $$ Htx
   have hidxZ : sint.Z (S.view F.extra).txIdx = (sc.index : Int) := by
     rw [hidxv]; rw [hscTx] at hidxlt
@@ -186,7 +187,7 @@ theorem refines_opcodeCheckMultiSig_witnessV0
   ispecialize Hx $$ Hscr
   have hagree := checkMultiSig_agrees (SigOps.ofSpend sc annex leaf)
     (witnessV0Env F.mode (S.view F.extra)) ctx s false hcov.policy Hrel.flags hmin hmode
-    hcov.script (by rw [Hrel.sigVersion]; exact hsl.on _)
+    hcov.script (by rw [← hops]; exact hstep)
   simp only [Bool.false_eq_true, ↓reduceIte] at hagree
   iapply HΦ
   unfold MultiSigPost
@@ -245,9 +246,10 @@ theorem refines_opcodeCheckMultiSigVerify_witnessV0
     [txscript.v2.opcode.TypeAssumptions]
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
     (K : SighashContracts GF) (S : SigRep X) (H : HashCacheRep S) :
-    SigHandlerRefines I X (WitnessV0SigCover I S) (MultiSigWitnessV0Pre I S)
+    SigHandlerRefines I X (WitnessV0SigCover I S)
+      (LinkedPre I S (MultiSigWitnessV0Pre I S) (.checkMultiSig true))
       txscript.v2.opcodeCheckMultiSigVerify (· = W8 0xaf) := by
-  intro vm opp dataSl F ctx s value name data hcov hms hv hpre
+  intro vm opp dataSl F ctx s value name data hcov ⟨hms, hstep⟩ hv hpre
   obtain ⟨⟨hcs, hp2⟩, hopc⟩ := hms
   subst hv
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (by decide)
@@ -260,9 +262,9 @@ theorem refines_opcodeCheckMultiSigVerify_witnessV0
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
   icases S.view_tx vm F.mode F.extra $$ Hx with ⟨Hx, #Htx, #Hpo⟩
   icases H.view_hashCache vm F.mode F.extra $$ Hx with ⟨Hx, #Hhc⟩
-  icases S.view_link vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
+  icases S.view_ops vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
   icases S.scripts_open vm F.mode F.extra $$ Hx with ⟨Hscr, Hx⟩
-  obtain ⟨sc, annex, leaf, hsl, hscTx, -, hspent, hidxv, hidxlt, hamt, -⟩ := hlink
+  obtain ⟨sc, annex, leaf, hops, hscTx, -, hspent, hidxv, hidxlt, hamt, -⟩ := hlink
   ihave %Hlt := ownMsgTx_inputs_lt _ (S.tx F.extra) $$ Htx
   have hidxZ : sint.Z (S.view F.extra).txIdx = (sc.index : Int) := by
     rw [hidxv]; rw [hscTx] at hidxlt
@@ -294,7 +296,7 @@ theorem refines_opcodeCheckMultiSigVerify_witnessV0
   ispecialize Hx $$ Hscr
   have hagree := checkMultiSig_agrees (SigOps.ofSpend sc annex leaf)
     (witnessV0Env F.mode (S.view F.extra)) ctx s true hcov.policy Hrel.flags hmin hmode
-    hcov.script (by rw [Hrel.sigVersion]; exact hsl.on _)
+    hcov.script (by rw [← hops]; exact hstep)
   simp only [↓reduceIte, checkMultiSigVerify, bind, Except.bind] at hagree
   unfold MultiSigPost
   revert hagree

@@ -106,10 +106,11 @@ theorem refines_opcodeCheckSigAdd_minimal
     (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
     (K : TxscriptSighash.SighashContracts GF) (S : SigRep X) (H : HashCacheRep S)
     (R : TapSigRep S) :
-    SigHandlerRefinesStrict I X (CheckSigAddCoverMinimal I S) (TapBudgetFits I)
+    SigHandlerRefinesStrict I X (CheckSigAddCoverMinimal I S)
+      (LinkedPre I S (TapBudgetFits I) .checkSigAdd)
       txscript.v2.opcodeCheckSigAdd
       (· = W8 0xba) := by
-  intro vm opp dataSl F ctx s value name data hcov hbud hv hpre
+  intro vm opp dataSl F ctx s value name data hcov ⟨hbud, hstep⟩ hv hpre
   subst hv
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (by decide)
   rw [runOpcode_of_executing hexecuting,
@@ -124,8 +125,8 @@ theorem refines_opcodeCheckSigAdd_minimal
   icases R.hasV1 vm F.mode F.extra hcov.taproot $$ Hx with ⟨Hx, %hv1⟩
   icases S.view_agree vm F.mode F.extra $$ Hx with ⟨Hx, %hag⟩
   ihave Hsh := ownHashCache_sigHashesV1 _ _ _ hv1 $$ Hhc
-  icases S.view_link vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
-  obtain ⟨sc, annex, leaf, hsl, hscTx, hspS, hlenS, hidxv, hidxlt, -, htapl⟩ := hlink
+  icases S.view_ops vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
+  obtain ⟨sc, annex, leaf, hops, hscTx, hspS, hlenS, hidxv, hidxlt, -, htapl⟩ := hlink
   obtain ⟨hann, hleaf⟩ := htapl hcov.taproot
   ihave %Hlt := ownMsgTx_inputs_lt _ (S.tx F.extra) $$ Htx
   have hidxZ : sint.Z (S.view F.extra).txIdx = (sc.index : Int) := by
@@ -177,7 +178,7 @@ theorem refines_opcodeCheckSigAdd_minimal
     ⟨F.mode.flags, F.mode.dstackMinimal, false, false, true, toU8 (S.view F.extra).scriptBytes⟩
     ctx s
     (by rw [Hrel.sigVersion, sigVersion_tapscript hcov.taproot]; exact ⟨rfl, rfl, rfl⟩)
-    (by rw [Hrel.sigVersion]; exact hsl.on _)
+    (by rw [← hops]; exact hstep)
   iapply HΦ
   unfold TapModelPost
   revert hagree
@@ -228,8 +229,9 @@ theorem refines_opcodeCheckSigAdd_strict
     (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
     (K : TxscriptSighash.SighashContracts GF) (S : SigRep X) (H : HashCacheRep S)
     (R : TapSigRep S) :
-    SigHandlerRefinesStrict I X (CheckSigAddCover I S) (TapBudgetFits I)
-      txscript.v2.opcodeCheckSigAdd (· = W8 0xba) :=
+    SigHandlerRefinesStrict I X (CheckSigAddCover I S)
+      (LinkedPre I S (TapBudgetFits I) .checkSigAdd) txscript.v2.opcodeCheckSigAdd
+      (· = W8 0xba) :=
   fun vm opp dataSl F ctx s value name data hcov hbud hv hpre =>
     refines_opcodeCheckSigAdd_minimal I D T C K S H R vm opp dataSl F ctx s value name data
       hcov.toMinimal hbud hv hpre

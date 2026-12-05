@@ -132,6 +132,11 @@ theorem refines_step_mid_any (le16 : LittleEndianUint16Spec (GF := GF))
   iintro %Φ ⟨He, Hres⟩ HΦ
   icases (ownEngine_unfold (tokenizerRep GF) (extrasRep GF P.sc) vm F ctx s).1 $$ He with
     ⟨Hm, Hds, Has, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
+  ihave Hx : Setup.ownExtras GF P.sc vm F.mode F.extra $$ [Hx]
+  · iExactEq Hx; rfl
+  icases Setup.leaf_of_own P.sc vm F.mode F.extra $$ Hx with ⟨Hx, %hleaf⟩
+  ihave Hx : (extrasRep GF P.sc).own vm F.mode F.extra $$ [Hx]
+  · iExactEq Hx; rfl
   ihave He : ownEngine (tokenizerRep GF) (extrasRep GF P.sc) vm F ctx s $$
       [Hm Hds Has Hc Hn Hcs Hb Ht Hx]
   · iapply (ownEngine_unfold (tokenizerRep GF) (extrasRep GF P.sc) vm F ctx s).2
@@ -143,7 +148,7 @@ theorem refines_step_mid_any (le16 : LittleEndianUint16Spec (GF := GF))
       (pos_next_loop hf hnext)
       (posSmall_loop hf hnext)
       (fun s1 hc => dispatchCover_loop P P.sc rfl hk.index hk.v0 F ctx s stage BL stInit wInit
-        hf Hrel hnext hidx s1 hc)
+        hf Hrel hleaf hnext hidx s1 hc)
       hndone) $$ [$He]
   inext
   iintro %done %err Hpost
@@ -208,6 +213,11 @@ theorem refines_step_loop_any (le16 : LittleEndianUint16Spec (GF := GF))
   have hnext : F.tok.next.1 = true := next_of_loop F.tok hf.notFailed hf.pending hf.remTok
   icases (ownEngine_unfold (tokenizerRep GF) (extrasRep GF P.sc) vm F ctx s).1 $$ He with
     ⟨Hm, Hds, Has, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
+  ihave Hx : Setup.ownExtras GF P.sc vm F.mode F.extra $$ [Hx]
+  · iExactEq Hx; rfl
+  icases Setup.leaf_of_own P.sc vm F.mode F.extra $$ Hx with ⟨Hx, %hleaf⟩
+  ihave Hx : (extrasRep GF P.sc).own vm F.mode F.extra $$ [Hx]
+  · iExactEq Hx; rfl
   ihave He : ownEngine (tokenizerRep GF) (extrasRep GF P.sc) vm F ctx s $$
       [Hm Hds Has Hc Hn Hcs Hb Ht Hx]
   · iapply (ownEngine_unfold (tokenizerRep GF) (extrasRep GF P.sc) vm F ctx s).2
@@ -238,7 +248,7 @@ theorem refines_step_loop_any (le16 : LittleEndianUint16Spec (GF := GF))
         hk.size hk.index vm tbl stagL stagB F ctx s stage BL stInit wInit hf hkey
         hf.rel.widx hnext (refines_dispatchOpcode_tableMinimal T M _)
         (fun s1 hc => dispatchCover_loop P P.sc rfl hk.index hk.v0 F ctx s stage BL stInit wInit
-          hf Hrel hnext (scriptIdx_nonneg hf) s1 hc) hd) $$ [$He $Hres]
+          hf Hrel hleaf hnext (scriptIdx_nonneg hf) s1 hc) hd) $$ [$He $Hres]
       · iexact Hglob
       iexact HΦ
 

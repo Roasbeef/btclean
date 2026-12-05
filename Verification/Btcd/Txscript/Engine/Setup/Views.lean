@@ -13,8 +13,12 @@ import Txscript.Engine.Setup.Extras
 
   * `lockTimeRep sc`.
   * `sigRep sc`: the previous-output entries are the state's
-    (`ExtrasState.prevOutEntries`), whatever their resolution; the link to
-    the represented checker reads the mode facts the extras record.
+    (`ExtrasState.prevOutEntries`), whatever their resolution; the signature
+    calls are `sigOpsOf sc st`, the Lean instantiation for the spend.
+  * `stepLink_of_checker`: the step link the signature handler triples take
+    (`SigRep.StepLink`) holds of the concrete extras for every step, from
+    the link on every query (`sigLink_ofSpend`), given the tapleaf hash the
+    extras record with a taproot context (`leaf_of_own`).
   * `hashCacheRep sc`: over `sigRep sc`.
   * `tapSigRep sc`: over `sigRep sc`; with a taproot context the extras
     record that some input counts as spending a version 1 output.
@@ -28,14 +32,18 @@ import Txscript.Engine.Setup.Extras
   * `lockTimeRep`, `sigRep`, `hashCacheRep`, `tapSigRep`: the four
     interfaces hold of the concrete extras (each is a definition whose
     fields are proofs).
-  * `lockLink_of_checker`, `sigViewLink_of_checker`: the link fields.
+  * `lockLink_of_checker`, `sigViewOps_of_checker`: the link and view
+    fields.
+  * `stepLink_of_checker`: the signature calls of the concrete extras answer
+    the represented checker on the queries of every opcode in every state.
+  * `leaf_of_own`: with a taproot context the extras carry a tapleaf hash.
 -/
 
 namespace Perennial
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Iris.ProofMode
 open github_com.btcsuite.btcd
 open TxscriptCrypto (toU8 ofU8)
-open _root_.BtcLean.Script (SignatureChecker SpendContext)
+open _root_.BtcLean.Script (Context ExecState Opcode SignatureChecker SpendContext)
 
 namespace TxscriptEngine
 namespace Setup
@@ -71,22 +79,34 @@ noncomputable def lockTimeRep (sc : SpendContext) : LockTimeRep (extrasRep GF sc
     iframe H Hl
   view_checker st c h := lockLink_of_checker sc st c h
 
-/-- The signature view of an extras state links its represented checker to
-the spend, given that with a taproot context the state carries a tapleaf
-hash. -/
-theorem sigViewLink_of_checker (sc : SpendContext) (m : EngineMode) (st : ExtrasState)
+/-- The signature calls of the concrete extras: the Lean instantiation for
+the spend, the state's annex and the state's tapleaf hash (`0` when there is
+none). -/
+def sigOpsOf (sc : SpendContext) (st : ExtrasState) : Sig.SigOps :=
+  Sig.SigOps.ofSpend sc st.annex (st.leaf.getD 0)
+
+/-- The signature calls of an extras state are the Lean instantiation for the
+spend it represents, given that with a taproot context the state carries a
+tapleaf hash. -/
+theorem sigViewOps_of_checker (sc : SpendContext) (m : EngineMode) (st : ExtrasState)
     (c : SignatureChecker) (h : extrasChecker sc st c)
     (hm : m.taprootCtx ≠ null → st.leaf.isSome) :
-    SigViewLink st.sig m sc.tx sc.spentOutputs c := by
-  obtain ⟨rfl, hidx, hlen, htxIdx, -, hamt, -, -, -, hleaf⟩ := h
-  by_cases ht : m.taprootCtx = null
-  · refine ⟨sc, st.annex, 0, Sig.sigLink_ofSpend_of_ne_tapscript sc st.annex st.annex 0 st.leaf
-      m.sigVersion (fun h => (EngineMode.sigVersion_eq_tapscript_iff m).mp h ht), rfl, rfl, hlen,
-      htxIdx, hidx, hamt, fun h => absurd ht h⟩
-  · obtain ⟨leaf, hl⟩ := Option.isSome_iff_exists.mp (hm ht)
-    rw [hl]
-    exact ⟨sc, st.annex, leaf, Sig.sigLink_ofSpend sc st.annex leaf m.sigVersion, rfl, rfl, hlen,
-      htxIdx, hidx, hamt, fun _ => hleaf leaf hl⟩
+    SigViewOps st.sig m sc.tx sc.spentOutputs (sigOpsOf sc st) := by
+  obtain ⟨-, hidx, hlen, htxIdx, -, hamt, -, -, -, hleaf⟩ := h
+  refine ⟨sc, st.annex, st.leaf.getD 0, rfl, rfl, rfl, hlen, htxIdx, hidx, hamt, fun ht => ?_⟩
+  obtain ⟨leaf, hl⟩ := Option.isSome_iff_exists.mp (hm ht)
+  rw [hl]
+  exact hleaf leaf hl
+
+/-- With a taproot context, a concrete extras state carries a tapleaf hash:
+the extras record it without being consumed. -/
+theorem leaf_of_own (sc : SpendContext) (vm : Loc) (m : EngineMode) (st : ExtrasState) :
+    ownExtras GF sc vm m st ⊢ ownExtras GF sc vm m st ∗ ⌜m.taprootCtx ≠ null → st.leaf.isSome⌝ := by
+  iintro H
+  icases ownExtras_persistentPart sc vm m st $$ H with ⟨H, -, -, -, -, -, -, %Hf⟩
+  iframe H
+  ipureintro
+  exact fun ht => (Hf.2 ht).1
 
 /-- **`SigRep` of the concrete extras**: the represented transaction and
 spent outputs are the spend's, the previous-output entries the state's. -/
@@ -116,14 +136,15 @@ noncomputable def sigRep (sc : SpendContext) : SigRep (extrasRep GF sc) where
     iintro H
     icases ownExtras_persistentPart sc vm m st $$ H with ⟨H, -, -, #Htx, #Hpo, -⟩
     iframe H Htx Hpo
-  view_link vm m st c h := by
+  ops st := sigOpsOf sc st
+  view_ops vm m st c h := by
     change ownExtras GF sc vm m st ⊢ ownExtras GF sc vm m st ∗
-      ⌜SigViewLink st.sig m sc.tx sc.spentOutputs c⌝
+      ⌜SigViewOps st.sig m sc.tx sc.spentOutputs (sigOpsOf sc st)⌝
     iintro H
-    icases ownExtras_persistentPart sc vm m st $$ H with ⟨H, -, -, -, -, -, -, %Hf⟩
+    icases leaf_of_own sc vm m st $$ H with ⟨H, %Hl⟩
     iframe H
     ipureintro
-    exact sigViewLink_of_checker sc m st c h fun ht => (Hf.2 ht).1
+    exact sigViewOps_of_checker sc m st c h Hl
   view_agree vm m st := by
     change ownExtras GF sc vm m st ⊢ ownExtras GF sc vm m st ∗ ⌜PrevOutsAgree st.prevOutEntries
       sc.spentOutputs⌝
@@ -132,6 +153,26 @@ noncomputable def sigRep (sc : SpendContext) : SigRep (extrasRep GF sc) where
     iframe H
     ipureintro
     exact Hf.1
+
+/-- **The step link of the concrete extras.** For a context whose checker the
+extras state represents and whose signature version is the mode's, given
+that with a taproot context the state carries a tapleaf hash, the extras'
+signature calls answer the checker on the queries of every opcode in every
+state. It is derived from the link on every query, `sigLink_ofSpend`. -/
+theorem stepLink_of_checker (sc : SpendContext) (m : EngineMode) (st : ExtrasState)
+    (ctx : Context) (h : extrasChecker sc st ctx.checker)
+    (hv : ctx.sigVersion = m.sigVersion) (hm : m.taprootCtx ≠ null → st.leaf.isSome)
+    (op : Opcode) (s : ExecState) : (sigRep (GF := GF) sc).StepLink st ctx op s := by
+  change Sig.SigLinkOn (sigOpsOf sc st) ctx.checker ctx.sigVersion
+    (_root_.BtcLean.Script.Interpreter.executeQueries ctx op s)
+  rw [h.1]
+  unfold sigOpsOf
+  by_cases ht : m.taprootCtx = null
+  · exact (Sig.sigLink_ofSpend_of_ne_tapscript sc st.annex st.annex _ st.leaf ctx.sigVersion
+      (fun h => (EngineMode.sigVersion_eq_tapscript_iff m).mp (hv ▸ h) ht)).on _
+  · obtain ⟨leaf, hl⟩ := Option.isSome_iff_exists.mp (hm ht)
+    rw [hl]
+    exact (Sig.sigLink_ofSpend sc st.annex leaf ctx.sigVersion).on _
 
 /-- **`HashCacheRep` of the concrete extras**: the hash cache is `nil` or the
 one `newTxSigHashes` builds for the spend. -/

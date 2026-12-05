@@ -138,6 +138,41 @@ def SigHandlerRefines (cover : EngineFrame I.State X.State → Context → Prop)
 
 variable {X}
 
+/-- A state precondition of a signature handler together with the step link
+for the rule's opcode `op` (module header): the extras' signature calls
+answer the context's checker on the queries `op` asks in the state. -/
+abbrev LinkedPre (S : SigRep X) (pre : EngineFrame I.State X.State → Context → ExecState → Prop)
+    (op : Opcode) : EngineFrame I.State X.State → Context → ExecState → Prop :=
+  fun F ctx s => pre F ctx s ∧ S.StepLink F.extra ctx op s
+
+/-- **The step link follows from a link on every query.** A signature handler
+triple under a precondition with the step link holds under the precondition
+alone when, for every mode, the signature calls of every extras state answer
+every checker the state represents on every query under the mode's signature
+version: the statement the handler triples had when `SigRep` stated that
+link. -/
+theorem SigHandlerRefines.of_sigLink {S : SigRep X}
+    {cover : EngineFrame I.State X.State → Context → Prop}
+    {pre : EngineFrame I.State X.State → Context → ExecState → Prop} {h : GoString}
+    {handles : w8 → Prop} {op : Opcode}
+    (H : SigHandlerRefines I X cover (LinkedPre I S pre op) h handles)
+    (hl : ∀ (m : EngineMode) (st : X.State) (c : _root_.BtcLean.Script.SignatureChecker),
+      X.checker st c → SigLink (S.ops st) c m.sigVersion) :
+    SigHandlerRefines I X cover pre h handles := by
+  intro vm opp dataSl F ctx s value name data hcov hp hv hpre
+  iintro %Φ ⟨He, Hop, Hd⟩ HΦ
+  icases (ownEngine_unfold I X vm F ctx s).1 $$ He with
+    ⟨Hm, Hds, Has, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
+  ihave He : ownEngine I X vm F ctx s $$ [Hm Hds Has Hc Hn Hcs Hb Ht Hx]
+  · iapply (ownEngine_unfold I X vm F ctx s).2
+    iframe
+    ipureintro; exact Hrel
+  have hsl : SigLink (S.ops F.extra) ctx.checker ctx.sigVersion := by
+    rw [Hrel.sigVersion]; exact hl F.mode F.extra ctx.checker Hrel.checker
+  have hlink : S.StepLink F.extra ctx op s := S.stepLink_of_sigLink hsl op s
+  iapply (H vm opp dataSl F ctx s value name data hcov ⟨hp, hlink⟩ hv hpre) $$ [$He $Hop $Hd]
+  iexact HΦ
+
 /-- The legacy-script cover of the signature handlers (module header). -/
 structure LegacySigCover (S : SigRep X) (F : EngineFrame I.State X.State) (ctx : Context) :
     Prop where
@@ -245,9 +280,10 @@ crypto contracts (module header). -/
 theorem refines_opcodeCheckSig_legacy
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
     (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X) :
-    SigHandlerRefines I X (LegacySigCover I S) (LegacySigPre I S) txscript.v2.opcodeCheckSig
+    SigHandlerRefines I X (LegacySigCover I S)
+      (LinkedPre I S (LegacySigPre I S) (.checkSig false)) txscript.v2.opcodeCheckSig
       (· = W8 0xac) := by
-  intro vm opp dataSl F ctx s value name data hcov ⟨hcs, hfits⟩ hv hpre
+  intro vm opp dataSl F ctx s value name data hcov ⟨⟨hcs, hfits⟩, hstep⟩ hv hpre
   subst hv
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (by decide)
   rw [runOpcode_of_executing hexecuting,
@@ -258,9 +294,9 @@ theorem refines_opcodeCheckSig_legacy
   icases Heng with ⟨Hm, Hd, Ha, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
   icases S.view_tx vm F.mode F.extra $$ Hx with ⟨Hx, #Htx, #Hpo⟩
-  icases S.view_link vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
+  icases S.view_ops vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
   icases S.scripts_open vm F.mode F.extra $$ Hx with ⟨Hscr, Hx⟩
-  obtain ⟨sc, annex, leaf, hsl, hscTx, -, -, hidxv, hidxlt, -, -⟩ := hlink
+  obtain ⟨sc, annex, leaf, hops, hscTx, -, -, hidxv, hidxlt, -, -⟩ := hlink
   ihave %Hlt := ownMsgTx_inputs_lt _ (S.tx F.extra) $$ Htx
   have hidxZ : sint.Z (S.view F.extra).txIdx = (sc.index : Int) := by
     rw [hidxv]; rw [hscTx] at hidxlt
@@ -286,7 +322,7 @@ theorem refines_opcodeCheckSig_legacy
     ctx s false hcov.policy.toSigPolicyOff Hrel.flags
     (by rw [Hrel.sigVersion, sigVersion_legacy hcov.taproot hcov.noWitness]
         exact ⟨rfl, rfl, rfl⟩)
-    hcov.script (by rw [Hrel.sigVersion]; exact hsl.on _)
+    hcov.script (by rw [← hops]; exact hstep)
   simp only [Bool.false_eq_true, ↓reduceIte] at hagree
   iapply HΦ
   unfold ModelPost
@@ -346,9 +382,10 @@ theorem refines_opcodeCheckSigVerify_legacy
     [FuncUnfold txscript.v2.asBool [] txscript.v2.asBool.impl]
     [txscript.v2.opcode.TypeAssumptions]
     (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X) :
-    SigHandlerRefines I X (LegacySigCover I S) (LegacySigPre I S)
+    SigHandlerRefines I X (LegacySigCover I S)
+      (LinkedPre I S (LegacySigPre I S) (.checkSig true))
       txscript.v2.opcodeCheckSigVerify (· = W8 0xad) := by
-  intro vm opp dataSl F ctx s value name data hcov ⟨hcs, hfits⟩ hv hpre
+  intro vm opp dataSl F ctx s value name data hcov ⟨⟨hcs, hfits⟩, hstep⟩ hv hpre
   subst hv
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (by decide)
   rw [runOpcode_of_executing hexecuting,
@@ -359,9 +396,9 @@ theorem refines_opcodeCheckSigVerify_legacy
   icases Heng with ⟨Hm, Hd, Ha, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
   icases S.view_tx vm F.mode F.extra $$ Hx with ⟨Hx, #Htx, #Hpo⟩
-  icases S.view_link vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
+  icases S.view_ops vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
   icases S.scripts_open vm F.mode F.extra $$ Hx with ⟨Hscr, Hx⟩
-  obtain ⟨sc, annex, leaf, hsl, hscTx, -, -, hidxv, hidxlt, -, -⟩ := hlink
+  obtain ⟨sc, annex, leaf, hops, hscTx, -, -, hidxv, hidxlt, -, -⟩ := hlink
   ihave %Hlt := ownMsgTx_inputs_lt _ (S.tx F.extra) $$ Htx
   have hidxZ : sint.Z (S.view F.extra).txIdx = (sc.index : Int) := by
     rw [hidxv]; rw [hscTx] at hidxlt
@@ -388,7 +425,7 @@ theorem refines_opcodeCheckSigVerify_legacy
     ctx s true hcov.policy.toSigPolicyOff Hrel.flags
     (by rw [Hrel.sigVersion, sigVersion_legacy hcov.taproot hcov.noWitness]
         exact ⟨rfl, rfl, rfl⟩)
-    hcov.script (by rw [Hrel.sigVersion]; exact hsl.on _)
+    hcov.script (by rw [← hops]; exact hstep)
   simp only [↓reduceIte, checkSigVerify, bind, Except.bind] at hagree
   unfold ModelPost
   revert hagree

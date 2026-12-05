@@ -164,37 +164,47 @@ structure HandlerTableMinimal : Prop where
     txscript.v2.opcodeWithin (· = W8 165)
   /-- `OP_CHECKSIG` in legacy scripts. -/
   checkSigLegacy : Sig.SigHandlerRefinesStrict I X (Sig.LegacySigCoverMinimal I S)
-    (Sig.LegacySigPre I S) txscript.v2.opcodeCheckSig (· = W8 0xac)
+    (Sig.LinkedPre I S (Sig.LegacySigPre I S) (.checkSig false))
+    txscript.v2.opcodeCheckSig (· = W8 0xac)
   /-- `OP_CHECKSIG` in witness v0 scripts. -/
   checkSigWitnessV0 : Sig.SigHandlerRefinesStrict I X (Sig.WitnessV0SigCoverMinimal I S)
-    (Sig.WitnessV0SigPre I S) txscript.v2.opcodeCheckSig (· = W8 0xac)
+    (Sig.LinkedPre I S (Sig.WitnessV0SigPre I S) (.checkSig false))
+    txscript.v2.opcodeCheckSig (· = W8 0xac)
   /-- `OP_CHECKSIG` in tapscripts. -/
   checkSigTapscript : Sig.SigHandlerRefinesStrict I X (Sig.TapSigCoverMinimal I S)
-    (Sig.TapBudgetFits I) txscript.v2.opcodeCheckSig (· = W8 0xac)
+    (Sig.LinkedPre I S (Sig.TapBudgetFits I) (.checkSig false))
+    txscript.v2.opcodeCheckSig (· = W8 0xac)
   /-- `OP_CHECKSIGVERIFY` in legacy scripts. -/
   checkSigVerifyLegacy : Sig.SigHandlerRefinesStrict I X (Sig.LegacySigCoverMinimal I S)
-    (Sig.LegacySigPre I S) txscript.v2.opcodeCheckSigVerify (· = W8 0xad)
+    (Sig.LinkedPre I S (Sig.LegacySigPre I S) (.checkSig true))
+    txscript.v2.opcodeCheckSigVerify (· = W8 0xad)
   /-- `OP_CHECKSIGVERIFY` in witness v0 scripts. -/
   checkSigVerifyWitnessV0 : Sig.SigHandlerRefinesStrict I X (Sig.WitnessV0SigCoverMinimal I S)
-    (Sig.WitnessV0SigPre I S) txscript.v2.opcodeCheckSigVerify (· = W8 0xad)
+    (Sig.LinkedPre I S (Sig.WitnessV0SigPre I S) (.checkSig true))
+    txscript.v2.opcodeCheckSigVerify (· = W8 0xad)
   /-- `OP_CHECKSIGVERIFY` in tapscripts. -/
   checkSigVerifyTapscript : Sig.SigHandlerRefinesStrict I X (Sig.TapSigCoverMinimal I S)
-    (Sig.TapBudgetFits I) txscript.v2.opcodeCheckSigVerify (· = W8 0xad)
+    (Sig.LinkedPre I S (Sig.TapBudgetFits I) (.checkSig true))
+    txscript.v2.opcodeCheckSigVerify (· = W8 0xad)
   /-- `OP_CHECKMULTISIG` in legacy scripts. -/
   checkMultiSigLegacy : Sig.SigHandlerRefinesStrict I X (Sig.LegacySigCoverMinimal I S)
-    (Sig.MultiSigLegacyPre I S) txscript.v2.opcodeCheckMultiSig (· = W8 0xae)
+    (Sig.LinkedPre I S (Sig.MultiSigLegacyPre I S) (.checkMultiSig false))
+    txscript.v2.opcodeCheckMultiSig (· = W8 0xae)
   /-- `OP_CHECKMULTISIG` in witness v0 scripts. -/
   checkMultiSigWitnessV0 : Sig.SigHandlerRefinesStrict I X (Sig.WitnessV0SigCoverMinimal I S)
-    (Sig.MultiSigWitnessV0Pre I S) txscript.v2.opcodeCheckMultiSig (· = W8 0xae)
+    (Sig.LinkedPre I S (Sig.MultiSigWitnessV0Pre I S) (.checkMultiSig false))
+    txscript.v2.opcodeCheckMultiSig (· = W8 0xae)
   /-- `OP_CHECKMULTISIGVERIFY` in legacy scripts. -/
   checkMultiSigVerifyLegacy : Sig.SigHandlerRefinesStrict I X (Sig.LegacySigCoverMinimal I S)
-    (Sig.MultiSigLegacyPre I S) txscript.v2.opcodeCheckMultiSigVerify (· = W8 0xaf)
+    (Sig.LinkedPre I S (Sig.MultiSigLegacyPre I S) (.checkMultiSig true))
+    txscript.v2.opcodeCheckMultiSigVerify (· = W8 0xaf)
   /-- `OP_CHECKMULTISIGVERIFY` in witness v0 scripts. -/
   checkMultiSigVerifyWitnessV0 : Sig.SigHandlerRefinesStrict I X (Sig.WitnessV0SigCoverMinimal I S)
-    (Sig.MultiSigWitnessV0Pre I S) txscript.v2.opcodeCheckMultiSigVerify (· = W8 0xaf)
+    (Sig.LinkedPre I S (Sig.MultiSigWitnessV0Pre I S) (.checkMultiSig true))
+    txscript.v2.opcodeCheckMultiSigVerify (· = W8 0xaf)
   /-- `OP_CHECKSIGADD` with a taproot context. -/
   checkSigAddTapscript : Sig.SigHandlerRefinesStrict I X (Sig.CheckSigAddCoverMinimal I S)
-    (Sig.TapBudgetFits I)
+    (Sig.LinkedPre I S (Sig.TapBudgetFits I) .checkSigAdd)
     txscript.v2.opcodeCheckSigAdd (· = W8 0xba)
   /-- `OP_CHECKLOCKTIMEVERIFY`. -/
   checkLockTimeVerify : HandlerRefinesStrict I X
@@ -276,29 +286,40 @@ def DispatchCoverMinimal (n : Nat) : StepPre I X :=
   else if n = 171 then fun _ _ _ _ => True
   else if n = 172 then
     fun F ctx s _ =>
-      ((Sig.LegacySigCoverMinimal I S F ctx ∧ Sig.LegacySigPre I S F ctx s) ∨
-        (Sig.WitnessV0SigCoverMinimal I S F ctx ∧ Sig.WitnessV0SigPre I S F ctx s)) ∨
-      (Sig.TapSigCoverMinimal I S F ctx ∧ Sig.TapBudgetFits I F ctx s)
+      ((Sig.LegacySigCoverMinimal I S F ctx ∧
+          Sig.LinkedPre I S (Sig.LegacySigPre I S) (.checkSig false) F ctx s) ∨
+        (Sig.WitnessV0SigCoverMinimal I S F ctx ∧
+          Sig.LinkedPre I S (Sig.WitnessV0SigPre I S) (.checkSig false) F ctx s)) ∨
+      (Sig.TapSigCoverMinimal I S F ctx ∧
+        Sig.LinkedPre I S (Sig.TapBudgetFits I) (.checkSig false) F ctx s)
   else if n = 173 then
     fun F ctx s _ =>
-      ((Sig.LegacySigCoverMinimal I S F ctx ∧ Sig.LegacySigPre I S F ctx s) ∨
-        (Sig.WitnessV0SigCoverMinimal I S F ctx ∧ Sig.WitnessV0SigPre I S F ctx s)) ∨
-      (Sig.TapSigCoverMinimal I S F ctx ∧ Sig.TapBudgetFits I F ctx s)
+      ((Sig.LegacySigCoverMinimal I S F ctx ∧
+          Sig.LinkedPre I S (Sig.LegacySigPre I S) (.checkSig true) F ctx s) ∨
+        (Sig.WitnessV0SigCoverMinimal I S F ctx ∧
+          Sig.LinkedPre I S (Sig.WitnessV0SigPre I S) (.checkSig true) F ctx s)) ∨
+      (Sig.TapSigCoverMinimal I S F ctx ∧
+        Sig.LinkedPre I S (Sig.TapBudgetFits I) (.checkSig true) F ctx s)
   else if n = 174 then
     fun F ctx s _ =>
-      ((Sig.LegacySigCoverMinimal I S F ctx ∧ Sig.MultiSigLegacyPre I S F ctx s) ∨
-        (Sig.WitnessV0SigCoverMinimal I S F ctx ∧ Sig.MultiSigWitnessV0Pre I S F ctx s)) ∨
+      ((Sig.LegacySigCoverMinimal I S F ctx ∧
+          Sig.LinkedPre I S (Sig.MultiSigLegacyPre I S) (.checkMultiSig false) F ctx s) ∨
+        (Sig.WitnessV0SigCoverMinimal I S F ctx ∧
+          Sig.LinkedPre I S (Sig.MultiSigWitnessV0Pre I S) (.checkMultiSig false) F ctx s)) ∨
       F.mode.taprootCtx ≠ null
   else if n = 175 then
     fun F ctx s _ =>
-      ((Sig.LegacySigCoverMinimal I S F ctx ∧ Sig.MultiSigLegacyPre I S F ctx s) ∨
-        (Sig.WitnessV0SigCoverMinimal I S F ctx ∧ Sig.MultiSigWitnessV0Pre I S F ctx s)) ∨
+      ((Sig.LegacySigCoverMinimal I S F ctx ∧
+          Sig.LinkedPre I S (Sig.MultiSigLegacyPre I S) (.checkMultiSig true) F ctx s) ∨
+        (Sig.WitnessV0SigCoverMinimal I S F ctx ∧
+          Sig.LinkedPre I S (Sig.MultiSigWitnessV0Pre I S) (.checkMultiSig true) F ctx s)) ∨
       F.mode.taprootCtx ≠ null
   else if n = 177 then fun _ _ _ _ => True
   else if n = 178 then fun _ _ _ _ => True
   else if n = 186 then
     fun F ctx s _ =>
-      (Sig.CheckSigAddCoverMinimal I S F ctx ∧ Sig.TapBudgetFits I F ctx s) ∨
+      (Sig.CheckSigAddCoverMinimal I S F ctx ∧
+          Sig.LinkedPre I S (Sig.TapBudgetFits I) .checkSigAdd F ctx s) ∨
       F.mode.taprootCtx = null
   else fun _ _ _ _ => True
 

@@ -81,9 +81,10 @@ of the extras, the dependencies and the crypto contracts (module header). -/
 theorem refines_opcodeCheckSig_legacy_minimal
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
     (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X) :
-    SigHandlerRefinesStrict I X (LegacySigCoverMinimal I S) (LegacySigPre I S)
+    SigHandlerRefinesStrict I X (LegacySigCoverMinimal I S)
+      (LinkedPre I S (LegacySigPre I S) (.checkSig false))
       txscript.v2.opcodeCheckSig (· = W8 0xac) := by
-  intro vm opp dataSl F ctx s value name data hcov ⟨hcs, hfits⟩ hv hpre
+  intro vm opp dataSl F ctx s value name data hcov ⟨⟨hcs, hfits⟩, hstep⟩ hv hpre
   subst hv
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (by decide)
   rw [runOpcode_of_executing hexecuting,
@@ -94,9 +95,9 @@ theorem refines_opcodeCheckSig_legacy_minimal
   icases Heng with ⟨Hm, Hd, Ha, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
   icases S.view_tx vm F.mode F.extra $$ Hx with ⟨Hx, #Htx, #Hpo⟩
-  icases S.view_link vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
+  icases S.view_ops vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
   icases S.scripts_open vm F.mode F.extra $$ Hx with ⟨Hscr, Hx⟩
-  obtain ⟨sc, annex, leaf, hsl, hscTx, -, -, hidxv, hidxlt, -, -⟩ := hlink
+  obtain ⟨sc, annex, leaf, hops, hscTx, -, -, hidxv, hidxlt, -, -⟩ := hlink
   ihave %Hlt := ownMsgTx_inputs_lt _ (S.tx F.extra) $$ Htx
   have hidxZ : sint.Z (S.view F.extra).txIdx = (sc.index : Int) := by
     rw [hidxv]; rw [hscTx] at hidxlt
@@ -122,7 +123,7 @@ theorem refines_opcodeCheckSig_legacy_minimal
     ctx s false Hrel.flags
     (by rw [Hrel.sigVersion, sigVersion_legacy hcov.taproot hcov.noWitness]
         exact ⟨rfl, rfl, rfl⟩)
-    hcov.script (by rw [Hrel.sigVersion]; exact hsl.on _)
+    hcov.script (by rw [← hops]; exact hstep)
   simp only [Bool.false_eq_true, ↓reduceIte] at hagree
   iapply HΦ
   unfold ModelPost
@@ -176,9 +177,10 @@ theorem refines_opcodeCheckSigVerify_legacy_minimal
     [FuncUnfold txscript.v2.asBool [] txscript.v2.asBool.impl]
     [txscript.v2.opcode.TypeAssumptions]
     (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X) :
-    SigHandlerRefinesStrict I X (LegacySigCoverMinimal I S) (LegacySigPre I S)
+    SigHandlerRefinesStrict I X (LegacySigCoverMinimal I S)
+      (LinkedPre I S (LegacySigPre I S) (.checkSig true))
       txscript.v2.opcodeCheckSigVerify (· = W8 0xad) := by
-  intro vm opp dataSl F ctx s value name data hcov ⟨hcs, hfits⟩ hv hpre
+  intro vm opp dataSl F ctx s value name data hcov ⟨⟨hcs, hfits⟩, hstep⟩ hv hpre
   subst hv
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (by decide)
   rw [runOpcode_of_executing hexecuting,
@@ -189,9 +191,9 @@ theorem refines_opcodeCheckSigVerify_legacy_minimal
   icases Heng with ⟨Hm, Hd, Ha, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
   icases S.view_tx vm F.mode F.extra $$ Hx with ⟨Hx, #Htx, #Hpo⟩
-  icases S.view_link vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
+  icases S.view_ops vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
   icases S.scripts_open vm F.mode F.extra $$ Hx with ⟨Hscr, Hx⟩
-  obtain ⟨sc, annex, leaf, hsl, hscTx, -, -, hidxv, hidxlt, -, -⟩ := hlink
+  obtain ⟨sc, annex, leaf, hops, hscTx, -, -, hidxv, hidxlt, -, -⟩ := hlink
   ihave %Hlt := ownMsgTx_inputs_lt _ (S.tx F.extra) $$ Htx
   have hidxZ : sint.Z (S.view F.extra).txIdx = (sc.index : Int) := by
     rw [hidxv]; rw [hscTx] at hidxlt
@@ -218,7 +220,7 @@ theorem refines_opcodeCheckSigVerify_legacy_minimal
     ctx s true Hrel.flags
     (by rw [Hrel.sigVersion, sigVersion_legacy hcov.taproot hcov.noWitness]
         exact ⟨rfl, rfl, rfl⟩)
-    hcov.script (by rw [Hrel.sigVersion]; exact hsl.on _)
+    hcov.script (by rw [← hops]; exact hstep)
   simp only [↓reduceIte, checkSigVerify, bind, Except.bind] at hagree
   unfold ModelPost
   revert hagree

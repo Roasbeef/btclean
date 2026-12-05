@@ -14,6 +14,8 @@ import Lean
   the sighash audit. The dependencies (`SigDeps`), the crypto contracts
   (`ScriptCryptoContracts`), the sighash contracts (`SighashContracts`) and
   the signature and hash cache views (`SigRep`, `HashCacheRep`) are parameters, never axioms.
+  `SigRep.stepLink_of_sigLink` is audited here because the `SigRep` it
+  mentions reaches the Lean transaction codecs.
 -/
 
 open Lean Elab Command in
@@ -50,6 +52,8 @@ run_cmd do
       ``Perennial.TxscriptEngine.Sig.checkSig_legacy_frame,
       ``Perennial.TxscriptEngine.Sig.checkSig_legacy_len,
       ``Perennial.TxscriptEngine.Sig.ownMsgTx_inputs_lt,
+      ``Perennial.TxscriptEngine.SigRep.stepLink_of_sigLink,
+      ``Perennial.TxscriptEngine.Sig.SigHandlerRefines.of_sigLink,
       ``Perennial.TxscriptEngine.Sig.refines_opcodeCheckSig_legacy,
       ``Perennial.TxscriptEngine.Sig.refines_opcodeCheckSigVerify_legacy,
       ``Perennial.TxscriptEngine.Sig.wpVerifySegwitV0,

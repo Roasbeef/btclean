@@ -119,9 +119,10 @@ and the crypto contracts (module header). -/
 theorem refines_opcodeCheckMultiSig_legacy
     [FuncUnfold txscript.v2.opcodeCheckMultiSig [] txscript.v2.opcodeCheckMultiSig.impl]
     (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X) :
-    SigHandlerRefines I X (LegacySigCover I S) (MultiSigLegacyPre I S)
+    SigHandlerRefines I X (LegacySigCover I S)
+      (LinkedPre I S (MultiSigLegacyPre I S) (.checkMultiSig false))
       txscript.v2.opcodeCheckMultiSig (· = W8 0xae) := by
-  intro vm opp dataSl F ctx s value name data hcov ⟨hms, hfits⟩ hv hpre
+  intro vm opp dataSl F ctx s value name data hcov ⟨⟨hms, hfits⟩, hstep⟩ hv hpre
   subst hv
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (by decide)
   rw [runOpcode_of_executing hexecuting,
@@ -132,9 +133,9 @@ theorem refines_opcodeCheckMultiSig_legacy
   icases Heng with ⟨Hm, Hd, Ha, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
   icases S.view_tx vm F.mode F.extra $$ Hx with ⟨Hx, #Htx, #Hpo⟩
-  icases S.view_link vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
+  icases S.view_ops vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
   icases S.scripts_open vm F.mode F.extra $$ Hx with ⟨Hscr, Hx⟩
-  obtain ⟨sc, annex, leaf, hsl, hscTx, -, -, hidxv, hidxlt, -, -⟩ := hlink
+  obtain ⟨sc, annex, leaf, hops, hscTx, -, -, hidxv, hidxlt, -, -⟩ := hlink
   ihave %Hlt := ownMsgTx_inputs_lt _ (S.tx F.extra) $$ Htx
   have hidxZ : sint.Z (S.view F.extra).txIdx = (sc.index : Int) := by
     rw [hidxv]; rw [hscTx] at hidxlt
@@ -161,7 +162,7 @@ theorem refines_opcodeCheckMultiSig_legacy
   ispecialize Hx $$ Hscr
   have hagree := checkMultiSig_agrees (SigOps.ofSpend sc annex leaf)
     (legacyEnv F.mode (S.view F.extra)) ctx s false hcov.policy Hrel.flags hmin hmode
-    hcov.script (by rw [Hrel.sigVersion]; exact hsl.on _)
+    hcov.script (by rw [← hops]; exact hstep)
   simp only [Bool.false_eq_true, ↓reduceIte] at hagree
   iapply HΦ
   unfold MultiSigPost
@@ -218,9 +219,10 @@ theorem refines_opcodeCheckMultiSigVerify_legacy
     [FuncUnfold txscript.v2.asBool [] txscript.v2.asBool.impl]
     [txscript.v2.opcode.TypeAssumptions]
     (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X) :
-    SigHandlerRefines I X (LegacySigCover I S) (MultiSigLegacyPre I S)
+    SigHandlerRefines I X (LegacySigCover I S)
+      (LinkedPre I S (MultiSigLegacyPre I S) (.checkMultiSig true))
       txscript.v2.opcodeCheckMultiSigVerify (· = W8 0xaf) := by
-  intro vm opp dataSl F ctx s value name data hcov ⟨hms, hfits⟩ hv hpre
+  intro vm opp dataSl F ctx s value name data hcov ⟨⟨hms, hfits⟩, hstep⟩ hv hpre
   subst hv
   have hexecuting := runOpcode_of_not_conditional hpre.reachable (by decide)
   rw [runOpcode_of_executing hexecuting,
@@ -231,9 +233,9 @@ theorem refines_opcodeCheckMultiSigVerify_legacy
   icases Heng with ⟨Hm, Hd, Ha, Hc, Hn, Hcs, Hb, Ht, Hx, %Hrel⟩
   icases S.view_own vm F.mode F.extra $$ Hx with ⟨Hx, #Hview⟩
   icases S.view_tx vm F.mode F.extra $$ Hx with ⟨Hx, #Htx, #Hpo⟩
-  icases S.view_link vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
+  icases S.view_ops vm F.mode F.extra ctx.checker Hrel.checker $$ Hx with ⟨Hx, %hlink⟩
   icases S.scripts_open vm F.mode F.extra $$ Hx with ⟨Hscr, Hx⟩
-  obtain ⟨sc, annex, leaf, hsl, hscTx, -, -, hidxv, hidxlt, -, -⟩ := hlink
+  obtain ⟨sc, annex, leaf, hops, hscTx, -, -, hidxv, hidxlt, -, -⟩ := hlink
   ihave %Hlt := ownMsgTx_inputs_lt _ (S.tx F.extra) $$ Htx
   have hidxZ : sint.Z (S.view F.extra).txIdx = (sc.index : Int) := by
     rw [hidxv]; rw [hscTx] at hidxlt
@@ -261,7 +263,7 @@ theorem refines_opcodeCheckMultiSigVerify_legacy
   ispecialize Hx $$ Hscr
   have hagree := checkMultiSig_agrees (SigOps.ofSpend sc annex leaf)
     (legacyEnv F.mode (S.view F.extra)) ctx s true hcov.policy Hrel.flags hmin hmode
-    hcov.script (by rw [Hrel.sigVersion]; exact hsl.on _)
+    hcov.script (by rw [← hops]; exact hstep)
   simp only [↓reduceIte, checkMultiSigVerify, bind, Except.bind] at hagree
   unfold MultiSigPost
   revert hagree

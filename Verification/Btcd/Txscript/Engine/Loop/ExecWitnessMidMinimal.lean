@@ -91,6 +91,7 @@ theorem dispatchCover_loop (P : SpendParams) (sc : SpendContext) (hsc : P.sc = s
     (stage : Stage) (BL stInit : List (List UInt8)) (wInit : Int)
     (hf : LoopFacts P stage F ctx s BL stInit wInit)
     (hrelF : FrameRel (tokenizerRep GF) (extrasRep GF sc) F ctx)
+    (hleaf : F.mode.taprootCtx ≠ null → F.extra.leaf.isSome)
     (hnext : F.tok.next.1 = true) (hidx : 0 ≤ sint.Z F.mode.scriptIdx)
     (s1 : ExecState)
     (hc : countOpcode ctx (UInt8.ofBitVec (Setup.lastByteOf F.tok.next.2)) s = .ok s1) :
@@ -100,6 +101,9 @@ theorem dispatchCover_loop (P : SpendParams) (sc : SpendContext) (hsc : P.sc = s
   by_cases hnw : P.wp = none
   · exact dispatchCover_legacy P sc F ctx s stage BL stInit wInit hf hnw hrelF hnext hidx s1 hc
   obtain ⟨⟨v, p⟩, hw⟩ := Option.ne_none_iff_exists'.mp hnw
+  have hlink : ∀ op, (Setup.sigRep sc).StepLink F.extra ctx op s1 := fun op =>
+    Setup.stepLink_of_checker (GF := GF) sc F.mode F.extra ctx hrelF.checker hrelF.sigVersion
+      hleaf op s1
   have hpol : PolicyOffMinimal F.mode.flags := by rw [hf.rel.word]; exact hf.rel.policy
   have hscript : ctx.script = toU8 F.tok.script := hrelF.script
   have hwm := hf.rel.witness
@@ -142,9 +146,9 @@ theorem dispatchCover_loop (P : SpendParams) (sc : SpendContext) (hsc : P.sc = s
             apply BitVec.eq_of_toNat_eq; simpa using hc')⟩
         | exact hif
         | exact Or.inl (Or.inr ⟨hcov, witnessV0SigPre_of_count hf.inv hci hc
-            (by simp only [UInt8.toNat_ofBitVec]; omega) hf.viewScript⟩)
+            (by simp only [UInt8.toNat_ofBitVec]; omega) hf.viewScript, hlink _⟩)
         | exact Or.inl (Or.inr ⟨hcov, multiSigWitnessV0Pre_of_count hf.inv hci hc
-            (by simp only [UInt8.toNat_ofBitVec]; omega) hf.viewScript⟩)
+            (by simp only [UInt8.toNat_ofBitVec]; omega) hf.viewScript, hlink _⟩)
         | exact Or.inr htap
     · -- tapscript
       have hv1 : F.mode.witnessVersion = W64 1 := hf.rel.tapVersion htap
@@ -171,9 +175,9 @@ theorem dispatchCover_loop (P : SpendParams) (sc : SpendContext) (hsc : P.sc = s
         | exact ⟨trivial, lastData_of_zero F.tok hnext (by
             apply BitVec.eq_of_toNat_eq; simpa using hc')⟩
         | exact hif
-        | exact Or.inr ⟨hcov, hbud⟩
+        | exact Or.inr ⟨hcov, hbud, hlink _⟩
         | exact Or.inr htap
-        | exact Or.inl ⟨hadd, hbud⟩
+        | exact Or.inl ⟨hadd, hbud, hlink _⟩
   · -- before the witness script: a push, a small number, `OP_HASH160` or `OP_EQUAL`
     have ht := tame_head hf hscript hnext (hf.rel.tame hnw hst)
     unfold DispatchCoverMinimal
