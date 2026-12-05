@@ -4,6 +4,7 @@ import Txscript.Init.SigDepsResidual
 import Txscript.Init.SpendPath
 import Txscript.Init.OpcodeInit
 import Txscript.Init.SpendPathPkgs
+import Txscript.Init.ClosedOwnership
 import Lean
 
 /-!
@@ -69,7 +70,10 @@ run_cmd do
       ``Perennial.TxscriptInit.spendPathPure_of,
       ``Perennial.TxscriptInit.scriptPkgs_of,
       ``Perennial.TxscriptInit.spendPkg_access,
-      ``Perennial.TxscriptInit.spendPkg_intro] do
+      ``Perennial.TxscriptInit.spendPkg_intro,
+      ``Perennial.TxscriptInit.iOwn_closed_false,
+      ``Perennial.TxscriptInit.iface_typed_heap,
+      ``Perennial.TxscriptInit.spendPathGlobals_closed_false] do
     let axioms ← liftCoreM (collectAxioms name)
     -- The repository's codec laws carry `bv_decide` certificates; they reach
     -- the `SigDeps` corollaries through the `Codec` instances `SigDeps`
