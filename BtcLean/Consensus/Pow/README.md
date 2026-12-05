@@ -1,0 +1,166 @@
+# BtcLean/Consensus/Pow
+
+The proof-of-work rules of Bitcoin Core v28.0: the compact target encoding,
+the check of a header's hash against its target, the work a target
+represents, and the difficulty adjustment that fixes which target a header
+must claim. Each module transcribes Core's functions, citing file and line,
+and keeps Core's 256-bit wrapping wherever Core's arithmetic can wrap.
+Targets are natural numbers; a hash is read as a number only here, little
+endian, as `UintToArith256` reads it.
+
+These leaves state rules over headers and supplied context. They do not
+authenticate heights or ancestry: a context's height and its list of
+previous headers are inputs, and a header-chain rule that composes these
+supplies the linkage. Median-time-past and timestamp rules are not here.
+
+### `BtcLean.Consensus.Pow.Compact`
+
+`setCompact` and `getCompact` are Core's `SetCompact` and `GetCompact`
+(`src/arith_uint256.cpp:175-216`). `setCompact` keeps the loss of bits
+shifted past bit 255 as a reduction modulo `2 ^ 256`; `compactNegative` and
+`compactOverflow` are the two flags Core reports, computed from the word
+after the right shift of small exponents, as Core computes them.
+
+Checked claims:
+
+- `setCompact_lt`, `setCompact_add_one_lt`: a decoded target, and that
+  target plus one, are below `2 ^ 256`.
+- `setCompact_getCompact`: decoding the encoding of `t` gives `t` with its
+  low `compactSize (getCompact t) - 3` bytes cleared.
+- `setCompact_getCompact_le`, `lt_setCompact_getCompact_add`,
+  `mul_le_setCompact_getCompact`: the decoded value is at most `t`, loses
+  less than `256 ^ (compactSize (getCompact t) - 3)`, and keeps at least
+  `2 ^ 15 / (2 ^ 15 + 1)` of `t`.
+- `getCompact_setCompact_getCompact`: encoding the decoded value of an
+  encoding `getCompact` produced gives that encoding back.
+- `compactNegative_getCompact`, `compactOverflow_getCompact`: neither flag
+  is set on an encoding `getCompact` produces.
+
+Why it matters: every target a header claims passes through this encoding.
+The rounding theorems are what let the difficulty-adjustment bounds be
+stated about the target a header actually carries rather than the
+unrounded quotient.
+
+### `BtcLean.Consensus.Pow.Params`
+
+`PowParams` holds the fields of `Consensus::Params` the proof-of-work
+functions read: `powLimit`, the target timespan and spacing, and the flags
+`fPowAllowMinDifficultyBlocks`, `fPowNoRetargeting` and `enforce_BIP94`.
+`PowParams.mainnet` holds `CMainParams`'s values
+(`src/kernel/chainparams.cpp:99-104`).
+
+Checked claims:
+
+- `PowParams.mainnet_interval`: the mainnet adjustment interval is 2016.
+- `PowParams.mainnet_powLimitCompact`: the mainnet limit encodes to
+  `0x1d00ffff`.
+
+Why it matters: the composed chain parameters can include this structure
+whole, and the mainnet theorems below are stated against these values.
+
+### `BtcLean.Consensus.Pow.CheckProofOfWork`
+
+`PowParams.checkProofOfWork` is `CheckProofOfWork` (`src/pow.cpp:137-154`):
+the range check `deriveTarget` (not negative, not zero, not overflowing,
+not above the limit) and the comparison of the hash, read little endian,
+with the target. `PowParams.proofOfWorkRule` is the `Consensus.Rule` over a
+header.
+
+Checked claims:
+
+- `Pow.hashToNat_lt`: a hash read as a number is below `2 ^ 256`.
+- `PowParams.deriveTarget_eq_some_iff`: what the range check accepts.
+- `PowParams.checkProofOfWork_iff`: the check accepts exactly when the range
+  check passes and the hash is at most the target.
+- `PowParams.hashToNat_le_powLimit_of_checkProofOfWork`: an accepted hash is
+  at most the limit.
+
+Why it matters: this is the rule that makes a header cost work, and the
+rule a fork-choice argument assumes of every header it counts.
+
+### `BtcLean.Consensus.Pow.Work`
+
+`Pow.blockProof` is `GetBlockProof` (`src/chain.cpp:131-144`) in Core's form
+`(~target / (target + 1)) + 1`. `Pow.chainWork` sums it over a tip-first
+header list, `Chain.work` over a `Chain` segment, and `Pow.coreChainWork`
+is Core's `nChainWork` accumulation, which wraps modulo `2 ^ 256`
+(`src/node/blockstorage.cpp:227,441`).
+
+Checked claims:
+
+- `Pow.blockProof_eq_workOfTarget`, `Pow.blockProof_of_deriveTarget`: for a
+  valid target, Core's form equals `2 ^ 256 / (target + 1)`.
+- `Pow.blockProof_pos`, `Pow.blockProof_lt`: that work is positive and below
+  `2 ^ 256`.
+- `Pow.workOfTarget_antitone`: a larger target has no more work.
+- `Pow.chainWork_append`, `Chain.work_append`: work adds over stacked
+  segments.
+- `Pow.coreChainWork_eq`: Core's wrapped accumulation is the chain work
+  modulo `2 ^ 256`.
+
+Why it matters: fork choice compares chains by this sum. Nothing here
+proves a chain's work stays below `2 ^ 256`, so a fork-choice leaf that uses
+Core's wrapped value must state that bound.
+
+### `BtcLean.Consensus.Pow.Retarget`
+
+`PowParams.getNextWorkRequired`, `calculateNextWorkRequired` and
+`permittedDifficultyTransition` are Core's functions of those names
+(`src/pow.cpp:13-135`), including the testnet minimum-difficulty branch, the
+no-retargeting flag and BIP94. The timespan is measured over 2015 block
+intervals, as Core measures it, and the multiplication keeps Core's
+reductions modulo `2 ^ 32` and `2 ^ 256`.
+
+Checked claims:
+
+- `PowParams.getNextWorkRequired_of_not_boundary`,
+  `PowParams.getNextWorkRequired_of_boundary`,
+  `PowParams.getNextWorkRequired_eq_of_head_eq`: without minimum difficulty
+  blocks, the required bits depend only on the previous header and the
+  first header of the period.
+- `PowParams.mainnet_retarget_bounds`: on mainnet, for a previous target at
+  most the limit, the 256-bit product does not wrap and the unrounded new
+  target lies within a factor of four of the old one and below the limit.
+- `PowParams.mainnet_calculateNextWorkRequired_le_powLimit`: the next target
+  is never above the limit.
+- `PowParams.mainnet_calculateNextWorkRequired_le_mul_four`,
+  `PowParams.mainnet_calculateNextWorkRequired_lower`: with the compact
+  rounding, the next target is at most four times the previous one and at
+  least a quarter of it less a factor `2 ^ 15 / (2 ^ 15 + 1)`.
+
+Tested, not proved: that `calculateNextWorkRequired`'s result passes
+`permittedDifficultyTransition` (Core's four `get_next_work` cases and the
+two real retargets in `Tests/Pow.lean`); the proof needs monotonicity of the
+compact rounding.
+
+Why it matters: the bound on how fast the target can move is what limits
+how much a retarget can change the work of a period, the quantity fork
+choice weighs.
+
+### `BtcLean.Consensus.Pow.DifficultyContext`
+
+`PowParams.requiredBitsRule` is the `bad-diffbits` check of
+`ContextualCheckBlockHeader` (`src/validation.cpp:4167-4168`) as a
+`Consensus.Rule` over a `DifficultyContext`: the candidate header, the
+previous headers newest first, and the height of the newest.
+
+Checked claims:
+
+- `PowParams.requiredBitsRule_holds_of_not_boundary`: off a boundary,
+  without minimum difficulty blocks, the candidate keeps the previous bits.
+- `PowParams.requiredBitsRule_holds_of_boundary`: at a boundary, the
+  candidate carries the retarget of the previous header and the header
+  `interval - 1` back.
+
+Why it matters: a header-context rule can consume this rule directly; with
+the proof-of-work rule it fixes both the target a header claims and that
+its hash meets it.
+
+## Evidence
+
+`Tests/Pow.lean` checks every `SetCompact`/`GetCompact` case of Core's
+`bignum_SetCompact`, every case of `pow_tests.cpp` except
+`GetBlockProofEquivalentTime_test` and the non-mainnet sanity checks, the
+genesis and block 170 headers under the proof-of-work rule, and the
+retargets at heights 32256 and 870912 from their real 80-byte headers. The
+heights of those headers are not authenticated.
