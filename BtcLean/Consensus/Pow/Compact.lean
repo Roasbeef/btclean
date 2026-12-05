@@ -56,6 +56,11 @@ import Mathlib.Tactic.NormNum
     `2 ^ 15 / (2 ^ 15 + 1)` of `t`.
   * `getCompact_setCompact_getCompact`: encoding the decoded value of an
     encoding `getCompact` produced gives that encoding back.
+  * `encodedSize_mono`: a larger number has no smaller `getCompact` exponent.
+  * `mul_two_lt_pow_encodedSize`: twice a number is below 256 to the power of
+    its `getCompact` exponent.
+  * `setCompact_getCompact_mono`: encoding and then decoding is monotone on
+    numbers below `2 ^ 256`.
   * `compactNegative_getCompact`, `compactOverflow_getCompact`: neither flag is
     set on an encoding `getCompact` produces.
 -/
@@ -434,6 +439,83 @@ theorem getCompact_setCompact_getCompact {t : Nat} (ht : t < 2 ^ 256) :
       (by omega) hm₁ hm₂ le_rfl
       (Nat.mul_lt_mul_of_pos_right (Nat.lt_succ_self _) (by positivity))
     simp only [getCompact, hs, hmant]
+
+/-! ## Monotonicity -/
+
+/-- A larger number has no smaller byte length. -/
+theorem byteLength_mono {a b : Nat} (h : a ≤ b) : byteLength a ≤ byteLength b := by
+  have := Nat.size_le_size h
+  unfold byteLength
+  omega
+
+/-- Of two numbers with the same byte length, the larger has no smaller raw
+mantissa. -/
+theorem rawMantissa_le_of_byteLength_eq {a b : Nat} (h : a ≤ b)
+    (hb : byteLength a = byteLength b) : rawMantissa a ≤ rawMantissa b := by
+  unfold rawMantissa
+  rw [hb]
+  split_ifs
+  · exact Nat.mul_le_mul_right _ h
+  · exact Nat.div_le_div_right h
+
+/-- A larger number has no smaller exponent in its `getCompact` encoding. -/
+theorem encodedSize_mono {a b : Nat} (h : a ≤ b) : encodedSize a ≤ encodedSize b := by
+  rcases (byteLength_mono h).lt_or_eq with hlt | heq
+  · unfold encodedSize
+    split_ifs <;> omega
+  · have := rawMantissa_le_of_byteLength_eq h heq
+    unfold encodedSize
+    rw [heq]
+    split_ifs <;> omega
+
+/-- Twice a number is below 256 to the power of the exponent `getCompact`
+writes for it: the top bit of the encoded bytes is clear. -/
+theorem mul_two_lt_pow_encodedSize (t : Nat) : t * 2 < 256 ^ encodedSize t := by
+  have hm := encodedMantissa_lt t
+  by_cases h : encodedSize t ≤ 3
+  · rw [encodedMantissa_of_le_three h] at hm
+    have hp : (256 : Nat) ^ encodedSize t * 256 ^ (3 - encodedSize t) = 2 ^ 24 := by
+      rw [← pow_add, show encodedSize t + (3 - encodedSize t) = 3 by omega]
+      norm_num
+    have hpos : 0 < (256 : Nat) ^ (3 - encodedSize t) := by positivity
+    by_contra hc
+    have := Nat.mul_le_mul_right (256 ^ (3 - encodedSize t)) (Nat.le_of_not_lt hc)
+    nlinarith
+  · rw [encodedMantissa_of_four_le (by omega)] at hm
+    have hP : 0 < (256 : Nat) ^ (encodedSize t - 3) := by positivity
+    have hlt := (Nat.div_lt_iff_lt_mul hP).mp hm
+    have hp : (256 : Nat) ^ encodedSize t = 2 ^ 24 * 256 ^ (encodedSize t - 3) := by
+      rw [show (2 : Nat) ^ 24 = 256 ^ 3 by norm_num, ← pow_add,
+        show 3 + (encodedSize t - 3) = encodedSize t by omega]
+    rw [hp]
+    omega
+
+/-- Encoding and then decoding is monotone on numbers below `2 ^ 256`: if
+`a ≤ b < 2 ^ 256`, the decoded encoding of `a` is at most the decoded
+encoding of `b`. -/
+theorem setCompact_getCompact_mono {a b : Nat} (hab : a ≤ b) (hb : b < 2 ^ 256) :
+    setCompact (getCompact a) ≤ setCompact (getCompact b) := by
+  have ha : a < 2 ^ 256 := lt_of_le_of_lt hab hb
+  rw [setCompact_getCompact ha, setCompact_getCompact hb, compactSize_getCompact ha,
+    compactSize_getCompact hb]
+  rcases (encodedSize_mono hab).lt_or_eq with hlt | heq
+  · by_cases hs : encodedSize b ≤ 3
+    · rw [show encodedSize a - 3 = 0 by omega, show encodedSize b - 3 = 0 by omega]
+      simpa using hab
+    · have hm := le_encodedMantissa (t := b) (by omega)
+      rw [encodedMantissa_of_four_le (by omega)] at hm
+      set Pb := (256 : Nat) ^ (encodedSize b - 3)
+      have h1 := mul_two_lt_pow_encodedSize a
+      have h2 : (256 : Nat) ^ encodedSize a ≤ 256 ^ (encodedSize b - 1) :=
+        Nat.pow_le_pow_right (by norm_num) (by omega)
+      have h3 : (256 : Nat) ^ (encodedSize b - 1) = 2 * (2 ^ 15 * Pb) := by
+        rw [show encodedSize b - 1 = 2 + (encodedSize b - 3) by omega, pow_add]
+        ring
+      have h4 : 2 ^ 15 * Pb ≤ b / Pb * Pb := Nat.mul_le_mul_right _ hm
+      have h5 := Nat.div_mul_le_self a (256 ^ (encodedSize a - 3))
+      omega
+  · rw [heq]
+    exact Nat.mul_le_mul_right _ (Nat.div_le_div_right hab)
 
 /-! ## Flags -/
 
