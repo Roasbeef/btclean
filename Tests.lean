@@ -32,6 +32,7 @@ import Tests.CoreErrorNames
 import Tests.SigOps
 import Tests.BlockScripts
 import Tests.BlockScriptsFixture
+import Tests.BlockScriptsFull
 import Tests.LeanScript
 import Tests.LeanScriptSurface
 import Tests.LeanScriptMachineSurface
