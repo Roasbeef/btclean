@@ -145,3 +145,5 @@ import BtcLean.Consensus.Header.LockTimeContext
 import BtcLean.Consensus.ChainParams
 import BtcLean.Consensus.CoinbaseHeight
 import BtcLean.Consensus.BlockSubsidy
+import BtcLean.Consensus.Pow.Compact
+import BtcLean.Consensus.Pow.Params
