@@ -46,3 +46,24 @@ honest: every transaction, coinbase included, *acts* identically; only the
 consensus layer. The accounting identity is the engine of the coming monetary
 theorems: under the block-level delta invariant (`totalValue` grows by at
 most the subsidy) it folds directly into the supply limit.
+
+## Value bounds without freshness
+
+`ValueBound.lean` proves the upper bounds on `totalValue` that hold without
+the freshness and presence hypotheses of the accounting identity.
+`Finmap.insert` replaces an occupied key's coin, so an insert adds at most
+the inserted value; erasing an absent outpoint changes nothing, and the
+value held there is zero.
+
+Checked claims:
+
+- `UtxoSet.totalValue_insert_le`, `UtxoSet.totalValue_create_le`: inserting
+  coins, at fresh or occupied keys, adds at most their values to the total.
+- `UtxoSet.totalValue_spend_of_nodup`: spending distinct outpoints, present
+  or not, removes exactly the values held at them.
+- `UtxoSet.totalValue_apply_le`: for a transaction with distinct spent
+  outpoints, the total after applying it plus the values held at its spent
+  outpoints is at most the old total plus its output values.
+
+Why it matters: the supply bound in `Consensus/BlockReward.lean` uses these,
+so it does not depend on BIP30, which Core does not enforce at every height.

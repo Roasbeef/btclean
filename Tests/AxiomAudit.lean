@@ -187,6 +187,28 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.spentCoinsAligned_of_blockSpentCoins?
 #assert_axioms BtcLean.Consensus.sequenceLocksRule
 #assert_axioms BtcLean.Consensus.sequenceLocksRule_holds_of_lt
+/-! ## Block fees, the coinbase amount and the supply bound -/
+
+#assert_axioms BtcLean.UtxoSet.totalValue_insert_le
+#assert_axioms BtcLean.UtxoSet.totalValue_create_le
+#assert_axioms BtcLean.UtxoSet.totalValue_spend_of_nodup
+#assert_axioms BtcLean.UtxoSet.totalValue_apply_le
+#assert_axioms BtcLean.Tx.spentCoins?_coinsValue
+#assert_axioms BtcLean.Consensus.runningFeesInRange_iff
+#assert_axioms BtcLean.Consensus.blockFeesRule_holds_iff
+#assert_axioms BtcLean.Consensus.blockFeesRule_check_eq_running
+#assert_axioms BtcLean.Consensus.coinbaseAmountRule_holds_iff
+#assert_axioms BtcLean.Consensus.blockFeesUtxoRule_holds_iff_of_eq_some
+#assert_axioms BtcLean.Consensus.coinbaseAmountUtxoRule_holds_iff_of_eq_some
+#assert_axioms BtcLean.Consensus.blockFeesUtxoRule_check_eq_false_of_eq_none
+#assert_axioms BtcLean.Consensus.coinbaseAmountUtxoRule_check_eq_false_of_eq_none
+#assert_axioms BtcLean.Consensus.blockFees_add_sum_valueOut
+#assert_axioms BtcLean.Consensus.sum_valueOut_le_of_coinbaseAmount
+#assert_axioms BtcLean.UtxoSet.totalValue_applyTxs_add_le
+#assert_axioms BtcLean.UtxoSet.totalValue_applyTxs_le_of_supplyPremises
+#assert_axioms BtcLean.UtxoSet.totalValue_applyBlocks_le
+#assert_axioms BtcLean.Consensus.sum_blockSubsidy_mainnet_le
+#assert_axioms BtcLean.UtxoSet.totalValue_applyBlocks_mainnet_lt_maxMoney
 
 /-! ## Serialization -/
 

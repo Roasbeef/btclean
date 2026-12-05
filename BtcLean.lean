@@ -59,6 +59,7 @@ import BtcLean.Chainstate.Provenance
 import BtcLean.Chainstate.Coin
 import BtcLean.Chainstate.UtxoSet
 import BtcLean.Chainstate.Apply
+import BtcLean.Chainstate.ValueBound
 import BtcLean.Block.BlockHeader
 import BtcLean.Block.Block
 import BtcLean.Block.Commitment
@@ -154,6 +155,7 @@ import BtcLean.Consensus.BlockFinality
 import BtcLean.Consensus.Ancestor
 import BtcLean.Consensus.SequenceLocks
 import BtcLean.Consensus.BlockSubsidy
+import BtcLean.Consensus.BlockReward
 import BtcLean.Consensus.Pow.Compact
 import BtcLean.Consensus.Pow.Params
 import BtcLean.Consensus.Pow.CheckProofOfWork

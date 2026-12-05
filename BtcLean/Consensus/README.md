@@ -769,3 +769,62 @@ Why it matters: this is the last `bad-txns-nonfinal` check of block
 acceptance, and the one relative lock times (payment channels, CSV scripts)
 depend on. The monotonicity theorem is the property such protocols rely
 on: once a relative lock has matured, a longer chain does not undo it.
+
+## Block fees and the coinbase amount
+
+`BlockReward.lean` states the two fee rules of `ConnectBlock` over the coin
+lists `UtxoSet.blockSpentCoins?` computes: `bad-txns-accumulated-fee-outofrange`
+(the running sum of the fees of the non-coinbase transactions stays in
+`MoneyRange`, [Bitcoin Core v28.0, `validation.cpp` lines
+2628–2633](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2628-L2633))
+and `bad-cb-amount` (the first transaction's output value is at most the
+fees plus `blockSubsidy`, [lines
+2688–2693](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2688-L2693)).
+A transaction's fee is its coins' value minus its output value
+(`CheckTxInputs`, [`tx_verify.cpp` lines
+197–203](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L197-L203)).
+Each rule comes in two forms: over (coin lists, block), requiring one coin
+list per transaction, and over (UTXO set, block), computing the lists and
+failing when a coin is missing.
+
+The supply bound is stated over `BlockSupplyPremises`, which collects the
+facts it reads from several rules (coin lists exist, only the first
+transaction is coinbase-shaped, spent outpoints are distinct within each
+transaction, inputs cover outputs, the coinbase amount rule), because the
+composed block rule does not exist yet.
+
+Checked claims:
+
+- `Tx.spentCoins?_coinsValue`: the value of a transaction's looked-up coins
+  is the sum of the values the set holds at its spent outpoints.
+- `runningFeesInRange_iff`, `blockFeesRule_check_eq_running`: Core's
+  running fee check passes exactly when the final sum is at most `maxMoney`.
+- `blockFeesRule_holds_iff`, `coinbaseAmountRule_holds_iff`,
+  `blockFeesUtxoRule_holds_iff_of_eq_some`,
+  `coinbaseAmountUtxoRule_holds_iff_of_eq_some`,
+  `blockFeesUtxoRule_check_eq_false_of_eq_none`,
+  `coinbaseAmountUtxoRule_check_eq_false_of_eq_none`: the forms of the two
+  rules and how the UTXO forms reduce to the coin-list forms.
+- `blockFees_add_sum_valueOut`, `sum_valueOut_le_of_coinbaseAmount`: value
+  conservation for a block; its transactions' output value is at most the
+  value of the coins they spend plus the subsidy.
+- `UtxoSet.totalValue_applyTxs_add_le`,
+  `UtxoSet.totalValue_applyTxs_le_of_supplyPremises`: a block satisfying the
+  premises raises the set's total value by at most its subsidy.
+- `UtxoSet.totalValue_applyBlocks_le`,
+  `UtxoSet.totalValue_applyBlocks_mainnet_lt_maxMoney`: after any chain of
+  such blocks the total value is at most the initial total plus the
+  subsidies; on mainnet from the empty set it is at most
+  2,099,999,997,690,000 satoshis, below `maxMoney`.
+
+Tests: `Tests/BlockReward.lean` checks block 170 (zero fees, a 50 BTC
+coinbase at a 50 BTC subsidy) and hand-built blocks that accept and reject
+for each reject string, including two fees each within `maxMoney` whose sum
+is not. `Tests/BlockRewardFixture.lean` (under `lake test`) computes the
+fees of mainnet block 769,436 from coins bound to it by txid and checks
+both rules; the coins' provenance and prior unspentness are not known, so it
+exercises the fee arithmetic and not the input rules.
+
+Why it matters: this is the monetary rule of a block, and the supply bound
+is the statement that no chain the rules accept holds more than the sum of
+the subsidies.

@@ -41,3 +41,4 @@ import Tests.CoinbaseHeight
 import Tests.BlockFinality
 import Tests.SequenceLocks
 import Tests.BlockSubsidy
+import Tests.BlockReward
