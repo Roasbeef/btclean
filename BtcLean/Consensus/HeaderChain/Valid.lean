@@ -41,6 +41,8 @@ import Mathlib.Algebra.Order.BigOperators.Group.List
   conditional statement: when `chainWork headers < 2 ^ 256`, Core's wrapped
   value is the unbounded sum (`coreChainWork_eq_chainWork_of_lt`). The bound
   is a hypothesis about the size of real chains, not a consensus rule.
+  `HeaderChain/WorkBound.lean` discharges it for valid mainnet chains of at
+  most 209,664 headers.
 
   Checked claims:
 
