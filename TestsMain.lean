@@ -6,6 +6,7 @@ import Tests.CoreCpp
 import Tests.ScriptSpend.FlagSubsets
 import Tests.SighashJson
 import Tests.WycheproofEcdsa
+import Tests.MainnetFold
 /-!
   # The test driver
 
@@ -36,5 +37,6 @@ def main : IO UInt32 := do
   let wycheproof ← Tests.WycheproofEcdsa.check
   let coreCpp ← Tests.CoreCpp.check
   let flagSubsets ← Tests.ScriptSpend.checkFamily
+  let mainnetFold ← Tests.MainnetFold.check
   return if ok && sigOps && blockScripts && stateless && sizes && boundaries && blockReward && sighash
-    && wycheproof && coreCpp && flagSubsets then 0 else 1
+    && wycheproof && coreCpp && flagSubsets && mainnetFold then 0 else 1

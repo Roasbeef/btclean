@@ -47,3 +47,4 @@ import Tests.BlockSigOpsConnect
 import Tests.BlockInputs
 import Tests.Unspendable
 import Tests.ConnectBlock
+import Tests.MainnetFold
