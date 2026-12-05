@@ -99,6 +99,40 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.ScriptFlagParams.mainnet_heightFlags_of_segwit_le
 #assert_axioms BtcLean.Consensus.ScriptFlagParams.mainnet_blockScriptFlags_bip16Exception
 #assert_axioms BtcLean.Consensus.ScriptFlagParams.mainnet_blockScriptFlags_taprootException
+#assert_axioms BtcLean.BlockHeader.signedVersion
+#assert_axioms BtcLean.Consensus.median
+#assert_axioms BtcLean.Consensus.medianTimePast
+#assert_axioms BtcLean.Consensus.le_getElem_iff_countP_lt_le
+#assert_axioms BtcLean.Consensus.le_median_iff
+#assert_axioms BtcLean.Consensus.median_mem
+#assert_axioms BtcLean.Consensus.medianTimePast_take
+#assert_axioms BtcLean.Consensus.medianTimePast_eq_of_take_eq
+#assert_axioms BtcLean.Consensus.medianTimePast_mem
+#assert_axioms BtcLean.Consensus.medianTimePast_le_cons
+#assert_axioms BtcLean.Consensus.HeaderContext.timeAfterMedianRule
+#assert_axioms BtcLean.Consensus.HeaderContext.timeAfterMedianRule_holds_iff
+#assert_axioms BtcLean.Consensus.futureTimeRule
+#assert_axioms BtcLean.Consensus.futureTimeRule_holds_iff
+#assert_axioms BtcLean.Consensus.futureTimeRule_holds_of_le
+#assert_axioms BtcLean.Consensus.instDecidableTimestampsAfterMedian
+#assert_axioms BtcLean.Consensus.medianTimePast_le_of_timestampsAfterMedian
+#assert_axioms BtcLean.Consensus.HeaderVersionParams.versionRule
+#assert_axioms BtcLean.Consensus.HeaderVersionParams.mainnet
+#assert_axioms BtcLean.Consensus.HeaderVersionParams.versionRule_holds_iff
+#assert_axioms BtcLean.Consensus.HeaderVersionParams.versionRule_holds_of_height_le
+#assert_axioms BtcLean.Consensus.HeaderVersionParams.mainnet_versionRule_holds_of_lt_bip34
+#assert_axioms BtcLean.Consensus.HeaderVersionParams.mainnet_versionRule_holds_iff_bip34
+#assert_axioms BtcLean.Consensus.HeaderVersionParams.mainnet_versionRule_holds_iff_bip66
+#assert_axioms BtcLean.Consensus.HeaderVersionParams.mainnet_versionRule_holds_iff_bip65
+#assert_axioms BtcLean.Consensus.HeaderContext.bitsRule
+#assert_axioms BtcLean.Consensus.HeaderContext.chainRule
+#assert_axioms BtcLean.Consensus.HeaderContext.contextualRule
+#assert_axioms BtcLean.Consensus.HeaderContext.chainRule_holds_iff
+#assert_axioms BtcLean.Consensus.HeaderContext.contextualRule_holds_iff
+#assert_axioms BtcLean.Consensus.HeaderContext.contextualRule_holds_of_le
+#assert_axioms BtcLean.Consensus.HeaderContext.txContext_clockOrder
+#assert_axioms BtcLean.Consensus.HeaderContext.finalityRules_holds_txContext_iff
+#assert_axioms BtcLean.Consensus.LockTime.past_medianTimePast_of_timestampsAfterMedian
 
 /-! ## Serialization -/
 

@@ -7,6 +7,7 @@ import Tests.TransactionRules
 import Tests.ActivationHeight
 import Tests.ActivationBundles
 import Tests.BlockScriptFlags
+import Tests.HeaderTime
 import Tests.CollisionScope
 import Tests.ScriptNum
 import Tests.ScriptHashes
