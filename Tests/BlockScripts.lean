@@ -25,6 +25,22 @@ import Tests.ScriptSpend.Harness
   * the coinbase is skipped: its coin list is empty, under which
     `scriptCheck` rejects it, and the block still passes; giving it a coin
     list makes no difference.
+
+  The same block also runs through `connectBlockScriptsUtxoRule`, which
+  computes the coin lists from a UTXO set:
+  * a set holding only the coin the payment spends gives the coin lists
+    `[[], [coin]]`, and the block passes;
+  * the empty set gives no coin lists, and the block fails.
+
+  A hand-built block checks a spend inside a block. It has block 170's
+  header and coinbase, then a transaction spending a coin from the set,
+  then a transaction spending that transaction's output. Every scriptPubKey
+  is `OP_TRUE` and every scriptSig is empty, so no signature is involved:
+  * in that order the block passes, and the third transaction's coin list
+    is the second transaction's output, stamped with the block's height;
+  * with the two spends swapped the block fails, since the output is not in
+    the set when the spend of it is looked up;
+  * with the set empty the block fails.
 -/
 
 namespace Tests.BlockScripts
@@ -90,5 +106,96 @@ def block170Verdict (spentCoins : Coin → Coin → List (List Coin)) : Option B
       scriptCheck (ScriptFlagParams.mainnet.blockScriptFlags 170 block.header.hash) [] 0
         coinbase)) == some ([true, false], some false)
 #guard block170Verdict (fun paid _ => [[paid], [paid]]) == some true
+
+/-! ## Coin lists computed from a UTXO set -/
+
+/-- The block-9 coinbase, whose output 0 the payment of block 170 spends. -/
+def block9Coinbase : Option Tx := hexBytes? block9CoinbaseHex >>= decodeTxExact
+
+/-- The set holding only the coin the payment of block 170 spends: output 0
+of the block-9 coinbase, created at height 9 in coinbase position. -/
+def block170Utxos : Option UtxoSet := do
+  let coinbase ← block9Coinbase
+  let output ← coinbase.body.outputs.val[0]?
+  pure ((∅ : UtxoSet).insert ⟨coinbase.txid, 0⟩ ⟨output, ⟨9, true⟩⟩)
+
+/-- The mainnet rule over (UTXO set, block) on block 170 at height 170. -/
+def block170UtxoVerdict (utxos : UtxoSet) : Option Bool :=
+  block170.map fun block => (connectBlockScriptsUtxoRule ScriptFlagParams.mainnet 170).check
+    (utxos, block)
+
+-- From the set holding the one coin, the coin lists are `[[], [coin]]` and
+-- the block passes.
+#guard (do
+  let utxos ← block170Utxos
+  let block ← block170
+  let coinbase ← block9Coinbase
+  let output ← coinbase.body.outputs.val[0]?
+  pure (utxos.blockSpentCoins? 170 block.txs.val == some [[], [⟨output, ⟨9, true⟩⟩]]))
+  == some true
+#guard (block170Utxos.bind block170UtxoVerdict) == some true
+
+-- From the empty set there are no coin lists, and the block fails.
+#guard block170.map (fun block => (∅ : UtxoSet).blockSpentCoins? 170 block.txs.val)
+  == some none
+#guard block170UtxoVerdict ∅ == some false
+
+/-! ## A spend inside a block -/
+
+/-- The scriptPubKey `OP_TRUE`, which an empty scriptSig satisfies. -/
+def opTrue : List UInt8 := [0x51]
+
+/-- The outpoint of the coin the hand-built block spends first. Its txid is
+made up; only the set has to hold it. -/
+def fundingOutPoint : OutPoint := ⟨⟨List.replicate 32 0x11, by simp⟩, 0⟩
+
+/-- The set holding one `OP_TRUE` coin of 50,000 satoshis at
+`fundingOutPoint`. -/
+def fundingUtxos : UtxoSet :=
+  (∅ : UtxoSet).insert fundingOutPoint ⟨⟨50000, ⟨opTrue, by decide⟩⟩, ⟨100, false⟩⟩
+
+/-- A transaction with one input spending `outpoint` with an empty
+scriptSig, and one `OP_TRUE` output of `value` satoshis. -/
+def opTrueSpend (outpoint : OutPoint) (value : Nat) : Option Tx :=
+  decodeTxExact (serializeTx 1 [(Serialize.Codec.encode outpoint, [], 0xffffffff)]
+    (le 8 value ++ prefixed opTrue) 1 [[]] 0)
+
+/-- The hand-built block's header and coinbase (block 170's), the
+transaction spending `fundingOutPoint`, and the transaction spending that
+transaction's output. -/
+def inBlockParts : Option (Block × Tx × Tx × Tx) := do
+  let block ← block170
+  let coinbase ← block.txs.val[0]?
+  let parent ← opTrueSpend fundingOutPoint 40000
+  let child ← opTrueSpend ⟨parent.txid, 0⟩ 30000
+  pure (block, coinbase, parent, child)
+
+/-- The block with its transactions replaced by `txs`. -/
+def withTxs (block : Block) (txs : List Tx) : Option Block :=
+  (Serialize.CountedList.ofList? txs).map fun counted => { block with txs := counted }
+
+/-- The mainnet rule over (UTXO set, block) at height 170 on the hand-built
+block, with its transactions in the order `order` picks. -/
+def inBlockVerdict (utxos : UtxoSet) (order : Tx → Tx → Tx → List Tx) : Option Bool := do
+  let (block, coinbase, parent, child) ← inBlockParts
+  let candidate ← withTxs block (order coinbase parent child)
+  pure ((connectBlockScriptsUtxoRule ScriptFlagParams.mainnet 170).check (utxos, candidate))
+
+-- In order, the block passes, and the child's coin is the parent's output
+-- stamped with height 170 and no coinbase flag.
+#guard inBlockVerdict fundingUtxos (fun cb parent child => [cb, parent, child]) == some true
+#guard (do
+  let (_, coinbase, parent, child) ← inBlockParts
+  let output ← parent.body.outputs.val[0]?
+  let funding ← fundingUtxos.lookup fundingOutPoint
+  pure (fundingUtxos.blockSpentCoins? 170 [coinbase, parent, child]
+    == some [[], [funding], [⟨output, ⟨170, false⟩⟩]])) == some true
+
+-- With the two spends swapped, the child's input is missing when it is
+-- looked up, and the block fails.
+#guard inBlockVerdict fundingUtxos (fun cb parent child => [cb, child, parent]) == some false
+
+-- From the empty set the block fails.
+#guard inBlockVerdict ∅ (fun cb parent child => [cb, parent, child]) == some false
 
 end Tests.BlockScripts

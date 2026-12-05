@@ -468,6 +468,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Script.mainnet_connectBlockScriptsRule_holds_iff_of_ne
 #assert_axioms BtcLean.Script.mainnet_connectBlockScriptsRule_holds_iff_of_segwit_le
 #assert_axioms BtcLean.Script.connectBlockScriptsRule_check_eq_false_of_length_ne
+#assert_axioms BtcLean.Tx.spentCoins?_eq_some_iff
+#assert_axioms BtcLean.Tx.spentCoins?_eq_none_iff
+#assert_axioms BtcLean.UtxoSet.blockSpentCoins?_eq_some_iff
+#assert_axioms BtcLean.UtxoSet.blockSpentCoins?_eq_none_iff
+#assert_axioms BtcLean.Script.connectBlockScriptsUtxoRule_holds_iff
+#assert_axioms BtcLean.Script.connectBlockScriptsUtxoRule_holds_iff_of_eq_some
+#assert_axioms BtcLean.Script.connectBlockScriptsUtxoRule_check_eq_false_of_eq_none
 #assert_axioms BtcLean.Script.Interpreter.eval_directPush
 #assert_axioms BtcLean.Script.Interpreter.eval_dup_drop
 #assert_axioms BtcLean.Script.Interpreter.run_skipped
