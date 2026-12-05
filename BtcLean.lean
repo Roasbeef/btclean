@@ -139,3 +139,4 @@ import BtcLean.Consensus.Activation.ScriptFlags
 import BtcLean.Consensus.Header.MedianTimePast
 import BtcLean.Consensus.Header.HeaderContext
 import BtcLean.Consensus.Header.Timestamp
+import BtcLean.Consensus.Header.Version
