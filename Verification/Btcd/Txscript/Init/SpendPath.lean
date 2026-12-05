@@ -33,7 +33,8 @@ import Txscript.Init.HashInit
   chainhash's second, the order of Go's package initialisation (chainhash
   imports `crypto/sha256`; txscript imports chainhash). `wpSpendPathInit`
   proves that it establishes `SpendPathGlobals`, the read-only values of
-  the variables, which `ExecHyps.globals` assumes. Chainhash's store runs
+  the variables, which the top-level theorems take in their preconditions
+  (`spendPathInit_newEngine_execute_any` composes the two). Chainhash's store runs
   `sha256.Sum256` seven times, so `wpSpendPathInit` takes the hypotheses
   of the SHA-256 proofs (`Sha256Code`, `GenericSha256Executed`,
   `RecordApprovedSpec`). What remains trusted is that the Go runtime runs

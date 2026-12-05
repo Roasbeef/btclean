@@ -646,12 +646,14 @@ theorem newEngine_execute (H : ExecHyps GF) (S : TxscriptInit.SpendPathState)
     (H.sighash S hp) (Setup.sigRep (pc := H.ctx S hp) _) (Setup.hashCacheRep (pc := H.ctx S hp) _)
     (Setup.tapSigRep (pc := H.ctx S hp) _) (ownWitnessGlobals_sig _ _ _ _ _ _)
     (ownWitnessGlobals_tap _ _ _ _ _ _)
-  ihave HR := ownReady_of_started (pc := H.ctx S hp) (sc := ⟨spent, (sint.Z idx).toNat, tx⟩) vm tbl Hfr hpol hnw
+  ihave HR := ownReady_of_started (pc := H.ctx S hp) (sc := ⟨spent,
+      (sint.Z idx).toNat, tx⟩) vm tbl Hfr hpol hnw
     $$ [Hst Htbl]
   · isplitl [Hst]
     · iexact Hst
     · iexact Htbl
-  iapply (wpExecute le16 le32 (Setup.getStackContract_holds (GF := GF)) _ _ hnw T vm tbl) $$ [$Hctx $HR]
+  iapply (wpExecute le16 le32 (Setup.getStackContract_holds
+      (GF := GF)) _ _ hnw T vm tbl) $$ [$Hctx $HR]
   inext
   iintro %e %He
   iexists e

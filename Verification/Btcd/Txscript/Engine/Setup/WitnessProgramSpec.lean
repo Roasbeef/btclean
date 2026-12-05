@@ -215,7 +215,8 @@ variable [txscript.v2.TapscriptLeafVersion.TypeAssumptions]
 the data stack `stack` (top first), the witness `wit` (bottom first, read
 only), the globals and the key path's inputs, `vm.verifyWitnessProgram(w)`
 returns `err` with the mode fields unchanged and `witnessPost` of
-`goWitnessOutcome`. -/
+`goWitnessOutcome`.
+The precondition also holds the package state `scriptPkgs`. -/
 def VerifyWitnessProgramSpec (T : TxscriptTaproot.TaprootVerifyContracts GF)
     (D : Sig.SigDeps GF) (TD : Sig.TapSigDeps GF D) (W : WitnessProgramDeps T)
     (vm : Loc) (wsl : GoSlice) (wit : List (List UInt8)) (wp : GoSlice) (prog : List w8)
@@ -242,7 +243,8 @@ def VerifyWitnessProgramSpec (T : TxscriptTaproot.TaprootVerifyContracts GF)
 /-- **The `verifyWitnessProgram` triple, generic in the key path**: as
 `VerifyWitnessProgramSpec`, with the key path's resource `R` about the hash
 cache, the key-path verdict `kv`, and, unless `Exact` holds, a rejection
-(a non-`nil` error) in place of the outcome. -/
+(a non-`nil` error) in place of the outcome.
+The precondition also holds the package state `scriptPkgs`. -/
 def VerifyWitnessProgramSpecWith (T : TxscriptTaproot.TaprootVerifyContracts GF)
     (D : Sig.SigDeps GF) (TD : Sig.TapSigDeps GF D)
     (vm : Loc) (wsl : GoSlice) (wit : List (List UInt8)) (wp : GoSlice) (prog : List w8)

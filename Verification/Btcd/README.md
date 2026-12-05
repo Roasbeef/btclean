@@ -271,9 +271,13 @@ bit is clear, with the resolution assumption. Both take the other
 assumptions below unchanged and are audited in
 `Engine/Loop/ExecMinimalAudit.lean`.
 
-The theorems assume the following. Each item is a hypothesis of the theorem or
+The theorems assume the following. Each item is a hypothesis of the theorem,
 a field of the structure `ExecHyps`
-([`ExecHyps.lean`](Txscript/Engine/Loop/ExecHyps.lean)); none is an axiom.
+([`ExecHyps.lean`](Txscript/Engine/Loop/ExecHyps.lean)), or a conjunct of the
+precondition; none is an axiom. Package state is always a precondition: until
+finding 42 was fixed, `ExecHyps` held it as a closed hypothesis
+(`globals : ⊢ SpendPathGlobals GF state`), which no value satisfies, so the
+top-level theorems were vacuous.
 
 * **Cryptographic contracts.** `ScriptCryptoSha256` (field
   `ExecHyps.cryptoSha`; `ExecHyps.cryptoStd` builds `ScriptCryptoResidual`
@@ -289,12 +293,13 @@ a field of the structure `ExecHyps`
   key parser as `parseSec1`; no package variable since the dcrd fork
   builds `n` as a field value where `Verify` uses it, finding 40), `SecpSchnorrHyps` (btcec's
   schnorr code under `SchnorrPubKeyParse`, `SchnorrSignatureParse` and
-  `SchnorrVerify`, further field, scalar and `fmt` contracts, and three package
-  variables; no fact about the curve is assumed, since primality of `p`,
+  `SchnorrVerify`, and further field, scalar and `fmt` contracts, with three
+  package variables in the contracts' precondition (`schnorrPkg`); no fact about the curve is assumed, since primality of `p`,
   closure of `add` and the cofactor fact `n⋅P = O` (issue 21) are proved in
   `BtcLean`) and `SecpTaprootHyps` (the bodies of `TaprootOutputKey`,
   `taprootOutputKeyFromTweak`, `TapTweakHash`, `TaggedHash` and btcec's and
-  secp256k1/v4's `NewPublicKey`, and the package variable `TagTapTweak`), from which the seven contracts are proved
+  secp256k1/v4's `NewPublicKey`, with the package variable `TagTapTweak` in the
+  precondition, `taprootTweakPkg`), from which the seven contracts are proved
   ([secp256k1 leaves](Txscript/Crypto/Secp/README.md)); the hypotheses
   Go's generic SHA-256 is proved from (below); for `chainhash.TaggedHash`,
   whose contract is proved from its translated body
@@ -312,10 +317,11 @@ a field of the structure `ExecHyps`
   tables of `x/crypto/ripemd160` holding their initialisers' values, SHA-256's
   round-constant table `_K` (`sha256K`, finding 37) and chainhash's tag cache
   `precomputedTags` holding the SHA-256 of each key (`precomputedTagsSha256`,
-  finding 39) are package state, proved with the rest of it
-  (`wpSpendPathInit`, below), and `ExecHyps.cryptoStd` and `ExecHyps.crypto`
-  build `ScriptCryptoResidual` and the full `ScriptCryptoContracts` from
-  them and `cryptoSha`. From these, `crypto/sha1.Sum` and
+  finding 39) are package state: package facts at the front of the
+  contracts' preconditions (`Init/ScriptPkgs.lean`), established with the
+  rest of the package state (`wpSpendPathInit`, below). `ExecHyps.cryptoStd`
+  and `ExecHyps.crypto` build `ScriptCryptoResidual` and the full
+  `ScriptCryptoContracts` from `cryptoSha`. From these, `crypto/sha1.Sum` and
   `scriptcrypto.Ripemd160` are proved to compute `Sha1.sha1` and
   `Ripemd160.ripemd160` (`Txscript/Crypto/Hash/`). `Sum256Contract`, the
   tagged hash and the digest object's contracts are proved from Go's
@@ -326,13 +332,13 @@ a field of the structure `ExecHyps`
   translation, finding 38, and the SHA-1 proof assumes the same of SHA-1's
   `block` inside `crypto.sha1.Assumptions`), the FIPS service indicator's
   specification (`RecordApprovedSpec`) and the code assumptions
-  (`Sha256Code`), with `_K`'s contents from the package state above
+  (`Sha256Code`), with `_K`'s contents a precondition (`sha256Pkg`)
   (stated with BtcLean's FIPS 180-4 constants by
   `sha256K_eq_roundConstants`). `ScriptCryptoSha256.residual` and
   `.contracts` build `ScriptCryptoResidual` and `ScriptCryptoContracts`
   from them, and `ExecHyps` takes `ScriptCryptoSha256`. The Taproot key path's two parse checks (`schnorrPubKey`,
   `schnorrSig`) are assumed to be the rule's.
-* **Standard-library and package-state facts still assumed.** `ExecHyps`
+* **Standard-library facts still assumed.** `ExecHyps`
   carries only the parts of the contract structures that have no proof, and
   builds the structures with the proved parts
   (`ExecHyps.deps`, `ExecHyps.tapDeps`, `ExecHyps.sighash`,
@@ -359,26 +365,38 @@ a field of the structure `ExecHyps`
     `calcSignatureHashSpec_of`): the loop supplies their conditions (a
     signature of at most 520 bytes, from the rule's element-size invariant
     `LoopFacts.fits`; a script code that tokenizes with fewer than `2 ^ 31`
-    bytes, from `CodeInv` and `NewEngine`'s parse check) and the opcode
-    table from the globals.
-  * Package initialisation, as one field `ExecHyps.globals`: the package
-    variables the spend path reads hold what the translated `spendPathInit`
-    leaves in them (`Init/SpendPath.lean`, `wpSpendPathInit`: the order
-    constants, the OP_SUCCESS table, the opcode table and `opcodeArrayRef`,
-    the BIP341 tags, the six `errors.New` errors, `binary.LittleEndian`,
-    wire's `littleEndian`, the four RIPEMD-160 tables of
-    `x/crypto/ripemd160`, SHA-256's `_K` and chainhash's tag cache, whose
-    store runs `sha256.Sum256`, so `wpSpendPathInit` takes the SHA-256
-    hypotheses; `Init/HashInit.lean`). From it `ExecHyps` derives the signature and
-    Taproot globals, the non-nil and shape facts of the errors, the address
-    of wire's `littleEndian`, the opcode table (`ExecHyps.opcodeTable`) and
-    the whole package state of the witness path
-    (`ExecHyps.witnessGlobals`), so the top-level theorems take no package
-    state in their preconditions. What stays trusted is that the Go runtime
-    runs the package initialisers and that their relevant part is
-    `spendPathInit`, whose stores are the variables' own initialiser
-    expressions, copied by the generator (the opcode table's literal one
-    keyed element per statement, `Init/OpcodeInit.lean`).
+    bytes, from `CodeInv` and `NewEngine`'s parse check), and the opcode
+    table is read from the package state `scriptPkgs` in the contract's
+    precondition.
+* **Package state, in the precondition.** The top-level theorems take
+  `SpendPathGlobals GF S ∗ ExtraPkgState GF` in their precondition
+  (`Init/SpendPathPkgs.lean`); the node-path theorems take the same state
+  as the package fact `spendPkg GF S`. `SpendPathGlobals GF S` is what the
+  translated `spendPathInit` leaves in the package variables for the values
+  `S` it allocates (`Init/SpendPath.lean`, `wpSpendPathInit`: the order
+  constants, the OP_SUCCESS table, the opcode table and `opcodeArrayRef`,
+  the BIP341 tags, the six `errors.New` errors, `binary.LittleEndian`,
+  wire's `littleEndian`, the four RIPEMD-160 tables of `x/crypto/ripemd160`,
+  SHA-256's `_K` and chainhash's tag cache, whose store runs
+  `sha256.Sum256`, so `wpSpendPathInit` takes the SHA-256 hypotheses;
+  `Init/HashInit.lean`). `ExtraPkgState GF` is the package state
+  `spendPathInit` does not initialise: `crypto/fips140`'s `enabled`,
+  `scriptcrypto.errSchnorrSTooBig`, and chainhash's `TagBIP0340Challenge`
+  and `TagTapTweak`, stated, not proved. From the two the proofs build
+  `scriptPkgs` (the package facts the cryptographic and sighash contracts
+  take), the signature and Taproot globals, the witness path's globals
+  (`ExecHyps.witnessGlobals`) and the handlers' package context
+  (`ExecHyps.handlerCtx_of`), and extract the pure facts the contract
+  structures need (`spendPathPure_of`). `spendPathInit_newEngine_execute_any`
+  and `spendPathInit_validateInput` run `spendPathInit()` first and then
+  the spend path, from `ExtraPkgState` alone, which shows the precondition
+  is established by the translated initialisers. What stays trusted is
+  that the Go runtime runs the package initialisers before the spend path
+  and that their relevant part is `spendPathInit`, whose stores are the
+  variables' own initialiser expressions, copied by the generator (the
+  opcode table's literal one keyed element per statement,
+  `Init/OpcodeInit.lean`). `Init/ClosedOwnership.lean` keeps the refutation
+  of the closed form checked.
 * **Caller facts.** The represented transaction and the script bytes; an index
   that is not negative and names input `inp`; one spent output per input; a
   non-nil previous-output fetcher meeting `FetcherSpec` and agreeing with the

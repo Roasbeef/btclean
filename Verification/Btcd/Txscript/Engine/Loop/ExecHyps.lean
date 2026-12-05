@@ -16,24 +16,22 @@ import Txscript.Crypto.Hash.Sha256Contracts
 
   `ExecHyps` gathers what `newEngine_execute` (`ExecTop.lean`) assumes of
   code outside the proved snapshot bodies, and only what has no proof in
-  the repository:
+  the repository. It holds no package state: package variables hold their
+  initialisers' values only after the initialisers have run, so a fact
+  about them is an ownership fact, and a closed hypothesis of one is false
+  (`Init/ClosedOwnership.lean`). Until this module was changed, the field
+  `globals : ⊢ SpendPathGlobals GF state` made `ExecHyps` empty, and every
+  theorem assuming it was vacuous (finding 42). The top-level theorems now
+  take `SpendPathGlobals GF S` and `ExtraPkgState GF` in their
+  preconditions, for the values `S` the package initialisation allocates.
 
-  * `state`, `globals`: the package variables the spend path reads hold
-    what the translated package initialisation `TxscriptInit.spendPathInit`
-    leaves in them (`TxscriptInit.SpendPathGlobals`, established by
-    `wpSpendPathInit`). From it come the signature and Taproot globals, the
-    non-nil and shape facts of the `errors.New` errors and the address of
-    wire's `littleEndian`, the opcode table (`ExecHyps.opcodeTable`), the
-    whole package state `Setup.ownWitnessGlobals` the witness-program
-    path reads (`ExecHyps.witnessGlobals`), and SHA-256's `_K`
-    (`ExecHyps.sha256K`) and chainhash's tag cache, so the top-level
-    theorems take no package state in their preconditions.
   * `sigCache`: the signature cache's method, the one signature contract
     with no proof. `ExecHyps.sigDeps` and `ExecHyps.deps` build
-    `Sig.SigDepsResidual` and the full `Sig.SigDeps`, with `errors.As`,
-    `checkSignature`, `removeSignature` and `calcSignatureHash` proved (the
-    last from the opcode table and the `LittleEndian` variable of
-    `globals`); `ExecHyps.tapDeps` builds `Sig.TapSigDeps`.
+    `Sig.SigDepsResidual` and the full `Sig.SigDeps` for the values `S`,
+    with `errors.As`, `checkSignature`, `removeSignature` and
+    `calcSignatureHash` proved (the last reads the opcode table from the
+    package state `scriptPkgs` in its precondition); `ExecHyps.tapDeps`
+    builds `Sig.TapSigDeps`.
   * `cryptoSha`: the cryptographic hypotheses
     (`TxscriptHash.S256Go.ScriptCryptoSha256`): every field of
     `ScriptCryptoResidual` but `Sum256Contract` and
@@ -42,11 +40,10 @@ import Txscript.Crypto.Hash.Sha256Contracts
     (`Hash/Sha256.lean`, `Hash/Sha256Contracts.lean`: the generic
     implementation is the one executed, the FIPS service indicator, the
     code assumptions, and the translated bodies `taggedHashUnfold` and
-    `newHashUnfold`).
-    `ExecHyps.cryptoStd` builds `ScriptCryptoResidual` with `Sum256` and
-    `TaggedHash` proved, taking `_K` and the tag cache from `globals`, and
-    `ExecHyps.crypto` the full `ScriptCryptoContracts`, with the RIPEMD-160
-    tables from `globals`.
+    `newHashUnfold`). `ExecHyps.cryptoStd` builds `ScriptCryptoResidual`
+    with `Sum256` and `TaggedHash` proved, and `ExecHyps.crypto` the full
+    `ScriptCryptoContracts`; `_K`, the tag cache and the RIPEMD-160 tables
+    are package facts in the contracts' preconditions.
   * `borrow`, `ret`: the free list's `Borrow` and `Return`, the sighash
     contracts with no proof. `ExecHyps.sighashStd` builds
     `TxscriptSighash.SighashResidual` from them, with the SHA-256 digest
@@ -59,32 +56,34 @@ import Txscript.Crypto.Hash.Sha256Contracts
   * `ops`, `schnorrPubKey`, `schnorrSig`: the key path's signature-parse
     checks and their agreement with the rule.
 
+  The constructors that need pure facts of the package state take them as
+  `TxscriptInit.SpendPathPure S` (the two tweak errors at different
+  pointers, the addresses of wire's `littleEndian` and of
+  `binary.LittleEndian` not null), which the top-level proofs extract from
+  `SpendPathGlobals` inside the logic (`spendPathPure_of`).
   `ExecHyps.taproot` builds the full `TaprootVerifyContracts`, with
   `bytes.Compare`, the control-block constants and the leaf-version byte
-  proved and the tweak errors from `globals`. The `bytes.Equal` contract,
-  `getStack` and `wire.VarIntSerializeSize` are proved from their
-  translated bodies, and `LockTimeThreshold` is a translated constant; none
-  is a field.
+  proved. The `bytes.Equal` contract, `getStack` and
+  `wire.VarIntSerializeSize` are proved from their translated bodies, and
+  `LockTimeThreshold` is a translated constant; none is a field.
 
   Checked claims:
-  * `ExecHyps.sha256K`: the globals give `_K` holding the round constants.
-  * `ExecHyps.cryptoStd`: `ScriptCryptoResidual` from `cryptoSha` and the
-    globals, with `Sum256Contract` and `ChainhashTaggedHashContract`
-    proved (`ScriptCryptoSha256.residual`).
+  * `ExecHyps.cryptoStd`: `ScriptCryptoResidual` from `cryptoSha`, with
+    `Sum256Contract` and `ChainhashTaggedHashContract` proved
+    (`ScriptCryptoSha256.residual`).
   * `ExecHyps.sighashStd_digest`: the digest predicate of
     `ExecHyps.sighashStd` is `sha256Digest`.
-  * `ExecHyps.opcodeTable`: the globals give `isOpcodeTable` at the address
-    of `opcodeArray`.
-  * `ExecHyps.littleEndian`: the globals give the read-only points-to of
-    `binary.LittleEndian`.
-  * `ExecHyps.crypto`: the full `ScriptCryptoContracts`, with the
-    RIPEMD-160 tables from the globals.
-  * `ExecHyps.witnessGlobals`: the globals give `Setup.ownWitnessGlobals`
-    at that address and the tag slices of `state`, for `taproot`, `deps`
-    and `tapDeps`.
+  * `ExecHyps.crypto`: the full `ScriptCryptoContracts`.
+  * `ExecHyps.witnessGlobals`: `SpendPathGlobals GF S` gives
+    `Setup.ownWitnessGlobals` at the address of `opcodeArray` and the tag
+    slices of `S`, for `taproot`, `deps` and `tapDeps` (`ExecHyps.ctx`).
+  * `ownWitnessGlobals_sig`, `ownWitnessGlobals_tap`: the witness-program
+    globals give the signature and Taproot sighash globals.
+  * `ExecHyps.handlerCtx_of`: `SpendPathGlobals GF S` and `ExtraPkgState GF`
+    give `handlerCtx` of the extras whose package context is `H.ctx S hp`.
 
   The module also fixes a structure and the constructors `ExecHyps.sigDeps`,
-  `deps`, `tapDeps`, `sighash`, `taproot`.
+  `deps`, `tapDeps`, `sighash`, `taproot`, `ctx`.
 -/
 
 set_option linter.unusedSectionVars false

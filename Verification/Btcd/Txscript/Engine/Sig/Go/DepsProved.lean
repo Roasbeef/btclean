@@ -26,8 +26,10 @@ import Txscript.Sighash.LegacyHash
     `LittleEndian` variable in the precondition, and a script code that
     tokenizes to its end with fewer than `2 ^ 31` bytes.
   * `removeSignatureSpec_of`, `calcSignatureHashSpec_of`: the two `SigDeps`
-    fields, the second from the opcode table and the `LittleEndian` variable
-    given as persistent facts (which `ExecHyps.globals` provides).
+    fields, the second with the opcode table taken from the package state
+    `scriptPkgs` in the contract's precondition and the `LittleEndian`
+    variable as a closed fact (its type has no fields, so the fact is that
+    its address is not null).
 
   The other proved fields, `errors.As` and `checkSignature`, are in
   `StdErrorsAs.lean` and `StdCheckSignature.lean`.
@@ -178,7 +180,8 @@ theorem calcSignatureHashSpec_of
   iintro %Φ ⟨#Hpkg, #Hc, #Htx⟩ HΦ
   ihave #Ht := scriptPkgs_opcodeTable $$ Hpkg
   ihave #Hl := Hle
-  wp_apply (wpCalcSignatureHashRO K le16 le32 (globalAddr txscript.v2.opcodeArray) le sub code hlen htok ht txl tx idx hidx hin)
+  wp_apply (wpCalcSignatureHashRO K le16 le32
+      (globalAddr txscript.v2.opcodeArray) le sub code hlen htok ht txl tx idx hidx hin)
     as %h #Hh
   on_goal 1 => (isplitr; iexact Hc; isplitr; iexact Htx; isplitr; iexact Ht; iexact Hl)
   iapply HΦ

@@ -101,8 +101,11 @@ Assumed, besides the hypotheses above:
 * `ErrorBuilders`: `missingInputError` and `inputScriptError` return some
   `RuleError`. They call `btcutil.Tx.Hash`, which is not translated, and
   `fmt.Sprintf`.
-* `ExecHyps`, as for the engine theorem (the package state, opcode table
-  included, follows from `ExecHyps.globals`; `removeSignature` and
+* `ExecHyps`, as for the engine theorem, and the package state in the
+  precondition as the package fact `spendPkg GF S` (`SpendPathGlobals GF S`
+  and `ExtraPkgState GF`), which the item loops and goroutines pass to each
+  per-input call; `spendPathInit_validateInput` runs the translated package
+  initialisers first and needs only `ExtraPkgState` (`removeSignature` and
   `calcSignatureHash` are proved, so the signature cache's method is the one
   signature contract left).
 

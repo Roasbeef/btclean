@@ -202,7 +202,8 @@ noncomputable def EndPostStrict (P : SpendParams) (sc : SpendContext) (vm tbl : 
 /-- `EndPost` entails `EndPostStrict`. -/
 theorem endPost_strict (P : SpendParams) (sc : SpendContext) (vm tbl : Loc) (done : Bool)
     (err : GoInterface) :
-    EndPost (pc := pc) (GF := GF) P sc vm tbl done err ⊢ EndPostStrict (pc := pc) P sc vm tbl done err := by
+    EndPost (pc := pc) (GF := GF) P sc vm tbl done err ⊢ EndPostStrict
+        (pc := pc) P sc vm tbl done err := by
   unfold EndPost EndPostStrict
   iintro (%H | H | H)
   · ileft

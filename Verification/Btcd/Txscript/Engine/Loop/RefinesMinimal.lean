@@ -41,7 +41,8 @@ variable (I : TokenizerRep GF) (X : ExtrasRep GF)
 
 /-- The handler `h`, called on an opcode struct holding the byte `v`, is
 accept-only for the Lean `runOpcode` on `v` on every represented engine and
-data satisfying `pre`, whenever `HandlerPre` holds. -/
+data satisfying `pre`, whenever `HandlerPre` holds.
+The precondition also holds the handlers' package context `handlerCtx X`. -/
 def ByteRefinesStrict (pre : StepPre I X) (h : GoString) (v : w8) : Prop :=
   ∀ (vm opp : Loc) (dataSl : GoSlice) (F : EngineFrame I.State X.State) (ctx : Context)
     (s : ExecState) (name : GoString) (data : List w8),
@@ -56,7 +57,8 @@ def ByteRefinesStrict (pre : StepPre I X) (h : GoString) (v : w8) : Prop :=
 
 /-- `vm.dispatchOpcode(op, data)`, on an opcode struct holding the byte `v`,
 is accept-only for the Lean `runOpcode` on `v` on every represented engine
-and data satisfying `pre`, whenever `HandlerPre` holds. -/
+and data satisfying `pre`, whenever `HandlerPre` holds.
+The precondition also holds the handlers' package context `handlerCtx X`. -/
 def DispatchRefinesStrict (pre : StepPre I X) (v : w8) : Prop :=
   ∀ (vm opp : Loc) (dataSl : GoSlice) (F : EngineFrame I.State X.State) (ctx : Context)
     (s : ExecState) (name : GoString) (data : List w8),

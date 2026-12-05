@@ -122,7 +122,8 @@ variable [go.Semantics]
 
 variable (I : TokenizerRep GF) (X : ExtrasRep GF)
 
-/-- `HandlerRefines` with a precondition on the Lean state (module header). -/
+/-- `HandlerRefines` with a precondition on the Lean state (module header).
+The precondition also holds the handlers' package context `handlerCtx X`. -/
 def SigHandlerRefines (cover : EngineFrame I.State X.State → Context → Prop)
     (pre : EngineFrame I.State X.State → Context → ExecState → Prop) (h : GoString)
     (handles : w8 → Prop) : Prop :=

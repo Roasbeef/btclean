@@ -320,7 +320,8 @@ noncomputable def itemCtx [OutPointKeyContract] (S : TxscriptInit.SpendPathState
     (idxs : List Nat) (m sh vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx)
     (coins : List _root_.BtcLean.Coin) : IProp GF :=
-  iprop(TxscriptInit.spendPkg GF S ∗ ([∗list] x ∈ its.zip idxs, ItemRep x.1 m sh (W64 (x.2 : Int))) ∗
+  iprop(TxscriptInit.spendPkg GF S ∗
+      ([∗list] x ∈ its.zip idxs, ItemRep x.1 m sh (W64 (x.2 : Int))) ∗
     TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
     Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output))
 
@@ -334,7 +335,8 @@ instance itemCtx_persistent [OutPointKeyContract] (its : List Loc) (idxs : List 
 set_option maxHeartbeats 1000000 in
 variable [blockchain.txValidator.TypeAssumptions] in
 /-- **The goroutine validator over a transaction's items** (module header). -/
-theorem wpValidateItemsConcurrent [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
+theorem wpValidateItemsConcurrent [OutPointKeyContract] (H : ExecHyps GF)
+    (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
     (NC : NumCPUSpec GF) (v : Loc) (tvl : blockchain.txValidator)
     (items : GoSlice) (its : List Loc) (idxs : List Nat) (m vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
@@ -425,7 +427,8 @@ variable [FuncUnfold blockchain.txValidateItems [] blockchain.txValidateItems.im
 with timestamp `time` after the parent at height `p`, the flag conditions
 discharged: the policy bits by `policyOff_blockFlagWord`, the witness bit
 only with P2SH by `Activation.witness_bip16_blockFlagWord_of_chain`. -/
-theorem wpValidateTxInputs_block [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
+theorem wpValidateTxInputs_block [OutPointKeyContract] (H : ExecHyps GF)
+    (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
     (t m vp : Loc) (tv : btcutil.v2.Tx)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
     (coins : List _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx)
@@ -459,7 +462,8 @@ variable [blockchain.txValidator.TypeAssumptions] in
 /-- `wpValidateItemsConcurrent` under the flag word `blockScriptFlags` returns
 for a block with timestamp `time` after the parent at height `p`, with the
 flag conditions discharged as in `wpValidateTxInputs_block`. -/
-theorem wpValidateItemsConcurrent_block [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState)
+theorem wpValidateItemsConcurrent_block [OutPointKeyContract] (H : ExecHyps GF)
+    (S : TxscriptInit.SpendPathState)
     (B : ErrorBuilders GF) (NC : NumCPUSpec GF) (v : Loc) (tvl : blockchain.txValidator)
     (items : GoSlice) (its : List Loc) (idxs : List Nat) (m vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)

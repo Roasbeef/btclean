@@ -70,8 +70,11 @@ Checked claims:
   tokenizes to its end with fewer than `2 ^ 31` bytes. The two fields
   carry the size and tokenization conditions; `removeSignatureSpec_of` and
   `calcSignatureHashSpec_of` discharge them from `BytesEqualContract`, the
-  sighash contracts and the opcode table and `LittleEndian` variable as
-  persistent facts, which `ExecHyps` derives from its globals.
+  sighash contracts, the `LittleEndian` variable (a pure fact, its type
+  having no fields), and the opcode table from `scriptPkgs` in the
+  contract's precondition. The signature handlers take hypotheses that the
+  extras' package context gives `ownSigGlobals` and `ownTapGlobals`; these
+  used to be the closed fields `SigDeps.globals` and `TapSigDeps.globals`.
   (shorter than `2 ^ 63 - 5` bytes; the code after removal tokenizes and is
   shorter than `2 ^ 31` bytes).
 * `wpVerifySegwitV0`, `wpVerifyWitnessV0`: `Verify` of a witness v0 verifier

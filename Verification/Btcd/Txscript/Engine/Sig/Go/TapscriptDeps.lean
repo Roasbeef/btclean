@@ -13,7 +13,8 @@ import Txscript.Sighash.TaprootSighash
 
   `ownTapGlobals` bundles their read-only points-to facts. It is a
   precondition of the handler triples (taken from the extras' package
-  context, `ExtrasRep.ctx`), never a closed hypothesis. Three fields say that the three error values the sighash can
+  context, `ExtrasRep.ctx`), never a closed hypothesis. Three fields
+  say that the three error values the sighash can
   return (`errSigHashInputIndex` included) are non-nil (`errors.New`
   values).
 -/

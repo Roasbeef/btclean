@@ -44,7 +44,8 @@ namespace TxscriptInit
 /-- The pure facts the spend path's contract structures need of the package state: the two
 tweak errors are at different pointers, and the addresses of wire's `littleEndian` and of
 `binary.LittleEndian` are not null. -/
-def SpendPathPure [GooseExts] [GoGlobalContext] [GoSemanticsFunctions] (S : SpendPathState) : Prop :=
+def SpendPathPure [GooseExts] [GoGlobalContext] [GoSemanticsFunctions]
+    (S : SpendPathState) : Prop :=
   S.tweak ≠ S.infinity ∧ globalAddr wire.v2.littleEndian ≠ null ∧
     globalAddr encoding.binary.LittleEndian ≠ null
 

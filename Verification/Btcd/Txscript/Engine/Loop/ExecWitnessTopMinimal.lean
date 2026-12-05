@@ -451,7 +451,8 @@ theorem newEngine_execute_any (H : ExecHyps GF) (S : TxscriptInit.SpendPathState
     (ownWitnessGlobals_tap _ _ _ _ _ _)
   have hready := entries_of_frame (sc := ⟨spent, (sint.Z idx).toNat, tx⟩) Hfr hspent
   have hf := loopFacts_initial_any (sc := ⟨spent, (sint.Z idx).toNat, tx⟩) Hfr hpol hready
-  ihave HR := ownReady_of_started_any (pc := H.ctx S hp) (sc := ⟨spent, (sint.Z idx).toNat, tx⟩) vm tbl Hfr hf
+  ihave HR := ownReady_of_started_any (pc := H.ctx S hp) (sc := ⟨spent,
+      (sint.Z idx).toNat, tx⟩) vm tbl Hfr hf
     $$ [Hst Htbl]
   · isplitl [Hst]
     · iexact Hst

@@ -100,7 +100,8 @@ The precondition also holds the package state `handlerCtx (extrasRep GF sc pc)`.
 theorem refines_step_loop (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (hgs : Setup.GetStackContract (GF := GF))
     (P : SpendParams) (sc : SpendContext) (hnw : P.wp = none)
-    (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc pc) (Setup.sigRep (pc := pc) sc)) (vm tbl : Loc) :
+    (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc pc) (Setup.sigRep (pc := pc) sc))
+    (vm tbl : Loc) :
     {{ (handlerCtx (extrasRep GF sc pc) ∗ LoopState (pc := pc) P sc vm tbl : IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"Step")) (Val #()))
     {{ (done : Bool) (err : GoInterface), RET (PairV #done #err);
@@ -134,7 +135,8 @@ The precondition also holds the package state `handlerCtx (extrasRep GF sc pc)`.
 theorem wpExecuteLoop (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (hgs : Setup.GetStackContract (GF := GF))
     (P : SpendParams) (sc : SpendContext) (hnw : P.wp = none)
-    (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc pc) (Setup.sigRep (pc := pc) sc)) (vm tbl : Loc) :
+    (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc pc) (Setup.sigRep (pc := pc) sc))
+    (vm tbl : Loc) :
     {{ (handlerCtx (extrasRep GF sc pc) ∗ LoopState (pc := pc) P sc vm tbl : IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!!
         go!"execute")) (Val #()))
@@ -210,7 +212,8 @@ The precondition also holds the package state `handlerCtx (extrasRep GF sc pc)`.
 theorem wpExecute (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (hgs : Setup.GetStackContract (GF := GF))
     (P : SpendParams) (sc : SpendContext) (hnw : P.wp = none)
-    (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc pc) (Setup.sigRep (pc := pc) sc)) (vm tbl : Loc) :
+    (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc pc) (Setup.sigRep (pc := pc) sc))
+    (vm tbl : Loc) :
     {{ (handlerCtx (extrasRep GF sc pc) ∗ ownReady (pc := pc) P sc vm tbl : IProp GF) }}
       (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"Execute")) (Val #()))
     {{ (err : GoInterface), RET #err; ⌜err = interface.nil ↔ P.verdict = true⌝ }} := by

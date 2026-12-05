@@ -132,7 +132,8 @@ theorem refines_step_end (le16 : LittleEndianUint16Spec (GF := GF))
   have hver := hf.verdict
   rw [hrun] at hver
   wp_auto
-  wp_apply (Setup.stepRep (pc := pc) le16 le32 sc).checkValidPC vm F.mode F.extra trivial $$ [$Hm $Hx]
+  wp_apply (Setup.stepRep
+      (pc := pc) le16 le32 sc).checkValidPC vm F.mode F.extra trivial $$ [$Hm $Hx]
     as ⟨Hm, Hx⟩
   wp_apply (Setup.stepRep (pc := pc) le16 le32 sc).wpNext (tokenizerRef vm) F.tok $$ [$Ht] as Ht
   rw [hnext]
@@ -232,7 +233,8 @@ theorem refines_step_end (le16 : LittleEndianUint16Spec (GF := GF))
     icases (Setup.stepRep (pc := pc) le16 le32 sc).openOpcodeIdx vm F.mode F.extra $$ Hx with
       ⟨%w, Hidx, Hx⟩
     wp_auto
-    wp_apply (Setup.stepRep (pc := pc) le16 le32 sc).wpDone (tokenizerRef vm) F.tok.next.2 $$ [$Ht] as Ht
+    wp_apply (Setup.stepRep (pc := pc) le16 le32 sc).wpDone
+        (tokenizerRef vm) F.tok.next.2 $$ [$Ht] as Ht
     rw [hdone]
     wp_auto
     unfold ownCondStack

@@ -148,7 +148,8 @@ structure HandlerPre (F : EngineFrame I.State X.State) (s : ExecState) (value : 
 
 /-- **The handler template.** The Go handler `h`, called on an opcode whose
 byte satisfies `handles`, implements the Lean `runOpcode` for that byte on
-every represented engine satisfying `cover` (module header). -/
+every represented engine satisfying `cover` (module header).
+The precondition also holds the handlers' package context `handlerCtx X`. -/
 def HandlerRefines (cover : EngineFrame I.State X.State → Context → Prop) (h : GoString)
     (handles : w8 → Prop) : Prop :=
   ∀ (vm opp : Loc) (dataSl : GoSlice) (F : EngineFrame I.State X.State) (ctx : Context)

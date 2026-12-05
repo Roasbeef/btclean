@@ -398,7 +398,7 @@ Checked claims:
 `newEngine_execute_any` assumes, besides the assumptions of
 `newEngine_execute` without the restriction to no recorded program (the
 globals `verifyWitnessProgram` reads, `Setup.ownWitnessGlobals`, follow from
-`ExecHyps.globals` by `ExecHyps.witnessGlobals`): with a
+the package state in the precondition by `ExecHyps.witnessGlobals`): with a
 recorded program a passed hash cache or every previous output resolving
 through the fetcher, and the signed input's resolving, `SpendVersions` (some
 input counting as version 0 for a version 0 program and as version 1 for an
@@ -410,9 +410,12 @@ Go size below `2 ^ 30 - 50` and a scriptSig shorter than `2 ^ 31` bytes
 (`SizeFits.lean`). `ExecHyps` carries the cryptographic contracts, the parts
 of the sighash and signature contracts that have no proof
 (`SighashResidual` and the signature cache's method; `removeSignature` and
-`calcSignatureHash` are proved, `ExecHyps.deps`), and the package state as the postcondition of the proved package
-initialisation (`globals`, `Init/SpendPath.lean`); it builds the full
-structures from them (`ExecHyps.sighash`, `deps`, `tapDeps`, `taproot`). The assumptions are listed in the
+`calcSignatureHash` are proved, `ExecHyps.deps`); it builds the full
+structures from them (`ExecHyps.sighash`, `deps`, `tapDeps`, `taproot`).
+The package state is not a field but a precondition of the top-level
+theorems, `SpendPathGlobals GF S ∗ ExtraPkgState GF`, the first the
+postcondition of the proved package initialisation (`Init/SpendPath.lean`);
+the loop's triples carry the handlers' package context `handlerCtx`. The assumptions are listed in the
 [proof guide](../../../README.md#the-go-source-statement).
 
 Not proved: termination (the triples are partial-correctness statements;

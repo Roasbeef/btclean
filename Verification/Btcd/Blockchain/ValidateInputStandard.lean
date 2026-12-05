@@ -329,7 +329,8 @@ holding the coins `coins` for the transaction's inputs,
 `validateInput(it, vp, StandardVerifyFlags, sigCache)` returns `nil` only
 when `scriptCheck`, with every consensus flag on, accepts input `idx` with
 those coins. -/
-theorem wpValidateInput_standard [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
+theorem wpValidateInput_standard [OutPointKeyContract] (H : ExecHyps GF)
+    (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
     (it m vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
     (coins : List _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx) (idx : w64)
@@ -338,7 +339,8 @@ theorem wpValidateInput_standard [OutPointKeyContract] (H : ExecHyps GF) (S : Tx
     (hskip : ∀ inp, tx.body.inputs.val[(sint.Z idx).toNat]? = some inp →
       inp.prevout.vout ≠ 0xffffffff)
     (hfits : TxFits tx) :
-    {{ (TxscriptInit.spendPkg GF S ∗ ItemRep it m sh idx ∗ TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
+    {{ (TxscriptInit.spendPkg GF S ∗ ItemRep it m sh idx ∗ TxscriptSighash.ownMsgTx m tx ∗
+        ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
       (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #it))
         (Val #vp)) (Val #standardVerifyFlags)) (Val #sigCache))
@@ -358,7 +360,8 @@ inputs, `validateTxInputs(t, sh, vp, StandardVerifyFlags, sigCache)` returns
 `nil` only when `scriptCheck`, with every consensus flag on, accepts every
 input the item loops give an item, the inputs whose outpoint index is not
 `0xffffffff`. -/
-theorem wpValidateTxInputs_standard [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState)
+theorem wpValidateTxInputs_standard [OutPointKeyContract] (H : ExecHyps GF)
+    (S : TxscriptInit.SpendPathState)
     (B : ErrorBuilders GF) (t m vp : Loc) (tv : btcutil.v2.Tx)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
     (coins : List _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx)

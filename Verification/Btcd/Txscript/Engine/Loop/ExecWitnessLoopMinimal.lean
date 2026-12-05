@@ -118,7 +118,8 @@ The precondition also holds the package state `handlerCtx (extrasRep GF P.sc pc)
 theorem refines_step_mid_any (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (P : SpendParams) (hk : SpendKinds P)
     (T : HandlerTable (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep (pc := pc) P.sc))
-    (M : HandlerTableMinimal (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep (pc := pc) P.sc))
+    (M : HandlerTableMinimal (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep
+    (pc := pc) P.sc))
     (vm tbl : Loc) (F : EngineFrame TokenizerState ExtrasState) (ctx : Context) (s : ExecState)
     (stage : Stage) (BL stInit : List (List UInt8)) (wInit : Int)
     (hf : LoopFacts P stage F ctx s BL stInit wInit)
@@ -204,7 +205,8 @@ theorem refines_step_loop_any (le16 : LittleEndianUint16Spec (GF := GF))
     (TSD : Sig.TapSigDeps GF SD) (W : Setup.WitnessProgramDeps Tv)
     (P : SpendParams) (hk : SpendKinds P)
     (T : HandlerTable (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep (pc := pc) P.sc))
-    (M : HandlerTableMinimal (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep (pc := pc) P.sc))
+    (M : HandlerTableMinimal (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep
+    (pc := pc) P.sc))
     (vm tbl : Loc) (stagL stagB : GoSlice) :
     {{ (handlerCtx (extrasRep GF P.sc pc) ∗
         LoopState (pc := pc) P P.sc vm tbl ∗ Setup.ownWitnessGlobals tbl stagL stagB Tv SD TSD :
@@ -268,7 +270,8 @@ theorem wpExecuteLoop_any (le16 : LittleEndianUint16Spec (GF := GF))
     (TSD : Sig.TapSigDeps GF SD) (W : Setup.WitnessProgramDeps Tv)
     (P : SpendParams) (hk : SpendKinds P)
     (T : HandlerTable (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep (pc := pc) P.sc))
-    (M : HandlerTableMinimal (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep (pc := pc) P.sc))
+    (M : HandlerTableMinimal (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep
+    (pc := pc) P.sc))
     (vm tbl : Loc) (stagL stagB : GoSlice) :
     {{ (handlerCtx (extrasRep GF P.sc pc) ∗
         LoopState (pc := pc) P P.sc vm tbl ∗ Setup.ownWitnessGlobals tbl stagL stagB Tv SD TSD :
@@ -342,7 +345,8 @@ theorem wpExecute_any (le16 : LittleEndianUint16Spec (GF := GF))
     (TSD : Sig.TapSigDeps GF SD) (W : Setup.WitnessProgramDeps Tv)
     (P : SpendParams) (hk : SpendKinds P)
     (T : HandlerTable (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep (pc := pc) P.sc))
-    (M : HandlerTableMinimal (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep (pc := pc) P.sc))
+    (M : HandlerTableMinimal (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep
+    (pc := pc) P.sc))
     (vm tbl : Loc) (stagL stagB : GoSlice) :
     {{ (handlerCtx (extrasRep GF P.sc pc) ∗
         ownReady (pc := pc) P P.sc vm tbl ∗ Setup.ownWitnessGlobals tbl stagL stagB Tv SD TSD :

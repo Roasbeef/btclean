@@ -77,9 +77,9 @@ initialisation is itself proved from the Go source: the generator copies
 their initialiser expressions into ripemd160's `spendPathVarsInit`, part of
 `TxscriptInit.spendPathInit`, and `wpSpendPathInit` leaves them in
 `SpendPathGlobals` ([package initialisation](../Init/README.md)).
-`ExecHyps` therefore takes `ScriptCryptoResidual`, the structure without
-`ripemd160Tables`, and builds `ScriptCryptoContracts` with the tables from
-`ExecHyps.globals` (`ExecHyps.crypto`).
+The tables are not a field: `Ripemd160Contract` takes them as the package
+fact `ripemd160Pkg` at the front of its precondition, and the top-level
+proofs build that fact from `SpendPathGlobals` (`scriptPkgs_of`).
 
 Perennial's `crypto/sha256` is an opaque primitive, so the contract
 `Sum256Contract` restates its specification with the identification
@@ -233,8 +233,8 @@ What these theorems assume instead of the contract, each a hypothesis:
   This is package state, established like the RIPEMD-160 tables:
   `TxscriptInit.wpSha256VarsInit` ([HashInit.lean](../Init/HashInit.lean))
   proves that the translated store leaves `_K` holding `S256.goK`, and
-  `wpSpendPathInit` puts `sha256K` in `SpendPathGlobals`, from which
-  `ExecHyps.sha256K` takes it. `sha256K_eq_roundConstants` states it with
+  `wpSpendPathInit` puts `sha256K` in `SpendPathGlobals`; the contracts
+  take it as the package fact `sha256Pkg` in their precondition. `sha256K_eq_roundConstants` states it with
   BtcLean's FIPS 180-4 `Sha256.roundConstants` in place of `S256.goK`
   (finding 37, closed).
 * `Sha256Code`: Goose's translation is the code that runs (`FuncUnfold`,

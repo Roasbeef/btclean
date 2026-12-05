@@ -374,7 +374,8 @@ state of the same stage.
 The precondition also holds the package state `handlerCtx (extrasRep GF sc pc)`. -/
 theorem refines_step_mid (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (P : SpendParams) (sc : SpendContext)
-    (hnw : P.wp = none) (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc pc) (Setup.sigRep (pc := pc) sc))
+    (hnw : P.wp = none) (T : HandlerTable (tokenizerRep GF) (extrasRep GF sc pc) (Setup.sigRep
+    (pc := pc) sc))
     (vm tbl : Loc) (F : EngineFrame TokenizerState ExtrasState) (ctx : Context) (s : ExecState)
     (stage : Stage) (BL stInit : List (List UInt8)) (wInit : Int)
     (hf : LoopFacts P stage F ctx s BL stInit wInit)

@@ -320,7 +320,8 @@ the coins `coins` for the transaction's inputs, and flags satisfying
 `PolicyOffMinimal` with the witness bit only with P2SH,
 `validateInput(it, vp, flags, sigCache)` returns `nil` only when
 `scriptCheck` accepts input `idx` with those coins. -/
-theorem wpValidateInput_minimal [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
+theorem wpValidateInput_minimal [OutPointKeyContract] (H : ExecHyps GF)
+    (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
     (it m vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
     (coins : List _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx) (idx : w64) (flags : w32)
@@ -330,7 +331,8 @@ theorem wpValidateInput_minimal [OutPointKeyContract] (H : ExecHyps GF) (S : Txs
       inp.prevout.vout ≠ 0xffffffff)
     (hfits : TxFits tx)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
-    {{ (TxscriptInit.spendPkg GF S ∗ ItemRep it m sh idx ∗ TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
+    {{ (TxscriptInit.spendPkg GF S ∗ ItemRep it m sh idx ∗ TxscriptSighash.ownMsgTx m tx ∗
+        ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
       (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #it))
         (Val #vp)) (Val #flags)) (Val #sigCache))
@@ -429,7 +431,8 @@ its inputs and flags with the witness bit only with P2SH,
 `validateTxInputs(t, sh, vp, flags, sigCache)` returns `nil` only when
 `scriptCheck` accepts every input the item loops give an item, the inputs
 whose outpoint index is not `0xffffffff`. -/
-theorem wpValidateTxInputs_minimal [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState)
+theorem wpValidateTxInputs_minimal [OutPointKeyContract] (H : ExecHyps GF)
+    (S : TxscriptInit.SpendPathState)
     (B : ErrorBuilders GF) (t m vp : Loc) (tv : btcutil.v2.Tx)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
     (coins : List _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx) (flags : w32)

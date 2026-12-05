@@ -36,7 +36,8 @@ variable (I : TokenizerRep GF) (X : ExtrasRep GF)
 /-- `HandlerRefinesStrict` with a precondition on the Lean state: on every
 represented engine satisfying `cover` whose state satisfies `pre`, the
 handler returns nil only with the rule's new state and a non-nil error
-whenever the rule fails. -/
+whenever the rule fails.
+The precondition also holds the handlers' package context `handlerCtx X`. -/
 def SigHandlerRefinesStrict (cover : EngineFrame I.State X.State → Context → Prop)
     (pre : EngineFrame I.State X.State → Context → ExecState → Prop) (h : GoString)
     (handles : w8 → Prop) : Prop :=

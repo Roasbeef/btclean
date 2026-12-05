@@ -123,8 +123,9 @@ theorem newHashContract_of [FuncUnfold chainhash.v2.NewHash [] chainhash.v2.NewH
 the translated bodies of `TaggedHash` and `NewHash`, the type facts of `chainhash.Hash`, that the
 generic SHA-256 is the one executed, the FIPS service indicator's specification and the SHA-256
 code assumptions, with the tag cache holding SHA-256 hashes and `_K` initialised
-(`chainhashPkg`, which brings `sha256Pkg`), `TaggedHash(tag, msgs...)` returns a fresh `chainhash.Hash` holding
-`SHA-256(SHA-256(tag) ‖ SHA-256(tag) ‖ m₁ ‖ … ‖ mₖ)` and gives every slice back. -/
+(`chainhashPkg`, which brings `sha256Pkg`), `TaggedHash(tag, msgs...)` returns a fresh
+`chainhash.Hash` holding `SHA-256(SHA-256(tag) ‖ SHA-256(tag) ‖ m₁ ‖ … ‖ mₖ)` and gives every
+slice back. -/
 theorem chainhashTaggedHashContract_of
     [FuncUnfold chainhash.v2.TaggedHash [] chainhash.v2.TaggedHash.impl]
     [FuncUnfold chainhash.v2.NewHash [] chainhash.v2.NewHash.impl]

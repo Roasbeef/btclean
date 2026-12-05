@@ -505,7 +505,8 @@ view holding the coins `coins` for the transaction's inputs, and flags with
 the policy bits clear and the witness bit only with P2SH,
 `validateInput(it, vp, flags, sigCache)` returns `nil` exactly when
 `scriptCheck` accepts input `idx` with those coins. -/
-theorem wpValidateInput [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
+theorem wpValidateInput [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState)
+    (B : ErrorBuilders GF)
     (it m vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
     (coins : List _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx) (idx : w64) (flags : w32)
@@ -516,7 +517,8 @@ theorem wpValidateInput [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptIni
     (hfits : TxFits tx)
     (hpol : PolicyOff flags)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
-    {{ (TxscriptInit.spendPkg GF S ∗ ItemRep it m sh idx ∗ TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
+    {{ (TxscriptInit.spendPkg GF S ∗ ItemRep it m sh idx ∗ TxscriptSighash.ownMsgTx m tx ∗
+        ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
       (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #it))
         (Val #vp)) (Val #flags)) (Val #sigCache))
@@ -665,7 +667,8 @@ theorem spendPathInit_validateInput [OutPointKeyContract]
 /-- `wpValidateInput` for an item with no sighash cache (`sigHashes` `nil`, as
 the item loops leave it when the witness flag is off or the transaction has
 no witness): the cache precondition holds and is dropped. -/
-theorem wpValidateInput_noCache [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
+theorem wpValidateInput_noCache [OutPointKeyContract] (H : ExecHyps GF)
+    (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
     (it m vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
     (coins : List _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx) (idx : w64) (flags : w32)
@@ -676,7 +679,8 @@ theorem wpValidateInput_noCache [OutPointKeyContract] (H : ExecHyps GF) (S : Txs
     (hfits : TxFits tx)
     (hpol : PolicyOff flags)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
-    {{ (TxscriptInit.spendPkg GF S ∗ ItemRep it m null idx ∗ TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view : IProp GF) }}
+    {{ (TxscriptInit.spendPkg GF S ∗ ItemRep it m null idx ∗ TxscriptSighash.ownMsgTx m tx ∗
+        ownUtxoView vp view : IProp GF) }}
       (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #it))
         (Val #vp)) (Val #flags)) (Val #sigCache))
     {{ (e : GoInterface), RET #e; ⌜e = interface.nil ↔
@@ -705,21 +709,24 @@ for every item `p` for an index `j` of `idxs`, return an error `e` such that
 one per index of `idxs`, `validateItems(items, vp, flags, sigCache)` returns
 an error that is `nil` only when `A` holds of every index of `idxs`, and that
 is `nil` when `B` holds of every index of `idxs`. -/
-theorem wpValidateItems_of {S : TxscriptInit.SpendPathState} [OutPointKeyContract] (items : GoSlice) (its : List Loc) (idxs : List Nat)
+theorem wpValidateItems_of {S : TxscriptInit.SpendPathState} [OutPointKeyContract]
+    (items : GoSlice) (its : List Loc) (idxs : List Nat)
     (m vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
     (coins : List _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx) (flags : w32)
     (sigCache sh : Loc) (A B : Nat → Prop)
     (hlen : its.length = idxs.length)
     (hitem : ∀ (p : Loc) (j : Nat), j ∈ idxs →
-      {{ (TxscriptInit.spendPkg GF S ∗ ItemRep p m sh (W64 (j : Int)) ∗ TxscriptSighash.ownMsgTx m tx ∗
+      {{ (TxscriptInit.spendPkg GF S ∗ ItemRep p m sh (W64 (j : Int)) ∗
+          TxscriptSighash.ownMsgTx m tx ∗
           ownUtxoView vp view ∗
           Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
         (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #p))
           (Val #vp)) (Val #flags)) (Val #sigCache))
         {{ (e : GoInterface), RET #e; ⌜(e = interface.nil → A j) ∧
           (B j → e = interface.nil)⌝ }}) :
-    {{ (TxscriptInit.spendPkg GF S ∗ items ↦*□ its ∗ ([∗list] x ∈ its.zip idxs, ItemRep x.1 m sh (W64 (x.2 : Int))) ∗
+    {{ (TxscriptInit.spendPkg GF S ∗ items ↦*□ its ∗
+        ([∗list] x ∈ its.zip idxs, ItemRep x.1 m sh (W64 (x.2 : Int))) ∗
         TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
       (App (App (App (App (Val #(functions blockchain.validateItems [])) (Val #items))
@@ -812,7 +819,8 @@ variable [FuncUnfold blockchain.validateItems [] blockchain.validateItems.impl] 
 `its` of the transaction at `m`, one per index of `idxs`, each an input the
 loops give an item, `validateItems(items, vp, flags, sigCache)` returns `nil`
 exactly when `scriptCheck` accepts every input of `idxs`. -/
-theorem wpValidateItems [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
+theorem wpValidateItems [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState)
+    (B : ErrorBuilders GF)
     (items : GoSlice) (its : List Loc) (idxs : List Nat)
     (m vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
@@ -825,7 +833,8 @@ theorem wpValidateItems [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptIni
     (hfits : TxFits tx)
     (hpol : PolicyOff flags)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
-    {{ (TxscriptInit.spendPkg GF S ∗ items ↦*□ its ∗ ([∗list] x ∈ its.zip idxs, ItemRep x.1 m sh (W64 (x.2 : Int))) ∗
+    {{ (TxscriptInit.spendPkg GF S ∗ items ↦*□ its ∗
+        ([∗list] x ∈ its.zip idxs, ItemRep x.1 m sh (W64 (x.2 : Int))) ∗
         TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
       (App (App (App (App (Val #(functions blockchain.validateItems [])) (Val #items))
@@ -1026,7 +1035,8 @@ theorem wpValidateTxInputs_of {S : TxscriptInit.SpendPathState} [OutPointKeyCont
     (sigCache sh : Loc) (A B : Nat → Prop)
     (htv : tv.msgTx' = m)
     (hitem : ∀ (p : Loc) (j : Nat), j ∈ itemIndices tx →
-      {{ (TxscriptInit.spendPkg GF S ∗ ItemRep p m sh (W64 (j : Int)) ∗ TxscriptSighash.ownMsgTx m tx ∗
+      {{ (TxscriptInit.spendPkg GF S ∗ ItemRep p m sh (W64 (j : Int)) ∗
+          TxscriptSighash.ownMsgTx m tx ∗
           ownUtxoView vp view ∗
           Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
         (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #p))
@@ -1092,7 +1102,8 @@ flags with the policy bits clear and the witness bit only with P2SH,
 `validateTxInputs(t, sh, vp, flags, sigCache)` returns `nil` exactly when
 `scriptCheck` accepts every input the item loops give an item, the inputs
 whose outpoint index is not `0xffffffff`. -/
-theorem wpValidateTxInputs [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
+theorem wpValidateTxInputs [OutPointKeyContract] (H : ExecHyps GF)
+    (S : TxscriptInit.SpendPathState) (B : ErrorBuilders GF)
     (t m vp : Loc) (tv : btcutil.v2.Tx)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
     (coins : List _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx) (flags : w32)

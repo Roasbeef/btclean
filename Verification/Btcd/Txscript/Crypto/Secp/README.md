@@ -250,10 +250,13 @@ the type assumptions of btcec's schnorr `Signature`, the schnorr `Error` and
 ([SchnorrArith.lean](SchnorrArith.lean)): `FieldVal.Mul` (in place),
 `AddInt`, `Inverse` (`a^(p-2)`), `PutBytesUnchecked`, `SetByteSlice`,
 `ModNScalar.Negate`, `fmt.Errorf` (a non-nil error) and
-`fmt.Sprintf` (a string); package state:
-`scriptcrypto.groupOrder` holds the bytes of `n`,
+`fmt.Sprintf` (a string). The package state
+(`scriptcrypto.groupOrder` holds the bytes of `n`,
 `scriptcrypto.errSchnorrSTooBig` holds a value, and
-`chainhash.TagBIP0340Challenge` holds the bytes of `"BIP0340/challenge"`.
+`chainhash.TagBIP0340Challenge` holds the bytes of `"BIP0340/challenge"`)
+is not a field: it is the package fact `schnorrPkg` at the front of the
+contracts' preconditions (`Init/ScriptPkgs.lean`). As closed fields these
+facts were false (finding 42).
 `SchnorrFacts`, `n⋅P = O` for every `P` on the curve (cofactor 1,
 [issue 21](https://github.com/Roasbeef/btclean/issues/21)), is no longer
 assumed: `schnorrFacts` ([SchnorrArith.lean](SchnorrArith.lean)) proves it
@@ -361,11 +364,12 @@ for the write `ModNScalar.Bytes` makes; `sync.Assumptions` and the
 uses Go's infinity test instead of `Z = 0`: the fast path returns that
 encoding for `k = 0`, so `ScalarBaseMultContract` with `Z = 0` did not hold
 of the code at `k = 0`. The verifiers still use the field
-`SecpGroup.scalarBaseMult`: their triples are closed and have no
-precondition that could carry `BytePointsOnce`, so connecting the theorem
-needs that resource threaded through `wpVerify`, `wpSchnorrVerifyInner`,
-`wpTaprootOutputKeyFromTweak` and the leaf contracts above them, and the two
-new contracts made fields (finding 41).
+`SecpGroup.scalarBaseMult`. Since finding 42 the leaf contracts carry
+package facts in their preconditions, so connecting the theorem needs
+`BytePointsOnce` added to `wpVerify`, `wpSchnorrVerifyInner`,
+`wpTaprootOutputKeyFromTweak` and the leaf contracts above them (as a
+package fact the umbrella `scriptPkgs` can bring, or a separate conjunct up
+to the top level), and the two new contracts made fields (finding 41).
 
 ## Plan
 

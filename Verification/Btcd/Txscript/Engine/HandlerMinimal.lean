@@ -62,7 +62,8 @@ noncomputable def HandlerPostStrict (vm : Loc) (F : EngineFrame I.State X.State)
 whose byte satisfies `handles`, on every represented engine satisfying
 `cover`, returns nil only when the Lean `runOpcode` succeeds, the engine
 then representing the Lean result, and returns a non-nil error whenever the
-Lean `runOpcode` fails. -/
+Lean `runOpcode` fails.
+The precondition also holds the handlers' package context `handlerCtx X`. -/
 def HandlerRefinesStrict (cover : EngineFrame I.State X.State → Context → Prop) (h : GoString)
     (handles : w8 → Prop) : Prop :=
   ∀ (vm opp : Loc) (dataSl : GoSlice) (F : EngineFrame I.State X.State) (ctx : Context)

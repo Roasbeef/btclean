@@ -347,8 +347,11 @@ directory handle it.
 * **Opcode tables** (register 13). The tokenizer proofs take the opcode and
   success tables as a heap hypothesis (`isOpcodeTable`, `isSuccessTable`),
   not as proved facts about package initialisation. The top-level theorems
-  derive both from `ExecHyps.globals`, the postcondition of the proved
-  package initialisation (`ExecHyps.witnessGlobals`); see
+  take the package state in their precondition (`SpendPathGlobals`, the
+  postcondition of the proved package initialisation) and derive both from
+  it (`ExecHyps.witnessGlobals`, `scriptPkgs_of`). Every handler triple
+  takes `handlerCtx X`, which brings `scriptPkgs` and the extras' package
+  context `X.ctx` (the signature and Taproot globals); see
   [`../Init/`](../Init/README.md).
 
 ## MINIMALDATA on: the accept-only handlers

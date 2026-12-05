@@ -47,7 +47,8 @@ abbrev StepPre := EngineFrame I.State X.State → Context → ExecState → List
 
 /-- The handler `h`, called on an opcode struct holding the byte `v`,
 implements the Lean `runOpcode` for `v` on every represented engine and data
-satisfying `pre`, whenever `HandlerPre` holds. -/
+satisfying `pre`, whenever `HandlerPre` holds.
+The precondition also holds the handlers' package context `handlerCtx X`. -/
 def ByteRefines (pre : StepPre I X) (h : GoString) (v : w8) : Prop :=
   ∀ (vm opp : Loc) (dataSl : GoSlice) (F : EngineFrame I.State X.State) (ctx : Context)
     (s : ExecState) (name : GoString) (data : List w8),
@@ -62,7 +63,8 @@ def ByteRefines (pre : StepPre I X) (h : GoString) (v : w8) : Prop :=
 
 /-- `vm.dispatchOpcode(op, data)`, on an opcode struct holding the byte `v`,
 implements the Lean `runOpcode` for `v` on every represented engine and data
-satisfying `pre`, whenever `HandlerPre` holds. -/
+satisfying `pre`, whenever `HandlerPre` holds.
+The precondition also holds the handlers' package context `handlerCtx X`. -/
 def DispatchRefines (pre : StepPre I X) (v : w8) : Prop :=
   ∀ (vm opp : Loc) (dataSl : GoSlice) (F : EngineFrame I.State X.State) (ctx : Context)
     (s : ExecState) (name : GoString) (data : List w8),

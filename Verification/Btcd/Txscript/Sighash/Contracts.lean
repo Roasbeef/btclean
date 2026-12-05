@@ -187,8 +187,9 @@ def BufferBytesContract : Prop :=
 
 /-! ### Group 2: the SHA-256 digest object, `binary.Write`, `DoubleHashRaw` -/
 
-/-- `sha256.New()` returns a digest `ii` (a `hash.Hash` interface value) that
-has absorbed nothing, and `ii` is a writer whose state is `digest ii`.
+/-- With `_K` initialised (the package fact `sha256Pkg`), `sha256.New()` returns a digest `ii`
+(a `hash.Hash` interface value) that has absorbed nothing, and `ii` is a writer whose state is
+`digest ii`.
 
 Cross-check. Go (`crypto/sha256`): `New` returns a fresh `*sha256.Digest`
 reset to the initial state; `Write` absorbs the bytes and never fails. Not
@@ -198,8 +199,8 @@ def Sha256NewContract (digest : GoInterfaceOk → List w8 → IProp GF) : Prop :
     (App (Val #(functions crypto.sha256.New [])) (Val #()))
   {{ (ii : GoInterfaceOk), RET #(interface.ok ii); digest ii [] ∗ writeSpec GF ii (digest ii) }}
 
-/-- `h.Sum(nil)` of a digest that has absorbed `bs` returns a fresh slice
-holding `SHA-256(bs)` and leaves the digest unchanged.
+/-- With `_K` initialised (`sha256Pkg`), `h.Sum(nil)` of a digest that has absorbed `bs` returns
+a fresh slice holding `SHA-256(bs)` and leaves the digest unchanged.
 
 Cross-check. Go: `Sum(b)` appends the digest of the state so far to `b`
 without changing the state; with `b = nil` the result is a new 32-byte
@@ -227,8 +228,8 @@ def BinaryWriteContract : Prop :=
         (Val #(interface.mkOk encoding.binary.littleEndian.ty #le))) (Val #data))
     {{ RET #interface.nil; S (bs ++ enc) }}
 
-/-- `chainhash.DoubleHashRaw(serialize)` calls `serialize` once, with a fresh
-writer, and returns `SHA-256(SHA-256(bs))` of the bytes `bs` it wrote; the
+/-- With `_K` initialised (`sha256Pkg`), `chainhash.DoubleHashRaw(serialize)` calls `serialize`
+once, with a fresh writer, and returns `SHA-256(SHA-256(bs))` of the bytes `bs` it wrote; the
 error `serialize` returns is ignored.
 
 The closure is a Go function value (`GoFunc`), specified for every writer:

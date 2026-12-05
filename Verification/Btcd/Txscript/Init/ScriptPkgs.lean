@@ -16,15 +16,20 @@ import Txscript.Tokenizer.State
   value the initialisers allocate, so each is a closed proposition, not a
   closed entailment.
 
-  | Fact | Package variables | Read by |
-  | --- | --- | --- |
-  | `sha256Pkg` | `_K` of `crypto/internal/fips140/sha256` (`sha256K`) | `crypto/sha256.Sum256`, the digest |
-  | `fips140Pkg` | `enabled` of `crypto/fips140` (`Fips140EnabledInit`; defined in `Crypto/Hash/Fips140.lean`) | `crypto/sha1.Sum` |
-  | `ripemd160Pkg` | the four tables of `x/crypto/ripemd160` (`ripemdTables`) | `scriptcrypto.Ripemd160` |
-  | `chainhashPkg` | chainhash's `precomputedTags` (`precomputedTagsSha256`) | `chainhash.TaggedHash` |
-  | `schnorrPkg` | `scriptcrypto.groupOrder`, `errSchnorrSTooBig`, chainhash's `TagBIP0340Challenge` | the Schnorr leaves |
-  | `taprootTweakPkg` | chainhash's `TagTapTweak` | the Taproot output-key leaves |
-  | `opcodeTablePkg` | txscript's `opcodeArray` and `opcodeArrayRef` (`isOpcodeTable`) | the tokenizer of `calcSignatureHash` |
+  * `sha256Pkg`: `_K` of `crypto/internal/fips140/sha256` (`sha256K`), read
+    by `crypto/sha256.Sum256` and the digest.
+  * `fips140Pkg` (defined in `Crypto/Hash/Fips140.lean`): `enabled` of
+    `crypto/fips140` (`Fips140EnabledInit`), read by `crypto/sha1.Sum`.
+  * `ripemd160Pkg`: the four tables of `x/crypto/ripemd160`
+    (`ripemdTables`), read by `scriptcrypto.Ripemd160`.
+  * `chainhashPkg`: chainhash's `precomputedTags` (`precomputedTagsSha256`),
+    read by `chainhash.TaggedHash`.
+  * `schnorrPkg`: `scriptcrypto.groupOrder`, `errSchnorrSTooBig` and
+    chainhash's `TagBIP0340Challenge`, read by the Schnorr leaves.
+  * `taprootTweakPkg`: chainhash's `TagTapTweak`, read by the Taproot
+    output-key leaves.
+  * `opcodeTablePkg`: txscript's `opcodeArray` and `opcodeArrayRef`
+    (`isOpcodeTable`), read by the tokenizer of `calcSignatureHash`.
 
   The dependencies follow the callers: `chainhashPkg` brings `sha256Pkg`
   (`TaggedHash` calls SHA-256), `schnorrPkg` brings `chainhashPkg`, and

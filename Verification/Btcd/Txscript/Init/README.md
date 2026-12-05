@@ -70,8 +70,12 @@ Checked claims:
 ## What stays assumed, and why
 
 * **That Go runs the package initialisers.** The package state the
-  top-level theorem assumes (`ExecHyps.globals`) is exactly the
-  postcondition of the proved `spendPathInit` (below). What is trusted is
+  top-level theorems take in their precondition (`SpendPathGlobals GF S`,
+  beside `ExtraPkgState GF`, `SpendPathPkgs.lean`) is exactly the
+  postcondition of the proved `spendPathInit` (below), and
+  `spendPathInit_newEngine_execute_any` composes the two. Before finding 42
+  was fixed, `ExecHyps.globals` held it as a closed hypothesis, which is
+  false (`ClosedOwnership.lean`), so the top-level theorems were vacuous. What is trusted is
   that the Go runtime runs each package's initialiser before the spend path
   is called, and that the relevant part of that initialiser is
   `spendPathInit`: Goose's allocation steps, copied by the generator, and the
@@ -134,10 +138,11 @@ from nothing, it returns with `SpendPathGlobals`, read-only, which gives
 address of `opcodeArray`, the BIP341 tags, the group and half orders, the
 six `errors.New` errors with the two tweak errors at different pointers,
 the address of wire's `littleEndian`, the four RIPEMD-160 tables, `_K`
-(`sha256K`) and the tag cache (`precomputedTagsSha256`). `ExecHyps.witnessGlobals`
-(`Engine/Loop/ExecHyps.lean`) derives from it the whole package state the
-top-level theorems used to take in their precondition
-(`Setup.ownWitnessGlobals`).
+(`sha256K`) and the tag cache (`precomputedTagsSha256`). Inside the
+top-level proofs, `ExecHyps.witnessGlobals` (`Engine/Loop/ExecHyps.lean`)
+derives from it the package state of the witness path
+(`Setup.ownWitnessGlobals`), and `scriptPkgs_of` the package facts the
+contracts take (`ScriptPkgs.lean`).
 
 The opcode table's proof (`OpcodeInit.lean`) does not step the 256
 statements symbolically, which ran out of memory on the literal. The
@@ -171,17 +176,18 @@ fork: the generator copies that module (at the version `txscript/go.mod`
 requires) into its work directory, points the translated copy's `go.mod`
 at the copy with a `replace` directive after `go mod verify`, and writes
 ripemd160's `spendPathVarsInit` there, so the module cache is never
-written. `ripemdTables` was a field of `ScriptCryptoContracts`; it now
-follows from `ExecHyps.globals` (`SpendPathGlobals.ripemd`), and
-`ExecHyps` takes `ScriptCryptoResidual`, the structure without it. `_K`
+written. `ripemdTables` was a field of `ScriptCryptoContracts`; it is now the
+package fact `ripemd160Pkg` in the precondition of `Ripemd160Contract`,
+built from `SpendPathGlobals` (`SpendPathGlobals.ripemd`, `scriptPkgs_of`). `_K`
 lives in the toolchain's standard library, which is never written either:
 the generator hands Goose an overlay that adds the store function's file to
 the package, and runs the toolchain's own `go` with an empty module cache,
 since the go command refuses an overlay of a file beneath `GOMODCACHE`,
 where `GOTOOLCHAIN` installs the toolchain. `sha256K` and
 `precomputedTagsSha256` were fields of `ScriptCryptoSha256` (findings 37
-and 39); they now follow from `ExecHyps.globals`
-(`SpendPathGlobals.sha256K`, `.precomputedTags`).
+and 39); they are now the package facts `sha256Pkg` and `chainhashPkg` in
+the contracts' preconditions, built from `SpendPathGlobals`
+(`SpendPathGlobals.sha256K`, `.precomputedTags`, `scriptPkgs_of`).
 
 Checked claims:
 

@@ -142,7 +142,8 @@ noncomputable def StackPost (vm : Loc) (minimal : Bool)
 /-- **The data-stack handler triple.** Called on any opcode struct and data
 slice, with only the engine's data stack owned (holding `st`, with a
 minimal flag satisfying `cover`), the handler `h` computes the stack
-function `f`. -/
+function `f`.
+The precondition also holds the package state `scriptPkgs`. -/
 def StackHandler (cover : Bool → Prop) (h : GoString)
     (f : List (List UInt8) → Except ScriptError (List (List UInt8))) : Prop :=
   ∀ (vm opp : Loc) (dataSl : GoSlice) (minimal : Bool) (st : List (List UInt8)) (value : w8)

@@ -45,7 +45,8 @@ variable [go.Semantics]
 struct with value byte `value` and a data slice holding `data` with
 `hdata value data`, with only the engine's data stack owned (holding `st`,
 with a minimal flag satisfying `cover`), the handler `h` computes the stack
-function `f value data`. -/
+function `f value data`.
+The precondition also holds the package state `scriptPkgs`. -/
 def StackHandlerData (cover : Bool → Prop) (h : GoString) (hdata : w8 → List w8 → Prop)
     (f : w8 → List w8 → List (List UInt8) → Except ScriptError (List (List UInt8))) : Prop :=
   ∀ (vm opp : Loc) (dataSl : GoSlice) (minimal : Bool) (st : List (List UInt8)) (value : w8)
@@ -59,7 +60,8 @@ def StackHandlerData (cover : Bool → Prop) (h : GoString) (hdata : w8 → List
 variable (I : TokenizerRep GF) (X : ExtrasRep GF)
 
 /-- **The template on admissible data.** `HandlerRefines`, for the calls
-whose value byte and data satisfy `hdata`. -/
+whose value byte and data satisfy `hdata`.
+The precondition also holds the handlers' package context `handlerCtx X`. -/
 def HandlerRefinesOn (cover : EngineFrame I.State X.State → Context → Prop) (h : GoString)
     (handles : w8 → Prop) (hdata : w8 → List w8 → Prop) : Prop :=
   ∀ (vm opp : Loc) (dataSl : GoSlice) (F : EngineFrame I.State X.State) (ctx : Context)

@@ -22,9 +22,13 @@ import Txscript.Engine.FlagsDecode
   * `ExecHyps`, whose witness fields are the callee contracts of
     `verifyWitnessProgram` that are not proved from the snapshot (the Taproot
     verification contracts, the key path's parse checks);
-  * the globals `verifyWitnessProgram` reads (`Setup.ownWitnessGlobals`),
-    which the proof takes from `ExecHyps.globals` (`ExecHyps.witnessGlobals`),
-    at the address of `opcodeArray` and the tag slices of `H.state`;
+  * in the precondition, the package state: `SpendPathGlobals GF S`, what
+    the translated initialisation `spendPathInit` leaves for the values `S`
+    it allocates, and `ExtraPkgState GF`, the package variables it does not
+    initialise. From them the proof builds `scriptPkgs`, the globals
+    `verifyWitnessProgram` reads (`Setup.ownWitnessGlobals`,
+    `ExecHyps.witnessGlobals`) and the handlers' package context
+    (`ExecHyps.handlerCtx_of`);
   * the caller facts of `wpNewEngine`;
   * with a recorded program, the hash cache is passed or every previous
     output resolves through the fetcher, and the signed input's resolves;
@@ -54,6 +58,15 @@ import Txscript.Engine.FlagsDecode
   * `newEngine_execute_any_with`: `newEngine_execute_any` against the full
     rule `verifyScriptWith` under the flag word's decoded policy flags
     (`policyOf`, `FlagsDecode.lean`).
+  * `spendPathInit_newEngine_execute_any`: the composition with the package
+    initialisation. From `ExtraPkgState` and the caller facts,
+    `spendPathInit()` returns, and afterwards the weakest precondition of
+    `NewEngine` holds for the postcondition of `newEngine_execute_any`. It
+    shows the hypotheses of the top-level theorem satisfiable by running the
+    translated initialisers. What stays trusted: that Go runs the package
+    initialisers before the spend path, and that the generated store
+    functions are those initialisers (the generator copies them; Go's
+    package initialisation is not translated).
 -/
 
 set_option linter.unusedSectionVars false
@@ -642,7 +655,8 @@ theorem newEngine_execute_any (H : ExecHyps GF) (S : TxscriptInit.SpendPathState
     (ownWitnessGlobals_tap _ _ _ _ _ _)
   have hready := ready_of_frame (sc := ⟨spent, (sint.Z idx).toNat, tx⟩) Hfr rfl hagree hinp hres
   have hf := loopFacts_initial_any (sc := ⟨spent, (sint.Z idx).toNat, tx⟩) Hfr hpol hready
-  ihave HR := ownReady_of_started_any (pc := H.ctx S hp) (sc := ⟨spent, (sint.Z idx).toNat, tx⟩) vm tbl Hfr hf
+  ihave HR := ownReady_of_started_any (pc := H.ctx S hp) (sc := ⟨spent,
+      (sint.Z idx).toNat, tx⟩) vm tbl Hfr hf
     $$ [Hst Htbl]
   · isplitl [Hst]
     · iexact Hst
