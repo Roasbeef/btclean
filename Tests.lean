@@ -27,6 +27,7 @@ import Tests.ScriptSpendQueries
 import Tests.CoreCpp
 import Tests.ScriptPolicy
 import Tests.ScriptErrorCodes
+import Tests.CoreErrorNames
 import Tests.SigOps
 import Tests.BlockScripts
 import Tests.BlockScriptsFixture
