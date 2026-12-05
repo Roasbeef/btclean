@@ -880,3 +880,39 @@ Why it matters: BIP30 keeps an unspent output from being replaced by a
 transaction with the same txid, which would make the first output
 unspendable; the composed block rule needs Core's exact enforcement schedule,
 not the height-free per-transaction condition.
+
+## Signature-operation cost at connect time
+
+`BlockSigOpsConnect.lean` restates `bad-blk-sigops` as `ConnectBlock`
+evaluates it ([Bitcoin Core v28.0, `validation.cpp` lines
+2649–2657](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2649-L2657)):
+Core's `GetTransactionSigOpCost` under the block's script flags, with one
+coin list per transaction. The existing `blockSigOpCostRule` sums over
+`List.zipWith` and so drops transactions that have no coin list; it is left
+unchanged, and the new rules agree with it on lists of equal length. The
+UTXO form computes the coin lists with `UtxoSet.blockSpentCoins?`, which
+gives one list per transaction whenever it succeeds.
+
+Checked claims:
+
+- `blockSigOpCostRule_holds_nil`: the existing rule passes any block when
+  given no coin lists.
+- `connectBlockSigOpCostRule_holds_iff`,
+  `connectBlockSigOpCostRule_holds_iff_of_length_eq`,
+  `connectBlockSigOpCostRule_check_eq_false_of_length_ne`: the coin-list
+  rule requires one list per transaction and is then the existing rule
+  with Core's cost under the block's flags.
+- `connectBlockSigOpCostUtxoRule_holds_iff_of_eq_some`,
+  `connectBlockSigOpCostUtxoRule_check_eq_false_of_eq_none`: the UTXO rule
+  is the existing rule on the computed coin lists, and fails when a coin is
+  missing.
+- `legacySigOpCountRule_holds_of_connectBlockSigOpCostUtxoRule`: a block
+  passing the UTXO rule passes the `CheckBlock` legacy count rule.
+
+Tests: `Tests/BlockSigOpsConnect.lean` checks block 170 and a hand-built
+block whose cost sits at 80,000 and at 80,004 depending on the P2SH redeem
+script its coin selects, a case the legacy count rule does not see.
+
+Why it matters: the composed block rule needs the signature-operation limit
+over the coins the UTXO set supplies, without the silent truncation of the
+existing pairing.

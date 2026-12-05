@@ -228,6 +228,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.spend_then_recreate
 #assert_axioms BtcLean.Consensus.overwrite_source
 
+/-! ## The signature-operation cost limit at connect time -/
+
+#assert_axioms BtcLean.Consensus.blockSigOpCostRule_holds_nil
+#assert_axioms BtcLean.Consensus.connectBlockSigOpCostRule_holds_iff
+#assert_axioms BtcLean.Consensus.connectBlockSigOpCostRule_holds_iff_of_length_eq
+#assert_axioms BtcLean.Consensus.connectBlockSigOpCostRule_check_eq_false_of_length_ne
+#assert_axioms BtcLean.Consensus.connectBlockSigOpCostUtxoRule_holds_iff_of_eq_some
+#assert_axioms BtcLean.Consensus.connectBlockSigOpCostUtxoRule_check_eq_false_of_eq_none
+#assert_axioms BtcLean.Consensus.legacySigOpCountRule_holds_of_connectBlockSigOpCostUtxoRule
+
 /-! ## Serialization -/
 
 #assert_axioms BtcLean.Serialize.encode_injective
