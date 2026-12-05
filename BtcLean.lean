@@ -160,3 +160,4 @@ import BtcLean.Consensus.Pow.CheckProofOfWork
 import BtcLean.Consensus.Pow.Work
 import BtcLean.Consensus.Pow.Retarget
 import BtcLean.Consensus.Pow.DifficultyContext
+import BtcLean.Consensus.HeaderChain.Params
