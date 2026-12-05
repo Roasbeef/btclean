@@ -139,9 +139,10 @@ Checked claims:
   when some input and output exist, no outpoint is spent twice, no input claims
   the null outpoint, the outputs create at most `maxMoney` satoshis, and the
   stripped serialization fits within the one-million-byte ceiling.
-- `Tx.WellFormed.outputs_length_le`: that stripped-size rule implies every
-  accepted transaction has at most `2 ^ 32` outputs, so its `UInt32` output
-  indices cannot wrap.
+- `Tx.outputs_length_le_of_strippedSize`, `Tx.WellFormed.outputs_length_le`:
+  that stripped-size rule implies every accepted transaction, coinbase
+  included, has at most `2 ^ 32` outputs, so its `UInt32` output indices
+  cannot wrap.
 Why it matters: these are reusable premises a block validator establishes for
 every transaction before it ever reads the UTXO set, and the null-outpoint
 rule excludes coinbase-shaped transactions from the non-coinbase judgment.
@@ -879,7 +880,9 @@ transaction; the converse fails for a coinbase recreating an unspent output
 and for a transaction that spends an unspent output a later transaction of
 the block recreates. Where Core does not check BIP30, a non-coinbase
 overwrite makes Core's `AddCoin` throw, while the Lean fold replaces the
-coin; `overwrite_source` shows such an overwrite needs a repeated txid.
+coin; `overwrite_source` shows such an overwrite needs a repeated txid,
+and `ChainFreshOutpoints.lean` (below) rules it out over a valid chain under
+named hypotheses.
 
 Checked claims:
 
@@ -1094,7 +1097,9 @@ local; BIP94 and the signet signature are off on mainnet; version bits are
 read by no v28.0 mainnet rule. Three differences from Core remain. Where
 BIP30 is skipped, a non-coinbase transaction recreating an unspent
 outpoint with a spendable output makes Core throw, while the successor
-state replaces the coin (it needs a repeated txid). `time-too-new` reads
+state replaces the coin; on a valid chain this cannot happen unless the
+chain breaks `NoTxidCollision` or `PreBip34CoinbaseRepeatsUnspent` (see
+the next section). `time-too-new` reads
 the node clock and is not checked. Assumevalid makes a default Core node
 skip scripts deep below the assumevalid block; `scripts` always runs.
 
@@ -1122,6 +1127,8 @@ Checked claims:
 - `BlockConnects.supplyPremises`, `BlockConnects.totalValue_successor_le`:
   a block that connects satisfies the premises of the supply bound under
   Core's fold and raises the coin set's value by at most its subsidy.
+- `BlockConnects.outputs_length_le`: every transaction of a block that
+  connects has at most `2 ^ 32` outputs, from the stateless conjunct.
 - `BlockConnects.blockSpentCoins?_eq_core`: for a block that connects onto
   a set without unspendable coins, with fresh created outpoints, the tree's
   coin lists are the ones the rules read.
@@ -1158,3 +1165,73 @@ Why it matters: this is the statement the fork-choice stack needs. A chain
 is valid exactly when every block passes every rule Core enforces, the
 validity is decidable by a function proved equal to it, and preference over
 valid block chains inherits the header-chain theorems.
+
+## Fresh outpoints and repeated txids
+
+`BlockFreshOutpoints.lean` and `ChainFreshOutpoints.lean` discharge the
+freshness hypothesis of `BlockConnects.blockSpentCoins?_eq_core` and the
+row-34 difference: a created outpoint that is already unspent. Both rest on
+two named hypotheses, never axioms. `NoTxidCollision txs` says no two of
+the listed transactions have serializations that collide under double
+SHA-256; it is collision resistance restricted to the transactions at hand,
+because the global `CollisionResistant Sha256.sha256d` is false for a
+function into 32-byte strings and would make every theorem vacuous.
+`PreBip34CoinbaseRepeatsUnspent` says that below 1,983,702 a block whose
+coinbase repeats a coinbase from below the BIP34 height recreates only
+unspent outpoints. On mainnet that is blocks 91,842 and 91,880, which Core's
+comment at [`validation.cpp` lines
+2507–2511](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2507-L2511)
+says overwrote the first coinbase before it was spent; that no other block
+repeats such a coinbase is a fact about mainnet's data that nothing here
+checks (block 176,684's coinbase indicates height 490,897, and block
+490,897 was mined with a different coinbase, lines 2539–2557).
+
+Inside one block, the BIP30 condition and no collision give pairwise
+distinct txids by strong induction: a repeated body respends an outpoint its
+earlier copy spent, so a transaction between them recreated it, a repeat
+with a smaller later index or an overwrite of the set before the block.
+Over a chain, the invariant `SpentStaysSpent` (every coin has the txid of an
+earlier transaction; an outpoint a non-coinbase transaction spent never
+returns) plays the role of the BIP30 condition where Core skips it.
+Coinbases from the BIP34 height are distinct by their height push. From the
+limit on BIP30 is enforced, and the invariant is not needed (it can fail
+there: Core accepts a repeat of a spent pre-BIP34 coinbase).
+
+Checked claims:
+
+- `NoTxidCollision.body_eq`, `NoTxidCollision.of_collisionResistant`: equal
+  txids mean equal bodies without a collision, and collision resistance of
+  `sha256d` gives the hypothesis.
+- `UtxoSet.mem_applyTxsCore_take`,
+  `UtxoSet.mem_applyTxsCore_take_of_mem_spends`: an outpoint in Core's
+  running set was in the set before the block or created earlier, and once
+  spent it returns only by being created again.
+- `BlockConnects.txid_ne_of_createsNoUnspent`: a block that connects with
+  the BIP30 condition and no collision has pairwise distinct txids.
+- `BlockConnects.fresh_of_createsNoUnspent`,
+  `BlockConnects.coreFresh_of_createsNoUnspent`,
+  `BlockConnects.fresh_of_bip30Enforced`: such a block creates no outpoint
+  the tree's or Core's running set holds; where BIP30 is enforced only
+  `NoTxidCollision` is assumed.
+- `BlockConnects.txid_new_of_spentStaysSpent`,
+  `BlockConnects.spentStaysSpent_successor`: over a state satisfying the
+  invariant, no non-coinbase transaction repeats a txid of the history or of
+  its block, and the invariant passes to the next state.
+- `ValidChain.coinbaseNewOrOverwrites`, `ValidChain.spentStaysSpent`: below
+  the limit, every block meets the coinbase condition and every state
+  satisfies the invariant.
+- `ValidChain.coreFresh`, `ValidChain.coreFresh_mainnet`: on a valid chain
+  under the two hypotheses, no non-coinbase transaction of any block creates
+  an outpoint Core's running set holds after its spends, so Core's `AddCoin`
+  never throws.
+- `ValidChain.createsNoUnspent`, `ValidChain.fresh`,
+  `ValidChain.fresh_mainnet`, `ValidChain.blockSpentCoins?_eq_core`: every
+  block whose coinbase does not repeat an earlier coinbase satisfies the
+  BIP30 condition and has fresh created outpoints, so the tree's coin lists
+  are Core's.
+
+Why it matters: the composed rule reads Core's running view, and the
+theorems over the tree's view (fees, scripts, supply) apply to it only when
+no outpoint is recreated while unspent. These results say when that holds
+on a valid chain, and state exactly what is assumed: no collision among the
+chain's transactions, and the pre-BIP34 coinbase history of mainnet.

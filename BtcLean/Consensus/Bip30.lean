@@ -69,8 +69,11 @@ import BtcLean.Consensus.Rule
   transaction of the block with the same txid, which is an equal body or a
   double-SHA-256 collision. Ruling out the first case needs an argument over
   the whole chain history (BIP34 makes coinbases at different heights
-  differ, and every non-coinbase transaction descends from coinbases); that
-  argument is not formalized here.
+  differ, and every non-coinbase transaction descends from coinbases).
+  `Consensus/ChainFreshOutpoints.lean` makes that argument over a valid
+  chain, under a no-collision hypothesis on the chain's transactions and a
+  hypothesis on the coinbases below the BIP34 height
+  (`ValidChain.coreFresh`).
 
   Checked claims:
 

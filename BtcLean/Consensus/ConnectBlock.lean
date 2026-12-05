@@ -74,7 +74,10 @@ import BtcLean.Script.Spend.Unspendable
   outpoint the tree's running set holds after its spends, the tree's
   computation gives the same coin lists. The excluded case is the recreated
   outpoint above, where the tree's set holds the unspendable output and its
-  script rule rejects the later spend. `BlockConnects.spentCoins_spendable`
+  script rule rejects the later spend. The freshness hypothesis is derived
+  in `Consensus/BlockFreshOutpoints.lean` where BIP30 is enforced, and over
+  a valid chain in `Consensus/ChainFreshOutpoints.lean`.
+  `BlockConnects.spentCoins_spendable`
   states that in a block that connects every coin a transaction spends has
   a spendable scriptPubKey.
 
@@ -143,13 +146,21 @@ import BtcLean.Script.Spend.Unspendable
 
   Known differences from Core that this statement does not remove:
 
-  * Row 34: where BIP30 is not checked (on the chain through `BIP34Hash`,
-    below 1,983,702), a non-coinbase transaction recreating an unspent
-    outpoint with a spendable output makes Core's `AddCoin` throw, so Core
-    stops instead of rejecting; here the coin is replaced. It needs a
-    repeated txid (`overwrite_source`, `Consensus/Bip30.lean`). The same
-    recreation with an unspendable output is not a difference: Core and
-    `applyCore` both keep the old coin.
+  * Row 34, conditionally: where BIP30 is not checked (on the chain
+    through `BIP34Hash`, below 1,983,702), a non-coinbase transaction
+    recreating an unspent outpoint with a spendable output would make
+    Core's `AddCoin` throw (`src/coins.cpp:80-82`), so Core would stop
+    instead of rejecting, while here the coin is replaced. On a valid chain
+    this does not happen under two named hypotheses
+    (`ValidChain.coreFresh`, `Consensus/ChainFreshOutpoints.lean`): no two
+    of the chain's transactions collide under double SHA-256
+    (`NoTxidCollision`), and below 1,983,702 a block whose coinbase repeats
+    a coinbase from below the BIP34 height recreates only unspent outpoints
+    (`PreBip34CoinbaseRepeatsUnspent`, a fact about the chain's first
+    227,931 blocks that nothing here checks). The difference remains only
+    for a chain that breaks one of them. The same recreation with an
+    unspendable output is not a difference: Core and `applyCore` both keep
+    the old coin.
   * Row 9: `time-too-new` (`validation.cpp:4199-4200`) reads the node's
     clock, so `BlockConnects` does not check it: a block whose time is more
     than two hours past the validating node's clock connects here, while
@@ -180,6 +191,19 @@ import BtcLean.Script.Spend.Unspendable
   finality, and block 769,436 through the script, fee and coinbase-amount
   rules. All rules run together only on the synthetic chain of
   `Tests/ConnectBlock.lean`.
+
+  The freshness hypothesis of `BlockConnects.blockSpentCoins?_eq_core` is
+  not left to the caller. Every transaction's output bound comes from the
+  block (`BlockConnects.outputs_length_le`). Freshness itself follows,
+  where BIP30 is enforced, from the block and `NoTxidCollision` over its
+  transactions (`BlockConnects.fresh_of_bip30Enforced`), and over a valid
+  chain, for every block whose coinbase does not repeat an earlier
+  coinbase, from `NoTxidCollision` over the chain's transactions and
+  `PreBip34CoinbaseRepeatsUnspent` (`ValidChain.fresh`). Both are
+  hypotheses, never axioms: the first is collision resistance restricted
+  to the given transactions, the second a fact about mainnet's data before
+  BIP34. A repeated coinbase is excluded because it does recreate unspent
+  outpoints at blocks 91,842 and 91,880, which Core permits for coinbases.
 
   Checked claims:
 
