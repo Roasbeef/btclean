@@ -793,6 +793,74 @@ theorem newEngine_execute_any_with (H : ExecHyps GF) (S : TxscriptInit.SpendPath
   exact newEngine_execute_any H S pk pkBytes m tx idx flags sigCache hashCache amount ii lookup inp
     spent hspent hagree hpos hinp hfits hamount hpol hwb hres hvers
 
+
+/-- **Package initialisation, then the spend path** (the non-vacuity check). Under the
+hypotheses of `newEngine_execute_any`, from the package state `spendPathInit` does not
+initialise (`TxscriptInit.ExtraPkgState`) and the caller facts of `wpNewEngine`, running the
+translated package initialisers `TxscriptInit.spendPathInit()` returns, and afterwards the
+weakest precondition of `NewEngine` holds for the postcondition of `newEngine_execute_any`:
+`NewEngine` either returns a non-`nil` error, and then `verifyScript` fails the spend, or
+returns `nil` and an engine on which `vm.Execute()` returns `nil` exactly when
+`verifyScript` succeeds. -/
+theorem spendPathInit_newEngine_execute_any
+    [FuncUnfold txscript.v2.spendPathOpcodeInit [] txscript.v2.spendPathOpcodeInit.impl]
+    [FuncUnfold crypto.internal.fips140.sha256.spendPathVarsInit []
+      crypto.internal.fips140.sha256.spendPathVarsInit.impl]
+    [FuncUnfold chainhash.v2.spendPathVarsInit [] chainhash.v2.spendPathVarsInit.impl]
+    [FuncUnfold errors.New [] errors.New.impl]
+    [FuncUnfold scriptcrypto.spendPathVarsInit [] scriptcrypto.spendPathVarsInit.impl]
+    [FuncUnfold txscript.v2.spendPathVarsInit [] txscript.v2.spendPathVarsInit.impl]
+    [FuncUnfold txscript.v2.spendPathSuccessInit [] txscript.v2.spendPathSuccessInit.impl]
+    [FuncUnfold golang_org.x.crypto.ripemd160.spendPathVarsInit []
+      golang_org.x.crypto.ripemd160.spendPathVarsInit.impl]
+    (H : ExecHyps GF)
+    (pk : GoSlice) (pkBytes : List w8) (m : Loc)
+    (tx : _root_.BtcLean.Tx) (idx : w64) (flags : w32) (sigCache hashCache : Loc)
+    (amount : w64) (ii : GoInterfaceOk)
+    (lookup : _root_.BtcLean.OutPoint → Option _root_.BtcLean.TxOut)
+    (inp : _root_.BtcLean.TxIn) (spent : List _root_.BtcLean.TxOut)
+    (hspent : spent.length = tx.body.inputs.val.length)
+    (hagree : Setup.FetcherAgrees lookup tx spent)
+    (hpos : 0 ≤ sint.Z idx) (hinp : tx.body.inputs.val[(sint.Z idx).toNat]? = some inp)
+    (hfits : TxFits tx)
+    (hamount : amount = (⟨spent, (sint.Z idx).toNat, tx⟩ : SpendContext).amount.toBitVec)
+    (hpol : PolicyOff flags)
+    (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true)
+    (hres : Setup.recordedProgram flags inp.scriptSig.code.val (toU8 pkBytes)
+        (!(tx.inputWitness (sint.Z idx).toNat).isEmpty) ≠ none →
+      (hashCache ≠ null ∨ Setup.AllResolve lookup tx) ∧ (lookup inp.prevout).isSome)
+    (hvers : SpendVersions (spendParamsOf flags ⟨spent, (sint.Z idx).toNat, tx⟩
+      inp.scriptSig.code.val (toU8 pkBytes))) :
+    {{ (TxscriptInit.ExtraPkgState GF ∗ TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗
+        Setup.FetcherSpec ii lookup ∗ Sig.ownHashCache hashCache tx spent : IProp GF) }}
+      (App (Val TxscriptInit.spendPathInit) (Val #()))
+    {{ RET #();
+        WP (Setup.newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))
+          {{ v, ∃ (vm : Loc) (err : GoInterface), ⌜v = PairV #vm #err⌝ ∗
+            (⌜err ≠ interface.nil ∧ ∃ e, _root_.BtcLean.Script.verifyScript (flagsOf flags)
+              ⟨spent, (sint.Z idx).toNat, tx⟩ inp.scriptSig.code.val (toU8 pkBytes)
+              (tx.inputWitness (sint.Z idx).toNat) = .error e⌝ ∨
+            ⌜err = interface.nil⌝ ∗
+              WP (App (Val (vm @!! go.GoType.PointerType txscript.v2.Engine.ty @!! go!"Execute"))
+                (Val #())) {{ v, ∃ e : GoInterface, ⌜v = #e ∧ (e = interface.nil ↔
+                  _root_.BtcLean.Script.verifyScript (flagsOf flags)
+                    ⟨spent, (sint.Z idx).toNat, tx⟩ inp.scriptSig.code.val (toU8 pkBytes)
+                    (tx.inputWitness (sint.Z idx).toNat) = .ok ())⌝ }}) }} }} := by
+  iintro %Φ ⟨#HE, Htx, Hpk, Hf, Hhc⟩ HΦ
+  wp_apply (TxscriptInit.wpSpendPathInit H.cryptoSha.sha256Code H.cryptoSha.sha256Generic
+    H.cryptoSha.recordApproved) as %S #HG
+  iapply HΦ
+  iapply (newEngine_execute_any H S pk pkBytes m tx idx flags sigCache hashCache amount ii
+    lookup inp spent hspent hagree hpos hinp hfits hamount hpol hwb hres hvers)
+    $$ [Htx Hpk Hf Hhc]
+  · iframe HG HE Htx Hpk Hf Hhc
+  inext
+  iintro %vm %err Hpost
+  iexists vm, err
+  isplitr
+  · ipureintro; rfl
+  iexact Hpost
+
 end
 
 end Exec

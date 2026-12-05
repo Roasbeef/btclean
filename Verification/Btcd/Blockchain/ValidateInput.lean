@@ -609,6 +609,59 @@ theorem wpValidateInput [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptIni
       simp only [interface.mkOk, reduceCtorEq, false_iff]
       intro h; exact this (hiff.mpr h)
 
+/-- **Package initialisation, then the per-input check** (the non-vacuity check on the node
+path). Under the hypotheses of `wpValidateInput`, from the package state `spendPathInit` does not
+initialise (`TxscriptInit.ExtraPkgState`) and the item, transaction, view and cache facts,
+running the translated package initialisers `TxscriptInit.spendPathInit()` returns, and
+afterwards `validateInput(it, vp, flags, sigCache)` returns `nil` exactly when `scriptCheck`
+accepts input `idx`. -/
+theorem spendPathInit_validateInput [OutPointKeyContract]
+    [FuncUnfold txscript.v2.spendPathOpcodeInit [] txscript.v2.spendPathOpcodeInit.impl]
+    [FuncUnfold crypto.internal.fips140.sha256.spendPathVarsInit []
+      crypto.internal.fips140.sha256.spendPathVarsInit.impl]
+    [FuncUnfold chainhash.v2.spendPathVarsInit [] chainhash.v2.spendPathVarsInit.impl]
+    [FuncUnfold errors.New [] errors.New.impl]
+    [FuncUnfold scriptcrypto.spendPathVarsInit [] scriptcrypto.spendPathVarsInit.impl]
+    [FuncUnfold txscript.v2.spendPathVarsInit [] txscript.v2.spendPathVarsInit.impl]
+    [FuncUnfold txscript.v2.spendPathSuccessInit [] txscript.v2.spendPathSuccessInit.impl]
+    [FuncUnfold golang_org.x.crypto.ripemd160.spendPathVarsInit []
+      golang_org.x.crypto.ripemd160.spendPathVarsInit.impl]
+    (H : ExecHyps GF) (B : ErrorBuilders GF)
+    (it m vp : Loc)
+    (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
+    (coins : List _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx) (idx : w64) (flags : w32)
+    (sigCache sh : Loc)
+    (hcoins : CoinsOfView view tx coins)
+    (hskip : ∀ inp, tx.body.inputs.val[(sint.Z idx).toNat]? = some inp →
+      inp.prevout.vout ≠ 0xffffffff)
+    (hfits : TxFits tx)
+    (hpol : PolicyOff flags)
+    (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
+    {{ (TxscriptInit.ExtraPkgState GF ∗ ItemRep it m sh idx ∗ TxscriptSighash.ownMsgTx m tx ∗
+        ownUtxoView vp view ∗
+        Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
+      (App (Val TxscriptInit.spendPathInit) (Val #()))
+    {{ RET #();
+        WP (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #it))
+          (Val #vp)) (Val #flags)) (Val #sigCache))
+          {{ v, ∃ e : GoInterface, ⌜v = #e ∧ (e = interface.nil ↔
+            _root_.BtcLean.Script.scriptCheck (flagsOf flags) coins (sint.Z idx).toNat tx =
+              true)⌝ }} }} := by
+  iintro %Φ ⟨#HE, Hit, Htx, Hv, Hhc⟩ HΦ
+  wp_apply (TxscriptInit.wpSpendPathInit H.cryptoSha.sha256Code H.cryptoSha.sha256Generic
+    H.cryptoSha.recordApproved) as %S #HG
+  ihave #Hpkg := TxscriptInit.spendPkg_intro S $$ [HG HE]
+  · iframe HG HE
+  iapply HΦ
+  iapply (wpValidateInput H S B it m vp view coins tx idx flags sigCache sh hcoins hskip hfits
+    hpol hwb) $$ [Hit Htx Hv Hhc]
+  · iframe Hpkg Hit Htx Hv Hhc
+  inext
+  iintro %e %he
+  iexists e
+  ipureintro
+  exact ⟨rfl, he⟩
+
 /-- `wpValidateInput` for an item with no sighash cache (`sigHashes` `nil`, as
 the item loops leave it when the witness flag is off or the transaction has
 no witness): the cache precondition holds and is dropped. -/

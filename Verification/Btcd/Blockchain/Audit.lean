@@ -52,6 +52,7 @@ run_cmd do
       ``Perennial.BlockchainCheck.flagsOf_standardVerifyFlags,
       ``Perennial.BlockchainCheck.wpValidateInput_standard,
       ``Perennial.BlockchainCheck.wpValidateInput_noCache,
+      ``Perennial.BlockchainCheck.spendPathInit_validateInput,
       ``Perennial.BlockchainCheck.hasFlagBit_eq_false_of_outside,
       ``Perennial.BlockchainCheck.policyOff_of_blockFlags,
       ``Perennial.BlockchainCheck.inputLookups_of_coins,
