@@ -375,3 +375,49 @@ Checked claims:
 Why it matters: the composed block rule takes its heights, its genesis state
 and its BIP30 exceptions from one record, and the genesis block it starts
 from is tied by proof to the hash every node agrees on.
+
+## Coinbase height commitment (BIP34)
+
+`CoinbaseHeight.lean` states Core's `bad-cb-height` check as a `Rule` over a
+height and a block ([Bitcoin Core v28.0, `validation.cpp` lines
+4242–4249](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L4242-L4249)):
+from `bip34Height` (227,931 on mainnet) the first scriptSig of the block must
+begin with `CScript() << nHeight`. `pushInt64` transcribes
+`CScript::push_int64` ([`script.h` lines
+416–431](https://github.com/bitcoin/bitcoin/blob/v28.0/src/script/script.h#L416-L431)):
+`OP_1NEGATE` and `OP_1`–`OP_16` for −1 and 1–16, `OP_0` for 0, and otherwise
+a push of the minimal Script number (`ScriptNum.encode`, `pushEncoding`). A
+block with no first input has an empty first scriptSig, so the rule rejects
+it once active; Core never reaches this check for such a block, because
+`CheckBlock` rejects it first.
+
+Checked claims:
+
+- `pushInt64Value_pushInt64`: a left inverse recovers every integer of
+  magnitude below 2^31 from its push.
+- `coinbaseHeightPrefix_injective`, `eq_of_coinbaseHeightPrefix_prefix`: for
+  heights below 2^31 (Core's `nHeight` is an `int`), the prefix determines
+  the height, and a byte string begins with the prefix of at most one height.
+- `pushInt64_eq_cons`: below 2^31 the push is an opcode followed by exactly
+  its direct-push length of bytes.
+- `pushInt64_length_le_of_lt`, `pushInt64_length_le`,
+  `coinbaseHeightPrefix_length_le`: an `int64_t` other than the least pushes
+  in at most 9 bytes, and a height below 2^31 in at most 5.
+- `coinbaseHeightPrefix_ne_nil`: the prefix is never empty.
+- `coinbaseHeightRule_holds_of_lt`, `coinbaseHeightRule_holds_iff`: below the
+  BIP34 height every block passes; from it, a block passes exactly when its
+  first scriptSig begins with the prefix.
+
+Tests: `Tests/CoinbaseHeight.lean` compares the prefix with a separate
+Python transcription at 15 heights, and runs the rule on the coinbase of
+mainnet block 481,824 (scriptSig `03 20 5a 07 …`). The coinbases of 227,930
+and 227,931 are not in the tree; the activation boundary is tested on
+hand-built blocks.
+
+Why it matters: from BIP34 on, two coinbases at different heights below 2^31
+cannot have the same scriptSig, so they cannot have the same txid unless
+double SHA-256 collides. That is the property behind Core skipping the
+BIP30 check from the BIP34 height up to 1,983,702; the upper limit exists
+because some blocks before BIP34 have scriptSigs that begin with the prefix
+of a later height ([`validation.cpp` lines
+2507–2533](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2507-L2533)).

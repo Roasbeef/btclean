@@ -143,3 +143,4 @@ import BtcLean.Consensus.Header.Version
 import BtcLean.Consensus.Header.Contextual
 import BtcLean.Consensus.Header.LockTimeContext
 import BtcLean.Consensus.ChainParams
+import BtcLean.Consensus.CoinbaseHeight

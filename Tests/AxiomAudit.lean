@@ -138,6 +138,17 @@ elab "#assert_axioms " id:ident : command => do
 
 #assert_axioms BtcLean.Consensus.ChainParams.mainnetGenesis_hash
 #assert_axioms BtcLean.Consensus.ChainParams.mainnetGenesis_merkleRoot
+#assert_axioms BtcLean.Consensus.pushInt64Value_pushInt64
+#assert_axioms BtcLean.Consensus.coinbaseHeightPrefix_injective
+#assert_axioms BtcLean.Consensus.eq_of_coinbaseHeightPrefix_prefix
+#assert_axioms BtcLean.Consensus.pushInt64_eq_cons
+#assert_axioms BtcLean.Consensus.pushInt64_length_le_of_lt
+#assert_axioms BtcLean.Consensus.pushInt64_length_le
+#assert_axioms BtcLean.Consensus.coinbaseHeightPrefix_length_le
+#assert_axioms BtcLean.Consensus.coinbaseHeightPrefix_ne_nil
+#assert_axioms BtcLean.Consensus.coinbaseHeightRule
+#assert_axioms BtcLean.Consensus.coinbaseHeightRule_holds_of_lt
+#assert_axioms BtcLean.Consensus.coinbaseHeightRule_holds_iff
 
 /-! ## Serialization -/
 
