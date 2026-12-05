@@ -156,7 +156,8 @@ theorem clampedTimespan_mem (p : PowParams) (lastTime firstTime : UInt32) :
 
 /-- Without minimum difficulty blocks, off a period boundary the required bits
 are the previous header's. -/
-theorem getNextWorkRequired_of_not_boundary (p : PowParams) (hmin : p.allowMinDifficultyBlocks = false)
+theorem getNextWorkRequired_of_not_boundary (p : PowParams)
+    (hmin : p.allowMinDifficultyBlocks = false)
     {lastHeight : Nat} (h : (lastHeight + 1) % p.interval ≠ 0) (last : BlockHeader)
     (rest : List BlockHeader) (newTime : UInt32) :
     p.getNextWorkRequired lastHeight (last :: rest) newTime = some last.bits := by
@@ -175,7 +176,8 @@ theorem getNextWorkRequired_of_boundary (p : PowParams) {lastHeight : Nat}
 /-- Without minimum difficulty blocks, two header lists with the same head and
 the same header `interval - 1` back give the same required bits, whatever the
 new header's time. -/
-theorem getNextWorkRequired_eq_of_head_eq (p : PowParams) (hmin : p.allowMinDifficultyBlocks = false)
+theorem getNextWorkRequired_eq_of_head_eq (p : PowParams)
+    (hmin : p.allowMinDifficultyBlocks = false)
     (lastHeight : Nat) {last : BlockHeader} {rest₁ rest₂ : List BlockHeader}
     (hfirst : (last :: rest₁)[p.interval - 1]? = (last :: rest₂)[p.interval - 1]?)
     (newTime₁ newTime₂ : UInt32) :
@@ -274,7 +276,8 @@ theorem mainnet_calculateNextWorkRequired_lower {last first : BlockHeader}
   have hlim : mainnet.powLimit < 2 ^ 256 := by
     rw [show mainnet.powLimit = 2 ^ 224 - 1 from rfl]; norm_num
   rw [he]
-  exact le_trans (Nat.mul_le_mul_right _ hx) (mul_le_setCompact_getCompact (lt_of_le_of_lt hxl hlim))
+  exact le_trans (Nat.mul_le_mul_right _ hx)
+    (mul_le_setCompact_getCompact (lt_of_le_of_lt hxl hlim))
 
 end PowParams
 
