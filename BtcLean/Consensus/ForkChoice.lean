@@ -1,6 +1,7 @@
 import BtcLean.Consensus.Rule
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Order.WellFoundedSet
 /-!
   # Fork choice
 
@@ -29,6 +30,19 @@ import Mathlib.Data.Set.Finite.Basic
   `isPreferred` decides the predicate for a finite list of candidates, given
   validity as a checked `Rule`.
 
+  `PreferredWithTieBreak work valid before candidates chain` refines
+  `Preferred` with the comparator's fallback: the chain is preferred, and it
+  comes `before` every other valid candidate of equal work. `before` is a
+  parameter the node supplies; it stands for Core's order on equal-work
+  entries, earlier `nSequenceId` first and then pointer order. What is
+  transcribed is the shape of the comparator: work decides, and an order on
+  the rest decides ties. What stays outside is how a node builds that order:
+  the `nSequenceId` it assigns as block data arrives (zero for blocks loaded
+  from disk), the pointer addresses, and `preciousblock`, which rewrites a
+  sequence id. For an asymmetric order at most one chain is preferred with
+  the tie break, and for a strict total order on a finite candidate set one
+  exists.
+
   Not modelled, because they are node policy rather than consensus:
   `nMinimumChainWork` (`src/kernel/chainparams.cpp:118`), below which a node
   does not sync a header chain; `assumevalid`, which skips script checks
@@ -49,6 +63,13 @@ import Mathlib.Data.Set.Finite.Basic
     chain has a preferred chain.
   * `isPreferred_iff`: the checking function decides `Preferred` over the
     candidates in a list.
+  * `PreferredWithTieBreak.preferred`: a chain preferred with a tie break is
+    preferred.
+  * `PreferredWithTieBreak.unique`: for an asymmetric tie break, two chains
+    preferred with it are the same chain.
+  * `exists_preferredWithTieBreak`: for a strict total order as tie break, a
+    finite set of candidates with a valid chain has a chain preferred with
+    that tie break.
 -/
 
 namespace BtcLean.Consensus
@@ -103,6 +124,53 @@ theorem exists_preferred {work : α → Nat} {valid : α → Prop} {candidates :
   obtain ⟨hbestMem, hbestValid⟩ := hsep.mem_toFinset.mp hbest
   exact ⟨best, hbestMem, hbestValid, fun other hother hv =>
     hmax other (hsep.mem_toFinset.mpr ⟨hother, hv⟩)⟩
+
+/-! ## A node-local tie break -/
+
+/-- `chain` is preferred, and it comes `before` every other valid candidate of
+equal work: the most-work rule refined by a strict order the node supplies,
+standing for `CBlockIndexWorkComparator`'s fallback to arrival order. -/
+def PreferredWithTieBreak (work : α → Nat) (valid : α → Prop) (before : α → α → Prop)
+    (candidates : Set α) (chain : α) : Prop :=
+  Preferred work valid candidates chain ∧
+    ∀ other ∈ candidates, valid other → work other = work chain → other ≠ chain →
+      before chain other
+
+/-- A chain preferred with a tie break is preferred: the tie break never
+overrides work. -/
+theorem PreferredWithTieBreak.preferred {work : α → Nat} {valid : α → Prop}
+    {before : α → α → Prop} {candidates : Set α} {chain : α}
+    (h : PreferredWithTieBreak work valid before candidates chain) :
+    Preferred work valid candidates chain :=
+  h.1
+
+/-- For an asymmetric tie break, two chains preferred with that tie break are
+the same chain. -/
+theorem PreferredWithTieBreak.unique {work : α → Nat} {valid : α → Prop}
+    {before : α → α → Prop} [Std.Asymm before] {candidates : Set α} {chain₁ chain₂ : α}
+    (h₁ : PreferredWithTieBreak work valid before candidates chain₁)
+    (h₂ : PreferredWithTieBreak work valid before candidates chain₂) : chain₁ = chain₂ := by
+  by_contra hne
+  have hwork := Preferred.work_eq h₁.1 h₂.1
+  exact Std.Asymm.asymm _ _ (h₁.2 chain₂ h₂.1.1 h₂.1.2.1 hwork.symm (Ne.symm hne))
+    (h₂.2 chain₁ h₁.1.1 h₁.1.2.1 hwork hne)
+
+/-- For a strict total order as tie break, a finite set of candidates
+containing a valid chain has a chain preferred with that tie break. -/
+theorem exists_preferredWithTieBreak {work : α → Nat} {valid : α → Prop}
+    {before : α → α → Prop} [IsStrictTotalOrder α before] {candidates : Set α}
+    (hfinite : candidates.Finite) (hnonempty : ∃ chain ∈ candidates, valid chain) :
+    ∃ chain, PreferredWithTieBreak work valid before candidates chain := by
+  obtain ⟨best, hbest⟩ := exists_preferred (work := work) hfinite hnonempty
+  have htied : {c | Preferred work valid candidates c}.Finite := hfinite.subset fun _ h => h.1
+  obtain ⟨⟨chain, hchain⟩, -, hmin⟩ :=
+    (Set.Finite.wellFoundedOn (r := before) htied).has_min Set.univ ⟨⟨best, hbest⟩, trivial⟩
+  refine ⟨chain, hchain, fun other hother hv hwork hne => ?_⟩
+  have hpref : Preferred work valid candidates other :=
+    ⟨hother, hv, fun x hx hxv => hwork ▸ hchain.2.2 x hx hxv⟩
+  have hnot : ¬ before other chain := hmin ⟨other, hpref⟩ trivial
+  by_contra hlt
+  exact hne (Std.Trichotomous.trichotomous chain other hlt hnot).symm
 
 /-- Decide whether `chain` is preferred among the candidates in a list, with
 validity given as a checked rule. -/

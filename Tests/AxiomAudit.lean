@@ -1457,6 +1457,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.not_preferred_of_lt
 #assert_axioms BtcLean.Consensus.exists_preferred
 #assert_axioms BtcLean.Consensus.isPreferred_iff
+#assert_axioms BtcLean.Consensus.PreferredWithTieBreak.preferred
+#assert_axioms BtcLean.Consensus.PreferredWithTieBreak.unique
+#assert_axioms BtcLean.Consensus.exists_preferredWithTieBreak
 #assert_axioms BtcLean.Consensus.coreChainWork_lt_iff
 #assert_axioms BtcLean.Consensus.HeaderChainParams.preferredHeaderChain_extend
 #assert_axioms BtcLean.Consensus.HeaderChainParams.PreferredHeaderChain.chainWork_eq

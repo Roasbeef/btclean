@@ -411,6 +411,22 @@ Checked claims:
 - `exists_preferred`: a finite candidate set with a valid chain has a
   preferred chain.
 - `isPreferred_iff`: the checker decides preference over a candidate list.
+- `PreferredWithTieBreak.preferred`, `PreferredWithTieBreak.unique`,
+  `exists_preferredWithTieBreak`: with a tie-break order `before` supplied by
+  the node, `PreferredWithTieBreak` refines `Preferred` (a chain preferred
+  with the tie break is preferred), picks at most one chain when `before` is
+  asymmetric, and picks one from any finite candidate set with a valid chain
+  when `before` is a strict total order.
+
+Decision (ties): `Preferred` stays work-only, and the tie break is a
+parameter beside it rather than part of it. The part of
+`CBlockIndexWorkComparator` that is transcribed is its shape: compare work
+first, and only on equal work consult an order on the entries. The order
+itself is node-local and outside: the `nSequenceId` a node assigns as block
+data arrives (zero for blocks loaded from disk), the pointer addresses that
+break the remaining ties, and `preciousblock`, which rewrites a sequence id
+on request. Two nodes with the same candidates can follow different
+equal-work chains, and no consensus statement depends on which.
 
 Why it matters: the chain a node follows is fixed by consensus only up to
 equal work, and these theorems are stated so that they hold for whichever
