@@ -147,3 +147,5 @@ import BtcLean.Consensus.CoinbaseHeight
 import BtcLean.Consensus.BlockSubsidy
 import BtcLean.Consensus.Pow.Compact
 import BtcLean.Consensus.Pow.Params
+import BtcLean.Consensus.Pow.CheckProofOfWork
+import BtcLean.Consensus.Pow.Work
