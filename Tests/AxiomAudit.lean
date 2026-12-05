@@ -269,6 +269,24 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Script.verifyScript_of_isUnspendable
 #assert_axioms BtcLean.Script.scriptCheck_of_isUnspendable
 #assert_axioms BtcLean.spentCoins?_filteredOf
+#assert_axioms BtcLean.UtxoSet.filteredOf_self_iff
+#assert_axioms BtcLean.UtxoSet.FilteredOf.self_applyCore
+#assert_axioms BtcLean.UtxoSet.FilteredOf.self_applyTxsCore
+
+/-! ## Core's running view inside a block -/
+
+#assert_axioms BtcLean.UtxoSet.blockSpentCoinsCore?_eq_some_iff
+#assert_axioms BtcLean.Consensus.spentCoinsAligned_of_blockSpentCoinsCore?
+#assert_axioms BtcLean.UtxoSet.checkBlockInputsCore_iff
+#assert_axioms BtcLean.instDecidableBlockInputsValidCore
+#assert_axioms BtcLean.BlockInputsValidCore.valueOut_le
+#assert_axioms BtcLean.UtxoSet.totalValue_applyCore_le
+#assert_axioms BtcLean.UtxoSet.totalValue_applyTxsCore_add_le
+#assert_axioms BtcLean.UtxoSet.totalValue_applyTxsCore_le_of_supplyPremisesCore
+#assert_axioms BtcLean.UtxoSet.FilteredOf.inputCoins?_of_core
+#assert_axioms BtcLean.UtxoSet.FilteredOf.inputCoins?_of_spendable
+#assert_axioms BtcLean.UtxoSet.FilteredOf.blockSpentCoins?_of_core
+#assert_axioms BtcLean.UtxoSet.FilteredOf.blockSpentCoinsCore?_of_spendable
 
 /-! ## Serialization -/
 
@@ -1456,6 +1474,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.connectBlockVerdict_eq_error
 #assert_axioms BtcLean.Consensus.BlockConnects.spentCoins_spendable
 #assert_axioms BtcLean.Consensus.BlockConnects.supplyPremises
+#assert_axioms BtcLean.Consensus.BlockConnects.totalValue_successor_le
+#assert_axioms BtcLean.Consensus.BlockConnects.blockSpentCoins?_eq_core
+#assert_axioms BtcLean.Consensus.ChainState.filteredOf_genesis
+#assert_axioms BtcLean.Consensus.ChainState.filteredOf_successor
+#assert_axioms BtcLean.Consensus.ChainState.filteredOf_successors
+#assert_axioms BtcLean.Consensus.BlocksConnect.totalValue_successors_le
+#assert_axioms BtcLean.Consensus.ValidChain.totalValue_mainnet_lt_maxMoney
 #assert_axioms BtcLean.Consensus.ChainState.headers_successors
 #assert_axioms BtcLean.Consensus.connectBlocks_eq_some_iff
 #assert_axioms BtcLean.Consensus.checkValidChain_iff
