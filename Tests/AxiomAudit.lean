@@ -1519,5 +1519,17 @@ elab "#assert_axioms " id:ident : command => do
 
 #assert_axioms BtcLean.Tx.outputs_length_le_of_strippedSize
 #assert_axioms BtcLean.Consensus.BlockConnects.outputs_length_le
+#assert_axioms BtcLean.Consensus.NoTxidCollision.body_eq
+#assert_axioms BtcLean.Consensus.NoTxidCollision.of_collisionResistant
+#assert_axioms BtcLean.Consensus.NoTxidCollision.mono
+#assert_axioms BtcLean.UtxoSet.mem_applyCore
+#assert_axioms BtcLean.UtxoSet.mem_applyTxsCore_take
+#assert_axioms BtcLean.UtxoSet.mem_applyTxsCore_take_of_mem_spends
+#assert_axioms BtcLean.UtxoSet.mem_applyTxs_take
+#assert_axioms BtcLean.Consensus.BlockConnects.txid_ne_of_createsNoUnspent
+#assert_axioms BtcLean.Consensus.BlockConnects.fresh_of_createsNoUnspent
+#assert_axioms BtcLean.Consensus.BlockConnects.coreFresh_of_createsNoUnspent
+#assert_axioms BtcLean.Consensus.BlockConnects.fresh_of_bip30Enforced
+#assert_axioms BtcLean.Consensus.BlockConnects.blockSpentCoins?_eq_core_of_createsNoUnspent
 
 end Tests.AxiomAudit

@@ -178,4 +178,5 @@ import BtcLean.Consensus.HeaderChain.ForkChoice
 import BtcLean.Consensus.HeaderChain.WorkBound
 import BtcLean.Consensus.ChainState
 import BtcLean.Consensus.ConnectBlock
+import BtcLean.Consensus.BlockFreshOutpoints
 import BtcLean.Consensus.ValidChain
