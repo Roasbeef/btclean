@@ -16,6 +16,8 @@ import Tests.ScriptPolicy
   `interpreter.cpp` at v28.0 (the line is in each row). The expected names come
   from that source, not from the Lean rule, so a row that disagrees with the
   rule is a finding.
+  `Tests/CoreErrorNames.lean` compares every row and control with the name
+  Core v28.0's own `VerifyScript` returned for it.
 
   Each row is a whole spend through `verifyScriptWith` (the Lean counterpart of
   `VerifyScript`): the scriptPubKey, an empty scriptSig and the witness. A row may

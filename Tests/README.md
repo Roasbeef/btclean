@@ -105,7 +105,7 @@ elaborates; `script_standard_push` (67,521 verifications) runs in `lake test`.
 | `multisig_tests.cpp` `multisig_verify` | b | 30 | 2-of-2, 1-of-2 and 2-of-3 scripts spent with the signature sets Core tries, with its error names (`INVALID_STACK_OPERATION`, `EVAL_FALSE`, `SIG_DER`). |
 | `multisig_IsStandard` | c | 0 | Policy: `IsStandard` on bare multisig. |
 | `multisig_Sign` | c | 0 | Signing and `IsStandardTx`. |
-| `sighash_tests.cpp` `sighash_test` | d | 500 (existing) | Core compares `SignatureHash` with an in-test copy of the old implementation on 50,000 random transactions. Built with `PRINT_SIGHASH_JSON` the same test draws 500 cases and prints them with the reference's hash: that is `sighash.json`, which `lake test` runs against `Sighash.legacy`. The other 49,500 draws are not reproduced; the random generator is not Lean code. |
+| `sighash_tests.cpp` `sighash_test` | d, a | 500 (existing) + 50,000 | Core compares `SignatureHash` with an in-test copy of the old implementation on 50,000 random transactions. Built with `PRINT_SIGHASH_JSON` the same test draws 500 cases and prints them with the reference's hash: that is `sighash.json`, which `lake test` runs against `Sighash.legacy`. `Tests/SighashRandom.lean` also runs the comparison itself: `SignatureHashOld` is transcribed (`Tests/SighashRandom/RefTx.lean`, with its own serializer, tokenizer and `FindAndDelete`), and `Sighash.legacy` is compared with it on 50,000 draws (Core's count) made as `RandomTransaction` and `RandomScript` make them, in Core's order, from SplitMix64 with seed `0x627463_6c65616e` (`btclean` in ASCII). The build runs the first 200 draws. A control flips bit 30 of the hash type on the Lean side and must change the hash on every draw. The draws are not Core's own random draws; the distribution and the comparison are. |
 | `sighash_from_data` | d | 500 + 500 | `sighash.json`: the signature hash, plus the `CheckTransaction` assertion on each row's transaction, run through the Lean stateless rules (added with this section). |
 
 All rows agree with the Lean rule: no disagreement was found.
@@ -149,7 +149,9 @@ row that expects `SCHNORR_SIG_SIZE`, `SCHNORR_SIG_HASHTYPE` or `SCHNORR_SIG`,
 and the asset files record verdicts only. `Tests/ScriptSpend.lean` checks
 these three names with hand-written Taproot spends, four on the key path and
 four through `<key> OP_CHECKSIG` in tapscript (one of each code, and both
-hash-type causes), plus an empty tapscript signature (`EVAL_FALSE`).
+hash-type causes), plus an empty tapscript signature (`EVAL_FALSE`). Their
+names are measured with Core v28.0
+([measured with Bitcoin Core v28.0](#measured-with-bitcoin-core-v280)).
 
 ## The full `script_assets_test.json` run
 
@@ -438,6 +440,35 @@ every row and every control returns what is stated.
 
 No row disagrees with the Lean rule. Every one of the 12 codes is reachable
 through `VerifyScript` at v28.0; none is unreachable.
+
+### Measured with Bitcoin Core v28.0
+
+The names above were first read from `interpreter.cpp`. They are now also
+measured: the same spends run through Core's own `VerifyScript`.
+`Tests/CoreErrorNames/Rows.lean` writes each spend as the inputs
+`VerifyScript` reads (flags by Core's names, scriptSig, scriptPubKey,
+witness, and the crediting and spending transactions of Core's
+`BuildCreditingTransaction` and `BuildSpendingTransaction`). There are 36:
+the 18 rows above, their 9 flag-removed controls, the 8 Schnorr spends of
+`Tests/ScriptSpend.lean` and its empty-signature spend.
+`Tests/CoreErrorNames/run.sh CORE` builds `Tests/CoreErrorNames/harness.cpp`
+against the consensus, util, crypto and secp256k1 libraries of a Bitcoin
+Core v28.0 tree (tag `v28.0`, commit
+`110183746150428e6385880c79f8c5733b1361ba`; the script's header gives the
+configure and make lines), prints the spends with
+`Tests/CoreErrorNames/Export.lean`, runs them through the harness, and
+writes the inputs with Core's error name to `Tests/CoreErrorNames/CoreV28.lean`.
+The name table is generated from `script_error.h`, not typed. The recorded
+run was made on 2026-12-05 on Darwin arm64, from a tree extracted with
+`git archive v28.0`.
+
+`Tests/CoreErrorNames.lean` checks, in the build, that the recorded inputs
+equal the spends as Lean builds them (so a changed spend that is not
+re-measured fails), that Core's name equals the name read from the source
+on all 36 lines, and that the Lean rule returns Core's name on all 36. No
+line disagrees. The existing checks in `Tests/ScriptErrorCodes.lean` and
+`Tests/ScriptSpend.lean` are unchanged and still state the names read from
+the source; the new file is what ties them to Core.
 
 | Code | Reachable under | Pinned Core vector expecting it | New rows (`interpreter.cpp` line) |
 | --- | --- | --- | --- |

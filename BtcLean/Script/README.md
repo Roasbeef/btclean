@@ -129,7 +129,12 @@ Checked claims:
 
 All 500 rows of Bitcoin Core's `sighash.json` (`v28.0`, run by `lake test`) and every worked example in
 BIP143 agree with these definitions; twelve rows and the BIP143 examples are
-kept as build-time checks.
+kept as build-time checks. Core's random `sighash_test` is also reproduced
+(`Tests/SighashRandom.lean`): `Sighash.legacy` equals a transcription of
+Core's in-test reference `SignatureHashOld` on 50,000 draws made as Core's
+`RandomTransaction` and `RandomScript` make them, from a seeded SplitMix64
+generator rather than Core's own random draws (200 draws in the build, all
+50,000 in `lake test`).
 
 Why it matters: the digest is what a signature check verifies, so a spend
 rule is only as exact as its signature hash.
@@ -375,6 +380,12 @@ fixed files, fresh dumps of Core's `feature_taproot.py` agree too: on
 2026-12-02, 5,435 of 5,435 checks over 2,751 entries under each of three
 new seeds, and seventeen historical mainnet spends verify under their heights'
 flags ([differential runs](../../Tests/README.md#differential-runs-against-bitcoin-core)).
+The 15 error codes that no Core data file names are measured against Core
+itself: 36 spends (the 18 rows of `Tests/ScriptErrorCodes.lean`, their 9
+controls, and the 9 Schnorr spends of `Tests/ScriptSpend.lean`) were run
+through Core v28.0's own `VerifyScript`, and the Lean rule returns Core's
+error name on all 36
+([measurement](../../Tests/README.md#error-codes-no-core-data-file-names)).
 
 Why it matters: this is the independent rule. A proof about an
 implementation's script engine is a proof that it returns this verdict.

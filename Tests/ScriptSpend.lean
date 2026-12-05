@@ -43,6 +43,8 @@ import Tests.ScriptSpend.FlagSubsets
 
   Hand-written, at the end: Taproot spends that check the three Schnorr
   error names no Core data file carries, on the key path and in tapscript.
+  `Tests/CoreErrorNames.lean` compares them with the names Core v28.0's own
+  `VerifyScript` returned.
 
   Build cost: about 8 minutes, dominated by the asset sample's signature
   and Taproot commitment checks (about 2–4 s per check, interpreted) and
