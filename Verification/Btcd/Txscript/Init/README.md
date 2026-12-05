@@ -73,7 +73,9 @@ Checked claims:
   top-level theorems take in their precondition (`SpendPathGlobals GF S`,
   beside `ExtraPkgState GF`, `SpendPathPkgs.lean`) is exactly the
   postcondition of the proved `spendPathInit` (below), and
-  `spendPathInit_newEngine_execute_any` composes the two. Before finding 42
+  `spendPathInit_newEngine_execute_any_scriptCheck` composes the two, from
+  `ExtraPkgInit`, which owns only variables the composed program does not
+  allocate (`SpendPathPkgs.lean`). Before finding 42
   was fixed, `ExecHyps.globals` held it as a closed hypothesis, which is
   false (`ClosedOwnership.lean`), so the top-level theorems were vacuous. What is trusted is
   that the Go runtime runs each package's initialiser before the spend path

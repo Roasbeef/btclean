@@ -286,10 +286,10 @@ top-level theorems were vacuous.
   under `ECDSAVerifyRS` and `ECDSAPubKeyParses`, contracts for its field,
   scalar and group operations (the scalar inverse is proved; only its
   `math/big` helper is assumed, to return some 32 bytes, finding 35; the
-  group contract for `ScalarBaseMultNonConst` is still a field, although
-  `wpScalarBaseMultNonConst` proves the same statement from the byte-point
-  table given the package state of its `sync.Once` as a precondition and a
-  contract for the aliased `AddNonConst` call, finding 41), the
+  `ScalarBaseMultNonConst` is proved from the byte-point table, given the
+  package state of its `sync.Once` as the precondition `bytePointsPkg`, a
+  contract for the aliased `AddNonConst` call and one for
+  `ModNScalar.PutBytesUnchecked`, finding 41), the
   key parser as `parseSec1`; no package variable since the dcrd fork
   builds `n` as a field value where `Verify` uses it, finding 40), `SecpSchnorrHyps` (btcec's
   schnorr code under `SchnorrPubKeyParse`, `SchnorrSignatureParse` and
@@ -377,26 +377,35 @@ top-level theorems were vacuous.
   constants, the OP_SUCCESS table, the opcode table and `opcodeArrayRef`,
   the BIP341 tags, the six `errors.New` errors, `binary.LittleEndian`,
   wire's `littleEndian`, the four RIPEMD-160 tables of `x/crypto/ripemd160`,
-  SHA-256's `_K` and chainhash's tag cache, whose store runs
-  `sha256.Sum256`, so `wpSpendPathInit` takes the SHA-256 hypotheses;
-  `Init/HashInit.lean`). `ExtraPkgState GF` is the package state
-  `spendPathInit` does not initialise: `crypto/fips140`'s `enabled`,
-  `scriptcrypto.errSchnorrSTooBig`, and chainhash's `TagBIP0340Challenge`
-  and `TagTapTweak`, stated, not proved. From the two the proofs build
+  SHA-256's `_K`, chainhash's tag cache, whose store runs
+  `sha256.Sum256`, so `wpSpendPathInit` takes the SHA-256 hypotheses, and
+  the BIP340 challenge and TapTweak tags; `Init/HashInit.lean`).
+  `ExtraPkgState GF` is the package state of variables `spendPathInit`
+  does not allocate: `crypto/fips140`'s `enabled`,
+  `scriptcrypto.errSchnorrSTooBig`, and the `sync.Once` of secp256k1/v4's
+  byte-point table (`bytePointsState`). From the two the proofs build
   `scriptPkgs` (the package facts the cryptographic and sighash contracts
   take), the signature and Taproot globals, the witness path's globals
   (`ExecHyps.witnessGlobals`) and the handlers' package context
   (`ExecHyps.handlerCtx_of`), and extract the pure facts the contract
-  structures need (`spendPathPure_of`). `spendPathInit_newEngine_execute_any`
-  and `spendPathInit_validateInput` run `spendPathInit()` first and then
-  the spend path, from `ExtraPkgState` alone, which shows the precondition
-  is established by the translated initialisers. What stays trusted is
+  structures need (`spendPathPure_of`).
+  `spendPathInit_newEngine_execute_any_scriptCheck` and
+  `spendPathInit_validateInput` run the initialiser of `enabled` and
+  `spendPathInit()` first and then the spend path. They start from
+  `ExtraPkgInit GF`, which owns only `errSchnorrSTooBig`, the zero
+  `s256BytePointsOnce` and `s256BytePointsData` (with `sync`'s
+  `isPkgInit`), none of which the composed program allocates
+  (`Init/SpendPathPkgs.lean` lists the allocations). So the rest of the
+  top-level precondition is an output of the initialisers; the two
+  secp256k1 package states stay preconditions, because their packages'
+  initialisers are not translated. What stays trusted is
   that the Go runtime runs the package initialisers before the spend path
   and that their relevant part is `spendPathInit`, whose stores are the
   variables' own initialiser expressions, copied by the generator (the
   opcode table's literal one keyed element per statement,
-  `Init/OpcodeInit.lean`). `Init/ClosedOwnership.lean` keeps the refutation
-  of the closed form checked.
+  `Init/OpcodeInit.lean`). `Init/ClosedOwnership.lean` proves the
+  refutation of the closed form as lemmas; it does not stop the form from
+  being reintroduced.
 * **Caller facts.** The represented transaction and the script bytes; an index
   that is not negative and names input `inp`; one spent output per input; a
   non-nil previous-output fetcher meeting `FetcherSpec` and agreeing with the

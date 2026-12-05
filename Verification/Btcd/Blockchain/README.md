@@ -105,7 +105,8 @@ Assumed, besides the hypotheses above:
   precondition as the package fact `spendPkg GF S` (`SpendPathGlobals GF S`
   and `ExtraPkgState GF`), which the item loops and goroutines pass to each
   per-input call; `spendPathInit_validateInput` runs the translated package
-  initialisers first and needs only `ExtraPkgState` (`removeSignature` and
+  initialisers first and starts from `ExtraPkgInit`, which owns no variable
+  the composed program allocates (`removeSignature` and
   `calcSignatureHash` are proved, so the signature cache's method is the one
   signature contract left).
 

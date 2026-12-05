@@ -363,13 +363,14 @@ for the write `ModNScalar.Bytes` makes; `sync.Assumptions` and the
 `Z = 1`, is the point at infinity under `JacRep`, which since this proof
 uses Go's infinity test instead of `Z = 0`: the fast path returns that
 encoding for `k = 0`, so `ScalarBaseMultContract` with `Z = 0` did not hold
-of the code at `k = 0`. The verifiers still use the field
-`SecpGroup.scalarBaseMult`. Since finding 42 the leaf contracts carry
-package facts in their preconditions, so connecting the theorem needs
-`BytePointsOnce` added to `wpVerify`, `wpSchnorrVerifyInner`,
-`wpTaprootOutputKeyFromTweak` and the leaf contracts above them (as a
-package fact the umbrella `scriptPkgs` can bring, or a separate conjunct up
-to the top level), and the two new contracts made fields (finding 41).
+of the code at `k = 0`. The verifiers use this proof: `wpVerify`, the
+Schnorr path through `wpBtcecScalarBaseMult`, and
+`wpTaprootOutputKeyFromTweak` call `wpScalarBaseMultNonConst_pkg`, which
+takes the table's state as the package fact `bytePointsPkg`; the field
+`SecpGroup.scalarBaseMult` is removed, and `AddNonConstInPlaceContract` and
+`ScalarPutBytesUncheckedContract` are the fields
+`SecpGroup.addNonConstInPlace` and `SecpArith.scalarPutBytesUnchecked`
+(finding 41).
 
 ## Plan
 
