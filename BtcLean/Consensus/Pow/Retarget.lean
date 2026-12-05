@@ -1,0 +1,281 @@
+import BtcLean.Block.BlockHeader
+import BtcLean.Consensus.Pow.Params
+/-!
+  # Difficulty adjustment
+
+  Bitcoin Core v28.0 computes the `nBits` a block must carry in
+  `GetNextWorkRequired` (`src/pow.cpp:13-47`) and checks it in
+  `ContextualCheckBlockHeader` (`src/validation.cpp:4167-4168`,
+  `bad-diffbits`).
+
+  Off a period boundary (the new block's height is not a multiple of the
+  interval, 2016 on mainnet) the required bits are the previous block's
+  bits. With `fPowAllowMinDifficultyBlocks` (testnet) a block timestamped
+  more than twice the spacing after its parent may use the limit, and
+  otherwise the required bits are those of the last block that is at a
+  period boundary or does not carry the limit (`src/pow.cpp:21-36`).
+
+  At a boundary Core takes the ancestor `interval - 1` blocks back from the
+  previous block, the first block of the period, and calls
+  `CalculateNextWorkRequired` (`src/pow.cpp:49-84`). The actual timespan is
+  measured from that first block to the last block of the period, so it
+  spans `interval - 1` block intervals, not `interval`; this is Core's
+  behaviour and is kept. The timespan is clamped to
+  `[nPowTargetTimespan / 4, nPowTargetTimespan * 4]`. The new target is the
+  last block's decoded target (the first block's under `enforce_BIP94`)
+  multiplied by the clamped timespan and divided by the target timespan in
+  256-bit arithmetic, then lowered to the limit, then encoded with
+  `GetCompact`. Under `fPowNoRetargeting` the previous bits are kept.
+
+  Two details of Core's arithmetic are kept exactly. The multiplication
+  `bnNew *= nActualTimespan` selects `base_uint::operator*=(uint32_t)`
+  (`src/arith_uint256.cpp:47-57`), so the timespan is reduced modulo
+  `2 ^ 32`, and the product is reduced modulo `2 ^ 256`. The decoded target
+  is taken from `SetCompact` without its flags. On mainnet neither reduction
+  changes anything when the previous target is at most the limit:
+  the clamped timespan is at most 4,838,400, below `2 ^ 23`, and the limit is
+  below `2 ^ 224`, so the product is below `2 ^ 247`
+  (`mainnet_retarget_bounds`). For an arbitrary `nBits` that never passed
+  the proof-of-work check, the product can wrap, and the model wraps.
+
+  `PermittedDifficultyTransition` (`src/pow.cpp:86-135`) is the check Core
+  applies to headers during headers presync: at a boundary the new target
+  must lie between the rounded targets of the smallest and largest
+  timespans, and off a boundary the bits must not change.
+
+  The previous headers are a tip-first list whose head is the block at
+  `lastHeight`. Heights are inputs here and are not authenticated against
+  the headers. The minimum-difficulty walk returns `none` when the list
+  runs out before Core's loop would stop, and a boundary returns `none` when
+  the list holds fewer than `interval` headers.
+
+  Checked claims:
+
+  * `PowParams.clampedTimespan_mem`: the clamped timespan lies in
+    `[timespan / 4, timespan * 4]`.
+  * `PowParams.getNextWorkRequired_of_not_boundary`: without minimum
+    difficulty blocks, off a boundary the required bits are the previous
+    header's.
+  * `PowParams.getNextWorkRequired_of_boundary`: at a boundary the required
+    bits are `calculateNextWorkRequired` of the previous header and the
+    header `interval - 1` back.
+  * `PowParams.getNextWorkRequired_eq_of_head_eq`: without minimum difficulty
+    blocks, the required bits depend only on the previous header and the
+    header `interval - 1` back, and not on the new header's time.
+  * `PowParams.mainnet_retarget_bounds`: on mainnet, if the previous target
+    is at most the limit, the next bits are `getCompact x` for some `x` with
+    `old / 4 ≤ x ≤ old * 4` and `x ≤ powLimit`.
+  * `PowParams.mainnet_calculateNextWorkRequired_le_powLimit`: on mainnet the
+    next target is never above the limit.
+  * `PowParams.mainnet_calculateNextWorkRequired_le_mul_four`,
+    `PowParams.mainnet_calculateNextWorkRequired_lower`: with the compact
+    rounding, the next target is at most four times the previous one and
+    at least `(old / 4) * 2 ^ 15 / (2 ^ 15 + 1)`.
+-/
+
+namespace BtcLean.Consensus
+
+open BtcLean.Consensus.Pow
+
+namespace PowParams
+
+/-- The actual timespan of a period clamped as Core clamps it: the last
+block's time minus the first block's time, raised to `timespan / 4` if below
+it, then lowered to `timespan * 4` if above it (`src/pow.cpp:55-59`). -/
+def clampedTimespan (p : PowParams) (lastTime firstTime : UInt32) : Nat :=
+  let actual : Int := (lastTime.toNat : Int) - firstTime.toNat
+  let raised : Int := if actual < (p.targetTimespan / 4 : Nat) then (p.targetTimespan / 4 : Nat)
+    else actual
+  let lowered : Int := if (p.targetTimespan * 4 : Nat) < raised then (p.targetTimespan * 4 : Nat)
+    else raised
+  lowered.toNat
+
+/-- A target scaled by a timespan as Core scales it: multiplied by the
+timespan reduced modulo `2 ^ 32` in 256-bit arithmetic, divided by the target
+timespan, and lowered to the limit (`src/pow.cpp:77-81`). -/
+def retarget (p : PowParams) (base timespan : Nat) : Nat :=
+  let scaled := base * (timespan % 2 ^ 32) % 2 ^ 256 / p.targetTimespan
+  if p.powLimit < scaled then p.powLimit else scaled
+
+/-- `CalculateNextWorkRequired`: the bits after a period whose last header is
+`last` and whose first header is `first` (`src/pow.cpp:49-84`). -/
+def calculateNextWorkRequired (p : PowParams) (last first : BlockHeader) : UInt32 :=
+  if p.noRetargeting then last.bits
+  else
+    getCompact (p.retarget (setCompact (if p.enforceBip94 then first.bits else last.bits))
+      (p.clampedTimespan last.time first.time))
+
+/-- `PermittedDifficultyTransition`: whether `newBits` may follow `oldBits`
+at `height` (`src/pow.cpp:86-135`). -/
+def permittedDifficultyTransition (p : PowParams) (height : Nat) (oldBits newBits : UInt32) :
+    Bool :=
+  if p.allowMinDifficultyBlocks then true
+  else if height % p.interval = 0 then
+    let observed := setCompact newBits
+    let largest := setCompact (getCompact (p.retarget (setCompact oldBits) (p.targetTimespan * 4)))
+    let smallest := setCompact (getCompact (p.retarget (setCompact oldBits) (p.targetTimespan / 4)))
+    decide (observed ≤ largest) && decide (smallest ≤ observed)
+  else oldBits == newBits
+
+/-- The minimum-difficulty walk of `GetNextWorkRequired`
+(`src/pow.cpp:31-34`): from the header at `height`, step to its parent while
+the height is not a period boundary and the bits are the limit's; return the
+bits reached, or `none` when the list ends before the walk stops. -/
+def minDifficultyWalk (p : PowParams) : Nat → BlockHeader → List BlockHeader → Option UInt32
+  | height, header, [] =>
+    if height % p.interval ≠ 0 ∧ header.bits = p.powLimitCompact then none else some header.bits
+  | height, header, parent :: rest =>
+    if height % p.interval ≠ 0 ∧ header.bits = p.powLimitCompact then
+      minDifficultyWalk p (height - 1) parent rest
+    else some header.bits
+
+/-- `GetNextWorkRequired`: the bits a header with time `newTime` must carry
+after the tip-first headers `prev`, whose head is at `lastHeight`; `none`
+when `prev` holds too few headers (`src/pow.cpp:13-47`). -/
+def getNextWorkRequired (p : PowParams) (lastHeight : Nat) (prev : List BlockHeader)
+    (newTime : UInt32) : Option UInt32 :=
+  match prev with
+  | [] => none
+  | last :: rest =>
+    if (lastHeight + 1) % p.interval ≠ 0 then
+      if p.allowMinDifficultyBlocks then
+        if last.time.toNat + p.targetSpacing * 2 < newTime.toNat then some p.powLimitCompact
+        else p.minDifficultyWalk lastHeight last rest
+      else some last.bits
+    else ((last :: rest)[p.interval - 1]?).map (p.calculateNextWorkRequired last)
+
+/-! ## Shape of the rule -/
+
+/-- The clamped timespan lies in `[timespan / 4, timespan * 4]`. -/
+theorem clampedTimespan_mem (p : PowParams) (lastTime firstTime : UInt32) :
+    p.targetTimespan / 4 ≤ p.clampedTimespan lastTime firstTime ∧
+      p.clampedTimespan lastTime firstTime ≤ p.targetTimespan * 4 := by
+  unfold clampedTimespan
+  simp only
+  split_ifs <;> omega
+
+/-- Without minimum difficulty blocks, off a period boundary the required bits
+are the previous header's. -/
+theorem getNextWorkRequired_of_not_boundary (p : PowParams) (hmin : p.allowMinDifficultyBlocks = false)
+    {lastHeight : Nat} (h : (lastHeight + 1) % p.interval ≠ 0) (last : BlockHeader)
+    (rest : List BlockHeader) (newTime : UInt32) :
+    p.getNextWorkRequired lastHeight (last :: rest) newTime = some last.bits := by
+  simp [getNextWorkRequired, h, hmin]
+
+/-- At a period boundary the required bits are `calculateNextWorkRequired` of
+the previous header and the header `interval - 1` back, or `none` when there
+is no such header. -/
+theorem getNextWorkRequired_of_boundary (p : PowParams) {lastHeight : Nat}
+    (h : (lastHeight + 1) % p.interval = 0) (last : BlockHeader) (rest : List BlockHeader)
+    (newTime : UInt32) :
+    p.getNextWorkRequired lastHeight (last :: rest) newTime =
+      ((last :: rest)[p.interval - 1]?).map (p.calculateNextWorkRequired last) := by
+  simp [getNextWorkRequired, h]
+
+/-- Without minimum difficulty blocks, two header lists with the same head and
+the same header `interval - 1` back give the same required bits, whatever the
+new header's time. -/
+theorem getNextWorkRequired_eq_of_head_eq (p : PowParams) (hmin : p.allowMinDifficultyBlocks = false)
+    (lastHeight : Nat) {last : BlockHeader} {rest₁ rest₂ : List BlockHeader}
+    (hfirst : (last :: rest₁)[p.interval - 1]? = (last :: rest₂)[p.interval - 1]?)
+    (newTime₁ newTime₂ : UInt32) :
+    p.getNextWorkRequired lastHeight (last :: rest₁) newTime₁ =
+      p.getNextWorkRequired lastHeight (last :: rest₂) newTime₂ := by
+  by_cases h : (lastHeight + 1) % p.interval = 0
+  · rw [getNextWorkRequired_of_boundary p h, getNextWorkRequired_of_boundary p h, hfirst]
+  · rw [getNextWorkRequired_of_not_boundary p hmin h, getNextWorkRequired_of_not_boundary p hmin h]
+
+/-! ## Mainnet bounds -/
+
+/-- On mainnet, if the previous target `old` is at most the limit, the target
+`retarget` computes from it over a timespan of the clamped range is some `x`
+with `old / 4 ≤ x ≤ old * 4` and `x ≤ powLimit`; in particular Core's 256-bit
+product does not wrap. -/
+theorem mainnet_retarget_bounds {old timespan : Nat} (hold : old ≤ mainnet.powLimit)
+    (hlo : 302400 ≤ timespan) (hhi : timespan ≤ 4838400) :
+    old / 4 ≤ mainnet.retarget old timespan ∧ mainnet.retarget old timespan ≤ old * 4 ∧
+      mainnet.retarget old timespan ≤ mainnet.powLimit := by
+  have hlim : mainnet.powLimit = 2 ^ 224 - 1 := rfl
+  have hT : mainnet.targetTimespan = 1209600 := rfl
+  have hmod32 : timespan % 2 ^ 32 = timespan := Nat.mod_eq_of_lt (by omega)
+  have hprod : old * timespan < 2 ^ 256 := by
+    calc old * timespan ≤ (2 ^ 224 - 1) * 4838400 := Nat.mul_le_mul (hlim ▸ hold) hhi
+      _ < 2 ^ 256 := by norm_num
+  have hmod : old * timespan % 2 ^ 256 = old * timespan := Nat.mod_eq_of_lt hprod
+  have hup : old * timespan / 1209600 ≤ old * 4 := by
+    calc old * timespan / 1209600 ≤ old * 4838400 / 1209600 :=
+          Nat.div_le_div_right (Nat.mul_le_mul_left _ hhi)
+      _ = old * 4 := by
+          rw [show 4838400 = 4 * 1209600 by norm_num, ← mul_assoc,
+            Nat.mul_div_cancel _ (by norm_num)]
+  have hdown : old / 4 ≤ old * timespan / 1209600 := by
+    calc old / 4 = old * 302400 / 1209600 := by
+          rw [show 1209600 = 4 * 302400 by norm_num, Nat.mul_div_mul_right _ _ (by norm_num)]
+      _ ≤ old * timespan / 1209600 := Nat.div_le_div_right (Nat.mul_le_mul_left _ hlo)
+  have hq : old / 4 ≤ old := Nat.div_le_self _ _
+  unfold retarget
+  simp only [hmod32, hmod, hT]
+  split_ifs with h
+  · exact ⟨by omega, by omega, le_rfl⟩
+  · exact ⟨hdown, hup, by omega⟩
+
+/-- On mainnet the clamped timespan lies in `[302400, 4838400]`. -/
+theorem mainnet_clampedTimespan_mem (lastTime firstTime : UInt32) :
+    302400 ≤ mainnet.clampedTimespan lastTime firstTime ∧
+      mainnet.clampedTimespan lastTime firstTime ≤ 4838400 :=
+  mainnet.clampedTimespan_mem lastTime firstTime
+
+/-- On mainnet, if the previous header's target `old` is at most the limit,
+the next bits are `getCompact x` for some `x` with `old / 4 ≤ x ≤ old * 4`
+and `x ≤ powLimit`. -/
+theorem mainnet_calculateNextWorkRequired_bounds {last first : BlockHeader}
+    (hold : setCompact last.bits ≤ mainnet.powLimit) :
+    ∃ x, setCompact last.bits / 4 ≤ x ∧ x ≤ setCompact last.bits * 4 ∧ x ≤ mainnet.powLimit ∧
+      mainnet.calculateNextWorkRequired last first = getCompact x := by
+  obtain ⟨hlo, hhi⟩ := mainnet_clampedTimespan_mem last.time first.time
+  obtain ⟨h₁, h₂, h₃⟩ := mainnet_retarget_bounds hold hlo hhi
+  exact ⟨_, h₁, h₂, h₃, rfl⟩
+
+/-- On mainnet the next target is never above the limit, whatever the previous
+header's bits. -/
+theorem mainnet_calculateNextWorkRequired_le_powLimit (last first : BlockHeader) :
+    setCompact (mainnet.calculateNextWorkRequired last first) ≤ mainnet.powLimit := by
+  have hx : mainnet.retarget (setCompact last.bits) (mainnet.clampedTimespan last.time first.time)
+      ≤ mainnet.powLimit := by
+    unfold retarget
+    dsimp only
+    split_ifs with h
+    · exact le_rfl
+    · omega
+  have hlim : mainnet.powLimit < 2 ^ 256 := by
+    rw [show mainnet.powLimit = 2 ^ 224 - 1 from rfl]; norm_num
+  exact le_trans (setCompact_getCompact_le (lt_of_le_of_lt hx hlim)) hx
+
+/-- On mainnet, if the previous header's target is at most the limit, the
+next target is at most four times it. -/
+theorem mainnet_calculateNextWorkRequired_le_mul_four {last first : BlockHeader}
+    (hold : setCompact last.bits ≤ mainnet.powLimit) :
+    setCompact (mainnet.calculateNextWorkRequired last first) ≤ setCompact last.bits * 4 := by
+  obtain ⟨x, -, hx, hxl, he⟩ := mainnet_calculateNextWorkRequired_bounds (first := first) hold
+  have hlim : mainnet.powLimit < 2 ^ 256 := by
+    rw [show mainnet.powLimit = 2 ^ 224 - 1 from rfl]; norm_num
+  rw [he]
+  exact le_trans (setCompact_getCompact_le (lt_of_le_of_lt hxl hlim)) hx
+
+/-- On mainnet, if the previous header's target `old` is at most the limit,
+`(old / 4) * 2 ^ 15` is at most the next target times `2 ^ 15 + 1`: the next
+target is at least a quarter of the previous one, less the compact
+rounding. -/
+theorem mainnet_calculateNextWorkRequired_lower {last first : BlockHeader}
+    (hold : setCompact last.bits ≤ mainnet.powLimit) :
+    setCompact last.bits / 4 * 2 ^ 15 ≤
+      setCompact (mainnet.calculateNextWorkRequired last first) * (2 ^ 15 + 1) := by
+  obtain ⟨x, hx, -, hxl, he⟩ := mainnet_calculateNextWorkRequired_bounds (first := first) hold
+  have hlim : mainnet.powLimit < 2 ^ 256 := by
+    rw [show mainnet.powLimit = 2 ^ 224 - 1 from rfl]; norm_num
+  rw [he]
+  exact le_trans (Nat.mul_le_mul_right _ hx) (mul_le_setCompact_getCompact (lt_of_le_of_lt hxl hlim))
+
+end PowParams
+
+end BtcLean.Consensus
