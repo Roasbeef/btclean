@@ -140,6 +140,26 @@ Checked claims:
   `calculateNextWorkRequired`'s result passes
   `permittedDifficultyTransition`. Core's four `get_next_work` cases and the
   two real retargets in `Tests/Pow.lean` also check it.
+- `PowParams.permittedDifficultyTransition_calculateNextWorkRequired`, with
+  `PowParams.retarget_mono` and `PowParams.retarget_le_powLimit`: the same
+  for any parameters satisfying `PowParams.RetargetBounded`
+  (`PowParams.mainnet_retargetBounded`). The conditions are that the
+  largest clamped timespan fits in 32 bits, the limit times it fits in 256
+  bits, the limit fits in 256 bits, and the no-retargeting flag is set only
+  together with the minimum-difficulty flag. With minimum difficulty
+  blocks (testnet3, testnet4, regtest) Core's check accepts every
+  transition, so the theorem holds outright. Under BIP94 without minimum
+  difficulty blocks, a combination no Core network uses, the theorem takes
+  the hypothesis that the first header of the period carries the previous
+  header's bits.
+
+Decision (no retargeting): `RetargetBounded` excludes the no-retargeting
+flag without the minimum-difficulty flag. In that combination
+`calculateNextWorkRequired` returns the previous bits unchanged, and the
+check passes only if decoding, encoding and decoding again leaves a decoded
+target unchanged. That idempotence of the compact encoding is not proved,
+and regtest, Core's only no-retargeting network, also sets the
+minimum-difficulty flag. No new parameter sets are defined here.
 
 Why it matters: the bound on how fast the target can move is what limits
 how much a retarget can change the work of a period, the quantity fork

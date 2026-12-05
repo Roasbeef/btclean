@@ -1411,6 +1411,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.PowParams.mainnet_retarget_le_powLimit
 #assert_axioms
   BtcLean.Consensus.PowParams.mainnet_permittedDifficultyTransition_calculateNextWorkRequired
+#assert_axioms BtcLean.Consensus.PowParams.mainnet_retargetBounded
+#assert_axioms BtcLean.Consensus.PowParams.retarget_le_powLimit
+#assert_axioms BtcLean.Consensus.PowParams.retarget_mono
+#assert_axioms BtcLean.Consensus.PowParams.permittedDifficultyTransition_calculateNextWorkRequired
 
 /-! ## Header chains and fork choice -/
 

@@ -78,6 +78,27 @@ import BtcLean.Consensus.Pow.Params
     on mainnet, at a boundary, for a previous target at most the limit, the
     bits `calculateNextWorkRequired` returns pass
     `permittedDifficultyTransition`.
+  * `PowParams.mainnet_retargetBounded`: mainnet satisfies
+    `PowParams.RetargetBounded`, the side conditions of the general theorems
+    below.
+  * `PowParams.retarget_le_powLimit`, `PowParams.retarget_mono`: for any
+    parameters the retargeted value is at most the limit, and under
+    `RetargetBounded` it does not decrease as the timespan grows within the
+    clamped range.
+  * `PowParams.permittedDifficultyTransition_calculateNextWorkRequired`: for
+    any parameters satisfying `RetargetBounded`, at a boundary, for a
+    previous target at most the limit, the bits `calculateNextWorkRequired`
+    returns pass `permittedDifficultyTransition`. Under BIP94 without
+    minimum difficulty blocks this needs the first header of the period to
+    carry the previous header's bits; with minimum difficulty blocks the
+    check accepts everything.
+
+  `RetargetBounded` requires the no-retargeting flag to come with the
+  minimum-difficulty flag, as on regtest, Core's only network with that
+  flag. Without it, `calculateNextWorkRequired` returns the previous bits
+  unchanged, and the check passes only if decoding, encoding and decoding
+  again leaves a decoded target unchanged; that idempotence is not proved
+  here, and no Core network needs it.
 -/
 
 namespace BtcLean.Consensus
@@ -337,6 +358,79 @@ theorem mainnet_permittedDifficultyTransition_calculateNextWorkRequired {height 
   simp only [permittedDifficultyTransition, hmin, hheight, Bool.false_eq_true, ↓reduceIte,
     Bool.and_eq_true, decide_eq_true_eq]
   exact ⟨hup, hdown⟩
+
+/-! ## Any parameters with bounded retarget arithmetic -/
+
+/-- The side conditions under which `calculateNextWorkRequired` always passes
+`permittedDifficultyTransition`: the largest clamped timespan fits in 32 bits,
+the limit times that timespan fits in 256 bits, the limit itself fits in 256
+bits, and the no-retargeting flag is set only together with the
+minimum-difficulty flag, as on Core's regtest, the one network that sets
+it. -/
+def RetargetBounded (p : PowParams) : Prop :=
+  p.targetTimespan * 4 < 2 ^ 32 ∧ p.powLimit * (p.targetTimespan * 4) < 2 ^ 256 ∧
+    p.powLimit < 2 ^ 256 ∧ (p.noRetargeting = true → p.allowMinDifficultyBlocks = true)
+
+/-- The mainnet parameters satisfy `RetargetBounded`. -/
+theorem mainnet_retargetBounded : mainnet.RetargetBounded := by
+  refine ⟨by decide, by decide, by decide, fun h => absurd h (by decide)⟩
+
+/-- The target `retarget` computes is at most the limit. -/
+theorem retarget_le_powLimit (p : PowParams) (old timespan : Nat) :
+    p.retarget old timespan ≤ p.powLimit := by
+  unfold retarget
+  dsimp only
+  split_ifs with h
+  · exact le_rfl
+  · omega
+
+/-- Under `RetargetBounded`, for a previous target `old` at most the limit,
+the target `retarget` computes does not decrease as the timespan grows, up to
+the largest clamped timespan `targetTimespan * 4`. -/
+theorem retarget_mono {p : PowParams} (hp : p.RetargetBounded) {old t₁ t₂ : Nat}
+    (hold : old ≤ p.powLimit) (h : t₁ ≤ t₂) (h₂ : t₂ ≤ p.targetTimespan * 4) :
+    p.retarget old t₁ ≤ p.retarget old t₂ := by
+  obtain ⟨h32, h256, -, -⟩ := hp
+  have hmod (t : Nat) (ht : t ≤ p.targetTimespan * 4) : old * (t % 2 ^ 32) % 2 ^ 256 = old * t := by
+    rw [Nat.mod_eq_of_lt (by omega : t < 2 ^ 32)]
+    exact Nat.mod_eq_of_lt (lt_of_le_of_lt (Nat.mul_le_mul hold ht) h256)
+  unfold retarget
+  simp only [hmod t₁ (by omega), hmod t₂ h₂]
+  have := Nat.div_le_div_right (c := p.targetTimespan) (Nat.mul_le_mul_left old h)
+  split_ifs <;> omega
+
+/-- For parameters satisfying `RetargetBounded`, at a period boundary, if the
+previous header's target is at most the limit, and under BIP94 without
+minimum difficulty blocks the first header of the period carries the
+previous header's bits, then the bits `calculateNextWorkRequired` returns are
+a permitted transition from the previous header's bits. With minimum
+difficulty blocks the check accepts everything. -/
+theorem permittedDifficultyTransition_calculateNextWorkRequired {p : PowParams}
+    (hp : p.RetargetBounded) {height : Nat} (hheight : height % p.interval = 0)
+    {last first : BlockHeader} (hold : setCompact last.bits ≤ p.powLimit)
+    (hbip94 : p.enforceBip94 = true → p.allowMinDifficultyBlocks = false →
+      first.bits = last.bits) :
+    p.permittedDifficultyTransition height last.bits (p.calculateNextWorkRequired last first) =
+      true := by
+  cases hmin : p.allowMinDifficultyBlocks
+  · have hretarget : p.noRetargeting = false := by
+      cases hr : p.noRetargeting
+      · rfl
+      · exact absurd (hp.2.2.2 hr) (by simp [hmin])
+    have hbase : (if p.enforceBip94 then first.bits else last.bits) = last.bits := by
+      cases hb : p.enforceBip94
+      · rfl
+      · exact hbip94 hb hmin
+    obtain ⟨hlo, hhi⟩ := p.clampedTimespan_mem last.time first.time
+    have hlim := hp.2.2.1
+    have hup := setCompact_getCompact_mono (retarget_mono hp hold hhi le_rfl)
+      (lt_of_le_of_lt (p.retarget_le_powLimit _ _) hlim)
+    have hdown := setCompact_getCompact_mono (retarget_mono hp hold hlo hhi)
+      (lt_of_le_of_lt (p.retarget_le_powLimit _ _) hlim)
+    simp only [calculateNextWorkRequired, hretarget, hbase, permittedDifficultyTransition, hmin,
+      hheight, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq]
+    exact ⟨hup, hdown⟩
+  · simp [permittedDifficultyTransition, hmin]
 
 end PowParams
 
