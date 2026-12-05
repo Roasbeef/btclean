@@ -36,5 +36,5 @@ def main : IO UInt32 := do
   let wycheproof ← Tests.WycheproofEcdsa.check
   let coreCpp ← Tests.CoreCpp.check
   let flagSubsets ← Tests.ScriptSpend.checkFamily
-  return if ok && sigOps && stateless && sizes && boundaries && blockReward && sighash
+  return if ok && sigOps && blockScripts && stateless && sizes && boundaries && blockReward && sighash
     && wycheproof && coreCpp && flagSubsets then 0 else 1
