@@ -1,5 +1,6 @@
 import BtcLean.Script.Spend.ScriptCheck
 import BtcLean.Consensus.BlockScripts
+import BtcLean.Consensus.BlockSpentCoins
 import BtcLean.Consensus.Activation.ScriptFlags
 import BtcLean.Block.Block
 import BtcLean.Block.BlockHash
@@ -17,6 +18,12 @@ import BtcLean.Block.BlockHash
   the block's; only the height and the coins spent by each transaction come
   from outside, as in the generic rule.
 
+  `connectBlockScriptsUtxoRule` takes the UTXO set before the block in place
+  of the coin lists and computes them with `UtxoSet.blockSpentCoins?`
+  (`Consensus/BlockSpentCoins.lean`), threading the set through the block's
+  transactions in order, so a transaction may spend an output of an earlier
+  transaction of the same block. A missing coin makes it fail.
+
   Checked claims:
   * `connectBlockScriptsRule_holds_iff`: the rule holds exactly when there
     is one coin list per transaction and every input of every non-coinbase
@@ -31,6 +38,14 @@ import BtcLean.Block.BlockHash
   * `connectBlockScriptsRule_check_eq_false_of_length_ne`: a non-coinbase
     transaction with at least one input whose coin list has the wrong length
     makes the block fail the rule.
+  * `connectBlockScriptsUtxoRule_holds_iff`: the rule over (UTXO set, block)
+    holds exactly when the coin lists can be computed from the set and
+    `connectBlockScriptsRule` holds on them.
+  * `connectBlockScriptsUtxoRule_holds_iff_of_eq_some`: when the coin lists
+    computed from the set are `spentCoins`, the rule over (UTXO set, block)
+    holds exactly when `connectBlockScriptsRule` holds on `spentCoins`.
+  * `connectBlockScriptsUtxoRule_check_eq_false_of_eq_none`: when some coin
+    is missing, the rule over (UTXO set, block) fails.
 -/
 
 namespace BtcLean.Script
@@ -99,5 +114,52 @@ theorem connectBlockScriptsRule_check_eq_false_of_length_ne (p : ScriptFlagParam
   have pass := hall coins tx hmem hcoinbase 0 hinputs
   rw [scriptCheck_of_length_ne _ hlen] at pass
   exact Bool.false_ne_true pass
+
+/-- The `ConnectBlock` script rule for a block at `height` under the
+parameters `p`, over (UTXO set before the block, block): the coins each
+transaction spends are computed from the set with
+`UtxoSet.blockSpentCoins?`, the rule fails when that computation does, and
+otherwise the requirement is that of `connectBlockScriptsRule` on those
+coins. -/
+def connectBlockScriptsUtxoRule (p : ScriptFlagParams) (height : Nat) :
+    Rule (UtxoSet × Block) :=
+  Rule.ofDecidable fun input =>
+    ∃ spentCoins ∈ input.1.blockSpentCoins? height input.2.txs.val,
+      BlockScriptsPass (scriptCheck (p.blockScriptFlags height input.2.header.hash)) spentCoins
+        input.2.txs.val
+
+/-- The rule over (UTXO set, block) holds exactly when the coin lists
+computed from the set are some `spentCoins` on which
+`connectBlockScriptsRule` holds. -/
+theorem connectBlockScriptsUtxoRule_holds_iff (p : ScriptFlagParams) (height : Nat)
+    (utxos : UtxoSet) (block : Block) :
+    (connectBlockScriptsUtxoRule p height).Holds (utxos, block) ↔
+      ∃ spentCoins, utxos.blockSpentCoins? height block.txs.val = some spentCoins ∧
+        (connectBlockScriptsRule p height).Holds (spentCoins, block) :=
+  Iff.rfl
+
+/-- When the coin lists computed from the set are `spentCoins`, the rule
+over (UTXO set, block) holds exactly when `connectBlockScriptsRule` holds on
+`spentCoins` and the block. -/
+theorem connectBlockScriptsUtxoRule_holds_iff_of_eq_some (p : ScriptFlagParams)
+    (height : Nat) {utxos : UtxoSet} {block : Block} {spentCoins : List (List Coin)}
+    (h : utxos.blockSpentCoins? height block.txs.val = some spentCoins) :
+    (connectBlockScriptsUtxoRule p height).Holds (utxos, block) ↔
+      (connectBlockScriptsRule p height).Holds (spentCoins, block) := by
+  rw [connectBlockScriptsUtxoRule_holds_iff, h]
+  simp
+
+/-- When the coin lists cannot be computed from the set, because some
+transaction that is not a coinbase has an input whose outpoint is missing
+from the set as updated by the transactions before it, the rule over (UTXO
+set, block) fails. -/
+theorem connectBlockScriptsUtxoRule_check_eq_false_of_eq_none (p : ScriptFlagParams)
+    (height : Nat) {utxos : UtxoSet} {block : Block}
+    (h : utxos.blockSpentCoins? height block.txs.val = none) :
+    (connectBlockScriptsUtxoRule p height).check (utxos, block) = false := by
+  apply Bool.eq_false_iff.mpr
+  rw [Ne, (connectBlockScriptsUtxoRule p height).check_iff,
+    connectBlockScriptsUtxoRule_holds_iff, h]
+  simp
 
 end BtcLean.Script
