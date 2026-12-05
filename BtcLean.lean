@@ -173,3 +173,5 @@ import BtcLean.Consensus.HeaderChain.Rule
 import BtcLean.Consensus.HeaderChain.Valid
 import BtcLean.Consensus.ForkChoice
 import BtcLean.Consensus.HeaderChain.ForkChoice
+import BtcLean.Consensus.ChainState
+import BtcLean.Consensus.ConnectBlock

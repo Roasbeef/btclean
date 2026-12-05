@@ -1443,4 +1443,18 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.HeaderChainParams.exists_preferredHeaderChain
 #assert_axioms BtcLean.Consensus.HeaderChainParams.isPreferredHeaderChain_iff
 
+
+/-! ## Connecting blocks and valid block chains -/
+
+#assert_axioms BtcLean.Consensus.ChainState.height_successor
+#assert_axioms BtcLean.Consensus.ChainState.headers_successor
+#assert_axioms BtcLean.Consensus.ChainState.chainWork_successor
+#assert_axioms BtcLean.Consensus.blockConnectsRule_holds_iff
+#assert_axioms BtcLean.Consensus.instDecidableBlockConnects
+#assert_axioms BtcLean.Consensus.connectBlock_eq_some_iff
+#assert_axioms BtcLean.Consensus.connectBlock_eq_none_iff
+#assert_axioms BtcLean.Consensus.connectBlockVerdict_eq_error
+#assert_axioms BtcLean.Consensus.BlockConnects.spentCoins_spendable
+#assert_axioms BtcLean.Consensus.BlockConnects.supplyPremises
+
 end Tests.AxiomAudit

@@ -1,0 +1,434 @@
+import BtcLean.Consensus.ChainState
+import BtcLean.Consensus.HeaderChain.Rule
+import BtcLean.Consensus.BlockCheck
+import BtcLean.Consensus.CoinbaseHeight
+import BtcLean.Consensus.BlockFinality
+import BtcLean.Consensus.Bip30
+import BtcLean.Consensus.BlockInputs
+import BtcLean.Consensus.SequenceLocks
+import BtcLean.Consensus.BlockSigOpsConnect
+import BtcLean.Consensus.Rule.Composition
+import BtcLean.Script.Spend.Block
+import BtcLean.Script.Spend.Unspendable
+/-!
+  # Connecting a block onto a chain state
+
+  `BlockConnects pow params s b` is the conjunction of every rule Bitcoin
+  Core v28.0 enforces on mainnet when it accepts block `b` onto the tip of
+  the chain state `s` and connects it: the header rule of `AcceptBlockHeader`,
+  the checks of `CheckBlock` and `ContextualCheckBlock`, and those of
+  `ConnectBlock` (`src/validation.cpp`). Each conjunct is an existing rule,
+  used unchanged; this module only fixes the inputs each one reads from the
+  state: the height `s.height` (the number of headers, so
+  `pindexPrev->nHeight + 1`), the previous headers `s.headers` (tip-first,
+  the parent first), and Core's coin set `s.utxos`.
+
+  `connectBlock pow params s b` returns `some (s.successor b)` exactly when
+  `BlockConnects` holds (`connectBlock_eq_some_iff`). It runs the rules of
+  `blockConnectsRules` in order and stops at the first that fails;
+  `connectBlockVerdict` returns that rule's name instead of `none`. The
+  order follows Core's (header, `CheckBlock`, `ContextualCheckBlock`, then
+  `ConnectBlock`), but Core interleaves its per-transaction checks inside
+  one loop, so for a block that breaks two rules the name reported here can
+  differ from Core's reject string. Only the verdict is specified.
+
+  ## The genesis block
+
+  The genesis block is never connected. Core returns from `ConnectBlock`
+  before touching the coins view when the block's hash is the genesis hash
+  (`validation.cpp:2451-2455`), and the chain starts from
+  `ChainState.genesis`: the genesis header with an empty coin set. Here
+  `connectBlock` is applied only to the blocks above genesis; the fold of
+  `Consensus/ValidChain.lean` starts from `ChainState.genesis`. A block above
+  genesis whose header hashes to the genesis hash would also be skipped by
+  Core's test; that needs a double-SHA-256 collision with the genesis header
+  or a header whose hash is the zero previous-block hash of genesis, and is
+  not modelled.
+
+  ## The coin set inside the block
+
+  The rules over (UTXO set, block) thread the set through the block's
+  transactions with the tree's uniform action `UtxoSet.apply`, which also
+  inserts outputs whose scriptPubKey is unspendable; Core's running view
+  does not. Starting from Core's set `s.utxos`, the two running sets differ
+  only at outputs with an unspendable scriptPubKey created earlier in the
+  same block. A transaction spending such an output fails in Core with
+  `bad-txns-inputs-missingorspent`; here its coin is found, and the script
+  rule fails it instead, since a spend of an unspendable scriptPubKey fails
+  `scriptCheck` under every flag set (`scriptCheck_of_isUnspendable`).
+  `BlockConnects.spentCoins_spendable` states the consequence: in a block
+  that connects, every coin a transaction spends has a spendable
+  scriptPubKey. The successor's coin set is built with Core's action
+  `UtxoSet.applyTxsCore`, so the set the next block sees is Core's.
+
+  ## Coverage of the acceptance checks
+
+  The 44 entries of the block-acceptance inventory (Core v28.0, mainnet),
+  with the conjunct of `BlockConnects` that covers each, or why none does.
+
+  | # | Core check | Covered by |
+  |---|---|---|
+  | 1 | `duplicate` (block index lookup) | not covered: a cache, not consensus |
+  | 2 | `high-hash` | `header` (`proofOfWorkRule`) |
+  | 3 | `prev-blk-not-found` | `header` (`linkRule`) |
+  | 4 | `bad-prevblk` | `ValidChain`: the state is reached only through connected parents |
+  | 5 | `bad-diffbits` | `header` (`getNextWorkRequired`) |
+  | 6 | `bad-fork-prior-to-checkpoint` | not covered: local option |
+  | 7 | `time-too-old` | `header` (median time past) |
+  | 8 | `time-timewarp-attack` | not covered: BIP94 is off on mainnet |
+  | 9 | `time-too-new` | not covered: reads the node clock (`futureTimeRule` exists separately) |
+  | 10 | `bad-version` | `header` (`versionRule`) |
+  | 11 | `too-little-chainwork` | not covered: local anti-DoS |
+  | 12 | `bad-signet-blksig` | not covered: signet only |
+  | 13 | `bad-txnmrklroot` | `stateless` (`MerkleChecked`) |
+  | 14 | `bad-txns-duplicate` | `stateless` (`MerkleChecked`, Core's mutation flag) |
+  | 15 | `bad-blk-length` | `stateless` |
+  | 16 | `bad-cb-missing` | `stateless` |
+  | 17 | `bad-cb-multiple` | `stateless` |
+  | 18 | `CheckTransaction` on every transaction | `stateless` |
+  | 19 | `bad-blk-sigops` (legacy count) | `stateless` |
+  | 20 | `bad-txns-nonfinal` (`IsFinalTx`, BIP113 cutoff) | `finality` |
+  | 21 | `bad-cb-height` (BIP34) | `coinbaseHeight` |
+  | 22 | `bad-witness-nonce-size` | `stateless` (witness rule) |
+  | 23 | `bad-witness-merkle-match` | `stateless` (witness rule) |
+  | 24 | `unexpected-witness` | `stateless` (witness rule) |
+  | 25 | `bad-blk-weight` | `stateless` |
+  | 26 | genesis is not connected | `ChainState.genesis` |
+  | 27 | assumevalid skips scripts | not covered: local; `scripts` always runs |
+  | 28 | `bad-txns-BIP30` | `bip30` (by Core's schedule) |
+  | 29a-e | `CheckTxInputs` (missing, maturity, value ranges, fee) | `inputs` |
+  | 30 | `bad-txns-accumulated-fee-outofrange` | `fees` |
+  | 31 | `bad-txns-nonfinal` (BIP68) | `sequenceLocks` |
+  | 32 | `bad-blk-sigops` (cost) | `sigOpCost` |
+  | 33 | script verification, `GetBlockScriptFlags` | `scripts` |
+  | 34 | `UpdateCoins` | `ChainState.successor` (see below) |
+  | 35 | `bad-cb-amount` | `coinbaseAmount` |
+  | 36 | undo data | not covered: not consensus |
+  | 37 | `GetBlockProof` | `chainWork` in `PreferredBlockChain` |
+  | 38 | `nChainWork` | `chainWork`, unbounded (below `2 ^ 256` it equals Core's) |
+  | 39 | `CBlockIndexWorkComparator` | `Preferred`: work only; ties are local |
+  | 40 | `FindMostWorkChain` | `PreferredBlockChain` over `ValidChain` |
+  | 41 | `ActivateBestChain`, `InvalidateBlock`, `PreciousBlock` | not covered: local |
+  | 42 | `nMinimumChainWork`, low-work skip | not covered: local |
+  | 43 | buried deployment heights | `ChainParams`, `ScriptFlagParams`, `HeaderVersionParams` |
+  | 44 | version bits | not needed: no v28.0 mainnet rule reads them |
+
+  Script flags (row 33) are derived by height and hash, not supplied: the
+  `scripts` and `sigOpCost` conjuncts use `ScriptFlagParams.blockScriptFlags`
+  at `s.height` and the block's hash, which transcribes `GetBlockScriptFlags`
+  (`validation.cpp:2361-2400`): P2SH, WITNESS and TAPROOT from genesis,
+  DERSIG from 363,725, CHECKLOCKTIMEVERIFY from 388,381, CHECKSEQUENCEVERIFY
+  from 419,328, NULLDUMMY from 481,824, and the two exception blocks (the
+  BIP16 block with no flags, the Taproot block without TAPROOT).
+
+  Known differences from Core that this statement does not remove:
+
+  * Row 34: where BIP30 is not checked (on the chain through `BIP34Hash`,
+    below 1,983,702), a non-coinbase transaction recreating an unspent
+    outpoint makes Core's `AddCoin` throw, so Core stops instead of
+    rejecting; here the coin is replaced. It needs a repeated txid
+    (`overwrite_source`, `Consensus/Bip30.lean`).
+  * Rows 1-11 are checked when a block is connected, not when its header
+    arrives; Core checks the header first and the block later, and the
+    verdict on a block is the same.
+
+  Checked claims:
+
+  * `blockConnectsRule_holds_iff`: the bundled rule holds exactly when
+    `BlockConnects` holds.
+  * `connectBlock_eq_some_iff`: `connectBlock` returns `some s'` exactly
+    when the block connects and `s'` is the successor state.
+  * `connectBlock_eq_none_iff`: `connectBlock` returns `none` exactly when
+    the block does not connect.
+  * `connectBlockVerdict_eq_error`: when the verdict is an error, it names a
+    rule of the bundle that fails.
+  * `BlockConnects.spentCoins_spendable`: in a block that connects, every
+    coin a transaction spends has a spendable scriptPubKey.
+  * `BlockConnects.supplyPremises`: a block that connects satisfies the
+    premises of the supply bound, `BlockSupplyPremises`.
+-/
+
+namespace BtcLean.Consensus
+
+open BtcLean.Consensus.Pow
+
+/-- What the rules of a block read: the chain state, the block, and the coin
+lists `UtxoSet.blockSpentCoins?` computes for the block from the state's coin
+set, computed once. -/
+abbrev ConnectInput := ChainState × Block × Option (List (List Coin))
+
+/-- The input the rules of `b` on `s` read, with the coin lists computed from
+the state's coin set at the state's next height. -/
+def connectInput (s : ChainState) (b : Block) : ConnectInput :=
+  (s, b, s.utxos.blockSpentCoins? s.height b.txs.val)
+
+/-- A rule over (state, block) as a rule over the connect input. -/
+def Rule.onBlock {α : Type*} (rule : Rule α) (project : ChainState × Block → α) :
+    Rule ConnectInput :=
+  Rule.contramap (fun input => project (input.1, input.2.1)) rule
+
+/-- A rule over (state, block) whose rule depends on the state, such as a rule
+indexed by the height, as a rule over the connect input. -/
+def Rule.onBlockAt {α : Type*} (family : ChainState → Rule α)
+    (project : ChainState × Block → α) : Rule ConnectInput where
+  Holds input := (family input.1).Holds (project (input.1, input.2.1))
+  check input := (family input.1).check (project (input.1, input.2.1))
+  check_iff input := (family input.1).check_iff (project (input.1, input.2.1))
+
+/-- A rule over (coin lists, something the state and block determine) as a
+rule over the connect input: the coin lists exist and the rule holds on them.
+Its check reads the coin lists of the input, computed once. -/
+def Rule.onCoins {α : Type*} (family : ChainState → Rule (List (List Coin) × α))
+    (project : ChainState × Block → α) : Rule ConnectInput where
+  Holds input := ∃ spentCoins ∈ input.2.2,
+    (family input.1).Holds (spentCoins, project (input.1, input.2.1))
+  check input := match input.2.2 with
+    | some spentCoins => (family input.1).check (spentCoins, project (input.1, input.2.1))
+    | none => false
+  check_iff input := by
+    cases input.2.2 <;> simp [(family input.1).check_iff]
+
+/-- The BIP68 rule over (height, previous headers tip-first, UTXO set before
+the block, block): the coin lists computed from the set with
+`UtxoSet.blockSpentCoins?` exist and `sequenceLocksRule` holds on them. -/
+def sequenceLocksUtxoRule (params : ChainParams) :
+    Rule (Nat × List BlockHeader × UtxoSet × Block) where
+  Holds input := ∃ spentCoins ∈ input.2.2.1.blockSpentCoins? input.1 input.2.2.2.txs.val,
+    (sequenceLocksRule params).Holds (input.1, input.2.1, input.2.2.2, spentCoins)
+  check input := match input.2.2.1.blockSpentCoins? input.1 input.2.2.2.txs.val with
+    | some spentCoins =>
+      (sequenceLocksRule params).check (input.1, input.2.1, input.2.2.2, spentCoins)
+    | none => false
+  check_iff input := by
+    cases input.2.2.1.blockSpentCoins? input.1 input.2.2.2.txs.val <;>
+      simp [(sequenceLocksRule params).check_iff]
+
+/-- The header chain parameters the header rule reads, built from the
+proof-of-work parameters and the chain parameters. -/
+abbrev headerParams (pow : PowParams) (params : ChainParams) : HeaderChainParams :=
+  HeaderChainParams.ofChainParams pow params
+
+/-- Block `b` may be connected onto the chain state `s` under the
+proof-of-work parameters `pow` and the chain parameters `params`: every rule
+Bitcoin Core v28.0 enforces when it accepts and connects a block, each at the
+height `s.height`, with the previous headers `s.headers` and Core's coin set
+`s.utxos`. -/
+structure BlockConnects (pow : PowParams) (params : ChainParams) (s : ChainState) (b : Block) :
+    Prop where
+  /-- `AcceptBlockHeader`: the header extends the tip, its proof of work
+  holds, and `ContextualCheckBlockHeader` holds (`bad-diffbits`,
+  `time-too-old`, `bad-version`). -/
+  header : (headerParams pow params).headerRule.Holds (s.headers, b.header)
+  /-- `CheckBlock` without the header (merkle root and mutation, length,
+  coinbase position, `CheckTransaction`, legacy signature operations) and
+  the witness and weight checks of `ContextualCheckBlock`. -/
+  stateless : (blockStatelessRule params.scriptFlags.segwitHeight).Holds (s.height, b)
+  /-- `bad-cb-height`: from the BIP34 height, the coinbase begins with the
+  height. -/
+  coinbaseHeight : (coinbaseHeightRule params).Holds (s.height, b)
+  /-- `bad-txns-nonfinal`: every transaction passes `IsFinalTx` with the
+  BIP113 cutoff. -/
+  finality : (blockFinalityRule params).Holds (s.height, s.headers, b)
+  /-- `bad-txns-BIP30`: where enforced, no output overwrites a coin of the
+  set before the block. -/
+  bip30 : (bip30Rule params).Holds (s.headers, s.utxos, b)
+  /-- `CheckTxInputs` on every non-coinbase transaction: inputs present and
+  mature, values in range, inputs covering outputs, fee in range. -/
+  inputs : (blockInputsRule s.height).Holds (s.utxos, b)
+  /-- `bad-txns-accumulated-fee-outofrange`: the fee sum is in range. -/
+  fees : (blockFeesUtxoRule s.height).Holds (s.utxos, b)
+  /-- `bad-txns-nonfinal` (BIP68): every non-coinbase transaction passes
+  `SequenceLocks`. -/
+  sequenceLocks : (sequenceLocksUtxoRule params).Holds (s.height, s.headers, s.utxos, b)
+  /-- `bad-blk-sigops`: the signature-operation cost under the block's flags
+  is at most 80,000. -/
+  sigOpCost : (connectBlockSigOpCostUtxoRule params.scriptFlags s.height).Holds (s.utxos, b)
+  /-- `CheckInputScripts`: every input of every non-coinbase transaction
+  passes `scriptCheck` under the block's flags. -/
+  scripts : (Script.connectBlockScriptsUtxoRule params.scriptFlags s.height).Holds (s.utxos, b)
+  /-- `bad-cb-amount`: the coinbase pays at most the fees plus the
+  subsidy. -/
+  coinbaseAmount : (coinbaseAmountUtxoRule params s.height).Holds (s.utxos, b)
+
+/-- The rules of `BlockConnects` over the connect input, each with a name, in
+Core's order: header, `CheckBlock`, `ContextualCheckBlock`, `ConnectBlock`.
+The rules that read coin lists read the ones in the input. -/
+def blockConnectsRules (pow : PowParams) (params : ChainParams) :
+    List (String × Rule ConnectInput) :=
+  [("header", Rule.onBlock (headerParams pow params).headerRule
+      fun input => (input.1.headers, input.2.header)),
+    ("stateless", Rule.onBlock (blockStatelessRule params.scriptFlags.segwitHeight)
+      fun input => (input.1.height, input.2)),
+    ("bad-cb-height", Rule.onBlock (coinbaseHeightRule params)
+      fun input => (input.1.height, input.2)),
+    ("bad-txns-nonfinal", Rule.onBlock (blockFinalityRule params)
+      fun input => (input.1.height, input.1.headers, input.2)),
+    ("bad-txns-BIP30", Rule.onBlock (bip30Rule params)
+      fun input => (input.1.headers, input.1.utxos, input.2)),
+    ("inputs", Rule.onBlockAt (fun s => blockInputsRule s.height)
+      fun input => (input.1.utxos, input.2)),
+    ("bad-txns-accumulated-fee-outofrange", Rule.onCoins (fun _ => blockFeesRule)
+      fun input => input.2.txs.val),
+    ("bad-txns-nonfinal (BIP68)", Rule.onCoins
+      (fun s => Rule.contramap
+        (fun input => (s.height, s.headers, input.2, input.1)) (sequenceLocksRule params))
+      fun input => input.2),
+    ("bad-blk-sigops", Rule.onCoins
+      (fun s => connectBlockSigOpCostRule params.scriptFlags s.height) fun input => input.2),
+    ("scripts", Rule.onCoins
+      (fun s => Script.connectBlockScriptsRule params.scriptFlags s.height) fun input => input.2),
+    ("bad-cb-amount", Rule.onCoins (fun s => coinbaseAmountRule params s.height)
+      fun input => input.2)]
+
+/-- Every rule of `BlockConnects` as one rule over the connect input. -/
+def blockConnectsRule (pow : PowParams) (params : ChainParams) : Rule ConnectInput :=
+  Rule.all ((blockConnectsRules pow params).map Prod.snd)
+
+/-- The bundled rule holds on the connect input of a state and block exactly
+when the block connects onto the state. -/
+theorem blockConnectsRule_holds_iff (pow : PowParams) (params : ChainParams) (s : ChainState)
+    (b : Block) :
+    (blockConnectsRule pow params).Holds (connectInput s b) ↔ BlockConnects pow params s b := by
+  simp only [blockConnectsRule, Rule.all, blockConnectsRules, List.map_cons, List.map_nil,
+    List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+  constructor
+  · rintro ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+  · rintro ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+
+/-- Whether a block connects onto a state is decidable. -/
+instance instDecidableBlockConnects (pow : PowParams) (params : ChainParams) (s : ChainState)
+    (b : Block) : Decidable (BlockConnects pow params s b) :=
+  decidable_of_iff _ (((blockConnectsRule pow params).check_iff (connectInput s b)).trans
+    (blockConnectsRule_holds_iff pow params s b))
+
+/-- Run the rules of `BlockConnects` in order on the connect input: the
+successor state when they all pass, and otherwise the name of the first rule
+that fails. -/
+def connectBlockVerdict (pow : PowParams) (params : ChainParams) (s : ChainState) (b : Block) :
+    Except String ChainState :=
+  let input := connectInput s b
+  match (blockConnectsRules pow params).find? (fun rule => !rule.2.check input) with
+  | some rule => .error rule.1
+  | none => .ok (s.successor b)
+
+/-- Connect a block onto a chain state: the successor state when the block
+connects, and `none` otherwise. -/
+def connectBlock (pow : PowParams) (params : ChainParams) (s : ChainState) (b : Block) :
+    Option ChainState :=
+  (connectBlockVerdict pow params s b).toOption
+
+/-- No rule of the bundle fails exactly when the block connects. -/
+private theorem find?_eq_none_iff (pow : PowParams) (params : ChainParams) (s : ChainState)
+    (b : Block) :
+    (blockConnectsRules pow params).find? (fun rule => !rule.2.check (connectInput s b)) = none ↔
+      BlockConnects pow params s b := by
+  rw [List.find?_eq_none, ← blockConnectsRule_holds_iff, ← Rule.check_iff]
+  simp only [Bool.not_eq_true', Bool.not_eq_false, blockConnectsRule, Rule.all, List.all_map,
+    List.all_eq_true, Function.comp_apply]
+
+/-- `connectBlock` returns `some s'` exactly when the block connects onto the
+state and `s'` is the successor state: the block's header on top of the
+headers, and the block's transactions applied to Core's coin set at the
+state's next height. -/
+theorem connectBlock_eq_some_iff (pow : PowParams) (params : ChainParams) (s s' : ChainState)
+    (b : Block) :
+    connectBlock pow params s b = some s' ↔ BlockConnects pow params s b ∧ s' = s.successor b := by
+  rw [← find?_eq_none_iff]
+  unfold connectBlock connectBlockVerdict
+  dsimp only
+  cases h : (blockConnectsRules pow params).find? (fun rule => !rule.2.check (connectInput s b))
+    with
+  | some rule => simp [Except.toOption]
+  | none => simp [Except.toOption, eq_comm]
+
+/-- `connectBlock` returns `none` exactly when the block does not connect onto
+the state. -/
+theorem connectBlock_eq_none_iff (pow : PowParams) (params : ChainParams) (s : ChainState)
+    (b : Block) : connectBlock pow params s b = none ↔ ¬ BlockConnects pow params s b := by
+  rw [← find?_eq_none_iff]
+  unfold connectBlock connectBlockVerdict
+  dsimp only
+  cases h : (blockConnectsRules pow params).find? (fun rule => !rule.2.check (connectInput s b))
+    with
+  | some rule => simp [Except.toOption]
+  | none => simp [Except.toOption]
+
+/-- When the verdict is an error, it names a rule of the bundle whose check
+fails on the state and block. -/
+theorem connectBlockVerdict_eq_error {pow : PowParams} {params : ChainParams} {s : ChainState}
+    {b : Block} {name : String} (h : connectBlockVerdict pow params s b = .error name) :
+    ∃ rule, (name, rule) ∈ blockConnectsRules pow params ∧
+      rule.check (connectInput s b) = false := by
+  unfold connectBlockVerdict at h
+  dsimp only at h
+  split at h
+  · rename_i found hfound
+    cases h
+    have hmem := List.mem_of_find?_eq_some hfound
+    have hfail := List.find?_some hfound
+    exact ⟨found.2, hmem, by simpa using hfail⟩
+  · cases h
+
+/-- In a block that connects, every coin a non-coinbase transaction spends,
+as `UtxoSet.blockSpentCoins?` computes it from the state's coin set, has a
+spendable scriptPubKey: the script rule rejects any spend of an unspendable
+one. -/
+theorem BlockConnects.spentCoins_spendable {pow : PowParams} {params : ChainParams}
+    {s : ChainState} {b : Block} (h : BlockConnects pow params s b)
+    {spentCoins : List (List Coin)}
+    (hcoins : s.utxos.blockSpentCoins? s.height b.txs.val = some spentCoins) :
+    ∀ coins tx, (coins, tx) ∈ spentCoins.zip b.txs.val → ¬ tx.Coinbase →
+      ∀ coin ∈ coins, coin.isSpendable = true := by
+  intro coins tx hmem hcb coin hcoin
+  have hscripts := (Script.connectBlockScriptsUtxoRule_holds_iff_of_eq_some _ _ hcoins).mp
+    h.scripts
+  obtain ⟨-, hpass⟩ := (Script.connectBlockScriptsRule_holds_iff _ _ _ _).mp hscripts
+  obtain ⟨-, haligned⟩ := spentCoinsAligned_of_blockSpentCoins? hcoins
+  have hlen : coins.length = tx.body.inputs.val.length := by
+    have hswap : (tx, coins) ∈ b.txs.val.zip spentCoins := by
+      rw [← List.zip_swap]
+      exact List.mem_map_of_mem (f := Prod.swap) hmem
+    exact haligned (tx, coins) hswap hcb
+  obtain ⟨i, hi, hget⟩ := List.getElem_of_mem hcoin
+  have hcheck := hpass coins tx hmem hcb i (hlen ▸ hi)
+  cases hs : coin.isSpendable with
+  | true => rfl
+  | false =>
+    have hbad : coin.output.scriptPubKey.isUnspendable = true := by
+      simpa [Coin.isSpendable] using hs
+    rw [Script.scriptCheck_of_isUnspendable _ (by rw [List.getElem?_eq_getElem hi, hget]) hbad]
+      at hcheck
+    exact absurd hcheck Bool.false_ne_true
+
+/-- A block that connects satisfies the premises of the supply bound at the
+state's height: the coin lists exist, only the first transaction is
+coinbase-shaped, every transaction's spent outpoints are distinct, every
+other transaction's coins cover its outputs, and the coinbase amount rule
+holds. -/
+theorem BlockConnects.supplyPremises {pow : PowParams} {params : ChainParams} {s : ChainState}
+    {b : Block} (h : BlockConnects pow params s b) :
+    BlockSupplyPremises params s.height s.utxos b := by
+  obtain ⟨spentCoins, hmem, hamount⟩ := h.coinbaseAmount
+  have hcoins : s.utxos.blockSpentCoins? s.height b.txs.val = some spentCoins := hmem
+  have hstateless := (Block.statelessChecks_iff _ _ _).mp
+    ((blockStatelessRule_check_iff _ _ _).mp (((blockStatelessRule _).check_iff _).mpr h.stateless))
+  obtain ⟨-, -, ⟨coinbase, rest, htxs, hcb, hrest⟩, -⟩ := hstateless
+  refine ⟨spentCoins, hcoins, ?_, ?_, ?_, hamount⟩
+  · rw [htxs]
+    exact fun tx htx => Tx.not_coinbase_of_wellFormed (hrest tx htx)
+  · intro tx htx
+    rw [htxs] at htx
+    rcases List.mem_cons.mp htx with rfl | htx
+    · have hshape := hcb.coinbase
+      unfold Tx.Coinbase at hshape
+      unfold TxBody.spends
+      split at hshape
+      · rename_i input hinputs
+        simp [hinputs]
+      · exact hshape.elim
+    · exact (hrest tx htx).allInputOutpointsDistinct
+  · exact BlockInputsValid.valueOut_le h.inputs hcoins
+
+end BtcLean.Consensus
