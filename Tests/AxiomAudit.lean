@@ -1514,6 +1514,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.not_preferredBlockChain_of_lt
 #assert_axioms BtcLean.Consensus.exists_preferredBlockChain
 #assert_axioms BtcLean.Consensus.isPreferredBlockChain_iff
+#assert_axioms BtcLean.UtxoSet.lookup_spend_congr
+#assert_axioms BtcLean.UtxoSet.lookup_create_congr
+#assert_axioms BtcLean.UtxoSet.lookup_applyCore_congr
+#assert_axioms BtcLean.UtxoSet.lookup_applyCore_of_notMem
+#assert_axioms BtcLean.CoinMap.lookup_toUtxoSet
+#assert_axioms BtcLean.CoinMap.toUtxoSet_empty
+#assert_axioms BtcLean.CoinMap.lookup_restrict
+#assert_axioms BtcLean.CoinMap.getElem?_writeBack
 
 /-! ## Consensus: repeated txids (issue 27) -/
 

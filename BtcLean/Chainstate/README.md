@@ -94,3 +94,34 @@ Checked claims:
 
 Why it matters: the composed block rule can use either set; the script
 layer shows the difference never changes a verdict.
+
+## Locality and the hash-map coin set
+
+`Locality.lean` proves that Core's action `UtxoSet.applyCore` reads and
+writes the coin set only at the outpoints a transaction spends and creates:
+two sets that agree at an outpoint still agree there after the same
+transaction, and the action leaves every other outpoint unchanged.
+`CoinMap.lean` adds `CoinMap`, a `Std.HashMap` from outpoints to coins, with
+its abstraction `CoinMap.toUtxoSet` to the `Finmap` coin set, the
+restriction of a map to a list of outpoints, and the write-back of a small
+set's values at those outpoints. `UtxoSet` itself is unchanged.
+
+Checked claims:
+
+- `UtxoSet.lookup_applyCore_congr`, `UtxoSet.lookup_spend_congr`,
+  `UtxoSet.lookup_create_congr`: the action, a spend and a creation preserve
+  agreement of two sets at any outpoint.
+- `UtxoSet.lookup_applyCore_of_notMem`: the action does not change the coin
+  at an outpoint it neither spends nor creates.
+- `CoinMap.lookup_toUtxoSet`, `CoinMap.toUtxoSet_empty`: the abstraction
+  looks up what the hash map holds, and sends the empty map to the empty
+  set.
+- `CoinMap.lookup_restrict`, `CoinMap.getElem?_writeBack`: the restriction
+  holds the map's coin at the listed outpoints and nothing else; the
+  write-back takes the small set's value at the listed outpoints and keeps
+  the map's elsewhere.
+
+Why it matters: a `Finmap` lookup is linear, so folding the block rule over
+a long chain costs time quadratic in its length. These lemmas let the
+consensus layer run the rule on a hash map and prove the result equal
+(`Consensus/ConnectBlockFast.lean`).

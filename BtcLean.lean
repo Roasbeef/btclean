@@ -61,6 +61,8 @@ import BtcLean.Chainstate.UtxoSet
 import BtcLean.Chainstate.Apply
 import BtcLean.Chainstate.ValueBound
 import BtcLean.Chainstate.Unspendable
+import BtcLean.Chainstate.Locality
+import BtcLean.Chainstate.CoinMap
 import BtcLean.Block.BlockHeader
 import BtcLean.Block.Block
 import BtcLean.Block.Commitment

@@ -49,6 +49,11 @@ def OutPoint.equivProd : OutPoint ≃ (Hash256 × UInt32) where
 instance instCodecOutPoint : Codec OutPoint :=
   Codec.ofEquiv OutPoint.equivProd inferInstance
 
+/-- Hashes an `OutPoint` from its txid's bytes and its output index, so the
+executable coin set `CoinMap` can key a hash map by outpoint. -/
+instance instHashableOutPoint : Hashable OutPoint :=
+  ⟨fun o => mixHash (hash o.txid.bytes) (hash o.vout)⟩
+
 /-- The outpoint a coinbase input carries: zero txid, all-ones index. It names
 no real output — the one outpoint a non-coinbase input may never claim (Core's
 [`COutPoint::SetNull` / `IsNull`, Bitcoin Core v28.0, `transaction.h` lines
