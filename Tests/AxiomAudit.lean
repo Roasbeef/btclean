@@ -238,6 +238,20 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.connectBlockSigOpCostUtxoRule_check_eq_false_of_eq_none
 #assert_axioms BtcLean.Consensus.legacySigOpCountRule_holds_of_connectBlockSigOpCostUtxoRule
 
+/-! ## The input checks of a block -/
+
+#assert_axioms BtcLean.Tx.checkInputs_iff
+#assert_axioms BtcLean.instDecidableInputsValid
+#assert_axioms BtcLean.Tx.admissible_iff_inputsValid
+#assert_axioms BtcLean.Tx.not_coinbase_of_wellFormed
+#assert_axioms BtcLean.UtxoSet.checkBlockInputs_iff
+#assert_axioms BtcLean.instDecidableBlockInputsValid
+#assert_axioms BtcLean.Consensus.blockInputsRule_holds_iff
+#assert_axioms BtcLean.UtxoSet.applyChecked_eq_some_iff_inputsValid
+#assert_axioms BtcLean.UtxoSet.foldlM_applyChecked_eq_some_iff
+#assert_axioms BtcLean.blockInputsValid_of_foldlM_applyChecked
+#assert_axioms BtcLean.BlockInputsValid.valueOut_le
+
 /-! ## Serialization -/
 
 #assert_axioms BtcLean.Serialize.encode_injective

@@ -916,3 +916,45 @@ script its coin selects, a case the legacy count rule does not see.
 Why it matters: the composed block rule needs the signature-operation limit
 over the coins the UTXO set supplies, without the silent truncation of the
 existing pairing.
+
+## The input checks of a block
+
+`BlockInputs.lean` folds Core's `CheckTxInputs` over a block ([Bitcoin Core
+v28.0, `validation.cpp` lines
+2618–2626](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2618-L2626),
+[`tx_verify.cpp` lines
+164–205](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L164-L205)).
+`Tx.InputsValid` is the five premises `missingorspent`,
+`premature-spend-of-coinbase`, `inputvalues-outofrange`, `in-belowout` and
+`fee-outofrange`, each stated with the expression of the `Tx.Admissible`
+field of the same name; `Tx.Admissible` is unchanged and is `InputsValid`
+plus the lock-time, no-overwrite and script premises, which belong to
+`ContextualCheckBlock`, the BIP30 rule and the block script rule.
+`BlockInputsValid` requires `InputsValid` of every transaction that is not
+coinbase-shaped against the set after the transactions before it.
+
+Checked claims:
+
+- `Tx.checkInputs_iff`, `UtxoSet.checkBlockInputs_iff`,
+  `blockInputsRule_holds_iff`: the checkers decide the per-transaction and
+  block-level premises.
+- `Tx.admissible_iff_inputsValid`: `Admissible` is `InputsValid` and the
+  other three premises.
+- `Tx.not_coinbase_of_wellFormed`: a well-formed transaction is not
+  coinbase-shaped.
+- `UtxoSet.applyChecked_eq_some_iff_inputsValid`: the guarded step in terms
+  of `InputsValid`, with the provenance `applyTxs` stamps.
+- `UtxoSet.foldlM_applyChecked_eq_some_iff`,
+  `blockInputsValid_of_foldlM_applyChecked`: folding the guarded step
+  succeeds exactly when each transaction is well formed and admissible
+  against the running set, ends at `applyTxs`, and gives the block fold.
+- `BlockInputsValid.valueOut_le`: the block fold gives the cover premise of
+  the supply bound for the coin lists `blockSpentCoins?` computes.
+
+Tests: `Tests/BlockInputs.lean` has an accepting and a rejecting hand-built
+block for each reject string except `fee-outofrange`, which cannot fail
+while the input value is within `maxMoney`.
+
+Why it matters: the composed block rule needs the input checks as a fold
+against the running set, separate from the premises that belong to other
+block-level rules.
