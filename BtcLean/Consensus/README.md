@@ -376,6 +376,37 @@ Why it matters: the composed block rule takes its heights, its genesis state
 and its BIP30 exceptions from one record, and the genesis block it starts
 from is tied by proof to the hash every node agrees on.
 
+## Fork choice
+
+`ForkChoice.lean` states the consensus part of Core's chain selection
+([`node/blockstorage.cpp` lines
+155–172](https://github.com/bitcoin/bitcoin/blob/v28.0/src/node/blockstorage.cpp#L155-L172),
+[`validation.cpp` lines
+3240–3298](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L3240-L3298)):
+`Preferred work valid candidates chain` holds when the chain is a valid
+candidate and no valid candidate has more work. It is parametric in the
+chain type, the work function and the validity predicate.
+`HeaderChain/ForkChoice.lean` instantiates it with header chains; full block
+validity can take the place of header validity later. Core's tie breaks
+(`nSequenceId`, the order blocks were received, then pointer order) are
+local, as are `nMinimumChainWork`, `assumevalid`, checkpoints,
+`invalidateblock` and `preciousblock`.
+
+Checked claims:
+
+- `Preferred.work_eq`: two preferred chains have equal work.
+- `preferred_union_iff`: adding candidates with no valid chain of more work
+  leaves preference unchanged.
+- `not_preferred_of_lt`: a valid candidate with more work makes a chain not
+  preferred.
+- `exists_preferred`: a finite candidate set with a valid chain has a
+  preferred chain.
+- `isPreferred_iff`: the checker decides preference over a candidate list.
+
+Why it matters: the chain a node follows is fixed by consensus only up to
+equal work, and these theorems are stated so that they hold for whichever
+validity predicate the block layer supplies.
+
 ## Coinbase height commitment (BIP34)
 
 `CoinbaseHeight.lean` states Core's `bad-cb-height` check as a `Rule` over a

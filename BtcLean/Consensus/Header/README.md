@@ -81,7 +81,8 @@ and 4 from the BIP65 height, each a `Rule.atHeight` gate over the header's
 height. `BlockHeader.signedVersion` reads the version field as Core's
 `int32_t nVersion`, so a word with the top bit set is negative.
 `HeaderVersionParams.mainnet` takes BIP66 (363,725) and BIP65 (388,381) from
-`ScriptFlagParams.mainnet` and adds BIP34 (227,931).
+`ScriptFlagParams.mainnet` and BIP34 (227,931) from
+`ChainParams.mainnet.bip34Height`.
 
 Checked claims:
 

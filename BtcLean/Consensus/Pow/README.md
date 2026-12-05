@@ -35,6 +35,9 @@ Checked claims:
   encoding `getCompact` produced gives that encoding back.
 - `compactNegative_getCompact`, `compactOverflow_getCompact`: neither flag
   is set on an encoding `getCompact` produces.
+- `setCompact_getCompact_mono`: encoding and then decoding is monotone on
+  numbers below `2 ^ 256`, via `encodedSize_mono` and
+  `mul_two_lt_pow_encodedSize`.
 
 Why it matters: every target a header claims passes through this encoding.
 The rounding theorems are what let the difficulty-adjustment bounds be
@@ -100,7 +103,8 @@ Checked claims:
 
 Why it matters: fork choice compares chains by this sum. Nothing here
 proves a chain's work stays below `2 ^ 256`, so a fork-choice leaf that uses
-Core's wrapped value must state that bound.
+Core's wrapped value must state that bound; `Consensus/HeaderChain/Valid.lean`
+states it as a hypothesis and shows that no unconditional bound exists.
 
 ### `BtcLean.Consensus.Pow.Retarget`
 
@@ -128,10 +132,14 @@ Checked claims:
   rounding, the next target is at most four times the previous one and at
   least a quarter of it less a factor `2 ^ 15 / (2 ^ 15 + 1)`.
 
-Tested, not proved: that `calculateNextWorkRequired`'s result passes
-`permittedDifficultyTransition` (Core's four `get_next_work` cases and the
-two real retargets in `Tests/Pow.lean`); the proof needs monotonicity of the
-compact rounding.
+- `PowParams.mainnet_retarget_mono`: on mainnet, for a previous target at
+  most the limit, the unrounded new target does not decrease as the timespan
+  grows within the clamped range.
+- `PowParams.mainnet_permittedDifficultyTransition_calculateNextWorkRequired`:
+  on mainnet, at a boundary, for a previous target at most the limit,
+  `calculateNextWorkRequired`'s result passes
+  `permittedDifficultyTransition`. Core's four `get_next_work` cases and the
+  two real retargets in `Tests/Pow.lean` also check it.
 
 Why it matters: the bound on how fast the target can move is what limits
 how much a retarget can change the work of a period, the quantity fork
