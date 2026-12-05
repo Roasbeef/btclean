@@ -16,6 +16,15 @@ import Tests.PinnedFixture
   to fetch for every run, so the check is a documented manual run, like
   `BTCLEAN_FULL_MAINNET_FOLD` in `Tests/MainnetFold.lean`.
 
+  Measured on 2026-12-05 (compiled, one machine, the rest of the machine
+  busy): the block passes in 646 seconds (about 11 minutes); the P2PKH
+  mutation fails in 16 seconds and the removed coin in 5 ms. The block has
+  4,673 P2PKH, 518 P2SH and 1 P2WPKH input, no P2WSH or P2TR. The
+  amount mutation finds no P2WPKH coin in the fetched set, so it is
+  reported as not applicable (the one P2WPKH input most likely spends an
+  output created in the block itself; this was not checked). Fetching 4,150
+  transactions took about 2.5 hours; the bundle is 11,673,746 bytes.
+
   Run it with `BTCLEAN_FULL_BLOCK_481824=1 lake test`. Without the variable,
   `check` prints that it was skipped and passes. The spent-from transactions
   come from one bundle file, `Tests/fixtures/block-481824-prevouts.bundle`
@@ -77,7 +86,7 @@ def bundlePath : System.FilePath :=
 
 /-- The SHA-256 of the bundle built by `scripts/fetch_block_481824_prevouts.py`
 from this block. -/
-def bundleSha256 : String := "PINNED_AFTER_BUILD"
+def bundleSha256 : String := "fe38768bae6be0a0b9ed5f2375dc9ac283e7259455a2761cba25e74c87fc11f0"
 
 /-- The rule's verdict on the block from a set, timed. -/
 def verdictAt (block : Block) (utxos : UtxoSet) : IO (Bool × Nat) := do

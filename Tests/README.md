@@ -287,6 +287,27 @@ nothing checks that they were unspent before the block; their provenance is
 not known and the script rule does not read it. It is one block, which Core
 accepted, run through the model; it is not a proof about other blocks.
 
+`Tests/BlockScriptsFull.lean` runs the same rule on all 5,192 inputs of
+the SegWit activation block 481824, spending outputs of 4,150 distinct
+earlier transactions (4,673 P2PKH, 518 P2SH, 1 P2WPKH). It is a manual
+run, `BTCLEAN_FULL_BLOCK_481824=1 lake test`, and is skipped without the
+variable. Measured on 2026-12-05, compiled: the block passes in 646
+seconds (about 11 minutes); changing one P2PKH coin's public key hash
+makes it fail (16 seconds) and so does removing one coin. The spent-from
+transactions come from one bundle,
+`Tests/fixtures/block-481824-prevouts.bundle` (11,673,746 bytes, SHA-256
+`fe38768bae6be0a0b9ed5f2375dc9ac283e7259455a2761cba25e74c87fc11f0`,
+pinned in the test, never committed): a CompactSize count and the raw
+transactions. Build it with `python3 scripts/fetch_block_481824_prevouts.py`,
+which fetches from four public esplora instances at a polite rate, backs off
+on HTTP 429, and caches each transaction under `Tests/fixtures/txs/`; the
+full fetch took about 2.5 hours. The script checks each txid only as a
+filter; the Lean test recomputes every txid from the decoded bytes, so the
+explorers are not trusted. It is not under plain `lake test` because the
+fetch is slow and rate limited and no single pinned source serves the
+bundle. The same evidence limits as block 769436 apply (unauthenticated
+height, coins not shown unspent).
+
 Historical mainnet spends run through the same entry point.
 `Tests/ScriptSpend/mainnet_spends.py` holds a list of 17 real spends
 that hit rules the vectors cover only synthetically (a pre-BIP66
