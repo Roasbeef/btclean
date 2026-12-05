@@ -494,7 +494,7 @@ partial def balancedTreeStx (xs : Array Term) : MacroM Term := do
   let alts ← (progs.zip cs).mapM fun (p, c) =>
     `(Parser.Term.matchAltExpr| | $c => $(⟨p[3]⟩))
   let leafName := sub n `leaf
-  let body ← if progs.size == 1 then `(fun (_ : $labelTy) => $(⟨progs[0]![3]⟩))
+  let body ← if progs.size == 1 then `(fun (_ : $labelTy) => $(⟨(progs[0]!)[3]⟩))
     else `(fun (ℓ : $labelTy) => match ℓ with $alts:matchAlt*)
   elabCommand (← `($[$doc?:docComment]? @[nolint unusedArguments]
       def $leafName:ident $binders* := $body))
