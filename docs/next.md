@@ -235,12 +235,8 @@ go -C Verification/Btcd/RiscV run ./negative "$elf"
 GOWORK=off go -C Verification/Btcd/ScriptVM/opsuccess run -mod=readonly .
 ```
 
-`lake test` folds `connectBlock` over mainnet blocks 1 to 4,032. To fold
-all 14,131 blocks of the fixture (about five minutes):
-
-```sh
-BTCLEAN_FULL_MAINNET_FOLD=1 lake test
-```
+`lake test` folds `connectBlock` over all 14,131 mainnet blocks of the
+fixture, in about 25 seconds.
 
 The build keeps a 22-entry sample of `script_assets_test.json`. The full run
 over all 2,244 entries is manual; the sharded script takes about half an hour on 16 cores (single-threaded, about an hour and a half):

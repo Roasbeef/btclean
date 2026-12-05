@@ -1,19 +1,25 @@
 import Tests.BlockFixtures
 import Tests.PinnedFixture
-import BtcLean.Consensus.ValidChain
+import BtcLean.Consensus.ConnectBlockFast
 /-!
   # Connecting mainnet blocks from genesis
 
   `connectBlockVerdict PowParams.mainnet ChainParams.mainnet` folded over
-  mainnet blocks from `ChainState.genesis`: by default genesis through block
-  4,032 (about 45 seconds), and genesis through block 14,131, every block of
-  the fixture, when the environment variable `BTCLEAN_FULL_MAINNET_FOLD` is
-  set (about 5 minutes 20 seconds on an Apple-silicon laptop, measured once;
-  the coin set's linear lookups make the cost grow with the square of the
-  height). Every block must connect; the fold stops at the first that does
-  not and names the failed rule. At the end the genesis coinbase output must
-  be absent from the coin set, and the set must be worth exactly 50 BTC per
+  mainnet blocks 1 to 14,131, every block of the fixture, from the genesis
+  state. Every block must connect; the fold stops at the first that does not
+  and names the failed rule. At the end the genesis coinbase output must be
+  absent from the coin set, and the set must be worth exactly 50 BTC per
   connected block.
+
+  The fold runs through `fastConnectBlockVerdict`
+  (`Consensus/ConnectBlockFast.lean`), which keeps the coin set in a hash map
+  and is proved to give the same verdict and successor as
+  `connectBlockVerdict` (`fastConnectBlockVerdict_toChainState`). Folding
+  `connectBlockVerdict` itself costs time quadratic in the height, because
+  its `Finmap` coin set has linear lookups: about 5 minutes 20 seconds for
+  these blocks, against about 23 seconds here on an Apple-silicon laptop
+  (measured once). Most of the remaining time is signature checks, which run
+  the Jacobian scalar multiplication of `Secp256k1/Jacobian.lean`.
 
   ## The blocks
 
@@ -38,9 +44,9 @@ import BtcLean.Consensus.ValidChain
   coinbase, the first in block 170; through block 14,131, 88 blocks carry
   115. They exercise the input, fee, coinbase-amount, signature-operation
   and script rules on real spends of pay-to-public-key coins. The fold also
-  crosses the retargets at 2,016 and 4,032 (and 6,048 to 12,096 in the full
-  run), checks the median-time-past rule on every header and BIP30 on every
-  block (enforced at every height here), and starts from the genesis special
+  crosses the retargets at 2,016 to 12,096, checks the median-time-past
+  rule on every header and BIP30 on every block (enforced at every height
+  here), and starts from the genesis special
   case: the genesis coinbase is never in the coin set.
 
   Not reached at these heights: BIP34 (227,931), DERSIG (363,725),
@@ -69,6 +75,9 @@ import BtcLean.Consensus.ValidChain
   * the coin the spend reads (block 9's coinbase output) removed from the
     set, or restamped as a coinbase output 99 blocks deep: `inputs`;
   * that coin's public key changed in one byte: `scripts`.
+
+  The negative cases call `connectBlockVerdict` itself, on the abstraction of
+  the fast state at height 170.
 
   The fee, coinbase-amount, BIP34, BIP68 and signature-operation groups need
   blocks whose header changes, so their negative cases are on the synthetic
@@ -195,16 +204,6 @@ def checkNegative (s : ChainState) (b : Block) : IO Bool := do
 /-- The sum of the values of the coins in a set. -/
 def setValue (utxos : UtxoSet) : Nat := utxos.totalValue
 
-/-- The height the fold stops at by default: block 4,032, the second
-retarget. -/
-def defaultLastHeight : Nat := 4032
-
-/-- The last height to fold to: every block in the file when the environment
-variable `BTCLEAN_FULL_MAINNET_FOLD` is set, `defaultLastHeight` otherwise. -/
-def lastHeight (blockCount : Nat) : IO Nat := do
-  let full := (← IO.getEnv "BTCLEAN_FULL_MAINNET_FOLD").isSome
-  return if full then blockCount - 1 else min defaultLastHeight (blockCount - 1)
-
 /-- Fetch the fixture, check its first two blocks against the inline
 vectors, fold `connectBlock` over the rest from the genesis state, and run
 the negative cases at height 170. -/
@@ -223,30 +222,32 @@ def check : IO Bool := do
       some (hexBytes? block1HeaderHex) do
     IO.eprintln "mainnet fold: block 1's header is not the inline vector"
     return false
-  let last ← lastHeight blocks.size
+  let last := blocks.size - 1
   let start ← IO.monoMsNow
-  let mut s := ChainState.genesis ChainParams.mainnet
+  let mut s := FastChainState.genesis ChainParams.mainnet
   let mut ok := true
   for b in blocks.extract 1 (last + 1) do
     if s.height == 170 then
-      ok := (← checkNegative s b) && ok
-    match connectBlockVerdict PowParams.mainnet ChainParams.mainnet s b with
+      ok := (← checkNegative s.toChainState b) && ok
+    match fastConnectBlockVerdict PowParams.mainnet ChainParams.mainnet s b with
     | .ok next => s := next
     | .error name =>
       IO.eprintln s!"mainnet fold: block {s.height} rejected by {name}"
       return false
   let elapsed := (← IO.monoMsNow) - start
-  IO.println s!"mainnet fold: genesis and blocks 1 to {s.height - 1} connected in {elapsed} ms; \
-    {s.utxos.entries.card} coins worth {setValue s.utxos} satoshis, chain work {s.work}"
+  let final := s.toChainState
+  IO.println s!"mainnet fold: genesis and blocks 1 to {final.height - 1} connected in \
+    {elapsed} ms; {final.utxos.entries.card} coins worth {setValue final.utxos} satoshis, \
+    chain work {final.work}"
   let genesisOutpoint : OutPoint := ⟨ChainParams.genesisCoinbaseBody.txid, 0⟩
-  unless s.utxos.lookup genesisOutpoint == none do
+  unless s.coins[genesisOutpoint]? == none do
     IO.eprintln "mainnet fold: the genesis coinbase output is in the coin set"
     ok := false
   -- Every coinbase of these blocks claims exactly the subsidy and the fees,
   -- so the coin set is worth the subsidies of blocks 1 to `last`.
   let expectedValue := last * 5_000_000_000
-  unless setValue s.utxos == expectedValue do
-    IO.eprintln s!"mainnet fold: coin set value {setValue s.utxos}, expected {expectedValue}"
+  unless setValue final.utxos == expectedValue do
+    IO.eprintln s!"mainnet fold: coin set value {setValue final.utxos}, expected {expectedValue}"
     ok := false
   return ok
 

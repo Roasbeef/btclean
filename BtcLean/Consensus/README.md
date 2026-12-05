@@ -1106,8 +1106,7 @@ skip scripts deep below the assumevalid block; `scripts` always runs.
 The `iff` theorems relate the executable checker `connectBlock` to
 `BlockConnects`; agreement of `BlockConnects` with Core is by transcription,
 with a source citation per conjunct, and by tests. Real mainnet blocks are
-folded through height 4,032 by default (14,131 with
-`BTCLEAN_FULL_MAINNET_FOLD`). The soft-fork-era rules are exercised on real
+folded through height 14,131. The soft-fork-era rules are exercised on real
 blocks one rule at a time, outside a chain state (blocks 481,824 and
 769,436), and together only on the synthetic chain of
 `Tests/ConnectBlock.lean`.
@@ -1152,8 +1151,8 @@ Checked claims:
   theorems for block chains.
 
 Tests: `Tests/MainnetFold.lean` (under `lake test`) folds `connectBlock`
-over mainnet genesis through block 4,032 from btcd's pinned test-data file,
-or through block 14,131 with `BTCLEAN_FULL_MAINNET_FOLD` set, and at block
+over mainnet genesis through block 14,131 from btcd's pinned test-data
+file, through the hash-map checker of `ConnectBlockFast.lean`, and at block
 170 checks seven mutations of the block or the state against the rule they
 must fail. A mutated header misses mainnet proof of work, so those cases
 cannot isolate a header rule. `Tests/ConnectBlock.lean` builds a synthetic

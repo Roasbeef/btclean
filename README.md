@@ -285,7 +285,7 @@ statement of what stands.
   Bitcoin Core v28.0 accepts a block onto a mainnet chain (header, proof of
   work and difficulty, block structure, soft-fork rules, inputs, fees,
   scripts and the coinbase reward), an executable checker proved to decide
-  it and tested on the first 4,032 mainnet blocks, which valid chain a node
+  it and tested on the first 14,131 mainnet blocks, which valid chain a node
   prefers, and a proof that the coins of any valid mainnet chain stay below
   21 million bitcoin.
 - [`Impl/`](BtcLean/Impl/README.md): Bitcoin Core’s merkle-root algorithm

@@ -182,10 +182,10 @@ import BtcLean.Script.Spend.Unspendable
   the statement `BlockConnects`. Neither is proved equal to Core:
   `BlockConnects` agrees with Core by transcription, each conjunct cited to
   the Core source it transcribes, and by tests. `Tests/MainnetFold.lean`
-  folds `connectBlock` over the real mainnet blocks 1 to 4,032 by default
-  (to 14,131 when `BTCLEAN_FULL_MAINNET_FOLD` is set), where every block
-  must connect. The soft-fork-era rules those heights do not reach are
-  exercised on real blocks one rule at a time, outside a chain state: block
+  folds `connectBlock` over the real mainnet blocks 1 to 14,131, through
+  the checker `fastConnectBlockVerdict` proved equal to it
+  (`ConnectBlockFast.lean`), where every block must connect. The
+  soft-fork-era rules those heights do not reach are exercised on real blocks one rule at a time, outside a chain state: block
   481,824 through the codec, the stateless rule (merkle root, witness
   commitment, size, weight, legacy signature operations), BIP34 and
   finality, and block 769,436 through the script, fee and coinbase-amount
