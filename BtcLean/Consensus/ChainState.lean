@@ -46,6 +46,10 @@ import BtcLean.Consensus.Pow.Work
     header on top of the state's.
   * `ChainState.chainWork_successor`: the successor's work is the state's
     work plus the block's `GetBlockProof`.
+  * `ChainState.filteredOf_genesis`, `ChainState.filteredOf_successor`: the
+    genesis state's coin set holds no unspendable coin, and a successor of a
+    state whose set holds none holds none (`UtxoSet.FilteredOf utxos utxos`,
+    `UtxoSet.filteredOf_self_iff`).
 -/
 
 namespace BtcLean.Consensus
@@ -97,6 +101,18 @@ theorem headers_successor (s : ChainState) (block : Block) :
 theorem chainWork_successor (s : ChainState) (block : Block) :
     (s.successor block).work = s.work + blockProof block.header.bits := by
   simp [successor, work, chainWork, Nat.add_comm]
+
+/-- The genesis state's coin set holds only spendable coins: it is empty. -/
+theorem filteredOf_genesis (params : ChainParams) :
+    UtxoSet.FilteredOf (genesis params).utxos (genesis params).utxos :=
+  UtxoSet.filteredOf_empty
+
+/-- When a state's coin set holds only spendable coins, so does its
+successor's, since Core's fold never inserts an unspendable output. -/
+theorem filteredOf_successor {s : ChainState} (h : UtxoSet.FilteredOf s.utxos s.utxos)
+    (block : Block) :
+    UtxoSet.FilteredOf (s.successor block).utxos (s.successor block).utxos :=
+  h.self_applyTxsCore
 
 end ChainState
 

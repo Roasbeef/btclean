@@ -16,13 +16,20 @@ import BtcLean.Script.Spend.Unspendable
   `Consensus/Bip30.lean` derives that freshness from the BIP30 condition and
   distinct txids (`createsNoUnspent_running_of_createsNoUnspent`).
 
-  The difference never changes a verdict that also runs the scripts. A
-  transaction whose inputs the tree's set finds either finds the same coins
-  in Core's set, or one of those coins has an unspendable scriptPubKey, and
-  then `scriptCheck` rejects that input under every flag set
-  (`spentCoins?_filteredOf`). So where Core fails a block with
-  `bad-txns-inputs-missingorspent` for spending an output it never added,
-  the tree's rules fail the same block in the script rule.
+  In related sets, a transaction whose inputs the tree's set finds either
+  finds the same coins in Core's set, or one of those coins has an
+  unspendable scriptPubKey, and then `scriptCheck` rejects that input under
+  every flag set (`spentCoins?_filteredOf`). The sets stay related through
+  a block only under the freshness hypothesis. Without it they can part in
+  a way the script rule does not absorb: where BIP30 is not checked, a
+  transaction with a repeated txid can recreate an unspent outpoint as an
+  unspendable output. Core's `AddCoin` returns before its overwrite test
+  (`coins.cpp:72` before `:80-82`) and keeps the old coin, while
+  `UtxoSet.apply` replaces it, so a later spend of the outpoint in the same
+  block can pass in Core and fail in the tree's script rule. The composed
+  block rule `BlockConnects` therefore reads Core's running view directly,
+  through `UtxoSet.blockSpentCoinsCore?` (`Consensus/BlockCoreView.lean`),
+  where the relation between the two block computations is proved.
 
   Checked claims:
 
@@ -33,6 +40,8 @@ import BtcLean.Script.Spend.Unspendable
   * `UtxoSet.filteredOf_applyTxs_empty`: from the empty set, Core's set
     after the transactions is the tree's set with the unspendable coins
     removed.
+  * `UtxoSet.FilteredOf.self_applyTxsCore`: from a set holding only
+    spendable coins, Core's fold gives a set holding only spendable coins.
   * `spentCoins?_filteredOf`: when the tree's set finds a transaction's
     coins, Core's related set finds the same coins, or `scriptCheck` rejects
     some input of the transaction with those coins under every flag set.
@@ -72,6 +81,17 @@ theorem UtxoSet.filteredOf_applyTxs_empty {height : Nat} {txs : List Tx}
     UtxoSet.FilteredOf ((∅ : UtxoSet).applyTxsCore height txs)
       ((∅ : UtxoSet).applyTxs height txs) :=
   UtxoSet.filteredOf_empty.applyTxs hall
+
+/-- Core's fold keeps a set related to itself: from a set holding only
+spendable coins, the set after the transactions holds only spendable
+coins. -/
+theorem UtxoSet.FilteredOf.self_applyTxsCore {height : Nat} :
+    ∀ {utxos : UtxoSet} {txs : List Tx}, UtxoSet.FilteredOf utxos utxos →
+      UtxoSet.FilteredOf (utxos.applyTxsCore height txs) (utxos.applyTxsCore height txs)
+  | _, [], h => h
+  | _, tx :: txs, h =>
+    UtxoSet.FilteredOf.self_applyTxsCore (txs := txs)
+      (h.self_applyCore (tx.blockProvenance height) tx.body)
 
 open Script in
 /-- When the tree's set finds a transaction's coins, Core's related set finds

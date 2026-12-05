@@ -37,6 +37,10 @@ import BtcLean.Chainstate.Apply
   * `UtxoSet.FilteredOf.apply`: applying a transaction with distinct, fresh
     created outpoints with Core's action and with the tree's action
     preserves the relation.
+  * `UtxoSet.filteredOf_self_iff`: a set is related to itself exactly when
+    every coin it holds is spendable.
+  * `UtxoSet.FilteredOf.self_applyCore`: Core's action keeps a set that
+    holds only spendable coins that way, with no freshness hypothesis.
 -/
 
 namespace BtcLean
@@ -154,5 +158,62 @@ theorem UtxoSet.FilteredOf.apply {core tree : UtxoSet} (h : UtxoSet.FilteredOf c
       fun hin => hmem ((List.filter_sublist (l := stamped)).map Prod.fst |>.subset hin)
     rw [lookup_create_of_notMem hnot, lookup_create_of_notMem hmem]
     exact hspend o
+
+/-! ## Sets without unspendable coins -/
+
+/-- A set is related to itself exactly when every coin it holds has a
+spendable scriptPubKey. -/
+theorem UtxoSet.filteredOf_self_iff {utxos : UtxoSet} :
+    UtxoSet.FilteredOf utxos utxos ↔
+      ∀ o coin, utxos.lookup o = some coin → coin.isSpendable = true := by
+  constructor
+  · intro h o coin hlookup
+    have ho := h o
+    rw [hlookup] at ho
+    cases hc : coin.isSpendable with
+    | true => rfl
+    | false =>
+      rw [Option.filter_some_neg hc] at ho
+      cases ho
+  · intro h o
+    cases hlookup : utxos.lookup o with
+    | none => rfl
+    | some coin => rw [Option.filter_some_pos (h o coin hlookup)]
+
+/-- Core's action keeps a set related to itself: a set holding only
+spendable coins still holds only spendable coins after Core's action of a
+transaction. -/
+theorem UtxoSet.FilteredOf.self_applyCore {utxos : UtxoSet}
+    (h : UtxoSet.FilteredOf utxos utxos) (provenance : Provenance) (body : TxBody) :
+    UtxoSet.FilteredOf (utxos.applyCore provenance body) (utxos.applyCore provenance body) := by
+  rw [filteredOf_self_iff] at h ⊢
+  have hspend : ∀ o coin, (utxos.spend body.spends).lookup o = some coin →
+      coin.isSpendable = true := by
+    intro o coin hlookup
+    by_cases ho : o ∈ body.spends
+    · rw [lookup_spend_of_mem ho] at hlookup
+      cases hlookup
+    · rw [lookup_spend_of_notMem ho] at hlookup
+      exact h o coin hlookup
+  unfold applyCore
+  generalize utxos.spend body.spends = base at hspend
+  have hentries : ∀ entry ∈ (body.creates.map fun entry =>
+      (entry.1, (⟨entry.2, provenance⟩ : Coin))).filter (fun entry => entry.2.isSpendable),
+      entry.2.isSpendable = true := fun entry hentry => (List.mem_filter.mp hentry).2
+  generalize ((body.creates.map fun entry =>
+      (entry.1, (⟨entry.2, provenance⟩ : Coin))).filter fun entry => entry.2.isSpendable) =
+    coins at hentries
+  induction coins generalizing base with
+  | nil => exact hspend
+  | cons hd tl ih =>
+    refine ih (base.insert hd.1 hd.2) (fun o coin hlookup => ?_)
+      fun entry hentry => hentries entry (List.mem_cons_of_mem _ hentry)
+    by_cases ho : o = hd.1
+    · subst ho
+      rw [Finmap.lookup_insert] at hlookup
+      cases hlookup
+      exact hentries hd List.mem_cons_self
+    · rw [Finmap.lookup_insert_of_ne _ ho] at hlookup
+      exact hspend o coin hlookup
 
 end BtcLean
