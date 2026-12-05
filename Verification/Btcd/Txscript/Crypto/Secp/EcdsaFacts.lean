@@ -65,7 +65,7 @@ theorem affine_of_not_test {J : secp256k1.v4.JacobianPoint} {R : Point}
     ∃ x y, R = .affine x y ∧ x < fieldPrime ∧ IsUnit (fvNat J.Z' : ZMod fieldPrime) ∧
       (fvNat J.X' : ZMod fieldPrime) = x * (fvNat J.Z' : ZMod fieldPrime) ^ 2 := by
   cases R with
-  | infinity => exact absurd (Or.inr hJ.2.2.2) ht
+  | infinity => exact absurd hJ.2.2.2 ht
   | affine x y => exact ⟨x, y, rfl, hR.1, hJ.2.2.2.1, hJ.2.2.2.2.1⟩
 
 /-- A represented point has normalized coordinates. -/

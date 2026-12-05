@@ -19,8 +19,12 @@ import Txscript.Crypto.Spec
     keeps it below `n = groupOrder` (`MsValid`).
   * `JacobianPoint` `(X, Y, Z)` with normalized coordinates represents the
     affine point `(X/Z², Y/Z³)` when `Z` is invertible modulo `p`, and the point
-    at infinity when `Z = 0` (`JacRep`). That is how every point operation of
-    dcrd returns the point at infinity.
+    at infinity when Go's infinity test `(X = 0 ∧ Y = 0) ∨ Z = 0` holds
+    (`JacRep`). That test is how `AddNonConst` and `DoubleNonConst` recognise
+    the point at infinity; dcrd's point operations return it as `Z = 0`, but
+    `scalarBaseMultNonConstFast` returns `X = Y = 0`, `Z = 1` for `k = 0`
+    (the table's entry 0, copied by `AddNonConst`), so the representation
+    admits both encodings.
   * `PublicKey` holds the normalized affine coordinates `x`, `y` (`PubKeyRep`).
 
   These definitions are what the arithmetic contracts (`Arith.lean`) and the
@@ -74,10 +78,11 @@ def msNat (s : secp256k1.v4.ModNScalar) : Nat := limbsNat 32 s.n'.arr
 def MsValid (s : secp256k1.v4.ModNScalar) : Prop := s.n'.arr.length = 8 ∧ msNat s < groupOrder
 
 /-- A Jacobian point with normalized coordinates represents `P`: the point at
-infinity when `Z = 0`; the affine point `(x, y)` when `Z` is invertible modulo
-`p`, `X ≡ x·Z²` and `Y ≡ y·Z³`. -/
+infinity when Go's infinity test `(X = 0 ∧ Y = 0) ∨ Z = 0` holds; the affine
+point `(x, y)` when `Z` is invertible modulo `p`, `X ≡ x·Z²` and `Y ≡ y·Z³`. -/
 def JacRep (J : secp256k1.v4.JacobianPoint) : Point → Prop
-  | .infinity => FvNorm J.X' ∧ FvNorm J.Y' ∧ FvNorm J.Z' ∧ fvNat J.Z' = 0
+  | .infinity => FvNorm J.X' ∧ FvNorm J.Y' ∧ FvNorm J.Z' ∧
+      ((fvNat J.X' = 0 ∧ fvNat J.Y' = 0) ∨ fvNat J.Z' = 0)
   | .affine x y => FvNorm J.X' ∧ FvNorm J.Y' ∧ FvNorm J.Z' ∧
       IsUnit (fvNat J.Z' : ZMod fieldPrime) ∧
       (fvNat J.X' : ZMod fieldPrime) = x * (fvNat J.Z' : ZMod fieldPrime) ^ 2 ∧
