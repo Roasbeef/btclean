@@ -11,8 +11,13 @@ import BtcLean.Consensus.TxStateless
   [`CheckTransaction`](https://github.com/bitcoin/bitcoin/blob/fc6923cec5b440b611700f6629d8c6a61c6f11bd/src/consensus/tx_check.cpp#L19-L67).
   It reuses the output and size predicates from `TxStateless`. The single-input
   shape already ensures nonempty inputs and no duplicate input outpoints.
-  Block placement, height commitments, and subsidy plus fees remain outside
-  this judgment (#37/#38); passing it does not establish consensus validity.
+  Block placement, height commitments, and subsidy plus fees are outside
+  this judgment: the block rules `blockStatelessRule`
+  (`Consensus/BlockCheck.lean`), `coinbaseHeightRule`
+  (`Consensus/CoinbaseHeight.lean`) and `coinbaseAmountRule`
+  (`Consensus/BlockReward.lean`) check them, composed in `BlockConnects`
+  (`Consensus/ConnectBlock.lean`). Passing this judgment does not establish
+  consensus validity.
 
   Checked claims:
 

@@ -19,8 +19,9 @@ import Mathlib.Data.Set.Finite.Basic
   `Preferred work valid candidates chain` is that part: the chain is a
   candidate, it is valid, and no valid candidate has more work. It is
   parametric in the type of chains, their work, and the validity predicate,
-  so that a header-chain validity can be used now
-  (`HeaderChain/ForkChoice.lean`) and full block validity later. Two
+  so that it serves both header-chain validity
+  (`HeaderChain/ForkChoice.lean`) and full block validity
+  (`PreferredBlockChain`, `Consensus/ValidChain.lean`). Two
   preferred chains can differ: they then have equal work
   (`Preferred.work_eq`), and which one a node follows is the local tie
   break.

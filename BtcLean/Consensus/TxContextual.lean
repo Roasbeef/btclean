@@ -25,13 +25,16 @@ import BtcLean.Consensus.ScriptCheck
   though `Nat` eliminates arithmetic overflow: this checker ranges over an
   arbitrary `UtxoSet`, not only states reachable from genesis ([Bitcoin Core
   v28.0, `tx_verify.cpp` lines
-  184–200](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L184-L200)). Issue 50
-  of the upstream repository `ProofOfKeags/btc-verified` tracks proving these
-  checks redundant under the supply invariant once its issue 37 provides it.
+  184–200](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L184-L200)). The
+  supply bound on reachable states now exists
+  (`ValidChain.totalValue_mainnet_lt_maxMoney`, `Consensus/ValidChain.lean`);
+  proving these checks redundant with it is still open.
 
-  One contextual Core rule remains deferred: BIP68 relative lock times need
-  per-coin median-time-past history that no leaf provides yet ([Bitcoin Core
-  v28.0, `tx_verify.cpp` lines
+  BIP68 relative lock times are not part of this transaction-level rule:
+  they need the heights of the spent coins and the median time past of
+  their blocks, and the block rule `sequenceLocksRule`
+  (`Consensus/SequenceLocks.lean`) checks them ([Bitcoin Core v28.0,
+  `tx_verify.cpp` lines
   39–109](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L39-L109)).
 
   `creates_do_not_overwrite` is BIP30's content in current-state vocabulary: a
@@ -40,7 +43,8 @@ import BtcLean.Consensus.ScriptCheck
   BIP34). The two 2010 duplicate-coinbase blocks and Core's post-BIP34 skip
   of this check are activation history ([Bitcoin Core v28.0, `validation.cpp`
   lines 2495–2575](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2495-L2575)),
-  owned by the ruleset mapping (#38/#39); the rule itself is height-free.
+  owned by the block rule `bip30Rule` (`Consensus/Bip30.lean`); the rule
+  itself is height-free.
 
   Checked claims:
 
@@ -92,7 +96,8 @@ theorem Coin.isMature_iff {coin : Coin} {height : Nat} :
     | true => exact Or.inr (h hcb)
 
 /-- The semantic absolute lock time interpreted from the body's raw wire
-field. Relative lock times are per-input sequence semantics deferred to #46. -/
+field. Relative lock times are per-input sequence semantics, checked by
+`sequenceLocksRule` (`Consensus/SequenceLocks.lean`). -/
 def TxBody.interpretedLockTime (body : TxBody) : Consensus.LockTime :=
   Consensus.LockTime.ofUInt32 body.lockTime
 
@@ -102,8 +107,8 @@ interpreted absolute lock is disabled or already
 past, or every input overrides it with the `sequenceFinal` value ([Bitcoin Core
 v28.0, `tx_verify.cpp` lines
 17–37](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L17-L37)).
-The height-indexed ruleset in #38 selects `.blockTime` before BIP113 and
-`.medianTimePast` after it. -/
+The block rule `blockFinalityRule` (`Consensus/BlockFinality.lean`) selects
+`.blockTime` before BIP113 and `.medianTimePast` after it. -/
 def TxBody.isLockTimeSatisfied (body : TxBody) (clock : LockTimeClock)
     (ctx : TxContext) : Bool :=
   body.interpretedLockTime.isPast ctx.height (ctx.timeFor clock)
@@ -256,8 +261,8 @@ structure Tx.Admissible (scriptOk : ScriptCheck) (utxos : UtxoSet)
   lock_time_satisfied : tx.body.LockTimeSatisfied clock ctx
   /-- Creating this transaction's outputs does not overwrite any currently
   unspent outpoint — BIP30's content; its historical carve-outs are the
-  activation layer's business (#38/#39; [Bitcoin Core v28.0, `validation.cpp`
-  lines 2495–2575](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2495-L2575)). -/
+  block rule's business (`bip30Rule`, `Consensus/Bip30.lean`; [Bitcoin Core
+  v28.0, `validation.cpp` lines 2495–2575](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2495-L2575)). -/
   creates_do_not_overwrite :
     ∀ o ∈ tx.body.creates.map Prod.fst, o ∉ utxos
   /-- Every input satisfies the script judgment against the coins the

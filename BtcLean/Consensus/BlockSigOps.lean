@@ -23,9 +23,10 @@ import BtcLean.Transaction.Tx
   Core's (`Tx.sigOpCost`, `Tx.legacySigOpCount`) and proves the
   `ConnectBlock` rule implies the `CheckBlock` rule for it. The spent coins
   of each transaction are an input: inside a block they include outputs of
-  earlier transactions of the same block, which the block fold (#37)
-  determines. That fold is where these rules attach; nothing here changes an
-  existing rule.
+  earlier transactions of the same block, which the block fold of
+  `Consensus/ConnectBlock.lean` determines (`UtxoSet.blockSpentCoinsCore?`).
+  That fold is where these rules attach; nothing here changes an existing
+  rule.
 
   Core checks the running sum after each transaction; since every cost is a
   natural number, the running check passes exactly when the final sum is

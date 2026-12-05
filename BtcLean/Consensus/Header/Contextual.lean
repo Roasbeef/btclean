@@ -14,8 +14,9 @@ import BtcLean.Consensus.Header.Version
   header and its position: the required `nBits`, the timestamp against the
   median time past, and the version. The required `nBits` is a parameter,
   `requiredBits : HeaderContext → UInt32`, so this module does not depend on
-  the difficulty computation and a definition of `GetNextWorkRequired` can be
-  supplied later. `HeaderContext.contextualRule` adds the future-time rule
+  the difficulty computation; the header rule of
+  `Consensus/HeaderChain/Rule.lean` supplies it from `getNextWorkRequired`
+  (`Consensus/Pow/Retarget.lean`). `HeaderContext.contextualRule` adds the future-time rule
   over an explicit clock reading; it is the only part that depends on the
   node rather than the chain. Order does not matter: each rule's
   requirement is a conjunction, so the order of Core's early returns does

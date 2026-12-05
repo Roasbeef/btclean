@@ -46,9 +46,14 @@ import BtcLean.Consensus.Rule
   only the first transaction has the coinbase shape, every transaction's
   spent outpoints are distinct (`bad-txns-inputs-duplicate`,
   `CheckTransaction`), every other transaction's inputs cover its outputs
-  (`bad-txns-in-belowout`), and the coinbase amount rule. No composed block
-  rule exists yet, so these are collected in `BlockSupplyPremises`, and the
-  bound is proved for any chain of blocks each of which satisfies it. The
+  (`bad-txns-in-belowout`), and the coinbase amount rule. They are
+  collected in `BlockSupplyPremises`, over the tree's fold
+  `UtxoSet.applyTxs`, and the bound is proved for any chain of blocks each
+  of which satisfies it. The composed block rule `BlockConnects` threads
+  Core's fold instead; the same bound over it is
+  `BlockSupplyPremisesCore` (`Consensus/BlockCoreView.lean`), and over valid
+  chains `ValidChain.totalValue_mainnet_lt_maxMoney`
+  (`Consensus/ValidChain.lean`). The
   bound needs no freshness: an overwritten coin only lowers the total
   (`Chainstate/ValueBound.lean`).
 

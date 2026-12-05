@@ -124,9 +124,10 @@ Checked claims:
 - `HeaderContext.contextualRule_holds_of_le`: a header accepted at one clock
   reading is accepted at every later one.
 
-Why it matters: this is the contextual header judgment a header tree and
-fork choice will apply to each header, with the difficulty rule plugged in
-as `requiredBits`.
+Why it matters: this is the contextual header judgment the header-chain
+rule (`HeaderChain/Rule.lean`) applies to each header, with the difficulty
+rule `getNextWorkRequired` (`Pow/Retarget.lean`) plugged in as
+`requiredBits`.
 
 ### `BtcLean.Consensus.Header.LockTimeContext`
 

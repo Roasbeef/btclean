@@ -7,9 +7,11 @@ judgment is whether a candidate block extends a parent-chain state under the
 active ruleset, not whether a transaction is valid in isolation. Rules
 therefore separate along two axes — their scope (transaction-local premises
 vs block-wide conditions) and what they need (nothing beyond the object vs
-chain state and position). This directory currently supplies the reusable
-transaction premises and non-coinbase transaction transition step; the block fold
-that composes them into extension validity is next (#37).
+chain state and position). This directory supplies the reusable transaction
+premises, the block-wide rules, and their composition into extension
+validity: `BlockConnects` in [`ConnectBlock.lean`](#connecting-a-block)
+connects a block onto a chain state, and `ValidChain` in `ValidChain.lean`
+folds it over a chain from genesis.
 
 Three disciplines hold everywhere. First, this is an abstract reasoning model:
 its rules are factored to make protocol behavior and Bitcoin-level theorems
@@ -22,7 +24,8 @@ and other implementations or forks can be compared against the same object.
 Second, no premise embeds an activation height: premises take evaluation
 context (the admitting block's height, block time, and median-time-past) plus
 an explicit lock-time-clock choice. The activation leaves assemble applicability
-outside those premises; a complete network ruleset remains separate (#38).
+outside those premises; the height-indexed ruleset is `ChainParams` with
+`ScriptFlagParams`, which `BlockConnects` (`ConnectBlock.lean`) reads.
 Third, enforced premises have named `Prop`
 specifications and executable decisions. An optimized `Bool` checker carries a
 proved equivalence to its specification; derived properties (conservation, the supply
@@ -74,22 +77,22 @@ statement, while standard algebraic laws compose the rules and their proofs.
 `sequenceFinal`, `minCoinbaseScriptSigSize`, `maxCoinbaseScriptSigSize`), each citing
 its Core counterpart. `LockTime.lean` interprets
 the raw transaction lock-time field as disabled, an absolute block height, or
-an absolute time; BIP68 relative locks remain the separate sequence-field leaf
-#46. `TxContext.lean` carries the admitting height plus separately named block
+an absolute time; BIP68 relative locks are the separate sequence-field leaf
+`SequenceLocks.lean`. `TxContext.lean` carries the admitting height plus separately named block
 time and median-time-past values. `LockTimeClock` (`LockTimeClock.lean`)
 selects which one measures
 absolute time locks: BIP113 changed that choice without changing `IsFinalTx`
 ([Bitcoin Core v28.0, `validation.cpp` lines
 4224–4238](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L4224-L4238)),
-so #38's ruleset mapping owns the explicit clock choice. `ScriptCheck.lean` is the
-script-validity parameter: no formal script model exists yet, so these
+so the block rule `blockFinalityRule` (`BlockFinality.lean`) makes the clock
+choice by height. `ScriptCheck.lean` is the script-validity parameter: these
 premises take an abstract judgment over (all spent coins, input index,
 spending transaction) — wide in the coin list because taproot signature
 hashes commit to every spent output — with widening combinators (`ofCoinFree`,
-`ofPerInput`) so narrower judgments are stated at their natural scope. A
-zipper or other focus-by-construction API is deliberately deferred until the
-script model can determine the interface it actually needs; the current
-indexed interface is backed by a pointwise alignment theorem.
+`ofPerInput`) so narrower judgments are stated at their natural scope. The
+formal script model in [`Script/`](../Script/README.md) supplies Core's
+judgment, `scriptCheck`, which the block rule uses. The indexed interface is
+backed by a pointwise alignment theorem.
 
 ## Transaction-local premises
 
@@ -107,7 +110,8 @@ one-million-byte stripped-size ceiling is also a transaction-local
 rule. Current Core expresses the equivalent predicate in block-weight units;
 `Tx.strippedSize_bound_iff_core` records that implementation correspondence
 without making the semantic rule depend on SegWit constants. Coinbase placement
-remains a block rule (#37); its transaction-local premises are specified below.
+is a block rule (`blockStatelessRule`, `BlockCheck.lean`); its
+transaction-local premises are specified below.
 
 The six reusable predicates name the logical premises independently of their
 Boolean evaluation:
@@ -169,7 +173,8 @@ Checked claims:
 Why it matters: coinbase transaction-local semantics now live in the main
 specification. The [kernel](../../Kernel/README.md) proves its packed checker
 decides these premises. Block position, height commitments, subsidy, and fees
-are outside this judgment (#37/#38); it does not establish full validity.
+are outside this judgment; the block rules composed in `BlockConnects`
+(`ConnectBlock.lean`) check them. It does not establish full validity.
 
 ## Contextual transaction premises
 
@@ -183,15 +188,17 @@ script validity as the parameter, plus
 `creates_do_not_overwrite`: no created outpoint may currently hold an unspent
 coin. Input value and fee retain Core's explicit `MoneyRange` checks over
 arbitrary UTXO sets ([Bitcoin Core v28.0, `tx_verify.cpp` lines
-184–200](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L184-L200)); issue
-50 of the upstream repository `ProofOfKeags/btc-verified` tracks proving them
-redundant on reachable states once its issue 37 supplies the supply invariant. The no-overwrite rule is BIP30's content in current-state
+184–200](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L184-L200));
+the supply bound on reachable states now exists
+(`ValidChain.totalValue_mainnet_lt_maxMoney`), and proving these checks
+redundant with it is still open. The no-overwrite rule is BIP30's content in current-state
 vocabulary — recreating a fully-spent outpoint stays legal; the two 2010
 duplicate-coinbase blocks and Core's post-BIP34 skip of the scan are activation
 history ([Bitcoin Core v28.0, `validation.cpp` lines
 2495–2575](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2495-L2575))
-(#38/#39), not rule content. BIP68 relative lock times need median-time-past
-history no leaf provides yet and are deferred ([Bitcoin Core v28.0,
+(the block rule `bip30Rule`, `Bip30.lean`), not rule content. BIP68 relative
+lock times are checked by the block rule `sequenceLocksRule`
+(`SequenceLocks.lean`), not here ([Bitcoin Core v28.0,
 `tx_verify.cpp` lines
 39–109](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L39-L109)).
 
@@ -224,11 +231,12 @@ discharge lemma converts an admissible transaction's guarantees into the
 action theorems'
 hypotheses, the gated conservation theorems specialize the accounting
 identity with every local machine obligation discharged, and `applyChecked`
-is the internal non-coinbase transaction step that #37's block fold will iterate.
-It is not a root consensus interface: only the complete fold, coinbase
-epilogue, and block-wide premises establish a valid extension. Fees are not
-spec objects: conservation is the accounting identity, and "the total drops
-by exactly the fee" is its English reading.
+is an internal non-coinbase transaction step. The composed block rule
+`BlockConnects` does not iterate it; `blockInputsValid_of_foldlM_applyChecked`
+relates a fold of it to the block's input checks. It is not a root consensus
+interface: only `BlockConnects` establishes a valid extension. Conservation
+is the accounting identity, and "the total drops by exactly the fee" is its
+English reading; the fee as a value is `txFee` in `BlockReward.lean`.
 
 Checked claims:
 
@@ -242,11 +250,10 @@ Checked claims:
 - `UtxoSet.applyChecked_eq_some_iff`: the internal step succeeds exactly when
   its transaction premises hold and then agrees with the guard-free action.
 
-Why it matters: this is the per-transaction step the block fold (#37)
-iterates. The delta invariant — a block grows the total by at most the
-subsidy — and from it the 21-million supply bound are inductions over
-exactly these theorems, and the ruleset mapping (#38) attaches exactly these
-rules to heights.
+Why it matters: these are the per-transaction accounting facts. The block
+version of the delta invariant — a block grows the total by at most the
+subsidy — and the 21-million supply bound over valid chains are proved in
+`BlockReward.lean`, `BlockCoreView.lean` and `ValidChain.lean`.
 
 ## Block signature-operation limit
 
@@ -261,9 +268,10 @@ transaction costs ([lines
 As with `ScriptCheck`, the per-transaction measure is a parameter
 (`SigOpCost`); the [script layer](../Script/README.md#signature-operation-counting)
 supplies Core's. Each transaction's spent coins are an input, since inside a
-block they include outputs created earlier in the same block. The block fold
-(#37) is the integration point: it determines those coins and conjoins this
-rule with the per-transaction premises. No existing rule changes.
+block they include outputs created earlier in the same block.
+`BlockConnects` (`ConnectBlock.lean`) is the integration point: it determines
+those coins (`UtxoSet.blockSpentCoinsCore?`) and conjoins this rule with the
+others. No existing rule changes.
 
 Checked claims:
 
@@ -301,7 +309,7 @@ Checked claims:
   list per transaction and every input of every non-coinbase transaction
   passes the judgment with that transaction's coin list.
 
-Why it matters: the block fold (#37) needs the script requirement as a
+Why it matters: the block rule `BlockConnects` needs the script requirement as a
 `Rule` it can carry with the order and conjunction laws of the others; this
 fixes its form and the pairing of transactions with coin lists.
 
@@ -343,9 +351,9 @@ Checked claims:
 Why it matters: the script rule can now be stated over (UTXO set, block),
 which the [script layer](../Script/README.md#the-script-rule-of-a-block)
 does with `connectBlockScriptsUtxoRule`, instead of over coin lists supplied
-from outside.
-fixes its form and the pairing of transactions with coin lists. The coin
-lists themselves, derived from the UTXO fold, remain to be done (issue #22).
+from outside. The composed rule `BlockConnects` reads the lists of the same
+computation over Core's action, `UtxoSet.blockSpentCoinsCore?`
+(`BlockCoreView.lean`).
 
 ## Chain parameters
 
@@ -386,8 +394,9 @@ from is tied by proof to the hash every node agrees on.
 `Preferred work valid candidates chain` holds when the chain is a valid
 candidate and no valid candidate has more work. It is parametric in the
 chain type, the work function and the validity predicate.
-`HeaderChain/ForkChoice.lean` instantiates it with header chains; full block
-validity can take the place of header validity later. Core's tie breaks
+`HeaderChain/ForkChoice.lean` instantiates it with header chains, and
+`PreferredBlockChain` in `ValidChain.lean` with block chains under full block
+validity. Core's tie breaks
 (`nSequenceId`, the order blocks were received, then pointer order) are
 local, as are `nMinimumChainWork`, `assumevalid`, checkpoints,
 `invalidateblock` and `preciousblock`.
@@ -790,8 +799,12 @@ failing when a coin is missing.
 The supply bound is stated over `BlockSupplyPremises`, which collects the
 facts it reads from several rules (coin lists exist, only the first
 transaction is coinbase-shaped, spent outpoints are distinct within each
-transaction, inputs cover outputs, the coinbase amount rule), because the
-composed block rule does not exist yet.
+transaction, inputs cover outputs, the coinbase amount rule), over the
+tree's fold `UtxoSet.applyTxs`. The composed block rule threads Core's fold
+instead; its version of the premises is `BlockSupplyPremisesCore`
+(`BlockCoreView.lean`), which `BlockConnects.supplyPremises` supplies, and
+the bound over valid chains is `ValidChain.totalValue_mainnet_lt_maxMoney`
+([Connecting a block](#connecting-a-block)).
 
 Checked claims:
 
@@ -962,8 +975,11 @@ block-level rules.
 ## Core's block fold without unspendable outputs
 
 `BlockUnspendable.lean` folds `UtxoSet.applyCore` over a block
-(`UtxoSet.applyTxsCore`) and shows that the coins it leaves out never
-change a verdict that also runs the scripts.
+(`UtxoSet.applyTxsCore`) and relates it to the tree's fold. The two sets
+stay related only when every transaction's created outpoints are fresh:
+where BIP30 is skipped, an unspendable output recreating an unspent
+outpoint (a repeated txid) leaves the old coin in Core's set and replaces
+it in the tree's.
 
 Checked claims:
 
@@ -974,14 +990,61 @@ Checked claims:
 - `spentCoins?_filteredOf`: when the tree's set finds a transaction's coins,
   Core's set finds the same coins, or `scriptCheck` rejects an input with
   those coins under every flag set.
+- `UtxoSet.filteredOf_self_iff`, `UtxoSet.FilteredOf.self_applyCore`,
+  `UtxoSet.FilteredOf.self_applyTxsCore`: a set holding only spendable coins
+  keeps holding only spendable coins under Core's action, with no freshness
+  hypothesis.
 
 Tests: `Tests/Unspendable.lean` transcribes the unspendable cases of Core's
 `coins_tests.cpp` simulation, checks the `IsUnspendable` boundaries, and
 runs a block that spends an `OP_RETURN` output.
 
-Why it matters: where Core rejects a block for spending an output it never
-added (`bad-txns-inputs-missingorspent`), the tree's rules reject the same
-block in the script rule, so the two sets give the same block verdicts.
+Why it matters: the tree's fold inserts every output and Core's does not,
+so the composed block rule has to say which one it reads; these theorems
+say exactly where the two agree.
+
+## Core's running view inside a block
+
+`BlockCoreView.lean` computes the coins each transaction of a block spends
+from Core's running view: `UtxoSet.blockSpentCoinsCore?` threads
+`UtxoSet.applyCore` through the block, as `ConnectBlock` calls
+`UpdateCoins` after each transaction ([Bitcoin Core v28.0, `validation.cpp`
+line
+2679](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2679)).
+Beside it are the input checks against the same view
+(`BlockInputsValidCore`) and the supply bound under Core's fold
+(`BlockSupplyPremisesCore`). `BlockConnects` reads these, so its in-block
+set is Core's by definition; the existing computations over the tree's
+fold are unchanged.
+
+Checked claims:
+
+- `UtxoSet.blockSpentCoinsCore?_eq_some_iff`: the coin list of transaction
+  `i` is its lookup in the set after the first `i` transactions under
+  `UtxoSet.applyTxsCore`.
+- `spentCoinsAligned_of_blockSpentCoinsCore?`: the lists are aligned with
+  the transactions.
+- `UtxoSet.checkBlockInputsCore_iff`, `BlockInputsValidCore.valueOut_le`:
+  the checker decides the input fold against Core's view, which gives the
+  cover premise of the supply bound.
+- `UtxoSet.totalValue_applyCore_le`,
+  `UtxoSet.totalValue_applyTxsCore_le_of_supplyPremisesCore`: under Core's
+  fold, a block satisfying the premises raises the set's total value by at
+  most its subsidy.
+- `UtxoSet.FilteredOf.blockSpentCoins?_of_core`,
+  `UtxoSet.FilteredOf.blockSpentCoinsCore?_of_spendable`: in related sets,
+  with fresh created outpoints, Core's lists, when they exist, are the
+  tree's lists, and the tree's lists, when all their coins are spendable,
+  are Core's.
+
+Tests: `Tests/ConnectBlock.lean` connects a block in which an `OP_RETURN`
+output recreates an unspent outpoint with BIP30 skipped and a later
+transaction spends that outpoint: the block connects, as in Core, while the
+script rule over the tree's set rejects it.
+
+Why it matters: the composed block rule reads the view Core reads, so the
+recreated-outpoint case is not a difference from Core, and the supply bound
+holds for the states `BlockConnects` produces.
 
 ## Connecting a block
 
@@ -994,41 +1057,65 @@ header with an empty coin set: Core never connects the genesis block
 ([`validation.cpp` lines
 2451–2455](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2451-L2455)).
 `BlockConnects pow params s b` has one field per rule group, each an
-existing rule at the state's height, headers and coin set: the header rule
+existing rule at the state's height, headers and coin set, the coin-reading
+rules over Core's running view inside the block (`BlockCoreView.lean`): the header rule
 (`AcceptBlockHeader`), the stateless rule (`CheckBlock` and the witness and
 weight checks), BIP34, absolute lock time with the BIP113 cutoff, BIP30 by
 Core's schedule, the `CheckTxInputs` checks, the accumulated fee, BIP68, the
 signature-operation cost and the scripts under the flags
 `GetBlockScriptFlags` derives from the height and hash, and the coinbase
 amount. `connectBlock` runs them in that order, computing the coin lists
-once. `ValidChain` folds `BlockConnects` from the genesis state, and
-`PreferredBlockChain` is `Preferred` with block-chain validity.
+once, and reports the first that fails. `ValidChain` folds `BlockConnects`
+from the genesis state, and `PreferredBlockChain` is `Preferred` with
+block-chain validity.
 
-The module header of `ConnectBlock.lean` maps each of the 44 checks of the
-block-acceptance inventory to the field that covers it, or says why none
-does: the block-index cache, checkpoints, the node clock (`time-too-new`),
-`too-little-chainwork`, assumevalid, undo data and the chain-activation
-commands are local; BIP94 and the signet signature are off on mainnet;
-version bits are read by no v28.0 mainnet rule. Two differences from Core
-remain: inside a block the rules thread the tree's set, so a spend of an
-unspendable output created earlier in the same block fails in the script
-rule rather than as a missing input; and where BIP30 is skipped, a
-non-coinbase transaction recreating an unspent outpoint makes Core throw,
-while the successor state replaces the coin (it needs a repeated txid).
+The module header of `ConnectBlock.lean` maps each check Core v28.0 makes
+on mainnet in `AcceptBlockHeader`, `CheckBlock`, `ContextualCheckBlock`,
+`ConnectBlock` and chain selection, 44 rows, to the field that covers it,
+or says why none does: the block-index cache, checkpoints,
+`too-little-chainwork`, undo data and the chain-activation commands are
+local; BIP94 and the signet signature are off on mainnet; version bits are
+read by no v28.0 mainnet rule. Three differences from Core remain. Where
+BIP30 is skipped, a non-coinbase transaction recreating an unspent
+outpoint with a spendable output makes Core throw, while the successor
+state replaces the coin (it needs a repeated txid). `time-too-new` reads
+the node clock and is not checked. Assumevalid makes a default Core node
+skip scripts deep below the assumevalid block; `scripts` always runs.
+
+The `iff` theorems relate the executable checker `connectBlock` to
+`BlockConnects`; agreement of `BlockConnects` with Core is by transcription,
+with a source citation per conjunct, and by tests. Real mainnet blocks are
+folded through height 4,032 by default (14,131 with
+`BTCLEAN_FULL_MAINNET_FOLD`). The soft-fork-era rules are exercised on real
+blocks one rule at a time, outside a chain state (blocks 481,824 and
+769,436), and together only on the synthetic chain of
+`Tests/ConnectBlock.lean`.
 
 Checked claims:
 
 - `connectBlock_eq_some_iff`: `connectBlock pow params s b = some s'`
   exactly when `BlockConnects pow params s b` and `s'` is
   `s.successor b`.
-- `connectBlock_eq_none_iff`, `connectBlockVerdict_eq_error`: the function
-  fails exactly when the block does not connect, and the reported name is a
-  rule that fails.
+- `connectBlock_eq_none_iff`, `connectBlockVerdict_eq_error`,
+  `connectBlockVerdict_eq_error_first`: the function fails exactly when the
+  block does not connect, and the reported name is the first rule that
+  fails.
 - `blockConnectsRule_holds_iff`: the bundled rule is `BlockConnects`.
 - `BlockConnects.spentCoins_spendable`: in a block that connects, every
   spent coin has a spendable scriptPubKey.
-- `BlockConnects.supplyPremises`: a block that connects satisfies the
-  premises of the supply bound.
+- `BlockConnects.supplyPremises`, `BlockConnects.totalValue_successor_le`:
+  a block that connects satisfies the premises of the supply bound under
+  Core's fold and raises the coin set's value by at most its subsidy.
+- `BlockConnects.blockSpentCoins?_eq_core`: for a block that connects onto
+  a set without unspendable coins, with fresh created outpoints, the tree's
+  coin lists are the ones the rules read.
+- `ChainState.filteredOf_genesis`, `ChainState.filteredOf_successor`,
+  `ChainState.filteredOf_successors`: no state reached from the genesis
+  state holds an unspendable coin.
+- `BlocksConnect.totalValue_successors_le`,
+  `ValidChain.totalValue_mainnet_lt_maxMoney`: after any valid mainnet
+  block chain, the coin set is worth at most 2,099,999,997,690,000
+  satoshis, below `maxMoney`.
 - `connectBlocks_eq_some_iff`, `checkValidChain_iff`: the fold of
   `connectBlock` and the chain checker decide `BlocksConnect` and
   `ValidChain`.
@@ -1045,8 +1132,11 @@ Tests: `Tests/MainnetFold.lean` (under `lake test`) folds `connectBlock`
 over mainnet genesis through block 4,032 from btcd's pinned test-data file,
 or through block 14,131 with `BTCLEAN_FULL_MAINNET_FOLD` set, and at block
 170 checks seven mutations of the block or the state against the rule they
-must fail. `Tests/ConnectBlock.lean` builds a synthetic chain with every
-rule active from the first blocks and checks one mutation per rule group.
+must fail. A mutated header misses mainnet proof of work, so those cases
+cannot isolate a header rule. `Tests/ConnectBlock.lean` builds a synthetic
+chain with every rule active from the first blocks and an easy proof-of-work
+limit, and checks one mutation per rule group, including a header time below
+the median time past, and the recreated-outpoint block.
 
 Why it matters: this is the statement the fork-choice stack needs. A chain
 is valid exactly when every block passes every rule Core enforces, the

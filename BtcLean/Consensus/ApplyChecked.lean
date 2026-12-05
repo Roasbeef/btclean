@@ -10,14 +10,17 @@ import BtcLean.Consensus.TxContextual
   premise. In particular, the transaction-local stripped-size premise implies
   the output-count bound that keeps `UInt32` output indices injective.
 
-  Fees are not spec objects (#37): the conservation statement is the
-  accounting identity itself, and "the total drops by exactly the fee" is
-  its English reading, not a definition in the model.
+  The conservation statement here is the accounting identity itself, and
+  "the total drops by exactly the fee" is its English reading. The fee as a
+  value is defined at the block level (`txFee`, `blockFees`,
+  `Consensus/BlockReward.lean`).
 
-  `applyChecked` is the internal non-coinbase transaction step that the block fold
-  in #37 will iterate: check its local and contextual premises, then act on
-  success. It is not a root consensus interface; only the complete block fold,
-  coinbase epilogue, and block-wide premises establish a valid extension. A
+  `applyChecked` is an internal non-coinbase transaction step: check its
+  local and contextual premises, then act on success. The composed block
+  rule `BlockConnects` (`Consensus/ConnectBlock.lean`) does not iterate it;
+  `blockInputsValid_of_foldlM_applyChecked` (`Consensus/BlockInputs.lean`)
+  relates a fold of it to the block's input checks. It is not a root
+  consensus interface; only `BlockConnects` establishes a valid extension. A
   convenience in `Consensus/`, never structure in `Chainstate/`, it stamps the
   provenance a non-coinbase transaction earns — created at the admitting height,
   not in coinbase position.
@@ -67,7 +70,7 @@ theorem UtxoSet.totalValue_apply_of_admissible {scriptOk : ScriptCheck}
 
 /-- A premise-passing transaction never increases the total value the set
 holds: the total drops by exactly the value the inputs carry beyond the
-outputs — the fee, in English; fees are not spec objects (#37). -/
+outputs — the fee, in English (`txFee` in `Consensus/BlockReward.lean`). -/
 theorem UtxoSet.totalValue_apply_le_of_admissible {scriptOk : ScriptCheck}
     {utxos : UtxoSet} {clock : LockTimeClock} {ctx : TxContext}
     {provenance : Provenance} {tx : Tx} (hwf : tx.WellFormed)
@@ -79,8 +82,8 @@ theorem UtxoSet.totalValue_apply_le_of_admissible {scriptOk : ScriptCheck}
   omega
 
 /-- Run the premises for one non-coinbase transaction step, then act: `some` of the
-guard-free application on success, `none` on any premise failure. This is the
-internal step of #37's block fold, not a standalone consensus verdict. It
+guard-free application on success, `none` on any premise failure. This is an
+internal transaction step, not a standalone consensus verdict. It
 stamps the provenance a non-coinbase transaction earns — created at the admitting
 height, not in coinbase position. -/
 def UtxoSet.applyChecked (scriptOk : ScriptCheck) (utxos : UtxoSet)

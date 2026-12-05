@@ -16,7 +16,8 @@
 namespace BtcLean
 
 /-- Which named time in `TxContext` measures an absolute transaction lock.
-The height-indexed ruleset in #38 chooses between these cases. -/
+The block rule `blockFinalityRule` (`Consensus/BlockFinality.lean`) chooses
+between these cases by height. -/
 inductive LockTimeClock where
   /-- Pre-BIP113 absolute time locks use the admitting block's header time. -/
   | blockTime

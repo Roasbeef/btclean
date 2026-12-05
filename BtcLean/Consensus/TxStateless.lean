@@ -11,7 +11,8 @@ import BtcLean.Consensus.Limits
   specialized to non-coinbase transactions. Core identifies a coinbase by
   [its single null-prevout input](https://github.com/bitcoin/bitcoin/blob/fc6923cec5b440b611700f6629d8c6a61c6f11bd/src/primitives/transaction.h#L341-L344).
   [Block rules](https://github.com/bitcoin/bitcoin/blob/fc6923cec5b440b611700f6629d8c6a61c6f11bd/src/validation.cpp#L3958-L3963)
-  require it to be first and prohibit additional coinbases; those checks remain #37.
+  require it to be first and prohibit additional coinbases; the block rule
+  `blockStatelessRule` (`Consensus/BlockCheck.lean`) checks that.
   Here its null prevout simply fails `Tx.AllInputOutpointsNeNull`. Passing these premises is
   not a standalone consensus verdict; block-extension validity composes them
   with contextual and block-wide premises.

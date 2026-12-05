@@ -3,9 +3,8 @@ import BtcLean.Chainstate.Coin
 /-!
   # The script-validity parameter
 
-  The consensus layer does not execute scripts — tokenization and execution
-  are a later layer — so the transaction rules take script validity as a
-  parameter: a judgment that decides, for one input of a spending
+  The transaction rules do not execute scripts themselves; they take script
+  validity as a parameter: a judgment that decides, for one input of a spending
   transaction, whether its unlocking data satisfies the spent output's
   script.
 
@@ -22,10 +21,11 @@ import BtcLean.Chainstate.Coin
   combinators, with the `Tx` argument last so widening is argument-prepending,
   never reshuffling.
 
-  This module ships the type and the combinators only; no formal script
-  judgment exists yet. A zipper or other focus-by-construction interface is
-  therefore deliberately deferred until the script model can determine the
-  interface it actually needs. For the present indexed parameter,
+  This module ships the type and the combinators only. The script layer in
+  `BtcLean/Script/` supplies Core's judgment, `Script.scriptCheck`, which the
+  block script rule uses under each block's flags
+  (`Script.connectBlockScriptsRule`, `Script/Spend/Block.lean`). For the
+  indexed parameter,
   `Tx.spentCoins_aligned` proves that the coin at each checked index is the
   lookup of the corresponding input's outpoint.
 -/

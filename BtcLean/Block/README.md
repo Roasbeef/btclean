@@ -136,7 +136,8 @@ parse.
 
 `BlockHeader.hash` — the double-SHA-256 of a header's 80-byte encoding, the
 same digest `prevBlockHash` links commit to and a proof-of-work target is
-checked against (the target check itself is a later leaf). Promoted from the
+checked against (the target check is `PowParams.checkProofOfWork` in
+`Consensus/Pow/CheckProofOfWork.lean`). Promoted from the
 ad hoc expression the fixture tests computed inline, the same move `Tx.txid`
 made for transactions.
 

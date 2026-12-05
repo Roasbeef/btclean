@@ -7,7 +7,10 @@ import BtcLean.Consensus.LockTimeClock
   median-time-past. This is
   evaluation context, never activation — the contextual rules read these
   values to decide *this* transaction *here*; "which rules are in force at
-  this height" is the ruleset mapping's business (#38).
+  this height" is decided by height in `ChainParams` and
+  `ScriptFlagParams` (`Consensus/ChainParams.lean`,
+  `Consensus/Activation/ScriptFlags.lean`) and composed in `BlockConnects`
+  (`Consensus/ConnectBlock.lean`).
 
   Both clocks BIP113 chose between remain present and named here; which one
   measures an absolute lock is `LockTimeClock`'s business

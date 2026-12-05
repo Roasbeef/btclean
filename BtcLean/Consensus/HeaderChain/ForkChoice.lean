@@ -10,9 +10,10 @@ import BtcLean.Consensus.HeaderChain.Valid
 
   This is fork choice over header validity only. Core's `FindMostWorkChain`
   also skips a candidate whose blocks are missing or any of whose ancestors
-  failed full block validation; once a full block validity predicate exists
-  it takes the place of `ValidHeaderChain` in `Preferred`, and the generic
-  theorems of `Consensus/ForkChoice.lean` carry over unchanged.
+  failed full block validation. `PreferredBlockChain`
+  (`Consensus/ValidChain.lean`) is fork choice over full block validity:
+  `ValidChain` takes the place of `ValidHeaderChain` in `Preferred`, and the
+  generic theorems of `Consensus/ForkChoice.lean` carry over unchanged.
 
   Core compares the wrapped 256-bit `nChainWork`. Below `2 ^ 256` the wrapped
   and unbounded values are equal (`coreChainWork_eq_chainWork_of_lt`), so the
