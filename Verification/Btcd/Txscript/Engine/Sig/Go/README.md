@@ -23,8 +23,21 @@ handler refinements.
 | `RefinesCheckSigWitnessV0.lean` | `OP_CHECKSIG`, `OP_CHECKSIGVERIFY` in witness v0 scripts. |
 | `Audit.lean` | Axiom audit. |
 
+Every `SigHandlerRefines` theorem below takes its state precondition
+together with the step link (`LinkedPre I S pre op`): the extras' signature
+calls `S.ops F.extra` answer the context's checker on the queries the
+rule's opcode `op` asks in the state (`SigRep.StepLink`, a `SigLinkOn` on
+`executeQueries ctx op s`). `SigRep` does not state a checker link, since
+an extras state is fixed for a whole script and cannot name the step; the
+caller discharges the step link, and the concrete extras do so for every
+step (`Setup.stepLink_of_checker`, from `sigLink_ofSpend`).
+
 Checked claims:
 
+* `SigHandlerRefines.of_sigLink`: a handler triple under `LinkedPre` holds
+  under the plain precondition when the signature calls of every extras
+  state answer every represented checker on every query (`SigLink`), the
+  form the triples had when `SigRep` stated that link.
 * `wpCheckHashTypeEncoding`, `wpCheckPubKeyEncoding`, `wpCheckSignatureEncoding`:
   each check returns its transcription's outcome (`ScriptErrRel`).
 * `wpSubScript`, `wpTallysigOp`.

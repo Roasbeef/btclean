@@ -174,6 +174,13 @@ no build was run for this documentation change.
   theorems against the Go source in the legacy, witness v0 and tapscript
   modes (`OP_CHECKSIG(VERIFY)`, `OP_CHECKSIGADD`,
   `OP_CHECKMULTISIG(VERIFY)`; [Go triples](Txscript/Engine/Sig/Go/README.md)).
+  Each handler triple takes the same link on the queries of the step it
+  runs (`LinkedPre`, `SigRep.StepLink`), not on every query: the extras
+  interface `SigRep` is fixed for a whole script and states no link. The
+  engine loop discharges it at every step from `sigLink_ofSpend`
+  (`Setup.stepLink_of_checker`), so the top-level theorems take no
+  checker-link hypothesis; `SigHandlerRefines.of_sigLink` recovers the
+  earlier statement from a link on every query.
   With MINIMALDATA on, the numeric, `OP_PICK`/`OP_ROLL`, lock-time,
   multisig and `OP_CHECKSIGADD` handlers have accept-only theorems
   (`HandlerRefinesStrict`: a nil error comes with the rule's result, and a

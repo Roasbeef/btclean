@@ -63,7 +63,13 @@ Checked claims:
 * `lockTimeRep sc`, `sigRep sc`, `hashCacheRep sc`, `tapSigRep sc`: the four
   engine-extras interfaces hold of the concrete extras, for every spend and
   resolution of the previous outputs; `lockLink_of_checker` and
-  `sigViewLink_of_checker` are the link fields.
+  `sigViewOps_of_checker` are the link and signature-calls fields.
+* `stepLink_of_checker`: the signature calls of the concrete extras
+  (`sigOpsOf sc st`, the Lean instantiation for the spend) answer the
+  represented checker on the queries of every opcode in every state, the
+  step link the signature handler triples take; it is derived from
+  `sigLink_ofSpend`, given that with a taproot context the extras carry a
+  tapleaf hash (`leaf_of_own`).
 * `prevOutEntries_eq_allPrevOuts`: agreeing entries, one per spent output
   and all resolved, are `allPrevOuts` of the spent outputs;
   `prevOutEntry_of_resolved`: a resolved agreeing entry holds its input's

@@ -22,7 +22,7 @@ triples that show the Go handlers return the models are in [`Go/`](Go/README.md)
 | `CheckSig.lean` | `OP_CHECKSIG(VERIFY)`. |
 | `MultiSig.lean`, `ParsedSigInfo.lean` | `OP_CHECKMULTISIG(VERIFY)`. |
 | `CheckSigAdd.lean` | `OP_CHECKSIGADD`. |
-| `SigRep.lean` | `SigRep`: what the engine extras must expose for the triples, including that resolved previous-output entries are the spent outputs (`view_agree`). |
+| `SigRep.lean` | `SigRep`: what the engine extras must expose for the triples, including their signature calls (`ops`, `view_ops`) and that resolved previous-output entries are the spent outputs (`view_agree`); `SigRep.StepLink`, the checker link on one step's queries. |
 | `Audit.lean` | Axiom audit. |
 
 Checked claims:
@@ -46,6 +46,11 @@ Checked claims:
   give the same result under two checkers that agree on the opcode's
   queries (from `execute_congr`). Each verdict theorem is proved under
   `SigLink` and restated under `SigLinkOn` with these three.
+* `SigRep.stepLink_of_sigLink`: the link on every query is the step link
+  `SigRep.StepLink` (the link on the queries of one opcode in one state)
+  of every step. The signature handler triples take the step link as a
+  precondition (`LinkedPre`), since `SigRep` describes an extras state
+  that is fixed before the step is known.
 * `sigLink_ofSpend`: `SigLink` holds for the Lean instantiation and the Lean
   transaction checker of the same spend, under every signature version (its
   Schnorr clause compares whether the rule's check succeeds, not the error

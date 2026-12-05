@@ -124,12 +124,18 @@ instantiation must provide:
   annex and tapleaf hash; the `scripts` field lent out in full with a wand
   that closes the extras (the engine assigns it between scripts); the
   represented transaction, spent outputs and previous-output entries
-  (`ownMsgTx`, `ownPrevOuts` of `Sighash/Repr.lean`); and the statement,
-  read off the ownership, that `X.checker` is answered under the mode's
-  signature version by the Lean transaction checker of one spend
-  (`SigLink`), which the handler triples restrict to the opcode's queries
-  (`SigLink.on`, `SigLinkOn`) for the verdict theorems. It states no
-  triple.
+  (`ownMsgTx`, `ownPrevOuts` of `Sighash/Repr.lean`); and the fork's
+  signature calls `ops st`, with the statement, read off the ownership,
+  that they are the Lean instantiation `SigOps.ofSpend` of the represented
+  spend (`SigViewOps`). It states no triple and no checker link: an extras
+  state is fixed for a whole script and cannot name the step being run.
+  The link is a precondition of each signature handler triple, on the
+  queries of the step it runs (`LinkedPre`, `SigRep.StepLink`: `SigLinkOn
+  (S.ops st) ctx.checker ctx.sigVersion (executeQueries ctx op s)`). The
+  concrete extras discharge it for every step from `sigLink_ofSpend`
+  (`Setup.stepLink_of_checker`), and a link on every query discharges it
+  for every step (`SigRep.stepLink_of_sigLink`,
+  `Sig.SigHandlerRefines.of_sigLink`).
 
 `Setup/` instantiates `ExtrasRep`, `LockTimeRep`, `SigRep` and the two
 hash-cache views over the real `Engine` struct (`Setup/README.md`).
