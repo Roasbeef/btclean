@@ -1,5 +1,6 @@
 import BtcLean.Crypto.Secp256k1.Bytes
 import BtcLean.Crypto.Secp256k1.Point
+import BtcLean.Crypto.Secp256k1.Jacobian
 /-!
   # secp256k1 public-key parsing
 
@@ -27,6 +28,11 @@ import BtcLean.Crypto.Secp256k1.Point
   therefore needs nothing about `p`; *completeness* — that every `x` with a
   square root lifts, and so that compressed encodings round-trip — rests on
   `p` being prime and is an open obligation.
+
+  This module imports `Secp256k1.Jacobian` so that compiled code in every
+  module that checks a signature with these keys (`Ecdsa`, `Schnorr`, the
+  Taproot tweak) runs `Point.smul` in Jacobian coordinates, through the
+  `csimp` lemma `Point.smul_eq_smulFast`.
 
   Checked claims:
   - `liftXWithParity_onCurve`, `liftX_onCurve`: a lifted point is on the curve.

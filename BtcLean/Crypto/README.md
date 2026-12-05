@@ -188,6 +188,38 @@ structures use them (in `Verification/Btcd/Txscript/Crypto/Secp/`):
 ([issue 21](https://github.com/Roasbeef/btclean/issues/21)).
 [Primality](Secp256k1/Primality.lean) · [Field bridge](Secp256k1/FieldBridge.lean) · [Weierstrass bridge](Secp256k1/Weierstrass.lean) · [Group law](Secp256k1/GroupLaw.lean) · [Order of G](Secp256k1/Order.lean) · [Cofactor](Secp256k1/Cofactor.lean)
 
+## Faster field inverse and scalar multiplication
+
+Signature checks were most of the time of the mainnet fold. Two `csimp`
+lemmas replace the specification's slow functions in compiled code with
+faster ones proved equal to them; the definitions and every proof about
+them are unchanged. `FieldInv.lean` computes the field inverse by the
+extended Euclidean algorithm instead of Fermat's exponentiation.
+`Jacobian.lean` computes scalar multiplication in Jacobian coordinates,
+which need one inverse per multiplication instead of one per doubling or
+addition.
+
+Checked claims:
+
+- `Field.invLoop_spec`, `Field.inv_eq_invEuclid`: the Euclidean loop keeps
+  `x * s = r` for its remainders, and the Euclidean inverse equals
+  `Field.inv` on every input.
+- `JacobianPoint.toAffine_double`, `JacobianPoint.toAffine_addAffine`,
+  `JacobianPoint.toAffine_addPoint`: Jacobian doubling and mixed addition
+  map to affine `Point.double` and `Point.add` on reduced coordinates.
+- `JacobianPoint.reduced_smul`, `JacobianPoint.toAffine_smul`: Jacobian
+  scalar multiplication keeps coordinates reduced and maps to
+  `Point.smul`.
+- `Point.smul_eq_smulFast`: `Point.smul` equals the function that uses the
+  Jacobian path on reduced points.
+
+One scalar multiplication fell from about 74 ms to about 2 ms.
+
+Why it matters: the fold over all 14,131 mainnet blocks in
+`Tests/MainnetFold.lean` now runs by default, and the speed comes with no
+new trusted code.
+[Field inverse](Secp256k1/FieldInv.lean) · [Jacobian](Secp256k1/Jacobian.lean)
+
 ## ECDSA verification and DER signature parsing
 
 Legacy and SegWit v0 signatures are ECDSA over secp256k1, encoded in DER.

@@ -1534,6 +1534,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.FastChainState.toChainState_genesis
 #assert_axioms BtcLean.Secp256k1.Field.invLoop_spec
 #assert_axioms BtcLean.Secp256k1.Field.inv_eq_invEuclid
+#assert_axioms BtcLean.Secp256k1.JacobianPoint.toAffine_double
+#assert_axioms BtcLean.Secp256k1.JacobianPoint.toAffine_addAffine
+#assert_axioms BtcLean.Secp256k1.JacobianPoint.toAffine_addPoint
+#assert_axioms BtcLean.Secp256k1.JacobianPoint.reduced_smul
+#assert_axioms BtcLean.Secp256k1.JacobianPoint.toAffine_smul
+#assert_axioms BtcLean.Secp256k1.Point.smul_eq_smulFast
 
 /-! ## Consensus: repeated txids (issue 27) -/
 

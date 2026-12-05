@@ -19,6 +19,7 @@ import BtcLean.Crypto.Secp256k1.Lucas
 import BtcLean.Crypto.Secp256k1.Primality
 import BtcLean.Crypto.Secp256k1.FieldBridge
 import BtcLean.Crypto.Secp256k1.FieldInv
+import BtcLean.Crypto.Secp256k1.Jacobian
 import BtcLean.Crypto.Secp256k1.Weierstrass
 import BtcLean.Crypto.Secp256k1.GroupLaw
 import BtcLean.Crypto.Secp256k1.Order
