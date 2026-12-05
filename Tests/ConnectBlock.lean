@@ -21,9 +21,17 @@ import BtcLean.Consensus.ValidChain
   scripts, and the coinbase amount. The mainnet rules that the early mainnet
   blocks of `Tests/MainnetFold.lean` do not reach are all exercised here.
 
+  The header cases include a time below the median time past. The mutated
+  header still meets the easy proof-of-work target, which the test checks,
+  so that case isolates the median-time-past rule, which the mainnet fold
+  cannot.
+
   The cases with a fabricated state (the fee, signature-operation and script
-  cases) insert coins directly into the coin set; they test the rule, not
-  the reachability of the state.
+  cases, and the last section) insert coins directly into the coin set; they
+  test the rule, not the reachability of the state. The last section
+  connects a block in which an `OP_RETURN` output recreates an unspent
+  outpoint where BIP30 is skipped, and a later transaction spends that
+  outpoint: Core keeps the old coin, and so does `BlockConnects`.
 -/
 
 namespace Tests.ConnectBlock
@@ -172,9 +180,10 @@ def withCoin (s : ChainState) (o : OutPoint) (value : UInt64) (bytes : List UInt
 
 -- Header: the previous-block hash is not the tip's.
 #guard verdict { good with header := { good.header with prevBlockHash := 0 } } == "header"
--- Header: the time is below the median time past. Only the time changes; the
--- test proof-of-work limit is met by the changed header's hash too, so the
--- median-time-past rule is the part of the header rule that fails.
+-- Header: the time is below the median time past. Only the time changes, and
+-- the changed header's hash still meets the easy proof-of-work target (the
+-- second guard), so the median-time-past rule is the part of the header rule
+-- that fails.
 #guard verdict { good with header := { good.header with time := 0 } } == "header"
 #guard testPow.proofOfWorkRule.check
   { good.header with time := 0 }

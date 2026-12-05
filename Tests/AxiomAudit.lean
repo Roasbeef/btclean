@@ -1472,6 +1472,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.connectBlock_eq_some_iff
 #assert_axioms BtcLean.Consensus.connectBlock_eq_none_iff
 #assert_axioms BtcLean.Consensus.connectBlockVerdict_eq_error
+#assert_axioms BtcLean.Consensus.connectBlockVerdict_eq_error_first
 #assert_axioms BtcLean.Consensus.BlockConnects.spentCoins_spendable
 #assert_axioms BtcLean.Consensus.BlockConnects.supplyPremises
 #assert_axioms BtcLean.Consensus.BlockConnects.totalValue_successor_le

@@ -27,7 +27,8 @@ import BtcLean.Script.Spend.Unspendable
   `connectBlock pow params s b` returns `some (s.successor b)` exactly when
   `BlockConnects` holds (`connectBlock_eq_some_iff`). It runs the rules of
   `blockConnectsRules` in order and stops at the first that fails;
-  `connectBlockVerdict` returns that rule's name instead of `none`. The
+  `connectBlockVerdict` returns that rule's name instead of `none`
+  (`connectBlockVerdict_eq_error_first`). The
   order follows Core's (header, `CheckBlock`, `ContextualCheckBlock`, then
   `ConnectBlock`), but Core interleaves its per-transaction checks inside
   one loop, so for a block that breaks two rules the name reported here can
@@ -48,24 +49,42 @@ import BtcLean.Script.Spend.Unspendable
 
   ## The coin set inside the block
 
-  The rules over (UTXO set, block) thread the set through the block's
-  transactions with the tree's uniform action `UtxoSet.apply`, which also
-  inserts outputs whose scriptPubKey is unspendable; Core's running view
-  does not. Starting from Core's set `s.utxos`, the two running sets differ
-  only at outputs with an unspendable scriptPubKey created earlier in the
-  same block. A transaction spending such an output fails in Core with
-  `bad-txns-inputs-missingorspent`; here its coin is found, and the script
-  rule fails it instead, since a spend of an unspendable scriptPubKey fails
-  `scriptCheck` under every flag set (`scriptCheck_of_isUnspendable`).
-  `BlockConnects.spentCoins_spendable` states the consequence: in a block
-  that connects, every coin a transaction spends has a spendable
-  scriptPubKey. The successor's coin set is built with Core's action
-  `UtxoSet.applyTxsCore`, so the set the next block sees is Core's.
+  The rules that read the coins a transaction spends read them from Core's
+  running view: the set before the block with the transactions before it
+  applied by Core's action `UtxoSet.applyCore`, computed by
+  `UtxoSet.blockSpentCoinsCore?` (`Consensus/BlockCoreView.lean`). The input
+  checks read the same view (`BlockInputsValidCore`), and the successor's
+  coin set is the same fold over the whole block (`UtxoSet.applyTxsCore`).
+  So the in-block set is Core's by definition. A spend of an unspendable
+  output created earlier in the same block finds no coin and fails the
+  input checks, as in Core (`bad-txns-inputs-missingorspent`). Where BIP30
+  is skipped and an unspendable output recreates an unspent outpoint (a
+  repeated txid), Core's `AddCoin` returns before its overwrite test
+  (`src/coins.cpp:72`, before `:80-82`) and keeps the old coin, and so does
+  `applyCore`; a later spend of that outpoint in the same block reads the
+  old coin in both.
+
+  The rules over (UTXO set, block) of the modules below, such as
+  `blockFeesUtxoRule` and `Script.connectBlockScriptsUtxoRule`, thread the
+  tree's uniform action `UtxoSet.apply` instead, which also inserts
+  unspendable outputs. `BlockConnects.blockSpentCoins?_eq_core` relates the
+  two: for a block that connects onto a set holding no unspendable coin
+  (which every state reached from `ChainState.genesis` is,
+  `ChainState.filteredOf_successors`), when every transaction creates no
+  outpoint the tree's running set holds after its spends, the tree's
+  computation gives the same coin lists. The excluded case is the recreated
+  outpoint above, where the tree's set holds the unspendable output and its
+  script rule rejects the later spend. `BlockConnects.spentCoins_spendable`
+  states that in a block that connects every coin a transaction spends has
+  a spendable scriptPubKey.
 
   ## Coverage of the acceptance checks
 
-  The 44 entries of the block-acceptance inventory (Core v28.0, mainnet),
-  with the conjunct of `BlockConnects` that covers each, or why none does.
+  The table lists the checks Bitcoin Core v28.0 makes on mainnet when it
+  accepts a block: those of `AcceptBlockHeader`, `CheckBlock`,
+  `ContextualCheckBlock` and `ConnectBlock`, and of chain selection
+  (`src/validation.cpp`), 44 rows in all, with the conjunct of
+  `BlockConnects` that covers each, or why none does.
 
   | # | Core check | Covered by |
   |---|---|---|
@@ -126,12 +145,41 @@ import BtcLean.Script.Spend.Unspendable
 
   * Row 34: where BIP30 is not checked (on the chain through `BIP34Hash`,
     below 1,983,702), a non-coinbase transaction recreating an unspent
-    outpoint makes Core's `AddCoin` throw, so Core stops instead of
-    rejecting; here the coin is replaced. It needs a repeated txid
-    (`overwrite_source`, `Consensus/Bip30.lean`).
+    outpoint with a spendable output makes Core's `AddCoin` throw, so Core
+    stops instead of rejecting; here the coin is replaced. It needs a
+    repeated txid (`overwrite_source`, `Consensus/Bip30.lean`). The same
+    recreation with an unspendable output is not a difference: Core and
+    `applyCore` both keep the old coin.
+  * Row 9: `time-too-new` (`validation.cpp:4199-4200`) reads the node's
+    clock, so `BlockConnects` does not check it: a block whose time is more
+    than two hours past the validating node's clock connects here, while
+    Core rejects it until its clock catches up. `futureTimeRule` states the
+    check separately.
+  * Row 27: by default Core skips `CheckInputScripts` for a block that is an
+    ancestor of the assumevalid block and of the best header, when the best
+    header has the minimum chain work and lies more than two weeks of
+    equivalent work above the block (`validation.cpp:2457-2486`, `:2664`);
+    the `scripts` conjunct always runs. A block with an invalid script in
+    that range is accepted by a default Core node and rejected here.
   * Rows 1-11 are checked when a block is connected, not when its header
     arrives; Core checks the header first and the block later, and the
     verdict on a block is the same.
+
+  ## What the theorems establish
+
+  The `iff` theorems below relate the executable checker `connectBlock` to
+  the statement `BlockConnects`. Neither is proved equal to Core:
+  `BlockConnects` agrees with Core by transcription, each conjunct cited to
+  the Core source it transcribes, and by tests. `Tests/MainnetFold.lean`
+  folds `connectBlock` over the real mainnet blocks 1 to 4,032 by default
+  (to 14,131 when `BTCLEAN_FULL_MAINNET_FOLD` is set), where every block
+  must connect. The soft-fork-era rules those heights do not reach are
+  exercised on real blocks one rule at a time, outside a chain state: block
+  481,824 through the codec, the stateless rule (merkle root, witness
+  commitment, size, weight, legacy signature operations), BIP34 and
+  finality, and block 769,436 through the script, fee and coinbase-amount
+  rules. All rules run together only on the synthetic chain of
+  `Tests/ConnectBlock.lean`.
 
   Checked claims:
 
@@ -143,10 +191,20 @@ import BtcLean.Script.Spend.Unspendable
     the block does not connect.
   * `connectBlockVerdict_eq_error`: when the verdict is an error, it names a
     rule of the bundle that fails.
+  * `connectBlockVerdict_eq_error_first`: when the verdict is an error, it
+    names the first rule of the bundle that fails; every rule before it
+    passes.
   * `BlockConnects.spentCoins_spendable`: in a block that connects, every
     coin a transaction spends has a spendable scriptPubKey.
   * `BlockConnects.supplyPremises`: a block that connects satisfies the
-    premises of the supply bound, `BlockSupplyPremises`.
+    premises of the supply bound under Core's fold,
+    `BlockSupplyPremisesCore`.
+  * `BlockConnects.totalValue_successor_le`: connecting a block raises the
+    total value of the coin set by at most the subsidy at its height.
+  * `BlockConnects.blockSpentCoins?_eq_core`: for a block that connects onto
+    a set without unspendable coins, with fresh created outpoints, the
+    tree's coin lists `UtxoSet.blockSpentCoins?` are the ones the rules
+    read.
 -/
 
 namespace BtcLean.Consensus
@@ -379,6 +437,25 @@ theorem connectBlockVerdict_eq_error {pow : PowParams} {params : ChainParams} {s
     have hmem := List.mem_of_find?_eq_some hfound
     have hfail := List.find?_some hfound
     exact ⟨found.2, hmem, by simpa using hfail⟩
+  · cases h
+
+/-- When the verdict is an error, it names the first rule of the bundle whose
+check fails: the bundle splits into the rules before it, all of whose checks
+pass, that rule, whose check fails, and the rules after it. -/
+theorem connectBlockVerdict_eq_error_first {pow : PowParams} {params : ChainParams}
+    {s : ChainState} {b : Block} {name : String}
+    (h : connectBlockVerdict pow params s b = .error name) :
+    ∃ before rule after, blockConnectsRules pow params = before ++ (name, rule) :: after ∧
+      rule.check (connectInput s b) = false ∧
+      ∀ earlier ∈ before, earlier.2.check (connectInput s b) = true := by
+  unfold connectBlockVerdict at h
+  dsimp only at h
+  split at h
+  · rename_i found hfound
+    cases h
+    obtain ⟨hfail, before, after, hsplit, hbefore⟩ := List.find?_eq_some_iff_append.mp hfound
+    refine ⟨before, found.2, after, hsplit, by simpa using hfail, fun earlier hearlier => ?_⟩
+    simpa using hbefore earlier hearlier
   · cases h
 
 /-- In a block that connects, every coin a non-coinbase transaction spends,

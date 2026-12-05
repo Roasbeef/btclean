@@ -57,7 +57,13 @@ import BtcLean.Consensus.ValidChain
   below the header keep the header and mutate either the transactions
   without fixing the merkle root, or the state:
 
-  * a changed nonce, and a time below the median time past: `header`;
+  * a changed nonce, and a changed time: `header`. Both change the header's
+    hash, which then misses mainnet proof of work, so neither isolates a
+    header rule; the changed time is below the median time past, but the
+    case does not test that rule. The synthetic chain of
+    `Tests/ConnectBlock.lean` has the case that isolates the
+    median-time-past rule: its time-mutated header still meets the easy
+    proof-of-work target there, which the test checks;
   * a coinbase output changed, the header unchanged: `stateless`;
   * the set already holds the coinbase's first outpoint: `bad-txns-BIP30`;
   * the coin the spend reads (block 9's coinbase output) removed from the
@@ -153,7 +159,7 @@ def negativeCases (s : ChainState) (b : Block) : List (String × String × Chain
   let coinbaseOutpoint : OutPoint := ⟨(b.txs.val.head?.map Tx.txid).getD 0, 0⟩
   [("changed nonce", "header", s,
       { b with header := { b.header with nonce := b.header.nonce + 1 } }),
-    ("time below the median time past", "header", s,
+    ("changed time, so proof of work fails", "header", s,
       { b with header := { b.header with time := 1231006505 } }),
     ("changed coinbase output, header unchanged", "stateless", s,
       mapCoinbaseOutput b fun o => { o with value := o.value - 1 }),
