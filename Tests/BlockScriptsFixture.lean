@@ -49,7 +49,8 @@ import BtcLean.Script.Spend.Block
   * changing the amount of one P2WPKH coin makes the block fail (BIP143
     signatures commit to the amount), and so does changing the amount of one
     P2TR coin (BIP341 signatures commit to every spent amount);
-  * changing the scriptPubKey of one P2PKH coin makes the block fail;
+  * changing the public key hash in one P2PKH coin's scriptPubKey makes the
+    block fail;
   * removing one coin from the set makes the block fail.
 
   Fetching and reading files is `IO`, so these checks run in the `tests`
@@ -163,10 +164,12 @@ def mutateCoin (utxos : UtxoSet) (o : OutPoint) (f : Coin → Coin) : UtxoSet :=
 def bumpAmount (coin : Coin) : Coin :=
   { coin with output := { coin.output with value := coin.output.value + 1 } }
 
-/-- The coin with the last byte of its scriptPubKey flipped. -/
+/-- The coin with the third byte from the end of its scriptPubKey flipped:
+for P2PKH, the last byte of the public key hash. -/
 def flipScriptPubKey (coin : Coin) : Coin :=
   let code := coin.output.scriptPubKey.code
-  let flipped := code.val.modifyLast fun b => b ^^^ 0x01
+  let target := code.val.length - 3
+  let flipped := code.val.zipIdx.map fun (b, i) => if i = target then b ^^^ 0x01 else b
   match Serialize.CountedList.ofList? flipped with
   | some code' => { coin with output := { coin.output with scriptPubKey := ⟨code'⟩ } }
   | none => coin
@@ -224,7 +227,7 @@ def check : IO Bool := do
   let mutations : List (String × Option UtxoSet) :=
     [("P2WPKH amount + 1", (firstOf "P2WPKH").map fun o => mutateCoin utxos o bumpAmount),
      ("P2TR amount + 1", (firstOf "P2TR").map fun o => mutateCoin utxos o bumpAmount),
-     ("P2PKH scriptPubKey changed",
+     ("P2PKH public key hash changed",
        (firstOf "P2PKH").map fun o => mutateCoin utxos o flipScriptPubKey),
      ("one coin removed",
        ((blockSpends block).find? fun o => (utxos.lookup o).isSome).map utxos.erase)]
