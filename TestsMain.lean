@@ -5,6 +5,7 @@ import Tests.BlockRewardFixture
 import Tests.CoreCpp
 import Tests.ScriptSpend.FlagSubsets
 import Tests.SighashJson
+import Tests.SighashRandom
 import Tests.WycheproofEcdsa
 import Tests.MainnetFold
 /-!
@@ -34,9 +35,10 @@ def main : IO UInt32 := do
   let boundaries ← Tests.BlockRules.checkBoundaries
   let blockReward ← Tests.BlockRewardFixture.check
   let sighash ← Tests.SighashJson.check
+  let sighashRandom ← Tests.SighashRandom.check
   let wycheproof ← Tests.WycheproofEcdsa.check
   let coreCpp ← Tests.CoreCpp.check
   let flagSubsets ← Tests.ScriptSpend.checkFamily
   let mainnetFold ← Tests.MainnetFold.check
   return if ok && sigOps && blockScripts && stateless && sizes && boundaries && blockReward && sighash
-    && wycheproof && coreCpp && flagSubsets && mainnetFold then 0 else 1
+    && sighashRandom && wycheproof && coreCpp && flagSubsets && mainnetFold then 0 else 1
