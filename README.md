@@ -283,7 +283,8 @@ statement of what stands.
   Bitcoin Core applies to each mainnet block, the block
   signature-operation limit, the block's script rule, and guarded transition step that
   block-extension validity composes, with proofs connecting executable
-  decisions to the facts the ledger accounting needs.
+  decisions to the facts the ledger accounting needs, up to one statement of
+  when a block connects onto a chain and which valid chain a node prefers.
 - [`Impl/`](BtcLean/Impl/README.md): Bitcoin Core’s merkle-root algorithm
   and btcd’s Linux/riscv64 instructions for transaction finality, Script
   tokenization through one-byte returns, and an executed code separator

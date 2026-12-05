@@ -982,3 +982,73 @@ runs a block that spends an `OP_RETURN` output.
 Why it matters: where Core rejects a block for spending an output it never
 added (`bad-txns-inputs-missingorspent`), the tree's rules reject the same
 block in the script rule, so the two sets give the same block verdicts.
+
+## Connecting a block
+
+`ChainState.lean`, `ConnectBlock.lean` and `ValidChain.lean` compose the
+block rules above into the statement of what Bitcoin Core v28.0 accepts on
+mainnet. A `ChainState` is the chain's headers (tip-first, the genesis
+header last) and Core's coin set, built with `UtxoSet.applyTxsCore` so that
+unspendable outputs never enter it. `ChainState.genesis` is the genesis
+header with an empty coin set: Core never connects the genesis block
+([`validation.cpp` lines
+2451–2455](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2451-L2455)).
+`BlockConnects pow params s b` has one field per rule group, each an
+existing rule at the state's height, headers and coin set: the header rule
+(`AcceptBlockHeader`), the stateless rule (`CheckBlock` and the witness and
+weight checks), BIP34, absolute lock time with the BIP113 cutoff, BIP30 by
+Core's schedule, the `CheckTxInputs` checks, the accumulated fee, BIP68, the
+signature-operation cost and the scripts under the flags
+`GetBlockScriptFlags` derives from the height and hash, and the coinbase
+amount. `connectBlock` runs them in that order, computing the coin lists
+once. `ValidChain` folds `BlockConnects` from the genesis state, and
+`PreferredBlockChain` is `Preferred` with block-chain validity.
+
+The module header of `ConnectBlock.lean` maps each of the 44 checks of the
+block-acceptance inventory to the field that covers it, or says why none
+does: the block-index cache, checkpoints, the node clock (`time-too-new`),
+`too-little-chainwork`, assumevalid, undo data and the chain-activation
+commands are local; BIP94 and the signet signature are off on mainnet;
+version bits are read by no v28.0 mainnet rule. Two differences from Core
+remain: inside a block the rules thread the tree's set, so a spend of an
+unspendable output created earlier in the same block fails in the script
+rule rather than as a missing input; and where BIP30 is skipped, a
+non-coinbase transaction recreating an unspent outpoint makes Core throw,
+while the successor state replaces the coin (it needs a repeated txid).
+
+Checked claims:
+
+- `connectBlock_eq_some_iff`: `connectBlock pow params s b = some s'`
+  exactly when `BlockConnects pow params s b` and `s'` is
+  `s.successor b`.
+- `connectBlock_eq_none_iff`, `connectBlockVerdict_eq_error`: the function
+  fails exactly when the block does not connect, and the reported name is a
+  rule that fails.
+- `blockConnectsRule_holds_iff`: the bundled rule is `BlockConnects`.
+- `BlockConnects.spentCoins_spendable`: in a block that connects, every
+  spent coin has a spendable scriptPubKey.
+- `BlockConnects.supplyPremises`: a block that connects satisfies the
+  premises of the supply bound.
+- `connectBlocks_eq_some_iff`, `checkValidChain_iff`: the fold of
+  `connectBlock` and the chain checker decide `BlocksConnect` and
+  `ValidChain`.
+- `ValidChain.validHeaderChain`: the headers of a valid block chain form a
+  `ValidHeaderChain`, so every header-chain theorem applies to them.
+- `ValidChain.blockChainWork_lt`, `preferredBlockChain_extend`: a valid
+  one-block extension has more work, and replaces a preferred chain as the
+  preferred one.
+- `PreferredBlockChain.blockChainWork_eq`, `not_preferredBlockChain_of_lt`,
+  `exists_preferredBlockChain`, `isPreferredBlockChain_iff`: the fork-choice
+  theorems for block chains.
+
+Tests: `Tests/MainnetFold.lean` (under `lake test`) folds `connectBlock`
+over mainnet genesis through block 4,032 from btcd's pinned test-data file,
+or through block 14,131 with `BTCLEAN_FULL_MAINNET_FOLD` set, and at block
+170 checks seven mutations of the block or the state against the rule they
+must fail. `Tests/ConnectBlock.lean` builds a synthetic chain with every
+rule active from the first blocks and checks one mutation per rule group.
+
+Why it matters: this is the statement the fork-choice stack needs. A chain
+is valid exactly when every block passes every rule Core enforces, the
+validity is decidable by a function proved equal to it, and preference over
+valid block chains inherits the header-chain theorems.
