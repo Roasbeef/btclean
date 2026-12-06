@@ -1106,10 +1106,11 @@ skip scripts deep below the assumevalid block; `scripts` always runs.
 The `iff` theorems relate the executable checker `connectBlock` to
 `BlockConnects`; agreement of `BlockConnects` with Core is by transcription,
 with a source citation per conjunct, and by tests. Real mainnet blocks are
-folded through height 14,131. The soft-fork-era rules are exercised on real
-blocks one rule at a time, outside a chain state (blocks 481,824 and
-769,436), and together only on the synthetic chain of
-`Tests/ConnectBlock.lean`.
+folded through height 14,131. Real blocks at the soft-fork heights above it
+(BIP30 exceptions, BIP34, DERSIG, CHECKLOCKTIMEVERIFY, CSV and both script
+flag exceptions) connect from states built for each; SegWit's block 481,824
+and block 769,436 run one rule at a time, outside a chain state. All rules
+also run on the synthetic chain of `Tests/ConnectBlock.lean`.
 
 Checked claims:
 
@@ -1159,6 +1160,10 @@ cannot isolate a header rule. `Tests/ConnectBlock.lean` builds a synthetic
 chain with every rule active from the first blocks and an easy proof-of-work
 limit, and checks one mutation per rule group, including a header time below
 the median time past, and the recreated-outpoint block.
+`Tests/SoftForkBlocks.lean` (under `lake test`) connects eleven real blocks
+at the soft-fork heights (91,722 to 692,261, all but 481,824), each from a
+state with the real headers its rules read, stand-ins elsewhere, and only
+the coins it spends, and fails one mutation per block with its named rule.
 
 Why it matters: this is the statement the fork-choice stack needs. A chain
 is valid exactly when every block passes every rule Core enforces, the

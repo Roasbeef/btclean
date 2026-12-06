@@ -52,8 +52,11 @@ import BtcLean.Consensus.ConnectBlockFast
   Not reached at these heights: BIP34 (227,931), DERSIG (363,725),
   CHECKLOCKTIMEVERIFY (388,381), BIP68 and BIP113 (419,328), SegWit and its
   witness rule (481,824), the two BIP30 exception blocks (91,842 and
-  91,880), and the script flag exception blocks. Those rules are exercised on
-  synthetic chains in `Tests/ConnectBlock.lean`.
+  91,880), and the script flag exception blocks (170,060 and 692,261).
+  `Tests/SoftForkBlocks.lean` connects the real blocks at each of those
+  heights except 481,824 through `connectBlockVerdict`, each from a state
+  holding the real headers its rules read and only the coins it spends.
+  Every rule also runs on the synthetic chain of `Tests/ConnectBlock.lean`.
 
   ## Negative cases
 

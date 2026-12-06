@@ -118,7 +118,7 @@ import BtcLean.Script.Spend.Unspendable
   | 25 | `bad-blk-weight` | `stateless` |
   | 26 | genesis is not connected | `ChainState.genesis` |
   | 27 | assumevalid skips scripts | not covered: local; `scripts` always runs |
-  | 28 | `bad-txns-BIP30` | `bip30` (by Core's schedule) |
+  | 28 | `bad-txns-BIP30` | `bip30` (by Core's schedule; real blocks 91,722 to 363,725 tested) |
   | 29a-e | `CheckTxInputs` (missing, maturity, value ranges, fee) | `inputs` |
   | 30 | `bad-txns-accumulated-fee-outofrange` | `fees` |
   | 31 | `bad-txns-nonfinal` (BIP68) | `sequenceLocks` |
@@ -142,7 +142,9 @@ import BtcLean.Script.Spend.Unspendable
   (`validation.cpp:2361-2400`): P2SH, WITNESS and TAPROOT from genesis,
   DERSIG from 363,725, CHECKLOCKTIMEVERIFY from 388,381, CHECKSEQUENCEVERIFY
   from 419,328, NULLDUMMY from 481,824, and the two exception blocks (the
-  BIP16 block with no flags, the Taproot block without TAPROOT).
+  BIP16 block with no flags, the Taproot block without TAPROOT). Both
+  exception blocks connect in `Tests/SoftForkBlocks.lean` and fail
+  `scripts` with the exceptions removed.
 
   Known differences from Core that this statement does not remove:
 
@@ -184,12 +186,18 @@ import BtcLean.Script.Spend.Unspendable
   the Core source it transcribes, and by tests. `Tests/MainnetFold.lean`
   folds `connectBlock` over the real mainnet blocks 1 to 14,131, through
   the checker `fastConnectBlockVerdict` proved equal to it
-  (`ConnectBlockFast.lean`), where every block must connect. The
-  soft-fork-era rules those heights do not reach are exercised on real blocks one rule at a time, outside a chain state: block
-  481,824 through the codec, the stateless rule (merkle root, witness
-  commitment, size, weight, legacy signature operations), BIP34 and
-  finality, and block 769,436 through the script, fee and coinbase-amount
-  rules. All rules run together only on the synthetic chain of
+  (`ConnectBlockFast.lean`), where every block must connect.
+  `Tests/SoftForkBlocks.lean` connects real blocks at the heights the fold
+  does not reach: the BIP30 exceptions 91,842 and 91,880 and the blocks
+  whose coinbases they repeat, the flag exceptions 170,060 and 692,261,
+  227,930 and 227,931 (BIP34), 363,725 (DERSIG), 388,381
+  (CHECKLOCKTIMEVERIFY) and 419,328 (CSV), each from a state holding the
+  real headers its rules read and only the coins it spends, with one
+  mutation per block. Block 481,824 (SegWit) runs one rule at a time,
+  outside a chain state: the codec, the stateless rule (merkle root,
+  witness commitment, size, weight, legacy signature operations), BIP34
+  and finality; block 769,436 runs the script, fee and coinbase-amount
+  rules the same way. All rules also run on the synthetic chain of
   `Tests/ConnectBlock.lean`.
 
   The freshness hypothesis of `BlockConnects.blockSpentCoins?_eq_core` is
