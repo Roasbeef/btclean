@@ -4,7 +4,8 @@ import Tests.PinnedFixture
 /-!
   # The script rule of the whole SegWit activation block, 481824
 
-  `connectBlockScriptsUtxoRule ScriptFlagParams.mainnet 481824` on block
+  `connectBlockScriptsRule ScriptFlagParams.mainnet 481824`, over the coin lists
+  `UtxoSet.blockSpentCoinsCore?` computes from Core's running view, on block
   481824 (2017-08-24), hash
   `0000000000000000001c8018d9cb3b742ef25114f27563e3fc4a1902167f9893`, with a
   UTXO set holding the coins the block spends: every one of its 5,192
@@ -17,12 +18,15 @@ import Tests.PinnedFixture
   large blocks of `Tests/SoftForkBlocks.lean`.
 
   Measured on 2026-12-05 (compiled, one machine, the rest of the machine
-  busy): the block passes in 646 seconds (about 11 minutes); the P2PKH
-  mutation fails in 16 seconds and the removed coin in 5 ms. The block has
-  4,673 P2PKH, 518 P2SH and 1 P2WPKH input, no P2WSH or P2TR. The
-  amount mutation finds no P2WPKH coin in the fetched set, so it is
-  reported as not applicable (the one P2WPKH input most likely spends an
-  output created in the block itself; this was not checked). Fetching 4,150
+  busy): over the coin lists of Core's running view the block passes in 32
+  seconds; the P2PKH mutation fails in 266 ms and the removed coin in 3 ms.
+  (The same rule over the coin-set form `blockSpentCoins?` took 646 seconds,
+  about 11 minutes.) The block has 4,673 P2PKH, 518 P2SH and 1 P2WPKH input,
+  no P2WSH or P2TR. The amount mutation finds no P2WPKH coin in the fetched
+  set, so it is reported as not applicable: the one P2WPKH input spends an
+  output created in the block itself, which the running view supplies and
+  the set does not hold (`Tests/Block481824Connect.lean` mutates that input
+  through the block). Fetching 4,150
   transactions took about 2.5 hours; the bundle is 11,673,746 bytes.
 
   Run it with `BTCLEAN_FULL_BLOCK_481824=1 lake test`. Without the variable,
@@ -88,11 +92,16 @@ def bundlePath : System.FilePath :=
 from this block. -/
 def bundleSha256 : String := "fe38768bae6be0a0b9ed5f2375dc9ac283e7259455a2761cba25e74c87fc11f0"
 
-/-- The rule's verdict on the block from a set, timed. -/
+/-- The script rule's verdict on the block from a set, over the coin lists of
+Core's running view (`UtxoSet.blockSpentCoinsCore?`, the form `BlockConnects`
+reads): `false` when those lists do not exist, as when a coin is missing.
+Timed. -/
 def verdictAt (block : Block) (utxos : UtxoSet) : IO (Bool × Nat) := do
   let t0 ← IO.monoNanosNow
   let ok ← IO.lazyPure fun _ =>
-    (connectBlockScriptsUtxoRule ScriptFlagParams.mainnet height).check (utxos, block)
+    match utxos.blockSpentCoinsCore? height block.txs.val with
+    | some coins => (connectBlockScriptsRule ScriptFlagParams.mainnet height).check (coins, block)
+    | none => false
   let t1 ← IO.monoNanosNow
   return (ok, t1 - t0)
 
@@ -133,7 +142,7 @@ def check : IO Bool := do
   let utxos ← match utxosOf own block spentFrom with
     | .ok utxos => pure utxos
     | .error e => IO.eprintln s!"block {blockHash}: {e}"; return false
-  let some spentCoins := utxos.blockSpentCoins? height block.txs.val
+  let some spentCoins := utxos.blockSpentCoinsCore? height block.txs.val
     | IO.eprintln s!"block {blockHash}: a coin is missing from the set"; return false
   let coins := spentCoins.flatten
   let kinds := ["P2PKH", "P2SH", "P2WPKH", "P2WSH", "P2TR", "other"].map fun kind =>
