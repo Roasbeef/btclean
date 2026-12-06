@@ -31,8 +31,8 @@ theorem parameter, and the axiom audits (`Tests/AxiomAudit.lean`,
 | `BtcLean.Sha1.sha1`, `BtcLean.Ripemd160.ripemd160`, `BtcLean.Hash160.hash160` | Output lengths (`sha1_length`, `ripemd160_length`, `hash160_length`). | Published vectors (`Tests/ScriptHashes.lean`). |
 | `BtcLean.Secp256k1.taggedHash` | `taggedHash_length`. | BIP340 and BIP341 vectors. |
 | Field and curve: `fieldPrime`, `groupOrder`, `Field.*`, `Point.add`, `Point.smul` (`BtcLean/Crypto/Secp256k1/`) | `p` and `n` are prime by kernel-checked Pratt certificates (`fieldPrime_prime`, `groupOrder_prime`). The points on the curve form the elliptic-curve group of mathlib (`Point.toMathlib_add`, `Point.add_assoc`, `Point.add_comm`, `Point.smul_add`, `Point.smul_mul`), `n • G = O` (`Point.smul_groupOrder_generator`), and the curve has exactly `n` points (`natCard_point`). | SEC 2 constants; BIP340 and Wycheproof vectors. |
-| Public-key parsing: `liftX`, `parseXOnly`, `parseSec1` | Parsed points are on the curve (`liftX_onCurve`, `parseSec1_onCurve`); `lift_x` is complete (`liftX_of_onCurve`). The round trip of compressed SEC1 encodings is not proved. | BIP340 and Wycheproof vectors. |
-| `Ecdsa.verify`, `verifyLowS`, `verifyEncoded`, `Der.parseLax`, `Der.isStrict` | Range rejections, low-S invariance, BIP66 equivalence (see the Crypto README). Completeness against `Ecdsa.sign` (`Ecdsa.verify_sign`, `verifyLowS_sign`, `verifyEncoded_sign`). | All 476 Wycheproof secp256k1 rows under `lake test`; RFC 6979 sign-then-verify (`Tests/SignVerify.lean`). |
+| Public-key parsing: `liftX`, `parseXOnly`, `parseSec1` | Parsed points are on the curve (`liftX_onCurve`, `parseSec1_onCurve`); `lift_x` is complete (`liftX_of_onCurve`, `liftXWithParity_of_onCurve`). Compressed, uncompressed and hybrid SEC1 encodings round-trip (`parseSec1_serializeCompressed`, `parseSec1_serializeUncompressed`, `parseSec1_serializeHybrid`). | BIP340 and Wycheproof vectors. |
+| `Ecdsa.verify`, `verifyLowS`, `verifyEncoded`, `Der.parseLax`, `Der.isStrict` | Range rejections, low-S invariance, BIP66 equivalence (see the Crypto README). Completeness against `Ecdsa.sign` (`Ecdsa.verify_sign`, `verifyLowS_sign`, `verifyEncoded_sign`), and at the byte level with no parsing hypothesis: the strict DER encoder `Der.encode` round-trips through both parsers (`Der.parseLax_encode`, `Der.isStrict_encode`) and `verifyEncoded` accepts it under each SEC1 key encoding (`verifyEncoded_encode_sign_compressed`, `_uncompressed`, `_hybrid`). | All 476 Wycheproof secp256k1 rows under `lake test`; RFC 6979 sign-then-verify (`Tests/SignVerify.lean`). |
 | `Schnorr.verify` | Length rejections. Completeness against BIP340 signing (`Schnorr.verify_signWithNonce`, `Schnorr.verify_sign`). | All 19 BIP340 vectors; `Schnorr.sign` reproduces vectors 0 to 3. |
 | `Taproot.tweakPubKey`, `Taproot.verifyScriptPath` (`BtcLean/Script/Taproot/`) | `verifyScriptPath_eq_true_iff`; the output key is the tweaked secret key times `G`, so key-path signatures with it verify (`Taproot.verify_signWithNonce_tweakSecKey`), and a key-path spend signed with it passes `scriptCheck` (`scriptCheck_keyPath_tweakSecKey`). | BIP341 wallet vectors (`Tests/Taproot.lean`). |
 
@@ -103,8 +103,7 @@ and `Point.smul_groupOrder_sub`.
 - The SHA-256 execution hypotheses (`GenericSha256Executed`,
   `RecordApprovedSpec`) and the process-environment fact
   `GodebugFips140NotOnly`.
-- On the Lean side: the round trip of compressed SEC1 keys through
-  `liftXWithParity`, and any soundness statement for the signature schemes.
+- On the Lean side: any soundness statement for the signature schemes.
 - The Taproot key path is composed with the spend rule per input
   (`scriptCheck_keyPath_tweakSecKey`), not yet as a statement about a whole
   block under `connectBlockScriptsRule`.

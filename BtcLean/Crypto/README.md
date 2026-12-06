@@ -115,8 +115,10 @@ Checked claims:
   generator, every lifted x coordinate and every parsed public key satisfy
   the curve equation with reduced coordinates.
 - `liftX_hasEvenY`: lifting an x coordinate returns the point with even y.
-- `parseSec1_serializeUncompressed`: parsing the uncompressed encoding of an
-  on-curve point returns that point.
+- `parseSec1_serializeUncompressed`, `parseSec1_serializeHybrid`: parsing
+  the uncompressed or hybrid encoding of an on-curve point returns that
+  point. The compressed encoding needs the primality of `p` and is proved
+  later, as `parseSec1_serializeCompressed`.
 - `Schnorr.verify_eq_false_of_pubkey_length_ne` and
   `Schnorr.verify_eq_false_of_sig_length_ne`: verification rejects any key
   that is not 32 bytes and any signature that is not 64 bytes.
@@ -239,6 +241,10 @@ Checked claims:
   below the group order, the tolerant parser returns the same pair.
 - `Der.parseLax_lt`: the tolerant parser never returns a value at or above
   the group order; an overflowing integer yields zero.
+- `Der.parseStrict_encode`, `Der.isStrict_encode`, `Der.parseLax_encode`:
+  for `r` and `s` below the group order, the encoder `Der.encode r s`
+  (minimal positive integers, sighash byte excluded) is strict DER, and
+  both parsers read it back as `(r, s)`.
 - `Ecdsa.verify_eq_false_of_r_eq_zero` and its three companions:
   verification rejects `r` or `s` equal to zero or at or above the order.
 - `Ecdsa.verifyLowS_sub` and `Ecdsa.verifyEncoded_eq_of_parseLax_sub`: the
@@ -247,14 +253,15 @@ Checked claims:
 Sixty-six Wycheproof rows covering every flag in its secp256k1 file pass
 with strict checking on and off. On all 476 rows (all run by `lake test`) the strict verdict equals
 Wycheproof's; 35 rows it marks invalid are accepted by the tolerant parser,
-each for a documented encoding reason. The inverse property of `scalarInv`
+each for a documented encoding reason. `Der.encode` reproduces the DER
+bytes of two mainnet signatures, one of them with a `0x00`-prefixed `r`. The inverse property of `scalarInv`
 is proved (`Ecdsa.mul_scalarInv`); correctness against signing is proved
 in the next section.
 
 Why it matters: the difference between the two parsers is consensus
 history, and a rule that got either wrong would disagree with the chain
 before or after BIP66.
-[DER](Secp256k1/Der.lean) · [ECDSA](Secp256k1/Ecdsa.lean) · [Vectors](../../Tests/Ecdsa.lean) · [BIP66](https://bips.dev/66/)
+[DER](Secp256k1/Der.lean) · [DER encoder](Secp256k1/DerEncode.lean) · [ECDSA](Secp256k1/Ecdsa.lean) · [Vectors](../../Tests/Ecdsa.lean) · [BIP66](https://bips.dev/66/)
 
 ## Verification accepts what signing produces
 
@@ -283,9 +290,19 @@ Checked claims:
   byte-level check, under the uncompressed SEC1 encoding of `d·G` with
   `d ∈ [1, n-1]`, for every DER encoding whose lax parse is the produced
   pair (and which is strict DER when BIP66 applies).
+- `Ecdsa.verifyEncoded_encode_sign_of_parseSec1`: the byte-level check,
+  with or without the BIP66 gate, accepts `Der.encode r s` for the
+  produced pair under every key encoding that parses to `d·G`, with no
+  hypothesis about the signature bytes. `verifyEncoded_encode_sign_compressed`,
+  `verifyEncoded_encode_sign_uncompressed` and
+  `verifyEncoded_encode_sign_hybrid` instantiate it for the three SEC1
+  encodings of `d·G`, `d ∈ [1, n-1]`.
 - `liftX_of_onCurve`: for an affine point `(x, y)` on the curve, `liftX x`
   returns the point if `y` is even and its negation otherwise. This is the
   completeness of `lift_x` that the public-key module had left open.
+- `liftXWithParity_of_onCurve`, `parseSec1_serializeCompressed`: lifting
+  `x` with the parity of `y` returns `(x, y)`, so parsing the compressed
+  encoding of an on-curve point returns that point.
 - `Schnorr.smul_evenScalar`: for `a ∈ [1, n-1]`, BIP340's negation of `a`
   when `a⋅G` has odd `y` gives the even-`y` point with the same `x`.
 - `Schnorr.verify_signWithNonce`, `Schnorr.verify_sign`: `Schnorr.verify`
@@ -303,12 +320,14 @@ Checked claims:
 3, whose public and nonce points cover both parities of `y`. With nonces
 derived by RFC 6979 (HMAC-SHA-256 over the repository's SHA-256),
 `Ecdsa.sign` reproduces two published secp256k1 vectors, nonce and low-S
-signature.
+signature. Those signatures, encoded with `Der.encode`, pass
+`verifyEncoded` under compressed, uncompressed and hybrid keys, with
+public points of both parities.
 
 Why it matters: a verifier that rejected honest signatures would make
 coins unspendable, and the earlier claims only bounded what verification
 rejects. These theorems close the other side for the functions
 consensus runs: at the level of points and parsed signatures in general,
-and at the byte level for uncompressed ECDSA keys and x-only BIP340 keys.
-The compressed-key round trip is open.
-[ECDSA signing](Secp256k1/EcdsaSign.lean) · [BIP340 signing](Secp256k1/SchnorrSign.lean) · [Tweaked key](../Script/Taproot/TweakSign.lean) · [Vectors](../../Tests/SignVerify.lean)
+and at the byte level for ECDSA under every SEC1 key encoding with
+strict DER signatures, and for x-only BIP340 keys.
+[ECDSA signing](Secp256k1/EcdsaSign.lean) · [Compressed keys](Secp256k1/PubKeyRoundTrip.lean) · [BIP340 signing](Secp256k1/SchnorrSign.lean) · [Tweaked key](../Script/Taproot/TweakSign.lean) · [Vectors](../../Tests/SignVerify.lean)
