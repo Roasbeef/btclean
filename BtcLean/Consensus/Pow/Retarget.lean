@@ -71,13 +71,6 @@ import BtcLean.Consensus.Pow.Params
     `PowParams.mainnet_calculateNextWorkRequired_lower`: with the compact
     rounding, the next target is at most four times the previous one and
     at least `(old / 4) * 2 ^ 15 / (2 ^ 15 + 1)`.
-  * `PowParams.mainnet_retarget_mono`: on mainnet, for a previous target at
-    most the limit, the retargeted value does not decrease as the timespan
-    grows within the clamped range.
-  * `PowParams.mainnet_permittedDifficultyTransition_calculateNextWorkRequired`:
-    on mainnet, at a boundary, for a previous target at most the limit, the
-    bits `calculateNextWorkRequired` returns pass
-    `permittedDifficultyTransition`.
   * `PowParams.mainnet_retargetBounded`: mainnet satisfies
     `PowParams.RetargetBounded`, the side conditions of the general theorems
     below.
@@ -117,11 +110,9 @@ import BtcLean.Consensus.Pow.Params
   combination of flags; the theorem covers it so the predicate needs no
   flag condition beyond the positive timespan.
 
-  The three mainnet lemmas `mainnet_retarget_mono`,
-  `mainnet_retarget_le_powLimit` and
-  `mainnet_permittedDifficultyTransition_calculateNextWorkRequired` predate
-  the general theorems and are their instances at `mainnet_retargetBounded`.
-  They are kept with their own proofs.
+  The mainnet instances of the general theorems are the general theorems
+  applied to `mainnet_retargetBounded` or `mainnet_retargetArithmeticBounded`;
+  no separate mainnet copies are kept.
 -/
 
 namespace BtcLean.Consensus
@@ -329,58 +320,6 @@ theorem mainnet_calculateNextWorkRequired_lower {last first : BlockHeader}
   rw [he]
   exact le_trans (Nat.mul_le_mul_right _ hx)
     (mul_le_setCompact_getCompact (lt_of_le_of_lt hxl hlim))
-
-/-- On mainnet, if the previous target `old` is at most the limit, the target
-`retarget` computes from it does not decrease as the timespan grows, up to
-the largest clamped timespan 4,838,400. -/
-theorem mainnet_retarget_mono {old t₁ t₂ : Nat} (hold : old ≤ mainnet.powLimit)
-    (h : t₁ ≤ t₂) (h₂ : t₂ ≤ 4838400) :
-    mainnet.retarget old t₁ ≤ mainnet.retarget old t₂ := by
-  have hlim : mainnet.powLimit = 2 ^ 224 - 1 := rfl
-  have hmod (t : Nat) (ht : t ≤ 4838400) : old * (t % 2 ^ 32) % 2 ^ 256 = old * t := by
-    rw [Nat.mod_eq_of_lt (by omega : t < 2 ^ 32)]
-    apply Nat.mod_eq_of_lt
-    calc old * t ≤ (2 ^ 224 - 1) * 4838400 := Nat.mul_le_mul (hlim ▸ hold) ht
-      _ < 2 ^ 256 := by norm_num
-  unfold retarget
-  simp only [hmod t₁ (by omega), hmod t₂ h₂]
-  have := Nat.div_le_div_right (c := mainnet.targetTimespan) (Nat.mul_le_mul_left old h)
-  split_ifs <;> omega
-
-/-- On mainnet the target `retarget` computes is at most the limit. -/
-theorem mainnet_retarget_le_powLimit (old timespan : Nat) :
-    mainnet.retarget old timespan ≤ mainnet.powLimit := by
-  unfold retarget
-  dsimp only
-  split_ifs with h
-  · exact le_rfl
-  · omega
-
-/-- On mainnet, at a period boundary, if the previous header's target is at
-most the limit, the bits `calculateNextWorkRequired` returns are a permitted
-transition from the previous header's bits: Core's headers-presync check
-`PermittedDifficultyTransition` accepts every retarget the consensus rule
-computes. -/
-theorem mainnet_permittedDifficultyTransition_calculateNextWorkRequired {height : Nat}
-    (hheight : height % mainnet.interval = 0) {last first : BlockHeader}
-    (hold : setCompact last.bits ≤ mainnet.powLimit) :
-    mainnet.permittedDifficultyTransition height last.bits
-      (mainnet.calculateNextWorkRequired last first) = true := by
-  obtain ⟨hlo, hhi⟩ := mainnet_clampedTimespan_mem last.time first.time
-  have hlim : mainnet.powLimit < 2 ^ 256 := by
-    rw [show mainnet.powLimit = 2 ^ 224 - 1 from rfl]; norm_num
-  have hup := setCompact_getCompact_mono (mainnet_retarget_mono hold hhi le_rfl)
-    (lt_of_le_of_lt (mainnet_retarget_le_powLimit _ 4838400) hlim)
-  have hdown := setCompact_getCompact_mono (mainnet_retarget_mono hold hlo hhi)
-    (lt_of_le_of_lt (mainnet_retarget_le_powLimit _ _) hlim)
-  have hcalc : mainnet.calculateNextWorkRequired last first =
-      getCompact (mainnet.retarget (setCompact last.bits)
-        (mainnet.clampedTimespan last.time first.time)) := rfl
-  rw [hcalc]
-  have hmin : mainnet.allowMinDifficultyBlocks = false := rfl
-  simp only [permittedDifficultyTransition, hmin, hheight, Bool.false_eq_true, ↓reduceIte,
-    Bool.and_eq_true, decide_eq_true_eq]
-  exact ⟨hup, hdown⟩
 
 /-! ## Any parameters with bounded retarget arithmetic -/
 

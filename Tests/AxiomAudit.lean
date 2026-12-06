@@ -1461,10 +1461,6 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.Pow.encodedSize_mono
 #assert_axioms BtcLean.Consensus.Pow.mul_two_lt_pow_encodedSize
 #assert_axioms BtcLean.Consensus.Pow.setCompact_getCompact_mono
-#assert_axioms BtcLean.Consensus.PowParams.mainnet_retarget_mono
-#assert_axioms BtcLean.Consensus.PowParams.mainnet_retarget_le_powLimit
-#assert_axioms
-  BtcLean.Consensus.PowParams.mainnet_permittedDifficultyTransition_calculateNextWorkRequired
 #assert_axioms BtcLean.Consensus.PowParams.mainnet_retargetBounded
 #assert_axioms BtcLean.Consensus.PowParams.retarget_le_powLimit
 #assert_axioms BtcLean.Consensus.PowParams.retarget_mono

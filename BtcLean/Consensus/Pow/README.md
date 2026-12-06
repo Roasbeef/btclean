@@ -164,17 +164,12 @@ Checked claims:
   rounding, the next target is at most four times the previous one and at
   least a quarter of it less a factor `2 ^ 15 / (2 ^ 15 + 1)`.
 
-- `PowParams.mainnet_retarget_mono`: on mainnet, for a previous target at
-  most the limit, the unrounded new target does not decrease as the timespan
-  grows within the clamped range.
-- `PowParams.mainnet_permittedDifficultyTransition_calculateNextWorkRequired`:
-  on mainnet, at a boundary, for a previous target at most the limit,
-  `calculateNextWorkRequired`'s result passes
-  `permittedDifficultyTransition`. Core's four `get_next_work` cases and the
-  two real retargets in `Tests/Pow.lean` also check it.
 - `PowParams.permittedDifficultyTransition_calculateNextWorkRequired`, with
-  `PowParams.retarget_mono` and `PowParams.retarget_le_powLimit`: the same
-  for any parameters satisfying `PowParams.RetargetBounded`
+  `PowParams.retarget_mono` and `PowParams.retarget_le_powLimit`: at a
+  boundary, for a previous target at most the limit,
+  `calculateNextWorkRequired`'s result passes
+  `permittedDifficultyTransition`, and the unrounded new target does not
+  decrease as the timespan grows within the clamped range, for any parameters satisfying `PowParams.RetargetBounded`
   (`PowParams.mainnet_retargetBounded`). The conditions are that the
   largest clamped timespan fits in 32 bits, the limit times it fits in 256
   bits, the limit fits in 256 bits, and the no-retargeting flag is set only
@@ -202,12 +197,12 @@ returns the previous bits unchanged, and the check passes because a
 decoded target is unchanged by encoding and decoding again
 (`Pow.setCompact_getCompact_setCompact`). No Core network uses that
 combination; regtest, the only no-retargeting network, also sets the
-minimum-difficulty flag. `RetargetBounded` and its theorem are kept, and
-the three older mainnet lemmas (`mainnet_retarget_mono`,
-`mainnet_retarget_le_powLimit`,
-`mainnet_permittedDifficultyTransition_calculateNextWorkRequired`) are
-instances of the general ones and are kept with their own proofs. No new
-parameter sets are defined here.
+minimum-difficulty flag. `RetargetBounded` and its theorem are kept. The
+mainnet statements are the general theorems applied to
+`mainnet_retargetBounded` or `mainnet_retargetArithmeticBounded`; the three
+older mainnet-only copies were retired. Core's four `get_next_work` cases
+and the two real retargets in `Tests/Pow.lean` check the transition
+directly. No new parameter sets are defined here.
 
 Why it matters: the bound on how fast the target can move is what limits
 how much a retarget can change the work of a period, the quantity fork
