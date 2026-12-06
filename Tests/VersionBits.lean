@@ -2,15 +2,15 @@ import BtcLean
 /-!
   # Core's `versionbits_tests` on the BIP9 state machine
 
-  Bitcoin Core v28.0's `versionbits_test` (`src/test/versionbits_tests.cpp:186-265`)
+  Bitcoin Core v28.0's `versionbits_test` (`src/test/versionbits_tests.cpp:189-257`)
   mines fake chains with `Mine(height, nTime, nVersion)`, which appends
   blocks with the given time and version until the chain has `height`
   blocks, and checks `GetStateFor` and `GetStateSinceHeightFor` of the block
   after the tip with four checkers: start `TestTime(10000)`, timeout
   `TestTime(20000)`, period 1000, threshold 900, and the condition
-  `nVersion & 0x100` (lines 31-45); the same with a minimum activation height
-  of 15,000 (lines 47-51); and the same with the start time `ALWAYS_ACTIVE`
-  and `NEVER_ACTIVE` (lines 53-63). `TestTime(h)` is `1415926536 + 600 * h`
+  `nVersion & 0x100` (lines 32-46); the same with a minimum activation height
+  of 15,000 (lines 48-52); and the same with the start time `ALWAYS_ACTIVE`
+  and `NEVER_ACTIVE` (lines 54-64). `TestTime(h)` is `1415926536 + 600 * h`
   (line 16).
 
   Core runs each check on a random subset of six checkers with separate
@@ -23,9 +23,9 @@ import BtcLean
   `since h d` is `TestStateSinceHeight(h, d)`. Every `state` step also checks
   that the always-active checker gives `active` and the never-active
   checker gives `failed`, and every `since` step that both give 0, as Core's
-  `TestState` and `TestStateSinceHeight` do (lines 120-170).
+  `TestState` and `TestStateSinceHeight` do (lines 127-176).
 
-  The `check_computeblockversion` half of the file (lines 267-460) tests
+  The `check_computeblockversion` half of the file (lines 260-460) tests
   block-version computation for mining, which is not consensus and is not
   transcribed.
 -/
@@ -40,7 +40,7 @@ set_option linter.hashCommand false
 (`versionbits_tests.cpp:16`). -/
 def testTime (height : Nat) : UInt32 := UInt32.ofNat (1415926536 + 600 * height)
 
-/-- The base checker of `TestConditionChecker` (`versionbits_tests.cpp:31-45`). -/
+/-- The base checker of `TestConditionChecker` (`versionbits_tests.cpp:32-46`). -/
 def checker : ThresholdChecker where
   condition header := header.version &&& 0x100 != 0
   beginTime := (testTime 10000).toNat
@@ -50,14 +50,14 @@ def checker : ThresholdChecker where
   threshold := 900
 
 /-- `TestDelayedActivationConditionChecker`: a minimum activation height of
-15,000 (`versionbits_tests.cpp:47-51`). -/
+15,000 (`versionbits_tests.cpp:48-52`). -/
 def checkerDelayed : ThresholdChecker := { checker with minActivationHeight := 15000 }
 
-/-- `TestAlwaysActiveConditionChecker` (`versionbits_tests.cpp:53-57`). -/
+/-- `TestAlwaysActiveConditionChecker` (`versionbits_tests.cpp:54-58`). -/
 def checkerAlways : ThresholdChecker :=
   { checker with beginTime := ThresholdChecker.alwaysActive }
 
-/-- `TestNeverActiveConditionChecker` (`versionbits_tests.cpp:59-63`). -/
+/-- `TestNeverActiveConditionChecker` (`versionbits_tests.cpp:60-64`). -/
 def checkerNever : ThresholdChecker :=
   { checker with beginTime := ThresholdChecker.neverActive }
 
@@ -71,7 +71,7 @@ inductive Step where
   | since (height heightDelayed : Nat)
 
 /-- `Mine`: put headers with `time` and `version` on top of the tip-first
-chain until it has `height` headers (`versionbits_tests.cpp:104-115`). -/
+chain until it has `height` headers (`versionbits_tests.cpp:109-120`). -/
 def mineOnto (chain : List BlockHeader) (height : Nat) (time version : UInt32) : List BlockHeader :=
   List.replicate (height - chain.length) ⟨version, 0, 0, time, 0, 0⟩ ++ chain
 
@@ -105,7 +105,7 @@ def sn (height : Nat) : Step := .since height height
 
 open ThresholdState Step
 
--- DEFINED -> STARTED after timeout reached -> FAILED (lines 190-201).
+-- DEFINED -> STARTED after timeout reached -> FAILED (lines 192-204).
 #guard run [st defined, sn 0,
   mine 1 (testTime 1) 0x100, st defined, sn 0,
   mine 11 (testTime 11) 0x100, st defined, sn 0,
@@ -119,7 +119,7 @@ open ThresholdState Step
   mine 3000 (testTime 30005) 0x100, st failed, sn 2000,
   mine 4000 (testTime 30006) 0x100, st failed, sn 2000]
 
--- DEFINED -> STARTED -> FAILED (lines 203-211).
+-- DEFINED -> STARTED -> FAILED (lines 206-214).
 #guard run [st defined, sn 0,
   mine 1 (testTime 1) 0, st defined, sn 0,
   mine 1000 (testTime 10000 - 1) 0x100, st defined, sn 0,
@@ -130,7 +130,7 @@ open ThresholdState Step
   mine 4000 (testTime 20010) 0x100, st failed, sn 3000]
 
 -- DEFINED -> STARTED -> LOCKEDIN after timeout reached -> ACTIVE
--- (lines 213-223).
+-- (lines 216-226).
 #guard run [st defined, sn 0,
   mine 1 (testTime 1) 0, st defined, sn 0,
   mine 1000 (testTime 10000 - 1) 0x101, st defined, sn 0,
@@ -142,7 +142,7 @@ open ThresholdState Step
   mine 14333 (testTime 30003) 0, state active lockedIn, since 4000 3000,
   mine 24000 (testTime 40000) 0, st active, since 4000 15000]
 
--- DEFINED -> STARTED -> LOCKEDIN before timeout -> ACTIVE (lines 225-238).
+-- DEFINED -> STARTED -> LOCKEDIN before timeout -> ACTIVE (lines 228-241).
 #guard run [st defined,
   mine 1 (testTime 1) 0, st defined, sn 0,
   mine 1000 (testTime 10000 - 1) 0x101, st defined, sn 0,
@@ -158,7 +158,7 @@ open ThresholdState Step
   mine 24000 (testTime 40000) 0, st active, since 4000 15000]
 
 -- DEFINED multiple periods -> STARTED multiple periods -> FAILED
--- (lines 240-251).
+-- (lines 243-254).
 #guard run [st defined, sn 0,
   mine 999 (testTime 999) 0, st defined, sn 0,
   mine 1000 (testTime 1000) 0, st defined, sn 0,

@@ -385,6 +385,48 @@ Why it matters: the composed block rule takes its heights, its genesis state
 and its BIP30 exceptions from one record, and the genesis block it starts
 from is tied by proof to the hash every node agrees on.
 
+## Other networks and version bits
+
+`Networks/` holds Bitcoin Core v28.0's testnet3, testnet4, default signet and
+regtest parameters as `PowParams`, `ScriptFlagParams`, `ChainParams` and
+`HeaderChainParams` instances, each value cited to its line of
+[`kernel/chainparams.cpp`](https://github.com/bitcoin/bitcoin/blob/v28.0/src/kernel/chainparams.cpp),
+each genesis block built from its `CreateGenesisBlock` arguments and its
+hash checked by the kernel against Core's asserted `hashGenesisBlock`. The
+testnet minimum-difficulty rule, `fPowNoRetargeting` and the BIP94 retarget
+base were already parameters of `getNextWorkRequired`, so those networks'
+header rules need nothing new. The BIP94 timewarp check is the one header
+check that was missing; it is stated beside the header rule
+(`headerRuleBip94`, `ValidHeaderChainBip94`), reduces to the header rule
+when `enforce_BIP94` is clear, and is not part of `BlockConnects`. Signet's
+block-solution check (`CheckSignetBlockSolution`) is not stated, so
+`BlockConnects` with the signet parameters accepts blocks Core rejects with
+`bad-signet-blksig`. `VersionBits/` transcribes BIP9's `GetStateFor` and the
+per-network Taproot and test-dummy deployments; no v28.0 consensus rule reads
+them, so the script flags of every network are `GetBlockScriptFlags` from
+heights and exceptions alone. Details are in
+[`Networks/README.md`](Networks/README.md) and
+[`VersionBits/README.md`](VersionBits/README.md).
+
+Checked claims:
+
+- `ChainParams.testnet3Genesis_hash`, `ChainParams.testnet4Genesis_hash`,
+  `ChainParams.signetGenesis_hash`, `ChainParams.regtestGenesis_hash`: each
+  genesis header hashes to Core's asserted hash.
+- `HeaderChainParams.mainnet_headerRuleBip94_holds_iff`,
+  `mainnet_validHeaderChainBip94_iff`: on mainnet the rule with the timewarp
+  check is the header rule.
+- `ThresholdChecker.stateFor_drop_of_le_mod`,
+  `ThresholdChecker.stateForPeriod_active_of_le`: a BIP9 state changes only
+  at a period boundary, and `active` is terminal on a chain satisfying
+  `time-too-old`.
+
+Why it matters: the rules of the tree were stated with network parameters
+from the start; with the other networks' values in place, a header chain
+or a block chain on testnet4 or signet is the same predicate with different
+numbers, and the one rule that differs in kind (signet's signature) is
+named rather than silently absent.
+
 ## Fork choice
 
 `ForkChoice.lean` states the consensus part of Core's chain selection
@@ -1094,7 +1136,9 @@ on mainnet in `AcceptBlockHeader`, `CheckBlock`, `ContextualCheckBlock`,
 or says why none does: the block-index cache, checkpoints,
 `too-little-chainwork`, undo data and the chain-activation commands are
 local; BIP94 and the signet signature are off on mainnet; version bits are
-read by no v28.0 mainnet rule. Three differences from Core remain. Where
+read by no v28.0 rule on any network
+([Other networks and version bits](#other-networks-and-version-bits)).
+Three differences from Core remain. Where
 BIP30 is skipped, a non-coinbase transaction recreating an unspent
 outpoint with a spendable output makes Core throw, while the successor
 state replaces the coin; on a valid chain this cannot happen unless the

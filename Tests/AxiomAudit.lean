@@ -1637,4 +1637,65 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.ValidChain.coreFresh_mainnet_of_preBip34Data
 #assert_axioms BtcLean.Consensus.ValidChain.fresh_mainnet_of_preBip34Data
 
+#assert_axioms BtcLean.Consensus.ChainParams.testnet3Genesis_hash
+#assert_axioms BtcLean.Consensus.ChainParams.testnet3Genesis_merkleRoot
+#assert_axioms BtcLean.Consensus.PowParams.testnet3_interval
+#assert_axioms BtcLean.Consensus.PowParams.testnet3_powLimitCompact
+#assert_axioms BtcLean.Consensus.PowParams.testnet3_retargetBounded
+#assert_axioms BtcLean.Consensus.HeaderChainParams.testnet3_genesis_hash
+#assert_axioms BtcLean.Consensus.HeaderChainParams.testnet3_genesis_proofOfWork
+
+#assert_axioms BtcLean.Consensus.ChainParams.testnet4Genesis_hash
+#assert_axioms BtcLean.Consensus.ChainParams.testnet4Genesis_merkleRoot
+#assert_axioms BtcLean.Consensus.PowParams.testnet4_interval
+#assert_axioms BtcLean.Consensus.PowParams.testnet4_powLimitCompact
+#assert_axioms BtcLean.Consensus.PowParams.testnet4_retargetBounded
+#assert_axioms BtcLean.Consensus.HeaderChainParams.testnet4_genesis_hash
+#assert_axioms BtcLean.Consensus.HeaderChainParams.testnet4_genesis_proofOfWork
+
+#assert_axioms BtcLean.Consensus.ChainParams.signetGenesis_hash
+#assert_axioms BtcLean.Consensus.ChainParams.signetGenesis_merkleRoot
+#assert_axioms BtcLean.Consensus.PowParams.signet_interval
+#assert_axioms BtcLean.Consensus.PowParams.signet_powLimitCompact
+#assert_axioms BtcLean.Consensus.PowParams.signet_retargetBounded
+#assert_axioms BtcLean.Consensus.HeaderChainParams.signet_genesis_hash
+#assert_axioms BtcLean.Consensus.HeaderChainParams.signet_genesis_proofOfWork
+
+#assert_axioms BtcLean.Consensus.ChainParams.regtestGenesis_hash
+#assert_axioms BtcLean.Consensus.ChainParams.regtestGenesis_merkleRoot
+#assert_axioms BtcLean.Consensus.PowParams.regtest_interval
+#assert_axioms BtcLean.Consensus.PowParams.regtest_powLimitCompact
+#assert_axioms BtcLean.Consensus.PowParams.regtest_calculateNextWorkRequired
+#assert_axioms BtcLean.Consensus.HeaderChainParams.regtest_genesis_hash
+#assert_axioms BtcLean.Consensus.HeaderChainParams.regtest_genesis_proofOfWork
+
+#assert_axioms BtcLean.Consensus.HeaderContext.timewarpRule_holds_of_not_bip94
+#assert_axioms BtcLean.Consensus.HeaderContext.timewarpRule_holds_iff
+#assert_axioms BtcLean.Consensus.HeaderChainParams.headerRuleBip94_holds_iff_of_not_bip94
+#assert_axioms BtcLean.Consensus.HeaderChainParams.mainnet_headerRuleBip94_holds_iff
+#assert_axioms BtcLean.Consensus.ValidHeaderChainBip94.validHeaderChain
+#assert_axioms BtcLean.Consensus.validHeaderChainBip94_iff_of_not_bip94
+#assert_axioms BtcLean.Consensus.mainnet_validHeaderChainBip94_iff
+
+#assert_axioms BtcLean.Consensus.ThresholdChecker.stateFor_of_alwaysActive
+#assert_axioms BtcLean.Consensus.ThresholdChecker.stateFor_of_neverActive
+#assert_axioms BtcLean.Consensus.ThresholdChecker.stateFor_nil
+#assert_axioms BtcLean.Consensus.ThresholdChecker.periodParent_drop
+#assert_axioms BtcLean.Consensus.ThresholdChecker.stateForPeriod_drop
+#assert_axioms BtcLean.Consensus.ThresholdChecker.stateFor_drop_of_le_mod
+#assert_axioms BtcLean.Consensus.ThresholdChecker.step_active
+#assert_axioms BtcLean.Consensus.ThresholdChecker.step_failed
+#assert_axioms BtcLean.Consensus.ThresholdChecker.start_le_of_stateForPeriod_ne_defined
+#assert_axioms BtcLean.Consensus.ThresholdChecker.medianTimePast_periodParent_le
+#assert_axioms BtcLean.Consensus.ThresholdChecker.stateForPeriod_active_of_le
+#assert_axioms BtcLean.Consensus.ThresholdChecker.stateForPeriod_failed_of_le
+#assert_axioms BtcLean.Consensus.ThresholdChecker.stateForPeriod_succ_of_lockedIn
+
+#assert_axioms BtcLean.Consensus.Bip9Deployment.signals_iff
+#assert_axioms BtcLean.Consensus.VersionBitsParams.testnet4_taproot_active
+#assert_axioms BtcLean.Consensus.VersionBitsParams.signet_taproot_active
+#assert_axioms BtcLean.Consensus.VersionBitsParams.regtest_taproot_active
+#assert_axioms BtcLean.Consensus.VersionBitsParams.testDummy_failed
+#assert_axioms BtcLean.Consensus.VersionBitsParams.mainnet_taproot_active_of_lockedIn
+
 end Tests.AxiomAudit

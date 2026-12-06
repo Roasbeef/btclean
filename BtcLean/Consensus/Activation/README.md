@@ -103,5 +103,8 @@ script judgment can be stated from a block's height and hash;
 `connectBlockScriptsRule` in `Script/Spend/Block.lean` does so, with the coins
 each transaction spends as an input
 ([the block script rule](../../Script/README.md#the-script-rule-of-a-block)).
-Not done here: a link to btcd's `checkBlockScripts`, version-bits deployment
-state, and testnet or signet parameters.
+The testnet3, testnet4, signet and regtest instances of `ScriptFlagParams`
+are in `BtcLean/Consensus/Networks/`, and the version-bits state machine in
+`BtcLean/Consensus/VersionBits/`; no v28.0 flag reads a version-bits state,
+so this function is unchanged by either. Not done here: a link to btcd's
+`checkBlockScripts`.

@@ -74,7 +74,7 @@ theorem PowParams.regtest_powLimitCompact : PowParams.regtest.powLimitCompact = 
   rfl
 
 /-- A regtest retarget keeps the previous header's bits
-(`fPowNoRetargeting`, `src/pow.cpp:52-53`). -/
+(`fPowNoRetargeting`, `src/pow.cpp:51-52`). -/
 theorem PowParams.regtest_calculateNextWorkRequired (last first : BlockHeader) :
     PowParams.regtest.calculateNextWorkRequired last first = last.bits := rfl
 
