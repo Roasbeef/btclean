@@ -192,6 +192,7 @@ import BtcLean.Consensus.HeaderChain.Valid
 import BtcLean.Consensus.ForkChoice
 import BtcLean.Consensus.HeaderChain.ForkChoice
 import BtcLean.Consensus.HeaderChain.WorkBound
+import BtcLean.Consensus.HeaderChain.MaxChainWork
 import BtcLean.Consensus.ChainState
 import BtcLean.Consensus.ConnectBlock
 import BtcLean.Consensus.BlockFreshOutpoints
@@ -206,6 +207,7 @@ import BtcLean.Consensus.Networks.Testnet4
 import BtcLean.Consensus.Networks.Signet
 import BtcLean.Consensus.Networks.Regtest
 import BtcLean.Consensus.Networks.Timewarp
+import BtcLean.Consensus.Networks.WorkBound
 import BtcLean.Consensus.VersionBits.ThresholdState
 import BtcLean.Consensus.VersionBits.ThresholdChecker
 import BtcLean.Consensus.VersionBits.Deployment
