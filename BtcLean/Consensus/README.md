@@ -1342,6 +1342,59 @@ is left is a fixed list of facts: two about the 227,930 coinbases below the
 BIP34 height, which one scan of those blocks could discharge, and one about
 whether the coinbase outputs of 91,722 and 91,812 were still unspent when
 repeated, which needs the transactions between each pair or the coin set.
+The next section removes the 91,812/91,842 half of the last one.
+
+## Coinbase maturity and the repeat at 91,842
+
+`CoinbaseMaturityRepeats.lean` proves that a coinbase's spendable outputs
+stay in Core's coin set for `coinbaseMaturity` (100) blocks on any valid
+chain without collisions. A transaction that is not coinbase-shaped may
+spend a coinbase coin only once it is 100 blocks deep, a coinbase-shaped
+transaction spends only the null outpoint (whose index no real coinbase
+output has, since a coinbase is at most 1,000,000 bytes stripped), and a
+transaction that recreates the outpoint has the same txid, so the same body,
+so it is itself a coinbase and writes a coinbase coin from a later height.
+Block 91,842 is 30 blocks after 91,812, so `RepeatPairsUnspent` at that
+pair follows from the theorem once every output of 91,812's coinbase has a
+spendable scriptPubKey.
+
+That condition is needed. Core's `AddCoin` never inserts an output whose
+scriptPubKey is unspendable (`OP_RETURN` first, or longer than 10,000
+bytes), and `RepeatPairsUnspent` (like `PreBip34CoinbaseRepeatsUnspent`)
+asks for every outpoint the repeating coinbase creates. Without collisions
+the repeating coinbase has the earlier one's body, so at a pair whose
+earlier coinbase has an unspendable output `RepeatPairsUnspent` is false.
+`RepeatPairsSpendable` states the condition, and
+`Tests/PreBip34Coinbases.lean` checks it on the real block 91,812, and the
+same for 91,722.
+
+What remains assumed on mainnet after this module: `RepeatPairsUnspent` for
+91,722/91,880 alone (158 blocks apart, beyond maturity), and, unchanged,
+`PreBip34RepeatPairs`, `PreBip34Indications` and `NoTxidCollision`.
+
+Checked claims:
+
+- `UtxoSet.lookup_create_cases`: a coin the set holds after creating keyed
+  coins was held there before or is listed at that outpoint.
+- `ValidChain.coinbase_creates_mem_of_le_maturity`: on a valid chain without
+  collisions, each output of block `m`'s coinbase with a spendable
+  scriptPubKey is in the coin set before every block `n` with
+  `m < n ≤ m + 100`.
+- `ValidChain.repeat_creates_mem_of_le_maturity`: when block `n`'s coinbase
+  has the txid of block `m`'s and `n ≤ m + 100`, every outpoint block `n`'s
+  coinbase creates with a spendable output is in the coin set before it.
+- `ValidChain.preBip34CoinbaseRepeatsUnspent_of_maturity`: the data facts
+  give `PreBip34CoinbaseRepeatsUnspent` with `RepeatPairsUnspent` only at
+  the listed pairs more than 100 blocks apart and `RepeatPairsSpendable` at
+  the rest.
+- `ValidChain.coreFresh_mainnet_of_preBip34DataMaturity`,
+  `ValidChain.fresh_mainnet_of_preBip34DataMaturity`: the mainnet freshness
+  results with `RepeatPairsUnspent` assumed only for 91,722/91,880.
+
+Why it matters: the freshness results under the fork-choice stack now rest
+on one fact about coin history, at 91,722/91,880, instead of two. The other
+pair is discharged by a consensus rule and a fact about one block that the
+test suite checks.
 
 ## Connecting a block on a hash-map coin set
 

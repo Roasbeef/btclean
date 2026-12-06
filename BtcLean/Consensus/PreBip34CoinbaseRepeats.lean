@@ -78,7 +78,20 @@ import BtcLean.Consensus.ChainFreshOutpoints
   * `RepeatPairsUnspent` with `mainnetPreBip34Repeats`: the coinbase outputs
     of blocks 91,722 and 91,812 were unspent before blocks 91,880 and
     91,842. Checking it needs the coin set at those heights, or the blocks
-    between each pair.
+    between each pair. `Consensus/CoinbaseMaturityRepeats.lean` removes the
+    second pair: 91,842 is 30 blocks after 91,812, within coinbase
+    maturity, so on a valid chain the spendable outputs of 91,812's
+    coinbase are still unspent there. Its restated mainnet results
+    (`ValidChain.coreFresh_mainnet_of_preBip34DataMaturity`,
+    `ValidChain.fresh_mainnet_of_preBip34DataMaturity`) assume
+    `RepeatPairsUnspent` only for 91,722/91,880, 158 blocks apart, and for
+    91,812/91,842 only that every output of 91,812's coinbase has a
+    spendable scriptPubKey (`RepeatPairsSpendable`), which
+    `Tests/PreBip34Coinbases.lean` checks. `RepeatPairsUnspent` asks for
+    every created outpoint, and Core's set never holds an unspendable one,
+    so without collisions it is false at a pair whose earlier coinbase has
+    an unspendable output. The test checks that the coinbases of 91,722 and
+    91,812 have none.
 
   Checked claims:
 

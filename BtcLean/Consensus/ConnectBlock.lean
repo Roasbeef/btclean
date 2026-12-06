@@ -166,13 +166,18 @@ import BtcLean.Script.Spend.Unspendable
     `Consensus/PreBip34CoinbaseRepeats.lean`) from BIP34, which forces a
     repeat at or above the BIP34 height to be at the height the earlier
     coinbase indicates, and four named data facts: the repeats wholly
-    below the BIP34 height are 91,722/91,880 and 91,812/91,842, each
-    recreating only unspent outpoints (assumed, as Core's comment states),
-    the only indication from the BIP34 height up to 1,983,702 is block
-    176,684's of 490,897 (assumed; checking it needs every coinbase below
-    227,931), and the coinbases of 176,684 and 490,897 differ (checked on
-    the real blocks in `Tests/PreBip34Coinbases.lean`). The difference
-    remains only for a chain that breaks one of these. The same recreation with an
+    below the BIP34 height are 91,722/91,880 and 91,812/91,842 (assumed),
+    each recreating only unspent outpoints (assumed, as Core's comment
+    states, for 91,722/91,880; for 91,812/91,842, 30 blocks apart, it
+    follows from coinbase maturity once every output of block 91,812's
+    coinbase is spendable, which is checked on the real block:
+    `ValidChain.coreFresh_mainnet_of_preBip34DataMaturity`,
+    `Consensus/CoinbaseMaturityRepeats.lean`), the only indication from
+    the BIP34 height up to 1,983,702 is block 176,684's of 490,897
+    (assumed; checking it needs every coinbase below 227,931), and the
+    coinbases of 176,684 and 490,897 differ (checked on the real blocks in
+    `Tests/PreBip34Coinbases.lean`). The difference remains only for a
+    chain that breaks one of these. The same recreation with an
     unspendable output is not a difference: Core and `applyCore` both keep
     the old coin.
   * Row 9: `time-too-new` (`validation.cpp:4199-4200`) reads the node's

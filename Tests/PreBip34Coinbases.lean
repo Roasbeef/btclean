@@ -22,9 +22,17 @@ import BtcLean.Consensus.PreBip34CoinbaseRepeats
     That is one instance of `PreBip34RepeatPairs`, a repeat that did not
     happen wholly below the BIP34 height.
 
+  * Every output of the coinbases of 91,722 and 91,812 has a spendable
+    scriptPubKey. For 91,812 that is `RepeatPairsSpendable` at the pair
+    91,812/91,842, which with coinbase maturity replaces
+    `RepeatPairsUnspent` there (`Consensus/CoinbaseMaturityRepeats.lean`).
+    For 91,722 it shows `RepeatPairsUnspent` is not ruled out at the
+    other pair by an unspendable output, which Core's set never holds.
+
   It does not check the rest of `PreBip34RepeatPairs` or
   `PreBip34Indications`, which need every coinbase below 227,931, nor
-  `RepeatPairsUnspent`, which needs the coin set at 91,842 and 91,880.
+  `RepeatPairsUnspent` at 91,722/91,880, which needs the coin set at
+  91,880 or the blocks between.
 
   Each block is fetched by its display hash (the helpers of
   `Tests/SoftForkBlocks.lean`) and must decode, re-encode byte for byte,
@@ -48,6 +56,13 @@ def coinbaseTxid? (b : Block) : Option Hash256 :=
 /-- Whether the block's first scriptSig begins with the push of `height`. -/
 def indicates (b : Block) (height : Nat) : Bool :=
   (coinbaseHeightPrefix height).isPrefixOf b.firstScriptSig
+
+/-- Whether the block has a first transaction and every output of it has a
+spendable scriptPubKey. -/
+def coinbaseSpendable (b : Block) : Bool :=
+  match b.txs.val.head? with
+  | some coinbase => coinbase.body.outputs.val.all fun output => !output.scriptPubKey.isUnspendable
+  | none => false
 
 /-- Print one named check and return its result. -/
 def report (name : String) (ok : Bool) : IO Bool := do
@@ -83,6 +98,9 @@ def check : IO Bool := do
         ((coinbaseTxid? b91722).isSome && coinbaseTxid? b91722 == coinbaseTxid? b91880),
       report "91,842's coinbase has the txid of 91,812's"
         ((coinbaseTxid? b91812).isSome && coinbaseTxid? b91812 == coinbaseTxid? b91842),
+      report "every output of 91,722's coinbase is spendable" (coinbaseSpendable b91722),
+      report "every output of 91,812's coinbase is spendable (RepeatPairsSpendable)"
+        (coinbaseSpendable b91812),
       report "176,684 indicates 490,897" (indicates b176684 490897),
       report "490,897 begins with its own height push (BIP34)" (indicates b490897 490897),
       report "490,897's coinbase txid differs from 176,684's"
