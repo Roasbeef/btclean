@@ -402,10 +402,12 @@ check that was missing, is a conjunct of `HeaderChainParams.headerRule`, so
 `ValidHeaderChain` and `BlockConnects` contain it; it accepts every header
 when `enforce_BIP94` is clear, so no mainnet statement changed. The earlier
 form that composed it beside the header rule (`headerRuleBip94`,
-`ValidHeaderChainBip94`) is kept and proved equal to the main definitions. Signet's
-block-solution check (`CheckSignetBlockSolution`) is not stated, so
-`BlockConnects` with the signet parameters accepts blocks Core rejects with
-`bad-signet-blksig`. `VersionBits/` transcribes BIP9's `GetStateFor` and the
+`ValidHeaderChainBip94`) is kept and proved equal to the main definitions.
+Signet's block-solution check (`CheckSignetBlockSolution`) is
+`signetSolutionRule` in `SignetSolution.lean`, a conjunct of `BlockConnects`
+that reads the optional challenge `ChainParams.signetChallenge`: `none` on
+every network but signet, where the conjunct holds for every block.
+`VersionBits/` transcribes BIP9's `GetStateFor` and the
 per-network Taproot and test-dummy deployments; no v28.0 consensus rule reads
 them, so the script flags of every network are `GetBlockScriptFlags` from
 heights and exceptions alone. Details are in
@@ -429,8 +431,48 @@ Checked claims:
 Why it matters: the rules of the tree were stated with network parameters
 from the start; with the other networks' values in place, a header chain
 or a block chain on testnet4 or signet is the same predicate with different
-numbers, and the one rule that differs in kind (signet's signature) is
-named rather than silently absent.
+numbers, and the one rule that differs in kind, signet's signature, is
+part of the same block rule.
+
+## The signet block solution
+
+`SignetSolution.lean` transcribes Bitcoin Core v28.0's
+`CheckSignetBlockSolution`
+([`signet.cpp` lines 68–151](https://github.com/bitcoin/bitcoin/blob/v28.0/src/signet.cpp#L68-L151)),
+which `CheckBlock` runs on a signet and rejects with `bad-signet-blksig`.
+The genesis block passes. Otherwise the coinbase's witness commitment
+output (the last one, as `GetWitnessCommitmentIndex` finds it) is
+tokenized and written back as `FetchAndClearCommitmentSection` does: the
+first push longer than four bytes that opens with `ecc7daa2` gives the
+solution and keeps only those four bytes, nonempty pushes are re-encoded
+minimally, other tokens keep only their opcode byte, and tokenizing stops
+at a truncated push. The solution parses as a scriptSig and a witness
+stack with nothing after them. A merkle root is recomputed with the
+rewritten coinbase; `to_spend` pushes the block's version, previous hash,
+that root and time and pays to the challenge; `to_sign` spends it with the
+solution; and `verifyScript` runs under P2SH, WITNESS, DERSIG and
+NULLDUMMY. `signetSolutionRule params` applies the check when
+`params.signetChallenge` is `some`, and holds for every block when it is
+`none`, which it is on every network but signet.
+
+Checked claims:
+
+- `signetSolutionRule_holds_of_none`, `mainnet_signetSolutionRule_holds`:
+  without a challenge, in particular on mainnet, the rule accepts every
+  block.
+- `signetSolutionRule_holds_iff`: with a challenge, the rule is
+  `checkSignetBlockSolution` under it and the network's genesis hash.
+- `checkSignetBlockSolution_of_hash_eq_genesis`: the genesis block passes.
+
+`Tests/SignetBlocks.lean` runs the rule under `lake test` on real signet
+blocks 2,016 and 199,999 (42 transactions): both pass; a changed time or
+previous hash, a flipped solution byte, a removed solution and a dropped
+transaction fail; a changed nonce passes, since the solution does not sign
+it.
+
+Why it matters: `BlockConnects` on the signet parameters is Core's block
+rule on signet, so a signet chain is the same predicate as a mainnet chain
+with one more conjunct, and that conjunct costs nothing on mainnet.
 
 ## Fork choice
 
@@ -1183,7 +1225,8 @@ header with an empty coin set: Core never connects the genesis block
 `BlockConnects pow params s b` has one field per rule group, each an
 existing rule at the state's height, headers and coin set, the coin-reading
 rules over Core's running view inside the block (`BlockCoreView.lean`): the header rule
-(`AcceptBlockHeader`), the stateless rule (`CheckBlock` and the witness and
+(`AcceptBlockHeader`, with the BIP94 timewarp check), the signet
+block-solution rule (holding for every block off signet), the stateless rule (`CheckBlock` and the witness and
 weight checks), BIP34, absolute lock time with the BIP113 cutoff, BIP30 by
 Core's schedule, the `CheckTxInputs` checks, the accumulated fee, BIP68, the
 signature-operation cost and the scripts under the flags
@@ -1198,7 +1241,7 @@ on mainnet in `AcceptBlockHeader`, `CheckBlock`, `ContextualCheckBlock`,
 `ConnectBlock` and chain selection, 44 rows, to the field that covers it,
 or says why none does: the block-index cache, checkpoints,
 `too-little-chainwork`, undo data and the chain-activation commands are
-local; BIP94 and the signet signature are off on mainnet; version bits are
+local; version bits are
 read by no v28.0 rule on any network
 ([Other networks and version bits](#other-networks-and-version-bits)).
 Three differences from Core remain. Where

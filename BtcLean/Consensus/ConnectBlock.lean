@@ -16,10 +16,14 @@ import BtcLean.Script.Spend.Unspendable
   # Connecting a block onto a chain state
 
   `BlockConnects pow params s b` is the conjunction of every rule Bitcoin
-  Core v28.0 enforces on mainnet when it accepts block `b` onto the tip of
-  the chain state `s` and connects it: the header rule of `AcceptBlockHeader`,
-  the checks of `CheckBlock` and `ContextualCheckBlock`, and those of
-  `ConnectBlock` (`src/validation.cpp`). Each conjunct is an existing rule,
+  Core v28.0 enforces when it accepts block `b` onto the tip of the chain
+  state `s` and connects it: the header rule of `AcceptBlockHeader`, the
+  checks of `CheckBlock` and `ContextualCheckBlock`, and those of
+  `ConnectBlock` (`src/validation.cpp`). The two checks only some networks
+  make are conjuncts too, and hold for every block where they do not
+  apply: the BIP94 timewarp check is part of the header rule and reads
+  `pow.enforceBip94`, and the signet block-solution rule
+  (`signetSolutionRule`) reads `params.signetChallenge`. Each conjunct is an existing rule,
   used unchanged; this module only fixes the inputs each one reads from the
   state: the height `s.height` (the number of headers, so
   `pindexPrev->nHeight + 1`), the previous headers `s.headers` (tip-first,
@@ -84,11 +88,12 @@ import BtcLean.Script.Spend.Unspendable
 
   ## Coverage of the acceptance checks
 
-  The table lists the checks Bitcoin Core v28.0 makes on mainnet when it
-  accepts a block: those of `AcceptBlockHeader`, `CheckBlock`,
+  The table lists the checks Bitcoin Core v28.0 makes when it accepts a
+  block: those of `AcceptBlockHeader`, `CheckBlock`,
   `ContextualCheckBlock` and `ConnectBlock`, and of chain selection
   (`src/validation.cpp`), 44 rows in all, with the conjunct of
-  `BlockConnects` that covers each, or why none does.
+  `BlockConnects` that covers each, or why none does. Rows 8 and 12 are
+  made only on BIP94 networks and on signet; the other rows are mainnet's.
 
   | # | Core check | Covered by |
   |---|---|---|

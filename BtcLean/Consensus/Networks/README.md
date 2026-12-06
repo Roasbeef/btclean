@@ -67,7 +67,7 @@ proof to the hash every node of that network agrees on.
 | `fPowNoRetargeting` (`pow.cpp:51-52`) | `PowParams.calculateNextWorkRequired` | covered by the existing rule |
 | BIP94 retarget from the first block's bits (`pow.cpp:65-75`) | `PowParams.calculateNextWorkRequired` | covered by the existing rule |
 | BIP94 timewarp check, `time-timewarp-attack`, `MAX_TIMEWARP` (`validation.cpp:4186-4195`) | `HeaderContext.timewarpRule` (`Header/Timewarp.lean`), a conjunct of `HeaderChainParams.headerRule` | part of the header rule |
-| Signet block solution, `bad-signet-blksig` (`signet.cpp:124-151`, `validation.cpp:4012-4014`) | none | open |
+| Signet block solution, `bad-signet-blksig` (`signet.cpp:124-151`, `validation.cpp:4012-4014`) | `signetSolutionRule` (`Consensus/SignetSolution.lean`), a conjunct of `BlockConnects` reading `ChainParams.signetChallenge` | part of the block rule |
 
 ## The BIP94 timewarp check
 
@@ -114,12 +114,29 @@ section (`ecc7daa2`) from it, recomputes a merkle root with the modified
 coinbase, builds a virtual transaction spending an output locked by the
 challenge with the block's version, previous hash, that merkle root and time
 pushed in its scriptSig, and verifies the extracted scriptSig and witness
-against the challenge under the block script flags. The tree has the script
-interpreter this needs, but not the commitment-section extraction, the
-modified merkle root, or the virtual transactions, so the check is not
-stated. `ChainParams.signetChallenge` holds the default challenge for when it
-is. Until then `BlockConnects` with the signet parameters accepts blocks
-Core rejects with `bad-signet-blksig`; the header rule is unaffected.
+against the challenge under the block script flags.
+`Consensus/SignetSolution.lean` transcribes each step
+(`clearSignetSection`, `decodeSignetSolution`, `signetSolution?`,
+`signetToSpend`, `signetToSign`, `checkSignetBlockSolution`) and runs the
+tree's `verifyScript`. `ChainParams` has an optional `signetChallenge`,
+`none` by default and on mainnet, testnet3, testnet4 and regtest;
+`ChainParams.signet` carries the default challenge
+`defaultSignetChallenge`. `signetSolutionRule` is a conjunct of
+`BlockConnects`, run right after the header rule as Core runs it in
+`CheckBlock`, and reported by `connectBlockVerdict` as
+`bad-signet-blksig`. Without a challenge it accepts every block, so no
+statement about the other networks changed.
+
+Checked claims:
+
+- `signetSolutionRule_holds_of_none`, `mainnet_signetSolutionRule_holds`:
+  without a challenge the rule accepts every block.
+- `signetSolutionRule_holds_iff`: with a challenge it is
+  `checkSignetBlockSolution` under that challenge.
+
+Why it matters: `BlockConnects` with the signet parameters rejects the
+blocks Core rejects with `bad-signet-blksig`, so the block rule is Core's on
+signet as well.
 
 ## Evidence
 
@@ -130,7 +147,11 @@ come from the walk back past one, and on real testnet4 headers around the
 period boundary 40,320, where the retarget starts from the first block's
 bits and the timewarp check applies; a header moved 601 seconds before its
 parent fails the timewarp conjunct. Signet headers around 2,016 run with
-`BTCLEAN_NETWORK_HEADERS=1`. Regtest has no public chain; `Tests/Networks.lean`
+`BTCLEAN_NETWORK_HEADERS=1`. `Tests/SignetBlocks.lean` runs the signet
+block-solution rule under `lake test` on real signet blocks 2,016 and
+199,999: both pass, and a changed time or previous hash, a flipped solution
+byte, a removed solution or a dropped transaction fails, while a changed
+nonce, which the solution does not sign, passes. Regtest has no public chain; `Tests/Networks.lean`
 mines a 144-header regtest chain at elaboration time and checks at its first
 period boundary that a header 601 seconds before its parent fails the header
 rule and passes it with BIP94 cleared.

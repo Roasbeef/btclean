@@ -661,3 +661,16 @@ pinned:
 | signet | 2,006 to 2,020 | the retarget at 2,016 | `BTCLEAN_NETWORK_HEADERS=1 lake test` |
 
 Plain `lake test` makes seven fetches for these on an empty cache.
+
+`Tests/SignetBlocks.lean` runs the signet block-solution rule
+(`signetSolutionRule ChainParams.signet`) on real signet blocks 2,016 and
+199,999 (42 transactions), fetched raw from mempool.space's signet API,
+pinned by hash and cached under `Tests/fixtures/networks/signet/` (two more
+fetches under plain `lake test`). Both blocks pass. A changed time or
+previous hash, a flipped solution byte, the solution removed, and for
+199,999 the last transaction dropped each fail; a changed nonce passes,
+since the solution does not sign it; the block with its solution removed
+passes under the challenge `OP_TRUE`; and mainnet's parameters, which carry
+no challenge, accept every one of these blocks. Its elaboration-time guards
+check the rewriting of the commitment script, the solution parser and the
+committed header data on small inputs.

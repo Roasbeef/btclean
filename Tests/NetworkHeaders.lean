@@ -48,8 +48,8 @@ import Std.Data.HashMap
   Testnet3 and testnet4 run under plain `lake test` (seven fetches between
   them, cached under the gitignored `Tests/fixtures/networks/`); signet runs
   only with `BTCLEAN_NETWORK_HEADERS=1`. The signet block-solution check is
-  not part of the header rule and is not run (see
-  `BtcLean/Consensus/Networks/README.md`).
+  a block rule, not a header rule; `Tests/SignetBlocks.lean` runs it on
+  real signet blocks.
 -/
 
 namespace Tests.NetworkHeaders
