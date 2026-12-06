@@ -151,15 +151,18 @@ import BtcLean.Script.Spend.Unspendable
   * Row 34, conditionally: where BIP30 is not checked (on the chain
     through `BIP34Hash`, below 1,983,702), a non-coinbase transaction
     recreating an unspent outpoint with a spendable output would make
-    Core's `AddCoin` throw (`src/coins.cpp:80-82`), so Core would stop
-    instead of rejecting, while here the coin is replaced. On a valid chain
+    Core's `AddCoin` throw (`src/coins.cpp:80-82`) when the old coin is in
+    the block's view cache, for example created earlier in the block, so
+    Core would stop instead of rejecting; when the old coin is not in that
+    cache `AddCoin` raises nothing there. Here the coin is replaced in
+    either case. On a valid chain
     this does not happen under two named hypotheses
     (`ValidChain.coreFresh`, `Consensus/ChainFreshOutpoints.lean`): no two
     of the chain's transactions collide under double SHA-256
     (`NoTxidCollision`), and below 1,983,702 a block whose coinbase repeats
     a coinbase from below the BIP34 height recreates only unspent outpoints
-    (`PreBip34CoinbaseRepeatsUnspent`, a fact about the chain's first
-    227,931 blocks that nothing here checks). The difference remains only
+    (`PreBip34CoinbaseRepeatsUnspent`, a fact about which blocks below
+    1,983,702 repeat such a coinbase, which nothing here checks). The difference remains only
     for a chain that breaks one of them. The same recreation with an
     unspendable output is not a difference: Core and `applyCore` both keep
     the old coin.
@@ -193,7 +196,9 @@ import BtcLean.Script.Spend.Unspendable
   227,930 and 227,931 (BIP34), 363,725 (DERSIG), 388,381
   (CHECKLOCKTIMEVERIFY) and 419,328 (CSV), each from a state holding the
   real headers its rules read and only the coins it spends, with one
-  mutation per block. Block 481,824 (SegWit) runs one rule at a time,
+  mutation per block. Block 363,725 has no transaction but its coinbase,
+  so no script runs under DERSIG there, and at 363,725, 388,381 and
+  419,328 no mutation isolates the newly active rule. Block 481,824 (SegWit) runs one rule at a time,
   outside a chain state: the codec, the stateless rule (merkle root,
   witness commitment, size, weight, legacy signature operations), BIP34
   and finality; block 769,436 runs the script, fee and coinbase-amount
@@ -209,8 +214,8 @@ import BtcLean.Script.Spend.Unspendable
   coinbase, from `NoTxidCollision` over the chain's transactions and
   `PreBip34CoinbaseRepeatsUnspent` (`ValidChain.fresh`). Both are
   hypotheses, never axioms: the first is collision resistance restricted
-  to the given transactions, the second a fact about mainnet's data before
-  BIP34. A repeated coinbase is excluded because it does recreate unspent
+  to the given transactions, the second a fact about which blocks below
+  1,983,702 repeat a coinbase from before BIP34. A repeated coinbase is excluded because it does recreate unspent
   outpoints at blocks 91,842 and 91,880, which Core permits for coinbases.
 
   Checked claims:

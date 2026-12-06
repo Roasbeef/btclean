@@ -1108,7 +1108,9 @@ The `iff` theorems relate the executable checker `connectBlock` to
 with a source citation per conjunct, and by tests. Real mainnet blocks are
 folded through height 14,131. Real blocks at the soft-fork heights above it
 (BIP30 exceptions, BIP34, DERSIG, CHECKLOCKTIMEVERIFY, CSV and both script
-flag exceptions) connect from states built for each; SegWit's block 481,824
+flag exceptions) connect from states built for each, though the block at
+the DERSIG height has no script input and no mutation isolates DERSIG,
+CHECKLOCKTIMEVERIFY or CSV; SegWit's block 481,824
 and block 769,436 run one rule at a time, outside a chain state. All rules
 also run on the synthetic chain of `Tests/ConnectBlock.lean`.
 
