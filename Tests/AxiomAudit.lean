@@ -1631,6 +1631,8 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Tx.coinbase_iff_of_body_eq
 #assert_axioms BtcLean.UtxoSet.mem_applyCore
 #assert_axioms BtcLean.UtxoSet.mem_applyTxsCore_take
+#assert_axioms BtcLean.UtxoSet.mem_applyCore_spendable
+#assert_axioms BtcLean.UtxoSet.mem_applyTxsCore_take_spendable
 #assert_axioms BtcLean.UtxoSet.mem_applyTxsCore_take_of_mem_spends
 #assert_axioms BtcLean.UtxoSet.mem_applyTxs_take
 #assert_axioms BtcLean.Consensus.BlockConnects.txid_ne_of_createsNoUnspent

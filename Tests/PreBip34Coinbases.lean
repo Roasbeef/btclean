@@ -1,4 +1,5 @@
 import Tests.SoftForkBlocks
+import Tests.TransactionFixtures
 import BtcLean.Consensus.PreBip34CoinbaseRepeats
 /-!
   # The mainnet coinbases behind the pre-BIP34 data facts
@@ -23,11 +24,16 @@ import BtcLean.Consensus.PreBip34CoinbaseRepeats
     happen wholly below the BIP34 height.
 
   * Every output of the coinbases of 91,722 and 91,812 has a spendable
-    scriptPubKey. For 91,812 that is `RepeatPairsSpendable` at the pair
-    91,812/91,842, which with coinbase maturity replaces
-    `RepeatPairsUnspent` there (`Consensus/CoinbaseMaturityRepeats.lean`).
-    For 91,722 it shows `RepeatPairsUnspent` is not ruled out at the
-    other pair by an unspendable output, which Core's set never holds.
+    scriptPubKey. `RepeatPairsUnspent`, `PreBip34CoinbaseRepeatsUnspent`
+    and `CoinbaseNewOrOverwrites` quantify over the outputs with a
+    spendable scriptPubKey only, so at the two mainnet pairs the
+    restriction exempts no output.
+
+  Build-time `#guard`s below show why the restriction is there, on a
+  hand-built coinbase whose only output is `OP_RETURN`: Core's fold from
+  the empty set does not add its outpoint, so a repeat of it passes the
+  BIP30 condition; the spendable-only condition holds for the repeat, and a
+  condition asking for every created outpoint in the set fails.
 
   It does not check the rest of `PreBip34RepeatPairs` or
   `PreBip34Indications`, which need every coinbase below 227,931, nor
@@ -49,6 +55,8 @@ open BtcLean BtcLean.Consensus
 open Tests.SoftForkBlocks (loadBlock)
 open Tests.BlockScriptsFixture (displayHex)
 
+set_option linter.hashCommand false
+
 /-- The txid of a block's first transaction, if it has one. -/
 def coinbaseTxid? (b : Block) : Option Hash256 :=
   b.txs.val.head?.map Tx.txid
@@ -63,6 +71,37 @@ def coinbaseSpendable (b : Block) : Bool :=
   match b.txs.val.head? with
   | some coinbase => coinbase.body.outputs.val.all fun output => !output.scriptPubKey.isUnspendable
   | none => false
+
+/-! ## Why the repeat hypotheses exempt unspendable outputs -/
+
+/-- A coinbase-shaped transaction whose only output is the unspendable
+script `OP_RETURN`. -/
+def opReturnCoinbase : Tx :=
+  .legacy
+    { version := 1
+      inputs := ⟨[Tests.TransactionFixtures.coinbaseInput 4], by simp⟩
+      outputs := ⟨[{ value := 0, scriptPubKey := ⟨⟨[0x6a], by decide⟩⟩ }], by decide⟩
+      lockTime := 0 }
+    (by simp)
+
+/-- Core's coin set after `opReturnCoinbase` at height 1, from the empty
+set. -/
+def afterOpReturnCoinbase : UtxoSet :=
+  (∅ : UtxoSet).applyTxsCore 1 [opReturnCoinbase]
+
+-- The output is unspendable, and Core's fold does not add its outpoint.
+#guard opReturnCoinbase.body.creates.all fun entry => entry.2.scriptPubKey.isUnspendable
+#guard opReturnCoinbase.body.creates.all fun entry =>
+  (afterOpReturnCoinbase.lookup entry.1).isNone
+-- So a repeat of the coinbase passes the BIP30 condition `CreatesNoUnspent`.
+#guard decide (CreatesNoUnspent afterOpReturnCoinbase [opReturnCoinbase])
+-- The spendable-only overwrite condition holds for the repeat.
+#guard opReturnCoinbase.body.creates.all fun entry =>
+  entry.2.scriptPubKey.isUnspendable || (afterOpReturnCoinbase.lookup entry.1).isSome
+-- A condition over every created outpoint fails for it.
+#guard !opReturnCoinbase.body.creates.all fun entry =>
+  (afterOpReturnCoinbase.lookup entry.1).isSome
+#guard !opReturnCoinbase.body.creates.isEmpty
 
 /-- Print one named check and return its result. -/
 def report (name : String) (ok : Bool) : IO Bool := do
@@ -99,8 +138,7 @@ def check : IO Bool := do
       report "91,842's coinbase has the txid of 91,812's"
         ((coinbaseTxid? b91812).isSome && coinbaseTxid? b91812 == coinbaseTxid? b91842),
       report "every output of 91,722's coinbase is spendable" (coinbaseSpendable b91722),
-      report "every output of 91,812's coinbase is spendable (RepeatPairsSpendable)"
-        (coinbaseSpendable b91812),
+      report "every output of 91,812's coinbase is spendable" (coinbaseSpendable b91812),
       report "176,684 indicates 490,897" (indicates b176684 490897),
       report "490,897 begins with its own height push (BIP34)" (indicates b490897 490897),
       report "490,897's coinbase txid differs from 176,684's"

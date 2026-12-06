@@ -3,8 +3,8 @@ import BtcLean.Consensus.PreBip34CoinbaseRepeats
   # Coinbase maturity keeps a young coinbase's outputs in the coin set
 
   `Consensus/PreBip34CoinbaseRepeats.lean` assumes `RepeatPairsUnspent`:
-  at each listed pair of heights, the repeating coinbase recreates only
-  outpoints that are in the coin set before it. On mainnet the pairs are
+  at each listed pair of heights, the repeating coinbase recreates, with a
+  spendable output, only outpoints that are in the coin set before it. On mainnet the pairs are
   91,722/91,880 and 91,812/91,842. The second pair is 30 blocks apart,
   fewer than `coinbaseMaturity` (100), so on a valid chain nothing between
   the two blocks can have spent block 91,812's coinbase outputs. This module
@@ -42,15 +42,15 @@ import BtcLean.Consensus.PreBip34CoinbaseRepeats
   Core's set never holds an outpoint whose output has an unspendable
   scriptPubKey (`ChainState.filteredOf_successors`). `RepeatPairsUnspent`,
   like `PreBip34CoinbaseRepeatsUnspent` and `CoinbaseNewOrOverwrites`,
-  requires every outpoint the repeating coinbase creates to be in the set,
-  unspendable or not. Without collisions the repeating coinbase has the
-  earlier coinbase's body, so an unspendable output of the earlier coinbase
-  makes `RepeatPairsUnspent` false at that pair. The maturity theorem here
-  is therefore stated for the spendable outputs, and the restated mainnet
-  results take, for the pair 91,812/91,842, the hypothesis
-  `RepeatPairsSpendable`: every output of block 91,812's coinbase has a
-  spendable scriptPubKey. `Tests/PreBip34Coinbases.lean` checks that on the
-  real block.
+  therefore asks only for the outpoints the repeating coinbase creates with
+  a spendable scriptPubKey, and the maturity theorem here gives exactly
+  those. An earlier form asked for every created outpoint; it was false at
+  a pair whose earlier coinbase has an unspendable output, and the mainnet
+  results then needed a separate hypothesis that every output of block
+  91,812's coinbase is spendable. With the restriction that hypothesis is
+  gone. `Tests/PreBip34Coinbases.lean` still checks, on the real blocks,
+  that the coinbases of 91,722 and 91,812 have no unspendable output, so
+  the restriction exempts nothing on mainnet.
 
   ## What remains assumed on mainnet
 
@@ -59,9 +59,8 @@ import BtcLean.Consensus.PreBip34CoinbaseRepeats
   `RepeatPairsUnspent` for the pair 91,722/91,880 alone. Those blocks are
   158 apart, more than the maturity, so the coinbase outputs of 91,722
   could have been spent between them; whether they were is a fact about
-  the blocks in between. For the pair 91,812/91,842 they take
-  `RepeatPairsSpendable`, a fact about block 91,812 alone. The other three
-  hypotheses (`PreBip34RepeatPairs`, `PreBip34Indications`,
+  the blocks in between. The pair 91,812/91,842 needs no data hypothesis.
+  The other three hypotheses (`PreBip34RepeatPairs`, `PreBip34Indications`,
   `IndicatedCoinbasesDiffer`) are unchanged.
 
   Checked claims:
@@ -79,24 +78,16 @@ import BtcLean.Consensus.PreBip34CoinbaseRepeats
     in the coin set before block `n`.
   * `ValidChain.preBip34CoinbaseRepeatsUnspent_of_maturity`: the four data
     facts give `PreBip34CoinbaseRepeatsUnspent` with `RepeatPairsUnspent`
-    needed only at the listed pairs more than 100 blocks apart, and
-    `RepeatPairsSpendable` at the others.
+    needed only at the listed pairs more than 100 blocks apart.
   * `ValidChain.coreFresh_mainnet_of_preBip34DataMaturity`,
     `ValidChain.fresh_mainnet_of_preBip34DataMaturity`: the mainnet
     freshness results with `RepeatPairsUnspent` assumed only for
-    91,722/91,880.
+    91,722/91,880 and no hypothesis for 91,812/91,842.
 -/
 
 namespace BtcLean.Consensus
 
 open BtcLean.Consensus.Pow
-
-/-- At every listed pair of heights, every output of the earlier block's
-coinbase has a spendable scriptPubKey. -/
-def RepeatPairsSpendable (blocks : List Block) (repeats : List (Nat × Nat)) : Prop :=
-  ∀ m n, (m + 1, n + 1) ∈ repeats → ∀ hm : m < blocks.length,
-    ∀ earlier ∈ blocks[m].txs.val.head?, ∀ output ∈ earlier.body.outputs.val,
-      output.scriptPubKey.isUnspendable = false
 
 /-! ## Lookups after Core's action -/
 
@@ -395,9 +386,8 @@ theorem ValidChain.repeat_creates_mem_of_le_maturity
 /-- On a valid chain without collisions, the four data facts give
 `PreBip34CoinbaseRepeatsUnspent` with the listed repeat pairs split in two:
 `RepeatPairsUnspent` is needed only at the pairs `far`, and at the pairs
-`near`, whose heights are at most `coinbaseMaturity` apart, it is replaced
-by `RepeatPairsSpendable`, that every output of the earlier coinbase has a
-spendable scriptPubKey. -/
+`near`, whose heights are at most `coinbaseMaturity` apart, it follows from
+coinbase maturity. -/
 theorem ValidChain.preBip34CoinbaseRepeatsUnspent_of_maturity
     (h : ValidChain pow params (genesis :: blocks))
     (hcollision : NoTxidCollision (blocks.flatMap fun b => b.txs.val))
@@ -405,7 +395,6 @@ theorem ValidChain.preBip34CoinbaseRepeatsUnspent_of_maturity
     (hrepeats : PreBip34RepeatPairs params blocks (far ++ near))
     (hunspent : RepeatPairsUnspent params blocks far)
     (hnear : ∀ a b, (a, b) ∈ near → b ≤ a + coinbaseMaturity)
-    (hspendable : RepeatPairsSpendable blocks near)
     (hindications : PreBip34Indications params blocks indications)
     (hdiffer : IndicatedCoinbasesDiffer blocks indications) :
     PreBip34CoinbaseRepeatsUnspent params blocks := by
@@ -414,24 +403,8 @@ theorem ValidChain.preBip34CoinbaseRepeatsUnspent_of_maturity
   · rcases List.mem_append.mp (hrepeats m n hmn hn hbelow earlier hearlier coinbase hcoinbase
       htxid) with hfar | hnearMem
     · exact hunspent m n hfar hn coinbase hcoinbase
-    · intro o ho
-      obtain ⟨entry, hentry, rfl⟩ := List.mem_map.mp ho
-      have hm : m < blocks.length := by omega
-      have hbody : earlier.body = coinbase.body := by
-        obtain ⟨restm, hrestm⟩ := List.head?_eq_some_iff.mp hearlier
-        obtain ⟨rest, hrest⟩ := List.head?_eq_some_iff.mp hcoinbase
-        exact hcollision.body_eq
-          (List.mem_flatMap.mpr ⟨_, List.getElem_mem hm, by rw [hrestm]; exact List.mem_cons_self⟩)
-          (List.mem_flatMap.mpr ⟨_, List.getElem_mem hn, by rw [hrest]; exact List.mem_cons_self⟩)
-          htxid
-      have hout : entry.2 ∈ earlier.body.outputs.val := by
-        rw [hbody]
-        simp only [TxBody.creates, List.mem_map] at hentry
-        obtain ⟨pair, hpair, rfl⟩ := hentry
-        exact List.mem_of_getElem? (List.mem_zipIdx_iff_getElem?.mp hpair)
-      exact h.repeat_creates_mem_of_le_maturity hcollision hmn hn
-        (by have := hnear _ _ hnearMem; omega) hearlier hcoinbase htxid entry hentry
-        (hspendable m n hnearMem hm earlier hearlier entry.2 hout)
+    · exact h.repeat_creates_mem_of_le_maturity hcollision hmn hn
+        (by have := hnear _ _ hnearMem; omega) hearlier hcoinbase htxid
   · have hm : m < blocks.length := by omega
     have hprefix := h.coinbaseHeightPrefix_prefix_of_repeat hcollision hm hn (by omega)
       hearlier hcoinbase htxid
@@ -447,9 +420,8 @@ theorem mainnetPreBip34Repeats_eq_append :
     mainnetPreBip34Repeats = [(91722, 91880)] ++ [(91812, 91842)] := rfl
 
 /-- On a valid mainnet chain without collisions, under the mainnet data
-facts with `RepeatPairsUnspent` assumed only for the pair 91,722/91,880 and,
-for the pair 91,812/91,842, only that every output of block 91,812's
-coinbase has a spendable scriptPubKey, no transaction after the first of
+facts with `RepeatPairsUnspent` assumed only for the pair 91,722/91,880, no
+transaction after the first of
 any block creates an outpoint that Core's running set holds after the
 transaction's spends. -/
 theorem ValidChain.coreFresh_mainnet_of_preBip34DataMaturity {pow : PowParams}
@@ -458,7 +430,6 @@ theorem ValidChain.coreFresh_mainnet_of_preBip34DataMaturity {pow : PowParams}
     (hcollision : NoTxidCollision (blocks.flatMap fun b => b.txs.val))
     (hrepeats : PreBip34RepeatPairs ChainParams.mainnet blocks mainnetPreBip34Repeats)
     (hunspent : RepeatPairsUnspent ChainParams.mainnet blocks [(91722, 91880)])
-    (hspendable : RepeatPairsSpendable blocks [(91812, 91842)])
     (hindications : PreBip34Indications ChainParams.mainnet blocks mainnetPreBip34Indications)
     (hdiffer : IndicatedCoinbasesDiffer blocks mainnetPreBip34Indications) {n : Nat}
     (hn : n < blocks.length) :
@@ -476,11 +447,10 @@ theorem ValidChain.coreFresh_mainnet_of_preBip34DataMaturity {pow : PowParams}
         obtain ⟨rfl, rfl⟩ := hab
         change 91842 ≤ 91812 + 100
         omega)
-      hspendable hindications hdiffer) hn
+      hindications hdiffer) hn
 
 /-- On a valid mainnet chain without collisions, under the same data facts
-(`RepeatPairsUnspent` only for 91,722/91,880, and block 91,812's coinbase
-outputs spendable), a block whose coinbase does not have the txid of an
+(`RepeatPairsUnspent` only for 91,722/91,880), a block whose coinbase does not have the txid of an
 earlier block's coinbase creates no outpoint that the tree's running set
 holds after the creating transaction's spends. -/
 theorem ValidChain.fresh_mainnet_of_preBip34DataMaturity {pow : PowParams} {genesis : Block}
@@ -488,7 +458,6 @@ theorem ValidChain.fresh_mainnet_of_preBip34DataMaturity {pow : PowParams} {gene
     (hcollision : NoTxidCollision (blocks.flatMap fun b => b.txs.val))
     (hrepeats : PreBip34RepeatPairs ChainParams.mainnet blocks mainnetPreBip34Repeats)
     (hunspent : RepeatPairsUnspent ChainParams.mainnet blocks [(91722, 91880)])
-    (hspendable : RepeatPairsSpendable blocks [(91812, 91842)])
     (hindications : PreBip34Indications ChainParams.mainnet blocks mainnetPreBip34Indications)
     (hdiffer : IndicatedCoinbasesDiffer blocks mainnetPreBip34Indications) {n : Nat}
     (hn : n < blocks.length)
@@ -508,6 +477,6 @@ theorem ValidChain.fresh_mainnet_of_preBip34DataMaturity {pow : PowParams} {gene
         obtain ⟨rfl, rfl⟩ := hab
         change 91842 ≤ 91812 + 100
         omega)
-      hspendable hindications hdiffer) hn hfirst
+      hindications hdiffer) hn hfirst
 
 end BtcLean.Consensus

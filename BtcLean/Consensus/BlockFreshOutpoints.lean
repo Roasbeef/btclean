@@ -54,6 +54,10 @@ import BtcLean.Consensus.ConnectBlock
   * `UtxoSet.mem_applyTxsCore_take`: an outpoint in Core's running set
     before transaction `m` is in the set before the block or is created by
     a transaction before `m`.
+  * `UtxoSet.mem_applyCore_spendable`,
+    `UtxoSet.mem_applyTxsCore_take_spendable`: an outpoint in Core's set
+    after a transaction, or before transaction `m` of a block, was there
+    before or is created with a spendable output.
   * `UtxoSet.mem_applyTxsCore_take_of_mem_spends`: an outpoint spent by
     transaction `j` and in Core's running set before transaction `m > j` is
     created by a transaction `k` with `j ≤ k < m`.
@@ -116,6 +120,23 @@ theorem _root_.BtcLean.UtxoSet.mem_applyCore {utxos : UtxoSet} {provenance : Pro
     rw [← TxBody.creates_stamped_keys body provenance]
     exact (List.filter_sublist.map Prod.fst).subset hnew
 
+/-- An outpoint in the set after Core's action of a transaction was in the
+set and not spent by it, or is created by it with an output whose
+scriptPubKey is spendable. -/
+theorem _root_.BtcLean.UtxoSet.mem_applyCore_spendable {utxos : UtxoSet}
+    {provenance : Provenance} {body : TxBody} {o : OutPoint}
+    (h : o ∈ utxos.applyCore provenance body) :
+    (o ∈ utxos ∧ o ∉ body.spends) ∨
+      ∃ out, (o, out) ∈ body.creates ∧ out.scriptPubKey.isUnspendable = false := by
+  unfold UtxoSet.applyCore at h
+  rcases UtxoSet.mem_create.mp h with hspend | hnew
+  · exact Or.inl (UtxoSet.mem_spend.mp hspend)
+  · right
+    obtain ⟨entry, hentry, rfl⟩ := List.mem_map.mp hnew
+    obtain ⟨hstamped, hspendable⟩ := List.mem_filter.mp hentry
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hstamped
+    exact ⟨e.2, he, by simpa [Coin.isSpendable] using hspendable⟩
+
 /-- Core's fold over a list followed by one transaction is Core's action of
 that transaction on the fold over the list. -/
 theorem _root_.BtcLean.UtxoSet.applyTxsCore_concat (utxos : UtxoSet) (height : Nat)
@@ -135,6 +156,24 @@ theorem _root_.BtcLean.UtxoSet.mem_applyTxsCore_take {utxos : UtxoSet} {height :
     rw [List.take_succ_eq_append_getElem (by omega), UtxoSet.applyTxsCore_concat] at h
     rcases UtxoSet.mem_applyCore h with ⟨hprev, -⟩ | hnew
     · rcases UtxoSet.mem_applyTxsCore_take (by omega) hprev with hpre | ⟨v, hv, hvm, hcreates⟩
+      · exact Or.inl hpre
+      · exact Or.inr ⟨v, hv, by omega, hcreates⟩
+    · exact Or.inr ⟨m, by omega, by omega, hnew⟩
+
+/-- An outpoint in Core's running set before transaction `m` was in the set
+before the block, or is created by a transaction before `m` with an output
+whose scriptPubKey is spendable. -/
+theorem _root_.BtcLean.UtxoSet.mem_applyTxsCore_take_spendable {utxos : UtxoSet}
+    {height : Nat} {txs : List Tx} {o : OutPoint} :
+    ∀ {m : Nat}, m ≤ txs.length → o ∈ utxos.applyTxsCore height (txs.take m) →
+      o ∈ utxos ∨ ∃ v, ∃ hv : v < txs.length, v < m ∧
+        ∃ out, (o, out) ∈ txs[v].body.creates ∧ out.scriptPubKey.isUnspendable = false
+  | 0, _, h => Or.inl (by simpa [UtxoSet.applyTxsCore] using h)
+  | m + 1, hm, h => by
+    rw [List.take_succ_eq_append_getElem (by omega), UtxoSet.applyTxsCore_concat] at h
+    rcases UtxoSet.mem_applyCore_spendable h with ⟨hprev, -⟩ | hnew
+    · rcases UtxoSet.mem_applyTxsCore_take_spendable (by omega) hprev with
+        hpre | ⟨v, hv, hvm, hcreates⟩
       · exact Or.inl hpre
       · exact Or.inr ⟨v, hv, by omega, hcreates⟩
     · exact Or.inr ⟨m, by omega, by omega, hnew⟩

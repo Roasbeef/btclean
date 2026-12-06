@@ -625,6 +625,13 @@ show. It runs under plain `lake test`.
 | 91,722 and 91,880; 91,812 and 91,842 | the later coinbase has the earlier one's txid (the listed repeat pairs) |
 | 176,684 and 490,897 | 176,684's first scriptSig begins with the push of 490,897; 490,897's begins with its own height push; the coinbase txids differ (`IndicatedCoinbasesDiffer`) |
 | 209,920 and 209,921 | 209,920's first scriptSig begins with the push of 209,921; 209,921's parent is 209,920; the coinbase txids differ |
+| 91,722 and 91,812 | every output of the coinbase has a spendable scriptPubKey, so the spendable-only form of `RepeatPairsUnspent` exempts nothing there |
+
+Build-time `#guard`s in the same file check, on a hand-built coinbase whose
+only output is `OP_RETURN`, why the coinbase-repeat hypotheses quantify
+over spendable outputs only: Core's fold never adds that outpoint, so the
+BIP30 condition accepts a repeat of the coinbase, the spendable-only
+condition holds for it, and a condition over every created outpoint fails.
 
 The rest of `PreBip34RepeatPairs` and `PreBip34Indications` needs every
 coinbase below 227,931, and `RepeatPairsUnspent` the coin set at 91,842 and

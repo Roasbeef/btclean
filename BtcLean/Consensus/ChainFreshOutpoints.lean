@@ -16,7 +16,12 @@ import BtcLean.Consensus.ValidChain
     equal bodies.
   * `PreBip34CoinbaseRepeatsUnspent`: below `bip34ImpliesBip30Limit`, a
     block whose coinbase has the txid of a coinbase below the BIP34 height
-    recreates only outpoints that are unspent before it. On mainnet the two
+    recreates, with a spendable output, only outpoints that are unspent
+    before it. Outputs with an unspendable scriptPubKey are exempt: Core's
+    `AddCoin` never adds one (`src/coins.cpp:72`), so its outpoint is never
+    in the set, and requiring it there would make the hypothesis false at
+    every repeat of a coinbase with such an output, a repeat BIP30 does not
+    reject. On mainnet the two
     such blocks are 91,842 and 91,880, and Core's comment at
     `validation.cpp:2507-2511` states that in each pair the duplicate
     coinbase overwrote the first before the first was spent. The hypothesis
@@ -52,7 +57,9 @@ import BtcLean.Consensus.ValidChain
   the txid `o.txid`, which a transaction of the history has: for `k > 0`
   that contradicts the claim for `k`, by strong induction; for the coinbase
   `k = 0`, either its txid is new, or it recreates only unspent outpoints
-  and `o` would be in the set. Repeats inside the block go as in
+  where its output is spendable, and `o`, being in Core's view, was created
+  with a spendable output (`UtxoSet.mem_applyTxsCore_take_spendable`), so
+  `o` would be in the set. Repeats inside the block go as in
   `BlockConnects.txid_ne_of_createsNoUnspent`, with the invariant in place
   of `CreatesNoUnspent`. So no non-coinbase transaction of the block repeats
   a txid of the history or of the block
@@ -92,8 +99,8 @@ import BtcLean.Consensus.ValidChain
     transaction of the history, and no two transactions have the same txid.
   * `BlockConnects.mem_of_creates_old`,
     `BlockConnects.creates_notMem_of_spentStaysSpent`: in such a block, an
-    outpoint created with a txid of the history is unspent before the
-    block, and no non-coinbase transaction creates an outpoint of the set
+    outpoint created with a spendable output and a txid of the history is
+    unspent before the block, and no non-coinbase transaction creates an outpoint of the set
     before the block.
   * `BlockConnects.spentStaysSpent_successor`: the invariant passes to the
     state after the block, with the block's transactions added to the
@@ -140,10 +147,11 @@ theorem spentStaysSpent_genesis (params : ChainParams) :
 
 /-- The coinbase condition for a block onto a state after `history`: the
 coinbase has a txid no transaction of the history has, or every outpoint it
-creates is in the state's coin set. -/
+creates with a spendable scriptPubKey is in the state's coin set. -/
 def CoinbaseNewOrOverwrites (s : ChainState) (history : List Tx) (b : Block) : Prop :=
   ∀ coinbase ∈ b.txs.val.head?, (∀ t ∈ history, t.txid ≠ coinbase.txid) ∨
-    ∀ o ∈ coinbase.body.creates.map Prod.fst, o ∈ s.utxos
+    ∀ entry ∈ coinbase.body.creates, entry.2.scriptPubKey.isUnspendable = false →
+      entry.1 ∈ s.utxos
 
 /-- The first transaction of a nonempty list is its head. -/
 private theorem getElem_zero_mem_head? {txs : List Tx} (h : 0 < txs.length) :
@@ -174,16 +182,17 @@ theorem BlockConnects.txid_new_of_spentStaysSpent (h : BlockConnects pow params 
   induction i using Nat.strong_induction_on with
   | _ i ih =>
     intro hi
-    -- An outpoint created by an earlier transaction `k` whose txid the
-    -- history has is in the coin set before the block.
+    -- An outpoint created with a spendable output by an earlier transaction
+    -- `k` whose txid the history has is in the coin set before the block.
     have hold : ∀ k (hk : k < b.txs.val.length), k < i →
-        ∀ o ∈ b.txs.val[k].body.creates.map Prod.fst,
-          (∃ t ∈ history, t.txid = o.txid) → o ∈ s.utxos := by
-      intro k hk hki o ho ⟨t, ht, htxid⟩
+        ∀ entry ∈ b.txs.val[k].body.creates, entry.2.scriptPubKey.isUnspendable = false →
+          (∃ t ∈ history, t.txid = entry.1.txid) → entry.1 ∈ s.utxos := by
+      intro k hk hki entry hentry hspendable ⟨t, ht, htxid⟩
+      have ho := List.mem_map_of_mem (f := Prod.fst) hentry
       rcases Nat.eq_zero_or_pos k with rfl | hpos
       · rcases hcoinbase _ (getElem_zero_mem_head? hk) with hfresh | hover
         · exact absurd (htxid.trans (TxBody.txid_of_mem_creates ho)) (hfresh t ht)
-        · exact hover o ho
+        · exact hover entry hentry hspendable
       · exact absurd (htxid.trans (TxBody.txid_of_mem_creates ho)) ((ih k hki hk).1 hpos t ht)
     have hwf_of_pos : 0 < i → b.txs.val[i].WellFormed := h.wellFormed_of_pos hi
     refine ⟨fun hpos t ht htxid => ?_, fun j hji htxid => ?_⟩
@@ -195,9 +204,10 @@ theorem BlockConnects.txid_new_of_spentStaysSpent (h : BlockConnects pow params 
       have hspends : input.prevout ∈ b.txs.val[i].body.spends := List.mem_map_of_mem hinput
       obtain ⟨hgone, hcreator⟩ := hinv.2 t ht hcbt _ (by rw [hbody]; exact hspends)
       have hat := (hinputs i hi hwf.not_coinbase).spends_mem _ hspends
-      rcases UtxoSet.mem_applyTxsCore_take hi.le hat with hpre | ⟨k, hk, hki, hcreates⟩
+      rcases UtxoSet.mem_applyTxsCore_take_spendable hi.le hat with
+        hpre | ⟨k, hk, hki, out, hcreates, hspendable⟩
       · exact hgone hpre
-      · exact hgone (hold k hk hki _ hcreates hcreator)
+      · exact hgone (hold k hk hki _ hcreates hspendable hcreator)
     · have hwf := hwf_of_pos (by omega)
       have hbody := hcollision.body_eq (List.mem_append_right _ (List.getElem_mem _))
         (List.mem_append_right _ (List.getElem_mem hi)) htxid
@@ -224,19 +234,22 @@ theorem BlockConnects.txid_new_of_spentStaysSpent (h : BlockConnects pow params 
           ((TxBody.txid_of_mem_creates hcreatesv).symm.trans hktxid)
 
 /-- In a block that connects onto a state satisfying the invariant, with the
-coinbase condition and no collision, an outpoint created by a transaction of
-the block whose txid the history has is in the coin set before the
-block. -/
+coinbase condition and no collision, an outpoint created with a spendable
+output by a transaction of the block whose txid the history has is in the
+coin set before the block. -/
 theorem BlockConnects.mem_of_creates_old (h : BlockConnects pow params s b)
     (hinv : SpentStaysSpent s history) (hcoinbase : CoinbaseNewOrOverwrites s history b)
     (hcollision : NoTxidCollision (history ++ b.txs.val)) {k : Nat}
-    (hk : k < b.txs.val.length) {o : OutPoint} (ho : o ∈ b.txs.val[k].body.creates.map Prod.fst)
+    (hk : k < b.txs.val.length) {o : OutPoint} {out : TxOut}
+    (hcreates : (o, out) ∈ b.txs.val[k].body.creates)
+    (hspendable : out.scriptPubKey.isUnspendable = false)
     (hold : ∃ t ∈ history, t.txid = o.txid) : o ∈ s.utxos := by
   obtain ⟨t, ht, htxid⟩ := hold
+  have ho := List.mem_map_of_mem (f := Prod.fst) hcreates
   rcases Nat.eq_zero_or_pos k with rfl | hpos
   · rcases hcoinbase _ (getElem_zero_mem_head? hk) with hfresh | hover
     · exact absurd (htxid.trans (TxBody.txid_of_mem_creates ho)) (hfresh t ht)
-    · exact hover o ho
+    · exact hover _ hcreates hspendable
   · exact absurd (htxid.trans (TxBody.txid_of_mem_creates ho))
       ((h.txid_new_of_spentStaysSpent hinv hcoinbase hcollision k hk).1 hpos t ht)
 
@@ -264,21 +277,23 @@ theorem BlockConnects.spentStaysSpent_successor (h : BlockConnects pow params s 
   have hnew := h.txid_new_of_spentStaysSpent hinv hcoinbase hcollision
   have hafter : ∀ {o : OutPoint}, o ∈ (s.successor b).utxos →
       o ∈ s.utxos ∨ ∃ v, ∃ hv : v < b.txs.val.length, v < b.txs.val.length ∧
-        o ∈ b.txs.val[v].body.creates.map Prod.fst := fun {o} ho =>
-    UtxoSet.mem_applyTxsCore_take (m := b.txs.val.length) le_rfl
+        ∃ out, (o, out) ∈ b.txs.val[v].body.creates ∧
+          out.scriptPubKey.isUnspendable = false := fun {o} ho =>
+    UtxoSet.mem_applyTxsCore_take_spendable (m := b.txs.val.length) le_rfl
       (by rw [List.take_length]; exact ho)
   refine ⟨fun o ho => ?_, fun t ht hcb o ho => ?_⟩
-  · rcases hafter ho with hpre | ⟨v, hv, -, hcreates⟩
+  · rcases hafter ho with hpre | ⟨v, hv, -, out, hcreates, -⟩
     · obtain ⟨t, ht, htxid⟩ := hinv.1 o hpre
       exact ⟨t, List.mem_append_left _ ht, htxid⟩
     · exact ⟨_, List.mem_append_right _ (List.getElem_mem hv),
-        (TxBody.txid_of_mem_creates hcreates).symm⟩
+        (TxBody.txid_of_mem_creates (List.mem_map_of_mem (f := Prod.fst) hcreates)).symm⟩
   · rcases List.mem_append.mp ht with ht | ht
     · obtain ⟨hgone, v, hv, hvtxid⟩ := hinv.2 t ht hcb o ho
       refine ⟨fun hmem => ?_, v, List.mem_append_left _ hv, hvtxid⟩
-      rcases hafter hmem with hpre | ⟨k, hk, -, hcreates⟩
+      rcases hafter hmem with hpre | ⟨k, hk, -, out, hcreates, hspendable⟩
       · exact hgone hpre
-      · exact hgone (h.mem_of_creates_old hinv hcoinbase hcollision hk hcreates ⟨v, hv, hvtxid⟩)
+      · exact hgone (h.mem_of_creates_old hinv hcoinbase hcollision hk hcreates hspendable
+          ⟨v, hv, hvtxid⟩)
     · obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem ht
       have hjpos : 0 < j := by
         rcases Nat.eq_zero_or_pos j with rfl | hpos
@@ -334,15 +349,17 @@ theorem BlocksConnect.getElem {pow : PowParams} {params : ChainParams} :
   | _, _ :: _, ⟨_, hrest⟩, n + 1, hn => BlocksConnect.getElem hrest n (by simpa using hn)
 
 /-- Below `bip34ImpliesBip30Limit`, a block whose coinbase has the txid of
-the coinbase of a block below the BIP34 height creates only outpoints that
-are in the coin set before it. Block `n` of `blocks` is at height `n + 1`;
-the genesis block, at height 0, is not in the list. -/
+the coinbase of a block below the BIP34 height creates, with a spendable
+scriptPubKey, only outpoints that are in the coin set before it. Block `n`
+of `blocks` is at height `n + 1`; the genesis block, at height 0, is not in
+the list. -/
 def PreBip34CoinbaseRepeatsUnspent (params : ChainParams) (blocks : List Block) : Prop :=
   ∀ m n (hmn : m < n) (hn : n < blocks.length), n + 1 < params.bip34ImpliesBip30Limit →
     m + 1 < params.bip34Height →
     ∀ earlier ∈ (blocks[m]'(by omega)).txs.val.head?, ∀ coinbase ∈ blocks[n].txs.val.head?,
-      earlier.txid = coinbase.txid → ∀ o ∈ coinbase.body.creates.map Prod.fst,
-        o ∈ ((ChainState.genesis params).successors (blocks.take n)).utxos
+      earlier.txid = coinbase.txid →
+        ∀ entry ∈ coinbase.body.creates, entry.2.scriptPubKey.isUnspendable = false →
+          entry.1 ∈ ((ChainState.genesis params).successors (blocks.take n)).utxos
 
 section Chain
 
@@ -414,7 +431,8 @@ theorem ValidChain.coinbase_of_mem_history (h : ValidChain pow params (genesis :
 
 /-- On a valid chain without collisions, under `PreBip34CoinbaseRepeatsUnspent`,
 every block below `bip34ImpliesBip30Limit` meets the coinbase condition: its
-coinbase's txid is new, or every outpoint it creates is unspent before it. -/
+coinbase's txid is new, or every outpoint it creates with a spendable
+scriptPubKey is unspent before it. -/
 theorem ValidChain.coinbaseNewOrOverwrites (h : ValidChain pow params (genesis :: blocks))
     (hcollision : NoTxidCollision (blocks.flatMap fun b => b.txs.val))
     (hlimit : params.bip34ImpliesBip30Limit ≤ 2 ^ 31)

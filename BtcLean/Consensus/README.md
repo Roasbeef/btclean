@@ -1371,7 +1371,9 @@ because the global `CollisionResistant Sha256.sha256d` is false for a
 function into 32-byte strings and would make every theorem vacuous.
 `PreBip34CoinbaseRepeatsUnspent` says that below 1,983,702 a block whose
 coinbase repeats a coinbase from below the BIP34 height recreates only
-unspent outpoints. On mainnet that is blocks 91,842 and 91,880, which Core's
+unspent outpoints where its output is spendable (Core never adds an
+unspendable output, so its outpoint is never in the set). On mainnet that
+is blocks 91,842 and 91,880, which Core's
 comment at [`validation.cpp` lines
 2507–2511](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2507-L2511)
 says overwrote the first coinbase before it was spent; that no other block
@@ -1446,7 +1448,7 @@ The four statements, with mainnet's lists:
   wholly below the BIP34 height are 91,722/91,880 and 91,812/91,842.
   Assumed; checking it needs every coinbase txid below 227,931.
 - `RepeatPairsUnspent`: at those pairs the repeat recreates only unspent
-  outpoints. Assumed, as Core's comment at lines 2507–2511 states; checking
+  outpoints where its output is spendable. Assumed, as Core's comment at lines 2507–2511 states; checking
   it needs the coin set at 91,842 and 91,880.
 - `PreBip34Indications` with `mainnetPreBip34Indications`: the only
   coinbase below the BIP34 height that indicates a height in [227,931,
@@ -1493,18 +1495,18 @@ output has, since a coinbase is at most 1,000,000 bytes stripped), and a
 transaction that recreates the outpoint has the same txid, so the same body,
 so it is itself a coinbase and writes a coinbase coin from a later height.
 Block 91,842 is 30 blocks after 91,812, so `RepeatPairsUnspent` at that
-pair follows from the theorem once every output of 91,812's coinbase has a
-spendable scriptPubKey.
+pair follows from the theorem.
 
-That condition is needed. Core's `AddCoin` never inserts an output whose
-scriptPubKey is unspendable (`OP_RETURN` first, or longer than 10,000
-bytes), and `RepeatPairsUnspent` (like `PreBip34CoinbaseRepeatsUnspent`)
-asks for every outpoint the repeating coinbase creates. Without collisions
-the repeating coinbase has the earlier one's body, so at a pair whose
-earlier coinbase has an unspendable output `RepeatPairsUnspent` is false.
-`RepeatPairsSpendable` states the condition, and
-`Tests/PreBip34Coinbases.lean` checks it on the real block 91,812, and the
-same for 91,722.
+`RepeatPairsUnspent`, `PreBip34CoinbaseRepeatsUnspent` and
+`CoinbaseNewOrOverwrites` ask only for the outpoints the repeating coinbase
+creates with a spendable scriptPubKey. Core's `AddCoin` never inserts an
+output whose scriptPubKey is unspendable (`OP_RETURN` first, or longer than
+10,000 bytes), so an earlier form over every created outpoint was false at
+any repeat of a coinbase with such an output, a repeat BIP30 accepts, and
+needed a separate hypothesis that block 91,812's coinbase outputs are all
+spendable. `Tests/PreBip34Coinbases.lean` checks the finding on a
+hand-built coinbase, and checks that the coinbases of 91,722 and 91,812
+have no unspendable output, so on mainnet the restriction exempts nothing.
 
 What remains assumed on mainnet after this module: `RepeatPairsUnspent` for
 91,722/91,880 alone (158 blocks apart, beyond maturity), and, unchanged,
@@ -1523,16 +1525,14 @@ Checked claims:
   coinbase creates with a spendable output is in the coin set before it.
 - `ValidChain.preBip34CoinbaseRepeatsUnspent_of_maturity`: the data facts
   give `PreBip34CoinbaseRepeatsUnspent` with `RepeatPairsUnspent` only at
-  the listed pairs more than 100 blocks apart and `RepeatPairsSpendable` at
-  the rest.
+  the listed pairs more than 100 blocks apart.
 - `ValidChain.coreFresh_mainnet_of_preBip34DataMaturity`,
   `ValidChain.fresh_mainnet_of_preBip34DataMaturity`: the mainnet freshness
   results with `RepeatPairsUnspent` assumed only for 91,722/91,880.
 
 Why it matters: the freshness results under the fork-choice stack now rest
 on one fact about coin history, at 91,722/91,880, instead of two. The other
-pair is discharged by a consensus rule and a fact about one block that the
-test suite checks.
+pair is discharged by a consensus rule.
 
 ## Connecting a block on a hash-map coin set
 

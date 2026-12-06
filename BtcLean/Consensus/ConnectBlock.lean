@@ -164,7 +164,7 @@ import BtcLean.Script.Spend.Unspendable
     of the chain's transactions collide under double SHA-256
     (`NoTxidCollision`), and below 1,983,702 a block whose coinbase repeats
     a coinbase from below the BIP34 height recreates only unspent outpoints
-    (`PreBip34CoinbaseRepeatsUnspent`). The second is derived
+    where its output is spendable (`PreBip34CoinbaseRepeatsUnspent`). The second is derived
     (`ValidChain.preBip34CoinbaseRepeatsUnspent`,
     `Consensus/PreBip34CoinbaseRepeats.lean`) from BIP34, which forces a
     repeat at or above the BIP34 height to be at the height the earlier

@@ -4,8 +4,8 @@ import BtcLean.Consensus.ChainFreshOutpoints
 
   `Consensus/ChainFreshOutpoints.lean` proves its freshness results under
   `PreBip34CoinbaseRepeatsUnspent`: below `bip34ImpliesBip30Limit`, a block
-  whose coinbase has the txid of a coinbase below the BIP34 height recreates
-  only outpoints that are unspent before it. Core accepts chains that break
+  whose coinbase has the txid of a coinbase below the BIP34 height recreates,
+  with a spendable output, only outpoints that are unspent before it. Core accepts chains that break
   it, so it cannot come from the rules alone. This module splits it into
   one theorem and four smaller statements about the chain's data, and
   derives the old hypothesis from them.
@@ -32,8 +32,9 @@ import BtcLean.Consensus.ChainFreshOutpoints
     `PreBip34RepeatPairs params blocks repeats` says every such repeat is a
     listed pair of heights, and `RepeatPairsUnspent params blocks repeats`
     says that at each listed pair the repeating coinbase recreates only
-    unspent outpoints. On mainnet the list is `mainnetPreBip34Repeats`, the
-    pairs 91,722/91,880 and 91,812/91,842, and Core's comment at
+    unspent outpoints where its output is spendable. On mainnet the list
+    is `mainnetPreBip34Repeats`, the pairs 91,722/91,880 and
+    91,812/91,842, and Core's comment at
     `validation.cpp:2507-2511` states that in each the duplicate overwrote
     the first coinbase before it was spent.
   * The later at or above the BIP34 height. By the theorem the earlier
@@ -84,14 +85,18 @@ import BtcLean.Consensus.ChainFreshOutpoints
     coinbase are still unspent there. Its restated mainnet results
     (`ValidChain.coreFresh_mainnet_of_preBip34DataMaturity`,
     `ValidChain.fresh_mainnet_of_preBip34DataMaturity`) assume
-    `RepeatPairsUnspent` only for 91,722/91,880, 158 blocks apart, and for
-    91,812/91,842 only that every output of 91,812's coinbase has a
-    spendable scriptPubKey (`RepeatPairsSpendable`), which
-    `Tests/PreBip34Coinbases.lean` checks. `RepeatPairsUnspent` asks for
-    every created outpoint, and Core's set never holds an unspendable one,
-    so without collisions it is false at a pair whose earlier coinbase has
-    an unspendable output. The test checks that the coinbases of 91,722 and
-    91,812 have none.
+    `RepeatPairsUnspent` only for 91,722/91,880, 158 blocks apart.
+
+  `RepeatPairsUnspent`, like `PreBip34CoinbaseRepeatsUnspent` and
+  `CoinbaseNewOrOverwrites` (`Consensus/ChainFreshOutpoints.lean`), asks
+  only for the outpoints created with a spendable scriptPubKey. Core's set
+  never holds an outpoint whose output is unspendable
+  (`ChainState.filteredOf_successors`), so without collisions a form over
+  every created outpoint is false at any pair whose earlier coinbase has an
+  unspendable output, even though BIP30 accepts that repeat.
+  `Tests/PreBip34Coinbases.lean` checks the finding on a hand-built
+  coinbase, and checks that the coinbases of 91,722 and 91,812 have no
+  unspendable output, so on mainnet the restriction exempts nothing.
 
   Checked claims:
 
@@ -122,13 +127,15 @@ def PreBip34RepeatPairs (params : ChainParams) (blocks : List Block)
     ∀ earlier ∈ (blocks[m]'(by omega)).txs.val.head?, ∀ coinbase ∈ blocks[n].txs.val.head?,
       earlier.txid = coinbase.txid → (m + 1, n + 1) ∈ repeats
 
-/-- At every listed pair of heights, the later block's coinbase creates only
-outpoints that are in the coin set before that block. -/
+/-- At every listed pair of heights, the later block's coinbase creates, with
+a spendable scriptPubKey, only outpoints that are in the coin set before
+that block. -/
 def RepeatPairsUnspent (params : ChainParams) (blocks : List Block)
     (repeats : List (Nat × Nat)) : Prop :=
   ∀ m n, (m + 1, n + 1) ∈ repeats → ∀ hn : n < blocks.length,
-    ∀ coinbase ∈ blocks[n].txs.val.head?, ∀ o ∈ coinbase.body.creates.map Prod.fst,
-      o ∈ ((ChainState.genesis params).successors (blocks.take n)).utxos
+    ∀ coinbase ∈ blocks[n].txs.val.head?,
+      ∀ entry ∈ coinbase.body.creates, entry.2.scriptPubKey.isUnspendable = false →
+        entry.1 ∈ ((ChainState.genesis params).successors (blocks.take n)).utxos
 
 /-- Every block below the BIP34 height whose first scriptSig begins with the
 push of a height from the BIP34 height up to `bip34ImpliesBip30Limit` is
@@ -199,7 +206,7 @@ only unspent outpoints, every coinbase below the BIP34 height indicating a
 height from the BIP34 height up to the limit is a listed indication, and
 at every listed indication the two coinbases have different txids, then
 below the limit a block whose coinbase repeats a coinbase from below the
-BIP34 height recreates only unspent outpoints. -/
+BIP34 height recreates, with a spendable output, only unspent outpoints. -/
 theorem ValidChain.preBip34CoinbaseRepeatsUnspent
     (h : ValidChain pow params (genesis :: blocks))
     (hcollision : NoTxidCollision (blocks.flatMap fun b => b.txs.val))
@@ -223,7 +230,8 @@ end Chain
 
 /-- On a valid mainnet chain without collisions, under the mainnet data
 facts about coinbases below the BIP34 height (the repeats are the pairs
-91,722/91,880 and 91,812/91,842, each recreating only unspent outpoints;
+91,722/91,880 and 91,812/91,842, each recreating only unspent outpoints
+where its output is spendable;
 the only indication from the BIP34 height up to the limit is block 176,684's
 of 490,897, and those two coinbases have different txids), no transaction
 after the first of any block creates an outpoint that Core's running set
