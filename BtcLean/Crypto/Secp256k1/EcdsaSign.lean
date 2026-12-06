@@ -1,4 +1,6 @@
 import BtcLean.Crypto.Secp256k1.Order
+import BtcLean.Crypto.Secp256k1.DerEncode
+import BtcLean.Crypto.Secp256k1.PubKeyRoundTrip
 /-!
   # ECDSA signing, and completeness of verification
 
@@ -39,6 +41,15 @@ import BtcLean.Crypto.Secp256k1.Order
     encoding whose lax parse is the produced pair (and which is strict DER
     when `strictDer` is set), under the uncompressed SEC1 encoding of `d·G`,
     for any 32-byte message hash.
+  - `verifyEncoded_encode_sign_of_parseSec1`: the whole consensus check
+    accepts the strict DER encoding `Der.encode r s` of the produced pair,
+    with or without the BIP66 gate, under every key encoding that parses to
+    `d·G`, for any 32-byte message hash. No hypothesis about the signature
+    bytes remains.
+  - `verifyEncoded_encode_sign_compressed`,
+    `verifyEncoded_encode_sign_uncompressed`,
+    `verifyEncoded_encode_sign_hybrid`: the same under the compressed,
+    uncompressed and hybrid SEC1 encodings of `d·G`, for `d` in `[1, n-1]`.
 -/
 
 namespace BtcLean.Secp256k1.Ecdsa
@@ -183,5 +194,78 @@ theorem verifyEncoded_sign {d k r s : Nat} {strictDer : Bool} {sig msgHash : Lis
   cases strictDer
   · rfl
   · simp [hstrict rfl]
+
+/-- For a nonce `k` in `[1, n-1]` with `sign d k (natOfBytes msgHash) = some (r, s)`,
+the consensus check, with or without the BIP66 gate, accepts the strict DER
+encoding `Der.encode r s` on any 32-byte message hash under every public-key
+encoding that parses to `d·G`. -/
+theorem verifyEncoded_encode_sign_of_parseSec1 {d k r s : Nat} {strictDer : Bool}
+    {pubkey msgHash : List UInt8} (hk0 : 0 < k) (hkn : k < groupOrder)
+    (hmsg : msgHash.length = 32) (h : sign d k (natOfBytes msgHash) = some (r, s))
+    (hpk : parseSec1 pubkey = some (smul d generator)) :
+    verifyEncoded strictDer pubkey (Der.encode r s) msgHash = true := by
+  obtain ⟨-, hrn, -, hsn⟩ := sign_lt h
+  rw [verifyEncoded_eq_verifyLowS, hpk, Der.parseLax_encode hrn hsn]
+  simp only [hmsg, beq_self_eq_true, Bool.true_and, verifyLowS_sign hk0 hkn h, Bool.and_true]
+  cases strictDer
+  · rfl
+  · simp [Der.isStrict_encode hrn hsn]
+
+/-- For `d` in `[1, n-1]`, `d·G` is an affine point on the curve. -/
+private theorem exists_smul_eq_affine {d : Nat} (hd0 : 0 < d) (hdn : d < groupOrder) :
+    ∃ x y, smul d generator = affine x y ∧ (affine x y).OnCurve := by
+  have hP := smul_onCurve generator_onCurve d
+  have hne : smul d generator ≠ infinity := by
+    rw [Ne, smul_generator_eq_infinity_iff]
+    exact Nat.not_dvd_of_pos_of_lt hd0 hdn
+  generalize hQ : smul d generator = Q at hP hne
+  cases Q with
+  | infinity => exact absurd rfl hne
+  | affine x y => exact ⟨x, y, rfl, hP⟩
+
+/-- For a private key `d` and a nonce `k` in `[1, n-1]` with
+`sign d k (natOfBytes msgHash) = some (r, s)`, the consensus check, with or
+without the BIP66 gate, accepts the strict DER encoding `Der.encode r s` on
+any 32-byte message hash under the compressed SEC1 encoding of `d·G`. -/
+theorem verifyEncoded_encode_sign_compressed {d k r s : Nat} {strictDer : Bool}
+    {msgHash : List UInt8} (hd0 : 0 < d) (hdn : d < groupOrder) (hk0 : 0 < k)
+    (hkn : k < groupOrder) (hmsg : msgHash.length = 32)
+    (h : sign d k (natOfBytes msgHash) = some (r, s)) :
+    verifyEncoded strictDer (serializeCompressed (smul d generator)) (Der.encode r s) msgHash =
+      true := by
+  obtain ⟨x, y, hQ, hP⟩ := exists_smul_eq_affine hd0 hdn
+  refine verifyEncoded_encode_sign_of_parseSec1 hk0 hkn hmsg h ?_
+  rw [hQ]
+  exact parseSec1_serializeCompressed hP
+
+/-- For a private key `d` and a nonce `k` in `[1, n-1]` with
+`sign d k (natOfBytes msgHash) = some (r, s)`, the consensus check, with or
+without the BIP66 gate, accepts the strict DER encoding `Der.encode r s` on
+any 32-byte message hash under the uncompressed SEC1 encoding of `d·G`. -/
+theorem verifyEncoded_encode_sign_uncompressed {d k r s : Nat} {strictDer : Bool}
+    {msgHash : List UInt8} (hd0 : 0 < d) (hdn : d < groupOrder) (hk0 : 0 < k)
+    (hkn : k < groupOrder) (hmsg : msgHash.length = 32)
+    (h : sign d k (natOfBytes msgHash) = some (r, s)) :
+    verifyEncoded strictDer (serializeUncompressed (smul d generator)) (Der.encode r s) msgHash =
+      true := by
+  obtain ⟨x, y, hQ, hP⟩ := exists_smul_eq_affine hd0 hdn
+  refine verifyEncoded_encode_sign_of_parseSec1 hk0 hkn hmsg h ?_
+  rw [hQ]
+  exact parseSec1_serializeUncompressed hP
+
+/-- For a private key `d` and a nonce `k` in `[1, n-1]` with
+`sign d k (natOfBytes msgHash) = some (r, s)`, the consensus check, with or
+without the BIP66 gate, accepts the strict DER encoding `Der.encode r s` on
+any 32-byte message hash under the hybrid SEC1 encoding of `d·G`. -/
+theorem verifyEncoded_encode_sign_hybrid {d k r s : Nat} {strictDer : Bool}
+    {msgHash : List UInt8} (hd0 : 0 < d) (hdn : d < groupOrder) (hk0 : 0 < k)
+    (hkn : k < groupOrder) (hmsg : msgHash.length = 32)
+    (h : sign d k (natOfBytes msgHash) = some (r, s)) :
+    verifyEncoded strictDer (serializeHybrid (smul d generator)) (Der.encode r s) msgHash =
+      true := by
+  obtain ⟨x, y, hQ, hP⟩ := exists_smul_eq_affine hd0 hdn
+  refine verifyEncoded_encode_sign_of_parseSec1 hk0 hkn hmsg h ?_
+  rw [hQ]
+  exact parseSec1_serializeHybrid hP
 
 end BtcLean.Secp256k1.Ecdsa

@@ -29,7 +29,9 @@ import BtcLean.Crypto.Secp256k1.Jacobian
   square root lifts, and so that compressed encodings round-trip — rests on
   `p` being prime. `liftX_of_onCurve` (in `Secp256k1.SchnorrSign`) proves it
   for `liftX`: the `x` of every point on the curve lifts, to the point or its
-  negation. The round trip of compressed encodings is still open.
+  negation. `Secp256k1.PubKeyRoundTrip` extends it to `liftXWithParity` and
+  proves the round trip of compressed encodings
+  (`parseSec1_serializeCompressed`).
 
   This module imports `Secp256k1.Jacobian` so that compiled code in every
   module that checks a signature with these keys (`Ecdsa`, `Schnorr`, the
@@ -44,6 +46,8 @@ import BtcLean.Crypto.Secp256k1.Jacobian
     on the curve.
   - `parseSec1_serializeUncompressed`: parsing the uncompressed encoding of an
     affine point on the curve returns that point.
+  - `parseSec1_serializeHybrid`: parsing the hybrid encoding of an affine
+    point on the curve returns that point.
   - `parseXOnly_eq_none_of_length_ne`: an x-only key that is not 32 bytes is
     rejected.
 -/
@@ -98,6 +102,12 @@ infinity encodes as `[0x00]`. -/
 def serializeUncompressed : Point → List UInt8
   | infinity => [0x00]
   | affine x y => 0x04 :: (bytesOfNat 32 x ++ bytesOfNat 32 y)
+
+/-- The 65-byte SEC1 hybrid encoding (`06`/`07` by parity of `y`, then `x`
+and `y`); the point at infinity encodes as `[0x00]`. -/
+def serializeHybrid : Point → List UInt8
+  | infinity => [0x00]
+  | affine x y => (if y % 2 = 0 then 0x06 else 0x07) :: (bytesOfNat 32 x ++ bytesOfNat 32 y)
 
 /-- The BIP340 32-byte x-only encoding `bytes(x)` of a point; the point at
 infinity has none and encodes as 32 zero bytes. -/
@@ -191,5 +201,15 @@ theorem parseSec1_serializeUncompressed {x y : Nat} (h : (affine x y).OnCurve) :
   have hy : y < 256 ^ 32 := lt_trans h.2.1 (by decide)
   simp [parseSec1, serializeUncompressed, List.take_left', List.drop_left',
     natOfBytes_bytesOfNat hx, natOfBytes_bytesOfNat hy, h]
+
+/-- Parsing the hybrid SEC1 encoding of an affine point on the curve returns
+that point. -/
+theorem parseSec1_serializeHybrid {x y : Nat} (h : (affine x y).OnCurve) :
+    parseSec1 (serializeHybrid (affine x y)) = some (affine x y) := by
+  have hx : x < 256 ^ 32 := lt_trans h.1 (by decide)
+  have hy : y < 256 ^ 32 := lt_trans h.2.1 (by decide)
+  rcases Nat.mod_two_eq_zero_or_one y with hp | hp <;>
+    simp [parseSec1, serializeHybrid, List.take_left', List.drop_left',
+      natOfBytes_bytesOfNat hx, natOfBytes_bytesOfNat hy, h, hp]
 
 end BtcLean.Secp256k1
