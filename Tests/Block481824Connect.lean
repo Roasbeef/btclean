@@ -9,7 +9,7 @@ import BtcLean.Consensus.ConnectBlockFast
   block 481,824 (2017-08-24), hash
   `0000000000000000001c8018d9cb3b742ef25114f27563e3fc4a1902167f9893`, with
   5,192 inputs, from a chain state built for height 481,824. Until this test
-  the block's scripts ran through `connectBlockScriptsUtxoRule` alone
+  the block's scripts ran through `connectBlockScriptsRule` alone
   (`Tests/BlockScriptsFull.lean`) and its block-level rules ran one at a time
   (`Tests/BlockFixtures.lean`); no run went through the composed rule.
 

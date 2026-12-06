@@ -75,8 +75,7 @@ import BtcLean.Consensus.ValidChain
     the case row 34 of `Consensus/ConnectBlock.lean` excludes.
   * `ValidChain.fresh`: every block whose coinbase does not have the txid of
     an earlier block's coinbase creates no outpoint the tree's running set
-    holds after the creating transaction's spends, the hypothesis of
-    `BlockConnects.blockSpentCoins?_eq_core`.
+    holds after the creating transaction's spends.
 
   A coinbase that repeats an earlier coinbase is excluded from `fresh`, as
   it must be: the coinbases of blocks 91,842 and 91,880 do recreate unspent
@@ -114,8 +113,6 @@ import BtcLean.Consensus.ValidChain
     `ValidChain.fresh`: the freshness results above, and the BIP30
     condition for every block whose coinbase is not a repeat, for
     parameters whose limit is at most `2 ^ 31`.
-  * `ValidChain.blockSpentCoins?_eq_core`: in such a block, the tree's coin
-    lists are Core's.
   * `ValidChain.coreFresh_mainnet`, `ValidChain.fresh_mainnet`: the same on
     mainnet.
 -/
@@ -552,28 +549,6 @@ theorem ValidChain.fresh (h : ValidChain pow params (genesis :: blocks))
   (h.2.getElem n hn).fresh_of_createsNoUnspent
     (h.createsNoUnspent hcollision hlimit hrepeats hn hfirst)
     (hcollision.mono fun _ ht => List.mem_flatMap.mpr ⟨_, List.getElem_mem hn, ht⟩)
-
-/-- On a valid chain without collisions, under `PreBip34CoinbaseRepeatsUnspent`,
-for a block whose coinbase does not have the txid of an earlier block's
-coinbase, the tree's coin lists `UtxoSet.blockSpentCoins?` are Core's, which
-the rules read. -/
-theorem ValidChain.blockSpentCoins?_eq_core (h : ValidChain pow params (genesis :: blocks))
-    (hcollision : NoTxidCollision (blocks.flatMap fun b => b.txs.val))
-    (hlimit : params.bip34ImpliesBip30Limit ≤ 2 ^ 31)
-    (hrepeats : PreBip34CoinbaseRepeatsUnspent params blocks) {n : Nat}
-    (hn : n < blocks.length)
-    (hfirst : ∀ m (hm : m < n), ∀ earlier ∈ (blocks[m]'(by omega)).txs.val.head?,
-      ∀ coinbase ∈ blocks[n].txs.val.head?, earlier.txid ≠ coinbase.txid) :
-    ∃ spentCoins,
-      ((ChainState.genesis params).successors (blocks.take n)).utxos.blockSpentCoinsCore?
-          ((ChainState.genesis params).successors (blocks.take n)).height blocks[n].txs.val
-        = some spentCoins ∧
-      ((ChainState.genesis params).successors (blocks.take n)).utxos.blockSpentCoins?
-          ((ChainState.genesis params).successors (blocks.take n)).height blocks[n].txs.val
-        = some spentCoins :=
-  (h.2.getElem n hn).blockSpentCoins?_eq_core
-    (ChainState.filteredOf_successors _ (ChainState.filteredOf_genesis params))
-    (h.fresh hcollision hlimit hrepeats hn hfirst)
 
 end Chain
 

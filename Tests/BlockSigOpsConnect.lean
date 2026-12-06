@@ -25,7 +25,11 @@ import Tests.BlockReward
     `BlockSigOpCostWithinLimit` alone drops the unpaired transactions and
     passes a block of cost 80,004, which the connect-time coin-list rule
     rejects;
-  * a missing coin makes the rule over (UTXO set, block) fail.
+  * a missing coin leaves Core's running view without coin lists, so the
+    rule fails.
+
+  The rule runs on the coin lists of Core's running view,
+  `UtxoSet.blockSpentCoinsCore?`, as `BlockConnects` applies it.
 -/
 
 namespace Tests.BlockSigOpsConnect
@@ -39,7 +43,8 @@ set_option linter.hashCommand false
 #guard (do
   let block ← block170
   let utxos ← block170Utxos
-  pure ((connectBlockSigOpCostUtxoRule ScriptFlagParams.mainnet 170).check (utxos, block)))
+  let spentCoins ← utxos.blockSpentCoinsCore? 170 block.txs.val
+  pure ((connectBlockSigOpCostRule ScriptFlagParams.mainnet 170).check (spentCoins, block)))
   == some true
 
 /-- A P2SH scriptPubKey (`OP_HASH160 <20 bytes> OP_EQUAL`) with a made-up
@@ -74,10 +79,10 @@ verdict, and the `CheckBlock` legacy verdict. -/
 def heavyVerdict (script : List UInt8) (n m : Nat) : Option (Nat × Bool × Bool) := do
   let block ← heavyBlock n m
   let utxos := sigOpUtxos script
-  let spentCoins ← utxos.blockSpentCoins? 170 block.txs.val
+  let spentCoins ← utxos.blockSpentCoinsCore? 170 block.txs.val
   let flags := ScriptFlagParams.mainnet.blockScriptFlags 170 block.header.hash
   pure (blockSigOpCost (coreSigOpCost flags) spentCoins block.txs.val,
-    (connectBlockSigOpCostUtxoRule ScriptFlagParams.mainnet 170).check (utxos, block),
+    (connectBlockSigOpCostRule ScriptFlagParams.mainnet 170).check (spentCoins, block),
     (legacySigOpCountRule Tx.legacySigOpCount).check block.txs.val)
 
 -- Exactly at the limit the block passes; four over, it fails, although the
@@ -99,7 +104,8 @@ def heavyVerdict (script : List UInt8) (n m : Nat) : Option (Nat × Bool × Bool
 
 -- From the empty set the coin is missing and the rule fails.
 #guard (heavyBlock 10 19990).map (fun block =>
-  (connectBlockSigOpCostUtxoRule ScriptFlagParams.mainnet 170).check (∅, block))
+  ((∅ : UtxoSet).blockSpentCoinsCore? 170 block.txs.val).any fun spentCoins =>
+    (connectBlockSigOpCostRule ScriptFlagParams.mainnet 170).check (spentCoins, block))
   == some false
 
 end Tests.BlockSigOpsConnect

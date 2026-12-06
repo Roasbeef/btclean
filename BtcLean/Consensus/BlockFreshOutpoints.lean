@@ -2,10 +2,8 @@ import BtcLean.Consensus.ConnectBlock
 /-!
   # Fresh outpoints inside a block
 
-  `BlockConnects.blockSpentCoins?_eq_core` (`Consensus/ConnectBlock.lean`)
-  relates the tree's coin lists to Core's when every transaction of the
-  block creates no outpoint the running set holds after its spends. This
-  module derives that freshness for a block that connects, from two facts:
+  This module shows that in a block that connects, no transaction creates
+  an outpoint the running set holds after its spends, from two facts:
   no output of the block is keyed by an outpoint of the set before the block
   (`CreatesNoUnspent`, the BIP30 condition), and no two transactions of the
   block have serialized bodies that collide under double SHA-256
@@ -68,9 +66,6 @@ import BtcLean.Consensus.ConnectBlock
     holds after its spends.
   * `BlockConnects.fresh_of_bip30Enforced`: the same where BIP30 is
     enforced, with no hypothesis but `NoTxidCollision`.
-  * `BlockConnects.blockSpentCoins?_eq_core_of_createsNoUnspent`: in such a
-    block, onto a set without unspendable coins, the tree's coin lists are
-    Core's.
 -/
 
 namespace BtcLean.Consensus
@@ -278,18 +273,5 @@ theorem BlockConnects.fresh_of_bip30Enforced {pow : PowParams} {params : ChainPa
     ∀ i (hi : i < b.txs.val.length), ∀ o ∈ b.txs.val[i].body.creates.map Prod.fst,
       o ∉ (s.utxos.applyTxs s.height (b.txs.val.take i)).spend b.txs.val[i].body.spends :=
   h.fresh_of_createsNoUnspent (h.bip30 henforced) hcollision
-
-/-- In a block that connects onto a state whose coin set holds only
-spendable coins, when no output of the block is keyed by an outpoint of the
-state's coin set and no two of its transactions collide, the tree's
-computation `UtxoSet.blockSpentCoins?` gives the same coin lists as Core's
-running view. -/
-theorem BlockConnects.blockSpentCoins?_eq_core_of_createsNoUnspent {pow : PowParams}
-    {params : ChainParams} {s : ChainState} {b : Block} (h : BlockConnects pow params s b)
-    (hspendable : UtxoSet.FilteredOf s.utxos s.utxos)
-    (hnew : CreatesNoUnspent s.utxos b.txs.val) (hcollision : NoTxidCollision b.txs.val) :
-    ∃ spentCoins, s.utxos.blockSpentCoinsCore? s.height b.txs.val = some spentCoins ∧
-      s.utxos.blockSpentCoins? s.height b.txs.val = some spentCoins :=
-  h.blockSpentCoins?_eq_core hspendable (h.fresh_of_createsNoUnspent hnew hcollision)
 
 end BtcLean.Consensus

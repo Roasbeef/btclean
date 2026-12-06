@@ -1,14 +1,17 @@
 import Tests.BlockFixtures
 import Tests.ScriptSpend.Harness
 import BtcLean.Script.Spend.Block
+import BtcLean.Consensus.BlockCoreView
 
 /-!
   # The script rule of a block on mainnet block 769436
 
-  `connectBlockScriptsUtxoRule ScriptFlagParams.mainnet 769436` on block
+  `connectBlockScriptsRule ScriptFlagParams.mainnet 769436` on block
   769436 (2022-12-29), hash
-  `000000000000000000053cd897636612255175a96bf058614f967a7287120aef`, with
-  a UTXO set holding the coins the block spends.
+  `000000000000000000053cd897636612255175a96bf058614f967a7287120aef`, over
+  the coin lists of Core's running view (`UtxoSet.blockSpentCoinsCore?`)
+  from a UTXO set holding the coins the block spends; a missing coin leaves
+  no coin lists and the block fails.
 
   Why this block and not the SegWit activation block 481824 that
   `Tests/BlockFixtures.lean` already fetches: block 481824 spends outputs of
@@ -187,7 +190,8 @@ def coinbaseCommitsHeight (block : Block) (height : Nat) : Bool :=
 def verdict (block : Block) (utxos : UtxoSet) : IO (Bool × Nat) := do
   let t0 ← IO.monoNanosNow
   let ok ← IO.lazyPure fun _ =>
-    (connectBlockScriptsUtxoRule ScriptFlagParams.mainnet blockHeight).check (utxos, block)
+    (utxos.blockSpentCoinsCore? blockHeight block.txs.val).any fun spentCoins =>
+      (connectBlockScriptsRule ScriptFlagParams.mainnet blockHeight).check (spentCoins, block)
   let t1 ← IO.monoNanosNow
   return (ok, t1 - t0)
 
@@ -212,7 +216,7 @@ def check : IO Bool := do
   let utxos ← match utxosOf own block (spentFromIds.zip spentFrom) with
     | .ok utxos => pure utxos
     | .error e => IO.eprintln s!"block {blockHash}: {e}"; return false
-  let some spentCoins := utxos.blockSpentCoins? blockHeight block.txs.val
+  let some spentCoins := utxos.blockSpentCoinsCore? blockHeight block.txs.val
     | IO.eprintln s!"block {blockHash}: a coin is missing from the set"; return false
   let coins := spentCoins.flatten
   let kinds := ["P2PKH", "P2SH", "P2WPKH", "P2WSH", "P2TR", "other"].map fun kind =>

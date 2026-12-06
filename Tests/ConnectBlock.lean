@@ -287,8 +287,8 @@ def recreateBlock : Block :=
   | .ok next => next.utxos.lookup staleCoin == none
   | .error _ => false
 -- The tree's running set replaces the coin with the `OP_RETURN` output, so
--- the script rule over that set rejects the same block.
-#guard !(Script.connectBlockScriptsUtxoRule skipParams.scriptFlags 102).check
-  (staleState.utxos, recreateBlock)
+-- the script rule on the tree's coin lists rejects the same block.
+#guard !((staleState.utxos.blockSpentCoins? 102 recreateBlock.txs.val).any fun spentCoins =>
+  (Script.connectBlockScriptsRule skipParams.scriptFlags 102).check (spentCoins, recreateBlock))
 
 end Tests.ConnectBlock

@@ -1,5 +1,5 @@
 import BtcLean.Script.SigOps.Block
-import BtcLean.Consensus.BlockSpentCoins
+import BtcLean.Chainstate.Coin
 import BtcLean.Consensus.Activation.ScriptFlags
 import BtcLean.Block.Block
 import BtcLean.Block.BlockHash
@@ -18,9 +18,8 @@ import BtcLean.Block.BlockHash
   `GetTransactionSigOpCost` (`Tx.sigOpCost`) under the block's script flags
   (`GetBlockScriptFlags`, `ScriptFlagParams.blockScriptFlags` at the block's
   height and header hash, `validation.cpp:2588`), and the coin-list form
-  requires one coin list per transaction. The UTXO form computes the coin
-  lists with `UtxoSet.blockSpentCoins?`, which gives one list per
-  transaction whenever it succeeds.
+  requires one coin list per transaction. `BlockConnects` applies it to the
+  coin lists of Core's running view, `UtxoSet.blockSpentCoinsCore?`.
 
   Checked claims:
 
@@ -38,15 +37,6 @@ import BtcLean.Block.BlockHash
     different number of coin lists and transactions it fails.
   * `legacySigOpCountRule_holds_of_connectBlockSigOpCostRule`: a block that
     passes the connect-time rule passes the `CheckBlock` legacy count rule.
-  * `connectBlockSigOpCostUtxoRule_holds_iff_of_eq_some`: when the coin
-    lists computed from the set are `spentCoins`, the rule over (UTXO set,
-    block) is the bound on `spentCoins` with Core's cost under the block's
-    flags, and also the connect-time coin-list rule on `spentCoins`.
-  * `connectBlockSigOpCostUtxoRule_check_eq_false_of_eq_none`: when a coin
-    is missing, the rule over (UTXO set, block) fails.
-  * `legacySigOpCountRule_holds_of_connectBlockSigOpCostUtxoRule`: a block
-    that passes the rule over (UTXO set, block) passes the `CheckBlock`
-    legacy count rule.
 -/
 
 namespace BtcLean.Consensus
@@ -140,58 +130,5 @@ theorem connectBlockSigOpCostRule_check_eq_false_of_length_ne (p : ScriptFlagPar
   apply Bool.eq_false_iff.mpr
   rw [Ne, (connectBlockSigOpCostRule p height).check_iff]
   exact fun h => hlen h.1
-
-/-- The connect-time signature-operation rule for a block at `height` under
-the parameters `p`, over (UTXO set before the block, block): the coin lists
-come from `UtxoSet.blockSpentCoins?`, and the rule fails when a coin is
-missing. -/
-def connectBlockSigOpCostUtxoRule (p : ScriptFlagParams) (height : Nat) :
-    Rule (UtxoSet × Block) :=
-  Rule.ofDecidable fun input =>
-    ∃ spentCoins ∈ input.1.blockSpentCoins? height input.2.txs.val,
-      ConnectBlockSigOpCostWithinLimit p height spentCoins input.2
-
-/-- When the coin lists computed from the set are `spentCoins`, the rule over
-(UTXO set, block) holds exactly when the summed cost of the block's
-transactions on `spentCoins` with Core's cost under the block's flags is
-within the limit, and exactly when the connect-time coin-list rule holds on
-`spentCoins`. -/
-theorem connectBlockSigOpCostUtxoRule_holds_iff_of_eq_some (p : ScriptFlagParams)
-    (height : Nat) {utxos : UtxoSet} {block : Block} {spentCoins : List (List Coin)}
-    (h : utxos.blockSpentCoins? height block.txs.val = some spentCoins) :
-    ((connectBlockSigOpCostUtxoRule p height).Holds (utxos, block) ↔
-        BlockSigOpCostWithinLimit (coreSigOpCost (p.blockScriptFlags height block.header.hash))
-          spentCoins block.txs.val) ∧
-      ((connectBlockSigOpCostUtxoRule p height).Holds (utxos, block) ↔
-        (connectBlockSigOpCostRule p height).Holds (spentCoins, block)) := by
-  have hlen := (UtxoSet.blockSpentCoins?_eq_some_iff.mp h).1
-  have hutxo : (connectBlockSigOpCostUtxoRule p height).Holds (utxos, block) ↔
-      (connectBlockSigOpCostRule p height).Holds (spentCoins, block) := by
-    change (∃ s ∈ utxos.blockSpentCoins? height block.txs.val, _) ↔ _
-    rw [h]
-    simp only [Option.mem_def, Option.some.injEq, exists_eq_left']
-    exact Iff.rfl
-  exact ⟨hutxo.trans (connectBlockSigOpCostRule_holds_iff_of_length_eq p height hlen), hutxo⟩
-
-/-- When some coin a block spends is missing from the set as updated by the
-transactions before it, the rule over (UTXO set, block) fails. -/
-theorem connectBlockSigOpCostUtxoRule_check_eq_false_of_eq_none (p : ScriptFlagParams)
-    (height : Nat) {utxos : UtxoSet} {block : Block}
-    (h : utxos.blockSpentCoins? height block.txs.val = none) :
-    (connectBlockSigOpCostUtxoRule p height).check (utxos, block) = false := by
-  apply Bool.eq_false_iff.mpr
-  rw [Ne, (connectBlockSigOpCostUtxoRule p height).check_iff]
-  change ¬ ∃ s ∈ utxos.blockSpentCoins? height block.txs.val, _
-  rw [h]
-  simp
-
-/-- A block that passes the connect-time rule over (UTXO set, block) passes
-the `CheckBlock` legacy signature-operation count rule. -/
-theorem legacySigOpCountRule_holds_of_connectBlockSigOpCostUtxoRule (p : ScriptFlagParams)
-    (height : Nat) {utxos : UtxoSet} {block : Block}
-    (h : (connectBlockSigOpCostUtxoRule p height).Holds (utxos, block)) :
-    (legacySigOpCountRule Tx.legacySigOpCount).Holds block.txs.val := by
-  obtain ⟨spentCoins, hmem, hholds⟩ := h
-  exact legacySigOpCountRule_holds_of_connectBlockSigOpCostRule p height hholds
 
 end BtcLean.Consensus

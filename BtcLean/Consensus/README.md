@@ -355,12 +355,12 @@ Checked claims:
   outpoint is missing from the set after applying the first `i`
   transactions.
 
-Why it matters: the script rule can now be stated over (UTXO set, block),
-which the [script layer](../Script/README.md#the-script-rule-of-a-block)
-does with `connectBlockScriptsUtxoRule`, instead of over coin lists supplied
-from outside. The composed rule `BlockConnects` reads the lists of the same
-computation over Core's action, `UtxoSet.blockSpentCoinsCore?`
-(`BlockCoreView.lean`).
+Why it matters: the coin lists of a block can be computed from a UTXO set
+instead of supplied from outside. The composed rule `BlockConnects` reads
+the lists of the same computation over Core's action,
+`UtxoSet.blockSpentCoinsCore?` (`BlockCoreView.lean`); the tree's
+computation here remains the one the supply bound over the tree's fold
+(`BlockReward.lean`) is stated over.
 
 ## Chain parameters
 
@@ -922,12 +922,9 @@ Checked claims:
   is the sum of the values the set holds at its spent outpoints.
 - `runningFeesInRange_iff`, `blockFeesRule_check_eq_running`: Core's
   running fee check passes exactly when the final sum is at most `maxMoney`.
-- `blockFeesRule_holds_iff`, `coinbaseAmountRule_holds_iff`,
-  `blockFeesUtxoRule_holds_iff_of_eq_some`,
-  `coinbaseAmountUtxoRule_holds_iff_of_eq_some`,
-  `blockFeesUtxoRule_check_eq_false_of_eq_none`,
-  `coinbaseAmountUtxoRule_check_eq_false_of_eq_none`: the forms of the two
-  rules and how the UTXO forms reduce to the coin-list forms.
+- `blockFeesRule_holds_iff`, `coinbaseAmountRule_holds_iff`: the forms of
+  the two coin-list rules, which `BlockConnects` applies to the coin lists
+  of Core's running view.
 - `blockFees_add_sum_valueOut`, `sum_valueOut_le_of_coinbaseAmount`: value
   conservation for a block; its transactions' output value is at most the
   value of the coins they spend plus the subsidy.
@@ -1016,9 +1013,8 @@ coin list per transaction. This is the rule `BlockConnects` carries. The
 bound `BlockSigOpCostWithinLimit` sums over `List.zipWith` and so on its
 own drops transactions that have no coin list; the length conjunct closes
 that gap. The truncating `blockSigOpCostRule` that stated the bound alone
-as a rule was retired. The UTXO form computes the coin lists with
-`UtxoSet.blockSpentCoins?`, which gives one list per transaction whenever
-it succeeds.
+as a rule was retired, and so was the form over (UTXO set, block) that
+computed the coin lists with the tree's `UtxoSet.blockSpentCoins?`.
 
 Checked claims:
 
@@ -1033,12 +1029,6 @@ Checked claims:
   80,000 fails it.
 - `legacySigOpCountRule_holds_of_connectBlockSigOpCostRule`: a block that
   passes it passes the `CheckBlock` legacy count rule.
-- `connectBlockSigOpCostUtxoRule_holds_iff_of_eq_some`,
-  `connectBlockSigOpCostUtxoRule_check_eq_false_of_eq_none`: the UTXO rule
-  is the existing rule on the computed coin lists, and fails when a coin is
-  missing.
-- `legacySigOpCountRule_holds_of_connectBlockSigOpCostUtxoRule`: a block
-  passing the UTXO rule passes the `CheckBlock` legacy count rule.
 
 Tests: `Tests/BlockSigOpsConnect.lean` checks block 170 and a hand-built
 block whose cost sits at 80,000 and at 80,004 depending on the P2SH redeem
@@ -1207,11 +1197,12 @@ Checked claims:
   `UtxoSet.totalValue_applyTxsCore_le_of_supplyPremisesCore`: under Core's
   fold, a block satisfying the premises raises the set's total value by at
   most its subsidy.
-- `UtxoSet.FilteredOf.blockSpentCoins?_of_core`,
-  `UtxoSet.FilteredOf.blockSpentCoinsCore?_of_spendable`: in related sets,
-  with fresh created outpoints, Core's lists, when they exist, are the
-  tree's lists, and the tree's lists, when all their coins are spendable,
-  are Core's.
+- `UtxoSet.FilteredOf.inputCoins?_of_core`,
+  `UtxoSet.FilteredOf.inputCoins?_of_spendable`: in related sets, a
+  transaction's coins found in Core's set are found in the tree's, and its
+  coins found in the tree's set, all spendable, are found in Core's. The
+  block-level theorems relating the tree's coin lists to Core's were
+  retired with the rules over the tree's lists.
 
 Tests: `Tests/ConnectBlock.lean` connects a block in which an `OP_RETURN`
 output recreates an unspent outpoint with BIP30 skipped and a later
@@ -1295,9 +1286,8 @@ Checked claims:
   Core's fold and raises the coin set's value by at most its subsidy.
 - `BlockConnects.outputs_length_le`: every transaction of a block that
   connects has at most `2 ^ 32` outputs, from the stateless conjunct.
-- `BlockConnects.blockSpentCoins?_eq_core`: for a block that connects onto
-  a set without unspendable coins, with fresh created outpoints, the tree's
-  coin lists are the ones the rules read.
+- `not_blockConnects_of_blockSpentCoinsCore?_eq_none`: a block for which
+  Core's running view gives no coin lists does not connect.
 - `ChainState.filteredOf_genesis`, `ChainState.filteredOf_successor`,
   `ChainState.filteredOf_successors`: no state reached from the genesis
   state holds an unspendable coin.
@@ -1339,8 +1329,7 @@ valid block chains inherits the header-chain theorems.
 
 ## Fresh outpoints and repeated txids
 
-`BlockFreshOutpoints.lean` and `ChainFreshOutpoints.lean` discharge the
-freshness hypothesis of `BlockConnects.blockSpentCoins?_eq_core` and the
+`BlockFreshOutpoints.lean` and `ChainFreshOutpoints.lean` settle the
 row-34 difference: a created outpoint that is already unspent. Both rest on
 two named hypotheses, never axioms. `NoTxidCollision txs` says no two of
 the listed transactions have serializations that collide under double
@@ -1395,16 +1384,16 @@ Checked claims:
   an outpoint Core's running set holds after its spends, so Core's `AddCoin`
   never throws.
 - `ValidChain.createsNoUnspent`, `ValidChain.fresh`,
-  `ValidChain.fresh_mainnet`, `ValidChain.blockSpentCoins?_eq_core`: every
-  block whose coinbase does not repeat an earlier coinbase satisfies the
-  BIP30 condition and has fresh created outpoints, so the tree's coin lists
-  are Core's.
+  `ValidChain.fresh_mainnet`: every block whose coinbase does not repeat an
+  earlier coinbase satisfies the BIP30 condition and has fresh created
+  outpoints.
 
-Why it matters: the composed rule reads Core's running view, and the
-theorems over the tree's view (fees, scripts, supply) apply to it only when
-no outpoint is recreated while unspent. These results say when that holds
-on a valid chain, and state exactly what is assumed: no collision among the
-chain's transactions, and the pre-BIP34 coinbase history of mainnet.
+Why it matters: Core's `AddCoin` throws when a non-coinbase transaction
+recreates an unspent outpoint, and the tree's running set and Core's part
+exactly when an outpoint is recreated while unspent. These results say when
+that never happens on a valid chain, and state exactly what is assumed: no
+collision among the chain's transactions, and the pre-BIP34 coinbase
+history of mainnet.
 
 ## Repeats of pre-BIP34 coinbases
 

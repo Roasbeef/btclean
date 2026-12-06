@@ -69,19 +69,16 @@ import BtcLean.Script.Spend.Unspendable
   `applyCore`; a later spend of that outpoint in the same block reads the
   old coin in both.
 
-  The rules over (UTXO set, block) of the modules below, such as
-  `blockFeesUtxoRule` and `Script.connectBlockScriptsUtxoRule`, thread the
-  tree's uniform action `UtxoSet.apply` instead, which also inserts
-  unspendable outputs. `BlockConnects.blockSpentCoins?_eq_core` relates the
-  two: for a block that connects onto a set holding no unspendable coin
-  (which every state reached from `ChainState.genesis` is,
-  `ChainState.filteredOf_successors`), when every transaction creates no
-  outpoint the tree's running set holds after its spends, the tree's
-  computation gives the same coin lists. The excluded case is the recreated
-  outpoint above, where the tree's set holds the unspendable output and its
-  script rule rejects the later spend. The freshness hypothesis is derived
-  in `Consensus/BlockFreshOutpoints.lean` where BIP30 is enforced, and over
-  a valid chain in `Consensus/ChainFreshOutpoints.lean`.
+  Every rule that reads coin lists reads Core's lists; the earlier forms
+  over (UTXO set, block) that threaded the tree's uniform action
+  `UtxoSet.apply`, which also inserts unspendable outputs, were retired.
+  When Core's lists do not exist the block does not connect
+  (`not_blockConnects_of_blockSpentCoinsCore?_eq_none`). Every state reached
+  from `ChainState.genesis` holds no unspendable coin
+  (`ChainState.filteredOf_successors`). Whether a transaction can create an
+  outpoint the running set already holds is answered in
+  `Consensus/BlockFreshOutpoints.lean` where BIP30 is enforced, and over a
+  valid chain in `Consensus/ChainFreshOutpoints.lean`.
   `BlockConnects.spentCoins_spendable`
   states that in a block that connects every coin a transaction spends has
   a spendable scriptPubKey.
@@ -231,9 +228,9 @@ import BtcLean.Script.Spend.Unspendable
   rules the same way. All rules also run on the synthetic chain of
   `Tests/ConnectBlock.lean`.
 
-  The freshness hypothesis of `BlockConnects.blockSpentCoins?_eq_core` is
-  not left to the caller. Every transaction's output bound comes from the
-  block (`BlockConnects.outputs_length_le`). Freshness itself follows,
+  Every transaction's output bound comes from the block
+  (`BlockConnects.outputs_length_le`). Freshness of created outpoints
+  follows,
   where BIP30 is enforced, from the block and `NoTxidCollision` over its
   transactions (`BlockConnects.fresh_of_bip30Enforced`), and over a valid
   chain, for every block whose coinbase does not repeat an earlier
@@ -269,10 +266,8 @@ import BtcLean.Script.Spend.Unspendable
     total value of the coin set by at most the subsidy at its height.
   * `BlockConnects.outputs_length_le`: every transaction of a block that
     connects has at most `2 ^ 32` outputs.
-  * `BlockConnects.blockSpentCoins?_eq_core`: for a block that connects onto
-    a set without unspendable coins, with fresh created outpoints, the
-    tree's coin lists `UtxoSet.blockSpentCoins?` are the ones the rules
-    read.
+  * `not_blockConnects_of_blockSpentCoinsCore?_eq_none`: a block for which
+    Core's running view gives no coin lists does not connect.
 -/
 
 namespace BtcLean.Consensus
@@ -315,21 +310,6 @@ def Rule.onCoins {α : Type*} (family : ChainState → Rule (List (List Coin) ×
     | none => false
   check_iff input := by
     cases input.2.2 <;> simp [(family input.1).check_iff]
-
-/-- The BIP68 rule over (height, previous headers tip-first, UTXO set before
-the block, block), over the tree's running set: the coin lists computed from
-the set with `UtxoSet.blockSpentCoins?` exist and `sequenceLocksRule` holds on them. -/
-def sequenceLocksUtxoRule (params : ChainParams) :
-    Rule (Nat × List BlockHeader × UtxoSet × Block) where
-  Holds input := ∃ spentCoins ∈ input.2.2.1.blockSpentCoins? input.1 input.2.2.2.txs.val,
-    (sequenceLocksRule params).Holds (input.1, input.2.1, input.2.2.2, spentCoins)
-  check input := match input.2.2.1.blockSpentCoins? input.1 input.2.2.2.txs.val with
-    | some spentCoins =>
-      (sequenceLocksRule params).check (input.1, input.2.1, input.2.2.2, spentCoins)
-    | none => false
-  check_iff input := by
-    cases input.2.2.1.blockSpentCoins? input.1 input.2.2.2.txs.val <;>
-      simp [(sequenceLocksRule params).check_iff]
 
 /-- The header chain parameters the header rule reads, built from the
 proof-of-work parameters and the chain parameters. -/
@@ -616,21 +596,16 @@ theorem BlockConnects.outputs_length_le {pow : PowParams} {params : ChainParams}
   · exact Tx.outputs_length_le_of_strippedSize hcb.strippedSizeLeMaxStrippedTransactionSize
   · exact (hrest tx htx).outputs_length_le
 
-/-- In a block that connects onto a state whose coin set holds only
-spendable coins, when every transaction creates no outpoint the tree's
-running set holds after its spends, the tree's computation
-`UtxoSet.blockSpentCoins?` gives the same coin lists as Core's running view,
-which the rules read. -/
-theorem BlockConnects.blockSpentCoins?_eq_core {pow : PowParams} {params : ChainParams}
-    {s : ChainState} {b : Block} (h : BlockConnects pow params s b)
-    (hspendable : UtxoSet.FilteredOf s.utxos s.utxos)
-    (hfresh : ∀ i (hi : i < b.txs.val.length),
-      ∀ o ∈ b.txs.val[i].body.creates.map Prod.fst,
-        o ∉ (s.utxos.applyTxs s.height (b.txs.val.take i)).spend b.txs.val[i].body.spends) :
-    ∃ spentCoins, s.utxos.blockSpentCoinsCore? s.height b.txs.val = some spentCoins ∧
-      s.utxos.blockSpentCoins? s.height b.txs.val = some spentCoins := by
-  obtain ⟨spentCoins, hcoins, -⟩ := h.scripts
-  exact ⟨spentCoins, hcoins, hspendable.blockSpentCoins?_of_core
-    (fun i hi => ⟨h.outputs_length_le _ (List.getElem_mem hi), hfresh i hi⟩) hcoins⟩
+/-- A block for which Core's running view gives no coin lists, because some
+transaction that is not coinbase-shaped spends an outpoint missing from the
+set as updated by Core's action of the transactions before it, does not
+connect. -/
+theorem not_blockConnects_of_blockSpentCoinsCore?_eq_none {pow : PowParams}
+    {params : ChainParams} {s : ChainState} {b : Block}
+    (h : s.utxos.blockSpentCoinsCore? s.height b.txs.val = none) :
+    ¬ BlockConnects pow params s b := fun hconnects => by
+  obtain ⟨spentCoins, hcoins, -⟩ := hconnects.scripts
+  rw [h] at hcoins
+  cases hcoins
 
 end BtcLean.Consensus

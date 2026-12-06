@@ -106,11 +106,13 @@ def spendOpReturnBlock : Option (Block × Tx) := do
   let candidate ← withTxs block [coinbase, tx, spend]
   pure (candidate, tx)
 
--- The tree's set finds the `OP_RETURN` coin and the script rule rejects the
--- block; Core's fold has no coin at that outpoint.
+-- The tree's set finds the `OP_RETURN` coin and the script rule on the
+-- tree's coin lists rejects the block; Core's fold has no coin at that
+-- outpoint.
 #guard (spendOpReturnBlock.map fun (block, tx) =>
   ((fundingUtxos.blockSpentCoins? 170 block.txs.val).isSome,
-    (connectBlockScriptsUtxoRule ScriptFlagParams.mainnet 170).check (fundingUtxos, block),
+    (fundingUtxos.blockSpentCoins? 170 block.txs.val).any fun spentCoins =>
+      (connectBlockScriptsRule ScriptFlagParams.mainnet 170).check (spentCoins, block),
     ((fundingUtxos.applyTxsCore 170 (block.txs.val.take 2)).lookup ⟨tx.txid, 0⟩).isNone))
   == some (true, false, true)
 

@@ -450,12 +450,12 @@ by each transaction, block): the generic block rule
 `scriptCheck` under `p.blockScriptFlags height` at the header's hash. The
 coins each transaction spends and the height are inputs.
 
-`connectBlockScriptsUtxoRule p height` is the same rule over (UTXO set
-before the block, block). It computes the coin lists with
-`UtxoSet.blockSpentCoins?` (`Consensus/BlockSpentCoins.lean`), which threads
-the set through the block's transactions in order, so a transaction may
-spend an output created earlier in the same block, and it fails when any
-non-coinbase input's coin is missing. The height is still an input.
+`BlockConnects` (`Consensus/ConnectBlock.lean`) applies the rule to the
+coin lists of Core's running view, `UtxoSet.blockSpentCoinsCore?`, which
+threads the set through the block's transactions in order, so a transaction
+may spend an output created earlier in the same block; when a non-coinbase
+input's coin is missing those lists do not exist and the block does not
+connect.
 
 Checked claims:
 
@@ -472,18 +472,10 @@ Checked claims:
 - `connectBlockScriptsRule_check_eq_false_of_length_ne`: a non-coinbase
   transaction with at least one input and a coin list of the wrong length
   fails the block.
-- `connectBlockScriptsUtxoRule_holds_iff`: the rule over (UTXO set, block)
-  holds exactly when the coin lists computed from the set are some
-  `spentCoins` on which `connectBlockScriptsRule` holds.
-- `connectBlockScriptsUtxoRule_holds_iff_of_eq_some`: when the computed coin
-  lists are `spentCoins`, the rule over (UTXO set, block) holds exactly when
-  `connectBlockScriptsRule` holds on `spentCoins`.
-- `connectBlockScriptsUtxoRule_check_eq_false_of_eq_none`: when a coin is
-  missing, the rule over (UTXO set, block) fails.
 
 The evidence is two mainnet blocks and one hand-built block. Block 170, with
-its real spent coin, runs in the build through both rules
-(`Tests/BlockScripts.lean`), and a hand-built block there checks a spend of
+its real spent coin, runs in the build on supplied coin lists and on the
+coin lists of Core's running view (`Tests/BlockScripts.lean`), and a hand-built block there checks a spend of
 an output created earlier in the same block. Block 769436, a 2022 block
 whose 91 inputs include P2PKH, P2SH, P2WPKH, P2WSH and P2TR spends, runs
 under `lake test` from a UTXO set built from the transactions it spends

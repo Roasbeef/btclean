@@ -14,10 +14,13 @@ import BtcLean.Consensus.Rule
   `bad-cb-amount` when the first transaction's total output value exceeds
   `nFees + GetBlockSubsidy(height)` (`validation.cpp:2688-2693`).
 
-  The fees are computed here from the coin lists `UtxoSet.blockSpentCoins?`
-  gives (`Consensus/BlockSpentCoins.lean`): the coins of a transaction are
-  the lookups of its inputs in the set as updated by the transactions
-  before it, which is the view `CheckTxInputs` reads. A transaction's fee is
+  The fees are computed here from a list of coin lists, one per
+  transaction: the coins of a transaction are the lookups of its inputs in
+  the set as updated by the transactions before it, which is the view
+  `CheckTxInputs` reads. `BlockConnects` takes them from Core's running
+  view, `UtxoSet.blockSpentCoinsCore?`; the supply bound below is also
+  stated over the tree's computation `UtxoSet.blockSpentCoins?`
+  (`Consensus/BlockSpentCoins.lean`). A transaction's fee is
   the value of its coins minus its output value, in `Nat`. When the outputs
   exceed the inputs the `Nat` difference is zero; such a transaction fails
   `bad-txns-in-belowout` in Core before its fee is added, and the input rule
@@ -39,8 +42,10 @@ import BtcLean.Consensus.Rule
   the requirement stated here.
 
   The coin-list rules require one coin list per transaction, so a missing
-  list cannot drop a transaction's fee; the rules over (UTXO set, block)
-  compute the lists and fail when a coin is missing.
+  list cannot drop a transaction's fee. `BlockConnects`
+  (`Consensus/ConnectBlock.lean`) applies them to the coin lists of Core's
+  running view, `UtxoSet.blockSpentCoinsCore?`, and fails when those lists
+  do not exist.
 
   The supply bound needs facts from several rules: the coin lists exist,
   only the first transaction has the coinbase shape, every transaction's
@@ -69,13 +74,6 @@ import BtcLean.Consensus.Rule
     coin-list rules hold exactly when there is one coin list per transaction
     and the fee sum is at most `maxMoney`, respectively the first
     transaction's output value is at most the fee sum plus the subsidy.
-  * `blockFeesUtxoRule_holds_iff_of_eq_some`,
-    `coinbaseAmountUtxoRule_holds_iff_of_eq_some`: when the coin lists
-    computed from the set are `spentCoins`, the rules over (UTXO set, block)
-    are the coin-list rules on `spentCoins`.
-  * `blockFeesUtxoRule_check_eq_false_of_eq_none`,
-    `coinbaseAmountUtxoRule_check_eq_false_of_eq_none`: when a coin is
-    missing, both rules over (UTXO set, block) fail.
   * `blockFees_add_sum_valueOut`: for transactions that are not
     coinbase-shaped and whose coins cover their outputs, the fee sum plus
     the output values is the value of the coins.
@@ -243,75 +241,6 @@ theorem coinbaseAmountRule_holds_iff (p : ChainParams) (height : Nat)
         coinbaseValueOut block ≤ blockFees spentCoins block.txs.val
           + blockSubsidy p.subsidyHalvingInterval height :=
   Iff.rfl
-
-/-! ## The rules over the UTXO set -/
-
-/-- The accumulated-fee rule for a block at `height` over (UTXO set before
-the block, block): the coin lists come from `UtxoSet.blockSpentCoins?`, and
-the rule fails when a coin is missing. -/
-def blockFeesUtxoRule (height : Nat) : Rule (UtxoSet × Block) :=
-  Rule.ofDecidable fun input =>
-    ∃ spentCoins ∈ input.1.blockSpentCoins? height input.2.txs.val,
-      BlockFeesInRange spentCoins input.2.txs.val
-
-/-- The coinbase amount rule for a block at `height` under the parameters
-`p` over (UTXO set before the block, block): the coin lists come from
-`UtxoSet.blockSpentCoins?`, and the rule fails when a coin is missing. -/
-def coinbaseAmountUtxoRule (p : ChainParams) (height : Nat) : Rule (UtxoSet × Block) :=
-  Rule.ofDecidable fun input =>
-    ∃ spentCoins ∈ input.1.blockSpentCoins? height input.2.txs.val,
-      CoinbaseAmountWithinLimit p.subsidyHalvingInterval height spentCoins input.2
-
-/-- When the coin lists computed from the set are `spentCoins`, the
-accumulated-fee rule over (UTXO set, block) is the coin-list rule on
-`spentCoins`. -/
-theorem blockFeesUtxoRule_holds_iff_of_eq_some (height : Nat) {utxos : UtxoSet}
-    {block : Block} {spentCoins : List (List Coin)}
-    (h : utxos.blockSpentCoins? height block.txs.val = some spentCoins) :
-    (blockFeesUtxoRule height).Holds (utxos, block) ↔
-      blockFeesRule.Holds (spentCoins, block.txs.val) := by
-  change (∃ s ∈ utxos.blockSpentCoins? height block.txs.val, _) ↔ _
-  rw [h]
-  simp only [Option.mem_def, Option.some.injEq, exists_eq_left']
-  exact Iff.rfl
-
-/-- When the coin lists computed from the set are `spentCoins`, the
-coinbase amount rule over (UTXO set, block) is the coin-list rule on
-`spentCoins`. -/
-theorem coinbaseAmountUtxoRule_holds_iff_of_eq_some (p : ChainParams) (height : Nat)
-    {utxos : UtxoSet} {block : Block} {spentCoins : List (List Coin)}
-    (h : utxos.blockSpentCoins? height block.txs.val = some spentCoins) :
-    (coinbaseAmountUtxoRule p height).Holds (utxos, block) ↔
-      (coinbaseAmountRule p height).Holds (spentCoins, block) := by
-  change (∃ s ∈ utxos.blockSpentCoins? height block.txs.val, _) ↔ _
-  rw [h]
-  simp only [Option.mem_def, Option.some.injEq, exists_eq_left']
-  exact Iff.rfl
-
-/-- When some coin a block spends is missing from the set as updated by the
-transactions before it, the accumulated-fee rule over (UTXO set, block)
-fails. -/
-theorem blockFeesUtxoRule_check_eq_false_of_eq_none (height : Nat) {utxos : UtxoSet}
-    {block : Block} (h : utxos.blockSpentCoins? height block.txs.val = none) :
-    (blockFeesUtxoRule height).check (utxos, block) = false := by
-  apply Bool.eq_false_iff.mpr
-  rw [Ne, (blockFeesUtxoRule height).check_iff]
-  change ¬ ∃ s ∈ utxos.blockSpentCoins? height block.txs.val, _
-  rw [h]
-  simp
-
-/-- When some coin a block spends is missing from the set as updated by the
-transactions before it, the coinbase amount rule over (UTXO set, block)
-fails. -/
-theorem coinbaseAmountUtxoRule_check_eq_false_of_eq_none (p : ChainParams) (height : Nat)
-    {utxos : UtxoSet} {block : Block}
-    (h : utxos.blockSpentCoins? height block.txs.val = none) :
-    (coinbaseAmountUtxoRule p height).check (utxos, block) = false := by
-  apply Bool.eq_false_iff.mpr
-  rw [Ne, (coinbaseAmountUtxoRule p height).check_iff]
-  change ¬ ∃ s ∈ utxos.blockSpentCoins? height block.txs.val, _
-  rw [h]
-  simp
 
 /-! ## Value conservation for a block -/
 

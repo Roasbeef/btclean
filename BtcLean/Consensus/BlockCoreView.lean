@@ -21,18 +21,13 @@ import BtcLean.Consensus.SequenceLocks
   exactly the view Core reads, by definition. Nothing here changes
   `blockSpentCoins?`, `BlockInputsValid` or `BlockSupplyPremises`.
 
-  The two computations agree wherever the tree's set and Core's are related
-  by `UtxoSet.FilteredOf` and every transaction's created outpoints are
-  distinct and fresh in the tree's running set after its spends (the
-  hypothesis of `UtxoSet.FilteredOf.applyTxs`). Then, when Core's lists
-  exist, the tree's lists are the same lists, and when the tree's lists
-  exist with only spendable coins, Core's lists are those lists. The
-  freshness hypothesis excludes exactly the case where they part: an output
-  recreating an unspent outpoint. When that output is unspendable, Core
-  keeps the old coin and the tree replaces it, so a later spend of the
-  outpoint in the same block finds a spendable coin in Core's view and an
-  unspendable one in the tree's. Recreating an unspent outpoint needs a
-  repeated txid, and happens only where BIP30 is not checked.
+  The two computations part when an output recreates an unspent outpoint.
+  When that output is unspendable, Core keeps the old coin and the tree
+  replaces it, so a later spend of the outpoint in the same block finds a
+  spendable coin in Core's view and an unspendable one in the tree's.
+  Recreating an unspent outpoint needs a repeated txid, and happens only
+  where BIP30 is not checked. The block rule reads Core's view only, so no
+  theorem relating the two block-level computations is kept.
 
   Checked claims:
 
@@ -55,13 +50,10 @@ import BtcLean.Consensus.SequenceLocks
   * `UtxoSet.totalValue_applyTxsCore_le_of_supplyPremisesCore`: a block
     satisfying `BlockSupplyPremisesCore` raises the total value of the set
     by at most the subsidy at its height, under Core's fold.
-  * `UtxoSet.FilteredOf.blockSpentCoins?_of_core`: in related sets, with
-    fresh created outpoints, when Core's computation gives a list of coin
-    lists, the tree's computation gives the same list.
-  * `UtxoSet.FilteredOf.blockSpentCoinsCore?_of_spendable`: in related sets,
-    with fresh created outpoints, when the tree's computation gives a list
-    of coin lists whose coins are all spendable, Core's computation gives
-    the same list.
+  * `UtxoSet.FilteredOf.inputCoins?_of_core`,
+    `UtxoSet.FilteredOf.inputCoins?_of_spendable`: in related sets, a
+    transaction's coins found in Core's set are found in the tree's set, and
+    its coins found in the tree's set, all spendable, are found in Core's.
 -/
 
 namespace BtcLean
@@ -357,61 +349,5 @@ theorem UtxoSet.FilteredOf.inputCoins?_of_spendable {core tree : UtxoSet}
     | cons hhead _ ih =>
       exact .cons (h.lookup_of_spendable hhead (hspendable _ List.mem_cons_self))
         (ih fun c hc => hspendable c (List.mem_cons_of_mem _ hc))
-
-/-- In related sets, when every transaction has at most `2 ^ 32` outputs and
-creates no outpoint the tree's running set holds after its spends, Core's
-computation giving `spentCoins` means the tree's computation gives
-`spentCoins` too. -/
-theorem UtxoSet.FilteredOf.blockSpentCoins?_of_core {height : Nat} :
-    ∀ {core tree : UtxoSet} {txs : List Tx} {spentCoins : List (List Coin)},
-      UtxoSet.FilteredOf core tree →
-      (∀ i (hi : i < txs.length), txs[i].body.outputs.val.length ≤ 2 ^ 32 ∧
-        ∀ o ∈ txs[i].body.creates.map Prod.fst,
-          o ∉ (tree.applyTxs height (txs.take i)).spend txs[i].body.spends) →
-      core.blockSpentCoinsCore? height txs = some spentCoins →
-      tree.blockSpentCoins? height txs = some spentCoins
-  | _, _, [], _, _, _, hcoins => hcoins
-  | core, tree, tx :: txs, spentCoins, h, hall, hcoins => by
-    rw [blockSpentCoinsCore?_cons, Option.bind_eq_some_iff] at hcoins
-    obtain ⟨coins, hfirst, hrest⟩ := hcoins
-    rw [Option.map_eq_some_iff] at hrest
-    obtain ⟨rest, hrest, rfl⟩ := hrest
-    have hone := hall 0 (by simp)
-    have hnext := h.apply (tx.blockProvenance height) hone.1 hone.2
-    have ih : (tree.apply (tx.blockProvenance height) tx.body).blockSpentCoins? height txs =
-        some rest := UtxoSet.FilteredOf.blockSpentCoins?_of_core (txs := txs) hnext
-      (fun i hi => hall (i + 1) (by simp only [List.length_cons]; omega)) hrest
-    rw [blockSpentCoins?_cons, h.inputCoins?_of_core hfirst]
-    simp [ih]
-
-/-- In related sets, when every transaction has at most `2 ^ 32` outputs and
-creates no outpoint the tree's running set holds after its spends, the
-tree's computation giving `spentCoins`, every coin of which is spendable,
-means Core's computation gives `spentCoins` too. -/
-theorem UtxoSet.FilteredOf.blockSpentCoinsCore?_of_spendable {height : Nat} :
-    ∀ {core tree : UtxoSet} {txs : List Tx} {spentCoins : List (List Coin)},
-      UtxoSet.FilteredOf core tree →
-      (∀ i (hi : i < txs.length), txs[i].body.outputs.val.length ≤ 2 ^ 32 ∧
-        ∀ o ∈ txs[i].body.creates.map Prod.fst,
-          o ∉ (tree.applyTxs height (txs.take i)).spend txs[i].body.spends) →
-      tree.blockSpentCoins? height txs = some spentCoins →
-      (∀ coins ∈ spentCoins, ∀ coin ∈ coins, coin.isSpendable = true) →
-      core.blockSpentCoinsCore? height txs = some spentCoins
-  | _, _, [], _, _, _, hcoins, _ => hcoins
-  | core, tree, tx :: txs, spentCoins, h, hall, hcoins, hspendable => by
-    rw [blockSpentCoins?_cons, Option.bind_eq_some_iff] at hcoins
-    obtain ⟨coins, hfirst, hrest⟩ := hcoins
-    rw [Option.map_eq_some_iff] at hrest
-    obtain ⟨rest, hrest, rfl⟩ := hrest
-    have hone := hall 0 (by simp)
-    have hnext := h.apply (tx.blockProvenance height) hone.1 hone.2
-    have ih : (core.applyCore (tx.blockProvenance height) tx.body).blockSpentCoinsCore? height
-        txs = some rest :=
-      UtxoSet.FilteredOf.blockSpentCoinsCore?_of_spendable (txs := txs) hnext
-      (fun i hi => hall (i + 1) (by simp only [List.length_cons]; omega)) hrest
-      fun c hc => hspendable c (List.mem_cons_of_mem _ hc)
-    rw [blockSpentCoinsCore?_cons,
-      h.inputCoins?_of_spendable hfirst (hspendable coins List.mem_cons_self)]
-    simp [ih]
 
 end BtcLean

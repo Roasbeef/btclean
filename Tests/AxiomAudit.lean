@@ -198,10 +198,6 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.blockFeesRule_holds_iff
 #assert_axioms BtcLean.Consensus.blockFeesRule_check_eq_running
 #assert_axioms BtcLean.Consensus.coinbaseAmountRule_holds_iff
-#assert_axioms BtcLean.Consensus.blockFeesUtxoRule_holds_iff_of_eq_some
-#assert_axioms BtcLean.Consensus.coinbaseAmountUtxoRule_holds_iff_of_eq_some
-#assert_axioms BtcLean.Consensus.blockFeesUtxoRule_check_eq_false_of_eq_none
-#assert_axioms BtcLean.Consensus.coinbaseAmountUtxoRule_check_eq_false_of_eq_none
 #assert_axioms BtcLean.Consensus.blockFees_add_sum_valueOut
 #assert_axioms BtcLean.Consensus.sum_valueOut_le_of_coinbaseAmount
 #assert_axioms BtcLean.UtxoSet.totalValue_applyTxs_add_le
@@ -236,9 +232,6 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.connectBlockSigOpCostRule_check_eq_false
 #assert_axioms BtcLean.Consensus.legacySigOpCountRule_holds_of_connectBlockSigOpCostRule
 #assert_axioms BtcLean.Consensus.connectBlockSigOpCostRule_check_eq_false_of_length_ne
-#assert_axioms BtcLean.Consensus.connectBlockSigOpCostUtxoRule_holds_iff_of_eq_some
-#assert_axioms BtcLean.Consensus.connectBlockSigOpCostUtxoRule_check_eq_false_of_eq_none
-#assert_axioms BtcLean.Consensus.legacySigOpCountRule_holds_of_connectBlockSigOpCostUtxoRule
 
 /-! ## The input checks of a block -/
 
@@ -287,8 +280,6 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.UtxoSet.totalValue_applyTxsCore_le_of_supplyPremisesCore
 #assert_axioms BtcLean.UtxoSet.FilteredOf.inputCoins?_of_core
 #assert_axioms BtcLean.UtxoSet.FilteredOf.inputCoins?_of_spendable
-#assert_axioms BtcLean.UtxoSet.FilteredOf.blockSpentCoins?_of_core
-#assert_axioms BtcLean.UtxoSet.FilteredOf.blockSpentCoinsCore?_of_spendable
 
 /-! ## Serialization -/
 
@@ -691,9 +682,6 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Tx.spentCoins?_eq_none_iff
 #assert_axioms BtcLean.UtxoSet.blockSpentCoins?_eq_some_iff
 #assert_axioms BtcLean.UtxoSet.blockSpentCoins?_eq_none_iff
-#assert_axioms BtcLean.Script.connectBlockScriptsUtxoRule_holds_iff
-#assert_axioms BtcLean.Script.connectBlockScriptsUtxoRule_holds_iff_of_eq_some
-#assert_axioms BtcLean.Script.connectBlockScriptsUtxoRule_check_eq_false_of_eq_none
 #assert_axioms BtcLean.Script.Interpreter.eval_directPush
 #assert_axioms BtcLean.Script.Interpreter.eval_dup_drop
 #assert_axioms BtcLean.Script.Interpreter.run_skipped
@@ -1579,7 +1567,7 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.BlockConnects.spentCoins_spendable
 #assert_axioms BtcLean.Consensus.BlockConnects.supplyPremises
 #assert_axioms BtcLean.Consensus.BlockConnects.totalValue_successor_le
-#assert_axioms BtcLean.Consensus.BlockConnects.blockSpentCoins?_eq_core
+#assert_axioms BtcLean.Consensus.not_blockConnects_of_blockSpentCoinsCore?_eq_none
 #assert_axioms BtcLean.Consensus.ChainState.filteredOf_genesis
 #assert_axioms BtcLean.Consensus.ChainState.filteredOf_successor
 #assert_axioms BtcLean.Consensus.ChainState.filteredOf_successors
@@ -1650,7 +1638,6 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.BlockConnects.fresh_of_createsNoUnspent
 #assert_axioms BtcLean.Consensus.BlockConnects.coreFresh_of_createsNoUnspent
 #assert_axioms BtcLean.Consensus.BlockConnects.fresh_of_bip30Enforced
-#assert_axioms BtcLean.Consensus.BlockConnects.blockSpentCoins?_eq_core_of_createsNoUnspent
 
 #assert_axioms BtcLean.Consensus.spentStaysSpent_genesis
 #assert_axioms BtcLean.Consensus.BlockConnects.txid_new_of_spentStaysSpent
@@ -1666,7 +1653,6 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.ValidChain.coreFresh
 #assert_axioms BtcLean.Consensus.ValidChain.createsNoUnspent
 #assert_axioms BtcLean.Consensus.ValidChain.fresh
-#assert_axioms BtcLean.Consensus.ValidChain.blockSpentCoins?_eq_core
 #assert_axioms BtcLean.Consensus.ChainParams.mainnet_bip34ImpliesBip30Limit_le
 #assert_axioms BtcLean.Consensus.ValidChain.coreFresh_mainnet
 #assert_axioms BtcLean.Consensus.ValidChain.fresh_mainnet

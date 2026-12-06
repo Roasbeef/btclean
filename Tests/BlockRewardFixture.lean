@@ -5,8 +5,10 @@ import BtcLean.Consensus.BlockReward
   # Block fees and the coinbase amount on mainnet block 769436
 
   The fee and coinbase amount rules of `Consensus/BlockReward.lean` on
-  block 769436, with the set `Tests/BlockScriptsFixture.lean` builds from
-  the same cached fixtures (the block and the transactions it spends from).
+  block 769436, over the coin lists of Core's running view
+  (`UtxoSet.blockSpentCoinsCore?`) from the set
+  `Tests/BlockScriptsFixture.lean` builds from the same cached fixtures (the
+  block and the transactions it spends from).
 
   What this block can exercise. Each coin is bound to the block's outpoint
   by the txid of the spent-from transaction, so the coin values, and with
@@ -57,20 +59,21 @@ def check : IO Bool := do
   let utxos ← match utxosOf own block (spentFromIds.zip spentFrom) with
     | .ok utxos => pure utxos
     | .error e => IO.eprintln s!"block {blockHash}: {e}"; return false
-  let some spentCoins := utxos.blockSpentCoins? blockHeight block.txs.val
+  let some spentCoins := utxos.blockSpentCoinsCore? blockHeight block.txs.val
     | IO.eprintln s!"block {blockHash}: a coin is missing from the set"; return false
   let fees := blockFees spentCoins block.txs.val
   let claimed := coinbaseValueOut block
   let subsidy := blockSubsidy ChainParams.mainnet.subsidyHalvingInterval blockHeight
-  let feesOk := (blockFeesUtxoRule blockHeight).check (utxos, block)
-  let amountOk := (coinbaseAmountUtxoRule ChainParams.mainnet blockHeight).check (utxos, block)
+  let feesOk := blockFeesRule.check (spentCoins, block.txs.val)
+  let amountOk := (coinbaseAmountRule ChainParams.mainnet blockHeight).check (spentCoins, block)
   IO.println s!"block {blockHash} at height {blockHeight}: fees {fees}, coinbase claims \
     {claimed}, subsidy {subsidy}; accumulated-fee rule \
     {if feesOk then "passes" else "FAILS"}, coinbase amount rule \
     {if amountOk then "passes" else "FAILS"}"
   -- After the next halving the claim passes only if it is within the fees
   -- plus 3.125 BTC.
-  let laterOk := (coinbaseAmountUtxoRule ChainParams.mainnet 840000).check (utxos, block)
+  let laterOk := (utxos.blockSpentCoinsCore? 840000 block.txs.val).any fun coins =>
+    (coinbaseAmountRule ChainParams.mainnet 840000).check (coins, block)
   let laterExpected := decide (claimed ≤ fees + 312_500_000)
   IO.println s!"  at height 840000 the coinbase amount rule \
     {if laterOk then "passes" else "fails"} (expected \
@@ -78,7 +81,7 @@ def check : IO Bool := do
   -- One satoshi more on one coin is one satoshi more in fees.
   let bumped := ((blockSpends block).find? fun o => (utxos.lookup o).isSome).map fun o =>
     mutateCoin utxos o bumpAmount
-  let bumpOk := match bumped.bind (·.blockSpentCoins? blockHeight block.txs.val) with
+  let bumpOk := match bumped.bind (·.blockSpentCoinsCore? blockHeight block.txs.val) with
     | some coins => blockFees coins block.txs.val == fees + 1
     | none => false
   IO.println s!"  one coin's amount + 1: fee sum \

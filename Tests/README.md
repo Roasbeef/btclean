@@ -247,15 +247,16 @@ the others finish. Results are logged in
 block-9 coinbase it spends, both already in `Tests/GoldenVectors.lean`;
 nothing is fetched. The block with the real coin passes, the same block with
 a different coin for the payment fails, a coin list of the wrong length
-fails, and the coinbase is skipped. The same file runs
-`connectBlockScriptsUtxoRule`, which computes the coin lists from a UTXO
-set: block 170 passes from a set holding only the coin its payment spends
+fails, and the coinbase is skipped. The same file runs the rule on the coin
+lists of Core's running view (`UtxoSet.blockSpentCoinsCore?`) computed from
+a UTXO set: block 170 passes from a set holding only the coin its payment spends
 and fails from the empty set, and a hand-built block with `OP_TRUE` scripts
 passes when a transaction spends the output of the transaction before it,
 and fails with the two swapped or from the empty set.
 
-`Tests/BlockScriptsFixture.lean` runs `connectBlockScriptsUtxoRule
-ScriptFlagParams.mainnet 769436` under `lake test` on mainnet block 769436
+`Tests/BlockScriptsFixture.lean` runs `connectBlockScriptsRule
+ScriptFlagParams.mainnet 769436`, on the coin lists of Core's running view,
+under `lake test` on mainnet block 769436
 (`000000000000000000053cd897636612255175a96bf058614f967a7287120aef`,
 2022-12-29), from a UTXO set holding the coins the block spends. The block
 is fetched by hash and authenticated like the block-481824 fixture. Each of

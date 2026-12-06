@@ -1,4 +1,5 @@
 import BtcLean.Script.Spend.Block
+import BtcLean.Consensus.BlockCoreView
 import Tests.GoldenVectors
 import Tests.ScriptSpend.Harness
 
@@ -26,11 +27,15 @@ import Tests.ScriptSpend.Harness
     `scriptCheck` rejects it, and the block still passes; giving it a coin
     list makes no difference.
 
-  The same block also runs through `connectBlockScriptsUtxoRule`, which
-  computes the coin lists from a UTXO set:
+  The same block also runs over the coin lists of Core's running view,
+  `UtxoSet.blockSpentCoinsCore?`, computed from a UTXO set, as
+  `BlockConnects` reads them:
   * a set holding only the coin the payment spends gives the coin lists
     `[[], [coin]]`, and the block passes;
   * the empty set gives no coin lists, and the block fails.
+
+  `connectBlockScriptsVerdict` is the rule on those coin lists, `false` when
+  they do not exist.
 
   A hand-built block checks a spend inside a block. It has block 170's
   header and coinbase, then a transaction spending a coin from the set,
@@ -119,10 +124,15 @@ def block170Utxos : Option UtxoSet := do
   let output ← coinbase.body.outputs.val[0]?
   pure ((∅ : UtxoSet).insert ⟨coinbase.txid, 0⟩ ⟨output, ⟨9, true⟩⟩)
 
-/-- The mainnet rule over (UTXO set, block) on block 170 at height 170. -/
+/-- The mainnet script rule at `height` on the coin lists of Core's running
+view from `utxos`, or `false` when those lists do not exist. -/
+def connectBlockScriptsVerdict (height : Nat) (utxos : UtxoSet) (block : Block) : Bool :=
+  (utxos.blockSpentCoinsCore? height block.txs.val).any fun spentCoins =>
+    (connectBlockScriptsRule ScriptFlagParams.mainnet height).check (spentCoins, block)
+
+/-- The mainnet script rule on block 170 at height 170 from a UTXO set. -/
 def block170UtxoVerdict (utxos : UtxoSet) : Option Bool :=
-  block170.map fun block => (connectBlockScriptsUtxoRule ScriptFlagParams.mainnet 170).check
-    (utxos, block)
+  block170.map (connectBlockScriptsVerdict 170 utxos)
 
 -- From the set holding the one coin, the coin lists are `[[], [coin]]` and
 -- the block passes.
@@ -131,12 +141,12 @@ def block170UtxoVerdict (utxos : UtxoSet) : Option Bool :=
   let block ← block170
   let coinbase ← block9Coinbase
   let output ← coinbase.body.outputs.val[0]?
-  pure (utxos.blockSpentCoins? 170 block.txs.val == some [[], [⟨output, ⟨9, true⟩⟩]]))
+  pure (utxos.blockSpentCoinsCore? 170 block.txs.val == some [[], [⟨output, ⟨9, true⟩⟩]]))
   == some true
 #guard (block170Utxos.bind block170UtxoVerdict) == some true
 
 -- From the empty set there are no coin lists, and the block fails.
-#guard block170.map (fun block => (∅ : UtxoSet).blockSpentCoins? 170 block.txs.val)
+#guard block170.map (fun block => (∅ : UtxoSet).blockSpentCoinsCore? 170 block.txs.val)
   == some none
 #guard block170UtxoVerdict ∅ == some false
 
@@ -174,12 +184,12 @@ def inBlockParts : Option (Block × Tx × Tx × Tx) := do
 def withTxs (block : Block) (txs : List Tx) : Option Block :=
   (Serialize.CountedList.ofList? txs).map fun counted => { block with txs := counted }
 
-/-- The mainnet rule over (UTXO set, block) at height 170 on the hand-built
-block, with its transactions in the order `order` picks. -/
+/-- The mainnet script rule at height 170 on the hand-built block from a UTXO
+set, with its transactions in the order `order` picks. -/
 def inBlockVerdict (utxos : UtxoSet) (order : Tx → Tx → Tx → List Tx) : Option Bool := do
   let (block, coinbase, parent, child) ← inBlockParts
   let candidate ← withTxs block (order coinbase parent child)
-  pure ((connectBlockScriptsUtxoRule ScriptFlagParams.mainnet 170).check (utxos, candidate))
+  pure (connectBlockScriptsVerdict 170 utxos candidate)
 
 -- In order, the block passes, and the child's coin is the parent's output
 -- stamped with height 170 and no coinbase flag.
@@ -188,7 +198,7 @@ def inBlockVerdict (utxos : UtxoSet) (order : Tx → Tx → Tx → List Tx) : Op
   let (_, coinbase, parent, child) ← inBlockParts
   let output ← parent.body.outputs.val[0]?
   let funding ← fundingUtxos.lookup fundingOutPoint
-  pure (fundingUtxos.blockSpentCoins? 170 [coinbase, parent, child]
+  pure (fundingUtxos.blockSpentCoinsCore? 170 [coinbase, parent, child]
     == some [[], [funding], [⟨output, ⟨170, false⟩⟩]])) == some true
 
 -- With the two spends swapped, the child's input is missing when it is
