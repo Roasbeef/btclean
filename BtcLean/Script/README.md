@@ -169,6 +169,13 @@ Checked claims:
 - `Taproot.verifyScriptPath_eq_true_iff`: the check accepts exactly when the
   tweaked internal key equals the output key with the parity the control
   block states.
+- `Taproot.ControlBlock.parse_build` and
+  `Taproot.ControlBlock.verifyScriptPath_build`
+  (`Taproot/ControlBlockBuild.lean`): a control block built from a leaf
+  version, the output key's parity, a 32-byte internal key and a merkle
+  path of at most 128 elements of 32 bytes parses back to those fields, and
+  the check accepts it whenever the internal key tweaked towards the root of
+  the leaf and path is the output key with that parity.
 - `Taproot.tapBranchHash_comm`: a branch hash does not depend on the order
   of its two children.
 - `Taproot.verify_signWithNonce_tweakSecKey`: a BIP340 signature made with
@@ -326,6 +333,29 @@ Checked claims:
   hypothesis on them, and runs `scriptCheck` to success, and to failure for
   a flipped signature bit, a `0x00` explicit hash type, and a signature over
   another hash type's digest.
+- `scriptCheck_singleKeyTapscript` and `scriptCheck_thresholdTapscript`
+  (`Spend/ScriptPathSpend.lean`): the same for the script path. The
+  spender builds the control block with `Taproot.ControlBlock.build`, and
+  `Taproot.ControlBlock.verifyScriptPath_build` shows the commitment check
+  accepts it against the output key `tweakPubKey` gives for the internal
+  key and the root of the leaf and its merkle path (at most 128 elements
+  of 32 bytes). An input spending `OP_1 <q>` through the leaf
+  `<d⋅G> OP_CHECKSIG`, with the witness `[signature, script, control block]`
+  and a BIP340 signature made with `d` over the BIP342 signature hash
+  (tapleaf hash, key version 0, code-separator position `0xFFFFFFFF`, no
+  annex), passes `scriptCheck`, in the 64-byte (`_default`) and 65-byte
+  (`_explicit`) forms. The threshold version covers the leaf
+  `<pk_1> OP_CHECKSIG <pk_2> OP_CHECKSIGADD … <pk_n> OP_CHECKSIGADD <k>
+  OP_NUMEQUAL` for any `n` up to 999, any `k` from 1 to 16 and any `k`
+  signers, each with its own key and hash type. The BIP342 conditions are
+  proved for these witnesses, not assumed: no `OP_SUCCESSx` in the script,
+  no annex, the element and stack limits, the validation weight (at least
+  64 witness bytes per signature against 50 spent per signature), and the
+  single true element left at the end. `Tests/ScriptPathSpend.lean` builds
+  two-leaf trees, checks every hypothesis on the finished transaction, and
+  runs `scriptCheck` to success, and to failure for a flipped signature bit,
+  a wrong parity bit, a wrong sibling hash, a wrong leaf version, and a
+  wrong number of threshold signers.
 - `verifyScript_eq_of_body_eq`, with
   `SpendContext.signatureChecker_eq_of_body_eq`: the verdict depends on the
   spending transaction only through its witness-free body.

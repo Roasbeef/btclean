@@ -34,7 +34,7 @@ theorem parameter, and the axiom audits (`Tests/AxiomAudit.lean`,
 | Public-key parsing: `liftX`, `parseXOnly`, `parseSec1` | Parsed points are on the curve (`liftX_onCurve`, `parseSec1_onCurve`); `lift_x` is complete (`liftX_of_onCurve`, `liftXWithParity_of_onCurve`). Compressed, uncompressed and hybrid SEC1 encodings round-trip (`parseSec1_serializeCompressed`, `parseSec1_serializeUncompressed`, `parseSec1_serializeHybrid`). | BIP340 and Wycheproof vectors. |
 | `Ecdsa.verify`, `verifyLowS`, `verifyEncoded`, `Der.parseLax`, `Der.isStrict` | Range rejections, low-S invariance, BIP66 equivalence (see the Crypto README). Completeness against `Ecdsa.sign` (`Ecdsa.verify_sign`, `verifyLowS_sign`, `verifyEncoded_sign`), and at the byte level with no parsing hypothesis: the strict DER encoder `Der.encode` round-trips through both parsers (`Der.parseLax_encode`, `Der.isStrict_encode`) and `verifyEncoded` accepts it under each SEC1 key encoding (`verifyEncoded_encode_sign_compressed`, `_uncompressed`, `_hybrid`). | All 476 Wycheproof secp256k1 rows under `lake test`; RFC 6979 sign-then-verify (`Tests/SignVerify.lean`). |
 | `Schnorr.verify` | Length rejections. Completeness against BIP340 signing (`Schnorr.verify_signWithNonce`, `Schnorr.verify_sign`). | All 19 BIP340 vectors; `Schnorr.sign` reproduces vectors 0 to 3. |
-| `Taproot.tweakPubKey`, `Taproot.verifyScriptPath` (`BtcLean/Script/Taproot/`) | `verifyScriptPath_eq_true_iff`; the output key is the tweaked secret key times `G`, so key-path signatures with it verify (`Taproot.verify_signWithNonce_tweakSecKey`), and a key-path spend signed with it passes `scriptCheck` (`scriptCheck_keyPath_tweakSecKey`). | BIP341 wallet vectors (`Tests/Taproot.lean`). |
+| `Taproot.tweakPubKey`, `Taproot.verifyScriptPath` (`BtcLean/Script/Taproot/`) | `verifyScriptPath_eq_true_iff`; the output key is the tweaked secret key times `G`, so key-path signatures with it verify (`Taproot.verify_signWithNonce_tweakSecKey`), and a key-path spend signed with it passes `scriptCheck` (`scriptCheck_keyPath_tweakSecKey`). A control block built by `Taproot.ControlBlock.build` passes `verifyScriptPath` (`Taproot.ControlBlock.verifyScriptPath_build`), and single-key and `k`-of-`n` tapscript spends signed with the leaf keys pass `scriptCheck` (`scriptCheck_singleKeyTapscript`, `scriptCheck_thresholdTapscript`). | BIP341 wallet vectors (`Tests/Taproot.lean`). |
 
 Soundness of either signature scheme (that no one without the key can make a
 signature that verifies) is not stated anywhere.
@@ -106,4 +106,5 @@ and `Point.smul_groupOrder_sub`.
 - On the Lean side: any soundness statement for the signature schemes.
 - The Taproot key path is composed with the spend rule per input
   (`scriptCheck_keyPath_tweakSecKey`), not yet as a statement about a whole
-  block under `connectBlockScriptsRule`.
+  block under `connectBlockScriptsRule`. The same holds for the script-path
+  spends (`scriptCheck_singleKeyTapscript`, `scriptCheck_thresholdTapscript`).

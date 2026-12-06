@@ -730,6 +730,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Script.scriptCheck_singleKeyTapscript
 #assert_axioms BtcLean.Script.scriptCheck_singleKeyTapscript_default
 #assert_axioms BtcLean.Script.scriptCheck_singleKeyTapscript_explicit
+#assert_axioms BtcLean.Script.run_checkSigChunk
+#assert_axioms BtcLean.Script.run_checkSigAddChunk
+#assert_axioms BtcLean.Script.run_checkSigAddChain
+#assert_axioms BtcLean.Script.run_numEqualThreshold
+#assert_axioms BtcLean.Script.scan_thresholdTapscript
+#assert_axioms BtcLean.Script.executeWitnessScript_thresholdTapscript
+#assert_axioms BtcLean.Script.verifyScript_thresholdTapscript
+#assert_axioms BtcLean.Script.scriptCheck_thresholdTapscript
 #assert_axioms BtcLean.Script.verifyWitnessProgram_opSuccess
 #assert_axioms BtcLean.Script.verifyScript_eq_verifyTaproot
 #assert_axioms BtcLean.Script.verifyScript_eq_of_body_eq
