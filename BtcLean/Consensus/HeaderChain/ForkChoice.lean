@@ -40,6 +40,11 @@ import BtcLean.Consensus.HeaderChain.Valid
     decides header-chain preference among the candidates in a list.
   * `coreChainWork_lt_iff`: below `2 ^ 256`, comparing Core's wrapped work is
     comparing chain work.
+  * `HeaderChainParams.preferredHeaderChain_iff_coreChainWork`,
+    `HeaderChainParams.preferredWithTieBreak_iff_coreChainWork`: when every
+    valid candidate has work below `2 ^ 256`, header-chain preference with
+    Core's wrapped work is preference with the unbounded work, with or
+    without a tie break.
 -/
 
 namespace BtcLean.Consensus
@@ -125,6 +130,28 @@ theorem isPreferredHeaderChain_iff (candidates : List (List BlockHeader))
     P.isPreferredHeaderChain candidates chain = true ↔
       P.PreferredHeaderChain {other | other ∈ candidates} chain :=
   isPreferred_iff chainWork P.validHeaderChainRule candidates chain
+
+/-- If every valid candidate has chain work below `2 ^ 256`, a chain is a
+preferred header chain exactly when it is preferred with Core's wrapped
+`nChainWork` as the work. -/
+theorem preferredHeaderChain_iff_coreChainWork {candidates : Set (List BlockHeader)}
+    {chain : List BlockHeader}
+    (hwork : ∀ other ∈ candidates, ValidHeaderChain P other → chainWork other < 2 ^ 256) :
+    P.PreferredHeaderChain candidates chain ↔
+      Preferred coreChainWork (ValidHeaderChain P) candidates chain :=
+  preferred_iff_of_work_eq fun other hother hv =>
+    (coreChainWork_eq_chainWork_of_lt (hwork other hother hv)).symm
+
+/-- If every valid candidate has chain work below `2 ^ 256`, a chain is
+preferred among header chains with a tie break exactly when it is preferred
+with the same tie break and Core's wrapped `nChainWork` as the work. -/
+theorem preferredWithTieBreak_iff_coreChainWork {candidates : Set (List BlockHeader)}
+    {chain : List BlockHeader} {before : List BlockHeader → List BlockHeader → Prop}
+    (hwork : ∀ other ∈ candidates, ValidHeaderChain P other → chainWork other < 2 ^ 256) :
+    PreferredWithTieBreak chainWork (ValidHeaderChain P) before candidates chain ↔
+      PreferredWithTieBreak coreChainWork (ValidHeaderChain P) before candidates chain :=
+  preferredWithTieBreak_iff_of_work_eq fun other hother hv =>
+    (coreChainWork_eq_chainWork_of_lt (hwork other hother hv)).symm
 
 end HeaderChainParams
 

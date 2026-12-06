@@ -70,6 +70,10 @@ import Mathlib.Order.WellFoundedSet
   * `exists_preferredWithTieBreak`: for a strict total order as tie break, a
     finite set of candidates with a valid chain has a chain preferred with
     that tie break.
+  * `preferred_iff_of_work_eq`, `preferredWithTieBreak_iff_of_work_eq`: two
+    work functions that agree on every valid candidate give the same
+    preferred chains, with or without a tie break. This is how Core's
+    wrapped 256-bit `nChainWork` is related to the unbounded work.
 -/
 
 namespace BtcLean.Consensus
@@ -171,6 +175,42 @@ theorem exists_preferredWithTieBreak {work : α → Nat} {valid : α → Prop}
   have hnot : ¬ before other chain := hmin ⟨other, hpref⟩ trivial
   by_contra hlt
   exact hne (Std.Trichotomous.trichotomous chain other hlt hnot).symm
+
+/-! ## Changing the work function -/
+
+/-- If two work functions agree on every valid candidate, a chain is preferred
+under the first exactly when it is preferred under the second. -/
+theorem preferred_iff_of_work_eq {work work' : α → Nat} {valid : α → Prop}
+    {candidates : Set α} {chain : α}
+    (hwork : ∀ other ∈ candidates, valid other → work other = work' other) :
+    Preferred work valid candidates chain ↔ Preferred work' valid candidates chain := by
+  constructor
+  · rintro ⟨hmem, hvalid, hmax⟩
+    refine ⟨hmem, hvalid, fun other hother hv => ?_⟩
+    rw [← hwork other hother hv, ← hwork chain hmem hvalid]
+    exact hmax other hother hv
+  · rintro ⟨hmem, hvalid, hmax⟩
+    refine ⟨hmem, hvalid, fun other hother hv => ?_⟩
+    rw [hwork other hother hv, hwork chain hmem hvalid]
+    exact hmax other hother hv
+
+/-- If two work functions agree on every valid candidate, a chain is preferred
+with a tie break under the first exactly when it is preferred with the same
+tie break under the second. -/
+theorem preferredWithTieBreak_iff_of_work_eq {work work' : α → Nat} {valid : α → Prop}
+    {before : α → α → Prop} {candidates : Set α} {chain : α}
+    (hwork : ∀ other ∈ candidates, valid other → work other = work' other) :
+    PreferredWithTieBreak work valid before candidates chain ↔
+      PreferredWithTieBreak work' valid before candidates chain := by
+  constructor
+  · rintro ⟨hpref, htie⟩
+    refine ⟨(preferred_iff_of_work_eq hwork).mp hpref, fun other hother hv heq hne => ?_⟩
+    rw [← hwork other hother hv, ← hwork chain hpref.1 hpref.2.1] at heq
+    exact htie other hother hv heq hne
+  · rintro ⟨hpref, htie⟩
+    refine ⟨(preferred_iff_of_work_eq hwork).mpr hpref, fun other hother hv heq hne => ?_⟩
+    rw [hwork other hother hv, hwork chain hpref.1 hpref.2.1] at heq
+    exact htie other hother hv heq hne
 
 /-- Decide whether `chain` is preferred among the candidates in a list, with
 validity given as a checked rule. -/

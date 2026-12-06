@@ -459,7 +459,50 @@ theorem mainnet_chainWork_lt_of_length_le {headers : List BlockHeader}
     ((HeaderChainParams.mainnetMaxChainWork_mono hlen).trans_lt
       HeaderChainParams.mainnetMaxChainWork_216063_lt)
 
+/-- For a valid mainnet header chain of at most 216,063 headers, Core's
+wrapped `nChainWork` equals the chain work. -/
+theorem mainnet_coreChainWork_eq_of_length_le {headers : List BlockHeader}
+    (hv : ValidHeaderChain HeaderChainParams.mainnet headers) (hlen : headers.length ≤ 216063) :
+    coreChainWork headers = chainWork headers :=
+  coreChainWork_eq_chainWork_of_lt (mainnet_chainWork_lt_of_length_le hv hlen)
+
+/-- For two valid mainnet header chains of at most 216,063 headers each,
+Core's wrapped work of the first is less than the second's exactly when its
+chain work is less. -/
+theorem mainnet_coreChainWork_lt_iff_of_length_le {headers₁ headers₂ : List BlockHeader}
+    (hv₁ : ValidHeaderChain HeaderChainParams.mainnet headers₁) (hlen₁ : headers₁.length ≤ 216063)
+    (hv₂ : ValidHeaderChain HeaderChainParams.mainnet headers₂) (hlen₂ : headers₂.length ≤ 216063) :
+    coreChainWork headers₁ < coreChainWork headers₂ ↔ chainWork headers₁ < chainWork headers₂ :=
+  coreChainWork_lt_iff (mainnet_chainWork_lt_of_length_le hv₁ hlen₁)
+    (mainnet_chainWork_lt_of_length_le hv₂ hlen₂)
+
 end ValidHeaderChain
+
+/-- Among candidates of at most 216,063 headers each, a chain is a preferred
+mainnet header chain exactly when it is preferred with Core's wrapped
+`nChainWork` as the work. -/
+theorem HeaderChainParams.mainnet_preferredHeaderChain_iff_coreChainWork_of_length_le
+    {candidates : Set (List BlockHeader)} {chain : List BlockHeader}
+    (hlen : ∀ other ∈ candidates, other.length ≤ 216063) :
+    HeaderChainParams.mainnet.PreferredHeaderChain candidates chain ↔
+      Preferred coreChainWork (ValidHeaderChain HeaderChainParams.mainnet) candidates chain :=
+  HeaderChainParams.preferredHeaderChain_iff_coreChainWork fun other hother hv =>
+    ValidHeaderChain.mainnet_chainWork_lt_of_length_le hv (hlen other hother)
+
+/-- Among candidates of at most 216,063 headers each, a chain is preferred
+among valid mainnet header chains with a tie break exactly when it is
+preferred with the same tie break and Core's wrapped `nChainWork` as the
+work. -/
+theorem HeaderChainParams.mainnet_preferredWithTieBreak_iff_coreChainWork_of_length_le
+    {candidates : Set (List BlockHeader)} {chain : List BlockHeader}
+    {before : List BlockHeader → List BlockHeader → Prop}
+    (hlen : ∀ other ∈ candidates, other.length ≤ 216063) :
+    PreferredWithTieBreak chainWork (ValidHeaderChain HeaderChainParams.mainnet) before
+        candidates chain ↔
+      PreferredWithTieBreak coreChainWork (ValidHeaderChain HeaderChainParams.mainnet) before
+        candidates chain :=
+  HeaderChainParams.preferredWithTieBreak_iff_coreChainWork fun other hother hv =>
+    ValidHeaderChain.mainnet_chainWork_lt_of_length_le hv (hlen other hother)
 
 /-- Among candidates of at most 209,664 headers each, a chain is a preferred
 mainnet header chain exactly when it is preferred with Core's wrapped
