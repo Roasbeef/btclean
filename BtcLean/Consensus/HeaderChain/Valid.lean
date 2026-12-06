@@ -70,8 +70,21 @@ import Mathlib.Algebra.Order.BigOperators.Group.List
   * `ValidHeaderChain.mainnet_target_bounds`: on mainnet each header's
     target is at most four times its parent's and at least a quarter of it,
     less the compact rounding.
+  * `ValidHeaderChain.parent_target_le_powLimit`: if the genesis header
+    satisfies the proof-of-work rule, the parent of each header above
+    genesis has a target at most the limit.
+  * `ValidHeaderChain.bits_eq_of_getElem?_of_not_boundary`: without minimum
+    difficulty blocks, headers off a period boundary keep the bits of the
+    header above them, so the first header of a period carries the bits of
+    its last header. This discharges the BIP94 side condition of the
+    per-step theorem.
+  * `ValidHeaderChain.permittedDifficultyTransition`: for any parameters
+    satisfying `PowParams.RetargetArithmeticBounded` whose genesis header
+    satisfies the proof-of-work rule, each header's bits are a permitted
+    transition from its parent's.
   * `ValidHeaderChain.mainnet_permittedDifficultyTransition`: on mainnet each
-    header's bits are a permitted transition from its parent's.
+    header's bits are a permitted transition from its parent's; the mainnet
+    instance of the general theorem.
   * `chainWork_lt_cons_of_proofOfWork`, `ValidHeaderChain.chainWork_lt_cons`:
     a header with valid proof of work adds positive work, so a valid
     extension has strictly more work.
@@ -318,13 +331,20 @@ theorem bits_eq_of_boundary {header parent : BlockHeader} {rest : List BlockHead
   obtain ⟨first, hfirst, heq⟩ := this
   exact ⟨first, hfirst, heq.symm⟩
 
+/-- If the genesis header satisfies the proof-of-work rule, the parent of a
+header of a valid chain above genesis has a target at most the limit. -/
+theorem parent_target_le_powLimit (hgenesis : P.pow.proofOfWorkRule.Holds P.genesis)
+    {header parent : BlockHeader} {rest : List BlockHeader}
+    (hv : ValidHeaderChain P (header :: parent :: rest)) :
+    setCompact parent.bits ≤ P.pow.powLimit := by
+  obtain ⟨t, ht, -, hle⟩ := target_le_powLimit hgenesis hv parent (by simp)
+  rw [((P.pow.deriveTarget_eq_some_iff _ t).mp ht).1] at hle
+  exact hle
+
 private theorem mainnet_parent_le_powLimit {header parent : BlockHeader} {rest : List BlockHeader}
     (hv : ValidHeaderChain HeaderChainParams.mainnet (header :: parent :: rest)) :
-    setCompact parent.bits ≤ PowParams.mainnet.powLimit := by
-  obtain ⟨t, ht, -, hle⟩ := target_le_powLimit HeaderChainParams.mainnet_genesis_proofOfWork hv
-    parent (by simp)
-  rw [((PowParams.mainnet.deriveTarget_eq_some_iff _ t).mp ht).1] at hle
-  exact hle
+    setCompact parent.bits ≤ PowParams.mainnet.powLimit :=
+  parent_target_le_powLimit HeaderChainParams.mainnet_genesis_proofOfWork hv
 
 /-- On mainnet, each header of a valid chain above genesis has a target at
 most four times its parent's, and at least a quarter of its parent's less
@@ -343,6 +363,62 @@ theorem mainnet_target_bounds {header parent : BlockHeader} {rest : List BlockHe
   · rw [bits_eq_of_not_boundary rfl hv hb]
     constructor <;> omega
 
+/-- If `a + 1` is a multiple of `n`, `i + 1 < n` and `i ≤ a`, then `a - i` is
+not a multiple of `n`. -/
+private theorem sub_mod_ne_zero {a i n : Nat} (ha : (a + 1) % n = 0) (hi : i + 1 < n)
+    (hia : i ≤ a) : (a - i) % n ≠ 0 := by
+  intro h
+  have hd := Nat.dvd_sub (Nat.dvd_of_mod_eq_zero ha) (Nat.dvd_of_mod_eq_zero h)
+  rw [show a + 1 - (a - i) = i + 1 by omega] at hd
+  have := Nat.le_of_dvd (Nat.succ_pos i) hd
+  omega
+
+/-- Without minimum difficulty blocks, in a valid chain `header :: rest`, if
+the first `j` headers all sit off a period boundary (the header at index `i`
+has height `rest.length - i`), then the header at index `j` carries the bits
+of the top header. -/
+theorem bits_eq_of_getElem?_of_not_boundary (hmin : P.pow.allowMinDifficultyBlocks = false) :
+    (j : Nat) → {header : BlockHeader} → {rest : List BlockHeader} →
+      ValidHeaderChain P (header :: rest) →
+      (∀ i < j, (rest.length - i) % P.pow.interval ≠ 0) →
+      {y : BlockHeader} → (header :: rest)[j]? = some y → y.bits = header.bits
+  | 0, _, _, _, _, _, hy => by
+    simp only [List.getElem?_cons_zero, Option.some.injEq] at hy
+    rw [hy]
+  | _ + 1, _, [], _, _, _, hy => by simp at hy
+  | j + 1, _, parent :: rest, hv, hb, _, hy => by
+    have h0 := hb 0 (by omega)
+    simp only [List.length_cons, Nat.sub_zero] at h0
+    have hbits := bits_eq_of_not_boundary hmin hv h0
+    have ih := bits_eq_of_getElem?_of_not_boundary hmin j hv.2
+      (fun i hi => by
+        have := hb (i + 1) (by omega)
+        simpa only [List.length_cons, Nat.add_sub_add_right] using this)
+      (by simpa only [List.getElem?_cons_succ] using hy)
+    rw [ih, hbits]
+
+/-- For parameters satisfying `RetargetArithmeticBounded` whose genesis
+header satisfies the proof-of-work rule, each header of a valid chain above
+genesis carries bits that `permittedDifficultyTransition` accepts after its
+parent's bits at its height `rest.length + 1`. -/
+theorem permittedDifficultyTransition (hp : P.pow.RetargetArithmeticBounded)
+    (hgenesis : P.pow.proofOfWorkRule.Holds P.genesis) {header parent : BlockHeader}
+    {rest : List BlockHeader} (hv : ValidHeaderChain P (header :: parent :: rest)) :
+    P.pow.permittedDifficultyTransition (rest.length + 1) parent.bits header.bits = true := by
+  cases hmin : P.pow.allowMinDifficultyBlocks
+  · by_cases hb : (rest.length + 1) % P.pow.interval = 0
+    · obtain ⟨first, hfirst, heq⟩ := bits_eq_of_boundary hv hb
+      rw [heq]
+      refine hp.permittedDifficultyTransition_calculateNextWorkRequired hb
+        (parent_target_le_powLimit hgenesis hv) fun _ _ => ?_
+      obtain ⟨hlt, -⟩ := List.getElem?_eq_some_iff.mp hfirst
+      simp only [List.length_cons] at hlt
+      exact bits_eq_of_getElem?_of_not_boundary hmin (P.pow.interval - 1) hv.2
+        (fun i hi => sub_mod_ne_zero hb (by omega) (by omega)) hfirst
+    · rw [bits_eq_of_not_boundary hmin hv hb]
+      simp [PowParams.permittedDifficultyTransition, hb, hmin]
+  · simp [PowParams.permittedDifficultyTransition, hmin]
+
 /-- On mainnet, each header of a valid chain above genesis carries bits that
 `permittedDifficultyTransition` accepts after its parent's bits at its height
 `rest.length + 1`. -/
@@ -350,16 +426,9 @@ theorem mainnet_permittedDifficultyTransition {header parent : BlockHeader}
     {rest : List BlockHeader}
     (hv : ValidHeaderChain HeaderChainParams.mainnet (header :: parent :: rest)) :
     PowParams.mainnet.permittedDifficultyTransition (rest.length + 1) parent.bits header.bits =
-      true := by
-  by_cases hb : (rest.length + 1) % HeaderChainParams.mainnet.pow.interval = 0
-  · obtain ⟨first, -, heq⟩ := bits_eq_of_boundary hv hb
-    rw [heq]
-    exact PowParams.mainnet_permittedDifficultyTransition_calculateNextWorkRequired hb
-      (mainnet_parent_le_powLimit hv)
-  · have hb' : ¬ (rest.length + 1) % PowParams.mainnet.interval = 0 := hb
-    rw [bits_eq_of_not_boundary rfl hv hb]
-    simp [PowParams.permittedDifficultyTransition, hb', show
-      PowParams.mainnet.allowMinDifficultyBlocks = false from rfl]
+      true :=
+  permittedDifficultyTransition PowParams.mainnet_retargetArithmeticBounded
+    HeaderChainParams.mainnet_genesis_proofOfWork hv
 
 /-! ## Work along a valid chain -/
 
