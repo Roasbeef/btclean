@@ -28,6 +28,9 @@ import BtcLean.Consensus.Header.MedianTimePast
 
   * `ancestorHeaders_parent`: the ancestor at `height - 1` is the parent,
     so its list is the whole list of previous headers.
+  * `head?_ancestorHeaders`: for a block whose height is the number of its
+    previous headers, the head of the list for an ancestor below it is the
+    header at that index from the genesis end.
   * `ancestorHeaders_length`: under the height convention the list for an
     ancestor at height `a` below `height` has `a + 1` headers, so its head
     is the header at height `a`.
@@ -59,6 +62,14 @@ whole list of previous headers. -/
 theorem ancestorHeaders_parent (height : Nat) (previous : List BlockHeader) :
     ancestorHeaders height previous (height - 1) = previous := by
   simp [ancestorHeaders]
+
+/-- For a block whose height is the number of its previous headers, the head
+of the list for an ancestor at a height `a` below it is the header at index
+`a` from the genesis end, the header Core's `GetAncestor(a)` returns. -/
+theorem head?_ancestorHeaders {previous : List BlockHeader} {a : Nat}
+    (hlt : a < previous.length) :
+    (ancestorHeaders previous.length previous a).head? = previous.reverse[a]? := by
+  rw [ancestorHeaders, List.head?_drop, List.getElem?_reverse hlt]
 
 /-- If the previous headers number `height`, the list for an ancestor at a
 height `a` below `height` has `a + 1` headers. -/

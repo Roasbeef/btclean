@@ -104,7 +104,7 @@ import Lean.Data.Json
   The rules read the previous headers only in windows: the parent (the
   link), the eleven before the block (median time past, the BIP113 cutoff),
   the first header of the difficulty period at a retarget height, the
-  header at the BIP34 height (`ancestorHash?` in the BIP30 schedule), and,
+  header at the BIP34 height (`ancestorHeaders` in the BIP30 schedule), and,
   for a BIP68 time lock, the eleven before the coin's block (the median time
   past of its parent). Each state holds the real headers of those windows
   and the genesis header everywhere else, as `Tests/HeaderChain.lean` does,

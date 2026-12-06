@@ -2,6 +2,7 @@ import BtcLean.Consensus.BlockSpentCoins
 import BtcLean.Consensus.ChainParams
 import BtcLean.Consensus.TxContextual
 import BtcLean.Consensus.Rule
+import BtcLean.Consensus.Ancestor
 /-!
   # BIP30: no transaction overwrites an unspent output
 
@@ -28,7 +29,12 @@ import BtcLean.Consensus.Rule
   is the set before the block. The previous headers are an input, tip-first,
   so the block's height is their number (the genesis header is the last
   one); `GetAncestor(BIP34Height)` of the parent is the header at that
-  height, or none when the parent is lower (`ancestorHash?`).
+  height, or none when the parent is lower. The lookup is the one the other
+  rules use, `ancestorHeaders` (`Consensus/Ancestor.lean`), whose head is
+  the ancestor; since `ancestorHeaders` is total and returns the whole list
+  for a height at or above the block's, the schedule first tests that the
+  BIP34 height is below the block's height, which is when Core's
+  `GetAncestor` finds a block.
 
   ## How it relates to `creates_do_not_overwrite`
 
@@ -107,12 +113,6 @@ import BtcLean.Consensus.Rule
 
 namespace BtcLean.Consensus
 
-/-- The hash of the header at `height` among `previous` (tip-first, the
-genesis header last), or `none` when `previous` has no header at that
-height (`pindex->pprev->GetAncestor(height)`). -/
-def ancestorHash? (previous : List BlockHeader) (height : Nat) : Option Hash256 :=
-  (previous.reverse[height]?).map BlockHeader.hash
-
 namespace ChainParams
 
 /-- The block at `height` with hash `hash` is one of the blocks exempt from
@@ -127,11 +127,15 @@ instance instDecidableIsBip30Repeat (p : ChainParams) (height : Nat) (hash : Has
 
 /-- Whether `ConnectBlock` checks BIP30 for the block with header `header`
 whose previous headers are `previous` (so whose height is their number):
-`fEnforceBIP30 || pindex->nHeight >= BIP34_IMPLIES_BIP30_LIMIT`. -/
+`fEnforceBIP30 || pindex->nHeight >= BIP34_IMPLIES_BIP30_LIMIT`, where
+`fEnforceBIP30` holds when the block is not a repeat block and the parent
+has no ancestor at the BIP34 height with hash `BIP34Hash`. -/
 def Bip30Enforced (p : ChainParams) (previous : List BlockHeader) (header : BlockHeader) :
     Prop :=
   (¬ p.IsBip30Repeat previous.length header.hash ∧
-      ancestorHash? previous p.bip34Height ≠ some p.bip34Hash)
+      ¬ (p.bip34Height < previous.length ∧
+        (ancestorHeaders previous.length previous p.bip34Height).head?.map BlockHeader.hash =
+          some p.bip34Hash))
     ∨ p.bip34ImpliesBip30Limit ≤ previous.length
 
 /-- Decides `Bip30Enforced`. -/
@@ -177,7 +181,9 @@ theorem bip30Enforced_iff (p : ChainParams) (previous : List BlockHeader)
     (header : BlockHeader) :
     p.Bip30Enforced previous header ↔
       ((previous.length, header.hash) ∉ p.bip30Repeats ∧
-          ancestorHash? previous p.bip34Height ≠ some p.bip34Hash)
+          ¬ (p.bip34Height < previous.length ∧
+            (ancestorHeaders previous.length previous p.bip34Height).head?.map
+              BlockHeader.hash = some p.bip34Hash))
         ∨ p.bip34ImpliesBip30Limit ≤ previous.length :=
   Iff.rfl
 
@@ -188,22 +194,15 @@ theorem bip30Rule_holds_of_not_enforced {p : ChainParams} {previous : List Block
     (bip30Rule p).Holds (previous, utxos, block) :=
   fun he => absurd he h
 
-/-- There is no ancestor at a height at least the number of previous
-headers. -/
-theorem ancestorHash?_eq_none {previous : List BlockHeader} {height : Nat}
-    (h : previous.length ≤ height) : ancestorHash? previous height = none := by
-  simp [ancestorHash?, h]
-
 /-- On mainnet, up to height 227,931, BIP30 is enforced for every block
 that is not a repeat block. -/
 theorem mainnet_bip30Enforced_of_le_bip34Height {previous : List BlockHeader}
     {header : BlockHeader} (hle : previous.length ≤ 227931)
     (hrepeat : ¬ ChainParams.mainnet.IsBip30Repeat previous.length header.hash) :
     ChainParams.mainnet.Bip30Enforced previous header := by
-  refine Or.inl ⟨hrepeat, ?_⟩
-  change ancestorHash? previous 227931 ≠ _
-  rw [ancestorHash?_eq_none hle]
-  simp
+  refine Or.inl ⟨hrepeat, fun ⟨hlt, _⟩ => ?_⟩
+  change 227931 < previous.length at hlt
+  omega
 
 /-- On mainnet, from height 1,983,702 on, BIP30 is enforced for every
 block. -/
@@ -213,13 +212,16 @@ theorem mainnet_bip30Enforced_of_limit_le {previous : List BlockHeader}
   Or.inr hle
 
 /-- On mainnet, below height 1,983,702, BIP30 is not enforced for a block
-whose previous headers have `BIP34Hash` at height 227,931. -/
+whose previous headers reach above height 227,931 and have `BIP34Hash` at
+that height. -/
 theorem mainnet_not_bip30Enforced_of_ancestor {previous : List BlockHeader}
     (header : BlockHeader) (hlt : previous.length < 1983702)
-    (hancestor : ancestorHash? previous 227931 = some ChainParams.mainnetBip34Hash) :
+    (hbelow : 227931 < previous.length)
+    (hancestor : (ancestorHeaders previous.length previous 227931).head?.map BlockHeader.hash =
+      some ChainParams.mainnetBip34Hash) :
     ¬ ChainParams.mainnet.Bip30Enforced previous header := by
   rintro (⟨-, hne⟩ | hle)
-  · exact hne hancestor
+  · exact hne ⟨hbelow, hancestor⟩
   · exact absurd hle (by simpa [ChainParams.mainnet] using hlt)
 
 /-- On mainnet, BIP30 is not enforced for the block at height 91,842 with

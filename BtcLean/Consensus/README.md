@@ -854,6 +854,9 @@ spending it.
 Checked claims:
 
 - `ancestorHeaders_parent`: the ancestor at `height - 1` is the parent.
+- `head?_ancestorHeaders`: when the height is the number of previous
+  headers, the head of the list of an ancestor below it is the header at
+  that index from the genesis end.
 - `ancestorHeaders_length`: with `height` previous headers, the list of an
   ancestor at `a < height` has `a + 1` headers.
 - `ancestorHeaders_append`, `ancestorMedianTimePast_append`: more headers
@@ -983,7 +986,10 @@ block). The check is enforced unless the block is one of the two
 and it is enforced again from `BIP34_IMPLIES_BIP30_LIMIT` (1,983,702) on.
 When enforced, no output of any transaction of the block, the coinbase
 included, may be keyed by an outpoint of the set before the block
-(`bad-txns-BIP30`).
+(`bad-txns-BIP30`). The ancestor at the BIP34 height is read with
+`ancestorHeaders` (`Ancestor.lean`), guarded by the test that the BIP34
+height is below the block's height; the separate `ancestorHash?` lookup was
+retired.
 
 The existing `Tx.Admissible.creates_do_not_overwrite` is unchanged. It
 differs from the block rule in four ways: it covers non-coinbase

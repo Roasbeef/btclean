@@ -16,7 +16,8 @@ import BtcLean.Consensus.Pow.Work
     (`ChainState.height`), which is `pindexPrev->nHeight + 1`. Every
     contextual rule reads its context from this list, as the existing rules
     do: `medianTimePast headers` is the parent's median time past,
-    `ancestorHash? headers h` is `GetAncestor(h)` of the parent, and
+    the head of `ancestorHeaders headers.length headers h` is
+    `GetAncestor(h)` of the parent for `h` below the height, and
     `chainWork headers` is the parent's `nChainWork` (unbounded; see
     `HeaderChain/Valid.lean` for its relation to Core's 256-bit value).
   * `utxos`: Core's coin set. It is built with `UtxoSet.applyTxsCore`

@@ -172,6 +172,7 @@ elab "#assert_axioms " id:ident : command => do
 
 #assert_axioms BtcLean.Consensus.ancestorHeaders_parent
 #assert_axioms BtcLean.Consensus.ancestorHeaders_length
+#assert_axioms BtcLean.Consensus.head?_ancestorHeaders
 #assert_axioms BtcLean.Consensus.ancestorHeaders_append
 #assert_axioms BtcLean.Consensus.ancestorMedianTimePast_append
 #assert_axioms BtcLean.Consensus.calculateSequenceLocks_of_not_enforced
@@ -213,7 +214,6 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.bip30Rule_holds_iff
 #assert_axioms BtcLean.Consensus.bip30Enforced_iff
 #assert_axioms BtcLean.Consensus.bip30Rule_holds_of_not_enforced
-#assert_axioms BtcLean.Consensus.ancestorHash?_eq_none
 #assert_axioms BtcLean.Consensus.mainnet_bip30Enforced_of_le_bip34Height
 #assert_axioms BtcLean.Consensus.mainnet_bip30Enforced_of_limit_le
 #assert_axioms BtcLean.Consensus.mainnet_not_bip30Enforced_of_ancestor

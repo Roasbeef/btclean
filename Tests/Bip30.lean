@@ -117,13 +117,16 @@ def bip34Params (hash : Hash256) (limit : Nat) : ChainParams :=
     ← duplicateVerdict (bip34Params block.header.hash 1983702) 51 utxos))
   == some (false, false, true)
 
--- The ancestor lookup reads heights from the genesis end.
+-- The ancestor lookup reads heights from the genesis end, and the schedule
+-- finds no ancestor at or above the block's height.
 #guard (do
   let block ← block170
   let previous := [block.header, ChainParams.mainnetGenesis.header]
-  pure (ancestorHash? previous 0 == some ChainParams.mainnetGenesis.header.hash,
-    ancestorHash? previous 1 == some block.header.hash, ancestorHash? previous 2 == none))
-  == some (true, true, true)
+  let ancestorHash (height : Nat) :=
+    (ancestorHeaders previous.length previous height).head?.map BlockHeader.hash
+  pure (ancestorHash 0 == some ChainParams.mainnetGenesis.header.hash,
+    ancestorHash 1 == some block.header.hash, decide (2 < previous.length)))
+  == some (true, true, false)
 
 /-! ## Spend, then recreate -/
 

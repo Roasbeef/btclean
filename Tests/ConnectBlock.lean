@@ -259,7 +259,9 @@ def withCoin (s : ChainState) (o : OutPoint) (value : UInt64) (bytes : List UInt
 /-- The test parameters with BIP30 skipped below height 1,000,000 on this
 chain: `BIP34Hash` is the hash of this chain's block 2. -/
 def skipParams : ChainParams :=
-  { testParams with bip34Hash := (ancestorHash? state.headers 2).getD 0 }
+  { testParams with
+    bip34Hash :=
+      ((ancestorHeaders state.headers.length state.headers 2).head?.map BlockHeader.hash).getD 0 }
 
 /-- A spend of block 1's coinbase output whose first output is `OP_RETURN`. -/
 def recreated : Tx := tx 2 [input coin1 []] [out 0 [0x6a], out 4_900_000_000 opTrue]
