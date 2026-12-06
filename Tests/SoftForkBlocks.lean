@@ -1,6 +1,8 @@
 import Tests.BlockFixtures
 import Tests.BlockScriptsFixture
+import Tests.SoftForkForge
 import BtcLean.Consensus.ConnectBlock
+import Lean.Data.Json
 /-!
   # Real blocks at the soft-fork heights through `connectBlock`
 
@@ -110,6 +112,7 @@ open BtcLean BtcLean.Consensus BtcLean.Consensus.Pow BtcLean.Serialize
 open Tests.GoldenVectors Tests.BlockFixtures
 open Tests.BlockScriptsFixture (displayHex txPath loadTx blockSpends utxosOf mutateCoin
   flipScriptPubKey)
+open Tests.SoftForkForge
 
 /-- The esplora API roots tried in order for each fetch. -/
 def sources : List String := ["https://mempool.space/api", "https://blockstream.info/api"]
@@ -366,6 +369,88 @@ def block419328 : IO Bool := guarded 419328 do
   runCase 419328 block state
     [("a stand-in for the period's first header", ChainParams.mainnet, standIn, "header")]
 
+/-- Where a transaction's confirmation status (an esplora `/tx/<txid>/status`
+object) is cached, by display txid. -/
+def statusPath (txid : String) : System.FilePath :=
+  System.FilePath.mk "Tests" / "fixtures" / "status" / s!"{txid}.json"
+
+/-- The `block_height` of a cached status object, if it parses and has one. -/
+def readStatusHeight (file : System.FilePath) : IO (Option Nat) := do
+  let text ← IO.FS.readFile file
+  return match Lean.Json.parse text with
+    | .ok json => (json.getObjValAs? Nat "block_height").toOption
+    | .error _ => none
+
+/-- The set of the coins the block spends from earlier blocks, as
+`spentCoins`, with each coin recorded at the height of the block its
+spent-from transaction confirmed in, read from the explorer's status of that
+transaction. Every such height must be below `height`. -/
+def spentCoinsAtHeights (height : Nat) (block : Block) : IO UtxoSet := do
+  let utxos ← spentCoins block
+  let own := block.txs.val.map Tx.txid
+  let ids := ((blockSpends block).map (·.txid)).dedup.filter (!own.contains ·)
+  fetchAll (ids.map fun id => (statusPath (displayHex id), s!"/tx/{displayHex id}/status"))
+    fun file => return (← readStatusHeight file).isSome
+  let heights ← ids.mapM fun id => do
+    let some h ← readStatusHeight (statusPath (displayHex id))
+      | throw <| IO.userError s!"no height for {displayHex id}"
+    unless h < height do
+      throw <| IO.userError s!"{displayHex id} confirmed at {h}, not below {height}"
+    return (id, h)
+  return (blockSpends block).foldl (init := utxos) fun acc o =>
+    match acc.lookup o, heights.lookup o.txid with
+    | some coin, some h =>
+      acc.insert o { coin with provenance := { coin.provenance with height := h } }
+    | _, _ => acc
+
+/-- Connect each forged case (description, parameters, block, expected
+verdict text, expected `inputError` of input `input` of transaction
+`txIndex`) onto `state` under `forgedPow`, and compare both. Returns `true`
+when every result is the expected one. -/
+def runForged (height : Nat) (state : ChainState) (txIndex input : Nat)
+    (cases : List (String × ChainParams × Block × String × String)) : IO Bool := do
+  let mut ok := true
+  for (name, params, block, expected, expectedError) in cases do
+    let got ← IO.lazyPure fun _ => verdictText (connectBlockVerdict forgedPow params state block)
+    let error := inputError params height block state.utxos txIndex input
+    let pass := got == expected && error == expectedError
+    IO.println s!"  {name}: {got}; transaction {txIndex} input {input}: {error}\
+      {if pass then "" else s!" (expected {expected}; {expectedError})"}"
+    ok := ok && pass
+  return ok
+
+/-- The forged control and the forged mutation of transaction `txIndex` by
+`f`, both on `parent`. -/
+def forgePair (block : Block) (parent : BlockHeader) (txIndex : Nat) (f : Tx → Option Tx) :
+    IO (Block × Block) := do
+  let some control := forge block parent block.txs.val
+    | throw <| IO.userError "the control header cannot be forged"
+  let some mutated := replaceTx block txIndex f >>= forge block parent
+    | throw <| IO.userError s!"transaction {txIndex} cannot be mutated"
+  return (control, mutated)
+
+/-- Mainnet with a script flag's activation height moved by `f`. -/
+def withScriptFlags (f : ScriptFlagParams → ScriptFlagParams) : ChainParams :=
+  { ChainParams.mainnet with scriptFlags := f ScriptFlagParams.mainnet }
+
+/-- Block 388,383 (DERSIG active), whose one transaction but the coinbase
+spends a pay-to-public-key-hash output. It connects with its coin at its real
+height. With the signature padded by `paddedSignature` under a forged header
+it fails `scripts` with `SIG_DER`, and connects with DERSIG moved to the
+next height; the forged header over the real transactions connects. -/
+def block388383 : IO Bool := guarded 388383 do
+  let block ← loadBlock "00000000000000000d52bf2b4d8d87cfa4dfac77d96f282c89a09ef285e8dfef"
+  let state ← stateFor 388383 block [← bip34Header] (← spentCoinsAtHeights 388383 block)
+  let some parent := state.headers.head? | throw <| IO.userError "no parent"
+  let (control, mutated) ← forgePair block parent 1 (withPaddedSignature 0)
+  let noDerSig := withScriptFlags ({ · with derSigHeight := 388384 })
+  let real ← runCase 388383 block state []
+  let forged ← runForged 388383 state 1 0
+    [("the header forged, the transactions real", ChainParams.mainnet, control, "connects", "OK"),
+     ("the signature padded before r", ChainParams.mainnet, mutated, "scripts", "SIG_DER"),
+     ("that, with DERSIG from 388,384", noDerSig, mutated, "connects", "OK")]
+  return real && forged
+
 /-- The environment variable that adds the four blocks with thousands of
 spent-from transactions to the run. -/
 def envVar : String := "BTCLEAN_FULL_SOFT_FORK_BLOCKS"
@@ -388,7 +473,8 @@ def check : IO Bool := do
     bip30Repeat 91880 hash91880 91722 hash91722,
     bip30Checked 227930 "0000000000000251b3834c8d5b9c041bfaa0fedb93c0f16099d0072ed6b629d6",
     bip30Checked 227931 (displayHex p.bip34Hash),
-    block363725]
+    block363725,
+    block388383]
   let large := [
     flagException 170060 (flagHashes.getD 0 "") false,
     block388381,
