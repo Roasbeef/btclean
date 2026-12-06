@@ -1,4 +1,4 @@
-import BtcLean.Chainstate.Apply
+import BtcLean.Consensus.InputsValid
 import BtcLean.Consensus.Limits
 import BtcLean.Consensus.LockTime
 import BtcLean.Consensus.TxContext
@@ -19,19 +19,12 @@ import BtcLean.Consensus.ScriptCheck
 
   The enforced rule is the checker `Tx.isAdmissible`; `Tx.Admissible` is the
   specification it is proved to enforce (`Tx.isAdmissible_iff`), and its
-  named fields are exactly the facts the action theorems consume.
+  named fields are exactly the facts the action theorems consume. The five
+  `CheckTxInputs` premises are not restated here: `Tx.Admissible` extends
+  `Tx.InputsValid` (`Consensus/InputsValid.lean`), the form the block rule
+  `BlockConnects` reads, and adds the lock-time, no-overwrite and script
+  fields.
 
-  Core's `MoneyRange` checks on value-in and fee remain explicit here even
-  though `Nat` eliminates arithmetic overflow: this checker ranges over an
-  arbitrary `UtxoSet`, not only states reachable from genesis ([Bitcoin Core
-  v28.0, `tx_verify.cpp` lines
-  184–200](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L184-L200)). The
-  supply bound on reachable states now exists
-  (`ValidChain.totalValue_mainnet_lt_maxMoney`, `Consensus/ValidChain.lean`),
-  and `Consensus/InputMoneyRange.lean` proves with it that on the running
-  views of a valid mainnet chain the block-level form of these checks
-  (`Tx.InputsValid`) is implied by the other premises and distinct inputs
-  (`ValidChain.inputsValid_iff_mainnet`). The checks here are unchanged.
 
   BIP68 relative lock times are not part of this transaction-level rule:
   they need the heights of the spent coins and the median time past of
@@ -51,8 +44,6 @@ import BtcLean.Consensus.ScriptCheck
 
   Checked claims:
 
-  * `Coin.isMature_iff`: the maturity checker accepts a coin at a height
-    exactly when the coin is non-coinbase or `coinbaseMaturity` blocks deep.
   * `TxBody.isLockTimeSatisfied_iff`: for an explicitly selected lock-time
     clock, the checker accepts exactly when the interpreted absolute lock is
     disabled or past, or every input carries the `sequenceFinal` sentinel.
@@ -67,36 +58,6 @@ import BtcLean.Consensus.ScriptCheck
 -/
 
 namespace BtcLean
-
-/-- Decide that a coin is spendable at `height`: immediately, unless it was
-created in coinbase position — then only once `coinbaseMaturity` blocks
-deep ([Bitcoin Core v28.0, `tx_verify.cpp` lines
-178–181](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L178-L181)). -/
-def Coin.isMature (coin : Coin) (height : Nat) : Bool :=
-  !coin.provenance.coinbase
-    || decide (coin.provenance.height + Consensus.coinbaseMaturity ≤ height)
-
-/-- The specification `Coin.isMature` enforces: coinbase provenance implies
-the creation height is at least `coinbaseMaturity` blocks above. -/
-def Coin.Mature (coin : Coin) (height : Nat) : Prop :=
-  coin.provenance.coinbase = true →
-    coin.provenance.height + Consensus.coinbaseMaturity ≤ height
-
-/-- The maturity checker enforces exactly its specification: `isMature`
-accepts a coin at a height iff the coin is `Mature` there. -/
-theorem Coin.isMature_iff {coin : Coin} {height : Nat} :
-    coin.isMature height = true ↔ coin.Mature height := by
-  simp only [isMature, Mature, Bool.or_eq_true, Bool.not_eq_true',
-    decide_eq_true_eq]
-  constructor
-  · rintro (hcb | hdeep) htrue
-    · rw [htrue] at hcb
-      cases hcb
-    · exact hdeep
-  · intro h
-    cases hcb : coin.provenance.coinbase with
-    | false => exact Or.inl rfl
-    | true => exact Or.inr (h hcb)
 
 /-- The semantic absolute lock time interpreted from the body's raw wire
 field. Relative lock times are per-input sequence semantics, checked by
@@ -224,39 +185,14 @@ def Tx.isAdmissible (scriptOk : ScriptCheck) (utxos : UtxoSet)
         (fun i => scriptOk (tx.spentCoins utxos) i tx)
 
 /-- The specification `Tx.isAdmissible` enforces — an abstract factoring of
-Core's contextual checks for a non-coinbase transaction, one field per rule; the
-fields are the facts the action theorems consume ([Bitcoin Core v28.0,
+Core's contextual checks for a non-coinbase transaction: the five
+`CheckTxInputs` premises of `Tx.InputsValid`, then one field per remaining
+rule; the fields are the facts the action theorems consume ([Bitcoin Core v28.0,
 `tx_verify.cpp` lines
 164–204](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L164-L204)). -/
 structure Tx.Admissible (scriptOk : ScriptCheck) (utxos : UtxoSet)
-    (clock : LockTimeClock) (ctx : TxContext) (tx : Tx) : Prop where
-  /-- Every input's outpoint is an unspent coin
-  (`bad-txns-inputs-missingorspent`; [Bitcoin Core v28.0, `tx_verify.cpp` lines
-  164–170](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L164-L170)). -/
-  spends_mem : ∀ o ∈ tx.body.spends, o ∈ utxos
-  /-- Every coinbase coin spent is at least `coinbaseMaturity` blocks deep
-  (`bad-txns-premature-spend-of-coinbase`; [Bitcoin Core v28.0,
-  `tx_verify.cpp` lines 178–181](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L178-L181)). -/
-  spends_mature : ∀ o ∈ tx.body.spends, ∀ coin,
-    utxos.lookup o = some coin → coin.Mature ctx.height
-  /-- The total input value stays within `maxMoney`; in `Nat` this one total
-  bound subsumes Core's per-coin and running-total `MoneyRange` checks
-  ([Bitcoin Core v28.0, `tx_verify.cpp` lines
-  184–188](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L184-L188)). -/
-  input_values_bounded : (tx.body.spends.map utxos.valueAt).sum
-    ≤ Consensus.maxMoney
-  /-- The inputs cover the outputs: value out ≤ value in, in `Nat` — fee
-  non-negativity is this same fact (`bad-txns-in-belowout`; [Bitcoin Core
-  v28.0, `tx_verify.cpp` lines
-  191–195](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L191-L195)). -/
-  values_cover : (tx.body.outputs.val.map fun o => o.value.toNat).sum
-    ≤ (tx.body.spends.map utxos.valueAt).sum
-  /-- The fee — input value minus output value in `Nat` — stays within
-  `maxMoney` ([Bitcoin Core v28.0, `tx_verify.cpp` lines
-  197–200](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L197-L200)). -/
-  fee_bounded : (tx.body.spends.map utxos.valueAt).sum
-      - (tx.body.outputs.val.map fun o => o.value.toNat).sum
-    ≤ Consensus.maxMoney
+    (clock : LockTimeClock) (ctx : TxContext) (tx : Tx) : Prop
+    extends toInputsValid : tx.InputsValid utxos ctx.height where
   /-- The transaction's absolute lock-time condition is satisfied for the
   admitting block (`bad-txns-nonfinal`;
   [Bitcoin Core v28.0, `validation.cpp` lines
@@ -286,8 +222,8 @@ theorem Tx.isAdmissible_iff {scriptOk : ScriptCheck} {utxos : UtxoSet}
   constructor
   · rintro ⟨⟨⟨⟨⟨⟨⟨hmem, hmature⟩, hinputBound⟩, hcover⟩, hfee⟩,
       hlock⟩, habsent⟩, hscripts⟩
-    refine ⟨fun o ho => Finmap.lookup_isSome.mp (hmem o ho), ?_,
-      hinputBound, hcover, hfee, hlock, ?_, fun i hi => hscripts i hi⟩
+    refine ⟨⟨fun o ho => Finmap.lookup_isSome.mp (hmem o ho), ?_,
+      hinputBound, hcover, hfee⟩, hlock, ?_, fun i hi => hscripts i hi⟩
     · intro o ho coin hcoin
       have hgetD := hmature o ho
       rw [hcoin] at hgetD
@@ -297,7 +233,7 @@ theorem Tx.isAdmissible_iff {scriptOk : ScriptCheck} {utxos : UtxoSet}
       have hnone := habsent entry hentry
       rw [Option.isNone_iff_eq_none, Finmap.lookup_eq_none] at hnone
       exact hnone
-  · rintro ⟨hmem, hmature, hinputBound, hcover, hfee, hlock, habsent,
+  · rintro ⟨⟨hmem, hmature, hinputBound, hcover, hfee⟩, hlock, habsent,
       hscripts⟩
     refine ⟨⟨⟨⟨⟨⟨⟨fun o ho => Finmap.lookup_isSome.mpr (hmem o ho), ?_⟩,
       hinputBound⟩, hcover⟩, hfee⟩, hlock⟩, ?_⟩,

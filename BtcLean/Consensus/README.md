@@ -177,6 +177,29 @@ decides these premises. Block position, height commitments, subsidy, and fees
 are outside this judgment; the block rules composed in `BlockConnects`
 (`ConnectBlock.lean`) check them. It does not establish full validity.
 
+## The `CheckTxInputs` premises
+
+`InputsValid.lean` states the five premises of Core's
+[`Consensus::CheckTxInputs`, Bitcoin Core v28.0, `tx_verify.cpp` lines
+164–204](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L164-L204)
+once, as `Tx.InputsValid`: inputs present (`missingorspent`), spent coinbase
+coins mature, input value and fee within `maxMoney`, and inputs covering
+outputs. The block rule `BlockConnects` reads them through
+`BlockInputsValidCore`, and the transaction premise `Tx.Admissible`
+(below) extends them.
+
+Checked claims:
+
+- `Coin.isMature_iff`: the maturity checker accepts a coin at a height
+  exactly when it is non-coinbase or at least `coinbaseMaturity` blocks
+  deep.
+- `Tx.checkInputs_iff`: the checker accepts exactly when the five premises
+  hold.
+
+Why it matters: the block rule and the transaction premise state the same
+five checks with one definition, so a fact proved about one is a fact
+about the other.
+
 ## Contextual transaction premises
 
 `TxContextual.lean`: what a non-coinbase transaction must satisfy relative to the
@@ -205,11 +228,11 @@ lock times are checked by the block rule `sequenceLocksRule`
 `tx_verify.cpp` lines
 39–109](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L39-L109)).
 
+`Tx.Admissible` extends `Tx.InputsValid` (`InputsValid.lean`, above) with
+the lock-time, no-overwrite and script fields.
+
 Checked claims:
 
-- `Coin.isMature_iff`: the maturity checker accepts a coin at a height
-  exactly when it is non-coinbase or at least `coinbaseMaturity` blocks
-  deep.
 - `TxBody.isLockTimeSatisfied_iff`: the absolute lock-time checker accepts
   exactly when the lock is disabled, already past on its selected axis, or
   overridden by every input carrying `sequenceFinal`.
@@ -1045,20 +1068,18 @@ v28.0, `validation.cpp` lines
 2618–2626](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2618-L2626),
 [`tx_verify.cpp` lines
 164–205](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L164-L205)).
-`Tx.InputsValid` is the five premises `missingorspent`,
-`premature-spend-of-coinbase`, `inputvalues-outofrange`, `in-belowout` and
-`fee-outofrange`, each stated with the expression of the `Tx.Admissible`
-field of the same name; `Tx.Admissible` is unchanged and is `InputsValid`
-plus the lock-time, no-overwrite and script premises, which belong to
+`Tx.InputsValid` (`InputsValid.lean`) is the five premises
+`missingorspent`, `premature-spend-of-coinbase`, `inputvalues-outofrange`,
+`in-belowout` and `fee-outofrange`; `Tx.Admissible` extends it with the
+lock-time, no-overwrite and script premises, which belong to
 `ContextualCheckBlock`, the BIP30 rule and the block script rule.
 `BlockInputsValid` requires `InputsValid` of every transaction that is not
 coinbase-shaped against the set after the transactions before it.
 
 Checked claims:
 
-- `Tx.checkInputs_iff`, `UtxoSet.checkBlockInputs_iff`,
-  `blockInputsRule_holds_iff`: the checkers decide the per-transaction and
-  block-level premises.
+- `UtxoSet.checkBlockInputs_iff`, `blockInputsRule_holds_iff`: the
+  checkers decide the block-level premises.
 - `Tx.admissible_iff_inputsValid`: `Admissible` is `InputsValid` and the
   other three premises.
 - `Tx.not_coinbase_of_wellFormed`: a well-formed transaction is not

@@ -89,6 +89,7 @@ import BtcLean.Consensus.TxContext
 import BtcLean.Consensus.ScriptCheck
 import BtcLean.Consensus.TxStateless
 import BtcLean.Consensus.CoinbaseStateless
+import BtcLean.Consensus.InputsValid
 import BtcLean.Consensus.TxContextual
 import BtcLean.Consensus.Activation.LockTime
 import BtcLean.Consensus.ApplyChecked

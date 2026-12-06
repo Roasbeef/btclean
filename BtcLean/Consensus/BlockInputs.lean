@@ -1,4 +1,5 @@
 import BtcLean.Consensus.ApplyChecked
+import BtcLean.Consensus.InputsValid
 import BtcLean.Consensus.BlockReward
 /-!
   # The input checks of a block
@@ -16,13 +17,12 @@ import BtcLean.Consensus.BlockReward
   * `bad-txns-in-belowout`: the inputs cover the outputs;
   * `bad-txns-fee-outofrange`: the fee stays in `MoneyRange`.
 
-  `Tx.Admissible` (`Consensus/TxContextual.lean`) bundles these five with
-  three more: the absolute lock time, the no-overwrite condition, and the
+  `Tx.InputsValid` (`Consensus/InputsValid.lean`) is the five premises.
+  `Tx.Admissible` (`Consensus/TxContextual.lean`) extends it with three
+  more: the absolute lock time, the no-overwrite condition, and the
   scripts. The lock time belongs to `ContextualCheckBlock` and BIP30 to its
   own block-level rule (`Consensus/Bip30.lean`); the scripts have their
-  block rule (`Consensus/BlockScripts.lean`). `Tx.InputsValid` is the five
-  `CheckTxInputs` premises alone, each stated with the same expression as the
-  corresponding field of `Tx.Admissible`, which is left unchanged
+  block rule (`Consensus/BlockScripts.lean`)
   (`Tx.admissible_iff_inputsValid`).
 
   `BlockInputsValid` folds it over a block: every transaction that is not
@@ -43,8 +43,6 @@ import BtcLean.Consensus.BlockReward
 
   Checked claims:
 
-  * `Tx.checkInputs_iff`: the checker accepts exactly when the five
-    premises hold.
   * `Tx.admissible_iff_inputsValid`: `Tx.Admissible` is `Tx.InputsValid`
     together with the lock-time, no-overwrite and script premises.
   * `Tx.not_coinbase_of_wellFormed`: a well-formed transaction is not
@@ -70,62 +68,6 @@ namespace BtcLean
 
 open Consensus
 
-/-- The five `CheckTxInputs` premises for a transaction against a set at a
-height. Each field is stated with the expression of the `Tx.Admissible`
-field of the same name. -/
-structure Tx.InputsValid (utxos : UtxoSet) (height : Nat) (tx : Tx) : Prop where
-  /-- Every input's outpoint is an unspent coin
-  (`bad-txns-inputs-missingorspent`). -/
-  spends_mem : ∀ o ∈ tx.body.spends, o ∈ utxos
-  /-- Every coinbase coin spent is at least `coinbaseMaturity` blocks deep
-  (`bad-txns-premature-spend-of-coinbase`). -/
-  spends_mature : ∀ o ∈ tx.body.spends, ∀ coin, utxos.lookup o = some coin → coin.Mature height
-  /-- The total input value stays within `maxMoney`
-  (`bad-txns-inputvalues-outofrange`). -/
-  input_values_bounded : (tx.body.spends.map utxos.valueAt).sum ≤ Consensus.maxMoney
-  /-- The inputs cover the outputs (`bad-txns-in-belowout`). -/
-  values_cover : (tx.body.outputs.val.map fun o => o.value.toNat).sum
-    ≤ (tx.body.spends.map utxos.valueAt).sum
-  /-- The fee stays within `maxMoney` (`bad-txns-fee-outofrange`). -/
-  fee_bounded : (tx.body.spends.map utxos.valueAt).sum
-      - (tx.body.outputs.val.map fun o => o.value.toNat).sum
-    ≤ Consensus.maxMoney
-
-/-- Decide the five `CheckTxInputs` premises, with the expressions
-`Tx.isAdmissible` uses for them. -/
-def Tx.checkInputs (utxos : UtxoSet) (height : Nat) (tx : Tx) : Bool :=
-  tx.body.spends.all (fun o => (utxos.lookup o).isSome)
-    && tx.body.spends.all (fun o => ((utxos.lookup o).map (·.isMature height)).getD true)
-    && decide ((tx.body.spends.map utxos.valueAt).sum ≤ Consensus.maxMoney)
-    && decide ((tx.body.outputs.val.map fun o => o.value.toNat).sum
-        ≤ (tx.body.spends.map utxos.valueAt).sum)
-    && decide ((tx.body.spends.map utxos.valueAt).sum
-        - (tx.body.outputs.val.map fun o => o.value.toNat).sum ≤ Consensus.maxMoney)
-
-/-- The checker accepts a transaction exactly when it satisfies the five
-`CheckTxInputs` premises. -/
-theorem Tx.checkInputs_iff {utxos : UtxoSet} {height : Nat} {tx : Tx} :
-    tx.checkInputs utxos height = true ↔ tx.InputsValid utxos height := by
-  simp only [checkInputs, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq]
-  constructor
-  · rintro ⟨⟨⟨⟨hmem, hmature⟩, hbound⟩, hcover⟩, hfee⟩
-    refine ⟨fun o ho => Finmap.lookup_isSome.mp (hmem o ho), ?_, hbound, hcover, hfee⟩
-    intro o ho coin hcoin
-    have hgetD := hmature o ho
-    rw [hcoin] at hgetD
-    exact Coin.isMature_iff.mp hgetD
-  · rintro ⟨hmem, hmature, hbound, hcover, hfee⟩
-    refine ⟨⟨⟨⟨fun o ho => Finmap.lookup_isSome.mpr (hmem o ho), ?_⟩, hbound⟩, hcover⟩, hfee⟩
-    intro o ho
-    cases hcoin : utxos.lookup o with
-    | none => rfl
-    | some coin => exact Coin.isMature_iff.mpr (hmature o ho coin hcoin)
-
-/-- Decides `Tx.InputsValid` with `Tx.checkInputs`. -/
-instance instDecidableInputsValid (utxos : UtxoSet) (height : Nat) :
-    DecidablePred (Tx.InputsValid utxos height) :=
-  fun _ => decidable_of_iff _ Tx.checkInputs_iff
-
 /-- A transaction is admissible exactly when it satisfies the five
 `CheckTxInputs` premises at the context's height, its absolute lock-time
 condition holds, it creates no outpoint of the set, and every input passes
@@ -136,10 +78,8 @@ theorem Tx.admissible_iff_inputsValid {scriptOk : ScriptCheck} {utxos : UtxoSet}
       tx.InputsValid utxos ctx.height ∧ tx.body.LockTimeSatisfied clock ctx ∧
         (∀ o ∈ tx.body.creates.map Prod.fst, o ∉ utxos) ∧
         ∀ i < tx.body.inputs.val.length, scriptOk (tx.spentCoins utxos) i tx = true :=
-  ⟨fun h => ⟨⟨h.spends_mem, h.spends_mature, h.input_values_bounded, h.values_cover,
-      h.fee_bounded⟩, h.lock_time_satisfied, h.creates_do_not_overwrite, h.scripts_ok⟩,
-    fun ⟨h, hlock, hnew, hscripts⟩ => ⟨h.spends_mem, h.spends_mature, h.input_values_bounded,
-      h.values_cover, h.fee_bounded, hlock, hnew, hscripts⟩⟩
+  ⟨fun h => ⟨h.toInputsValid, h.lock_time_satisfied, h.creates_do_not_overwrite, h.scripts_ok⟩,
+    fun ⟨h, hlock, hnew, hscripts⟩ => ⟨h, hlock, hnew, hscripts⟩⟩
 
 /-- A well-formed transaction is not coinbase-shaped: its inputs name no
 null outpoint. -/
