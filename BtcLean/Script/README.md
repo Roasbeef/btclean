@@ -744,8 +744,20 @@ Checked claims:
   `Sighash.legacy` returns the constant one there, and a signature over it
   passes. `_compressed` and `_uncompressed` take the SEC1 encodings of `d·G`
   for `d` in `[1, n-1]`.
+- `scriptCheck_payToWitnessPubKeyHash` and
+  `scriptCheck_payToScriptHashWitnessPubKeyHash` (`Spend/P2wpkhSpend.lean`):
+  an input spending `OP_0 <HASH160(pubkey)>`, natively or inside the P2SH
+  redeem script `OP_0 <HASH160(pubkey)>` pushed by the scriptSig, with the
+  witness `<sig> <pubkey>` and `(r, s) = Ecdsa.sign d k` of the BIP143
+  signature hash (the key-hash script as script code, the coin's value as
+  amount), passes `scriptCheck`. Witness v0 has no `FindAndDelete`, so no
+  hypothesis on the signature bytes is needed. Two remain: the key hash is
+  true as a stack element (Core checks the top of the stack after the
+  scriptPubKey, and after the redeem script, before it runs the program),
+  and for the wrapped form WITNESS implies P2SH (with WITNESS on and P2SH
+  off the wrapped witness is unexpected).
 
-`Tests/P2pkhSpend.lean` builds each spend, checks every hypothesis on it as a
+`Tests/P2pkhSpend.lean` and `Tests/P2wpkhSpend.lean` build each spend, checks every hypothesis on it as a
 Bool, and runs `scriptCheck` with every flag on and every flag off.
 
 Why it matters: completeness is the half of a signature rule that soundness

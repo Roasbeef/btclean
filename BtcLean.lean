@@ -212,3 +212,4 @@ import BtcLean.Consensus.CoinbaseMaturityRepeats
 import BtcLean.Consensus.InputMoneyRange
 import BtcLean.Script.Spend.EcdsaScripts
 import BtcLean.Script.Spend.P2pkhSpend
+import BtcLean.Script.Spend.P2wpkhSpend
