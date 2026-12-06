@@ -173,8 +173,9 @@ Checked claims:
   of its two children.
 - `Taproot.verify_signWithNonce_tweakSecKey`: a BIP340 signature made with
   BIP341's tweaked secret key (`Taproot.tweakSecKey`) verifies under the
-  output key `tweakPubKey` computes. The theorem is about `Schnorr.verify`;
-  it is not composed with the key-path spend rule and its sighash.
+  output key `tweakPubKey` computes. `scriptCheck_keyPath_tweakSecKey`
+  (`Spend/KeyPathSpend.lean`, below) composes it with the key-path spend
+  rule and its signature hash.
 
 Every entry of the BIP341 wallet test vectors agrees: leaf hashes, merkle
 roots, tweaks, output keys, all twelve control blocks, and the signature
@@ -311,6 +312,20 @@ Checked claims:
   empty scriptSig, under WITNESS and TAPROOT, is `verifyTaproot` on the
   witness, provided the key is a true stack item (Core runs the
   scriptPubKey before treating it as a witness program).
+- `scriptCheck_keyPath_tweakSecKey` (`Spend/KeyPathSpend.lean`): under
+  WITNESS and TAPROOT, an input with an empty scriptSig that spends
+  `OP_1 <q>`, where `q` is the output key `tweakPubKey` gives for an
+  internal secret key `d'` in `[1, n-1]` and a merkle root, passes
+  `scriptCheck` when its witness is one element that the BIP341 hash-type
+  rule splits into a hash type and a BIP340 signature, made with
+  `tweakSecKey`, of the input's BIP341 signature hash for that hash type.
+  `scriptCheck_keyPath_tweakSecKey_default` and `_explicit` are the 64-byte
+  and 65-byte forms. Core's truth check on `q` is proved, not assumed
+  (`castToBool_serializeXOnly`: secp256k1 has no point with `x = 0` or
+  `x = 128`). `Tests/KeyPathSpend.lean` builds such spends, checks every
+  hypothesis on them, and runs `scriptCheck` to success, and to failure for
+  a flipped signature bit, a `0x00` explicit hash type, and a signature over
+  another hash type's digest.
 - `verifyScript_eq_of_body_eq`, with
   `SpendContext.signatureChecker_eq_of_body_eq`: the verdict depends on the
   spending transaction only through its witness-free body.

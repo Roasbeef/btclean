@@ -698,6 +698,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Script.verifyWitnessProgram_upgradable
 #assert_axioms BtcLean.Script.verifyScript_upgradable
 #assert_axioms BtcLean.Script.verifyWitnessProgram_keyPath_eq_ok_iff
+#assert_axioms BtcLean.Script.castToBool_serializeXOnly
+#assert_axioms BtcLean.Script.tweakPubKey_length_castToBool
+#assert_axioms BtcLean.Script.signWithNonce_length
+#assert_axioms BtcLean.Script.verifyScript_keyPath_tweakSecKey
+#assert_axioms BtcLean.Script.scriptCheck_keyPath_tweakSecKey
+#assert_axioms BtcLean.Script.scriptCheck_keyPath_tweakSecKey_default
+#assert_axioms BtcLean.Script.scriptCheck_keyPath_tweakSecKey_explicit
 #assert_axioms BtcLean.Script.verifyWitnessProgram_opSuccess
 #assert_axioms BtcLean.Script.verifyScript_eq_verifyTaproot
 #assert_axioms BtcLean.Script.verifyScript_eq_of_body_eq

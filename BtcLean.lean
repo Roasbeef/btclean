@@ -50,6 +50,7 @@ import BtcLean.Script.Interpreter.CoreOpcodeCheck
 import BtcLean.Script.Interpreter.Strategy
 import BtcLean.Script.Interpreter.EvalStrategy
 import BtcLean.Script.Spend.SpendStrategy
+import BtcLean.Script.Spend.KeyPathSpend
 import BtcLean.Script.OpSuccess
 import BtcLean.Script.SigOps
 import BtcLean.Transaction.OutPoint

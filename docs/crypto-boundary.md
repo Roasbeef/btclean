@@ -34,7 +34,7 @@ theorem parameter, and the axiom audits (`Tests/AxiomAudit.lean`,
 | Public-key parsing: `liftX`, `parseXOnly`, `parseSec1` | Parsed points are on the curve (`liftX_onCurve`, `parseSec1_onCurve`); `lift_x` is complete (`liftX_of_onCurve`). The round trip of compressed SEC1 encodings is not proved. | BIP340 and Wycheproof vectors. |
 | `Ecdsa.verify`, `verifyLowS`, `verifyEncoded`, `Der.parseLax`, `Der.isStrict` | Range rejections, low-S invariance, BIP66 equivalence (see the Crypto README). Completeness against `Ecdsa.sign` (`Ecdsa.verify_sign`, `verifyLowS_sign`, `verifyEncoded_sign`). | All 476 Wycheproof secp256k1 rows under `lake test`; RFC 6979 sign-then-verify (`Tests/SignVerify.lean`). |
 | `Schnorr.verify` | Length rejections. Completeness against BIP340 signing (`Schnorr.verify_signWithNonce`, `Schnorr.verify_sign`). | All 19 BIP340 vectors; `Schnorr.sign` reproduces vectors 0 to 3. |
-| `Taproot.tweakPubKey`, `Taproot.verifyScriptPath` (`BtcLean/Script/Taproot/`) | `verifyScriptPath_eq_true_iff`; the output key is the tweaked secret key times `G`, so key-path signatures with it verify (`Taproot.verify_signWithNonce_tweakSecKey`). | BIP341 wallet vectors (`Tests/Taproot.lean`). |
+| `Taproot.tweakPubKey`, `Taproot.verifyScriptPath` (`BtcLean/Script/Taproot/`) | `verifyScriptPath_eq_true_iff`; the output key is the tweaked secret key times `G`, so key-path signatures with it verify (`Taproot.verify_signWithNonce_tweakSecKey`), and a key-path spend signed with it passes `scriptCheck` (`scriptCheck_keyPath_tweakSecKey`). | BIP341 wallet vectors (`Tests/Taproot.lean`). |
 
 Soundness of either signature scheme (that no one without the key can make a
 signature that verifies) is not stated anywhere.
@@ -105,3 +105,6 @@ and `Point.smul_groupOrder_sub`.
   `GodebugFips140NotOnly`.
 - On the Lean side: the round trip of compressed SEC1 keys through
   `liftXWithParity`, and any soundness statement for the signature schemes.
+- The Taproot key path is composed with the spend rule per input
+  (`scriptCheck_keyPath_tweakSecKey`), not yet as a statement about a whole
+  block under `connectBlockScriptsRule`.
