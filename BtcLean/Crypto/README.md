@@ -307,6 +307,8 @@ signature.
 
 Why it matters: a verifier that rejected honest signatures would make
 coins unspendable, and the earlier claims only bounded what verification
-rejects. These theorems close the other side for the exact functions
-consensus runs.
+rejects. These theorems close the other side for the functions
+consensus runs: at the level of points and parsed signatures in general,
+and at the byte level for uncompressed ECDSA keys and x-only BIP340 keys.
+The compressed-key round trip is open.
 [ECDSA signing](Secp256k1/EcdsaSign.lean) · [BIP340 signing](Secp256k1/SchnorrSign.lean) · [Tweaked key](../Script/Taproot/TweakSign.lean) · [Vectors](../../Tests/SignVerify.lean)

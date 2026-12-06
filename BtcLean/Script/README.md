@@ -173,8 +173,8 @@ Checked claims:
   of its two children.
 - `Taproot.verify_signWithNonce_tweakSecKey`: a BIP340 signature made with
   BIP341's tweaked secret key (`Taproot.tweakSecKey`) verifies under the
-  output key `tweakPubKey` computes, so the key-path check accepts honest
-  spends.
+  output key `tweakPubKey` computes. The theorem is about `Schnorr.verify`;
+  it is not composed with the key-path spend rule and its sighash.
 
 Every entry of the BIP341 wallet test vectors agrees: leaf hashes, merkle
 roots, tweaks, output keys, all twelve control blocks, and the signature

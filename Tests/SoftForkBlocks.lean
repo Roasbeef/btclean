@@ -65,7 +65,9 @@ import Lean.Data.Json
   block comes with the forged header over the real transactions, which must
   connect. Each case reports the verdict and the script error of the
   mutated input (`inputError`), and the control moves the rule's activation
-  height in `ScriptFlagParams` to the block's height plus one:
+  height in `ScriptFlagParams` to the block's height plus one (for DERSIG
+  and CHECKLOCKTIMEVERIFY that also lowers the header's minimum version,
+  which the real version already meets):
 
   * DERSIG at 388,383: the padded signature fails `SIG_DER`, and connects
     with DERSIG from 388,384 (the lax parser reads the same `(r, s)` and a

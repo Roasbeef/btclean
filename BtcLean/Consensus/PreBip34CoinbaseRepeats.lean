@@ -61,8 +61,8 @@ import BtcLean.Consensus.ChainFreshOutpoints
   has a different txid (`IndicatedCoinbasesDiffer` at the one mainnet pair);
   and the coinbase of 209,920 begins with the push of 209,921 while block
   209,921's coinbase has a different txid, one instance of
-  `PreBip34RepeatPairs` (209,921 is below the BIP34 height, so it is a
-  repeat wholly below it).
+  `PreBip34RepeatPairs` (209,921 is below the BIP34 height, so it would
+  be a repeat wholly below it).
 
   What remains assumed on mainnet, each a statement over the chain's blocks
   that a scan could discharge:

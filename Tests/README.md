@@ -294,8 +294,9 @@ run, `BTCLEAN_FULL_BLOCK_481824=1 lake test`, and is skipped without the
 variable. It runs `connectBlockScriptsRule` over the coin lists of Core's
 running view (`UtxoSet.blockSpentCoinsCore?`), the form `BlockConnects`
 reads. Measured on 2026-12-05, compiled: the block passes in 32 seconds
-(646 seconds, about 11 minutes, over the coin-set form `blockSpentCoins?`
-it used before); changing one P2PKH coin's public key hash makes it fail
+(an earlier run over the coin-set form `blockSpentCoins?` took 646 seconds,
+but it predates the compiled fast paths for secp256k1 scalar multiplication
+and field inversion, which account for most of the difference); changing one P2PKH coin's public key hash makes it fail
 (266 ms) and so does removing one coin (3 ms). The one P2WPKH input spends
 an output created in the block, so no coin in the set can be changed to
 mutate it. The spent-from
@@ -578,7 +579,8 @@ A mutated transaction is connected under a forged header
 bits under a relaxed proof-of-work limit), next to the forged header over
 the real transactions, which must connect, and the case also checks the
 script error of the mutated input. The control moves the rule's activation
-height past the block: the padded signature and both CSV mutations then
+height past the block (for DERSIG and CHECKLOCKTIMEVERIFY this also lowers
+the header's minimum version, which the real version already meets): the padded signature and both CSV mutations then
 connect; the lowered lock time fails with `EVAL_FALSE` instead, since the
 signature commits to the lock time.
 
@@ -597,7 +599,9 @@ absent from the full set before it. Block 481,824 is not run here;
 `Tests/BlockScriptsFull.lean` runs its scripts.
 
 Plain `lake test` runs the eight blocks 91,722, 91,812, 91,842, 91,880,
-227,930, 227,931, 363,725 and 388,383. Blocks 170,060, 388,381, 388,432,
+227,930, 227,931, 363,725 and 388,383. On an empty cache that is about 740
+spent-from transactions (187 for 227,930 and 551 for 227,931) and about 80
+headers, fetched from the explorers. Blocks 170,060, 388,381, 388,432,
 419,328, 419,464 and 692,261 spend outputs of several thousand earlier
 transactions, and CI keeps no fixture cache, so they run only with
 `BTCLEAN_FULL_SOFT_FORK_BLOCKS=1 lake test`. All fourteen last passed on

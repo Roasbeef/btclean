@@ -97,9 +97,9 @@ import BtcLean.Consensus.ConnectBlockFast
   case, which runs every rule before `bad-cb-amount` including all the
   scripts, takes 45 seconds (27 in the second run). The remainder is authenticating and decoding
   the block and the bundle and building the state, and the other cases (not
-  timed separately). The script rule alone took 646 seconds when
-  `Tests/BlockScriptsFull.lean` ran it over the coin-set form
-  `blockSpentCoins?`.
+  timed separately). The script rule alone took 646 seconds in an
+  earlier run of `Tests/BlockScriptsFull.lean`, before the compiled fast
+  paths for secp256k1 scalar multiplication and field inversion.
 -/
 
 namespace Tests.Block481824Connect
@@ -328,6 +328,10 @@ def runAll : IO Bool := do
     if txCoins.any (coinKind · == "P2WPKH") then some i else none
   let some p2wpkh := p2wpkhIndex
     | throw <| IO.userError "no transaction spends a native P2WPKH output"
+  -- The mutation flips the last witness byte of the transaction, which
+  -- belongs to the P2WPKH input only when that is the last input.
+  unless (coins[p2wpkh]?.bind List.getLast?).any (coinKind · == "P2WPKH") do
+    throw <| IO.userError "the P2WPKH input is not the last input of its transaction"
   let p2wpkhBad ← built "P2WPKH" ((flipWitnessByte block p2wpkh).bind rederive)
   ok := (← report s!"witness of the P2WPKH spend (transaction {p2wpkh}) changed" "scripts"
     (ruleVerdict true state p2wpkhBad)) && decide p2wpkhBad.merkleCommits

@@ -20,8 +20,10 @@ import Tests.PinnedFixture
   Measured on 2026-12-05 (compiled, one machine, the rest of the machine
   busy): over the coin lists of Core's running view the block passes in 32
   seconds; the P2PKH mutation fails in 266 ms and the removed coin in 3 ms.
-  (The same rule over the coin-set form `blockSpentCoins?` took 646 seconds,
-  about 11 minutes.) The block has 4,673 P2PKH, 518 P2SH and 1 P2WPKH input,
+  (An earlier run over the coin-set form `blockSpentCoins?` took 646
+  seconds, but it predates the compiled fast paths for secp256k1 scalar
+  multiplication and field inversion, which account for most of the
+  difference.) The block has 4,673 P2PKH, 518 P2SH and 1 P2WPKH input,
   no P2WSH or P2TR. The amount mutation finds no P2WPKH coin in the fetched
   set, so it is reported as not applicable: the one P2WPKH input spends an
   output created in the block itself, which the running view supplies and

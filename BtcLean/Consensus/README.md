@@ -1112,8 +1112,10 @@ flag exceptions) connect from states built for each; the activation blocks
 isolate none of DERSIG, CHECKLOCKTIMEVERIFY and CSV, but the later real
 blocks 388,383, 388,432 and 419,464 do, each with a transaction mutated
 under a forged header and failing with the rule's script error or
-`bad-txns-nonfinal (BIP68)`; SegWit's block 481,824
-and block 769,436 run one rule at a time, outside a chain state. All rules
+`bad-txns-nonfinal (BIP68)` (the 388,432 and 419,464 cases run only with
+`BTCLEAN_FULL_SOFT_FORK_BLOCKS=1`). SegWit's block 481,824 connects through
+the composed rule with `BTCLEAN_FULL_BLOCK_481824=1`, its coins recorded at
+height 0; block 769,436 runs one rule at a time, outside a chain state. All rules
 also run on the synthetic chain of `Tests/ConnectBlock.lean`.
 
 Checked claims:
@@ -1164,8 +1166,8 @@ cannot isolate a header rule. `Tests/ConnectBlock.lean` builds a synthetic
 chain with every rule active from the first blocks and an easy proof-of-work
 limit, and checks one mutation per rule group, including a header time below
 the median time past, and the recreated-outpoint block.
-`Tests/SoftForkBlocks.lean` (under `lake test`) connects fourteen real
-blocks at and after the soft-fork heights (91,722 to 692,261, all but
+`Tests/SoftForkBlocks.lean` connects fourteen real blocks (eight under
+plain `lake test`, all fourteen with `BTCLEAN_FULL_SOFT_FORK_BLOCKS=1`) at and after the soft-fork heights (91,722 to 692,261, all but
 481,824), each from a state with the real headers its rules read,
 stand-ins elsewhere, and only the coins it spends, and fails at least one
 mutation per block with its named rule.
@@ -1292,8 +1294,10 @@ Checked claims:
 
 Why it matters: the freshness results the fork-choice stack leans on no
 longer assume an open-ended claim about which blocks repeat a coinbase. What
-is left is a fixed list of facts about the 227,930 coinbases below the BIP34
-height, which one scan of those blocks could discharge.
+is left is a fixed list of facts: two about the 227,930 coinbases below the
+BIP34 height, which one scan of those blocks could discharge, and one about
+whether the coinbase outputs of 91,722 and 91,812 were still unspent when
+repeated, which needs the transactions between each pair or the coin set.
 
 ## Connecting a block on a hash-map coin set
 
