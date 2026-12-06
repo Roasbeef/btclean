@@ -569,3 +569,20 @@ Blocks, headers and transactions are fetched on first run from
 mempool.space, then blockstream.info for anything missing, four requests
 at a time, and cached under `Tests/fixtures/`; the first full run fetches about
 twelve thousand transactions, about an hour at the explorers' rate limits.
+
+## Pre-BIP34 coinbases
+
+`Tests/PreBip34Coinbases.lean` checks, on real mainnet blocks fetched by
+pinned hash, the parts of the data facts in
+`BtcLean/Consensus/PreBip34CoinbaseRepeats.lean` that a few blocks can
+show. It runs under plain `lake test`.
+
+| Blocks | Check |
+| --- | --- |
+| 91,722 and 91,880; 91,812 and 91,842 | the later coinbase has the earlier one's txid (the listed repeat pairs) |
+| 176,684 and 490,897 | 176,684's first scriptSig begins with the push of 490,897; 490,897's begins with its own height push; the coinbase txids differ (`IndicatedCoinbasesDiffer`) |
+| 209,920 and 209,921 | 209,920's first scriptSig begins with the push of 209,921; 209,921's parent is 209,920; the coinbase txids differ |
+
+The rest of `PreBip34RepeatPairs` and `PreBip34Indications` needs every
+coinbase below 227,931, and `RepeatPairsUnspent` the coin set at 91,842 and
+91,880; both stay assumed.
