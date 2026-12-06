@@ -3,9 +3,9 @@ import Std.Data.HashMap
 /-!
   # Real testnet3, testnet4 and signet headers through the header rule
 
-  `HeaderChainParams.headerRuleBip94` (the header rule with the BIP94
-  timewarp check, which is the header rule itself on testnet3 and signet) on
-  short runs of real headers, fetched as JSON from mempool.space's esplora
+  `HeaderChainParams.headerRule` (which contains the BIP94 timewarp check;
+  it accepts every header on testnet3 and signet) on short runs of real
+  headers, fetched as JSON from mempool.space's esplora
   API (`/blocks/<height>`, the block at that height and the ones below it).
   Each fetched header must hash to the block id the API reports and link to
   the header below it, and the top header of each run must have the hash
@@ -38,6 +38,8 @@ import Std.Data.HashMap
     is checked under BIP94: its retarget starts from the first header's
     bits, and the timewarp check applies to it. The same header timestamped
     601 seconds before its parent is checked to fail the timewarp part.
+    The whole header rule cannot show this, because changing the time also
+    changes the hash, so the mutated header fails the proof of work first.
   * Signet (with `BTCLEAN_NETWORK_HEADERS=1` only), heights 2,006 to 2,020
     around the retarget at 2,016 (the top pinned as `0000009e74638a37…1984`
     from the first fetch); the first header of the ending period is the
@@ -193,7 +195,7 @@ def Run.previous (r : Run) (height : Nat) : List BlockHeader :=
 def Run.linked (r : Run) : Bool :=
   (r.window.zip r.window.tail).all fun (upper, lower) => upper.prevBlockHash == lower.hash
 
-/-- Check the combined header rule at each height of `heights`, printing one
+/-- Check the header rule at each height of `heights`, printing one
 line per header; `true` when all pass. -/
 def checkHeights (label : String) (P : HeaderChainParams) (r : Run) (heights : List Nat) :
     IO Bool := do
@@ -201,7 +203,7 @@ def checkHeights (label : String) (P : HeaderChainParams) (r : Run) (heights : L
   for height in heights do
     let header := r.header height
     let previous := r.previous height
-    let pass := previous.length == height && P.headerRuleBip94.check (previous, header)
+    let pass := previous.length == height && P.headerRule.check (previous, header)
     let parentBits := (previous.head?.map (·.bits)).getD 0
     let kind :=
       if header.bits == P.pow.powLimitCompact then "minimum difficulty"

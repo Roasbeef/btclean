@@ -220,7 +220,7 @@ theorem proofOfWork (hgenesis : P.pow.proofOfWorkRule.Holds P.genesis) :
   | top :: parent :: rest, hv => by
     intro header hmem
     rcases List.mem_cons.mp hmem with rfl | hmem
-    · exact ((P.headerRule_holds_iff _ _).mp hv.1).2.1
+    · exact HeaderChainParams.headerRule_proofOfWork hv.1
     · exact proofOfWork hgenesis hv.2 header hmem
 
 /-- If the genesis header satisfies the proof-of-work rule, every header of a
@@ -244,7 +244,7 @@ theorem isChain : {headers : List BlockHeader} → ValidHeaderChain P headers �
     rw [show _ = P.genesis from hv]
     exact ⟨rfl, trivial⟩
   | top :: parent :: rest, hv => by
-    obtain ⟨⟨parent', rest', heq, hext⟩, -⟩ := (P.headerRule_holds_iff _ _).mp hv.1
+    obtain ⟨parent', rest', heq, hext⟩ := HeaderChainParams.headerRule_link hv.1
     obtain ⟨rfl, rfl⟩ := List.cons.inj heq
     exact ⟨hext, isChain hv.2⟩
 
@@ -290,7 +290,7 @@ theorem timestampsAfterMedian : {headers : List BlockHeader} → ValidHeaderChai
     TimestampsAfterMedian headers
   | [_], _ => ⟨fun h => absurd rfl h, trivial⟩
   | _ :: _ :: _, hv =>
-    ⟨fun _ => ((P.headerRule_holds_iff _ _).mp hv.1).2.2.2.1, timestampsAfterMedian hv.2⟩
+    ⟨fun _ => HeaderChainParams.headerRule_medianTimePast hv.1, timestampsAfterMedian hv.2⟩
 
 /-- Along a valid chain the median time past never decreases: the median time
 past of an earlier tip `older` is at most that of the whole chain. -/
@@ -304,7 +304,7 @@ theorem medianTimePast_le {newer older : List BlockHeader}
 private theorem requiredBits_of_valid {header parent : BlockHeader} {rest : List BlockHeader}
     (hv : ValidHeaderChain P (header :: parent :: rest)) :
     P.pow.getNextWorkRequired rest.length (parent :: rest) header.time = some header.bits := by
-  have := ((P.headerRule_holds_iff _ _).mp hv.1).2.2.1
+  have := HeaderChainParams.headerRule_requiredBits hv.1
   simpa using this
 
 /-- Without minimum difficulty blocks, a header of a valid chain whose height
@@ -437,7 +437,7 @@ increases the work. -/
 theorem chainWork_lt_cons {header parent : BlockHeader} {rest : List BlockHeader}
     (hv : ValidHeaderChain P (header :: parent :: rest)) :
     chainWork (parent :: rest) < chainWork (header :: parent :: rest) :=
-  chainWork_lt_cons_of_proofOfWork ((P.headerRule_holds_iff _ _).mp hv.1).2.1 _
+  chainWork_lt_cons_of_proofOfWork (HeaderChainParams.headerRule_proofOfWork hv.1) _
 
 /-- If the genesis header satisfies the proof-of-work rule, the work of a
 valid chain is at least its length times the work of a header at the

@@ -21,10 +21,12 @@ import Tests.GoldenVectors
     most the limit, and, unless the network sets `fPowNoRetargeting`, the
     limit is below `(2 ^ 256 - 1) / (4 * nPowTargetTimespan)`.
   * The script flags each network selects at its activation heights.
-  * The BIP94 timewarp check on a regtest chain mined here: a header at the
-    period boundary 144 timestamped 601 seconds before its parent fails
-    `headerRuleBip94` and passes `headerRule`; at 600 seconds before, it
-    passes both.
+  * The BIP94 timewarp check, part of the header rule, on a regtest chain
+    mined here: a header at the period boundary 144 timestamped 601 seconds
+    before its parent fails `headerRule`, and passes it with
+    `enforceBip94` cleared, so the timewarp check is what rejects it; at
+    600 seconds before, it passes. The earlier form `headerRuleBip94`
+    agrees with `headerRule` on these inputs.
 
   The header rule on real testnet3 and testnet4 headers, including
   minimum-difficulty blocks, runs under `lake test`
@@ -187,20 +189,27 @@ def boundary (back : UInt32) : BlockHeader :=
   child (chain143.headD HeaderChainParams.regtest.genesis)
     ((chain143.headD HeaderChainParams.regtest.genesis).time - back)
 
--- 601 seconds before its parent: the header rule passes, the timewarp check
--- rejects it.
-#guard HeaderChainParams.regtest.headerRule.check (chain143, boundary 601)
-#guard !HeaderChainParams.regtest.headerRuleBip94.check (chain143, boundary 601)
--- 600 seconds before its parent: both pass.
-#guard HeaderChainParams.regtest.headerRuleBip94.check (chain143, boundary 600)
+/-- The regtest header chain parameters with BIP94 cleared. -/
+def regtestWithoutBip94 : HeaderChainParams :=
+  { HeaderChainParams.regtest with pow := { PowParams.regtest with enforceBip94 := false } }
+
+-- 601 seconds before its parent: the header rule rejects it, and with BIP94
+-- cleared it accepts it, so the timewarp check is the conjunct that fails.
+#guard !HeaderChainParams.regtest.headerRule.check (chain143, boundary 601)
+#guard regtestWithoutBip94.headerRule.check (chain143, boundary 601)
+#guard !(HeaderContext.timewarpRule PowParams.regtest).check
+  (HeaderContext.onTop chain143 (boundary 601))
+-- 600 seconds before its parent: the header rule accepts it.
+#guard HeaderChainParams.regtest.headerRule.check (chain143, boundary 600)
 -- The same header off a boundary, at height 143, is not subject to the
 -- check.
-#guard HeaderChainParams.regtest.headerRuleBip94.check
+#guard HeaderChainParams.regtest.headerRule.check
   (chain143.tail, child (chain143.tail.headD HeaderChainParams.regtest.genesis)
     ((chain143.tail.headD HeaderChainParams.regtest.genesis).time - 601))
--- Mainnet's combined rule is its header rule, on any input (here a
--- regtest one, which both reject).
-#guard HeaderChainParams.mainnet.headerRuleBip94.check (chain143, boundary 601) ==
-  HeaderChainParams.mainnet.headerRule.check (chain143, boundary 601)
+-- The earlier form agrees with the header rule on these inputs.
+#guard HeaderChainParams.regtest.headerRuleBip94.check (chain143, boundary 601) ==
+  HeaderChainParams.regtest.headerRule.check (chain143, boundary 601)
+#guard HeaderChainParams.regtest.headerRuleBip94.check (chain143, boundary 600) ==
+  HeaderChainParams.regtest.headerRule.check (chain143, boundary 600)
 
 end Tests.Networks

@@ -1,6 +1,7 @@
 import BtcLean.Block.Chain
 import BtcLean.Consensus.HeaderChain.Params
 import BtcLean.Consensus.Header.Contextual
+import BtcLean.Consensus.Header.Timewarp
 import BtcLean.Consensus.Pow.DifficultyContext
 /-!
   # The header acceptance rule
@@ -11,7 +12,8 @@ import BtcLean.Consensus.Pow.DifficultyContext
   (lines 3909-3916, `high-hash`: the proof of work); the parent is known
   (`prev-blk-not-found`, line 4307) and not marked invalid (`bad-prevblk`,
   lines 4312 and 4353); and `ContextualCheckBlockHeader` (lines 4159-4211:
-  `bad-diffbits`, `time-too-old`, `time-too-new`, `bad-version`).
+  `bad-diffbits`, `time-too-old`, `time-timewarp-attack`, `time-too-new`,
+  `bad-version`).
 
   `HeaderChainParams.headerRule` is that rule over a tip-first list of
   previous headers and a new header. It requires:
@@ -23,7 +25,12 @@ import BtcLean.Consensus.Pow.DifficultyContext
   * the contextual chain rule `HeaderContext.chainRule`, with its
     `requiredBits` parameter instantiated by `getNextWorkRequired`
     (`bad-diffbits`), the time after the median time past (`time-too-old`),
-    and the version rule (`bad-version`).
+    and the version rule (`bad-version`);
+  * the BIP94 timewarp check `HeaderContext.timewarpRule`
+    (`time-timewarp-attack`, `Header/Timewarp.lean`), which accepts every
+    header when `enforceBip94` is clear, as on mainnet, testnet3 and
+    signet, and on testnet4 and regtest bounds how far before its parent a
+    period's first header may be timestamped.
 
   `bad-prevblk` is the requirement that the list itself is valid, which
   `ValidHeaderChain` (`HeaderChain/Valid.lean`) adds by applying this rule to
@@ -76,8 +83,17 @@ import BtcLean.Consensus.Pow.DifficultyContext
   * `HeaderChainParams.headerRule_holds_iff`: the header rule holds exactly
     when the header extends the head of the list, its proof of work holds,
     its bits are `getNextWorkRequired` of the list at the head's height, its
-    time is after the list's median time past, and the version rule holds at
-    height `previous.length`.
+    time is after the list's median time past, the version rule holds at
+    height `previous.length`, and under BIP94 a header at a period boundary
+    is timestamped at most 600 seconds before its parent.
+  * `HeaderChainParams.headerRule_link`, `headerRule_proofOfWork`,
+    `headerRule_requiredBits`, `headerRule_medianTimePast`,
+    `headerRule_version`, `headerRule_timewarp`: each conjunct of the
+    header rule, by name, so that proofs do not read the conjunction by
+    position.
+  * `HeaderChainParams.headerRule_holds_iff_of_not_bip94`: without
+    `enforce_BIP94`, as on mainnet, the header rule holds exactly when the
+    first five conjuncts hold; the timewarp conjunct is then trivially true.
 -/
 
 namespace BtcLean.Consensus
@@ -167,14 +183,17 @@ def linkRule : Rule (List BlockHeader × BlockHeader) :=
   Rule.ofDecidable fun input => input.1.head?.map BlockHeader.hash = some input.2.prevBlockHash
 
 /-- The rule for accepting a header on top of a tip-first list of previous
-headers: it extends the head of the list, its proof of work holds, and the
-contextual chain rule holds with the bits `getNextWorkRequired` requires. -/
+headers: it extends the head of the list, its proof of work holds, the
+contextual chain rule holds with the bits `getNextWorkRequired` requires, and
+the BIP94 timewarp check holds. -/
 def headerRule (P : HeaderChainParams) : Rule (List BlockHeader × BlockHeader) :=
   Rule.all
     [linkRule,
       Rule.contramap Prod.snd P.pow.proofOfWorkRule,
       Rule.contramap (fun input => HeaderContext.onTop input.1 input.2)
-        (HeaderContext.chainRule P.requiredBits P.version)]
+        (HeaderContext.chainRule P.requiredBits P.version),
+      Rule.contramap (fun input => HeaderContext.onTop input.1 input.2)
+        (HeaderContext.timewarpRule P.pow)]
 
 /-- The link rule holds exactly when the list is a head `parent` on top of
 some rest and the header extends `parent`. -/
@@ -189,8 +208,10 @@ theorem linkRule_holds_iff (previous : List BlockHeader) (header : BlockHeader) 
 /-- The header rule holds exactly when the header extends the head of the
 list, its proof of work holds, `getNextWorkRequired` of the list at the
 head's height `previous.length - 1` returns the header's bits, its time is
-greater than the list's median time past, and the version rule holds at
-height `previous.length`. -/
+greater than the list's median time past, the version rule holds at height
+`previous.length`, and, under BIP94, when that height is a multiple of the
+interval the head of the list is timestamped at most `maxTimewarp` seconds
+after the header. -/
 theorem headerRule_holds_iff (P : HeaderChainParams) (previous : List BlockHeader)
     (header : BlockHeader) :
     P.headerRule.Holds (previous, header) ↔
@@ -198,7 +219,9 @@ theorem headerRule_holds_iff (P : HeaderChainParams) (previous : List BlockHeade
         P.pow.proofOfWorkRule.Holds header ∧
         P.pow.getNextWorkRequired (previous.length - 1) previous header.time = some header.bits ∧
         medianTimePast previous < header.time.toNat ∧
-        P.version.versionRule.Holds (HeaderContext.onTop previous header) := by
+        P.version.versionRule.Holds (HeaderContext.onTop previous header) ∧
+        (P.pow.enforceBip94 = true → previous.length % P.pow.interval = 0 →
+          ∀ parent ∈ previous.head?, parent.time.toNat ≤ header.time.toNat + maxTimewarp) := by
   have hbits := P.bitsRule_requiredBits_holds_iff (HeaderContext.onTop previous header)
   simp only [HeaderContext.bitsRule, Rule.ofDecidable] at hbits
   rw [← linkRule_holds_iff]
@@ -206,10 +229,67 @@ theorem headerRule_holds_iff (P : HeaderChainParams) (previous : List BlockHeade
     forall_eq]
   change linkRule.Holds _ ∧ P.pow.proofOfWorkRule.Holds header ∧
     (HeaderContext.chainRule P.requiredBits P.version).Holds
-      (HeaderContext.onTop previous header) ↔ _
+      (HeaderContext.onTop previous header) ∧
+    (HeaderContext.timewarpRule P.pow).Holds (HeaderContext.onTop previous header) ↔ _
   rw [HeaderContext.chainRule_holds_iff, hbits]
   simp only [PowParams.requiredBitsRule, Rule.ofDecidable, HeaderContext.toDifficultyContext,
-    HeaderContext.onTop]
+    HeaderContext.onTop, HeaderContext.timewarpRule, and_assoc]
+
+section Conjuncts
+
+variable {P : HeaderChainParams} {previous : List BlockHeader} {header : BlockHeader}
+
+/-- A header the header rule accepts extends the head of the list. -/
+theorem headerRule_link (h : P.headerRule.Holds (previous, header)) :
+    ∃ parent rest, previous = parent :: rest ∧ header.Extends parent :=
+  ((P.headerRule_holds_iff _ _).mp h).1
+
+/-- A header the header rule accepts satisfies the proof-of-work rule. -/
+theorem headerRule_proofOfWork (h : P.headerRule.Holds (previous, header)) :
+    P.pow.proofOfWorkRule.Holds header :=
+  ((P.headerRule_holds_iff _ _).mp h).2.1
+
+/-- A header the header rule accepts carries the bits `getNextWorkRequired`
+returns for the list at the head's height. -/
+theorem headerRule_requiredBits (h : P.headerRule.Holds (previous, header)) :
+    P.pow.getNextWorkRequired (previous.length - 1) previous header.time = some header.bits :=
+  ((P.headerRule_holds_iff _ _).mp h).2.2.1
+
+/-- A header the header rule accepts has a time greater than the list's
+median time past. -/
+theorem headerRule_medianTimePast (h : P.headerRule.Holds (previous, header)) :
+    medianTimePast previous < header.time.toNat :=
+  ((P.headerRule_holds_iff _ _).mp h).2.2.2.1
+
+/-- A header the header rule accepts satisfies the version rule at height
+`previous.length`. -/
+theorem headerRule_version (h : P.headerRule.Holds (previous, header)) :
+    P.version.versionRule.Holds (HeaderContext.onTop previous header) :=
+  ((P.headerRule_holds_iff _ _).mp h).2.2.2.2.1
+
+/-- A header the header rule accepts satisfies the BIP94 timewarp check at
+height `previous.length`. -/
+theorem headerRule_timewarp (h : P.headerRule.Holds (previous, header)) :
+    (HeaderContext.timewarpRule P.pow).Holds (HeaderContext.onTop previous header) := by
+  have := ((P.headerRule_holds_iff _ _).mp h).2.2.2.2.2
+  simpa [HeaderContext.timewarpRule, Rule.ofDecidable, HeaderContext.onTop] using this
+
+end Conjuncts
+
+/-- Without `enforce_BIP94`, the header rule holds exactly when the header
+extends the head of the list, its proof of work holds, `getNextWorkRequired`
+returns its bits, its time is greater than the median time past, and the
+version rule holds: the timewarp conjunct is trivially true. -/
+theorem headerRule_holds_iff_of_not_bip94 {P : HeaderChainParams}
+    (hbip94 : P.pow.enforceBip94 = false) (previous : List BlockHeader) (header : BlockHeader) :
+    P.headerRule.Holds (previous, header) ↔
+      (∃ parent rest, previous = parent :: rest ∧ header.Extends parent) ∧
+        P.pow.proofOfWorkRule.Holds header ∧
+        P.pow.getNextWorkRequired (previous.length - 1) previous header.time = some header.bits ∧
+        medianTimePast previous < header.time.toNat ∧
+        P.version.versionRule.Holds (HeaderContext.onTop previous header) := by
+  rw [headerRule_holds_iff]
+  simp [hbip94]
 
 end HeaderChainParams
 

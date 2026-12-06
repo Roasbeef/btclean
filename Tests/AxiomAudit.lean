@@ -1497,6 +1497,13 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.HeaderChainParams.headerRule
 #assert_axioms BtcLean.Consensus.HeaderChainParams.linkRule_holds_iff
 #assert_axioms BtcLean.Consensus.HeaderChainParams.headerRule_holds_iff
+#assert_axioms BtcLean.Consensus.HeaderChainParams.headerRule_link
+#assert_axioms BtcLean.Consensus.HeaderChainParams.headerRule_proofOfWork
+#assert_axioms BtcLean.Consensus.HeaderChainParams.headerRule_requiredBits
+#assert_axioms BtcLean.Consensus.HeaderChainParams.headerRule_medianTimePast
+#assert_axioms BtcLean.Consensus.HeaderChainParams.headerRule_version
+#assert_axioms BtcLean.Consensus.HeaderChainParams.headerRule_timewarp
+#assert_axioms BtcLean.Consensus.HeaderChainParams.headerRule_holds_iff_of_not_bip94
 #assert_axioms BtcLean.Consensus.HeaderChainParams.checkHeaderChain_iff
 #assert_axioms BtcLean.Consensus.HeaderChainParams.validHeaderChainRule
 #assert_axioms BtcLean.Consensus.HeaderChainParams.mainnet_workOfTarget_powLimit
@@ -1704,6 +1711,8 @@ open BtcLean.Consensus.PowParams in
 
 #assert_axioms BtcLean.Consensus.HeaderContext.timewarpRule_holds_of_not_bip94
 #assert_axioms BtcLean.Consensus.HeaderContext.timewarpRule_holds_iff
+#assert_axioms BtcLean.Consensus.HeaderChainParams.headerRuleBip94_holds_iff
+#assert_axioms BtcLean.Consensus.validHeaderChainBip94_iff
 #assert_axioms BtcLean.Consensus.HeaderChainParams.headerRuleBip94_holds_iff_of_not_bip94
 #assert_axioms BtcLean.Consensus.HeaderChainParams.mainnet_headerRuleBip94_holds_iff
 #assert_axioms BtcLean.Consensus.ValidHeaderChainBip94.validHeaderChain
