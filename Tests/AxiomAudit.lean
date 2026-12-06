@@ -230,9 +230,11 @@ elab "#assert_axioms " id:ident : command => do
 
 /-! ## The signature-operation cost limit at connect time -/
 
-#assert_axioms BtcLean.Consensus.blockSigOpCostRule_holds_nil
 #assert_axioms BtcLean.Consensus.connectBlockSigOpCostRule_holds_iff
 #assert_axioms BtcLean.Consensus.connectBlockSigOpCostRule_holds_iff_of_length_eq
+#assert_axioms BtcLean.Consensus.connectBlockSigOpCostRule_check_eq_running
+#assert_axioms BtcLean.Consensus.connectBlockSigOpCostRule_check_eq_false
+#assert_axioms BtcLean.Consensus.legacySigOpCountRule_holds_of_connectBlockSigOpCostRule
 #assert_axioms BtcLean.Consensus.connectBlockSigOpCostRule_check_eq_false_of_length_ne
 #assert_axioms BtcLean.Consensus.connectBlockSigOpCostUtxoRule_holds_iff_of_eq_some
 #assert_axioms BtcLean.Consensus.connectBlockSigOpCostUtxoRule_check_eq_false_of_eq_none
@@ -970,10 +972,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Script.sigOpCount_multiSig_accurate
 #assert_axioms BtcLean.Script.sigOpCount_multiSig_inaccurate
 #assert_axioms BtcLean.Script.blockSigOpCost_of_flags
-#assert_axioms BtcLean.Script.legacySigOpCountRule_holds_of_blockSigOpCostRule
+#assert_axioms BtcLean.Script.legacySigOpCountRule_holds_of_blockSigOpCostWithinLimit
 #assert_axioms BtcLean.Consensus.runningSigOpCostWithinLimit_iff
-#assert_axioms BtcLean.Consensus.blockSigOpCostRule_check_eq_running
-#assert_axioms BtcLean.Consensus.blockSigOpCostRule_check_eq_false
+#assert_axioms BtcLean.Consensus.blockSigOpCostWithinLimit_iff_running
+#assert_axioms BtcLean.Consensus.not_blockSigOpCostWithinLimit_of_lt
 #assert_axioms BtcLean.Consensus.legacySigOpCountRule_check_eq_false
 
 /-! ## Block size, weight and the block rules without chain state -/

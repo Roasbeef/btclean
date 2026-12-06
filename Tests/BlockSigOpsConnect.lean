@@ -21,9 +21,10 @@ import Tests.BlockReward
     `bad-blk-sigops`, while the `CheckBlock` legacy count rule passes both;
   * with the coin's scriptPubKey `OP_TRUE` instead of P2SH, the redeem
     script is not counted and the `n = 11` block passes;
-  * the existing `blockSigOpCostRule` with fewer coin lists than
-    transactions drops the unpaired transactions and passes a block of
-    cost 80,004, which the connect-time coin-list rule rejects;
+  * with fewer coin lists than transactions, the bound
+    `BlockSigOpCostWithinLimit` alone drops the unpaired transactions and
+    passes a block of cost 80,004, which the connect-time coin-list rule
+    rejects;
   * a missing coin makes the rule over (UTXO set, block) fail.
 -/
 
@@ -87,12 +88,12 @@ def heavyVerdict (script : List UInt8) (n m : Nat) : Option (Nat × Bool × Bool
 -- Spending a coin that is not P2SH, the redeem script is not counted.
 #guard heavyVerdict opTrue 11 19990 == some (79960, true, true)
 
--- The existing rule drops transactions without a coin list; the
+-- The bound alone drops transactions without a coin list; the
 -- connect-time coin-list rule rejects the mismatch.
 #guard (do
   let block ← heavyBlock 11 19990
   let flags := ScriptFlagParams.mainnet.blockScriptFlags 170 block.header.hash
-  pure ((blockSigOpCostRule (coreSigOpCost flags)).check ([[]], block.txs.val),
+  pure (decide (BlockSigOpCostWithinLimit (coreSigOpCost flags) [[]] block.txs.val),
     (connectBlockSigOpCostRule ScriptFlagParams.mainnet 170).check ([[]], block)))
   == some (true, false)
 

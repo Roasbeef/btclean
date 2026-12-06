@@ -261,30 +261,34 @@ subsidy — and the 21-million supply bound over valid chains are proved in
 ## Block signature-operation limit
 
 `BlockSigOps.lean` states Core's two `bad-blk-sigops` checks as block-wide
-`Rule`s: `legacySigOpCountRule`, the context-free `CheckBlock` bound (summed
-legacy count times `witnessScaleFactor` at most `maxBlockSigOpsCost`,
-[Bitcoin Core v28.0, `validation.cpp` lines
+conditions: `legacySigOpCountRule`, the context-free `CheckBlock` bound
+(summed legacy count times `witnessScaleFactor` at most
+`maxBlockSigOpsCost`, [Bitcoin Core v28.0, `validation.cpp` lines
 4049–4056](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L4049-L4056)),
-and `blockSigOpCostRule`, the `ConnectBlock` bound on the summed
+and `BlockSigOpCostWithinLimit`, the `ConnectBlock` bound on the summed
 transaction costs ([lines
 2649–2657](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2649-L2657)).
+The sum pairs coin lists with transactions by `List.zipWith`; the rule
+`BlockConnects` carries is `connectBlockSigOpCostRule`
+(`BlockSigOpsConnect.lean`, below), which adds one coin list per
+transaction.
 As with `ScriptCheck`, the per-transaction measure is a parameter
 (`SigOpCost`); the [script layer](../Script/README.md#signature-operation-counting)
 supplies Core's. Each transaction's spent coins are an input, since inside a
 block they include outputs created earlier in the same block.
 `BlockConnects` (`ConnectBlock.lean`) is the integration point: it determines
-those coins (`UtxoSet.blockSpentCoinsCore?`) and conjoins this rule with the
-others. No existing rule changes.
+those coins (`UtxoSet.blockSpentCoinsCore?`) and conjoins the connect-time
+rule with the others.
 
 Checked claims:
 
-- `runningSigOpCostWithinLimit_iff` and `blockSigOpCostRule_check_eq_running`:
-  Core checks the running sum after every transaction; the rule's checker is
-  that running check, and it passes exactly when the final sum is within
-  the limit.
-- `blockSigOpCostRule_check_eq_false` and
-  `legacySigOpCountRule_check_eq_false`: a block whose summed cost, or
-  summed legacy count times 4, exceeds 80,000 is rejected.
+- `runningSigOpCostWithinLimit_iff` and
+  `blockSigOpCostWithinLimit_iff_running`: Core checks the running sum after
+  every transaction; that running check passes exactly when the final sum
+  is within the limit.
+- `not_blockSigOpCostWithinLimit_of_lt` and
+  `legacySigOpCountRule_check_eq_false`: a summed cost, or summed legacy
+  count times 4, above 80,000 is not within the limit.
 
 Why it matters: the limit is a block-validity condition no transaction
 premise implies; stating it as a `Rule` lets the block fold carry it with
@@ -299,8 +303,8 @@ every transaction that is not a coinbase has all its inputs checked against
 the coins it spends. As with `BlockSigOps.lean`, the judgment is a
 parameter (`ScriptCheck`), and the coins each transaction spends are an
 input, a list parallel to the transactions, not computed from a UTXO set.
-Unlike `blockSigOpCostRule`, the rule pairs the two lists with
-`List.Forall₂`, so a coin list per transaction is part of the requirement.
+The rule pairs the two lists with `List.Forall₂`, so a coin list per
+transaction is part of the requirement.
 The [script layer](../Script/README.md#the-script-rule-of-a-block) supplies
 `scriptCheck` and the block's flags.
 
@@ -1008,21 +1012,27 @@ not the height-free per-transaction condition.
 evaluates it ([Bitcoin Core v28.0, `validation.cpp` lines
 2649–2657](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2649-L2657)):
 Core's `GetTransactionSigOpCost` under the block's script flags, with one
-coin list per transaction. The existing `blockSigOpCostRule` sums over
-`List.zipWith` and so drops transactions that have no coin list; it is left
-unchanged, and the new rules agree with it on lists of equal length. The
-UTXO form computes the coin lists with `UtxoSet.blockSpentCoins?`, which
-gives one list per transaction whenever it succeeds.
+coin list per transaction. This is the rule `BlockConnects` carries. The
+bound `BlockSigOpCostWithinLimit` sums over `List.zipWith` and so on its
+own drops transactions that have no coin list; the length conjunct closes
+that gap. The truncating `blockSigOpCostRule` that stated the bound alone
+as a rule was retired. The UTXO form computes the coin lists with
+`UtxoSet.blockSpentCoins?`, which gives one list per transaction whenever
+it succeeds.
 
 Checked claims:
 
-- `blockSigOpCostRule_holds_nil`: the existing rule passes any block when
-  given no coin lists.
 - `connectBlockSigOpCostRule_holds_iff`,
   `connectBlockSigOpCostRule_holds_iff_of_length_eq`,
   `connectBlockSigOpCostRule_check_eq_false_of_length_ne`: the coin-list
-  rule requires one list per transaction and is then the existing rule
-  with Core's cost under the block's flags.
+  rule requires one list per transaction and is then the bound with Core's
+  cost under the block's flags.
+- `connectBlockSigOpCostRule_check_eq_running`,
+  `connectBlockSigOpCostRule_check_eq_false`: its checker is the length
+  comparison followed by Core's running check, and a summed cost above
+  80,000 fails it.
+- `legacySigOpCountRule_holds_of_connectBlockSigOpCostRule`: a block that
+  passes it passes the `CheckBlock` legacy count rule.
 - `connectBlockSigOpCostUtxoRule_holds_iff_of_eq_some`,
   `connectBlockSigOpCostUtxoRule_check_eq_false_of_eq_none`: the UTXO rule
   is the existing rule on the computed coin lists, and fails when a coin is

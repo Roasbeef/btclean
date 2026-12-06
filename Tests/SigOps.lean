@@ -170,9 +170,11 @@ def outputCoin (tx : Tx) (vout : Nat) : Option Coin :=
 
 /-- Block 170: the coinbase pays to a P2PK output (1), the first payment's
 two P2PK outputs count 2 and its scriptSig 0; the payment spends the
-block-9 coinbase's P2PK output. Total cost 12 under every flag set, the
-legacy count 3 under the `CheckBlock` rule. -/
-def block170Costs (flags : Flags) : Option (List Nat × Nat × Bool × Bool) := do
+block-9 coinbase's P2PK output. Total cost 12 under every flag set, within
+the `ConnectBlock` bound, which the connect-time rule
+`Consensus.connectBlockSigOpCostRule` at height 170 under mainnet's flags
+accepts; the legacy count 3 under the `CheckBlock` rule. -/
+def block170Costs (flags : Flags) : Option (List Nat × Nat × Bool × Bool × Bool) := do
   let bytes ← hexBytes? block170Hex
   let (block, _) ← Serialize.Codec.decode (α := Block) bytes
   let block9 ← hexBytes? block9CoinbaseHex >>= decodeTxExact
@@ -180,11 +182,13 @@ def block170Costs (flags : Flags) : Option (List Nat × Nat × Bool × Bool) := 
   let spent := [[], [coin]]
   return (block.txs.val.map Tx.legacySigOpCount,
     Consensus.blockSigOpCost (coreSigOpCost flags) spent block.txs.val,
-    (Consensus.blockSigOpCostRule (coreSigOpCost flags)).check (spent, block.txs.val),
+    decide (Consensus.BlockSigOpCostWithinLimit (coreSigOpCost flags) spent block.txs.val),
+    (Consensus.connectBlockSigOpCostRule Consensus.ScriptFlagParams.mainnet 170).check
+      (spent, block),
     (Consensus.legacySigOpCountRule Tx.legacySigOpCount).check block.txs.val)
 
-#guard block170Costs Flags.none == some ([1, 2], 12, true, true)
-#guard block170Costs Flags.all == some ([1, 2], 12, true, true)
+#guard block170Costs Flags.none == some ([1, 2], 12, true, true, true)
+#guard block170Costs Flags.all == some ([1, 2], 12, true, true, true)
 
 -- The SegWit activation coinbase: its P2PKH output counts 1; its scriptSig
 -- (pool data read as opcodes) and its commitment output count 0; cost 4.

@@ -23,10 +23,11 @@ import Mathlib.Data.List.Forall2
   convention of `BlockSigOps.lean`: inside a block the coins include outputs
   of earlier transactions of the same block, which the block fold of
   `Consensus/ConnectBlock.lean` determines
-  (`UtxoSet.blockSpentCoinsCore?`). Unlike `blockSigOpCostRule`, which sums
-  over `List.zipWith` and so ignores transactions without a coin list, this
-  rule pairs the two lists with `List.Forall₂`: a coin list per transaction is part of the
-  requirement, so a missing coin list cannot leave a transaction unchecked.
+  (`UtxoSet.blockSpentCoinsCore?`). The rule pairs the two lists with
+  `List.Forall₂`: a coin list per transaction is part of the requirement,
+  so a missing coin list cannot leave a transaction unchecked, as the
+  length conjunct of `connectBlockSigOpCostRule` does for the
+  signature-operation bound.
 
   A transaction is skipped when it has the coinbase shape `Tx.Coinbase`,
   Core's `IsCoinBase`, which is the test `ConnectBlock` itself applies. In a

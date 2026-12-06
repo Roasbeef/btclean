@@ -670,7 +670,7 @@ Checked claims:
   `inputSigOpCost_payToWitnessScriptHash`, `inputSigOpCost_taproot`: a
   P2WPKH input adds 1, a P2WSH input its witness script's count, a taproot
   input 0.
-- `blockSigOpCost_of_flags`, `legacySigOpCountRule_holds_of_blockSigOpCostRule`:
+- `blockSigOpCost_of_flags`, `legacySigOpCountRule_holds_of_blockSigOpCostWithinLimit`:
   Core's measures in the block rules of
   [`Consensus/BlockSigOps.lean`](../Consensus/BlockSigOps.lean); a block
   within the connect-time cost limit is within the context-free legacy limit.

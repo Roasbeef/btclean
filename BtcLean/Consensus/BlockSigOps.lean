@@ -17,16 +17,21 @@ import BtcLean.Transaction.Tx
     exceed `MAX_BLOCK_SIGOPS_COST` after any transaction
     (`bad-blk-sigops`).
 
-  Both are block-wide conditions, stated here as `Rule`s over their inputs.
-  As with `ScriptCheck`, the per-transaction measure is a parameter: the
-  rules take any `SigOpCost` (and legacy count); `Script/SigOps` supplies
-  Core's (`Tx.sigOpCost`, `Tx.legacySigOpCount`) and proves the
-  `ConnectBlock` rule implies the `CheckBlock` rule for it. The spent coins
+  The `CheckBlock` condition is stated here as a `Rule` over the
+  transactions. For the `ConnectBlock` condition this module states only
+  the bound on the summed cost, `BlockSigOpCostWithinLimit`; the rule
+  `BlockConnects` carries is `connectBlockSigOpCostRule`
+  (`Consensus/BlockSigOpsConnect.lean`), which adds that there is one coin
+  list per transaction. The sum pairs coin lists with transactions by
+  `List.zipWith`, so on its own it ignores transactions without a coin list;
+  the connect-time rule's length conjunct is what closes that gap. As with
+  `ScriptCheck`, the per-transaction measure is a parameter: the
+  definitions take any `SigOpCost` (and legacy count); `Script/SigOps`
+  supplies Core's (`Tx.sigOpCost`, `Tx.legacySigOpCount`) and proves the
+  `ConnectBlock` bound implies the `CheckBlock` rule for it. The spent coins
   of each transaction are an input: inside a block they include outputs of
   earlier transactions of the same block, which the block fold of
   `Consensus/ConnectBlock.lean` determines (`UtxoSet.blockSpentCoinsCore?`).
-  That fold is where these rules attach; nothing here changes an existing
-  rule.
 
   Core checks the running sum after each transaction; since every cost is a
   natural number, the running check passes exactly when the final sum is
@@ -37,10 +42,10 @@ import BtcLean.Transaction.Tx
   * `runningSigOpCostWithinLimit_iff`: Core's running check from a total
     within the limit passes exactly when the total plus the remaining costs
     is within the limit.
-  * `blockSigOpCostRule_check_eq_running`: the rule's checker is Core's
-    running check from 0.
-  * `blockSigOpCostRule_check_eq_false`: a block whose summed cost exceeds
-    80,000 is rejected.
+  * `blockSigOpCostWithinLimit_iff_running`: the bound on the summed cost
+    holds exactly when Core's running check from 0 passes.
+  * `not_blockSigOpCostWithinLimit_of_lt`: a summed cost above 80,000 is
+    not within the limit.
   * `legacySigOpCountRule_check_eq_false`: a block whose summed legacy count
     times 4 exceeds 80,000 is rejected.
 -/
@@ -95,28 +100,19 @@ theorem runningSigOpCostWithinLimit_iff {total : Nat} (h : total ≤ maxBlockSig
       have step : total + cost ≤ maxBlockSigOpsCost := by omega
       exact ⟨step, (ih step).mpr (by omega)⟩
 
-/-- The `ConnectBlock` signature-operation rule over (spent coins of each
-transaction, transactions). -/
-def blockSigOpCostRule (cost : SigOpCost) : Rule (List (List Coin) × List Tx) :=
-  Rule.ofDecidable fun input => BlockSigOpCostWithinLimit cost input.1 input.2
-
-/-- The rule's checker is Core's running check from 0 over the
-transactions' costs. -/
-theorem blockSigOpCostRule_check_eq_running (cost : SigOpCost)
+/-- The summed cost is within the limit exactly when Core's running check
+from 0 passes over the transactions' costs. -/
+theorem blockSigOpCostWithinLimit_iff_running (cost : SigOpCost)
     (spentCoins : List (List Coin)) (txs : List Tx) :
-    (blockSigOpCostRule cost).check (spentCoins, txs) =
-      runningSigOpCostWithinLimit 0 (List.zipWith cost spentCoins txs) := by
-  apply Bool.eq_iff_iff.mpr
-  rw [(blockSigOpCostRule cost).check_iff,
-    runningSigOpCostWithinLimit_iff (Nat.zero_le _), Nat.zero_add]
+    BlockSigOpCostWithinLimit cost spentCoins txs ↔
+      runningSigOpCostWithinLimit 0 (List.zipWith cost spentCoins txs) = true := by
+  rw [runningSigOpCostWithinLimit_iff (Nat.zero_le _), Nat.zero_add]
   rfl
 
-/-- A block whose summed cost exceeds 80,000 fails the rule. -/
-theorem blockSigOpCostRule_check_eq_false (cost : SigOpCost) {spentCoins : List (List Coin)}
+/-- A summed cost above 80,000 is not within the limit. -/
+theorem not_blockSigOpCostWithinLimit_of_lt (cost : SigOpCost) {spentCoins : List (List Coin)}
     {txs : List Tx} (h : 80_000 < blockSigOpCost cost spentCoins txs) :
-    (blockSigOpCostRule cost).check (spentCoins, txs) = false := by
-  apply Bool.eq_false_iff.mpr
-  rw [Ne, (blockSigOpCostRule cost).check_iff]
+    ¬ BlockSigOpCostWithinLimit cost spentCoins txs := by
   change ¬ blockSigOpCost cost spentCoins txs ≤ maxBlockSigOpsCost
   unfold maxBlockSigOpsCost
   omega
