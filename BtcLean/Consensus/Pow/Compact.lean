@@ -61,6 +61,16 @@ import Mathlib.Tactic.NormNum
     its `getCompact` exponent.
   * `setCompact_getCompact_mono`: encoding and then decoding is monotone on
     numbers below `2 ^ 256`.
+  * `setCompact_getCompact_setCompact`: encoding a decoded target and
+    decoding it again gives the same target, for every compact value,
+    whatever its sign bit and overflow flag. A decoded target is a word
+    below `2 ^ 23` shifted left by whole bytes (and reduced modulo
+    `2 ^ 256`), so the bytes `getCompact` clears are already zero
+    (`setCompact_getCompact_of_dvd`).
+  * `setCompact_le_setCompact_getCompact`: a decoded target at most `x` is
+    at most the decoded encoding of `x`. This is the fact Core's
+    `PermittedDifficultyTransition` relies on when it rounds its bounds
+    through the compact encoding before comparing.
   * `compactNegative_getCompact`, `compactOverflow_getCompact`: neither flag is
     set on an encoding `getCompact` produces.
 -/
@@ -516,6 +526,82 @@ theorem setCompact_getCompact_mono {a b : Nat} (hab : a ≤ b) (hb : b < 2 ^ 256
       omega
   · rw [heq]
     exact Nat.mul_le_mul_right _ (Nat.div_le_div_right hab)
+
+/-! ## Idempotence on decoded targets -/
+
+/-- A number below `256 ^ b` has byte length at most `b`. -/
+theorem byteLength_le_of_lt_pow {t b : Nat} (h : t < 256 ^ b) : byteLength t ≤ b := by
+  rw [pow256] at h
+  have := Nat.size_le.mpr h
+  unfold byteLength
+  omega
+
+/-- A number below `2 ^ 23 * 256 ^ k` has a `getCompact` exponent of at most
+`k + 3`. -/
+theorem encodedSize_le_of_lt {v k : Nat} (h : v < 2 ^ 23 * 256 ^ k) : encodedSize v ≤ k + 3 := by
+  have hb : byteLength v ≤ k + 3 := by
+    apply byteLength_le_of_lt_pow
+    calc v < 2 ^ 23 * 256 ^ k := h
+      _ ≤ 256 ^ 3 * 256 ^ k := Nat.mul_le_mul_right _ (by norm_num)
+      _ = 256 ^ (k + 3) := by ring
+  rcases hb.lt_or_eq with hlt | heq
+  · unfold encodedSize
+    split_ifs <;> omega
+  · have hr : rawMantissa v < 2 ^ 23 := by
+      rw [rawMantissa_of_three_le (by omega), heq, show k + 3 - 3 = k by omega,
+        Nat.div_lt_iff_lt_mul (by positivity)]
+      exact h
+    unfold encodedSize
+    rw [ite_eq_right (by omega)]
+    omega
+
+/-- A number below `2 ^ 256` and below `2 ^ 23 * 256 ^ k` that is a multiple
+of `256 ^ min k 32` is unchanged by encoding and then decoding: its low bytes
+that `getCompact` clears are already zero. -/
+theorem setCompact_getCompact_of_dvd {v k : Nat} (hv : v < 2 ^ 256) (hlt : v < 2 ^ 23 * 256 ^ k)
+    (hdvd : 256 ^ min k 32 ∣ v) : setCompact (getCompact v) = v := by
+  have hs := encodedSize_le_of_lt hlt
+  have h33 := (encodedSize_le hv).1
+  rw [setCompact_getCompact hv, compactSize_getCompact hv]
+  apply Nat.div_mul_cancel
+  exact (Nat.pow_dvd_pow 256 (by omega)).trans hdvd
+
+/-- Encoding a decoded target and decoding it again gives the same target:
+`setCompact (getCompact (setCompact c)) = setCompact c` for every compact
+value `c`, whatever its sign bit and overflow flag. -/
+theorem setCompact_getCompact_setCompact (c : UInt32) :
+    setCompact (getCompact (setCompact c)) = setCompact c := by
+  have hw : compactWord c < 2 ^ 23 := by
+    unfold compactWord
+    split_ifs
+    · exact lt_of_le_of_lt (Nat.div_le_self _ _) (Nat.mod_lt _ (by norm_num))
+    · exact Nat.mod_lt _ (by norm_num)
+  have hv := setCompact_lt c
+  by_cases h : compactSize c ≤ 3
+  · have he : setCompact c = compactWord c := by simp [setCompact, h]
+    apply setCompact_getCompact_of_dvd (k := 0) hv
+    · rw [he]; simpa using hw
+    · simp
+  · have he : setCompact c = compactWord c * 256 ^ (compactSize c - 3) % 2 ^ 256 := by
+      simp [setCompact, h]
+    apply setCompact_getCompact_of_dvd (k := compactSize c - 3) hv
+    · rw [he]
+      exact lt_of_le_of_lt (Nat.mod_le _ _) (Nat.mul_lt_mul_of_pos_right hw (by positivity))
+    · rw [he]
+      have h256 : (256 : Nat) ^ min (compactSize c - 3) 32 ∣ 2 ^ 256 := by
+        rw [show (2 : Nat) ^ 256 = 256 ^ 32 by norm_num]
+        exact Nat.pow_dvd_pow 256 (min_le_right _ _)
+      rw [Nat.dvd_mod_iff h256]
+      exact Dvd.dvd.mul_left (Nat.pow_dvd_pow 256 (min_le_left _ _)) _
+
+/-- A decoded target at most `x`, for `x` below `2 ^ 256`, is at most the
+decoded encoding of `x`: rounding `x` through the compact encoding never
+drops it below a target the encoding can represent. -/
+theorem setCompact_le_setCompact_getCompact {c : UInt32} {x : Nat} (h : setCompact c ≤ x)
+    (hx : x < 2 ^ 256) : setCompact c ≤ setCompact (getCompact x) := by
+  calc setCompact c = setCompact (getCompact (setCompact c)) :=
+        (setCompact_getCompact_setCompact c).symm
+    _ ≤ setCompact (getCompact x) := setCompact_getCompact_mono h hx
 
 /-! ## Flags -/
 

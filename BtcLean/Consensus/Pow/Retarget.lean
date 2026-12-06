@@ -93,12 +93,35 @@ import BtcLean.Consensus.Pow.Params
     carry the previous header's bits; with minimum difficulty blocks the
     check accepts everything.
 
+  * `PowParams.RetargetBounded.retargetArithmeticBounded`,
+    `PowParams.mainnet_retargetArithmeticBounded`: `RetargetBounded` implies
+    the weaker `RetargetArithmeticBounded`, and mainnet satisfies it (by
+    `decide`).
+  * `PowParams.RetargetArithmeticBounded.retarget_mono`,
+    `PowParams.RetargetArithmeticBounded.retarget_mono_left`: under the
+    weaker predicate the retargeted value does not decrease as the timespan
+    grows or as the previous target grows.
+  * `PowParams.RetargetArithmeticBounded.permittedDifficultyTransition_calculateNextWorkRequired`:
+    the general theorem under the weaker predicate, which also covers the
+    no-retargeting flag without the minimum-difficulty flag.
+
   `RetargetBounded` requires the no-retargeting flag to come with the
   minimum-difficulty flag, as on regtest, Core's only network with that
-  flag. Without it, `calculateNextWorkRequired` returns the previous bits
-  unchanged, and the check passes only if decoding, encoding and decoding
-  again leaves a decoded target unchanged; that idempotence is not proved
-  here, and no Core network needs it.
+  flag. `RetargetArithmeticBounded` drops that requirement and asks only for
+  a positive target timespan when the no-retargeting flag is set. Then
+  `calculateNextWorkRequired` returns the previous bits unchanged, and the
+  check passes because a decoded target is unchanged by encoding and
+  decoding again (`Pow.setCompact_getCompact_setCompact`), so rounding the
+  bounds through the compact encoding never moves them past it
+  (`Pow.setCompact_le_setCompact_getCompact`). No Core network uses that
+  combination of flags; the theorem covers it so the predicate needs no
+  flag condition beyond the positive timespan.
+
+  The three mainnet lemmas `mainnet_retarget_mono`,
+  `mainnet_retarget_le_powLimit` and
+  `mainnet_permittedDifficultyTransition_calculateNextWorkRequired` predate
+  the general theorems and are their instances at `mainnet_retargetBounded`.
+  They are kept with their own proofs.
 -/
 
 namespace BtcLean.Consensus
@@ -430,6 +453,129 @@ theorem permittedDifficultyTransition_calculateNextWorkRequired {p : PowParams}
     simp only [calculateNextWorkRequired, hretarget, hbase, permittedDifficultyTransition, hmin,
       hheight, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq]
     exact ⟨hup, hdown⟩
+  · simp [permittedDifficultyTransition, hmin]
+
+/-! ## The no-retargeting flag without minimum difficulty blocks -/
+
+/-- The side conditions under which `calculateNextWorkRequired` always passes
+`permittedDifficultyTransition`, weaker than `RetargetBounded`: the largest
+clamped timespan fits in 32 bits, the limit times that timespan fits in 256
+bits, the limit itself fits in 256 bits, and when the no-retargeting flag is
+set either the minimum-difficulty flag is set too or the target timespan is
+positive. Every Core network has a positive target timespan. -/
+def RetargetArithmeticBounded (p : PowParams) : Prop :=
+  p.targetTimespan * 4 < 2 ^ 32 ∧ p.powLimit * (p.targetTimespan * 4) < 2 ^ 256 ∧
+    p.powLimit < 2 ^ 256 ∧
+      (p.noRetargeting = true → p.allowMinDifficultyBlocks = true ∨ 0 < p.targetTimespan)
+
+/-- Decides `RetargetArithmeticBounded` by comparing numbers and flags. -/
+instance instDecidableRetargetArithmeticBounded (p : PowParams) :
+    Decidable p.RetargetArithmeticBounded :=
+  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _))
+
+/-- Parameters satisfying `RetargetBounded` satisfy
+`RetargetArithmeticBounded`. -/
+theorem RetargetBounded.retargetArithmeticBounded {p : PowParams} (hp : p.RetargetBounded) :
+    p.RetargetArithmeticBounded :=
+  ⟨hp.1, hp.2.1, hp.2.2.1, fun h => Or.inl (hp.2.2.2 h)⟩
+
+/-- The mainnet parameters satisfy `RetargetArithmeticBounded`. -/
+theorem mainnet_retargetArithmeticBounded : mainnet.RetargetArithmeticBounded := by
+  decide
+
+/-- Under `RetargetArithmeticBounded`, for a previous target `old` at most
+the limit, the target `retarget` computes does not decrease as the timespan
+grows, up to the largest clamped timespan `targetTimespan * 4`. -/
+theorem RetargetArithmeticBounded.retarget_mono {p : PowParams} (hp : p.RetargetArithmeticBounded)
+    {old t₁ t₂ : Nat} (hold : old ≤ p.powLimit) (h : t₁ ≤ t₂) (h₂ : t₂ ≤ p.targetTimespan * 4) :
+    p.retarget old t₁ ≤ p.retarget old t₂ := by
+  obtain ⟨h32, h256, -, -⟩ := hp
+  have hmod (t : Nat) (ht : t ≤ p.targetTimespan * 4) : old * (t % 2 ^ 32) % 2 ^ 256 = old * t := by
+    rw [Nat.mod_eq_of_lt (by omega : t < 2 ^ 32)]
+    exact Nat.mod_eq_of_lt (lt_of_le_of_lt (Nat.mul_le_mul hold ht) h256)
+  unfold retarget
+  simp only [hmod t₁ (by omega), hmod t₂ h₂]
+  have := Nat.div_le_div_right (c := p.targetTimespan) (Nat.mul_le_mul_left old h)
+  split_ifs <;> omega
+
+/-- Under `RetargetArithmeticBounded`, for previous targets `old₁ ≤ old₂` at
+most the limit and a timespan of at most `targetTimespan * 4`, the target
+`retarget` computes from `old₁` is at most the one it computes from
+`old₂`. -/
+theorem RetargetArithmeticBounded.retarget_mono_left {p : PowParams}
+    (hp : p.RetargetArithmeticBounded) {old₁ old₂ t : Nat} (hold : old₁ ≤ old₂)
+    (hold₂ : old₂ ≤ p.powLimit) (ht : t ≤ p.targetTimespan * 4) :
+    p.retarget old₁ t ≤ p.retarget old₂ t := by
+  obtain ⟨h32, h256, -, -⟩ := hp
+  have hmod (old : Nat) (ho : old ≤ p.powLimit) : old * (t % 2 ^ 32) % 2 ^ 256 = old * t := by
+    rw [Nat.mod_eq_of_lt (by omega : t < 2 ^ 32)]
+    exact Nat.mod_eq_of_lt (lt_of_le_of_lt (Nat.mul_le_mul ho ht) h256)
+  unfold retarget
+  simp only [hmod old₁ (le_trans hold hold₂), hmod old₂ hold₂]
+  have := Nat.div_le_div_right (c := p.targetTimespan) (Nat.mul_le_mul_right t hold)
+  split_ifs <;> omega
+
+/-- For parameters satisfying `RetargetArithmeticBounded`, at a period
+boundary, if the previous header's target is at most the limit, and under
+BIP94 without minimum difficulty blocks the first header of the period
+carries the previous header's bits, then the bits `calculateNextWorkRequired`
+returns are a permitted transition from the previous header's bits. This
+covers the no-retargeting flag without the minimum-difficulty flag, where
+the bits are kept and the check passes because a decoded target survives
+the compact rounding of the bounds unchanged. -/
+theorem RetargetArithmeticBounded.permittedDifficultyTransition_calculateNextWorkRequired
+    {p : PowParams} (hp : p.RetargetArithmeticBounded) {height : Nat}
+    (hheight : height % p.interval = 0) {last first : BlockHeader}
+    (hold : setCompact last.bits ≤ p.powLimit)
+    (hbip94 : p.enforceBip94 = true → p.allowMinDifficultyBlocks = false →
+      first.bits = last.bits) :
+    p.permittedDifficultyTransition height last.bits (p.calculateNextWorkRequired last first) =
+      true := by
+  cases hmin : p.allowMinDifficultyBlocks
+  · have hlim := hp.2.2.1
+    cases hr : p.noRetargeting
+    · have hbase : (if p.enforceBip94 then first.bits else last.bits) = last.bits := by
+        cases hb : p.enforceBip94
+        · rfl
+        · exact hbip94 hb hmin
+      obtain ⟨hlo, hhi⟩ := p.clampedTimespan_mem last.time first.time
+      have hup := setCompact_getCompact_mono (hp.retarget_mono hold hhi le_rfl)
+        (lt_of_le_of_lt (p.retarget_le_powLimit _ _) hlim)
+      have hdown := setCompact_getCompact_mono (hp.retarget_mono hold hlo hhi)
+        (lt_of_le_of_lt (p.retarget_le_powLimit _ _) hlim)
+      simp only [calculateNextWorkRequired, hr, hbase, permittedDifficultyTransition, hmin,
+        hheight, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq]
+      exact ⟨hup, hdown⟩
+    · have hT : 0 < p.targetTimespan := by
+        rcases hp.2.2.2 hr with h | h
+        · simp [hmin] at h
+        · exact h
+      obtain ⟨h32, h256, -, -⟩ := hp
+      set old := setCompact last.bits
+      have hmod (t : Nat) (ht : t ≤ p.targetTimespan * 4) :
+          old * (t % 2 ^ 32) % 2 ^ 256 = old * t := by
+        rw [Nat.mod_eq_of_lt (by omega : t < 2 ^ 32)]
+        exact Nat.mod_eq_of_lt (lt_of_le_of_lt (Nat.mul_le_mul hold ht) h256)
+      have hlarge : old ≤ p.retarget old (p.targetTimespan * 4) := by
+        unfold retarget
+        simp only [hmod (p.targetTimespan * 4) le_rfl]
+        have : old * (p.targetTimespan * 4) / p.targetTimespan = old * 4 := by
+          rw [mul_comm p.targetTimespan 4, ← mul_assoc, Nat.mul_div_cancel _ hT]
+        split_ifs <;> omega
+      have hsmall : p.retarget old (p.targetTimespan / 4) ≤ old := by
+        unfold retarget
+        simp only [hmod (p.targetTimespan / 4) (by omega)]
+        have : old * (p.targetTimespan / 4) / p.targetTimespan ≤ old :=
+          (Nat.div_le_div_right (Nat.mul_le_mul_left old (Nat.div_le_self _ 4))).trans
+            (Nat.mul_div_cancel old hT).le
+        split_ifs <;> omega
+      have hup := setCompact_le_setCompact_getCompact hlarge
+        (lt_of_le_of_lt (p.retarget_le_powLimit _ _) hlim)
+      have hdown := le_trans (setCompact_getCompact_le
+        (lt_of_le_of_lt (p.retarget_le_powLimit _ _) hlim)) hsmall
+      simp only [calculateNextWorkRequired, hr, permittedDifficultyTransition, hmin,
+        hheight, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq]
+      exact ⟨hup, hdown⟩
   · simp [permittedDifficultyTransition, hmin]
 
 end PowParams
