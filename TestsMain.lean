@@ -9,6 +9,7 @@ import Tests.SighashJson
 import Tests.SighashRandom
 import Tests.WycheproofEcdsa
 import Tests.MainnetFold
+import Tests.SoftForkBlocks
 /-!
   # The test driver
 
@@ -42,6 +43,7 @@ def main : IO UInt32 := do
   let coreCpp ← Tests.CoreCpp.check
   let flagSubsets ← Tests.ScriptSpend.checkFamily
   let mainnetFold ← Tests.MainnetFold.check
+  let softForkBlocks ← Tests.SoftForkBlocks.check
   return if ok && sigOps && blockScripts && blockScriptsFull && stateless && sizes && boundaries
     && blockReward && sighash && sighashRandom && wycheproof && coreCpp && flagSubsets
-    && mainnetFold then 0 else 1
+    && mainnetFold && softForkBlocks then 0 else 1

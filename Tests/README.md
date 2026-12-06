@@ -526,3 +526,38 @@ transcribed from its C++ tests (`v28.0`) or built by hand:
 | hand-built | a reject case for `bad-blk-length`, `bad-cb-missing`, `bad-cb-multiple`, `bad-cb-length`, `bad-txns-vin-empty`, `bad-txns-prevout-null`, `bad-witness-nonce-size`, `bad-witness-merkle-match`, `unexpected-witness`; `GetWitnessCommitmentIndex` cases | build |
 | hand-built | weight exactly 4,000,000 and 4,000,001; stripped size exactly 1,000,000 and 1,000,001 bytes | `lake test` |
 | block 481824 fixture | the composed rule at heights 481,824 (accepted) and 481,823 (rejected), weight at most 4,000,000, size and weight printed | `lake test` |
+
+## Real blocks at the soft-fork heights
+
+`Tests/SoftForkBlocks.lean` (under `lake test`) runs
+`connectBlockVerdict PowParams.mainnet ChainParams.mainnet` on real mainnet
+blocks at the heights the mainnet fold (blocks 1 to 14,131) does not
+reach. Each block must connect, and one mutation of its state or of the
+parameters must fail with the named rule:
+
+| Block | Why | Mutation | Rule |
+| --- | --- | --- | --- |
+| 91,722, 91,812 | coinbases repeated by 91,880 and 91,842 | coinbase outpoint already in the set | `bad-txns-BIP30` |
+| 91,842, 91,880 | BIP30 exceptions, connected with the repeated coin in the set | exception list emptied | `bad-txns-BIP30` |
+| 170,060 | BIP16 script flag exception | flag exceptions emptied | `scripts` |
+| 227,930, 227,931 | last block before BIP34, BIP34 activation | coinbase outpoint already in the set | `bad-txns-BIP30` |
+| 363,725 | BIP66 activation | coinbase outpoint in the set connects; with a stand-in at 227,931 too | `bad-txns-BIP30` |
+| 388,381 | BIP65 activation | one spent coin's scriptPubKey changed | `scripts` |
+| 419,328 | CSV activation, a retarget | stand-in for the period's first header | `header` |
+| 692,261 | Taproot script flag exception | flag exceptions emptied | `scripts` |
+
+Each state holds the real headers the rules read (the eleven before the
+block, fetched by walking `prevBlockHash`; the header at the BIP34 height,
+which must hash to `BIP34Hash`; the first header of the period at a
+retarget) and the genesis header elsewhere, so its length is the block's
+height. The coin set holds only the coins the block spends, each read from
+its spent-from transaction, fetched by txid and checked against it, at
+height 0 so that it is mature and every relative lock time on it has
+passed. A partial coin set cannot show that the outpoints a block creates
+were absent from the full set before it. Block 481,824 is not run here:
+its prevouts are fetched under a separate issue.
+
+Blocks, headers and transactions are fetched on first run from
+mempool.space, then blockstream.info for anything missing, four requests
+at a time, and cached under `Tests/fixtures/`; the first run fetches about
+twelve thousand transactions, about an hour at the explorers' rate limits.

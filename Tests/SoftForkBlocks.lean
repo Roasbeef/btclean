@@ -1,0 +1,383 @@
+import Tests.BlockFixtures
+import Tests.BlockScriptsFixture
+import BtcLean.Consensus.ConnectBlock
+/-!
+  # Real blocks at the soft-fork heights through `connectBlock`
+
+  `connectBlockVerdict PowParams.mainnet ChainParams.mainnet` on real mainnet
+  blocks at the heights where a rule switches on or is excepted, each from a
+  chain state built for it. The mainnet fold of `Tests/MainnetFold.lean`
+  stops at 14,131, below every one of these heights.
+
+  Each block, why it is here, and the mutation that must fail with the
+  named rule:
+
+  * 91,722, whose coinbase 91,880 repeats, and 91,812, whose coinbase 91,842
+    repeats: the coinbase outpoint already in the set, `bad-txns-BIP30`.
+  * 91,842 and 91,880, the BIP30 exceptions (`IsBIP30Repeat`): the
+    exception list emptied, `bad-txns-BIP30`.
+  * 170,060, the BIP16 script flag exception: the flag exceptions emptied,
+    `scripts`.
+  * 227,930, the last block before BIP34, and 227,931, the BIP34 activation
+    block (`BIP34Hash`): the coinbase outpoint already in the set,
+    `bad-txns-BIP30`.
+  * 363,725, the BIP66 (DERSIG) activation block, its coinbase alone: the
+    coinbase outpoint in the set connects; with a stand-in at 227,931 as
+    well, `bad-txns-BIP30`.
+  * 388,381, the BIP65 (CHECKLOCKTIMEVERIFY) activation block: one spent
+    coin's scriptPubKey changed, `scripts`.
+  * 419,328, the CSV activation block (BIP68, BIP112, BIP113) and a
+    retarget: a stand-in for the first header of the period, `header`.
+  * 692,261, the Taproot script flag exception: the flag exceptions
+    emptied, `scripts`.
+
+  At 227,931 BIP30 is still checked: the block's parent has no ancestor at
+  the BIP34 height. At 363,725 the coinbase outpoint in the set is not
+  rejected while the real `BIP34Hash` header is at 227,931, since BIP34
+  then implies BIP30 (that case must connect); with a stand-in there it is.
+  Block 481,824 (SegWit) is not run here: its prevouts are fetched under a
+  separate issue.
+
+  ## The chain state
+
+  The rules read the previous headers only in windows: the parent (the
+  link), the eleven before the block (median time past, the BIP113 cutoff),
+  the first header of the difficulty period at a retarget height, and the
+  header at the BIP34 height (`ancestorHash?` in the BIP30 schedule). Each
+  state holds the real headers of those windows and the genesis header
+  everywhere else, as `Tests/HeaderChain.lean` does, so its length is the
+  block's height. The eleven window headers are fetched by walking back
+  `prevBlockHash` from the block and must hash to the link; the header at
+  227,931 must hash to `ChainParams.mainnet.bip34Hash`; the first header of
+  the period at 419,328 is fetched by a pinned hash, and the header rule then
+  checks the retarget it implies against the block's bits.
+
+  The coin set holds only the coins the block spends that an earlier block
+  created, each read from its spent-from transaction, fetched by txid and
+  required to hash to that txid. A coin is recorded at height 0 with the
+  spent-from transaction's coinbase flag, so it is mature and every relative
+  lock time (BIP68) on it has passed; a coin at its real height could only
+  make a lock fail, which the real block never does. At 91,842 and 91,880
+  the set also holds the unspent coinbase output that block repeats, from
+  91,812 and 91,722, the case the exception is for.
+
+  What a partial coin set cannot show: that the outpoints the block creates
+  were absent from the full set before it. BIP30 and the successor's coins
+  are checked only against the coins here. Nor does a passing verdict show
+  the spent coins were unspent on the real chain at that height; it shows
+  the block's inputs, fees, signature-operation cost, scripts and coinbase
+  amount are valid against the coins it names (coin maturity and sequence
+  locks pass trivially at height 0).
+
+  At 363,725, 388,381 and 419,328 the cases show that the block connects
+  with the newly active rule on; no mutation isolates that rule.
+
+  ## Authentication and fetching
+
+  Each block is fetched by its display hash and must decode exactly,
+  re-encode byte for byte, hash to the requested hash and satisfy its merkle
+  commitment (`blockFixtureChecksOut`); the header rule then requires
+  mainnet proof of work at the bits the window implies. Heights below
+  227,931 are not committed by the block; their hashes are pinned from an
+  explorer, and at 91,842 and 91,880 the pair is `ChainParams.mainnet`'s
+  BIP30 list. From 227,931 the passing `bad-cb-height` rule shows the
+  coinbase commits the height.
+
+  Everything is fetched on first run into the gitignored `Tests/fixtures/`
+  (blocks as `block-<hash>.bin`, headers under `headers/`, spent-from
+  transactions under `txs/`), from mempool.space and, for whatever it does
+  not serve, blockstream.info, four requests at a time with curl's backoff on
+  rate limiting and up to four rounds a minute apart; later runs read the
+  cache.
+-/
+
+namespace Tests.SoftForkBlocks
+
+open BtcLean BtcLean.Consensus BtcLean.Consensus.Pow BtcLean.Serialize
+open Tests.GoldenVectors Tests.BlockFixtures
+open Tests.BlockScriptsFixture (displayHex txPath loadTx blockSpends utxosOf mutateCoin
+  flipScriptPubKey)
+
+/-- The esplora API roots tried in order for each fetch. -/
+def sources : List String := ["https://mempool.space/api", "https://blockstream.info/api"]
+
+/-- Run `curl` on a list of (output file, URL path) pairs under one API root,
+four transfers at a time, retrying on rate limiting. -/
+def curlBatch (base : String) (targets : List (System.FilePath × String)) : IO Unit := do
+  let args := targets.foldl (fun args (file, path) =>
+    args ++ #["--output", file.toString, base ++ path]) #[]
+  discard <| IO.Process.output {
+    cmd := "curl"
+    args := #["--silent", "--fail", "--location", "--parallel", "--parallel-max", "4",
+      "--retry", "3", "--retry-delay", "5", "--max-time", "120"] ++ args
+  }
+
+/-- Fetch every (file, path) pair whose file is missing or fails `valid`, from
+each source in turn, in up to four rounds a minute apart; a file that fails
+`valid` after a source is removed before the next. Throws if any file is
+still missing at the end. -/
+def fetchAll (targets : List (System.FilePath × String)) (valid : System.FilePath → IO Bool) :
+    IO Unit := do
+  let missing (ts : List (System.FilePath × String)) := ts.filterM fun (file, _) => do
+    if ← file.pathExists then
+      if ← valid file then return false
+      IO.FS.removeFile file
+    return true
+  let mut pending ← missing targets
+  -- Up to four rounds over the sources, a minute apart, for files a
+  -- rate-limited source refused.
+  for round in List.range 4 do
+    if pending.isEmpty then break
+    if round > 0 then IO.sleep 60000
+    for base in sources do
+      if pending.isEmpty then break
+      IO.println s!"fetching {pending.length} files from {base}"
+      for (file, _) in pending do
+        if let some dir := file.parent then IO.FS.createDirAll dir
+      -- Batches of 200 keep the command line short.
+      for chunk in (List.range ((pending.length + 199) / 200)).map
+          (fun i => (pending.drop (200 * i)).take 200) do
+        curlBatch base chunk
+      pending ← missing pending
+  unless pending.isEmpty do
+    throw <| IO.userError s!"could not fetch {pending.length} files, the first \
+      {(pending.head?.map (·.2)).getD ""}"
+
+/-- Whether a cached block decodes and hashes to `hash`. -/
+def blockValid (hash : String) (file : System.FilePath) : IO Bool := do
+  let bytes ← IO.FS.readBinFile file
+  return blockFixtureChecksOut hash bytes fun b => decide b.merkleCommits
+
+/-- Fetch (or reuse) and authenticate the block with display hash `hash`. -/
+def loadBlock (hash : String) : IO Block := do
+  fetchAll [(fixturePath hash, s!"/block/{hash}/raw")] (blockValid hash)
+  let bytes ← IO.FS.readBinFile (fixturePath hash)
+  match Codec.decode (α := Block) (byteArrayToList bytes) with
+  | some (b, []) => return b
+  | _ => throw <| IO.userError s!"block {hash} does not decode"
+
+/-- Where a header is cached, as hexadecimal text, by display hash. -/
+def headerPath (hash : String) : System.FilePath :=
+  System.FilePath.mk "Tests" / "fixtures" / "headers" / s!"{hash}.hex"
+
+/-- Decode a cached header, requiring exactly 80 bytes. -/
+def readHeader (file : System.FilePath) : IO (Option BlockHeader) := do
+  let text := (← IO.FS.readFile file).trimAscii.toString
+  return match hexBytes? text >>= Codec.decode (α := BlockHeader) with
+    | some (h, []) => some h
+    | _ => none
+
+/-- Fetch (or reuse) the header with display hash `hash`, requiring that it
+hash to it. -/
+def loadHeader (hash : String) : IO BlockHeader := do
+  let valid (file : System.FilePath) : IO Bool := do
+    return (← readHeader file).any (·.hash == hashOfDisplay hash)
+  fetchAll [(headerPath hash, s!"/block/{hash}/header")] valid
+  match ← readHeader (headerPath hash) with
+  | some h => return h
+  | none => throw <| IO.userError s!"header {hash} does not decode"
+
+/-- The `count` headers before `header`, parent first, each fetched by the
+previous one's `prevBlockHash` and so linked by hash. -/
+def walkBack (header : BlockHeader) : Nat → IO (List BlockHeader)
+  | 0 => return []
+  | count + 1 => do
+    let parent ← loadHeader (displayHex header.prevBlockHash)
+    return parent :: (← walkBack parent count)
+
+/-- The previous headers of a block at `height`, tip-first: the header of
+`real` at each height it lists, the genesis header elsewhere. -/
+def previousHeaders (height : Nat) (real : List (Nat × BlockHeader)) : List BlockHeader :=
+  (List.range height).reverse.map fun k => (real.lookup k).getD ChainParams.mainnet.genesis.header
+
+/-- The state for a block at `height`: the eleven headers before it, the
+extra real headers `extra`, and the coin set `utxos`. -/
+def stateFor (height : Nat) (block : Block) (extra : List (Nat × BlockHeader)) (utxos : UtxoSet) :
+    IO ChainState := do
+  let window ← walkBack block.header 11
+  let real := (window.zipIdx.map fun (h, i) => (height - 1 - i, h)) ++ extra
+  return ⟨previousHeaders height real, utxos⟩
+
+/-- Fetch (or reuse) the transactions with the listed display txids. Each
+must decode and hash to its txid. -/
+def fetchTxs (txids : List String) : IO Unit :=
+  fetchAll (txids.map fun txid => (txPath txid, s!"/tx/{txid}/raw")) fun file => do
+    let txid := (file.fileStem.getD "")
+    try
+      discard <| loadTx txid
+      return true
+    catch _ =>
+      return false
+
+/-- The set of the coins the block spends from earlier blocks. -/
+def spentCoins (block : Block) : IO UtxoSet := do
+  let own := block.txs.val.map Tx.txid
+  let spentFromIds := ((blockSpends block).map (·.txid)).dedup.filter (!own.contains ·)
+  let txids := spentFromIds.map displayHex
+  fetchTxs txids
+  let spentFrom ← txids.mapM loadTx
+  match utxosOf own block (spentFromIds.zip spentFrom) with
+  | .ok utxos => return utxos
+  | .error e => throw <| IO.userError e
+
+/-- The first output of a block's coinbase as a coin at its outpoint. -/
+def coinbaseCoin (block : Block) (height : Nat) : Option (OutPoint × Coin) := do
+  let coinbase ← block.txs.val.head?
+  let output ← coinbase.body.outputs.val.head?
+  return (⟨coinbase.txid, 0⟩, ⟨output, ⟨height, true⟩⟩)
+
+/-- The set with the block's own first coinbase output already in it. -/
+def withCoinbaseCoin (utxos : UtxoSet) (block : Block) (height : Nat) : UtxoSet :=
+  match coinbaseCoin block height with
+  | some (o, coin) => utxos.insert o coin
+  | none => utxos
+
+/-- Mainnet with the script flag exceptions removed. -/
+def withoutFlagExceptions : ChainParams :=
+  { ChainParams.mainnet with
+    scriptFlags := { ScriptFlagParams.mainnet with exceptions := [] } }
+
+/-- Mainnet with the BIP30 exceptions removed. -/
+def withoutBip30Repeats : ChainParams :=
+  { ChainParams.mainnet with bip30Repeats := [] }
+
+/-- The verdict's text: `connects` or the failed rule. -/
+def verdictText : Except String ChainState → String
+  | .ok _ => "connects"
+  | .error rule => rule
+
+/-- Connect `block` onto `state` under mainnet, which must succeed, then run
+each case (description, parameters, state, expected verdict text) and
+compare. Returns `true` when every verdict is the expected one. -/
+def runCase (height : Nat) (block : Block) (state : ChainState)
+    (cases : List (String × ChainParams × ChainState × String)) : IO Bool := do
+  let t0 ← IO.monoMsNow
+  let verdict := connectBlockVerdict PowParams.mainnet ChainParams.mainnet state block
+  let text ← IO.lazyPure fun _ => verdictText verdict
+  let t1 ← IO.monoMsNow
+  let inputs := (blockSpends block).length
+  IO.println s!"block {height}: {block.txs.val.length} transactions, {inputs} inputs, \
+    {state.utxos.keys.card} coins in the set: {text} ({t1 - t0} ms)"
+  let mut ok := text == "connects"
+  for (name, params, mutated, expected) in cases do
+    let got ← IO.lazyPure fun _ => verdictText (connectBlockVerdict PowParams.mainnet params
+      mutated block)
+    let pass := got == expected
+    IO.println s!"  {name}: {got}{if pass then "" else s!" (expected {expected})"}"
+    ok := ok && pass
+  return ok
+
+/-- A case whose block fails to load or whose state cannot be built reports
+the error and fails. -/
+def guarded (height : Nat) (run : IO Bool) : IO Bool := do
+  try run catch e =>
+    IO.eprintln s!"block {height}: {e}"
+    return false
+
+/-- The coinbase-outpoint case shared by the blocks where BIP30 is checked. -/
+def coinbaseOutpointCase (height : Nat) (block : Block) (state : ChainState) :
+    String × ChainParams × ChainState × String :=
+  ("the coinbase outpoint already in the set", ChainParams.mainnet,
+    { state with utxos := withCoinbaseCoin state.utxos block height }, "bad-txns-BIP30")
+
+/-- The header at the BIP34 height, authenticated by `bip34Hash`. -/
+def bip34Header : IO (Nat × BlockHeader) := do
+  let p := ChainParams.mainnet
+  return (p.bip34Height, ← loadHeader (displayHex p.bip34Hash))
+
+/-- A block where BIP30 is checked, with the coinbase-outpoint mutation. -/
+def bip30Checked (height : Nat) (hash : String) : IO Bool := guarded height do
+  let block ← loadBlock hash
+  let state ← stateFor height block [] (← spentCoins block)
+  runCase height block state [coinbaseOutpointCase height block state]
+
+/-- A BIP30 exception block, connected with the unspent coinbase output it
+repeats (from block `earlier` at `earlierHeight`) in the set; with the
+exception list emptied it fails BIP30. -/
+def bip30Repeat (height : Nat) (hash : String) (earlierHeight : Nat) (earlierHash : String) :
+    IO Bool := guarded height do
+  let block ← loadBlock hash
+  let earlier ← loadBlock earlierHash
+  let some (o, coin) := coinbaseCoin earlier earlierHeight
+    | throw <| IO.userError "no coinbase"
+  unless (coinbaseCoin block height).map (·.1) == some o do
+    throw <| IO.userError s!"the coinbase does not repeat block {earlierHeight}'s"
+  let state ← stateFor height block [] ((← spentCoins block).insert o coin)
+  runCase height block state
+    [("the BIP30 exception list emptied", withoutBip30Repeats, state, "bad-txns-BIP30")]
+
+/-- A script flag exception block; with the exceptions emptied it fails
+`scripts`. -/
+def flagException (height : Nat) (hash : String) (afterBip34 : Bool) : IO Bool :=
+    guarded height do
+  let block ← loadBlock hash
+  let extra ← if afterBip34 then bip34Header.map ([·]) else pure []
+  let state ← stateFor height block extra (← spentCoins block)
+  runCase height block state
+    [("the script flag exceptions emptied", withoutFlagExceptions, state, "scripts")]
+
+/-- Block 363,725, its coinbase alone: with its coinbase outpoint in the set
+it still connects, BIP30 being implied by BIP34 on this chain, and with a
+stand-in for the header at 227,931 it fails BIP30. -/
+def block363725 : IO Bool := guarded 363725 do
+  let block ← loadBlock "00000000000000000379eaa19dce8c9b722d46ae6a57c2f1a988119488b50931"
+  let bip34 ← bip34Header
+  let state ← stateFor 363725 block [bip34] (← spentCoins block)
+  let withCoin := { state with utxos := withCoinbaseCoin state.utxos block 363725 }
+  let standIn ← stateFor 363725 block [] withCoin.utxos
+  runCase 363725 block state
+    [("the coinbase outpoint already in the set", ChainParams.mainnet, withCoin, "connects"),
+     ("that, and a stand-in for the header at 227,931", ChainParams.mainnet, standIn,
+       "bad-txns-BIP30")]
+
+/-- Block 388,381; with one spent coin's scriptPubKey changed it fails
+`scripts`. -/
+def block388381 : IO Bool := guarded 388381 do
+  let block ← loadBlock "000000000000000004c2b624ed5d7756c508d90fd0da2c7c679febfa6c4735f0"
+  let state ← stateFor 388381 block [← bip34Header] (← spentCoins block)
+  let some o := (blockSpends block).find? fun o => (state.utxos.lookup o).isSome
+    | throw <| IO.userError "no spent coin"
+  runCase 388381 block state
+    [("one spent coin's scriptPubKey changed", ChainParams.mainnet,
+      { state with utxos := mutateCoin state.utxos o flipScriptPubKey }, "scripts")]
+
+/-- Block 419,328, at a retarget; with a stand-in for the first header of the
+period (417,312) it fails `header`. -/
+def block419328 : IO Bool := guarded 419328 do
+  let block ← loadBlock "000000000000000004a1b34462cb8aeebd5799177f7a29cf28f2d1961716b5b5"
+  let first ← loadHeader "0000000000000000047b023f02222a66865484f6e990af65061f0b3cc1ed319f"
+  let bip34 ← bip34Header
+  let utxos ← spentCoins block
+  let state ← stateFor 419328 block [bip34, (417312, first)] utxos
+  let standIn ← stateFor 419328 block [bip34] utxos
+  runCase 419328 block state
+    [("a stand-in for the period's first header", ChainParams.mainnet, standIn, "header")]
+
+/-- Run every block; returns `true` when all connect and every mutation fails
+with its rule. -/
+def check : IO Bool := do
+  let p := ChainParams.mainnet
+  let hash91842 := displayHex ((p.bip30Repeats.lookup 91842).getD 0)
+  let hash91880 := displayHex ((p.bip30Repeats.lookup 91880).getD 0)
+  let hash91722 := "00000000000271a2dc26e7667f8419f2e15416dc6955e5a6c6cdf3f2574dd08e"
+  let hash91812 := "00000000000af0aed4792b1acee3d966af36cf5def14935db8de83d6f9306f2f"
+  let flagHashes := p.scriptFlags.exceptions.map (displayHex ·.1)
+  let t0 ← IO.monoMsNow
+  let results ← [
+    bip30Checked 91722 hash91722,
+    bip30Checked 91812 hash91812,
+    bip30Repeat 91842 hash91842 91812 hash91812,
+    bip30Repeat 91880 hash91880 91722 hash91722,
+    flagException 170060 (flagHashes.getD 0 "") false,
+    bip30Checked 227930 "0000000000000251b3834c8d5b9c041bfaa0fedb93c0f16099d0072ed6b629d6",
+    bip30Checked 227931 (displayHex p.bip34Hash),
+    block363725,
+    block388381,
+    block419328,
+    flagException 692261 (flagHashes.getD 1 "") true].mapM id
+  let t1 ← IO.monoMsNow
+  let ok := results.all id
+  IO.println s!"soft-fork blocks: {results.count true} of {results.length} pass ({t1 - t0} ms)"
+  return ok
+
+end Tests.SoftForkBlocks
