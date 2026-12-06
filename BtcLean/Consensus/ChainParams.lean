@@ -8,9 +8,10 @@ import BtcLean.Consensus.Activation.ScriptFlags
   `ChainParams` collects the consensus parameters that block acceptance reads
   and that no other module owns: the genesis block, the BIP34 activation
   height and hash, the subsidy halving interval, the two BIP30 exception
-  blocks, the height from which BIP30 is checked again, and the script flag
-  parameters of `ScriptFlagParams`, held as one field so their heights are
-  stated once. Proof-of-work parameters (`powLimit`, the target timespan and
+  blocks, the height from which BIP30 is checked again, the script flag
+  parameters of `ScriptFlagParams`, held as one field so their heights
+  are stated once, and the signet challenge, which only a signet
+  carries. Proof-of-work parameters (`powLimit`, the target timespan and
   spacing) are not here; they belong to the proof-of-work layer.
 
   `ChainParams.mainnet` holds Bitcoin Core v28.0's mainnet values:
@@ -38,6 +39,9 @@ import BtcLean.Consensus.Activation.ScriptFlags
     (`validation.cpp:2533`), the same on every chain; it is a field here so
     the rule that reads it takes all its numbers from one record.
   * `scriptFlags` is `ScriptFlagParams.mainnet`.
+  * `signetChallenge` is `none`: mainnet is not a signet, so Core's
+    `CheckSignetBlockSolution` does not run (`consensus.signet_blocks` is
+    false, `chainparams.cpp:85-86`).
 
   Hashes are stored in wire order, the reverse of their display hex. The two
   genesis theorems are checked by the kernel evaluating double SHA-256
@@ -79,6 +83,10 @@ structure ChainParams where
   /-- The parameters `GetBlockScriptFlags` reads: the buried script
   deployment heights and the script flag exceptions. -/
   scriptFlags : ScriptFlagParams
+  /-- The signet challenge script (`signet_challenge`), present exactly on a
+  signet (`signet_blocks`); `none` on every other network, where the signet
+  block-solution check does not run. -/
+  signetChallenge : Option Script := none
 
 namespace ChainParams
 

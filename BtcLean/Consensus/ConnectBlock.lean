@@ -1,5 +1,6 @@
 import BtcLean.Consensus.ChainState
 import BtcLean.Consensus.HeaderChain.Rule
+import BtcLean.Consensus.SignetSolution
 import BtcLean.Consensus.BlockCheck
 import BtcLean.Consensus.CoinbaseHeight
 import BtcLean.Consensus.BlockFinality
@@ -102,7 +103,7 @@ import BtcLean.Script.Spend.Unspendable
   | 9 | `time-too-new` | not covered: reads the node clock (`futureTimeRule` exists separately) |
   | 10 | `bad-version` | `header` (`versionRule`) |
   | 11 | `too-little-chainwork` | not covered: local anti-DoS |
-  | 12 | `bad-signet-blksig` | not covered: signet only |
+  | 12 | `bad-signet-blksig` | `signet` (`signetSolutionRule`; holds for every block off signet) |
   | 13 | `bad-txnmrklroot` | `stateless` (`MerkleChecked`) |
   | 14 | `bad-txns-duplicate` | `stateless` (`MerkleChecked`, Core's mutation flag) |
   | 15 | `bad-blk-length` | `stateless` |
@@ -342,6 +343,10 @@ structure BlockConnects (pow : PowParams) (params : ChainParams) (s : ChainState
   holds, and `ContextualCheckBlockHeader` holds (`bad-diffbits`,
   `time-too-old`, `time-timewarp-attack` under BIP94, `bad-version`). -/
   header : (headerParams pow params).headerRule.Holds (s.headers, b.header)
+  /-- `bad-signet-blksig`: on a signet, the block carries a solution to the
+  challenge (`CheckSignetBlockSolution`); without a challenge in the
+  parameters, as on every other network, this holds for every block. -/
+  signet : (signetSolutionRule params).Holds b
   /-- `CheckBlock` without the header (merkle root and mutation, length,
   coinbase position, `CheckTransaction`, legacy signature operations) and
   the witness and weight checks of `ContextualCheckBlock`. -/
@@ -387,6 +392,7 @@ def blockConnectsRules (pow : PowParams) (params : ChainParams) :
     List (String × Rule ConnectInput) :=
   [("header", Rule.onBlock (headerParams pow params).headerRule
       fun input => (input.1.headers, input.2.header)),
+    ("bad-signet-blksig", Rule.onBlock (signetSolutionRule params) fun input => input.2),
     ("stateless", Rule.onBlock (blockStatelessRule params.scriptFlags.segwitHeight)
       fun input => (input.1.height, input.2)),
     ("bad-cb-height", Rule.onBlock (coinbaseHeightRule params)
@@ -422,10 +428,10 @@ theorem blockConnectsRule_holds_iff (pow : PowParams) (params : ChainParams) (s 
   simp only [blockConnectsRule, Rule.all, blockConnectsRules, List.map_cons, List.map_nil,
     List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
   constructor
-  · rintro ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
-    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
-  · rintro ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
-    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+  · rintro ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
+  · rintro ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
 
 /-- Whether a block connects onto a state is decidable. -/
 instance instDecidableBlockConnects (pow : PowParams) (params : ChainParams) (s : ChainState)

@@ -22,13 +22,13 @@ import BtcLean.Consensus.Pow.Retarget
   * BIP30: the exception list and limit are mainnet's, because Core's
     `IsBIP30Repeat` and `BIP34_IMPLIES_BIP30_LIMIT` read no chain parameter
     (`validation.cpp:2533, 6304-6308`).
-  * `ChainParams.signetChallenge` holds the default challenge script
-    (`chainparams.cpp:415`), a 1-of-2 bare multisig. It is not a field of
-    `ChainParams`: the tree does not yet state Core's signet block-solution
-    check (`CheckSignetBlockSolution`, `src/signet.cpp:124-151`, called from
-    `CheckBlock` at `validation.cpp:4012-4014` with `bad-signet-blksig`).
-    That check is the one consensus rule of this network the tree's block
-    rule does not contain; see `BtcLean/Consensus/Networks/README.md`.
+  * The challenge (`chainparams.cpp:415, 452-453`): `signetChallenge` is
+    `some` of the default challenge script `defaultSignetChallenge`, a
+    1-of-2 bare multisig, so the signet block-solution rule
+    `signetSolutionRule` (`Consensus/SignetSolution.lean`, Core's
+    `CheckSignetBlockSolution`, called from `CheckBlock` with
+    `bad-signet-blksig`) is a conjunct of `BlockConnects` with these
+    parameters.
 
   Checked claims:
   * `ChainParams.signetGenesis_hash`: the header of `signetGenesis` hashes
@@ -91,7 +91,7 @@ namespace ChainParams
 
 /-- The default signet challenge, `51 21 <key> 21 <key> 52 ae`, a 1-of-2 bare
 multisig (`chainparams.cpp:415`). -/
-def signetChallenge : List UInt8 :=
+def defaultSignetChallenge : List UInt8 :=
   [0x51, 0x21, 0x03, 0xad, 0x5e, 0x0e, 0xda, 0xd1, 0x8c, 0xb1, 0xf0, 0xfc, 0x0d, 0x28, 0xa3,
     0xd4, 0xf1, 0xf3, 0xe4, 0x45, 0x64, 0x03, 0x37, 0x48, 0x9a, 0xbb, 0x10, 0x40, 0x4f, 0x2d,
     0x1e, 0x08, 0x6b, 0xe4, 0x30, 0x21, 0x03, 0x59, 0xef, 0x50, 0x21, 0x96, 0x4f, 0xe2, 0x2d,
@@ -132,10 +132,10 @@ theorem signetGenesis_merkleRoot :
   mainnetGenesis_merkleRoot
 
 /-- Bitcoin Core v28.0's default signet parameters (`SigNetParams`,
-`kernel/chainparams.cpp:454-460, 490`). The BIP30 exception list and limit
+`kernel/chainparams.cpp:452-460, 490`). The BIP30 exception list and limit
 are mainnet's, because Core's `IsBIP30Repeat` and
 `BIP34_IMPLIES_BIP30_LIMIT` are the same on every network
-(`validation.cpp:2533, 6304-6308`). -/
+(`validation.cpp:2533, 6304-6308`). The challenge is the default one. -/
 def signet : ChainParams where
   genesis := signetGenesis
   subsidyHalvingInterval := 210000
@@ -144,6 +144,7 @@ def signet : ChainParams where
   bip30Repeats := mainnet.bip30Repeats
   bip34ImpliesBip30Limit := mainnet.bip34ImpliesBip30Limit
   scriptFlags := ScriptFlagParams.signet
+  signetChallenge := some ⟨⟨defaultSignetChallenge, by decide⟩⟩
 
 end ChainParams
 

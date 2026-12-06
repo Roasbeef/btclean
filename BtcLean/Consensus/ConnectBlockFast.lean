@@ -171,7 +171,8 @@ theorem blockConnectsRules_check_congr (pow : PowParams) (params : ChainParams)
   change rule.2.check (_, b, u.blockSpentCoinsCore? headers.length b.txs.val) =
     rule.2.check (_, b, v.blockSpentCoinsCore? headers.length b.txs.val)
   rw [hcoins]
-  rcases hrule with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hrule with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · rfl
   · rfl
   · rfl
   · rfl

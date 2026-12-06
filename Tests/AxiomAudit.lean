@@ -1719,6 +1719,14 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.validHeaderChainBip94_iff_of_not_bip94
 #assert_axioms BtcLean.Consensus.mainnet_validHeaderChainBip94_iff
 
+#assert_axioms BtcLean.Consensus.checkSignetBlockSolution
+#assert_axioms BtcLean.Consensus.checkSignetBlockSolution_of_hash_eq_genesis
+#assert_axioms BtcLean.Consensus.signetBlockData_length
+#assert_axioms BtcLean.Consensus.signetToSign_inputs_ne_nil
+#assert_axioms BtcLean.Consensus.signetSolutionRule_holds_of_none
+#assert_axioms BtcLean.Consensus.signetSolutionRule_holds_iff
+#assert_axioms BtcLean.Consensus.mainnet_signetSolutionRule_holds
+
 #assert_axioms BtcLean.Consensus.ThresholdChecker.stateFor_of_alwaysActive
 #assert_axioms BtcLean.Consensus.ThresholdChecker.stateFor_of_neverActive
 #assert_axioms BtcLean.Consensus.ThresholdChecker.stateFor_nil
