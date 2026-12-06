@@ -431,6 +431,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Secp256k1.Point.exists_smul_generator_eq
 #assert_axioms BtcLean.Secp256k1.Ecdsa.natCast_scalarInv
 #assert_axioms BtcLean.Secp256k1.Ecdsa.mul_scalarInv
+#assert_axioms BtcLean.Secp256k1.Ecdsa.verify_eq_true_of_mul_eq
+#assert_axioms BtcLean.Secp256k1.Ecdsa.sign_lt
+#assert_axioms BtcLean.Secp256k1.Ecdsa.verify_sign
+#assert_axioms BtcLean.Secp256k1.Ecdsa.verify_sign_sub
+#assert_axioms BtcLean.Secp256k1.Ecdsa.verifyLowS_sign
+#assert_axioms BtcLean.Secp256k1.Ecdsa.verifyEncoded_sign
+#assert_axioms BtcLean.Secp256k1.Field.eq_or_eq_neg_of_mul_self
+#assert_axioms BtcLean.Secp256k1.liftX_of_onCurve
+#assert_axioms BtcLean.Secp256k1.Schnorr.smul_evenScalar
+#assert_axioms BtcLean.Secp256k1.Schnorr.verify_signWithNonce
+#assert_axioms BtcLean.Secp256k1.Schnorr.verify_sign
 #assert_axioms BtcLean.Secp256k1.natOfBytes_bytesOfNat
 #assert_axioms BtcLean.Secp256k1.Point.generator_onCurve
 #assert_axioms BtcLean.Secp256k1.Point.neg_onCurve

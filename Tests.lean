@@ -22,6 +22,7 @@ import Tests.SighashRandom
 import Tests.WycheproofEcdsa
 import Tests.Taproot
 import Tests.Ecdsa
+import Tests.SignVerify
 import Tests.ScriptInterpreter
 import Tests.ScriptSpend
 import Tests.ScriptSpendQueries
