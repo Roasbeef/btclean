@@ -1,4 +1,5 @@
 import BtcLean.Consensus.BlockUnspendable
+import BtcLean.Consensus.BlockCoreViewFast
 import BtcLean.Consensus.ChainParams
 import BtcLean.Consensus.Pow.Work
 /-!

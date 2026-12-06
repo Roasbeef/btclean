@@ -186,3 +186,4 @@ import BtcLean.Consensus.BlockFreshOutpoints
 import BtcLean.Consensus.ValidChain
 import BtcLean.Consensus.ChainFreshOutpoints
 import BtcLean.Consensus.ConnectBlockFast
+import BtcLean.Consensus.BlockCoreViewFast

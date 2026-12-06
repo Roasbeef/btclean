@@ -1266,6 +1266,20 @@ Checked claims:
 blocks of its fixture in about 23 seconds; folding `connectBlockVerdict`
 directly took about 5 minutes 20 seconds.
 
+Inside one block the rules still thread a `Finmap` through the transactions,
+which took tens of seconds for a block of a few thousand transactions.
+`BlockCoreViewFast.lean` runs Core's coin lists, input checks and fold over a
+`CoinMap` instead, and its `csimp` lemmas make compiled code use those forms;
+`TxBody.creates` is also replaced by a form that computes the txid once.
+
+- `UtxoSet.blockSpentCoinsCore?_eq_fast`, `UtxoSet.checkBlockInputsCore_eq_fast`,
+  `UtxoSet.applyTxsCore_eq_fast`, `blockInputsCoreRule_eq_fast`,
+  `TxBody.creates_eq_createsFast`: each specification function equals the
+  form compiled code runs.
+- `CoinMap.toUtxoSet_applyCore`, `CoinMap.toUtxoSet_ofEntries`: Core's action
+  on the map and the map built from a `Finmap`'s entries abstract to the
+  specification's.
+
 Why it matters: the mainnet fold is the test that every rule agrees with the
 chain Core accepted. At linear cost per block it runs on every `lake test`
 and can grow to more blocks.

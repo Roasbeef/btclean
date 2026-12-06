@@ -101,50 +101,6 @@ theorem UtxoSet.lookup_applyTxsCore_of_notMem {height : Nat} {o : OutPoint} :
     exact lookup_applyCore_of_notMem (fun hmem => h (mem_txsCoinKeys_of_mem_spends hmem))
       fun hmem => h (mem_txsCoinKeys_of_mem_creates hmem)
 
-/-- A transaction's spent coins are the same in two sets that agree at the
-outpoints it spends. -/
-theorem Tx.spentCoins?_congr {tx : Tx} {u v : UtxoSet}
-    (h : ∀ o ∈ tx.body.spends, u.lookup o = v.lookup o) :
-    tx.spentCoins? u = tx.spentCoins? v := by
-  unfold Tx.spentCoins?
-  generalize tx.body.spends = outpoints at h
-  induction outpoints with
-  | nil => rfl
-  | cons o os ih =>
-    simp only [List.mapM_cons, h o List.mem_cons_self,
-      ih fun o' ho' => h o' (List.mem_cons_of_mem _ ho')]
-
-/-- The coins `ConnectBlock` looks up for a transaction are the same in two
-sets that agree at the outpoints it spends. -/
-theorem Tx.inputCoins?_congr {tx : Tx} {u v : UtxoSet}
-    (h : ∀ o ∈ tx.body.spends, u.lookup o = v.lookup o) :
-    tx.inputCoins? u = tx.inputCoins? v := by
-  unfold Tx.inputCoins?
-  rw [Tx.spentCoins?_congr h]
-
-/-- Two predicates that agree on the members of a list agree on whether all
-of them hold. -/
-private theorem all_congr_of_mem {l : List OutPoint} {p q : OutPoint → Bool}
-    (h : ∀ a ∈ l, p a = q a) : l.all p = l.all q :=
-  Bool.eq_iff_iff.mpr (by
-    simp only [List.all_eq_true]
-    exact forall₂_congr fun a ha => by rw [h a ha])
-
-/-- The five `CheckTxInputs` checks of a transaction give the same answer on
-two sets that agree at the outpoints it spends. -/
-theorem Tx.checkInputs_congr {tx : Tx} {u v : UtxoSet} (height : Nat)
-    (h : ∀ o ∈ tx.body.spends, u.lookup o = v.lookup o) :
-    tx.checkInputs u height = tx.checkInputs v height := by
-  have hvalues : tx.body.spends.map u.valueAt = tx.body.spends.map v.valueAt :=
-    List.map_congr_left fun o ho => by rw [UtxoSet.valueAt, UtxoSet.valueAt, h o ho]
-  have hpresent := all_congr_of_mem (p := fun o => (u.lookup o).isSome)
-    (q := fun o => (v.lookup o).isSome) fun o ho => by rw [h o ho]
-  have hmature := all_congr_of_mem
-    (p := fun o => ((u.lookup o).map (·.isMature height)).getD true)
-    (q := fun o => ((v.lookup o).map (·.isMature height)).getD true) fun o ho => by rw [h o ho]
-  unfold Tx.checkInputs
-  rw [hvalues, hpresent, hmature]
-
 /-- Core's coin lists of a list of transactions are the same on two sets that
 agree at the outpoints the transactions spend and create. -/
 theorem UtxoSet.blockSpentCoinsCore?_congr {height : Nat} :

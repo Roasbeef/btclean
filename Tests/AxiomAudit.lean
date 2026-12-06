@@ -1540,6 +1540,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Secp256k1.JacobianPoint.reduced_smul
 #assert_axioms BtcLean.Secp256k1.JacobianPoint.toAffine_smul
 #assert_axioms BtcLean.Secp256k1.Point.smul_eq_smulFast
+#assert_axioms BtcLean.TxBody.creates_eq_createsFast
+#assert_axioms BtcLean.CoinMap.toUtxoSet_applyCore
+#assert_axioms BtcLean.CoinMap.toUtxoSet_ofEntries
+#assert_axioms BtcLean.UtxoSet.blockSpentCoinsCore?_eq_fast
+#assert_axioms BtcLean.UtxoSet.checkBlockInputsCore_eq_fast
+#assert_axioms BtcLean.UtxoSet.applyTxsCore_eq_fast
+#assert_axioms BtcLean.Consensus.blockInputsCoreRule_eq_fast
 
 /-! ## Consensus: repeated txids (issue 27) -/
 
