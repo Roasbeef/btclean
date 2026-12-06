@@ -204,3 +204,4 @@ import BtcLean.Consensus.VersionBits.ThresholdChecker
 import BtcLean.Consensus.VersionBits.Deployment
 import BtcLean.Consensus.VersionBits.Params
 import BtcLean.Consensus.CoinbaseMaturityRepeats
+import BtcLean.Consensus.InputMoneyRange

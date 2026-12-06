@@ -27,8 +27,11 @@ import BtcLean.Consensus.ScriptCheck
   v28.0, `tx_verify.cpp` lines
   184–200](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L184-L200)). The
   supply bound on reachable states now exists
-  (`ValidChain.totalValue_mainnet_lt_maxMoney`, `Consensus/ValidChain.lean`);
-  proving these checks redundant with it is still open.
+  (`ValidChain.totalValue_mainnet_lt_maxMoney`, `Consensus/ValidChain.lean`),
+  and `Consensus/InputMoneyRange.lean` proves with it that on the running
+  views of a valid mainnet chain the block-level form of these checks
+  (`Tx.InputsValid`) is implied by the other premises and distinct inputs
+  (`ValidChain.inputsValid_iff_mainnet`). The checks here are unchanged.
 
   BIP68 relative lock times are not part of this transaction-level rule:
   they need the heights of the spent coins and the median time past of

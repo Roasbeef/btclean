@@ -1718,4 +1718,15 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.ValidChain.coreFresh_mainnet_of_preBip34DataMaturity
 #assert_axioms BtcLean.Consensus.ValidChain.fresh_mainnet_of_preBip34DataMaturity
 
+#assert_axioms BtcLean.UtxoSet.matureValue_le_totalValue
+#assert_axioms BtcLean.UtxoSet.spentValue_le_matureValue
+#assert_axioms BtcLean.UtxoSet.matureValue_applyCore_le_of_coinbase
+#assert_axioms BtcLean.UtxoSet.matureValue_applyCore_le_of_inputsValid
+#assert_axioms BtcLean.Consensus.BlockConnects.matureValue_applyTxsCore_take_le
+#assert_axioms BtcLean.Consensus.ValidChain.spentValue_lt_maxMoney_mainnet
+#assert_axioms BtcLean.Consensus.ValidChain.inputsValid_iff_mainnet
+#assert_axioms BtcLean.UtxoSet.matureValue_applyCore_le_of_cover
+#assert_axioms BtcLean.UtxoSet.matureValue_applyTxsCore_take_le
+#assert_axioms BtcLean.Consensus.ValidChain.blockInputsValidCore_iff_mainnet
+
 end Tests.AxiomAudit

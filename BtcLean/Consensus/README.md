@@ -191,8 +191,10 @@ coin. Input value and fee retain Core's explicit `MoneyRange` checks over
 arbitrary UTXO sets ([Bitcoin Core v28.0, `tx_verify.cpp` lines
 184–200](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L184-L200));
 the supply bound on reachable states now exists
-(`ValidChain.totalValue_mainnet_lt_maxMoney`), and proving these checks
-redundant with it is still open. The no-overwrite rule is BIP30's content in current-state
+(`ValidChain.totalValue_mainnet_lt_maxMoney`), and on the running views of
+a valid mainnet chain the block-level form of these checks is implied by the
+other premises (`ValidChain.inputsValid_iff_mainnet`, see "The input
+`MoneyRange` checks on a reachable state" below). The no-overwrite rule is BIP30's content in current-state
 vocabulary — recreating a fully-spent outpoint stays legal; the two 2010
 duplicate-coinbase blocks and Core's post-BIP34 skip of the scan are activation
 history ([Bitcoin Core v28.0, `validation.cpp` lines
@@ -1032,6 +1034,64 @@ while the input value is within `maxMoney`.
 Why it matters: the composed block rule needs the input checks as a fold
 against the running set, separate from the premises that belong to other
 block-level rules.
+
+## The input `MoneyRange` checks on a reachable state
+
+`InputMoneyRange.lean` proves that on a valid mainnet chain the two input
+`MoneyRange` premises of `Tx.InputsValid`, `input_values_bounded`
+(`bad-txns-inputvalues-outofrange`) and `fee_bounded`
+(`bad-txns-fee-outofrange`), cannot fail at any position of any block for a
+transaction with distinct inputs: they follow from the inputs being present
+and mature and covering the outputs. The checks themselves are unchanged.
+
+The bound is not on the running view's total value, which can exceed
+`maxMoney`: the coinbase may claim the fees of later transactions while the
+coins paying them are still in the view. It is on `UtxoSet.matureValue`,
+the value of the view's coins that are mature at the block's height. The
+coinbase's own outputs are not mature there, a transaction that passes the
+input checks removes mature coins worth its input value and adds at most its
+output value, so the measure never grows inside a block, and before the
+block it is at most the set's total value, below `maxMoney` on mainnet. A
+transaction can only spend mature coins, so its input value is below
+`maxMoney`, and its fee, at most its input value, is too.
+
+The output-side checks of `CheckTransaction` (`bad-txns-vout-toolarge`,
+`bad-txns-txouttotal-toolarge`) are not redundant and are not touched, nor
+is the block's accumulated fee check.
+
+Checked claims:
+
+- `UtxoSet.matureValue_le_totalValue`: the mature coins of a set are worth
+  at most its total value.
+- `UtxoSet.spentValue_le_matureValue`: coins at distinct outpoints, mature
+  where present, are worth at most the mature value.
+- `UtxoSet.matureValue_applyCore_le_of_coinbase`,
+  `UtxoSet.matureValue_applyCore_le_of_inputsValid`: Core's action of a
+  coinbase-shaped transaction, or of one with distinct inputs that passes
+  the input checks, does not raise the mature value at that height.
+- `BlockConnects.matureValue_applyTxsCore_take_le`: in a block that
+  connects, the running view's mature value at every position is at most
+  the total value of the set before the block.
+- `ValidChain.spentValue_lt_maxMoney_mainnet`: on a valid mainnet chain, a
+  transaction with distinct inputs mature at the block's height spends less
+  than `maxMoney` in total and in each input, at every position.
+- `ValidChain.inputsValid_iff_mainnet`: there, `Tx.InputsValid` holds exactly
+  when the inputs are present, mature and cover the outputs.
+- `UtxoSet.matureValue_applyCore_le_of_cover`,
+  `UtxoSet.matureValue_applyTxsCore_take_le`: the step and fold bounds with
+  only the presence-free premises (distinct, mature inputs covering the
+  outputs) assumed.
+- `ValidChain.blockInputsValidCore_iff_mainnet`: on a valid mainnet chain,
+  for any block whose non-coinbase transactions have distinct inputs (a
+  `CheckTransaction` rule), the block's input checks from the chain's final
+  state hold exactly when they hold with the two `MoneyRange` premises
+  dropped. The block need not connect otherwise.
+
+Why it matters: the fork-choice stack's block rule keeps Core's checks as
+written, and this says which of them carry weight on the chains it ranks.
+The input-side `MoneyRange` checks never reject a block of a valid mainnet
+chain that the other input checks accept, so a proof about such chains can
+drop them.
 
 ## Core's block fold without unspendable outputs
 
