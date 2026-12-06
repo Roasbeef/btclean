@@ -35,8 +35,21 @@ import BtcLean.Consensus.ConnectBlock
   the BIP34 height. At 363,725 the coinbase outpoint in the set is not
   rejected while the real `BIP34Hash` header is at 227,931, since BIP34
   then implies BIP30 (that case must connect); with a stand-in there it is.
-  Block 481,824 (SegWit) is not run here: its prevouts are fetched under a
-  separate issue.
+  Block 481,824 (SegWit) is not run here; `Tests/BlockScriptsFull.lean` runs
+  its scripts.
+
+  Block 363,725 has no transaction but its coinbase, so no script runs under
+  DERSIG there. At 363,725, 388,381 and 419,328 the block connects with the
+  newly active rule on, but no mutation isolates that rule.
+
+  ## What runs by default
+
+  Blocks 170,060, 388,381, 419,328 and 692,261 spend outputs of several thousand
+  earlier transactions between them, each fetched from a public explorer on
+  first run (about an hour at the explorers' rate limits), and CI keeps no
+  fixture cache. They run only with `BTCLEAN_FULL_SOFT_FORK_BLOCKS=1 lake
+  test`; the other seven run under plain `lake test`. All eleven last passed
+  on December 5, 2026 (104 seconds).
 
   ## The chain state
 
@@ -353,8 +366,13 @@ def block419328 : IO Bool := guarded 419328 do
   runCase 419328 block state
     [("a stand-in for the period's first header", ChainParams.mainnet, standIn, "header")]
 
-/-- Run every block; returns `true` when all connect and every mutation fails
-with its rule. -/
+/-- The environment variable that adds the four blocks with thousands of
+spent-from transactions to the run. -/
+def envVar : String := "BTCLEAN_FULL_SOFT_FORK_BLOCKS"
+
+/-- Run the blocks; returns `true` when all connect and every mutation fails
+with its rule. Blocks 170,060, 388,381, 419,328 and 692,261 run only when
+`BTCLEAN_FULL_SOFT_FORK_BLOCKS` is set. -/
 def check : IO Bool := do
   let p := ChainParams.mainnet
   let hash91842 := displayHex ((p.bip30Repeats.lookup 91842).getD 0)
@@ -362,22 +380,27 @@ def check : IO Bool := do
   let hash91722 := "00000000000271a2dc26e7667f8419f2e15416dc6955e5a6c6cdf3f2574dd08e"
   let hash91812 := "00000000000af0aed4792b1acee3d966af36cf5def14935db8de83d6f9306f2f"
   let flagHashes := p.scriptFlags.exceptions.map (displayHex ·.1)
-  let t0 ← IO.monoMsNow
-  let results ← [
+  let full := (← IO.getEnv envVar).isSome
+  let small := [
     bip30Checked 91722 hash91722,
     bip30Checked 91812 hash91812,
     bip30Repeat 91842 hash91842 91812 hash91812,
     bip30Repeat 91880 hash91880 91722 hash91722,
-    flagException 170060 (flagHashes.getD 0 "") false,
     bip30Checked 227930 "0000000000000251b3834c8d5b9c041bfaa0fedb93c0f16099d0072ed6b629d6",
     bip30Checked 227931 (displayHex p.bip34Hash),
-    block363725,
+    block363725]
+  let large := [
+    flagException 170060 (flagHashes.getD 0 "") false,
     block388381,
     block419328,
-    flagException 692261 (flagHashes.getD 1 "") true].mapM id
+    flagException 692261 (flagHashes.getD 1 "") true]
+  let t0 ← IO.monoMsNow
+  let results ← (if full then small ++ large else small).mapM id
   let t1 ← IO.monoMsNow
   let ok := results.all id
   IO.println s!"soft-fork blocks: {results.count true} of {results.length} pass ({t1 - t0} ms)"
+  unless full do
+    IO.println s!"soft-fork blocks: 170,060, 388,381, 419,328 and 692,261 skipped; set {envVar} to run them"
   return ok
 
 end Tests.SoftForkBlocks

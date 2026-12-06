@@ -529,7 +529,7 @@ transcribed from its C++ tests (`v28.0`) or built by hand:
 
 ## Real blocks at the soft-fork heights
 
-`Tests/SoftForkBlocks.lean` (under `lake test`) runs
+`Tests/SoftForkBlocks.lean` runs
 `connectBlockVerdict PowParams.mainnet ChainParams.mainnet` on real mainnet
 blocks at the heights the mainnet fold (blocks 1 to 14,131) does not
 reach. Each block must connect, and one mutation of its state or of the
@@ -554,10 +554,18 @@ height. The coin set holds only the coins the block spends, each read from
 its spent-from transaction, fetched by txid and checked against it, at
 height 0 so that it is mature and every relative lock time on it has
 passed. A partial coin set cannot show that the outpoints a block creates
-were absent from the full set before it. Block 481,824 is not run here:
-its prevouts are fetched under a separate issue.
+were absent from the full set before it. Block 481,824 is not run here;
+`Tests/BlockScriptsFull.lean` runs its scripts. Block 363,725 has no
+transaction but its coinbase, so no script runs under DERSIG there, and at
+363,725, 388,381 and 419,328 no mutation isolates the newly active rule.
+
+Plain `lake test` runs the seven blocks 91,722, 91,812, 91,842, 91,880,
+227,930, 227,931 and 363,725. Blocks 170,060, 388,381, 419,328 and 692,261
+spend outputs of several thousand earlier transactions, and CI keeps no
+fixture cache, so they run only with `BTCLEAN_FULL_SOFT_FORK_BLOCKS=1 lake
+test`. All eleven last passed on December 5, 2026 (104 seconds).
 
 Blocks, headers and transactions are fetched on first run from
 mempool.space, then blockstream.info for anything missing, four requests
-at a time, and cached under `Tests/fixtures/`; the first run fetches about
+at a time, and cached under `Tests/fixtures/`; the first full run fetches about
 twelve thousand transactions, about an hour at the explorers' rate limits.

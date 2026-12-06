@@ -13,8 +13,8 @@ import Tests.PinnedFixture
   are counted; spends of an output created in the same block are not
   looked up in the set.) `Tests/BlockScriptsFixture.lean` does the same for
   the 91 inputs of block 769436 under `lake test`; this block is too costly
-  to fetch for every run, so the check is a documented manual run, like
-  `BTCLEAN_FULL_MAINNET_FOLD` in `Tests/MainnetFold.lean`.
+  to fetch for every run, so the check is a documented manual run, like the four
+  large blocks of `Tests/SoftForkBlocks.lean`.
 
   Measured on 2026-12-05 (compiled, one machine, the rest of the machine
   busy): the block passes in 646 seconds (about 11 minutes); the P2PKH
