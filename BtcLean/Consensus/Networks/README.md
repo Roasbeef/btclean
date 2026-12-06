@@ -138,6 +138,56 @@ Why it matters: `BlockConnects` with the signet parameters rejects the
 blocks Core rejects with `bad-signet-blksig`, so the block rule includes Core's
 signet check.
 
+## Freshness, supply and `MoneyRange` on these networks
+
+`ValidChain.lean` in this directory checks the side conditions of the
+general block-chain theorems on each network and states the results there.
+
+The freshness theorems of `Consensus/ChainFreshOutpoints.lean` need
+`NoTxidCollision`, `PreBip34CoinbaseRepeatsUnspent`, and a
+`bip34ImpliesBip30Limit` of at most `2 ^ 31`. Every network has mainnet's
+limit, 1,983,702. On testnet4, signet and regtest, BIP34 is active from
+height 1, so `PreBip34CoinbaseRepeatsUnspent` has no case and the results
+need only `NoTxidCollision`. Testnet3's BIP34 height is 21,111, and its
+results keep both hypotheses, as mainnet's do. No other fact about mainnet
+enters these proofs: neither the BIP34 hash nor the BIP30 exception blocks.
+
+The supply bound and the `MoneyRange` results of `Consensus/ValidChain.lean`
+and `Consensus/InputMoneyRange.lean` need `ChainParams.SubsidyBelowMaxMoney`,
+which holds exactly for halving intervals from 1 to 210,000. Testnet3,
+testnet4 and signet have mainnet's interval and bound,
+2,099,999,997,690,000 satoshis. Regtest halves every 150 blocks, and its
+coin set never exceeds 150 times 9,999,999,989, which is 1,499,999,998,350
+satoshis.
+
+Checked claims:
+
+- `ChainParams.testnet3_bip34ImpliesBip30Limit_le` and the three like it:
+  each network's limit is at most `2 ^ 31`.
+- `ValidChain.coreFresh_testnet4`, `ValidChain.createsNoUnspent_testnet4`,
+  `ValidChain.fresh_testnet4`, and the same for signet and regtest: on a
+  valid chain without collisions, no non-coinbase transaction creates an
+  outpoint Core's running set holds, and every block whose coinbase does not
+  repeat an earlier one satisfies the BIP30 condition and creates fresh
+  outpoints.
+- `ValidChain.coreFresh_testnet3`, `ValidChain.fresh_testnet3`: the same on
+  testnet3 under `NoTxidCollision` and `PreBip34CoinbaseRepeatsUnspent`.
+- `ChainParams.testnet3_subsidyBelowMaxMoney`,
+  `ChainParams.testnet4_subsidyBelowMaxMoney`,
+  `ChainParams.signet_subsidyBelowMaxMoney`,
+  `ChainParams.regtest_subsidyBelowMaxMoney`: each subsidy schedule pays
+  less than `maxMoney`, so `ValidChain.totalValue_lt_maxMoney`,
+  `ValidChain.inputsValid_iff`, `ValidChain.blockInputsValidCore_iff` and
+  `ValidChain.feesRule_holds_of_inputs` apply.
+- `ValidChain.totalValue_regtest_le`: the coin set after any valid regtest
+  chain holds at most 1,499,999,998,350 satoshis.
+
+Why it matters: the statements about a valid chain that the fork-choice
+stack relies on (no overwrite of an unspent coin, a bounded supply, and
+`MoneyRange` checks that never decide a block) hold on every network in the
+tree, with fewer assumptions on the networks that activated BIP34 at
+height 1.
+
 ## Evidence
 
 `Tests/NetworkHeaders.lean` runs the header rule under `lake test`

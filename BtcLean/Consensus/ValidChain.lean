@@ -61,6 +61,11 @@ import BtcLean.Consensus.HeaderChain.Valid
     valid.
   * `ValidChain.blockChainWork_lt`: a valid block chain has strictly more
     work than its prefix without the last block.
+  * `ValidChain.totalValue_lt_maxMoney`: under parameters satisfying
+    `ChainParams.SubsidyBelowMaxMoney`, the coin set after a valid block
+    chain holds at most the halving interval times `periodSubsidySum`, and
+    less than `maxMoney`; `ValidChain.totalValue_mainnet_lt_maxMoney` is the
+    mainnet bound, 2,099,999,997,690,000 satoshis.
   * `preferredBlockChain_extend`: a valid extension of a preferred block
     chain by one block has more work; once it is a candidate, it is
     preferred and the old chain is not.

@@ -1,17 +1,24 @@
 import BtcLean.Consensus.ChainFreshOutpoints
 /-!
-  # The input `MoneyRange` checks cannot fail on a reachable mainnet state
+  # The `MoneyRange` checks on inputs and fees cannot fail on a valid chain
 
   Core's `CheckTxInputs` (`src/consensus/tx_verify.cpp:184-200`) checks
   that each spent coin's value and the running sum of them are in
   `MoneyRange` (`bad-txns-inputvalues-outofrange`), and that the fee is
   (`bad-txns-fee-outofrange`). `Tx.InputsValid` keeps both, as
   `input_values_bounded` and `fee_bounded`, because it is stated over an
-  arbitrary coin set. This module proves that over the coin views a valid
-  mainnet chain actually produces, both are implied by the other premises:
-  inputs present and mature, inputs covering outputs, and distinct spent
-  outpoints (`bad-txns-inputs-duplicate`, a `CheckTransaction` rule). No
-  definition is changed.
+  arbitrary coin set. `ConnectBlock` also checks that the running sum of
+  the block's fees is in `MoneyRange`
+  (`bad-txns-accumulated-fee-outofrange`, `src/validation.cpp:2628-2633`),
+  the `fees` conjunct of `BlockConnects`. This module proves that over the
+  coin views a valid chain actually produces, all three are implied by the
+  other premises: inputs present and mature, inputs covering outputs, and
+  distinct spent outpoints (`bad-txns-inputs-duplicate`, a
+  `CheckTransaction` rule). The results hold for any parameters satisfying
+  `ChainParams.SubsidyBelowMaxMoney` (`Consensus/BlockSubsidy.lean`): a
+  halving interval from 1 to 210,000. Mainnet satisfies it, and the
+  `_mainnet` theorems are corollaries; `Networks/ValidChain.lean` checks
+  the other four networks. No definition is changed.
 
   ## The running view inside a block
 
@@ -31,15 +38,17 @@ import BtcLean.Consensus.ChainFreshOutpoints
     overwrite only remove value: the measure does not grow;
   * a transaction that is not coinbase-shaped removes mature coins worth
     its input value and adds coins worth at most its output value, which
-    is at most its input value: the measure does not grow;
+    is at most its input value: the measure falls by at least its fee;
   * before the block the measure is at most the set's total value, which
-    on a valid mainnet chain is below `maxMoney`
-    (`ValidChain.totalValue_mainnet_lt_maxMoney`).
+    on a valid chain under `ChainParams.SubsidyBelowMaxMoney` is below
+    `maxMoney` (`ValidChain.totalValue_lt_maxMoney`).
 
   So at every position of every block, the mature coins of the running view
   are worth less than `maxMoney`, and a transaction with distinct inputs
   that are mature spends less than `maxMoney`. Its fee is at most its input
-  value, so it is in range too.
+  value, so it is in range too. Summing the falls over the block, the fees
+  of all its transactions are at most the mature value before the block, so
+  the accumulated fee is below `maxMoney` as well.
 
   ## What is not redundant
 
@@ -48,8 +57,7 @@ import BtcLean.Consensus.ChainFreshOutpoints
   implied by anything here: a transaction's outputs are its own data, and
   the input cover premise bounds them only once the inputs are bounded,
   which is what is proved here; the coinbase's outputs are bounded only by
-  the coinbase amount rule. They stay as they are. The block's accumulated
-  fee check (`bad-txns-accumulated-fee-outofrange`) is not covered either.
+  the coinbase amount rule. They stay as they are.
 
   Checked claims:
 
@@ -63,28 +71,43 @@ import BtcLean.Consensus.ChainFreshOutpoints
     coinbase-shaped transaction, or of a transaction with distinct inputs
     that are mature and cover its outputs, does not raise the mature value
     at that height.
+  * `UtxoSet.matureValue_applyCore_add_fee_le_of_cover`: Core's action of a
+    transaction with distinct inputs that are mature and cover its outputs
+    lowers the mature value by at least its fee.
   * `UtxoSet.matureValue_applyTxsCore_take_le`: Core's fold does not raise
     the mature value at any position when every transaction that is not
     coinbase-shaped has distinct, mature inputs covering its outputs.
+  * `UtxoSet.blockFees_add_matureValue_le`,
+    `BlockInputsValidCore.blockFees_le_totalValue`: under the same
+    premises, Core's coin lists, when they exist, have a fee sum that plus
+    the mature value after the transactions is at most the mature value
+    before them, and so at most the total value of the set before them.
   * `BlockConnects.matureValue_applyTxsCore_take_le`: in a block that
     connects, the mature value of Core's running view at every position is
     at most the total value of the set before the block.
-  * `ValidChain.spentValue_lt_maxMoney_mainnet`: on a valid mainnet chain, at
-    every position of every block, a transaction with distinct inputs that
-    are mature at the block's height spends less than `maxMoney` in total
-    and in each input.
-  * `ValidChain.inputsValid_iff_mainnet`: on a valid mainnet chain, at every
+  * `ValidChain.spentValue_lt_maxMoney`: on a valid chain under
+    `ChainParams.SubsidyBelowMaxMoney`, at every position of every block, a
+    transaction with distinct inputs that are mature at the block's height
+    spends less than `maxMoney` in total and in each input.
+  * `ValidChain.inputsValid_iff`: under the same parameters, at every
     position of every block, a transaction with distinct inputs satisfies
     `Tx.InputsValid` exactly when its inputs are present and mature and
     cover its outputs: the two `MoneyRange` premises are implied.
-  * `ValidChain.blockInputsValidCore_iff_mainnet`: on a valid mainnet chain,
-    for any block whose non-coinbase transactions have distinct inputs,
+  * `ValidChain.blockInputsValidCore_iff`: under the same parameters, for
+    any block whose non-coinbase transactions have distinct inputs,
     `BlockInputsValidCore` from the chain's final state holds exactly when
     every non-coinbase transaction's inputs are present, mature and cover
     its outputs. The block need not connect: only the premises without
     `MoneyRange` are assumed for the transactions before each one.
+  * `ValidChain.blockFees_lt_maxMoney`, `ValidChain.feesRule_holds_of_inputs`:
+    under the same parameters, for any block whose non-coinbase
+    transactions have distinct inputs and pass `BlockInputsValidCore` from
+    the chain's final state, Core's coin lists, when they exist, have a fee
+    sum below `maxMoney`, so the `fees` conjunct of `BlockConnects` holds.
+  * `ValidChain.spentValue_lt_maxMoney_mainnet`,
+    `ValidChain.inputsValid_iff_mainnet`,
+    `ValidChain.blockInputsValidCore_iff_mainnet`: the same on mainnet.
 -/
-
 namespace BtcLean
 
 open Consensus

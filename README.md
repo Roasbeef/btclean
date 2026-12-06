@@ -287,10 +287,10 @@ statement of what stands.
   work and difficulty, block structure, soft-fork rules, inputs, fees,
   scripts and the coinbase reward), an executable checker proved to decide
   it and tested on the first 14,131 mainnet blocks, which valid chain a node
-  prefers, and a proof that the coins of any valid mainnet chain stay below
-  21 million bitcoin; the testnet, testnet4, signet and regtest parameters
-  plug into the same rules, which include testnet4's timewarp check and
-  signet's block signature.
+  prefers, and a proof that the coins of any valid chain on mainnet or the
+  four test networks stay below 21 million bitcoin; the testnet, testnet4,
+  signet and regtest parameters plug into the same rules, which include
+  testnet4's timewarp check and signet's block signature.
 - [`Impl/`](BtcLean/Impl/README.md): Bitcoin Core’s merkle-root algorithm
   and btcd’s Linux/riscv64 instructions for transaction finality, Script
   tokenization through one-byte returns, and an executed code separator

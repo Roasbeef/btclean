@@ -38,6 +38,17 @@ import Mathlib.Tactic.Positivity
     `0` to `n - 1` is 2,099,999,997,690,000 satoshis for every
     `n ≥ 6,930,000`, so this is the total over all heights.
   * `sum_blockSubsidy_mainnet_lt_maxMoney`: that total is below `maxMoney`.
+  * `periodSubsidySum_eq`: the subsidies at the start of the 64 halving
+    periods sum to 9,999,999,989 satoshis.
+  * `sum_blockSubsidy_le`: for a positive halving interval, the subsidies of
+    any prefix of heights sum to at most the interval times that sum.
+  * `ChainParams.subsidyBelowMaxMoney_iff`: the decidable predicate
+    `ChainParams.SubsidyBelowMaxMoney` (a positive interval whose total
+    subsidy is below `maxMoney`) holds exactly for the intervals 1 to
+    210,000.
+  * `sum_blockSubsidy_lt_maxMoney`, `ChainParams.mainnet_subsidyBelowMaxMoney`:
+    under the predicate every prefix sum is below `maxMoney`, and mainnet
+    satisfies it.
 -/
 
 namespace BtcLean.Consensus

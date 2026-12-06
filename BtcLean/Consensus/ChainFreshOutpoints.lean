@@ -122,6 +122,15 @@ import BtcLean.Consensus.ValidChain
     parameters whose limit is at most `2 ^ 31`.
   * `ValidChain.coreFresh_mainnet`, `ValidChain.fresh_mainnet`: the same on
     mainnet.
+  * `preBip34CoinbaseRepeatsUnspent_of_bip34Height_le_one`: when the BIP34
+    height is at most 1, as on testnet4, signet and regtest,
+    `PreBip34CoinbaseRepeatsUnspent` holds for every list of blocks.
+  * `ValidChain.coreFresh_of_bip34Height_le_one`,
+    `ValidChain.createsNoUnspent_of_bip34Height_le_one`,
+    `ValidChain.fresh_of_bip34Height_le_one`: the freshness results for
+    such parameters under `NoTxidCollision` alone.
+    `Networks/ValidChain.lean` states them for testnet4, signet and
+    regtest.
 -/
 
 namespace BtcLean.Consensus

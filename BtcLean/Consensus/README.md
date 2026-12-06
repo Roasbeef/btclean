@@ -218,10 +218,12 @@ coin. Input value and fee retain Core's explicit `MoneyRange` checks over
 arbitrary UTXO sets ([Bitcoin Core v28.0, `tx_verify.cpp` lines
 184–200](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L184-L200));
 the supply bound on reachable states now exists
-(`ValidChain.totalValue_mainnet_lt_maxMoney`), and on the running views of
-a valid mainnet chain the block-level form of these checks is implied by the
-other premises (`ValidChain.inputsValid_iff_mainnet`, see "The input
-`MoneyRange` checks on a reachable state" below). The no-overwrite rule is BIP30's content in current-state
+(`ValidChain.totalValue_mainnet_lt_maxMoney`, and
+`ValidChain.totalValue_lt_maxMoney` for any halving interval up to
+210,000), and on the running views of a valid chain the block-level form of
+these checks is implied by the other premises
+(`ValidChain.inputsValid_iff`, see "The `MoneyRange` checks on inputs and
+fees on a reachable state" below). The no-overwrite rule is BIP30's content in current-state
 vocabulary — recreating a fully-spent outpoint stays legal; the two 2010
 duplicate-coinbase blocks and Core's post-BIP34 skip of the scan are activation
 history ([Bitcoin Core v28.0, `validation.cpp` lines
@@ -630,6 +632,17 @@ Checked claims:
 - `sum_blockSubsidy_mainnet`, `sum_blockSubsidy_mainnet_lt_maxMoney`: the
   mainnet subsidies of all heights sum to 2,099,999,997,690,000 satoshis,
   below `maxMoney`.
+- `periodSubsidySum_eq`, `sum_blockSubsidy_le`: the subsidies at the start
+  of the 64 halving periods sum to 9,999,999,989 satoshis, and for a
+  positive halving interval the subsidies of any prefix of heights sum to
+  at most the interval times that number.
+- `ChainParams.subsidyBelowMaxMoney_iff`: the decidable predicate
+  `ChainParams.SubsidyBelowMaxMoney`, a positive interval whose total
+  subsidy is below `maxMoney`, holds exactly for the intervals 1 to
+  210,000.
+- `sum_blockSubsidy_lt_maxMoney`, `ChainParams.mainnet_subsidyBelowMaxMoney`:
+  under the predicate every prefix sum of the subsidies is below
+  `maxMoney`, and mainnet satisfies it.
 
 Tests: `Tests/BlockSubsidy.lean` transcribes Core's `block_subsidy_test` and
 `subsidy_limit_test` (`src/test/validation_tests.cpp` lines 24–67) and checks
@@ -1151,29 +1164,36 @@ Why it matters: the composed block rule needs the input checks as a fold
 against the running set, separate from the premises that belong to other
 block-level rules.
 
-## The input `MoneyRange` checks on a reachable state
+## The `MoneyRange` checks on inputs and fees on a reachable state
 
-`InputMoneyRange.lean` proves that on a valid mainnet chain the two input
+`InputMoneyRange.lean` proves that on a valid chain the two input
 `MoneyRange` premises of `Tx.InputsValid`, `input_values_bounded`
 (`bad-txns-inputvalues-outofrange`) and `fee_bounded`
 (`bad-txns-fee-outofrange`), cannot fail at any position of any block for a
 transaction with distinct inputs: they follow from the inputs being present
-and mature and covering the outputs. The checks themselves are unchanged.
+and mature and covering the outputs. The block's accumulated fee check
+(`bad-txns-accumulated-fee-outofrange`, the `fees` conjunct of
+`BlockConnects`) cannot fail either. The results hold for any parameters
+satisfying `ChainParams.SubsidyBelowMaxMoney`, a halving interval from 1 to
+210,000, which covers mainnet and the four other networks
+(`Networks/ValidChain.lean`). The checks themselves are unchanged.
 
 The bound is not on the running view's total value, which can exceed
 `maxMoney`: the coinbase may claim the fees of later transactions while the
 coins paying them are still in the view. It is on `UtxoSet.matureValue`,
 the value of the view's coins that are mature at the block's height. The
-coinbase's own outputs are not mature there, a transaction that passes the
-input checks removes mature coins worth its input value and adds at most its
-output value, so the measure never grows inside a block, and before the
-block it is at most the set's total value, below `maxMoney` on mainnet. A
-transaction can only spend mature coins, so its input value is below
-`maxMoney`, and its fee, at most its input value, is too.
+coinbase's own outputs are not mature there, and a transaction that passes
+the input checks removes mature coins worth its input value and adds at
+most its output value, so the measure falls by at least the transaction's
+fee and never grows inside a block. Before the block it is at most the
+set's total value, below `maxMoney` on a valid chain. A transaction can
+only spend mature coins, so its input value is below `maxMoney`, and its
+fee, at most its input value, is too. Summing the falls over the block, the
+fees of all its transactions are at most the mature value before the block,
+so their sum is below `maxMoney`.
 
 The output-side checks of `CheckTransaction` (`bad-txns-vout-toolarge`,
-`bad-txns-txouttotal-toolarge`) are not redundant and are not touched, nor
-is the block's accumulated fee check.
+`bad-txns-txouttotal-toolarge`) are not redundant and are not touched.
 
 Checked claims:
 
@@ -1185,29 +1205,45 @@ Checked claims:
   `UtxoSet.matureValue_applyCore_le_of_inputsValid`: Core's action of a
   coinbase-shaped transaction, or of one with distinct inputs that passes
   the input checks, does not raise the mature value at that height.
+- `UtxoSet.matureValue_applyCore_add_fee_le_of_cover`: Core's action of a
+  transaction with distinct, mature inputs covering its outputs lowers the
+  mature value by at least its fee.
 - `BlockConnects.matureValue_applyTxsCore_take_le`: in a block that
   connects, the running view's mature value at every position is at most
   the total value of the set before the block.
-- `ValidChain.spentValue_lt_maxMoney_mainnet`: on a valid mainnet chain, a
-  transaction with distinct inputs mature at the block's height spends less
-  than `maxMoney` in total and in each input, at every position.
-- `ValidChain.inputsValid_iff_mainnet`: there, `Tx.InputsValid` holds exactly
-  when the inputs are present, mature and cover the outputs.
 - `UtxoSet.matureValue_applyCore_le_of_cover`,
   `UtxoSet.matureValue_applyTxsCore_take_le`: the step and fold bounds with
   only the presence-free premises (distinct, mature inputs covering the
   outputs) assumed.
-- `ValidChain.blockInputsValidCore_iff_mainnet`: on a valid mainnet chain,
-  for any block whose non-coinbase transactions have distinct inputs (a
-  `CheckTransaction` rule), the block's input checks from the chain's final
-  state hold exactly when they hold with the two `MoneyRange` premises
-  dropped. The block need not connect otherwise.
+- `UtxoSet.blockFees_add_matureValue_le`,
+  `BlockInputsValidCore.blockFees_le_totalValue`: when Core's coin lists for
+  a block exist and its non-coinbase transactions have distinct inputs and
+  pass the input checks, their fee sum is at most the total value of the set
+  before the block.
+- `ValidChain.spentValue_lt_maxMoney`, `ValidChain.spentValue_lt_maxMoney_mainnet`:
+  on a valid chain under `ChainParams.SubsidyBelowMaxMoney`, and on mainnet,
+  a transaction with distinct inputs mature at the block's height spends
+  less than `maxMoney` in total and in each input, at every position.
+- `ValidChain.inputsValid_iff`, `ValidChain.inputsValid_iff_mainnet`: there,
+  `Tx.InputsValid` holds exactly when the inputs are present, mature and
+  cover the outputs.
+- `ValidChain.blockInputsValidCore_iff`,
+  `ValidChain.blockInputsValidCore_iff_mainnet`: there, for any block whose
+  non-coinbase transactions have distinct inputs (a `CheckTransaction`
+  rule), the block's input checks from the chain's final state hold exactly
+  when they hold with the two `MoneyRange` premises dropped. The block need
+  not connect otherwise.
+- `ValidChain.blockFees_lt_maxMoney`, `ValidChain.feesRule_holds_of_inputs`:
+  there, for any block whose non-coinbase transactions have distinct inputs
+  and pass the input checks from the chain's final state, and for which
+  Core's coin lists exist, the fee sum is below `maxMoney` and the `fees`
+  conjunct of `BlockConnects` holds.
 
 Why it matters: the fork-choice stack's block rule keeps Core's checks as
 written, and this says which of them carry weight on the chains it ranks.
-The input-side `MoneyRange` checks never reject a block of a valid mainnet
-chain that the other input checks accept, so a proof about such chains can
-drop them.
+The input-side and accumulated-fee `MoneyRange` checks never reject a block
+of a valid chain that the other input checks accept, on any of the five
+networks, so a proof about such chains can drop them.
 
 ## Core's block fold without unspendable outputs
 
@@ -1366,6 +1402,10 @@ Checked claims:
   `ValidChain.totalValue_mainnet_lt_maxMoney`: after any valid mainnet
   block chain, the coin set is worth at most 2,099,999,997,690,000
   satoshis, below `maxMoney`.
+- `ValidChain.totalValue_lt_maxMoney`: under any parameters satisfying
+  `ChainParams.SubsidyBelowMaxMoney`, the coin set after a valid block chain
+  is worth at most the halving interval times 9,999,999,989 satoshis, below
+  `maxMoney`.
 - `connectBlocks_eq_some_iff`, `checkValidChain_iff`: the fold of
   `connectBlock` and the chain checker decide `BlocksConnect` and
   `ValidChain`.
@@ -1460,13 +1500,23 @@ Checked claims:
   `ValidChain.fresh_mainnet`: every block whose coinbase does not repeat an
   earlier coinbase satisfies the BIP30 condition and has fresh created
   outpoints.
+- `preBip34CoinbaseRepeatsUnspent_of_bip34Height_le_one`: when the BIP34
+  height is at most 1, as on testnet4, signet and regtest, the pre-BIP34
+  hypothesis has no case and holds for every list of blocks.
+- `ValidChain.coreFresh_of_bip34Height_le_one`,
+  `ValidChain.createsNoUnspent_of_bip34Height_le_one`,
+  `ValidChain.fresh_of_bip34Height_le_one`: for such parameters the
+  freshness results need only `NoTxidCollision`; `Networks/ValidChain.lean`
+  states them for testnet4, signet and regtest, and for testnet3 under both
+  hypotheses.
 
 Why it matters: Core's `AddCoin` throws when a non-coinbase transaction
 recreates an unspent outpoint, and the tree's running set and Core's part
 exactly when an outpoint is recreated while unspent. These results say when
 that never happens on a valid chain, and state exactly what is assumed: no
 collision among the chain's transactions, and the pre-BIP34 coinbase
-history of mainnet.
+history of mainnet. On the networks with BIP34 from height 1, only the
+first.
 
 ## Repeats of pre-BIP34 coinbases
 
