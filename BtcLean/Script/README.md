@@ -765,9 +765,25 @@ Checked claims:
   push of `sig` could match is the push of the key, and a DER signature
   (first byte `0x30`) is never a SEC1 key (`encode_append_ne_of_parseSec1`).
   `_compressed` and `_uncompressed` as for P2PKH.
+- `scriptCheck_multisig`, `scriptCheck_payToScriptHashMultisig` and
+  `scriptCheck_payToWitnessScriptHashMultisig` (`Spend/MultisigSpend.lean`,
+  with the interpreter lemmas in `Spend/MultisigScript.lean`): the general
+  m-of-n spend of `OP_m <key_1> … <key_n> OP_n OP_CHECKMULTISIG` for
+  `1 ≤ m ≤ n ≤ 16` keys of at most 75 bytes, bare, inside P2SH, and inside
+  P2WSH. The scriptSig (or witness) is `OP_0 <sig_1> … <sig_m>`, plus the
+  script for P2SH and P2WSH, and the signatures are related to any sublist
+  of the keys by `List.Forall₂ (EcdsaSigned digest)`: signature `j` is an
+  `Ecdsa.sign` signature under the secret key of the `j`-th chosen key over
+  the legacy (bare, P2SH) or BIP143 (P2WSH) signature hash with the script
+  as script code. The walk is `matchSignatures_of_sublist`. The remaining
+  hypotheses: the dummy is empty (NULLDUMMY); for bare and P2SH, the witness
+  is empty under WITNESS and no signature is one of the keys (so legacy
+  `FindAndDelete` removes nothing; a signature can never equal a key that
+  parses); the P2SH redeem script fits the 520-byte push limit; and the
+  P2WSH program, the script's SHA-256, is true as a stack element.
 
-`Tests/P2pkhSpend.lean`, `Tests/P2wpkhSpend.lean` and `Tests/P2pkSpend.lean`
-build each spend, check every hypothesis on it as a Bool, and run
+`Tests/P2pkhSpend.lean`, `Tests/P2wpkhSpend.lean`, `Tests/P2pkSpend.lean`
+and `Tests/MultisigSpend.lean` build each spend, check every hypothesis on it as a Bool, and run
 `scriptCheck` with every flag on and every flag off, including failing
 mutations.
 

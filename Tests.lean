@@ -60,3 +60,4 @@ import Tests.VersionBits
 import Tests.P2pkhSpend
 import Tests.P2wpkhSpend
 import Tests.P2pkSpend
+import Tests.MultisigSpend
