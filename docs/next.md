@@ -16,21 +16,43 @@ The [register of proof preconditions, assumptions and specification alignments](
 
 ### Start here
 
-The work of this edition is the range `9390fee..161acf0`, pushed to `origin/master`. Issues #25 to #28 are closed against it, #24 carries a comment listing what remains, the done boxes of #20 and #22 are ticked, and the residue is filed as #36 and #37. All six gates (`lake build`, `lake build Tests`, `lake exe module-audit`, `lake lint`, `lake test`, `lake build GoProof`) exited 0 on `50c3ed0`, the tip of the five merged agent branches: `lake test` took 154 seconds with all eleven real soft-fork blocks, and `lake build GoProof` ran 4,199 jobs. The commits after `50c3ed0` change one test's default block list and prose; the five Lean gates exited 0 again on `161acf0` (`lake test` in 54 seconds with the seven default soft-fork blocks), and `lake build GoProof` was not rerun, since those commits touch only tests and doc comments.
+The newest work is the range `1a0eff5..af85bec`, on the branch and not pushed: the four next pieces the previous status named (soft-fork rule isolation, the pre-BIP34 coinbase hypothesis, block 481,824 through the composed rule, and the cryptographic boundary on the Lean side). No issue has been edited for it yet. All six gates (`lake build`, `lake build Tests`, `lake exe module-audit`, `lake lint`, `lake test`, `lake build GoProof`) exited 0 on `216fc33`, with `lake test` run with both `BTCLEAN_FULL_SOFT_FORK_BLOCKS=1` and `BTCLEAN_FULL_BLOCK_481824=1` (1,023 seconds from a filled fixture cache: fourteen of fourteen soft-fork blocks, block 481,824 through the composed rule in 272 seconds). The one commit after it, `af85bec`, changes test prose, READMEs and one guard in `Tests/Block481824Connect.lean`; the five Lean gates exited 0 again on it (`BTCLEAN_FULL_BLOCK_481824=1 lake test` in 511 seconds), and `lake build GoProof` was not rerun.
 
-One independent review pass over `9390fee..50c3ed0` found no false or vacuous headline theorem and no statement that disagrees with Core v28.0 on a mainnet-reachable input. Its one medium finding (plain `lake test` depended on thousands of explorer fetches CI does not cache) and its prose findings are fixed in the commits after `50c3ed0`. Those fixes were not re-reviewed.
+One independent review pass over `1a0eff5..216fc33` found no false or vacuous theorem and no test that can pass without checking what it names. Its findings were prose that claimed more than the tests show, a timing figure attributed to the wrong change, and one missing guard in a test; they are fixed in the commits after `216fc33`, and those fixes were not re-reviewed. Its optional simplifications (dropping checks from `Tests/PreBip34Coinbases.lean` and `Tests/BlockScriptsFull.lean`, factoring `Schnorr.nonce`) were not applied.
 
-The full `script_assets_test.json` run last passed at `a5b2f83` (December 2). No commit since changes a definition of the spend rule, so the run was not repeated. The secp256k1 speedups of this range (`Field.inv_eq_invEuclid`, `Point.smul_eq_smulFast`) are `@[csimp]` equalities of whole functions: compiled code runs the faster form, the definitions are unchanged.
+The range before it, `9390fee..161acf0`, is on `origin/master`; issues #25 to #28 are closed against it.
+
+The full `script_assets_test.json` run last passed at `a5b2f83` (December 2). No commit since changes a definition of the spend rule, so the run was not repeated.
 
 Smallest next pieces, in priority order (detail and exit criteria in [What to do next](#what-to-do-next)):
 
-1. Isolate DERSIG, CHECKLOCKTIMEVERIFY and CSV on real blocks: at 363,725, 388,381 and 419,328 the block connects, but no mutation fails on the newly active rule, and 363,725 has no script input at all ([issue #24](https://github.com/Roasbeef/btclean/issues/24)).
-2. Check `PreBip34CoinbaseRepeatsUnspent` against real mainnet coinbases ([issue #36](https://github.com/Roasbeef/btclean/issues/36)).
-3. Block 481,824 through the composed `connectBlock` (its scripts run; the block-level rules run one at a time; [issue #24](https://github.com/Roasbeef/btclean/issues/24)).
-4. The cryptographic boundary under Script ([issue #5](https://github.com/Roasbeef/btclean/issues/5)): verification against signing.
-5. The owner's decision on retiring the older, weaker premises ([issue #31](https://github.com/Roasbeef/btclean/issues/31)).
+1. Owner: push the range, and update issues #5, #24 and #36 from the "What landed" section below; file the two new deferrals it names.
+2. Discharge the three mainnet data facts left under `PreBip34CoinbaseRepeatsUnspent` ([issue #36](https://github.com/Roasbeef/btclean/issues/36)); this needs a mainnet node or a dataset of the blocks below 227,931.
+3. The compressed-key round trip, and composing the key-path completeness theorem with the spend rule ([issue #5](https://github.com/Roasbeef/btclean/issues/5)).
+4. Coins at real, authenticated heights for block 481,824 and the soft-fork blocks ([issue #24](https://github.com/Roasbeef/btclean/issues/24), [issue #22](https://github.com/Roasbeef/btclean/issues/22)).
+5. The owner's decisions: retiring the older, weaker premises ([issue #31](https://github.com/Roasbeef/btclean/issues/31)); whether blocks 227,930 and 227,931 stay in the default `lake test`.
 
 Working rules that cost time when missed: `lake build GoProof` takes no `-j` flag; never run `lake update` or `lake exe cache get` in a worktree that should reuse a build cache (clone `.lake` copy-on-write instead); `generate_txscript.py` check mode needs the fork checkout at `4024e569`; concurrent `GoProof` builds on one machine can fail with "Too many open files in system" (a rerun passes); worktrees made with an agent's `isolation: worktree` are cut at `origin/master`, not at the branch tip, so a brief must say to fast-forward first; in zsh a gate list kept in a variable must be run with `eval`, or every gate exits 127 without running; a host restart stops background agents without a completion record, and a message to the agent's id resumes it from its transcript; an agent brief should say to commit working intermediate results.
+
+### What landed in `1a0eff5..af85bec`
+
+**Soft-fork rules isolated on real blocks ([issue #24](https://github.com/Roasbeef/btclean/issues/24)).** The activation blocks hold no spend the new rule decides, so `Tests/SoftForkBlocks.lean` adds three later real blocks. A changed transaction cannot keep the real proof of work, so each mutated block runs under a header forged at minimum difficulty (`Tests/SoftForkForge.lean`), beside the same forged header over the real transactions, which must connect. Each case reports the verdict and the script error of the mutated input; the control moves the rule's activation height past the block.
+
+| Rule | Block | Mutation | Fails with | Control |
+| --- | --- | --- | --- | --- |
+| DERSIG | 388,383 | a real signature re-encoded with a padding byte | `scripts`, `SIG_DER` | connects |
+| CHECKLOCKTIMEVERIFY | 388,432 | lock time 388,429 lowered by one | `scripts`, `UNSATISFIED_LOCKTIME` | fails with `EVAL_FALSE` |
+| BIP112 | 419,464 | sequence `0x00400001` to `0x00400000` | `scripts`, `UNSATISFIED_LOCKTIME` | connects |
+| BIP68 | 419,464 | sequence to `0x0040ffff` | `bad-txns-nonfinal (BIP68)` | connects |
+| BIP68 | 419,464 | the coin recorded at 419,464 instead of 419,462 | `bad-txns-nonfinal (BIP68)` | connects |
+
+Limits: the CHECKLOCKTIMEVERIFY control cannot connect, because the signature covers the lock time; the DERSIG block lies after CHECKLOCKTIMEVERIFY activation; no spend with both a signature and `OP_CHECKSEQUENCEVERIFY` was found in 419,328 to 420,577; coin heights come from an explorer without authentication and are real only for coins a rule reads a height from (coinbase coins and BIP68 inputs). Only the DERSIG case runs under plain `lake test`.
+
+**The pre-BIP34 coinbase hypothesis ([issue #36](https://github.com/Roasbeef/btclean/issues/36)).** `Consensus/PreBip34CoinbaseRepeats.lean`: `ValidChain.coinbaseHeightPrefix_prefix_of_repeat` proves that a coinbase at or above the BIP34 height sharing a txid with an earlier coinbase forces the earlier scriptSig to begin with that height's push. `ValidChain.preBip34CoinbaseRepeatsUnspent` derives the old hypothesis from four data facts: `PreBip34RepeatPairs`, `RepeatPairsUnspent`, `PreBip34Indications`, `IndicatedCoinbasesDiffer`. `Tests/PreBip34Coinbases.lean` (plain `lake test`) checks on real blocks that 91,880 and 91,842 repeat 91,722 and 91,812, that 176,684 indicates 490,897 and the real 490,897 differs, and that 209,920 indicates 209,921 and they differ. Assumed on mainnet: no other two coinbases below 227,931 share a txid; no other pre-BIP34 coinbase indicates a height below 1,983,702; the coinbase outputs of 91,722 and 91,812 were unspent when repeated.
+
+**Block 481,824 through the composed rule ([issue #24](https://github.com/Roasbeef/btclean/issues/24)).** `Tests/Block481824Connect.lean`, behind `BTCLEAN_FULL_BLOCK_481824=1`: the real block connects through `fastConnectBlockVerdict` from a state with the eleven previous real headers and the first header of its retarget period, and nine mutation cases fail on `header`, `stateless` (merkle root; witness commitment), `bad-cb-amount`, `scripts` (the native P2WPKH spend; a BIP143 amount) and `inputs` (a missing coin; a double spend). Cases that recompute commitments skip the header rule. Every coin is at height 0. `Tests/BlockScriptsFull.lean` now runs over Core's coin lists (`blockSpentCoinsCore?`); its 32 seconds against the earlier 646 is mostly the compiled secp256k1 fast paths, not the coin view.
+
+**The cryptographic boundary, Lean side ([issue #5](https://github.com/Roasbeef/btclean/issues/5)).** An audit of the issue found its item 4 already done: the group law and the primality of the field and group orders are theorems. New: `Crypto/Secp256k1/EcdsaSign.lean` (`Ecdsa.verify_sign`, `verifyLowS_sign`, `verifyEncoded_sign`), `Crypto/Secp256k1/SchnorrSign.lean` (`Schnorr.verify_signWithNonce`, `Schnorr.verify_sign`, `liftX_of_onCurve`) and `Script/Taproot/TweakSign.lean` (`verify_signWithNonce_tweakSecKey`) prove that the verifiers the spend rule calls accept what the signing specifications produce, with no hypothesis about the curve. `docs/crypto-boundary.md` lists every boundary function with its contract and whether it is proved or trusted. `Tests/SignVerify.lean`: `Schnorr.sign` reproduces BIP340 vectors 0 to 3; the two ECDSA rows were written from memory, not fetched, and the test recomputes their RFC 6979 nonces. Not proved: the round trip of compressed SEC1 keys (so byte-level ECDSA completeness is for uncompressed keys), any DER encoder, and the composition of the key-path theorem with the spend rule and its sighash; unforgeability is not stated. The two unproved pieces have no issue yet.
 
 ### What landed in `9390fee..161acf0`
 
@@ -97,7 +119,11 @@ What the Go statement still assumes:
 
 ### Where the previous edition is now wrong
 
-The previous edition is the first one of December 5, at `784ad4b`.
+The previous edition is the first one of December 5, at `784ad4b`; the status at `1a0eff5` is corrected first.
+
+- The status at `1a0eff5` said no mutation isolates DERSIG, CHECKLOCKTIMEVERIFY or CSV on a real block, that block 481,824 had not been connected through the composed rule, that `PreBip34CoinbaseRepeatsUnspent` was unchecked, and that the cryptographic boundary was not started. All four are done on the branch, with the limits stated above.
+- It gave 646 seconds for block 481,824's script run. That figure predates the compiled secp256k1 fast paths; the run takes about 32 seconds.
+- Issue #5 says the curve specification owes a group-law proof and primality. Both are theorems in the tree.
 
 - It listed pieces 1, 2 and 3 as next (real blocks at the soft-fork heights, block 481,824's scripts, the no-repeated-txid statement). All three are done on the branch, with the limits stated above.
 - It said the error names measured against a v28.0 node were untouched. They are measured, and agree.
@@ -135,10 +161,9 @@ Issue numbers are at the end of each bullet. Issues #25 to #28 are closed; what 
 
 Lean, block acceptance:
 
-- **New rules not isolated on real blocks.** At 363,725 (DERSIG), 388,381 (CHECKLOCKTIMEVERIFY) and 419,328 (CSV, BIP68, BIP113) the real block connects, but no mutation fails on the newly active rule; 363,725 has no script input. BIP68 and coin maturity pass trivially because coins sit at height 0. [Issue #24](https://github.com/Roasbeef/btclean/issues/24).
-- **Block 481,824 through the composed rule.** Its scripts run (manual), and its block-level rules run one at a time; it has not been connected through `connectBlockVerdict` from a chain state. [Issue #24](https://github.com/Roasbeef/btclean/issues/24).
-- **Block 481,824's script run** is manual, 646 seconds, over the tree's coin-set form of the rule; the P2WPKH input has no mutation. [Issue #24](https://github.com/roasbeef/btclean/issues/24).
-- **`PreBip34CoinbaseRepeatsUnspent` is unchecked.** It is a hypothesis about which blocks below 1,983,702 repeat a pre-BIP34 coinbase. Checking it needs the real chain's coinbases to that height, or an argument from the indicated heights (209,921, 490,897, 1,983,702) plus data for those blocks. [Issue #36](https://github.com/Roasbeef/btclean/issues/36).
+- **Soft-fork isolation residue.** The CHECKLOCKTIMEVERIFY control cannot connect; coin heights are unauthenticated and real only where a rule reads them; block 481,824's coins are at height 0 (the bundle has no heights; about 4,150 explorer requests); the CHECKLOCKTIMEVERIFY and CSV cases and block 481,824 run only on request. [Issue #24](https://github.com/Roasbeef/btclean/issues/24).
+- **Default `lake test` fetches.** On an empty cache plain `lake test` fetches about 740 spent-from transactions (187 for 227,930, 551 for 227,931) and about 80 headers, and CI keeps no fixture cache. Moving the two blocks behind the variable removes them from the default run; the owner's call. No issue.
+- **Three mainnet data facts under `PreBip34CoinbaseRepeatsUnspent`.** `PreBip34RepeatPairs` and `PreBip34Indications` need every coinbase below 227,931; `RepeatPairsUnspent` needs the transactions between each repeat pair or the coin set. [Issue #36](https://github.com/Roasbeef/btclean/issues/36).
 - **Row 34 is conditional, not closed.** See above; it cannot be closed unconditionally, because Core accepts chains on which the difference is real. Recorded in the header of `ConnectBlock.lean`; [issue #36](https://github.com/Roasbeef/btclean/issues/36) narrows the hypothesis it depends on.
 - **Blocks whose coinbase repeats an earlier one** (91,842 and 91,880) are outside `ValidChain.fresh`; `coreFresh` covers their non-coinbase transactions. A recorded limit, since Core permits those repeats.
 - **Chain work beyond 209,664 headers**, and any work bound for other parameter sets. [Issue #37](https://github.com/Roasbeef/btclean/issues/37).
@@ -153,7 +178,7 @@ Lean, block acceptance:
 Lean, Script:
 
 - **Mainnet evidence.** A spend of a legacy scriptPubKey containing `OP_CODESEPARATOR` (needs a chain scan: a node with a transaction index, or a public dataset); block heights from an authenticated header chain instead of two agreeing explorers. [Issue #22](https://github.com/Roasbeef/btclean/issues/22).
-- **The cryptographic boundary.** Correctness of ECDSA and Schnorr verification against signing. [Issue #5](https://github.com/Roasbeef/btclean/issues/5).
+- **The cryptographic boundary.** Completeness against signing is proved. Open on the Lean side: the compressed-key round trip through `liftXWithParity`, a DER encoder, and composing the key-path theorem with the spend rule (no issue yet). Open on the Go side: the field, scalar and group contracts and the signature cache stay trusted; see `docs/crypto-boundary.md`. [Issue #5](https://github.com/Roasbeef/btclean/issues/5), [issue #34](https://github.com/Roasbeef/btclean/issues/34).
 
 Go side:
 
@@ -211,10 +236,10 @@ The composed forms are `spendPathInit_newEngine_execute_any_scriptCheck` and, on
 
 The order follows the priority list: Script and consensus in Lean first, then the Go proofs, then the ISA rung, then C++.
 
-1. **Isolate DERSIG, CLTV and CSV on real blocks.** For each rule find a real block after activation containing a spend the rule decides (a non-DER signature cannot exist after activation, so the mutation is on the block: for example a real transaction whose `OP_CHECKLOCKTIMEVERIFY` or `OP_CHECKSEQUENCEVERIFY` operand or `nSequence` is changed so the script or BIP68 fails), with coins at their real heights so BIP68 and maturity are exercised. Exit: one mutation per rule fails with that rule's name in `Tests/SoftForkBlocks.lean` ([issue #24](https://github.com/Roasbeef/btclean/issues/24)).
-2. **Check `PreBip34CoinbaseRepeatsUnspent`** ([issue #36](https://github.com/Roasbeef/btclean/issues/36)). Either a test over real coinbases, or a theorem from the indicated-height argument plus the three blocks' data. Exit: the hypothesis is discharged for the real chain prefix the test holds, or the module header says exactly what data would discharge it.
-3. **Block 481,824 through `connectBlockVerdict`** from a chain state built as in `Tests/SoftForkBlocks.lean`, using the pinned bundle; and switch `Tests/BlockScriptsFull.lean` to Core's view (`blockSpentCoinsCore?`). Exit: a manual run recorded with its runtime and one mutation per rule group.
-4. **The cryptographic boundary** ([issue #5](https://github.com/Roasbeef/btclean/issues/5)): verification against signing for ECDSA and BIP340. Read the issue before scoping; it was not started in this round.
+1. **Owner: push and update the issues.** Push `1a0eff5..af85bec`; comment on #5, #24 and #36 from "What landed"; file the compressed-key round trip (with the DER encoder and the key-path composition) as an issue. Exit: `origin/master` holds the range and every open item above has an issue.
+2. **Discharge the data facts of [issue #36](https://github.com/Roasbeef/btclean/issues/36).** A scan of the coinbases below 227,931 for `PreBip34RepeatPairs` and `PreBip34Indications`, and the blocks between 91,722 and 91,880 for `RepeatPairsUnspent` (coinbase maturity alone gives the 91,812/91,842 pair, 30 blocks apart). Needs a mainnet node or a dataset. Exit: a pinned dataset and a test, or the facts proved from `decide` over it.
+3. **Finish the Lean side of [issue #5](https://github.com/Roasbeef/btclean/issues/5).** The compressed SEC1 round trip, then `verifyEncoded_sign` for compressed keys; compose `verify_signWithNonce_tweakSecKey` with the key-path spend rule. Exit: a theorem that a key-path spend signed with the tweaked key passes the spend rule.
+4. **Real, authenticated coin heights** for block 481,824 and the soft-fork blocks ([issue #24](https://github.com/Roasbeef/btclean/issues/24), [issue #22](https://github.com/Roasbeef/btclean/issues/22)). Exit: heights checked against a header chain the test holds, or the limit restated as permanent.
 5. **Smaller Lean items.** `MoneyRange` redundancy on reachable states ([issue #30](https://github.com/Roasbeef/btclean/issues/30)); testnet, testnet4, signet and regtest parameters ([issue #29](https://github.com/Roasbeef/btclean/issues/29)); retirement of the older premises after the owner's decision ([issue #31](https://github.com/Roasbeef/btclean/issues/31)); the retarget residue ([issue #37](https://github.com/Roasbeef/btclean/issues/37)); the two mainnet evidence items of [issue #22](https://github.com/Roasbeef/btclean/issues/22). Rerun the full asset run whenever the spend rule changes.
 6. **Go proofs** ([issue #10](https://github.com/Roasbeef/btclean/issues/10), [issue #23](https://github.com/Roasbeef/btclean/issues/23)):
    - Derive `ExtraPkgInit`'s globals by translating the initialisers of `secp256k1/v4/schnorr` and `secp256k1/v4` (or a generator-written store function for them, as for chainhash). Exit: the composition theorems start from `True` plus caller facts and `sync`'s package fact.
