@@ -214,6 +214,14 @@ def stateFor (height : Nat) (block : Block) (extra : List (Nat × BlockHeader)) 
   let real := (window.zipIdx.map fun (h, i) => (height - 1 - i, h)) ++ extra
   return ⟨previousHeaders height real, utxos⟩
 
+/-- The state for a block at `height` as `stateFor`, with the `depth` real
+headers before the block instead of eleven. -/
+def stateForDepth (height : Nat) (block : Block) (depth : Nat) (extra : List (Nat × BlockHeader))
+    (utxos : UtxoSet) : IO ChainState := do
+  let window ← walkBack block.header depth
+  let real := (window.zipIdx.map fun (h, i) => (height - 1 - i, h)) ++ extra
+  return ⟨previousHeaders height real, utxos⟩
+
 /-- Fetch (or reuse) the transactions with the listed display txids. Each
 must decode and hash to its txid. -/
 def fetchTxs (txids : List String) : IO Unit :=
@@ -381,14 +389,26 @@ def readStatusHeight (file : System.FilePath) : IO (Option Nat) := do
     | .ok json => (json.getObjValAs? Nat "block_height").toOption
     | .error _ => none
 
-/-- The set of the coins the block spends from earlier blocks, as
-`spentCoins`, with each coin recorded at the height of the block its
-spent-from transaction confirmed in, read from the explorer's status of that
-transaction. Every such height must be below `height`. -/
+/-- The outpoints whose coin heights a rule reads when the block is
+connected: those of coinbase coins in `utxos` (maturity, `inputs`), and those
+spent by an input with the sequence's disable bit clear in a transaction of
+version 2 or more (BIP68). No other rule reads a coin's height. -/
+def heightRead (block : Block) (utxos : UtxoSet) : List OutPoint :=
+  let locked := (block.txs.val.filter fun tx => !decide tx.Coinbase &&
+      decide (2 ≤ tx.body.version.toNat)).flatMap fun tx =>
+    (tx.body.inputs.val.filter (·.sequence &&& sequenceLockTimeDisableFlag == 0)).map
+      (·.prevout)
+  (blockSpends block).filter fun o =>
+    locked.contains o || ((utxos.lookup o).map (·.provenance.coinbase)).getD false
+
+/-- The set of `spentCoins`, with each coin whose height a rule reads
+(`heightRead`) recorded at the height of the block its spent-from
+transaction confirmed in, read from the explorer's status of that
+transaction; every such height must be below `height`. The other coins stay
+at height 0, which no rule reads. -/
 def spentCoinsAtHeights (height : Nat) (block : Block) : IO UtxoSet := do
   let utxos ← spentCoins block
-  let own := block.txs.val.map Tx.txid
-  let ids := ((blockSpends block).map (·.txid)).dedup.filter (!own.contains ·)
+  let ids := ((heightRead block utxos).map (·.txid)).dedup
   fetchAll (ids.map fun id => (statusPath (displayHex id), s!"/tx/{displayHex id}/status"))
     fun file => return (← readStatusHeight file).isSome
   let heights ← ids.mapM fun id => do
@@ -397,7 +417,7 @@ def spentCoinsAtHeights (height : Nat) (block : Block) : IO UtxoSet := do
     unless h < height do
       throw <| IO.userError s!"{displayHex id} confirmed at {h}, not below {height}"
     return (id, h)
-  return (blockSpends block).foldl (init := utxos) fun acc o =>
+  return (heightRead block utxos).foldl (init := utxos) fun acc o =>
     match acc.lookup o, heights.lookup o.txid with
     | some coin, some h =>
       acc.insert o { coin with provenance := { coin.provenance with height := h } }
@@ -449,6 +469,78 @@ def block388383 : IO Bool := guarded 388383 do
     [("the header forged, the transactions real", ChainParams.mainnet, control, "connects", "OK"),
      ("the signature padded before r", ChainParams.mainnet, mutated, "scripts", "SIG_DER"),
      ("that, with DERSIG from 388,384", noDerSig, mutated, "connects", "OK")]
+  return real && forged
+
+/-- Transaction `index` of the block, required to have display txid
+`txid`. -/
+def txAt (block : Block) (index : Nat) (txid : String) : IO Tx := do
+  let some tx := block.txs.val[index]? | throw <| IO.userError s!"no transaction {index}"
+  unless tx.txid == hashOfDisplay txid do
+    throw <| IO.userError s!"transaction {index} is not {txid}"
+  return tx
+
+/-- Block 388,432 (CHECKLOCKTIMEVERIFY active). Its transaction 564,
+`7eac45ad…2fedf3`, spends a pay-to-script-hash output whose redeem script is
+`<388429> OP_CHECKLOCKTIMEVERIFY OP_DROP <key> OP_CHECKSIG`, with lock time
+388,429 and sequence 0. With the lock time lowered to 388,428 under a forged
+header it fails `scripts` with `UNSATISFIED_LOCKTIME`. With CLTV moved to
+the next height the lowered lock time still fails `scripts`, now with
+`EVAL_FALSE`: the signature covers the lock time, so no mutation that breaks
+CLTV leaves the signature valid. -/
+def block388432 : IO Bool := guarded 388432 do
+  let block ← loadBlock "00000000000000000c5ac793595eecd8b550f30787fa9e13c7189d0570e3db4a"
+  discard <| txAt block 564 "7eac45ade99281c1458aca234f2ea260fee9075065d260b0d3118df8bd2fedf3"
+  let state ← stateFor 388432 block [← bip34Header] (← spentCoinsAtHeights 388432 block)
+  let some parent := state.headers.head? | throw <| IO.userError "no parent"
+  let (control, mutated) ← forgePair block parent 564 (withLockTime 388428)
+  let noCltv := withScriptFlags ({ · with checkLockTimeVerifyHeight := 388433 })
+  let real ← runCase 388432 block state []
+  let forged ← runForged 388432 state 564 0
+    [("the header forged, the transactions real", ChainParams.mainnet, control, "connects", "OK"),
+     ("the lock time lowered to 388,428", ChainParams.mainnet, mutated, "scripts",
+       "UNSATISFIED_LOCKTIME"),
+     ("that, with CLTV from 388,433", noCltv, mutated, "scripts", "EVAL_FALSE")]
+  return real && forged
+
+/-- Block 419,464 (CSV active). Its transaction 1, `233b6159…36d389`, of
+version 2, spends with sequence `0x00400001` (a BIP68 time lock of 512
+seconds) a pay-to-script-hash output of transaction `caf06aea…cf3174`,
+confirmed at 419,462, whose redeem script is `<0x400001>
+OP_CHECKSEQUENCEVERIFY`, with no signature. The coin is at its real height
+and the state holds the thirteen real headers before the block, so the
+BIP68 lock is computed from the median time past of 419,461. With the coin
+recorded at the block's own height the lock reaches the parent's median
+time past and the block fails BIP68. Under a forged header, the sequence
+lowered to `0x00400000` fails `scripts` with `UNSATISFIED_LOCKTIME` and
+passes BIP68; raised to `0x0040ffff` it passes the script and fails BIP68.
+With CSV moved to the next height, which turns off BIP68 and BIP112 here,
+each mutation connects. -/
+def block419464 : IO Bool := guarded 419464 do
+  let block ← loadBlock "000000000000000001c89d03bea21d874cb6e0aab791fdd6436596618d9cfb6c"
+  let tx ← txAt block 1 "233b6159c181c9c7ebee9240035bbfe26004345afe97b59d203ae3f1de36d389"
+  let some spent := tx.body.inputs.val.head?.map (·.prevout) | throw <| IO.userError "no input"
+  let utxos ← spentCoinsAtHeights 419464 block
+  unless ((utxos.lookup spent).map (·.provenance.height)) == some 419462 do
+    throw <| IO.userError "the CSV coin is not at 419,462"
+  let state ← stateForDepth 419464 block 13 [← bip34Header] utxos
+  let some parent := state.headers.head? | throw <| IO.userError "no parent"
+  let atBlock := { state with utxos := mutateCoin utxos spent fun coin =>
+    { coin with provenance := { coin.provenance with height := 419464 } } }
+  let noCsv := withScriptFlags ({ · with checkSequenceVerifyHeight := 419465 })
+  let (control, lowered) ← forgePair block parent 1 (withSequence 0 0x00400000)
+  let (_, raised) ← forgePair block parent 1 (withSequence 0 0x0040ffff)
+  let real ← runCase 419464 block state
+    [("the CSV coin recorded at 419,464", ChainParams.mainnet, atBlock,
+       "bad-txns-nonfinal (BIP68)"),
+     ("that, with CSV from 419,465", noCsv, atBlock, "connects")]
+  let forged ← runForged 419464 state 1 0
+    [("the header forged, the transactions real", ChainParams.mainnet, control, "connects", "OK"),
+     ("the sequence lowered to 0x00400000", ChainParams.mainnet, lowered, "scripts",
+       "UNSATISFIED_LOCKTIME"),
+     ("that, with CSV from 419,465", noCsv, lowered, "connects", "OK"),
+     ("the sequence raised to 0x0040ffff", ChainParams.mainnet, raised,
+       "bad-txns-nonfinal (BIP68)", "OK"),
+     ("that, with CSV from 419,465", noCsv, raised, "connects", "OK")]
   return real && forged
 
 /-- The environment variable that adds the four blocks with thousands of
