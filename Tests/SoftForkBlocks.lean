@@ -7,9 +7,11 @@ import Lean.Data.Json
   # Real blocks at the soft-fork heights through `connectBlock`
 
   `connectBlockVerdict PowParams.mainnet ChainParams.mainnet` on real mainnet
-  blocks at the heights where a rule switches on or is excepted, each from a
-  chain state built for it. The mainnet fold of `Tests/MainnetFold.lean`
-  stops at 14,131, below every one of these heights.
+  blocks at the heights where a rule switches on or is excepted, and on
+  real blocks after DERSIG, CHECKLOCKTIMEVERIFY and CSV that contain a spend
+  the new rule decides, each from a chain state built for it. The mainnet
+  fold of `Tests/MainnetFold.lean` stops at 14,131, below every one of these
+  heights.
 
   Each block, why it is here, and the mutation that must fail with the
   named rule:
@@ -28,8 +30,20 @@ import Lean.Data.Json
     well, `bad-txns-BIP30`.
   * 388,381, the BIP65 (CHECKLOCKTIMEVERIFY) activation block: one spent
     coin's scriptPubKey changed, `scripts`.
+  * 388,383, after DERSIG, one pay-to-public-key-hash spend: its signature
+    re-encoded with a zero byte before `r`, the same `(r, s)` in a lax but
+    not strict DER encoding, `scripts` with the script error `SIG_DER`.
+  * 388,432, after CHECKLOCKTIMEVERIFY, with a spend of
+    `<388429> OP_CHECKLOCKTIMEVERIFY OP_DROP <key> OP_CHECKSIG` at lock time
+    388,429: the lock time lowered to 388,428, `scripts` with
+    `UNSATISFIED_LOCKTIME`.
   * 419,328, the CSV activation block (BIP68, BIP112, BIP113) and a
     retarget: a stand-in for the first header of the period, `header`.
+  * 419,464, after CSV, with a version-2 spend under a BIP68 time lock of
+    512 seconds of `<0x400001> OP_CHECKSEQUENCEVERIFY`, no signature: the
+    sequence lowered, `scripts` with `UNSATISFIED_LOCKTIME`; the sequence
+    raised, `bad-txns-nonfinal (BIP68)`; the coin recorded at the block's
+    own height, `bad-txns-nonfinal (BIP68)`.
   * 692,261, the Taproot script flag exception: the flag exceptions
     emptied, `scripts`.
 
@@ -40,52 +54,85 @@ import Lean.Data.Json
   Block 481,824 (SegWit) is not run here; `Tests/BlockScriptsFull.lean` runs
   its scripts.
 
-  Block 363,725 has no transaction but its coinbase, so no script runs under
-  DERSIG there. At 363,725, 388,381 and 419,328 the block connects with the
-  newly active rule on, but no mutation isolates that rule.
+  ## What isolates DERSIG, CHECKLOCKTIMEVERIFY and CSV
+
+  The activation blocks 363,725, 388,381 and 419,328 only show that a real
+  block connects with the new rule on; 363,725 has no transaction but its
+  coinbase, so no script runs there. The rules are isolated at 388,383,
+  388,432 and 419,464 instead. A mutation that changes a transaction is
+  connected under the forged header of `Tests/SoftForkForge.lean` (merkle
+  root recomputed, minimum-difficulty bits under `forgedPow`), and each such
+  block comes with the forged header over the real transactions, which must
+  connect. Each case reports the verdict and the script error of the
+  mutated input (`inputError`), and the control moves the rule's activation
+  height in `ScriptFlagParams` to the block's height plus one:
+
+  * DERSIG at 388,383: the padded signature fails `SIG_DER`, and connects
+    with DERSIG from 388,384 (the lax parser reads the same `(r, s)` and a
+    legacy signature hash does not cover the scriptSig).
+  * CHECKLOCKTIMEVERIFY at 388,432: the lowered lock time fails
+    `UNSATISFIED_LOCKTIME`. With CLTV from 388,433 it still fails `scripts`,
+    with `EVAL_FALSE`: the signature commits to the lock time, so the
+    control shows the failure moving from CLTV to the signature, not a
+    passing block. No mutation that breaks CLTV keeps that signature valid.
+  * BIP112 at 419,464: the sequence lowered from `0x00400001` to
+    `0x00400000` fails `UNSATISFIED_LOCKTIME` and passes BIP68 (a lock of
+    zero); with CSV from 419,465 it connects (the script has no signature).
+  * BIP68 at 419,464: the sequence raised to `0x0040ffff` passes the script
+    and fails `bad-txns-nonfinal (BIP68)`; the real block with the coin
+    recorded at 419,464 instead of its real 419,462 fails the same rule
+    without a forged header. Both connect with CSV from 419,465.
+    `ChainParams` has one CSV height for BIP68, BIP112 and the BIP113
+    cutoff, so these controls turn all three off.
 
   ## What runs by default
 
-  Blocks 170,060, 388,381, 419,328 and 692,261 spend outputs of several thousand
-  earlier transactions between them, each fetched from a public explorer on
-  first run (about an hour at the explorers' rate limits), and CI keeps no
-  fixture cache. They run only with `BTCLEAN_FULL_SOFT_FORK_BLOCKS=1 lake
-  test`; the other seven run under plain `lake test`. All eleven last passed
-  on December 5, 2026 (104 seconds).
+  Blocks 170,060, 388,381, 388,432, 419,328, 419,464 and 692,261 spend
+  outputs of several thousand earlier transactions between them, each
+  fetched from a public explorer on first run (about an hour at the
+  explorers' rate limits), and CI keeps no fixture cache. They run only with
+  `BTCLEAN_FULL_SOFT_FORK_BLOCKS=1 lake test`; the other eight run under
+  plain `lake test`. So the CHECKLOCKTIMEVERIFY and CSV cases run only on
+  request; the DERSIG case runs by default. RUNTIME_PLACEHOLDER
 
   ## The chain state
 
   The rules read the previous headers only in windows: the parent (the
   link), the eleven before the block (median time past, the BIP113 cutoff),
-  the first header of the difficulty period at a retarget height, and the
-  header at the BIP34 height (`ancestorHash?` in the BIP30 schedule). Each
-  state holds the real headers of those windows and the genesis header
-  everywhere else, as `Tests/HeaderChain.lean` does, so its length is the
-  block's height. The eleven window headers are fetched by walking back
-  `prevBlockHash` from the block and must hash to the link; the header at
-  227,931 must hash to `ChainParams.mainnet.bip34Hash`; the first header of
-  the period at 419,328 is fetched by a pinned hash, and the header rule then
-  checks the retarget it implies against the block's bits.
+  the first header of the difficulty period at a retarget height, the
+  header at the BIP34 height (`ancestorHash?` in the BIP30 schedule), and,
+  for a BIP68 time lock, the eleven before the coin's block (the median time
+  past of its parent). Each state holds the real headers of those windows
+  and the genesis header everywhere else, as `Tests/HeaderChain.lean` does,
+  so its length is the block's height. The window headers are fetched by
+  walking back `prevBlockHash` from the block and must hash to the link
+  (thirteen at 419,464, whose time-locked coin is from 419,462, eleven
+  elsewhere); the header at 227,931 must hash to
+  `ChainParams.mainnet.bip34Hash`; the first header of the period at
+  419,328 is fetched by a pinned hash, and the header rule then checks the
+  retarget it implies against the block's bits.
 
   The coin set holds only the coins the block spends that an earlier block
   created, each read from its spent-from transaction, fetched by txid and
-  required to hash to that txid. A coin is recorded at height 0 with the
-  spent-from transaction's coinbase flag, so it is mature and every relative
-  lock time (BIP68) on it has passed; a coin at its real height could only
-  make a lock fail, which the real block never does. At 91,842 and 91,880
-  the set also holds the unspent coinbase output that block repeats, from
-  91,812 and 91,722, the case the exception is for.
+  required to hash to that txid, with that transaction's coinbase flag.
+  Every coin whose height a rule reads (`heightRead`: a coinbase coin, for
+  maturity, or a coin spent by an input with the sequence's disable bit
+  clear in a transaction of version 2 or more, for BIP68) is recorded at the
+  height of the block its spent-from transaction confirmed in, read from the
+  explorer's status of that transaction (`spentCoinsAtHeights`); every
+  other coin is recorded at height 0, which no rule reads. This holds for
+  every block here. The heights are not authenticated: a status is not
+  hashed into anything the test checks, except that each must lie below the
+  block's height and, at 419,464, the time-locked coin's must be 419,462.
+  At 91,842 and 91,880 the set also holds the unspent coinbase output that
+  block repeats, from 91,812 and 91,722, the case the exception is for.
 
   What a partial coin set cannot show: that the outpoints the block creates
   were absent from the full set before it. BIP30 and the successor's coins
   are checked only against the coins here. Nor does a passing verdict show
   the spent coins were unspent on the real chain at that height; it shows
   the block's inputs, fees, signature-operation cost, scripts and coinbase
-  amount are valid against the coins it names (coin maturity and sequence
-  locks pass trivially at height 0).
-
-  At 363,725, 388,381 and 419,328 the cases show that the block connects
-  with the newly active rule on; no mutation isolates that rule.
+  amount are valid against the coins it names.
 
   ## Authentication and fetching
 
@@ -96,14 +143,26 @@ import Lean.Data.Json
   227,931 are not committed by the block; their hashes are pinned from an
   explorer, and at 91,842 and 91,880 the pair is `ChainParams.mainnet`'s
   BIP30 list. From 227,931 the passing `bad-cb-height` rule shows the
-  coinbase commits the height.
+  coinbase commits the height. The transactions the cases mutate are found
+  by index and required to have a pinned txid (`txAt`).
 
   Everything is fetched on first run into the gitignored `Tests/fixtures/`
   (blocks as `block-<hash>.bin`, headers under `headers/`, spent-from
-  transactions under `txs/`), from mempool.space and, for whatever it does
-  not serve, blockstream.info, four requests at a time with curl's backoff on
-  rate limiting and up to four rounds a minute apart; later runs read the
-  cache.
+  transactions under `txs/`, statuses under `status/`), from mempool.space
+  and, for whatever it does not serve, blockstream.info, four requests at a
+  time with curl's backoff on rate limiting and up to four rounds a minute
+  apart; later runs read the cache.
+
+  The CHECKLOCKTIMEVERIFY spend at 388,432 was found by scanning the raw
+  blocks from 388,381 for scriptSigs whose last push is a script with
+  `OP_CHECKLOCKTIMEVERIFY OP_DROP` after a push. Of the two hits in the
+  first fifty blocks, the one at 388,427 sits in a branch its spend does not
+  execute; this one is the first whose spend runs the opcode. The CSV spends
+  were found by scanning 419,328 to 420,577 for version-2 transactions with
+  a relative lock: there are four (at 419,370, 419,462, 419,464 and
+  419,529), each spending a pay-to-script-hash output whose redeem script
+  ends in `OP_CHECKSEQUENCEVERIFY` with no signature. Block 419,464 is the
+  smallest of those blocks and its lock is the only time lock.
 -/
 
 namespace Tests.SoftForkBlocks
@@ -244,6 +303,52 @@ def spentCoins (block : Block) : IO UtxoSet := do
   | .ok utxos => return utxos
   | .error e => throw <| IO.userError e
 
+/-- Where a transaction's confirmation status (an esplora `/tx/<txid>/status`
+object) is cached, by display txid. -/
+def statusPath (txid : String) : System.FilePath :=
+  System.FilePath.mk "Tests" / "fixtures" / "status" / s!"{txid}.json"
+
+/-- The `block_height` of a cached status object, if it parses and has one. -/
+def readStatusHeight (file : System.FilePath) : IO (Option Nat) := do
+  let text ← IO.FS.readFile file
+  return match Lean.Json.parse text with
+    | .ok json => (json.getObjValAs? Nat "block_height").toOption
+    | .error _ => none
+
+/-- The outpoints whose coin heights a rule reads when the block is
+connected: those of coinbase coins in `utxos` (maturity, `inputs`), and those
+spent by an input with the sequence's disable bit clear in a transaction of
+version 2 or more (BIP68). No other rule reads a coin's height. -/
+def heightRead (block : Block) (utxos : UtxoSet) : List OutPoint :=
+  let locked := (block.txs.val.filter fun tx => !decide tx.Coinbase &&
+      decide (2 ≤ tx.body.version.toNat)).flatMap fun tx =>
+    (tx.body.inputs.val.filter (·.sequence &&& sequenceLockTimeDisableFlag == 0)).map
+      (·.prevout)
+  (blockSpends block).filter fun o =>
+    locked.contains o || ((utxos.lookup o).map (·.provenance.coinbase)).getD false
+
+/-- The set of `spentCoins`, with each coin whose height a rule reads
+(`heightRead`) recorded at the height of the block its spent-from
+transaction confirmed in, read from the explorer's status of that
+transaction; every such height must be below `height`. The other coins stay
+at height 0, which no rule reads. -/
+def spentCoinsAtHeights (height : Nat) (block : Block) : IO UtxoSet := do
+  let utxos ← spentCoins block
+  let ids := ((heightRead block utxos).map (·.txid)).dedup
+  fetchAll (ids.map fun id => (statusPath (displayHex id), s!"/tx/{displayHex id}/status"))
+    fun file => return (← readStatusHeight file).isSome
+  let heights ← ids.mapM fun id => do
+    let some h ← readStatusHeight (statusPath (displayHex id))
+      | throw <| IO.userError s!"no height for {displayHex id}"
+    unless h < height do
+      throw <| IO.userError s!"{displayHex id} confirmed at {h}, not below {height}"
+    return (id, h)
+  return (heightRead block utxos).foldl (init := utxos) fun acc o =>
+    match acc.lookup o, heights.lookup o.txid with
+    | some coin, some h =>
+      acc.insert o { coin with provenance := { coin.provenance with height := h } }
+    | _, _ => acc
+
 /-- The first output of a block's coinbase as a coin at its outpoint. -/
 def coinbaseCoin (block : Block) (height : Nat) : Option (OutPoint × Coin) := do
   let coinbase ← block.txs.val.head?
@@ -312,7 +417,7 @@ def bip34Header : IO (Nat × BlockHeader) := do
 /-- A block where BIP30 is checked, with the coinbase-outpoint mutation. -/
 def bip30Checked (height : Nat) (hash : String) : IO Bool := guarded height do
   let block ← loadBlock hash
-  let state ← stateFor height block [] (← spentCoins block)
+  let state ← stateFor height block [] (← spentCoinsAtHeights height block)
   runCase height block state [coinbaseOutpointCase height block state]
 
 /-- A BIP30 exception block, connected with the unspent coinbase output it
@@ -326,7 +431,7 @@ def bip30Repeat (height : Nat) (hash : String) (earlierHeight : Nat) (earlierHas
     | throw <| IO.userError "no coinbase"
   unless (coinbaseCoin block height).map (·.1) == some o do
     throw <| IO.userError s!"the coinbase does not repeat block {earlierHeight}'s"
-  let state ← stateFor height block [] ((← spentCoins block).insert o coin)
+  let state ← stateFor height block [] ((← spentCoinsAtHeights height block).insert o coin)
   runCase height block state
     [("the BIP30 exception list emptied", withoutBip30Repeats, state, "bad-txns-BIP30")]
 
@@ -336,7 +441,7 @@ def flagException (height : Nat) (hash : String) (afterBip34 : Bool) : IO Bool :
     guarded height do
   let block ← loadBlock hash
   let extra ← if afterBip34 then bip34Header.map ([·]) else pure []
-  let state ← stateFor height block extra (← spentCoins block)
+  let state ← stateFor height block extra (← spentCoinsAtHeights height block)
   runCase height block state
     [("the script flag exceptions emptied", withoutFlagExceptions, state, "scripts")]
 
@@ -346,7 +451,7 @@ stand-in for the header at 227,931 it fails BIP30. -/
 def block363725 : IO Bool := guarded 363725 do
   let block ← loadBlock "00000000000000000379eaa19dce8c9b722d46ae6a57c2f1a988119488b50931"
   let bip34 ← bip34Header
-  let state ← stateFor 363725 block [bip34] (← spentCoins block)
+  let state ← stateFor 363725 block [bip34] (← spentCoinsAtHeights 363725 block)
   let withCoin := { state with utxos := withCoinbaseCoin state.utxos block 363725 }
   let standIn ← stateFor 363725 block [] withCoin.utxos
   runCase 363725 block state
@@ -358,7 +463,8 @@ def block363725 : IO Bool := guarded 363725 do
 `scripts`. -/
 def block388381 : IO Bool := guarded 388381 do
   let block ← loadBlock "000000000000000004c2b624ed5d7756c508d90fd0da2c7c679febfa6c4735f0"
-  let state ← stateFor 388381 block [← bip34Header] (← spentCoins block)
+  let state ← stateFor 388381 block [← bip34Header]
+    (← spentCoinsAtHeights 388381 block)
   let some o := (blockSpends block).find? fun o => (state.utxos.lookup o).isSome
     | throw <| IO.userError "no spent coin"
   runCase 388381 block state
@@ -371,57 +477,11 @@ def block419328 : IO Bool := guarded 419328 do
   let block ← loadBlock "000000000000000004a1b34462cb8aeebd5799177f7a29cf28f2d1961716b5b5"
   let first ← loadHeader "0000000000000000047b023f02222a66865484f6e990af65061f0b3cc1ed319f"
   let bip34 ← bip34Header
-  let utxos ← spentCoins block
+  let utxos ← spentCoinsAtHeights 419328 block
   let state ← stateFor 419328 block [bip34, (417312, first)] utxos
   let standIn ← stateFor 419328 block [bip34] utxos
   runCase 419328 block state
     [("a stand-in for the period's first header", ChainParams.mainnet, standIn, "header")]
-
-/-- Where a transaction's confirmation status (an esplora `/tx/<txid>/status`
-object) is cached, by display txid. -/
-def statusPath (txid : String) : System.FilePath :=
-  System.FilePath.mk "Tests" / "fixtures" / "status" / s!"{txid}.json"
-
-/-- The `block_height` of a cached status object, if it parses and has one. -/
-def readStatusHeight (file : System.FilePath) : IO (Option Nat) := do
-  let text ← IO.FS.readFile file
-  return match Lean.Json.parse text with
-    | .ok json => (json.getObjValAs? Nat "block_height").toOption
-    | .error _ => none
-
-/-- The outpoints whose coin heights a rule reads when the block is
-connected: those of coinbase coins in `utxos` (maturity, `inputs`), and those
-spent by an input with the sequence's disable bit clear in a transaction of
-version 2 or more (BIP68). No other rule reads a coin's height. -/
-def heightRead (block : Block) (utxos : UtxoSet) : List OutPoint :=
-  let locked := (block.txs.val.filter fun tx => !decide tx.Coinbase &&
-      decide (2 ≤ tx.body.version.toNat)).flatMap fun tx =>
-    (tx.body.inputs.val.filter (·.sequence &&& sequenceLockTimeDisableFlag == 0)).map
-      (·.prevout)
-  (blockSpends block).filter fun o =>
-    locked.contains o || ((utxos.lookup o).map (·.provenance.coinbase)).getD false
-
-/-- The set of `spentCoins`, with each coin whose height a rule reads
-(`heightRead`) recorded at the height of the block its spent-from
-transaction confirmed in, read from the explorer's status of that
-transaction; every such height must be below `height`. The other coins stay
-at height 0, which no rule reads. -/
-def spentCoinsAtHeights (height : Nat) (block : Block) : IO UtxoSet := do
-  let utxos ← spentCoins block
-  let ids := ((heightRead block utxos).map (·.txid)).dedup
-  fetchAll (ids.map fun id => (statusPath (displayHex id), s!"/tx/{displayHex id}/status"))
-    fun file => return (← readStatusHeight file).isSome
-  let heights ← ids.mapM fun id => do
-    let some h ← readStatusHeight (statusPath (displayHex id))
-      | throw <| IO.userError s!"no height for {displayHex id}"
-    unless h < height do
-      throw <| IO.userError s!"{displayHex id} confirmed at {h}, not below {height}"
-    return (id, h)
-  return (heightRead block utxos).foldl (init := utxos) fun acc o =>
-    match acc.lookup o, heights.lookup o.txid with
-    | some coin, some h =>
-      acc.insert o { coin with provenance := { coin.provenance with height := h } }
-    | _, _ => acc
 
 /-- Connect each forged case (description, parameters, block, expected
 verdict text, expected `inputError` of input `input` of transaction
@@ -548,8 +608,8 @@ spent-from transactions to the run. -/
 def envVar : String := "BTCLEAN_FULL_SOFT_FORK_BLOCKS"
 
 /-- Run the blocks; returns `true` when all connect and every mutation fails
-with its rule. Blocks 170,060, 388,381, 419,328 and 692,261 run only when
-`BTCLEAN_FULL_SOFT_FORK_BLOCKS` is set. -/
+with its rule. Blocks 170,060, 388,381, 388,432, 419,328, 419,464 and
+692,261 run only when `BTCLEAN_FULL_SOFT_FORK_BLOCKS` is set. -/
 def check : IO Bool := do
   let p := ChainParams.mainnet
   let hash91842 := displayHex ((p.bip30Repeats.lookup 91842).getD 0)
@@ -570,7 +630,9 @@ def check : IO Bool := do
   let large := [
     flagException 170060 (flagHashes.getD 0 "") false,
     block388381,
+    block388432,
     block419328,
+    block419464,
     flagException 692261 (flagHashes.getD 1 "") true]
   let t0 ← IO.monoMsNow
   let results ← (if full then small ++ large else small).mapM id
@@ -578,7 +640,8 @@ def check : IO Bool := do
   let ok := results.all id
   IO.println s!"soft-fork blocks: {results.count true} of {results.length} pass ({t1 - t0} ms)"
   unless full do
-    IO.println s!"soft-fork blocks: 170,060, 388,381, 419,328 and 692,261 skipped; set {envVar} to run them"
+    IO.println s!"soft-fork blocks: 170,060, 388,381, 388,432, 419,328, 419,464 and 692,261 \
+      skipped; set {envVar} to run them"
   return ok
 
 end Tests.SoftForkBlocks
