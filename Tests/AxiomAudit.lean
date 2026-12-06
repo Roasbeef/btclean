@@ -1789,5 +1789,8 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Script.scriptCheck_payToScriptHashMultisig
 #assert_axioms BtcLean.Script.verifyScript_payToWitnessScriptHashMultisig
 #assert_axioms BtcLean.Script.scriptCheck_payToWitnessScriptHashMultisig
+#assert_axioms BtcLean.Script.verifyWitnessProgram_scriptHashMultisig
+#assert_axioms BtcLean.Script.verifyScript_payToScriptHashWitnessScriptHashMultisig
+#assert_axioms BtcLean.Script.scriptCheck_payToScriptHashWitnessScriptHashMultisig
 
 end Tests.AxiomAudit

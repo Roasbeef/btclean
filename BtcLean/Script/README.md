@@ -781,6 +781,15 @@ Checked claims:
   `FindAndDelete` removes nothing; a signature can never equal a key that
   parses); the P2SH redeem script fits the 520-byte push limit; and the
   P2WSH program, the script's SHA-256, is true as a stack element.
+- `scriptCheck_payToScriptHashWitnessScriptHashMultisig`
+  (`Spend/MultisigSpend.lean`): the same m-of-n spend with the P2WSH
+  program `OP_0 <SHA256(script)>` as a P2SH redeem script. The scriptSig is
+  the single push of the redeem script, the witness and the BIP143
+  signature hash are those of P2WSH, and the coin's scriptPubKey is
+  `OP_HASH160 <HASH160(redeem)> OP_EQUAL`. The hypotheses are the P2WSH
+  ones plus WITNESS implies P2SH, as for wrapped P2WPKH. The P2WSH program
+  check is shared as `verifyWitnessProgram_scriptHashMultisig`, which holds
+  wrapped or not.
 
 `Tests/P2pkhSpend.lean`, `Tests/P2wpkhSpend.lean`, `Tests/P2pkSpend.lean`
 and `Tests/MultisigSpend.lean` build each spend, check every hypothesis on it as a Bool, and run

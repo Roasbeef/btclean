@@ -2,7 +2,7 @@ import BtcLean.Script.Spend.MultisigScript
 import BtcLean.Script.Spend.ScriptCheck
 
 /-!
-  # Completeness of the m-of-n multisig spend: bare, P2SH and P2WSH
+  # Completeness of the m-of-n multisig spend: bare, P2SH, P2WSH, P2SH-P2WSH
 
   The multisig script `OP_m <key_1> … <key_n> OP_n OP_CHECKMULTISIG`, for
   `1 ≤ m ≤ n ≤ 16` keys of at most 75 bytes, is spent by `m` signatures
@@ -15,7 +15,7 @@ import BtcLean.Script.Spend.ScriptCheck
   says that signature `j` is an `Ecdsa.sign` signature by the secret key of
   `chosen[j]` over `digest` of its hash type.
 
-  The three forms:
+  The four forms:
 
   * Bare: the multisig script is the scriptPubKey; the scriptSig pushes the
     dummy and the signatures. The signature hash is the legacy one with the
@@ -27,6 +27,10 @@ import BtcLean.Script.Spend.ScriptCheck
     multisig script, the scriptSig is empty, and the witness is the dummy,
     the signatures and the script. The signature hash is BIP143's, with the
     script as script code and the coin's value as amount.
+  * P2SH-P2WSH: the P2WSH program `OP_0 <SHA256(witnessScript)>` is a P2SH
+    redeem script. The scriptPubKey is `OP_HASH160 <HASH160(redeem)>
+    OP_EQUAL`, the scriptSig is the single push of `redeem`, and the witness
+    and signature hash are those of P2WSH.
 
   What each consensus flag needs:
 
@@ -37,7 +41,9 @@ import BtcLean.Script.Spend.ScriptCheck
     script; with WITNESS off the program is anyone-can-spend after its truth
     check.
   * P2SH: the P2SH form passes with and without it: without it only the
-    script hash is checked.
+    script hash is checked. The P2SH-P2WSH form needs WITNESS to imply
+    P2SH, as every block's flags satisfy: with WITNESS on and P2SH off
+    its witness is unexpected (`WITNESS_UNEXPECTED`).
   * Legacy `FindAndDelete` (bare and P2SH): `OP_CHECKMULTISIG` removes the
     push of each signature from the script code before hashing. The
     theorems assume no signature is one of the keys, which makes the removal
@@ -49,8 +55,9 @@ import BtcLean.Script.Spend.ScriptCheck
 
   * The P2WSH program `SHA256(witnessScript)` must be true as a stack
     element, since Core checks the top of the stack after the scriptPubKey
-    before it runs the program. A script whose hash is all zeros, or zeros
-    ending in `0x80`, would be unspendable.
+    (after the redeem script, for P2SH-P2WSH) before it runs the program.
+    A script whose hash is all zeros, or zeros ending in `0x80`, would be
+    unspendable.
   * The P2SH redeem script is pushed, so it must fit the 520-byte element
     limit: at most 15 compressed keys. That limit is consensus, so the
     theorem assumes it.
@@ -63,6 +70,12 @@ import BtcLean.Script.Spend.ScriptCheck
     `scriptCheck_payToScriptHashMultisig`: the P2SH m-of-n spend.
   * `verifyScript_payToWitnessScriptHashMultisig`,
     `scriptCheck_payToWitnessScriptHashMultisig`: the P2WSH m-of-n spend.
+  * `verifyWitnessProgram_scriptHashMultisig`: the 32-byte version 0
+    program of a multisig witness script verifies with the honest witness,
+    wrapped in P2SH or not.
+  * `verifyScript_payToScriptHashWitnessScriptHashMultisig`,
+    `scriptCheck_payToScriptHashWitnessScriptHashMultisig`: the P2SH-P2WSH
+    m-of-n spend, under every flag set in which WITNESS implies P2SH.
 -/
 
 namespace BtcLean.Script
@@ -404,6 +417,168 @@ theorem scriptCheck_payToWitnessScriptHashMultisig (flags : Flags) {coins : List
   rw [scriptCheck_eq flags hlen hinput hcoin, hscriptSig, hscriptPubKey, hwitness,
     verifyScript_payToWitnessScriptHashMultisig flags ⟨coins.map Coin.output, i, tx⟩ hm0 hn
       hkeys htrue hsub (by rw [hamount]; exact hrel)]
+  rfl
+
+/-! ## P2SH-P2WSH multisig -/
+
+/-- Take a multisig witness script for `n ≤ 16` keys of at most 75 bytes,
+and `1 ≤ m` signatures `EcdsaSigned` by the keys of a sublist of the keys,
+in order, over the BIP143 signature hash of the input with the witness
+script as script code and the input's spent amount. Wrapped in P2SH or not,
+the 32-byte version 0 program `SHA256(witnessScript)` verifies with the
+witness `<> <sig_1> … <sig_m> <witnessScript>`. -/
+theorem verifyWitnessProgram_scriptHashMultisig (flags : Flags) (ctx : SpendContext)
+    {keys sigs chosen : List (List UInt8)} (isP2sh : Bool)
+    (hm0 : 1 ≤ sigs.length) (hn : keys.length ≤ 16) (hkeys : ∀ key ∈ keys, key.length ≤ 75)
+    (hsub : chosen.Sublist keys)
+    (hrel : List.Forall₂ (EcdsaSigned fun hashType =>
+      Sighash.witnessV0 (multisigScript sigs.length keys) ctx.amount ctx.tx ctx.index
+        hashType.toUInt32) sigs chosen) :
+    verifyWitnessProgram flags ctx ([] :: sigs ++ [multisigScript sigs.length keys]) 0
+      (Sha256.sha256 (multisigScript sigs.length keys)) isP2sh = .ok () := by
+  have hh := Sha256.sha256_length (multisigScript sigs.length keys)
+  have hsigLen : ∀ sig ∈ sigs, sig.length ≤ 73 := fun sig h => by
+    obtain ⟨key, -, hk⟩ := exists_of_forall₂ hrel h
+    exact hk.length_le
+  have hscript : eval flags .witnessV0 (ctx.signatureChecker none none) 0
+      (multisigScript sigs.length keys) (sigs.reverse ++ [[]]) = .ok [[1]] := by
+    refine eval_multisigScript (by decide) _ [] hm0 hn hkeys (by simp) (fun _ => rfl)
+      (fun sig h => ?_) hsub ?_
+    · obtain ⟨key, -, hk⟩ := exists_of_forall₂ hrel h
+      exact hk.checkSignatureEncoding flags
+    · exact hrel.imp fun sig key h =>
+        h.checkEcdsa ctx (scriptCode := multisigScript sigs.length keys)
+          (sigVersion := .witnessV0) (fun _ => rfl)
+  have hsmall : ¬ ((sigs.reverse ++ [[]]).any fun element =>
+      decide (520 < element.length)) = true := by
+    simp only [List.any_append, List.any_reverse, List.any_cons, List.any_nil, Bool.or_false,
+      Bool.or_eq_true, List.any_eq_true, decide_eq_true_eq, not_or, not_exists, not_and]
+    exact ⟨fun sig h => by have := hsigLen sig h; omega, by simp⟩
+  have hone : castToBool [1] = true := by decide
+  simp only [verifyWitnessProgram, ↓reduceIte, hh, List.getLast?_append, List.getLast?_singleton,
+    Option.some_or, List.dropLast_concat, executeWitnessScript, reduceCtorEq, false_and,
+    List.reverse_cons, hsmall, hscript, hone]
+
+/-- Take a multisig witness script for `n ≤ 16` keys of at most 75 bytes
+whose SHA-256 is true as a stack element, the redeem script
+`redeem = OP_0 <SHA256(witnessScript)>`, and `1 ≤ m` signatures
+`EcdsaSigned` by the keys of a sublist of the keys, in order, over the
+BIP143 signature hash of the input with the witness script as script code
+and the input's spent amount. Under every flag set in which WITNESS implies
+P2SH, the scriptSig that pushes `redeem` and the witness
+`<> <sig_1> … <sig_m> <witnessScript>` spend
+`OP_HASH160 <HASH160(redeem)> OP_EQUAL`. -/
+theorem verifyScript_payToScriptHashWitnessScriptHashMultisig (flags : Flags)
+    (ctx : SpendContext) {keys sigs chosen : List (List UInt8)}
+    (hflags : flags.witness = true → flags.p2sh = true)
+    (hm0 : 1 ≤ sigs.length) (hn : keys.length ≤ 16) (hkeys : ∀ key ∈ keys, key.length ≤ 75)
+    (htrue : castToBool (Sha256.sha256 (multisigScript sigs.length keys)) = true)
+    (hsub : chosen.Sublist keys)
+    (hrel : List.Forall₂ (EcdsaSigned fun hashType =>
+      Sighash.witnessV0 (multisigScript sigs.length keys) ctx.amount ctx.tx ctx.index
+        hashType.toUInt32) sigs chosen) :
+    verifyScript flags ctx
+      (pushEncoding ([0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys)))
+      ([0xa9, 0x14] ++
+        Hash160.hash160 ([0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys)) ++
+        [0x87])
+      ([] :: sigs ++ [multisigScript sigs.length keys]) = .ok () := by
+  have hh := Sha256.sha256_length (multisigScript sigs.length keys)
+  have hh' := Hash160.hash160_length
+    ([0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys))
+  have hredeemLen :
+      ([0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys)).length = 34 := by
+    simp [hh]
+  have hsig : eval flags .base (ctx.signatureChecker none none) 0
+      (pushEncoding ([0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys))) [] =
+      .ok [[0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys)] := by
+    have := eval_pushes (flags := flags) (sigVersion := .base)
+      (checker := ctx.signatureChecker none none) (validationWeight := 0)
+      [[0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys)] []
+      (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro _ rfl; omega)
+      (by simp) (by simp)
+    simpa using this
+  have hlegacy : verifyLegacyStacks flags (ctx.signatureChecker none none)
+      (pushEncoding ([0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys)))
+      ([0xa9, 0x14] ++
+        Hash160.hash160 ([0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys)) ++
+        [0x87]) =
+      .ok [[0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys)] := by
+    unfold verifyLegacyStacks
+    rw [hsig]
+    dsimp only
+    rw [eval_scriptHashScript flags _ [] hh' (by simp)]
+    have hone : castToBool [1] = true := by decide
+    simp only [decide_true, encodeBool, ↓reduceIte, hone]
+  have hredeem : eval flags .base (ctx.signatureChecker none none) 0
+      ([0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys)) [] =
+      .ok [Sha256.sha256 (multisigScript sigs.length keys), []] := by
+    have hspk : [0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys) =
+        [[], Sha256.sha256 (multisigScript sigs.length keys)].flatMap pushEncoding := by
+      simp [hh, pushEncoding]
+    rw [hspk, eval_pushes _ []
+      (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro _ (rfl | rfl) <;> simp [hh])
+      (by simp) (by simp)]
+    rfl
+  have hprogram : witnessProgram? ([0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys))
+      = some (0, Sha256.sha256 (multisigScript sigs.length keys)) := by
+    simp [witnessProgram?, hh]
+  have hpush : isPushOnly
+      (pushEncoding ([0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys))) = true := by
+    simpa only [List.flatMap_cons, List.flatMap_nil, List.append_nil] using isPushOnly_pushes
+      [[0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys)]
+      (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro _ rfl; omega)
+  have hwp := verifyWitnessProgram_scriptHashMultisig flags ctx true hm0 hn hkeys hsub hrel
+  simp only [List.cons_append] at hwp
+  have hp2sh (hp : flags.p2sh = true) :
+      verifyPayToScriptHash flags ctx
+        (pushEncoding ([0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys)))
+        ([] :: sigs ++ [multisigScript sigs.length keys])
+        [[0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys)] =
+        .ok flags.witness := by
+    unfold verifyPayToScriptHash
+    simp only [hpush, Bool.not_true, Bool.false_eq_true, ite_false, hredeem, htrue, hprogram]
+    cases flags.witness
+    · rfl
+    · simp [hwp, Except.map]
+  exact verifyScript_eq_ok_of_payToScriptHash hlegacy (witnessProgram?_scriptHashScript _)
+    (isPayToScriptHash_scriptHashScript hh') hp2sh (fun hw => Or.inl ⟨hflags hw, hw⟩)
+
+/-- Input `i` of `tx`, spending coin `i` of `coins` (one coin per input),
+passes `scriptCheck` under every flag set in which WITNESS implies P2SH
+when, for a multisig witness script for `1 ≤ m ≤ n ≤ 16` keys of at most
+75 bytes whose SHA-256 is true as a stack element and the redeem script
+`redeem = OP_0 <SHA256(witnessScript)>`: the coin's scriptPubKey is
+`OP_HASH160 <HASH160(redeem)> OP_EQUAL`; the input's scriptSig is the push
+of `redeem`; its witness is `<> <sig_1> … <sig_m> <witnessScript>`; and the
+signatures are `EcdsaSigned` by the keys of a sublist of the keys, in
+order, over the BIP143 signature hash of the input with the witness script
+as script code and the coin's value as amount. -/
+theorem scriptCheck_payToScriptHashWitnessScriptHashMultisig (flags : Flags)
+    {coins : List Coin} {tx : Tx} {i : Nat} {input : TxIn} {coin : Coin}
+    {keys sigs chosen : List (List UInt8)}
+    (hflags : flags.witness = true → flags.p2sh = true)
+    (hm0 : 1 ≤ sigs.length) (hn : keys.length ≤ 16) (hkeys : ∀ key ∈ keys, key.length ≤ 75)
+    (htrue : castToBool (Sha256.sha256 (multisigScript sigs.length keys)) = true)
+    (hlen : coins.length = tx.body.inputs.val.length)
+    (hinput : tx.body.inputs.val[i]? = some input) (hcoin : coins[i]? = some coin)
+    (hscriptPubKey : coin.output.scriptPubKey.code.val =
+      [0xa9, 0x14] ++
+        Hash160.hash160 ([0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys)) ++
+        [0x87])
+    (hscriptSig : input.scriptSig.code.val =
+      pushEncoding ([0x00, 0x20] ++ Sha256.sha256 (multisigScript sigs.length keys)))
+    (hwitness : tx.inputWitness i = [] :: sigs ++ [multisigScript sigs.length keys])
+    (hsub : chosen.Sublist keys)
+    (hrel : List.Forall₂ (EcdsaSigned fun hashType =>
+      Sighash.witnessV0 (multisigScript sigs.length keys) coin.output.value tx i
+        hashType.toUInt32) sigs chosen) :
+    scriptCheck flags coins i tx = true := by
+  have hamount : (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount = coin.output.value := by
+    simp [SpendContext.amount, hcoin]
+  rw [scriptCheck_eq flags hlen hinput hcoin, hscriptSig, hscriptPubKey, hwitness,
+    verifyScript_payToScriptHashWitnessScriptHashMultisig flags ⟨coins.map Coin.output, i, tx⟩
+      hflags hm0 hn hkeys htrue hsub (by rw [hamount]; exact hrel)]
   rfl
 
 end BtcLean.Script

@@ -1,16 +1,19 @@
 import BtcLean.Script.Spend.MultisigSpend
 /-!
-  # m-of-n multisig spends, bare, P2SH and P2WSH, through `scriptCheck`
+  # m-of-n multisig spends, bare, P2SH, P2WSH and P2SH-P2WSH, through `scriptCheck`
 
   Concrete instances of `scriptCheck_multisig`,
-  `scriptCheck_payToScriptHashMultisig` and
-  `scriptCheck_payToWitnessScriptHashMultisig`
+  `scriptCheck_payToScriptHashMultisig`,
+  `scriptCheck_payToWitnessScriptHashMultisig` and
+  `scriptCheck_payToScriptHashWitnessScriptHashMultisig`
   (`BtcLean/Script/Spend/MultisigSpend.lean`). Each case builds a two-input
-  transaction whose input `index` spends a multisig output (bare, P2SH or
-  P2WSH) of the public keys of a list of secret keys, signs that input's
+  transaction whose input `index` spends a multisig output (bare, P2SH,
+  P2WSH or P2SH-P2WSH) of the public keys of a list of secret keys, signs that input's
   signature hash with `Ecdsa.sign` under the secret keys of the chosen
   signers, in key order, and puts `OP_0 <sig_1> … <sig_m>` (and the script,
-  for P2SH and P2WSH) in its scriptSig or witness.
+  for P2SH and P2WSH) in its scriptSig or witness. The P2SH-P2WSH form puts
+  the push of the redeem script `OP_0 <SHA256(script)>` in the scriptSig
+  and the P2WSH witness in the witness.
 
   For each case the file checks that every hypothesis of the theorem for that
   form holds under the given flags, with the `EcdsaSigned` witnesses (secret
@@ -21,7 +24,8 @@ import BtcLean.Script.Spend.MultisigSpend
   hypotheses fail with them: a flipped bit in one signature, signatures in
   the wrong order, two signatures by the same key, a non-empty dummy (which
   only NULLDUMMY rejects), a P2WSH signature over the wrong amount, and a
-  witness on a bare input.
+  witness on a bare input. The P2SH-P2WSH spend also fails under the flag
+  set with WITNESS on and P2SH off, which its theorem excludes.
 
   Each `#guard` runs at build time.
 -/
@@ -40,6 +44,8 @@ inductive Form where
   | p2sh
   /-- The multisig script is a P2WSH witness script. -/
   | p2wsh
+  /-- The multisig script is a P2WSH witness script, wrapped in P2SH. -/
+  | p2shP2wsh
   deriving DecidableEq
 
 /-- How a test case changes the honest spend. -/
@@ -77,6 +83,9 @@ def template (form : Form) (script : List UInt8) (items : List (List UInt8)) :
   | .p2sh => ([0xa9, 0x14] ++ Hash160.hash160 script ++ [0x87],
       (items ++ [script]).flatMap pushEncoding, [])
   | .p2wsh => ([0x00, 0x20] ++ Sha256.sha256 script, [], items ++ [script])
+  | .p2shP2wsh =>
+    ([0xa9, 0x14] ++ Hash160.hash160 ([0x00, 0x20] ++ Sha256.sha256 script) ++ [0x87],
+      pushEncoding ([0x00, 0x20] ++ Sha256.sha256 script), items ++ [script])
 
 /-- A two-input transaction, input `index` spending a multisig output in
 `form` for the keys of the secret keys `secrets`, with `m` the number of
@@ -106,7 +115,7 @@ def spend (flags : Flags) (form : Form) (compressed : Bool) (secrets signers : L
   let unsigned ← Tx.legacy? ⟨2, blankCounted, outputs, 0⟩
   let signedValue := if mutation = .wrongAmount then value + 1 else value
   let digest (tx : Tx) (amount : UInt64) (ht : UInt8) : Hash256 :=
-    if form = .p2wsh then Sighash.witnessV0 script amount tx index ht.toUInt32
+    if form = .p2wsh ∨ form = .p2shP2wsh then Sighash.witnessV0 script amount tx index ht.toUInt32
     else Sighash.legacy script tx index ht.toUInt32
   -- The signer secret keys and nonces, as the test's `EcdsaSigned` witnesses.
   let signerSecrets := signers.filterMap fun j => secrets[j]?
@@ -162,6 +171,8 @@ def spend (flags : Flags) (form : Form) (compressed : Bool) (secrets signers : L
         (!flags.witness || tx.inputWitness index == []) &&
         sigs.all fun sig => !keys.contains sig
     | .p2wsh => castToBool (Sha256.sha256 script) && tx.inputWitness index == honestWitness
+    | .p2shP2wsh => (!flags.witness || flags.p2sh) && castToBool (Sha256.sha256 script) &&
+        tx.inputWitness index == honestWitness
   pure (common && specific, scriptCheck flags coins index tx)
 
 -- Bare multisig: 1-of-1, 1-of-3 by the last key, 2-of-3, 3-of-3.
@@ -187,6 +198,33 @@ def spend (flags : Flags) (form : Form) (compressed : Bool) (secrets signers : L
 #guard spend Flags.all .p2wsh true [3, 5, 9, 12, 20] [0, 2, 4] 13 0x01 0 .none ==
   some (true, true)
 #guard spend Flags.none .p2wsh true [3, 5, 9] [0, 2] 7 0x01 0 .none == some (true, true)
+
+-- P2SH-P2WSH multisig: 1-of-1, 2-of-3, 3-of-5, every flag off, and the
+-- flag set with P2SH on and WITNESS off.
+#guard spend Flags.all .p2shP2wsh true [3] [0] 7 0x01 1 .none == some (true, true)
+#guard spend Flags.all .p2shP2wsh true [3, 5, 9] [0, 2] 7 0x01 0 .none == some (true, true)
+#guard spend Flags.all .p2shP2wsh false [3, 5, 9] [1, 2] 7 0x83 1 .none == some (true, true)
+#guard spend Flags.all .p2shP2wsh true [3, 5, 9, 12, 20] [0, 2, 4] 13 0x01 0 .none ==
+  some (true, true)
+#guard spend Flags.none .p2shP2wsh true [3, 5, 9] [0, 2] 7 0x01 0 .none == some (true, true)
+#guard spend { Flags.none with p2sh := true } .p2shP2wsh true [3, 5, 9] [0, 2] 7 0x01 0 .none ==
+  some (true, true)
+
+-- P2SH-P2WSH mutations: a flipped bit, the wrong order, one signer twice,
+-- the wrong amount, a non-empty dummy. Each fails with its hypotheses.
+#guard spend Flags.all .p2shP2wsh true [3, 5, 9] [0, 2] 7 0x01 0 .flipBit == some (false, false)
+#guard spend Flags.all .p2shP2wsh true [3, 5, 9] [0, 2] 7 0x01 0 .reverseOrder ==
+  some (false, false)
+#guard spend Flags.all .p2shP2wsh true [3, 5, 9] [0, 2] 7 0x01 0 .sameSigner ==
+  some (false, false)
+#guard spend Flags.all .p2shP2wsh true [3, 5, 9] [0, 2] 7 0x01 0 .wrongAmount ==
+  some (false, false)
+#guard spend Flags.all .p2shP2wsh true [3, 5, 9] [0, 2] 7 0x01 0 .dummy == some (false, false)
+
+-- WITNESS on and P2SH off: the wrapped witness is unexpected, so the spend
+-- fails, and the theorem's flag hypothesis fails with it.
+#guard spend witnessWithoutP2sh .p2shP2wsh true [3, 5, 9] [0, 2] 7 0x01 0 .none ==
+  some (false, false)
 
 -- A flipped bit, the wrong order, one signer twice: the hypotheses fail, and
 -- so does the spend.
