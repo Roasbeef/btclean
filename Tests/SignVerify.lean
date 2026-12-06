@@ -24,7 +24,10 @@ import Tests.Secp256k1
     the nonce by RFC 6979 (HMAC-SHA-256 over the repository's SHA-256),
     checks it against the published nonce, signs with `Ecdsa.sign`, checks
     the low-S form of the result against the published signature, and
-    checks that `verify` and `verifyLowS` accept it under `d⋅G`.
+    checks that `verify` and `verifyLowS` accept it under `d⋅G`. The
+    signatures are then encoded with `Der.encode` and checked through
+    `verifyEncoded` under the compressed, uncompressed and hybrid keys,
+    and `Der.encode` is checked against two mainnet signatures.
   - **Taproot key path.** For a few internal secret keys and merkle roots
     (the empty root and a 32-byte one), a BIP340 signature made with
     `tweakSecKey` verifies under the output key `tweakPubKey` computes.
@@ -124,6 +127,85 @@ def ecdsaVector1 : EcdsaVector where
 
 #guard ecdsaVector0.check
 #guard ecdsaVector1.check
+
+/-! ## ECDSA through the byte-level entry point
+
+  The signatures `Ecdsa.sign` produces, encoded with `Der.encode`, must be
+  strict DER, must parse back laxly to the same pair, and must pass
+  `Ecdsa.verifyEncoded` with and without the BIP66 gate under the
+  compressed, uncompressed and hybrid encodings of the public key. The two
+  published vectors use private key `1`, whose point has even `y`; the
+  extra keys below add points with odd `y`, so both compressed tags (`02`
+  and `03`) and both hybrid tags (`06` and `07`) are parsed. Their nonces
+  are derived by RFC 6979 as above.
+-/
+
+/-- Signing the SHA-256 hash of `message` with `privateKey` and the RFC 6979
+nonce, encoding the signature with `Der.encode`, gives strict DER that
+parses back to the pair and that `verifyEncoded` accepts, with and without
+the BIP66 gate, under all three SEC1 encodings of the public key. -/
+def encodedChecks (privateKey : Nat) (message : String) : Bool :=
+  let msgHash := BtcLean.Sha256.sha256 message.toUTF8.toList
+  let P := smul privateKey generator
+  match rfc6979Nonce privateKey msgHash with
+  | none => false
+  | some k =>
+    match Ecdsa.sign privateKey k (natOfBytes msgHash) with
+    | none => false
+    | some (r, s) =>
+      let sig := Der.encode r s
+      Der.isStrict sig && Der.parseLax sig == some (r, s) &&
+        [serializeCompressed P, serializeUncompressed P, serializeHybrid P].all fun pk =>
+          Ecdsa.verifyEncoded true pk sig msgHash && Ecdsa.verifyEncoded false pk sig msgHash
+
+/-- The private keys and messages of the byte-level checks. -/
+def encodedCases : List (Nat × String) :=
+  [(ecdsaVector0.privateKey, ecdsaVector0.message),
+   (ecdsaVector1.privateKey, ecdsaVector1.message),
+   (2, "Satoshi Nakamoto"), (3, "Satoshi Nakamoto"), (4, "Satoshi Nakamoto"),
+   (groupOrder - 1, "All those moments will be lost in time, like tears in rain. Time to die...")]
+
+#guard encodedCases.all fun (d, m) => encodedChecks d m
+
+-- Both parities of `y` occur among the public points, so both compressed
+-- tags are exercised.
+#guard (encodedCases.map fun (d, _) => (serializeCompressed (smul d generator)).head?).contains
+  (some 0x02)
+#guard (encodedCases.map fun (d, _) => (serializeCompressed (smul d generator)).head?).contains
+  (some 0x03)
+
+-- The same signature under the wrong key is rejected: private key 2's
+-- signature does not verify under the compressed key of private key 1.
+#guard
+  let msgHash := BtcLean.Sha256.sha256 "Satoshi Nakamoto".toUTF8.toList
+  match rfc6979Nonce 2 msgHash with
+  | some k =>
+    match Ecdsa.sign 2 k (natOfBytes msgHash) with
+    | some (r, s) =>
+      !Ecdsa.verifyEncoded true (serializeCompressed (smul 1 generator)) (Der.encode r s) msgHash
+    | none => false
+  | none => false
+
+/-! ## `Der.encode` against mainnet signatures
+
+  `Der.encode` must reproduce, byte for byte, the DER part (sighash byte
+  removed) of two mainnet signatures whose transactions
+  `Tests/GoldenVectors.lean` already transcribes: the input of txid
+  `f4184f…9e16` (block 170, the first Bitcoin payment), whose `r` and `s`
+  both have the sign bit clear, and the witness of txid `c58638…fc3a` (the
+  first SegWit spend), whose `r` has the sign bit set and so carries a
+  leading `0x00`.
+-/
+
+#guard Der.encode 0x4e45e16932b8af514961a1d3a1a25fdf3f4f7732e9d624c6c61548ab5fb8cd41
+    0x181522ec8eca07de4860a4acdd12909d831cc56cbbac4622082221a8768d1d09 ==
+  (hexBytes? ("304402204e45e16932b8af514961a1d3a1a25fdf3f4f7732e9d624c6c61548ab5fb8cd41" ++
+    "0220181522ec8eca07de4860a4acdd12909d831cc56cbbac4622082221a8768d1d09")).get!
+
+#guard Der.encode 0x8604ef8f6d8afa892dee0f31259b6ce02dd70c545cfcfed8148179971876c54a
+    0x76d771d6e91bed212783c9b06e0de600fab2d518fad6f15a2b191d7fbd262a3e ==
+  (hexBytes? ("30450221008604ef8f6d8afa892dee0f31259b6ce02dd70c545cfcfed8148179971876c54a" ++
+    "022076d771d6e91bed212783c9b06e0de600fab2d518fad6f15a2b191d7fbd262a3e")).get!
 
 /-! ## BIP340 vectors -/
 
