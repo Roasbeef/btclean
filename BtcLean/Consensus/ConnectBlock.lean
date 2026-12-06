@@ -172,8 +172,7 @@ import BtcLean.Script.Spend.Unspendable
     below the BIP34 height are 91,722/91,880 and 91,812/91,842 (assumed),
     each recreating only unspent outpoints (assumed, as Core's comment
     states, for 91,722/91,880; for 91,812/91,842, 30 blocks apart, it
-    follows from coinbase maturity once every output of block 91,812's
-    coinbase is spendable, which is checked on the real block:
+    follows from coinbase maturity:
     `ValidChain.coreFresh_mainnet_of_preBip34DataMaturity`,
     `Consensus/CoinbaseMaturityRepeats.lean`), the only indication from
     the BIP34 height up to 1,983,702 is block 176,684's of 490,897
