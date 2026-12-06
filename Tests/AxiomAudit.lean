@@ -1436,6 +1436,19 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.PowParams.retarget_le_powLimit
 #assert_axioms BtcLean.Consensus.PowParams.retarget_mono
 #assert_axioms BtcLean.Consensus.PowParams.permittedDifficultyTransition_calculateNextWorkRequired
+#assert_axioms BtcLean.Consensus.Pow.byteLength_le_of_lt_pow
+#assert_axioms BtcLean.Consensus.Pow.encodedSize_le_of_lt
+#assert_axioms BtcLean.Consensus.Pow.setCompact_getCompact_of_dvd
+#assert_axioms BtcLean.Consensus.Pow.setCompact_getCompact_setCompact
+#assert_axioms BtcLean.Consensus.Pow.setCompact_le_setCompact_getCompact
+#assert_axioms BtcLean.Consensus.PowParams.instDecidableRetargetArithmeticBounded
+#assert_axioms BtcLean.Consensus.PowParams.RetargetBounded.retargetArithmeticBounded
+#assert_axioms BtcLean.Consensus.PowParams.mainnet_retargetArithmeticBounded
+#assert_axioms BtcLean.Consensus.PowParams.RetargetArithmeticBounded.retarget_mono
+#assert_axioms BtcLean.Consensus.PowParams.RetargetArithmeticBounded.retarget_mono_left
+open BtcLean.Consensus.PowParams in
+#assert_axioms
+  RetargetArithmeticBounded.permittedDifficultyTransition_calculateNextWorkRequired
 
 /-! ## Header chains and fork choice -/
 
@@ -1497,6 +1510,21 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.ValidHeaderChain.mainnet_coreChainWork_lt_iff
 #assert_axioms
   BtcLean.Consensus.HeaderChainParams.mainnet_preferredHeaderChain_iff_coreChainWork
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.parent_target_le_powLimit
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.bits_eq_of_getElem?_of_not_boundary
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.permittedDifficultyTransition
+#assert_axioms BtcLean.Consensus.HeaderChainParams.mainnetMinimalTarget_zero
+#assert_axioms BtcLean.Consensus.HeaderChainParams.mainnetMaxChainWork_succ
+#assert_axioms BtcLean.Consensus.HeaderChainParams.mainnetMaxChainWork_mono
+#assert_axioms BtcLean.Consensus.HeaderChainParams.mainnetMaxChainWork_216063_lt
+#assert_axioms BtcLean.Consensus.HeaderChainParams.pow_le_mainnetMaxChainWork_216064
+#assert_axioms BtcLean.Consensus.HeaderChainParams.mainnetMinimalTarget_107
+#assert_axioms
+  BtcLean.Consensus.HeaderChainParams.mainnet_setCompact_calculateNextWorkRequired_of_compressed
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.mainnet_minimalTarget_le
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.mainnet_blockProof_le_minimalTarget
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.mainnet_chainWork_le_maxChainWork
+#assert_axioms BtcLean.Consensus.ValidHeaderChain.mainnet_chainWork_lt_of_length_le
 
 
 /-! ## Connecting blocks and valid block chains -/

@@ -38,6 +38,15 @@ Checked claims:
 - `setCompact_getCompact_mono`: encoding and then decoding is monotone on
   numbers below `2 ^ 256`, via `encodedSize_mono` and
   `mul_two_lt_pow_encodedSize`.
+- `setCompact_getCompact_setCompact`: encoding a decoded target and
+  decoding it again gives the same target, for every compact value,
+  whatever its sign bit and overflow flag (`setCompact_getCompact_of_dvd`:
+  a decoded target is a word below `2 ^ 23` shifted by whole bytes, so the
+  bytes `getCompact` clears are already zero).
+- `setCompact_le_setCompact_getCompact`: a decoded target at most `x` is at
+  most the decoded encoding of `x`, which is what lets
+  `PermittedDifficultyTransition` round its bounds through the encoding
+  without excluding the target it compares.
 
 Why it matters: every target a header claims passes through this encoding.
 The rounding theorems are what let the difficulty-adjustment bounds be
@@ -104,8 +113,9 @@ Checked claims:
 Why it matters: fork choice compares chains by this sum. Nothing here
 proves a chain's work stays below `2 ^ 256`;
 `Consensus/HeaderChain/WorkBound.lean` proves it for valid mainnet chains of
-at most 209,664 headers, and beyond that a fork-choice leaf that uses Core's
-wrapped value states the bound as a hypothesis.
+at most 216,063 headers, shows the rules give no bound past that, and
+beyond that a fork-choice leaf that uses Core's wrapped value states the
+bound as a hypothesis.
 
 ### `BtcLean.Consensus.Pow.EquivalentTime`
 
@@ -173,15 +183,31 @@ Checked claims:
   transition, so the theorem holds outright. Under BIP94 without minimum
   difficulty blocks, a combination no Core network uses, the theorem takes
   the hypothesis that the first header of the period carries the previous
-  header's bits.
+  header's bits; on a valid chain that hypothesis is a theorem
+  (`ValidHeaderChain.bits_eq_of_getElem?_of_not_boundary`).
+- `PowParams.RetargetArithmeticBounded.permittedDifficultyTransition_calculateNextWorkRequired`,
+  with `PowParams.RetargetArithmeticBounded.retarget_mono` and
+  `PowParams.RetargetArithmeticBounded.retarget_mono_left`: the same under
+  the weaker `PowParams.RetargetArithmeticBounded`, which replaces the
+  flag condition with a positive target timespan whenever the
+  no-retargeting flag is set. `PowParams.RetargetBounded.retargetArithmeticBounded`
+  derives it from the old predicate, and
+  `PowParams.mainnet_retargetArithmeticBounded` checks mainnet by
+  `decide`; the predicate is decidable, so any parameter set's instance is
+  a `decide`.
 
-Decision (no retargeting): `RetargetBounded` excludes the no-retargeting
-flag without the minimum-difficulty flag. In that combination
-`calculateNextWorkRequired` returns the previous bits unchanged, and the
-check passes only if decoding, encoding and decoding again leaves a decoded
-target unchanged. That idempotence of the compact encoding is not proved,
-and regtest, Core's only no-retargeting network, also sets the
-minimum-difficulty flag. No new parameter sets are defined here.
+Decision (no retargeting): the no-retargeting flag without the
+minimum-difficulty flag is now covered. `calculateNextWorkRequired` then
+returns the previous bits unchanged, and the check passes because a
+decoded target is unchanged by encoding and decoding again
+(`Pow.setCompact_getCompact_setCompact`). No Core network uses that
+combination; regtest, the only no-retargeting network, also sets the
+minimum-difficulty flag. `RetargetBounded` and its theorem are kept, and
+the three older mainnet lemmas (`mainnet_retarget_mono`,
+`mainnet_retarget_le_powLimit`,
+`mainnet_permittedDifficultyTransition_calculateNextWorkRequired`) are
+instances of the general ones and are kept with their own proofs. No new
+parameter sets are defined here.
 
 Why it matters: the bound on how fast the target can move is what limits
 how much a retarget can change the work of a period, the quantity fork

@@ -88,6 +88,15 @@ Checked claims:
   `ValidHeaderChain.mainnet_permittedDifficultyTransition`: on mainnet each
   target is within a factor of four of its parent's, up to the compact
   rounding, and passes `PermittedDifficultyTransition`.
+- `ValidHeaderChain.permittedDifficultyTransition`: for any parameters
+  satisfying `PowParams.RetargetArithmeticBounded` whose genesis header has
+  valid proof of work, each header's bits pass
+  `PermittedDifficultyTransition` after its parent's; the mainnet theorem
+  is its instance. `ValidHeaderChain.bits_eq_of_getElem?_of_not_boundary`
+  supplies the BIP94 side condition: without minimum difficulty blocks the
+  first header of a period carries the bits of its last header.
+  `ValidHeaderChain.parent_target_le_powLimit` gives the parent's target
+  bound.
 - `ValidHeaderChain.chainWork_lt_cons`: a valid extension has strictly more
   work.
 - `coreChainWork_eq_chainWork_of_lt`, `ValidHeaderChain.length_mul_le_chainWork`:
@@ -130,14 +139,17 @@ modelled.
 
 ### `BtcLean.Consensus.HeaderChain.WorkBound`
 
-Proves that a valid mainnet header chain of at most 209,664 headers has
+Proves that a valid mainnet header chain of at most 216,063 headers has
 work below `2 ^ 256`, so that for such chains Core's wrapped `nChainWork`
-comparison is the chain-work comparison with no further hypothesis. The
-bound comes from the retarget rule: each retarget divides the target plus
-one by at most `131076 / 2 ^ 15`, a little over 4, so a header with `k`
-retargets below it has work at most about `2 ^ 32 * 4 ^ k`. At 103
-retargets the sum stays below `2 ^ 256`; at 104 the argument gives
-nothing.
+comparison is the chain-work comparison with no further hypothesis, and
+shows that the rules give no bound past that length. An earlier argument
+divides the target plus one by at most `131076 / 2 ^ 15`, a little over 4,
+per retarget and reaches 209,664 headers (103 retargets); it is kept, and
+the fork-choice corollaries use it. The exact argument iterates the
+retarget rule itself: `HeaderChainParams.mainnetMinimalTarget k` is the
+smallest target after `k` retargets, and
+`HeaderChainParams.mainnetMaxChainWork n` sums the work of those targets
+over `n` heights. The kernel evaluates it.
 
 Checked claims:
 
@@ -157,14 +169,37 @@ Checked claims:
   such chains Core's wrapped work equals the chain work, the two
   comparisons agree, and header-chain preference with either work is the
   same.
+- `ValidHeaderChain.mainnet_minimalTarget_le`,
+  `ValidHeaderChain.mainnet_chainWork_le_maxChainWork`: a header with `k`
+  retargets below it has a target at least `mainnetMinimalTarget k`, so a
+  valid mainnet chain's work is at most `mainnetMaxChainWork` of its
+  length.
+- `HeaderChainParams.mainnetMaxChainWork_216063_lt`,
+  `HeaderChainParams.pow_le_mainnetMaxChainWork_216064`: that bound is
+  below `2 ^ 256` at 216,063 headers and at least `2 ^ 256` at 216,064.
+- `ValidHeaderChain.mainnet_chainWork_lt_of_length_le`: a valid mainnet
+  chain of at most 216,063 headers has work below `2 ^ 256`.
+- `HeaderChainParams.mainnet_setCompact_calculateNextWorkRequired_of_compressed`,
+  `HeaderChainParams.mainnetMinimalTarget_107`: a period of at most 302,400
+  seconds takes the smallest target after `k` retargets to the smallest
+  after `k + 1`, so every step of the bound is attained; after 107
+  retargets the smallest target is 1023 (`0x0203ff00`).
 
-Decision (chain-work wrap): the length bound replaces the raw `2 ^ 256`
-hypothesis only for chains of at most 209,664 headers, which mainnet passed
-in 2012. The argument is close to what the rules allow: a valid chain may
-compress each period's timestamps to a quarter of its timespan, and then
-reaches `2 ^ 256` work after about 107 periods. So no consensus rule
-bounds the work of a chain as long as today's, and statements about Core's
-comparison on longer chains keep `chainWork headers < 2 ^ 256` as a
+Decision (chain-work wrap): the rules do not bound a valid chain's work
+below `2 ^ 256` past 216,063 headers. The timestamp rule only requires each
+header's time to exceed the median of the previous 11, and `time-too-new`
+is not a validity rule, so header times may rise by one second every six
+headers: each of the first 107 periods then spans 336 to 338 seconds, under
+the 302,400 that clamps the retarget to its smallest timespan, and header
+216,063 is 36,013 seconds after genesis. The 32-bit time field bounds a
+valid chain only to about `11 * 2 ^ 32` headers, since the median time past
+rises at least once every 11 headers. A chain of 216,064 headers with the
+minimal-target bits and those times meets every header rule except the
+hash condition, and its work is at least `2 ^ 256`. The chain cannot be
+written down, because its hashes would have to be that work, so the
+counterexample is documented in `WorkBound.lean` and its retarget and
+work parts are checked. Statements about Core's comparison on longer
+chains, today's included, keep `chainWork headers < 2 ^ 256` as a
 hypothesis about the size of real chains (mainnet's work is below
 `2 ^ 100`). The bound is stated for mainnet only; with minimum difficulty
 blocks a header's bits need not follow its parent's, and the induction
