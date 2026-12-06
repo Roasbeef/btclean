@@ -30,7 +30,7 @@ The full `script_assets_test.json` run last passed at `a5b2f83` (December 2). No
 
 Smallest next pieces, in priority order (detail in [What to do next](#what-to-do-next)):
 
-1. Push this range and bring issues #29, #31, #36, #37 and #38 up to date; file issues for the new open items marked "no issue" below. The owner's call.
+1. Done: pushed and issues updated (#29, #31, #38 closed; #36 and #37 commented; #39 to #42 filed).
 2. Discharge the mainnet data facts left under the coinbase-repeat hypotheses ([issue #36](https://github.com/Roasbeef/btclean/issues/36)); this needs a mainnet node or a dataset of the blocks below 227,931.
 3. Coins at real, authenticated heights for block 481,824 and the soft-fork blocks ([issue #24](https://github.com/Roasbeef/btclean/issues/24), [issue #22](https://github.com/Roasbeef/btclean/issues/22)).
 4. The owner's three scope decisions: node options for regtest and custom signet; whether to prove the codec's accepted domain equal to Core's decoder; whether agreement with Core should rest on a Lean model of Core's algorithms ([issue #6](https://github.com/Roasbeef/btclean/issues/6)).
@@ -279,7 +279,7 @@ The composed forms are `spendPathInit_newEngine_execute_any_scriptCheck` and, on
 
 The order follows the priority list: Script and consensus in Lean first, then the Go proofs, then the ISA rung, then C++.
 
-1. **Push and update the issues.** The owner's call: push `39da2f6..1ac6b3a`; close or update #29, #31, #37, #38; correct the comment on #36; file issues for the open items marked "no issue".
+1. Done: pushed and issues updated (#29, #31, #38 closed; #36 and #37 commented; #39 to #42 filed).
 2. **Discharge the data facts of [issue #36](https://github.com/Roasbeef/btclean/issues/36).** A scan of the coinbases below 227,931 for `PreBip34RepeatPairs` and `PreBip34Indications`, and the blocks between 91,722 and 91,880 for `RepeatPairsUnspent`. Needs a mainnet node or a dataset. Exit: a pinned dataset and a test, or the facts proved from `decide` over it.
 3. **Real, authenticated coin heights** for block 481,824 and the soft-fork blocks ([issue #24](https://github.com/Roasbeef/btclean/issues/24), [issue #22](https://github.com/Roasbeef/btclean/issues/22)). Exit: heights checked against a header chain the test holds, or the limit restated as permanent.
 4. **The owner's scope decisions,** then the work each implies: node options for regtest and custom signet (small); the codec's accepted domain against Core's decoder (medium to large); a Lean model of Core's algorithms ([issue #6](https://github.com/Roasbeef/btclean/issues/6)).
