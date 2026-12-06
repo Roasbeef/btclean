@@ -98,6 +98,7 @@ import BtcLean.Consensus.BlockScripts
 import BtcLean.Consensus.BlockSpentCoins
 import BtcLean.Consensus.CheckTransaction
 import BtcLean.Consensus.BlockStateless
+import BtcLean.Consensus.IndexWidth
 import BtcLean.Consensus.BlockMerkle
 import BtcLean.Consensus.BlockWitness
 import BtcLean.Consensus.SignetSolution

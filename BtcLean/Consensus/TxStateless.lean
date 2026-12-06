@@ -55,6 +55,12 @@ import BtcLean.Consensus.Limits
     a transaction within the stripped-size bound, in particular one
     satisfying the local premises, has at most `2 ^ 32` outputs, so its
     `UInt32` output indices cannot wrap.
+  * `Tx.inputs_length_lt_of_strippedSize`, `Tx.WellFormed.inputs_length_lt`:
+    such a transaction has fewer than `2 ^ 32` inputs.
+  * `Tx.toNat_ofNat_inputIndex_of_strippedSize`,
+    `Tx.WellFormed.toNat_ofNat_inputIndex`: so `UInt32.ofNat` of an input
+    index is the index itself. The BIP341 signature message encodes the
+    input index this way (`Script/Sighash/Taproot.lean`, Core's `in_pos`).
 -/
 
 namespace BtcLean
@@ -255,6 +261,76 @@ so its `UInt32` output indices cannot wrap. -/
 theorem Tx.WellFormed.outputs_length_le {tx : Tx} (h : tx.WellFormed) :
     tx.body.outputs.val.length ≤ 2 ^ 32 :=
   Tx.outputs_length_le_of_strippedSize h.strippedSizeLeMaxStrippedTransactionSize
+
+private theorem TxIn.one_le_encode_length (input : TxIn) :
+    1 ≤ (Serialize.Codec.encode input).length := by
+  change 1 ≤ (Serialize.Codec.encode input.prevout
+    ++ (Serialize.Codec.encode input.scriptSig
+      ++ Serialize.Codec.encode input.sequence)).length
+  have hsequence : (Serialize.Codec.encode input.sequence).length = 4 :=
+    Serialize.encodeBitVecLE_length 4 input.sequence.toBitVec
+  simp only [List.length_append, hsequence]
+  omega
+
+private theorem TxIn.list_length_le_encodeElems_length (inputs : List TxIn) :
+    inputs.length ≤ (Serialize.encodeElems inputs).length := by
+  induction inputs with
+  | nil => rfl
+  | cons input inputs ih =>
+    simp only [List.length_cons, Serialize.encodeElems, List.length_append]
+    have hinput := TxIn.one_le_encode_length input
+    omega
+
+/-- A transaction whose stripped serialization fits within the stripped
+transaction-size bound has fewer than `2 ^ 32` inputs: each input takes at
+least one byte of the stripped serialization. -/
+theorem Tx.inputs_length_lt_of_strippedSize {tx : Tx}
+    (h : tx.StrippedSizeLeMaxStrippedTransactionSize) :
+    tx.body.inputs.val.length < 2 ^ 32 := by
+  have helems := TxIn.list_length_le_encodeElems_length tx.body.inputs.val
+  have hinputs :
+      tx.body.inputs.val.length ≤
+        (Serialize.Codec.encode tx.body.inputs).length := by
+    change tx.body.inputs.val.length ≤
+      (CompactSize.encode
+        (UInt64.ofNat tx.body.inputs.val.length)
+        ++ Serialize.encodeElems tx.body.inputs.val).length
+    simp only [List.length_append]
+    omega
+  have hbody :
+      (Serialize.Codec.encode tx.body.inputs).length ≤ tx.strippedSize := by
+    unfold Tx.strippedSize
+    change (Serialize.Codec.encode tx.body.inputs).length ≤
+      (Serialize.Codec.encode tx.body.version
+        ++ (Serialize.Codec.encode tx.body.inputs
+          ++ (Serialize.Codec.encode tx.body.outputs
+            ++ Serialize.Codec.encode tx.body.lockTime))).length
+    simp only [List.length_append]
+    omega
+  have hsize := h
+  unfold Tx.StrippedSizeLeMaxStrippedTransactionSize Consensus.maxStrippedTransactionSize at hsize
+  omega
+
+/-- A transaction satisfying the local premises has fewer than `2 ^ 32`
+inputs. -/
+theorem Tx.WellFormed.inputs_length_lt {tx : Tx} (h : tx.WellFormed) :
+    tx.body.inputs.val.length < 2 ^ 32 :=
+  Tx.inputs_length_lt_of_strippedSize h.strippedSizeLeMaxStrippedTransactionSize
+
+/-- For a transaction within the stripped-size bound and an input index `i`
+below its input count, `UInt32.ofNat i` is `i`: the 32-bit input index does
+not wrap. -/
+theorem Tx.toNat_ofNat_inputIndex_of_strippedSize {tx : Tx}
+    (h : tx.StrippedSizeLeMaxStrippedTransactionSize) {i : Nat}
+    (hi : i < tx.body.inputs.val.length) : (UInt32.ofNat i).toNat = i := by
+  have := Tx.inputs_length_lt_of_strippedSize h
+  exact UInt32.toNat_ofNat_of_lt' (by simp only [UInt32.size]; omega)
+
+/-- For a transaction satisfying the local premises and an input index `i`
+below its input count, `UInt32.ofNat i` is `i`. -/
+theorem Tx.WellFormed.toNat_ofNat_inputIndex {tx : Tx} (h : tx.WellFormed) {i : Nat}
+    (hi : i < tx.body.inputs.val.length) : (UInt32.ofNat i).toNat = i :=
+  Tx.toNat_ofNat_inputIndex_of_strippedSize h.strippedSizeLeMaxStrippedTransactionSize hi
 
 instance instDecidableWellFormed : DecidablePred Tx.WellFormed :=
   fun _ => decidable_of_iff _ Tx.isWellFormed_iff

@@ -143,6 +143,10 @@ Checked claims:
   that stripped-size rule implies every accepted transaction, coinbase
   included, has at most `2 ^ 32` outputs, so its `UInt32` output indices
   cannot wrap.
+- `Tx.inputs_length_lt_of_strippedSize`, `Tx.WellFormed.inputs_length_lt`,
+  `Tx.toNat_ofNat_inputIndex_of_strippedSize` and
+  `Tx.WellFormed.toNat_ofNat_inputIndex`: the same rule gives fewer than
+  `2 ^ 32` inputs, so `UInt32.ofNat` of an input index is the index.
 Why it matters: these are reusable premises a block validator establishes for
 every transaction before it ever reads the UTXO set, and the null-outpoint
 rule excludes coinbase-shaped transactions from the non-coinbase judgment.
@@ -700,6 +704,40 @@ Why it matters: these are the block-wide bounds no transaction premise
 implies. With them as `Rule`s, the block's shape (one coinbase, first) and
 its size are requirements the block fold can carry with the same laws as
 the transaction premises.
+
+## The 32-bit indices of the script rule
+
+`IndexWidth.lean` shows that the two counters the script rule truncates
+with `UInt32.ofNat`, as Core stores them in `uint32_t`, stay below `2 ^ 32`
+in a block that passes the size rules: the input index in the BIP341
+signature message (Core's `in_pos`) and the opcode position tapscript
+records at `OP_CODESEPARATOR` (Core's `opcode_pos`).
+
+Checked claims:
+
+- `Tx.CheckTransaction.toNat_ofNat_inputIndex` and
+  `Block.AllCheckTransaction.toNat_ofNat_inputIndex`: under
+  `CheckTransaction`, and so for every transaction of a block passing
+  `checkTransactionsRule`, `UInt32.ofNat` of an input index is the index.
+  Each input takes at least one byte of the 1,000,000-byte stripped size.
+- `Tx.inputWitness_length_le_encode`: a witness element of an input is at
+  most as long as the transaction's full serialization.
+- `Block.inputWitness_length_le_maxBlockWeight`: in a block within the
+  weight limit every witness element is at most 4,000,000 bytes, since the
+  full serialization of each transaction is part of the block's size.
+- `Block.toNat_ofNat_opcodePosition_of_inputWitness`: so the opcode position
+  after a successful run of such an element as a script converts exactly
+  (`toNat_ofNat_opcodePosition`, `Script/Interpreter/OpcodePosition.lean`).
+
+What is not proved: that the script `verifyTaproot` runs is an element of
+the input's witness (by definition it is an element of
+`Taproot.stripAnnex witness`, but no theorem says so), and a bound on the
+position at each intermediate `OP_CODESEPARATOR` rather than after the run.
+
+Why it matters: a wrapped counter would make the Lean rule hash a different
+signature message from Core's, or record a different code separator
+position. These theorems show the size rules make that unreachable, so the
+truncation in the definitions is not a divergence.
 
 ## The merkle rule
 

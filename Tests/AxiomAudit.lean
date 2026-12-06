@@ -1797,5 +1797,14 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Script.connectBlockScriptsRule_holds_of_forall_signedInput
 #assert_axioms BtcLean.Consensus.ScriptFlagParams.blockScriptFlags_p2sh_of_witness
 #assert_axioms BtcLean.Consensus.ScriptFlagParams.mainnet_blockScriptFlags_p2sh_of_witness
+#assert_axioms BtcLean.Tx.inputs_length_lt_of_strippedSize
+#assert_axioms BtcLean.Tx.WellFormed.inputs_length_lt
+#assert_axioms BtcLean.Tx.toNat_ofNat_inputIndex_of_strippedSize
+#assert_axioms BtcLean.Tx.WellFormed.toNat_ofNat_inputIndex
+#assert_axioms BtcLean.Tx.CheckTransaction.toNat_ofNat_inputIndex
+#assert_axioms BtcLean.Block.AllCheckTransaction.toNat_ofNat_inputIndex
+#assert_axioms BtcLean.Tx.inputWitness_length_le_encode
+#assert_axioms BtcLean.Block.inputWitness_length_le_maxBlockWeight
+#assert_axioms BtcLean.Block.toNat_ofNat_opcodePosition_of_inputWitness
 
 end Tests.AxiomAudit

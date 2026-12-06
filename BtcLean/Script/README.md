@@ -576,8 +576,14 @@ flag word.
 
 What remains: `toNat_ofNat_opcodePosition` bounds the
 opcode position by the script length (so it cannot wrap for any script
-shorter than `2 ^ 32` bytes) but no theorem yet ties the Taproot input index
-to the transaction size limit. The Lean-rule residuals are tracked in
+shorter than `2 ^ 32` bytes), and `Consensus/IndexWidth.lean` ties both
+counters to the block's size rules:
+`Block.AllCheckTransaction.toNat_ofNat_inputIndex` (every input index of a
+transaction passing `CheckTransaction` converts exactly) and
+`Block.toNat_ofNat_opcodePosition_of_inputWitness` (a witness element of a
+block within the weight limit is at most 4,000,000 bytes, so the position
+after running it converts exactly). Not yet proved: that the script
+`verifyTaproot` runs is a witness element. The Lean-rule residuals are tracked in
 [issue #20](https://github.com/Roasbeef/btclean/issues/20), and the ones on the
 Go side in [issue #10](https://github.com/Roasbeef/btclean/issues/10).
 
@@ -585,7 +591,8 @@ Limits that mirror Core: the opcode position (`Interpreter/Step.lean`, line
 156) and the Taproot input index (`Sighash/Taproot.lean`, line 144) are
 converted with `UInt32.ofNat`, which truncates above `2 ^ 32`. Core stores both
 as `uint32_t` (`opcode_pos` and `in_pos`), so the Lean rule behaves as Core
-does, and the consensus size limits make the range unreachable.
+does, and the consensus size limits make the range unreachable
+(`Consensus/IndexWidth.lean`, above).
 
 ## Tapscript success opcodes
 
