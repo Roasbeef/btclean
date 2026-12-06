@@ -161,9 +161,18 @@ import BtcLean.Script.Spend.Unspendable
     of the chain's transactions collide under double SHA-256
     (`NoTxidCollision`), and below 1,983,702 a block whose coinbase repeats
     a coinbase from below the BIP34 height recreates only unspent outpoints
-    (`PreBip34CoinbaseRepeatsUnspent`, a fact about which blocks below
-    1,983,702 repeat such a coinbase, which nothing here checks). The difference remains only
-    for a chain that breaks one of them. The same recreation with an
+    (`PreBip34CoinbaseRepeatsUnspent`). The second is derived
+    (`ValidChain.preBip34CoinbaseRepeatsUnspent`,
+    `Consensus/PreBip34CoinbaseRepeats.lean`) from BIP34, which forces a
+    repeat at or above the BIP34 height to be at the height the earlier
+    coinbase indicates, and four named data facts: the repeats wholly
+    below the BIP34 height are 91,722/91,880 and 91,812/91,842, each
+    recreating only unspent outpoints (assumed, as Core's comment states),
+    the only indication from the BIP34 height up to 1,983,702 is block
+    176,684's of 490,897 (assumed; checking it needs every coinbase below
+    227,931), and the coinbases of 176,684 and 490,897 differ (checked on
+    the real blocks in `Tests/PreBip34Coinbases.lean`). The difference
+    remains only for a chain that breaks one of these. The same recreation with an
     unspendable output is not a difference: Core and `applyCore` both keep
     the old coin.
   * Row 9: `time-too-new` (`validation.cpp:4199-4200`) reads the node's
@@ -215,8 +224,11 @@ import BtcLean.Script.Spend.Unspendable
   `PreBip34CoinbaseRepeatsUnspent` (`ValidChain.fresh`). Both are
   hypotheses, never axioms: the first is collision resistance restricted
   to the given transactions, the second a fact about which blocks below
-  1,983,702 repeat a coinbase from before BIP34. A repeated coinbase is excluded because it does recreate unspent
-  outpoints at blocks 91,842 and 91,880, which Core permits for coinbases.
+  1,983,702 repeat a coinbase from before BIP34, reduced in
+  `Consensus/PreBip34CoinbaseRepeats.lean` to four named data facts about
+  mainnet coinbases. A repeated coinbase is excluded because it does
+  recreate unspent outpoints at blocks 91,842 and 91,880, which Core
+  permits for coinbases.
 
   Checked claims:
 

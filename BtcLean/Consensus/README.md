@@ -1188,9 +1188,8 @@ unspent outpoints. On mainnet that is blocks 91,842 and 91,880, which Core's
 comment at [`validation.cpp` lines
 2507–2511](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2507-L2511)
 says overwrote the first coinbase before it was spent; that no other block
-repeats such a coinbase is a fact about mainnet's data that nothing here
-checks (block 176,684's coinbase indicates height 490,897, and block
-490,897 was mined with a different coinbase, lines 2539–2557).
+repeats such a coinbase is a fact about mainnet's data, which
+`PreBip34CoinbaseRepeats.lean` (below) reduces to smaller named facts.
 
 Inside one block, the BIP30 condition and no collision give pairwise
 distinct txids by strong induction: a repeated body respends an outpoint its
@@ -1241,6 +1240,57 @@ theorems over the tree's view (fees, scripts, supply) apply to it only when
 no outpoint is recreated while unspent. These results say when that holds
 on a valid chain, and state exactly what is assumed: no collision among the
 chain's transactions, and the pre-BIP34 coinbase history of mainnet.
+
+## Repeats of pre-BIP34 coinbases
+
+`PreBip34CoinbaseRepeats.lean` derives `PreBip34CoinbaseRepeatsUnspent`
+from one theorem and four named statements about the chain's coinbases.
+The theorem is Core's argument at [`validation.cpp` lines
+2512–2557](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2512-L2557):
+from the BIP34 height a coinbase begins with the push of its own height, so
+without a collision a coinbase there can repeat an earlier one only if the
+earlier scriptSig begins with the same push. A repeat of a coinbase from
+below the BIP34 height is then either wholly below it, or at the height the
+earlier coinbase indicates.
+
+The four statements, with mainnet's lists:
+
+- `PreBip34RepeatPairs` with `mainnetPreBip34Repeats`: the only repeats
+  wholly below the BIP34 height are 91,722/91,880 and 91,812/91,842.
+  Assumed; checking it needs every coinbase txid below 227,931.
+- `RepeatPairsUnspent`: at those pairs the repeat recreates only unspent
+  outpoints. Assumed, as Core's comment at lines 2507–2511 states; checking
+  it needs the coin set at 91,842 and 91,880.
+- `PreBip34Indications` with `mainnetPreBip34Indications`: the only
+  coinbase below the BIP34 height that indicates a height in [227,931,
+  1,983,702) is block 176,684's, of 490,897. Assumed; it is the result of
+  the exhaustive search Core's comment reports, and checking it needs every
+  coinbase scriptSig below 227,931.
+- `IndicatedCoinbasesDiffer`: blocks 176,684 and 490,897 have coinbases
+  with different txids. Checked on the real blocks.
+
+`Tests/PreBip34Coinbases.lean` fetches the blocks by pinned hash and checks
+that 91,880 and 91,842 repeat the coinbases of 91,722 and 91,812, that
+176,684 indicates 490,897 and 490,897's coinbase differs from it, and that
+209,920 indicates 209,921 (the lowest indicated height, below the BIP34
+height) and 209,921's coinbase differs from it.
+
+Checked claims:
+
+- `ValidChain.coinbaseHeightPrefix_prefix_of_repeat`: on a valid chain
+  without collisions, if a coinbase at or above the BIP34 height has the
+  txid of another block's coinbase, that block's first scriptSig begins
+  with the push of the later height.
+- `ValidChain.preBip34CoinbaseRepeatsUnspent`: the four statements and no
+  collision give `PreBip34CoinbaseRepeatsUnspent`.
+- `ValidChain.coreFresh_mainnet_of_preBip34Data`,
+  `ValidChain.fresh_mainnet_of_preBip34Data`: the mainnet freshness results
+  under the mainnet data facts.
+
+Why it matters: the freshness results the fork-choice stack leans on no
+longer assume an open-ended claim about which blocks repeat a coinbase. What
+is left is a fixed list of facts about the 227,930 coinbases below the BIP34
+height, which one scan of those blocks could discharge.
 
 ## Connecting a block on a hash-map coin set
 

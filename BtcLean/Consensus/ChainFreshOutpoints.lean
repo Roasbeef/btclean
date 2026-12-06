@@ -21,13 +21,15 @@ import BtcLean.Consensus.ValidChain
     `validation.cpp:2507-2511` states that in each pair the duplicate
     coinbase overwrote the first before the first was spent. The hypothesis
     also needs that no other block below the limit repeats a coinbase below
-    the BIP34 height. That is a fact about the chain's data, which nothing
-    here checks: Core's comment at `:2539-2557` records that the coinbase of
-    block 176,684 begins with the height push of 490,897, and that block
-    490,897 was mined with a different coinbase. A chain whose block 490,897
-    repeated the coinbase of block 176,684 after it was spent, which Core
-    accepts, does not satisfy the hypothesis, and the theorems say nothing
-    about it.
+    the BIP34 height. A chain whose block 490,897 repeated the coinbase of
+    block 176,684 after it was spent, which Core accepts, does not satisfy
+    the hypothesis, and the theorems say nothing about it.
+    `Consensus/PreBip34CoinbaseRepeats.lean` derives this hypothesis from a
+    theorem (a repeat at or above the BIP34 height forces the earlier
+    coinbase to begin with the push of the later height) and four smaller
+    named statements about the chain's coinbases, and says which of them
+    `Tests/PreBip34Coinbases.lean` checks on the real blocks and which
+    remain assumed.
 
   Coinbases at and above the BIP34 height and below the limit need no
   hypothesis: each begins with the push of its own height
