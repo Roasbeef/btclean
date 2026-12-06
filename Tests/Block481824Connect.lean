@@ -91,10 +91,11 @@ import BtcLean.Consensus.ConnectBlockFast
   that it was skipped and passes.
 
   Runtime, measured on 2026-12-05 (compiled, one machine, the rest of the
-  machine busy): the whole run takes 432 seconds (about 7 minutes). The block
+  machine busy): the whole run takes 432 seconds (about 7 minutes; 313 seconds in a
+  second run under `lake test`). The block
   connects in 59 seconds through `fastConnectBlockVerdict`, and the coinbase
   case, which runs every rule before `bad-cb-amount` including all the
-  scripts, takes 45 seconds. The remainder is authenticating and decoding
+  scripts, takes 45 seconds (27 in the second run). The remainder is authenticating and decoding
   the block and the bundle and building the state, and the other cases (not
   timed separately). The script rule alone took 646 seconds when
   `Tests/BlockScriptsFull.lean` ran it over the coin-set form

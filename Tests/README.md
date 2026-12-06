@@ -291,9 +291,14 @@ accepted, run through the model; it is not a proof about other blocks.
 the SegWit activation block 481824, spending outputs of 4,150 distinct
 earlier transactions (4,673 P2PKH, 518 P2SH, 1 P2WPKH). It is a manual
 run, `BTCLEAN_FULL_BLOCK_481824=1 lake test`, and is skipped without the
-variable. Measured on 2026-12-05, compiled: the block passes in 646
-seconds (about 11 minutes); changing one P2PKH coin's public key hash
-makes it fail (16 seconds) and so does removing one coin. The spent-from
+variable. It runs `connectBlockScriptsRule` over the coin lists of Core's
+running view (`UtxoSet.blockSpentCoinsCore?`), the form `BlockConnects`
+reads. Measured on 2026-12-05, compiled: the block passes in 32 seconds
+(646 seconds, about 11 minutes, over the coin-set form `blockSpentCoins?`
+it used before); changing one P2PKH coin's public key hash makes it fail
+(266 ms) and so does removing one coin (3 ms). The one P2WPKH input spends
+an output created in the block, so no coin in the set can be changed to
+mutate it. The spent-from
 transactions come from one bundle,
 `Tests/fixtures/block-481824-prevouts.bundle` (11,673,746 bytes, SHA-256
 `fe38768bae6be0a0b9ed5f2375dc9ac283e7259455a2761cba25e74c87fc11f0`,
@@ -307,6 +312,23 @@ explorers are not trusted. It is not under plain `lake test` because the
 fetch is slow and rate limited and no single pinned source serves the
 bundle. The same evidence limits as block 769436 apply (unauthenticated
 height, coins not shown unspent).
+
+`Tests/Block481824Connect.lean` connects the same block through the composed
+rule, `connectBlockVerdict` (in its fast form, `fastConnectBlockVerdict`),
+from a chain state built for height 481,824: the eleven previous headers, the
+first header of the 2016-block period (the block is a retarget height), the
+real header at 227,931, genesis elsewhere, and the 4,897 coins from the
+bundle (the other 295 inputs spend outputs created in the block) at height
+0, since the bundle has no heights, so coin maturity and BIP68 sequence locks
+pass trivially. The block connects, and nine mutations each fail with the
+named rule: a changed nonce (`header`), a changed byte of the last
+transaction and a changed witness byte (`stateless`, with the witness case
+keeping the merkle root valid), the coinbase raised by one satoshi
+(`bad-cb-amount`), the witness of the native P2WPKH spend and a SegWit
+transaction's coin amount (`scripts`), a removed coin and an input spent twice
+(`inputs`). Measured on 2026-12-05, compiled: 313 to 432 seconds for the
+whole run (the block connects in 59 seconds); manual, behind the same
+`BTCLEAN_FULL_BLOCK_481824=1 lake test`.
 
 Historical mainnet spends run through the same entry point.
 `Tests/ScriptSpend/mainnet_spends.py` holds a list of 17 real spends
