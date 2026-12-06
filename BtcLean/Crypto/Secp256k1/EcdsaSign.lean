@@ -11,7 +11,7 @@ import BtcLean.Crypto.Secp256k1.Order
 
   This is a specification of what a signature is, not an implementation: it
   is not constant-time, and how `k` is chosen (RFC 6979, or a random draw)
-  is left to the caller. `Tests/EcdsaSign.lean` derives `k` by RFC 6979 for
+  is left to the caller. `Tests/SignVerify.lean` derives `k` by RFC 6979 for
   its vectors.
 
   The completeness theorems say that verification accepts what signing

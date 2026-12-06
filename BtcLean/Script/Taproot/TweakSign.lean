@@ -32,7 +32,9 @@ open BtcLean.Secp256k1 BtcLean.Secp256k1.Point
 
 /-- BIP341 `taproot_tweak_seckey`: the secret key of the output key, from
 the internal secret key `d'` and the merkle root: `(d + t) mod n`, where `d`
-is `d'` adjusted to even `y` and `t = int(hash_TapTweak(bytes(d'⋅G) ‖ m))`. -/
+is `d'` adjusted to even `y` and `t = int(hash_TapTweak(bytes(d'⋅G) ‖ m))`.
+BIP341 fails when `t ≥ n`; this function does not check, and the theorems
+below exclude that case through their `tweakPubKey` hypothesis. -/
 def tweakSecKey (d' : Nat) (merkleRoot : List UInt8) : Nat :=
   (Schnorr.evenScalar d' +
     natOfBytes (tapTweak (serializeXOnly (smul d' generator)) merkleRoot)) % groupOrder

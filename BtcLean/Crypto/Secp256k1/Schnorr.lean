@@ -20,7 +20,8 @@ import BtcLean.Crypto.Secp256k1.TaggedHash
   `r < p < 2²⁵⁶` is then encoded by those very bytes; `bytes(P)` is recomputed
   from the lifted point.
 
-  Batch verification and signing are out of scope.
+  Batch verification is out of scope. Signing, and the completeness of this
+  verification against it, are in `Secp256k1.SchnorrSign`.
 
   Checked claims:
   - `verify_eq_false_of_pubkey_length_ne`: a public key that is not 32 bytes

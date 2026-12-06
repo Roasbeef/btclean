@@ -154,7 +154,8 @@ def publicPointEven (v : SchnorrVector) : Bool :=
 
 /-- Whether the nonce point `k'⋅G` of a vector has even `y`, with `k'` the
 BIP340 nonce derived from the vector's secret key, auxiliary data and
-message. -/
+message. The derivation copies the one in `Schnorr.sign` and must be kept in
+step with it. -/
 def noncePointEven (v : SchnorrVector) (aux : String) : Bool :=
   match hexBytes? v.secretKey, hexBytes? aux, hexBytes? v.message with
   | some sk, some a, some msg =>

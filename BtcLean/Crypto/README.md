@@ -267,8 +267,8 @@ verifiers that the Script spend rule calls for `OP_CHECKSIG` and for
 Taproot accept every signature these functions produce. BIP340's own
 signing algorithm ends by verifying its output; `Schnorr.sign` leaves that
 step out, since with it the theorem would hold by construction. The proofs
-use the group law, `n • G = O` and the primality of `p` and `n` above, and
-take no hypothesis. Soundness (unforgeability) is not stated.
+use the group law, `n • G = O` and the primality of `p` and `n` above; they
+assume nothing about the hashes and use no hypothesis structure. Soundness (unforgeability) is not stated.
 
 Checked claims:
 

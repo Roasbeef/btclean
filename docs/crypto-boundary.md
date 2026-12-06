@@ -51,7 +51,7 @@ of a hypothesis structure.
 | Go function | Contract the proof uses (file : declaration) | Lean specification | Status |
 |---|---|---|---|
 | `scriptcrypto.ECDSAPubKeyParses` | `VC/Contracts.lean` : `ECDSAPubKeyParsesContract`, proved as `ScriptCryptoContracts.ecdsaPubKeyParses` (`VS/KeyParse.lean`) | `parseSec1` | Proved, given `ParsePubKeyContract` (below). |
-| `scriptcrypto.ECDSAVerifyRS` | `VC/Contracts.lean` : `ECDSAVerifyRSContract`, proved as `ScriptCryptoContracts.ecdsaVerifyRS` (`VS/EcdsaVerifyRS.lean`, from `ecdsaVerifyRSContract_of`) | `ScriptCrypto.ecdsaVerifyRS` (`VC/Spec.lean`), built on `parseSec1` and `Ecdsa.verify` | Proved from the translated btcec/secp256k1 code, given `SecpEcdsaHyps`. |
+| `scriptcrypto.ECDSAVerifyRS` | `VC/Contracts.lean` : `ECDSAVerifyRSContract`, proved as `ScriptCryptoContracts.ecdsaVerifyRS` (`VS/EcdsaVerifyRS.lean`, from `ecdsaVerifyRSContract_of`) | `ScriptCrypto.ecdsaVerifyRS` (`VC/Spec.lean`), built on `parseSec1` and `Ecdsa.verify` | Proved from the translated btcec/secp256k1 code, given `SecpEcdsaHyps` and `SecpSchnorrHyps` (the byte-point table needs the latter's field contracts). |
 | `scriptcrypto.ECDSAVerify` | `wpECDSAVerify` (`VC/Ecdsa.lean`) | `Ecdsa.verifyEncoded false` | Proved, from the body and `ECDSAVerifyRSContract`. |
 | `scriptcrypto.ECDSASignatureParses`, `parseDERLax` | `wpECDSASignatureParses` (`VC/Ecdsa.lean`), `wpParseDERLax` (`VC/LaxDer.lean`) | `Der.parseLax` | Proved. |
 | `ScalarBelowOrder`, `ScalarInRange`, `normalizeS`, `isHighS` | `wpScalarBelowOrder`, `wpScalarInRange`, `wpNormalizeS`, `wpIsHighS` (`VC/`) | `Ecdsa.normalizeS` and range predicates in `VC/Spec.lean` | Proved. |
