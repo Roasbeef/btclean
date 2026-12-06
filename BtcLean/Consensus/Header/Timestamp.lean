@@ -27,7 +27,8 @@ import BtcLean.Consensus.Rule
 
   The lines between the two checks (4185-4195) apply the BIP94 timewarp rule
   only when `enforce_BIP94` is set, which is testnet4 and regtest; mainnet
-  does not set it, and it is not modelled here.
+  does not set it. That rule is stated in `Header/Timewarp.lean` and is one
+  of the rules of `headerRule`.
 
   When `previous` is empty the median time past is `0` (see
   `MedianTimePast.lean`), so `timeAfterMedianRule` asks only for a positive
