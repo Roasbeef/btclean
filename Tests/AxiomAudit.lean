@@ -1584,5 +1584,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Consensus.ChainParams.mainnet_bip34ImpliesBip30Limit_le
 #assert_axioms BtcLean.Consensus.ValidChain.coreFresh_mainnet
 #assert_axioms BtcLean.Consensus.ValidChain.fresh_mainnet
+#assert_axioms BtcLean.Consensus.ValidChain.coinbaseHeightPrefix_prefix_of_repeat
+#assert_axioms BtcLean.Consensus.ValidChain.preBip34CoinbaseRepeatsUnspent
+#assert_axioms BtcLean.Consensus.ValidChain.coreFresh_mainnet_of_preBip34Data
+#assert_axioms BtcLean.Consensus.ValidChain.fresh_mainnet_of_preBip34Data
 
 end Tests.AxiomAudit
