@@ -1108,9 +1108,11 @@ The `iff` theorems relate the executable checker `connectBlock` to
 with a source citation per conjunct, and by tests. Real mainnet blocks are
 folded through height 14,131. Real blocks at the soft-fork heights above it
 (BIP30 exceptions, BIP34, DERSIG, CHECKLOCKTIMEVERIFY, CSV and both script
-flag exceptions) connect from states built for each, though the block at
-the DERSIG height has no script input and no mutation isolates DERSIG,
-CHECKLOCKTIMEVERIFY or CSV; SegWit's block 481,824
+flag exceptions) connect from states built for each; the activation blocks
+isolate none of DERSIG, CHECKLOCKTIMEVERIFY and CSV, but the later real
+blocks 388,383, 388,432 and 419,464 do, each with a transaction mutated
+under a forged header and failing with the rule's script error or
+`bad-txns-nonfinal (BIP68)`; SegWit's block 481,824
 and block 769,436 run one rule at a time, outside a chain state. All rules
 also run on the synthetic chain of `Tests/ConnectBlock.lean`.
 
@@ -1162,10 +1164,11 @@ cannot isolate a header rule. `Tests/ConnectBlock.lean` builds a synthetic
 chain with every rule active from the first blocks and an easy proof-of-work
 limit, and checks one mutation per rule group, including a header time below
 the median time past, and the recreated-outpoint block.
-`Tests/SoftForkBlocks.lean` (under `lake test`) connects eleven real blocks
-at the soft-fork heights (91,722 to 692,261, all but 481,824), each from a
-state with the real headers its rules read, stand-ins elsewhere, and only
-the coins it spends, and fails one mutation per block with its named rule.
+`Tests/SoftForkBlocks.lean` (under `lake test`) connects fourteen real
+blocks at and after the soft-fork heights (91,722 to 692,261, all but
+481,824), each from a state with the real headers its rules read,
+stand-ins elsewhere, and only the coins it spends, and fails at least one
+mutation per block with its named rule.
 
 Why it matters: this is the statement the fork-choice stack needs. A chain
 is valid exactly when every block passes every rule Core enforces, the

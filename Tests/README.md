@@ -554,8 +554,10 @@ transcribed from its C++ tests (`v28.0`) or built by hand:
 `Tests/SoftForkBlocks.lean` runs
 `connectBlockVerdict PowParams.mainnet ChainParams.mainnet` on real mainnet
 blocks at the heights the mainnet fold (blocks 1 to 14,131) does not
-reach. Each block must connect, and one mutation of its state or of the
-parameters must fail with the named rule:
+reach, and on real blocks after DERSIG, CHECKLOCKTIMEVERIFY and CSV that
+contain a spend the new rule decides. Each block must connect, and each
+mutation of its state, its parameters or one of its transactions must fail
+with the named rule:
 
 | Block | Why | Mutation | Rule |
 | --- | --- | --- | --- |
@@ -565,32 +567,46 @@ parameters must fail with the named rule:
 | 227,930, 227,931 | last block before BIP34, BIP34 activation | coinbase outpoint already in the set | `bad-txns-BIP30` |
 | 363,725 | BIP66 activation | coinbase outpoint in the set connects; with a stand-in at 227,931 too | `bad-txns-BIP30` |
 | 388,381 | BIP65 activation | one spent coin's scriptPubKey changed | `scripts` |
+| 388,383 | DERSIG, a pay-to-public-key-hash spend | signature padded with a zero byte before `r` | `scripts` (`SIG_DER`) |
+| 388,432 | CHECKLOCKTIMEVERIFY spend, lock time 388,429 | lock time lowered to 388,428 | `scripts` (`UNSATISFIED_LOCKTIME`) |
 | 419,328 | CSV activation, a retarget | stand-in for the period's first header | `header` |
+| 419,464 | CHECKSEQUENCEVERIFY spend under a BIP68 time lock | sequence lowered; sequence raised; coin at the block's height | `scripts` (`UNSATISFIED_LOCKTIME`); `bad-txns-nonfinal (BIP68)`; `bad-txns-nonfinal (BIP68)` |
 | 692,261 | Taproot script flag exception | flag exceptions emptied | `scripts` |
 
+A mutated transaction is connected under a forged header
+(`Tests/SoftForkForge.lean`: merkle root recomputed, minimum-difficulty
+bits under a relaxed proof-of-work limit), next to the forged header over
+the real transactions, which must connect, and the case also checks the
+script error of the mutated input. The control moves the rule's activation
+height past the block: the padded signature and both CSV mutations then
+connect; the lowered lock time fails with `EVAL_FALSE` instead, since the
+signature commits to the lock time.
+
 Each state holds the real headers the rules read (the eleven before the
-block, fetched by walking `prevBlockHash`; the header at the BIP34 height,
+block, fetched by walking `prevBlockHash`, thirteen at 419,464 for the
+median time past its time lock reads; the header at the BIP34 height,
 which must hash to `BIP34Hash`; the first header of the period at a
 retarget) and the genesis header elsewhere, so its length is the block's
 height. The coin set holds only the coins the block spends, each read from
-its spent-from transaction, fetched by txid and checked against it, at
-height 0 so that it is mature and every relative lock time on it has
-passed. A partial coin set cannot show that the outpoints a block creates
-were absent from the full set before it. Block 481,824 is not run here;
-`Tests/BlockScriptsFull.lean` runs its scripts. Block 363,725 has no
-transaction but its coinbase, so no script runs under DERSIG there, and at
-363,725, 388,381 and 419,328 no mutation isolates the newly active rule.
+its spent-from transaction, fetched by txid and checked against it. A coin
+whose height a rule reads (a coinbase coin, or a coin under a BIP68 lock)
+is recorded at its real height, read from the explorer's status of the
+spent-from transaction; the others are at height 0, which no rule reads.
+A partial coin set cannot show that the outpoints a block creates were
+absent from the full set before it. Block 481,824 is not run here;
+`Tests/BlockScriptsFull.lean` runs its scripts.
 
-Plain `lake test` runs the seven blocks 91,722, 91,812, 91,842, 91,880,
-227,930, 227,931 and 363,725. Blocks 170,060, 388,381, 419,328 and 692,261
-spend outputs of several thousand earlier transactions, and CI keeps no
-fixture cache, so they run only with `BTCLEAN_FULL_SOFT_FORK_BLOCKS=1 lake
-test`. All eleven last passed on December 5, 2026 (104 seconds).
+Plain `lake test` runs the eight blocks 91,722, 91,812, 91,842, 91,880,
+227,930, 227,931, 363,725 and 388,383. Blocks 170,060, 388,381, 388,432,
+419,328, 419,464 and 692,261 spend outputs of several thousand earlier
+transactions, and CI keeps no fixture cache, so they run only with
+`BTCLEAN_FULL_SOFT_FORK_BLOCKS=1 lake test`. All fourteen last passed on
+December 5, 2026 (344 seconds from a filled cache).
 
 Blocks, headers and transactions are fetched on first run from
 mempool.space, then blockstream.info for anything missing, four requests
 at a time, and cached under `Tests/fixtures/`; the first full run fetches about
-twelve thousand transactions, about an hour at the explorers' rate limits.
+fifteen thousand transactions, an hour or more at the explorers' rate limits.
 
 ## Pre-BIP34 coinbases
 
