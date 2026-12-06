@@ -26,7 +26,7 @@ import BtcLean.Consensus.ConnectBlockFast
     merkle root no longer committing to the transactions (the txid tree);
   * a changed witness byte of one SegWit transaction fails `stateless`, with
     the merkle root still committing and the witness commitment not
-    (`Block.merkleCommits` holds, `Block.witnessCommits` does not);
+    (`Block.MerkleChecked` holds, `Block.witnessCommits` does not);
   * the coinbase's first output raised by one satoshi, with the merkle root
     recomputed, fails `bad-cb-amount`;
   * the public key of the witness of the transaction that spends a native
@@ -44,8 +44,11 @@ import BtcLean.Consensus.ConnectBlockFast
   the verdict is the first of the other rules to fail. Before the
   commitments are recomputed the helper is checked to be the identity on the
   real block (`rederive block = some block`), and afterwards the mutated block
-  is checked to satisfy `merkleCommits` and `witnessCommits`, so a failure
-  named `stateless` cannot come from a stale commitment.
+  is checked to satisfy Core's merkle check `MerkleChecked` and
+  `witnessCommits`, so a failure named `stateless` cannot come from a stale
+  commitment. For the changed last transaction the check is that the txid
+  tree's root no longer matches (`merkleCommits` fails), a statement about
+  the commitment itself.
 
   ## What this does and does not show
 
@@ -124,7 +127,7 @@ its height. -/
 def loadBlock : IO Block := do
   let bytes ← IO.FS.readBinFile (← fetchFixture Tests.BlockScriptsFull.blockHash)
   let authentic := blockFixtureChecksOut Tests.BlockScriptsFull.blockHash bytes fun b =>
-    decide b.merkleCommits && decide b.witnessCommits
+    decide b.MerkleChecked && decide b.witnessCommits
   let some (block, _) := Codec.decode (α := Block) (byteArrayToList bytes)
     | throw <| IO.userError "block 481824 does not decode"
   unless authentic && coinbaseCommitsHeight block height do
@@ -296,11 +299,11 @@ def runAll : IO Bool := do
   let some witnessIndex := segwitIndexes.head?
     | throw <| IO.userError "the block has no SegWit transaction but its coinbase"
   let witnessBad ← built "witness" (flipWitnessByte block witnessIndex)
-  IO.println s!"  after the witness change: merkle root commits {decide witnessBad.merkleCommits}, \
+  IO.println s!"  after the witness change: merkle check passes {decide witnessBad.MerkleChecked}, \
     witness commits {decide witnessBad.witnessCommits}"
   ok := (← report s!"witness of transaction {witnessIndex} changed" "stateless"
     (verdictText (fastConnectBlockVerdict PowParams.mainnet ChainParams.mainnet state witnessBad)))
-    && decide witnessBad.merkleCommits && !decide witnessBad.witnessCommits && ok
+    && decide witnessBad.MerkleChecked && !decide witnessBad.witnessCommits && ok
   -- One spent coin removed.
   let some removed := (blockSpends block).find? fun o => (utxos.lookup o).isSome
     | throw <| IO.userError "no spent coin in the set"
@@ -334,7 +337,7 @@ def runAll : IO Bool := do
     throw <| IO.userError "the P2WPKH input is not the last input of its transaction"
   let p2wpkhBad ← built "P2WPKH" ((flipWitnessByte block p2wpkh).bind rederive)
   ok := (← report s!"witness of the P2WPKH spend (transaction {p2wpkh}) changed" "scripts"
-    (ruleVerdict true state p2wpkhBad)) && decide p2wpkhBad.merkleCommits
+    (ruleVerdict true state p2wpkhBad)) && decide p2wpkhBad.MerkleChecked
     && decide p2wpkhBad.witnessCommits && ok
   let plain := (txs.zipIdx.filter fun (tx, _) => !tx.isSegWit && !decide tx.Coinbase
     && tx.body.spends.head?.any fun o => !own.contains o.txid).map (·.2)
@@ -342,12 +345,12 @@ def runAll : IO Bool := do
     | throw <| IO.userError "fewer than two plain transactions"
   let doubled ← built "double spend" ((spendTwice block i j).bind rederive)
   ok := (← report s!"transaction {j} spends transaction {i}'s first input too" "inputs"
-    (ruleVerdict true state doubled)) && decide doubled.merkleCommits
+    (ruleVerdict true state doubled)) && decide doubled.MerkleChecked
     && decide doubled.witnessCommits && ok
   let rich ← built "coinbase" ((raiseCoinbase block).bind rederive)
   let t2 ← IO.monoMsNow
   ok := (← report "coinbase output + 1 satoshi" "bad-cb-amount"
-    (ruleVerdict true state rich)) && decide rich.merkleCommits && decide rich.witnessCommits
+    (ruleVerdict true state rich)) && decide rich.MerkleChecked && decide rich.witnessCommits
     && ok
   let t3 ← IO.monoMsNow
   IO.println s!"  the coinbase case took {(t3 - t2) / 1000} s"

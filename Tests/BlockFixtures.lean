@@ -94,18 +94,18 @@ def block481824Checks (b : Block) : Bool :=
   -- Both serialization eras appear in the same block.
   && b.txs.val.any Tx.isSegWit
   && (b.txs.val.any fun tx => !tx.isSegWit)
-  -- The header commits to all 1866 transaction ids through the merkle root,
-  -- and the txid list is canonical. With the header-hash check above, every
-  -- non-witness transaction byte is pinned: txids → merkle root → header →
-  -- proof-of-work hash.
-  && decide b.merkleCommits
+  -- Core's merkle check passes: the header commits to all 1866 transaction
+  -- ids through the merkle root, and Core's mutation flag is clear. With the
+  -- header-hash check above, every non-witness transaction byte is pinned:
+  -- txids → merkle root → header → proof-of-work hash.
+  && decide b.MerkleChecked
   -- Bitcoin Core's own algorithm accepts the block: run on the real txid list,
   -- its `mutated` flag is clear — the model agrees with Core, which accepted
   -- block 481824 into the chain.
   && !(Impl.BitcoinCore.computeMerkleRoot (b.txs.val.map Tx.txid)).2
   -- The BIP141 witness commitment: wtxids → witness root → commitment
   -- output in the coinbase, whose bytes the txid tree pins. Witness bytes
-  -- are all the txid tree misses, so with `merkleCommits` above every byte
+  -- are all the txid tree misses, so with `MerkleChecked` above every byte
   -- of the block is now authenticated, up to double-SHA-256 collisions.
   && decide b.witnessCommits
 

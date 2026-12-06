@@ -225,7 +225,7 @@ def fetchAll (targets : List (System.FilePath × String)) (valid : System.FilePa
 /-- Whether a cached block decodes and hashes to `hash`. -/
 def blockValid (hash : String) (file : System.FilePath) : IO Bool := do
   let bytes ← IO.FS.readBinFile file
-  return blockFixtureChecksOut hash bytes fun b => decide b.merkleCommits
+  return blockFixtureChecksOut hash bytes fun b => decide b.MerkleChecked
 
 /-- Fetch (or reuse) and authenticate the block with display hash `hash`. -/
 def loadBlock (hash : String) : IO Block := do

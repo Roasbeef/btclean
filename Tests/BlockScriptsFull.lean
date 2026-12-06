@@ -130,7 +130,7 @@ def check : IO Bool := do
     return true
   let bytes ← IO.FS.readBinFile (← fetchFixture blockHash)
   let authentic := blockFixtureChecksOut blockHash bytes fun b =>
-    decide b.merkleCommits && decide b.witnessCommits
+    decide b.MerkleChecked && decide b.witnessCommits
   let some (block, _) := Serialize.Codec.decode (α := Block) (byteArrayToList bytes)
     | IO.eprintln s!"block {blockHash}: does not decode"; return false
   unless authentic && coinbaseCommitsHeight block height do
