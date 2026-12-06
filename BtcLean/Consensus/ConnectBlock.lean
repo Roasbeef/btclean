@@ -321,7 +321,9 @@ proof-of-work parameters `pow` and the chain parameters `params`: every rule
 Bitcoin Core v28.0 enforces when it accepts and connects a block, each at the
 height `s.height`, with the previous headers `s.headers` and Core's coin set
 `s.utxos`. The rules that read the coins a transaction spends read them from
-Core's running view inside the block, `UtxoSet.blockSpentCoinsCore?`. -/
+Core's running view inside the block, `UtxoSet.blockSpentCoinsCore?`; each
+is stated with `Rule.onCoins` on the connect input, the same form the bundle
+`blockConnectsRules` runs. -/
 structure BlockConnects (pow : PowParams) (params : ChainParams) (s : ChainState) (b : Block) :
     Prop where
   /-- `AcceptBlockHeader`: the header extends the tip, its proof of work
@@ -351,24 +353,28 @@ structure BlockConnects (pow : PowParams) (params : ChainParams) (s : ChainState
   inputs : (blockInputsCoreRule s.height).Holds (s.utxos, b)
   /-- `bad-txns-accumulated-fee-outofrange`: Core's coin lists exist and the
   fee sum is in range. -/
-  fees : ∃ spentCoins ∈ s.utxos.blockSpentCoinsCore? s.height b.txs.val,
-    blockFeesRule.Holds (spentCoins, b.txs.val)
+  fees : (Rule.onCoins (fun _ => blockFeesRule) fun input => input.2.txs.val).Holds
+    (connectInput s b)
   /-- `bad-txns-nonfinal` (BIP68): Core's coin lists exist and every
   non-coinbase transaction passes `SequenceLocks`. -/
-  sequenceLocks : ∃ spentCoins ∈ s.utxos.blockSpentCoinsCore? s.height b.txs.val,
-    (sequenceLocksRule params).Holds (s.height, s.headers, b, spentCoins)
+  sequenceLocks : (Rule.onCoins
+      (fun s => Rule.contramap
+        (fun input => (s.height, s.headers, input.2, input.1)) (sequenceLocksRule params))
+      fun input => input.2).Holds (connectInput s b)
   /-- `bad-blk-sigops`: Core's coin lists exist and the signature-operation
   cost under the block's flags is at most 80,000. -/
-  sigOpCost : ∃ spentCoins ∈ s.utxos.blockSpentCoinsCore? s.height b.txs.val,
-    (connectBlockSigOpCostRule params.scriptFlags s.height).Holds (spentCoins, b)
+  sigOpCost : (Rule.onCoins
+      (fun s => connectBlockSigOpCostRule params.scriptFlags s.height) fun input => input.2).Holds
+    (connectInput s b)
   /-- `CheckInputScripts`: Core's coin lists exist and every input of every
   non-coinbase transaction passes `scriptCheck` under the block's flags. -/
-  scripts : ∃ spentCoins ∈ s.utxos.blockSpentCoinsCore? s.height b.txs.val,
-    (Script.connectBlockScriptsRule params.scriptFlags s.height).Holds (spentCoins, b)
+  scripts : (Rule.onCoins
+      (fun s => Script.connectBlockScriptsRule params.scriptFlags s.height)
+      fun input => input.2).Holds (connectInput s b)
   /-- `bad-cb-amount`: Core's coin lists exist and the coinbase pays at most
   the fees plus the subsidy. -/
-  coinbaseAmount : ∃ spentCoins ∈ s.utxos.blockSpentCoinsCore? s.height b.txs.val,
-    (coinbaseAmountRule params s.height).Holds (spentCoins, b)
+  coinbaseAmount : (Rule.onCoins (fun s => coinbaseAmountRule params s.height)
+      fun input => input.2).Holds (connectInput s b)
 
 /-- The rules of `BlockConnects` over the connect input, each with a name, in
 Core's order: header, `CheckBlock`, `ContextualCheckBlock`, `ConnectBlock`.
@@ -523,6 +529,7 @@ theorem BlockConnects.spentCoins_spendable {pow : PowParams} {params : ChainPara
       ∀ coin ∈ coins, coin.isSpendable = true := by
   intro coins tx hmem hcb coin hcoin
   obtain ⟨found, hfound, hscripts⟩ := h.scripts
+  change found ∈ s.utxos.blockSpentCoinsCore? s.height b.txs.val at hfound
   rw [hcoins, Option.mem_def, Option.some.injEq] at hfound
   subst hfound
   obtain ⟨-, hpass⟩ := (Script.connectBlockScriptsRule_holds_iff _ _ _ _).mp hscripts
@@ -605,6 +612,7 @@ theorem not_blockConnects_of_blockSpentCoinsCore?_eq_none {pow : PowParams}
     (h : s.utxos.blockSpentCoinsCore? s.height b.txs.val = none) :
     ¬ BlockConnects pow params s b := fun hconnects => by
   obtain ⟨spentCoins, hcoins, -⟩ := hconnects.scripts
+  change spentCoins ∈ s.utxos.blockSpentCoinsCore? s.height b.txs.val at hcoins
   rw [h] at hcoins
   cases hcoins
 
