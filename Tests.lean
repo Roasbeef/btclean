@@ -53,3 +53,5 @@ import Tests.BlockInputs
 import Tests.Unspendable
 import Tests.ConnectBlock
 import Tests.MainnetFold
+import Tests.Networks
+import Tests.VersionBits
