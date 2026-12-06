@@ -192,3 +192,7 @@ import BtcLean.Consensus.ChainFreshOutpoints
 import BtcLean.Consensus.PreBip34CoinbaseRepeats
 import BtcLean.Consensus.ConnectBlockFast
 import BtcLean.Consensus.BlockCoreViewFast
+import BtcLean.Consensus.Networks.Testnet3
+import BtcLean.Consensus.Networks.Testnet4
+import BtcLean.Consensus.Networks.Signet
+import BtcLean.Consensus.Networks.Regtest
