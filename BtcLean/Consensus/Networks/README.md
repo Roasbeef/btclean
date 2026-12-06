@@ -124,8 +124,8 @@ Core rejects with `bad-signet-blksig`; the header rule is unaffected.
 ## Evidence
 
 `Tests/NetworkHeaders.lean` runs the combined header rule under `lake test`
-on real testnet3 headers below block 2,500,000 (pinned from Core's
-assumeutxo data), including minimum-difficulty blocks and blocks whose bits
+on real testnet3 headers up to block 2,873,500 (pinned from Core's
+`defaultAssumeValid`), including minimum-difficulty blocks and blocks whose bits
 come from the walk back past one, and on real testnet4 headers around the
 period boundary 40,320, where the retarget starts from the first block's
 bits and the timewarp check applies; a header moved 601 seconds before its

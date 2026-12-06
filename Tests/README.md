@@ -628,3 +628,36 @@ show. It runs under plain `lake test`.
 The rest of `PreBip34RepeatPairs` and `PreBip34Indications` needs every
 coinbase below 227,931, and `RepeatPairsUnspent` the coin set at 91,842 and
 91,880; both stay assumed.
+
+## Other networks and version bits
+
+`Tests/Networks.lean` checks the testnet3, testnet4, signet and regtest
+parameters of `BtcLean/Consensus/Networks/` against Core v28.0's
+`chainparams.cpp` (every hash against Core's display hex, every limit
+against Core's `powLimit` hex, the testnet4 genesis scripts against the
+`CScript` expressions), runs Core's `sanity_check_chainparams`
+(`pow_tests.cpp`) on all five networks, checks the script flags each network
+selects at its activation heights, and checks the BIP94 timewarp check on a
+144-header regtest chain mined at elaboration time: at the period boundary,
+a header 601 seconds before its parent fails `headerRuleBip94` and passes
+`headerRule`, and one 600 seconds before passes both.
+
+`Tests/VersionBits.lean` runs the five deterministic chains of Core's
+`versionbits_test` step for step against `ThresholdChecker.stateFor` and
+`stateSinceHeightFor`, with the plain, delayed-activation, always-active and
+never-active checkers, plus a chain one signalling block short of the
+threshold and regtest's test-dummy deployment through lock-in and
+activation.
+
+`Tests/NetworkHeaders.lean` runs the header rule with the timewarp check on
+real headers fetched as JSON from mempool.space, each required to hash to
+its reported id and to link to the one below, with the top of each run
+pinned:
+
+| Network | Headers checked | What they exercise | Run |
+| --- | --- | --- | --- |
+| testnet3 | 2,873,486 to 2,873,500 (top: Core's `defaultAssumeValid`) | minimum-difficulty blocks, blocks after one (the walk back), and a minimum-difficulty header moved to 20 minutes after its parent, which must require other bits | `lake test` |
+| testnet4 | 40,315 to 40,324 | the BIP94 retarget at 40,320 from the first block's bits, minimum-difficulty blocks on both sides, and the boundary header moved 601 seconds before its parent, which fails the timewarp check | `lake test` |
+| signet | 2,006 to 2,020 | the retarget at 2,016 | `BTCLEAN_NETWORK_HEADERS=1 lake test` |
+
+Plain `lake test` makes seven fetches for these on an empty cache.
