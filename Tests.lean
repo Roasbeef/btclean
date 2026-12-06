@@ -57,3 +57,4 @@ import Tests.MainnetFold
 import Tests.Networks
 import Tests.SignetBlocks
 import Tests.VersionBits
+import Tests.P2pkhSpend

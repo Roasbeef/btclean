@@ -710,3 +710,46 @@ Checked claims:
 
 Why it matters: it is the fact behind Core keeping such outputs out of its
 coin set (`Chainstate/Unspendable.lean`).
+
+## ECDSA sign-then-spend completeness
+
+These modules show that the standard ECDSA spends work: a signature made
+with `Ecdsa.sign d k` over the signature hash Core computes for the input,
+encoded as `Der.encode r s ++ [hashType]`, spends the standard output of
+the public key of `d` through `scriptCheck`, the per-input judgment
+`connectBlockScriptsRule` applies. Each theorem holds under every set of
+consensus flags unless it says otherwise. BIP66 is met because
+`Der.encode` is strict DER; LOW_S, STRICTENC, NULLFAIL and
+WITNESS_PUBKEYTYPE are policy and are not in `Flags`, and the consensus
+verifier normalises `s` itself, so no low-S twin is needed.
+`Spend/EcdsaScripts.lean` holds the shared pieces: the encoding rule on
+`Der.encode` (`checkSignatureEncoding_encode`), the checker's verdict on a
+signature from `Ecdsa.sign` (`SpendContext.checkEcdsa_encode_sign`), running
+push-only scripts (`eval_pushes`) and the key-hash script
+(`eval_keyHashScript`), and `FindAndDelete` on it
+(`findAndDelete_keyHashScript`).
+
+Checked claims:
+
+- `scriptCheck_payToPubKeyHash` (`Spend/P2pkhSpend.lean`): an input whose
+  coin's scriptPubKey is `OP_DUP OP_HASH160 <HASH160(pubkey)>
+  OP_EQUALVERIFY OP_CHECKSIG` for a key that parses to `d·G`, and whose
+  scriptSig pushes `sig = Der.encode r s ++ [hashType]` and `pubkey`, with
+  `(r, s) = Ecdsa.sign d k` of the legacy signature hash (the scriptPubKey
+  as script code), passes `scriptCheck`. Two hypotheses remain: under
+  WITNESS the input's witness is empty (Core's `WITNESS_UNEXPECTED`), and
+  `sig` is not the key hash (otherwise legacy `FindAndDelete` would remove
+  the push of the key hash from the script code before hashing). The
+  SIGHASH_SINGLE case with no matching output needs nothing extra:
+  `Sighash.legacy` returns the constant one there, and a signature over it
+  passes. `_compressed` and `_uncompressed` take the SEC1 encodings of `d·G`
+  for `d` in `[1, n-1]`.
+
+`Tests/P2pkhSpend.lean` builds each spend, checks every hypothesis on it as a
+Bool, and runs `scriptCheck` with every flag on and every flag off.
+
+Why it matters: completeness is the half of a signature rule that soundness
+proofs do not cover. A spend rule that rejected honest signatures would be
+consistent with every unforgeability argument and still split the chain
+from Core. These theorems tie the interpreter, the signature hashes, the DER
+encoder and ECDSA together end to end for the outputs most coins sit in.

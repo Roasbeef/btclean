@@ -5,9 +5,45 @@ import BtcLean.Crypto.Secp256k1.EcdsaSign
 /-!
   # Running the standard ECDSA scripts
 
-  The pieces the ECDSA sign-then-spend theorems share.
+  The pieces the ECDSA sign-then-spend theorems (`P2pkhSpend` and the
+  modules after it) share: facts about the signature bytes `Ecdsa.sign` and
+  `Der.encode` produce, equations for running push-only scripts and the
+  key-hash script `OP_DUP OP_HASH160 <h> OP_EQUALVERIFY OP_CHECKSIG` in the
+  interpreter, and the effect of legacy `FindAndDelete` on the standard
+  scripts.
 
-  Scratch.
+  The interpreter is run symbolically: each lemma rewrites `run` one token
+  at a time (`run_pushEncoding_append`, `run_opcode`) and evaluates the
+  step on the explicit state. The ECDSA verdict stays abstract in the
+  interpreter lemmas (any `SignatureChecker`), so they serve legacy and
+  witness v0 spends alike.
+
+  Checked claims:
+  * `checkSignatureEncoding_encode`: `Der.encode r s ++ [hashType]` passes
+    the consensus BIP66 rule under every flag set, for `r` and `s` below
+    `n`.
+  * `SpendContext.checkEcdsa_encode_sign`: the transaction checker accepts
+    that signature when `(r, s)` is `Ecdsa.sign d k` of the ECDSA signature
+    hash for the script code and hash type, under a key that parses to
+    `d·G`.
+  * `run_pushEncoding_append`, `run_pushes_append`, `eval_pushes`: canonical
+    pushes of at most 75 bytes push their bytes, the last on top.
+  * `run_opcode`: an opcode above `OP_PUSHDATA4` other than
+    `OP_CODESEPARATOR` is one step on a payload-free token.
+  * `eval_keyHashScript`: the key-hash script for the hash of `pubkey`, on
+    the stack `pubkey sig`, leaves the checker's ECDSA verdict.
+  * `Sighash.findAndDeleteFrom_token_append`, `findAndDelete_keyHashScript`:
+    removal passes over tokens the pattern does not start; the key-hash
+    script loses nothing to the push of a signature that is not the key
+    hash.
+  * `parseSec1_length`, `encode_append_length_le`: keys are 33 or 65 bytes
+    and signatures at most 73, so both are direct pushes.
+  * `parseSec1_serializeCompressed_smul`,
+    `parseSec1_serializeUncompressed_smul`: for `d` in `[1, n-1]` the SEC1
+    encodings of `d·G` parse back to `d·G`.
+  * `verifyScript_eq_verifyLegacy`: a scriptPubKey that is neither a witness
+    program nor P2SH is verified by the plain rule, given an empty witness
+    under WITNESS.
 -/
 
 namespace BtcLean.Script
@@ -94,7 +130,8 @@ theorem eval_keyHashScript {flags : Flags} {sigVersion : SigVersion}
     eval flags sigVersion checker 0 (payToWitnessKeyHashScript h) (pubkey :: sig :: rest) =
       .ok (encodeBool (checker.checkEcdsa sig pubkey
         (ecdsaScriptCode sigVersion (payToWitnessKeyHashScript h) sig) sigVersion) :: rest) := by
-  have hpre : sigVersion.isPreTapscript = true := by cases sigVersion <;> simp_all [SigVersion.isPreTapscript]
+  have hpre : sigVersion.isPreTapscript = true := by
+    cases sigVersion <;> simp_all [SigVersion.isPreTapscript]
   have hscript : payToWitnessKeyHashScript h =
       0x76 :: 0xa9 :: (pushEncoding h ++ [0x88, 0xac]) := rfl
   simp only [eval, evalState]
@@ -105,15 +142,23 @@ theorem eval_keyHashScript {flags : Flags} {sigVersion : SigVersion}
   have hchecksig : Opcode.ofByte 0xac = .checkSig false := rfl
   have hfit : ¬ 1000 < rest.length + 1 + 1 + 1 := by omega
   rw [hscript, run_opcode (by decide) (by decide)]
-  simp [step, dispatch, countOpcode, hpre, hdup, Opcode.isDisabled, ExecState.initial,
-    execute, applyShuffle, shuffle, bind, Except.bind, checkStackSize, hfit]
+  simp only [step, bind, Except.bind, dispatch, List.length_nil, not_lt_zero, ↓reduceIte,
+    countOpcode, hpre, UInt8.reduceToNat, Nat.reduceLT, decide_true, Bool.and_self,
+    ExecState.initial, zero_add, Nat.not_ofNat_lt_one, Opcode.isDisabled, hdup, Bool.false_eq_true,
+    List.all_nil, execute, applyShuffle, shuffle, checkStackSize, List.length_cons, add_zero, hfit]
   rw [run_opcode (by decide) (by decide)]
-  simp [step, dispatch, countOpcode, hpre, hhash160, Opcode.isDisabled,
-    execute, hashTop, bind, Except.bind, checkStackSize, hfit]
-  rw [run_pushEncoding_append (by omega) rfl (by simp; omega)]
+  simp only [step, bind, Except.bind, dispatch, List.length_nil, not_lt_zero, ↓reduceIte,
+    countOpcode, hpre, UInt8.reduceToNat, Nat.reduceLT, decide_true, Bool.and_self, Nat.reduceAdd,
+    Order.lt_two_iff, Nat.not_ofNat_le_one, Opcode.isDisabled, hhash160, Bool.false_eq_true,
+    List.all_nil, execute, hashTop, checkStackSize, List.length_cons, add_zero, hfit]
+  rw [run_pushEncoding_append (by omega) rfl
+    (by simp only [List.length_cons, List.length_nil]; omega)]
   rw [run_opcode (by decide) (by decide)]
-  simp [step, dispatch, countOpcode, hpre, hequal, Opcode.isDisabled,
-    execute, equal, bind, Except.bind, checkStackSize, hhash, show ¬ 999 ≤ rest.length by omega]
+  simp only [step, bind, Except.bind, dispatch, List.length_nil, not_lt_zero, ↓reduceIte,
+    countOpcode, hpre, UInt8.reduceToNat, Nat.reduceLT, decide_true, Bool.and_self, Nat.reduceAdd,
+    hhash, Opcode.isDisabled, hequal, Bool.false_eq_true, List.all_nil, execute, equal,
+    checkStackSize, List.length_cons, add_zero, Order.lt_add_one_iff, Nat.reduceLeDiff,
+    show ¬ 999 ≤ rest.length by omega]
   rw [run_opcode (by decide) (by decide)]
   cases sigVersion with
   | tapscript => exact absurd rfl hsv
@@ -194,7 +239,8 @@ theorem findAndDelete_keyHashScript {h sig : List UInt8} (hh : h.length = 20)
     rwa [hh] at this
   rw [findAndDelete_eq_sighash_findAndDelete, Sighash.findAndDelete]
   have e : payToWitnessKeyHashScript h =
-      0x76 :: ([] ++ (0xa9 :: ([] ++ (0x14 :: (h ++ (0x88 :: ([] ++ (0xac :: ([] ++ []))))))))) := by
+      0x76 :: ([] ++ (0xa9 :: ([] ++ (0x14 :: (h ++ (0x88 :: ([] ++ (0xac :: ([] ++ [])))))))))
+      := by
     simp [payToWitnessKeyHashScript, hpush]
   rw [e]
   rw [Sighash.findAndDeleteFrom_token_append (Token.read_of_lt (by decide) [])
@@ -271,8 +317,8 @@ theorem run_pushes_append {ctx : Context} (items : List (List UInt8)) {rest : Li
     {s : ExecState} (hitems : ∀ item ∈ items, item.length ≤ 75) (hexec : s.conditions = [])
     (hroom : s.stack.length + s.altStack.length + items.length ≤ 1000) :
     run ctx (items.flatMap pushEncoding ++ rest) s =
-      run ctx rest
-        { s with stack := items.reverse ++ s.stack, opcodePosition := s.opcodePosition + items.length } := by
+      run ctx rest { s with
+        stack := items.reverse ++ s.stack, opcodePosition := s.opcodePosition + items.length } := by
   induction items generalizing s with
   | nil => simp
   | cons item items ih =>
@@ -307,5 +353,36 @@ theorem eval_pushes {flags : Flags} {sigVersion : SigVersion} {checker : Signatu
   rw [List.append_nil] at this
   rw [this]
   simp [run_nil, ExecState.initial, Except.map]
+
+
+/-! ## Bare scripts -/
+
+/-- A scriptPubKey that is neither a witness program nor P2SH is verified by
+the plain scriptSig-then-scriptPubKey rule alone, provided that under WITNESS
+the input's witness is empty. -/
+theorem verifyScript_eq_verifyLegacy (flags : Flags) (ctx : SpendContext)
+    {scriptSig scriptPubKey : List UInt8} {witness : List (List UInt8)}
+    (hprogram : witnessProgram? scriptPubKey = none)
+    (hp2sh : isPayToScriptHash scriptPubKey = false)
+    (hwitness : flags.witness = true → witness = []) :
+    verifyScript flags ctx scriptSig scriptPubKey witness =
+      verifyLegacy flags (ctx.signatureChecker none none) scriptSig scriptPubKey := by
+  unfold verifyScript verifyLegacy
+  cases hv : verifyLegacyStacks flags (ctx.signatureChecker none none) scriptSig scriptPubKey with
+  | error e => rfl
+  | ok stack =>
+    cases hw : flags.witness
+    · simp [bind, Except.bind, hp2sh, Except.map]
+    · simp [bind, Except.bind, hprogram, hp2sh, hwitness hw, Except.map]
+
+/-- The key-hash script is not a witness program. -/
+theorem witnessProgram?_keyHashScript (h : List UInt8) :
+    witnessProgram? (payToWitnessKeyHashScript h) = none := by
+  simp [witnessProgram?, payToWitnessKeyHashScript]
+
+/-- A 20-byte key hash's key-hash script is not P2SH. -/
+theorem isPayToScriptHash_keyHashScript {h : List UInt8} (hh : h.length = 20) :
+    isPayToScriptHash (payToWitnessKeyHashScript h) = false := by
+  simp [isPayToScriptHash, payToWitnessKeyHashScript, pushEncoding, hh]
 
 end BtcLean.Script

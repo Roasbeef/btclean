@@ -1751,4 +1751,15 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.UtxoSet.matureValue_applyTxsCore_take_le
 #assert_axioms BtcLean.Consensus.ValidChain.blockInputsValidCore_iff_mainnet
 
+#assert_axioms BtcLean.Script.checkSignatureEncoding_encode
+#assert_axioms BtcLean.Script.SpendContext.checkEcdsa_encode_sign
+#assert_axioms BtcLean.Script.eval_keyHashScript
+#assert_axioms BtcLean.Script.findAndDelete_keyHashScript
+#assert_axioms BtcLean.Script.eval_pushes
+#assert_axioms BtcLean.Script.verifyScript_eq_verifyLegacy
+#assert_axioms BtcLean.Script.verifyScript_payToPubKeyHash
+#assert_axioms BtcLean.Script.scriptCheck_payToPubKeyHash
+#assert_axioms BtcLean.Script.scriptCheck_payToPubKeyHash_compressed
+#assert_axioms BtcLean.Script.scriptCheck_payToPubKeyHash_uncompressed
+
 end Tests.AxiomAudit
