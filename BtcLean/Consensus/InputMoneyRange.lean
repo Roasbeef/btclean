@@ -264,15 +264,17 @@ theorem UtxoSet.matureValue_applyCore_le_of_coinbase (utxos : UtxoSet) {height :
   omega
 
 /-- Core's action of a transaction with distinct spent outpoints, whose
-spent coins are mature at `height` and cover its outputs, does not raise the
-mature value at `height`: it removes mature coins worth its input value and
-adds coins worth at most its output value. -/
-theorem UtxoSet.matureValue_applyCore_le_of_cover {utxos : UtxoSet} {height : Nat}
+spent coins are mature at `height` and cover its outputs, lowers the mature
+value at `height` by at least its fee: the new mature value plus the input
+value minus the output value is at most the old mature value. -/
+theorem UtxoSet.matureValue_applyCore_add_fee_le_of_cover {utxos : UtxoSet} {height : Nat}
     {tx : Tx} (hnodup : tx.body.spends.Nodup)
     (hmature : ∀ o ∈ tx.body.spends, ∀ coin, utxos.lookup o = some coin → coin.Mature height)
     (hcover : (tx.body.outputs.val.map fun o => o.value.toNat).sum
       ≤ (tx.body.spends.map utxos.valueAt).sum) :
     (utxos.applyCore (tx.blockProvenance height) tx.body).matureValue height
+        + ((tx.body.spends.map utxos.valueAt).sum
+          - (tx.body.outputs.val.map fun o => o.value.toNat).sum)
       ≤ utxos.matureValue height := by
   unfold applyCore
   set stamped := tx.body.creates.map fun entry =>
@@ -296,6 +298,19 @@ theorem UtxoSet.matureValue_applyCore_le_of_cover {utxos : UtxoSet} {height : Na
     rfl
   rw [hvals] at hweights
   omega
+
+/-- Core's action of a transaction with distinct spent outpoints, whose
+spent coins are mature at `height` and cover its outputs, does not raise the
+mature value at `height`: it removes mature coins worth its input value and
+adds coins worth at most its output value. -/
+theorem UtxoSet.matureValue_applyCore_le_of_cover {utxos : UtxoSet} {height : Nat}
+    {tx : Tx} (hnodup : tx.body.spends.Nodup)
+    (hmature : ∀ o ∈ tx.body.spends, ∀ coin, utxos.lookup o = some coin → coin.Mature height)
+    (hcover : (tx.body.outputs.val.map fun o => o.value.toNat).sum
+      ≤ (tx.body.spends.map utxos.valueAt).sum) :
+    (utxos.applyCore (tx.blockProvenance height) tx.body).matureValue height
+      ≤ utxos.matureValue height :=
+  (Nat.le_add_right _ _).trans (matureValue_applyCore_add_fee_le_of_cover hnodup hmature hcover)
 
 /-- Core's action of a transaction with distinct spent outpoints that
 passes the input checks at `height` does not raise the mature value at
@@ -332,6 +347,79 @@ theorem UtxoSet.matureValue_applyTxsCore_take_le {utxos : UtxoSet} {height : Nat
     · obtain ⟨hnodup, hmature, hcover⟩ := hall i (by omega) hcb
       exact matureValue_applyCore_le_of_cover hnodup hmature hcover
 
+/-- When Core's coin lists for a list of transactions exist, and every
+transaction that is not coinbase-shaped has distinct spent outpoints whose
+coins in the running view are mature at `height` and cover its outputs, the
+fee sum of the transactions plus the mature value at `height` after them is
+at most the mature value before them. -/
+theorem UtxoSet.blockFees_add_matureValue_le {height : Nat} :
+    ∀ {utxos : UtxoSet} {txs : List Tx} {spentCoins : List (List Coin)},
+      utxos.blockSpentCoinsCore? height txs = some spentCoins →
+      (∀ j (hj : j < txs.length), ¬ txs[j].Coinbase →
+        txs[j].body.spends.Nodup ∧
+        (∀ o ∈ txs[j].body.spends, ∀ coin,
+          (utxos.applyTxsCore height (txs.take j)).lookup o = some coin →
+            coin.Mature height) ∧
+        (txs[j].body.outputs.val.map fun o => o.value.toNat).sum
+          ≤ (txs[j].body.spends.map (utxos.applyTxsCore height (txs.take j)).valueAt).sum) →
+      blockFees spentCoins txs + (utxos.applyTxsCore height txs).matureValue height
+        ≤ utxos.matureValue height
+  | utxos, [], spentCoins, hcoins, _ => by
+    simp only [blockSpentCoinsCore?, Option.some.injEq] at hcoins
+    subst hcoins
+    simp [blockFees, applyTxsCore]
+  | utxos, tx :: txs, spentCoins, hcoins, hall => by
+    rw [blockSpentCoinsCore?_cons, Option.bind_eq_some_iff] at hcoins
+    obtain ⟨coins, hcoinsTx, hrest⟩ := hcoins
+    rw [Option.map_eq_some_iff] at hrest
+    obtain ⟨rest, hrest, rfl⟩ := hrest
+    have hall' : ∀ j (hj : j < txs.length), ¬ txs[j].Coinbase →
+        txs[j].body.spends.Nodup ∧
+        (∀ o ∈ txs[j].body.spends, ∀ coin,
+          ((utxos.applyCore (tx.blockProvenance height) tx.body).applyTxsCore height
+            (txs.take j)).lookup o = some coin → coin.Mature height) ∧
+        (txs[j].body.outputs.val.map fun o => o.value.toNat).sum
+          ≤ (txs[j].body.spends.map
+            ((utxos.applyCore (tx.blockProvenance height) tx.body).applyTxsCore height
+              (txs.take j)).valueAt).sum := fun j hj hcb => by
+      have := hall (j + 1) (by simpa using hj) (by simpa using hcb)
+      simpa only [List.getElem_cons_succ, List.take_succ_cons, applyTxsCore_cons] using this
+    have ih := blockFees_add_matureValue_le hrest hall'
+    have hfees : blockFees (coins :: rest) (tx :: txs) = loopFee coins tx + blockFees rest txs := by
+      simp [blockFees, List.zipWith_cons_cons]
+    rw [hfees, applyTxsCore_cons]
+    by_cases hcb : tx.Coinbase
+    · have hzero : loopFee coins tx = 0 := by simp [loopFee, hcb]
+      have hle := matureValue_applyCore_le_of_coinbase utxos (height := height) hcb
+      omega
+    · have hfirst := hall 0 (by simp) hcb
+      have hnil : utxos.applyTxsCore height [] = utxos := rfl
+      simp only [List.getElem_cons_zero, List.take_zero, hnil] at hfirst
+      obtain ⟨hnodup, hmature, hcover⟩ := hfirst
+      have hspent : tx.spentCoins? utxos = some coins := by
+        simpa [Tx.inputCoins?, hcb] using hcoinsTx
+      have hfee : loopFee coins tx = (tx.body.spends.map utxos.valueAt).sum
+          - (tx.body.outputs.val.map fun o => o.value.toNat).sum := by
+        simp only [loopFee, hcb, ↓reduceIte, txFee, Tx.spentCoins?_coinsValue hspent, Tx.valueOut]
+      have hstep := matureValue_applyCore_add_fee_le_of_cover hnodup hmature hcover
+      omega
+
+/-- When Core's coin lists for a block's transactions exist, and every
+transaction that is not coinbase-shaped has distinct spent outpoints and
+passes the input checks against Core's running view, the fee sum is at most
+the total value of the set before the block. -/
+theorem BlockInputsValidCore.blockFees_le_totalValue {utxos : UtxoSet} {height : Nat}
+    {txs : List Tx} (hinputs : BlockInputsValidCore utxos height txs)
+    (hnodup : ∀ tx ∈ txs, ¬ tx.Coinbase → tx.body.spends.Nodup)
+    {spentCoins : List (List Coin)}
+    (hcoins : utxos.blockSpentCoinsCore? height txs = some spentCoins) :
+    blockFees spentCoins txs ≤ utxos.totalValue := by
+  have hfees := UtxoSet.blockFees_add_matureValue_le hcoins fun j hj hcb =>
+    ⟨hnodup _ (List.getElem_mem hj) hcb, (hinputs j hj hcb).spends_mature,
+      (hinputs j hj hcb).values_cover⟩
+  have htotal := utxos.matureValue_le_totalValue height
+  omega
+
 end BtcLean
 
 namespace BtcLean.Consensus
@@ -360,18 +448,166 @@ theorem BlockConnects.matureValue_applyTxsCore_take_le {pow : PowParams}
 
 section Chain
 
-variable {pow : PowParams} {genesis : Block} {blocks : List Block}
+variable {pow : PowParams} {params : ChainParams} {genesis : Block} {blocks : List Block}
 
-/-- The state before block `n` of a valid mainnet chain holds less than
-`maxMoney` in total. -/
+/-- Under parameters whose subsidy schedule pays less than `maxMoney`, the
+state before block `n` of a valid chain holds less than `maxMoney` in
+total. -/
 private theorem totalValue_take_lt_maxMoney
-    (h : ValidChain pow ChainParams.mainnet (genesis :: blocks)) (n : Nat) :
-    ((ChainState.genesis ChainParams.mainnet).successors (blocks.take n)).utxos.totalValue
-      < maxMoney := by
+    (h : ValidChain pow params (genesis :: blocks)) (hparams : params.SubsidyBelowMaxMoney)
+    (n : Nat) :
+    ((ChainState.genesis params).successors (blocks.take n)).utxos.totalValue < maxMoney := by
   have hsplit : genesis :: blocks = (genesis :: blocks.take n) ++ blocks.drop n := by
     simp
   rw [hsplit] at h
-  exact (ValidChain.of_append h (List.cons_ne_nil _ _)).totalValue_mainnet_lt_maxMoney.2
+  exact ((ValidChain.of_append h (List.cons_ne_nil _ _)).totalValue_lt_maxMoney hparams).2
+
+/-- On a valid chain under parameters whose subsidy schedule pays less than
+`maxMoney`, before any transaction of any block, a transaction whose spent
+outpoints are distinct, and whose spent coins in Core's running view are
+mature at the block's height, spends less than `maxMoney` in total, and so
+less than `maxMoney` in each input. -/
+theorem ValidChain.spentValue_lt_maxMoney
+    (h : ValidChain pow params (genesis :: blocks)) (hparams : params.SubsidyBelowMaxMoney)
+    {n : Nat} (hn : n < blocks.length) {i : Nat} (hi : i ≤ blocks[n].txs.val.length) {tx : Tx}
+    (hnodup : tx.body.spends.Nodup)
+    (hmature : ∀ o ∈ tx.body.spends, ∀ coin,
+      (((ChainState.genesis params).successors (blocks.take n)).utxos.applyTxsCore
+        ((ChainState.genesis params).successors (blocks.take n)).height
+        (blocks[n].txs.val.take i)).lookup o = some coin →
+      coin.Mature ((ChainState.genesis params).successors (blocks.take n)).height) :
+    (tx.body.spends.map (((ChainState.genesis params).successors
+        (blocks.take n)).utxos.applyTxsCore
+        ((ChainState.genesis params).successors (blocks.take n)).height
+        (blocks[n].txs.val.take i)).valueAt).sum < maxMoney ∧
+      ∀ o ∈ tx.body.spends, (((ChainState.genesis params).successors
+        (blocks.take n)).utxos.applyTxsCore
+        ((ChainState.genesis params).successors (blocks.take n)).height
+        (blocks[n].txs.val.take i)).valueAt o < maxMoney := by
+  have hsum := (UtxoSet.spentValue_le_matureValue hnodup hmature).trans
+    ((h.2.getElem n hn).matureValue_applyTxsCore_take_le i hi)
+  have htotal := totalValue_take_lt_maxMoney h hparams n
+  refine ⟨by omega, fun o ho => ?_⟩
+  have hle := List.single_le_sum (fun _ _ => Nat.zero_le _) _
+    (List.mem_map_of_mem (f := (((ChainState.genesis params).successors
+      (blocks.take n)).utxos.applyTxsCore
+      ((ChainState.genesis params).successors (blocks.take n)).height
+      (blocks[n].txs.val.take i)).valueAt) ho)
+  omega
+
+/-- On a valid chain under parameters whose subsidy schedule pays less than
+`maxMoney`, before any transaction of any block, a transaction whose spent
+outpoints are distinct satisfies the five `CheckTxInputs` premises against
+Core's running view exactly when its inputs are present and mature and cover
+its outputs: the input-value and fee `MoneyRange` premises follow from the
+others. -/
+theorem ValidChain.inputsValid_iff
+    (h : ValidChain pow params (genesis :: blocks)) (hparams : params.SubsidyBelowMaxMoney)
+    {n : Nat} (hn : n < blocks.length) {i : Nat} (hi : i ≤ blocks[n].txs.val.length) {tx : Tx}
+    (hnodup : tx.body.spends.Nodup) :
+    tx.InputsValid (((ChainState.genesis params).successors
+        (blocks.take n)).utxos.applyTxsCore
+        ((ChainState.genesis params).successors (blocks.take n)).height
+        (blocks[n].txs.val.take i))
+        ((ChainState.genesis params).successors (blocks.take n)).height ↔
+      (∀ o ∈ tx.body.spends, o ∈ ((ChainState.genesis params).successors
+        (blocks.take n)).utxos.applyTxsCore
+        ((ChainState.genesis params).successors (blocks.take n)).height
+        (blocks[n].txs.val.take i)) ∧
+      (∀ o ∈ tx.body.spends, ∀ coin, (((ChainState.genesis params).successors
+        (blocks.take n)).utxos.applyTxsCore
+        ((ChainState.genesis params).successors (blocks.take n)).height
+        (blocks[n].txs.val.take i)).lookup o = some coin →
+        coin.Mature ((ChainState.genesis params).successors (blocks.take n)).height) ∧
+      (tx.body.outputs.val.map fun o => o.value.toNat).sum
+        ≤ (tx.body.spends.map (((ChainState.genesis params).successors
+          (blocks.take n)).utxos.applyTxsCore
+          ((ChainState.genesis params).successors (blocks.take n)).height
+          (blocks[n].txs.val.take i)).valueAt).sum := by
+  constructor
+  · intro hvalid
+    exact ⟨hvalid.spends_mem, hvalid.spends_mature, hvalid.values_cover⟩
+  · rintro ⟨hmem, hmature, hcover⟩
+    have hbound := (h.spentValue_lt_maxMoney hparams hn hi hnodup hmature).1
+    exact ⟨hmem, hmature, by omega, hcover, by omega⟩
+
+/-- On a valid chain under parameters whose subsidy schedule pays less than
+`maxMoney`, for any block whose transactions that are not coinbase-shaped
+have distinct spent outpoints, the input checks of the block against Core's
+running view from the chain's final state hold exactly when every
+transaction that is not coinbase-shaped has its inputs present and mature
+and covering its outputs: the input-value and fee `MoneyRange` premises
+never decide the result. -/
+theorem ValidChain.blockInputsValidCore_iff
+    (h : ValidChain pow params (genesis :: blocks)) (hparams : params.SubsidyBelowMaxMoney)
+    (b : Block) (hnodup : ∀ tx ∈ b.txs.val, ¬ tx.Coinbase → tx.body.spends.Nodup) :
+    BlockInputsValidCore ((ChainState.genesis params).successors blocks).utxos
+        ((ChainState.genesis params).successors blocks).height b.txs.val ↔
+      ∀ i (hi : i < b.txs.val.length), ¬ b.txs.val[i].Coinbase →
+        (∀ o ∈ b.txs.val[i].body.spends,
+          o ∈ ((ChainState.genesis params).successors blocks).utxos.applyTxsCore
+            ((ChainState.genesis params).successors blocks).height
+            (b.txs.val.take i)) ∧
+        (∀ o ∈ b.txs.val[i].body.spends, ∀ coin,
+          (((ChainState.genesis params).successors blocks).utxos.applyTxsCore
+            ((ChainState.genesis params).successors blocks).height
+            (b.txs.val.take i)).lookup o = some coin →
+          coin.Mature ((ChainState.genesis params).successors blocks).height) ∧
+        (b.txs.val[i].body.outputs.val.map fun o => o.value.toNat).sum
+          ≤ (b.txs.val[i].body.spends.map
+            (((ChainState.genesis params).successors blocks).utxos.applyTxsCore
+              ((ChainState.genesis params).successors blocks).height
+              (b.txs.val.take i)).valueAt).sum := by
+  constructor
+  · intro hvalid i hi hcb
+    exact ⟨(hvalid i hi hcb).spends_mem, (hvalid i hi hcb).spends_mature,
+      (hvalid i hi hcb).values_cover⟩
+  · intro hall i hi hcb
+    have hfold := UtxoSet.matureValue_applyTxsCore_take_le
+      (fun j hj hcbj => ⟨hnodup _ (List.getElem_mem hj) hcbj, (hall j hj hcbj).2⟩) i hi.le
+    obtain ⟨hmem, hmature, hcover⟩ := hall i hi hcb
+    have hsum := (UtxoSet.spentValue_le_matureValue (hnodup _ (List.getElem_mem hi) hcb)
+      hmature).trans hfold
+    have htotal := (UtxoSet.matureValue_le_totalValue _
+      ((ChainState.genesis params).successors blocks).height).trans_lt
+      (h.totalValue_lt_maxMoney hparams).2
+    exact ⟨hmem, hmature, by omega, hcover, by omega⟩
+
+/-- On a valid chain under parameters whose subsidy schedule pays less than
+`maxMoney`, for any block whose transactions that are not coinbase-shaped
+have distinct spent outpoints and pass the input checks against Core's
+running view from the chain's final state, Core's coin lists for the block,
+when they exist, have a fee sum below `maxMoney`. -/
+theorem ValidChain.blockFees_lt_maxMoney
+    (h : ValidChain pow params (genesis :: blocks)) (hparams : params.SubsidyBelowMaxMoney)
+    (b : Block) (hnodup : ∀ tx ∈ b.txs.val, ¬ tx.Coinbase → tx.body.spends.Nodup)
+    (hinputs : BlockInputsValidCore ((ChainState.genesis params).successors blocks).utxos
+      ((ChainState.genesis params).successors blocks).height b.txs.val)
+    {spentCoins : List (List Coin)}
+    (hcoins : ((ChainState.genesis params).successors blocks).utxos.blockSpentCoinsCore?
+      ((ChainState.genesis params).successors blocks).height b.txs.val = some spentCoins) :
+    blockFees spentCoins b.txs.val < maxMoney :=
+  (hinputs.blockFees_le_totalValue hnodup hcoins).trans_lt (h.totalValue_lt_maxMoney hparams).2
+
+/-- On a valid chain under parameters whose subsidy schedule pays less than
+`maxMoney`, for any block whose transactions that are not coinbase-shaped
+have distinct spent outpoints and pass the input checks against Core's
+running view from the chain's final state, and for which Core's coin lists
+exist, the accumulated-fee conjunct of `BlockConnects` holds: the
+`bad-txns-accumulated-fee-outofrange` check never decides the result. -/
+theorem ValidChain.feesRule_holds_of_inputs
+    (h : ValidChain pow params (genesis :: blocks)) (hparams : params.SubsidyBelowMaxMoney)
+    (b : Block) (hnodup : ∀ tx ∈ b.txs.val, ¬ tx.Coinbase → tx.body.spends.Nodup)
+    (hinputs : BlockInputsValidCore ((ChainState.genesis params).successors blocks).utxos
+      ((ChainState.genesis params).successors blocks).height b.txs.val)
+    (hcoins : ∃ spentCoins,
+      ((ChainState.genesis params).successors blocks).utxos.blockSpentCoinsCore?
+        ((ChainState.genesis params).successors blocks).height b.txs.val = some spentCoins) :
+    (Rule.onCoins (fun _ => blockFeesRule) fun input => input.2.txs.val).Holds
+      (connectInput ((ChainState.genesis params).successors blocks) b) := by
+  obtain ⟨spentCoins, hspent⟩ := hcoins
+  exact ⟨spentCoins, hspent, (UtxoSet.blockSpentCoinsCore?_eq_some_iff.mp hspent).1,
+    (h.blockFees_lt_maxMoney hparams b hnodup hinputs hspent).le⟩
 
 /-- On a valid mainnet chain, before any transaction of any block, a
 transaction whose spent outpoints are distinct, and whose spent coins in
@@ -393,17 +629,8 @@ theorem ValidChain.spentValue_lt_maxMoney_mainnet
       ∀ o ∈ tx.body.spends, (((ChainState.genesis ChainParams.mainnet).successors
         (blocks.take n)).utxos.applyTxsCore
         ((ChainState.genesis ChainParams.mainnet).successors (blocks.take n)).height
-        (blocks[n].txs.val.take i)).valueAt o < maxMoney := by
-  have hsum := (UtxoSet.spentValue_le_matureValue hnodup hmature).trans
-    ((h.2.getElem n hn).matureValue_applyTxsCore_take_le i hi)
-  have htotal := totalValue_take_lt_maxMoney h n
-  refine ⟨by omega, fun o ho => ?_⟩
-  have hle := List.single_le_sum (fun _ _ => Nat.zero_le _) _
-    (List.mem_map_of_mem (f := (((ChainState.genesis ChainParams.mainnet).successors
-      (blocks.take n)).utxos.applyTxsCore
-      ((ChainState.genesis ChainParams.mainnet).successors (blocks.take n)).height
-      (blocks[n].txs.val.take i)).valueAt) ho)
-  omega
+        (blocks[n].txs.val.take i)).valueAt o < maxMoney :=
+  h.spentValue_lt_maxMoney ChainParams.mainnet_subsidyBelowMaxMoney hn hi hnodup hmature
 
 /-- On a valid mainnet chain, before any transaction of any block, a
 transaction whose spent outpoints are distinct satisfies the five
@@ -432,13 +659,8 @@ theorem ValidChain.inputsValid_iff_mainnet
         ≤ (tx.body.spends.map (((ChainState.genesis ChainParams.mainnet).successors
           (blocks.take n)).utxos.applyTxsCore
           ((ChainState.genesis ChainParams.mainnet).successors (blocks.take n)).height
-          (blocks[n].txs.val.take i)).valueAt).sum := by
-  constructor
-  · intro hvalid
-    exact ⟨hvalid.spends_mem, hvalid.spends_mature, hvalid.values_cover⟩
-  · rintro ⟨hmem, hmature, hcover⟩
-    have hbound := (h.spentValue_lt_maxMoney_mainnet hn hi hnodup hmature).1
-    exact ⟨hmem, hmature, by omega, hcover, by omega⟩
+          (blocks[n].txs.val.take i)).valueAt).sum :=
+  h.inputsValid_iff ChainParams.mainnet_subsidyBelowMaxMoney hn hi hnodup
 
 /-- On a valid mainnet chain, for any block whose transactions that are not
 coinbase-shaped have distinct spent outpoints, the input checks of the block
@@ -465,21 +687,8 @@ theorem ValidChain.blockInputsValidCore_iff_mainnet
           ≤ (b.txs.val[i].body.spends.map
             (((ChainState.genesis ChainParams.mainnet).successors blocks).utxos.applyTxsCore
               ((ChainState.genesis ChainParams.mainnet).successors blocks).height
-              (b.txs.val.take i)).valueAt).sum := by
-  constructor
-  · intro hvalid i hi hcb
-    exact ⟨(hvalid i hi hcb).spends_mem, (hvalid i hi hcb).spends_mature,
-      (hvalid i hi hcb).values_cover⟩
-  · intro hall i hi hcb
-    have hfold := UtxoSet.matureValue_applyTxsCore_take_le
-      (fun j hj hcbj => ⟨hnodup _ (List.getElem_mem hj) hcbj, (hall j hj hcbj).2⟩) i hi.le
-    obtain ⟨hmem, hmature, hcover⟩ := hall i hi hcb
-    have hsum := (UtxoSet.spentValue_le_matureValue (hnodup _ (List.getElem_mem hi) hcb)
-      hmature).trans hfold
-    have htotal := (UtxoSet.matureValue_le_totalValue _
-      ((ChainState.genesis ChainParams.mainnet).successors blocks).height).trans_lt
-      h.totalValue_mainnet_lt_maxMoney.2
-    exact ⟨hmem, hmature, by omega, hcover, by omega⟩
+              (b.txs.val.take i)).valueAt).sum :=
+  h.blockInputsValidCore_iff ChainParams.mainnet_subsidyBelowMaxMoney b hnodup
 
 end Chain
 
