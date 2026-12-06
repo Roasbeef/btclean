@@ -197,3 +197,7 @@ import BtcLean.Consensus.Networks.Testnet4
 import BtcLean.Consensus.Networks.Signet
 import BtcLean.Consensus.Networks.Regtest
 import BtcLean.Consensus.Networks.Timewarp
+import BtcLean.Consensus.VersionBits.ThresholdState
+import BtcLean.Consensus.VersionBits.ThresholdChecker
+import BtcLean.Consensus.VersionBits.Deployment
+import BtcLean.Consensus.VersionBits.Params
