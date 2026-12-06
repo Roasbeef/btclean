@@ -639,8 +639,8 @@ against Core's `powLimit` hex, the testnet4 genesis scripts against the
 (`pow_tests.cpp`) on all five networks, checks the script flags each network
 selects at its activation heights, and checks the BIP94 timewarp check on a
 144-header regtest chain mined at elaboration time: at the period boundary,
-a header 601 seconds before its parent fails `headerRuleBip94` and passes
-`headerRule`, and one 600 seconds before passes both.
+a header 601 seconds before its parent fails `headerRule` and passes it with
+`enforceBip94` cleared, and one 600 seconds before passes it.
 
 `Tests/VersionBits.lean` runs the five deterministic chains of Core's
 `versionbits_test` step for step against `ThresholdChecker.stateFor` and
@@ -649,7 +649,7 @@ never-active checkers, plus a chain one signalling block short of the
 threshold and regtest's test-dummy deployment through lock-in and
 activation.
 
-`Tests/NetworkHeaders.lean` runs the header rule with the timewarp check on
+`Tests/NetworkHeaders.lean` runs the header rule, which contains the timewarp check, on
 real headers fetched as JSON from mempool.space, each required to hash to
 its reported id and to link to the one below, with the top of each run
 pinned:

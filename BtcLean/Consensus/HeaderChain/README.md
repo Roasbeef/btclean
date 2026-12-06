@@ -40,9 +40,11 @@ chain cover all of its headers.
 ### `BtcLean.Consensus.HeaderChain.Rule`
 
 `HeaderChainParams.headerRule` accepts a header on top of a tip-first list
-when it extends the head of the list, its proof of work holds, and
+when it extends the head of the list, its proof of work holds,
 `HeaderContext.chainRule` holds with `requiredBits` instantiated by
-`getNextWorkRequired`. `HeaderContext` (height of the new header) and
+`getNextWorkRequired`, and the BIP94 timewarp check
+`HeaderContext.timewarpRule` (`time-timewarp-attack`) holds; the last
+accepts every header when `enforceBip94` is clear, as on mainnet. `HeaderContext` (height of the new header) and
 `DifficultyContext` (height of the previous head) carry the same data and
 convert into each other by adding or subtracting one. The local-clock rule
 `time-too-new` stays separate.
@@ -59,8 +61,16 @@ Checked claims:
   rule is exactly the proof-of-work leaf's `requiredBitsRule`.
 - `HeaderChainParams.headerRule_holds_iff`: the rule holds exactly when the
   header extends the head, its proof of work holds, `getNextWorkRequired`
-  returns its bits, its time is after the median time past, and the version
-  rule holds at height `previous.length`.
+  returns its bits, its time is after the median time past, the version
+  rule holds at height `previous.length`, and under BIP94 a header at a
+  period boundary is at most 600 seconds before its parent.
+- `HeaderChainParams.headerRule_link`, `headerRule_proofOfWork`,
+  `headerRule_requiredBits`, `headerRule_medianTimePast`,
+  `headerRule_version`, `headerRule_timewarp`: the six conjuncts by name;
+  the proofs of `HeaderChain/Valid.lean` use these rather than positions in
+  the conjunction.
+- `HeaderChainParams.headerRule_holds_iff_of_not_bip94`: without BIP94, as
+  on mainnet, the rule is the first five conjuncts.
 
 Why it matters: this is the single statement of when a header may join a
 chain, against which header sync and later block connection are checked.

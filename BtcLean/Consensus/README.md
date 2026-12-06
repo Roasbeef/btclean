@@ -397,10 +397,12 @@ each genesis block built from its `CreateGenesisBlock` arguments and its
 hash checked by the kernel against Core's asserted `hashGenesisBlock`. The
 testnet minimum-difficulty rule, `fPowNoRetargeting` and the BIP94 retarget
 base were already parameters of `getNextWorkRequired`, so those networks'
-header rules need nothing new. The BIP94 timewarp check is the one header
-check that was missing; it is stated beside the header rule
-(`headerRuleBip94`, `ValidHeaderChainBip94`), reduces to the header rule
-when `enforce_BIP94` is clear, and is not part of `BlockConnects`. Signet's
+header rules need nothing new. The BIP94 timewarp check, the one header
+check that was missing, is a conjunct of `HeaderChainParams.headerRule`, so
+`ValidHeaderChain` and `BlockConnects` contain it; it accepts every header
+when `enforce_BIP94` is clear, so no mainnet statement changed. The earlier
+form that composed it beside the header rule (`headerRuleBip94`,
+`ValidHeaderChainBip94`) is kept and proved equal to the main definitions. Signet's
 block-solution check (`CheckSignetBlockSolution`) is not stated, so
 `BlockConnects` with the signet parameters accepts blocks Core rejects with
 `bad-signet-blksig`. `VersionBits/` transcribes BIP9's `GetStateFor` and the
@@ -415,9 +417,10 @@ Checked claims:
 - `ChainParams.testnet3Genesis_hash`, `ChainParams.testnet4Genesis_hash`,
   `ChainParams.signetGenesis_hash`, `ChainParams.regtestGenesis_hash`: each
   genesis header hashes to Core's asserted hash.
-- `HeaderChainParams.mainnet_headerRuleBip94_holds_iff`,
-  `mainnet_validHeaderChainBip94_iff`: on mainnet the rule with the timewarp
-  check is the header rule.
+- `HeaderChainParams.headerRule_holds_iff_of_not_bip94`: without BIP94, as
+  on mainnet, the header rule's timewarp conjunct is trivially true.
+- `HeaderChainParams.headerRuleBip94_holds_iff`, `validHeaderChainBip94_iff`:
+  the earlier forms equal the header rule and `ValidHeaderChain`.
 - `ThresholdChecker.stateFor_drop_of_le_mod`,
   `ThresholdChecker.stateForPeriod_active_of_le`: a BIP9 state changes only
   at a period boundary, and `active` is terminal on a chain satisfying

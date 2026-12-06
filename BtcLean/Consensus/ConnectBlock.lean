@@ -98,7 +98,7 @@ import BtcLean.Script.Spend.Unspendable
   | 5 | `bad-diffbits` | `header` (`getNextWorkRequired`) |
   | 6 | `bad-fork-prior-to-checkpoint` | not covered: local option |
   | 7 | `time-too-old` | `header` (median time past) |
-  | 8 | `time-timewarp-attack` | not covered: BIP94 is off on mainnet |
+  | 8 | `time-timewarp-attack` | `header` (`timewarpRule`; accepts every header with BIP94 off) |
   | 9 | `time-too-new` | not covered: reads the node clock (`futureTimeRule` exists separately) |
   | 10 | `bad-version` | `header` (`versionRule`) |
   | 11 | `too-little-chainwork` | not covered: local anti-DoS |
@@ -340,7 +340,7 @@ structure BlockConnects (pow : PowParams) (params : ChainParams) (s : ChainState
     Prop where
   /-- `AcceptBlockHeader`: the header extends the tip, its proof of work
   holds, and `ContextualCheckBlockHeader` holds (`bad-diffbits`,
-  `time-too-old`, `bad-version`). -/
+  `time-too-old`, `time-timewarp-attack` under BIP94, `bad-version`). -/
   header : (headerParams pow params).headerRule.Holds (s.headers, b.header)
   /-- `CheckBlock` without the header (merkle root and mutation, length,
   coinbase position, `CheckTransaction`, legacy signature operations) and

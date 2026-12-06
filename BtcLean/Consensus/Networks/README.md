@@ -66,43 +66,43 @@ proof to the hash every node of that network agrees on.
 | `GetNextWorkRequired` minimum-difficulty branch, including the walk back to the last block not at the limit (`pow.cpp:21-36`) | `PowParams.getNextWorkRequired`, `minDifficultyWalk` | covered by the existing rule |
 | `fPowNoRetargeting` (`pow.cpp:51-52`) | `PowParams.calculateNextWorkRequired` | covered by the existing rule |
 | BIP94 retarget from the first block's bits (`pow.cpp:65-75`) | `PowParams.calculateNextWorkRequired` | covered by the existing rule |
-| BIP94 timewarp check, `time-timewarp-attack`, `MAX_TIMEWARP` (`validation.cpp:4186-4195`) | `HeaderContext.timewarpRule`, `headerRuleBip94`, `ValidHeaderChainBip94` (`Timewarp.lean`) | added beside the header rule |
+| BIP94 timewarp check, `time-timewarp-attack`, `MAX_TIMEWARP` (`validation.cpp:4186-4195`) | `HeaderContext.timewarpRule` (`Header/Timewarp.lean`), a conjunct of `HeaderChainParams.headerRule` | part of the header rule |
 | Signet block solution, `bad-signet-blksig` (`signet.cpp:124-151`, `validation.cpp:4012-4014`) | none | open |
 
 ## The BIP94 timewarp check
 
-`Timewarp.lean` states the check and adds it beside the header rule rather
-than inside it: putting it in `HeaderChainParams.headerRule` would change the
-statement of `headerRule_holds_iff` and every theorem that unfolds it. With
-`enforce_BIP94` clear the combined rule is the header rule, so nothing proved
-about mainnet, testnet3 or signet changes; with it set the combined chain
-predicate implies `ValidHeaderChain`, so every theorem about valid header
-chains applies to testnet4 and regtest.
+`HeaderContext.timewarpRule` (`Consensus/Header/Timewarp.lean`) states the
+check: under `enforce_BIP94`, a header whose height is a multiple of the
+interval is rejected when its time is more than 600 seconds before its
+parent's. It is a conjunct of `HeaderChainParams.headerRule`, so
+`ValidHeaderChain`, `BlockConnects` and `ValidChain` on testnet4 and regtest
+parameters contain it, and the verdict `connectBlockVerdict` reports a block
+that fails it as `header`, the name of the whole header rule. With
+`enforce_BIP94` clear the conjunct accepts every header
+(`headerRule_holds_iff_of_not_bip94`), so the statements about mainnet,
+testnet3 and signet did not change.
+
+`Timewarp.lean` in this directory keeps the earlier form, in which the check
+was composed beside the header rule (`headerRuleBip94`,
+`ValidHeaderChainBip94`), and proves each equal to the main definition on
+every parameter set.
 
 Checked claims:
 
 - `HeaderContext.timewarpRule_holds_iff`: under BIP94 a header at a period
   boundary is accepted exactly when its time plus 600 seconds is at least its
   parent's.
-- `HeaderChainParams.headerRuleBip94_holds_iff_of_not_bip94`,
-  `HeaderChainParams.mainnet_headerRuleBip94_holds_iff`: without BIP94, in
-  particular on mainnet, the combined rule is the header rule.
-- `ValidHeaderChainBip94.validHeaderChain`,
-  `validHeaderChainBip94_iff_of_not_bip94`,
-  `mainnet_validHeaderChainBip94_iff`: the combined chain predicate implies
-  `ValidHeaderChain`, and equals it without BIP94.
+- `HeaderChainParams.headerRule_timewarp`: every header the header rule
+  accepts passes the timewarp check.
+- `HeaderChainParams.headerRule_holds_iff_of_not_bip94`: without BIP94 the
+  header rule is the conjunction of the other five checks.
+- `HeaderChainParams.headerRuleBip94_holds_iff`, `validHeaderChainBip94_iff`:
+  the earlier forms equal the header rule and `ValidHeaderChain` on every
+  parameter set.
 
-The definition change that would make the check part of the main rule, left
-to the owner: add
-`Rule.contramap (fun input => HeaderContext.onTop input.1 input.2) (HeaderContext.timewarpRule P.pow)`
-to the list in `HeaderChainParams.headerRule`, add the timewarp conjunct to
-`headerRule_holds_iff`, and repair the proofs that destructure that
-statement (`ValidHeaderChain.timestampsAfterMedian` and the others in
-`HeaderChain/Valid.lean` that read `.2.2.2.1` and similar positions).
-
-Why it matters: testnet4 and regtest headers are accepted by a stated rule
-that includes the check Core makes, without changing any statement about
-mainnet.
+Why it matters: testnet4 and regtest headers are accepted by the one header
+rule, which includes the check Core makes, and every theorem about valid
+header chains applies to them unchanged.
 
 ## Signet's block solution
 
@@ -123,13 +123,14 @@ Core rejects with `bad-signet-blksig`; the header rule is unaffected.
 
 ## Evidence
 
-`Tests/NetworkHeaders.lean` runs the combined header rule under `lake test`
+`Tests/NetworkHeaders.lean` runs the header rule under `lake test`
 on real testnet3 headers up to block 2,873,500 (pinned from Core's
 `defaultAssumeValid`), including minimum-difficulty blocks and blocks whose bits
 come from the walk back past one, and on real testnet4 headers around the
 period boundary 40,320, where the retarget starts from the first block's
 bits and the timewarp check applies; a header moved 601 seconds before its
-parent fails it. Signet headers around 2,016 run with
+parent fails the timewarp conjunct. Signet headers around 2,016 run with
 `BTCLEAN_NETWORK_HEADERS=1`. Regtest has no public chain; `Tests/Networks.lean`
-mines a 144-header regtest chain at elaboration time and checks the timewarp
-check at its first period boundary.
+mines a 144-header regtest chain at elaboration time and checks at its first
+period boundary that a header 601 seconds before its parent fails the header
+rule and passes it with BIP94 cleared.
