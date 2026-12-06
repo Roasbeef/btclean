@@ -799,16 +799,15 @@ every transaction, the coinbase included, passes `IsFinalTx` ([`tx_verify.cpp`
 lines 17–37](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L17-L37))
 at the block's height and a cutoff that is the parent's median time past
 from the CSV height on (419,328 on mainnet) and the block's own time before
-it. `TxBody.isFinal` transcribes `IsFinalTx` over the raw fields. The
-existing `Tx.Admissible` covers non-coinbase transactions only, and
+it. `IsFinalTx` is the lock-time checker `TxBody.isLockTimeSatisfied`,
+whose raw-field form is `TxBody.lockTimeSatisfied_iff_core`; the duplicate
+raw transcription `TxBody.isFinal` was retired. The existing
+`Tx.Admissible` covers non-coinbase transactions only, and
 `TxBody.finalityRules` always requires block-time finality as well; this
 rule is Core's check as Core makes it.
 
 Checked claims:
 
-- `TxBody.isFinal_iff_lockTimeSatisfied`: `IsFinalTx` at a context's height
-  and the time of a selected clock is the tree's `LockTimeSatisfied` for
-  that clock.
 - `lockTimeCutoff_eq_timeFor`, `blockFinalityRule_holds_iff`: Core's cutoff
   is the time `lockTimeClock` selects, and the rule holds exactly when every
   transaction satisfies `LockTimeSatisfied` with that clock.
@@ -817,7 +816,7 @@ Checked claims:
 - `blockFinalityRule_holds_iff_finalityRules`: for a block whose time is
   after its parent's median time past (`time-too-old`), the rule and the
   bundle agree at every height.
-- `TxBody.isFinal_of_single_input_iff`,
+- `TxBody.lockTimeSatisfied_of_single_input_iff`,
   `blockFinalityRule_not_holds_of_single_input`: a one-input transaction,
   such as a coinbase, is final exactly when its lock time is zero or has
   passed or its input's sequence is `0xffffffff`; a coinbase whose sequence

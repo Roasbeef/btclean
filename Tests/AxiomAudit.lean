@@ -159,8 +159,7 @@ elab "#assert_axioms " id:ident : command => do
 
 /-! ## Block finality -/
 
-#assert_axioms BtcLean.TxBody.isFinal_iff_lockTimeSatisfied
-#assert_axioms BtcLean.TxBody.isFinal_of_single_input_iff
+#assert_axioms BtcLean.TxBody.lockTimeSatisfied_of_single_input_iff
 #assert_axioms BtcLean.Consensus.lockTimeCutoff_eq_timeFor
 #assert_axioms BtcLean.Consensus.blockFinalityRule
 #assert_axioms BtcLean.Consensus.blockFinalityRule_holds_iff

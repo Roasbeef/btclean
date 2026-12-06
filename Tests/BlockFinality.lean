@@ -4,7 +4,7 @@ import Tests.TransactionFixtures
 /-!
   # Block finality
 
-  Finite checks of `TxBody.isFinal` and `blockFinalityRule`
+  Finite checks of `IsFinalTx` (`isFinalAt` below) and `blockFinalityRule`
   (`BtcLean/Consensus/BlockFinality.lean`). These are tests, not proofs:
   each `#guard` evaluates one case at build time.
 
@@ -17,7 +17,7 @@ import Tests.TransactionFixtures
   the tip's median time past is the time of height 105. Core's checks
   `CheckFinalTxAtTip` and `IsFinalTx` both call `IsFinalTx` at height
   `tip + 1` or `tip + 2` and a median time past, so each check is one
-  evaluation of `TxBody.isFinal`.
+  evaluation of `isFinalAt`.
 
   The block cases are hand-built: the clock switching from the block's time
   to the median time past at the CSV height; a coinbase whose sequence is
@@ -66,31 +66,37 @@ def body (sequence : UInt32) (lockTime : UInt32) (version : UInt32 := 1) : TxBod
     outputs := ⟨[ordinaryOutput], by decide⟩
     lockTime := lockTime }
 
+/-- `IsFinalTx(tx, height, cutoff)`: the lock-time checker
+`TxBody.isLockTimeSatisfied` in a context whose height is `height` and whose
+selected time is `cutoff`. -/
+def isFinalAt (b : TxBody) (height cutoff : Nat) : Bool :=
+  b.isLockTimeSatisfied .medianTimePast ⟨height, cutoff, cutoff⟩
+
 /-! ## `IsFinalTx` cases from `miner_tests.cpp` -/
 
 -- Absolute height lock `tip + 1`: not final at `tip + 1`, final at `tip + 2`
 -- (`miner_tests.cpp:476-481`).
-#guard !(body maxSequenceNonfinal (UInt32.ofNat (tip + 1))).isFinal (tip + 1) tipTime
-#guard (body maxSequenceNonfinal (UInt32.ofNat (tip + 1))).isFinal (tip + 2) tipTime
+#guard !isFinalAt (body maxSequenceNonfinal (UInt32.ofNat (tip + 1))) (tip + 1) tipTime
+#guard isFinalAt (body maxSequenceNonfinal (UInt32.ofNat (tip + 1))) (tip + 2) tipTime
 
 -- Absolute time lock equal to the tip's median time past: not final at that
 -- cutoff, final one second later (`miner_tests.cpp:485-492`).
-#guard !(body maxSequenceNonfinal (UInt32.ofNat tipTime)).isFinal (tip + 1) tipTime
-#guard (body maxSequenceNonfinal (UInt32.ofNat tipTime)).isFinal (tip + 2) (tipTime + 1)
+#guard !isFinalAt (body maxSequenceNonfinal (UInt32.ofNat tipTime)) (tip + 1) tipTime
+#guard isFinalAt (body maxSequenceNonfinal (UInt32.ofNat tipTime)) (tip + 2) (tipTime + 1)
 
 -- The same locks with sequence `0xffffffff` on the only input are final.
-#guard (body 0xffffffff (UInt32.ofNat (tip + 1))).isFinal (tip + 1) tipTime
-#guard (body 0xffffffff (UInt32.ofNat tipTime)).isFinal (tip + 1) tipTime
+#guard isFinalAt (body 0xffffffff (UInt32.ofNat (tip + 1))) (tip + 1) tipTime
+#guard isFinalAt (body 0xffffffff (UInt32.ofNat tipTime)) (tip + 1) tipTime
 
 -- Lock time zero is final at height zero and cutoff zero.
-#guard (body maxSequenceNonfinal 0).isFinal 0 0
+#guard isFinalAt (body maxSequenceNonfinal 0) 0 0
 
 -- The threshold: `499,999,999` is a height lock and `500,000,000` a time
 -- lock.
-#guard (body 0 499_999_999).isFinal 500_000_000 0
-#guard !(body 0 499_999_999).isFinal 499_999_999 0xffffffff
-#guard !(body 0 500_000_000).isFinal 0xffffffff 500_000_000
-#guard (body 0 500_000_000).isFinal 0 500_000_001
+#guard isFinalAt (body 0 499_999_999) 500_000_000 0
+#guard !isFinalAt (body 0 499_999_999) 499_999_999 0xffffffff
+#guard !isFinalAt (body 0 500_000_000) 0xffffffff 500_000_000
+#guard isFinalAt (body 0 500_000_000) 0 500_000_001
 
 /-! ## The block rule -/
 
@@ -189,7 +195,7 @@ def earlyContext : HeaderContext := ⟨tip + 1, chain (tip + 1), earlyBlock.head
 -- The coinbase of block 481,824 has lock time 0, so it is final at 481,824
 -- whatever the cutoff.
 #guard match hexBytes? segwitCoinbaseHex >>= fun bytes => Codec.decode (α := Tx) bytes with
-  | some (tx, []) => tx.body.lockTime == 0 && tx.body.isFinal 481_824 0
+  | some (tx, []) => tx.body.lockTime == 0 && isFinalAt tx.body 481_824 0
   | _ => false
 
 end Tests.BlockFinality
