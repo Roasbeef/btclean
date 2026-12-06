@@ -10,9 +10,8 @@ import BtcLean.Script.Interpreter.EvalStrategy
   same for the spend rule.
 
   Two steps take a `SignatureChecker` and consult it only through `eval`:
-  `verifyLegacyStacksStrategy` (with `verifyLegacyStrategy`) and
-  `executeWitnessScriptStrategy` are their strategies over `Query`, built
-  from `evalStrategy`.
+  `verifyLegacyStacksStrategy` and `executeWitnessScriptStrategy` are
+  their strategies over `Query`, built from `evalStrategy`.
 
   The rest of the rule takes a `SpendChecker`. Its strategies ask
   `SpendQuery` values. A script run inside it is the run's strategy with
@@ -40,7 +39,6 @@ import BtcLean.Script.Interpreter.EvalStrategy
 
   Checked claims:
   * `run_verifyLegacyStacksStrategy`, `path_verifyLegacyStacksStrategy`,
-    `run_verifyLegacyStrategy`, `path_verifyLegacyStrategy`,
     `run_executeWitnessScriptStrategy`, `path_executeWitnessScriptStrategy`:
     under a checker's answers, the legacy rule and a witness script run to
     their results under that checker and ask `verifyLegacyQueries` and
@@ -65,11 +63,6 @@ namespace BtcLean.Script
 open Interpreter
 open Strategy (run_bind path_bind run_pure path_pure run_query path_query)
 
-/-- Binding a success runs the continuation on its value. -/
-private theorem except_ok_bind {ε α β : Type} (a : α) (f : α → Except ε β) :
-    (Except.ok a >>= f) = f a :=
-  rfl
-
 /-! ## The checker-taking steps -/
 
 /-- `verifyLegacyStacks` as a strategy over the checker. -/
@@ -84,12 +77,6 @@ def verifyLegacyStacksStrategy (flags : Flags) (scriptSig scriptPubKey : List UI
       | .error e => .error (.script e)
       | .ok [] => .error .evalFalse
       | .ok (top :: _) => if castToBool top then .ok stack else .error .evalFalse
-
-/-- `verifyLegacy` as a strategy over the checker. -/
-def verifyLegacyStrategy (flags : Flags) (scriptSig scriptPubKey : List UInt8) :
-    QueryStrategy (Except SpendError Unit) := do
-  let result ← verifyLegacyStacksStrategy flags scriptSig scriptPubKey
-  pure (result.map fun _ => ())
 
 /-- `executeWitnessScript` as a strategy over the checker. -/
 def executeWitnessScriptStrategy (flags : Flags) (sigVersion : SigVersion)
@@ -132,24 +119,6 @@ theorem path_verifyLegacyStacksStrategy (flags : Flags) (c : SignatureChecker)
   cases eval flags .base c 0 scriptSig [] with
   | error e => rfl
   | ok stack => simp only [path_bind, path_pure, List.append_nil, path_evalStrategy]
-
-/-- Under a checker's answers, the legacy verdict strategy runs to
-`verifyLegacy` under that checker. -/
-theorem run_verifyLegacyStrategy (flags : Flags) (c : SignatureChecker)
-    (scriptSig scriptPubKey : List UInt8) :
-    (verifyLegacyStrategy flags scriptSig scriptPubKey).run c.answer =
-      verifyLegacy flags c scriptSig scriptPubKey := by
-  simp only [verifyLegacyStrategy, verifyLegacy, run_bind, run_pure,
-    run_verifyLegacyStacksStrategy]
-
-/-- Under a checker's answers, the legacy verdict strategy asks
-`verifyLegacyQueries` under that checker. -/
-theorem path_verifyLegacyStrategy (flags : Flags) (c : SignatureChecker)
-    (scriptSig scriptPubKey : List UInt8) :
-    (verifyLegacyStrategy flags scriptSig scriptPubKey).path c.answer =
-      verifyLegacyQueries flags c scriptSig scriptPubKey := by
-  simp only [verifyLegacyStrategy, path_bind, path_pure, List.append_nil,
-    path_verifyLegacyStacksStrategy]
 
 /-- Under a checker's answers, the witness-script strategy runs to
 `executeWitnessScript` under that checker. -/

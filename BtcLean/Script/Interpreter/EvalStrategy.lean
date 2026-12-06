@@ -300,8 +300,9 @@ open Strategy (run_bind path_bind run_pure path_pure run_query path_query)
 
 /-! ## The strategies are the rule -/
 
-/-- Binding a success runs the continuation on its value. -/
-private theorem except_ok_bind {ε α β : Type} (a : α) (f : α → Except ε β) :
+/-- Binding the successful result `Except.ok a` to a continuation `f` gives
+`f a`. -/
+theorem except_ok_bind {ε α β : Type} (a : α) (f : α → Except ε β) :
     (Except.ok a >>= f) = f a :=
   rfl
 
