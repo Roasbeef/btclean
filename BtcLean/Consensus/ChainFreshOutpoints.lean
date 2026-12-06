@@ -570,6 +570,74 @@ theorem ValidChain.fresh (h : ValidChain pow params (genesis :: blocks))
 
 end Chain
 
+/-! ## Parameters with BIP34 from height 1 -/
+
+/-- When the BIP34 height is at most 1, `PreBip34CoinbaseRepeatsUnspent`
+holds for every list of blocks: block `m` of the list is at height `m + 1`,
+which is never below the BIP34 height, so the hypothesis has no case. -/
+theorem preBip34CoinbaseRepeatsUnspent_of_bip34Height_le_one {params : ChainParams}
+    (hbip34 : params.bip34Height ≤ 1) (blocks : List Block) :
+    PreBip34CoinbaseRepeatsUnspent params blocks :=
+  fun _ _ _ _ _ hlow => absurd hlow (by omega)
+
+section Bip34FromOne
+
+variable {pow : PowParams} {params : ChainParams} {genesis : Block} {blocks : List Block}
+
+/-- On a valid chain without collisions, under parameters whose BIP34
+height is at most 1 and whose `bip34ImpliesBip30Limit` is at most `2 ^ 31`,
+no transaction after the first of any block creates an outpoint that Core's
+running set holds after the transaction's spends. -/
+theorem ValidChain.coreFresh_of_bip34Height_le_one
+    (h : ValidChain pow params (genesis :: blocks))
+    (hcollision : NoTxidCollision (blocks.flatMap fun b => b.txs.val))
+    (hlimit : params.bip34ImpliesBip30Limit ≤ 2 ^ 31) (hbip34 : params.bip34Height ≤ 1)
+    {n : Nat} (hn : n < blocks.length) :
+    ∀ i (hi : i < blocks[n].txs.val.length), 0 < i →
+      ∀ o ∈ blocks[n].txs.val[i].body.creates.map Prod.fst,
+        o ∉ ((((ChainState.genesis params).successors (blocks.take n)).utxos.applyTxsCore
+          ((ChainState.genesis params).successors (blocks.take n)).height
+          (blocks[n].txs.val.take i)).spend blocks[n].txs.val[i].body.spends) :=
+  h.coreFresh hcollision hlimit (preBip34CoinbaseRepeatsUnspent_of_bip34Height_le_one hbip34 _) hn
+
+/-- On a valid chain without collisions, under parameters whose BIP34
+height is at most 1 and whose `bip34ImpliesBip30Limit` is at most `2 ^ 31`,
+a block whose coinbase does not have the txid of an earlier block's coinbase
+has no output keyed by an outpoint of the coin set before it. -/
+theorem ValidChain.createsNoUnspent_of_bip34Height_le_one
+    (h : ValidChain pow params (genesis :: blocks))
+    (hcollision : NoTxidCollision (blocks.flatMap fun b => b.txs.val))
+    (hlimit : params.bip34ImpliesBip30Limit ≤ 2 ^ 31) (hbip34 : params.bip34Height ≤ 1)
+    {n : Nat} (hn : n < blocks.length)
+    (hfirst : ∀ m (hm : m < n), ∀ earlier ∈ (blocks[m]'(by omega)).txs.val.head?,
+      ∀ coinbase ∈ blocks[n].txs.val.head?, earlier.txid ≠ coinbase.txid) :
+    CreatesNoUnspent ((ChainState.genesis params).successors (blocks.take n)).utxos
+      blocks[n].txs.val :=
+  h.createsNoUnspent hcollision hlimit
+    (preBip34CoinbaseRepeatsUnspent_of_bip34Height_le_one hbip34 _) hn hfirst
+
+/-- On a valid chain without collisions, under parameters whose BIP34
+height is at most 1 and whose `bip34ImpliesBip30Limit` is at most `2 ^ 31`,
+a block whose coinbase does not have the txid of an earlier block's coinbase
+creates no outpoint that the tree's running set holds after the creating
+transaction's spends. -/
+theorem ValidChain.fresh_of_bip34Height_le_one
+    (h : ValidChain pow params (genesis :: blocks))
+    (hcollision : NoTxidCollision (blocks.flatMap fun b => b.txs.val))
+    (hlimit : params.bip34ImpliesBip30Limit ≤ 2 ^ 31) (hbip34 : params.bip34Height ≤ 1)
+    {n : Nat} (hn : n < blocks.length)
+    (hfirst : ∀ m (hm : m < n), ∀ earlier ∈ (blocks[m]'(by omega)).txs.val.head?,
+      ∀ coinbase ∈ blocks[n].txs.val.head?, earlier.txid ≠ coinbase.txid) :
+    ∀ i (hi : i < blocks[n].txs.val.length),
+      ∀ o ∈ blocks[n].txs.val[i].body.creates.map Prod.fst,
+        o ∉ ((((ChainState.genesis params).successors (blocks.take n)).utxos.applyTxs
+          ((ChainState.genesis params).successors (blocks.take n)).height
+          (blocks[n].txs.val.take i)).spend blocks[n].txs.val[i].body.spends) :=
+  h.fresh hcollision hlimit (preBip34CoinbaseRepeatsUnspent_of_bip34Height_le_one hbip34 _) hn
+    hfirst
+
+end Bip34FromOne
+
 /-- On mainnet, the limit `bip34ImpliesBip30Limit` is at most `2 ^ 31`. -/
 theorem ChainParams.mainnet_bip34ImpliesBip30Limit_le :
     ChainParams.mainnet.bip34ImpliesBip30Limit ≤ 2 ^ 31 := by
