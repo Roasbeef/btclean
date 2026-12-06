@@ -77,6 +77,11 @@ Checked claims:
 - `ScriptFlagParams.heightFlags_p2sh`, `ScriptFlagParams.heightFlags_witness`
   and `ScriptFlagParams.heightFlags_taproot`: outside the exceptions those
   three flags are on at every height.
+- `ScriptFlagParams.blockScriptFlags_p2sh_of_witness` and
+  `ScriptFlagParams.mainnet_blockScriptFlags_p2sh_of_witness`: when every
+  exception entry has P2SH on whenever WITNESS is on, as both mainnet
+  entries do, every block's flags have P2SH on whenever WITNESS is on. The
+  P2SH-wrapped witness spends need this (`Script/Spend/SignedInput.lean`).
 - `ScriptFlagParams.blockScriptFlags_mono` and
   `ScriptFlagParams.heightFlags_mono`: for a fixed hash, a later height has at
   least the flags of an earlier one.

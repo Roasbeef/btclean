@@ -42,6 +42,10 @@ import BtcLean.Script.Interpreter.VerifyFlags
   * `ScriptFlagParams.heightFlags_p2sh`, `ScriptFlagParams.heightFlags_witness`,
     `ScriptFlagParams.heightFlags_taproot`: outside the exceptions P2SH,
     WITNESS and TAPROOT are on at every height.
+  * `ScriptFlagParams.blockScriptFlags_p2sh_of_witness`,
+    `ScriptFlagParams.mainnet_blockScriptFlags_p2sh_of_witness`: when every
+    exception entry has P2SH on whenever WITNESS is on, as on mainnet, every
+    block's flags do.
   * `ScriptFlagParams.addBuried_mono`, `ScriptFlagParams.blockScriptFlags_mono`,
     `ScriptFlagParams.heightFlags_mono`: for a fixed hash (in or out of the
     exceptions), a later height has at least the flags of an earlier one.
@@ -124,6 +128,32 @@ theorem heightFlags_witness (p : ScriptFlagParams) (height : Nat) :
 /-- TAPROOT is on at every height outside the exceptions. -/
 theorem heightFlags_taproot (p : ScriptFlagParams) (height : Nat) :
     (p.heightFlags height).taproot = true := rfl
+
+/-- When every exception entry's flags have P2SH on whenever WITNESS is on,
+every block's flags have P2SH on whenever WITNESS is on. -/
+theorem blockScriptFlags_p2sh_of_witness (p : ScriptFlagParams)
+    (hexceptions : ∀ e ∈ p.exceptions, e.2.witness = true → e.2.p2sh = true) (height : Nat)
+    (hash : Hash256) (hwitness : (p.blockScriptFlags height hash).witness = true) :
+    (p.blockScriptFlags height hash).p2sh = true := by
+  cases h : p.exceptions.lookup hash with
+  | none =>
+    rw [blockScriptFlags_of_lookup_eq_none p height h]
+    exact heightFlags_p2sh p height
+  | some flags =>
+    rw [blockScriptFlags_of_lookup_eq_some p height h] at hwitness ⊢
+    obtain ⟨key, hkey⟩ : ∃ key, (key, flags) ∈ p.exceptions := by
+      generalize p.exceptions = entries at h
+      induction entries with
+      | nil => simp at h
+      | cons entry entries ih =>
+        obtain ⟨key, value⟩ := entry
+        rw [List.lookup_cons] at h
+        split at h
+        · cases h
+          exact ⟨key, List.mem_cons_self ..⟩
+        · obtain ⟨key', hkey'⟩ := ih h
+          exact ⟨key', List.mem_cons_of_mem _ hkey'⟩
+    exact hexceptions (key, flags) hkey hwitness
 
 /-- Adding the deployment flags at a later height gives at least the flags
 added at an earlier one. -/
@@ -237,6 +267,12 @@ theorem mainnet_heightFlags_of_segwit_le {height : Nat} (h : 481824 ≤ height) 
   have : 388381 ≤ height := by omega
   have : 419328 ≤ height := by omega
   simp [heightFlags, addBuried, mainnet, defaultFlags, Flags.none, Flags.all, *]
+
+/-- On mainnet, every block's flags have P2SH on whenever WITNESS is on. -/
+theorem mainnet_blockScriptFlags_p2sh_of_witness (height : Nat) (hash : Hash256)
+    (hwitness : (mainnet.blockScriptFlags height hash).witness = true) :
+    (mainnet.blockScriptFlags height hash).p2sh = true :=
+  blockScriptFlags_p2sh_of_witness mainnet (by decide) height hash hwitness
 
 /-- On mainnet, the BIP16 exception hash at a height below 363,725 gets no
 flag. -/
