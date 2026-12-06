@@ -469,9 +469,30 @@ Checked claims:
 - `mainnet_connectBlockScriptsRule_holds_iff_of_segwit_le`: from height
   481,824 on, under the same hash condition, it is the generic rule with
   every consensus flag (`Flags.all`).
+- `connectBlockScriptsRule_holds_of_forall_scriptCheck`: the direction of
+  the iff that builds the rule from per-input results. Its per-input
+  hypothesis, `scriptCheck flags coins i tx = true` under the block's flags,
+  is the conclusion of every sign-then-spend theorem.
 - `connectBlockScriptsRule_check_eq_false_of_length_ne`: a non-coinbase
   transaction with at least one input and a coin list of the wrong length
   fails the block.
+- `SignedInput.scriptCheck` and
+  `connectBlockScriptsRule_holds_of_forall_signedInput`
+  (`Spend/SignedInput.lean`): `SignedInput flags coins i tx` is a
+  disjunction of eleven `Prop` definitions, one per sign-then-spend theorem
+  (Taproot key path, single-key and k-of-n tapscript, P2PKH, P2WPKH,
+  P2SH-P2WPKH, P2PK, and bare, P2SH, P2WSH and P2SH-P2WSH multisig), each
+  that theorem's hypotheses closed over its parameters. A signed input
+  passes `scriptCheck`, and a block with one coin list per transaction
+  whose every input of every non-coinbase transaction is `SignedInput`
+  under the block's selected flags passes the rule. The flag conditions
+  are inside the disjuncts: the Taproot forms need WITNESS and TAPROOT, the
+  wrapped witness forms need WITNESS to imply P2SH. Outside the exceptions
+  all three flags are on (`heightFlags_p2sh`, `_witness`, `_taproot`), and
+  on mainnet WITNESS implies P2SH for every block
+  (`mainnet_blockScriptFlags_p2sh_of_witness`). A block with an input of
+  any other shape (a timelock or hash lock, any other tapscript) is outside
+  the corollary.
 
 The evidence is two mainnet blocks and one hand-built block. Block 170, with
 its real spent coin, runs in the build on supplied coin lists and on the

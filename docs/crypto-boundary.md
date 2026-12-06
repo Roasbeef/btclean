@@ -104,7 +104,13 @@ and `Point.smul_groupOrder_sub`.
   `RecordApprovedSpec`) and the process-environment fact
   `GodebugFips140NotOnly`.
 - On the Lean side: any soundness statement for the signature schemes.
-- The Taproot key path is composed with the spend rule per input
-  (`scriptCheck_keyPath_tweakSecKey`), not yet as a statement about a whole
-  block under `connectBlockScriptsRule`. The same holds for the script-path
-  spends (`scriptCheck_singleKeyTapscript`, `scriptCheck_thresholdTapscript`).
+- The sign-then-spend theorems are composed with the block's script rule:
+  `connectBlockScriptsRule_holds_of_forall_signedInput`
+  (`BtcLean/Script/Spend/SignedInput.lean`) shows that a block whose every
+  non-coinbase input is `SignedInput` under the flags the rule selects
+  passes `connectBlockScriptsRule`. `SignedInput` is the disjunction of the
+  hypotheses of the eleven per-input theorems (Taproot key path, single-key
+  and k-of-n tapscript, P2PKH, P2WPKH, P2SH-P2WPKH, P2PK, and bare, P2SH,
+  P2WSH and P2SH-P2WSH multisig). What is not proved: completeness for any
+  other spend shape, so a block with such an input is outside the
+  statement; and nothing about the other conjuncts of `BlockConnects`.

@@ -35,6 +35,10 @@ import BtcLean.Block.BlockHash
   * `mainnet_connectBlockScriptsRule_holds_iff_of_segwit_le`: on mainnet,
     from height 481,824 on and outside the exception blocks, the rule is the
     generic rule under every consensus flag.
+  * `connectBlockScriptsRule_holds_of_forall_scriptCheck`: the direction of
+    the iff that composes per-input results. Its per-input hypothesis is the
+    conclusion of the sign-then-spend theorems (`scriptCheck flags coins i
+    tx = true`) under the block's flags.
   * `connectBlockScriptsRule_check_eq_false_of_length_ne`: a non-coinbase
     transaction with at least one input whose coin list has the wrong length
     makes the block fail the rule.
@@ -66,6 +70,19 @@ theorem connectBlockScriptsRule_holds_iff (p : ScriptFlagParams) (height : Nat)
           ∀ i < tx.body.inputs.val.length,
             scriptCheck (p.blockScriptFlags height block.header.hash) coins i tx = true :=
   blockScriptsRule_holds_iff _ spentCoins block.txs.val
+
+/-- A block passes the rule when there is one coin list per transaction and,
+for every transaction paired with its coin list that is not a coinbase,
+every input index passes `scriptCheck` under the flags of the block's
+height and header hash. -/
+theorem connectBlockScriptsRule_holds_of_forall_scriptCheck (p : ScriptFlagParams)
+    (height : Nat) {spentCoins : List (List Coin)} {block : Block}
+    (hlen : spentCoins.length = block.txs.val.length)
+    (hpass : ∀ coins tx, (coins, tx) ∈ spentCoins.zip block.txs.val → ¬ tx.Coinbase →
+      ∀ i < tx.body.inputs.val.length,
+        scriptCheck (p.blockScriptFlags height block.header.hash) coins i tx = true) :
+    (connectBlockScriptsRule p height).Holds (spentCoins, block) :=
+  (connectBlockScriptsRule_holds_iff p height spentCoins block).mpr ⟨hlen, hpass⟩
 
 /-- On mainnet, for a block whose header hash is neither exception hash, the
 rule holds exactly when the generic block rule holds for its transactions

@@ -1792,5 +1792,10 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Script.verifyWitnessProgram_scriptHashMultisig
 #assert_axioms BtcLean.Script.verifyScript_payToScriptHashWitnessScriptHashMultisig
 #assert_axioms BtcLean.Script.scriptCheck_payToScriptHashWitnessScriptHashMultisig
+#assert_axioms BtcLean.Script.connectBlockScriptsRule_holds_of_forall_scriptCheck
+#assert_axioms BtcLean.Script.SignedInput.scriptCheck
+#assert_axioms BtcLean.Script.connectBlockScriptsRule_holds_of_forall_signedInput
+#assert_axioms BtcLean.Consensus.ScriptFlagParams.blockScriptFlags_p2sh_of_witness
+#assert_axioms BtcLean.Consensus.ScriptFlagParams.mainnet_blockScriptFlags_p2sh_of_witness
 
 end Tests.AxiomAudit

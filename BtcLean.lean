@@ -216,3 +216,4 @@ import BtcLean.Script.Spend.P2wpkhSpend
 import BtcLean.Script.Spend.P2pkSpend
 import BtcLean.Script.Spend.MultisigScript
 import BtcLean.Script.Spend.MultisigSpend
+import BtcLean.Script.Spend.SignedInput
