@@ -756,9 +756,20 @@ Checked claims:
   scriptPubKey, and after the redeem script, before it runs the program),
   and for the wrapped form WITNESS implies P2SH (with WITNESS on and P2SH
   off the wrapped witness is unexpected).
+- `scriptCheck_payToPubKey` (`Spend/P2pkSpend.lean`): an input whose coin's
+  scriptPubKey is `<pubkey> OP_CHECKSIG` for a key that parses to `d·G`,
+  and whose scriptSig pushes `sig` with `(r, s) = Ecdsa.sign d k` of the
+  legacy signature hash (the scriptPubKey as script code), passes
+  `scriptCheck`, given an empty witness under WITNESS. Legacy
+  `FindAndDelete` removes nothing without a hypothesis: the only token the
+  push of `sig` could match is the push of the key, and a DER signature
+  (first byte `0x30`) is never a SEC1 key (`encode_append_ne_of_parseSec1`).
+  `_compressed` and `_uncompressed` as for P2PKH.
 
-`Tests/P2pkhSpend.lean` and `Tests/P2wpkhSpend.lean` build each spend, checks every hypothesis on it as a
-Bool, and runs `scriptCheck` with every flag on and every flag off.
+`Tests/P2pkhSpend.lean`, `Tests/P2wpkhSpend.lean` and `Tests/P2pkSpend.lean`
+build each spend, check every hypothesis on it as a Bool, and run
+`scriptCheck` with every flag on and every flag off, including failing
+mutations.
 
 Why it matters: completeness is the half of a signature rule that soundness
 proofs do not cover. A spend rule that rejected honest signatures would be

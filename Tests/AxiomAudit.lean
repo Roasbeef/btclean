@@ -1770,5 +1770,12 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Script.scriptCheck_payToWitnessPubKeyHash
 #assert_axioms BtcLean.Script.verifyScript_payToScriptHashWitnessPubKeyHash
 #assert_axioms BtcLean.Script.scriptCheck_payToScriptHashWitnessPubKeyHash
+#assert_axioms BtcLean.Script.encode_append_ne_of_parseSec1
+#assert_axioms BtcLean.Script.eval_payToPubKeyScript
+#assert_axioms BtcLean.Script.findAndDelete_payToPubKeyScript
+#assert_axioms BtcLean.Script.verifyScript_payToPubKey
+#assert_axioms BtcLean.Script.scriptCheck_payToPubKey
+#assert_axioms BtcLean.Script.scriptCheck_payToPubKey_compressed
+#assert_axioms BtcLean.Script.scriptCheck_payToPubKey_uncompressed
 
 end Tests.AxiomAudit

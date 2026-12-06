@@ -43,6 +43,8 @@ import BtcLean.Crypto.Secp256k1.EcdsaSign
     hash.
   * `parseSec1_length`, `encode_append_length_le`: keys are 33 or 65 bytes
     and signatures at most 73, so both are direct pushes.
+  * `encode_append_ne_of_parseSec1`: a DER signature with its hash type
+    byte is never a SEC1 public key.
   * `parseSec1_serializeCompressed_smul`,
     `parseSec1_serializeUncompressed_smul`: for `d` in `[1, n-1]` the SEC1
     encodings of `d·G` parse back to `d·G`.
@@ -322,6 +324,14 @@ theorem encode_append_length_le {r s : Nat} (hr : r < groupOrder) (hs : s < grou
     rw [isValidSignatureEncoding_eq_der, Der.isValidSignatureEncoding_append_singleton,
       Der.isStrict_encode hr hs]
   exact (isValidSignatureEncoding_length h).2
+
+/-- A signature `Der.encode r s ++ [hashType]` is never a byte string that
+parses as a SEC1 public key: the signature starts with `0x30`, and a key
+starts with `0x02`, `0x03`, `0x04`, `0x06` or `0x07`. -/
+theorem encode_append_ne_of_parseSec1 {r s : Nat} {hashType : UInt8} {pubkey : List UInt8}
+    {P : Point} (hpk : parseSec1 pubkey = some P) : Der.encode r s ++ [hashType] ≠ pubkey := by
+  rintro rfl
+  simp [Der.encode, parseSec1] at hpk
 
 /-! ## Push-only scripts -/
 
