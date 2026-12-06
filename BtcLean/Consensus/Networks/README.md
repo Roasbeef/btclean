@@ -135,8 +135,8 @@ Checked claims:
   `checkSignetBlockSolution` under that challenge.
 
 Why it matters: `BlockConnects` with the signet parameters rejects the
-blocks Core rejects with `bad-signet-blksig`, so the block rule is Core's on
-signet as well.
+blocks Core rejects with `bad-signet-blksig`, so the block rule includes Core's
+signet check.
 
 ## Evidence
 

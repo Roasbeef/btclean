@@ -1510,7 +1510,8 @@ have no unspendable output, so on mainnet the restriction exempts nothing.
 
 What remains assumed on mainnet after this module: `RepeatPairsUnspent` for
 91,722/91,880 alone (158 blocks apart, beyond maturity), and, unchanged,
-`PreBip34RepeatPairs`, `PreBip34Indications` and `NoTxidCollision`.
+`PreBip34RepeatPairs`, `PreBip34Indications`, `IndicatedCoinbasesDiffer`
+(checked on the real blocks by a test, not proved) and `NoTxidCollision`.
 
 Checked claims:
 
