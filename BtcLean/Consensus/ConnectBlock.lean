@@ -205,9 +205,15 @@ import BtcLean.Script.Spend.Unspendable
   227,930 and 227,931 (BIP34), 363,725 (DERSIG), 388,381
   (CHECKLOCKTIMEVERIFY) and 419,328 (CSV), each from a state holding the
   real headers its rules read and only the coins it spends, with one
-  mutation per block. Block 363,725 has no transaction but its coinbase,
-  so no script runs under DERSIG there, and at 363,725, 388,381 and
-  419,328 no mutation isolates the newly active rule. Block 481,824 (SegWit) runs one rule at a time,
+  mutation per block. The activation blocks themselves hold no spend the
+  new rule decides, so three later blocks isolate the rules: at 388,383 a
+  real signature re-encoded outside strict DER fails with `SIG_DER`, at
+  388,432 a lowered lock time fails `OP_CHECKLOCKTIMEVERIFY`, and at
+  419,464 a changed sequence number fails `OP_CHECKSEQUENCEVERIFY` or
+  BIP68, each over a header forged at minimum difficulty, since a changed
+  transaction cannot keep the real proof of work. Block 481,824 (SegWit)
+  connects through the composed rule in `Tests/Block481824Connect.lean`,
+  with its coins recorded at height 0, and also runs one rule at a time,
   outside a chain state: the codec, the stateless rule (merkle root,
   witness commitment, size, weight, legacy signature operations), BIP34
   and finality; block 769,436 runs the script, fee and coinbase-amount
