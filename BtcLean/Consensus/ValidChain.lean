@@ -33,7 +33,9 @@ import BtcLean.Consensus.HeaderChain.Valid
   `HeaderChain/Valid.lean` it is the unbounded sum; Core's 256-bit
   `nChainWork` equals it while it stays below `2 ^ 256`
   (`coreChainWork_eq_chainWork_of_lt`), a hypothesis about the size of real
-  chains rather than a consensus rule.
+  chains rather than a consensus rule. `BlockChainWorkBound.lean` relates
+  `PreferredBlockChain` to Core's wrapped comparison under that hypothesis,
+  and discharges it on mainnet for chains of at most 216,063 blocks.
 
   ## Fork choice
 

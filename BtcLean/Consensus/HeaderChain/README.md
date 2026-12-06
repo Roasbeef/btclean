@@ -140,6 +140,11 @@ Checked claims:
   preference over a candidate list.
 - `coreChainWork_lt_iff`: below `2 ^ 256` Core's wrapped comparison is the
   chain-work comparison.
+- `HeaderChainParams.preferredHeaderChain_iff_coreChainWork`,
+  `HeaderChainParams.preferredWithTieBreak_iff_coreChainWork`: when every
+  valid candidate has work below `2 ^ 256`, preference with Core's wrapped
+  work is preference with the unbounded work, with or without a tie break.
+  No length bound is assumed.
 
 Why it matters: this is the consensus part of which chain a node follows.
 Ties are broken by a node-supplied order (`PreferredWithTieBreak` in
@@ -151,15 +156,20 @@ modelled.
 
 Proves that a valid mainnet header chain of at most 216,063 headers has
 work below `2 ^ 256`, so that for such chains Core's wrapped `nChainWork`
-comparison is the chain-work comparison with no further hypothesis, and
-shows that the rules give no bound past that length. An earlier argument
+comparison is the chain-work comparison with no further hypothesis. The
+upper bound used, `HeaderChainParams.mainnetMaxChainWork n`, is an upper
+bound on the work of a valid chain of length `n`; it is at least `2 ^ 256`
+at 216,064 headers, so the argument reaches no further. That a valid chain
+attains the bound is argued in prose and not proved. An earlier argument
 divides the target plus one by at most `131076 / 2 ^ 15`, a little over 4,
-per retarget and reaches 209,664 headers (103 retargets); it is kept, and
-the fork-choice corollaries use it. The exact argument iterates the
-retarget rule itself: `HeaderChainParams.mainnetMinimalTarget k` is the
-smallest target after `k` retargets, and
-`HeaderChainParams.mainnetMaxChainWork n` sums the work of those targets
-over `n` heights. The kernel evaluates it.
+per retarget and reaches 209,664 headers (103 retargets); its theorems are
+kept, but the fork-choice corollaries now use the 216,063-header bound and
+nothing in the tree uses the 209,664-header forms. The exact argument
+iterates the retarget rule itself: `HeaderChainParams.mainnetMinimalTarget k`
+is a lower bound on the target after `k` retargets, the smallest the
+retarget rule can produce, and `HeaderChainParams.mainnetMaxChainWork n`
+sums the work of those targets over `n` heights. The kernel evaluates
+it.
 
 Checked claims:
 
@@ -178,7 +188,7 @@ Checked claims:
   `HeaderChainParams.mainnet_preferredHeaderChain_iff_coreChainWork`: for
   such chains Core's wrapped work equals the chain work, the two
   comparisons agree, and header-chain preference with either work is the
-  same.
+  same. Superseded by the 216,063-header forms below.
 - `ValidHeaderChain.mainnet_minimalTarget_le`,
   `ValidHeaderChain.mainnet_chainWork_le_maxChainWork`: a header with `k`
   retargets below it has a target at least `mainnetMinimalTarget k`, so a
@@ -189,14 +199,23 @@ Checked claims:
   below `2 ^ 256` at 216,063 headers and at least `2 ^ 256` at 216,064.
 - `ValidHeaderChain.mainnet_chainWork_lt_of_length_le`: a valid mainnet
   chain of at most 216,063 headers has work below `2 ^ 256`.
+- `ValidHeaderChain.mainnet_coreChainWork_eq_of_length_le`,
+  `ValidHeaderChain.mainnet_coreChainWork_lt_iff_of_length_le`,
+  `HeaderChainParams.mainnet_preferredHeaderChain_iff_coreChainWork_of_length_le`,
+  `HeaderChainParams.mainnet_preferredWithTieBreak_iff_coreChainWork_of_length_le`:
+  for chains of at most 216,063 headers Core's wrapped work equals the
+  chain work, the two comparisons agree, and header-chain preference with
+  either work is the same, with or without a tie break.
 - `HeaderChainParams.mainnet_setCompact_calculateNextWorkRequired_of_compressed`,
   `HeaderChainParams.mainnetMinimalTarget_107`: a period of at most 302,400
   seconds takes the smallest target after `k` retargets to the smallest
-  after `k + 1`, so every step of the bound is attained; after 107
-  retargets the smallest target is 1023 (`0x0203ff00`).
+  after `k + 1`, so the retarget rule admits every step of the bound; after
+  107 retargets the smallest target is 1023 (`0x0203ff00`).
 
-Decision (chain-work wrap): the rules do not bound a valid chain's work
-below `2 ^ 256` past 216,063 headers. The timestamp rule only requires each
+Decision (chain-work wrap): the argument that the rules do not bound a
+valid chain's work below `2 ^ 256` past 216,063 headers is prose, not a
+proof; what is proved is the upper bound, its crossing of `2 ^ 256`, and
+the retarget step. The timestamp rule only requires each
 header's time to exceed the median of the previous 11, and `time-too-new`
 is not a validity rule, so header times may rise by one second every six
 headers: each of the first 107 periods then spans 336 to 338 seconds, under
@@ -205,19 +224,62 @@ the 302,400 that clamps the retarget to its smallest timespan, and header
 valid chain only to about `11 * 2 ^ 32` headers, since the median time past
 rises at least once every 11 headers. A chain of 216,064 headers with the
 minimal-target bits and those times meets every header rule except the
-hash condition, and its work is at least `2 ^ 256`. The chain cannot be
+hash condition, and its work would be at least `2 ^ 256`. The chain cannot be
 written down, because its hashes would have to be that work, so the
 counterexample is documented in `WorkBound.lean` and its retarget and
 work parts are checked. Statements about Core's comparison on longer
 chains, today's included, keep `chainWork headers < 2 ^ 256` as a
 hypothesis about the size of real chains (mainnet's work is below
-`2 ^ 100`). The bound is stated for mainnet only; with minimum difficulty
-blocks a header's bits need not follow its parent's, and the induction
-here does not cover that.
+`2 ^ 100`). `HeaderChain/MaxChainWork.lean` states the bound for any
+retargeting parameters, minimum-difficulty blocks included, and
+`Networks/WorkBound.lean` instantiates it for the test networks.
 
 Why it matters: fork choice in Core compares wrapped 256-bit sums, and this
-is the one range in which that comparison is proved to be the unbounded
-one from the validity rules alone.
+is the range of mainnet chain lengths in which that comparison is proved to
+be the unbounded one from the validity rules alone.
+
+### `BtcLean.Consensus.HeaderChain.MaxChainWork`
+
+States the minimal-target argument for any `HeaderChainParams`.
+`HeaderChainParams.minimalTarget P k` iterates the retarget over the
+smallest clamped timespan from the genesis target, and
+`HeaderChainParams.maxChainWork P n` sums the work of those targets over
+`n` heights, an upper bound on the work of a valid chain of length `n`.
+The hypotheses are `RetargetArithmeticBounded`, a genesis header that
+meets its proof-of-work rule, and a clear no-retargeting flag. What
+carries the bound is a lower bound on each header's target, from the
+retarget rule; the limit alone gives only a target of at least 1. The
+minimum-difficulty rule does not weaken it: a minimum-difficulty header
+carries the limit's encoding, whose target is at least every minimal
+target, and the minimum-difficulty walk returns the bits of an earlier
+header of the same period. The BIP94 retarget base, the first header of
+the period, is in the period too.
+
+Checked claims:
+
+- `PowParams.minDifficultyWalk_eq_some`: the walk from height `h` returns
+  the bits of a header at most `h % interval` places down, so in the same
+  period.
+- `HeaderChainParams.minimalTarget_le_setCompact_powLimitCompact`: every
+  minimal target is at most the decoded limit encoding.
+- `ValidHeaderChain.minimalTarget_le`,
+  `ValidHeaderChain.blockProof_le_minimalTarget`,
+  `ValidHeaderChain.chainWork_le_maxChainWork`: a header with `k`
+  retargets below it has a target at least `minimalTarget P k` and work at
+  most that target's work, and a valid chain's work is at most
+  `maxChainWork` of its length.
+- `HeaderChainParams.maxChainWork_succ`, `HeaderChainParams.maxChainWork_mono`:
+  the bound grows by one smallest-target work per header.
+- `ValidHeaderChain.chainWork_lt_of_maxChainWork_lt`: if the bound at `n`
+  is below `2 ^ 256`, so is the work of every valid chain of at most `n`
+  headers.
+- `HeaderChainParams.mainnet_minimalTarget`,
+  `HeaderChainParams.mainnet_maxChainWork`: on mainnet these are
+  `mainnetMinimalTarget` and `mainnetMaxChainWork`.
+
+Why it matters: the test networks run the same fork choice with the same
+256-bit accumulator, and this gives each of them a length below which
+Core's comparison is the unbounded one (`Networks/WorkBound.lean`).
 
 ## Evidence
 

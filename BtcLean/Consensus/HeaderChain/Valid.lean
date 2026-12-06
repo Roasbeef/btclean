@@ -42,7 +42,8 @@ import Mathlib.Algebra.Order.BigOperators.Group.List
   value is the unbounded sum (`coreChainWork_eq_chainWork_of_lt`). The bound
   is a hypothesis about the size of real chains, not a consensus rule.
   `HeaderChain/WorkBound.lean` discharges it for valid mainnet chains of at
-  most 209,664 headers.
+  most 216,063 headers (`ValidHeaderChain.mainnet_chainWork_lt_of_length_le`),
+  and `Networks/WorkBound.lean` for the test networks.
 
   Checked claims:
 

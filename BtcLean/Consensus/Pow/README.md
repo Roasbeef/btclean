@@ -113,8 +113,11 @@ Checked claims:
 Why it matters: fork choice compares chains by this sum. Nothing here
 proves a chain's work stays below `2 ^ 256`;
 `Consensus/HeaderChain/WorkBound.lean` proves it for valid mainnet chains of
-at most 216,063 headers, shows the rules give no bound past that, and
-beyond that a fork-choice leaf that uses Core's wrapped value states the
+at most 216,063 headers from an upper bound on the work of a valid chain of
+each length, which is at least `2 ^ 256` at 216,064 headers (that a valid
+chain attains it is argued in prose, not proved), and
+`Consensus/Networks/WorkBound.lean` gives the test-network lengths. Beyond
+those lengths a fork-choice leaf that uses Core's wrapped value states the
 bound as a hypothesis.
 
 ### `BtcLean.Consensus.Pow.EquivalentTime`

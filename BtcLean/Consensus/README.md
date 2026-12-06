@@ -547,6 +547,10 @@ Checked claims:
   with the tie break is preferred), picks at most one chain when `before` is
   asymmetric, and picks one from any finite candidate set with a valid chain
   when `before` is a strict total order.
+- `preferred_iff_of_work_eq`, `preferredWithTieBreak_iff_of_work_eq`: two
+  work functions that agree on every valid candidate pick the same chains,
+  with or without a tie break; this is how Core's wrapped 256-bit
+  `nChainWork` is related to the unbounded work.
 
 Decision (ties): `Preferred` stays work-only, and the tie break is a
 parameter beside it rather than part of it. The part of
@@ -1417,6 +1421,19 @@ Checked claims:
 - `PreferredBlockChain.blockChainWork_eq`, `not_preferredBlockChain_of_lt`,
   `exists_preferredBlockChain`, `isPreferredBlockChain_iff`: the fork-choice
   theorems for block chains.
+- `preferredBlockChain_iff_coreBlockChainWork`,
+  `preferredWithTieBreak_blockChainWork_iff_coreBlockChainWork`
+  (`BlockChainWorkBound.lean`): when every valid candidate has work below
+  `2 ^ 256`, block-chain preference with Core's wrapped `nChainWork`
+  (`coreBlockChainWork`) is preference with the unbounded work, with or
+  without a tie break; no length bound is assumed.
+- `ValidChain.mainnet_blockChainWork_lt_of_length_le`,
+  `ValidChain.mainnet_coreBlockChainWork_lt_iff_of_length_le`,
+  `mainnet_preferredBlockChain_iff_coreBlockChainWork_of_length_le`,
+  `mainnet_preferredWithTieBreak_blockChainWork_iff_coreBlockChainWork_of_length_le`:
+  a valid mainnet block chain of at most 216,063 blocks has work below
+  `2 ^ 256`, so among such candidates Core's comparison and the unbounded
+  one agree, with or without a tie break.
 
 Tests: `Tests/MainnetFold.lean` (under `lake test`) folds `connectBlock`
 over mainnet genesis through block 14,131 from btcd's pinned test-data

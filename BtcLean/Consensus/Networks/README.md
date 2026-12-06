@@ -188,6 +188,54 @@ stack relies on (no overwrite of an unspent coin, a bounded supply, and
 tree, with fewer assumptions on the networks that activated BIP34 at
 height 1.
 
+## Work bounds
+
+`WorkBound.lean` gives each network a header count below which a valid
+chain's work is below `2 ^ 256`, so that Core's 256-bit `nChainWork`
+comparison is the unbounded one. Testnet3, testnet4 and signet retarget,
+so the general bound of `HeaderChain/MaxChainWork.lean` applies; its
+minimum-difficulty and BIP94 cases are covered there. Testnet3 and testnet4
+share mainnet's limit, timespan and genesis bits, so their bound is
+mainnet's. Signet's genesis target is larger, so its bound reaches further.
+`maxChainWork` is an upper bound on the work of a valid chain of a given
+length; the theorems prove where it crosses `2 ^ 256`, and that a valid
+chain attains it is argued, as for mainnet, but not proved. Regtest never
+retargets, and its result is exact: every header carries `0x207fffff`,
+whose work is 2.
+
+| network  | work below `2 ^ 256` for at most | bound at the next length |
+|----------|----------------------------------|--------------------------|
+| testnet3 | 216,063 headers                  | at least `2 ^ 256`       |
+| testnet4 | 216,063 headers                  | at least `2 ^ 256`       |
+| signet   | 226,007 headers                  | at least `2 ^ 256`       |
+| regtest  | `2 ^ 255 - 1` headers            | work exactly `2 ^ 256`   |
+
+Checked claims:
+
+- `ValidHeaderChain.testnet3_chainWork_lt_of_length_le`,
+  `ValidHeaderChain.testnet4_chainWork_lt_of_length_le`: a valid testnet3
+  or testnet4 chain of at most 216,063 headers has work below `2 ^ 256`.
+- `HeaderChainParams.testnet3_maxChainWork_216063_lt`,
+  `HeaderChainParams.pow_le_testnet3_maxChainWork_216064` and the testnet4
+  pair: the bound is below `2 ^ 256` at 216,063 headers and at least
+  `2 ^ 256` at 216,064.
+- `ValidHeaderChain.signet_chainWork_lt_of_length_le`,
+  `HeaderChainParams.signet_maxChainWork_226007_lt`,
+  `HeaderChainParams.pow_le_signet_maxChainWork_226008`,
+  `HeaderChainParams.signet_minimalTarget_112`: a valid signet chain of at
+  most 226,007 headers has work below `2 ^ 256`; the bound is at least
+  `2 ^ 256` at 226,008; the smallest target after 112 retargets is 887.
+- `ValidHeaderChain.regtest_bits_eq`, `ValidHeaderChain.regtest_chainWork_eq`,
+  `ValidHeaderChain.regtest_chainWork_lt_iff`: every header of a valid
+  regtest chain carries `0x207fffff`, the chain's work is twice its length,
+  and the work is below `2 ^ 256` exactly when the length is below
+  `2 ^ 255`. The time rule limits a valid regtest chain to far fewer
+  headers, about `11 * 2 ^ 32`, but that is not used.
+
+Why it matters: each of these networks runs Core's fork choice over the
+same 256-bit accumulator, and below these lengths the tree's fork choice
+over unbounded work is the comparison Core performs.
+
 ## Evidence
 
 `Tests/NetworkHeaders.lean` runs the header rule under `lake test`

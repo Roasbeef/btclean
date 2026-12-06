@@ -78,8 +78,8 @@ open BtcLean.Consensus.Pow
 
 namespace HeaderChainParams
 
-/-- The smallest target a header of a valid chain under `P` can have after
-`k` retargets, when the no-retargeting flag is clear: the genesis target,
+/-- A lower bound on the target of a header of a valid chain under `P` with
+`k` retargets below it, when the no-retargeting flag is clear: the genesis target,
 then for each period the target `retarget` computes over the smallest
 clamped timespan, a quarter of the target timespan, rounded through the
 compact encoding. -/

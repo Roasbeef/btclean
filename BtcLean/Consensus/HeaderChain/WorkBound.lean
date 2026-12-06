@@ -6,10 +6,15 @@ import BtcLean.Consensus.HeaderChain.ForkChoice
   two chains agrees with the comparison of their unbounded work only while
   both stay below `2 ^ 256` (`coreChainWork_eq_chainWork_of_lt`). This
   module proves that bound for every valid mainnet header chain of at most
-  216,063 headers (heights 0 to 216,062), with no other hypothesis, and
-  shows that the consensus rules give no bound beyond that length. An
-  earlier, looser argument reaches 209,664 headers; it is kept, and the
-  fork-choice corollaries below still use it.
+  216,063 headers (heights 0 to 216,062), with no other hypothesis. The
+  upper bound it proves is at least `2 ^ 256` at 216,064 headers, so this
+  argument reaches no further; that the rules admit a valid chain whose
+  work reaches `2 ^ 256` at that length is argued below in prose and is not
+  proved. The fork-choice corollaries below use the 216,063-header bound.
+  An earlier, looser argument reaches 209,664 headers; its theorems and
+  their corollaries are kept, and nothing in the tree uses them any longer.
+  `HeaderChain/MaxChainWork.lean` states the same argument for any
+  retargeting parameters.
 
   ## The per-header bound is useless alone
 
@@ -55,10 +60,13 @@ import BtcLean.Consensus.HeaderChain.ForkChoice
   at 216,064. After 107 retargets the smallest target is 1023 (bits
   `0x0203ff00`).
 
-  ## The rules do not bound the work beyond that
+  ## Why the argument cannot reach further
 
-  The bound at 216,063 headers is the best the consensus rules give, and
-  no hypothesis about header times improves it materially. Every step of
+  This section argues, without a full proof, that the bound at 216,063
+  headers is the best the consensus rules give, and that no hypothesis
+  about header times improves it materially. What is proved is the
+  retarget step and the numeric crossing; the time schedule and the
+  resulting chain are argued in prose. Every step of
   `mainnetMaxChainWork` is attained by the retarget rule: a period whose
   last header is at most 302,400 seconds after its first is clamped to the
   smallest timespan, and the next bits decode to exactly the next smallest
@@ -81,10 +89,12 @@ import BtcLean.Consensus.HeaderChain.ForkChoice
 
   That chain cannot be written down as a Lean term: its headers would need
   hashes below targets as small as 1023, which is the work itself. So the
-  counterexample is documented rather than constructed, and the statement
-  that the bound cannot be extended is exactly what is checked: the
-  retarget and time rules admit the minimal-target schedule, and the work
-  of that schedule reaches `2 ^ 256` at 216,064 headers. Real chains are
+  counterexample is documented rather than constructed. What the kernel
+  checks is that the retarget rule admits each step of the minimal-target
+  schedule and that the work of that schedule reaches `2 ^ 256` at 216,064
+  headers; that the time rule admits the schedule is argued above and not
+  proved, so no theorem states that a valid chain attains the bound. Real
+  chains are
   far from it: mainnet's work is below `2 ^ 100`. For longer chains the
   hypothesis `chainWork headers < 2 ^ 256` stays, as a statement about the
   size of real chains rather than a consequence of the consensus rules.
@@ -107,10 +117,12 @@ import BtcLean.Consensus.HeaderChain.ForkChoice
     values is comparing chain work.
   * `HeaderChainParams.mainnet_preferredHeaderChain_iff_coreChainWork`:
     among candidates of at most 209,664 headers, header-chain preference
-    with Core's wrapped work is preference with the unbounded work.
+    with Core's wrapped work is preference with the unbounded work. This
+    and the three theorems above are superseded by the 216,063-header forms
+    below and are no longer used in the tree.
   * `HeaderChainParams.mainnetMaxChainWork_succ`,
-    `HeaderChainParams.mainnetMaxChainWork_mono`: the largest work of
-    `n + 1` headers adds the work of the smallest target after `n / 2016`
+    `HeaderChainParams.mainnetMaxChainWork_mono`: the bound for `n + 1`
+    headers adds the work of the smallest target after `n / 2016`
     retargets, so it grows with the length.
   * `ValidHeaderChain.mainnet_minimalTarget_le`: in a valid mainnet chain a
     header with `k` retargets below it has a target at least
@@ -126,10 +138,20 @@ import BtcLean.Consensus.HeaderChain.ForkChoice
     smallest target after 107 retargets is 1023.
   * `ValidHeaderChain.mainnet_chainWork_lt_of_length_le`: a valid mainnet
     chain of at most 216,063 headers has work below `2 ^ 256`.
+  * `ValidHeaderChain.mainnet_coreChainWork_eq_of_length_le`,
+    `ValidHeaderChain.mainnet_coreChainWork_lt_iff_of_length_le`: for such
+    chains Core's wrapped `nChainWork` equals the chain work, and comparing
+    Core's wrapped values is comparing chain work.
+  * `HeaderChainParams.mainnet_preferredHeaderChain_iff_coreChainWork_of_length_le`,
+    `HeaderChainParams.mainnet_preferredWithTieBreak_iff_coreChainWork_of_length_le`:
+    among candidates of at most 216,063 headers, header-chain preference
+    with Core's wrapped work is preference with the unbounded work, with or
+    without a tie break.
   * `HeaderChainParams.mainnet_setCompact_calculateNextWorkRequired_of_compressed`:
-    the smallest targets are attained, since a period of at most 302,400
-    seconds retargets a header at the smallest target after `k` retargets
-    to the smallest target after `k + 1`.
+    the retarget rule admits each step of the minimal-target schedule,
+    since a period of at most 302,400 seconds retargets a header at the
+    smallest target after `k` retargets to the smallest target after
+    `k + 1`.
 -/
 
 namespace BtcLean.Consensus
@@ -295,8 +317,8 @@ end ValidHeaderChain
 
 namespace HeaderChainParams
 
-/-- The smallest target a header of a valid mainnet chain can have after `k`
-retargets: the genesis target `0x1d00ffff` decoded, then for each period the
+/-- A lower bound on the target of a header of a valid mainnet chain with `k`
+retargets below it: the genesis target `0x1d00ffff` decoded, then for each period the
 target `retarget` computes over the smallest clamped timespan, a quarter of
 the target timespan, rounded through the compact encoding. -/
 def mainnetMinimalTarget : Nat → Nat
@@ -304,7 +326,7 @@ def mainnetMinimalTarget : Nat → Nat
   | k + 1 => setCompact (getCompact (PowParams.mainnet.retarget (mainnetMinimalTarget k)
       (PowParams.mainnet.targetTimespan / 4)))
 
-/-- The largest work a valid mainnet chain of `n` headers can have: each of
+/-- An upper bound on the work of a valid mainnet chain of `n` headers: each of
 the `n / 2016` full periods contributes 2016 headers at the work of its
 smallest target, and the last `n % 2016` headers have the work of the next
 smallest target. -/
@@ -317,8 +339,8 @@ target. -/
 theorem mainnetMinimalTarget_zero : mainnetMinimalTarget 0 = setCompact mainnet.genesis.bits :=
   rfl
 
-/-- The largest work of `n + 1` headers is the largest work of `n` headers
-plus the work of the smallest target after `n / 2016` retargets. -/
+/-- The work bound for `n + 1` headers is the bound for `n` headers plus the
+work of the smallest target after `n / 2016` retargets. -/
 theorem mainnetMaxChainWork_succ (n : Nat) :
     mainnetMaxChainWork (n + 1) =
       mainnetMaxChainWork n + workOfTarget (mainnetMinimalTarget (n / 2016)) := by
@@ -334,17 +356,17 @@ theorem mainnetMaxChainWork_succ (n : Nat) :
     rw [hq, hr]
     ring
 
-/-- The largest work of a mainnet chain does not decrease with its
+/-- The work bound of a mainnet chain does not decrease with its
 length. -/
 theorem mainnetMaxChainWork_mono : Monotone mainnetMaxChainWork :=
   monotone_nat_of_le_succ fun n => by rw [mainnetMaxChainWork_succ]; omega
 
-/-- The largest work of a valid mainnet chain of 216,063 headers is below
+/-- The work bound of a valid mainnet chain of 216,063 headers is below
 `2 ^ 256`. -/
 theorem mainnetMaxChainWork_216063_lt : mainnetMaxChainWork 216063 < 2 ^ 256 := by
   decide +kernel
 
-/-- The largest work of a valid mainnet chain of 216,064 headers is at least
+/-- The work bound of a valid mainnet chain of 216,064 headers is at least
 `2 ^ 256`. -/
 theorem pow_le_mainnetMaxChainWork_216064 : 2 ^ 256 ≤ mainnetMaxChainWork 216064 := by
   decide +kernel
@@ -450,8 +472,8 @@ theorem mainnet_chainWork_le_maxChainWork :
     omega
 
 /-- A valid mainnet header chain of at most 216,063 headers has work below
-`2 ^ 256`. The bound is the best the retarget rule gives:
-`mainnetMaxChainWork 216064` is at least `2 ^ 256`. -/
+`2 ^ 256`. The bound that gives this, `mainnetMaxChainWork`, is at least
+`2 ^ 256` at 216,064 headers. -/
 theorem mainnet_chainWork_lt_of_length_le {headers : List BlockHeader}
     (hv : ValidHeaderChain HeaderChainParams.mainnet headers) (hlen : headers.length ≤ 216063) :
     chainWork headers < 2 ^ 256 :=
