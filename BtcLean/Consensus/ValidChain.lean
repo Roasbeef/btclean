@@ -296,6 +296,25 @@ theorem ValidChain.totalValue_mainnet_lt_maxMoney {pow : PowParams} {genesis : B
     rw [maxMoney]; norm_num
   omega
 
+/-- Under parameters whose subsidy schedule pays less than `maxMoney`, the
+total value of the coin set after the blocks of any valid block chain is at
+most the halving interval times `periodSubsidySum`, and so below
+`maxMoney`. -/
+theorem ValidChain.totalValue_lt_maxMoney {pow : PowParams} {params : ChainParams}
+    {genesis : Block} {blocks : List Block} (h : ValidChain pow params (genesis :: blocks))
+    (hparams : params.SubsidyBelowMaxMoney) :
+    ((ChainState.genesis params).successors blocks).utxos.totalValue
+        ≤ params.subsidyHalvingInterval * periodSubsidySum ∧
+      ((ChainState.genesis params).successors blocks).utxos.totalValue < maxMoney := by
+  have hbound := h.2.totalValue_successors_le
+  have hempty : (ChainState.genesis params).utxos.totalValue = 0 := rfl
+  have hheight : (ChainState.genesis params).height = 1 := rfl
+  rw [hempty, hheight] at hbound
+  have hsplit := Finset.sum_range_add
+    (blockSubsidy params.subsidyHalvingInterval) 1 blocks.length
+  have htotal := sum_blockSubsidy_lt_maxMoney hparams (1 + blocks.length)
+  omega
+
 /-! ## Fork choice -/
 
 /-- `chain` is a candidate, it is a valid block chain, and no valid block

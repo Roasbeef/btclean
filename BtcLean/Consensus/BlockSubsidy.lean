@@ -156,4 +156,79 @@ theorem sum_blockSubsidy_mainnet_lt_maxMoney {n : Nat} (hn : 6_930_000 ≤ n) :
   rw [sum_blockSubsidy_mainnet hn, maxMoney]
   norm_num
 
+/-! ## The total subsidy under any positive halving interval -/
+
+/-- The sum of the subsidies at the start of the 64 halving periods,
+`50 * coin` shifted right by `0` to `63`: the total subsidy is the halving
+interval times this sum. -/
+def periodSubsidySum : Nat :=
+  ∑ k ∈ Finset.range 64, (50 * coin) >>> k
+
+/-- The subsidies at the start of the 64 halving periods sum to
+9,999,999,989 satoshis. -/
+theorem periodSubsidySum_eq : periodSubsidySum = 9_999_999_989 := by
+  decide +kernel
+
+/-- For a positive halving interval, the subsidies of the heights below any
+`n` sum to at most the interval times `periodSubsidySum`. -/
+theorem sum_blockSubsidy_le {halvingInterval : Nat} (hpos : 0 < halvingInterval) (n : Nat) :
+    ∑ h ∈ Finset.range n, blockSubsidy halvingInterval h
+      ≤ halvingInterval * periodSubsidySum := by
+  have hsub : ∑ h ∈ Finset.range n, blockSubsidy halvingInterval h
+      ≤ ∑ h ∈ Finset.range (halvingInterval * 64 + n), blockSubsidy halvingInterval h :=
+    Finset.sum_le_sum_of_subset (Finset.range_mono (by omega))
+  have hzero : ∑ i ∈ Finset.range n, blockSubsidy halvingInterval (halvingInterval * 64 + i)
+      = 0 :=
+    Finset.sum_eq_zero fun i _ => blockSubsidy_eq_zero_of_le hpos (by omega)
+  have hstart : ∑ k ∈ Finset.range 64, blockSubsidy halvingInterval (halvingInterval * k)
+      = periodSubsidySum := by
+    refine Finset.sum_congr rfl fun k hk => ?_
+    have hk : k < 64 := Finset.mem_range.mp hk
+    have hdiv : halvingInterval * k / halvingInterval = k := Nat.mul_div_cancel_left _ hpos
+    simp only [blockSubsidy, hdiv]
+    rw [ite_eq_right (by omega)]
+  rw [Finset.sum_range_add, hzero, Nat.add_zero, sum_periods _ _ hpos, hstart] at hsub
+  exact hsub
+
+/-- The subsidy schedule of the parameters pays less than `maxMoney` over
+all heights: the halving interval is positive, and the interval times
+`periodSubsidySum` is below `maxMoney`. With interval zero Core divides by
+zero and the subsidy here never halves, so the interval must be positive.
+The condition holds exactly for the intervals from 1 to 210,000. -/
+def ChainParams.SubsidyBelowMaxMoney (params : ChainParams) : Prop :=
+  0 < params.subsidyHalvingInterval ∧
+    params.subsidyHalvingInterval * periodSubsidySum < maxMoney
+
+/-- Decides `ChainParams.SubsidyBelowMaxMoney` by comparing numbers. -/
+instance instDecidableSubsidyBelowMaxMoney (params : ChainParams) :
+    Decidable params.SubsidyBelowMaxMoney :=
+  inferInstanceAs (Decidable (_ ∧ _))
+
+/-- The subsidy schedule of the parameters pays less than `maxMoney` exactly
+when the halving interval is from 1 to 210,000. -/
+theorem ChainParams.subsidyBelowMaxMoney_iff (params : ChainParams) :
+    params.SubsidyBelowMaxMoney ↔
+      0 < params.subsidyHalvingInterval ∧ params.subsidyHalvingInterval ≤ 210000 := by
+  unfold SubsidyBelowMaxMoney
+  rw [periodSubsidySum_eq, maxMoney]
+  omega
+
+/-- Under parameters whose subsidy schedule pays less than `maxMoney`, the
+subsidies of the heights below any `n` sum to at most the halving interval
+times `periodSubsidySum`, which is below `maxMoney`. -/
+theorem sum_blockSubsidy_lt_maxMoney {params : ChainParams}
+    (hparams : params.SubsidyBelowMaxMoney) (n : Nat) :
+    ∑ h ∈ Finset.range n, blockSubsidy params.subsidyHalvingInterval h
+        ≤ params.subsidyHalvingInterval * periodSubsidySum ∧
+      ∑ h ∈ Finset.range n, blockSubsidy params.subsidyHalvingInterval h < maxMoney :=
+  ⟨sum_blockSubsidy_le hparams.1 n, (sum_blockSubsidy_le hparams.1 n).trans_lt hparams.2⟩
+
+/-- The mainnet subsidy schedule pays less than `maxMoney`: the interval
+210,000 times 9,999,999,989 is 2,099,999,997,690,000. -/
+theorem ChainParams.mainnet_subsidyBelowMaxMoney : ChainParams.mainnet.SubsidyBelowMaxMoney := by
+  refine ⟨by decide, ?_⟩
+  rw [periodSubsidySum_eq, maxMoney]
+  change 210000 * 9_999_999_989 < 21_000_000 * 100_000_000
+  norm_num
+
 end BtcLean.Consensus
