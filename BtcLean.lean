@@ -37,6 +37,7 @@ import BtcLean.Script.Sighash.WitnessV0
 import BtcLean.Script.Sighash.ScriptPathExtension
 import BtcLean.Script.Sighash.Taproot
 import BtcLean.Script.Taproot
+import BtcLean.Script.Taproot.TweakSign
 import BtcLean.Script.Interpreter
 import BtcLean.Script.Spend
 import BtcLean.Script.Ext

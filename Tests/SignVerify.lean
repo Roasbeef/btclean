@@ -1,5 +1,6 @@
 import BtcLean.Crypto.Secp256k1.EcdsaSign
 import BtcLean.Crypto.Secp256k1.SchnorrSign
+import BtcLean.Script.Taproot.TweakSign
 import Tests.Secp256k1
 /-!
   # Sign-then-verify vectors for ECDSA and BIP340
@@ -24,6 +25,10 @@ import Tests.Secp256k1
     checks it against the published nonce, signs with `Ecdsa.sign`, checks
     the low-S form of the result against the published signature, and
     checks that `verify` and `verifyLowS` accept it under `d⋅G`.
+  - **Taproot key path.** For a few internal secret keys and merkle roots
+    (the empty root and a 32-byte one), a BIP340 signature made with
+    `tweakSecKey` verifies under the output key `tweakPubKey` computes.
+    These are self-consistency checks, not published vectors.
 
   Each `#guard` runs at build time.
 -/
@@ -166,6 +171,23 @@ def noncePointEven (v : SchnorrVector) (aux : String) : Bool :=
 #guard (schnorrAux.map fun (v, _) => publicPointEven v).contains false
 #guard (schnorrAux.map fun (v, aux) => noncePointEven v aux).contains true
 #guard (schnorrAux.map fun (v, aux) => noncePointEven v aux).contains false
+
+/-! ## Taproot key path -/
+
+/-- Signing `msg` with the tweaked secret key of `d'` towards `root`, with
+the nonce `k`, gives a signature that verifies under the output key that
+`tweakPubKey` computes from the x-only encoding of `d'⋅G`. -/
+def keyPathChecks (d' k : Nat) (root msg : List UInt8) : Bool :=
+  match BtcLean.Script.Taproot.tweakPubKey (serializeXOnly (smul d' generator)) root,
+      Schnorr.signWithNonce (BtcLean.Script.Taproot.tweakSecKey d' root) k msg with
+  | some (_, q), some sig => Schnorr.verify q msg sig
+  | _, _ => false
+
+#guard keyPathChecks 3 7 [] (List.replicate 32 0)
+#guard keyPathChecks 3 7 (List.replicate 32 0xab) (List.replicate 32 1)
+#guard keyPathChecks (groupOrder - 1) 12345 (List.range 32 |>.map UInt8.ofNat) []
+#guard keyPathChecks 0xB7E151628AED2A6ABF7158809CF4F3C762E7160F38B4DA56A784D9045190CFEF
+  (groupOrder - 2) [] (List.replicate 32 0xff)
 
 /-- Signing with an explicit nonce outside `[1, n-1]` fails. -/
 example : Schnorr.signWithNonce 1 0 [] = none := by decide

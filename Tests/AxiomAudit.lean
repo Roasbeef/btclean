@@ -442,6 +442,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Secp256k1.Schnorr.smul_evenScalar
 #assert_axioms BtcLean.Secp256k1.Schnorr.verify_signWithNonce
 #assert_axioms BtcLean.Secp256k1.Schnorr.verify_sign
+#assert_axioms BtcLean.Script.Taproot.tweakPubKey_eq_serializeXOnly_tweakSecKey
+#assert_axioms BtcLean.Script.Taproot.verify_signWithNonce_tweakSecKey
 #assert_axioms BtcLean.Secp256k1.natOfBytes_bytesOfNat
 #assert_axioms BtcLean.Secp256k1.Point.generator_onCurve
 #assert_axioms BtcLean.Secp256k1.Point.neg_onCurve
