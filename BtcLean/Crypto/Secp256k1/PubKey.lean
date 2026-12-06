@@ -27,7 +27,9 @@ import BtcLean.Crypto.Secp256k1.Jacobian
   only if it squares back to `c = x³ + 7`. Soundness (`liftXWithParity_onCurve`)
   therefore needs nothing about `p`; *completeness* — that every `x` with a
   square root lifts, and so that compressed encodings round-trip — rests on
-  `p` being prime and is an open obligation.
+  `p` being prime. `liftX_of_onCurve` (in `Secp256k1.SchnorrSign`) proves it
+  for `liftX`: the `x` of every point on the curve lifts, to the point or its
+  negation. The round trip of compressed encodings is still open.
 
   This module imports `Secp256k1.Jacobian` so that compiled code in every
   module that checks a signature with these keys (`Ecdsa`, `Schnorr`, the

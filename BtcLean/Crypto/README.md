@@ -248,10 +248,65 @@ Sixty-six Wycheproof rows covering every flag in its secp256k1 file pass
 with strict checking on and off. On all 476 rows (all run by `lake test`) the strict verdict equals
 Wycheproof's; 35 rows it marks invalid are accepted by the tolerant parser,
 each for a documented encoding reason. The inverse property of `scalarInv`
-is proved (`Ecdsa.mul_scalarInv`); correctness against signing is not yet
-stated, though the group law it needs now is.
+is proved (`Ecdsa.mul_scalarInv`); correctness against signing is proved
+in the next section.
 
 Why it matters: the difference between the two parsers is consensus
 history, and a rule that got either wrong would disagree with the chain
 before or after BIP66.
 [DER](Secp256k1/Der.lean) · [ECDSA](Secp256k1/Ecdsa.lean) · [Vectors](../../Tests/Ecdsa.lean) · [BIP66](https://bips.dev/66/)
+
+## Verification accepts what signing produces
+
+`Ecdsa.sign` and `Schnorr.signWithNonce` are signing specifications with
+the nonce as an explicit input; `Schnorr.sign` adds BIP340's deterministic
+nonce derivation from the secret key, the auxiliary data and the message.
+None of them is meant to be run with real keys (nothing here is
+constant-time). They exist so that completeness can be stated: the
+verifiers that the Script spend rule calls for `OP_CHECKSIG` and for
+Taproot accept every signature these functions produce. BIP340's own
+signing algorithm ends by verifying its output; `Schnorr.sign` leaves that
+step out, since with it the theorem would hold by construction. The proofs
+use the group law, `n • G = O` and the primality of `p` and `n` above, and
+take no hypothesis. Soundness (unforgeability) is not stated.
+
+Checked claims:
+
+- `Ecdsa.verify_eq_true_of_mul_eq`: `verify` accepts `(r, s)` under `d·G`
+  whenever `r, s ∈ [1, n-1]` and some `k` has `x(k·G) mod n = r` and
+  `s·k ≡ z + r·d (mod n)`.
+- `Ecdsa.sign_lt`, `Ecdsa.verify_sign`, `Ecdsa.verify_sign_sub`: for a
+  nonce `k ∈ [1, n-1]`, a produced signature has `r, s ∈ [1, n-1]`, and
+  `verify` accepts both `(r, s)` and `(r, n - s)` under `d·G`.
+- `Ecdsa.verifyLowS_sign`, `Ecdsa.verifyEncoded_sign`: the consensus check
+  after low-S normalisation accepts the signature, and so does the whole
+  byte-level check, under the uncompressed SEC1 encoding of `d·G` with
+  `d ∈ [1, n-1]`, for every DER encoding whose lax parse is the produced
+  pair (and which is strict DER when BIP66 applies).
+- `liftX_of_onCurve`: for an affine point `(x, y)` on the curve, `liftX x`
+  returns the point if `y` is even and its negation otherwise. This is the
+  completeness of `lift_x` that the public-key module had left open.
+- `Schnorr.smul_evenScalar`: for `a ∈ [1, n-1]`, BIP340's negation of `a`
+  when `a⋅G` has odd `y` gives the even-`y` point with the same `x`.
+- `Schnorr.verify_signWithNonce`, `Schnorr.verify_sign`: `Schnorr.verify`
+  accepts every produced signature under the x-only encoding of `d'⋅G`,
+  for every message, in each of the four even/odd cases of the public and
+  nonce points.
+- `Taproot.tweakPubKey_eq_serializeXOnly_tweakSecKey` and
+  `Taproot.verify_signWithNonce_tweakSecKey` (in
+  `Script/Taproot/TweakSign.lean`): the output key `tweakPubKey` computes
+  from `d'⋅G` is the x-only encoding of BIP341's tweaked secret key times
+  `G`, so a key-path signature made with that secret key verifies under the
+  output key.
+
+`Schnorr.sign` reproduces the published signatures of BIP340 vectors 0 to
+3, whose public and nonce points cover both parities of `y`. With nonces
+derived by RFC 6979 (HMAC-SHA-256 over the repository's SHA-256),
+`Ecdsa.sign` reproduces two published secp256k1 vectors, nonce and low-S
+signature.
+
+Why it matters: a verifier that rejected honest signatures would make
+coins unspendable, and the earlier claims only bounded what verification
+rejects. These theorems close the other side for the exact functions
+consensus runs.
+[ECDSA signing](Secp256k1/EcdsaSign.lean) · [BIP340 signing](Secp256k1/SchnorrSign.lean) · [Tweaked key](../Script/Taproot/TweakSign.lean) · [Vectors](../../Tests/SignVerify.lean)

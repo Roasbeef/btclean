@@ -171,6 +171,10 @@ Checked claims:
   block states.
 - `Taproot.tapBranchHash_comm`: a branch hash does not depend on the order
   of its two children.
+- `Taproot.verify_signWithNonce_tweakSecKey`: a BIP340 signature made with
+  BIP341's tweaked secret key (`Taproot.tweakSecKey`) verifies under the
+  output key `tweakPubKey` computes, so the key-path check accepts honest
+  spends.
 
 Every entry of the BIP341 wallet test vectors agrees: leaf hashes, merkle
 roots, tweaks, output keys, all twelve control blocks, and the signature

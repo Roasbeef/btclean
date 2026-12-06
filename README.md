@@ -251,7 +251,8 @@ statement of what stands.
   proved-prime field with a generator of prime order and exactly as many
   points as that order, BIP340 Schnorr verification and ECDSA
   verification with both DER parsers checked against the official and
-  Wycheproof vectors, and Bitcoin's merkle tree with proofs of
+  Wycheproof vectors and proved to accept every signature the matching
+  signing specification produces, and Bitcoin's merkle tree with proofs of
   exactly what a merkle root does and does not commit to, including the
   defense against the CVE-2012-2459 duplication attack.
 - [`Transaction/`](BtcLean/Transaction/README.md): Bitcoin transactions,
