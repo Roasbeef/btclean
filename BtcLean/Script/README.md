@@ -591,7 +591,8 @@ Limits that mirror Core: the opcode position (`Interpreter/Step.lean`, line
 156) and the Taproot input index (`Sighash/Taproot.lean`, line 144) are
 converted with `UInt32.ofNat`, which truncates above `2 ^ 32`. Core stores both
 as `uint32_t` (`opcode_pos` and `in_pos`), so the Lean rule behaves as Core
-does, and the consensus size limits make the range unreachable
+does. The consensus size limits make the range unreachable for the input
+index; for the opcode position that is proved up to two gaps
 (`Consensus/IndexWidth.lean`, above).
 
 ## Tapscript success opcodes

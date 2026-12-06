@@ -753,8 +753,9 @@ position at each intermediate `OP_CODESEPARATOR` rather than after the run.
 
 Why it matters: a wrapped counter would make the Lean rule hash a different
 signature message from Core's, or record a different code separator
-position. These theorems show the size rules make that unreachable, so the
-truncation in the definitions is not a divergence.
+position. These theorems show the size rules make that unreachable for the
+input index. For the opcode position they show it up to the two gaps listed
+above.
 
 ## The merkle rule
 
@@ -1177,7 +1178,9 @@ block-level rules.
 transaction with distinct inputs: they follow from the inputs being present
 and mature and covering the outputs. The block's accumulated fee check
 (`bad-txns-accumulated-fee-outofrange`, the `fees` conjunct of
-`BlockConnects`) cannot fail either. The results hold for any parameters
+`BlockConnects`) cannot fail either, given that Core's coin lists for the
+block exist; that existence is a hypothesis of the theorem and is not
+derived from the input checks here. The results hold for any parameters
 satisfying `ChainParams.SubsidyBelowMaxMoney`, a halving interval from 1 to
 210,000, which covers mainnet and the four other networks
 (`Networks/ValidChain.lean`). The checks themselves are unchanged.
@@ -1245,9 +1248,10 @@ Checked claims:
 
 Why it matters: the fork-choice stack's block rule keeps Core's checks as
 written, and this says which of them carry weight on the chains it ranks.
-The input-side and accumulated-fee `MoneyRange` checks never reject a block
-of a valid chain that the other input checks accept, on any of the five
-networks, so a proof about such chains can drop them.
+The input-side `MoneyRange` checks never reject a block of a valid chain
+that the other input checks accept, on any of the five networks, and the
+accumulated-fee check never does once Core's coin lists for the block exist,
+so a proof about such chains can drop them.
 
 ## Core's block fold without unspendable outputs
 

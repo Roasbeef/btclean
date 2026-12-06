@@ -42,7 +42,7 @@ import BtcLean.Script.Spend.ScriptCheck
     check.
   * P2SH: the P2SH form passes with and without it: without it only the
     script hash is checked. The P2SH-P2WSH form needs WITNESS to imply
-    P2SH, as every block's flags satisfy: with WITNESS on and P2SH off
+    P2SH, as every mainnet block's flags satisfy: with WITNESS on and P2SH off
     its witness is unexpected (`WITNESS_UNEXPECTED`).
   * Legacy `FindAndDelete` (bare and P2SH): `OP_CHECKMULTISIG` removes the
     push of each signature from the script code before hashing. The

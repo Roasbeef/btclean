@@ -128,7 +128,9 @@ import BtcLean.Consensus.ValidChain
   * `ValidChain.coreFresh_of_bip34Height_le_one`,
     `ValidChain.createsNoUnspent_of_bip34Height_le_one`,
     `ValidChain.fresh_of_bip34Height_le_one`: the freshness results for
-    such parameters under `NoTxidCollision` alone.
+    such parameters without the repeat hypothesis: `coreFresh` under
+    `NoTxidCollision` alone, the other two also needing the block's
+    coinbase to repeat no earlier coinbase.
     `Networks/ValidChain.lean` states them for testnet4, signet and
     regtest.
 -/

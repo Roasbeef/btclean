@@ -617,7 +617,7 @@ theorem ValidChain.blockFees_lt_maxMoney
 have distinct spent outpoints and pass the input checks against Core's
 running view from the chain's final state, and for which Core's coin lists
 exist, the accumulated-fee conjunct of `BlockConnects` holds: the
-`bad-txns-accumulated-fee-outofrange` check never decides the result. -/
+fee sum Core rejects with `bad-txns-accumulated-fee-outofrange` is in range. -/
 theorem ValidChain.feesRule_holds_of_inputs
     (h : ValidChain pow params (genesis :: blocks)) (hparams : params.SubsidyBelowMaxMoney)
     (b : Block) (hnodup : ∀ tx ∈ b.txs.val, ¬ tx.Coinbase → tx.body.spends.Nodup)
