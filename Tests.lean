@@ -24,6 +24,7 @@ import Tests.Taproot
 import Tests.Ecdsa
 import Tests.SignVerify
 import Tests.KeyPathSpend
+import Tests.ScriptPathSpend
 import Tests.ScriptInterpreter
 import Tests.ScriptSpend
 import Tests.ScriptSpendQueries

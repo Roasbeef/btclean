@@ -444,6 +444,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Secp256k1.Schnorr.verify_sign
 #assert_axioms BtcLean.Script.Taproot.tweakPubKey_eq_serializeXOnly_tweakSecKey
 #assert_axioms BtcLean.Script.Taproot.verify_signWithNonce_tweakSecKey
+#assert_axioms BtcLean.Script.Taproot.ControlBlock.build_length
+#assert_axioms BtcLean.Script.Taproot.ControlBlock.parse_build
+#assert_axioms BtcLean.Script.Taproot.ControlBlock.verifyScriptPath_build
 #assert_axioms BtcLean.Secp256k1.natOfBytes_bytesOfNat
 #assert_axioms BtcLean.Secp256k1.Point.generator_onCurve
 #assert_axioms BtcLean.Secp256k1.Point.neg_onCurve
@@ -718,6 +721,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Script.scriptCheck_keyPath_tweakSecKey
 #assert_axioms BtcLean.Script.scriptCheck_keyPath_tweakSecKey_default
 #assert_axioms BtcLean.Script.scriptCheck_keyPath_tweakSecKey_explicit
+#assert_axioms BtcLean.Script.annex?_build_eq_none
+#assert_axioms BtcLean.Script.verifyTaproot_scriptPath_build
+#assert_axioms BtcLean.Script.scan_singleKeyTapscript
+#assert_axioms BtcLean.Script.executeWitnessScript_singleKeyTapscript
+#assert_axioms BtcLean.Script.signatureChecker_checkSchnorr_signWithNonce
+#assert_axioms BtcLean.Script.verifyScript_singleKeyTapscript
+#assert_axioms BtcLean.Script.scriptCheck_singleKeyTapscript
+#assert_axioms BtcLean.Script.scriptCheck_singleKeyTapscript_default
+#assert_axioms BtcLean.Script.scriptCheck_singleKeyTapscript_explicit
 #assert_axioms BtcLean.Script.verifyWitnessProgram_opSuccess
 #assert_axioms BtcLean.Script.verifyScript_eq_verifyTaproot
 #assert_axioms BtcLean.Script.verifyScript_eq_of_body_eq

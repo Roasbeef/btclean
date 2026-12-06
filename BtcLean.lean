@@ -40,6 +40,7 @@ import BtcLean.Script.Sighash.ScriptPathExtension
 import BtcLean.Script.Sighash.Taproot
 import BtcLean.Script.Taproot
 import BtcLean.Script.Taproot.TweakSign
+import BtcLean.Script.Taproot.ControlBlockBuild
 import BtcLean.Script.Interpreter
 import BtcLean.Script.Spend
 import BtcLean.Script.Ext
@@ -53,6 +54,7 @@ import BtcLean.Script.Interpreter.Strategy
 import BtcLean.Script.Interpreter.EvalStrategy
 import BtcLean.Script.Spend.SpendStrategy
 import BtcLean.Script.Spend.KeyPathSpend
+import BtcLean.Script.Spend.ScriptPathSpend
 import BtcLean.Script.OpSuccess
 import BtcLean.Script.SigOps
 import BtcLean.Transaction.OutPoint
