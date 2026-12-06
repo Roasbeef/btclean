@@ -18,9 +18,8 @@ import BtcLean.Consensus.BlockReward
   * `bad-txns-fee-outofrange`: the fee stays in `MoneyRange`.
 
   `Tx.InputsValid` (`Consensus/InputsValid.lean`) is the five premises.
-  `Tx.Admissible` (`Consensus/TxContextual.lean`) extends it with three
-  more: the absolute lock time, the no-overwrite condition, and the
-  scripts. The lock time belongs to `ContextualCheckBlock` and BIP30 to its
+  `Tx.Admissible` (`Consensus/TxContextual.lean`) extends it with two
+  more: the no-overwrite condition and the scripts. BIP30 has its
   own block-level rule (`Consensus/Bip30.lean`); the scripts have their
   block rule (`Consensus/BlockScripts.lean`)
   (`Tx.admissible_iff_inputsValid`).
@@ -38,13 +37,13 @@ import BtcLean.Consensus.BlockReward
   over a list of transactions succeeds exactly when each is well formed and
   admissible against the running set, and then ends at `applyTxs`
   (`UtxoSet.foldlM_applyChecked_eq_some_iff`); so it implies the block fold
-  (`blockInputsValid_of_foldlM_applyChecked`). The converse needs the three
+  (`blockInputsValid_of_foldlM_applyChecked`). The converse needs the two
   premises the block fold leaves out and well-formedness.
 
   Checked claims:
 
   * `Tx.admissible_iff_inputsValid`: `Tx.Admissible` is `Tx.InputsValid`
-    together with the lock-time, no-overwrite and script premises.
+    together with the no-overwrite and script premises.
   * `Tx.not_coinbase_of_wellFormed`: a well-formed transaction is not
     coinbase-shaped.
   * `UtxoSet.checkBlockInputs_iff`: the block checker accepts exactly when
@@ -69,17 +68,16 @@ namespace BtcLean
 open Consensus
 
 /-- A transaction is admissible exactly when it satisfies the five
-`CheckTxInputs` premises at the context's height, its absolute lock-time
-condition holds, it creates no outpoint of the set, and every input passes
-the script judgment. -/
+`CheckTxInputs` premises at the context's height, it creates no outpoint of
+the set, and every input passes the script judgment. -/
 theorem Tx.admissible_iff_inputsValid {scriptOk : ScriptCheck} {utxos : UtxoSet}
-    {clock : LockTimeClock} {ctx : TxContext} {tx : Tx} :
-    Tx.Admissible scriptOk utxos clock ctx tx ↔
-      tx.InputsValid utxos ctx.height ∧ tx.body.LockTimeSatisfied clock ctx ∧
+    {ctx : TxContext} {tx : Tx} :
+    Tx.Admissible scriptOk utxos ctx tx ↔
+      tx.InputsValid utxos ctx.height ∧
         (∀ o ∈ tx.body.creates.map Prod.fst, o ∉ utxos) ∧
         ∀ i < tx.body.inputs.val.length, scriptOk (tx.spentCoins utxos) i tx = true :=
-  ⟨fun h => ⟨h.toInputsValid, h.lock_time_satisfied, h.creates_do_not_overwrite, h.scripts_ok⟩,
-    fun ⟨h, hlock, hnew, hscripts⟩ => ⟨h, hlock, hnew, hscripts⟩⟩
+  ⟨fun h => ⟨h.toInputsValid, h.creates_do_not_overwrite, h.scripts_ok⟩,
+    fun ⟨h, hnew, hscripts⟩ => ⟨h, hnew, hscripts⟩⟩
 
 /-- A well-formed transaction is not coinbase-shaped: its inputs name no
 null outpoint. -/
@@ -166,22 +164,22 @@ end Consensus
 
 /-- The guarded step succeeds exactly when the transaction is well formed,
 satisfies the five `CheckTxInputs` premises at the context's height, its
-lock-time, no-overwrite and script premises hold, and the result is the
+no-overwrite and script premises hold, and the result is the
 action with the provenance `UtxoSet.applyTxs` stamps on it. -/
 theorem UtxoSet.applyChecked_eq_some_iff_inputsValid {scriptOk : ScriptCheck}
-    {utxos next : UtxoSet} {clock : LockTimeClock} {ctx : TxContext} {tx : Tx} :
-    utxos.applyChecked scriptOk clock ctx tx = some next ↔
-      tx.WellFormed ∧ tx.InputsValid utxos ctx.height ∧ tx.body.LockTimeSatisfied clock ctx ∧
+    {utxos next : UtxoSet} {ctx : TxContext} {tx : Tx} :
+    utxos.applyChecked scriptOk ctx tx = some next ↔
+      tx.WellFormed ∧ tx.InputsValid utxos ctx.height ∧
         (∀ o ∈ tx.body.creates.map Prod.fst, o ∉ utxos) ∧
         (∀ i < tx.body.inputs.val.length, scriptOk (tx.spentCoins utxos) i tx = true) ∧
         next = utxos.apply (tx.blockProvenance ctx.height) tx.body := by
   rw [applyChecked_eq_some_iff, Tx.admissible_iff_inputsValid]
   constructor
-  · rintro ⟨hwf, ⟨hin, hlock, hnew, hscripts⟩, rfl⟩
-    refine ⟨hwf, hin, hlock, hnew, hscripts, ?_⟩
+  · rintro ⟨hwf, ⟨hin, hnew, hscripts⟩, rfl⟩
+    refine ⟨hwf, hin, hnew, hscripts, ?_⟩
     simp [Tx.blockProvenance, Tx.not_coinbase_of_wellFormed hwf]
-  · rintro ⟨hwf, hin, hlock, hnew, hscripts, rfl⟩
-    refine ⟨hwf, ⟨hin, hlock, hnew, hscripts⟩, ?_⟩
+  · rintro ⟨hwf, hin, hnew, hscripts, rfl⟩
+    refine ⟨hwf, ⟨hin, hnew, hscripts⟩, ?_⟩
     simp [Tx.blockProvenance, Tx.not_coinbase_of_wellFormed hwf]
 
 /-- Folding the guarded step over a list of transactions succeeds with
@@ -189,11 +187,11 @@ theorem UtxoSet.applyChecked_eq_some_iff_inputsValid {scriptOk : ScriptCheck}
 the set after applying the transactions before it with `UtxoSet.applyTxs`,
 and `final` is the set after applying them all. -/
 theorem UtxoSet.foldlM_applyChecked_eq_some_iff {scriptOk : ScriptCheck}
-    {clock : LockTimeClock} {ctx : TxContext} :
+    {ctx : TxContext} :
     ∀ {utxos final : UtxoSet} {txs : List Tx},
-      txs.foldlM (fun view tx => view.applyChecked scriptOk clock ctx tx) utxos = some final ↔
+      txs.foldlM (fun view tx => view.applyChecked scriptOk ctx tx) utxos = some final ↔
         (∀ i (hi : i < txs.length), txs[i].WellFormed ∧
-          Tx.Admissible scriptOk (utxos.applyTxs ctx.height (txs.take i)) clock ctx txs[i]) ∧
+          Tx.Admissible scriptOk (utxos.applyTxs ctx.height (txs.take i)) ctx txs[i]) ∧
         final = utxos.applyTxs ctx.height txs
   | utxos, final, [] => by
     simp only [List.foldlM_nil, Option.pure_def, Option.some.injEq, List.length_nil,
@@ -229,8 +227,8 @@ theorem UtxoSet.foldlM_applyChecked_eq_some_iff {scriptOk : ScriptCheck}
 the block fold of the five `CheckTxInputs` premises at the context's height,
 and ends at the set `UtxoSet.applyTxs` gives. -/
 theorem blockInputsValid_of_foldlM_applyChecked {scriptOk : ScriptCheck}
-    {clock : LockTimeClock} {ctx : TxContext} {utxos final : UtxoSet} {txs : List Tx}
-    (h : txs.foldlM (fun view tx => view.applyChecked scriptOk clock ctx tx) utxos = some final) :
+    {ctx : TxContext} {utxos final : UtxoSet} {txs : List Tx}
+    (h : txs.foldlM (fun view tx => view.applyChecked scriptOk ctx tx) utxos = some final) :
     BlockInputsValid utxos ctx.height txs ∧ final = utxos.applyTxs ctx.height txs := by
   obtain ⟨hall, hfinal⟩ := UtxoSet.foldlM_applyChecked_eq_some_iff.mp h
   exact ⟨fun i hi _ => (Tx.admissible_iff_inputsValid.mp (hall i hi).2).1, hfinal⟩

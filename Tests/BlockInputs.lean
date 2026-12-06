@@ -94,7 +94,7 @@ def acceptAll : ScriptCheck := fun _ _ _ => true
 
 /-- Fold the guarded step, at `context` with `acceptAll`, over `txs`. -/
 def foldChecked (utxos : UtxoSet) (txs : List Tx) : Option UtxoSet :=
-  txs.foldlM (fun (view : UtxoSet) tx => view.applyChecked acceptAll .blockTime context tx) utxos
+  txs.foldlM (fun (view : UtxoSet) tx => view.applyChecked acceptAll context tx) utxos
 
 -- Folding `applyChecked` over the parent and the child succeeds and ends at
 -- the set `applyTxs` gives; the block fold holds; in the other order the

@@ -569,22 +569,22 @@ def block170Context : TxContext :=
     payment.isWellFormed
     -- Admissible at block 170 under the always-true script judgment: the
     -- coinbase matured at height 109, and 50 BTC in covers 10 + 40 out.
-    && payment.isAdmissible (fun _ _ _ => true) utxos .blockTime
+    && payment.isAdmissible (fun _ _ _ => true) utxos
       block170Context
     -- Not at height 105: the coinbase is four blocks short of maturity.
-    && !payment.isAdmissible (fun _ _ _ => true) utxos .blockTime
+    && !payment.isAdmissible (fun _ _ _ => true) utxos
       { block170Context with height := 105 }
     -- A rejecting script judgment fails the bundle.
-    && !payment.isAdmissible (fun _ _ _ => false) utxos .blockTime
+    && !payment.isAdmissible (fun _ _ _ => false) utxos
       block170Context
     -- Input-value and fee MoneyRange checks reject the otherwise admissible
     -- transaction over the deliberately impossible abstract state.
-    && !payment.isAdmissible (fun _ _ _ => true) outOfRangeUtxos .blockTime
+    && !payment.isAdmissible (fun _ _ _ => true) outOfRangeUtxos
       block170Context
     -- The guarded non-coinbase transaction step applies it: the spent outpoint is
     -- gone, the two created outpoints carry 10 and 40 BTC stamped
     -- ⟨170, false⟩ (non-coinbase), and the zero-fee total is conserved.
-    && (match UtxoSet.applyChecked (fun _ _ _ => true) utxos .blockTime
+    && (match UtxoSet.applyChecked (fun _ _ _ => true) utxos
           block170Context payment with
         | some next =>
           (next.lookup ⟨coinbase.txid, 0⟩).isNone

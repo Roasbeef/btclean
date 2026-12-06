@@ -32,8 +32,10 @@ import BtcLean.Consensus.Header.LockTimeContext
   transaction context of the block's header context, whose selected time
   is Core's `nLockTimeCutoff` (`lockTimeCutoff_eq_timeFor`).
 
-  The tree already states finality per transaction. `Tx.Admissible` carries
-  it for non-coinbase transactions only, and `TxBody.finalityRules` always
+  The tree also states finality per transaction. `Tx.Admissible` carried
+  it for non-coinbase transactions only, under a clock the caller chose,
+  until that field was retired as a duplicate of this rule.
+  `TxBody.finalityRules` always
   requires block-time finality as well as median-time-past finality from
   the activation height on. Core uses the median time past alone from the
   CSV height on. The two agree when the block's time is after the median

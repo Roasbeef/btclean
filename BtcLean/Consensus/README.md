@@ -229,7 +229,15 @@ lock times are checked by the block rule `sequenceLocksRule`
 39–109](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L39-L109)).
 
 `Tx.Admissible` extends `Tx.InputsValid` (`InputsValid.lean`, above) with
-the lock-time, no-overwrite and script fields.
+the no-overwrite and script fields. Its former absolute lock-time field,
+for non-coinbase transactions under a caller-chosen clock, was retired:
+Core's check is the block rule `blockFinalityRule` (`BlockFinality.lean`),
+and the clock parameter went with it. The no-overwrite field stays beside
+the block rule `bip30Rule`, because it is the freshness hypothesis of the
+exact accounting identity `UtxoSet.totalValue_apply_of_admissible`, which
+needs freshness against the running set at every height; `bip30Rule` reads
+the set before the block and is skipped between the BIP34 hash and
+`BIP34_IMPLIES_BIP30_LIMIT`.
 
 Checked claims:
 
@@ -241,9 +249,8 @@ Checked claims:
 - `Tx.spentCoins_length`: the aligned input and coin lists have equal length.
 - `Tx.isAdmissible_iff`: the contextual checker accepts exactly when inputs
   exist, coinbase spends are mature, cumulative input value and fee remain
-  within `maxMoney`, inputs cover outputs, the absolute lock-time condition is
-  satisfied, no created outpoint is currently unspent, and every input passes
-  the script judgment.
+  within `maxMoney`, inputs cover outputs, no created outpoint is currently
+  unspent, and every input passes the script judgment.
 
 Why it matters: the specification record's fields are, by construction, the
 hypotheses of the machine's action theorems. They are the contextual premises
@@ -801,8 +808,8 @@ at the block's height and a cutoff that is the parent's median time past
 from the CSV height on (419,328 on mainnet) and the block's own time before
 it. `IsFinalTx` is the lock-time checker `TxBody.isLockTimeSatisfied`,
 whose raw-field form is `TxBody.lockTimeSatisfied_iff_core`; the duplicate
-raw transcription `TxBody.isFinal` was retired. The existing
-`Tx.Admissible` covers non-coinbase transactions only, and
+raw transcription `TxBody.isFinal` was retired, and so was the lock-time
+field of `Tx.Admissible`, which covered non-coinbase transactions only.
 `TxBody.finalityRules` always requires block-time finality as well; this
 rule is Core's check as Core makes it.
 
@@ -1076,8 +1083,8 @@ v28.0, `validation.cpp` lines
 `Tx.InputsValid` (`InputsValid.lean`) is the five premises
 `missingorspent`, `premature-spend-of-coinbase`, `inputvalues-outofrange`,
 `in-belowout` and `fee-outofrange`; `Tx.Admissible` extends it with the
-lock-time, no-overwrite and script premises, which belong to
-`ContextualCheckBlock`, the BIP30 rule and the block script rule.
+no-overwrite and script premises, which belong to the BIP30 rule and the
+block script rule.
 `BlockInputsValid` requires `InputsValid` of every transaction that is not
 coinbase-shaped against the set after the transactions before it.
 
@@ -1086,7 +1093,7 @@ Checked claims:
 - `UtxoSet.checkBlockInputs_iff`, `blockInputsRule_holds_iff`: the
   checkers decide the block-level premises.
 - `Tx.admissible_iff_inputsValid`: `Admissible` is `InputsValid` and the
-  other three premises.
+  other two premises.
 - `Tx.not_coinbase_of_wellFormed`: a well-formed transaction is not
   coinbase-shaped.
 - `UtxoSet.applyChecked_eq_some_iff_inputsValid`: the guarded step in terms

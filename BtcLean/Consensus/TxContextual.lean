@@ -9,10 +9,12 @@ import BtcLean.Consensus.ScriptCheck
   The chain-contextual premises a non-coinbase transaction must establish while a
   candidate block is being checked against the UTXO set — Core's
   [`Consensus::CheckTxInputs`, Bitcoin Core v28.0, `tx_verify.cpp` lines
-  164–204](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L164-L204)
-  and [`IsFinalTx`, lines
+  164–204](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L164-L204),
+  plus the rule that keeps the machine's insert-replaces path unreachable,
+  and the absolute lock-time checker [`IsFinalTx`, lines
   17–37](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L17-L37),
-  plus the rule that keeps the machine's insert-replaces path unreachable.
+  which the block rule `blockFinalityRule` (`Consensus/BlockFinality.lean`)
+  runs on every transaction.
   These predicates are reusable steps inside block-extension validity, not a
   standalone consensus verdict for a transaction. Script validity is the
   `ScriptCheck` parameter; every rule here is script-agnostic.
@@ -22,9 +24,15 @@ import BtcLean.Consensus.ScriptCheck
   named fields are exactly the facts the action theorems consume. The five
   `CheckTxInputs` premises are not restated here: `Tx.Admissible` extends
   `Tx.InputsValid` (`Consensus/InputsValid.lean`), the form the block rule
-  `BlockConnects` reads, and adds the lock-time, no-overwrite and script
-  fields.
+  `BlockConnects` reads, and adds the no-overwrite and script fields.
 
+  The absolute lock time is not a field. It was one, for non-coinbase
+  transactions only and under a clock the caller supplied; no theorem read
+  it beyond restating it, and Core's check is the block rule
+  `blockFinalityRule`, which covers every transaction, the coinbase
+  included, under the BIP113 cutoff. So it was retired, and with it the
+  clock parameter of `Tx.Admissible`, `Tx.isAdmissible` and
+  `UtxoSet.applyChecked`.
 
   BIP68 relative lock times are not part of this transaction-level rule:
   they need the heights of the spent coins and the median time past of
@@ -42,6 +50,23 @@ import BtcLean.Consensus.ScriptCheck
   owned by the block rule `bip30Rule` (`Consensus/Bip30.lean`); the rule
   itself is height-free.
 
+  Why `creates_do_not_overwrite` stays beside `bip30Rule`. It is weaker
+  than Core in coverage (non-coinbase transactions only) and stronger in
+  scope (every height, against the running set after the earlier
+  transactions of the block, with no exception schedule), and it is the
+  freshness hypothesis of the exact accounting identity
+  `UtxoSet.totalValue_apply_of_admissible` (`Consensus/ApplyChecked.lean`),
+  through `Tx.creates_do_not_overwrite_after_spend`. `bip30Rule` cannot
+  supply that hypothesis: it reads the set before the block, not the
+  running set, and it is skipped between the BIP34 hash and
+  `BIP34_IMPLIES_BIP30_LIMIT`. Removing the field would turn the identity
+  into `UtxoSet.totalValue_apply` with the hypothesis left to the caller.
+  On a valid chain the Core-side fact that no non-coinbase transaction
+  recreates an unspent outpoint is `ValidChain.coreFresh`
+  (`Consensus/ChainFreshOutpoints.lean`), and the block rule's relation to
+  this field is stated in `Consensus/Bip30.lean`
+  (`createsNoUnspent_running_of_createsNoUnspent`).
+
   Checked claims:
 
   * `TxBody.isLockTimeSatisfied_iff`: for an explicitly selected lock-time
@@ -51,10 +76,10 @@ import BtcLean.Consensus.ScriptCheck
     lookup of the outpoint named by the corresponding input.
   * `Tx.spentCoins_length`: the aligned lists have equal length.
   * `Tx.isAdmissible_iff`: the checker accepts a transaction exactly when it
-    satisfies the eight contextual rules — inputs exist, coinbase spends are
+    satisfies the seven contextual rules — inputs exist, coinbase spends are
     mature, input value and fee stay within `maxMoney`, inputs cover outputs,
-    the transaction's absolute lock-time condition is satisfied, no created
-    outpoint is currently unspent, and every input passes the script judgment.
+    no created outpoint is currently unspent, and every input passes the
+    script judgment.
 -/
 
 namespace BtcLean
@@ -165,10 +190,10 @@ theorem Tx.spentCoins_length {tx : Tx} {utxos : UtxoSet}
 /-- Decide the contextual admissibility premises for one non-coinbase transaction
 step over the UTXO set, script validity supplied as a parameter: inputs exist,
 coinbase spends are mature, input value and fee stay within `maxMoney`, inputs
-cover outputs, the absolute lock-time condition is satisfied, no created
-outpoint is currently overwritten, and every input passes the script judgment. -/
+cover outputs, no created outpoint is currently overwritten, and every input
+passes the script judgment. -/
 def Tx.isAdmissible (scriptOk : ScriptCheck) (utxos : UtxoSet)
-    (clock : LockTimeClock) (ctx : TxContext) (tx : Tx) : Bool :=
+    (ctx : TxContext) (tx : Tx) : Bool :=
   tx.body.spends.all (fun o => (utxos.lookup o).isSome)
     && tx.body.spends.all
         (fun o => ((utxos.lookup o).map (·.isMature ctx.height)).getD true)
@@ -179,7 +204,6 @@ def Tx.isAdmissible (scriptOk : ScriptCheck) (utxos : UtxoSet)
     && decide ((tx.body.spends.map utxos.valueAt).sum
         - (tx.body.outputs.val.map fun o => o.value.toNat).sum
         ≤ Consensus.maxMoney)
-    && tx.body.isLockTimeSatisfied clock ctx
     && tx.body.creates.all (fun entry => (utxos.lookup entry.1).isNone)
     && (List.range tx.body.inputs.val.length).all
         (fun i => scriptOk (tx.spentCoins utxos) i tx)
@@ -191,17 +215,14 @@ rule; the fields are the facts the action theorems consume ([Bitcoin Core v28.0,
 `tx_verify.cpp` lines
 164–204](https://github.com/bitcoin/bitcoin/blob/v28.0/src/consensus/tx_verify.cpp#L164-L204)). -/
 structure Tx.Admissible (scriptOk : ScriptCheck) (utxos : UtxoSet)
-    (clock : LockTimeClock) (ctx : TxContext) (tx : Tx) : Prop
+    (ctx : TxContext) (tx : Tx) : Prop
     extends toInputsValid : tx.InputsValid utxos ctx.height where
-  /-- The transaction's absolute lock-time condition is satisfied for the
-  admitting block (`bad-txns-nonfinal`;
-  [Bitcoin Core v28.0, `validation.cpp` lines
-  4231–4239](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L4231-L4239)). -/
-  lock_time_satisfied : tx.body.LockTimeSatisfied clock ctx
   /-- Creating this transaction's outputs does not overwrite any currently
   unspent outpoint — BIP30's content; its historical carve-outs are the
   block rule's business (`bip30Rule`, `Consensus/Bip30.lean`; [Bitcoin Core
-  v28.0, `validation.cpp` lines 2495–2575](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2495-L2575)). -/
+  v28.0, `validation.cpp` lines 2495–2575](https://github.com/bitcoin/bitcoin/blob/v28.0/src/validation.cpp#L2495-L2575)).
+  It is kept as the freshness hypothesis of the accounting identity; the
+  module header says how it relates to `bip30Rule`. -/
   creates_do_not_overwrite :
     ∀ o ∈ tx.body.creates.map Prod.fst, o ∉ utxos
   /-- Every input satisfies the script judgment against the coins the
@@ -214,16 +235,16 @@ structure Tx.Admissible (scriptOk : ScriptCheck) (utxos : UtxoSet)
 /-- The checker enforces exactly its specification: `isAdmissible` accepts a
 transaction iff it is `Admissible`. -/
 theorem Tx.isAdmissible_iff {scriptOk : ScriptCheck} {utxos : UtxoSet}
-    {clock : LockTimeClock} {ctx : TxContext} {tx : Tx} :
-    tx.isAdmissible scriptOk utxos clock ctx = true
-      ↔ Tx.Admissible scriptOk utxos clock ctx tx := by
+    {ctx : TxContext} {tx : Tx} :
+    tx.isAdmissible scriptOk utxos ctx = true
+      ↔ Tx.Admissible scriptOk utxos ctx tx := by
   simp only [isAdmissible, Bool.and_eq_true, List.all_eq_true,
-    decide_eq_true_eq, TxBody.isLockTimeSatisfied_iff, List.mem_range]
+    decide_eq_true_eq, List.mem_range]
   constructor
-  · rintro ⟨⟨⟨⟨⟨⟨⟨hmem, hmature⟩, hinputBound⟩, hcover⟩, hfee⟩,
-      hlock⟩, habsent⟩, hscripts⟩
+  · rintro ⟨⟨⟨⟨⟨⟨hmem, hmature⟩, hinputBound⟩, hcover⟩, hfee⟩,
+      habsent⟩, hscripts⟩
     refine ⟨⟨fun o ho => Finmap.lookup_isSome.mp (hmem o ho), ?_,
-      hinputBound, hcover, hfee⟩, hlock, ?_, fun i hi => hscripts i hi⟩
+      hinputBound, hcover, hfee⟩, ?_, fun i hi => hscripts i hi⟩
     · intro o ho coin hcoin
       have hgetD := hmature o ho
       rw [hcoin] at hgetD
@@ -233,10 +254,9 @@ theorem Tx.isAdmissible_iff {scriptOk : ScriptCheck} {utxos : UtxoSet}
       have hnone := habsent entry hentry
       rw [Option.isNone_iff_eq_none, Finmap.lookup_eq_none] at hnone
       exact hnone
-  · rintro ⟨⟨hmem, hmature, hinputBound, hcover, hfee⟩, hlock, habsent,
-      hscripts⟩
-    refine ⟨⟨⟨⟨⟨⟨⟨fun o ho => Finmap.lookup_isSome.mpr (hmem o ho), ?_⟩,
-      hinputBound⟩, hcover⟩, hfee⟩, hlock⟩, ?_⟩,
+  · rintro ⟨⟨hmem, hmature, hinputBound, hcover, hfee⟩, habsent, hscripts⟩
+    refine ⟨⟨⟨⟨⟨⟨fun o ho => Finmap.lookup_isSome.mpr (hmem o ho), ?_⟩,
+      hinputBound⟩, hcover⟩, hfee⟩, ?_⟩,
       fun i hi => hscripts i hi⟩
     · intro o ho
       cases hcoin : utxos.lookup o with
@@ -248,8 +268,8 @@ theorem Tx.isAdmissible_iff {scriptOk : ScriptCheck} {utxos : UtxoSet}
       exact habsent _ (List.mem_map_of_mem hentry)
 
 instance instDecidableAdmissible (scriptOk : ScriptCheck) (utxos : UtxoSet)
-    (clock : LockTimeClock) (ctx : TxContext) :
-    DecidablePred (Tx.Admissible scriptOk utxos clock ctx) :=
+    (ctx : TxContext) :
+    DecidablePred (Tx.Admissible scriptOk utxos ctx) :=
   fun _ => decidable_of_iff _ Tx.isAdmissible_iff
 
 end BtcLean
