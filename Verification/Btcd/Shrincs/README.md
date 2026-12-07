@@ -136,10 +136,43 @@ Why it matters: the WOTS chains, FORS leaves and secret derivations call
 `f` and `prf`, the Merkle trees call `h2`, and `T_sl`, `T_sf` and `T_k` call `tweak`, so the chain and
 root triples above this layer reduce to these.
 
+## The message hashes and `digestMessage`
+
+[MessageHash.lean](MessageHash.lean): `hMsgSL` and `hMsgSF` hash the
+randomizer, the public seed, the root, the message and (for `hMsgSF`) the
+leaf position with two fresh `sha256.New` digests, and `digestMessage` splits
+the `hMsgSL` digest into the FORS digest, the tree index and the leaf index.
+The message is a slice of byte slices, so the spec's message is their
+concatenation. These triples use the Script proofs' SHA-256 triples and rest
+on the same hypotheses (`Sha256Code`, `GenericSha256Executed`,
+`RecordApprovedSpec`) and on `ShrincsCode`; they do not touch the saved
+hasher state and do not use `UnmarshalContract`.
+
+Checked claims:
+- `wpWriteAll`: `writeAll(w, msgs)` appends every slice's bytes, in order, to
+  the writer's state.
+- `wpHMsgSL`: `hMsgSL(r, pk, root, msgs)` returns
+  `hMsgSl r pk root msgs.flatten`.
+- `wpLeafPosition`: `leafPosition(h, i)` returns `h ‖ i` as one and eight
+  big-endian bytes.
+- `wpHMsgSF`: `hMsgSF(r, pk, root, h, i, msgs)` returns
+  `hMsgSf r pk root h i msgs.flatten`.
+- `wpDigestMessage`: `digestMessage(r, pk, root, msgs)` returns
+  `slhDsaDigestMessage r pk root msgs.flatten`: the first 17 bytes, the next
+  five bytes as a big-endian number modulo `2^36`, and the next two modulo
+  `2^9`.
+- `hMsgSLContract_of`, `hMsgSFContract_of`, `digestMessageContract_of`: the
+  three triples as propositions over every input, for callers that take them
+  as hypotheses.
+
+Why it matters: stateless verification derives the FORS digest and the
+hypertree position from `digestMessage`, and stateful verification hashes the
+message with `hMsgSF`, so both verification paths start from these triples.
+
 ## Not proved yet
 
-The tweakable hash `hGrind`, `newHasher` (which needs a matching `MarshalBinary` contract), the
-message hashes, WOTS+C's `mapDigest`, the WOTS-TW, WOTS+C, XMSS, FXMSS,
-FORS and hypertree root computations, `digestMessage`, `verifyStateless`,
+The tweakable hash `hGrind`, `newHasher` (which needs a matching `MarshalBinary` contract),
+WOTS+C's `mapDigest`, the WOTS-TW, WOTS+C, XMSS, FXMSS,
+FORS and hypertree root computations, `verifyStateless`,
 `verifyStateful` and `Verify` have no triples yet; nor do signing and key
 generation.

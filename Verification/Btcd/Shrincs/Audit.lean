@@ -2,6 +2,7 @@ import Shrincs.Address
 import Shrincs.Base2b
 import Shrincs.WotsIndexes
 import Shrincs.Hasher
+import Shrincs.MessageHash
 import Lean
 
 /-!
@@ -68,7 +69,17 @@ run_cmd do
       ``Perennial.ShrincsGo.wpF,
       ``Perennial.ShrincsGo.wpPrf,
       ``Perennial.ShrincsGo.wpCopyArrayInto,
-      ``Perennial.ShrincsGo.wpH2] do
+      ``Perennial.ShrincsGo.wpH2,
+      ``Perennial.ShrincsGo.wpWriteArray,
+      ``Perennial.ShrincsGo.wpWriteAll,
+      ``Perennial.ShrincsGo.wpHMsgSL,
+      ``Perennial.ShrincsGo.wpLeafPosition,
+      ``Perennial.ShrincsGo.wpHMsgSF,
+      ``Perennial.ShrincsGo.wpCopyWindow,
+      ``Perennial.ShrincsGo.wpDigestMessage,
+      ``Perennial.ShrincsGo.hMsgSLContract_of,
+      ``Perennial.ShrincsGo.hMsgSFContract_of,
+      ``Perennial.ShrincsGo.digestMessageContract_of] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do
