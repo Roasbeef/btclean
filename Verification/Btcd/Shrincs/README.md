@@ -68,6 +68,26 @@ Why it matters: every tweakable hash in SHRINCS is keyed by an address, so
 the hash proofs above this layer reduce to the spec's `Address.toBytes`
 without re-deriving the byte layout.
 
+## `base2b`
+
+[Base2b.lean](Base2b.lean): `base2b(x, b, out)` writes the spec's
+`base2b x b len(out)` into `out`, for `1 ≤ b ≤ 32` (the Go doc comment's
+`b <= 32`; the callers pass `wotsTWChainBits`, `wotsCChainBits` and
+`sphxFORSHeight`, which are 4, 4 and 13) and fewer than `2 ^ 58`
+digits. The proof matches Go's byte-at-a-time inner refill loop to the
+spec's `ceilDiv (b - bits) 8`-byte refill, and shows that no Go word
+operation wraps.
+
+Checked claims:
+- `wpBase2b`: the output slice holds `BtcLean.Shrincs.base2b x b len(out)`,
+  each digit as a 32-bit word, and the input slice is given back.
+- `refill_step`: one byte of Go's inner loop leaves the spec's pending
+  refill, final byte position and final bit count unchanged.
+
+Why it matters: `base2b` maps a message digest to WOTS-TW chain indexes and
+to FORS leaf indexes, so every signature check above it reads its digits
+through this triple.
+
 ## Not proved yet
 
 The tweakable hashes, the message hashes, the WOTS-TW, WOTS+C, XMSS, FXMSS,

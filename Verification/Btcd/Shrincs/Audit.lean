@@ -1,4 +1,5 @@
 import Shrincs.Address
+import Shrincs.Base2b
 import Lean
 
 /-!
@@ -44,7 +45,14 @@ run_cmd do
       ``Perennial.ShrincsGo.wpWotsCPRFAddr,
       ``Perennial.ShrincsGo.wpWotsCPKAddr,
       ``Perennial.ShrincsGo.wpWotsCGrindAddr,
-      ``Perennial.ShrincsGo.wpFxmssTreeAddr] do
+      ``Perennial.ShrincsGo.wpFxmssTreeAddr,
+      ``Perennial.ShrincsGo.base2bLoop_succ,
+      ``Perennial.ShrincsGo.refill_step,
+      ``Perennial.ShrincsGo.shl8_or_toNat,
+      ``Perennial.ShrincsGo.digit_eq,
+      ``Perennial.ShrincsGo.mask_toNat,
+      ``Perennial.ShrincsGo.set_prefix,
+      ``Perennial.ShrincsGo.wpBase2b] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do
