@@ -12,14 +12,14 @@ import Mathlib.Data.Nat.Bitwise
   in each of the three trees; only the address constructor differs, so it is
   the `parent` argument here.
 
-  This is the one place the transcription factors a loop the reference
-  writes out three times. The FXMSS loop tests `ancestor_index % 2 == 0`
-  with the branches swapped and builds the parent index as
-  `ancestor_index >> 1`, where `ancestor_index = leaf_index >> level`; both
-  are the same tests and values as here. The FORS loop slices siblings from
-  the whole signature at `signature_offset + 16 * (j + 1)`; its caller passes
-  the tree's sibling block as `auth`, and a slice of that block is the same
-  bytes.
+  The reference writes this loop out three times; the transcription writes
+  it once, as `chainSteps` does for the two WOTS chain loops. The FXMSS
+  loop tests `ancestor_index % 2 == 0` with the branches swapped and builds
+  the parent index as `ancestor_index >> 1`, where
+  `ancestor_index = leaf_index >> level`; both are the same tests and values
+  as here. The FORS loop slices siblings from the whole signature at
+  `signature_offset + 16 * (j + 1)`; its caller passes the tree's sibling
+  block as `auth`, and a slice of that block is the same bytes.
 
   Checked claims:
   - `merkleAuthRoot_concat`: for any tree of 16-byte nodes in which each
