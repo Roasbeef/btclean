@@ -88,7 +88,8 @@ theorem toBytesBE_injective {len n m : Nat} (hn : n < 256 ^ len) (hm : m < 256 ^
   rwa [fromBytesBE_toBytesBE, fromBytesBE_toBytesBE, Nat.mod_eq_of_lt hn,
     Nat.mod_eq_of_lt hm] at this
 
-/-- A slice `x[a:b]` with `a ≤ b ≤ x.length` has exactly `b - a` bytes. -/
+/-- A slice `x[a:b]` with `b ≤ x.length` has exactly `b - a` bytes (zero when
+`b ≤ a`). -/
 theorem slice_length {x : List UInt8} {a b : Nat} (h : b ≤ x.length) :
     (slice x a b).length = b - a := by
   simp only [slice, List.length_take, List.length_drop]
