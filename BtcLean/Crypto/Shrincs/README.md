@@ -122,7 +122,8 @@ Checked claims:
   signature covers WOTS+C grinding: when the grind is exhausted, signing
   returns `WotsCGrindExhausted` and there is nothing to verify.
 - Vectors (`Tests/ShrincsVectors.lean`, `lake test`): Lean verification
-  accepts every signature of btcd's `signatures_valid.csv` (4) and
+  accepts every signature of btcd's `signatures_valid.csv` (6, the file
+  the reference generates at `d1c8fdc`) and
   `reference_extra.csv` (20) and rejects eleven altered copies of each, and
   Lean signing reproduces every stateful signature byte for byte. With
   `BTCLEAN_FULL_SHRINCS=1`, Lean key generation reproduces all 6 rows of
