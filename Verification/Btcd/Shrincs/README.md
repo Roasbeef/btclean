@@ -191,6 +191,37 @@ no step and the spec's `stop - start` is zero.
 Why it matters: public-key recovery for both WOTS variants runs these chains
 from the signature's nodes to the chain tips.
 
+## WOTS public keys from signatures
+
+[WotsPubKey.lean](WotsPubKey.lean): `wotsTWPubKeyFromSig` and
+`wotsCPubKeyFromSig` read each chain's start node out of the signature with
+`node(sig[a:b])`, run the chain to its tip, copy the tips into a byte array
+and compress them with `tweak`.
+
+Two Go operations here have no step in the pinned Perennial semantics, so
+these triples take them as hypotheses (see
+[GoSemantics.lean](GoSemantics.lean)):
+- `SliceU32Semantics`: a slice expression with `uint32` bounds, which Goose
+  emits unconverted (it converts array indexes, not slice bounds), slices at
+  the `int` of the same value.
+- `SliceToNodeContract`: converting a 16-element byte slice to `node`
+  returns the array of its bytes.
+
+Both are Go's documented behavior, and both constrain only steps the
+semantics leaves unspecified.
+
+Checked claims:
+- `wpWotsTWCompress`, `wpWotsCCompress`: compressing the tips is `T_sl` and
+  `T_sf`.
+- `wpWotsTWPubKeyFromSig`: for a 560-byte signature, the result is the
+  spec's `wotsTwPubkeyFromSig`.
+- `wpWotsCPubKeyFromSig`: for a 514-byte signature, Go returns `(pk, true)`
+  when the spec's `wotsCPubkeyFromSig` is `some pk` and `(node{}, false)`
+  when it is `none`; the counter `uint16(sig[0])<<8 | uint16(sig[1])` is the
+  spec's big-endian counter (`be16_toNat`, `wotsC_counter`).
+
+Why it matters: XMSS and FXMSS root recovery start from these keys.
+
 ## Not proved yet
 
 `newHasher` (which needs a matching `MarshalBinary` contract), the

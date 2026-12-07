@@ -4,6 +4,7 @@ import Shrincs.WotsIndexes
 import Shrincs.Hasher
 import Shrincs.WotsCMap
 import Shrincs.WotsChain
+import Shrincs.WotsPubKey
 import Lean
 
 /-!
@@ -84,7 +85,23 @@ run_cmd do
       ``Perennial.ShrincsGo.wpWotsCMapDigest,
       ``Perennial.ShrincsGo.chainSteps_succ,
       ``Perennial.ShrincsGo.wpWotsTWChain,
-      ``Perennial.ShrincsGo.wpWotsCChain] do
+      ``Perennial.ShrincsGo.wpWotsCChain,
+      ``Perennial.ShrincsGo.sint_W64_nat,
+      ``Perennial.ShrincsGo.sint_nat_W64_nat,
+      ``Perennial.ShrincsGo.uint_mul16,
+      ``Perennial.ShrincsGo.uint_succ_mul16,
+      ``Perennial.ShrincsGo.uint_two_add_mul16,
+      ``Perennial.ShrincsGo.uint_two_add_succ_mul16,
+      ``Perennial.ShrincsGo.subslice_ofU8,
+      ``Perennial.ShrincsGo.tips_step,
+      ``Perennial.ShrincsGo.wotsTwMessageToIndexes_length,
+      ``Perennial.ShrincsGo.be16_toNat,
+      ``Perennial.ShrincsGo.wotsC_counter,
+      ``Perennial.ShrincsGo.wotsCPubkeyFromSig_eq,
+      ``Perennial.ShrincsGo.wpWotsTWCompress,
+      ``Perennial.ShrincsGo.wpWotsCCompress,
+      ``Perennial.ShrincsGo.wpWotsTWPubKeyFromSig,
+      ``Perennial.ShrincsGo.wpWotsCPubKeyFromSig] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do
