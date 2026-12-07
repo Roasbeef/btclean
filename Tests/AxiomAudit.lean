@@ -438,6 +438,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Shrincs.shrincsSignWith_eq_shrincsSign
 #assert_axioms BtcLean.Shrincs.shrincsVerifyWith_eq_shrincsVerify
 #assert_axioms BtcLean.Shrincs.shrincsSfLeafSelect_counter_overflow
+#assert_axioms BtcLean.Shrincs.shrincsSfLeafSelect_leaf_lt
+#assert_axioms BtcLean.Shrincs.fromBytesBE_lt
 #assert_axioms BtcLean.Secp256k1.fieldPrime_eq
 #assert_axioms BtcLean.Secp256k1.powMod_eq
 #assert_axioms BtcLean.Secp256k1.powModFuel_eq_powMod

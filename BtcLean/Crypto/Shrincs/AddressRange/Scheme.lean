@@ -8,9 +8,17 @@ import BtcLean.Crypto.Shrincs.Scheme
   with the headline theorems: each top-level function returns the same
   result when the tweaked hash and `H_grind` are replaced by any oracles that
   agree with them on in-range addresses. So the result of each function
-  depends on its hashes only at in-range addresses, and by
-  `Address.toBytes_injective` the hash inputs of distinct addresses it uses
-  are distinct.
+  depends on its tweaked hashes only at in-range addresses, on which
+  `Address.toBytes_injective` holds. That the `With` twins replace every
+  addressed hash call with an oracle call is checked by reading them, not
+  proved (see `AddressRange/Wots.lean`).
+
+  The message hashes and randomizer PRFs (`hMsgSl`, `hMsgSf`, `prfMsgSl`,
+  `prfMsgSf`) take no address and are outside the claim. The stateful leaf
+  height and index they encode in one and eight bytes fit those widths: on
+  the signing side by `shrincsSfLeafSelect_leaf_lt`, and on the verifying
+  side because the height is the indicator byte and the index is read from
+  at most 8 bytes (`fromBytesBE_slice_leafIndexSize_lt`).
 
   The hypotheses are the ones the scheme provides:
 
@@ -18,26 +26,32 @@ import BtcLean.Crypto.Shrincs.Scheme
     a balanced depth of at most 64) and returns `InvalidFxmssStructure`
     otherwise, and a structure byte bounds the depth below `2 ^ 8`.
   - Signing needs the state counter, when there is one, to be below
-    `2 ^ 64`, the reference's documented range. The hypothesis is needed: in a
-    balanced tree of depth 64, `shrincsSfLeafSelect` selects the leaf
-    `(2 ^ 64, 191)` for the counter `2 ^ 64`, and its addresses are out of
-    range (`shrincsSfLeafSelect_counter_overflow`). Their encodings are those
-    of leaf 0, so Lean would derive leaf 0's WOTS+C secret key again; the
-    reference raises `OverflowError` in `to_bytes(8)` there instead.
+    `2 ^ 64`, the reference's documented range.
+    `shrincsSfLeafSelect_counter_overflow` shows why the bound is there, in
+    the one case where it matters, a balanced structure of depth 64: there
+    the counter `2 ^ 64` selects the leaf `(2 ^ 64, 191)`, and that leaf's
+    chain-0 WOTS+C secret-derivation address is out of range and encodes as
+    the one of leaf `(0, 191)`. In the Python reference, `to_bytes(8)` would
+    raise `OverflowError` there; that is a statement about the Python, not
+    checked here.
   - Verification needs none. A stateful indicator byte is below 255, and the
     leaf index is read from at most 8 bytes, so it is below `2 ^ 64`; the
     stateless path takes its indexes modulo their ranges.
 
   Checked claims:
-  - `shrincsKeygenWith_eq_shrincsKeygen`: key generation reads the tweaked
-    hash only at in-range addresses.
-  - `shrincsSignWith_eq_shrincsSign`: signing with a counter below `2 ^ 64`
-    reads the tweaked hash and `H_grind` only at in-range addresses.
-  - `shrincsVerifyWith_eq_shrincsVerify`: verification reads the tweaked hash
-    and `H_grind` only at in-range addresses, on every input.
-  - `shrincsSfLeafSelect_counter_overflow`: the counter `2 ^ 64` in a
-    balanced tree of depth 64 selects a leaf whose WOTS+C addresses are out
-    of range and encode as leaf 0's.
+  - `shrincsKeygenWith_eq_shrincsKeygen`: the result of key generation
+    depends on the tweaked hash only at in-range addresses.
+  - `shrincsSignWith_eq_shrincsSign`: with a counter below `2 ^ 64`, the
+    result of signing depends on the tweaked hash and `H_grind` only at
+    in-range addresses.
+  - `shrincsVerifyWith_eq_shrincsVerify`: on every input, the result of
+    verification depends on the tweaked hash and `H_grind` only at in-range
+    addresses.
+  - `shrincsSfLeafSelect_leaf_lt`: a selected stateful leaf has a height
+    below `2 ^ 8` and an index below `2 ^ 64`.
+  - `shrincsSfLeafSelect_counter_overflow`: in a balanced structure of depth
+    64, the counter `2 ^ 64` selects a leaf whose chain-0 WOTS+C
+    secret-derivation address is out of range and encodes as leaf 0's.
 -/
 
 namespace BtcLean.Shrincs
@@ -191,9 +205,10 @@ theorem shrincsKeygenWith_congr {T T' : TweakOracle} (hT : TweakAgree T T')
   | [_] => rfl
   | _ :: _ :: _ :: _ => rfl
 
-/-- Key generation reads the tweaked hash only at in-range addresses: with any
-oracle that agrees with the scheme's tweaked hash at every in-range address
-in its place, it returns the same result, for every seed and structure. -/
+/-- The result of key generation depends on the tweaked hash only at in-range
+addresses: with any oracle that agrees with the scheme's tweaked hash at every
+in-range address in its place, it returns the same result, for every seed and
+structure. -/
 theorem shrincsKeygenWith_eq_shrincsKeygen {T : TweakOracle} (hT : TweakAgree T tweak)
     (seed sfStructure : List UInt8) :
     shrincsKeygenWith T seed sfStructure = shrincsKeygen seed sfStructure := by
@@ -284,11 +299,27 @@ theorem shrincsSignWith_congr {T T' : TweakOracle} {G G' : GrindOracle} (hT : Tw
   | [_] => rfl
   | _ :: _ :: _ :: _ => rfl
 
-/-- Signing reads the tweaked hash and `H_grind` only at in-range addresses:
-with a counter (if any) below `2 ^ 64`, and with any oracles that agree with
-the scheme's tweaked hash and `H_grind` at every in-range address in their
-place, it returns the same result, for every secret key, message, context and
-randomizer. -/
+/-- For a valid structure and a counter below `2 ^ 64`, the leaf height and
+index that `shrincsSfLeafSelect` selects, which `shrincsSign` encodes in one
+and eight bytes for `prfMsgSf` and `hMsgSf`, fit those widths: the height is
+below `2 ^ 8` and the index below `2 ^ 64`. -/
+theorem shrincsSfLeafSelect_leaf_lt {treeShape treeDepth : UInt8}
+    {stateCtr leafIndex leafHeight : Nat}
+    (hshape : treeShape.toNat = fxmssShapeUnbalanced ∨ treeShape.toNat = fxmssShapeBalanced)
+    (hbal : treeShape.toNat = fxmssShapeBalanced → treeDepth.toNat ≤ bxmssMaxDepth)
+    (hctr : stateCtr < 2 ^ 64)
+    (h : shrincsSfLeafSelect [treeShape, treeDepth] (some stateCtr) =
+      some (leafIndex, leafHeight)) :
+    leafHeight < 2 ^ 8 ∧ leafIndex < 2 ^ 64 := by
+  obtain ⟨hh, -, -, -, -, hi⟩ := shrincsSfLeafSelect_eq_some hshape hbal hctr h
+  simp only [fxmssHeight] at hh
+  exact ⟨by omega, hi⟩
+
+/-- The result of signing depends on the tweaked hash and `H_grind` only at
+in-range addresses: with a counter (if any) below `2 ^ 64`, and with any oracles
+that agree with the scheme's tweaked hash and `H_grind` at every in-range
+address in their place, it returns the same result, for every secret key,
+message, context and randomizer. -/
 theorem shrincsSignWith_eq_shrincsSign {T : TweakOracle} {G : GrindOracle}
     (hT : TweakAgree T tweak) (hG : GrindAgree G hGrind) (message ctx shrincsSeckey : List UInt8)
     {stateCtr : Option Nat} (optRand : Option (List UInt8))
@@ -297,9 +328,9 @@ theorem shrincsSignWith_eq_shrincsSign {T : TweakOracle} {G : GrindOracle}
       shrincsSign message ctx shrincsSeckey stateCtr optRand := by
   rw [shrincsSignWith_congr hT hG _ _ _ _ hctr, shrincsSignWith_tweak]
 
-/-- In a balanced tree of depth 64 the counter `2 ^ 64` selects the leaf
-`(2 ^ 64, 191)`; its WOTS+C secret-derivation address is out of range and
-encodes as the one of leaf `(0, 191)`. -/
+/-- In a balanced structure of depth 64 the counter `2 ^ 64` selects the leaf
+`(2 ^ 64, 191)`; that leaf's chain-0 WOTS+C secret-derivation address is out
+of range and encodes as the one of leaf `(0, 191)`. -/
 theorem shrincsSfLeafSelect_counter_overflow :
     shrincsSfLeafSelect [1, 64] (some (2 ^ 64)) = some (2 ^ 64, 191) ∧
       ¬(Address.wotsCPrf 191 (2 ^ 64) true 64 0).InRange ∧
@@ -423,9 +454,9 @@ theorem shrincsVerifyWith_congr {T T' : TweakOracle} {G G' : GrindOracle}
     rw [slhDsaVerifyWith_congr hT,
       shrincsVerifyStatefulWith_congr hT hG _ _ _ _ _ _ (by simp only [fxmssHeight]; omega)]
 
-/-- Verification reads the tweaked hash and `H_grind` only at in-range
-addresses: with any oracles that agree with the scheme's tweaked hash and
-`H_grind` at every in-range address in their place, it returns the same
+/-- The result of verification depends on the tweaked hash and `H_grind` only at
+in-range addresses: with any oracles that agree with the scheme's tweaked hash
+and `H_grind` at every in-range address in their place, it returns the same
 answer, for every message, signature, context and public key. -/
 theorem shrincsVerifyWith_eq_shrincsVerify {T : TweakOracle} {G : GrindOracle}
     (hT : TweakAgree T tweak) (hG : GrindAgree G hGrind)
