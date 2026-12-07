@@ -17,7 +17,6 @@ import BtcLean.Crypto.Shrincs.ShrincsError
 
   Checked claims:
   - `wotsCSign_length`: a WOTS+C signature is 514 bytes.
-  - `wotsCChainIter_trans`: chain iteration composes.
   - `wotsCMapDigest_of_grind`: the verifier accepts the counter the signer
     found.
   - `wotsCPubkeyFromSig_wotsCSign`: when grinding succeeds, the public key
@@ -117,17 +116,6 @@ theorem wotsCSign_length {messageDigest skSeed pkSeed : List UInt8}
       rintro _ ⟨i, -, rfl⟩
       exact wotsCChainIter_length (prf_length ..) ..
 
-/-- Iterating a WOTS+C chain from `start` to `mid` and then from `mid` to `stop`
-ends where iterating it from `start` to `stop` does. -/
-theorem wotsCChainIter_trans (node : List UInt8) {start mid stop : Nat} (h₁ : start ≤ mid)
-    (h₂ : mid ≤ stop) (pkSeed : List UInt8) (nodeHeight nodeIndex chainIndex : Nat) :
-    wotsCChainIter (wotsCChainIter node start mid pkSeed nodeHeight nodeIndex chainIndex) mid stop
-        pkSeed nodeHeight nodeIndex chainIndex =
-      wotsCChainIter node start stop pkSeed nodeHeight nodeIndex chainIndex := by
-  unfold wotsCChainIter
-  rw [show stop - start = (mid - start) + (stop - mid) by omega, chainSteps_add,
-    show start + (mid - start) = mid by omega]
-
 /-- A counter found by grinding is below `2 ^ 16`, and the verifier's digest map
 accepts it with the same index set. -/
 theorem wotsCMapDigest_of_grind {pkSeed messageDigest : List UInt8} {nodeHeight nodeIndex : Nat}
@@ -201,6 +189,6 @@ theorem wotsCPubkeyFromSig_wotsCSign {messageDigest skSeed pkSeed : List UInt8}
     rw [List.mem_range] at hi
     rw [slice_append_right (by simp), slice_concat hlen (by simpa using hi)]
     simp only [List.getElem_map, List.getElem_range]
-    exact wotsCChainIter_trans _ (Nat.zero_le _) (wotsCMapDigest_getD_le hmap i) ..
+    exact chainSteps_trans _ _ (Nat.zero_le _) (wotsCMapDigest_getD_le hmap i)
 
 end BtcLean.Shrincs

@@ -102,8 +102,8 @@ Checked claims:
   builds is in range, and that `H_grind`'s 10-byte address prefix is
   distinct from the other hashes' inputs, are checked by inspection of the
   call sites, not proved.
-- `chainSteps_add` (`Chain`): iterating a chain from `start` to `mid` and on
-  to `stop` is iterating it from `start` to `stop`.
+- `chainSteps_add`, `chainSteps_trans` (`Chain`): iterating a chain from
+  `start` to `mid` and on to `stop` is iterating it from `start` to `stop`.
 - `wotsTwPubkeyFromSig_wotsTwSign` (`WotsTw`): the WOTS-TW public key
   recovered from a signature on any message is the keypair's public key.
 - `wotsCPubkeyFromSig_wotsCSign` (`WotsC`): when grinding succeeds, the

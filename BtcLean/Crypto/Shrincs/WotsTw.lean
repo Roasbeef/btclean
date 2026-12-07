@@ -24,7 +24,6 @@ import BtcLean.Crypto.Shrincs.Chain
   - `wotsTwSign_length`: a WOTS-TW signature is 560 bytes.
   - `wotsTwMessageToIndexes_getD_le`: every chain index is at most 15, so the
     reference's chain-iteration assertion holds at every call.
-  - `wotsTwChainIter_trans`: chain iteration composes.
   - `wotsTwPubkeyFromSig_wotsTwSign`: the public key recovered from a
     signature on a message is the keypair's public key.
 -/
@@ -115,17 +114,6 @@ theorem wotsTwMessageToIndexes_getD_le (message : List UInt8) (i : Nat) :
         (Nat.two_pow_pos wotsTwChainBits)
       omega
 
-/-- Iterating a WOTS-TW chain from `start` to `mid` and then from `mid` to `stop`
-ends where iterating it from `start` to `stop` does. -/
-theorem wotsTwChainIter_trans (node : List UInt8) {start mid stop : Nat} (h₁ : start ≤ mid)
-    (h₂ : mid ≤ stop) (pkSeed : List UInt8) (layer treeAddress keypairIndex chainIndex : Nat) :
-    wotsTwChainIter (wotsTwChainIter node start mid pkSeed layer treeAddress keypairIndex
-        chainIndex) mid stop pkSeed layer treeAddress keypairIndex chainIndex =
-      wotsTwChainIter node start stop pkSeed layer treeAddress keypairIndex chainIndex := by
-  unfold wotsTwChainIter
-  rw [show stop - start = (mid - start) + (stop - mid) by omega, chainSteps_add,
-    show start + (mid - start) = mid by omega]
-
 /-- The public key recovered from the WOTS-TW signature of any message is the
 keypair's public key. -/
 theorem wotsTwPubkeyFromSig_wotsTwSign (message skSeed pkSeed : List UInt8)
@@ -144,6 +132,6 @@ theorem wotsTwPubkeyFromSig_wotsTwSign (message skSeed pkSeed : List UInt8)
       rintro _ ⟨j, -, rfl⟩
       exact wotsTwChainIter_length (prf_length ..) ..) (by simpa using hi)]
   simp only [List.getElem_map, List.getElem_range]
-  exact wotsTwChainIter_trans _ (Nat.zero_le _) (wotsTwMessageToIndexes_getD_le _ _) ..
+  exact chainSteps_trans _ _ (Nat.zero_le _) (wotsTwMessageToIndexes_getD_le _ _)
 
 end BtcLean.Shrincs

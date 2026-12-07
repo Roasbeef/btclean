@@ -13,6 +13,9 @@ import BtcLean.Crypto.Shrincs.Bytes
   - `chainSteps_add`: running `m + n` steps is running `m` steps and then `n`
     more, so a chain iterated from `start` to `mid` and on to `stop` ends where
     one iterated from `start` to `stop` does.
+  - `chainSteps_trans`: iterating a chain from `start` to `mid` and on to
+    `stop` ends where iterating it from `start` to `stop` does; the WOTS-TW
+    and WOTS+C completeness proofs use it.
   - `chainSteps_length`: a chain of length-preserving steps preserves length.
 -/
 
@@ -37,6 +40,16 @@ theorem chainSteps_add (step : Nat → List UInt8 → List UInt8) (node : List U
     rw [show m + 1 + n = (m + n) + 1 by omega]
     simp only [chainSteps]
     rw [ih]; congr 1; omega
+
+/-- Iterating a chain from `start` to `mid` (`mid - start` steps) and then from
+`mid` to `stop` ends where iterating it from `start` to `stop` does, for
+`start ≤ mid ≤ stop`. -/
+theorem chainSteps_trans (step : Nat → List UInt8 → List UInt8) (node : List UInt8)
+    {start mid stop : Nat} (h₁ : start ≤ mid) (h₂ : mid ≤ stop) :
+    chainSteps step (chainSteps step node start (mid - start)) mid (stop - mid) =
+      chainSteps step node start (stop - start) := by
+  rw [show stop - start = (mid - start) + (stop - mid) by omega, chainSteps_add,
+    show start + (mid - start) = mid by omega]
 
 /-- When every step maps `k`-byte nodes to `k`-byte nodes, a chain started
 from a `k`-byte node ends at a `k`-byte node. -/
