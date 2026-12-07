@@ -18,11 +18,18 @@ import BtcLean.Crypto.Shrincs.Params
   - `Address.toBytes_length`: every address serializes to 22 bytes.
   - `Address.toBytes_injective`: on in-range addresses `toBytes` is
     injective.
+  - `Address.wotsCGrind_toBytes_take_ten`: the first 10 bytes of an
+    in-range `WotsCGrind` address's encoding, the part `H_grind` hashes,
+    determine the address, so the truncation loses nothing.
 
-  Two facts the domain separation of the tweaked hashes also needs are
-  checked by inspection, not proved: every address the scheme builds is in
-  range, and `H_grind`, which hashes only the first 10 bytes of its
-  address, cannot collide in input layout with the other hashes.
+  That every address the scheme builds is in range is proved in
+  `AddressRange/` (`shrincsKeygenWith_eq_shrincsKeygen`,
+  `shrincsSignWith_eq_shrincsSign`, `shrincsVerifyWith_eq_shrincsVerify`):
+  each top-level function reads its hashes only at in-range addresses, with
+  a counter below `2 ^ 64` when signing. One fact the domain separation of
+  the tweaked hashes also needs is checked by inspection, not proved:
+  `H_grind`, which hashes only the first 10 bytes of its address, cannot
+  collide in input layout with the other hashes.
 -/
 
 namespace BtcLean.Shrincs
@@ -187,6 +194,37 @@ theorem toBytes_injective {a b : Address} (ha : a.InRange) (hb : b.InRange)
   obtain ⟨k₁, k₂, k₃, k₄, k₅, k₆⟩ := fields_inRange hb
   obtain ⟨e₁, e₂, e₃, e₄, e₅, e₆⟩ := pack_injective h₁ h₂ h₃ h₄ h₅ h₆ k₁ k₂ k₃ k₄ k₅ k₆ h
   exact fields_injective ha hb (by simp [Prod.ext_iff, e₁, e₂, e₃, e₄, e₅, e₆])
+
+/-- The first 10 bytes of `pack` are the height, the index and the address
+type. -/
+theorem pack_take_ten (height index addressType word1 word2 word3 : Nat) :
+    (pack height index addressType word1 word2 word3).take 10 =
+      toBytesBE 1 height ++ toBytesBE 8 index ++ toBytesBE 1 addressType := by
+  have h : pack height index addressType word1 word2 word3 =
+      (toBytesBE 1 height ++ toBytesBE 8 index ++ toBytesBE 1 addressType) ++
+        (toBytesBE 4 word1 ++ toBytesBE 4 word2 ++ toBytesBE 4 word3) := by
+    simp only [pack, List.append_assoc]
+  rw [h, List.take_left' (by simp)]
+
+/-- The first 10 bytes of an in-range `WotsCGrind` address's encoding, the
+bytes `H_grind` hashes, determine it: an in-range address of any kind whose
+encoding starts with the same 10 bytes is that address. -/
+theorem wotsCGrind_toBytes_take_ten {height index : Nat} {b : Address}
+    (ha : (wotsCGrind height index).InRange) (hb : b.InRange)
+    (h : b.toBytes.take 10 = (wotsCGrind height index).toBytes.take 10) :
+    b = wotsCGrind height index := by
+  rw [toBytes_eq_pack, toBytes_eq_pack, pack_take_ten, pack_take_ten, List.append_assoc,
+    List.append_assoc] at h
+  obtain ⟨k₁, k₂, k₃, -, -, -⟩ := fields_inRange hb
+  obtain ⟨h₁, h₂, h₃, -, -, -⟩ := fields_inRange ha
+  obtain ⟨e₁, h⟩ := List.append_inj h (by simp)
+  obtain ⟨e₂, e₃⟩ := List.append_inj h (by simp)
+  have f₁ := toBytesBE_injective k₁ h₁ e₁
+  have f₂ := toBytesBE_injective k₂ h₂ e₂
+  have f₃ := toBytesBE_injective k₃ h₃ e₃
+  cases b <;> simp only [fields, slWotsTwHash, slWotsTwPrf, slWotsTwPk, slXmssTree, slForsTree,
+    slForsRoots, slForsPrf, sfWotsCHash, sfWotsCPk, sfWotsCGrind, sfFxmssTree, sfWotsCPrf]
+    at f₁ f₂ f₃ ⊢ <;> first | omega | simp [f₁, f₂]
 
 end Address
 
