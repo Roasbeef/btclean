@@ -1,0 +1,48 @@
+import BtcLean.Crypto.Shrincs.WotsTw
+import BtcLean.Crypto.Shrincs.AuthPath
+/-!
+  # XMSS trees of the hypertree
+
+  The reference's XMSS functions (SLH-DSA Algorithms 9 to 11): the
+  recursive node computation, signing (a WOTS-TW signature plus the
+  authentication path), and root recovery from a signature. `xmssNode`
+  recurses on the node height, so its termination is structural.
+-/
+
+namespace BtcLean.Shrincs
+
+/-- `xmss_node`: the node at `(nodeIndex, nodeHeight)` of the XMSS tree
+`(layer, treeAddress)`: the WOTS-TW public key of keypair `nodeIndex` at
+height 0, otherwise `H` of its two children under the node's `XmssTree`
+address. -/
+def xmssNode (skSeed : List UInt8) (nodeIndex nodeHeight : Nat) (pkSeed : List UInt8)
+    (layer treeAddress : Nat) : List UInt8 :=
+  match nodeHeight with
+  | 0 => wotsTwPubkeyGen skSeed pkSeed layer treeAddress nodeIndex
+  | childHeight + 1 =>
+    let lchildIndex := nodeIndex <<< 1
+    let lchild := xmssNode skSeed lchildIndex childHeight pkSeed layer treeAddress
+    let rchild := xmssNode skSeed (lchildIndex + 1) childHeight pkSeed layer treeAddress
+    hashH pkSeed (.xmssTree layer treeAddress (childHeight + 1) nodeIndex) (lchild ++ rchild)
+
+/-- `xmss_sign`: the WOTS-TW signature of keypair `keypairIndex` on a 16-byte
+message, followed by the sibling of the leaf's ancestor at each height
+`j < SPHX_XMSS_HEIGHT`. -/
+def xmssSign (message skSeed : List UInt8) (keypairIndex : Nat) (pkSeed : List UInt8)
+    (layer treeAddress : Nat) : List UInt8 :=
+  wotsTwSign message skSeed pkSeed layer treeAddress keypairIndex
+    ++ concat ((List.range sphxXmssHeight).map fun j =>
+      xmssNode skSeed ((keypairIndex >>> j) ^^^ 1) j pkSeed layer treeAddress)
+
+/-- `xmss_pubkey_from_sig`: the XMSS root a signature implies: the WOTS-TW
+public key recovered from the first `WOTS_TW_CHAINS_SIZE` bytes, climbed
+through the authentication path in the rest. -/
+def xmssPubkeyFromSig (keypairIndex : Nat) (signature message pkSeed : List UInt8)
+    (layer treeAddress : Nat) : List UInt8 :=
+  let wotsSig := slice signature 0 wotsTwChainsSize
+  let xmssAuth := slice signature wotsTwChainsSize sphxXmssSignatureSize
+  let node := wotsTwPubkeyFromSig wotsSig message pkSeed layer treeAddress keypairIndex
+  merkleAuthRoot pkSeed (fun h i => .xmssTree layer treeAddress h i) keypairIndex xmssAuth node
+    sphxXmssHeight
+
+end BtcLean.Shrincs

@@ -101,6 +101,23 @@ programs all commit to keys and scripts through these digests, so the
 independent spend rule needs its own definitions of them.
 [SHA-1](Sha1.lean) · [RIPEMD-160](Ripemd160.lean) · [HASH160](Hash160.lean) · [Vectors](../../Tests/ScriptHashes.lean)
 
+## HMAC-SHA256 and SHRINCS
+
+`HmacSha256.hmacSha256` is HMAC over the computable SHA-256, for keys of at
+most one 64-byte block, written as the SHRINCS reference writes it.
+`Shrincs/` transcribes the SHRINCS hash-based signature scheme from its
+Python reference; its [README](Shrincs/README.md) lists the modules, the
+checked claims and the places the transcription differs in structure.
+
+Checked claims:
+
+- `HmacSha256.hmacSha256_length`: an HMAC-SHA256 tag is 32 bytes.
+- RFC 4231 test cases 1 to 5 (`Tests/Shrincs.lean`), evaluated at build
+  time.
+
+Why it matters: SHRINCS is a candidate post-quantum signature scheme for
+Bitcoin Script, and its randomizers are HMAC-SHA256 outputs.
+
 ## `BtcLean.Secp256k1`
 
 The secp256k1 curve as a readable, executable specification: field

@@ -254,7 +254,9 @@ statement of what stands.
   Wycheproof vectors and proved to accept every signature the matching
   signing specification produces, and Bitcoin's merkle tree with proofs of
   exactly what a merkle root does and does not commit to, including the
-  defense against the CVE-2012-2459 duplication attack.
+  defense against the CVE-2012-2459 duplication attack. It also holds an
+  executable transcription of the SHRINCS hash-based signature scheme that
+  reproduces the reference implementation's test vectors.
 - [`Transaction/`](BtcLean/Transaction/README.md): Bitcoin transactions,
   including the degenerate empty object Core decodes plus ordinary legacy and
   SegWit forms, with verified serialization in both directions and proofs that

@@ -1,0 +1,98 @@
+# BtcLean/Crypto/Shrincs
+
+SHRINCS is a hash-based signature scheme proposed for Bitcoin: a stateful
+path (WOTS+C one-time keys in an FXMSS tree) whose signatures are small, and
+a stateless SLH-DSA path (FORS and a five-layer hypertree of XMSS trees) for
+when the signer's state is lost or used up. Each path's signature is bound to
+the other path's root.
+
+This directory transcribes the Python reference `impl/shrincs.py` of the
+SHRINCS BIP (`SHRINCS/shrincs-bip`, commit `d1c8fdc`) function for function.
+Byte strings are `List UInt8` and every integer is a `Nat`, since the
+reference states that every quantity is a mathematical integer. Each Lean
+function's doc-string names the Python function it transcribes; the names
+are the Python names in lowerCamelCase (`wots_tw_pubkey_gen` is
+`wotsTwPubkeyGen`), except `F` and `H`, which are `hashF` and `hashH`.
+
+| Module | Reference functions |
+| --- | --- |
+| `Bytes` | `ceildiv`, `replicate`, `zeros`, `concat`, `xor`, slicing, `int.to_bytes`, `int.from_bytes` |
+| `Params` | parameters, derived constants, shape and address-type constants |
+| `Base2b` | `base_2b` |
+| `Address` | `Address` and its twelve subclasses, `pack`, `to_bytes` |
+| `ShrincsError` | `InvalidFxmssStructure`, `WotsCGrindExhausted` |
+| `Hash` | `T_sl`, `T_sf`, `T_k`, `F`, `H`, `H_grind`, `PRF`, `H_msg_sl`, `H_msg_sf`, `PRF_msg_sl`, `PRF_msg_sf` |
+| `Chain` | the chain loop of `wots_tw_chain_iter` and `wots_c_chain_iter` |
+| `AuthPath` | the authentication-path loop of the three `*_pubkey_from_sig` tree functions |
+| `WotsTw`, `WotsC` | the WOTS-TW and WOTS+C functions |
+| `Xmss`, `Hypertree`, `Fxmss`, `Fors`, `SlhDsa` | the tree and SLH-DSA functions |
+| `Scheme` | `shrincs_keygen`, `shrincs_pubkey_from_seckey`, `shrincs_sf_leaf_select`, `shrincs_sign`, `shrincs_verify` |
+
+`hmac_sha256` is `BtcLean/Crypto/HmacSha256.lean`.
+
+Where the transcription differs in structure from the reference:
+
+- The three Merkle authentication-path loops (XMSS, FORS, FXMSS) are one
+  function, `merkleAuthRoot`, parameterized by the parent address. The two
+  WOTS chain loops share `chainSteps`. `slh_dsa_sign`, `slh_dsa_verify` and
+  the stateful path build `0x00 ‖ len(ctx) ‖ ctx` with `contextPrefix`.
+- Python `for` loops with mutable state are recursions on the count left
+  (`base2bLoop`, `chainSteps`, `hypertreeSignLoop`, `hypertreeVerifyLoop`) or
+  folds over `List.range`. The tree functions recurse on the node height, so
+  every recursion is structural.
+- The stateful branch of `shrincs_verify` is its own function,
+  `shrincsVerifyStateful`, and the leaf-index width is `leafIndexSize`.
+- Each tweaked hash takes any `Address`, where the reference's type
+  annotation names the subclasses it is called with.
+
+How the reference's assertions and exceptions are modelled:
+
+- `shrincsVerify` is total and returns `false` on every malformed input. On
+  a context longer than 255 bytes it returns `false`; the reference raises
+  `OverflowError` there. Every other input gets the reference's answer.
+- Every assertion reachable from `shrincs_verify` is implied by the checks
+  before it: the chain-iteration bounds hold because chain indexes are
+  four-bit digits, and `fxmss_pubkey_from_sig`'s length and index-range
+  assertions follow from `shrincs_verify`'s length and index checks. They
+  are not modelled.
+- Signer-side assertions (`fxmss_sign`'s leaf position,
+  `shrincs_sf_leaf_select`'s structure check) are preconditions their
+  callers establish, and are not modelled.
+- `int.to_bytes` keeps the low bytes where Python would raise; no call site
+  passes a value that does not fit, given the documented input ranges
+  (counters and indexes below `2 ^ 64`, contexts of at most 255 bytes).
+- A structure argument or secret-key structure field that is not exactly
+  two bytes gives `InvalidFxmssStructure` where the reference raises
+  `ValueError` on unpacking.
+- `fxmss_node` at height 0 returns the leaf, where the reference would
+  recurse forever on a non-leaf; no call reaches that case.
+
+Checked claims:
+
+- `toBytesBE_length`, `fromBytesBE_toBytesBE`, `toBytesBE_injective`
+  (`Bytes`): the big-endian encoder has the requested width and decodes back
+  to its input modulo `256 ^ width`.
+- `wotsTwChainCount_eq`, `wotsCChainCount_eq`, `wotsCConstantSum_eq`,
+  `shrincsSlSignatureSize_eq`, `shrincsSfSignatureSizeMin_eq`,
+  `shrincsSfSignatureSizeMax_eq` and the other `_eq` theorems (`Params`):
+  the derived constants have the values the BIP states: 35 WOTS-TW chains,
+  32 WOTS+C chains summing to 240, 5,777-byte stateless signatures and 548
+  to 4,619-byte stateful ones.
+- `bxmssMaxDepth_le_fxmssIndexBits`, `shrincsSfSignatureSizeMax_lt`: the
+  reference's two module-level assertions hold.
+- `hashF_length`, `hashH_length`, `hMsgSl_length` and the other `_length`
+  theorems (`Hash`): each tweaked hash and PRF returns 16 bytes and each
+  message hash 32.
+- Vectors (`Tests/ShrincsVectors.lean`, `lake test`): Lean verification
+  accepts every signature of btcd's `signatures_valid.csv` (4) and
+  `reference_extra.csv` (20) and rejects eleven altered copies of each, and
+  Lean signing reproduces every stateful signature byte for byte. With
+  `BTCLEAN_FULL_SHRINCS=1`, Lean key generation reproduces all 6 rows of
+  `keygen.csv` and Lean signing every stateless signature.
+  `BTCLEAN_SHRINCS_BIP_VECTORS` runs the same checks on the official vectors
+  regenerated at the BIP commit and checked against its fingerprints.
+
+Why it matters: SHRINCS is a candidate for post-quantum signatures in
+Bitcoin Script. An executable transcription that reproduces the reference's
+vectors is the specification later proofs are stated over, and a second,
+independent implementation to compare others against.

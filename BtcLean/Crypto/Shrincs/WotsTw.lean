@@ -1,0 +1,75 @@
+import BtcLean.Crypto.Shrincs.Hash
+import BtcLean.Crypto.Shrincs.Base2b
+import BtcLean.Crypto.Shrincs.Chain
+/-!
+  # WOTS-TW, the stateless one-time signature
+
+  The reference's WOTS-TW functions (SLH-DSA Algorithms 5 to 8): the chain
+  iteration, the checksummed message map, public-key generation, signing,
+  and public-key recovery from a signature.
+
+  The reference asserts `start <= stop <= 2**WOTS_TW_CHAIN_BITS - 1` in
+  `wots_tw_chain_iter`. Every call passes `stop = 15` or a chain index from
+  `wots_tw_message_to_indexes`, and every such index is below `16` (each
+  message digit is four bits and each checksum digit is reduced modulo
+  `16`), so the assertion holds at every call and is not modelled.
+
+  The reference fills `checksum_indexes[WOTS_TW_CHAIN_COUNT2 - 1 - i]` with
+  the `i`-th least significant four-bit digit of the checksum; here position
+  `p` is computed directly as the digit `WOTS_TW_CHAIN_COUNT2 - 1 - p`, the
+  same list. `wots_tw_message_to_indexes_alt`, the reference's alternative
+  FIPS 205 formulation, is not transcribed.
+-/
+
+namespace BtcLean.Shrincs
+
+/-- `wots_tw_chain_iter`: iterate the WOTS-TW chain `chainIndex` of the keypair
+`keypairIndex` in the XMSS tree `(layer, treeAddress)` from position `start`
+to `stop`, each step `F` under the `WotsTwHash` address of that step. -/
+def wotsTwChainIter (node : List UInt8) (start stop : Nat) (pkSeed : List UInt8)
+    (layer treeAddress keypairIndex chainIndex : Nat) : List UInt8 :=
+  chainSteps (fun j node =>
+    hashF pkSeed (.wotsTwHash layer treeAddress keypairIndex chainIndex j) node)
+    node start (stop - start)
+
+/-- `wots_tw_message_to_indexes`: the 32 four-bit digits of a 16-byte message
+followed by the 3 four-bit digits, most significant first, of the checksum
+`WOTS_TW_CHECKSUM_MAX - sum(digits)`. -/
+def wotsTwMessageToIndexes (message : List UInt8) : List Nat :=
+  let msgIndexes := base2b message wotsTwChainBits wotsTwChainCount1
+  let checksum := wotsTwChecksumMax - msgIndexes.sum
+  let checksumIndexes := (List.range wotsTwChainCount2).map fun p =>
+    (checksum >>> (wotsTwChainBits * (wotsTwChainCount2 - 1 - p))) % 2 ^ wotsTwChainBits
+  msgIndexes ++ checksumIndexes
+
+/-- `wots_tw_pubkey_gen`: the WOTS-TW public key of keypair `keypairIndex` in
+the XMSS tree `(layer, treeAddress)`: every chain iterated from its secret
+start to position 15, compressed with `T_sl`. -/
+def wotsTwPubkeyGen (skSeed pkSeed : List UInt8) (layer treeAddress keypairIndex : Nat) :
+    List UInt8 :=
+  let wotsPk := (List.range wotsTwChainCount).map fun i =>
+    let sk := prf pkSeed skSeed (.wotsTwPrf layer treeAddress keypairIndex i)
+    wotsTwChainIter sk 0 (2 ^ wotsTwChainBits - 1) pkSeed layer treeAddress keypairIndex i
+  tSl pkSeed (.wotsTwPk layer treeAddress keypairIndex) (concat wotsPk)
+
+/-- `wots_tw_sign`: the WOTS-TW signature of a 16-byte message: chain `i`
+iterated from its secret start to the message's `i`-th index. -/
+def wotsTwSign (message skSeed pkSeed : List UInt8) (layer treeAddress keypairIndex : Nat) :
+    List UInt8 :=
+  let indexes := wotsTwMessageToIndexes message
+  concat <| (List.range wotsTwChainCount).map fun i =>
+    let sk := prf pkSeed skSeed (.wotsTwPrf layer treeAddress keypairIndex i)
+    wotsTwChainIter sk 0 (indexes.getD i 0) pkSeed layer treeAddress keypairIndex i
+
+/-- `wots_tw_pubkey_from_sig`: the WOTS-TW public key a signature implies:
+the `i`-th 16-byte block iterated from the message's `i`-th index to
+position 15, compressed with `T_sl`. -/
+def wotsTwPubkeyFromSig (signature message pkSeed : List UInt8)
+    (layer treeAddress keypairIndex : Nat) : List UInt8 :=
+  let indexes := wotsTwMessageToIndexes message
+  let wotsPk := (List.range wotsTwChainCount).map fun i =>
+    wotsTwChainIter (slice signature (i * 16) ((i + 1) * 16)) (indexes.getD i 0)
+      (2 ^ wotsTwChainBits - 1) pkSeed layer treeAddress keypairIndex i
+  tSl pkSeed (.wotsTwPk layer treeAddress keypairIndex) (concat wotsPk)
+
+end BtcLean.Shrincs
