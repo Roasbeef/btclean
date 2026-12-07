@@ -69,13 +69,15 @@ lean_lib GoProof where
   srcDir := "Verification/Btcd"
   roots := #[`BtcdGoose, `Unix, `Proof, `Audit, `EndToEnd, `TxscriptGoose,
     `TxscriptGooseProof, `TxscriptAsBool, `TxscriptScriptNum, `TxscriptStack, `GoAudit,
-    `ScriptAudit, `Txscript, `BlockchainGoose, `Blockchain]
-  -- Every module under `Verification/Btcd/Txscript/` and `Verification/Btcd/Blockchain/` is
+    `ScriptAudit, `Txscript, `BlockchainGoose, `Blockchain, `ShrincsGoose, `Shrincs]
+  -- Every module under `Verification/Btcd/Txscript/`, `Verification/Btcd/Blockchain/` and
+  -- `Verification/Btcd/Shrincs/` is
   -- part of the library, so a new proof file needs no registration here.
   globs := #[.one `BtcdGoose, .one `Unix, .one `Proof, .one `Audit, .one `EndToEnd,
     .andSubmodules `TxscriptGoose, .one `TxscriptGooseProof, .one `TxscriptAsBool,
     .one `TxscriptScriptNum, .one `TxscriptStack, .one `GoAudit, .one `ScriptAudit,
-    .submodules `Txscript, .andSubmodules `BlockchainGoose, .submodules `Blockchain]
+    .submodules `Txscript, .andSubmodules `BlockchainGoose, .submodules `Blockchain,
+    .andSubmodules `ShrincsGoose, .submodules `Shrincs]
 
 lean_exe tests where
   root := `TestsMain

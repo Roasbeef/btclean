@@ -1,0 +1,8 @@
+# Goose declarations dropped from the SHRINCS snapshot at fb1633bf72b1aa63337054b5d981214f05a3a090
+# Each names a package without a Lean model here, or a dropped declaration.
+github_com.btcsuite.btcd.shrincs: prfMsgSL.impl (needs crypto.hmac)
+github_com.btcsuite.btcd.shrincs: prfMsgSF.impl (needs crypto.hmac)
+github_com.btcsuite.btcd.shrincs: info' (needs crypto.hmac)
+github_com.btcsuite.btcd.shrincs: initialize' (needs crypto.hmac)
+github_com.btcsuite.btcd.shrincs: Assumptions (needs crypto.hmac)
+github_com.btcsuite.btcd.shrincs: attribute [instance] Assumptions.address_instance (needs Assumptions)

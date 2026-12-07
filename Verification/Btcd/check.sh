@@ -11,6 +11,10 @@ if [ -n "${2:-}" ]; then
     python3 "$proof/generate_txscript.py" "$perennial" "$2"
     python3 "$proof/generate_blockchain.py" "$perennial" "$2"
 fi
+# With a checkout of the btcd branch `shrincs`, also regenerate the SHRINCS snapshot.
+if [ -n "${3:-}" ]; then
+    python3 "$proof/generate_shrincs.py" "$perennial" "$3"
+fi
 (cd "$root" && lake build BtcLean.Impl.Btcd.Refinement)
 cd "$perennial"
 lake build Perennial.Proof.time.Time__sec Perennial.Spec.time.Unix Perennial.Golang.Theory.IfJoin
