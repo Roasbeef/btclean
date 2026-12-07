@@ -97,9 +97,11 @@ Checked claims:
 - `base2b_length`, `base2b_lt` (`Base2b`): `base_2b` returns `out_len`
   digits, each below `2 ^ b`.
 - `Address.toBytes_length`, `Address.toBytes_injective` (`Address`): every
-  address is 22 bytes, and distinct in-range addresses (of the same kind or
-  of different kinds) have distinct bytes, which is the domain separation the
-  tweaked hashes rely on.
+  address is 22 bytes, and `toBytes` is injective on in-range addresses (of
+  the same kind or of different kinds). That every address the scheme
+  builds is in range, and that `H_grind`'s 10-byte address prefix is
+  distinct from the other hashes' inputs, are checked by inspection of the
+  call sites, not proved.
 - `chainSteps_add` (`Chain`): iterating a chain from `start` to `mid` and on
   to `stop` is iterating it from `start` to `stop`.
 - `wotsTwPubkeyFromSig_wotsTwSign` (`WotsTw`): the WOTS-TW public key

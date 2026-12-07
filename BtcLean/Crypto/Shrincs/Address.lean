@@ -17,8 +17,12 @@ import BtcLean.Crypto.Shrincs.Params
   Checked claims:
   - `Address.toBytes_length`: every address serializes to 22 bytes.
   - `Address.toBytes_injective`: on in-range addresses `toBytes` is
-    injective, so the tweaked hashes are domain-separated between address
-    kinds and between distinct addresses of one kind.
+    injective.
+
+  Two facts the domain separation of the tweaked hashes also needs are
+  checked by inspection, not proved: every address the scheme builds is in
+  range, and `H_grind`, which hashes only the first 10 bytes of its
+  address, cannot collide in input layout with the other hashes.
 -/
 
 namespace BtcLean.Shrincs
