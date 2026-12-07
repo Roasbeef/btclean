@@ -5,6 +5,7 @@ import Shrincs.Hasher
 import Shrincs.WotsCMap
 import Shrincs.WotsChain
 import Shrincs.WotsPubKey
+import Shrincs.Hypertree
 import Lean
 
 /-!
@@ -101,7 +102,12 @@ run_cmd do
       ``Perennial.ShrincsGo.wpWotsTWCompress,
       ``Perennial.ShrincsGo.wpWotsCCompress,
       ``Perennial.ShrincsGo.wpWotsTWPubKeyFromSig,
-      ``Perennial.ShrincsGo.wpWotsCPubKeyFromSig] do
+      ``Perennial.ShrincsGo.wpWotsCPubKeyFromSig,
+      ``Perennial.ShrincsGo.merkleAuthRoot_succ,
+      ``Perennial.ShrincsGo.merkleAuthRoot_length,
+      ``Perennial.ShrincsGo.bit_u32,
+      ``Perennial.ShrincsGo.wpXmssRootFromSig,
+      ``Perennial.ShrincsGo.wpHypertreeRoot] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

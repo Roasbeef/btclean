@@ -222,6 +222,27 @@ Checked claims:
 
 Why it matters: XMSS and FXMSS root recovery start from these keys.
 
+## XMSS and the hypertree
+
+[Xmss.lean](Xmss.lean): `xmssRootFromSig` recovers the WOTS-TW key from the
+first 560 bytes of a 704-byte layer signature and climbs the nine-level
+authentication path in the rest with `h2`, putting the sibling on the left
+when bit `k` of the keypair index is set.
+[Hypertree.lean](Hypertree.lean): `hypertreeRoot` does this for each of the
+five layers, carrying the root up and moving to the parent tree with
+`leaf = uint32(tree & 511)` and `tree >>= 9`.
+
+Checked claims:
+- `wpXmssRootFromSig`: the result is the spec's `xmssPubkeyFromSig`.
+- `wpHypertreeRoot`: for a 3520-byte signature, the result is the spec's
+  `hypertreeVerifyLoop s pkSeed 0 5 msg tree leaf`, the root
+  `hypertreeVerify` compares with the public key's.
+- `merkleAuthRoot_succ`, `merkleAuthRoot_length`, `bit_u32`: one level of
+  the climb, its node length, and Go's `(x >> k) & 1 == 1` on a `uint32`.
+
+These take the same `SliceU32Semantics` and `SliceToNodeContract`
+hypotheses as the WOTS key recovery.
+
 ## Not proved yet
 
 `newHasher` (which needs a matching `MarshalBinary` contract), the
