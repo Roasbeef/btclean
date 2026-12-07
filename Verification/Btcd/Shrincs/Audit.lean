@@ -6,6 +6,7 @@ import Shrincs.WotsCMap
 import Shrincs.WotsChain
 import Shrincs.WotsPubKey
 import Shrincs.Hypertree
+import Shrincs.Fxmss
 import Lean
 
 /-!
@@ -107,7 +108,10 @@ run_cmd do
       ``Perennial.ShrincsGo.merkleAuthRoot_length,
       ``Perennial.ShrincsGo.bit_u32,
       ``Perennial.ShrincsGo.wpXmssRootFromSig,
-      ``Perennial.ShrincsGo.wpHypertreeRoot] do
+      ``Perennial.ShrincsGo.wpHypertreeRoot,
+      ``Perennial.ShrincsGo.shiftRight_u64,
+      ``Perennial.ShrincsGo.bit0_u64,
+      ``Perennial.ShrincsGo.wpFxmssRootFromSig] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

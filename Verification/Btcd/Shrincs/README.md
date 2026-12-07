@@ -243,6 +243,25 @@ Checked claims:
 These take the same `SliceU32Semantics` and `SliceToNodeContract`
 hypotheses as the WOTS key recovery.
 
+## FXMSS
+
+[Fxmss.lean](Fxmss.lean): `fxmssRootFromSig(index, height, sig, &digest)`
+recovers the WOTS+C key from the first 514 bytes and climbs `255 - height`
+levels with a `uint8` counter. Two pieces of Go arithmetic could part from
+the spec here, and neither does: `height + level + 1` stays below 256 because
+`level < 255 - height`, and `index >> level` is zero for `level ≥ 64` in Go
+just as the natural-number shift of a 64-bit index is in the spec.
+
+Checked claims:
+- `wpFxmssRootFromSig`: for a signature of `514 + 16 * (255 - height)`
+  bytes, Go returns `(root, true)` when `fxmssPubkeyFromSig` is `some root`
+  and `(node{}, false)` when it is `none`.
+- `shiftRight_u64`, `bit0_u64`: Go's `uint64` shift is the spec's for every
+  shift count, and `x & 1 == 0` says `x` is even.
+
+The length precondition is the caller's: `verifyStateful` checks it before
+the call, as the spec's `shrincsVerify` does.
+
 ## Not proved yet
 
 `newHasher` (which needs a matching `MarshalBinary` contract), the

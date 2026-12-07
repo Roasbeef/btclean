@@ -213,7 +213,8 @@ theorem wpXmssRootFromSig (marshaled : List w8 → List w8 → Prop)
           (BtcLean.Shrincs.Address.xmssTree layer.toNat tree.toNat (r.toNat + 1)
             (keypair.toNat >>> (r.toNat + 1)))
           (BtcLean.Shrincs.slice A (16 * r.toNat) (16 * r.toNat + 16) ++ root r.toNat) =
-          root (r.toNat + 1) by rw [hroot]; dsimp only; rw [hstep, if_pos hbc]]
+          root (r.toNat + 1) by
+            rw [hroot]; dsimp only; rw [hstep]; simp only [hbc, ↓reduceIte, hparent]]
       ihave H3 := hsplit.2 $$ [A1 A2 A3]
       · iframe
       wp_for_post
@@ -233,7 +234,8 @@ theorem wpXmssRootFromSig (marshaled : List w8 → List w8 → Prop)
           (BtcLean.Shrincs.Address.xmssTree layer.toNat tree.toNat (r.toNat + 1)
             (keypair.toNat >>> (r.toNat + 1)))
           (root r.toNat ++ BtcLean.Shrincs.slice A (16 * r.toNat) (16 * r.toNat + 16)) =
-          root (r.toNat + 1) by rw [hroot]; dsimp only; rw [hstep, if_neg hbc]]
+          root (r.toNat + 1) by
+            rw [hroot]; dsimp only; rw [hstep]; simp only [hbc, ↓reduceIte, hparent]]
       ihave H3 := hsplit.2 $$ [A1 A2 A3]
       · iframe
       wp_for_post
