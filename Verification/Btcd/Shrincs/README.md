@@ -1,0 +1,76 @@
+# Proving btcd's SHRINCS package against the Lean spec
+
+btcd PR 2707 adds `shrincs`, a Go implementation of the SHRINCS hash-based
+signature scheme (Roasbeef/btcd branch `shrincs`, commit
+`fb1633bf72b1aa63337054b5d981214f05a3a090`). The Lean spec is
+[`BtcLean/Crypto/Shrincs`](../../../BtcLean/Crypto/Shrincs). This directory
+proves, with Goose and Perennial, that pieces of the Go package compute what
+the spec computes, bottom-up toward `Verify`.
+
+## Snapshot
+
+[`generate_shrincs.py`](../generate_shrincs.py) translates the package at the
+pinned commit with the pinned Goose (Perennial
+`4b18a8f4bb14e57a2eec31007f881afa45711f2e`, Go 1.26.11, `-tags purego`) and
+writes [`ShrincsGoose/`](../ShrincsGoose). Without `--write` it regenerates
+into a temporary directory and compares; `check.sh <perennial> <btcd>` runs
+it alongside the other replays. Goose translates every declaration of the
+package. The generator drops the declarations that need `crypto/hmac`, which
+has no translation here: `prfMsgSL`, `prfMsgSF`, the package initialiser and
+the package `Assumptions` class ([`Dropped.txt`](../ShrincsGoose/Dropped.txt)).
+None of them is on the verification path.
+
+## Assumptions
+
+Every theorem takes one hypothesis `K : ShrincsCode`
+([Code.lean](Code.lean)). Its fields say which code runs, not what it
+computes: each package function the proofs call unfolds to Goose's
+translation of its body (`FuncUnfold`), the package types satisfy their
+snapshot `TypeAssumptions`, and the package variable `binary.BigEndian` has
+a non-null address. They replace the dropped package `Assumptions` class.
+No theorem here rests on a hypothesis about hashing yet.
+
+[Audit.lean](Audit.lean) checks that every theorem below depends only on
+`propext`, `Classical.choice` and `Quot.sound`.
+
+## Big-endian encoding
+
+[StdBigEndian.lean](StdBigEndian.lean) proves `binary.BigEndian`'s value
+methods from Perennial's translation of `encoding/binary`, in the style of
+the Script proofs' `LittleEndian` file, and states them with the spec's
+`toBytesBE` and `fromBytesBE`. [Std.lean](Std.lean) cuts a window `a[lo:hi]`
+out of an array points-to, as the slice Go's `a[lo:hi]` builds.
+
+Checked claims:
+- `wpPutUint16`, `wpPutUint32`, `wpPutUint64`: each overwrites the first 2,
+  4 or 8 bytes of a slice with `toBytesBE` of the value.
+- `wpUint16`, `wpUint64`: each returns `fromBytesBE` of the first bytes.
+- `wpPutUint16At`, `wpPutUint32At`, `wpPutUint64At`: the same writes into a
+  window of a byte array, stated on the array.
+- `array_window`: an array splits into a window slice and a wand that puts
+  new window contents back.
+
+## Addresses
+
+[Address.lean](Address.lean): for every Go input, each address constructor
+returns the 22 bytes of `Address.toBytes` of the matching spec `Address`.
+The only hypothesis is `ShrincsCode`.
+
+Checked claims:
+- `wpNewAddress`: `newAddress(h, i, t, w1, w2, w3)` returns
+  `Address.pack h i t w1 w2 w3`.
+- `wpWotsTWHashAddr`, `wpWotsTWPRFAddr`, `wpWotsTWPKAddr`, `wpXmssTreeAddr`,
+  `wpForsTreeAddr`, `wpForsRootsAddr`, `wpForsPRFAddr`, `wpWotsCHashAddr`,
+  `wpWotsCPRFAddr`, `wpWotsCPKAddr`, `wpWotsCGrindAddr`, `wpFxmssTreeAddr`:
+  each returns `Address.toBytes` of its `Address` constructor.
+
+Why it matters: every tweakable hash in SHRINCS is keyed by an address, so
+the hash proofs above this layer reduce to the spec's `Address.toBytes`
+without re-deriving the byte layout.
+
+## Not proved yet
+
+The tweakable hashes, the message hashes, the WOTS-TW, WOTS+C, XMSS, FXMSS,
+FORS and hypertree root computations, `digestMessage`, `verifyStateless`,
+`verifyStateful` and `Verify` have no triples yet; nor do signing and key
+generation.

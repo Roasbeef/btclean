@@ -1,0 +1,65 @@
+import Shrincs.StdBigEndian
+
+/-!
+  # The code assumptions of the SHRINCS proofs
+
+  Goose's package-level `Assumptions` class for `shrincs` is dropped from the
+  snapshot (`ShrincsGoose/Dropped.txt`), because it bundles
+  `crypto/hmac`'s assumptions, which have no translation here. The proofs
+  therefore take the facts they use as the fields of `ShrincsCode`: each
+  `FuncUnfold` says a package function call runs Goose's translation of its
+  Go body, and each `TypeAssumptions` field is the snapshot's own class for a
+  type. None of these is about what the code computes; they say which code
+  runs. `bigEndian_nonnull` says the package variable `binary.BigEndian` has
+  an address, from which `bigEndian_global` gives its points-to.
+-/
+
+namespace Perennial
+namespace ShrincsGo
+open github_com.btcsuite.btcd.shrincs
+
+/-- **The code assumptions of the SHRINCS proofs**: the package functions the
+proofs call are Goose's translations of their Go bodies, the package types
+satisfy their snapshot `TypeAssumptions`, and `binary.BigEndian` has an
+address. -/
+structure ShrincsCode [GooseExts] [GoGlobalContext] [GoLocalContext]
+    [GoSemanticsFunctions] : Prop where
+  /-- The `address` type's facts. -/
+  address_type : address.TypeAssumptions
+  /-- The `node` type's facts. -/
+  node_type : node.TypeAssumptions
+  /-- `binary.bigEndian`'s facts and value-method bodies. -/
+  bigEndian_type : encoding.binary.bigEndian.TypeAssumptions
+  /-- The package variable `binary.BigEndian` has a non-null address. -/
+  bigEndian_nonnull : globalAddr encoding.binary.BigEndian ≠ null
+  /-- `newAddress` unfolds to its body. -/
+  newAddress_unfold : FuncUnfold newAddress [] newAddress.impl
+  /-- `wotsTWHashAddr` unfolds to its body. -/
+  wotsTWHashAddr_unfold : FuncUnfold wotsTWHashAddr [] wotsTWHashAddr.impl
+  /-- `wotsTWPRFAddr` unfolds to its body. -/
+  wotsTWPRFAddr_unfold : FuncUnfold wotsTWPRFAddr [] wotsTWPRFAddr.impl
+  /-- `wotsTWPKAddr` unfolds to its body. -/
+  wotsTWPKAddr_unfold : FuncUnfold wotsTWPKAddr [] wotsTWPKAddr.impl
+  /-- `xmssTreeAddr` unfolds to its body. -/
+  xmssTreeAddr_unfold : FuncUnfold xmssTreeAddr [] xmssTreeAddr.impl
+  /-- `forsTreeAddr` unfolds to its body. -/
+  forsTreeAddr_unfold : FuncUnfold forsTreeAddr [] forsTreeAddr.impl
+  /-- `forsRootsAddr` unfolds to its body. -/
+  forsRootsAddr_unfold : FuncUnfold forsRootsAddr [] forsRootsAddr.impl
+  /-- `forsPRFAddr` unfolds to its body. -/
+  forsPRFAddr_unfold : FuncUnfold forsPRFAddr [] forsPRFAddr.impl
+  /-- `wotsCHashAddr` unfolds to its body. -/
+  wotsCHashAddr_unfold : FuncUnfold wotsCHashAddr [] wotsCHashAddr.impl
+  /-- `wotsCPRFAddr` unfolds to its body. -/
+  wotsCPRFAddr_unfold : FuncUnfold wotsCPRFAddr [] wotsCPRFAddr.impl
+  /-- `wotsCPKAddr` unfolds to its body. -/
+  wotsCPKAddr_unfold : FuncUnfold wotsCPKAddr [] wotsCPKAddr.impl
+  /-- `wotsCGrindAddr` unfolds to its body. -/
+  wotsCGrindAddr_unfold : FuncUnfold wotsCGrindAddr [] wotsCGrindAddr.impl
+  /-- `fxmssTreeAddr` unfolds to its body. -/
+  fxmssTreeAddr_unfold : FuncUnfold fxmssTreeAddr [] fxmssTreeAddr.impl
+  /-- `base2b` unfolds to its body. -/
+  base2b_unfold : FuncUnfold base2b [] base2b.impl
+
+end ShrincsGo
+end Perennial
