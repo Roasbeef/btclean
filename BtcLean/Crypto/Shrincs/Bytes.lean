@@ -20,6 +20,8 @@ import Mathlib.Tactic.Ring
   - `fromBytesBE_toBytesBE`: decoding `toBytesBE len n` gives `n % 256 ^ len`.
   - `toBytesBE_injective`: `toBytesBE len` is injective below `256 ^ len`.
   - `slice_length`: a slice of a long enough string has the requested length.
+  - `slice_concat`: slicing the `i`-th block of a join of equal-length
+    strings gives the `i`-th string.
 -/
 
 namespace BtcLean.Shrincs
@@ -95,4 +97,61 @@ theorem slice_length {x : List UInt8} {a b : Nat} (h : b ≤ x.length) :
   simp only [slice, List.length_take, List.length_drop]
   omega
 
+/-- Joining strings that all have `n` bytes gives `n` bytes per string. -/
+theorem concat_length_of_forall {L : List (List UInt8)} {n : Nat}
+    (h : ∀ y ∈ L, y.length = n) : (concat L).length = L.length * n := by
+  induction L with
+  | nil => simp [concat]
+  | cons a L ih =>
+    simp only [concat, List.flatten_cons, List.length_append, List.length_cons] at *
+    rw [h a (by simp), ih (fun y hy => h y (by simp [hy]))]
+    ring
+
+/-- Slicing past a prefix of length `k` is slicing the rest at offsets
+reduced by `k`. -/
+theorem slice_append_right {a b : List UInt8} {k i j : Nat} (h : a.length = k) :
+    slice (a ++ b) (k + i) (k + j) = slice b i j := by
+  simp only [slice, ← List.drop_drop, List.drop_left' h]
+  congr 1
+  omega
+
+/-- A slice that ends within the first string of an append is a slice of
+that string. -/
+theorem slice_append_left {a b : List UInt8} {i j : Nat} (h : j ≤ a.length) :
+    slice (a ++ b) i j = slice a i j := by
+  simp only [slice]
+  by_cases hi : i ≤ a.length
+  · rw [List.drop_append_of_le_length hi, List.take_append_of_le_length (by simp; omega)]
+  · rw [show j - i = 0 by omega]
+    simp
+
+/-- Slicing a whole string from 0 to its length gives the string. -/
+theorem slice_zero_length (a : List UInt8) : slice a 0 a.length = a := by simp [slice]
+
+/-- A slice `[c:d]` of a slice `[a:b]`, with `d ≤ b - a`, is the slice
+`[a + c : a + d]` of the original. -/
+theorem slice_slice (x : List UInt8) {a b c d : Nat} (h : d ≤ b - a) :
+    slice (slice x a b) c d = slice x (a + c) (a + d) := by
+  simp only [slice, List.drop_take, List.take_take, List.drop_drop]
+  congr 1
+  omega
+
+/-- Joining strings of `n` bytes and slicing `[i * n : (i + 1) * n]` gives the
+`i`-th string. -/
+theorem slice_concat {L : List (List UInt8)} {n i : Nat}
+    (h : ∀ y ∈ L, y.length = n) (hi : i < L.length) :
+    slice (concat L) (i * n) ((i + 1) * n) = L[i] := by
+  induction L generalizing i with
+  | nil => simp at hi
+  | cons a L ih =>
+    have ha : a.length = n := h a (by simp)
+    cases i with
+    | zero =>
+      simp [slice, concat, ← ha]
+    | succ i =>
+      have := ih (fun y hy => h y (by simp [hy])) (by simpa using hi)
+      simp only [concat, List.flatten_cons] at this ⊢
+      rw [show (i + 1) * n = n + i * n by ring, show (i + 1 + 1) * n = n + (i + 1) * n by ring,
+        slice_append_right ha]
+      simpa using this
 end BtcLean.Shrincs

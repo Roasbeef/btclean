@@ -83,6 +83,19 @@ Checked claims:
 - `hashF_length`, `hashH_length`, `hMsgSl_length` and the other `_length`
   theorems (`Hash`): each tweaked hash and PRF returns 16 bytes and each
   message hash 32.
+- `wotsTwSign_length`, `wotsCSign_length`, `xmssSign_length`,
+  `hypertreeSign_length`, `forsSign_length`, `slhDsaSign_length`,
+  `fxmssSign_length`, `shrincsKeygen_length`: each signature has the size
+  the reference's types state (560, 514, 704, 3,520, 2,240 and 5,776 bytes,
+  and 514 plus 16 per level for FXMSS), and keys are 82 and 48 bytes.
+- `base2b_length`, `base2b_lt` (`Base2b`): `base_2b` returns `out_len`
+  digits, each below `2 ^ b`.
+- `Address.toBytes_length`, `Address.toBytes_injective` (`Address`): every
+  address is 22 bytes, and distinct in-range addresses (of the same kind or
+  of different kinds) have distinct bytes, which is the domain separation the
+  tweaked hashes rely on.
+- `chainSteps_add` (`Chain`): iterating a chain from `start` to `mid` and on
+  to `stop` is iterating it from `start` to `stop`.
 - Vectors (`Tests/ShrincsVectors.lean`, `lake test`): Lean verification
   accepts every signature of btcd's `signatures_valid.csv` (4) and
   `reference_extra.csv` (20) and rejects eleven altered copies of each, and

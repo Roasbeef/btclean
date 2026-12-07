@@ -23,6 +23,10 @@ import BtcLean.Crypto.Shrincs.AuthPath
   returns `false` before the call unless both hold (it checks the FXMSS
   part's length and the index bound), so those assertions are not modelled
   either.
+
+  Checked claims:
+  - `fxmssSign_length`: an FXMSS signature has 514 bytes plus 16 per level
+    of the leaf's depth.
 -/
 
 namespace BtcLean.Shrincs
@@ -70,5 +74,31 @@ def fxmssPubkeyFromSig (leafIndex leafHeight : Nat) (signature messageDigest pkS
   | some node =>
     some (merkleAuthRoot pkSeed (fun h i => .fxmssTree (leafHeight + h) i) leafIndex xmssAuth
       node leafDepth)
+
+/-- Every FXMSS node is 16 bytes. -/
+theorem fxmssNode_length (skSeed : List UInt8) (nodeIndex nodeHeight : Nat)
+    (pkSeed : List UInt8) (treeBalanced : Bool) (treeDepth : Nat) :
+    (fxmssNode skSeed nodeIndex nodeHeight pkSeed treeBalanced treeDepth).length = 16 := by
+  cases nodeHeight with
+  | zero => simp [fxmssNode, wotsCPubkeyGen]
+  | succ h => unfold fxmssNode; split <;> simp [wotsCPubkeyGen]
+
+/-- An FXMSS signature, when signing succeeds, is
+`2 + WOTS_C_CHAINS_SIZE + 16 * (FXMSS_HEIGHT - leafHeight)` bytes. -/
+theorem fxmssSign_length {messageDigest skSeed : List UInt8} {leafIndex leafHeight : Nat}
+    {pkSeed : List UInt8} {treeBalanced : Bool} {treeDepth : Nat} {sig : List UInt8}
+    (h : fxmssSign messageDigest skSeed leafIndex leafHeight pkSeed treeBalanced treeDepth =
+      .ok sig) : sig.length = 2 + wotsCChainsSize + 16 * (fxmssHeight - leafHeight) := by
+  unfold fxmssSign at h
+  cases hw : wotsCSign messageDigest skSeed pkSeed leafHeight leafIndex treeBalanced treeDepth with
+  | error e => simp [hw] at h
+  | ok w =>
+    simp only [hw] at h
+    cases h
+    rw [List.length_append, wotsCSign_length hw, concat_length_of_forall (n := 16)]
+    · simp; ring
+    · simp only [List.mem_map, List.mem_range]
+      rintro _ ⟨i, -, rfl⟩
+      exact fxmssNode_length ..
 
 end BtcLean.Shrincs

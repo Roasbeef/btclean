@@ -12,6 +12,9 @@ import BtcLean.Crypto.Shrincs.Fors
   raises in `len(ctx).to_bytes(1)`, and here the length byte is reduced
   modulo 256. `shrincsVerify` rejects a longer context before calling
   `slhDsaVerify`, so verification never reaches that case.
+
+  Checked claims:
+  - `slhDsaSign_length`: an SLH-DSA signature is 5,776 bytes.
 -/
 
 namespace BtcLean.Shrincs
@@ -61,5 +64,11 @@ def slhDsaVerify (message signature ctx pkSeed slRoot : List UInt8) : Bool :=
       slhDsaDigestMessage r pkSeed slRoot contextualizedMsg
     let forsPubkey := forsPubkeyFromSig forsSignature forsDigest pkSeed 0 treeIndex leafIndex
     hypertreeVerify forsPubkey hypertreeSignature pkSeed treeIndex leafIndex slRoot
+
+/-- An SLH-DSA signature is `SPHX_SIGNATURE_SIZE` (5,776) bytes. -/
+theorem slhDsaSign_length (message ctx skSeed skPrf pkSeed slRoot : List UInt8)
+    (optRand : Option (List UInt8)) :
+    (slhDsaSign message ctx skSeed skPrf pkSeed slRoot optRand).length = sphxSignatureSize := by
+  simp [slhDsaSign, forsSign_length, hypertreeSign_length, sphxSignatureSize]; omega
 
 end BtcLean.Shrincs

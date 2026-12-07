@@ -13,6 +13,9 @@ import BtcLean.Crypto.Shrincs.AuthPath
   The reference appends each preimage and sibling to the signature in turn;
   here the signature is the concatenation of the same blocks in the same
   order.
+
+  Checked claims:
+  - `forsSign_length`: a FORS signature is 2,240 bytes.
 -/
 
 namespace BtcLean.Shrincs
@@ -68,5 +71,26 @@ def forsPubkeyFromSig (signature messageDigest pkSeed : List UInt8)
     merkleAuthRoot pkSeed (fun h j => .forsTree layer treeAddress keypairIndex h j) treeIndex
       auth node sphxForsHeight
   tK pkSeed (.forsRoots layer treeAddress keypairIndex) (concat roots)
+
+/-- Every FORS node is 16 bytes. -/
+theorem forsNode_length (skSeed : List UInt8) (nodeIndex nodeHeight : Nat) (pkSeed : List UInt8)
+    (layer treeAddress keypairIndex : Nat) :
+    (forsNode skSeed nodeIndex nodeHeight pkSeed layer treeAddress keypairIndex).length = 16 := by
+  cases nodeHeight <;> simp [forsNode]
+
+/-- A FORS signature is `FORS_SIGNATURE_SIZE` (2,240) bytes. -/
+theorem forsSign_length (messageDigest skSeed pkSeed : List UInt8)
+    (layer treeAddress keypairIndex : Nat) :
+    (forsSign messageDigest skSeed pkSeed layer treeAddress keypairIndex).length =
+      forsSignatureSize := by
+  rw [forsSign, concat_length_of_forall (n := 16 * (sphxForsHeight + 1))]
+  · simp [forsSignatureSize]; ring
+  · simp only [List.mem_map, List.mem_range]
+    rintro _ ⟨i, -, rfl⟩
+    rw [List.length_append, forsSkGen, prf_length, concat_length_of_forall (n := 16)]
+    · simp; ring
+    · simp only [List.mem_map, List.mem_range]
+      rintro _ ⟨j, -, rfl⟩
+      exact forsNode_length ..
 
 end BtcLean.Shrincs

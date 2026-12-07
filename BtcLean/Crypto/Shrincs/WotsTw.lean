@@ -19,6 +19,9 @@ import BtcLean.Crypto.Shrincs.Chain
   `p` is computed directly as the digit `WOTS_TW_CHAIN_COUNT2 - 1 - p`, the
   same list. `wots_tw_message_to_indexes_alt`, the reference's alternative
   FIPS 205 formulation, is not transcribed.
+
+  Checked claims:
+  - `wotsTwSign_length`: a WOTS-TW signature is 560 bytes.
 -/
 
 namespace BtcLean.Shrincs
@@ -71,5 +74,23 @@ def wotsTwPubkeyFromSig (signature message pkSeed : List UInt8)
     wotsTwChainIter (slice signature (i * 16) ((i + 1) * 16)) (indexes.getD i 0)
       (2 ^ wotsTwChainBits - 1) pkSeed layer treeAddress keypairIndex i
   tSl pkSeed (.wotsTwPk layer treeAddress keypairIndex) (concat wotsPk)
+
+/-- A WOTS-TW chain started from a 16-byte node ends at a 16-byte node. -/
+theorem wotsTwChainIter_length {node : List UInt8} (h : node.length = 16) (start stop : Nat)
+    (pkSeed : List UInt8) (layer treeAddress keypairIndex chainIndex : Nat) :
+    (wotsTwChainIter node start stop pkSeed layer treeAddress keypairIndex chainIndex).length
+      = 16 :=
+  chainSteps_length _ (fun _ _ _ => hashF_length ..) node h _ _
+
+/-- A WOTS-TW signature is `WOTS_TW_CHAINS_SIZE` (560) bytes. -/
+theorem wotsTwSign_length (message skSeed pkSeed : List UInt8)
+    (layer treeAddress keypairIndex : Nat) :
+    (wotsTwSign message skSeed pkSeed layer treeAddress keypairIndex).length =
+      wotsTwChainsSize := by
+  rw [wotsTwSign, concat_length_of_forall (n := 16)]
+  · simp [wotsTwChainsSize]
+  · simp only [List.mem_map, List.mem_range]
+    rintro _ ⟨i, -, rfl⟩
+    exact wotsTwChainIter_length (prf_length ..) ..
 
 end BtcLean.Shrincs

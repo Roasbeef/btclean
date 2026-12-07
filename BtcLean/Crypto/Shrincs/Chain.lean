@@ -8,6 +8,12 @@ import BtcLean.Crypto.Shrincs.Bytes
   applies `step start`, `step (start + 1)`, ..., `step (start + count - 1)`
   in that order. Python's `range(start, stop)` is empty when `stop ≤ start`,
   which is `count = stop - start` with truncated subtraction.
+
+  Checked claims:
+  - `chainSteps_add`: running `m + n` steps is running `m` steps and then `n`
+    more, so a chain iterated from `start` to `mid` and on to `stop` ends where
+    one iterated from `start` to `stop` does.
+  - `chainSteps_length`: a chain of length-preserving steps preserves length.
 -/
 
 namespace BtcLean.Shrincs
@@ -18,5 +24,28 @@ def chainSteps (step : Nat → List UInt8 → List UInt8) : (node : List UInt8) 
     (start count : Nat) → List UInt8
   | node, _, 0 => node
   | node, start, count + 1 => chainSteps step (step start node) (start + 1) count
+
+/-- Running `m + n` chain steps from `start` is running `m` steps and then
+`n` more from `start + m`. -/
+theorem chainSteps_add (step : Nat → List UInt8 → List UInt8) (node : List UInt8)
+    (start m n : Nat) :
+    chainSteps step node start (m + n) =
+      chainSteps step (chainSteps step node start m) (start + m) n := by
+  induction m generalizing node start with
+  | zero => simp [chainSteps]
+  | succ m ih =>
+    rw [show m + 1 + n = (m + n) + 1 by omega]
+    simp only [chainSteps]
+    rw [ih]; congr 1; omega
+
+/-- When every step maps `k`-byte nodes to `k`-byte nodes, a chain started
+from a `k`-byte node ends at a `k`-byte node. -/
+theorem chainSteps_length (step : Nat → List UInt8 → List UInt8) {k : Nat}
+    (hstep : ∀ j node, node.length = k → (step j node).length = k) (node : List UInt8)
+    (hnode : node.length = k) (start count : Nat) :
+    (chainSteps step node start count).length = k := by
+  induction count generalizing node start with
+  | zero => simpa [chainSteps]
+  | succ c ih => exact ih _ (hstep _ _ hnode) _
 
 end BtcLean.Shrincs

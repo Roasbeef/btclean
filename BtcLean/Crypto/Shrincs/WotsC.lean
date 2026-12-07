@@ -14,6 +14,9 @@ import BtcLean.Crypto.Shrincs.ShrincsError
   The assertion `start <= stop <= 2**WOTS_C_CHAIN_BITS - 1` of
   `wots_c_chain_iter` holds at every call for the same reason as for
   WOTS-TW: `stop` is 15 or a four-bit digit. It is not modelled.
+
+  Checked claims:
+  - `wotsCSign_length`: a WOTS+C signature is 514 bytes.
 -/
 
 namespace BtcLean.Shrincs
@@ -84,5 +87,29 @@ def wotsCPubkeyFromSig (signature messageDigest pkSeed : List UInt8)
       wotsCChainIter (slice signature (2 + i * 16) (2 + (i + 1) * 16)) (indexes.getD i 0)
         (2 ^ wotsCChainBits - 1) pkSeed nodeHeight nodeIndex i
     some (tSf pkSeed (.wotsCPk nodeHeight nodeIndex) (concat wotsPk))
+
+/-- A WOTS+C chain started from a 16-byte node ends at a 16-byte node. -/
+theorem wotsCChainIter_length {node : List UInt8} (h : node.length = 16) (start stop : Nat)
+    (pkSeed : List UInt8) (nodeHeight nodeIndex chainIndex : Nat) :
+    (wotsCChainIter node start stop pkSeed nodeHeight nodeIndex chainIndex).length = 16 :=
+  chainSteps_length _ (fun _ _ _ => hashF_length ..) node h _ _
+
+/-- A WOTS+C signature, when signing succeeds, is `2 + WOTS_C_CHAINS_SIZE`
+(514) bytes. -/
+theorem wotsCSign_length {messageDigest skSeed pkSeed : List UInt8}
+    {nodeHeight nodeIndex : Nat} {treeBalanced : Bool} {treeDepth : Nat} {sig : List UInt8}
+    (h : wotsCSign messageDigest skSeed pkSeed nodeHeight nodeIndex treeBalanced treeDepth =
+      .ok sig) : sig.length = 2 + wotsCChainsSize := by
+  unfold wotsCSign at h
+  cases hg : wotsCGrindToConstantSum pkSeed messageDigest nodeHeight nodeIndex with
+  | error e => simp [hg] at h
+  | ok r =>
+    simp only [hg] at h
+    cases h
+    rw [List.length_append, toBytesBE_length, concat_length_of_forall (n := 16)]
+    · simp [wotsCChainsSize]
+    · simp only [List.mem_map, List.mem_range]
+      rintro _ ⟨i, -, rfl⟩
+      exact wotsCChainIter_length (prf_length ..) ..
 
 end BtcLean.Shrincs

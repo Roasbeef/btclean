@@ -7,6 +7,9 @@ import BtcLean.Crypto.Shrincs.Xmss
   message, tree index and leaf index from one layer to the next; here the
   loop is a recursion on the number of layers left, with the layer number
   `j` counting up, and the carried values as arguments.
+
+  Checked claims:
+  - `hypertreeSign_length`: a hypertree signature is 3,520 bytes.
 -/
 
 namespace BtcLean.Shrincs
@@ -46,5 +49,19 @@ def hypertreeVerifyLoop (signature pkSeed : List UInt8) (j : Nat) :
 def hypertreeVerify (message signature pkSeed : List UInt8) (treeIndex leafIndex : Nat)
     (slRoot : List UInt8) : Bool :=
   hypertreeVerifyLoop signature pkSeed 0 sphxLayerCount message treeIndex leafIndex == slRoot
+
+/-- The layer loop produces 704 bytes per remaining layer. -/
+theorem hypertreeSignLoop_length (skSeed pkSeed : List UInt8) (j remaining : Nat)
+    (message : List UInt8) (treeIndex leafIndex : Nat) :
+    (hypertreeSignLoop skSeed pkSeed j remaining message treeIndex leafIndex).length =
+      remaining * sphxXmssSignatureSize := by
+  induction remaining generalizing j message treeIndex leafIndex with
+  | zero => simp [hypertreeSignLoop]
+  | succ n ih => simp only [hypertreeSignLoop, List.length_append, xmssSign_length, ih]; ring
+
+/-- A hypertree signature is `HYPERTREE_SIGNATURE_SIZE` (3,520) bytes. -/
+theorem hypertreeSign_length (message skSeed pkSeed : List UInt8) (treeIndex leafIndex : Nat) :
+    (hypertreeSign message skSeed pkSeed treeIndex leafIndex).length = hypertreeSignatureSize := by
+  simp [hypertreeSign, hypertreeSignLoop_length, hypertreeSignatureSize]
 
 end BtcLean.Shrincs

@@ -7,6 +7,9 @@ import BtcLean.Crypto.Shrincs.AuthPath
   recursive node computation, signing (a WOTS-TW signature plus the
   authentication path), and root recovery from a signature. `xmssNode`
   recurses on the node height, so its termination is structural.
+
+  Checked claims:
+  - `xmssSign_length`: an XMSS signature is 704 bytes.
 -/
 
 namespace BtcLean.Shrincs
@@ -44,5 +47,22 @@ def xmssPubkeyFromSig (keypairIndex : Nat) (signature message pkSeed : List UInt
   let node := wotsTwPubkeyFromSig wotsSig message pkSeed layer treeAddress keypairIndex
   merkleAuthRoot pkSeed (fun h i => .xmssTree layer treeAddress h i) keypairIndex xmssAuth node
     sphxXmssHeight
+
+/-- Every XMSS node is 16 bytes. -/
+theorem xmssNode_length (skSeed : List UInt8) (nodeIndex nodeHeight : Nat) (pkSeed : List UInt8)
+    (layer treeAddress : Nat) :
+    (xmssNode skSeed nodeIndex nodeHeight pkSeed layer treeAddress).length = 16 := by
+  cases nodeHeight <;> simp [xmssNode, wotsTwPubkeyGen]
+
+/-- An XMSS signature is `SPHX_XMSS_SIGNATURE_SIZE` (704) bytes. -/
+theorem xmssSign_length (message skSeed : List UInt8) (keypairIndex : Nat) (pkSeed : List UInt8)
+    (layer treeAddress : Nat) :
+    (xmssSign message skSeed keypairIndex pkSeed layer treeAddress).length =
+      sphxXmssSignatureSize := by
+  rw [xmssSign, List.length_append, wotsTwSign_length, concat_length_of_forall (n := 16)]
+  · simp [sphxXmssSignatureSize]; ring
+  · simp only [List.mem_map, List.mem_range]
+    rintro _ ⟨i, -, rfl⟩
+    exact xmssNode_length ..
 
 end BtcLean.Shrincs

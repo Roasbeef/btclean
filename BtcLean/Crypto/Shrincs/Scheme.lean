@@ -33,6 +33,9 @@ import BtcLean.Crypto.Shrincs.Fxmss
     `InvalidFxmssStructure`.
   - `shrincs_sf_leaf_select` asserts that the structure is valid; its only
     caller has checked that. Here an invalid structure selects no leaf.
+
+  Checked claims:
+  - `shrincsKeygen_length`: keys are 82 and 48 bytes.
 -/
 
 namespace BtcLean.Shrincs
@@ -168,5 +171,24 @@ def shrincsVerify (message signature ctx shrincsPubkey : List UInt8) : Bool :=
         slhDsaVerify (sfRoot ++ message) rest ctx pkSeed slRoot
       else
         shrincsVerifyStateful message signature ctx pkSeed slRoot sfRoot indicator.toNat
+
+/-- From a 48-byte seed, a successful key generation gives an 82-byte secret
+key and a 48-byte public key. -/
+theorem shrincsKeygen_length {seed sfStructure seckey pubkey : List UInt8}
+    (hseed : seed.length = 48) (h : shrincsKeygen seed sfStructure = .ok (seckey, pubkey)) :
+    seckey.length = 82 ∧ pubkey.length = 48 := by
+  unfold shrincsKeygen at h
+  match sfStructure, h with
+  | [treeShape, treeDepth], h =>
+    simp only at h
+    split at h
+    · cases h
+    · split at h
+      · cases h
+      · cases h
+        simp only [List.length_append, slice_length (show 16 ≤ seed.length by omega),
+          slice_length (show 32 ≤ seed.length by omega),
+          slice_length (show 48 ≤ seed.length by omega), xmssNode_length, fxmssNode_length]
+        simp
 
 end BtcLean.Shrincs
