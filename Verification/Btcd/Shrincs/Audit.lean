@@ -1,6 +1,7 @@
 import Shrincs.Address
 import Shrincs.Base2b
 import Shrincs.WotsIndexes
+import Shrincs.Hasher
 import Lean
 
 /-!
@@ -59,7 +60,9 @@ run_cmd do
       ``Perennial.ShrincsGo.tail_set,
       ``Perennial.ShrincsGo.tail_get,
       ``Perennial.ShrincsGo.digit4,
-      ``Perennial.ShrincsGo.wpWotsTWIndexes] do
+      ``Perennial.ShrincsGo.wpWotsTWIndexes,
+      ``Perennial.ShrincsGo.wpSumIntoArray,
+      ``Perennial.ShrincsGo.wpFinish] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

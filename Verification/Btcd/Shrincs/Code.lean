@@ -62,6 +62,10 @@ structure ShrincsCode [GooseExts] [GoGlobalContext] [GoLocalContext]
   base2b_unfold : FuncUnfold base2b [] base2b.impl
   /-- `wotsTWIndexes` unfolds to its body. -/
   wotsTWIndexes_unfold : FuncUnfold wotsTWIndexes [] wotsTWIndexes.impl
+  /-- The `hasher` type's facts and method bodies. -/
+  hasher_type : hasher.TypeAssumptions
+  /-- The `encoding.BinaryUnmarshaler` interface type's facts. -/
+  binaryUnmarshaler_type : encoding.BinaryUnmarshaler.TypeAssumptions
 
 end ShrincsGo
 end Perennial

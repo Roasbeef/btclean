@@ -22,13 +22,17 @@ None of them is on the verification path.
 
 ## Assumptions
 
-Every theorem takes one hypothesis `K : ShrincsCode`
+Every theorem takes the hypothesis `K : ShrincsCode`
 ([Code.lean](Code.lean)). Its fields say which code runs, not what it
 computes: each package function the proofs call unfolds to Goose's
 translation of its body (`FuncUnfold`), the package types satisfy their
 snapshot `TypeAssumptions`, and the package variable `binary.BigEndian` has
 a non-null address. They replace the dropped package `Assumptions` class.
-No theorem here rests on a hypothesis about hashing yet.
+The theorems through the WOTS-TW indexes rest on nothing else. The hasher
+theorems below also take the Script proofs' SHA-256 hypotheses
+(`Sha256Code`, `GenericSha256Executed`, `RecordApprovedSpec`; see
+[the Script crypto README](../Txscript/Crypto/README.md)) and
+`UnmarshalContract`, a contract on `(*sha256.Digest).UnmarshalBinary`.
 
 [Audit.lean](Audit.lean) checks that every theorem below depends only on
 `propext`, `Classical.choice` and `Quot.sound`.
@@ -106,9 +110,30 @@ Why it matters: the WOTS-TW chain positions a verifier walks to are exactly
 these indexes, so the WOTS-TW public-key recovery reads them through this
 triple.
 
+## The hasher's `finish`
+
+[Hasher.lean](Hasher.lean): `(*hasher).finish(size)` restores the saved
+SHA-256 state, absorbs `buf[:size]` and returns the first 16 bytes of the
+digest. `Write` and `Sum` are the Script proofs' proved SHA-256 triples, so
+the result is BtcLean's `Sha256.sha256`. The restore step is not proved: it
+rests on `UnmarshalContract`, which says that unmarshaling bytes `ms` with
+`marshaled pre ms`, for an abstract relation `marshaled`, returns `nil` and
+leaves a digest that has absorbed `pre`.
+
+Checked claims:
+- `wpFinish`: `finish(size)`, for `0 ≤ size ≤ 582`, returns the first 16
+  bytes of `SHA-256(pre ++ buf[:size])`, leaves the digest having absorbed
+  `pre ++ buf[:size]` and changes no field of the hasher but `sum`.
+- `wpSumIntoArray`: `h.Sum(a[:0])` writes the 32-byte digest into `a`.
+
+Why it matters: `tweak`, `f`, `h2`, `prf` and `hGrind` all fill `buf` and
+call `finish`, so each of their triples reduces to this one.
+
 ## Not proved yet
 
-The tweakable hashes, the message hashes, WOTS+C's `mapDigest`, the WOTS-TW, WOTS+C, XMSS, FXMSS,
+The tweakable hashes above `finish` (`tweak`, `f`, `h2`, `prf`,
+`hGrind`), `newHasher` (which needs a matching `MarshalBinary` contract), the
+message hashes, WOTS+C's `mapDigest`, the WOTS-TW, WOTS+C, XMSS, FXMSS,
 FORS and hypertree root computations, `digestMessage`, `verifyStateless`,
 `verifyStateful` and `Verify` have no triples yet; nor do signing and key
 generation.
