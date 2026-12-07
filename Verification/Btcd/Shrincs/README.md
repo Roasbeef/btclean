@@ -262,6 +262,20 @@ Checked claims:
 The length precondition is the caller's: `verifyStateful` checks it before
 the call, as the spec's `shrincsVerify` does.
 
+## FORS
+
+[Fors.lean](Fors.lean): `forsPubKeyFromSig` splits the digest into ten
+13-bit leaf indexes with `base2b`, and for each tree hashes the revealed
+preimage with `f`, climbs thirteen levels with `h2`, and copies the root
+into a 160-byte buffer that `tweak` compresses. The `uint32` leaf index
+`i << 13 + idx[i]` stays below `2 ^ 17`, so it does not wrap.
+
+Checked claims:
+- `wpForsPubKeyFromSig`: for a 2240-byte signature and any digest slice,
+  the result is the spec's `forsPubkeyFromSig`.
+- `forsPubkeyFromSig_eq`, `slice_slice_spec`: the spec's key as `T_k` of
+  the per-tree roots, and nested slices.
+
 ## Not proved yet
 
 `newHasher` (which needs a matching `MarshalBinary` contract), the
