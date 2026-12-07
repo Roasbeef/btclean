@@ -60,6 +60,8 @@ structure ShrincsCode [GooseExts] [GoGlobalContext] [GoLocalContext]
   fxmssTreeAddr_unfold : FuncUnfold fxmssTreeAddr [] fxmssTreeAddr.impl
   /-- `base2b` unfolds to its body. -/
   base2b_unfold : FuncUnfold base2b [] base2b.impl
+  /-- `wotsTWIndexes` unfolds to its body. -/
+  wotsTWIndexes_unfold : FuncUnfold wotsTWIndexes [] wotsTWIndexes.impl
 
 end ShrincsGo
 end Perennial

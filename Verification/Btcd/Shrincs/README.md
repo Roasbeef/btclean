@@ -88,9 +88,27 @@ Why it matters: `base2b` maps a message digest to WOTS-TW chain indexes and
 to FORS leaf indexes, so every signature check above it reads its digits
 through this triple.
 
+## WOTS-TW message indexes
+
+[WotsIndexes.lean](WotsIndexes.lean): `wotsTWIndexes(msg)` returns the
+spec's `wotsTwMessageToIndexes` of the 16-byte message: 32 four-bit digits
+from `base2b`, then the three four-bit digits of the checksum
+`480 - sum`. The proof shows the Go checksum's 32-bit subtraction never
+wraps, because each digit is below 16.
+
+Checked claims:
+- `wpWotsTWIndexes`: the returned 35-word array is
+  `wotsTwMessageToIndexes msg`, each index as a 32-bit word, and the message
+  array is given back.
+- `checksum_step`: one step of the checksum loop does not wrap.
+
+Why it matters: the WOTS-TW chain positions a verifier walks to are exactly
+these indexes, so the WOTS-TW public-key recovery reads them through this
+triple.
+
 ## Not proved yet
 
-The tweakable hashes, the message hashes, the WOTS-TW, WOTS+C, XMSS, FXMSS,
+The tweakable hashes, the message hashes, WOTS+C's `mapDigest`, the WOTS-TW, WOTS+C, XMSS, FXMSS,
 FORS and hypertree root computations, `digestMessage`, `verifyStateless`,
 `verifyStateful` and `Verify` have no triples yet; nor do signing and key
 generation.
