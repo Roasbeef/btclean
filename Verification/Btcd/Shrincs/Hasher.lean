@@ -2,7 +2,7 @@ import Shrincs.WotsIndexes
 import Txscript.Sighash.Writer
 
 /-!
-  # The SHRINCS hasher: `finish`, `tweak`, `f` and `prf`
+  # The SHRINCS hasher: `finish`, `tweak`, `f`, `h2` and `prf`
 
   Every tweakable hash and PRF of the Go package goes through
   `(*hasher).finish`: it restores the SHA-256 state saved after the padded
@@ -28,8 +28,11 @@ import Txscript.Sighash.Writer
     `SHA-256(pre ++ buf[:size])`, assuming `UnmarshalContract`.
   - `wpTweak`: `tweak(adrs, m)` returns the first 16 bytes of
     `SHA-256(pre ++ adrs ++ m)` for a message of at most 560 bytes.
-  - `wpF`, `wpPrf`: with `pre = pk_seed ++ 0^48`, `f` and `prf` return the
-    spec's `hashF` and `prf` of the address and node they are given.
+  - `wpF`, `wpH2`, `wpPrf`: with `pre = pk_seed ++ 0^48`, `f`, `h2` and
+    `prf` return the spec's `hashF`, `hashH` and `prf` of the address and
+    nodes they are given.
+  - `wpCopyArrayInto`: copying a whole byte array into a window of another
+    overwrites exactly that window.
 -/
 
 namespace Perennial
@@ -124,6 +127,51 @@ theorem wpSumIntoArray (KS : Sha256Code) (E : GenericSha256Executed)
   have hd2 : List.drop 32 al = [] := List.drop_of_length_le (by omega)
   simp only [hd, hd2, List.take_zero, List.nil_append, List.append_nil]
   ihave Ha := Hww $$ %_ %h32 Hwin
+  iapply HΦ
+  iframe
+
+/-- Copying a whole `k`-byte array `s` into the window `l[lo:]` of an
+`n`-byte array, with `lo + k ≤ n`, overwrites bytes `lo` to `lo + k` of `l` with
+`s`'s bytes and gives `s` back. -/
+theorem wpCopyArrayInto (l : Loc) (n lo : Nat) (B : List w8) (s : Loc) (k : Nat) (S : List w8)
+    (ds : DFrac) (hB : B.length = n) (hS : S.length = k) (hfit : lo + k ≤ n) (hn : n < 2 ^ 63) :
+    {{ (l ↦ (array.mk (n : Int) B : GoArray w8 n) ∗
+        s ↦{ds} (array.mk (k : Int) S : GoArray w8 k) : IProp GF) }}
+      (App (App (Val #(functions go.copy [go.byte.SliceType]))
+        (Val #(slice.mk (arrayIndexRef w8 (sint.Z (W64 (lo : Int))) l)
+          (W64 (n : Int) - W64 (lo : Int)) (W64 (n : Int) - W64 (lo : Int)))))
+        (Val #(slice.mk (arrayIndexRef w8 (sint.Z (W64 0)) s)
+          (W64 (k : Int) - W64 0) (W64 (k : Int) - W64 0))))
+    {{ (r : w64), RET #r; l ↦ (array.mk (n : Int) (B.take lo ++ S ++ B.drop (lo + k)) :
+          GoArray w8 n) ∗ s ↦{ds} (array.mk (k : Int) S : GoArray w8 k) }} := by
+  iintro %Φ ⟨Hl, Hs⟩ HΦ
+  have wl := array_window (V := w8) (GF := GF) l n lo n B (DFrac.own 1) (by omega) le_rfl hn
+  have ws := array_window (V := w8) (GF := GF) s k 0 k S ds (by omega) le_rfl (by omega)
+  have hlo : sint.Z (W64 (lo : Int)) = (lo : Int) := by
+    have : (lo : Int) < 2 ^ 63 := by omega
+    word
+  rw [hlo, show sint.Z (W64 0) = ((0 : Nat) : Int) from rfl,
+    show (W64 0 : w64) = W64 ((0 : Nat) : Int) from rfl]
+  icases wl $$ Hl with ⟨Hls, Hlw⟩
+  icases ws $$ Hs with ⟨Hss, Hsw⟩
+  wp_apply wp_slice_copy (V := w8) _ _ _ _ _ $$ [Hls Hss] as %r ⟨%Hr, Hls, Hss⟩
+  · iframe
+  have h1 : ((B.drop lo).take (n - lo)).length = n - lo := by simp; omega
+  have h2 : (S.drop 0).take (k - 0) = S := by simp [List.take_of_length_le, hS]
+  rw [h2] at Hr ⊢
+  have h3 : List.take ((B.drop lo).take (n - lo)).length S ++
+      List.drop S.length ((B.drop lo).take (n - lo)) = S ++ B.drop (lo + k) := by
+    rw [h1, List.take_of_length_le (by omega), hS, List.drop_take, List.drop_drop,
+      List.take_of_length_le (by simp; omega)]
+  rw [h3]
+  ihave Hl := Hlw $$ %_ %(by simp [hS]; omega) Hls
+  ihave Hs := Hsw $$ %_ %(by simp [hS]) Hss
+  rw [show List.take 0 S ++ S ++ List.drop k S = S by
+    rw [List.drop_of_length_le (by omega)]; simp]
+  have h4 : List.take lo B ++ (S ++ List.drop (lo + k) B) ++ List.drop n B =
+      List.take lo B ++ S ++ List.drop (lo + k) B := by
+    rw [show List.drop n B = [] from List.drop_of_length_le (by omega)]; simp
+  rw [h4]
   iapply HΦ
   iframe
 
@@ -428,6 +476,94 @@ theorem wpPrf (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Executed)
       BtcLean.Shrincs.prf pkSeed m1 adr from rfl]
   iapply HΦ
   iframe
+
+/-- **`h2` is the spec's `H`.** With `t.h` a SHA-256 digest, `t.midstate` the
+marshaled state of a digest that has absorbed `pkSeed ++ 0^48`, and
+`UnmarshalContract`, `t.h2(adrs, left, right)` for an address array holding
+`adr.toBytes` and nodes holding the 16 bytes `l1` and `r1` returns
+`hashH pkSeed adr (l1 ++ r1)`. The hasher's `h` and `midstate`, the address
+and the nodes are kept. -/
+theorem wpH2 (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Executed)
+    (hR : RecordApprovedSpec (GF := GF) (hG := hG))
+    (marshaled : List w8 → List w8 → Prop) (HU : UnmarshalContract (GF := GF) marshaled)
+    (t : Loc) (v : hasher) (ii : GoInterfaceOk) (bs ms : List w8) (dq : DFrac)
+    (pkSeed : List UInt8) (adrs : Loc) (adr : BtcLean.Shrincs.Address) (da : DFrac)
+    (left right : Loc) (l1 r1 : List UInt8) (dl dr : DFrac)
+    (hii : v.h' = interface.ok ii)
+    (hms : marshaled (ofU8 (pkSeed ++ BtcLean.Shrincs.zeros 48)) ms)
+    (hl1 : l1.length = 16) (hr1 : r1.length = 16) :
+    {{ (sha256Pkg ∗ t ↦ v ∗ sha256Digest ii bs ∗ v.midstate' ↦*{dq} ms ∗
+        adrs ↦{da} (array.mk 22 (ofU8 adr.toBytes) : GoArray w8 22) ∗
+        left ↦{dl} (array.mk 16 (ofU8 l1) : GoArray w8 16) ∗
+        right ↦{dr} (array.mk 16 (ofU8 r1) : GoArray w8 16) : IProp GF) }}
+      (App (App (App (Val (t @!! go.GoType.PointerType hasher.ty @!! go!"h2")) (Val #adrs))
+        (Val #left)) (Val #right))
+    {{ RET #(array.mk 16 (ofU8 (BtcLean.Shrincs.hashH pkSeed adr (l1 ++ r1))) : GoArray w8 16);
+        (∃ v' : hasher, t ↦ v' ∗ ⌜v'.h' = v.h' ∧ v'.midstate' = v.midstate'⌝) ∗
+        sha256Digest ii (ofU8 (pkSeed ++ BtcLean.Shrincs.zeros 48 ++ adr.toBytes ++ (l1 ++ r1))) ∗
+        v.midstate' ↦*{dq} ms ∗
+        adrs ↦{da} (array.mk 22 (ofU8 adr.toBytes) : GoArray w8 22) ∗
+        left ↦{dl} (array.mk 16 (ofU8 l1) : GoArray w8 16) ∗
+        right ↦{dr} (array.mk 16 (ofU8 r1) : GoArray w8 16) }} := by
+  have := K.hasher_type; have := K.node_type; have := K.address_type
+  iintro %Φ ⟨#Hpkg, Ht, Hdig, Hms, Ha, Hl, Hr⟩ HΦ
+  wp_method_call
+  wp_call
+  ihave %Hnn := typedPointsto_not_null _ _ _ $$ Ht
+  iStructNamed Ht
+  wp_auto
+  obtain ⟨vh, vm, ⟨bufl⟩, vs⟩ := v
+  ihave %Hbl := array_len _ _ _ _ $$ buf
+  have hbl : bufl.length = 582 := by omega
+  have hA : (ofU8 adr.toBytes).length = 22 := by
+    simp [BtcLean.Shrincs.Address.toBytes_length]
+  have hL : (ofU8 l1).length = 16 := by simp [hl1]
+  have hR' : (ofU8 r1).length = 16 := by simp [hr1]
+  have c1 := wpCopyArrayInto (GF := GF) (t.[hasher, go!"buf"]) 582 0 bufl adrs 22
+    (ofU8 adr.toBytes) da hbl hA (by omega) (by norm_num)
+  simp only [Nat.cast_ofNat, Nat.cast_zero] at c1
+  wp_apply c1 $$ [buf Ha] as %r1' ⟨buf, Ha⟩
+  · iframe
+  set B1 := List.take 0 bufl ++ ofU8 adr.toBytes ++ List.drop (0 + 22) bufl with hB1
+  have hB1l : B1.length = 582 := by simp [hB1, hA]; omega
+  have c2 := wpCopyArrayInto (GF := GF) (t.[hasher, go!"buf"]) 582 22 B1 left 16
+    (ofU8 l1) dl hB1l hL (by omega) (by norm_num)
+  simp only [Nat.cast_ofNat] at c2
+  wp_apply c2 $$ [buf Hl] as %r2' ⟨buf, Hl⟩
+  · iframe
+  set B2 := List.take 22 B1 ++ ofU8 l1 ++ List.drop (22 + 16) B1 with hB2
+  have hB2l : B2.length = 582 := by simp [hB2, hB1l, hL]
+  have c3 := wpCopyArrayInto (GF := GF) (t.[hasher, go!"buf"]) 582 38 B2 right 16
+    (ofU8 r1) dr hB2l hR' (by omega) (by norm_num)
+  simp only [Nat.cast_ofNat] at c3
+  wp_apply c3 $$ [buf Hr] as %r3' ⟨buf, Hr⟩
+  · iframe
+  set B3 := List.take 38 B2 ++ ofU8 r1 ++ List.drop (38 + 16) B2 with hB3
+  have hB3l : B3.length = 582 := by simp [hB3, hB2l, hR']
+  wp_apply wpFinish K KS E hR marshaled HU t ⟨vh, vm, array.mk 582 B3, vs⟩ ii bs _ ms dq
+      (W64 54) hii hms ⟨by decide, by decide⟩ $$ [Hdig Hms h midstate buf sum]
+    as ⟨⟨%s, Ht⟩, Hdig, Hms⟩
+  · iframe
+    iapply typedPointsto_combine _ _ _ Hnn
+    simp only [TypedPointsto.typedPointstoDef]
+    iframe
+  have h54 : List.take 54 B3 = ofU8 adr.toBytes ++ ofU8 (l1 ++ r1) := by
+    rw [hB3, hB2, hB1]
+    simp only [List.take_append, List.take_take, hA, hL, hR', List.length_append,
+      List.length_take, List.take_zero, List.nil_append, List.take_of_length_le (le_of_eq hA)]
+    simp [ofU8, List.take_of_length_le, hl1, hr1, BtcLean.Shrincs.Address.toBytes_length]
+  have h54' : ofU8 (pkSeed ++ BtcLean.Shrincs.zeros 48) ++ List.take 54 B3 =
+      ofU8 (pkSeed ++ BtcLean.Shrincs.zeros 48) ++ ofU8 adr.toBytes ++ ofU8 (l1 ++ r1) := by
+    rw [h54, List.append_assoc]
+  have hdig : ofU8 (pkSeed ++ BtcLean.Shrincs.zeros 48) ++ (ofU8 adr.toBytes ++ ofU8 (l1 ++ r1)) =
+      ofU8 (pkSeed ++ BtcLean.Shrincs.zeros 48 ++ adr.toBytes ++ (l1 ++ r1)) := by
+    simp only [ofU8, List.map_append, List.append_assoc]
+  rw [h54', tweak_bytes, ← hdig, List.append_assoc, show (BtcLean.Sha256.sha256
+    (pkSeed ++ BtcLean.Shrincs.zeros 48 ++ adr.toBytes ++ (l1 ++ r1))).take 16 =
+      BtcLean.Shrincs.hashH pkSeed adr (l1 ++ r1) from rfl]
+  iapply HΦ
+  iframe
+  ipureintro; exact ⟨rfl, rfl⟩
 
 end
 end ShrincsGo
