@@ -3,17 +3,18 @@ import Mathlib.Tactic.Ring
   # SHRINCS byte-string and integer helpers
 
   The helper functions at the top of the SHRINCS reference
-  (`impl/shrincs.py`): `ceildiv`, `replicate`, `zeros`, `concat`, `xor`,
+  (`impl/shrincs.py`): `ceildiv`, `replicate`, `zeros`, `concat`,
   Python slicing, and the big-endian `int.to_bytes` / `int.from_bytes`.
 
   Byte strings are `List UInt8`, the spec-layer convention of this
   repository, and every integer is a `Nat`, since the reference states that
   every quantity is a mathematical integer.
 
-  Two of these differ from Python in the cases no SHRINCS call site reaches.
+  One of these differs from Python in cases no SHRINCS call site reaches.
   Python's `n.to_bytes(len)` raises `OverflowError` when `n ≥ 256 ^ len`;
-  `toBytesBE` keeps the low `len` bytes instead. Python's `xor` asserts equal
-  lengths; `xorBytes` stops at the shorter operand.
+  `toBytesBE` keeps the low `len` bytes instead. The reference's `xor` is
+  used only by `hmac_sha256`, which `BtcLean/Crypto/HmacSha256.lean` writes
+  with `List.zipWith` directly, so it has no counterpart here.
 
   Checked claims:
   - `toBytesBE_length`: `toBytesBE len n` has exactly `len` bytes.
@@ -38,10 +39,6 @@ def zeros (n : Nat) : List UInt8 := replicate 0 n
 /-- `concat(array)` of the reference: the byte strings of a list, joined in
 order. -/
 def concat (array : List (List UInt8)) : List UInt8 := array.flatten
-
-/-- `xor(s1, s2)` of the reference: the bytewise XOR of two strings. The
-reference requires equal lengths; this stops at the shorter one. -/
-def xorBytes (s1 s2 : List UInt8) : List UInt8 := List.zipWith (· ^^^ ·) s1 s2
 
 /-- Python's slice `x[a:b]` for `0 ≤ a`, `0 ≤ b`: the bytes at positions `a`
 up to but excluding `b`, cut short at the end of `x`. -/

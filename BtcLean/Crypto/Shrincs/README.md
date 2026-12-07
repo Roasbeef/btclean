@@ -16,7 +16,7 @@ are the Python names in lowerCamelCase (`wots_tw_pubkey_gen` is
 
 | Module | Reference functions |
 | --- | --- |
-| `Bytes` | `ceildiv`, `replicate`, `zeros`, `concat`, `xor`, slicing, `int.to_bytes`, `int.from_bytes` |
+| `Bytes` | `ceildiv`, `replicate`, `zeros`, `concat`, slicing, `int.to_bytes`, `int.from_bytes` |
 | `Params` | parameters, derived constants, shape and address-type constants |
 | `Base2b` | `base_2b` |
 | `Address` | `Address` and its twelve subclasses, `pack`, `to_bytes` |
