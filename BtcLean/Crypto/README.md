@@ -114,6 +114,9 @@ Checked claims:
 - `HmacSha256.hmacSha256_length`: an HMAC-SHA256 tag is 32 bytes.
 - RFC 4231 test cases 1 to 5 (`Tests/Shrincs.lean`), evaluated at build
   time.
+- `Shrincs.shrincsVerify_shrincsSign`: for a key pair from SHRINCS key
+  generation, every signature that signing returns verifies, on the
+  stateless and the stateful path.
 
 Why it matters: SHRINCS is a candidate post-quantum signature scheme for
 Bitcoin Script, and its randomizers are HMAC-SHA256 outputs.

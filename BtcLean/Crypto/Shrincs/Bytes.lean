@@ -172,4 +172,17 @@ theorem slice_append_of_length {a b : List UInt8} {n : Nat} (h : a.length = n) :
   subst h
   rw [slice_append_left le_rfl, slice_zero_length]
 
+/-- When `a` has `k` bytes, the slice `[k : k + j]` of `a ++ b` is the first
+`j` bytes of `b`. -/
+theorem slice_append_at_length {a b : List UInt8} {k j : Nat} (h : a.length = k) :
+    slice (a ++ b) k (k + j) = slice b 0 j := by
+  simpa using slice_append_right (b := b) (i := 0) (j := j) h
+
+/-- When `x` is `a ++ m ++ b` with `a` of length `i` and `m` of length `j - i`,
+the slice `[i : j]` of `x` is `m`. -/
+theorem slice_eq_of_eq_append {x a m b : List UInt8} {i j : Nat} (h : x = a ++ m ++ b)
+    (ha : a.length = i) (hm : i + m.length = j) : slice x i j = m := by
+  subst h
+  rw [slice_append_left (by simp; omega), slice_append_rest ha hm]
+
 end BtcLean.Shrincs

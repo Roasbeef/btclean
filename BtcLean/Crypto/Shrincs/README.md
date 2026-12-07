@@ -110,6 +110,17 @@ Checked claims:
   `T_k` of the forest's roots for every digest, and the root recovered from
   an FXMSS signature at a leaf of the tree is the leaf's ancestor at height
   255.
+- `hypertreeVerify_hypertreeSign` (`Hypertree`), `slhDsaVerify_slhDsaSign`
+  (`SlhDsa`): a hypertree signature verifies exactly against the root of the
+  top layer's XMSS tree, so an SLH-DSA signature verifies under the root of
+  the signer's top XMSS tree, for every message, context and randomizer.
+- `shrincsVerify_shrincsSign` (`Scheme`): for a key pair that `shrincsKeygen`
+  generates from a 48-byte seed, every signature `shrincsSign` returns
+  verifies, on the stateless and the stateful path, given a context of at
+  most 255 bytes and a counter below `2 ^ 64` (the reference's documented
+  input ranges). On the stateful path the hypothesis that signing returned a
+  signature covers WOTS+C grinding: when the grind is exhausted, signing
+  returns `WotsCGrindExhausted` and there is nothing to verify.
 - Vectors (`Tests/ShrincsVectors.lean`, `lake test`): Lean verification
   accepts every signature of btcd's `signatures_valid.csv` (4) and
   `reference_extra.csv` (20) and rejects eleven altered copies of each, and

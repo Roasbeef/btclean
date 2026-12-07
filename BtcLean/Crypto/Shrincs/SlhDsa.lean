@@ -15,6 +15,8 @@ import BtcLean.Crypto.Shrincs.Fors
 
   Checked claims:
   - `slhDsaSign_length`: an SLH-DSA signature is 5,776 bytes.
+  - `slhDsaVerify_slhDsaSign`: an SLH-DSA signature verifies under the root of
+    the signer's top XMSS tree.
 -/
 
 namespace BtcLean.Shrincs
@@ -70,5 +72,69 @@ theorem slhDsaSign_length (message ctx skSeed skPrf pkSeed slRoot : List UInt8)
     (optRand : Option (List UInt8)) :
     (slhDsaSign message ctx skSeed skPrf pkSeed slRoot optRand).length = sphxSignatureSize := by
   simp [slhDsaSign, forsSign_length, hypertreeSign_length, sphxSignatureSize]; omega
+
+/-- The tree index the message digest selects is below
+`2 ^ SPHX_TREE_INDEX_BITS`, and the leaf index below `2 ^ SPHX_XMSS_HEIGHT`. -/
+theorem slhDsaDigestMessage_lt {r pkSeed slRoot message forsDigest : List UInt8}
+    {treeIndex leafIndex : Nat}
+    (h : slhDsaDigestMessage r pkSeed slRoot message = (forsDigest, treeIndex, leafIndex)) :
+    treeIndex < 2 ^ sphxTreeIndexBits ∧ leafIndex < 2 ^ sphxXmssHeight := by
+  unfold slhDsaDigestMessage at h
+  simp only [Prod.mk.injEq] at h
+  obtain ⟨-, rfl, rfl⟩ := h
+  exact ⟨Nat.mod_lt _ (Nat.two_pow_pos _), Nat.mod_lt _ (Nat.two_pow_pos _)⟩
+
+/-- For any 16-byte randomizer `R`, the bytes `R`, then the FORS signature of
+the digest of `R`, the context and the message, then the hypertree
+signature of the FORS public key, are a valid SLH-DSA signature under
+`slRoot`, when `slRoot` is the root of the top XMSS tree. -/
+theorem slhDsaVerify_append {message ctx skSeed pkSeed slRoot R : List UInt8}
+    (hR : R.length = 16)
+    (hroot : slRoot = xmssNode skSeed 0 sphxXmssHeight pkSeed (sphxLayerCount - 1) 0) :
+    slhDsaVerify message
+      (R ++ forsSign (slhDsaDigestMessage R pkSeed slRoot (contextPrefix ctx ++ message)).1 skSeed
+          pkSeed 0 (slhDsaDigestMessage R pkSeed slRoot (contextPrefix ctx ++ message)).2.1
+          (slhDsaDigestMessage R pkSeed slRoot (contextPrefix ctx ++ message)).2.2 ++
+        hypertreeSign (forsPubkeyFromSig
+            (forsSign (slhDsaDigestMessage R pkSeed slRoot (contextPrefix ctx ++ message)).1 skSeed
+              pkSeed 0 (slhDsaDigestMessage R pkSeed slRoot (contextPrefix ctx ++ message)).2.1
+              (slhDsaDigestMessage R pkSeed slRoot (contextPrefix ctx ++ message)).2.2)
+            (slhDsaDigestMessage R pkSeed slRoot (contextPrefix ctx ++ message)).1 pkSeed 0
+            (slhDsaDigestMessage R pkSeed slRoot (contextPrefix ctx ++ message)).2.1
+            (slhDsaDigestMessage R pkSeed slRoot (contextPrefix ctx ++ message)).2.2)
+          skSeed pkSeed (slhDsaDigestMessage R pkSeed slRoot (contextPrefix ctx ++ message)).2.1
+          (slhDsaDigestMessage R pkSeed slRoot (contextPrefix ctx ++ message)).2.2)
+      ctx pkSeed slRoot = true := by
+  generalize hD : slhDsaDigestMessage R pkSeed slRoot (contextPrefix ctx ++ message) = D
+  obtain ⟨forsDigest, treeIndex, leafIndex⟩ := D
+  obtain ⟨htree, hleaf⟩ := slhDsaDigestMessage_lt hD
+  dsimp only
+  have hF := forsSign_length forsDigest skSeed pkSeed 0 treeIndex leafIndex
+  generalize forsSign forsDigest skSeed pkSeed 0 treeIndex leafIndex = F at hF ⊢
+  have hH := hypertreeSign_length (forsPubkeyFromSig F forsDigest pkSeed 0 treeIndex leafIndex)
+    skSeed pkSeed treeIndex leafIndex
+  unfold slhDsaVerify
+  dsimp only
+  have hlen : (R ++ F ++ hypertreeSign (forsPubkeyFromSig F forsDigest pkSeed 0 treeIndex leafIndex)
+      skSeed pkSeed treeIndex leafIndex).length = sphxSignatureSize := by
+    simp only [List.length_append, hR, hF, hH, sphxSignatureSize]
+  rw [ite_eq_right (by simpa using hlen), List.append_assoc, slice_append_of_length hR,
+    slice_append_at_length hR, slice_append_of_length hF, ← List.append_assoc,
+    slice_append_rest (by simp [hR, hF])
+      (by simp only [hH, sphxSignatureSize]), hD]
+  dsimp only
+  rw [hypertreeVerify_hypertreeSign _ _ _ htree hleaf, hroot, beq_self_eq_true]
+
+/-- An SLH-DSA signature verifies, for every message, context and randomizer,
+under the `slRoot` that is the root of the top XMSS tree of `skSeed` and
+`pkSeed`. -/
+theorem slhDsaVerify_slhDsaSign (message ctx skSeed skPrf pkSeed slRoot : List UInt8)
+    (optRand : Option (List UInt8))
+    (hroot : slRoot = xmssNode skSeed 0 sphxXmssHeight pkSeed (sphxLayerCount - 1) 0) :
+    slhDsaVerify message (slhDsaSign message ctx skSeed skPrf pkSeed slRoot optRand) ctx pkSeed
+      slRoot = true := by
+  unfold slhDsaSign
+  dsimp only
+  exact slhDsaVerify_append (prfMsgSl_length ..) hroot
 
 end BtcLean.Shrincs

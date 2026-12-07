@@ -416,6 +416,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Shrincs.xmssPubkeyFromSig_xmssSign
 #assert_axioms BtcLean.Shrincs.forsPubkeyFromSig_forsSign
 #assert_axioms BtcLean.Shrincs.fxmssPubkeyFromSig_fxmssSign
+#assert_axioms BtcLean.Shrincs.hypertreeVerify_hypertreeSign
+#assert_axioms BtcLean.Shrincs.slhDsaVerify_slhDsaSign
+#assert_axioms BtcLean.Shrincs.shrincsVerify_shrincsSign
 #assert_axioms BtcLean.Secp256k1.fieldPrime_eq
 #assert_axioms BtcLean.Secp256k1.powMod_eq
 #assert_axioms BtcLean.Secp256k1.powModFuel_eq_powMod
