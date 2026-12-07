@@ -59,11 +59,13 @@ variable [sem : go.Semantics]
 
 /-- **`(*sha256.Digest).UnmarshalBinary` restores a marshaled state.** For a
 relation `marshaled pre ms` saying that `ms` is the marshaled state of a digest
-that has absorbed `pre`: unmarshaling `ms` into any SHA-256 digest returns `nil`
-and leaves a digest that has absorbed `pre`. -/
+that has absorbed `pre`: unmarshaling `ms` into a SHA-256 (not SHA-224) digest
+returns `nil` and leaves a digest that has absorbed `pre`. Go checks the
+state's magic against the receiver's `is224`, so the restriction to SHA-256
+receivers is needed: a SHA-224 receiver rejects a SHA-256 state. -/
 def UnmarshalContract (marshaled : List w8 → List w8 → Prop) : Prop :=
   ∀ (p : Loc) (v : Digest) (pre ms : List w8) (sl : GoSlice) (dq : DFrac),
-    marshaled pre ms →
+    v.is224' = false → marshaled pre ms →
     {{ (p ↦ v ∗ sl ↦*{dq} ms : IProp GF) }}
       (App (Val (p @!! go.GoType.PointerType Digest.ty @!! go!"UnmarshalBinary")) (Val #sl))
     {{ RET #interface.nil; ∃ v' : Digest, p ↦ v' ∗ ⌜absorbed v' pre⌝ ∗ sl ↦*{dq} ms }}
@@ -210,7 +212,7 @@ theorem wpFinish (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Executed)
   rw [hii]
   simp only [hts, ↓reduceIte]
   wp_auto
-  wp_apply HU p d pre ms v.midstate' dq hms $$ [Hp Hms] as ⟨%d1, Hp, %Hd1, Hms⟩
+  wp_apply HU p d pre ms v.midstate' dq Hd.2.2 hms $$ [Hp Hms] as ⟨%d1, Hp, %Hd1, Hms⟩
   · iframe
   have hb : 0 ≤ sint.Z (W64 0) ∧ sint.Z (W64 0) ≤ sint.Z size ∧ sint.Z size ≤ 582 :=
     ⟨by decide, hsize.1, hsize.2⟩
