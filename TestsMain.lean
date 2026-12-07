@@ -8,6 +8,7 @@ import Tests.ScriptSpend.FlagSubsets
 import Tests.SighashJson
 import Tests.SighashRandom
 import Tests.WycheproofEcdsa
+import Tests.ShrincsVectors
 import Tests.MainnetFold
 import Tests.SoftForkBlocks
 import Tests.PreBip34Coinbases
@@ -52,7 +53,8 @@ def main : IO UInt32 := do
   let block481824Connect ← Tests.Block481824Connect.check
   let networkHeaders ← Tests.NetworkHeaders.check
   let signetBlocks ← Tests.SignetBlocks.check
+  let shrincs ← Tests.ShrincsVectors.check
   return if ok && sigOps && blockScripts && blockScriptsFull && stateless && sizes && boundaries
     && blockReward && sighash && sighashRandom && wycheproof && coreCpp && flagSubsets
     && mainnetFold && softForkBlocks && preBip34Coinbases && block481824Connect
-    && networkHeaders && signetBlocks then 0 else 1
+    && networkHeaders && signetBlocks && shrincs then 0 else 1

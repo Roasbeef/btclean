@@ -20,6 +20,8 @@ import Tests.Sighash
 import Tests.SighashJson
 import Tests.SighashRandom
 import Tests.WycheproofEcdsa
+import Tests.Shrincs
+import Tests.ShrincsVectors
 import Tests.Taproot
 import Tests.Ecdsa
 import Tests.SignVerify
