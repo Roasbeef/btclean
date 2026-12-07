@@ -66,6 +66,20 @@ structure ShrincsCode [GooseExts] [GoGlobalContext] [GoLocalContext]
   hasher_type : hasher.TypeAssumptions
   /-- The `encoding.BinaryUnmarshaler` interface type's facts. -/
   binaryUnmarshaler_type : encoding.BinaryUnmarshaler.TypeAssumptions
+  /-- The `encoding.BinaryMarshaler` interface type's facts. -/
+  binaryMarshaler_type : encoding.BinaryMarshaler.TypeAssumptions
+  /-- `newHasher` unfolds to its body. -/
+  newHasher_unfold : FuncUnfold newHasher [] newHasher.impl
+  /-- `writeAll` unfolds to its body. -/
+  writeAll_unfold : FuncUnfold writeAll [] writeAll.impl
+  /-- `hMsgSL` unfolds to its body. -/
+  hMsgSL_unfold : FuncUnfold hMsgSL [] hMsgSL.impl
+  /-- `leafPosition` unfolds to its body. -/
+  leafPosition_unfold : FuncUnfold leafPosition [] leafPosition.impl
+  /-- `hMsgSF` unfolds to its body. -/
+  hMsgSF_unfold : FuncUnfold hMsgSF [] hMsgSF.impl
+  /-- `digestMessage` unfolds to its body. -/
+  digestMessage_unfold : FuncUnfold digestMessage [] digestMessage.impl
 
 end ShrincsGo
 end Perennial

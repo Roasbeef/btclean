@@ -8,6 +8,9 @@ import Shrincs.WotsPubKey
 import Shrincs.Hypertree
 import Shrincs.Fxmss
 import Shrincs.Fors
+import Shrincs.MessageHash
+import Shrincs.Sha256Marshal
+import Shrincs.NewHasher
 import Lean
 
 /-!
@@ -115,7 +118,32 @@ run_cmd do
       ``Perennial.ShrincsGo.wpFxmssRootFromSig,
       ``Perennial.ShrincsGo.slice_slice_spec,
       ``Perennial.ShrincsGo.forsPubkeyFromSig_eq,
-      ``Perennial.ShrincsGo.wpForsPubKeyFromSig] do
+      ``Perennial.ShrincsGo.wpForsPubKeyFromSig,
+      ``Perennial.ShrincsGo.wpWriteArray,
+      ``Perennial.ShrincsGo.wpWriteAll,
+      ``Perennial.ShrincsGo.wpHMsgSL,
+      ``Perennial.ShrincsGo.wpLeafPosition,
+      ``Perennial.ShrincsGo.wpHMsgSF,
+      ``Perennial.ShrincsGo.wpCopyWindow,
+      ``Perennial.ShrincsGo.wpDigestMessage,
+      ``Perennial.ShrincsGo.hMsgSLContract_of,
+      ``Perennial.ShrincsGo.hMsgSFContract_of,
+      ``Perennial.ShrincsGo.digestMessageContract_of,
+      ``Perennial.ShrincsGo.beToU32_4,
+      ``Perennial.ShrincsGo.be32_roundtrip,
+      ``Perennial.ShrincsGo.be64_roundtrip,
+      ``Perennial.ShrincsGo.absorbed_restored,
+      ``Perennial.ShrincsGo.wpBEUint32,
+      ``Perennial.ShrincsGo.wpBEUint64,
+      ``Perennial.ShrincsGo.wpConsumeUint32,
+      ``Perennial.ShrincsGo.wpConsumeUint64,
+      ``Perennial.ShrincsGo.wpBEAppendUint32,
+      ``Perennial.ShrincsGo.wpBEAppendUint64,
+      ``Perennial.ShrincsGo.wpAppendBinary,
+      ``Perennial.ShrincsGo.wpMarshalBinary,
+      ``Perennial.ShrincsGo.wpUnmarshalBinary,
+      ``Perennial.ShrincsGo.unmarshalContract_of,
+      ``Perennial.ShrincsGo.wpNewHasher] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

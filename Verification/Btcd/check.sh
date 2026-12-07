@@ -6,6 +6,7 @@ root=$(CDPATH='' cd -- "$proof/../.." && pwd)
 perennial=$(CDPATH='' cd -- "${1:?supply the pinned Perennial checkout}" && pwd)
 python3 "$proof/generate.py" "$perennial"
 python3 "$proof/generate_sha256.py" "$perennial"
+python3 "$proof/generate_sha256_marshal.py" "$perennial"
 # With a checkout of the btcd fork, also regenerate the txscript and blockchain snapshots.
 if [ -n "${2:-}" ]; then
     python3 "$proof/generate_txscript.py" "$perennial" "$2"
