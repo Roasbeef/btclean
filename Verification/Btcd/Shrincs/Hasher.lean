@@ -12,14 +12,12 @@ import Txscript.Sighash.Writer
   `digestWriteSpec` and `wpDigestSum`, so `finish` computes BtcLean's
   `Sha256.sha256`.
 
-  What is assumed instead of proved: `UnmarshalContract`, a contract on
-  `(*sha256.Digest).UnmarshalBinary` (hasher option (b) of the brief): for an
-  abstract relation `marshaled pre ms`, unmarshaling bytes `ms` returns `nil`
-  and leaves a digest that has absorbed `pre`. The matching contract on
-  `MarshalBinary`, which `newHasher` needs to establish `marshaled`, is not
-  stated yet. Neither is proved from Go's `crypto/internal/fips140/sha256`
-  source, whose marshaling code the Script snapshot translates but no proof
-  covers.
+  The restore step is the hypothesis `UnmarshalContract`, a contract on
+  `(*sha256.Digest).UnmarshalBinary`: for a relation `marshaled pre ms`,
+  unmarshaling bytes `ms` into a SHA-256 digest returns `nil` and leaves a
+  digest that has absorbed `pre`. `Sha256Marshal.lean` proves it from Go's
+  source for the concrete relation `marshaledSha256`
+  (`unmarshalContract_of`).
 
   Checked claims:
   - `wpSumIntoArray`: `h.Sum(a[:0])` on a 32-byte array writes the digest
