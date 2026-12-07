@@ -46,6 +46,9 @@ import BtcLean.Crypto.Shrincs.Fxmss
 import BtcLean.Crypto.Shrincs.Fors
 import BtcLean.Crypto.Shrincs.SlhDsa
 import BtcLean.Crypto.Shrincs.Scheme
+import BtcLean.Crypto.Shrincs.AddressRange.Wots
+import BtcLean.Crypto.Shrincs.AddressRange.Trees
+import BtcLean.Crypto.Shrincs.AddressRange.Scheme
 import BtcLean.Crypto.Shrincs
 import BtcLean.Script.Script
 import BtcLean.Script.Token

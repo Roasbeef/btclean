@@ -27,6 +27,7 @@ are the Python names in lowerCamelCase (`wots_tw_pubkey_gen` is
 | `WotsTw`, `WotsC` | the WOTS-TW and WOTS+C functions |
 | `Xmss`, `Hypertree`, `Fxmss`, `Fors`, `SlhDsa` | the tree and SLH-DSA functions |
 | `Scheme` | `shrincs_keygen`, `shrincs_pubkey_from_seckey`, `shrincs_sf_leaf_select`, `shrincs_sign`, `shrincs_verify` |
+| `AddressRange/Wots`, `AddressRange/Trees`, `AddressRange/Scheme` | no reference counterpart: copies of the hashing functions with the hashes as arguments, and the proofs that every address the scheme hashes under is in range |
 
 `hmac_sha256` is `BtcLean/Crypto/HmacSha256.lean`.
 
@@ -98,10 +99,23 @@ Checked claims:
   digits, each below `2 ^ b`.
 - `Address.toBytes_length`, `Address.toBytes_injective` (`Address`): every
   address is 22 bytes, and `toBytes` is injective on in-range addresses (of
-  the same kind or of different kinds). That every address the scheme
-  builds is in range, and that `H_grind`'s 10-byte address prefix is
-  distinct from the other hashes' inputs, are checked by inspection of the
-  call sites, not proved.
+  the same kind or of different kinds).
+  `Address.wotsCGrind_toBytes_take_ten`: the 10-byte prefix that `H_grind`
+  hashes determines an in-range `WotsCGrind` address among all in-range
+  addresses. That this prefix is distinct in input layout from the other
+  hashes' inputs is checked by inspection, not proved.
+- `shrincsKeygenWith_eq_shrincsKeygen`, `shrincsSignWith_eq_shrincsSign`,
+  `shrincsVerifyWith_eq_shrincsVerify` (`AddressRange/Scheme`): every
+  address the scheme hashes under is in range. Each hashing function has a
+  copy, suffixed `With`, that takes the tweaked hash and `H_grind` as
+  arguments; the `_tweak` lemmas prove each copy equal to the original under
+  the scheme's own hashes, and the `_congr` lemmas prove that its result is
+  unchanged by any hashes that agree with them on in-range addresses. Key
+  generation and verification need no hypothesis; signing needs a counter
+  below `2 ^ 64`. `shrincsSfLeafSelect_counter_overflow` shows that bound is
+  needed: in a balanced tree of depth 64 the counter `2 ^ 64` selects a
+  leaf whose addresses are out of range and encode as leaf 0's, where the
+  reference raises `OverflowError`.
 - `chainSteps_add`, `chainSteps_trans` (`Chain`): iterating a chain from
   `start` to `mid` and on to `stop` is iterating it from `start` to `stop`.
 - `wotsTwPubkeyFromSig_wotsTwSign` (`WotsTw`): the WOTS-TW public key

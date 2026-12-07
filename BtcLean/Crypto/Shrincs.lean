@@ -1,4 +1,5 @@
 import BtcLean.Crypto.Shrincs.Scheme
+import BtcLean.Crypto.Shrincs.AddressRange.Scheme
 /-!
   # SHRINCS
 
