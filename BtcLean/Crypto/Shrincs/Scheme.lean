@@ -15,11 +15,14 @@ import BtcLean.Crypto.Shrincs.Fxmss
 
   How the reference's preconditions are modelled:
 
-  - `shrincsVerify` is total and returns `false` on every malformed input. It
-    returns `false` for a context longer than 255 bytes, where the reference
-    raises `OverflowError` from `len(ctx).to_bytes(1)` (on both paths, after
-    the empty-signature check). This is the one input on which the two
-    differ, and only in that the reference raises instead of returning.
+  - `shrincsVerify` is total and returns `false` on every malformed input.
+    For a context longer than 255 bytes the reference either raises
+    `OverflowError` from `len(ctx).to_bytes(1)` or returns `False`: on the
+    stateless path it always raises, and on the stateful path it raises only
+    once the size, index-range and FXMSS-length checks have passed,
+    returning `False` when one of them fails first. Lean returns `false`.
+    This is the one input on which the two differ, and only in that the
+    reference may raise instead of returning.
   - The reference's final `else` branch (an indicator below 0) cannot be
     reached with a byte, so it has no counterpart.
   - `fxmss_pubkey_from_sig`'s two assertions hold whenever `shrincsVerify`

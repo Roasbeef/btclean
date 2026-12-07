@@ -47,9 +47,12 @@ Where the transcription differs in structure from the reference:
 
 How the reference's assertions and exceptions are modelled:
 
-- `shrincsVerify` is total and returns `false` on every malformed input. On
-  a context longer than 255 bytes it returns `false`; the reference raises
-  `OverflowError` there. Every other input gets the reference's answer.
+- `shrincsVerify` is total and returns `false` on every malformed input.
+  For a context longer than 255 bytes the reference either raises
+  `OverflowError` or returns `False`: it always raises on the stateless
+  path, and on the stateful path it raises only after the size, index-range
+  and FXMSS-length checks pass, returning `False` when one fails first.
+  Lean returns `false`. Every other input gets the reference's answer.
 - Every assertion reachable from `shrincs_verify` is implied by the checks
   before it: the chain-iteration bounds hold because chain indexes are
   four-bit digits, and `fxmss_pubkey_from_sig`'s length and index-range
