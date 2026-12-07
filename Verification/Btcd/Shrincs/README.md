@@ -110,7 +110,7 @@ Why it matters: the WOTS-TW chain positions a verifier walks to are exactly
 these indexes, so the WOTS-TW public-key recovery reads them through this
 triple.
 
-## The hasher's `finish`
+## The hasher: `finish`, `tweak`, `f`, `prf`
 
 [Hasher.lean](Hasher.lean): `(*hasher).finish(size)` restores the saved
 SHA-256 state, absorbs `buf[:size]` and returns the first 16 bytes of the
@@ -125,14 +125,19 @@ Checked claims:
   bytes of `SHA-256(pre ++ buf[:size])`, leaves the digest having absorbed
   `pre ++ buf[:size]` and changes no field of the hasher but `sum`.
 - `wpSumIntoArray`: `h.Sum(a[:0])` writes the 32-byte digest into `a`.
+- `wpTweak`: `tweak(adrs, m)`, for a message of at most 560 bytes, returns
+  the first 16 bytes of `SHA-256(pre ++ adrs ++ m)`.
+- `wpF`, `wpPrf`: when the midstate holds `pk_seed ++ 0^48`, `f(adrs, m)`
+  returns the spec's `hashF pkSeed adrs m` and `prf(adrs, skSeed)` returns
+  `prf pkSeed skSeed adrs`.
 
-Why it matters: `tweak`, `f`, `h2`, `prf` and `hGrind` all fill `buf` and
-call `finish`, so each of their triples reduces to this one.
+Why it matters: the WOTS chains, FORS leaves and secret derivations call
+`f` and `prf`, and `T_sl`, `T_sf` and `T_k` call `tweak`, so the chain and
+root triples above this layer reduce to these.
 
 ## Not proved yet
 
-The tweakable hashes above `finish` (`tweak`, `f`, `h2`, `prf`,
-`hGrind`), `newHasher` (which needs a matching `MarshalBinary` contract), the
+The tweakable hashes `h2` and `hGrind`, `newHasher` (which needs a matching `MarshalBinary` contract), the
 message hashes, WOTS+C's `mapDigest`, the WOTS-TW, WOTS+C, XMSS, FXMSS,
 FORS and hypertree root computations, `digestMessage`, `verifyStateless`,
 `verifyStateful` and `Verify` have no triples yet; nor do signing and key

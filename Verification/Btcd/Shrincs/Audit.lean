@@ -62,7 +62,11 @@ run_cmd do
       ``Perennial.ShrincsGo.digit4,
       ``Perennial.ShrincsGo.wpWotsTWIndexes,
       ``Perennial.ShrincsGo.wpSumIntoArray,
-      ``Perennial.ShrincsGo.wpFinish] do
+      ``Perennial.ShrincsGo.wpFinish,
+      ``Perennial.ShrincsGo.wpTweak,
+      ``Perennial.ShrincsGo.tweak_bytes,
+      ``Perennial.ShrincsGo.wpF,
+      ``Perennial.ShrincsGo.wpPrf] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do
