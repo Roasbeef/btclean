@@ -42,23 +42,6 @@ import BtcLean.Crypto.Shrincs.Scheme
 
 namespace BtcLean.Shrincs
 
-/-- A big-endian byte string encodes a value below `256 ^ length`. -/
-theorem fromBytesBE_lt (x : List UInt8) : fromBytesBE x < 256 ^ x.length := by
-  induction x with
-  | nil => simp [fromBytesBE]
-  | cons b x ih =>
-    have h := foldl_fromBytes x (0 * 256 + b.toNat)
-    simp only [fromBytesBE, List.foldl_cons] at h ⊢
-    rw [h]
-    have hb := b.toNat_lt
-    simp only [fromBytesBE] at ih
-    rw [List.length_cons, pow_succ', zero_mul, zero_add]
-    have hb' : b.toNat + 1 ≤ 256 := by omega
-    calc b.toNat * 256 ^ x.length + List.foldl (fun acc b => acc * 256 + b.toNat) 0 x
-        < b.toNat * 256 ^ x.length + 256 ^ x.length := by omega
-      _ = (b.toNat + 1) * 256 ^ x.length := by ring
-      _ ≤ 256 * 256 ^ x.length := Nat.mul_le_mul_right _ hb'
-
 /-! ## SLH-DSA -/
 
 /-- `slhDsaSign` with the tweaked hash `T` in place of the FORS and hypertree

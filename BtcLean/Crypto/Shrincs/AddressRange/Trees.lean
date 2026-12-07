@@ -2,6 +2,7 @@ import BtcLean.Crypto.Shrincs.AddressRange.Wots
 import BtcLean.Crypto.Shrincs.Hypertree
 import BtcLean.Crypto.Shrincs.Fors
 import BtcLean.Crypto.Shrincs.Fxmss
+import Mathlib.Data.List.Basic
 /-!
   # Address ranges: the trees
 
@@ -78,16 +79,6 @@ theorem node_bound_succ {nodeIndex c : Nat} (h : (nodeIndex + 1) * 2 ^ (c + 1) �
 
 /-! ## The authentication-path climb -/
 
-/-- A left fold gives the same result under two step functions that agree on
-every element of the list. -/
-theorem foldl_congr_of_mem {α β : Type} {f g : α → β → α} :
-    ∀ (l : List β) (a : α), (∀ a b, b ∈ l → f a b = g a b) → l.foldl f a = l.foldl g a
-  | [], _, _ => rfl
-  | b :: l, a, h => by
-    simp only [List.foldl_cons]
-    rw [h a b (by simp)]
-    exact foldl_congr_of_mem l _ fun a b hb => h a b (by simp [hb])
-
 /-- `merkleAuthRoot` with the tweaked hash `T` in place of `H`. -/
 def merkleAuthRootWith (T : TweakOracle) (pkSeed : List UInt8) (parent : Nat → Nat → Address)
     (leafIndex : Nat) (auth node : List UInt8) (levels : Nat) : List UInt8 :=
@@ -113,7 +104,7 @@ theorem merkleAuthRootWith_congr {T T' : TweakOracle} (hT : TweakAgree T T')
     merkleAuthRootWith T pkSeed parent leafIndex auth node levels =
       merkleAuthRootWith T' pkSeed parent leafIndex auth node levels := by
   unfold merkleAuthRootWith
-  refine foldl_congr_of_mem _ _ fun a k hk => ?_
+  refine List.foldl_ext _ _ _ fun a k hk => ?_
   have h := hp k (List.mem_range.mp hk)
   dsimp only
   split <;> exact hT _ _ _ h

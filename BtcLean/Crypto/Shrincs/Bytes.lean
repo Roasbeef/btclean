@@ -19,6 +19,8 @@ import Mathlib.Tactic.Ring
   Checked claims:
   - `toBytesBE_length`: `toBytesBE len n` has exactly `len` bytes.
   - `fromBytesBE_toBytesBE`: decoding `toBytesBE len n` gives `n % 256 ^ len`.
+  - `fromBytesBE_lt`: a string of `k` bytes decodes to a value below
+    `256 ^ k`.
   - `toBytesBE_injective`: `toBytesBE len` is injective below `256 ^ len`.
   - `slice_length`: a slice of a long enough string has the requested length.
   - `slice_concat`: slicing the `i`-th block of a join of equal-length
@@ -80,6 +82,23 @@ theorem fromBytesBE_toBytesBE (len n : Nat) : fromBytesBE (toBytesBE len n) = n 
       simp [fromBytesBE, List.foldl_append]
     rw [toBytesBE, h, ih, Nat.pow_succ', Nat.mod_mul]
     ring
+
+/-- A big-endian byte string encodes a value below `256 ^ length`. -/
+theorem fromBytesBE_lt (x : List UInt8) : fromBytesBE x < 256 ^ x.length := by
+  induction x with
+  | nil => simp [fromBytesBE]
+  | cons b x ih =>
+    have h := foldl_fromBytes x (0 * 256 + b.toNat)
+    simp only [fromBytesBE, List.foldl_cons] at h ⊢
+    rw [h]
+    have hb := b.toNat_lt
+    simp only [fromBytesBE] at ih
+    rw [List.length_cons, pow_succ', zero_mul, zero_add]
+    have hb' : b.toNat + 1 ≤ 256 := by omega
+    calc b.toNat * 256 ^ x.length + List.foldl (fun acc b => acc * 256 + b.toNat) 0 x
+        < b.toNat * 256 ^ x.length + 256 ^ x.length := by omega
+      _ = (b.toNat + 1) * 256 ^ x.length := by ring
+      _ ≤ 256 * 256 ^ x.length := Nat.mul_le_mul_right _ hb'
 
 /-- `toBytesBE len` is injective on the integers below `256 ^ len`. -/
 theorem toBytesBE_injective {len n m : Nat} (hn : n < 256 ^ len) (hm : m < 256 ^ len)

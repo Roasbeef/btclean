@@ -79,14 +79,6 @@ def GrindAgree (G G' : GrindOracle) : Prop :=
   ∀ pkSeed adrs digest counter, adrs.InRange →
     G pkSeed adrs digest counter = G' pkSeed adrs digest counter
 
-/-- Agreement of tweaked-hash oracles on in-range addresses is symmetric. -/
-theorem TweakAgree.symm {T T' : TweakOracle} (h : TweakAgree T T') : TweakAgree T' T :=
-  fun pkSeed adrs m ha => (h pkSeed adrs m ha).symm
-
-/-- Agreement of grinding oracles on in-range addresses is symmetric. -/
-theorem GrindAgree.symm {G G' : GrindOracle} (h : GrindAgree G G') : GrindAgree G' G :=
-  fun pkSeed adrs d c ha => (h pkSeed adrs d c ha).symm
-
 /-- A chain loop gives the same result under two steps that agree at every
 position `j` with `start ≤ j < start + count`, the positions it visits. -/
 theorem chainSteps_congr {step step' : Nat → List UInt8 → List UInt8} {start count : Nat}
@@ -381,19 +373,6 @@ theorem wotsCMapDigestWith_congr {G G' : GrindOracle} (hG : GrindAgree G G')
       wotsCMapDigestWith G' pkSeed messageDigest nodeHeight nodeIndex counter := by
   simp only [wotsCMapDigestWith, hG pkSeed (.wotsCGrind nodeHeight nodeIndex) messageDigest
     counter (by simp only [Address.InRange]; omega)]
-
-/-- Every index the WOTS+C digest map accepts, read with `getD i 0`, is below
-`2 ^ 4`. -/
-theorem wotsCMapDigestWith_getD_lt {G : GrindOracle} {pkSeed messageDigest : List UInt8}
-    {nodeHeight nodeIndex counter : Nat} {indexes : List Nat}
-    (h : wotsCMapDigestWith G pkSeed messageDigest nodeHeight nodeIndex counter = some indexes)
-    (i : Nat) : indexes.getD i 0 < 2 ^ wotsCChainBits := by
-  unfold wotsCMapDigestWith at h
-  dsimp only at h
-  split at h
-  · cases h
-    exact base2b_getD_lt ..
-  · cases h
 
 /-- WOTS+C public-key generation, for a node height below `2 ^ 8`, a node index
 below `2 ^ 64` and a tree depth below `2 ^ 8`, gives the same key under two
