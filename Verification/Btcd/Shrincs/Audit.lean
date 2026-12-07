@@ -3,6 +3,7 @@ import Shrincs.Base2b
 import Shrincs.WotsIndexes
 import Shrincs.Hasher
 import Shrincs.WotsCMap
+import Shrincs.WotsChain
 import Lean
 
 /-!
@@ -80,7 +81,10 @@ run_cmd do
       ``Perennial.ShrincsGo.wpHGrind,
       ``Perennial.ShrincsGo.wpHGrindRep,
       ``Perennial.ShrincsGo.wotsCMapDigest_eq,
-      ``Perennial.ShrincsGo.wpWotsCMapDigest] do
+      ``Perennial.ShrincsGo.wpWotsCMapDigest,
+      ``Perennial.ShrincsGo.chainSteps_succ,
+      ``Perennial.ShrincsGo.wpWotsTWChain,
+      ``Perennial.ShrincsGo.wpWotsCChain] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

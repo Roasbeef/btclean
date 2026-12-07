@@ -173,6 +173,24 @@ Why it matters: WOTS+C verification starts from `mapDigest`; a digit or
 verdict mismatch here would accept or reject different signatures than the
 spec.
 
+## WOTS chains
+
+[WotsChain.lean](WotsChain.lean): `wotsTWChain` and `wotsCChain` apply `f`
+under the chain's hash address for each `uint32` step `j` from `start` up to
+`stop`.
+
+Checked claims:
+- `wpWotsTWChain`: `wotsTWChain` returns the spec's `wotsTwChainIter`.
+- `wpWotsCChain`: `wotsCChain` returns the spec's `wotsCChainIter`.
+- `chainSteps_succ`: one more chain step applies the step function at
+  `start + k`.
+
+Both hold for every `start` and `stop`: when `start ≥ stop` the Go loop runs
+no step and the spec's `stop - start` is zero.
+
+Why it matters: public-key recovery for both WOTS variants runs these chains
+from the signature's nodes to the chain tips.
+
 ## Not proved yet
 
 `newHasher` (which needs a matching `MarshalBinary` contract), the
