@@ -33,12 +33,16 @@ import BtcLean.Crypto.Shrincs
     public-key fields;
   * for a stateful row, `shrincsSign` reproduces the signature byte for byte.
 
-  With `BTCLEAN_FULL_SHRINCS=1` the run also reproduces every keygen row's
-  secret and public key byte for byte with `shrincsKeygen`, and every
-  stateless row's signature with `shrincsSign`. These are off by default
-  because each computes a full XMSS tree of height 9 (keygen) or the FORS
-  and hypertree authentication paths (stateless signing); the times are
-  below.
+  The default run also reproduces the first row of `keygen.csv` with
+  `shrincsKeygen` and the stateless signature of `signatures_valid.csv`
+  with `shrincsSign`, byte for byte. These are the only default checks of
+  key generation and stateless signing, so of the PRF and address layouts
+  they use (`wotsTwPrf`, `forsPrf`, `prfMsgSl`), which the completeness
+  proofs do not constrain. With `BTCLEAN_FULL_SHRINCS=1` the run reproduces
+  every keygen row and every stateless row's signature instead. The rest
+  are off by default because each computes a full XMSS tree of height 9
+  (keygen) or the FORS and hypertree authentication paths (stateless
+  signing); the times are below.
 
   `BTCLEAN_SHRINCS_BIP_VECTORS=<dir>` additionally reads the official
   vectors `keygen.csv` and `signatures_valid.csv` regenerated at BIP commit
@@ -63,8 +67,9 @@ import BtcLean.Crypto.Shrincs
   Each disagreeing row is printed with its `name` column.
 
   Measured times (Apple silicon laptop, compiled test executable): the
-  default checks take 1.5 s for `signatures_valid.csv` and 7.0 s for
-  `reference_extra.csv`. With `BTCLEAN_FULL_SHRINCS=1` each keygen takes
+  default checks take 1.5 s for the sampled keygen row, 8.2 s for the
+  sampled stateless signature, 1.5 s for `signatures_valid.csv` and 7.0 s
+  for `reference_extra.csv`, about 18 s in all. With `BTCLEAN_FULL_SHRINCS=1` each keygen takes
   about 1.6 s and each stateless signature about 8 s: 9.8 s for
   `keygen.csv`, 9.6 s for `signatures_valid.csv` and 56 s for
   `reference_extra.csv`, 75 s for the btcd files in all. The two BIP files
@@ -235,6 +240,26 @@ def runFile (label : String) (bytes : ByteArray) (check : List String → IO (Op
     IO.println s!"shrincs {label}: {rows.length - failures}/{rows.length} rows pass ({ms} ms)"
     return failures == 0
 
+/-- Run `check` on the first row of a CSV file that satisfies `select`, printing
+the result and the time taken. `true` when that row exists and passes. -/
+def runSample (label : String) (bytes : ByteArray) (select : List String → Bool)
+    (check : List String → IO (Option String)) : IO Bool := do
+  match csvRows bytes with
+  | .error e => IO.eprintln s!"shrincs {label}: {e}"; return false
+  | .ok rows =>
+    match rows.zipIdx.find? (select ·.1) with
+    | none => IO.eprintln s!"shrincs {label}: no row to sample"; return false
+    | some (row, i) =>
+      let (result, ms) ← timed (check row)
+      match result with
+      | some e => IO.eprintln s!"shrincs {label} row {i + 1}: {e}"; return false
+      | none => IO.println s!"shrincs {label}: row {i + 1} passes ({ms} ms)"; return true
+
+/-- Whether a signature row's signature (its last field) is stateless, that is,
+starts with the indicator byte `0xFF`. -/
+def statelessRow (row : List String) : Bool :=
+  (row.getLast?.getD "").startsWith "ff"
+
 /-- Read the file `name` of the directory `dir`, refusing it unless its SHA-256
 is `expected`; `what` names the source of the digest in the error. -/
 def readPinnedFile (dir name expected what : String) : IO ByteArray := do
@@ -311,10 +336,13 @@ def check : IO Bool := do
   let extra ← fetchPinned "shrincs-reference_extra.csv" (btcdUrl "reference_extra.csv")
     "244961f5851fcda95bde36a7e783c58b21554171e1e9a9ae011ba5301b3f572a"
   let okKeygen ← if full then runFile "btcd keygen.csv" keygen keygenRow else
-    IO.println s!"shrincs btcd keygen.csv: keygen reproduction skipped (set {fullEnvVar}=1)"
-    pure true
-  unless full do
-    IO.println s!"shrincs: stateless signing reproduction skipped (set {fullEnvVar}=1)"
+    IO.println s!"shrincs btcd keygen.csv: reproducing row 1 only (set {fullEnvVar}=1 for all)"
+    runSample "btcd keygen.csv keygen" keygen (fun _ => true) keygenRow
+  let okSample ← if full then pure true else
+    IO.println s!"shrincs: reproducing the first stateless signature of signatures_valid.csv \
+      only (set {fullEnvVar}=1 for all)"
+    runSample "btcd signatures_valid.csv stateless signing" valid statelessRow
+      (signatureRow true)
   let okValid ← runFile "btcd signatures_valid.csv" valid (signatureRow full)
   let okExtra ← runFile "btcd reference_extra.csv" extra (signatureRow full)
   let okBip ← match ← IO.getEnv bipEnvVar with
@@ -336,6 +364,6 @@ def check : IO Bool := do
         corpus directory)"
       pure true
     | some dir => goCorpus full dir
-  return okKeygen && okValid && okExtra && okBip && okGo
+  return okKeygen && okSample && okValid && okExtra && okBip && okGo
 
 end Tests.ShrincsVectors

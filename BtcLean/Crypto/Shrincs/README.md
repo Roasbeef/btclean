@@ -133,9 +133,11 @@ Checked claims:
   accepts every signature of btcd's `signatures_valid.csv` (6, the file
   the reference generates at `d1c8fdc`) and
   `reference_extra.csv` (20) and rejects eleven altered copies of each, and
-  Lean signing reproduces every stateful signature byte for byte. With
-  `BTCLEAN_FULL_SHRINCS=1`, Lean key generation reproduces all 6 rows of
-  `keygen.csv` and Lean signing every stateless signature.
+  Lean signing reproduces every stateful signature byte for byte. By
+  default Lean key generation also reproduces the first row of `keygen.csv`
+  and Lean signing the stateless signature of `signatures_valid.csv`; with
+  `BTCLEAN_FULL_SHRINCS=1` it reproduces all 6 keygen rows and every
+  stateless signature.
   `BTCLEAN_SHRINCS_BIP_VECTORS` runs the same checks on the official vectors
   regenerated at the BIP commit and checked against its fingerprints.
 
