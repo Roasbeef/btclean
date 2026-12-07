@@ -136,10 +136,47 @@ Why it matters: the WOTS chains, FORS leaves and secret derivations call
 `f` and `prf`, the Merkle trees call `h2`, and `T_sl`, `T_sf` and `T_k` call `tweak`, so the chain and
 root triples above this layer reduce to these.
 
+## A hasher keyed to `pk_seed`
+
+[HasherRep.lean](HasherRep.lean): `hasherRep marshaled t pkSeed` packs the
+hasher's fields into one predicate: `t.h` is a SHA-256 digest in some state
+and `t.midstate` holds bytes `ms` with `marshaled (pkSeed ++ 0^48) ms`.
+`HasherHyps` bundles the five hypotheses every hash call needs:
+`ShrincsCode`, the two SHA-256 code facts, the approved-record spec and
+`UnmarshalContract`. The callers above this layer then thread one predicate
+through every hash call instead of four fields.
+
+Checked claims:
+- `wpTweakRep`, `wpFRep`, `wpPrfRep`, `wpH2Rep`: the triples of
+  `Hasher.lean` restated over `hasherRep`, which each call gives back.
+
+## `hGrind` and WOTS+C's `mapDigest`
+
+[HGrind.lean](HGrind.lean): `hGrind(adrs, digest, counter)` lays out the
+first 10 address bytes, the 32-byte digest, eight zero bytes and the
+big-endian counter in `buf`, then calls `finish(52)`.
+[WotsCMap.lean](WotsCMap.lean): `wotsCMapDigest` hashes the digest under the
+leaf's grinding address, splits the result into 32 four-bit digits and sums
+them in a `uint32`.
+
+Checked claims:
+- `wpHGrind`, `wpHGrindRep`: `hGrind` returns the spec's
+  `hGrind pkSeed adrs digest counter`.
+- `wpWotsCMapDigest`: `wotsCMapDigest` returns the spec's 32 digits and
+  `true` exactly when they sum to 240; the 32-bit sum cannot wrap.
+- `wotsCMapDigest_eq`: the spec's `wotsCMapDigest` is `some` of those digits
+  in that case and `none` otherwise, so Go's `(idx, ok)` pair agrees with it.
+- `wpCopyPrefixInto`, `wpClearWindow`, `wpPutUint16Tail`: `copy`, `clear` and
+  `binary.BigEndian.PutUint16` on windows of a byte array.
+
+Why it matters: WOTS+C verification starts from `mapDigest`; a digit or
+verdict mismatch here would accept or reject different signatures than the
+spec.
+
 ## Not proved yet
 
-The tweakable hash `hGrind`, `newHasher` (which needs a matching `MarshalBinary` contract), the
-message hashes, WOTS+C's `mapDigest`, the WOTS-TW, WOTS+C, XMSS, FXMSS,
+`newHasher` (which needs a matching `MarshalBinary` contract), the
+message hashes, the WOTS-TW, WOTS+C, XMSS, FXMSS,
 FORS and hypertree root computations, `digestMessage`, `verifyStateless`,
 `verifyStateful` and `Verify` have no triples yet; nor do signing and key
 generation.
