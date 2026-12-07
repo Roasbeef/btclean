@@ -35,7 +35,10 @@ import BtcLean.Crypto.Shrincs.Fxmss
     argument, or a secret key shorter than 66 bytes) returns
     `InvalidFxmssStructure`.
   - `shrincs_sf_leaf_select` asserts that the structure is valid; its only
-    caller has checked that. Here an invalid structure selects no leaf.
+    caller has checked that. Here an unknown shape, or a structure that is
+    not two bytes, selects no leaf. A balanced depth above
+    `BXMSS_MAX_DEPTH` is not rejected here (`shrincsSfLeafSelect [1, 200]
+    (some 5)` selects a leaf); `shrincsSign` rejects it before the call.
 
   Checked claims:
   - `shrincsKeygen_length`: keys are 82 and 48 bytes.

@@ -60,7 +60,10 @@ How the reference's assertions and exceptions are modelled:
   are not modelled.
 - Signer-side assertions (`fxmss_sign`'s leaf position,
   `shrincs_sf_leaf_select`'s structure check) are preconditions their
-  callers establish, and are not modelled.
+  callers establish, and are not modelled. `shrincsSfLeafSelect` selects no
+  leaf for an unknown shape or a structure that is not two bytes, but it
+  does not reject a balanced depth above `BXMSS_MAX_DEPTH`;
+  `shrincsSign` rejects that before calling it.
 - `int.to_bytes` keeps the low bytes where Python would raise; no call site
   passes a value that does not fit, given the documented input ranges
   (counters and indexes below `2 ^ 64`, contexts of at most 255 bytes).
