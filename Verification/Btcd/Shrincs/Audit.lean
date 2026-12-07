@@ -4,6 +4,7 @@ import Shrincs.WotsIndexes
 import Shrincs.Hasher
 import Shrincs.MessageHash
 import Shrincs.Sha256Marshal
+import Shrincs.NewHasher
 import Lean
 
 /-!
@@ -94,7 +95,8 @@ run_cmd do
       ``Perennial.ShrincsGo.wpAppendBinary,
       ``Perennial.ShrincsGo.wpMarshalBinary,
       ``Perennial.ShrincsGo.wpUnmarshalBinary,
-      ``Perennial.ShrincsGo.unmarshalContract_of] do
+      ``Perennial.ShrincsGo.unmarshalContract_of,
+      ``Perennial.ShrincsGo.wpNewHasher] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

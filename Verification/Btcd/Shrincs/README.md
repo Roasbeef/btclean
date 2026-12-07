@@ -200,10 +200,27 @@ Why it matters: every tweakable hash restores the saved state first, so
 this removes the one hypothesis about Go's SHA-256 that the hash triples
 carried.
 
+## `newHasher`
+
+[NewHasher.lean](NewHasher.lean): `newHasher(pkSeed)` hashes
+`pk_seed ‖ 0^48`, saves the SHA-256 state with
+`h.(encoding.BinaryMarshaler).MarshalBinary()` and returns a hasher holding
+the digest and the saved state. The type assertion always succeeds and
+`MarshalBinary` returns a `nil` error, so the `panic` branch is unreachable.
+It rests on `ShrincsCode`, `Sha256MarshalCode` and the SHA-256 hypotheses.
+
+Checked claims:
+- `wpNewHasher`: the returned hasher's `h` is a SHA-256 digest and its
+  `midstate` holds `ms` with `marshaledSha256 (pk_seed ‖ 0^48) ms`, the
+  precondition `wpFinish` and the hash triples above need, with
+  `unmarshalContract_of` for their `UnmarshalContract`.
+
+Why it matters: verification builds one hasher per public key, so the hash
+triples apply to the hasher `Verify` actually uses.
+
 ## Not proved yet
 
-The tweakable hash `hGrind`, `newHasher` (which needs a matching `MarshalBinary` contract),
-WOTS+C's `mapDigest`, the WOTS-TW, WOTS+C, XMSS, FXMSS,
-FORS and hypertree root computations, `verifyStateless`,
+The tweakable hash `hGrind`, WOTS+C's `mapDigest`, the WOTS-TW, WOTS+C,
+XMSS, FXMSS, FORS and hypertree root computations, `verifyStateless`,
 `verifyStateful` and `Verify` have no triples yet; nor do signing and key
 generation.
