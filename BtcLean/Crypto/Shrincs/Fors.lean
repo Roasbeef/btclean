@@ -16,6 +16,8 @@ import BtcLean.Crypto.Shrincs.AuthPath
 
   Checked claims:
   - `forsSign_length`: a FORS signature is 2,240 bytes.
+  - `forsPubkeyFromSig_forsSign`: the public key recovered from a signature is
+    `T_k` of the forest's roots, for every digest.
 -/
 
 namespace BtcLean.Shrincs
@@ -92,5 +94,72 @@ theorem forsSign_length (messageDigest skSeed pkSeed : List UInt8)
     · simp only [List.mem_map, List.mem_range]
       rintro _ ⟨j, -, rfl⟩
       exact forsNode_length ..
+
+/-- The FORS public key recovered from a signature on a digest is `T_k` of the
+roots of the `SPHX_FORS_COUNT` trees, whatever the digest. -/
+theorem forsPubkeyFromSig_forsSign (messageDigest skSeed pkSeed : List UInt8)
+    (layer treeAddress keypairIndex : Nat) :
+    forsPubkeyFromSig (forsSign messageDigest skSeed pkSeed layer treeAddress keypairIndex)
+        messageDigest pkSeed layer treeAddress keypairIndex =
+      tK pkSeed (.forsRoots layer treeAddress keypairIndex) (concat ((List.range sphxForsCount).map
+        fun i => forsNode skSeed i sphxForsHeight pkSeed layer treeAddress keypairIndex)) := by
+  unfold forsPubkeyFromSig forsSign
+  dsimp only
+  refine congrArg (fun l => tK pkSeed (.forsRoots layer treeAddress keypairIndex) (concat l)) ?_
+  apply List.map_congr_left
+  intro i hi
+  rw [List.mem_range] at hi
+  -- The `i`-th block of the signature: the preimage and its authentication path.
+  set digit := (base2b messageDigest sphxForsHeight sphxForsCount).getD i 0 with hdigit
+  have hdigit_lt : digit < 2 ^ sphxForsHeight := base2b_getD_lt ..
+  set treeIndex := i * 2 ^ sphxForsHeight + digit with htree
+  set auth := concat ((List.range sphxForsHeight).map fun j =>
+    forsNode skSeed ((treeIndex >>> j) ^^^ 1) j pkSeed layer treeAddress keypairIndex) with hauthDef
+  have hauth : auth.length = 16 * sphxForsHeight := by
+    rw [hauthDef, concat_length_of_forall (n := 16)]
+    · simp [Nat.mul_comm]
+    · simp only [List.mem_map]
+      rintro _ ⟨j, -, rfl⟩
+      exact forsNode_length ..
+  have hblocks : ∀ y ∈ (List.range sphxForsCount).map (fun i =>
+      forsSkGen skSeed pkSeed layer treeAddress keypairIndex
+          (i * 2 ^ sphxForsHeight + (base2b messageDigest sphxForsHeight sphxForsCount).getD i 0)
+        ++ concat ((List.range sphxForsHeight).map fun j =>
+          forsNode skSeed (((i * 2 ^ sphxForsHeight +
+            (base2b messageDigest sphxForsHeight sphxForsCount).getD i 0) >>> j) ^^^ 1) j pkSeed
+            layer treeAddress keypairIndex)), y.length = 16 * (sphxForsHeight + 1) := by
+    simp only [List.mem_map]
+    rintro _ ⟨k, -, rfl⟩
+    rw [List.length_append, forsSkGen, prf_length, concat_length_of_forall (n := 16)]
+    · simp; ring
+    · simp only [List.mem_map]
+      rintro _ ⟨j, -, rfl⟩
+      exact forsNode_length ..
+  have hblock := slice_concat hblocks (i := i) (by simpa using hi)
+  simp only [List.getElem_map, List.getElem_range] at hblock
+  rw [← hdigit, ← htree, ← hauthDef] at hblock
+  have hoff : i * 16 * (sphxForsHeight + 1) = i * (16 * (sphxForsHeight + 1)) := by ring
+  rw [hoff]
+  have hblen : (i + 1) * (16 * (sphxForsHeight + 1)) - i * (16 * (sphxForsHeight + 1)) =
+      16 * (sphxForsHeight + 1) := by
+    rw [Nat.add_mul, Nat.one_mul, Nat.add_sub_cancel_left]
+  -- The preimage.
+  have hpre := slice_of_slice_eq hblock (c := 0) (d := 16) (by rw [hblen]; simp [sphxForsHeight])
+  rw [slice_append_of_length (by simp [forsSkGen]), Nat.add_zero] at hpre
+  rw [hpre]
+  -- The authentication path.
+  have hsib := slice_of_slice_eq hblock (c := 16) (d := 16 * (sphxForsHeight + 1)) hblen.ge
+  rw [slice_append_rest (by simp [forsSkGen]) (by rw [hauth]; ring)] at hsib
+  rw [hsib]
+  have := merkleAuthRoot_concat pkSeed (fun h j => .forsTree layer treeAddress keypairIndex h j)
+    (fun k j => forsNode skSeed j k pkSeed layer treeAddress keypairIndex) treeIndex
+    sphxForsHeight (fun _ _ => forsNode_length ..)
+    (fun k _ => by simp [forsNode, Nat.shiftLeft_eq, Nat.mul_comm])
+  rw [← hauthDef] at this
+  have hshift : treeIndex >>> sphxForsHeight = i := by
+    rw [Nat.shiftRight_eq_div_pow, htree, Nat.add_comm, Nat.add_mul_div_right _ _
+      (Nat.two_pow_pos _), Nat.div_eq_of_lt hdigit_lt, Nat.zero_add]
+  rw [hshift] at this
+  exact this
 
 end BtcLean.Shrincs

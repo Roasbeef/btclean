@@ -154,4 +154,22 @@ theorem slice_concat {L : List (List UInt8)} {n i : Nat}
       rw [show (i + 1) * n = n + i * n by ring, show (i + 1 + 1) * n = n + (i + 1) * n by ring,
         slice_append_right ha]
       simpa using this
+/-- If `x[a:b]` is `block`, then for `d ≤ b - a` the slice `x[a + c : a + d]` is
+`block[c:d]`. -/
+theorem slice_of_slice_eq {x block : List UInt8} {a b c d : Nat} (h : slice x a b = block)
+    (hd : d ≤ b - a) : slice x (a + c) (a + d) = slice block c d := by
+  rw [← h, slice_slice x hd]
+
+/-- Slicing `a ++ b` from the end of `a` to the end of `b` gives `b`. -/
+theorem slice_append_rest {a b : List UInt8} {k n : Nat} (ha : a.length = k)
+    (hn : k + b.length = n) : slice (a ++ b) k n = b := by
+  simp only [slice]
+  rw [List.drop_left' ha, List.take_of_length_le (by omega)]
+
+/-- Slicing `a ++ b` from 0 to the length of `a` gives `a`. -/
+theorem slice_append_of_length {a b : List UInt8} {n : Nat} (h : a.length = n) :
+    slice (a ++ b) 0 n = a := by
+  subst h
+  rw [slice_append_left le_rfl, slice_zero_length]
+
 end BtcLean.Shrincs

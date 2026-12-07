@@ -91,4 +91,12 @@ theorem base2bLoop_lt (x : List UInt8) (b remaining j bits total : Nat) (h : tot
 theorem base2b_lt (x : List UInt8) (b outLen : Nat) : ∀ d ∈ base2b x b outLen, d < 2 ^ b :=
   base2bLoop_lt x b outLen 0 0 0 (by simp)
 
+/-- Every digit read with `getD i 0` from `base2b x b outLen` is below `2 ^ b`. -/
+theorem base2b_getD_lt (x : List UInt8) (b outLen i : Nat) :
+    (base2b x b outLen).getD i 0 < 2 ^ b := by
+  rw [List.getD_eq_getElem?_getD]
+  cases h : (base2b x b outLen)[i]? with
+  | none => simp
+  | some d => simpa using base2b_lt x b outLen d (List.mem_of_getElem? h)
+
 end BtcLean.Shrincs

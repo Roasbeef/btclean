@@ -10,6 +10,8 @@ import BtcLean.Crypto.Shrincs.AuthPath
 
   Checked claims:
   - `xmssSign_length`: an XMSS signature is 704 bytes.
+  - `xmssPubkeyFromSig_xmssSign`: the root recovered from a signature is the
+    tree's node above the signing leaf at height 9.
 -/
 
 namespace BtcLean.Shrincs
@@ -64,5 +66,30 @@ theorem xmssSign_length (message skSeed : List UInt8) (keypairIndex : Nat) (pkSe
   · simp only [List.mem_map, List.mem_range]
     rintro _ ⟨i, -, rfl⟩
     exact xmssNode_length ..
+
+/-- The root recovered from the XMSS signature of keypair `keypairIndex` is the
+node `SPHX_XMSS_HEIGHT` levels above that leaf. -/
+theorem xmssPubkeyFromSig_xmssSign (message skSeed : List UInt8) (keypairIndex : Nat)
+    (pkSeed : List UInt8) (layer treeAddress : Nat) :
+    xmssPubkeyFromSig keypairIndex (xmssSign message skSeed keypairIndex pkSeed layer treeAddress)
+        message pkSeed layer treeAddress =
+      xmssNode skSeed (keypairIndex >>> sphxXmssHeight) sphxXmssHeight pkSeed layer
+        treeAddress := by
+  have hauth : (concat ((List.range sphxXmssHeight).map fun j =>
+      xmssNode skSeed ((keypairIndex >>> j) ^^^ 1) j pkSeed layer treeAddress)).length =
+        sphxXmssSignatureSize - wotsTwChainsSize := by
+    rw [concat_length_of_forall (n := 16)]
+    · simp [sphxXmssSignatureSize, Nat.mul_comm]
+    · simp only [List.mem_map]
+      rintro _ ⟨j, -, rfl⟩
+      exact xmssNode_length ..
+  unfold xmssPubkeyFromSig xmssSign
+  dsimp only
+  rw [slice_append_of_length (wotsTwSign_length ..),
+    slice_append_rest (wotsTwSign_length ..) (by rw [hauth]; simp [sphxXmssSignatureSize]),
+    wotsTwPubkeyFromSig_wotsTwSign]
+  exact merkleAuthRoot_concat pkSeed _ (fun k j => xmssNode skSeed j k pkSeed layer treeAddress)
+    keypairIndex sphxXmssHeight (fun _ _ => xmssNode_length ..)
+    (fun k _ => by simp [xmssNode, Nat.shiftLeft_eq, Nat.mul_comm])
 
 end BtcLean.Shrincs

@@ -27,6 +27,9 @@ import BtcLean.Crypto.Shrincs.AuthPath
   Checked claims:
   - `fxmssSign_length`: an FXMSS signature has 514 bytes plus 16 per level
     of the leaf's depth.
+  - `fxmssPubkeyFromSig_fxmssSign`: when signing succeeds at a leaf of the
+    tree, the root recovered from the signature is the leaf's ancestor at
+    height 255.
 -/
 
 namespace BtcLean.Shrincs
@@ -100,5 +103,77 @@ theorem fxmssSign_length {messageDigest skSeed : List UInt8} {leafIndex leafHeig
     · simp only [List.mem_map, List.mem_range]
       rintro _ ⟨i, -, rfl⟩
       exact fxmssNode_length ..
+
+/-- A node at depth `treeDepth`, or at index 1 of an unbalanced tree, is the
+WOTS+C public key of its position. -/
+theorem fxmssNode_leaf {skSeed pkSeed : List UInt8} {nodeIndex nodeHeight : Nat}
+    {treeBalanced : Bool} {treeDepth : Nat}
+    (h : fxmssHeight - nodeHeight = treeDepth ∨ (treeBalanced = false ∧ nodeIndex = 1)) :
+    fxmssNode skSeed nodeIndex nodeHeight pkSeed treeBalanced treeDepth =
+      wotsCPubkeyGen skSeed pkSeed nodeHeight nodeIndex treeBalanced treeDepth := by
+  cases nodeHeight with
+  | zero => rfl
+  | succ n =>
+    unfold fxmssNode
+    rw [ite_eq_left (by cases treeBalanced <;> simp_all)]
+
+/-- A node above height 0 that is neither at depth `treeDepth` nor at index 1 of
+an unbalanced tree is `H` of its two children. -/
+theorem fxmssNode_internal {skSeed pkSeed : List UInt8} {nodeIndex nodeHeight : Nat}
+    {treeBalanced : Bool} {treeDepth : Nat}
+    (hd : fxmssHeight - (nodeHeight + 1) ≠ treeDepth)
+    (hi : treeBalanced = true ∨ nodeIndex ≠ 1) :
+    fxmssNode skSeed nodeIndex (nodeHeight + 1) pkSeed treeBalanced treeDepth =
+      hashH pkSeed (.fxmssTree (nodeHeight + 1) nodeIndex)
+        (fxmssNode skSeed (2 * nodeIndex) nodeHeight pkSeed treeBalanced treeDepth ++
+          fxmssNode skSeed (2 * nodeIndex + 1) nodeHeight pkSeed treeBalanced treeDepth) := by
+  rw [fxmssNode, ite_eq_right (by cases treeBalanced <;> simp_all)]
+  simp [Nat.shiftLeft_eq, Nat.mul_comm]
+
+/-- When FXMSS signing succeeds at a leaf of the tree (at depth at most
+`treeDepth`, at depth `treeDepth` or index 1 of an unbalanced tree, and with
+index at most 1 in an unbalanced tree), the root recovered from the signature
+is the node of the leaf's ancestor at height `FXMSS_HEIGHT`. -/
+theorem fxmssPubkeyFromSig_fxmssSign {messageDigest skSeed : List UInt8}
+    {leafIndex leafHeight : Nat} {pkSeed : List UInt8} {treeBalanced : Bool} {treeDepth : Nat}
+    {sig : List UInt8}
+    (hsign : fxmssSign messageDigest skSeed leafIndex leafHeight pkSeed treeBalanced treeDepth =
+      .ok sig)
+    (hheight : leafHeight ≤ fxmssHeight) (hdepth : fxmssHeight - leafHeight ≤ treeDepth)
+    (hshape : treeBalanced = true ∨ leafIndex ≤ 1)
+    (hleaf : fxmssHeight - leafHeight = treeDepth ∨ (treeBalanced = false ∧ leafIndex = 1)) :
+    fxmssPubkeyFromSig leafIndex leafHeight sig messageDigest pkSeed =
+      some (fxmssNode skSeed (leafIndex >>> (fxmssHeight - leafHeight)) fxmssHeight pkSeed
+        treeBalanced treeDepth) := by
+  unfold fxmssSign at hsign
+  cases hw : wotsCSign messageDigest skSeed pkSeed leafHeight leafIndex treeBalanced treeDepth with
+  | error e => simp [hw] at hsign
+  | ok w =>
+    simp only [hw] at hsign
+    cases hsign
+    have hwlen := wotsCSign_length hw
+    unfold fxmssPubkeyFromSig
+    dsimp only
+    rw [slice_append_of_length hwlen, slice_append_rest hwlen (by simp [hwlen]),
+      wotsCPubkeyFromSig_wotsCSign hw]
+    simp only [Option.some.injEq]
+    set L := fxmssHeight - leafHeight with hL
+    have := merkleAuthRoot_concat pkSeed (fun h i => .fxmssTree (leafHeight + h) i)
+      (fun k j => fxmssNode skSeed j (leafHeight + k) pkSeed treeBalanced treeDepth) leafIndex L
+      (fun _ _ => fxmssNode_length ..) (fun k hk => by
+        rw [show leafHeight + (k + 1) = (leafHeight + k) + 1 by omega]
+        refine fxmssNode_internal (by omega) ?_
+        rcases hshape with hb | hle
+        · exact Or.inl hb
+        · right
+          rw [Nat.shiftRight_eq_div_pow]
+          have : 2 ≤ 2 ^ (k + 1) := by
+            calc 2 = 2 ^ 1 := rfl
+              _ ≤ 2 ^ (k + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+          rw [Nat.div_eq_of_lt (by omega)]
+          omega)
+    simp only [Nat.add_zero] at this
+    rw [fxmssNode_leaf hleaf, show leafHeight + L = fxmssHeight by omega] at this
+    exact this
 
 end BtcLean.Shrincs

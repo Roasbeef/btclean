@@ -407,6 +407,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Shrincs.slhDsaSign_length
 #assert_axioms BtcLean.Shrincs.fxmssSign_length
 #assert_axioms BtcLean.Shrincs.shrincsKeygen_length
+#assert_axioms BtcLean.Shrincs.wotsTwChainIter_trans
+#assert_axioms BtcLean.Shrincs.wotsTwPubkeyFromSig_wotsTwSign
+#assert_axioms BtcLean.Shrincs.wotsCChainIter_trans
+#assert_axioms BtcLean.Shrincs.wotsCMapDigest_of_grind
+#assert_axioms BtcLean.Shrincs.wotsCPubkeyFromSig_wotsCSign
+#assert_axioms BtcLean.Shrincs.merkleAuthRoot_concat
+#assert_axioms BtcLean.Shrincs.xmssPubkeyFromSig_xmssSign
+#assert_axioms BtcLean.Shrincs.forsPubkeyFromSig_forsSign
+#assert_axioms BtcLean.Shrincs.fxmssPubkeyFromSig_fxmssSign
 #assert_axioms BtcLean.Secp256k1.fieldPrime_eq
 #assert_axioms BtcLean.Secp256k1.powMod_eq
 #assert_axioms BtcLean.Secp256k1.powModFuel_eq_powMod

@@ -96,6 +96,20 @@ Checked claims:
   tweaked hashes rely on.
 - `chainSteps_add` (`Chain`): iterating a chain from `start` to `mid` and on
   to `stop` is iterating it from `start` to `stop`.
+- `wotsTwPubkeyFromSig_wotsTwSign` (`WotsTw`): the WOTS-TW public key
+  recovered from a signature on any message is the keypair's public key.
+- `wotsCPubkeyFromSig_wotsCSign` (`WotsC`): when grinding succeeds, the
+  WOTS+C public key recovered from the signature is the leaf's public key
+  (`wotsCMapDigest_of_grind`: the verifier accepts the signer's counter).
+- `merkleAuthRoot_concat` (`AuthPath`): climbing the path of a leaf's
+  siblings reaches the leaf's ancestor, for any tree whose nodes on the path
+  are `H` of their children. `xmssPubkeyFromSig_xmssSign`,
+  `forsPubkeyFromSig_forsSign` and `fxmssPubkeyFromSig_fxmssSign` instantiate
+  it: the root recovered from an XMSS signature is the signing leaf's
+  ancestor at height 9, the FORS public key recovered from a signature is
+  `T_k` of the forest's roots for every digest, and the root recovered from
+  an FXMSS signature at a leaf of the tree is the leaf's ancestor at height
+  255.
 - Vectors (`Tests/ShrincsVectors.lean`, `lake test`): Lean verification
   accepts every signature of btcd's `signatures_valid.csv` (4) and
   `reference_extra.csv` (20) and rejects eleven altered copies of each, and

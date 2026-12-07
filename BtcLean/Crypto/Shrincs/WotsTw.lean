@@ -22,6 +22,11 @@ import BtcLean.Crypto.Shrincs.Chain
 
   Checked claims:
   - `wotsTwSign_length`: a WOTS-TW signature is 560 bytes.
+  - `wotsTwMessageToIndexes_getD_le`: every chain index is at most 15, so the
+    reference's chain-iteration assertion holds at every call.
+  - `wotsTwChainIter_trans`: chain iteration composes.
+  - `wotsTwPubkeyFromSig_wotsTwSign`: the public key recovered from a
+    signature on a message is the keypair's public key.
 -/
 
 namespace BtcLean.Shrincs
@@ -92,5 +97,53 @@ theorem wotsTwSign_length (message skSeed pkSeed : List UInt8)
   · simp only [List.mem_map, List.mem_range]
     rintro _ ⟨i, -, rfl⟩
     exact wotsTwChainIter_length (prf_length ..) ..
+
+/-- Every WOTS-TW chain index, read with `getD i 0`, is at most 15. -/
+theorem wotsTwMessageToIndexes_getD_le (message : List UInt8) (i : Nat) :
+    (wotsTwMessageToIndexes message).getD i 0 ≤ 2 ^ wotsTwChainBits - 1 := by
+  rw [List.getD_eq_getElem?_getD]
+  cases h : (wotsTwMessageToIndexes message)[i]? with
+  | none => simp
+  | some x =>
+    have hx := List.mem_of_getElem? h
+    simp only [wotsTwMessageToIndexes, List.mem_append, List.mem_map, List.mem_range] at hx
+    simp only [Option.getD_some]
+    rcases hx with hx | ⟨p, -, rfl⟩
+    · have := base2b_lt _ _ _ x hx; omega
+    · have := Nat.mod_lt (wotsTwChecksumMax - (base2b message wotsTwChainBits
+        wotsTwChainCount1).sum >>> (wotsTwChainBits * (wotsTwChainCount2 - 1 - p)))
+        (Nat.two_pow_pos wotsTwChainBits)
+      omega
+
+/-- Iterating a WOTS-TW chain from `start` to `mid` and then from `mid` to `stop`
+ends where iterating it from `start` to `stop` does. -/
+theorem wotsTwChainIter_trans (node : List UInt8) {start mid stop : Nat} (h₁ : start ≤ mid)
+    (h₂ : mid ≤ stop) (pkSeed : List UInt8) (layer treeAddress keypairIndex chainIndex : Nat) :
+    wotsTwChainIter (wotsTwChainIter node start mid pkSeed layer treeAddress keypairIndex
+        chainIndex) mid stop pkSeed layer treeAddress keypairIndex chainIndex =
+      wotsTwChainIter node start stop pkSeed layer treeAddress keypairIndex chainIndex := by
+  unfold wotsTwChainIter
+  rw [show stop - start = (mid - start) + (stop - mid) by omega, chainSteps_add,
+    show start + (mid - start) = mid by omega]
+
+/-- The public key recovered from the WOTS-TW signature of any message is the
+keypair's public key. -/
+theorem wotsTwPubkeyFromSig_wotsTwSign (message skSeed pkSeed : List UInt8)
+    (layer treeAddress keypairIndex : Nat) :
+    wotsTwPubkeyFromSig (wotsTwSign message skSeed pkSeed layer treeAddress keypairIndex)
+        message pkSeed layer treeAddress keypairIndex =
+      wotsTwPubkeyGen skSeed pkSeed layer treeAddress keypairIndex := by
+  unfold wotsTwPubkeyFromSig wotsTwPubkeyGen wotsTwSign
+  dsimp only
+  congr 2
+  apply List.map_congr_left
+  intro i hi
+  rw [List.mem_range] at hi
+  rw [slice_concat (n := 16) (by
+      simp only [List.mem_map, List.mem_range]
+      rintro _ ⟨j, -, rfl⟩
+      exact wotsTwChainIter_length (prf_length ..) ..) (by simpa using hi)]
+  simp only [List.getElem_map, List.getElem_range]
+  exact wotsTwChainIter_trans _ (Nat.zero_le _) (wotsTwMessageToIndexes_getD_le _ _) ..
 
 end BtcLean.Shrincs
