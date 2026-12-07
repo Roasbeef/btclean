@@ -27,7 +27,7 @@ are the Python names in lowerCamelCase (`wots_tw_pubkey_gen` is
 | `WotsTw`, `WotsC` | the WOTS-TW and WOTS+C functions |
 | `Xmss`, `Hypertree`, `Fxmss`, `Fors`, `SlhDsa` | the tree and SLH-DSA functions |
 | `Scheme` | `shrincs_keygen`, `shrincs_pubkey_from_seckey`, `shrincs_sf_leaf_select`, `shrincs_sign`, `shrincs_verify` |
-| `AddressRange/Wots`, `AddressRange/Trees`, `AddressRange/Scheme` | no reference counterpart: copies of the hashing functions with the hashes as arguments, and the proofs that every address the scheme hashes under is in range |
+| `AddressRange/Wots`, `AddressRange/Trees`, `AddressRange/Scheme` | no reference counterpart: copies of the hashing functions with the hashes as arguments, and the proofs that the scheme's results depend on its tweaked hashes only at in-range addresses |
 
 `hmac_sha256` is `BtcLean/Crypto/HmacSha256.lean`.
 
@@ -105,17 +105,25 @@ Checked claims:
   addresses. That this prefix is distinct in input layout from the other
   hashes' inputs is checked by inspection, not proved.
 - `shrincsKeygenWith_eq_shrincsKeygen`, `shrincsSignWith_eq_shrincsSign`,
-  `shrincsVerifyWith_eq_shrincsVerify` (`AddressRange/Scheme`): every
-  address the scheme hashes under is in range. Each hashing function has a
-  copy, suffixed `With`, that takes the tweaked hash and `H_grind` as
-  arguments; the `_tweak` lemmas prove each copy equal to the original under
-  the scheme's own hashes, and the `_congr` lemmas prove that its result is
-  unchanged by any hashes that agree with them on in-range addresses. Key
-  generation and verification need no hypothesis; signing needs a counter
-  below `2 ^ 64`. `shrincsSfLeafSelect_counter_overflow` shows that bound is
-  needed: in a balanced tree of depth 64 the counter `2 ^ 64` selects a
-  leaf whose addresses are out of range and encode as leaf 0's, where the
-  reference raises `OverflowError`.
+  `shrincsVerifyWith_eq_shrincsVerify` (`AddressRange/Scheme`): the result of
+  each top-level function depends on its tweaked hashes and `H_grind` only
+  at in-range addresses. Each hashing function has a copy, suffixed `With`,
+  that takes the tweaked hash and `H_grind` as arguments; the `_tweak`
+  lemmas prove each copy equal to the original under the scheme's own
+  hashes, and the `_congr` lemmas prove that its result is unchanged by any
+  hashes that agree with them on in-range addresses. That each `With` copy
+  replaces every addressed hash call of its original with an oracle call is
+  checked by reading the definitions, not proved. The message hashes and
+  randomizer PRFs (`hMsgSl`, `hMsgSf`, `prfMsgSl`, `prfMsgSf`) take no
+  address and are outside the claim; `shrincsSfLeafSelect_leaf_lt` shows
+  that the stateful leaf height and index they encode fit one and eight
+  bytes on the signing side. Key generation and verification need no
+  hypothesis; signing needs a counter below `2 ^ 64`.
+  `shrincsSfLeafSelect_counter_overflow` shows why that bound is there, in a
+  balanced structure of depth 64: the counter `2 ^ 64` selects a leaf whose
+  chain-0 WOTS+C secret-derivation address is out of range and encodes as
+  leaf 0's. The Python reference raises `OverflowError` there; that is not
+  checked in Lean.
 - `chainSteps_add`, `chainSteps_trans` (`Chain`): iterating a chain from
   `start` to `mid` and on to `stop` is iterating it from `start` to `stop`.
 - `wotsTwPubkeyFromSig_wotsTwSign` (`WotsTw`): the WOTS-TW public key

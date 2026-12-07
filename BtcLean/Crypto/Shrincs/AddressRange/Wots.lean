@@ -6,27 +6,30 @@ import BtcLean.Crypto.Shrincs.WotsC
   `Address.toBytes_injective` makes the 22-byte address encoding injective
   on in-range addresses only. An address out of range would share its
   encoding with an in-range one (`toBytesBE` keeps the low bytes), so two
-  distinct positions of the scheme could hash under the same tweak. The
-  modules under `AddressRange/` prove that this does not happen on the
-  scheme's inputs: every function of the scheme reads its hashes only at
-  in-range addresses.
+  distinct positions of the scheme could hash under the same tweak.
+  The modules under `AddressRange/` prove that the result of each function
+  of the scheme depends on its tweaked hashes and `H_grind` only at in-range
+  addresses.
 
-  The statement is about the functions themselves, not a separate list of
-  their call sites. Each function that hashes under an address has a twin,
-  named with the suffix `With`, whose body is the original's with the hash
-  calls replaced by an oracle argument: `T` for the tweaked hash that `T_sl`,
-  `T_sf`, `T_k`, `F`, `H` and `PRF` all compute (`tweak`), and `G` for
-  `H_grind`. Two lemmas tie each twin to the scheme:
+  Each function that hashes under an address has a twin, named with the
+  suffix `With`, whose body is the original's with the hash calls replaced
+  by an oracle argument: `T` for the tweaked hash that `T_sl`, `T_sf`,
+  `T_k`, `F`, `H` and `PRF` all compute (`tweak`), and `G` for `H_grind`.
+  Two lemmas tie each twin to the scheme:
 
-  - `_tweak`: with `tweak` and `hGrind` as the oracles, the twin is the
-    original function, so the twin is a faithful copy.
+  - `_tweak`: with `tweak` and `hGrind` as the oracles, the twin equals the
+    original function.
   - `_congr`: under bounds on the arguments, two oracles that agree on every
     in-range address (`TweakAgree`, `GrindAgree`) give the same result.
 
-  Together they say that the original function's result depends on the
-  hashes only at in-range addresses. The bounds are threaded from caller to
-  callee, and `AddressRange/Scheme.lean` discharges them at the top-level
-  functions.
+  Together they prove that the original function's result depends on the
+  hashes only at in-range addresses. They do not prove that the twin routes
+  every addressed hash call through the oracles: a twin defined as the
+  original itself would satisfy both. That each `With` definition replaces
+  every addressed hash call of its original with an oracle call is checked
+  by reading the definitions, not proved. The bounds are threaded from
+  caller to callee, and `AddressRange/Scheme.lean` discharges them at the
+  top-level functions.
 
   This module covers the shared oracle definitions, the chain loop, WOTS-TW
   and WOTS+C. A WOTS-TW address is in range when the layer is below `2 ^ 8`,
@@ -39,14 +42,14 @@ import BtcLean.Crypto.Shrincs.WotsC
   - `chainSteps_congr`: a chain loop depends on its step only at the
     positions it visits.
   - `wotsTwPubkeyGenWith_congr`, `wotsTwSignWith_congr`,
-    `wotsTwPubkeyFromSigWith_congr`: the WOTS-TW functions read the tweaked
-    hash only at in-range addresses, given an in-range layer, tree address
+    `wotsTwPubkeyFromSigWith_congr`: the results of the WOTS-TW functions
+    depend on the tweaked hash only at in-range addresses, given an in-range layer, tree address
     and keypair index.
   - `wotsCPubkeyGenWith_congr`, `wotsCSignWith_congr`,
-    `wotsCPubkeyFromSigWith_congr`: the WOTS+C functions read the tweaked
-    hash and `H_grind` only at in-range addresses, given an in-range node
+    `wotsCPubkeyFromSigWith_congr`: the results of the WOTS+C functions
+    depend on the tweaked hash and `H_grind` only at in-range addresses, given an in-range node
     height, node index and tree depth.
-  - The `_tweak` lemmas: each twin with the scheme's own hashes is the
+  - The `_tweak` lemmas: each twin with the scheme's own hashes equals the
     function it copies.
 -/
 

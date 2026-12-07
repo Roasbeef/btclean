@@ -22,14 +22,19 @@ import BtcLean.Crypto.Shrincs.Params
     in-range `WotsCGrind` address's encoding, the part `H_grind` hashes,
     determine the address, so the truncation loses nothing.
 
-  That every address the scheme builds is in range is proved in
-  `AddressRange/` (`shrincsKeygenWith_eq_shrincsKeygen`,
-  `shrincsSignWith_eq_shrincsSign`, `shrincsVerifyWith_eq_shrincsVerify`):
-  each top-level function reads its hashes only at in-range addresses, with
-  a counter below `2 ^ 64` when signing. One fact the domain separation of
-  the tweaked hashes also needs is checked by inspection, not proved:
-  `H_grind`, which hashes only the first 10 bytes of its address, cannot
-  collide in input layout with the other hashes.
+  `AddressRange/` proves (`shrincsKeygenWith_eq_shrincsKeygen`,
+  `shrincsSignWith_eq_shrincsSign`, `shrincsVerifyWith_eq_shrincsVerify`)
+  that the result of each top-level function depends on its tweaked hashes
+  and `H_grind` only at in-range addresses, with a counter below `2 ^ 64`
+  when signing.
+
+  Checked by inspection, not proved:
+  - `H_grind`, which hashes only the first 10 bytes of its address, cannot
+    collide in input layout with the other hashes.
+  - Each `With` copy in `AddressRange/` replaces every addressed hash call of
+    its original with an oracle call.
+  - The message hashes and randomizer PRFs (`hMsgSl`, `hMsgSf`, `prfMsgSl`,
+    `prfMsgSf`) take no address and are outside the address-range claim.
 -/
 
 namespace BtcLean.Shrincs

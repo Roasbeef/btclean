@@ -9,7 +9,7 @@ import Mathlib.Data.List.Basic
   The oracle twins (see `AddressRange/Wots.lean`) of the authentication-path
   climb, the XMSS, FORS and FXMSS tree functions, and the hypertree loops,
   with the lemmas that each twin is the original under the scheme's hashes
-  and reads its oracles only at in-range addresses.
+  and that its result depends on its oracles only at in-range addresses.
 
   The tree recursions thread an index bound from a node to its children. In
   the XMSS and FORS trees the bound is `(nodeIndex + 1) * 2 ^ nodeHeight ≤
@@ -25,19 +25,21 @@ import Mathlib.Data.List.Basic
   heights `leafHeight + k + 1` never exceed 255.
 
   Checked claims:
-  - `merkleAuthRootWith_congr`: the authentication-path climb reads the
-    tweaked hash only at the parent addresses it visits.
+  - `merkleAuthRootWith_congr`: the result of the authentication-path
+    climb depends on the tweaked hash only at the parent addresses it visits.
   - `xmssNodeWith_congr`, `xmssSignWith_congr`, `xmssPubkeyFromSigWith_congr`:
-    the XMSS functions read the tweaked hash only at in-range addresses.
+    the results of the XMSS functions depend on the tweaked hash only at
+    in-range addresses.
   - `forsNodeWith_congr`, `forsSignWith_congr`, `forsPubkeyFromSigWith_congr`:
-    the FORS functions read the tweaked hash only at in-range addresses.
+    the results of the FORS functions depend on the tweaked hash only at
+    in-range addresses.
   - `fxmssNodeWith_congr`, `fxmssSignWith_congr`,
-    `fxmssPubkeyFromSigWith_congr`: the FXMSS functions read the tweaked hash
-    and `H_grind` only at in-range addresses, for a node in the tree (signing)
+    `fxmssPubkeyFromSigWith_congr`: the results of the FXMSS functions depend
+    on the tweaked hash and `H_grind` only at in-range addresses, for a node in the tree (signing)
     or a leaf height at most 255 and an index below `2 ^ 64` (verifying).
-  - `hypertreeSignWith_congr`, `hypertreeVerifyWith_congr`: the hypertree
-    functions read the tweaked hash only at in-range addresses.
-  - The `_tweak` lemmas: each twin with the scheme's own hashes is the
+  - `hypertreeSignWith_congr`, `hypertreeVerifyWith_congr`: the results of the
+    hypertree functions depend on the tweaked hash only at in-range addresses.
+  - The `_tweak` lemmas: each twin with the scheme's own hashes equals the
     function it copies.
 -/
 
