@@ -47,12 +47,31 @@ import BtcLean.Crypto.Shrincs
   digests equal the fingerprints in that commit's `test_vectors/*.csv.fp`,
   and runs the same checks on them.
 
+  `BTCLEAN_SHRINCS_GO_CORPUS=<dir>` runs the differential corpus that
+  `Verification/Shrincs/gocorpus/` generates from btcd's Go implementation.
+  It refuses the three files unless their SHA-256 digests are the pinned
+  ones, then checks:
+
+  * every row of `verify_cases.csv` (3,693 rows, 48 valid): `shrincsVerify`
+    gives the `valid` column, which is Go's `Verify` result;
+  * every row of `keygen_cases.csv` (20 rows): `shrincsKeygen` reproduces
+    the secret and public key (always, once the corpus is named);
+  * every row of `sign_cases.csv` (62 rows, 4 stateless): the checks of a
+    signature row above, with stateless signing reproduction under
+    `BTCLEAN_FULL_SHRINCS` as for the other files.
+
+  Each disagreeing row is printed with its `name` column.
+
   Measured times (Apple silicon laptop, compiled test executable): the
-  default checks take 1.5 s for `signatures_valid.csv` and 6.9 s for
-  `reference_extra.csv`. With `BTCLEAN_FULL_SHRINCS=1` each keygen takes about 1.6 s and each
-  stateless signature about 8 s: 9.7 s for `keygen.csv`, 9.6 s for
-  `signatures_valid.csv` and 55 s for `reference_extra.csv`, 75 s for the
-  btcd files in all. The two BIP files take another 19 s with the flag set.
+  default checks take 1.5 s for `signatures_valid.csv` and 7.0 s for
+  `reference_extra.csv`. With `BTCLEAN_FULL_SHRINCS=1` each keygen takes
+  about 1.6 s and each stateless signature about 8 s: 9.8 s for
+  `keygen.csv`, 9.6 s for `signatures_valid.csv` and 56 s for
+  `reference_extra.csv`, 75 s for the btcd files in all. The two BIP files
+  take another 19 s with the flag set. The corpus takes 0.5 s to read and
+  hash, 3.7 s for the verify rows (parsing the 13 MB file included), 46 to
+  51 s for the keygen rows (balanced depths up to 12), and 16 s for the sign
+  rows, or 49 s with stateless signing.
 -/
 
 namespace Tests.ShrincsVectors
@@ -197,10 +216,11 @@ def signatureRow (full : Bool) (row : List String) : IO (Option String) := do
       | .ok sig => if sig != signature then return some "signature not reproduced"
     return none
 
-/-- Run `check` on every row of a CSV file, printing failures and the time
-taken. `true` when every row passes. -/
-def runFile (label : String) (bytes : ByteArray) (check : List String → IO (Option String)) :
-    IO Bool := do
+/-- Run `check` on every row of a CSV file, printing each failing row (by its
+`name` column when `named`, otherwise by number) and the time taken. `true`
+when every row passes. -/
+def runFile (label : String) (bytes : ByteArray) (check : List String → IO (Option String))
+    (named : Bool := false) : IO Bool := do
   match csvRows bytes with
   | .error e => IO.eprintln s!"shrincs {label}: {e}"; return false
   | .ok rows =>
@@ -208,21 +228,78 @@ def runFile (label : String) (bytes : ByteArray) (check : List String → IO (Op
       let mut failures := 0
       for (row, i) in rows.zipIdx do
         if let some e ← check row then
-          IO.eprintln s!"shrincs {label} row {i + 1}: {e}"
+          let which := if named then s!"row {i + 1} ({row.headD ""})" else s!"row {i + 1}"
+          IO.eprintln s!"shrincs {label} {which}: {e}"
           failures := failures + 1
       return failures
     IO.println s!"shrincs {label}: {rows.length - failures}/{rows.length} rows pass ({ms} ms)"
     return failures == 0
 
-/-- Read a file of the BIP vector directory, refusing it unless its SHA-256 is
-`expected`. -/
-def readBipFile (dir : String) (name expected : String) : IO ByteArray := do
+/-- Read the file `name` of the directory `dir`, refusing it unless its SHA-256
+is `expected`; `what` names the source of the digest in the error. -/
+def readPinnedFile (dir name expected what : String) : IO ByteArray := do
   let path := System.FilePath.mk dir / name
   let bytes ← IO.FS.readBinFile path
   let actual := sha256Hex bytes
   unless actual == expected do
-    throw <| IO.userError s!"{path}: sha256 {actual} is not the BIP fingerprint {expected}"
+    throw <| IO.userError s!"{path}: sha256 {actual} is not the {what} {expected}"
   return bytes
+
+/-- Read a file of the BIP vector directory, refusing it unless its SHA-256 is
+`expected`. -/
+def readBipFile (dir : String) (name expected : String) : IO ByteArray :=
+  readPinnedFile dir name expected "BIP fingerprint"
+
+/-- The environment variable naming a directory holding the btcd differential
+corpus (`Verification/Shrincs/gocorpus/`). -/
+def goCorpusEnvVar : String := "BTCLEAN_SHRINCS_GO_CORPUS"
+
+/-- The SHA-256 of the corpus's `keygen_cases.csv`. -/
+def goKeygenSha256 : String :=
+  "65be0e6a61a0ae10b749eaf54604c14ef67fab838aa984675f693e4f985e737c"
+
+/-- The SHA-256 of the corpus's `sign_cases.csv`. -/
+def goSignSha256 : String :=
+  "f5ec18c780debca9cf073a6914c155317614b4551834d3293867e519df785b61"
+
+/-- The SHA-256 of the corpus's `verify_cases.csv`. -/
+def goVerifySha256 : String :=
+  "269ca381a940a0088f32e27c66601ddd05d475dbb1a045a628d6a8a85051de7e"
+
+/-- Check one row `name,pubkey,message,ctx,signature,valid` of the corpus's
+`verify_cases.csv`: `shrincsVerify` must give Go's answer. Returns a message
+naming both answers on a disagreement, or `none` when they agree. -/
+def goVerifyRow (row : List String) : IO (Option String) := do
+  let parsed : Except String (List UInt8 × List UInt8 × List UInt8 × List UInt8 × Bool) := do
+    let [_, pubkey, message, ctx, signature, valid] := row | throw "expected 6 fields"
+    let valid ← match valid with
+      | "1" => pure true
+      | "0" => pure false
+      | v => throw s!"valid is {v}, not 0 or 1"
+    return (← field "pubkey" pubkey, ← field "message" message, ← field "ctx" ctx,
+      ← field "signature" signature, valid)
+  match parsed with
+  | .error e => return some e
+  | .ok (pubkey, message, ctx, signature, valid) =>
+    let lean ← IO.lazyPure fun _ => shrincsVerify message signature ctx pubkey
+    if lean == valid then return none
+    return some s!"Lean shrincsVerify gives {lean}, Go Verify gives {valid}"
+
+/-- Run the btcd differential corpus in `dir`, after checking the three files'
+digests: every verify row, every keygen row, and every sign row (stateless
+signing reproduction only with `full`). `true` when every row agrees. -/
+def goCorpus (full : Bool) (dir : String) : IO Bool := do
+  let what := "pinned corpus digest"
+  let ((keygen, sign, verify), readMs) ← timed do
+    let keygen ← readPinnedFile dir "keygen_cases.csv" goKeygenSha256 what
+    let sign ← readPinnedFile dir "sign_cases.csv" goSignSha256 what
+    let verify ← readPinnedFile dir "verify_cases.csv" goVerifySha256 what
+    return (keygen, sign, verify)
+  IO.println s!"shrincs btcd corpus: digests checked ({readMs} ms)"
+  let v ← runFile "btcd corpus verify_cases.csv" verify goVerifyRow (named := true)
+  let k ← runFile "btcd corpus keygen_cases.csv" keygen keygenRow
+  let s ← runFile "btcd corpus sign_cases.csv" sign (signatureRow full) (named := true)
+  return v && k && s
 
 /-- Run the checks the module header lists; `true` when they all pass. -/
 def check : IO Bool := do
@@ -253,6 +330,12 @@ def check : IO Bool := do
         pure true
       let s ← runFile "BIP signatures_valid.csv" bipValid (signatureRow full)
       pure (k && s)
-  return okKeygen && okValid && okExtra && okBip
+  let okGo ← match ← IO.getEnv goCorpusEnvVar with
+    | none =>
+      IO.println s!"shrincs btcd corpus: skipped (set {goCorpusEnvVar}=<dir> to the generated \
+        corpus directory)"
+      pure true
+    | some dir => goCorpus full dir
+  return okKeygen && okValid && okExtra && okBip && okGo
 
 end Tests.ShrincsVectors

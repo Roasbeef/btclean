@@ -131,6 +131,25 @@ Checked claims:
   `BTCLEAN_SHRINCS_BIP_VECTORS` runs the same checks on the official vectors
   regenerated at the BIP commit and checked against its fingerprints.
 
+## Comparison with btcd's Go implementation
+
+`Verification/Shrincs/gocorpus/` holds a deterministic generator that
+drives btcd's Go package (`github.com/btcsuite/btcd/shrincs`, commit
+`3212ee8`) and writes three CSV files. Its README gives their digests and
+how to run it. With `BTCLEAN_SHRINCS_GO_CORPUS=<dir>`, `lake test` compares
+the Lean transcription against them:
+
+- 3,693 verify cases: valid signatures from both paths and systematic
+  mutations of them. These include stateful signatures crafted at leaf
+  depths 56 to 255 with indexes up to `2 ^ 64 - 1`, public keys of the wrong
+  length, and 256-byte contexts. `shrincsVerify` must give Go's answer on
+  every one.
+- 20 key generations over both shapes, which `shrincsKeygen` must reproduce.
+- 62 signatures, with counters up to `2 ^ 64 - 1` and contexts up to 255
+  bytes. Lean must verify each one and reproduce it byte for byte.
+
+At the pinned digests the two implementations agree on every row.
+
 Why it matters: SHRINCS is a candidate for post-quantum signatures in
 Bitcoin Script. An executable transcription that reproduces the reference's
 vectors is the specification later proofs are stated over, and a second,
