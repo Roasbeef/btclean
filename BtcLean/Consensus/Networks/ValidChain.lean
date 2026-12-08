@@ -39,7 +39,7 @@ import BtcLean.Consensus.Networks.Regtest
   Both are statements about txids and scriptSigs only; neither mentions the
   coin set, as `PreBip34CoinbaseRepeatsUnspent` does.
 
-  The two remain hypotheses. `scripts/testnet3_pre_bip34_coinbases.py`
+  The two remain hypotheses (issue #41). `scripts/testnet3_pre_bip34_coinbases.py`
   checked them on Bitcoin Core's testnet3 block files written in April 2018,
   read directly. It selects the chain by Core v28.0's testnet3 `BIP34Hash`
   (`testnet3Bip34Hash`, the hash of block 21,111): from that block it walks

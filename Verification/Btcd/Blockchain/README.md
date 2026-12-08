@@ -112,7 +112,13 @@ Assumed, besides the hypotheses above:
   `isPkgInit` of `sync` and the free list's package fact, which own no package
   variable the composed program allocates (`removeSignature` and
   `calcSignatureHash` are proved, so the signature cache's method is the one
-  signature contract left).
+  signature contract left). That contract is the refinement-form
+  `SigCacheMethodContract` in `ExecHyps`, which finding 44 says a real cache
+  hit cannot meet; btcd's `checkConnectBlock` passes a non-nil cache
+  (`b.sigCache`) to `checkBlockScripts`, whose validator hands it to
+  `validateInput`, so `wpValidateInput` and `wpBlockScripts` rest on it for
+  the real node; issue 34 tracks moving the
+  handlers to `SigCacheVerdictContract`.
 
 Checked claims:
 
@@ -291,8 +297,12 @@ Checked claims:
   exactly from Core's heights, and the height is at or above Core's segwit
   height. `flagsOf_blockFlagWord_ne_heightFlags_of_taproot` and `_of_segwit`:
   otherwise they differ, at every height (finding 45: on mainnet below
-  709,632 btcd checks under fewer flags than the rule, but runs no scripts
-  at or below its last checkpoint, 810,000).
+  709,632 btcd checks under fewer flags than the rule, but with its
+  built-in checkpoints enabled, the default, runs no scripts at or below
+  its last checkpoint, 810,000; `--nocheckpoints` or an empty
+  `Config.Checkpoints` removes that gate, and btcd then runs scripts below
+  709,632 without TAPROOT and below 481,824 without WITNESS, fewer flags,
+  so the historical chain is still accepted).
   `flagsOf_blockFlagWord_eq_addBuried_iff` and
   `flagsOf_blockFlagWord_eq_blockScriptFlags_iff` are the field-by-field
   forms, `mainnet_flagsOf_blockFlagWord_bip16Exception` and

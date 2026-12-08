@@ -38,6 +38,12 @@ import BtcLean.Script.Spend.BlockItems
   `BlockConnects` holds. Partial correctness: the statement is about the
   result when `Validate` returns.
 
+  `wpBlockScripts` goes through `wpValidateInput` and so rests on the
+  refinement-form `SigCacheMethodContract` in `ExecHyps`, which finding 44
+  says a real cache hit cannot meet; btcd passes a non-nil cache here
+  (`b.sigCache`); issue 34 tracks moving the handlers to
+  `SigCacheVerdictContract`.
+
   Checked claims:
   * `itemIndices_eq_itemInputs`, `itemIndices_eq_nil_of_coinbase`: the Go
     item enumeration is `Script.itemInputs`; a coinbase-shaped transaction
@@ -343,7 +349,10 @@ variable [FuncUnfold blockchain.validateInput [] blockchain.validateInput.impl]
 structure BlockTxItems where
   /-- The transaction's `*wire.MsgTx`. -/
   m : Loc
-  /-- The sighash cache its items carry (`cachedHashes`). -/
+  /-- The sighash cache its items carry (`cachedHashes`). A transaction with no
+  items (the coinbase) can take `sh := null`, since no item carries it; the real
+  `cachedHashes` of a witness-carrying coinbase does not satisfy `ownHashCache`
+  with the empty coin list. -/
   sh : Loc
   /-- The transaction. -/
   tx : _root_.BtcLean.Tx

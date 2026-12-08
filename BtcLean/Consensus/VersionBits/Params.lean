@@ -59,7 +59,7 @@ import BtcLean.Consensus.VersionBits.Deployment
   locked Taproot in is not stated or derived here either.
 
   Both outcomes, mainnet's lock-in before period 352 and testnet3's lock-in
-  period, remain assumed. No v28.0 consensus rule reads either, as above.
+  period, remain assumed (issue #41). No v28.0 consensus rule reads either, as above.
   The local data used for testnet3's BIP34 facts
   (`scripts/testnet3_pre_bip34_coinbases.py`) are block files from April
   2018, three years before the 2021 signalling, so they cannot settle

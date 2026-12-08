@@ -37,9 +37,13 @@ import BtcLean.Consensus.Activation.ScriptFlags
   (`mainnet_flagsOf_blockFlagWord_bip16Exception`). Block 692,261 (the
   Taproot exception) is checked by Core under every flag but TAPROOT, and
   btcd's Taproot deployment is not active there
-  (`mainnet_flagsOf_blockFlagWord_taprootException`). btcd does not run
-  scripts at all at or below its last checkpoint (810,000 on mainnet,
-  `runScripts`), which covers both blocks.
+  (`mainnet_flagsOf_blockFlagWord_taprootException`). With its built-in
+  checkpoints enabled, which is the default, btcd does not run scripts at
+  all at or below its last checkpoint (810,000 on mainnet, `runScripts`),
+  which covers both blocks. `--nocheckpoints` or an empty
+  `Config.Checkpoints` removes that gate: btcd then runs scripts below
+  709,632 without TAPROOT and below 481,824 without WITNESS, fewer flags
+  than the rule's, so the historical chain is still accepted.
 
   Checked claims:
   * `flagsOf_blockFlagWord_eq_addBuried_iff`: btcd's word reads as Core's

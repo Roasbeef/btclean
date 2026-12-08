@@ -387,7 +387,7 @@ top-level theorems were vacuous.
   SHA-256's `_K`, chainhash's tag cache, whose store runs
   `sha256.Sum256`, so `wpSpendPathInit` takes the SHA-256 hypotheses, and
   the BIP340 challenge and TapTweak tags; `Init/HashInit.lean`).
-  `ExtraPkgState GF` is the rest of the package state the spend path
+  `ExtraPkgState GF H.freeList` is the rest of the package state the spend path
   reads: `crypto/fips140`'s `enabled`, `scriptcrypto.errSchnorrSTooBig`,
   the `sync.Once` of secp256k1/v4's byte-point table
   (`bytePointsState`), and the package fact `freeListPkg FL` of `wire`'s
@@ -408,7 +408,9 @@ top-level theorems were vacuous.
   allocates and stores `errSchnorrSTooBig` and allocates the zero-valued
   `s256BytePointsOnce` and `s256BytePointsData` (`Init/SecpInit.lean`), so
   the whole top-level package state is an output of the initialisers,
-  given `sync`'s package fact. What stays trusted is
+  given `sync`'s package fact and the free list's package fact
+  `freeListPkg H.freeList`, which no translated initialiser produces. What
+  stays trusted is
   that the Go runtime runs the package initialisers before the spend path
   and that their relevant part is `spendPathInit`, whose stores are the
   variables' own initialiser expressions, copied by the generator (the

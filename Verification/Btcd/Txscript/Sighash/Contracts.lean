@@ -74,8 +74,8 @@ import Txscript.Init.ScriptPkgs
     `Return` takes it back (`BorrowContract`, `ReturnContract`). Both read
     the package variable `binarySerializer`, a buffered channel, so both
     take the free list's package state as the package fact `freeListPkg FL`
-    in their precondition. `FL` is a field of `SighashContracts`, as the
-    digest predicate is; the real code meets the contracts for `FL` the
+    in their precondition. `FL` is a parameter of `SighashContracts` (the
+    digest predicate is a field); the real code meets the contracts for `FL` the
     channel's points-to and its invariant that every slice in it is an
     owned 8-byte buffer (finding 43). Every triple that reaches `Borrow`
     takes `freeListPkg FL` too.

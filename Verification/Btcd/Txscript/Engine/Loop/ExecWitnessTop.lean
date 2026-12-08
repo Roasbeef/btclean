@@ -24,8 +24,8 @@ import Txscript.Engine.FlagsDecode
     verification contracts, the key path's parse checks);
   * in the precondition, the package state: `SpendPathGlobals GF S`, what
     the translated initialisation `spendPathInit` leaves for the values `S`
-    it allocates, and `ExtraPkgState GF`, the package variables it does not
-    initialise. From them the proof builds `scriptPkgs`, the globals
+    it allocates, and `ExtraPkgState GF H.freeList`, the package variables it
+    does not initialise. From them the proof builds `scriptPkgs`, the globals
     `verifyWitnessProgram` reads (`Setup.ownWitnessGlobals`,
     `ExecHyps.witnessGlobals`) and the handlers' package context
     (`ExecHyps.handlerCtx_of`);
@@ -60,14 +60,16 @@ import Txscript.Engine.FlagsDecode
     (`policyOf`, `FlagsDecode.lean`).
   * `spendPathInit_newEngine_execute_any_scriptCheck`: the composition with
     the package initialisation. From `ExtraPkgInit` (Perennial's
-    `isPkgInit` of `sync`, which owns no package variable; the argument for
+    `isPkgInit` of `sync`, which owns no package variable, and the free
+    list's package fact `freeListPkg H.freeList`; the argument for
     disjointness from what the program allocates is in
     `Init/SpendPathPkgs.lean`) and the caller facts, the trusted initialiser
     of `crypto/fips140`'s `enabled` returns, then `spendPathInit()` returns,
     and afterwards `NewEngine` and `Execute` meet the postcondition of
     `newEngine_execute_any_scriptCheck`. The package state the top-level
     theorem takes is thus an output of the initialisers, given `sync`'s
-    package fact. What stays trusted: that Go
+    package fact and the free list's package fact, which no translated
+    initialiser produces. What stays trusted: that Go
     runs the package initialisers before the spend path, and that the
     generated store functions are those initialisers (the generator copies
     them; Go's package initialisation is not translated).

@@ -851,8 +851,8 @@ excluded by a precondition.
 
 ## Not proved yet
 
-- The package initializer is not translated, so the error globals' values
-  are parameters of the triples rather than proved facts, and the triples
+- The package initializer is not translated (issue #54), so the error
+  globals' values are parameters of the triples rather than proved facts, and the triples
   that test an error against nil take it to be non-nil. Goose's
   `initialize'` for the package allocates the five error globals, runs the
   initializers of `crypto/hmac`, `crypto/sha256`, `encoding`,
