@@ -362,7 +362,10 @@ top-level theorems were vacuous.
     (`Sighash/StdSerialize.lean`, given the free list) are proved
     (`SighashResidual.contracts`).
   * The residual signature contract: the signature cache's method
-    (`SigCacheMethodContract`). `errors.As` on a script `Error` and
+    (`SigCacheMethodContract`), in a refinement form that a cache hit
+    cannot meet (finding 44); its verdict-form restatement
+    `SigCacheVerdictContract` is stated, but the handlers do not yet use it
+    (issue 34). `errors.As` on a script `Error` and
     on `errECDSAParse`, and `checkSignature`, are proved
     (`SigDepsResidual.deps`), and so are `removeSignature` and
     `calcSignatureHash` (`removeSignatureSpec_of`,

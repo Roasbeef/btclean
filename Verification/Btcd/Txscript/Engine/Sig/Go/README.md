@@ -208,6 +208,7 @@ Why it matters: with these, `OP_CHECKMULTISIG(VERIFY)` is proved from Go source 
 | `StdErrorsAsWalk.lean` | `errors.As`: the first-match and leaf cases, from the standard library's body. |
 | `StdErrorsAs.lean` | `errors.As` on a script `Error` and on an `errors.New` value; the statements of `SigDeps.errorsAsScript` and `errorsAsEcdsa`. |
 | `StdCheckSignature.lean` | `checkSignature` with and without a signature cache. |
+| `SigCache.lean` | The signature cache's method in verdict form, and the cache a caller passes. |
 | `StdAudit.lean` | Axiom audit. |
 
 The signature handlers call `errors.As(err, &scriptErr)` with a target of type
@@ -264,6 +265,36 @@ Checked claims:
   `verifySigCheck` for every postcondition on the Boolean result.
 * `wpCheckSignature_of_cache`: given `SigCacheMethodContract`, the same for
   every cache pointer.
+
+`SigCacheMethodContract` cannot be met by the real method: a cache hit
+returns `true` without running `verifySigCheck`, and a weakest precondition
+of `verifySigCheck(c)` gives nothing at `true` without executing it
+(finding 44). `SigCache.lean` restates it in verdict form,
+`SigCacheVerdictContract I` for a cache invariant `I`: given `I sc` and the
+check's representation, the method returns the Lean verdict of the check's
+key, signature and sighash. A hit is right only when the cached triple
+determines the verdict, so the ECDSA triple also takes that `cacheSig` is
+the signature slice and that the key is not 32 bytes long, and the Schnorr
+triple that the key is 32 bytes long and that the signature is the first 64
+bytes of `cacheSig`; the engine checks each before it builds a check. For
+the real code `I sc` is the lock invariant of the cache's mutex over its
+map: every entry is an ECDSA success with a key that is not 32 bytes long,
+or a Schnorr success of the entry's first 64 signature bytes with a 32-byte
+key. `ownSigCache sc` is what a caller passing `sc` provides: `sc` is
+`nil`, or some invariant meets the contract and holds of `sc`. The contract
+stays assumed, since `sigcache.go` is not translated.
+
+* `wpCheckSignatureECDSA_ofSigCache` (`VerifyBase.lean`),
+  `wpCheckSignatureSchnorr_ofSigCache` (`TapscriptVerify.lean`): from
+  `ownSigCache sc` and those conditions, `checkSignature(sc, c)` returns
+  the Lean verdict, for a `nil` cache through `verifySigCheck` and
+  otherwise through the contract.
+
+The handlers still call `checkSignature` through the refinement form
+`SigDeps.checkSignature` (issue 34): moving them needs `ownSigCache` of
+`vm.sigCache` in the signature view, the key-length facts and the Schnorr
+`cacheSig` relation at each call site, and `ownSigCache` of the cache passed
+to `NewEngine` in the top-level preconditions.
 
 Not proved here: that `errECDSAParse` holds an `errors.New` value (package
 initialisation) and the behaviour of the signature cache's method; both are
