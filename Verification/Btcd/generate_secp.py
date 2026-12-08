@@ -18,7 +18,16 @@ This generator translates, with the Goose of the pinned Perennial checkout:
   BTCEC_SCHNORR_DECLS), at the version txscript's go.mod requires, read from
   the module cache;
 * the bodies of the seven scriptcrypto functions SCRIPTCRYPTO_BODIES, from the
-  fork at the txscript snapshot's commit (`generate_txscript.FORK`).
+  fork at the txscript snapshot's commit (`generate_txscript.FORK`);
+* the package initialisation of the three package variables of these
+  packages that the spend path reads (SCHNORR_INIT, SECP_ALLOC): the store
+  function `spendPathSchnorrInit`, which the generator writes into its copy of
+  scriptcrypto (never into the fork) with `errSchnorrSTooBig`'s initialiser
+  expression copied verbatim, and the allocation steps of `errSchnorrSTooBig`,
+  `s256BytePointsData` and `s256BytePointsOnce`, copied from Goose's
+  `initialize'`. The last two are declared without an initialiser (checked),
+  and secp256k1/v4's `initialize'` stores neither (checked), so their
+  allocation is all that Go's package initialisation does for them.
 
 Not translated, for the reason given in UNTRANSLATED: `inverseCandidate`
 computes a candidate scalar inverse with `math/big`, which has no model; it is
@@ -39,13 +48,15 @@ runs Goose again: a type's `TypeAssumptions` names every translated method
 body of the type, so one dropped body would drop the type's assumptions. The
 names left untranslated this way are listed in `Dropped.txt`, with the name
 that caused it. Package initialisation (`initialize'`, the variables'
-`init`) is not translated.
+`init`) is not translated, beyond the store function and allocation steps
+above.
 
 Layout (under `Verification/Btcd/Txscript/Crypto/Secp/Goose/`): one module per
 package (`Secp*`, `Btcec*`), the secp256k1/v4 package split into `SecpBase`
 (names, types, constants), one module of bodies per Go file and `SecpTypes`
-(structures and per-type assumptions); `Scriptcrypto.lean` (the seven bodies);
-`Proof.lean` (proofgen's struct instances); `Dropped.txt`.
+(structures and per-type assumptions); `Scriptcrypto.lean` (the seven bodies
+and `spendPathSchnorrInit`); `Alloc.lean` (the allocation steps); `Proof.lean`
+(proofgen's struct instances); `Dropped.txt`.
 """
 
 import argparse
@@ -59,8 +70,8 @@ import tempfile
 
 sys.dont_write_bytecode = True
 from generate import PERENNIAL, run
-from generate_txscript import (FORK, DECLNAMES_GO, STRUCTURAL, HEAD, QUALIFIED, TOKEN,
-                               commands, body_line, lean_ns, block)
+from generate_txscript import (FORK, DECLNAMES_GO, INITEXPRS_GO, STRUCTURAL, HEAD, QUALIFIED,
+                               TOKEN, commands, body_line, lean_ns, block)
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "Txscript" / "Crypto" / "Secp" / "Goose"
@@ -92,6 +103,24 @@ BTCEC_SCHNORR_DECLS = ["SignatureSize", "scalarSize", "Signature", "NewSignature
 SCRIPTCRYPTO_BODIES = ["ECDSAPubKeyParses", "ECDSAVerifyRS", "SchnorrPubKeyParse",
                        "SchnorrSignatureParse", "SchnorrVerify", "TaprootOutputKey",
                        "taprootOutputKeyFromTweak"]
+# The store function the generator writes into its copy of scriptcrypto, in
+# the file SCHNORR_INIT_FILE: `errSchnorrSTooBig = <initialiser>`, the
+# expression copied verbatim from SCHNORR_INIT_SOURCE. The expression names
+# secp256k1/v4/schnorr by the alias SCHNORR_IMPORT gives it, which the
+# generator checks the source file imports.
+SCHNORR_INIT = "spendPathSchnorrInit"
+SCHNORR_INIT_SOURCE = "internal/scriptcrypto/scriptcrypto.go"
+SCHNORR_INIT_FILE = "internal/scriptcrypto/spendpath_schnorr_init.go"
+SCHNORR_INIT_VARS = ["errSchnorrSTooBig"]
+SCHNORR_IMPORT = 'secpschnorr "github.com/decred/dcrd/dcrec/secp256k1/v4/schnorr"'
+# The allocations, copied from each package's Goose `initialize'`, emitted as
+# one function per package (`Alloc.lean`): (package, Lean name, variables).
+# secp256k1/v4's two variables are declared as SECP_ZERO_DECLS shows, with no
+# initialiser.
+SECP_ALLOC = [(SECP, "spendPathAlloc", ["s256BytePointsData", "s256BytePointsOnce"]),
+              (SCRIPTCRYPTO, "spendPathSchnorrAlloc", SCHNORR_INIT_VARS)]
+SECP_ZERO_DECLS = {"loadprecomputed.go": ["var s256BytePointsData *bytePointTable\n",
+                                          "var s256BytePointsOnce sync.Once\n"]}
 
 # Declared without a body or an initialiser (see the module doc string).
 UNTRANSLATED = {
@@ -154,6 +183,11 @@ def main():
         (work / "declnames-src/main.go").write_text(DECLNAMES_GO)
         (work / "declnames-src/go.mod").write_text("module declnames\n\ngo 1.24\n")
         run(["go", "build", "-o", str(declnames), "."], work / "declnames-src", env)
+        (work / "initexprs-src").mkdir()
+        (work / "initexprs-src/main.go").write_text(INITEXPRS_GO)
+        (work / "initexprs-src/go.mod").write_text("module initexprs\n\ngo 1.24\n")
+        initexprs = work / "initexprs"
+        run(["go", "build", "-o", str(initexprs), "."], work / "initexprs-src", env)
         # `chainhash` too: txscript's go.mod replaces `chainhash/v2` with
         # the fork's `../chainhash`.
         archive = subprocess.run(["git", "archive", FORK, "txscript", "chainhash"], cwd=fork,
@@ -161,6 +195,7 @@ def main():
         subprocess.run(["tar", "-x", "-C", str(work)], input=archive, check=True)
         module = work / "txscript"
         run(["go", "mod", "verify"], module, env)
+        write_schnorr_init(module, env, initexprs)
         translate = translate_lists(module, env, declnames)
         secp_version = run(["go", "list", "-m", "-f",
                             "{{with .Replace}}{{.Path}} {{.Version}}{{else}}{{.Path}} "
@@ -175,7 +210,7 @@ def main():
                 break
             for pkg, name, why in more:
                 untranslated.setdefault(pkg, {})[name] = "its body names " + why
-    results = snapshot(parsed, dropped, untranslated, proof, secp_version)
+    results = snapshot(parsed, dropped, untranslated, proof, secp_version, sources)
     for name, text in results.items():
         output = OUT / name
         if args.write:
@@ -205,8 +240,33 @@ def translate_lists(module, env, declnames):
         BTCEC_ECDSA: BTCEC_ECDSA_DECLS,
         BTCEC_SCHNORR: sorted(set(names(btcec_dir / "schnorr", BTCEC_SCHNORR_FILES))
                               | set(BTCEC_SCHNORR_DECLS)),
-        SCRIPTCRYPTO: SCRIPTCRYPTO_BODIES,
+        SCRIPTCRYPTO: SCRIPTCRYPTO_BODIES + SCHNORR_INIT_VARS + [SCHNORR_INIT],
     }
+
+
+def write_schnorr_init(module, env, initexprs):
+    """Write SCHNORR_INIT into the translated copy of scriptcrypto, with the
+    initialisers of SCHNORR_INIT_VARS copied verbatim (see SCHNORR_INIT), and
+    check that secp256k1/v4 declares SECP_ALLOC's variables with no
+    initialiser (SECP_ZERO_DECLS)."""
+    source = (module / SCHNORR_INIT_SOURCE).read_text()
+    if "\t" + SCHNORR_IMPORT + "\n" not in source:
+        raise SystemExit(SCHNORR_INIT_SOURCE + " does not import " + SCHNORR_IMPORT)
+    values = json.loads(run([str(initexprs), SCHNORR_INIT_SOURCE, *SCHNORR_INIT_VARS],
+                            module, env))
+    stmts = "\n".join(f"\t{n} = {values[n]}" for n in SCHNORR_INIT_VARS)
+    (module / SCHNORR_INIT_FILE).write_text(
+        "package scriptcrypto\n\n"
+        f"import (\n\t{SCHNORR_IMPORT}\n)\n\n"
+        f"// {SCHNORR_INIT} stores the initial values of package variables the spend\n"
+        "// path reads (generated by generate_secp.py).\n"
+        f"func {SCHNORR_INIT}() {{\n{stmts}\n}}\n")
+    secp_dir = Path(run(["go", "list", "-m", "-f", "{{.Dir}}", SECP], module, env))
+    for path, decls in SECP_ZERO_DECLS.items():
+        text = (secp_dir / path).read_text()
+        for decl in decls:
+            if text.count(decl) != 1:
+                raise SystemExit(f"{path} does not declare {decl.strip()!r} exactly once")
 
 
 def translate_all(work, module, env, goose, proofgen, translate, untranslated):
@@ -451,7 +511,7 @@ def bodies_to_leave_out(parsed, translate, untranslated):
     return out
 
 
-def snapshot(parsed, dropped, untranslated, proof, secp_version):
+def snapshot(parsed, dropped, untranslated, proof, secp_version, sources):
     results = {}
     lines = [f"# Goose declarations dropped from the secp256k1 snapshot (fork {FORK},",
              f"# secp256k1/v4 from {secp_version})",
@@ -491,13 +551,15 @@ def snapshot(parsed, dropped, untranslated, proof, secp_version):
             results[mod + ".lean"] = module_text(mod, namespaces[pkg], its, [f"{MODULE}.SecpBase"])
         results["SecpTypes.lean"] = module_text(
             "SecpTypes", namespaces[pkg], types, [f"{MODULE}.{m}" for m in sorted(by_file)])
+    wanted = {b + ".impl" for b in SCRIPTCRYPTO_BODIES + [SCHNORR_INIT]} | {SCHNORR_INIT}
     crypto = [it for it in parsed[SCRIPTCRYPTO]
-              if it["keep"] and (it["defined"] or "") in {b + ".impl" for b in SCRIPTCRYPTO_BODIES}]
-    if len(crypto) != len(SCRIPTCRYPTO_BODIES):
+              if it["keep"] and (it["defined"] or "") in wanted]
+    if len(crypto) != len(wanted):
         raise SystemExit("not every scriptcrypto body was translated")
     results["Scriptcrypto.lean"] = module_text(
         "Scriptcrypto", namespaces[SCRIPTCRYPTO], crypto,
         ["TxscriptGoose.Scriptcrypto", f"{MODULE}.BtcecSchnorr", f"{MODULE}.BtcecEcdsa"])
+    results["Alloc.lean"] = alloc_module(parsed, sources)
     sections = [PROOF_HEADER]
     for pkg, structs in PROOF_STRUCTS.items():
         ns = namespaces[pkg]
@@ -519,6 +581,63 @@ def snapshot(parsed, dropped, untranslated, proof, secp_version):
     results["Proof.lean"] = "\n\n".join(sections)
     results["../Goose.lean"] = UMBRELLA.format(fork=FORK, secp=secp_version)
     return results
+
+
+def alloc_module(parsed, sources):
+    """`Alloc.lean`: per package of SECP_ALLOC, the `go.GlobalAlloc` steps of
+    its variables, copied from Goose's `initialize'`, which is checked to
+    store nothing in secp256k1/v4's two."""
+    init = [it for it in parsed[SECP] if it["defined"] == "initialize'"]
+    if len(init) != 1:
+        raise SystemExit("secp256k1/v4: no single initialize'")
+    for var in SECP_ALLOC[0][2]:
+        if f"(GlobalVarAddr {var})" in init[0]["text"]:
+            raise SystemExit(f"secp256k1/v4's initialize' stores {var}")
+    out = [ALLOC_HEADER.format(fork=FORK)]
+    for pkg, name, names in SECP_ALLOC:
+        lines = []
+        for var in names:
+            found = [ln.strip() for ln in sources[pkg].splitlines()
+                     if f"(go.GlobalAlloc {var} " in ln]
+            if len(found) != 1:
+                raise SystemExit(f"{pkg}: no single allocation of {var}")
+            m = re.search(r"\(App \(Val \(go\.GlobalAlloc .*\)\) \(Val #\(\)\)\)", found[0])
+            if not m:
+                raise SystemExit(f"{pkg}: unexpected allocation line for {var}")
+            lines.append(m.group(0))
+        body = "".join(f"  (Seq {ln}\n" for ln in lines) + "  (Val #())" + ")" * len(lines)
+        out.append(f"namespace {lean_ns(pkg)}\n\n"
+                   f"/-- The allocation of the package variables {', '.join(names)}, as\n"
+                   "Goose's `initialize'` performs it. -/\n"
+                   f"noncomputable def {name} [GooseExts] [GoGlobalContext] : val :=\n"
+                   f"  (LamV BAnon\n{body})\n\nend {lean_ns(pkg)}\n")
+    out.append("end\nend Perennial\n")
+    return "\n".join(out)
+
+
+ALLOC_HEADER = """import Txscript.Crypto.Secp.Goose.Scriptcrypto
+
+/-!
+  # The allocation of the package variables of secp256k1/v4 and scriptcrypto
+
+  Generated by generate_secp.py (txscript at fork commit
+  {fork}).
+  Each package's Goose `initialize'` first allocates every package
+  variable (`go.GlobalAlloc`), then runs the initialisers of the packages it
+  imports, then stores the variables' initial values. The snapshot drops the
+  `initialize'` functions (`Dropped.txt`). Kept here, verbatim, are the
+  allocation steps of scriptcrypto's `errSchnorrSTooBig`, whose store is
+  `spendPathSchnorrInit` (`Scriptcrypto.lean`), and of secp256k1/v4's
+  `s256BytePointsData` and `s256BytePointsOnce`, which Go's package
+  initialisation leaves zero-valued.
+-/
+
+set_option autoImplicit false
+set_option linter.all false
+
+namespace Perennial
+noncomputable section
+"""
 
 
 def package_imports(pkg, items, order, namespaces, mod_of):
@@ -555,6 +674,7 @@ def module_text(name, ns, items, deps):
 
 
 UMBRELLA = """import Txscript.Crypto.Secp.Goose.Scriptcrypto
+import Txscript.Crypto.Secp.Goose.Alloc
 import Txscript.Crypto.Secp.Goose.Proof
 
 /-!
@@ -562,9 +682,10 @@ import Txscript.Crypto.Secp.Goose.Proof
 
   Generated by generate_secp.py: decred's `dcrd/dcrec/secp256k1/v4` as
   {secp},
-  btcec/v2 at the version txscript's go.mod requires, and the bodies of the
-  seven `scriptcrypto` functions that call them, from the btcd fork at commit
-  {fork}.
+  btcec/v2 at the version txscript's go.mod requires, the bodies of the
+  seven `scriptcrypto` functions that call them and of the generated store
+  function `spendPathSchnorrInit`, and the allocation steps of `Alloc.lean`,
+  from the btcd fork at commit {fork}.
 -/
 """
 
