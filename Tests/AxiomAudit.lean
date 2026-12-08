@@ -1649,6 +1649,29 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.ValidHeaderChain.regtest_bits_eq
 #assert_axioms BtcLean.Consensus.ValidHeaderChain.regtest_chainWork_eq
 #assert_axioms BtcLean.Consensus.ValidHeaderChain.regtest_chainWork_lt_iff
+#assert_axioms BtcLean.Consensus.ValidChain.testnet3_blockChainWork_lt_of_length_le
+#assert_axioms BtcLean.Consensus.ValidChain.testnet3_coreBlockChainWork_lt_iff_of_length_le
+#assert_axioms BtcLean.Consensus.testnet3_preferredBlockChain_iff_coreBlockChainWork_of_length_le
+open BtcLean.Consensus in
+#assert_axioms
+  testnet3_preferredWithTieBreak_blockChainWork_iff_coreBlockChainWork_of_length_le
+#assert_axioms BtcLean.Consensus.ValidChain.testnet4_blockChainWork_lt_of_length_le
+#assert_axioms BtcLean.Consensus.ValidChain.testnet4_coreBlockChainWork_lt_iff_of_length_le
+#assert_axioms BtcLean.Consensus.testnet4_preferredBlockChain_iff_coreBlockChainWork_of_length_le
+open BtcLean.Consensus in
+#assert_axioms
+  testnet4_preferredWithTieBreak_blockChainWork_iff_coreBlockChainWork_of_length_le
+#assert_axioms BtcLean.Consensus.ValidChain.signet_blockChainWork_lt_of_length_le
+#assert_axioms BtcLean.Consensus.ValidChain.signet_coreBlockChainWork_lt_iff_of_length_le
+#assert_axioms BtcLean.Consensus.signet_preferredBlockChain_iff_coreBlockChainWork_of_length_le
+#assert_axioms
+  BtcLean.Consensus.signet_preferredWithTieBreak_blockChainWork_iff_coreBlockChainWork_of_length_le
+#assert_axioms BtcLean.Consensus.ValidChain.regtest_blockChainWork_eq
+#assert_axioms BtcLean.Consensus.ValidChain.regtest_blockChainWork_lt_of_length_lt
+#assert_axioms BtcLean.Consensus.ValidChain.regtest_coreBlockChainWork_lt_iff_of_length_lt
+#assert_axioms BtcLean.Consensus.regtest_preferredBlockChain_iff_coreBlockChainWork_of_length_lt
+#assert_axioms
+  BtcLean.Consensus.regtest_preferredWithTieBreak_blockChainWork_iff_coreBlockChainWork_of_length_lt
 
 
 /-! ## Connecting blocks and valid block chains -/
@@ -1818,6 +1841,9 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.signetToSign_inputs_ne_nil
 #assert_axioms BtcLean.Consensus.signetSolutionRule_holds_of_none
 #assert_axioms BtcLean.Consensus.signetSolutionRule_holds_iff
+#assert_axioms BtcLean.Script.Token.signetRewrite_length_le
+#assert_axioms BtcLean.Consensus.clearSignetSection_length_le
+#assert_axioms BtcLean.Consensus.clearSignetSection_length_lt
 #assert_axioms BtcLean.Consensus.mainnet_signetSolutionRule_holds
 
 #assert_axioms BtcLean.Consensus.ThresholdChecker.stateFor_of_alwaysActive
@@ -1873,6 +1899,8 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.ValidChain.blockInputsValidCore_iff
 #assert_axioms BtcLean.Consensus.ValidChain.blockFees_lt_maxMoney
 #assert_axioms BtcLean.Consensus.ValidChain.feesRule_holds_of_inputs
+#assert_axioms BtcLean.BlockInputsValidCore.exists_blockSpentCoinsCore?
+#assert_axioms BtcLean.Consensus.ValidChain.feesRule_holds_of_blockInputsValidCore
 #assert_axioms BtcLean.Consensus.preBip34CoinbaseRepeatsUnspent_of_bip34Height_le_one
 #assert_axioms BtcLean.Consensus.ValidChain.coreFresh_of_bip34Height_le_one
 #assert_axioms BtcLean.Consensus.ValidChain.createsNoUnspent_of_bip34Height_le_one

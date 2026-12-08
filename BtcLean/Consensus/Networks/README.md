@@ -133,6 +133,11 @@ Checked claims:
   without a challenge the rule accepts every block.
 - `signetSolutionRule_holds_iff`: with a challenge it is
   `checkSignetBlockSolution` under that challenge.
+- `clearSignetSection_length_le`, `clearSignetSection_length_lt`: the
+  commitment script `FetchAndClearCommitmentSection` writes back is never
+  longer than the one it reads, so it fits the `CountedList` bound;
+  `signetSolution?` uses this and has no failure branch for a rewritten
+  script that does not fit.
 
 Why it matters: `BlockConnects` with the signet parameters rejects the
 blocks Core rejects with `bad-signet-blksig`, so the block rule includes Core's
@@ -235,6 +240,39 @@ Checked claims:
 Why it matters: each of these networks runs Core's fork choice over the
 same 256-bit accumulator, and below these lengths the tree's fork choice
 over unbounded work is the comparison Core performs.
+
+## Block-chain fork choice on these networks
+
+`BlockChainWorkBound.lean` composes the header bounds above with
+`Consensus/BlockChainWorkBound.lean`, as that module does for mainnet: a
+valid block chain's headers form a valid header chain of the same length,
+so the header count bound is a block count bound. Among candidates within
+the network's bound, block-chain preference with Core's wrapped
+`nChainWork` picks the same chains as preference with the unbounded work.
+
+Checked claims:
+
+- `ValidChain.testnet3_blockChainWork_lt_of_length_le`,
+  `ValidChain.testnet4_blockChainWork_lt_of_length_le`,
+  `ValidChain.signet_blockChainWork_lt_of_length_le`: a valid testnet3 or
+  testnet4 block chain of at most 216,063 blocks, or a valid signet block
+  chain of at most 226,007 blocks, has work below `2 ^ 256`.
+- `ValidChain.regtest_blockChainWork_eq`,
+  `ValidChain.regtest_blockChainWork_lt_of_length_lt`: a valid regtest block
+  chain has work exactly twice its number of blocks, so below `2 ^ 256`
+  when it has fewer than `2 ^ 255` blocks.
+- `ValidChain.testnet3_coreBlockChainWork_lt_iff_of_length_le` and its
+  testnet4, signet and regtest (`_of_length_lt`) forms: for two valid
+  chains within the bound, comparing Core's wrapped work is comparing work.
+- `testnet3_preferredBlockChain_iff_coreBlockChainWork_of_length_le`,
+  `testnet3_preferredWithTieBreak_blockChainWork_iff_coreBlockChainWork_of_length_le`
+  and their testnet4, signet and regtest (`_of_length_lt`) forms: among
+  candidates within the bound, preference with Core's wrapped work is
+  preference with the unbounded work, with or without a tie break.
+
+Why it matters: the fork-choice statements over block chains, not only
+over headers, now hold with Core's 256-bit comparison on all five networks
+within these lengths.
 
 ## Evidence
 
