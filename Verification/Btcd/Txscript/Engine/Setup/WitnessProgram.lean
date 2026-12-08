@@ -92,6 +92,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [wire.v2.MsgTx.TypeAssumptions] [txscript.v2.ScriptFlags.TypeAssumptions]
 variable [txscript.v2.stack.TypeAssumptions] [txscript.v2.ScriptTokenizer.TypeAssumptions]
 variable [txscript.v2.Engine.TypeAssumptions] [txscript.v2.opcode.TypeAssumptions]
@@ -157,8 +158,8 @@ per input and `prevOuts` holding the signed input's spent output,
 `VerifyWitnessProgramSpec` holds: the method returns an error and leaves the
 engine as `witnessPost` of `goWitnessOutcome` says. -/
 theorem wpVerifyWitnessProgram (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF)
-    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF)
+    (K : TxscriptSighash.SighashContracts GF FL)
+    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF FL)
     (TD : Sig.TapSigDeps GF D) (W : WitnessProgramDeps T)
     (vm : Loc) (wsl : GoSlice) (wit : List (List UInt8)) (wp : GoSlice) (prog : List w8)
     (wv : w64) (fl : w32) (b16 : Bool) (ss : GoSlice) (sl : List GoSlice) (minimal : Bool)
@@ -201,7 +202,7 @@ theorem ownKeySpendInputsWith_of_not (vm : Loc) (tx : _root_.BtcLean.Tx) (idx : 
 /-- Off the key path, `VerifyWitnessProgramSpec` gives
 `VerifyWitnessProgramSpecAny`. -/
 theorem verifyWitnessProgramSpecAny_of_spec (T : TxscriptTaproot.TaprootVerifyContracts GF)
-    (D : Sig.SigDeps GF) (TD : Sig.TapSigDeps GF D) (W : WitnessProgramDeps T)
+    (D : Sig.SigDeps GF FL) (TD : Sig.TapSigDeps GF D) (W : WitnessProgramDeps T)
     (vm : Loc) (wsl : GoSlice) (wit : List (List UInt8)) (wp : GoSlice) (prog : List w8)
     (wv : w64) (fl : w32) (b16 : Bool) (ss : GoSlice) (sl : List GoSlice) (minimal : Bool)
     (stack : List (List w8)) (tbl : Loc) (stagL stagB : GoSlice) (tx : _root_.BtcLean.Tx)
@@ -231,8 +232,8 @@ agreeing with the spent outputs where resolved,
 `nil`, and the method returns the outcome of `goWitnessOutcome` or a
 non-`nil` error. -/
 theorem wpVerifyWitnessProgram_any (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF)
-    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF)
+    (K : TxscriptSighash.SighashContracts GF FL)
+    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF FL)
     (TD : Sig.TapSigDeps GF D) (W : WitnessProgramDeps T)
     (vm : Loc) (wsl : GoSlice) (wit : List (List UInt8)) (wp : GoSlice) (prog : List w8)
     (wv : w64) (fl : w32) (b16 : Bool) (ss : GoSlice) (sl : List GoSlice) (minimal : Bool)

@@ -56,6 +56,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [txscript.v2.sigCheck.TypeAssumptions] [txscript.v2.sigCheckKind.TypeAssumptions]
 variable [scriptcrypto.laxSignature.TypeAssumptions]
 variable [FuncUnfold scriptcrypto.parseDERLax [] scriptcrypto.parseDERLax.impl]
@@ -130,10 +131,11 @@ that is `nil` or built for the represented transaction and spent outputs (one
 per input, some input counting as version 0), previous-output entries that
 build the cache when it is `nil` (`BuildsCache`), and an input index naming an
 input, returns `segwitResult` of the engine's input amount.
-The precondition also holds the package state `scriptPkgs`. -/
+The precondition also holds the package state `scriptPkgs`; `ownSigGlobals` carries the
+free list's package fact `freeListPkg FL`. -/
 theorem wpVerifySegwitV0
-    [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
-    (K : SighashContracts GF) (bp : Loc) (b : txscript.v2.baseSigVerifier)
+    [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF FL) (C : ScriptCryptoContracts GF)
+    (K : SighashContracts GF FL) (bp : Loc) (b : txscript.v2.baseSigVerifier)
     (vm : Loc) (pkSl sigSl : GoSlice) (ht : UInt32) (pk sig sub : List w8)
     (tx : _root_.BtcLean.Tx) (spent : List _root_.BtcLean.TxOut) (idx amt : w64)
     (sc hc : Loc) (po : GoSlice) (outs : List (Option _root_.BtcLean.TxOut))
@@ -146,7 +148,7 @@ theorem wpVerifySegwitV0
         engineField go!"txIdx" vm ↦□ idx ∗ engineField go!"inputAmount" vm ↦□ amt ∗
         engineField go!"sigCache" vm ↦□ sc ∗ engineField go!"hashCache" vm ↦□ hc ∗
         engineField go!"prevOuts" vm ↦□ po ∗ ownPrevOuts po outs ∗
-        ownHashCache hc tx spent ∗ ownSigGlobals GF D.ecdsaErr D.le D.errIdx : IProp GF) }}
+        ownHashCache hc tx spent ∗ ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL : IProp GF) }}
       (App (Val (bp @!! go.GoType.PointerType txscript.v2.baseSigVerifier.ty @!!
           go!"verifySegwitV0")) (Val #()))
     {{ RET #(segwitResult pk sig sub tx (sint.Z idx).toNat (UInt64.ofBitVec amt) ht);
@@ -157,7 +159,7 @@ theorem wpVerifySegwitV0
   obtain ⟨hvm, hpk, hfs, hht⟩ := Hf
   ihave #Hg' := Hg
   unfold ownSigGlobals
-  icases Hg' with ⟨-, -, #Hle, #Herr⟩
+  icases Hg' with ⟨-, -, #Hle, #Herr, #Hfl⟩
   subst hvm
   wp_auto
   wp_join (iprop(∃ sh : Loc, sigHashes_ptr ↦ sh ∗ s_ptr ↦ bp ∗ bp ↦ b ∗
@@ -208,11 +210,12 @@ theorem wpVerifySegwitV0
 /-- `v.Verify()` on a verifier of kind `sigVerifierSegwitV0` (`2`) returns the
 witness v0 verifier's `segwitResult`, under the hypotheses of
 `wpVerifySegwitV0`.
-The precondition also holds the package state `scriptPkgs`. -/
+The precondition also holds the package state `scriptPkgs`; `ownSigGlobals` carries the
+free list's package fact `freeListPkg FL`. -/
 theorem wpVerifyWitnessV0 [txscript.v2.sigVerifier.TypeAssumptions]
     [txscript.v2.sigVerifierKind.TypeAssumptions] [txscript.v2.taprootSigVerifier.TypeAssumptions]
-    [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
-    (K : SighashContracts GF) (l : Loc) (v : txscript.v2.sigVerifier) (hk : v.kind' = W8 2)
+    [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF FL) (C : ScriptCryptoContracts GF)
+    (K : SighashContracts GF FL) (l : Loc) (v : txscript.v2.sigVerifier) (hk : v.kind' = W8 2)
     (vm : Loc) (pkSl sigSl : GoSlice) (ht : UInt32) (pk sig sub : List w8)
     (tx : _root_.BtcLean.Tx) (spent : List _root_.BtcLean.TxOut) (idx amt : w64)
     (sc hc : Loc) (po : GoSlice) (outs : List (Option _root_.BtcLean.TxOut))
@@ -225,7 +228,7 @@ theorem wpVerifyWitnessV0 [txscript.v2.sigVerifier.TypeAssumptions]
         engineField go!"txIdx" vm ↦□ idx ∗ engineField go!"inputAmount" vm ↦□ amt ∗
         engineField go!"sigCache" vm ↦□ sc ∗ engineField go!"hashCache" vm ↦□ hc ∗
         engineField go!"prevOuts" vm ↦□ po ∗ ownPrevOuts po outs ∗
-        ownHashCache hc tx spent ∗ ownSigGlobals GF D.ecdsaErr D.le D.errIdx : IProp GF) }}
+        ownHashCache hc tx spent ∗ ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL : IProp GF) }}
       (App (Val (l @!! go.GoType.PointerType txscript.v2.sigVerifier.ty @!! go!"Verify"))
         (Val #()))
     {{ RET #(segwitResult pk sig sub tx (sint.Z idx).toNat (UInt64.ofBitVec amt) ht);

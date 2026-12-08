@@ -190,6 +190,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 
 /-- A persistent relation over a zipped pair of lists holds over their first
 `k` elements. -/
@@ -280,6 +281,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [encoding.binary.littleEndian.TypeAssumptions]
 variable [encoding.binary.ByteOrder.TypeAssumptions]
@@ -295,18 +297,19 @@ input and given `RemoveOpcodeRawCodeSepContract` for the persistent resource
 bytes that tokenizes to its end, a represented transaction and the
 initialized `LittleEndian` variable returns a fresh slice holding the bytes
 of the Lean `Sighash.legacy` of the script code.
-The precondition also holds the package state `scriptPkgs`. -/
+The precondition also holds the package state `scriptPkgs` and
+the free list's package fact `freeListPkg FL`. -/
 theorem wpCalcSignatureHashMain
     [FuncUnfold txscript.v2.calcSignatureHash [] txscript.v2.calcSignatureHash.impl]
     [FuncUnfold txscript.v2.shallowCopyTx [] txscript.v2.shallowCopyTx.impl]
-    (K : SighashContracts GF) (P : IProp GF) [Persistent P]
+    (K : SighashContracts GF FL) (P : IProp GF) [Persistent P]
     (hrm : RemoveOpcodeRawCodeSepContract (GF := GF) P)
     (sub : GoSlice) (code : List w8) (hcode : parsesFully (toU8 code) = true)
     (hlen : code.length < 2 ^ 31)
     (hashType : w32) (m : Loc) (tx : Tx) (idx : w64) (le : encoding.binary.littleEndian)
     (hidx : 0 ≤ sint.Z idx) (hin : (sint.Z idx).toNat < tx.body.inputs.val.length)
     (hout : hashType &&& W32 31 = W32 3 → (sint.Z idx).toNat < tx.body.outputs.val.length) :
-    {{ (scriptPkgs ∗
+    {{ (scriptPkgs ∗ freeListPkg FL ∗
         P ∗ sub ↦*□ code ∗ ownMsgTx m tx ∗ globalAddr encoding.binary.LittleEndian ↦□ le :
         IProp GF) }}
       (App (App (App (App (Val #(functions txscript.v2.calcSignatureHash []))
@@ -1080,28 +1083,30 @@ that tokenizes to its end, a represented transaction and the initialized
 non-negative `idx` below the number of inputs returns a fresh slice holding
 the bytes of the Lean `Sighash.legacy` of the script code, and the
 transaction stays represented.
-The precondition also holds the package state `scriptPkgs`. -/
+The precondition also holds the package state `scriptPkgs` and
+the free list's package fact `freeListPkg FL`. -/
 theorem wpCalcSignatureHash
     [FuncUnfold txscript.v2.calcSignatureHash [] txscript.v2.calcSignatureHash.impl]
     [FuncUnfold txscript.v2.shallowCopyTx [] txscript.v2.shallowCopyTx.impl]
     [FuncUnfold txscript.v2.removeOpcodeRaw [] txscript.v2.removeOpcodeRaw.impl]
     [FuncUnfold txscript.v2.scriptError [] txscript.v2.scriptError.impl]
     [FuncUnfold txscript.v2.MakeScriptTokenizer [] txscript.v2.MakeScriptTokenizer.impl]
-    (K : SighashContracts GF)
+    (K : SighashContracts GF FL)
     (le16 : TxscriptTokenizer.LittleEndianUint16Spec (GF := GF))
     (le32 : TxscriptTokenizer.LittleEndianUint32Spec (GF := GF)) (tbl : Loc)
     (sub : GoSlice) (script : List w8) (hlen : script.length < 2 ^ 31)
     (htok : (Script.Token.tokenize (toU8 script)).isSome)
     (hashType : w32) (m : Loc) (tx : Tx) (idx : w64) (le : encoding.binary.littleEndian)
     (hidx : 0 ≤ sint.Z idx) (hin : (sint.Z idx).toNat < tx.body.inputs.val.length) :
-    {{ (scriptPkgs ∗ TxscriptTokenizer.isOpcodeTable tbl ∗ sub ↦*□ script ∗ ownMsgTx m tx ∗
+    {{ (scriptPkgs ∗ freeListPkg FL ∗ TxscriptTokenizer.isOpcodeTable tbl ∗ sub ↦*□ script ∗
+        ownMsgTx m tx ∗
         globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (App (App (App (App (Val #(functions txscript.v2.calcSignatureHash []))
         (Val #sub)) (Val #hashType)) (Val #m)) (Val #idx))
     {{ (r : GoSlice), RET #r;
         r ↦* ofU8 (Script.Sighash.legacy (toU8 script) tx (sint.Z idx).toNat
           (UInt32.ofBitVec hashType)).bytes ∗ ownMsgTx m tx }} := by
-  iintro %Φ ⟨#Hpkg, #Htbl, #Hsub, #Htx, #Hle⟩ HΦ
+  iintro %Φ ⟨#Hpkg, #Hfl, #Htbl, #Hsub, #Htx, #Hle⟩ HΦ
   by_cases hno : hashType &&& W32 31 = W32 3 ∧
       tx.body.outputs.val.length ≤ (sint.Z idx).toNat
   · wp_apply (wpCalcSignatureHashSingleNoOutput sub (toU8 script) hashType m tx idx hidx

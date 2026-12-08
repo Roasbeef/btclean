@@ -600,7 +600,7 @@ theorem newEngine_execute (H : ExecHyps GF) (S : TxscriptInit.SpendPathState)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true)
     (hnw : Setup.recordedProgram flags inp.scriptSig.code.val (toU8 pkBytes)
       (!(tx.inputWitness (sint.Z idx).toNat).isEmpty) = none) :
-    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF ∗
+    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF H.freeList ∗
         TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗
         Setup.FetcherSpec ii lookup ∗ Sig.ownHashCache hashCache tx spent : IProp GF) }}
       (Setup.newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))
@@ -622,6 +622,7 @@ theorem newEngine_execute (H : ExecHyps GF) (S : TxscriptInit.SpendPathState)
   have le32 := (H.deps S hp).littleEndianUint32Spec
   ihave #Hsp := TxscriptInit.scriptPkgs_of (GF := GF) S $$ [HG HE]
   · iframe HG HE
+  ihave #Hfl := TxscriptInit.extraPkgState_freeList $$ HE
   ihave #Hctx := H.handlerCtx_of S hp ⟨spent, (sint.Z idx).toNat, tx⟩ $$ [HG HE]
   · iframe HG HE
   ihave #Htbl := TxscriptInit.SpendPathGlobals.opcodeTable (GF := GF) S $$ HG
@@ -631,7 +632,7 @@ theorem newEngine_execute (H : ExecHyps GF) (S : TxscriptInit.SpendPathState)
     hEqual H.crypto (H.sighash S hp) pk pkBytes m tbl tx idx
     flags sigCache hashCache amount ii lookup (H.deps S hp).le inp spent hspent hagree hpos hinp
     hsiglen hamount hpol.toMinimal hwb (hpol _ (by decide)) (hpol _ (by decide)))
-    $$ [$Hsp $Htx $Hpk $Htbl $Hf $Hhc $Hle]
+    $$ [$Hsp $Hfl $Htx $Hpk $Htbl $Hf $Hhc $Hle]
   inext
   iintro %vm %err Hpost
   iapply HΦ
@@ -683,7 +684,7 @@ theorem newEngine_execute_scriptCheck (H : ExecHyps GF) (S : TxscriptInit.SpendP
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true)
     (hnw : Setup.recordedProgram flags inp.scriptSig.code.val
       coin.output.scriptPubKey.code.val (!(tx.inputWitness (sint.Z idx).toNat).isEmpty) = none) :
-    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF ∗
+    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF H.freeList ∗
         TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ ofU8 coin.output.scriptPubKey.code.val ∗
         Setup.FetcherSpec ii lookup ∗
         Sig.ownHashCache hashCache tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}

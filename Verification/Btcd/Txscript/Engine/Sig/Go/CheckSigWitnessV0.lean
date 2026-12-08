@@ -64,6 +64,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [encoding.binary.littleEndian.TypeAssumptions]
 variable [encoding.binary.ByteOrder.TypeAssumptions]
@@ -123,8 +124,8 @@ script error `ErrMissingPrevOut` and some data stack.
 The precondition also holds the package state `scriptPkgs`. -/
 theorem wpOpcodeCheckSigWitnessV0_any
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
-    [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
-    (K : SighashContracts GF) (ops : SigOps)
+    [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF FL) (C : ScriptCryptoContracts GF)
+    (K : SighashContracts GF FL) (ops : SigOps)
     (vm opp : Loc) (dataSl : GoSlice) (m : EngineMode) (s : ExecState) (v : SigView)
     (tx : _root_.BtcLean.Tx) (spent : List _root_.BtcLean.TxOut) (lcs : w64)
     (htap : m.taprootCtx = null) (hprog : m.witnessProgram ≠ slice.nil)
@@ -151,7 +152,7 @@ theorem wpOpcodeCheckSigWitnessV0_any
         ownSigView vm m v ∗ engineField go!"scripts" vm ↦ v.scripts ∗
         TxscriptSighash.ownMsgTx (engineField go!"tx" vm) tx ∗
         ownPrevOuts v.prevOuts outs ∗ ownHashCache v.hashCache tx spent ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx : IProp GF) }}
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL : IProp GF) }}
       (App (App (App (Val #(functions txscript.v2.opcodeCheckSig [])) (Val #opp)) (Val #dataSl))
         (Val #vm))
     {{ (err : GoInterface), RET #err; ownMode vm m ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗
@@ -164,6 +165,7 @@ theorem wpOpcodeCheckSigWitnessV0_any
             ∃ d, err = interface.mkOk txscript.v2.Error.ty #(txscript.v2.Error.mk (W64 82) d)⌝ ∗
           ∃ st, ownDStack vm m st)) }} := by
   wp_start as ⟨Hm, Hd, Hlcs, #Hview, Hscripts, #Htx, #Hprev, #Hcache, #Hg⟩
+  ihave #Hfl := ownSigGlobals_freeList GF _ _ _ _ $$ Hg
   set env : SigEnv := ⟨m.flags, m.dstackMinimal, false, true, false, toU8 v.scriptBytes⟩
     with henv
   have eT : env.taprootActive = false := rfl
@@ -531,8 +533,8 @@ outcome.
 The precondition also holds the package state `scriptPkgs`. -/
 theorem wpOpcodeCheckSigWitnessV0
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
-    [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
-    (K : SighashContracts GF) (ops : SigOps)
+    [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF FL) (C : ScriptCryptoContracts GF)
+    (K : SighashContracts GF FL) (ops : SigOps)
     (vm opp : Loc) (dataSl : GoSlice) (m : EngineMode) (s : ExecState) (v : SigView)
     (tx : _root_.BtcLean.Tx) (spent : List _root_.BtcLean.TxOut) (lcs : w64)
     (htap : m.taprootCtx = null) (hprog : m.witnessProgram ≠ slice.nil)
@@ -558,7 +560,7 @@ theorem wpOpcodeCheckSigWitnessV0
         ownSigView vm m v ∗ engineField go!"scripts" vm ↦ v.scripts ∗
         TxscriptSighash.ownMsgTx (engineField go!"tx" vm) tx ∗
         ownPrevOuts v.prevOuts outs ∗ ownHashCache v.hashCache tx spent ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx : IProp GF) }}
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL : IProp GF) }}
       (App (App (App (Val #(functions txscript.v2.opcodeCheckSig [])) (Val #opp)) (Val #dataSl))
         (Val #vm))
     {{ (err : GoInterface), RET #err; ownMode vm m ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗

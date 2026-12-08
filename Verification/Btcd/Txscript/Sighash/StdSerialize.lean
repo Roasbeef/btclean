@@ -409,11 +409,11 @@ theorem wpBtcEncodeBase (le : encoding.binary.littleEndian)
 
 /-- **`SerializeNoWitness` from its translated body.** With the variable
 `wire.littleEndian` initialised and the free list's `Borrow` and `Return`
-contracts, `SerializeNoWitnessContract` holds. -/
+contracts for the free-list state `FL`, `SerializeNoWitnessContract` for `FL` holds. -/
 theorem serializeNoWitnessContract_of (le : encoding.binary.littleEndian)
     (hle : ⊢ (globalAddr wire.v2.littleEndian ↦□ le : IProp GF))
-    (borrow : BorrowContract GF) (ret : ReturnContract GF) :
-    SerializeNoWitnessContract GF := by
+    (FL : IProp GF) (borrow : BorrowContract GF FL) (ret : ReturnContract GF FL) :
+    SerializeNoWitnessContract GF FL := by
   intro ii S bs m body q
   unfold BorrowContract at borrow
   unfold ReturnContract at ret
@@ -430,7 +430,7 @@ theorem serializeNoWitnessContract_of (le : encoding.binary.littleEndian)
   wp_apply (wpBtcEncodeBase le hle ii S bs (W32 0) m body q buf scratch hs) $$ [HS Hm Hb]
     as ⟨HS, Hm, %scr, Hb, %hs'⟩
   · iframe Hw HS Hm Hb
-  wp_apply (ret buf scr) $$ [Hb]
+  wp_apply (ret buf scr hs') $$ [Hb]
   · iexact Hb
   iapply HΦ
   iframe

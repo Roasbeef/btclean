@@ -339,7 +339,8 @@ theorem wpValidateInput_standard [OutPointKeyContract] (H : ExecHyps GF)
     (hskip : ∀ inp, tx.body.inputs.val[(sint.Z idx).toNat]? = some inp →
       inp.prevout.vout ≠ 0xffffffff)
     (hfits : TxFits tx) :
-    {{ (TxscriptInit.spendPkg GF S ∗ ItemRep it m sh idx ∗ TxscriptSighash.ownMsgTx m tx ∗
+    {{ (TxscriptInit.spendPkg GF S H.freeList ∗ ItemRep it m sh idx ∗
+        TxscriptSighash.ownMsgTx m tx ∗
         ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
       (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #it))
@@ -369,7 +370,8 @@ theorem wpValidateTxInputs_standard [OutPointKeyContract] (H : ExecHyps GF)
     (htv : tv.msgTx' = m)
     (hcoins : CoinsOfView view tx coins)
     (hfits : TxFits tx) :
-    {{ (TxscriptInit.spendPkg GF S ∗ t ↦□ tv ∗ TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
+    {{ (TxscriptInit.spendPkg GF S H.freeList ∗ t ↦□ tv ∗ TxscriptSighash.ownMsgTx m tx ∗
+        ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
       (App (App (App (App (App (Val #(functions blockchain.validateTxInputs [])) (Val #t))
         (Val #sh)) (Val #vp)) (Val #standardVerifyFlags)) (Val #sigCache))

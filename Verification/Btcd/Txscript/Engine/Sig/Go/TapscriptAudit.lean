@@ -27,6 +27,7 @@ run_cmd do
       ``Perennial.TxscriptEngine.Sig.sigVerifier_taproot_acc,
       ``Perennial.TxscriptEngine.Sig.wpVerifySigCheckSchnorr,
       ``Perennial.TxscriptEngine.Sig.wpCheckSignatureSchnorr,
+      ``Perennial.TxscriptEngine.Sig.wpCheckSignatureSchnorr_ofSigCache,
       ``Perennial.TxscriptEngine.Sig.wpTapVerifySig,
       ``Perennial.TxscriptEngine.Sig.wpVerifyTapscript,
       ``Perennial.TxscriptEngine.Sig.wpVerifyTapscript_any,

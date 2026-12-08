@@ -67,6 +67,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [encoding.binary.littleEndian.TypeAssumptions]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
@@ -218,12 +219,13 @@ theorem wpHashB [FuncUnfold chainhash.v2.HashB [] chainhash.v2.HashB.impl]
 
 /-- `WithAnnex(annex)` with a read-only annex returns a closure that sets the
 annex.
-The precondition also holds the package state `scriptPkgs`. -/
+The precondition also holds the package state `scriptPkgs` and
+the free list's package fact `freeListPkg FL`. -/
 theorem wpWithAnnex [FuncUnfold txscript.v2.WithAnnex [] txscript.v2.WithAnnex.impl]
     [FuncUnfold wire.v2.WriteVarBytes [] wire.v2.WriteVarBytes.impl]
     [FuncUnfold chainhash.v2.HashB [] chainhash.v2.HashB.impl]
-    (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (sl : GoSlice) (annex : List w8) :
-    {{ (scriptPkgs ∗ sl ↦*□ annex : IProp GF) }}
+    (C : ScriptCryptoContracts GF) (K : SighashContracts GF FL) (sl : GoSlice) (annex : List w8) :
+    {{ (scriptPkgs ∗ freeListPkg FL ∗ sl ↦*□ annex : IProp GF) }}
       (App (Val #(functions txscript.v2.WithAnnex [])) (Val #sl))
     {{ (f : GoFunc), RET #f;
         tapOptSpec f (fun opts => { opts with annex := some (toU8 annex) }) }} := by
@@ -295,7 +297,7 @@ attribute [-instance] go.SliceSemantics.composite_literal_slice in
 `LittleEndian` variable, `o.writeDigestExtensions(w)` appends the extension's
 bytes (`extBytes opts.ext`) and returns `nil`. -/
 theorem wpWriteDigestExtensions [encoding.binary.ByteOrder.TypeAssumptions]
-    (K : SighashContracts GF) (ii : GoInterfaceOk)
+    (K : SighashContracts GF FL) (ii : GoInterfaceOk)
     (S : List w8 → IProp GF) (bs : List w8) (o : Loc) (opts : TapOpts)
     (le : encoding.binary.littleEndian) :
     {{ (writeSpec GF ii S ∗ S bs ∗ ownTapOpts o opts ∗

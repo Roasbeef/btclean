@@ -105,6 +105,7 @@ variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable {pc : IProp GF}
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
 variable [wire.v2.TxIn.TypeAssumptions] [wire.v2.TxOut.TypeAssumptions]
@@ -251,7 +252,8 @@ error, and then the Lean rule `verifyScript` fails the spend; or returns
 `stepCallback` fields are given back, it represents the rule's initial state
 for the first script (`newEngineContext`, `ExecState.initial [] 0`) with the
 concrete tokenizer and extras, and its frame satisfies `NewEngineFrame`.
-The precondition also holds the package state `scriptPkgs`. -/
+The precondition also holds the package state `scriptPkgs` and the free list's package fact
+`freeListPkg FL`, which building the hash cache reads. -/
 theorem wpNewEngine_policy (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF))
     (hIsSH : IsScriptHashScriptContract (GF := GF))
@@ -259,7 +261,7 @@ theorem wpNewEngine_policy (le16 : LittleEndianUint16Spec (GF := GF))
     (hExtract : ExtractWitnessProgramInfoContract (GF := GF))
     (hEqual : BytesEqualContract (GF := GF))
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (C : TxscriptCrypto.ScriptCryptoContracts GF)
-    (K : SighashContracts GF)
+    (K : SighashContracts GF FL)
     (pk : GoSlice) (pkBytes : List w8) (m tbl : Loc)
     (tx : _root_.BtcLean.Tx) (idx : w64) (flags : w32) (sigCache hashCache : Loc)
     (amount : w64) (ii : GoInterfaceOk)
@@ -273,7 +275,8 @@ theorem wpNewEngine_policy (le16 : LittleEndianUint16Spec (GF := GF))
       (⟨spent, (sint.Z idx).toNat, tx⟩ : _root_.BtcLean.Script.SpendContext).amount.toBitVec)
     (hpol : PolicyOffMinimal flags)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
-    {{ (scriptPkgs ∗ ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗ isOpcodeTable tbl ∗ FetcherSpec ii lookup ∗
+    {{ (scriptPkgs ∗ freeListPkg FL ∗ ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗ isOpcodeTable tbl ∗
+        FetcherSpec ii lookup ∗
         Sig.ownHashCache hashCache tx spent ∗
         globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))
@@ -915,8 +918,9 @@ theorem wpNewEngine_policy (le16 : LittleEndianUint16Spec (GF := GF))
             ihave #HpoAll : (ownPrevOuts sl (allPrevOuts spent) : IProp GF) $$ []
             · rw [← hall]; iexact Hfetched'
             wp_auto
-            wp_apply wpNewTxSigHashes C K m tx le sl spent hspent $$ [$HtxR $HpoAll $Hle]
+            wp_apply wpNewTxSigHashes C K m tx le sl spent hspent $$ []
               as %sh ⟨#Hsh, %Hshnn⟩
+            · isplitr; iexact HtxR; isplitr; iexact HpoAll; iexact Hle
             wp_join_done
             iexists sl, sh, inputLookups lookup tx
             iframe
@@ -1214,7 +1218,8 @@ the spend; or returns `nil` and an engine with `ownStarted`: once its
 rule's initial state for the first script (`newEngineContext`,
 `ExecState.initial [] 0`) with the concrete tokenizer and extras, and its
 frame satisfies `NewEngineFrame`.
-The precondition also holds the package state `scriptPkgs`. -/
+The precondition also holds the package state `scriptPkgs` and the free list's package fact
+`freeListPkg FL`, which building the hash cache reads. -/
 theorem wpNewEngine (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF))
     (hIsSH : IsScriptHashScriptContract (GF := GF))
@@ -1222,7 +1227,7 @@ theorem wpNewEngine (le16 : LittleEndianUint16Spec (GF := GF))
     (hExtract : ExtractWitnessProgramInfoContract (GF := GF))
     (hEqual : BytesEqualContract (GF := GF))
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (C : TxscriptCrypto.ScriptCryptoContracts GF)
-    (K : SighashContracts GF)
+    (K : SighashContracts GF FL)
     (pk : GoSlice) (pkBytes : List w8) (m tbl : Loc)
     (tx : _root_.BtcLean.Tx) (idx : w64) (flags : w32) (sigCache hashCache : Loc)
     (amount : w64) (ii : GoInterfaceOk)
@@ -1238,7 +1243,8 @@ theorem wpNewEngine (le16 : LittleEndianUint16Spec (GF := GF))
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true)
     (hspo : hasFlagBit flags flagSigPushOnly = false)
     (hcs : hasFlagBit flags flagCleanStack = false) :
-    {{ (scriptPkgs ∗ ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗ isOpcodeTable tbl ∗ FetcherSpec ii lookup ∗
+    {{ (scriptPkgs ∗ freeListPkg FL ∗ ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗ isOpcodeTable tbl ∗
+        FetcherSpec ii lookup ∗
         Sig.ownHashCache hashCache tx spent ∗
         globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))

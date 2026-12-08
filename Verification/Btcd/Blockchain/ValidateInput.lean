@@ -517,7 +517,8 @@ theorem wpValidateInput [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptIni
     (hfits : TxFits tx)
     (hpol : PolicyOff flags)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
-    {{ (TxscriptInit.spendPkg GF S ∗ ItemRep it m sh idx ∗ TxscriptSighash.ownMsgTx m tx ∗
+    {{ (TxscriptInit.spendPkg GF S H.freeList ∗ ItemRep it m sh idx ∗
+        TxscriptSighash.ownMsgTx m tx ∗
         ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
       (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #it))
@@ -613,7 +614,9 @@ theorem wpValidateInput [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptIni
 
 /-- **Package initialisation, then the per-input check** (the non-vacuity check on the node
 path). Under the hypotheses of `wpValidateInput`, from the package state the composed program
-reads and does not allocate (`TxscriptInit.ExtraPkgInit`: Perennial's `isPkgInit` of `sync`) and
+reads and does not allocate (`TxscriptInit.ExtraPkgInit`: Perennial's `isPkgInit` of `sync` and
+the package fact `freeListPkg H.freeList` of `wire`'s scratch-buffer free list, which `wire`'s
+untranslated package initialisation establishes) and
 the item, transaction, view and
 cache facts: the trusted initialiser of `crypto/fips140`'s `enabled` returns, then the translated
 package initialisers `TxscriptInit.spendPathInit()` return, and then
@@ -642,8 +645,8 @@ theorem spendPathInit_validateInput [OutPointKeyContract]
     (hfits : TxFits tx)
     (hpol : PolicyOff flags)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
-    {{ (TxscriptInit.ExtraPkgInit GF ∗ ItemRep it m sh idx ∗ TxscriptSighash.ownMsgTx m tx ∗
-        ownUtxoView vp view ∗
+    {{ (TxscriptInit.ExtraPkgInit GF H.freeList ∗ ItemRep it m sh idx ∗
+        TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
       (App (Val crypto.fips140.enabled.init) (Val #()))
     {{ RET #();
@@ -657,7 +660,8 @@ theorem spendPathInit_validateInput [OutPointKeyContract]
   have := H.cryptoSha.secpEcdsa.modNScalar; have := H.cryptoSha.secpEcdsa.jacobianPoint
   have := H.cryptoSha.secpEcdsa.publicKey; have := H.cryptoSha.secpEcdsa.bytePointTable
   have := H.cryptoSha.secpSchnorr.error; have := H.cryptoSha.secpSchnorr.errorKind
-  iintro %Φ ⟨#Hsync, Hit, Htx, Hv, Hhc⟩ HΦ
+  unfold TxscriptInit.ExtraPkgInit
+  iintro %Φ ⟨⟨#Hsync, #Hfl⟩, Hit, Htx, Hv, Hhc⟩ HΦ
   iapply wp_fupd
   wp_apply TxscriptHash.wpFips140EnabledInit as ⟨%b, He, %Hb⟩
   ipersist He
@@ -672,8 +676,7 @@ theorem spendPathInit_validateInput [OutPointKeyContract]
     H.cryptoSha.recordApproved) as %S ⟨#HG, #HeS, Ho, Hu⟩
   imod TxscriptSecp.bytePointsOnce_init ⊤ $$ [Ho Hu] with #HO
   · isplitr
-    · unfold TxscriptInit.ExtraPkgInit at *
-      iexact Hsync
+    · iexact Hsync
     iframe Ho
     unfold TxscriptSecp.BytePointsUnset
     iexists _
@@ -685,7 +688,7 @@ theorem spendPathInit_validateInput [OutPointKeyContract]
   ihave #HB := TxscriptSecp.bytePointsState_intro $$ HO
   ihave #Hpkg := TxscriptInit.spendPkg_intro S $$ []
   · unfold TxscriptInit.ExtraPkgState
-    iframe HG HF Herr HB
+    iframe HG HF Herr HB Hfl
   iapply (wpValidateInput H S B it m vp view coins tx idx flags sigCache sh hcoins hskip hfits
     hpol hwb) $$ [Hit Htx Hv Hhc]
   · iframe Hpkg Hit Htx Hv Hhc
@@ -710,7 +713,8 @@ theorem wpValidateInput_noCache [OutPointKeyContract] (H : ExecHyps GF)
     (hfits : TxFits tx)
     (hpol : PolicyOff flags)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
-    {{ (TxscriptInit.spendPkg GF S ∗ ItemRep it m null idx ∗ TxscriptSighash.ownMsgTx m tx ∗
+    {{ (TxscriptInit.spendPkg GF S H.freeList ∗ ItemRep it m null idx ∗
+        TxscriptSighash.ownMsgTx m tx ∗
         ownUtxoView vp view : IProp GF) }}
       (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #it))
         (Val #vp)) (Val #flags)) (Val #sigCache))
@@ -740,7 +744,7 @@ for every item `p` for an index `j` of `idxs`, return an error `e` such that
 one per index of `idxs`, `validateItems(items, vp, flags, sigCache)` returns
 an error that is `nil` only when `A` holds of every index of `idxs`, and that
 is `nil` when `B` holds of every index of `idxs`. -/
-theorem wpValidateItems_of {S : TxscriptInit.SpendPathState} [OutPointKeyContract]
+theorem wpValidateItems_of {S : TxscriptInit.SpendPathState} {FL : IProp GF} [OutPointKeyContract]
     (items : GoSlice) (its : List Loc) (idxs : List Nat)
     (m vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
@@ -748,7 +752,7 @@ theorem wpValidateItems_of {S : TxscriptInit.SpendPathState} [OutPointKeyContrac
     (sigCache sh : Loc) (A B : Nat → Prop)
     (hlen : its.length = idxs.length)
     (hitem : ∀ (p : Loc) (j : Nat), j ∈ idxs →
-      {{ (TxscriptInit.spendPkg GF S ∗ ItemRep p m sh (W64 (j : Int)) ∗
+      {{ (TxscriptInit.spendPkg GF S FL ∗ ItemRep p m sh (W64 (j : Int)) ∗
           TxscriptSighash.ownMsgTx m tx ∗
           ownUtxoView vp view ∗
           Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
@@ -756,7 +760,7 @@ theorem wpValidateItems_of {S : TxscriptInit.SpendPathState} [OutPointKeyContrac
           (Val #vp)) (Val #flags)) (Val #sigCache))
         {{ (e : GoInterface), RET #e; ⌜(e = interface.nil → A j) ∧
           (B j → e = interface.nil)⌝ }}) :
-    {{ (TxscriptInit.spendPkg GF S ∗ items ↦*□ its ∗
+    {{ (TxscriptInit.spendPkg GF S FL ∗ items ↦*□ its ∗
         ([∗list] x ∈ its.zip idxs, ItemRep x.1 m sh (W64 (x.2 : Int))) ∗
         TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
@@ -864,7 +868,7 @@ theorem wpValidateItems [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptIni
     (hfits : TxFits tx)
     (hpol : PolicyOff flags)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
-    {{ (TxscriptInit.spendPkg GF S ∗ items ↦*□ its ∗
+    {{ (TxscriptInit.spendPkg GF S H.freeList ∗ items ↦*□ its ∗
         ([∗list] x ∈ its.zip idxs, ItemRep x.1 m sh (W64 (x.2 : Int))) ∗
         TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
@@ -873,7 +877,8 @@ theorem wpValidateItems [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptIni
     {{ (e : GoInterface), RET #e; ⌜e = interface.nil ↔ ∀ i ∈ idxs,
         _root_.BtcLean.Script.scriptCheck (flagsOf flags) coins i tx = true⌝ }} := by
   iintro %Φ Hpre HΦ
-  iapply (wpValidateItems_of (S := S) items its idxs m vp view coins tx flags sigCache sh
+  iapply (wpValidateItems_of (S := S) (FL := H.freeList) items its idxs m vp view coins tx flags
+    sigCache sh
     (fun i => _root_.BtcLean.Script.scriptCheck (flagsOf flags) coins i tx = true)
     (fun i => _root_.BtcLean.Script.scriptCheck (flagsOf flags) coins i tx = true) hlen
     (fun p j hj => by
@@ -1059,14 +1064,15 @@ and `B j` implies `e = nil`. Then for the wrapper `t` of the transaction at
 `m`, `validateTxInputs(t, sh, vp, flags, sigCache)` returns an error that is
 `nil` only when `A` holds of every index of `itemIndices tx`, and that is
 `nil` when `B` does. -/
-theorem wpValidateTxInputs_of {S : TxscriptInit.SpendPathState} [OutPointKeyContract]
+theorem wpValidateTxInputs_of {S : TxscriptInit.SpendPathState} {FL : IProp GF}
+    [OutPointKeyContract]
     (t m vp : Loc) (tv : btcutil.v2.Tx)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
     (coins : List _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx) (flags : w32)
     (sigCache sh : Loc) (A B : Nat → Prop)
     (htv : tv.msgTx' = m)
     (hitem : ∀ (p : Loc) (j : Nat), j ∈ itemIndices tx →
-      {{ (TxscriptInit.spendPkg GF S ∗ ItemRep p m sh (W64 (j : Int)) ∗
+      {{ (TxscriptInit.spendPkg GF S FL ∗ ItemRep p m sh (W64 (j : Int)) ∗
           TxscriptSighash.ownMsgTx m tx ∗
           ownUtxoView vp view ∗
           Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
@@ -1074,7 +1080,8 @@ theorem wpValidateTxInputs_of {S : TxscriptInit.SpendPathState} [OutPointKeyCont
           (Val #vp)) (Val #flags)) (Val #sigCache))
         {{ (e : GoInterface), RET #e; ⌜(e = interface.nil → A j) ∧
           (B j → e = interface.nil)⌝ }}) :
-    {{ (TxscriptInit.spendPkg GF S ∗ t ↦□ tv ∗ TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
+    {{ (TxscriptInit.spendPkg GF S FL ∗ t ↦□ tv ∗ TxscriptSighash.ownMsgTx m tx ∗
+        ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
       (App (App (App (App (App (Val #(functions blockchain.validateTxInputs [])) (Val #t))
         (Val #sh)) (Val #vp)) (Val #flags)) (Val #sigCache))
@@ -1144,7 +1151,8 @@ theorem wpValidateTxInputs [OutPointKeyContract] (H : ExecHyps GF)
     (hfits : TxFits tx)
     (hpol : PolicyOff flags)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
-    {{ (TxscriptInit.spendPkg GF S ∗ t ↦□ tv ∗ TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
+    {{ (TxscriptInit.spendPkg GF S H.freeList ∗ t ↦□ tv ∗ TxscriptSighash.ownMsgTx m tx ∗
+        ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
       (App (App (App (App (App (Val #(functions blockchain.validateTxInputs [])) (Val #t))
         (Val #sh)) (Val #vp)) (Val #flags)) (Val #sigCache))
@@ -1152,7 +1160,8 @@ theorem wpValidateTxInputs [OutPointKeyContract] (H : ExecHyps GF)
         _root_.BtcLean.Script.scriptCheck (flagsOf flags) coins i tx = true⌝ }} := by
   iintro %Φ ⟨#Hpkg, #Ht, #Htx, #Hv, #Hhc⟩ HΦ
   ihave %hidx := itemIndices_facts m tx $$ Htx
-  iapply (wpValidateTxInputs_of (S := S) t m vp tv view coins tx flags sigCache sh
+  iapply (wpValidateTxInputs_of (S := S) (FL := H.freeList) t m vp tv view coins tx flags
+    sigCache sh
     (fun i => _root_.BtcLean.Script.scriptCheck (flagsOf flags) coins i tx = true)
     (fun i => _root_.BtcLean.Script.scriptCheck (flagsOf flags) coins i tx = true) htv
     (fun p j hj => by

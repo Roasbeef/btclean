@@ -45,6 +45,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable (I : TokenizerRep GF) {X : ExtrasRep GF}
 
 /-- `TapSigCover` with every policy bit but MINIMALDATA clear in place of
@@ -119,9 +120,9 @@ outputs that need not resolve, given a signature view and the hash cache of
 the extras, the dependencies and the contracts (module header). -/
 theorem refines_opcodeCheckSig_tapscript_minimal
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
-    (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF) (S : SigRep X)
-    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx)
+    (D : SigDeps GF FL) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
+    (K : TxscriptSighash.SighashContracts GF FL) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL)
     (hXt : X.ctx ⊢ ownTapGlobals GF T.errType T.errSingle T.stag) (H : HashCacheRep S)
     (R : TapSigRep S) :
     SigHandlerRefinesStrict I X (TapSigCoverMinimal I S)
@@ -246,9 +247,9 @@ theorem refines_opcodeCheckSigVerify_tapscript_minimal
     [FuncUnfold txscript.v2.abstractVerify [] txscript.v2.abstractVerify.impl]
     [FuncUnfold txscript.v2.asBool [] txscript.v2.asBool.impl]
     [txscript.v2.opcode.TypeAssumptions]
-    (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF) (S : SigRep X)
-    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx)
+    (D : SigDeps GF FL) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
+    (K : TxscriptSighash.SighashContracts GF FL) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL)
     (hXt : X.ctx ⊢ ownTapGlobals GF T.errType T.errSingle T.stag) (H : HashCacheRep S)
     (R : TapSigRep S) :
     SigHandlerRefinesStrict I X (TapSigCoverMinimal I S)

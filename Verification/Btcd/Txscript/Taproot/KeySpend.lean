@@ -57,6 +57,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [txscript.v2.sigCheck.TypeAssumptions] [txscript.v2.sigCheckKind.TypeAssumptions]
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [encoding.binary.littleEndian.TypeAssumptions]
@@ -100,8 +101,8 @@ With a cache that may be `nil` and previous outputs that need not be resolved
 fails.
 The precondition also holds the package state `scriptPkgs`. -/
 theorem wpTaprootSigVerifierVerify_any
-    (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF)
+    (D : SigDeps GF FL) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
+    (K : TxscriptSighash.SighashContracts GF FL)
     (tp : Loc) (t : txscript.v2.taprootSigVerifier)
     (pkSl sigSl : GoSlice) (pk : List w8) (c : TapCtx) (sig : List UInt8) (ht : UInt8)
     (annexBytes : List w8)
@@ -114,7 +115,7 @@ theorem wpTaprootSigVerifierVerify_any
         c.annex ↦*□ annexBytes ∗ (⌜c.hashCache = null⌝ ∨
           TxscriptSighash.sigHashesV1 c.hashCache tx.body spent) ∗
         TxscriptSighash.ownMsgTx c.tx tx ∗ TxscriptSighash.ownPrevOuts c.prevOuts outs ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL ∗
         ownTapGlobals GF T.errType T.errSingle T.stag : IProp GF) }}
       (App (Val (tp @!! go.GoType.PointerType txscript.v2.taprootSigVerifier.ty @!!
         go!"Verify")) (Val #()))
@@ -125,6 +126,7 @@ theorem wpTaprootSigVerifierVerify_any
         else ⟨false⟩));
         tp ↦ t }} := by
   wp_start as ⟨Ht, #Hrep, #Hpk, #Hanb, #Hsh, #Htx, #Hpo, #Hg, #Htg⟩
+  ihave #Hfl := ownSigGlobals_freeList GF _ _ _ _ $$ Hg
   unfold TapRep
   icases Hrep with ⟨%Hr, #Hsb⟩
   obtain ⟨hpkf, hfs, hht, htx, hidx', hpo, hsc, hhc, han⟩ := Hr
@@ -178,7 +180,7 @@ theorem wpTaprootSigVerifierVerify_any
   rw [hhc, hht, htx, hidx', hpo]
   imod ownSlice_persist $$ Hosl with #Hosl
   unfold ownSigGlobals ownTapGlobals
-  icases Hg with ⟨-, -, #Hle, #HeI⟩
+  icases Hg with ⟨-, -, #Hle, #HeI, -⟩
   icases Htg with ⟨#HeT, #HeS, #Htag, #Htags⟩
   wp_apply TxscriptSighash.wpCalcTaprootSignatureHashRaw_any C K c.hashCache
     ht.toUInt32.toBitVec c.tx tx c.idx
@@ -259,8 +261,8 @@ index, the hash type, the verifier's annex (absent for a nil slice), the key
 and the signature, and gives the verifier back.
 The precondition also holds the package state `scriptPkgs`. -/
 theorem wpTaprootSigVerifierVerify
-    (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF)
+    (D : SigDeps GF FL) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
+    (K : TxscriptSighash.SighashContracts GF FL)
     (tp : Loc) (t : txscript.v2.taprootSigVerifier)
     (pkSl sigSl : GoSlice) (pk : List w8) (c : TapCtx) (sig : List UInt8) (ht : UInt8)
     (annexBytes : List w8)
@@ -272,7 +274,7 @@ theorem wpTaprootSigVerifierVerify
     {{ (scriptPkgs ∗ tp ↦ t ∗ TapRep pkSl sigSl c t sig ht ∗ pkSl ↦*□ pk ∗
         c.annex ↦*□ annexBytes ∗ TxscriptSighash.sigHashesV1 c.hashCache tx.body spent ∗
         TxscriptSighash.ownMsgTx c.tx tx ∗ TxscriptSighash.ownPrevOuts c.prevOuts outs ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL ∗
         ownTapGlobals GF T.errType T.errSingle T.stag : IProp GF) }}
       (App (Val (tp @!! go.GoType.PointerType txscript.v2.taprootSigVerifier.ty @!!
         go!"Verify")) (Val #()))

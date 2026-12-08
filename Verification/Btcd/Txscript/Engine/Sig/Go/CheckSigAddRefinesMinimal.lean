@@ -44,6 +44,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 
 variable (I : TokenizerRep GF) {X : ExtrasRep GF}
 
@@ -103,9 +104,9 @@ theorem refines_opcodeCheckSigAdd_minimal
     [FuncUnfold txscript.v2.checkMinimalDataEncoding []
       txscript.v2.checkMinimalDataEncoding.impl]
     [FuncUnfold txscript.v2.MakeScriptNum [] txscript.v2.MakeScriptNum.impl]
-    (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF) (S : SigRep X)
-    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx)
+    (D : SigDeps GF FL) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
+    (K : TxscriptSighash.SighashContracts GF FL) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL)
     (hXt : X.ctx ⊢ ownTapGlobals GF T.errType T.errSingle T.stag) (H : HashCacheRep S)
     (R : TapSigRep S) :
     SigHandlerRefinesStrict I X (CheckSigAddCoverMinimal I S)
@@ -229,9 +230,9 @@ theorem refines_opcodeCheckSigAdd_strict
     [FuncUnfold txscript.v2.checkMinimalDataEncoding []
       txscript.v2.checkMinimalDataEncoding.impl]
     [FuncUnfold txscript.v2.MakeScriptNum [] txscript.v2.MakeScriptNum.impl]
-    (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF) (S : SigRep X)
-    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx)
+    (D : SigDeps GF FL) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
+    (K : TxscriptSighash.SighashContracts GF FL) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL)
     (hXt : X.ctx ⊢ ownTapGlobals GF T.errType T.errSingle T.stag) (H : HashCacheRep S)
     (R : TapSigRep S) :
     SigHandlerRefinesStrict I X (CheckSigAddCover I S)

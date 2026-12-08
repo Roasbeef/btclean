@@ -70,9 +70,9 @@ import Txscript.Init.SecpInit
     `s256BytePointsOnce` and nil `s256BytePointsData`.
   * `SpendPathGlobals.sig`, `.tap`, `.pure`, `.opcodeTable`,
     `.witness`, `.ripemd`, `.sha256K`, `.precomputedTags`, `.secp`: the globals give
-    `ownSigGlobals` and `ownTapGlobals`, the two tweak errors at different
-    pointers, wire's `littleEndian` at a non-null address, the opcode table
-    at the address of `opcodeArray`, the tables, tags and tweak errors
+    `ownSigGlobals` (given the free list's package fact) and `ownTapGlobals`,
+    the two tweak errors at different pointers, wire's `littleEndian` at a
+    non-null address, the opcode table at the address of `opcodeArray`, the tables, tags and tweak errors
     `verifyWitnessProgram` reads, the RIPEMD-160 tables
     (`TxscriptHash.RipeGo.ripemdTables`), SHA-256's `_K`
     (`TxscriptHash.S256Go.sha256K`) and the tag cache
@@ -639,15 +639,15 @@ variable [txscript.v2.TaprootSigHashMidState.TypeAssumptions]
 variable [txscript.v2.TxSigHashes.TypeAssumptions]
 variable [txscript.v2.opcode.TypeAssumptions]
 
-/-- The globals give the signature handlers' package variables
-(`ownSigGlobals`), with `errECDSAParse` the `errors.New` value at
+/-- The globals and the free list's package fact `freeListPkg fl` give the signature handlers'
+package variables (`ownSigGlobals`), with `errECDSAParse` the `errors.New` value at
 `S.ecdsa`. -/
-theorem SpendPathGlobals.sig (S : SpendPathState) :
-    SpendPathGlobals GF S ⊢
+theorem SpendPathGlobals.sig (S : SpendPathState) (fl : IProp GF) :
+    SpendPathGlobals GF S ∗ TxscriptSighash.freeListPkg fl ⊢
       TxscriptEngine.Sig.ownSigGlobals GF (TxscriptEngine.Sig.ecdsaErrOf S.ecdsa)
-        (zero_val encoding.binary.littleEndian) (errOf S.inputIndex) := by
+        (zero_val encoding.binary.littleEndian) (errOf S.inputIndex) fl := by
   unfold SpendPathGlobals TxscriptEngine.Sig.ownSigGlobals TxscriptEngine.Sig.ownParseGlobals
-  iintro #⟨Hble, -, -, -, -, -, -, -, -, -, Hg, Hh, Hho, H1, H2, -, -, -, -, -, -⟩
+  iintro ⟨#⟨Hble, -, -, -, -, -, -, -, -, -, Hg, Hh, Hho, H1, H2, -, -, -, -, -, -⟩, #Hfl⟩
   isplitr
   · isplitr
     · iexact H1
@@ -658,7 +658,9 @@ theorem SpendPathGlobals.sig (S : SpendPathState) :
   · iexact Hh
   isplitr
   · iexact Hble
-  iexact H2
+  isplitr
+  · iexact H2
+  iexact Hfl
 
 /-- The globals give the Taproot sighash's package variables
 (`ownTapGlobals`). -/

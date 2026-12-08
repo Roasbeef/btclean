@@ -72,6 +72,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [encoding.binary.littleEndian.TypeAssumptions]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
@@ -88,7 +89,8 @@ variable [blockchain.UtxoEntry.TypeAssumptions]
 /-- `NewTxSigHashes(m, view)`, for a view holding the coins `coins` for the
 inputs of the transaction at `m`, returns a non-`nil` cache built for the
 transaction and the coins' outputs.
-The precondition also holds the package state `scriptPkgs`. -/
+The precondition also holds the package state `scriptPkgs` and the free list's package fact
+`freeListPkg FL`. -/
 theorem wpNewTxSigHashes_view [encoding.binary.ByteOrder.TypeAssumptions]
     [FuncUnfold txscript.v2.NewTxSigHashes [] txscript.v2.NewTxSigHashes.impl]
     [FuncUnfold txscript.v2.fetchPrevOuts [] txscript.v2.fetchPrevOuts.impl]
@@ -105,12 +107,12 @@ theorem wpNewTxSigHashes_view [encoding.binary.ByteOrder.TypeAssumptions]
     [FuncUnfold bytes.Equal [] bytes.Equal.impl]
     [FuncUnfold txscript.v2.prevOutsResolved [] txscript.v2.prevOutsResolved.impl]
     [OutPointKeyContract]
-    (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (m vp : Loc)
+    (C : ScriptCryptoContracts GF) (K : SighashContracts GF FL) (m vp : Loc)
     (le : encoding.binary.littleEndian)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
     (coins : List _root_.BtcLean.Coin) (tx : _root_.BtcLean.Tx)
     (hcoins : CoinsOfView view tx coins) :
-    {{ (scriptPkgs ∗ ownMsgTx m tx ∗ ownUtxoView vp view ∗
+    {{ (scriptPkgs ∗ freeListPkg FL ∗ ownMsgTx m tx ∗ ownUtxoView vp view ∗
         globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (App (App (Val #(functions txscript.v2.NewTxSigHashes [])) (Val #m))
         (Val #(interface.mkOk (go.GoType.PointerType blockchain.UtxoViewpoint.ty) #vp)))

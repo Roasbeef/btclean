@@ -338,7 +338,7 @@ theorem newEngine_execute_any_minimal_iff (H : ExecHyps GF) (S : TxscriptInit.Sp
       (hashCache ≠ null ∨ Setup.AllResolve lookup tx) ∧ (lookup inp.prevout).isSome)
     (hkinds : SpendVersions (spendParamsOf flags ⟨spent, (sint.Z idx).toNat, tx⟩
       inp.scriptSig.code.val (toU8 pkBytes))) :
-    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF ∗
+    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF H.freeList ∗
         TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗
         Setup.FetcherSpec ii lookup ∗ Sig.ownHashCache hashCache tx spent : IProp GF) }}
       (Setup.newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))

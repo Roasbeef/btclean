@@ -65,6 +65,7 @@ variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable {pc : IProp GF}
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [wire.v2.MsgTx.TypeAssumptions] [txscript.v2.ScriptFlags.TypeAssumptions]
 variable [txscript.v2.stack.TypeAssumptions] [txscript.v2.ScriptTokenizer.TypeAssumptions]
 variable [txscript.v2.Engine.TypeAssumptions] [txscript.v2.opcode.TypeAssumptions]
@@ -142,8 +143,8 @@ or `(false, nil)` with the loop state of the next stage.
 The precondition also holds the package state `handlerCtx (extrasRep GF sc pc)`. -/
 theorem refines_step_end_witness (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (hgs : Setup.GetStackContract (GF := GF))
-    (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF)
-    (T : TxscriptTaproot.TaprootVerifyContracts GF) (SD : Sig.SigDeps GF)
+    (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF FL)
+    (T : TxscriptTaproot.TaprootVerifyContracts GF) (SD : Sig.SigDeps GF FL)
     (TSD : Sig.TapSigDeps GF SD) (W : Setup.WitnessProgramDeps T)
     (P : SpendParams) (sc : SpendContext) {pv : Nat} {pp : List UInt8}
     (hw : P.wp = some (pv, pp)) (hsc : P.sc = sc) (hpol : PolicyOff P.word)

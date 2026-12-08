@@ -54,10 +54,12 @@ structure SighashResidual [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalCo
   sha256New : Sha256NewContract GF digest
   /-- `hash.Hash.Sum(nil)` of a SHA-256 digest. -/
   digestSumNil : DigestSumNilContract GF digest
-  /-- `wire.binaryFreeList.Borrow`. -/
-  borrow : BorrowContract GF
-  /-- `wire.binaryFreeList.Return`. -/
-  ret : ReturnContract GF
+  /-- The free list's package state, which `freeListPkg` makes a package fact; opaque. -/
+  freeList : IProp GF
+  /-- `wire.binaryFreeList.Borrow`, given `freeListPkg freeList`. -/
+  borrow : BorrowContract GF freeList
+  /-- `wire.binaryFreeList.Return`, given `freeListPkg freeList`. -/
+  ret : ReturnContract GF freeList
 
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
@@ -97,14 +99,15 @@ and `SerializeNoWitness` from the translated
 bodies and the free list (`serializeNoWitnessContract_of`). -/
 def SighashResidual.contracts (R : SighashResidual GF)
     (hS256 : TxscriptCrypto.Sum256Contract GF)
-    (hwle : globalAddr wire.v2.littleEndian ≠ null) : SighashContracts GF :=
+    (hwle : globalAddr wire.v2.littleEndian ≠ null) : SighashContracts GF R.freeList :=
   SighashContracts.ofStd R.digest R.sha256New R.digestSumNil
     binaryWriteContract_proved (doubleHashRawContract_of R.sha256New R.digestSumNil hS256)
-    R.borrow R.ret
+    R.freeList R.borrow R.ret
     (writeTxOutBufContract_of _ (littleEndian_at _ (zero_val _) hwle))
     (writeOutPointBufContract_of _ (littleEndian_at _ (zero_val _) hwle))
     (writeVarBytesBufContract_of _ (littleEndian_at _ (zero_val _) hwle))
-    (serializeNoWitnessContract_of _ (littleEndian_at _ (zero_val _) hwle) R.borrow R.ret)
+    (serializeNoWitnessContract_of _ (littleEndian_at _ (zero_val _) hwle) R.freeList R.borrow
+      R.ret)
 
 /-- The digest predicate of the built structure is the residual's. -/
 theorem SighashResidual.contracts_digest (R : SighashResidual GF)

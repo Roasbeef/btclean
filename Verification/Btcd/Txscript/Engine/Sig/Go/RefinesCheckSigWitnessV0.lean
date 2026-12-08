@@ -52,6 +52,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [wire.v2.MsgTx.TypeAssumptions] [wire.v2.TxIn.TypeAssumptions]
 variable [wire.v2.TxOut.TypeAssumptions] [wire.v2.OutPoint.TypeAssumptions]
 variable [chainhash.v2.Hash.TypeAssumptions] [wire.v2.TxWitness.TypeAssumptions]
@@ -164,9 +165,9 @@ of the extras, the dependencies, the crypto and sighash contracts and the
 program (module header). -/
 theorem refines_opcodeCheckSig_witnessV0
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
-    [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
-    (K : SighashContracts GF) (S : SigRep X)
-    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx) (H : HashCacheRep S) :
+    [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF FL) (C : ScriptCryptoContracts GF)
+    (K : SighashContracts GF FL) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL) (H : HashCacheRep S) :
     SigHandlerRefines I X (WitnessV0SigCover I S)
       (LinkedPre I S (WitnessV0SigPre I S) (.checkSig false))
       txscript.v2.opcodeCheckSig (· = W8 0xac) := by
@@ -279,9 +280,9 @@ theorem refines_opcodeCheckSigVerify_witnessV0
     [FuncUnfold txscript.v2.abstractVerify [] txscript.v2.abstractVerify.impl]
     [FuncUnfold txscript.v2.asBool [] txscript.v2.asBool.impl]
     [txscript.v2.opcode.TypeAssumptions]
-    [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF) (C : ScriptCryptoContracts GF)
-    (K : SighashContracts GF) (S : SigRep X)
-    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx) (H : HashCacheRep S) :
+    [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : SigDeps GF FL) (C : ScriptCryptoContracts GF)
+    (K : SighashContracts GF FL) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL) (H : HashCacheRep S) :
     SigHandlerRefines I X (WitnessV0SigCover I S)
       (LinkedPre I S (WitnessV0SigPre I S) (.checkSig true))
       txscript.v2.opcodeCheckSigVerify (· = W8 0xad) := by

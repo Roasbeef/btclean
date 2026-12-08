@@ -38,6 +38,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 
 local notation "engineField" => structFieldRef txscript.v2.Engine
 local notation "tapField" => structFieldRef txscript.v2.taprootExecutionCtx
@@ -99,8 +100,8 @@ theorem wpOpcodeCheckSigAdd_minimal_any
     [FuncUnfold txscript.v2.checkMinimalDataEncoding []
       txscript.v2.checkMinimalDataEncoding.impl]
     [FuncUnfold txscript.v2.MakeScriptNum [] txscript.v2.MakeScriptNum.impl]
-    (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF) (ops : SigOps)
+    (D : SigDeps GF FL) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
+    (K : TxscriptSighash.SighashContracts GF FL) (ops : SigOps)
     (vm opp : Loc) (dataSl : GoSlice) (m : EngineMode) (s : ExecState) (v : SigView)
     (tx : _root_.BtcLean.Tx) (spent : List _root_.BtcLean.TxOut)
     (outs : List (Option _root_.BtcLean.TxOut)) (leaf : _root_.BtcLean.Hash256)
@@ -127,7 +128,7 @@ theorem wpOpcodeCheckSigAdd_minimal_any
         ownSigView vm m v ∗ TxscriptSighash.ownMsgTx (engineField go!"tx" vm) tx ∗
         TxscriptSighash.ownPrevOuts v.prevOuts outs ∗
         (⌜v.hashCache = null⌝ ∨ TxscriptSighash.sigHashesV1 v.hashCache tx.body spent) ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL ∗
         ownTapGlobals GF T.errType T.errSingle T.stag : IProp GF) }}
       (App (App (App (Val #(functions txscript.v2.opcodeCheckSigAdd [])) (Val #opp)) (Val #dataSl))
         (Val #vm))
@@ -463,8 +464,8 @@ theorem wpOpcodeCheckSigAdd_minimal
     [FuncUnfold txscript.v2.checkMinimalDataEncoding []
       txscript.v2.checkMinimalDataEncoding.impl]
     [FuncUnfold txscript.v2.MakeScriptNum [] txscript.v2.MakeScriptNum.impl]
-    (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF) (ops : SigOps)
+    (D : SigDeps GF FL) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
+    (K : TxscriptSighash.SighashContracts GF FL) (ops : SigOps)
     (vm opp : Loc) (dataSl : GoSlice) (m : EngineMode) (s : ExecState) (v : SigView)
     (tx : _root_.BtcLean.Tx) (spent : List _root_.BtcLean.TxOut)
     (outs : List (Option _root_.BtcLean.TxOut)) (leaf : _root_.BtcLean.Hash256)
@@ -488,7 +489,7 @@ theorem wpOpcodeCheckSigAdd_minimal
         ownSigView vm m v ∗ TxscriptSighash.ownMsgTx (engineField go!"tx" vm) tx ∗
         TxscriptSighash.ownPrevOuts v.prevOuts outs ∗
         TxscriptSighash.sigHashesV1 v.hashCache tx.body spent ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL ∗
         ownTapGlobals GF T.errType T.errSingle T.stag : IProp GF) }}
       (App (App (App (Val #(functions txscript.v2.opcodeCheckSigAdd [])) (Val #opp)) (Val #dataSl))
         (Val #vm))

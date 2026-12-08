@@ -216,11 +216,14 @@ Why each residual field stays assumed at the pinned Perennial:
   computes the second hash with `Sum256`, the same value, and the body is
   proved from `sha256New`, `digestSumNil` and `Sum256`.
 * `borrow`, `ret`: `binaryFreeList` is a channel, and `Borrow` and `Return`
-  are non-blocking `select`s on it. Perennial's channel specifications are
-  stated for `HeapGS HasLC.hasLC`, while these proofs are generic in the
-  later-credit parameter, and a channel invariant would need `Return`'s
-  precondition to require a capacity of at least 8 bytes, which
-  `ReturnContract` does not state.
+  are non-blocking `select`s on it. Both contracts take the free list's
+  package fact `freeListPkg FL` for an abstract state `FL`, a parameter of
+  `SighashContracts`, and `Return` takes an owned slice of 8 elements, which
+  is what a bag invariant of 8-element slices needs (finding 43). They stay
+  assumed: `Borrow`, `Return` and the free list's initialiser are not
+  translated, and Perennial's channel specifications are stated for
+  `HeapGS HasLC.hasLC`, while these proofs are generic in the later-credit
+  parameter.
 
 Why it matters: the serialization helpers of the sighash code no longer rest
 on an assumed `bytes.Buffer`.

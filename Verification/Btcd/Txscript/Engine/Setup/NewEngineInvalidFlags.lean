@@ -40,6 +40,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
 variable [wire.v2.TxIn.TypeAssumptions] [wire.v2.TxOut.TypeAssumptions]
@@ -97,7 +98,7 @@ theorem wpNewEngine_cleanStack_invalid (le16 : LittleEndianUint16Spec (GF := GF)
     (hExtract : ExtractWitnessProgramInfoContract (GF := GF))
     (hEqual : BytesEqualContract (GF := GF))
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (C : TxscriptCrypto.ScriptCryptoContracts GF)
-    (K : SighashContracts GF)
+    (K : SighashContracts GF FL)
     (pk : GoSlice) (pkBytes : List w8) (m tbl : Loc)
     (tx : _root_.BtcLean.Tx) (idx : w64) (flags : w32) (sigCache hashCache : Loc)
     (amount : w64) (ii : GoInterfaceOk)
@@ -217,7 +218,7 @@ theorem wpNewEngine_witness_noP2sh_invalid (le16 : LittleEndianUint16Spec (GF :=
     (hExtract : ExtractWitnessProgramInfoContract (GF := GF))
     (hEqual : BytesEqualContract (GF := GF))
     [FuncUnfold bytes.Equal [] bytes.Equal.impl] (C : TxscriptCrypto.ScriptCryptoContracts GF)
-    (K : SighashContracts GF)
+    (K : SighashContracts GF FL)
     (pk : GoSlice) (pkBytes : List w8) (m tbl : Loc)
     (tx : _root_.BtcLean.Tx) (idx : w64) (flags : w32) (sigCache hashCache : Loc)
     (amount : w64) (ii : GoInterfaceOk)

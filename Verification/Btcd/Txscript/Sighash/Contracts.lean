@@ -71,7 +71,14 @@ import Txscript.Init.ScriptPkgs
   `msgtx.go`):
 
   * `binaryFreeList.Borrow` returns a slice of 8 bytes the caller owns;
-    `Return` takes it back (`BorrowContract`, `ReturnContract`).
+    `Return` takes it back (`BorrowContract`, `ReturnContract`). Both read
+    the package variable `binarySerializer`, a buffered channel, so both
+    take the free list's package state as the package fact `freeListPkg FL`
+    in their precondition. `FL` is a field of `SighashContracts`, as the
+    digest predicate is; the real code meets the contracts for `FL` the
+    channel's points-to and its invariant that every slice in it is an
+    owned 8-byte buffer (finding 43). Every triple that reaches `Borrow`
+    takes `freeListPkg FL` too.
   * `WriteTxOutBuf`: `PutUint64(buf, uint64(to.Value))`, `w.Write(buf)`,
     then `WriteVarBytesBuf(w, pver, to.PkScript, buf)`: the output's wire
     encoding (`Codec.encode out`).
@@ -251,17 +258,27 @@ def DoubleHashRawContract : Prop :=
 
 /-! ### Group 3: the `wire/v2` workers and the free list -/
 
-/-- `binarySerializer.Borrow()` returns an 8-byte slice the caller owns. -/
-def BorrowContract : Prop :=
-  {{ (True : IProp GF) }}
+variable {GF} in
+/-- **The free list's package state, as a package fact.** `FL` is what holds of `wire`'s
+package variable `binarySerializer` after its initialiser has run; the contracts below take it
+in their precondition. For the real code it is a read-only points-to of the channel and the
+channel's invariant that every slice in it is an owned 8-byte buffer (finding 43). -/
+noncomputable abbrev freeListPkg (FL : IProp GF) : IProp GF :=
+  pkgFact go!"btclean/wire/binarySerializer" iprop(True) FL
+
+/-- Given the free list's package fact `freeListPkg FL`, `binarySerializer.Borrow()` returns an
+8-byte slice the caller owns. -/
+def BorrowContract (FL : IProp GF) : Prop :=
+  {{ freeListPkg FL }}
     (App (Val #(methods (go.GoType.PointerType wire.v2.binaryFreeList.ty) go!"Borrow"
       #(globalAddr wire.v2.binarySerializer))) (Val #()))
   {{ (buf : GoSlice) (scratch : List w8), RET #buf; buf ↦* scratch ∗ ⌜scratch.length = 8⌝ }}
 
-/-- `binarySerializer.Return(buf)` takes the slice back. -/
-def ReturnContract : Prop :=
-  ∀ (buf : GoSlice) (scratch : List w8),
-    {{ (buf ↦* scratch : IProp GF) }}
+/-- Given the free list's package fact `freeListPkg FL`, `binarySerializer.Return(buf)` takes
+back an owned 8-byte slice. -/
+def ReturnContract (FL : IProp GF) : Prop :=
+  ∀ (buf : GoSlice) (scratch : List w8), scratch.length = 8 →
+    {{ freeListPkg FL ∗ buf ↦* scratch }}
       (App (Val #(methods (go.GoType.PointerType wire.v2.binaryFreeList.ty) go!"Return"
         #(globalAddr wire.v2.binarySerializer))) (Val #buf))
     {{ RET #(); True }}
@@ -309,15 +326,16 @@ def WriteVarBytesBufContract : Prop :=
           (toU8 d))) ∗ sl ↦*{dq} d ∗
         ∃ scratch' : List w8, buf ↦* scratch' ∗ ⌜scratch'.length = 8⌝ }}
 
-/-- `msg.SerializeNoWitness(w)`, that is `msg.BtcEncode(w, 0, BaseEncoding)`,
-writes the witness-free encoding of the transaction body `msg` represents and
+/-- Given the free list's package fact `freeListPkg FL`, `msg.SerializeNoWitness(w)`, that is
+`msg.BtcEncode(w, 0, BaseEncoding)`, writes the witness-free encoding of the transaction body
+`msg` represents and
 returns `nil`. Stated for the method itself; `StdSerialize.lean` proves it
 from the translated bodies of `SerializeNoWitness`, `BtcEncode`,
 `btcEncode` and `writeTxInBuf` (`serializeNoWitnessContract_of`). -/
-def SerializeNoWitnessContract : Prop :=
+def SerializeNoWitnessContract (FL : IProp GF) : Prop :=
   ∀ (ii : GoInterfaceOk) (S : List w8 → IProp GF) (bs : List w8)
     (m : Loc) (body : _root_.BtcLean.TxBody) (q : DFrac),
-    {{ writeSpec GF ii S ∗ S bs ∗ msgTxBodyAt (GF := GF) q m body }}
+    {{ freeListPkg FL ∗ writeSpec GF ii S ∗ S bs ∗ msgTxBodyAt (GF := GF) q m body }}
       (App (Val (m @!! go.GoType.PointerType wire.v2.MsgTx.ty @!! go!"SerializeNoWitness"))
         (Val #(interface.ok ii)))
     {{ RET #interface.nil; S (bs ++ ofU8 (Codec.encode body)) ∗ msgTxBodyAt (GF := GF) q m body }}
@@ -364,13 +382,14 @@ def IsWitnessTaprootScriptContract : Prop :=
 end
 
 /-- The contracts the sighash proofs assume, in one structure: the digest
-state predicate and the contracts of groups 1–4. -/
+state predicate and the contracts of groups 1–4, for the free list's state `FL`, opaque, whose
+package fact `freeListPkg FL` the free-list contracts take. -/
 structure SighashContracts [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
     {hlc : HasLC} (GF : BundledGFunctors) [HeapGS hlc GF] [go.Semantics]
     [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
     [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
     [wire.v2.TxWitness.TypeAssumptions] [wire.v2.TxIn.TypeAssumptions]
-    [wire.v2.TxOut.TypeAssumptions] [wire.v2.MsgTx.TypeAssumptions] where
+    [wire.v2.TxOut.TypeAssumptions] [wire.v2.MsgTx.TypeAssumptions] (FL : IProp GF) where
   /-- What "the SHA-256 digest `ii` has absorbed `bs`" is; opaque. -/
   digest : GoInterfaceOk → List w8 → IProp GF
   /-- `bytes.Buffer.Write`. -/
@@ -387,10 +406,10 @@ structure SighashContracts [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalC
   binaryWrite : BinaryWriteContract GF
   /-- `chainhash.DoubleHashRaw`. -/
   doubleHashRaw : DoubleHashRawContract GF
-  /-- `wire.binaryFreeList.Borrow`. -/
-  borrow : BorrowContract GF
-  /-- `wire.binaryFreeList.Return`. -/
-  ret : ReturnContract GF
+  /-- `wire.binaryFreeList.Borrow`, given `freeListPkg FL`. -/
+  borrow : BorrowContract GF FL
+  /-- `wire.binaryFreeList.Return`, given `freeListPkg FL`. -/
+  ret : ReturnContract GF FL
   /-- `wire.WriteTxOutBuf`. -/
   writeTxOutBuf : WriteTxOutBufContract GF
   /-- `wire.writeOutPointBuf`. -/
@@ -398,7 +417,7 @@ structure SighashContracts [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalC
   /-- `wire.WriteVarBytesBuf`. -/
   writeVarBytesBuf : WriteVarBytesBufContract GF
   /-- `wire.MsgTx.SerializeNoWitness`. -/
-  serializeNoWitness : SerializeNoWitnessContract GF
+  serializeNoWitness : SerializeNoWitnessContract GF FL
   /-- `txscript.isWitnessPubKeyHashScript`. -/
   isWitnessPubKeyHashScript : IsWitnessPubKeyHashScriptContract GF
   /-- `txscript.extractWitnessPubKeyHash`. -/

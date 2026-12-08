@@ -65,6 +65,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [encoding.binary.littleEndian.TypeAssumptions]
 variable [encoding.binary.ByteOrder.TypeAssumptions] [io.Writer.TypeAssumptions]
@@ -254,10 +255,10 @@ handler theorems, every field of the handler table holds. -/
 theorem handlerTable_of_proved
     (beq : BytesEqualContract (GF := GF)) (C : ScriptCryptoContracts GF)
     (L : LockTimeRep X)
-    [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : Sig.SigDeps GF) (T : Sig.TapSigDeps GF D)
-    (K : TxscriptSighash.SighashContracts GF) (S : SigRep X) (H : Sig.HashCacheRep S)
+    [FuncUnfold bytes.Equal [] bytes.Equal.impl] (D : Sig.SigDeps GF FL) (T : Sig.TapSigDeps GF D)
+    (K : TxscriptSighash.SighashContracts GF FL) (S : SigRep X) (H : Sig.HashCacheRep S)
     (R : TapSigRep S)
-    (hX : X.ctx ⊢ Sig.ownSigGlobals GF D.ecdsaErr D.le D.errIdx)
+    (hX : X.ctx ⊢ Sig.ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL)
     (hXt : X.ctx ⊢ Sig.ownTapGlobals GF T.errType T.errSingle T.stag) :
     HandlerTable I X S where
   opFalse := refines_opcodeFalse I X

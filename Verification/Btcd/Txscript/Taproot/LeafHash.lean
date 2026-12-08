@@ -33,6 +33,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
@@ -44,14 +45,15 @@ variable [txscript.v2.TapscriptLeafVersion.TypeAssumptions]
 `chainhash.TagTapLeaf` holding the bytes of `"TapLeaf"`, the translated
 `tapLeafHash` returns BIP341's `tapLeafHash` of the leaf version's byte and
 the script's bytes as a `chainhash.Hash` value, and gives the slice back.
-The precondition also holds the package state `scriptPkgs`. -/
+The precondition also holds the package state `scriptPkgs` and
+the free list's package fact `freeListPkg FL`. -/
 theorem wpTapLeafHash
     [FuncUnfold txscript.v2.tapLeafHash [] txscript.v2.tapLeafHash.impl]
     [FuncUnfold wire.v2.WriteVarBytes [] wire.v2.WriteVarBytes.impl]
     [FuncUnfold scriptcrypto.TaggedHash [] scriptcrypto.TaggedHash.impl]
-    (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (T : TaprootVerifyContracts GF)
+    (C : ScriptCryptoContracts GF) (K : SighashContracts GF FL) (T : TaprootVerifyContracts GF)
     (lv : txscript.v2.TapscriptLeafVersion) (s stag : GoSlice) (script : List w8) (dq : DFrac) :
-    {{ (scriptPkgs ∗ s ↦*{dq} script ∗ globalAddr chainhash.v2.TagTapLeaf ↦□ stag ∗
+    {{ (scriptPkgs ∗ freeListPkg FL ∗ s ↦*{dq} script ∗ globalAddr chainhash.v2.TagTapLeaf ↦□ stag ∗
         stag ↦*□ ofU8 tapLeafTag : IProp GF) }}
       (App (App (Val #(functions txscript.v2.tapLeafHash [])) (Val #lv)) (Val #s))
     {{ RET #(array.mk 32 (ofU8 (Script.Taproot.tapLeafHash (UInt8.ofBitVec (T.leafByte lv))

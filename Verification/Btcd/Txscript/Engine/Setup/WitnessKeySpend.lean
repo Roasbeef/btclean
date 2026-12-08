@@ -153,6 +153,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [txscript.v2.sigCheck.TypeAssumptions] [txscript.v2.sigCheckKind.TypeAssumptions]
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [encoding.binary.littleEndian.TypeAssumptions]
@@ -258,8 +259,8 @@ they are), `verifyTaprootKeySpend` returns the `nil` error only when
 `keySpendVerdict` holds for the witness's annex.
 The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifyTaprootKeySpend_any
-    (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF)
+    (D : SigDeps GF FL) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
+    (K : TxscriptSighash.SighashContracts GF FL)
     (hIsAnn : IsAnnexedWitnessContract (GF := GF)) (hExtAnn : ExtractAnnexContract (GF := GF))
     (ops : SigOps)
     (hP : ∀ pk, ops.schnorrPubKeyParses pk =
@@ -277,7 +278,7 @@ theorem wpVerifyTaprootKeySpend_any
     {{ (scriptPkgs ∗ TxscriptSighash.ownMsgTx m tx ∗ pkSl ↦*□ pk ∗ sigSl ↦*□ raw ∗
         (⌜hashCache = null⌝ ∨ TxscriptSighash.sigHashesV1 hashCache tx.body spent) ∗
         TxscriptSighash.ownPrevOuts prevOuts outs ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL ∗
         ownTapGlobals GF T.errType T.errSingle T.stag : IProp GF) }}
       (App (App (App (App (App (App (App
         (Val #(functions txscript.v2.verifyTaprootKeySpend [])) (Val #pkSl)) (Val #sigSl))
@@ -396,8 +397,8 @@ spent output, `verifyTaprootKeySpend` returns the `nil` error exactly when
 `keySpendVerdict` holds for the witness's annex.
 The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifyTaprootKeySpend
-    (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF)
+    (D : SigDeps GF FL) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
+    (K : TxscriptSighash.SighashContracts GF FL)
     (hIsAnn : IsAnnexedWitnessContract (GF := GF)) (hExtAnn : ExtractAnnexContract (GF := GF))
     (ops : SigOps)
     (hP : ∀ pk, ops.schnorrPubKeyParses pk =
@@ -415,7 +416,7 @@ theorem wpVerifyTaprootKeySpend
     {{ (scriptPkgs ∗ TxscriptSighash.ownMsgTx m tx ∗ pkSl ↦*□ pk ∗ sigSl ↦*□ raw ∗
         TxscriptSighash.sigHashesV1 hashCache tx.body spent ∗
         TxscriptSighash.ownPrevOuts prevOuts outs ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL ∗
         ownTapGlobals GF T.errType T.errSingle T.stag : IProp GF) }}
       (App (App (App (App (App (App (App
         (Val #(functions txscript.v2.verifyTaprootKeySpend [])) (Val #pkSl)) (Val #sigSl))

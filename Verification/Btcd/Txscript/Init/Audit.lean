@@ -77,6 +77,7 @@ run_cmd do
       ``Perennial.TxscriptInit.scriptPkgs_of,
       ``Perennial.TxscriptInit.spendPkg_access,
       ``Perennial.TxscriptInit.spendPkg_intro,
+      ``Perennial.TxscriptInit.extraPkgState_freeList,
       ``Perennial.TxscriptInit.iOwn_closed_false,
       ``Perennial.TxscriptInit.iface_typed_heap,
       ``Perennial.TxscriptInit.spendPathGlobals_closed_false] do

@@ -35,6 +35,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [encoding.binary.littleEndian.TypeAssumptions]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
@@ -50,7 +51,7 @@ variable [io.Writer.TypeAssumptions]
 The precondition also holds the package state `scriptPkgs`. -/
 theorem wpCalcHashSequence
     [FuncUnfold txscript.v2.calcHashSequence [] txscript.v2.calcHashSequence.impl]
-    (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (m : Loc) (tx : Tx)
+    (C : ScriptCryptoContracts GF) (K : SighashContracts GF FL) (m : Loc) (tx : Tx)
     (le : encoding.binary.littleEndian) :
     {{ (scriptPkgs ∗ ownMsgTx m tx ∗ globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (App (Val #(functions txscript.v2.calcHashSequence [])) (Val #m))
@@ -134,7 +135,7 @@ theorem wpCalcHashSequence
 The precondition also holds the package state `scriptPkgs`. -/
 theorem wpCalcHashPrevOuts
     [FuncUnfold txscript.v2.calcHashPrevOuts [] txscript.v2.calcHashPrevOuts.impl]
-    (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (m : Loc) (tx : Tx)
+    (C : ScriptCryptoContracts GF) (K : SighashContracts GF FL) (m : Loc) (tx : Tx)
     (le : encoding.binary.littleEndian) :
     {{ (scriptPkgs ∗ ownMsgTx m tx ∗ globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (App (Val #(functions txscript.v2.calcHashPrevOuts [])) (Val #m))
@@ -224,12 +225,13 @@ theorem wpCalcHashPrevOuts
 
 /-- For a represented transaction, `calcHashOutputs` returns the SHA-256 of
 every serialized output (`Taproot.shaOutputs`).
-The precondition also holds the package state `scriptPkgs`. -/
+The precondition also holds the package state `scriptPkgs` and
+the free list's package fact `freeListPkg FL`. -/
 theorem wpCalcHashOutputs
     [FuncUnfold txscript.v2.calcHashOutputs [] txscript.v2.calcHashOutputs.impl]
     [FuncUnfold wire.v2.WriteTxOut [] wire.v2.WriteTxOut.impl]
-    (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (m : Loc) (tx : Tx) :
-    {{ (scriptPkgs ∗ ownMsgTx m tx : IProp GF) }}
+    (C : ScriptCryptoContracts GF) (K : SighashContracts GF FL) (m : Loc) (tx : Tx) :
+    {{ (scriptPkgs ∗ freeListPkg FL ∗ ownMsgTx m tx : IProp GF) }}
       (App (Val #(functions txscript.v2.calcHashOutputs [])) (Val #m))
     {{ RET #(array.mk 32 (ofU8 (Script.Sighash.Taproot.shaOutputs tx.body.outputs.val)) :
           chainhash.v2.Hash); True }} := by
@@ -301,7 +303,7 @@ per input) and the initialized `LittleEndian` variable,
 The precondition also holds the package state `scriptPkgs`. -/
 theorem wpCalcHashInputAmounts [encoding.binary.ByteOrder.TypeAssumptions]
     [FuncUnfold txscript.v2.calcHashInputAmounts [] txscript.v2.calcHashInputAmounts.impl]
-    (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (m : Loc) (tx : Tx)
+    (C : ScriptCryptoContracts GF) (K : SighashContracts GF FL) (m : Loc) (tx : Tx)
     (le : encoding.binary.littleEndian) (sl : GoSlice) (spent : List TxOut)
     (hspent : spent.length = tx.body.inputs.val.length) :
     {{ (scriptPkgs ∗ ownMsgTx m tx ∗ ownPrevOuts sl (allPrevOuts spent) ∗
@@ -389,14 +391,16 @@ theorem wpCalcHashInputAmounts [encoding.binary.ByteOrder.TypeAssumptions]
 /-- For a represented transaction and fully resolved previous outputs `spent`
 (one per input), `calcHashInputScripts` returns the SHA-256 of every spent
 CompactSize-prefixed `scriptPubKey` (`Taproot.shaScriptPubKeys`).
-The precondition also holds the package state `scriptPkgs`. -/
+The precondition also holds the package state `scriptPkgs` and
+the free list's package fact `freeListPkg FL`. -/
 theorem wpCalcHashInputScripts
     [FuncUnfold wire.v2.WriteVarBytes [] wire.v2.WriteVarBytes.impl]
     [FuncUnfold txscript.v2.calcHashInputScripts [] txscript.v2.calcHashInputScripts.impl]
-    (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (m : Loc) (tx : Tx)
+    (C : ScriptCryptoContracts GF) (K : SighashContracts GF FL) (m : Loc) (tx : Tx)
     (sl : GoSlice) (spent : List TxOut)
     (hspent : spent.length = tx.body.inputs.val.length) :
-    {{ (scriptPkgs ∗ ownMsgTx m tx ∗ ownPrevOuts sl (allPrevOuts spent) : IProp GF) }}
+    {{ (scriptPkgs ∗ freeListPkg FL ∗ ownMsgTx m tx ∗
+        ownPrevOuts sl (allPrevOuts spent) : IProp GF) }}
       (App (App (Val #(functions txscript.v2.calcHashInputScripts [])) (Val #m)) (Val #sl))
     {{ RET #(array.mk 32 (ofU8 (Script.Sighash.Taproot.shaScriptPubKeys spent)) :
           chainhash.v2.Hash); True }} := by

@@ -1,6 +1,7 @@
 import Txscript.Crypto.Secp.Schnorr
 import Txscript.Engine.Sig.Go.TapscriptNew
 import Txscript.Engine.Sig.Go.TapscriptDeps
+import Txscript.Engine.Sig.Go.SigCache
 
 /-!
   # `Verify` of the tapscript verifier
@@ -34,9 +35,19 @@ import Txscript.Engine.Sig.Go.TapscriptDeps
   `sigVerifier.verifyTapscript`, `sigVerifier.Verify` and, through their
   triples, `calcTaprootSignatureHashRaw` and its options.
 
+  `wpCheckSignatureSchnorr` uses the refinement form
+  `SigDeps.checkSignature`, which a cache hit cannot meet (finding 44);
+  `wpCheckSignatureSchnorr_ofSigCache` proves the verdict from the restated
+  contract `SigCacheVerdictContract` instead (`SigCache.lean`). The handlers
+  do not yet use it (issue 34).
+
   Checked claims:
   * `wpVerifySigCheckSchnorr`, `wpCheckSignatureSchnorr`, `wpTapVerifySig`,
     `wpVerifyTapscript`, `wpVerifyTapscriptKind`, `wpVerifyUnknownKey`.
+  * `wpCheckSignatureSchnorr_ofSigCache`: on a cache that `ownSigCache`
+    describes, `checkSignature` on a Schnorr check of a 32-byte hash whose
+    key is 32 bytes long and whose signature is the first 64 bytes of its
+    `cacheSig` returns the Lean `Schnorr.verify`.
   * `wpVerifyTapscript_any`, `wpVerifyTapscriptKind_any`: the same with a
     cache that may be `nil` and previous outputs that need not be resolved,
     for every `SigOps` whose tapscript sighash is undefined where `TapReady`
@@ -80,6 +91,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 
 section acc
 variable [txscript.v2.sigVerifier.TypeAssumptions] [txscript.v2.sigVerifierKind.TypeAssumptions]
@@ -146,7 +158,7 @@ returns the Lean `Schnorr.verify` (through `SigDeps.checkSignature`).
 The precondition also holds the package state `scriptPkgs`. -/
 theorem wpCheckSignatureSchnorr
     [FuncUnfold txscript.v2.verifySigCheck [] txscript.v2.verifySigCheck.impl]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (sc c : Loc) (chk : txscript.v2.sigCheck)
+    (D : SigDeps GF FL) (C : ScriptCryptoContracts GF) (sc c : Loc) (chk : txscript.v2.sigCheck)
     (pk sig hash : List w8) (hk : chk.kind' = W8 1) (hlen : hash.length = 32) :
     {{ (scriptPkgs ∗
         c ↦ chk ∗ chk.pubKey' ↦*□ pk ∗ chk.sig' ↦*□ sig ∗ chk.sigHash' ↦*□ hash : IProp GF) }}
@@ -172,6 +184,47 @@ theorem wpCheckSignatureSchnorr
   subst hv
   iexact HΦ
 
+/-- `checkSignature(sc, c)` on a cache `sc` that `ownSigCache` describes (`nil`, or holding an
+invariant that meets `SigCacheVerdictContract`), and a Schnorr check of a 32-byte hash whose key
+is 32 bytes long and whose signature is the first 64 bytes of its `cacheSig`, returns the Lean
+`Schnorr.verify` of the key, hash and signature.
+The precondition also holds the package state `scriptPkgs`. -/
+theorem wpCheckSignatureSchnorr_ofSigCache
+    [FuncUnfold txscript.v2.verifySigCheck [] txscript.v2.verifySigCheck.impl]
+    [FuncUnfold txscript.v2.checkSignature [] txscript.v2.checkSignature.impl]
+    (C : ScriptCryptoContracts GF) (sc c : Loc) (chk : txscript.v2.sigCheck)
+    (pk sig cacheSig hash : List w8) (hk : chk.kind' = W8 1) (hlen : hash.length = 32)
+    (hpk : pk.length = 32) (hsig : sig = cacheSig.take 64) :
+    {{ (scriptPkgs ∗ ownSigCache sc ∗ c ↦ chk ∗ chk.pubKey' ↦*□ pk ∗ chk.sig' ↦*□ sig ∗
+        chk.cacheSig' ↦*□ cacheSig ∗ chk.sigHash' ↦*□ hash : IProp GF) }}
+      (App (App (Val #(functions txscript.v2.checkSignature [])) (Val #sc)) (Val #c))
+    {{ RET #(_root_.BtcLean.Secp256k1.Schnorr.verify (toU8 pk) (toU8 hash) (toU8 sig));
+        c ↦ chk }} := by
+  wp_start as ⟨#Hsc, Hc, #Hpk, #Hsig, #Hcs, #Hh⟩
+  by_cases hsc : sc = null
+  · subst hsc
+    wp_auto
+    wp_apply wpVerifySigCheckSchnorr C c chk pk sig hash hk hlen $$ [$Hc]
+    on_goal 1 => (isplitr; iexact Hpk; isplitr; iexact Hsig; iexact Hh)
+    iintro Hc
+    wp_auto
+    iapply HΦ
+    iexact Hc
+  unfold ownSigCache
+  icases Hsc with (%hnil | ⟨%I, %hI, #HI⟩)
+  · exact absurd hnil hsc
+  wp_auto
+  simp only [hsc, decide_false]
+  wp_auto
+  wp_apply hI.2 sc c chk pk sig cacheSig hash hsc hk hlen hpk hsig $$ [$Hc]
+  on_goal 1 => (
+    isplitr; iexact HI; isplitr; iexact Hpk; isplitr; iexact Hsig; isplitr; iexact Hcs
+    iexact Hh)
+  iintro Hc
+  wp_auto
+  iapply HΦ
+  iexact Hc
+
 /-- `t.verifySig(sigHash)` on a taproot verifier whose key and signature
 fields hold `pk` and `sig` returns the Lean `Schnorr.verify` of them and a
 32-byte hash.
@@ -179,7 +232,8 @@ The precondition also holds the package state `scriptPkgs`. -/
 theorem wpTapVerifySig [txscript.v2.taprootSigVerifier.TypeAssumptions]
     [txscript.v2.SigHashType.TypeAssumptions]
     [FuncUnfold txscript.v2.verifySigCheck [] txscript.v2.verifySigCheck.impl]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (tp : Loc) (t : txscript.v2.taprootSigVerifier)
+    (D : SigDeps GF FL) (C : ScriptCryptoContracts GF) (tp : Loc)
+    (t : txscript.v2.taprootSigVerifier)
     (hsl : GoSlice) (pk sig hash : List w8) (hlen : hash.length = 32) :
     {{ (scriptPkgs ∗ tp ↦ t ∗ t.pkBytes' ↦*□ pk ∗ t.sigBytes' ↦*□ sig ∗ hsl ↦*□ hash : IProp GF) }}
       (App (Val (tp @!! go.GoType.PointerType txscript.v2.taprootSigVerifier.ty @!!
@@ -233,8 +287,9 @@ resolved, returns `tapscriptResult` for every `SigOps` whose Schnorr field is
 BIP340 verification and whose tapscript sighash is the Lean one where
 `TapReady` holds for the hash type and undefined where it fails.
 The precondition also holds the package state `scriptPkgs`. -/
-theorem wpVerifyTapscript_any (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF) (ops : SigOps)
+theorem wpVerifyTapscript_any (D : SigDeps GF FL) (T : TapSigDeps GF D)
+    (C : ScriptCryptoContracts GF)
+    (K : TxscriptSighash.SighashContracts GF FL) (ops : SigOps)
     (l : Loc) (v : txscript.v2.sigVerifier) (vm tc : Loc) (hvm : v.vm' = vm)
     (pkSl sigSl : GoSlice) (pk : List w8) (c : TapCtx) (sig : List UInt8) (ht : UInt8)
     (posw : w32) (leafArr : GoArray w8 32) (leaf : _root_.BtcLean.Hash256)
@@ -259,13 +314,14 @@ theorem wpVerifyTapscript_any (D : SigDeps GF) (T : TapSigDeps GF D) (C : Script
         c.annex ↦*□ annexBytes ∗ (⌜c.hashCache = null⌝ ∨
           TxscriptSighash.sigHashesV1 c.hashCache tx.body spent) ∗
         TxscriptSighash.ownMsgTx c.tx tx ∗ TxscriptSighash.ownPrevOuts c.prevOuts outs ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL ∗
         ownTapGlobals GF T.errType T.errSingle T.stag : IProp GF) }}
       (App (Val (l @!! go.GoType.PointerType txscript.v2.sigVerifier.ty @!! go!"verifyTapscript"))
         (Val #()))
     {{ RET #(goVerifyResult (tapscriptResult ops (UInt32.ofBitVec posw) (toU8 pk) sig ht));
         l ↦ v ∗ engineField go!"taprootCtx" vm ↦ tc ∗ tapField go!"codeSepPos" tc ↦ posw }} := by
   wp_start as ⟨Hl, #Hrep, #Hpk, Htc, Hpos, #Hleaf, #Han, #Hanb, #Hsh, #Htx, #Hpo, #Hg, #Htg⟩
+  ihave #Hfl := ownSigGlobals_freeList GF _ _ _ _ $$ Hg
   subst hvm
   wp_auto
   rw [TxscriptSighash.slice_full_array]
@@ -340,7 +396,7 @@ theorem wpVerifyTapscript_any (D : SigDeps GF) (T : TapSigDeps GF D) (C : Script
   rw [hhc, hht, htx, hidx', hpo]
   imod ownSlice_persist $$ Hosl with #Hosl
   unfold ownSigGlobals ownTapGlobals
-  icases Hg with ⟨-, -, #Hle, #HeI⟩
+  icases Hg with ⟨-, -, #Hle, #HeI, -⟩
   icases Htg with ⟨#HeT, #HeS, #Htag, #Htags⟩
   wp_apply TxscriptSighash.wpCalcTaprootSignatureHashRaw_any C K c.hashCache
     ht.toUInt32.toBitVec c.tx tx c.idx
@@ -418,8 +474,8 @@ returns `tapscriptResult` for every `SigOps` whose tapscript sighash and
 Schnorr fields are the Lean functions the Go calls compute (module
 header).
 The precondition also holds the package state `scriptPkgs`. -/
-theorem wpVerifyTapscript (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF) (ops : SigOps)
+theorem wpVerifyTapscript (D : SigDeps GF FL) (T : TapSigDeps GF D) (C : ScriptCryptoContracts GF)
+    (K : TxscriptSighash.SighashContracts GF FL) (ops : SigOps)
     (l : Loc) (v : txscript.v2.sigVerifier) (vm tc : Loc) (hvm : v.vm' = vm)
     (pkSl sigSl : GoSlice) (pk : List w8) (c : TapCtx) (sig : List UInt8) (ht : UInt8)
     (posw : w32) (leafArr : GoArray w8 32) (leaf : _root_.BtcLean.Hash256)
@@ -440,7 +496,7 @@ theorem wpVerifyTapscript (D : SigDeps GF) (T : TapSigDeps GF D) (C : ScriptCryp
         tapField go!"tapLeafHash" tc ↦□ leafArr ∗ tapField go!"annex" tc ↦□ c.annex ∗
         c.annex ↦*□ annexBytes ∗ TxscriptSighash.sigHashesV1 c.hashCache tx.body spent ∗
         TxscriptSighash.ownMsgTx c.tx tx ∗ TxscriptSighash.ownPrevOuts c.prevOuts outs ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL ∗
         ownTapGlobals GF T.errType T.errSingle T.stag : IProp GF) }}
       (App (Val (l @!! go.GoType.PointerType txscript.v2.sigVerifier.ty @!! go!"verifyTapscript"))
         (Val #()))
@@ -494,8 +550,8 @@ open Classical in
 The cache may be `nil` and the previous outputs need not be resolved; the
 tapscript sighash of `ops` is undefined where `TapReady` fails.
 The precondition also holds the package state `scriptPkgs`. -/
-theorem wpVerifyTapscriptKind_any (D : SigDeps GF) (T : TapSigDeps GF D)
-    (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF) (ops : SigOps)
+theorem wpVerifyTapscriptKind_any (D : SigDeps GF FL) (T : TapSigDeps GF D)
+    (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF FL) (ops : SigOps)
     (l : Loc) (v : txscript.v2.sigVerifier) (hk : v.kind' = W8 3) (vm tc : Loc)
     (hvm : v.vm' = vm)
     (pkSl sigSl : GoSlice) (pk : List w8) (c : TapCtx) (sig : List UInt8) (ht : UInt8)
@@ -521,7 +577,7 @@ theorem wpVerifyTapscriptKind_any (D : SigDeps GF) (T : TapSigDeps GF D)
         c.annex ↦*□ annexBytes ∗
         (⌜c.hashCache = null⌝ ∨ TxscriptSighash.sigHashesV1 c.hashCache tx.body spent) ∗
         TxscriptSighash.ownMsgTx c.tx tx ∗ TxscriptSighash.ownPrevOuts c.prevOuts outs ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL ∗
         ownTapGlobals GF T.errType T.errSingle T.stag : IProp GF) }}
       (App (Val (l @!! go.GoType.PointerType txscript.v2.sigVerifier.ty @!! go!"Verify"))
         (Val #()))
@@ -540,8 +596,8 @@ theorem wpVerifyTapscriptKind_any (D : SigDeps GF) (T : TapSigDeps GF D)
 `v.verifyTapscript()`: it returns `tapscriptResult` under the hypotheses of
 `wpVerifyTapscript`.
 The precondition also holds the package state `scriptPkgs`. -/
-theorem wpVerifyTapscriptKind (D : SigDeps GF) (T : TapSigDeps GF D)
-    (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF) (ops : SigOps)
+theorem wpVerifyTapscriptKind (D : SigDeps GF FL) (T : TapSigDeps GF D)
+    (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF FL) (ops : SigOps)
     (l : Loc) (v : txscript.v2.sigVerifier) (hk : v.kind' = W8 3) (vm tc : Loc)
     (hvm : v.vm' = vm)
     (pkSl sigSl : GoSlice) (pk : List w8) (c : TapCtx) (sig : List UInt8) (ht : UInt8)
@@ -563,7 +619,7 @@ theorem wpVerifyTapscriptKind (D : SigDeps GF) (T : TapSigDeps GF D)
         tapField go!"tapLeafHash" tc ↦□ leafArr ∗ tapField go!"annex" tc ↦□ c.annex ∗
         c.annex ↦*□ annexBytes ∗ TxscriptSighash.sigHashesV1 c.hashCache tx.body spent ∗
         TxscriptSighash.ownMsgTx c.tx tx ∗ TxscriptSighash.ownPrevOuts c.prevOuts outs ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL ∗
         ownTapGlobals GF T.errType T.errSingle T.stag : IProp GF) }}
       (App (Val (l @!! go.GoType.PointerType txscript.v2.sigVerifier.ty @!! go!"Verify"))
         (Val #()))

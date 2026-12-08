@@ -59,6 +59,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [encoding.binary.littleEndian.TypeAssumptions]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
@@ -174,7 +175,7 @@ model's outcome `checkMultiSig ops (legacyEnv m v) s` on the data stack and
 The precondition also holds the package state `scriptPkgs`. -/
 theorem wpOpcodeCheckMultiSigLegacy
     [FuncUnfold txscript.v2.opcodeCheckMultiSig [] txscript.v2.opcodeCheckMultiSig.impl]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (ops : SigOps)
+    (D : SigDeps GF FL) (C : ScriptCryptoContracts GF) (ops : SigOps)
     (vm opp : Loc) (dataSl : GoSlice) (m : EngineMode) (s : ExecState) (v : SigView)
     (tx : _root_.BtcLean.Tx) (lcs nops : w64)
     (htap : m.taprootCtx = null) (hprog : m.witnessProgram = slice.nil)
@@ -198,7 +199,7 @@ theorem wpOpcodeCheckMultiSigLegacy
         engineField go!"numOps" vm ↦ nops ∗
         ownSigView vm m v ∗ engineField go!"scripts" vm ↦ v.scripts ∗
         TxscriptSighash.ownMsgTx (engineField go!"tx" vm) tx ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx : IProp GF) }}
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL : IProp GF) }}
       (App (App (App (Val #(functions txscript.v2.opcodeCheckMultiSig [])) (Val #opp))
         (Val #dataSl)) (Val #vm))
     {{ (err : GoInterface), RET #err; ownMode vm m ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗
@@ -880,7 +881,7 @@ theorem wpOpcodeCheckMultiSigLegacy
     simp only [Hsb.2, _root_.and_self, ↓reduceIte]
     wp_auto
     unfold ownSigGlobals ownParseGlobals
-    icases Hg with ⟨⟨#Hecd, #Hho, #Hgo⟩, #Hsho, #Hle, #Hei⟩
+    icases Hg with ⟨⟨#Hecd, #Hho, #Hgo⟩, #Hsho, #Hle, #Hei, #Hfl⟩
     clear hinfo
     revert hM
     cases pd

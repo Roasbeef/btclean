@@ -36,6 +36,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 
 /-- `b.Bytes()` returns a slice of the unread bytes, aliasing the buffer, and
@@ -323,14 +324,14 @@ def SighashContracts.ofStd
     (digest : GoInterfaceOk → List w8 → IProp GF)
     (sha256New : Sha256NewContract GF digest)
     (digestSumNil : DigestSumNilContract GF digest) (binaryWrite : BinaryWriteContract GF)
-    (doubleHashRaw : DoubleHashRawContract GF) (borrow : BorrowContract GF)
-    (ret : ReturnContract GF) (writeTxOutBuf : WriteTxOutBufContract GF)
-    (writeOutPointBuf : WriteOutPointBufContract GF)
+    (doubleHashRaw : DoubleHashRawContract GF) (freeList : IProp GF)
+    (borrow : BorrowContract GF freeList) (ret : ReturnContract GF freeList)
+    (writeTxOutBuf : WriteTxOutBufContract GF) (writeOutPointBuf : WriteOutPointBufContract GF)
     (writeVarBytesBuf : WriteVarBytesBufContract GF)
-    (serializeNoWitness : SerializeNoWitnessContract GF) :
-    SighashContracts GF :=
+    (serializeNoWitness : SerializeNoWitnessContract GF freeList) :
+    SighashContracts GF freeList :=
   SighashContracts.ofSnapshot digest bufferWriteContract_proved bufferWriteByteContract_proved
-    bufferBytesContract_proved sha256New digestSumNil binaryWrite doubleHashRaw borrow ret
+    bufferBytesContract_proved sha256New digestSumNil binaryWrite doubleHashRaw freeList borrow ret
     writeTxOutBuf writeOutPointBuf writeVarBytesBuf serializeNoWitness
 
 end

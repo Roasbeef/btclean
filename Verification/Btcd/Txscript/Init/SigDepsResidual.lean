@@ -105,10 +105,10 @@ variable [FuncUnfold errors.As [] errors.As.impl]
 variable [FuncUnfold txscript.v2.checkSignature [] txscript.v2.checkSignature.impl]
 
 /-- The full `SigDeps` from the residual fields and the `removeSignature` and
-`calcSignatureHash` specifications, with `errors.As` and `checkSignature`
-proved. -/
+`calcSignatureHash` specifications, the latter for the free list's state `FL`, with `errors.As`
+and `checkSignature` proved. -/
 noncomputable def SigDepsResidual.deps (R : SigDepsResidual GF) (rs : RemoveSignatureSpec GF)
-    (cs : CalcSignatureHashSpec GF) : SigDeps GF where
+    {FL : IProp GF} (cs : CalcSignatureHashSpec GF FL) : SigDeps GF FL where
   ecdsaErr := ecdsaErrOf R.ecdsaErrPtr
   le := R.le
   errIdx := R.errIdx
@@ -123,16 +123,16 @@ noncomputable def SigDepsResidual.deps (R : SigDepsResidual GF) (rs : RemoveSign
 /-- The built structure's `errECDSAParse` value is the `errors.New` value at
 the residual's pointer. -/
 theorem SigDepsResidual.deps_ecdsaErr (R : SigDepsResidual GF) (rs : RemoveSignatureSpec GF)
-    (cs : CalcSignatureHashSpec GF) :
+    {FL : IProp GF} (cs : CalcSignatureHashSpec GF FL) :
     (R.deps rs cs).ecdsaErr = ecdsaErrOf R.ecdsaErrPtr := rfl
 
 /-- The built structure's `LittleEndian` value is the residual's. -/
 theorem SigDepsResidual.deps_le (R : SigDepsResidual GF) (rs : RemoveSignatureSpec GF)
-    (cs : CalcSignatureHashSpec GF) : (R.deps rs cs).le = R.le := rfl
+    {FL : IProp GF} (cs : CalcSignatureHashSpec GF FL) : (R.deps rs cs).le = R.le := rfl
 
 /-- The built structure's `errSigHashInputIndex` value is the residual's. -/
 theorem SigDepsResidual.deps_errIdx (R : SigDepsResidual GF) (rs : RemoveSignatureSpec GF)
-    (cs : CalcSignatureHashSpec GF) :
+    {FL : IProp GF} (cs : CalcSignatureHashSpec GF FL) :
     (R.deps rs cs).errIdx = R.errIdx := rfl
 
 end
