@@ -474,7 +474,8 @@ is covered, and a field it cannot carry fails the build.
 [SemanticsGuard.lean](SemanticsGuard.lean) pins each hypothesis to its present
 statement and checks that the model supplies every argument of `wpVerify_of`
 and `wpGenerateKey_of` except `RecordApprovedSpec`, and every argument of
-`wpSign_of` except `RecordApprovedSpec` and `GodebugFips140NotOnly`. Each check
+`wpSign_of` and of the composed `wpGenerateSignVerify` except
+`RecordApprovedSpec` and `GodebugFips140NotOnly`. Each check
 applies the headline to all of its arguments, each bound with its present type,
 and ascribes the result an entailment. So a hypothesis added to any of the
 three headlines, in any position, a widened `SliceU32Semantics`,
@@ -511,9 +512,14 @@ field-by-field transport. `GodebugFips140NotOnly`, taken by `wpSign_of`, says
 the opaque constant `crypto.fips140.godebugFips140` is not `only`; it does not
 mention the local context, so it is the same proposition in both models, but
 it is a fact about the process environment that no model of the step relation
-supplies. The guards take both as hypotheses. The result and the guards cover
-the three headlines `wpVerify_of`, `wpGenerateKey_of` and `wpSign_of` only;
-the intermediate theorems take subsets of the same hypotheses.
+supplies. The guards take both as hypotheses. The result covers the three
+headlines `wpVerify_of`, `wpGenerateKey_of` and `wpSign_of`, and
+`wpGenerateSignVerify`, whose hypotheses are their union; the guards check
+those four. The intermediate theorems take subsets of the same hypotheses:
+the key triples of [Keys.lean](Keys.lean) take `ShrincsCode` alone (its two
+parser fields are carried over by the same transport), and `wpSign_parsed`
+takes exactly the code and semantics hypotheses of `wpSign_of`, so
+`signHypotheses_consistent` covers it, though no guard pins it.
 
 Why it matters: a contradictory hypothesis would make a headline vacuous.
 This shows that the semantics hypotheses of the three headlines, together
@@ -733,10 +739,85 @@ listed in [Where Go and the spec differ](#where-go-and-the-spec-differ).
 Why it matters: a btcd signature is the spec's signature. Composing the
 three triples `wpGenerateKey_of`, `wpSign_of` and `wpVerify_of` with
 `shrincsVerify_goSign` shows that a signature btcd produces under a key it
-generated is one btcd's verifier accepts. No single theorem states this
-round trip. It holds only when `Sign` returns a signature, which needs a
-context of at most 255 bytes, and only under the hypotheses of all three
-triples.
+generated is one btcd's verifier accepts; `wpGenerateSignVerify` below states
+this as one theorem.
+
+## Keys: getters, serialization and parsing
+
+[Keys.lean](Keys.lean): the getters `PubKey` and `Structure`, the two
+`Serialize` methods and the two parsers. A serialized public key is the 48
+bytes `pkSeed ‖ slRoot ‖ sfRoot` that `shrincsVerify` takes, and a serialized
+private key is the 82 bytes `skSeed ‖ skPRF ‖ pkSeed ‖ slRoot ‖ shape ‖ depth ‖
+sfRoot` of the spec's secret key. `parsedPublicKey bs` and
+`parsedPrivateKey bs` are the keys whose fields hold the byte windows of `bs`
+(the structure is bytes 64 and 65, `parsedStructure bs`), and the public key
+of `privateKeyOf seckey pubkey st` is `parsedPublicKey pubkey`. Every triple
+here rests on `ShrincsCode` alone, except `wpSign_parsed`, which takes the
+hypotheses of `wpSign_of`.
+
+Checked claims:
+- `wpPubKey`, `wpStructure`: `sk.PubKey()` returns a pointer to a fresh copy
+  of the public key the private key holds, and `sk.Structure()` returns its
+  structure.
+- `wpPublicKeySerialize`, `wpPrivateKeySerialize`: `Serialize` returns a fresh
+  slice holding the 48-byte and the 82-byte layouts above.
+- `wpPublicKeySerialize_bytes`, `wpPrivateKeySerialize_of`: the public key
+  `parsedPublicKey bs` of a 48-byte `bs` serializes to `bs`, and the private
+  key `GenerateKey` returns serializes to the spec's `seckey`.
+- `wpParsePublicKey`: `ParsePublicKey(b)` returns `(nil, ErrInvalidKeySize)`
+  unless `b` holds 48 bytes, and otherwise a fresh `parsedPublicKey b` with a
+  nil error.
+- `wpParsePrivateKey`: `ParsePrivateKey(b)` returns `(nil,
+  ErrInvalidKeySize)` unless `b` holds 82 bytes, `(nil, ErrInvalidStructure)`
+  when bytes 64 and 65 are not shape 0 or shape 1 with depth at most 64, and
+  otherwise a fresh `parsedPrivateKey b` with a nil error.
+- `parsedPublicKey_append`, `parsedPrivateKey_append`, `parsedPublicKey_bytes`:
+  parsing the bytes `Serialize` writes gives the key's fields back, and the
+  fields of a parsed 48-byte key join to the bytes.
+- `wpParsePublicKey_serialize`, `wpParsePrivateKey_serialize`: the programs
+  `ParsePublicKey(pk.Serialize())` and, for a valid structure,
+  `ParsePrivateKey(sk.Serialize())` return a fresh key equal to the original
+  with a nil error.
+- `parsedPrivateKey_wellFormed`: an 82-byte string parses to a key with five
+  16-byte fields that joins back, with the structure bytes, to the string, so
+  a key `ParsePrivateKey` returns meets `wpSign`'s precondition.
+- `wpSign_parsed`: `Sign` with `parsedPrivateKey bs`, for valid structure
+  bytes, returns the spec's `shrincsSign m c bs`.
+- `structure_fields`, `slice_append_slice`, `slice_two`, `split48`, `split82`,
+  `slice16_length`, `privateKeyOf_pub`: the supporting points-to split and
+  byte-window lemmas.
+
+Like the other triples, these take the error globals' values as parameters
+(`ErrInvalidKeySize`'s `eKey`, and a non-nil `ErrInvalidStructure` value for
+`ParsePrivateKey`, which tests `err != nil`).
+
+Why it matters: a key btcd writes out and reads back is the same key, and a
+key read from bytes signs as the spec signs with those bytes, so the signing
+and verification triples apply to keys that pass through storage.
+
+## Generate, sign, verify
+
+[SignVerify.lean](SignVerify.lean): one statement for the calls a user makes
+in order. It composes the triples in the logic, the postcondition of each call
+holding the weakest precondition of the next, rather than as one Goose
+program.
+
+Checked claims:
+- `wpGenerateSignVerify`: for a 48-byte seed, a valid structure and a context
+  of at most 255 bytes, `GenerateKey(seed, st)` returns a key `sk` with a nil
+  error; `sk.Sign(msg, ctx, opts...)` returns `(sig, e)`; and if `e` is nil,
+  `sk.PubKey()` returns a key `pk` for which `Verify(msg, sig, ctx, pk)`
+  returns `true`.
+
+Its code and semantics hypotheses are exactly the union of those of
+`wpGenerateKey_of`, `wpSign_of` and `wpVerify_of`, with the error-global
+values `eSeed`, `eS`, `eCtx` and `eG` as parameters and `eS`, `eG` non-nil. The
+valid structure replaces `wpSign_of`'s `shrincsKeygen` success hypothesis,
+and the context bound is the one `shrincsVerify_goSign` needs. The message and
+context are owned in full so that `Sign` and `Verify` can each take them.
+
+Why it matters: it states, as one theorem about btcd's code, that a
+signature btcd makes under a key it generated is one its verifier accepts.
 
 ## Where Go and the spec differ
 
@@ -756,6 +837,13 @@ excluded by a precondition.
 - `leafSelect` shapes. Go's `balanced()` treats every shape other than 1 as
   unbalanced, while the spec selects no leaf for an unknown shape. The two
   differ only on shapes above 1, which `validate` excludes.
+- Key lengths. `ParsePublicKey` and `ParsePrivateKey` reject bytes that are
+  not 48 and 82 long with `ErrInvalidKeySize`. The spec has no parser; it
+  takes the byte strings as they are.
+- Parsed secret keys. `ParsePrivateKey` does not recompute `slRoot`, `sfRoot`
+  or `pkSeed` from the seeds; it returns whatever key the 82 bytes hold, so
+  `wpSign_parsed` states `Sign`'s result as `shrincsSign` on those bytes, not
+  as the signature of a generated key.
 - HMAC key length. The HMAC triples cover keys of 14 to 64 bytes. A shorter
   key makes `Sum` call `fips140.RecordNonApproved`, which has no translation,
   and a longer key is hashed first, which the spec does not do. SHRINCS uses
@@ -763,11 +851,26 @@ excluded by a precondition.
 
 ## Not proved yet
 
-- `ParsePublicKey`, `ParsePrivateKey` and the two `Serialize` methods have
-  no triples.
-- The getters `PubKey` and `Structure` have no triples.
 - The package initializer is not translated, so the error globals' values
-  are parameters of the triples rather than proved facts.
-- There is no single composed triple that runs `GenerateKey`, then `Sign`,
-  then `Verify`. `shrincsVerify_goSign` states the composition on the values
-  the three triples return.
+  are parameters of the triples rather than proved facts, and the triples
+  that test an error against nil take it to be non-nil. Goose's
+  `initialize'` for the package allocates the five error globals, runs the
+  initializers of `crypto/hmac`, `crypto/sha256`, `encoding`,
+  `encoding/binary`, `hash`, `errors` and `math`, and then stores
+  `errors.New(...)` into `ErrInvalidStructure`, `ErrInvalidSeedSize`,
+  `ErrInvalidKeySize`, `ErrContextTooLong` and `ErrGrindExhausted`; it is
+  dropped because it calls `crypto/hmac`'s initializer. A generator-written
+  store function for the five globals, in the manner of
+  `spendPathSchnorrInit` in `generate_secp.py`, would give their values as
+  `errors.New` results, which Perennial proves non-nil (`IsPointerError`). It
+  is not done here for two reasons. Its proof calls `errors.New`, whose
+  Perennial proof takes the package class `errors.Assumptions`, a code bundle
+  the consistency result does not yet carry over. And `generate_shrincs.py`
+  regenerates with the pinned Go 1.26.11 toolchain, which was not installed
+  where this work was done, so a changed snapshot could not be checked
+  against the generator's output. The triples would still hold the globals' points-to in their
+  preconditions; what the initializer proof would remove is the parameters
+  and the non-nil hypotheses.
+- The composition `wpGenerateSignVerify` is a statement in the logic, not a
+  triple for a translated Go function, and all triples are partial
+  correctness.
