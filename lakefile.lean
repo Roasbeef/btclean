@@ -14,7 +14,7 @@ package «btclean» where
   version := v!"0.1.0"
   license := "Apache-2.0"
   testDriver := "tests"
-  lintDriver := "batteries/runLinter"
+  lintDriver := "lint"
   -- Mathlib's header linter now also runs outside Mathlib and demands its
   -- copyright banner. Modules here open with a `/-!` header instead (AGENTS.md),
   -- so keep the pre-4.34 behaviour, where this linter never fired downstream.
@@ -93,6 +93,34 @@ lean_exe «core-build» where
   root := `Fuzz.CoreMain
 lean_exe «kernel-conformance-harness» where
   root := `Fuzz.Check
+
+/-- Run batteries' `runLinter` once per default root module, each in its own
+process. Given no module, `runLinter` imports every root's environment into
+one process and keeps each import alive, so its memory grows by about 2.5 GB
+per root (about 21 GB for all nine), which exhausts a 16 GB CI runner.
+Arguments that name a module go to a single `runLinter` run unchanged. -/
+script lint args do
+  let lake := (← getLake).toString
+  let runLinter := fun (linterArgs : List String) => do
+    let child ← IO.Process.spawn {
+      cmd := lake
+      args := #["exe", "runLinter"] ++ linterArgs.toArray }
+    child.wait
+  unless args.all (·.startsWith "-") do return ← runLinter args
+  -- These are the roots `runLinter` finds on its own: those of the default
+  -- `lean_lib` and `lean_exe` targets.
+  let root := (← getWorkspace).root
+  let modules ← root.defaultTargets.flatMapM fun name => do
+    if let some lib := root.findLeanLib? name then
+      return (← lib.getModuleArray).map (·.name)
+    else if let some exe := root.findLeanExe? name then
+      return #[exe.config.root]
+    else
+      return #[]
+  for module in modules do
+    let status ← runLinter (args ++ [module.toString])
+    unless status == 0 do return status
+  return 0
 
 namespace ConformanceBuild
 
