@@ -1902,6 +1902,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Consensus.VersionBitsParams.regtest_taproot_active
 #assert_axioms BtcLean.Consensus.VersionBitsParams.testDummy_failed
 #assert_axioms BtcLean.Consensus.VersionBitsParams.mainnet_taproot_active_of_lockedIn
+#assert_axioms BtcLean.Consensus.VersionBitsParams.testnet3_taproot_active_of_lockedIn
 #assert_axioms BtcLean.UtxoSet.lookup_create_cases
 #assert_axioms BtcLean.Consensus.ValidChain.coinbase_creates_mem_of_le_maturity
 #assert_axioms BtcLean.Consensus.ValidChain.repeat_creates_mem_of_le_maturity

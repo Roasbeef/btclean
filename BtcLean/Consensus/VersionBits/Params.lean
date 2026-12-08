@@ -52,6 +52,20 @@ import BtcLean.Consensus.VersionBits.Deployment
   (`mainnet_taproot_active_of_lockedIn`), because `min_activation_height` is
   709,632 and 709,632 is `352 * 2016`.
 
+  Testnet3 has the same signalling window with threshold 1512 and minimum
+  activation height 0 (`chainparams.cpp:237-240`), so a lock-in there is
+  followed by `active` in the next period
+  (`testnet3_taproot_active_of_lockedIn`). The period in which testnet3
+  locked Taproot in is not stated or derived here either.
+
+  Both outcomes, mainnet's lock-in before period 352 and testnet3's lock-in
+  period, remain assumed. No v28.0 consensus rule reads either, as above.
+  The local data used for testnet3's BIP34 facts
+  (`scripts/testnet3_pre_bip34_coinbases.py`) are block files from April
+  2018, three years before the 2021 signalling, so they cannot settle
+  either; deriving them would need the 2021 signalling headers of each
+  network.
+
   Checked claims:
   * `VersionBitsParams.testnet4_taproot_active`,
     `VersionBitsParams.signet_taproot_active`,
@@ -63,6 +77,9 @@ import BtcLean.Consensus.VersionBits.Deployment
     chain satisfying `time-too-old`, Taproot `lockedIn` in a period `k₀`
     before period 352 stays `lockedIn` up to period 351 and is `active` in
     period 352, whose first height is 709,632.
+  * `VersionBitsParams.testnet3_taproot_active_of_lockedIn`: on testnet3,
+    on a chain satisfying `time-too-old`, Taproot `lockedIn` in a period is
+    `active` in the next.
 -/
 
 namespace BtcLean.Consensus
@@ -214,6 +231,19 @@ theorem mainnet_taproot_active_of_lockedIn {chain : List BlockHeader}
   refine ⟨hlow, ?_, rfl⟩
   rw [c.stateForPeriod_succ_of_lockedIn ht (k := 351) (hlow 351 (by omega) (by omega)), hmin, hper]
   decide
+
+/-- On testnet3, on a chain satisfying `time-too-old`, if Taproot is
+`lockedIn` in a period `k`, then it is `active` in period `k + 1`: the
+minimum activation height is 0. -/
+theorem testnet3_taproot_active_of_lockedIn {chain : List BlockHeader}
+    (ht : TimestampsAfterMedian chain) {k : Nat}
+    (hlocked :
+      (testnet3.taproot.checker testnet3.period testnet3.threshold).stateForPeriod chain k =
+        .lockedIn) :
+    (testnet3.taproot.checker testnet3.period testnet3.threshold).stateForPeriod chain (k + 1) =
+      .active := by
+  rw [ThresholdChecker.stateForPeriod_succ_of_lockedIn _ ht hlocked]
+  rfl
 
 end VersionBitsParams
 
