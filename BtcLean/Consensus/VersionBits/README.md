@@ -75,10 +75,16 @@ Checked claims:
   chain satisfying `time-too-old`, a Taproot lock-in in any period before
   352 means `lockedIn` up to period 351 and `active` from period 352, whose
   first block is at height 709,632.
+- `VersionBitsParams.testnet3_taproot_active_of_lockedIn`: on testnet3, on
+  a chain satisfying `time-too-old`, a Taproot lock-in in a period means
+  `active` in the next, since the minimum activation height is 0.
 
 The tree does not hold mainnet's 2021 signalling headers, so the lock-in
 itself is not derived; the theorem reduces Taproot's activation height to
-it.
+it. The same holds for testnet3: its lock-in period is neither stated nor
+derived. Both remain assumed, no v28.0 consensus rule reads either, and the
+local testnet3 block files the tree's BIP34 check used end in April 2018,
+before the 2021 signalling, so they cannot settle them.
 
 Why it matters: it states precisely why the flag function needs no
 version-bits input in v28.0, and what of Taproot's activation follows from

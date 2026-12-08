@@ -1902,6 +1902,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Consensus.VersionBitsParams.regtest_taproot_active
 #assert_axioms BtcLean.Consensus.VersionBitsParams.testDummy_failed
 #assert_axioms BtcLean.Consensus.VersionBitsParams.mainnet_taproot_active_of_lockedIn
+#assert_axioms BtcLean.Consensus.VersionBitsParams.testnet3_taproot_active_of_lockedIn
 #assert_axioms BtcLean.UtxoSet.lookup_create_cases
 #assert_axioms BtcLean.Consensus.ValidChain.coinbase_creates_mem_of_le_maturity
 #assert_axioms BtcLean.Consensus.ValidChain.repeat_creates_mem_of_le_maturity
@@ -1956,6 +1957,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Consensus.ValidChain.fresh_regtest
 #assert_axioms BtcLean.Consensus.ValidChain.coreFresh_testnet3
 #assert_axioms BtcLean.Consensus.ValidChain.fresh_testnet3
+#assert_axioms BtcLean.Consensus.ValidChain.preBip34CoinbaseRepeatsUnspent_testnet3
+#assert_axioms BtcLean.Consensus.ValidChain.coreFresh_testnet3_of_preBip34Data
+#assert_axioms BtcLean.Consensus.ValidChain.fresh_testnet3_of_preBip34Data
 #assert_axioms BtcLean.Consensus.ChainParams.testnet3_subsidyBelowMaxMoney
 #assert_axioms BtcLean.Consensus.ChainParams.testnet4_subsidyBelowMaxMoney
 #assert_axioms BtcLean.Consensus.ChainParams.signet_subsidyBelowMaxMoney
