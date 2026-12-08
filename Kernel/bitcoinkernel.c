@@ -73,7 +73,7 @@ static void initialize_runtime(void)
         (void)pthread_key_delete(runtime_thread_key);
         return;
     }
-    lean_object* result = initialize_btc_x2dverified_Kernel_Transaction(1);
+    lean_object* result = initialize_btclean_Kernel_Transaction(1);
     runtime_ready = !lean_io_result_is_error(result);
     if (!runtime_ready) lean_io_result_show_error(result);
     lean_dec(result);
