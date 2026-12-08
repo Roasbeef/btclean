@@ -5,16 +5,21 @@ import Shrincs.Sign
 /-!
   # Regression guard for the semantics hypotheses
 
-  The consistency result in `SemanticsConsistent.lean` covers the three
-  semantics hypotheses of `wpVerify_of` as they are stated now. A wider
-  hypothesis could be inconsistent; for example, a `uint32` slice step
-  stated for every type, named ones included, would give a named type two
-  different steps for one instruction. This module pins each hypothesis to
-  its present statement and checks that the extended model supplies every
-  argument of `wpVerify_of` other than `RecordApprovedSpec`. If a hypothesis
-  is widened or `wpVerify_of` gains a semantics hypothesis, the build fails
-  here, and the consistency result has to be redone before the change can
-  land.
+  The consistency results in `SemanticsConsistent.lean` cover the three
+  semantics hypotheses of `wpVerify_of`, `wpGenerateKey_of` and `wpSign_of`
+  as they are stated now. A wider hypothesis could be inconsistent; for
+  example, a `uint32` slice step stated for every type, named ones included,
+  would give a named type two different steps for one instruction. This
+  module pins each hypothesis to its present statement and checks that the
+  extended model supplies every argument of the three headlines other than
+  `RecordApprovedSpec` and, for `wpSign_of`, `GodebugFips140NotOnly`.
+
+  Each headline check applies the theorem to all of its arguments and
+  ascribes the result a separation-logic entailment. A hypothesis added in
+  any position, the last included, then either meets an argument of another
+  type or leaves a `∀` where the entailment is expected. So if a hypothesis
+  is widened or a headline gains a hypothesis, the build fails here, and the
+  consistency result has to be redone before the change can land.
 
   The checks are `example`s, so this module adds no declarations.
 -/
@@ -63,18 +68,23 @@ example : SliceToNodeContract (GF := GF) = ∀ (s : GoSlice) (bs : List w8) (dq 
   rfl
 
 -- The extended model supplies every argument of `wpVerify_of` except
--- `RecordApprovedSpec`, which stays a hypothesis. The ascription makes the
--- binder after `HE` the message slice, so a hypothesis added after `HE`
--- fails here.
+-- `RecordApprovedSpec`, which stays a hypothesis. The function takes every
+-- remaining argument of `wpVerify_of`, the first of them typed as the message
+-- slice, and the result is ascribed a separation-logic entailment. A
+-- hypothesis added anywhere, a trailing one after `hsf` included, either
+-- meets a binder of another type or leaves a `∀` where the entailment is
+-- expected, and fails here.
 example (hU : UnderlyingIdempotent (heapCtx hG)) (K : ShrincsCode)
     (KS : TxscriptHash.S256Go.Sha256Code) (E : TxscriptHash.S256Go.GenericSha256Executed)
     (M : Sha256MarshalCode)
     (hR : @TxscriptHash.S256Go.RecordApprovedSpec _ _ _ _ hlc GF
       (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU)) : True := by
   obtain ⟨-, K', KS', E', M', HS, HC, HE⟩ := semanticsHypotheses_consistent hU K KS E M
-  have : ∀ (msg sig ctx : GoSlice) (m s c : List UInt8), _ :=
-    @wpVerify_of _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice)
-      (semanticsExtend nodeOfSlice hU) K' KS' E' hR M' HS HC HE
+  have := fun (msg : GoSlice) sig ctx m s c ds dq hdq pk pkSeed slRoot sfRoot hps hsl hsf =>
+    (@wpVerify_of _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice)
+      (semanticsExtend nodeOfSlice hU) K' KS' E' hR M' HS HC HE msg sig ctx m s c ds dq hdq pk
+      pkSeed slRoot sfRoot hps hsl hsf :
+      Iris.BI.BIBase.Entails _ _)
   trivial
 
 -- The extended model supplies every argument of `wpGenerateKey_of` except
