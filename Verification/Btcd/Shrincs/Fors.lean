@@ -93,7 +93,7 @@ theorem wpForsPubKeyFromSig (marshaled : List w8 → List w8 → Prop)
         hasherRep marshaled t pkSeed ∗ sig ↦*{ds} ofU8 s ∗ digest ↦*{dd} ofU8 dg }} := by
   have K := H.code
   have := K.hasher_type; have := K.node_type; have := K.address_type
-  have := HS.low; have := HS.high
+  have := HS.low; have := HS.high; have := HS.lowArray
   iintro %Φ ⟨#Hpkg, Hr, Hs, Hd⟩ HΦ
   ihave %Hsl := ownSlice_len $$ Hs
   ihave %Hsw := ownSlice_wf $$ Hs

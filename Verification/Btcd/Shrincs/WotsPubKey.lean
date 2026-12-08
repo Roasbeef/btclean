@@ -281,7 +281,7 @@ theorem wpWotsTWPubKeyFromSig (marshaled : List w8 → List w8 → Prop)
         msg ↦{dm} (array.mk 16 (ofU8 m) : GoArray w8 16) }} := by
   have K := H.code
   have := K.hasher_type; have := K.node_type; have := K.address_type
-  have := HS.low; have := HS.high
+  have := HS.low; have := HS.high; have := HS.lowArray
   iintro %Φ ⟨#Hpkg, Hr, Hs, Hm⟩ HΦ
   wp_method_call
   wp_call
@@ -455,7 +455,7 @@ theorem wpWotsCPubKeyFromSig (marshaled : List w8 → List w8 → Prop)
         digest ↦{dd} (array.mk 32 (ofU8 dg) : GoArray w8 32) }} := by
   have K := H.code
   have := K.hasher_type; have := K.node_type; have := K.address_type
-  have := HS.low; have := HS.high
+  have := HS.low; have := HS.high; have := HS.lowArray
   iintro %Φ ⟨#Hpkg, Hr, Hs, Hd⟩ HΦ
   ihave %Hsl := ownSlice_len $$ Hs
   ihave %Hsw := ownSlice_wf $$ Hs

@@ -30,16 +30,29 @@ namespace ShrincsGo
 section
 variable [GooseExts] [GoLocalContext] [GoGlobalContext] [GoSemanticsFunctions]
 
-/-- **Slice bounds of type `uint32`.** Slicing with a `uint32` low bound
-steps to slicing with the `int` of the same value, and likewise for a
-`uint32` high bound after an `int` low bound. -/
+/-- **Slice bounds of type `uint32`.** Slicing a byte slice type `[]elem` with
+a `uint32` low bound steps to slicing with the `int` of the same value, and
+likewise for a `uint32` high bound after an `int` low bound; slicing an array
+type `[n]elem` through a pointer with a `uint32` low bound steps to slicing with
+the `int` of the same value. Only these two unnamed type shapes are covered,
+which are the shapes the snapshot slices with `uint32` bounds. A named type is
+not covered, since Perennial lifts a named type's `Slice` step from its
+underlying type, and a second step for the same instruction would contradict
+step determinism. -/
 structure SliceU32Semantics : Prop where
-  /-- A `uint32` low bound is its `int` value. -/
-  low (t : go.GoType) (p hi : val) (lo : w32) :
-    ⟦Slice t, (p, #lo, hi)⟧ ⤳[under] (Slice t (p, #(W64 (uint.Z lo)), hi))
-  /-- A `uint32` high bound after an `int` low bound is its `int` value. -/
-  high (t : go.GoType) (p : val) (lo : w64) (hi : w32) :
-    ⟦Slice t, (p, #lo, #hi)⟧ ⤳[under] (Slice t (p, #lo, #(W64 (uint.Z hi))))
+  /-- A `uint32` low bound on a slice type is its `int` value. -/
+  low (elem : go.GoType) (p hi : val) (lo : w32) :
+    ⟦Slice (go.SliceType elem), (p, #lo, hi)⟧ ⤳[under]
+      (Slice (go.SliceType elem) (p, #(W64 (uint.Z lo)), hi))
+  /-- A `uint32` high bound after an `int` low bound on a slice type is its
+  `int` value. -/
+  high (elem : go.GoType) (p : val) (lo : w64) (hi : w32) :
+    ⟦Slice (go.SliceType elem), (p, #lo, #hi)⟧ ⤳[under]
+      (Slice (go.SliceType elem) (p, #lo, #(W64 (uint.Z hi))))
+  /-- A `uint32` low bound on an array type is its `int` value. -/
+  lowArray (n : Int) (elem : go.GoType) (p hi : val) (lo : w32) :
+    ⟦Slice (go.ArrayType n elem), (p, #lo, hi)⟧ ⤳[under]
+      (Slice (go.ArrayType n elem) (p, #(W64 (uint.Z lo)), hi))
 
 end
 end ShrincsGo
