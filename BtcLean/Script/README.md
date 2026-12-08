@@ -356,6 +356,14 @@ Checked claims:
   runs `scriptCheck` to success, and to failure for a flipped signature bit,
   a wrong parity bit, a wrong sibling hash, a wrong leaf version, and a
   wrong number of threshold signers.
+- `scriptCheck_keyPath_tweakSecKey_annex` and
+  `scriptCheck_singleKeyTapscript_annex` (`Spend/AnnexSpend.lean`): the
+  key-path spend and the single-key script-path spend with a BIP341 annex
+  (a last witness element starting with `0x50`) appended to the witness
+  pass `scriptCheck` when the signature is made over the signature hash
+  that commits to that annex. `stripAnnex_append_annex` shows stripping
+  removes exactly the annex, and the tapscript validation weight, which
+  counts the annex's bytes, still covers the one signature.
 - `verifyScript_eq_of_body_eq`, with
   `SpendContext.signatureChecker_eq_of_body_eq`: the verdict depends on the
   spending transaction only through its witness-free body.
