@@ -133,6 +133,11 @@ Checked claims:
   without a challenge the rule accepts every block.
 - `signetSolutionRule_holds_iff`: with a challenge it is
   `checkSignetBlockSolution` under that challenge.
+- `clearSignetSection_length_le`, `clearSignetSection_length_lt`: the
+  commitment script `FetchAndClearCommitmentSection` writes back is never
+  longer than the one it reads, so it fits the `CountedList` bound;
+  `signetSolution?` uses this and has no failure branch for a rewritten
+  script that does not fit.
 
 Why it matters: `BlockConnects` with the signet parameters rejects the
 blocks Core rejects with `bad-signet-blksig`, so the block rule includes Core's

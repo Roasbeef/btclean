@@ -59,13 +59,19 @@ import BtcLean.Script.Spend.ScriptCheck
   `checkSignetBlockSolution` accepts the block. Core runs the check only
   when `fCheckPOW` is set, which it is whenever a block is accepted.
 
-  Two failure paths are reachable only by inputs Core cannot see, and they
-  are stated rather than removed. Core's `ReadCompactSize` rejects a size
-  above `MAX_SIZE`, 32 MiB; the tree's decoder does not, but a solution
-  lies inside a block, which is far smaller, so a declared size that large
-  fails here too for lack of bytes. And the rewritten commitment script is
-  never longer than the original, so it always fits the `CountedList`
-  bound; the check still fails if it did not, rather than proving that.
+  One failure path is reachable only by inputs Core cannot see, and it is
+  stated rather than removed. Core's `ReadCompactSize` rejects a size above
+  `MAX_SIZE`, 32 MiB; the tree's decoder does not, but a solution lies
+  inside a block, which is far smaller, so a declared size that large fails
+  here too for lack of bytes.
+
+  The rewritten commitment script is never longer than the original
+  (`clearSignetSection_length_le`): each token is written back in at most
+  the bytes it occupied, since a push is re-encoded with the smallest
+  length field and a token that does not read ends the script. So the
+  rewritten script fits the `CountedList` bound the original carries, and
+  `signetSolution?` builds the rewritten output from that proof, with no
+  failure branch for a script that does not fit.
 
   Checked claims:
   * `signetSolutionRule_holds_of_none`: without a challenge the rule
@@ -76,6 +82,11 @@ import BtcLean.Script.Spend.ScriptCheck
     hashes to the genesis hash passes.
   * `signetBlockData_length`: the committed header data is at most 72
     bytes; it is exactly 72 (`Tests/SignetBlocks.lean`).
+  * `Token.signetRewrite_length_le`: a token that reads is written back in
+    at most the bytes it occupied in the script.
+  * `clearSignetSection_length_le`, `clearSignetSection_length_lt`: the
+    rewritten script is never longer than the script read, so the rewrite
+    of a script's bytes fits the `CountedList` count bound.
 -/
 
 namespace BtcLean.Consensus
@@ -124,6 +135,82 @@ def clearSignetSection (found : Option (List UInt8)) : List UInt8 → Option (Li
 termination_by bytes => bytes.length
 decreasing_by all_goals (simp only [List.length_cons] at this ⊢; omega)
 
+/-- A token that reads has a payload of at most 75 bytes, or one shorter than
+`2 ^ (8 * w)`, where `w` is the width of its opcode's length field. -/
+private theorem Token.read_data_length {op : UInt8} {bytes rest : List UInt8} {t : Token}
+    (h : Token.read op bytes = some (t, rest)) :
+    t.data.length ≤ 75 ∨ t.data.length < 2 ^ (8 * Token.lengthFieldSize op) := by
+  unfold Token.read at h
+  cases hf : decodeBitVecLE (Token.lengthFieldSize op) bytes with
+  | none => simp [hf] at h
+  | some pair =>
+    obtain ⟨field, body⟩ := pair
+    rw [hf] at h
+    simp only [bind, Option.bind, pure] at h
+    split_ifs at h with hn
+    cases h
+    unfold Token.directPushLength at hn ⊢
+    split_ifs at hn ⊢ with hop
+    · left
+      simp only [Option.getD_some, List.length_take] at hn ⊢
+      omega
+    · right
+      simp only [Option.getD_none, List.length_take] at hn ⊢
+      have := field.isLt
+      omega
+
+/-- A token that reads is written back by `FetchAndClearCommitmentSection` in
+at most as many bytes as it occupied in the script. -/
+theorem _root_.BtcLean.Script.Token.signetRewrite_length_le {op : UInt8}
+    {bytes rest : List UInt8} {t : Token} (h : Token.read op bytes = some (t, rest)) :
+    t.signetRewrite.length ≤ t.byteSize := by
+  have hd := Token.read_data_length h
+  have hop := (Token.read_consumes h).1
+  unfold Token.signetRewrite Token.byteSize
+  split_ifs with he
+  · simp only [List.length_singleton]
+    omega
+  · rw [hop]
+    unfold pushEncoding Token.lengthFieldSize at *
+    have hne : t.data.length ≠ 0 := by simpa using he
+    dsimp only
+    split_ifs at hd ⊢ <;> simp <;> omega
+
+/-- The script `FetchAndClearCommitmentSection` writes back is never longer
+than the script it reads. -/
+theorem clearSignetSection_length_le (found : Option (List UInt8)) (bytes : List UInt8) :
+    (clearSignetSection found bytes).2.length ≤ bytes.length := by
+  fun_induction clearSignetSection found bytes with
+  | case1 => simp
+  | case2 => simp
+  | case3 _ op bytes t rest h _ hcond next ih =>
+    have hc := (Token.read_consumes h).2.2.2
+    have hd : signetHeader.length < t.data.length := hcond.2.1
+    have hheader : (pushEncoding signetHeader).length = 5 := by decide
+    have hlen : signetHeader.length = 4 := rfl
+    unfold Token.byteSize at hc
+    simp only [next, List.length_append, hheader]
+    omega
+  | case4 _ op bytes t rest h _ _ next ih =>
+    have hc := (Token.read_consumes h).2.2.2
+    have hr := Token.signetRewrite_length_le h
+    simp only [next, List.length_append]
+    omega
+
+/-- The script `FetchAndClearCommitmentSection` writes back from a script
+fits the CompactSize count bound of a `CountedList`. -/
+theorem clearSignetSection_length_lt (found : Option (List UInt8)) (script : Script) :
+    (clearSignetSection found script.code.val).2.length < 2 ^ 64 :=
+  (clearSignetSection_length_le found _).trans_lt script.code.property
+
+/-- The bytes of the scriptPubKey at a position of a list of outputs, or no
+bytes when there is no output there, fit the CompactSize count bound. -/
+private theorem scriptAt_length_lt (outputs : List TxOut) (index : Nat) :
+    (((outputs[index]?).map (·.scriptPubKey.code.val)).getD []).length < 2 ^ 64 := by
+  cases outputs[index]? with
+  | none => simp
+  | some o => exact o.scriptPubKey.code.property
+
 /-- The index of a coinbase's witness commitment output: the last output for
 which `TxOut.witnessCommitment?` succeeds (`GetWitnessCommitmentIndex`). -/
 def _root_.BtcLean.Tx.witnessCommitmentIndex? (coinbase : Tx) : Option Nat :=
@@ -161,15 +248,19 @@ def signetSolution? (txs : List Tx) : Option (Script × WitnessStack × Hash256)
     | some index =>
       let script := ((coinbase.body.outputs.val[index]?).map (·.scriptPubKey.code.val)).getD []
       let others := rest.map Tx.txid
-      match clearSignetSection none script with
+      match hclear : clearSignetSection none script with
       | (none, _) =>
         some (⟨⟨[], by decide⟩⟩, ⟨[], by decide⟩, computeRoot (coinbase.txid :: others))
       | (some solution, rewritten) =>
-        match decodeSignetSolution solution, CountedList.ofList? rewritten with
-        | some (scriptSig, witness), some code =>
+        match decodeSignetSolution solution with
+        | some (scriptSig, witness) =>
+          let code : CountedList UInt8 := ⟨rewritten, by
+            have hle := clearSignetSection_length_le none script
+            rw [hclear] at hle
+            exact hle.trans_lt (scriptAt_length_lt _ _)⟩
           some (scriptSig, witness,
             computeRoot ((coinbase.body.setOutputScript index ⟨code⟩).txid :: others))
-        | _, _ => none
+        | none => none
 
 /-- The bytes the signet challenge commits to: the block's version, previous
 hash, the given merkle root and time, which are the first 72 bytes of the

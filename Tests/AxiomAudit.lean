@@ -1835,6 +1835,9 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.signetToSign_inputs_ne_nil
 #assert_axioms BtcLean.Consensus.signetSolutionRule_holds_of_none
 #assert_axioms BtcLean.Consensus.signetSolutionRule_holds_iff
+#assert_axioms BtcLean.Script.Token.signetRewrite_length_le
+#assert_axioms BtcLean.Consensus.clearSignetSection_length_le
+#assert_axioms BtcLean.Consensus.clearSignetSection_length_lt
 #assert_axioms BtcLean.Consensus.mainnet_signetSolutionRule_holds
 
 #assert_axioms BtcLean.Consensus.ThresholdChecker.stateFor_of_alwaysActive
