@@ -22,9 +22,7 @@ it reports three facts, the testnet3 counterparts of the mainnet data facts
 in `Consensus/PreBip34CoinbaseRepeats.lean`:
 
   * repeats: every pair of heights whose coinbases have the same txid
-    (`PreBip34RepeatPairs`), and for each pair whether the earlier
-    coinbase's outputs were all spent before the later block (the BIP30
-    condition) and which were not;
+    (`PreBip34RepeatPairs`);
   * indications: every coinbase whose scriptSig begins with the minimal push
     of a height from 21,111 up to 1,983,702 (`PreBip34Indications`);
   * the genesis coinbase txid, for reference.
@@ -200,8 +198,7 @@ def main():
     if len(chain) != BIP34_HEIGHT + 1:
         sys.exit("the anchor is at height %d, not %d" % (len(chain) - 1, BIP34_HEIGHT))
 
-    coinbases = []      # height -> (txid, scriptSig, outputs)
-    spends = {}         # (txid, vout) -> list of spending heights
+    coinbases = []      # height -> (txid, scriptSig)
     handles = {}
     for height, h in enumerate(chain):
         path, offset, length, prev = index[h]
@@ -217,11 +214,8 @@ def main():
         txs = parse_block(raw)
         if merkle_root([t[0] for t in txs]) != raw[36:68]:
             sys.exit("merkle root mismatch at height %d" % height)
-        cb_txid, cb_inputs, cb_outputs = txs[0]
-        coinbases.append((cb_txid, cb_inputs[0][2], cb_outputs))
-        for txid, inputs, _ in txs[1:]:
-            for prev_txid, vout, _ in inputs:
-                spends.setdefault((prev_txid, vout), []).append(height)
+        cb_txid, cb_inputs, _ = txs[0]
+        coinbases.append((cb_txid, cb_inputs[0][2]))
     for f in handles.values():
         f.close()
 
@@ -245,12 +239,7 @@ def main():
     print("distinct coinbase txids: %d" % len(first))
     print("repeated coinbase pairs: %d" % len(repeats))
     for earlier, later in repeats:
-        txid = coinbases[earlier][0]
-        unspent = [v for v in range(len(coinbases[earlier][2]))
-                   if not any(earlier < s < later for s in spends.get((txid, v), []))]
-        print("  repeat %d/%d txid %s outputs %d unspent before %d: %s"
-              % (earlier, later, display(txid), len(coinbases[earlier][2]), later,
-                 unspent if unspent else "none (BIP30 condition holds)"))
+        print("  repeat %d/%d txid %s" % (earlier, later, display(coinbases[earlier][0])))
 
     indications = []
     for height in range(1, BIP34_HEIGHT):
