@@ -801,6 +801,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Script.signatureChecker_checkSchnorr_signWithNonce_annex
 #assert_axioms BtcLean.Script.verifyScript_singleKeyTapscript_annex
 #assert_axioms BtcLean.Script.scriptCheck_singleKeyTapscript_annex
+#assert_axioms BtcLean.Script.pushInt64_nat_of_le
+#assert_axioms BtcLean.Script.pushInt64_nat_of_lt
+#assert_axioms BtcLean.Script.thresholdTapscriptMinimal_eq_thresholdTapscript
+#assert_axioms BtcLean.Script.run_pushInt64_nat
+#assert_axioms BtcLean.Script.run_numEqualThresholdMinimal
+#assert_axioms BtcLean.Script.reflTransGen_passesToken_pushInt64_nat
+#assert_axioms BtcLean.Script.scan_thresholdTapscriptMinimal
+#assert_axioms BtcLean.Script.executeWitnessScript_thresholdTapscriptMinimal
+#assert_axioms BtcLean.Script.verifyScript_thresholdTapscriptMinimal
+#assert_axioms BtcLean.Script.scriptCheck_thresholdTapscriptMinimal
 #assert_axioms BtcLean.Script.verifyWitnessProgram_opSuccess
 #assert_axioms BtcLean.Script.verifyScript_eq_verifyTaproot
 #assert_axioms BtcLean.Script.verifyScript_eq_of_body_eq

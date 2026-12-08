@@ -364,6 +364,14 @@ Checked claims:
   that commits to that annex. `stripAnnex_append_annex` shows stripping
   removes exactly the annex, and the tapscript validation weight, which
   counts the annex's bytes, still covers the one signature.
+- `scriptCheck_thresholdTapscriptMinimal` (`Spend/ThresholdSpend.lean`):
+  the threshold spend for any threshold `k` of at least 1, with `k` pushed
+  as Core's script builder pushes a number (`Consensus.pushInt64`: `OP_k`
+  up to 16, its minimal Script number bytes above). No upper bound on `k`
+  is a hypothesis; exactly `k` of at most 999 signatures are present.
+  `thresholdTapscriptMinimal_eq_thresholdTapscript` shows the script is
+  `thresholdTapscript` for `k` from 1 to 16, so
+  `scriptCheck_thresholdTapscript` is the special case.
 - `verifyScript_eq_of_body_eq`, with
   `SpendContext.signatureChecker_eq_of_body_eq`: the verdict depends on the
   spending transaction only through its witness-free body.
