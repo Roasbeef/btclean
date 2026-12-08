@@ -8,6 +8,31 @@ import Txscript.Crypto.Hash.Fips140
   Goose's translation of the standard library's HMAC
   (`Txscript/Crypto/Hash/HmacGoose.lean`, `generate_hmac.py`) on the path
   `hmac.New(sha256.New, key)`, `Write` and `Sum(nil)` takes.
+
+  `hmacState hp key msg` is the state of an `*HMAC` keyed with `key` that has
+  absorbed `msg`: its pads hold the zero-padded key XORed with `0x36` and
+  `0x5c`, and its inner SHA-256 digest has absorbed the inner pad and `msg`.
+  The triples cover keys of 14 to 64 bytes, the range SHRINCS uses (16 and
+  64 bytes): a shorter key makes `Sum` call `fips140.RecordNonApproved`, which
+  has no translation, and a longer key is hashed first, which the spec's
+  `hmacSha256` does not do. `crypto/hmac.New` checks
+  `fips140only.Enforced()`, so its triple takes `GodebugFips140NotOnly`.
+
+  Checked claims:
+  - `xorPrefix_step`, `xorPrefix_getElem`: the list facts of `New`'s two
+    XOR loops.
+  - `zipWith_replicate_right`, `toU8_hmacPad`, `hmacSha256_eq`: the pads Go
+    builds are the spec's, and the outer hash of the outer pad and the inner
+    hash is `hmacSha256`.
+  - `digest_loc_ne`: two owned SHA-256 digests are at different addresses,
+    so `New`'s check that the constructor returned two distinct values passes.
+  - `wpUnwrap`, `wpUnwrapNew`: `fips140hash.UnwrapNew(sha256.New)` returns a
+    constructor of fresh SHA-256 digests.
+  - `wpFipsNew`, `wpHmacNew`: `hmac.New(sha256.New, key)` returns an
+    `*HMAC` in `hmacState hp key []` and gives the key back.
+  - `hmacWriteSpec`: `Write` appends to the message (`writeSpec`).
+  - `wpHmacSum`: `Sum(nil)` returns a fresh slice holding
+    `hmacSha256 key msg` and leaves the state unchanged.
 -/
 
 namespace Perennial
