@@ -57,7 +57,7 @@ import BtcLean.Script.Spend.CodeSeparatorSpend
   other tapscript, an annex on any tapscript but the single-key one, a
   P2SH-wrapped P2WSH code-separator script) is not `SignedInput`, and a
   block containing one is outside the corollary, not rejected by it
-  (issue #39).
+  (issue #56).
 
   Checked claims:
   * `SignedThresholdTapscript.signedThresholdTapscriptMinimal`: a threshold
