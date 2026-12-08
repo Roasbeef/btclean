@@ -516,10 +516,15 @@ Checked claims:
 - `SignedInput.scriptCheck` and
   `connectBlockScriptsRule_holds_of_forall_signedInput`
   (`Spend/SignedInput.lean`): `SignedInput flags coins i tx` is a
-  disjunction of eleven `Prop` definitions, one per sign-then-spend theorem
-  (Taproot key path, single-key and k-of-n tapscript, P2PKH, P2WPKH,
-  P2SH-P2WPKH, P2PK, and bare, P2SH, P2WSH and P2SH-P2WSH multisig), each
-  that theorem's hypotheses closed over its parameters. A signed input
+  disjunction of sixteen `Prop` definitions, one per sign-then-spend theorem
+  (Taproot key path and single-key tapscript, each with and without an
+  annex, the k-of-n tapscript for any `k ≥ 1`, the code-separator
+  tapscript, P2PKH, P2WPKH, P2SH-P2WPKH, P2PK, bare code-separator P2PK,
+  bare, P2SH, P2WSH and P2SH-P2WSH multisig, and P2WSH code-separator
+  P2PK), each that theorem's hypotheses closed over its parameters. The
+  k-of-n tapscript with `k ≤ 16` pushed as `OP_k` is covered through
+  `SignedThresholdTapscript.signedThresholdTapscriptMinimal`: it is the
+  same script as the minimal-push form. A signed input
   passes `scriptCheck`, and a block with one coin list per transaction
   whose every input of every non-coinbase transaction is `SignedInput`
   under the block's selected flags passes the rule. The flag conditions
