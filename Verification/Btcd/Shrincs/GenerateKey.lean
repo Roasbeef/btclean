@@ -10,6 +10,12 @@ import Shrincs.Verify
   as `slRoot` and the FXMSS root as `sfRoot`. This module proves that the
   key it returns holds the spec's `shrincsKeygen seed (shape ‖ depth)`.
 
+  The triples are partial correctness: they say what `GenerateKey` returns
+  if it returns, not that it terminates. Their precondition holds
+  `sha256Pkg` and the two error-global facts
+  `globalAddr ErrInvalidSeedSize ↦□ eSeed` and
+  `globalAddr ErrInvalidStructure ↦□ eS`.
+
   Two inputs fall outside an equality with the spec:
   - A seed whose length is not 48. Go rejects it with `ErrInvalidSeedSize`;
     the spec takes any seed and slices it, so it has no such error. The

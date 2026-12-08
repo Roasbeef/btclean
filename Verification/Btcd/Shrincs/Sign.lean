@@ -37,8 +37,9 @@ import Shrincs.LeafSelect
     randomness, or `ErrContextTooLong` for a long context.
   - `wpSign_of`: the same for a key from `GenerateKey`, with
     `UnmarshalContract` discharged.
-  - `shrincsVerify_goSign`: a signature `Sign` returns for a key from
-    `GenerateKey` verifies under that key's public key.
+  - `shrincsVerify_goSign`: the spec's `shrincsVerify` accepts the signature
+    `wpSign_of` describes, under the public key of a key from `GenerateKey`.
+    It is a statement about the spec's values only.
 -/
 
 namespace Perennial
@@ -79,9 +80,8 @@ theorem leafSelect_inRange [GooseExts] (st : Structure) (c : Nat) (hc : c < 2 ^ 
   have hsh : st.Shape' = W8 0 ∨ st.Shape' = W8 1 := hv.imp id And.left
   rw [leafSelect_go _ _ c hc hsh] at hs
   have hd := st.Depth'.isLt
-  have h01 : (W8 0 : w8) ≠ W8 1 := by decide
   rcases hv with h0 | ⟨h1, hle⟩
-  · simp only [maxStateCounterGo, h0, h01, ne_eq, not_false_eq_true, ↓reduceIte] at hs
+  · simp only [maxStateCounterGo, h0, w8_zero_ne_one, ne_eq, not_false_eq_true, ↓reduceIte] at hs
     unfold FxmssNodeInRange
     rw [h0]
     by_cases hz : st.Depth' = W8 0
@@ -89,7 +89,7 @@ theorem leafSelect_inRange [GooseExts] (st : Structure) (c : Nat) (hc : c < 2 ^ 
     simp only [hz, ↓reduceIte] at hs
     split_ifs at hs <;> cases hs <;>
       simp only [_root_.false_or, not_lt] at * <;>
-      exact ⟨by omega, by omega, fun h => absurd h h01, fun _ => by omega⟩
+      exact ⟨by omega, by omega, fun h => absurd h w8_zero_ne_one, fun _ => by omega⟩
   · simp only [maxStateCounterGo, h1, ne_eq, not_true_eq_false, ↓reduceIte] at hs
     unfold FxmssNodeInRange
     rw [h1]
@@ -212,10 +212,10 @@ theorem shrincsKeygen_ok [GooseExts] (sd : List UInt8) (hsd : sd.length = 48) (s
   · rw [← hpub]; simp [l2, lX, BtcLean.Shrincs.fxmssNode_length]
   · rw [← hsec, hb]; rfl
 
-/-- **A signature from Go's `Sign` verifies under the key from Go's
-`GenerateKey`.** For a 48-byte seed and a structure for which the spec's
-`shrincsKeygen` returns `(seckey, pubkey)`, a context of at most 255 bytes,
-and any options `s`, if the value `wpSign_of` says `Sign` returns is a
+/-- **The spec accepts the signature `wpSign_of` describes.** For a 48-byte
+seed and a structure for which the spec's `shrincsKeygen` returns `(seckey,
+pubkey)`, a context of at most 255 bytes, and any options `s`, if the value
+`wpSign_of` says `Sign` returns is a
 signature `x` (the spec's `shrincsSign` succeeded), then the spec's
 `shrincsVerify` accepts `x` under the public key `pkSeed ‖ slRoot ‖ sfRoot`
 that the Go key holds, which is the value `wpVerify_of` says `Verify` returns

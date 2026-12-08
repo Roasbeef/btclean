@@ -257,8 +257,8 @@ theorem wpHypertreeSign (marshaled : List w8 → List w8 → Prop)
         rw [BitVec.toNat_and, h1, Nat.and_two_pow_sub_one_eq_mod]
       simp only [W32, uint.Z, h2, BitVec.toNat_ofInt]
       omega
+    rw [List.append_assoc]
     iexists (r + W8 1), r, s', P ++ x, _, (τ >>> W64 9), (W32 (uint.Z (τ &&& W64 511)))
-    rw [← List.append_assoc]
     iframe
     ipureintro
     refine ⟨by omega, ?_, ?_⟩

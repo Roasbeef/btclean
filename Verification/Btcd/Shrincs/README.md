@@ -5,7 +5,8 @@ signature scheme (Roasbeef/btcd branch `shrincs`, commit
 `fb1633bf72b1aa63337054b5d981214f05a3a090`). The Lean spec is
 [`BtcLean/Crypto/Shrincs`](../../../BtcLean/Crypto/Shrincs). This directory
 proves, with Goose and Perennial, that pieces of the Go package compute what
-the spec computes, bottom-up toward `Verify`.
+the spec computes, bottom-up to the exported `GenerateKey`, `Sign` and
+`Verify`.
 
 ## Snapshot
 
@@ -493,6 +494,12 @@ Checked claims:
 - `shrincsKeygen_invalid`, `shrincsKeygen_valid`: the spec's two outcomes,
   unfolded.
 
+These triples are partial correctness: they say what `GenerateKey` returns
+if it returns, not that it terminates. Their precondition holds `sha256Pkg`,
+the initialised `crypto/sha256` package, and the two error-global facts
+`globalAddr ErrInvalidSeedSize ↦□ eSeed` and
+`globalAddr ErrInvalidStructure ↦□ eS`.
+
 The spec takes a seed of any length and slices it; Go rejects a seed that
 is not 48 bytes, so that case is stated as Go's behavior, not as an
 equality. The package initializer that sets the error globals is not
@@ -599,7 +606,9 @@ function on `(counter, randomness)` that the closure carries out
 `WithAuxRand(r)` sets the randomness to `some r`; the options passed to
 `Sign` produce `applyOpts`, their models applied in order from `(none,
 none)`. The spec's `stateCtr` is the Go counter as a natural number, and its
-`optRand` is the auxiliary randomness.
+`optRand` is the auxiliary randomness. A caller-supplied `SignOption` is
+covered only if it satisfies `signOptionFn f g` for some model `g`; the two
+constructors are proved to.
 
 Checked claims:
 - `wpWithStateCounter`, `wpWithAuxRand`: the two option constructors return
@@ -619,26 +628,61 @@ Checked claims:
 - `wpSign_of`: the same for the key `GenerateKey` returns
   (`privateKeyOf seckey pubkey st` for a 48-byte seed), stated on the spec's
   `seckey` itself, with `UnmarshalContract` discharged; `shrincsKeygen_ok`
-  recovers the key's layout from the spec's `shrincsKeygen`.
-- `shrincsVerify_goSign`: if `Sign` returns a signature for such a key and a
-  context of at most 255 bytes, `shrincsVerify` accepts it under the public
-  key the Go key holds, which is what `wpVerify_of` says `Verify` returns.
+  recovers the key's layout from the spec's `shrincsKeygen`. It is partial
+  correctness. Its precondition holds `sha256Pkg` and `fips140Pkg`, and its
+  hypotheses include `GodebugFips140NotOnly`, `HmacCode` and `PrfMsgCode`
+  besides `ShrincsCode`, `Sha256MarshalCode`, the SHA-256 hypotheses,
+  `SliceU32Semantics` and `SliceToNodeContract`.
+- `shrincsVerify_goSign`: the spec accepts the signature `wpSign_of`
+  describes. If the spec's `shrincsSign` returns a signature for such a key
+  and a context of at most 255 bytes, `shrincsVerify` accepts it under the
+  public key the Go key holds, which is what `wpVerify_of` says `Verify`
+  returns. It is a statement about the spec's values only.
 
-Go and the spec differ in two places, each stated as Go's behavior. Go
-rejects a context over 255 bytes with `ErrContextTooLong`; the spec has no
-such check and writes the length as one byte. Go's `Sign` does not validate
-the key's structure, so the triple requires a valid one, as `GenerateKey`
-and `ParsePrivateKey` establish; the spec rejects an invalid structure. A
-counter that selects no leaf makes both sign statelessly. The package
-initializer is not translated, so the two error globals are parameters, and
-`ErrGrindExhausted` must be non-nil.
+The triple is partial correctness. A counter that selects no leaf makes
+both Go and the spec sign statelessly. The package initializer is not
+translated, so the two error globals are parameters, and
+`ErrGrindExhausted` must be non-nil. The differences from the spec are
+listed in [Where Go and the spec differ](#where-go-and-the-spec-differ).
 
-Why it matters: a btcd signature is the spec's signature, and with
-`wpGenerateKey_of` and `wpVerify_of` a signature btcd produces under a key it
-generated is one btcd's verifier accepts.
+Why it matters: a btcd signature is the spec's signature. Composing the
+three triples `wpGenerateKey_of`, `wpSign_of` and `wpVerify_of` with
+`shrincsVerify_goSign` shows that a signature btcd produces under a key it
+generated is one btcd's verifier accepts. No single theorem states this
+round trip. It holds only when `Sign` returns a signature, which needs a
+context of at most 255 bytes, and only under the hypotheses of all three
+triples.
+
+## Where Go and the spec differ
+
+Each difference below is stated in the triples as Go's behavior, or
+excluded by a precondition.
+
+- Seed length. `GenerateKey` rejects a seed that is not 48 bytes with
+  `ErrInvalidSeedSize`. The spec's `shrincsKeygen` takes a seed of any length
+  and slices it.
+- Context length. `Sign` returns `ErrContextTooLong` and `Verify` returns
+  `false` for a context over 255 bytes. The spec has no such check and writes
+  the length into one byte.
+- Structure validation in `Sign`. `Sign` does not call `validate`, so its
+  triple requires a valid structure, which `GenerateKey` and
+  `ParsePrivateKey` establish. The spec's `shrincsSign` rejects an invalid
+  structure.
+- `leafSelect` shapes. Go's `balanced()` treats every shape other than 1 as
+  unbalanced, while the spec selects no leaf for an unknown shape. The two
+  differ only on shapes above 1, which `validate` excludes.
+- HMAC key length. The HMAC triples cover keys of 14 to 64 bytes. A shorter
+  key makes `Sum` call `fips140.RecordNonApproved`, which has no translation,
+  and a longer key is hashed first, which the spec does not do. SHRINCS uses
+  16- and 64-byte keys.
 
 ## Not proved yet
 
-The serialization functions `ParsePublicKey`, `ParsePrivateKey` and the two
-`Serialize` methods, and the getters `PubKey` and `Structure`, have no
-triples.
+- `ParsePublicKey`, `ParsePrivateKey` and the two `Serialize` methods have
+  no triples.
+- The getters `PubKey` and `Structure` have no triples.
+- The package initializer is not translated, so the error globals' values
+  are parameters of the triples rather than proved facts.
+- There is no single composed triple that runs `GenerateKey`, then `Sign`,
+  then `Verify`. `shrincsVerify_goSign` states the composition on the values
+  the three triples return.
