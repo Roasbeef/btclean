@@ -100,6 +100,14 @@ structure ShrincsCode [GooseExts] [GoGlobalContext] [GoLocalContext]
   privateKey_type : PrivateKey.TypeAssumptions
   /-- `GenerateKey` unfolds to its body. -/
   GenerateKey_unfold : FuncUnfold GenerateKey [] GenerateKey.impl
+  /-- The `signOptions` type's facts. -/
+  signOptions_type : signOptions.TypeAssumptions
+  /-- The `SignOption` function type's facts. -/
+  signOption_type : SignOption.TypeAssumptions
+  /-- `WithStateCounter` unfolds to its body. -/
+  WithStateCounter_unfold : FuncUnfold WithStateCounter [] WithStateCounter.impl
+  /-- `WithAuxRand` unfolds to its body. -/
+  WithAuxRand_unfold : FuncUnfold WithAuxRand [] WithAuxRand.impl
 
 end ShrincsGo
 end Perennial
