@@ -613,7 +613,8 @@ theorem wpValidateInput [OutPointKeyContract] (H : ExecHyps GF) (S : TxscriptIni
 
 /-- **Package initialisation, then the per-input check** (the non-vacuity check on the node
 path). Under the hypotheses of `wpValidateInput`, from the package state the composed program
-reads and does not allocate (`TxscriptInit.ExtraPkgInit`) and the item, transaction, view and
+reads and does not allocate (`TxscriptInit.ExtraPkgInit`: Perennial's `isPkgInit` of `sync`) and
+the item, transaction, view and
 cache facts: the trusted initialiser of `crypto/fips140`'s `enabled` returns, then the translated
 package initialisers `TxscriptInit.spendPathInit()` return, and then
 `validateInput(it, vp, flags, sigCache)` returns `nil` exactly when `scriptCheck` accepts input
@@ -625,6 +626,7 @@ theorem spendPathInit_validateInput [OutPointKeyContract]
     [FuncUnfold chainhash.v2.spendPathVarsInit [] chainhash.v2.spendPathVarsInit.impl]
     [FuncUnfold errors.New [] errors.New.impl]
     [FuncUnfold scriptcrypto.spendPathVarsInit [] scriptcrypto.spendPathVarsInit.impl]
+    [FuncUnfold scriptcrypto.spendPathSchnorrInit [] scriptcrypto.spendPathSchnorrInit.impl]
     [FuncUnfold txscript.v2.spendPathVarsInit [] txscript.v2.spendPathVarsInit.impl]
     [FuncUnfold txscript.v2.spendPathSuccessInit [] txscript.v2.spendPathSuccessInit.impl]
     [FuncUnfold golang_org.x.crypto.ripemd160.spendPathVarsInit []
@@ -654,9 +656,8 @@ theorem spendPathInit_validateInput [OutPointKeyContract]
   have := H.cryptoSha.secpEcdsa.syncCode; have := H.cryptoSha.secpEcdsa.fieldVal
   have := H.cryptoSha.secpEcdsa.modNScalar; have := H.cryptoSha.secpEcdsa.jacobianPoint
   have := H.cryptoSha.secpEcdsa.publicKey; have := H.cryptoSha.secpEcdsa.bytePointTable
-  iintro %Φ ⟨HX, Hit, Htx, Hv, Hhc⟩ HΦ
-  unfold TxscriptInit.ExtraPkgInit TxscriptInit.BytePointsInit
-  icases HX with ⟨#Herr, %_, %_, %_, %_, %_, %_, #Hsync, Ho, Hu⟩
+  have := H.cryptoSha.secpSchnorr.error; have := H.cryptoSha.secpSchnorr.errorKind
+  iintro %Φ ⟨#Hsync, Hit, Htx, Hv, Hhc⟩ HΦ
   iapply wp_fupd
   wp_apply TxscriptHash.wpFips140EnabledInit as ⟨%b, He, %Hb⟩
   ipersist He
@@ -668,9 +669,19 @@ theorem spendPathInit_validateInput [OutPointKeyContract]
   imodintro
   iapply HΦ
   wp_apply (TxscriptInit.wpSpendPathInit H.cryptoSha.sha256Code H.cryptoSha.sha256Generic
-    H.cryptoSha.recordApproved) as %S #HG
-  imod TxscriptSecp.bytePointsOnce_init ⊤ $$ [Hsync Ho Hu] with #HO
-  · iframe Hsync Ho Hu
+    H.cryptoSha.recordApproved) as %S ⟨#HG, #HeS, Ho, Hu⟩
+  imod TxscriptSecp.bytePointsOnce_init ⊤ $$ [Ho Hu] with #HO
+  · isplitr
+    · unfold TxscriptInit.ExtraPkgInit at *
+      iexact Hsync
+    iframe Ho
+    unfold TxscriptSecp.BytePointsUnset
+    iexists _
+    iexact Hu
+  ihave #Herr : iprop(TxscriptInit.ErrSTooBigState GF) $$ []
+  · unfold TxscriptInit.ErrSTooBigState
+    iexists H.cryptoSha.secpSchnorr.error, TxscriptInit.errSTooBigVal
+    iexact HeS
   ihave #HB := TxscriptSecp.bytePointsState_intro $$ HO
   ihave #Hpkg := TxscriptInit.spendPkg_intro S $$ []
   · unfold TxscriptInit.ExtraPkgState

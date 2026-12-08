@@ -55,7 +55,6 @@ github_com.btcsuite.btcd.btcec.v2.schnorr: Assumptions (needs package initialisa
 github_com.btcsuite.btcd.btcec.v2.schnorr: attribute [instance] Assumptions.Signature_instance (needs package initialisation)
 github_com.btcsuite.btcd.txscript.v2.internal.scriptcrypto: halfOrder.init (needs package initialisation)
 github_com.btcsuite.btcd.txscript.v2.internal.scriptcrypto: groupOrder.init (needs package initialisation)
-github_com.btcsuite.btcd.txscript.v2.internal.scriptcrypto: errSchnorrSTooBig.init (needs package initialisation)
 github_com.btcsuite.btcd.txscript.v2.internal.scriptcrypto: ErrTapTweakOutOfRange.init (needs package initialisation)
 github_com.btcsuite.btcd.txscript.v2.internal.scriptcrypto: ErrTapTweakInfinity.init (needs package initialisation)
 github_com.btcsuite.btcd.txscript.v2.internal.scriptcrypto: info' (needs pkg_id.golang_org.x.crypto.ripemd160)

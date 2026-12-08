@@ -141,15 +141,21 @@ selects the table path; the `tinygo` build would instead compute `k·G` with
 `secp256k1/v4/ecdsa`, the error kinds of `secp256k1/v4/schnorr`, the
 `pubkey.go`, `field.go`, `modnscalar.go`, `curve.go` and `error.go` wrappers
 of btcec/v2, btcec's ECDSA signature type and its Schnorr key parser,
-signature parser and verifier, and the bodies of the seven `scriptcrypto`
-functions ([Goose/](Goose/), [Dropped.txt](Goose/Dropped.txt)). Goose's
+signature parser and verifier, the bodies of the seven `scriptcrypto`
+functions, and the package initialisation of `errSchnorrSTooBig`,
+`s256BytePointsData` and `s256BytePointsOnce`: the store function
+`spendPathSchnorrInit`, which the generator writes into its copy of
+scriptcrypto with the variable's initialiser copied verbatim, and the three
+variables' allocation steps from Goose's `initialize'` (`Goose/Alloc.lean`;
+the byte-point variables have no initialiser, checked)
+([Goose/](Goose/), [Dropped.txt](Goose/Dropped.txt)). Goose's
 own model check rejects nothing else. Left without a body:
 
 | Declaration | Why | Consequence |
 | --- | --- | --- |
 | `FieldVal.String`, `ModNScalar.String`, `hexToFieldVal`, `hexToModNScalar` | `encoding/hex` | not on a verify path; the `endo*` constants become package state |
 | `inverseCandidate` | `math/big` | assumed only to return 32 bytes (finding 35) |
-| package initialisation (`initialize'`) | the generator never translates package initialisation | the `endo*` constants are package state; the state of `s256BytePointsOnce` is the precondition `BytePointsOnce` of `wpScalarBaseMultNonConst`, derived from the zero-valued `Once` by `bytePointsOnce_init` (finding 41) |
+| package initialisation (`initialize'`) | the generator never translates package initialisation, except the allocations and store of `Goose/Alloc.lean` and `spendPathSchnorrInit` | the `endo*` constants are package state; the state of `s256BytePointsOnce` is the precondition `BytePointsOnce` of `wpScalarBaseMultNonConst`, derived from the zero-valued `Once` by `bytePointsOnce_init` (finding 41), which `spendPathInit` allocates (`Init/SecpInit.lean`) |
 
 ### Patched dcrd
 

@@ -59,15 +59,15 @@ import Txscript.Engine.FlagsDecode
     rule `verifyScriptWith` under the flag word's decoded policy flags
     (`policyOf`, `FlagsDecode.lean`).
   * `spendPathInit_newEngine_execute_any_scriptCheck`: the composition with
-    the package initialisation. From `ExtraPkgInit` (the package state the
-    composed program reads and does not allocate, listed with the argument
-    for disjointness in `Init/SpendPathPkgs.lean`) and the caller facts,
-    the trusted initialiser of `crypto/fips140`'s `enabled` returns, then
-    `spendPathInit()` returns, and afterwards `NewEngine` and `Execute` meet
-    the postcondition of `newEngine_execute_any_scriptCheck`. The package
-    state the top-level theorem takes is thus an output of the initialisers,
-    except `errSchnorrSTooBig` and the byte-point table's `sync.Once`, whose
-    packages' initialisers are not translated. What stays trusted: that Go
+    the package initialisation. From `ExtraPkgInit` (Perennial's
+    `isPkgInit` of `sync`, which owns no package variable; the argument for
+    disjointness from what the program allocates is in
+    `Init/SpendPathPkgs.lean`) and the caller facts, the trusted initialiser
+    of `crypto/fips140`'s `enabled` returns, then `spendPathInit()` returns,
+    and afterwards `NewEngine` and `Execute` meet the postcondition of
+    `newEngine_execute_any_scriptCheck`. The package state the top-level
+    theorem takes is thus an output of the initialisers, given `sync`'s
+    package fact. What stays trusted: that Go
     runs the package initialisers before the spend path, and that the
     generated store functions are those initialisers (the generator copies
     them; Go's package initialisation is not translated).
@@ -814,8 +814,8 @@ theorem newEngine_execute_any_with (H : ExecHyps GF) (S : TxscriptInit.SpendPath
 
 /-- **Package initialisation, then the spend path** (the non-vacuity check). Under the
 hypotheses of `newEngine_execute_any_scriptCheck`, from the package state the composed program
-reads and does not allocate (`TxscriptInit.ExtraPkgInit`: `errSchnorrSTooBig` and the byte-point
-table's zero `sync.Once`) and the caller facts of `wpNewEngine`: the trusted initialiser of
+reads and does not allocate (`TxscriptInit.ExtraPkgInit`: Perennial's `isPkgInit` of `sync`) and
+the caller facts of `wpNewEngine`: the trusted initialiser of
 `crypto/fips140`'s `enabled` returns; then the translated package initialisers
 `TxscriptInit.spendPathInit()` return; and then `NewEngine` either returns a non-`nil` error,
 and `scriptCheck` fails input `i`, or returns `nil` and an engine on which `vm.Execute()` returns
@@ -827,6 +827,7 @@ theorem spendPathInit_newEngine_execute_any_scriptCheck
     [FuncUnfold chainhash.v2.spendPathVarsInit [] chainhash.v2.spendPathVarsInit.impl]
     [FuncUnfold errors.New [] errors.New.impl]
     [FuncUnfold scriptcrypto.spendPathVarsInit [] scriptcrypto.spendPathVarsInit.impl]
+    [FuncUnfold scriptcrypto.spendPathSchnorrInit [] scriptcrypto.spendPathSchnorrInit.impl]
     [FuncUnfold txscript.v2.spendPathVarsInit [] txscript.v2.spendPathVarsInit.impl]
     [FuncUnfold txscript.v2.spendPathSuccessInit [] txscript.v2.spendPathSuccessInit.impl]
     [FuncUnfold golang_org.x.crypto.ripemd160.spendPathVarsInit []
@@ -870,9 +871,8 @@ theorem spendPathInit_newEngine_execute_any_scriptCheck
   have := H.cryptoSha.secpEcdsa.syncCode; have := H.cryptoSha.secpEcdsa.fieldVal
   have := H.cryptoSha.secpEcdsa.modNScalar; have := H.cryptoSha.secpEcdsa.jacobianPoint
   have := H.cryptoSha.secpEcdsa.publicKey; have := H.cryptoSha.secpEcdsa.bytePointTable
-  iintro %Φ ⟨HX, Htx, Hpk, Hf, Hhc⟩ HΦ
-  unfold TxscriptInit.ExtraPkgInit TxscriptInit.BytePointsInit
-  icases HX with ⟨#Herr, %_, %_, %_, %_, %_, %_, #Hsync, Ho, Hu⟩
+  have := H.cryptoSha.secpSchnorr.error; have := H.cryptoSha.secpSchnorr.errorKind
+  iintro %Φ ⟨#Hsync, Htx, Hpk, Hf, Hhc⟩ HΦ
   iapply wp_fupd
   wp_apply TxscriptHash.wpFips140EnabledInit as ⟨%b, He, %Hb⟩
   ipersist He
@@ -884,9 +884,19 @@ theorem spendPathInit_newEngine_execute_any_scriptCheck
   imodintro
   iapply HΦ
   wp_apply (TxscriptInit.wpSpendPathInit H.cryptoSha.sha256Code H.cryptoSha.sha256Generic
-    H.cryptoSha.recordApproved) as %S #HG
-  imod TxscriptSecp.bytePointsOnce_init ⊤ $$ [Hsync Ho Hu] with #HO
-  · iframe Hsync Ho Hu
+    H.cryptoSha.recordApproved) as %S ⟨#HG, #HeS, Ho, Hu⟩
+  imod TxscriptSecp.bytePointsOnce_init ⊤ $$ [Ho Hu] with #HO
+  · isplitr
+    · unfold TxscriptInit.ExtraPkgInit at *
+      iexact Hsync
+    iframe Ho
+    unfold TxscriptSecp.BytePointsUnset
+    iexists _
+    iexact Hu
+  ihave #Herr : iprop(TxscriptInit.ErrSTooBigState GF) $$ []
+  · unfold TxscriptInit.ErrSTooBigState
+    iexists H.cryptoSha.secpSchnorr.error, TxscriptInit.errSTooBigVal
+    iexact HeS
   ihave #HB := TxscriptSecp.bytePointsState_intro $$ HO
   iapply (newEngine_execute_any_scriptCheck H S pk m coins tx idx flags sigCache hashCache
     amount ii lookup inp coin hlen hcoin hagree hpos hinp hfits hamount hpol hwb hres hnn)

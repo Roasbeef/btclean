@@ -4,6 +4,7 @@ import Txscript.Init.SigDepsResidual
 import Txscript.Init.SpendPath
 import Txscript.Init.OpcodeInit
 import Txscript.Init.SpendPathPkgs
+import Txscript.Init.SecpInit
 import Txscript.Init.ClosedOwnership
 import Lean
 
@@ -48,6 +49,9 @@ run_cmd do
       ``Perennial.TxscriptInit.wpSha256VarsInit,
       ``Perennial.TxscriptInit.tagCache_insert,
       ``Perennial.TxscriptInit.wpChainhashVarsInit,
+      ``Perennial.TxscriptInit.wpSecpAlloc,
+      ``Perennial.TxscriptInit.wpSchnorrAlloc,
+      ``Perennial.TxscriptInit.wpSchnorrVarsInit,
       ``Perennial.TxscriptInit.wpTxscriptAlloc,
       ``Perennial.TxscriptInit.tag_bytes,
       ``Perennial.TxscriptInit.tag_bytes_secp,
