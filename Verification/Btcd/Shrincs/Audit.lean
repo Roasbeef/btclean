@@ -28,6 +28,8 @@ import Shrincs.FxmssSign
 import Shrincs.SignStateless
 import Shrincs.SignStateful
 import Shrincs.Sign
+import Shrincs.Keys
+import Shrincs.SignVerify
 import Lean
 
 /-!
@@ -261,7 +263,30 @@ run_cmd do
       ``Perennial.ShrincsGo.wpWithAuxRand,
       ``Perennial.ShrincsGo.wpLeafSelectPtr,
       ``Perennial.ShrincsGo.wpSign,
-      ``Perennial.ShrincsGo.wpSign_of] do
+      ``Perennial.ShrincsGo.wpSign_of,
+      ``Perennial.ShrincsGo.wpPubKey,
+      ``Perennial.ShrincsGo.wpStructure,
+      ``Perennial.ShrincsGo.structure_fields,
+      ``Perennial.ShrincsGo.wpPublicKeySerialize,
+      ``Perennial.ShrincsGo.wpPrivateKeySerialize,
+      ``Perennial.ShrincsGo.wpParsePublicKey,
+      ``Perennial.ShrincsGo.wpParsePrivateKey,
+      ``Perennial.ShrincsGo.slice_append_slice,
+      ``Perennial.ShrincsGo.slice_two,
+      ``Perennial.ShrincsGo.split48,
+      ``Perennial.ShrincsGo.split82,
+      ``Perennial.ShrincsGo.slice16_length,
+      ``Perennial.ShrincsGo.parsedPublicKey_append,
+      ``Perennial.ShrincsGo.parsedPublicKey_bytes,
+      ``Perennial.ShrincsGo.parsedPrivateKey_append,
+      ``Perennial.ShrincsGo.parsedPrivateKey_wellFormed,
+      ``Perennial.ShrincsGo.privateKeyOf_pub,
+      ``Perennial.ShrincsGo.wpParsePublicKey_serialize,
+      ``Perennial.ShrincsGo.wpParsePrivateKey_serialize,
+      ``Perennial.ShrincsGo.wpPrivateKeySerialize_of,
+      ``Perennial.ShrincsGo.wpPublicKeySerialize_bytes,
+      ``Perennial.ShrincsGo.wpSign_parsed,
+      ``Perennial.ShrincsGo.wpGenerateSignVerify] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

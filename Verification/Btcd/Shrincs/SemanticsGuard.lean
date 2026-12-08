@@ -1,6 +1,7 @@
 import Shrincs.SemanticsConsistent
 import Shrincs.GenerateKey
 import Shrincs.Sign
+import Shrincs.SignVerify
 
 /-!
   # Regression guard for the semantics hypotheses
@@ -11,8 +12,9 @@ import Shrincs.Sign
   example, a `uint32` slice step stated for every type, named ones included,
   would give a named type two different steps for one instruction. This
   module pins each hypothesis to its present statement and checks that the
-  extended model supplies every argument of the three headlines other than
-  `RecordApprovedSpec` and, for `wpSign_of`, `GodebugFips140NotOnly`.
+  extended model supplies every argument of the three headlines, and of the
+  composed `wpGenerateSignVerify`, other than `RecordApprovedSpec` and, for
+  `wpSign_of` and `wpGenerateSignVerify`, `GodebugFips140NotOnly`.
 
   Each headline check applies the theorem to all of its arguments, each
   bound with its present type, and ascribes the result a separation-logic
@@ -132,6 +134,29 @@ example (hU : UnderlyingIdempotent (heapCtx hG)) (K : ShrincsCode)
     (@wpSign_of _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice)
       (semanticsExtend nodeOfSlice hU) K' KS' E' hR M' HS HC P' H' hoff msg ctx m c dq hdq sk
       sd hsd st seckey pubkey hk opts ps dop eCtx eG heG :
+      Iris.BI.BIBase.Entails _ _)
+  trivial
+
+-- The extended model supplies every argument of `wpGenerateSignVerify`
+-- except `RecordApprovedSpec` and `GodebugFips140NotOnly`, as for `wpSign_of`.
+-- The composed theorem is itself an entailment, so the result is ascribed one
+-- for the same reason as above.
+example (hU : UnderlyingIdempotent (heapCtx hG)) (K : ShrincsCode)
+    (KS : TxscriptHash.S256Go.Sha256Code) (E : TxscriptHash.S256Go.GenericSha256Executed)
+    (M : Sha256MarshalCode) (H : HmacCode) (P : PrfMsgCode)
+    (hR : @TxscriptHash.S256Go.RecordApprovedSpec _ _ _ _ hlc GF
+      (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU))
+    (hoff : TxscriptHash.GodebugFips140NotOnly) : True := by
+  obtain ⟨-, K', KS', E', M', HS, HC, HE, H', P'⟩ := signHypotheses_consistent hU K KS E M H P
+  have := fun (seed : GoSlice) (sd : List UInt8) (hsd : sd.length = 48) (dsd : DFrac)
+      (st : Structure)
+      (hv : st.Shape' = W8 0 ∨ (st.Shape' = W8 1 ∧ st.Depth'.toNat ≤ 64))
+      (msg ctx : GoSlice) (m c : List UInt8) (hc : c.length ≤ 255)
+      (opts : GoSlice) (ps : List (GoFunc × (SignOpts → SignOpts))) (dop : DFrac)
+      (eSeed eS eCtx eG : GoInterface) (heS : eS ≠ interface.nil) (heG : eG ≠ interface.nil) =>
+    (@wpGenerateSignVerify _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice)
+      (semanticsExtend nodeOfSlice hU) K' KS' E' hR M' HS HC HE P' H' hoff seed sd hsd dsd st hv
+      msg ctx m c hc opts ps dop eSeed eS eCtx eG heS heG :
       Iris.BI.BIBase.Entails _ _)
   trivial
 
