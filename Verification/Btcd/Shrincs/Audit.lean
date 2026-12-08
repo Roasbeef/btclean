@@ -15,6 +15,7 @@ import Shrincs.VerifyParts
 import Shrincs.VerifyStateless
 import Shrincs.VerifyStateful
 import Shrincs.Verify
+import Shrincs.SemanticsConsistent
 import Lean
 
 /-!
@@ -162,7 +163,21 @@ run_cmd do
       ``Perennial.ShrincsGo.wpVerifyStateful,
       ``Perennial.ShrincsGo.shrincsVerify_publicKeyOf,
       ``Perennial.ShrincsGo.wpVerify,
-      ``Perennial.ShrincsGo.wpVerify_of] do
+      ``Perennial.ShrincsGo.wpVerify_of,
+      ``Perennial.ShrincsGo.SemanticsModel.extend_step_of_notCovered,
+      ``Perennial.ShrincsGo.SemanticsModel.addedStep_det,
+      ``Perennial.ShrincsGo.SemanticsModel.isGoStepPureDet_of_addedStep,
+      ``Perennial.ShrincsGo.SemanticsModel.intoVal_w64_ne_w32,
+      ``Perennial.ShrincsGo.SemanticsModel.semanticsExtend,
+      ``Perennial.ShrincsGo.SemanticsModel.sliceU32Semantics_extend,
+      ``Perennial.ShrincsGo.SemanticsModel.arrayEqSemantics_extend,
+      ``Perennial.ShrincsGo.SemanticsModel.sliceToNodeContract_of_step,
+      ``Perennial.ShrincsGo.SemanticsModel.sliceToNodeContract_extend,
+      ``Perennial.ShrincsGo.SemanticsModel.shrincsCode_extend,
+      ``Perennial.ShrincsGo.SemanticsModel.sha256Code_extend,
+      ``Perennial.ShrincsGo.SemanticsModel.genericSha256Executed_extend,
+      ``Perennial.ShrincsGo.SemanticsModel.sha256MarshalCode_extend,
+      ``Perennial.ShrincsGo.SemanticsModel.semanticsHypotheses_consistent] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

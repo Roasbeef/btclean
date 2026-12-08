@@ -11,9 +11,12 @@ import Shrincs.Code
   element by element. Perennial's array semantics has a `CheckComparable`
   step for arrays but no `GoEquals` step, so the comparison of the
   recovered root with the public key's cannot be evaluated without it. The
-  hypothesis is stated for the unnamed type `[16]byte` only. No existing rule
-  was found that steps the same instruction, but consistency with
-  `go.Semantics` is not proved.
+  hypothesis is stated for the unnamed type `[16]byte` only. It does not
+  follow from `go.Semantics`, but it is consistent with it:
+  `semanticsHypotheses_consistent` (in `SemanticsConsistent.lean`) shows it
+  holds in a model of `go.Semantics` built from any model of `go.Semantics`
+  and the code assumptions with an idempotent underlying-type function, and
+  `SemanticsGuard.lean` pins its statement.
 
   Checked claims:
   - `sdiv_add7_8`: Go's `(x + 7) / 8` for `x < 256` is the natural

@@ -19,6 +19,13 @@ import Shrincs.VerifyStateful
     on the code assumptions, the Script proofs' SHA-256 hypotheses and the
     three semantics hypotheses `SliceU32Semantics`, `SliceToNodeContract` and
     `ArrayEqSemantics`.
+
+  The three semantics hypotheses are consistent with `go.Semantics`:
+  `semanticsHypotheses_consistent` (in `SemanticsConsistent.lean`) builds,
+  from any model of `go.Semantics` and the code assumptions with an
+  idempotent underlying-type function, one in which they and the code
+  assumptions all hold.
+  `RecordApprovedSpec` is outside that result.
 -/
 
 namespace Perennial
