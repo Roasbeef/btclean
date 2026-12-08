@@ -104,6 +104,14 @@ import BtcLean.Consensus.ChainFreshOutpoints
     transactions have distinct inputs and pass `BlockInputsValidCore` from
     the chain's final state, Core's coin lists, when they exist, have a fee
     sum below `maxMoney`, so the `fees` conjunct of `BlockConnects` holds.
+  * `BlockInputsValidCore.exists_blockSpentCoinsCore?`: when every
+    transaction that is not coinbase-shaped passes the input checks against
+    Core's running view, Core's coin lists exist.
+  * `ValidChain.feesRule_holds_of_blockInputsValidCore`: under the same
+    parameters, for any block whose non-coinbase transactions have distinct
+    inputs and pass `BlockInputsValidCore` from the chain's final state,
+    the `fees` conjunct of `BlockConnects` holds, with no hypothesis on
+    Core's coin lists.
   * `ValidChain.spentValue_lt_maxMoney_mainnet`,
     `ValidChain.inputsValid_iff_mainnet`,
     `ValidChain.blockInputsValidCore_iff_mainnet`: the same on mainnet.
@@ -443,6 +451,32 @@ theorem BlockInputsValidCore.blockFees_le_totalValue {utxos : UtxoSet} {height :
   have htotal := utxos.matureValue_le_totalValue height
   omega
 
+/-- When every transaction of a list that is not coinbase-shaped passes the
+input checks against Core's running view, Core's coin lists for the list
+exist. -/
+theorem BlockInputsValidCore.exists_blockSpentCoinsCore? {height : Nat} :
+    ∀ {utxos : UtxoSet} {txs : List Tx}, BlockInputsValidCore utxos height txs →
+      ∃ spentCoins, utxos.blockSpentCoinsCore? height txs = some spentCoins
+  | utxos, [], _ => ⟨[], rfl⟩
+  | utxos, tx :: txs, hinputs => by
+    have hrest : BlockInputsValidCore (utxos.applyCore (tx.blockProvenance height) tx.body)
+        height txs := fun i hi hcb => by
+      have := hinputs (i + 1) (by simpa using hi) (by simpa using hcb)
+      simpa only [List.getElem_cons_succ, List.take_succ_cons, UtxoSet.applyTxsCore_cons]
+        using this
+    obtain ⟨rest, hrestCoins⟩ := exists_blockSpentCoinsCore? hrest
+    have hfirst : (tx.inputCoins? utxos).isSome := by
+      rw [Option.isSome_iff_ne_none, Ne, Tx.inputCoins?_eq_none_iff, Tx.spentCoins?_eq_none_iff]
+      rintro ⟨hcb, input, hinput, hmissing⟩
+      have hvalid := hinputs 0 (by simp) (by simpa using hcb)
+      have hnil : utxos.applyTxsCore height [] = utxos := rfl
+      simp only [List.getElem_cons_zero, List.take_zero, hnil] at hvalid
+      exact hmissing (hvalid.spends_mem _ (List.mem_map_of_mem hinput))
+    obtain ⟨coins, hcoins⟩ := Option.isSome_iff_exists.mp hfirst
+    exact ⟨coins :: rest, by
+      rw [UtxoSet.blockSpentCoinsCore?_cons, hcoins, Option.bind_some, hrestCoins,
+        Option.map_some]⟩
+
 end BtcLean
 
 namespace BtcLean.Consensus
@@ -631,6 +665,21 @@ theorem ValidChain.feesRule_holds_of_inputs
   obtain ⟨spentCoins, hspent⟩ := hcoins
   exact ⟨spentCoins, hspent, (UtxoSet.blockSpentCoinsCore?_eq_some_iff.mp hspent).1,
     (h.blockFees_lt_maxMoney hparams b hnodup hinputs hspent).le⟩
+
+/-- On a valid chain under parameters whose subsidy schedule pays less than
+`maxMoney`, for any block whose transactions that are not coinbase-shaped
+have distinct spent outpoints and pass the input checks against Core's
+running view from the chain's final state, the accumulated-fee conjunct of
+`BlockConnects` holds: the fee sum Core rejects with
+`bad-txns-accumulated-fee-outofrange` is in range. -/
+theorem ValidChain.feesRule_holds_of_blockInputsValidCore
+    (h : ValidChain pow params (genesis :: blocks)) (hparams : params.SubsidyBelowMaxMoney)
+    (b : Block) (hnodup : ∀ tx ∈ b.txs.val, ¬ tx.Coinbase → tx.body.spends.Nodup)
+    (hinputs : BlockInputsValidCore ((ChainState.genesis params).successors blocks).utxos
+      ((ChainState.genesis params).successors blocks).height b.txs.val) :
+    (Rule.onCoins (fun _ => blockFeesRule) fun input => input.2.txs.val).Holds
+      (connectInput ((ChainState.genesis params).successors blocks) b) :=
+  h.feesRule_holds_of_inputs hparams b hnodup hinputs hinputs.exists_blockSpentCoinsCore?
 
 /-- On a valid mainnet chain, before any transaction of any block, a
 transaction whose spent outpoints are distinct, and whose spent coins in

@@ -1873,6 +1873,8 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.ValidChain.blockInputsValidCore_iff
 #assert_axioms BtcLean.Consensus.ValidChain.blockFees_lt_maxMoney
 #assert_axioms BtcLean.Consensus.ValidChain.feesRule_holds_of_inputs
+#assert_axioms BtcLean.BlockInputsValidCore.exists_blockSpentCoinsCore?
+#assert_axioms BtcLean.Consensus.ValidChain.feesRule_holds_of_blockInputsValidCore
 #assert_axioms BtcLean.Consensus.preBip34CoinbaseRepeatsUnspent_of_bip34Height_le_one
 #assert_axioms BtcLean.Consensus.ValidChain.coreFresh_of_bip34Height_le_one
 #assert_axioms BtcLean.Consensus.ValidChain.createsNoUnspent_of_bip34Height_le_one

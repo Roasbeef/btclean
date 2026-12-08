@@ -1245,12 +1245,19 @@ Checked claims:
   and pass the input checks from the chain's final state, and for which
   Core's coin lists exist, the fee sum is below `maxMoney` and the `fees`
   conjunct of `BlockConnects` holds.
+- `BlockInputsValidCore.exists_blockSpentCoinsCore?`,
+  `ValidChain.feesRule_holds_of_blockInputsValidCore`: when a block's
+  non-coinbase transactions pass the input checks against Core's running
+  view, Core's coin lists for it exist; so on such chains the `fees`
+  conjunct of `BlockConnects` holds for any block whose non-coinbase
+  transactions have distinct inputs and pass the input checks, with no
+  hypothesis on the coin lists.
 
 Why it matters: the fork-choice stack's block rule keeps Core's checks as
 written, and this says which of them carry weight on the chains it ranks.
 The input-side `MoneyRange` checks never reject a block of a valid chain
 that the other input checks accept, on any of the five networks, and the
-accumulated-fee check never does once Core's coin lists for the block exist,
+accumulated-fee check never rejects a block that passes the input checks,
 so a proof about such chains can drop them.
 
 ## Core's block fold without unspendable outputs
