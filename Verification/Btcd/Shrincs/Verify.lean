@@ -163,7 +163,9 @@ hypotheses alone.** `wpVerify` with its hasher hypotheses built from the
 SHRINCS and SHA-256 code assumptions, the SHA-256 marshalling code
 assumptions, and `UnmarshalContract` discharged by `unmarshalContract_of`:
 `Verify(msg, sig, ctx, pk)` returns `shrincsVerify m s c (pkSeed ++ slRoot ++
-sfRoot)` and gives every input back. -/
+sfRoot)` and gives every input back. The triple is partial correctness, a nil
+`pk` is outside it (the precondition owns its fields, and Go panics on a nil
+key), and the precondition includes `sha256Pkg`. -/
 theorem wpVerify_of (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Executed)
     (hR : RecordApprovedSpec (GF := GF) (hG := hG)) (M : Sha256MarshalCode)
     (HS : SliceU32Semantics) (HC : SliceToNodeContract (GF := GF)) (HE : ArrayEqSemantics)

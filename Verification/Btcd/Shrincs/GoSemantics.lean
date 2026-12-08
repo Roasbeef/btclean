@@ -18,8 +18,11 @@ import Shrincs.Code
   - **Slice-to-array conversion `node(s)`.** `SliceToNodeContract` (in
     `WotsPubKey.lean`) covers it.
 
-  Both hypotheses constrain only steps the semantics leaves unspecified, so
-  they cannot contradict it, and both are Go's documented behavior.
+  Both are Go's documented behavior. `SliceU32Semantics` is stated only for
+  the unnamed shapes `[]elem` and `[n]elem`, whose underlying type is the
+  shape itself, so Perennial's lifts onto them reproduce the same step. No
+  existing rule was found that steps the same instruction on the same
+  arguments, but consistency with `go.Semantics` is not proved.
 -/
 
 namespace Perennial

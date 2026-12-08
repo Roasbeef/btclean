@@ -13,8 +13,10 @@ the spec computes, bottom-up toward `Verify`.
 pinned commit with the pinned Goose (Perennial
 `4b18a8f4bb14e57a2eec31007f881afa45711f2e`, Go 1.26.11, `-tags purego`) and
 writes [`ShrincsGoose/`](../ShrincsGoose). Without `--write` it regenerates
-into a temporary directory and compares; `check.sh <perennial> <btcd>` runs
-it alongside the other replays. Goose translates every declaration of the
+into a temporary directory and compares;
+`check.sh <perennial> <btcd> <btcd-shrincs>` runs it alongside the other
+replays, where the third argument is a checkout of the btcd branch `shrincs`.
+Goose translates every declaration of the
 package. The generator drops the declarations that need `crypto/hmac`, which
 has no translation here: `prfMsgSL`, `prfMsgSF`, the package initialiser and
 the package `Assumptions` class ([`Dropped.txt`](../ShrincsGoose/Dropped.txt)).
@@ -206,12 +208,15 @@ these triples take them as hypotheses (see
 [GoSemantics.lean](GoSemantics.lean)):
 - `SliceU32Semantics`: a slice expression with `uint32` bounds, which Goose
   emits unconverted (it converts array indexes, not slice bounds), slices at
-  the `int` of the same value.
+  the `int` of the same value. It is stated only for the unnamed shapes
+  `[]elem` and `[n]elem`; a named type's slice step comes from Perennial's
+  lift of the underlying type's.
 - `SliceToNodeContract`: converting a 16-element byte slice to `node`
   returns the array of its bytes.
 
-Both are Go's documented behavior, and both constrain only steps the
-semantics leaves unspecified.
+Both are Go's documented behavior and are stated for unnamed types only. No
+existing rule was found that steps the same instruction on the same
+arguments, but their consistency with `go.Semantics` is not proved.
 
 Checked claims:
 - `wpWotsTWCompress`, `wpWotsCCompress`: compressing the tips is `T_sl` and
@@ -370,7 +375,9 @@ also states a third semantics hypothesis:
   Perennial's array semantics has a `CheckComparable` step for arrays but no
   `GoEquals` step, so the final comparison of a recovered root with the
   public key's cannot be evaluated without it. Like the two above, it is
-  Go's documented behavior and constrains only an unspecified step.
+  Go's documented behavior and is stated for an unnamed type only; no
+  overlapping rule was found, but its consistency with `go.Semantics` is not
+  proved.
 
 [VerifyStateless.lean](VerifyStateless.lean): `verifyStateless` checks for
 5776 bytes, splits off `R`, the FORS part and the hypertree part, derives
@@ -409,6 +416,11 @@ Checked claims:
   `SliceU32Semantics`, `SliceToNodeContract` and `ArrayEqSemantics`.
 - `slhDsaVerify_eq`, `shrincsVerifyStateful_eq`, `shrincsVerify_publicKeyOf`:
   the spec functions unfolded into the order Go checks them.
+
+These triples are partial correctness: they say what `Verify` returns if it
+returns, not that it terminates. A nil `pk` is outside them, since the
+precondition owns `pk`'s fields and Go panics on a nil key. The precondition
+also includes `sha256Pkg`, the initialised `crypto/sha256` package.
 
 The message, context and public key are held at one fraction `dq` in these
 triples, because `hMsgSL` and `hMsgSF` read the four message slices at one
