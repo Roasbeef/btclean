@@ -77,6 +77,9 @@ import Lean
     constant whose body is not available.
   * An entailment `Q ⊢ P` whose premise `Q` is not literally `emp` or `True`
     but is equivalent to one of them.
+  * The allowlist is per declaration name, not per hypothesis: an
+    allowlisted declaration that gains a second closed-ownership hypothesis
+    stays allowlisted.
 
   * A module that is not imported by the audit module escapes the check.
     `requireImported` fails the audit when a source file under the audited
@@ -84,14 +87,17 @@ import Lean
     listing as an input, so this runs only when the audit module is rebuilt
     (on a fresh build, or when anything it imports changes).
 
-  The check over-approximates in two ways, and a satisfiable case it flags is
-  resolved by an allowlist entry with a reason. It searches every operand of
-  a disjunction and every argument of an application, so `⊢ ⌜φ⌝ ∨ l ↦ v` is
-  flagged. And a typed points-to `l ↦ v` is always an atom, so its instance
-  is not inspected: the read-only points-to of a variable of a field-less
-  struct type (`binary.LittleEndian`, wire's `littleEndian`) is the pure fact
-  that its address is not null (`littleEndian_global`), and is flagged and
-  allowlisted by declaration name.
+  The check over-approximates in three ways, and a satisfiable case it flags
+  is resolved by an allowlist entry with a reason. It searches every operand
+  of a disjunction and every argument of an application, so `⊢ ⌜φ⌝ ∨ l ↦ v`
+  is flagged. It searches the operand of an update modality and the
+  proposition of an invariant, so a true `⊢ |==> ∃ γ, iOwn γ a` (ghost
+  state that the update allocates) is flagged. And a typed points-to
+  `l ↦ v` is always an atom, so its instance is not inspected: the read-only
+  points-to of a variable of a field-less struct type (`binary.LittleEndian`,
+  wire's `littleEndian`) is the pure fact that its address is not null
+  (`littleEndian_global`), and is flagged and allowlisted by declaration
+  name.
 
   `lake build GoProof` builds the audits; the repository's CI does not build
   `GoProof` (Perennial has no build cache), so the check runs where the Go
@@ -237,16 +243,13 @@ def closedOwnershipViolations (inScope : Name → Bool) : CoreM (Array Name) := 
 
 /-- Run the check over the modules selected by `inScope` and fail with one line per flagged
 declaration that is not allowlisted. An allowlist entry is a declaration name with the reason its
-hypothesis is satisfiable; it also covers the generated `inj` and `injEq` theorems of an
-allowlisted constructor. The check also fails if an allowlist entry is not flagged, so a stale
-entry is removed. -/
+hypothesis is satisfiable, and it covers that name only (an allowlisted constructor would need its
+generated `inj` and `injEq` theorems listed too). The check also fails if an allowlist entry is
+not flagged, so a stale entry is removed. -/
 def runAudit (inScope : Name → Bool) (allowlist : List (Name × String)) : CoreM Unit := do
   let found ← closedOwnershipViolations inScope
   let names := allowlist.map (·.1)
-  let allowed (n : Name) : Bool :=
-    names.contains n ||
-      names.any (fun a => (n == Name.append a `inj) || (n == Name.append a `injEq))
-  let bad := found.filter (!allowed ·)
+  let bad := found.filter (!names.contains ·)
   let stale := names.filter (!found.contains ·)
   unless bad.isEmpty && stale.isEmpty do
     throwError m!"closed-ownership check failed.\n\
