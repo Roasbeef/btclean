@@ -28,6 +28,7 @@ import Shrincs.FxmssSign
 import Shrincs.SignStateless
 import Shrincs.SignStateful
 import Shrincs.Sign
+import Shrincs.Keys
 import Lean
 
 /-!
@@ -261,7 +262,9 @@ run_cmd do
       ``Perennial.ShrincsGo.wpWithAuxRand,
       ``Perennial.ShrincsGo.wpLeafSelectPtr,
       ``Perennial.ShrincsGo.wpSign,
-      ``Perennial.ShrincsGo.wpSign_of] do
+      ``Perennial.ShrincsGo.wpSign_of,
+      ``Perennial.ShrincsGo.wpPubKey,
+      ``Perennial.ShrincsGo.wpStructure] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do
