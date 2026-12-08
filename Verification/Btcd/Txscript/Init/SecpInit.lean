@@ -11,7 +11,8 @@ import Txscript.Crypto.Secp.BytePointsState
   `Alloc.lean`, the allocation steps of `errSchnorrSTooBig` and of
   secp256k1/v4's `s256BytePointsData` and `s256BytePointsOnce`, copied from
   Goose's `initialize'`. The last two are declared without an initialiser,
-  and secp256k1/v4's `initialize'` stores neither (both checked by the
+  secp256k1/v4's `initialize'` stores neither, and no non-test Go file of
+  secp256k1/v4 declares a `func init()` (all three checked by the
   generator), so their allocation is all that Go's package initialisation
   does for them: `s256BytePointsData` is the nil pointer and
   `s256BytePointsOnce` the zero `sync.Once`.

@@ -26,7 +26,8 @@ This generator translates, with the Goose of the pinned Perennial checkout:
   expression copied verbatim, and the allocation steps of `errSchnorrSTooBig`,
   `s256BytePointsData` and `s256BytePointsOnce`, copied from Goose's
   `initialize'`. The last two are declared without an initialiser (checked),
-  and secp256k1/v4's `initialize'` stores neither (checked), so their
+  secp256k1/v4's `initialize'` stores neither (checked), and no non-test Go
+  file of secp256k1/v4 declares a `func init()` (checked), so their
   allocation is all that Go's package initialisation does for them.
 
 Not translated, for the reason given in UNTRANSLATED: `inverseCandidate`
@@ -116,7 +117,7 @@ SCHNORR_IMPORT = 'secpschnorr "github.com/decred/dcrd/dcrec/secp256k1/v4/schnorr
 # The allocations, copied from each package's Goose `initialize'`, emitted as
 # one function per package (`Alloc.lean`): (package, Lean name, variables).
 # secp256k1/v4's two variables are declared as SECP_ZERO_DECLS shows, with no
-# initialiser.
+# initialiser, and the package has no `func init()` that could assign them.
 SECP_ALLOC = [(SECP, "spendPathAlloc", ["s256BytePointsData", "s256BytePointsOnce"]),
               (SCRIPTCRYPTO, "spendPathSchnorrAlloc", SCHNORR_INIT_VARS)]
 SECP_ZERO_DECLS = {"loadprecomputed.go": ["var s256BytePointsData *bytePointTable\n",
@@ -248,7 +249,9 @@ def write_schnorr_init(module, env, initexprs):
     """Write SCHNORR_INIT into the translated copy of scriptcrypto, with the
     initialisers of SCHNORR_INIT_VARS copied verbatim (see SCHNORR_INIT), and
     check that secp256k1/v4 declares SECP_ALLOC's variables with no
-    initialiser (SECP_ZERO_DECLS)."""
+    initialiser (SECP_ZERO_DECLS) and that none of its non-test Go files
+    declares a `func init()`, which could assign them outside the
+    `initialize'` that `alloc_module` checks."""
     source = (module / SCHNORR_INIT_SOURCE).read_text()
     if "\t" + SCHNORR_IMPORT + "\n" not in source:
         raise SystemExit(SCHNORR_INIT_SOURCE + " does not import " + SCHNORR_IMPORT)
@@ -267,6 +270,10 @@ def write_schnorr_init(module, env, initexprs):
         for decl in decls:
             if text.count(decl) != 1:
                 raise SystemExit(f"{path} does not declare {decl.strip()!r} exactly once")
+    for path in sorted(secp_dir.glob("*.go")):
+        if not path.name.endswith("_test.go") and \
+                re.search(r"^func\s+init\s*\(", path.read_text(), re.M):
+            raise SystemExit(f"secp256k1/v4's {path.name} declares func init()")
 
 
 def translate_all(work, module, env, goose, proofgen, translate, untranslated):
@@ -628,8 +635,11 @@ ALLOC_HEADER = """import Txscript.Crypto.Secp.Goose.Scriptcrypto
   `initialize'` functions (`Dropped.txt`). Kept here, verbatim, are the
   allocation steps of scriptcrypto's `errSchnorrSTooBig`, whose store is
   `spendPathSchnorrInit` (`Scriptcrypto.lean`), and of secp256k1/v4's
-  `s256BytePointsData` and `s256BytePointsOnce`, which Go's package
-  initialisation leaves zero-valued.
+  `s256BytePointsData` and `s256BytePointsOnce`. The generator checks that
+  these two are declared without an initialiser, that secp256k1/v4's
+  `initialize'` stores neither, and that no non-test Go file of
+  secp256k1/v4 declares a `func init()`, so Go's package initialisation
+  leaves them zero-valued.
 -/
 
 set_option autoImplicit false

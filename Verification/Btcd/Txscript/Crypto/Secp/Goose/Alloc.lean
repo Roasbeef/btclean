@@ -11,8 +11,11 @@ import Txscript.Crypto.Secp.Goose.Scriptcrypto
   `initialize'` functions (`Dropped.txt`). Kept here, verbatim, are the
   allocation steps of scriptcrypto's `errSchnorrSTooBig`, whose store is
   `spendPathSchnorrInit` (`Scriptcrypto.lean`), and of secp256k1/v4's
-  `s256BytePointsData` and `s256BytePointsOnce`, which Go's package
-  initialisation leaves zero-valued.
+  `s256BytePointsData` and `s256BytePointsOnce`. The generator checks that
+  these two are declared without an initialiser, that secp256k1/v4's
+  `initialize'` stores neither, and that no non-test Go file of
+  secp256k1/v4 declares a `func init()`, so Go's package initialisation
+  leaves them zero-valued.
 -/
 
 set_option autoImplicit false
