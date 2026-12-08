@@ -3,16 +3,18 @@ import Shrincs.PrfMsg
 import Shrincs.SemanticsModel
 
 /-!
-  # The semantics hypotheses of `wpVerify_of` are consistent
+  # The semantics hypotheses of the SHRINCS headlines are consistent
 
   `wpVerify_of` takes three hypotheses about Go steps the pinned Perennial
   semantics leaves open: `SliceU32Semantics`, `SliceToNodeContract` and
-  `ArrayEqSemantics`. None follows from `go.Semantics`, whose step relation
-  is an abstract field of the local context. This module shows they do not
-  contradict it: from any ghost state whose local context satisfies
-  `go.Semantics` (with an idempotent underlying-type function) and the code
-  assumptions, `extendHeapGS` builds one that satisfies `go.Semantics`, the
-  code assumptions and all three hypotheses.
+  `ArrayEqSemantics`. `wpGenerateKey_of` takes `SliceU32Semantics`, and
+  `wpSign_of` takes `SliceU32Semantics` and `SliceToNodeContract`. None
+  follows from `go.Semantics`, whose step relation is an abstract field of
+  the local context. This module shows they do not contradict it: from any
+  ghost state whose local context satisfies `go.Semantics` (with an
+  idempotent underlying-type function) and the code assumptions,
+  `extendHeapGS` builds one that satisfies `go.Semantics`, the code
+  assumptions and all three hypotheses.
 
   The extension is `extend L nodeOfSlice` from `SemanticsModel.lean`, and
   `nodeOfSlice` is Go's slice-to-array conversion: a panic for a slice
@@ -20,24 +22,40 @@ import Shrincs.SemanticsModel
   pointer. `SliceToNodeContract` is then proved as a triple from that step,
   by `sliceToNodeContract_of_step`, instead of being assumed.
 
+  The code assumptions are carried over by `shrincs_transport`, which
+  rebuilds a structure field by field and fails the build on a field it
+  cannot transport. So `shrincsCode_extend` covers every field of
+  `ShrincsCode`, the signing fields included, and `hmacCode_extend` covers
+  `HmacCode` together with the `crypto.internal.fips140only.Assumptions`
+  bundle it holds.
+
   The result is relative: it assumes a model of `go.Semantics`, which
-  Perennial does not provide. It also leaves out `RecordApprovedSpec`, the
-  fourth non-code hypothesis of `wpVerify_of`: it is a triple about the body
-  of `fips140.RecordApproved`, and a triple is not carried from one context to
-  another by the field-by-field transport used here.
+  Perennial does not provide. It leaves out two non-code hypotheses.
+  `RecordApprovedSpec`, taken by all three headlines, is a triple about the
+  body of `fips140.RecordApproved`, and a triple is not carried from one
+  context to another by the field-by-field transport used here.
+  `GodebugFips140NotOnly`, taken by `wpSign_of`, says the opaque constant
+  `crypto.fips140.godebugFips140` is not `only`. It does not mention the
+  local context, so it is the same proposition in both models and needs no
+  transport; it is a fact about the process environment that no model of
+  the step relation can supply, so it stays a hypothesis.
 
   Checked claims:
   - `semanticsHypotheses_consistent`: in the extended ghost state, the step
     relation agrees with the original one outside the added steps, the four
     code assumptions hold, and `SliceU32Semantics`, `SliceToNodeContract` and
-    `ArrayEqSemantics` hold.
+    `ArrayEqSemantics` hold. This covers `wpVerify_of` and
+    `wpGenerateKey_of`.
+  - `signHypotheses_consistent`: the same, and the HMAC and randomizer code
+    assumptions also hold. This covers `wpSign_of`.
   - `sliceU32Semantics_extend`, `arrayEqSemantics_extend`,
     `sliceToNodeContract_extend`: each hypothesis in the extended context.
   - `sliceToNodeContract_of_step`: `SliceToNodeContract` from the conversion
     step to `nodeOfSlice`, in any context that has that step.
   - `shrincsCode_extend`, `sha256Code_extend`,
-    `genericSha256Executed_extend`, `sha256MarshalCode_extend`: the code
-    assumptions carry over to the extended context.
+    `genericSha256Executed_extend`, `sha256MarshalCode_extend`,
+    `hmacCode_extend`, `prfMsgCode_extend`: the code assumptions carry over
+    to the extended context.
 -/
 
 namespace Perennial

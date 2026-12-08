@@ -467,10 +467,17 @@ an added step is caught.
 nodeOfSlice`, Go's conversion (a panic below 16 elements, otherwise a load of
 the `[16]byte` at the slice's base pointer). In it,
 `SliceToNodeContract` is proved as a triple from that step instead of being
-assumed. [SemanticsGuard.lean](SemanticsGuard.lean) pins each hypothesis to
-its present statement and checks that the model supplies every argument of
-`wpVerify_of` except `RecordApprovedSpec`, so widening a hypothesis breaks the
-build.
+assumed. The code assumptions are carried over by the same procedure, field
+by field, so every field of `ShrincsCode` (the signing fields included) and of
+`HmacCode` (with the `crypto.internal.fips140only.Assumptions` bundle it holds)
+is covered, and a field it cannot carry fails the build.
+[SemanticsGuard.lean](SemanticsGuard.lean) pins each hypothesis to its present
+statement and checks that the model supplies every argument of `wpVerify_of`
+and `wpGenerateKey_of` except `RecordApprovedSpec`, and every argument of
+`wpSign_of` except `RecordApprovedSpec` and `GodebugFips140NotOnly`. Each check
+applies the headline to all of its arguments and ascribes the result an
+entailment, so a hypothesis added to any of the three headlines, in any
+position, or a widened one breaks the build.
 
 Checked claims:
 - `semanticsExtend`: if `L` satisfies `go.Semantics` and its underlying-type
@@ -483,25 +490,33 @@ Checked claims:
   underlying-type function) and the four code assumptions gives one where
   the step relation is unchanged outside the added steps, the code
   assumptions still hold, and `SliceU32Semantics`, `SliceToNodeContract` and
-  `ArrayEqSemantics` hold.
+  `ArrayEqSemantics` hold. This covers `wpVerify_of` and `wpGenerateKey_of`.
+- `signHypotheses_consistent`: the same, starting also from `HmacCode` and
+  `PrfMsgCode`, and with both of them also holding in the new ghost state.
+  This covers `wpSign_of`.
+- `hmacCode_extend`, `prfMsgCode_extend`: the HMAC and randomizer code
+  assumptions carry over to the extended context.
 - `sliceToNodeContract_of_step`: `SliceToNodeContract` holds in any context
   whose conversion from `[]byte` to `node` steps to `nodeOfSlice`.
 
 What this does not cover: it assumes a model of `go.Semantics`, which
 Perennial does not provide, and an idempotent underlying-type function, which
-Go's is. It says nothing about `RecordApprovedSpec`, the remaining non-code
-hypothesis of `wpVerify_of`: that is a triple about the body of
+Go's is. Two non-code hypotheses stay outside it. `RecordApprovedSpec`, taken
+by all three headlines, is a triple about the body of
 `fips140.RecordApproved`, and a triple is not carried between contexts by the
-field-by-field transport. The result and the guard cover the hypotheses of
-`wpVerify_of` only: code bundles and package facts that other proofs add
-(for example `HmacCode`, `PrfMsgCode` or `GodebugFips140NotOnly`) are outside
-it until they are added to `semanticsHypotheses_consistent` and the guard.
+field-by-field transport. `GodebugFips140NotOnly`, taken by `wpSign_of`, says
+the opaque constant `crypto.fips140.godebugFips140` is not `only`; it does not
+mention the local context, so it is the same proposition in both models, but
+it is a fact about the process environment that no model of the step relation
+supplies. The guards take both as hypotheses. The result and the guards cover
+the three headlines `wpVerify_of`, `wpGenerateKey_of` and `wpSign_of` only;
+the intermediate theorems take subsets of the same hypotheses.
 
-Why it matters: a contradictory hypothesis would make `wpVerify_of` vacuous.
-This shows that its three semantics hypotheses, together with the code
-assumptions, hold in a model of Perennial's semantics whenever there is a
-model of `go.Semantics` and the code assumptions with an idempotent
-underlying-type function.
+Why it matters: a contradictory hypothesis would make a headline vacuous.
+This shows that the semantics hypotheses of the three headlines, together
+with their code assumptions, hold in a model of Perennial's semantics
+whenever there is a model of `go.Semantics` and the code assumptions with an
+idempotent underlying-type function.
 
 ## `leafSelect`
 
