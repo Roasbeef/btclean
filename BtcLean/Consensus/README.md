@@ -746,16 +746,27 @@ Checked claims:
   after a successful run of such an element as a script converts exactly
   (`toNat_ofNat_opcodePosition`, `Script/Interpreter/OpcodePosition.lean`).
 
-What is not proved: that the script `verifyTaproot` runs is an element of
-the input's witness (by definition it is an element of
-`Taproot.stripAnnex witness`, but no theorem says so), and a bound on the
-position at each intermediate `OP_CODESEPARATOR` rather than after the run.
+- `Script.Taproot.mem_of_mem_stripAnnex` and
+  `Script.Taproot.mem_of_stripAnnex_reverse_eq_cons_cons`: an element of
+  the witness without its annex is an element of the witness, so the
+  script `verifyTaproot` runs (the second element of the annex-free
+  witness, reversed) is one. `Block.toNat_ofNat_opcodePosition_of_tapscript`
+  applies the bound to that script.
+- `Block.toNat_ofNat_opcodePosition_of_reflTransGen_runStep` and
+  `Block.toNat_ofNat_opcodePosition_of_tapscript_reflTransGen_runStep`: the
+  position at every intermediate step converts exactly, not only after a
+  successful run. `Interpreter.RunStep` (`Script/Interpreter/RunStep.lean`)
+  is one iteration of the run; every state reached from the start of the
+  script with a token still to execute has a position below the script
+  length, and `Interpreter.step_codeSeparator_tapscript` shows a tapscript
+  `OP_CODESEPARATOR` executed there records `UInt32.ofNat` of exactly that
+  position.
 
 Why it matters: a wrapped counter would make the Lean rule hash a different
 signature message from Core's, or record a different code separator
 position. These theorems show the size rules make that unreachable for the
-input index. For the opcode position they show it up to the two gaps listed
-above.
+input index and for the opcode position at every `OP_CODESEPARATOR` the
+tapscript of a Taproot spend executes.
 
 ## The merkle rule
 

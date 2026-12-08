@@ -266,6 +266,16 @@ Checked claims:
   advances the opcode position by one and consumes at least one byte, so
   the position never exceeds the script length and its 32-bit form does
   not wrap for a script shorter than `2 ^ 32` bytes.
+- `Interpreter.run_eq_of_reflTransGen_runStep`,
+  `Interpreter.opcodePosition_add_length_le_of_reflTransGen_runStep`,
+  `Interpreter.opcodePosition_lt_of_reflTransGen_runStep`,
+  `Interpreter.toNat_ofNat_opcodePosition_of_reflTransGen_runStep` and
+  `Interpreter.step_codeSeparator_tapscript` (`Interpreter/RunStep.lean`):
+  the same bound at every intermediate state of a run, successful or not.
+  `RunStep` is one iteration of `run`; a state reached from the start of a
+  script with a token still to execute has a position below the script
+  length, and a tapscript `OP_CODESEPARATOR` executed there records
+  `UInt32.ofNat` of that position.
 - `CoreOpcode.ofByte_names`, `CoreOpcode.ofByte_isDisabled_iff_core`,
   `CoreOpcode.isOpSuccess_eq_core`, `CoreOpcode.ofByte_class_preTapscript`
   and `CoreOpcode.ofByte_class_tapscript`: for all 256 opcode bytes, the
@@ -356,6 +366,33 @@ Checked claims:
   runs `scriptCheck` to success, and to failure for a flipped signature bit,
   a wrong parity bit, a wrong sibling hash, a wrong leaf version, and a
   wrong number of threshold signers.
+- `scriptCheck_keyPath_tweakSecKey_annex` and
+  `scriptCheck_singleKeyTapscript_annex` (`Spend/AnnexSpend.lean`): the
+  key-path spend and the single-key script-path spend with a BIP341 annex
+  (a last witness element starting with `0x50`) appended to the witness
+  pass `scriptCheck` when the signature is made over the signature hash
+  that commits to that annex. `stripAnnex_append_annex` shows stripping
+  removes exactly the annex, and the tapscript validation weight, which
+  counts the annex's bytes, still covers the one signature.
+- `scriptCheck_thresholdTapscriptMinimal` (`Spend/ThresholdSpend.lean`):
+  the threshold spend for any threshold `k` of at least 1, with `k` pushed
+  as Core's script builder pushes a number (`Consensus.pushInt64`: `OP_k`
+  up to 16, its minimal Script number bytes above). No upper bound on `k`
+  is a hypothesis; exactly `k` of at most 999 signatures are present.
+  `thresholdTapscriptMinimal_eq_thresholdTapscript` shows the script is
+  `thresholdTapscript` for `k` from 1 to 16, so
+  `scriptCheck_thresholdTapscript` is the special case.
+- `scriptCheck_codeSeparatorTapscript` (`Spend/CodeSeparatorSpend.lean`):
+  the script-path spend of the leaf `OP_CODESEPARATOR <d⋅G> OP_CHECKSIG`,
+  which executes a code separator at opcode 0, passes `scriptCheck` when
+  the signature is made with `d` over the BIP342 signature hash at
+  code-separator position 0 (not `0xFFFFFFFF`).
+  `scriptCheck_codeSeparatorPayToPubKey` and
+  `scriptCheck_payToWitnessScriptHashCodeSeparator` are the legacy and
+  witness v0 analogue, as a bare scriptPubKey and as a P2WSH witness
+  script: the signature is made with `Ecdsa.sign` over the legacy or
+  BIP143 signature hash whose script code is the script after the
+  separator, `<pubkey> OP_CHECKSIG`.
 - `verifyScript_eq_of_body_eq`, with
   `SpendContext.signatureChecker_eq_of_body_eq`: the verdict depends on the
   spending transaction only through its witness-free body.
@@ -582,8 +619,14 @@ counters to the block's size rules:
 transaction passing `CheckTransaction` converts exactly) and
 `Block.toNat_ofNat_opcodePosition_of_inputWitness` (a witness element of a
 block within the weight limit is at most 4,000,000 bytes, so the position
-after running it converts exactly). Not yet proved: that the script
-`verifyTaproot` runs is a witness element. The Lean-rule residuals are tracked in
+after running it converts exactly). The script `verifyTaproot` runs is a
+witness element (`Block.toNat_ofNat_opcodePosition_of_tapscript`), and the
+position converts exactly at every intermediate step of the run, where a
+tapscript `OP_CODESEPARATOR` records it
+(`Interpreter.opcodePosition_lt_of_reflTransGen_runStep`,
+`Interpreter.step_codeSeparator_tapscript`,
+`Block.toNat_ofNat_opcodePosition_of_tapscript_reflTransGen_runStep`).
+The Lean-rule residuals are tracked in
 [issue #20](https://github.com/Roasbeef/btclean/issues/20), and the ones on the
 Go side in [issue #10](https://github.com/Roasbeef/btclean/issues/10).
 

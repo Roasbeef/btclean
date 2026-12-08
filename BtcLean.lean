@@ -68,6 +68,7 @@ import BtcLean.Script.Ext
 import BtcLean.Script.Interpreter.MultiSig
 import BtcLean.Script.Interpreter.ConditionStack
 import BtcLean.Script.Interpreter.OpcodePosition
+import BtcLean.Script.Interpreter.RunStep
 import BtcLean.Script.Interpreter.CoreOpcodeTable
 import BtcLean.Script.Interpreter.CoreOpcodeClass
 import BtcLean.Script.Interpreter.CoreOpcodeCheck
@@ -76,6 +77,9 @@ import BtcLean.Script.Interpreter.EvalStrategy
 import BtcLean.Script.Spend.SpendStrategy
 import BtcLean.Script.Spend.KeyPathSpend
 import BtcLean.Script.Spend.ScriptPathSpend
+import BtcLean.Script.Spend.AnnexSpend
+import BtcLean.Script.Spend.ThresholdSpend
+import BtcLean.Script.Spend.CodeSeparatorSpend
 import BtcLean.Script.OpSuccess
 import BtcLean.Script.SigOps
 import BtcLean.Transaction.OutPoint
