@@ -8,6 +8,7 @@ import Blockchain.Activation
 import Blockchain.Validator
 import Blockchain.ValidatorTx
 import Blockchain.FlagWordCore
+import Blockchain.BlockScripts
 import Lean
 
 /-!
@@ -122,7 +123,19 @@ run_cmd do
       ``Perennial.BlockchainCheck.flagsOf_blockFlagWord_ne_heightFlags_of_segwit,
       ``Perennial.BlockchainCheck.mainnet_flagsOf_blockFlagWord_of_segwit_le,
       ``Perennial.BlockchainCheck.mainnet_flagsOf_blockFlagWord_bip16Exception,
-      ``Perennial.BlockchainCheck.mainnet_flagsOf_blockFlagWord_taprootException] do
+      ``Perennial.BlockchainCheck.mainnet_flagsOf_blockFlagWord_taprootException,
+      ``Perennial.BlockchainCheck.itemIndices_eq_itemInputs,
+      ``Perennial.BlockchainCheck.itemIndices_eq_nil_of_coinbase,
+      ``Perennial.BlockchainCheck.blockItemPositions_map_fst,
+      ``Perennial.BlockchainCheck.mem_blockItemPositions,
+      ``Perennial.BlockchainCheck.forall_blockItemPositions_iff,
+      ``Perennial.BlockchainCheck.forall_blockItems_iff_zip,
+      ``Perennial.BlockchainCheck.blockItemCtx_persistent,
+      ``Perennial.BlockchainCheck.wpValidateInput_itemCtx,
+      ``Perennial.BlockchainCheck.wpValidateBlockItemsConcurrent,
+      ``Perennial.BlockchainCheck.forall_blockItems_iff_scripts,
+      ``Perennial.BlockchainCheck.wpBlockScripts,
+      ``Perennial.BlockchainCheck.wpBlockScripts_mainnet] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax =>
       !allowed.contains ax && !(ax.toString.splitOn "_native.bv_decide.ax").length > 1

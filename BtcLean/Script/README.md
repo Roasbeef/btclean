@@ -540,7 +540,8 @@ under `lake test` from a UTXO set built from the transactions it spends
 from, each checked against its txid (`Tests/BlockScriptsFixture.lean`): it
 passes, and fails when one coin's amount or scriptPubKey is changed. Its
 height is not authenticated, and its coins are bound to its outpoints by
-txid only. None of this is linked to btcd's `checkBlockScripts`, and the
+txid only. The link to btcd's `checkBlockScripts` is in the next section and
+`Verification/Btcd/Blockchain/BlockScripts.lean`; the
 flag parameters have no version-bits state or testnet and signet values.
 
 Why it matters: this is the block-level script requirement as one rule that
@@ -901,6 +902,7 @@ Checked claims:
   exactly when Core's coin lists exist and every item passes with them.
 
 Why it matters: this is the Lean end of the link between Core's block
-script rule and btcd's block validator. The Go-side theorems conclude a
-statement about every item the validator receives; this module says when
-that statement is the conjunct.
+script rule and btcd's block validator. The Go-side theorem
+`wpBlockScripts` (`Verification/Btcd/Blockchain/BlockScripts.lean`)
+concludes a statement about every item the validator receives; this module
+says when that statement is the conjunct.
