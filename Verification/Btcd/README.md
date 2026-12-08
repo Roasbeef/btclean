@@ -380,10 +380,10 @@ top-level theorems were vacuous.
   SHA-256's `_K`, chainhash's tag cache, whose store runs
   `sha256.Sum256`, so `wpSpendPathInit` takes the SHA-256 hypotheses, and
   the BIP340 challenge and TapTweak tags; `Init/HashInit.lean`).
-  `ExtraPkgState GF` is the package state of variables `spendPathInit`
-  does not allocate: `crypto/fips140`'s `enabled`,
-  `scriptcrypto.errSchnorrSTooBig`, and the `sync.Once` of secp256k1/v4's
-  byte-point table (`bytePointsState`). From the two the proofs build
+  `ExtraPkgState GF` is the rest of the package state the spend path
+  reads: `crypto/fips140`'s `enabled`, `scriptcrypto.errSchnorrSTooBig`,
+  and the `sync.Once` of secp256k1/v4's byte-point table
+  (`bytePointsState`). From the two the proofs build
   `scriptPkgs` (the package facts the cryptographic and sighash contracts
   take), the signature and Taproot globals, the witness path's globals
   (`ExecHyps.witnessGlobals`) and the handlers' package context
@@ -392,13 +392,13 @@ top-level theorems were vacuous.
   `spendPathInit_newEngine_execute_any_scriptCheck` and
   `spendPathInit_validateInput` run the initialiser of `enabled` and
   `spendPathInit()` first and then the spend path. They start from
-  `ExtraPkgInit GF`, which owns only `errSchnorrSTooBig`, the zero
-  `s256BytePointsOnce` and `s256BytePointsData` (with `sync`'s
-  `isPkgInit`), none of which the composed program allocates
-  (`Init/SpendPathPkgs.lean` lists the allocations). So the rest of the
-  top-level precondition is an output of the initialisers; the two
-  secp256k1 package states stay preconditions, because their packages'
-  initialisers are not translated. What stays trusted is
+  `ExtraPkgInit GF`, Perennial's `isPkgInit` of `sync`, which owns no
+  package variable (`Init/SpendPathPkgs.lean` lists the allocations the
+  composed program performs), and the caller facts. `spendPathInit` also
+  allocates and stores `errSchnorrSTooBig` and allocates the zero-valued
+  `s256BytePointsOnce` and `s256BytePointsData` (`Init/SecpInit.lean`), so
+  the whole top-level package state is an output of the initialisers,
+  given `sync`'s package fact. What stays trusted is
   that the Go runtime runs the package initialisers before the spend path
   and that their relevant part is `spendPathInit`, whose stores are the
   variables' own initialiser expressions, copied by the generator (the

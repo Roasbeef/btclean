@@ -15,6 +15,7 @@ assumptions of the top-level theorem, and why.
 | `SpendPathState.lean` | `SpendPathState`: the pointers and slices the package initialisation allocates. |
 | `OpcodeInit.lean` | The opcode table's initialisation `spendPathOpcodeInit`: one statement shape proved once, the 256 statements by induction, the resulting array against `opcodeTableVal`. |
 | `HashInit.lean` | The initialisation of SHA-256's `_K` and of chainhash's tags and tag cache `precomputedTags`: `wpSha256Alloc`, `wpSha256VarsInit`, `wpChainhashVarsInit`. |
+| `SecpInit.lean` | The initialisation of scriptcrypto's `errSchnorrSTooBig` and of secp256k1/v4's `s256BytePointsData` and `s256BytePointsOnce`: `wpSecpAlloc`, `wpSchnorrAlloc`, `wpSchnorrVarsInit`. |
 | `SpendPath.lean` | `spendPathInit`, the spend path's package initialisation, and its triple `wpSpendPathInit`; what its postcondition `SpendPathGlobals` gives. |
 | `Audit.lean` | Axiom audit (`lake build Txscript.Init.Audit`). |
 
@@ -74,8 +75,8 @@ Checked claims:
   beside `ExtraPkgState GF`, `SpendPathPkgs.lean`) is exactly the
   postcondition of the proved `spendPathInit` (below), and
   `spendPathInit_newEngine_execute_any_scriptCheck` composes the two, from
-  `ExtraPkgInit`, which owns only variables the composed program does not
-  allocate (`SpendPathPkgs.lean`). Before finding 42
+  `ExtraPkgInit`, Perennial's `isPkgInit` of `sync`, which owns no package
+  variable (`SpendPathPkgs.lean`). Before finding 42
   was fixed, `ExecHyps.globals` held it as a closed hypothesis, which is
   false (`ClosedOwnership.lean`), so the top-level theorems were vacuous. What is trusted is
   that the Go runtime runs each package's initialiser before the spend path
@@ -119,6 +120,16 @@ the parts the spend path needs, without a fork change:
   round-constant literal copied verbatim), added to the toolchain's package
   through a Goose `-overlay` rather than a copy, and `spendPathAlloc`, the
   allocation of `_K` (both in `Crypto/Hash/Sha256Goose.lean`).
+* `generate_secp.py` does the same for the variables of the secp256k1
+  snapshot: scriptcrypto's `spendPathSchnorrInit` (`errSchnorrSTooBig =
+  secpschnorr.Error{...}`, copied verbatim; it is in that snapshot because
+  the value's type is secp256k1/v4/schnorr's `Error`) and
+  `spendPathSchnorrAlloc`, and secp256k1/v4's `spendPathAlloc`, the
+  allocation of `s256BytePointsData` and `s256BytePointsOnce`. Those two are
+  declared without an initialiser and secp256k1/v4's `initialize'` stores
+  neither (the generator checks both), so Go leaves them zero-valued: the
+  nil pointer and the zero `sync.Once` (`Crypto/Secp/Goose/Alloc.lean`,
+  `Crypto/Secp/Goose/Scriptcrypto.lean`).
 * `spendPathOpcodeInit` (txscript): the opcode table's literal
   `[256]opcode{K: {K, "NAME", LEN}, ...}` lists all 256 keys (the generator
   checks the count), so the generator writes it as one assignment
@@ -129,13 +140,18 @@ the parts the spend path needs, without a fork change:
   assignments leave the array the literal denotes.
 
 `spendPathInit` (`SpendPath.lean`) is the allocation of `binary.LittleEndian`
-(Perennial's `encoding/binary` initialiser, that one step), the six
-`spendPathAlloc`s and the seven proved store functions, SHA-256's first and
-chainhash's second, as Go orders the initialisers of imported packages.
+(Perennial's `encoding/binary` initialiser, that one step), the eight
+generated allocation functions and the eight proved store functions,
+SHA-256's first and chainhash's second, as Go orders the initialisers of
+imported packages.
 Chainhash's store calls `sha256.Sum256`, so `wpSpendPathInit` takes the
 hypotheses of the SHA-256 proofs (`Sha256Code`, `GenericSha256Executed`,
 `RecordApprovedSpec`). `wpSpendPathInit`:
-from nothing, it returns with `SpendPathGlobals`, read-only, which gives
+from nothing, it returns with `errSchnorrSTooBig` holding `errSTooBigVal`
+read-only, `s256BytePointsOnce` the zero `sync.Once` and
+`s256BytePointsData` the nil pointer (the composition theorems turn the
+last two into `bytePointsState` with `bytePointsOnce_init` and `sync`'s
+`isPkgInit`), and with `SpendPathGlobals`, read-only, which gives
 `ownSigGlobals`, `ownTapGlobals`, `isSuccessTable`, `isOpcodeTable` at the
 address of `opcodeArray`, the BIP341 tags, the group and half orders, the
 six `errors.New` errors with the two tweak errors at different pointers,
@@ -171,6 +187,8 @@ module builds in about 20 seconds.
 | `binary.LittleEndian`, `wire.littleEndian` | `struct{}` values | allocated by `spendPathInit` |
 | `_n`, `_r`, `n_`, `r_` of `x/crypto/ripemd160` (`ripemdTables`) | `[80]uint` literals | proved (`wpRipemdVarsInit`) |
 | `_K` of `crypto/internal/fips140/sha256` (`sha256K`) | `[...]uint32` literal of 64 words | proved (`wpSha256VarsInit`) |
+| `scriptcrypto.errSchnorrSTooBig` (`ErrSTooBigState`) | `secpschnorr.Error{...}` literal | proved (`wpSchnorrVarsInit`): it holds `errSTooBigVal` |
+| `s256BytePointsData`, `s256BytePointsOnce` of secp256k1/v4 (`bytePointsState`, with `bytePointsOnce_init`) | none: the nil pointer and the zero `sync.Once` | allocated by `spendPathInit` (`wpSecpAlloc`) |
 
 No fork change was made: every variable above has a route through the
 generator. The RIPEMD-160 tables live in `golang.org/x/crypto`, not in the
@@ -217,7 +235,13 @@ Checked claims:
   statements, the resulting array, and the whole function: from the
   zero-valued variables it leaves the fork's opcode table in `opcodeArray`
   and its address in `opcodeArrayRef`.
-* `wpSpendPathInit`: `spendPathInit()` establishes `SpendPathGlobals`.
+* `wpSecpAlloc`, `wpSchnorrAlloc`, `wpSchnorrVarsInit` (`SecpInit.lean`):
+  the allocations leave `s256BytePointsData` nil, `s256BytePointsOnce` the
+  zero `sync.Once` and `errSchnorrSTooBig` zero, and the generated store
+  leaves `errSchnorrSTooBig` holding `errSTooBigVal`.
+* `wpSpendPathInit`: `spendPathInit()` establishes `SpendPathGlobals`,
+  `errSchnorrSTooBig` holding `errSTooBigVal`, and the zero-valued
+  byte-point variables.
 * `SpendPathGlobals.sig`, `.tap`, `.pure`, `.pure_of`, `.opcodeTable`,
   `.witness`, `.ripemd`, `.sha256K`, `.precomputedTags`: the globals give
   `ownSigGlobals`, `ownTapGlobals`, the
