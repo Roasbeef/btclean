@@ -344,7 +344,11 @@ top-level theorems were vacuous.
   (`ExecHyps.deps`, `ExecHyps.tapDeps`, `ExecHyps.sighash`,
   `ExecHyps.taproot`):
   * The free list's `Borrow` and `Return` (fields `ExecHyps.borrow` and
-    `ExecHyps.ret`). `ExecHyps.sighashStd` builds `SighashResidual` from
+    `ExecHyps.ret`), stated for the free list's state `ExecHyps.freeList`
+    given its package fact `freeListPkg` (finding 43); `Borrow`, `Return`
+    and the free list's initialiser are not translated, and Perennial's
+    channel specifications are stated for `HeapGS HasLC.hasLC` only.
+    `ExecHyps.sighashStd` builds `SighashResidual` from
     them, with the SHA-256 digest object (`crypto/sha256.New`,
     `Sum(nil)`) proved from `cryptoSha` and `sha256Digest` as its digest
     predicate (`ExecHyps.sighashStd_digest`). `chainhash.DoubleHashRaw` is
@@ -369,9 +373,9 @@ top-level theorems were vacuous.
     table is read from the package state `scriptPkgs` in the contract's
     precondition.
 * **Package state, in the precondition.** The top-level theorems take
-  `SpendPathGlobals GF S ∗ ExtraPkgState GF` in their precondition
-  (`Init/SpendPathPkgs.lean`); the node-path theorems take the same state
-  as the package fact `spendPkg GF S`. `SpendPathGlobals GF S` is what the
+  `SpendPathGlobals GF S ∗ ExtraPkgState GF H.freeList` in their
+  precondition (`Init/SpendPathPkgs.lean`); the node-path theorems take the
+  same state as the package fact `spendPkg GF S H.freeList`. `SpendPathGlobals GF S` is what the
   translated `spendPathInit` leaves in the package variables for the values
   `S` it allocates (`Init/SpendPath.lean`, `wpSpendPathInit`: the order
   constants, the OP_SUCCESS table, the opcode table and `opcodeArrayRef`,
@@ -382,8 +386,9 @@ top-level theorems were vacuous.
   the BIP340 challenge and TapTweak tags; `Init/HashInit.lean`).
   `ExtraPkgState GF` is the rest of the package state the spend path
   reads: `crypto/fips140`'s `enabled`, `scriptcrypto.errSchnorrSTooBig`,
-  and the `sync.Once` of secp256k1/v4's byte-point table
-  (`bytePointsState`). From the two the proofs build
+  the `sync.Once` of secp256k1/v4's byte-point table
+  (`bytePointsState`), and the package fact `freeListPkg FL` of `wire`'s
+  scratch-buffer free list (finding 43). From the two the proofs build
   `scriptPkgs` (the package facts the cryptographic and sighash contracts
   take), the signature and Taproot globals, the witness path's globals
   (`ExecHyps.witnessGlobals`) and the handlers' package context
@@ -392,9 +397,11 @@ top-level theorems were vacuous.
   `spendPathInit_newEngine_execute_any_scriptCheck` and
   `spendPathInit_validateInput` run the initialiser of `enabled` and
   `spendPathInit()` first and then the spend path. They start from
-  `ExtraPkgInit GF`, Perennial's `isPkgInit` of `sync`, which owns no
-  package variable (`Init/SpendPathPkgs.lean` lists the allocations the
-  composed program performs), and the caller facts. `spendPathInit` also
+  `ExtraPkgInit GF H.freeList`, Perennial's `isPkgInit` of `sync` and the
+  free list's package fact, which `wire`'s untranslated package
+  initialisation establishes; neither owns a package variable the composed
+  program allocates (`Init/SpendPathPkgs.lean` lists the allocations it
+  performs). They also take the caller facts. `spendPathInit` also
   allocates and stores `errSchnorrSTooBig` and allocates the zero-valued
   `s256BytePointsOnce` and `s256BytePointsData` (`Init/SecpInit.lean`), so
   the whole top-level package state is an output of the initialisers,

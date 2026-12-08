@@ -413,7 +413,7 @@ of the sighash and signature contracts that have no proof
 `calcSignatureHash` are proved, `ExecHyps.deps`); it builds the full
 structures from them (`ExecHyps.sighash`, `deps`, `tapDeps`, `taproot`).
 The package state is not a field but a precondition of the top-level
-theorems, `SpendPathGlobals GF S ∗ ExtraPkgState GF`, the first the
+theorems, `SpendPathGlobals GF S ∗ ExtraPkgState GF H.freeList`, the first the
 postcondition of the proved package initialisation (`Init/SpendPath.lean`);
 the loop's triples carry the handlers' package context `handlerCtx`. The assumptions are listed in the
 [proof guide](../../../README.md#the-go-source-statement).

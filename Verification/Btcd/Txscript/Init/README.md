@@ -72,11 +72,13 @@ Checked claims:
 
 * **That Go runs the package initialisers.** The package state the
   top-level theorems take in their precondition (`SpendPathGlobals GF S`,
-  beside `ExtraPkgState GF`, `SpendPathPkgs.lean`) is exactly the
+  beside `ExtraPkgState GF FL`, `SpendPathPkgs.lean`) is exactly the
   postcondition of the proved `spendPathInit` (below), and
   `spendPathInit_newEngine_execute_any_scriptCheck` composes the two, from
-  `ExtraPkgInit`, Perennial's `isPkgInit` of `sync`, which owns no package
-  variable (`SpendPathPkgs.lean`). Before finding 42
+  `ExtraPkgInit`, Perennial's `isPkgInit` of `sync` and the package fact
+  `freeListPkg FL` of `wire`'s free list, which `wire`'s untranslated
+  initialisation establishes; neither owns a package variable the composed
+  program allocates (`SpendPathPkgs.lean`). Before finding 42
   was fixed, `ExecHyps.globals` held it as a closed hypothesis, which is
   false (`ClosedOwnership.lean`), so the top-level theorems were vacuous. What is trusted is
   that the Go runtime runs each package's initialiser before the spend path

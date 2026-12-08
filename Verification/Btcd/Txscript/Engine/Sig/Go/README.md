@@ -72,9 +72,13 @@ Checked claims:
   `calcSignatureHashSpec_of` discharge them from `BytesEqualContract`, the
   sighash contracts, the `LittleEndian` variable (a pure fact, its type
   having no fields), and the opcode table from `scriptPkgs` in the
-  contract's precondition. The signature handlers take hypotheses that the
+  contract's precondition, and the free list's package fact `freeListPkg FL`
+  for the free-list state `FL` that `SigDeps FL` and `SighashContracts FL`
+  share (finding 43). The signature handlers take hypotheses that the
   extras' package context gives `ownSigGlobals` and `ownTapGlobals`; these
   used to be the closed fields `SigDeps.globals` and `TapSigDeps.globals`.
+  `ownSigGlobals` carries `freeListPkg fl`, which `ownSigGlobals_freeList`
+  extracts for the sighash calls.
   (shorter than `2 ^ 63 - 5` bytes; the code after removal tokenizes and is
   shorter than `2 ^ 31` bytes).
 * `wpVerifySegwitV0`, `wpVerifyWitnessV0`: `Verify` of a witness v0 verifier
