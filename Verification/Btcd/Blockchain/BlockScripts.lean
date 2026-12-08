@@ -596,18 +596,17 @@ theorem wpValidateBlockItemsConcurrent [OutPointKeyContract] (H : ExecHyps GF)
     exact h x (List.mem_of_getElem? hx) d hd
 
 
-/-- Under Core's coin lists `spentCoins` for the block, the transactions `ds`
-being the block's with those coin lists, and `InputsIndexed`, "every item of
+/-- Under the transactions `ds` being the block's, Core's coin lists for the
+block existing and being the coin lists of `ds`, and `InputsIndexed`, "every item of
 every transaction passes `scriptCheck` under btcd's flag word" is the
 `scripts` conjunct of `BlockConnects`, when the word reads as the block's
 flags. -/
 theorem forall_blockItems_iff_scripts (ds : List BlockTxItems) (w : w32)
     (params : _root_.BtcLean.Consensus.ChainParams) (s : _root_.BtcLean.Consensus.ChainState)
-    (b : _root_.BtcLean.Block) (spentCoins : List (List _root_.BtcLean.Coin))
+    (b : _root_.BtcLean.Block)
     (hflags : flagsOf w = params.scriptFlags.blockScriptFlags s.height b.header.hash)
     (htxs : ds.map BlockTxItems.tx = b.txs.val)
-    (hcore : s.utxos.blockSpentCoinsCore? s.height b.txs.val = some spentCoins)
-    (hspent : ds.map BlockTxItems.coins = spentCoins)
+    (hcore : s.utxos.blockSpentCoinsCore? s.height b.txs.val = some (ds.map BlockTxItems.coins))
     (hidx : _root_.BtcLean.Script.InputsIndexed b.txs.val) :
     (∀ d ∈ ds, ∀ i ∈ itemIndices d.tx,
         _root_.BtcLean.Script.scriptCheck (flagsOf w) d.coins i d.tx = true) ↔
@@ -615,7 +614,7 @@ theorem forall_blockItems_iff_scripts (ds : List BlockTxItems) (w : w32)
         (fun s => _root_.BtcLean.Script.connectBlockScriptsRule params.scriptFlags s.height)
         fun input => input.2).Holds (_root_.BtcLean.Consensus.connectInput s b) := by
   rw [_root_.BtcLean.Script.scripts_iff_items_of_blockSpentCoinsCore?_eq_some params s b hcore
-    hidx, ← hspent, ← htxs, ← hflags]
+    hidx, ← htxs, ← hflags]
   exact forall_blockItems_iff_zip ds fun coins tx => ∀ i ∈ _root_.BtcLean.Script.itemInputs tx,
     _root_.BtcLean.Script.scriptCheck (flagsOf w) coins i tx = true
 
@@ -644,15 +643,15 @@ theorem wpBlockScripts [OutPointKeyContract] (H : ExecHyps GF)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin)
     (bip16 derSig cltv csv segwit taproot : Bool) (γv γq γr : ChanNames)
     (params : _root_.BtcLean.Consensus.ChainParams) (s : _root_.BtcLean.Consensus.ChainState)
-    (b : _root_.BtcLean.Block) (spentCoins : List (List _root_.BtcLean.Coin))
+    (b : _root_.BtcLean.Block)
     (hvp : tvl.utxoView' = vp)
     (hfl : tvl.flags' = blockFlagWord bip16 derSig cltv csv segwit taproot)
     (hflags : flagsOf (blockFlagWord bip16 derSig cltv csv segwit taproot) =
       params.scriptFlags.blockScriptFlags s.height b.header.hash)
     (hexceptions : ∀ e ∈ params.scriptFlags.exceptions, e.2.witness = true → e.2.p2sh = true)
     (htxs : ds.map BlockTxItems.tx = b.txs.val)
-    (hcore : s.utxos.blockSpentCoinsCore? s.height b.txs.val = some spentCoins)
-    (hspent : ds.map BlockTxItems.coins = spentCoins)
+    (hcore : s.utxos.blockSpentCoinsCore? s.height b.txs.val =
+      some (ds.map BlockTxItems.coins))
     (hview : ∀ d ∈ ds, ¬ d.tx.Coinbase → CoinsOfView view d.tx d.coins)
     (hidx : _root_.BtcLean.Script.InputsIndexed b.txs.val)
     (hlen : ∀ d ∈ ds, d.its.length = (itemIndices d.tx).length)
@@ -686,7 +685,7 @@ theorem wpBlockScripts [OutPointKeyContract] (H : ExecHyps GF)
   iapply HΦ
   ipureintro
   rw [he]
-  exact forall_blockItems_iff_scripts ds _ params s b spentCoins hflags htxs hcore hspent hidx
+  exact forall_blockItems_iff_scripts ds _ params s b hflags htxs hcore hidx
 
 set_option maxHeartbeats 1000000 in
 -- The statement's instance context is large; elaborating the proof needs more.
@@ -703,7 +702,7 @@ theorem wpBlockScripts_mainnet [OutPointKeyContract] (H : ExecHyps GF)
     (items : GoSlice) (ds : List BlockTxItems) (vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin) (γv γq γr : ChanNames)
     (params : _root_.BtcLean.Consensus.ChainParams) (s : _root_.BtcLean.Consensus.ChainState)
-    (b : _root_.BtcLean.Block) (spentCoins : List (List _root_.BtcLean.Coin))
+    (b : _root_.BtcLean.Block)
     (hmainnet : params.scriptFlags = _root_.BtcLean.Consensus.ScriptFlagParams.mainnet)
     (hheight : 481824 ≤ s.height)
     (h₁ : b.header.hash ≠ _root_.BtcLean.Consensus.ScriptFlagParams.bip16ExceptionHash)
@@ -711,8 +710,8 @@ theorem wpBlockScripts_mainnet [OutPointKeyContract] (H : ExecHyps GF)
     (hvp : tvl.utxoView' = vp)
     (hfl : tvl.flags' = blockFlagWord true true true true true true)
     (htxs : ds.map BlockTxItems.tx = b.txs.val)
-    (hcore : s.utxos.blockSpentCoinsCore? s.height b.txs.val = some spentCoins)
-    (hspent : ds.map BlockTxItems.coins = spentCoins)
+    (hcore : s.utxos.blockSpentCoinsCore? s.height b.txs.val =
+      some (ds.map BlockTxItems.coins))
     (hview : ∀ d ∈ ds, ¬ d.tx.Coinbase → CoinsOfView view d.tx d.coins)
     (hidx : _root_.BtcLean.Script.InputsIndexed b.txs.val)
     (hlen : ∀ d ∈ ds, d.its.length = (itemIndices d.tx).length)
@@ -729,9 +728,9 @@ theorem wpBlockScripts_mainnet [OutPointKeyContract] (H : ExecHyps GF)
           (fun s => _root_.BtcLean.Script.connectBlockScriptsRule params.scriptFlags s.height)
           fun input => input.2).Holds (_root_.BtcLean.Consensus.connectInput s b)⌝ }} :=
   wpBlockScripts H S B NC v tvl items ds vp view true true true true true true γv γq γr params s
-    b spentCoins hvp hfl
+    b hvp hfl
     (by rw [hmainnet]; exact mainnet_flagsOf_blockFlagWord_of_segwit_le hheight h₁ h₂)
-    (by rw [hmainnet]; decide) htxs hcore hspent hview hidx hlen hfits
+    (by rw [hmainnet]; decide) htxs hcore hview hidx hlen hfits
 
 end
 
