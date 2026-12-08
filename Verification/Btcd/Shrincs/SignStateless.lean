@@ -71,7 +71,8 @@ theorem wpSignStateless (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256M
     (P : PrfMsgCode) (HM : HmacCode) (hoff : TxscriptHash.GodebugFips140NotOnly)
     (msg ctx : GoSlice) (m c : List UInt8) (dq : DFrac) (hdq : ✓ dq) (sk : Loc)
     (skSeed skPrf pkSeed slRoot sfRoot : List UInt8) (st : Structure)
-    (hss : skSeed.length = 16) (hsf : sfRoot.length = 16) (ap : Loc) (aux : Option (List UInt8)) (da : DFrac) :
+    (hss : skSeed.length = 16) (hsf : sfRoot.length = 16) (ap : Loc) (aux : Option (List UInt8))
+    (da : DFrac) :
     {{ (sha256Pkg ∗ fips140Pkg ∗ msg ↦*{dq} ofU8 m ∗ ctx ↦*{dq} ofU8 c ∗
         sk ↦{dq} privateKeyMk skSeed skPrf pkSeed slRoot sfRoot st ∗ auxRep ap aux da : IProp GF) }}
       (App (App (App (Val (sk @!! go.GoType.PointerType PrivateKey.ty @!! go!"signStateless"))
