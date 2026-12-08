@@ -42,6 +42,7 @@ run_cmd do
       ``Perennial.TxscriptEngine.Sig.ownSigGlobals_freeList,
       ``Perennial.TxscriptEngine.Sig.wpVerifySigCheckECDSA,
       ``Perennial.TxscriptEngine.Sig.wpCheckSignatureECDSA,
+      ``Perennial.TxscriptEngine.Sig.wpCheckSignatureECDSA_ofSigCache,
       ``Perennial.TxscriptEngine.Sig.wpBaseVerifySig,
       ``Perennial.TxscriptEngine.Sig.wpBaseVerify,
       ``Perennial.TxscriptEngine.Sig.wpVerifyBase,

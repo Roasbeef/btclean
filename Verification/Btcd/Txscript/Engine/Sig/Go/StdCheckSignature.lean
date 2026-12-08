@@ -20,6 +20,14 @@ import Txscript.Engine.Sig.Go.Deps
   value needs only `SigCacheMethodContract` for it
   (`Init/SigDepsResidual.lean`).
 
+  `SigCacheMethodContract` is the refinement form, which a cache hit cannot
+  meet: a hit returns `true` without running `verifySigCheck`, and nothing
+  gives the postcondition at `true` from a weakest precondition of
+  `verifySigCheck(c)` without executing it (finding 44). The restated,
+  verdict form is `SigCacheVerdictContract` (`SigCache.lean`); the
+  signature handlers still take this one until they are moved to it
+  (issue 34).
+
   Snapshot bodies unfolded: `checkSignature`.
 
   Checked claims:

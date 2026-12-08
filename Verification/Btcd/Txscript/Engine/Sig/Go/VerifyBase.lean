@@ -1,4 +1,5 @@
 import Txscript.Engine.Sig.Go.Deps
+import Txscript.Engine.Sig.Go.SigCache
 
 /-!
   # `Verify` of the legacy ECDSA verifier
@@ -22,9 +23,20 @@ import Txscript.Engine.Sig.Go.Deps
   verifier, with `ops.ecdsaVerify` and `ops.legacySighash` the Lean functions
   the Go calls compute.
 
+  `checkSignature` with a cache is stated two ways. `SigDeps.checkSignature`,
+  which `wpCheckSignatureECDSA` uses, is the refinement form that a cache
+  hit cannot meet (finding 44). `wpCheckSignatureECDSA_ofSigCache` proves
+  the verdict from the restated contract instead: from `ownSigCache sc`,
+  for a check whose `cacheSig` is its signature and whose key is not 32
+  bytes long (`SigCache.lean`). The handlers do not yet use it (issue 34).
+
   Checked claims:
   * `wpVerifySigCheckECDSA`, `wpBaseVerifySig`, `wpBaseVerify`,
     `wpVerifyBase`.
+  * `wpCheckSignatureECDSA_ofSigCache`: on a cache that `ownSigCache`
+    describes, `checkSignature` on an ECDSA check of a 32-byte hash whose
+    `cacheSig` is its signature and whose key is not 32 bytes long returns
+    the Lean `Ecdsa.verifyEncoded false`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -124,6 +136,53 @@ theorem wpCheckSignatureECDSA
   iintro %v ⟨%b, %hv, %hb, HΦ⟩
   subst hv
   iexact HΦ
+
+/-- `checkSignature(sc, c)` on a cache `sc` that `ownSigCache` describes (`nil`, or holding an
+invariant that meets `SigCacheVerdictContract`), and an ECDSA check of a 32-byte hash whose
+`cacheSig` is its signature slice and whose key is not 32 bytes long, returns the Lean
+`Ecdsa.verifyEncoded false` of the key, signature and hash.
+The precondition also holds the package state `scriptPkgs`. -/
+theorem wpCheckSignatureECDSA_ofSigCache
+    [FuncUnfold txscript.v2.verifySigCheck [] txscript.v2.verifySigCheck.impl]
+    [FuncUnfold txscript.v2.checkSignature [] txscript.v2.checkSignature.impl]
+    (C : ScriptCryptoContracts GF) (sc c : Loc) (chk : txscript.v2.sigCheck)
+    (pk sig hash : List w8) (hk : chk.kind' = W8 0) (hcs : chk.cacheSig' = chk.sig')
+    (hlen : hash.length = 32) (hpk : pk.length ≠ 32) :
+    {{ (scriptPkgs ∗ ownSigCache sc ∗ c ↦ chk ∗ chk.pubKey' ↦*□ pk ∗ chk.sig' ↦*□ sig ∗
+        chk.sigHash' ↦*□ hash ∗
+        globalAddr scriptcrypto.groupOrder ↦□
+          (array.mk 32 (ofU8 groupOrderBytes) : GoArray w8 32) ∗
+        globalAddr scriptcrypto.halfOrder ↦□
+          (array.mk 32 (ofU8 halfOrderBytes) : GoArray w8 32) : IProp GF) }}
+      (App (App (Val #(functions txscript.v2.checkSignature [])) (Val #sc)) (Val #c))
+    {{ RET #(_root_.BtcLean.Secp256k1.Ecdsa.verifyEncoded false (toU8 pk) (toU8 sig)
+        (toU8 hash)); c ↦ chk }} := by
+  wp_start as ⟨#Hsc, Hc, #Hpk, #Hsig, #Hh, #Hg, #Hho⟩
+  by_cases hsc : sc = null
+  · subst hsc
+    wp_auto
+    wp_apply wpVerifySigCheckECDSA C c chk pk sig hash hk hlen $$ [$Hc]
+    on_goal 1 => (
+      isplitr; iexact Hpk; isplitr; iexact Hsig; isplitr; iexact Hh; isplitr; iexact Hg
+      iexact Hho)
+    iintro Hc
+    wp_auto
+    iapply HΦ
+    iexact Hc
+  unfold ownSigCache
+  icases Hsc with (%hnil | ⟨%I, %hI, #HI⟩)
+  · exact absurd hnil hsc
+  wp_auto
+  simp only [hsc, decide_false]
+  wp_auto
+  wp_apply hI.1 sc c chk pk sig hash hsc hk hcs hlen hpk $$ [$Hc]
+  on_goal 1 => (
+    isplitr; iexact HI; isplitr; iexact Hpk; isplitr; iexact Hsig; isplitr; iexact Hh
+    isplitr; iexact Hg; iexact Hho)
+  iintro Hc
+  wp_auto
+  iapply HΦ
+  iexact Hc
 
 local notation "engineField" => structFieldRef txscript.v2.Engine
 

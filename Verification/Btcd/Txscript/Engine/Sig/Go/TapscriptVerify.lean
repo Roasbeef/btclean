@@ -1,6 +1,7 @@
 import Txscript.Crypto.Secp.Schnorr
 import Txscript.Engine.Sig.Go.TapscriptNew
 import Txscript.Engine.Sig.Go.TapscriptDeps
+import Txscript.Engine.Sig.Go.SigCache
 
 /-!
   # `Verify` of the tapscript verifier
@@ -34,9 +35,19 @@ import Txscript.Engine.Sig.Go.TapscriptDeps
   `sigVerifier.verifyTapscript`, `sigVerifier.Verify` and, through their
   triples, `calcTaprootSignatureHashRaw` and its options.
 
+  `wpCheckSignatureSchnorr` uses the refinement form
+  `SigDeps.checkSignature`, which a cache hit cannot meet (finding 44);
+  `wpCheckSignatureSchnorr_ofSigCache` proves the verdict from the restated
+  contract `SigCacheVerdictContract` instead (`SigCache.lean`). The handlers
+  do not yet use it (issue 34).
+
   Checked claims:
   * `wpVerifySigCheckSchnorr`, `wpCheckSignatureSchnorr`, `wpTapVerifySig`,
     `wpVerifyTapscript`, `wpVerifyTapscriptKind`, `wpVerifyUnknownKey`.
+  * `wpCheckSignatureSchnorr_ofSigCache`: on a cache that `ownSigCache`
+    describes, `checkSignature` on a Schnorr check of a 32-byte hash whose
+    key is 32 bytes long and whose signature is the first 64 bytes of its
+    `cacheSig` returns the Lean `Schnorr.verify`.
   * `wpVerifyTapscript_any`, `wpVerifyTapscriptKind_any`: the same with a
     cache that may be `nil` and previous outputs that need not be resolved,
     for every `SigOps` whose tapscript sighash is undefined where `TapReady`
@@ -172,6 +183,47 @@ theorem wpCheckSignatureSchnorr
   iintro %v ⟨%b, %hv, %hb, HΦ⟩
   subst hv
   iexact HΦ
+
+/-- `checkSignature(sc, c)` on a cache `sc` that `ownSigCache` describes (`nil`, or holding an
+invariant that meets `SigCacheVerdictContract`), and a Schnorr check of a 32-byte hash whose key
+is 32 bytes long and whose signature is the first 64 bytes of its `cacheSig`, returns the Lean
+`Schnorr.verify` of the key, hash and signature.
+The precondition also holds the package state `scriptPkgs`. -/
+theorem wpCheckSignatureSchnorr_ofSigCache
+    [FuncUnfold txscript.v2.verifySigCheck [] txscript.v2.verifySigCheck.impl]
+    [FuncUnfold txscript.v2.checkSignature [] txscript.v2.checkSignature.impl]
+    (C : ScriptCryptoContracts GF) (sc c : Loc) (chk : txscript.v2.sigCheck)
+    (pk sig cacheSig hash : List w8) (hk : chk.kind' = W8 1) (hlen : hash.length = 32)
+    (hpk : pk.length = 32) (hsig : sig = cacheSig.take 64) :
+    {{ (scriptPkgs ∗ ownSigCache sc ∗ c ↦ chk ∗ chk.pubKey' ↦*□ pk ∗ chk.sig' ↦*□ sig ∗
+        chk.cacheSig' ↦*□ cacheSig ∗ chk.sigHash' ↦*□ hash : IProp GF) }}
+      (App (App (Val #(functions txscript.v2.checkSignature [])) (Val #sc)) (Val #c))
+    {{ RET #(_root_.BtcLean.Secp256k1.Schnorr.verify (toU8 pk) (toU8 hash) (toU8 sig));
+        c ↦ chk }} := by
+  wp_start as ⟨#Hsc, Hc, #Hpk, #Hsig, #Hcs, #Hh⟩
+  by_cases hsc : sc = null
+  · subst hsc
+    wp_auto
+    wp_apply wpVerifySigCheckSchnorr C c chk pk sig hash hk hlen $$ [$Hc]
+    on_goal 1 => (isplitr; iexact Hpk; isplitr; iexact Hsig; iexact Hh)
+    iintro Hc
+    wp_auto
+    iapply HΦ
+    iexact Hc
+  unfold ownSigCache
+  icases Hsc with (%hnil | ⟨%I, %hI, #HI⟩)
+  · exact absurd hnil hsc
+  wp_auto
+  simp only [hsc, decide_false]
+  wp_auto
+  wp_apply hI.2 sc c chk pk sig cacheSig hash hsc hk hlen hpk hsig $$ [$Hc]
+  on_goal 1 => (
+    isplitr; iexact HI; isplitr; iexact Hpk; isplitr; iexact Hsig; isplitr; iexact Hcs
+    iexact Hh)
+  iintro Hc
+  wp_auto
+  iapply HΦ
+  iexact Hc
 
 /-- `t.verifySig(sigHash)` on a taproot verifier whose key and signature
 fields hold `pk` and `sig` returns the Lean `Schnorr.verify` of them and a

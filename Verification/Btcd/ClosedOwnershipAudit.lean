@@ -348,6 +348,7 @@ import Txscript.Engine.Sig.Go.SigEncoding
 import Txscript.Engine.Sig.Go.SigHandlerMinimal
 import Txscript.Engine.Sig.Go.StdAudit
 import Txscript.Engine.Sig.Go.StdCheckSignature
+import Txscript.Engine.Sig.Go.SigCache
 import Txscript.Engine.Sig.Go.StdErrorsAs
 import Txscript.Engine.Sig.Go.StdErrorsAsWalk
 import Txscript.Engine.Sig.Go.Struct
