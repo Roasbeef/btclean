@@ -475,9 +475,12 @@ is covered, and a field it cannot carry fails the build.
 statement and checks that the model supplies every argument of `wpVerify_of`
 and `wpGenerateKey_of` except `RecordApprovedSpec`, and every argument of
 `wpSign_of` except `RecordApprovedSpec` and `GodebugFips140NotOnly`. Each check
-applies the headline to all of its arguments and ascribes the result an
-entailment, so a hypothesis added to any of the three headlines, in any
-position, or a widened one breaks the build.
+applies the headline to all of its arguments, each bound with its present type,
+and ascribes the result an entailment. So a hypothesis added to any of the
+three headlines, in any position, a widened `SliceU32Semantics`,
+`ArrayEqSemantics`, `SliceToNodeContract` or code bundle, and an existing
+hypothesis replaced by one of a different type (a data-side one such as
+`hk` or `heS` included) each break the build.
 
 Checked claims:
 - `semanticsExtend`: if `L` satisfies `go.Semantics` and its underlying-type
