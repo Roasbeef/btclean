@@ -437,15 +437,15 @@ theorem forall_blockItems_iff_zip (ds : List BlockTxItems)
 /-- The persistent facts the per-input checks of a block read: `itemCtx`
 for each transaction. -/
 noncomputable def blockItemCtx [OutPointKeyContract] (S : TxscriptInit.SpendPathState)
-    (ds : List BlockTxItems) (vp : Loc)
+    (FL : IProp GF) (ds : List BlockTxItems) (vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin) : IProp GF :=
-  iprop([∗list] d ∈ ds, itemCtx (GF := GF) S d.its (itemIndices d.tx) d.m d.sh vp view d.tx
+  iprop([∗list] d ∈ ds, itemCtx (GF := GF) S FL d.its (itemIndices d.tx) d.m d.sh vp view d.tx
     d.coins)
 
 instance blockItemCtx_persistent [OutPointKeyContract] (S : TxscriptInit.SpendPathState)
-    (ds : List BlockTxItems) (vp : Loc)
+    (FL : IProp GF) (ds : List BlockTxItems) (vp : Loc)
     (view : _root_.BtcLean.OutPoint → Option _root_.BtcLean.Coin) :
-    Persistent (blockItemCtx (GF := GF) S ds vp view) := by
+    Persistent (blockItemCtx (GF := GF) S FL ds vp view) := by
   unfold blockItemCtx; infer_instance
 
 /-- `validateInput` on the `k`-th item of a transaction whose items are those
@@ -463,7 +463,7 @@ theorem wpValidateInput_itemCtx [OutPointKeyContract] (H : ExecHyps GF)
     (hpol : PolicyOff flags)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true)
     (k : Nat) (p : Loc) (hk : its[k]? = some p) :
-    {{ itemCtx (GF := GF) S its (itemIndices tx) m sh vp view tx coins }}
+    {{ itemCtx (GF := GF) S H.freeList its (itemIndices tx) m sh vp view tx coins }}
       (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #p))
         (Val #vp)) (Val #flags)) (Val #sigCache))
       {{ (e : GoInterface), RET #e;
@@ -521,7 +521,7 @@ theorem wpValidateBlockItemsConcurrent [OutPointKeyContract] (H : ExecHyps GF)
     (hpol : PolicyOff flags)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
     {{ (v ↦□ tvl ∗ items ↦*□ (ds.map BlockTxItems.its).flatten ∗
-        blockItemCtx (GF := GF) S ds vp view ∗
+        blockItemCtx (GF := GF) S H.freeList ds vp view ∗
         isChan tvl.validateChan' γv Loc ∗ ownChan γv Loc .Idle ∗
         isChan tvl.quitChan' γq Unit ∗ ownChan γq Unit .Idle ∗
         isChan tvl.resultChan' γr GoInterface ∗ ownChan γr GoInterface .Idle : IProp GF) }}
@@ -533,7 +533,7 @@ theorem wpValidateBlockItemsConcurrent [OutPointKeyContract] (H : ExecHyps GF)
   let Q : Nat → Prop := fun q => ∀ x, (blockItemPositions ds)[q]? = some x →
     ∀ d, ds[x.2.1]? = some d → itemVerdict (itemIndices d.tx) tvl.flags' d.coins d.tx x.2.2
   have hval : ∀ (q : Nat) (p : Loc), ((ds.map BlockTxItems.its).flatten)[q]? = some p →
-      {{ blockItemCtx (GF := GF) S ds tvl.utxoView' view }}
+      {{ blockItemCtx (GF := GF) S H.freeList ds tvl.utxoView' view }}
         (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #p))
           (Val #tvl.utxoView')) (Val #tvl.flags')) (Val #tvl.sigCache'))
         {{ (e : GoInterface), RET #e; ⌜e = interface.nil ↔ Q q⌝ }} := by
@@ -552,8 +552,8 @@ theorem wpValidateBlockItemsConcurrent [OutPointKeyContract] (H : ExecHyps GF)
     iintro %Φ #Hctx HΦ
     unfold blockItemCtx
     ihave #Hd := BigSepL.bigSepL_lookup
-      (Φ := fun _ d => itemCtx (GF := GF) S d.its (itemIndices d.tx) d.m d.sh tvl.utxoView' view
-        d.tx d.coins)
+      (Φ := fun _ d => itemCtx (GF := GF) S H.freeList d.its (itemIndices d.tx) d.m d.sh
+        tvl.utxoView' view d.tx d.coins)
       (i := x.2.1) (x := d) hd $$ Hctx
     iapply (wpValidateInput_itemCtx H S B d.its d.m d.sh tvl.utxoView' view d.tx d.coins
       tvl.flags' tvl.sigCache' (hlen d hdmem) (hcoins d hdmem hncb) (hfits d hdmem) hpol hwb
@@ -569,7 +569,7 @@ theorem wpValidateBlockItemsConcurrent [OutPointKeyContract] (H : ExecHyps GF)
     · intro h; exact h x hx d hd
   iintro %Φ ⟨#Hv, #Hits, #Hctx, #Hcv, Hov, #Hcq, Hoq, #Hcr, Hor⟩ HΦ
   wp_apply (wpTxValidatorValidate NC v tvl items _ Q
-    (blockItemCtx (GF := GF) S ds tvl.utxoView' view) γv γq γr hval)
+    (blockItemCtx (GF := GF) S H.freeList ds tvl.utxoView' view) γv γq γr hval)
     $$ [Hov Hoq Hor] as %e %he
   · iframe
     iframe #
@@ -649,7 +649,7 @@ theorem wpBlockScripts [OutPointKeyContract] (H : ExecHyps GF)
     (hlen : ∀ d ∈ ds, d.its.length = (itemIndices d.tx).length)
     (hfits : ∀ d ∈ ds, TxFits d.tx) :
     {{ (v ↦□ tvl ∗ items ↦*□ (ds.map BlockTxItems.its).flatten ∗
-        blockItemCtx (GF := GF) S ds vp view ∗
+        blockItemCtx (GF := GF) S H.freeList ds vp view ∗
         isChan tvl.validateChan' γv Loc ∗ ownChan γv Loc .Idle ∗
         isChan tvl.quitChan' γq Unit ∗ ownChan γq Unit .Idle ∗
         isChan tvl.resultChan' γr GoInterface ∗ ownChan γr GoInterface .Idle : IProp GF) }}
@@ -709,7 +709,7 @@ theorem wpBlockScripts_mainnet [OutPointKeyContract] (H : ExecHyps GF)
     (hlen : ∀ d ∈ ds, d.its.length = (itemIndices d.tx).length)
     (hfits : ∀ d ∈ ds, TxFits d.tx) :
     {{ (v ↦□ tvl ∗ items ↦*□ (ds.map BlockTxItems.its).flatten ∗
-        blockItemCtx (GF := GF) S ds vp view ∗
+        blockItemCtx (GF := GF) S H.freeList ds vp view ∗
         isChan tvl.validateChan' γv Loc ∗ ownChan γv Loc .Idle ∗
         isChan tvl.quitChan' γq Unit ∗ ownChan γq Unit .Idle ∗
         isChan tvl.resultChan' γr GoInterface ∗ ownChan γr GoInterface .Idle : IProp GF) }}
