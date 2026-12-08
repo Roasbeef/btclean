@@ -29,6 +29,7 @@ import Shrincs.SignStateless
 import Shrincs.SignStateful
 import Shrincs.Sign
 import Shrincs.Keys
+import Shrincs.SignVerify
 import Lean
 
 /-!
@@ -284,7 +285,8 @@ run_cmd do
       ``Perennial.ShrincsGo.wpParsePrivateKey_serialize,
       ``Perennial.ShrincsGo.wpPrivateKeySerialize_of,
       ``Perennial.ShrincsGo.wpPublicKeySerialize_bytes,
-      ``Perennial.ShrincsGo.wpSign_parsed] do
+      ``Perennial.ShrincsGo.wpSign_parsed,
+      ``Perennial.ShrincsGo.wpGenerateSignVerify] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do
