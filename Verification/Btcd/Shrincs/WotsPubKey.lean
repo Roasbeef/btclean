@@ -16,6 +16,9 @@ import Shrincs.GoSemantics
   `SliceToNodeContract` here (converting a 16-element byte slice to `node`
   returns the array of its bytes and leaves the slice as it was, Go's rule
   when the lengths match) and `SliceU32Semantics` from `GoSemantics.lean`.
+  Both are consistent with `go.Semantics`: `SemanticsConsistent.lean` proves
+  `SliceToNodeContract` from Go's conversion step in a model of
+  `go.Semantics` built from any other, where `SliceU32Semantics` also holds.
 
   Checked claims:
   - `wpWotsTWCompress`, `wpWotsCCompress`: compressing the tips is the

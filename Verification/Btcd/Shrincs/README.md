@@ -36,7 +36,12 @@ theorems below also take the Script proofs' SHA-256 hypotheses
 [the Script crypto README](../Txscript/Crypto/README.md)) and
 `UnmarshalContract`, a contract on `(*sha256.Digest).UnmarshalBinary`,
 which [Sha256Marshal.lean](Sha256Marshal.lean) proves for the concrete
-relation `marshaledSha256` under `Sha256MarshalCode`.
+relation `marshaledSha256` under `Sha256MarshalCode`. From the WOTS public
+keys on, the theorems also take up to three hypotheses about Go steps the
+pinned Perennial semantics leaves open (`SliceU32Semantics`,
+`SliceToNodeContract`, `ArrayEqSemantics`); they do not follow from
+`go.Semantics` but are consistent with it, as [Consistency of the semantics
+hypotheses](#consistency-of-the-semantics-hypotheses) states exactly.
 
 [Audit.lean](Audit.lean) checks that every theorem below depends only on
 `propext`, `Classical.choice` and `Quot.sound`.
@@ -216,8 +221,9 @@ these triples take them as hypotheses (see
 
 Both are Go's documented behavior. `SliceU32Semantics` is stated for unnamed
 types only; `SliceToNodeContract` is a triple on a conversion Perennial gives
-no step for. No existing rule was found that steps the same instruction on
-the same arguments, but their consistency with `go.Semantics` is not proved.
+no step for. Neither follows from `go.Semantics`, but both are consistent
+with it; see [Consistency of the semantics
+hypotheses](#consistency-of-the-semantics-hypotheses).
 
 Checked claims:
 - `wpWotsTWCompress`, `wpWotsCCompress`: compressing the tips is `T_sl` and
@@ -376,9 +382,8 @@ also states a third semantics hypothesis:
   Perennial's array semantics has a `CheckComparable` step for arrays but no
   `GoEquals` step, so the final comparison of a recovered root with the
   public key's cannot be evaluated without it. Like the two above, it is
-  Go's documented behavior and is stated for an unnamed type only; no
-  overlapping rule was found, but its consistency with `go.Semantics` is not
-  proved.
+  Go's documented behavior, is stated for an unnamed type only, and is
+  consistent with `go.Semantics` in the sense of the next section.
 
 [VerifyStateless.lean](VerifyStateless.lean): `verifyStateless` checks for
 5776 bytes, splits off `R`, the FORS part and the hypertree part, derives
@@ -431,6 +436,63 @@ statement, not a restriction on the inputs' values.
 Why it matters: the Go verifier that btcd would run accepts exactly the
 signatures the Lean spec accepts, under the stated code and semantics
 hypotheses, with no restriction on the signature, message or context bytes.
+
+## Consistency of the semantics hypotheses
+
+Perennial states `go.Semantics` over an abstract step relation, a field of
+the Go local context, and ships no instance of it. So the three semantics
+hypotheses cannot be derived from it, and the strongest available statement
+is relative consistency: from any model of `go.Semantics`, a model of
+`go.Semantics` and the three hypotheses can be built.
+
+[SemanticsModel.lean](SemanticsModel.lean) builds that model. `extend L conv`
+keeps `L`'s type functions and adds four kinds of step: slicing a type whose
+underlying type is `[]elem` or `[n]elem` with `uint32` bounds, `==` at a type
+whose underlying type is `[16]byte`, and converting a slice from a type whose
+underlying type is `[]byte` to one whose underlying type is `[16]byte`, which
+steps to `conv s`. Everywhere else the step relation is `L`'s. Every field of
+`go.Semantics` is carried over from `L`: a rule at a point with no added step
+by the agreement of the two step relations there, and the three rules that
+lift a named type's step from its underlying type by hand. The procedure that
+carries the fields over emits a proof term that the kernel checks, and fails
+the build on any field it cannot carry, so a new Perennial rule that reaches
+an added step is caught.
+
+[SemanticsConsistent.lean](SemanticsConsistent.lean) uses it with `conv :=
+nodeOfSlice`, Go's conversion (a panic below 16 elements, otherwise a load of
+the `[16]byte` at the slice's base pointer). In it,
+`SliceToNodeContract` is proved as a triple from that step instead of being
+assumed. [SemanticsGuard.lean](SemanticsGuard.lean) pins each hypothesis to
+its present statement and checks that the model supplies every argument of
+`wpVerify_of` except `RecordApprovedSpec`, so widening a hypothesis breaks the
+build.
+
+Checked claims:
+- `semanticsExtend`: if `L` satisfies `go.Semantics` and its underlying-type
+  function is idempotent, `extend L conv` satisfies `go.Semantics`.
+- `addedStep_det`, `isGoStepPureDet_of_addedStep`: the added steps are
+  deterministic, and each is a deterministic pure step of the extended
+  context.
+- `semanticsHypotheses_consistent`: replacing only the local context of a
+  ghost state that satisfies `go.Semantics` (with an idempotent
+  underlying-type function) and the four code assumptions gives one where
+  the step relation is unchanged outside the added steps, the code
+  assumptions still hold, and `SliceU32Semantics`, `SliceToNodeContract` and
+  `ArrayEqSemantics` hold.
+- `sliceToNodeContract_of_step`: `SliceToNodeContract` holds in any context
+  whose conversion from `[]byte` to `node` steps to `nodeOfSlice`.
+
+What this does not cover: it assumes a model of `go.Semantics`, which
+Perennial does not provide, and an idempotent underlying-type function, which
+Go's is. It says nothing about `RecordApprovedSpec`, the remaining non-code
+hypothesis of `wpVerify_of`: that is a triple about the body of
+`fips140.RecordApproved`, and a triple is not carried between contexts by the
+field-by-field transport.
+
+Why it matters: a contradictory hypothesis would make `wpVerify_of` vacuous.
+This shows that its three semantics hypotheses, together with the code
+assumptions, hold in a model of Perennial's semantics whenever any model
+exists.
 
 ## Not proved yet
 

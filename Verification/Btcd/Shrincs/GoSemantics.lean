@@ -20,9 +20,11 @@ import Shrincs.Code
 
   Both are Go's documented behavior. `SliceU32Semantics` is stated only for
   the unnamed shapes `[]elem` and `[n]elem`, whose underlying type is the
-  shape itself, so Perennial's lifts onto them reproduce the same step. No
-  existing rule was found that steps the same instruction on the same
-  arguments, but consistency with `go.Semantics` is not proved.
+  shape itself, so Perennial's lifts onto them reproduce the same step. It
+  does not follow from `go.Semantics`, but it is consistent with it:
+  `semanticsHypotheses_consistent` (in `SemanticsConsistent.lean`) shows it
+  holds in a model of `go.Semantics` built from any other, and
+  `SemanticsGuard.lean` pins its statement.
 -/
 
 namespace Perennial
