@@ -7,6 +7,8 @@ import Blockchain.FlagWord
 import Blockchain.Activation
 import Blockchain.Validator
 import Blockchain.ValidatorTx
+import Blockchain.FlagWordCore
+import Blockchain.BlockScripts
 import Lean
 
 /-!
@@ -102,6 +104,38 @@ run_cmd do
       ``Perennial.BlockchainCheck.hashCacheEntry_of_built,
       ``Perennial.BlockchainCheck.ownHashCache_of_entry,
       ``Perennial.BlockchainCheck.txValidator_typed_pointsto] do
+    let axioms ← liftCoreM (collectAxioms name)
+    let extra := axioms.filter fun ax =>
+      !allowed.contains ax && !(ax.toString.splitOn "_native.bv_decide.ax").length > 1
+    unless extra.isEmpty do
+      throwError "{name} uses unexpected axioms {extra}"
+
+-- The block-level link to the rule `BlockConnects` (`FlagWordCore.lean`,
+-- `BlockScripts.lean`), audited in its own block.
+open Lean Elab Command in
+run_cmd do
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for name in [
+      ``Perennial.BlockchainCheck.flagsOf_blockFlagWord_eq_addBuried_iff,
+      ``Perennial.BlockchainCheck.flagsOf_blockFlagWord_eq_blockScriptFlags_iff,
+      ``Perennial.BlockchainCheck.flagsOf_blockFlagWord_eq_heightFlags_iff,
+      ``Perennial.BlockchainCheck.flagsOf_blockFlagWord_ne_heightFlags_of_taproot,
+      ``Perennial.BlockchainCheck.flagsOf_blockFlagWord_ne_heightFlags_of_segwit,
+      ``Perennial.BlockchainCheck.mainnet_flagsOf_blockFlagWord_of_segwit_le,
+      ``Perennial.BlockchainCheck.mainnet_flagsOf_blockFlagWord_bip16Exception,
+      ``Perennial.BlockchainCheck.mainnet_flagsOf_blockFlagWord_taprootException,
+      ``Perennial.BlockchainCheck.itemIndices_eq_itemInputs,
+      ``Perennial.BlockchainCheck.itemIndices_eq_nil_of_coinbase,
+      ``Perennial.BlockchainCheck.blockItemPositions_map_fst,
+      ``Perennial.BlockchainCheck.mem_blockItemPositions,
+      ``Perennial.BlockchainCheck.forall_blockItemPositions_iff,
+      ``Perennial.BlockchainCheck.forall_blockItems_iff_zip,
+      ``Perennial.BlockchainCheck.blockItemCtx_persistent,
+      ``Perennial.BlockchainCheck.wpValidateInput_itemCtx,
+      ``Perennial.BlockchainCheck.wpValidateBlockItemsConcurrent,
+      ``Perennial.BlockchainCheck.forall_blockItems_iff_scripts,
+      ``Perennial.BlockchainCheck.wpBlockScripts,
+      ``Perennial.BlockchainCheck.wpBlockScripts_mainnet] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax =>
       !allowed.contains ax && !(ax.toString.splitOn "_native.bv_decide.ax").length > 1
