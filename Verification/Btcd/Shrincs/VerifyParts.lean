@@ -14,7 +14,8 @@ import Shrincs.Code
   hypothesis is stated for the unnamed type `[16]byte` only. It does not
   follow from `go.Semantics`, but it is consistent with it:
   `semanticsHypotheses_consistent` (in `SemanticsConsistent.lean`) shows it
-  holds in a model of `go.Semantics` built from any other, and
+  holds in a model of `go.Semantics` built from any model of `go.Semantics`
+  and the code assumptions with an idempotent underlying-type function, and
   `SemanticsGuard.lean` pins its statement.
 
   Checked claims:

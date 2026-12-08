@@ -442,8 +442,9 @@ hypotheses, with no restriction on the signature, message or context bytes.
 Perennial states `go.Semantics` over an abstract step relation, a field of
 the Go local context, and ships no instance of it. So the three semantics
 hypotheses cannot be derived from it, and the strongest available statement
-is relative consistency: from any model of `go.Semantics`, a model of
-`go.Semantics` and the three hypotheses can be built.
+is relative consistency: from any model of `go.Semantics` and the code
+assumptions with an idempotent underlying-type function, a model of
+`go.Semantics`, the code assumptions and the three hypotheses can be built.
 
 [SemanticsModel.lean](SemanticsModel.lean) builds that model. `extend L conv`
 keeps `L`'s type functions and adds four kinds of step: slicing a type whose
@@ -487,12 +488,16 @@ Perennial does not provide, and an idempotent underlying-type function, which
 Go's is. It says nothing about `RecordApprovedSpec`, the remaining non-code
 hypothesis of `wpVerify_of`: that is a triple about the body of
 `fips140.RecordApproved`, and a triple is not carried between contexts by the
-field-by-field transport.
+field-by-field transport. The result and the guard cover the hypotheses of
+`wpVerify_of` only: code bundles and package facts that other proofs add
+(for example `HmacCode`, `PrfMsgCode` or `GodebugFips140NotOnly`) are outside
+it until they are added to `semanticsHypotheses_consistent` and the guard.
 
 Why it matters: a contradictory hypothesis would make `wpVerify_of` vacuous.
 This shows that its three semantics hypotheses, together with the code
-assumptions, hold in a model of Perennial's semantics whenever any model
-exists.
+assumptions, hold in a model of Perennial's semantics whenever there is a
+model of `go.Semantics` and the code assumptions with an idempotent
+underlying-type function.
 
 ## Not proved yet
 

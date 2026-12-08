@@ -232,7 +232,8 @@ SHA-256 and SHA-256 marshalling code assumptions hold. Replace `L` by
 - `SliceU32Semantics`, `SliceToNodeContract` and `ArrayEqSemantics` hold.
 
 So every hypothesis of `wpVerify_of` other than `RecordApprovedSpec` holds
-together in a model of `go.Semantics` built from any other model. The
+together in a model of `go.Semantics` built from any model of `go.Semantics`
+and the code assumptions with an idempotent underlying-type function. The
 theorem says nothing about `RecordApprovedSpec`, a triple for a function
 body this transport does not reach, and nothing about whether a model of
 `go.Semantics` exists: Perennial provides none. -/

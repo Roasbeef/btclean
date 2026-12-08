@@ -23,7 +23,8 @@ import Shrincs.Code
   shape itself, so Perennial's lifts onto them reproduce the same step. It
   does not follow from `go.Semantics`, but it is consistent with it:
   `semanticsHypotheses_consistent` (in `SemanticsConsistent.lean`) shows it
-  holds in a model of `go.Semantics` built from any other, and
+  holds in a model of `go.Semantics` built from any model of `go.Semantics`
+  and the code assumptions with an idempotent underlying-type function, and
   `SemanticsGuard.lean` pins its statement.
 -/
 
