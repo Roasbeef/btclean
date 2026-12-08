@@ -15,6 +15,10 @@ import Shrincs.VerifyParts
 import Shrincs.VerifyStateless
 import Shrincs.VerifyStateful
 import Shrincs.Verify
+import Shrincs.LeafSelect
+import Shrincs.WotsKeygen
+import Shrincs.TreeKeygen
+import Shrincs.GenerateKey
 import Lean
 
 /-!
@@ -162,7 +166,21 @@ run_cmd do
       ``Perennial.ShrincsGo.wpVerifyStateful,
       ``Perennial.ShrincsGo.shrincsVerify_publicKeyOf,
       ``Perennial.ShrincsGo.wpVerify,
-      ``Perennial.ShrincsGo.wpVerify_of] do
+      ``Perennial.ShrincsGo.wpVerify_of,
+      ``Perennial.ShrincsGo.leafSelect_go,
+      ``Perennial.ShrincsGo.shrincsSfLeafSelect_lt,
+      ``Perennial.ShrincsGo.wpBalanced,
+      ``Perennial.ShrincsGo.wpMaxStateCounter,
+      ``Perennial.ShrincsGo.wpLeafSelect,
+      ``Perennial.ShrincsGo.wpWotsTWPubKey,
+      ``Perennial.ShrincsGo.wpWotsCPubKey,
+      ``Perennial.ShrincsGo.wpXmssNode,
+      ``Perennial.ShrincsGo.wpFxmssNode,
+      ``Perennial.ShrincsGo.wpValidate,
+      ``Perennial.ShrincsGo.shrincsKeygen_invalid,
+      ``Perennial.ShrincsGo.shrincsKeygen_valid,
+      ``Perennial.ShrincsGo.wpGenerateKey,
+      ``Perennial.ShrincsGo.wpGenerateKey_of] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

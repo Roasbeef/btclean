@@ -432,6 +432,74 @@ Why it matters: the Go verifier that btcd would run accepts exactly the
 signatures the Lean spec accepts, under the stated code and semantics
 hypotheses, with no restriction on the signature, message or context bytes.
 
+## `leafSelect`
+
+[LeafSelect.lean](LeafSelect.lean): `s.leafSelect(ctr)` picks the stateful
+leaf `(index, height)` that a `uint64` state counter signs with, or reports
+that the counter is past the tree's last leaf. It reads `s.balanced()` and
+`s.MaxStateCounter()`.
+
+Checked claims:
+- `wpLeafSelect`: `s.leafSelect(ctr)` returns
+  `shrincsSfLeafSelect (shape ‖ depth) (some ctr)`, as the index, the height
+  and whether the spec selects a leaf, for every `uint64` counter and every
+  shape of 0 or 1.
+- `leafSelect_go`: the spec's selection unfolded into the order Go computes
+  it.
+- `shrincsSfLeafSelect_lt`: a selected leaf's index fits in `uint64` and its
+  height in `uint8`, so Go's result words hold it exactly.
+- `wpBalanced`, `wpMaxStateCounter`: the two helpers `leafSelect` calls.
+
+The shape must be 0 or 1. Go's `balanced()` treats every shape other than 1
+as unbalanced, while the spec selects no leaf for an unknown shape; a
+structure that passed `validate` has shape 0 or 1.
+
+Why it matters: the stateful signer's choice of leaf is the spec's, so a
+counter never maps to a leaf the spec would not sign with.
+
+## Key generation
+
+[WotsKeygen.lean](WotsKeygen.lean): `wotsTWPubKey` and `wotsCPubKey` derive
+each chain's secret start with `prf`, run the chain through all 15 steps and
+compress the tips. [TreeKeygen.lean](TreeKeygen.lean): `xmssNode` and
+`fxmssNode` build tree nodes from those leaves by recursion.
+[GenerateKey.lean](GenerateKey.lean): `GenerateKey(seed, s)` validates its
+inputs, copies the seed's three 16-byte windows into the key and computes
+the two roots.
+
+Checked claims:
+- `wpWotsTWPubKey`: the result is `wotsTwPubkeyGen sk pkSeed layer tree
+  keypair`.
+- `wpWotsCPubKey`: the result is `wotsCPubkeyGen sk pkSeed height index
+  (shape = 1) depth`.
+- `wpXmssNode`: the result is `xmssNode sk index height pkSeed layer tree`
+  when the subtree's leaf indices fit in `uint32`.
+- `wpFxmssNode`: the result is `fxmssNode sk index height pkSeed (shape = 1)
+  depth` for a node in `FxmssNodeInRange` and a balanced depth of at most
+  64, so the doubled `uint64` index never wraps.
+- `wpValidate`: `s.validate()` returns nil exactly for shape 0, or shape 1
+  with depth at most 64.
+- `wpGenerateKey`: for a 48-byte seed, `GenerateKey` returns the
+  `ErrInvalidStructure` value exactly when `shrincsKeygen seed (shape ‖
+  depth)` fails, and otherwise a fresh private key holding the spec's secret
+  and public key (`privateKeyOf seckey pubkey s`); for any other seed length
+  it returns the `ErrInvalidSeedSize` value.
+- `wpGenerateKey_of`: the same with `UnmarshalContract` discharged; it rests
+  on `ShrincsCode`, `Sha256MarshalCode`, the Script proofs' SHA-256
+  hypotheses and `SliceU32Semantics`.
+- `shrincsKeygen_invalid`, `shrincsKeygen_valid`: the spec's two outcomes,
+  unfolded.
+
+The spec takes a seed of any length and slices it; Go rejects a seed that
+is not 48 bytes, so that case is stated as Go's behavior, not as an
+equality. The package initializer that sets the error globals is not
+translated, so their values are parameters, and the structure error must be
+non-nil, as `errors.New` guarantees.
+
+Why it matters: a key btcd generates is the key the spec generates from the
+same seed and structure, so the verifier proofs above apply to it.
+
 ## Not proved yet
 
-Signing and key generation have no triples.
+Signing has no triples: the message randomizers `prfMsgSL` and `prfMsgSF`
+use `crypto/hmac`, which the snapshot does not translate.
