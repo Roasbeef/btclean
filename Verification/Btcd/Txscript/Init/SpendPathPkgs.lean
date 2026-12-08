@@ -12,32 +12,34 @@ import Txscript.Init.ScriptPkgs
     (`wpSpendPathInit`). This includes `scriptcrypto.groupOrder` and
     chainhash's `TagBIP0340Challenge` and `TagTapTweak`, which
     `spendPathInit` allocates and initialises.
-  * `ExtraPkgState GF`: the package variables the spend path reads that
-    `spendPathInit` does not allocate: `crypto/fips140`'s `enabled`
-    (`Fips140EnabledInit`), `scriptcrypto.errSchnorrSTooBig`
-    (`ErrSTooBigState`), and the `sync.Once` of the byte-point table
-    (`TxscriptSecp.bytePointsState`).
+  * `ExtraPkgState GF`: the rest of the package state the spend path
+    reads: `crypto/fips140`'s `enabled` (`Fips140EnabledInit`),
+    `scriptcrypto.errSchnorrSTooBig` (`ErrSTooBigState`), and the
+    `sync.Once` of the byte-point table (`TxscriptSecp.bytePointsState`).
 
   The composition theorems (`spendPathInit_newEngine_execute_any_scriptCheck`,
   `spendPathInit_validateInput`) run `enabled`'s initialiser and
   `spendPathInit()` before the spend path and start from `ExtraPkgInit GF`
-  and the caller facts. `ExtraPkgInit` owns exactly these globals:
-  `scriptcrypto.errSchnorrSTooBig` (read-only, some value),
-  `secp256k1/v4.s256BytePointsOnce` (the zero `sync.Once`) and
-  `secp256k1/v4.s256BytePointsData` (any value), besides Perennial's
-  `isPkgInit` of `sync`. None is allocated by the composed program: the
+  and the caller facts. `ExtraPkgInit` is Perennial's `isPkgInit` of `sync`,
+  a ghost fact that owns no package variable. `enabled`'s initialiser
+  establishes `Fips140EnabledInit`, and `wpSpendPathInit` establishes
+  `SpendPathGlobals`, `errSchnorrSTooBig` holding `errSTooBigVal` (so
+  `ErrSTooBigState`) and the zero-valued `s256BytePointsOnce` and
+  `s256BytePointsData`, from which, with `isPkgInit` of `sync`,
+  `TxscriptSecp.bytePointsOnce_init` gives `bytePointsState`.
+
+  The precondition must not own a variable the composed program allocates,
+  or the program's triple from it has only `False` as postcondition. The
   `GlobalAlloc`s of `crypto.fips140.enabled.init` and of `spendPathInit`
   (`wpWireAlloc`, `wpChainhashAlloc`, `wpScriptcryptoAlloc`,
-  `wpTxscriptAlloc`, `wpRipemdAlloc`, `wpSha256Alloc` and the allocation of
-  `binary.LittleEndian`) target `crypto/fips140.enabled`, wire's
-  `littleEndian`, chainhash's seven tags and `precomputedTags`,
-  `scriptcrypto.groupOrder`, `halfOrder` and the two tweak errors,
-  txscript's eight variables, the four RIPEMD-160 tables, `_K` and
-  `binary.LittleEndian`. So the precondition is disjoint from everything
-  the program allocates. `errSchnorrSTooBig` and the two `sync.Once`
-  variables belong to packages (`secp256k1/v4/schnorr`, `secp256k1/v4`)
-  whose initialisers are not translated; they stay preconditions, which the
-  Go runtime's initialisation of those packages provides.
+  `wpTxscriptAlloc`, `wpRipemdAlloc`, `wpSha256Alloc`, `wpSecpAlloc`,
+  `wpSchnorrAlloc` and the allocation of `binary.LittleEndian`) target
+  `crypto/fips140.enabled`, wire's `littleEndian`, chainhash's seven tags
+  and `precomputedTags`, `scriptcrypto.groupOrder`, `halfOrder`, the two
+  tweak errors and `errSchnorrSTooBig`, txscript's eight variables, the four
+  RIPEMD-160 tables, `_K`, secp256k1/v4's `s256BytePointsData` and
+  `s256BytePointsOnce`, and `binary.LittleEndian`. `ExtraPkgInit` owns none
+  of them.
 
   From the two parts the module derives the package fact `scriptPkgs` the
   triples below the top level take (`scriptPkgs_of`), and the pure facts
@@ -87,31 +89,22 @@ instance errSTooBigState_persistent : Persistent (ErrSTooBigState GF) := by
   unfold ErrSTooBigState; infer_instance
 
 variable (GF) in
-/-- **The package variables the spend path reads that `spendPathInit` does not allocate**,
-read-only: `crypto/fips140`'s `enabled` (`Fips140EnabledInit`), `scriptcrypto.errSchnorrSTooBig`
+/-- **The package state the spend path reads beside `SpendPathGlobals`**, read-only:
+`crypto/fips140`'s `enabled` (`Fips140EnabledInit`), `scriptcrypto.errSchnorrSTooBig`
 (`ErrSTooBigState`) and the byte-point table's `sync.Once` (`TxscriptSecp.bytePointsState`). -/
 noncomputable def ExtraPkgState : IProp GF :=
   iprop(TxscriptHash.Fips140EnabledInit (GF := GF) ∗ ErrSTooBigState GF ∗
     TxscriptSecp.bytePointsState GF)
 
 variable (GF) in
-/-- What the byte-point table's `sync.Once` needs before its first use, with the code
-assumptions it mentions bound: Perennial's `isPkgInit` of `sync`, the zero-valued
-`s256BytePointsOnce`, and ownership of `s256BytePointsData` at any value
-(`TxscriptSecp.bytePointsOnce_init`). -/
-noncomputable def BytePointsInit : IProp GF :=
-  iprop(∃ (_ : sync.Assumptions) (_ : secp256k1.v4.FieldVal.TypeAssumptions)
-    (_ : secp256k1.v4.ModNScalar.TypeAssumptions) (_ : secp256k1.v4.JacobianPoint.TypeAssumptions)
-    (_ : secp256k1.v4.PublicKey.TypeAssumptions) (_ : secp256k1.v4.bytePointTable.TypeAssumptions),
-    isPkgInit (PROP := IProp GF) pkg_id.sync ∗
-      globalAddr secp256k1.v4.s256BytePointsOnce ↦ (zero_val sync.Once) ∗
-      TxscriptSecp.BytePointsUnset GF)
-
-variable (GF) in
-/-- **The precondition of the composition theorems**: `ErrSTooBigState` and `BytePointsInit`,
-the package state the composed program reads and does not allocate (module header). -/
+/-- **The precondition of the composition theorems**: Perennial's `isPkgInit` of `sync`, the
+precondition of its `sync.Once` specification. It owns no package variable (module header). -/
 noncomputable def ExtraPkgInit : IProp GF :=
-  iprop(ErrSTooBigState GF ∗ BytePointsInit GF)
+  iprop(isPkgInit (PROP := IProp GF) pkg_id.sync)
+
+/-- `ExtraPkgInit` is persistent. -/
+instance instPersistentExtraPkgInit : Persistent (ExtraPkgInit GF) := by
+  unfold ExtraPkgInit; infer_instance
 
 /-- `ExtraPkgState` is persistent. -/
 instance extraPkgState_persistent : Persistent (ExtraPkgState GF) := by

@@ -5,6 +5,7 @@ import Txscript.Init.OpcodeInit
 import Perennial.Proof.errors.Base
 import Txscript.Crypto.Hash.Ripemd160Base
 import Txscript.Init.HashInit
+import Txscript.Init.SecpInit
 
 /-!
   # The spend path's package initialisation
@@ -25,16 +26,22 @@ import Txscript.Init.HashInit
   `generate_sha256.py` does the same for Go's
   `crypto/internal/fips140/sha256`: `spendPathAlloc` and
   `spendPathVarsInit` allocate and store the round-constant table `_K`
-  (`HashInit.lean`).
+  (`HashInit.lean`). `generate_secp.py` writes scriptcrypto's
+  `spendPathSchnorrInit`, the store of `errSchnorrSTooBig`, and the
+  allocations of that variable (`spendPathSchnorrAlloc`) and of
+  secp256k1/v4's `s256BytePointsData` and `s256BytePointsOnce`
+  (`spendPathAlloc`), which Go leaves zero-valued (`SecpInit.lean`).
 
   `spendPathInit` runs the allocation of `binary.LittleEndian` (that one
-  step of Perennial's `encoding/binary` initialiser), the six
-  `spendPathAlloc`s and the seven store functions, SHA-256's first and
+  step of Perennial's `encoding/binary` initialiser), the eight
+  allocation functions and the eight store functions, SHA-256's first and
   chainhash's second, the order of Go's package initialisation (chainhash
   imports `crypto/sha256`; txscript imports chainhash). `wpSpendPathInit`
   proves that it establishes `SpendPathGlobals`, the read-only values of
   the variables, which the top-level theorems take in their preconditions
-  (`spendPathInit_newEngine_execute_any_scriptCheck` composes the two). Chainhash's store runs
+  (`spendPathInit_newEngine_execute_any_scriptCheck` composes the two),
+  together with `errSchnorrSTooBig` holding `errSTooBigVal` and the
+  zero-valued byte-point variables. Chainhash's store runs
   `sha256.Sum256` seven times, so `wpSpendPathInit` takes the hypotheses
   of the SHA-256 proofs (`Sha256Code`, `GenericSha256Executed`,
   `RecordApprovedSpec`). What remains trusted is that the Go runtime runs
@@ -58,7 +65,9 @@ import Txscript.Init.HashInit
     `wpTxscriptAlloc`, `wpRipemdAlloc`: the generated allocations give
     zero-valued variables.
   * `tag_bytes`, `tag_bytes_secp`: the tag strings are the Lean tags.
-  * `wpSpendPathInit`: `spendPathInit()` establishes `SpendPathGlobals`.
+  * `wpSpendPathInit`: `spendPathInit()` establishes `SpendPathGlobals`,
+    `errSchnorrSTooBig` holding `errSTooBigVal` read-only, and the zero
+    `s256BytePointsOnce` and nil `s256BytePointsData`.
   * `SpendPathGlobals.sig`, `.tap`, `.pure`, `.opcodeTable`,
     `.witness`, `.ripemd`, `.sha256K`, `.precomputedTags`, `.secp`: the globals give
     `ownSigGlobals` and `ownTapGlobals`, the two tweak errors at different
@@ -85,10 +94,11 @@ namespace TxscriptInit
 /-- The spend path's package initialisation: the allocation of
 `binary.LittleEndian` (Perennial's `encoding/binary` `initialize'`, that one
 step), the generated `spendPathAlloc` of wire, chainhash, scriptcrypto,
-txscript, ripemd160 and SHA-256, then the generated stores of SHA-256's `_K`,
-of chainhash's tags and tag cache, of scriptcrypto's and txscript's
-variables, of the OP_SUCCESS table, of the RIPEMD-160 tables and of the
-opcode table. -/
+txscript, ripemd160, SHA-256 and secp256k1/v4 and scriptcrypto's
+`spendPathSchnorrAlloc`, then the generated stores of SHA-256's `_K`, of
+chainhash's tags and tag cache, of scriptcrypto's variables and
+`errSchnorrSTooBig`, of txscript's variables, of the OP_SUCCESS table, of the
+RIPEMD-160 tables and of the opcode table. -/
 noncomputable def spendPathInit [GooseExts] [GoLocalContext] [GoGlobalContext] [go.Semantics] :
     val :=
   LamV BAnon
@@ -100,13 +110,16 @@ noncomputable def spendPathInit [GooseExts] [GoLocalContext] [GoGlobalContext] [
     (Seq (App (Val txscript.v2.spendPathAlloc) (Val #()))
     (Seq (App (Val golang_org.x.crypto.ripemd160.spendPathAlloc) (Val #()))
     (Seq (App (Val crypto.internal.fips140.sha256.spendPathAlloc) (Val #()))
+    (Seq (App (Val github_com.decred.dcrd.dcrec.secp256k1.v4.spendPathAlloc) (Val #()))
+    (Seq (App (Val scriptcrypto.spendPathSchnorrAlloc) (Val #()))
     (Seq (App (Val #(functions crypto.internal.fips140.sha256.spendPathVarsInit [])) (Val #()))
     (Seq (App (Val #(functions chainhash.v2.spendPathVarsInit [])) (Val #()))
     (Seq (App (Val #(functions scriptcrypto.spendPathVarsInit [])) (Val #()))
+    (Seq (App (Val #(functions scriptcrypto.spendPathSchnorrInit [])) (Val #()))
     (Seq (App (Val #(functions txscript.v2.spendPathVarsInit [])) (Val #()))
     (Seq (App (Val #(functions txscript.v2.spendPathSuccessInit [])) (Val #()))
     (Seq (App (Val #(functions golang_org.x.crypto.ripemd160.spendPathVarsInit [])) (Val #()))
-      (App (Val #(functions txscript.v2.spendPathOpcodeInit [])) (Val #())))))))))))))))
+      (App (Val #(functions txscript.v2.spendPathOpcodeInit [])) (Val #()))))))))))))))))))
 
 /-- An `errors.New` value at the pointer `p`. -/
 noncomputable abbrev errOf [GooseExts] [GoGlobalContext] (p : Loc) : GoInterface :=
@@ -457,18 +470,28 @@ theorem tag_bytes_secp :
 Given the hypotheses of the SHA-256 proofs (the code assumptions, that the
 generic SHA-256 is the one executed, and the FIPS service indicator's
 specification), started from nothing, `spendPathInit()` returns with
-`SpendPathGlobals` for the pointers and slices it allocated. -/
+`SpendPathGlobals` for the pointers and slices it allocated, with
+`errSchnorrSTooBig` holding `errSTooBigVal` read-only, `s256BytePointsOnce`
+holding the zero `sync.Once` and `s256BytePointsData` the nil pointer. -/
 theorem wpSpendPathInit [encoding.binary.littleEndian.TypeAssumptions]
     [FuncUnfold txscript.v2.spendPathOpcodeInit [] txscript.v2.spendPathOpcodeInit.impl]
     [FuncUnfold crypto.internal.fips140.sha256.spendPathVarsInit []
       crypto.internal.fips140.sha256.spendPathVarsInit.impl]
     [FuncUnfold chainhash.v2.spendPathVarsInit [] chainhash.v2.spendPathVarsInit.impl]
-    [chainhash.v2.Hash.TypeAssumptions]
+    [FuncUnfold scriptcrypto.spendPathSchnorrInit [] scriptcrypto.spendPathSchnorrInit.impl]
+    [chainhash.v2.Hash.TypeAssumptions] [sync.Assumptions]
+    [github_com.decred.dcrd.dcrec.secp256k1.v4.schnorr.Error.TypeAssumptions]
+    [github_com.decred.dcrd.dcrec.secp256k1.v4.schnorr.ErrorKind.TypeAssumptions]
     (K : TxscriptHash.S256Go.Sha256Code) (E : TxscriptHash.S256Go.GenericSha256Executed)
     (hR : TxscriptHash.S256Go.RecordApprovedSpec (GF := GF) (hG := hG)) :
     {{ (True : IProp GF) }}
       (App (Val spendPathInit) (Val #()))
-    {{ (S : SpendPathState), RET #(); SpendPathGlobals GF S }} := by
+    {{ (S : SpendPathState), RET #(); SpendPathGlobals GF S ∗
+        globalAddr scriptcrypto.errSchnorrSTooBig ↦□ errSTooBigVal ∗
+        globalAddr github_com.decred.dcrd.dcrec.secp256k1.v4.s256BytePointsOnce ↦
+          (zero_val sync.Once) ∗
+        globalAddr github_com.decred.dcrd.dcrec.secp256k1.v4.s256BytePointsData ↦
+          (zero_val Loc) }} := by
   wp_start
   iapply wp_fupd
   wp_apply (wp_GlobalAlloc (V := encoding.binary.littleEndian) _ _) as Hble
@@ -478,6 +501,8 @@ theorem wpSpendPathInit [encoding.binary.littleEndian.TypeAssumptions]
   wp_apply wpTxscriptAlloc as ⟨Ha, Hr, Hsu, Hho, H1, H2, H3, H4⟩
   wp_apply wpRipemdAlloc as ⟨Rn, Rr, Rn', Rr'⟩
   wp_apply wpSha256Alloc as HK
+  wp_apply wpSecpAlloc as ⟨Hbd, Hbo⟩
+  wp_apply wpSchnorrAlloc as Hes
   wp_apply wpSha256VarsInit $$ [HK] as HK
   · iexact HK
   ipersist HK
@@ -490,6 +515,8 @@ theorem wpSpendPathInit [encoding.binary.littleEndian.TypeAssumptions]
     iexact HK'
   wp_apply wpScriptcryptoVarsInit $$ [Hg Hh Ht Hi] as %p₅ %p₆ ⟨Hg, Hh, Ht, Hi, #Hm5, #Hm6⟩
   · iframe
+  wp_apply wpSchnorrVarsInit $$ [Hes] as Hes
+  · iexact Hes
   wp_apply wpTxscriptVarsInit $$ [Hho H1 H2 H3 H4]
     as %p₁ %p₂ %p₃ %p₄ ⟨Hho, H1, H2, H3, H4, -, -, -, -⟩
   · iframe
@@ -524,10 +551,12 @@ theorem wpSpendPathInit [encoding.binary.littleEndian.TypeAssumptions]
   ipersist Hpt
   ipersist HC
   ipersist HT
+  ipersist Hes
   imod ownMap_persist $$ Hm with #Hm
   imodintro
   ispecialize HΦ $$ %(SpendPathState.mk p₁ p₂ p₃ p₄ p₅ p₆ sS sL sB sC sT)
   iapply HΦ
+  iframe Hes Hbo Hbd
   unfold SpendPathGlobals TxscriptTokenizer.isSuccessTable
   obtain ⟨e1, e2, e3⟩ := tag_bytes
   obtain ⟨e4, e5⟩ := tag_bytes_secp
