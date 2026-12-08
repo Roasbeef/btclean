@@ -535,7 +535,110 @@ Checked claims:
 Why it matters: the signers derive their randomizers with these two
 functions, so a signing proof starts from these triples.
 
+## Signing: WOTS, the trees and FXMSS
+
+[WotsSign.lean](WotsSign.lean), [TreeSign.lean](TreeSign.lean) and
+[FxmssSign.lean](FxmssSign.lean) prove the signers below `Sign`. Each appends
+its signature to a caller's slice, so each triple states that the slice
+grows by the spec's signature.
+
+Checked claims:
+- `wpWotsTWSign`: `wotsTWSign` appends `wotsTwSign`.
+- `wpWotsCGrind`: the WOTS+C grind returns the spec's counter and digits
+  when `wotsCGrindToConstantSum` succeeds (`wpWotsCGrind_ok`) and reports
+  exhaustion when it fails (`wpWotsCGrind_error`); `wotsCGrind_found` and
+  `wotsCGrind_notFound` unfold the spec's search.
+- `wpWotsCSign`: `wotsCSign` appends `wotsCSign` and returns nil, or returns
+  `(nil, ErrGrindExhausted)` when the spec's grind fails.
+- `wpXmssSign`, `wpHypertreeSign`: the XMSS and hypertree signers append
+  `xmssSign` and `hypertreeSign`.
+- `wpForsNode`, `wpForsSign`: a FORS node is the spec's `forsNode`, and the
+  FORS signer appends `forsSign`.
+- `wpFxmssSign`: the FXMSS signer appends `fxmssSign` for a leaf in
+  `FxmssNodeInRange` and a balanced depth of at most 64, or returns the
+  grind error; `fxmssSibling_inRange` keeps every sibling it computes in
+  range.
+
+Why it matters: these are the pieces both signing paths assemble, so `Sign`
+is proved by composing them.
+
+## Signing: the stateless and stateful paths
+
+[SignStateless.lean](SignStateless.lean) and
+[SignStateful.lean](SignStateful.lean) prove the two private signing paths.
+A private key whose fields hold `skSeed`, `skPRF`, `pkSeed`, `slRoot`,
+`sfRoot` and a structure is written `privateKeyMk`.
+
+Checked claims:
+- `wpSignStateless`: `signStateless(msg, ctx, auxRand)` returns `255 ‖
+  slhDsaSign (sfRoot ‖ msg) ctx skSeed skPRF pkSeed slRoot aux`, where a nil
+  `auxRand` is `none` and a pointer to 16 bytes `a` is `some a`
+  (`auxRep`). It holds for every context length.
+- `wpSignStateful`: `signStateful(msg, ctx, index, height)` returns
+  `statefulSign`, the spec's stateful branch of `shrincsSign` at that leaf,
+  or `(nil, ErrGrindExhausted)` when the WOTS+C grind fails. The leaf must
+  be in `FxmssNodeInRange` and a balanced depth at most 64.
+
+Both rest on `ShrincsCode`, `Sha256MarshalCode`, the SHA-256 hypotheses,
+`SliceU32Semantics`, `PrfMsgCode`, `HmacCode` and `GodebugFips140NotOnly`;
+the stateless path also takes `SliceToNodeContract`.
+
+Why it matters: `Sign` only chooses between these two functions, so its
+result is theirs.
+
+## `Sign`
+
+[Sign.lean](Sign.lean): `sk.Sign(msg, ctx, opts...)` rejects a context over
+255 bytes, applies its options to a `signOptions` value, asks `leafSelect`
+for a leaf when a state counter was given, and calls `signStateful` for a
+selected leaf and `signStateless` otherwise.
+
+An option is a Go closure, so the triple describes each one by a model: a
+function on `(counter, randomness)` that the closure carries out
+(`signOptionFn`). `WithStateCounter(c)` sets the counter to `some c` and
+`WithAuxRand(r)` sets the randomness to `some r`; the options passed to
+`Sign` produce `applyOpts`, their models applied in order from `(none,
+none)`. The spec's `stateCtr` is the Go counter as a natural number, and its
+`optRand` is the auxiliary randomness.
+
+Checked claims:
+- `wpWithStateCounter`, `wpWithAuxRand`: the two option constructors return
+  closures with the models above.
+- `leafSelect_inRange`: a leaf the spec's `shrincsSfLeafSelect` selects for a
+  valid structure is in `FxmssNodeInRange`, so `signStateful`'s triple
+  applies.
+- `shrincsSign_eq`: on a secret key laid out from 16-byte fields and a valid
+  structure, `shrincsSign` is the stateless signature when no leaf is
+  selected and `statefulSign` otherwise.
+- `wpSign`: for a private key `privateKeyMk` with 16-byte fields and a valid
+  structure, `Sign` returns `(nil, ErrContextTooLong)` for a context over
+  255 bytes, and otherwise the spec's `shrincsSign` on the secret key `skSeed
+  ‖ skPRF ‖ pkSeed ‖ slRoot ‖ shape ‖ depth ‖ sfRoot` with the options'
+  counter and randomness: the signature with a nil error, or `(nil,
+  ErrGrindExhausted)` when the spec fails.
+- `wpSign_of`: the same for the key `GenerateKey` returns
+  (`privateKeyOf seckey pubkey st` for a 48-byte seed), stated on the spec's
+  `seckey` itself, with `UnmarshalContract` discharged; `shrincsKeygen_ok`
+  recovers the key's layout from the spec's `shrincsKeygen`.
+- `shrincsVerify_goSign`: if `Sign` returns a signature for such a key and a
+  context of at most 255 bytes, `shrincsVerify` accepts it under the public
+  key the Go key holds, which is what `wpVerify_of` says `Verify` returns.
+
+Go and the spec differ in two places, each stated as Go's behavior. Go
+rejects a context over 255 bytes with `ErrContextTooLong`; the spec has no
+such check and writes the length as one byte. Go's `Sign` does not validate
+the key's structure, so the triple requires a valid one, as `GenerateKey`
+and `ParsePrivateKey` establish; the spec rejects an invalid structure. A
+counter that selects no leaf makes both sign statelessly. The package
+initializer is not translated, so the two error globals are parameters, and
+`ErrGrindExhausted` must be non-nil.
+
+Why it matters: a btcd signature is the spec's signature, and with
+`wpGenerateKey_of` and `wpVerify_of` a signature btcd produces under a key it
+generated is one btcd's verifier accepts.
+
 ## Not proved yet
 
-The signers (`Sign` and the functions below it) have no triples yet; only
-their message randomizers `prfMsgSL` and `prfMsgSF` are proved.
+The serialization functions `ParsePublicKey`, `ParsePrivateKey` and the two
+`Serialize` methods, and the getters `PubKey` and `Structure`, have no
+triples.

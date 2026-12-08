@@ -21,6 +21,12 @@ import Shrincs.TreeKeygen
 import Shrincs.GenerateKey
 import Shrincs.Hmac
 import Shrincs.PrfMsg
+import Shrincs.WotsSign
+import Shrincs.TreeSign
+import Shrincs.FxmssSign
+import Shrincs.SignStateless
+import Shrincs.SignStateful
+import Shrincs.Sign
 import Lean
 
 /-!
@@ -198,7 +204,46 @@ run_cmd do
       ``Perennial.ShrincsGo.fill_set,
       ``Perennial.ShrincsGo.fill_getElem,
       ``Perennial.ShrincsGo.wpPrfMsgSL,
-      ``Perennial.ShrincsGo.wpPrfMsgSF] do
+      ``Perennial.ShrincsGo.wpPrfMsgSF,
+      ``Perennial.ShrincsGo.findSome_range_eq,
+      ``Perennial.ShrincsGo.findSome_range_none,
+      ``Perennial.ShrincsGo.digits_eq,
+      ``Perennial.ShrincsGo.grindStep_eq,
+      ``Perennial.ShrincsGo.wotsCGrind_found,
+      ``Perennial.ShrincsGo.wotsCGrind_notFound,
+      ``Perennial.ShrincsGo.wpAppendNode,
+      ``Perennial.ShrincsGo.wpWotsTWSign,
+      ``Perennial.ShrincsGo.wpWotsCGrind,
+      ``Perennial.ShrincsGo.wpWotsCGrind_ok,
+      ``Perennial.ShrincsGo.wpWotsCGrind_error,
+      ``Perennial.ShrincsGo.wpWotsCSign,
+      ``Perennial.ShrincsGo.sibling_bound,
+      ``Perennial.ShrincsGo.shr_xor1_u32,
+      ``Perennial.ShrincsGo.wpXmssSign,
+      ``Perennial.ShrincsGo.wpHypertreeSign,
+      ``Perennial.ShrincsGo.wpForsNode,
+      ``Perennial.ShrincsGo.wpForsSign,
+      ``Perennial.ShrincsGo.shr_xor1_u64,
+      ``Perennial.ShrincsGo.fxmssSibling_inRange,
+      ``Perennial.ShrincsGo.wpWotsCSign_res,
+      ``Perennial.ShrincsGo.wpFxmssSign,
+      ``Perennial.ShrincsGo.wpFxmssSign_res,
+      ``Perennial.ShrincsGo.auxRep_eq,
+      ``Perennial.ShrincsGo.wpSignStateless,
+      ``Perennial.ShrincsGo.toBytesBE_add,
+      ``Perennial.ShrincsGo.drop_toBytesBE_8,
+      ``Perennial.ShrincsGo.wpSignStateful,
+      ``Perennial.ShrincsGo.wpSignStateful_res,
+      ``Perennial.ShrincsGo.w8_zero_ne_one,
+      ``Perennial.ShrincsGo.leafSelect_inRange,
+      ``Perennial.ShrincsGo.shrincsSign_eq,
+      ``Perennial.ShrincsGo.shrincsKeygen_ok,
+      ``Perennial.ShrincsGo.shrincsVerify_goSign,
+      ``Perennial.ShrincsGo.wpWithStateCounter,
+      ``Perennial.ShrincsGo.wpWithAuxRand,
+      ``Perennial.ShrincsGo.wpLeafSelectPtr,
+      ``Perennial.ShrincsGo.wpSign,
+      ``Perennial.ShrincsGo.wpSign_of] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do
