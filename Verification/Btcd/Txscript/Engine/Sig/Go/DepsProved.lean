@@ -55,6 +55,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 
 /-- With the byte-equality contract and a signature shorter than
 `2 ^ 63 - 5` bytes, `removeSignature(script, sig)` on read-only slices returns
@@ -120,21 +121,22 @@ variable [txscript.v2.ErrorCode.TypeAssumptions] [txscript.v2.Error.TypeAssumpti
 table, `calcSignatureHash(script, hashType, tx, idx)` on a read-only script
 code that tokenizes to its end with fewer than `2 ^ 31` bytes, for an index
 naming an input of the represented transaction, returns a read-only slice
-holding the legacy sighash. -/
+holding the legacy sighash. The precondition also holds the package state `scriptPkgs` and the
+free list's package fact `freeListPkg FL`. -/
 theorem wpCalcSignatureHashRO
     [FuncUnfold txscript.v2.calcSignatureHash [] txscript.v2.calcSignatureHash.impl]
     [FuncUnfold txscript.v2.shallowCopyTx [] txscript.v2.shallowCopyTx.impl]
     [FuncUnfold txscript.v2.removeOpcodeRaw [] txscript.v2.removeOpcodeRaw.impl]
     [FuncUnfold txscript.v2.scriptError [] txscript.v2.scriptError.impl]
     [FuncUnfold txscript.v2.MakeScriptTokenizer [] txscript.v2.MakeScriptTokenizer.impl]
-    (K : SighashContracts GF) (le16 : LittleEndianUint16Spec (GF := GF))
+    (K : SighashContracts GF FL) (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (tbl : Loc) (le : encoding.binary.littleEndian)
     (sub : GoSlice) (code : List w8) (hlen : code.length < 2 ^ 31)
     (htok : (_root_.BtcLean.Script.Token.tokenize (toU8 code)).isSome)
     (ht : w32) (txl : Loc) (tx : _root_.BtcLean.Tx) (idx : w64)
     (hidx : 0 ≤ sint.Z idx) (hin : (sint.Z idx).toNat < tx.body.inputs.val.length) :
-    {{ (scriptPkgs ∗ TxscriptSighash.freeListPkg K.freeList ∗ sub ↦*□ code ∗ ownMsgTx txl tx ∗ isOpcodeTable tbl ∗
-        globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
+    {{ (scriptPkgs ∗ TxscriptSighash.freeListPkg FL ∗ sub ↦*□ code ∗ ownMsgTx txl tx ∗
+        isOpcodeTable tbl ∗ globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (App (App (App (App (Val #(functions txscript.v2.calcSignatureHash [])) (Val #sub))
         (Val #ht)) (Val #txl)) (Val #idx))
     {{ (h : GoSlice), RET #h; h ↦*□ ofU8 (_root_.BtcLean.Script.Sighash.legacy (toU8 code) tx
@@ -162,7 +164,8 @@ theorem removeSignatureSpec_of
 /-- `CalcSignatureHashSpec` holds, given the sighash contracts, the two
 `LittleEndian` specs and the `LittleEndian` variable (a pure fact, its type having no fields);
 the opcode table comes from the package state `scriptPkgs` in the contract's precondition
-(`wpCalcSignatureHashRO`). -/
+(`wpCalcSignatureHashRO`). It is stated for the free list's state `FL` of the sighash
+contracts. -/
 theorem calcSignatureHashSpec_of
     [FuncUnfold txscript.v2.calcSignatureHash [] txscript.v2.calcSignatureHash.impl]
     [FuncUnfold txscript.v2.shallowCopyTx [] txscript.v2.shallowCopyTx.impl]
@@ -172,12 +175,12 @@ theorem calcSignatureHashSpec_of
     [txscript.v2.SegwitSigHashMidstate.TypeAssumptions]
     [txscript.v2.TaprootSigHashMidState.TypeAssumptions]
     [txscript.v2.TxSigHashes.TypeAssumptions]
-    (K : SighashContracts GF) (le16 : LittleEndianUint16Spec (GF := GF))
+    (K : SighashContracts GF FL) (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (le : encoding.binary.littleEndian)
     (Hle : ⊢ (globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF)) :
-    CalcSignatureHashSpec GF := by
+    CalcSignatureHashSpec GF FL := by
   intro sub code ht txl tx idx hlen htok hidx hin
-  iintro %Φ ⟨#Hpkg, #Hc, #Htx⟩ HΦ
+  iintro %Φ ⟨#Hpkg, #Hfl, #Hc, #Htx⟩ HΦ
   ihave #Ht := scriptPkgs_opcodeTable $$ Hpkg
   ihave #Hl := Hle
   wp_apply (wpCalcSignatureHashRO K le16 le32

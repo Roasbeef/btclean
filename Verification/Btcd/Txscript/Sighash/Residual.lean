@@ -99,7 +99,7 @@ and `SerializeNoWitness` from the translated
 bodies and the free list (`serializeNoWitnessContract_of`). -/
 def SighashResidual.contracts (R : SighashResidual GF)
     (hS256 : TxscriptCrypto.Sum256Contract GF)
-    (hwle : globalAddr wire.v2.littleEndian ≠ null) : SighashContracts GF :=
+    (hwle : globalAddr wire.v2.littleEndian ≠ null) : SighashContracts GF R.freeList :=
   SighashContracts.ofStd R.digest R.sha256New R.digestSumNil
     binaryWriteContract_proved (doubleHashRawContract_of R.sha256New R.digestSumNil hS256)
     R.freeList R.borrow R.ret

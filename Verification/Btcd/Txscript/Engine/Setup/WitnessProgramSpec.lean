@@ -60,6 +60,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [wire.v2.MsgTx.TypeAssumptions] [txscript.v2.ScriptFlags.TypeAssumptions]
 variable [txscript.v2.stack.TypeAssumptions] [txscript.v2.ScriptTokenizer.TypeAssumptions]
 variable [txscript.v2.Engine.TypeAssumptions]
@@ -87,7 +88,7 @@ def ownWitnessMode (vm : Loc) (wp : GoSlice) (prog : List w8) (wv : w64) (fl : w
 OP_SUCCESS tables, the TapLeaf and TapBranch tags, the two tweak errors, and
 the signature and Taproot sighash globals. -/
 def ownWitnessGlobals (tbl : Loc) (stagL stagB : GoSlice)
-    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF)
+    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF FL)
     (TD : Sig.TapSigDeps GF D) : IProp GF :=
   iprop(TxscriptTokenizer.isOpcodeTable tbl ∗ TxscriptTokenizer.isSuccessTable ∗
     globalAddr chainhash.v2.TagTapLeaf ↦□ stagL ∗
@@ -96,12 +97,12 @@ def ownWitnessGlobals (tbl : Loc) (stagL stagB : GoSlice)
     stagB ↦*□ ofU8 TxscriptTaproot.tapBranchTag ∗
     globalAddr scriptcrypto.ErrTapTweakOutOfRange ↦□ T.tweakError ∗
     globalAddr scriptcrypto.ErrTapTweakInfinity ↦□ T.infinityError ∗
-    Sig.ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗
+    Sig.ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL ∗
     Sig.ownTapGlobals GF TD.errType TD.errSingle TD.stag)
 
 /-- The globals are persistent. -/
 instance instPersistentOwnWitnessGlobals (tbl : Loc) (stagL stagB : GoSlice)
-    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF)
+    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF FL)
     (TD : Sig.TapSigDeps GF D) : Persistent (ownWitnessGlobals tbl stagL stagB T D TD) := by
   unfold ownWitnessGlobals; infer_instance
 
@@ -218,7 +219,7 @@ returns `err` with the mode fields unchanged and `witnessPost` of
 `goWitnessOutcome`.
 The precondition also holds the package state `scriptPkgs`. -/
 def VerifyWitnessProgramSpec (T : TxscriptTaproot.TaprootVerifyContracts GF)
-    (D : Sig.SigDeps GF) (TD : Sig.TapSigDeps GF D) (W : WitnessProgramDeps T)
+    (D : Sig.SigDeps GF FL) (TD : Sig.TapSigDeps GF D) (W : WitnessProgramDeps T)
     (vm : Loc) (wsl : GoSlice) (wit : List (List UInt8)) (wp : GoSlice) (prog : List w8)
     (wv : w64) (fl : w32) (b16 : Bool) (ss : GoSlice) (sl : List GoSlice) (minimal : Bool)
     (stack : List (List w8)) (tbl : Loc) (stagL stagB : GoSlice) (tx : _root_.BtcLean.Tx)
@@ -246,7 +247,7 @@ cache, the key-path verdict `kv`, and, unless `Exact` holds, a rejection
 (a non-`nil` error) in place of the outcome.
 The precondition also holds the package state `scriptPkgs`. -/
 def VerifyWitnessProgramSpecWith (T : TxscriptTaproot.TaprootVerifyContracts GF)
-    (D : Sig.SigDeps GF) (TD : Sig.TapSigDeps GF D)
+    (D : Sig.SigDeps GF FL) (TD : Sig.TapSigDeps GF D)
     (vm : Loc) (wsl : GoSlice) (wit : List (List UInt8)) (wp : GoSlice) (prog : List w8)
     (wv : w64) (fl : w32) (b16 : Bool) (ss : GoSlice) (sl : List GoSlice) (minimal : Bool)
     (stack : List (List w8)) (tbl : Loc) (stagL stagB : GoSlice) (tx : _root_.BtcLean.Tx)
@@ -272,7 +273,7 @@ unresolved**: `VerifyWitnessProgramSpecWith` with, on the key path, a hash
 cache that is `nil` or holds the BIP341 sub-hashes, the key-path verdict
 `keySpendVerdict`, and a rejection allowed in place of the outcome. -/
 def VerifyWitnessProgramSpecAny (T : TxscriptTaproot.TaprootVerifyContracts GF)
-    (D : Sig.SigDeps GF) (TD : Sig.TapSigDeps GF D) (W : WitnessProgramDeps T)
+    (D : Sig.SigDeps GF FL) (TD : Sig.TapSigDeps GF D) (W : WitnessProgramDeps T)
     (vm : Loc) (wsl : GoSlice) (wit : List (List UInt8)) (wp : GoSlice) (prog : List w8)
     (wv : w64) (fl : w32) (b16 : Bool) (ss : GoSlice) (sl : List GoSlice) (minimal : Bool)
     (stack : List (List w8)) (tbl : Loc) (stagL stagB : GoSlice) (tx : _root_.BtcLean.Tx)

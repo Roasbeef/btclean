@@ -62,6 +62,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
@@ -75,17 +76,17 @@ translated `tapscriptRootHash` returns a fresh slice holding the merkle root
 reached from the script's leaf hash (under the leaf version's byte) along the
 proof's 32-byte nodes, and gives both slices back.
 The precondition also holds the package state `scriptPkgs` and
-the free list's package fact `freeListPkg K.freeList`. -/
+the free list's package fact `freeListPkg FL`. -/
 theorem wpTapscriptRootHash
     [FuncUnfold txscript.v2.tapscriptRootHash [] txscript.v2.tapscriptRootHash.impl]
     [FuncUnfold txscript.v2.tapLeafHash [] txscript.v2.tapLeafHash.impl]
     [FuncUnfold txscript.v2.tapBranchHash [] txscript.v2.tapBranchHash.impl]
     [FuncUnfold wire.v2.WriteVarBytes [] wire.v2.WriteVarBytes.impl]
     [FuncUnfold scriptcrypto.TaggedHash [] scriptcrypto.TaggedHash.impl]
-    (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (T : TaprootVerifyContracts GF)
+    (C : ScriptCryptoContracts GF) (K : SighashContracts GF FL) (T : TaprootVerifyContracts GF)
     (lv : txscript.v2.TapscriptLeafVersion) (sp ss stagL stagB : GoSlice)
     (proof script : List w8) (dqp dqs : DFrac) :
-    {{ (scriptPkgs ∗ freeListPkg K.freeList ∗ sp ↦*{dqp} proof ∗ ss ↦*{dqs} script ∗
+    {{ (scriptPkgs ∗ freeListPkg FL ∗ sp ↦*{dqp} proof ∗ ss ↦*{dqs} script ∗
         globalAddr chainhash.v2.TagTapLeaf ↦□ stagL ∗ stagL ↦*□ ofU8 tapLeafTag ∗
         globalAddr chainhash.v2.TagTapBranch ↦□ stagB ∗ stagB ↦*□ ofU8 tapBranchTag :
         IProp GF) }}

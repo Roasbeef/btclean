@@ -76,6 +76,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [encoding.binary.littleEndian.TypeAssumptions]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
@@ -121,16 +122,16 @@ and `errSigHashInputIndex` variables and a non-negative index,
 `witnessScriptCode code` (as a fresh slice) and `nil` when the index names an
 input, and the `errSigHashInputIndex` value otherwise.
 The precondition also holds the package state `scriptPkgs` and
-the free list's package fact `freeListPkg K.freeList`. -/
+the free list's package fact `freeListPkg FL`. -/
 theorem wpCalcWitnessSignatureHashRaw
     [FuncUnfold txscript.v2.calcWitnessSignatureHashRaw []
       txscript.v2.calcWitnessSignatureHashRaw.impl]
     [FuncUnfold wire.v2.WriteVarBytes [] wire.v2.WriteVarBytes.impl]
     [FuncUnfold wire.v2.WriteTxOut [] wire.v2.WriteTxOut.impl]
-    (K : SighashContracts GF) (sub : GoSlice) (code : List w8) (sh : Loc) (hashType : w32)
+    (K : SighashContracts GF FL) (sub : GoSlice) (code : List w8) (sh : Loc) (hashType : w32)
     (m : Loc) (tx : Tx) (idx amt : w64) (le : encoding.binary.littleEndian) (errIdx : GoInterface)
     (hidx : 0 ≤ sint.Z idx) :
-    {{ (scriptPkgs ∗ freeListPkg K.freeList ∗ sub ↦*□ code ∗ sigHashesV0 sh tx.body ∗ ownMsgTx m tx ∗
+    {{ (scriptPkgs ∗ freeListPkg FL ∗ sub ↦*□ code ∗ sigHashesV0 sh tx.body ∗ ownMsgTx m tx ∗
         globalAddr encoding.binary.LittleEndian ↦□ le ∗
         globalAddr txscript.v2.errSigHashInputIndex ↦□ errIdx : IProp GF) }}
       (App (App (App (App (App (App (Val #(functions txscript.v2.calcWitnessSignatureHashRaw []))

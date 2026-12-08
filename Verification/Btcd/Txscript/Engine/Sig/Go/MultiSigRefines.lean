@@ -44,6 +44,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 
 variable (I : TokenizerRep GF) {X : ExtrasRep GF}
 
@@ -118,8 +119,8 @@ with no policy bit set, given a signature view of the extras, the dependencies
 and the crypto contracts (module header). -/
 theorem refines_opcodeCheckMultiSig_legacy
     [FuncUnfold txscript.v2.opcodeCheckMultiSig [] txscript.v2.opcodeCheckMultiSig.impl]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X)
-    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx) :
+    (D : SigDeps GF FL) (C : ScriptCryptoContracts GF) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL) :
     SigHandlerRefines I X (LegacySigCover I S)
       (LinkedPre I S (MultiSigLegacyPre I S) (.checkMultiSig false))
       txscript.v2.opcodeCheckMultiSig (· = W8 0xae) := by
@@ -220,8 +221,8 @@ theorem refines_opcodeCheckMultiSigVerify_legacy
     [FuncUnfold txscript.v2.abstractVerify [] txscript.v2.abstractVerify.impl]
     [FuncUnfold txscript.v2.asBool [] txscript.v2.asBool.impl]
     [txscript.v2.opcode.TypeAssumptions]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (S : SigRep X)
-    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx) :
+    (D : SigDeps GF FL) (C : ScriptCryptoContracts GF) (S : SigRep X)
+    (hX : X.ctx ⊢ ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL) :
     SigHandlerRefines I X (LegacySigCover I S)
       (LinkedPre I S (MultiSigLegacyPre I S) (.checkMultiSig true))
       txscript.v2.opcodeCheckMultiSigVerify (· = W8 0xaf) := by

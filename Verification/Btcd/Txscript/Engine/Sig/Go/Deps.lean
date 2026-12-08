@@ -30,7 +30,15 @@ import Txscript.Tokenizer.Iterate
   The package variables the handlers read are bundled read-only in
   `ownSigGlobals`, a precondition of the handler triples (taken from the
   extras' package context, `ExtrasRep.ctx`), never a closed hypothesis;
-  `errECDSAParse` is a non-nil error.
+  `errECDSAParse` is a non-nil error. `ownSigGlobals` also carries the
+  package fact `freeListPkg fl` of `wire`'s scratch-buffer free list, which
+  `calcSignatureHash` and the witness sighash reach through `Borrow`
+  (finding 43). `SigDeps FL` and `SighashContracts FL` are stated for the
+  same free-list state `FL`, a parameter of both.
+
+  Checked claims:
+  * `ownSigGlobals_freeList`: `ownSigGlobals` gives the free list's package
+    fact.
 -/
 
 namespace Perennial
@@ -58,18 +66,31 @@ variable [txscript.v2.TxSigHashes.TypeAssumptions]
 
 /-- The package variables the signature handlers read, read-only:
 `errECDSAParse`, the engine's `halfOrder`, `scriptcrypto.groupOrder` and
-`scriptcrypto.halfOrder`, `binary.LittleEndian` and `errSigHashInputIndex`. -/
+`scriptcrypto.halfOrder`, `binary.LittleEndian` and `errSigHashInputIndex`, and the free list's
+package fact `freeListPkg fl` for the free list's state `fl`, which the sighash computations
+read. -/
 noncomputable def ownSigGlobals (ecdsaErr : GoInterface) (le : encoding.binary.littleEndian)
-    (errIdx : GoInterface) : IProp GF :=
+    (errIdx : GoInterface) (fl : IProp GF) : IProp GF :=
   iprop(ownParseGlobals ecdsaErr ∗
     globalAddr scriptcrypto.halfOrder ↦□ (array.mk 32 (ofU8 halfOrderBytes) : GoArray w8 32) ∗
     globalAddr encoding.binary.LittleEndian ↦□ le ∗
-    globalAddr txscript.v2.errSigHashInputIndex ↦□ errIdx)
+    globalAddr txscript.v2.errSigHashInputIndex ↦□ errIdx ∗
+    TxscriptSighash.freeListPkg fl)
 
 /-- The global ownership is persistent. -/
 instance ownSigGlobals_persistent (ecdsaErr : GoInterface) (le : encoding.binary.littleEndian)
-    (errIdx : GoInterface) : Persistent (ownSigGlobals GF ecdsaErr le errIdx) := by
+    (errIdx : GoInterface) (fl : IProp GF) :
+    Persistent (ownSigGlobals GF ecdsaErr le errIdx fl) := by
   unfold ownSigGlobals; infer_instance
+
+/-- The signature handlers' package variables give the free list's package fact
+`freeListPkg fl`. -/
+theorem ownSigGlobals_freeList (ecdsaErr : GoInterface) (le : encoding.binary.littleEndian)
+    (errIdx : GoInterface) (fl : IProp GF) :
+    ownSigGlobals GF ecdsaErr le errIdx fl ⊢ TxscriptSighash.freeListPkg fl := by
+  unfold ownSigGlobals
+  iintro #⟨-, -, -, -, H⟩
+  iexact H
 
 /-- The specification of `removeSignature(script, sig)` on read-only slices,
 for a signature shorter than `2 ^ 63 - 5` bytes: it returns the script with
@@ -86,19 +107,23 @@ def RemoveSignatureSpec : Prop :=
 /-- The specification of `calcSignatureHash(script, hashType, tx, idx)` on a
 read-only script code that tokenizes to its end with fewer than `2 ^ 31`
 bytes, for an index naming an input of the represented transaction, with the package state
-`scriptPkgs` (the opcode table among it): it returns the legacy sighash, read-only. -/
-def CalcSignatureHashSpec : Prop :=
+`scriptPkgs` (the opcode table among it) and the free list's package fact `freeListPkg FL`: it
+returns the legacy sighash, read-only. -/
+def CalcSignatureHashSpec (FL : IProp GF) : Prop :=
   ∀ (sub : GoSlice) (code : List w8) (ht : w32) (txl : Loc) (tx : _root_.BtcLean.Tx) (idx : w64),
     code.length < 2 ^ 31 → (_root_.BtcLean.Script.Token.tokenize (toU8 code)).isSome →
     0 ≤ sint.Z idx → (sint.Z idx).toNat < tx.body.inputs.val.length →
-    {{ (scriptPkgs ∗ sub ↦*□ code ∗ TxscriptSighash.ownMsgTx txl tx : IProp GF) }}
+    {{ (scriptPkgs ∗ TxscriptSighash.freeListPkg FL ∗ sub ↦*□ code ∗
+        TxscriptSighash.ownMsgTx txl tx : IProp GF) }}
       (App (App (App (App (Val #(functions txscript.v2.calcSignatureHash [])) (Val #sub))
         (Val #ht)) (Val #txl)) (Val #idx))
     {{ (h : GoSlice), RET #h; h ↦*□ ofU8 (_root_.BtcLean.Script.Sighash.legacy (toU8 code) tx
         (sint.Z idx).toNat (UInt32.ofBitVec ht)).bytes }}
 
-/-- **The dependencies of the signature handlers** (module header). -/
-structure SigDeps where
+/-- **The dependencies of the signature handlers** (module header), for the free list's state
+`FL`, opaque, whose package fact `freeListPkg FL` the specification of `calcSignatureHash`
+takes. -/
+structure SigDeps (FL : IProp GF) where
   /-- The value of `errECDSAParse`. -/
   ecdsaErr : GoInterface
   /-- The value of `binary.LittleEndian`. -/
@@ -113,8 +138,9 @@ structure SigDeps where
   leAddr : globalAddr encoding.binary.LittleEndian ≠ null
   /-- `removeSignature` meets its specification (`RemoveSignatureSpec`). -/
   removeSignature : RemoveSignatureSpec GF
-  /-- `calcSignatureHash` meets its specification (`CalcSignatureHashSpec`). -/
-  calcSignatureHash : CalcSignatureHashSpec GF
+  /-- `calcSignatureHash` meets its specification (`CalcSignatureHashSpec`) for the free list's
+  state `FL`. -/
+  calcSignatureHash : CalcSignatureHashSpec GF FL
   /-- `errors.As(err, &scriptErr)` on a script `Error` value returns true
   (Perennial's `errors.As.spec`, first-match case). -/
   errorsAsScript : ∀ (code : w64) (d : GoString) (l : Loc) (v : txscript.v2.Error),

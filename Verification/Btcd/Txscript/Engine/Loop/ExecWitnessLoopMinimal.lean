@@ -51,6 +51,7 @@ variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable {pc : IProp GF}
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [wire.v2.MsgTx.TypeAssumptions] [txscript.v2.ScriptFlags.TypeAssumptions]
 variable [txscript.v2.stack.TypeAssumptions] [txscript.v2.ScriptTokenizer.TypeAssumptions]
 variable [txscript.v2.Engine.TypeAssumptions] [txscript.v2.opcode.TypeAssumptions]
@@ -200,8 +201,8 @@ theorem refines_step_mid_any (le16 : LittleEndianUint16Spec (GF := GF))
 The precondition also holds the package state `handlerCtx (extrasRep GF P.sc pc)`. -/
 theorem refines_step_loop_any (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (hgs : Setup.GetStackContract (GF := GF))
-    (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF)
-    (Tv : TxscriptTaproot.TaprootVerifyContracts GF) (SD : Sig.SigDeps GF)
+    (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF FL)
+    (Tv : TxscriptTaproot.TaprootVerifyContracts GF) (SD : Sig.SigDeps GF FL)
     (TSD : Sig.TapSigDeps GF SD) (W : Setup.WitnessProgramDeps Tv)
     (P : SpendParams) (hk : SpendKinds P)
     (T : HandlerTable (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep (pc := pc) P.sc))
@@ -265,8 +266,8 @@ engine-order verdict is true.
 The precondition also holds the package state `handlerCtx (extrasRep GF P.sc pc)`. -/
 theorem wpExecuteLoop_any (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (hgs : Setup.GetStackContract (GF := GF))
-    (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF)
-    (Tv : TxscriptTaproot.TaprootVerifyContracts GF) (SD : Sig.SigDeps GF)
+    (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF FL)
+    (Tv : TxscriptTaproot.TaprootVerifyContracts GF) (SD : Sig.SigDeps GF FL)
     (TSD : Sig.TapSigDeps GF SD) (W : Setup.WitnessProgramDeps Tv)
     (P : SpendParams) (hk : SpendKinds P)
     (T : HandlerTable (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep (pc := pc) P.sc))
@@ -340,8 +341,8 @@ engine-order verdict is true.
 The precondition also holds the package state `handlerCtx (extrasRep GF P.sc pc)`. -/
 theorem wpExecute_any (le16 : LittleEndianUint16Spec (GF := GF))
     (le32 : LittleEndianUint32Spec (GF := GF)) (hgs : Setup.GetStackContract (GF := GF))
-    (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF)
-    (Tv : TxscriptTaproot.TaprootVerifyContracts GF) (SD : Sig.SigDeps GF)
+    (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF FL)
+    (Tv : TxscriptTaproot.TaprootVerifyContracts GF) (SD : Sig.SigDeps GF FL)
     (TSD : Sig.TapSigDeps GF SD) (W : Setup.WitnessProgramDeps Tv)
     (P : SpendParams) (hk : SpendKinds P)
     (T : HandlerTable (tokenizerRep GF) (extrasRep GF P.sc pc) (Setup.sigRep (pc := pc) P.sc))

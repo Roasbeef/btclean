@@ -42,6 +42,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [txscript.v2.sigCheck.TypeAssumptions] [txscript.v2.sigCheckKind.TypeAssumptions]
 variable [scriptcrypto.laxSignature.TypeAssumptions]
 variable [FuncUnfold scriptcrypto.parseDERLax [] scriptcrypto.parseDERLax.impl]
@@ -94,7 +95,7 @@ the Lean `Ecdsa.verifyEncoded false` (through `SigDeps.checkSignature`).
 The precondition also holds the package state `scriptPkgs`. -/
 theorem wpCheckSignatureECDSA
     [FuncUnfold txscript.v2.verifySigCheck [] txscript.v2.verifySigCheck.impl]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (sc c : Loc) (chk : txscript.v2.sigCheck)
+    (D : SigDeps GF FL) (C : ScriptCryptoContracts GF) (sc c : Loc) (chk : txscript.v2.sigCheck)
     (pk sig hash : List w8) (hk : chk.kind' = W8 0) (hlen : hash.length = 32) :
     {{ (scriptPkgs ∗ c ↦ chk ∗ chk.pubKey' ↦*□ pk ∗ chk.sig' ↦*□ sig ∗ chk.sigHash' ↦*□ hash ∗
         globalAddr scriptcrypto.groupOrder ↦□
@@ -133,11 +134,11 @@ The precondition also holds the package state `scriptPkgs`. -/
 theorem wpBaseVerifySig [txscript.v2.baseSigVerifier.TypeAssumptions]
     [txscript.v2.SigHashType.TypeAssumptions] [txscript.v2.Engine.TypeAssumptions]
     [FuncUnfold txscript.v2.verifySigCheck [] txscript.v2.verifySigCheck.impl]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (bp : Loc) (b : txscript.v2.baseSigVerifier)
+    (D : SigDeps GF FL) (C : ScriptCryptoContracts GF) (bp : Loc) (b : txscript.v2.baseSigVerifier)
     (sc : Loc) (hsl : GoSlice) (pk sig hash : List w8) (hlen : hash.length = 32) :
     {{ (scriptPkgs ∗
         bp ↦ b ∗ engineField go!"sigCache" b.vm' ↦□ sc ∗ b.pkBytes' ↦*□ pk ∗ b.sigBytes' ↦*□ sig ∗
-        hsl ↦*□ hash ∗ ownSigGlobals GF D.ecdsaErr D.le D.errIdx : IProp GF) }}
+        hsl ↦*□ hash ∗ ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL : IProp GF) }}
       (App (Val (bp @!! go.GoType.PointerType txscript.v2.baseSigVerifier.ty @!! go!"verifySig"))
         (Val #hsl))
     {{ RET #(_root_.BtcLean.Secp256k1.Ecdsa.verifyEncoded false (toU8 pk) (toU8 sig)
@@ -173,7 +174,7 @@ theorem wpBaseVerify [txscript.v2.baseSigVerifier.TypeAssumptions]
     [txscript.v2.SigHashType.TypeAssumptions] [txscript.v2.Engine.TypeAssumptions]
     [txscript.v2.verifyResult.TypeAssumptions]
     [FuncUnfold txscript.v2.verifySigCheck [] txscript.v2.verifySigCheck.impl]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (bp : Loc) (b : txscript.v2.baseSigVerifier)
+    (D : SigDeps GF FL) (C : ScriptCryptoContracts GF) (bp : Loc) (b : txscript.v2.baseSigVerifier)
     (vm : Loc) (pkSl sigSl : GoSlice) (ht : UInt32) (pk sig full sub : List w8)
     (tx : _root_.BtcLean.Tx) (idx : w64) (sc : Loc)
     (hfull : full.length + 5 < 2 ^ 63)
@@ -184,11 +185,12 @@ theorem wpBaseVerify [txscript.v2.baseSigVerifier.TypeAssumptions]
     {{ (scriptPkgs ∗ bp ↦ b ∗ BaseRep vm pkSl sigSl b ht sig sub ∗ pkSl ↦*□ pk ∗ sigSl ↦*□ full ∗
         TxscriptSighash.ownMsgTx (structFieldRef txscript.v2.Engine go!"tx" vm) tx ∗
         engineField go!"txIdx" vm ↦□ idx ∗ engineField go!"sigCache" vm ↦□ sc ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx : IProp GF) }}
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL : IProp GF) }}
       (App (Val (bp @!! go.GoType.PointerType txscript.v2.baseSigVerifier.ty @!! go!"Verify"))
         (Val #()))
     {{ RET #(baseResult pk sig full sub tx (sint.Z idx).toNat ht); bp ↦ b }} := by
   wp_start as ⟨Hb, #Hrep, #Hpk, #Hfull, #Htx, #Hidx, #Hsc, #Hg⟩
+  ihave #Hfl := ownSigGlobals_freeList GF _ _ _ _ $$ Hg
   unfold BaseRep
   icases Hrep with ⟨%Hf, #Hsig, #Hsub⟩
   obtain ⟨hvm, hpk, hfs, hht⟩ := Hf
@@ -231,7 +233,7 @@ theorem wpVerifyBase [txscript.v2.baseSigVerifier.TypeAssumptions]
     [txscript.v2.verifyResult.TypeAssumptions] [txscript.v2.sigVerifier.TypeAssumptions]
     [txscript.v2.sigVerifierKind.TypeAssumptions] [txscript.v2.taprootSigVerifier.TypeAssumptions]
     [FuncUnfold txscript.v2.verifySigCheck [] txscript.v2.verifySigCheck.impl]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (l : Loc) (v : txscript.v2.sigVerifier)
+    (D : SigDeps GF FL) (C : ScriptCryptoContracts GF) (l : Loc) (v : txscript.v2.sigVerifier)
     (hk : v.kind' = W8 1)
     (vm : Loc) (pkSl sigSl : GoSlice) (ht : UInt32) (pk sig full sub : List w8)
     (tx : _root_.BtcLean.Tx) (idx : w64) (sc : Loc)
@@ -244,7 +246,7 @@ theorem wpVerifyBase [txscript.v2.baseSigVerifier.TypeAssumptions]
         l ↦ v ∗ BaseRep vm pkSl sigSl v.base' ht sig sub ∗ pkSl ↦*□ pk ∗ sigSl ↦*□ full ∗
         TxscriptSighash.ownMsgTx (structFieldRef txscript.v2.Engine go!"tx" vm) tx ∗
         engineField go!"txIdx" vm ↦□ idx ∗ engineField go!"sigCache" vm ↦□ sc ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx : IProp GF) }}
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL : IProp GF) }}
       (App (Val (l @!! go.GoType.PointerType txscript.v2.sigVerifier.ty @!! go!"Verify"))
         (Val #()))
     {{ RET #(baseResult pk sig full sub tx (sint.Z idx).toNat ht); l ↦ v }} := by

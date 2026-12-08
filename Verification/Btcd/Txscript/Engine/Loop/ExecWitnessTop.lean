@@ -606,7 +606,7 @@ theorem newEngine_execute_any (H : ExecHyps GF) (S : TxscriptInit.SpendPathState
       (hashCache ≠ null ∨ Setup.AllResolve lookup tx) ∧ (lookup inp.prevout).isSome)
     (hvers : SpendVersions (spendParamsOf flags ⟨spent, (sint.Z idx).toNat, tx⟩
       inp.scriptSig.code.val (toU8 pkBytes))) :
-    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF ∗
+    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF H.freeList ∗
         TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗
         Setup.FetcherSpec ii lookup ∗ Sig.ownHashCache hashCache tx spent : IProp GF) }}
       (Setup.newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))
@@ -632,9 +632,11 @@ theorem newEngine_execute_any (H : ExecHyps GF) (S : TxscriptInit.SpendPathState
   have le32 := (H.deps S hp).littleEndianUint32Spec
   ihave #Hsp := TxscriptInit.scriptPkgs_of (GF := GF) S $$ [HG HE]
   · iframe HG HE
+  ihave #Hfl := TxscriptInit.extraPkgState_freeList $$ HE
   ihave #Hctx := H.handlerCtx_of S hp ⟨spent, (sint.Z idx).toNat, tx⟩ $$ [HG HE]
   · iframe HG HE
-  ihave #Hglob := H.witnessGlobals S hp $$ HG
+  ihave #Hglob := H.witnessGlobals S hp $$ [HG Hfl]
+  · iframe HG Hfl
   ihave #Htbl := TxscriptInit.SpendPathGlobals.opcodeTable (GF := GF) S $$ HG
   ihave #Hle := (H.deps S hp).littleEndian_global
   iapply (Setup.wpNewEngine (pc := H.ctx S hp) le16 le32 Setup.isScriptHashScriptContract_holds
@@ -642,7 +644,7 @@ theorem newEngine_execute_any (H : ExecHyps GF) (S : TxscriptInit.SpendPathState
     hEqual H.crypto (H.sighash S hp) pk pkBytes m tbl tx idx
     flags sigCache hashCache amount ii lookup (H.deps S hp).le inp spent hspent hagree hpos hinp
     hsiglen hamount hpol.toMinimal hwb (hpol _ (by decide)) (hpol _ (by decide)))
-    $$ [$Hsp $Htx $Hpk $Htbl $Hf $Hhc $Hle]
+    $$ [$Hsp $Hfl $Htx $Hpk $Htbl $Hf $Hhc $Hle]
   inext
   iintro %vm %err Hpost
   iapply HΦ
@@ -708,7 +710,7 @@ theorem newEngine_execute_any_scriptCheck (H : ExecHyps GF) (S : TxscriptInit.Sp
         coin.output.scriptPubKey.code.val (!(tx.inputWitness (sint.Z idx).toNat).isEmpty) ≠ none →
       (hashCache ≠ null ∨ Setup.AllResolve lookup tx) ∧ (lookup inp.prevout).isSome)
     (hnn : TxscriptSighash.isNullOutPoint inp.prevout = false) :
-    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF ∗
+    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF H.freeList ∗
         TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ ofU8 coin.output.scriptPubKey.code.val ∗
         Setup.FetcherSpec ii lookup ∗
         Sig.ownHashCache hashCache tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
@@ -793,7 +795,7 @@ theorem newEngine_execute_any_with (H : ExecHyps GF) (S : TxscriptInit.SpendPath
       (hashCache ≠ null ∨ Setup.AllResolve lookup tx) ∧ (lookup inp.prevout).isSome)
     (hvers : SpendVersions (spendParamsOf flags ⟨spent, (sint.Z idx).toNat, tx⟩
       inp.scriptSig.code.val (toU8 pkBytes))) :
-    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF ∗
+    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF H.freeList ∗
         TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗
         Setup.FetcherSpec ii lookup ∗ Sig.ownHashCache hashCache tx spent : IProp GF) }}
       (Setup.newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))
@@ -814,7 +816,9 @@ theorem newEngine_execute_any_with (H : ExecHyps GF) (S : TxscriptInit.SpendPath
 
 /-- **Package initialisation, then the spend path** (the non-vacuity check). Under the
 hypotheses of `newEngine_execute_any_scriptCheck`, from the package state the composed program
-reads and does not allocate (`TxscriptInit.ExtraPkgInit`: Perennial's `isPkgInit` of `sync`) and
+reads and does not allocate (`TxscriptInit.ExtraPkgInit`: Perennial's `isPkgInit` of `sync` and
+the package fact `freeListPkg H.freeList` of `wire`'s scratch-buffer free list, which `wire`'s
+untranslated package initialisation establishes) and
 the caller facts of `wpNewEngine`: the trusted initialiser of
 `crypto/fips140`'s `enabled` returns; then the translated package initialisers
 `TxscriptInit.spendPathInit()` return; and then `NewEngine` either returns a non-`nil` error,
@@ -851,7 +855,7 @@ theorem spendPathInit_newEngine_execute_any_scriptCheck
         coin.output.scriptPubKey.code.val (!(tx.inputWitness (sint.Z idx).toNat).isEmpty) ≠ none →
       (hashCache ≠ null ∨ Setup.AllResolve lookup tx) ∧ (lookup inp.prevout).isSome)
     (hnn : TxscriptSighash.isNullOutPoint inp.prevout = false) :
-    {{ (TxscriptInit.ExtraPkgInit GF ∗
+    {{ (TxscriptInit.ExtraPkgInit GF H.freeList ∗
         TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ ofU8 coin.output.scriptPubKey.code.val ∗
         Setup.FetcherSpec ii lookup ∗
         Sig.ownHashCache hashCache tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
@@ -872,7 +876,8 @@ theorem spendPathInit_newEngine_execute_any_scriptCheck
   have := H.cryptoSha.secpEcdsa.modNScalar; have := H.cryptoSha.secpEcdsa.jacobianPoint
   have := H.cryptoSha.secpEcdsa.publicKey; have := H.cryptoSha.secpEcdsa.bytePointTable
   have := H.cryptoSha.secpSchnorr.error; have := H.cryptoSha.secpSchnorr.errorKind
-  iintro %Φ ⟨#Hsync, Htx, Hpk, Hf, Hhc⟩ HΦ
+  unfold TxscriptInit.ExtraPkgInit
+  iintro %Φ ⟨⟨#Hsync, #Hfl⟩, Htx, Hpk, Hf, Hhc⟩ HΦ
   iapply wp_fupd
   wp_apply TxscriptHash.wpFips140EnabledInit as ⟨%b, He, %Hb⟩
   ipersist He
@@ -887,8 +892,7 @@ theorem spendPathInit_newEngine_execute_any_scriptCheck
     H.cryptoSha.recordApproved) as %S ⟨#HG, #HeS, Ho, Hu⟩
   imod TxscriptSecp.bytePointsOnce_init ⊤ $$ [Ho Hu] with #HO
   · isplitr
-    · unfold TxscriptInit.ExtraPkgInit at *
-      iexact Hsync
+    · iexact Hsync
     iframe Ho
     unfold TxscriptSecp.BytePointsUnset
     iexists _
@@ -902,7 +906,7 @@ theorem spendPathInit_newEngine_execute_any_scriptCheck
     amount ii lookup inp coin hlen hcoin hagree hpos hinp hfits hamount hpol hwb hres hnn)
     $$ [Htx Hpk Hf Hhc]
   · unfold TxscriptInit.ExtraPkgState
-    iframe HG HF Herr HB Htx Hpk Hf Hhc
+    iframe HG HF Herr HB Hfl Htx Hpk Hf Hhc
   inext
   iintro %vm %err Hpost
   iexists vm, err

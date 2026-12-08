@@ -331,7 +331,8 @@ theorem wpValidateInput_minimal [OutPointKeyContract] (H : ExecHyps GF)
       inp.prevout.vout ≠ 0xffffffff)
     (hfits : TxFits tx)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
-    {{ (TxscriptInit.spendPkg GF S ∗ ItemRep it m sh idx ∗ TxscriptSighash.ownMsgTx m tx ∗
+    {{ (TxscriptInit.spendPkg GF S H.freeList ∗ ItemRep it m sh idx ∗
+        TxscriptSighash.ownMsgTx m tx ∗
         ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
       (App (App (App (App (Val #(functions blockchain.validateInput [])) (Val #it))
@@ -441,7 +442,8 @@ theorem wpValidateTxInputs_minimal [OutPointKeyContract] (H : ExecHyps GF)
     (hcoins : CoinsOfView view tx coins)
     (hfits : TxFits tx)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true) :
-    {{ (TxscriptInit.spendPkg GF S ∗ t ↦□ tv ∗ TxscriptSighash.ownMsgTx m tx ∗ ownUtxoView vp view ∗
+    {{ (TxscriptInit.spendPkg GF S H.freeList ∗ t ↦□ tv ∗ TxscriptSighash.ownMsgTx m tx ∗
+        ownUtxoView vp view ∗
         Sig.ownHashCache sh tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}
       (App (App (App (App (App (Val #(functions blockchain.validateTxInputs [])) (Val #t))
         (Val #sh)) (Val #vp)) (Val #flags)) (Val #sigCache))
@@ -449,7 +451,8 @@ theorem wpValidateTxInputs_minimal [OutPointKeyContract] (H : ExecHyps GF)
         _root_.BtcLean.Script.scriptCheck (flagsOf flags) coins i tx = true⌝ }} := by
   iintro %Φ ⟨#Hpkg, #Ht, #Htx, #Hv, #Hhc⟩ HΦ
   ihave %hidx := itemIndices_facts m tx $$ Htx
-  iapply (wpValidateTxInputs_of (S := S) t m vp tv view coins tx flags sigCache sh
+  iapply (wpValidateTxInputs_of (S := S) (FL := H.freeList) t m vp tv view coins tx flags
+    sigCache sh
     (fun i => _root_.BtcLean.Script.scriptCheck (flagsOf flags) coins i tx = true)
     (fun _ => False) htv
     (fun p j hj => by

@@ -35,6 +35,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
@@ -44,9 +45,9 @@ variable [wire.v2.MsgTx.TypeAssumptions] [io.Writer.TypeAssumptions]
 /-- `WriteTxOut(w, pver, version, to)` appends the wire encoding of the output
 `to` represents to the writer and returns `nil`. -/
 theorem wpWriteTxOut [FuncUnfold wire.v2.WriteTxOut [] wire.v2.WriteTxOut.impl]
-    (K : SighashContracts GF) (ii : GoInterfaceOk) (S : List w8 → IProp GF) (bs : List w8)
+    (K : SighashContracts GF FL) (ii : GoInterfaceOk) (S : List w8 → IProp GF) (bs : List w8)
     (pver ver : w32) (pto : Loc) (out : _root_.BtcLean.TxOut) (q : DFrac) :
-    {{ freeListPkg K.freeList ∗ writeSpec GF ii S ∗ S bs ∗ txOutAt (GF := GF) q pto out }}
+    {{ freeListPkg FL ∗ writeSpec GF ii S ∗ S bs ∗ txOutAt (GF := GF) q pto out }}
       (App (App (App (App (Val #(functions wire.v2.WriteTxOut []))
         (Val #(interface.ok ii))) (Val #pver)) (Val #ver)) (Val #pto))
     {{ RET #interface.nil; S (bs ++ ofU8 (Codec.encode out)) ∗ txOutAt q pto out }} := by
@@ -68,10 +69,10 @@ theorem wpWriteTxOut [FuncUnfold wire.v2.WriteTxOut [] wire.v2.WriteTxOut.impl]
 /-- `WriteOutPoint(w, pver, version, op)` appends the wire encoding of the
 outpoint `op` points to (related to `lop`) and returns `nil`. -/
 theorem wpWriteOutPoint [FuncUnfold wire.v2.WriteOutPoint [] wire.v2.WriteOutPoint.impl]
-    (K : SighashContracts GF) (ii : GoInterfaceOk) (S : List w8 → IProp GF) (bs : List w8)
+    (K : SighashContracts GF FL) (ii : GoInterfaceOk) (S : List w8 → IProp GF) (bs : List w8)
     (pver ver : w32) (op : Loc) (v : wire.v2.OutPoint) (lop : _root_.BtcLean.OutPoint)
     (q : DFrac) (hrel : OutPointRel v lop) :
-    {{ freeListPkg K.freeList ∗ writeSpec GF ii S ∗ S bs ∗ op ↦{q} v }}
+    {{ freeListPkg FL ∗ writeSpec GF ii S ∗ S bs ∗ op ↦{q} v }}
       (App (App (App (App (Val #(functions wire.v2.WriteOutPoint []))
         (Val #(interface.ok ii))) (Val #pver)) (Val #ver)) (Val #op))
     {{ RET #interface.nil; S (bs ++ ofU8 (Codec.encode lop)) ∗ op ↦{q} v }} := by
@@ -93,9 +94,9 @@ theorem wpWriteOutPoint [FuncUnfold wire.v2.WriteOutPoint [] wire.v2.WriteOutPoi
 /-- `WriteVarBytes(w, pver, bytes)` appends the CompactSize length of the
 slice's bytes `d` and the bytes, and returns `nil`. -/
 theorem wpWriteVarBytes [FuncUnfold wire.v2.WriteVarBytes [] wire.v2.WriteVarBytes.impl]
-    (K : SighashContracts GF) (ii : GoInterfaceOk) (S : List w8 → IProp GF) (bs : List w8)
+    (K : SighashContracts GF FL) (ii : GoInterfaceOk) (S : List w8 → IProp GF) (bs : List w8)
     (pver : w32) (sl : GoSlice) (d : List w8) (dq : DFrac) :
-    {{ freeListPkg K.freeList ∗ writeSpec GF ii S ∗ S bs ∗ sl ↦*{dq} d }}
+    {{ freeListPkg FL ∗ writeSpec GF ii S ∗ S bs ∗ sl ↦*{dq} d }}
       (App (App (App (Val #(functions wire.v2.WriteVarBytes []))
         (Val #(interface.ok ii))) (Val #pver)) (Val #sl))
     {{ RET #interface.nil;

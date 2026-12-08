@@ -79,6 +79,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [encoding.binary.littleEndian.TypeAssumptions]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
@@ -165,7 +166,7 @@ noncomputable def ModelPost (vm : Loc) (m : EngineMode) (r : Except SigError Exe
 The precondition also holds the package state `scriptPkgs`. -/
 theorem wpOpcodeCheckSigLegacy
     [FuncUnfold txscript.v2.opcodeCheckSig [] txscript.v2.opcodeCheckSig.impl]
-    (D : SigDeps GF) (C : ScriptCryptoContracts GF) (ops : SigOps)
+    (D : SigDeps GF FL) (C : ScriptCryptoContracts GF) (ops : SigOps)
     (vm opp : Loc) (dataSl : GoSlice) (m : EngineMode) (s : ExecState) (v : SigView)
     (tx : _root_.BtcLean.Tx) (lcs : w64)
     (htap : m.taprootCtx = null) (hprog : m.witnessProgram = slice.nil)
@@ -185,7 +186,7 @@ theorem wpOpcodeCheckSigLegacy
     {{ (scriptPkgs ∗ ownMode vm m ∗ ownDStack vm m s.stack ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗
         ownSigView vm m v ∗ engineField go!"scripts" vm ↦ v.scripts ∗
         TxscriptSighash.ownMsgTx (structFieldRef txscript.v2.Engine go!"tx" vm) tx ∗
-        ownSigGlobals GF D.ecdsaErr D.le D.errIdx : IProp GF) }}
+        ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL : IProp GF) }}
       (App (App (App (Val #(functions txscript.v2.opcodeCheckSig [])) (Val #opp)) (Val #dataSl))
         (Val #vm))
     {{ (err : GoInterface), RET #err; ownMode vm m ∗ engineField go!"lastCodeSep" vm ↦ lcs ∗

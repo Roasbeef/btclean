@@ -391,7 +391,7 @@ theorem newEngine_execute_any (H : ExecHyps GF) (S : TxscriptInit.SpendPathState
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true)
     (hvers : SpendVersions (spendParamsOf flags ⟨spent, (sint.Z idx).toNat, tx⟩
       inp.scriptSig.code.val (toU8 pkBytes))) :
-    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF ∗
+    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF H.freeList ∗
         TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ pkBytes ∗
         Setup.FetcherSpec ii lookup ∗ Sig.ownHashCache hashCache tx spent : IProp GF) }}
       (Setup.newEngineCall pk m idx flags sigCache hashCache amount (interface.ok ii))
@@ -419,16 +419,18 @@ theorem newEngine_execute_any (H : ExecHyps GF) (S : TxscriptInit.SpendPathState
   have le32 := (H.deps S hp).littleEndianUint32Spec
   ihave #Hsp := TxscriptInit.scriptPkgs_of (GF := GF) S $$ [HG HE]
   · iframe HG HE
+  ihave #Hfl := TxscriptInit.extraPkgState_freeList $$ HE
   ihave #Hctx := H.handlerCtx_of S hp ⟨spent, (sint.Z idx).toNat, tx⟩ $$ [HG HE]
   · iframe HG HE
-  ihave #Hglob := H.witnessGlobals S hp $$ HG
+  ihave #Hglob := H.witnessGlobals S hp $$ [HG Hfl]
+  · iframe HG Hfl
   ihave #Htbl := TxscriptInit.SpendPathGlobals.opcodeTable (GF := GF) S $$ HG
   ihave #Hle := (H.deps S hp).littleEndian_global
   iapply (Setup.wpNewEngine_policy le16 le32 Setup.isScriptHashScriptContract_holds
     Setup.isWitnessProgramScriptContract_holds Setup.extractWitnessProgramInfoContract_holds
     hEqual H.crypto (H.sighash S hp) pk pkBytes m tbl tx idx
     flags sigCache hashCache amount ii lookup (H.deps S hp).le inp spent hspent hagree hpos hinp
-    hsiglen hamount hpol hwb) $$ [$Hsp $Htx $Hpk $Htbl $Hf $Hhc $Hle]
+    hsiglen hamount hpol hwb) $$ [$Hsp $Hfl $Htx $Hpk $Htbl $Hf $Hhc $Hle]
   inext
   iintro %vm %err Hpost
   iapply HΦ
@@ -498,7 +500,7 @@ theorem newEngine_execute_any_scriptCheck (H : ExecHyps GF) (S : TxscriptInit.Sp
       SpendContext).amount.toBitVec)
     (hwb : hasFlagBit flags flagWitness = true → hasFlagBit flags flagBip16 = true)
     (hnn : TxscriptSighash.isNullOutPoint inp.prevout = false) :
-    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF ∗
+    {{ (TxscriptInit.SpendPathGlobals GF S ∗ TxscriptInit.ExtraPkgState GF H.freeList ∗
         TxscriptSighash.ownMsgTx m tx ∗ pk ↦*□ ofU8 coin.output.scriptPubKey.code.val ∗
         Setup.FetcherSpec ii lookup ∗
         Sig.ownHashCache hashCache tx (coins.map _root_.BtcLean.Coin.output) : IProp GF) }}

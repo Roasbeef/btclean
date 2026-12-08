@@ -70,6 +70,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [wire.v2.MsgTx.TypeAssumptions] [txscript.v2.ScriptFlags.TypeAssumptions]
 variable [txscript.v2.stack.TypeAssumptions] [txscript.v2.ScriptTokenizer.TypeAssumptions]
 variable [txscript.v2.Engine.TypeAssumptions] [txscript.v2.opcode.TypeAssumptions]
@@ -181,8 +182,8 @@ signature, and, when `Exact` holds, whenever it does,
 `VerifyWitnessProgramSpecWith` holds with `R`, `kv` and `Exact`.
 The precondition also holds the package state `scriptPkgs`. -/
 theorem wpVerifyWitnessProgram_taproot_gen (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF)
-    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF)
+    (K : TxscriptSighash.SighashContracts GF FL)
+    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF FL)
     (TD : Sig.TapSigDeps GF D) (W : WitnessProgramDeps T)
     (vm : Loc) (wsl : GoSlice) (wit : List (List UInt8)) (wp : GoSlice) (prog : List w8)
     (wv : w64) (fl : w32) (b16 : Bool) (ss : GoSlice) (sl : List GoSlice) (minimal : Bool)
@@ -197,7 +198,7 @@ theorem wpVerifyWitnessProgram_taproot_gen (C : ScriptCryptoContracts GF)
     (KS : ∀ (sigSl : GoSlice) (raw : List w8),
       {{ (scriptPkgs ∗ TxscriptSighash.ownMsgTx (engineField go!"tx" vm) tx ∗ wp ↦*□ prog ∗
           sigSl ↦*□ raw ∗ R ∗ TxscriptSighash.ownPrevOuts po outs ∗
-          ownSigGlobals GF D.ecdsaErr D.le D.errIdx ∗
+          ownSigGlobals GF D.ecdsaErr D.le D.errIdx FL ∗
           ownTapGlobals GF TD.errType TD.errSingle TD.stag : IProp GF) }}
         (App (App (App (App (App (App (App
           (Val #(functions txscript.v2.verifyTaprootKeySpend [])) (Val #wp)) (Val #sigSl))
@@ -211,6 +212,7 @@ theorem wpVerifyWitnessProgram_taproot_gen (C : ScriptCryptoContracts GF)
   unfold VerifyWitnessProgramSpecWith ownWitnessMode ownWitnessGlobals
   wp_start as ⟨⟨Hwp, #Hprog, Hwv, Hfl, Hver, Hb16⟩, Hss, #Hsl, Hcap, Htc, Hst, #Hwit,
     ⟨#Htbl, #Hsucc, #HgL, #HtagL, #HgB, #HtagB, #Hte, #Hie, #Hsg, #Htg⟩, #Hks⟩
+  ihave #HfreeL := Sig.ownSigGlobals_freeList GF _ _ _ _ $$ Hsg
   ihave %Hpl := ownSlice_len $$ Hprog
   have e2 : sint.nat wp.len = (sint.Z wp.len).toNat := rfl
   have hl32 : wp.len = W64 32 := by word
@@ -564,7 +566,7 @@ theorem wpVerifyWitnessProgram_taproot_gen (C : ScriptCryptoContracts GF)
           wp_apply wpVerifyTaprootLeafCommitmentFields C K T W.bytesEqual controlBlock_ptr cb lcb
             proof Hrel hkey wp wsc stagL stagB prog (ofU8 script) (DFrac.own 1) DFrac.discard
             DFrac.discard DFrac.discard
-            $$ [$controlBlock $Hkey $Hproof $Hprog $Hscr $HgL $HtagL $HgB $HtagB $Hte $Hie]
+            $$ [$HfreeL $controlBlock $Hkey $Hproof $Hprog $Hscr $HgL $HtagL $HgB $HtagB $Hte $Hie]
             as %err2 ⟨%Herr2, controlBlock, -, -, -⟩
           rw [TxscriptCrypto.toU8_ofU8] at Herr2
           by_cases htw : _root_.BtcLean.Script.Taproot.tweakPubKey lcb.internalKey
@@ -655,7 +657,7 @@ theorem wpVerifyWitnessProgram_taproot_gen (C : ScriptCryptoContracts GF)
                   simp only [Bool.false_eq_true, ↓reduceIte]
                   wp_auto
                   wp_apply wpTapLeafHash C K T (W8 192) wsc stagL (ofU8 script)
-                    DFrac.discard $$ [$Hscr2 $HgL $HtagL] as -
+                    DFrac.discard $$ [$HfreeL $Hscr2 $HgL $HtagL] as -
                   rw [T.leafByte_eq, TxscriptCrypto.toU8_ofU8,
                     show UInt8.ofBitVec (W8 192) = _root_.BtcLean.Script.tapscriptLeafVersion
                       from rfl]
@@ -958,8 +960,8 @@ below `2 ^ 31 - 50`), a non-negative index naming the input, one spent output
 per input and `prevOuts` holding the signed input's spent output,
 `VerifyWitnessProgramSpec` holds. -/
 theorem wpVerifyWitnessProgram_taproot (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF)
-    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF)
+    (K : TxscriptSighash.SighashContracts GF FL)
+    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF FL)
     (TD : Sig.TapSigDeps GF D) (W : WitnessProgramDeps T)
     (vm : Loc) (wsl : GoSlice) (wit : List (List UInt8)) (wp : GoSlice) (prog : List w8)
     (wv : w64) (fl : w32) (b16 : Bool) (ss : GoSlice) (sl : List GoSlice) (minimal : Bool)
@@ -1018,8 +1020,8 @@ outputs where resolved, `VerifyWitnessProgramSpecAny` holds: on the key path
 the hash cache may be `nil`, and the method returns the outcome of
 `goWitnessOutcome` or a non-`nil` error. -/
 theorem wpVerifyWitnessProgram_taproot_any (C : ScriptCryptoContracts GF)
-    (K : TxscriptSighash.SighashContracts GF)
-    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF)
+    (K : TxscriptSighash.SighashContracts GF FL)
+    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF FL)
     (TD : Sig.TapSigDeps GF D) (W : WitnessProgramDeps T)
     (vm : Loc) (wsl : GoSlice) (wit : List (List UInt8)) (wp : GoSlice) (prog : List w8)
     (wv : w64) (fl : w32) (b16 : Bool) (ss : GoSlice) (sl : List GoSlice) (minimal : Bool)

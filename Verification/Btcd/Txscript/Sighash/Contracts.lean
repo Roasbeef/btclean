@@ -327,7 +327,8 @@ def WriteVarBytesBufContract : Prop :=
         ∃ scratch' : List w8, buf ↦* scratch' ∗ ⌜scratch'.length = 8⌝ }}
 
 /-- Given the free list's package fact `freeListPkg FL`, `msg.SerializeNoWitness(w)`, that is
-`msg.BtcEncode(w, 0, BaseEncoding)`, writes the witness-free encoding of the transaction body `msg` represents and
+`msg.BtcEncode(w, 0, BaseEncoding)`, writes the witness-free encoding of the transaction body
+`msg` represents and
 returns `nil`. Stated for the method itself; `StdSerialize.lean` proves it
 from the translated bodies of `SerializeNoWitness`, `BtcEncode`,
 `btcEncode` and `writeTxInBuf` (`serializeNoWitnessContract_of`). -/
@@ -381,13 +382,14 @@ def IsWitnessTaprootScriptContract : Prop :=
 end
 
 /-- The contracts the sighash proofs assume, in one structure: the digest
-state predicate and the contracts of groups 1–4. -/
+state predicate and the contracts of groups 1–4, for the free list's state `FL`, opaque, whose
+package fact `freeListPkg FL` the free-list contracts take. -/
 structure SighashContracts [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
     {hlc : HasLC} (GF : BundledGFunctors) [HeapGS hlc GF] [go.Semantics]
     [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
     [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
     [wire.v2.TxWitness.TypeAssumptions] [wire.v2.TxIn.TypeAssumptions]
-    [wire.v2.TxOut.TypeAssumptions] [wire.v2.MsgTx.TypeAssumptions] where
+    [wire.v2.TxOut.TypeAssumptions] [wire.v2.MsgTx.TypeAssumptions] (FL : IProp GF) where
   /-- What "the SHA-256 digest `ii` has absorbed `bs`" is; opaque. -/
   digest : GoInterfaceOk → List w8 → IProp GF
   /-- `bytes.Buffer.Write`. -/
@@ -404,12 +406,10 @@ structure SighashContracts [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalC
   binaryWrite : BinaryWriteContract GF
   /-- `chainhash.DoubleHashRaw`. -/
   doubleHashRaw : DoubleHashRawContract GF
-  /-- The free list's package state, which `freeListPkg` makes a package fact; opaque. -/
-  freeList : IProp GF
-  /-- `wire.binaryFreeList.Borrow`, given `freeListPkg freeList`. -/
-  borrow : BorrowContract GF freeList
-  /-- `wire.binaryFreeList.Return`, given `freeListPkg freeList`. -/
-  ret : ReturnContract GF freeList
+  /-- `wire.binaryFreeList.Borrow`, given `freeListPkg FL`. -/
+  borrow : BorrowContract GF FL
+  /-- `wire.binaryFreeList.Return`, given `freeListPkg FL`. -/
+  ret : ReturnContract GF FL
   /-- `wire.WriteTxOutBuf`. -/
   writeTxOutBuf : WriteTxOutBufContract GF
   /-- `wire.writeOutPointBuf`. -/
@@ -417,7 +417,7 @@ structure SighashContracts [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalC
   /-- `wire.WriteVarBytesBuf`. -/
   writeVarBytesBuf : WriteVarBytesBufContract GF
   /-- `wire.MsgTx.SerializeNoWitness`. -/
-  serializeNoWitness : SerializeNoWitnessContract GF freeList
+  serializeNoWitness : SerializeNoWitnessContract GF FL
   /-- `txscript.isWitnessPubKeyHashScript`. -/
   isWitnessPubKeyHashScript : IsWitnessPubKeyHashScriptContract GF
   /-- `txscript.extractWitnessPubKeyHash`. -/

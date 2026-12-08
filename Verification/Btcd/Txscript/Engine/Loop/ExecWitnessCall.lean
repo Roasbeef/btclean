@@ -226,6 +226,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [wire.v2.MsgTx.TypeAssumptions] [txscript.v2.ScriptFlags.TypeAssumptions]
 variable [txscript.v2.stack.TypeAssumptions] [txscript.v2.ScriptTokenizer.TypeAssumptions]
 variable [txscript.v2.Engine.TypeAssumptions] [txscript.v2.opcode.TypeAssumptions]
@@ -333,8 +334,8 @@ inputs are needed, a hash cache that is not `nil` and some input counting as
 spending a version 1 output: `vm.verifyWitnessProgram(wsl)` returns `err`
 and leaves the engine as `callPost` of `callOutcome` says.
 The precondition also holds the package state `scriptPkgs`. -/
-theorem wpWitnessCall (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF)
-    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF)
+theorem wpWitnessCall (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF FL)
+    (T : TxscriptTaproot.TaprootVerifyContracts GF) (D : Sig.SigDeps GF FL)
     (TD : Sig.TapSigDeps GF D) (W : Setup.WitnessProgramDeps T)
     (sc : SpendContext) (vm : Loc) (wsl : GoSlice) (wit : List (List UInt8)) (m : EngineMode)
     (j : w64) (ex : ExtrasState) (st : List (List UInt8)) (tbl : Loc) (stagL stagB : GoSlice)

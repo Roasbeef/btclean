@@ -31,6 +31,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} (GF : BundledGFunctors) [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 
 /-- The package variables the Taproot signature hash reads besides
 `binary.LittleEndian` and `errSigHashInputIndex`, read-only:
@@ -49,7 +50,7 @@ instance ownTapGlobals_persistent (errType errSingle : GoInterface) (stag : GoSl
 
 /-- **The further dependencies of the tapscript signature handlers** (module
 header). -/
-structure TapSigDeps (D : SigDeps GF) where
+structure TapSigDeps (D : SigDeps GF FL) where
   /-- The value of `errInvalidTaprootSigHashType`. -/
   errType : GoInterface
   /-- The value of `errSigHashSingleNoOutput`. -/

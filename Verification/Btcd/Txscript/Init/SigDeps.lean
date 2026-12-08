@@ -30,6 +30,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [encoding.binary.littleEndian.TypeAssumptions]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
@@ -42,17 +43,17 @@ variable [txscript.v2.TxSigHashes.TypeAssumptions]
 
 /-- A `SigDeps` value gives the read-only points-to of `LittleEndian` at its
 value `D.le`. -/
-theorem SigDeps.littleEndian_global (D : SigDeps GF) :
+theorem SigDeps.littleEndian_global (D : SigDeps GF FL) :
     ⊢ (globalAddr encoding.binary.LittleEndian ↦□ D.le : IProp GF) :=
   TxscriptInit.littleEndian_global D.le D.leAddr
 
 /-- A `SigDeps` value gives `LittleEndianUint16Spec`. -/
-theorem SigDeps.littleEndianUint16Spec (D : SigDeps GF) :
+theorem SigDeps.littleEndianUint16Spec (D : SigDeps GF FL) :
     TxscriptTokenizer.LittleEndianUint16Spec (GF := GF) :=
   TxscriptTokenizer.littleEndianUint16Spec_of_global D.le D.littleEndian_global
 
 /-- A `SigDeps` value gives `LittleEndianUint32Spec`. -/
-theorem SigDeps.littleEndianUint32Spec (D : SigDeps GF) :
+theorem SigDeps.littleEndianUint32Spec (D : SigDeps GF FL) :
     TxscriptTokenizer.LittleEndianUint32Spec (GF := GF) :=
   TxscriptTokenizer.littleEndianUint32Spec_of_global D.le D.littleEndian_global
 

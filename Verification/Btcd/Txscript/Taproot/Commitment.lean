@@ -103,6 +103,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [wire.v2.OutPoint.TypeAssumptions] [chainhash.v2.Hash.TypeAssumptions]
 variable [wire.v2.TxWitness.TypeAssumptions]
@@ -120,7 +121,7 @@ Lean `tweakPubKey` of the internal key towards the root the control block and
 script commit to is the program with the control block's parity, and gives
 everything back.
 The precondition also holds the package state `scriptPkgs` and
-the free list's package fact `freeListPkg K.freeList`. -/
+the free list's package fact `freeListPkg FL`. -/
 theorem wpVerifyTaprootLeafCommitmentFields
     [FuncUnfold txscript.v2.verifyTaprootLeafCommitmentFields []
       txscript.v2.verifyTaprootLeafCommitmentFields.impl]
@@ -130,13 +131,14 @@ theorem wpVerifyTaprootLeafCommitmentFields
     [FuncUnfold wire.v2.WriteVarBytes [] wire.v2.WriteVarBytes.impl]
     [FuncUnfold scriptcrypto.TaggedHash [] scriptcrypto.TaggedHash.impl]
     [FuncUnfold txscript.v2.scriptError [] txscript.v2.scriptError.impl]
-    (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF)
+    (C : ScriptCryptoContracts GF) (K : TxscriptSighash.SighashContracts GF FL)
     (T : TaprootVerifyContracts GF) (beq : TxscriptEngine.BytesEqualContract (GF := GF))
     (pcb : Loc) (cb : txscript.v2.controlBlockFields) (lcb : ControlBlock) (proof : List w8)
     (hrel : CbRel T cb lcb proof) (hkey : (parseXOnly lcb.internalKey).isSome)
     (sprog sscript stagL stagB : GoSlice) (prog script : List w8)
     (q dqp dw ds : DFrac) :
-    {{ (scriptPkgs ∗ TxscriptSighash.freeListPkg K.freeList ∗ pcb ↦{q} cb ∗ cb.internalKey' ↦*□ ofU8 lcb.internalKey ∗
+    {{ (scriptPkgs ∗ TxscriptSighash.freeListPkg FL ∗ pcb ↦{q} cb ∗
+        cb.internalKey' ↦*□ ofU8 lcb.internalKey ∗
         cb.inclusionProof' ↦*{dqp} proof ∗ sprog ↦*{dw} prog ∗ sscript ↦*{ds} script ∗
         globalAddr chainhash.v2.TagTapLeaf ↦□ stagL ∗ stagL ↦*□ ofU8 tapLeafTag ∗
         globalAddr chainhash.v2.TagTapBranch ↦□ stagB ∗ stagB ↦*□ ofU8 tapBranchTag ∗

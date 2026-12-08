@@ -39,6 +39,7 @@ run_cmd do
       ``Perennial.TxscriptEngine.Sig.wpNewBaseSigVerifier,
       ``Perennial.TxscriptEngine.Sig.wpNewBaseSegwitSigVerifier,
       ``Perennial.TxscriptEngine.Sig.sigVerifier_base_acc,
+      ``Perennial.TxscriptEngine.Sig.ownSigGlobals_freeList,
       ``Perennial.TxscriptEngine.Sig.wpVerifySigCheckECDSA,
       ``Perennial.TxscriptEngine.Sig.wpCheckSignatureECDSA,
       ``Perennial.TxscriptEngine.Sig.wpBaseVerifySig,

@@ -145,6 +145,7 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics]
+variable {FL : IProp GF}
 variable [bytes.Buffer.TypeAssumptions] [bytes.readOp.TypeAssumptions]
 variable [encoding.binary.littleEndian.TypeAssumptions]
 variable [encoding.binary.ByteOrder.TypeAssumptions]
@@ -174,7 +175,7 @@ Lean `Sighash.taproot` and `nil` where that is defined, and otherwise the
 error `taprootError` names; where it fails, it returns the script error
 `ErrMissingPrevOut`.
 The precondition also holds the package state `scriptPkgs` and
-the free list's package fact `freeListPkg K.freeList`. -/
+the free list's package fact `freeListPkg FL`. -/
 theorem wpCalcTaprootSignatureHashRaw_any
     [FuncUnfold txscript.v2.calcTaprootSignatureHashRaw []
       txscript.v2.calcTaprootSignatureHashRaw.impl]
@@ -183,7 +184,7 @@ theorem wpCalcTaprootSignatureHashRaw_any
     [FuncUnfold txscript.v2.isValidTaprootSigHash [] txscript.v2.isValidTaprootSigHash.impl]
     [FuncUnfold wire.v2.WriteTxOut [] wire.v2.WriteTxOut.impl]
     [FuncUnfold wire.v2.WriteOutPoint [] wire.v2.WriteOutPoint.impl]
-    (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (sh : Loc) (hType : w32)
+    (C : ScriptCryptoContracts GF) (K : SighashContracts GF FL) (sh : Loc) (hType : w32)
     (m : Loc) (tx : Tx) (idx : w64) (sl : GoSlice) (outs : List (Option TxOut))
     (spent : List TxOut) (optsl : GoSlice) (fs : List (GoFunc × (TapOpts → TapOpts)))
     (le : encoding.binary.littleEndian) (errType errIndex errSingle : GoInterface)
@@ -192,7 +193,7 @@ theorem wpCalcTaprootSignatureHashRaw_any
     (hspent : spent.length = tx.body.inputs.val.length)
     (hag : (sint.Z idx).toNat < tx.body.inputs.val.length → ∀ o,
       outs[(sint.Z idx).toNat]? = some (some o) → spent[(sint.Z idx).toNat]? = some o) :
-    {{ (scriptPkgs ∗ freeListPkg K.freeList ∗
+    {{ (scriptPkgs ∗ freeListPkg FL ∗
         (⌜sh = null⌝ ∨ sigHashesV1 sh tx.body spent) ∗ ownMsgTx m tx ∗ ownPrevOuts sl outs ∗
         optsl ↦*□ fs.map Prod.fst ∗ ([∗list] f ∈ fs, tapOptSpec f.1 f.2) ∗
         globalAddr encoding.binary.LittleEndian ↦□ le ∗
@@ -861,7 +862,7 @@ per input, `calcTaprootSignatureHashRaw` returns the bytes of the Lean
 `Sighash.taproot` (with the annex and extension the options describe) and
 `nil` where that is defined, and otherwise the error `taprootError` names.
 The precondition also holds the package state `scriptPkgs` and
-the free list's package fact `freeListPkg K.freeList`. -/
+the free list's package fact `freeListPkg FL`. -/
 theorem wpCalcTaprootSignatureHashRaw
     [FuncUnfold txscript.v2.calcTaprootSignatureHashRaw []
       txscript.v2.calcTaprootSignatureHashRaw.impl]
@@ -870,7 +871,7 @@ theorem wpCalcTaprootSignatureHashRaw
     [FuncUnfold txscript.v2.isValidTaprootSigHash [] txscript.v2.isValidTaprootSigHash.impl]
     [FuncUnfold wire.v2.WriteTxOut [] wire.v2.WriteTxOut.impl]
     [FuncUnfold wire.v2.WriteOutPoint [] wire.v2.WriteOutPoint.impl]
-    (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (sh : Loc) (hType : w32)
+    (C : ScriptCryptoContracts GF) (K : SighashContracts GF FL) (sh : Loc) (hType : w32)
     (m : Loc) (tx : Tx) (idx : w64) (sl : GoSlice) (outs : List (Option TxOut))
     (spent : List TxOut) (optsl : GoSlice) (fs : List (GoFunc × (TapOpts → TapOpts)))
     (le : encoding.binary.littleEndian) (errType errIndex errSingle : GoInterface)
@@ -878,7 +879,8 @@ theorem wpCalcTaprootSignatureHashRaw
     (hidx : 0 ≤ sint.Z idx) (hht : hType.toNat < 256)
     (hspent : spent.length = tx.body.inputs.val.length)
     (hprev : ∀ o, spent[(sint.Z idx).toNat]? = some o → outs[(sint.Z idx).toNat]? = some (some o)) :
-    {{ (scriptPkgs ∗ freeListPkg K.freeList ∗ sigHashesV1 sh tx.body spent ∗ ownMsgTx m tx ∗ ownPrevOuts sl outs ∗
+    {{ (scriptPkgs ∗ freeListPkg FL ∗ sigHashesV1 sh tx.body spent ∗ ownMsgTx m tx ∗
+        ownPrevOuts sl outs ∗
         optsl ↦*□ fs.map Prod.fst ∗ ([∗list] f ∈ fs, tapOptSpec f.1 f.2) ∗
         globalAddr encoding.binary.LittleEndian ↦□ le ∗
         globalAddr txscript.v2.errInvalidTaprootSigHashType ↦□ errType ∗
