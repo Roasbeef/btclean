@@ -92,6 +92,14 @@ structure ShrincsCode [GooseExts] [GoGlobalContext] [GoLocalContext]
   verifyStateful_unfold : FuncUnfold verifyStateful [] verifyStateful.impl
   /-- `Verify` unfolds to its body. -/
   Verify_unfold : FuncUnfold Verify [] Verify.impl
+  /-- The `Shape` type's facts. -/
+  shape_type : Shape.TypeAssumptions
+  /-- The `Structure` type's facts and method bodies. -/
+  structure_type : Structure.TypeAssumptions
+  /-- The `PrivateKey` type's facts and method bodies. -/
+  privateKey_type : PrivateKey.TypeAssumptions
+  /-- `GenerateKey` unfolds to its body. -/
+  GenerateKey_unfold : FuncUnfold GenerateKey [] GenerateKey.impl
 
 end ShrincsGo
 end Perennial
