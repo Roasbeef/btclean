@@ -19,6 +19,8 @@ import Shrincs.LeafSelect
 import Shrincs.WotsKeygen
 import Shrincs.TreeKeygen
 import Shrincs.GenerateKey
+import Shrincs.Hmac
+import Shrincs.PrfMsg
 import Lean
 
 /-!
@@ -180,7 +182,23 @@ run_cmd do
       ``Perennial.ShrincsGo.shrincsKeygen_invalid,
       ``Perennial.ShrincsGo.shrincsKeygen_valid,
       ``Perennial.ShrincsGo.wpGenerateKey,
-      ``Perennial.ShrincsGo.wpGenerateKey_of] do
+      ``Perennial.ShrincsGo.wpGenerateKey_of,
+      ``Perennial.ShrincsGo.xorPrefix_step,
+      ``Perennial.ShrincsGo.xorPrefix_getElem,
+      ``Perennial.ShrincsGo.zipWith_replicate_right,
+      ``Perennial.ShrincsGo.toU8_hmacPad,
+      ``Perennial.ShrincsGo.hmacSha256_eq,
+      ``Perennial.ShrincsGo.digest_loc_ne,
+      ``Perennial.ShrincsGo.wpUnwrap,
+      ``Perennial.ShrincsGo.wpUnwrapNew,
+      ``Perennial.ShrincsGo.wpFipsNew,
+      ``Perennial.ShrincsGo.wpHmacNew,
+      ``Perennial.ShrincsGo.hmacWriteSpec,
+      ``Perennial.ShrincsGo.wpHmacSum,
+      ``Perennial.ShrincsGo.fill_set,
+      ``Perennial.ShrincsGo.fill_getElem,
+      ``Perennial.ShrincsGo.wpPrfMsgSL,
+      ``Perennial.ShrincsGo.wpPrfMsgSF] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

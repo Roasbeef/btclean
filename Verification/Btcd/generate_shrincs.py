@@ -13,22 +13,26 @@ Translated:
   interface types `BinaryMarshaler` and `BinaryUnmarshaler` the hasher asserts
   its `hash.Hash` to. Perennial has no `encoding` module.
 
-Dropped: a declaration is dropped when it names a package that has no Lean
-model here (`crypto/hmac`, which only the signer's randomizers `prfMsgSL` and
-`prfMsgSF` call), or a declaration that was itself dropped.
-`ShrincsGoose/Dropped.txt` lists each with the name that caused it. The
-functions keep their names (`prfMsgSL : GoString`), so a proof can still
-attach a contract to `#(functions shrincs.prfMsgSL [])`. The package's
-`Assumptions` class is among the dropped declarations. It also names
-Perennial's `crypto/sha256.Assumptions`, whose `Sum256` unfolds to Perennial's
-trusted primitive, which the SHA-256 proofs replace with Go's body
+`crypto/hmac`, which only the signer's randomizers `prfMsgSL` and `prfMsgSF`
+call, is modelled by `Txscript/Crypto/Hash/HmacGoose.lean`
+(`generate_hmac.py`): Goose's translation of `hmac.New` and the code it runs,
+without the packages' initialisers and `Assumptions` classes. The import of
+Perennial's absent `crypto/hmac` module becomes the import of that one.
+
+Dropped: a declaration is dropped when it names a declaration of a package
+that has no Lean model here (`crypto/hmac`'s `initialize'` and `Assumptions`),
+or a declaration that was itself dropped. `ShrincsGoose/Dropped.txt` lists
+each with the name that caused it. The package's `initialize'` and
+`Assumptions` class are among them. `Assumptions` also names Perennial's
+`crypto/sha256.Assumptions`, whose `Sum256` unfolds to Perennial's trusted
+primitive, which the SHA-256 proofs replace with Go's body
 (`GenericSha256Executed`); the proofs state the unfoldings they use as their
 own hypotheses.
 
 Post-processing, all of it mechanical: Goose's `module`, `public import` and
 `@[expose] public section` header becomes the plain header of the other
-snapshots, and the import of Perennial's absent `encoding` module becomes the
-import of the translated one. proofgen states its points-to and field-access
+snapshots, and the imports of Perennial's absent `encoding` and `crypto/hmac`
+modules become the imports of the translated ones. proofgen states its points-to and field-access
 instances under the package's `Assumptions`; `ShrincsGoose/Proof.lean` states
 each struct's instances under the type assumptions of that struct and of its
 fields' named types.
@@ -60,8 +64,14 @@ SHRINCS_COMMIT = "fb1633bf72b1aa63337054b5d981214f05a3a090"
 SHRINCS = "github.com/btcsuite/btcd/shrincs"
 SHRINCS_NS = "github_com.btcsuite.btcd.shrincs"
 ENCODING = "encoding"
-# Packages without a Lean model here: a declaration naming one is dropped.
-UNMODELLED = ["crypto.hmac"]
+# Declarations without a Lean model here: a declaration naming one is dropped.
+UNMODELLED = ["crypto.hmac.initialize'", "crypto.hmac.Assumptions"]
+# Perennial modules absent from the pinned checkout, and the modules that
+# translate them here.
+TRANSLATED_IMPORTS = {
+    "Perennial.Code.encoding": "ShrincsGoose.Encoding",
+    "Perennial.Code.crypto.hmac": "Txscript.Crypto.Hash.HmacGoose",
+}
 # The type assumptions each struct's proofgen instances are stated under: the
 # struct's own and those of its fields' named types.
 PROOF_TYPES = {
@@ -129,13 +139,10 @@ import ShrincsGoose.Proof
 
 
 def lean_imports(source):
-    """Goose's import lines as plain imports, `encoding` replaced, unmodelled ones removed."""
+    """Goose's import lines as plain imports, translated modules replaced."""
     out = []
     for name in re.findall(r"^public import (\S+)$", source, flags=re.MULTILINE):
-        if name == "Perennial.Code.encoding":
-            out.append("ShrincsGoose.Encoding")
-        elif not any(name == "Perennial.Code." + u for u in UNMODELLED):
-            out.append(name)
+        out.append(TRANSLATED_IMPORTS.get(name, name))
     return "\n".join(f"import {n}" for n in out)
 
 
@@ -249,9 +256,9 @@ def main():
     if enc_dropped:
         raise SystemExit("encoding: unexpected dropped declarations")
     if not dropped:
-        raise SystemExit("expected the crypto/hmac declarations to be dropped")
+        raise SystemExit("expected the crypto/hmac initialiser and Assumptions to be dropped")
     listing = (f"# Goose declarations dropped from the SHRINCS snapshot at {SHRINCS_COMMIT}\n"
-               "# Each names a package without a Lean model here, or a dropped declaration.\n"
+               "# Each names a declaration without a Lean model here, or a dropped declaration.\n"
                + "".join(f"{SHRINCS_NS}: {name} (needs {cause})\n"
                          for name, cause in dropped.items()))
     results = {

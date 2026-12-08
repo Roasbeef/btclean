@@ -17,10 +17,13 @@ into a temporary directory and compares;
 `check.sh <perennial> <btcd> <btcd-shrincs>` runs it alongside the other
 replays, where the third argument is a checkout of the btcd branch `shrincs`.
 Goose translates every declaration of the
-package. The generator drops the declarations that need `crypto/hmac`, which
-has no translation here: `prfMsgSL`, `prfMsgSF`, the package initialiser and
-the package `Assumptions` class ([`Dropped.txt`](../ShrincsGoose/Dropped.txt)).
-None of them is on the verification path.
+package. `prfMsgSL` and `prfMsgSF` call `crypto/hmac`, which
+[`generate_hmac.py`](../generate_hmac.py) translates on the path
+`hmac.New(sha256.New, key)` takes
+([`HmacGoose.lean`](../Txscript/Crypto/Hash/HmacGoose.lean)). The generator
+drops the package initialiser and the package `Assumptions` class, which name
+`crypto/hmac`'s own initialiser and `Assumptions`
+([`Dropped.txt`](../ShrincsGoose/Dropped.txt)). Neither is on a proved path.
 
 ## Assumptions
 
@@ -499,7 +502,40 @@ non-nil, as `errors.New` guarantees.
 Why it matters: a key btcd generates is the key the spec generates from the
 same seed and structure, so the verifier proofs above apply to it.
 
+## HMAC-SHA-256 and the message randomizers
+
+[Hmac.lean](Hmac.lean) proves Goose's translation of Go's HMAC against
+`BtcLean.HmacSha256.hmacSha256`, on the path `hmac.New(sha256.New, key)`,
+`Write` and `Sum(nil)` takes, for keys of 14 to 64 bytes. A shorter key makes
+`Sum` call `fips140.RecordNonApproved`, which has no translation, and a
+longer one is hashed first, which the spec does not do; SHRINCS uses 16- and
+64-byte keys. [PrfMsg.lean](PrfMsg.lean) uses it for `prfMsgSL` and
+`prfMsgSF`. Beyond the SHA-256 hypotheses and `ShrincsCode`, these triples
+take `HmacCode` (the HMAC functions unfold to their translations),
+`PrfMsgCode` (the two randomizers do), and `GodebugFips140NotOnly` (the
+`fips140` setting is not `only`, so `hmac.New` skips its FIPS 140-only
+checks). Their precondition includes `fips140Pkg`, `crypto/fips140`'s
+package state.
+
+Checked claims:
+- `toU8_hmacPad`, `hmacSha256_eq`: the pads Go builds are the spec's, and
+  the outer hash of the outer pad followed by the inner hash is
+  `hmacSha256`.
+- `wpHmacNew`: `hmac.New(sha256.New, key)` returns an `*HMAC` whose pads
+  hold the zero-padded key XORed with `0x36` and `0x5c` and whose inner
+  digest has absorbed the inner pad (`hmacState hp key []`).
+- `hmacWriteSpec`: `Write` appends to the message the HMAC has absorbed.
+- `wpHmacSum`: `Sum(nil)` returns a fresh slice holding
+  `hmacSha256 key msg`.
+- `wpPrfMsgSL`: `prfMsgSL(skPRF, optRand, msgs)` returns
+  `prfMsgSl sk optRand msgs.flatten`.
+- `wpPrfMsgSF`: `prfMsgSF(skPRF, pkSeed, h, i, msgs)` returns
+  `prfMsgSf sk pkSeed h i msgs.flatten`.
+
+Why it matters: the signers derive their randomizers with these two
+functions, so a signing proof starts from these triples.
+
 ## Not proved yet
 
-Signing has no triples: the message randomizers `prfMsgSL` and `prfMsgSF`
-use `crypto/hmac`, which the snapshot does not translate.
+The signers (`Sign` and the functions below it) have no triples yet; only
+their message randomizers `prfMsgSL` and `prfMsgSF` are proved.
