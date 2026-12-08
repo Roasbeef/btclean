@@ -137,9 +137,9 @@ theorem wpHypertreeRoot (marshaled : List w8 → List w8 → Prop)
     iframe
     ipureintro
     refine ⟨by omega, ?_, ?_⟩
-    · simp [BtcLean.Shrincs.xmssPubkeyFromSig]
+    · simp only [BtcLean.Shrincs.xmssPubkeyFromSig]
       exact merkleAuthRoot_length _ _ _ _ _ _ (by
-        simp [BtcLean.Shrincs.wotsTwPubkeyFromSig, BtcLean.Sha256.sha256_length])
+        simp [BtcLean.Shrincs.wotsTwPubkeyFromSig])
     · rw [Hinv.2.2, hr1, htv, hlv, show 5 - r.toNat = (4 - r.toNat) + 1 by omega,
         show 5 - (r.toNat + 1) = 4 - r.toNat by omega]
       have h1 : BtcLean.Shrincs.sphxXmssSignatureSize = 704 := by decide

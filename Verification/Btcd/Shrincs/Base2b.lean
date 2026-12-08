@@ -153,7 +153,9 @@ theorem wpBase2b (K : ShrincsCode) (xs : GoSlice) (x : List w8) (dq : DFrac) (b 
       $$ [i key j bits total Ho]
   · iexists _, _, _, _, _
     iframe
-    simp
+    simp only [BitVec.ofInt_ofNat, BitVec.toInt_zero, Int.toNat_zero, List.take_zero,
+      List.map_nil, List.drop_zero, List.nil_append, Std.le_refl, _root_.true_and, mul_zero,
+      tsub_zero]
     isplitl [Ho]
     · iexact Ho
     isplit
@@ -176,7 +178,7 @@ theorem wpBase2b (K : ShrincsCode) (xs : GoSlice) (x : List w8) (dq : DFrac) (b 
     obtain ⟨v, Hv⟩ : ∃ v, (List.map (fun d => BitVec.ofNat 32 d)
         (List.take (sint.Z k).toNat D) ++ List.drop (sint.Z k).toNat os)[(sint.Z k).toNat]? =
           some v := ⟨_, List.getElem?_eq_getElem hlt⟩
-    wp_apply wp_load_slice_index out (sint.Z k) _ _ _ Hk.1 $$ [Ho] with Ho
+    wp_apply wp_load_slice_index out (sint.Z k) _ _ v Hk.1 $$ [Ho] with Ho
     · iframe; ipureintro; exact Hv
     set X := toU8 x with hX
     set B := (sint.Z b).toNat with hB

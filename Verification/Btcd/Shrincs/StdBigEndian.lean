@@ -54,7 +54,10 @@ theorem ofU8_toBytesBE_length (k x : Nat) : (ofU8 (toBytesBE k x)).length = k :=
 each truncated to a byte. -/
 theorem be16 (v : w16) : ofU8 (toBytesBE 2 v.toNat) =
     [W8 (uint.Z (v >>> W64 8)), W8 (uint.Z v)] := by
-  simp [ofU8, toBytesBE]
+  simp only [ofU8, toBytesBE, List.nil_append, List.cons_append, List.map_cons, List.map_nil,
+    BitVec.ofInt_ofNat, BitVec.ushiftRight_eq', BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod,
+    BitVec.ofInt_natCast, BitVec.toNat_ushiftRight, BitVec.ofNat_toNat, List.cons.injEq,
+    _root_.and_true]
   refine ⟨?_, ?_⟩ <;>
     (apply BitVec.eq_of_toNat_eq; simp [Nat.shiftRight_eq_div_pow])
 
@@ -63,7 +66,10 @@ theorem be16 (v : w16) : ofU8 (toBytesBE 2 v.toNat) =
 theorem be32 (v : w32) : ofU8 (toBytesBE 4 v.toNat) =
     [W8 (uint.Z (v >>> W64 24)), W8 (uint.Z (v >>> W64 16)), W8 (uint.Z (v >>> W64 8)),
       W8 (uint.Z v)] := by
-  simp [ofU8, toBytesBE]
+  simp only [ofU8, toBytesBE, List.nil_append, List.cons_append, List.map_cons, List.map_nil,
+    BitVec.ofInt_ofNat, BitVec.ushiftRight_eq', BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod,
+    BitVec.ofInt_natCast, BitVec.toNat_ushiftRight, BitVec.ofNat_toNat, List.cons.injEq,
+    _root_.and_true]
   refine ⟨?_, ?_, ?_, ?_⟩ <;>
     (apply BitVec.eq_of_toNat_eq; simp [Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul])
 
@@ -73,7 +79,10 @@ theorem be64 (v : w64) : ofU8 (toBytesBE 8 v.toNat) =
     [W8 (uint.Z (v >>> W64 56)), W8 (uint.Z (v >>> W64 48)), W8 (uint.Z (v >>> W64 40)),
       W8 (uint.Z (v >>> W64 32)), W8 (uint.Z (v >>> W64 24)), W8 (uint.Z (v >>> W64 16)),
       W8 (uint.Z (v >>> W64 8)), W8 (uint.Z v)] := by
-  simp [ofU8, toBytesBE]
+  simp only [ofU8, toBytesBE, List.nil_append, List.cons_append, List.map_cons, List.map_nil,
+    BitVec.ofInt_ofNat, BitVec.ushiftRight_eq', BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod,
+    BitVec.ofInt_natCast, BitVec.toNat_ushiftRight, BitVec.ofNat_toNat, List.cons.injEq,
+    _root_.and_true]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     (apply BitVec.eq_of_toNat_eq; simp [Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul])
 
