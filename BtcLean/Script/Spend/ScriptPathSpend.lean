@@ -63,6 +63,10 @@ import BtcLean.Script.Taproot.ControlBlockBuild
     `<pubkey> OP_CHECKSIG` on a non-empty signature of at most 520 bytes,
     with a validation weight of at least 50, succeeds when the checker's
     Schnorr answer is success.
+  * `signatureChecker_checkSchnorr_signWithNonce_codeSeparator`: the
+    tapscript checker accepts a BIP340 signature made with `d` over the
+    leaf's signature hash at a code-separator position, with or without an
+    annex, under the key `d⋅G`.
   * `signatureChecker_checkSchnorr_signWithNonce`: the tapscript checker
     accepts a BIP340 signature made with `d` over the leaf's signature hash
     under the key `d⋅G`.
@@ -228,6 +232,32 @@ theorem schnorrHashType_length {element body : List UInt8} {hashType : UInt8}
   · exact Or.inl h64
   · exact Or.inr h65.1
 
+/-- In tapscript, the checker of a spend with annex `annex` and the tapleaf
+hash of `script` accepts, at code-separator position `position`, a witness
+element that the BIP341 hash-type rule splits into `hashType` and `sig`,
+under the key `d⋅G`, when `sig` is the BIP340 signature with `d` of the
+signature hash for `hashType` with that annex and the BIP342 extension of
+that leaf at key version 0 and code-separator position `position`. -/
+theorem signatureChecker_checkSchnorr_signWithNonce_codeSeparator (ctx : SpendContext)
+    {annex : Option (List UInt8)} {script : List UInt8} {position : UInt32} {d k : Nat}
+    {hashType : UInt8} {element sig : List UInt8} {sighash : Hash256}
+    (hsplit : SpendContext.schnorrHashType element = some (hashType, sig))
+    (hsighash : Sighash.taproot ctx.spentOutputs ctx.tx ctx.index hashType annex
+      (some { tapleafHash := tapleafHash tapscriptLeafVersion script, keyVersion := 0,
+              codeSeparatorPosition := position }) = some sighash)
+    (hsig : Schnorr.signWithNonce d k sighash.bytes = some sig) :
+    (ctx.signatureChecker annex (some (tapleafHash tapscriptLeafVersion script))).checkSchnorr
+      element (serializeXOnly (smul d generator)) position = .ok () := by
+  rw [SpendContext.signatureChecker_checkSchnorr]
+  have hok : ctx.checkSchnorrSignature annex
+      (some { tapleafHash := tapleafHash tapscriptLeafVersion script,
+              codeSeparatorPosition := position })
+      element (serializeXOnly (smul d generator)) = .ok () :=
+    (SpendContext.checkSchnorrSignature_eq_ok_iff _ _ _ _ _).mpr
+      ⟨hashType, sig, sighash, hsplit, hsighash, Schnorr.verify_signWithNonce hsig⟩
+  rw [hok]
+  rfl
+
 /-- In tapscript, the checker of a spend with no annex and the tapleaf hash
 of `script` accepts, at code-separator position `0xFFFFFFFF`, a witness
 element that the BIP341 hash-type rule splits into `hashType` and `sig`,
@@ -242,16 +272,8 @@ theorem signatureChecker_checkSchnorr_signWithNonce (ctx : SpendContext) {script
               codeSeparatorPosition := 0xFFFFFFFF }) = some sighash)
     (hsig : Schnorr.signWithNonce d k sighash.bytes = some sig) :
     (ctx.signatureChecker none (some (tapleafHash tapscriptLeafVersion script))).checkSchnorr
-      element (serializeXOnly (smul d generator)) 0xFFFFFFFF = .ok () := by
-  rw [SpendContext.signatureChecker_checkSchnorr]
-  have hok : ctx.checkSchnorrSignature none
-      (some { tapleafHash := tapleafHash tapscriptLeafVersion script,
-              codeSeparatorPosition := 0xFFFFFFFF })
-      element (serializeXOnly (smul d generator)) = .ok () :=
-    (SpendContext.checkSchnorrSignature_eq_ok_iff _ _ _ _ _).mpr
-      ⟨hashType, sig, sighash, hsplit, hsighash, Schnorr.verify_signWithNonce hsig⟩
-  rw [hok]
-  rfl
+      element (serializeXOnly (smul d generator)) 0xFFFFFFFF = .ok () :=
+  signatureChecker_checkSchnorr_signWithNonce_codeSeparator ctx hsplit hsighash hsig
 
 /-- Under WITNESS and TAPROOT, let `script` be the single-key tapscript
 `<d⋅G> OP_CHECKSIG` for a signing key `d`, and let the internal secret key

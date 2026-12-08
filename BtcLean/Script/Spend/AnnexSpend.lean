@@ -211,16 +211,8 @@ theorem signatureChecker_checkSchnorr_signWithNonce_annex (ctx : SpendContext)
     (hsig : Schnorr.signWithNonce d k sighash.bytes = some sig) :
     (ctx.signatureChecker (some annex)
         (some (tapleafHash tapscriptLeafVersion script))).checkSchnorr
-      element (serializeXOnly (smul d generator)) 0xFFFFFFFF = .ok () := by
-  rw [SpendContext.signatureChecker_checkSchnorr]
-  have hok : ctx.checkSchnorrSignature (some annex)
-      (some { tapleafHash := tapleafHash tapscriptLeafVersion script,
-              codeSeparatorPosition := 0xFFFFFFFF })
-      element (serializeXOnly (smul d generator)) = .ok () :=
-    (SpendContext.checkSchnorrSignature_eq_ok_iff _ _ _ _ _).mpr
-      ⟨hashType, sig, sighash, hsplit, hsighash, Schnorr.verify_signWithNonce hsig⟩
-  rw [hok]
-  rfl
+      element (serializeXOnly (smul d generator)) 0xFFFFFFFF = .ok () :=
+  signatureChecker_checkSchnorr_signWithNonce_codeSeparator ctx hsplit hsighash hsig
 
 /-- Under WITNESS and TAPROOT, let `script` be the single-key tapscript
 `<d⋅G> OP_CHECKSIG` for a signing key `d`, and let the internal secret key
