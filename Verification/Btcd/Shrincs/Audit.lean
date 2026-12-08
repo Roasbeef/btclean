@@ -13,6 +13,8 @@ import Shrincs.Sha256Marshal
 import Shrincs.NewHasher
 import Shrincs.VerifyParts
 import Shrincs.VerifyStateless
+import Shrincs.VerifyStateful
+import Shrincs.Verify
 import Lean
 
 /-!
@@ -153,7 +155,14 @@ run_cmd do
       ``Perennial.ShrincsGo.wpLeafIndexSize,
       ``Perennial.ShrincsGo.slhDsaVerify_eq,
       ``Perennial.ShrincsGo.publicKey_fields,
-      ``Perennial.ShrincsGo.wpVerifyStateless] do
+      ``Perennial.ShrincsGo.wpVerifyStateless,
+      ``Perennial.ShrincsGo.fromBytesBE_zeros_append,
+      ``Perennial.ShrincsGo.fromBytesBE_lt,
+      ``Perennial.ShrincsGo.shrincsVerifyStateful_eq,
+      ``Perennial.ShrincsGo.wpVerifyStateful,
+      ``Perennial.ShrincsGo.shrincsVerify_publicKeyOf,
+      ``Perennial.ShrincsGo.wpVerify,
+      ``Perennial.ShrincsGo.wpVerify_of] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

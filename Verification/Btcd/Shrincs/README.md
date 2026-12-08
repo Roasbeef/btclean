@@ -358,7 +358,67 @@ Checked claims:
 Why it matters: verification builds one hasher per public key, so the hash
 triples apply to the hasher `Verify` actually uses.
 
+## Verification
+
+[VerifyParts.lean](VerifyParts.lean) proves the small pieces both paths use:
+`contextPrefix(ctx)` is `[0, len(ctx)]` (`wpContextPrefix`),
+`leafIndexSize(depth)` is `(min(depth, 64) + 7) / 8` (`wpLeafIndexSize`), and
+the four slices `[contextPrefix(ctx), ctx, root[:], msg]` concatenate to the
+spec's bound message `contextPrefix ctx ‖ root ‖ msg` (`boundMessage_eq`). It
+also states a third semantics hypothesis:
+- `ArrayEqSemantics`: `==` on two `[16]byte` values is their equality.
+  Perennial's array semantics has a `CheckComparable` step for arrays but no
+  `GoEquals` step, so the final comparison of a recovered root with the
+  public key's cannot be evaluated without it. Like the two above, it is
+  Go's documented behavior and constrains only an unspecified step.
+
+[VerifyStateless.lean](VerifyStateless.lean): `verifyStateless` checks for
+5776 bytes, splits off `R`, the FORS part and the hypertree part, derives
+the FORS digest and indexes with `digestMessage`, recovers the FORS key and
+the hypertree root and compares the root with `pk.slRoot`.
+
+[VerifyStateful.lean](VerifyStateful.lean): `verifyStateful` checks the
+length against 548 and 4619, reads the height from byte 0, computes the
+`uint8` depth `255 - height`, reads `R` and copies the `leafIndexSize` index
+bytes into the low end of a zeroed `[8]byte` that `BigEndian.Uint64`
+decodes, rejects `index >> depth != 0` when `depth < 64`, checks the FXMSS
+part's length `514 + 16 * depth`, hashes the bound message with `hMsgSF` and
+compares the recovered FXMSS root with `pk.sfRoot`. Each Go step agrees with
+the spec: `255 - height` cannot wrap, the zero padding does not change the
+big-endian value and the index is below `2 ^ 64`, `index >> depth == 0` is
+`index < 2 ^ depth` for a depth below 64, and the length arithmetic on `int`
+stays far below `2 ^ 63`.
+
+[Verify.lean](Verify.lean): `Verify` returns `false` for an empty signature
+or a context longer than 255 bytes, passes `sig[1:]` to `verifyStateless`
+when `sig[0] == 255` and the whole signature to `verifyStateful` otherwise.
+
+Checked claims:
+- `wpVerifyStateless`: `verifyStateless(msg, sig, ctx, pk)` returns
+  `slhDsaVerify (sfRoot ++ msg) sig ctx pkSeed slRoot` for every signature
+  slice.
+- `wpVerifyStateful`: `verifyStateful(msg, sig, ctx, pk)` returns
+  `shrincsVerifyStateful msg sig ctx pkSeed slRoot sfRoot` at the height in
+  `sig[0]`, for every signature slice.
+- `wpVerify`: `Verify(msg, sig, ctx, pk)` returns `shrincsVerify msg sig ctx
+  (pkSeed ++ slRoot ++ sfRoot)` for every message, signature and context
+  slice and every key whose three fields hold 16 bytes each.
+- `wpVerify_of`: the same with `UnmarshalContract` discharged by
+  `unmarshalContract_of`; it rests on `ShrincsCode`, `Sha256MarshalCode`, the
+  Script proofs' SHA-256 hypotheses and the three semantics hypotheses
+  `SliceU32Semantics`, `SliceToNodeContract` and `ArrayEqSemantics`.
+- `slhDsaVerify_eq`, `shrincsVerifyStateful_eq`, `shrincsVerify_publicKeyOf`:
+  the spec functions unfolded into the order Go checks them.
+
+The message, context and public key are held at one fraction `dq` in these
+triples, because `hMsgSL` and `hMsgSF` read the four message slices at one
+fraction; the signature has its own. This is a choice of ownership in the
+statement, not a restriction on the inputs' values.
+
+Why it matters: the Go verifier that btcd would run accepts exactly the
+signatures the Lean spec accepts, under the stated code and semantics
+hypotheses, with no restriction on the signature, message or context bytes.
+
 ## Not proved yet
 
-`verifyStateless`, `verifyStateful` and `Verify` have no triples yet; nor
-do signing and key generation.
+Signing and key generation have no triples.
