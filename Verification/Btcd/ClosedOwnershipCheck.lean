@@ -24,7 +24,9 @@ import Lean
   types and quotient constants: theorems, definitions, axioms, opaque
   constants and constructors, private ones included, but not the generated
   internal ones (names with a component starting with `_`, such as a
-  structure's `_flat_ctor`). A structure's fields are the explicit binders of
+  structure's `_flat_ctor`). A private name is
+  `_private.<module>.0.<name>`, so the internal test is made on `<name>`,
+  not on the private prefix. A structure's fields are the explicit binders of
   its constructor, so a structure or class field is checked as a constructor
   binder (and also as a binder of the generated `mk.injEq` and `mk.inj`
   theorems).
@@ -226,7 +228,7 @@ def closedOwnershipViolations (inScope : Name → Bool) : CoreM (Array Name) := 
   let env ← getEnv
   let candidates := env.constants.fold (init := #[]) fun acc n info =>
     if !inspected info then acc else
-    if n.isInternalDetail then acc else
+    if (privateToUserName n).isInternalDetail then acc else
     match moduleOf env n with
     | some m => if inScope m then acc.push info else acc
     | none => if inScope env.mainModule then acc.push info else acc
@@ -340,6 +342,36 @@ flagged. -/
 theorem ok_triple (l : Loc) (P : IProp GF)
     (_h : ⊢ □ ∀ Φ : IProp GF, namedPointsto l -∗ (P -∗ Φ) -∗ Φ) : True := trivial
 
+/-- A closed entailment written as `True ⊢ P`: flagged. -/
+theorem bad_entails_true (l : Loc) (_h : (⌜True⌝ : IProp GF) ⊢ namedPointsto l) : True :=
+  trivial
+
+/-- A private theorem with a closed points-to hypothesis: flagged. -/
+private theorem bad_private (l : Loc) (_h : ⊢ namedPointsto (GF := GF) l) : True := trivial
+
+/-- A private structure with a closed points-to field. -/
+private structure BadPrivateFields (l : Loc) : Prop where
+  /-- The field that is a closed points-to: the private constructor is flagged. -/
+  closed : ⊢ namedPointsto (GF := GF) l
+
+/-- A public theorem whose hypothesis is the private structure: not flagged itself, because the
+structure is an inductive type and is not unfolded; its constructor is flagged instead. -/
+theorem ok_private_user (l : Loc) (_h : BadPrivateFields (GF := GF) l) : True := trivial
+
+/-- A closed weakest precondition whose postcondition owns a points-to: not flagged, because the
+operands of a weakest precondition are not searched. -/
+theorem ok_wp (e : Perennial.Expr) (l : Loc)
+    (_h : ⊢ (WP e {{ fun _ => namedPointsto l }} : IProp GF)) : True := trivial
+
+end
+
+section
+variable {GF : BundledGFunctors} {F} [RFunctorContractive F] [ElemG GF F]
+
+/-- A closed ghost ownership as a hypothesis: flagged. -/
+theorem bad_iOwn (γ : GName) (v : F.ap (IProp GF)) (_h : ⊢ iOwn (GF := GF) γ v) : True :=
+  trivial
+
 end
 
 end ClosedOwnershipFixture
@@ -348,11 +380,16 @@ open Lean Elab Command in
 run_cmd liftTermElabM do
   let found ← ClosedOwnership.closedOwnershipViolations
     fun m => m == `ClosedOwnershipCheck
-  let fixture := found.filter (`ClosedOwnershipFixture).isPrefixOf
+  let fixture := found.filter fun n => (`ClosedOwnershipFixture).isPrefixOf (privateToUserName n)
   let expected : Array Name := #[``ClosedOwnershipFixture.BadContract,
     ``ClosedOwnershipFixture.BadFields.mk, ``ClosedOwnershipFixture.bad_entails_emp,
-    ``ClosedOwnershipFixture.bad_exists, ``ClosedOwnershipFixture.bad_forall,
-    ``ClosedOwnershipFixture.bad_hidden, ``ClosedOwnershipFixture.bad_named,
-    ``ClosedOwnershipFixture.bad_pointsto]
+    ``ClosedOwnershipFixture.bad_entails_true, ``ClosedOwnershipFixture.bad_exists,
+    ``ClosedOwnershipFixture.bad_forall, ``ClosedOwnershipFixture.bad_hidden,
+    ``ClosedOwnershipFixture.bad_iOwn, ``ClosedOwnershipFixture.bad_named,
+    ``ClosedOwnershipFixture.bad_pointsto, ``ClosedOwnershipFixture.bad_private,
+    ``ClosedOwnershipFixture.BadPrivateFields.mk]
+  unless isPrivateName ``ClosedOwnershipFixture.bad_private &&
+      isPrivateName ``ClosedOwnershipFixture.BadPrivateFields.mk do
+    throwError "closed-ownership fixture: the private fixture names did not resolve as private"
   unless fixture == expected.qsort Name.lt do
     throwError m!"closed-ownership fixture: expected {expected.qsort Name.lt}, flagged {fixture}"
