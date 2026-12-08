@@ -110,6 +110,10 @@ structure ShrincsCode [GooseExts] [GoGlobalContext] [GoLocalContext]
   WithStateCounter_unfold : FuncUnfold WithStateCounter [] WithStateCounter.impl
   /-- `WithAuxRand` unfolds to its body. -/
   WithAuxRand_unfold : FuncUnfold WithAuxRand [] WithAuxRand.impl
+  /-- `ParsePublicKey` unfolds to its body. -/
+  ParsePublicKey_unfold : FuncUnfold ParsePublicKey [] ParsePublicKey.impl
+  /-- `ParsePrivateKey` unfolds to its body. -/
+  ParsePrivateKey_unfold : FuncUnfold ParsePrivateKey [] ParsePrivateKey.impl
 
 end ShrincsGo
 end Perennial
