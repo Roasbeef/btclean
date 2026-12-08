@@ -227,27 +227,40 @@ def violates (info : ConstantInfo) : OwnsM Bool := do
       if ← ownsExpr p then return true
   return false
 
-/-- The declarations of the modules selected by `inScope` that take a hypothesis that is a closed
-entailment of owned state, sorted by name. Declarations compiled in the current file are
-included when `inScope` accepts the current module's name. -/
-def closedOwnershipViolations (inScope : Name → Bool) : CoreM (Array Name) := do
+/-- The declarations the check inspects in the modules selected by `inScope`. Declarations
+compiled in the current file are included when `inScope` accepts the current module's name. -/
+def candidates (inScope : Name → Bool) : CoreM (Array ConstantInfo) := do
   let env ← getEnv
-  let candidates := env.constants.fold (init := #[]) fun acc n info =>
+  return env.constants.fold (init := #[]) fun acc n info =>
     if !inspected info then acc else
     if (privateToUserName n).isInternalDetail then acc else
     match moduleOf env n with
     | some m => if inScope m then acc.push info else acc
     | none => if inScope env.mainModule then acc.push info else acc
-  let (found, _) ← (candidates.filterM violates).run {}
+
+/-- The declarations among `infos` that take a hypothesis that is a closed entailment of owned
+state, sorted by name. -/
+def violationsAmong (infos : Array ConstantInfo) : CoreM (Array Name) := do
+  let (found, _) ← (infos.filterM violates).run {}
   return (found.map (·.name)).qsort Name.lt
+
+/-- The declarations of the modules selected by `inScope` that take a hypothesis that is a closed
+entailment of owned state, sorted by name. Declarations compiled in the current file are
+included when `inScope` accepts the current module's name. -/
+def closedOwnershipViolations (inScope : Name → Bool) : CoreM (Array Name) := do
+  violationsAmong (← candidates inScope)
 
 /-- Run the check over the modules selected by `inScope` and fail with one line per flagged
 declaration that is not allowlisted. An allowlist entry is a declaration name with the reason its
 hypothesis is satisfiable, and it covers that name only (an allowlisted constructor would need its
 generated `inj` and `injEq` theorems listed too). The check also fails if an allowlist entry is
-not flagged, so a stale entry is removed. -/
+not flagged, so a stale entry is removed, and if `inScope` selects no declaration at all, so that
+an audit whose module filter matches nothing does not pass as "0 flagged". -/
 def runAudit (inScope : Name → Bool) (allowlist : List (Name × String)) : CoreM Unit := do
-  let found ← closedOwnershipViolations inScope
+  let infos ← candidates inScope
+  if infos.isEmpty then
+    throwError "closed-ownership check failed: the module filter selects no declaration"
+  let found ← violationsAmong infos
   let names := allowlist.map (·.1)
   let bad := found.filter (!names.contains ·)
   let stale := names.filter (!found.contains ·)
@@ -256,7 +269,8 @@ def runAudit (inScope : Name → Bool) (allowlist : List (Name × String)) : Cor
       Declarations with a closed entailment of owned state as a hypothesis \
       (finding 42; a fact about package state is a precondition): {bad}\n\
       Allowlist entries that are no longer flagged: {stale}"
-  logInfo m!"closed-ownership check: {found.size} flagged, all allowlisted"
+  logInfo m!"closed-ownership check: {infos.size} inspected, {found.size} flagged, \
+    all allowlisted"
 
 /-- The module name of the source file `path`, relative to `root`. -/
 def moduleOfPath (root path : System.FilePath) : Name :=
@@ -396,3 +410,9 @@ run_cmd liftTermElabM do
     throwError "closed-ownership fixture: the private fixture names did not resolve as private"
   unless fixture == expected.qsort Name.lt do
     throwError m!"closed-ownership fixture: expected {expected.qsort Name.lt}, flagged {fixture}"
+
+open Lean Elab Command in
+run_cmd liftCoreM do
+  let failed ← try ClosedOwnership.runAudit (fun _ => false) []; pure false catch _ => pure true
+  unless failed do
+    throwError "closed-ownership fixture: an audit that inspects no declaration passed"
