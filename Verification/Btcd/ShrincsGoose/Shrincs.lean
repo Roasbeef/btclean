@@ -1,3 +1,4 @@
+import Txscript.Crypto.Hash.HmacGoose
 import Perennial.Code.crypto.sha256
 import ShrincsGoose.Encoding
 import Perennial.Code.encoding.binary
@@ -1223,6 +1224,138 @@ noncomputable def hMsgSF.impl [GooseExts] [GoGlobalContext] : val :=
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore (go.GoType.ArrayType 9 go.byte)))) (Pair (Var "leaf") (Var "$r0"))))))))))))))
   (App (Val (GoInstruction (GoLoad (go.GoType.ArrayType 32 go.byte)))) (Var "$res0"))))))))))
+
+/-- prfMsgSL is PRF_msg_sl. HMAC zero-pads a key shorter than the block, which
+    is the padding the specification's hmac_sha256 applies.
+
+    go: hash.go:254:6 -/
+noncomputable def prfMsgSL.impl [GooseExts] [GoGlobalContext] : val :=
+  (LamV "skPRF"
+  (Lam "optRand"
+  (Lam "msg"
+  (Let "$res0" (App (Val (GoInstruction (GoAlloc node.ty))) (App (Val (GoInstruction (GoZeroVal node.ty))) (Val #())))
+  (Seq (App (Val exceptionDo)
+  (Let "msg" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType (go.GoType.SliceType go.byte))))) (Var "msg"))
+  (Let "optRand" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType node.ty)))) (Var "optRand"))
+  (Let "skPRF" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType node.ty)))) (Var "skPRF"))
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (FuncResolve _root_.Perennial.crypto.sha256.New []))) (Val #()))
+  (Let "$a1" (Let "$s" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType node.ty)))) (Var "skPRF"))
+  (App (Val (GoInstruction (Slice node.ty))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 16)))))
+  (App (App (App (Val (GoInstruction (FuncResolve _root_.Perennial.crypto.hmac.New []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (Let "mac" (App (Val (GoInstruction (GoAlloc _root_.Perennial.hash.Hash.ty))) (App (Val (GoInstruction (GoZeroVal _root_.Perennial.hash.Hash.ty))) (Val #())))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "out" (App (Val (GoInstruction (GoAlloc node.ty))) (App (Val (GoInstruction (GoZeroVal node.ty))) (Val #())))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad node.ty))) (Var "out"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore node.ty))) (Pair (Var "$res0") (Var "$r0"))))))))
+  (App (Val doExecute)
+  (Let "$a0" (Let "$s" (Var "out")
+  (App (Val (GoInstruction (Slice node.ty))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 16)))))
+  (Let "$a1" (Let "$a0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType go.byte)))) (Val UntypedNil))
+  (App (App (Val (GoInstruction (MethodResolve _root_.Perennial.hash.Hash.ty go!"Sum"))) (App (Val (GoInstruction (GoLoad _root_.Perennial.hash.Hash.ty))) (Var "mac"))) (Var "$a0")))
+  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1")))))))))
+  (App (Val doExecute)
+  (Let "$a0" (App (Val (GoInstruction (GoLoad _root_.Perennial.hash.Hash.ty))) (Var "mac"))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType (go.GoType.SliceType go.byte))))) (Var "msg"))
+  (App (App (App (Val (GoInstruction (FuncResolve writeAll []))) (Val #())) (Var "$a0")) (Var "$a1"))))))))
+  (App (Val doExecute)
+  (Let "$a0" (Let "$s" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType node.ty)))) (Var "optRand"))
+  (App (Val (GoInstruction (Slice node.ty))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 16)))))
+  (App (App (Val (GoInstruction (MethodResolve _root_.Perennial.hash.Hash.ty go!"Write"))) (App (Val (GoInstruction (GoLoad _root_.Perennial.hash.Hash.ty))) (Var "mac"))) (Var "$a0")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore _root_.Perennial.hash.Hash.ty))) (Pair (Var "mac") (Var "$r0")))))))))))
+  (App (Val (GoInstruction (GoLoad node.ty))) (Var "$res0")))))))
+
+/-- prfMsgSF is PRF_msg_sf, keyed with sk_prf followed by 48 0xff bytes so that
+    its key never equals the PRF_msg_sl key.
+
+    go: hash.go:267:6 -/
+noncomputable def prfMsgSF.impl [GooseExts] [GoGlobalContext] : val :=
+  (LamV "skPRF"
+  (Lam "pkSeed"
+  (Lam "height"
+  (Lam "index"
+  (Lam "msg"
+  (Let "$res0" (App (Val (GoInstruction (GoAlloc node.ty))) (App (Val (GoInstruction (GoZeroVal node.ty))) (Val #())))
+  (Seq (App (Val exceptionDo)
+  (Let "msg" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType (go.GoType.SliceType go.byte))))) (Var "msg"))
+  (Let "index" (App (Val (GoInstruction (GoAlloc go.uint64))) (Var "index"))
+  (Let "height" (App (Val (GoInstruction (GoAlloc go.uint8))) (Var "height"))
+  (Let "pkSeed" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType node.ty)))) (Var "pkSeed"))
+  (Let "skPRF" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType node.ty)))) (Var "skPRF"))
+  (Let "key" (App (Val (GoInstruction (GoAlloc (go.GoType.ArrayType 64 go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.ArrayType 64 go.byte)))) (Val #())))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad go.uint8))) (Var "height"))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad go.uint64))) (Var "index"))
+  (App (App (App (Val (GoInstruction (FuncResolve leafPosition []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (Let "leaf" (App (Val (GoInstruction (GoAlloc (go.GoType.ArrayType 9 go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.ArrayType 9 go.byte)))) (Val #())))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (FuncResolve _root_.Perennial.crypto.sha256.New []))) (Val #()))
+  (Let "$a1" (Let "$s" (Var "key")
+  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 64 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 64)))))
+  (App (App (App (Val (GoInstruction (FuncResolve _root_.Perennial.crypto.hmac.New []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (Let "mac" (App (Val (GoInstruction (GoAlloc _root_.Perennial.hash.Hash.ty))) (App (Val (GoInstruction (GoZeroVal _root_.Perennial.hash.Hash.ty))) (Val #())))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "out" (App (Val (GoInstruction (GoAlloc node.ty))) (App (Val (GoInstruction (GoZeroVal node.ty))) (Val #())))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad node.ty))) (Var "out"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore node.ty))) (Pair (Var "$res0") (Var "$r0"))))))))
+  (App (Val doExecute)
+  (Let "$a0" (Let "$s" (Var "out")
+  (App (Val (GoInstruction (Slice node.ty))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 16)))))
+  (Let "$a1" (Let "$a0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType go.byte)))) (Val UntypedNil))
+  (App (App (Val (GoInstruction (MethodResolve _root_.Perennial.hash.Hash.ty go!"Sum"))) (App (Val (GoInstruction (GoLoad _root_.Perennial.hash.Hash.ty))) (Var "mac"))) (Var "$a0")))
+  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1")))))))))
+  (App (Val doExecute)
+  (Let "$a0" (App (Val (GoInstruction (GoLoad _root_.Perennial.hash.Hash.ty))) (Var "mac"))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType (go.GoType.SliceType go.byte))))) (Var "msg"))
+  (App (App (App (Val (GoInstruction (FuncResolve writeAll []))) (Val #())) (Var "$a0")) (Var "$a1"))))))))
+  (App (Val doExecute)
+  (Let "$a0" (Let "$s" (Var "leaf")
+  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 9 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 9)))))
+  (App (App (Val (GoInstruction (MethodResolve _root_.Perennial.hash.Hash.ty go!"Write"))) (App (Val (GoInstruction (GoLoad _root_.Perennial.hash.Hash.ty))) (Var "mac"))) (Var "$a0")))))))
+  (App (Val doExecute)
+  (Let "$a0" (Let "$s" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType node.ty)))) (Var "pkSeed"))
+  (App (Val (GoInstruction (Slice node.ty))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 16)))))
+  (App (App (Val (GoInstruction (MethodResolve _root_.Perennial.hash.Hash.ty go!"Write"))) (App (Val (GoInstruction (GoLoad _root_.Perennial.hash.Hash.ty))) (Var "mac"))) (Var "$a0")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore _root_.Perennial.hash.Hash.ty))) (Pair (Var "mac") (Var "$r0")))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.ArrayType 9 go.byte)))) (Pair (Var "leaf") (Var "$r0")))))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val n))
+  (Let "i" (App (Val (GoInstruction (GoAlloc go.int))) (App (Val (GoInstruction (GoZeroVal go.int))) (Val #())))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (App (Val doFor) (Lam BAnon
+  (App (Val (GoInstruction (GoOp GoLt go.int))) (Pair (App (Val (GoInstruction (GoLoad go.int))) (Var "i")) (Val #(W64 64)))))) (Lam BAnon
+  (Let "$r0" (Val #(W8 255))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.byte))) (Pair (App (Val (GoInstruction (IndexRef (go.GoType.ArrayType 64 go.byte)))) (Pair (Var "key") (App (Val (GoInstruction (GoLoad go.int))) (Var "i")))) (Var "$r0")))))))
+  (Lam BAnon
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.int))) (Pair (Var "i") (App (Val (GoInstruction (GoOp GoPlus go.int))) (Pair (App (Val (GoInstruction (GoLoad go.int))) (Var "i")) (Val #(W64 1)))))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.int))) (Pair (Var "i") (Var "$r0"))))))))))
+  (App (Val doExecute)
+  (Let "$a0" (Let "$s" (Var "key")
+  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 64 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 64)))))
+  (Let "$a1" (Let "$s" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType node.ty)))) (Var "skPRF"))
+  (App (Val (GoInstruction (Slice node.ty))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 16)))))
+  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1")))))))))))))
+  (App (Val (GoInstruction (GoLoad node.ty))) (Var "$res0")))))))))
 
 /-- validate reports whether the structure is one the specification defines.
 
@@ -4745,6 +4878,9 @@ noncomputable def hasher.wotsCPubKeyFromSig.impl [GooseExts] [GoGlobalContext] :
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore go.uint16))) (Pair (Var "counter") (Var "$r0")))))))))))))
   (Pair (App (Val (GoInstruction (GoLoad node.ty))) (Var "$res0")) (App (Val (GoInstruction (GoLoad go.bool))) (Var "$res1")))))))))))
+
+noncomputable instance info' : PkgInfo pkg_id.github_com.btcsuite.btcd.shrincs where
+  pkgImportedPkgs := [pkg_id.crypto.hmac, pkg_id.crypto.sha256, pkg_id.encoding, pkg_id.encoding.binary, pkg_id.hash, pkg_id.errors, pkg_id.math]
 
 abbrev address [GooseExts] : Type := (GoArray w8 22)
 

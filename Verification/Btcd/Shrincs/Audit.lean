@@ -16,6 +16,18 @@ import Shrincs.VerifyStateless
 import Shrincs.VerifyStateful
 import Shrincs.Verify
 import Shrincs.SemanticsConsistent
+import Shrincs.LeafSelect
+import Shrincs.WotsKeygen
+import Shrincs.TreeKeygen
+import Shrincs.GenerateKey
+import Shrincs.Hmac
+import Shrincs.PrfMsg
+import Shrincs.WotsSign
+import Shrincs.TreeSign
+import Shrincs.FxmssSign
+import Shrincs.SignStateless
+import Shrincs.SignStateful
+import Shrincs.Sign
 import Lean
 
 /-!
@@ -177,7 +189,76 @@ run_cmd do
       ``Perennial.ShrincsGo.SemanticsModel.sha256Code_extend,
       ``Perennial.ShrincsGo.SemanticsModel.genericSha256Executed_extend,
       ``Perennial.ShrincsGo.SemanticsModel.sha256MarshalCode_extend,
-      ``Perennial.ShrincsGo.SemanticsModel.semanticsHypotheses_consistent] do
+      ``Perennial.ShrincsGo.SemanticsModel.semanticsHypotheses_consistent,
+      ``Perennial.ShrincsGo.leafSelect_go,
+      ``Perennial.ShrincsGo.shrincsSfLeafSelect_lt,
+      ``Perennial.ShrincsGo.wpBalanced,
+      ``Perennial.ShrincsGo.wpMaxStateCounter,
+      ``Perennial.ShrincsGo.wpLeafSelect,
+      ``Perennial.ShrincsGo.wpWotsTWPubKey,
+      ``Perennial.ShrincsGo.wpWotsCPubKey,
+      ``Perennial.ShrincsGo.wpXmssNode,
+      ``Perennial.ShrincsGo.wpFxmssNode,
+      ``Perennial.ShrincsGo.wpValidate,
+      ``Perennial.ShrincsGo.shrincsKeygen_invalid,
+      ``Perennial.ShrincsGo.shrincsKeygen_valid,
+      ``Perennial.ShrincsGo.wpGenerateKey,
+      ``Perennial.ShrincsGo.wpGenerateKey_of,
+      ``Perennial.ShrincsGo.xorPrefix_step,
+      ``Perennial.ShrincsGo.xorPrefix_getElem,
+      ``Perennial.ShrincsGo.zipWith_replicate_right,
+      ``Perennial.ShrincsGo.toU8_hmacPad,
+      ``Perennial.ShrincsGo.hmacSha256_eq,
+      ``Perennial.ShrincsGo.digest_loc_ne,
+      ``Perennial.ShrincsGo.wpUnwrap,
+      ``Perennial.ShrincsGo.wpUnwrapNew,
+      ``Perennial.ShrincsGo.wpFipsNew,
+      ``Perennial.ShrincsGo.wpHmacNew,
+      ``Perennial.ShrincsGo.hmacWriteSpec,
+      ``Perennial.ShrincsGo.wpHmacSum,
+      ``Perennial.ShrincsGo.fill_set,
+      ``Perennial.ShrincsGo.fill_getElem,
+      ``Perennial.ShrincsGo.wpPrfMsgSL,
+      ``Perennial.ShrincsGo.wpPrfMsgSF,
+      ``Perennial.ShrincsGo.findSome_range_eq,
+      ``Perennial.ShrincsGo.findSome_range_none,
+      ``Perennial.ShrincsGo.digits_eq,
+      ``Perennial.ShrincsGo.grindStep_eq,
+      ``Perennial.ShrincsGo.wotsCGrind_found,
+      ``Perennial.ShrincsGo.wotsCGrind_notFound,
+      ``Perennial.ShrincsGo.wpAppendNode,
+      ``Perennial.ShrincsGo.wpWotsTWSign,
+      ``Perennial.ShrincsGo.wpWotsCGrind,
+      ``Perennial.ShrincsGo.wpWotsCGrind_ok,
+      ``Perennial.ShrincsGo.wpWotsCGrind_error,
+      ``Perennial.ShrincsGo.wpWotsCSign,
+      ``Perennial.ShrincsGo.sibling_bound,
+      ``Perennial.ShrincsGo.shr_xor1_u32,
+      ``Perennial.ShrincsGo.wpXmssSign,
+      ``Perennial.ShrincsGo.wpHypertreeSign,
+      ``Perennial.ShrincsGo.wpForsNode,
+      ``Perennial.ShrincsGo.wpForsSign,
+      ``Perennial.ShrincsGo.shr_xor1_u64,
+      ``Perennial.ShrincsGo.fxmssSibling_inRange,
+      ``Perennial.ShrincsGo.wpWotsCSign_res,
+      ``Perennial.ShrincsGo.wpFxmssSign,
+      ``Perennial.ShrincsGo.wpFxmssSign_res,
+      ``Perennial.ShrincsGo.auxRep_eq,
+      ``Perennial.ShrincsGo.wpSignStateless,
+      ``Perennial.ShrincsGo.toBytesBE_add,
+      ``Perennial.ShrincsGo.drop_toBytesBE_8,
+      ``Perennial.ShrincsGo.wpSignStateful,
+      ``Perennial.ShrincsGo.wpSignStateful_res,
+      ``Perennial.ShrincsGo.w8_zero_ne_one,
+      ``Perennial.ShrincsGo.leafSelect_inRange,
+      ``Perennial.ShrincsGo.shrincsSign_eq,
+      ``Perennial.ShrincsGo.shrincsKeygen_ok,
+      ``Perennial.ShrincsGo.shrincsVerify_goSign,
+      ``Perennial.ShrincsGo.wpWithStateCounter,
+      ``Perennial.ShrincsGo.wpWithAuxRand,
+      ``Perennial.ShrincsGo.wpLeafSelectPtr,
+      ``Perennial.ShrincsGo.wpSign,
+      ``Perennial.ShrincsGo.wpSign_of] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

@@ -5,7 +5,8 @@ signature scheme (Roasbeef/btcd branch `shrincs`, commit
 `fb1633bf72b1aa63337054b5d981214f05a3a090`). The Lean spec is
 [`BtcLean/Crypto/Shrincs`](../../../BtcLean/Crypto/Shrincs). This directory
 proves, with Goose and Perennial, that pieces of the Go package compute what
-the spec computes, bottom-up toward `Verify`.
+the spec computes, bottom-up to the exported `GenerateKey`, `Sign` and
+`Verify`.
 
 ## Snapshot
 
@@ -17,10 +18,13 @@ into a temporary directory and compares;
 `check.sh <perennial> <btcd> <btcd-shrincs>` runs it alongside the other
 replays, where the third argument is a checkout of the btcd branch `shrincs`.
 Goose translates every declaration of the
-package. The generator drops the declarations that need `crypto/hmac`, which
-has no translation here: `prfMsgSL`, `prfMsgSF`, the package initialiser and
-the package `Assumptions` class ([`Dropped.txt`](../ShrincsGoose/Dropped.txt)).
-None of them is on the verification path.
+package. `prfMsgSL` and `prfMsgSF` call `crypto/hmac`, which
+[`generate_hmac.py`](../generate_hmac.py) translates on the path
+`hmac.New(sha256.New, key)` takes
+([`HmacGoose.lean`](../Txscript/Crypto/Hash/HmacGoose.lean)). The generator
+drops the package initialiser and the package `Assumptions` class, which name
+`crypto/hmac`'s own initialiser and `Assumptions`
+([`Dropped.txt`](../ShrincsGoose/Dropped.txt)). Neither is on a proved path.
 
 ## Assumptions
 
@@ -499,6 +503,253 @@ assumptions, hold in a model of Perennial's semantics whenever there is a
 model of `go.Semantics` and the code assumptions with an idempotent
 underlying-type function.
 
+## `leafSelect`
+
+[LeafSelect.lean](LeafSelect.lean): `s.leafSelect(ctr)` picks the stateful
+leaf `(index, height)` that a `uint64` state counter signs with, or reports
+that the counter is past the tree's last leaf. It reads `s.balanced()` and
+`s.MaxStateCounter()`.
+
+Checked claims:
+- `wpLeafSelect`: `s.leafSelect(ctr)` returns
+  `shrincsSfLeafSelect (shape ‖ depth) (some ctr)`, as the index, the height
+  and whether the spec selects a leaf, for every `uint64` counter and every
+  shape of 0 or 1.
+- `leafSelect_go`: the spec's selection unfolded into the order Go computes
+  it.
+- `shrincsSfLeafSelect_lt`: a selected leaf's index fits in `uint64` and its
+  height in `uint8`, so Go's result words hold it exactly.
+- `wpBalanced`, `wpMaxStateCounter`: the two helpers `leafSelect` calls.
+
+The shape must be 0 or 1. Go's `balanced()` treats every shape other than 1
+as unbalanced, while the spec selects no leaf for an unknown shape; a
+structure that passed `validate` has shape 0 or 1.
+
+Why it matters: the stateful signer's choice of leaf is the spec's, so a
+counter never maps to a leaf the spec would not sign with.
+
+## Key generation
+
+[WotsKeygen.lean](WotsKeygen.lean): `wotsTWPubKey` and `wotsCPubKey` derive
+each chain's secret start with `prf`, run the chain through all 15 steps and
+compress the tips. [TreeKeygen.lean](TreeKeygen.lean): `xmssNode` and
+`fxmssNode` build tree nodes from those leaves by recursion.
+[GenerateKey.lean](GenerateKey.lean): `GenerateKey(seed, s)` validates its
+inputs, copies the seed's three 16-byte windows into the key and computes
+the two roots.
+
+Checked claims:
+- `wpWotsTWPubKey`: the result is `wotsTwPubkeyGen sk pkSeed layer tree
+  keypair`.
+- `wpWotsCPubKey`: the result is `wotsCPubkeyGen sk pkSeed height index
+  (shape = 1) depth`.
+- `wpXmssNode`: the result is `xmssNode sk index height pkSeed layer tree`
+  when the subtree's leaf indices fit in `uint32`.
+- `wpFxmssNode`: the result is `fxmssNode sk index height pkSeed (shape = 1)
+  depth` for a node in `FxmssNodeInRange` and a balanced depth of at most
+  64, so the doubled `uint64` index never wraps.
+- `wpValidate`: `s.validate()` returns nil exactly for shape 0, or shape 1
+  with depth at most 64.
+- `wpGenerateKey`: for a 48-byte seed, `GenerateKey` returns the
+  `ErrInvalidStructure` value exactly when `shrincsKeygen seed (shape ‖
+  depth)` fails, and otherwise a fresh private key holding the spec's secret
+  and public key (`privateKeyOf seckey pubkey s`); for any other seed length
+  it returns the `ErrInvalidSeedSize` value.
+- `wpGenerateKey_of`: the same with `UnmarshalContract` discharged; it rests
+  on `ShrincsCode`, `Sha256MarshalCode`, the Script proofs' SHA-256
+  hypotheses and `SliceU32Semantics`.
+- `shrincsKeygen_invalid`, `shrincsKeygen_valid`: the spec's two outcomes,
+  unfolded.
+
+These triples are partial correctness: they say what `GenerateKey` returns
+if it returns, not that it terminates. Their precondition holds `sha256Pkg`,
+the initialised `crypto/sha256` package, and the two error-global facts
+`globalAddr ErrInvalidSeedSize ↦□ eSeed` and
+`globalAddr ErrInvalidStructure ↦□ eS`.
+
+The spec takes a seed of any length and slices it; Go rejects a seed that
+is not 48 bytes, so that case is stated as Go's behavior, not as an
+equality. The package initializer that sets the error globals is not
+translated, so their values are parameters, and the structure error must be
+non-nil, as `errors.New` guarantees.
+
+Why it matters: a key btcd generates is the key the spec generates from the
+same seed and structure, so the verifier proofs above apply to it.
+
+## HMAC-SHA-256 and the message randomizers
+
+[Hmac.lean](Hmac.lean) proves Goose's translation of Go's HMAC against
+`BtcLean.HmacSha256.hmacSha256`, on the path `hmac.New(sha256.New, key)`,
+`Write` and `Sum(nil)` takes, for keys of 14 to 64 bytes. A shorter key makes
+`Sum` call `fips140.RecordNonApproved`, which has no translation, and a
+longer one is hashed first, which the spec does not do; SHRINCS uses 16- and
+64-byte keys. [PrfMsg.lean](PrfMsg.lean) uses it for `prfMsgSL` and
+`prfMsgSF`. Beyond the SHA-256 hypotheses and `ShrincsCode`, these triples
+take `HmacCode` (the HMAC functions unfold to their translations),
+`PrfMsgCode` (the two randomizers do), and `GodebugFips140NotOnly` (the
+`fips140` setting is not `only`, so `hmac.New` skips its FIPS 140-only
+checks). Their precondition includes `fips140Pkg`, `crypto/fips140`'s
+package state.
+
+Checked claims:
+- `toU8_hmacPad`, `hmacSha256_eq`: the pads Go builds are the spec's, and
+  the outer hash of the outer pad followed by the inner hash is
+  `hmacSha256`.
+- `wpHmacNew`: `hmac.New(sha256.New, key)` returns an `*HMAC` whose pads
+  hold the zero-padded key XORed with `0x36` and `0x5c` and whose inner
+  digest has absorbed the inner pad (`hmacState hp key []`).
+- `hmacWriteSpec`: `Write` appends to the message the HMAC has absorbed.
+- `wpHmacSum`: `Sum(nil)` returns a fresh slice holding
+  `hmacSha256 key msg`.
+- `wpPrfMsgSL`: `prfMsgSL(skPRF, optRand, msgs)` returns
+  `prfMsgSl sk optRand msgs.flatten`.
+- `wpPrfMsgSF`: `prfMsgSF(skPRF, pkSeed, h, i, msgs)` returns
+  `prfMsgSf sk pkSeed h i msgs.flatten`.
+
+Why it matters: the signers derive their randomizers with these two
+functions, so a signing proof starts from these triples.
+
+## Signing: WOTS, the trees and FXMSS
+
+[WotsSign.lean](WotsSign.lean), [TreeSign.lean](TreeSign.lean) and
+[FxmssSign.lean](FxmssSign.lean) prove the signers below `Sign`. Each appends
+its signature to a caller's slice, so each triple states that the slice
+grows by the spec's signature.
+
+Checked claims:
+- `wpWotsTWSign`: `wotsTWSign` appends `wotsTwSign`.
+- `wpWotsCGrind`: the WOTS+C grind returns the spec's counter and digits
+  when `wotsCGrindToConstantSum` succeeds (`wpWotsCGrind_ok`) and reports
+  exhaustion when it fails (`wpWotsCGrind_error`); `wotsCGrind_found` and
+  `wotsCGrind_notFound` unfold the spec's search.
+- `wpWotsCSign`: `wotsCSign` appends `wotsCSign` and returns nil, or returns
+  `(nil, ErrGrindExhausted)` when the spec's grind fails.
+- `wpXmssSign`, `wpHypertreeSign`: the XMSS and hypertree signers append
+  `xmssSign` and `hypertreeSign`.
+- `wpForsNode`, `wpForsSign`: a FORS node is the spec's `forsNode`, and the
+  FORS signer appends `forsSign`.
+- `wpFxmssSign`: the FXMSS signer appends `fxmssSign` for a leaf in
+  `FxmssNodeInRange` and a balanced depth of at most 64, or returns the
+  grind error; `fxmssSibling_inRange` keeps every sibling it computes in
+  range.
+
+Why it matters: these are the pieces both signing paths assemble, so `Sign`
+is proved by composing them.
+
+## Signing: the stateless and stateful paths
+
+[SignStateless.lean](SignStateless.lean) and
+[SignStateful.lean](SignStateful.lean) prove the two private signing paths.
+A private key whose fields hold `skSeed`, `skPRF`, `pkSeed`, `slRoot`,
+`sfRoot` and a structure is written `privateKeyMk`.
+
+Checked claims:
+- `wpSignStateless`: `signStateless(msg, ctx, auxRand)` returns `255 ‖
+  slhDsaSign (sfRoot ‖ msg) ctx skSeed skPRF pkSeed slRoot aux`, where a nil
+  `auxRand` is `none` and a pointer to 16 bytes `a` is `some a`
+  (`auxRep`). It holds for every context length.
+- `wpSignStateful`: `signStateful(msg, ctx, index, height)` returns
+  `statefulSign`, the spec's stateful branch of `shrincsSign` at that leaf,
+  or `(nil, ErrGrindExhausted)` when the WOTS+C grind fails. The leaf must
+  be in `FxmssNodeInRange` and a balanced depth at most 64.
+
+Both rest on `ShrincsCode`, `Sha256MarshalCode`, the SHA-256 hypotheses,
+`SliceU32Semantics`, `PrfMsgCode`, `HmacCode` and `GodebugFips140NotOnly`;
+the stateless path also takes `SliceToNodeContract`.
+
+Why it matters: `Sign` only chooses between these two functions, so its
+result is theirs.
+
+## `Sign`
+
+[Sign.lean](Sign.lean): `sk.Sign(msg, ctx, opts...)` rejects a context over
+255 bytes, applies its options to a `signOptions` value, asks `leafSelect`
+for a leaf when a state counter was given, and calls `signStateful` for a
+selected leaf and `signStateless` otherwise.
+
+An option is a Go closure, so the triple describes each one by a model: a
+function on `(counter, randomness)` that the closure carries out
+(`signOptionFn`). `WithStateCounter(c)` sets the counter to `some c` and
+`WithAuxRand(r)` sets the randomness to `some r`; the options passed to
+`Sign` produce `applyOpts`, their models applied in order from `(none,
+none)`. The spec's `stateCtr` is the Go counter as a natural number, and its
+`optRand` is the auxiliary randomness. A caller-supplied `SignOption` is
+covered only if it satisfies `signOptionFn f g` for some model `g`; the two
+constructors are proved to.
+
+Checked claims:
+- `wpWithStateCounter`, `wpWithAuxRand`: the two option constructors return
+  closures with the models above.
+- `leafSelect_inRange`: a leaf the spec's `shrincsSfLeafSelect` selects for a
+  valid structure is in `FxmssNodeInRange`, so `signStateful`'s triple
+  applies.
+- `shrincsSign_eq`: on a secret key laid out from 16-byte fields and a valid
+  structure, `shrincsSign` is the stateless signature when no leaf is
+  selected and `statefulSign` otherwise.
+- `wpSign`: for a private key `privateKeyMk` with 16-byte fields and a valid
+  structure, `Sign` returns `(nil, ErrContextTooLong)` for a context over
+  255 bytes, and otherwise the spec's `shrincsSign` on the secret key `skSeed
+  ‖ skPRF ‖ pkSeed ‖ slRoot ‖ shape ‖ depth ‖ sfRoot` with the options'
+  counter and randomness: the signature with a nil error, or `(nil,
+  ErrGrindExhausted)` when the spec fails.
+- `wpSign_of`: the same for the key `GenerateKey` returns
+  (`privateKeyOf seckey pubkey st` for a 48-byte seed), stated on the spec's
+  `seckey` itself, with `UnmarshalContract` discharged; `shrincsKeygen_ok`
+  recovers the key's layout from the spec's `shrincsKeygen`. It is partial
+  correctness. Its precondition holds `sha256Pkg` and `fips140Pkg`, and its
+  hypotheses include `GodebugFips140NotOnly`, `HmacCode` and `PrfMsgCode`
+  besides `ShrincsCode`, `Sha256MarshalCode`, the SHA-256 hypotheses,
+  `SliceU32Semantics` and `SliceToNodeContract`.
+- `shrincsVerify_goSign`: the spec accepts the signature `wpSign_of`
+  describes. If the spec's `shrincsSign` returns a signature for such a key
+  and a context of at most 255 bytes, `shrincsVerify` accepts it under the
+  public key the Go key holds, which is what `wpVerify_of` says `Verify`
+  returns. It is a statement about the spec's values only.
+
+The triple is partial correctness. A counter that selects no leaf makes
+both Go and the spec sign statelessly. The package initializer is not
+translated, so the two error globals are parameters, and
+`ErrGrindExhausted` must be non-nil. The differences from the spec are
+listed in [Where Go and the spec differ](#where-go-and-the-spec-differ).
+
+Why it matters: a btcd signature is the spec's signature. Composing the
+three triples `wpGenerateKey_of`, `wpSign_of` and `wpVerify_of` with
+`shrincsVerify_goSign` shows that a signature btcd produces under a key it
+generated is one btcd's verifier accepts. No single theorem states this
+round trip. It holds only when `Sign` returns a signature, which needs a
+context of at most 255 bytes, and only under the hypotheses of all three
+triples.
+
+## Where Go and the spec differ
+
+Each difference below is stated in the triples as Go's behavior, or
+excluded by a precondition.
+
+- Seed length. `GenerateKey` rejects a seed that is not 48 bytes with
+  `ErrInvalidSeedSize`. The spec's `shrincsKeygen` takes a seed of any length
+  and slices it.
+- Context length. `Sign` returns `ErrContextTooLong` and `Verify` returns
+  `false` for a context over 255 bytes. The spec has no such check and writes
+  the length into one byte.
+- Structure validation in `Sign`. `Sign` does not call `validate`, so its
+  triple requires a valid structure, which `GenerateKey` and
+  `ParsePrivateKey` establish. The spec's `shrincsSign` rejects an invalid
+  structure.
+- `leafSelect` shapes. Go's `balanced()` treats every shape other than 1 as
+  unbalanced, while the spec selects no leaf for an unknown shape. The two
+  differ only on shapes above 1, which `validate` excludes.
+- HMAC key length. The HMAC triples cover keys of 14 to 64 bytes. A shorter
+  key makes `Sum` call `fips140.RecordNonApproved`, which has no translation,
+  and a longer key is hashed first, which the spec does not do. SHRINCS uses
+  16- and 64-byte keys.
+
 ## Not proved yet
 
-Signing and key generation have no triples.
+- `ParsePublicKey`, `ParsePrivateKey` and the two `Serialize` methods have
+  no triples.
+- The getters `PubKey` and `Structure` have no triples.
+- The package initializer is not translated, so the error globals' values
+  are parameters of the triples rather than proved facts.
+- There is no single composed triple that runs `GenerateKey`, then `Sign`,
+  then `Verify`. `shrincsVerify_goSign` states the composition on the values
+  the three triples return.

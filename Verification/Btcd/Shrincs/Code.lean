@@ -9,8 +9,10 @@ import Shrincs.StdBigEndian
   therefore take the facts they use as the fields of `ShrincsCode`: each
   `FuncUnfold` says a package function call runs Goose's translation of its
   Go body, and each `TypeAssumptions` field is the snapshot's own class for a
-  type. None of these is about what the code computes; they say which code
-  runs. `bigEndian_nonnull` says the package variable `binary.BigEndian` has
+  type. A `TypeAssumptions` class states a type's underlying type and method
+  sets and, for a struct, that reading or replacing each field is a single
+  pure Goose step with the expected result. No field states what a SHRINCS
+  function returns; the triples prove that. `bigEndian_nonnull` says the package variable `binary.BigEndian` has
   an address, from which `bigEndian_global` gives its points-to.
 -/
 
@@ -92,6 +94,22 @@ structure ShrincsCode [GooseExts] [GoGlobalContext] [GoLocalContext]
   verifyStateful_unfold : FuncUnfold verifyStateful [] verifyStateful.impl
   /-- `Verify` unfolds to its body. -/
   Verify_unfold : FuncUnfold Verify [] Verify.impl
+  /-- The `Shape` type's facts. -/
+  shape_type : Shape.TypeAssumptions
+  /-- The `Structure` type's facts and method bodies. -/
+  structure_type : Structure.TypeAssumptions
+  /-- The `PrivateKey` type's facts and method bodies. -/
+  privateKey_type : PrivateKey.TypeAssumptions
+  /-- `GenerateKey` unfolds to its body. -/
+  GenerateKey_unfold : FuncUnfold GenerateKey [] GenerateKey.impl
+  /-- The `signOptions` type's facts. -/
+  signOptions_type : signOptions.TypeAssumptions
+  /-- The `SignOption` function type's facts. -/
+  signOption_type : SignOption.TypeAssumptions
+  /-- `WithStateCounter` unfolds to its body. -/
+  WithStateCounter_unfold : FuncUnfold WithStateCounter [] WithStateCounter.impl
+  /-- `WithAuxRand` unfolds to its body. -/
+  WithAuxRand_unfold : FuncUnfold WithAuxRand [] WithAuxRand.impl
 
 end ShrincsGo
 end Perennial
