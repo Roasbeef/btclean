@@ -2023,4 +2023,10 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Block.toNat_ofNat_opcodePosition_of_reflTransGen_runStep
 #assert_axioms BtcLean.Block.toNat_ofNat_opcodePosition_of_tapscript_reflTransGen_runStep
 
+#assert_axioms BtcLean.Script.itemInputs_eq_nil_of_coinbase
+#assert_axioms BtcLean.Script.itemInputs_eq_range
+#assert_axioms BtcLean.Script.connectBlockScriptsRule_holds_iff_items
+#assert_axioms BtcLean.Script.scripts_iff_items
+#assert_axioms BtcLean.Script.scripts_iff_items_of_blockSpentCoinsCore?_eq_some
+
 end Tests.AxiomAudit

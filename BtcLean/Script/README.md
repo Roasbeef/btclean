@@ -873,3 +873,34 @@ proofs do not cover. A spend rule that rejected honest signatures would be
 consistent with every unforgeability argument and still split the chain
 from Core. These theorems tie the interpreter, the signature hashes, the DER
 encoder and ECDSA together end to end for the outputs most coins sit in.
+
+## The script rule of a block, item by item
+
+`Spend/BlockItems.lean` restates the `scripts` conjunct of `BlockConnects`
+in the shape of btcd's `checkBlockScripts`, which builds one work item per
+input whose outpoint index is not `0xffffffff`, for every transaction of
+the block, coinbase included (`itemInputs tx`). Core skips a
+coinbase-shaped transaction and checks every input of the others. A
+coinbase-shaped transaction has no item, so the two agree on it; they agree
+on any other transaction when none of its inputs has outpoint index
+`0xffffffff` (`InputsIndexed`). That hypothesis does not follow from the
+rule: such an input with a txid other than zero passes `CheckTransaction`,
+and Core rejects it only because no coin exists at that outpoint.
+
+Checked claims:
+
+- `itemInputs_eq_nil_of_coinbase`, `itemInputs_eq_range`: a coinbase-shaped
+  transaction has no item; a transaction with no input at index
+  `0xffffffff` has an item for every input index.
+- `connectBlockScriptsRule_holds_iff_items`: with one coin list per
+  transaction and `InputsIndexed`, the rule holds exactly when every item
+  of every transaction passes `scriptCheck` under the block's flags with
+  its transaction's coin list.
+- `scripts_iff_items`, `scripts_iff_items_of_blockSpentCoinsCore?_eq_some`:
+  under `InputsIndexed`, the `scripts` conjunct of `BlockConnects` holds
+  exactly when Core's coin lists exist and every item passes with them.
+
+Why it matters: this is the Lean end of the link between Core's block
+script rule and btcd's block validator. The Go-side theorems conclude a
+statement about every item the validator receives; this module says when
+that statement is the conjunct.
