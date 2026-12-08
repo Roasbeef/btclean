@@ -80,6 +80,18 @@ structure ShrincsCode [GooseExts] [GoGlobalContext] [GoLocalContext]
   hMsgSF_unfold : FuncUnfold hMsgSF [] hMsgSF.impl
   /-- `digestMessage` unfolds to its body. -/
   digestMessage_unfold : FuncUnfold digestMessage [] digestMessage.impl
+  /-- The `PublicKey` type's facts. -/
+  publicKey_type : PublicKey.TypeAssumptions
+  /-- `contextPrefix` unfolds to its body. -/
+  contextPrefix_unfold : FuncUnfold contextPrefix [] contextPrefix.impl
+  /-- `leafIndexSize` unfolds to its body. -/
+  leafIndexSize_unfold : FuncUnfold leafIndexSize [] leafIndexSize.impl
+  /-- `verifyStateless` unfolds to its body. -/
+  verifyStateless_unfold : FuncUnfold verifyStateless [] verifyStateless.impl
+  /-- `verifyStateful` unfolds to its body. -/
+  verifyStateful_unfold : FuncUnfold verifyStateful [] verifyStateful.impl
+  /-- `Verify` unfolds to its body. -/
+  Verify_unfold : FuncUnfold Verify [] Verify.impl
 
 end ShrincsGo
 end Perennial

@@ -11,6 +11,8 @@ import Shrincs.Fors
 import Shrincs.MessageHash
 import Shrincs.Sha256Marshal
 import Shrincs.NewHasher
+import Shrincs.VerifyParts
+import Shrincs.VerifyStateless
 import Lean
 
 /-!
@@ -143,7 +145,15 @@ run_cmd do
       ``Perennial.ShrincsGo.wpMarshalBinary,
       ``Perennial.ShrincsGo.wpUnmarshalBinary,
       ``Perennial.ShrincsGo.unmarshalContract_of,
-      ``Perennial.ShrincsGo.wpNewHasher] do
+      ``Perennial.ShrincsGo.wpNewHasher,
+      ``Perennial.ShrincsGo.sdiv_add7_8,
+      ``Perennial.ShrincsGo.boundMessage_eq,
+      ``Perennial.ShrincsGo.node_eq_decide,
+      ``Perennial.ShrincsGo.wpContextPrefix,
+      ``Perennial.ShrincsGo.wpLeafIndexSize,
+      ``Perennial.ShrincsGo.slhDsaVerify_eq,
+      ``Perennial.ShrincsGo.publicKey_fields,
+      ``Perennial.ShrincsGo.wpVerifyStateless] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do
