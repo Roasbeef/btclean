@@ -62,6 +62,43 @@ theorem xorPrefix_getElem (pk : List w8) (c : w8) (k : Nat) (hk : k < pk.length)
   rw [List.getElem?_append_right (by omega), hl, Nat.sub_self, List.getElem?_drop]
   simp [hk]
 
+/-- The 64-byte block HMAC XORs with a pad byte `c`: the key padded with zero bytes to 64 bytes,
+each byte XORed with `c`. -/
+noncomputable def hmacPad (key : List w8) (c : w8) : List w8 :=
+  (key ++ List.replicate (64 - key.length) (W8 0)).map (· ^^^ c)
+
+/-- Zipping a list with a constant list of the same length is mapping with the constant as the
+second operand. -/
+theorem zipWith_replicate_right {α β γ : Type} (f : α → β → γ) (b : β) (l : List α) :
+    List.zipWith f l (List.replicate l.length b) = l.map (f · b) := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp [List.replicate_succ, ih]
+
+/-- The pad of a key of at most 64 bytes, as Lean bytes, is the spec's XOR of the zero-padded
+key with the 64 copies of the pad byte. -/
+theorem toU8_hmacPad (key : List w8) (c : w8) (hk : key.length ≤ 64) :
+    toU8 (hmacPad key c) =
+      List.zipWith (· ^^^ ·) (toU8 key ++ List.replicate (64 - (toU8 key).length) 0)
+        (List.replicate 64 (UInt8.ofBitVec c)) := by
+  have hl : (toU8 key ++ List.replicate (64 - (toU8 key).length) 0).length = 64 := by
+    simp; omega
+  have hz := zipWith_replicate_right (fun x y : UInt8 => x ^^^ y) (UInt8.ofBitVec c)
+    (toU8 key ++ List.replicate (64 - (toU8 key).length) 0)
+  rw [hl] at hz
+  rw [hz]
+  simp only [hmacPad, toU8, List.map_map, List.map_append, List.map_replicate, List.length_map]
+  rfl
+
+/-- **HMAC as Go's code computes it is `hmacSha256`**: the outer hash of the outer pad followed
+by the inner hash of the inner pad followed by the message, for a key of at most 64 bytes. -/
+theorem hmacSha256_eq (key msg : List w8) (hk : key.length ≤ 64) :
+    BtcLean.Sha256.sha256 (toU8 (hmacPad key (W8 92) ++
+        ofU8 (BtcLean.Sha256.sha256 (toU8 (hmacPad key (W8 54) ++ msg))))) =
+      BtcLean.HmacSha256.hmacSha256 (toU8 key) (toU8 msg) := by
+  simp only [TxscriptCrypto.toU8_append, TxscriptCrypto.toU8_ofU8, toU8_hmacPad key _ hk]
+  rfl
+
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
@@ -78,11 +115,6 @@ theorem wpUnwrap (H : HmacCode) (KS : Sha256Code) (p : Loc) :
   wp_start
   wp_auto
   wp_end
-
-/-- The 64-byte block HMAC XORs with a pad byte `c`: the key padded with zero bytes to 64 bytes,
-each byte XORed with `c`. -/
-noncomputable def hmacPad (key : List w8) (c : w8) : List w8 :=
-  (key ++ List.replicate (64 - key.length) (W8 0)).map (· ^^^ c)
 
 /-- `f` is a hash constructor returning fresh SHA-256 digests: each call `f()` returns a
 `hash.Hash` holding a new `*sha256.Digest` that has absorbed nothing. -/
@@ -356,6 +388,129 @@ theorem wpHmacNew (H : HmacCode) (KS : Sha256Code) (E : GenericSha256Executed)
   · iframe; iexact Hf
   iapply HΦ
   iframe
+
+/-- With `_K` initialised, an HMAC-SHA-256 `*HMAC` is a writer whose state is
+`hmacState hp key` (`TxscriptSighash.writeSpec`): `Write` appends to the message the inner digest
+has absorbed. -/
+theorem hmacWriteSpec (H : HmacCode) (KS : Sha256Code) (E : GenericSha256Executed)
+    (hp : Loc) (key : List w8) :
+    sha256Pkg ⊢ TxscriptSighash.writeSpec GF
+      (interface.mk (go.GoType.PointerType crypto.internal.fips140.hmac.HMAC.ty) #hp)
+      (hmacState hp key) := by
+  have := H.hmac_type; have := KS.hash_type; have := KS.digest_type
+  unfold TxscriptSighash.writeSpec
+  iintro #Hpkg
+  imodintro
+  iintro %bs %d %sl %dq %Φ Hs Hsl HΦ
+  unfold hmacState
+  icases Hs with ⟨%po, %pi, %isl, %osl, %kl, %ob, Hhp, %Hkl, %Hk, His, Hisc, Hos, Hosc, Hdo, Hdi⟩
+  ihave #Hwi := digestWriteSpec KS E (interface.mk (go.GoType.PointerType Digest.ty) #pi) $$ Hpkg
+  wp_method_call
+  wp_call
+  wp_auto
+  wp_apply (TxscriptSighash.writeSpec_write (GF := GF)
+      (interface.mk (go.GoType.PointerType Digest.ty) #pi) (sha256Digest _) _ sl dq d)
+    $$ [Hdi Hsl] as ⟨Hdi, Hsl⟩
+  · iframe; iframe Hwi
+  wp_auto
+  iapply HΦ $$ [-Hsl] Hsl
+  iexists po, pi, isl, osl, kl, ob
+  rw [List.append_assoc]
+  iframe
+  ipureintro; exact ⟨Hkl, Hk⟩
+
+
+/-- With `_K` initialised, `h.Sum(nil)` of an HMAC-SHA-256 `*HMAC` keyed with `key` that has
+absorbed `msg` returns a fresh slice holding `hmacSha256 key msg`, and leaves the HMAC keyed with
+`key` and holding `msg`. -/
+theorem wpHmacSum (H : HmacCode) (KS : Sha256Code) (E : GenericSha256Executed)
+    (hR : RecordApprovedSpec (GF := GF) (hG := hG)) (hp : Loc) (key msg : List w8) :
+    {{ (sha256Pkg ∗ hmacState hp key msg : IProp GF) }}
+      (App (Val #(methods (go.GoType.PointerType crypto.internal.fips140.hmac.HMAC.ty) go!"Sum"
+        #hp)) (Val #slice.nil))
+    {{ (s : GoSlice), RET #s;
+        s ↦* ofU8 (BtcLean.HmacSha256.hmacSha256 (toU8 key) (toU8 msg)) ∗
+        hmacState hp key msg }} := by
+  have := H.hmac_type; have := KS.hash_type; have := KS.digest_type
+  wp_start as Hs
+  unfold hmacState
+  icases Hs with ⟨%po, %pi, %isl, %osl, %kl, %ob, Hhp, %Hkl, %Hk, His, Hisc, Hos, Hosc, Hdo, Hdi⟩
+  wp_auto
+  have hkl : ¬ sint.Z kl < sint.Z (W64 14) := by
+    have : sint.Z (W64 14) = 14 := rfl
+    have := Hkl.1
+    have : (sint.Z kl).toNat = sint.nat kl := rfl
+    omega
+  rw [decide_eq_false hkl]
+  wp_auto
+  wp_bind (App (Val #(methods (go.GoType.PointerType Digest.ty) go!"Sum" #pi)) (Val #slice.nil))
+  iapply wpDigestSum KS E hR (interface.mk (go.GoType.PointerType Digest.ty) #pi) _ slice.nil
+  iframe Hdi Hpkg
+  iintro Hdi %hs Hhs
+  ihave Hnil := ownSlice_nil (V := w8) (GF := GF) (DFrac.own 1)
+  ihave Hcap := ownSliceCap_nil (V := w8) (GF := GF)
+  wp_apply wp_slice_append (V := w8) (t := go.byte) slice.nil [] hs _ (DFrac.own 1)
+    $$ [Hnil Hcap Hhs] as %rs ⟨Hrs, Hrsc, -⟩
+  · iframe Hhs
+    isplitl []
+    · iexact Hnil
+    · iexact Hcap
+  iexists rs
+  isplitr
+  · ipureintro; rfl
+  wp_auto
+  wp_apply (wpDigestReset KS (interface.mk (go.GoType.PointerType Digest.ty) #po) ob) $$ [Hdo]
+    as Hdo
+  · iexact Hdo
+  ihave #Hwo := digestWriteSpec KS E (interface.mk (go.GoType.PointerType Digest.ty) #po) $$ Hpkg
+  wp_apply (TxscriptSighash.writeSpec_write (GF := GF)
+      (interface.mk (go.GoType.PointerType Digest.ty) #po) (sha256Digest _) [] osl _ _)
+    $$ [Hdo Hos] as ⟨Hdo, Hos⟩
+  · iframe; iframe Hwo
+  ihave %Hrsl := ownSlice_wf _ _ _ $$ Hrs
+  have hb : 0 ≤ sint.Z (0 : w64) ∧ sint.Z (0 : w64) ≤ sint.Z rs.len := ⟨le_refl _, Hrsl.1⟩
+  simp only [hb, Hrsl.2, _root_.and_self, ↓reduceIte]
+  rw [show (0 : w64) = W64 0 from rfl]
+  wp_auto
+  ihave Hrs := (ownSlice_trivial_slice rs _ _).1 $$ Hrs
+  wp_apply (TxscriptSighash.writeSpec_write (GF := GF)
+      (interface.mk (go.GoType.PointerType Digest.ty) #po) (sha256Digest _) _
+      (slice.slice rs w8 (W64 0) rs.len) _ _)
+    $$ [Hdo Hrs] as ⟨Hdo, Hrs⟩
+  · iframe; iframe Hwo
+  ihave Hrs := ownSlice_trivial_slice_2 rs _ _ $$ Hrs
+  wp_auto
+  have hb0 : 0 ≤ sint.Z (W64 0) ∧ sint.Z (W64 0) ≤ sint.Z (W64 0) ∧
+      sint.Z (W64 0) ≤ sint.Z rs.cap := ⟨le_refl _, le_refl _, le_trans Hrsl.1 Hrsl.2⟩
+  simp only [hb0]
+  icases ownSlice_slice_with_cap (W64 0) (W64 0) rs _
+      ⟨le_refl _, le_refl _, Hrsl.1⟩ $$ [Hrs Hrsc] with ⟨-, Hmid, Hcap0⟩
+  · iframe
+  have hsub : ∀ vs : List w8, subslice (sint.nat (W64 0)) (sint.nat (W64 0)) vs = [] := by
+    intro vs; simp [subslice]
+  rw [hsub]
+  wp_auto
+  wp_bind (App (Val #(methods (go.GoType.PointerType Digest.ty) go!"Sum" #po))
+    (Val #(slice.slice rs w8 (W64 0) (W64 0))))
+  iapply wpDigestSum KS E hR (interface.mk (go.GoType.PointerType Digest.ty) #po) _
+    (slice.slice rs w8 (W64 0) (W64 0))
+  iframe Hdo Hpkg
+  iintro Hdo %hs2 Hhs2
+  wp_apply wp_slice_append (V := w8) (t := go.byte) (slice.slice rs w8 (W64 0) (W64 0)) []
+      hs2 _ (DFrac.own 1) $$ [Hmid Hcap0 Hhs2] as %r ⟨Hr, -, -⟩
+  · iframe
+  iexists r
+  isplitr
+  · ipureintro; rfl
+  wp_auto
+  iapply HΦ
+  simp only [List.nil_append]
+  rw [hmacSha256_eq key msg Hk.2]
+  iframe Hr
+  iexists po, pi, isl, osl, kl, _
+  iframe
+  ipureintro; exact ⟨Hkl, Hk⟩
+
 
 end
 end ShrincsGo
