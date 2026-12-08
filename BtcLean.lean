@@ -79,6 +79,7 @@ import BtcLean.Script.Spend.KeyPathSpend
 import BtcLean.Script.Spend.ScriptPathSpend
 import BtcLean.Script.Spend.AnnexSpend
 import BtcLean.Script.Spend.ThresholdSpend
+import BtcLean.Script.Spend.CodeSeparatorSpend
 import BtcLean.Script.OpSuccess
 import BtcLean.Script.SigOps
 import BtcLean.Transaction.OutPoint

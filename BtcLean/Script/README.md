@@ -382,6 +382,11 @@ Checked claims:
   `thresholdTapscriptMinimal_eq_thresholdTapscript` shows the script is
   `thresholdTapscript` for `k` from 1 to 16, so
   `scriptCheck_thresholdTapscript` is the special case.
+- `scriptCheck_codeSeparatorTapscript` (`Spend/CodeSeparatorSpend.lean`):
+  the script-path spend of the leaf `OP_CODESEPARATOR <d⋅G> OP_CHECKSIG`,
+  which executes a code separator at opcode 0, passes `scriptCheck` when
+  the signature is made with `d` over the BIP342 signature hash at
+  code-separator position 0 (not `0xFFFFFFFF`).
 - `verifyScript_eq_of_body_eq`, with
   `SpendContext.signatureChecker_eq_of_body_eq`: the verdict depends on the
   spending transaction only through its witness-free body.
