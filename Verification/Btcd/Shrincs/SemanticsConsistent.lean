@@ -1,4 +1,5 @@
 import Shrincs.Verify
+import Shrincs.PrfMsg
 import Shrincs.SemanticsModel
 
 /-!
@@ -148,6 +149,19 @@ theorem sha256MarshalCode_extend (conv : GoSlice → Expr) (hU : UnderlyingIdemp
     @Sha256MarshalCode _ _ (extend L conv) (semanticsExtend conv hU).sem_fn := by
   shrincs_transport L, conv, hU, M
 
+/-- **The HMAC code assumptions hold in the extended context.** They hold in
+`extend L conv` with the semantics `semanticsExtend` when they hold in `L`. -/
+theorem hmacCode_extend (conv : GoSlice → Expr) (hU : UnderlyingIdempotent L)
+    (H : HmacCode) : @HmacCode _ _ (extend L conv) (semanticsExtend conv hU).sem_fn := by
+  shrincs_transport L, conv, hU, H
+
+/-- **The randomizer code assumptions hold in the extended context.** They
+hold in `extend L conv` with the semantics `semanticsExtend` when they hold in
+`L`. -/
+theorem prfMsgCode_extend (conv : GoSlice → Expr) (hU : UnderlyingIdempotent L)
+    (P : PrfMsgCode) : @PrfMsgCode _ _ (extend L conv) (semanticsExtend conv hU).sem_fn := by
+  shrincs_transport L, conv, hU, P
+
 end steps
 
 section heap
@@ -261,6 +275,46 @@ theorem semanticsHypotheses_consistent (hU : UnderlyingIdempotent (heapCtx hG))
     sliceU32Semantics_extend nodeOfSlice,
     sliceToNodeContract_extend hU (underlying_node K),
     arrayEqSemantics_extend nodeOfSlice⟩
+
+/-- **The signing hypotheses are consistent relative to `go.Semantics`.**
+Take any ghost state `hG` whose Go local context `L` satisfies `go.Semantics`
+with an idempotent underlying-type function, and in which the SHRINCS,
+SHA-256, SHA-256 marshalling, HMAC and randomizer code assumptions hold.
+Replace `L` by `extend L nodeOfSlice` and nothing else. Then everything
+`semanticsHypotheses_consistent` concludes holds, and the HMAC and randomizer
+code assumptions also hold, with the semantics `semanticsExtend`.
+
+So every hypothesis of `wpSign_of` other than `RecordApprovedSpec` and
+`GodebugFips140NotOnly` holds together in the extended model.
+`GodebugFips140NotOnly` does not mention the local context, so it is the same
+proposition in both models; it is a fact about the process environment and
+stays a hypothesis. -/
+theorem signHypotheses_consistent (hU : UnderlyingIdempotent (heapCtx hG))
+    (K : ShrincsCode) (KS : TxscriptHash.S256Go.Sha256Code)
+    (E : TxscriptHash.S256Go.GenericSha256Executed) (M : Sha256MarshalCode)
+    (H : HmacCode) (P : PrfMsgCode) :
+    (∀ i a, NotCovered (heapCtx hG) nodeOfSlice i a →
+      (heapCtx (extendHeapGS hG nodeOfSlice)).is_go_step_pure i a =
+        (heapCtx hG).is_go_step_pure i a) ∧
+    @ShrincsCode _ _ (heapCtx (extendHeapGS hG nodeOfSlice))
+      (semanticsExtend nodeOfSlice hU).sem_fn ∧
+    @TxscriptHash.S256Go.Sha256Code _ _ (heapCtx (extendHeapGS hG nodeOfSlice))
+      (semanticsExtend nodeOfSlice hU).sem_fn ∧
+    @TxscriptHash.S256Go.GenericSha256Executed _ _ (heapCtx (extendHeapGS hG nodeOfSlice))
+      (semanticsExtend nodeOfSlice hU).sem_fn ∧
+    @Sha256MarshalCode _ _ (heapCtx (extendHeapGS hG nodeOfSlice))
+      (semanticsExtend nodeOfSlice hU).sem_fn ∧
+    @SliceU32Semantics _ (heapCtx (extendHeapGS hG nodeOfSlice)) _ ∧
+    @SliceToNodeContract _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice)
+      (semanticsExtend nodeOfSlice hU) ∧
+    @ArrayEqSemantics _ (heapCtx (extendHeapGS hG nodeOfSlice)) _ ∧
+    @HmacCode _ _ (heapCtx (extendHeapGS hG nodeOfSlice))
+      (semanticsExtend nodeOfSlice hU).sem_fn ∧
+    @PrfMsgCode _ _ (heapCtx (extendHeapGS hG nodeOfSlice))
+      (semanticsExtend nodeOfSlice hU).sem_fn := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := semanticsHypotheses_consistent hU K KS E M
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, hmacCode_extend nodeOfSlice hU H,
+    prfMsgCode_extend nodeOfSlice hU P⟩
 
 end heap
 
