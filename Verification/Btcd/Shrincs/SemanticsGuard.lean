@@ -61,15 +61,18 @@ example : SliceToNodeContract (GF := GF) = ∀ (s : GoSlice) (bs : List w8) (dq 
   rfl
 
 -- The extended model supplies every argument of `wpVerify_of` except
--- `RecordApprovedSpec`, which stays a hypothesis.
+-- `RecordApprovedSpec`, which stays a hypothesis. The ascription makes the
+-- binder after `HE` the message slice, so a hypothesis added after `HE`
+-- fails here.
 example (hU : UnderlyingIdempotent (heapCtx hG)) (K : ShrincsCode)
     (KS : TxscriptHash.S256Go.Sha256Code) (E : TxscriptHash.S256Go.GenericSha256Executed)
     (M : Sha256MarshalCode)
     (hR : @TxscriptHash.S256Go.RecordApprovedSpec _ _ _ _ hlc GF
       (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU)) : True := by
   obtain ⟨-, K', KS', E', M', HS, HC, HE⟩ := semanticsHypotheses_consistent hU K KS E M
-  have := @wpVerify_of _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice)
-    (semanticsExtend nodeOfSlice hU) K' KS' E' hR M' HS HC HE
+  have : ∀ (msg sig ctx : GoSlice) (m s c : List UInt8), _ :=
+    @wpVerify_of _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice)
+      (semanticsExtend nodeOfSlice hU) K' KS' E' hR M' HS HC HE
   trivial
 
 end heap
