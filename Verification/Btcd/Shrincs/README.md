@@ -214,9 +214,10 @@ these triples take them as hypotheses (see
 - `SliceToNodeContract`: converting a 16-element byte slice to `node`
   returns the array of its bytes.
 
-Both are Go's documented behavior and are stated for unnamed types only. No
-existing rule was found that steps the same instruction on the same
-arguments, but their consistency with `go.Semantics` is not proved.
+Both are Go's documented behavior. `SliceU32Semantics` is stated for unnamed
+types only; `SliceToNodeContract` is a triple on a conversion Perennial gives
+no step for. No existing rule was found that steps the same instruction on
+the same arguments, but their consistency with `go.Semantics` is not proved.
 
 Checked claims:
 - `wpWotsTWCompress`, `wpWotsCCompress`: compressing the tips is `T_sl` and

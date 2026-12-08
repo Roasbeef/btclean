@@ -33,7 +33,7 @@ namespace ShrincsGo
 section
 variable [GooseExts] [GoLocalContext] [GoGlobalContext] [GoSemanticsFunctions]
 
-/-- **Slice bounds of type `uint32`.** Slicing a byte slice type `[]elem` with
+/-- **Slice bounds of type `uint32`.** Slicing a slice type `[]elem` with
 a `uint32` low bound steps to slicing with the `int` of the same value, and
 likewise for a `uint32` high bound after an `int` low bound; slicing an array
 type `[n]elem` through a pointer with a `uint32` low bound steps to slicing with
