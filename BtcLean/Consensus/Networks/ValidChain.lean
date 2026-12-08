@@ -1,4 +1,5 @@
 import BtcLean.Consensus.InputMoneyRange
+import BtcLean.Consensus.PreBip34CoinbaseRepeats
 import BtcLean.Consensus.Networks.Testnet3
 import BtcLean.Consensus.Networks.Testnet4
 import BtcLean.Consensus.Networks.Signet
@@ -20,7 +21,34 @@ import BtcLean.Consensus.Networks.Regtest
   regtest the BIP34 height is 1, so `PreBip34CoinbaseRepeatsUnspent` has no
   case (`preBip34CoinbaseRepeatsUnspent_of_bip34Height_le_one`) and the
   results need only `NoTxidCollision`. On testnet3 the BIP34 height is
-  21,111, and the results keep both hypotheses, as on mainnet.
+  21,111, and `coreFresh_testnet3` and `fresh_testnet3` keep both
+  hypotheses, as on mainnet.
+
+  ## Testnet3 coinbases below the BIP34 height
+
+  `Consensus/PreBip34CoinbaseRepeats.lean` derives
+  `PreBip34CoinbaseRepeatsUnspent` from four data facts over a list of
+  repeat pairs and a list of indications. On testnet3 both lists are empty
+  (`testnet3PreBip34Repeats`, `testnet3PreBip34Indications`), so the two
+  facts about the listed pairs, `RepeatPairsUnspent` and
+  `IndicatedCoinbasesDiffer`, hold with nothing to check, and
+  `ValidChain.preBip34CoinbaseRepeatsUnspent_testnet3` needs only the other
+  two: `PreBip34RepeatPairs` with no pairs (no two coinbases at heights 1
+  to 21,110 have the same txid) and `PreBip34Indications` with no pairs (no
+  coinbase there begins with the push of a height in [21,111, 1,983,702)).
+  Both are statements about txids and scriptSigs only; neither mentions the
+  coin set, as `PreBip34CoinbaseRepeatsUnspent` does.
+
+  The two remain hypotheses. `scripts/testnet3_pre_bip34_coinbases.py`
+  checked them on Bitcoin Core's testnet3 block files written in April 2018,
+  read directly. It selects the chain by Core v28.0's testnet3 `BIP34Hash`
+  (`testnet3Bip34Hash`, the hash of block 21,111): from that block it walks
+  back by previous-block hash to Core's asserted genesis hash, 21,112 blocks,
+  checking each header's double SHA-256, each previous-hash link, and each
+  block's merkle root against its txids. Among the 21,110 coinbases it found
+  21,110 distinct txids and no indication. The run is evidence about one
+  chain, not a proof: the Lean statements are over any list of blocks, and
+  no test in the tree reads testnet3 blocks.
 
   The mainnet forms use no other fact about mainnet: neither the BIP34 hash
   nor the BIP30 exception blocks enter the proofs.
@@ -46,6 +74,14 @@ import BtcLean.Consensus.Networks.Regtest
     freshness results on these networks under `NoTxidCollision` alone.
   * `ValidChain.coreFresh_testnet3`, `ValidChain.fresh_testnet3`: the
     freshness results on testnet3 under `NoTxidCollision` and
+    `PreBip34CoinbaseRepeatsUnspent`.
+  * `ValidChain.preBip34CoinbaseRepeatsUnspent_testnet3`: on a valid
+    testnet3 chain without collisions, `PreBip34RepeatPairs` and
+    `PreBip34Indications` with empty lists give
+    `PreBip34CoinbaseRepeatsUnspent`.
+  * `ValidChain.coreFresh_testnet3_of_preBip34Data`,
+    `ValidChain.fresh_testnet3_of_preBip34Data`: the testnet3 freshness
+    results with those two data facts in place of
     `PreBip34CoinbaseRepeatsUnspent`.
   * `ChainParams.testnet3_subsidyBelowMaxMoney`,
     `ChainParams.testnet4_subsidyBelowMaxMoney`,
@@ -259,6 +295,79 @@ theorem ValidChain.fresh_testnet3 (h : ValidChain pow ChainParams.testnet3 (gene
             (blocks.take n)).height (blocks[n].txs.val.take i))
           |>.spend blocks[n].txs.val[i].body.spends) :=
   h.fresh hcollision ChainParams.testnet3_bip34ImpliesBip30Limit_le hrepeats hn hfirst
+
+/-- The testnet3 blocks below the BIP34 height whose coinbase repeats an
+earlier one, as (earlier height, repeating height): none.
+`scripts/testnet3_pre_bip34_coinbases.py` found no two equal coinbase txids
+among heights 1 to 21,110 of the chain ending at Core's testnet3 `BIP34Hash`,
+read from local block files; the tree does not check it. -/
+def testnet3PreBip34Repeats : List (Nat × Nat) := []
+
+/-- The testnet3 blocks below the BIP34 height whose coinbase indicates a
+height from the BIP34 height up to 1,983,702, as (block height, indicated
+height): none. `scripts/testnet3_pre_bip34_coinbases.py` found no coinbase
+among heights 1 to 21,110 of the chain ending at Core's testnet3 `BIP34Hash`
+whose scriptSig begins with the push of such a height, read from local block
+files; the tree does not check it. -/
+def testnet3PreBip34Indications : List (Nat × Nat) := []
+
+/-- On a valid testnet3 chain without collisions, if no two coinbases below
+the BIP34 height have the same txid and no coinbase below it begins with the
+push of a height from the BIP34 height up to the limit, then
+`PreBip34CoinbaseRepeatsUnspent` holds. -/
+theorem ValidChain.preBip34CoinbaseRepeatsUnspent_testnet3
+    (h : ValidChain pow ChainParams.testnet3 (genesis :: blocks))
+    (hcollision : NoTxidCollision (blocks.flatMap fun b => b.txs.val))
+    (hrepeats : PreBip34RepeatPairs ChainParams.testnet3 blocks testnet3PreBip34Repeats)
+    (hindications :
+      PreBip34Indications ChainParams.testnet3 blocks testnet3PreBip34Indications) :
+    PreBip34CoinbaseRepeatsUnspent ChainParams.testnet3 blocks :=
+  h.preBip34CoinbaseRepeatsUnspent hcollision hrepeats
+    (fun _ _ hmem => by simp [testnet3PreBip34Repeats] at hmem) hindications
+    (fun _ _ hmem => by simp [testnet3PreBip34Indications] at hmem)
+
+/-- On a valid testnet3 chain without collisions, if no two coinbases below
+the BIP34 height have the same txid and no coinbase below it begins with the
+push of a height from the BIP34 height up to the limit, then no transaction
+after the first of any block creates an outpoint that Core's running set
+holds after the transaction's spends. -/
+theorem ValidChain.coreFresh_testnet3_of_preBip34Data
+    (h : ValidChain pow ChainParams.testnet3 (genesis :: blocks))
+    (hcollision : NoTxidCollision (blocks.flatMap fun b => b.txs.val))
+    (hrepeats : PreBip34RepeatPairs ChainParams.testnet3 blocks testnet3PreBip34Repeats)
+    (hindications :
+      PreBip34Indications ChainParams.testnet3 blocks testnet3PreBip34Indications) {n : Nat}
+    (hn : n < blocks.length) :
+    ∀ i (hi : i < blocks[n].txs.val.length), 0 < i →
+      ∀ o ∈ blocks[n].txs.val[i].body.creates.map Prod.fst,
+        o ∉ ((((ChainState.genesis ChainParams.testnet3).successors (blocks.take n)).utxos
+          |>.applyTxsCore ((ChainState.genesis ChainParams.testnet3).successors
+            (blocks.take n)).height (blocks[n].txs.val.take i))
+          |>.spend blocks[n].txs.val[i].body.spends) :=
+  h.coreFresh_testnet3 hcollision
+    (h.preBip34CoinbaseRepeatsUnspent_testnet3 hcollision hrepeats hindications) hn
+
+/-- On a valid testnet3 chain without collisions, under the same two data
+facts, a block whose coinbase does not have the txid of an earlier block's
+coinbase creates no outpoint that the tree's running set holds after the
+creating transaction's spends. -/
+theorem ValidChain.fresh_testnet3_of_preBip34Data
+    (h : ValidChain pow ChainParams.testnet3 (genesis :: blocks))
+    (hcollision : NoTxidCollision (blocks.flatMap fun b => b.txs.val))
+    (hrepeats : PreBip34RepeatPairs ChainParams.testnet3 blocks testnet3PreBip34Repeats)
+    (hindications :
+      PreBip34Indications ChainParams.testnet3 blocks testnet3PreBip34Indications) {n : Nat}
+    (hn : n < blocks.length)
+    (hfirst : ∀ m (hm : m < n), ∀ earlier ∈ (blocks[m]'(by omega)).txs.val.head?,
+      ∀ coinbase ∈ blocks[n].txs.val.head?, earlier.txid ≠ coinbase.txid) :
+    ∀ i (hi : i < blocks[n].txs.val.length),
+      ∀ o ∈ blocks[n].txs.val[i].body.creates.map Prod.fst,
+        o ∉ ((((ChainState.genesis ChainParams.testnet3).successors (blocks.take n)).utxos
+          |>.applyTxs ((ChainState.genesis ChainParams.testnet3).successors
+            (blocks.take n)).height (blocks[n].txs.val.take i))
+          |>.spend blocks[n].txs.val[i].body.spends) :=
+  h.fresh_testnet3 hcollision
+    (h.preBip34CoinbaseRepeatsUnspent_testnet3 hcollision hrepeats hindications) hn hfirst
 
 end Fresh
 

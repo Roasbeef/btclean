@@ -157,6 +157,22 @@ need only `NoTxidCollision`. Testnet3's BIP34 height is 21,111, and its
 results keep both hypotheses, as mainnet's do. No other fact about mainnet
 enters these proofs: neither the BIP34 hash nor the BIP30 exception blocks.
 
+On testnet3, `PreBip34CoinbaseRepeatsUnspent` also follows from two
+statements that mention only txids and scriptSigs, through the reduction of
+`Consensus/PreBip34CoinbaseRepeats.lean` with an empty list of repeat pairs
+(`testnet3PreBip34Repeats`) and an empty list of indications
+(`testnet3PreBip34Indications`): no two coinbases at heights 1 to 21,110
+have the same txid, and none of them begins with the push of a height in
+[21,111, 1,983,702). The two facts about the listed pairs then have no case.
+`scripts/testnet3_pre_bip34_coinbases.py` checked both statements on local
+Bitcoin Core testnet3 block files from April 2018, read directly. It anchors
+the chain at Core v28.0's testnet3 `BIP34Hash`, the hash of block 21,111,
+walks back by previous-block hash to Core's genesis hash (21,112 blocks),
+and checks every header's double SHA-256, every link, and every merkle root.
+It found 21,110 distinct coinbase txids and no indication. The statements
+stay hypotheses of the Lean theorems; no test in the tree reads testnet3
+blocks.
+
 The supply bound and the `MoneyRange` results of `Consensus/ValidChain.lean`
 and `Consensus/InputMoneyRange.lean` need `ChainParams.SubsidyBelowMaxMoney`,
 which holds exactly for halving intervals from 1 to 210,000. Testnet3,
@@ -177,6 +193,12 @@ Checked claims:
   outpoints.
 - `ValidChain.coreFresh_testnet3`, `ValidChain.fresh_testnet3`: the same on
   testnet3 under `NoTxidCollision` and `PreBip34CoinbaseRepeatsUnspent`.
+- `ValidChain.preBip34CoinbaseRepeatsUnspent_testnet3`: on a valid testnet3
+  chain without collisions, `PreBip34RepeatPairs` and `PreBip34Indications`
+  with empty lists give `PreBip34CoinbaseRepeatsUnspent`;
+  `ValidChain.coreFresh_testnet3_of_preBip34Data` and
+  `ValidChain.fresh_testnet3_of_preBip34Data` restate the testnet3 results
+  under those two.
 - `ChainParams.testnet3_subsidyBelowMaxMoney`,
   `ChainParams.testnet4_subsidyBelowMaxMoney`,
   `ChainParams.signet_subsidyBelowMaxMoney`,

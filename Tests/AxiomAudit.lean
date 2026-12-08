@@ -1956,6 +1956,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Consensus.ValidChain.fresh_regtest
 #assert_axioms BtcLean.Consensus.ValidChain.coreFresh_testnet3
 #assert_axioms BtcLean.Consensus.ValidChain.fresh_testnet3
+#assert_axioms BtcLean.Consensus.ValidChain.preBip34CoinbaseRepeatsUnspent_testnet3
+#assert_axioms BtcLean.Consensus.ValidChain.coreFresh_testnet3_of_preBip34Data
+#assert_axioms BtcLean.Consensus.ValidChain.fresh_testnet3_of_preBip34Data
 #assert_axioms BtcLean.Consensus.ChainParams.testnet3_subsidyBelowMaxMoney
 #assert_axioms BtcLean.Consensus.ChainParams.testnet4_subsidyBelowMaxMoney
 #assert_axioms BtcLean.Consensus.ChainParams.signet_subsidyBelowMaxMoney
