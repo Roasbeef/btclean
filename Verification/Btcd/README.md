@@ -404,8 +404,9 @@ top-level theorems were vacuous.
   variables' own initialiser expressions, copied by the generator (the
   opcode table's literal one keyed element per statement,
   `Init/OpcodeInit.lean`). `Init/ClosedOwnership.lean` proves the
-  refutation of the closed form as lemmas; it does not stop the form from
-  being reintroduced.
+  refutation of the closed form as lemmas, and the closed-ownership check
+  (`ClosedOwnershipCheck.lean`, below) fails `lake build GoProof` when a
+  declaration takes the closed form again.
 * **Caller facts.** The represented transaction and the script bytes; an index
   that is not negative and names input `inp`; one spent output per input; a
   non-nil previous-output fetcher meeting `FetcherSpec` and agreeing with the
@@ -631,3 +632,27 @@ and axiom checks. btclean would continue to own the Bitcoin rule and
 its representation relation. A second consumer tells us which interfaces
 deserve a package of their own. Perennial’s distributed and crash logics
 are available for callers that actually need them.
+
+## The closed-ownership check
+
+A closed entailment `⊢ P` of owned heap or ghost state is false, so a
+theorem that takes one as a hypothesis is vacuous (finding 42).
+`ClosedOwnershipCheck.lean` defines a check over the declarations of a set of
+modules: it flags each theorem, definition or constructor (so each structure
+field) with a hypothesis `⊢ P`, `emp ⊢ P` or `True ⊢ P`, directly or behind
+`Prop`-valued definitions, where `P` contains a points-to or an `iOwn`
+outside the operands of a wand, an implication, a pure proposition or a
+weakest precondition, unfolding named propositions transitively.
+`ClosedOwnershipAudit.lean` runs it over the spend-path snapshot
+(`Txscript/`, `Blockchain/`, `Shrincs/` and the txscript modules at the top
+level) and `ClosedOwnershipAuditFinality.lean` over the finality snapshot, so
+`lake build GoProof` fails on a new violation. The allowlist holds the two
+refutation lemmas of `Init/ClosedOwnership.lean` and the nine theorems that
+take the read-only points-to of `binary.LittleEndian` or wire's
+`littleEndian`, a field-less struct whose points-to is the pure fact that its
+address is not null (`littleEndian_global`). A negative fixture in the same
+module asserts which shapes the check flags and which it passes. The module
+header lists what the check cannot detect: ownership in the conclusion of a
+closed wand, a closed entailment inside a conjunction, or one reached only
+through a variable or an opaque constant. CI does not build `GoProof`, so
+the check runs where the Go proofs are built. [Check](ClosedOwnershipCheck.lean) · [Spend-path audit](ClosedOwnershipAudit.lean) · [Finality audit](ClosedOwnershipAuditFinality.lean)

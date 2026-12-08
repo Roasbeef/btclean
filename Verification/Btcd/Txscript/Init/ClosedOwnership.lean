@@ -27,9 +27,10 @@ import Iris.Instances.IProp.Instance
   (the read-only points-to of a variable of a field-less struct type, such
   as `binary.LittleEndian`, is the pure fact that its address is not null).
   This module keeps the refutation checked as lemmas a reviewer can cite
-  when a closed hypothesis about owned state is proposed again. It is not a
-  regression check: the build does not fail if such a hypothesis is
-  reintroduced elsewhere.
+  when a closed hypothesis about owned state is proposed again. The
+  regression check is `ClosedOwnershipCheck.lean` at the top of
+  `Verification/Btcd/`: `lake build GoProof` fails if a declaration of the Go
+  proofs takes such a hypothesis outside its allowlist.
 
   Checked claims:
   * `iOwn_closed_false`: a closed entailment of a ghost ownership `iOwn γ v`
