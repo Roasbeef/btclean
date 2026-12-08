@@ -12,8 +12,8 @@ import Shrincs.Code
   `shrincsSfLeafSelect` of the two structure bytes and `some ctr`.
 
   The triple requires the shape byte to be 0 or 1, the precondition the Go
-  doc comment states ("The structure must be valid") and that `GenerateKey`,
-  `ParsePrivateKey` and `Sign` establish with `validate`. Go's `balanced()`
+  doc comment states ("The structure must be valid") and that `GenerateKey`
+  and `ParsePrivateKey` establish with `validate`. Go's `balanced()`
   treats every shape other than 1 as unbalanced, while the spec selects no
   leaf for an unknown shape, so the two differ on shapes above 1, which no
   caller passes. The counter is a `uint64`, so the spec's counter is below

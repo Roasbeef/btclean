@@ -73,7 +73,8 @@ theorem digits_eq (pkSeed dg : List UInt8) (height index k : Nat) :
 /-- The spec's grinding test for counter `k` is `grindStep`. -/
 theorem grindStep_eq (pkSeed dg : List UInt8) (height index k : Nat) :
     (let indexes := BtcLean.Shrincs.base2b (BtcLean.Shrincs.hGrind pkSeed
-      (.wotsCGrind height index) dg k) BtcLean.Shrincs.wotsCChainBits BtcLean.Shrincs.wotsCChainCount
+      (.wotsCGrind height index) dg k) BtcLean.Shrincs.wotsCChainBits
+      BtcLean.Shrincs.wotsCChainCount
     if indexes.sum = BtcLean.Shrincs.wotsCConstantSum then some (k, indexes) else none) =
       grindStep pkSeed dg height index k := by
   have h2 : BtcLean.Shrincs.wotsCConstantSum = 240 := by decide
@@ -89,17 +90,19 @@ theorem wotsCGrind_found (pkSeed dg : List UInt8) (height index c : Nat) (v) (hc
     BtcLean.Shrincs.wotsCGrindToConstantSum pkSeed dg height index = .ok v := by
   unfold BtcLean.Shrincs.wotsCGrindToConstantSum
   dsimp only
-  rw [findSome_range_eq _ _ c v (by norm_num; omega) (fun k hk => by rw [grindStep_eq]; exact hlt k hk)
-    (by rw [grindStep_eq]; exact hv)]
+  rw [findSome_range_eq _ _ c v (by norm_num; omega)
+    (fun k hk => by rw [grindStep_eq]; exact hlt k hk) (by rw [grindStep_eq]; exact hv)]
 
 /-- If every counter below `2 ^ 16` fails, the spec's grinding search reports
 `wotsCGrindExhausted`. -/
 theorem wotsCGrind_notFound (pkSeed dg : List UInt8) (height index : Nat)
     (hlt : ∀ k < 65536, grindStep pkSeed dg height index k = none) :
-    BtcLean.Shrincs.wotsCGrindToConstantSum pkSeed dg height index = .error .wotsCGrindExhausted := by
+    BtcLean.Shrincs.wotsCGrindToConstantSum pkSeed dg height index =
+      .error .wotsCGrindExhausted := by
   unfold BtcLean.Shrincs.wotsCGrindToConstantSum
   dsimp only
-  rw [findSome_range_none _ _ (fun k hk => by rw [grindStep_eq]; exact hlt k (by norm_num at hk; omega))]
+  rw [findSome_range_none _ _
+    (fun k hk => by rw [grindStep_eq]; exact hlt k (by norm_num at hk; omega))]
 
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
