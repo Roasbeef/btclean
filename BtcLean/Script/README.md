@@ -387,6 +387,12 @@ Checked claims:
   which executes a code separator at opcode 0, passes `scriptCheck` when
   the signature is made with `d` over the BIP342 signature hash at
   code-separator position 0 (not `0xFFFFFFFF`).
+  `scriptCheck_codeSeparatorPayToPubKey` and
+  `scriptCheck_payToWitnessScriptHashCodeSeparator` are the legacy and
+  witness v0 analogue, as a bare scriptPubKey and as a P2WSH witness
+  script: the signature is made with `Ecdsa.sign` over the legacy or
+  BIP143 signature hash whose script code is the script after the
+  separator, `<pubkey> OP_CHECKSIG`.
 - `verifyScript_eq_of_body_eq`, with
   `SpendContext.signatureChecker_eq_of_body_eq`: the verdict depends on the
   spending transaction only through its witness-free body.

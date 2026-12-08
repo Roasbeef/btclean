@@ -1,24 +1,29 @@
 import BtcLean.Script.Spend.ScriptPathSpend
+import BtcLean.Script.Spend.MultisigSpend
 
 /-!
-  # Completeness of a tapscript spend that executes `OP_CODESEPARATOR`
+  # Completeness of spends that execute `OP_CODESEPARATOR`
 
-  The sign-then-spend theorems of `ScriptPathSpend.lean` cover leaves that
-  execute no `OP_CODESEPARATOR`, whose signatures commit to the
-  code-separator position `0xFFFFFFFF`. BIP342 makes a signature commit to
-  the opcode position of the last executed `OP_CODESEPARATOR` instead. This
-  module proves one such leaf complete: the single-key tapscript
-  `OP_CODESEPARATOR <pubkey> OP_CHECKSIG`. The separator is opcode 0, so
-  the interpreter records position 0 and the signer signs the BIP341
-  signature hash with the BIP342 extension at code-separator position 0.
+  The sign-then-spend theorems of `ScriptPathSpend.lean` and the ECDSA
+  modules cover scripts that execute no `OP_CODESEPARATOR`. An executed
+  separator changes what a later signature commits to, and this module
+  proves one concrete script of each kind complete.
 
-  The legacy and witness v0 analogue, where the script code a signature
-  commits to is the script after the separator, is not proved here. Its
-  proof needs the same three steps as this one (run the separator, push
-  the key, check the signature) composed with the ECDSA signing
-  completeness of `EcdsaScripts.lean` over the shortened script code, and
-  for legacy scripts the FindAndDelete side condition on that code. It is
-  recorded as a follow-up on issue #39.
+  * Tapscript. BIP342 makes a signature commit to the opcode position of
+    the last executed `OP_CODESEPARATOR`, `0xFFFFFFFF` if none. For the
+    leaf `OP_CODESEPARATOR <pubkey> OP_CHECKSIG` the separator is opcode 0,
+    so the interpreter records position 0 and the signer signs the BIP341
+    signature hash with the BIP342 extension at code-separator position 0.
+  * Legacy and witness v0. The script code a signature commits to is the
+    script after the last executed separator. For
+    `OP_CODESEPARATOR <pubkey> OP_CHECKSIG` that is `<pubkey> OP_CHECKSIG`,
+    the pay-to-pubkey script, so the signer signs the legacy or BIP143
+    signature hash over it. Legacy `FindAndDelete` removes nothing from it,
+    for the reason `P2pkSpend.lean` gives: a DER signature is never a SEC1
+    key. The script is proved as a bare scriptPubKey and as a P2WSH
+    witness script; for P2WSH, as for the P2WSH multisig theorems, the
+    SHA-256 of the witness script being true as a stack element (a check
+    Core makes on the scriptPubKey's push) is a hypothesis.
 
   Checked claims:
   * `checkSignature_tapscript_codeSeparatorPosition`: a tapscript signature
@@ -37,6 +42,23 @@ import BtcLean.Script.Spend.ScriptPathSpend
     `scriptCheck_codeSeparatorTapscript`: the script-path spend of that
     leaf, signed with the leaf's key over the signature hash at
     code-separator position 0, passes `verifyScript` and `scriptCheck`.
+  * `eval_codeSeparatorPayToPubKeyScript`: under a legacy or witness v0
+    signature version, `OP_CODESEPARATOR <pubkey> OP_CHECKSIG` on the stack
+    `sig` leaves the checker's ECDSA verdict over the script code
+    `<pubkey> OP_CHECKSIG`.
+  * `witnessProgram?_codeSeparatorPayToPubKeyScript`,
+    `isPayToScriptHash_codeSeparatorPayToPubKeyScript`: that script is
+    neither a witness program nor P2SH.
+  * `verifyScript_codeSeparatorPayToPubKey`,
+    `scriptCheck_codeSeparatorPayToPubKey`: the bare scriptPubKey spent by
+    the push of a signature from `Ecdsa.sign` over the legacy signature
+    hash with script code `<pubkey> OP_CHECKSIG` passes under every flag
+    set, given an empty witness under WITNESS.
+  * `verifyScript_payToWitnessScriptHashCodeSeparator`,
+    `scriptCheck_payToWitnessScriptHashCodeSeparator`: the P2WSH spend with
+    that witness script and a signature `EcdsaSigned` over the BIP143
+    signature hash with script code `<pubkey> OP_CHECKSIG` passes under
+    every flag set.
 -/
 
 namespace BtcLean.Script
@@ -248,5 +270,243 @@ theorem scriptCheck_codeSeparatorTapscript {flags : Flags} (hwitness : flags.wit
     verifyScript_codeSeparatorTapscript hwitness htaproot ⟨coins.map Coin.output, i, tx⟩
       hscript hd0 hdn hpath hdepth htweak hsplit hsighash hsig]
   rfl
+
+/-! ## Legacy and witness v0 -/
+
+section Legacy
+
+open Interpreter
+
+/-- The legacy and witness v0 script `OP_CODESEPARATOR <pubkey> OP_CHECKSIG`:
+the opcode `0xab`, then the pay-to-pubkey script. A signature check in it
+commits to the script code after the separator, the pay-to-pubkey script
+`<pubkey> OP_CHECKSIG`. -/
+def codeSeparatorPayToPubKeyScript (pubkey : List UInt8) : List UInt8 :=
+  0xab :: (pushEncoding pubkey ++ [0xac])
+
+/-- Under a legacy or witness v0 signature version,
+`OP_CODESEPARATOR <pubkey> OP_CHECKSIG` for a key of at most 75 bytes, run on
+the one-element stack `sig`, with a signature that passes the consensus
+encoding rule, leaves the checker's ECDSA verdict on the signature, the key
+and the script code after the separator, `<pubkey> OP_CHECKSIG` (under
+`SigVersion.base` with every canonical push of the signature removed). -/
+theorem eval_codeSeparatorPayToPubKeyScript {flags : Flags} {sigVersion : SigVersion}
+    (hsv : sigVersion ≠ .tapscript) (checker : SignatureChecker)
+    {pubkey sig : List UInt8} (hpk : pubkey.length ≤ 75)
+    (henc : checkSignatureEncoding flags sig = .ok ()) :
+    eval flags sigVersion checker 0 (codeSeparatorPayToPubKeyScript pubkey) [sig] =
+      .ok [encodeBool (checker.checkEcdsa sig pubkey
+        (ecdsaScriptCode sigVersion (pushEncoding pubkey ++ [0xac]) sig) sigVersion)] := by
+  have hchecksig : Opcode.ofByte 0xac = .checkSig false := rfl
+  have hsep : Token.read 0xab (pushEncoding pubkey ++ [0xac]) =
+      some (⟨0xab, []⟩, pushEncoding pubkey ++ [0xac]) := Token.read_of_lt (by decide) _
+  unfold codeSeparatorPayToPubKeyScript
+  simp only [eval, evalState]
+  rw [ite_eq_right (by
+    intro h
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.length_cons, List.length_append,
+      pushEncoding_of_length_le hpk, List.length_nil] at h
+    omega)]
+  have hstep (ctx : Context) (hv : ctx.sigVersion = sigVersion) (n : Nat) :
+      step ctx ⟨0xab, []⟩ n (ExecState.initial [sig] 0) =
+        .ok { ExecState.initial [sig] 0 with
+          opCount := 1, opcodePosition := 1,
+          codeSeparator := some (CodeSeparator.executed n (UInt32.ofNat 0) false) } := by
+    cases sigVersion <;>
+      first
+      | exact absurd rfl hsv
+      | simp [step, dispatch, countOpcode, hv, SigVersion.isPreTapscript, Opcode.isDisabled,
+          show Opcode.ofByte 0xab = .codeSeparator from rfl, execute, bind, Except.bind,
+          checkStackSize, ExecState.initial]
+  rw [run_cons_of_read _ hsep, hstep _ rfl]
+  dsimp only
+  rw [run_pushEncoding_append hpk rfl (by simp [ExecState.initial]),
+    run_opcode (by decide) (by decide)]
+  cases sigVersion with
+  | tapscript => exact absurd rfl hsv
+  | base =>
+    simp [step, dispatch, countOpcode, SigVersion.isPreTapscript, hchecksig, Opcode.isDisabled,
+      execute, checkSig, checkSignature, henc, bind, Except.bind, checkStackSize, run_nil,
+      Except.map, scriptCode, CodeSeparator.executed, ecdsaScriptCode, ExecState.initial]
+  | witnessV0 =>
+    simp [step, dispatch, countOpcode, SigVersion.isPreTapscript, hchecksig, Opcode.isDisabled,
+      execute, checkSig, checkSignature, henc, bind, Except.bind, checkStackSize, run_nil,
+      Except.map, scriptCode, CodeSeparator.executed, ecdsaScriptCode, ExecState.initial]
+
+/-- Take the witness script `OP_CODESEPARATOR <pubkey> OP_CHECKSIG`, whose
+SHA-256 is true as a stack element, and a signature `EcdsaSigned` by
+`pubkey` over the BIP143 signature hash of the input with the script code
+after the separator, `<pubkey> OP_CHECKSIG`, and the input's spent amount.
+Under every flag set, the empty scriptSig and the witness
+`<sig> <witnessScript>` spend `OP_0 <SHA256(witnessScript)>`. -/
+theorem verifyScript_payToWitnessScriptHashCodeSeparator (flags : Flags) (ctx : SpendContext)
+    {pubkey sig : List UInt8}
+    (htrue : castToBool (Sha256.sha256 (codeSeparatorPayToPubKeyScript pubkey)) = true)
+    (hsigned : EcdsaSigned (fun hashType =>
+      Sighash.witnessV0 (pushEncoding pubkey ++ [0xac]) ctx.amount ctx.tx ctx.index
+        hashType.toUInt32) sig pubkey) :
+    verifyScript flags ctx []
+      ([0x00, 0x20] ++ Sha256.sha256 (codeSeparatorPayToPubKeyScript pubkey))
+      [sig, codeSeparatorPayToPubKeyScript pubkey] = .ok () := by
+  have hpk : pubkey.length ≤ 75 := by
+    obtain ⟨_, _, _, _, _, _, _, hparse, _, _⟩ := hsigned
+    rcases parseSec1_length hparse with h | h <;> omega
+  have hsigLen := hsigned.length_le
+  have hh := Sha256.sha256_length (codeSeparatorPayToPubKeyScript pubkey)
+  have hspk : [0x00, 0x20] ++ Sha256.sha256 (codeSeparatorPayToPubKeyScript pubkey) =
+      [[], Sha256.sha256 (codeSeparatorPayToPubKeyScript pubkey)].flatMap pushEncoding := by
+    simp [hh, pushEncoding]
+  have hlegacy : verifyLegacyStacks flags (ctx.signatureChecker none none) []
+      ([0x00, 0x20] ++ Sha256.sha256 (codeSeparatorPayToPubKeyScript pubkey)) = .ok [] := by
+    unfold verifyLegacyStacks
+    rw [eval_nil]
+    dsimp only
+    rw [hspk, eval_pushes _ []
+      (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro _ (rfl | rfl) <;> simp [hh])
+      (by simp) (by simp)]
+    simp [htrue]
+  have hprogram : witnessProgram?
+      ([0x00, 0x20] ++ Sha256.sha256 (codeSeparatorPayToPubKeyScript pubkey)) =
+        some (0, Sha256.sha256 (codeSeparatorPayToPubKeyScript pubkey)) := by
+    simp [witnessProgram?, hh]
+  have hp2sh : isPayToScriptHash
+      ([0x00, 0x20] ++ Sha256.sha256 (codeSeparatorPayToPubKeyScript pubkey)) = false := by
+    simp [isPayToScriptHash]
+  have hcheck : (ctx.signatureChecker none none).checkEcdsa sig pubkey
+      (pushEncoding pubkey ++ [0xac]) .witnessV0 = true :=
+    hsigned.checkEcdsa ctx (scriptCode := pushEncoding pubkey ++ [0xac])
+      (sigVersion := .witnessV0) (fun _ => rfl)
+  have hscript : eval flags .witnessV0 (ctx.signatureChecker none none) 0
+      (codeSeparatorPayToPubKeyScript pubkey) [sig] = .ok [[1]] := by
+    rw [eval_codeSeparatorPayToPubKeyScript (by decide) _ hpk
+      (hsigned.checkSignatureEncoding flags)]
+    simp only [ecdsaScriptCode, reduceCtorEq, ite_false, hcheck]
+    rfl
+  have hsmall : ¬ ([sig].any fun element => decide (520 < element.length)) = true := by
+    simp only [List.any_cons, List.any_nil, Bool.or_false, decide_eq_true_eq, not_lt]
+    omega
+  have hone : castToBool [1] = true := by decide
+  have hwp : verifyWitnessProgram flags ctx [sig, codeSeparatorPayToPubKeyScript pubkey] 0
+      (Sha256.sha256 (codeSeparatorPayToPubKeyScript pubkey)) false = .ok () := by
+    simp only [verifyWitnessProgram, ↓reduceIte, hh, executeWitnessScript, reduceCtorEq,
+      false_and, hsmall, hscript, hone, List.getLast?_cons_cons, List.getLast?_singleton,
+      List.dropLast_cons_cons, List.dropLast_singleton, List.reverse_singleton]
+  unfold verifyScript
+  rw [hlegacy]
+  simp only [List.cons_append, List.nil_append] at hprogram hp2sh
+  cases hw : flags.witness
+  · simp [bind, Except.bind, hp2sh]
+  · simp [bind, Except.bind, hprogram, hp2sh, hwp, Except.map]
+
+/-- `OP_CODESEPARATOR <pubkey> OP_CHECKSIG`, for a key of at most 75 bytes,
+is not a witness program: its first byte is not a version opcode. -/
+theorem witnessProgram?_codeSeparatorPayToPubKeyScript {pubkey : List UInt8}
+    (hpk : pubkey.length ≤ 75) :
+    witnessProgram? (codeSeparatorPayToPubKeyScript pubkey) = none := by
+  simp [codeSeparatorPayToPubKeyScript, pushEncoding_of_length_le hpk, witnessProgram?]
+
+/-- `OP_CODESEPARATOR <pubkey> OP_CHECKSIG` is not P2SH. -/
+theorem isPayToScriptHash_codeSeparatorPayToPubKeyScript (pubkey : List UInt8) :
+    isPayToScriptHash (codeSeparatorPayToPubKeyScript pubkey) = false := by
+  simp [codeSeparatorPayToPubKeyScript, isPayToScriptHash]
+
+/-- For a nonce `k` in `[1, n-1]` and a public key `pubkey` that parses to
+`d·G`, take the bare scriptPubKey `OP_CODESEPARATOR <pubkey> OP_CHECKSIG`
+and the signature `sig = Der.encode r s ++ [hashType]`, where `(r, s)` is
+`Ecdsa.sign d k` of the legacy signature hash of the input for `hashType`
+with the script code after the separator, `<pubkey> OP_CHECKSIG`. Under
+every flag set, the scriptSig that pushes `sig` spends the scriptPubKey,
+provided the witness is empty when WITNESS is set. -/
+theorem verifyScript_codeSeparatorPayToPubKey (flags : Flags) (ctx : SpendContext)
+    {d k r s : Nat} {hashType : UInt8} {pubkey : List UInt8} {witness : List (List UInt8)}
+    (hk0 : 0 < k) (hkn : k < groupOrder)
+    (hpk : parseSec1 pubkey = some (Point.smul d Point.generator))
+    (hsign : Ecdsa.sign d k (natOfBytes (Sighash.legacy (pushEncoding pubkey ++ [0xac]) ctx.tx
+      ctx.index hashType.toUInt32).bytes) = some (r, s))
+    (hwitness : flags.witness = true → witness = []) :
+    verifyScript flags ctx (pushEncoding (Der.encode r s ++ [hashType]))
+      (codeSeparatorPayToPubKeyScript pubkey) witness = .ok () := by
+  obtain ⟨-, hrn, -, hsn⟩ := Ecdsa.sign_lt hsign
+  have hsigLen := encode_append_length_le hrn hsn hashType
+  have hpkLen' := parseSec1_length hpk
+  have hpkLen : pubkey.length ≤ 75 := by omega
+  rw [verifyScript_eq_verifyLegacy flags ctx
+    (witnessProgram?_codeSeparatorPayToPubKeyScript hpkLen)
+    (isPayToScriptHash_codeSeparatorPayToPubKeyScript pubkey) hwitness]
+  have hsig : eval flags .base (ctx.signatureChecker none none) 0
+      (pushEncoding (Der.encode r s ++ [hashType])) [] = .ok [Der.encode r s ++ [hashType]] := by
+    have := eval_pushes (flags := flags) (sigVersion := .base)
+      (checker := ctx.signatureChecker none none) (validationWeight := 0)
+      [Der.encode r s ++ [hashType]] []
+      (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro _ rfl; omega)
+      (by simp) (by simp)
+    simpa using this
+  have hcheck : (ctx.signatureChecker none none).checkEcdsa (Der.encode r s ++ [hashType]) pubkey
+      (ecdsaScriptCode .base (pushEncoding pubkey ++ [0xac]) (Der.encode r s ++ [hashType]))
+      .base = true := by
+    have hne : Der.encode r s ++ [hashType] ≠ pubkey := encode_append_ne_of_parseSec1 hpk
+    simp only [ecdsaScriptCode, ite_true, findAndDelete_payToPubKeyScript hpkLen (by omega) hne]
+    exact ctx.checkEcdsa_encode_sign (sigVersion := .base) hk0 hkn hpk rfl hsign
+  rw [verifyLegacy_eq_ok_iff]
+  refine ⟨_, [1], [], hsig, ?_, rfl⟩
+  rw [eval_codeSeparatorPayToPubKeyScript (by decide) _ hpkLen
+    (checkSignatureEncoding_encode flags hrn hsn hashType), hcheck]
+  rfl
+
+/-- Input `i` of `tx`, spending coin `i` of `coins` (one coin per input),
+passes `scriptCheck` under every flag set when, for the witness script
+`OP_CODESEPARATOR <pubkey> OP_CHECKSIG` whose SHA-256 is true as a stack
+element: the coin's scriptPubKey is `OP_0 <SHA256(witnessScript)>`; the
+input's scriptSig is empty; its witness is `<sig> <witnessScript>`; and
+`sig` is `EcdsaSigned` by `pubkey` over the BIP143 signature hash of the
+input with the script code `<pubkey> OP_CHECKSIG` and the coin's value as
+amount. -/
+theorem scriptCheck_payToWitnessScriptHashCodeSeparator (flags : Flags) {coins : List Coin}
+    {tx : Tx} {i : Nat} {input : TxIn} {coin : Coin} {pubkey sig : List UInt8}
+    (htrue : castToBool (Sha256.sha256 (codeSeparatorPayToPubKeyScript pubkey)) = true)
+    (hlen : coins.length = tx.body.inputs.val.length)
+    (hinput : tx.body.inputs.val[i]? = some input) (hcoin : coins[i]? = some coin)
+    (hscriptPubKey : coin.output.scriptPubKey.code.val =
+      [0x00, 0x20] ++ Sha256.sha256 (codeSeparatorPayToPubKeyScript pubkey))
+    (hscriptSig : input.scriptSig.code.val = [])
+    (hwitness : tx.inputWitness i = [sig, codeSeparatorPayToPubKeyScript pubkey])
+    (hsigned : EcdsaSigned (fun hashType =>
+      Sighash.witnessV0 (pushEncoding pubkey ++ [0xac]) coin.output.value tx i
+        hashType.toUInt32) sig pubkey) :
+    scriptCheck flags coins i tx = true := by
+  have hamount : (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount =
+      coin.output.value := by
+    simp [SpendContext.amount, hcoin]
+  rw [scriptCheck_eq flags hlen hinput hcoin, hscriptSig, hscriptPubKey, hwitness,
+    verifyScript_payToWitnessScriptHashCodeSeparator flags ⟨coins.map Coin.output, i, tx⟩
+      htrue (by rw [hamount]; exact hsigned)]
+  rfl
+
+/-- For a nonce `k` in `[1, n-1]` and a public key `pubkey` that parses to
+`d·G`, input `i` of `tx`, spending coin `i` of `coins` (one coin per input),
+passes `scriptCheck` under every flag set when: the coin's scriptPubKey is
+`OP_CODESEPARATOR <pubkey> OP_CHECKSIG`; the input's scriptSig is the push
+of `sig = Der.encode r s ++ [hashType]`, where `(r, s)` is `Ecdsa.sign d k`
+of the legacy signature hash of the input for `hashType` with the script
+code `<pubkey> OP_CHECKSIG`; and the input's witness is empty when WITNESS
+is set. -/
+theorem scriptCheck_codeSeparatorPayToPubKey (flags : Flags) {coins : List Coin} {tx : Tx}
+    {i : Nat} {input : TxIn} {coin : Coin} {d k r s : Nat} {hashType : UInt8}
+    {pubkey : List UInt8} (hk0 : 0 < k) (hkn : k < groupOrder)
+    (hpk : parseSec1 pubkey = some (Point.smul d Point.generator))
+    (hlen : coins.length = tx.body.inputs.val.length)
+    (hinput : tx.body.inputs.val[i]? = some input) (hcoin : coins[i]? = some coin)
+    (hscriptPubKey : coin.output.scriptPubKey.code.val = codeSeparatorPayToPubKeyScript pubkey)
+    (hscriptSig : input.scriptSig.code.val = pushEncoding (Der.encode r s ++ [hashType]))
+    (hwitness : flags.witness = true → tx.inputWitness i = [])
+    (hsign : Ecdsa.sign d k (natOfBytes (Sighash.legacy (pushEncoding pubkey ++ [0xac]) tx i
+      hashType.toUInt32).bytes) = some (r, s)) :
+    scriptCheck flags coins i tx = true := by
+  rw [scriptCheck_eq flags hlen hinput hcoin, hscriptSig, hscriptPubKey,
+    verifyScript_codeSeparatorPayToPubKey flags ⟨coins.map Coin.output, i, tx⟩ hk0 hkn hpk hsign
+      hwitness]
+  rfl
+
+end Legacy
 
 end BtcLean.Script
