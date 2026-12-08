@@ -133,13 +133,13 @@ theorem wpCalcSignatureHashRO
     (htok : (_root_.BtcLean.Script.Token.tokenize (toU8 code)).isSome)
     (ht : w32) (txl : Loc) (tx : _root_.BtcLean.Tx) (idx : w64)
     (hidx : 0 ≤ sint.Z idx) (hin : (sint.Z idx).toNat < tx.body.inputs.val.length) :
-    {{ (scriptPkgs ∗ sub ↦*□ code ∗ ownMsgTx txl tx ∗ isOpcodeTable tbl ∗
+    {{ (scriptPkgs ∗ TxscriptSighash.freeListPkg K.freeList ∗ sub ↦*□ code ∗ ownMsgTx txl tx ∗ isOpcodeTable tbl ∗
         globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (App (App (App (App (Val #(functions txscript.v2.calcSignatureHash [])) (Val #sub))
         (Val #ht)) (Val #txl)) (Val #idx))
     {{ (h : GoSlice), RET #h; h ↦*□ ofU8 (_root_.BtcLean.Script.Sighash.legacy (toU8 code) tx
         (sint.Z idx).toNat (UInt32.ofBitVec ht)).bytes }} := by
-  iintro %Φ ⟨#Hpkg, #Hsub, #Htx, #Htbl, #Hle⟩ HΦ
+  iintro %Φ ⟨#Hpkg, #Hfl, #Hsub, #Htx, #Htbl, #Hle⟩ HΦ
   iapply wp_fupd
   wp_apply (TxscriptSighash.wpCalcSignatureHash K le16 le32 tbl sub code hlen htok ht txl tx idx
     le hidx hin) $$ [] as %r ⟨Hr, -⟩

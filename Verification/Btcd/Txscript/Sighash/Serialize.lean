@@ -46,7 +46,7 @@ variable [wire.v2.MsgTx.TypeAssumptions] [io.Writer.TypeAssumptions]
 theorem wpWriteTxOut [FuncUnfold wire.v2.WriteTxOut [] wire.v2.WriteTxOut.impl]
     (K : SighashContracts GF) (ii : GoInterfaceOk) (S : List w8 → IProp GF) (bs : List w8)
     (pver ver : w32) (pto : Loc) (out : _root_.BtcLean.TxOut) (q : DFrac) :
-    {{ writeSpec GF ii S ∗ S bs ∗ txOutAt (GF := GF) q pto out }}
+    {{ freeListPkg K.freeList ∗ writeSpec GF ii S ∗ S bs ∗ txOutAt (GF := GF) q pto out }}
       (App (App (App (App (Val #(functions wire.v2.WriteTxOut []))
         (Val #(interface.ok ii))) (Val #pver)) (Val #ver)) (Val #pto))
     {{ RET #interface.nil; S (bs ++ ofU8 (Codec.encode out)) ∗ txOutAt q pto out }} := by
@@ -59,7 +59,7 @@ theorem wpWriteTxOut [FuncUnfold wire.v2.WriteTxOut [] wire.v2.WriteTxOut.impl]
   wp_apply (K.writeTxOutBuf ii S bs pver ver pto out q buf scratch Hlen)
     $$ [Hw HS Hout Hbuf] as ⟨HS, Hout, %scratch', Hbuf, %Hlen'⟩
   · iframe; iexact Hw
-  have hRet := K.ret buf scratch'
+  have hRet := K.ret buf scratch' Hlen'
   wp_apply hRet $$ [Hbuf]
   · iexact Hbuf
   iapply HΦ
@@ -71,7 +71,7 @@ theorem wpWriteOutPoint [FuncUnfold wire.v2.WriteOutPoint [] wire.v2.WriteOutPoi
     (K : SighashContracts GF) (ii : GoInterfaceOk) (S : List w8 → IProp GF) (bs : List w8)
     (pver ver : w32) (op : Loc) (v : wire.v2.OutPoint) (lop : _root_.BtcLean.OutPoint)
     (q : DFrac) (hrel : OutPointRel v lop) :
-    {{ writeSpec GF ii S ∗ S bs ∗ op ↦{q} v }}
+    {{ freeListPkg K.freeList ∗ writeSpec GF ii S ∗ S bs ∗ op ↦{q} v }}
       (App (App (App (App (Val #(functions wire.v2.WriteOutPoint []))
         (Val #(interface.ok ii))) (Val #pver)) (Val #ver)) (Val #op))
     {{ RET #interface.nil; S (bs ++ ofU8 (Codec.encode lop)) ∗ op ↦{q} v }} := by
@@ -84,7 +84,7 @@ theorem wpWriteOutPoint [FuncUnfold wire.v2.WriteOutPoint [] wire.v2.WriteOutPoi
   wp_apply (K.writeOutPointBuf ii S bs pver ver op v lop q buf scratch Hlen hrel)
     $$ [Hw HS Hop Hbuf] as ⟨HS, Hop, %scratch', Hbuf, %Hlen'⟩
   · iframe; iexact Hw
-  have hRet := K.ret buf scratch'
+  have hRet := K.ret buf scratch' Hlen'
   wp_apply hRet $$ [Hbuf]
   · iexact Hbuf
   iapply HΦ
@@ -95,7 +95,7 @@ slice's bytes `d` and the bytes, and returns `nil`. -/
 theorem wpWriteVarBytes [FuncUnfold wire.v2.WriteVarBytes [] wire.v2.WriteVarBytes.impl]
     (K : SighashContracts GF) (ii : GoInterfaceOk) (S : List w8 → IProp GF) (bs : List w8)
     (pver : w32) (sl : GoSlice) (d : List w8) (dq : DFrac) :
-    {{ writeSpec GF ii S ∗ S bs ∗ sl ↦*{dq} d }}
+    {{ freeListPkg K.freeList ∗ writeSpec GF ii S ∗ S bs ∗ sl ↦*{dq} d }}
       (App (App (App (Val #(functions wire.v2.WriteVarBytes []))
         (Val #(interface.ok ii))) (Val #pver)) (Val #sl))
     {{ RET #interface.nil;
@@ -110,7 +110,7 @@ theorem wpWriteVarBytes [FuncUnfold wire.v2.WriteVarBytes [] wire.v2.WriteVarByt
   wp_apply (K.writeVarBytesBuf ii S bs pver sl d dq buf scratch Hlen)
     $$ [Hw HS Hsl Hbuf] as ⟨HS, Hsl, %scratch', Hbuf, %Hlen'⟩
   · iframe; iexact Hw
-  have hRet := K.ret buf scratch'
+  have hRet := K.ret buf scratch' Hlen'
   wp_apply hRet $$ [Hbuf]
   · iexact Hbuf
   iapply HΦ

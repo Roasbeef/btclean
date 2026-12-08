@@ -323,14 +323,14 @@ def SighashContracts.ofStd
     (digest : GoInterfaceOk → List w8 → IProp GF)
     (sha256New : Sha256NewContract GF digest)
     (digestSumNil : DigestSumNilContract GF digest) (binaryWrite : BinaryWriteContract GF)
-    (doubleHashRaw : DoubleHashRawContract GF) (borrow : BorrowContract GF)
-    (ret : ReturnContract GF) (writeTxOutBuf : WriteTxOutBufContract GF)
+    (doubleHashRaw : DoubleHashRawContract GF) (freeList : IProp GF)
+    (borrow : BorrowContract GF freeList) (ret : ReturnContract GF freeList) (writeTxOutBuf : WriteTxOutBufContract GF)
     (writeOutPointBuf : WriteOutPointBufContract GF)
     (writeVarBytesBuf : WriteVarBytesBufContract GF)
-    (serializeNoWitness : SerializeNoWitnessContract GF) :
+    (serializeNoWitness : SerializeNoWitnessContract GF freeList) :
     SighashContracts GF :=
   SighashContracts.ofSnapshot digest bufferWriteContract_proved bufferWriteByteContract_proved
-    bufferBytesContract_proved sha256New digestSumNil binaryWrite doubleHashRaw borrow ret
+    bufferBytesContract_proved sha256New digestSumNil binaryWrite doubleHashRaw freeList borrow ret
     writeTxOutBuf writeOutPointBuf writeVarBytesBuf serializeNoWitness
 
 end

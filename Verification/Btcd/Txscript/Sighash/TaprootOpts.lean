@@ -218,12 +218,13 @@ theorem wpHashB [FuncUnfold chainhash.v2.HashB [] chainhash.v2.HashB.impl]
 
 /-- `WithAnnex(annex)` with a read-only annex returns a closure that sets the
 annex.
-The precondition also holds the package state `scriptPkgs`. -/
+The precondition also holds the package state `scriptPkgs` and
+the free list's package fact `freeListPkg K.freeList`. -/
 theorem wpWithAnnex [FuncUnfold txscript.v2.WithAnnex [] txscript.v2.WithAnnex.impl]
     [FuncUnfold wire.v2.WriteVarBytes [] wire.v2.WriteVarBytes.impl]
     [FuncUnfold chainhash.v2.HashB [] chainhash.v2.HashB.impl]
     (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (sl : GoSlice) (annex : List w8) :
-    {{ (scriptPkgs ∗ sl ↦*□ annex : IProp GF) }}
+    {{ (scriptPkgs ∗ freeListPkg K.freeList ∗ sl ↦*□ annex : IProp GF) }}
       (App (Val #(functions txscript.v2.WithAnnex [])) (Val #sl))
     {{ (f : GoFunc), RET #f;
         tapOptSpec f (fun opts => { opts with annex := some (toU8 annex) }) }} := by

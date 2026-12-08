@@ -74,7 +74,8 @@ initialized tag variables `chainhash.TagTapLeaf` and `TagTapBranch`, the
 translated `tapscriptRootHash` returns a fresh slice holding the merkle root
 reached from the script's leaf hash (under the leaf version's byte) along the
 proof's 32-byte nodes, and gives both slices back.
-The precondition also holds the package state `scriptPkgs`. -/
+The precondition also holds the package state `scriptPkgs` and
+the free list's package fact `freeListPkg K.freeList`. -/
 theorem wpTapscriptRootHash
     [FuncUnfold txscript.v2.tapscriptRootHash [] txscript.v2.tapscriptRootHash.impl]
     [FuncUnfold txscript.v2.tapLeafHash [] txscript.v2.tapLeafHash.impl]
@@ -84,7 +85,7 @@ theorem wpTapscriptRootHash
     (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (T : TaprootVerifyContracts GF)
     (lv : txscript.v2.TapscriptLeafVersion) (sp ss stagL stagB : GoSlice)
     (proof script : List w8) (dqp dqs : DFrac) :
-    {{ (scriptPkgs ∗ sp ↦*{dqp} proof ∗ ss ↦*{dqs} script ∗
+    {{ (scriptPkgs ∗ freeListPkg K.freeList ∗ sp ↦*{dqp} proof ∗ ss ↦*{dqs} script ∗
         globalAddr chainhash.v2.TagTapLeaf ↦□ stagL ∗ stagL ↦*□ ofU8 tapLeafTag ∗
         globalAddr chainhash.v2.TagTapBranch ↦□ stagB ∗ stagB ↦*□ ofU8 tapBranchTag :
         IProp GF) }}

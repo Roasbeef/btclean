@@ -45,11 +45,11 @@ def SighashContracts.ofSnapshot
     (bufferWrite : BufferWriteContract GF) (bufferWriteByte : BufferWriteByteContract GF)
     (bufferBytes : BufferBytesContract GF) (sha256New : Sha256NewContract GF digest)
     (digestSumNil : DigestSumNilContract GF digest) (binaryWrite : BinaryWriteContract GF)
-    (doubleHashRaw : DoubleHashRawContract GF) (borrow : BorrowContract GF)
-    (ret : ReturnContract GF) (writeTxOutBuf : WriteTxOutBufContract GF)
+    (doubleHashRaw : DoubleHashRawContract GF) (freeList : IProp GF)
+    (borrow : BorrowContract GF freeList) (ret : ReturnContract GF freeList) (writeTxOutBuf : WriteTxOutBufContract GF)
     (writeOutPointBuf : WriteOutPointBufContract GF)
     (writeVarBytesBuf : WriteVarBytesBufContract GF)
-    (serializeNoWitness : SerializeNoWitnessContract GF) :
+    (serializeNoWitness : SerializeNoWitnessContract GF freeList) :
     SighashContracts GF where
   digest := digest
   bufferWrite := bufferWrite
@@ -59,6 +59,7 @@ def SighashContracts.ofSnapshot
   digestSumNil := digestSumNil
   binaryWrite := binaryWrite
   doubleHashRaw := doubleHashRaw
+  freeList := freeList
   borrow := borrow
   ret := ret
   writeTxOutBuf := writeTxOutBuf

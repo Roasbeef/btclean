@@ -359,7 +359,8 @@ the spent outputs, and the initialized `LittleEndian` variable,
 `newTxSigHashes` returns `nil` when some previous output it reads is
 unresolved (`SigHashesBuildable` fails), and otherwise a pointer to a cache
 satisfying `ownTxSigHashes` for `spent`.
-The precondition also holds the package state `scriptPkgs`. -/
+The precondition also holds the package state `scriptPkgs` and
+the free list's package fact `freeListPkg K.freeList`. -/
 theorem wpNewTxSigHashes_entries [encoding.binary.ByteOrder.TypeAssumptions]
     [FuncUnfold txscript.v2.newTxSigHashes [] txscript.v2.newTxSigHashes.impl]
     [FuncUnfold txscript.v2.IsPayToTaproot [] txscript.v2.IsPayToTaproot.impl]
@@ -379,7 +380,7 @@ theorem wpNewTxSigHashes_entries [encoding.binary.ByteOrder.TypeAssumptions]
     (hspent : spent.length = tx.body.inputs.val.length)
     (hlenE : entries.length = tx.body.inputs.val.length)
     (hag : ∀ (i : Nat) (o : TxOut), entries[i]? = some (some o) → spent[i]? = some o) :
-    {{ (scriptPkgs ∗ ownMsgTx m tx ∗ ownPrevOuts sl entries ∗
+    {{ (scriptPkgs ∗ freeListPkg K.freeList ∗ ownMsgTx m tx ∗ ownPrevOuts sl entries ∗
         globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (App (App (Val #(functions txscript.v2.newTxSigHashes [])) (Val #m)) (Val #sl))
     {{ (sh : Loc), RET #sh; (⌜sh = null ∧ ¬ SigHashesBuildable tx.body spent entries⌝ ∨
@@ -770,7 +771,8 @@ theorem wpNewTxSigHashes_entries [encoding.binary.ByteOrder.TypeAssumptions]
 /-- From a represented transaction, fully resolved previous outputs `spent`
 (one per input) and the initialized `LittleEndian` variable,
 `newTxSigHashes` returns a pointer to a cache satisfying `ownTxSigHashes`.
-The precondition also holds the package state `scriptPkgs`. -/
+The precondition also holds the package state `scriptPkgs` and
+the free list's package fact `freeListPkg K.freeList`. -/
 theorem wpNewTxSigHashes [encoding.binary.ByteOrder.TypeAssumptions]
     [FuncUnfold txscript.v2.newTxSigHashes [] txscript.v2.newTxSigHashes.impl]
     [FuncUnfold txscript.v2.IsPayToTaproot [] txscript.v2.IsPayToTaproot.impl]
@@ -787,7 +789,7 @@ theorem wpNewTxSigHashes [encoding.binary.ByteOrder.TypeAssumptions]
     (C : ScriptCryptoContracts GF) (K : SighashContracts GF) (m : Loc) (tx : Tx)
     (le : encoding.binary.littleEndian) (sl : GoSlice) (spent : List TxOut)
     (hspent : spent.length = tx.body.inputs.val.length) :
-    {{ (scriptPkgs ∗ ownMsgTx m tx ∗ ownPrevOuts sl (allPrevOuts spent) ∗
+    {{ (scriptPkgs ∗ freeListPkg K.freeList ∗ ownMsgTx m tx ∗ ownPrevOuts sl (allPrevOuts spent) ∗
         globalAddr encoding.binary.LittleEndian ↦□ le : IProp GF) }}
       (App (App (Val #(functions txscript.v2.newTxSigHashes [])) (Val #m)) (Val #sl))
     {{ (sh : Loc), RET #sh; ownTxSigHashes sh tx spent ∗ ⌜sh ≠ null⌝ }} := by
