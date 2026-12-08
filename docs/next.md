@@ -2,7 +2,7 @@
 
 [Code tour](code-tour.md) · [Wiki index](../wiki/) · [Verification ladder](../wiki/verification-ladder.md) · [ISA models](../wiki/isa-models.md)
 
-Updated December 6, 2026. This edition describes the tree at `1ac6b3a` (the last code commit; this document's commit follows it), 56 commits over `origin/master` at `39da2f6`; they are local and not pushed. The section [Status on December 6](#status-on-december-6-2026) is current, and its first part, [Start here](#start-here), is the short version for a new session; where the older material below disagrees with it, it wins. The plan is a [ladder](../wiki/verification-ladder.md): an independent Lean rule, then a Go-source proof that a btcd fork returns the same verdict, then binary proofs against the same rule. The earlier route, an instruction-level proof of the unchanged btcd ELF, led into the Go runtime and is now a later rung. Its checked leaves remain and are listed below.
+Updated December 7, 2026. This edition describes the tree at `e917c4c`, which is `origin/master`. The section [Status on December 7](#status-on-december-7-2026) is current, and its first part, [Start here](#start-here), is the short version for a new session. It adds the SHRINCS work and changes nothing in the Script and consensus account of [Status on December 6](#status-on-december-6-2026), which still describes that work at `1ac6b3a`. Where the older material below disagrees with a newer section, the newer one wins. The plan is a [ladder](../wiki/verification-ladder.md): an independent Lean rule, then a Go-source proof that a btcd fork returns the same verdict, then binary proofs against the same rule. The earlier route, an instruction-level proof of the unchanged btcd ELF, led into the Go runtime and is now a later rung. Its checked leaves remain and are listed below.
 
 Rung 1 is complete as a specification of Script, and since this batch it also states block acceptance. The independent Lean `ScriptCheck` is built from script numbers, SHA-1, RIPEMD-160 and HASH160, secp256k1 with key parsing and BIP340 verification, ECDSA with strict (BIP66) and lax DER parsing, the legacy, BIP143 and BIP341 signature hashes with the BIP342 extension and the Taproot script-path commitment, the interpreter core, and the spend modes with `scriptCheck (flags : Flags) : ScriptCheck`. The complete rule agrees with Bitcoin Core v28.0 data: 1,207 of 1,207 rows of `script_tests.json` (verdict and error name, the 457 policy-flag rows included), 120 of 120 rows of `tx_valid.json` (with Core's maximal- and minimal-flags checks), 84 of 84 script-decided rows of `tx_invalid.json`, and 4,252 of 4,252 checks over all 2,244 entries of `script_assets_test.json`. The build keeps a 22-entry asset sample; the full asset run is manual and was last done on December 2, 2026. The 9 `BADTX` rows of `tx_invalid.json` fail `CheckTransaction`, which is now a rule in the tree (`Consensus/CheckTransaction.lean`). Every Core v28.0 JSON vector file that concerns scripts or signatures runs from the tree ([Tests README](../Tests/README.md#core-vector-files)); the opcode table is compared on all 256 bytes with Core's source (`CoreOpcodeCheck`); three dumps of `feature_taproot.py --dumptests` and seventeen recorded mainnet spends agree; Core's `DoTest` flag-subset re-check is run deterministically (38,624 derived flag sets, none disagree) ([Differential runs](../Tests/README.md#differential-runs-against-bitcoin-core)). In `BtcLean`, `p` and `n` are proved prime and the secp256k1 group law, closure of `add`, the order of the generator and the cofactor fact are proved ([curve proofs](../BtcLean/Crypto/README.md)). The 36 spends whose expected error names had come from reading `interpreter.cpp` are now measured with Core v28.0's own `VerifyScript`, and Core's random `sighash_test` runs as 50,000 seeded draws against a transcribed `SignatureHashOld`; all agree. The block rule is described under [What landed](#what-landed-in-a5f0872784ad4b). An audit of [issue #20](https://github.com/Roasbeef/btclean/issues/20) found eleven of its twelve open boxes already done in the tree (now ticked); [issue #5](https://github.com/Roasbeef/btclean/issues/5) tracks the cryptographic boundary as a whole.
 
@@ -12,11 +12,87 @@ The unchanged-ELF proofs target the RISC-V binary whose digest starts with `58bd
 
 The [register of proof preconditions, assumptions and specification alignments](../Verification/Btcd/findings.md) lists what each Go proof assumes. Add an entry there whenever a proof needs a new precondition or a contract cannot be stated.
 
-## Status on December 6, 2026
+## Status on December 7, 2026
 
 ### Start here
 
-The newest work is the range `39da2f6..1ac6b3a`, local and not pushed. It does three things: it proves that honestly signed spends of the standard forms pass the spend rule, it extends the header and block rules to testnet3, testnet4, signet and regtest, and it retires the older, weaker premises of [issue #31](https://github.com/Roasbeef/btclean/issues/31). Detail is under [What landed](#what-landed-in-39da2f6head).
+`origin/master` is at `e917c4c`. Nothing is local or unmerged, and no pull request is open. The range `1db65ad..e917c4c` is one new track, SHRINCS, plus a CI fix. It does not touch the Script rule, the block rule or the Script Go proofs, so the December 6 status below is still the account of those.
+
+SHRINCS is the hash-based signature scheme proposed for post-quantum spends in tapscript. The tree now has a Lean specification of it, transcribed from the Python reference of the BIP repository at `d1c8fdc`, and Goose proofs that btcd's Go implementation (the `shrincs` package of [btcsuite/btcd#2707](https://github.com/btcsuite/btcd/pull/2707) at `fb1633b`) computes that specification in `GenerateKey`, `Sign` and `Verify`. Detail is under [What landed](#what-landed-in-1db65ade917c4c).
+
+Five gates (`lake build GoProof`, 4,264 jobs; `lake build`; `lake exe module-audit`; `lake lint`; plain `lake test`) exited 0 on `e917c4c` on December 7, from a build cache made at `17ba5df`. The two long `lake test` runs behind environment variables, the full `script_assets_test.json` run and the SHRINCS runs behind `BTCLEAN_FULL_SHRINCS`, `BTCLEAN_SHRINCS_GO_CORPUS` and `BTCLEAN_SHRINCS_BIP_VECTORS` were not repeated. No commit in the range changes a definition of the spend rule or the block rule.
+
+CI has not passed on this range. Pushes do not trigger workflows in this repository (a repository setting), so every run is a manual `workflow_dispatch`. The last completed run, on `shrincs-address-range`, failed on the two faults that `21409b8` and `9d51c9c` fix (a stale module-initializer name in the kernel bridge, and `lake lint` exceeding a 16 GB runner). No run has been dispatched on `e917c4c`; `lake run kernel-conformance` needs nix and a Core build, so only CI can confirm that fix past the link step.
+
+Each of the pull requests 43, 45, 46, 51 and 52 reports its own independent review pass. The merge of 51 and 52 conflicted in `Verification/Btcd/Shrincs/Audit.lean` and its `README.md`, where both append; both sides were kept, and the gates above ran on the result. No review covered the merged tree as a whole.
+
+Where SHRINCS ranks against the priority list (Script and consensus in Lean, then the Go proofs, then the binary rung, then C++) is not recorded. Until the owner says, treat it as a separate track and take the next piece from whichever track the owner names.
+
+Smallest next pieces:
+
+1. Dispatch CI on `master` and read the result (`gh workflow run CI --ref master`). Exit: a completed run on `e917c4c` or later, with the kernel-conformance job past the replay.
+2. SHRINCS: extend the consistency result and its guard to `wpSign_of` and `wpGenerateKey_of` ([issue #53](https://github.com/Roasbeef/btclean/issues/53)).
+3. SHRINCS: triples for `ParsePublicKey`, `ParsePrivateKey`, the two `Serialize` methods and the getters, and one composed triple for `GenerateKey`, then `Sign`, then `Verify`. These have no issue yet; file one before starting or deferring them.
+4. The Script and consensus list of December 6, unchanged: [issue #36](https://github.com/Roasbeef/btclean/issues/36), then [issue #24](https://github.com/Roasbeef/btclean/issues/24) and [issue #22](https://github.com/Roasbeef/btclean/issues/22), then the owner's scope decisions in [issue #42](https://github.com/Roasbeef/btclean/issues/42).
+
+Working rules added in this range, beside those listed under December 6: `lake lint` now runs one `runLinter` process per default root (about 2.8 GB at peak, down from about 21 GB), so the full lint fits a 16 GB machine; `generate_shrincs.py` in check mode needs a checkout of the btcd branch with the `shrincs` package at `fb1633b`; a worktree with a built `.lake` can be cloned copy-on-write into another (`cp -c -R`) instead of rebuilding, which matters because the disk had about 14 GB free on December 7.
+
+### What landed in `1db65ad..e917c4c`
+
+**SHRINCS in Lean ([PR 43](https://github.com/Roasbeef/btclean/pull/43), [PR 46](https://github.com/Roasbeef/btclean/pull/46)).** `BtcLean/Crypto/Shrincs/` transcribes the reference function for function as executable definitions over `List UInt8` and `Nat`: the address encoding, the tweaked hashes, WOTS-TW and WOTS+C, XMSS and the hypertree, FXMSS in both shapes, FORS, the SLH-DSA component, and key generation, signing and verification. `BtcLean/Crypto/HmacSha256.lean` adds the HMAC the two message PRFs use. [Module guide](../BtcLean/Crypto/Shrincs/README.md).
+
+- `shrincsVerify_shrincsSign` (`Scheme.lean`): for a key pair `shrincsKeygen` returns from a 48-byte seed, every signature `shrincsSign` returns on a context of at most 255 bytes, with a state counter below `2 ^ 64` if one is given, is accepted by `shrincsVerify`. Both the stateless and the stateful path are covered, with no cryptographic assumption. It is completeness only; unforgeability is not stated.
+- `Address.toBytes_injective`: the 22-byte address encoding is injective on in-range addresses. `AddressRange/` proves that the scheme stays in that range: each scheme function has a copy that takes its hash functions as arguments and requires an in-range proof at every address it builds, and the copy equals the original (`shrincsKeygenWith_eq_shrincsKeygen`, `shrincsSignWith_eq_shrincsSign` for a counter below `2 ^ 64`, `shrincsVerifyWith_eq_shrincsVerify`). The equalities show the copies compute the same values; they do not by themselves show that every hash call goes through the supplied oracle.
+- `shrincsSfLeafSelect_counter_overflow`: on a balanced depth-64 structure a counter of `2 ^ 64` selects leaf 0 again. The reference does not exclude that counter; Go's `uint64` cannot express it.
+
+Evidence, all finite comparisons: Lean reproduces the three CSVs of the btcd pull request (6 keys and 26 signatures, with eleven tampered variants of each signature rejected), pinned by SHA-256. Default `lake test` verifies every signature row, re-signs the stateful ones, and reproduces one key and one stateless signature. A differential corpus from a Go program in `Verification/Shrincs/gocorpus/` (3,693 verify cases, 62 sign cases, 20 keygen cases) agreed on every row when it was run for PR 43; it is not committed, and the test runs only when `BTCLEAN_SHRINCS_GO_CORPUS` names a directory. Lean, Go and the reference differ only where the reference is undefined (a context over 255 bytes; a public key that is not 48 bytes).
+
+**SHRINCS in Go ([PR 45](https://github.com/Roasbeef/btclean/pull/45), [PR 52](https://github.com/Roasbeef/btclean/pull/52)).** `Verification/Btcd/ShrincsGoose/` is the Goose snapshot of the package, byte-compared by `generate_shrincs.py`; `Verification/Btcd/Shrincs/` holds the proofs, registered in `Shrincs/Audit.lean`. [Proof guide](../Verification/Btcd/Shrincs/README.md).
+
+| Go function | Theorem | Statement |
+| --- | --- | --- |
+| `Verify` | `wpVerify_of` (`Verify.lean`) | Returns `shrincsVerify m s c (pkSeed ++ slRoot ++ sfRoot)` for every message, signature and context. A nil `pk` is outside it. |
+| `GenerateKey` | `wpGenerateKey_of` (`GenerateKey.lean`) | For a 48-byte seed, returns `ErrInvalidStructure` exactly when `shrincsKeygen` fails, and otherwise a key holding the specification's secret and public key; any other seed length returns `ErrInvalidSeedSize`. |
+| `Sign` | `wpSign_of` (`Sign.lean`) | For a key from `shrincsKeygen`, returns `ErrContextTooLong` for a context over 255 bytes, otherwise the bytes of `shrincsSign` with a nil error, or `ErrGrindExhausted` where the specification fails. `wpSign` is the form for any well-formed key with a valid structure. |
+
+`shrincsVerify_goSign` says the specification accepts the signature `wpSign_of` describes under the public key the Go key holds. It is a statement about the specification's values. No single triple runs `GenerateKey`, then `Sign`, then `Verify`.
+
+Under the headlines: the address encoders, `base2b`, the hasher over SHA-256 (with Go's SHA-256 `MarshalBinary` and `UnmarshalBinary`, snapshotted and proved), the message hashes, the WOTS, XMSS, hypertree, FXMSS and FORS layers for both verification and signing, and `leafSelect`. `generate_hmac.py` translates Go's HMAC on the path `hmac.New(sha256.New, key)` takes (`Txscript/Crypto/Hash/HmacGoose.lean`), and `wpHmacNew`, `hmacWriteSpec` and `wpHmacSum` prove it equal to `hmacSha256` for keys of 14 to 64 bytes; `wpPrfMsgSL` and `wpPrfMsgSF` follow.
+
+What the SHRINCS Go statements assume:
+
+- All triples are partial correctness.
+- Code assumptions: `ShrincsCode`, `Sha256Code`, `Sha256MarshalCode`, `GenericSha256Executed` (finding 38 applies here as it does to Script), and for signing `HmacCode` and `PrfMsgCode`.
+- `RecordApprovedSpec`, inherited from the Script proofs, and for signing `GodebugFips140NotOnly` (the `fips140` setting is not `only`).
+- Package state as preconditions: `sha256Pkg`, `fips140Pkg`, and the error globals as read-only points-tos, because the `shrincs` package initialiser is not translated (it needs hmac's, which is dropped; see `ShrincsGoose/Dropped.txt`).
+- Three Go-semantics hypotheses for operations the pinned Perennial has no step for: `SliceU32Semantics`, `ArrayEqSemantics`, `SliceToNodeContract`.
+
+**Consistency of the three semantics hypotheses ([PR 51](https://github.com/Roasbeef/btclean/pull/51)).** An earlier, wider `SliceU32Semantics` proved `False` and made `wpVerify_of` vacuous; the axiom audit cannot see that. `semanticsHypotheses_consistent` (`SemanticsConsistent.lean`, over the model in `SemanticsModel.lean`) shows that from any model of `go.Semantics` and the four verification code assumptions, with an idempotent underlying-type function, a model exists in which the three hypotheses also hold. `SemanticsGuard.lean` pins the three statements and the hypothesis list of `wpVerify_of`, so widening one or adding one fails the build. The result is relative: Perennial provides no model of `go.Semantics`. It does not cover `RecordApprovedSpec`, and it does not cover what signing and key generation add ([issue #53](https://github.com/Roasbeef/btclean/issues/53)).
+
+**CI ([PR 50](https://github.com/Roasbeef/btclean/pull/50)).** `21409b8` renames the module initializer the kernel bridge calls to the `btclean` package name. `9d51c9c` sets a lint driver that runs `runLinter` once per default root. Neither is confirmed by a CI run yet.
+
+### Where the December 6 edition is now wrong
+
+- It said the tree at `1ac6b3a` was 56 commits ahead of `origin/master` and not pushed. Everything is pushed; `origin/master` is `e917c4c`.
+- Its last section says the full `lake lint` runs out of memory on a 15 GB machine and must be run module by module. `lake lint` now does that itself.
+- It does not mention SHRINCS. Its Script, consensus and Script-Go statements were not re-checked claim by claim for this edition; the gates above pass on the tree, and no commit after `1db65ad` touches those modules except `Txscript/Crypto/Hash/`, which gained the HMAC snapshot and its proof.
+- Its list of what waits on the owner mentions six `wip-handoff-*` remote branches. That was not re-checked. The SHRINCS branches (`shrincs`, `shrincs-goose`, `shrincs-goose-hash`, `shrincs-address-range`, `shrincs-go-hmac`, `shrincs-go-keygen`, `shrincs-go-semantics`, `shrincs-go-signing`, `ci-kernel-conformance-fix`) are all merged and have local worktrees; deleting them is the owner's call.
+
+### What is deliberately open for SHRINCS
+
+- **No security statement.** Completeness only, in Lean and in Go. Unforgeability is not stated, by design.
+- **The consistency result stops at `wpVerify_of`.** [Issue #53](https://github.com/Roasbeef/btclean/issues/53).
+- **Untranslated or unproved Go:** `ParsePublicKey`, `ParsePrivateKey`, both `Serialize` methods, the getters `PubKey` and `Structure`, the package initialiser, and the composed round-trip triple. No issue yet.
+- **HMAC outside 14 to 64 byte keys.** A shorter key calls `fips140.RecordNonApproved`, which has no translation; a longer key is hashed first, which the specification's HMAC does not do. SHRINCS uses 16- and 64-byte keys. A recorded limit.
+- **The oracle-routing gap** of the `AddressRange` copies, stated in their module headers. A recorded limit.
+- **SHRINCS in Script.** Nothing connects `shrincsVerify` to an opcode or to `scriptCheck`. The BIP is a proposal; whether the extended interpreter under `BtcLean/Script/Ext/` should carry it is the owner's decision.
+- **Manual evidence runs.** The Go corpus and the regenerated BIP vectors are compared only when their environment variables are set; neither is committed.
+
+## Status on December 6, 2026
+
+### Start here on December 6
+
+The newest Script and consensus work is the range `39da2f6..1ac6b3a`, pushed since. It does three things: it proves that honestly signed spends of the standard forms pass the spend rule, it extends the header and block rules to testnet3, testnet4, signet and regtest, and it retires the older, weaker premises of [issue #31](https://github.com/Roasbeef/btclean/issues/31). Detail is under [What landed](#what-landed-in-39da2f6head).
 
 All six gates (`lake build`, `lake build Tests`, `lake exe module-audit`, `lake lint`, `lake test`, `lake build GoProof`) exited 0 on `1ac6b3a`, with `lake test` run with both `BTCLEAN_FULL_SOFT_FORK_BLOCKS=1` and `BTCLEAN_FULL_BLOCK_481824=1` (705 seconds from a filled fixture cache). `lake build GoProof` had nothing to rebuild there: no module it imports changed after `4cf2ba4`, where it was last built in full (4,200 jobs, exit 0).
 
@@ -273,6 +349,7 @@ The composed forms are `spendPathInit_newEngine_execute_any_scriptCheck` and, on
 | Go source triples | Handlers, dispatch, loop, `NewEngine`, `verifyWitnessProgram`, sighashes, crypto leaves, SHA-256, the table and `ScalarBaseMultNonConst`; `newEngine_execute_any` and the composed `spendPathInit_newEngine_execute_any_scriptCheck`, non-vacuous since `0c8ba53` (vacuous at `a5f0872`, finding 42). [Go proofs](../Verification/Btcd/README.md) · [Init](../Verification/Btcd/Txscript/Init/README.md) | `ExtraPkgInit`'s three globals; that Go runs initialisers first; arithmetic and group contracts with `addNonConstInPlace` and `scalarPutBytesUnchecked`; `SigCacheMethodContract` and `BorrowContract` restated; finding 38; termination; the items of [issue #10](https://github.com/Roasbeef/btclean/issues/10). |
 | Absolute finality | Goose/Perennial checks the translated Go helper; Lean checks finite return of the optimized RISC-V function. [Source proof](../Verification/Btcd/README.md) · [Binary proof](../BtcLean/Impl/Btcd/RiscV/Proof.lean) | Supply the transaction, height and clock selected by the active consensus rules. |
 | RISC-V leaves (token framing, success scan, one-byte tokens, code separator) | Unchanged in this batch; see the [Script VM proof map](../Verification/Btcd/ScriptVM/README.md). | As recorded there; not on the critical path. |
+| SHRINCS | Lean specification with `shrincsVerify_shrincsSign`; btcd's `Verify`, `GenerateKey` and `Sign` proved against it (`wpVerify_of`, `wpGenerateKey_of`, `wpSign_of`); reference vectors reproduced. [Lean](../BtcLean/Crypto/Shrincs/README.md) · [Go](../Verification/Btcd/Shrincs/README.md) | The code assumptions, the three semantics hypotheses (consistent for `Verify` only, [issue #53](https://github.com/Roasbeef/btclean/issues/53)), package state, partial correctness. No unforgeability statement. |
 | Full spend check | `scriptCheck` agrees with Core's vectors; `newEngine_execute_any_scriptCheck` states, under the assumptions above, that the fork returns the same verdict. No theorem says a binary does. | Discharge the Go-side assumptions, then prove the binaries. |
 
 ## What to do next
@@ -292,7 +369,8 @@ The order follows the priority list: Script and consensus in Lean first, then th
    - Rewrite the mechanical doc-strings under `Verification/` so each states its claim.
 7. **The binary rung** ([issue #7](https://github.com/Roasbeef/btclean/issues/7)), including finding 38's per-architecture SHA-256.
 8. **The C++ question:** whether to evaluate LLVM IR as a shared layer, or to prove Core's binary directly ([issue #6](https://github.com/Roasbeef/btclean/issues/6)).
-9. **LeanScript**, ranked below the first item: [issue #18](https://github.com/Roasbeef/btclean/issues/18), [issue #16](https://github.com/Roasbeef/btclean/issues/16), [issue #15](https://github.com/Roasbeef/btclean/issues/15), [issue #14](https://github.com/Roasbeef/btclean/issues/14), [issue #19](https://github.com/Roasbeef/btclean/issues/19); and the unfinished pieces on `wip-handoff` (the free list and `JOINK_2`).
+9. **SHRINCS**, a separate track whose rank the owner has not set: [issue #53](https://github.com/Roasbeef/btclean/issues/53), then the parse, serialize and getter triples and the composed round trip (see [Status on December 7](#what-is-deliberately-open-for-shrincs)).
+10. **LeanScript**, ranked below the first item: [issue #18](https://github.com/Roasbeef/btclean/issues/18), [issue #16](https://github.com/Roasbeef/btclean/issues/16), [issue #15](https://github.com/Roasbeef/btclean/issues/15), [issue #14](https://github.com/Roasbeef/btclean/issues/14), [issue #19](https://github.com/Roasbeef/btclean/issues/19); and the unfinished pieces on `wip-handoff` (the free list and `JOINK_2`).
 
 ## Decisions and extensions
 
@@ -351,8 +429,8 @@ over all 2,244 entries is manual; the sharded script takes about half an hour on
 Tests/ScriptSpend/full-run.sh 12
 ```
 
-The full `lake lint` runs out of memory on a 15 GB machine; run it module
-by module there ([issue #9](https://github.com/Roasbeef/btclean/issues/9)).
+`lake lint` runs one linter process per default root, about 2.8 GB at peak,
+so it fits a 16 GB machine.
 
 At each proof milestone update the affected row, its baseline, evidence and next
 acceptance check. Add dated measurements and counterexamples to the
