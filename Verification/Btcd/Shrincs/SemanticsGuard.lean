@@ -1,4 +1,6 @@
 import Shrincs.SemanticsConsistent
+import Shrincs.GenerateKey
+import Shrincs.Sign
 
 /-!
   # Regression guard for the semantics hypotheses
@@ -73,6 +75,44 @@ example (hU : UnderlyingIdempotent (heapCtx hG)) (K : ShrincsCode)
   have : ∀ (msg sig ctx : GoSlice) (m s c : List UInt8), _ :=
     @wpVerify_of _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice)
       (semanticsExtend nodeOfSlice hU) K' KS' E' hR M' HS HC HE
+  trivial
+
+-- The extended model supplies every argument of `wpGenerateKey_of` except
+-- `RecordApprovedSpec`, which stays a hypothesis. The function takes every
+-- remaining argument of `wpGenerateKey_of` and the result is ascribed a
+-- separation-logic entailment, so a hypothesis added anywhere, a trailing
+-- one included, leaves a `∀` where the entailment is expected and fails
+-- here.
+example (hU : UnderlyingIdempotent (heapCtx hG)) (K : ShrincsCode)
+    (KS : TxscriptHash.S256Go.Sha256Code) (E : TxscriptHash.S256Go.GenericSha256Executed)
+    (M : Sha256MarshalCode)
+    (hR : @TxscriptHash.S256Go.RecordApprovedSpec _ _ _ _ hlc GF
+      (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU)) : True := by
+  obtain ⟨-, K', KS', E', M', HS, -, -⟩ := semanticsHypotheses_consistent hU K KS E M
+  have := fun (seed : GoSlice) sd dq st eSeed eS heS =>
+    (@wpGenerateKey_of _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice)
+      (semanticsExtend nodeOfSlice hU) K' KS' E' hR M' HS seed sd dq st eSeed eS heS :
+      Iris.BI.BIBase.Entails _ _)
+  trivial
+
+-- The extended model supplies every argument of `wpSign_of` except
+-- `RecordApprovedSpec` and `GodebugFips140NotOnly`, which stay hypotheses.
+-- `GodebugFips140NotOnly` does not mention the local context, so the one
+-- hypothesis serves both models. The result is ascribed an entailment for the
+-- same reason as above.
+example (hU : UnderlyingIdempotent (heapCtx hG)) (K : ShrincsCode)
+    (KS : TxscriptHash.S256Go.Sha256Code) (E : TxscriptHash.S256Go.GenericSha256Executed)
+    (M : Sha256MarshalCode) (H : HmacCode) (P : PrfMsgCode)
+    (hR : @TxscriptHash.S256Go.RecordApprovedSpec _ _ _ _ hlc GF
+      (extendHeapGS hG nodeOfSlice) (semanticsExtend nodeOfSlice hU))
+    (hoff : TxscriptHash.GodebugFips140NotOnly) : True := by
+  obtain ⟨-, K', KS', E', M', HS, HC, -, H', P'⟩ := signHypotheses_consistent hU K KS E M H P
+  have := fun (msg ctx : GoSlice) m c dq hdq sk sd hsd st seckey pubkey hk opts ps dop eCtx eG
+      heG =>
+    (@wpSign_of _ _ _ _ hlc GF (extendHeapGS hG nodeOfSlice)
+      (semanticsExtend nodeOfSlice hU) K' KS' E' hR M' HS HC P' H' hoff msg ctx m c dq hdq sk
+      sd hsd st seckey pubkey hk opts ps dop eCtx eG heG :
+      Iris.BI.BIBase.Entails _ _)
   trivial
 
 end heap
