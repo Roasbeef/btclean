@@ -266,6 +266,16 @@ Checked claims:
   advances the opcode position by one and consumes at least one byte, so
   the position never exceeds the script length and its 32-bit form does
   not wrap for a script shorter than `2 ^ 32` bytes.
+- `Interpreter.run_eq_of_reflTransGen_runStep`,
+  `Interpreter.opcodePosition_add_length_le_of_reflTransGen_runStep`,
+  `Interpreter.opcodePosition_lt_of_reflTransGen_runStep`,
+  `Interpreter.toNat_ofNat_opcodePosition_of_reflTransGen_runStep` and
+  `Interpreter.step_codeSeparator_tapscript` (`Interpreter/RunStep.lean`):
+  the same bound at every intermediate state of a run, successful or not.
+  `RunStep` is one iteration of `run`; a state reached from the start of a
+  script with a token still to execute has a position below the script
+  length, and a tapscript `OP_CODESEPARATOR` executed there records
+  `UInt32.ofNat` of that position.
 - `CoreOpcode.ofByte_names`, `CoreOpcode.ofByte_isDisabled_iff_core`,
   `CoreOpcode.isOpSuccess_eq_core`, `CoreOpcode.ofByte_class_preTapscript`
   and `CoreOpcode.ofByte_class_tapscript`: for all 256 opcode bytes, the
@@ -598,8 +608,14 @@ counters to the block's size rules:
 transaction passing `CheckTransaction` converts exactly) and
 `Block.toNat_ofNat_opcodePosition_of_inputWitness` (a witness element of a
 block within the weight limit is at most 4,000,000 bytes, so the position
-after running it converts exactly). Not yet proved: that the script
-`verifyTaproot` runs is a witness element. The Lean-rule residuals are tracked in
+after running it converts exactly). The script `verifyTaproot` runs is a
+witness element (`Block.toNat_ofNat_opcodePosition_of_tapscript`), and the
+position converts exactly at every intermediate step of the run, where a
+tapscript `OP_CODESEPARATOR` records it
+(`Interpreter.opcodePosition_lt_of_reflTransGen_runStep`,
+`Interpreter.step_codeSeparator_tapscript`,
+`Block.toNat_ofNat_opcodePosition_of_tapscript_reflTransGen_runStep`).
+The Lean-rule residuals are tracked in
 [issue #20](https://github.com/Roasbeef/btclean/issues/20), and the ones on the
 Go side in [issue #10](https://github.com/Roasbeef/btclean/issues/10).
 

@@ -68,6 +68,7 @@ import BtcLean.Script.Ext
 import BtcLean.Script.Interpreter.MultiSig
 import BtcLean.Script.Interpreter.ConditionStack
 import BtcLean.Script.Interpreter.OpcodePosition
+import BtcLean.Script.Interpreter.RunStep
 import BtcLean.Script.Interpreter.CoreOpcodeTable
 import BtcLean.Script.Interpreter.CoreOpcodeClass
 import BtcLean.Script.Interpreter.CoreOpcodeCheck

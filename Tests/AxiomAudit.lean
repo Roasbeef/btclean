@@ -862,6 +862,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Script.Interpreter.run_pos
 #assert_axioms BtcLean.Script.evalState_opcodePosition_le
 #assert_axioms BtcLean.Script.toNat_ofNat_opcodePosition
+#assert_axioms BtcLean.Script.Interpreter.run_eq_of_reflTransGen_runStep
+#assert_axioms BtcLean.Script.Interpreter.opcodePosition_add_length_le_of_reflTransGen_runStep
+#assert_axioms BtcLean.Script.Interpreter.opcodePosition_lt_of_reflTransGen_runStep
+#assert_axioms BtcLean.Script.Interpreter.toNat_ofNat_opcodePosition_of_reflTransGen_runStep
+#assert_axioms BtcLean.Script.Interpreter.step_codeSeparator_tapscript
 #assert_axioms BtcLean.Script.Interpreter.CoreOpcode.tables_length
 #assert_axioms BtcLean.Script.Interpreter.CoreOpcode.ofByte_names
 #assert_axioms BtcLean.Script.Interpreter.CoreOpcode.mem_disabledBytes_iff_core
@@ -1971,5 +1976,10 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Tx.inputWitness_length_le_encode
 #assert_axioms BtcLean.Block.inputWitness_length_le_maxBlockWeight
 #assert_axioms BtcLean.Block.toNat_ofNat_opcodePosition_of_inputWitness
+#assert_axioms BtcLean.Script.Taproot.mem_of_mem_stripAnnex
+#assert_axioms BtcLean.Script.Taproot.mem_of_stripAnnex_reverse_eq_cons_cons
+#assert_axioms BtcLean.Block.toNat_ofNat_opcodePosition_of_tapscript
+#assert_axioms BtcLean.Block.toNat_ofNat_opcodePosition_of_reflTransGen_runStep
+#assert_axioms BtcLean.Block.toNat_ofNat_opcodePosition_of_tapscript_reflTransGen_runStep
 
 end Tests.AxiomAudit
