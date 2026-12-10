@@ -57,6 +57,77 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # The Go proofs: everything under Verification/Btcd, including the
+  # closed-ownership audits, which fail the build on a vacuous hypothesis.
+  # Mathlib comes from its own cache. Perennial and iris-lean have none, so
+  # their build output is cached here, and so is this repository's own
+  # build output, which the Go proofs import.
+  go-proof:
+    name: lake build GoProof
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+      # Installs the pinned toolchain, clones the dependencies and fetches
+      # mathlib's cache. Nothing is built here.
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: true
+      # Restored after the clone above, so they only add build output to
+      # package checkouts that already exist.
+      #
+      # Dependencies: a complete build is saved under the plain key and is
+      # reused until lean-toolchain or lake-manifest.json changes. A build
+      # that failed or timed out is saved under a per-run key, and the
+      # prefix in restore-keys picks up the newest one, so each run starts
+      # where the last stopped until a complete build exists.
+      - uses: actions/cache/restore@v4
+        id: goproof_deps
+        with:
+          path: |
+            .lake/packages/perennial/.lake/build
+            .lake/packages/iris/.lake/build
+          key: goproof-deps-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+          restore-keys: |
+            goproof-deps-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+      # This repository's own build output changes with every commit, so it
+      # is saved per run and the newest one is restored. Lake rebuilds only
+      # the modules whose sources changed.
+      - uses: actions/cache/restore@v4
+        id: goproof_build
+        with:
+          path: .lake/build
+          key: goproof-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}
+          restore-keys: |
+            goproof-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+      - name: Build GoProof
+        timeout-minutes: 210
+        run: lake build GoProof
+      - uses: actions/cache/save@v4
+        if: success() && steps.goproof_deps.outputs.cache-hit != 'true'
+        with:
+          path: |
+            .lake/packages/perennial/.lake/build
+            .lake/packages/iris/.lake/build
+          key: ${{ steps.goproof_deps.outputs.cache-primary-key }}
+      - uses: actions/cache/save@v4
+        if: (failure() || cancelled()) && steps.goproof_deps.outputs.cache-hit != 'true'
+        with:
+          path: |
+            .lake/packages/perennial/.lake/build
+            .lake/packages/iris/.lake/build
+          key: ${{ steps.goproof_deps.outputs.cache-primary-key }}-partial-${{ github.run_id }}
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .lake/build
+          key: ${{ steps.goproof_build.outputs.cache-primary-key }}
+
   nix-develop:
     name: nix develop
     runs-on: ubuntu-latest
