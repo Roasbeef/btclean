@@ -65,7 +65,7 @@ jobs:
   go-proof:
     name: lake build GoProof
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
       # Installs the pinned toolchain, clones the dependencies and fetches
@@ -106,7 +106,8 @@ jobs:
           restore-keys: |
             goproof-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
       - name: Build GoProof
-        timeout-minutes: 210
+        # A cold build took 39 minutes on a standard runner.
+        timeout-minutes: 90
         run: lake build GoProof
       - uses: actions/cache/save@v4
         if: success() && steps.goproof_deps.outputs.cache-hit != 'true'
