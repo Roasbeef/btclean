@@ -97,12 +97,14 @@ jobs:
             goproof-deps-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
       # This repository's own build output changes with every commit, so it
       # is saved per run and the newest one is restored. Lake rebuilds only
-      # the modules whose sources changed.
+      # the modules whose sources changed. It is saved only from master: a
+      # pull request's cache can be read by that pull request alone, while
+      # master's can be read by every branch.
       - uses: actions/cache/restore@v4
         id: goproof_build
         with:
           path: .lake/build
-          key: goproof-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}
+          key: goproof-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             goproof-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
       - name: Build GoProof
@@ -122,9 +124,9 @@ jobs:
           path: |
             .lake/packages/perennial/.lake/build
             .lake/packages/iris/.lake/build
-          key: ${{ steps.goproof_deps.outputs.cache-primary-key }}-partial-${{ github.run_id }}
+          key: ${{ steps.goproof_deps.outputs.cache-primary-key }}-partial-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/cache/save@v4
-        if: always()
+        if: always() && github.ref == 'refs/heads/master'
         with:
           path: .lake/build
           key: ${{ steps.goproof_build.outputs.cache-primary-key }}
