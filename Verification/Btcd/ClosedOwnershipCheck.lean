@@ -99,9 +99,8 @@ import Lean
   (`littleEndian_global`), and is flagged and allowlisted by declaration
   name.
 
-  `lake build GoProof` builds the audits; the repository's CI does not build
-  `GoProof` (Perennial has no build cache), so the check runs where the Go
-  proofs are built, not in CI.
+  `lake build GoProof` builds the audits, and CI's `go-proof` job runs that
+  build, so the check runs in CI as well as wherever the Go proofs are built.
 -/
 
 open Lean

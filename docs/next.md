@@ -335,7 +335,6 @@ Lean, Script:
 Go side:
 
 - **`SigCacheMethodContract` and `BorrowContract`, pre-existing, cannot be proved of the real code as stated.** `BorrowContract` has precondition `True` but `Borrow` reads the package-level free list; `SigCacheMethodContract` takes no ownership of or invariant on the cache, while the real method can return a cached answer. Findings 43 and 44 give the restatements; the free-list one is half threaded on a local branch. [Issue #34](https://github.com/Roasbeef/btclean/issues/34).
-- **The closed-ownership check does not run in CI,** because CI does not build `GoProof`. [Issue #33](https://github.com/Roasbeef/btclean/issues/33).
 - **Mechanical doc-strings.** Some doc-strings under `Verification/` label a declaration instead of stating its claim, against the house rule in `AGENTS.md`. [Issue #35](https://github.com/Roasbeef/btclean/issues/35).
 - Carried from issues #10 and #23: the remaining six policy flags as exact statements, `removeSignature`/`calcSignatureHash` side conditions from the loop, the `HashCache` methods, `checkBlockScripts` end to end and its link to the `scripts` conjunct of `BlockConnects`, the segwit deployment facts, the `endo*` constants, termination, finding 36's error-name split.
 

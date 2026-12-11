@@ -666,5 +666,5 @@ address is not null (`littleEndian_global`). A negative fixture in the same
 module asserts which shapes the check flags and which it passes. The module
 header lists what the check cannot detect: ownership in the conclusion of a
 closed wand, a closed entailment inside a conjunction, or one reached only
-through a variable or an opaque constant. CI does not build `GoProof`, so
-the check runs where the Go proofs are built. [Check](ClosedOwnershipCheck.lean) · [Spend-path audit](ClosedOwnershipAudit.lean) · [Finality audit](ClosedOwnershipAuditFinality.lean)
+through a variable or an opaque constant. CI's `go-proof` job builds
+`GoProof`, so the check runs in CI as well as wherever the Go proofs are built. [Check](ClosedOwnershipCheck.lean) · [Spend-path audit](ClosedOwnershipAudit.lean) · [Finality audit](ClosedOwnershipAuditFinality.lean)

@@ -62,9 +62,10 @@ downstream projects can depend on it alone (`import LeanScript`). -/
 
 /-- Goose and Perennial proofs about btcd's Go source, checked by the same
 kernel as the consensus rule they are composed with. Not a default target:
-Perennial has no build cache, so `lake build GoProof` builds its imported
-modules from source on first use. The module names are those `check.sh`
-replays, so the source files stay unchanged. -/
+Perennial publishes no build cache, so `lake build GoProof` builds its
+imported modules from source on first use. CI's `go-proof` job builds it and
+caches that output. The module names are those `check.sh` replays, so the
+source files stay unchanged. -/
 lean_lib GoProof where
   srcDir := "Verification/Btcd"
   roots := #[`BtcdGoose, `Unix, `Proof, `Audit, `EndToEnd, `TxscriptGoose,
