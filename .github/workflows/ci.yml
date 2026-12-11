@@ -81,20 +81,26 @@ jobs:
       # Restored after the clone above, so they only add build output to
       # package checkouts that already exist.
       #
-      # Dependencies: a complete build is saved under the plain key and is
-      # reused until lean-toolchain or lake-manifest.json changes. A build
-      # that failed or timed out is saved under a per-run key, and the
-      # prefix in restore-keys picks up the newest one, so each run starts
-      # where the last stopped until a complete build exists.
+      # Try the complete dependency cache across all visible refs first.
+      # GitHub searches the PR's scope before master's, so look for partial
+      # builds in a separate step after a complete cache miss.
       - uses: actions/cache/restore@v4
         id: goproof_deps
         with:
           path: |
             .lake/packages/perennial/.lake/build
-            .lake/packages/iris/.lake/build
-          key: goproof-deps-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+            .lake/packages/iris/Iris/.lake/build
+          key: goproof-deps-complete-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+      - uses: actions/cache/restore@v4
+        id: goproof_deps_partial
+        if: steps.goproof_deps.outputs.cache-hit != 'true'
+        with:
+          path: |
+            .lake/packages/perennial/.lake/build
+            .lake/packages/iris/Iris/.lake/build
+          key: goproof-deps-partial-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            goproof-deps-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+            goproof-deps-partial-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
       # This repository's own build output changes with every commit, so it
       # is saved per run and the newest one is restored. Lake rebuilds only
       # the modules whose sources changed. It is saved only from master: a
@@ -116,15 +122,15 @@ jobs:
         with:
           path: |
             .lake/packages/perennial/.lake/build
-            .lake/packages/iris/.lake/build
+            .lake/packages/iris/Iris/.lake/build
           key: ${{ steps.goproof_deps.outputs.cache-primary-key }}
       - uses: actions/cache/save@v4
-        if: (failure() || cancelled()) && steps.goproof_deps.outputs.cache-hit != 'true'
+        if: (failure() || cancelled()) && steps.goproof_deps_partial.outcome == 'success'
         with:
           path: |
             .lake/packages/perennial/.lake/build
-            .lake/packages/iris/.lake/build
-          key: ${{ steps.goproof_deps.outputs.cache-primary-key }}-partial-${{ github.run_id }}-${{ github.run_attempt }}
+            .lake/packages/iris/Iris/.lake/build
+          key: ${{ steps.goproof_deps_partial.outputs.cache-primary-key }}
       - uses: actions/cache/save@v4
         if: always() && github.ref == 'refs/heads/master'
         with:
