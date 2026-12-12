@@ -1,3 +1,5 @@
+import Lean.Elab.Deriving.ToExpr
+
 /-!
   # RV64 integer instructions used by the pinned btcd functions
 
@@ -46,7 +48,7 @@ inductive Instruction where
   | bgeu (rs rt : Nat) (disp : Word)
   | jal (rd : Nat) (disp : Word)
   | jalr (rd rs : Nat) (imm : Word)
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Lean.ToExpr
 
 private def bits (w lo n : Nat) : Nat := (w / 2^lo) % 2^n
 
@@ -126,6 +128,9 @@ def decode16 (w : Nat) : Option Instruction := Id.run do
   | 0, 0 =>
     let offset := bits w 7 4 * 64 + bits w 11 2 * 16 + bits w 5 1 * 8 + bits w 6 1 * 4
     return if offset = 0 then none else some (.addi (8 + bits w 2 3) 2 (BitVec.ofNat 64 offset))
+  | 0, 2 =>
+    let offset := bits w 5 1 * 64 + bits w 10 3 * 8 + bits w 6 1 * 4
+    return some (.lw (8 + bits w 2 3) (8 + bits w 7 3) (BitVec.ofNat 64 offset))
   | 0, 3 =>
     let offset := bits w 5 2 * 64 + bits w 10 3 * 8
     return some (.load (8 + bits w 2 3) (8 + bits w 7 3) 8 (BitVec.ofNat 64 offset))
@@ -149,6 +154,16 @@ def decode16 (w : Nat) : Option Instruction := Id.run do
       if bits w 5 2 = 1 then return some (.bxor dst dst src)
       if bits w 5 2 = 3 then return some (.band dst dst src)
     return none
+  | 1, 5 =>
+    let offset := bits w 12 1 * 2048 + bits w 8 1 * 1024 + bits w 9 2 * 256 +
+      bits w 6 1 * 128 + bits w 7 1 * 64 + bits w 2 1 * 32 + bits w 11 1 * 16 +
+      bits w 3 3 * 2
+    return some (.jal 0 (sx 12 offset))
+  | 1, 6 | 1, 7 =>
+    let offset := bits w 12 1 * 256 + bits w 5 2 * 64 + bits w 2 1 * 32 +
+      bits w 10 2 * 8 + bits w 3 2 * 2
+    let src := 8 + bits w 7 3
+    return some (if bits w 13 1 = 0 then .beq src 0 (sx 9 offset) else .bne src 0 (sx 9 offset))
   | 2, 0 => return some (.slli rd rd ci)
   | 2, 2 =>
     let offset := bits w 2 2 * 64 + bits w 12 1 * 32 + bits w 4 3 * 4
@@ -157,6 +172,7 @@ def decode16 (w : Nat) : Option Instruction := Id.run do
     let offset := bits w 2 3 * 64 + bits w 12 1 * 32 + bits w 5 2 * 8
     return if rd = 0 then none else some (.load rd 2 8 (BitVec.ofNat 64 offset))
   | 2, 4 =>
+    if rd ≠ 0 ∧ rs = 0 ∧ bits w 12 1 = 0 then return some (.jalr 0 rd 0)
     if rd = 0 ∨ rs = 0 then return none
     return some (.add rd (if bits w 12 1 = 0 then 0 else rd) rs)
   | 2, 6 => return some (.sw 2 rs (BitVec.ofNat 64 (bits w 7 2 * 64 + bits w 9 4 * 4)))

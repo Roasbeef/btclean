@@ -134,6 +134,11 @@ import BtcLean.Impl.Btcd.Finality
 import BtcLean.Impl.Btcd.Refinement
 import BtcLean.Impl.Btcd.RiscV.Proof
 import BtcLean.Impl.ISA.FinalityImages
+import BtcLean.Impl.ISA.RV64.Fetch
+import BtcLean.Impl.ISA.RV64.FinalityDecode
+import BtcLean.Impl.ISA.RV64.Block
+import BtcLean.Impl.ISA.RV64.Tactic
+import BtcLean.Impl.ISA.RV64.Finality
 import BtcLean.Impl.Btcd.RiscV.CodeSeparator
 import BtcLean.Impl.Btcd.RiscV.TokenizerBarrier
 import BtcLean.Impl.Btcd.RiscV.BarrierFlush

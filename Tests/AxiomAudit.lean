@@ -626,6 +626,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.Btcd.finality_eq_isLockTimeSatisfied
 #assert_axioms BtcLean.Impl.Btcd.RiscV.executesFinality
 #assert_axioms BtcLean.Impl.Btcd.RiscV.returns_isLockTimeSatisfied
+#assert_axioms BtcLean.Impl.ISA.RV64.step_of_decodeAt
+#assert_axioms BtcLean.Impl.ISA.RV64.read_image
+#assert_axioms BtcLean.Impl.ISA.RV64.finishes_block
+#assert_axioms BtcLean.Impl.ISA.RV64.executesFinality
+#assert_axioms BtcLean.Impl.ISA.RV64.returns_isLockTimeSatisfied
+#assert_axioms BtcLean.Impl.ISA.RV64.both_layouts
+#assert_axioms BtcLean.Impl.ISA.RV64.same_finality_bytes
+#assert_axioms BtcLean.Impl.ISA.RV64.btcd_decode_counts
+#assert_axioms BtcLean.Impl.ISA.RV64.core_decode_counts
 
 /-! ## Script tokenization and the linked btcd separator -/
 
