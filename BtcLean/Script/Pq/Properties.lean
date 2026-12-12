@@ -30,6 +30,10 @@ import BtcLean.Script.Pq.Spend
     accepted spends.
   * `verifyScript_consensus`: the base-layer rule only removes spends the
     consensus rule accepts.
+  * `witnessProgram?_scriptPubKey`: the output script of a 32-byte root is
+    a witness program of the rule's version.
+  * `verifyScript_scriptPubKey_iff`: for such a script, under WITNESS, the
+    rule for an input is the consensus rule and `verifyOutput` together.
 -/
 
 namespace BtcLean.Script.Pq
@@ -318,5 +322,44 @@ theorem verifyScript_consensus {rule : Rule} {flags : Flags} {ctx : SpendContext
   split at h
   · cases h
   · assumption
+
+/-- The script of a base-layer output with a 32-byte root is a witness
+program of the rule's version whose program is the root. -/
+theorem witnessProgram?_scriptPubKey (rule : Rule) {root : List UInt8} (h : root.length = 32) :
+    witnessProgram? (scriptPubKey rule root) = some (rule.witnessVersion, root) := by
+  have hv := rule.two_le_witnessVersion
+  have hv' := rule.witnessVersion_le
+  unfold scriptPubKey
+  obtain ⟨op, hopdef⟩ : ∃ op, op = UInt8.ofNat (0x50 + rule.witnessVersion) := ⟨_, rfl⟩
+  rw [← hopdef]
+  have hop : op.toNat = 0x50 + rule.witnessVersion := by
+    rw [hopdef]
+    simp only [UInt8.toNat_ofNat']
+    omega
+  have hne : op ≠ 0 := by
+    rintro rfl
+    have h0 : (0 : UInt8).toNat = 0 := rfl
+    omega
+  have h20 : (0x20 : UInt8).toNat = 32 := rfl
+  simp only [witnessProgram?, List.length_cons, h, hne, false_or, ite_false, hop, h20]
+  split
+  · simp
+  · rename_i hc
+    exact absurd ⟨by omega, by omega, ⟨by omega, by omega⟩, trivial⟩ hc
+
+/-- For the script of a base-layer output with a 32-byte root, under
+WITNESS, the base-layer rule for an input accepts exactly when the consensus
+rule accepts and `verifyOutput` accepts the witness for the root. -/
+theorem verifyScript_scriptPubKey_iff (rule : Rule) {flags : Flags} (hw : flags.witness = true)
+    (ctx : SpendContext) (scriptSig : List UInt8) {root : List UInt8} (h : root.length = 32)
+    (witness : List (List UInt8)) :
+    verifyScript rule flags ctx scriptSig (scriptPubKey rule root) witness = .ok () ↔
+      Script.verifyScript flags ctx scriptSig (scriptPubKey rule root) witness = .ok () ∧
+        verifyOutput rule flags ctx witness root = .ok () := by
+  unfold verifyScript
+  rw [witnessProgram?_scriptPubKey rule h]
+  cases Script.verifyScript flags ctx scriptSig (scriptPubKey rule root) witness with
+  | error e => simp
+  | ok u => simp [hw, h]
 
 end BtcLean.Script.Pq

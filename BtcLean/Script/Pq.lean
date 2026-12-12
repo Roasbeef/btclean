@@ -20,15 +20,15 @@ import BtcLean.Script.Pq.Properties
   verification functions are parameters. `BtcLean/Script/Pq/README.md`
   states every assumption. One concern per module:
 
-  * `LeafKind`, `SigScheme`, `SigSchemes`, `Rule` — the two leaf kinds, the
+  * `LeafKind`, `SigScheme`, `SigSchemes`, `Rule`: the two leaf kinds, the
     two schemes, verification as a parameter, and the rule's parameters;
-  * `MerkleProof` — the proof of a leaf: BIP341's control block without the
+  * `MerkleProof`: the proof of a leaf: BIP341's control block without the
     internal key;
-  * `Checker` — the signature check by key type and the signature message;
-  * `LeafStep` — the leaf interpreter: BIP342's, with every non-empty key
+  * `Checker`: the signature check by key type and the signature message;
+  * `LeafStep`: the leaf interpreter: BIP342's, with every non-empty key
     put to the checker;
-  * `Spend` — `verifyOutput`, the rule for a spend, and `verifyScript`, the
+  * `Spend`: `verifyOutput`, the rule for a spend, and `verifyScript`, the
     rule as a soft fork of the consensus rule;
-  * `Properties` — what the definitions give, including the effect of
+  * `Properties`: what the definitions give, including the effect of
     disabling ECC leaves.
 -/
