@@ -90,7 +90,7 @@ var controls = []control{
 		mutation:  instruction{52, 4, 0x0062c863, 0x00535863},
 		target:    "Tokenizer",
 		edits:     []edit{{"token_step 52 4 (.blt 5 6 16)", "token_step 52 4 (.bge 6 5 16)"}},
-		check:     "rw [if_pos more]",
+		check:     "rw [ite_eq_left more]",
 		result:    "Mutated BGE decoded. The tokenizer stopping proof failed as expected.",
 	},
 	{
@@ -118,7 +118,7 @@ var controls = []control{
 				"have loadFlag : readLE (storeLE 4 m (r 10 + 28) (r 6 + 2))"},
 			{"read_store m (r 6 + 1)", "read_store m (r 6 + 2)"},
 		},
-		check:  "rw [if_pos (beq_iff_eq.mpr disabled)]\n    refine ⟨_, .refl, rfl, ?_⟩",
+		check:  "rw [ite_eq_left (beq_iff_eq.mpr disabled)]\n    refine ⟨_, .refl, rfl, ?_⟩",
 		result: "Mutated C.ADDI decoded. The one-byte cursor proof failed as expected.",
 	},
 	{
@@ -140,7 +140,7 @@ var controls = []control{
 		mutation:  instruction{38, 4, 0x00bfef63, 0x01f5ff63},
 		target:    "WriteBarrier",
 		edits:     []edit{{"38 4 (.bltu 31 11 30)", "38 4 (.bgeu 11 31 30)"}},
-		check:     "rw [if_neg (fun h => bound (of_decide_eq_true h))]",
+		check:     "rw [ite_eq_right (fun h => bound (of_decide_eq_true h))]",
 		result:    "The altered buffer check decoded. The exact-fit reservation proof failed as expected.",
 	},
 	{
