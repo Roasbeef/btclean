@@ -27,6 +27,15 @@ Checked claims:
   that the two btcd finality symbols have identical bytes at different
   addresses. `btcd_decode_counts` and `core_decode_counts` check the complete
   162-byte and 114-byte symbols respectively.
+* [Window](RV64/Window.lean) proves in `decode_window` and `countSuffix_eq`
+  that scanning the remaining bytes agrees with indexing the full image.
+  [TokenizerDecode](RV64/TokenizerDecode.lean) checks the entire fork
+  scanner and tokenizer in `scan_decode_counts` and `next_decode_counts`.
+  These checks include the error paths and make no reachability claim.
+* [TokenizerTables](TokenizerTables.lean) proves in `live_rv64` and
+  `live_amd64` that all 256 live records and success flags match the Lean
+  framing and OP_SUCCESS rules on both fork targets. Each theorem assumes
+  the linked bytes remain mapped and the initialized pointer names the table.
 * [Finality](RV64/Finality.lean) proves in `returns_isLockTimeSatisfied` that
   any mapped copy of the btcd symbol returns the lock-time verdict for the
   represented transaction and context. `both_layouts` instantiates the same

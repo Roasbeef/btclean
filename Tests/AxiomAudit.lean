@@ -661,6 +661,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.same_finality_bytes
 #assert_axioms BtcLean.Impl.ISA.RV64.btcd_decode_counts
 #assert_axioms BtcLean.Impl.ISA.RV64.core_decode_counts
+#assert_axioms BtcLean.Impl.ISA.RV64.decode_window
+#assert_axioms BtcLean.Impl.ISA.RV64.countSuffix_eq
+#assert_axioms BtcLean.Impl.ISA.RV64.scan_decode_counts
+#assert_axioms BtcLean.Impl.ISA.RV64.next_decode_counts
 
 /-! ## Script tokenization and the linked btcd separator -/
 

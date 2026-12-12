@@ -106,6 +106,13 @@ representation covers the full input domain.
   The release uses 40-byte records. The fork's success table is 256 bytes.
   The loader zero-fills `opcodeArrayRef`. A live call needs the initialized
   pointer and stable table contents. The file hash alone cannot prove either.
+  [TokenizerImages](../../BtcLean/Impl/ISA/TokenizerImages.lean) retains
+  all 32 bytes of every fork record, packed little-endian. Given the live
+  mapping and the pointer set by [txscript.init](https://github.com/Roasbeef/btcd/blob/4024e5693afc1284a35e3e4107b7e490ab2a666c/txscript/tokenizer.go#L11-L16),
+  [TokenizerTables](../../BtcLean/Impl/ISA/TokenizerTables.lean) proves
+  the opcode byte, signed framing word and BIP342 flag for every byte on
+  each architecture. The generator copies the data. Lean extracts the
+  fields, proves the eight-byte load and checks the independent rules.
 * Core uses a contiguous input vector with begin and end at +0 and +8,
   stride 104, sequence +72 and lock time at transaction offset +52.
   The [prevector](https://github.com/bitcoin/bitcoin/blob/v28.0/src/prevector.h)
@@ -165,11 +172,16 @@ work. These numbers describe replay cost on one host.
 
 [sail.sh](sail.sh) extracts a fresh archive of the pinned model. It qualifies
 Sail's `assert` under Lean 4.34 and gives a dependent choice an explicit Nat
-type. [SailCheck.lean](SailCheck.lean) checks both entire instruction streams
+type. [SailCheck.lean](SailCheck.lean) checks four RV64 instruction streams
 against Sail in the kernel under the user-mode register configuration from
 MachCSL. A failed decode, unhandled effect or operand mismatch fails the proof.
-This checks the normalization of all 91 decodes, including 44 compressed
-instructions. Proving the corresponding execution and fault semantics is open.
+The two finality functions contribute 91 instructions. The fork adds 52
+in `ScriptHasOpSuccess` and 336 in `Next`. All 479 decodes agree, including
+149 compressed instructions. [Window](../../BtcLean/Impl/ISA/RV64/Window.lean)
+proves that checking the next four available bytes from a list cursor gives
+the same decode as indexing the complete array. The two decoders still
+determine instruction width independently. Execution effects and faults
+remain open.
 
 ## Discriminating controls
 

@@ -76,6 +76,7 @@ def decode32 (w : Nat) : Option Instruction := Id.run do
     | 7, _ => return some (.andi rd a imm)
     | 1, 0 => return some (.slli rd a (bits w 20 6))
     | 5, 0 => return some (.srli rd a (bits w 20 6))
+    | 5, 16 => return some (.srai rd a (bits w 20 6))
     | _, _ => return none
   | 0x33 =>
     match f, bits w 25 7 with
@@ -134,6 +135,9 @@ def decode16 (w : Nat) : Option Instruction := Id.run do
   | 0, 3 =>
     let offset := bits w 5 2 * 64 + bits w 10 3 * 8
     return some (.load (8 + bits w 2 3) (8 + bits w 7 3) 8 (BitVec.ofNat 64 offset))
+  | 0, 7 =>
+    let offset := bits w 5 2 * 64 + bits w 10 3 * 8
+    return some (.sd (8 + bits w 7 3) (8 + bits w 2 3) (BitVec.ofNat 64 offset))
   | 1, 0 => return some (.addi rd rd (sx 6 ci))
   | 1, 1 => return if rd = 0 then none else some (.addiw rd rd (sx 6 ci))
   | 1, 2 => return some (.addi rd 0 (sx 6 ci))
