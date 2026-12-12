@@ -219,10 +219,19 @@ the original contract and establishes it again from memory steps.
 
 The [x86-64 proof](../../BtcLean/Impl/ISA/X86/Finality.lean) took 3.27 s
 and has 279/41 = 6.80 lines per instruction. The remaining x86-64 modules
-add 625 lines of decoding and execution machinery and 65 lines of image
-checks. There was no previous x86-64 proof to compare. The model tracks
+add 713 lines of decoding and execution machinery and 126 lines of image
+checks including the fork tokenizer and scanner. There was no previous
+x86-64 proof to compare. The model tracks
 the flag predicates used on these paths. An untracked flag read stops
 execution. The model assumes long mode with CET disabled.
+
+The [fork boundary checks](../../BtcLean/Impl/ISA/X86/TokenizerDecode.lean)
+cover all 185 scanner bytes and 1289 tokenizer bytes. They check every
+local jump and report the 2 and 26 direct calls respectively. The scanner
+calls Next at `0x79fe40`. The other target is the stack-growth stub at
+`0x48e880`. The checks reject a truncated near branch, a truncated vector
+store and a branch into the middle of a spill. A whole-symbol boundary
+check alone says nothing about which calls a particular script reaches.
 
 ### One-byte tokenizer
 

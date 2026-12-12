@@ -152,6 +152,7 @@ import BtcLean.Impl.ISA.X86.Instruction
 import BtcLean.Impl.ISA.X86.Decode
 import BtcLean.Impl.ISA.X86.Fetch
 import BtcLean.Impl.ISA.X86.Boundaries
+import BtcLean.Impl.ISA.X86.TokenizerDecode
 import BtcLean.Impl.ISA.X86.Flags
 import BtcLean.Impl.ISA.X86.Machine
 import BtcLean.Impl.ISA.X86.Block

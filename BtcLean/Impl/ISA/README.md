@@ -59,8 +59,12 @@ verification remain open. See the [replay instructions](../../../Verification/IS
 ## x86-64
 
 The decoder follows the [AMD64 instruction format](https://docs.amd.com/api/khub/documents/j44LvPXzuuXgM0WyHKQfeQ/content#page=55)
-for the long-mode forms in these two symbols. It handles the REX register
-extensions, ModRM and SIB addressing, FS overrides and signed displacements.
+for the long-mode forms in the finality, scanner and tokenizer symbols.
+It handles REX register extensions, ModRM and SIB addressing, FS overrides
+and displacements relative to the end of an instruction. The Go prologue
+uses [MOVUPS](https://docs.amd.com/api/khub/documents/68GKiN0gMEd6bMddsmhPwg/content#page=159)
+to store two consecutive words from XMM15. Its low and high halves occupy
+register file indices 46 and 47. A caller must establish their initial values.
 
 Checked claims:
 
@@ -69,9 +73,14 @@ Checked claims:
 * [Fetch](X86/Fetch.lean) proves in `fetch_of_decodeAt` that the actual bytes
   fetched from any mapped copy at the given offset give that same operation
   and length. No extra readable bytes are required after the instruction.
-* [Boundaries](X86/Boundaries.lean) proves `btcd_boundaries` and
-  `core_boundaries`. Every jump in the two symbols targets an instruction
-  start. Core has one call to the linked address `0x59c40`.
+* [Boundaries](X86/Boundaries.lean) proves `sweep_step`. The streaming
+  check advances according to the decoder used for memory fetch.
+  `btcd_boundaries` and `core_boundaries` check every jump in both finality
+  symbols. Core has one call to the linked address `0x59c40`.
+* [TokenizerDecode](X86/TokenizerDecode.lean) proves `scan_boundaries` and
+  `next_boundaries`. Every jump in the 47-instruction scanner and
+  304-instruction tokenizer lands on an instruction start. One of the
+  two scanner calls targets the linked entry of Next.
 * [Machine](X86/Machine.lean) and [Block](X86/Block.lean) prove in
   `step_of_decodeAt` and `finishes_block` that the block continuation
   gives a finite execution ending in a fetched one-byte RET.

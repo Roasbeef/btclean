@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.X86.Instruction
 
 /-!
-  # Condition codes read by the finality functions
+  # Condition codes read by the linked functions
 
   Record the operands of CMP or SUB and interpret only the observed predicates.
   BT provides carry alone. An instruction that would read an untracked flag
@@ -47,14 +47,18 @@ def Flags.test (f : Flags) (cc : Nat) : Option Bool :=
   | 3 => f.below.map (!·)
   | 4 => f.zero
   | 5 => f.zero.map (!·)
-  | _ =>
-    match f with
-    | .compare w a b =>
-      match cc with
-      | 12 => some (decide (signedValue w a < signedValue w b))
-      | 13 => some (decide (signedValue w b ≤ signedValue w a))
-      | 15 => some (decide (signedValue w b < signedValue w a))
+  | 6 => do return (← f.below) || (← f.zero)
+  | 7 => do return !((← f.below) || (← f.zero))
+  | _ => do
+    let (left, right) ← match f with
+      | .compare w a b => some (signedValue w a, signedValue w b)
+      | .logic w x => some (signedValue w x, 0)
       | _ => none
+    match cc with
+    | 12 => some (decide (left < right))
+    | 13 => some (decide (right ≤ left))
+    | 14 => some (decide (left ≤ right))
+    | 15 => some (decide (right < left))
     | _ => none
 
 end BtcLean.Impl.ISA.X86

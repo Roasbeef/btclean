@@ -41,8 +41,12 @@ inductive Block where
 
 private def boundary : Instruction → Bool
   | .jcc .. | .jmp .. | .call .. | .ret => true
-  | .mov _ (.mem ..) _ | .add _ (.mem ..) _ | .sub _ (.mem ..) _ | .xor _ (.mem ..) _
-  | .shr (.mem ..) _ | .inc _ (.mem ..) => true
+  | .push .. | .movups .. => true
+  | .mov _ d _ | .add _ d _ | .sub _ d _ | .xor _ d _ | .band _ d _
+  | .inc _ d | .dec _ d | .neg _ d | .shl d _ | .shr d _ | .sar d _ =>
+    match d with
+    | .mem .. | .rip .. => true
+    | _ => false
   | _ => false
 
 /-- Follow the decoder's instruction boundaries until the next control

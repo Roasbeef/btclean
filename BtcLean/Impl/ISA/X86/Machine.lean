@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.X86.Flags
 import BtcLean.Impl.ISA.X86.Fetch
 
 /-!
-  # Executing the x86-64 finality fragment
+  # Executing linked x86-64 blocks
 
   The machine uses long mode, ordinary little-endian memory, a flat data
   segment and the supplied FS base. CET is disabled. A return reads its target
@@ -46,10 +46,12 @@ def addressOf (s : State) (fs : Bool) (base idx : Option Nat) (shift : Nat) (dis
     (((idx.map s.regs).getD 0) <<< shift) + disp
 
 /-- Read the indicated source. Arithmetic and flag consumers apply the selected
-operand width when interpreting the result. -/
+operand width when interpreting the result. The supplied PC is the address
+immediately following the instruction. -/
 def source (s : State) (wide : Bool) : Operand → Word
   | .reg i => s.regs i
   | .imm v => v
+  | .rip d => readLE s.mem (s.pc + d) (if wide then 8 else 4)
   | .mem f b i k d => readLE s.mem (addressOf s f b i k d) (if wide then 8 else 4)
 
 /-- Register writes clear the high half in 32-bit mode. Memory writes change
@@ -57,12 +59,13 @@ exactly the encoded width. An immediate cannot be a destination. -/
 def write (s : State) (wide : Bool) (dst : Operand) (value : Word) : Option State :=
   match dst with
   | .imm _ => none
+  | .rip d => some { s with mem := storeLE (if wide then 8 else 4) s.mem (s.pc + d) value }
   | .reg i => some { s with regs := put s.regs i (resize wide value) }
   | .mem f b i k d =>
     some { s with mem := storeLE (if wide then 8 else 4) s.mem (addressOf s f b i k d) value }
 
-/-- Execute one decoded instruction. The flags of ADD, INC and SHR are
-discarded because the finality paths do not read them. -/
+/-- Execute one decoded instruction. A branch using an untracked flag
+cannot produce a successor. The SSE store writes two consecutive words. -/
 def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   let next := s.pc + BitVec.ofNat 64 n
   let fall := { s with pc := next }
@@ -70,25 +73,54 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   let sp := s.regs 4
   match op with
   | .nop | .endbr64 => some fall
-  | .mov w d a => write fall w d (source s w a)
-  | .movsxd d a => write fall true (.reg d) (((source s false a).truncate 32).signExtend 64)
-  | .lea d (.mem f b i k v) => write fall true (.reg d) (addressOf s f b i k v)
+  | .mov w d a => write fall w d (source fall w a)
+  | .push r =>
+    some { fall with regs := put s.regs 4 (sp - 8), mem := storeLE 8 s.mem (sp - 8) (s.regs r) }
+  | .pop d =>
+    some { fall with regs := put (put s.regs 4 (sp + 8)) d (readLE s.mem sp 8) }
+  | .movups (.mem f b i k v) r =>
+    let addr := addressOf s f b i k v
+    let low := storeLE 8 s.mem addr (s.regs (16 + 2*r))
+    some { fall with mem := storeLE 8 low (addr + 8) (s.regs (17 + 2*r)) }
+  | .movups .. => none
+  | .movzx width d (.mem f b i k v) =>
+    write fall true (.reg d) (readLE s.mem (addressOf s f b i k v) width)
+  | .movzx .. => none
+  | .movsxd d a => write fall true (.reg d) (((source fall false a).truncate 32).signExtend 64)
+  | .lea w d (.mem f b i k v) => write fall w (.reg d) (addressOf s f b i k v)
+  | .lea w d (.rip disp) => write fall w (.reg d) (next + disp)
   | .lea .. => none
-  | .test w a b => some { fall with flags := .logic w (source s w a &&& source s w b) }
-  | .cmp w a b => some { fall with flags := .compare w (source s w a) (source s w b) }
+  | .testByte a r =>
+    let byte := match a with
+      | .mem f b i k v => readLE s.mem (addressOf s f b i k v) 1
+      | .rip disp => readLE s.mem (next + disp) 1
+      | _ => source fall false a
+    let bits := (byte &&& s.regs r).truncate 8
+    some { fall with flags := .logic false (bits.signExtend 64) }
+  | .test w a b => some { fall with flags := .logic w (source fall w a &&& source fall w b) }
+  | .cmp w a b => some { fall with flags := .compare w (source fall w a) (source fall w b) }
   | .bt r bit => some { fall with flags := .bit ((s.regs r).getLsbD bit) }
   | .cmovb d a => do
-    if ← s.flags.below then write fall true (.reg d) (source s true a) else some fall
-  | .add w d a => write discarded w d (source s w d + source s w a)
+    if ← s.flags.below then write fall true (.reg d) (source fall true a) else some fall
+  | .add w d a => write discarded w d (source fall w d + source fall w a)
   | .sub w d a =>
-    let x := source s w d
-    let y := source s w a
+    let x := source fall w d
+    let y := source fall w a
     write { fall with flags := .compare w x y } w d (x - y)
   | .xor w d a =>
-    let result := source s w d ^^^ source s w a
+    let result := source fall w d ^^^ source fall w a
     write { fall with flags := .logic w result } w d result
-  | .shr d k => write discarded true d (source s true d >>> k)
-  | .inc w d => write discarded w d (source s w d + 1)
+  | .band w d a =>
+    let value := source fall w d &&& source fall w a
+    write { fall with flags := .logic w value } w d value
+  | .neg w d =>
+    let x := source fall w d
+    write { fall with flags := .compare w 0 x } w d (-x)
+  | .dec w d => write discarded w d (source fall w d - 1)
+  | .shl d k => write discarded true d (source fall true d <<< k)
+  | .sar d k => write discarded true d ((source fall true d).sshiftRight k)
+  | .shr d k => write discarded true d (source fall true d >>> k)
+  | .inc w d => write discarded w d (source fall w d + 1)
   | .jcc cc disp => do
     let take ← s.flags.test cc
     return { s with pc := if take then next + BitVec.ofInt 64 disp else next }

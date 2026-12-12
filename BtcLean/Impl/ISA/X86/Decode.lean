@@ -45,9 +45,9 @@ private def address (fs : Bool) (rex mode rm : Nat) : Parser Operand := do
     let i := extend (sib / 8 % 8) (rex.testBit 1)
     if i != 4 then index := some i
     base := if mode == 0 && sib % 8 == 5 then none else some (extend (sib % 8) b)
-  else
-    -- Long-mode RIP-relative operands require a separate base rule.
-    guard (!(mode == 0 && rm == 5))
+  else if mode == 0 && rm == 5 then
+    guard (!fs)
+    return .rip (← signed 4)
   let disp ← if mode == 1 then signed 1
     else if mode == 2 || base.isNone then signed 4 else pure 0
   return .mem fs base index shift disp
@@ -59,8 +59,16 @@ private def modRM (fs : Bool) (rex : Nat) : Parser (Nat × Operand) := do
 
 private def escape (rex : Nat) : Parser Instruction := do
   let code ← byte
+  if code / 16 == 8 then return .jcc (code % 16) (← signed 4).toInt
   let (group, operand) ← modRM false rex
+  let r := extend group (rex.testBit 2)
   match code with
+  | 0x11 =>
+    let .mem .. := operand | failure
+    return .movups operand r
+  | 0xb6 | 0xb7 =>
+    let .mem .. := operand | failure
+    return .movzx (if code == 0xb6 then 1 else 2) r operand
   | 0x1f =>
     guard (group == 0)
     return .nop
@@ -84,11 +92,20 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     guard wide
     return .movsxd r operand
   | 0x8d =>
-    guard wide
-    let .mem .. := operand | failure
-    return .lea r operand
+    match operand with
+    | .mem .. | .rip .. => return .lea wide r operand
+    | _ => failure
+  | 0x84 =>
+    -- Without REX, the top four encodings name high bytes, outside this fragment.
+    if rex == 0 then
+      guard (r < 4)
+      if let .reg i := operand then guard (i < 4)
+    return .testByte operand r
   | 0x85 => return .test wide operand (.reg r)
+  | 0x3b => return .cmp wide (.reg r) operand
   | 0x39 => return .cmp wide operand (.reg r)
+  | 0x21 => return .band wide operand (.reg r)
+  | 0x29 => return .sub wide operand (.reg r)
   | 0x31 => return .xor wide operand (.reg r)
   | 0x01 => return .add wide operand (.reg r)
   | 0x2b => return .sub wide (.reg r) operand
@@ -100,11 +117,24 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     | 7 => return .cmp wide operand imm
     | _ => failure
   | 0xc1 =>
-    guard (wide && group == 5)
-    return .shr operand ((← byte) % 64)
-  | 0xff =>
+    guard wide
+    let n := (← byte) % 64
+    match group with
+    | 4 => return .shl operand n
+    | 5 => return .shr operand n
+    | 7 => return .sar operand n
+    | _ => failure
+  | 0xc7 =>
     guard (group == 0)
-    return .inc wide operand
+    return .mov wide operand (.imm (← signed 4))
+  | 0xf7 =>
+    guard (group == 3)
+    return .neg wide operand
+  | 0xff =>
+    match group with
+    | 0 => return .inc wide operand
+    | 1 => return .dec wide operand
+    | _ => failure
   | _ => failure
 
 private def parse : Parser Instruction := do
@@ -119,6 +149,9 @@ private def parse : Parser Instruction := do
   if fs then guard (code == 0x8b || code == 0x2b)
   if code == 0x90 && rex == 0 then return .nop
   if code == 0xc3 && rex == 0 then return .ret
+  if code / 8 == 10 then return .push (extend (code % 8) (rex.testBit 0))
+  if code / 8 == 11 then return .pop (extend (code % 8) (rex.testBit 0))
+  if code == 0xe9 then return .jmp (← signed 4).toInt
   if code == 0xeb then return .jmp (← signed 1).toInt
   if code == 0xe8 then return .call (← signed 4).toInt
   if code / 16 == 7 then return .jcc (code % 16) (← signed 1).toInt
@@ -161,19 +194,23 @@ theorem firstDecode_congr {a b : Nat → List (BitVec 8)} {n : Nat}
   | succ n ih =>
     rw [firstDecode, firstDecode, ih (fun i hi => h i (by omega)), h _ (Nat.le_refl _)]
 
-/-- Decode at a symbol offset and report the actual number of consumed bytes.
-Recheck precisely that slice in isolation, so a step needs no lookahead. -/
-def decodeAt (code : Array (BitVec 8)) (off : Nat) : Option (Instruction × Nat) :=
-  let bytes := code.toList.drop off
+/-- Decode the remaining bytes at an offset in a symbol of the specified size.
+The incremental fetch must reproduce the exact consumed slice. -/
+def decodeFrom (bytes : List (BitVec 8)) (off size : Nat) : Option (Instruction × Nat) :=
   let window := bytes.take 15
   match parse.run window with
   | none => none
   | some (op, rest) =>
     let n := window.length - rest.length
-    if 0 < n ∧ n ≤ 15 ∧ off + n ≤ code.size ∧
+    if 0 < n ∧ n ≤ 15 ∧ off + n ≤ size ∧
         firstDecode (fun k => bytes.take k) n = some (op, n) then
       some (op, n)
     else none
+
+/-- Decode at a symbol offset and report the actual number of consumed bytes.
+Recheck precisely that slice in isolation, so a step needs no lookahead. -/
+def decodeAt (code : Array (BitVec 8)) (off : Nat) : Option (Instruction × Nat) :=
+  decodeFrom (code.toList.drop off) off code.size
 
 /-- A successful decode fits in the symbol and needs exactly the reported
 slice. No adjacent byte participates in the isolated decode. -/
@@ -181,7 +218,7 @@ theorem decodeAt_first {code : Array (BitVec 8)} {off n : Nat} {op : Instruction
     (h : decodeAt code off = some (op, n)) :
     0 < n ∧ n ≤ 15 ∧ off + n ≤ code.size ∧
       firstDecode (fun k => (code.toList.drop off).take k) n = some (op, n) := by
-  unfold decodeAt at h
+  unfold decodeAt decodeFrom at h
   dsimp only at h
   split at h
   · contradiction

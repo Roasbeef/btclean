@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.FinalityImages
   Any direct call is reported separately at its linked address.
 
   Checked claims:
+  * The streaming scan agrees with individual decodes at each instruction.
   * The fork has 41 complete instructions with no calls.
   * Core has 35 complete instructions and one relative call to 0x59c40.
   * Every direct jump in each function lands on an instruction boundary.
@@ -18,14 +19,28 @@ namespace BtcLean.Impl.ISA.X86
 
 open BtcLean.Impl.ISA.FinalityImages
 
-/-- Decode a symbol up to its exact end and record each start and next offset. -/
-def sweep (code : Array (BitVec 8)) (off : Nat) : Nat → Option (List (Nat × Nat × Instruction))
-  | 0 => if off = code.size then some [] else none
+private def sweepFrom (bytes : List (BitVec 8)) (off size : Nat) :
+    Nat → Option (List (Nat × Nat × Instruction))
+  | 0 => if off = size then some [] else none
   | fuel + 1 => do
-    if off = code.size then return []
-    let (op, width) ← decodeAt code off
+    if off = size then return []
+    let (op, width) ← decodeFrom bytes off size
     let next := off + width
-    return (off, next, op) :: (← sweep code next fuel)
+    return (off, next, op) :: (← sweepFrom (bytes.drop width) next size fuel)
+
+/-- Decode a symbol up to its exact end and record each start and next offset. -/
+def sweep (code : Array (BitVec 8)) (off fuel : Nat) : Option (List (Nat × Nat × Instruction)) :=
+  sweepFrom (code.toList.drop off) off code.size fuel
+
+/-- Each cursor step records exactly the operation and width selected by
+the memory-fetching decoder, then resumes at the next instruction. -/
+theorem sweep_step (code : Array (BitVec 8)) (off fuel : Nat) :
+    sweep code off (fuel + 1) = (do
+      if off = code.size then return []
+      let (op, width) ← decodeAt code off
+      let next := off + width
+      return (off, next, op) :: (← sweep code next fuel)) := by
+  simp only [sweep, sweepFrom, decodeAt, List.drop_drop]
 
 /-- Return the number of complete instructions and the linked destinations
 of direct calls. Fail if any jump leaves the symbol or lands inside an instruction. -/
