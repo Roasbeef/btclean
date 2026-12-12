@@ -120,7 +120,7 @@ Five units, each done by one agent in its own worktree, merged on the local bran
 - **Untranslated Go:** the package initialiser, so the error globals stay read-only points-tos in the preconditions. The parsers, both `Serialize` methods, the getters and the composed statement are proved. [Issue #54](https://github.com/Roasbeef/btclean/issues/54).
 - **HMAC outside 14 to 64 byte keys.** A shorter key calls `fips140.RecordNonApproved`, which has no translation; a longer key is hashed first, which the specification's HMAC does not do. SHRINCS uses 16- and 64-byte keys. A recorded limit.
 - **The oracle-routing gap** of the `AddressRange` copies, stated in their module headers. A recorded limit.
-- **SHRINCS in Script.** Nothing connects `shrincsVerify` to an opcode or to `scriptCheck`. The BIP is a proposal; whether the extended interpreter under `BtcLean/Script/Ext/` should carry it is the owner's decision.
+- **SHRINCS in Script.** Nothing connects `shrincsVerify` to an opcode or to `scriptCheck`. The BIP is a proposal; whether the extended interpreter under `BtcLean/Script/Ext/` should carry it is the owner's decision. A separate rule set under `BtcLean/Script/Pq/` now models a post-quantum output type whose signature opcodes take SHRINCS and P-521 keys, with both verification functions as parameters; it does not supply `shrincsVerify` as the parameter, because the proposal does not say which context string and message a SHRINCS signature covers.
 - **Manual evidence runs.** The Go corpus and the regenerated BIP vectors are compared only when their environment variables are set; neither is committed.
 
 ## Status on December 6, 2026
