@@ -49,7 +49,8 @@ theorem enters_reservation (r : Nat → Word) (m : Memory)
   symbol_step (Three.entry, Three.image, three) 2 4 (.jal 0 (-0x1b5a))
   exact ⟨_, .refl, rfl, rfl, rfl⟩
 
-private theorem saveBase {r : Nat → Word} {addr : Word} {n : Nat}
+/-- A read outside the whole frame misses the return-address slot. -/
+theorem saveBase {r : Nat → Word} {addr : Word} {n : Nat}
     (h : DisjointRead (frame (r 2)) 216 addr n) : Apart (frame (r 2)) addr n := by
   intro i hi
   exact le_trans (by decide : 8 ≤ 216) (h i hi)
@@ -68,7 +69,8 @@ theorem mappedSaved {m : Memory} {a : Word} {bytes : Array (BitVec 8)} (r : Nat 
   ((mapped.afterStore 8 (r 1) (saveBase safe)).afterStore 8 (r 10)
     (safe.storeField 192 8 (by decide))).afterStore 8 (r 11) (safe.storeField 200 8 (by decide))
 
-private theorem savedWords (r : Nat → Word) (m : Memory) :
+/-- The runtime frame holds the original return address and both argument words. -/
+theorem savedWords (r : Nat → Word) (m : Memory) :
     let sp := frame (r 2)
     readLE (saved r m) sp 8 = r 1 ∧ readLE (saved r m) (sp + 192) 8 = r 10 ∧
     readLE (saved r m) (sp + 200) 8 = r 11 := by
@@ -242,27 +244,36 @@ structure Buffer (m : Memory) (sp g p start : Word) : Prop where
   /-- The requested 24 contiguous bytes fit before the exclusive buffer end. -/
   room : start.toNat + 24 ≤ (readLE m (endSlot p) 8).toNat
 
-/-- From the actual trampoline, the Go runtime returns the old buffer cursor in
-x24 and advances it by three words. The exact memory and register effects include
-the runtime's stack frame and its x31 scratch register. -/
-theorem returns_from_trampoline (r : Nat → Word) (m : Memory) (p start : Word)
+/-- The two stubs and reservation routine compose to return the old write cursor. -/
+theorem returns_from_trampoline_of_paths
+    (enter : type_of% enters_reservation)
+    (reserveWords : type_of% reserves_three)
+    (r : Nat → Word) (m : Memory) (p start : Word)
     (heap : Buffer m (r 2) (r 27) p start) (aligned : r 1 &&& ~~~1 = r 1) :
     Finishes ⟨Trampoline.entry, r, m⟩ (fun t => t.pc = r 1 ∧
       t.mem = store64 (saved r m) (nextSlot p) (start + 24) ∧
       t.regs = put (put r 24 start) 31 (0x2000 + p)) := by
   obtain ⟨⟨pc, regs, mem⟩, firstSteps, hpc, hm, hr⟩ :=
-    enters_reservation r m heap.trampoline heap.stub
+    enter r m heap.trampoline heap.stub
   change pc = _ at hpc
   change mem = m at hm
   change regs = _ at hr
   subst pc mem regs
   let cur := put (put r 31 (Trampoline.entry + (-0x20a000))) 24 24
   obtain ⟨before, t, last, ret, stepRet, pc, mem, regs⟩ :=
-    reserves_three cur m _ p start _ heap.reserve heap.textSafe heap.cursorCode rfl heap.machineSafe
+    reserveWords cur m _ p start _ heap.reserve heap.textSafe heap.cursorCode rfl heap.machineSafe
       heap.proc heap.procSafe heap.next heap.nextSafe rfl heap.endSafe rfl heap.room aligned
   refine ⟨before, t, firstSteps.trans last, ret, stepRet, pc, mem, ?_⟩
   rw [regs]
   funext i
   simp (config := { contextual := true }) [cur, put]
+
+/-- From the actual trampoline, the Go runtime returns the old buffer cursor in
+x24 and advances it by three words. The exact memory and register effects include
+the runtime's stack frame and its x31 scratch register. -/
+theorem returns_from_trampoline : type_of% (returns_from_trampoline_of_paths
+    enters_reservation reserves_three) :=
+  returns_from_trampoline_of_paths
+    enters_reservation reserves_three
 
 end BtcLean.Impl.Btcd.RiscV.WriteBarrier

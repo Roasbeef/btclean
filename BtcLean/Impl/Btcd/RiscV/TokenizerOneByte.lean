@@ -193,10 +193,12 @@ theorem signedSuccessor (pos : Nat) (bound : pos + 1 < 2 ^ 31) :
     ← BitVec.ofInt_natCast]
   apply BitVec.toInt_ofInt_eq_self (by decide) <;> omega
 
-/-- From the function entry a live one-byte token returns true with the specified
-cursor, ordinal, opcode, nil payload and caller frame when the barrier is disabled.
-The independent reader consumes precisely this opcode and preserves the suffix. -/
-theorem returns_one_of_barrier_disabled (r : Nat → Word) (m : Memory) (data : Word)
+/-- The lookup, disabled barrier and publication paths give the one-byte return. -/
+theorem returns_one_of_barrier_disabled_of_paths
+    (selectWidth : type_of% entry_selects_width)
+    (choose : type_of% oneByte_barrier_choice)
+    (publish : type_of% oneByte_epilogue)
+    (r : Nat → Word) (m : Memory) (data : Word)
     (bytes : List UInt8) (pos : Nat) (inRange : pos < bytes.length) (fit : bytes.length < 2 ^ 64)
     (mapped : Text.Mapped entry image m) (view : ScriptView m (r 10) data bytes pos)
     (stack : (readLE m (r 27 + 16) 8).toNat < (r 2 + (-40)).toNat)
@@ -214,7 +216,7 @@ theorem returns_one_of_barrier_disabled (r : Nat → Word) (m : Memory) (data : 
       some (⟨bytes[pos], []⟩, bytes.drop (pos + 1)) := by
   refine ⟨?_, OpcodeTable.read_of_width_one _ _ one⟩
   obtain ⟨⟨pc, regs, mem⟩, lookup, ⟨pcEq, rfl, recordEq, cursorEq, _, _, _, _, _, kept⟩, ordinal⟩ :=
-    entry_selects_width r m data bytes pos inRange fit mapped view stack live object code backing
+    selectWidth r m data bytes pos inRange fit mapped view stack live object code backing
       slot slotSafe table records
   change pc = _ at pcEq
   rw [ite_eq_left one] at pcEq
@@ -233,7 +235,7 @@ theorem returns_one_of_barrier_disabled (r : Nat → Word) (m : Memory) (data : 
       ((flagStack.read_store _ _).trans disabled)
   have saved : readLE ord (frame (r 2)) 8 = r 1 :=
     ((object.flip.storeField 32 4 (by decide)).read_store _ _).trans (readLE_store64 _ _ _)
-  have stepChoice := oneByte_barrier_choice regs ord afterOrd (tok ▸ textSafe) (tok ▸ flagObject)
+  have stepChoice := choose regs ord afterOrd (tok ▸ textSafe) (tok ▸ flagObject)
   dsimp only at stepChoice
   obtain ⟨⟨pc, regs', mem'⟩, prefixSteps, rfl, choice⟩ := stepChoice
   rw [ite_eq_left flagOrd] at choice
@@ -249,7 +251,7 @@ theorem returns_one_of_barrier_disabled (r : Nat → Word) (m : Memory) (data : 
   have t2 : cur 2 = frame (r 2) := sp
   have t5 : cur 5 = OpcodeTable.record bytes[pos] := recordEq
   obtain ⟨before, t, last, ret, retired, hpc, hmem, hregs⟩ :=
-    oneByte_epilogue cur next afterCursor (t10 ▸ textSafe) (t10 ▸ t2 ▸ object.flip)
+    publish cur next afterCursor (t10 ▸ textSafe) (t10 ▸ t2 ▸ object.flip)
       (r 1) (t2 ▸ savedNext) aligned
   rw [t10, t5] at hmem
   have fields := publishOne_fields next (r 10) (OpcodeTable.record bytes[pos])
@@ -283,5 +285,13 @@ theorem returns_one_of_barrier_disabled (r : Nat → Word) (m : Memory) (data : 
       rw [t2, frame, BitVec.add_assoc]
       exact BitVec.add_zero _
     · simpa [cur, put_apply, h1, h2, h6, h10] using kept i h5 h6 h7 h8 h9 h12 h13
+
+/-- From the function entry a live one-byte token returns true with the specified
+cursor, ordinal, opcode, nil payload and caller frame when the barrier is disabled.
+The independent reader consumes precisely this opcode and preserves the suffix. -/
+theorem returns_one_of_barrier_disabled : type_of% (returns_one_of_barrier_disabled_of_paths
+    entry_selects_width oneByte_barrier_choice oneByte_epilogue) :=
+  returns_one_of_barrier_disabled_of_paths
+    entry_selects_width oneByte_barrier_choice oneByte_epilogue
 
 end BtcLean.Impl.Btcd.RiscV.Tokenizer

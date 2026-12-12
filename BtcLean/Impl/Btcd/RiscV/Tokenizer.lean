@@ -163,7 +163,8 @@ theorem returns_false_of_stopped (r : Nat → Word) (m : Memory)
     exact ⟨before, after, path.trans tail, ret⟩
   · exact (active done).elim
 
-private theorem successor_low (v : BitVec 32) :
+/-- Adding one after sign extension increments the low 32 bits modulo 2^32. -/
+theorem successor_low (v : BitVec 32) :
     ((v.signExtend 64 + 1).truncate 32) = v + 1 := by
   rw [BitVec.truncate, BitVec.setWidth_add _ _ (by decide)]
   have same : (v.signExtend 64).setWidth 32 = v := by

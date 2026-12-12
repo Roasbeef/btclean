@@ -96,10 +96,13 @@ private theorem metadata {r : Nat → Word} (m : Memory) (p buf tok record : Wor
 def barrierRegs (r : Nat → Word) (m : Memory) (p buf : Word) : Nat → Word :=
   put (put (barrierArgs r m) 24 buf) 31 (0x2000 + p)
 
-/-- With an enabled barrier and a represented non-flushing buffer, the linked
-one-byte branch calls the Go runtime, fills the reservation and returns true
-to the saved aligned PC with the exact memory and register effects. -/
-theorem oneByte_returns_enabled (r : Nat → Word) (m : Memory) (p buf ra : Word)
+/-- The enabled barrier reserves three words and logs the pointers before publication. -/
+theorem oneByte_returns_enabled_of_paths
+    (choose : type_of% oneByte_barrier_choice)
+    (reserve : type_of% WriteBarrier.returns_from_trampoline)
+    (logPointers : type_of% oneByte_fills_barrier)
+    (publish : type_of% oneByte_epilogue)
+    (r : Nat → Word) (m : Memory) (p buf ra : Word)
     (mapped : Text.Mapped entry image m) (code : DisjointRead (r 10) 88 entry image.size)
     (flag : DisjointRead (r 10) 88 barrierFlag 4) (enabled : readLE m barrierFlag 4 ≠ 0)
     (heap : WriteBarrier.Buffer (advanceCursor m (r 10) (r 6)) (r 2) (r 27) p buf)
@@ -125,7 +128,7 @@ theorem oneByte_returns_enabled (r : Nat → Word) (m : Memory) (p buf ra : Word
   have codeSecond := codeFirst.afterStore 8 (args 6) (textSafe.2.2.storeField 8 8 (by decide))
   have codeFilled : Text.Mapped entry image (barrierMemory r next p buf) :=
     codeSecond.afterStore 8 _ (textSafe.2.2.storeField 16 8 (by decide))
-  obtain ⟨⟨pc, regsA, mem⟩, beginSteps, same, choice⟩ := oneByte_barrier_choice r m mapped code flag
+  obtain ⟨⟨pc, regsA, mem⟩, beginSteps, same, choice⟩ := choose r m mapped code flag
   rw [ite_eq_right enabled] at choice
   obtain ⟨pcEq, argsEq⟩ := choice
   change pc = WriteBarrier.Trampoline.entry at pcEq
@@ -133,14 +136,14 @@ theorem oneByte_returns_enabled (r : Nat → Word) (m : Memory) (p buf ra : Word
   change mem = next at same
   subst pc regsA mem
   obtain ⟨before, ⟨pc, regsB, mem⟩, uptoRet, _, runtimeRet, pcEq, memEq, regsEq⟩ :=
-    WriteBarrier.returns_from_trampoline args next p buf heap
+    reserve args next p buf heap
       (show (entry + 166) &&& ~~~1 = entry + 166 from by decide)
   change pc = entry + 166 at pcEq
   change mem = bumped at memEq
   change regsB = regs at regsEq
   subst pc regsB mem
   obtain ⟨⟨pc, regsC, mem⟩, logging, pcEq, regsEq, memEq⟩ :=
-    oneByte_fills_barrier regs bumped codeBump textSafe.2.2
+    logPointers regs bumped codeBump textSafe.2.2
   change pc = entry + 178 at pcEq
   change regsC = regs at regsEq
   change mem = barrierMemory r next p buf at memEq
@@ -148,10 +151,20 @@ theorem oneByte_returns_enabled (r : Nat → Word) (m : Memory) (p buf ra : Word
   have savedNext : readLE next (r 2) 8 = ra :=
     ((stack.storeField 28 4 (by decide)).read_store _ _).trans savedRA
   obtain ⟨beforeRet, t, exitSteps, ret, retire, post⟩ :=
-    oneByte_epilogue regs (barrierMemory r next p buf) codeFilled code stack ra
+    publish regs (barrierMemory r next p buf) codeFilled code stack ra
       ((stackSafe.read next).trans savedNext) aligned
   exact ⟨beforeRet, t, (((beginSteps.trans uptoRet).tail runtimeRet).trans logging).trans exitSteps,
     ret, retire, post⟩
+
+/-- With an enabled barrier and a represented non-flushing buffer, the linked
+one-byte branch calls the Go runtime, fills the reservation and returns true
+to the saved aligned PC with the exact memory and register effects. -/
+theorem oneByte_returns_enabled : type_of% (oneByte_returns_enabled_of_paths
+    oneByte_barrier_choice WriteBarrier.returns_from_trampoline
+    oneByte_fills_barrier oneByte_epilogue) :=
+  oneByte_returns_enabled_of_paths
+    oneByte_barrier_choice WriteBarrier.returns_from_trampoline
+    oneByte_fills_barrier oneByte_epilogue
 
 /-- The register file at the width branch, including the record, byte index and
 slice values loaded by the lookup. All other registers retain their supplied values. -/
@@ -169,10 +182,11 @@ private theorem widthRegs_eq {r : Nat → Word} {m : Memory} {data : Word} {pos 
   unfold widthRegs
   split_ifs with a b c d e f g <;> first | subst i; assumption | exact keep i a b c d e f g
 
-/-- A live one-byte call with an enabled, non-flushing write barrier returns the
-Lean reader's token. Its signed cursor and ordinal advance once, the opcode and
-nil slice are published, and the complete frame includes the runtime reservation. -/
-theorem returns_one_of_barrier_room (r : Nat → Word) (m : Memory) (data p buf : Word)
+/-- The lookup and non-flushing barrier paths give the complete one-byte return. -/
+theorem returns_one_of_barrier_room_of_paths
+    (selectWidth : type_of% entry_selects_width)
+    (finish : type_of% oneByte_returns_enabled)
+    (r : Nat → Word) (m : Memory) (data p buf : Word)
     (bytes : List UInt8) (pos : Nat) (inRange : pos < bytes.length) (fit : bytes.length < 2 ^ 64)
     (mapped : Text.Mapped entry image m) (view : ScriptView m (r 10) data bytes pos)
     (stack : (readLE m (r 27 + 16) 8).toNat < (r 2 + (-40)).toNat)
@@ -210,7 +224,7 @@ theorem returns_one_of_barrier_room (r : Nat → Word) (m : Memory) (data p buf 
     Script.Token.read op (bytes.drop (pos + 1)) = some (⟨op, []⟩, bytes.drop (pos + 1)) := by
   refine ⟨?_, OpcodeTable.read_of_width_one _ _ one⟩
   obtain ⟨⟨pc, regs, mem⟩, firstSteps, branch, ordRead⟩ :=
-    entry_selects_width r m data bytes pos inRange fit mapped view stack live object code backing
+    selectWidth r m data bytes pos inRange fit mapped view stack live object code backing
       slot slotSafe table records
   have regsEq := widthRegs_eq branch
   obtain ⟨hpc, hm, _⟩ := branch
@@ -229,7 +243,7 @@ theorem returns_one_of_barrier_room (r : Nat → Word) (m : Memory) (data p buf 
   have retAddr : readLE ord (frame (r 2)) 8 = r 1 :=
     ((object.flip.storeField 32 4 (by decide)).read_store _ _).trans (readLE_store64 _ _ _)
   obtain ⟨before, t, run, ret, retired, pc, mem, regs⟩ :=
-    oneByte_returns_enabled cur ord p buf (r 1) codeOrd textSafe flagObject
+    finish cur ord p buf (r 1) codeOrd textSafe flagObject
       (fun h => enabled (flagOrd.symm.trans h)) heap runtimeCode object.flip runtimeStack
       retAddr aligned
   change t.mem = publishOne (barrierMemory cur next p buf) (r 10)
@@ -298,5 +312,13 @@ theorem returns_one_of_barrier_room (r : Nat → Word) (m : Memory) (data p buf 
         (congrArg BitVec.toNat unchanged).trans (BitVec.toNat_setWidth_of_le (by decide : 8 ≤ 64))
   · rw [mem]
     exact metadata (r := cur) next p buf (r 10) _ heap logMeta tokMeta
+
+/-- A live one-byte call with an enabled, non-flushing write barrier returns the
+Lean reader's token. Its signed cursor and ordinal advance once, the opcode and
+nil slice are published, and the complete frame includes the runtime reservation. -/
+theorem returns_one_of_barrier_room : type_of% (returns_one_of_barrier_room_of_paths
+    entry_selects_width oneByte_returns_enabled) :=
+  returns_one_of_barrier_room_of_paths
+    entry_selects_width oneByte_returns_enabled
 
 end BtcLean.Impl.Btcd.RiscV.Tokenizer

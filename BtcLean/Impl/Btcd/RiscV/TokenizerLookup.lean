@@ -125,9 +125,11 @@ private theorem beforeOrdinal (tok : Word) : DisjointRead (tok + 32) 4 tok 32 :=
   change 4 ≤ 2 ^ 64 - (32 - j)
   omega
 
-/-- A represented live call reaches its opcode's width branch from the function
-entry. The frame spill and incremented ordinal are its only memory effects. -/
-theorem entry_selects_width (r : Nat → Word) (m : Memory) (data : Word)
+/-- The ordinal update and table lookup compose to select the width from entry. -/
+theorem entry_selects_width_of_paths
+    (advance : type_of% advances_ordinal_before_lookup)
+    (selectWidth : type_of% lookup_selects_width)
+    (r : Nat → Word) (m : Memory) (data : Word)
     (bytes : List UInt8) (pos : Nat) (inRange : pos < bytes.length) (fit : bytes.length < 2 ^ 64)
     (mapped : Text.Mapped entry image m) (view : ScriptView m (r 10) data bytes pos)
     (stack : (readLE m (r 27 + 16) 8).toNat < (r 2 + (-40)).toNat)
@@ -140,7 +142,7 @@ theorem entry_selects_width (r : Nat → Word) (m : Memory) (data : Word)
       AtWidthBranch (put r 2 (frame (r 2))) (ordinalMemory r m) data pos bytes.length bytes[pos] s ∧
       (readLE s.mem (r 10 + 32) 4).truncate 32 = (readLE m (r 10 + 32) 4).truncate 32 + 1) := by
   obtain ⟨⟨pc, regs, mem⟩, firstSteps, rfl, rfl, ordinal, sp, kept⟩ :=
-    advances_ordinal_before_lookup r m mapped stack code.1 object live
+    advance r m mapped stack code.1 object live
   have tok : regs 10 = r 10 := kept 10 (by decide) (by decide) (by decide) (by decide)
   have prefixField (off n : Nat) (fits : off + n ≤ 32) :
       OutsideStores r (r 10 + BitVec.ofNat 64 off) n :=
@@ -159,7 +161,7 @@ theorem entry_selects_width (r : Nat → Word) (m : Memory) (data : Word)
       exact (ite_eq_right (Nat.not_lt.mpr (backing.2 i hi))).trans
         ((ite_eq_right (Nat.not_lt.mpr (backing.1 i hi))).trans (view.contents i hi))
   obtain ⟨s, tail, pc, same, h5, h6, h7, h8, h9, h12, h13, rest⟩ :=
-    lookup_selects_width regs (ordinalMemory r m) data bytes pos inRange fit
+    selectWidth regs (ordinalMemory r m) data bytes pos inRange fit
       ((mapped.afterStore 8 (r 1) code.1).afterStore 4 _ code.2) afterView
       ((readOrdinal slotSafe m).trans slot)
       (fun op => (readOrdinal (records op) m).trans (table op))
@@ -172,5 +174,12 @@ theorem entry_selects_width (r : Nat → Word) (m : Memory) (data : Word)
     · simpa [put_apply, h] using kept i h h5 h6 h7
   · rw [same]
     exact ordinal
+
+/-- A represented live call reaches its opcode's width branch from the function
+entry. The frame spill and incremented ordinal are its only memory effects. -/
+theorem entry_selects_width : type_of% (entry_selects_width_of_paths
+    advances_ordinal_before_lookup lookup_selects_width) :=
+  entry_selects_width_of_paths
+    advances_ordinal_before_lookup lookup_selects_width
 
 end BtcLean.Impl.Btcd.RiscV.Tokenizer
