@@ -93,3 +93,29 @@ every instruction length and jump target. Here Lean computes both from
 the pinned bytes. A second proof connects the x86-64 btcd return value
 to the same Lean rule used on RV64. The model assumes successful accesses
 and CET disabled. The permission proof for these calls remains open.
+
+## ScriptHasOpSuccess on both fork builds
+
+The scanner asks Next for one token at a time. A failed read stops the
+scan. On success it looks up the opcode and either returns immediately
+or continues with the bytes after the entire token.
+
+Checked claims:
+
+* [Scan.induction_on_tokens](Scan.lean) derives the result for arbitrary
+  scripts by induction on the length of the unread suffix. This skips
+  pushed data and stops at a malformed push.
+* [mapped_store](Frame.lean) preserves the mapped code across writes to
+  a disjoint stack frame.
+* [RV64](RV64/Scan.lean) and [x86-64](X86/Scan.lean) each prove
+  `loop_of_next` from a contract on the linked callee. Each call must
+  return to the correct address, preserve the caller's saved words and
+  tables and report the result of reading exactly one token.
+* [RV64](RV64/ScanEntry.lean) and [x86-64](X86/ScanEntry.lean) each prove
+  `returns_of_next` from entry with sufficient stack. Given that the
+  initialized tokenizer represents the input and Next meets its contract,
+  the scanner returns 1 iff `OpSuccessScan.scan` returns `.found`.
+
+Why it matters: The loop proof checks both early exits and the back edge
+in the linked bytes. To apply it to a real caller, we still have to prove
+the initial memory relation and the Next contract on both machines.

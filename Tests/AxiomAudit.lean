@@ -647,6 +647,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Tokenizer.returns_one_of_barrier_room
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.live_rv64
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.live_amd64
+#assert_axioms BtcLean.Impl.ISA.mapped_store
+#assert_axioms BtcLean.Impl.ISA.Scan.induction_on_tokens
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.loop_of_next
+#assert_axioms BtcLean.Impl.ISA.X86.Scan.loop_of_next
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.returns_of_next
+#assert_axioms BtcLean.Impl.ISA.X86.Scan.returns_of_next
 #assert_axioms BtcLean.Impl.ISA.X86.decodeAt_first
 #assert_axioms BtcLean.Impl.ISA.X86.firstDecode_stable
 #assert_axioms BtcLean.Impl.ISA.X86.firstDecode_congr

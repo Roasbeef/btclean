@@ -233,6 +233,21 @@ calls Next at `0x79fe40`. The other target is the stack-growth stub at
 store and a branch into the middle of a spill. A whole-symbol boundary
 check alone says nothing about which calls a particular script reaches.
 
+### OP_SUCCESS scanner
+
+Run `lake build BtcLean.Impl.ISA.RV64.ScanEntry BtcLean.Impl.ISA.X86.ScanEntry`
+to replay both [conditional proofs](../../BtcLean/Impl/ISA/README.md#scripthasopsuccess-on-both-fork-builds).
+Each proof starts at the symbol entry with sufficient stack, executes the
+stores that initialize the tokenizer and checks the loop and epilogue.
+On x86-64 the last two 16-byte stores overlap by eight bytes. The proof
+tracks both writes and carries the ABI zero value of XMM15 across calls.
+
+The caller must show that the initialized heap represents the script
+and that the linked Next returns a token or stops as specified for
+every suffix. The induction uses `Token.read_progress` each time the
+scanner continues. A successful read advances past the payload, so an
+OP_SUCCESS byte inside pushed data cannot end the scan.
+
 ### One-byte tokenizer
 
 The [release proof](../../BtcLean/Impl/ISA/RV64/Tokenizer.lean) uses 30

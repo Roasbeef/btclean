@@ -297,6 +297,7 @@ statement of what stands.
   and btcd’s Linux RV64 and x86-64 instructions for transaction finality,
   plus RV64 Script tokenization through one-byte returns and an executed code separator,
   agree with their Lean rules on their stated domains.
+  Both btcd OP_SUCCESS scanner proofs still depend on the tokenizer contract.
   The Go source of a btcd fork is checked separately (see
   [What this fork is](#what-this-fork-is)), in
   [`Verification/Btcd/`](Verification/Btcd/README.md): one proof kernel checks
