@@ -1,4 +1,4 @@
-// Command isa binds the finality images and Script symbol inventory to four pinned ELFs.
+// Command isa binds the Lean images and Script symbol inventory to four pinned ELFs.
 package main
 
 import (
@@ -146,7 +146,73 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 	return raw[start : start+s.Size], nil
 }
 
-func (t target) bind(root string, inventory, images, segments *bytes.Buffer) {
+// emitBytes writes the linked bytes in address order.
+func emitBytes(dst *bytes.Buffer, name string, body []byte) {
+	fmt.Fprintf(dst, "def %s : Array (BitVec 8) := #[", name)
+	for j, b := range body {
+		if j != 0 {
+			dst.WriteString(",")
+		}
+		if j%12 == 0 {
+			dst.WriteString("\n   ")
+		}
+		fmt.Fprintf(dst, " 0x%02x", b)
+	}
+	dst.WriteString("]\n")
+}
+
+// emitRecords packs all bytes of each record into a little-endian integer.
+// Lean extracts the opcode and signed width from the 256-bit words.
+func emitRecords(dst *bytes.Buffer, name string, body []byte) {
+	fmt.Fprintf(dst, "def %s : Array (BitVec 256) := #[", name)
+	for i := 0; i < len(body); i += 32 {
+		if i != 0 {
+			dst.WriteString(",")
+		}
+		dst.WriteString("\n    0x")
+		for j := 31; j >= 0; j-- {
+			fmt.Fprintf(dst, "%02x", body[i+j])
+		}
+	}
+	dst.WriteString("]\n")
+}
+
+// tokenizerImage keeps a zero-filled pointer slot distinct from the tables
+// initialized in the file. The pointer is installed by txscript.init.
+func (t target) tokenizerImage(dst *bytes.Buffer, s elf.Symbol, body []byte) {
+	var suffix string
+	switch s.Name {
+	case script + "opcodeArrayRef":
+		fmt.Fprintf(dst, "\n/-- Address of the %s opcode table pointer after initialization. -/\n", t.name)
+		fmt.Fprintf(dst, "def %sSlot : BitVec 64 := %#x\n", t.name, s.Value)
+		return
+	case script + "opcodeArray":
+		suffix = "Opcodes"
+	case script + "successOpcodes":
+		suffix = "Success"
+	case script + "(*ScriptTokenizer).Next":
+		suffix = "Next"
+	case script + "ScriptHasOpSuccess":
+		suffix = "Scan"
+	default:
+		return
+	}
+	name := t.name + suffix
+	fmt.Fprintf(dst, "\n/-- Linked address of %s. -/\n", s.Name)
+	fmt.Fprintf(dst, "def %sBase : BitVec 64 := %#x\n", name, s.Value)
+	if suffix == "Opcodes" {
+		if len(body) != 256*32 {
+			log.Fatalf("%s: expected 256 opcode records of 32 bytes", t.name)
+		}
+		dst.WriteString("\n/-- Each word contains a complete record, low byte first in memory. -/\n")
+		emitRecords(dst, name, body)
+		return
+	}
+	fmt.Fprintf(dst, "\n/-- File-backed bytes of %s in increasing address order. -/\n", s.Name)
+	emitBytes(dst, name, body)
+}
+
+func (t target) bind(root string, inventory, images, segments, tokenizer *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -184,17 +250,9 @@ func (t target) bind(root string, inventory, images, segments *bytes.Buffer) {
 			fmt.Fprintf(images, "\n/-- Linked virtual address of the %s finality helper before load bias. -/\n", t.name)
 			fmt.Fprintf(images, "def %sEntry : BitVec 64 := %#x\n", t.name, s.Value)
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
-			fmt.Fprintf(images, "def %s : Array (BitVec 8) := #[", t.name)
-			for j, b := range body {
-				if j != 0 {
-					images.WriteString(",")
-				}
-				if j%12 == 0 {
-					images.WriteString("\n   ")
-				}
-				fmt.Fprintf(images, " 0x%02x", b)
-			}
-			images.WriteString("]\n")
+			emitBytes(images, t.name, body)
+		} else {
+			t.tokenizerImage(tokenizer, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -207,7 +265,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments bytes.Buffer
+	var inventory, images, segments, tokenizer bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -219,14 +277,25 @@ func main() {
 
 namespace BtcLean.Impl.ISA.FinalityImages
 `)
+	tokenizer.WriteString(`/-!
+  # Tokenizer and OP_SUCCESS images in the two linked btcd binaries
+
+  Verification/ISA copies each symbol from its load segment. The separate
+  pointer slot has no file-backed contents.
+-/
+
+namespace BtcLean.Impl.ISA.TokenizerImages
+`)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
+	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
 	for path, data := range map[string][]byte{
 		"symbols.tsv":  inventory.Bytes(),
 		"segments.tsv": segments.Bytes(),
-		"../../BtcLean/Impl/ISA/FinalityImages.lean": images.Bytes(),
+		"../../BtcLean/Impl/ISA/FinalityImages.lean":  images.Bytes(),
+		"../../BtcLean/Impl/ISA/TokenizerImages.lean": tokenizer.Bytes(),
 	} {
 		if *write {
 			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {

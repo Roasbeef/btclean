@@ -8,6 +8,23 @@ import (
 	"testing"
 )
 
+func TestEmitRecords(t *testing.T) {
+	var raw [64]byte
+	for i := range raw {
+		raw[i] = byte(i)
+	}
+	var out bytes.Buffer
+	emitRecords(&out, "records", raw[:])
+
+	const want = `def records : Array (BitVec 256) := #[
+    0x1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100,
+    0x3f3e3d3c3b3a393837363534333231302f2e2d2c2b2a29282726252423222120]
+`
+	if out.String() != want {
+		t.Fatalf("record order or little-endian packing changed: %q", out.String())
+	}
+}
+
 func TestExtract(t *testing.T) {
 	p := &elf.Prog{ProgHeader: elf.ProgHeader{
 		Type: elf.PT_LOAD, Flags: elf.PF_R | elf.PF_X,
