@@ -30,6 +30,23 @@ def decodeAt (code : Array (BitVec 8)) (off : Nat) : Option (Instruction × Nat)
     else (decode16 low).map (·, 2)
   else none
 
+/-- A successful decode uses exactly two or four bytes and fits within the symbol. -/
+theorem decodeAt_bounds {code : Array (BitVec 8)} {off n : Nat} {op : Instruction}
+    (dec : decodeAt code off = some (op, n)) : (n = 2 ∨ n = 4) ∧ off + n ≤ code.size := by
+  unfold decodeAt at dec
+  split at dec
+  · dsimp only at dec
+    split at dec
+    · split at dec
+      · simp only [Option.map_eq_some_iff, Prod.mk.injEq] at dec
+        obtain ⟨_, _, _, rfl⟩ := dec
+        exact ⟨.inr rfl, by assumption⟩
+      · contradiction
+    · simp only [Option.map_eq_some_iff, Prod.mk.injEq] at dec
+      obtain ⟨_, _, _, rfl⟩ := dec
+      exact ⟨.inl rfl, by assumption⟩
+  · contradiction
+
 /-- An in-bounds read gives the same word at every load address. -/
 theorem read_image {base : Word} {code : Array (BitVec 8)} {m : Memory}
     (mapped : Text.Mapped base code m) (fits : code.size ≤ 2 ^ 64)
@@ -45,18 +62,28 @@ theorem read_image {base : Word} {code : Array (BitVec 8)} {m : Memory}
       mapped (off + n) i]
     simp [Text.text, BitVec.toNat_ofNat, Nat.mod_eq_of_lt small, i]
 
-/-- Loading the symbol at any base and fetching at a successfully decoded
-offset executes exactly that instruction with the width returned by the decoder. -/
-theorem step_of_decodeAt {base : Word} {code : Array (BitVec 8)} {m : Memory}
+/-- Fetch an instruction from memory, respecting the two low width bits. -/
+def fetch (s : State) : Option (Instruction × Nat) :=
+  let h := (readLE s.mem s.pc 2).toNat
+  if h % 4 = 3 then (decode32 (readLE s.mem s.pc 4).toNat).map (·, 4)
+  else (decode16 h).map (·, 2)
+
+/-- Executing the instruction fetched from memory gives exactly the original step. -/
+theorem step_eq_fetch (s : State) :
+    step s = (fetch s).map (fun pair => execute pair.1 pair.2 s) := by
+  simp only [step, fetch]
+  split <;> simp [Function.comp_def]
+
+/-- Fetching from a mapped symbol recovers the decoded operation and width. -/
+theorem fetch_of_decodeAt {base : Word} {code : Array (BitVec 8)} {m : Memory}
     {off n : Nat} {op : Instruction} (mapped : Text.Mapped base code m)
     (fits : code.size ≤ 2 ^ 64) (decoded : decodeAt code off = some (op, n))
     (r : Nat → Word) :
-    step ⟨base + BitVec.ofNat 64 off, r, m⟩ =
-      some (execute op n ⟨base + BitVec.ofNat 64 off, r, m⟩) := by
+    fetch ⟨base + BitVec.ofNat 64 off, r, m⟩ = some (op, n) := by
   unfold decodeAt at decoded
   split at decoded
   · rename_i bound
-    simp only [step, read_image mapped fits off 2 bound]
+    simp only [fetch, read_image mapped fits off 2 bound]
     unfold imageWord at decoded
     dsimp only at decoded
     split at decoded
@@ -76,5 +103,16 @@ theorem step_of_decodeAt {base : Word} {code : Array (BitVec 8)} {m : Memory}
       rw [h]
       rfl
   · contradiction
+
+/-- Loading the symbol at any base and fetching at a successfully decoded
+offset executes exactly that instruction with the width returned by the decoder. -/
+theorem step_of_decodeAt {base : Word} {code : Array (BitVec 8)} {m : Memory}
+    {off n : Nat} {op : Instruction} (mapped : Text.Mapped base code m)
+    (fits : code.size ≤ 2 ^ 64) (decoded : decodeAt code off = some (op, n))
+    (r : Nat → Word) :
+    step ⟨base + BitVec.ofNat 64 off, r, m⟩ =
+      some (execute op n ⟨base + BitVec.ofNat 64 off, r, m⟩) := by
+  rw [step_eq_fetch, fetch_of_decodeAt mapped fits decoded]
+  rfl
 
 end BtcLean.Impl.ISA.RV64

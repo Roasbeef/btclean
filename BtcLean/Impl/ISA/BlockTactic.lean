@@ -1,0 +1,60 @@
+import BtcLean.Impl.Btcd.RiscV.Text
+import Lean.Elab.Tactic
+
+/-!
+  # Computing candidate blocks
+
+  Each ISA supplies the decoder, state constructor and soundness theorem.
+  The tactic quotes the computed block and offers reflexivity as its
+  certificate. A faulty evaluator or quotation cannot justify a different
+  instruction sequence to the kernel.
+-/
+
+namespace BtcLean.Impl.ISA
+
+open Lean Meta Elab Tactic
+
+private def offsetOf (pc base : Expr) : MetaM Nat := do
+  if ← isDefEq pc base then return 0
+  let some delta := pc.getAppArgs.back? | throwError "expected a base-relative PC"
+  unless ← isDefEq (← mkAppM ``HAdd.hAdd #[base, delta]) pc do
+    throwError "expected an offset from {base}, got {pc}"
+  let value ← whnf (← mkAppM ``BitVec.toNat #[delta])
+  let some off ← getNatValue? value | throwError "unresolved PC offset {delta}"
+  return off
+
+/-- Find the goal's symbol offset, compute a block and apply its ISA-specific
+soundness theorem with a kernel-checked decode equality. -/
+def applyBlock {α : Type} [ToExpr α] (mapping : TSyntax `ident) (cuts : List Nat)
+    (targetName stateName ruleName : Name)
+    (decode : Array (BitVec 8) → List Nat → Nat → Nat → Option α) : TacticM Unit := do
+  let mapped ← Term.elabTerm mapping none
+  let ty := (← instantiateMVars (← inferType mapped)).consumeMData
+  unless ty.isAppOfArity ``BtcLean.Impl.Btcd.RiscV.Text.Mapped 3 do
+    throwError "expected a Text.Mapped hypothesis, got {ty}"
+  let base := ty.getAppArgs[0]!
+  let code := ty.getAppArgs[1]!
+  let goal ← getMainGoal
+  let target := (← instantiateMVars (← goal.getType)).consumeMData
+  unless target.isAppOfArity targetName 2 do
+    throwError "expected a finite return goal, got {target}"
+  let st ← whnf target.getAppArgs[0]!
+  unless st.isAppOf stateName do
+    throwError "expected an explicit machine state"
+  let pc := st.getAppArgs[0]!
+  let off ← offsetOf pc base
+  let bytes ← unsafe evalExpr (Array (BitVec 8)) (← inferType code) code
+  let fuel := bytes.size
+  let some block := decode bytes cuts off fuel
+    | throwError "no complete block at offset {off}"
+  -- Spell the decoded immediates as numerals so the caller's field lemmas match them.
+  let term ← Meta.transform (toExpr block) (pre := fun e => do
+    if e.isAppOfArity ``BitVec.ofNat 2 then
+      if let some n ← getNatValue? e.appArg! then
+        return .done (← mkNumeral (← inferType e) n)
+    return .continue)
+  let cert ← mkEqRefl (← mkAppM ``Option.some #[term])
+  let rule ← mkAppM ruleName #[mapped, toExpr cuts, toExpr off, toExpr fuel, term, cert]
+  replaceMainGoal (← goal.apply rule)
+
+end BtcLean.Impl.ISA
