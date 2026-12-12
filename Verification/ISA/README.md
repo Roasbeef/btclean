@@ -1,0 +1,189 @@
+# Linked Script proofs
+
+We want to prove that the two btcd binaries and the two Core binaries return
+`BtcLean.Script.scriptCheck flags coins i tx` on the same input. The table below
+names the four artifacts. So far the block proof covers transaction finality on
+btcd RV64. That result also applies to the release layout. The Script agreement
+theorem remains open.
+
+## Reproduce the inputs
+
+Run these commands at the repository root. `btcd` is a local checkout of
+[Roasbeef/btcd](https://github.com/Roasbeef/btcd) containing the pinned commit.
+The cache needs about 2 GB for Core archives and extracted files alone.
+
+```sh
+export GOWORK=off GOTOOLCHAIN=go1.26.11
+cache="$PWD/.lake/isa"
+btcd=/path/to/btcd
+go -C Verification/Btcd/RiscV run ./replay
+go -C Verification/Btcd/RiscV run ./negative "$PWD/.lake/btcd-riscv64/btcd"
+bash Verification/ISA/prepare.sh "$btcd" "$cache"
+go -C Verification/ISA test ./...
+go -C Verification/ISA vet ./...
+go -C Verification/ISA run . "$cache"
+lake build Tests.AxiomAudit
+```
+
+The starting point is btclean `57cb0a04efc5fef8009c9475c7d014dc83367f96`.
+The release replay rebuilds btcd v0.26.0 on Linux/riscv64 with Go 1.26.11.
+Its ELF SHA-256 is
+`58bdb794f95c2457032324fda5c4a92ee9740222de6a2e687c39bdb4d0c4eaa5`.
+All ten original negative controls must still pass. The tactic spelling in the
+negative harness tracks the proof source, including Lean's renamed `ite` lemmas.
+
+| Client | Target | SHA-256 of executable | Finality address | Bytes |
+| --- | --- | --- | --- | ---: |
+| btcd | RV64 | `5f08d32a3528a30e10b483182bd11d31a923b8e355bdc146d1373aedfd0c575e` | `0x2f3a20` | 162 |
+| btcd | x86-64 | `f38feea639256b2bed6c406afcf9d8593f1248345422daac2d7e7a78cd20bb69` | `0x7c1640` | 130 |
+| Core | RV64 | `29c882cb550c35c8a4844450e09f6d39a4c05a7644c40946bac517ad4b26d464` | `0x32e7e6` | 114 |
+| Core | x86-64 | `5d71700bdb7287a9f1cf524c5841be70f76d184648dc19d9c19cf3f2d71130d5` | `0x46d9d0` | 124 |
+
+[prepare.sh](prepare.sh) archives
+[btcd 4024e569](https://github.com/Roasbeef/btcd/tree/4024e5693afc1284a35e3e4107b7e490ab2a666c)
+directly from Git. Both Linux builds use Go 1.26.11, no cgo, `-mod=readonly`,
+`-trimpath` and `-buildvcs=false`. The ISA levels are `rva20u64` and `v1`.
+The module replacements matter. In particular `txscript/v2` resolves to
+`./txscript`, and the fork pins secp256k1 at `0331d2c0bbe5`. Check the
+result with `go version -m "$cache/btcd-riscv64"` and the same command on
+`btcd-amd64`.
+
+Core is [v28.0](https://github.com/bitcoin/bitcoin/tree/110183746150428e6385880c79f8c5733b1361ba).
+We used the published [Linux releases](https://bitcoincore.org/bin/bitcoin-core-28.0/)
+and debug archives. [core.SHA256SUMS](core.SHA256SUMS) agrees with the Guix
+build manifests from [achow101](https://github.com/bitcoin-core/guix.sigs/blob/main/28.0/achow101/noncodesigned.SHA256SUMS),
+[fanquake](https://github.com/bitcoin-core/guix.sigs/blob/main/28.0/fanquake/noncodesigned.SHA256SUMS)
+and [guggero](https://github.com/bitcoin-core/guix.sigs/blob/main/28.0/guggero/noncodesigned.SHA256SUMS).
+A local Guix rebuild remains unverified. To reproduce it on a configured Linux
+host, run the [v28.0 build](https://github.com/bitcoin/bitcoin/blob/v28.0/contrib/guix/README.md)
+at the pinned revision with
+`HOSTS='riscv64-linux-gnu x86_64-linux-gnu' ./contrib/guix/guix-build` and
+compare the resulting archives with those checksums.
+
+[segments.tsv](segments.tsv) records every PT_LOAD file range, permission
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 38
+code and data ranges, including the x86-64 cold sections of Core's two
+interpreters. To regenerate both files and the Lean byte arrays after checking
+the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
+compares files and never rewrites them.
+
+The checker trusts the Go ELF parser and hashing code. It checks the debug
+file's own hash and Core's debug link and CRC. Only the executable supplies
+instruction bytes. Each symbol must lie in one load segment with the right
+permissions. The section and segment must yield the same file offset.
+Lean checks the resulting arrays. The ELF-to-array binding is an external
+replay step. No compiler correctness assumption connects two different builds.
+
+## Entry layouts
+
+These offsets and registers describe the pinned executables. We inspected
+DWARF formal parameter locations at entry and the linked loads and stores.
+For example, use `llvm-dwarfdump --show-children --name=VerifyScript` on
+`"$cache/core28/x86_64/bitcoind.dbg"`. On the Go binaries the full name for
+the constructor is `github.com/btcsuite/btcd/txscript/v2.NewEngine`.
+Entry layouts guide the proof. For each entry we still need to show the
+representation covers the full input domain.
+
+| Call | RV64 | x86-64 |
+| --- | --- | --- |
+| btcd finality | x10 wrapper, x11 height, x12–x14 Go time, spill x14 at sp+40 | RAX wrapper, EBX height, RCX/RDI/RSI Go time, spill RSI at RSP+40 |
+| btcd Next or Execute | x10 receiver | RAX receiver |
+| btcd ScriptHasOpSuccess | x10–x12 script slice | RAX/RBX/RCX script slice |
+| btcd NewEngine | x10–x12 script slice, x13 tx, x14 index, x15 flags, x16/x17 caches, x8 amount, x9/x18 fetcher | RAX/RBX/RCX script slice, RDI tx, RSI index, R8 flags, R9/R10 caches, R11 amount, fetcher at entry RSP+8 and +16 |
+| Core IsFinalTx | a0 tx, a1 height, a2 time | RDI tx, ESI height, RDX time |
+| Core GetScriptOp | a0 iterator reference, a1 end, a2 opcode output, a3 optional data output | RDI, RSI, RDX, RCX in that order |
+| Core GetSigOpCount(bool) | a0 script, a1 accurate | RDI script, RSI accurate |
+| Core VerifyScript | a0–a5 scriptSig, scriptPubKey, witness, flags, checker, error output | RDI, RSI, RDX, RCX, R8, R9 in that order |
+
+* The Go wrapper points at the wire message at offset 0. The input slice
+  starts at +8, its length is at +16 and lock time at +56. Each eight-byte
+  slot points at a TxIn with its sequence at +88. The finality proof observes
+  the full Boolean word in x10. The tokenizer's 88 bytes contain the script
+  slice at +0, version +24, byte offset +28, opcode position +32, opcode
+  pointer +40, payload slice +48 and two error words at +72.
+* The fork uses 32-byte opcode records with a signed length at +24.
+  The release uses 40-byte records. The fork's success table is 256 bytes.
+  The loader zero-fills `opcodeArrayRef`. A live call needs the initialized
+  pointer and stable table contents. The file hash alone cannot prove either.
+* Core uses a contiguous input vector with begin and end at +0 and +8,
+  stride 104, sequence +72 and lock time at transaction offset +52.
+  The [prevector](https://github.com/bitcoin/bitcoin/blob/v28.0/src/prevector.h)
+  backing a CScript has its size word at +28. Up to 28 bytes live inline.
+  In the indirect case the first word is a pointer and the size encodes
+  the payload length plus 29.
+* btcd is fixed-address ET_EXEC. Core is ET_DYN. Add the loader bias to
+  its link addresses and account for relocations before using live data.
+  Core RV64 finality reads a guard through the GOT and returns via C.JR.
+  Core x86-64 reads the guard through FS at offset 40. Both need stable
+  guard values and stack ownership. The stack failure edge must be proved
+  unreachable on admissible calls.
+
+## Which framework to reuse
+
+[The binary proof issue](https://github.com/Roasbeef/btclean/issues/7) and
+[the framework comparison](https://github.com/Roasbeef/btclean/issues/55)
+motivate the same test. Can a proof start from the linked bytes and follow
+a complete loop without writing down one instruction at a time?
+
+Use the Sail model shipped with MachCSL to check RV64 and the local
+[block rule](../../BtcLean/Impl/ISA/RV64/Block.lean) to generate finite
+execution proofs. For x86-64 we need a byte decoder in Lean before reusing
+assembly-level reasoning. Neither x86 front end establishes byte boundaries.
+
+| Candidate | btcd finality | Core finality | Measured scope and limitation |
+| --- | ---: | ---: | --- |
+| [MachCSL](https://github.com/mit-pdos/xv6iris/tree/5cb9df992c45829f6210b3e4176962d7b7a4c408) | 50/50 | 41/41 | Kernel checks of its Sail decoder. The free monad exposes configuration reads and compressed expansion. We did not port the Iris proof stack. |
+| [Ship Your Interpreter](https://github.com/BasisResearch/ship-your-interpreter/tree/fb07094cff916318c34b07494a7d739f1e53989b) | 50/50 | 41/41 | Executed the Sail decoder. Kernel reduction on the concrete register map got stuck. The symbolic executor's four-byte pins and PC advance need changes for compressed code. |
+| [Kraken](https://github.com/AeneasVerif/kraken/tree/20c0659c277f62439d9f5f1573894038138bdf46) | 40/41 | 31/35 | Per-instruction AT&T elaboration rejected BTQ, ENDBR64, NOPL and both FS guard accesses. |
+| [x86lean](https://github.com/jyh/x86lean/tree/ed3a24fe13053bbaf331d5bd4932071a38a16654) | 40/41 | 34/35 | Translation rejected BTQ in btcd and ENDBR64 in Core. The front end gets instruction lengths from external disassembly. |
+
+Place clean checkouts at the linked revisions in `"$cache/candidates"` under
+the names below. Install the indicated Lean versions with elan. The first
+three commands build the measured components. The comparison requires Python 3
+and llvm-objdump. The x86 probe uses disassembly only to measure syntax
+coverage. Unsupported instructions count as failures.
+
+```sh
+d="$cache/candidates"
+(cd "$d/mach/model/Lean_RV64D" && lake +leanprover/lean4:v4.32.2 build LeanRV64D)
+(cd "$d/ship/riscv-lean/Lean_RV64D_executable" && lake +leanprover/lean4:v4.34.1 build LeanRV64DExecutable)
+(cd "$d/kraken" && lake +leanprover/lean4:nightly-2026-09-21 build att2intel)
+git -C "$d/x86lean" rev-parse HEAD
+python3 -B Verification/ISA/compare.py "$cache"
+bash Verification/ISA/sail.sh "$d/mach"
+```
+
+The three model or parser builds took 151, 99 and 16 seconds respectively
+with four Lean threads on the test host. Warm probes took 1.55 s for MachCSL,
+1.03 s for Ship and 1.04 s for Kraken, including Lean startup. x86lean spent
+under 1 ms translating each listing after disassembly. The probes do different
+work. These numbers describe replay cost on one host.
+
+[sail.sh](sail.sh) extracts a fresh archive of the pinned model. It qualifies
+Sail's `assert` under Lean 4.34 and gives a dependent choice an explicit Nat
+type. [SailCheck.lean](SailCheck.lean) checks both entire instruction streams
+against Sail in the kernel under the user-mode register configuration from
+MachCSL. A failed decode, unhandled effect or operand mismatch fails the proof.
+This checks the normalization of all 91 decodes, including 44 compressed
+instructions. Proving the corresponding execution and fault semantics is open.
+
+## Proof cost and remaining work
+
+With warm dependencies, `/usr/bin/time -p lake env lean` took 3.94 s on
+[Btcd/RiscV/Proof.lean](../../BtcLean/Impl/Btcd/RiscV/Proof.lean) and
+4.04 s on [ISA/RV64/Finality.lean](../../BtcLean/Impl/ISA/RV64/Finality.lean).
+Counting every line, including comments and whitespace, gives 303/50 = 6.06
+lines per instruction before and 240/50 = 4.80 after. The new file covers
+both layouts. It uses 17 block invocations. Fetch, Block and Tactic add
+250 reusable lines. FinalityDecode adds 44 lines of image checks. The generated
+images, Sail comparison and unchanged existing machine are separate from this
+comparison. The new proof imports the original contract and establishes it
+again from memory steps.
+
+The proof still uses the local successful-access model. The next obligations
+are checked access permissions and Sail effects, both one-byte returns, x86
+decoding and finality, the full token and success scans, and Core's helpers.
+For the final spend theorem each client must handle success and failure,
+including construction errors, with audited runtime and crypto contracts.
+No contract may supply a Script verdict. A cross-client agreement theorem
+needs four refinements for the same flags, ordered coins, index and transaction.

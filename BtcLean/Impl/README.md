@@ -72,3 +72,9 @@ representations. [Executable proof and replay](../../Verification/Btcd/RiscV/REA
 The same executable records the next byte offset and Tapscript opcode ordinal
 for an executed `OP_CODESEPARATOR`, as specified by the Lean execution rule.
 [Script handler proof and replay](../../Verification/Btcd/ScriptVM/README.md)
+
+## `BtcLean.Impl.ISA`
+
+The [RV64 block proof](ISA/README.md) checks finality at both btcd load
+addresses. The [four pinned binaries](../../Verification/ISA/README.md)
+give us separate targets for the Script and cross-client proofs.

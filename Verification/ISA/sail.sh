@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Build the pinned Sail model without touching the caller's xv6iris checkout.
+set -euo pipefail
+repo=${1:?Pass an xv6iris checkout containing the pinned lean branch commit.}
+rev=5cb9df992c45829f6210b3e4176962d7b7a4c408
+work=$(mktemp -d "${TMPDIR:-/tmp}/btclean-sail.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+git -C "$repo" archive "$rev" model/Lean_RV64D vendor/lean-sail model/LICENCE LICENSE |
+    tar -xf - -C "$work"
+
+# Lean 4.34 parses bare assert in do notation as a language construct. Qualify
+# the same Sail operation. Give the dependent choice bound its explicit Nat type.
+python3 - "$work" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+root = Path(sys.argv[1])
+lib = root / "vendor/lean-sail/Sail/ArchSemSequential.lean"
+s = lib.read_text()
+old = ".inr choice => if h : (0 : Nat) < choice then pure (⟨0, h⟩ : Fin choice)"
+new = ".inr choice => let n : Nat := choice; if h : (0 : Nat) < n then pure (⟨0, h⟩ : Fin n)"
+if s.count(old) != 1:
+    raise SystemExit("unexpected choice interpreter")
+lib.write_text(s.replace(old, new))
+
+count = 0
+for file in (root / "model/Lean_RV64D/LeanRV64D").glob("*.lean"):
+    text, n = re.subn(r"^([ \t]+(?:then )?)assert ", r"\1LeanRV64D.assert ",
+                      file.read_text(), flags=re.M)
+    if n:
+        file.write_text(text)
+        count += n
+if count != 609:
+    raise SystemExit(f"unexpected Sail assertion count {count}")
+PY
+
+cd "$(dirname "$0")/../.."
+toolchain=$(cat lean-toolchain)
+model="$work/model/Lean_RV64D"
+sail="$work/vendor/lean-sail"
+(cd "$model" && lake "+$toolchain" build LeanRV64D)
+lake build Tests.AxiomAudit
+LEAN_PATH="$model/.lake/build/lib/lean:$sail/.lake/build/lib/lean" \
+    lake env lean Verification/ISA/SailCheck.lean
+echo "Sail $rev matches the local decode of both RV64 finality functions."
