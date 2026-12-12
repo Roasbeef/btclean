@@ -84,6 +84,7 @@ Checked claims:
 * [Machine](X86/Machine.lean) and [Block](X86/Block.lean) prove in
   `step_of_decodeAt` and `finishes_block` that the block continuation
   gives a finite execution ending in a fetched one-byte RET.
+  `arrives_block` also lets us stop at a join and reuse the prefix.
 * [Finality](X86/Finality.lean) proves in `returns_isLockTimeSatisfied`
   that the fork's linked x86-64 helper returns the Lean verdict in RAX,
   pops the original caller address and writes only the spill at RSP+40.
@@ -93,6 +94,30 @@ every instruction length and jump target. Here Lean computes both from
 the pinned bytes. A second proof connects the x86-64 btcd return value
 to the same Lean rule used on RV64. The model assumes successful accesses
 and CET disabled. The permission proof for these calls remains open.
+
+## Next on both fork builds
+
+The linked tokenizer checks the error interface before it compares the
+signed 32-bit cursor and slice length. Only a live cursor increments
+the ordinal and reads the next script byte.
+
+Checked claims:
+
+* The [RV64](RV64/Next.lean) and [x86-64](X86/Next.lean) entry proofs
+  `returns_false_of_stopped` give a finite false return on a prior error
+  or exhaustion. The saved register is the only write. On a live call
+  `returns_of_lookup` and `advanced_ordinal` account for the increment.
+* [after_advance](Lookup.lean) preserves the represented script and
+  table reads across the stack spill and ordinal increment, given the
+  stated disjointness conditions.
+* [RV64](RV64/Lookup.lean) and [x86-64](X86/Lookup.lean) each prove
+  `lookup_selects_width` from the mapped bytes. The linked branch selects
+  the one-byte path exactly when the Lean width is one. On a represented
+  live cursor, `returns_of_width` reduces the whole call to a proof at
+  the selected branch.
+
+Why it matters: The same prefix serves all 256 opcodes, including
+malformed pushes. We still need the return proofs from the branches.
 
 ## ScriptHasOpSuccess on both fork builds
 

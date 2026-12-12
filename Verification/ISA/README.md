@@ -233,6 +233,16 @@ calls Next at `0x79fe40`. The other target is the stack-growth stub at
 store and a branch into the middle of a spill. A whole-symbol boundary
 check alone says nothing about which calls a particular script reaches.
 
+### Fork tokenizer
+
+Run `lake build BtcLean.Impl.ISA.RV64.Lookup BtcLean.Impl.ISA.X86.Lookup`
+to replay the [entry and lookup proofs](../../BtcLean/Impl/ISA/README.md#next-on-both-fork-builds).
+On sufficient stack, an existing error or exhausted cursor returns false.
+A live cursor reaches the one-byte or payload branch after the bounds
+check and record lookup. The proof uses the signed 32-bit cursor from
+the receiver and a represented script byte at that index. The caller
+supplies the initialized tables and disjoint read regions.
+
 ### OP_SUCCESS scanner
 
 Run `lake build BtcLean.Impl.ISA.RV64.ScanEntry BtcLean.Impl.ISA.X86.ScanEntry`

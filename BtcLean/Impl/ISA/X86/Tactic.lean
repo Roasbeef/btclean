@@ -10,13 +10,18 @@ import BtcLean.Impl.ISA.BlockTactic
 
 namespace BtcLean.Impl.ISA.X86
 
-open Lean Elab Tactic
+open Lean Meta Elab Tactic
 
 /-- Compute and check a block at the current RIP, optionally stopping at
 a listed join offset. -/
 elab "x86_block " mapping:ident joins:num* : tactic => withMainContext do
-  applyBlock mapping (joins.toList.map (·.getNat)) ``Finishes
-    ``BtcLean.Impl.ISA.X86.State.mk ``finishes_block decodeBlock
+  let goal := (← instantiateMVars (← (← getMainGoal).getType)).consumeMData
+  let cuts := joins.toList.map (·.getNat)
+  let ctor := ``BtcLean.Impl.ISA.X86.State.mk
+  if goal.isAppOf ``Arrives then
+    applyBlock mapping cuts ``Arrives ctor ``arrives_block decodeBlock
+  else
+    applyBlock mapping cuts ``Finishes ctor ``finishes_block decodeBlock
   evalTactic (← `(tactic|
     simp (config := { decide := true }) only [Block.pre, requireStep, execute, source, write,
       put_apply, resize, addressOf, Flags.test, Flags.below, Flags.zero, signedValue,

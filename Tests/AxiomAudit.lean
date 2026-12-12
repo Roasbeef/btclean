@@ -653,6 +653,18 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Scan.loop_of_next
 #assert_axioms BtcLean.Impl.ISA.RV64.Scan.returns_of_next
 #assert_axioms BtcLean.Impl.ISA.X86.Scan.returns_of_next
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_of_lookup
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_false_of_stopped
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.advanced_ordinal
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_of_lookup
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_false_of_stopped
+#assert_axioms BtcLean.Impl.ISA.X86.Next.advanced_ordinal
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.LiveTables.after
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.after_advance
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.lookup_selects_width
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_of_width
+#assert_axioms BtcLean.Impl.ISA.X86.Next.lookup_selects_width
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_of_width
 #assert_axioms BtcLean.Impl.ISA.X86.decodeAt_first
 #assert_axioms BtcLean.Impl.ISA.X86.firstDecode_stable
 #assert_axioms BtcLean.Impl.ISA.X86.firstDecode_congr
@@ -665,6 +677,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.next_boundaries
 #assert_axioms BtcLean.Impl.ISA.X86.step_of_decodeAt
 #assert_axioms BtcLean.Impl.ISA.X86.finishes_block
+#assert_axioms BtcLean.Impl.ISA.X86.arrives_block
 #assert_axioms BtcLean.Impl.ISA.X86.executesFinality
 #assert_axioms BtcLean.Impl.ISA.X86.returns_isLockTimeSatisfied
 #assert_axioms BtcLean.Impl.ISA.RV64.same_finality_bytes

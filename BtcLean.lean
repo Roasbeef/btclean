@@ -137,6 +137,7 @@ import BtcLean.Impl.ISA.FinalityImages
 import BtcLean.Impl.ISA.TokenizerImages
 import BtcLean.Impl.ISA.TokenizerTables
 import BtcLean.Impl.ISA.Frame
+import BtcLean.Impl.ISA.Lookup
 import BtcLean.Impl.ISA.Scan
 import BtcLean.Impl.ISA.BlockTactic
 import BtcLean.Impl.ISA.RV64.Fetch
@@ -151,6 +152,8 @@ import BtcLean.Impl.ISA.RV64.Finality
 import BtcLean.Impl.ISA.RV64.Tokenizer
 import BtcLean.Impl.ISA.RV64.Scan
 import BtcLean.Impl.ISA.RV64.ScanEntry
+import BtcLean.Impl.ISA.RV64.Next
+import BtcLean.Impl.ISA.RV64.Lookup
 import BtcLean.Impl.ISA.X86.Operand
 import BtcLean.Impl.ISA.X86.Instruction
 import BtcLean.Impl.ISA.X86.Decode
@@ -164,6 +167,8 @@ import BtcLean.Impl.ISA.X86.Tactic
 import BtcLean.Impl.ISA.X86.Finality
 import BtcLean.Impl.ISA.X86.Scan
 import BtcLean.Impl.ISA.X86.ScanEntry
+import BtcLean.Impl.ISA.X86.Next
+import BtcLean.Impl.ISA.X86.Lookup
 import BtcLean.Impl.Btcd.RiscV.CodeSeparator
 import BtcLean.Impl.Btcd.RiscV.TokenizerBarrier
 import BtcLean.Impl.Btcd.RiscV.BarrierFlush

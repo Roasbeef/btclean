@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.X86.Machine
 
   Checked claims:
   * A successful block decode with a proved continuation gives a finite
-    machine trace ending with a fetched RET.
+    machine trace ending with a fetched RET or at a chosen join point.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -19,6 +19,15 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 
 /-- A finite, possibly empty sequence of successful steps. -/
 abbrev Reaches := Relation.ReflTransGen (fun s t => step s = some t)
+
+/-- The machine can reach a state satisfying the continuation. -/
+def Arrives (s : State) (post : State → Prop) : Prop := ∃ t, Reaches s t ∧ post t
+
+/-- Prepending a checked step preserves reachability. -/
+theorem Arrives.head {s t : State} {post : State → Prop} (h : step s = some t)
+    (tail : Arrives t post) : Arrives s post := by
+  obtain ⟨last, path, ok⟩ := tail
+  exact ⟨last, path.head h, ok⟩
 
 /-- A finite trace ends by retiring RET from the actual stack. -/
 def Finishes (s : State) (post : State → Prop) : Prop :=
@@ -69,12 +78,12 @@ def requireStep (out : Option State) (k : State → Prop) : Prop :=
   | none => False
 
 /-- The symbolic continuation checks all interior PCs and memories and
-requires another finite trace unless it just retired a return. -/
-def Block.pre (post : State → Prop) (s : State) : Block → Prop
-  | .ret => requireStep (execute .ret 1 s) post
-  | .exit op n => requireStep (execute op n s) fun t => Finishes t post
+distinguishes ordinary exits from a retired return. -/
+def Block.pre (follow finish : State → Prop) (s : State) : Block → Prop
+  | .ret => requireStep (execute .ret 1 s) finish
+  | .exit op n => requireStep (execute op n s) follow
   | .next op n tail => requireStep (execute op n s) fun t =>
-    t.pc = s.pc + BitVec.ofNat 64 n ∧ t.mem = s.mem ∧ tail.pre post t
+    t.pc = s.pc + BitVec.ofNat 64 n ∧ t.mem = s.mem ∧ tail.pre follow finish t
 
 private theorem requireStep.out {res : Option State} {k : State → Prop}
     (h : requireStep res k) : ∃ t, res = some t ∧ k t := by
@@ -82,14 +91,16 @@ private theorem requireStep.out {res : Option State} {k : State → Prop}
   | none => contradiction
   | some t => exact ⟨t, rfl, h⟩
 
-/-- A proved block continuation yields a finite, memory-fetching machine execution
-through a one-byte return. -/
-theorem finishes_block {base : Word} {code : Array (BitVec 8)} {m : Memory}
+private theorem through_block {follow finish : State → Prop}
+    (advance : ∀ {s t}, step s = some t → follow t → follow s)
+    (retire : ∀ {s t : State}, firstDecode (parcels s.mem s.pc) 15 = some (.ret, 1) →
+      step s = some t → finish t → follow s)
+    {base : Word} {code : Array (BitVec 8)} {m : Memory}
     (mapped : Mapped base code m) (joins : List Nat) (off fuel : Nat) (b : Block)
     (decoded : decodeBlock code joins off fuel = some b)
-    {r : Nat → Word} {f : Flags} {fs : Word} {post : State → Prop}
-    (ok : b.pre post ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩) :
-    Finishes ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩ post := by
+    {r : Nat → Word} {f : Flags} {fs : Word}
+    (ok : b.pre follow finish ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩) :
+    follow ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩ := by
   induction fuel generalizing off b r f fs with
   | zero => contradiction
   | succ k ih =>
@@ -106,21 +117,42 @@ theorem finishes_block {base : Word} {code : Array (BitVec 8)} {m : Memory}
         cases Option.some.inj decoded
         rw [Block.pre] at ok
         obtain ⟨t, eq, done⟩ := requireStep.out ok
-        exact ⟨_, t, .refl, fetch_of_decodeAt mapped h, first.trans eq, done⟩
+        exact retire (fetch_of_decodeAt mapped h) (first.trans eq) done
       · split at decoded
         · cases Option.some.inj decoded
           rw [Block.pre] at ok
           obtain ⟨t, eq, done⟩ := requireStep.out ok
-          exact Finishes.head (first.trans eq) done
+          exact advance (first.trans eq) done
         · obtain ⟨tail, rest, eq⟩ := Option.map_eq_some_iff.mp decoded
           subst b
           rw [Block.pre] at ok
           obtain ⟨⟨pc, regs, flags, mem, fs'⟩, he, hp, hm, remaining⟩ := requireStep.out ok
-          apply Finishes.head (first.trans he)
+          apply advance (first.trans he)
           change pc = base + BitVec.ofNat 64 off + BitVec.ofNat 64 n at hp
           change mem = m at hm
           rw [BitVec.add_assoc, ← BitVec.ofNat_add] at hp
           subst pc mem
           exact ih _ _ rest remaining
+
+/-- A proved block continuation yields a finite, memory-fetching machine execution
+through a one-byte return. -/
+theorem finishes_block {base : Word} {code : Array (BitVec 8)} {m : Memory}
+    (mapped : Mapped base code m) (joins : List Nat) (off fuel : Nat) (b : Block)
+    (decoded : decodeBlock code joins off fuel = some b)
+    {r : Nat → Word} {f : Flags} {fs : Word} {post : State → Prop}
+    (ok : b.pre (fun s => Finishes s post) post ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩) :
+    Finishes ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩ post :=
+  through_block Finishes.head (fun h e ok => ⟨_, _, .refl, h, e, ok⟩)
+    mapped joins off fuel b decoded ok
+
+/-- A proof at an intermediate PC yields a finite trace to the requested state. -/
+theorem arrives_block {base : Word} {code : Array (BitVec 8)} {m : Memory}
+    (mapped : Mapped base code m) (joins : List Nat) (off fuel : Nat) (b : Block)
+    (decoded : decodeBlock code joins off fuel = some b)
+    {r : Nat → Word} {f : Flags} {fs : Word} {post : State → Prop}
+    (ok : b.pre (fun s => Arrives s post) (fun s => Arrives s post)
+      ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩) :
+    Arrives ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩ post :=
+  through_block Arrives.head (fun _ e => Arrives.head e) mapped joins off fuel b decoded ok
 
 end BtcLean.Impl.ISA.X86
