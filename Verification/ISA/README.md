@@ -2,9 +2,8 @@
 
 We want to prove that the two btcd binaries and the two Core binaries return
 `BtcLean.Script.scriptCheck flags coins i tx` on the same input. The table below
-names the four artifacts. So far the block proof covers transaction finality on
-btcd RV64. That result also applies to the release layout. The Script agreement
-theorem remains open.
+names the four artifacts. The block proofs cover transaction finality on both
+btcd targets and the original RV64 release. Script agreement remains open.
 
 ## Reproduce the inputs
 
@@ -23,6 +22,7 @@ go -C Verification/ISA test ./...
 go -C Verification/ISA vet ./...
 go -C Verification/ISA run . "$cache"
 lake build Tests.AxiomAudit
+python3 -B Verification/ISA/negative.py "$cache"
 ```
 
 The starting point is btclean `57cb0a04efc5fef8009c9475c7d014dc83367f96`.
@@ -129,6 +129,9 @@ Use the Sail model shipped with MachCSL to check RV64 and the local
 [block rule](../../BtcLean/Impl/ISA/RV64/Block.lean) to generate finite
 execution proofs. For x86-64 we need a byte decoder in Lean before reusing
 assembly-level reasoning. Neither x86 front end establishes byte boundaries.
+The [local Lean decoder](../../BtcLean/Impl/ISA/X86/Decode.lean) now covers
+all 76 instructions including the forms these front ends rejected. It also
+checks each jump target and rejects a test jump into the middle of a MOV.
 
 | Candidate | btcd finality | Core finality | Measured scope and limitation |
 | --- | ---: | ---: | --- |
@@ -167,22 +170,50 @@ MachCSL. A failed decode, unhandled effect or operand mismatch fails the proof.
 This checks the normalization of all 91 decodes, including 44 compressed
 instructions. Proving the corresponding execution and fault semantics is open.
 
+## Discriminating controls
+
+[negative.py](negative.py) runs the normal binding checks first. It puts a
+copy of each btcd ELF in a temporary directory, changes one branch and reads
+the symbol back. [FinalityControl.lean](FinalityControl.lean) executes a call
+with lock time 1, height 1 and one input with sequence 0. Equality must fail
+the strict cutoff. Both machines have to retire RET to the saved address.
+
+| Target | Offset | Original bytes | Replacement | Before | After |
+| --- | ---: | --- | --- | ---: | ---: |
+| btcd RV64 | 92 | `63 49 73 00` | `63 d9 63 00` | 0 | 1 |
+| btcd x86-64 | 77 | `7f 0c` | `7d 0c` | 0 | 1 |
+
+The harness binds the original symbol to a local definition and rechecks the
+proof. It repeats that step with the modified symbol, keeping every proof
+term fixed. The first failure must be the unresolved branch immediately
+after the strict comparison. An early decode or import failure fails the test.
+The two concrete executions are diagnostic checks. The universal results are
+the Lean theorems over the original bytes.
+
 ## Proof cost and remaining work
 
-With warm dependencies, `/usr/bin/time -p lake env lean` took 3.94 s on
+With warm dependencies, `/usr/bin/time -p lake env lean` took 4.14 s on
 [Btcd/RiscV/Proof.lean](../../BtcLean/Impl/Btcd/RiscV/Proof.lean) and
-4.04 s on [ISA/RV64/Finality.lean](../../BtcLean/Impl/ISA/RV64/Finality.lean).
+4.13 s on [ISA/RV64/Finality.lean](../../BtcLean/Impl/ISA/RV64/Finality.lean).
 Counting every line, including comments and whitespace, gives 303/50 = 6.06
 lines per instruction before and 240/50 = 4.80 after. The new file covers
 both layouts. It uses 17 block invocations. Fetch, Block and Tactic add
-250 reusable lines. FinalityDecode adds 44 lines of image checks. The generated
-images, Sail comparison and unchanged existing machine are separate from this
-comparison. The new proof imports the original contract and establishes it
-again from memory steps.
+252 reusable RV64 lines. BlockTactic adds 60 lines shared with x86-64.
+FinalityDecode adds 44 lines of image checks. Access and Call add 237 lines
+of separate permission rules. The generated images, Sail comparison and
+existing machine are separate from this comparison. The new proof imports
+the original contract and establishes it again from memory steps.
+
+The [x86-64 proof](../../BtcLean/Impl/ISA/X86/Finality.lean) took 3.27 s
+and has 279/41 = 6.80 lines per instruction. The remaining x86-64 modules
+add 625 lines of decoding and execution machinery and 65 lines of image
+checks. There was no previous x86-64 proof to compare. The model tracks
+the flag predicates used on these paths. An untracked flag read stops
+execution. The model assumes long mode with CET disabled.
 
 The proof still uses the local successful-access model. The next obligations
-are checked access permissions and Sail effects, both one-byte returns, x86
-decoding and finality, the full token and success scans, and Core's helpers.
+are discharging access permissions and Sail effects on the actual paths, both
+one-byte returns, the full token and success scans, and Core's helpers.
 For the final spend theorem each client must handle success and failure,
 including construction errors, with audited runtime and crypto contracts.
 No contract may supply a Script verdict. A cross-client agreement theorem

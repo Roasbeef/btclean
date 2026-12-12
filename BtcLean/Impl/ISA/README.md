@@ -10,6 +10,15 @@ Checked claims:
 
 * [Fetch](RV64/Fetch.lean) proves in `step_of_decodeAt` that a decode within a
   mapped symbol gives a step fetching from the same memory as data loads.
+* [Access](RV64/Access.lean) proves in `checked_of_decodeAt` that an aligned
+  in-bounds decode from executable bytes and a permitted data access give
+  a checked step. `CheckedTrace.frame` preserves each non-writable byte.
+  `CheckedTrace.reaches` recovers the original execution relation.
+* [Call](RV64/Call.lean) proves in `Returns.call` that a JAL or JALR writing
+  x1 and a finite callee preserve the caller's bytes outside the callee's
+  writable region. The callee proves which registers it saves and that it
+  returns to the link address. `Returns.loop` composes
+  iterations with a decreasing natural measure into a finite return.
 * [Block](RV64/Block.lean) proves in `finishes_block` that discharging the
   continuation gives a finite execution ending in a retired four-byte RET.
   A store ends the block. The next block needs a mapping of the updated memory.
@@ -29,3 +38,32 @@ It uses the local successful-access model. The separate
 [Sail comparison](../../../Verification/ISA/SailCheck.lean) checks the decoded
 operations and widths. Execution effects, memory permissions and full Script
 verification remain open. See the [replay instructions](../../../Verification/ISA/README.md).
+
+## x86-64
+
+The decoder follows the [AMD64 instruction format](https://docs.amd.com/api/khub/documents/j44LvPXzuuXgM0WyHKQfeQ/content#page=55)
+for the long-mode forms in these two symbols. It handles the REX register
+extensions, ModRM and SIB addressing, FS overrides and signed displacements.
+
+Checked claims:
+
+* [Decode](X86/Decode.lean) proves `decodeAt_first`. The width computed from
+  the symbol is also the first successful incremental decode.
+* [Fetch](X86/Fetch.lean) proves in `fetch_of_decodeAt` that the actual bytes
+  fetched from any mapped copy at the given offset give that same operation
+  and length. No extra readable bytes are required after the instruction.
+* [Boundaries](X86/Boundaries.lean) proves `btcd_boundaries` and
+  `core_boundaries`. Every jump in the two symbols targets an instruction
+  start. Core has one call to the linked address `0x59c40`.
+* [Machine](X86/Machine.lean) and [Block](X86/Block.lean) prove in
+  `step_of_decodeAt` and `finishes_block` that the block continuation
+  gives a finite execution ending in a fetched one-byte RET.
+* [Finality](X86/Finality.lean) proves in `returns_isLockTimeSatisfied`
+  that the fork's linked x86-64 helper returns the Lean verdict in RAX,
+  pops the original caller address and writes only the spill at RSP+40.
+
+Why it matters: A proof over a disassembler's listing would have to trust
+every instruction length and jump target. Here Lean computes both from
+the pinned bytes. A second proof connects the x86-64 btcd return value
+to the same Lean rule used on RV64. The model assumes successful accesses
+and CET disabled. The permission proof for these calls remains open.
