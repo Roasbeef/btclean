@@ -133,6 +133,7 @@ import BtcLean.Impl.BitcoinCore.Merkle
 import BtcLean.Impl.Btcd.Finality
 import BtcLean.Impl.Btcd.Refinement
 import BtcLean.Impl.Btcd.RiscV.Proof
+import BtcLean.Impl.ISA.FinalityImages
 import BtcLean.Impl.Btcd.RiscV.CodeSeparator
 import BtcLean.Impl.Btcd.RiscV.TokenizerBarrier
 import BtcLean.Impl.Btcd.RiscV.BarrierFlush

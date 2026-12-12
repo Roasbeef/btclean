@@ -1,0 +1,242 @@
+// Command isa binds the finality images and Script symbol inventory to four pinned ELFs.
+package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"debug/elf"
+	"encoding/binary"
+	"flag"
+	"fmt"
+	"hash/crc32"
+	"log"
+	"os"
+	"path/filepath"
+)
+
+type target struct {
+	name, path          string
+	machine             elf.Machine
+	digest, debugDigest string
+}
+
+var targets = []target{
+	{"btcdRV64", "btcd-riscv64", elf.EM_RISCV,
+		"5f08d32a3528a30e10b483182bd11d31a923b8e355bdc146d1373aedfd0c575e", ""},
+	{"btcdAMD64", "btcd-amd64", elf.EM_X86_64,
+		"f38feea639256b2bed6c406afcf9d8593f1248345422daac2d7e7a78cd20bb69", ""},
+	{"coreRV64", "core28/riscv64/bitcoind", elf.EM_RISCV,
+		"29c882cb550c35c8a4844450e09f6d39a4c05a7644c40946bac517ad4b26d464",
+		"c538eee1e0036ca2f2052e3d674038a544f7ed2b0f661d56a3ceb7545ace4ab5"},
+	{"coreAMD64", "core28/x86_64/bitcoind", elf.EM_X86_64,
+		"5d71700bdb7287a9f1cf524c5841be70f76d184648dc19d9c19cf3f2d71130d5",
+		"72bed4a6643b01b9c72bed985e12281056ca3d68edcd4fa3a4f0c31b0d857c6b"},
+}
+
+const script = "github.com/btcsuite/btcd/txscript/v2."
+
+var btcdSymbols = []string{
+	"github.com/btcsuite/btcd/blockchain.IsFinalizedTransaction",
+	script + "ScriptHasOpSuccess", script + "(*ScriptTokenizer).Next",
+	script + "NewEngine", script + "(*Engine).Execute", script + "(*Engine).execute",
+	script + "(*Engine).Step", script + "(*Engine).executeOpcode",
+	script + "(*Engine).dispatchOpcode", script + "(*Engine).verifyWitnessProgram",
+	script + "opcodeArray", script + "successOpcodes", script + "opcodeArrayRef",
+}
+
+const verify = "_Z12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t"
+const eval = "_Z10EvalScriptRSt6vectorIS_IhSaIhEESaIS1_EERK7CScriptjRK20BaseSignatureChecker10SigVersionR19ScriptExecutionDataP13ScriptError_t"
+
+var coreSymbols = []string{
+	"_Z9IsFinalTxRK12CTransactionil",
+	"_Z11GetScriptOpRN9prevectorILj28EhjiE14const_iteratorES1_R10opcodetypePSt6vectorIhSaIhEE",
+	"_ZNK7CScript13GetSigOpCountEb", verify, eval,
+}
+
+func must[T any](v T, err error) T {
+	if err != nil {
+		log.Fatal(err)
+	}
+	return v
+}
+
+// Check the whole file before using any metadata, including the separate Core symbol table.
+func (t target) read(path, digest string) (*elf.File, []byte) {
+	raw := must(os.ReadFile(path))
+	if fmt.Sprintf("%x", sha256.Sum256(raw)) != digest {
+		log.Fatalf("%s: unexpected SHA-256 %x", path, sha256.Sum256(raw))
+	}
+	f := must(elf.NewFile(bytes.NewReader(raw)))
+	kind := elf.ET_EXEC
+	if t.debugDigest != "" {
+		kind = elf.ET_DYN
+	}
+	if f.Class != elf.ELFCLASS64 || f.Data != elf.ELFDATA2LSB || f.Type != kind || f.Machine != t.machine {
+		log.Fatalf("%s: wrong ELF format", path)
+	}
+	return f, raw
+}
+
+func contains(base, length, address, size uint64) bool {
+	return size != 0 && size <= length && base <= address &&
+		length-1 <= ^uint64(0)-base && address-base <= length-size
+}
+
+func debugMatches(link, data []byte) bool {
+	return len(link) == 20 && string(link[:16]) == "bitcoind.dbg\x00\x00\x00\x00" &&
+		binary.LittleEndian.Uint32(link[16:]) == crc32.ChecksumIEEE(data)
+}
+
+// Record the file-backed bytes and the size of the zero-filled suffix separately.
+func (t target) loads(f *elf.File, raw []byte, segments *bytes.Buffer) {
+	for _, p := range f.Progs {
+		if p.Type != elf.PT_LOAD {
+			continue
+		}
+		if p.Filesz > p.Memsz || !contains(0, uint64(len(raw)), p.Off, p.Filesz) ||
+			!contains(p.Vaddr, p.Memsz, p.Vaddr, p.Memsz) {
+			log.Fatalf("%s: inconsistent load range at %#x", t.name, p.Vaddr)
+		}
+		digest := sha256.Sum256(raw[p.Off : p.Off+p.Filesz])
+		fmt.Fprintf(segments, "%s\t%#x\t%#x\t%s\t%d\t%d\t%x\n",
+			t.name, p.Vaddr, p.Off, p.Flags, p.Filesz, p.Memsz-p.Filesz, digest)
+	}
+}
+
+// Core's debug file supplies addresses only. Read the bytes from the executable's
+// load segment and require the corresponding section to give the same file offset.
+func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
+	kind, flags := elf.STT_FUNC, elf.PF_R|elf.PF_X
+	if s.Name == script+"opcodeArray" || s.Name == script+"successOpcodes" || s.Name == script+"opcodeArrayRef" {
+		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
+	}
+	if elf.ST_TYPE(s.Info) != kind || int(s.Section) >= len(f.Sections) {
+		return nil, fmt.Errorf("%s: wrong type or section", s.Name)
+	}
+	sec := f.Sections[s.Section]
+	if sec.Flags&elf.SHF_ALLOC == 0 || !contains(sec.Addr, sec.Size, s.Value, s.Size) {
+		return nil, fmt.Errorf("%s: outside allocated section", s.Name)
+	}
+	var seg *elf.Prog
+	for _, p := range f.Progs {
+		if p.Type == elf.PT_LOAD && contains(p.Vaddr, p.Memsz, s.Value, s.Size) {
+			if seg != nil {
+				return nil, fmt.Errorf("%s: ambiguous mapping", s.Name)
+			}
+			seg = p
+		}
+	}
+	if seg == nil || seg.Flags != flags {
+		return nil, fmt.Errorf("%s: missing mapping or wrong permissions", s.Name)
+	}
+	off := s.Value - seg.Vaddr
+	if s.Name == script+"opcodeArrayRef" {
+		if sec.Type != elf.SHT_NOBITS || off < seg.Filesz || s.Size != 8 {
+			return nil, fmt.Errorf("%s: expected a zero-filled pointer slot", s.Name)
+		}
+		return nil, nil
+	}
+	if sec.Type == elf.SHT_NOBITS || !contains(0, seg.Filesz, off, s.Size) ||
+		!contains(0, uint64(len(raw)), seg.Off, seg.Filesz) ||
+		!contains(0, uint64(len(raw)), sec.Offset, sec.Size) ||
+		seg.Off+off != sec.Offset+(s.Value-sec.Addr) || !contains(0, uint64(len(raw)), seg.Off+off, s.Size) {
+		return nil, fmt.Errorf("%s: inconsistent file mapping", s.Name)
+	}
+	start := seg.Off + off
+	return raw[start : start+s.Size], nil
+}
+
+func (t target) bind(root string, inventory, images, segments *bytes.Buffer) {
+	path := filepath.Join(root, t.path)
+	f, raw := t.read(path, t.digest)
+	t.loads(f, raw, segments)
+	names, symbols := btcdSymbols, f
+	if t.debugDigest != "" {
+		debug, data := t.read(path+".dbg", t.debugDigest)
+		link := must(f.Section(".gnu_debuglink").Data())
+		if !debugMatches(link, data) {
+			log.Fatalf("%s: debug link mismatch", path)
+		}
+		names, symbols = coreSymbols, debug
+		if t.machine == elf.EM_X86_64 {
+			names = append(names, verify+".cold", eval+".cold")
+		}
+	}
+	table := must(symbols.Symbols())
+	for i, name := range names {
+		var found []elf.Symbol
+		for _, sym := range table {
+			if sym.Name == name {
+				found = append(found, sym)
+			}
+		}
+		if len(found) != 1 {
+			log.Fatalf("%s: expected one %s, got %d", path, name, len(found))
+		}
+		s := found[0]
+		body := must(extract(f, raw, s))
+		hash := "BSS"
+		if body != nil {
+			hash = fmt.Sprintf("%x", sha256.Sum256(body))
+		}
+		fmt.Fprintf(inventory, "%s\t%#x\t%d\t%s\t%s\n", t.name, s.Value, s.Size, hash, name)
+		if i == 0 {
+			fmt.Fprintf(images, "\n/-- Linked virtual address of the %s finality helper before load bias. -/\n", t.name)
+			fmt.Fprintf(images, "def %sEntry : BitVec 64 := %#x\n", t.name, s.Value)
+			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
+			fmt.Fprintf(images, "def %s : Array (BitVec 8) := #[", t.name)
+			for j, b := range body {
+				if j != 0 {
+					images.WriteString(",")
+				}
+				if j%12 == 0 {
+					images.WriteString("\n   ")
+				}
+				fmt.Fprintf(images, " 0x%02x", b)
+			}
+			images.WriteString("]\n")
+		}
+	}
+	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
+}
+
+func main() {
+	log.SetFlags(0)
+	write := flag.Bool("write", false, "regenerate the inventory and Lean images from the pinned files")
+	flag.Parse()
+	if flag.NArg() != 1 {
+		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
+	}
+	var inventory, images, segments bytes.Buffer
+	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
+	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
+	images.WriteString(`/-!
+  # Finality in the four linked executables
+
+  Verification/ISA generates these images from file-backed executable segments.
+  Core addresses are relative to the loader's base. The btcd binaries have fixed addresses.
+-/
+
+namespace BtcLean.Impl.ISA.FinalityImages
+`)
+	for _, t := range targets {
+		t.bind(flag.Arg(0), &inventory, &images, &segments)
+	}
+	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
+	for path, data := range map[string][]byte{
+		"symbols.tsv":  inventory.Bytes(),
+		"segments.tsv": segments.Bytes(),
+		"../../BtcLean/Impl/ISA/FinalityImages.lean": images.Bytes(),
+	} {
+		if *write {
+			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+				log.Fatal(err)
+			}
+			if err := os.WriteFile(path, data, 0644); err != nil {
+				log.Fatal(err)
+			}
+		} else if !bytes.Equal(must(os.ReadFile(path)), data) {
+			log.Fatalf("%s differs from pinned ELF data", path)
+		}
+	}
+}

@@ -1,0 +1,76 @@
+package main
+
+import (
+	"bytes"
+	"debug/elf"
+	"encoding/binary"
+	"hash/crc32"
+	"testing"
+)
+
+func TestExtract(t *testing.T) {
+	p := &elf.Prog{ProgHeader: elf.ProgHeader{
+		Type: elf.PT_LOAD, Flags: elf.PF_R | elf.PF_X,
+		Off: 2, Vaddr: 0x1000, Filesz: 4, Memsz: 12,
+	}}
+	section := &elf.Section{SectionHeader: elf.SectionHeader{
+		Type: elf.SHT_PROGBITS, Flags: elf.SHF_ALLOC | elf.SHF_EXECINSTR,
+		Addr: 0x1002, Size: 2, Offset: 4,
+	}}
+	f := &elf.File{Progs: []*elf.Prog{p}, Sections: []*elf.Section{nil, section}}
+	raw := []byte{9, 8, 7, 6, 5, 4}
+	fn := elf.Symbol{Name: "test", Info: byte(elf.STT_FUNC), Section: 1, Value: 0x1002, Size: 2}
+	body, err := extract(f, raw, fn)
+	if err != nil || !bytes.Equal(body, []byte{5, 4}) {
+		t.Fatalf("extracted %x, %v", body, err)
+	}
+
+	invalid := func(what string) {
+		t.Helper()
+		if _, err := extract(f, raw, fn); err == nil {
+			t.Errorf("accepted %s", what)
+		}
+	}
+	section.Offset--
+	invalid("section and segment offset disagreement")
+	section.Offset++
+	p.Filesz--
+	invalid("function crossing into zero-fill")
+	p.Filesz++
+	p.Flags |= elf.PF_W
+	invalid("writable code")
+	p.Flags = elf.PF_R | elf.PF_X
+	f.Progs = append(f.Progs, p)
+	invalid("overlapping mappings")
+	f.Progs = f.Progs[:1]
+	fn.Size = 0
+	invalid("empty function")
+	if contains(^uint64(0), 2, ^uint64(0), 2) {
+		t.Fatal("accepted a wrapping range")
+	}
+
+	p.Flags = elf.PF_R | elf.PF_W
+	section.Addr, section.Size, section.Type = 0x1004, 8, elf.SHT_NOBITS
+	section.Flags = elf.SHF_ALLOC | elf.SHF_WRITE
+	fn = elf.Symbol{Name: script + "opcodeArrayRef", Info: byte(elf.STT_OBJECT),
+		Section: 1, Value: 0x1004, Size: 8}
+	if body, err := extract(f, raw, fn); err != nil || body != nil {
+		t.Fatalf("zero-initialized pointer slot returned %x, %v", body, err)
+	}
+	p.Filesz++
+	invalid("file-backed pointer in a zero-fill slot")
+}
+
+func TestDebugLink(t *testing.T) {
+	link := make([]byte, 20)
+	copy(link, "bitcoind.dbg")
+	data := []byte("debug symbols")
+	binary.LittleEndian.PutUint32(link[16:], crc32.ChecksumIEEE(data))
+	if !debugMatches(link, data) || debugMatches(link[:19], data) || debugMatches(link, data[1:]) {
+		t.Fatal("wrong debug file or CRC accepted, or valid pair rejected")
+	}
+	link[0]++
+	if debugMatches(link, data) {
+		t.Fatal("accepted a different debug file name")
+	}
+}
