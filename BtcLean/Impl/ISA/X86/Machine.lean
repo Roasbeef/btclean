@@ -1,0 +1,118 @@
+import BtcLean.Impl.ISA.X86.Flags
+import BtcLean.Impl.ISA.X86.Fetch
+
+/-!
+  # Executing the x86-64 finality fragment
+
+  The machine uses long mode, ordinary little-endian memory, a flat data
+  segment and the supplied FS base. CET is disabled. A return reads its target
+  from the stack. The access obligations for a trace are separate from its
+  functional effects.
+
+  Checked claims:
+  * A checked symbol decode gives a step fetching from the same memory as
+    the data operands and stack.
+-/
+
+namespace BtcLean.Impl.ISA.X86
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+
+/-- The tracked long-mode state at an instruction boundary. -/
+structure State where
+  /-- The current instruction pointer. -/
+  pc : Word
+  /-- The integer registers, numbered according to the instruction encoding. -/
+  regs : Nat → Word
+  /-- Condition information sufficient for the next observed flag consumer. -/
+  flags : Flags
+  /-- Instruction, data and stack memory. -/
+  mem : Memory
+  /-- The thread's segment base for FS-relative loads. -/
+  fsBase : Word
+
+/-- Update exactly the selected register. Register zero is RAX. -/
+def put (r : Nat → Word) (d : Nat) (v : Word) : Nat → Word :=
+  fun i => if i = d then v else r i
+
+/-- A read of an updated register file observes exactly the last write to that index. -/
+theorem put_apply (r : Nat → Word) (d : Nat) (v : Word) (i : Nat) :
+    put r d v i = if i = d then v else r i := rfl
+
+/-- Add an optional segment base, base register, scaled index and displacement. -/
+def addressOf (s : State) (fs : Bool) (base idx : Option Nat) (shift : Nat) (disp : Word) : Word :=
+  (if fs then s.fsBase else 0) + ((base.map s.regs).getD 0) +
+    (((idx.map s.regs).getD 0) <<< shift) + disp
+
+/-- Read the indicated source. Arithmetic and flag consumers apply the selected
+operand width when interpreting the result. -/
+def source (s : State) (wide : Bool) : Operand → Word
+  | .reg i => s.regs i
+  | .imm v => v
+  | .mem f b i k d => readLE s.mem (addressOf s f b i k d) (if wide then 8 else 4)
+
+/-- Register writes clear the high half in 32-bit mode. Memory writes change
+exactly the encoded width. An immediate cannot be a destination. -/
+def write (s : State) (wide : Bool) (dst : Operand) (value : Word) : Option State :=
+  match dst with
+  | .imm _ => none
+  | .reg i => some { s with regs := put s.regs i (resize wide value) }
+  | .mem f b i k d =>
+    some { s with mem := storeLE (if wide then 8 else 4) s.mem (addressOf s f b i k d) value }
+
+/-- Execute one decoded instruction. The flags of ADD, INC and SHR are
+discarded because the finality paths do not read them. -/
+def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
+  let next := s.pc + BitVec.ofNat 64 n
+  let fall := { s with pc := next }
+  let discarded := { fall with flags := .unknown }
+  let sp := s.regs 4
+  match op with
+  | .nop | .endbr64 => some fall
+  | .mov w d a => write fall w d (source s w a)
+  | .movsxd d a => write fall true (.reg d) (((source s false a).truncate 32).signExtend 64)
+  | .lea d (.mem f b i k v) => write fall true (.reg d) (addressOf s f b i k v)
+  | .lea .. => none
+  | .test w a b => some { fall with flags := .logic w (source s w a &&& source s w b) }
+  | .cmp w a b => some { fall with flags := .compare w (source s w a) (source s w b) }
+  | .bt r bit => some { fall with flags := .bit ((s.regs r).getLsbD bit) }
+  | .cmovb d a => do
+    if ← s.flags.below then write fall true (.reg d) (source s true a) else some fall
+  | .add w d a => write discarded w d (source s w d + source s w a)
+  | .sub w d a =>
+    let x := source s w d
+    let y := source s w a
+    write { fall with flags := .compare w x y } w d (x - y)
+  | .xor w d a =>
+    let result := source s w d ^^^ source s w a
+    write { fall with flags := .logic w result } w d result
+  | .shr d k => write discarded true d (source s true d >>> k)
+  | .inc w d => write discarded w d (source s w d + 1)
+  | .jcc cc disp => do
+    let take ← s.flags.test cc
+    return { s with pc := if take then next + BitVec.ofInt 64 disp else next }
+  | .jmp disp => some { s with pc := next + BitVec.ofInt 64 disp }
+  | .call disp =>
+    some { s with
+      pc := next + BitVec.ofInt 64 disp
+      regs := put s.regs 4 (sp - 8)
+      mem := storeLE 8 s.mem (sp - 8) next }
+  | .ret => some { s with pc := readLE s.mem sp 8, regs := put s.regs 4 (sp + 8) }
+
+/-- Fetch and execute one instruction at RIP using at most 15 bytes. -/
+def step (s : State) : Option State := do
+  let (op, n) ← firstDecode (parcels s.mem s.pc) 15
+  execute op n s
+
+/-- A symbol-relative decode gives the same result as fetching at the PC
+and executing the operation in the current machine state. -/
+theorem step_of_decodeAt {base : Word} {code : Array (BitVec 8)} {m : Memory}
+    {off n : Nat} {op : Instruction} (hm : Mapped base code m)
+    (dec : decodeAt code off = some (op, n)) (r : Nat → Word) (f : Flags) (fs : Word) :
+    step ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩ =
+      execute op n ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩ := by
+  simp only [step, fetch_of_decodeAt hm dec]
+  rfl
+
+end BtcLean.Impl.ISA.X86

@@ -642,6 +642,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.executesFinality
 #assert_axioms BtcLean.Impl.ISA.RV64.returns_isLockTimeSatisfied
 #assert_axioms BtcLean.Impl.ISA.RV64.both_layouts
+#assert_axioms BtcLean.Impl.ISA.X86.decodeAt_first
+#assert_axioms BtcLean.Impl.ISA.X86.firstDecode_stable
+#assert_axioms BtcLean.Impl.ISA.X86.firstDecode_congr
+#assert_axioms BtcLean.Impl.ISA.X86.parcels_eq_slice
+#assert_axioms BtcLean.Impl.ISA.X86.fetch_of_decodeAt
+#assert_axioms BtcLean.Impl.ISA.X86.btcd_boundaries
+#assert_axioms BtcLean.Impl.ISA.X86.core_boundaries
+#assert_axioms BtcLean.Impl.ISA.X86.step_of_decodeAt
+#assert_axioms BtcLean.Impl.ISA.X86.finishes_block
+#assert_axioms BtcLean.Impl.ISA.X86.executesFinality
+#assert_axioms BtcLean.Impl.ISA.X86.returns_isLockTimeSatisfied
 #assert_axioms BtcLean.Impl.ISA.RV64.same_finality_bytes
 #assert_axioms BtcLean.Impl.ISA.RV64.btcd_decode_counts
 #assert_axioms BtcLean.Impl.ISA.RV64.core_decode_counts

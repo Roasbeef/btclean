@@ -1,0 +1,60 @@
+import BtcLean.Impl.ISA.X86.Instruction
+
+/-!
+  # Condition codes read by the finality functions
+
+  Record the operands of CMP or SUB and interpret only the observed predicates.
+  BT provides carry alone. An instruction that would read an untracked flag
+  fails execution. This avoids giving a defined value to an undefined flag.
+-/
+
+namespace BtcLean.Impl.ISA.X86
+
+/-- The tracked condition-code information after the last flag writer. -/
+inductive Flags where
+  | unknown
+  | compare (wide : Bool) (left right : BitVec 64)
+  | logic (wide : Bool) (value : BitVec 64)
+  | bit (carry : Bool)
+
+/-- A 32-bit register write clears the upper half. A 64-bit write retains all bits. -/
+def resize (wide : Bool) (x : BitVec 64) : BitVec 64 :=
+  if wide then x else (x.truncate 32).zeroExtend 64
+
+/-- Interpret a machine operand as a signed integer at its encoded width. -/
+def signedValue (wide : Bool) (x : BitVec 64) : Int :=
+  if wide then x.toInt else (x.truncate 32).toInt
+
+/-- Carry records an unsigned borrow, a bit selected by BT, or zero after
+a logical operation. Other carry values are untracked. -/
+def Flags.below : Flags → Option Bool
+  | .compare wide a b => some (decide ((resize wide a).toNat < (resize wide b).toNat))
+  | .logic .. => some false
+  | .bit c => some c
+  | .unknown => none
+
+/-- The zero flag is determined by the result at the encoded operand width. -/
+def Flags.zero : Flags → Option Bool
+  | .compare wide a b => some (resize wide a == resize wide b)
+  | .logic wide x => some (resize wide x == 0)
+  | _ => none
+
+/-- Evaluate the observed signed and unsigned branch predicates from the
+operands of the last tracked flag writer. A missing predicate stops the step. -/
+def Flags.test (f : Flags) (cc : Nat) : Option Bool :=
+  match cc with
+  | 2 => f.below
+  | 3 => f.below.map (!·)
+  | 4 => f.zero
+  | 5 => f.zero.map (!·)
+  | _ =>
+    match f with
+    | .compare w a b =>
+      match cc with
+      | 12 => some (decide (signedValue w a < signedValue w b))
+      | 13 => some (decide (signedValue w b ≤ signedValue w a))
+      | 15 => some (decide (signedValue w b < signedValue w a))
+      | _ => none
+    | _ => none
+
+end BtcLean.Impl.ISA.X86
