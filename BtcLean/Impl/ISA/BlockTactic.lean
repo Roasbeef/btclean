@@ -37,7 +37,7 @@ def applyBlock {α : Type} [ToExpr α] (mapping : TSyntax `ident) (cuts : List N
   let goal ← getMainGoal
   let target := (← instantiateMVars (← goal.getType)).consumeMData
   unless target.isAppOfArity targetName 2 do
-    throwError "expected a finite return goal, got {target}"
+    throwError "expected a {targetName} goal, got {target}"
   let st ← whnf target.getAppArgs[0]!
   unless st.isAppOf stateName do
     throwError "expected an explicit machine state"
@@ -51,6 +51,10 @@ def applyBlock {α : Type} [ToExpr α] (mapping : TSyntax `ident) (cuts : List N
   let term ← Meta.transform (toExpr block) (pre := fun e => do
     if e.isAppOfArity ``BitVec.ofNat 2 then
       if let some n ← getNatValue? e.appArg! then
+        if let some bits ← getNatValue? e.appFn!.appArg! then
+          if 2 * n ≥ 2 ^ bits then
+            let mag ← mkNumeral (← inferType e) (2 ^ bits - n)
+            return .done (← mkAppM ``Neg.neg #[mag])
         return .done (← mkNumeral (← inferType e) n)
     return .continue)
   let cert ← mkEqRefl (← mkAppM ``Option.some #[term])

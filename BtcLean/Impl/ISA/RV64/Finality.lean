@@ -141,11 +141,11 @@ private theorem timeBlock (xs : List (BitVec 32)) (r initial : Nat → Word) (m 
        else (scanSequences xs).2)) := by
   rv_block hm
   by_cases noMono : r 12 &&& (0x8000000000000000 : Word) = 0
-  · have flag : (r 12 &&& ((0xffffffffffffffff : Word) <<< 63) == 0) = true :=
+  · have flag : (r 12 &&& ((-1 : Word) <<< 63) == 0) = true :=
       beq_iff_eq.mpr noMono
     rw [flag, ite_eq_left rfl, unixSecondsOfWords, ite_eq_left noMono]
     exact epochBlock xs _ _ _ hm (by preserve_regs) hr hlen slots
-  · have flag : (r 12 &&& ((0xffffffffffffffff : Word) <<< 63) == 0) = false :=
+  · have flag : (r 12 &&& ((-1 : Word) <<< 63) == 0) = false :=
       beq_eq_false_iff_ne.mpr noMono
     rw [flag, ite_eq_right (by decide : false ≠ true), unixSecondsOfWords, ite_eq_right noMono]
     rv_block hm 78

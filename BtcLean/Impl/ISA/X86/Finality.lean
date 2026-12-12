@@ -60,7 +60,7 @@ private theorem narrow (x : BitVec 32) :
   simp [BitVec.zeroExtend, BitVec.truncate]
 
 private theorem final_seq (x : BitVec 32) :
-    (x.zeroExtend 64 == ((18446744073709551615 : Word).truncate 32).zeroExtend 64) =
+    (x.zeroExtend 64 == ((-1 : Word).truncate 32).zeroExtend 64) =
       decide (x = 0xffffffff) := by
   change (x.zeroExtend 64 == (0xffffffff : BitVec 32).zeroExtend 64) = _
   apply Bool.eq_iff_iff.mpr

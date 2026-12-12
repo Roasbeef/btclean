@@ -6,7 +6,7 @@ import BtcLean.Impl.ISA.BlockTactic
 
   The tactic computes a candidate block from the goal PC and the mapping
   hypothesis. The kernel rechecks the block by definitional equality in
-  `finishes_block`. No result of the tactic evaluator appears as an axiom.
+  `finishes_block` or `arrives_block`. No result of the tactic evaluator appears as an axiom.
 -/
 
 namespace BtcLean.Impl.ISA.RV64
@@ -21,8 +21,13 @@ private theorem zeroAdd (w : Word) : 0 + w = w := BitVec.zero_add w
 /-- Execute up to the next control transfer, store or listed join offset.
 The mapping supplies the linked image. The goal supplies the starting PC. -/
 elab "rv_block " mapping:ident joins:num* : tactic => withMainContext do
-  applyBlock mapping (joins.toList.map (·.getNat)) ``Finishes
-    ``BtcLean.Impl.Btcd.RiscV.State.mk ``finishes_block decodeBlock
+  let goal := (← instantiateMVars (← (← getMainGoal).getType)).consumeMData
+  let cuts := joins.toList.map (·.getNat)
+  let ctor := ``BtcLean.Impl.Btcd.RiscV.State.mk
+  if goal.isAppOf ``Arrives then
+    applyBlock mapping cuts ``Arrives ctor ``arrives_block decodeBlock
+  else
+    applyBlock mapping cuts ``Finishes ctor ``finishes_block decodeBlock
   evalTactic (← `(tactic| decide))
   evalTactic (← `(tactic|
     simp (config := { decide := true }) only [Block.pre, execute, reg, put_apply, put_zero,

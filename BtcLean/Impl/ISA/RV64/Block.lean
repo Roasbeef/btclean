@@ -12,6 +12,7 @@ import BtcLean.Impl.Btcd.RiscV.Execution
   Checked claims:
   * Discharging the continuation of a decoded block proves finite execution
     to a retired return on the memory-fetching machine.
+  * The same block can stop at a specified intermediate state along a finite trace.
 -/
 
 namespace BtcLean.Impl.ISA.RV64
@@ -51,19 +52,21 @@ def decodeBlock (code : Array (BitVec 8)) (joins : List Nat) (off : Nat) :
       else some (.exit op n)
 
 /-- The remaining proof obligation after symbolic execution of a block. -/
-def Block.pre (post : State → Prop) (s : State) : Block → Prop
-  | .next op n tail => tail.pre post (execute op n s)
-  | .exit op n => Finishes (execute op n s) post
-  | .ret op n => post (execute op n s)
+def Block.pre (follow finish : State → Prop) (s : State) : Block → Prop
+  | .next op n tail => tail.pre follow finish (execute op n s)
+  | .exit op n => follow (execute op n s)
+  | .ret op n => finish (execute op n s)
 
-/-- A successful image decode and its symbolic continuation give an execution
-through the exact return instruction, with every fetch from machine memory. -/
-theorem finishes_block {base : Word} {code : Array (BitVec 8)} {m : Memory}
+private theorem through_block
+    {follow finish : State → Prop}
+    (advanceStep : ∀ {s t}, step s = some t → follow t → follow s)
+    (retire : ∀ {s t}, step s = some t → readLE s.mem s.pc 4 = 0x8067 → finish t → follow s)
+    {base : Word} {code : Array (BitVec 8)} {m : Memory}
     (mapped : Text.Mapped base code m) (joins : List Nat) (off fuel : Nat) (b : Block)
     (decoded : decodeBlock code joins off fuel = some b) (fits : code.size ≤ 2 ^ 64)
-    {r : Nat → Word} {post : State → Prop}
-    (ok : b.pre post ⟨base + BitVec.ofNat 64 off, r, m⟩) :
-    Finishes ⟨base + BitVec.ofNat 64 off, r, m⟩ post := by
+    {r : Nat → Word}
+    (ok : b.pre follow finish ⟨base + BitVec.ofNat 64 off, r, m⟩) :
+    follow ⟨base + BitVec.ofNat 64 off, r, m⟩ := by
   induction fuel generalizing off b r with
   | zero => contradiction
   | succ k ih =>
@@ -78,7 +81,7 @@ theorem finishes_block {base : Word} {code : Array (BitVec 8)} {m : Memory}
       · rename_i cont
         obtain ⟨tail, rest, eq⟩ := Option.map_eq_some_iff.mp decoded
         subst b
-        apply advance first
+        apply advanceStep first
         simp only [Block.pre] at ok
         have lin := (Bool.and_eq_true _ _).mp cont |>.1
         obtain ⟨pc, mem⟩ := fallthrough lin (⟨base + BitVec.ofNat 64 off, r, m⟩ : State) n
@@ -93,11 +96,33 @@ theorem finishes_block {base : Word} {code : Array (BitVec 8)} {m : Memory}
       · split at decoded
         · rename_i ret
           cases Option.some.inj decoded
-          refine retireReturn first ?_ ok
+          refine retire first ?_ ok
           apply BitVec.eq_of_toNat_eq
           rw [read_image mapped fits off 4 ret.1]
           exact ret.2
         · cases Option.some.inj decoded
-          exact advance first ok
+          exact advanceStep first ok
+
+/-- A successful image decode and its symbolic continuation give an execution
+through the exact return instruction, with every fetch from machine memory. -/
+theorem finishes_block {base : Word} {code : Array (BitVec 8)} {m : Memory}
+    (mapped : Text.Mapped base code m) (joins : List Nat) (off fuel : Nat) (b : Block)
+    (decoded : decodeBlock code joins off fuel = some b) (fits : code.size ≤ 2 ^ 64)
+    {r : Nat → Word} {post : State → Prop}
+    (ok : b.pre (fun s => Finishes s post) post ⟨base + BitVec.ofNat 64 off, r, m⟩) :
+    Finishes ⟨base + BitVec.ofNat 64 off, r, m⟩ post :=
+  through_block (fun h tail => advance h tail) (fun h ret tail => retireReturn h ret tail)
+    mapped joins off fuel b decoded fits ok
+
+/-- An intermediate continuation gives a finite trace to the requested cut point. -/
+theorem arrives_block {base : Word} {code : Array (BitVec 8)} {m : Memory}
+    (mapped : Text.Mapped base code m) (joins : List Nat) (off fuel : Nat) (b : Block)
+    (decoded : decodeBlock code joins off fuel = some b) (fits : code.size ≤ 2 ^ 64)
+    {r : Nat → Word} {post : State → Prop}
+    (ok : b.pre (fun s => Arrives s post) (fun s => Arrives s post)
+       ⟨base + BitVec.ofNat 64 off, r, m⟩) :
+    Arrives ⟨base + BitVec.ofNat 64 off, r, m⟩ post :=
+  through_block (fun h tail => Arrives.head h tail) (fun h _ tail => Arrives.head h tail)
+    mapped joins off fuel b decoded fits ok
 
 end BtcLean.Impl.ISA.RV64
