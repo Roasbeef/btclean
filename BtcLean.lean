@@ -142,6 +142,7 @@ import BtcLean.Impl.ISA.RV64.FinalityDecode
 import BtcLean.Impl.ISA.RV64.Block
 import BtcLean.Impl.ISA.RV64.Tactic
 import BtcLean.Impl.ISA.RV64.Finality
+import BtcLean.Impl.ISA.RV64.Tokenizer
 import BtcLean.Impl.ISA.X86.Operand
 import BtcLean.Impl.ISA.X86.Instruction
 import BtcLean.Impl.ISA.X86.Decode

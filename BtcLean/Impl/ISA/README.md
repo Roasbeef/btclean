@@ -21,6 +21,7 @@ Checked claims:
   iterations with a decreasing natural measure into a finite return.
 * [Block](RV64/Block.lean) proves in `finishes_block` that discharging the
   continuation gives a finite execution ending in a retired four-byte RET.
+  `arrives_block` gives the finite trace to an intermediate state.
   A store ends the block. The next block needs a mapping of the updated memory.
 * [FinalityDecode](RV64/FinalityDecode.lean) proves in `same_finality_bytes`
   that the two btcd finality symbols have identical bytes at different
@@ -31,9 +32,16 @@ Checked claims:
   represented transaction and context. `both_layouts` instantiates the same
   contract at the release and fork addresses. Each call spills one word and
   preserves all registers outside the original write set.
+* [Tokenizer](RV64/Tokenizer.lean) proves `returns_one_of_barrier_disabled`
+  and `returns_one_of_barrier_room` for the release image. A live one-byte
+  token returns true, publishes the selected opcode and an empty data slice,
+  and advances the cursor and ordinal. With the barrier enabled, the proof
+  follows both entry stubs, reserves three pointer slots and fills them.
+  A full buffer remains outside this theorem.
 
 Why it matters: A block can contain transactions that are too early to spend.
 The proof connects the finality decision to the actual btcd loop over inputs.
+The tokenizer proofs connect the first successful token path to `Token.read`.
 It uses the local successful-access model. The separate
 [Sail comparison](../../../Verification/ISA/SailCheck.lean) checks the decoded
 operations and widths. Execution effects, memory permissions and full Script

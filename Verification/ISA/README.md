@@ -22,6 +22,7 @@ go -C Verification/ISA test ./...
 go -C Verification/ISA vet ./...
 go -C Verification/ISA run . "$cache"
 lake build Tests.AxiomAudit
+lake env lean Verification/ISA/PathAudit.lean
 python3 -B Verification/ISA/negative.py "$cache"
 ```
 
@@ -198,7 +199,7 @@ With warm dependencies, `/usr/bin/time -p lake env lean` took 4.14 s on
 Counting every line, including comments and whitespace, gives 303/50 = 6.06
 lines per instruction before and 240/50 = 4.80 after. The new file covers
 both layouts. It uses 17 block invocations. Fetch, Block and Tactic add
-252 reusable RV64 lines. BlockTactic adds 60 lines shared with x86-64.
+282 reusable RV64 lines. BlockTactic adds 64 lines shared with x86-64.
 FinalityDecode adds 44 lines of image checks. Access and Call add 237 lines
 of separate permission rules. The generated images, Sail comparison and
 existing machine are separate from this comparison. The new proof imports
@@ -211,9 +212,39 @@ checks. There was no previous x86-64 proof to compare. The model tracks
 the flag predicates used on these paths. An untracked flag read stops
 execution. The model assumes long mode with CET disabled.
 
+### One-byte tokenizer
+
+The [release proof](../../BtcLean/Impl/ISA/RV64/Tokenizer.lean) uses 30
+block invocations for 78 distinct instructions across the two paths. Of
+these, 50 are in Next, four in the entry stubs and 24 in the reservation
+routine. The enabled path includes the linked runtime return. Both paths
+use the original theorem statements via `type_of%`.
+[PathAudit](PathAudit.lean) traverses types and proof terms, checks that
+the original results reach their manual step rules and requires the new
+results to reach `finishes_block` without either manual rule.
+
+Count the execution proof bodies from the line after `:= by` through the
+last tactic, including comments and continuations. The nine original
+bodies have 258 lines, or 3.31 per instruction. The nine block bodies
+have 197, or 2.53 per instruction. The original entry lemma also handled
+the stopped branch. The new proof assumes the same live entry as the two
+return theorems. The entire new file is 265 lines with declarations and
+documentation. Five shared `_of_paths` lemmas contribute 249 body lines
+to both versions, in addition to the common representation and field lemmas.
+
+Three warm invocations of `/usr/bin/time -p lake env lean` on the new
+module took 4.12, 4.21 and 4.18 seconds. Rechecking the original five
+modules separately in order (`Tokenizer`, `TokenizerLookup`,
+`TokenizerOneByte`, `WriteBarrier`, `TokenizerBarrier`) took a combined
+18.51, 18.53 and 18.68 seconds. Those totals include five process starts,
+the shared lemmas and extra claims. The new module imports their compiled
+contracts. These are incremental replay measurements.
+
+### Open obligations
+
 The proof still uses the local successful-access model. The next obligations
-are discharging access permissions and Sail effects on the actual paths, both
-one-byte returns, the full token and success scans, and Core's helpers.
+are discharging access permissions and Sail effects on the actual paths,
+the full token and success scans, and Core's helpers.
 For the final spend theorem each client must handle success and failure,
 including construction errors, with audited runtime and crypto contracts.
 No contract may supply a Script verdict. A cross-client agreement theorem

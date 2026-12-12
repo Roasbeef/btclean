@@ -75,6 +75,7 @@ for an executed `OP_CODESEPARATOR`, as specified by the Lean execution rule.
 
 ## `BtcLean.Impl.ISA`
 
-The [block proofs](ISA/README.md) check finality on both btcd architectures
-and the original RV64 release. The [four pinned binaries](../../Verification/ISA/README.md)
+The [block proofs](ISA/README.md) check finality on both btcd architectures.
+They also check finality and both one-byte tokenizer returns in the original
+RV64 release. The [four pinned binaries](../../Verification/ISA/README.md)
 give us separate targets for the Script and cross-client proofs.

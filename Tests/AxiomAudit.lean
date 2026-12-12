@@ -643,6 +643,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.executesFinality
 #assert_axioms BtcLean.Impl.ISA.RV64.returns_isLockTimeSatisfied
 #assert_axioms BtcLean.Impl.ISA.RV64.both_layouts
+#assert_axioms BtcLean.Impl.ISA.RV64.Tokenizer.returns_one_of_barrier_disabled
+#assert_axioms BtcLean.Impl.ISA.RV64.Tokenizer.returns_one_of_barrier_room
 #assert_axioms BtcLean.Impl.ISA.X86.decodeAt_first
 #assert_axioms BtcLean.Impl.ISA.X86.firstDecode_stable
 #assert_axioms BtcLean.Impl.ISA.X86.firstDecode_congr
