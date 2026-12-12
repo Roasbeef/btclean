@@ -40,6 +40,7 @@ import Tests.BlockScriptsFixture
 import Tests.BlockScriptsFull
 import Tests.LeanScript
 import Tests.LeanScriptSurface
+import Tests.PqBase
 import Tests.LeanScriptMachineSurface
 import Tests.LeanScriptScalar
 import Tests.ExtInterpreter
