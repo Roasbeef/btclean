@@ -291,6 +291,12 @@ Checked claims:
 * [RV64.Execute.firstNext](RV64/ExecuteInvoke.lean) connects the
   successful constructor return to the linked Execute, execution loop,
   Step and the first tokenizer call.
+* [RV64.Execute.ToNext.run](RV64/ExecuteNext.lean) checks the first
+  tokenizer return for an empty unlocking script. Step reloads the live
+  record and empty payload for the call to executeOpcode.
+* [RV64.Execute.firstOpcode](RV64/ExecuteOpcode.lean) reaches the linked
+  executeOpcode entry from the returned engine. The record pointer
+  identifies the original first byte of the locking script.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

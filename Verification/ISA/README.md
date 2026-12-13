@@ -371,6 +371,18 @@ execution symbols must be live at constructor entry. The proof reaches
 Next on the returned engine with the earlier guard, stack permissions and
 object separation. Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteInvoke`.
 
+[ExecuteNext](../../BtcLean/Impl/ISA/RV64/ExecuteNext.lean) checks
+the first token against the original locking script, using the live
+tables and a width-one opcode. Step passes the returned record to
+executeOpcode. Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteNext`.
+
+[ExecuteOpcode](../../BtcLean/Impl/ISA/RV64/ExecuteOpcode.lean)
+connects Execute, the loop, Step and the first Next return under the
+empty scriptSig and width-one locking-script assumptions. The callee
+receives the linked record for the first byte and a nil payload. The
+proof stops before opcode execution. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteOpcode`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.

@@ -326,6 +326,8 @@ import BtcLean.Impl.ISA.RV64.ExecuteEntry
 import BtcLean.Impl.ISA.RV64.ExecuteStep
 import BtcLean.Impl.ISA.RV64.ExecuteFrame
 import BtcLean.Impl.ISA.RV64.ExecuteInvoke
+import BtcLean.Impl.ISA.RV64.ExecuteNext
+import BtcLean.Impl.ISA.RV64.ExecuteOpcode
 import BtcLean.Impl.ISA.X86.NewEngine
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
