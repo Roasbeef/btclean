@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.Tokenizer (word Prefix)
 
 set_option maxRecDepth 8192
 
-variable {base p stop fs : Word} {w : Area} {m heap : Memory}
+variable {vec base p stop fs : Word} {w : Area} {m heap : Memory}
   {tail : List UInt8} {op : UInt8} {k : Nat}
 
 private theorem addZero (x : Word) : x + 0 = x := BitVec.add_zero x
@@ -34,10 +34,10 @@ private theorem narrow (v : Word) (h : v.toNat < 2 ^ 32) :
 
 private theorem width_one (r : Nat → Word) (f : Flags)
     (layout : w.Layout base coreAMD64GetOp m p stop (0x4c :: tail))
-    (held : Held w r) (fields : w.Fields m heap (p + 1) 0xff)
+    (held : HeldAt vec w r) (fields : w.Fields m heap (p + 1) 0xff)
     (code : r 14 = word (0x4c : UInt8).toNat) (atOp : r 2 = p)
     (last : r 0 = stop) (remaining : r 1 = stop - (p + 1)) :
-    Arrives ⟨base + 512, r, f, heap, fs⟩ (Done base w fs m p (0x4c :: tail)) := by
+    Arrives ⟨base + 512, r, f, heap, fs⟩ (Parsed vec base w fs m p (0x4c :: tail)) := by
   have kind : Prefix 0x4c 1 := .inl ⟨rfl, rfl⟩
   have view : ScriptRange heap (p + 1) stop tail :=
     (layout.view fields.1).drop (k := 1) (by simp)
@@ -55,17 +55,18 @@ private theorem width_one (r : Nat → Word) (f : Flags)
     have info := Payload.prefixed fresh kind fit
     x86_block image
     simp only [zeroAdd, atOp]
-    refine payload (k := 1) _ _ layout held advanced info code rfl last ?_
+    refine parsePayload (k := 1) _ _ layout held advanced (fun _ => by decide)
+      info code rfl last ?_
     simp [put, word]
   · rw [decide_eq_true (show (tail.length : Int) ≤ 0 by omega), ite_eq_left rfl]
-    exact reject _ _ layout held fields (ReadResult.short kind (by omega))
+    exact rejectAt _ _ layout held fields (ReadResult.short kind (by omega))
 
 private theorem width_two (r : Nat → Word) (f : Flags)
     (layout : w.Layout base coreAMD64GetOp m p stop (0x4d :: tail))
-    (held : Held w r) (fields : w.Fields m heap (p + 1) 0xff)
+    (held : HeldAt vec w r) (fields : w.Fields m heap (p + 1) 0xff)
     (code : r 14 = word (0x4d : UInt8).toNat) (atOp : r 2 = p)
     (last : r 0 = stop) (remaining : r 1 = stop - (p + 1)) :
-    Arrives ⟨base + 544, r, f, heap, fs⟩ (Done base w fs m p (0x4d :: tail)) := by
+    Arrives ⟨base + 544, r, f, heap, fs⟩ (Parsed vec base w fs m p (0x4d :: tail)) := by
   have kind : Prefix 0x4d 2 := .inr <| .inl ⟨rfl, rfl⟩
   have view : ScriptRange heap (p + 1) stop tail :=
     (layout.view fields.1).drop (k := 1) (by simp)
@@ -82,17 +83,18 @@ private theorem width_two (r : Nat → Word) (f : Flags)
     have image := layout.mapped advanced.1
     have info := Payload.prefixed view kind fit
     x86_block image
-    refine payload (k := 2) _ _ layout held advanced info code rfl last ?_
+    refine parsePayload (k := 2) _ _ layout held advanced (fun _ => by decide)
+      info code rfl last ?_
     simp [put, word]
   · rw [decide_eq_true (show (tail.length : Int) ≤ 1 by omega), ite_eq_left rfl]
-    exact reject _ _ layout held fields (ReadResult.short kind (by omega))
+    exact rejectAt _ _ layout held fields (ReadResult.short kind (by omega))
 
 private theorem width_four (r : Nat → Word) (f : Flags)
     (layout : w.Layout base coreAMD64GetOp m p stop (0x4e :: tail))
-    (held : Held w r) (fields : w.Fields m heap (p + 1) 0xff)
+    (held : HeldAt vec w r) (fields : w.Fields m heap (p + 1) 0xff)
     (code : r 14 = word (0x4e : UInt8).toNat) (atOp : r 2 = p)
     (last : r 0 = stop) (remaining : r 1 = stop - (p + 1)) :
-    Arrives ⟨base + 314, r, f, heap, fs⟩ (Done base w fs m p (0x4e :: tail)) := by
+    Arrives ⟨base + 314, r, f, heap, fs⟩ (Parsed vec base w fs m p (0x4e :: tail)) := by
   have kind : Prefix 0x4e 4 := .inr <| .inr ⟨rfl, rfl⟩
   have view : ScriptRange heap (p + 1) stop tail :=
     (layout.view fields.1).drop (k := 1) (by simp)
@@ -108,21 +110,22 @@ private theorem width_four (r : Nat → Word) (f : Flags)
     have image := layout.mapped advanced.1
     have info := Payload.prefixed view kind fit
     x86_block image
-    refine payload (k := 4) _ _ layout held advanced info code rfl last ?_
+    refine parsePayload (k := 4) _ _ layout held advanced (fun _ => by decide)
+      info code rfl last ?_
     exact narrow _ info.2.2.1
   · rw [decide_eq_false (show ¬ 3 < (tail.length : Int) by omega),
       ite_eq_right (by decide : false ≠ true)]
     x86_block hm 320
-    exact reject _ _ layout held fields (ReadResult.short kind (by omega))
+    exact rejectAt _ _ layout held fields (ReadResult.short kind (by omega))
 
 /-- Every PUSHDATA width checks its whole field before advancing.
 A complete field supplies the next length directly from script bytes. -/
-theorem prefixed (r : Nat → Word) (f : Flags)
+theorem parsePrefixed (r : Nat → Word) (f : Flags)
     (layout : w.Layout base coreAMD64GetOp m p stop (op :: tail))
-    (held : Held w r) (fields : w.Fields m heap (p + 1) 0xff)
+    (held : HeldAt vec w r) (fields : w.Fields m heap (p + 1) 0xff)
     (code : r 14 = word op.toNat) (atOp : r 2 = p) (atField : r 13 = p + 1)
     (last : r 0 = stop) (kind : Prefix op k) :
-    Arrives ⟨base + 288, r, f, heap, fs⟩ (Done base w fs m p (op :: tail)) := by
+    Arrives ⟨base + 288, r, f, heap, fs⟩ (Parsed vec base w fs m p (op :: tail)) := by
   have hm := layout.mapped fields.1
   x86_block hm
   rw [code, last, atField]
@@ -137,5 +140,15 @@ theorem prefixed (r : Nat → Word) (f : Flags)
     x86_block hm
     rw [code, ite_eq_right (by decide)]
     exact width_four _ _ layout held fields code atOp last rfl
+
+/-- Every PUSHDATA width checks its whole field before advancing.
+A complete field supplies the next length directly from script bytes. -/
+theorem prefixed (r : Nat → Word) (f : Flags)
+    (layout : w.Layout base coreAMD64GetOp m p stop (op :: tail))
+    (held : Held w r) (fields : w.Fields m heap (p + 1) 0xff)
+    (code : r 14 = word op.toNat) (atOp : r 2 = p) (atField : r 13 = p + 1)
+    (last : r 0 = stop) (kind : Prefix op k) :
+    Arrives ⟨base + 288, r, f, heap, fs⟩ (Done base w fs m p (op :: tail)) := by
+  exact withoutCopy (parsePrefixed _ _ layout held fields code atOp atField last kind)
 
 end BtcLean.Impl.ISA.X86.GetOp

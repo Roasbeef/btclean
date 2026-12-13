@@ -304,6 +304,15 @@ Replay with `lake build BtcLean.Impl.ISA.RV64.GetOp BtcLean.Impl.ISA.X86.GetOp`
 and `lake env lean Verification/ISA/PathAudit.lean`. The audit checks that
 each return uses its corresponding reader body and checked block rules.
 
+For a non-null vector, `GetOp.parseVector` starts at the store of the
+invalid opcode. The reader clears the vector before testing the
+iterator. Its three words are the buffer start, contents end and
+allocation limit. The reader preserves the allocation. A truncated
+push, exhaustion or a non-push reaches the guard with an empty vector.
+A complete push reaches the capacity check, even for zero bytes.
+Replay with
+`lake build BtcLean.Impl.ISA.RV64.GetOpClear BtcLean.Impl.ISA.X86.GetOpClear`.
+
 When the caller requests a copy, a complete push larger than the output
 vector's capacity takes the growth path. Starting at the signed size check,
 `GetOp.alloc` reaches the relocated `_Znwm` with the requested length.

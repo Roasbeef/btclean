@@ -52,6 +52,17 @@ Checked claims:
   old buffer and its capacity when that pointer is non-null. Each proof
   identifies the relocated helper, return PC, arguments and stack writes.
   The proofs end before the helper runs.
+* [Output](Output.lean) models the three pointers in the optional
+  byte vector. `Header.reset` and `reset_layout` prove that the reader
+  clears its length and preserves its allocation, the cursor, script
+  and mapped code. `Header.kept` preserves all three pointers through
+  the parser's stores.
+* [RV64](../RV64/GetOpClear.lean) and [x86-64](../X86/GetOpClear.lean)
+  prove `GetOp.parseVector` from the invalid opcode store. The same
+  `parse`, `parsePrefixed` and `parsePayload` proofs cover both output
+  modes. A non-null vector is cleared even on exhaustion or truncation.
+  A complete push reaches the capacity check with the exact payload
+  address, length and opcode.
 * [Count](Count.lean) proves in `classify` that the unsigned range
   comparisons recognize both pairs of signature opcodes and the 16
   small positive integers. `addS`, `addZ` and `precise` prove the
@@ -93,5 +104,5 @@ output and must skip pushed bytes that look like signature opcodes.
 The proofs cover this mode in the successful-access model. They
 assume a represented input range, separation of the writable regions
 from the code, script and live guard, and the stated ABI conditions.
-They leave the optional data vector, access permissions and allocation
-paths open.
+Copying into the optional vector, returning from the runtime helpers
+and checking access permissions remain open.

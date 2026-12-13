@@ -22,7 +22,7 @@ open BtcLean.Impl.ISA.Tokenizer (word Prefix word_signed)
 
 set_option maxRecDepth 8192
 
-variable {base p stop : Word} {w : Area} {m heap : Memory} {initial : Nat → Word}
+variable {vec base p stop : Word} {w : Area} {m heap : Memory} {initial : Nat → Word}
   {tail : List UInt8} {op : UInt8} {k : Nat}
 
 private theorem relative (sp a b : Word) : sp + a - (sp + b) = a - b := by
@@ -59,10 +59,10 @@ private theorem halfShort (m : Memory) (a : Word) :
 
 private theorem width_one (r : Nat → Word)
     (layout : w.Layout base coreRV64GetOp m p stop (0x4c :: tail))
-    (held : Held w initial r) (fields : w.Fields m heap (p + 1) 0xff)
+    (held : HeldAt vec w initial r) (fields : w.Fields m heap (p + 1) 0xff)
     (code : r 19 = word (0x4c : UInt8).toNat) (atOp : r 15 = p)
     (last : r 11 = stop) (remaining : r 16 = word tail.length) :
-    Arrives ⟨base + 392, r, heap⟩ (Done base w initial m p (0x4c :: tail)) := by
+    Arrives ⟨base + 392, r, heap⟩ (Parsed vec base w initial m p (0x4c :: tail)) := by
   have kind : Prefix 0x4c 1 := .inl ⟨rfl, rfl⟩
   have view : ScriptRange heap (p + 1) stop tail :=
     (layout.view fields.1).drop (k := 1) (by simp)
@@ -82,16 +82,17 @@ private theorem width_one (r : Nat → Word)
     have info := Payload.prefixed fresh kind fit
     rv_block image
     rw [atOp]
-    exact payload (k := 1) _ layout held advanced info code rfl last (byteShort _ _)
+    exact parsePayload (k := 1) _ layout held advanced (fun _ => by decide)
+      info code rfl last (byteShort _ _)
   · rw [decide_eq_true (show (tail.length : Int) ≤ 0 by omega), ite_eq_left rfl]
-    exact reject _ layout held fields (ReadResult.short kind (by omega))
+    exact rejectAt _ layout held fields (ReadResult.short kind (by omega))
 
 private theorem width_two (r : Nat → Word)
     (layout : w.Layout base coreRV64GetOp m p stop (0x4d :: tail))
-    (held : Held w initial r) (fields : w.Fields m heap (p + 1) 0xff)
+    (held : HeldAt vec w initial r) (fields : w.Fields m heap (p + 1) 0xff)
     (code : r 19 = word (0x4d : UInt8).toNat) (atOp : r 15 = p) (atField : r 9 = p + 1)
     (last : r 11 = stop) (remaining : r 16 = word tail.length) :
-    Arrives ⟨base + 408, r, heap⟩ (Done base w initial m p (0x4d :: tail)) := by
+    Arrives ⟨base + 408, r, heap⟩ (Parsed vec base w initial m p (0x4d :: tail)) := by
   have kind : Prefix 0x4d 2 := .inr <| .inl ⟨rfl, rfl⟩
   have view : ScriptRange heap (p + 1) stop tail :=
     (layout.view fields.1).drop (k := 1) (by simp)
@@ -119,19 +120,20 @@ private theorem width_two (r : Nat → Word)
     have image := layout.mapped advanced.1
     rv_block image
     have info := Payload.prefixed view kind fit
-    refine payload (k := 2) _ layout held advanced info code rfl last ?_
+    refine parsePayload (k := 2) _ layout held advanced (fun _ => by decide)
+      info code rfl last ?_
     have eq := (half heap w.sp (p + 1)).trans (halfShort heap (p + 1))
     simp only [BitVec.add_assoc] at eq
     exact eq
   · rw [decide_eq_true (show (tail.length : Int) ≤ 1 by omega), ite_eq_left rfl]
-    exact reject _ layout held fields (ReadResult.short kind (by omega))
+    exact rejectAt _ layout held fields (ReadResult.short kind (by omega))
 
 private theorem width_four (r : Nat → Word)
     (layout : w.Layout base coreRV64GetOp m p stop (0x4e :: tail))
-    (held : Held w initial r) (fields : w.Fields m heap (p + 1) 0xff)
+    (held : HeldAt vec w initial r) (fields : w.Fields m heap (p + 1) 0xff)
     (code : r 19 = word (0x4e : UInt8).toNat) (atOp : r 15 = p) (atField : r 9 = p + 1)
     (last : r 11 = stop) (remaining : r 16 = word tail.length) :
-    Arrives ⟨base + 214, r, heap⟩ (Done base w initial m p (0x4e :: tail)) := by
+    Arrives ⟨base + 214, r, heap⟩ (Parsed vec base w initial m p (0x4e :: tail)) := by
   have kind : Prefix 0x4e 4 := .inr <| .inr ⟨rfl, rfl⟩
   have view : ScriptRange heap (p + 1) stop tail :=
     (layout.view fields.1).drop (k := 1) (by simp)
@@ -168,7 +170,8 @@ private theorem width_four (r : Nat → Word)
     have image := layout.mapped advanced.1
     rv_block image
     have info := Payload.prefixed view kind fit
-    refine payload (k := 4) _ layout held advanced info code rfl last ?_
+    refine parsePayload (k := 4) _ layout held advanced (fun _ => by decide)
+      info code rfl last ?_
     change ((readLE _ (w.sp + 20) 4).truncate 32).signExtend 64 = _
     have eq := full heap w.sp (p + 1)
     simp only [BitVec.add_assoc] at eq
@@ -176,17 +179,17 @@ private theorem width_four (r : Nat → Word)
     simp [word]
   · rw [decide_eq_false (show ¬ 3 < (tail.length : Int) by omega),
       ite_eq_right (by decide : false ≠ true)]
-    exact reject _ layout held fields (ReadResult.short kind (by omega))
+    exact rejectAt _ layout held fields (ReadResult.short kind (by omega))
 
 /-- The three PUSHDATA paths check their entire header and use its
 little-endian value in the payload comparison. -/
-theorem prefixed (r : Nat → Word)
+theorem parsePrefixed (r : Nat → Word)
     (layout : w.Layout base coreRV64GetOp m p stop (op :: tail))
-    (held : Held w initial r) (fields : w.Fields m heap (p + 1) 0xff)
+    (held : HeldAt vec w initial r) (fields : w.Fields m heap (p + 1) 0xff)
     (code : r 19 = word op.toNat) (byte : r 14 = word op.toNat)
     (atOp : r 15 = p) (atField : r 9 = p + 1) (last : r 11 = stop)
     (kind : Prefix op k) :
-    Arrives ⟨base + 194, r, heap⟩ (Done base w initial m p (op :: tail)) := by
+    Arrives ⟨base + 194, r, heap⟩ (Parsed vec base w initial m p (op :: tail)) := by
   have hm := layout.mapped fields.1
   have view : ScriptRange heap (p + 1) stop tail :=
     (layout.view fields.1).drop (k := 1) (by simp)
@@ -203,5 +206,16 @@ theorem prefixed (r : Nat → Word)
     rv_block hm
     rw [byte, ite_eq_right (by decide)]
     exact width_four _ layout held fields code atOp atField last rfl
+
+/-- The three PUSHDATA paths check their entire header and use its
+little-endian value in the payload comparison. -/
+theorem prefixed (r : Nat → Word)
+    (layout : w.Layout base coreRV64GetOp m p stop (op :: tail))
+    (held : Held w initial r) (fields : w.Fields m heap (p + 1) 0xff)
+    (code : r 19 = word op.toNat) (byte : r 14 = word op.toNat)
+    (atOp : r 15 = p) (atField : r 9 = p + 1) (last : r 11 = stop)
+    (kind : Prefix op k) :
+    Arrives ⟨base + 194, r, heap⟩ (Done base w initial m p (op :: tail)) := by
+  exact withoutCopy (parsePrefixed _ layout held fields code byte atOp atField last kind)
 
 end BtcLean.Impl.ISA.RV64.GetOp

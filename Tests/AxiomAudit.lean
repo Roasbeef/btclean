@@ -691,6 +691,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Core.Count.Context.ready
 #assert_axioms BtcLean.Impl.ISA.Core.Count.combined
 #assert_axioms BtcLean.Impl.ISA.Core.Count.savedWord
+#assert_axioms BtcLean.Impl.ISA.Core.Output.Header.reset
+#assert_axioms BtcLean.Impl.ISA.Core.Output.Header.kept
+#assert_axioms BtcLean.Impl.ISA.Core.Output.clear_frame
+#assert_axioms BtcLean.Impl.ISA.Core.Output.reset_layout
 #assert_axioms BtcLean.Impl.ISA.Core.Area.Fields.scratch
 #assert_axioms BtcLean.Impl.ISA.RV64.finishesC_block
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreFinality.executesFinality
@@ -905,6 +909,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.release
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.alloc
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.release
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.parsePayload
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.parsePrefixed
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.parse
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.parsePayload
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.parsePrefixed
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.parse
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.parseVector
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.parseVector
 #assert_axioms BtcLean.Impl.ISA.Core.prefix_of_range
 #assert_axioms BtcLean.Impl.ISA.RV64.same_finality_bytes
 #assert_axioms BtcLean.Impl.ISA.RV64.btcd_decode_counts

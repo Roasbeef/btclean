@@ -12,8 +12,9 @@ import BtcLean.Impl.ISA.TokenizerImages
 
   Checked claims:
   * A short payload returns zero at the guard check with opcode 255.
-  * A complete payload advances the iterator, publishes the opcode and
-    reaches the guard check with one in a0.
+  * A complete payload reaches the vector test. With null output the
+    reader advances the iterator and publishes the opcode. Otherwise
+    it reaches the capacity check with the exact span to copy.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.GetOp
@@ -24,41 +25,83 @@ open BtcLean.Impl.ISA.Tokenizer (word extend_small word_signed)
 
 set_option maxRecDepth 8192
 
-/-- The reader retains its references, the null output argument, the
+/-- The reader retains its references, the output argument, the
 guard pointer and all unsaved registers required by the caller. -/
-def Held (w : Area) (initial r : Nat → Word) : Prop :=
-  r 2 = w.sp ∧ r 8 = w.iter ∧ r 12 = w.dst ∧ r 13 = 0 ∧
+def HeldAt (vec : Word) (w : Area) (initial r : Nat → Word) : Prop :=
+  r 2 = w.sp ∧ r 8 = w.iter ∧ r 12 = w.dst ∧ r 13 = vec ∧
   r 18 = initial 18 ∧ r 3 = initial 3 ∧ r 4 = initial 4 ∧
   r 24 = initial 24 ∧ r 25 = initial 25 ∧ r 26 = initial 26 ∧ r 27 = initial 27
 
 /-- At the guard check, the opcode, iterator and result word represent
-the Lean token read. All changes lie within the writable areas. -/
-def Done (base : Word) (w : Area) (initial : Nat → Word) (m : Memory)
+the Lean token read. Disjoint reads retain their original values. -/
+def AtGuard (vec : Word) (base : Word) (w : Area) (initial : Nat → Word) (m : Memory)
     (p : Word) (bytes : List UInt8) (s : State) : Prop :=
-  s.pc = base + 222 ∧ Held w initial s.regs ∧ w.Kept m s.mem ∧
+  s.pc = base + 222 ∧ HeldAt vec w initial s.regs ∧ w.Kept m s.mem ∧
     ReadResult bytes p (readLE s.mem w.iter 8) (readLE s.mem w.dst 4) (s.regs 10)
 
-variable {base p stop q : Word} {w : Area} {m heap : Memory}
+/-- The counter requests the null-output specialization. -/
+abbrev Held := HeldAt 0
+
+/-- The counter reaches the guard check without requesting a copy. -/
+abbrev Done := AtGuard 0
+
+/-- With a non-null output vector the reader either reaches the guard
+after a failure or non-push, or checks capacity for a complete push.
+The latter case records the entire push and the remaining input. -/
+def Parsed (vec base : Word) (w : Area) (initial : Nat → Word) (m : Memory)
+    (p : Word) (bytes : List UInt8) (s : State) : Prop :=
+  (AtGuard vec base w initial m p bytes s ∧
+    (vec = 0 ∨ s.regs 10 = 0 ∨ ∃ op tail, bytes = op :: tail ∧ 78 < op.toNat)) ∨
+  (vec ≠ 0 ∧ s.pc = base + 118 ∧ HeldAt vec w initial s.regs ∧
+    ∃ op tail k n, bytes = op :: tail ∧ op.toNat ≤ 78 ∧
+      Payload op tail k n ∧ n ≤ (tail.drop k).length ∧
+      w.Fields m s.mem (p + word (1 + k)) 0xff ∧ s.regs 19 = word op.toNat ∧
+      s.regs 9 = p + word (1 + k) ∧ s.regs 14 = word n ∧ s.regs 20 = word n)
+
+variable {vec base p stop q : Word} {w : Area} {m heap : Memory}
   {initial : Nat → Word} {bytes tail : List UInt8} {op : UInt8} {k n : Nat}
+
+/-- A null argument rules out the copy branch. -/
+theorem withoutCopy {s : State} (h : Arrives s (Parsed 0 base w initial m p bytes)) :
+    Arrives s (Done base w initial m p bytes) := by
+  obtain ⟨t, run, done | copy⟩ := h
+  · exact ⟨t, run, done.1⟩
+  · exact (copy.1 rfl).elim
+
+/-- At a successful guard check, a null destination or an ordinary opcode
+means the caller needs no payload bytes. -/
+theorem noPush {s : State}
+    (why : vec = 0 ∨ ∃ op tail, bytes = op :: tail ∧ 78 < op.toNat)
+    (done : Arrives s (AtGuard vec base w initial m p bytes)) :
+    Arrives s (Parsed vec base w initial m p bytes) := by
+  obtain ⟨t, run, result⟩ := done
+  exact ⟨t, run, .inl ⟨result, why.imp_right Or.inr⟩⟩
+
+/-- The false branch reaches the common exit without changing either output. -/
+theorem rejectAt (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop bytes)
+    (held : HeldAt vec w initial r) (fields : w.Fields m heap q 0xff)
+    (result : ReadResult bytes p q 0xff 0) :
+    Arrives ⟨base + 220, r, heap⟩ (Parsed vec base w initial m p bytes) := by
+  have hm := layout.mapped fields.1
+  rv_block hm 222
+  refine ⟨_, .refl, .inl ⟨⟨rfl, held, fields.1, ?_⟩, .inr (.inl rfl)⟩⟩
+  dsimp only
+  rw [fields.2.1, fields.2.2]
+  exact result
 
 /-- The false branch reaches the common exit without changing either output. -/
 theorem reject (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop bytes)
     (held : Held w initial r) (fields : w.Fields m heap q 0xff)
     (result : ReadResult bytes p q 0xff 0) :
     Arrives ⟨base + 220, r, heap⟩ (Done base w initial m p bytes) := by
-  have hm := layout.mapped fields.1
-  rv_block hm 222
-  refine ⟨_, .refl, rfl, held, fields.1, ?_⟩
-  dsimp only
-  rw [fields.2.1, fields.2.2]
-  exact result
+  exact withoutCopy (rejectAt _ layout held fields result)
 
 /-- The successful branch stores the decoded opcode in the caller's
 four-byte field and sets a0 to one. -/
-theorem publish (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop bytes)
-    (held : Held w initial r) (fields : w.Fields m heap q 0xff)
+theorem publishAt (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop bytes)
+    (held : HeldAt vec w initial r) (fields : w.Fields m heap q 0xff)
     (code : r 19 = word op.toNat) (result : ReadResult bytes p q (word op.toNat) 1) :
-    Arrives ⟨base + 186, r, heap⟩ (Done base w initial m p bytes) := by
+    Arrives ⟨base + 186, r, heap⟩ (AtGuard vec base w initial m p bytes) := by
   have hm := layout.mapped fields.1
   rv_block hm
   rw [held.2.2.1, code]
@@ -70,6 +113,14 @@ theorem publish (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p sto
   rw [final.2.1, final.2.2]
   exact result
 
+/-- The successful branch stores the decoded opcode in the caller's
+four-byte field and sets a0 to one. -/
+theorem publish (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop bytes)
+    (held : Held w initial r) (fields : w.Fields m heap q 0xff)
+    (code : r 19 = word op.toNat) (result : ReadResult bytes p q (word op.toNat) 1) :
+    Arrives ⟨base + 186, r, heap⟩ (Done base w initial m p bytes) := by
+  exact publishAt _ layout held fields code result
+
 private theorem large_word (lim : n < 2 ^ 32) :
     n ≤ (((word n).truncate 32).signExtend 64).toNat := by
   have low (v : BitVec 32) : v.zeroExtend 64 ≤ v.signExtend 64 := by bv_decide
@@ -80,12 +131,13 @@ private theorem large_word (lim : n < 2 ^ 32) :
 
 /-- At the shared payload branch, the unsigned comparison rejects
 exactly the lengths that exceed the bytes left after the header. -/
-theorem payload (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop (op :: tail))
-    (held : Held w initial r) (fields : w.Fields m heap (p + word (1 + k)) 0xff)
+theorem parsePayload (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop (op :: tail))
+    (held : HeldAt vec w initial r) (fields : w.Fields m heap (p + word (1 + k)) 0xff)
+    (push : vec ≠ 0 → op.toNat ≤ 78)
     (payload : Payload op tail k n) (code : r 19 = word op.toNat)
     (atData : r 9 = p + word (1 + k)) (last : r 11 = stop)
     (len : r 14 = ((word n).truncate 32).signExtend 64) :
-    Arrives ⟨base + 98, r, heap⟩ (Done base w initial m p (op :: tail)) := by
+    Arrives ⟨base + 98, r, heap⟩ (Parsed vec base w initial m p (op :: tail)) := by
   have hm := layout.mapped fields.1
   have full := layout.view fields.1
   have rest : ScriptRange heap (p + word (1 + k)) stop (tail.drop k) := by
@@ -105,8 +157,6 @@ theorem payload (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p sto
       omega
     rw [extend_small (by omega), decide_eq_false le, ite_eq_right (by decide : false ≠ true)]
     rv_block hm
-    rw [held.2.2.2.1, ite_eq_left (by decide)]
-    rv_block hm
     have shift : (word n <<< 32) >>> 32 = word n := by
       have shiftSmall (v : Word) (bound : v < 0x100000000) : (v <<< 32) >>> 32 = v := by
         bv_decide
@@ -114,14 +164,36 @@ theorem payload (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p sto
       change (word n).toNat < 2 ^ 32
       rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
       omega
-    rw [len, extend_small (by omega), shift, held.2.1, atData]
-    exact publish _ layout held (fields.advance layout.1 _) code (payload.complete fits)
+    rw [held.2.2.2.1]
+    by_cases null : vec = 0
+    · rw [ite_eq_left (by simp [null])]
+      rv_block hm
+      rw [len, extend_small (by omega), shift, held.2.1, atData]
+      apply noPush (.inl null)
+      exact publishAt _ layout held (fields.advance layout.1 _) code (payload.complete fits)
+    · rw [ite_eq_right (by simpa using null)]
+      refine ⟨_, .refl, .inr ⟨null, rfl, held, op, tail, k, n, rfl, push null,
+        payload, fits, fields, code, atData, ?_, ?_⟩⟩
+      · exact len.trans (extend_small (by omega))
+      · change (r 14 <<< 32) >>> 32 = word n
+        rw [len, extend_small (by omega), shift]
   · have lt : (word (tail.drop k).length).toNat <
         (((word n).truncate 32).signExtend 64).toNat := by
       apply lt_of_lt_of_le _ (large_word payload.2.2.1)
       rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
       omega
     rw [decide_eq_true lt, ite_eq_left rfl]
-    exact reject _ layout held fields (payload.short (by omega))
+    exact rejectAt _ layout held fields (payload.short (by omega))
+
+/-- At the shared payload branch, the unsigned comparison rejects
+exactly the lengths that exceed the bytes left after the header. -/
+theorem payload (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop (op :: tail))
+    (held : Held w initial r) (fields : w.Fields m heap (p + word (1 + k)) 0xff)
+    (payload : Payload op tail k n) (code : r 19 = word op.toNat)
+    (atData : r 9 = p + word (1 + k)) (last : r 11 = stop)
+    (len : r 14 = ((word n).truncate 32).signExtend 64) :
+    Arrives ⟨base + 98, r, heap⟩ (Done base w initial m p (op :: tail)) := by
+  exact withoutCopy (parsePayload _ layout held fields (fun h => (h rfl).elim)
+    payload code atData last len)
 
 end BtcLean.Impl.ISA.RV64.GetOp

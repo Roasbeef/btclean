@@ -3,13 +3,13 @@ import BtcLean.Impl.ISA.X86.GetOpField
 /-!
   # GetScriptOp between its x86-64 prologue and guard check
 
-  The caller requests only the opcode. The proof starts at the write
-  of the invalid marker. It follows the byte and length tests, including
-  the zero-length check and the two unsigned opcode comparisons.
+  Both output modes share the same reader up to the capacity check
+  on a complete push. The counter takes the null-output path.
 
   Checked claims:
-  * Exhaustion, every successful token read and every truncated push
-    reach the guard check with the Lean result and precise output fields.
+  * With a data vector, only a complete push reaches the capacity check.
+  * With null output, every path reaches the guard check with the Lean
+    result and the exact cursor and opcode.
 -/
 
 namespace BtcLean.Impl.ISA.X86.GetOp
@@ -20,7 +20,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 8192
 
-variable {base p stop fs : Word} {w : Area} {m heap : Memory}
+variable {vec base p stop fs : Word} {w : Area} {m heap : Memory}
   {bytes tail : List UInt8} {op : UInt8}
 
 private theorem addZero (x : Word) : x + 0 = x := BitVec.add_zero x
@@ -36,9 +36,9 @@ private theorem above (x y : Word) :
 
 private theorem classify (r : Nat → Word) (f : Flags)
     (layout : w.Layout base coreAMD64GetOp m p stop (op :: tail))
-    (held : Held w r) (fields : w.Fields m heap (p + 1) 0xff)
+    (held : HeldAt vec w r) (fields : w.Fields m heap (p + 1) 0xff)
     (atOp : r 2 = p) (next : r 13 = p + 1) (last : r 0 = stop) :
-    Arrives ⟨base + 107, r, f, heap, fs⟩ (Done base w fs m p (op :: tail)) := by
+    Arrives ⟨base + 107, r, f, heap, fs⟩ (Parsed vec base w fs m p (op :: tail)) := by
   have hm := layout.mapped fields.1
   have view := layout.view fields.1
   have small := op.toNat_lt
@@ -51,7 +51,8 @@ private theorem classify (r : Nat → Word) (f : Flags)
   change Arrives ⟨(if decide (78 < op.toNat) then _ else _), _, _, _, _⟩ _
   by_cases large : 78 < op.toNat
   · rw [decide_eq_true large, ite_eq_left rfl]
-    exact publish _ _ layout held fields rfl (ReadResult.single large)
+    apply noPush (.inr ⟨op, tail, rfl, large⟩)
+    exact publishAt _ _ layout held fields rfl (ReadResult.single large)
   rw [decide_eq_false large, ite_eq_right (by decide : false ≠ true)]
   x86_block hm
   rw [trim, above, byte]
@@ -59,15 +60,19 @@ private theorem classify (r : Nat → Word) (f : Flags)
   by_cases extended : 75 < op.toNat
   · rw [decide_eq_true extended, ite_eq_left rfl]
     obtain ⟨k, kind⟩ := prefix_of_range extended (by omega)
-    exact prefixed _ _ layout held fields rfl atOp next last kind
+    exact parsePrefixed _ _ layout held fields rfl atOp next last kind
   rw [decide_eq_false extended, ite_eq_right (by decide : false ≠ true)]
   x86_block hm 134
-  exact payload (k := 0) _ _ layout held fields (Payload.direct (by omega)) rfl next last trim
+  exact parsePayload (k := 0) _ _ layout held fields (fun _ => by omega)
+    (Payload.direct (by omega)) rfl next last trim
 
-private theorem start (r : Nat → Word) (f : Flags)
+/-- Starting with the invalid marker and a cleared or absent output
+vector, the reader rejects, publishes an ordinary opcode, completes a
+null-output read or reaches the capacity check for a complete push. -/
+theorem parse (r : Nat → Word) (f : Flags)
     (layout : w.Layout base coreAMD64GetOp m p stop bytes)
-    (held : Held w r) (fields : w.Fields m heap p 0xff) (last : r 0 = stop) :
-    Arrives ⟨base + 72, r, f, heap, fs⟩ (Done base w fs m p bytes) := by
+    (held : HeldAt vec w r) (fields : w.Fields m heap p 0xff) (last : r 0 = stop) :
+    Arrives ⟨base + 72, r, f, heap, fs⟩ (Parsed vec base w fs m p bytes) := by
   have hm := layout.mapped fields.1
   have view := layout.view fields.1
   x86_block hm
@@ -77,7 +82,7 @@ private theorem start (r : Nat → Word) (f : Flags)
     have endEq := view.empty.mpr rfl
     rw [decide_eq_false (show ¬ p.toNat < stop.toNat by rw [endEq]; omega),
       ite_eq_left (by decide : (!false) = true)]
-    exact reject _ _ layout held fields (ReadResult.empty p)
+    exact rejectAt _ _ layout held fields (ReadResult.empty p)
   | cons op tail =>
     rw [decide_eq_true view.live, ite_eq_right (by decide : (!true) ≠ true)]
     x86_block hm
@@ -101,6 +106,6 @@ theorem body (r : Nat → Word) (f : Flags)
   have image := layout.mapped fields.1
   x86_block image
   rw [null, ite_eq_left (by decide)]
-  exact start _ _ layout held fields last
+  exact withoutCopy (parse _ _ layout held fields last)
 
 end BtcLean.Impl.ISA.X86.GetOp

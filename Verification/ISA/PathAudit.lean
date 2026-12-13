@@ -3,11 +3,13 @@ import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
 import BtcLean.Impl.ISA.RV64.SigOps
 import BtcLean.Impl.ISA.RV64.GetOpAlloc
+import BtcLean.Impl.ISA.RV64.GetOpClear
 import BtcLean.Impl.ISA.X86.Finality
 import BtcLean.Impl.ISA.X86.CoreFinality
 import BtcLean.Impl.ISA.X86.GetOp
 import BtcLean.Impl.ISA.X86.SigOps
 import BtcLean.Impl.ISA.X86.GetOpAlloc
+import BtcLean.Impl.ISA.X86.GetOpClear
 import BtcLean.Impl.ISA.RV64.Tokenizer
 import BtcLean.Impl.ISA.RV64.OneByte
 import BtcLean.Impl.ISA.X86.OneByte
@@ -66,10 +68,12 @@ run_cmd do
     ``ISA.X86.Next.returns_next, ``ISA.X86.Scan.run_of_next, ``ISA.X86.Scan.returns_scan]
   let rvCalls := [``ISA.RV64.Next.concat_of_failed_read, ``ISA.RV64.Next.enter_box,
     ``ISA.RV64.GetOp.alloc, ``ISA.RV64.GetOp.release,
+    ``ISA.RV64.GetOp.parse, ``ISA.RV64.GetOp.parseVector,
     ``ISA.RV64.GetOp.body, ``ISA.RV64.SigOps.increment, ``ISA.RV64.SigOps.first,
     ``ISA.RV64.SigOps.next, ``ISA.RV64.SigOps.call, ``ISA.RV64.SigOps.loop]
   let x86Calls := [``ISA.X86.Next.concat_of_failed_read, ``ISA.X86.Next.enter_box,
     ``ISA.X86.GetOp.alloc, ``ISA.X86.GetOp.release,
+    ``ISA.X86.GetOp.parse, ``ISA.X86.GetOp.parseVector,
     ``ISA.X86.GetOp.body, ``ISA.X86.SigOps.increment, ``ISA.X86.SigOps.first,
     ``ISA.X86.SigOps.next, ``ISA.X86.SigOps.call, ``ISA.X86.SigOps.loop]
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls do
