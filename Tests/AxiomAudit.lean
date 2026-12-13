@@ -1104,6 +1104,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.dropHeader
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.releasePayload
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finishOne
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.returnDecision
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.finishShort
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.retire
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.cleanup
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finish

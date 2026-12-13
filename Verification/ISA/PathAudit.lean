@@ -78,6 +78,8 @@ import BtcLean.Impl.ISA.X86.VerifyBranches
 import BtcLean.Impl.ISA.X86.VerifyPublish
 import BtcLean.Impl.ISA.X86.VerifyDestroy
 import BtcLean.Impl.ISA.X86.VerifyRelease
+import BtcLean.Impl.ISA.X86.VerifyOutcome
+import BtcLean.Impl.ISA.X86.VerifyShort
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
@@ -395,6 +397,8 @@ run_cmd do
     ``ISA.X86.Verify.publish,
     ``ISA.X86.Verify.destroyOne, ``ISA.X86.Verify.dropPayload, ``ISA.X86.Verify.dropHeader,
     ``ISA.X86.Verify.releasePayload, ``ISA.X86.Verify.finishOne,
+    ``ISA.X86.Verify.returnDecision,
+    ``ISA.X86.Verify.finishShort,
     ``ISA.X86.Verify.retire,
     ``ISA.X86.Verify.both, ``ISA.X86.Verify.test, ``ISA.X86.Verify.setError,
     ``ISA.X86.Verify.reject, ``ISA.X86.Verify.cleanup, ``ISA.X86.Verify.finish,
@@ -623,6 +627,16 @@ run_cmd do
           ``ISA.RV64.StackMove.inverse, ``ISA.RV64.StackMove.maximum,
           ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.headers,
           ``ISA.RV64.StackMove.cleanup, ``ISA.RV64.returnsC_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.finishShort then
+      for part in [``ISA.X86.Verify.chooseShort, ``ISA.X86.Verify.publish,
+          ``ISA.X86.Verify.returnDecision, ``ISA.X86.Verify.finishOne,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.returnDecision then
+      for part in [``ISA.X86.Verify.finishOne, ``ISA.X86.Verify.Routed.status,
+          ``ISA.X86.Verify.Cleanup.routed, ``ISA.X86.Verify.Routed.one,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Verify.finishOne then
       for part in [``ISA.X86.Verify.destroyOne, ``ISA.X86.Verify.dropPayload,

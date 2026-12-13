@@ -664,6 +664,19 @@ The saved registers, canary and incoming link all survive.
 The final Boolean comes from the verifier's R12. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyRelease`.
 
+[X86.Verify.returnDecision](../../BtcLean/Impl/ISA/X86/VerifyOutcome.lean)
+checks that the final spills and the optional status store leave
+the allocation sizes, saved words and guard intact. The status field
+when present must stay live across both releases. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyOutcome`.
+
+[X86.Verify.finishShort](../../BtcLean/Impl/ISA/X86/VerifyShort.lean)
+starts at offset 950 with a true item and an empty backup. For short
+scripts with CLEANSTACK off and witness implying P2SH, the saved flags
+and witness cursors select status zero or 42. The checked path ends
+at the caller's return address after the required releases. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyShort`.
+
 [X86.Verify.retire](../../BtcLean/Impl/ISA/X86/VerifyReturn.lean)
 checks the final canary and RET at the common epilogue starting
 at offset 836. It returns the low 32 bits of R12, restores the

@@ -292,6 +292,11 @@ Checked claims:
 * [X86.Verify.finishOne](X86/VerifyRelease.lean) returns the saved Boolean
   and restores the caller after the two possible releases. The runtime
   preserves the active verifier frame and can reuse dead interpreter storage.
+* [X86.Verify.returnDecision](X86/VerifyOutcome.lean) preserves the
+  optional status, verdict and live caller reads through both releases.
+* [X86.Verify.finishShort](X86/VerifyShort.lean) follows the true
+  stack branch through the short-script template checks, optional
+  witness rejection and final return.
 * [X86.Verify.retire](X86/VerifyReturn.lean) checks the canary,
   restores the six saved registers and returns the low 32 bits of R12.
 * [Verify.reject](X86/VerifyReject.lean) checks the empty stack
