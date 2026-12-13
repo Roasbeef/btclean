@@ -1087,6 +1087,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.AtTokenizer.headers
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.ViaStacks.append
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.initStacks
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.selectHeader
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.AtTokenizer.select
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.clearTokenizer
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.fillTokenizer
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.tokenModel_fresh
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.AtTokenizer.initialize
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.start
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.initialized_framed
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.links

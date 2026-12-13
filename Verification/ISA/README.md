@@ -302,6 +302,15 @@ supply fresh storage and preserve live data. The linked instructions
 set the headers, select the starting script and test the flags.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineStacks`.
 
+[EngineSelect](../../BtcLean/Impl/ISA/X86/EngineSelect.lean) checks the
+index bound and the conditional move that selects byte offset 0 or 24
+in the script array. Six vector stores clear 88 bytes, since the last
+two overlap by eight. [EngineTokenizer](../../BtcLean/Impl/ISA/X86/EngineTokenizer.lean)
+uses the same byte model as RV64 to prove that the tokenizer starts at
+byte zero with ordinal minus one and a nil error. At offset 2005 the
+transaction copy is next. Replay with
+`lake build BtcLean.Impl.ISA.X86.EngineTokenizer`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

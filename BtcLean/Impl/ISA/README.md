@@ -525,6 +525,9 @@ Checked claims:
   setup from constructor entry. [EngineBytes](X86/EngineBytes.lean)
   and [EngineStackInit](X86/EngineStackInit.lean) track the engine,
   both script headers and the caller's saved slots across both calls.
+* [EngineSelect](X86/EngineSelect.lean) checks the x86-64 conditional
+  move and six vector stores. [AtTokenizer.initialize](X86/EngineTokenizer.lean)
+  reaches the transaction copy with a fresh tokenizer for the chosen script.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

@@ -397,6 +397,8 @@ import BtcLean.Impl.ISA.X86.EngineStackStores
 import BtcLean.Impl.ISA.X86.EngineBytes
 import BtcLean.Impl.ISA.X86.EngineStackInit
 import BtcLean.Impl.ISA.X86.EngineStacks
+import BtcLean.Impl.ISA.X86.EngineSelect
+import BtcLean.Impl.ISA.X86.EngineTokenizer
 import BtcLean.Impl.ISA.X86.ParseEntry
 import BtcLean.Impl.ISA.X86.NextAccess
 import BtcLean.Impl.ISA.X86.ParseEmpty
