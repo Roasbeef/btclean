@@ -12,7 +12,14 @@ import LeanRV64D
   * At each linear boundary in the fourteen symbols the normalized instruction
     and width agree.
   * On the four linker trampolines the PC and register effects agree at
-    both boundaries. The other ten functions still need effect proofs.
+    both boundaries.
+  * Every register and control operation agrees with Sail for arbitrary
+    register contents with a halfword-aligned successor. Memory effects
+    remain separate obligations.
+
+  As in MachCSL's URunRW, UExecAluGpr and UExecCtlBase, interpret Sail's
+  register requests directly and reduce through the bind rule. Here the
+  result identifies the exact state produced by the local executor.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.SailCheck
@@ -299,6 +306,571 @@ theorem barrier_agrees :
     agrees btcdRV64WBFlushABI 0 1 = true := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [← agreesSuffix_eq (by decide) _ _ (by decide)] <;> decide +kernel
 
+private def ofState (pc : Word) (s : State) : (r : Register) → Option (RegisterType r)
+  | .PC => some pc
+  | .nextPC => some s.pc
+  | .x1 => some (s.regs 1)
+  | .x2 => some (s.regs 2)
+  | .x3 => some (s.regs 3)
+  | .x4 => some (s.regs 4)
+  | .x5 => some (s.regs 5)
+  | .x6 => some (s.regs 6)
+  | .x7 => some (s.regs 7)
+  | .x8 => some (s.regs 8)
+  | .x9 => some (s.regs 9)
+  | .x10 => some (s.regs 10)
+  | .x11 => some (s.regs 11)
+  | .x12 => some (s.regs 12)
+  | .x13 => some (s.regs 13)
+  | .x14 => some (s.regs 14)
+  | .x15 => some (s.regs 15)
+  | .x16 => some (s.regs 16)
+  | .x17 => some (s.regs 17)
+  | .x18 => some (s.regs 18)
+  | .x19 => some (s.regs 19)
+  | .x20 => some (s.regs 20)
+  | .x21 => some (s.regs 21)
+  | .x22 => some (s.regs 22)
+  | .x23 => some (s.regs 23)
+  | .x24 => some (s.regs 24)
+  | .x25 => some (s.regs 25)
+  | .x26 => some (s.regs 26)
+  | .x27 => some (s.regs 27)
+  | .x28 => some (s.regs 28)
+  | .x29 => some (s.regs 29)
+  | .x30 => some (s.regs 30)
+  | .x31 => some (s.regs 31)
+  | _ => none
+
+private def observe (pc : Word) (s : State) (r : Register) : Option (RegisterType r) :=
+  match config r with
+  | some v => some v
+  | none => ofState pc s r
+
+private def update (s : State) : (r : Register) → RegisterType r → Option State
+  | .nextPC, v => some { s with pc := v }
+  | .x1, v => some { s with regs := put s.regs 1 v }
+  | .x2, v => some { s with regs := put s.regs 2 v }
+  | .x3, v => some { s with regs := put s.regs 3 v }
+  | .x4, v => some { s with regs := put s.regs 4 v }
+  | .x5, v => some { s with regs := put s.regs 5 v }
+  | .x6, v => some { s with regs := put s.regs 6 v }
+  | .x7, v => some { s with regs := put s.regs 7 v }
+  | .x8, v => some { s with regs := put s.regs 8 v }
+  | .x9, v => some { s with regs := put s.regs 9 v }
+  | .x10, v => some { s with regs := put s.regs 10 v }
+  | .x11, v => some { s with regs := put s.regs 11 v }
+  | .x12, v => some { s with regs := put s.regs 12 v }
+  | .x13, v => some { s with regs := put s.regs 13 v }
+  | .x14, v => some { s with regs := put s.regs 14 v }
+  | .x15, v => some { s with regs := put s.regs 15 v }
+  | .x16, v => some { s with regs := put s.regs 16 v }
+  | .x17, v => some { s with regs := put s.regs 17 v }
+  | .x18, v => some { s with regs := put s.regs 18 v }
+  | .x19, v => some { s with regs := put s.regs 19 v }
+  | .x20, v => some { s with regs := put s.regs 20 v }
+  | .x21, v => some { s with regs := put s.regs 21 v }
+  | .x22, v => some { s with regs := put s.regs 22 v }
+  | .x23, v => some { s with regs := put s.regs 23 v }
+  | .x24, v => some { s with regs := put s.regs 24 v }
+  | .x25, v => some { s with regs := put s.regs 25 v }
+  | .x26, v => some { s with regs := put s.regs 26 v }
+  | .x27, v => some { s with regs := put s.regs 27 v }
+  | .x28, v => some { s with regs := put s.regs 28 v }
+  | .x29, v => some { s with regs := put s.regs 29 v }
+  | .x30, v => some { s with regs := put s.regs 30 v }
+  | .x31, v => some { s with regs := put s.regs 31 v }
+  | _, _ => none
+
+private noncomputable def walk {α : Type} (pc : Word) (s : State) :
+    SailM α → Option (α × State)
+  | .pure x => some (x, s)
+  | .impure (.ok (.regRead r)) k =>
+    match observe pc s r with
+    | some x => walk pc s (k x)
+    | none => none
+  | .impure (.ok (.regWrite r x)) k =>
+    match update s r x with
+    | some t => walk pc t (k ⟨⟩)
+    | none => none
+  | _ => none
+
+private theorem walk_pure {α : Type} (pc : Word) (s : State) (x : α) :
+    walk pc s (pure x) = some (x, s) := rfl
+
+private theorem walk_bind {α β : Type} (pc : Word) (s : State) (m : SailM α)
+    (k : α → SailM β) :
+    walk pc s (m >>= k) = (walk pc s m).bind (fun u => walk pc u.2 (k u.1)) := by
+  induction m generalizing s with
+  | pure x => rfl
+  | impure request cont ih =>
+    cases request with
+    | error => rfl
+    | ok effect =>
+      change walk pc s (.impure (.ok effect) (fun x => cont x >>= k)) = _
+      cases effect <;> simp only [walk] <;> (repeat' split) <;> simp only [ih, Option.bind]
+
+private theorem cases5 (i : BitVec 5) :
+    i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨
+    i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨
+    i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨
+    i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 ∨
+    i = 16 ∨ i = 17 ∨ i = 18 ∨ i = 19 ∨
+    i = 20 ∨ i = 21 ∨ i = 22 ∨ i = 23 ∨
+    i = 24 ∨ i = 25 ∨ i = 26 ∨ i = 27 ∨
+    i = 28 ∨ i = 29 ∨ i = 30 ∨ i = 31 := by
+  revert i
+  decide +kernel
+
+private theorem walk_read (pc : Word) (s : State) (a : regidx) :
+    walk pc s (rX_bits a) = some (reg s.regs (regNo a), s) := by
+  cases a with
+  | Regidx i =>
+    rcases cases5 i with
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+
+private theorem walk_write (pc : Word) (s : State) (d : regidx) (v : Word) :
+    walk pc s (wX_bits d v) = some ((), { s with regs := put s.regs (regNo d) v }) := by
+  cases d with
+  | Regidx i =>
+    rcases cases5 i with
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+
+/-- The two operations retire with the same state at any instruction width. -/
+def Effects (op : instruction) (localOp : Instruction) : Prop :=
+  ∀ (n : Nat) (s : State),
+    walk s.pc { s with pc := s.pc + BitVec.ofNat 64 n } (LeanRV64D.Functions.execute op) =
+      some (RETIRE_SUCCESS, BtcLean.Impl.Btcd.RiscV.execute localOp n s)
+
+private theorem walk_pc (pc : Word) (s : State) :
+    walk pc s (get_arch_pc ()) = some (pc, s) := rfl
+
+private theorem walk_next (pc : Word) (s : State) :
+    walk pc s (get_next_pc ()) = some (s.pc, s) := rfl
+
+private theorem addLow (a b : Word) :
+    Sail.BitVec.extractLsb a 31 0 + Sail.BitVec.extractLsb b 31 0 =
+      (a + b).truncate 32 := by
+  unfold Sail.BitVec.extractLsb
+  bv_decide
+
+private theorem subLow (a b : Word) :
+    Sail.BitVec.extractLsb a 31 0 - Sail.BitVec.extractLsb b 31 0 =
+      (a - b).truncate 32 := by
+  unfold Sail.BitVec.extractLsb
+  bv_decide
+
+private theorem shiftAmount (i : BitVec 6) :
+    Sail.BitVec.extractLsb i ((LeanRV64D.Functions.log2_xlen : Int) - 1).toNat 0 = i := by
+  change i.extractLsb 5 0 = i
+  bv_decide
+
+private theorem itype_effects (i : BitVec 12) (a d : regidx) (kind : iop)
+    {decoded : Instruction} (h : normalize (.ITYPE (i, a, d, kind)) = some decoded) :
+    Effects (.ITYPE (i, a, d, kind)) decoded := by
+  have run : LeanRV64D.Functions.execute (.ITYPE (i, a, d, kind)) =
+      execute_ITYPE i a d kind := rfl
+  cases kind <;> simp only [normalize, Option.some.injEq, reduceCtorEq] at h
+  all_goals
+    subst decoded
+    intro n s
+    rw [run]
+    simp only [execute_ITYPE, walk_bind, walk_read, walk_write, walk_pure, Option.bind]
+    rfl
+
+private theorem addiw_effects (i : BitVec 12) (a d : regidx)
+    {decoded : Instruction} (h : normalize (.ADDIW (i, a, d)) = some decoded) :
+    Effects (.ADDIW (i, a, d)) decoded := by
+  have run : LeanRV64D.Functions.execute (.ADDIW (i, a, d)) =
+      execute_ADDIW i a d := rfl
+  simp only [normalize, Option.some.injEq] at h
+  all_goals
+    subst decoded
+    intro n s
+    rw [run]
+    simp only [execute_ADDIW, walk_bind, walk_read, walk_write, walk_pure, Option.bind]
+    rfl
+
+private theorem rtypew_effects (b a d : regidx) (kind : ropw)
+    {decoded : Instruction} (h : normalize (.RTYPEW (b, a, d, kind)) = some decoded) :
+    Effects (.RTYPEW (b, a, d, kind)) decoded := by
+  have run : LeanRV64D.Functions.execute (.RTYPEW (b, a, d, kind)) =
+      execute_RTYPEW b a d kind := rfl
+  cases kind <;> simp only [normalize, Option.some.injEq, reduceCtorEq] at h
+  all_goals
+    subst decoded
+    intro n s
+    rw [run]
+    simp only [execute_RTYPEW, walk_bind, walk_read, walk_write, walk_pure, Option.bind]
+    simp only [addLow, subLow]
+    rfl
+
+private theorem rtype_effects (b a d : regidx) (kind : rop)
+    {decoded : Instruction} (h : normalize (.RTYPE (b, a, d, kind)) = some decoded) :
+    Effects (.RTYPE (b, a, d, kind)) decoded := by
+  have run : LeanRV64D.Functions.execute (.RTYPE (b, a, d, kind)) =
+      execute_RTYPE b a d kind := rfl
+  cases kind <;> simp only [normalize, Option.some.injEq, reduceCtorEq] at h
+  all_goals
+    subst decoded
+    intro n s
+    rw [run]
+    simp only [execute_RTYPE, walk_bind, walk_read, walk_write, walk_pure, Option.bind]
+    rfl
+
+private theorem utype_effects (i : BitVec 20) (d : regidx) (kind : uop)
+    {decoded : Instruction} (h : normalize (.UTYPE (i, d, kind)) = some decoded) :
+    Effects (.UTYPE (i, d, kind)) decoded := by
+  have run : LeanRV64D.Functions.execute (.UTYPE (i, d, kind)) =
+      execute_UTYPE i d kind := rfl
+  cases kind <;> simp only [normalize, Option.some.injEq] at h
+  all_goals
+    subst decoded
+    intro n s
+    rw [run]
+    simp only [execute_UTYPE, walk_bind, walk_pc, walk_write, walk_pure, Option.bind]
+    rfl
+
+private theorem shiftiop_effects (i : BitVec 6) (a d : regidx) (kind : sop)
+    {decoded : Instruction} (h : normalize (.SHIFTIOP (i, a, d, kind)) = some decoded) :
+    Effects (.SHIFTIOP (i, a, d, kind)) decoded := by
+  have run : LeanRV64D.Functions.execute (.SHIFTIOP (i, a, d, kind)) =
+      execute_SHIFTIOP i a d kind := rfl
+  cases kind <;> simp only [normalize, Option.some.injEq] at h
+  all_goals
+    subst decoded
+    intro n s
+    rw [run]
+    simp only [execute_SHIFTIOP, walk_bind, walk_read, walk_write, walk_pure, Option.bind]
+    rw [shiftAmount]
+    rfl
+
+private theorem walk_lift {α β : Type} (pc : Word) (s : State) (m : SailM α)
+    (k : α → SailME β β) :
+    walk pc s (SailME.run (liftM m >>= k)) =
+      (walk pc s m).bind (fun u => walk pc u.2 (SailME.run (k u.1))) := by
+  have push : SailME.run (liftM m >>= k) = m >>= fun a => SailME.run (k a) := by
+    simp only [SailME.run, PreSail.PreSailME.run, ExceptT.run_bind, liftM, monadLift,
+      MonadLift.monadLift, ExceptT.lift, ExceptT.run_mk, bind_assoc, map_eq_pure_bind, pure_bind]
+  rw [push, walk_bind]
+
+private theorem walk_zca (pc : Word) (s : State) :
+    walk pc s (currentlyEnabled .Ext_Zca) = some (true, s) := by with_unfolding_all rfl
+
+private theorem walk_noLP (pc : Word) (s : State) :
+    walk pc s (currentlyEnabled .Ext_Zicfilp) = some (false, s) := by with_unfolding_all rfl
+
+private theorem walk_assert (pc : Word) (s : State) (msg : String) :
+    walk pc s (LeanRV64D.assert true msg) = some ((), s) := rfl
+
+private theorem walk_jump (pc : Word) (s : State) (target : Word)
+    (low : BitVec.access target 0 = 0#1) :
+    walk pc s (jump_to target) = some (RETIRE_SUCCESS, { s with pc := target }) := by
+  cases bit : bit_to_bool (BitVec.access target 1) <;>
+    simp only [jump_to, ext_control_check_pc, low, bit, beq_self_eq_true, walk_lift,
+      walk_assert, Option.bind, walk_zca, Bool.false_eq_true, ↓reduceIte, pure_bind] <;> rfl
+
+private theorem walk_elp (pc : Word) (s : State) (a : regidx) :
+    walk pc s (update_elp_state a) = some ((), s) := by
+  simp only [update_elp_state, walk_bind, walk_noLP, Option.bind]
+  rfl
+
+private theorem walk_arch (pc : Word) (s : State) :
+    walk (α := Word) pc s (readReg .PC) = some (pc, s) := rfl
+
+private theorem jumpAddress (w : Word) :
+    BitVec.update w 0 0#1 = w &&& ~~~1 := by
+  unfold BitVec.update BitVec.updateSubrange'
+  bv_decide
+
+private theorem ltU (x y : Word) :
+    zopz0zI_u x y = decide (x.toNat < y.toNat) := by
+  simp [zopz0zI_u, Sail.BitVec.toNatInt]
+
+private theorem geU (x y : Word) :
+    zopz0zKzJ_u x y = decide (y.toNat ≤ x.toNat) := by
+  simp [zopz0zKzJ_u, Sail.BitVec.toNatInt, ge_iff_le]
+
+private theorem ltS (x y : Word) :
+    zopz0zI_s x y = decide (x.toInt < y.toInt) := rfl
+
+private theorem geS (x y : Word) :
+    zopz0zKzJ_s x y = decide (y.toInt ≤ x.toInt) := rfl
+
+/-- The operations agree when the successor PC is halfword aligned. -/
+def AlignedEffects (op : instruction) (localOp : Instruction) : Prop :=
+  ∀ (n : Nat) (s : State),
+    BitVec.access (BtcLean.Impl.Btcd.RiscV.execute localOp n s).pc 0 = 0#1 →
+    walk s.pc { s with pc := s.pc + BitVec.ofNat 64 n } (LeanRV64D.Functions.execute op) =
+      some (RETIRE_SUCCESS, BtcLean.Impl.Btcd.RiscV.execute localOp n s)
+
+private theorem jal_effects (i : BitVec 21) (d : regidx) :
+    AlignedEffects (.JAL (i, d)) (.jal (regNo d) (i.signExtend 64)) := by
+  intro n s low
+  change BitVec.access (s.pc + sign_extend (m := 64) i) 0 = 0#1 at low
+  change walk _ _ (execute_JAL i d) = _
+  simp only [execute_JAL, walk_bind, walk_next, walk_arch, walk_jump _ _ _ low,
+    RETIRE_SUCCESS, walk_write, walk_pure, Option.bind]
+  rfl
+
+private theorem jalr_effects (i : BitVec 12) (a d : regidx) :
+    AlignedEffects (.JALR (i, a, d)) (.jalr (regNo d) (regNo a) (i.signExtend 64)) := by
+  intro n s low
+  change BitVec.access ((reg s.regs (regNo a) + sign_extend (m := 64) i) &&& ~~~1) 0 = 0#1 at low
+  change walk _ _ (execute_JALR i a d) = _
+  simp only [execute_JALR, walk_bind, walk_elp, walk_next, walk_read, jumpAddress, walk_pure,
+    walk_jump _ _ _ low, RETIRE_SUCCESS, walk_write, Option.bind]
+  rfl
+
+private theorem branch_effects (i : BitVec 13) (b a : regidx) (kind : bop)
+    {decoded : Instruction} (h : normalize (.BTYPE (i, b, a, kind)) = some decoded) :
+    AlignedEffects (.BTYPE (i, b, a, kind)) decoded := by
+  have run : LeanRV64D.Functions.execute (.BTYPE (i, b, a, kind)) = execute_BTYPE i b a kind := rfl
+  cases kind <;> simp only [normalize, Option.some.injEq] at h
+  all_goals
+    subst decoded
+    intro n s low
+    rw [run]
+    simp only [execute_BTYPE, walk_bind, walk_read, walk_pure, Option.bind, ltU, geU, ltS, geS]
+    simp only [BtcLean.Impl.Btcd.RiscV.execute] at low ⊢
+    split
+    · simp only [walk_bind, walk_arch, Option.bind]
+      rw [ite_eq_left (by assumption)] at low
+      exact walk_jump _ _ _ low
+    · rfl
+
+/-- These operations need no data memory interface. -/
+def registerOnly : Instruction → Bool
+  | .addi .. | .andi .. | .addiw .. | .addw .. | .subw .. | .lui .. | .auipc ..
+  | .add .. | .sub .. | .bor .. | .band .. | .bxor ..
+  | .slli .. | .srli .. | .srai ..
+  | .beq .. | .bne .. | .blt .. | .bge .. | .bltu .. | .bgeu ..
+  | .jal .. | .jalr .. => true
+  | _ => false
+
+private theorem Effects.aligned {raw : instruction} {op : Instruction}
+    (h : Effects raw op) : AlignedEffects raw op := fun n s _ => h n s
+
+/-- Every normalized register or control operation agrees with Sail
+on all inputs with an aligned successor. -/
+theorem register_effects (raw : instruction) (op : Instruction)
+    (ok : normalize raw = some op) (kind : registerOnly op) :
+    AlignedEffects raw op := by
+  unfold normalize at ok
+  split at ok
+  all_goals try cases Option.some.inj ok
+  all_goals try contradiction
+  all_goals try simp only [registerOnly] at kind
+  all_goals
+    first
+    | with_reducible apply jal_effects
+    | with_reducible apply jalr_effects
+    | with_reducible apply branch_effects
+      rfl
+    | apply Effects.aligned
+      first
+      | with_reducible apply itype_effects
+      | with_reducible apply addiw_effects
+      | with_reducible apply rtypew_effects
+      | with_reducible apply rtype_effects
+      | with_reducible apply utype_effects
+      | with_reducible apply shiftiop_effects
+      rfl
+
+private theorem readonly_walk {α : Type} (pc : Word) (s : State) {m : SailM α} {x : α}
+    (h : readOnly m = some x) : walk pc s m = some (x, s) := by
+  induction m with
+  | pure y =>
+    cases Option.some.inj h
+    rfl
+  | impure event k ih =>
+    cases event with
+    | error => contradiction
+    | ok op =>
+      cases op <;> try contradiction
+      case regRead r =>
+        rw [readOnly] at h
+        rw [walk, observe]
+        cases eq : config r with
+        | none => rw [eq] at h; contradiction
+        | some v =>
+          rw [eq] at h
+          exact ih v h
+
+private theorem low_zero {a : Word} (even : a.toNat % 2 = 0) :
+    BitVec.access a 0 = 0#1 := by
+  have h : a[0] = false := by
+    rw [BitVec.getElem_eq_testBit_toNat, Nat.testBit_zero]
+    simp [even]
+  simp [BitVec.access, h]
+
+private noncomputable def shortStep (half : BitVec 16) (s : State) :
+    Option (ExecutionResult × State) := do
+  let raw ← readOnly (ext_decode_compressed half)
+  let (out, mid) ← walk s.pc { s with pc := s.pc + 2 } (LeanRV64D.Functions.execute raw)
+  match out with
+  | .ExecuteAs expanded => walk s.pc mid (LeanRV64D.Functions.execute expanded)
+  | _ => some (out, mid)
+
+private theorem short_effects {half : BitVec 16} {op : Instruction} (s : State)
+    (dec : compressed half = some op) (kind : registerOnly op)
+    (even : (BtcLean.Impl.Btcd.RiscV.execute op 2 s).pc.toNat % 2 = 0) :
+    shortStep half s = some (RETIRE_SUCCESS, BtcLean.Impl.Btcd.RiscV.execute op 2 s) := by
+  unfold compressed at dec
+  unfold shortStep
+  cases h : readOnly (ext_decode_compressed half) with
+  | none => simp [h] at dec
+  | some raw =>
+    simp only [h, bind, Option.bind] at dec ⊢
+    cases ex : readOnly (LeanRV64D.Functions.execute raw) with
+    | none => simp [ex] at dec
+    | some result =>
+      simp only [ex] at dec
+      rw [readonly_walk _ _ ex]
+      cases result <;> simp only at dec ⊢ <;> try contradiction
+      case ExecuteAs expanded =>
+        exact register_effects expanded op dec kind 2 s (low_zero even)
+      case Retire_Success u =>
+        split at dec
+        · cases Option.some.inj dec
+          cases u
+          rfl
+        · contradiction
+
+/-- Fetch with Sail's width test and decoder. A compressed ExecuteAs
+runs the expanded operation with the original two-byte fallthrough.
+An unsupported operation, effect or missing byte fails this replay. -/
+noncomputable def sailStep (code : Array (BitVec 8)) (off : Nat) (s : State) :
+    Option (ExecutionResult × State) := do
+  let lo ← code[off]?
+  let hi ← code[off + 1]?
+  let half := hi ++ lo
+  if LeanRV64D.Functions.isRVC half then return ← shortStep half s
+  let a ← code[off + 2]?
+  let b ← code[off + 3]?
+  let raw ← readOnly (ext_decode (b ++ a ++ half))
+  walk s.pc { s with pc := s.pc + 4 } (LeanRV64D.Functions.execute raw)
+
+/-- Where the Sail decoder gives a register or control instruction
+and the successor is aligned, the actual Sail execution retires with
+the same PC, all the same registers and unchanged memory. -/
+theorem sailStep_register {code : Array (BitVec 8)} {off n : Nat} {op : Instruction}
+    (s : State) (dec : sailAt code off = some (op, n)) (kind : registerOnly op)
+    (even : (BtcLean.Impl.Btcd.RiscV.execute op n s).pc.toNat % 2 = 0) :
+    sailStep code off s = some (RETIRE_SUCCESS, BtcLean.Impl.Btcd.RiscV.execute op n s) := by
+  unfold sailAt at dec
+  unfold sailStep
+  cases lo : code[off]? <;> simp only [lo, bind, Option.bind] at dec ⊢ <;> try contradiction
+  cases hi : code[off + 1]? <;> simp only [hi] at dec ⊢ <;> try contradiction
+  split at dec <;> rename_i width <;> simp only [width, ↓reduceIte, Bool.false_eq_true] at *
+  · split at dec
+    · contradiction
+    · rename_i localOp h
+      cases Option.some.inj dec
+      exact short_effects s h kind even
+  · cases a : code[off + 2]? <;> simp only [a] at dec ⊢ <;> try contradiction
+    cases b : code[off + 3]? <;> simp only [b] at dec ⊢ <;> try contradiction
+    split at dec
+    · contradiction
+    · rename_i raw h
+      rw [h]
+      dsimp only at dec
+      split at dec
+      · contradiction
+      · rename_i localOp agree
+        cases Option.some.inj dec
+        exact register_effects raw _ agree kind 4 s (low_zero even)
+
+/-- One advance in the decoder's linear enumeration of a symbol.
+The machine can branch between these boundaries at run time. -/
+def NextBoundary (code : Array (BitVec 8)) (i j : Nat) : Prop :=
+  ∃ op n, decodeAt code i = some (op, n) ∧ j = i + n
+
+private theorem agree_at {code : Array (BitVec 8)} {off count n : Nat} {op : Instruction}
+    (stream : agrees code 0 count = true)
+    (boundary : Relation.ReflTransGen (NextBoundary code) 0 off)
+    (dec : decodeAt code off = some (op, n)) :
+    sailAt code off = some (op, n) := by
+  have suffix : ∃ k, agrees code off k = true := by
+    clear dec
+    induction boundary with
+    | refl => exact ⟨_, stream⟩
+    | tail _ move ih =>
+      obtain ⟨op, n, h, rfl⟩ := move
+      obtain ⟨k, ok⟩ := ih
+      cases k with
+      | zero =>
+        have := (decodeAt_bounds h)
+        simp only [agrees, decide_eq_true_eq] at ok
+        omega
+      | succ k =>
+        simp only [agrees, h, Bool.and_eq_true] at ok
+        exact ⟨_, ok.2⟩
+  obtain ⟨k, ok⟩ := suffix
+  cases k with
+  | zero =>
+    have := decodeAt_bounds dec
+    simp only [agrees, decide_eq_true_eq] at ok
+    omega
+  | succ k =>
+    simp only [agrees, dec, Bool.and_eq_true, decide_eq_true_eq] at ok
+    exact ok.1
+
+/-- At any register or control instruction boundary in an agreed stream,
+the machine and Sail retire with the same PC, registers and memory.
+All initial register values and symbol addresses are arbitrary.
+The successor must be halfword aligned. -/
+theorem register_step {code : Array (BitVec 8)} {off count n : Nat} {op : Instruction}
+    {base : Word} {m : Memory} (r : Nat → Word)
+    (mapped : Text.Mapped base code m) (fits : code.size ≤ 2 ^ 64)
+    (stream : agrees code 0 count = true)
+    (boundary : Relation.ReflTransGen (NextBoundary code) 0 off)
+    (dec : decodeAt code off = some (op, n)) (kind : registerOnly op) :
+    let s : State := ⟨base + BitVec.ofNat 64 off, r, m⟩
+    let t := BtcLean.Impl.Btcd.RiscV.execute op n s
+    t.pc.toNat % 2 = 0 →
+      step s = some t ∧ sailStep code off s = some (RETIRE_SUCCESS, t) := by
+  intro s t even
+  exact ⟨step_of_decodeAt mapped fits dec r,
+    sailStep_register s (agree_at stream boundary dec) kind even⟩
+
+private def countRegisters (bs : List (BitVec 8)) : Nat → Option Nat
+  | 0 => if bs.isEmpty then some 0 else none
+  | k + 1 => do
+    let (op, n) ← decodeAt (bs.take 4).toArray 0
+    let rest ← countRegisters (bs.drop n) k
+    return if registerOnly op then rest + 1 else rest
+
+set_option maxRecDepth 16384 in
+/-- Exactly 495 of the 835 decoded instructions in the fourteen symbols
+operate on registers and control flow alone. -/
+theorem register_counts :
+    countRegisters btcdRV64.toList 50 = some 43 ∧
+    countRegisters coreRV64.toList 41 = some 30 ∧
+    countRegisters btcdRV64Scan.toList 52 = some 22 ∧
+    countRegisters btcdRV64Next.toList 336 = some 218 ∧
+    countRegisters coreRV64GetOp.toList 185 = some 103 ∧
+    countRegisters coreRV64SigOps.toList 86 = some 52 ∧
+    countRegisters btcdRV64GCWriteBarrier2Trampoline.toList 2 = some 2 ∧
+    countRegisters btcdRV64GCWriteBarrier3Trampoline.toList 2 = some 2 ∧
+    countRegisters btcdRV64ConcatString4Trampoline.toList 2 = some 2 ∧
+    countRegisters btcdRV64ConvTTrampoline.toList 2 = some 2 ∧
+    countRegisters btcdRV64GCWriteBarrier2.toList 2 = some 2 ∧
+    countRegisters btcdRV64GCWriteBarrier3.toList 2 = some 2 ∧
+    countRegisters btcdRV64GCWriteBarrier.toList 72 = some 14 ∧
+    countRegisters btcdRV64WBFlushABI.toList 1 = some 1 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.register_effects
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.sailStep_register
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.register_step
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.register_counts
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.barrier_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.trampolines_agree
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.gcWriteBarrier2_effects

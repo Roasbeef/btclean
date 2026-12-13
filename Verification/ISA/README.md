@@ -196,8 +196,18 @@ address. The incoming x31 is unknown. A read before its first write,
 a write to any register other than x31 or nextPC, a memory event or
 a failed retirement rejects the check. Both steps of the local machine
 agree with Sail on the PC, memory and all registers for any incoming
-register file and mapped image. Effect checks for the six larger
-functions, fetch permissions and fault proofs remain open.
+register file and mapped image.
+
+For all fourteen symbols, `register_step` relates a step from mapped bytes
+to Sail's execution of the instruction at the same linear boundary. Sail
+reads the current PC, the original fallthrough PC and the incoming integer
+registers. The proof compares the entire resulting state, including the
+destination register and the successor PC. It requires a halfword-aligned
+successor. A compressed instruction keeps its two-byte fallthrough when
+Sail expands it. The kernel counts 495 register or control instructions.
+The other 340 instructions access data memory. Their execution and Sail's
+fetch and fault handling remain open. The separate permission checks on
+the two finality functions use the local machine.
 
 ## Core finality
 
