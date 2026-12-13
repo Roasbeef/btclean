@@ -245,6 +245,11 @@ Checked claims:
   six register saves, seventh argument on the stack, TLS canary and
   all four initialized guard tests. [Eval.part_eq](X86/EvalEntry.lean)
   identifies the cached 166 bytes with the loaded interpreter prefix.
+* [X86.Eval.version](X86/EvalVersion.lean) proves that the base
+  version passes the combined check. [Eval.setup](X86/EvalCursor.lean)
+  checks the size branch, equal cursors and zero vector pointers
+  in both empty storage modes. [require_movaps](X86/Tactic.lean)
+  separates the alignment check from the two stored words.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

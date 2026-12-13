@@ -7,7 +7,7 @@ import BtcLean.Impl.ISA.RV64.VerifyPairs
 import BtcLean.Impl.ISA.RV64.VerifyEmpty
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
-import BtcLean.Impl.ISA.X86.EvalGuards
+import BtcLean.Impl.ISA.X86.EvalCursor
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
 import BtcLean.Impl.ISA.RV64.SigOps
@@ -231,7 +231,8 @@ run_cmd do
     ``ISA.RV64.Verify.finish, ``ISA.RV64.Verify.rejects_empty, ``ISA.RV64.Verify.returns_empty,
     ``ISA.RV64.Memset.arrives, ``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized,
     ``ISA.RV64.Eval.cursors, ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.returns_empty]
-  let xInterpreter := [``ISA.X86.Eval.start, ``ISA.X86.Eval.initialized]
+  let xInterpreter := [``ISA.X86.Eval.start, ``ISA.X86.Eval.initialized,
+    ``ISA.X86.Eval.version, ``ISA.X86.Eval.setup]
   let spend := constructors ++ checkedRet ++ interpreter ++ xInterpreter
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ spend do
     let used := deps n
@@ -268,6 +269,9 @@ run_cmd do
       for part in [``ISA.RV64.Verify.start, ``ISA.RV64.Guard.returns_initialized,
           ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.resumeSpill,
           ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Eval.setup then
+      for part in [``ISA.X86.require_movaps, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Eval.initialized then
       for part in [``ISA.X86.Eval.start, ``ISA.X86.Eval.part_eq,

@@ -215,6 +215,14 @@ argument, eight bytes above the return address. The interpreter saves
 six registers and the canary at FS+40 before reading the four guard
 bytes. Nonzero initialized guards bypass the acquisition calls.
 
+The [version check](../../BtcLean/Impl/ISA/X86/EvalVersion.lean)
+saves a one-byte success result for the base interpreter.
+[Cursor setup](../../BtcLean/Impl/ISA/X86/EvalCursor.lean) proves that
+size zero in inline storage and size 29 in external storage yield
+equal begin and end pointers. Both paths check the alignment and
+writability of each 16-byte MOVAPS store. They reach offset 886
+with a null error pointer or offset 335 with an error slot.
+
 Reducing the full 23,650-byte symbol at each store exhausted a 3,500 MB
 Lean trial. [RegionLiteral](../../BtcLean/Impl/ISA/RegionLiteral.lean)
 quotes a short range once. It requires a byte array at elaboration
