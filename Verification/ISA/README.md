@@ -259,6 +259,14 @@ frame conditions. The slice length fits a nonnegative int32, and the
 capacity fits a nonnegative signed 64-bit Go int. The proofs also locate
 the error branch on truncation. Its return through the runtime remains open.
 
+Run `lake build BtcLean.Impl.ISA.RV64.Field BtcLean.Impl.ISA.X86.Field`
+to replay the PUSHDATA bounds checks. Both targets first test that the
+field fits. They load 1, 2 or 4 bytes as an unsigned length, then compare
+the low 32 bits as a signed integer against the remaining script length
+and zero. For example, `4e 00 00 00 80` takes the negative-length branch.
+These are proofs of individual blocks. Composing the loads with the
+initial memory relation and the final return remains open.
+
 For a separate source comparison, build the existing 535-case scanner
 driver against the pinned fork's local txscript replacement. Use the
 root module so the driver gets the same replacements as the Linux builds.

@@ -130,10 +130,20 @@ Checked claims:
   prove `returns_direct` from entry with sufficient stack and the Go
   barrier disabled. The return covers every complete OP_DATA_1 through
   OP_DATA_75 at any represented cursor.
+* [read_prefixed](Prefix.lean) relates the little-endian field in memory
+  to the independent parser. For PUSHDATA1, PUSHDATA2 and PUSHDATA4,
+  [RV64](RV64/Prefix.lean) and [x86-64](X86/Prefix.lean) prove
+  `prefix_bounds`. A truncated field reaches the header error branch.
+* [RV64](RV64/Field.lean) and [x86-64](X86/Field.lean) prove
+  `load_length` for all three widths, including the [base pointer](Field.lean)
+  when the remaining capacity is zero. Given the decoded length and
+  available bytes, `payload_bounds` takes the publication branch exactly
+  when the payload fits. A set sign bit always takes the error branch.
 
-Why it matters: The same prefix serves all 256 opcodes, including
-malformed pushes. Length-prefixed pushes, enabled barriers and the
-malformed-push returns remain open.
+Why it matters: The same prefix serves all 256 opcodes. The machine checks
+distinguish a truncated length field from a short payload. The remaining
+work includes composing these blocks with the return paths, covering
+enabled barriers and constructing the errors for malformed pushes.
 
 ## ScriptHasOpSuccess on both fork builds
 
