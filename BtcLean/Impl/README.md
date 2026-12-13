@@ -78,7 +78,7 @@ for an executed `OP_CODESEPARATOR`, as specified by the Lean execution rule.
 The [block proofs](ISA/README.md) check finality on both btcd architectures.
 They also check finality and both one-byte tokenizer returns in the original
 RV64 release. Both fork builds have proofs for stopped tokenizers,
-one-byte tokens and complete direct pushes with the write barrier disabled.
+one-byte tokens and all complete data pushes with the write barrier disabled.
 On both fork builds the linked OP_SUCCESS scanner agrees
 with the Lean scan given a represented initial tokenizer and the return
 contract for Next. The [four pinned binaries](../../Verification/ISA/README.md)

@@ -4,6 +4,8 @@ import BtcLean.Impl.ISA.RV64.OneByte
 import BtcLean.Impl.ISA.X86.OneByte
 import BtcLean.Impl.ISA.RV64.Push
 import BtcLean.Impl.ISA.X86.Push
+import BtcLean.Impl.ISA.RV64.Payload
+import BtcLean.Impl.ISA.X86.Payload
 import BtcLean.Impl.ISA.RV64.ScanEntry
 import BtcLean.Impl.ISA.X86.ScanEntry
 import Lean
@@ -36,9 +38,10 @@ run_cmd do
   let rv := [``ISA.RV64.both_layouts, ``ISA.RV64.Tokenizer.returns_one_of_barrier_disabled,
     ``ISA.RV64.Tokenizer.returns_one_of_barrier_room, ``ISA.RV64.Scan.returns_of_next,
     ``ISA.RV64.Next.returns_false_of_stopped, ``ISA.RV64.Next.returns_one_of_barrier_disabled,
-    ``ISA.RV64.Next.returns_direct]
+    ``ISA.RV64.Next.returns_direct, ``ISA.RV64.Next.returns_prefixed]
   let x86 := [``ISA.X86.Scan.returns_of_next, ``ISA.X86.Next.returns_false_of_stopped,
-    ``ISA.X86.Next.returns_one_of_barrier_disabled, ``ISA.X86.Next.returns_direct]
+    ``ISA.X86.Next.returns_one_of_barrier_disabled, ``ISA.X86.Next.returns_direct,
+    ``ISA.X86.Next.returns_prefixed]
   for n in rv ++ x86 do
     let used := deps n
     for (proof, rule) in original do

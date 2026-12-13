@@ -693,6 +693,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Next.load_length
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.payload_bounds
 #assert_axioms BtcLean.Impl.ISA.X86.Next.payload_bounds
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.slice_result
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.payloadLen_eq
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.payloadBase_eq
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.payload_capacity
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.read_payload
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_prefixed
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_prefixed
 #assert_axioms BtcLean.Impl.ISA.X86.decodeAt_first
 #assert_axioms BtcLean.Impl.ISA.X86.firstDecode_stable
 #assert_axioms BtcLean.Impl.ISA.X86.firstDecode_congr

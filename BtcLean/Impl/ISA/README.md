@@ -139,11 +139,16 @@ Checked claims:
   when the remaining capacity is zero. Given the decoded length and
   available bytes, `payload_bounds` takes the publication branch exactly
   when the payload fits. A set sign bit always takes the error branch.
+* [RV64](RV64/Payload.lean) and [x86-64](X86/Payload.lean) each prove
+  `returns_prefixed` from entry through return for every complete
+  PUSHDATA1, PUSHDATA2 and PUSHDATA4 with sufficient stack and the
+  barrier disabled. [slice_result](Push.lean) checks the exact pointer,
+  length, capacity and contents of the returned slice. On an empty push
+  ending at the capacity limit the pointer stays at the length field.
 
 Why it matters: The same prefix serves all 256 opcodes. The machine checks
 distinguish a truncated length field from a short payload. The remaining
-work includes composing these blocks with the return paths, covering
-enabled barriers and constructing the errors for malformed pushes.
+paths include enabled barriers and error construction for malformed pushes.
 
 ## ScriptHasOpSuccess on both fork builds
 

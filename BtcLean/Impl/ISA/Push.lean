@@ -27,11 +27,16 @@ def setOpcode (m : Memory) (tok ptr : Word) (endPos : Nat) : Memory :=
 def setLengths (m : Memory) (tok : Word) (n remaining : Nat) : Memory :=
   store64 (store64 m (tok + 56) (word n)) (tok + 64) (word remaining)
 
-/-- The data slice starts at script byte start and has a capacity extending
-from there to the original slice limit. -/
-def pushMemory (m : Memory) (tok ptr data : Word) (start n cap : Nat) : Memory :=
+/-- The final slice store uses the pointer computed by the machine.
+An empty slice with no spare capacity can retain an earlier address. -/
+def publishSlice (m : Memory) (tok ptr address : Word) (start n cap : Nat) : Memory :=
   let op := setOpcode m tok ptr (start + n)
-  store64 (setLengths op tok n (cap - start)) (tok + 48) (data + word start)
+  store64 (setLengths op tok n (cap - start)) (tok + 48) address
+
+/-- Direct pushes have a positive length, so the machine always advances
+the data pointer to the start of the payload. -/
+def pushMemory (m : Memory) (tok ptr data : Word) (start n cap : Nat) : Memory :=
+  publishSlice m tok ptr (data + word start) start n cap
 
 /-- Offset and opcode writes preserve a disjoint read. -/
 theorem read_opcode {a tok : Word} {n : Nat} (safe : DisjointRead tok 88 a n)
@@ -48,11 +53,17 @@ theorem read_lengths {a tok : Word} {n : Nat} (safe : DisjointRead tok 88 a n)
     (safe.storeField 56 8 (by decide)).read_store _ _
 
 /-- All stores that publish a push preserve reads outside the receiver. -/
+theorem read_slice {a tok : Word} {k : Nat} (safe : DisjointRead tok 88 a k)
+    (m : Memory) (ptr address : Word) (start n cap : Nat) :
+    readLE (publishSlice m tok ptr address start n cap) a k = readLE m a k :=
+  ((safe.storeField 48 8 (by decide)).read_store _ _).trans <|
+    (read_lengths safe _ _ _).trans (read_opcode safe _ _ _)
+
+/-- A direct push preserves a read disjoint from the receiver. -/
 theorem read_push {a tok : Word} {k : Nat} (safe : DisjointRead tok 88 a k)
     (m : Memory) (ptr data : Word) (start n cap : Nat) :
     readLE (pushMemory m tok ptr data start n cap) a k = readLE m a k :=
-  ((safe.storeField 48 8 (by decide)).read_store _ _).trans <|
-    (read_lengths safe _ _ _).trans (read_opcode safe _ _ _)
+  read_slice safe m ptr (data + word start) start n cap
 
 /-- Total width minus the opcode byte is the length of the pushed data. -/
 theorem word_pred (n : Nat) : word (n + 1) + (-1) = word n := by
@@ -132,32 +143,37 @@ theorem OutsideTables.width {k : Nat} (safe : OutsideTables a k data bytes.lengt
 
 /-- The returned pointer, length and capacity select exactly the bytes read
 by the Lean parser. The cursor points to the suffix after those bytes. -/
-def PushResult (before out : Memory) (tok data slot base hits flag : Word) (bytes : List UInt8)
-    (pos cap start n : Nat) (op : UInt8) : Prop :=
+def SliceResult (before out : Memory) (tok data slot base hits flag : Word) (bytes : List UInt8)
+    (pos cap start n : Nat) (op : UInt8) (address : Word) : Prop :=
   let payload := (bytes.drop start).take n
   Script.Token.read op (bytes.drop (pos + 1)) =
     some (⟨op, payload⟩, bytes.drop (start + n)) ∧
   Input out tok data slot base hits flag bytes (start + n) cap ∧
   (readLE out (tok + 32) 4).truncate 32 = (readLE before (tok + 32) 4).truncate 32 + 1 ∧
-  readLE out (tok + 40) 8 = record base op ∧ readLE out (tok + 48) 8 = data + word start ∧
+  readLE out (tok + 40) 8 = record base op ∧ readLE out (tok + 48) 8 = address ∧
   readLE out (tok + 56) 8 = word payload.length ∧ readLE out (tok + 64) 8 = word (cap - start) ∧
-  ∀ (i : Nat) (hi : i < payload.length), out (data + word start + word i) = payload[i].toBitVec
+  ∀ (i : Nat) (hi : i < payload.length), out (address + word i) = payload[i].toBitVec
+
+/-- The result of a direct push includes the exact payload address. -/
+def PushResult (before out : Memory) (tok data slot base hits flag : Word) (bytes : List UInt8)
+    (pos cap start n : Nat) (op : UInt8) : Prop :=
+  SliceResult before out tok data slot base hits flag bytes pos cap start n op (data + word start)
 
 private theorem pushView (view : ScriptView m tok data bytes pos)
-    (safe : DisjointRead tok 88 data bytes.length) (ptr : Word) (start n : Nat)
+    (safe : DisjointRead tok 88 data bytes.length) (ptr address : Word) (start n : Nat)
     (bound : start + n < 2 ^ 31) :
-    ScriptView (pushMemory m tok ptr data start n cap) tok data bytes (start + n) := by
+    ScriptView (publishSlice m tok ptr address start n cap) tok data bytes (start + n) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · have basePtr := view.basePtr
     rw [← show tok + 0 = tok from BitVec.add_zero _] at basePtr
     conv_lhs => arg 2; rw [← show tok + 0 = tok from BitVec.add_zero _]
-    dsimp only [pushMemory, setOpcode, setLengths, store64]
+    dsimp only [publishSlice, setOpcode, setLengths, store64]
     simp (disch := decide) only [DisjointRead.read_field]
     exact basePtr
-  · dsimp only [pushMemory, setOpcode, setLengths, store64]
+  · dsimp only [publishSlice, setOpcode, setLengths, store64]
     simp (disch := decide) only [DisjointRead.read_field]
     exact view.size
-  · dsimp only [pushMemory, setOpcode, setLengths, store64, signed32]
+  · dsimp only [publishSlice, setOpcode, setLengths, store64, signed32]
     simp (disch := decide) only [DisjointRead.read_field, readLE_store32]
     rw [word, BitVec.truncate, BitVec.setWidth_ofNat_of_le (by decide), ← BitVec.ofInt_natCast]
     apply BitVec.toInt_ofInt_eq_self (by decide) <;> omega
@@ -171,6 +187,56 @@ private theorem pushView (view : ScriptView m tok data bytes pos)
 
 /-- The publication stores install the indicated payload and leave the
 original header, all script bytes and the initialized tables intact. -/
+theorem slice_result {before : Memory} {address : Word} {start n : Nat} {op : UInt8}
+    (input : Input m tok data slot base hits flag bytes pos cap)
+    (safe : OutsideTables tok 88 data bytes.length slot base hits)
+    (off : DisjointRead tok 88 flag 4)
+    (ord : (readLE m (tok + 32) 4).truncate 32 =
+      (readLE before (tok + 32) 4).truncate 32 + 1)
+    (full : start + n ≤ bytes.length) (bound : bytes.length < 2 ^ 31)
+    (points : 0 < n → address = data + word start)
+    (parsed : Script.Token.read op (bytes.drop (pos + 1)) =
+      some (⟨op, (bytes.drop start).take n⟩, bytes.drop (start + n))) :
+    SliceResult before (publishSlice m tok (record base op) address start n cap)
+      tok data slot base hits flag bytes pos cap start n op address := by
+  let ptr := record base op
+  have view := pushView (cap := cap) input.view safe.1 ptr address start n (by omega)
+  have len : ((bytes.drop start).take n).length = n := by
+    rw [List.length_take, List.length_drop, min_eq_left (by omega)]
+  have wordRead (heap : Memory) (addr v : Word) :
+      readLE (storeLE 8 heap addr v) addr 8 = v := readLE_store64 ..
+  refine ⟨parsed, ⟨view, ?_, ?_, ?_, (read_slice off _ _ _ _ _ _).trans input.disabled⟩,
+    ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · have first := input.live.after (safe.field 28 4 (by decide)) (word (start + n))
+    have second := first.after (safe.field 40 8 (by decide)) ptr
+    have third := second.after (safe.field 56 8 (by decide)) (word n)
+    have fourth := third.after (safe.field 64 8 (by decide)) (word (cap - start))
+    exact fourth.after (safe.field 48 8 (by decide)) address
+  · dsimp only [publishSlice, setOpcode, setLengths, store64]
+    simp (disch := decide) only [DisjointRead.read_field]
+    exact input.capacity
+  · dsimp only [publishSlice, setOpcode, setLengths, store64]
+    simp (disch := decide) only [DisjointRead.read_field]
+    exact input.clear
+  · dsimp only [publishSlice, setOpcode, setLengths, store64]
+    simp (disch := decide) only [DisjointRead.read_field]
+    exact ord
+  · dsimp only [publishSlice, setOpcode, setLengths, store64]
+    simp (disch := decide) only [wordRead, DisjointRead.read_field]
+  · exact readLE_store64 ..
+  · rw [len]
+    dsimp only [publishSlice, setOpcode, setLengths, store64]
+    simp (disch := decide) only [wordRead, DisjointRead.read_field]
+  · dsimp only [publishSlice, setOpcode, setLengths, store64]
+    simp (disch := decide) only [wordRead, DisjointRead.read_field]
+  · intro i hi
+    rw [len] at hi
+    have atByte : address + word i = data + word (start + i) := by
+      rw [points (by omega), BitVec.add_assoc, word, word, ← BitVec.ofNat_add]
+    rw [atByte, view.contents (start + i) (by omega), List.getElem_take, List.getElem_drop]
+
+/-- The publication stores install the indicated payload and leave the
+original header, all script bytes and the initialized tables intact. -/
 theorem push_result {before : Memory} {start n : Nat} {op : UInt8}
     (input : Input m tok data slot base hits flag bytes pos cap)
     (safe : OutsideTables tok 88 data bytes.length slot base hits)
@@ -181,41 +247,8 @@ theorem push_result {before : Memory} {start n : Nat} {op : UInt8}
     (parsed : Script.Token.read op (bytes.drop (pos + 1)) =
       some (⟨op, (bytes.drop start).take n⟩, bytes.drop (start + n))) :
     PushResult before (pushMemory m tok (record base op) data start n cap)
-      tok data slot base hits flag bytes pos cap start n op := by
-  let ptr := record base op
-  have view := pushView (cap := cap) input.view safe.1 ptr start n (by omega)
-  have len : ((bytes.drop start).take n).length = n := by
-    rw [List.length_take, List.length_drop, min_eq_left (by omega)]
-  have wordRead (heap : Memory) (addr v : Word) :
-      readLE (storeLE 8 heap addr v) addr 8 = v := readLE_store64 ..
-  refine ⟨parsed, ⟨view, ?_, ?_, ?_, (read_push off _ _ _ _ _ _).trans input.disabled⟩,
-    ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · have first := input.live.after (safe.field 28 4 (by decide)) (word (start + n))
-    have second := first.after (safe.field 40 8 (by decide)) ptr
-    have third := second.after (safe.field 56 8 (by decide)) (word n)
-    have fourth := third.after (safe.field 64 8 (by decide)) (word (cap - start))
-    exact fourth.after (safe.field 48 8 (by decide)) (data + word start)
-  · dsimp only [pushMemory, setOpcode, setLengths, store64]
-    simp (disch := decide) only [DisjointRead.read_field]
-    exact input.capacity
-  · dsimp only [pushMemory, setOpcode, setLengths, store64]
-    simp (disch := decide) only [DisjointRead.read_field]
-    exact input.clear
-  · dsimp only [pushMemory, setOpcode, setLengths, store64]
-    simp (disch := decide) only [DisjointRead.read_field]
-    exact ord
-  · dsimp only [pushMemory, setOpcode, setLengths, store64]
-    simp (disch := decide) only [wordRead, DisjointRead.read_field]
-  · exact readLE_store64 ..
-  · rw [len]
-    dsimp only [pushMemory, setOpcode, setLengths, store64]
-    simp (disch := decide) only [wordRead, DisjointRead.read_field]
-  · dsimp only [pushMemory, setOpcode, setLengths, store64]
-    simp (disch := decide) only [wordRead, DisjointRead.read_field]
-  · intro i hi
-    rw [len] at hi
-    rw [BitVec.add_assoc, word, word, ← BitVec.ofNat_add,
-      view.contents (start + i) (by omega), List.getElem_take, List.getElem_drop]
+      tok data slot base hits flag bytes pos cap start n op :=
+  slice_result input safe off ord full bound (fun _ => rfl) parsed
 
 /-- A complete direct push at index pos decodes the payload after its opcode. -/
 theorem read_direct_at {op : UInt8} (small : op.toNat ≤ 75)
