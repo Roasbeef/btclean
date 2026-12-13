@@ -307,12 +307,26 @@ It checks the single signature and multisignature branches, including
 the dependence on the previous opcode. The count occupies 32 bits.
 RV64 sign-extends the result and x86-64 zero-extends it.
 
+The [loop proofs](../../BtcLean/Impl/ISA/Core/README.md) invoke the
+reader through the actual JAL or CALL and use the strict decrease
+in unread bytes after every successful token. They start from a
+tested cursor, count only parsed opcodes and stop at the guard check.
+The size discriminator at object offset 28 selects inline data for
+values up to 28. Larger values encode the length plus 29 and the
+first machine word gives the data pointer. An external allocation
+can still hold a short script.
+
+Replay with
+`lake build BtcLean.Impl.ISA.RV64.SigOpLoop BtcLean.Impl.ISA.X86.SigOpLoop`.
+The path audit checks that both loops use their linked reader returns,
+the count increment and the next cursor test.
+
 Run `lake env lean Verification/ISA/CoreCheck.lean` for a separate
 finite comparison. It executes both linked readers and the complete
 counter in both modes on 287 scripts per machine, including each
 possible leading byte alone, malformed pushes and 28- and 29-byte
 scripts. Each execution checks the saved registers and return as
-well as the result. The proof of the full loop is still open.
+well as the result. The counter's entry and return proofs are still open.
 
 ### Fork tokenizer
 
@@ -520,7 +534,7 @@ contracts. These are incremental replay measurements.
 The proof still uses the local successful-access model. The next obligations
 are discharging access permissions and Sail effects on the actual paths,
 enabled write barriers on the fork, stack growth, the optional data
-output of Core's `GetScriptOp` and the `GetSigOpCount` loop.
+output of Core's `GetScriptOp` and the `GetSigOpCount` entry and return.
 For the final spend theorem each client must handle success and failure,
 including construction errors, with audited runtime and crypto contracts.
 No contract may supply a Script verdict. A cross-client agreement theorem

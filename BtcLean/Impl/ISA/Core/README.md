@@ -56,6 +56,21 @@ Checked claims:
   Given a successful reader call and its four-byte opcode, each
   counter adds `opcodeSigOps` modulo 2³². The result covers both
   accuracy flags and every previous opcode.
+* [Storage](Storage.lean) relates the prevector's size word and its
+  inline or external bytes to the end pointer. `Storage.endAt` and
+  `EndAt.after` recover this pointer across calls. `Count.externalS`
+  and `Count.externalZ` account for the 29-byte size bias, even if the
+  stored size sets bit 31.
+* [CounterFrame](CounterFrame.lean) proves in `Site.entry`, `changes`
+  and `Site.after` that the reader can write its own frame and both
+  output fields while preserving the caller's guard, script object
+  and both images. `suffix` keeps each shorter suffix disjoint.
+* [RV64](../RV64/SigOpLoop.lean) and [x86-64](../X86/SigOpLoop.lean)
+  prove `SigOps.loop` from a tested iterator up to the guard check.
+  `SigOps.call` invokes the linked reader. `SigOps.first` and
+  `SigOps.next` test the cursor against the end. At exhaustion or
+  the first failed read the low word holds the incoming count plus
+  `sigOpCountFrom` on the remaining bytes.
 
 Why it matters: GetSigOpCount calls GetScriptOp with a null data
 output and must skip pushed bytes that look like signature opcodes.

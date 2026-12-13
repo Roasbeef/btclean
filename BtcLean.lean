@@ -139,6 +139,8 @@ import BtcLean.Impl.ISA.Core.ScriptRange
 import BtcLean.Impl.ISA.Core.Area
 import BtcLean.Impl.ISA.Core.ReaderFrame
 import BtcLean.Impl.ISA.Core.Count
+import BtcLean.Impl.ISA.Core.Storage
+import BtcLean.Impl.ISA.Core.CounterFrame
 import BtcLean.Impl.ISA.TokenizerImages
 import BtcLean.Impl.ISA.TokenizerTables
 import BtcLean.Impl.ISA.Names
@@ -205,6 +207,12 @@ import BtcLean.Impl.ISA.RV64.GetOp
 import BtcLean.Impl.ISA.X86.GetOp
 import BtcLean.Impl.ISA.RV64.SigOpIncrement
 import BtcLean.Impl.ISA.X86.SigOpIncrement
+import BtcLean.Impl.ISA.RV64.SigOpEnd
+import BtcLean.Impl.ISA.X86.SigOpEnd
+import BtcLean.Impl.ISA.RV64.SigOpCall
+import BtcLean.Impl.ISA.X86.SigOpCall
+import BtcLean.Impl.ISA.RV64.SigOpLoop
+import BtcLean.Impl.ISA.X86.SigOpLoop
 import BtcLean.Impl.ISA.X86.Scan
 import BtcLean.Impl.ISA.X86.ScanEntry
 import BtcLean.Impl.ISA.X86.Next
