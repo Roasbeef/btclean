@@ -604,6 +604,25 @@ required reads. The verifier proof below supplies the memory and
 flag requirements from the initial call. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyPositive`.
 
+[X86.Verify.clearProgram](../../BtcLean/Impl/ISA/X86/VerifyTemplates.lean)
+checks the aligned vector store and the witness bit at offset 950.
+The path with witness verification off checks the saved P2SH bit.
+When witness verification is enabled and the witness predicate
+returns false, the same P2SH bit takes the verifier to the shared
+call site. Both paths store a false match byte. The call proofs
+check the locking script argument and the return addresses at
+offsets 1827 and 1491. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyTemplates`.
+
+[X86.Verify.callWitness and callP2SH](../../BtcLean/Impl/ISA/X86/VerifyTemplateCalls.lean)
+include the linked helper executions. On a short script, the witness
+call returns false to offset 1827 and continues at 1465 when P2SH is
+enabled. The P2SH call returns false at 1491 with the match byte
+intact. Both calls share the link at stack offset 1864. The saved
+P2SH and witness bits at 1896 and 1904 lie above all writes made
+during these calls. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyTemplateCalls`.
+
 [X86.Verify.shortP2SH and shortWitness](../../BtcLean/Impl/ISA/X86/VerifyShapes.lean)
 follow the two linked predicates from entry through RET for scripts
 of zero through three bytes. The inline sizes are 0 through 3 and

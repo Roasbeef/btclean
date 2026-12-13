@@ -428,6 +428,12 @@ Checked claims:
   `Script.castToBool` for any represented item shorter than 2³¹ bytes.
   [Verify.runPositive](RV64/VerifyPositive.lean) joins the second
   interpreter call to the true branch for OP_1 through OP_16.
+* [X86.Verify.clearProgram](X86/VerifyTemplates.lean) checks the
+  aligned vector initialization and the saved witness mask. The
+  same module checks each path to the two linked template calls.
+* [X86.Verify.callWitness and callP2SH](X86/VerifyTemplateCalls.lean)
+  follow both linked template calls through their returns. The saved
+  script pointer and witness mask survive both helper frames.
 * [X86.Verify.shortP2SH and shortWitness](X86/VerifyShapes.lean)
   check both short-script helper returns through RET. Both reject
   lengths zero through three using only the size field.
