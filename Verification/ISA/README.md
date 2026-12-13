@@ -276,6 +276,45 @@ linked constructor has reached the store sequence for the script array.
 The proof stops before the stores and does not assert a spend verdict.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineParsed`.
 
+[assign](../../BtcLean/Impl/ISA/RV64/EngineAssign.lean) follows the
+linked script stores with the write barrier off. Both branches start
+from the index proved zero by the constructor's own stores. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EngineAssign`.
+
+[EngineStackCall](../../BtcLean/Impl/ISA/RV64/EngineStackCall.lean)
+checks the arguments and link register at each reached `runtime.makeslice`
+entry. Each external response must provide fresh storage, preserve live
+bytes and resume the caller. The caller proves both capacities. The first
+request uses MINIMALDATA off. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EngineStackCall`.
+
+[EngineStackStores](../../BtcLean/Impl/ISA/RV64/EngineStackStores.lean)
+replays the two continuations after `makeslice`, including the barrier
+tests. Both use the saved engine slot. With WITNESS off the linked branch
+enters the script index check with the engine still in X5.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineStackStores`.
+
+[EngineBytes](../../BtcLean/Impl/ISA/RV64/EngineBytes.lean) derives the
+initial 440-byte engine model from the linked stores. Writing a stack
+header updates the same bytes in the model and machine. An external
+call must retain the engine, script array and live part of the frame.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineBytes`.
+
+[EngineStackInit](../../BtcLean/Impl/ISA/RV64/EngineStackInit.lean)
+composes the two requests with their continuations. The second allocation
+protects the main stack as well as the engine and both script headers.
+The proof carries the saved caller slots through both calls. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EngineStackInit`.
+
+[initStacks](../../BtcLean/Impl/ISA/RV64/EngineStacks.lean) reaches
+the script index check from constructor entry. Both scripts fit the
+10,000-byte limit and have only width-one opcodes. At least one is
+nonempty, the locking length differs from 23, and CLEANSTACK, SIGPUSHONLY,
+MINIMALDATA, WITNESS and the write barrier are off. The four runtime
+responses allocate the engine, script array and two stacks. The theorem
+stops before tokenizer initialization and the constructor return.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineStacks`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.

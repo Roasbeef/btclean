@@ -62,6 +62,11 @@ import BtcLean.Impl.ISA.RV64.ParseWidthOne
 import BtcLean.Impl.ISA.RV64.EngineAdvance
 import BtcLean.Impl.ISA.RV64.EngineParsing
 import BtcLean.Impl.ISA.RV64.EngineParsed
+import BtcLean.Impl.ISA.RV64.EngineAssign
+import BtcLean.Impl.ISA.RV64.EngineStackCall
+import BtcLean.Impl.ISA.RV64.EngineStackStores
+import BtcLean.Impl.ISA.RV64.EngineStackInit
+import BtcLean.Impl.ISA.RV64.EngineStacks
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -353,6 +358,11 @@ run_cmd do
     ``ISA.RV64.NewEngine.advanceParse, ``ISA.RV64.NewEngine.exitParse,
     ``ISA.RV64.NewEngine.Parsing.run, ``ISA.RV64.NewEngine.Parsing.step,
     ``ISA.RV64.NewEngine.AtLoop.parseBoth, ``ISA.RV64.NewEngine.parseScripts,
+    ``ISA.RV64.NewEngine.assign,
+    ``ISA.RV64.NewEngine.requestMain, ``ISA.RV64.NewEngine.requestAlt,
+    ``ISA.RV64.NewEngine.installMain, ``ISA.RV64.NewEngine.installAlt, ``ISA.RV64.NewEngine.skipWitness,
+    ``ISA.RV64.NewEngine.Parsed.toMain, ``ISA.RV64.NewEngine.AtMain.toAlt, ``ISA.RV64.NewEngine.AtAlt.toTokenizer,
+    ``ISA.RV64.NewEngine.initStacks,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
@@ -910,6 +920,28 @@ run_cmd do
     if n == ``ISA.RV64.NewEngine.parseScripts then
       for part in [``ISA.RV64.NewEngine.enterLoop, ``ISA.RV64.NewEngine.AtLoop.parseBoth,
           ``ISA.RV64.NewEngine.Parsing.step, ``ISA.RV64.NewEngine.exitParse] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.assign then
+      for part in [``ISA.RV64.NewEngine.Initialized.index, ``ISA.RV64.NewEngine.assigned] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.requestMain then
+      for part in [``ISA.RV64.NewEngine.StackSetup.size] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.requestAlt then
+      for part in [``ISA.RV64.NewEngine.StackSetup.size] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.Parsed.toMain then
+      for part in [``ISA.RV64.NewEngine.assign, ``ISA.RV64.NewEngine.requestMain] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.AtMain.toAlt then
+      for part in [``ISA.RV64.NewEngine.installMain, ``ISA.RV64.NewEngine.requestAlt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.AtAlt.toTokenizer then
+      for part in [``ISA.RV64.NewEngine.installAlt, ``ISA.RV64.NewEngine.skipWitness] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.initStacks then
+      for part in [``ISA.RV64.NewEngine.parseScripts, ``ISA.RV64.NewEngine.Parsed.toMain,
+          ``ISA.RV64.NewEngine.AtMain.toAlt, ``ISA.RV64.NewEngine.AtAlt.toTokenizer] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.requestScripts then
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,

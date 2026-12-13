@@ -245,6 +245,24 @@ Checked claims:
   assignment from constructor entry. Both scripts may contain any sequence
   of width-one opcodes up to 10,000 bytes under the stated entry conditions.
   Both headers survive the two calls.
+* [RV64.NewEngine.assign](RV64/EngineAssign.lean) installs the parsed
+  array and advances the initial script index from zero to one exactly
+  when the selected unlocking script is empty.
+* [RV64.NewEngine.requestMain and requestAlt](RV64/EngineStackCall.lean)
+  check both calls through the linked trampoline. The descriptor
+  supplies a 24-byte element size for capacities 1003 and 1000.
+* [RV64.NewEngine.installMain and installAlt](RV64/EngineStackStores.lean)
+  place each returned pointer into its empty stack header. The second
+  store sequence leads to tokenizer setup when WITNESS is off.
+* [RV64.NewEngine.FrameData](RV64/EngineBytes.lean) tracks the 440 engine
+  bytes, both script headers, pointers and saved arguments across calls
+  preserving the live objects.
+* [RV64.NewEngine.AtAlt.toTokenizer](RV64/EngineStackInit.lean) finishes
+  installing both stack headers and reaches tokenizer setup with WITNESS
+  off. Each pointer comes from a separate runtime response.
+* [RV64.NewEngine.initStacks](RV64/EngineStacks.lean) reaches tokenizer
+  setup from entry through both parsers and all four allocations for
+  bounded width-one scripts under the stated flag and memory conditions.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

@@ -311,6 +311,12 @@ import BtcLean.Impl.ISA.RV64.ParseWidthOne
 import BtcLean.Impl.ISA.RV64.EngineAdvance
 import BtcLean.Impl.ISA.RV64.EngineParsing
 import BtcLean.Impl.ISA.RV64.EngineParsed
+import BtcLean.Impl.ISA.RV64.EngineAssign
+import BtcLean.Impl.ISA.RV64.EngineStackCall
+import BtcLean.Impl.ISA.RV64.EngineStackStores
+import BtcLean.Impl.ISA.RV64.EngineBytes
+import BtcLean.Impl.ISA.RV64.EngineStackInit
+import BtcLean.Impl.ISA.RV64.EngineStacks
 import BtcLean.Impl.ISA.X86.NewEngine
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
