@@ -214,6 +214,11 @@ Checked claims:
   handles inline and external storage. [Eval.skip](RV64/EvalLoop.lean)
   follows both error pointer paths. [Eval.cleanup](RV64/EvalReturn.lean)
   checks the canary before restoring the saved registers.
+* [Eval.firstIteration](RV64/EvalFirst.lean) reaches the first loop
+  iteration from the linked entry on a nonempty base script of up to
+  10,000 bytes. [Eval.bounds](RV64/EvalCursor.lean) recovers the data
+  and end pointers. [Eval.testCursor](RV64/EvalLoop.lean) checks
+  the size and saves the minimal-push flag on both status paths.
 * `Eval.Returned.fields` gives the caller the initial code separator
   position and initialization bit, and zero in a separate error slot
   when one is provided.

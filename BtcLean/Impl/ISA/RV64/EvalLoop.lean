@@ -1,13 +1,14 @@
 import BtcLean.Impl.ISA.RV64.EvalCursor
 
 /-!
-  # The empty RV64 EvalScript loop
+  # The first RV64 EvalScript cursor test
 
-  Both storage modes produce equal cursors. The error pointer selects
+  The error pointer selects
   one of two copies of the size test and execution data initialization.
-  Neither path calls an opcode handler or allocates a work vector.
+  Both branches enter the same loop if the cursor precedes the end.
 
   Checked claims:
+  * Both error pointer paths save the minimal-push flag and test the cursor.
   * The base-version interpreter skips the loop for both empty sizes.
   * The execution data records an initialized code separator position
     of minus one. A separate supplied error slot receives success.
@@ -83,21 +84,31 @@ local macro "commitStore " ex:ident ok:term : tactic =>
 local macro "stackAccess " access:ident aligned:ident : term =>
   `(Spend.rvSlot $access $aligned (by decide) (by decide) (by decide))
 
-private theorem lengthOK {len : Word} (h : len = 0 ∨ len = 29) :
-    len.toNat ≤ ((0x2000 + 0x72d : Word)).toNat := by
-  rcases h with rfl | rfl <;> decide
+/-- Before the loop the interpreter writes an optional pending status
+and initializes the code separator position. -/
+def pending (r : Nat → Word) (m : Memory) : Memory :=
+  let start := if r 16 = 0 then m else storeLE 4 m (r 16) 1
+  storeLE 1 (storeLE 4 start (r 15 + 36) (-1)) (r 15 + 33) 1
+
+/-- The first iteration or the appropriate empty-program cleanup follows
+the cursor test. The minimal-push flag is saved for use by data opcodes. -/
+def CursorTested (base sp data : Word) (r regs : Nat → Word) (m : Memory) (t : State) : Prop :=
+  t.pc = (if data.toNat < (regs 27).toNat then base + 342
+    else if r 16 = 0 then base + 1078 else base + 1126) ∧
+  Live r sp t.regs ∧ t.regs 22 = 0 ∧ t.regs 27 = regs 27 ∧
+  readLE t.mem (sp + 112) 8 = r 12 &&& 64 ∧ Framed (pending r m) t.mem sp 120
 
 set_option maxHeartbeats 2100000 in
--- Reduce both stores to the error slot and the intervening vector setup.
-private theorem supplied (mapped : Text.Mapped base body m)
+-- Reduce the initial error store and the two flag spills.
+private theorem supplied {start : Word} (mapped : Text.Mapped base body m)
     (access : Span p.readable sp 1744) (write : Span p.writable sp 1744)
     (aligned : sp.toNat % 8 = 0) (live : Live r sp regs)
-    (ver : regs 22 = 0) (one : regs 14 = 1) (len : regs 15 = 0 ∨ regs 15 = 29)
-    (ready : Ready r sp (regs 27) m) (outs : Outputs p sp r)
+    (ver : regs 22 = 0) (one : regs 14 = 1) (len : (regs 15).toNat ≤ 10029)
+    (ready : Ready r sp start m) (outs : Outputs p sp r)
     (present : r 16 ≠ 0) (ex : TextAccess p base body.size) :
-    CheckedArrives p ⟨base + 302, regs, m⟩ (Exit base sp r m) := by
-  obtain ⟨stack, gp, tp, _, _, err⟩ := live
-  obtain ⟨cursor, flags, data, first, second, last⟩ := ready
+    CheckedArrives p ⟨base + 302, regs, m⟩ (CursorTested base sp start r regs m) := by
+  obtain ⟨stack, gp, tp, vec, script, err⟩ := live
+  obtain ⟨cursor, flags, data, _⟩ := ready
   obtain ⟨pos, init, canWrite⟩ := outs
   have status := canWrite present
   rv_block mapped
@@ -108,7 +119,7 @@ private theorem supplied (mapped : Text.Mapped base body m)
   rw [one, ver, ite_eq_left (by decide)]
   rename_i next
   rv_block next
-  rw [ite_eq_right (by simpa using lengthOK len)]
+  rw [ite_eq_right (by simpa using len)]
   rv_block next
   rw [stack]
   refine ⟨stackAccess access aligned, stackAccess access aligned, ?_⟩
@@ -123,21 +134,13 @@ private theorem supplied (mapped : Text.Mapped base body m)
   commitStore ex (stackAccess write aligned)
   rw [one]
   commitStore ex init.1
-  rw [ite_eq_right (by simp)]
-  rename_i current
-  rv_block current
-  rw [stack, err]
-  refine ⟨stackAccess access aligned, stackAccess access aligned, ?_⟩
-  simp (disch := decide) only [DisjointRead.read_field, stackRead init,
-    stackRead pos, stackRead status, second, last]
-  commitStore ex status.1
-  refine ⟨_, .refl, rfl, stack, gp, tp, rfl, rfl, rfl, ?_, ?_⟩
+  refine ⟨_, .refl, ?_, ⟨stack, gp, tp, vec, script, err⟩, ver, rfl, ?_, ?_⟩
+  · simp only [ite_eq_right present, decide_eq_true_eq]
+    rfl
   · dsimp only
-    simp (disch := decide) only [DisjointRead.read_field, stackRead init,
-      stackRead pos, stackRead status, first]
+    simp (disch := decide) only [stackRead init, Scan.read_eight]
   · dsimp only
-    simp only [result, ite_eq_right present]
-    apply mirror
+    simp only [pending, ite_eq_right present]
     apply mirror
     apply Framed.write (by decide)
     apply Framed.write (by decide)
@@ -145,22 +148,22 @@ private theorem supplied (mapped : Text.Mapped base body m)
 
 set_option maxHeartbeats 2100000 in
 -- The null error branch performs its own size check and stores in a different order.
-private theorem omitted (mapped : Text.Mapped base body m)
+private theorem omitted {start : Word} (mapped : Text.Mapped base body m)
     (access : Span p.readable sp 1744) (write : Span p.writable sp 1744)
     (aligned : sp.toNat % 8 = 0) (live : Live r sp regs)
-    (ver : regs 22 = 0) (one : regs 14 = 1) (len : regs 15 = 0 ∨ regs 15 = 29)
-    (ready : Ready r sp (regs 27) m) (outs : Outputs p sp r)
+    (ver : regs 22 = 0) (one : regs 14 = 1) (len : (regs 15).toNat ≤ 10029)
+    (ready : Ready r sp start m) (outs : Outputs p sp r)
     (absent : r 16 = 0) (ex : TextAccess p base body.size) :
-    CheckedArrives p ⟨base + 302, regs, m⟩ (Exit base sp r m) := by
-  obtain ⟨stack, gp, tp, _, _, err⟩ := live
-  obtain ⟨cursor, flags, data, first, second, last⟩ := ready
+    CheckedArrives p ⟨base + 302, regs, m⟩ (CursorTested base sp start r regs m) := by
+  obtain ⟨stack, gp, tp, vec, script, err⟩ := live
+  obtain ⟨cursor, flags, data, _⟩ := ready
   obtain ⟨pos, init, _⟩ := outs
   rv_block mapped
   rw [err, absent, ite_eq_left (by decide)]
   rv_block mapped
   rw [one, ver, ite_eq_left (by decide)]
   rv_block mapped
-  rw [ite_eq_left (by simpa using lengthOK len)]
+  rw [ite_eq_left (by simpa using len)]
   rv_block mapped
   rw [stack, flags, data]
   refine ⟨stackAccess access aligned, stackAccess access aligned, ?_⟩
@@ -173,32 +176,27 @@ private theorem omitted (mapped : Text.Mapped base body m)
   simp (disch := decide) only [store64, DisjointRead.read_field, stackRead init,
     stackRead pos, cursor]
   commitStore ex (stackAccess write aligned)
-  rw [ite_eq_right (by simp)]
-  rename_i current
-  rv_block current
-  rw [stack]
-  refine ⟨stackAccess access aligned, stackAccess access aligned, ?_⟩
-  simp (disch := decide) only [DisjointRead.read_field, stackRead init,
-    stackRead pos, second, last]
-  refine ⟨_, .refl, rfl, stack, gp, tp, rfl, rfl, rfl, ?_, ?_⟩
+  refine ⟨_, .refl, ?_, ⟨stack, gp, tp, vec, script, err⟩, ver, rfl, ?_, ?_⟩
+  · simp only [ite_eq_left absent, decide_eq_true_eq]
+    rfl
   · dsimp only
-    simp (disch := decide) only [DisjointRead.read_field, stackRead init,
-      stackRead pos, first]
+    rw [Scan.read_eight]
   · dsimp only
-    simp only [result, ite_eq_left absent]
+    simp only [pending, ite_eq_left absent]
     apply Framed.write (by decide)
     apply Framed.write (by decide)
     exact fun _ _ _ => rfl
 
-/-- With or without an error slot the interpreter initializes the execution
-data, stores success if requested and goes directly to vector cleanup. -/
-theorem skip (mapped : Text.Mapped base body m)
+/-- For any base script with a raw size up to 10,029 the interpreter
+initializes the execution data, saves the minimal-push bit and selects
+the loop entry exactly when the first cursor precedes the end. -/
+theorem testCursor {start : Word} (mapped : Text.Mapped base body m)
     (access : Span p.readable sp 1744) (write : Span p.writable sp 1744)
     (aligned : sp.toNat % 8 = 0) (live : Live r sp regs)
-    (ver : regs 22 = 0) (one : regs 14 = 1) (len : regs 15 = 0 ∨ regs 15 = 29)
-    (ready : Ready r sp (regs 27) m) (outs : Outputs p sp r)
+    (ver : regs 22 = 0) (one : regs 14 = 1) (len : (regs 15).toNat ≤ 10029)
+    (ready : Ready r sp start m) (outs : Outputs p sp r)
     (ex : TextAccess p base body.size) :
-    CheckedArrives p ⟨base + 302, regs, m⟩ (Exit base sp r m) := by
+    CheckedArrives p ⟨base + 302, regs, m⟩ (CursorTested base sp start r regs m) := by
   by_cases h : r 16 = 0
   · exact omitted mapped access write aligned live ver one len ready outs h ex
   · exact supplied mapped access write aligned live ver one len ready outs h ex
@@ -225,6 +223,98 @@ theorem result_read (m : Memory) (h : Outside r a width) :
   · simp only [result, ite_eq_left absent, h.1.read_store, h.2.1.read_store]
   · simp only [result, ite_eq_right absent, h.1.read_store, h.2.1.read_store,
       (h.2.2 absent).read_store]
+
+/-- Applying the same initial external writes to both memories
+preserves their frame relation. -/
+theorem pending_frame {size : Nat} (r : Nat → Word) (h : Framed m heap sp size) :
+    Framed (pending r m) (pending r heap) sp size := by
+  by_cases absent : r 16 = 0
+  · simp only [pending, ite_eq_left absent]
+    exact mirror (mirror h)
+  · simp only [pending, ite_eq_right absent]
+    exact mirror (mirror (mirror h))
+
+/-- Other reads retain their initial values across the execution data
+writes and optional pending status. -/
+theorem pending_read (m : Memory) (h : Outside r a width) :
+    readLE (pending r m) a width = readLE m a width := by
+  by_cases absent : r 16 = 0
+  · simp only [pending, ite_eq_left absent, h.1.read_store, h.2.1.read_store]
+  · simp only [pending, ite_eq_right absent, h.1.read_store, h.2.1.read_store,
+      (h.2.2 absent).read_store]
+
+/-- A word above the writable prefix of the interpreter frame survives. -/
+theorem abovePrefix {size : Nat} (frame : Framed m heap sp size)
+    (off : Word) (lo : size ≤ off.toNat) (hi : off.toNat + 8 ≤ 1744) :
+    readLE heap (sp + off) 8 = readLE m (sp + off) 8 := by
+  apply frame
+  intro i h
+  rw [BitVec.add_assoc, BitVec.add_comm sp, BitVec.add_sub_cancel,
+    BitVec.toNat_add, BitVec.toNat_ofNat]
+  omega
+
+/-- Every word above the private spills survives both the frame
+initialization and the pending output writes. -/
+theorem pending_slot {size : Nat} (out : Outputs p sp r)
+    (frame : Framed (pending r m) heap sp size)
+    (off : Word) (lo : size ≤ off.toNat) (hi : off.toNat + 8 ≤ 1744) :
+    readLE heap (sp + off) 8 = readLE m (sp + off) 8 := by
+  rw [abovePrefix frame off lo hi]
+  apply pending_read
+  obtain ⟨pos, init, err⟩ := out
+  refine ⟨?_, ?_, fun h => ?_⟩
+  · simpa using pos.2.field off.toNat 8 hi
+  · simpa using init.2.field off.toNat 8 hi
+  · simpa using (err h).2.field off.toNat 8 hi
+
+/-- With or without an error slot the interpreter initializes the execution
+data, stores success if requested and goes directly to vector cleanup. -/
+theorem skip (mapped : Text.Mapped base body m)
+    (access : Span p.readable sp 1744) (write : Span p.writable sp 1744)
+    (aligned : sp.toNat % 8 = 0) (live : Live r sp regs)
+    (ver : regs 22 = 0) (one : regs 14 = 1) (len : regs 15 = 0 ∨ regs 15 = 29)
+    (ready : Ready r sp (regs 27) m) (outs : Outputs p sp r)
+    (ex : TextAccess p base body.size) :
+    CheckedArrives p ⟨base + 302, regs, m⟩ (Exit base sp r m) := by
+  have small : (regs 15).toNat ≤ 10029 := by
+    rcases len with h | h <;> rw [h] <;> decide
+  obtain ⟨⟨pc, rs, out⟩, path, dest, kept, _, _, _, frame⟩ :=
+    testCursor mapped access write aligned live ver one small ready outs ex
+  dsimp only at dest kept frame
+  rw [ite_eq_right (lt_irrefl _)] at dest
+  apply afterTrace path
+  have now := path.mapped mapped ex.2
+  dsimp only at now
+  obtain ⟨stack, gp, tp, _, _, err⟩ := kept
+  obtain ⟨_, _, _, first, second, last⟩ := ready
+  have keep := pending_slot outs frame
+  have big : Framed (pending r m) out sp 1624 :=
+    fun a n h => frame a n (fun i hi => le_trans (by decide : 120 ≤ 1624) (h i hi))
+  by_cases h : r 16 = 0
+  · rw [ite_eq_left h] at dest
+    subst pc
+    rv_block now
+    rw [stack]
+    refine ⟨stackAccess access aligned, stackAccess access aligned, ?_⟩
+    simp (disch := decide) only [keep, second, last]
+    refine ⟨_, .refl, rfl, stack, gp, tp, rfl, rfl, rfl,
+      (keep _ (by decide) (by decide)).trans first, ?_⟩
+    simpa only [result, pending, ite_eq_left h] using big
+  · rw [ite_eq_right h] at dest
+    subst pc
+    have status := outs.2.2 h
+    rv_block now
+    rw [stack, err]
+    refine ⟨stackAccess access aligned, stackAccess access aligned, ?_⟩
+    simp (disch := decide) only [keep, second, last]
+    commitStore ex status.1
+    refine ⟨_, .refl, rfl, stack, gp, tp, rfl, rfl, rfl, ?_, ?_⟩
+    · dsimp only
+      simp (disch := decide) only [stackRead status, keep, first]
+    · dsimp only
+      simp only [result, ite_eq_right h]
+      apply mirror
+      simpa only [pending, ite_eq_right h] using big
 
 /-- The error output when present occupies a separate field from both
 writes to the interpreter's execution data. -/

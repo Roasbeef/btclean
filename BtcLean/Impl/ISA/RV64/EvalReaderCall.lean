@@ -75,10 +75,6 @@ theorem beginLoop (mapped : Text.Mapped base body m)
     simp (disch := decide) only [References, store64, DisjointRead.read_field, Scan.read_eight,
       true_and]
 
-private theorem inlineLength {n : Nat} (small : n ≤ 28) :
-    (word n).toNat ≤ (28 : Word).toNat ∧ word n <<< 32 >>> 32 = word n := by
-  interval_cases n <;> decide
-
 set_option maxHeartbeats 1200000 in
 -- Both size paths reach the three loads immediately before the linked call.
 /-- On either storage layout the linked call targets GetScriptOp and

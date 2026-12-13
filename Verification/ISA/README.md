@@ -363,6 +363,15 @@ the opcode takes through OP_16.
 uses this to reach 1322 and return through the positive number path.
 The reader's output is still a hypothesis at this boundary.
 
+[Eval.firstIteration](../../BtcLean/Impl/ISA/RV64/EvalFirst.lean)
+reaches offset 372 from the linked interpreter entry for nonempty
+base scripts of up to 10,000 bytes. External storage adds 29 to
+the raw size. Both representations pass the raw limit of 10,029.
+The proof covers both status pointer choices, saves the minimal-push
+bit and establishes the first cursor, script end, empty work vectors
+and original guard and caller saves. It stops before the reader call.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalFirst`.
+
 [Eval.beginLoop](../../BtcLean/Impl/ISA/RV64/EvalReaderCall.lean)
 sets up the three reader references and marks the first iteration active.
 [Eval.readOne](../../BtcLean/Impl/ISA/RV64/EvalReader.lean) runs from
