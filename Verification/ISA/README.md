@@ -485,6 +485,20 @@ match the [same memory updates as RV64](../../BtcLean/Impl/ISA/RV64/ExecuteNumbe
 The checked return restores the dispatcher frame at offset 485.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteNumberResult`.
 
+[X86.Execute.positiveObserved](../../BtcLean/Impl/ISA/X86/ExecuteObservePositive.lean)
+connects the public Execute invocation to the true result of PopBool
+for OP_1 through OP_16. The dispatcher and opcode method restore the
+Step frame. The alternate stack is empty, so DropN receives count
+zero and boxes error 28. Step ignores that error. The conversion
+must preserve the payload byte as well as the live caller slots.
+
+The [condition call](../../BtcLean/Impl/ISA/X86/ExecutePositiveCondition.lean)
+receives the original item. Removing the item reduces the main stack
+depth to zero. [PopBool](../../BtcLean/Impl/ISA/X86/ExecutePopPositive.lean)
+reads the byte from the returned slice, rules out zero and negative
+zero, and returns one with a nil error to CheckErrorCondition.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteObservePositive`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

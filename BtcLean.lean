@@ -446,6 +446,14 @@ import BtcLean.Impl.ISA.X86.ExecuteNumberPush
 import BtcLean.Impl.ISA.X86.ExecuteNumberEncode
 import BtcLean.Impl.ISA.X86.ExecuteNumberReturn
 import BtcLean.Impl.ISA.X86.ExecuteNumberResult
+import BtcLean.Impl.ISA.X86.ExecutePositiveFrame
+import BtcLean.Impl.ISA.X86.ExecutePositive
+import BtcLean.Impl.ISA.X86.ExecutePositiveState
+import BtcLean.Impl.ISA.X86.ExecutePositiveDrop
+import BtcLean.Impl.ISA.X86.ExecutePositiveData
+import BtcLean.Impl.ISA.X86.ExecutePositiveCondition
+import BtcLean.Impl.ISA.X86.ExecutePopPositive
+import BtcLean.Impl.ISA.X86.ExecuteObservePositive
 import BtcLean.Impl.ISA.X86.ParseEntry
 import BtcLean.Impl.ISA.X86.NextAccess
 import BtcLean.Impl.ISA.X86.ParseEmpty

@@ -590,6 +590,14 @@ Checked claims:
   through the [byte loop](X86/ExecuteNumberBytes.lean), [capacity check](X86/ExecuteNumberEncode.lean),
   [append](X86/ExecuteNumberPush.lean) and [return](X86/ExecuteNumberReturn.lean).
   A one-byte slice containing the number occupies the first stack slot.
+* [X86.Execute.firstPositive](X86/ExecutePositive.lean) uses the
+  [saved frames](X86/ExecutePositiveFrame.lean) to return to Step.
+  The [engine fields](X86/ExecutePositiveState.lean) select a
+  [zero-count drop](X86/ExecutePositiveDrop.lean) on the alternate
+  stack. The [payload](X86/ExecutePositiveData.lean) survives this call,
+  the [condition call](X86/ExecutePositiveCondition.lean) and the
+  [pop](X86/ExecutePopPositive.lean). [X86.Execute.positiveObserved](X86/ExecuteObservePositive.lean)
+  proves that PopBool returns true from the actual byte.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

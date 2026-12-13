@@ -152,6 +152,7 @@ import BtcLean.Impl.ISA.X86.ExecuteObserve
 import BtcLean.Impl.ISA.X86.ExecuteZeroSpend
 import BtcLean.Impl.ISA.X86.ExecuteNumberStack
 import BtcLean.Impl.ISA.X86.ExecuteNumberResult
+import BtcLean.Impl.ISA.X86.ExecuteObservePositive
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -631,6 +632,10 @@ run_cmd do
     ``ISA.X86.Execute.numberRoom, ``ISA.X86.Execute.pushNumber,
     ``ISA.X86.Execute.leavePushInt, ``ISA.X86.Execute.encodeFirst,
     ``ISA.X86.Execute.finishNumber, ``ISA.X86.Execute.returnNumber, ``ISA.X86.Execute.firstPushed,
+    ``ISA.X86.Execute.Pushed.resume, ``ISA.X86.Execute.firstPositive,
+    ``ISA.X86.Execute.AfterPositive.drop, ``ISA.X86.Execute.AfterPositive.dropped,
+    ``ISA.X86.Execute.positiveCondition, ``ISA.X86.Execute.leavePopPositive,
+    ``ISA.X86.Execute.Removed.positive, ``ISA.X86.Execute.positiveObserved,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
     ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
@@ -720,6 +725,8 @@ run_cmd do
       else if n == ``ISA.RV64.NewEngine.leaveSuccess || n == ``ISA.RV64.NewEngine.Ready.finish then
         ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Next.checked_finishOne then ``ISA.RV64.returns_block
+      else if n == ``ISA.X86.Execute.Pushed.resume || n == ``ISA.X86.Execute.leavePopPositive ||
+          n == ``ISA.X86.Execute.Removed.positive then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leavePushInt then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leavePositive then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveFalse || n == ``ISA.X86.Execute.leaveLoop ||
@@ -1387,6 +1394,22 @@ run_cmd do
     if n == ``ISA.X86.Execute.returns_zero then
       for part in [``ISA.X86.Execute.executeZero, ``ISA.X86.NewEngine.returns_widthOne,
           ``ISA.Spend.scriptCheck_zero] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.firstPositive then
+      for part in [``ISA.X86.Execute.firstPushed, ``ISA.X86.Execute.Pushed.resume,
+          ``ISA.X86.Execute.leavePositive, ``ISA.X86.Execute.leaveOpcode,
+          ``ISA.X86.Execute.Numbered.fields, ``ISA.X86.Execute.Numbered.links] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.positiveCondition then
+      for part in [``ISA.X86.Execute.firstPositive, ``ISA.X86.Execute.AfterPositive.drop,
+          ``ISA.X86.Execute.AfterPositive.dropped, ``ISA.X86.Execute.DropCall.run,
+          ``ISA.X86.Execute.AfterPositive.data, ``ISA.X86.Execute.Dropped.finish,
+          ``ISA.X86.Execute.StepDone.check, ``ISA.X86.Execute.Payload.check] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.positiveObserved then
+      for part in [``ISA.X86.Execute.positiveCondition, ``ISA.X86.Execute.AtCondition.remove,
+          ``ISA.X86.Execute.Removed.positive, ``ISA.X86.Execute.Payload.pop,
+          ``ISA.X86.Execute.leavePopPositive] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Execute.encodeFirst then
       for part in [``ISA.X86.Execute.encodeNumber, ``ISA.X86.Execute.numberSlice,
