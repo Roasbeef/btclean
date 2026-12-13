@@ -136,6 +136,8 @@ import BtcLean.Impl.Btcd.RiscV.Proof
 import BtcLean.Impl.ISA.FinalityImages
 import BtcLean.Impl.ISA.TokenizerImages
 import BtcLean.Impl.ISA.TokenizerTables
+import BtcLean.Impl.ISA.Names
+import BtcLean.Impl.ISA.StringArgs
 import BtcLean.Impl.ISA.Frame
 import BtcLean.Impl.ISA.Lookup
 import BtcLean.Impl.ISA.OneByte

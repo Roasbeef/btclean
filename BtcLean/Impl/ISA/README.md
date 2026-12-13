@@ -166,6 +166,12 @@ Checked claims:
   cursor, the machine reaches `runtime.concatstring4` with the exact
   argument words and return address. This holds for either value of
   the write barrier flag. On RV64 the trace crosses the linker trampoline.
+* [Names](Names.lean) checks the pointers and lengths in all 256
+  records on each target. `names_rv64` and `names_amd64` bound each
+  name to 4–22 bytes in the read-only load segment. In
+  [StringArgs](StringArgs.lean), both `ConcatArgs.input` theorems show
+  that the four string reads stay within a readable segment and their
+  lengths sum to 59–79 bytes.
 * [RV64](RV64/Box.lean) and [x86-64](X86/Box.lean) prove `enter_box`
   starting at each string helper return site. The type argument to
   `runtime.convT` matches the second word of the pinned error interface

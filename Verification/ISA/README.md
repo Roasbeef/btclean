@@ -302,6 +302,15 @@ The second pair comes from the live opcode record. The third has length
 length. The proof checks the argument words and the saved return site.
 It stops before the runtime reads any string contents.
 
+Run `lake build BtcLean.Impl.ISA.StringArgs` to check the string reads
+required by the helper. [Names](../../BtcLean/Impl/ISA/Names.lean)
+uses the read-only ranges in [segments.tsv](segments.tsv). Their
+exclusive endpoints are `0xa01430` on RV64 and `0xf499d0` on x86-64.
+For each live record matching the pinned bytes, the name has 4–22 bytes
+within that range. Given read permission for the segment, all four
+strings are readable and their combined length is 59–79 bytes. These
+checks bound the inputs independently of the generated message text.
+
 Run `lake build BtcLean.Impl.ISA.RV64.Publish BtcLean.Impl.ISA.X86.Publish`
 for the two stretches after the runtime calls. Starting at the return
 site of `concatstring4`, `enter_box` checks that the caller stores 27

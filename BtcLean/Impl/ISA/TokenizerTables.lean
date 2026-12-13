@@ -13,6 +13,7 @@ import BtcLean.Script.OpSuccess
   Checked claims:
   * Each of the 256 records returns its index and the framing word for
     the Lean token reader on each target.
+  * Any in-bounds word, including the name fields, matches the image.
   * The scanner's byte at that index encodes the BIP342 predicate.
 -/
 
@@ -32,16 +33,31 @@ def RecordsMapped (base : Word) (records : Array (BitVec 256)) (m : Memory) : Pr
     m (base + BitVec.ofNat 64 (i * 32) + BitVec.ofNat 64 j) =
       (records[i]! >>> (8 * j)).truncate 8
 
-private theorem width_read (m : Memory) (a : Word) (bits : BitVec 256)
-    (h : ∀ j : Nat, j < 32 → m (a + BitVec.ofNat 64 j) = (bits >>> (8 * j)).truncate 8) :
-    readLE m (a + 24) 8 = (bits >>> 192).truncate 64 := by
-  have addr (j : Nat) : a + 24 + BitVec.ofNat 64 j = a + BitVec.ofNat 64 (24 + j) := by
-    rw [BitVec.add_assoc, BitVec.ofNat_add]
-    rfl
-  simp (config := { decide := true }) only [readLE, addr, h]
+private theorem read_word (m : Memory) (a : Word) (bits : BitVec 256)
+    (h : ∀ j : Nat, j < 8 → m (a + BitVec.ofNat 64 j) = (bits >>> (8 * j)).truncate 8) :
+    readLE m a 8 = bits.truncate 64 := by
+  simp (config := { decide := true }) only [readLE, h]
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
   interval_cases i <;> simp
+
+/-- A word within a live opcode record comes from the corresponding
+eight bytes of the pinned image, including either half of the name. -/
+theorem RecordsMapped.read {base : Word} {records : Array (BitVec 256)} {m : Memory}
+    (mapped : RecordsMapped base records m) (op : UInt8) (size : records.size = 256)
+    (off : Nat) (fits : off + 8 ≤ 32) :
+    readLE m (record base op + BitVec.ofNat 64 off) 8 =
+      (records[op.toNat]! >>> (8 * off)).truncate 64 := by
+  have expand : op.toBitVec.zeroExtend 64 = BitVec.ofNat 64 op.toNat := by
+    apply BitVec.eq_of_toNat_eq
+    simp [BitVec.zeroExtend, BitVec.toNat_ofNat]
+  have bound := op.toNat_lt
+  have bytes := mapped op.toNat (by omega)
+  rw [BitVec.ofNat_mul, ← expand] at bytes
+  apply read_word
+  intro j hj
+  rw [BitVec.add_assoc, ← BitVec.ofNat_add, ← BitVec.shiftRight_add, ← Nat.left_distrib]
+  exact bytes (off + j) (by omega)
 
 /-- The fields that Next and ScriptHasOpSuccess read in a running process. -/
 def LiveTables (m : Memory) (slot base success : Word) : Prop :=
@@ -77,7 +93,7 @@ private theorem tables {m : Memory} {slot base success : Word}
   rw [BitVec.ofNat_mul, ← expand] at bytes
   have atRecord : ∀ j : Nat, j < 32 → m (record base op + BitVec.ofNat 64 j) =
       (records[op.toNat]! >>> (8 * j)).truncate 8 := bytes
-  refine ⟨?_, (width_read _ _ _ atRecord).trans width, ?_⟩
+  refine ⟨?_, (mapped.read op size 24 (by decide)).trans width, ?_⟩
   · have first : m (record base op) = records[op.toNat]!.truncate 8 := by
       simpa using atRecord 0 (by decide)
     exact first.trans value
