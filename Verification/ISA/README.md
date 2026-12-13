@@ -582,8 +582,7 @@ as follows.
 The linked retry computes the new comparison and advances the cursor.
 The contract supplies no tokenizer value. The proofs do not check
 the garbage collector, concurrent writes, preemption or permissions.
-The caller must still show the buffer represents valid storage and
-the tokenizer writes the required pointer values into it.
+The caller must still show the buffer represents valid storage.
 
 Run `lake build BtcLean.Impl.ISA.RV64.BarrierResult BtcLean.Impl.ISA.X86.BarrierResult`,
 then `lake env lean Verification/ISA/BarrierCheck.lean` and
@@ -595,6 +594,34 @@ registers. On x86-64 it also clears XMM15, changes the other vector
 lanes and checks that the retry leaves those post-call values intact.
 In either case it checks the caller's integer registers on return,
 the advanced cursor and the first word of the reservation.
+
+#### Width-one reads with the barrier on
+
+Run `lake build BtcLean.Impl.ISA.RV64.EnabledOne BtcLean.Impl.ISA.X86.EnabledOne`.
+The [RV64](../../BtcLean/Impl/ISA/RV64/EnabledOne.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/EnabledOne.lean) proofs cover every
+represented in-range width-one read with sufficient stack and a nonzero
+barrier flag. Both start at the linked entry and finish at the caller.
+The three-word reservation returns to byte offset 158 on RV64 and
+133 on x86-64. The buffer then receives the new record pointer, the
+original record pointer and the original data pointer, in that order.
+After the receiver stores, Lean checks all three words and the new
+cursor, together with the nil data slice and `Token.read` result.
+
+`Available` requires the mapped images, processor fields, buffer
+bounds and live regions in the memory after the entry stores and call.
+The stack used by the reservation, cursor and selected slots must
+exclude the protected receiver, script, tables, code and caller saves.
+The runtime preservation set also covers the helper's stack
+across a flush so it can reload its saved registers. The
+caller still has to establish this layout in the running process.
+The conditional [flush contract](#flush-contract) is the only external
+transition on this path.
+
+`BarrierCheck.lean` also runs the linked tokenizer with a previous
+one-byte push and a nonempty data slice. It checks all 178 width-one
+opcodes on both machines with 16, 24 and 32 bytes left in the buffer.
+These exercise the flush, exact fit and spare space cases.
 
 #### Pushes and malformed input
 
@@ -781,7 +808,7 @@ contracts. These are incremental replay measurements.
 
 The proof still uses the local successful-access model. The next obligations
 are discharging access permissions and Sail effects on the actual paths,
-enabled write barriers and stack growth on the fork, and the interpreter
+enabled barriers for pushes and errors, stack growth on the fork, and the interpreter
 paths that consume the result of Core's `GetScriptOp`.
 For the final spend theorem each client must handle success and failure,
 including construction errors, with audited runtime and crypto contracts.

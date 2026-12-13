@@ -200,13 +200,19 @@ Checked claims:
   The old cursor is returned if the request fits. Otherwise the
   result is the start of the buffer. The cursor advances by 16
   or 24 bytes from that address.
+* [BarrierFrame](BarrierFrame.lean) separates the caller's protected
+  memory from the helper's stack, cursor and granted slots.
+  `Area.fill` and `Recorded.framed` prove what the caller writes and
+  what it can still read after updating the receiver. The
+  [RV64](RV64/BarrierSite.lean) and [x86-64](X86/BarrierSite.lean)
+  proofs of `Site.run` apply the reservation theorem at the actual
+  call state and bound the returned interval.
 
 Why it matters: The Go tokenizer records pointers in this buffer
 when the collector enables the write barrier. The fast path uses no
 external response. The slow path uses the
 [flush contract](../../../Verification/ISA/README.md#flush-contract).
-The enabled tokenizer branches still need to invoke these proofs
-and fill the reserved slots.
+Both width-one branches use these results.
 
 ## Next on both fork builds
 
@@ -233,6 +239,16 @@ Checked claims:
   [x86-64](X86/OneByte.lean) prove `returns_one_of_barrier_disabled`.
   From entry, the function publishes a width-one token with a nil data
   slice, advances the cursor and ordinal and returns 1 to the caller.
+* With the barrier enabled, [RV64](RV64/EnabledOne.lean) and
+  [x86-64](X86/EnabledOne.lean) prove `returns_one_of_barrier_enabled`.
+  The two paths share `arrives_one` through the flag test and
+  `finishOne` for the final stores and return. In between, `callThree`
+  and `fillThree` check the call and stores on [RV64](RV64/Three.lean)
+  and [x86-64](X86/Three.lean). Both [RV64](RV64/LogThree.lean)
+  and [x86-64](X86/LogThree.lean) prove that the new record,
+  previous record and previous data pointer survive in the buffer.
+  [ProtectedInput.one](ProtectedInput.lean) proves the cursor, ordinal,
+  backing script and tables still represent the width-one result.
 * [read_direct](Direct.lean) gives the exact length check for direct
   pushes. [RV64](RV64/Direct.lean) and [x86-64](X86/Direct.lean)
   prove `direct_bounds` from the width branch. A truncated push takes

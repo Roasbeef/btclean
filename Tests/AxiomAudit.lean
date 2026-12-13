@@ -774,6 +774,24 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Barrier.returns
 #assert_axioms BtcLean.Impl.ISA.X86.Barrier.enter
 #assert_axioms BtcLean.Impl.ISA.X86.Barrier.returns
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.testOne
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.callThree
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.fillThree
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.finishOne
+#assert_axioms BtcLean.Impl.ISA.X86.Next.testOne
+#assert_axioms BtcLean.Impl.ISA.X86.Next.callThree
+#assert_axioms BtcLean.Impl.ISA.X86.Next.fillThree
+#assert_axioms BtcLean.Impl.ISA.X86.Next.finishOne
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.Site.run
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.Site.run
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.logThree
+#assert_axioms BtcLean.Impl.ISA.X86.Next.logThree
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.arrives_one
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.bumped_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_one_of_barrier_enabled
+#assert_axioms BtcLean.Impl.ISA.X86.Next.arrives_one
+#assert_axioms BtcLean.Impl.ISA.X86.Next.bumped_frame
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_one_of_barrier_enabled
 #assert_axioms BtcLean.Impl.ISA.Core.Area.Fields.scratch
 #assert_axioms BtcLean.Impl.ISA.RV64.finishesC_block
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreFinality.executesFinality
@@ -813,6 +831,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Next.lookup_selects_width
 #assert_axioms BtcLean.Impl.ISA.X86.Next.returns_of_width
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.oneMemory_read
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.published_read
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.published_result
+#assert_axioms BtcLean.Impl.ISA.X86.Next.readFour
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.one_result
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_one_of_barrier_disabled
 #assert_axioms BtcLean.Impl.ISA.X86.Next.returns_one_of_barrier_disabled
@@ -1054,6 +1075,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Barrier.frameWord
 #assert_axioms BtcLean.Impl.ISA.Barrier.preserved
 #assert_axioms BtcLean.Impl.ISA.Barrier.selected_range
+#assert_axioms BtcLean.Impl.ISA.Barrier.Area.keeps
+#assert_axioms BtcLean.Impl.ISA.Barrier.Private.keeps
+#assert_axioms BtcLean.Impl.ISA.Barrier.filled
+#assert_axioms BtcLean.Impl.ISA.Barrier.Area.fill
+#assert_axioms BtcLean.Impl.ISA.Barrier.Recorded.framed
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.ProtectedInput.view
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.ProtectedInput.tables
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.ProtectedInput.one
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.old_pointers
 
 /-! ## Script tokenization and the linked btcd separator -/
 
