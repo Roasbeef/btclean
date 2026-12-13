@@ -695,6 +695,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Core.Output.Header.kept
 #assert_axioms BtcLean.Impl.ISA.Core.Output.clear_frame
 #assert_axioms BtcLean.Impl.ISA.Core.Output.reset_layout
+#assert_axioms BtcLean.Impl.ISA.Core.Copy.Prefix.advance
+#assert_axioms BtcLean.Impl.ISA.Core.Copy.Prefix.contents
+#assert_axioms BtcLean.Impl.ISA.Core.Copy.run
 #assert_axioms BtcLean.Impl.ISA.Core.Area.Fields.scratch
 #assert_axioms BtcLean.Impl.ISA.RV64.finishesC_block
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreFinality.executesFinality
@@ -917,6 +920,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.parse
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.parseVector
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.parseVector
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.copyGrowth
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.copyReuse
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.copyGrowth
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.copyReuse
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.capacity
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.capacity
 #assert_axioms BtcLean.Impl.ISA.Core.prefix_of_range
 #assert_axioms BtcLean.Impl.ISA.RV64.same_finality_bytes
 #assert_axioms BtcLean.Impl.ISA.RV64.btcd_decode_counts

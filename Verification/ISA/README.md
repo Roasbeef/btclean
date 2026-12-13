@@ -313,6 +313,22 @@ A complete push reaches the capacity check, even for zero bytes.
 Replay with
 `lake build BtcLean.Impl.ISA.RV64.GetOpClear BtcLean.Impl.ISA.X86.GetOpClear`.
 
+Given the cleared header, `GetOp.capacity` proves which branch the
+reader takes. An empty push skips both loops. A positive length that
+fits starts the reuse loop at offset 492 on RV64 or 640 on x86-64.
+Otherwise the reader enters the growth path described below. Its copy
+loop starts at 334 on RV64 or 432 on x86-64 after allocation.
+
+`GetOp.copyReuse` and `GetOp.copyGrowth` prove termination, byte
+equality and preservation of disjoint reads from those four loop
+entries. The source and destination must be separate, the destination
+must avoid the code and the positive length must be below 2³¹.
+RV64 compares the advancing destination pointer with its limit.
+x86-64 compares an index with the length. Both checks are exact over
+the represented range. Replay with
+`lake build BtcLean.Impl.ISA.RV64.GetOpCopy BtcLean.Impl.ISA.X86.GetOpCopy`
+and `lake build BtcLean.Impl.ISA.RV64.GetOpCapacity BtcLean.Impl.ISA.X86.GetOpCapacity`.
+
 When the caller requests a copy, a complete push larger than the output
 vector's capacity takes the growth path. Starting at the signed size check,
 `GetOp.alloc` reaches the relocated `_Znwm` with the requested length.

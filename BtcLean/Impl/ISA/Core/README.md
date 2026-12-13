@@ -63,6 +63,20 @@ Checked claims:
   modes. A non-null vector is cleared even on exhaustion or truncation.
   A complete push reaches the capacity check with the exact payload
   address, length and opcode.
+* [Copy](Copy.lean) proves in `Prefix.advance` that a store extends
+  the matching prefix and leaves disjoint reads intact. `Prefix.contents`
+  identifies the copied bytes with the first n input bytes. The caller
+  supplies n and proves it fits. `run` composes one finite trace per index.
+* [RV64](../RV64/GetOpCapacity.lean) and
+  [x86-64](../X86/GetOpCapacity.lean) prove `GetOp.capacity`. Given
+  the cleared vector, the linked code selects growth if the payload
+  exceeds capacity. A zero-length push skips the copy and a positive
+  length that fits reaches the loop for the existing buffer.
+* [RV64](../RV64/GetOpCopy.lean) and [x86-64](../X86/GetOpCopy.lean)
+  prove `GetOp.copyReuse` and `GetOp.copyGrowth` for positive lengths
+  below 2³¹, with destination bytes disjoint from code and source.
+  The first loop reaches the finish update. The second reaches the test
+  of the old buffer pointer. Both produce the exact source bytes.
 * [Count](Count.lean) proves in `classify` that the unsigned range
   comparisons recognize both pairs of signature opcodes and the 16
   small positive integers. `addS`, `addZ` and `precise` prove the
@@ -104,5 +118,5 @@ output and must skip pushed bytes that look like signature opcodes.
 The proofs cover this mode in the successful-access model. They
 assume a represented input range, separation of the writable regions
 from the code, script and live guard, and the stated ABI conditions.
-Copying into the optional vector, returning from the runtime helpers
-and checking access permissions remain open.
+Composing the copy loops with the rest of the reader, returning from
+the runtime helpers and checking access permissions remain open.
