@@ -506,6 +506,12 @@ Checked claims:
   return on exhaustion or an existing error. It requires no receiver
   writes. [X86.Parse.returns_empty](X86/ParseEmpty.lean) proves that
   the version-zero parser returns a nil error for an empty script.
+* [X86.Next.checked_one](X86/NextOneAccess.lean) checks the live
+  width lookup and the disabled-barrier return. [X86.Parse.consume](X86/ParseIteration.lean)
+  advances by one and preserves the links and receiver address.
+  [X86.Parse.returns_widthOne](X86/ParseWidthOne.lean) proves the
+  parser returns nil for every represented sequence of width-one opcodes
+  shorter than 2³¹ bytes under its stack and memory conditions.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

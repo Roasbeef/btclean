@@ -248,6 +248,23 @@ eight-byte RBP spill below it. This is a parse result. The engine
 still has to evaluate the locking script.
 Replay with `lake build BtcLean.Impl.ISA.X86.ParseEmpty`.
 
+[NextOneAccess](../../BtcLean/Impl/ISA/X86/NextOneAccess.lean) checks
+the live table pointer, first-byte probe, script byte, selected width
+and barrier test. With the barrier off, a width-one opcode advances
+the cursor and ordinal, publishes its record and clears the data slice.
+[ParseIteration](../../BtcLean/Impl/ISA/X86/ParseIteration.lean) proves
+that after the successful return, the loop calls Next on the same
+receiver and pushes the same return address.
+[ParseWidthOne](../../BtcLean/Impl/ISA/X86/ParseWidthOne.lean) proves
+termination by the number of remaining bytes. The version-zero parser
+returns nil for every represented script shorter than 2³¹ bytes whose
+opcodes each consume one byte, given sufficient stack, zero XMM15,
+the disabled barrier, live tables and the stated memory permissions.
+The constructor separately limits each script to 10,000 bytes. For
+example, OP_0 parses successfully even though it leaves a false value
+on the stack when executed.
+Replay with `lake build BtcLean.Impl.ISA.X86.ParseWidthOne`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)
