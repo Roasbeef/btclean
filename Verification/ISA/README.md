@@ -460,6 +460,14 @@ relation covers the fields used by this path. Coverage of arbitrary
 transactions and general Script agreement remains open.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteZeroSpend`.
 
+[X86.Execute.firstNumber](../../BtcLean/Impl/ISA/X86/ExecuteNumberStack.lean)
+follows the linked x86-64 dispatcher for OP_1 through OP_16 to
+PushInt. The additional 192 stack bytes hold both return links,
+the saved base pointer, the receiver and the integer. Lean checks
+the stack guard and the request to makeslice for a slice of bytes
+with length zero and capacity nine. This theorem stops at the call.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteNumberStack`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

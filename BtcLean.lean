@@ -436,6 +436,9 @@ import BtcLean.Impl.ISA.X86.ExecuteFalse
 import BtcLean.Impl.ISA.X86.ExecuteFalseBox
 import BtcLean.Impl.ISA.X86.ExecuteFalseReturn
 import BtcLean.Impl.ISA.X86.ExecuteZeroSpend
+import BtcLean.Impl.ISA.X86.ExecutePositiveEntry
+import BtcLean.Impl.ISA.X86.ExecuteNumberEntry
+import BtcLean.Impl.ISA.X86.ExecuteNumberStack
 import BtcLean.Impl.ISA.X86.ParseEntry
 import BtcLean.Impl.ISA.X86.NextAccess
 import BtcLean.Impl.ISA.X86.ParseEmpty

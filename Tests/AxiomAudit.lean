@@ -1237,6 +1237,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.FalseCopy.finish
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.executeZero
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.returns_zero
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.positiveTarget
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.selectPositive
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.leavePositive
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.numberFrame_framed
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.numberFrame_saved
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.requestNumber
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.number_top
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.number_apart
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.numberHeap_kept
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.Handler.number
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.firstNumber
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.start
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.initialized_framed
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.links

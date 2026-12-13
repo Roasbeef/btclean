@@ -581,6 +581,10 @@ Checked claims:
   proves that the conversion supplies error 10 and [ExecuteFalseReturn](X86/ExecuteFalseReturn.lean)
   checks the three returns to the public caller. The same restrictions
   as on RV64 apply to the machine flags and runtime calls.
+* [X86.Execute.firstNumber](X86/ExecuteNumberStack.lean) follows
+  [OP_1 through OP_16](X86/ExecutePositiveEntry.lean) from Execute
+  to the [PushInt allocation](X86/ExecuteNumberEntry.lean). At call
+  entry, the saved integer is the opcode byte minus 80.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
