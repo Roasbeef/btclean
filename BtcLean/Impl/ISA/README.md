@@ -283,6 +283,11 @@ Checked claims:
   barrier disabled. [slice_result](Push.lean) checks the exact pointer,
   length, capacity and contents of the returned slice. On an empty push
   ending at the capacity limit the pointer stays at the length field.
+* [RV64](RV64/EnabledPush.lean) and [x86-64](X86/EnabledPush.lean)
+  prove `enabledDirect` and `enabledPrefix` from the cursor update
+  through the return. Each uses two linked write barriers. The second
+  starts at the cursor left by the first. Both preserve the protected
+  caller bytes outside the published fields, including across a flush.
 * [success_cases](Success.lean) partitions all successful reads by their
   opcode. [RV64](RV64/Success.lean) and [x86-64](X86/Success.lean)
   prove `returns_of_read` for any such token with sufficient stack and a

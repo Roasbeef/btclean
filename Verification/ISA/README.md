@@ -743,6 +743,25 @@ Lean checks the two-word stores, the message after publication,
 the advanced ordinal, the unchanged cursor, opcode and data slice
 and the retired return. No external response selects failure.
 
+#### Publishing pushes with the barrier on
+
+Run `lake build BtcLean.Impl.ISA.RV64.EnabledPush BtcLean.Impl.ISA.X86.EnabledPush`.
+The [RV64](../../BtcLean/Impl/ISA/RV64/EnabledPush.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/EnabledPush.lean) proofs start
+at the cursor update after the length checks. The tokenizer logs
+the new and old opcode pointers, installs the new record and slice
+bounds, then logs the new and old data pointers. The final store
+publishes the backing address before the linked return.
+
+`Pair.Two` requires the [reservation conditions](#write-barrier-reservations)
+at the first call and again after the pair and slice header stores.
+Both calls use the same processor and buffer limit. If exactly 16 bytes
+remain, the first request fits and the second must flush. If the first
+request flushes, the second starts 16 bytes past the reset cursor.
+The proof checks the words when each pair is written. A later flush
+can consume the first pair. Only the caller's protected bytes must
+survive both reservations.
+
 #### Complete reads with the barrier off
 
 The [RV64](../../BtcLean/Impl/ISA/RV64/Failure.lean) and
@@ -834,7 +853,7 @@ contracts. These are incremental replay measurements.
 
 The proof still uses the local successful-access model. The next obligations
 are discharging access permissions and Sail effects on the actual paths,
-enabled barriers for successful pushes and the scanner, stack growth on
+entry proofs for enabled pushes and the scanner, stack growth on
 the fork, and the interpreter
 paths that consume the result of Core's `GetScriptOp`.
 For the final spend theorem each client must handle success and failure,

@@ -293,6 +293,14 @@ import BtcLean.Impl.ISA.RV64.EnabledError
 import BtcLean.Impl.ISA.X86.EnabledError
 import BtcLean.Impl.ISA.RV64.EnabledFailure
 import BtcLean.Impl.ISA.X86.EnabledFailure
+import BtcLean.Impl.ISA.RV64.PushPair
+import BtcLean.Impl.ISA.X86.PushPair
+import BtcLean.Impl.ISA.RV64.PushStores
+import BtcLean.Impl.ISA.X86.PushStores
+import BtcLean.Impl.ISA.RV64.PublishPair
+import BtcLean.Impl.ISA.X86.PublishPair
+import BtcLean.Impl.ISA.RV64.EnabledPush
+import BtcLean.Impl.ISA.X86.EnabledPush
 import BtcLean.Impl.ISA.X86.Scan
 import BtcLean.Impl.ISA.X86.ScanEntry
 import BtcLean.Impl.ISA.X86.Next
