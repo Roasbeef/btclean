@@ -102,6 +102,9 @@ def execute (op : Instruction) (width : Nat) (s : State) : State :=
   | .andi d a v => set d (r a &&& v)
   | .xori d a v => set d (r a ^^^ v)
   | .sltiu d a v => set d (if (r a).toNat < v.toNat then 1 else 0)
+  | .sltu d a b => set d (if (r a).toNat < (r b).toNat then 1 else 0)
+  -- The full fence orders accesses. In this sequential RAM model it advances only the PC.
+  | .fence => { s with pc := next }
   | .band d a b => set d (r a &&& r b)
   | .bor d a b => set d (r a ||| r b)
   | .bxor d a b => set d (r a ^^^ r b)

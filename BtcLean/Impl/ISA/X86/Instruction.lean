@@ -10,23 +10,31 @@ import BtcLean.Impl.ISA.X86.Operand
 
 namespace BtcLean.Impl.ISA.X86
 
-/-- The long-mode fragment used by the pinned finality and tokenizer symbols. -/
+/-- The long-mode fragment used by the pinned finality and Script symbols. -/
 inductive Instruction where
   | nop
   | endbr64
   | mov (wide : Bool) (dst src : Operand)
   | storeByte (dst : Operand) (src : Nat)
+  | storeImmByte (dst : Operand) (value : BitVec 8)
   | movzx (bytes dst : Nat) (src : Operand)
   | movups (dst : Operand) (src : Nat)
+  | movaps (dst : Operand) (src : Nat)
+  | clearXmm (dst : Nat)
   | push (src : Nat)
   | pop (dst : Nat)
   | movsxd (dst : Nat) (src : Operand)
   | lea (wide : Bool) (dst : Nat) (src : Operand)
   | testByte (a : Operand) (reg : Nat)
+  | testMask (a : Operand) (mask : BitVec 8)
   | test (wide : Bool) (a b : Operand)
+  | setcc (condition : Nat) (dst : Operand)
+  | orByte (dst src : Nat)
+  | bor (wide : Bool) (dst src : Nat)
   | cmp (wide : Bool) (a b : Operand)
   | bt (reg bit : Nat)
   | cmovb (dst : Nat) (src : Operand)
+  | cmovne (dst : Nat) (src : Operand)
   | add (wide : Bool) (dst src : Operand)
   | sub (wide : Bool) (dst src : Operand)
   | xor (wide : Bool) (dst src : Operand)

@@ -63,18 +63,25 @@ private def escape (rex : Nat) : Parser Instruction := do
   let (group, operand) ← modRM false rex
   let r := extend group (rex.testBit 2)
   match code with
-  | 0x11 =>
+  | 0x92 | 0x93 | 0x94 | 0x95 | 0x96 | 0x97 =>
+    match operand with
+    | .reg d => guard (rex != 0 || d < 4)
+    | .mem .. => pure ()
+    | _ => failure
+    return .setcc (code % 16) operand
+  | 0x11 | 0x29 =>
     let .mem .. := operand | failure
-    return .movups operand r
+    return if code == 0x29 then .movaps operand r else .movups operand r
   | 0xb6 | 0xb7 =>
-    let .mem .. := operand | failure
-    return .movzx (if code == 0xb6 then 1 else 2) r operand
+    match operand with
+    | .mem .. | .rip .. => return .movzx (if code == 0xb6 then 1 else 2) r operand
+    | _ => failure
   | 0x1f =>
     guard (group == 0)
     return .nop
-  | 0x42 =>
+  | 0x42 | 0x45 =>
     guard (rex.testBit 3)
-    return .cmovb (extend group (rex.testBit 2)) operand
+    return if code == 0x42 then .cmovb r operand else .cmovne r operand
   | 0xba =>
     guard (rex.testBit 3 && group == 4)
     let .reg r := operand | failure
@@ -86,6 +93,13 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
   let (group, operand) ← modRM fs rex
   let r := extend group (rex.testBit 2)
   match code with
+  | 0x08 =>
+    let .reg d := operand | failure
+    guard (rex != 0 || (d < 4 && r < 4))
+    return .orByte d r
+  | 0x09 =>
+    let .reg d := operand | failure
+    return .bor wide d r
   | 0x88 =>
     -- Without REX, encodings 4 through 7 denote the legacy high bytes.
     guard (rex != 0 || r < 4)
@@ -119,6 +133,7 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     let imm := Operand.imm (← signed (if code == 0x83 then 1 else 4))
     match group with
     | 0 => return .add wide operand imm
+    | 4 => return .band wide operand imm
     | 5 => return .sub wide operand imm
     | 7 => return .cmp wide operand imm
     | _ => failure
@@ -130,6 +145,11 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     | 5 => return .shr operand n
     | 7 => return .sar operand n
     | _ => failure
+  | 0xc6 | 0xf6 =>
+    guard (group == 0)
+    let .mem .. := operand | failure
+    let imm := BitVec.ofNat 8 (← byte)
+    return if code == 0xc6 then .storeImmByte operand imm else .testMask operand imm
   | 0xc7 =>
     guard (group == 0)
     return .mov wide operand (.imm (← signed 4))
@@ -146,11 +166,16 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
 private def parse : Parser Instruction := do
   let first ← byte
   if first == 0x66 then
-    -- Only the operand-size prefix of a multi-byte NOP is supported.
-    guard ((← little 2) == 0x1f0f)
-    let (group, _) ← modRM false 0
-    guard (group == 0)
-    return .nop
+    -- Accept padded NOPs and the register-only PXOR zero idiom.
+    let second ← byte
+    let cs := second == 0x2e
+    let lead ← if cs then byte else pure second
+    guard (lead == 0x0f)
+    let opcode ← byte
+    let (group, a) ← modRM false 0
+    if opcode == 0x1f && group == 0 then return .nop
+    guard (!cs && opcode == 0xef && a == .reg group)
+    return .clearXmm group
   if first == 0xf3 then
     guard ((← little 3) == 0xfa1e0f)
     return .endbr64

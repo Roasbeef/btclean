@@ -135,6 +135,9 @@ import BtcLean.Impl.Btcd.Refinement
 import BtcLean.Impl.Btcd.RiscV.Proof
 import BtcLean.Impl.ISA.FinalityImages
 import BtcLean.Impl.ISA.SpendImages
+import BtcLean.Impl.ISA.EvalImages
+import BtcLean.Impl.ISA.RV64.Guard
+import BtcLean.Impl.ISA.X86.SpendDecode
 import BtcLean.Impl.ISA.Spend.Empty
 import BtcLean.Impl.ISA.Spend.Entry
 import BtcLean.Impl.ISA.Spend.Box

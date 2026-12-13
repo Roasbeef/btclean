@@ -46,4 +46,5 @@ lake env lean -R Verification/ISA -o "$work/SailCheck.olean" Verification/ISA/Sa
 lake env lean -R Verification/ISA Verification/ISA/SailFinality.lean
 echo "Sail $rev matched 835 RV64 decodes and all four linker trampoline executions."
 echo "Checked effects for 495 register/control and 340 ordinary memory instructions."
+echo "Also matched the five instructions on the initialized C++ guard path."
 echo "Checked paired RV64 finality returns for both Go layouts and Core."

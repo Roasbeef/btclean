@@ -57,8 +57,21 @@ var runtimeTrampolines = []string{
 	"runtime.morestack_noctxt-tramp1",
 }
 
-const verify = "_Z12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t"
-const eval = "_Z10EvalScriptRSt6vectorIS_IhSaIhEESaIS1_EERK7CScriptjRK20BaseSignatureChecker10SigVersionR19ScriptExecutionDataP13ScriptError_t"
+const verifyStem = "12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t"
+const evalStem = "10EvalScriptRSt6vectorIS_IhSaIhEESaIS1_EERK7CScriptjRK20BaseSignatureChecker10SigVersionR19ScriptExecutionDataP13ScriptError_t"
+
+const (
+	verify       = "_Z" + verifyStem
+	eval         = "_Z" + evalStem
+	acquire      = "__cxa_guard_acquire"
+	release      = "__cxa_guard_release"
+	emptyWitness = "_ZZ" + verifyStem + "E12emptyWitness"
+	witnessGuard = "_ZGVZ" + verifyStem + "E12emptyWitness"
+	zeroGuard    = "_ZGVZ" + evalStem + "E6bnZero"
+	oneGuard     = "_ZGVZ" + evalStem + "E5bnOne"
+	falseGuard   = "_ZGVZ" + evalStem + "E8vchFalse"
+	trueGuard    = "_ZGVZ" + evalStem + "E7vchTrue"
+)
 
 const getScriptOp = "_Z11GetScriptOpRN9prevectorILj28EhjiE14const_iteratorES1_R10opcodetypePSt6vectorIhSaIhEE"
 const getSigOpCount = "_ZNK7CScript13GetSigOpCountEb"
@@ -67,7 +80,8 @@ const sizedDelete = "_ZdlPvm"
 
 var coreSymbols = []string{
 	"_Z9IsFinalTxRK12CTransactionil", getScriptOp, getSigOpCount, verify, eval,
-	operatorNew, sizedDelete,
+	operatorNew, sizedDelete, acquire, release, emptyWitness, witnessGuard,
+	zeroGuard, oneGuard, falseGuard, trueGuard,
 }
 
 func must[T any](v T, err error) T {
@@ -126,7 +140,9 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 	kind, flags := elf.STT_FUNC, elf.PF_R|elf.PF_X
 	var zeroSize uint64
 	switch s.Name {
-	case script + "opcodeArrayRef":
+	case emptyWitness:
+		zeroSize = 24
+	case script + "opcodeArrayRef", witnessGuard, zeroGuard, oneGuard, falseGuard, trueGuard:
 		zeroSize = 8
 	case "runtime.writeBarrier":
 		zeroSize = 16
@@ -209,7 +225,7 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 
 // symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) symbolImage(dst, spend *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend, interpreter *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -253,6 +269,23 @@ func (t target) symbolImage(dst, spend *bytes.Buffer, s elf.Symbol, body []byte)
 		dst, suffix = spend, "MoreStackNoCtxt"
 	case "runtime.morestack.abi0":
 		dst, suffix = spend, "MoreStack"
+	case eval:
+		dst, suffix = interpreter, "EvalScript"
+	case eval + ".cold":
+		dst, suffix = interpreter, "EvalScriptCold"
+	case acquire:
+		dst, suffix = spend, "GuardAcquire"
+	case release:
+		dst, suffix = spend, "GuardRelease"
+	case emptyWitness, witnessGuard, zeroGuard, oneGuard, falseGuard, trueGuard:
+		suffix := map[string]string{
+			emptyWitness: "EmptyWitness", witnessGuard: "WitnessGuard",
+			zeroGuard: "ZeroGuard", oneGuard: "OneGuard",
+			falseGuard: "FalseGuard", trueGuard: "TrueGuard",
+		}[symbol]
+		fmt.Fprintf(spend, "\n/-- Linked address of %s before the loader bias. -/\n", symbol)
+		fmt.Fprintf(spend, "def %s%s : BitVec 64 := %#x\n", t.name, suffix, s.Value)
+		return
 	case verify:
 		dst, suffix = spend, "VerifyScript"
 	case verify + ".cold":
@@ -286,7 +319,7 @@ func (t target) symbolImage(dst, spend *bytes.Buffer, s elf.Symbol, body []byte)
 	emitBytes(dst, name, body)
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer, spend *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -328,7 +361,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend 
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.symbolImage(tokenizer, spend, s, body)
+			t.symbolImage(tokenizer, spend, interpreter, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -341,7 +374,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer, spend bytes.Buffer
+	var inventory, images, segments, tokenizer, spend, interpreter bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -372,15 +405,29 @@ namespace BtcLean.Impl.ISA.TokenizerImages
 
 namespace BtcLean.Impl.ISA.SpendImages
 `)
+	interpreter.WriteString(`/-!
+  # Linked EvalScript bodies
+
+  These instruction bytes come from executable load segments of the
+  pinned Core binaries. Add the loader bias to each symbol address.
+-/
+
+namespace BtcLean.Impl.ISA.EvalImages
+
+-- The larger of the two array literals contains 23,650 instruction bytes.
+set_option maxRecDepth 65536
+`)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
 	spend.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
+	interpreter.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	for path, data := range map[string][]byte{
-		"symbols.tsv":  inventory.Bytes(),
-		"segments.tsv": segments.Bytes(),
+		"../../BtcLean/Impl/ISA/EvalImages.lean":      interpreter.Bytes(),
+		"symbols.tsv":                                 inventory.Bytes(),
+		"segments.tsv":                                segments.Bytes(),
 		"../../BtcLean/Impl/ISA/FinalityImages.lean":  images.Bytes(),
 		"../../BtcLean/Impl/ISA/TokenizerImages.lean": tokenizer.Bytes(),
 		"../../BtcLean/Impl/ISA/SpendImages.lean":     spend.Bytes(),

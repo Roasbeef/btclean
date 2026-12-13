@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Finality
+import BtcLean.Impl.ISA.RV64.Guard
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.RV64.CoreFinality
@@ -212,13 +213,15 @@ run_cmd do
     ``ISA.X86.GetOp.body, ``ISA.X86.SigOps.increment, ``ISA.X86.SigOps.first,
     ``ISA.X86.SigOps.next, ``ISA.X86.SigOps.call, ``ISA.X86.SigOps.loop]
   let constructors := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
-  for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ constructors do
+  let guards := [``ISA.RV64.Guard.returns_initialized]
+  for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ constructors ++ guards do
     let used := deps n
     for (proof, rule) in original do
       if used.contains proof || used.contains rule then
         throwError "{n} depends on a manual proof or step rule"
     let rule :=
-      if rv.contains n then ``ISA.RV64.finishes_block
+      if guards.contains n then ``ISA.RV64.returnsC_block
+      else if rv.contains n then ``ISA.RV64.finishes_block
       else if compact.contains n then ``ISA.RV64.finishesC_block
       else if x86.contains n then ``ISA.X86.finishes_block
       else if rvCalls.contains n then ``ISA.RV64.arrives_block

@@ -28,7 +28,7 @@ import LeanRV64D
 
 namespace BtcLean.Impl.ISA.RV64.SailCheck
 
-open BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.TokenizerImages BtcLean.Impl.ISA.SpendImages
 open Sail Sail.ConcurrencyInterfaceV1 LeanRV64D LeanRV64D.Functions
 open BtcLean.Impl.Btcd.RiscV BtcLean.Impl.ISA.FinalityImages
 
@@ -58,6 +58,8 @@ private def normalize : instruction → Option Instruction
   | .RTYPEW (b, a, d, .SUBW) => some (.subw (regNo d) (regNo a) (regNo b))
   | .UTYPE (i, d, .LUI) => some (.lui (regNo d) ((i ++ 0#12).signExtend 64))
   | .UTYPE (i, d, .AUIPC) => some (.auipc (regNo d) ((i ++ 0#12).signExtend 64))
+  | .FENCE (0b0000, 0b1111, 0b1111, .Regidx 0b00000, .Regidx 0b00000) => some .fence
+  | .RTYPE (b, a, d, .SLTU) => some (.sltu (regNo d) (regNo a) (regNo b))
   | .RTYPE (b, a, d, .ADD) => some (.add (regNo d) (regNo a) (regNo b))
   | .RTYPE (b, a, d, .SUB) => some (.sub (regNo d) (regNo a) (regNo b))
   | .RTYPE (b, a, d, .OR) => some (.bor (regNo d) (regNo a) (regNo b))
@@ -157,6 +159,14 @@ private theorem agreesSuffix_eq {code : Array (BitVec 8)} (fits : code.size ≤ 
     | some pair =>
       obtain ⟨op, n⟩ := pair
       simp only [List.drop_drop, ih _ (decodeAt_bounds dec).2]
+
+set_option maxRecDepth 8192 in
+/-- Sail and the local decoder agree on both blocks of the initialized
+guard path, including the full fence and the compressed return. -/
+theorem guard_agrees :
+    agrees (coreRV64GuardAcquire.extract 0 10) 0 3 = true ∧
+    agrees (coreRV64GuardAcquire.extract 74 78) 0 2 = true := by
+  decide +kernel
 
 set_option maxRecDepth 8192 in
 /-- All 50 btcd finality instructions decode to the same operations as Sail. -/
@@ -460,6 +470,8 @@ private noncomputable def interpret {α : Type} (memory : Bool) (pc : Word) (s :
     match update s r x with
     | some t => interpret memory pc t (k ⟨⟩)
     | none => none
+  -- In a single-threaded execution on ordinary RAM the full barrier has no data effect.
+  | .impure (.ok (.barrier .Barrier_RISCV_rw_rw)) k => interpret memory pc s (k ())
   | .impure (.ok (.memRead n _ req)) k =>
     if memory then
       interpret memory pc s (k (.Ok ((readLE s.mem req.pa n).truncate (8 * n), none)))
@@ -487,7 +499,12 @@ private theorem walk_bind {α β : Type} (memory : Bool) (pc : Word) (s : State)
     | error => rfl
     | ok effect =>
       change interpret memory pc s (.impure (.ok effect) (fun x => cont x >>= k)) = _
-      cases effect <;> simp only [interpret] <;> (repeat' split) <;> simp only [ih, Option.bind]
+      cases effect
+      case barrier b => cases b <;> first | rfl | exact ih () s
+      all_goals
+        simp only [interpret]
+        repeat' split
+        all_goals simp only [ih, Option.bind]
 
 private theorem cases5 (i : BitVec 5) :
     i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨
@@ -540,6 +557,8 @@ private theorem enable_ram {α : Type} {pc : Word} {s t : State} {m : SailM α} 
         | some v =>
           rw [eq] at h
           exact ih v h
+      case barrier b =>
+        cases b <;> first | contradiction | exact ih () h
       case regWrite r v =>
         simp only [interpret] at h ⊢
         cases eq : update s r v with
@@ -617,6 +636,20 @@ private theorem rtypew_effects (b a d : regidx) (kind : ropw)
     simp only [addLow, subLow]
     rfl
 
+private theorem ltU (x y : Word) :
+    zopz0zI_u x y = decide (x.toNat < y.toNat) := by
+  simp [zopz0zI_u, Sail.BitVec.toNatInt]
+
+private theorem unsignedBit (x y : Word) :
+    zero_extend (m := 64) (bool_to_bit (zopz0zI_u x y)) =
+      (if x.toNat < y.toNat then 1 else 0 : Word) := by
+  rw [ltU]
+  split
+  · rw [decide_eq_true (by assumption)]
+    rfl
+  · rw [decide_eq_false (by assumption)]
+    rfl
+
 private theorem rtype_effects (b a d : regidx) (kind : rop)
     {decoded : Instruction} (h : normalize (.RTYPE (b, a, d, kind)) = some decoded) :
     Effects (.RTYPE (b, a, d, kind)) decoded := by
@@ -627,7 +660,8 @@ private theorem rtype_effects (b a d : regidx) (kind : rop)
     subst decoded
     intro n s
     rw [run]
-    simp only [execute_RTYPE, walk_bind, walk_read, walk_write, walk_pure, Option.bind]
+    simp only [execute_RTYPE, walk_bind, walk_read, walk_write, walk_pure, Option.bind,
+      unsignedBit]
     rfl
 
 private theorem utype_effects (i : BitVec 20) (d : regidx) (kind : uop)
@@ -695,10 +729,6 @@ private theorem jumpAddress (w : Word) :
   unfold BitVec.update BitVec.updateSubrange'
   bv_decide
 
-private theorem ltU (x y : Word) :
-    zopz0zI_u x y = decide (x.toNat < y.toNat) := by
-  simp [zopz0zI_u, Sail.BitVec.toNatInt]
-
 private theorem geU (x y : Word) :
     zopz0zKzJ_u x y = decide (y.toNat ≤ x.toNat) := by
   simp [zopz0zKzJ_u, Sail.BitVec.toNatInt, ge_iff_le]
@@ -754,7 +784,7 @@ private theorem branch_effects (i : BitVec 13) (b a : regidx) (kind : bop)
 /-- These operations need no data memory interface. -/
 def registerOnly : Instruction → Bool
   | .addi .. | .andi .. | .addiw .. | .addw .. | .subw .. | .lui .. | .auipc ..
-  | .add .. | .sub .. | .bor .. | .band .. | .bxor ..
+  | .sltu .. | .fence | .add .. | .sub .. | .bor .. | .band .. | .bxor ..
   | .slli .. | .srli .. | .srai ..
   | .beq .. | .bne .. | .blt .. | .bge .. | .bltu .. | .bgeu ..
   | .jal .. | .jalr .. => true
@@ -762,6 +792,11 @@ def registerOnly : Instruction → Bool
 
 private theorem Effects.aligned {raw : instruction} {op : Instruction}
     (h : Effects raw op) : AlignedEffects raw op := fun n s _ => h n s
+
+private theorem fence_effects :
+    Effects (.FENCE (0, 15, 15, .Regidx 0, .Regidx 0)) .fence := by
+  intro n s
+  with_unfolding_all rfl
 
 /-- Every normalized register or control operation agrees with Sail
 on all inputs with an aligned successor. -/
@@ -779,6 +814,7 @@ theorem register_effects (raw : instruction) (op : Instruction)
     | with_reducible apply jalr_effects
     | with_reducible apply branch_effects
       rfl
+    | exact fence_effects.aligned
     | apply Effects.aligned
       first
       | with_reducible apply itype_effects
@@ -1479,6 +1515,7 @@ theorem register_counts :
     countRegisters btcdRV64WBFlushABI.toList 1 = some 1 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.guard_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.ram_programmable
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.execute_effects
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.sailStep_agrees

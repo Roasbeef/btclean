@@ -29,6 +29,8 @@ inductive Instruction where
   | andi (rd rs : Nat) (imm : Word)
   | xori (rd rs : Nat) (imm : Word)
   | sltiu (rd rs : Nat) (imm : Word)
+  | sltu (rd rs rt : Nat)
+  | fence
   | band (rd rs rt : Nat)
   | bor (rd rs rt : Nat)
   | bxor (rd rs rt : Nat)
@@ -67,6 +69,7 @@ def decode32 (w : Nat) : Option Instruction := Id.run do
   let branch := sx 13 (bits w 31 1 * 4096 + bits w 7 1 * 2048 +
     bits w 25 6 * 32 + bits w 8 4 * 2)
   match bits w 0 7 with
+  | 0x0f => return if w = 0x0ff0000f then some .fence else none
   | 0x17 => return some (.auipc rd (sx 32 (bits w 12 20 * 4096)))
   | 0x37 => return some (.lui rd (sx 32 (bits w 12 20 * 4096)))
   | 0x1b => return if f = 0 then some (.addiw rd a imm) else none
@@ -91,6 +94,7 @@ def decode32 (w : Nat) : Option Instruction := Id.run do
     | 0, 32 => return some (.sub rd a b)
     | 0, 1 => return some (.mul rd a b)
     | 3, 1 => return some (.mulhu rd a b)
+    | 3, 0 => return some (.sltu rd a b)
     | 4, 0 => return some (.bxor rd a b)
     | 5, 0 => return some (.srl rd a b)
     | 6, 0 => return some (.bor rd a b)

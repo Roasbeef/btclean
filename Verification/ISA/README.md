@@ -24,6 +24,7 @@ go -C Verification/ISA run . "$cache"
 lake build Tests.AxiomAudit
 lake env lean Verification/ISA/PathAudit.lean
 lake env lean --run Verification/ISA/SpendCheck.lean "$cache"
+lake env lean --run Verification/ISA/CoreSpendCheck.lean
 lake env lean Verification/ISA/CoreCheck.lean
 lake env lean Verification/ISA/BarrierCheck.lean
 python3 -B Verification/ISA/negative.py "$cache"
@@ -65,7 +66,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 67
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 83
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -112,6 +113,38 @@ nonempty scripts are covered by this theorem.
 slice on each binary. It checks the exact message bytes at the returned
 pointer using a synthetic copy response. Its nine nonempty controls per
 target stop at the next constructor test. They make no verdict claim.
+
+### Core on two empty scripts
+
+[EvalImages](../../BtcLean/Impl/ISA/EvalImages.lean) binds both
+EvalScript bodies and the x86-64 cold code. SpendImages also binds
+the empty witness, the five static guards on each target and the
+guard acquire and release helpers. The zero-filled bytes in the ELF
+specify initial storage. The checks below start after initialization.
+
+[CoreSpendCheck](CoreSpendCheck.lean) runs from VerifyScript to its
+actual RET with a nonzero stack guard and distinct saved registers.
+Twelve cases per target vary direct or indirect prevector storage, a
+null or supplied witness, and three flag masks. Both calls must enter
+the linked EvalScript, the caller must receive false and error 2, and
+the stack and saved registers must be restored. RV64 uses a synthetic
+zero fill for four calls to the memset stub. The x86-64 replay uses
+only decoded operations. This is finite evidence for initialized
+statics, an error output and an empty script pair.
+
+The RV64 [guard proof](../../BtcLean/Impl/ISA/RV64/Guard.lean) checks
+the initialized path through the actual acquire helper. Sail also
+checks the five instruction decodes on its two blocks. The full
+read/write barrier has no visible effect on sequential ordinary RAM.
+These checks make no claim about concurrent initialization.
+
+The x86-64 [prefix check](../../BtcLean/Impl/ISA/X86/SpendDecode.lean)
+decodes through the first VerifyScript RET. It checks the 184
+instruction boundaries, including both evaluation calls, and reports
+the six jumps beyond the prefix. MOVAPS requires sixteen-byte
+alignment. The decoder recognizes the PXOR zero idiom only when both
+register operands are the same. The rest of VerifyScript and the
+general interpreter return proofs remain open.
 
 ## Entry layouts
 

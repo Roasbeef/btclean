@@ -76,7 +76,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .mov w d a => write fall w d (source fall w a)
   | .storeByte (.mem f b i k v) r =>
     some { fall with mem := storeLE 1 s.mem (addressOf s f b i k v) (s.regs r) }
-  | .storeByte .. => none
+  | .storeImmByte (.mem f b i k v) val =>
+    some { fall with mem := storeLE 1 s.mem (addressOf s f b i k v) (val.zeroExtend 64) }
+  | .storeByte .. | .storeImmByte .. => none
   | .push r =>
     some { fall with regs := put s.regs 4 (sp - 8), mem := storeLE 8 s.mem (sp - 8) (s.regs r) }
   | .pop d =>
@@ -85,7 +87,15 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
     let addr := addressOf s f b i k v
     let low := storeLE 8 s.mem addr (s.regs (16 + 2*r))
     some { fall with mem := storeLE 8 low (addr + 8) (s.regs (17 + 2*r)) }
-  | .movups .. => none
+  | .movaps (.mem f b i k v) r =>
+    let addr := addressOf s f b i k v
+    if addr.toNat % 16 = 0 then
+      let low := storeLE 8 s.mem addr (s.regs (16 + 2*r))
+      some { fall with mem := storeLE 8 low (addr + 8) (s.regs (17 + 2*r)) }
+    else none
+  | .movups .. | .movaps .. => none
+  | .clearXmm d => some { fall with regs := put (put s.regs (16 + 2*d) 0) (17 + 2*d) 0 }
+  | .movzx width d (.rip disp) => write fall true (.reg d) (readLE s.mem (next + disp) width)
   | .movzx width d (.mem f b i k v) =>
     write fall true (.reg d) (readLE s.mem (addressOf s f b i k v) width)
   | .movzx .. => none
@@ -100,11 +110,34 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
       | _ => source fall false a
     let bits := (byte &&& s.regs r).truncate 8
     some { fall with flags := .logic false (bits.signExtend 64) }
+  | .testMask (.mem f b i k v) mask =>
+    let bits := (readLE s.mem (addressOf s f b i k v) 1).truncate 8 &&& mask
+    some { fall with flags := .logic false (bits.signExtend 64) }
+  | .testMask .. => none
+  | .setcc cc d =>
+    match s.flags.test cc with
+    | none => none
+    | some bit =>
+      let val : Word := if bit then 1 else 0
+      match d with
+      | .reg i => some { fall with regs := put s.regs i (s.regs i &&& ~~~255 ||| val) }
+      | .mem f b i k v => some { fall with mem := storeLE 1 s.mem (addressOf s f b i k v) val }
+      | _ => none
+  | .bor wide d r =>
+    let val := resize wide (s.regs d ||| s.regs r)
+    some { fall with regs := put s.regs d val, flags := .logic wide val }
+  | .orByte d r =>
+    let val := s.regs d ||| (s.regs r &&& 255)
+    some { fall with
+      regs := put s.regs d val
+      flags := .logic false ((val.truncate 8).signExtend 64) }
   | .test w a b => some { fall with flags := .logic w (source fall w a &&& source fall w b) }
   | .cmp w a b => some { fall with flags := .compare w (source fall w a) (source fall w b) }
   | .bt r bit => some { fall with flags := .bit ((s.regs r).getLsbD bit) }
   | .cmovb d a => do
     if ← s.flags.below then write fall true (.reg d) (source fall true a) else some fall
+  | .cmovne d a => do
+    if ← s.flags.zero then some fall else write fall true (.reg d) (source fall true a)
   | .add w d a => write discarded w d (source fall w d + source fall w a)
   | .sub w d a =>
     let x := source fall w d

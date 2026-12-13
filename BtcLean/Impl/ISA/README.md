@@ -192,6 +192,28 @@ Why it matters: The constructor rejects this input before creating
 an engine. The ordinary rule runs both scripts and rejects the empty
 final stack. The two decisions agree regardless of what Execute does.
 
+## Core interpreter entry
+
+[EvalImages](EvalImages.lean) contains both linked EvalScript bodies
+and the separate x86-64 cold section. [SpendImages](SpendImages.lean)
+also identifies the static objects, guard words and runtime helpers.
+
+Checked claims:
+
+* [Guard.returns_initialized](RV64/Guard.lean) proves the linked
+  RV64 C++ guard helper returns zero on a nonzero first byte. It
+  preserves memory, the stack and every register except x10 and x15.
+* [verify_prefix](X86/SpendDecode.lean) checks 184 instructions through
+  the first x86-64 VerifyScript return. Both evaluation calls target
+  the pinned EvalScript. Jumps inside this prefix land at instruction
+  starts. Six other targets lie beyond the prefix.
+* [movaps_unaligned](X86/SpendDecode.lean) shows that a misaligned
+  MOVAPS store cannot retire.
+
+Why it matters: Core evaluates both empty scripts before testing the
+stack. The [finite replay](../../../Verification/ISA/CoreSpendCheck.lean)
+exercises that path. Its general return theorem remains open.
+
 ## Core Script helpers
 
 The [token reader contracts](Core/README.md) specify how far
