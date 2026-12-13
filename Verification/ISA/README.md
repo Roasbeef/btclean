@@ -235,6 +235,19 @@ and slice fields. The x86-64 proof also checks the caller's return
 address, saved frame pointer and new link to offset 328.
 Replay with `lake build BtcLean.Impl.ISA.X86.ParseEntry`.
 
+[NextAccess](../../BtcLean/Impl/ISA/X86/NextAccess.lean) checks the
+tokenizer's guard and frame-pointer spill. It checks reads of the
+error, signed cursor and length as needed, and both permissions for
+the live ordinal increment. The stopped branch restores RBP and
+returns false. [ParseEmpty](../../BtcLean/Impl/ISA/X86/ParseEmpty.lean)
+combines this with the parser entry and epilogue. Under the mapped
+code, stack, guard and version-zero conditions an empty slice with any
+pointer and capacity returns a nil error. Both RETs are checked, and
+the only writes are in the parser's 256-byte stack area and the
+eight-byte RBP spill below it. This is a parse result. The engine
+still has to evaluate the locking script.
+Replay with `lake build BtcLean.Impl.ISA.X86.ParseEmpty`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

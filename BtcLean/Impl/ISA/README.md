@@ -502,6 +502,10 @@ Checked claims:
   parser from entry to the first Next call. `receiver` applies the
   shared [fresh_copied](RV64/ParseEntry.lean) proof after checking
   the overlapping vector stores and the pushed return link.
+* [X86.Next.checked_stopped](X86/NextAccess.lean) checks the false
+  return on exhaustion or an existing error. It requires no receiver
+  writes. [X86.Parse.returns_empty](X86/ParseEmpty.lean) proves that
+  the version-zero parser returns a nil error for an empty script.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

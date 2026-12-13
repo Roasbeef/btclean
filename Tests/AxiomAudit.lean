@@ -1047,6 +1047,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.links
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.receiver
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.firstNext
+#assert_axioms BtcLean.Impl.ISA.X86.Next.checked_of_lookup
+#assert_axioms BtcLean.Impl.ISA.X86.Next.checked_stopped
+#assert_axioms BtcLean.Impl.ISA.X86.Parse.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Parse.below
+#assert_axioms BtcLean.Impl.ISA.X86.Parse.Layout.entry
+#assert_axioms BtcLean.Impl.ISA.X86.Parse.exhausted
+#assert_axioms BtcLean.Impl.ISA.X86.Parse.returns_empty
+#assert_axioms BtcLean.Impl.ISA.X86.Parse.empty_read
+#assert_axioms BtcLean.Impl.ISA.X86.Parse.caller_link
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.enter
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.leave
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.returns_empty
