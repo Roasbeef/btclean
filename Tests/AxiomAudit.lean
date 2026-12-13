@@ -733,6 +733,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Number.encoded
 #assert_axioms BtcLean.Impl.ISA.RV64.Number.new_address
 #assert_axioms BtcLean.Impl.ISA.RV64.Number.returns_small
+#assert_axioms BtcLean.Impl.ISA.RV64.StackMove.start
+#assert_axioms BtcLean.Impl.ISA.RV64.StackMove.cleanup
+#assert_axioms BtcLean.Impl.ISA.RV64.StackMove.addresses
+#assert_axioms BtcLean.Impl.ISA.RV64.StackMove.inverse
+#assert_axioms BtcLean.Impl.ISA.RV64.StackMove.maximum
+#assert_axioms BtcLean.Impl.ISA.RV64.StackMove.request
+#assert_axioms BtcLean.Impl.ISA.RV64.StackMove.insert
+#assert_axioms BtcLean.Impl.ISA.RV64.StackMove.headers
+#assert_axioms BtcLean.Impl.ISA.RV64.StackMove.result_read
+#assert_axioms BtcLean.Impl.ISA.RV64.StackMove.returns_first
+#assert_axioms BtcLean.Impl.ISA.RV64.StackMove.Returned.holds
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.skip
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.result_read
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.result_fields

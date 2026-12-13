@@ -294,7 +294,14 @@ Checked claims:
   [Payload](RV64/NumberPayload.lean) checks the byte, the two sign
   tests and the returned vector against `ScriptNum.encode`. The
   theorem assumes a successful fresh allocation preserving the
-  caller's live data. Stack insertion remains open.
+  caller's live data.
+* [StackMove.returns_first](RV64/StackMove.lean) checks the first
+  insertion into a stack with no backing storage.
+  [Entry](RV64/StackMoveEntry.lean) checks the loaded vector size
+  constants and the 24-byte allocation request. The
+  [linked stores](RV64/StackMoveData.lean) transfer the pointers,
+  clear the source and publish one element. `Returned.holds` shows
+  that the element retains the source's disjoint live payload.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

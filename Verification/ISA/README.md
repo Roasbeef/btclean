@@ -301,8 +301,18 @@ provide fresh aligned storage, resume at the link and preserve the
 ABI registers and live memory. The proof allows any initial byte
 there. The linked stores produce a vector with length and capacity
 one, holding exactly `ScriptNum.encode n`. The guard check and
-compressed return restore the caller. The negative-one serializer
-path, stack insertion and full nonempty verifier return remain open.
+compressed return restore the caller.
+
+[StackMove.returns_first](../../BtcLean/Impl/ISA/RV64/StackMove.lean)
+checks the first move into a stack with three null pointers. The helper
+loads both size constants and requests one 24-byte element at the mapped
+operator new entry. Its runtime contract requires a successful, aligned
+allocation separate from live memory. The linked stores transfer the
+three pointers, clear the old header and install the new stack bounds.
+The guard and caller saves survive the 112-byte frame. `Returned.holds`
+preserves any live payload outside the frame and both input headers.
+The negative-one serializer path, insertion into populated stacks and
+full nonempty verifier return remain open.
 
 ### Agreement on the empty pair
 

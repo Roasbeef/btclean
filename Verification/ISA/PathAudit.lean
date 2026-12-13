@@ -5,6 +5,9 @@ import BtcLean.Impl.ISA.RV64.EvalDispatch
 import BtcLean.Impl.ISA.RV64.NumberEntry
 import BtcLean.Impl.ISA.RV64.NumberPayload
 import BtcLean.Impl.ISA.RV64.Number
+import BtcLean.Impl.ISA.RV64.StackMoveEntry
+import BtcLean.Impl.ISA.RV64.StackMoveData
+import BtcLean.Impl.ISA.RV64.StackMove
 import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.VerifyStart
 import BtcLean.Impl.ISA.RV64.VerifyPairs
@@ -226,7 +229,7 @@ run_cmd do
     ``ISA.X86.SigOps.next, ``ISA.X86.SigOps.call, ``ISA.X86.SigOps.loop]
   let constructors := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
   let checkedRet := [``ISA.RV64.Guard.returns_initialized, ``ISA.RV64.Eval.cleanup,
-    ``ISA.RV64.Verify.cleanup, ``ISA.RV64.Number.cleanup]
+    ``ISA.RV64.Verify.cleanup, ``ISA.RV64.Number.cleanup, ``ISA.RV64.StackMove.cleanup]
   let interpreter := [``ISA.RV64.Verify.start, ``ISA.RV64.Verify.initialized,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
@@ -240,6 +243,8 @@ run_cmd do
     ``ISA.RV64.Number.start, ``ISA.RV64.Number.request,
     ``ISA.RV64.Number.payload, ``ISA.RV64.Number.sign, ``ISA.RV64.Number.install,
     ``ISA.RV64.Number.encoded, ``ISA.RV64.Number.returns_small,
+    ``ISA.RV64.StackMove.start, ``ISA.RV64.StackMove.request,
+    ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.returns_first,
     ``ISA.RV64.Eval.cursors, ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.returns_empty]
   let xInterpreter := [``ISA.X86.Eval.start, ``ISA.X86.Eval.initialized,
     ``ISA.X86.Eval.version, ``ISA.X86.Eval.setup, ``ISA.X86.Eval.skip,
@@ -322,6 +327,12 @@ run_cmd do
     if n == ``ISA.X86.Eval.initialized then
       for part in [``ISA.X86.Eval.start, ``ISA.X86.Eval.part_eq,
           ``ISA.region_mapped, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.StackMove.returns_first then
+      for part in [``ISA.RV64.StackMove.start, ``ISA.RV64.StackMove.request,
+          ``ISA.RV64.StackMove.inverse, ``ISA.RV64.StackMove.maximum,
+          ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.headers,
+          ``ISA.RV64.StackMove.cleanup, ``ISA.RV64.returnsC_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Number.returns_small then
       for part in [``ISA.RV64.Number.start, ``ISA.RV64.Number.request, ``ISA.RV64.Number.payload,

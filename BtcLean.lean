@@ -164,6 +164,9 @@ import BtcLean.Impl.ISA.RV64.EvalDispatch
 import BtcLean.Impl.ISA.RV64.NumberEntry
 import BtcLean.Impl.ISA.RV64.NumberPayload
 import BtcLean.Impl.ISA.RV64.Number
+import BtcLean.Impl.ISA.RV64.StackMoveEntry
+import BtcLean.Impl.ISA.RV64.StackMoveData
+import BtcLean.Impl.ISA.RV64.StackMove
 import BtcLean.Impl.ISA.RV64.EvalLoop
 import BtcLean.Impl.ISA.RV64.EvalReturn
 import BtcLean.Impl.ISA.RV64.EvalEmpty
