@@ -282,9 +282,14 @@ the full symbol checks with
 The x86-64 counter calls the pinned tokenizer at `0x8369b0` and has
 a stack failure edge. The tokenizer contains four calls. The full
 linear checks cover optional data copies and the allocation branches.
-They establish instruction boundaries. The proofs of the return values
-must still relate the live iterator and byte range to `Token.read`,
-then carry the previous opcode and running count through the loop.
+They establish instruction boundaries. For a null data output,
+[`GetOp.body`](../../BtcLean/Impl/ISA/Core/README.md) relates the iterator,
+opcode and result to `Token.read` from the initial marker store to the
+guard check on both targets. The entry and return paths, optional data
+copies and the counter loop still need proofs.
+
+Replay the reader bodies with
+`lake build BtcLean.Impl.ISA.RV64.GetOpBody BtcLean.Impl.ISA.X86.GetOpBody`.
 
 ### Fork tokenizer
 

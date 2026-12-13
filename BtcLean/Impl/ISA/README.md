@@ -137,6 +137,13 @@ absolute lock-time rule as btcd. Each derives the successful guard
 comparison from the entry layout. Neither needs a runtime contract.
 The claims use the local model with successful memory accesses.
 
+## Core Script helpers
+
+The [token reader contracts](Core/README.md) specify how far
+GetScriptOp advances on success and on malformed input. They also
+show which script bytes and caller fields survive each store when
+GetSigOpCount requests just the opcode.
+
 ## Next on both fork builds
 
 The linked tokenizer checks the error interface before it compares the

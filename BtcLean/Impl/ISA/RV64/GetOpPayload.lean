@@ -1,0 +1,127 @@
+import BtcLean.Impl.ISA.Core.Area
+import BtcLean.Impl.ISA.RV64.Tactic
+import BtcLean.Impl.ISA.TokenizerImages
+
+/-!
+  # The RV64 GetScriptOp payload check
+
+  GetSigOpCount requests no payload copy. Once the opcode and length
+  have been read, the machine checks the remaining distance with SUBW
+  followed by an unsigned comparison. A four-byte length whose top bit
+  is set sign-extends to a large unsigned value.
+
+  Checked claims:
+  * A short payload returns zero at the guard check with opcode 255.
+  * A complete payload advances the iterator, publishes the opcode and
+    reaches the guard check with one in a0.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.GetOp
+
+open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer (word extend_small word_signed)
+
+set_option maxRecDepth 8192
+
+/-- The reader retains its references, the null output argument, the
+guard pointer and all unsaved registers required by the caller. -/
+def Held (w : Area) (initial r : Nat → Word) : Prop :=
+  r 2 = w.sp ∧ r 8 = w.iter ∧ r 12 = w.dst ∧ r 13 = 0 ∧
+  r 18 = initial 18 ∧ r 3 = initial 3 ∧ r 4 = initial 4 ∧
+  r 24 = initial 24 ∧ r 25 = initial 25 ∧ r 26 = initial 26 ∧ r 27 = initial 27
+
+/-- At the guard check, the opcode, iterator and result word represent
+the Lean token read. All changes lie within the writable areas. -/
+def Done (base : Word) (w : Area) (initial : Nat → Word) (m : Memory)
+    (p : Word) (bytes : List UInt8) (s : State) : Prop :=
+  s.pc = base + 222 ∧ Held w initial s.regs ∧ w.Kept m s.mem ∧
+    ReadResult bytes p (readLE s.mem w.iter 8) (readLE s.mem w.dst 4) (s.regs 10)
+
+variable {base p stop q : Word} {w : Area} {m heap : Memory}
+  {initial : Nat → Word} {bytes tail : List UInt8} {op : UInt8} {k n : Nat}
+
+/-- The false branch reaches the common exit without changing either output. -/
+theorem reject (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop bytes)
+    (held : Held w initial r) (fields : w.Fields m heap q 0xff)
+    (result : ReadResult bytes p q 0xff 0) :
+    Arrives ⟨base + 220, r, heap⟩ (Done base w initial m p bytes) := by
+  have hm := layout.mapped fields.1
+  rv_block hm 222
+  refine ⟨_, .refl, rfl, held, fields.1, ?_⟩
+  dsimp only
+  rw [fields.2.1, fields.2.2]
+  exact result
+
+/-- The successful branch stores the decoded opcode in the caller's
+four-byte field and sets a0 to one. -/
+theorem publish (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop bytes)
+    (held : Held w initial r) (fields : w.Fields m heap q 0xff)
+    (code : r 19 = word op.toNat) (result : ReadResult bytes p q (word op.toNat) 1) :
+    Arrives ⟨base + 186, r, heap⟩ (Done base w initial m p bytes) := by
+  have hm := layout.mapped fields.1
+  rv_block hm
+  rw [held.2.2.1, code]
+  have final := fields.commit layout.1 op
+  have image := layout.mapped final.1
+  rv_block image
+  refine ⟨_, .refl, rfl, held, final.1, ?_⟩
+  dsimp only
+  rw [final.2.1, final.2.2]
+  exact result
+
+private theorem large_word (lim : n < 2 ^ 32) :
+    n ≤ (((word n).truncate 32).signExtend 64).toNat := by
+  have low (v : BitVec 32) : v.zeroExtend 64 ≤ v.signExtend 64 := by bv_decide
+  have h := (BitVec.le_def.mp (low ((word n).truncate 32)))
+  rw [BitVec.toNat_setWidth_of_le (by decide)] at h
+  change n < 4294967296 at lim
+  simpa [word, BitVec.truncate, Nat.mod_eq_of_lt lim] using h
+
+/-- At the shared payload branch, the unsigned comparison rejects
+exactly the lengths that exceed the bytes left after the header. -/
+theorem payload (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop (op :: tail))
+    (held : Held w initial r) (fields : w.Fields m heap (p + word (1 + k)) 0xff)
+    (payload : Payload op tail k n) (code : r 19 = word op.toNat)
+    (atData : r 9 = p + word (1 + k)) (last : r 11 = stop)
+    (len : r 14 = ((word n).truncate 32).signExtend 64) :
+    Arrives ⟨base + 98, r, heap⟩ (Done base w initial m p (op :: tail)) := by
+  have hm := layout.mapped fields.1
+  have full := layout.view fields.1
+  have rest : ScriptRange heap (p + word (1 + k)) stop (tail.drop k) := by
+    have fit := payload.2.1
+    have view := full.drop (show 1 + k ≤ (op :: tail).length by simp; omega)
+    simpa only [Nat.add_comm 1, List.drop_succ_cons] using view
+  have small := rest.bound
+  rv_block hm
+  rw [last, atData, rest.subw, word_signed (by omega), ite_eq_right (by simp)]
+  rv_block hm
+  rw [len]
+  by_cases fits : n ≤ (tail.drop k).length
+  · have le : ¬ (word (tail.drop k).length).toNat < (word n).toNat := by
+      rw [word, word, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+        Nat.mod_eq_of_lt (by omega : (tail.drop k).length < 2 ^ 64),
+        Nat.mod_eq_of_lt (by omega : n < 2 ^ 64)]
+      omega
+    rw [extend_small (by omega), decide_eq_false le, ite_eq_right (by decide : false ≠ true)]
+    rv_block hm
+    rw [held.2.2.2.1, ite_eq_left (by decide)]
+    rv_block hm
+    have shift : (word n <<< 32) >>> 32 = word n := by
+      have shiftSmall (v : Word) (bound : v < 0x100000000) : (v <<< 32) >>> 32 = v := by
+        bv_decide
+      apply shiftSmall
+      change (word n).toNat < 2 ^ 32
+      rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+      omega
+    rw [len, extend_small (by omega), shift, held.2.1, atData]
+    exact publish _ layout held (fields.advance layout.1 _) code (payload.complete fits)
+  · have lt : (word (tail.drop k).length).toNat <
+        (((word n).truncate 32).signExtend 64).toNat := by
+      apply lt_of_lt_of_le _ (large_word payload.2.2.1)
+      rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+      omega
+    rw [decide_eq_true lt, ite_eq_left rfl]
+    exact reject _ layout held fields (payload.short (by omega))
+
+end BtcLean.Impl.ISA.RV64.GetOp
