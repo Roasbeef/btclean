@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.VerifyEmpty
+import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
 import BtcLean.Impl.ISA.RV64.SigOps
@@ -240,7 +241,8 @@ run_cmd do
     ``ISA.X86.Verify.both, ``ISA.X86.Verify.test, ``ISA.X86.Verify.setError,
     ``ISA.X86.Verify.reject, ``ISA.X86.Verify.cleanup, ``ISA.X86.Verify.finish,
     ``ISA.X86.Verify.rejects_empty, ``ISA.X86.Verify.returns_empty]
-  let spend := constructors ++ checkedRet ++ interpreter ++ xInterpreter
+  let agreement := ``ISA.Spend.agree_empty
+  let spend := constructors ++ checkedRet ++ interpreter ++ xInterpreter ++ [agreement]
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ spend do
     let used := deps n
     for (proof, rule) in original do
@@ -250,7 +252,7 @@ run_cmd do
       if checkedRet.contains n then ``ISA.RV64.returnsC_block
       else if n == ``ISA.X86.Eval.cleanup || n == ``ISA.X86.Verify.cleanup then
         ``ISA.X86.returns_block
-      else if xInterpreter.contains n then ``ISA.X86.checked_arrives_block
+      else if xInterpreter.contains n || n == agreement then ``ISA.X86.checked_arrives_block
       else if interpreter.contains n then ``ISA.RV64.checked_arrives_block
       else if rv.contains n then ``ISA.RV64.finishes_block
       else if compact.contains n then ``ISA.RV64.finishesC_block
@@ -261,6 +263,11 @@ run_cmd do
       else ``ISA.X86.arrives_block
     unless used.contains rule do
       throwError "{n} does not use the checked block rule"
+    if n == agreement then
+      for part in [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty,
+          ``ISA.RV64.Verify.returns_empty, ``ISA.X86.Verify.returns_empty,
+          ``ISA.Spend.scriptCheck_empty] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.returns_empty then
       for part in [``ISA.RV64.Verify.enter, ``ISA.RV64.Verify.both, ``ISA.RV64.Verify.runSig,
           ``ISA.RV64.Verify.runPk, ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Eval.returns_empty,

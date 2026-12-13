@@ -3,7 +3,10 @@
 We want to prove that the two btcd binaries and the two Core binaries return
 `BtcLean.Script.scriptCheck flags coins i tx` on the same input. The table below
 names the four artifacts. The block proofs cover transaction finality on
-all four targets and the original RV64 release. Script agreement remains open.
+all four targets and the original RV64 release.
+[Spend.agree_empty](../../BtcLean/Impl/ISA/Spend/EmptyAgreement.lean)
+proves a common rejection for two empty scripts. General Script
+agreement remains open.
 
 ## Reproduce the inputs
 
@@ -262,9 +265,25 @@ aligned writable stack, readable inputs and caller words, the TLS
 canary, a canonical return PC and a separate optional error field.
 SIGPUSHONLY is off. No external transition is needed.
 
-This gives four checked rejection paths for a selected input with
-empty scriptSig and spent scriptPubKey. Neither the Bitcoin Core
-nor the btcd result covers a nonempty spend or a general flag encoding.
+### Agreement on the empty pair
+
+[Spend.agree_empty](../../BtcLean/Impl/ISA/Spend/EmptyAgreement.lean)
+binds the four returns to one selected transaction input and its spent
+coin. It proves one Boolean verdict equals both `false` and
+`scriptCheck flags coins i tx`. It retains a checked return for each
+entry state, including the two conversion calls and four resolved
+fills above. Each btcd error makes the caller reject regardless of
+the continuation supplied for Execute.
+
+The four `EmptyEntry` predicates describe only the data these paths
+need. They do not require a complete transaction in every address
+space. The input count and index matter to the constructors. The
+verifiers observe empty script lengths. No execution inspects the
+witness elements. Full input representation, a general flag encoding,
+nonempty spends and RV64 Sail correspondence for these traces remain
+open. Run `lake build BtcLean.Impl.ISA.Spend.EmptyAgreement` and
+`lake env lean Verification/ISA/PathAudit.lean` to check the theorem
+and its dependencies on all four binary returns.
 
 Reducing the full 23,650-byte symbol at each store exhausted a 3,500 MB
 Lean trial. [RegionLiteral](../../BtcLean/Impl/ISA/RegionLiteral.lean)

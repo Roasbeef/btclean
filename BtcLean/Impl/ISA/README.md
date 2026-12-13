@@ -275,6 +275,10 @@ Checked claims:
   follows cleanup through RET. [X86.Verify.returns_empty](X86/VerifyEmpty.lean)
   proves the linked rejection agrees with `scriptCheck` on a selected
   input with two empty scripts, initialized guards and SIGPUSHONLY off.
+* [Spend.agree_empty](Spend/EmptyAgreement.lean) uses all four checked
+  returns to prove one common verdict for the selected input. The
+  constructors stop with errors. Both verifiers return zero. The
+  common verdict is false and equals `scriptCheck`.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.
