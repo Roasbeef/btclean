@@ -77,6 +77,8 @@ import BtcLean.Impl.ISA.RV64.ExecuteStep
 import BtcLean.Impl.ISA.RV64.ExecuteInvoke
 import BtcLean.Impl.ISA.RV64.ExecuteNext
 import BtcLean.Impl.ISA.RV64.ExecuteOpcode
+import BtcLean.Impl.ISA.RV64.ExecuteChecks
+import BtcLean.Impl.ISA.RV64.ExecuteDispatch
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -384,6 +386,9 @@ run_cmd do
     ``ISA.RV64.Execute.firstNext,
     ``ISA.RV64.Execute.ToNext.run, ``ISA.RV64.Execute.FirstToken.call,
     ``ISA.RV64.Execute.firstOpcode,
+    ``ISA.RV64.Execute.opcodeEntry, ``ISA.RV64.Execute.smallOpcode,
+    ``ISA.RV64.Execute.smallElement, ``ISA.RV64.Execute.active,
+    ``ISA.RV64.Execute.AtOpcode.dispatch, ``ISA.RV64.Execute.firstDispatch,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
@@ -1006,6 +1011,14 @@ run_cmd do
     if n == ``ISA.RV64.Execute.firstOpcode then
       for part in [``ISA.RV64.Execute.firstNext, ``ISA.RV64.Execute.ToNext.run,
           ``ISA.RV64.Execute.FirstToken.call] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.AtOpcode.dispatch then
+      for part in [``ISA.RV64.Execute.opcodeEntry, ``ISA.RV64.Execute.smallOpcode,
+          ``ISA.RV64.Execute.smallElement, ``ISA.RV64.Execute.dispatchContext,
+          ``ISA.RV64.Execute.active] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.firstDispatch then
+      for part in [``ISA.RV64.Execute.firstOpcode, ``ISA.RV64.Execute.AtOpcode.dispatch] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.requestScripts then
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,

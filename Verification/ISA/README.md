@@ -383,6 +383,28 @@ receives the linked record for the first byte and a nil payload. The
 proof stops before opcode execution. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ExecuteOpcode`.
 
+[ExecuteChecks](../../BtcLean/Impl/ISA/RV64/ExecuteChecks.lean)
+checks the actual opcode byte loads, disabled and reserved opcode tests,
+operation count and empty payload paths. For a first byte at most
+`0x60` (OP_16), the caller reaches dispatchOpcode with an empty
+conditional stack, nil Taproot context and minimal-data checks off.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteChecks`.
+
+[ExecuteContext](../../BtcLean/Impl/ISA/RV64/ExecuteContext.lean)
+locates the opcode frame inside the earlier parser frame. The constructor
+supplies the initial engine fields. Read permission over the records
+covers the byte executeOpcode reads at the start of each record. Replay
+with `lake build BtcLean.Impl.ISA.RV64.ExecuteContext`.
+
+[ExecuteDispatch](../../BtcLean/Impl/ISA/RV64/ExecuteDispatch.lean)
+follows the first record and the empty payload from the returned engine
+through the opcode checks. The unlocking script is empty. The locking
+script has 1 to 10,000 bytes, every opcode has width one and the first
+byte is at most `0x60` (OP_16). The proof requires the linked opcode
+method to be loaded and the record array to be readable. It stops before
+dispatchOpcode executes the selected action. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteDispatch`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.

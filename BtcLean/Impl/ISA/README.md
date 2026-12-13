@@ -297,6 +297,16 @@ Checked claims:
 * [RV64.Execute.firstOpcode](RV64/ExecuteOpcode.lean) reaches the linked
   executeOpcode entry from the returned engine. The record pointer
   identifies the original first byte of the locking script.
+* [RV64.Execute.smallOpcode](RV64/ExecuteChecks.lean) checks the linked
+  tests for values through OP_16. With the stated context, payload and
+  conditional stack the code calls dispatchOpcode.
+* [RV64.Execute.dispatchContext](RV64/ExecuteContext.lean) derives
+  the nil Taproot context, empty conditional stack and disabled minimal
+  flag from the constructor and the first token's exact stores.
+* [RV64.Execute.firstDispatch](RV64/ExecuteDispatch.lean) connects the
+  linked public method to dispatchOpcode for an empty unlocking script.
+  The locking script has 1 to 10,000 bytes, all opcodes have width one,
+  and the first byte is at most `0x60` (OP_16).
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
