@@ -147,18 +147,32 @@ func TestErrorITab(t *testing.T) {
 
 func TestLocalCopies(t *testing.T) {
 	for _, test := range []struct {
+		machine      elf.Machine
 		name         string
 		linked, copy uint64
 	}{
-		{scriptNum, 0x648e44, 0x5571fe},
-		{stackMove, 0x647b4e, 0x5d74a4},
+		{elf.EM_RISCV, scriptNum, 0x648e44, 0x5571fe},
+		{elf.EM_RISCV, stackMove, 0x647b4e, 0x5d74a4},
+		{elf.EM_X86_64, scriptNum, 0x829320, 0x6e63c0},
+		{elf.EM_X86_64, scriptNum, 0x829320, 0x7c02d0},
+		{elf.EM_X86_64, stackMove, 0x827ad0, 0x78c7c0},
+		{elf.EM_X86_64, stackMove, 0x827ad0, 0x7bfa50},
 	} {
 		sym := elf.Symbol{Name: test.name, Value: test.linked}
-		if !matchesSymbol(test.name, sym) || matchesSymbol(stackCopy, sym) {
+		if !matchesSymbol(test.machine, test.name, sym) ||
+			matchesSymbol(test.machine, stackCopy, sym) {
+
 			t.Fatalf("wrong symbol selection at %#x", sym.Value)
 		}
+		other := elf.EM_RISCV
+		if test.machine == elf.EM_RISCV {
+			other = elf.EM_X86_64
+		}
+		if matchesSymbol(other, test.name, sym) {
+			t.Fatalf("accepted %#x on the wrong machine", sym.Value)
+		}
 		sym.Value = test.copy
-		if matchesSymbol(test.name, sym) {
+		if matchesSymbol(test.machine, test.name, sym) {
 			t.Fatalf("accepted another local copy at %#x", sym.Value)
 		}
 	}

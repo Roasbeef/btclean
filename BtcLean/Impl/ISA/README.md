@@ -288,6 +288,13 @@ Checked claims:
   give the independent verdicts for constants with an empty scriptSig.
   OP_0 always fails. OP_1 through OP_16 fail exactly when witness
   checking is active and the witness is nonempty.
+* [dispatch_offset](Dispatch.lean) relates each mapped four-byte
+  displacement to the table bytes at zero bias on both architectures.
+  [X86.Eval.jumpNumber](X86/EvalDispatch.lean) proves that the jump
+  through RAX reaches the small-number handler for OP_1NEGATE and
+  OP_1 through OP_16. `callNumber` and `callMove` check each linked
+  call's arguments, stack write and target, including the signed
+  number passed to the serializer.
 * [Eval.jumpNumber](RV64/EvalDispatch.lean) reads the signed relative
   offset from the pinned table. For OP_1NEGATE and OP_1 through OP_16,
   `Eval.callNumber` proves the call passes the signed value and a

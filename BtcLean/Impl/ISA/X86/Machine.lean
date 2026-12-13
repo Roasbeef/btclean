@@ -23,7 +23,7 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 structure State where
   /-- The current instruction pointer. -/
   pc : Word
-  /-- The integer registers, numbered according to the instruction encoding. -/
+  /-- Integer registers 0 through 15, then the low and high words of each XMM register. -/
   regs : Nat → Word
   /-- Condition information sufficient for the next observed flag consumer. -/
   flags : Flags
@@ -54,6 +54,13 @@ def source (s : State) (wide : Bool) : Operand → Word
   | .rip d => readLE s.mem (s.pc + d) (if wide then 8 else 4)
   | .mem f b i k d => readLE s.mem (addressOf s f b i k d) (if wide then 8 else 4)
 
+/-- Read a byte operand. Register sources retain their high bits until
+the consumer masks or shifts them away. -/
+def byteSource (s : State) : Operand → Word
+  | .mem f b i k v => readLE s.mem (addressOf s f b i k v) 1
+  | .rip disp => readLE s.mem (s.pc + disp) 1
+  | a => source s false a
+
 /-- Register writes clear the high half in 32-bit mode. Memory writes change
 exactly the encoded width. An immediate cannot be a destination. -/
 def write (s : State) (wide : Bool) (dst : Operand) (value : Word) : Option State :=
@@ -65,7 +72,7 @@ def write (s : State) (wide : Bool) (dst : Operand) (value : Word) : Option Stat
     some { s with mem := storeLE (if wide then 8 else 4) s.mem (addressOf s f b i k d) value }
 
 /-- Execute one decoded instruction. A branch using an untracked flag
-cannot produce a successor. The SSE store writes two consecutive words. -/
+cannot produce a successor. SSE transfers use two consecutive words. -/
 def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   let next := s.pc + BitVec.ofNat 64 n
   let fall := { s with pc := next }
@@ -83,6 +90,11 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
     some { fall with regs := put s.regs 4 (sp - 8), mem := storeLE 8 s.mem (sp - 8) (s.regs r) }
   | .pop d =>
     some { fall with regs := put (put s.regs 4 (sp + 8)) d (readLE s.mem sp 8) }
+  | .movdqu d (.mem f b i k v) =>
+    let addr := addressOf s f b i k v
+    let low := put s.regs (16 + 2*d) (readLE s.mem addr 8)
+    some { fall with regs := put low (17 + 2*d) (readLE s.mem (addr + 8) 8) }
+  | .movdqu .. => none
   | .movups (.mem f b i k v) r =>
     let addr := addressOf s f b i k v
     let low := storeLE 8 s.mem addr (s.regs (16 + 2*r))
@@ -98,17 +110,24 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .movzx width d (.rip disp) => write fall true (.reg d) (readLE s.mem (next + disp) width)
   | .movzx width d (.mem f b i k v) =>
     write fall true (.reg d) (readLE s.mem (addressOf s f b i k v) width)
+  | .movzx width d (.reg i) => write fall true (.reg d)
+      ((s.regs i).truncate (8 * width) |>.zeroExtend 64)
   | .movzx .. => none
   | .movsxd d a => write fall true (.reg d) (((source fall false a).truncate 32).signExtend 64)
   | .lea w d (.mem f b i k v) => write fall w (.reg d) (addressOf s f b i k v)
   | .lea w d (.rip disp) => write fall w (.reg d) (next + disp)
   | .lea .. => none
   | .testByte a r =>
-    let byte := match a with
-      | .mem f b i k v => readLE s.mem (addressOf s f b i k v) 1
-      | .rip disp => readLE s.mem (next + disp) 1
-      | _ => source fall false a
+    let byte := byteSource fall a
     let bits := (byte &&& s.regs r).truncate 8
+    some { fall with flags := .logic false (bits.signExtend 64) }
+  | .cmpByte a imm =>
+    let byte := byteSource fall a
+    -- Align both bytes at bit 63 to preserve signed, unsigned and wrapped comparisons.
+    some { fall with flags := .compare true (byte <<< 56) (imm.zeroExtend 64 <<< 56) }
+  | .testRegMask r high mask =>
+    let v := if high then s.regs r >>> 8 else s.regs r
+    let bits := v.truncate 8 &&& mask
     some { fall with flags := .logic false (bits.signExtend 64) }
   | .testMask (.mem f b i k v) mask =>
     let bits := (readLE s.mem (addressOf s f b i k v) 1).truncate 8 &&& mask
@@ -134,11 +153,13 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .test w a b => some { fall with flags := .logic w (source fall w a &&& source fall w b) }
   | .cmp w a b => some { fall with flags := .compare w (source fall w a) (source fall w b) }
   | .bt r bit => some { fall with flags := .bit ((s.regs r).getLsbD bit) }
-  | .cmovb d a => do
-    if ← s.flags.below then write fall true (.reg d) (source fall true a) else some fall
-  | .cmovne d a => do
-    if ← s.flags.zero then some fall else write fall true (.reg d) (source fall true a)
-  | .add w d a => write discarded w d (source fall w d + source fall w a)
+  | .cmov cc d a => do
+    if ← s.flags.test cc then write fall true (.reg d) (source fall true a) else some fall
+  | .add w d a =>
+    let x := source fall w d
+    let sum := x + source fall w a
+    let carry := decide ((resize w sum).toNat < (resize w x).toNat)
+    write { fall with flags := .bit carry } w d sum
   | .sub w d a =>
     let x := source fall w d
     let y := source fall w a
@@ -155,11 +176,17 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .dec w d => write discarded w d (source fall w d - 1)
   | .shl d k => write discarded true d (source fall true d <<< k)
   | .sar d k => write discarded true d ((source fall true d).sshiftRight k)
-  | .shr d k => write discarded true d (source fall true d >>> k)
+  | .shr d k =>
+    let result := source fall true d >>> k
+    let flags := if k = 0 then s.flags else Flags.shift result
+    write { fall with flags := flags } true d result
   | .inc w d => write discarded w d (source fall w d + 1)
   | .jcc cc disp => do
     let take ← s.flags.test cc
     return { s with pc := if take then next + BitVec.ofInt 64 disp else next }
+  | .imul d a =>
+    some { discarded with regs := put s.regs d (s.regs d * s.regs a) }
+  | .jmpReg target => some { s with pc := s.regs target }
   | .jmp disp => some { s with pc := next + BitVec.ofInt 64 disp }
   | .call disp =>
     some { s with
@@ -167,6 +194,12 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
       regs := put s.regs 4 (sp - 8)
       mem := storeLE 8 s.mem (sp - 8) next }
   | .ret => some { s with pc := readLE s.mem sp 8, regs := put s.regs 4 (sp + 8) }
+
+-- A 32-bit ADD can carry even when its 64-bit counterpart would fit.
+example : let s : State := ⟨0, fun _ => 0xffffffff, .unknown, fun _ => 0, 0⟩
+    ((execute (.add false (.reg 0) (.imm 1)) 3 s).bind fun t => t.flags.test 2) = some true ∧
+    ((execute (.add true (.reg 0) (.imm 1)) 4 s).bind fun t => t.flags.test 2) = some false := by
+  decide
 
 /-- Fetch and execute one instruction at RIP using at most 15 bytes. -/
 def step (s : State) : Option State := do

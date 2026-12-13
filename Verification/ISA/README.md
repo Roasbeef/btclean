@@ -72,7 +72,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 93
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 99
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -134,7 +134,7 @@ The 48 cases per target vary the storage mode of each script, null
 or supplied witness and error pointers, and three flag masks. Both
 calls must enter the linked EvalScript. The caller must receive false
 and error 2 if requested, with the stack and saved registers restored.
-The x86-64 replay uses only decoded operations.
+The empty x86-64 cases use only decoded operations.
 
 The RV64 executable imports `memset@GLIBC_2.27`. The checker finds
 its jump slot in `.rela.plt` and extracts the corresponding 16-byte
@@ -268,9 +268,9 @@ aligned writable stack, readable inputs and caller words, the TLS
 canary, a canonical return PC and a separate optional error field.
 SIGPUSHONLY is off. No external transition is needed.
 
-### One-byte locking scripts on RV64
+### One-byte locking scripts on both Core targets
 
-[CoreSpendCheck](CoreSpendCheck.lean) also runs 1,224 cases with an empty
+[CoreSpendCheck](CoreSpendCheck.lean) also runs 1,224 cases per ISA with an empty
 scriptSig and OP_0 through OP_16 as the scriptPubKey. The cases vary both
 storage modes, three flag masks, the error pointer and the witness.
 The witness can be absent, empty or a stack containing one empty item.
@@ -281,13 +281,21 @@ The [Lean rules](../../BtcLean/Impl/ISA/Spend/Constants.lean) prove
 the corresponding Boolean verdicts independently for all consensus flags.
 
 The replay follows both EvalScript calls, GetScriptOp, stack insertion
-and cleanup. It supplies the four resolved fills and successful heap
-responses. All cases allocate and free a 24-byte vector. Positive
+and cleanup. It supplies successful heap responses and the four
+resolved fills on RV64. All cases allocate and free a 24-byte vector. Positive
 constants first allocate a byte for the number. The replay checks its
 value when the byte is freed before the vector.
 The checker rejects missing, reordered or extra calls and checks every
 size, allocator link, stack pointer and freed pointer. At each release
-it checks the four linked bytes of the sized delete entry. Each case runs
+it checks the linked bytes of the sized delete entry.
+
+On x86-64, the replay follows the linked operator new through its call
+to `0x5a5d8`. It checks the size, return word and saved RBX, supplies a
+successful malloc result and follows the allocator's RET. It also checks
+both arguments and the return word at each modeled sized delete. These
+are finite checks of the allocator and caller with concrete inputs.
+
+On RV64, each case runs
 once with a response at operator new and again with the linked operator
 new saving and restoring its registers around a synthetic response at
 the malloc PLT address `0x616c0`. In the second allocation, both
@@ -300,8 +308,20 @@ The responses model successful calls. The RV64 verifier proofs below
 cover all 17 of these one-byte scripts under their stated contracts.
 
 The ELF binder distinguishes three local copies each of the serializer
-and move insertion helper by linked address. It reads the 108 signed
-displacements and three vector constants from the read-only segment.
+and move insertion helper by linked address on both architectures.
+It reads 108 signed displacements per table and three additional RV64
+vector constants from read-only segments. Both dispatch proofs use
+[dispatch_offset](../../BtcLean/Impl/ISA/Dispatch.lean) to connect a
+four-byte read in the loaded image to its value in the pinned table.
+
+[X86.Eval.jumpNumber](../../BtcLean/Impl/ISA/X86/EvalDispatch.lean)
+checks the unsigned index bound and the indirect jump for OP_1NEGATE
+and OP_1 through OP_16. The table at `0xc87d58` sends those indices to
+`0x829eb8` at zero bias. `callNumber` checks the signed argument, vector
+address and pushed link at the serializer. `callMove` starts at that
+link and checks the stack pointer argument, vector and new link at the
+insertion helper. The x86-64 proofs here stop at the two call sites.
+
 [Eval.callNumber](../../BtcLean/Impl/ISA/RV64/EvalDispatch.lean) checks
 the indirect jump for OP_1NEGATE and OP_1 through OP_16 and proves the
 call arguments at the serializer entry. Index one is OP_RESERVED and

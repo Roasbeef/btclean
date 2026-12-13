@@ -822,6 +822,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.region_mapped
 #assert_axioms BtcLean.Impl.ISA.region_span
 #assert_axioms BtcLean.Impl.ISA.region_apart
+#assert_axioms BtcLean.Impl.ISA.dispatch_offset
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.start
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.guard_locations
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.initialized
@@ -944,6 +945,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.result_read
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.cleanup
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.returns_empty
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.dispatch_eq
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.destinations
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.jumpNumber
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.callNumber
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.callMove
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.result_fields
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Returned.fields
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.part_eq

@@ -50,6 +50,7 @@ def checkBranches (base : BitVec 64) (code : Array (BitVec 8)) : Option (Nat × 
   let mut calls := []
   for (_, next, op) in ops do
     match op with
+    | .jmpReg .. => failure
     | .jmp disp | .jcc _ disp => guard (starts.contains (Int.ofNat next + disp))
     | .call disp => calls := (Int.ofNat base.toNat + Int.ofNat next + disp) :: calls
     | _ => pure ()

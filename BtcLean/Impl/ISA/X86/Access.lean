@@ -60,16 +60,17 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   let width := fun w : Bool => if w then 8 else 4
   match op with
   | .nop | .endbr64 | .clearXmm .. | .orByte .. | .bor .. | .lea ..
-  | .bt .. | .jcc .. | .jmp .. => True
+  | .bt .. | .jcc .. | .jmp .. | .jmpReg .. | .imul .. | .testRegMask .. => True
   | .mov w d a => a.permitted p.readable fall (width w) ∧ d.permitted p.writable fall (width w)
   | .setcc _ d | .storeByte d _ | .storeImmByte d _ => d.permitted p.writable fall 1
+  | .movdqu _ a => a.permitted p.readable fall 16
   | .movups d _ | .movaps d _ => d.permitted p.writable fall 16
   | .push _ | .call _ => UserSpan p.writable (s.regs 4 - 8) 8
   | .pop _ | .ret => UserSpan p.readable (s.regs 4) 8
   | .movzx k _ a => a.permitted p.readable fall k
   | .movsxd _ a => a.permitted p.readable fall 4
-  | .testByte a _ | .testMask a _ => a.permitted p.readable fall 1
-  | .cmovb _ a | .cmovne _ a => a.permitted p.readable fall 8
+  | .cmpByte a _ | .testByte a _ | .testMask a _ => a.permitted p.readable fall 1
+  | .cmov _ _ a => a.permitted p.readable fall 8
   | .test w a b | .cmp w a b =>
     a.permitted p.readable fall (width w) ∧ b.permitted p.readable fall (width w)
   | .add w d a | .sub w d a | .xor w d a | .band w d a =>
@@ -181,7 +182,7 @@ private theorem execute_frame {op : Instruction} {n : Nat}
     simp only [execute, Option.some.injEq] at done
     subst t
     exact allowed.store out _ _
-  case movzx _ _ a | lea _ _ a | testMask a _ =>
+  case movdqu _ a | movzx _ _ a | lea _ _ a | testMask a _ =>
     cases a <;> simp only [execute, write, Option.some.injEq] at done <;>
       first | contradiction | subst t; rfl
   all_goals

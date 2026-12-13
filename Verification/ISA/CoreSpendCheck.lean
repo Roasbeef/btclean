@@ -10,10 +10,10 @@ import BtcLean.Impl.ISA.X86.Tactic
   Start VerifyScript with initialized local statics, two empty scripts,
   an optional error output and distinct saved register values. Both EvalScript
   calls execute their linked bodies. Check the resolved RV64 memset
-  calls and both return frames. In the one-byte RV64 cases, also check
+  calls and both return frames. In the one-byte cases, also check
   the exact allocation requests, encoded numbers and sized deletes.
-  Repeat with the linked operator new and a response at its malloc PLT target.
-  Also let delete spill its link over the retired helper frame.
+  Run the linked operator new with a response at its malloc PLT target.
+  On RV64 also model operator new directly and exercise delete stack reuse.
 -/
 
 namespace CoreSpendCheck
@@ -109,17 +109,106 @@ private def runRV (linkedNew spill : Bool) (s : State) (calls : Nat) (requests :
     runRV linkedNew spill t (if t.pc == coreRV64EvalScriptBase then calls + 1 else calls)
       requests fuel
 
-private def runX (s : X86.State) (calls : Nat) : Nat → Except String (X86.State × Nat)
-  | 0 => .error "fuel"
+private def overlay (m : Memory) (base : Word) (bytes : Array (BitVec 8)) : Memory :=
+  fun p => if h : (p - base).toNat < bytes.size then bytes[(p - base).toNat] else m p
+
+private def extraX (m : Memory) : Memory :=
+  let m := overlay m coreAMD64OperatorNewBase coreAMD64OperatorNew
+  let m := overlay m coreAMD64SizedDeleteBase coreAMD64SizedDelete
+  let m := overlay m coreAMD64ScriptNumBase coreAMD64ScriptNum
+  let m := overlay m coreAMD64StackMoveBase coreAMD64StackMove
+  let m := overlay m coreAMD64StackCopyBase coreAMD64StackCopy
+  let m := overlay m coreAMD64EvalDispatchBase coreAMD64EvalDispatch
+  let m := overlay m coreAMD64IsPayToScriptHashBase coreAMD64IsPayToScriptHash
+  let m := overlay m coreAMD64IsWitnessProgramBase coreAMD64IsWitnessProgram
+  let m := overlay m coreAMD64GetOpBase coreAMD64GetOp
+  m
+
+private def fixture (m : Memory) (op : Option (Fin 17)) (pkIndirect : Bool)
+    (witness flags err : Word) (copyLink numberLink moveLink : Word) :
+    Memory × List Request × Word × Word :=
+  let (m, heap) := match op with
+    | none => (m, [])
+    | some n =>
+      let value := BitVec.ofNat 64 n.val
+      let data := if pkIndirect then 0x3400 else 0x3000
+      let m := storeLE 1 m data (if n == 0 then 0 else 0x50 + value)
+      let m := storeLE 4 m 0x301c (if pkIndirect then 30 else 1)
+      let requests : List Request := if n != 0 then
+        [.alloc 1 0x5500 numberLink, .alloc 24 0x5600 moveLink,
+          .free 0x5500 1 (some value), .free 0x5600 24 none]
+        else [.alloc 24 0x5600 copyLink, .free 0x5600 24 none]
+      (m, requests)
+  -- The third witness choice contains one element whose byte vector is empty.
+  let m := if witness == 0x4500 then
+      store64 (store64 (store64 m witness 0x4600) (witness + 8) 0x4618) (witness + 16) 0x4618
+    else m
+  let unexpected := witness == 0x4500 && (flags &&& 0x800) != 0
+  let status : Word := if op.getD 0 == 0 then 2 else if unexpected then 42 else 0
+  (m, heap, if err == 0 then 0xffffffff else status, if status == 0 then 1 else 0)
+
+private def resumeX (s : X86.State) (value : Word) : X86.State :=
+  let sp := s.regs 4
+  { s with
+    pc := readLE s.mem sp 8
+    regs := X86.put (X86.put s.regs 4 (sp + 8)) 0 value
+    flags := .unknown }
+
+-- Check the successful operator new path, including the save around malloc.
+private def runNewX (entry : X86.State) (ptr link : Word) (s : X86.State) :
+    Nat → Except String X86.State
+  | 0 => .error "x86-64 operator new fuel"
   | fuel + 1 => do
+    let sp := s.regs 4
+    if s.pc == 0x5a5d8 then
+      unless s.regs 7 == entry.regs 7 && sp == entry.regs 4 - 16 &&
+          readLE s.mem sp 8 == coreAMD64OperatorNewBase + 28 &&
+          readLE s.mem (sp + 8) 8 == entry.regs 3 do
+        throw "Incorrect x86-64 malloc call or allocator saves."
+      return ← runNewX entry ptr link (resumeX s ptr) fuel
+    let some t := X86.step s | throw s!"Unsupported x86-64 operator new step at {s.pc}."
+    if t.pc == link then
+      unless s.pc == coreAMD64OperatorNewBase + 34 && t.regs 4 == entry.regs 4 + 8 &&
+          t.regs 3 == entry.regs 3 && t.regs 0 == ptr do
+        throw "Incorrect x86-64 operator new return."
+      return t
+    runNewX entry ptr link t fuel
+
+private def runX (s : X86.State) (calls : Nat) (requests : List Request) :
+    Nat → Except String (X86.State × Nat)
+  | 0 => .error "x86-64 fuel"
+  | fuel + 1 => do
+    let sp := s.regs 4
+    if s.pc == coreAMD64OperatorNewBase then
+      let .alloc size ptr link :: rest := requests | throw "Unexpected x86-64 operator new."
+      let expected : Word := if size == 1 then 0x7538
+        else if link == coreAMD64StackMoveBase + 400 then 0x7558 else 0x7548
+      unless s.regs 7 == size && sp == expected && readLE s.mem sp 8 == link do
+        throw "Incorrect x86-64 allocation size, link or stack pointer."
+      let t ← runNewX s ptr link s 20
+      return ← runX t calls rest fuel
+    if s.pc == coreAMD64SizedDeleteBase then
+      let .free ptr size byte :: rest := requests | throw "Unexpected x86-64 delete."
+      for i in [:coreAMD64SizedDelete.size] do
+        unless s.mem (s.pc + BitVec.ofNat 64 i) == coreAMD64SizedDelete[i]! do
+          throw "Missing or changed x86-64 sized delete entry."
+      let offset : Word := if size == 1 then 798 else 836
+      unless s.regs 7 == ptr && s.regs 6 == size && sp == 0x7d08 &&
+          readLE s.mem sp 8 == coreAMD64VerifyScriptBase + offset do
+        throw "Incorrect x86-64 sized delete, link or stack pointer."
+      if let some value := byte then
+        unless readLE s.mem ptr 1 == value do throw "Incorrect x86-64 stack byte."
+      return ← runX (resumeX s 0) calls rest fuel
     let some t := X86.step s | throw s!"x86-64 unsupported {s.pc} after {calls} calls"
     if t.pc == 0x5000 then
+      unless requests.isEmpty do throw "Missing x86-64 runtime call."
       unless X86.firstDecode (X86.parcels s.mem s.pc) 15 == some (.ret, 1) do
         throw "unexpected x86-64 return"
       return (t, calls)
-    runX t (if t.pc == coreAMD64EvalScriptBase then calls + 1 else calls) fuel
+    runX t (if t.pc == coreAMD64EvalScriptBase then calls + 1 else calls) requests fuel
 
-private def checkX (sigIndirect pkIndirect : Bool) (flags witness err : Word) : IO Unit := do
+private def checkX (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
+    (flags witness err : Word) : IO Unit := do
   let x : Nat → Word := fun i => match i with
     | 4 => 0x8008
     | 7 => 0x2000
@@ -132,15 +221,15 @@ private def checkX (sigIndirect pkIndirect : Bool) (flags witness err : Word) : 
   let xm := initial coreAMD64VerifyScript coreAMD64EvalScript coreAMD64VerifyScriptBase
     coreAMD64EvalScriptBase [coreAMD64WitnessGuard, coreAMD64ZeroGuard, coreAMD64OneGuard,
       coreAMD64FalseGuard, coreAMD64TrueGuard] sigIndirect pkIndirect
-  let expected : Word := if err == 0 then 0xffffffff else 2
-  let (a, ac) ← IO.ofExcept (runX ⟨coreAMD64VerifyScriptBase, x, .unknown, xm, 0x6000⟩ 0 640)
-  unless ac == 2 && a.regs 0 == 0 && readLE a.mem 0x4000 4 == expected &&
+  let (m, heap, expected, verdict) := fixture (if op.isSome then extraX xm else xm)
+    op pkIndirect witness flags err (coreAMD64StackCopyBase + 540)
+    (coreAMD64ScriptNumBase + 262) (coreAMD64StackMoveBase + 400)
+  let fuel := if op.isNone then 640 else 1800
+  let (a, ac) ← IO.ofExcept (runX ⟨coreAMD64VerifyScriptBase, x, .unknown, m, 0x6000⟩ 0 heap fuel)
+  unless ac == 2 && a.regs 0 == verdict && readLE a.mem 0x4000 4 == expected &&
       a.regs 4 == 0x8010 && a.fsBase == 0x6000 &&
       [3, 5, 12, 13, 14, 15].all (fun i => a.regs i == x i) do
-    throw (IO.userError "Unexpected x86-64 empty script result or frame.")
-
-private def overlay (m : Memory) (base : Word) (bytes : Array (BitVec 8)) : Memory :=
-  fun p => if h : (p - base).toNat < bytes.size then bytes[(p - base).toNat] else m p
+    throw (IO.userError s!"Unexpected x86-64 result or frame for {op}, {flags}, {witness}, {err}.")
 
 private def extra (m : Memory) : Memory :=
   let m := overlay m coreRV64SizedDeleteBase coreRV64SizedDelete
@@ -180,28 +269,9 @@ private def checkRV (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
     else rm p
   let rm := store64 rm coreRV64MemsetSlot 0x5200
   let fills : List Request := [0x7e09, 0x7e32, 0x7e89, 0x7eb2].map Request.fill
-  let stack : List Request := [.alloc 24 0x5600 (coreRV64StackCopyBase + 446), .free 0x5600 24 none]
-  let (rm, heap) := match op with
-    | none => (rm, [])
-    | some n =>
-      let value := BitVec.ofNat 64 n.val
-      let data := if pkIndirect then 0x3400 else 0x3000
-      let m := storeLE 1 (extra rm) data (if n == 0 then 0 else 0x50 + value)
-      let m := storeLE 4 m 0x301c (if pkIndirect then 30 else 1)
-      let requests := if n != 0 then
-        [.alloc 1 0x5500 (coreRV64ScriptNumBase + 192),
-          .alloc 24 0x5600 (coreRV64StackMoveBase + 314), .free 0x5500 1 (some value),
-          .free 0x5600 24 none]
-        else stack
-      (m, requests)
-  -- The third witness choice contains one element whose byte vector is empty.
-  let m := if witness == 0x4500 then
-      store64 (store64 (store64 rm witness 0x4600) (witness + 8) 0x4618) (witness + 16) 0x4618
-    else rm
-  let unexpected := witness == 0x4500 && (flags &&& 0x800) != 0
-  let status : Word := if op.getD 0 == 0 then 2 else if unexpected then 42 else 0
-  let expected : Word := if err == 0 then 0xffffffff else status
-  let verdict : Word := if status == 0 then 1 else 0
+  let (m, heap, expected, verdict) := fixture (if op.isSome then extra rm else rm)
+    op pkIndirect witness flags err (coreRV64StackCopyBase + 446)
+    (coreRV64ScriptNumBase + 192) (coreRV64StackMoveBase + 314)
   let fuel := if op.isNone then 640 else 1800
   let (b, bc) ← IO.ofExcept
     (runRV false false ⟨coreRV64VerifyScriptBase, r, m⟩ 0 (fills ++ heap) fuel)
@@ -232,7 +302,7 @@ def main : IO Unit := do
       for witness in [0, 0x4400] do
         for err in [0, 0x4000] do
           for flags in [0, 1, 0x20e15] do
-            CoreSpendCheck.checkX sigIndirect pkIndirect flags witness err
+            CoreSpendCheck.checkX none sigIndirect pkIndirect flags witness err
             CoreSpendCheck.checkRV none sigIndirect pkIndirect flags witness err
   IO.println "Both Core machines rejected all 48 empty-script cases after two EvalScript calls."
   for n in List.finRange 17 do
@@ -241,7 +311,8 @@ def main : IO Unit := do
         for witness in [0, 0x4400, 0x4500] do
           for err in [0, 0x4000] do
             for flags in [0, 1, 0x20e15] do
+              CoreSpendCheck.checkX (some n) sigIndirect pkIndirect flags witness err
               CoreSpendCheck.checkRV (some n) sigIndirect pkIndirect flags witness err
-  IO.println "Core RV64 passed 1,224 OP_0 through OP_16 verdict, payload and frame checks."
-  IO.println "Both synthetic and linked operator new paths passed."
-  IO.println "All 102 additional delete stack reuse cases passed."
+  IO.println "Both Core machines passed 1,224 OP_0 through OP_16 verdict, payload and frame checks each."
+  IO.println "RV64 passed synthetic and linked operator new. x86-64 passed linked operator new."
+  IO.println "All 102 additional RV64 delete stack reuse cases passed."

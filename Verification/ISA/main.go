@@ -83,7 +83,7 @@ const isPayToScriptHash = "_ZNK7CScript17IsPayToScriptHashEv"
 const stackMove = "_ZNSt6vectorIS_IhSaIhEESaIS1_EE12emplace_backIJS1_EEERS1_DpOT_.isra.0"
 const stackCopy = "_ZNSt6vectorIS_IhSaIhEESaIS1_EE17_M_realloc_insertIJRKS1_EEEvN9__gnu_cxx17__normal_iteratorIPS1_S3_EEDpOT_"
 
-// These ranges have no names in the RV64 debug symbols. The names below
+// These ranges have no names in the Core debug symbols. The names below
 // identify the read-only bytes addressed by the linked interpreter and vectors.
 var evalConstants = []elf.Symbol{
 	{Name: "EvalDispatch", Value: 0x9af1e4, Size: 108 * 4},
@@ -91,6 +91,10 @@ var evalConstants = []elf.Symbol{
 	{Name: "VectorMax", Value: 0x8f7358, Size: 8},
 	{Name: "VectorOverflow", Value: 0x8f44d0, Size: 8},
 }
+
+// On x86-64 the stack helpers embed the size constants as immediates.
+// The first dispatch table still contains 108 signed relative offsets.
+var amd64Dispatch = elf.Symbol{Name: "EvalDispatch", Value: 0xc87d58, Size: 108 * 4}
 
 func evalConstant(name string) bool {
 	for _, sym := range evalConstants {
@@ -108,16 +112,18 @@ var coreSymbols = []string{
 }
 
 // Three translation units each define a local copy of these two helpers.
-// Pin the particular copies reached from the RV64 EvalScript call sites.
-func matchesSymbol(name string, sym elf.Symbol) bool {
+// Pin the copies reached from the selected interpreter's call sites.
+func matchesSymbol(machine elf.Machine, name string, sym elf.Symbol) bool {
 	if sym.Name != name {
 		return false
 	}
 	switch name {
 	case scriptNum:
-		return sym.Value == 0x648e44
+		return machine == elf.EM_RISCV && sym.Value == 0x648e44 ||
+			machine == elf.EM_X86_64 && sym.Value == 0x829320
 	case stackMove:
-		return sym.Value == 0x647b4e
+		return machine == elf.EM_RISCV && sym.Value == 0x647b4e ||
+			machine == elf.EM_X86_64 && sym.Value == 0x827ad0
 	default:
 		return true
 	}
@@ -465,11 +471,17 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		names = append(names, runtimeTrampolines...)
 	}
 	table := must(symbols.Symbols())
-	if t.name == "coreRV64" {
-		stub := memsetStub(f, spend)
-		names = append(names, stub.Name, scriptNum, stackMove, stackCopy)
+	if t.debugDigest != "" {
+		constants := evalConstants
+		if t.machine == elf.EM_RISCV {
+			stub := memsetStub(f, spend)
+			names = append(names, stub.Name)
+			table = append(table, stub)
+		} else {
+			constants = []elf.Symbol{amd64Dispatch}
+		}
+		names = append(names, scriptNum, stackMove, stackCopy)
 		names = append(names, isWitnessProgram, isPayToScriptHash)
-		table = append(table, stub)
 		var rodata elf.SectionIndex
 		for i, section := range f.Sections {
 			if section.Name == ".rodata" {
@@ -478,9 +490,9 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			}
 		}
 		if rodata == elf.SHN_UNDEF {
-			log.Fatal("missing RV64 .rodata section")
+			log.Fatalf("%s: missing .rodata section", path)
 		}
-		for _, sym := range evalConstants {
+		for _, sym := range constants {
 			sym.Section, sym.Info = rodata, byte(elf.STT_OBJECT)
 			names = append(names, sym.Name)
 			table = append(table, sym)
@@ -489,7 +501,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 	for i, name := range names {
 		var found []elf.Symbol
 		for _, sym := range table {
-			if matchesSymbol(name, sym) {
+			if matchesSymbol(t.machine, name, sym) {
 				found = append(found, sym)
 			}
 		}

@@ -73,15 +73,18 @@ private def escape (rex : Nat) : Parser Instruction := do
     let .mem .. := operand | failure
     return if code == 0x29 then .movaps operand r else .movups operand r
   | 0xb6 | 0xb7 =>
-    match operand with
-    | .mem .. | .rip .. => return .movzx (if code == 0xb6 then 1 else 2) r operand
-    | _ => failure
+    if let .reg i := operand then guard (code == 0xb7 || rex != 0 || i < 4)
+    return .movzx (if code == 0xb6 then 1 else 2) r operand
   | 0x1f =>
     guard (group == 0)
     return .nop
-  | 0x42 | 0x45 =>
+  | 0x42 | 0x45 | 0x46 | 0x47 | 0x48 =>
     guard (rex.testBit 3)
-    return if code == 0x42 then .cmovb r operand else .cmovne r operand
+    return .cmov (code % 16) r operand
+  | 0xaf =>
+    guard (rex.testBit 3)
+    let .reg src := operand | failure
+    return .imul r src
   | 0xba =>
     guard (rex.testBit 3 && group == 4)
     let .reg r := operand | failure
@@ -129,6 +132,10 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
   | 0x01 => return .add wide operand (.reg r)
   | 0x03 => return .add wide (.reg r) operand
   | 0x2b => return .sub wide (.reg r) operand
+  | 0x80 =>
+    guard (group == 7)
+    if let .reg i := operand then guard (rex != 0 || i < 4)
+    return .cmpByte operand (BitVec.ofNat 8 (← byte))
   | 0x81 | 0x83 =>
     let imm := Operand.imm (← signed (if code == 0x83 then 1 else 4))
     match group with
@@ -147,6 +154,10 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     | _ => failure
   | 0xc6 | 0xf6 =>
     guard (group == 0)
+    if let .reg i := operand then
+      guard (code == 0xf6)
+      let high := rex == 0 && 4 ≤ i
+      return .testRegMask (if high then i - 4 else i) high (BitVec.ofNat 8 (← byte))
     let .mem .. := operand | failure
     let imm := BitVec.ofNat 8 (← byte)
     return if code == 0xc6 then .storeImmByte operand imm else .testMask operand imm
@@ -154,17 +165,26 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     guard (group == 0)
     return .mov wide operand (.imm (← signed 4))
   | 0xf7 =>
+    if group == 0 then return .test wide operand (.imm (← signed 4))
     guard (group == 3)
     return .neg wide operand
   | 0xff =>
     match group with
     | 0 => return .inc wide operand
     | 1 => return .dec wide operand
+    | 4 =>
+      let .reg target := operand | failure
+      return .jmpReg target
     | _ => failure
   | _ => failure
 
 private def parse : Parser Instruction := do
   let first ← byte
+  if first == 0x3e then
+    -- The linked dispatch uses NOTRACK JMP to a register with CET off.
+    guard ((← byte) == 0xff)
+    let (4, .reg target) ← modRM false 0 | failure
+    return .jmpReg target
   if first == 0x66 then
     -- Accept padded NOPs and the register-only PXOR zero idiom.
     let second ← byte
@@ -177,8 +197,18 @@ private def parse : Parser Instruction := do
     guard (!cs && opcode == 0xef && a == .reg group)
     return .clearXmm group
   if first == 0xf3 then
-    guard ((← little 3) == 0xfa1e0f)
-    return .endbr64
+    let b ← byte
+    let rex := if b / 16 == 4 then b else 0
+    let lead ← if rex == 0 then pure b else byte
+    guard (lead == 0x0f)
+    let op ← byte
+    if op == 0x1e && rex == 0 then
+      guard ((← byte) == 0xfa)
+      return .endbr64
+    guard (op == 0x6f)
+    let (group, a) ← modRM false rex
+    let .mem .. := a | failure
+    return .movdqu (extend group (rex.testBit 2)) a
   let fs := first == 0x64
   let b ← if fs then byte else pure first
   let rex := if b / 16 == 4 then b else 0
@@ -205,6 +235,19 @@ def decodeExact (bytes : List (BitVec 8)) : Option Instruction := do
   guard (bytes.length ≤ 15)
   let (op, []) ← parse.run bytes | none
   return op
+
+-- Unprefixed AH and REX-prefixed SPL use distinct register encodings.
+example : decodeExact [0xf6, 0xc4, 1] = some (.testRegMask 0 true 1) ∧
+    decodeExact [0x40, 0xf6, 0xc4, 1] = some (.testRegMask 4 false 1) ∧
+    decodeExact [0x0f, 0xb6, 0xc4] = none ∧
+    decodeExact [0x40, 0x0f, 0xb6, 0xc4] = some (.movzx 1 0 (.reg 4)) := by decide
+
+-- Neither a truncated displacement nor an unsupported jump can retire.
+example : decodeExact [0x3e, 0xff, 0xe0] = some (.jmpReg 0) ∧
+    decodeExact [0x3e, 0xff] = none ∧ decodeExact [0x3e, 0xff, 0x20] = none ∧
+    decodeExact [0xf3, 0x0f, 0x6f, 0x5d] = none ∧
+    decodeExact [0xf3, 0x0f, 0x6f, 0x5d, 0] =
+      some (.movdqu 3 (.mem false (some 5) none 0 0)) := by decide
 
 /-- Fetch incrementally. Once a complete decode succeeds, larger budgets
 return that same result without fetching another byte. -/

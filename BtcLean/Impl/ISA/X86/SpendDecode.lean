@@ -32,6 +32,7 @@ def verifyPrefix : Option (Nat × List Nat × List Int) := do
   let mut calls := []
   for (_, next, op) in ops do
     match op with
+    | .jmpReg .. => failure
     | .jmp d | .jcc _ d =>
       let dst := Int.ofNat next + d
       guard (0 ≤ dst)

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Dispatch
 import BtcLean.Impl.ISA.RegionLiteral
 import BtcLean.Impl.ISA.RV64.EvalCursor
 
@@ -51,19 +52,10 @@ private theorem numericEntry {i : Nat} (limit : i ≤ 17) (valid : i ≠ 1) :
 private theorem offset {a : Word} {i : Nat}
     (tab : Text.Mapped a coreRV64EvalDispatch m) (limit : i ≤ 17) (valid : i ≠ 1) :
     readLE m (a + BitVec.ofNat 64 (4 * i)) 4 = 0xffc9a3f8 := by
-  rw [← numericEntry limit valid]
-  have byte (j : Nat) (hj : j < 4) :
-      m (a + BitVec.ofNat 64 (4 * i) + BitVec.ofNat 64 j) =
-      Text.text 0#64 coreRV64EvalDispatch (BitVec.ofNat 64 (4 * i) + BitVec.ofNat 64 j) := by
-    have inside : 4 * i + j < coreRV64EvalDispatch.size := by
-      change 4 * i + j < 432
-      omega
-    rw [BitVec.add_assoc, ← BitVec.ofNat_add, tab _ inside]
-    have h : 4 * i + j < 2 ^ 64 := by omega
-    rw [Text.text, BitVec.sub_zero, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]
-    simp [inside]
-  simp only [readLE]
-  rw [byte 0 (by decide), byte 1 (by decide), byte 2 (by decide), byte 3 (by decide)]
+  have inside : 4 * i + 4 ≤ coreRV64EvalDispatch.size := by
+    change 4 * i + 4 ≤ 432
+    omega
+  rw [dispatch_offset tab (by decide +kernel) inside, numericEntry limit valid]
 
 private theorem arithmetic (i : Nat) (limit : i ≤ 17) :
     let x := BitVec.ofNat 64 (79 + i)

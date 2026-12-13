@@ -72,8 +72,10 @@ theorem choose (mapped : Mapped base part m)
   rw [arg]
   refine ⟨Spend.xSlot access (by decide), ?_⟩
   have bound : 119 < part.size := by decide +kernel
-  simp only [beq_iff_eq, witness]
+  unfold witness
   by_cases absent : r 2 = 0
+  case' pos => rw [ite_eq_right (show ¬(!(r 2 == 0)) = true by simp [absent])]
+  case' neg => rw [ite_eq_left (show (!(r 2 == 0)) = true by simpa using absent)]
   all_goals
     simp (config := { decide := true }) only [absent, put_apply, ↓reduceIte, bp,
       BitVec.add_assoc, BitVec.reduceAdd, true_and]

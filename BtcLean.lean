@@ -138,6 +138,7 @@ import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.EvalImages
 import BtcLean.Impl.ISA.Region
 import BtcLean.Impl.ISA.RegionLiteral
+import BtcLean.Impl.ISA.Dispatch
 import BtcLean.Impl.ISA.RV64.Guard
 import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.StackSpill
@@ -227,6 +228,7 @@ import BtcLean.Impl.ISA.X86.EvalCursor
 import BtcLean.Impl.ISA.X86.EvalLoop
 import BtcLean.Impl.ISA.X86.EvalReturn
 import BtcLean.Impl.ISA.X86.EvalEmpty
+import BtcLean.Impl.ISA.X86.EvalDispatch
 import BtcLean.Impl.ISA.X86.VerifyEntry
 import BtcLean.Impl.ISA.X86.VerifyWitness
 import BtcLean.Impl.ISA.X86.VerifyCalls
