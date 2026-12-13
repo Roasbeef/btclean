@@ -214,6 +214,15 @@ external response. The slow path uses the
 [flush contract](../../../Verification/ISA/README.md#flush-contract).
 Both width-one branches use these results.
 
+The [two-word sites](PointerUpdate.lean) cover the opcode and data
+stores of direct and prefixed pushes plus the three error exits.
+On [RV64](RV64/Pair.lean) and [x86-64](X86/Pair.lean), `Pair.call`
+and `Pair.fill` check the links and stores. Both [RV64](RV64/LogPair.lean)
+and [x86-64](X86/LogPair.lean) prove `Pair.log` from the load of the old
+field to the receiver store. Each pair contains the new pointer followed
+by the old one. The x86-64 prefixed opcode case reloads the saved record
+from the caller stack after the reservation.
+
 ## Next on both fork builds
 
 The linked tokenizer checks the error interface before it compares the
@@ -324,6 +333,16 @@ Checked claims:
   false. `Footprint.Preserves.byte` preserves the underlying script bytes
   when `Span protect` covers them and `Footprint.Away` separates them from
   the spill, locals and receiver.
+* `box_of_failed_read` factors out the common path through the two
+  allocations. The [RV64](RV64/EnabledError.lean) and
+  [x86-64](X86/EnabledError.lean) continuations prove
+  `returns_error_enabled` across the possible flush. From the entry,
+  [RV64](RV64/EnabledFailure.lean) and [x86-64](X86/EnabledFailure.lean)
+  prove `returns_of_failed_read_enabled`. The flag is stable and
+  nonzero. [LiveError](LiveError.lean) proves that protecting the new
+  box and string across the barrier preserves the exact error message.
+  `Through.weaken` and `WithCalls.weaken` combine the two allocations
+  and the conditional flush in one trace.
 * Both `returns_next` theorems combine exhaustion, failure and success.
   [Outcome.result](Outcome.lean) gives one for a successful read of
   the suffix and zero otherwise. `Outcome.report` supplies the scanner's
@@ -333,7 +352,7 @@ Checked claims:
 Why it matters: The same prefix serves all 256 opcodes. The machine checks
 distinguish a truncated length field from a short payload. The runtime can
 affect allocation and the error bytes. The linked caller decides failure.
-Enabled barriers on these fork paths remain open.
+Successful pushes still need both enabled pointer updates in sequence.
 
 ## ScriptHasOpSuccess on both fork builds
 

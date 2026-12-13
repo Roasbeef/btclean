@@ -63,6 +63,10 @@ import BtcLean.Impl.ISA.RV64.Three
 import BtcLean.Impl.ISA.X86.Three
 import BtcLean.Impl.ISA.RV64.EnabledOne
 import BtcLean.Impl.ISA.X86.EnabledOne
+import BtcLean.Impl.ISA.RV64.LogPair
+import BtcLean.Impl.ISA.X86.LogPair
+import BtcLean.Impl.ISA.RV64.EnabledFailure
+import BtcLean.Impl.ISA.X86.EnabledFailure
 import Lean
 
 /-!
@@ -95,6 +99,9 @@ run_cmd do
     ``ISA.RV64.Barrier.finish, ``ISA.RV64.Barrier.retry,
     ``ISA.RV64.Barrier.afterFlush,
     ``ISA.RV64.Barrier.returns,
+    ``ISA.RV64.Next.finishError, ``ISA.RV64.Next.returns_error_enabled,
+    ``ISA.RV64.Next.returns_of_failed_read_enabled,
+    ``ISA.RV64.Next.Pair.log,
     ``ISA.RV64.Next.logThree, ``ISA.RV64.Next.returns_one_of_barrier_enabled,
     ``ISA.RV64.Next.finishOne,
     ``ISA.RV64.Tokenizer.returns_one_of_barrier_room, ``ISA.RV64.Scan.returns_of_next,
@@ -110,6 +117,9 @@ run_cmd do
     ``ISA.X86.Barrier.finish, ``ISA.X86.Barrier.retry,
     ``ISA.X86.Barrier.afterFlush,
     ``ISA.X86.Barrier.returns,
+    ``ISA.X86.Next.finishError, ``ISA.X86.Next.returns_error_enabled,
+    ``ISA.X86.Next.returns_of_failed_read_enabled,
+    ``ISA.X86.Next.Pair.log,
     ``ISA.X86.Next.logThree, ``ISA.X86.Next.returns_one_of_barrier_enabled,
     ``ISA.X86.Next.finishOne,
     ``ISA.X86.GetOp.returns_getScriptOp,
@@ -126,7 +136,8 @@ run_cmd do
     ``ISA.RV64.Barrier.reload,
     ``ISA.RV64.Barrier.recheck,
     ``ISA.RV64.Next.testOne, ``ISA.RV64.Next.callThree, ``ISA.RV64.Next.fillThree,
-    ``ISA.RV64.Next.arrives_one,
+    ``ISA.RV64.Next.testError, ``ISA.RV64.Next.box_of_failed_read,
+    ``ISA.RV64.Next.arrives_one, ``ISA.RV64.Next.Pair.call, ``ISA.RV64.Next.Pair.fill,
     ``ISA.RV64.GetOp.alloc, ``ISA.RV64.GetOp.release,
     ``ISA.RV64.GetOp.parse, ``ISA.RV64.GetOp.parseVector,
     ``ISA.RV64.GetOp.copyGrowth, ``ISA.RV64.GetOp.copyReuse,
@@ -146,7 +157,8 @@ run_cmd do
     ``ISA.X86.Barrier.reload,
     ``ISA.X86.Barrier.recheck,
     ``ISA.X86.Next.testOne, ``ISA.X86.Next.callThree, ``ISA.X86.Next.fillThree,
-    ``ISA.X86.Next.arrives_one,
+    ``ISA.X86.Next.testError, ``ISA.X86.Next.box_of_failed_read,
+    ``ISA.X86.Next.arrives_one, ``ISA.X86.Next.Pair.call, ``ISA.X86.Next.Pair.fill,
     ``ISA.X86.GetOp.alloc, ``ISA.X86.GetOp.release,
     ``ISA.X86.GetOp.parse, ``ISA.X86.GetOp.parseVector,
     ``ISA.X86.GetOp.copyGrowth, ``ISA.X86.GetOp.copyReuse,
@@ -178,6 +190,18 @@ run_cmd do
       if n == reader then
         unless used.contains body do throwError "{n} does not include {body}"
     for (body, parts) in [
+        (``ISA.X86.Next.returns_of_failed_read_enabled,
+          [``ISA.X86.Next.box_of_failed_read, ``ISA.X86.Next.concat_of_failed_read,
+          ``ISA.X86.Next.enter_box, ``ISA.X86.Next.testError, ``ISA.X86.Next.Pair.log,
+          ``ISA.X86.Next.finishError, ``ISA.Tokenizer.Attempted.reject_kept]),
+        (``ISA.RV64.Next.returns_of_failed_read_enabled,
+          [``ISA.RV64.Next.box_of_failed_read, ``ISA.RV64.Next.concat_of_failed_read,
+          ``ISA.RV64.Next.enter_box, ``ISA.RV64.Next.testError, ``ISA.RV64.Next.Pair.log,
+          ``ISA.RV64.Next.finishError, ``ISA.Tokenizer.Attempted.reject_kept]),
+        (``ISA.X86.Next.Pair.log, [``ISA.X86.Next.Pair.call, ``ISA.X86.Next.Pair.fill,
+          ``ISA.X86.Barrier.returns, ``ISA.X86.Next.Pair.words]),
+        (``ISA.RV64.Next.Pair.log, [``ISA.RV64.Next.Pair.call, ``ISA.RV64.Next.Pair.fill,
+          ``ISA.RV64.Barrier.returns, ``ISA.RV64.Next.Pair.words]),
         (``ISA.X86.Next.returns_one_of_barrier_enabled,
           [``ISA.X86.Next.arrives_one, ``ISA.X86.Next.testOne, ``ISA.X86.Next.callThree,
           ``ISA.X86.Barrier.returns, ``ISA.X86.Next.fillThree, ``ISA.X86.Next.finishOne,

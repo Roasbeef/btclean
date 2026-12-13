@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.X86.Block
 
   Checked claims:
   * Finite native prefixes and external calls compose at the same state.
+  * Admitting additional calls preserves a finite path and its return.
   * If all external calls expand to native traces, the whole trace does.
   * The RV64 and x86-64 return predicates agree with the original machine
     predicates when no external calls are admitted.
@@ -69,6 +70,18 @@ theorem WithCalls.map {mid : σ → Prop} (first : WithCalls step ret call s mid
     (weaken : ∀ t, mid t → post t) : WithCalls step ret call s post := by
   obtain ⟨before, after, path, dec, last, ok⟩ := first
   exact ⟨before, after, path, dec, last, weaken after ok⟩
+
+/-- Enlarging the admitted call relation preserves a finite path. -/
+theorem Through.weaken {other : σ → σ → Prop} (path : Through step call s t)
+    (includeCall : ∀ a b, call a b → other a b) : Through step other s t :=
+  Relation.ReflTransGen.mono (fun a b h => Or.imp_right (includeCall a b) h) s t path
+
+/-- Adding other allowed calls does not change the final instruction or
+the result of an existing execution. -/
+theorem WithCalls.weaken {other : σ → σ → Prop} (run : WithCalls step ret call s post)
+    (includeCall : ∀ a b, call a b → other a b) : WithCalls step ret other s post := by
+  obtain ⟨before, after, path, rest⟩ := run
+  exact ⟨before, after, Through.weaken path includeCall, rest⟩
 
 /-- The machine returns with no external calls if and only if the same
 return has an ordinary instruction trace. -/

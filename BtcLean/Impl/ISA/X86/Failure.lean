@@ -10,6 +10,8 @@ import BtcLean.Impl.ISA.X86.Success
   the linked instruction trace.
 
   Checked claims:
+  * Both flag values reach the same error conversion return, given
+    a malformed push, sufficient stack and the helper contracts.
   * The combined theorem returns the token reader’s result, including
     exhaustion and malformed pushes, under the same entry conditions.
   * Every represented live cursor where Token.read fails returns false
@@ -96,7 +98,9 @@ private theorem atStack {sp a : Word} {n : Nat} (h : DisjointRead (frame sp - 8)
 private theorem atCall {sp a : Word} {n : Nat} (h : DisjointRead (frame sp - 8) 120 a n) :
     Apart (frame sp - 8) a n := fun i hi => le_trans (by decide : 8 ≤ 120) (h i hi)
 
-private theorem caller_away {sp tok : Word} (ret : DisjointRead tok 88 sp 8) :
+/-- The tokenizer frame and receiver spill miss the caller return PC.
+Only separation from the receiver remains to be supplied. -/
+theorem caller_away {sp tok : Word} (ret : DisjointRead tok 88 sp 8) :
     (writes sp tok).Away sp 8 := by
   have ra : frame sp - 8 + 120 = sp := by
     rw [rel, show -(8 : Word) + 120 = 104 + 8 by decide, ← BitVec.add_assoc, frame,
@@ -172,6 +176,82 @@ private theorem before_link (sp : Word) :
   rw [BitVec.add_zero, bpAt] at h
   exact h
 
+/-- A failed read from an active cursor reaches the return from
+runtime.convT with the boxed error, original receiver fields after the
+ordinal increment and the saved caller words. This path is independent
+of the write-barrier flag. -/
+theorem box_of_failed_read (r : Nat → Word) (f : Flags) (m : Memory) (fs data : Word)
+    (bytes : List UInt8) (pos cap : Nat) (lt : pos < bytes.length) (bound : bytes.length < 2 ^ 31)
+    (fits : bytes.length ≤ cap) (limit : cap < 2 ^ 63)
+    (stack : (readLE m (r 14 + 16) 8).toNat < (r 4).toNat)
+    (low : r 46 = 0) (high : r 47 = 0)
+    (view : Btcd.RiscV.Tokenizer.ScriptView m (r 0) data bytes pos)
+    (capacity : readLE m (r 0 + 16) 8 = word cap)
+    (clear : readLE m (r 0 + 72) 8 = 0)
+    (tables : LiveTables m btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase)
+    (link : StackSlot (r 4 - 8) (r 0) data btcdAMD64Slot btcdAMD64OpcodesBase
+      btcdAMD64SuccessBase btcdAMD64Barrier bytes.length)
+    (spill : StackSlot (frame (r 4) + 120) (r 0) data btcdAMD64Slot btcdAMD64OpcodesBase
+      btcdAMD64SuccessBase btcdAMD64Barrier bytes.length)
+    (recordSlot : StackSlot (frame (r 4) + 72) (r 0) data btcdAMD64Slot btcdAMD64OpcodesBase
+      btcdAMD64SuccessBase btcdAMD64Barrier bytes.length)
+    (safe : OutsideTables (r 0) 88 data bytes.length
+      btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase)
+    {respond : State → Option State} {protect readable : Word → Prop}
+    (layout : ErrorLayout protect readable m (r 4) (r 0))
+    (runtime : ErrorRuntime respond protect readable ⟨btcdAMD64NextBase, r, f, m, fs⟩
+      (frame (r 4)) (r 4 - 8) (r 14) fs)
+    (bad : Script.Token.read bytes[pos] (bytes.drop (pos + 1)) = none) :
+    ∃ why s entry cur cc heap, FailedAt m data bytes[pos] pos bytes.length why ∧
+      Reaches ⟨btcdAMD64NextBase, r, f, m, fs⟩ s ∧ s.pc = btcdAMD64ConcatString4Base ∧
+      s.mem = store64 entry (frame (r 4) - 8) (afterConcat why) ∧
+      ConcatArgs entry (frame (r 4)) (r 4 - 8) (r 14) 0 0 bytes[pos] why s.regs ∧
+      Through step (ErrorCall respond) ⟨btcdAMD64NextBase, r, f, m, fs⟩
+        ⟨afterBox why, cur, cc, heap, fs⟩ ∧
+      cur 4 = frame (r 4) ∧ cur 14 = r 14 ∧ cur 46 = 0 ∧ cur 47 = 0 ∧
+      SameReceiver (r 0) (advanced r m) heap ∧
+      (writes (r 4) (r 0)).Preserves protect m heap ∧
+      readLE heap (r 4 - 8) 8 = r 5 ∧
+      readLE heap (frame (r 4) + 120) 8 = r 0 ∧
+      PackedError protect readable heap (cur 0) (message s.mem (strings s.regs)) := by
+  have sub {p : Word} {n : Nat} (h : DisjointRead (frame (r 4) - 8) 120 p n) :
+      DisjointRead (frame (r 4) - 8) 112 p n :=
+    fun i hi => le_trans (by decide : 112 ≤ 120) (h i hi)
+  have code := layout.code.2.2
+  obtain ⟨s, path, why, err, reason, atErr, _, pc, seg, mem, args⟩ :=
+    concat_of_failed_read r f m fs data bytes pos cap lt bound fits limit layout.code.1 stack
+      view capacity clear tables link spill safe (atBP code.1) code.2.2
+      code.2.1 recordSlot (atRecord code.1) bad
+  rw [low, high] at args
+  have early : (writes (r 4) (r 0)).Preserves protect m err.mem := preserves_to_error atErr
+  have first : (writes (r 4) (r 0)).Preserves protect m s.mem := by
+    rw [mem]
+    exact early.write (fun _ _ away => atCall away.1)
+  have names := early.names layout.names layout.table ⟨layout.records, spill.2.1.2.2.1, safe.2.2.1⟩
+  obtain ⟨⟨q, cur, cc, heap, segment⟩, prefixPath, dest, sp, _, thread, segEq, l, h, keep, value⟩ :=
+    box_of_concat runtime (Through.native path) pc seg mem args names layout.data
+      (layout.concat.after first) (layout.code.after first) (layout.box.after first)
+      layout.code.2.1 layout.box.2.1 layout.localArea layout.access layout.nested
+      (atStack code.1) (sub layout.box.2.2.1)
+  dsimp only at dest sp thread segEq l h keep value
+  subst q segment
+  rw [mem] at keep
+  have kept := across_call keep
+  have same : SameReceiver (r 0) (advanced r m) err.mem := by
+    intro off width fits'
+    exact (before_concat atErr _ _ (recordSlot.1.field off width fits')).trans
+      ((spill.1.field off width fits').read_store _ _)
+  have old := same.across kept layout.receiver (sub layout.separate)
+  have all : (writes (r 4) (r 0)).Preserves protect m heap := by
+    intro a n stable away
+    exact (kept a n stable (sub away.1)).trans (early a n stable away)
+  obtain ⟨bp, saved⟩ := caller_fields atErr link.1
+  have back := (kept _ _ layout.link (before_link _)).trans bp
+  have ptr := (kept _ _ layout.saved (before_spill _)).trans saved
+  exact ⟨why, s, err.mem, cur, cc, heap, reason, path, pc, mem, args,
+    prefixPath, sp, thread, l, h,
+    old, all, back, ptr, value⟩
+
 /-- When Token.read fails at a live cursor, the forked Next returns
 false and publishes a boxed error with the selected message. The opcode
 pointer, payload slice header and protected reads outside the writes survive. -/
@@ -205,40 +285,12 @@ theorem returns_of_failed_read (r : Nat → Word) (f : Flags) (m : Memory) (fs d
         ConcatArgs entry (frame (r 4)) (r 4 - 8) (r 14) 0 0 bytes[pos] why s.regs ∧
         Rejected protect readable m t.mem (r 0) btcdAMD64ErrorITabBase
           (message s.mem (strings s.regs))) := by
-  have sub {p : Word} {n : Nat} (h : DisjointRead (frame (r 4) - 8) 120 p n) :
-      DisjointRead (frame (r 4) - 8) 112 p n :=
-    fun i hi => le_trans (by decide : 112 ≤ 120) (h i hi)
   have code := layout.code.2.2
-  obtain ⟨s, path, why, err, reason, atErr, _, pc, seg, mem, args⟩ :=
-    concat_of_failed_read r f m fs data bytes pos cap lt bound fits limit layout.code.1 stack
-      input.view input.capacity input.clear input.live link spill safe (atBP code.1) code.2.2
-      code.2.1 recordSlot (atRecord code.1) bad
-  rw [low, high] at args
-  have early : (writes (r 4) (r 0)).Preserves protect m err.mem := preserves_to_error atErr
-  have first : (writes (r 4) (r 0)).Preserves protect m s.mem := by
-    rw [mem]
-    exact early.write (fun _ _ away => atCall away.1)
-  have names := early.names layout.names layout.table ⟨layout.records, spill.2.1.2.2.1, safe.2.2.1⟩
-  obtain ⟨⟨q, cur, cc, heap, segment⟩, prefixPath, dest, sp, _, thread, segEq, l, h, keep, value⟩ :=
-    box_of_concat runtime (Through.native path) pc seg mem args names layout.data
-      (layout.concat.after first) (layout.code.after first) (layout.box.after first)
-      layout.code.2.1 layout.box.2.1 layout.localArea layout.access layout.nested
-      (atStack code.1) (sub layout.box.2.2.1)
-  dsimp only at dest sp thread segEq l h keep value
-  subst q segment
-  rw [mem] at keep
-  have kept := across_call keep
-  have same : SameReceiver (r 0) (advanced r m) err.mem := by
-    intro off width fits'
-    exact (before_concat atErr _ _ (recordSlot.1.field off width fits')).trans
-      ((spill.1.field off width fits').read_store _ _)
-  have old := same.across kept layout.receiver (sub layout.separate)
-  have all : (writes (r 4) (r 0)).Preserves protect m heap := by
-    intro a n stable away
-    exact (kept a n stable (sub away.1)).trans (early a n stable away)
-  obtain ⟨bp, saved⟩ := caller_fields atErr link.1
-  have back := (kept _ _ layout.link (before_link _)).trans bp
-  have ptr := (kept _ _ layout.saved (before_spill _)).trans saved
+  obtain ⟨why, s, entry, cur, cc, heap, reason, path, pc, mem, args,
+    prefixPath, sp, thread, l, h,
+    old, all, back, ptr, value⟩ :=
+    box_of_failed_read r f m fs data bytes pos cap lt bound fits limit stack low high
+      input.view input.capacity input.clear input.live link spill recordSlot safe layout runtime bad
   have off := (all _ _ layout.barrier layout.flag).trans input.disabled
   apply WithCalls.prepend prefixPath
   apply run_of_finishes
@@ -248,7 +300,7 @@ theorem returns_of_failed_read (r : Nat → Word) (f : Flags) (m : Memory) (fs d
       (all _ _ layout.caller (caller_away layout.ret)) ptr layout.flag.2.2 off
   refine ⟨before, t, tail, dec, last, ra, rsp, out, g.trans thread, base,
     ll.trans (l.trans low.symm), hh.trans (h.trans high.symm), no, ?_,
-    why, s, err.mem, reason, path, pc, mem, args, ?_⟩
+    why, s, entry, reason, path, pc, mem, args, ?_⟩
   · intro a n stable away
     rw [memory]
     exact (setError_framed _ _ _ _ _ _ away.2.2).trans (all a n stable away)

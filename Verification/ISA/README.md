@@ -721,7 +721,33 @@ allocator, prove live descriptor initialization or audit all machine
 permissions. The enabled write barrier has separate call sites. Neither
 of these two contracts supplies a Script result.
 
-The same modules prove `returns_next` for a represented tokenizer with
+#### Failed reads with the barrier on
+
+Run `lake build BtcLean.Impl.ISA.RV64.EnabledFailure BtcLean.Impl.ISA.X86.EnabledFailure`.
+Both [RV64](../../BtcLean/Impl/ISA/RV64/EnabledFailure.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/EnabledFailure.lean) start at
+`Next` and return false for any failed `Token.read` at an in-range
+cursor with sufficient stack. They share the proof through the
+conversion return with the disabled case. The instructions install
+the itab pointer before checking the flag. A nonzero flag selects
+the two-word reservation. The caller logs the boxed pointer and
+the previous data word before publishing the new pointer.
+
+`ErrorBarrier` requires the [reservation conditions](#write-barrier-reservations)
+at the reached boxing return, with the barrier flag stable and nonzero.
+The flush must preserve the live caller data, receiver, saved return
+state and the newly allocated box and message. On x86-64, the return
+slot for the nested call can be overwritten again. It lies inside the
+tokenizer's local frame and outside the protected caller reads.
+Lean checks the two-word stores, the message after publication,
+the advanced ordinal, the unchanged cursor, opcode and data slice
+and the retired return. No external response selects failure.
+
+#### Complete reads with the barrier off
+
+The [RV64](../../BtcLean/Impl/ISA/RV64/Failure.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/Failure.lean) proofs establish
+`returns_next` for a represented tokenizer with
 no prior error, covering exhausted scripts, rejected pushes and successful
 tokens. [Outcome.result](../../BtcLean/Impl/ISA/Outcome.lean) equates the
 return word with the presence of a token in the Lean read of the suffix.
@@ -808,7 +834,8 @@ contracts. These are incremental replay measurements.
 
 The proof still uses the local successful-access model. The next obligations
 are discharging access permissions and Sail effects on the actual paths,
-enabled barriers for pushes and errors, stack growth on the fork, and the interpreter
+enabled barriers for successful pushes and the scanner, stack growth on
+the fork, and the interpreter
 paths that consume the result of Core's `GetScriptOp`.
 For the final spend theorem each client must handle success and failure,
 including construction errors, with audited runtime and crypto contracts.

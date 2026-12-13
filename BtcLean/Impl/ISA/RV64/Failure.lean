@@ -10,6 +10,8 @@ import BtcLean.Impl.ISA.RV64.Success
   the linked instruction trace.
 
   Checked claims:
+  * Both flag values reach the same error conversion return, given
+    a malformed push, sufficient stack and the helper contracts.
   * The combined theorem returns the token reader’s result, including
     exhaustion and malformed pushes, under the same entry conditions.
   * Every represented live cursor where Token.read fails returns false
@@ -88,16 +90,18 @@ private theorem preserves_to_concat {r : Nat → Word} {m : Memory} {protect : W
   exact (safe.2.1.read_store _ _).trans
     (read_advanced slot (safe.2.2.storeField 32 4 (by decide)) _ _ _)
 
-/-- When Token.read fails at a live cursor, the forked Next returns
-false and publishes a boxed error with the selected message. The opcode
-pointer, payload slice header and protected reads outside the writes survive. -/
-theorem returns_of_failed_read (r : Nat → Word) (m : Memory) (data : Word)
+/-- A failed read from an active cursor reaches the return from
+runtime.convT with the boxed error, original receiver fields after the
+ordinal increment and the saved caller words. This path is independent
+of the write-barrier flag. -/
+theorem box_of_failed_read (r : Nat → Word) (m : Memory) (data : Word)
     (bytes : List UInt8) (pos cap : Nat) (lt : pos < bytes.length) (bound : bytes.length < 2 ^ 31)
     (fits : bytes.length ≤ cap) (limit : cap < 2 ^ 63)
     (stack : (readLE m (r 27 + 16) 8).toNat < (r 2).toNat)
-    (aligned : r 1 &&& ~~~1 = r 1)
-    (input : Input m (r 10) data btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
-      btcdRV64Barrier bytes pos cap)
+    (view : Btcd.RiscV.Tokenizer.ScriptView m (r 10) data bytes pos)
+    (capacity : readLE m (r 10 + 16) 8 = word cap)
+    (clear : readLE m (r 10 + 72) 8 = 0)
+    (tables : LiveTables m btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)
     (link : StackSlot (frame (r 2)) (r 10) data btcdRV64Slot btcdRV64OpcodesBase
       btcdRV64SuccessBase btcdRV64Barrier bytes.length)
     (spill : StackSlot (frame (r 2) + 112) (r 10) data btcdRV64Slot btcdRV64OpcodesBase
@@ -108,21 +112,24 @@ theorem returns_of_failed_read (r : Nat → Word) (m : Memory) (data : Word)
     (layout : ErrorLayout protect readable m (r 2) (r 10))
     (runtime : ErrorRuntime respond protect readable ⟨btcdRV64NextBase, r, m⟩ (frame (r 2)) (r 27))
     (bad : Script.Token.read bytes[pos] (bytes.drop (pos + 1)) = none) :
-    Run (ErrorCall respond) ⟨btcdRV64NextBase, r, m⟩ (fun t =>
-      t.pc = r 1 ∧ t.regs 1 = r 1 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = 0 ∧
-      (writes (r 2) (r 10)).Preserves protect m t.mem ∧
-      ∃ why s, FailedAt m data bytes[pos] pos bytes.length why ∧
-        Reaches ⟨btcdRV64NextBase, r, m⟩ s ∧ s.pc = btcdRV64ConcatString4Base ∧
-        ConcatArgs s.mem (frame (r 2)) (r 27) bytes[pos] why s.regs ∧
-        Rejected protect readable m t.mem (r 10) btcdRV64ErrorITabBase
-          (message s.mem (strings s.regs))) := by
+    ∃ why s cur heap, FailedAt m data bytes[pos] pos bytes.length why ∧
+      Reaches ⟨btcdRV64NextBase, r, m⟩ s ∧ s.pc = btcdRV64ConcatString4Base ∧
+      ConcatArgs s.mem (frame (r 2)) (r 27) bytes[pos] why s.regs ∧
+      Through step (ErrorCall respond) ⟨btcdRV64NextBase, r, m⟩
+        ⟨afterBox why, cur, heap⟩ ∧
+      cur 2 = frame (r 2) ∧ cur 27 = r 27 ∧
+      SameReceiver (r 10) (advanced r m) heap ∧
+      (writes (r 2) (r 10)).Preserves protect m heap ∧
+      readLE heap (frame (r 2)) 8 = r 1 ∧
+      readLE heap (frame (r 2) + 112) 8 = r 10 ∧
+      PackedError protect readable heap (cur 10) (message s.mem (strings s.regs)) := by
   have sub {p : Word} {n : Nat} (h : DisjointRead (frame (r 2)) 104 p n) :
       Apart (frame (r 2)) p n := fun i hi => le_trans (by decide : 8 ≤ 104) (h i hi)
   have code := layout.code.2.2
   have jump := layout.toString.2.2
   obtain ⟨s, path, why, err, reason, atErr, _, pc, mem, args⟩ :=
     concat_of_failed_read r m data bytes pos cap lt bound fits limit layout.code.1 stack
-      input.view input.capacity input.clear input.live link spill safe (sub code.1) code.2.2
+      view capacity clear tables link spill safe (sub code.1) code.2.2
       code.2.1 layout.toString.1 (sub jump.1) jump.2.1 jump.2.2 bad
   rw [← mem] at args
   have snapshot := mem.trans atErr.2.1
@@ -153,6 +160,42 @@ theorem returns_of_failed_read (r : Nat → Word) (m : Memory) (data : Word)
     exact saved_link link.1
   have ptr : readLE heap (frame (r 2) + 112) 8 = r 10 := by
     rw [kept _ _ layout.saved (DisjointRead.atOffsets _ (by decide)), snapshot, readLE_store64]
+  exact ⟨why, s, cur, heap, reason, path, pc, args, prefixPath, sp, thread,
+    old, all, ret, ptr, value⟩
+
+/-- When Token.read fails at a live cursor, the forked Next returns
+false and publishes a boxed error with the selected message. The opcode
+pointer, payload slice header and protected reads outside the writes survive. -/
+theorem returns_of_failed_read (r : Nat → Word) (m : Memory) (data : Word)
+    (bytes : List UInt8) (pos cap : Nat) (lt : pos < bytes.length) (bound : bytes.length < 2 ^ 31)
+    (fits : bytes.length ≤ cap) (limit : cap < 2 ^ 63)
+    (stack : (readLE m (r 27 + 16) 8).toNat < (r 2).toNat)
+    (aligned : r 1 &&& ~~~1 = r 1)
+    (input : Input m (r 10) data btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
+      btcdRV64Barrier bytes pos cap)
+    (link : StackSlot (frame (r 2)) (r 10) data btcdRV64Slot btcdRV64OpcodesBase
+      btcdRV64SuccessBase btcdRV64Barrier bytes.length)
+    (spill : StackSlot (frame (r 2) + 112) (r 10) data btcdRV64Slot btcdRV64OpcodesBase
+      btcdRV64SuccessBase btcdRV64Barrier bytes.length)
+    (safe : OutsideTables (r 10) 88 data bytes.length
+      btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)
+    {respond : State → Option State} {protect readable : Word → Prop}
+    (layout : ErrorLayout protect readable m (r 2) (r 10))
+    (runtime : ErrorRuntime respond protect readable ⟨btcdRV64NextBase, r, m⟩ (frame (r 2)) (r 27))
+    (bad : Script.Token.read bytes[pos] (bytes.drop (pos + 1)) = none) :
+    Run (ErrorCall respond) ⟨btcdRV64NextBase, r, m⟩ (fun t =>
+      t.pc = r 1 ∧ t.regs 1 = r 1 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = 0 ∧
+      (writes (r 2) (r 10)).Preserves protect m t.mem ∧
+      ∃ why s, FailedAt m data bytes[pos] pos bytes.length why ∧
+        Reaches ⟨btcdRV64NextBase, r, m⟩ s ∧ s.pc = btcdRV64ConcatString4Base ∧
+        ConcatArgs s.mem (frame (r 2)) (r 27) bytes[pos] why s.regs ∧
+        Rejected protect readable m t.mem (r 10) btcdRV64ErrorITabBase
+          (message s.mem (strings s.regs))) := by
+  have code := layout.code.2.2
+  obtain ⟨why, s, cur, heap, reason, path, pc, args, prefixPath, sp, thread,
+    old, all, ret, ptr, value⟩ :=
+    box_of_failed_read r m data bytes pos cap lt bound fits limit stack
+      input.view input.capacity input.clear input.live link spill safe layout runtime bad
   have off := (all _ _ layout.barrier layout.flag).trans input.disabled
   apply WithCalls.prepend prefixPath
   apply run_of_finishes

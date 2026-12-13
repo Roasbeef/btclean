@@ -792,6 +792,25 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Next.arrives_one
 #assert_axioms BtcLean.Impl.ISA.X86.Next.bumped_frame
 #assert_axioms BtcLean.Impl.ISA.X86.Next.returns_one_of_barrier_enabled
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.Pair.call
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.Pair.fill
+#assert_axioms BtcLean.Impl.ISA.X86.Next.Pair.call
+#assert_axioms BtcLean.Impl.ISA.X86.Next.Pair.fill
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.Pair.words
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.Pair.log
+#assert_axioms BtcLean.Impl.ISA.X86.Next.Pair.words
+#assert_axioms BtcLean.Impl.ISA.X86.Next.Pair.log
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.testError
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.finishError
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_error_enabled
+#assert_axioms BtcLean.Impl.ISA.X86.Next.testError
+#assert_axioms BtcLean.Impl.ISA.X86.Next.finishError
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_error_enabled
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.box_of_failed_read
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_of_failed_read_enabled
+#assert_axioms BtcLean.Impl.ISA.X86.Next.box_of_failed_read
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_of_failed_read_enabled
+#assert_axioms BtcLean.Impl.ISA.X86.Next.caller_away
 #assert_axioms BtcLean.Impl.ISA.Core.Area.Fields.scratch
 #assert_axioms BtcLean.Impl.ISA.RV64.finishesC_block
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreFinality.executesFinality
@@ -892,6 +911,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_error
 #assert_axioms BtcLean.Impl.ISA.X86.Next.returns_error
 #assert_axioms BtcLean.Impl.ISA.Through.native
+#assert_axioms BtcLean.Impl.ISA.Through.weaken
+#assert_axioms BtcLean.Impl.ISA.WithCalls.weaken
 #assert_axioms BtcLean.Impl.ISA.Through.expand
 #assert_axioms BtcLean.Impl.ISA.WithCalls.prepend
 #assert_axioms BtcLean.Impl.ISA.WithCalls.bind
@@ -1084,6 +1105,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.ProtectedInput.tables
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.ProtectedInput.one
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.old_pointers
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.Keeps.store
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.PackedError.kept
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.Attempted.reject_kept
 
 /-! ## Script tokenization and the linked btcd separator -/
 
