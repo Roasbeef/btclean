@@ -23,6 +23,8 @@ go -C Verification/ISA vet ./...
 go -C Verification/ISA run . "$cache"
 lake build Tests.AxiomAudit
 lake env lean Verification/ISA/PathAudit.lean
+lake env lean Verification/ISA/CoreCheck.lean
+lake env lean Verification/ISA/BarrierCheck.lean
 python3 -B Verification/ISA/negative.py "$cache"
 ```
 
@@ -545,11 +547,45 @@ lanes as inputs. The mapped reservation code restores the 23 or 12
 values from memory and repeats the buffer lookup with the original
 request. Given sufficient room in the resulting buffer, the helper
 returns the new starting cursor and writes the advanced one. That
-cursor can differ from the cursor before the flush. The caller still
-needs a flush response connecting the two proofs and a proof of the
-enabled calls from the tokenizer.
+cursor can differ from the cursor before the flush.
 
-Run `lake build BtcLean.Impl.ISA.RV64.Retry BtcLean.Impl.ISA.X86.Retry`,
+##### Flush contract
+
+`Barrier.returns` connects the two stubs to the fitting and oversized
+paths. It uses a response only on the oversized path. The caller
+provides the initial buffer fields, a nonwrapping addition, room
+for this request in the reset buffer and the required code mappings.
+On x86-64 XMM15 must be zero on entry.
+
+The [RV64](../../BtcLean/Impl/ISA/RV64/Flushed.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/Flushed.lean) contracts apply
+at a reached `runtime.wbBufFlush.abi0` entry. The linked bytes of
+that wrapper must still be mapped after all the register saves and
+the call. The proof checks the actual stack, goroutine, continuation
+and buffer fields at that PC. The assumptions on the response are
+as follows.
+
+* The wrapper returns normally to its link or consumes the nested
+  return word. It restores the stack and goroutine. On RV64 it
+  preserves GP and TP. On x86-64 it preserves FS base and returns
+  XMM15 zero. Other vector lanes can change.
+* The goroutine still points to the same machine and processor.
+  The exclusive limit is unchanged and the cursor is reset to
+  processor offset `0x2560`. This models the reset in the
+  [pinned Go runtime](https://github.com/golang/go/blob/go1.26.11/src/runtime/mwbbuf.go).
+* The runtime leaves the designated live bytes intact. These include
+  the reservation code and the 216-byte RV64 frame or the 120-byte
+  x86-64 frame plus its original return word. The nested x86-64
+  return slot lies below that frame. The runtime may change private
+  storage outside the live ranges.
+
+The linked retry computes the new comparison and advances the cursor.
+The contract supplies no tokenizer value. The proofs do not check
+the garbage collector, concurrent writes, preemption or permissions.
+The caller must still show the buffer represents valid storage and
+the tokenizer writes the required pointer values into it.
+
+Run `lake build BtcLean.Impl.ISA.RV64.BarrierResult BtcLean.Impl.ISA.X86.BarrierResult`,
 then `lake env lean Verification/ISA/BarrierCheck.lean` and
 `lake env lean Verification/ISA/PathAudit.lean`. The finite comparison
 executes both stubs on both targets for nine remaining capacities.

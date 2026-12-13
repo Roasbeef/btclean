@@ -55,6 +55,10 @@ import BtcLean.Impl.ISA.RV64.Reload
 import BtcLean.Impl.ISA.X86.Reload
 import BtcLean.Impl.ISA.RV64.Retry
 import BtcLean.Impl.ISA.X86.Retry
+import BtcLean.Impl.ISA.RV64.Flushed
+import BtcLean.Impl.ISA.X86.Flushed
+import BtcLean.Impl.ISA.RV64.BarrierResult
+import BtcLean.Impl.ISA.X86.BarrierResult
 import Lean
 
 /-!
@@ -85,6 +89,8 @@ run_cmd do
   let rv := [``ISA.RV64.both_layouts, ``ISA.RV64.Tokenizer.returns_one_of_barrier_disabled,
     ``ISA.RV64.Barrier.reserve,
     ``ISA.RV64.Barrier.finish, ``ISA.RV64.Barrier.retry,
+    ``ISA.RV64.Barrier.afterFlush,
+    ``ISA.RV64.Barrier.returns,
     ``ISA.RV64.Tokenizer.returns_one_of_barrier_room, ``ISA.RV64.Scan.returns_of_next,
     ``ISA.RV64.Next.returns_false_of_stopped, ``ISA.RV64.Next.returns_one_of_barrier_disabled,
     ``ISA.RV64.Next.returns_direct, ``ISA.RV64.Next.returns_prefixed, ``ISA.RV64.Next.returns_of_read,
@@ -96,6 +102,8 @@ run_cmd do
   let x86 := [``ISA.X86.returns_isLockTimeSatisfied, ``ISA.X86.CoreFinality.returns_isFinalTx,
     ``ISA.X86.Barrier.reserve,
     ``ISA.X86.Barrier.finish, ``ISA.X86.Barrier.retry,
+    ``ISA.X86.Barrier.afterFlush,
+    ``ISA.X86.Barrier.returns,
     ``ISA.X86.GetOp.returns_getScriptOp,
     ``ISA.X86.GetOp.returns_withRoom, ``ISA.X86.GetOp.returns_vector,
     ``ISA.X86.SigOps.returns_word, ``ISA.X86.SigOps.returns_getSigOpCount,
@@ -158,6 +166,12 @@ run_cmd do
       if n == reader then
         unless used.contains body do throwError "{n} does not include {body}"
     for (body, parts) in [
+        (``ISA.RV64.Barrier.returns, [``ISA.RV64.Barrier.enterTwo, ``ISA.RV64.Barrier.enterThree,
+          ``ISA.RV64.Barrier.reserve, ``ISA.RV64.Barrier.flush, ``ISA.RV64.Barrier.FlushCall,
+          ``ISA.RV64.Barrier.pendingSlots, ``ISA.RV64.Barrier.reload, ``ISA.RV64.Barrier.retry]),
+        (``ISA.X86.Barrier.returns, [``ISA.X86.Barrier.enterTwo, ``ISA.X86.Barrier.enterThree,
+          ``ISA.X86.Barrier.reserve, ``ISA.X86.Barrier.flush, ``ISA.X86.Barrier.FlushCall,
+          ``ISA.X86.Barrier.pendingSlots, ``ISA.X86.Barrier.reload, ``ISA.X86.Barrier.retry]),
         (``ISA.RV64.GetOp.bodyWithRoom, [``ISA.RV64.GetOp.parseVector, ``ISA.RV64.GetOp.capacity,
           ``ISA.RV64.GetOp.copyReuse, ``ISA.RV64.GetOp.publishAt]),
         (``ISA.X86.GetOp.bodyWithRoom, [``ISA.X86.GetOp.parseVector, ``ISA.X86.GetOp.capacity,

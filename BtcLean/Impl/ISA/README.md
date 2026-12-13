@@ -185,12 +185,28 @@ Checked claims:
   a flush, the helper rereads the buffer pointers and returns the
   current cursor if the original request now fits. `Barrier.finish`
   is the common proof from the capacity test to the retired return.
+* [Refill](Refill.lean) describes the cursor reset and proves
+  `selected_range`. With a valid starting cursor and sufficient
+  total capacity the chosen interval fits in the original buffer.
+* [RV64](RV64/FlushFrame.lean) and [x86-64](X86/FlushFrame.lean)
+  prove `pendingFrame` and `pendingSlots`. The pre-call stores stay
+  inside the stack reservation. Preserving its live words suffices
+  for the register reloads and the eventual return to the caller.
+* [RV64](RV64/Flushed.lean) and [x86-64](X86/Flushed.lean) prove
+  `Barrier.afterFlush` with one external step at the mapped flush
+  wrapper. [RV64](RV64/BarrierResult.lean) and
+  [x86-64](X86/BarrierResult.lean) prove `Barrier.returns` from
+  either stub through the return, for both capacity outcomes.
+  The old cursor is returned if the request fits. Otherwise the
+  result is the start of the buffer. The cursor advances by 16
+  or 24 bytes from that address.
 
 Why it matters: The Go tokenizer records pointers in this buffer
 when the collector enables the write barrier. The fast path uses no
-external response. The slow path still needs a contract connecting
-the reached flush entry to the retry. Connecting the fork's enabled
-tokenizer branches to these results remains open.
+external response. The slow path uses the
+[flush contract](../../../Verification/ISA/README.md#flush-contract).
+The enabled tokenizer branches still need to invoke these proofs
+and fill the reserved slots.
 
 ## Next on both fork builds
 

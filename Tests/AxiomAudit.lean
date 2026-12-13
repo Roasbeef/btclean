@@ -763,6 +763,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Barrier.finish
 #assert_axioms BtcLean.Impl.ISA.X86.Barrier.recheck
 #assert_axioms BtcLean.Impl.ISA.X86.Barrier.retry
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.pendingFrame
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.pendingSlots
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.pendingLink
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.pendingFrame
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.pendingSlots
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.afterFlush
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.afterFlush
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.enter
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.returns
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.enter
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.returns
 #assert_axioms BtcLean.Impl.ISA.Core.Area.Fields.scratch
 #assert_axioms BtcLean.Impl.ISA.RV64.finishesC_block
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreFinality.executesFinality
@@ -1038,6 +1049,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spill.framed
 #assert_axioms BtcLean.Impl.ISA.Spill.read
 #assert_axioms BtcLean.Impl.ISA.Spill.slot
+#assert_axioms BtcLean.Impl.ISA.Barrier.Buffer.above
+#assert_axioms BtcLean.Impl.ISA.Barrier.Refilled.buffer
+#assert_axioms BtcLean.Impl.ISA.Barrier.frameWord
+#assert_axioms BtcLean.Impl.ISA.Barrier.preserved
+#assert_axioms BtcLean.Impl.ISA.Barrier.selected_range
 
 /-! ## Script tokenization and the linked btcd separator -/
 
