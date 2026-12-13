@@ -126,11 +126,12 @@ run_cmd do
     ``ISA.RV64.Next.returns_error, ``ISA.RV64.Next.returns_of_failed_read,
     ``ISA.RV64.Next.returns_next, ``ISA.RV64.Scan.run_of_next, ``ISA.RV64.Scan.returns_scan,
     ``ISA.RV64.Scan.next_enabled, ``ISA.RV64.Scan.returns_scan_enabled]
-  let compact := [``ISA.RV64.CoreFinality.returns_isFinalTx, ``ISA.RV64.GetOp.returns_getScriptOp,
+  let compact := [``ISA.RV64.CoreFinality.returns_isFinalTx, ``ISA.RV64.CoreFinality.checked_isFinalTx,
+    ``ISA.RV64.GetOp.returns_getScriptOp,
     ``ISA.RV64.GetOp.returns_withRoom, ``ISA.RV64.GetOp.returns_vector,
     ``ISA.RV64.SigOps.returns_word, ``ISA.RV64.SigOps.returns_getSigOpCount]
   let x86 := [``ISA.X86.returns_isLockTimeSatisfied, ``ISA.X86.checked_isLockTimeSatisfied,
-    ``ISA.X86.CoreFinality.returns_isFinalTx,
+    ``ISA.X86.CoreFinality.returns_isFinalTx, ``ISA.X86.CoreFinality.checked_isFinalTx,
     ``ISA.X86.Barrier.reserve,
     ``ISA.X86.Barrier.finish, ``ISA.X86.Barrier.retry,
     ``ISA.X86.Barrier.afterFlush,
@@ -221,6 +222,14 @@ run_cmd do
       else ``ISA.X86.arrives_block
     unless used.contains rule do
       throwError "{n} does not use the checked block rule"
+    for (core, checked, fetch) in [
+        (``ISA.RV64.CoreFinality.checked_isFinalTx, ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.checked_of_decodeAt),
+        (``ISA.X86.CoreFinality.checked_isFinalTx, ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt)] do
+      if n == core then
+        for proof in [checked, fetch, ``ISA.Core.TransactionAccess.after] do
+          unless used.contains proof do throwError "{n} does not include {proof}"
     if n == ``ISA.RV64.checked_both_layouts then
       for proof in [``ISA.RV64.returns_block, ``ISA.RV64.checked_of_decodeAt,
           ``ISA.InputAccess.after] do

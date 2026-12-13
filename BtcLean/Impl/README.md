@@ -78,7 +78,9 @@ for an executed `OP_CODESEPARATOR`, as specified by the Lean execution rule.
 
 The [block proofs](ISA/README.md) check finality in btcd and Core on both
 architectures. Core walks a contiguous input vector. Each proof checks
-the guard comparison and return without an external call.
+the guard comparison and return without an external call. With the
+stated memory permissions, all four finality proofs also check the
+instruction fetches, data reads and stack writes.
 They also check finality and both one-byte tokenizer returns in the original
 RV64 release. Both fork builds have proofs for stopped tokenizers,
 one-byte tokens and all complete data pushes with either write barrier setting.

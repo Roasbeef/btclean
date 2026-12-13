@@ -127,7 +127,7 @@ every instruction length and jump target. Here Lean computes both from
 the pinned bytes. A second proof connects the x86-64 btcd return value
 to the same Lean rule used on RV64. The checked model assumes ordinary
 user memory below 2⁴⁷, SSE enabled, and CET and alignment checking disabled.
-The other x86-64 functions still assume successful accesses.
+The x86-64 Script helpers still assume successful accesses.
 
 ## Bitcoin Core finality on both architectures
 
@@ -146,11 +146,15 @@ Checked claims:
 * [x86-64](X86/CoreFinality.lean) proves in `returns_isFinalTx` that
   the relocated symbol returns the same verdict in RAX, pops the
   original return address and writes just the guard copy.
+* Both modules prove `checked_isFinalTx` with explicit permissions for
+  the text, guard, stack and transaction. [TransactionAccess.after](CoreAccess.lean)
+  shows that the vector still points at readable sequence fields after
+  the stack stores. The loop consumes those permissions one field at a time.
 
 Why it matters: These proofs connect both Core builds to the same
 absolute lock-time rule as btcd. Each derives the successful guard
 comparison from the entry layout. Neither needs a runtime contract.
-The claims use the local model with successful memory accesses.
+The caller supplies the loaded bytes and memory permissions at entry.
 
 ## Core Script helpers
 

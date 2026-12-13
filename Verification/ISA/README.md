@@ -214,9 +214,18 @@ copies the guard it addresses. The proof allows any resolved pointer
 whose guard bytes lie outside the 32-byte frame. x86-64 copies the
 guard from FS+40 outside its 24-byte frame. In both proofs the frame
 misses the code and the transaction fields. The instructions reload
-the same guard and bypass the call to `__stack_chk_fail`. These are
-finite returns in the successful-access model. Proving loader setup,
-access permissions and full Sail effect agreement remains open.
+the same guard and bypass the call to `__stack_chk_fail`.
+
+Each module proves `checked_isFinalTx` alongside the original return
+theorem. The [transaction permissions](../../BtcLean/Impl/ISA/CoreAccess.lean)
+cover the four-byte lock time, the vector endpoints and the sequence
+word at offset 72 of each 104-byte element. RV64 also needs permission
+to read the relocated pointer and guard, and to store and reload both
+the guard copy and saved link. On x86-64 the guard slot and caller
+stack word must be readable, the guard copy readable and writable,
+and the saved return PC canonical in the low half. Each proof checks
+fetches in the relocated executable mapping. The caller still supplies
+the loader state. Full Sail effect agreement remains open.
 
 ## Discriminating controls
 
@@ -914,8 +923,9 @@ contracts. These are incremental replay measurements.
 
 ### Open obligations
 
-The proof still uses the local successful-access model. The next obligations
-are discharging access permissions and Sail effects on the actual paths,
+The four finality paths have permission-checked returns. The Script
+helpers still use the successful-access model. Open obligations include
+their access permissions, Sail effects on the actual paths,
 stack growth on the fork, and the interpreter
 paths that consume the result of Core's `GetScriptOp`.
 For the final spend theorem each client must handle success and failure,

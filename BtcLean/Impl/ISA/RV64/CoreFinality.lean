@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Tactic
 import BtcLean.Impl.ISA.RV64.FinalityDecode
-import BtcLean.Impl.ISA.CoreHeap
+import BtcLean.Impl.ISA.CoreAccess
 
 /-!
   # Bitcoin Core's IsFinalTx on RV64
@@ -12,6 +12,8 @@ import BtcLean.Impl.ISA.CoreHeap
   Checked claims:
   * Every represented call retires C.JR x1 with the absolute lock-time
     verdict, the original link and stack pointer and the two stack stores.
+  * Given the code, stack, guard and transaction permissions, each
+    memory access is checked on the same execution path.
 -/
 
 set_option maxRecDepth 8192
@@ -21,7 +23,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreFinality
 open BtcLean.Impl.Btcd BtcLean.Impl.Btcd.RiscV BtcLean.Impl.ISA.FinalityImages
 open BtcLean.Impl.ISA.Core (Inputs)
 
-variable {base : Word}
+variable {base : Word} {mode : Option Permissions}
 
 /-- The helper preserves all registers outside the argument registers,
 the link and the stack pointer. The last two are checked separately. -/
@@ -48,13 +50,15 @@ local macro "preserve_regs" : tactic =>
     (repeat' apply kept_write _ _ _ _ (by decide)
      assumption))
 
-private def Saved (initial r : Nat → Word) (m : Memory) : Prop :=
+private def Saved (mode : Option Permissions) (initial r : Nat → Word) (m : Memory) : Prop :=
   Kept initial r ∧ r 2 + 32 = initial 2 ∧ readLE m (r 2 + 24) 8 = initial 1 ∧
-    readLE m (r 2 + 8) 8 = readLE m (r 16) 8 ∧ initial 1 &&& ~~~1 = initial 1
+    readLE m (r 2 + 8) 8 = readLE m (r 16) 8 ∧ initial 1 &&& ~~~1 = initial 1 ∧
+    Need mode (fun p => DataAccess p.readable (r 2 + 8) 8 ∧
+      DataAccess p.readable (r 16) 8 ∧ DataAccess p.readable (r 2 + 24) 8)
 
 private theorem saved_write (initial r : Nat → Word) (m : Memory) (d : Nat) (v : Word)
     (hd : d = 0 ∨ (10 ≤ d ∧ d ≤ 17 ∧ d ≠ 16))
-    (hk : Saved initial r m) : Saved initial (put r d v) m := by
+    (hk : Saved mode initial r m) : Saved mode initial (put r d v) m := by
   rcases hd with rfl | hd
   · exact hk
   refine ⟨kept_write _ _ _ _ (by omega) hk.1, ?_⟩
@@ -66,14 +70,19 @@ local macro "preserve_frame" : tactic =>
      assumption))
 
 private theorem finish (r initial : Nat → Word) (m : Memory) (b : Bool)
-    (hm : Text.Mapped base coreRV64 m) (saved : Saved initial r m)
+    (hm : Text.Mapped base coreRV64 m)
+    (ex : Need mode (fun p => TextAccess p base coreRV64.size))
+    (saved : Saved mode initial r m)
     (value : r 10 = if b then 1 else 0) :
-    FinishesC ⟨base + 84, r, m⟩ (Returned initial m b) := by
-  obtain ⟨kept, stack, link, canary, ra⟩ := saved
+    RunToRetC mode ⟨base + 84, r, m⟩ (Returned initial m b) := by
+  obtain ⟨kept, stack, link, canary, ra, reads⟩ := saved
+  simp only [Need.and] at reads
   rv_block hm
+  refine ⟨reads.1, reads.2.1, ?_⟩
   rw [canary, BitVec.xor_self]
   erw [ite_eq_right (by decide : ((0 : Word) != 0) ≠ true)]
   rv_block hm
+  refine ⟨reads.2.2, ?_⟩
   rw [link]
   exact ⟨ra, rfl, stack, value, rfl, by dsimp only; preserve_regs⟩
 
@@ -83,13 +92,17 @@ private theorem seq_eq (x : BitVec 32) :
 
 private theorem loop (x : BitVec 32) (xs : List (BitVec 32))
     (r initial : Nat → Word) (m : Memory)
-    (hm : Text.Mapped base coreRV64 m) (saved : Saved initial r m)
-    (minus : r 12 = -1) (inputs : Inputs m (r 15) (r 13) (x :: xs)) :
-    FinishesC ⟨base + 76, r, m⟩ (Returned initial m (scanSequences (x :: xs)).2) := by
+    (hm : Text.Mapped base coreRV64 m)
+    (ex : Need mode (fun p => TextAccess p base coreRV64.size))
+    (saved : Saved mode initial r m)
+    (minus : r 12 = -1) (inputs : Inputs m (r 15) (r 13) (x :: xs))
+    (seq : Need mode (fun p => Core.Sequences (DataAccess p.readable) (r 15) (x :: xs))) :
+    RunToRetC mode ⟨base + 76, r, m⟩ (Returned initial m (scanSequences (x :: xs)).2) := by
   induction xs generalizing r x with
   | _ =>
     obtain ⟨_live, field, tail⟩ := inputs.next
     rv_block hm
+    refine ⟨fun p h => (seq p h).1, ?_⟩
     rw [field, minus, seq_eq, scanSequences]
     by_cases final : x = 0xffffffff
     · rw [decide_eq_true final, ite_eq_left rfl, ite_eq_left final]
@@ -97,46 +110,54 @@ private theorem loop (x : BitVec 32) (xs : List (BitVec 32))
       first
       | rw [beq_iff_eq.mpr tail.empty, ite_eq_left rfl]
         rv_block hm
-        apply finish _ _ _ _ hm
+        apply finish _ _ _ _ hm ex
         · preserve_frame
         · rfl
       | rename_i y ys ih
         rw [beq_eq_false_iff_ne.mpr tail.next.1, ite_eq_right (by decide : false ≠ true)]
-        exact ih y _ (by preserve_frame) minus tail
+        exact ih y _ (by preserve_frame) minus tail (fun p h => (seq p h).2)
     · rw [decide_eq_false final, ite_eq_right (by decide : false ≠ true), ite_eq_right final]
       rv_block hm 84
-      apply finish _ _ _ _ hm
+      apply finish _ _ _ _ hm ex
       · preserve_frame
       · rfl
 
 private theorem scan (xs : List (BitVec 32)) (r initial : Nat → Word) (m : Memory)
-    (hm : Text.Mapped base coreRV64 m) (saved : Saved initial r m)
+    (hm : Text.Mapped base coreRV64 m)
+    (ex : Need mode (fun p => TextAccess p base coreRV64.size))
+    (saved : Saved mode initial r m)
     (one : r 10 = 1)
-    (inputs : Inputs m (readLE m (r 14) 8) (readLE m (r 14 + 8) 8) xs) :
-    FinishesC ⟨base + 56, r, m⟩ (Returned initial m (scanSequences xs).2) := by
+    (inputs : Inputs m (readLE m (r 14) 8) (readLE m (r 14 + 8) 8) xs)
+    (fields : Need mode (fun p => Core.VectorAccess (DataAccess p.readable) m (r 14) xs)) :
+    RunToRetC mode ⟨base + 56, r, m⟩ (Returned initial m (scanSequences xs).2) := by
   rv_block hm
+  simp only [Core.VectorAccess, Need.and] at fields
+  refine ⟨fields.1, fields.2.1, ?_⟩
   cases xs with
   | nil =>
     rw [beq_iff_eq.mpr inputs.empty, ite_eq_left rfl]
-    exact finish _ _ _ _ hm (by preserve_frame) one
+    exact finish _ _ _ _ hm ex (by preserve_frame) one
   | cons x xs =>
     rw [beq_eq_false_iff_ne.mpr inputs.next.1, ite_eq_right (by decide : false ≠ true)]
     rv_block hm
-    exact loop x xs _ _ _ hm (by preserve_frame) rfl inputs
+    exact loop x xs _ _ _ hm ex (by preserve_frame) rfl inputs fields.2.2
 
 private theorem compareCutoff (xs : List (BitVec 32)) (r initial : Nat → Word) (m : Memory)
-    (hm : Text.Mapped base coreRV64 m) (saved : Saved initial r m)
-    (inputs : Inputs m (readLE m (r 14) 8) (readLE m (r 14 + 8) 8) xs) :
-    FinishesC ⟨base + 50, r, m⟩ (Returned initial m
+    (hm : Text.Mapped base coreRV64 m)
+    (ex : Need mode (fun p => TextAccess p base coreRV64.size))
+    (saved : Saved mode initial r m)
+    (inputs : Inputs m (readLE m (r 14) 8) (readLE m (r 14 + 8) 8) xs)
+    (fields : Need mode (fun p => Core.VectorAccess (DataAccess p.readable) m (r 14) xs)) :
+    RunToRetC mode ⟨base + 50, r, m⟩ (Returned initial m
       (if (r 17).toInt < (r 12).toInt then true else (scanSequences xs).2)) := by
   rv_block hm
   by_cases passed : (r 17).toInt < (r 12).toInt
   · simp only [passed, decide_true, ite_true]
-    apply finish _ _ _ _ hm
+    apply finish _ _ _ _ hm ex
     · preserve_frame
     · rfl
   · simp only [passed, decide_false, Bool.false_eq_true, ite_false]
-    exact scan xs _ _ _ hm (by preserve_frame) rfl inputs
+    exact scan xs _ _ _ hm ex (by preserve_frame) rfl inputs fields
 
 private theorem high_lock (x : BitVec 32) :
     (499999999 : Word).toNat < (x.signExtend 64).toNat ↔
@@ -151,41 +172,46 @@ private theorem shifted (x : BitVec 32) :
 
 private theorem choose (xs : List (BitVec 32)) (r initial : Nat → Word) (m : Memory)
     (lock height : BitVec 32) (hm : Text.Mapped base coreRV64 m)
-    (saved : Saved initial r m) (held : r 15 = lock.signExtend 64)
+    (ex : Need mode (fun p => TextAccess p base coreRV64.size))
+    (saved : Saved mode initial r m) (held : r 15 = lock.signExtend 64)
     (heightRep : r 11 = BitVec.ofInt 64 height.toInt)
-    (inputs : Inputs m (readLE m (r 14) 8) (readLE m (r 14 + 8) 8) xs) :
-    FinishesC ⟨base + 28, r, m⟩ (Returned initial m
+    (inputs : Inputs m (readLE m (r 14) 8) (readLE m (r 14 + 8) 8) xs)
+    (fields : Need mode (fun p => Core.VectorAccess (DataAccess p.readable) m (r 14) xs)) :
+    RunToRetC mode ⟨base + 28, r, m⟩ (Returned initial m
       (if (lock.zeroExtend 64).toInt <
         (if (lock.toNat : Int) < 500000000 then BitVec.ofInt 64 height.toInt else r 12).toInt
         then true else (scanSequences xs).2)) := by
   rv_block hm
   rw [held, shifted]
-  change FinishesC ⟨(if decide ((499999999 : Word).toNat < (lock.signExtend 64).toNat)
+  change RunToRetC mode ⟨(if decide ((499999999 : Word).toNat < (lock.signExtend 64).toNat)
     then _ else _), _, _⟩ _
   by_cases low : (lock.toNat : Int) < 500000000
   · have lt := mt (high_lock lock).mp (not_not.mpr low)
     rw [decide_eq_false lt, ite_eq_right (by decide : false ≠ true), ite_eq_left low, ← heightRep]
     rv_block hm 50
-    exact compareCutoff xs _ _ _ hm (by preserve_frame) inputs
+    exact compareCutoff xs _ _ _ hm ex (by preserve_frame) inputs fields
   · rw [decide_eq_true ((high_lock lock).mpr low), ite_eq_left rfl, ite_eq_right low]
-    exact compareCutoff xs _ _ _ hm (by preserve_frame) inputs
+    exact compareCutoff xs _ _ _ hm ex (by preserve_frame) inputs fields
 
 private theorem check (lock height : BitVec 32) (xs : List (BitVec 32))
     (r initial : Nat → Word) (m : Memory)
-    (hm : Text.Mapped base coreRV64 m) (saved : Saved initial r m)
+    (hm : Text.Mapped base coreRV64 m)
+    (ex : Need mode (fun p => TextAccess p base coreRV64.size))
+    (saved : Saved mode initial r m)
     (held : r 15 = lock.signExtend 64) (heightRep : r 11 = BitVec.ofInt 64 height.toInt)
-    (inputs : Inputs m (readLE m (r 10) 8) (readLE m (r 10 + 8) 8) xs) :
-    FinishesC ⟨base + 20, r, m⟩ (Returned initial m (finality lock height (r 12) xs)) := by
+    (inputs : Inputs m (readLE m (r 10) 8) (readLE m (r 10 + 8) 8) xs)
+    (fields : Need mode (fun p => Core.VectorAccess (DataAccess p.readable) m (r 10) xs)) :
+    RunToRetC mode ⟨base + 20, r, m⟩ (Returned initial m (finality lock height (r 12) xs)) := by
   rv_block hm
   rw [held, finality]
   by_cases zero : lock = 0
   · subst lock
     rw [ite_eq_left (by decide), ite_eq_left rfl]
-    exact finish _ _ _ _ hm (by preserve_frame) rfl
+    exact finish _ _ _ _ hm ex (by preserve_frame) rfl
   · have ne : lock.signExtend 64 ≠ 0 := by bv_decide
     rw [beq_eq_false_iff_ne.mpr ne, ite_eq_right (by decide : false ≠ true),
       ite_eq_right zero, Core.widen]
-    exact choose xs _ _ _ lock height hm (by preserve_frame) held heightRep inputs
+    exact choose xs _ _ _ lock height hm ex (by preserve_frame) held heightRep inputs fields
 
 /-- The relocated GOT entry addressed by the AUIPC and LD pair. -/
 def guardAddress (base : Word) (m : Memory) : Word :=
@@ -195,16 +221,27 @@ def guardAddress (base : Word) (m : Memory) : Word :=
 def stores (base : Word) (r : Nat → Word) (m : Memory) : Memory :=
   store64 (store64 m (r 2 + (-8)) (r 1)) (r 2 + (-24)) (readLE m (guardAddress base m) 8)
 
-/-- At any relocation, the linked code executes the strict cutoff and
-sequence scan, retires C.JR x1 and writes just the saved link and guard. -/
-theorem executesFinality (base : Word) (r : Nat → Word) (m : Memory)
+/-- The loader and caller provide the code, guard and frame accesses
+and the readable fields of the represented transaction. -/
+def Access (p : Permissions) (base : Word) (r : Nat → Word) (m : Memory)
+    (xs : List (BitVec 32)) : Prop :=
+  DataAccess p.readable (base + 0x9d62b2) 8 ∧ DataAccess p.readable (guardAddress base m) 8 ∧
+    DataAccess p.writable (r 2 + (-8)) 8 ∧ DataAccess p.readable (r 2 + (-8)) 8 ∧
+    DataAccess p.writable (r 2 + (-24)) 8 ∧ DataAccess p.readable (r 2 + (-24)) 8 ∧
+    Core.TransactionAccess (DataAccess p.readable) m (r 10) xs ∧ TextAccess p base coreRV64.size
+
+private theorem runFinality (base : Word) (r : Nat → Word) (m : Memory)
     (lock height : BitVec 32) (xs : List (BitVec 32))
     (mapped : Text.Mapped base coreRV64 m)
     (apart : DisjointRead (r 2 + (-32)) 32 base coreRV64.size)
     (guard : DisjointRead (r 2 + (-32)) 32 (guardAddress base m) 8)
     (heap : Core.Heap m (r 2 + (-32)) 32 (r 10) lock xs)
-    (ra : r 1 &&& ~~~1 = r 1) (heightRep : r 11 = BitVec.ofInt 64 height.toInt) :
-    FinishesC ⟨base, r, m⟩ (Returned r (stores base r m) (finality lock height (r 12) xs)) := by
+    (ra : r 1 &&& ~~~1 = r 1) (heightRep : r 11 = BitVec.ofInt 64 height.toInt)
+    (access : Need mode (fun p => Access p base r m xs)) :
+    RunToRetC mode ⟨base, r, m⟩
+      (Returned r (stores base r m) (finality lock height (r 12) xs)) := by
+  simp only [Access, Need.and] at access
+  obtain ⟨got, guardRead, saveLink, readLink, saveGuard, readGuard, tx, ex⟩ := access
   let sp := r 2 + (-32)
   let addr := guardAddress base m
   let first := store64 m (r 2 + (-8)) (r 1)
@@ -233,23 +270,41 @@ theorem executesFinality (base : Word) (r : Nat → Word) (m : Memory)
   have canary : readLE out (sp + 8) 8 = readLE out addr 8 := by
     rw [copyAt, same _ _ guard]
     exact readLE_store64 ..
-  change FinishesC ⟨base, r, m⟩ (Returned r out _)
+  change RunToRetC mode ⟨base, r, m⟩ (Returned r out _)
   conv => lhs; arg 1; rw [← BitVec.add_zero base]
   rv_block mapped
+  refine ⟨fun p h => (tx p h).1, got, saveLink, ?_⟩
   rw [heap.lockTime]
   rv_block hm
+  refine ⟨guardRead, saveGuard, ?_⟩
   erw [load]
-  change FinishesC ⟨base + 20, _, out⟩ (Returned r out (finality lock height (r 12) xs))
-  refine check lock height xs _ r out hm' ?_ ?_ ?_ ?_
-  · refine ⟨?_, ?_, saved, canary, ra⟩
+  change RunToRetC mode ⟨base + 20, _, out⟩ (Returned r out (finality lock height (r 12) xs))
+  refine check lock height xs _ r out hm' ex ?_ ?_ ?_ ?_ (fun p h => ((tx p h).after heap same).2)
+  · refine ⟨?_, ?_, saved, canary, ra, ?_⟩
     · have h : Kept r r := fun _ _ _ _ => rfl
       preserve_regs
     · change (r 2 + (-32)) + 32 = r 2
       rw [BitVec.add_neg_eq_sub, BitVec.sub_add_cancel]
+    · exact fun p h => ⟨by erw [copyAt]; exact readGuard p h, guardRead p h,
+        by erw [linkAt]; exact readLink p h⟩
   · change ((lock.zeroExtend 64).truncate 32).signExtend 64 = lock.signExtend 64
     simp [BitVec.truncate, BitVec.zeroExtend]
   · exact heightRep
   · exact inputs
+
+/-- At any relocation, the linked code executes the strict cutoff and
+sequence scan, retires C.JR x1 and writes just the saved link and guard. -/
+theorem executesFinality (base : Word) (r : Nat → Word) (m : Memory)
+    (lock height : BitVec 32) (xs : List (BitVec 32))
+    (mapped : Text.Mapped base coreRV64 m)
+    (apart : DisjointRead (r 2 + (-32)) 32 base coreRV64.size)
+    (guard : DisjointRead (r 2 + (-32)) 32 (guardAddress base m) 8)
+    (heap : Core.Heap m (r 2 + (-32)) 32 (r 10) lock xs)
+    (ra : r 1 &&& ~~~1 = r 1) (heightRep : r 11 = BitVec.ofInt 64 height.toInt) :
+    FinishesC ⟨base, r, m⟩ (Returned r (stores base r m) (finality lock height (r 12) xs)) := by
+  apply runFinality (mode := none) base r m lock height xs mapped apart guard heap ra heightRep
+  intro _ h
+  cases h
 
 /-- At the loader's bias, the pinned RV64 IsFinalTx returns the Lean
 absolute lock-time verdict for either clock on every represented input. -/
@@ -267,5 +322,26 @@ theorem returns_isFinalTx (bias : Word) (body : TxBody) (ctx : TxContext)
       (Returned r (stores (bias + coreRV64Entry) r m) (body.isLockTimeSatisfied clock ctx)) := by
   rw [← finality_eq_isLockTimeSatisfied body ctx clock _ _ heightRep timeRep]
   exact executesFinality _ _ _ _ _ _ mapped apart guard heap ra abi
+
+/-- Given the mapped guard, stack and transaction permissions, the linked
+helper returns the Lean verdict with all accesses checked. -/
+theorem checked_isFinalTx (p : Permissions) (bias : Word)
+    (body : TxBody) (ctx : TxContext)
+    (clock : LockTimeClock) (r : Nat → Word) (m : Memory) (height : BitVec 32)
+    (mapped : Text.Mapped (bias + coreRV64Entry) coreRV64 m)
+    (apart : DisjointRead (r 2 + (-32)) 32 (bias + coreRV64Entry) coreRV64.size)
+    (guard : DisjointRead (r 2 + (-32)) 32 (guardAddress (bias + coreRV64Entry) m) 8)
+    (heap : Core.Heap m (r 2 + (-32)) 32 (r 10) body.lockTime.toBitVec
+      (body.inputs.val.map (·.sequence.toBitVec)))
+    (ra : r 1 &&& ~~~1 = r 1) (abi : r 11 = BitVec.ofInt 64 height.toInt)
+    (access : Access p (bias + coreRV64Entry) r m
+      (body.inputs.val.map (·.sequence.toBitVec)))
+    (heightRep : height.toInt = (ctx.height : Int))
+    (timeRep : (r 12).toInt = (ctx.timeFor clock : Int)) :
+    Returns p ⟨bias + coreRV64Entry, r, m⟩
+      (Returned r (stores (bias + coreRV64Entry) r m) (body.isLockTimeSatisfied clock ctx)) := by
+  rw [← finality_eq_isLockTimeSatisfied body ctx clock _ _ heightRep timeRep]
+  exact runFinality (mode := some p) _ _ _ _ _ _ mapped apart guard heap ra abi
+    (Need.some.mpr access)
 
 end BtcLean.Impl.ISA.RV64.CoreFinality

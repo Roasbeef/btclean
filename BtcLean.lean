@@ -136,6 +136,7 @@ import BtcLean.Impl.Btcd.RiscV.Proof
 import BtcLean.Impl.ISA.FinalityImages
 import BtcLean.Impl.ISA.InputAccess
 import BtcLean.Impl.ISA.CoreHeap
+import BtcLean.Impl.ISA.CoreAccess
 import BtcLean.Impl.ISA.Core.ScriptRange
 import BtcLean.Impl.ISA.Core.Area
 import BtcLean.Impl.ISA.Core.ReaderFrame

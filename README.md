@@ -295,7 +295,8 @@ statement of what stands.
   testnet4's timewarp check and signet's block signature.
 - [`Impl/`](BtcLean/Impl/README.md): The Linux RV64 and x86-64 binaries of
   Bitcoin Core and btcd agree with the Lean finality rule on represented
-  calls. The directory also covers Core’s merkle-root algorithm, btcd
+  calls. All four finality paths have permission-checked returns.
+  The directory also covers Core’s merkle-root algorithm, btcd
   Script token reads and an RV64 code separator. On both fork builds, a malformed push
   returns false given the [two runtime contracts](Verification/ISA/README.md#go-error-contracts)
   and sufficient stack. With the write barrier enabled, each reservation
