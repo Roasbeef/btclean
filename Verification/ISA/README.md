@@ -145,6 +145,18 @@ frame, readable canary and initialized guards, execution reaches
 offset 236 with the saved registers and interpreter arguments intact.
 Each guard and the helper use the same relocation bias.
 
+[Eval.returns_empty](../../BtcLean/Impl/ISA/RV64/EvalEmpty.lean)
+extends the RV64 proof through the final compressed return. It takes
+the initialized images above, a readable and writable stack, a live
+canary, an aligned link and an empty base-version script. Both inline
+and indirect storage are covered. The execution data fields and
+optional error slot must be writable outside the frame and must
+preserve both guard loads. The proof tracks their writes in program
+order. With separate fields the caller reads an initialized code
+separator position of minus one and success when requested.
+This proof uses no external transition. The enclosing VerifyScript
+still has to compose two such calls and check the final stack.
+
 The x86-64 [prefix check](../../BtcLean/Impl/ISA/X86/SpendDecode.lean)
 decodes through the first VerifyScript RET. It checks the 184
 instruction boundaries, including both evaluation calls, and reports

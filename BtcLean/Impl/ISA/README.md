@@ -208,6 +208,15 @@ Checked claims:
   follows all four calls and returns through the version test entry.
   The proof preserves the live arguments and saved caller state.
   [Region](Region.lean) ties each byte range to the full loaded image.
+* [Eval.returns_empty](RV64/EvalEmpty.lean) proves that a base-version
+  call on an empty script succeeds, restores the RV64 caller and
+  returns through the linked instruction. [Eval.setup](RV64/EvalCursor.lean)
+  handles inline and external storage. [Eval.skip](RV64/EvalLoop.lean)
+  follows both error pointer paths. [Eval.cleanup](RV64/EvalReturn.lean)
+  checks the canary before restoring the saved registers.
+* `Eval.Returned.fields` gives the caller the initial code separator
+  position and initialization bit, and zero in a separate error slot
+  when one is provided.
 * [verify_prefix](X86/SpendDecode.lean) checks 184 instructions through
   the first x86-64 VerifyScript return. Both evaluation calls target
   the pinned EvalScript. Jumps inside this prefix land at instruction
@@ -215,9 +224,10 @@ Checked claims:
 * [movaps_unaligned](X86/SpendDecode.lean) shows that a misaligned
   MOVAPS store cannot retire.
 
-Why it matters: Core evaluates both empty scripts before testing the
-stack. The [finite replay](../../../Verification/ISA/CoreSpendCheck.lean)
-exercises that path. Its general return theorem remains open.
+Why it matters: EvalScript succeeds on an empty program. VerifyScript
+then checks the stack after evaluating both scripts. The
+[finite replay](../../../Verification/ISA/CoreSpendCheck.lean) exercises
+that rejection. The proof of the enclosing call remains open.
 
 ## Core Script helpers
 

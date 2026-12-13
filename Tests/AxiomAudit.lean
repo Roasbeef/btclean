@@ -669,6 +669,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.start
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.guard_locations
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.initialized
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.cursors
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.setup
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.skip
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.result_read
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.result_fields
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.cleanup
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_empty
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Returned.fields
 #assert_axioms BtcLean.Impl.ISA.X86.verify_prefix
 #assert_axioms BtcLean.Impl.ISA.X86.movaps_unaligned
 #assert_axioms BtcLean.Impl.ISA.Core.Inputs.next

@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Finality
 import BtcLean.Impl.ISA.RV64.Guard
-import BtcLean.Impl.ISA.RV64.EvalGuards
+import BtcLean.Impl.ISA.RV64.EvalEmpty
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.RV64.CoreFinality
@@ -214,15 +214,16 @@ run_cmd do
     ``ISA.X86.GetOp.body, ``ISA.X86.SigOps.increment, ``ISA.X86.SigOps.first,
     ``ISA.X86.SigOps.next, ``ISA.X86.SigOps.call, ``ISA.X86.SigOps.loop]
   let constructors := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
-  let guards := [``ISA.RV64.Guard.returns_initialized]
-  let interpreter := [``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized]
-  for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ constructors ++ guards ++ interpreter do
+  let checkedRet := [``ISA.RV64.Guard.returns_initialized, ``ISA.RV64.Eval.cleanup]
+  let interpreter := [``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized,
+    ``ISA.RV64.Eval.cursors, ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.returns_empty]
+  for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ constructors ++ checkedRet ++ interpreter do
     let used := deps n
     for (proof, rule) in original do
       if used.contains proof || used.contains rule then
         throwError "{n} depends on a manual proof or step rule"
     let rule :=
-      if guards.contains n then ``ISA.RV64.returnsC_block
+      if checkedRet.contains n then ``ISA.RV64.returnsC_block
       else if interpreter.contains n then ``ISA.RV64.checked_arrives_block
       else if rv.contains n then ``ISA.RV64.finishes_block
       else if compact.contains n then ``ISA.RV64.finishesC_block
@@ -236,6 +237,11 @@ run_cmd do
     if n == ``ISA.RV64.Eval.initialized then
       for part in [``ISA.RV64.Eval.start, ``ISA.RV64.Guard.returns_initialized,
           ``ISA.region_mapped, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.returns_empty then
+      for part in [``ISA.RV64.Eval.initialized, ``ISA.RV64.Eval.cursors,
+          ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.cleanup,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if constructors.contains n then
       let machine := if n == ``ISA.RV64.NewEngine.returns_empty then
