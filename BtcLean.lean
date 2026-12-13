@@ -606,6 +606,7 @@ import BtcLean.Impl.ISA.X86.CheckedBlock
 import BtcLean.Impl.ISA.X86.Tactic
 import BtcLean.Impl.ISA.X86.Finality
 import BtcLean.Impl.ISA.X86.CoreFinality
+import BtcLean.Impl.ISA.RV64.GetOpParseAccess
 import BtcLean.Impl.ISA.RV64.GetOpPayload
 import BtcLean.Impl.ISA.X86.GetOpPayload
 import BtcLean.Impl.ISA.RV64.GetOpField
@@ -616,6 +617,7 @@ import BtcLean.Impl.ISA.RV64.GetOp
 import BtcLean.Impl.ISA.RV64.GetOpEntry
 import BtcLean.Impl.ISA.RV64.GetOpOne
 import BtcLean.Impl.ISA.RV64.GetOpChecked
+import BtcLean.Impl.ISA.RV64.GetOpNull
 import BtcLean.Impl.ISA.X86.GetOp
 import BtcLean.Impl.ISA.X86.GetOpOne
 import BtcLean.Impl.ISA.X86.GetOpChecked

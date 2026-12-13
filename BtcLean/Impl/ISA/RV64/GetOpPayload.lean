@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.GetOpParseAccess
 import BtcLean.Impl.ISA.Core.Area
 import BtcLean.Impl.ISA.RV64.Tactic
 import BtcLean.Impl.ISA.TokenizerImages
@@ -15,6 +16,7 @@ import BtcLean.Impl.ISA.TokenizerImages
   * A complete payload reaches the vector test. With null output the
     reader advances the iterator and publishes the opcode. Otherwise
     it reaches the capacity check with the exact span to copy.
+  * A supplied map checks the cursor advance and opcode store.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.GetOp
@@ -62,26 +64,43 @@ variable {vec base p stop q : Word} {w : Area} {m heap : Memory}
   {initial : Nat → Word} {bytes tail : List UInt8} {op : UInt8} {k n : Nat}
 
 /-- A null argument rules out the copy branch. -/
-theorem withoutCopy {s : State} (h : Arrives s (Parsed 0 base w initial m p bytes)) :
-    Arrives s (Done base w initial m p bytes) := by
+theorem withoutCopyWithAccess {mode : Option Permissions} {s : State}
+    (h : ArrivesWith mode s (Parsed 0 base w initial m p bytes)) :
+    ArrivesWith mode s (Done base w initial m p bytes) := by
   obtain ⟨t, run, done | copy⟩ := h
   · exact ⟨t, run, done.1⟩
   · exact (copy.1 rfl).elim
+
+/-- A null argument rules out the copy branch. -/
+theorem withoutCopy {s : State} (h : Arrives s (Parsed 0 base w initial m p bytes)) :
+    Arrives s (Done base w initial m p bytes) :=
+  withoutCopyWithAccess (mode := none) h
+
+/-- At a successful guard check, a null destination or an ordinary opcode
+means the caller needs no payload bytes. -/
+theorem noPushWithAccess {mode : Option Permissions} {s : State}
+    (why : vec = 0 ∨ ∃ op tail, bytes = op :: tail ∧ 78 < op.toNat)
+    (done : ArrivesWith mode s (AtGuard vec base w initial m p bytes)) :
+    ArrivesWith mode s (Parsed vec base w initial m p bytes) := by
+  obtain ⟨t, run, result⟩ := done
+  exact ⟨t, run, .inl ⟨result, why.imp_right Or.inr⟩⟩
 
 /-- At a successful guard check, a null destination or an ordinary opcode
 means the caller needs no payload bytes. -/
 theorem noPush {s : State}
     (why : vec = 0 ∨ ∃ op tail, bytes = op :: tail ∧ 78 < op.toNat)
     (done : Arrives s (AtGuard vec base w initial m p bytes)) :
-    Arrives s (Parsed vec base w initial m p bytes) := by
-  obtain ⟨t, run, result⟩ := done
-  exact ⟨t, run, .inl ⟨result, why.imp_right Or.inr⟩⟩
+    Arrives s (Parsed vec base w initial m p bytes) :=
+  noPushWithAccess (mode := none) why done
 
-/-- The false branch reaches the common exit without changing either output. -/
-theorem rejectAt (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop bytes)
+/-- The reader reaches the guard with a zero result and checks the fetch
+when execution permissions are supplied. -/
+theorem rejectAtWithAccess {mode : Option Permissions}
+    (ex : Need mode (fun p => TextAccess p base coreRV64GetOp.size))
+    (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop bytes)
     (held : HeldAt vec w initial r) (fields : w.Fields m heap q 0xff)
     (result : ReadResult bytes p q 0xff 0) :
-    Arrives ⟨base + 220, r, heap⟩ (Parsed vec base w initial m p bytes) := by
+    ArrivesWith mode ⟨base + 220, r, heap⟩ (Parsed vec base w initial m p bytes) := by
   have hm := layout.mapped fields.1
   rv_block hm 222
   refine ⟨_, .refl, .inl ⟨⟨rfl, held, fields.1, ?_⟩, .inr (.inl rfl)⟩⟩
@@ -90,21 +109,33 @@ theorem rejectAt (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p st
   exact result
 
 /-- The false branch reaches the common exit without changing either output. -/
+theorem rejectAt (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop bytes)
+    (held : HeldAt vec w initial r) (fields : w.Fields m heap q 0xff)
+    (result : ReadResult bytes p q 0xff 0) :
+    Arrives ⟨base + 220, r, heap⟩ (Parsed vec base w initial m p bytes) :=
+  rejectAtWithAccess (mode := none) (by simp [Need])
+    r layout held fields result
+
+/-- The false branch reaches the common exit without changing either output. -/
 theorem reject (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop bytes)
     (held : Held w initial r) (fields : w.Fields m heap q 0xff)
     (result : ReadResult bytes p q 0xff 0) :
     Arrives ⟨base + 220, r, heap⟩ (Done base w initial m p bytes) := by
   exact withoutCopy (rejectAt _ layout held fields result)
 
-/-- The successful branch stores the decoded opcode in the caller's
-four-byte field and sets a0 to one. -/
-theorem publishAt (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop bytes)
+/-- The reader publishes the opcode and success word with the supplied
+fetch and output permissions. -/
+theorem publishAtWithAccess {mode : Option Permissions}
+    (ex : Need mode (fun p => TextAccess p base coreRV64GetOp.size))
+    (write : Need mode (fun a => DataAccess a.writable w.dst 4))
+    (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop bytes)
     (held : HeldAt vec w initial r) (fields : w.Fields m heap q 0xff)
     (code : r 19 = word op.toNat) (result : ReadResult bytes p q (word op.toNat) 1) :
-    Arrives ⟨base + 186, r, heap⟩ (AtGuard vec base w initial m p bytes) := by
+    ArrivesWith mode ⟨base + 186, r, heap⟩ (AtGuard vec base w initial m p bytes) := by
   have hm := layout.mapped fields.1
   rv_block hm
   rw [held.2.2.1, code]
+  refine ⟨write, ?_⟩
   have final := fields.commit layout.1 op
   have image := layout.mapped final.1
   rv_block image
@@ -112,6 +143,15 @@ theorem publishAt (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p s
   dsimp only
   rw [final.2.1, final.2.2]
   exact result
+
+/-- The successful branch stores the decoded opcode in the caller's
+four-byte field and sets a0 to one. -/
+theorem publishAt (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop bytes)
+    (held : HeldAt vec w initial r) (fields : w.Fields m heap q 0xff)
+    (code : r 19 = word op.toNat) (result : ReadResult bytes p q (word op.toNat) 1) :
+    Arrives ⟨base + 186, r, heap⟩ (AtGuard vec base w initial m p bytes) :=
+  publishAtWithAccess (mode := none) (by simp [Need]) (by simp [Need])
+    r layout held fields code result
 
 /-- The successful branch stores the decoded opcode in the caller's
 four-byte field and sets a0 to one. -/
@@ -129,15 +169,18 @@ private theorem large_word (lim : n < 2 ^ 32) :
   change n < 4294967296 at lim
   simpa [word, BitVec.truncate, Nat.mod_eq_of_lt lim] using h
 
-/-- At the shared payload branch, the unsigned comparison rejects
-exactly the lengths that exceed the bytes left after the header. -/
-theorem parsePayload (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop (op :: tail))
+/-- The reader compares the remaining length with the payload, checking
+all accesses through rejection, null-output success or capacity selection. -/
+theorem parsePayloadWithAccess {mode : Option Permissions}
+    (ex : Need mode (fun p => TextAccess p base coreRV64GetOp.size))
+    (access : Need mode (fun a => ParseAccess a w p (op :: tail).length))
+    (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop (op :: tail))
     (held : HeldAt vec w initial r) (fields : w.Fields m heap (p + word (1 + k)) 0xff)
     (push : vec ≠ 0 → op.toNat ≤ 78)
     (payload : Payload op tail k n) (code : r 19 = word op.toNat)
     (atData : r 9 = p + word (1 + k)) (last : r 11 = stop)
     (len : r 14 = ((word n).truncate 32).signExtend 64) :
-    Arrives ⟨base + 98, r, heap⟩ (Parsed vec base w initial m p (op :: tail)) := by
+    ArrivesWith mode ⟨base + 98, r, heap⟩ (Parsed vec base w initial m p (op :: tail)) := by
   have hm := layout.mapped fields.1
   have full := layout.view fields.1
   have rest : ScriptRange heap (p + word (1 + k)) stop (tail.drop k) := by
@@ -169,8 +212,10 @@ theorem parsePayload (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m 
     · rw [ite_eq_left (by simp [null])]
       rv_block hm
       rw [len, extend_small (by omega), shift, held.2.1, atData]
-      apply noPush (.inl null)
-      exact publishAt _ layout held (fields.advance layout.1 _) code (payload.complete fits)
+      refine ⟨fun a h => (access a h).advance, ?_⟩
+      apply noPushWithAccess (.inl null)
+      exact publishAtWithAccess ex (fun a h => (access a h).publish) _ layout held
+        (fields.advance layout.1 _) code (payload.complete fits)
     · rw [ite_eq_right (by simpa using null)]
       refine ⟨_, .refl, .inr ⟨null, rfl, held, op, tail, k, n, rfl, push null,
         payload, fits, fields, code, atData, ?_, ?_⟩⟩
@@ -183,7 +228,19 @@ theorem parsePayload (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m 
       rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
       omega
     rw [decide_eq_true lt, ite_eq_left rfl]
-    exact rejectAt _ layout held fields (payload.short (by omega))
+    exact rejectAtWithAccess ex _ layout held fields (payload.short (by omega))
+
+/-- At the shared payload branch, the unsigned comparison rejects
+exactly the lengths that exceed the bytes left after the header. -/
+theorem parsePayload (r : Nat → Word) (layout : w.Layout base coreRV64GetOp m p stop (op :: tail))
+    (held : HeldAt vec w initial r) (fields : w.Fields m heap (p + word (1 + k)) 0xff)
+    (push : vec ≠ 0 → op.toNat ≤ 78)
+    (payload : Payload op tail k n) (code : r 19 = word op.toNat)
+    (atData : r 9 = p + word (1 + k)) (last : r 11 = stop)
+    (len : r 14 = ((word n).truncate 32).signExtend 64) :
+    Arrives ⟨base + 98, r, heap⟩ (Parsed vec base w initial m p (op :: tail)) :=
+  parsePayloadWithAccess (mode := none) (by simp [Need]) (by simp [Need])
+    r layout held fields push payload code atData last len
 
 /-- At the shared payload branch, the unsigned comparison rejects
 exactly the lengths that exceed the bytes left after the header. -/

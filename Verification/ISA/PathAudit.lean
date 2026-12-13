@@ -218,6 +218,7 @@ import BtcLean.Impl.ISA.RV64.GetOp
 import BtcLean.Impl.ISA.RV64.GetOpEntry
 import BtcLean.Impl.ISA.RV64.GetOpOne
 import BtcLean.Impl.ISA.RV64.GetOpChecked
+import BtcLean.Impl.ISA.RV64.GetOpNull
 import BtcLean.Impl.ISA.RV64.SigOps
 import BtcLean.Impl.ISA.RV64.GetOpAlloc
 import BtcLean.Impl.ISA.RV64.GetOpClear
@@ -445,6 +446,10 @@ run_cmd do
     ``ISA.RV64.GetOp.copyGrowthWithAccess, ``ISA.RV64.GetOp.copyReuseWithAccess,
     ``ISA.RV64.GetOp.checkedCopyGrowth, ``ISA.RV64.GetOp.checkedCopyReuse,
     ``ISA.RV64.GetOp.capacityWithAccess,
+    ``ISA.RV64.GetOp.rejectAtWithAccess, ``ISA.RV64.GetOp.publishAtWithAccess,
+    ``ISA.RV64.GetOp.parsePayloadWithAccess, ``ISA.RV64.GetOp.parsePrefixedWithAccess,
+    ``ISA.RV64.GetOp.parseWithAccess, ``ISA.RV64.GetOp.parseVectorWithAccess,
+    ``ISA.RV64.GetOp.bodyWithAccess, ``ISA.RV64.GetOp.checked_getScriptOp,
     ``ISA.RV64.GetOp.allocWithAccess, ``ISA.RV64.GetOp.releaseWithAccess,
     ``ISA.RV64.GetOp.afterAllocWithAccess, ``ISA.RV64.GetOp.skipReleaseWithAccess,
     ``ISA.RV64.GetOp.afterReleaseWithAccess, ``ISA.RV64.GetOp.installWithAccess,
@@ -1067,6 +1072,17 @@ run_cmd do
     if n == ``ISA.RV64.Eval.readOne then
       for part in [``ISA.RV64.Eval.callReader, ``ISA.RV64.GetOp.returns_one,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.GetOp.checked_getScriptOp then
+      for part in [``ISA.RV64.GetOp.checkedEnter, ``ISA.RV64.GetOp.bodyWithAccess,
+          ``ISA.RV64.GetOp.parseWithAccess, ``ISA.RV64.GetOp.parsePrefixedWithAccess,
+          ``ISA.RV64.GetOp.ParseAccess.byte, ``ISA.RV64.GetOp.ParseAccess.store,
+          ``ISA.RV64.GetOp.ParseAccess.half, ``ISA.RV64.GetOp.ParseAccess.full,
+          ``ISA.RV64.GetOp.parsePayloadWithAccess, ``ISA.RV64.GetOp.publishAtWithAccess,
+          ``ISA.RV64.GetOp.rejectAtWithAccess, ``ISA.RV64.GetOp.leaveWithAccess,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.Core.ReadResult.empty, ``ISA.Core.ReadResult.short, ``ISA.Core.ReadResult.single,
+          ``ISA.Core.Payload.complete, ``ISA.Core.Payload.short] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.GetOp.returns_one then
       for part in [``ISA.RV64.GetOp.checkedEnter, ``ISA.RV64.GetOp.bodyOne,

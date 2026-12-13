@@ -1072,6 +1072,11 @@ the return to the original caller in the successful-access model.
 Both `SigOps.returns_getSigOpCount` theorems use that reader to prove
 the exact signature opcode count under the documented size bound.
 
+[GetOp.checked_getScriptOp](RV64/GetOpNull.lean) checks the entire
+RV64 call with null data output for every represented script suffix.
+The proof covers exhaustion, malformed length fields, short payloads
+and all successful reads. It needs no allocator response.
+
 [GetOp.returns_one](RV64/GetOpChecked.lean) also checks instruction
 and data permissions from entry through return on Core RV64 for OP_0
 and all opcodes above OP_PUSHDATA4. The caller can omit the vector

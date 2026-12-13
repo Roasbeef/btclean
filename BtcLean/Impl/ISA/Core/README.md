@@ -46,6 +46,10 @@ Checked claims:
   saved registers and returns the result of the reader body. RV64
   restores the link and stack pointer. On x86-64 the return pops the
   caller's original stack word.
+* [RV64.GetOp.checked_getScriptOp](../RV64/GetOpNull.lean) checks
+  every fetch and data access through return when the data output
+  is null. The [parser permissions](../RV64/GetOpParseAccess.lean)
+  cover the script bytes and the temporary length at SP+18 or SP+20.
 * [RV64](../RV64/GetOpAlloc.lean) and [x86-64](../X86/GetOpAlloc.lean)
   prove `GetOp.alloc` and `GetOp.release` inside the vector growth path.
   The first call asks for the length of the push. The second passes the
@@ -179,10 +183,10 @@ Checked claims:
 
 Why it matters: GetSigOpCount calls GetScriptOp with a null data
 output and must skip pushed bytes that look like signature opcodes.
-The proofs cover this mode in the successful-access model. They
+The reader proofs cover this mode on both targets. They
 assume a represented input range, separation of the writable regions
 from the code, script and live guard, and the stated ABI conditions.
 An interpreter can also request the pushed data. For that mode the
 caller must identify live ranges, supply the linked helper images
-and satisfy the allocator contracts on growth. Access permission
-checks remain open.
+and satisfy the allocator contracts on growth. Full access checks
+for the counter and the vector return remain open.

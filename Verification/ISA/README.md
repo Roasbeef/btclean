@@ -2519,6 +2519,18 @@ Replay with `lake build BtcLean.Impl.ISA.RV64.GetOp BtcLean.Impl.ISA.X86.GetOp`
 and `lake env lean Verification/ISA/PathAudit.lean`. The audit checks that
 each return uses its corresponding reader body and checked block rules.
 
+On RV64, [`GetOp.checked_getScriptOp`](../../BtcLean/Impl/ISA/RV64/GetOpNull.lean)
+checks all fetches, reads and writes on this null-output call. It
+requires executable text, readable script bytes, a readable and
+writable frame and cursor, a writable opcode slot and readable guard
+pointer and guard. The scalar accesses use their natural alignments.
+The script itself may begin at any byte. The reader tests for a
+complete length field before reading its bytes. For PUSHDATA2 and
+PUSHDATA4 the reader writes them into its frame and reloads the
+length at SP+18 or SP+20. The [proof of these accesses](../../BtcLean/Impl/ISA/RV64/GetOpField.lean)
+also applies to the vector parser through capacity selection.
+Replay with `lake build BtcLean.Impl.ISA.RV64.GetOpNull`.
+
 [GetOp.returns_one](../../BtcLean/Impl/ISA/RV64/GetOpChecked.lean)
 adds checked permissions for a nonempty range beginning with OP_0
 or any of the 177 bytes above OP_PUSHDATA4. It accepts an omitted
