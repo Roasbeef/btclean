@@ -1,13 +1,14 @@
 import BtcLean.Impl.ISA.X86.VerifyReject
 
 /-!
-  # x86-64 VerifyScript rejection through the return instruction
+  # The shared x86-64 VerifyScript epilogue
 
   Cleanup skips both empty vectors. The saved canary matches the
   value read through FS, and the stack word above the saved frame
   supplies the return address.
 
   Checked claims:
+  * The shared epilogue checks the canary and returns the low 32 bits of R12.
   * The linked cleanup restores the six callee-saved registers and
     the stack pointer and returns zero.
   * It preserves the caller's other bytes and the reported error.
@@ -50,6 +51,34 @@ local macro "norm " bp:ident : tactic =>
     simp (config := { failIfUnchanged := false }) only
       [$bp:term, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd])
 
+/-- The verifier checks its saved canary and returns the low 32 bits
+of R12. The six saved registers and caller stack pointer are restored
+and memory is unchanged. -/
+theorem retire (mapped : Mapped base part m) (access : UserSpan p.readable sp 2632)
+    (tls : UserSpan p.readable (fs + 40) 8) (v : readLE m (fs + 40) 8 = canary)
+    (stack : r 4 = sp + 2632) (link : Link p m sp (r 9) ret)
+    (saved : Saved m sp canary r) (bp : regs 5 = sp + 2624)
+    (ex : UserSpan p.executable base part.size) :
+    Returns p ⟨base + 836, regs, f, m, fs⟩ (fun t =>
+      t.pc = ret ∧ t.fsBase = fs ∧ GetOp.Restored r t.regs ∧
+      t.regs 0 = ((regs 12).truncate 32).zeroExtend 64 ∧ t.mem = m) := by
+  obtain ⟨s5, s15, s14, s13, s12, s3, copy⟩ := saved
+  have exec : Need (some p) (fun p =>
+    UserSpan p.executable base part.size) := Need.some.mpr ex
+  change RunToRet (some p) _ _
+  x86_block mapped
+  norm bp
+  refine ⟨Spend.xSlot access (by decide), tls, ?_⟩
+  rw [copy, v, ite_eq_right (by simp)]
+  x86_block mapped
+  norm bp
+  iterate 6 refine ⟨Spend.xSlot access (by decide), ?_⟩
+  refine ⟨link.1, ?_⟩
+  rw [link.2.2.1]
+  simp (config := { decide := true }) only [GetOp.Restored, put_apply, ↓reduceIte,
+    s3, s5, s12, s13, s14, s15, stack, BitVec.add_assoc, BitVec.reduceAdd, and_true]
+  exact link.2.2.2
+
 set_option maxHeartbeats 1800000 in
 -- Follow the final store, both vector checks, the canary and all pops through RET.
 /-- Both empty vectors skip destruction. The verifier checks the TLS
@@ -67,7 +96,6 @@ theorem cleanup (mapped : Mapped base part heap)
       (Rejected r m sp fs ret) := by
   obtain ⟨_, _, bp, cap, stop, start, backup, end2, saved, keep, status⟩ := done
   dsimp only at bp cap stop start backup end2 saved keep status
-  obtain ⟨read, away, value, valid⟩ := link
   have exec : Need (some p) (fun p =>
     UserSpan p.executable base part.size) := Need.some.mpr ex
   change RunToRet (some p) _ _
@@ -88,24 +116,24 @@ theorem cleanup (mapped : Mapped base part heap)
   rw [start, stop, ite_eq_left (by decide)]
   x86_block now
   rw [start, ite_eq_left (by decide)]
-  x86_block now
-  norm bp
-  refine ⟨Spend.xSlot access (by decide), tls, ?_⟩
-  obtain ⟨s5, s15, s14, s13, s12, s3, copy⟩ := saved.after frame
   have unchanged : Preserved sp (r 9) heap (storeLE 8 heap (sp + 1952#64) 0) :=
     Preserved.ofFrame frame (by decide)
-  rw [copy, unchanged _ _ guard, v, ite_eq_right (by simp)]
-  x86_block now
-  norm bp
-  iterate 6 refine ⟨Spend.xSlot access (by decide), ?_⟩
-  refine ⟨read, ?_⟩
-  rw [unchanged _ _ away, value]
-  simp (config := { decide := true }) only [Rejected, GetOp.Restored, put_apply, ↓reduceIte,
-    s3, s5, s12, s13, s14, s15, stack, BitVec.add_assoc, BitVec.reduceAdd, true_and]
-  refine ⟨valid, keep.trans unchanged, ?_⟩
-  intro present
-  rw [frame _ _ (stackPrefix (separate present).2.flip (by decide))]
-  exact status present
+  have exit {rs : Nat → Word} {fl : Flags} (rbp : rs 5 = sp + 2624) (no : rs 12 = 0) :
+      Returns p ⟨base + 836, rs, fl, storeLE 8 heap (sp + 1952#64) 0, fs⟩
+        (Rejected r m sp fs ret) := by
+    obtain ⟨before, after, path, dec, step, dest, seg, restored, result, same⟩ :=
+      retire (f := fl) now access tls ((unchanged _ _ guard).trans v)
+        stack (link.after unchanged) (saved.after frame) rbp ex
+    rw [no] at result
+    refine ⟨before, after, path, dec, step, dest, seg, restored, result, ?_⟩
+    rw [same]
+    refine ⟨keep.trans unchanged, ?_⟩
+    intro present
+    rw [frame _ _ (stackPrefix (separate present).2.flip (by decide))]
+    exact status present
+  apply exit
+  · exact bp
+  · rfl
 
 /-- From the successful second EvalScript return, VerifyScript
 rejects the empty stack, reports failure and restores the caller. -/

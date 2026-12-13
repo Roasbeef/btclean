@@ -286,6 +286,8 @@ Checked claims:
 * [X86.Verify.runPositive](X86/VerifyPositive.lean) derives the true
   branch from the second interpreter call on OP_1 through OP_16.
   It uses the allocated byte and header for the actual reads.
+* [X86.Verify.retire](X86/VerifyReturn.lean) checks the canary,
+  restores the six saved registers and returns the low 32 bits of R12.
 * [Verify.reject](X86/VerifyReject.lean) checks the empty stack
   and optional error write. [Verify.finish](X86/VerifyReturn.lean)
   follows cleanup through RET. [X86.Verify.returns_empty](X86/VerifyEmpty.lean)
@@ -439,6 +441,10 @@ Checked claims:
   flag paths after a true stack test on a short script. It selects
   success exactly when witness checking is disabled or the witness
   is empty, with CLEANSTACK off and witness implying P2SH.
+* [X86.Verify.publish](X86/VerifyPublish.lean) writes zero or 42
+  when the caller supplied a status pointer. The verifier bypasses
+  the empty program and backup vectors and reaches the destructor
+  with the main stack bounds and the result in saved registers.
 * [X86.Verify.callWitness and callP2SH](X86/VerifyTemplateCalls.lean)
   follow both linked template calls through their returns. The saved
   script pointer and witness mask survive both helper frames.

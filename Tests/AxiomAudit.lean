@@ -1094,6 +1094,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.TemplateInputs.after
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.chooseP2SH
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.chooseShort
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.EmptyCopy.reported
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.released_frame
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.publish
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.retire
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.cleanup
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finish
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.loaded

@@ -638,6 +638,19 @@ and direct legacy branch all feed the same status decision. The proof
 stops before the status write and deallocation. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyBranches`.
 
+[X86.Verify.publish](../../BtcLean/Impl/ISA/X86/VerifyPublish.lean)
+follows both status paths. A supplied error pointer receives zero
+on success and 42 for an unexpected witness. The verifier skips the
+empty program and backup allocations, then reaches offset 750 with
+the result in R12 and the main vector bounds in R13 and RBX. Replay
+with `lake build BtcLean.Impl.ISA.X86.VerifyPublish`.
+
+[X86.Verify.retire](../../BtcLean/Impl/ISA/X86/VerifyReturn.lean)
+checks the final canary and RET at the common epilogue starting
+at offset 836. It returns the low 32 bits of R12, restores the
+caller's saved registers and leaves memory unchanged. The empty
+rejection proof also uses this epilogue.
+
 [X86.Verify.shortP2SH and shortWitness](../../BtcLean/Impl/ISA/X86/VerifyShapes.lean)
 follow the two linked predicates from entry through RET for scripts
 of zero through three bytes. The inline sizes are 0 through 3 and

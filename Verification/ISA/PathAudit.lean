@@ -75,6 +75,7 @@ import BtcLean.Impl.ISA.X86.VerifyTemplates
 import BtcLean.Impl.ISA.X86.VerifyTemplateCalls
 import BtcLean.Impl.ISA.X86.VerifyDecision
 import BtcLean.Impl.ISA.X86.VerifyBranches
+import BtcLean.Impl.ISA.X86.VerifyPublish
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
@@ -389,6 +390,8 @@ run_cmd do
     ``ISA.X86.Verify.callP2SH, ``ISA.X86.Verify.callWitness,
     ``ISA.X86.Verify.plain, ``ISA.X86.Verify.inspectWitness, ``ISA.X86.Verify.afterP2SH,
     ``ISA.X86.Verify.chooseP2SH, ``ISA.X86.Verify.chooseShort,
+    ``ISA.X86.Verify.publish,
+    ``ISA.X86.Verify.retire,
     ``ISA.X86.Verify.both, ``ISA.X86.Verify.test, ``ISA.X86.Verify.setError,
     ``ISA.X86.Verify.reject, ``ISA.X86.Verify.cleanup, ``ISA.X86.Verify.finish,
     ``ISA.X86.Verify.rejects_empty, ``ISA.X86.Verify.returns_empty]
@@ -402,7 +405,8 @@ run_cmd do
     let rule :=
       if checkedRet.contains n then ``ISA.RV64.returnsC_block
       else if n == ``ISA.X86.Eval.cleanup || n == ``ISA.X86.Eval.retire ||
-          n == ``ISA.X86.Verify.cleanup || n == ``ISA.X86.GetOp.leaveWithAccess ||
+          n == ``ISA.X86.Verify.retire || n == ``ISA.X86.Verify.cleanup ||
+          n == ``ISA.X86.GetOp.leaveWithAccess ||
           n == ``ISA.X86.Number.cleanup || n == ``ISA.X86.StackMove.cleanup then
         ``ISA.X86.returns_block
       else if xInterpreter.contains n || n == agreement then ``ISA.X86.checked_arrives_block
@@ -616,6 +620,9 @@ run_cmd do
           ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.headers,
           ``ISA.RV64.StackMove.cleanup, ``ISA.RV64.returnsC_block] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.cleanup then
+      unless used.contains ``ISA.X86.Verify.retire do
+        throwError "{n} bypasses the verifier epilogue"
     if n == ``ISA.X86.Verify.chooseShort then
       for part in [``ISA.X86.Verify.clearProgram, ``ISA.X86.Verify.selectP2SH,
           ``ISA.X86.Verify.plain, ``ISA.X86.Verify.callWitness, ``ISA.X86.Verify.callP2SH,
