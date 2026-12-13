@@ -431,6 +431,14 @@ Checked claims:
 * [X86.Verify.clearProgram](X86/VerifyTemplates.lean) checks the
   aligned vector initialization and the saved witness mask. The
   same module checks each path to the two linked template calls.
+* [X86.Verify.afterP2SH](X86/VerifyDecision.lean) checks the final
+  decision after the template misses with CLEANSTACK off. When
+  witness verification is enabled, a nonempty witness selects the
+  unexpected-witness error path.
+* [X86.Verify.chooseShort](X86/VerifyBranches.lean) covers all three
+  flag paths after a true stack test on a short script. It selects
+  success exactly when witness checking is disabled or the witness
+  is empty, with CLEANSTACK off and witness implying P2SH.
 * [X86.Verify.callWitness and callP2SH](X86/VerifyTemplateCalls.lean)
   follow both linked template calls through their returns. The saved
   script pointer and witness mask survive both helper frames.

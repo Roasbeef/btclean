@@ -623,6 +623,21 @@ P2SH and witness bits at 1896 and 1904 lie above all writes made
 during these calls. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyTemplateCalls`.
 
+[X86.Verify.afterP2SH](../../BtcLean/Impl/ISA/X86/VerifyDecision.lean)
+starts at the negative P2SH return. With CLEANSTACK off it follows
+the saved witness mask to the success path at 1035 or compares the
+two witness vector cursors. A nonempty unexpected witness selects
+1576. `plain` checks the direct legacy path with no template calls.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyDecision`.
+
+[X86.Verify.chooseShort](../../BtcLean/Impl/ISA/X86/VerifyBranches.lean)
+starts at offset 950 with a true item, the saved flags and a short
+locking script. It checks all three supported flag combinations with
+CLEANSTACK off and witness implying P2SH. The calls, witness comparison
+and direct legacy branch all feed the same status decision. The proof
+stops before the status write and deallocation. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyBranches`.
+
 [X86.Verify.shortP2SH and shortWitness](../../BtcLean/Impl/ISA/X86/VerifyShapes.lean)
 follow the two linked predicates from entry through RET for scripts
 of zero through three bytes. The inline sizes are 0 through 3 and

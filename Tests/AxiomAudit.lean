@@ -1084,6 +1084,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.TemplateFrame.slot
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.callP2SH
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.callWitness
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.witnessView
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.WitnessView.after
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.plain
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.inspectWitness
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.afterP2SH
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.cleared_frame
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.TemplateInputs.cleared
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.TemplateInputs.after
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.chooseP2SH
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.chooseShort
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.cleanup
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finish
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.loaded
