@@ -181,6 +181,27 @@ the initialized engine bytes and both original script headers. The
 second allocation and parsing still follow. Replay with
 `lake build BtcLean.Impl.ISA.RV64.EngineSetup`.
 
+At the second return link, [installHeaders](../../BtcLean/Impl/ISA/RV64/EngineHeaders.lean)
+checks the six array stores and the stack slot at offset 184. The
+write barrier must still be off. The first three words reproduce the
+selected scriptSig, the next three reproduce the scriptPubKey, and
+the loop starts at index zero. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EngineHeaders`.
+
+[EngineLive](../../BtcLean/Impl/ISA/RV64/EngineLive.lean) adds the
+440 bytes of engine storage to the live set for the second response.
+It checks that the array misses the engine and that its stores leave
+the original arguments and return link intact. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EngineLive`.
+
+[enterLoop](../../BtcLean/Impl/ISA/RV64/EngineLoop.lean) composes the
+two typed calls in order. It reaches offset 894 with both headers,
+the original engine and the saved return link. The only external
+transitions are at the mapped allocator, using the same response
+function. The constructor still needs to parse both scripts and
+finish initialization. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EngineLoop`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.

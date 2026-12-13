@@ -200,6 +200,16 @@ Checked claims:
   the linked input selection, first allocation, clearing and field
   stores through the second request. It leaves the engine and
   both original script headers available to the next call.
+* [RV64.NewEngine.installHeaders](RV64/EngineHeaders.lean) reaches the
+  parser loop at index zero. `writtenHeaders` reads back both original
+  Go slice headers and the local array pointer.
+* [RV64.NewEngine.Initialized.afterHeaders](RV64/EngineLive.lean)
+  proves that the new array and the local pointer update preserve
+  all initialized engine bytes. `Spills.afterHeaders` preserves the
+  original arguments and link.
+* [RV64.NewEngine.enterLoop](RV64/EngineLoop.lean) checks the linked
+  constructor from entry to the first parser loop test. It composes
+  both allocation responses with all stores and the barrier tests.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

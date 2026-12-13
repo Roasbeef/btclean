@@ -40,23 +40,30 @@ private theorem unsigned {a v : Word}
   simp only [readLE]
   interval_cases i <;> simp
 
-private theorem reload {off : Word} (frame : Framed m heap vm 440)
-    (stack : DisjointRead vm 440 sp 296) (fits : off.toNat + 8 ≤ 296) :
+/-- A store sequence separated from the stack preserves the argument
+at a given word offset in the constructor frame. -/
+theorem readSpill {bytes : Nat} {off : Word}
+    (frame : Framed m heap vm bytes)
+    (stack : DisjointRead vm bytes sp 296) (fits : off.toNat + 8 ≤ 296) :
     readLE heap (sp + off) 8 = readLE m (sp + off) 8 :=
   frame _ _ (by simpa using stack.field off.toNat 8 fits)
 
-private theorem resumeWrite {addr : Word} {post : State → Prop}
+/-- After stores confined to a separate object the next checked block
+can use the same constructor image. -/
+theorem continueWrite {bytes : Nat} {addr : Word} {post : State → Prop}
     (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
-    (safe : DisjointRead vm 440 btcdRV64NewEngineBase btcdRV64NewEngine.size)
-    (frame : Framed m heap vm 440)
+    (safe : DisjointRead vm bytes btcdRV64NewEngineBase btcdRV64NewEngine.size)
+    (frame : Framed m heap vm bytes)
     (run : Mapped btcdRV64NewEngineBase btcdRV64NewEngine heap →
-      Framed m heap vm 440 → CheckedArrives p ⟨addr, r, heap⟩ post) :
+      Framed m heap vm bytes → CheckedArrives p ⟨addr, r, heap⟩ post) :
     CheckedArrives p ⟨addr, r, heap⟩ post :=
   run (frame.mapped safe mapped) frame
 
-local macro "vmStore " mapped:ident safe:ident : tactic =>
+/-- Check the next constructor block using the image preserved by
+the last store inside the given object. -/
+scoped macro "rv_engine_store " mapped:ident safe:ident : tactic =>
   `(tactic|
-    (apply resumeWrite $mapped $safe
+    (apply continueWrite $mapped $safe
      · exact Framed.write (by decide) (by assumption)
      intro live written
      rv_block live))
@@ -83,7 +90,7 @@ theorem install (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
   erw [unsigned saved.flags]
   refine ⟨?_, ?_⟩
   · simpa using Spend.rvSlot (off := 0) (n := 4) write aligned (by decide) (by decide) (by decide)
-  apply resumeWrite mapped safe
+  apply continueWrite mapped safe
   · intro a n away
     exact DisjointRead.read_store (fun j hj => le_trans (by decide : 4 ≤ 440) (away j hj)) _ _
   intro current written
@@ -94,7 +101,8 @@ theorem install (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
   rv_block current
   simp only [rsp]
   iterate 2 refine ⟨Spend.rvSlot frame top (by decide) (by decide) (by decide), ?_⟩
-  rw [reload (off := 264) written stack (by decide), reload (off := 256) written stack (by decide)]
+  rw [readSpill (off := 264) written stack (by decide),
+    readSpill (off := 256) written stack (by decide)]
   have hash : readLE m (sp + 264) 8 = args 17 := saved.hashCache
   have sig : readLE m (sp + 256) 8 = args 16 := saved.sigCache
   rw [hash, sig]
@@ -102,12 +110,12 @@ theorem install (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
   simp only [dst, store64]
   iterate 2
     refine ⟨Spend.rvSlot write aligned (by decide) (by decide) (by decide), ?_⟩
-    vmStore mapped safe
+    rv_engine_store mapped safe
     simp (config := { failIfUnchanged := false }) only [dst, store64, rsp]
   rename_i image full
   refine ⟨Spend.rvSlot frame top (by decide) (by decide) (by decide), ?_⟩
   have amount : readLE m (sp + 272) 8 = args 8 := saved.amount
-  rw [reload (off := 272) full stack (by decide), amount]
+  rw [readSpill (off := 272) full stack (by decide), amount]
   refine ⟨Spend.rvSlot write aligned (by decide) (by decide) (by decide), ?_⟩
   exact ⟨_, .refl, rfl, dst, rfl, rsp, rfl, by simp [fields]⟩
 

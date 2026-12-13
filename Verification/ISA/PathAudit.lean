@@ -50,6 +50,8 @@ import BtcLean.Impl.ISA.RV64.EngineClear
 import BtcLean.Impl.ISA.RV64.EngineFields
 import BtcLean.Impl.ISA.RV64.EnginePair
 import BtcLean.Impl.ISA.RV64.EngineSetup
+import BtcLean.Impl.ISA.RV64.EngineHeaders
+import BtcLean.Impl.ISA.RV64.EngineLoop
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -326,6 +328,8 @@ run_cmd do
     ``ISA.RV64.NewEngine.install,
     ``ISA.RV64.NewEngine.requestPair,
     ``ISA.RV64.NewEngine.requestScripts,
+    ``ISA.RV64.NewEngine.installHeaders,
+    ``ISA.RV64.NewEngine.AtPair.toLoop, ``ISA.RV64.NewEngine.enterLoop,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
@@ -841,6 +845,11 @@ run_cmd do
       for part in [``ISA.RV64.Eval.initialized, ``ISA.RV64.Eval.cursors,
           ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.cleanup,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.enterLoop then
+      for part in [``ISA.RV64.NewEngine.requestScripts, ``ISA.RV64.NewEngine.AtPair.toLoop,
+          ``ISA.RV64.NewEngine.installHeaders, ``ISA.RV64.NewEngine.writtenHeaders,
+          ``ISA.RV64.NewEngine.Initialized.afterCall, ``ISA.RV64.NewEngine.Initialized.afterHeaders] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.requestScripts then
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,
