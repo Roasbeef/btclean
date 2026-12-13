@@ -360,6 +360,14 @@ allocator, prove live descriptor initialization or audit all machine
 permissions. The enabled write barrier has separate call sites. Neither
 of these two contracts supplies a Script result.
 
+The same modules prove `returns_next` for a represented tokenizer with
+no prior error, covering exhausted scripts, rejected pushes and successful
+tokens. [Outcome.result](../../BtcLean/Impl/ISA/Outcome.lean) equates the
+return word with the presence of a token in the Lean read of the suffix.
+`Outcome.report` converts this result to the scanner's interface. The
+scanner's `run_of_next` admits the same external relation as the tokenizer
+and still requires a proof that each call preserves its loop invariant.
+
 For a separate source comparison, build the existing 535-case scanner
 driver against the pinned fork's local txscript replacement. Use the
 root module so the driver gets the same replacements as the Linux builds.

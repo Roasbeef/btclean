@@ -201,6 +201,11 @@ Checked claims:
   false. `Footprint.Preserves.byte` preserves the underlying script bytes
   when `Span protect` covers them and `Footprint.Away` separates them from
   the spill, locals and receiver.
+* Both `returns_next` theorems combine exhaustion, failure and success.
+  [Outcome.result](Outcome.lean) gives one for a successful read of
+  the suffix and zero otherwise. `Outcome.report` supplies the scanner's
+  low byte and opcode and lets it resume at the new cursor, given its
+  memory invariant. A prior error uses `returns_false_of_stopped`.
 
 Why it matters: The same prefix serves all 256 opcodes. The machine checks
 distinguish a truncated length field from a short payload. The runtime can
@@ -227,6 +232,9 @@ Checked claims:
   `loop_of_next` from a contract on the linked callee. Each call must
   return to the correct address, preserve the caller's saved words and
   tables and report the result of reading exactly one token.
+  `loop_with_calls` and `run_of_next` allow the callee to invoke helpers
+  under the same external relation throughout the run. Closing that
+  relation recovers the original instruction-only scanner theorems.
 * [RV64](RV64/ScanEntry.lean) and [x86-64](X86/ScanEntry.lean) each prove
   `fresh`, `framed`, `saved_caller` and `initial_input`. Starting with
   the original slice and live tables in disjoint memory and the barrier

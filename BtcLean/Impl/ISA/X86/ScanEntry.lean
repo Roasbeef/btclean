@@ -108,8 +108,8 @@ theorem initial_input (r : Nat → Word) (m : Memory)
 
 private theorem resume {pc fs : Word} {r : Nat → Word} {m : Memory} {post : State → Prop}
     {flags : Flags} (valid : Mapped btcdAMD64ScanBase btcdAMD64Scan m)
-    (run : Mapped btcdAMD64ScanBase btcdAMD64Scan m → Finishes ⟨pc, r, flags, m, fs⟩ post) :
-    Finishes ⟨pc, r, flags, m, fs⟩ post := run valid
+    (run : Mapped btcdAMD64ScanBase btcdAMD64Scan m → Arrives ⟨pc, r, flags, m, fs⟩ post) :
+    Arrives ⟨pc, r, flags, m, fs⟩ post := run valid
 
 local macro "initialize " safe:ident : tactic =>
   `(tactic|
@@ -132,19 +132,20 @@ local macro "clearPair " safe:ident low:ident high:ident : tactic =>
      intro current
      x86_block current 87))
 
-/-- With room for the stack frame and the Go ABI zero vector, the scanner
-computes the Lean OP_SUCCESS result if the initialized bytes are represented
-and the linked Next contract holds. -/
-theorem returns_of_next (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word)
+/-- From entry through initialization and the loop, the scanner returns
+the Lean verdict using only the external calls admitted for Next. -/
+theorem run_of_next {call : State → State → Prop}
+    (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word)
     (bytes : List UInt8) (ready : List UInt8 → Memory → Prop) (keep : Memory → Prop)
     (mapped : Mapped btcdAMD64ScanBase btcdAMD64Scan m)
     (stack : (readLE m (r 14 + 16) 8).toNat < (r 4).toNat)
     (low : r 46 = 0) (high : r 47 = 0)
     (safe : DisjointRead (frame (r 4)) 120 btcdAMD64ScanBase btcdAMD64Scan.size)
     (init : ready bytes (initMemory r m))
-    (next : NextReturns (frame (r 4)) (readLE m (r 4) 8) (r 5) (r 14) fs ready keep) :
-    Finishes ⟨btcdAMD64ScanBase, r, f, m, fs⟩
+    (next : NextWith (Run call) (frame (r 4)) (readLE m (r 4) 8) (r 5) (r 14) fs ready keep) :
+    Run call ⟨btcdAMD64ScanBase, r, f, m, fs⟩
       (Returned (frame (r 4)) (readLE m (r 4) 8) (r 5) (r 14) fs keep (found bytes)) := by
+  apply via
   x86_block mapped
   simp only [zeroAdd]
   have ne : r 4 ≠ readLE m (r 14 + 16) 8 := by
@@ -168,7 +169,8 @@ theorem returns_of_next (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word)
   iterate 4
     simp only [zeroAdd]
     initialize safe
-  apply loop_of_next _ _ _ _ _ ready keep next bytes _ _ _ _ _ _ _ _ _ _
+  refine ⟨_, .refl, ?_⟩
+  apply loop_with_calls _ _ _ _ _ ready keep next bytes _ _ _ _ _ _ _ _ _ _
   · assumption
   · rfl
   · rfl
@@ -176,5 +178,21 @@ theorem returns_of_next (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word)
   · exact low
   · exact high
   · exact init
+
+/-- With room for the stack frame and the Go ABI zero vector, the scanner
+computes the Lean OP_SUCCESS result if the initialized bytes are represented
+and the linked Next contract holds. -/
+theorem returns_of_next (r : Nat → Word) (f : Flags) (m : Memory) (fs : Word)
+    (bytes : List UInt8) (ready : List UInt8 → Memory → Prop) (keep : Memory → Prop)
+    (mapped : Mapped btcdAMD64ScanBase btcdAMD64Scan m)
+    (stack : (readLE m (r 14 + 16) 8).toNat < (r 4).toNat)
+    (low : r 46 = 0) (high : r 47 = 0)
+    (safe : DisjointRead (frame (r 4)) 120 btcdAMD64ScanBase btcdAMD64Scan.size)
+    (init : ready bytes (initMemory r m))
+    (next : NextReturns (frame (r 4)) (readLE m (r 4) 8) (r 5) (r 14) fs ready keep) :
+    Finishes ⟨btcdAMD64ScanBase, r, f, m, fs⟩
+      (Returned (frame (r 4)) (readLE m (r 4) 8) (r 5) (r 14) fs keep (found bytes)) := by
+  apply run_closed.mp
+  exact run_of_next r f m fs bytes ready keep mapped stack low high safe init next.run
 
 end BtcLean.Impl.ISA.X86.Scan

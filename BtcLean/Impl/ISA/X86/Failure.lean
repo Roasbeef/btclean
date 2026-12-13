@@ -1,14 +1,17 @@
 import BtcLean.Impl.ISA.X86.ErrorRuntime
-import BtcLean.Impl.ISA.Rejected
+import BtcLean.Impl.ISA.Outcome
+import BtcLean.Impl.ISA.X86.Success
 
 /-!
-  # A failed x86-64 token read from entry to return
+  # A x86-64 token read from entry to return
 
   The two allocations use explicit runtime contracts. The error reason,
   helper arguments, receiver changes and false return all come from
   the linked instruction trace.
 
   Checked claims:
+  * The combined theorem returns the token reader’s result, including
+    exhaustion and malformed pushes, under the same entry conditions.
   * Every represented live cursor where Token.read fails returns false
     with a boxed error, incremented ordinal, unchanged cursor, opcode
     pointer and slice header, and restored caller state, given a disabled
@@ -252,5 +255,65 @@ theorem returns_of_failed_read (r : Nat → Word) (f : Flags) (m : Memory) (fs d
   · have bump : Attempted (r 0) m (advanced r m) :=
       attempted _ _ _ _ _ link.1 (advanced_ordinal r m)
     exact bump.reject old layout.receiver value memory installed
+
+/-- On a represented tokenizer with a clear error field, Next returns
+the result of the independent token reader. Exhaustion leaves the
+receiver intact and malformed pushes install an error. The barrier
+must remain disabled and the stack check must succeed. -/
+theorem returns_next (r : Nat → Word) (f : Flags) (m : Memory) (fs data : Word)
+    (bytes : List UInt8) (pos cap : Nat) (bound : bytes.length < 2 ^ 31)
+    (fits : bytes.length ≤ cap) (limit : cap < 2 ^ 63)
+    (stack : (readLE m (r 14 + 16) 8).toNat < (r 4).toNat)
+    (low : r 46 = 0) (high : r 47 = 0)
+    (input : Input m (r 0) data btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase
+      btcdAMD64Barrier bytes pos cap)
+    (link : StackSlot (r 4 - 8) (r 0) data btcdAMD64Slot btcdAMD64OpcodesBase
+      btcdAMD64SuccessBase btcdAMD64Barrier bytes.length)
+    (spill : StackSlot (frame (r 4) + 120) (r 0) data btcdAMD64Slot btcdAMD64OpcodesBase
+      btcdAMD64SuccessBase btcdAMD64Barrier bytes.length)
+    (recordSlot : StackSlot (frame (r 4) + 72) (r 0) data btcdAMD64Slot btcdAMD64OpcodesBase
+      btcdAMD64SuccessBase btcdAMD64Barrier bytes.length)
+    (safe : OutsideTables (r 0) 88 data bytes.length
+      btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase)
+    {respond : State → Option State} {protect readable : Word → Prop}
+    (layout : ErrorLayout protect readable m (r 4) (r 0))
+    (runtime : ErrorRuntime respond protect readable ⟨btcdAMD64NextBase, r, f, m, fs⟩
+      (frame (r 4)) (r 4 - 8) (r 14) fs) :
+    Run (ErrorCall respond) ⟨btcdAMD64NextBase, r, f, m, fs⟩ (fun t =>
+      t.pc = readLE m (r 4) 8 ∧ t.regs 4 = r 4 + 8 ∧ t.regs 5 = r 5 ∧ t.regs 14 = r 14 ∧
+      t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
+      (writes (r 4) (r 0)).Preserves protect m t.mem ∧
+      Outcome protect readable m t.mem (r 0) data btcdAMD64Slot btcdAMD64OpcodesBase
+        btcdAMD64SuccessBase btcdAMD64Barrier btcdAMD64ErrorITabBase bytes pos cap (t.regs 0)) := by
+  have code := layout.code.2.2
+  by_cases lt : pos < bytes.length
+  · cases parsed : Script.Token.read bytes[pos] (bytes.drop (pos + 1)) with
+    | none =>
+      apply WithCalls.map (returns_of_failed_read r f m fs data bytes pos cap lt bound fits
+        limit stack low high input link spill recordSlot safe layout runtime parsed)
+      rintro t ⟨pc, sp, bp, g, seg, l, h, no, keep, _, _, _, _, _, _, _, _, bad⟩
+      refine ⟨pc, sp, bp, g, seg, l, h, keep, ?_⟩
+      rw [Outcome, read_at lt, parsed, ite_eq_left lt]
+      exact ⟨no, _, bad⟩
+    | some pair =>
+      obtain ⟨token, rest⟩ := pair
+      apply WithCalls.map (run_of_finishes (returns_of_read r f m fs data bytes pos cap lt
+        bound fits limit layout.code.1 stack layout.ret input link spill safe layout.flag.2.2
+        (atBP code.1) code.2.2 code.2.1 recordSlot (atRecord code.1) low high parsed))
+      rintro t ⟨pc, sp, bp, g, seg, l, h, yes, keep, pub⟩
+      refine ⟨pc, sp, bp, g, seg, l, h, ?_, ?_⟩
+      · exact fun a n _ away =>
+          keep a n away.2.2 (atBP away.1) away.2.1 (atRecord away.1)
+      · rw [Outcome, read_at lt, parsed]
+        exact ⟨yes, pub⟩
+  · have done := Nat.le_of_not_gt lt
+    apply WithCalls.map (run_of_finishes (returns_false_of_stopped r f m fs layout.code.1
+      stack (atBP code.1) link.1 (stopped_at_end input.view bound done)))
+    rintro t ⟨pc, sp, bp, g, seg, l, h, no, mem⟩
+    refine ⟨pc, sp, bp, g, seg, l, h, ?_, ?_⟩
+    · rw [mem]
+      exact fun _ _ _ away => (atBP away.1).read_store _ _
+    · rw [Outcome, List.drop_eq_nil_of_le done, ISA.Scan.read, ite_eq_right lt, mem]
+      exact ⟨no, SameReceiver.write (fun _ _ _ => rfl) link.1⟩
 
 end BtcLean.Impl.ISA.X86.Next

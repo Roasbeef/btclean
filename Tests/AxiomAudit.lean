@@ -660,6 +660,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Scan.loop_of_next
 #assert_axioms BtcLean.Impl.ISA.RV64.Scan.returns_of_next
 #assert_axioms BtcLean.Impl.ISA.X86.Scan.returns_of_next
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.loop_with_calls
+#assert_axioms BtcLean.Impl.ISA.X86.Scan.loop_with_calls
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.run_of_next
+#assert_axioms BtcLean.Impl.ISA.X86.Scan.run_of_next
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_of_lookup
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_false_of_stopped
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.advanced_ordinal
@@ -761,6 +765,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Next.box_of_concat
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_of_failed_read
 #assert_axioms BtcLean.Impl.ISA.X86.Next.returns_of_failed_read
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.stopped_at_end
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.read_at
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.Outcome.result
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.Outcome.report
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_next
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_next
 #assert_axioms BtcLean.Impl.ISA.Scan.Framed.write
 #assert_axioms BtcLean.Impl.ISA.Scan.Framed.byte
 #assert_axioms BtcLean.Impl.ISA.Scan.Framed.mapped

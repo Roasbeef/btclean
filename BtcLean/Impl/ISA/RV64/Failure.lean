@@ -1,14 +1,17 @@
 import BtcLean.Impl.ISA.RV64.ErrorRuntime
-import BtcLean.Impl.ISA.Rejected
+import BtcLean.Impl.ISA.Outcome
+import BtcLean.Impl.ISA.RV64.Success
 
 /-!
-  # A failed RV64 token read from entry to return
+  # A RV64 token read from entry to return
 
   The two allocations use explicit runtime contracts. The error reason,
   helper arguments, receiver changes and false return all come from
   the linked instruction trace.
 
   Checked claims:
+  * The combined theorem returns the token reader’s result, including
+    exhaustion and malformed pushes, under the same entry conditions.
   * Every represented live cursor where Token.read fails returns false
     with a boxed error, incremented ordinal, unchanged cursor, opcode
     pointer and slice header, and restored caller state, given a disabled
@@ -164,5 +167,63 @@ theorem returns_of_failed_read (r : Nat → Word) (m : Memory) (data : Word)
   · have bump : Attempted (r 10) m (advanced r m) :=
       attempted _ _ _ _ _ link.1 (advanced_ordinal r m)
     exact bump.reject old layout.receiver value memory installed
+
+/-- On a represented tokenizer with a clear error field, Next returns
+the result of the independent token reader. Exhaustion leaves the
+receiver intact and malformed pushes install an error. The barrier
+must remain disabled and the stack check must succeed. -/
+theorem returns_next (r : Nat → Word) (m : Memory) (data : Word)
+    (bytes : List UInt8) (pos cap : Nat) (bound : bytes.length < 2 ^ 31)
+    (fits : bytes.length ≤ cap) (limit : cap < 2 ^ 63)
+    (stack : (readLE m (r 27 + 16) 8).toNat < (r 2).toNat)
+    (aligned : r 1 &&& ~~~1 = r 1)
+    (input : Input m (r 10) data btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
+      btcdRV64Barrier bytes pos cap)
+    (link : StackSlot (frame (r 2)) (r 10) data btcdRV64Slot btcdRV64OpcodesBase
+      btcdRV64SuccessBase btcdRV64Barrier bytes.length)
+    (spill : StackSlot (frame (r 2) + 112) (r 10) data btcdRV64Slot btcdRV64OpcodesBase
+      btcdRV64SuccessBase btcdRV64Barrier bytes.length)
+    (safe : OutsideTables (r 10) 88 data bytes.length
+      btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)
+    {respond : State → Option State} {protect readable : Word → Prop}
+    (layout : ErrorLayout protect readable m (r 2) (r 10))
+    (runtime : ErrorRuntime respond protect readable
+      ⟨btcdRV64NextBase, r, m⟩ (frame (r 2)) (r 27)) :
+    Run (ErrorCall respond) ⟨btcdRV64NextBase, r, m⟩ (fun t =>
+      t.pc = r 1 ∧ t.regs 1 = r 1 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧
+      (writes (r 2) (r 10)).Preserves protect m t.mem ∧
+      Outcome protect readable m t.mem (r 10) data btcdRV64Slot btcdRV64OpcodesBase
+        btcdRV64SuccessBase btcdRV64Barrier btcdRV64ErrorITabBase bytes pos cap (t.regs 10)) := by
+  have code := layout.code.2.2
+  have slot {a : Word} {n : Nat} (safe : DisjointRead (frame (r 2)) 104 a n) :
+      Apart (frame (r 2)) a n := fun i hi => le_trans (by decide : 8 ≤ 104) (safe i hi)
+  by_cases lt : pos < bytes.length
+  · cases parsed : Script.Token.read bytes[pos] (bytes.drop (pos + 1)) with
+    | none =>
+      apply WithCalls.map (returns_of_failed_read r m data bytes pos cap lt bound fits limit
+        stack aligned input link spill safe layout runtime parsed)
+      rintro t ⟨pc, ra, sp, g, no, keep, _, _, _, _, _, _, bad⟩
+      refine ⟨pc, ra, sp, g, keep, ?_⟩
+      rw [Outcome, read_at lt, parsed, ite_eq_left lt]
+      exact ⟨no, _, bad⟩
+    | some pair =>
+      obtain ⟨token, rest⟩ := pair
+      apply WithCalls.map (run_of_finishes (returns_of_read r m data bytes pos cap lt bound
+        fits limit layout.code.1 stack aligned input link spill safe layout.flag.2.2
+        (slot code.1) code.2.2 code.2.1 parsed))
+      rintro t ⟨pc, ra, sp, g, yes, keep, pub⟩
+      refine ⟨pc, ra, sp, g, ?_, ?_⟩
+      · exact fun a n _ away => keep a n away.2.2 (slot away.1) away.2.1
+      · rw [Outcome, read_at lt, parsed]
+        exact ⟨yes, pub⟩
+  · have done := Nat.le_of_not_gt lt
+    apply WithCalls.map (run_of_finishes (returns_false_of_stopped r m layout.code.1 stack
+      (slot code.1) link.1 aligned (stopped_at_end input.view bound done)))
+    rintro t ⟨pc, ra, sp, g, no, mem⟩
+    refine ⟨pc, ra, sp, g, ?_, ?_⟩
+    · rw [mem]
+      exact fun _ _ _ away => (slot away.1).read_store _ _
+    · rw [Outcome, List.drop_eq_nil_of_le done, ISA.Scan.read, ite_eq_right lt, mem]
+      exact ⟨no, SameReceiver.write (fun _ _ _ => rfl) link.1⟩
 
 end BtcLean.Impl.ISA.RV64.Next

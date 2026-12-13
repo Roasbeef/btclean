@@ -94,8 +94,8 @@ theorem initial_input (sp : Word) (r : Nat → Word) (m : Memory)
 
 private theorem resume {pc : Word} {r : Nat → Word} {m : Memory} {post : State → Prop}
     (valid : Text.Mapped btcdRV64ScanBase btcdRV64Scan m)
-    (run : Text.Mapped btcdRV64ScanBase btcdRV64Scan m → Finishes ⟨pc, r, m⟩ post) :
-    Finishes ⟨pc, r, m⟩ post := run valid
+    (run : Text.Mapped btcdRV64ScanBase btcdRV64Scan m → Arrives ⟨pc, r, m⟩ post) :
+    Arrives ⟨pc, r, m⟩ post := run valid
 
 local macro "initialize " safe:ident : tactic =>
   `(tactic|
@@ -106,22 +106,56 @@ local macro "initialize " safe:ident : tactic =>
      intro current
      rv_block current 106))
 
-private theorem enterLoop (ra : Word) (r : Nat → Word) (m : Memory) (bytes : List UInt8)
+private theorem enterLoop {call : State → State → Prop} (ra : Word)
+    (r : Nat → Word) (m : Memory) (bytes : List UInt8)
     (ready : List UInt8 → Memory → Prop) (keep : Memory → Prop)
     (mapped : Text.Mapped btcdRV64ScanBase btcdRV64Scan m)
     (arg : r 5 = r 2 + 16)
     (safe : DisjointRead (r 2) 120 btcdRV64ScanBase btcdRV64Scan.size)
     (aligned : ra &&& ~~~1 = ra)
     (init : ready bytes (setSlice (r 2) r m))
-    (next : NextReturns (r 2) ra (r 27) ready keep) :
-    Finishes ⟨btcdRV64ScanBase + 88, r, m⟩ (Returned (r 2) ra (r 27) keep (found bytes)) := by
+    (next : NextWith (Run call) (r 2) ra (r 27) ready keep) :
+    Run call ⟨btcdRV64ScanBase + 88, r, m⟩ (Returned (r 2) ra (r 27) keep (found bytes)) := by
+  apply via
   rv_block mapped
   iterate 4 initialize safe
-  apply loop_of_next _ _ _ ready keep aligned next bytes
+  refine ⟨_, .refl, ?_⟩
+  apply loop_with_calls _ _ _ ready keep aligned next bytes
   · assumption
   · rfl
   · exact arg
   · rfl
+  · exact init
+
+/-- From entry through initialization and the loop, the scanner returns
+the Lean verdict using only the external calls admitted for Next. -/
+theorem run_of_next {call : State → State → Prop}
+    (r : Nat → Word) (m : Memory) (bytes : List UInt8)
+    (ready : List UInt8 → Memory → Prop) (keep : Memory → Prop)
+    (mapped : Text.Mapped btcdRV64ScanBase btcdRV64Scan m)
+    (stack : (readLE m (r 27 + 16) 8).toNat < (r 2).toNat)
+    (safe : DisjointRead (r 2 + (-104)) 120 btcdRV64ScanBase btcdRV64Scan.size)
+    (aligned : r 1 &&& ~~~1 = r 1)
+    (init : ready bytes (initMemory (r 2 + (-104)) r m))
+    (next : NextWith (Run call) (r 2 + (-104)) (r 1) (r 27) ready keep) :
+    Run call ⟨btcdRV64ScanBase, r, m⟩
+      (Returned (r 2 + (-104)) (r 1) (r 27) keep (found bytes)) := by
+  apply via
+  rv_block mapped
+  rw [ite_eq_left (decide_eq_true stack)]
+  rv_block mapped
+  have prior : Text.Mapped btcdRV64ScanBase btcdRV64Scan (store64 m (r 2 + (-104)) (r 1)) :=
+    mapped.afterStore 8 _ (fun i hi => le_trans (by decide : 8 ≤ 120) (safe i hi))
+  rv_block prior
+  rw [store64_twice]
+  generalize r 2 + (-104) = sp at safe init next prior ⊢
+  rv_block prior
+  iterate 11 initialize safe
+  refine ⟨_, .refl, ?_⟩
+  apply enterLoop (r 1) _ _ bytes ready keep _ rfl safe aligned _ next
+  · apply mapped_store safe
+    · decide
+    · assumption
   · exact init
 
 /-- From entry with sufficient stack, the scanner returns the OP_SUCCESS
@@ -137,20 +171,7 @@ theorem returns_of_next (r : Nat → Word) (m : Memory) (bytes : List UInt8)
     (next : NextReturns (r 2 + (-104)) (r 1) (r 27) ready keep) :
     Finishes ⟨btcdRV64ScanBase, r, m⟩
       (Returned (r 2 + (-104)) (r 1) (r 27) keep (found bytes)) := by
-  rv_block mapped
-  rw [ite_eq_left (decide_eq_true stack)]
-  rv_block mapped
-  have prior : Text.Mapped btcdRV64ScanBase btcdRV64Scan (store64 m (r 2 + (-104)) (r 1)) :=
-    mapped.afterStore 8 _ (fun i hi => le_trans (by decide : 8 ≤ 120) (safe i hi))
-  rv_block prior
-  rw [store64_twice]
-  generalize r 2 + (-104) = sp at safe init next prior ⊢
-  rv_block prior
-  iterate 11 initialize safe
-  apply enterLoop (r 1) _ _ bytes ready keep _ rfl safe aligned _ next
-  · apply mapped_store safe
-    · decide
-    · assumption
-  · exact init
+  apply run_closed.mp
+  exact run_of_next r m bytes ready keep mapped stack safe aligned init next.run
 
 end BtcLean.Impl.ISA.RV64.Scan

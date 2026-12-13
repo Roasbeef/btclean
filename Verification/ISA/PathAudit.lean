@@ -41,11 +41,13 @@ run_cmd do
     ``ISA.RV64.Tokenizer.returns_one_of_barrier_room, ``ISA.RV64.Scan.returns_of_next,
     ``ISA.RV64.Next.returns_false_of_stopped, ``ISA.RV64.Next.returns_one_of_barrier_disabled,
     ``ISA.RV64.Next.returns_direct, ``ISA.RV64.Next.returns_prefixed, ``ISA.RV64.Next.returns_of_read,
-    ``ISA.RV64.Next.returns_error, ``ISA.RV64.Next.returns_of_failed_read]
+    ``ISA.RV64.Next.returns_error, ``ISA.RV64.Next.returns_of_failed_read,
+    ``ISA.RV64.Next.returns_next, ``ISA.RV64.Scan.run_of_next]
   let x86 := [``ISA.X86.Scan.returns_of_next, ``ISA.X86.Next.returns_false_of_stopped,
     ``ISA.X86.Next.returns_one_of_barrier_disabled, ``ISA.X86.Next.returns_direct,
     ``ISA.X86.Next.returns_prefixed, ``ISA.X86.Next.returns_of_read,
-    ``ISA.X86.Next.returns_error, ``ISA.X86.Next.returns_of_failed_read]
+    ``ISA.X86.Next.returns_error, ``ISA.X86.Next.returns_of_failed_read,
+    ``ISA.X86.Next.returns_next, ``ISA.X86.Scan.run_of_next]
   let rvCalls := [``ISA.RV64.Next.concat_of_failed_read, ``ISA.RV64.Next.enter_box]
   let x86Calls := [``ISA.X86.Next.concat_of_failed_read, ``ISA.X86.Next.enter_box]
   for n in rv ++ x86 ++ rvCalls ++ x86Calls do
@@ -60,6 +62,14 @@ run_cmd do
       else ``ISA.X86.arrives_block
     unless used.contains rule do
       throwError "{n} does not use the checked block rule"
+    if n == ``ISA.RV64.Next.returns_next then
+      for branch in [``ISA.RV64.Next.returns_false_of_stopped, ``ISA.RV64.Next.returns_of_read,
+                      ``ISA.RV64.Next.returns_of_failed_read] do
+        unless used.contains branch do throwError "{n} does not cover {branch}"
+    if n == ``ISA.X86.Next.returns_next then
+      for branch in [``ISA.X86.Next.returns_false_of_stopped, ``ISA.X86.Next.returns_of_read,
+                      ``ISA.X86.Next.returns_of_failed_read] do
+        unless used.contains branch do throwError "{n} does not cover {branch}"
     if n == ``ISA.RV64.Next.returns_of_failed_read then
       unless used.contains ``ISA.RV64.arrives_block do
         throwError "{n} does not reach the runtime through checked blocks"

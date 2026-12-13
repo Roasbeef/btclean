@@ -208,6 +208,7 @@ import BtcLean.Impl.ISA.RuntimeData
 import BtcLean.Impl.ISA.PackedError
 import BtcLean.Impl.ISA.Footprint
 import BtcLean.Impl.ISA.Rejected
+import BtcLean.Impl.ISA.Outcome
 import BtcLean.Impl.ISA.RV64.ErrorRuntime
 import BtcLean.Impl.ISA.X86.ErrorRuntime
 import BtcLean.Impl.ISA.RV64.Failure
