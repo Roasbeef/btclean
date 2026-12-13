@@ -531,6 +531,23 @@ at the second interpreter entry. This path includes four resolved
 zero fills and makes no assumption about the locking script length.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyEmpty`.
 
+[Locking.program](../../BtcLean/Impl/ISA/RV64/VerifyLocking.lean)
+shows that the second interpreter receives the original coin's bytes
+and prevector in either layout. The verifier, interpreter and optional
+error slot are separate from these inputs. The code map still contains
+the original reader and the initialized guard values are unchanged.
+
+[Suffix.continuation](../../BtcLean/Impl/ISA/RV64/VerifySuffix.lean)
+uses that representation, the witness vector cursors and the saved
+registers to establish the checks after a one-byte locking script.
+The selected witness address is determined by the original argument.
+Witness enforcement requires P2SH. This path requires SIGPUSHONLY
+and CLEANSTACK to be off. Other policy bits are unrestricted here.
+The [frame calculation](../../BtcLean/Impl/ISA/RV64/VerifyTemplateEntry.lean)
+shows the last 96 bytes of the interpreter frame and the first 24
+bytes of the verifier frame cover the template checks. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifySuffix`.
+
 [Verify.fromPositivePk](../../BtcLean/Impl/ISA/RV64/VerifyFromPk.lean)
 starts at the second EvalScript entry, with the verifier's return link
 at offset 328. The selected coin has a one-byte OP_1 through OP_16
@@ -552,8 +569,8 @@ protect a smaller set that includes the verifier frame, guard, code
 and optional status. They can reuse the retired interpreter and
 template slots. Neither contract supplies the verdict.
 
-It remains to carry the locking script representation, live ranges
-and helper contracts from verifier entry across this prefix. Replay
+It remains to carry the numeric helper inputs across the prefix and
+compose both segments with the runtime contracts. Replay
 with `lake build BtcLean.Impl.ISA.RV64.VerifyFromPk` and
 `lake env lean Verification/ISA/PathAudit.lean`.
 

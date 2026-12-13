@@ -175,6 +175,9 @@ import BtcLean.Impl.ISA.RV64.VerifyPositiveFrame
 import BtcLean.Impl.ISA.RV64.VerifyPositiveData
 import BtcLean.Impl.ISA.RV64.VerifyContinuation
 import BtcLean.Impl.ISA.RV64.VerifyFromPk
+import BtcLean.Impl.ISA.RV64.VerifyLocking
+import BtcLean.Impl.ISA.RV64.VerifyTemplateEntry
+import BtcLean.Impl.ISA.RV64.VerifySuffix
 import BtcLean.Impl.ISA.RV64.EvalEntry
 import BtcLean.Impl.ISA.RV64.EvalGuards
 import BtcLean.Impl.ISA.RV64.EvalCursor

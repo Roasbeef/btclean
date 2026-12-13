@@ -382,6 +382,10 @@ Checked claims:
   entry with an empty unlocking script. It checks the first evaluation
   and reaches the second call with the selected witness, P2SH bit,
   two empty stack headers and all caller saves in place.
+  [Locking.program](RV64/VerifyLocking.lean) preserves the coin's
+  script and reader. [Suffix.continuation](RV64/VerifySuffix.lean)
+  derives the template and cleanup inputs from the original maps,
+  flags, witness representation and saved registers.
 * [Verify.fromPositivePk](RV64/VerifyFromPk.lean) starts at the
   second RV64 EvalScript entry. For OP_1 through OP_16 and an empty
   unlocking script, the caller gets the selected input's `scriptCheck`
