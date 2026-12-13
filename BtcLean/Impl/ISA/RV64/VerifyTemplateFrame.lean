@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.VerifyTemplates
+import BtcLean.Impl.ISA.RV64.VerifyNonmatching
 
 /-!
   # Shared stack frame for the two RV64 template checks
@@ -10,7 +11,7 @@ import BtcLean.Impl.ISA.RV64.VerifyTemplates
 
   Checked claims:
   * All three areas fit in one 120-byte region.
-  * The linked code, guard and script size survive each call.
+  * The linked code, guard and template input survive each call.
   * The witness vector cursors outside this region remain valid.
 -/
 
@@ -30,10 +31,11 @@ def TemplateText (p : Permissions) (m : Memory) (low addr : Word)
     (image : Array (BitVec 8)) : Prop :=
   Text.Mapped addr image m ∧ TextAccess p addr image.size ∧ DisjointRead low 120 addr image.size
 
-/-- The verifier and the two short template checks share an aligned
+/-- The verifier and the two template checks share an aligned
 local stack, the script object and one stack protector location. -/
 structure TemplateEnv (p : Permissions) (m : Memory) (base sp low guard witness : Word)
-    (r : Nat → Word) (enabled empty : Bool) : Prop where
+    (r : Nat → Word) (enabled empty : Bool)
+    (keep : Word → Nat → Prop := fun _ _ => True) : Prop where
   /-- The verifier prefix includes both calls and their continuations. -/
   code : TemplateText p m low base verdictCode
   /-- The P2SH call target has the expected linked bytes. -/
@@ -53,9 +55,9 @@ structure TemplateEnv (p : Permissions) (m : Memory) (base sp low guard witness 
     DisjointRead low 120 (base + 0x6b6b06) 8 ∧ readLE m (base + 0x6b6b06) 8 = guard
   /-- The stack protector word stays outside the spill area. -/
   key : DataAccess p.readable guard 8 ∧ DisjointRead low 120 guard 8
-  /-- The locking script is too short to match either template. -/
+  /-- The locking script fails both independent template tests. -/
   length : DataAccess p.readable (r 11 + 28) 4 ∧ DisjointRead low 120 (r 11 + 28) 4 ∧
-    ShortSize (readLE m (r 11 + 28) 4)
+    Nonmatching p m (r 11) (Slots low sp keep)
   /-- Only an active witness check can require the vector cursors. -/
   vector : enabled → DisjointRead low 120 witness 16 ∧ WitnessView p m witness empty
 
@@ -73,14 +75,15 @@ theorem TemplateEnv.after (env : TemplateEnv p m base sp low guard witness r ena
     env.top, env.aligned, env.frame, env.localStack,
     ⟨env.cell.1, env.cell.2.1, (change _ _ env.cell.2.1).trans env.cell.2.2⟩,
     env.key, ⟨env.length.1, env.length.2.1, ?_⟩, ?_⟩
-  · rw [change _ _ env.length.2.1]
-    exact env.length.2.2
+  · exact env.length.2.2.after (change _ _ env.length.2.1) (fun _ _ h => h)
+      (fun _ _ h i k fit => change _ _ (h.1.field i k fit))
   · intro on
     obtain ⟨away, view⟩ := env.vector on
     exact ⟨away, view.after change away⟩
 
 /-- The caller's temporary slots are aligned for the checked loads. -/
-theorem TemplateEnv.align (env : TemplateEnv p m base sp low guard witness r enabled empty) :
+theorem TemplateEnv.align {keep : Word → Nat → Prop}
+    (env : TemplateEnv p m base sp low guard witness r enabled empty keep) :
     sp.toNat % 8 = 0 := by
   have := env.aligned
   rw [env.top, BitVec.toNat_add]

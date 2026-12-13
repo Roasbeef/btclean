@@ -50,6 +50,36 @@ def Returned (r : Nat → Word) (remaining : Word → Prop) (m : Memory) (sp low
     (r 15 ≠ 0 → (readLE out.mem (r 15) 4).truncate 32 = code.truncate 32) ∧
     ∀ a k, Protected remaining sp low (r 15) a k → readLE out.mem a k = readLE m a k
 
+/-- The verifier suffix and the memory preserved up to the second
+call give the original caller a framed result for the selected verdict. -/
+theorem FromPk.returned {s : State} {ok : Bool}
+    (runPk : FromPk p live remaining response (bias + coreRV64VerifyScriptBase)
+      (bias + coreRV64EvalScriptBase) sp low (templateLow sp) guard r n s ok)
+    (path : Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386]
+      ⟨bias + coreRV64VerifyScriptBase, r, m⟩ s)
+    (call : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 328 (r 11) 344 s)
+    (preserved : Preserved sp (r 15) m s.mem) (subset : ∀ a, remaining a → live a) :
+    ∃ s t u buf fresh,
+      Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386]
+        ⟨bias + coreRV64VerifyScriptBase, r, m⟩ s ∧
+      Both p live response (bias + coreRV64EvalScriptBase + 1318) low buf fresh s t ∧
+      Success p live s.regs s.mem low (child sp) n buf fresh t ∧
+      CheckedTrace p t u ∧
+      ThroughCleanup p remaining response (bias + coreRV64VerifyScriptBase) sp fresh buf 1 u
+        (Returned r remaining m sp low ok (finalCode ok)) := by
+  obtain ⟨t, u, buf, fresh, run, done, trace, _, start, mid, back, clean, dest, payload,
+      free, before, out, tail, ret, step, last, routed, pc, restored, value, status, kept⟩ :=
+    runPk
+  refine ⟨s, t, u, buf, fresh, path, run, done, trace, start, mid, back, clean, dest, payload,
+    free, before, out, tail, ret, step, pc, restored, value, status, ?_⟩
+  intro a k safe
+  have prior := positiveRead call done (a := a) (k := k) ⟨safe.1.mono subset, safe.2⟩
+  rw [kept.read safe.1, ← preserved _ _ safe.2.2, ← prior,
+    ← routed.2.2.1 _ _ safe.2.2.clear safe.2.2.templates]
+  by_cases absent : r 15 = 0
+  · rw [report, ite_eq_left absent]
+  rw [report, ite_eq_right absent, (safe.2.2.2.2 absent).read_store]
+
 /-- On an empty unlocking script and one positive small-integer opcode,
 the linked verifier returns the selected input's Script verdict. It
 reports success or an unexpected witness and restores its caller. -/
@@ -83,18 +113,7 @@ theorem returns_positive {flags : BtcLean.Script.Flags} {coins : List Coin} {tx 
   have helpers := num.positive env call intact
   have resume := suffix.continuation loaded frames env locking stack link ptr bit intact
   obtain ⟨alloc, release⟩ := heap s path call
-  obtain ⟨t, u, buf, fresh, run, done, trace, _, start, mid, back, clean, dest, payload,
-      free, before, out, tail, ret, step, last, routed, pc, restored, value, status, kept⟩ :=
-    fromPositivePk ordered selected spent sig pk pos bound opcode call prog helpers resume alloc
-      release
-  refine ⟨s, t, u, buf, fresh, path, run, done, trace, start, mid, back, clean, dest, payload,
-    free, before, out, tail, ret, step, pc, restored, value, status, ?_⟩
-  intro a k safe
-  have prior := positiveRead call done (a := a) (k := k) ⟨safe.1.mono suffix.subset, safe.2⟩
-  rw [kept.read safe.1, ← intact.1 _ _ safe.2.2, ← prior,
-    ← routed.2.2.1 _ _ safe.2.2.clear safe.2.2.templates]
-  by_cases absent : r 15 = 0
-  · rw [report, ite_eq_left absent]
-  rw [report, ite_eq_right absent, (safe.2.2.2.2 absent).read_store]
+  exact (fromPositivePk ordered selected spent sig pk pos bound opcode call prog helpers resume
+    alloc release).returned path call intact.1 suffix.subset
 
 end BtcLean.Impl.ISA.RV64.Verify

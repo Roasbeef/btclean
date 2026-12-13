@@ -1605,10 +1605,31 @@ if requested and returns false without requesting an allocation. The
 main stack may start at any depth up to 1000. Both branches restore the
 caller and check the guard. [Spend.Nops](../../BtcLean/Impl/ISA/Spend/Nops.lean)
 proves the matching stack and count error in the independent evaluator.
-The positive result here stops at the interpreter return. The count
-error also has a [verifier proof](#rv64-verifier-operation-limit).
+Both have [verifier proofs](#rv64-verifier-operation-limit) for an
+empty unlocking script.
 
 ### RV64 verifier operation limit
+
+[Verify.returns_positiveNops](../../BtcLean/Impl/ISA/RV64/VerifyNopSpend.lean)
+starts at the linked verifier with an empty scriptSig and a locking
+script of zero to 201 OP_NOPs followed by one OP_1 through OP_16.
+The [independent verifier](../../BtcLean/Impl/ISA/Spend/PositiveNops.lean)
+accepts unless witness enforcement is on and the witness is nonempty.
+Core returns the same Boolean and writes status zero or 42 if requested.
+The [single-constant proof](../../BtcLean/Impl/ISA/RV64/VerifyPositiveSpend.lean)
+supplies the same runtime, flag and caller conditions. The longer path
+also requires a readable OP_NOP dispatch slot and script bytes. Both
+the script object and data stay live outside the allocation frames.
+
+The [template input](../../BtcLean/Impl/ISA/RV64/VerifyNonmatching.lean)
+survives the allocations, temporary stores and helper frames. A single
+opcode still needs only its size. For the longer scripts, a leading
+OP_NOP rules out both templates. When the flags call for either
+[linked test](../../BtcLean/Impl/ISA/RV64/VerifyNonmatchingCalls.lean),
+its return follows from the represented bytes. The verifier releases
+both allocations, restores the saved registers and preserves the
+protected reads through its return.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyNopSpend`.
 
 [Verify.returns_overCount](../../BtcLean/Impl/ISA/RV64/VerifyCountSpend.lean)
 starts at the pinned VerifyScript entry. The selected input has an

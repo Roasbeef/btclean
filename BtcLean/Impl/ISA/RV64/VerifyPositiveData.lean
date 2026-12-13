@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.RV64.VerifyPositiveFrame
   # Live verifier inputs across the two RV64 allocations
 
   After the second interpreter returns, the verifier reloads the script
-  size and canary and may read the witness vector. The allocation
+  header and canary and may read the witness vector. The allocation
   responses must preserve each of those live ranges.
 
   Checked claims:
@@ -87,8 +87,10 @@ theorem TemplateText.positive {image : Array (BitVec 8)}
   ⟨run.mapped text.1 text.2.1 span, text.2⟩
 
 /-- The second interpreter return establishes the same guard pointer,
-short size, witness view and code mappings as at its entry. -/
-theorem TemplateEnv.positive (env : TemplateEnv p s.mem base sp tmp guard witness r enabled empty)
+template inputs, witness view and code mappings as at its entry. -/
+theorem TemplateEnv.positive
+    (env : TemplateEnv p s.mem base sp tmp guard witness r enabled empty
+      (Protected live sp low (r 15)))
     (call : EvalCall base sp guard r 328 (r 11) 344 s)
     (done : Success p live s.regs s.mem low (child sp) n buf fresh t)
     (run : Both p live response code low buf fresh s t)
@@ -98,8 +100,9 @@ theorem TemplateEnv.positive (env : TemplateEnv p s.mem base sp tmp guard witnes
     env.program.positive run keep.program, env.top, env.aligned, env.frame, env.localStack,
     ⟨env.cell.1, env.cell.2.1, (positiveRead call done keep.cell).trans env.cell.2.2⟩,
     env.key, ⟨env.length.1, env.length.2.1, ?_⟩, ?_⟩
-  · rw [positiveRead call done keep.length]
-    exact env.length.2.2
+  · exact env.length.2.2.after (positiveRead call done keep.length)
+      (fun _ _ h => ⟨h.1, h.2.1, trivial⟩)
+      (fun _ _ h i k fit => positiveRead call done (h.2.2.field i k fit))
   · intro on
     obtain ⟨away, view⟩ := env.vector on
     exact ⟨away, view.positive call done (keep.cursors on)⟩

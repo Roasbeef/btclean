@@ -58,7 +58,10 @@ input, and Lean rechecks it on each build.
    [x86-64](BtcLean/Impl/ISA/X86/VerifyZeroSpend.lean) reject OP_0
    with an empty unlocking script, SIGPUSHONLY and MINIMALDATA off,
    and the specified runtime responses.
-   [Core RV64](BtcLean/Impl/ISA/RV64/VerifyCountSpend.lean) also
+   [Core RV64](BtcLean/Impl/ISA/RV64/VerifyNopSpend.lean) also
+   handles up to 201 leading OP_NOPs before the positive constant,
+   including the unexpected witness rejection.
+   [The same verifier](BtcLean/Impl/ISA/RV64/VerifyCountSpend.lean)
    rejects a locking script of at most 10,000 bytes starting with
    201 OP_NOPs and another counted opcode, with an empty unlocking
    script and SIGPUSHONLY off under the stated runtime conditions.

@@ -50,8 +50,9 @@ structure Continuation (p : Permissions) (live remaining : Word → Prop)
   /-- The release calls preserve the still-live subset. They may reuse
   the retired interpreter and template frames below the verifier. -/
   subset : ∀ a, remaining a → live a
-  /-- Both predicates have short script inputs and share the same guard. -/
+  /-- Both predicates have protected inputs and share the same guard. -/
   tests : TemplateEnv p s.mem base sp tmp guard witness r enabled empty
+    (Protected live sp low (r 15))
   /-- The two checks have live inputs through both allocations. -/
   keep : Reserved live base sp low witness r enabled
   /-- Initialization of the program leaves those inputs alone. -/

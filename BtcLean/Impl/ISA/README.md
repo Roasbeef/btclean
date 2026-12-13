@@ -1014,6 +1014,11 @@ Checked claims:
   witness. It returns the verdict, restores the saved registers
   and preserves protected reads across four fills, two allocations
   and two releases.
+* [Verify.returns_positiveNops](RV64/VerifyNopSpend.lean) checks the
+  selected verdict through the RV64 verifier return after zero to 201
+  OP_NOPs and one OP_1 through OP_16. The original locking script
+  survives both allocations. The [template calls](RV64/VerifyNonmatchingCalls.lean)
+  return false and the verifier checks for an unexpected witness.
 * [Verify.returns_overCount](RV64/VerifyCountSpend.lean) checks the
   RV64 return after 201 OP_NOPs and another counted opcode. With an
   empty unlocking script and SIGPUSHONLY off, the verifier returns

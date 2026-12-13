@@ -30,7 +30,7 @@ theorem TemplateText.executed {image : Array (BitVec 8)}
     TemplateText p t.mem low base image :=
   ⟨path.mapped text.1 text.2.1.2, text.2⟩
 
-/-- The script size, relocated guard pointer and witness cursors are
+/-- The size field, relocated guard pointer and witness cursors are
 outside the local writes that initialize the temporary program. -/
 def ClearSafe (base sp witness : Word) (r : Nat → Word) (enabled : Bool) : Prop :=
   DisjointRead sp 128 base verdictCode.size ∧ DisjointRead sp 128 (r 11 + 28) 4 ∧
@@ -45,8 +45,8 @@ theorem TemplateEnv.cleared (env : TemplateEnv p s.mem base sp low guard witness
     env.top, env.aligned, env.frame, env.localStack,
     ⟨env.cell.1, env.cell.2.1, (frame _ _ safe.2.2.1).trans env.cell.2.2⟩,
     env.key, ⟨env.length.1, env.length.2.1, ?_⟩, ?_⟩
-  · rw [frame _ _ safe.2.1]
-    exact env.length.2.2
+  · exact env.length.2.2.after (frame _ _ safe.2.1) (fun _ _ h => h)
+      (fun _ _ h i k fit => frame _ _ (h.2.1.field i k fit))
   · intro on
     obtain ⟨away, view⟩ := env.vector on
     exact ⟨away, view.after frame (safe.2.2.2 on)⟩

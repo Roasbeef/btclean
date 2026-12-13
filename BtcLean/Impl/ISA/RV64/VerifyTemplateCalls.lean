@@ -1,10 +1,11 @@
 import BtcLean.Impl.ISA.RV64.VerifyTemplateFrame
+import BtcLean.Impl.ISA.RV64.VerifyNonmatchingCalls
 
 /-!
-  # Following the two short template calls and their returns
+  # Following the two template calls and their returns
 
-  The linked helpers return false from the raw size of the locking
-  script. The verifier then either accepts or reads the witness vector
+  The linked helpers return false from the size or bytes of the
+  locking script. The verifier then either accepts or reads the witness vector
   according to the saved witness flag.
 
   Checked claims:
@@ -53,11 +54,13 @@ theorem callP2SH (env : TemplateEnv p m base sp low guard witness r enabled empt
     rw [BitVec.add_assoc]
     rfl
   obtain ⟨before, after, run, _, step, back, restored, no, changes⟩ :=
-    shortP2SH next.p2sh.1 (next.p2sh.2.2.storeField 64 32 (by decide))
+    Nonmatching.p2sh (keep := Slots low sp (fun _ _ => True)) next.p2sh.1
+      (next.p2sh.2.2.storeField 64 32 (by decide))
       (next.localStack.1.field 64 32 (by decide)) (next.localStack.2.field 64 32 (by decide))
       align stack linkOk (cell.symm ▸ next.cell.1) (guard := guard)
       (cell.symm ▸ next.cell.2.2) next.key.1 (next.key.2.storeField 64 32 (by decide))
-      (by rw [script]; exact next.length.1) (by rw [script]; exact next.length.2.2) next.p2sh.2.1
+      (by rw [script]; exact next.length.1) (by rw [script]; exact next.length.2.2)
+      (fun _ _ h => h.1.storeField 64 32 (by decide)) next.p2sh.2.1
   exact ⟨after, path.trans (run.trans (.single step)), back.trans link, no, saved.restored restored,
     joinFrames first (helperFrame (off := 64) (by decide) changes),
     (changes _ _ ((callerSlot env.top (off := 16) (n := 8) (by decide)).storeField
@@ -88,13 +91,14 @@ theorem callWitness (env : TemplateEnv p m base sp low guard witness r true empt
   have smaller : ∀ {a : Word} {n : Nat}, DisjointRead low 120 a n →
       DisjointRead low 96 a n := fun h i hi => le_trans (by decide) (h i hi)
   obtain ⟨before, after, run, _, step, back, restored, no, changes⟩ :=
-    shortWitness next.program.1 (smaller next.program.2.2)
+    Nonmatching.witness (keep := Slots low sp (fun _ _ => True)) next.program.1
+      (smaller next.program.2.2)
       next.localStack.1 next.localStack.2 align (saved.1.1.1.trans env.top) linkOk
       (cell.symm ▸ next.cell.1) (cell.symm ▸ smaller next.cell.2.1)
       (by rw [script]; exact smaller next.length.2.1) (guard := guard)
       (cell.symm ▸ next.cell.2.2) next.key.1 (smaller next.key.2)
       (by rw [script]; exact next.length.1) (by rw [script]; exact next.length.2.2)
-      next.program.2.1
+      (fun _ _ h => smaller h.1) next.program.2.1
   exact ⟨after, path.trans (run.trans (.single step)), back.trans link, no, saved.restored restored,
     joinFrames first (fun a j safe => changes a j (smaller safe)),
     (changes _ _ (callerSlot env.top (off := 8) (n := 8) (by decide))).trans (bit.trans p2sh)⟩

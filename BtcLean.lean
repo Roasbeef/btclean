@@ -182,6 +182,8 @@ import BtcLean.Impl.ISA.RV64.VerifyVerdict
 import BtcLean.Impl.ISA.RV64.VerifyWitness
 import BtcLean.Impl.ISA.RV64.VerifyDecision
 import BtcLean.Impl.ISA.RV64.VerifyTemplates
+import BtcLean.Impl.ISA.RV64.VerifyNonmatching
+import BtcLean.Impl.ISA.RV64.VerifyNonmatchingCalls
 import BtcLean.Impl.ISA.RV64.VerifyTemplateFrame
 import BtcLean.Impl.ISA.RV64.VerifyTemplateCalls
 import BtcLean.Impl.ISA.RV64.VerifyBranches
@@ -196,6 +198,7 @@ import BtcLean.Impl.ISA.RV64.VerifyTemplateEntry
 import BtcLean.Impl.ISA.RV64.VerifySuffix
 import BtcLean.Impl.ISA.RV64.VerifyNumeric
 import BtcLean.Impl.ISA.RV64.VerifyPositiveSpend
+import BtcLean.Impl.ISA.RV64.VerifyNopSpend
 import BtcLean.Impl.ISA.RV64.VerifyFailedPk
 import BtcLean.Impl.ISA.RV64.VerifyCountFrame
 import BtcLean.Impl.ISA.RV64.VerifyCountData
@@ -325,6 +328,7 @@ import BtcLean.Impl.ISA.Spend.Empty
 import BtcLean.Impl.ISA.Spend.Constants
 import BtcLean.Impl.ISA.Spend.Nops
 import BtcLean.Impl.ISA.Spend.OverCount
+import BtcLean.Impl.ISA.Spend.PositiveNops
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.Spend.ZeroAgreement
 import BtcLean.Impl.ISA.Spend.PositiveAgreement

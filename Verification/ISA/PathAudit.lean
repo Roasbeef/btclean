@@ -50,6 +50,7 @@ import BtcLean.Impl.ISA.RV64.VerifyShort
 import BtcLean.Impl.ISA.RV64.VerifyContinuation
 import BtcLean.Impl.ISA.RV64.VerifyFromPk
 import BtcLean.Impl.ISA.RV64.VerifyPositiveSpend
+import BtcLean.Impl.ISA.RV64.VerifyNopSpend
 import BtcLean.Impl.ISA.RV64.VerifyCountSpend
 import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
@@ -557,6 +558,8 @@ run_cmd do
     ``ISA.RV64.Verify.Continuation.finish,
     ``ISA.RV64.Verify.fromPositivePk,
     ``ISA.RV64.Verify.returns_positive,
+    ``ISA.RV64.Verify.returns_positiveNops,
+    ``ISA.RV64.Verify.Nonmatching.p2sh, ``ISA.RV64.Verify.Nonmatching.witness,
     ``ISA.RV64.Verify.failedPk, ``ISA.RV64.Verify.returns_failedPk,
     ``ISA.RV64.Verify.finishCount, ``ISA.RV64.Verify.returns_overCount,
     ``ISA.RV64.Verify.testZero, ``ISA.RV64.Verify.rejectItem,
@@ -904,6 +907,16 @@ run_cmd do
           ``ISA.RV64.Verify.finishOne, ``ISA.RV64.Verify.retire, ``ISA.Spend.scriptCheck_zero,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.returns_positiveNops then
+      for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.Locking.program,
+          ``ISA.RV64.Verify.Numeric.positive, ``ISA.RV64.Verify.Suffix.continuationFor,
+          ``ISA.RV64.Eval.Numeric.returns_positiveNops, ``ISA.RV64.Eval.afterNops,
+          ``ISA.RV64.Verify.testPositive, ``ISA.RV64.Verify.Nonmatching.after,
+          ``ISA.RV64.Verify.P2SH.returns_matches, ``ISA.RV64.Verify.Witness.returns_none,
+          ``ISA.RV64.Verify.Continuation.finish, ``ISA.RV64.Verify.FromPk.returned,
+          ``ISA.RV64.Verify.retire, ``ISA.Spend.noTemplates, ``ISA.Spend.scriptCheck_positiveNops,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.returns_positive then
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.Locking.program,
           ``ISA.RV64.Verify.Numeric.positive, ``ISA.RV64.Verify.Suffix.continuation,
@@ -933,8 +946,10 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.callP2SH || n == ``ISA.RV64.Verify.callWitness then
       let parts := if n == ``ISA.RV64.Verify.callP2SH then
-        [``ISA.RV64.Verify.invokeP2SH, ``ISA.RV64.Verify.shortP2SH]
-      else [``ISA.RV64.Verify.invokeWitness, ``ISA.RV64.Verify.shortWitness]
+        [``ISA.RV64.Verify.invokeP2SH, ``ISA.RV64.Verify.shortP2SH,
+          ``ISA.RV64.Verify.Nonmatching.p2sh, ``ISA.RV64.Verify.P2SH.returns_matches]
+      else [``ISA.RV64.Verify.invokeWitness, ``ISA.RV64.Verify.shortWitness,
+        ``ISA.RV64.Verify.Nonmatching.witness, ``ISA.RV64.Verify.Witness.returns_none]
       for part in ``ISA.RV64.returnsC_block :: parts do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.returnDecision then

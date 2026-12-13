@@ -98,16 +98,17 @@ theorem WitnessView.preserved {empty : Bool} (view : WitnessView p m a empty)
   erw [keep _ _ head, keep _ _ (safe.field 8 8 (by decide))]
   exact view.2.2
 
-/-- The selected coin's represented byte yields a short script in
-both layouts. All other template inputs follow from the original
-symbol maps and the prefix's memory preservation. -/
-theorem Suffix.tests (h : Suffix p live remaining m bias sp low guard r flags witness)
+/-- Both template checks see the represented inputs preserved by
+the verifier prefix along with the loaded symbols and witness view. -/
+theorem Suffix.testsFor {bytes : List UInt8} {extra : Word → Nat → Prop}
+    (h : Suffix p live remaining m bias sp low guard r flags witness)
     (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
     (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
-    (pk : Locking p m (bias + coreRV64EvalScriptBase) sp (r 15) guard (r 11) data stop [op])
-    (keep : Preserved sp (r 15) m heap) :
+    (pk : Locking p m (bias + coreRV64EvalScriptBase) sp (r 15) guard (r 11) data stop bytes)
+    (keep : Preserved sp (r 15) m heap)
+    (input : Nonmatching p heap (r 11) (Slots (templateLow sp) sp extra)) :
     TemplateEnv p heap (bias + coreRV64VerifyScriptBase) sp (templateLow sp)
-        guard (selected bias r) r flags.witness witness.isEmpty ∧
+        guard (selected bias r) r flags.witness witness.isEmpty extra ∧
       Reserved live (bias + coreRV64VerifyScriptBase) sp low (selected bias r) r flags.witness ∧
       ClearSafe (bias + coreRV64VerifyScriptBase) sp (selected bias r) r flags.witness := by
   have first := h.p2sh
@@ -126,7 +127,7 @@ theorem Suffix.tests (h : Suffix p live remaining m bias sp low guard r flags wi
     ⟨frames.1, frames.2.1⟩, frames.templates.2,
     ⟨cell.1, cell.2.2.templates, cell.2.1⟩,
     ⟨env.value.1, env.value.2.2.templates⟩,
-    ⟨current.size, size.2.2.templates, shortSize current.storage (by simp)⟩, ?_⟩,
+    ⟨current.size, size.2.2.templates, input⟩, ?_⟩,
     ⟨h.verifier.mono h.subset, first.2.2.2, second.2.2.2, protect, size,
       fun on => (pointer on).1⟩,
     clear, size.2.2.clear, cell.2.2.clear, fun on => (pointer on).1.2.2.clear⟩
@@ -134,9 +135,53 @@ theorem Suffix.tests (h : Suffix p live remaining m bias sp low guard r flags wi
   have safe := (pointer on).1.2.2
   exact ⟨safe.templates, (pointer on).2.preserved keep safe⟩
 
+/-- The selected coin's represented byte yields a short script in
+both layouts. All other template inputs follow from the original
+symbol maps and the prefix's memory preservation. -/
+theorem Suffix.tests (h : Suffix p live remaining m bias sp low guard r flags witness)
+    (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
+    (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (pk : Locking p m (bias + coreRV64EvalScriptBase) sp (r 15) guard (r 11) data stop [op])
+    (keep : Preserved sp (r 15) m heap) :
+    TemplateEnv p heap (bias + coreRV64VerifyScriptBase) sp (templateLow sp)
+        guard (selected bias r) r flags.witness witness.isEmpty ∧
+      Reserved live (bias + coreRV64VerifyScriptBase) sp low (selected bias r) r flags.witness ∧
+      ClearSafe (bias + coreRV64VerifyScriptBase) sp (selected bias r) r flags.witness := by
+  exact h.testsFor loaded frames env pk keep
+    (.inl (shortSize (pk.after env keep).storage (by simp)))
+
 /-- The saved verifier registers and empty copy after the first call
 supply the rest of the continuation. In particular the P2SH bit was
 stored by the verifier itself. -/
+theorem Suffix.continuationFor {bytes : List UInt8}
+    (h : Suffix p live remaining m bias sp low guard r flags witness)
+    (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
+    (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (pk : Locking p m (bias + coreRV64EvalScriptBase) sp (r 15) guard (r 11) data stop bytes)
+    (input : Nonmatching p m (r 11) (Slots (templateLow sp) sp (Protected live sp low (r 15))))
+    (stack : r 2 = sp + 720) (link : r 1 &&& ~~~1 = r 1)
+    (ptr : s.regs 18 = selected bias r) (bit : readLE s.mem (sp + 8) 8 = r 13 &&& 1)
+    (intact : Intact r sp canary m s.mem) :
+    Continuation p live remaining (bias + coreRV64VerifyScriptBase)
+      (bias + coreRV64EvalScriptBase) sp low (templateLow sp) guard canary
+      (selected bias r) r flags.witness witness.isEmpty flags.p2sh s := by
+  obtain ⟨keep, headers, saved⟩ := intact
+  have same := keep _ _ h.length.2.2
+  have current := input.after same (fun _ _ h => h)
+    (fun _ _ h i k fit => keep _ _ (h.2.2.2.2.field i k fit))
+  obtain ⟨tests, reserve, clear⟩ := h.testsFor loaded frames env pk keep current
+  have release := h.release
+  rw [← releaseLocation] at release
+  have cur := env.after keep
+  refine ⟨h.subset, tests, reserve, clear, cur, ?_, h.key.2, h.slots,
+    headers.2.2.2, ptr, h.flag, bit.trans h.bit, h.valid, h.off, h.frame.2⟩
+  exact ⟨returnPrefix tests.code h.verifier,
+    ⟨keep.mapped release.2.2.1 release.1, release.2.1, release.2.2.2⟩,
+    ⟨frames.1, h.frame.1⟩, frames.2.2.1, ⟨stack, link⟩, saved,
+    cur.value.1, h.key.1, cur.value.2.1⟩
+
+/-- A single locking opcode needs only the original length check
+to establish the verifier continuation. -/
 theorem Suffix.continuation (h : Suffix p live remaining m bias sp low guard r flags witness)
     (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
     (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
@@ -147,16 +192,7 @@ theorem Suffix.continuation (h : Suffix p live remaining m bias sp low guard r f
     Continuation p live remaining (bias + coreRV64VerifyScriptBase)
       (bias + coreRV64EvalScriptBase) sp low (templateLow sp) guard canary
       (selected bias r) r flags.witness witness.isEmpty flags.p2sh s := by
-  obtain ⟨keep, headers, saved⟩ := intact
-  obtain ⟨tests, reserve, clear⟩ := h.tests loaded frames env pk keep
-  have release := h.release
-  rw [← releaseLocation] at release
-  have cur := env.after keep
-  refine ⟨h.subset, tests, reserve, clear, cur, ?_, h.key.2, h.slots,
-    headers.2.2.2, ptr, h.flag, bit.trans h.bit, h.valid, h.off, h.frame.2⟩
-  exact ⟨returnPrefix tests.code h.verifier,
-    ⟨keep.mapped release.2.2.1 release.1, release.2.1, release.2.2.2⟩,
-    ⟨frames.1, h.frame.1⟩, frames.2.2.1, ⟨stack, link⟩, saved,
-    cur.value.1, h.key.1, cur.value.2.1⟩
+  exact h.continuationFor loaded frames env pk (.inl (shortSize pk.storage (by simp)))
+    stack link ptr bit intact
 
 end BtcLean.Impl.ISA.RV64.Verify
