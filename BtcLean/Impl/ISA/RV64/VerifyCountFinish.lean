@@ -2,14 +2,14 @@ import BtcLean.Impl.ISA.RV64.VerifyCountFrame
 import BtcLean.Impl.ISA.RV64.VerifyFailedPk
 
 /-!
-  # Operation-count failure from the locking interpreter to the caller
+  # Interpreter failure from the locking interpreter to the caller
 
   The locking interpreter restores the verifier's register file.
   Its false result selects the cleanup path for two empty stacks.
   The verifier returns false and does not replace the status code.
 
   Checked claims:
-  * The linked return reports false with optional status 6.
+  * The linked return reports false with the original error code.
   * The original caller recovers its registers and all reads outside
     the verifier, interpreter, reader and error slot.
 -/
@@ -24,26 +24,29 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {r : Nat → Word} {m : Memory}
   {bias sp guard canary fn : Word} {s t : State}
 
-/-- The caller receives false and optional status 6. All reads outside
+/-- The caller receives false and the optional interpreter error. All reads outside
 the three stack frames and optional output retain their entry values. -/
-def CountRejected (sp : Word) (r : Nat → Word) (m : Memory) (out : State) : Prop :=
+def LockingRejected (code : Word) (sp : Word) (r : Nat → Word) (m : Memory) (out : State) : Prop :=
   out.pc = r 1 ∧ GetOp.Restored r out.regs ∧ out.regs 10 = 0 ∧
-  (r 15 ≠ 0 → (readLE out.mem (r 15) 4).truncate 32 = 6) ∧
+  (r 15 ≠ 0 → (readLE out.mem (r 15) 4).truncate 32 = code.truncate 32) ∧
   ∀ a n, Outside sp (r 15) a n → DisjointRead (child sp + -112) 112 a n →
     readLE out.mem a n = readLE m a n
 
-/-- The actual verifier continuation after a locking script count error
+/-- The actual verifier continuation after a locking script failure
 preserves that error and returns false through its own checked return. -/
-theorem finishCount
+theorem finishFailed {code : Word}
     (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
     (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
     (stack : r 2 = sp + 720) (link : r 1 &&& ~~~1 = r 1)
     (call : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 328 (r 11) 344 s)
     (intact : Intact r sp canary m s.mem)
     (key : DisjointRead (child sp + -112) 112 guard 8)
-    (path : CheckedTrace p s t) (failed : Eval.OverCount s.regs s.mem (child sp) t) :
-    Returns p t (CountRejected sp r m) := by
-  obtain ⟨headers, saved, keep⟩ := countFrame env call intact failed
+    (path : CheckedTrace p s t) (failed : Eval.Failed code s.regs s.mem (child sp) t)
+    (frame : Stacks sp t.mem ∧ Saved t.mem sp canary r ∧
+      ∀ a n, Outside sp (r 15) a n → DisjointRead (child sp + -112) 112 a n →
+        readLE t.mem a n = readLE m a n) :
+    Returns p t (LockingRejected code sp r m) := by
+  obtain ⟨headers, saved, keep⟩ := frame
   have image := path.mapped (intact.1.mapped loaded.2.2.1 loaded.1) loaded.2.1.2
   have ex := loaded.2.1
   have truth := region_mapped image 0 876
@@ -69,7 +72,24 @@ theorem finishCount
   refine ⟨before, out, rest, ret, step, pc, back, value, ?_, ?_⟩
   · intro nz
     rw [same, status, err, report, ite_eq_right nz, readLE_store32]
-    rfl
   · rwa [same]
+
+/-- The caller receives false and optional status 6 on a count error. -/
+def CountRejected (sp : Word) (r : Nat → Word) (m : Memory) (out : State) : Prop :=
+  LockingRejected 6 sp r m out
+
+/-- The actual verifier continuation after a locking script count error
+preserves that error and returns false through its own checked return. -/
+theorem finishCount
+    (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
+    (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (stack : r 2 = sp + 720) (link : r 1 &&& ~~~1 = r 1)
+    (call : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 328 (r 11) 344 s)
+    (intact : Intact r sp canary m s.mem)
+    (key : DisjointRead (child sp + -112) 112 guard 8)
+    (path : CheckedTrace p s t) (failed : Eval.OverCount s.regs s.mem (child sp) t) :
+    Returns p t (CountRejected sp r m) :=
+  finishFailed (code := 6) loaded frames env stack link call intact key path failed
+    (countFrame env call intact failed)
 
 end BtcLean.Impl.ISA.RV64.Verify

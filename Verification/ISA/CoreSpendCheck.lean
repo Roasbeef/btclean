@@ -318,6 +318,22 @@ private def checkNops (count : Nat) : IO Unit := do
       [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => b.regs i == r i) do
     throw (IO.userError s!"Unexpected RV64 result or frame with {count} OP_NOPs before OP_1.")
 
+-- Neither a truncated length field nor a short payload reaches allocation.
+private def checkMalformed (bytes : List UInt8) (indirect : Bool) (err : Word) : IO Unit := do
+  let (r, m, fills, _, _, _) := rvFixture (some 1) false indirect 0 0 err
+  let start : Word := if indirect then 0x3400 else 0x3000
+  let data : Memory := fun a =>
+    match bytes[(a - start).toNat]? with
+    | some byte => BitVec.ofNat 8 byte.toNat
+    | none => m a
+  let m := storeLE 4 data 0x301c (BitVec.ofNat 64 (bytes.length + if indirect then 29 else 0))
+  let expected : Word := if err == 0 then 0xffffffff else 15
+  let (b, calls) ← IO.ofExcept
+    (runRV true false ⟨coreRV64VerifyScriptBase, r, m⟩ 0 fills 1800)
+  unless calls == 2 && b.regs 10 == 0 && readLE b.mem 0x4000 4 == expected &&
+      [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => b.regs i == r i) do
+    throw (IO.userError s!"Unexpected RV64 result or frame on {bytes}, {indirect}, {err}.")
+
 -- Run the linked predicate and operator new with only malloc supplied.
 private def witnessSteps (n : Nat) (allocated : Bool) (s : State) :
     Nat → Except String (State × Bool)
@@ -368,6 +384,12 @@ end CoreSpendCheck
 
 /-- Vary each storage choice independently, both pointer arguments and three flag masks. -/
 def main : IO Unit := do
+  for bytes in [[1], [75, 0], [76], [76, 2, 1], [77, 1], [77, 1, 0],
+      [78, 1, 0, 0], [78, 255, 255, 255, 255]] do
+    for indirect in [false, true] do
+      for err in [0, 0x4000] do
+        CoreSpendCheck.checkMalformed bytes indirect err
+  IO.println "RV64 rejected all 32 malformed first pushes with the expected status and frame."
   for v in [0, 1, 16, 17] do
     for n in [1, 2, 20, 26, 27, 32, 40, 41] do
       CoreSpendCheck.checkProgram v n true

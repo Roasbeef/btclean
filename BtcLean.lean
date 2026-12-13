@@ -216,6 +216,7 @@ import BtcLean.Impl.ISA.RV64.VerifyCountFrame
 import BtcLean.Impl.ISA.RV64.VerifyCountData
 import BtcLean.Impl.ISA.RV64.VerifyCountFinish
 import BtcLean.Impl.ISA.RV64.VerifyCountSpend
+import BtcLean.Impl.ISA.RV64.VerifyMalformedSpend
 import BtcLean.Impl.ISA.RV64.VerifyFalse
 import BtcLean.Impl.ISA.RV64.VerifyZeroEntry
 import BtcLean.Impl.ISA.RV64.VerifyZeroFrame
@@ -256,6 +257,10 @@ import BtcLean.Impl.ISA.RV64.EvalNopNext
 import BtcLean.Impl.ISA.RV64.EvalReadReturn
 import BtcLean.Impl.ISA.RV64.EvalReaderCall
 import BtcLean.Impl.ISA.RV64.EvalReader
+import BtcLean.Impl.ISA.RV64.EvalReaderVector
+import BtcLean.Impl.ISA.RV64.EvalReaderFailed
+import BtcLean.Impl.ISA.RV64.EvalBadOpcode
+import BtcLean.Impl.ISA.RV64.EvalMalformed
 import BtcLean.Impl.ISA.RV64.EvalFirst
 import BtcLean.Impl.ISA.RV64.EvalProgram
 import BtcLean.Impl.ISA.RV64.EvalReadAt
@@ -340,6 +345,7 @@ import BtcLean.Impl.ISA.Spend.Empty
 import BtcLean.Impl.ISA.Spend.Constants
 import BtcLean.Impl.ISA.Spend.Nops
 import BtcLean.Impl.ISA.Spend.OverCount
+import BtcLean.Impl.ISA.Spend.Malformed
 import BtcLean.Impl.ISA.Spend.PositiveNops
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.Spend.ZeroAgreement
@@ -531,6 +537,7 @@ import BtcLean.Impl.ISA.Core.Copy
 import BtcLean.Impl.ISA.Core.Filled
 import BtcLean.Impl.ISA.Core.Space
 import BtcLean.Impl.ISA.Core.VectorFrame
+import BtcLean.Impl.ISA.Core.EmptyVector
 import BtcLean.Impl.ISA.Core.Install
 import BtcLean.Impl.ISA.Core.Heap
 import BtcLean.Impl.ISA.Core.HeapImage

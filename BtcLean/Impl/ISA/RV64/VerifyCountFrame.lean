@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.RV64.EvalOverCount
 import BtcLean.Impl.ISA.RV64.VerifyLocking
 
 /-!
-  # The verifier frame across an operation-count failure
+  # The verifier frame across a locking interpreter failure
 
   A failing EvalScript call writes the same execution data as a
   successful call and reports a different four-byte status. Both
@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.RV64.VerifyLocking
 
   Checked claims:
   * The reader frame lies below the verifier frame.
-  * A count failure preserves the verifier's unallocated stacks
+  * A count or read failure preserves the verifier's unallocated stacks
     and saved registers, including the saved guard.
   * Reads outside the three frames and status slot are unchanged.
 -/
@@ -33,10 +33,10 @@ theorem readerApart (sp : Word) : DisjointRead (child sp + -112) 112 sp 720 := b
   change 112 ≤ (2 ^ 64 - (2 ^ 64 - 1856) + i % 2 ^ 64) % 2 ^ 64
   omega
 
-private theorem countWord (env : Environment p m eval sp err guard canary)
+private theorem failedWord {statusCode : Word} (env : Environment p m eval sp err guard canary)
     (fields : Fields sp err regs)
     (frame : Eval.AfterRead regs m heap (child sp))
-    (status : out = report heap (regs 16) 6)
+    (status : out = report heap (regs 16) statusCode)
     (k : Word) (fits : k.toNat + 8 ≤ 720) (gap : k.toNat + 8 ≤ 104 ∨ 600 ≤ k.toNat) :
     readLE out (sp + k) 8 = readLE m (sp + k) 8 := by
   have safe : regs 16 ≠ 0 → DisjointRead (regs 16) 4 (sp + k) 8 := by
@@ -53,9 +53,9 @@ private theorem countWord (env : Environment p m eval sp err guard canary)
 
 /-- A failed second interpreter call preserves its caller's two stack
 headers, saved registers and reads outside the three frames and status. -/
-theorem countFrame (env : Environment p m eval sp (r 15) guard canary)
+theorem failureFrame {code : Word} (env : Environment p m eval sp (r 15) guard canary)
     (call : EvalCall base sp guard r 328 (r 11) 344 s) (intact : Intact r sp canary m s.mem)
-    (failed : Eval.OverCount s.regs s.mem (child sp) t) :
+    (failed : Eval.Failed code s.regs s.mem (child sp) t) :
     Stacks sp t.mem ∧ Saved t.mem sp canary r ∧
     ∀ a n, Outside sp (r 15) a n → DisjointRead (child sp + -112) 112 a n →
       readLE t.mem a n = readLE m a n := by
@@ -63,7 +63,7 @@ theorem countFrame (env : Environment p m eval sp (r 15) guard canary)
   obtain ⟨_, _, _, heap, frame, status⟩ := failed
   obtain ⟨prior, headers, saved⟩ := intact
   have fields : Fields sp (r 15) s.regs := ⟨.inr data, err⟩
-  have same := countWord (env.after prior) fields frame status
+  have same := failedWord (env.after prior) fields frame status
   refine ⟨headers.after ?_, saved.after ?_, ?_⟩
   · exact fun k _ hi => same k (by omega) (.inl hi)
   · exact fun k lo hi => same k hi (.inr lo)
@@ -71,5 +71,15 @@ theorem countFrame (env : Environment p m eval sp (r 15) guard canary)
     have clear := fields.outside safe
     rw [status, Eval.statusRead clear.2.2, frame _ _ lower safe.2.1,
       Eval.pending_read _ clear, prior _ _ safe]
+
+/-- An operation-count error leaves the verifier's headers, saved
+registers and external memory intact apart from the status store. -/
+theorem countFrame (env : Environment p m eval sp (r 15) guard canary)
+    (call : EvalCall base sp guard r 328 (r 11) 344 s) (intact : Intact r sp canary m s.mem)
+    (failed : Eval.OverCount s.regs s.mem (child sp) t) :
+    Stacks sp t.mem ∧ Saved t.mem sp canary r ∧
+    ∀ a n, Outside sp (r 15) a n → DisjointRead (child sp + -112) 112 a n →
+      readLE t.mem a n = readLE m a n :=
+  failureFrame (code := 6) env call intact failed
 
 end BtcLean.Impl.ISA.RV64.Verify

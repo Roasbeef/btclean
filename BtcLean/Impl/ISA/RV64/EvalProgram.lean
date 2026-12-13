@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.EvalFirst
 
   Checked claims:
   * The initial external writes preserve a separate prevector and script.
+  * Every first call sees the original bytes and end pointer.
   * Reading a one-byte token preserves the interpreter's exit frame.
   * Reading a one-byte token preserves the position and operation count.
   * The opcode, cursor, empty vector and active execution state at the
@@ -201,13 +202,14 @@ theorem readToken {pos count : Nat} {t : State} {saved : Memory}
     exact (keep _ _ (clearSlots child parent)).trans (frame a n child parent)
   · exact exit.afterReader keep reader.cell.2.2 reader.key.2 (run.mapped exit.image exit.exec.2)
 
-/-- For a base program within the size limit, the linked interpreter
-executes through the first reader return on OP_0 and any byte above
-OP_PUSHDATA4. The remaining script can be arbitrary. -/
-theorem firstToken (prog : Program p m base sp guard canary r data stop (op :: tail))
-    (small : (op :: tail).length ≤ 10000) (kind : op = 0 ∨ 78 < op.toNat) :
+/-- The first call sees the original script and prevector end, a safe
+reader frame and the interpreter's initialized execution fields. -/
+theorem firstReader (prog : Program p m base sp guard canary r data stop (op :: tail))
+    (small : (op :: tail).length ≤ 10000) :
     CheckedArrives p ⟨base, r, m⟩ (fun t =>
-      Decoded base sp data stop op r t ∧ AfterRead r m t.mem sp ∧
+      First base sp data stop r t ∧ AfterRead r m t.mem sp ∧
+      Reader p t.mem base sp guard data (op :: tail).length ∧
+      EndAt t.mem (r 11) stop ∧ ScriptRange t.mem data stop (op :: tail) ∧
       ∃ saved, ExitFrame p saved t.mem base sp guard canary r) := by
   obtain ⟨t, init, waiting, frame, saved, exit⟩ :=
     firstIteration prog.ready prog.access prog.write prog.aligned prog.stack prog.link
@@ -220,7 +222,18 @@ theorem firstToken (prog : Program p m base sp guard canary r data stop (op :: t
   have reader : Reader p t.mem base sp guard data (op :: tail).length :=
     ⟨init.mapped h.code h.exec.2, h.exec, h.safe, h.script, h.byte, h.read, h.write,
       ⟨h.cell.1, exit.check.2.1, h.cell.2.2⟩, h.key⟩
-  obtain ⟨u, run, next, safe, out⟩ := readToken (m := m) waiting (fun a k _ => frame a k)
+  exact ⟨t, init, waiting, fun a k _ => frame a k, reader, atEnd, view, saved, exit⟩
+
+/-- For a base program within the size limit, the linked interpreter
+executes through the first reader return on OP_0 and any byte above
+OP_PUSHDATA4. The remaining script can be arbitrary. -/
+theorem firstToken (prog : Program p m base sp guard canary r data stop (op :: tail))
+    (small : (op :: tail).length ≤ 10000) (kind : op = 0 ∨ 78 < op.toNat) :
+    CheckedArrives p ⟨base, r, m⟩ (fun t =>
+      Decoded base sp data stop op r t ∧ AfterRead r m t.mem sp ∧
+      ∃ saved, ExitFrame p saved t.mem base sp guard canary r) := by
+  obtain ⟨t, init, waiting, frame, reader, atEnd, view, saved, exit⟩ := firstReader prog small
+  obtain ⟨u, run, next, safe, out⟩ := readToken waiting frame
     exit prog.write prog.size prog.ptr reader atEnd view kind
   exact ⟨u, init.trans run, next, safe, saved, out⟩
 

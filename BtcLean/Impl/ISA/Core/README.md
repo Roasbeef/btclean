@@ -194,6 +194,10 @@ Checked claims:
   ties the allocated pointer to the data, header and final opcode.
   The only permitted responses are at the mapped allocator and, for
   a non-null old buffer on growth, the mapped sized delete.
+* [Preserved.empty](EmptyVector.lean) proves that an unallocated
+  vector with an empty result preserves every byte of its header.
+  [Eval.readFailed](../RV64/EvalReaderFailed.lean) uses this fact
+  to restore the interpreter frame after a truncated push.
 
 Why it matters: GetSigOpCount calls GetScriptOp with a null data
 output and must skip pushed bytes that look like signature opcodes.

@@ -1653,6 +1653,25 @@ selected scripts, entry memory and access assumptions. It does not
 require a representation of witness contents or a signature checker.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyCountSpend`.
 
+[Verify.returns_malformed](../../BtcLean/Impl/ISA/RV64/VerifyMalformedSpend.lean)
+also starts at VerifyScript with an empty scriptSig and SIGPUSHONLY
+off. The locking script is at most 10,000 bytes and the first
+`Token.read` fails. This covers truncated length fields and short
+payloads for direct pushes and all three PUSHDATA widths. The
+[linked reader](../../BtcLean/Impl/ISA/RV64/EvalReaderFailed.lean)
+updates the cursor, marks the opcode invalid and leaves the data
+vector empty. The [interpreter](../../BtcLean/Impl/ISA/RV64/EvalMalformed.lean)
+returns false with status 15 if requested. The verifier preserves
+that error and restores its caller. Only four resolved memset calls
+need runtime responses. The independent [scriptCheck proof](../../BtcLean/Impl/ISA/Spend/Malformed.lean)
+uses the selected input and coin. Witness data and signature checks
+are unreachable on this path.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyMalformedSpend`.
+The executable check in [CoreSpendCheck.lean](CoreSpendCheck.lean)
+also tries eight truncated scripts in both storage modes, with and
+without an error slot.
+
 ### RV64 interpreter return for a positive constant
 
 [Eval.Numeric.returns_positive](../../BtcLean/Impl/ISA/RV64/EvalPositiveReturn.lean)

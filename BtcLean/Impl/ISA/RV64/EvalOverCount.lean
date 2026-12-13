@@ -28,11 +28,15 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {r : Nat → Word} {m : Memory}
   {base sp guard canary data stop : Word} {op : UInt8} {tail : List UInt8}
 
-/-- The failed interpreter returns false, restores its caller and
-reports error 6 after the initial execution-data and status stores. -/
-def OverCount (r : Nat → Word) (m : Memory) (sp : Word) (t : State) : Prop :=
+/-- A failed read or count check returns false to the caller with
+only the two frames, initialization stores and selected status changed. -/
+def Failed (code : Word) (r : Nat → Word) (m : Memory) (sp : Word) (t : State) : Prop :=
   t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = 0 ∧
-  ∃ heap, AfterRead r m heap sp ∧ t.mem = report heap (r 16) 6
+  ∃ heap, AfterRead r m heap sp ∧ t.mem = report heap (r 16) code
+
+/-- The failed interpreter reports status 6 after initialization. -/
+def OverCount (r : Nat → Word) (m : Memory) (sp : Word) (t : State) : Prop :=
+  Failed 6 r m sp t
 
 /-- Any opcode above OP_16 after 201 OP_NOPs in a base script within
 the size limit causes the linked interpreter to return false with

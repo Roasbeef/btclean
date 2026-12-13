@@ -922,6 +922,13 @@ Checked claims:
   either prevector layout. [Eval.readOne](RV64/EvalReader.lean)
   executes the linked call and returns with the opcode, advanced
   cursor and empty data vector for OP_0 and bytes above OP_PUSHDATA4.
+* [Eval.firstReader](RV64/EvalProgram.lean) recovers the original
+  script and end pointer at the first reader call.
+  [Eval.vectorAccess](RV64/EvalReaderVector.lean) derives the stack,
+  script and output permissions. [Eval.readFailed](RV64/EvalReaderFailed.lean)
+  checks the failed cursor advance, invalid opcode and false result.
+  [Eval.returns_malformed](RV64/EvalMalformed.lean) follows the
+  [error branch](RV64/EvalBadOpcode.lean) through the actual return.
 * [Eval.firstToken](RV64/EvalProgram.lean) derives those outputs
   from the script at interpreter entry. [Eval.Numeric.Positive.afterRead](RV64/EvalPositive.lean)
   carries the loaded helpers and constants across initialization.
@@ -1040,6 +1047,11 @@ Checked claims:
   OP_NOPs and one OP_1 through OP_16. The original locking script
   survives both allocations. The [template calls](RV64/VerifyNonmatchingCalls.lean)
   return false and the verifier checks for an unexpected witness.
+* [Verify.returns_malformed](RV64/VerifyMalformedSpend.lean) checks
+  the RV64 rejection of an empty unlocking script and any locking
+  script of at most 10,000 bytes whose first token is truncated.
+  With SIGPUSHONLY off, it returns false with optional status 15
+  and agrees with [scriptCheck](Spend/Malformed.lean) for every witness.
 * [Verify.returns_overCount](RV64/VerifyCountSpend.lean) checks the
   RV64 return after 201 OP_NOPs and another counted opcode. With an
   empty unlocking script and SIGPUSHONLY off, the verifier returns
