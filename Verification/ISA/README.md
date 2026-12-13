@@ -222,10 +222,14 @@ six registers and the canary at FS+40 before reading the four guard
 bytes. Nonzero initialized guards bypass the acquisition calls.
 
 The [version check](../../BtcLean/Impl/ISA/X86/EvalVersion.lean)
-saves a one-byte success result for the base interpreter.
-[Cursor setup](../../BtcLean/Impl/ISA/X86/EvalCursor.lean) proves that
-size zero in inline storage and size 29 in external storage yield
-equal begin and end pointers. Both paths check the alignment and
+saves a one-byte success result for the base interpreter and preserves
+the saved pointer to the Script stack and flags.
+[Eval.position](../../BtcLean/Impl/ISA/X86/EvalCursor.lean) checks
+the exact initial cursor, current cursor and end for every length
+through 10,000 bytes. An inline script stores at most 28 bytes.
+An external script stores its length plus 29, so the linked unsigned
+comparison allows a size word of 10,029. The empty cases use size
+words zero and 29. Both paths check the alignment and
 writability of each 16-byte MOVAPS store. They reach offset 886
 with a null error pointer or offset 335 with an error slot.
 

@@ -251,9 +251,11 @@ Checked claims:
   all four initialized guard tests. [Eval.part_eq](X86/EvalEntry.lean)
   identifies the cached 166 bytes with the loaded interpreter prefix.
 * [X86.Eval.version](X86/EvalVersion.lean) proves that the base
-  version passes the combined check. [Eval.setup](X86/EvalCursor.lean)
-  checks the size branch, equal cursors and zero vector pointers
-  in both empty storage modes. [require_movaps](X86/Tactic.lean)
+  version passes the combined check. `versionSlots` also preserves
+  the stack pointer and flags. [Eval.position](X86/EvalCursor.lean)
+  checks the initial cursors and end for scripts up to 10,000 bytes
+  in either storage mode. `Eval.setup` specializes the same paths to
+  empty scripts. [require_movaps](X86/Tactic.lean)
   separates the alignment check from the two stored words.
 * [X86.Eval.skip](X86/EvalLoop.lean) proves that the empty interpreter
   skips the opcode loop with or without an error slot.

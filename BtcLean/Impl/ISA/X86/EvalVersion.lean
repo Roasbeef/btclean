@@ -57,9 +57,10 @@ def Fields (m : Memory) (sp err data : Word) : Prop :=
   readLE m (sp + 152#64) 8 = err ∧ readLE m (sp + 80#64) 8 = data ∧
   readLE m (sp + 66#64) 1 = 1
 
-/-- The base version passes the combined version check. The binary saves a
-success byte and a copy of the version for the next size check. -/
-theorem version {err data : Word} (mapped : Mapped base body m)
+/-- The base version passes the combined version check and preserves
+the saved stack pointer and flags. The binary saves a success byte
+and a copy of the version for the next size check. -/
+theorem versionSlots {err data : Word} (mapped : Mapped base body m)
     (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
     (live : Live sp script r)
     (errorSlot : readLE m (sp + 152#64) 8 = err) (execution : readLE m (sp + 80#64) 8 = data)
@@ -68,7 +69,8 @@ theorem version {err data : Word} (mapped : Mapped base body m)
     CheckedArrives p ⟨base + 166, r, f, m, fs⟩ (fun t =>
       t.pc = base + 204 ∧ Live sp script t.regs ∧ t.fsBase = fs ∧
       Framed m t.mem sp 1784 ∧ (readLE t.mem (sp + 168#64) 4).truncate 32 = 0 ∧
-      Fields t.mem sp err data) := by
+      Fields t.mem sp err data ∧ readLE t.mem (sp + 160#64) 8 = readLE m (sp + 160#64) 8 ∧
+      readLE t.mem (sp + 104#64) 4 = readLE m (sp + 104#64) 4) := by
   have bp := live.2.1
   x86_block mapped
   simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
@@ -98,7 +100,23 @@ theorem version {err data : Word} (mapped : Mapped base body m)
     rfl
   · dsimp only
     unfold Fields
-    simp (disch := decide) only [DisjointRead.read_field]
+    simp (disch := decide) only [DisjointRead.read_field, and_true]
     exact ⟨errorSlot, execution, stored one _ _⟩
+
+/-- The base version passes the combined version check. The binary saves a
+success byte and a copy of the version for the next size check. -/
+theorem version {err data : Word} (mapped : Mapped base body m)
+    (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
+    (live : Live sp script r)
+    (errorSlot : readLE m (sp + 152#64) 8 = err) (execution : readLE m (sp + 80#64) 8 = data)
+    (ver : (readLE m (sp + 172#64) 4).truncate 32 = 0)
+    (ex : UserSpan p.executable base body.size) :
+    CheckedArrives p ⟨base + 166, r, f, m, fs⟩ (fun t =>
+      t.pc = base + 204 ∧ Live sp script t.regs ∧ t.fsBase = fs ∧
+      Framed m t.mem sp 1784 ∧ (readLE t.mem (sp + 168#64) 4).truncate 32 = 0 ∧
+      Fields t.mem sp err data) := by
+  obtain ⟨valid, t, run, pc, ready, thread, frame, result, args, _⟩ :=
+    versionSlots (fs := fs) (f := f) mapped access write live errorSlot execution ver ex
+  exact ⟨valid, t, run, pc, ready, thread, frame, result, args⟩
 
 end BtcLean.Impl.ISA.X86.Eval

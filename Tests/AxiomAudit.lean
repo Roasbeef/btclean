@@ -938,7 +938,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.guard_locations
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.initialized
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.body_eq
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.versionSlots
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.version
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.position
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.setup
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.skip
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.result_frame

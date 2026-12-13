@@ -363,6 +363,7 @@ run_cmd do
     ``ISA.X86.GetOp.checkedEnter, ``ISA.X86.GetOp.readOne, ``ISA.X86.GetOp.bodyOne,
     ``ISA.X86.GetOp.leaveWithAccess, ``ISA.X86.GetOp.returns_one,
     ``ISA.X86.Eval.beginLoop, ``ISA.X86.Eval.callReader, ``ISA.X86.Eval.readOne,
+    ``ISA.X86.Eval.versionSlots, ``ISA.X86.Eval.position,
     ``ISA.X86.Eval.version, ``ISA.X86.Eval.setup, ``ISA.X86.Eval.skip,
     ``ISA.X86.Eval.cleanup, ``ISA.X86.Eval.returns_empty, ``ISA.X86.Verify.start,
     ``ISA.X86.Verify.choose, ``ISA.X86.Verify.enter, ``ISA.X86.Verify.first, ``ISA.X86.Verify.second,
@@ -439,7 +440,7 @@ run_cmd do
           ``ISA.X86.Eval.setup, ``ISA.X86.Eval.skip, ``ISA.X86.Eval.cleanup, ``ISA.X86.returns_block,
           ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
-    if n == ``ISA.X86.Eval.setup then
+    if n == ``ISA.X86.Eval.setup || n == ``ISA.X86.Eval.position then
       for part in [``ISA.X86.require_movaps, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Eval.initialized then
