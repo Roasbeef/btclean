@@ -51,13 +51,13 @@ theorem firstFill (mapped : Text.Mapped base part m)
     (live : Live r sp guard regs)
     (ex : TextAccess p base part.size) :
     CheckedArrives p ⟨base + 134, regs, m⟩ (fun t =>
-      Fill base sp guard r 168 217 t ∧ Framed m t.mem sp 600) := by
+      Fill base sp guard r 168 217 t ∧ t.regs 18 = regs 18 ∧ Framed m t.mem sp 600) := by
   have stack := live.1
   have initial : Framed m m sp 600 := fun _ _ _ => rfl
   rv_block mapped
   iterate 7 rv_spill mapped safe stack write aligned
   rename_i last done
-  refine ⟨_, .refl, ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩, done⟩
+  refine ⟨_, .refl, ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩, rfl, done⟩
   · simpa (config := { decide := true }) only [Live, put_apply, ↓reduceIte] using live
   · dsimp only
     simp (disch := decide) only [Stacks, DisjointRead.read_field, Scan.read_eight, true_and]

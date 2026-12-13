@@ -80,13 +80,17 @@ theorem secondFill (mapped : Text.Mapped base part m)
     (live : Live r sp guard regs) (headers : Stacks sp m) (saved : Saved m sp canary r)
     (ex : TextAccess p base part.size) :
     CheckedArrives p ⟨base + 168, regs, m⟩ (fun t =>
-      Fill base sp guard r 198 258 t ∧ t.regs 26 = sp + 56 ∧
+      Fill base sp guard r 198 258 t ∧ t.regs 26 = sp + 56 ∧ t.regs 18 = regs 18 ∧
+      readLE t.mem (sp + 8) 8 = readLE m (sp + 8) 8 ∧
       Preserved sp (r 15) m t.mem ∧ Saved t.mem sp canary r) := by
   writeFlags mapped live headers saved write aligned ex
   rename_i current done
   rw [live.1]
-  refine ⟨_, .refl, ⟨rfl, rfl, rfl, rfl, rfl, ?_, done.2.1⟩, rfl, done.1, done.2.2⟩
-  simpa (config := { decide := true }) only [Live, put_apply, ↓reduceIte] using live
+  refine ⟨_, .refl, ⟨rfl, rfl, rfl, rfl, rfl, ?_, done.2.1⟩, rfl, rfl,
+    ?_, done.1, done.2.2⟩
+  · simpa (config := { decide := true }) only [Live, put_apply, ↓reduceIte] using live
+  · dsimp only
+    simp (disch := decide) only [DisjointRead.read_field]
 
 /-- After the third return the verifier requests the final zero fill
 and keeps the address of the first vector. -/
@@ -96,14 +100,18 @@ theorem fourthFill (mapped : Text.Mapped base part m)
     (pointer : regs 26 = sp + 56)
     (ex : TextAccess p base part.size) :
     CheckedArrives p ⟨base + 276, regs, m⟩ (fun t =>
-      Fill base sp guard r 302 386 t ∧ t.regs 26 = sp + 56 ∧
+      Fill base sp guard r 302 386 t ∧ t.regs 26 = sp + 56 ∧ t.regs 18 = regs 18 ∧
+      readLE t.mem (sp + 8) 8 = readLE m (sp + 8) 8 ∧
       Preserved sp (r 15) m t.mem ∧ Saved t.mem sp canary r) := by
   writeFlags mapped live headers saved write aligned ex
   rename_i current done
-  refine ⟨_, .refl, ⟨rfl, rfl, rfl, rfl, rfl, ?_, done.2.1⟩, pointer, done.1, done.2.2⟩
-  simpa (config := { decide := true }) only [Live, put_apply, ↓reduceIte] using live
+  refine ⟨_, .refl, ⟨rfl, rfl, rfl, rfl, rfl, ?_, done.2.1⟩, pointer, rfl,
+    ?_, done.1, done.2.2⟩
+  · simpa (config := { decide := true }) only [Live, put_apply, ↓reduceIte] using live
+  · dsimp only
+    simp (disch := decide) only [DisjointRead.read_field]
 
-/-- All seven arguments and the link of an empty base-version evaluation. -/
+/-- All seven arguments and the link of a base-version evaluation. -/
 def EvalCall (base sp guard : Word) (r : Nat → Word)
     (link script data : Word) (s : State) : Prop :=
   s.pc = base + (-0x4f42) ∧ s.regs 1 = base + link ∧
@@ -126,13 +134,16 @@ theorem firstEval (mapped : Text.Mapped base part m)
     (pointer : regs 26 = sp + 56)
     (ex : TextAccess p base part.size) :
     CheckedArrives p ⟨base + 198, regs, m⟩ (fun t =>
-      EvalCall base sp guard r 224 (r 10) 216 t ∧ Intact r sp canary m t.mem) := by
+      EvalCall base sp guard r 224 (r 10) 216 t ∧ t.regs 18 = regs 18 ∧
+      readLE t.mem (sp + 8) 8 = readLE m (sp + 8) 8 ∧ Intact r sp canary m t.mem) := by
   writeFlags mapped live headers saved write aligned ex
   rename_i current done
-  refine ⟨_, .refl, ?_, done⟩
-  obtain ⟨top, gp, tp, err, flags, sig, checker, pk, canaryPtr⟩ := live
-  exact ⟨rfl, rfl, pointer, sig, flags, checker, rfl, rfl, err, pointer,
-    top, gp, tp, err, flags, sig, checker, pk, canaryPtr⟩
+  refine ⟨_, .refl, ?_, rfl, ?_, done⟩
+  · obtain ⟨top, gp, tp, err, flags, sig, checker, pk, canaryPtr⟩ := live
+    exact ⟨rfl, rfl, pointer, sig, flags, checker, rfl, rfl, err, pointer,
+      top, gp, tp, err, flags, sig, checker, pk, canaryPtr⟩
+  · dsimp only
+    simp (disch := decide) only [DisjointRead.read_field]
 
 /-- The verifier passes the spent output script to EvalScript
 with the empty first stack and a pointer to its own execution data. -/
@@ -142,12 +153,15 @@ theorem secondEval (mapped : Text.Mapped base part m)
     (pointer : regs 26 = sp + 56)
     (ex : TextAccess p base part.size) :
     CheckedArrives p ⟨base + 302, regs, m⟩ (fun t =>
-      EvalCall base sp guard r 328 (r 11) 344 t ∧ Intact r sp canary m t.mem) := by
+      EvalCall base sp guard r 328 (r 11) 344 t ∧ t.regs 18 = regs 18 ∧
+      readLE t.mem (sp + 8) 8 = readLE m (sp + 8) 8 ∧ Intact r sp canary m t.mem) := by
   writeFlags mapped live headers saved write aligned ex
   rename_i current done
-  refine ⟨_, .refl, ?_, done⟩
-  obtain ⟨top, gp, tp, err, flags, sig, checker, pk, canaryPtr⟩ := live
-  exact ⟨rfl, rfl, pointer, pk, flags, checker, rfl, rfl, err, pointer,
-    top, gp, tp, err, flags, sig, checker, pk, canaryPtr⟩
+  refine ⟨_, .refl, ?_, rfl, ?_, done⟩
+  · obtain ⟨top, gp, tp, err, flags, sig, checker, pk, canaryPtr⟩ := live
+    exact ⟨rfl, rfl, pointer, pk, flags, checker, rfl, rfl, err, pointer,
+      top, gp, tp, err, flags, sig, checker, pk, canaryPtr⟩
+  · dsimp only
+    simp (disch := decide) only [DisjointRead.read_field]
 
 end BtcLean.Impl.ISA.RV64.Verify

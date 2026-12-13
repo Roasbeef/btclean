@@ -31,7 +31,7 @@ theorem child_apart (sp : Word) : DisjointRead (child sp) 1744 sp 720 := by
 
 private theorem outsideFill (low : 104 ≤ off.toNat) (high : off.toNat + 32 ≤ 600)
     (frame : BtcLean.Impl.ISA.Scan.Framed (storeLE 32 m (sp + off) 0) t.mem (child sp) 1744) :
-    Keeps sp 600 720 m t.mem ∧ Keeps sp 56 104 m t.mem := by
+    Keeps sp 600 720 m t.mem ∧ Keeps sp 8 104 m t.mem := by
   constructor <;> intro k lo hi
   all_goals
     have fits : k.toNat + 8 ≤ 720 := by omega
@@ -49,11 +49,13 @@ temporary storage below the frame while preserving all other reads. -/
 theorem preservedFill (low : 104 ≤ off.toNat) (high : off.toNat + 32 ≤ 600)
     (stack : s.regs 2 = sp) (dest : s.regs 10 = sp + off) (done : Filled s t)
     (headers : Stacks sp s.mem) (saved : Saved s.mem sp canary r) :
-    Preserved sp (r 15) s.mem t.mem ∧ Stacks sp t.mem ∧ Saved t.mem sp canary r := by
+    Preserved sp (r 15) s.mem t.mem ∧ readLE t.mem (sp + 8) 8 = readLE s.mem (sp + 8) 8 ∧
+    Stacks sp t.mem ∧ Saved t.mem sp canary r := by
   have frame := done.2.2.2
   rw [stack, dest] at frame
   have ⟨upper, lower⟩ := outsideFill (t := t) low high frame
-  refine ⟨?_, headers.after lower, saved.after upper⟩
+  refine ⟨?_, lower 8 (by decide) (by decide),
+    headers.after (fun k lo hi => lower k (by omega) hi), saved.after upper⟩
   intro a n away
   rw [frame _ _ away.2.1]
   have safe := away.1.storeField off.toNat 32 (by omega)
@@ -100,7 +102,8 @@ theorem invoke {response : State → Option State}
     (saved : Saved s.mem sp canary r) :
     ∃ t, Via p fn response [sp + off] s t ∧
       t.pc = bias + coreRV64VerifyScriptBase + link ∧ Live r sp guard t.regs ∧
-      t.regs 26 = s.regs 26 ∧ Preserved sp (r 15) s.mem t.mem ∧
+      t.regs 26 = s.regs 26 ∧ t.regs 18 = s.regs 18 ∧
+      readLE t.mem (sp + 8) 8 = readLE s.mem (sp + 8) 8 ∧ Preserved sp (r 15) s.mem t.mem ∧
       Stacks sp t.mem ∧ Saved t.mem sp canary r := by
   obtain ⟨pc, ra, dest, zero, count, live, headers⟩ := fill
   rw [Guard.aligned_add baseEven (by decide), fill_location] at pc
@@ -131,14 +134,15 @@ theorem invoke {response : State → Option State}
   obtain ⟨t, responseAt, done⟩ := runtime u req
   have saved' : Saved u.mem sp canary r := mem.symm ▸ saved
   have headers' : Stacks sp u.mem := mem.symm ▸ headers
-  obtain ⟨effect, empty, intact⟩ := preservedFill low high stack arg done headers' saved'
-  rw [mem] at effect
+  obtain ⟨effect, bit, empty, intact⟩ := preservedFill low high stack arg done headers' saved'
+  rw [mem] at effect bit
   have both (j : Nat) (h : j ∈ [2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27])
       (a : j ≠ 6) (b : j ≠ 28) : t.regs j = s.regs j :=
     (done.2.2.1 j h).trans (same j a b)
   refine ⟨t, ⟨u, t, path, req, arg, responseAt, done, Relation.ReflTransGen.refl⟩,
     done.1.trans ret,
-    ?_, both 26 (by decide) (by decide) (by decide), effect, empty, intact⟩
+    ?_, both 26 (by decide) (by decide) (by decide), both 18 (by decide) (by decide) (by decide),
+    bit, effect, empty, intact⟩
   simpa (disch := decide) only [Live, both] using live
 
 end BtcLean.Impl.ISA.RV64.Verify

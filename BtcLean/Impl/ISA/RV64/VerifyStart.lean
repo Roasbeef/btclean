@@ -44,7 +44,8 @@ theorem enter (image : Text.Mapped base coreRV64VerifyScript m)
     (status : r 15 ≠ 0 → DataAccess p.writable (r 15) 4)
     (separate : r 15 ≠ 0 → DisjointRead (r 15) 4 sp 720) :
     CheckedArrives p ⟨base, r, m⟩ (fun t =>
-      Fill base sp guard r 168 217 t ∧ Saved t.mem sp canary r ∧
+      Fill base sp guard r 168 217 t ∧ t.regs 18 = selectedWitness base (r 12) ∧
+      Saved t.mem sp canary r ∧
       Preserved sp (r 15) m t.mem) := by
   have fits : 0 + 612 ≤ coreRV64VerifyScript.size := by decide +kernel
   have text := region_mapped image 0 612
@@ -55,19 +56,21 @@ theorem enter (image : Text.Mapped base coreRV64VerifyScript m)
   have ex : TextAccess p base part.size := ⟨fetch.1, allow⟩
   have small : DisjointRead sp 600 base part.size :=
     fun i hi => le_trans (by decide : 600 ≤ 720) (safe i hi)
-  obtain ⟨⟨pc, regs, heap⟩, path, loc, live, frame, saved⟩ :=
+  obtain ⟨⟨pc, regs, heap⟩, path, loc, live, chosen, frame, saved⟩ :=
     initialized mapped safe write aligned stack cell ptr cellSafe valid value guardSafe
       helper helperEx witness set apart ex
-  dsimp only at loc live frame saved
+  dsimp only at loc live chosen frame saved
   subst pc
   have next := path.mapped mapped ex.2
-  obtain ⟨⟨addr, rs, mem⟩, policy, dest, kept, wrote⟩ := policyOff next live off status ex
-  dsimp only at dest kept wrote
+  obtain ⟨⟨addr, rs, mem⟩, policy, dest, witnessKept, kept, wrote⟩ :=
+    policyOff next live off status ex
+  dsimp only at dest witnessKept kept wrote
   subst addr mem
-  obtain ⟨s, init, fill, changes⟩ :=
+  obtain ⟨s, init, fill, same, changes⟩ :=
     firstFill (policy.mapped next ex.2) small write aligned kept ex
   have untouched := (keeps_report heap 1 (lo := 600) separate).trans (keeps_upper changes)
-  refine ⟨s, path.trans (policy.trans init), fill, saved.after untouched, ?_⟩
+  refine ⟨s, path.trans (policy.trans init), fill,
+    same.trans (witnessKept.trans chosen), saved.after untouched, ?_⟩
   intro a n away
   rw [changes _ _ (fun i hi => le_trans (by decide : 600 ≤ 720) (away.1 i hi))]
   by_cases h : r 15 = 0

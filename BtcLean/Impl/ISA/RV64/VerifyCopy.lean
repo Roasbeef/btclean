@@ -29,18 +29,21 @@ private theorem third (mapped : Text.Mapped base part m)
     (live : Live r sp guard regs) (headers : Stacks sp m) (saved : Saved m sp canary r)
     (ptr : regs 26 = sp + 56) (ex : TextAccess p base part.size) :
     CheckedArrives p ⟨base + 254, regs, m⟩ (fun t =>
-      Fill base sp guard r 276 345 t ∧ t.regs 26 = sp + 56 ∧
-      Preserved sp (r 15) m t.mem ∧ Saved t.mem sp canary r) := by
+      Fill base sp guard r 276 345 t ∧ t.regs 26 = sp + 56 ∧ t.regs 18 = regs 18 ∧
+      readLE t.mem (sp + 8) 8 = readLE m (sp + 8) 8 ∧ Preserved sp (r 15) m t.mem ∧
+      Saved t.mem sp canary r) := by
   have stack := live.1
   have fresh : Framed m m sp 600 := fun _ _ _ => rfl
   rv_block mapped
   rv_spill mapped safe stack write aligned
   rename_i current changed
-  refine ⟨_, .refl, ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩, ptr, ?_,
+  refine ⟨_, .refl, ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩, ptr, rfl, ?_, ?_,
     saved.after (keeps_upper changed)⟩
   · simpa (config := { decide := true }) only [Live, put_apply, ↓reduceIte] using live
   · dsimp only
     simpa (disch := decide) only [Stacks, DisjointRead.read_field] using headers
+  · dsimp only
+    simp (disch := decide) only [DisjointRead.read_field]
   · intro a n away
     exact changed _ _ (fun i hi => le_trans (by decide : 600 ≤ 720) (away.1 i hi))
 
@@ -56,6 +59,7 @@ private theorem copyStack (mapped : Text.Mapped base part m)
     (ex : TextAccess p base part.size) :
     CheckedArrives p ⟨base + 224, regs, m⟩ (fun t =>
       t.pc = base + 254 ∧ Live r sp guard t.regs ∧ t.regs 26 = sp + 56 ∧
+      t.regs 18 = regs 18 ∧ readLE t.mem (sp + 8) 8 = r 13 &&& 1 ∧
       Stacks sp t.mem ∧ Framed m t.mem sp 600) := by
   have stack := live.1
   have fresh : Framed m m sp 600 := fun _ _ _ => rfl
@@ -65,8 +69,10 @@ private theorem copyStack (mapped : Text.Mapped base part m)
   rv_spill mapped safe stack write aligned
   rename_i after saved
   split
-  · refine ⟨_, .refl, rfl, ?_, ptr, ?_, saved⟩
+  · refine ⟨_, .refl, rfl, ?_, ptr, rfl, ?_, ?_, saved⟩
     · simpa (config := { decide := true }) only [Live, put_apply, ↓reduceIte] using live
+    · dsimp only
+      simp only [Scan.read_eight, live.2.2.2.2.1]
     · dsimp only
       simpa (disch := decide) only [Stacks, DisjointRead.read_field] using headers
   · rv_block after
@@ -86,8 +92,11 @@ private theorem copyStack (mapped : Text.Mapped base part m)
     rv_block current
     rw [stack]
     refine ⟨Spend.rvSlot write aligned (by decide) (by decide) (by decide), ?_⟩
-    refine ⟨_, .refl, rfl, ?_, ptr, ?_, Framed.write (by decide) framed⟩
+    refine ⟨_, .refl, rfl, ?_, ptr, rfl, ?_, ?_, Framed.write (by decide) framed⟩
     · simpa (config := { decide := true }) only [Live, put_apply, ↓reduceIte] using live
+    · dsimp only
+      simp (disch := decide) only [store64, DisjointRead.read_field, Scan.read_eight,
+        live.2.2.2.2.1]
     · dsimp only
       simp (disch := decide) only [Stacks, store64, DisjointRead.read_field, Scan.read_eight,
         true_and]
@@ -101,24 +110,26 @@ theorem thirdFill {s : State} (mapped : Text.Mapped base part s.mem)
     (aligned : sp.toNat % 8 = 0)
     (back : Back base sp guard canary r m 224 s) (ex : TextAccess p base part.size) :
     CheckedArrives p s (fun t =>
-      Fill base sp guard r 276 345 t ∧ t.regs 26 = sp + 56 ∧
-      Preserved sp (r 15) m t.mem ∧ Saved t.mem sp canary r) := by
+      Fill base sp guard r 276 345 t ∧ t.regs 26 = sp + 56 ∧ t.regs 18 = s.regs 18 ∧
+      readLE t.mem (sp + 8) 8 = r 13 &&& 1 ∧ Preserved sp (r 15) m t.mem ∧
+      Saved t.mem sp canary r) := by
   obtain ⟨pc, rs, mem⟩ := s
   obtain ⟨dest, yes, ptr, live, prior, headers, saved⟩ := back
   dsimp only at dest yes ptr live prior headers saved mapped
   subst pc
   have small : DisjointRead sp 600 base part.size :=
     fun i hi => le_trans (by decide : 600 ≤ 720) (safe i hi)
-  obtain ⟨⟨addr, rs', heap⟩, path, loc, kept, vec, empty, frame⟩ :=
+  obtain ⟨⟨addr, rs', heap⟩, path, loc, kept, vec, w1, b1, empty, frame⟩ :=
     copyStack mapped small access write aligned live headers ptr yes ex
-  dsimp only at loc kept vec empty frame
+  dsimp only at loc kept vec w1 b1 empty frame
   subst addr
   have effect : Preserved sp (r 15) mem heap := fun a n away =>
     frame a n (fun i hi => le_trans (by decide : 600 ≤ 720) (away.1 i hi))
-  obtain ⟨t, run, fill, pointer, change, intact⟩ :=
+  obtain ⟨t, run, fill, pointer, w2, b2, change, intact⟩ :=
     third (frame.mapped small mapped) small write aligned kept empty
       (saved.after (keeps_upper frame)) vec ex
-  exact ⟨t, path.trans run, fill, pointer, prior.trans (effect.trans change), intact⟩
+  exact ⟨t, path.trans run, fill, pointer, w2.trans w1, b2.trans b1,
+    prior.trans (effect.trans change), intact⟩
 
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.EvalImages
 
@@ -134,9 +145,9 @@ theorem both {s : State} {bias fn : Word} {response : State → Option State}
     (pk : EmptyScript p s.mem sp (r 15) (r 11)) :
     ∃ t, Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386] s t ∧
       Back (bias + coreRV64VerifyScriptBase) sp guard canary r s.mem 328 t := by
-  obtain ⟨u, first, back⟩ := runSig ctx env runtime fill saved sig
+  obtain ⟨u, first, _, back⟩ := runSig ctx env runtime fill saved sig
   have after := ctx.after back.2.2.2.2.1
-  obtain ⟨v, path, request, ptr, kept, stable⟩ :=
+  obtain ⟨v, path, request, ptr, _, _, kept, stable⟩ :=
     thirdFill after.text ctx.safe.1 ctx.read ctx.write ctx.words back ctx.exec
   obtain ⟨t, second, pc, ok, vec, live, changes, done⟩ :=
     runPk (ctx.after kept) (env.after kept) runtime request ptr stable (pk.after kept)

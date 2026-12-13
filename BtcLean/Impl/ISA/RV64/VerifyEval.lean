@@ -42,7 +42,8 @@ theorem evaluate (ctx : Context p s.mem bias sp (r 15) fn)
     (empty : EmptyScript p s.mem sp (r 15) script)
     (headers : Stacks sp s.mem) (saved : Saved s.mem sp canary r)
     (obj : data = 216 ∨ data = 344) (even : link &&& ~~~1 = link) :
-    CheckedArrives p s (Back (bias + coreRV64VerifyScriptBase) sp guard canary r s.mem link) := by
+    CheckedArrives p s (fun t => t.regs 18 = s.regs 18 ∧
+      Back (bias + coreRV64VerifyScriptBase) sp guard canary r s.mem link t) := by
   obtain ⟨target, ret, _, program, _, _, version, output, err, vector, live⟩ := args
   rw [eval_location] at target
   have fields : Fields sp (r 15) s.regs := by
@@ -65,8 +66,8 @@ theorem evaluate (ctx : Context p s.mem bias sp (r 15) fn)
   have entry : (⟨bias + coreRV64EvalScriptBase, s.regs, s.mem⟩ : State) = s := by rw [← target]
   rw [entry] at call
   obtain ⟨before, t, trace, _, last, pc, restored, yes, frame⟩ := call
-  obtain ⟨_, top, gp, tp, s0, s1, _, s3, s4, _, _, s7, s8, _, s10, _⟩ := restored
-  refine ⟨t, trace.tail last, pc.trans ret, yes, s10.trans vector, ?_,
+  obtain ⟨_, top, gp, tp, s0, s1, s2, s3, s4, _, _, s7, s8, _, s10, _⟩ := restored
+  refine ⟨t, trace.tail last, s2, pc.trans ret, yes, s10.trans vector, ?_,
     env.intact fields frame headers saved⟩
   simpa only [Live, top, gp, tp, s0, s1, s3, s4, s7, s8] using live
 
@@ -79,14 +80,16 @@ theorem runSig (ctx : Context p s.mem bias sp (r 15) fn)
     (saved : Saved s.mem sp canary r)
     (empty : EmptyScript p s.mem sp (r 15) (r 10)) :
     ∃ t, Memset.Via p fn response [sp + 217, sp + 258] s t ∧
+      t.regs 18 = s.regs 18 ∧
       Back (bias + coreRV64VerifyScriptBase) sp guard canary r s.mem 224 t := by
-  obtain ⟨entry, calls, args, written, headers, kept⟩ :=
+  obtain ⟨entry, calls, args, wit, _, written, headers, kept⟩ :=
     prepareSig ctx runtime fill saved
-  obtain ⟨t, run, pc, yes, vec, live, changes, intact⟩ :=
+  obtain ⟨t, run, witness, pc, yes, vec, live, changes, intact⟩ :=
     evaluate (ctx.after written) (env.after written) args (empty.after written)
       headers kept (by decide) (by decide)
   have path : Memset.Via p fn response [] entry t := run
-  exact ⟨t, calls.append path, pc, yes, vec, live, written.trans changes, intact⟩
+  exact ⟨t, calls.append path, witness.trans wit, pc, yes, vec, live,
+    written.trans changes, intact⟩
 
 /-- After its two zero fills the verifier evaluates the empty spent output
 script. It resumes at the link with success and empty stacks. -/
@@ -98,9 +101,9 @@ theorem runPk (ctx : Context p s.mem bias sp (r 15) fn)
     (empty : EmptyScript p s.mem sp (r 15) (r 11)) :
     ∃ t, Memset.Via p fn response [sp + 345, sp + 386] s t ∧
       Back (bias + coreRV64VerifyScriptBase) sp guard canary r s.mem 328 t := by
-  obtain ⟨entry, calls, args, written, headers, kept⟩ :=
+  obtain ⟨entry, calls, args, _, _, written, headers, kept⟩ :=
     preparePk ctx runtime fill pointer saved
-  obtain ⟨t, run, pc, yes, vec, live, changes, intact⟩ :=
+  obtain ⟨t, run, _, pc, yes, vec, live, changes, intact⟩ :=
     evaluate (ctx.after written) (env.after written) args (empty.after written)
       headers kept (by decide) (by decide)
   have path : Memset.Via p fn response [] entry t := run

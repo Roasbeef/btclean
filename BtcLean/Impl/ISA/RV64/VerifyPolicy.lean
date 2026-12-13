@@ -29,10 +29,10 @@ private theorem consensus (mapped : Text.Mapped base part m)
     (live : Live r sp guard regs) (off : r 13 &&& 32 = 0)
     (ex : TextAccess p base part.size) :
     CheckedArrives p ⟨base + 116, regs, m⟩ (fun t =>
-      t.pc = base + 134 ∧ Live r sp guard t.regs ∧ t.mem = m) := by
+      t.pc = base + 134 ∧ t.regs 18 = regs 18 ∧ Live r sp guard t.regs ∧ t.mem = m) := by
   rv_block mapped
   rw [live.2.2.2.2.1, off, ite_eq_left (by decide)]
-  refine ⟨_, .refl, rfl, ?_, rfl⟩
+  refine ⟨_, .refl, rfl, rfl, ?_, rfl⟩
   simpa (config := { decide := true }) only [Live, put_apply, ↓reduceIte] using live
 
 /-- With the policy-only push check off, either error pointer choice
@@ -42,7 +42,8 @@ theorem policyOff (mapped : Text.Mapped base part m)
     (status : r 15 ≠ 0 → DataAccess p.writable (r 15) 4)
     (ex : TextAccess p base part.size) :
     CheckedArrives p ⟨base + 110, regs, m⟩ (fun t =>
-      t.pc = base + 134 ∧ Live r sp guard t.regs ∧ t.mem = report m (r 15) 1) := by
+      t.pc = base + 134 ∧ t.regs 18 = regs 18 ∧ Live r sp guard t.regs ∧
+      t.mem = report m (r 15) 1) := by
   rv_block mapped
   rw [live.2.2.2.1]
   by_cases absent : r 15 = 0

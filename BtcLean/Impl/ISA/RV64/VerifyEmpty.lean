@@ -11,6 +11,8 @@ import BtcLean.Impl.ISA.Spend.Empty
   transitions are four zero fills through the resolved memset import.
 
   Checked claims:
+  * With an empty unlocking script, the saved P2SH flag and selected
+    witness reach the locking script call unchanged.
   * The linked call retires its return with preserved caller registers
     and reads outside the reserved frames and optional error field.
   * This result agrees with scriptCheck at any represented input with
@@ -61,19 +63,15 @@ def WitnessReady (p : Permissions) (m : Memory) (bias sp : Word) : Prop :=
   readLE m (bias + coreRV64WitnessGuard) 1 ≠ 0 ∧
   DisjointRead sp 720 (bias + coreRV64WitnessGuard) 1
 
-/-- Both interpreter calls succeed. The outer verifier returns false
-after exactly the four listed external calls, with either witness
-pointer choice and either P2SH setting when SIGPUSHONLY is off. -/
-theorem rejects_empty
-    (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
+/-- The loaded verifier reaches the first zero fill with both stacks
+empty, the selected witness in s2 and its caller saves in place. -/
+theorem readyForSig (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
     (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
-    (runtime : Memset.Runtime p fn response) (witness : WitnessReady p m bias sp)
-    (stack : r 2 = sp + 720) (link : r 1 &&& ~~~1 = r 1)
-    (off : r 13 &&& 32 = 0)
-    (sig : EmptyScript p m sp (r 15) (r 10)) (pk : EmptyScript p m sp (r 15) (r 11)) :
-    ∃ s, Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386]
-        ⟨bias + coreRV64VerifyScriptBase, r, m⟩ s ∧
-      Returns p s (Rejected sp r m) := by
+    (witness : WitnessReady p m bias sp) (stack : r 2 = sp + 720) (off : r 13 &&& 32 = 0) :
+    CheckedArrives p ⟨bias + coreRV64VerifyScriptBase, r, m⟩ (fun t =>
+      Fill (bias + coreRV64VerifyScriptBase) sp guard r 168 217 t ∧
+      t.regs 18 = selectedWitness (bias + coreRV64VerifyScriptBase) (r 12) ∧
+      Saved t.mem sp canary r ∧ Preserved sp (r 15) m t.mem) := by
   have ctx := context loaded frames
   obtain ⟨image, exec, safe, _⟩ := loaded
   obtain ⟨helper, address, _⟩ := locations bias
@@ -88,9 +86,54 @@ theorem rejects_empty
   obtain ⟨read, set, apart⟩ := witness
   have status := fun h => (env.status h).1
   have separate := fun h => (env.status h).2.1
-  obtain ⟨u, path, request, saved, frame⟩ :=
-    enter image exec safe.1 ctx.write ctx.words stack cell.1 cell.2.1 cell.2.2.1
-      env.value.1 env.value.2.1 env.value.2.2.1 text fetch read set apart off status separate
+  exact enter image exec safe.1 ctx.write ctx.words stack cell.1 cell.2.1 cell.2.2.1
+    env.value.1 env.value.2.1 env.value.2.2.1 text fetch read set apart off status separate
+
+/-- With an empty unlocking script the checked verifier reaches the
+locking script interpreter entry with the selected witness, saved P2SH
+bit and empty stacks. Only four resolved zero fills are external. -/
+theorem reachPk (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
+    (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (runtime : Memset.Runtime p fn response) (witness : WitnessReady p m bias sp)
+    (stack : r 2 = sp + 720) (off : r 13 &&& 32 = 0)
+    (sig : EmptyScript p m sp (r 15) (r 10)) :
+    ∃ t, Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386]
+        ⟨bias + coreRV64VerifyScriptBase, r, m⟩ t ∧
+      EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 328 (r 11) 344 t ∧
+      t.regs 18 = selectedWitness (bias + coreRV64VerifyScriptBase) (r 12) ∧
+      readLE t.mem (sp + 8) 8 = r 13 &&& 1 ∧ Intact r sp canary m t.mem := by
+  have ctx := context loaded frames
+  obtain ⟨u, path, request, chosen, saved, frame⟩ :=
+    readyForSig loaded frames env witness stack off
+  obtain ⟨v, first, w1, back⟩ := runSig (ctx.after frame) (env.after frame) runtime request
+    saved (sig.after frame)
+  have after := (ctx.after frame).after back.2.2.2.2.1
+  obtain ⟨w, copy, fill, ptr, w2, bit, kept, stable⟩ :=
+    thirdFill after.text ctx.safe.1 ctx.read ctx.write ctx.words back ctx.exec
+  obtain ⟨t, second, args, w3, flag, effects, headers, intact⟩ :=
+    preparePk ((ctx.after frame).after kept) runtime fill ptr stable
+  exact ⟨t, Memset.Via.prepend path (first.append (Memset.Via.prepend copy second)), args,
+    w3.trans (w2.trans (w1.trans chosen)), flag.trans bit, frame.trans (kept.trans effects),
+    headers, intact⟩
+
+/-- Both interpreter calls succeed. The outer verifier returns false
+after exactly the four listed external calls, with either witness
+pointer choice and either P2SH setting when SIGPUSHONLY is off. -/
+theorem rejects_empty
+    (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
+    (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (runtime : Memset.Runtime p fn response) (witness : WitnessReady p m bias sp)
+    (stack : r 2 = sp + 720) (link : r 1 &&& ~~~1 = r 1)
+    (off : r 13 &&& 32 = 0)
+    (sig : EmptyScript p m sp (r 15) (r 10)) (pk : EmptyScript p m sp (r 15) (r 11)) :
+    ∃ s, Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386]
+        ⟨bias + coreRV64VerifyScriptBase, r, m⟩ s ∧
+      Returns p s (Rejected sp r m) := by
+  have ctx := context loaded frames
+  have status := fun h => (env.status h).1
+  have separate := fun h => (env.status h).2.1
+  obtain ⟨u, path, request, _, saved, frame⟩ :=
+    readyForSig loaded frames env witness stack off
   obtain ⟨s, run, pc, ok, ptr, live, changed, done⟩ :=
     both (ctx.after frame) (env.after frame) runtime request saved
       (sig.after frame) (pk.after frame)

@@ -63,27 +63,29 @@ theorem prepareSig (ctx : Context p s.mem bias sp (r 15) fn)
     (saved : Saved s.mem sp canary r) :
     ∃ t, Memset.Via p fn response [sp + 217, sp + 258] s t ∧
       EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 224 (r 10) 216 t ∧
+      t.regs 18 = s.regs 18 ∧ readLE t.mem (sp + 8) 8 = readLE s.mem (sp + 8) 8 ∧
       Intact r sp canary s.mem t.mem := by
-  obtain ⟨⟨pc, regs, mem⟩, one, dest, live, _, frame, headers, saved'⟩ :=
+  obtain ⟨⟨pc, regs, mem⟩, one, dest, live, _, w1, b1, frame, headers, saved'⟩ :=
     invoke ctx.library runtime ctx.write ctx.aligned ctx.readChild ctx.writeChild
       ctx.exec.1 (by decide) (by decide) (by decide) fill saved
-  dsimp only at dest live frame headers saved'
+  dsimp only at dest live w1 b1 frame headers saved'
   subst pc
-  obtain ⟨u, setup, request, ptr, more, intact⟩ :=
+  obtain ⟨u, setup, request, ptr, w2, b2, more, intact⟩ :=
     secondFill (ctx.after frame).text ctx.write ctx.words live headers saved' ctx.exec
   have before := frame.trans more
-  obtain ⟨⟨addr, rs, heap⟩, two, loc, held, reg, writes, empty, stable⟩ :=
+  obtain ⟨⟨addr, rs, heap⟩, two, loc, held, reg, w3, b3, writes, empty, stable⟩ :=
     invoke (ctx.after before).library runtime ctx.write ctx.aligned ctx.readChild ctx.writeChild
       ctx.exec.1 (by decide) (by decide) (by decide) request intact
-  dsimp only at loc held reg writes empty stable
+  dsimp only at loc held reg w3 b3 writes empty stable
   subst addr
   have last := before.trans writes
-  obtain ⟨t, step, args, final, vectors, saves⟩ :=
+  obtain ⟨t, step, args, w4, b4, final, vectors, saves⟩ :=
     firstEval (ctx.after last).text ctx.write ctx.words held empty stable
       (reg.trans ptr) ctx.exec
   have calls := one.append (Memset.Via.prepend setup two)
   have tail : Memset.Via p fn response [] _ _ := step
-  exact ⟨t, calls.append tail, args, last.trans final, vectors, saves⟩
+  exact ⟨t, calls.append tail, args, w4.trans (w3.trans (w2.trans w1)),
+    b4.trans (b3.trans (b2.trans b1)), last.trans final, vectors, saves⟩
 
 /-- Initialize the second execution data object and pass the spent output
 script to the linked interpreter with the empty work stack. -/
@@ -93,27 +95,29 @@ theorem preparePk (ctx : Context p s.mem bias sp (r 15) fn)
     (pointer : s.regs 26 = sp + 56) (saved : Saved s.mem sp canary r) :
     ∃ t, Memset.Via p fn response [sp + 345, sp + 386] s t ∧
       EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 328 (r 11) 344 t ∧
+      t.regs 18 = s.regs 18 ∧ readLE t.mem (sp + 8) 8 = readLE s.mem (sp + 8) 8 ∧
       Intact r sp canary s.mem t.mem := by
-  obtain ⟨⟨pc, regs, mem⟩, one, dest, live, kept, frame, headers, saved'⟩ :=
+  obtain ⟨⟨pc, regs, mem⟩, one, dest, live, kept, w1, b1, frame, headers, saved'⟩ :=
     invoke ctx.library runtime ctx.write ctx.aligned ctx.readChild ctx.writeChild
       ctx.exec.1 (by decide) (by decide) (by decide) fill saved
-  dsimp only at dest live kept frame headers saved'
+  dsimp only at dest live kept w1 b1 frame headers saved'
   subst pc
-  obtain ⟨u, setup, request, ptr, more, intact⟩ :=
+  obtain ⟨u, setup, request, ptr, w2, b2, more, intact⟩ :=
     fourthFill (ctx.after frame).text ctx.write ctx.words live headers saved'
       (kept.trans pointer) ctx.exec
   have before := frame.trans more
-  obtain ⟨⟨addr, rs, heap⟩, two, loc, held, reg, writes, empty, stable⟩ :=
+  obtain ⟨⟨addr, rs, heap⟩, two, loc, held, reg, w3, b3, writes, empty, stable⟩ :=
     invoke (ctx.after before).library runtime ctx.write ctx.aligned ctx.readChild ctx.writeChild
       ctx.exec.1 (by decide) (by decide) (by decide) request intact
-  dsimp only at loc held reg writes empty stable
+  dsimp only at loc held reg w3 b3 writes empty stable
   subst addr
   have last := before.trans writes
-  obtain ⟨t, step, args, final, vectors, saves⟩ :=
+  obtain ⟨t, step, args, w4, b4, final, vectors, saves⟩ :=
     secondEval (ctx.after last).text ctx.write ctx.words held empty stable
       (reg.trans ptr) ctx.exec
   have calls := one.append (Memset.Via.prepend setup two)
   have tail : Memset.Via p fn response [] _ _ := step
-  exact ⟨t, calls.append tail, args, last.trans final, vectors, saves⟩
+  exact ⟨t, calls.append tail, args, w4.trans (w3.trans (w2.trans w1)),
+    b4.trans (b3.trans (b2.trans b1)), last.trans final, vectors, saves⟩
 
 end BtcLean.Impl.ISA.RV64.Verify

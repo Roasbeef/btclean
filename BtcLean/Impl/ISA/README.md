@@ -378,6 +378,10 @@ Checked claims:
   and their returns before deciding whether the witness is unexpected.
   [Verify.finishShort](RV64/VerifyShort.lean) composes that decision
   with status handling and cleanup from a true top item to the caller.
+* [Verify.reachPk](RV64/VerifyEmpty.lean) starts at the verifier
+  entry with an empty unlocking script. It checks the first evaluation
+  and reaches the second call with the selected witness, P2SH bit,
+  two empty stack headers and all caller saves in place.
 * [Verify.fromPositivePk](RV64/VerifyFromPk.lean) starts at the
   second RV64 EvalScript entry. For OP_1 through OP_16 and an empty
   unlocking script, the caller gets the selected input's `scriptCheck`

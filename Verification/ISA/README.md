@@ -520,6 +520,17 @@ release contracts. Replay with
 
 ### From the locking script call to the RV64 verdict
 
+[Verify.reachPk](../../BtcLean/Impl/ISA/RV64/VerifyEmpty.lean)
+starts at VerifyScript entry with an empty unlocking script. It
+selects the supplied pointer or the address of Core's static empty
+witness, calls EvalScript on the empty script and saves the P2SH bit
+at stack offset eight. The selected address stays in s2. A separate
+`WitnessView` relates the vector cursors to the input witness.
+Both stack headers are empty
+at the second interpreter entry. This path includes four resolved
+zero fills and makes no assumption about the locking script length.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyEmpty`.
+
 [Verify.fromPositivePk](../../BtcLean/Impl/ISA/RV64/VerifyFromPk.lean)
 starts at the second EvalScript entry, with the verifier's return link
 at offset 328. The selected coin has a one-byte OP_1 through OP_16
@@ -541,8 +552,8 @@ protect a smaller set that includes the verifier frame, guard, code
 and optional status. They can reuse the retired interpreter and
 template slots. Neither contract supplies the verdict.
 
-The next obligation is to derive these call conditions from the
-original VerifyScript entry and first interpreter invocation. Replay
+It remains to carry the locking script representation, live ranges
+and helper contracts from verifier entry across this prefix. Replay
 with `lake build BtcLean.Impl.ISA.RV64.VerifyFromPk` and
 `lake env lean Verification/ISA/PathAudit.lean`.
 

@@ -33,6 +33,10 @@ theorem locations (bias : Word) :
   simp only [BitVec.add_assoc]
   exact ⟨rfl, rfl, rfl⟩
 
+/-- A null pointer selects the verifier's initialized empty witness. -/
+def selectedWitness (base provided : Word) : Word :=
+  if provided = 0 then base + 0x6c32ce else provided
+
 private theorem selectWitness (mapped : Text.Mapped base part m)
     (zero : regs 10 = 0) (live : Live r sp guard regs)
     (ex : TextAccess p base part.size) :
@@ -72,8 +76,9 @@ theorem initialized (mapped : Text.Mapped base part m)
     (ex : TextAccess p base part.size) :
     CheckedArrives p ⟨base, r, m⟩ (fun t =>
       t.pc = base + 110 ∧ Live r sp guard t.regs ∧
+      t.regs 18 = selectedWitness base (r 12) ∧
       Framed m t.mem sp 720 ∧ Saved t.mem sp canary r) := by
-  obtain ⟨s, path, pc, saved, arg, live, frame, keep⟩ :=
+  obtain ⟨s, path, pc, saved, arg, raw, live, frame, keep⟩ :=
     start mapped safe write aligned stack cell ptr cellSafe valid value guardSafe ex
   have image := path.mapped helper helperEx.2
   rw [Guard.aligned_add ex.1 (by decide)] at pc
@@ -88,9 +93,11 @@ theorem initialized (mapped : Text.Mapped base part m)
   subst addr heap
   have kept : Live r sp guard regs := by
     simpa (disch := decide) only [Live, held] using live
-  obtain ⟨t, tail, ready, intact, mem, _⟩ :=
+  obtain ⟨t, tail, ready, intact, mem, choice⟩ :=
     selectWitness (frame.mapped safe mapped) zero kept ex
-  refine ⟨t, path.trans ((through.tail ret).trans tail), ready, intact, ?_⟩
+  have input : regs 18 = r 12 := (held 18 (by decide) (by decide)).trans raw
+  rw [input] at choice
+  refine ⟨t, path.trans ((through.tail ret).trans tail), ready, intact, choice, ?_⟩
   rw [mem]
   exact ⟨frame, keep⟩
 

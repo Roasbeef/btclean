@@ -713,6 +713,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.retire
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.cleanup
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.finish
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.readyForSig
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.reachPk
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.rejects_empty
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_empty
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.scanItem

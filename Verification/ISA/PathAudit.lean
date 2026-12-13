@@ -273,6 +273,7 @@ run_cmd do
     ``ISA.RV64.Verify.prepareSig, ``ISA.RV64.Verify.preparePk,
     ``ISA.RV64.Verify.evaluate, ``ISA.RV64.Verify.runSig, ``ISA.RV64.Verify.runPk,
     ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Verify.both, ``ISA.RV64.Verify.reject,
+    ``ISA.RV64.Verify.readyForSig, ``ISA.RV64.Verify.reachPk,
     ``ISA.RV64.Verify.finish, ``ISA.RV64.Verify.rejects_empty, ``ISA.RV64.Verify.returns_empty,
     ``ISA.RV64.Verify.scanItem, ``ISA.RV64.Verify.topItem, ``ISA.RV64.Verify.singleItem,
     ``ISA.RV64.Verify.destroyOne, ``ISA.RV64.Verify.dropPayload, ``ISA.RV64.Verify.dropHeader,
@@ -398,6 +399,13 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.shortP2SH || n == ``ISA.RV64.Verify.shortWitness then
       for part in [``ISA.RV64.resumeReturnSpill, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.reachPk then
+      for part in [``ISA.RV64.Verify.enter, ``ISA.RV64.Verify.initialized,
+          ``ISA.RV64.Verify.runSig, ``ISA.RV64.Eval.returns_empty,
+          ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Verify.preparePk,
+          ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondEval,
+          ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.fromPositivePk then
       for part in [``ISA.RV64.Verify.runPositive, ``ISA.RV64.Eval.Numeric.returns_positive,

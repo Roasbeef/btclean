@@ -56,8 +56,9 @@ def Live (r : Nat → Word) (sp guard : Word) (out : Nat → Word) : Prop :=
 
 set_option maxHeartbeats 2100000 in
 -- Check all stores to the save area before the witness guard.
-/-- The linked verifier saves its caller, reads the stack guard and
-passes the empty witness guard address to the C++ acquisition helper. -/
+/-- The linked verifier saves its caller, reads the stack guard,
+retains the witness pointer in s2 and passes the empty witness guard
+address to the C++ acquisition helper. -/
 theorem start (mapped : Text.Mapped base part m)
     (safe : DisjointRead sp 720 base part.size)
     (write : Span p.writable sp 720) (aligned : sp.toNat % 8 = 0)
@@ -71,7 +72,7 @@ theorem start (mapped : Text.Mapped base part m)
     (ex : TextAccess p base part.size) :
     CheckedArrives p ⟨base, r, m⟩ (fun t =>
       t.pc = (base + 0x20a4c8) &&& ~~~1 ∧ t.regs 1 = base + 102 ∧
-      t.regs 10 = base + 0x6c32e6 ∧ Live r sp guard t.regs ∧
+      t.regs 10 = base + 0x6c32e6 ∧ t.regs 18 = r 12 ∧ Live r sp guard t.regs ∧
       Framed m t.mem sp 720 ∧ Saved t.mem sp canary r) := by
   have initial : Framed m m sp 720 := fun _ _ _ => rfl
   rw [← BitVec.add_zero base]
@@ -87,7 +88,7 @@ theorem start (mapped : Text.Mapped base part m)
   rw [g _ _ guardSafe, value]
   iterate 11 rv_spill mapped safe stack write aligned
   rename_i last done
-  refine ⟨_, .refl, rfl, rfl, rfl, ⟨BitVec.add_zero _, rfl, rfl, rfl, rfl, rfl, rfl,
+  refine ⟨_, .refl, rfl, rfl, rfl, rfl, ⟨BitVec.add_zero _, rfl, rfl, rfl, rfl, rfl, rfl,
     rfl, rfl⟩, done, ?_⟩
   dsimp only
   simp (disch := decide) only [Saved, DisjointRead.read_field, Scan.read_eight, true_and]
