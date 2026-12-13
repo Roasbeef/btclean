@@ -28,6 +28,9 @@ import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
+import BtcLean.Impl.ISA.RV64.GetOpEntry
+import BtcLean.Impl.ISA.RV64.GetOpOne
+import BtcLean.Impl.ISA.RV64.GetOpChecked
 import BtcLean.Impl.ISA.RV64.SigOps
 import BtcLean.Impl.ISA.RV64.GetOpAlloc
 import BtcLean.Impl.ISA.RV64.GetOpClear
@@ -239,6 +242,7 @@ run_cmd do
   let constructors := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
   let checkedRet := [``ISA.RV64.Guard.returns_initialized, ``ISA.RV64.Eval.cleanup,
     ``ISA.RV64.Eval.retire,
+    ``ISA.RV64.GetOp.leaveWithAccess,
     ``ISA.RV64.Verify.cleanup, ``ISA.RV64.Number.cleanup, ``ISA.RV64.StackMove.cleanup]
   let interpreter := [``ISA.RV64.Verify.start, ``ISA.RV64.Verify.initialized,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
@@ -262,6 +266,8 @@ run_cmd do
     ``ISA.RV64.Eval.returns_success, ``ISA.RV64.Eval.returns_last,
     ``ISA.RV64.Eval.Numeric.returns_push,
     ``ISA.RV64.Eval.afterRead, ``ISA.RV64.Eval.Numeric.returns_afterRead,
+    ``ISA.RV64.GetOp.checkedEnter, ``ISA.RV64.GetOp.readOne,
+    ``ISA.RV64.GetOp.bodyOne, ``ISA.RV64.GetOp.returns_one,
     ``ISA.RV64.Eval.cursors, ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.returns_empty]
   let xInterpreter := [``ISA.X86.Eval.start, ``ISA.X86.Eval.initialized,
     ``ISA.X86.Eval.version, ``ISA.X86.Eval.setup, ``ISA.X86.Eval.skip,
@@ -344,6 +350,11 @@ run_cmd do
     if n == ``ISA.X86.Eval.initialized then
       for part in [``ISA.X86.Eval.start, ``ISA.X86.Eval.part_eq,
           ``ISA.region_mapped, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.GetOp.returns_one then
+      for part in [``ISA.RV64.GetOp.checkedEnter, ``ISA.RV64.GetOp.bodyOne,
+          ``ISA.RV64.GetOp.readOne, ``ISA.RV64.GetOp.leaveWithAccess, ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.Core.ReadResult.single, ``ISA.Core.Payload.complete] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.Numeric.returns_afterRead then
       for part in [``ISA.RV64.Eval.afterRead, ``ISA.RV64.Eval.Numeric.returns_push,

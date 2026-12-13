@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.GetOpBody
 import BtcLean.Impl.ISA.Core.ReaderFrame
+import BtcLean.Impl.ISA.Spend.Entry
 
 /-!
   # Core's RV64 GetScriptOp entry and return
@@ -11,6 +12,7 @@ import BtcLean.Impl.ISA.Core.ReaderFrame
   Checked claims:
   * Entry saves the caller for either vector argument. The epilogue
     restores the caller when the saved words and guard remain available.
+  * With a permission map the epilogue checks the guard load and all reloads.
   * The linked reader retires C.JR x1 with the Lean token result and
     exact output fields on all null-data paths.
   * It restores the link, stack pointer and callee-saved registers and
@@ -119,15 +121,19 @@ def Left (r : Nat → Word) (out : Memory) (result : Word)
 
 /-- Starting with the saved words intact, the live guard and the original
 return address, the reader retires its return without changing the result
-or memory. -/
-theorem leave {vec : Word} (t : Nat → Word)
+or memory. A supplied permission map checks every reload. -/
+theorem leaveWithAccess {mode : Option Permissions} {vec : Word} (t : Nat → Word)
     (hm : Text.Mapped base coreRV64GetOp out)
     (held : HeldAt vec (area r) (put r 18 (guardAddress base m)) t)
     (guard : readLE out (guardAddress base m) 8 = readLE m (guardAddress base m) 8)
     (aligned : r 1 &&& ~~~1 = r 1)
     (slots : ∀ {off : Word}, 24 ≤ off.toNat → off.toNat + 8 ≤ 112 →
-      readLE out ((area r).sp + off) 8 = readLE (saved base r m) ((area r).sp + off) 8) :
-    FinishesC ⟨base + 222, t, out⟩ (Left r out (t 10)) := by
+      readLE out ((area r).sp + off) 8 = readLE (saved base r m) ((area r).sp + off) 8)
+    (ex : Need mode (fun p => TextAccess p base coreRV64GetOp.size))
+    (guardRead : Need mode (fun p => DataAccess p.readable (guardAddress base m) 8))
+    (frameRead : Need mode (fun p => Span p.readable (area r).sp 112 ∧
+      (area r).sp.toNat % 8 = 0)) :
+    RunToRetC mode ⟨base + 222, t, out⟩ (Left r out (t 10)) := by
   let sp := (area r).sp
   have top : t 2 = sp := held.1
   have addr : t 18 = guardAddress base m := held.2.2.2.2.1
@@ -135,11 +141,19 @@ theorem leave {vec : Word} (t : Nat → Word)
     rw [guard, slots (off := 24) (by decide) (by decide), saved]
     simp (disch := decide) only [save, List.foldl_cons, List.foldl_nil, store64,
       DisjointRead.read_field, read_eight]
+  have slot (off : Word) (hi : off.toNat + 8 ≤ 112) (align : off.toNat % 8 = 0) :
+      Need mode (fun p => DataAccess p.readable (sp + off) 8) := by
+    intro perm h
+    obtain ⟨read, al⟩ := frameRead perm h
+    exact Spend.rvSlot read al hi (by decide) align
   rv_block hm
-  rw [top, addr, canary, BitVec.xor_self]
+  rw [top, addr]
+  refine ⟨slot _ (by decide) (by decide), guardRead, ?_⟩
+  rw [canary, BitVec.xor_self]
   erw [ite_eq_right (by decide : ((0 : Word) != 0) ≠ true)]
   rv_block hm
   rw [top]
+  iterate 9 refine ⟨slot _ (by decide) (by decide), ?_⟩
   dsimp only [sp]
   simp (disch := decide) only [slots, saved, save, List.foldl_cons, List.foldl_nil, store64,
     DisjointRead.read_field, read_eight]
@@ -149,6 +163,20 @@ theorem leave {vec : Word} (t : Nat → Word)
   obtain ⟨_, _, _, _, _, gp, tp, s8, s9, s10, s11⟩ := held
   exact ⟨aligned, ⟨rfl, stack, gp, tp, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     s8, s9, s10, s11⟩, rfl, rfl⟩
+
+/-- Starting with the saved words intact, the live guard and the original
+return address, the reader retires its return without changing the result
+or memory. -/
+theorem leave {vec : Word} (t : Nat → Word)
+    (hm : Text.Mapped base coreRV64GetOp out)
+    (held : HeldAt vec (area r) (put r 18 (guardAddress base m)) t)
+    (guard : readLE out (guardAddress base m) 8 = readLE m (guardAddress base m) 8)
+    (aligned : r 1 &&& ~~~1 = r 1)
+    (slots : ∀ {off : Word}, 24 ≤ off.toNat → off.toNat + 8 ≤ 112 →
+      readLE out ((area r).sp + off) 8 = readLE (saved base r m) ((area r).sp + off) 8) :
+    FinishesC ⟨base + 222, t, out⟩ (Left r out (t 10)) :=
+  leaveWithAccess (mode := none) t hm held guard aligned slots
+    (by simp [Need]) (by simp [Need]) (by simp [Need])
 
 private theorem execute (entry : (area r).Entry 112 base coreRV64GetOp m p (r 11) bytes)
     (got : DisjointRead (area r).sp 112 (base + 0x6b153e) 8)

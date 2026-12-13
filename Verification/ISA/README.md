@@ -704,6 +704,16 @@ Replay with `lake build BtcLean.Impl.ISA.RV64.GetOp BtcLean.Impl.ISA.X86.GetOp`
 and `lake env lean Verification/ISA/PathAudit.lean`. The audit checks that
 each return uses its corresponding reader body and checked block rules.
 
+[GetOp.returns_one](../../BtcLean/Impl/ISA/RV64/GetOpChecked.lean)
+adds checked permissions for a nonempty range beginning with OP_0
+or any of the 177 bytes above OP_PUSHDATA4. It accepts an omitted
+data vector or three null vector pointers. The checked loads and
+stores include the initial invalid marker, iterator, script byte,
+optional header, published opcode, guard and saved registers. The
+reader advances by one byte, returns true and agrees with `Token.read`
+for any represented tail. No heap response is needed. Replay with
+`lake build BtcLean.Impl.ISA.RV64.GetOpChecked`.
+
 For a non-null vector, `GetOp.parseVector` starts at the store of the
 invalid opcode. The reader clears the vector before testing the
 iterator. Its three words are the buffer start, contents end and

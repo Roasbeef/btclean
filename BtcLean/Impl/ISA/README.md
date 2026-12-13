@@ -345,6 +345,14 @@ the return to the original caller in the successful-access model.
 Both `SigOps.returns_getSigOpCount` theorems use that reader to prove
 the exact signature opcode count under the documented size bound.
 
+[GetOp.returns_one](RV64/GetOpChecked.lean) also checks instruction
+and data permissions from entry through return on Core RV64 for OP_0
+and all opcodes above OP_PUSHDATA4. The caller can omit the vector
+or supply one with three null pointers. The
+[entry](RV64/GetOpEntry.lean) checks all ten saves and the
+[reader body](RV64/GetOpOne.lean) checks the one-byte cursor advance,
+optional vector reads and opcode store.
+
 When the caller also requests the pushed bytes, `GetOp.returns_vector`
 proves the iterator, opcode, result and vector contents from entry
 through return. If the old capacity is too small, this uses explicit
