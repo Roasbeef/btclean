@@ -335,6 +335,13 @@ Checked claims:
   EvalScript succeeds with a single empty stack item on OP_0 with
   MINIMALDATA off. It shares the last iteration and return proof
   with the positive constants.
+* [X86.Verify.finishZero](X86/VerifyZero.lean) checks the false
+  result of the top item test, the error write and the release of
+  the single 24-byte stack allocation.
+* [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
+  selected input's rejection from verifier entry with an empty
+  scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
+  result is independent of the witness.
 * [X86.Verify.retire](X86/VerifyReturn.lean) checks the canary,
   restores the six saved registers and returns the low 32 bits of R12.
 * [Verify.reject](X86/VerifyReject.lean) checks the empty stack

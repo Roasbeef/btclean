@@ -17,6 +17,7 @@ import BtcLean.Impl.ISA.X86.VerifyPositiveData
 namespace BtcLean.Impl.ISA.X86.Verify
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64 (Span Permissions)
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open Eval.Numeric (Success Both Effects)
@@ -113,28 +114,40 @@ theorem Continuation.inputsAfter
   · intro yes
     exact (old.view yes).after fun i hi => lockingRead call effects ((h.witness yes).field i 8 hi)
 
-include h call path effects in
-/-- Both allocation responses preserve the thread canary, return slot,
-saved registers and code needed for deallocation and return. -/
-theorem Continuation.cleanupAfter (depth : sp = low + 136) (same : Fixed s.mem t.mem sp) :
+include call effects in
+/-- When the interpreter preserves the live code and caller reads,
+the saved registers, thread guard and link remain ready for cleanup. -/
+theorem Cleanup.locking (old : Cleanup p remaining base sp fs canary ret r s.mem)
+    (subset : ∀ a, remaining a → live a) (frame : Span live sp 2640)
+    (key : DisjointRead low 136 (fs + 40) 8)
+    (depth : sp = low + 136) (same : Fixed s.mem t.mem sp)
+    (images : ∀ {a : Word} {code : Array (BitVec 8)}, Mapped a code s.mem →
+      UserSpan p.executable a code.size → Span live a code.size → Mapped a code t.mem) :
     Cleanup p remaining base sp fs canary ret r t.mem := by
-  have old := h.cleanup
   have link : Protected live low sp (r 9) (sp + 2632#64) 8 := by
-    refine ⟨h.frame.field 2632 8 (by decide), ?_, old.link.2.1⟩
+    refine ⟨frame.field 2632 8 (by decide), ?_, old.link.2.1⟩
     intro i hi
     rw [depth, BitVec.add_assoc, BitVec.add_assoc, BitVec.add_comm low, BitVec.add_sub_cancel,
       BitVec.toNat_add, BitVec.toNat_add, BitVec.toNat_ofNat]
     change 136 ≤ (136 + (2632 + i % 2 ^ 64) % 2 ^ 64) % 2 ^ 64
     omega
   have tls : Protected live low sp (r 9) (fs + 40) 8 :=
-    ⟨old.key.2.2.1.mono h.subset, h.key, old.key.2.1⟩
-  exact ⟨⟨path.mapped old.code.1 old.code.2.1 (old.code.2.2.mono h.subset), old.code.2⟩,
-    ⟨path.mapped old.release.1 old.release.2.1 (old.release.2.2.mono h.subset), old.release.2⟩,
+    ⟨old.key.2.2.1.mono subset, key, old.key.2.1⟩
+  exact ⟨⟨images old.code.1 old.code.2.1 (old.code.2.2.mono subset), old.code.2⟩,
+    ⟨images old.release.1 old.release.2.1 (old.release.2.2.mono subset), old.release.2⟩,
     old.access, old.write, old.frame, old.aligned, old.stack,
     ⟨old.link.1, old.link.2.1, (lockingRead call effects link).trans old.link.2.2.1,
       old.link.2.2.2⟩,
     same.saved old.saved, old.key.1, old.key.2.1, old.key.2.2.1,
     (lockingRead call effects tls).trans old.key.2.2.2⟩
+
+include h call path effects in
+/-- Both allocation responses preserve the thread canary, return slot,
+saved registers and code needed for deallocation and return. -/
+theorem Continuation.cleanupAfter (depth : sp = low + 136) (same : Fixed s.mem t.mem sp) :
+    Cleanup p remaining base sp fs canary ret r t.mem :=
+  Cleanup.locking call effects h.cleanup h.subset h.frame h.key depth same
+    (fun code ex span => path.mapped code ex span)
 
 include h call path in
 /-- A successful positive constant call and the linked true branch

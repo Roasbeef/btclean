@@ -5,11 +5,15 @@ We want to prove that the two btcd binaries and the two Core binaries return
 names the four artifacts. The block proofs cover transaction finality on
 all four targets and the original RV64 release.
 [Spend.agree_empty](../../BtcLean/Impl/ISA/Spend/EmptyAgreement.lean)
-proves a common rejection for two empty scripts. On Core RV64,
-[Verify.returns_zero](../../BtcLean/Impl/ISA/RV64/VerifyZeroSpend.lean)
-and [Verify.returns_positive](../../BtcLean/Impl/ISA/RV64/VerifyPositiveSpend.lean)
-also cover an empty scriptSig and one small constant from OP_0 through
-OP_16 in the scriptPubKey. General Script agreement remains open.
+proves a common rejection for two empty scripts. Both Core binaries
+also cover an empty scriptSig and a single small constant in the
+scriptPubKey under the flag and runtime conditions below. General
+Script agreement remains open.
+
+| Core verifier | OP_0 | OP_1 through OP_16 |
+| --- | --- | --- |
+| RV64 | [returns_zero](../../BtcLean/Impl/ISA/RV64/VerifyZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/RV64/VerifyPositiveSpend.lean) |
+| x86-64 | [returns_zero](../../BtcLean/Impl/ISA/X86/VerifyZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/X86/VerifyPositiveSpend.lean) |
 
 ## Reproduce the inputs
 
@@ -308,9 +312,8 @@ cases with external scripts and witness checking, the sized delete
 response saves its own return link eight bytes below the stack pointer.
 For positive numbers this overwrites the old P2SH link. The replay
 checks the last delete link, final status, verdict and register frame.
-The responses model successful calls. The RV64 verifier proofs below
+The responses model successful calls. Both sets of verifier proofs
 cover all 17 of these one-byte scripts under their stated contracts.
-The x86-64 verifier proof covers the 16 positive constants.
 
 The ELF binder distinguishes three local copies each of the serializer
 and move insertion helper by linked address on both architectures.
@@ -784,6 +787,25 @@ rejoins the combined limit check at offset 684. Both paths use
 from offset 723. The caller sees success with one empty item, as
 in `Script.eval`. The only external request allocates 24 bytes.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalCopyReturn` and
+`lake env lean Verification/ISA/PathAudit.lean`.
+
+[X86.Verify.finishZero](../../BtcLean/Impl/ISA/X86/VerifyZero.lean)
+follows the Boolean test of the empty item. With no backup allocation
+the verifier stores status two if requested and jumps to cleanup at
+offset 750. It skips payload deletion, releases the 24-byte element
+and returns false. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyZero`.
+
+[X86.Verify.returns_zero](../../BtcLean/Impl/ISA/X86/VerifyZeroSpend.lean)
+starts at VerifyScript for an empty scriptSig and a scriptPubKey
+containing just OP_0. SIGPUSHONLY and MINIMALDATA are off. The
+verifier rejects before inspecting the witness. Both interpreter
+calls use their linked return addresses. The two runtime responses
+are the successful 24-byte allocation and its matching sized delete.
+RAX returns zero, which agrees with `scriptCheck` on the selected
+input. The caller recovers the six callee-saved registers, FS and
+RSP. Protected reads retain their original values.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyZeroSpend` and
 `lake env lean Verification/ISA/PathAudit.lean`.
 
 [X86.Verify.retire](../../BtcLean/Impl/ISA/X86/VerifyReturn.lean)

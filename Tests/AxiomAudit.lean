@@ -1120,6 +1120,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.truthPrefix
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Continuation.testsAfter
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Continuation.inputsAfter
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Cleanup.locking
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Continuation.cleanupAfter
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Continuation.finish
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.fromPositivePk
@@ -1151,6 +1152,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.returns_zero
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.Success.refines
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.testZero
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.routeFalse
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.finishZero
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Zero.cleanup
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Zero.evaluate
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.returns_zero
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.retire
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.cleanup
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finish
