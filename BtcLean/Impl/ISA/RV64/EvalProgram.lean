@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.EvalFirst
   Checked claims:
   * The initial external writes preserve a separate prevector and script.
   * Reading a one-byte token preserves the interpreter's exit frame.
+  * Reading a one-byte token preserves the position and operation count.
   * The opcode, cursor, empty vector and active execution state at the
     dispatch test follow from the script at entry.
 -/
@@ -136,14 +137,69 @@ def AfterRead (r : Nat → Word) (m heap : Memory) (sp : Word) : Prop :=
   ∀ a n, DisjointRead (sp + -112) 112 a n → DisjointRead sp 1744 a n →
     readLE heap a n = readLE (pending r m) a n
 
+/-- A successful read in an active base script with an empty data
+vector and the original position and operation count. -/
+def DecodedAt (base sp data stop : Word) (pos count : Nat) (op : UInt8)
+    (r : Nat → Word) (t : State) : Prop :=
+  t.pc = base + 400 ∧ Live r sp t.regs ∧ t.regs 10 = 1 ∧ t.regs 22 = 0 ∧
+  t.regs 23 = word pos ∧ t.regs 24 = -1 ∧ t.regs 27 = stop ∧ References t.mem sp ∧
+  readLE t.mem (sp + 96) 8 = 0 ∧ readLE t.mem (sp + 72) 8 = word count ∧
+  readLE t.mem (sp + 112) 8 = r 12 &&& 64 ∧ readLE t.mem (sp + 208) 8 = data + 1 ∧
+  readLE t.mem (sp + 204) 4 = word op.toNat ∧ Core.Output.Header t.mem (sp + 312) 0 0 0
+
 /-- The linked reader has published the first opcode. The interpreter
 is active and its work vectors and depth are still empty. -/
 def Decoded (base sp data stop : Word) (op : UInt8) (r : Nat → Word) (t : State) : Prop :=
-  t.pc = base + 400 ∧ Live r sp t.regs ∧ t.regs 10 = 1 ∧ t.regs 22 = 0 ∧
-  t.regs 23 = 0 ∧ t.regs 24 = -1 ∧ t.regs 27 = stop ∧ References t.mem sp ∧
-  readLE t.mem (sp + 96) 8 = 0 ∧ readLE t.mem (sp + 72) 8 = 0 ∧
-  readLE t.mem (sp + 112) 8 = r 12 &&& 64 ∧ readLE t.mem (sp + 208) 8 = data + 1 ∧
-  readLE t.mem (sp + 204) 4 = word op.toNat ∧ Core.Output.Header t.mem (sp + 312) 0 0 0
+  DecodedAt base sp data stop 0 0 op r t
+
+/-- At any loop position, reading OP_0 or a byte above OP_PUSHDATA4
+advances the cursor and leaves the counts, caller and external state intact. -/
+theorem readToken {pos count : Nat} {t : State} {saved : Memory}
+    (waiting : Waiting base sp data stop pos count r t)
+    (frame : AfterRead r m t.mem sp)
+    (exit : ExitFrame p saved t.mem base sp guard canary r)
+    (write : Span p.writable sp 1744)
+    (size : DataAccess p.readable (r 11 + 28) 4) (ptr : DataAccess p.readable (r 11) 8)
+    (reader : Reader p t.mem base sp guard data (op :: tail).length)
+    (atEnd : EndAt t.mem (r 11) stop)
+    (view : ScriptRange t.mem data stop (op :: tail))
+    (kind : op = 0 ∨ 78 < op.toNat) :
+    CheckedArrives p t (fun u =>
+      DecodedAt base sp data stop pos count op r u ∧ AfterRead r m u.mem sp ∧
+      ExitFrame p saved u.mem base sp guard canary r) := by
+  obtain ⟨pc, rs, mem⟩ := t
+  obtain ⟨atLoop, live, ver, position, active, last, refs, depth, countReg,
+    minimal, cursor, empty, _, _⟩ := waiting
+  dsimp only at atLoop live ver position active last refs depth countReg minimal cursor empty
+  dsimp only at frame exit
+  subst pc
+  have stack := live.1
+  have script := live.2.2.2.2.1
+  have fits : 0 + 1408 ≤ coreRV64EvalScript.size := by decide +kernel
+  have code := region_mapped exit.image 0 1408
+  have fetch := region_span exit.exec.2 fits
+  rw [BitVec.add_zero] at code fetch
+  have ex : TextAccess p base body.size := ⟨exit.exec.1, fetch⟩
+  obtain ⟨t, run, addr, restored, keep, next, opcode, ok, vec⟩ :=
+    readOne (r := rs) code (stack.symm ▸ exit.access) (stack.symm ▸ write)
+      (stack.symm ▸ exit.aligned) (stack.symm ▸ refs) (by rw [script, last]; exact atEnd)
+      (script.symm ▸ size) (script.symm ▸ ptr) ex
+      (stack.symm ▸ reader) (last.symm ▸ view) (stack.symm ▸ cursor) kind (stack.symm ▸ empty)
+  rw [stack] at keep next opcode vec
+  have same := readerSlot keep
+  simp (config := { decide := true }) only [GetOp.Restored, put_apply, ↓reduceIte] at restored
+  obtain ⟨_, top, gp, tp, _, stk, obj, err, _, _, version, index, flag, _, _, endReg⟩ := restored
+  obtain ⟨_, gp0, tp0, stk0, _, err0⟩ := live
+  refine ⟨t, run, ⟨addr, ⟨top.trans stack, gp.trans gp0, tp.trans tp0, stk.trans stk0,
+    obj.trans script, err.trans err0⟩, ok, version.trans ver, index.trans position,
+    flag.trans active, endReg.trans last, ?_, (same _ (by decide) (by decide)).trans depth,
+    (same _ (by decide) (by decide)).trans countReg, (same _ (by decide) (by decide)).trans minimal,
+    next, opcode, vec⟩, ?_, ?_⟩
+  · simp (disch := decide) only [References, same]
+    exact refs
+  · intro a n child parent
+    exact (keep _ _ (clearSlots child parent)).trans (frame a n child parent)
+  · exact exit.afterReader keep reader.cell.2.2 reader.key.2 (run.mapped exit.image exit.exec.2)
 
 /-- For a base program within the size limit, the linked interpreter
 executes through the first reader return on OP_0 and any byte above
@@ -153,47 +209,19 @@ theorem firstToken (prog : Program p m base sp guard canary r data stop (op :: t
     CheckedArrives p ⟨base, r, m⟩ (fun t =>
       Decoded base sp data stop op r t ∧ AfterRead r m t.mem sp ∧
       ∃ saved, ExitFrame p saved t.mem base sp guard canary r) := by
-  obtain ⟨⟨pc, rs, mem⟩, init, ⟨atLoop, live, ver, position, active, last, refs, depth, count,
-      minimal, cursor, empty, _, _⟩, frame, saved, exit⟩ :=
+  obtain ⟨t, init, waiting, frame, saved, exit⟩ :=
     firstIteration prog.ready prog.access prog.write prog.aligned prog.stack prog.link
       prog.version prog.check prog.outputs prog.size prog.ptr prog.object.1 prog.storage
       prog.view small
-  dsimp only at atLoop live ver position active last refs depth count minimal cursor empty
-  dsimp only at frame exit
-  subst pc
-  have stack := live.1
-  have script := live.2.2.2.2.1
   have view := prog.view.after (scriptAfter frame prog.script.1 prog.script.2)
   have layout := storageAfter frame prog.object.1 prog.object.2 prog.storage
   have atEnd := layout.endAt view
-  have fits : 0 + 1408 ≤ coreRV64EvalScript.size := by decide +kernel
-  have code := region_mapped exit.image 0 1408
-  have fetch := region_span exit.exec.2 fits
-  rw [BitVec.add_zero] at code fetch
-  have ex : TextAccess p base body.size := ⟨exit.exec.1, fetch⟩
   have h := prog.reader
-  have reader : Reader p mem base sp guard data (op :: tail).length :=
+  have reader : Reader p t.mem base sp guard data (op :: tail).length :=
     ⟨init.mapped h.code h.exec.2, h.exec, h.safe, h.script, h.byte, h.read, h.write,
       ⟨h.cell.1, exit.check.2.1, h.cell.2.2⟩, h.key⟩
-  obtain ⟨t, run, addr, restored, keep, next, opcode, ok, vec⟩ :=
-    readOne (r := rs) code (stack.symm ▸ prog.access) (stack.symm ▸ prog.write)
-      (stack.symm ▸ prog.aligned) (stack.symm ▸ refs) (by rw [script, last]; exact atEnd)
-      (script.symm ▸ prog.size) (script.symm ▸ prog.ptr) ex
-      (stack.symm ▸ reader) (last.symm ▸ view) (stack.symm ▸ cursor) kind (stack.symm ▸ empty)
-  rw [stack] at keep next opcode vec
-  have same := readerSlot keep
-  simp (config := { decide := true }) only [GetOp.Restored, put_apply, ↓reduceIte] at restored
-  obtain ⟨_, top, gp, tp, _, stk, obj, err, _, _, version, index, flag, _, _, endReg⟩ := restored
-  obtain ⟨_, gp0, tp0, stk0, _, err0⟩ := live
-  refine ⟨t, init.trans run, ⟨addr, ⟨top.trans stack, gp.trans gp0, tp.trans tp0, stk.trans stk0,
-    obj.trans script, err.trans err0⟩, ok, version.trans ver, index.trans position,
-    flag.trans active, endReg.trans last, ?_, (same _ (by decide) (by decide)).trans depth,
-    (same _ (by decide) (by decide)).trans count, (same _ (by decide) (by decide)).trans minimal,
-    next, opcode, vec⟩, ?_, saved, ?_⟩
-  · simp (disch := decide) only [References, same]
-    exact refs
-  · intro a n child parent
-    exact (keep _ _ (clearSlots child parent)).trans (frame a n parent)
-  · exact exit.afterReader keep h.cell.2.2 h.key.2 (run.mapped exit.image exit.exec.2)
+  obtain ⟨u, run, next, safe, out⟩ := readToken (m := m) waiting (fun a k _ => frame a k)
+    exit prog.write prog.size prog.ptr reader atEnd view kind
+  exact ⟨u, init.trans run, next, safe, saved, out⟩
 
 end BtcLean.Impl.ISA.RV64.Eval

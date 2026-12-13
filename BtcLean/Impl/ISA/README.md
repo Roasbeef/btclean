@@ -912,6 +912,11 @@ Checked claims:
 * [Eval.firstToken](RV64/EvalProgram.lean) derives those outputs
   from the script at interpreter entry. [Eval.Numeric.Positive.afterRead](RV64/EvalPositive.lean)
   carries the loaded helpers and constants across initialization.
+* [Eval.readAt](RV64/EvalReadAt.lean) reads a later one-byte token
+  from the original script. [Eval.afterNops](RV64/EvalNopPrefix.lean)
+  starts at interpreter entry and reads OP_0 or any byte above
+  OP_PUSHDATA4 after zero to 201 OP_NOPs. Both counters then equal
+  the prefix length. The following bytes can be arbitrary.
 * [Eval.Numeric.returns_positive](RV64/EvalPositiveReturn.lean)
   proves the full RV64 interpreter call for a single OP_1 through
   OP_16 with a null stack header. Two successful allocations yield

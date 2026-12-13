@@ -1572,6 +1572,21 @@ finishes reading the header before the reader saves its registers.
 shows how the original helper images, jump table, size constants and
 empty stack header survive this prefix.
 
+[Eval.readAt](../../BtcLean/Impl/ISA/RV64/EvalReadAt.lean) reconstructs
+the prevector and remaining bytes at a later cursor. Repeated calls
+require the header to avoid the reader frame too. The opcode position,
+operation count and byte offset are separate arguments.
+
+[Eval.afterNops](../../BtcLean/Impl/ISA/RV64/EvalNopPrefix.lean)
+starts at EvalScript entry with up to 201 OP_NOPs before OP_0 or any
+byte above OP_PUSHDATA4. The script can have an arbitrary suffix within
+the 10,000-byte limit. Each [iteration](../../BtcLean/Impl/ISA/RV64/EvalNopData.lean)
+uses the original table, size constant and main stack header. It
+[preserves the caller and reader inputs](../../BtcLean/Impl/ISA/RV64/EvalNopFrame.lean)
+and advances both counters. The result stops just after reading the
+next token, before charging or executing it. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EvalNopPrefix`.
+
 [Eval.Numeric.returns_positive](../../BtcLean/Impl/ISA/RV64/EvalPositiveReturn.lean)
 checks one complete call from EvalScript entry through its decoded
 return when the script consists of a single OP_1 through OP_16. The

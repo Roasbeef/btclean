@@ -223,6 +223,10 @@ import BtcLean.Impl.ISA.RV64.EvalReaderCall
 import BtcLean.Impl.ISA.RV64.EvalReader
 import BtcLean.Impl.ISA.RV64.EvalFirst
 import BtcLean.Impl.ISA.RV64.EvalProgram
+import BtcLean.Impl.ISA.RV64.EvalReadAt
+import BtcLean.Impl.ISA.RV64.EvalNopFrame
+import BtcLean.Impl.ISA.RV64.EvalNopData
+import BtcLean.Impl.ISA.RV64.EvalNopPrefix
 import BtcLean.Impl.ISA.RV64.EvalPositive
 import BtcLean.Impl.ISA.RV64.EvalPositiveReturn
 import BtcLean.Impl.ISA.RV64.EvalEmpty

@@ -28,15 +28,20 @@ set_option maxRecDepth 65536
 variable {base sp data stop canary guard : Word} {r regs : Nat → Word}
   {m heap : Memory} {p : Permissions} {n : Nat} {op : UInt8} {tail : List UInt8}
 
-/-- The live arguments and initialized interpreter fields before the
-first reader call, relative to the entry registers. -/
-def First (base sp data stop : Word) (r : Nat → Word) (t : State) : Prop :=
-  t.pc = base + 372 ∧ Live r sp t.regs ∧ t.regs 22 = 0 ∧ t.regs 23 = 0 ∧
+/-- A base-version loop entry with a live cursor, balanced conditionals
+and independent opcode position and operation count. -/
+def Waiting (base sp data stop : Word) (pos count : Nat) (r : Nat → Word) (t : State) : Prop :=
+  t.pc = base + 372 ∧ Live r sp t.regs ∧ t.regs 22 = 0 ∧ t.regs 23 = word pos ∧
   t.regs 24 = -1 ∧ t.regs 27 = stop ∧ References t.mem sp ∧
-  readLE t.mem (sp + 96) 8 = 0 ∧ readLE t.mem (sp + 72) 8 = 0 ∧
+  readLE t.mem (sp + 96) 8 = 0 ∧ readLE t.mem (sp + 72) 8 = word count ∧
   readLE t.mem (sp + 112) 8 = r 12 &&& 64 ∧ readLE t.mem (sp + 208) 8 = data ∧
   Core.Output.Header t.mem (sp + 312) 0 0 0 ∧
   readLE t.mem (sp + 336) 8 = 0 ∧ readLE t.mem (sp + 344) 8 = 0
+
+/-- The live arguments and initialized interpreter fields before the
+first reader call, relative to the entry registers. -/
+def First (base sp data stop : Word) (r : Nat → Word) (t : State) : Prop :=
+  Waiting base sp data stop 0 0 r t
 
 private theorem rawBound {size : Word} (small : n ≤ 10000)
     (len : size = word n ∨ size = word (n + 29)) : size.toNat ≤ 10029 := by
