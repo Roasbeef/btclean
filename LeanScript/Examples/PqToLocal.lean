@@ -7,7 +7,7 @@ import LeanScript.Surface.MerkleRoot
   (`BtcLean/Script/Pq/README.md`), and so is the channel that uses it.
   Nothing here says the channel is secure.
 
-  The `to_local` output of the channel specification (section 7.1) is a
+  The `to_local` output of the channel specification (section 4.1) is a
   base-layer output with four leaves, a delay leaf and a revocation leaf in
   each kind:
 

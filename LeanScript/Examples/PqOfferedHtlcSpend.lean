@@ -14,8 +14,8 @@ import LeanScript.Examples.PqOfferedHtlc
 
   Checked claims:
   * `OfferedHtlc.timeoutEcc_script_length` and the five after it: the
-    scripts are 136, 107, 68, 236, 157 and 153 bytes. These are computed
-    here; the specification states no sizes for them.
+    scripts are 136, 107, 68, 236, 157 and 153 bytes, the figures of the
+    specification's size appendix.
   * `OfferedHtlc.timeoutEcc_eval` and the five after it: the stacks each
     leaf accepts.
   * `OfferedHtlc.spend`: who can spend. Under the output's binding
