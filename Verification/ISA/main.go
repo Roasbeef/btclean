@@ -45,6 +45,7 @@ var btcdSymbols = []string{
 	script + "(*Engine).dispatchOpcode", script + "(*Engine).verifyWitnessProgram",
 	script + "opcodeArray", script + "successOpcodes", script + "opcodeArrayRef",
 	"runtime.writeBarrier", "runtime.gcWriteBarrier2", "runtime.gcWriteBarrier3",
+	"gcWriteBarrier", "runtime.wbBufFlush.abi0",
 	"runtime.concatstring4", "runtime.convT", errorITab,
 }
 
@@ -218,6 +219,10 @@ func (t target) tokenizerImage(dst *bytes.Buffer, s elf.Symbol, body []byte) {
 		suffix = "GCWriteBarrier2"
 	case "runtime.gcWriteBarrier3":
 		suffix = "GCWriteBarrier3"
+	case "gcWriteBarrier":
+		suffix = "GCWriteBarrier"
+	case "runtime.wbBufFlush.abi0":
+		suffix = "WBFlushABI"
 	case "runtime.concatstring4":
 		suffix = "ConcatString4"
 	case "runtime.convT":

@@ -154,6 +154,34 @@ through return. If the old capacity is too small, this uses explicit
 contracts for operator new and sized delete. When the bytes fit,
 `GetOp.returns_withRoom` proves the result without either contract.
 
+## Write-barrier reservations on both fork builds
+
+The two Go builds share a [buffer layout](Barrier.lean). The
+goroutine points to its machine, which points to the processor.
+Two words there give the next free address and the exclusive limit.
+
+Checked claims:
+
+* `Buffer.saved` preserves the two pointers and both fields when
+  the helper saves registers in a separate frame.
+* [RV64](RV64/Reserve.lean) and [x86-64](X86/Reserve.lean) prove
+  `Barrier.enterTwo` and `Barrier.enterThree` for the linked stubs.
+  They request 16 and 24 bytes, respectively. `Barrier.capacity`
+  reaches the comparison with the actual bounds from memory.
+  `Barrier.reserve` returns the old cursor in x24 or R11 and
+  replaces the cursor in memory with the sum if the request fits.
+  The only other writes are the stack saves.
+* [RV64](RV64/Flush.lean) and [x86-64](X86/Flush.lean) prove
+  `Barrier.flush`. An oversized request whose sum does not wrap
+  reaches the address of the linked flush wrapper with the exact
+  caller saves and continuation.
+
+Why it matters: The Go tokenizer records pointers in this buffer
+when the collector enables the write barrier. The fast path uses no
+external response. The slow path still needs a flush response and
+a proof of the retry. Connecting the fork's enabled tokenizer
+branches to these results remains open.
+
 ## Next on both fork builds
 
 The linked tokenizer checks the error interface before it compares the

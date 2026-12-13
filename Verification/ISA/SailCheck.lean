@@ -9,10 +9,10 @@ import LeanRV64D
   For 16-bit instructions Sail itself expands the instruction with ExecuteAs.
 
   Checked claims:
-  * At each linear boundary in the ten symbols the normalized instruction
+  * At each linear boundary in the fourteen symbols the normalized instruction
     and width agree.
   * On the four linker trampolines the PC and register effects agree at
-    both boundaries. The other six functions still need effect proofs.
+    both boundaries. The other ten functions still need effect proofs.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.SailCheck
@@ -289,6 +289,17 @@ theorem trampolines_agree :
     agrees btcdRV64ConvTTrampoline 0 2 = true := by
   decide +kernel
 
+set_option maxRecDepth 16384 in
+/-- Both entry stubs, the complete reservation helper and the flush
+wrapper decode to the same operations and lengths as in Sail. -/
+theorem barrier_agrees :
+    agrees btcdRV64GCWriteBarrier2 0 2 = true ∧
+    agrees btcdRV64GCWriteBarrier3 0 2 = true ∧
+    agrees btcdRV64GCWriteBarrier 0 72 = true ∧
+    agrees btcdRV64WBFlushABI 0 1 = true := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [← agreesSuffix_eq (by decide) _ _ (by decide)] <;> decide +kernel
+
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.barrier_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.trampolines_agree
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.gcWriteBarrier2_effects
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.gcWriteBarrier3_effects

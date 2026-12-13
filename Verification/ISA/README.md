@@ -62,7 +62,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 58
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 62
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -174,13 +174,15 @@ work. These numbers describe replay cost on one host.
 
 [sail.sh](sail.sh) extracts a fresh archive of the pinned model. It qualifies
 Sail's `assert` under Lean 4.34 and gives a dependent choice an explicit Nat
-type. [SailCheck.lean](SailCheck.lean) checks ten RV64 instruction streams
+type. [SailCheck.lean](SailCheck.lean) checks fourteen RV64 instruction streams
 against Sail in the kernel under the user-mode register configuration from
 MachCSL. A failed decode, unhandled effect or operand mismatch fails the proof.
 The two finality functions contribute 91 instructions. The fork adds 52
 in `ScriptHasOpSuccess`, 336 in `Next` and eight in four linker trampolines.
 Core adds 185 instructions in `GetScriptOp` and 86 in `GetSigOpCount`.
-The checks cover 758 decodes, including 304 compressed instructions.
+The two write-barrier stubs, the reservation routine and the flush
+wrapper add 77 instructions. The checks cover 835 decodes, including
+366 compressed instructions.
 [Window](../../BtcLean/Impl/ISA/RV64/Window.lean)
 proves that checking the next four available bytes from a list cursor gives
 the same decode as indexing the complete array. The two decoders still
@@ -507,6 +509,43 @@ these calls through separate eight-byte symbols. Run
 `lake build BtcLean.Impl.ISA.RV64.Trampoline` for the four checked jumps.
 The malformed-push proofs below reach both the string helper and the
 interface conversion through their trampolines.
+
+#### Write-barrier reservations
+
+The fork's [reservation proofs](../../BtcLean/Impl/ISA/README.md#write-barrier-reservations-on-both-fork-builds)
+start at the two linked runtime stubs or the shared helper. On RV64,
+the stubs set x24 to 16 or 24 and jump to `0x7fff8`. On x86-64 they
+set R11 and jump to `0x48dfc0`. Both builds load the machine at
+goroutine offset 48, the processor at machine offset 208 and the next
+free pointer and exclusive end at processor offsets `0x2550` and
+`0x2558`. The caller supplies that layout and separates the frame
+from the fields and code. The cursor write must avoid the code and,
+on x86-64, the return address.
+
+An exact fit returns immediately. RV64 saves three registers in a
+216-byte frame and returns the old cursor in x24. Only x31 may also
+change. On x86-64 the frame occupies 120 bytes below the return
+word. The helper returns the old cursor in R11 and pops that word.
+The proofs track register values and exact memory writes. They
+establish no permission to use the reserved storage.
+
+When the proposed cursor exceeds the end without wrapping, RV64
+saves 23 more registers and calls `0x828c8` with the return address
+at helper offset 118. On x86-64 the helper spills 12 more words,
+including its current RBP at offset 48. The caller's original RBP
+is already at offset 112. The helper then pushes the address at
+offset 141 before entering `0x492360`.
+The proof ends at that PC. It makes no claim about the flush result
+or the retry. The enabled calls from the tokenizer remain separate.
+
+Run `lake build BtcLean.Impl.ISA.RV64.Flush BtcLean.Impl.ISA.X86.Flush`,
+then `lake env lean Verification/ISA/BarrierCheck.lean` and
+`lake env lean Verification/ISA/PathAudit.lean`. The finite comparison
+executes both stubs on both targets for nine remaining capacities.
+It checks the caller's registers on return or the continuation at
+the flush call. It also checks the cursor, limit and first buffer word.
+
+#### Pushes and malformed input
 
 Run `lake build BtcLean.Impl.ISA.RV64.Push BtcLean.Impl.ISA.X86.Push` for
 the direct pushes. Both builds spill the receiver, reload the opcode width

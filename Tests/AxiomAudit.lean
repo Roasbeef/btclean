@@ -741,6 +741,20 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.expand
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.returns_vector
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.returns_vector
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.boundaries
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.enterTwo
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.enterThree
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.capacity
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.reserve
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.boundaries
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.enterTwo
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.enterThree
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.capacity
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.reserve
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.spill
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.flush
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.spill
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.flush
 #assert_axioms BtcLean.Impl.ISA.Core.Area.Fields.scratch
 #assert_axioms BtcLean.Impl.ISA.RV64.finishesC_block
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreFinality.executesFinality
@@ -1011,6 +1025,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.next_decode_counts
 #assert_axioms BtcLean.Impl.ISA.RV64.getOp_decode_counts
 #assert_axioms BtcLean.Impl.ISA.RV64.sigOps_decode_counts
+#assert_axioms BtcLean.Impl.ISA.Barrier.Buffer.saved
+#assert_axioms BtcLean.Impl.ISA.Barrier.fits
 
 /-! ## Script tokenization and the linked btcd separator -/
 
