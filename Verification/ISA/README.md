@@ -568,6 +568,89 @@ The entry relates the selected index, input count and script bytes
 used by this path. Full transaction representation remains open.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteZeroSpend`.
 
+[ExecutePositiveEntry](../../BtcLean/Impl/ISA/RV64/ExecutePositiveEntry.lean)
+follows the comparisons on the byte loaded from the opcode record.
+For bytes 81 through 96 the linked dispatch calls PushInt with the
+main stack pointer and the corresponding number from 1 through 16.
+The dispatcher returns a nil error after the call. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecutePositiveEntry`.
+
+[ExecuteNumberEntry](../../BtcLean/Impl/ISA/RV64/ExecuteNumberEntry.lean)
+checks the PushInt prologue and the small positive branch. The
+trampoline receives the linked byte descriptor, length zero and
+capacity nine. The link and three saved words occupy the 120-byte
+frame and the two argument slots above the caller link. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteNumberEntry`.
+
+[ExecuteNumberBytes](../../BtcLean/Impl/ISA/RV64/ExecuteNumberBytes.lean)
+checks the loop and sign tests after the allocator returns. The
+single stored byte is the magnitude. The stack append receives
+length one and capacity nine. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteNumberBytes`.
+
+[ExecuteNumberPush](../../BtcLean/Impl/ISA/RV64/ExecuteNumberPush.lean)
+checks the capacity test, the three slice stores with the barrier off
+and the depth store. The linked epilogue retires a return to the saved
+caller. Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteNumberPush`.
+
+[ExecuteNumberCall](../../BtcLean/Impl/ISA/RV64/ExecuteNumberCall.lean)
+checks the type descriptor at the linked makeslice entry. The response
+must provide a nonnil nine-byte region separate from the frame and
+protected data. It can overwrite the outgoing argument slots and
+return arbitrary initial bytes. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteNumberCall`.
+
+[ExecuteNumberEncode](../../BtcLean/Impl/ISA/RV64/ExecuteNumberEncode.lean)
+connects encoding to the first append from the makeslice return. The
+buffer is fresh, so writing the byte preserves the stack header, link
+and arguments. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteNumberEncode`.
+
+[ExecuteNumberReturn](../../BtcLean/Impl/ISA/RV64/ExecuteNumberReturn.lean)
+connects encoding, the header stores and the PushInt return. The
+resulting memory contains the byte, the corresponding slice and
+a main stack of depth one. The linked epilogue restores the caller
+link and stack. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteNumberReturn`.
+
+[ExecutePositiveCall](../../BtcLean/Impl/ISA/RV64/ExecutePositiveCall.lean)
+loads the actual opcode record after the dispatcher's entry stores.
+For a first OP_1 through OP_16 the caller reaches the linked PushInt
+entry with the main stack and number. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecutePositiveCall`.
+
+[ExecuteNumberStack](../../BtcLean/Impl/ISA/RV64/ExecuteNumberStack.lean)
+connects the PushInt entry and trampoline to the runtime request.
+This path needs room at the dispatcher stack pointer for the deeper
+call. Its local frame extends 120 bytes below that pointer. Replay
+with `lake build BtcLean.Impl.ISA.RV64.ExecuteNumberStack`.
+
+[ExecuteNumberLive](../../BtcLean/Impl/ISA/RV64/ExecuteNumberLive.lean)
+checks the live ranges the allocator preserves. The suspended stack,
+engine, main item slot and the caller's other live bytes remain intact.
+The saved magnitude, receiver and link survive without protecting
+runtime spill slots. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteNumberLive`.
+
+[ExecuteNumberResult](../../BtcLean/Impl/ISA/RV64/ExecuteNumberResult.lean)
+uses one successful, nonrelocating makeslice response. The linked trace
+starts at Execute on the returned engine, passes through the first
+token and both opcode calls, and returns from PushInt to the dispatcher.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteNumberResult`.
+
+[ExecutePositiveFrame](../../BtcLean/Impl/ISA/RV64/ExecutePositiveFrame.lean)
+checks the slots used by the dispatcher and opcode epilogues. The
+allocator, the two argument stores and the stack append preserve
+both saved links. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecutePositiveFrame`.
+
+[ExecutePositive](../../BtcLean/Impl/ISA/RV64/ExecutePositive.lean)
+connects public Execute to the Step continuation for a single positive
+constant on the returned engine. Both opcode methods return nil. The
+proof reads the item length, capacity, pointer and byte after the two
+returns. The remaining Step and final condition checks determine the
+spend verdict. Replay with `lake build BtcLean.Impl.ISA.RV64.ExecutePositive`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.

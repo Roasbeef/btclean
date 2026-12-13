@@ -380,6 +380,48 @@ Checked claims:
   the constructor and method returns to `scriptCheck` for the selected
   empty scriptSig and OP_0 locking script. The machine requires
   CLEANSTACK, SIGPUSHONLY, MINIMALDATA and WITNESS off.
+* [RV64.Execute.selectPositive](RV64/ExecutePositiveEntry.lean)
+  checks dispatch for OP_1 through OP_16. The linked call passes the
+  main stack and the opcode minus 80. The dispatcher returns nil
+  after PushInt.
+* [RV64.Execute.requestNumber](RV64/ExecuteNumberEntry.lean) checks
+  the PushInt call to the allocator trampoline. The saved number,
+  receiver and link occupy the frame and its argument slots.
+* [RV64.Execute.encodeNumber](RV64/ExecuteNumberBytes.lean) checks
+  the single iteration that writes the number byte. `numberSlice`
+  proves that both sign tests leave a one-byte result.
+* [RV64.Execute.pushNumber](RV64/ExecuteNumberPush.lean) proves that
+  the initial stack accepts the encoded item without growth. The
+  depth becomes one and the header points to the new byte slice.
+* [RV64.Execute.numberJump](RV64/ExecuteNumberCall.lean) checks
+  the trampoline and the linked descriptor for the nine-byte
+  allocation. The helper contract preserves the caller's saved words.
+* [RV64.Execute.encodeFirst](RV64/ExecuteNumberEncode.lean) connects
+  the fresh byte store to the append branch. It reloads the original
+  main stack header and checks the capacity.
+* [RV64.Execute.finishNumber](RV64/ExecuteNumberReturn.lean)
+  checks the path from the allocator response to the dispatcher.
+  `numbered_fields` reads the resulting byte through its slice header.
+* [RV64.Execute.DispatchCall.positive](RV64/ExecutePositiveCall.lean)
+  derives the PushInt call from the dispatcher's entry. The original
+  engine and linked record supply both arguments.
+* [RV64.Execute.AtNumber.request](RV64/ExecuteNumberStack.lean)
+  proves the allocator request from the PushInt entry. The frame and
+  argument stores preserve the live regions outside the constructor.
+* [RV64.Execute.NumberLive.empty](RV64/ExecuteNumberLive.lean)
+  proves the original stack header survives the runtime call.
+  The allocator may use the outgoing argument area.
+* [RV64.Execute.firstPushed](RV64/ExecuteNumberResult.lean)
+  follows public Execute from a returned engine for a single OP_1
+  through OP_16 to the dispatcher's continuation after PushInt.
+  The checked trace includes one typed byte allocation.
+* [RV64.Execute.Numbered.links](RV64/ExecutePositiveFrame.lean)
+  derives the two nested caller links after PushInt. `Numbered.fields`
+  recovers the depth, slice header and byte at that point.
+* [RV64.Execute.firstPositive](RV64/ExecutePositive.lean) connects
+  public Execute on a returned engine to Step after the first OP_1
+  through OP_16. Both opcode calls have returned nil. The item header
+  points to the encoded byte.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

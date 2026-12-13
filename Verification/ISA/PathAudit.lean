@@ -99,6 +99,17 @@ import BtcLean.Impl.ISA.RV64.ExecuteFalse
 import BtcLean.Impl.ISA.RV64.ExecuteFalseBox
 import BtcLean.Impl.ISA.RV64.ExecuteFalseReturn
 import BtcLean.Impl.ISA.RV64.ExecuteZeroSpend
+import BtcLean.Impl.ISA.RV64.ExecutePositiveEntry
+import BtcLean.Impl.ISA.RV64.ExecuteNumberEntry
+import BtcLean.Impl.ISA.RV64.ExecuteNumberBytes
+import BtcLean.Impl.ISA.RV64.ExecuteNumberPush
+import BtcLean.Impl.ISA.RV64.ExecuteNumberCall
+import BtcLean.Impl.ISA.RV64.ExecuteNumberEncode
+import BtcLean.Impl.ISA.RV64.ExecuteNumberReturn
+import BtcLean.Impl.ISA.RV64.ExecutePositiveCall
+import BtcLean.Impl.ISA.RV64.ExecuteNumberStack
+import BtcLean.Impl.ISA.RV64.ExecuteNumberResult
+import BtcLean.Impl.ISA.RV64.ExecutePositive
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -437,6 +448,18 @@ run_cmd do
     ``ISA.RV64.Execute.Observed.box,
     ``ISA.RV64.Execute.FalseCopy.finish, ``ISA.RV64.Execute.executeZero,
     ``ISA.RV64.Execute.returns_zero,
+    ``ISA.RV64.Execute.selectPositive, ``ISA.RV64.Execute.leavePositive,
+    ``ISA.RV64.Execute.requestNumber,
+    ``ISA.RV64.Execute.encodeNumber, ``ISA.RV64.Execute.numberSlice,
+    ``ISA.RV64.Execute.numberRoom, ``ISA.RV64.Execute.pushNumber,
+    ``ISA.RV64.Execute.leavePushInt,
+    ``ISA.RV64.Execute.numberJump,
+    ``ISA.RV64.Execute.encodeFirst,
+    ``ISA.RV64.Execute.finishNumber,
+    ``ISA.RV64.Execute.DispatchCall.positive,
+    ``ISA.RV64.Execute.AtNumber.request,
+    ``ISA.RV64.Execute.returnNumber, ``ISA.RV64.Execute.firstPushed,
+    ``ISA.RV64.Execute.Pushed.resume, ``ISA.RV64.Execute.firstPositive,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
@@ -566,6 +589,9 @@ run_cmd do
       else if n == ``ISA.RV64.Execute.leaveFalse || n == ``ISA.RV64.Execute.leaveLoop ||
           n == ``ISA.RV64.Execute.leaveWrapper then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.FalseCopy.finish then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Execute.leavePositive then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Execute.leavePushInt then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Execute.Pushed.resume then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leaveStep then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leaveDrop then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.ZeroDispatched.resume then ``ISA.RV64.returns_block
@@ -1134,6 +1160,33 @@ run_cmd do
       for part in [``ISA.RV64.Execute.executeZero,
           ``ISA.RV64.NewEngine.returns_widthOne,
           ``ISA.Spend.scriptCheck_zero] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.encodeFirst then
+      for part in [``ISA.RV64.Execute.encodeNumber, ``ISA.RV64.Execute.numberSlice,
+          ``ISA.RV64.Execute.numberRoom] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.finishNumber then
+      for part in [``ISA.RV64.Execute.encodeFirst, ``ISA.RV64.Execute.pushNumber,
+          ``ISA.RV64.Execute.leavePushInt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.DispatchCall.positive then
+      for part in [``ISA.RV64.Execute.dispatchEntry, ``ISA.RV64.Execute.selectPositive] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.AtNumber.request then
+      for part in [``ISA.RV64.Execute.requestNumber, ``ISA.RV64.Execute.numberJump] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.returnNumber then
+      for part in [``ISA.RV64.Execute.finishNumber, ``ISA.RV64.Execute.encodeFirst,
+          ``ISA.RV64.Execute.pushNumber, ``ISA.RV64.Execute.leavePushInt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.firstPushed then
+      for part in [``ISA.RV64.Execute.firstDispatch, ``ISA.RV64.Execute.DispatchCall.positive,
+          ``ISA.RV64.Execute.AtNumber.request, ``ISA.RV64.Execute.returnNumber] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.firstPositive then
+      for part in [``ISA.RV64.Execute.firstPushed, ``ISA.RV64.Execute.Pushed.resume,
+          ``ISA.RV64.Execute.leavePositive, ``ISA.RV64.Execute.leaveOpcode,
+          ``ISA.RV64.Execute.Numbered.fields, ``ISA.RV64.Execute.Numbered.links] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.requestScripts then
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,
