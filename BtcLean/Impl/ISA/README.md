@@ -512,6 +512,11 @@ Checked claims:
   [X86.Parse.returns_widthOne](X86/ParseWidthOne.lean) proves the
   parser returns nil for every represented sequence of width-one opcodes
   shorter than 2³¹ bytes under its stack and memory conditions.
+* [X86.NewEngine.parseScripts](X86/EngineParsed.lean) checks both
+  parser calls from constructor entry through the loop exit.
+  [EngineParsing](X86/EngineParsing.lean) carries the original script
+  bytes and opcode tables through the calls. [EngineAdvance](X86/EngineAdvance.lean)
+  checks how the constructor reloads its loop variables and saved slots.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

@@ -265,6 +265,19 @@ example, OP_0 parses successfully even though it leaves a false value
 on the stack when executed.
 Replay with `lake build BtcLean.Impl.ISA.X86.ParseWidthOne`.
 
+[EngineParsed](../../BtcLean/Impl/ISA/X86/EngineParsed.lean) follows
+NewEngine from entry through two successful allocations, both parser
+calls and the exit to the script assignment at offset 1316. The selected
+scriptSig and caller's scriptPubKey consist of width-one opcodes, each
+at most 10,000 bytes. At least one is nonempty and the locking script
+length differs from 23. The proof requires CLEANSTACK and SIGPUSHONLY
+off, the write barrier disabled, zero XMM15, sufficient stack, readable
+tables and script bytes that stay live through allocation. Both objects
+must miss the nested parser and tokenizer stack areas. The two nil
+parser results follow from checked returns. The engine still needs
+its script assignment, stacks and execution.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineParsed`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

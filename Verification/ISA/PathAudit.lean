@@ -132,6 +132,7 @@ import BtcLean.Impl.ISA.X86.ParseEmpty
 import BtcLean.Impl.ISA.X86.NextOneAccess
 import BtcLean.Impl.ISA.X86.ParseIteration
 import BtcLean.Impl.ISA.X86.ParseWidthOne
+import BtcLean.Impl.ISA.X86.EngineParsed
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -563,6 +564,9 @@ run_cmd do
     ``ISA.X86.Next.checked_testOne, ``ISA.X86.Next.checked_arrives_one,
     ``ISA.X86.Next.checked_one, ``ISA.X86.Parse.repeatCall, ``ISA.X86.Parse.consume,
     ``ISA.X86.Parse.loop, ``ISA.X86.Parse.returns_widthOne,
+    ``ISA.X86.NewEngine.advanceParse, ``ISA.X86.NewEngine.exitParse,
+    ``ISA.X86.NewEngine.Parsing.run, ``ISA.X86.NewEngine.Parsing.step,
+    ``ISA.X86.NewEngine.AtLoop.parseBoth, ``ISA.X86.NewEngine.parseScripts,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
     ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
@@ -1286,6 +1290,13 @@ run_cmd do
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,
           ``ISA.RV64.NewEngine.clearEngine, ``ISA.RV64.NewEngine.install,
           ``ISA.RV64.NewEngine.requestPair, ``ISA.RV64.NewEngine.PairRequest.size] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.NewEngine.parseScripts then
+      for part in [``ISA.X86.NewEngine.enterLoop, ``ISA.X86.NewEngine.AtLoop.parseBoth,
+          ``ISA.X86.NewEngine.Parsing.step, ``ISA.X86.NewEngine.requestParse,
+          ``ISA.X86.NewEngine.Parsing.run, ``ISA.X86.NewEngine.Parsing.afterBytes,
+          ``ISA.X86.NewEngine.Parsing.afterTables, ``ISA.X86.Parse.returns_widthOne,
+          ``ISA.X86.NewEngine.advanceParse, ``ISA.X86.NewEngine.exitParse] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Next.checked_one then
       for part in [``ISA.X86.Next.checked_of_lookup, ``ISA.X86.Next.checked_width,
