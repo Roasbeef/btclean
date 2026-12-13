@@ -380,8 +380,19 @@ with at most 520 bytes of push data and an opcode through OP_16,
 the interpreter checks the opcode against OP_PUSHDATA4. The lower
 range goes to the minimal-push flag test. The rest enter the table.
 `Numeric.returns_afterRead` follows OP_1 through OP_16 from the
-reader's successful result to RET. The reader, interpreter entry and
-enclosing verifier still need to be connected on the x86-64 path.
+reader's successful result to RET.
+
+[X86.Eval.beginLoop](../../BtcLean/Impl/ISA/X86/EvalReaderCall.lean)
+checks the seven initialization stores. The interpreter reloads
+the script length on each iteration. For either storage layout,
+`callReader` checks the computed end pointer, all three argument
+addresses and the link to `0x829815` at the pinned load address.
+[X86.Eval.readOne](../../BtcLean/Impl/ISA/X86/EvalReader.lean)
+follows the linked reader through RET on OP_0 and all opcodes above
+OP_PUSHDATA4. Its writes are confined to 96 bytes below the interpreter
+stack pointer including the pushed link, plus the four-byte opcode and
+eight-byte cursor in the parent frame. Composing these steps with the
+interpreter entry, positive push and verifier remains open.
 
 [Eval.callNumber](../../BtcLean/Impl/ISA/RV64/EvalDispatch.lean) checks
 the indirect jump for OP_1NEGATE and OP_1 through OP_16 and proves the

@@ -62,6 +62,8 @@ import BtcLean.Impl.ISA.X86.EvalLimit
 import BtcLean.Impl.ISA.X86.EvalSuccess
 import BtcLean.Impl.ISA.X86.EvalPushReturn
 import BtcLean.Impl.ISA.X86.EvalAfterRead
+import BtcLean.Impl.ISA.X86.EvalReaderCall
+import BtcLean.Impl.ISA.X86.EvalReader
 import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.RV64.CoreFinality
@@ -360,6 +362,7 @@ run_cmd do
     ``ISA.X86.Eval.afterRead, ``ISA.X86.Eval.Numeric.returns_afterRead,
     ``ISA.X86.GetOp.checkedEnter, ``ISA.X86.GetOp.readOne, ``ISA.X86.GetOp.bodyOne,
     ``ISA.X86.GetOp.leaveWithAccess, ``ISA.X86.GetOp.returns_one,
+    ``ISA.X86.Eval.beginLoop, ``ISA.X86.Eval.callReader, ``ISA.X86.Eval.readOne,
     ``ISA.X86.Eval.version, ``ISA.X86.Eval.setup, ``ISA.X86.Eval.skip,
     ``ISA.X86.Eval.cleanup, ``ISA.X86.Eval.returns_empty, ``ISA.X86.Verify.start,
     ``ISA.X86.Verify.choose, ``ISA.X86.Verify.enter, ``ISA.X86.Verify.first, ``ISA.X86.Verify.second,
@@ -590,6 +593,10 @@ run_cmd do
           ``ISA.RV64.StackMove.inverse, ``ISA.RV64.StackMove.maximum,
           ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.headers,
           ``ISA.RV64.StackMove.cleanup, ``ISA.RV64.returnsC_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Eval.readOne then
+      for part in [``ISA.X86.Eval.callReader, ``ISA.X86.GetOp.returns_one,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.GetOp.returns_one then
       for part in [``ISA.X86.GetOp.checkedEnter, ``ISA.X86.GetOp.bodyOne,

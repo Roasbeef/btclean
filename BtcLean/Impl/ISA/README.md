@@ -325,6 +325,10 @@ Checked claims:
   base-version branch after a successful read through OP_16.
   `Numeric.returns_afterRead` composes that branch with the final
   positive push through the interpreter return.
+* [X86.Eval.beginLoop](X86/EvalReaderCall.lean) checks the initial
+  counters, conditional state and three references. [X86.Eval.readOne](X86/EvalReader.lean)
+  checks the linked call and return for OP_0 and all opcodes above
+  OP_PUSHDATA4, including the eight-byte link pushed by CALL.
 * [Eval.jumpNumber](RV64/EvalDispatch.lean) reads the signed relative
   offset from the pinned table. For OP_1NEGATE and OP_1 through OP_16,
   `Eval.callNumber` proves the call passes the signed value and a
