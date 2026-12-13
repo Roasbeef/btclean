@@ -1138,6 +1138,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.opcodeMemory_kept
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.AtOpcode.byte
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.firstOpcode
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.opcodeEntry
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.opcodeStores_framed
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.smallOpcode
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.checkMemory_kept
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.dispatchMemory_kept
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.checkMemory_read
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.dispatchContext
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.recordAccess
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.AtOpcode.dispatch
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.firstDispatch
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.start
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.initialized_framed
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.links

@@ -543,6 +543,11 @@ Checked claims:
   return on a nonempty locking script of one-byte opcodes with an
   empty unlocking script. [firstOpcode](X86/ExecuteOpcode.lean)
   follows that result to executeOpcode with the live record in RBX.
+* [ExecuteChecks](X86/ExecuteChecks.lean) and
+  [ExecuteContext](X86/ExecuteContext.lean) check the opcode range,
+  conditional stack and Taproot context on x86-64.
+  [firstDispatch](X86/ExecuteDispatch.lean) follows the initial
+  one-byte token through those checks to dispatchOpcode.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

@@ -348,6 +348,18 @@ executeOpcode from the public Execute entry. The byte at the record
 in RBX is the original script byte. Replay with
 `lake build BtcLean.Impl.ISA.X86.ExecuteOpcode`.
 
+[firstDispatch](../../BtcLean/Impl/ISA/X86/ExecuteDispatch.lean)
+reaches the linked x86-64 dispatchOpcode entry for an initial
+one-byte token no greater than OP_16 on the same constructor path.
+[ExecuteChecks](../../BtcLean/Impl/ISA/X86/ExecuteChecks.lean)
+checks the unsigned range test and both reads of the record byte.
+[ExecuteContext](../../BtcLean/Impl/ISA/X86/ExecuteContext.lean)
+derives the empty conditional stack, disabled minimal-data check
+and nil Taproot context from the original engine. The dispatcher
+receives the record and empty payload with a return address of
+executeOpcode+624. Replay with
+`lake build BtcLean.Impl.ISA.X86.ExecuteDispatch`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)
