@@ -8,7 +8,9 @@ all four targets and the original RV64 release.
 proves a common rejection for two empty scripts.
 [Spend.agree_zero](../../BtcLean/Impl/ISA/Spend/ZeroAgreement.lean)
 proves a common rejection with an empty scriptSig and OP_0 in the
-scriptPubKey. The following results cover one locking constant under
+scriptPubKey. [Spend.agree_positive](../../BtcLean/Impl/ISA/Spend/PositiveAgreement.lean)
+proves a common acceptance for the sixteen positive constants.
+The following results cover one locking constant under
 the flag and runtime conditions below. General Script agreement remains open.
 
 | Linked verifier | OP_0 | OP_1 through OP_16 |
@@ -16,7 +18,7 @@ the flag and runtime conditions below. General Script agreement remains open.
 | Core RV64 | [returns_zero](../../BtcLean/Impl/ISA/RV64/VerifyZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/RV64/VerifyPositiveSpend.lean) |
 | Core x86-64 | [returns_zero](../../BtcLean/Impl/ISA/X86/VerifyZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/X86/VerifyPositiveSpend.lean) |
 | btcd RV64 | [returns_zero](../../BtcLean/Impl/ISA/RV64/ExecuteZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/RV64/ExecutePositiveSpend.lean) |
-| btcd x86-64 | [returns_zero](../../BtcLean/Impl/ISA/X86/ExecuteZeroSpend.lean) | Open |
+| btcd x86-64 | [returns_zero](../../BtcLean/Impl/ISA/X86/ExecuteZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/X86/ExecutePositiveSpend.lean) |
 
 The OP_0 agreement theorem takes a transaction, its ordered spent
 coins and the selected index. Each target supplies its entry conditions
@@ -29,6 +31,21 @@ all four sides. OP_0 rejects for any witness and specification flags.
 Each binary still has its own machine flag restrictions. The theorem
 does not establish that every spend has a machine representation.
 Replay with `lake build BtcLean.Impl.ISA.Spend.ZeroAgreement`.
+
+For OP_1 through OP_16 the selected input again has an empty
+scriptSig. The specification accepts if witness checking is off
+or the witness is empty. Under this condition the two Go Execute
+calls return nil and both Core VerifyScript calls return true
+with status zero when requested. The theorem retains the four
+executions and their runtime and frame requirements. The Go paths
+require the machine WITNESS bit off. Core relates its WITNESS and
+P2SH bits to the specification. When witness checking applies,
+the Core entries relate the two vector cursors to witness emptiness.
+This path never reads individual witness elements.
+This proves agreement on the result
+under the individual entry conditions. A common encoding of all
+consensus flags and coverage of arbitrary spends remain open.
+Replay with `lake build BtcLean.Impl.ISA.Spend.PositiveAgreement`.
 
 ## Reproduce the inputs
 
@@ -498,6 +515,20 @@ depth to zero. [PopBool](../../BtcLean/Impl/ISA/X86/ExecutePopPositive.lean)
 reads the byte from the returned slice, rules out zero and negative
 zero, and returns one with a nil error to CheckErrorCondition.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteObservePositive`.
+
+[X86.Execute.returns_positive](../../BtcLean/Impl/ISA/X86/ExecutePositiveSpend.lean)
+connects NewEngine, Execute and the [three final returns](../../BtcLean/Impl/ISA/X86/ExecutePositiveReturn.lean)
+to the selected input and spent script. CheckErrorCondition sees a true
+Boolean and no pop error. Execute returns two nil words, restores the
+stack and base pointers, goroutine, FS and XMM15 and preserves the
+live reads outside the constructor frame. Its final RET is checked.
+
+The five allocation responses cover the engine, the pair of scripts,
+the two stack arrays and the number buffer. The one conversion copies
+the ignored error 28. The proof requires a disabled write barrier,
+enough stack, no stack relocation and CLEANSTACK, SIGPUSHONLY,
+MINIMALDATA and WITNESS off in the Go flags.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePositiveSpend`.
 
 ### RV64 btcd on one-byte locking scripts
 

@@ -292,6 +292,7 @@ import BtcLean.Impl.ISA.Spend.Empty
 import BtcLean.Impl.ISA.Spend.Constants
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.Spend.ZeroAgreement
+import BtcLean.Impl.ISA.Spend.PositiveAgreement
 import BtcLean.Impl.ISA.Spend.Entry
 import BtcLean.Impl.ISA.Spend.Box
 import BtcLean.Impl.ISA.RV64.NewEngine
@@ -454,6 +455,8 @@ import BtcLean.Impl.ISA.X86.ExecutePositiveData
 import BtcLean.Impl.ISA.X86.ExecutePositiveCondition
 import BtcLean.Impl.ISA.X86.ExecutePopPositive
 import BtcLean.Impl.ISA.X86.ExecuteObservePositive
+import BtcLean.Impl.ISA.X86.ExecutePositiveReturn
+import BtcLean.Impl.ISA.X86.ExecutePositiveSpend
 import BtcLean.Impl.ISA.X86.ParseEntry
 import BtcLean.Impl.ISA.X86.NextAccess
 import BtcLean.Impl.ISA.X86.ParseEmpty

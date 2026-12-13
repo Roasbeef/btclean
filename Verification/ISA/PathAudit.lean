@@ -153,6 +153,7 @@ import BtcLean.Impl.ISA.X86.ExecuteZeroSpend
 import BtcLean.Impl.ISA.X86.ExecuteNumberStack
 import BtcLean.Impl.ISA.X86.ExecuteNumberResult
 import BtcLean.Impl.ISA.X86.ExecuteObservePositive
+import BtcLean.Impl.ISA.X86.ExecutePositiveSpend
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -201,6 +202,7 @@ import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.Spend.ZeroAgreement
+import BtcLean.Impl.ISA.Spend.PositiveAgreement
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
 import BtcLean.Impl.ISA.RV64.GetOpEntry
@@ -636,6 +638,8 @@ run_cmd do
     ``ISA.X86.Execute.AfterPositive.drop, ``ISA.X86.Execute.AfterPositive.dropped,
     ``ISA.X86.Execute.positiveCondition, ``ISA.X86.Execute.leavePopPositive,
     ``ISA.X86.Execute.Removed.positive, ``ISA.X86.Execute.positiveObserved,
+    ``ISA.X86.Execute.leaveTrue, ``ISA.X86.Execute.Observed.finish,
+    ``ISA.X86.Execute.executePositive, ``ISA.X86.Execute.returns_positive,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
     ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
@@ -696,7 +700,9 @@ run_cmd do
     ``ISA.X86.Verify.rejects_empty, ``ISA.X86.Verify.returns_empty]
   let agreement := ``ISA.Spend.agree_empty
   let zeroAgreement := ``ISA.Spend.agree_zero
-  let spend := constructors ++ checkedRet ++ interpreter ++ xInterpreter ++ [agreement, zeroAgreement]
+  let positiveAgreement := ``ISA.Spend.agree_positive
+  let agreements := [agreement, zeroAgreement, positiveAgreement]
+  let spend := constructors ++ checkedRet ++ interpreter ++ xInterpreter ++ agreements
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ spend do
     let used := deps n
     for (proof, rule) in original do
@@ -725,6 +731,8 @@ run_cmd do
       else if n == ``ISA.RV64.NewEngine.leaveSuccess || n == ``ISA.RV64.NewEngine.Ready.finish then
         ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Next.checked_finishOne then ``ISA.RV64.returns_block
+      else if n == ``ISA.X86.Execute.leaveTrue || n == ``ISA.X86.Execute.Observed.finish then
+        ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.Pushed.resume || n == ``ISA.X86.Execute.leavePopPositive ||
           n == ``ISA.X86.Execute.Removed.positive then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leavePushInt then ``ISA.X86.returns_block
@@ -749,7 +757,7 @@ run_cmd do
           n == ``ISA.X86.GetOp.leaveWithAccess ||
           n == ``ISA.X86.Number.cleanup || n == ``ISA.X86.StackMove.cleanup then
         ``ISA.X86.returns_block
-      else if xInterpreter.contains n || n == agreement || n == zeroAgreement then
+      else if xInterpreter.contains n || agreements.contains n then
         ``ISA.X86.checked_arrives_block
       else if interpreter.contains n then ``ISA.RV64.checked_arrives_block
       else if rv.contains n then ``ISA.RV64.finishes_block
@@ -761,6 +769,11 @@ run_cmd do
       else ``ISA.X86.arrives_block
     unless used.contains rule do
       throwError "{n} does not use the checked block rule"
+    if n == positiveAgreement then
+      for part in [``ISA.RV64.Execute.returns_positive, ``ISA.X86.Execute.returns_positive,
+          ``ISA.RV64.Verify.returns_positive, ``ISA.X86.Verify.returns_positive,
+          ``ISA.Spend.scriptCheck_positive] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == zeroAgreement then
       for part in [``ISA.RV64.Execute.returns_zero, ``ISA.X86.Execute.returns_zero,
           ``ISA.RV64.Verify.returns_zero, ``ISA.X86.Verify.returns_zero,
@@ -1405,6 +1418,15 @@ run_cmd do
           ``ISA.X86.Execute.AfterPositive.dropped, ``ISA.X86.Execute.DropCall.run,
           ``ISA.X86.Execute.AfterPositive.data, ``ISA.X86.Execute.Dropped.finish,
           ``ISA.X86.Execute.StepDone.check, ``ISA.X86.Execute.Payload.check] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.executePositive then
+      for part in [``ISA.X86.Execute.positiveObserved, ``ISA.X86.Execute.Observed.finish,
+          ``ISA.X86.Execute.leaveTrue, ``ISA.X86.Execute.leaveLoop,
+          ``ISA.X86.Execute.leaveWrapper] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.returns_positive then
+      for part in [``ISA.X86.NewEngine.returns_widthOne, ``ISA.X86.Execute.executePositive,
+          ``ISA.Spend.scriptCheck_positive] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Execute.positiveObserved then
       for part in [``ISA.X86.Execute.positiveCondition, ``ISA.X86.Execute.AtCondition.remove,

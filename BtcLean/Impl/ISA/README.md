@@ -598,6 +598,10 @@ Checked claims:
   the [condition call](X86/ExecutePositiveCondition.lean) and the
   [pop](X86/ExecutePopPositive.lean). [X86.Execute.positiveObserved](X86/ExecuteObservePositive.lean)
   proves that PopBool returns true from the actual byte.
+* [X86.Execute.returns_positive](X86/ExecutePositiveSpend.lean)
+  connects NewEngine and Execute to the selected input and spent coin.
+  The [final check and two callers](X86/ExecutePositiveReturn.lean)
+  return both nil error words through the checked links.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
@@ -782,6 +786,11 @@ Checked claims:
   unlocking script is empty and the coin is locked with OP_0.
   Both btcd constructors succeed and Execute returns error 10.
   Both Core calls return false with status two when requested.
+* [Spend.agree_positive](Spend/PositiveAgreement.lean) proves that all
+  four linked runs accept the same selected input with empty scriptSig
+  and a single OP_1 through OP_16 when witness checking is off or the
+  witness is empty. Each entry retains its own machine flag, memory
+  and runtime requirements.
 * [Spend.scriptCheck_zero and Spend.scriptCheck_positive](Spend/Constants.lean)
   give the independent verdicts for constants with an empty scriptSig.
   OP_0 always fails. OP_1 through OP_16 fail exactly when witness

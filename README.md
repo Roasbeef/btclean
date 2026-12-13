@@ -42,8 +42,9 @@ input, and Lean rechecks it on each build.
    and [x86-64](BtcLean/Impl/ISA/X86/ExecuteZeroSpend.lean) proofs
    follow NewEngine and Execute through rejection of a single OP_0
    with an empty unlocking script under the [stated conditions](Verification/ISA/README.md).
-   [RV64](BtcLean/Impl/ISA/RV64/ExecutePositiveSpend.lean) also covers
-   OP_1 through OP_16.
+   The [RV64](BtcLean/Impl/ISA/RV64/ExecutePositiveSpend.lean) and
+   [x86-64](BtcLean/Impl/ISA/X86/ExecutePositiveSpend.lean) proofs
+   also cover OP_1 through OP_16.
 4. **Cover Bitcoin Core.** Lean checks the linked instructions in Core's
    Linux RV64 and x86-64 binaries. Both [finality proofs](Verification/ISA/README.md#core-finality)
    establish the same rule as btcd. Both
@@ -57,6 +58,9 @@ input, and Lean rechecks it on each build.
    [x86-64](BtcLean/Impl/ISA/X86/VerifyZeroSpend.lean) reject OP_0
    with an empty unlocking script, SIGPUSHONLY and MINIMALDATA off,
    and the specified runtime responses.
+   [Four-way agreement](BtcLean/Impl/ISA/Spend/PositiveAgreement.lean)
+   covers acceptance of these sixteen constants when witness checking
+   is off or the witness is empty, under each binary's entry conditions.
    The full Script verdict remains open.
    Separately, transcription proofs check Core algorithms such as the
    merkle root against the specification. Differential testing compares

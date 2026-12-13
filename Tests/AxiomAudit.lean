@@ -657,6 +657,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_one
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_empty
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_zero
+#assert_axioms BtcLean.Impl.ISA.Spend.agree_positive
 #assert_axioms BtcLean.Impl.ISA.Spend.Field.read
 #assert_axioms BtcLean.Impl.ISA.Spend.Entry.nonneg
 #assert_axioms BtcLean.Impl.ISA.Spend.Entry.lt
@@ -1287,6 +1288,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.leavePopPositive
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.Removed.positive
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.positiveObserved
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.leaveTrue
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.Observed.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.executePositive
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.returns_positive
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.start
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.initialized_framed
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.links
