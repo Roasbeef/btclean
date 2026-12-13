@@ -295,7 +295,8 @@ statement of what stands.
   testnet4's timewarp check and signet's block signature.
 - [`Impl/`](BtcLean/Impl/README.md): Bitcoin Core’s merkle-root algorithm
   and btcd’s Linux RV64 and x86-64 instructions for transaction finality,
-  plus one-byte Script tokens on both architectures and an RV64 code separator,
+  plus one-byte Script tokens and complete direct pushes on both architectures
+  and an RV64 code separator,
   agree with their Lean rules on their stated domains.
   Both btcd OP_SUCCESS scanner proofs still depend on the tokenizer contract.
   The Go source of a btcd fork is checked separately (see

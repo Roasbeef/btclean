@@ -251,6 +251,14 @@ The loader's initial contents do not establish that condition at run time.
 The inventory also pins `runtime.gcWriteBarrier2`, `runtime.gcWriteBarrier3`,
 `runtime.concatstring4` and `runtime.convT`. Their call contracts remain open.
 
+Run `lake build BtcLean.Impl.ISA.RV64.Push BtcLean.Impl.ISA.X86.Push` for
+the direct pushes. Both builds spill the receiver, reload the opcode width
+and check the new slice bounds. The entry proofs cover every complete
+payload of 1 through 75 bytes given a disabled barrier and the stated
+frame conditions. The slice length fits a nonnegative int32, and the
+capacity fits a nonnegative signed 64-bit Go int. The proofs also locate
+the error branch on truncation. Its return through the runtime remains open.
+
 For a separate source comparison, build the existing 535-case scanner
 driver against the pinned fork's local txscript replacement. Use the
 root module so the driver gets the same replacements as the Linux builds.
@@ -292,8 +300,8 @@ use the original theorem statements via `type_of%`.
 [PathAudit](PathAudit.lean) traverses types and proof terms, checks that
 the original results reach their manual step rules and requires the new
 results to reach `finishes_block` without either manual rule.
-It also checks both fork scanner proofs and their stopped and one-byte
-tokenizer paths against the corresponding ISA's block rule.
+It also checks both fork scanner proofs and their stopped, one-byte and
+direct-push tokenizer paths against the corresponding ISA's block rule.
 
 Count the execution proof bodies from the line after `:= by` through the
 last tactic, including comments and continuations. The nine original

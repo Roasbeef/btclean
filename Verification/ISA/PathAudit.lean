@@ -2,6 +2,8 @@ import BtcLean.Impl.ISA.RV64.Finality
 import BtcLean.Impl.ISA.RV64.Tokenizer
 import BtcLean.Impl.ISA.RV64.OneByte
 import BtcLean.Impl.ISA.X86.OneByte
+import BtcLean.Impl.ISA.RV64.Push
+import BtcLean.Impl.ISA.X86.Push
 import BtcLean.Impl.ISA.RV64.ScanEntry
 import BtcLean.Impl.ISA.X86.ScanEntry
 import Lean
@@ -33,9 +35,10 @@ run_cmd do
     unless (deps n).contains rule do throwError "control {n} did not reach {rule}"
   let rv := [``ISA.RV64.both_layouts, ``ISA.RV64.Tokenizer.returns_one_of_barrier_disabled,
     ``ISA.RV64.Tokenizer.returns_one_of_barrier_room, ``ISA.RV64.Scan.returns_of_next,
-    ``ISA.RV64.Next.returns_false_of_stopped, ``ISA.RV64.Next.returns_one_of_barrier_disabled]
+    ``ISA.RV64.Next.returns_false_of_stopped, ``ISA.RV64.Next.returns_one_of_barrier_disabled,
+    ``ISA.RV64.Next.returns_direct]
   let x86 := [``ISA.X86.Scan.returns_of_next, ``ISA.X86.Next.returns_false_of_stopped,
-    ``ISA.X86.Next.returns_one_of_barrier_disabled]
+    ``ISA.X86.Next.returns_one_of_barrier_disabled, ``ISA.X86.Next.returns_direct]
   for n in rv ++ x86 do
     let used := deps n
     for (proof, rule) in original do

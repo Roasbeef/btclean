@@ -669,6 +669,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.one_result
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_one_of_barrier_disabled
 #assert_axioms BtcLean.Impl.ISA.X86.Next.returns_one_of_barrier_disabled
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.slice_mask
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.read_direct
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.direct_bounds
+#assert_axioms BtcLean.Impl.ISA.X86.Next.direct_bounds
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.Input.spill
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.Input.advanced
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.read_push
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.push_result
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.read_direct_at
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_direct
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_direct
 #assert_axioms BtcLean.Impl.ISA.X86.decodeAt_first
 #assert_axioms BtcLean.Impl.ISA.X86.firstDecode_stable
 #assert_axioms BtcLean.Impl.ISA.X86.firstDecode_congr

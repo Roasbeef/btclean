@@ -120,9 +120,20 @@ Checked claims:
   [x86-64](X86/OneByte.lean) prove `returns_one_of_barrier_disabled`.
   From entry, the function publishes a width-one token with a nil data
   slice, advances the cursor and ordinal and returns 1 to the caller.
+* [read_direct](Direct.lean) gives the exact length check for direct
+  pushes. [RV64](RV64/Direct.lean) and [x86-64](X86/Direct.lean)
+  prove `direct_bounds` from the width branch. A truncated push takes
+  the error path. An exact fit takes the same path as a shorter push.
+* [push_result](Push.lean) checks the new slice against `Token.read`,
+  including every byte reachable through the published data pointer
+  up to its length. Both [RV64](RV64/Push.lean) and [x86-64](X86/Push.lean)
+  prove `returns_direct` from entry with sufficient stack and the Go
+  barrier disabled. The return covers every complete OP_DATA_1 through
+  OP_DATA_75 at any represented cursor.
 
 Why it matters: The same prefix serves all 256 opcodes, including
-malformed pushes. Enabled barriers and the payload paths remain open.
+malformed pushes. Length-prefixed pushes, enabled barriers and the
+malformed-push returns remain open.
 
 ## ScriptHasOpSuccess on both fork builds
 
