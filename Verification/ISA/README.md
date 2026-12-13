@@ -372,9 +372,16 @@ connects the positive constant dispatch to that checked return. The
 two helpers leave the caller's return word and all interpreter fields
 outside the temporary at offset 352 intact. The opcode counter and
 status writes leave both fresh allocations and the stack header
-intact. This theorem starts with the last opcode already read. The
-reader, interpreter entry and enclosing verifier still need to be
-connected on the x86-64 path.
+intact. This theorem starts with the last opcode already read.
+
+[X86.Eval.afterRead](../../BtcLean/Impl/ISA/X86/EvalAfterRead.lean)
+begins at the return PC of GetScriptOp. For an active base script
+with at most 520 bytes of push data and an opcode through OP_16,
+the interpreter checks the opcode against OP_PUSHDATA4. The lower
+range goes to the minimal-push flag test. The rest enter the table.
+`Numeric.returns_afterRead` follows OP_1 through OP_16 from the
+reader's successful result to RET. The reader, interpreter entry and
+enclosing verifier still need to be connected on the x86-64 path.
 
 [Eval.callNumber](../../BtcLean/Impl/ISA/RV64/EvalDispatch.lean) checks
 the indirect jump for OP_1NEGATE and OP_1 through OP_16 and proves the

@@ -321,6 +321,10 @@ Checked claims:
   the final OP_1 through OP_16 from dispatch to RET. The two helper
   calls preserve the interpreter frame outside the temporary vector.
   Both the new stack element and its byte survive the final writes.
+* [X86.Eval.afterRead](X86/EvalAfterRead.lean) checks the active
+  base-version branch after a successful read through OP_16.
+  `Numeric.returns_afterRead` composes that branch with the final
+  positive push through the interpreter return.
 * [Eval.jumpNumber](RV64/EvalDispatch.lean) reads the signed relative
   offset from the pinned table. For OP_1NEGATE and OP_1 through OP_16,
   `Eval.callNumber` proves the call passes the signed value and a

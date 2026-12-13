@@ -242,6 +242,7 @@ import BtcLean.Impl.ISA.X86.EvalNumeric
 import BtcLean.Impl.ISA.X86.EvalLimit
 import BtcLean.Impl.ISA.X86.EvalSuccess
 import BtcLean.Impl.ISA.X86.EvalPushReturn
+import BtcLean.Impl.ISA.X86.EvalAfterRead
 import BtcLean.Impl.ISA.X86.VerifyEntry
 import BtcLean.Impl.ISA.X86.VerifyWitness
 import BtcLean.Impl.ISA.X86.VerifyCalls

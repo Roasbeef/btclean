@@ -1001,6 +1001,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Numeric.transfer
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Numeric.clearNumber
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Numeric.returns_push
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.afterRead
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Numeric.ViaNew.prepend
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Numeric.Both.prepend
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Numeric.returns_afterRead
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.result_fields
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Returned.fields
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.part_eq
