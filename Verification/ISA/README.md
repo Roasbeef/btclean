@@ -261,8 +261,8 @@ The inventory also pins `runtime.gcWriteBarrier2`, `runtime.gcWriteBarrier3`,
 `runtime.concatstring4` and `runtime.convT`. On RV64 the linker routed
 these calls through separate eight-byte symbols. Run
 `lake build BtcLean.Impl.ISA.RV64.Trampoline` for the four checked jumps.
-Connecting each caller to the jump and proving the return under a runtime
-contract remain open.
+The malformed-push proof below reaches the string helper through its
+trampoline. The other calls and the runtime returns remain open.
 
 Run `lake build BtcLean.Impl.ISA.RV64.Push BtcLean.Impl.ISA.X86.Push` for
 the direct pushes. Both builds spill the receiver, reload the opcode width
@@ -292,6 +292,16 @@ cursor, `returns_of_read` derives the machine path and its bounds from that
 read. Its conclusion includes the new cursor, ordinal, selected opcode,
 slice contents and a disjoint memory guarantee. It still requires stack
 space and a disabled write barrier. It makes no claim about a failed read.
+
+Run `lake build BtcLean.Impl.ISA.RV64.Concat BtcLean.Impl.ISA.X86.Concat`
+for the failed reads. `concat_of_failed_read` starts at Next and reaches
+`runtime.concatstring4` at `0x67e68` on RV64 and `0x46dbc0` on x86-64.
+The machine passes a nil scratch buffer and four pointer-length pairs.
+The second pair comes from the live opcode record. The third has length
+37 for a truncated fixed push or length field and 35 for a bad payload
+length. The proof checks the argument words and the saved return site.
+It stops before the runtime reads any string contents. Read permissions,
+the helper's return and the later error allocation remain open.
 
 For a separate source comparison, build the existing 535-case scanner
 driver against the pinned fork's local txscript replacement. Use the

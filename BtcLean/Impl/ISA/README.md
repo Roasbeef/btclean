@@ -157,10 +157,19 @@ Checked claims:
   disabled barrier. The caller gets the token's exact data, a tokenizer
   for the unread suffix and preservation of every read disjoint from the
   receiver and the named stack slots.
+* [failed_read](PushFailure.lean) classifies every parser failure.
+  [RV64](RV64/Malformed.lean) and [x86-64](X86/Malformed.lean) prove
+  `error_of_failed_at`, reaching the corresponding error block from
+  entry. They use `arrives_of_lookup` to stop before a runtime call.
+* [RV64](RV64/Concat.lean) and [x86-64](X86/Concat.lean) each prove
+  `concat_of_failed_read`. When the parser rejects a push at a live
+  cursor, the machine reaches `runtime.concatstring4` with the exact
+  argument words and return address. This holds for either value of
+  the write barrier flag. On RV64 the trace crosses the linker trampoline.
 
 Why it matters: The same prefix serves all 256 opcodes. The machine checks
 distinguish a truncated length field from a short payload. The remaining
-paths include enabled barriers and error construction for malformed pushes.
+paths include enabled barriers and the runtime returns for malformed pushes.
 
 ## ScriptHasOpSuccess on both fork builds
 

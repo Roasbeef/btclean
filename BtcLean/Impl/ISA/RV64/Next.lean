@@ -59,12 +59,13 @@ private theorem afterSpill (r cur : Nat → Word) (m : Memory) (post : State →
     (sp : cur 2 = frame (r 2)) (g : cur 27 = r 27) (p : cur 10 = r 10)
     (saved : Text.Mapped btcdRV64NextBase btcdRV64Next (store64 m (frame (r 2)) (r 1)))
     (obj : Apart (frame (r 2)) (r 10) 88)
-    (aligned : r 1 &&& ~~~1 = r 1)
-    (stop : Stopped m (r 10) → ∀ t, ReturnedFalse r m t → post t)
+    (stop : Stopped m (r 10) → ∀ cur : Nat → Word,
+      cur 2 = frame (r 2) → cur 27 = r 27 →
+      post ⟨btcdRV64NextBase + 52, cur, store64 m (frame (r 2)) (r 1)⟩)
     (lookup : ¬Stopped m (r 10) → ∀ cur : Nat → Word, cur 2 = frame (r 2) →
       cur 10 = r 10 → cur 27 = r 27 →
-      Finishes ⟨btcdRV64NextBase + 74, cur, advanced r m⟩ post) :
-    Finishes ⟨btcdRV64NextBase + 30, cur, store64 m (frame (r 2)) (r 1)⟩ post := by
+      Arrives ⟨btcdRV64NextBase + 74, cur, advanced r m⟩ post) :
+    Arrives ⟨btcdRV64NextBase + 30, cur, store64 m (frame (r 2)) (r 1)⟩ post := by
   have err := read_after_spill m _ (r 10 + 72) (r 1) 8 (obj.field 72 8 (by decide))
   have cursor := read_after_spill m _ (r 10 + 28) (r 1) 4 (obj.field 28 4 (by decide))
   have len := read_after_spill m _ (r 10 + 8) (r 1) 8 (obj.field 8 8 (by decide))
@@ -73,7 +74,8 @@ private theorem afterSpill (r cur : Nat → Word) (m : Memory) (post : State →
   rw [p, err]
   by_cases nonnil : readLE m (r 10 + 72) 8 ≠ 0
   · rw [ite_eq_left (bne_iff_ne.mpr nonnil)]
-    apply finish saved (readLE_store64 ..) rfl aligned stop _ _ _ (.inl nonnil)
+    refine ⟨_, .refl, ?_⟩
+    apply stop (.inl nonnil)
     · exact sp
     · exact g
   rw [ite_eq_right (fun h => nonnil (bne_iff_ne.mp h))]
@@ -96,9 +98,34 @@ private theorem afterSpill (r cur : Nat → Word) (m : Memory) (post : State →
   · have h := Int.le_of_not_gt more
     unfold signed32 at more
     rw [ite_eq_right more]
-    apply finish saved (readLE_store64 ..) rfl aligned stop _ _ _ (.inr h)
+    refine ⟨_, .refl, ?_⟩
+    apply stop (.inr h)
     · exact sp
     · exact g
+
+/-- The linked entry reaches either the false-return epilogue or the
+live lookup with the ordinal advanced. A continuation can stop before
+calling an external helper. -/
+theorem arrives_of_lookup (r : Nat → Word) (m : Memory) (post : State → Prop)
+    (mapped : Text.Mapped btcdRV64NextBase btcdRV64Next m)
+    (stack : (readLE m (r 27 + 16) 8).toNat < (r 2).toNat)
+    (code : Apart (frame (r 2)) btcdRV64NextBase btcdRV64Next.size)
+    (obj : Apart (frame (r 2)) (r 10) 88)
+    (stop : Stopped m (r 10) → ∀ cur : Nat → Word,
+      cur 2 = frame (r 2) → cur 27 = r 27 →
+      post ⟨btcdRV64NextBase + 52, cur, store64 m (frame (r 2)) (r 1)⟩)
+    (lookup : ¬Stopped m (r 10) → ∀ cur : Nat → Word, cur 2 = frame (r 2) →
+      cur 10 = r 10 → cur 27 = r 27 →
+      Arrives ⟨btcdRV64NextBase + 74, cur, advanced r m⟩ post) :
+    Arrives ⟨btcdRV64NextBase, r, m⟩ post := by
+  have saved : Text.Mapped btcdRV64NextBase btcdRV64Next
+      (store64 m (frame (r 2)) (r 1)) := mapped.afterStore 8 (r 1) code
+  rv_block mapped
+  rw [ite_eq_left (decide_eq_true stack)]
+  rv_block mapped
+  rv_block saved
+  rw [← frame, store64_twice]
+  apply afterSpill r _ m post _ _ _ saved obj stop lookup <;> rfl
 
 /-- A prior error or exhausted signed cursor gives a finite false return.
 Otherwise Next proceeds to lookup with the receiver intact and the ordinal
@@ -116,12 +143,14 @@ theorem returns_of_lookup (r : Nat → Word) (m : Memory) (post : State → Prop
     Finishes ⟨btcdRV64NextBase, r, m⟩ post := by
   have saved : Text.Mapped btcdRV64NextBase btcdRV64Next
       (store64 m (frame (r 2)) (r 1)) := mapped.afterStore 8 (r 1) code
-  rv_block mapped
-  rw [ite_eq_left (decide_eq_true stack)]
-  rv_block mapped
-  rv_block saved
-  rw [← frame, store64_twice]
-  apply afterSpill r _ m post _ _ _ saved obj aligned stop lookup <;> rfl
+  suffices run : Arrives ⟨btcdRV64NextBase, r, m⟩ (fun s => Finishes s post) by
+    obtain ⟨_, path, tail⟩ := run
+    exact Finishes.prepend path tail
+  apply arrives_of_lookup r m _ mapped stack code obj _ _
+  · intro h cur sp g
+    exact finish saved (readLE_store64 ..) rfl aligned stop cur sp g h
+  · intro h cur sp p g
+    exact ⟨_, .refl, lookup h cur sp p g⟩
 
 /-- A previously failed or exhausted tokenizer returns zero with the receiver
 unchanged and the caller's PC, stack pointer and goroutine restored. -/

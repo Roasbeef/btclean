@@ -145,6 +145,7 @@ import BtcLean.Impl.ISA.Prefix
 import BtcLean.Impl.ISA.Field
 import BtcLean.Impl.ISA.Success
 import BtcLean.Impl.ISA.Initial
+import BtcLean.Impl.ISA.PushFailure
 import BtcLean.Impl.ISA.Scan
 import BtcLean.Impl.ISA.BlockTactic
 import BtcLean.Impl.ISA.RV64.Fetch
@@ -169,6 +170,8 @@ import BtcLean.Impl.ISA.RV64.Prefix
 import BtcLean.Impl.ISA.RV64.Field
 import BtcLean.Impl.ISA.RV64.Payload
 import BtcLean.Impl.ISA.RV64.Success
+import BtcLean.Impl.ISA.RV64.Malformed
+import BtcLean.Impl.ISA.RV64.Concat
 import BtcLean.Impl.ISA.X86.Operand
 import BtcLean.Impl.ISA.X86.Instruction
 import BtcLean.Impl.ISA.X86.Decode
@@ -191,6 +194,8 @@ import BtcLean.Impl.ISA.X86.Prefix
 import BtcLean.Impl.ISA.X86.Field
 import BtcLean.Impl.ISA.X86.Payload
 import BtcLean.Impl.ISA.X86.Success
+import BtcLean.Impl.ISA.X86.Malformed
+import BtcLean.Impl.ISA.X86.Concat
 import BtcLean.Impl.Btcd.RiscV.CodeSeparator
 import BtcLean.Impl.Btcd.RiscV.TokenizerBarrier
 import BtcLean.Impl.Btcd.RiscV.BarrierFlush
