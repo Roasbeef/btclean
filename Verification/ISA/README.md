@@ -451,6 +451,16 @@ and supply the same false match word at the second call. Replay with
 
 ### Deciding whether the witness is unexpected
 
+[Verify.chooseShort](../../BtcLean/Impl/ISA/RV64/VerifyBranches.lean)
+starts after clearing the temporary program. The witness flag implies
+P2SH and CLEANSTACK is off. Both flags clear means immediate acceptance.
+P2SH alone calls its predicate. With both flags set, Core calls the
+witness predicate before P2SH. Each [linked predicate](../../BtcLean/Impl/ISA/RV64/VerifyTemplateCalls.lean)
+executes through its return. The [shared frame](../../BtcLean/Impl/ISA/RV64/VerifyTemplateFrame.lean)
+covers the 96 bytes below the stack pointer and three slots above it,
+leaving the main stack header and its copy intact. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyBranches`.
+
 [Verify.afterP2SH](../../BtcLean/Impl/ISA/RV64/VerifyWitness.lean)
 starts at the return from a failed P2SH template test. The policy
 flag CLEANSTACK is off. If witness enforcement is on and the script

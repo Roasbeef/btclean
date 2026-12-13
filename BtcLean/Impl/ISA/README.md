@@ -372,6 +372,10 @@ Checked claims:
   branch and local initialization. `invokeWitness` and `invokeP2SH`
   pass the locking script to the linked helpers. Both routes into
   the P2SH call preserve a zero witness match word.
+* [Verify.chooseShort](RV64/VerifyBranches.lean) follows all three
+  flag combinations with witness implying P2SH and CLEANSTACK off.
+  It executes the [linked calls](RV64/VerifyTemplateCalls.lean)
+  and their returns before deciding whether the witness is unexpected.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.
