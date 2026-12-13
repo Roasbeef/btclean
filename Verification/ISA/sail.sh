@@ -48,4 +48,5 @@ echo "Sail $rev matched 835 RV64 decodes and all four linker trampoline executio
 echo "Checked effects for 495 register/control and 340 ordinary memory instructions."
 echo "Also matched the five instructions on the initialized C++ guard path."
 echo "Matched the three executed instructions of the RV64 memset stub."
+echo "Matched both word shifts in the RV64 Script number serializer."
 echo "Checked paired RV64 finality returns for both Go layouts and Core."

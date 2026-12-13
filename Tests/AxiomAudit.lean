@@ -648,6 +648,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Core.Inputs.empty
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_empty
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_empty
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_zero
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_one
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_zero
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_one
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_empty
 #assert_axioms BtcLean.Impl.ISA.Spend.Field.read
 #assert_axioms BtcLean.Impl.ISA.Spend.Entry.nonneg
@@ -715,6 +719,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.initialized
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.cursors
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.setup
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.dispatch_eq
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.destinations
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.jumpNumber
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.callNumber
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.callMove
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.skip
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.result_read
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.result_fields
@@ -1686,6 +1695,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.Btcd.RiscV.SuccessScan.RuntimeTypedCopy.returns_after_memmove
 #assert_axioms BtcLean.Impl.Btcd.RiscV.SuccessScan.RuntimeTypedCopy.copies_one_byte_and_returns
 #assert_axioms BtcLean.Impl.Btcd.RiscV.decode16_direct_push_alu
+#assert_axioms BtcLean.Impl.Btcd.RiscV.decode32_word_shifts
 #assert_axioms BtcLean.Impl.Btcd.RiscV.Tokenizer.directPushTwo_reaches_payload
 #assert_axioms BtcLean.Impl.Btcd.RiscV.Tokenizer.directPushTwo_reaches_cursor
 #assert_axioms BtcLean.Impl.Btcd.RiscV.Tokenizer.directPushTwo_reaches_barrier_choice

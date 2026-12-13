@@ -77,11 +77,50 @@ const getScriptOp = "_Z11GetScriptOpRN9prevectorILj28EhjiE14const_iteratorES1_R1
 const getSigOpCount = "_ZNK7CScript13GetSigOpCountEb"
 const operatorNew = "_Znwm"
 const sizedDelete = "_ZdlPvm"
+const scriptNum = "_ZN10CScriptNum9serializeERKl.isra.0"
+const isWitnessProgram = "_ZNK7CScript16IsWitnessProgramERiRSt6vectorIhSaIhEE"
+const isPayToScriptHash = "_ZNK7CScript17IsPayToScriptHashEv"
+const stackMove = "_ZNSt6vectorIS_IhSaIhEESaIS1_EE12emplace_backIJS1_EEERS1_DpOT_.isra.0"
+const stackCopy = "_ZNSt6vectorIS_IhSaIhEESaIS1_EE17_M_realloc_insertIJRKS1_EEEvN9__gnu_cxx17__normal_iteratorIPS1_S3_EEDpOT_"
+
+// These ranges have no names in the RV64 debug symbols. The names below
+// identify the read-only bytes addressed by the linked interpreter and vectors.
+var evalConstants = []elf.Symbol{
+	{Name: "EvalDispatch", Value: 0x9af1e4, Size: 108 * 4},
+	{Name: "InverseThree", Value: 0x8f44c8, Size: 8},
+	{Name: "VectorMax", Value: 0x8f7358, Size: 8},
+	{Name: "VectorOverflow", Value: 0x8f44d0, Size: 8},
+}
+
+func evalConstant(name string) bool {
+	for _, sym := range evalConstants {
+		if sym.Name == name {
+			return true
+		}
+	}
+	return false
+}
 
 var coreSymbols = []string{
 	"_Z9IsFinalTxRK12CTransactionil", getScriptOp, getSigOpCount, verify, eval,
 	operatorNew, sizedDelete, acquire, release, emptyWitness, witnessGuard,
 	zeroGuard, oneGuard, falseGuard, trueGuard,
+}
+
+// Three translation units each define a local copy of these two helpers.
+// Pin the particular copies reached from the RV64 EvalScript call sites.
+func matchesSymbol(name string, sym elf.Symbol) bool {
+	if sym.Name != name {
+		return false
+	}
+	switch name {
+	case scriptNum:
+		return sym.Value == 0x648e44
+	case stackMove:
+		return sym.Value == 0x647b4e
+	default:
+		return true
+	}
 }
 
 func must[T any](v T, err error) T {
@@ -156,10 +195,17 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 		}
 		kind, flags = elf.STT_OBJECT, elf.PF_R
 	}
+	if evalConstant(s.Name) {
+		kind, flags = elf.STT_OBJECT, elf.PF_R
+	}
 	if elf.ST_TYPE(s.Info) != kind || int(s.Section) >= len(f.Sections) {
 		return nil, fmt.Errorf("%s: wrong type or section", s.Name)
 	}
 	sec := f.Sections[s.Section]
+	if evalConstant(s.Name) && (sec.Name != ".rodata" || sec.Type != elf.SHT_PROGBITS ||
+		sec.Flags != elf.SHF_ALLOC) {
+		return nil, fmt.Errorf("%s: expected read-only data", s.Name)
+	}
 	if sec.Flags&elf.SHF_ALLOC == 0 || !contains(sec.Addr, sec.Size, s.Value, s.Size) {
 		return nil, fmt.Errorf("%s: outside allocated section", s.Name)
 	}
@@ -273,6 +319,16 @@ func (t target) symbolImage(dst, spend, interpreter *bytes.Buffer, s elf.Symbol,
 		dst, suffix = interpreter, "EvalScript"
 	case eval + ".cold":
 		dst, suffix = interpreter, "EvalScriptCold"
+	case scriptNum:
+		dst, suffix = interpreter, "ScriptNum"
+	case isWitnessProgram:
+		dst, suffix = interpreter, "IsWitnessProgram"
+	case isPayToScriptHash:
+		dst, suffix = interpreter, "IsPayToScriptHash"
+	case stackMove:
+		dst, suffix = interpreter, "StackMove"
+	case stackCopy:
+		dst, suffix = interpreter, "StackCopy"
 	case acquire:
 		dst, suffix = spend, "GuardAcquire"
 	case release:
@@ -301,7 +357,10 @@ func (t target) symbolImage(dst, spend, interpreter *bytes.Buffer, s elf.Symbol,
 	case sizedDelete:
 		suffix = "SizedDelete"
 	default:
-		return
+		if !evalConstant(symbol) {
+			return
+		}
+		dst, suffix = interpreter, symbol
 	}
 	if trampoline {
 		suffix += "Trampoline"
@@ -408,13 +467,29 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 	table := must(symbols.Symbols())
 	if t.name == "coreRV64" {
 		stub := memsetStub(f, spend)
-		names = append(names, stub.Name)
+		names = append(names, stub.Name, scriptNum, stackMove, stackCopy)
+		names = append(names, isWitnessProgram, isPayToScriptHash)
 		table = append(table, stub)
+		var rodata elf.SectionIndex
+		for i, section := range f.Sections {
+			if section.Name == ".rodata" {
+				rodata = elf.SectionIndex(i)
+				break
+			}
+		}
+		if rodata == elf.SHN_UNDEF {
+			log.Fatal("missing RV64 .rodata section")
+		}
+		for _, sym := range evalConstants {
+			sym.Section, sym.Info = rodata, byte(elf.STT_OBJECT)
+			names = append(names, sym.Name)
+			table = append(table, sym)
+		}
 	}
 	for i, name := range names {
 		var found []elf.Symbol
 		for _, sym := range table {
-			if sym.Name == name {
+			if matchesSymbol(name, sym) {
 				found = append(found, sym)
 			}
 		}
@@ -481,13 +556,13 @@ namespace BtcLean.Impl.ISA.SpendImages
 	interpreter.WriteString(`/-!
   # Linked EvalScript bodies
 
-  These instruction bytes come from executable load segments of the
-  pinned Core binaries. Add the loader bias to each symbol address.
+  The pinned Core binaries supply code from executable segments and
+  constants from read-only data. Add the loader bias to each address.
 -/
 
 namespace BtcLean.Impl.ISA.EvalImages
 
--- The larger of the two array literals contains 23,650 instruction bytes.
+-- The largest array literal contains 23,650 instruction bytes.
 set_option maxRecDepth 65536
 `)
 	for _, t := range targets {

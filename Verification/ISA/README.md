@@ -69,7 +69,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 84
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 93
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -265,6 +265,34 @@ aligned writable stack, readable inputs and caller words, the TLS
 canary, a canonical return PC and a separate optional error field.
 SIGPUSHONLY is off. No external transition is needed.
 
+### One-byte locking scripts on RV64
+
+[CoreSpendCheck](CoreSpendCheck.lean) also runs 144 cases with an empty
+scriptSig and OP_0 or OP_1 as the scriptPubKey. The cases vary both
+storage modes, three flag masks, the error pointer and the witness.
+The witness can be absent, empty or a stack containing one empty item.
+OP_0 must return false with error 2. OP_1 must return true with status
+zero unless witness checking rejects the unexpected item with error 42.
+The [Lean rules](../../BtcLean/Impl/ISA/Spend/Constants.lean) prove
+the corresponding Boolean verdicts independently for all consensus flags.
+
+The replay follows both EvalScript calls, GetScriptOp, stack insertion
+and cleanup. It supplies the four resolved fills and successful heap
+responses. Both cases allocate and free a 24-byte vector. OP_1 first
+allocates a byte for the number and frees it before freeing the vector.
+The checker rejects missing, reordered or extra calls and checks every
+size and freed pointer. These are finite runs with synthetic responses.
+The full nonempty return proofs remain open.
+
+The ELF binder distinguishes three local copies each of the serializer
+and move insertion helper by linked address. It reads the 108 signed
+displacements and three vector constants from the read-only segment.
+[Eval.callNumber](../../BtcLean/Impl/ISA/RV64/EvalDispatch.lean) checks
+the indirect jump for OP_1NEGATE and OP_1 through OP_16 and proves the
+call arguments at the serializer entry. Index one is OP_RESERVED and
+uses a different target. `Eval.callMove` checks the next call from the
+serializer return address. Neither call-site theorem assumes a verdict.
+
 ### Agreement on the empty pair
 
 [Spend.agree_empty](../../BtcLean/Impl/ISA/Spend/EmptyAgreement.lean)
@@ -399,7 +427,11 @@ in `ScriptHasOpSuccess`, 336 in `Next` and eight in four linker trampolines.
 Core adds 185 instructions in `GetScriptOp` and 86 in `GetSigOpCount`.
 The two write-barrier stubs, the reservation routine and the flush
 wrapper add 77 instructions. The checks cover 835 decodes, including
-366 compressed instructions.
+366 compressed instructions. Separate checks cover the five instructions
+on the initialized guard path, three in the resolved memset stub and two
+word shifts in the Script number serializer. The Sail effects proof covers
+all three immediate word shifts for arbitrary input registers. They use
+five shift bits and sign-extend the 32-bit result.
 [Window](../../BtcLean/Impl/ISA/RV64/Window.lean)
 proves that checking the next four available bytes from a list cursor gives
 the same decode as indexing the complete array. The two decoders still

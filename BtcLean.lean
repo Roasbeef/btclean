@@ -160,6 +160,7 @@ import BtcLean.Impl.ISA.RV64.VerifyEmpty
 import BtcLean.Impl.ISA.RV64.EvalEntry
 import BtcLean.Impl.ISA.RV64.EvalGuards
 import BtcLean.Impl.ISA.RV64.EvalCursor
+import BtcLean.Impl.ISA.RV64.EvalDispatch
 import BtcLean.Impl.ISA.RV64.EvalLoop
 import BtcLean.Impl.ISA.RV64.EvalReturn
 import BtcLean.Impl.ISA.RV64.EvalEmpty
@@ -182,6 +183,7 @@ import BtcLean.Impl.ISA.X86.VerifyReject
 import BtcLean.Impl.ISA.X86.VerifyReturn
 import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.Spend.Empty
+import BtcLean.Impl.ISA.Spend.Constants
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.Spend.Entry
 import BtcLean.Impl.ISA.Spend.Box

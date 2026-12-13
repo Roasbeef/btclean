@@ -279,6 +279,16 @@ Checked claims:
   returns to prove one common verdict for the selected input. The
   constructors stop with errors. Both verifiers return zero. The
   common verdict is false and equals `scriptCheck`.
+* [Spend.scriptCheck_zero and Spend.scriptCheck_one](Spend/Constants.lean)
+  give the independent verdicts for a one-byte locking script with an
+  empty scriptSig. OP_0 always fails. OP_1 fails exactly when witness
+  checking is active and the witness is nonempty.
+* [Eval.jumpNumber](RV64/EvalDispatch.lean) reads the signed relative
+  offset from the pinned table. For OP_1NEGATE and OP_1 through OP_16,
+  `Eval.callNumber` proves the call passes the signed value and a
+  temporary vector to the serializer. `Eval.callMove` checks the next
+  call site from the serializer's return PC. Both callees are still
+  separate proof obligations.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

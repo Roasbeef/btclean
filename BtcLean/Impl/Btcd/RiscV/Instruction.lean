@@ -1,7 +1,7 @@
 import Lean.Elab.Deriving.ToExpr
 
 /-!
-  # RV64 integer instructions used by the pinned btcd functions
+  # RV64 integer instructions used by the pinned btcd and Core functions
 
   The decoder reads the architectural bit fields directly from little-endian
   instruction parcels. Compressed forms expand into the corresponding integer
@@ -37,6 +37,9 @@ inductive Instruction where
   | slli (rd rs count : Nat)
   | srli (rd rs count : Nat)
   | srai (rd rs count : Nat)
+  | slliw (rd rs count : Nat)
+  | srliw (rd rs count : Nat)
+  | sraiw (rd rs count : Nat)
   | srl (rd rs rt : Nat)
   | load (rd rs width : Nat) (imm : Word)
   | lw (rd rs : Nat) (imm : Word)
@@ -72,7 +75,13 @@ def decode32 (w : Nat) : Option Instruction := Id.run do
   | 0x0f => return if w = 0x0ff0000f then some .fence else none
   | 0x17 => return some (.auipc rd (sx 32 (bits w 12 20 * 4096)))
   | 0x37 => return some (.lui rd (sx 32 (bits w 12 20 * 4096)))
-  | 0x1b => return if f = 0 then some (.addiw rd a imm) else none
+  | 0x1b =>
+    match f, bits w 25 7 with
+    | 0, _ => return some (.addiw rd a imm)
+    | 1, 0 => return some (.slliw rd a b)
+    | 5, 0 => return some (.srliw rd a b)
+    | 5, 32 => return some (.sraiw rd a b)
+    | _, _ => return none
   | 0x13 =>
     match f, bits w 26 6 with
     | 0, _ => return some (.addi rd a imm)
@@ -212,5 +221,14 @@ theorem decode16_direct_push_alu :
     decode16 0x977d = some (.srai 14 14 63) ∧
     decode16 0x8f61 = some (.band 14 14 8) ∧
     decode16 0x8e81 = some (.sub 13 13 8) := by decide
+
+/-- Core's Script number serializer shifts left then arithmetically right by
+24 bits. Immediate word shifts accept 31 and reject the reserved high bit. -/
+theorem decode32_word_shifts :
+    decode32 0x0187971b = some (.slliw 14 15 24) ∧
+    decode32 0x4187571b = some (.sraiw 14 14 24) ∧
+    decode32 0x01f7571b = some (.srliw 14 14 31) ∧
+    decode32 0x0387971b = none ∧ decode32 0x4387571b = none ∧
+    decode32 0x03f7571b = none := by decide
 
 end BtcLean.Impl.Btcd.RiscV

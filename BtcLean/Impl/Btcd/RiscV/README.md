@@ -6,6 +6,10 @@ byte-addressed memory. [Architecture and ABI](../../../../Verification/Btcd/Risc
 
 Checked claims:
 
+- [decode32_word_shifts](Instruction.lean) checks the shifts used by
+  Core's Script number serializer and rejects the reserved high bit in
+  all three immediate word shifts. [execute](Machine.lean) shifts the
+  low 32 bits, then sign-extends the result to 64 bits.
 - `readText` and `decodedStep` connect the pinned bytes loaded in memory to
   the machine step at each instruction. [Execution](Execution.lean)
 - `read_after_spill`, `Mapped.after` and `InputCells.after` prove that the

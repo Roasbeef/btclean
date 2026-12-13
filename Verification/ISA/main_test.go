@@ -145,6 +145,54 @@ func TestErrorITab(t *testing.T) {
 	}
 }
 
+func TestLocalCopies(t *testing.T) {
+	for _, test := range []struct {
+		name         string
+		linked, copy uint64
+	}{
+		{scriptNum, 0x648e44, 0x5571fe},
+		{stackMove, 0x647b4e, 0x5d74a4},
+	} {
+		sym := elf.Symbol{Name: test.name, Value: test.linked}
+		if !matchesSymbol(test.name, sym) || matchesSymbol(stackCopy, sym) {
+			t.Fatalf("wrong symbol selection at %#x", sym.Value)
+		}
+		sym.Value = test.copy
+		if matchesSymbol(test.name, sym) {
+			t.Fatalf("accepted another local copy at %#x", sym.Value)
+		}
+	}
+}
+
+func TestEvalConstant(t *testing.T) {
+	sym := evalConstants[0]
+	sym.Section, sym.Info = 1, byte(elf.STT_OBJECT)
+	section := &elf.Section{SectionHeader: elf.SectionHeader{
+		Name: ".rodata", Type: elf.SHT_PROGBITS, Flags: elf.SHF_ALLOC,
+		Addr: sym.Value, Size: sym.Size,
+	}}
+	p := &elf.Prog{ProgHeader: elf.ProgHeader{
+		Type: elf.PT_LOAD, Flags: elf.PF_R, Vaddr: sym.Value, Filesz: sym.Size, Memsz: sym.Size,
+	}}
+	f := &elf.File{Progs: []*elf.Prog{p}, Sections: []*elf.Section{nil, section}}
+	raw := make([]byte, sym.Size)
+	raw[len(raw)-1] = 0x80
+	if body, err := extract(f, raw, sym); err != nil || !bytes.Equal(body, raw) {
+		t.Fatalf("dispatch table mismatch: %v", err)
+	}
+	for _, flags := range []elf.ProgFlag{elf.PF_R | elf.PF_W, elf.PF_R | elf.PF_X} {
+		p.Flags = flags
+		if _, err := extract(f, raw, sym); err == nil {
+			t.Fatalf("accepted dispatch table with permissions %s", flags)
+		}
+	}
+	p.Flags = elf.PF_R
+	section.Name = ".text"
+	if _, err := extract(f, raw, sym); err == nil {
+		t.Fatal("accepted a dispatch table outside .rodata")
+	}
+}
+
 func TestDebugLink(t *testing.T) {
 	link := make([]byte, 20)
 	copy(link, "bitcoind.dbg")

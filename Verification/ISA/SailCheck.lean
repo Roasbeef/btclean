@@ -68,6 +68,9 @@ private def normalize : instruction → Option Instruction
   | .SHIFTIOP (n, a, d, .SLLI) => some (.slli (regNo d) (regNo a) n.toNat)
   | .SHIFTIOP (n, a, d, .SRLI) => some (.srli (regNo d) (regNo a) n.toNat)
   | .SHIFTIOP (n, a, d, .SRAI) => some (.srai (regNo d) (regNo a) n.toNat)
+  | .SHIFTIWOP (n, a, d, .SLLIW) => some (.slliw (regNo d) (regNo a) n.toNat)
+  | .SHIFTIWOP (n, a, d, .SRLIW) => some (.srliw (regNo d) (regNo a) n.toNat)
+  | .SHIFTIWOP (n, a, d, .SRAIW) => some (.sraiw (regNo d) (regNo a) n.toNat)
   | .LOAD (i, a, d, false, 1) => some (.lb (regNo d) (regNo a) (i.signExtend 64))
   | .LOAD (i, a, d, true, 1) => some (.load (regNo d) (regNo a) 1 (i.signExtend 64))
   | .LOAD (i, a, d, true, 2) => some (.load (regNo d) (regNo a) 2 (i.signExtend 64))
@@ -172,6 +175,11 @@ set_option maxRecDepth 8192 in
 /-- Sail agrees on all three executed instructions in the memset PLT stub. -/
 theorem memset_agrees :
     agrees (coreRV64MemsetPLT.extract 0 12) 0 3 = true := by decide +kernel
+
+set_option maxRecDepth 8192 in
+/-- Sail agrees on the pair of word shifts that test the serialized sign byte. -/
+theorem word_shifts_agree :
+    agrees (EvalImages.coreRV64ScriptNum.extract 236 244) 0 2 = true := by decide +kernel
 
 set_option maxRecDepth 8192 in
 /-- All 50 btcd finality instructions decode to the same operations as Sail. -/
@@ -696,6 +704,25 @@ private theorem shiftiop_effects (i : BitVec 6) (a d : regidx) (kind : sop)
     rw [shiftAmount]
     rfl
 
+private theorem lowWord (x : Word) :
+    Sail.BitVec.extractLsb x 31 0 = x.truncate 32 := by
+  unfold Sail.BitVec.extractLsb
+  bv_decide
+
+private theorem shiftiwop_effects (i : BitVec 5) (a d : regidx) (kind : sopw)
+    {decoded : Instruction} (h : normalize (.SHIFTIWOP (i, a, d, kind)) = some decoded) :
+    Effects (.SHIFTIWOP (i, a, d, kind)) decoded := by
+  have run : LeanRV64D.Functions.execute (.SHIFTIWOP (i, a, d, kind)) =
+      execute_SHIFTIWOP i a d kind := rfl
+  cases kind <;> simp only [normalize, Option.some.injEq] at h
+  all_goals
+    subst decoded
+    intro n s
+    rw [run]
+    simp only [execute_SHIFTIWOP, walk_bind, walk_read, walk_write, walk_pure, Option.bind]
+    rw [lowWord]
+    rfl
+
 private theorem walk_lift {α β : Type} (pc : Word) (s : State) (m : SailM α)
     (k : α → SailME β β) :
     walk pc s (SailME.run (liftM m >>= k)) =
@@ -790,7 +817,7 @@ private theorem branch_effects (i : BitVec 13) (b a : regidx) (kind : bop)
 def registerOnly : Instruction → Bool
   | .addi .. | .andi .. | .addiw .. | .addw .. | .subw .. | .lui .. | .auipc ..
   | .sltu .. | .fence | .add .. | .sub .. | .bor .. | .band .. | .bxor ..
-  | .slli .. | .srli .. | .srai ..
+  | .slli .. | .srli .. | .srai .. | .slliw .. | .srliw .. | .sraiw ..
   | .beq .. | .bne .. | .blt .. | .bge .. | .bltu .. | .bgeu ..
   | .jal .. | .jalr .. => true
   | _ => false
@@ -828,6 +855,7 @@ theorem register_effects (raw : instruction) (op : Instruction)
       | with_reducible apply rtype_effects
       | with_reducible apply utype_effects
       | with_reducible apply shiftiop_effects
+      | with_reducible apply shiftiwop_effects
       rfl
 
 private theorem readonly_walk {α : Type} (pc : Word) (s : State) {m : SailM α} {x : α}
@@ -1522,6 +1550,7 @@ theorem register_counts :
 
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.guard_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.memset_agrees
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.word_shifts_agree
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.ram_programmable
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.execute_effects
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.sailStep_agrees
