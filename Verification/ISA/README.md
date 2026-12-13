@@ -604,6 +604,15 @@ required reads. The verifier proof below supplies the memory and
 flag requirements from the initial call. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyPositive`.
 
+[X86.Verify.shortP2SH and shortWitness](../../BtcLean/Impl/ISA/X86/VerifyShapes.lean)
+follow the two linked predicates from entry through RET for scripts
+of zero through three bytes. The inline sizes are 0 through 3 and
+the external sizes are 29 through 32. Neither branch needs access
+to the payload. The proofs check the thread canary and limit writes
+to 24 bytes for IsPayToScriptHash and 72 bytes for IsWitnessProgram,
+below the pushed link. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyShapes`.
+
 [Verify.shortP2SH and Verify.shortWitness](../../BtcLean/Impl/ISA/RV64/VerifyShapes.lean)
 prove that the linked IsPayToScriptHash and IsWitnessProgram helpers
 return false for zero through three bytes. These lengths have raw sizes

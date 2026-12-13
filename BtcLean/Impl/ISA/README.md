@@ -428,6 +428,9 @@ Checked claims:
   `Script.castToBool` for any represented item shorter than 2³¹ bytes.
   [Verify.runPositive](RV64/VerifyPositive.lean) joins the second
   interpreter call to the true branch for OP_1 through OP_16.
+* [X86.Verify.shortP2SH and shortWitness](X86/VerifyShapes.lean)
+  check both short-script helper returns through RET. Both reject
+  lengths zero through three using only the size field.
 * [Verify.shortP2SH and Verify.shortWitness](RV64/VerifyShapes.lean)
   check both linked template predicates for scripts of zero through
   three bytes. Both return false from the size alone on either storage
