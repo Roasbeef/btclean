@@ -209,6 +209,19 @@ alignment. The decoder recognizes the PXOR zero idiom only when both
 register operands are the same. The rest of VerifyScript and the
 general interpreter return proofs remain open.
 
+The x86-64 [interpreter entry](../../BtcLean/Impl/ISA/X86/EvalGuards.lean)
+checks the prologue through offset 166. The error pointer is the seventh
+argument, eight bytes above the return address. The interpreter saves
+six registers and the canary at FS+40 before reading the four guard
+bytes. Nonzero initialized guards bypass the acquisition calls.
+
+Reducing the full 23,650-byte symbol at each store exhausted a 3,500 MB
+Lean trial. [RegionLiteral](../../BtcLean/Impl/ISA/RegionLiteral.lean)
+quotes a short range once. It requires a byte array at elaboration
+time. The kernel checks definitional equality with the corresponding
+slice before the block proofs use the cached bytes.
+The full prologue then checked under the same limit.
+
 ## Entry layouts
 
 These offsets and registers describe the pinned executables. We inspected

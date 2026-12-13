@@ -241,6 +241,10 @@ Checked claims:
   starts. Six other targets lie beyond the prefix.
 * [movaps_unaligned](X86/SpendDecode.lean) shows that a misaligned
   MOVAPS store cannot retire.
+* [X86.Eval.initialized](X86/EvalGuards.lean) checks the linked entry,
+  six register saves, seventh argument on the stack, TLS canary and
+  all four initialized guard tests. [Eval.part_eq](X86/EvalEntry.lean)
+  identifies the cached 166 bytes with the loaded interpreter prefix.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

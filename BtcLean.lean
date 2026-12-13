@@ -137,6 +137,7 @@ import BtcLean.Impl.ISA.FinalityImages
 import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.EvalImages
 import BtcLean.Impl.ISA.Region
+import BtcLean.Impl.ISA.RegionLiteral
 import BtcLean.Impl.ISA.RV64.Guard
 import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.StackSpill
@@ -163,6 +164,8 @@ import BtcLean.Impl.ISA.RV64.EvalLoop
 import BtcLean.Impl.ISA.RV64.EvalReturn
 import BtcLean.Impl.ISA.RV64.EvalEmpty
 import BtcLean.Impl.ISA.X86.SpendDecode
+import BtcLean.Impl.ISA.X86.EvalEntry
+import BtcLean.Impl.ISA.X86.EvalGuards
 import BtcLean.Impl.ISA.Spend.Empty
 import BtcLean.Impl.ISA.Spend.Entry
 import BtcLean.Impl.ISA.Spend.Box
