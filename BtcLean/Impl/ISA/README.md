@@ -552,6 +552,10 @@ Checked claims:
   indexed jump. [firstHandler](X86/ExecuteHandler.lean) follows the
   initial token from Execute entry to the address selected by its byte
   in the pinned 256-entry table.
+* [firstZero](X86/ExecuteZero.lean) checks the inlined OP_0 push
+  and both returns to Step. [ExecuteZeroPush](X86/ExecuteZeroPush.lean)
+  and [ExecuteZeroFrame](X86/ExecuteZeroFrame.lean) show that the
+  stack now holds a single nil slice and the saved links survive.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

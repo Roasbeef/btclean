@@ -369,6 +369,17 @@ indexed by the original first byte, leaving that byte in RDX.
 OP_0 reaches offset 61 and OP_1 through OP_16 reach offset 463.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteHandler`.
 
+[firstZero](../../BtcLean/Impl/ISA/X86/ExecuteZero.lean) follows the
+x86-64 public Execute entry to Step+331 when the first byte is OP_0.
+The first 24-byte stack item must be separate from the execution
+stack. [ExecuteZeroPush](../../BtcLean/Impl/ISA/X86/ExecuteZeroPush.lean)
+checks the inlined append without growth and the two returns.
+[ExecuteZeroFrame](../../BtcLean/Impl/ISA/X86/ExecuteZeroFrame.lean)
+uses the same push model as RV64. The main stack now contains a
+single nil slice. The opcode succeeded and Step still has to check
+the stack limit and script completion before the final verdict.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteZero`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)
