@@ -964,6 +964,10 @@ Checked claims:
   check both linked template predicates for scripts of zero through
   three bytes. Both return false from the size alone on either storage
   layout and preserve all memory outside their private frames.
+* [Verify.P2SH.returns_matches](RV64/P2SH.lean) proves that Core RV64
+  recognizes exactly the scripts accepted by Script.isPayToScriptHash.
+  It covers both prevector layouts for every represented length and
+  checks the reads, saved registers and 32-byte frame.
 * [Verify.finishOne](RV64/VerifyRelease.lean) checks the cleanup
   of a single element with an empty stack copy. The verifier frees
   any allocated payload before the vector itself, checks its guard

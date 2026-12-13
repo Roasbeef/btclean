@@ -1922,6 +1922,19 @@ before the size load, so the size field and guard pointer must avoid
 these spills. Both helpers check the guard and restore the caller.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyShapes`.
 
+[Verify.P2SH.returns_matches](../../BtcLean/Impl/ISA/RV64/P2SH.lean)
+checks IsPayToScriptHash on any represented script with length below
+2³¹. The [size test](../../BtcLean/Impl/ISA/RV64/P2SHSize.lean)
+selects raw size 23 inline and 52 with an external buffer. Only those
+two cases proceed to the [byte tests](../../BtcLean/Impl/ISA/RV64/P2SHCheck.lean)
+for OP_HASH160, a direct 20-byte push and OP_EQUAL. The middle 20
+bytes are arbitrary. The result agrees with the independent
+[Script predicate](../../BtcLean/Script/Spend/WitnessProgram.lean).
+The caller regains its saved registers and all reads outside the
+32-byte frame. This proves template recognition. Executing the
+redeem script remains open.
+Replay with `lake build BtcLean.Impl.ISA.RV64.P2SH`.
+
 [Verify.clearProgram](../../BtcLean/Impl/ISA/RV64/VerifyTemplates.lean)
 checks initialization of the temporary program and the witness flag
 branch at offset 646. With witness enabled, `invokeWitness` supplies

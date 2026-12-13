@@ -35,6 +35,7 @@ import BtcLean.Impl.ISA.RV64.VerifyEmpty
 import BtcLean.Impl.ISA.RV64.VerifyTruth
 import BtcLean.Impl.ISA.RV64.VerifyPositive
 import BtcLean.Impl.ISA.RV64.VerifyShapes
+import BtcLean.Impl.ISA.RV64.P2SH
 import BtcLean.Impl.ISA.RV64.VerifyDestroy
 import BtcLean.Impl.ISA.RV64.VerifyRelease
 import BtcLean.Impl.ISA.RV64.VerifyVerdict
@@ -426,6 +427,7 @@ run_cmd do
   let constructors := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
   let checkedRet := [``ISA.RV64.Guard.returns_initialized, ``ISA.RV64.Eval.cleanup,
     ``ISA.RV64.Verify.shortP2SH, ``ISA.RV64.Verify.shortWitness,
+    ``ISA.RV64.Verify.P2SH.finish,
     ``ISA.RV64.Verify.retire,
     ``ISA.RV64.Eval.retire,
     ``ISA.RV64.Eval.retireStatus,
@@ -538,6 +540,10 @@ run_cmd do
     ``ISA.RV64.Verify.clearProgram, ``ISA.RV64.Verify.selectP2SH, ``ISA.RV64.Verify.invokeWitness,
     ``ISA.RV64.Verify.missedWitness, ``ISA.RV64.Verify.noWitness, ``ISA.RV64.Verify.invokeP2SH,
     ``ISA.RV64.Verify.callP2SH, ``ISA.RV64.Verify.callWitness,
+    ``ISA.RV64.Verify.P2SH.enter, ``ISA.RV64.Verify.P2SH.inlineFirst,
+    ``ISA.RV64.Verify.P2SH.externalFirst, ``ISA.RV64.Verify.P2SH.pushLength,
+    ``ISA.RV64.Verify.P2SH.checkLast, ``ISA.RV64.Verify.P2SH.inspect,
+    ``ISA.RV64.Verify.P2SH.returns_matches,
     ``ISA.RV64.Verify.chooseP2SH, ``ISA.RV64.Verify.chooseWitness, ``ISA.RV64.Verify.chooseLegacy,
     ``ISA.RV64.Verify.chooseShort,
     ``ISA.RV64.Verify.routeShort,
@@ -848,6 +854,15 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.shortP2SH || n == ``ISA.RV64.Verify.shortWitness then
       for part in [``ISA.RV64.resumeReturnSpill, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.P2SH.returns_matches then
+      for part in [``ISA.RV64.Verify.P2SH.enter, ``ISA.RV64.Verify.P2SH.finish,
+          ``ISA.RV64.Verify.P2SH.inlineFirst, ``ISA.RV64.Verify.P2SH.externalFirst,
+          ``ISA.RV64.Verify.P2SH.pushLength, ``ISA.RV64.Verify.P2SH.checkLast,
+          ``ISA.RV64.Verify.P2SH.inspect, ``ISA.RV64.Verify.P2SH.candidate,
+          ``ISA.RV64.Verify.P2SH.mismatch, ``ISA.RV64.Verify.P2SH.matches_spec,
+          ``BtcLean.Script.isPayToScriptHash, ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.reachPk then
       for part in [``ISA.RV64.Verify.enter, ``ISA.RV64.Verify.initialized,

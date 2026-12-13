@@ -161,6 +161,12 @@ import BtcLean.Impl.ISA.RV64.VerifyEmpty
 import BtcLean.Impl.ISA.RV64.VerifyTruth
 import BtcLean.Impl.ISA.RV64.VerifyPositive
 import BtcLean.Impl.ISA.RV64.VerifyShapes
+import BtcLean.Impl.ISA.RV64.P2SHEntry
+import BtcLean.Impl.ISA.RV64.P2SHReturn
+import BtcLean.Impl.ISA.RV64.P2SHBytes
+import BtcLean.Impl.ISA.RV64.P2SHCheck
+import BtcLean.Impl.ISA.RV64.P2SHSize
+import BtcLean.Impl.ISA.RV64.P2SH
 import BtcLean.Impl.ISA.RV64.VerifyDestroy
 import BtcLean.Impl.ISA.RV64.VerifyRelease
 import BtcLean.Impl.ISA.RV64.VerifyVerdict
