@@ -263,6 +263,22 @@ Checked claims:
 * [RV64.NewEngine.initStacks](RV64/EngineStacks.lean) reaches tokenizer
   setup from entry through both parsers and all four allocations for
   bounded width-one scripts under the stated flag and memory conditions.
+* [RV64.NewEngine.AtTokenizer.select](RV64/EngineSelect.lean) checks
+  both script indices and loads the selected slice. The following blocks
+  clear the 88-byte tokenizer and set its slice and opcode ordinal.
+* [RV64.NewEngine.AtTokenizer.initialize](RV64/EngineTokenizer.lean)
+  reaches the transaction copy. The installed tokenizer has the selected
+  slice, cursor zero, ordinal minus one and a nil error.
+* [RV64.NewEngine.copyTransaction](RV64/EngineTransaction.lean) checks
+  the eight words copied from the live transaction. The final model
+  carries the input index, a fresh tokenizer and a nil witness program.
+* [RV64.NewEngine.Ready.finish](RV64/EngineSuccess.lean) proves a
+  nonnil engine and a nil error at the linked return. The original PC,
+  stack pointer and goroutine are restored.
+* [RV64.NewEngine.returns_widthOne](RV64/EngineWidthOne.lean) proves
+  the linked constructor returns a nonnil engine and nil error from
+  entry for a nonempty pair of bounded width-one scripts under the
+  stated restrictions. The subsequent Execute verdict remains open.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

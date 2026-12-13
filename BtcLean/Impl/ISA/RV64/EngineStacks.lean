@@ -27,14 +27,14 @@ variable {p : Permissions} {live : Word → Prop} {m : Memory} {r : Nat → Word
   {respond : State → Option State} {sp vm pair script len cap main alt : Word} {s : State}
   {sig pk : List UInt8}
 
-/-- Both stack headers and the script index follow from the model of
-the actual stores inside the engine. -/
-theorem AtTokenizer.headers (h : AtTokenizer p live sp vm pair m r script len cap main alt s) :
-    SliceAt s.mem (vm + 128) pair 2 2 ∧
-    readLE s.mem (vm + 152) 8 = (if len = 0 then 1 else 0) ∧
-    SliceAt s.mem (vm + 288) main 0 1003 ∧ SliceAt s.mem (vm + 320) alt 0 1000 := by
-  have bytes := h.2.2.2.2.2.2.bytes
-  simp (disch := decide) only [SliceAt, BitVec.add_assoc, bytes.read, stacksModel, mainModel,
+/-- The byte model determines both stack headers, the script slice
+and the initial script index. -/
+theorem stacksModel_headers (vm pair len : Word) (r : Nat → Word) (main alt : Word) :
+    let heap := stacksModel vm pair len r main alt
+    SliceAt heap (vm + 128) pair 2 2 ∧
+    readLE heap (vm + 152) 8 = (if len = 0 then 1 else 0) ∧
+    SliceAt heap (vm + 288) main 0 1003 ∧ SliceAt heap (vm + 320) alt 0 1000 := by
+  simp (disch := decide) only [SliceAt, BitVec.add_assoc, stacksModel, mainModel,
     stackStores, BitVec.reduceAdd, BitVec.ofNat_eq_ofNat, DisjointRead.read_field, Scan.read_eight]
   unfold scriptsModel assigned
   split <;> simp (disch := decide) only [BitVec.ofNat_eq_ofNat,
@@ -42,6 +42,16 @@ theorem AtTokenizer.headers (h : AtTokenizer p live sp vm pair m r script len ca
   all_goals
     rename_i test
     simpa [readLE] using test
+
+/-- Both stack headers and the script index follow from the model of
+the actual stores inside the engine. -/
+theorem AtTokenizer.headers (h : AtTokenizer p live sp vm pair m r script len cap main alt s) :
+    SliceAt s.mem (vm + 128) pair 2 2 ∧
+    readLE s.mem (vm + 152) 8 = (if len = 0 then 1 else 0) ∧
+    SliceAt s.mem (vm + 288) main 0 1003 ∧ SliceAt s.mem (vm + 320) alt 0 1000 := by
+  have bytes := h.2.2.2.2.2.2.bytes
+  simp (disch := decide) only [SliceAt, BitVec.add_assoc, bytes.read]
+  simpa only [SliceAt, BitVec.add_assoc] using stacksModel_headers vm pair len r main alt
 
 /-- The two allocation requests for stack storage are covered after
 the two prior object allocations. The main stack joins the live set

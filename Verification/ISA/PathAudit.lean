@@ -67,6 +67,11 @@ import BtcLean.Impl.ISA.RV64.EngineStackCall
 import BtcLean.Impl.ISA.RV64.EngineStackStores
 import BtcLean.Impl.ISA.RV64.EngineStackInit
 import BtcLean.Impl.ISA.RV64.EngineStacks
+import BtcLean.Impl.ISA.RV64.EngineSelect
+import BtcLean.Impl.ISA.RV64.EngineTokenizer
+import BtcLean.Impl.ISA.RV64.EngineTransaction
+import BtcLean.Impl.ISA.RV64.EngineSuccess
+import BtcLean.Impl.ISA.RV64.EngineWidthOne
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -363,6 +368,12 @@ run_cmd do
     ``ISA.RV64.NewEngine.installMain, ``ISA.RV64.NewEngine.installAlt, ``ISA.RV64.NewEngine.skipWitness,
     ``ISA.RV64.NewEngine.Parsed.toMain, ``ISA.RV64.NewEngine.AtMain.toAlt, ``ISA.RV64.NewEngine.AtAlt.toTokenizer,
     ``ISA.RV64.NewEngine.initStacks,
+    ``ISA.RV64.NewEngine.selectHeader, ``ISA.RV64.NewEngine.AtTokenizer.select,
+    ``ISA.RV64.NewEngine.clearTokenizer, ``ISA.RV64.NewEngine.fillTokenizer,
+    ``ISA.RV64.NewEngine.AtTokenizer.initialize,
+    ``ISA.RV64.NewEngine.copyTransaction, ``ISA.RV64.NewEngine.installIndex,
+    ``ISA.RV64.NewEngine.leaveSuccess, ``ISA.RV64.NewEngine.AtCopy.finish, ``ISA.RV64.NewEngine.Ready.finish,
+    ``ISA.RV64.NewEngine.returns_widthOne,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
@@ -487,6 +498,8 @@ run_cmd do
     let rule :=
       if checkedRet.contains n then ``ISA.RV64.returnsC_block
       else if n == ``ISA.RV64.Parse.finish then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.NewEngine.leaveSuccess || n == ``ISA.RV64.NewEngine.Ready.finish then
+        ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Next.checked_finishOne then ``ISA.RV64.returns_block
       else if n == ``ISA.X86.Eval.cleanup || n == ``ISA.X86.Eval.retire ||
           n == ``ISA.X86.Verify.retire || n == ``ISA.X86.Verify.cleanup ||
@@ -942,6 +955,26 @@ run_cmd do
     if n == ``ISA.RV64.NewEngine.initStacks then
       for part in [``ISA.RV64.NewEngine.parseScripts, ``ISA.RV64.NewEngine.Parsed.toMain,
           ``ISA.RV64.NewEngine.AtMain.toAlt, ``ISA.RV64.NewEngine.AtAlt.toTokenizer] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.AtTokenizer.select then
+      for part in [``ISA.RV64.NewEngine.AtTokenizer.headers, ``ISA.RV64.NewEngine.selectHeader] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.clearTokenizer then
+      for part in [``ISA.RV64.NewEngine.clear_adjacent] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.AtTokenizer.initialize then
+      for part in [``ISA.RV64.NewEngine.AtTokenizer.select, ``ISA.RV64.NewEngine.clearTokenizer,
+          ``ISA.RV64.NewEngine.fillTokenizer] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.AtCopy.finish then
+      for part in [``ISA.RV64.NewEngine.copyTransaction, ``ISA.RV64.NewEngine.installIndex] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.Ready.finish then
+      for part in [``ISA.RV64.NewEngine.completed_noWitness, ``ISA.RV64.NewEngine.leaveSuccess] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.returns_widthOne then
+      for part in [``ISA.RV64.NewEngine.initStacks, ``ISA.RV64.NewEngine.AtTokenizer.initialize,
+          ``ISA.RV64.NewEngine.AtCopy.finish, ``ISA.RV64.NewEngine.Ready.finish] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.requestScripts then
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,

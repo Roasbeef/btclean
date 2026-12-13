@@ -315,6 +315,38 @@ responses allocate the engine, script array and two stacks. The theorem
 stops before tokenizer initialization and the constructor return.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineStacks`.
 
+[EngineSelect](../../BtcLean/Impl/ISA/RV64/EngineSelect.lean) checks the
+array bounds test, header address and selected input. With the barrier
+disabled the constructor clears eleven words and initializes the tokenizer
+before copying the transaction. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EngineSelect`.
+
+[EngineTokenizer](../../BtcLean/Impl/ISA/RV64/EngineTokenizer.lean)
+connects the index test and both groups of stores to the same
+`Scan.Fresh` predicate used for the scanner. The proof retains the script
+array and caller slots for the transaction copy. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EngineTokenizer`.
+
+[EngineTransaction](../../BtcLean/Impl/ISA/RV64/EngineTransaction.lean)
+requires the original 64-byte transaction header to remain readable
+and live. The checked stores use the caller's words, then reload the
+original input index. The witness program pointer is still zero on
+this path. Replay with `lake build BtcLean.Impl.ISA.RV64.EngineTransaction`.
+
+[EngineSuccess](../../BtcLean/Impl/ISA/RV64/EngineSuccess.lean) reads
+the nil witness program pointer, skips previous-output lookup, checks the
+saved link and retires the decoded return. The engine and both headers
+remain available after the return. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EngineSuccess`.
+
+[returns_widthOne](../../BtcLean/Impl/ISA/RV64/EngineWidthOne.lean)
+connects the entry, both parsers, four typed allocations, stores and
+checked return. It retains the restrictions of `initStacks` and requires
+a live transaction header and an even link. `Success.headers`,
+`Success.input` and `Success.fresh` expose the returned machine state.
+This result proves construction only. A valid engine can reject when
+Execute runs. Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWidthOne`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.
