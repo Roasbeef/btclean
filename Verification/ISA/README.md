@@ -474,6 +474,14 @@ bytes and, for the first call, the vector itself. The last checked
 instructions verify the canary, restore the caller and return the
 original verdict. Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyRelease`.
 
+[Verify.returnDecision](../../BtcLean/Impl/ISA/RV64/VerifyDecision.lean)
+composes the status and destructor paths. A supplied error slot must
+be writable, live across the releases and separate from the guard,
+frame and vector header. The returned code then agrees with the
+decision and all other live bytes retain their earlier contents.
+This theorem starts after the final branch. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyDecision`.
+
 ### Agreement on the empty pair
 
 [Spend.agree_empty](../../BtcLean/Impl/ISA/Spend/EmptyAgreement.lean)

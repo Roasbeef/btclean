@@ -33,6 +33,7 @@ import BtcLean.Impl.ISA.RV64.VerifyDestroy
 import BtcLean.Impl.ISA.RV64.VerifyRelease
 import BtcLean.Impl.ISA.RV64.VerifyVerdict
 import BtcLean.Impl.ISA.RV64.VerifyWitness
+import BtcLean.Impl.ISA.RV64.VerifyDecision
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
@@ -272,6 +273,7 @@ run_cmd do
     ``ISA.RV64.Verify.noProgram, ``ISA.RV64.Verify.accept, ``ISA.RV64.Verify.unexpected,
     ``ISA.RV64.Verify.publish,
     ``ISA.RV64.Verify.inspectWitness, ``ISA.RV64.Verify.plain, ``ISA.RV64.Verify.afterP2SH,
+    ``ISA.RV64.Verify.returnDecision,
     ``ISA.RV64.Verify.positiveItem, ``ISA.RV64.Verify.testPositive, ``ISA.RV64.Verify.runPositive,
     ``ISA.RV64.Memset.arrives, ``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized,
     ``ISA.RV64.Eval.jumpNumber, ``ISA.RV64.Eval.callNumber, ``ISA.RV64.Eval.callMove,
@@ -380,6 +382,11 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.shortP2SH || n == ``ISA.RV64.Verify.shortWitness then
       for part in [``ISA.RV64.resumeReturnSpill, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.returnDecision then
+      for part in [``ISA.RV64.Verify.publish, ``ISA.RV64.Verify.finishOne,
+          ``ISA.RV64.Verify.OneItem.reported, ``ISA.RV64.Verify.Cleanup.reported,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.publish then
       for part in [``ISA.RV64.Verify.accept, ``ISA.RV64.Verify.unexpected,

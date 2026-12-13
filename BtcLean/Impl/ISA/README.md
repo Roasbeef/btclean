@@ -366,6 +366,8 @@ Checked claims:
   [Verify.publish](RV64/VerifyVerdict.lean) clears the error or
   writes code 42 when the caller supplies an output. It reaches
   the common stack destructor with the corresponding verdict.
+  [Verify.returnDecision](RV64/VerifyDecision.lean) carries both
+  results through the sized deletes and the checked return.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.
