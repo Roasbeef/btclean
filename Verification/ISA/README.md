@@ -380,6 +380,15 @@ single nil slice. The opcode succeeded and Step still has to check
 the stack limit and script completion before the final verdict.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteZero`.
 
+[dropAfterZero](../../BtcLean/Impl/ISA/X86/ExecuteDrop.lean)
+specializes the x86-64 path to an empty unlocking script and
+the one-byte locking script OP_0. The [saved engine fields](../../BtcLean/Impl/ISA/X86/ExecuteDropFields.lean)
+give main depth one, alternate depth zero and cursor one at length
+one. [Step](../../BtcLean/Impl/ISA/X86/ExecuteLimit.lean) checks the
+stack limit, advances the opcode index, checks script completion
+and calls DropN with count zero and a return address of Step+453.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteDrop`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

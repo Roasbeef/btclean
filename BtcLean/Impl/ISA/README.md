@@ -556,6 +556,10 @@ Checked claims:
   and both returns to Step. [ExecuteZeroPush](X86/ExecuteZeroPush.lean)
   and [ExecuteZeroFrame](X86/ExecuteZeroFrame.lean) show that the
   stack now holds a single nil slice and the saved links survive.
+* [dropAfterZero](X86/ExecuteDrop.lean) reaches DropN with count
+  zero for an empty unlocking script and a single OP_0.
+  [ExecuteDropFields](X86/ExecuteDropFields.lean) supplies the
+  engine fields and cursor to the [Step checks](X86/ExecuteLimit.lean).
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

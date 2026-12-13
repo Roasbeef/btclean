@@ -1166,6 +1166,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.afterZero_kept
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.Handler.zero
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.firstZero
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.stackLimit
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.singleDone
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.itemEngine
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.afterZero_receiver
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.afterZero_engine
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.tokenMemory_token
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.afterZero_counts
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.AfterZero.drop
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.dropAfterZero
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.start
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.initialized_framed
 #assert_axioms BtcLean.Impl.ISA.X86.Parse.links
