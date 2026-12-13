@@ -363,6 +363,16 @@ the opcode takes through OP_16.
 uses this to reach 1322 and return through the positive number path.
 The reader's output is still a hypothesis at this boundary.
 
+[Eval.beginLoop](../../BtcLean/Impl/ISA/RV64/EvalReaderCall.lean)
+sets up the three reader references and marks the first iteration active.
+[Eval.readOne](../../BtcLean/Impl/ISA/RV64/EvalReader.lean) runs from
+offset 372 through the linked call and back to offset 400. It computes
+the script end from either storage layout. For OP_0 or a byte above
+OP_PUSHDATA4 it proves the success word, opcode, one-byte advance and
+empty data vector. Only the opcode and cursor can change within the
+interpreter frame. Replay with `lake build BtcLean.Impl.ISA.RV64.EvalReader`
+and `lake env lean Verification/ISA/PathAudit.lean`.
+
 ### Agreement on the empty pair
 
 [Spend.agree_empty](../../BtcLean/Impl/ISA/Spend/EmptyAgreement.lean)

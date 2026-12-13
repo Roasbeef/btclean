@@ -17,6 +17,8 @@ import BtcLean.Impl.ISA.RV64.EvalPushFrame
 import BtcLean.Impl.ISA.RV64.EvalPushReturn
 import BtcLean.Impl.ISA.RV64.EvalAfterRead
 import BtcLean.Impl.ISA.RV64.EvalReadReturn
+import BtcLean.Impl.ISA.RV64.EvalReaderCall
+import BtcLean.Impl.ISA.RV64.EvalReader
 import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.VerifyStart
 import BtcLean.Impl.ISA.RV64.VerifyPairs
@@ -266,6 +268,8 @@ run_cmd do
     ``ISA.RV64.Eval.returns_success, ``ISA.RV64.Eval.returns_last,
     ``ISA.RV64.Eval.Numeric.returns_push,
     ``ISA.RV64.Eval.afterRead, ``ISA.RV64.Eval.Numeric.returns_afterRead,
+    ``ISA.RV64.Eval.beginLoop, ``ISA.RV64.Eval.callReader,
+    ``ISA.RV64.Eval.readOne,
     ``ISA.RV64.GetOp.checkedEnter, ``ISA.RV64.GetOp.readOne,
     ``ISA.RV64.GetOp.bodyOne, ``ISA.RV64.GetOp.returns_one,
     ``ISA.RV64.Eval.cursors, ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.returns_empty]
@@ -350,6 +354,10 @@ run_cmd do
     if n == ``ISA.X86.Eval.initialized then
       for part in [``ISA.X86.Eval.start, ``ISA.X86.Eval.part_eq,
           ``ISA.region_mapped, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.readOne then
+      for part in [``ISA.RV64.Eval.callReader, ``ISA.RV64.GetOp.returns_one,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.GetOp.returns_one then
       for part in [``ISA.RV64.GetOp.checkedEnter, ``ISA.RV64.GetOp.bodyOne,

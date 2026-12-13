@@ -328,6 +328,11 @@ Checked claims:
   [Eval.Numeric.returns_afterRead](RV64/EvalReadReturn.lean) joins
   this path to the second dispatch entry and returns to the caller
   after a final OP_1 through OP_16.
+* [Eval.beginLoop and Eval.callReader](RV64/EvalReaderCall.lean)
+  install the three references and reconstruct the script end for
+  either prevector layout. [Eval.readOne](RV64/EvalReader.lean)
+  executes the linked call and returns with the opcode, advanced
+  cursor and empty data vector for OP_0 and bytes above OP_PUSHDATA4.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.
