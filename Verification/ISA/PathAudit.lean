@@ -8,6 +8,9 @@ import BtcLean.Impl.ISA.RV64.Number
 import BtcLean.Impl.ISA.RV64.StackMoveEntry
 import BtcLean.Impl.ISA.RV64.StackMoveData
 import BtcLean.Impl.ISA.RV64.StackMove
+import BtcLean.Impl.ISA.RV64.EvalSerialize
+import BtcLean.Impl.ISA.RV64.EvalInsert
+import BtcLean.Impl.ISA.RV64.EvalNumeric
 import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.VerifyStart
 import BtcLean.Impl.ISA.RV64.VerifyPairs
@@ -245,6 +248,8 @@ run_cmd do
     ``ISA.RV64.Number.encoded, ``ISA.RV64.Number.returns_small,
     ``ISA.RV64.StackMove.start, ``ISA.RV64.StackMove.request,
     ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.returns_first,
+    ``ISA.RV64.Eval.Numeric.serialize, ``ISA.RV64.Eval.Numeric.insert,
+    ``ISA.RV64.Eval.Numeric.cleanup, ``ISA.RV64.Eval.Numeric.push,
     ``ISA.RV64.Eval.cursors, ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.returns_empty]
   let xInterpreter := [``ISA.X86.Eval.start, ``ISA.X86.Eval.initialized,
     ``ISA.X86.Eval.version, ``ISA.X86.Eval.setup, ``ISA.X86.Eval.skip,
@@ -327,6 +332,12 @@ run_cmd do
     if n == ``ISA.X86.Eval.initialized then
       for part in [``ISA.X86.Eval.start, ``ISA.X86.Eval.part_eq,
           ``ISA.region_mapped, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Numeric.push then
+      for part in [``ISA.RV64.Eval.Numeric.serialize, ``ISA.RV64.Eval.Numeric.insert,
+          ``ISA.RV64.Eval.Numeric.cleanup, ``ISA.RV64.Eval.callNumber, ``ISA.RV64.Eval.callMove,
+          ``ISA.RV64.Number.returns_small, ``ISA.RV64.StackMove.returns_first,
+          ``ISA.RV64.StackMove.Returned.holds, ``ISA.RV64.returnsC_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.StackMove.returns_first then
       for part in [``ISA.RV64.StackMove.start, ``ISA.RV64.StackMove.request,

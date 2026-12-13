@@ -744,6 +744,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.StackMove.result_read
 #assert_axioms BtcLean.Impl.ISA.RV64.StackMove.returns_first
 #assert_axioms BtcLean.Impl.ISA.RV64.StackMove.Returned.holds
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.numberInputs
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.moveInputs
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.serialize
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.insert
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.handler_eq
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.ViaNew.mapped
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.Both.mapped
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.Both.append
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.cleanup
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.push
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.skip
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.result_read
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.result_fields

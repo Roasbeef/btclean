@@ -311,6 +311,15 @@ allocation separate from live memory. The linked stores transfer the
 three pointers, clear the old header and install the new stack bounds.
 The guard and caller saves survive the 112-byte frame. `Returned.holds`
 preserves any live payload outside the frame and both input headers.
+
+[Eval.Numeric.push](../../BtcLean/Impl/ISA/RV64/EvalNumeric.lean)
+joins the dispatch and both helper returns for OP_1 through OP_16 on
+a stack with no storage. The two calls share an allocator entry. Each
+contract applies at the reached call with its own size and return PC.
+The second contract protects the first allocation as well as the original
+live bytes. The interpreter reloads the cleared pointer and skips delete.
+At the stack limit check, the stack holds one vector containing exactly
+`ScriptNum.encode n`. The trace starts with the opcode in register a1.
 The negative-one serializer path, insertion into populated stacks and
 full nonempty verifier return remain open.
 

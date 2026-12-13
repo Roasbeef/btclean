@@ -302,6 +302,12 @@ Checked claims:
   [linked stores](RV64/StackMoveData.lean) transfer the pointers,
   clear the source and publish one element. `Returned.holds` shows
   that the element retains the source's disjoint live payload.
+* [Eval.Numeric.push](RV64/EvalNumeric.lean) follows OP_1 through
+  OP_16 from the dispatch table to the stack limit check. The
+  [serializer call](RV64/EvalSerialize.lean) adds one live byte for
+  the [insertion call](RV64/EvalInsert.lean) to preserve. The interpreter
+  reloads a null pointer and skips deletion. The only stack element
+  holds the exact number encoding.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.
