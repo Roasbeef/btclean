@@ -361,6 +361,11 @@ Checked claims:
   any allocated payload before the vector itself, checks its guard
   and returns the verdict in a0 under the sized delete contracts.
   The caller regains its original s5.
+* [Verify.afterP2SH](RV64/VerifyWitness.lean) decides whether a
+  witness is unexpected after both template checks return false.
+  [Verify.publish](RV64/VerifyVerdict.lean) clears the error or
+  writes code 42 when the caller supplies an output. It reaches
+  the common stack destructor with the corresponding verdict.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

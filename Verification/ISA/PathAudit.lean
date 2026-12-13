@@ -31,6 +31,8 @@ import BtcLean.Impl.ISA.RV64.VerifyPositive
 import BtcLean.Impl.ISA.RV64.VerifyShapes
 import BtcLean.Impl.ISA.RV64.VerifyDestroy
 import BtcLean.Impl.ISA.RV64.VerifyRelease
+import BtcLean.Impl.ISA.RV64.VerifyVerdict
+import BtcLean.Impl.ISA.RV64.VerifyWitness
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
@@ -267,6 +269,9 @@ run_cmd do
     ``ISA.RV64.Verify.scanItem, ``ISA.RV64.Verify.topItem, ``ISA.RV64.Verify.singleItem,
     ``ISA.RV64.Verify.destroyOne, ``ISA.RV64.Verify.dropPayload, ``ISA.RV64.Verify.dropHeader,
     ``ISA.RV64.Verify.releasePayload, ``ISA.RV64.Verify.finishOne,
+    ``ISA.RV64.Verify.noProgram, ``ISA.RV64.Verify.accept, ``ISA.RV64.Verify.unexpected,
+    ``ISA.RV64.Verify.publish,
+    ``ISA.RV64.Verify.inspectWitness, ``ISA.RV64.Verify.plain, ``ISA.RV64.Verify.afterP2SH,
     ``ISA.RV64.Verify.positiveItem, ``ISA.RV64.Verify.testPositive, ``ISA.RV64.Verify.runPositive,
     ``ISA.RV64.Memset.arrives, ``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized,
     ``ISA.RV64.Eval.jumpNumber, ``ISA.RV64.Eval.callNumber, ``ISA.RV64.Eval.callMove,
@@ -376,6 +381,13 @@ run_cmd do
     if n == ``ISA.RV64.Verify.shortP2SH || n == ``ISA.RV64.Verify.shortWitness then
       for part in [``ISA.RV64.resumeReturnSpill, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.publish then
+      for part in [``ISA.RV64.Verify.accept, ``ISA.RV64.Verify.unexpected,
+          ``ISA.RV64.Verify.noProgram, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.afterP2SH then
+      unless used.contains ``ISA.RV64.Verify.inspectWitness do
+        throwError "{n} does not include the witness vector test"
     if n == ``ISA.RV64.Verify.finishOne then
       for part in [``ISA.RV64.Verify.destroyOne, ``ISA.RV64.Verify.dropPayload,
           ``ISA.RV64.Verify.dropHeader, ``ISA.RV64.Verify.retire,

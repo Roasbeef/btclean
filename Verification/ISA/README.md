@@ -440,6 +440,23 @@ before the size load, so the size field and guard pointer must avoid
 these spills. Both helpers check the guard and restore the caller.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyShapes`.
 
+### Deciding whether the witness is unexpected
+
+[Verify.afterP2SH](../../BtcLean/Impl/ISA/RV64/VerifyWitness.lean)
+starts at the return from a failed P2SH template test. The policy
+flag CLEANSTACK is off. If witness enforcement is on and the script
+was not a witness program, Core compares the begin and end pointers
+of the witness vector. Each element occupies 24 bytes, even an empty
+byte string. Only a vector with no elements passes the comparison.
+With witness checking disabled the verifier skips both reads.
+
+[Verify.publish](../../BtcLean/Impl/ISA/RV64/VerifyVerdict.lean)
+checks both status paths through the jump to the stack destructor.
+Acceptance clears the optional error. An unexpected witness writes
+42 if the output exists and always clears the verdict. Both paths
+require an empty stack copy and a null witness program allocation.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyWitness`.
+
 ### Returning with one stack element
 
 [Verify.finishOne](../../BtcLean/Impl/ISA/RV64/VerifyRelease.lean)
