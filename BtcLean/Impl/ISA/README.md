@@ -317,6 +317,10 @@ Checked claims:
   position and branches on the cursor and pending conditionals.
   [X86.Eval.returns_last](X86/EvalSuccess.lean) follows the balanced
   last iteration through the optional status write and [checked return](X86/EvalReturn.lean).
+* [X86.Eval.Numeric.returns_push](X86/EvalPushReturn.lean) checks
+  the final OP_1 through OP_16 from dispatch to RET. The two helper
+  calls preserve the interpreter frame outside the temporary vector.
+  Both the new stack element and its byte survive the final writes.
 * [Eval.jumpNumber](RV64/EvalDispatch.lean) reads the signed relative
   offset from the pinned table. For OP_1NEGATE and OP_1 through OP_16,
   `Eval.callNumber` proves the call passes the signed value and a

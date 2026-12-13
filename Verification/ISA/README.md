@@ -365,8 +365,16 @@ starts at that size check with an exhausted script, no open conditionals,
 an empty alternate stack and up to 1,000 main-stack elements. It checks
 both error-pointer paths and uses the same canary, register restoration
 and RET proof as the empty script. It requires an intact save area and
-unallocated work vectors. Connecting those conditions to the push and
-proving the nonempty interpreter and verifier returns remain open.
+unallocated work vectors.
+
+[X86.Eval.Numeric.returns_push](../../BtcLean/Impl/ISA/X86/EvalPushReturn.lean)
+connects the positive constant dispatch to that checked return. The
+two helpers leave the caller's return word and all interpreter fields
+outside the temporary at offset 352 intact. The opcode counter and
+status writes leave both fresh allocations and the stack header
+intact. This theorem starts with the last opcode already read. The
+reader, interpreter entry and enclosing verifier still need to be
+connected on the x86-64 path.
 
 [Eval.callNumber](../../BtcLean/Impl/ISA/RV64/EvalDispatch.lean) checks
 the indirect jump for OP_1NEGATE and OP_1 through OP_16 and proves the

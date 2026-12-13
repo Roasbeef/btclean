@@ -60,6 +60,7 @@ import BtcLean.Impl.ISA.X86.EvalInsert
 import BtcLean.Impl.ISA.X86.EvalNumeric
 import BtcLean.Impl.ISA.X86.EvalLimit
 import BtcLean.Impl.ISA.X86.EvalSuccess
+import BtcLean.Impl.ISA.X86.EvalPushReturn
 import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.RV64.CoreFinality
@@ -352,6 +353,7 @@ run_cmd do
     ``ISA.X86.Eval.Numeric.cleanup, ``ISA.X86.Eval.Numeric.push,
     ``ISA.X86.Eval.limit, ``ISA.X86.Eval.advance, ``ISA.X86.Eval.succeed,
     ``ISA.X86.Eval.retire, ``ISA.X86.Eval.returns_last,
+    ``ISA.X86.Eval.Numeric.returns_push,
     ``ISA.X86.Eval.version, ``ISA.X86.Eval.setup, ``ISA.X86.Eval.skip,
     ``ISA.X86.Eval.cleanup, ``ISA.X86.Eval.returns_empty, ``ISA.X86.Verify.start,
     ``ISA.X86.Verify.choose, ``ISA.X86.Verify.enter, ``ISA.X86.Verify.first, ``ISA.X86.Verify.second,
@@ -582,6 +584,11 @@ run_cmd do
           ``ISA.RV64.StackMove.inverse, ``ISA.RV64.StackMove.maximum,
           ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.headers,
           ``ISA.RV64.StackMove.cleanup, ``ISA.RV64.returnsC_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Eval.Numeric.returns_push then
+      for part in [``ISA.X86.Eval.Numeric.push, ``ISA.X86.Eval.Numeric.transfer,
+          ``ISA.X86.Eval.Numeric.clearNumber, ``ISA.X86.Eval.returns_last,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Eval.returns_last then
       for part in [``ISA.X86.Eval.limit, ``ISA.RV64.Eval.count, ``ISA.X86.Eval.advance,
