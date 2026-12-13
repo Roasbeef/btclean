@@ -46,7 +46,8 @@ def Effects (live : Word → Prop) (r : Nat → Word) (low sp : Word) (m out : M
   ∀ a n, Span live a n → DisjointRead low 144 a n → DisjointRead sp 1744 a n →
     DisjointRead (r 10) 24 a n → readLE out a n = readLE (result r m) a n
 
-private theorem sameClear (h : ∀ i, i < k → out (a + BitVec.ofNat 64 i) =
+/-- Applying the same optional success write to equal bytes preserves the read. -/
+theorem sameClear (h : ∀ i, i < k → out (a + BitVec.ofNat 64 i) =
     pending r m (a + BitVec.ofNat 64 i)) :
     readLE (clearError (r 16) out) a k = readLE (result r m) a k := by
   change _ = readLE (clearError (r 16) (pending r m)) a k

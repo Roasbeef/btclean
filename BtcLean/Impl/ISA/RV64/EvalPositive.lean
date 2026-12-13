@@ -33,20 +33,22 @@ theorem readerBase (top : sp = low + 144) : sp + -112 = low + 32 := by
 def SeparateData (r : Nat → Word) (sp a : Word) (n : Nat) : Prop :=
   DisjointRead sp 1744 a n ∧ Eval.Outside r a n
 
-private theorem unchanged (frame : AfterRead r m heap sp)
+/-- Each disjoint field retains its original value across the first token read. -/
+theorem fieldAfterRead (frame : AfterRead r m heap sp)
     (child : DisjointRead (sp + -112) 112 a k) (safe : SeparateData r sp a k)
     (i j : Nat) (fits : i + j ≤ k) :
     readLE heap (a + BitVec.ofNat 64 i) j = readLE m (a + BitVec.ofNat 64 i) j :=
   (frame _ _ (child.field i j fits) (safe.1.field i j fits)).trans
     (pending_read m (safe.2.field i j fits))
 
-private theorem constant {code : Array (BitVec 8)}
+/-- A disjoint constant table keeps its original bytes across the first token read. -/
+theorem mappedAfterRead {code : Array (BitVec 8)}
     (frame : AfterRead r m heap sp)
     (child : DisjointRead (sp + -112) 112 a code.size)
     (safe : SeparateData r sp a code.size)
     (mapped : Text.Mapped a code m) : Text.Mapped a code heap := by
   intro i hi
-  have eq := unchanged frame child safe i 1 (by omega)
+  have eq := fieldAfterRead frame child safe i 1 (by omega)
   rw [readByte, readByte] at eq
   apply Eq.trans _ (mapped i hi)
   simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
@@ -108,7 +110,7 @@ theorem Positive.afterRead (h : Positive p live m r base sp low guard canary n)
   have loc := readerBase (sp := sp) (low := low) h.number.stack
   obtain ⟨_, ptr, _, _, _, value, _⟩ := exit.check
   rw [top, stack]
-  refine ⟨constant frame h.tableSafe.2 h.tableSafe.1 h.table, ?_, ?_, ?_⟩
+  refine ⟨mappedAfterRead frame h.tableSafe.2 h.tableSafe.1 h.table, ?_, ?_, ?_⟩
   · have a := h.number
     refine ⟨codeAfter run a.exec a.code, codeAfter run a.entry a.alloc, a.exec, a.entry,
       top.trans a.stack, a.aligned, a.link, a.frame, a.read, a.write,
@@ -120,14 +122,14 @@ theorem Positive.afterRead (h : Positive p live m r base sp low guard canary n)
     refine ⟨codeAfter run b.exec b.code, codeAfter run b.entry b.alloc, b.exec, b.entry,
       top.trans b.stack, b.aligned, b.link, b.frame, b.read, b.write,
       ⟨b.cell.1, ?_, b.cell.2.2⟩,
-      ⟨constant frame (by rw [loc]; exact b.inv.2.2) h.inv b.inv.1, b.inv.2⟩,
-      ⟨constant frame (by rw [loc]; exact b.maximum.2.2) h.maximum b.maximum.1,
+      ⟨mappedAfterRead frame (by rw [loc]; exact b.inv.2.2) h.inv b.inv.1, b.inv.2⟩,
+      ⟨mappedAfterRead frame (by rw [loc]; exact b.maximum.2.2) h.maximum b.maximum.1,
         b.maximum.2⟩,
       b.stackVec, b.source, ⟨b.key.1, b.key.2.1, value, b.key.2.2.2⟩⟩
     simp only [BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
     exact ptr
   · have child : DisjointRead (low + 32) 112 (r 10) 24 := h.move.stackVec.2.2.2.2.1
     rw [← loc] at child
-    exact h.empty.after (fun i => unchanged frame child ⟨h.reserved.away.flip, h.separate⟩ i 8)
+    exact h.empty.after (fun i => fieldAfterRead frame child ⟨h.reserved.away.flip, h.separate⟩ i 8)
 
 end BtcLean.Impl.ISA.RV64.Eval.Numeric

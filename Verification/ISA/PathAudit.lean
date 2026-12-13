@@ -23,6 +23,7 @@ import BtcLean.Impl.ISA.RV64.EvalReader
 import BtcLean.Impl.ISA.RV64.EvalFirst
 import BtcLean.Impl.ISA.RV64.EvalProgram
 import BtcLean.Impl.ISA.RV64.EvalPositiveReturn
+import BtcLean.Impl.ISA.RV64.EvalCopyReturn
 import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.VerifyStart
 import BtcLean.Impl.ISA.RV64.VerifyPairs
@@ -317,6 +318,8 @@ run_cmd do
     ``ISA.RV64.Eval.startLoop, ``ISA.RV64.Eval.firstIteration,
     ``ISA.RV64.Eval.firstToken,
     ``ISA.RV64.Eval.Numeric.returns_positive,
+    ``ISA.RV64.Eval.callCopy, ``ISA.RV64.Eval.copyLimit, ``ISA.RV64.Eval.returns_copy,
+    ``ISA.RV64.Eval.Copy.ready, ``ISA.RV64.Eval.Copy.insert, ``ISA.RV64.Eval.Copy.returns_zero,
     ``ISA.RV64.GetOp.checkedEnter, ``ISA.RV64.GetOp.readOne,
     ``ISA.RV64.GetOp.bodyOne, ``ISA.RV64.GetOp.returns_one,
     ``ISA.RV64.Eval.bounds, ``ISA.RV64.Eval.vectors, ``ISA.RV64.Eval.testCursor,
@@ -471,6 +474,13 @@ run_cmd do
     if n == ``ISA.RV64.Verify.singleItem then
       for part in [``ISA.RV64.Verify.topItem, ``ISA.RV64.Verify.scanItem,
           ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Copy.returns_zero then
+      for part in [``ISA.RV64.Eval.firstToken, ``ISA.RV64.Eval.afterRead,
+          ``ISA.RV64.Eval.callCopy, ``ISA.RV64.Eval.Copy.ready, ``ISA.RV64.Eval.Copy.insert,
+          ``ISA.RV64.StackCopy.returns_first, ``ISA.RV64.Eval.returns_copy,
+          ``ISA.RV64.Eval.copyLimit, ``ISA.RV64.Eval.advance, ``ISA.RV64.Eval.returns_success,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.Numeric.returns_positive then
       for part in [``ISA.RV64.Eval.firstToken, ``ISA.RV64.Eval.Numeric.Positive.afterRead,

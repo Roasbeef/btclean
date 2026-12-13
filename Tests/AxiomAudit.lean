@@ -854,6 +854,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.headers
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.result_read
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.returns_first
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.copyTarget
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.callCopy
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.copyLimit
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_copy
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Copy.ready
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Copy.insert
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Copy.returns_zero
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Copy.Success.refines
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.numberInputs
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.moveInputs
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.serialize
@@ -905,6 +913,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.firstIteration
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.ExitFrame.afterReader
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.firstToken
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.fieldAfterRead
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.mappedAfterRead
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.sameClear
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.Positive.afterRead
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.effects
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.returns_positive

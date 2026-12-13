@@ -193,6 +193,10 @@ import BtcLean.Impl.ISA.RV64.StackMove
 import BtcLean.Impl.ISA.RV64.StackCopyEntry
 import BtcLean.Impl.ISA.RV64.StackCopyData
 import BtcLean.Impl.ISA.RV64.StackCopy
+import BtcLean.Impl.ISA.RV64.EvalCopyCall
+import BtcLean.Impl.ISA.RV64.EvalCopyReady
+import BtcLean.Impl.ISA.RV64.EvalCopyInsert
+import BtcLean.Impl.ISA.RV64.EvalCopyReturn
 import BtcLean.Impl.ISA.RV64.EvalSerialize
 import BtcLean.Impl.ISA.RV64.EvalInsert
 import BtcLean.Impl.ISA.RV64.EvalNumeric

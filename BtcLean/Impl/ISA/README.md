@@ -352,6 +352,12 @@ Checked claims:
   the exact encoded number on the stack. The caller regains its
   registers and the interpreter returns true. `Success.refines`
   relates the resulting stack to the independent base evaluator.
+* [Eval.Copy.returns_zero](RV64/EvalCopyReturn.lean) checks the
+  RV64 interpreter for OP_0 with MINIMALDATA off. [Copy.ready](RV64/EvalCopyReady.lean)
+  supplies the empty source from the token read. [Copy.insert](RV64/EvalCopyInsert.lean)
+  checks the allocation and [return path](RV64/EvalCopyCall.lean).
+  The interpreter succeeds with one empty item on the stack.
+  `Success.refines` proves agreement with the base evaluator.
 * [Verify.topItem](RV64/VerifyTruth.lean) checks the linked stack
   test after the second interpreter call. It branches according to
   `Script.castToBool` for any represented item shorter than 2³¹ bytes.

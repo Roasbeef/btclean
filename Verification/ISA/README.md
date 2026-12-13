@@ -296,7 +296,8 @@ response saves its own return link eight bytes below the stack pointer.
 For positive numbers this overwrites the old P2SH link. The replay
 checks the last delete link, final status, verdict and register frame.
 The responses model successful calls. The RV64 return proof below
-covers the positive constants. OP_0 remains a replay case.
+covers the positive constants. The OP_0 interpreter return is proved.
+Its outer verifier return remains open.
 
 The ELF binder distinguishes three local copies each of the serializer
 and move insertion helper by linked address. It reads the 108 signed
@@ -402,7 +403,7 @@ empty data vector. Only the opcode and cursor can change within the
 interpreter frame. Replay with `lake build BtcLean.Impl.ISA.RV64.EvalReader`
 and `lake env lean Verification/ISA/PathAudit.lean`.
 
-### RV64 interpreter return for one positive constant
+### RV64 interpreter return for one small constant
 
 [Eval.firstToken](../../BtcLean/Impl/ISA/RV64/EvalProgram.lean)
 starts with the caller's prevector and script bytes. For OP_0 and bytes
@@ -430,6 +431,19 @@ Other live reads outside the frames and stack header see only the
 specified execution-data and status writes.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPositiveReturn` and
 `lake env lean Verification/ISA/PathAudit.lean`.
+
+[Eval.Copy.returns_zero](../../BtcLean/Impl/ISA/RV64/EvalCopyReturn.lean)
+checks the linked interpreter for OP_0 with MINIMALDATA off.
+[Copy.ready](../../BtcLean/Impl/ISA/RV64/EvalCopyReady.lean) follows
+the first token read and recovers the pointer to the empty vector
+at stack offset 312. The [insertion proof](../../BtcLean/Impl/ISA/RV64/EvalCopyInsert.lean)
+uses one fresh allocation of 24 bytes. The reader and copy helper
+share 112 bytes below the interpreter frame. The [return path](../../BtcLean/Impl/ISA/RV64/EvalCopyCall.lean)
+starts at offset 1376, rejoins the limit test at offset 484 and
+reuses the cursor test at offset 508. The interpreter returns true
+with one empty element, as `Script.eval` requires. The proof also
+checks the original caller saves and effects on disjoint live memory.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalCopyReturn`.
 
 ### Testing the top stack item
 
