@@ -210,7 +210,7 @@ Checked claims:
 Why it matters: The same prefix serves all 256 opcodes. The machine checks
 distinguish a truncated length field from a short payload. The runtime can
 affect allocation and the error bytes. The linked caller decides failure.
-Enabled barriers and the full scanner invariant remain open.
+Enabled barriers on these fork paths remain open.
 
 ## ScriptHasOpSuccess on both fork builds
 
@@ -243,7 +243,16 @@ Checked claims:
   `returns_of_next` from entry with sufficient stack. Given that the
   initialized tokenizer represents the input and Next meets its contract,
   the scanner returns 1 iff `OpSuccessScan.scan` returns `.found`.
+* [ScanMemory](ScanMemory.lean) proves that protected reads outside the
+  combined frame survive initialization, a pushed return address and
+  each call. `Outside.records` recovers the 256 linked opcode records.
+* [RV64](RV64/ScanResult.lean) and [x86-64](X86/ScanResult.lean) prove
+  `next_returns` using `returns_next` at each cursor. With sufficient
+  stack, a disabled barrier, the stated layout and contracts for
+  `runtime.concatstring4` and `runtime.convT`, `returns_scan` proves
+  the result from entry to return. It also proves that the script bytes
+  and protected reads outside the combined frame survive.
 
-Why it matters: The loop proof checks both early exits and the back edge
-in the linked bytes. We still need to carry the memory relation around
-the loop and discharge the complete Next contract on both machines.
+Why it matters: The loop checks both early exits and the back edge in
+the linked bytes. A pushed OP_SUCCESS byte is skipped and an OP_SUCCESS
+opcode ends the scan even if the following push would be malformed.

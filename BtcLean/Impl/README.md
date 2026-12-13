@@ -83,7 +83,9 @@ Under the [two Go helper contracts](../../Verification/ISA/README.md#go-error-co
 and the same barrier condition, malformed pushes return false with a
 non-nil error and preserve the cursor, opcode pointer and payload slice
 header. Backing bytes stay intact when protected outside the caller's writes.
-On both fork builds the linked OP_SUCCESS scanner agrees
-with the Lean scan given a represented initial tokenizer and the return
-contract for Next. The [four pinned binaries](../../Verification/ISA/README.md)
+On both fork builds the [linked OP_SUCCESS scanner](ISA/README.md#scripthasopsuccess-on-both-fork-builds)
+initializes its own tokenizer and agrees with the Lean scan under those
+conditions, given sufficient stack and the stated memory layout. Each
+iteration uses the proof of Next on the unread suffix.
+The [four pinned binaries](../../Verification/ISA/README.md)
 give us separate targets for the Script and cross-client proofs.

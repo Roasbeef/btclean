@@ -365,8 +365,8 @@ no prior error, covering exhausted scripts, rejected pushes and successful
 tokens. [Outcome.result](../../BtcLean/Impl/ISA/Outcome.lean) equates the
 return word with the presence of a token in the Lean read of the suffix.
 `Outcome.report` converts this result to the scanner's interface. The
-scanner's `run_of_next` admits the same external relation as the tokenizer
-and still requires a proof that each call preserves its loop invariant.
+scanner's `run_of_next` admits the same external relation as the tokenizer.
+The `next_returns` proofs below establish its loop invariant.
 
 For a separate source comparison, build the existing 535-case scanner
 driver against the pinned fork's local txscript replacement. Use the
@@ -386,8 +386,8 @@ runs host Go code and makes no claim about machine-level returns.
 
 ### OP_SUCCESS scanner
 
-Run `lake build BtcLean.Impl.ISA.RV64.ScanEntry BtcLean.Impl.ISA.X86.ScanEntry`
-to replay both [conditional proofs](../../BtcLean/Impl/ISA/README.md#scripthasopsuccess-on-both-fork-builds).
+Run `lake build BtcLean.Impl.ISA.RV64.ScanResult BtcLean.Impl.ISA.X86.ScanResult`
+to replay both [scanner proofs](../../BtcLean/Impl/ISA/README.md#scripthasopsuccess-on-both-fork-builds).
 Each proof starts at the symbol entry with sufficient stack, executes the
 stores that initialize the tokenizer and checks the loop and epilogue.
 On x86-64 the last two 16-byte stores overlap by eight bytes. The proof
@@ -397,8 +397,16 @@ The `initial_input` proofs derive the first tokenizer input from the
 original slice, disjointness, initialized tables and a disabled barrier.
 The companion `fresh` and `saved_caller` proofs check cursor zero,
 ordinal minus one and the saved caller words.
-The remaining work is to preserve the loop invariant and show that
-Next returns a token or stops as specified for every suffix.
+For scripts of length below 2³¹ with a valid slice capacity below 2⁶³,
+`returns_scan` uses the actual return proof of Next at every suffix.
+The only external calls in the relation are the two [Go error
+helpers](#go-error-contracts). The contracts cover every call state
+satisfying `Ready`, including cursors inside a push that this particular
+scan will skip. Protected reads outside the combined
+stack region survive each iteration. That region spans 224 bytes on
+RV64 and 248 bytes on x86-64, including the nested return slot on
+x86-64. Each proof recovers the original script bytes, mapped code,
+opcode records and success flags before the next iteration.
 The induction uses `Token.read_progress` each time the
 scanner continues. A successful read advances past the payload, so an
 OP_SUCCESS byte inside pushed data cannot end the scan.
@@ -415,6 +423,8 @@ the original results reach their manual step rules and requires the new
 results to reach `finishes_block` without either manual rule.
 It also checks both fork scanner proofs and their stopped, one-byte and
 direct-push tokenizer paths against the corresponding ISA's block rule.
+Each `returns_scan` proof must reach the live tables, `returns_next`
+and the loop proof.
 
 Count the execution proof bodies from the line after `:= by` through the
 last tactic, including comments and continuations. The nine original
@@ -437,7 +447,7 @@ contracts. These are incremental replay measurements.
 
 The proof still uses the local successful-access model. The next obligations
 are discharging access permissions and Sail effects on the actual paths,
-the full token and success scans, and Core's helpers.
+enabled write barriers on the fork, stack growth and Core's helpers.
 For the final spend theorem each client must handle success and failure,
 including construction errors, with audited runtime and crypto contracts.
 No contract may supply a Script verdict. A cross-client agreement theorem

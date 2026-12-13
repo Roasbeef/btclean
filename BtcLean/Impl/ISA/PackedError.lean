@@ -39,15 +39,19 @@ theorem outside_of_calls (first : Keeps protect m heap) (writes : Framed heap tm
   fun p k safe apart =>
     (second.read safe).trans ((writes p k apart).trans (first.read safe))
 
+/-- Every protected byte outside the stack retains its original value. -/
+theorem Outside.byte {k : Nat} (same : Outside protect a n m out) (covered : Span protect p k)
+    (safe : DisjointRead a n p k) {i : Nat} (hi : i < k) :
+    out (p + word i) = m (p + word i) := by
+  have eq := same _ _ (covered.field i 1 (by omega)) (safe.field i 1 (by omega))
+  rw [readByte, readByte] at eq
+  simpa [word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
+
 /-- Protected code disjoint from the scratch area remains mapped. -/
 theorem Outside.mapped {code : Array (BitVec 8)} (keep : Outside protect a n m out)
     (safe : Span protect p code.size) (apart : DisjointRead a n p code.size)
-    (valid : Text.Mapped p code m) : Text.Mapped p code out := by
-  intro i hi
-  have eq := keep _ _ (safe.field i 1 (by omega)) (apart.field i 1 (by omega))
-  rw [readByte, readByte] at eq
-  refine Eq.trans ?_ (valid i hi)
-  simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
+    (valid : Text.Mapped p code m) : Text.Mapped p code out :=
+  fun i hi => (keep.byte safe apart hi).trans (valid i hi)
 
 /-- A store within a protected area leaves the new string intact. -/
 theorem MadeString.framed (made : MadeString protect readable m heap parts ptr len)

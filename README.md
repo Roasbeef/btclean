@@ -168,7 +168,7 @@ flowchart BT
 | 2. Go source of the btcd fork | The top-level statement is proved under stated assumptions. For legacy, P2SH, native and nested P2WPKH and P2WSH, Taproot key and script path, and witness versions without rules: `NewEngine` returns an error and the rule fails the spend, or `Execute` returns `nil` exactly when the rule accepts it. |
 | 3. RISC-V binary framework | [Lean checks linked instruction blocks](Verification/ISA/README.md) against the local machine model. Access safety and agreement with Sail remain partial. |
 | 4. btcd RISC-V binary | Finality and Script leaves are checked on the unchanged v0.26.0 ELF. On the fork, finality and successful and malformed token reads are checked under [stated entry conditions](BtcLean/Impl/ISA/README.md#next-on-both-fork-builds). Malformed reads use two Go helper contracts. |
-| 5, 6. Core binary, other ISAs | The x86-64 fork has the same finality and tokenizer results. Both scanner proofs depend on the full tokenizer contract. The Core binaries are pinned. Their Script and finality returns remain open. |
+| 5, 6. Core binary, other ISAs | Both fork builds have finality, tokenizer and OP_SUCCESS scanner proofs. The latter two require a disabled barrier and two Go helper contracts for malformed pushes. The Core binaries are pinned. Their Script and finality returns remain open. |
 
 The rung 2 theorems are `newEngine_execute_any` and
 `newEngine_execute_any_scriptCheck` in
@@ -299,7 +299,8 @@ statement of what stands.
   rules on their stated domains. On both fork builds, a malformed push
   returns false given the [two runtime contracts](Verification/ISA/README.md#go-error-contracts)
   and a disabled write barrier.
-  Both btcd OP_SUCCESS scanner proofs still depend on the tokenizer contract.
+  Under the same conditions and with sufficient stack, the linked scanners
+  return one exactly when the Lean scan finds OP_SUCCESS.
   The Go source of a btcd fork is checked separately (see
   [What this fork is](#what-this-fork-is)), in
   [`Verification/Btcd/`](Verification/Btcd/README.md): one proof kernel checks

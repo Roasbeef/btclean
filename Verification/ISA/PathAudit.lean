@@ -10,6 +10,8 @@ import BtcLean.Impl.ISA.RV64.Failure
 import BtcLean.Impl.ISA.X86.Failure
 import BtcLean.Impl.ISA.RV64.ScanEntry
 import BtcLean.Impl.ISA.X86.ScanEntry
+import BtcLean.Impl.ISA.RV64.ScanResult
+import BtcLean.Impl.ISA.X86.ScanResult
 import Lean
 
 /-!
@@ -42,12 +44,12 @@ run_cmd do
     ``ISA.RV64.Next.returns_false_of_stopped, ``ISA.RV64.Next.returns_one_of_barrier_disabled,
     ``ISA.RV64.Next.returns_direct, ``ISA.RV64.Next.returns_prefixed, ``ISA.RV64.Next.returns_of_read,
     ``ISA.RV64.Next.returns_error, ``ISA.RV64.Next.returns_of_failed_read,
-    ``ISA.RV64.Next.returns_next, ``ISA.RV64.Scan.run_of_next]
+    ``ISA.RV64.Next.returns_next, ``ISA.RV64.Scan.run_of_next, ``ISA.RV64.Scan.returns_scan]
   let x86 := [``ISA.X86.Scan.returns_of_next, ``ISA.X86.Next.returns_false_of_stopped,
     ``ISA.X86.Next.returns_one_of_barrier_disabled, ``ISA.X86.Next.returns_direct,
     ``ISA.X86.Next.returns_prefixed, ``ISA.X86.Next.returns_of_read,
     ``ISA.X86.Next.returns_error, ``ISA.X86.Next.returns_of_failed_read,
-    ``ISA.X86.Next.returns_next, ``ISA.X86.Scan.run_of_next]
+    ``ISA.X86.Next.returns_next, ``ISA.X86.Scan.run_of_next, ``ISA.X86.Scan.returns_scan]
   let rvCalls := [``ISA.RV64.Next.concat_of_failed_read, ``ISA.RV64.Next.enter_box]
   let x86Calls := [``ISA.X86.Next.concat_of_failed_read, ``ISA.X86.Next.enter_box]
   for n in rv ++ x86 ++ rvCalls ++ x86Calls do
@@ -62,6 +64,14 @@ run_cmd do
       else ``ISA.X86.arrives_block
     unless used.contains rule do
       throwError "{n} does not use the checked block rule"
+    if n == ``ISA.RV64.Scan.returns_scan then
+      for part in [``ISA.RV64.Next.returns_next, ``ISA.RV64.Scan.run_of_next,
+                   ``ISA.Tokenizer.live_rv64] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Scan.returns_scan then
+      for part in [``ISA.X86.Next.returns_next, ``ISA.X86.Scan.run_of_next,
+                   ``ISA.Tokenizer.live_amd64] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Next.returns_next then
       for branch in [``ISA.RV64.Next.returns_false_of_stopped, ``ISA.RV64.Next.returns_of_read,
                       ``ISA.RV64.Next.returns_of_failed_read] do
