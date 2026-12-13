@@ -8,7 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyEmpty
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
-import BtcLean.Impl.ISA.X86.VerifyCopy
+import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
 import BtcLean.Impl.ISA.RV64.SigOps
@@ -237,7 +237,9 @@ run_cmd do
     ``ISA.X86.Eval.cleanup, ``ISA.X86.Eval.returns_empty, ``ISA.X86.Verify.start,
     ``ISA.X86.Verify.choose, ``ISA.X86.Verify.enter, ``ISA.X86.Verify.first, ``ISA.X86.Verify.second,
     ``ISA.X86.Verify.evaluate, ``ISA.X86.Verify.runSig, ``ISA.X86.Verify.runPk, ``ISA.X86.Verify.copy,
-    ``ISA.X86.Verify.both]
+    ``ISA.X86.Verify.both, ``ISA.X86.Verify.test, ``ISA.X86.Verify.setError,
+    ``ISA.X86.Verify.reject, ``ISA.X86.Verify.cleanup, ``ISA.X86.Verify.finish,
+    ``ISA.X86.Verify.rejects_empty, ``ISA.X86.Verify.returns_empty]
   let spend := constructors ++ checkedRet ++ interpreter ++ xInterpreter
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ spend do
     let used := deps n
@@ -246,7 +248,8 @@ run_cmd do
         throwError "{n} depends on a manual proof or step rule"
     let rule :=
       if checkedRet.contains n then ``ISA.RV64.returnsC_block
-      else if n == ``ISA.X86.Eval.cleanup then ``ISA.X86.returns_block
+      else if n == ``ISA.X86.Eval.cleanup || n == ``ISA.X86.Verify.cleanup then
+        ``ISA.X86.returns_block
       else if xInterpreter.contains n then ``ISA.X86.checked_arrives_block
       else if interpreter.contains n then ``ISA.RV64.checked_arrives_block
       else if rv.contains n then ``ISA.RV64.finishes_block
@@ -275,6 +278,12 @@ run_cmd do
       for part in [``ISA.RV64.Verify.start, ``ISA.RV64.Guard.returns_initialized,
           ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.resumeSpill,
           ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.returns_empty then
+      for part in [``ISA.X86.Verify.enter, ``ISA.X86.Verify.both, ``ISA.X86.Verify.runSig,
+          ``ISA.X86.Verify.runPk, ``ISA.X86.Eval.returns_empty, ``ISA.X86.Verify.reject,
+          ``ISA.X86.Verify.cleanup, ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Spend.scriptCheck_empty] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Verify.both then
       for part in [``ISA.X86.Verify.runSig, ``ISA.X86.Verify.first, ``ISA.X86.Verify.copy,

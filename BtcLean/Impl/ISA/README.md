@@ -270,12 +270,16 @@ Checked claims:
   [Verify.evaluate](X86/VerifyEval.lean) checks the interpreter
   return at the pushed link. [Verify.both](X86/VerifyCopy.lean)
   proves both returns with the P2SH bit either set or clear.
+* [Verify.reject](X86/VerifyReject.lean) checks the empty stack
+  and optional error write. [Verify.finish](X86/VerifyReturn.lean)
+  follows cleanup through RET. [X86.Verify.returns_empty](X86/VerifyEmpty.lean)
+  proves the linked rejection agrees with `scriptCheck` on a selected
+  input with two empty scripts, initialized guards and SIGPUSHONLY off.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.
 The [finite replay](../../../Verification/ISA/CoreSpendCheck.lean) checks
-this distinction on both architectures. The x86-64 VerifyScript
-return proof is open.
+this distinction on both architectures. Nonempty spend proofs are open.
 
 ## Core Script helpers
 

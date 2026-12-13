@@ -206,8 +206,8 @@ decodes through the first VerifyScript RET. It checks the 184
 instruction boundaries, including both evaluation calls, and reports
 the six jumps beyond the prefix. MOVAPS requires sixteen-byte
 alignment. The decoder recognizes the PXOR zero idiom only when both
-register operands are the same. The rest of VerifyScript and the
-general interpreter return proofs remain open.
+register operands are the same. Nonempty VerifyScript and general
+interpreter return proofs remain open.
 
 The x86-64 [interpreter entry](../../BtcLean/Impl/ISA/X86/EvalGuards.lean)
 checks the prologue through offset 166. The error pointer is the seventh
@@ -234,8 +234,7 @@ check the FS canary. The theorem assumes an aligned stack, readable
 inputs and caller words, a canonical return PC and writable outputs
 outside the interpreter frame. It specifies their writes in order.
 The stronger `Returned.fields` result requires any error slot to be
-separate from the two execution data fields. VerifyScript still has
-to check the resulting stack.
+separate from the two execution data fields.
 
 [Verify.enter](../../BtcLean/Impl/ISA/X86/VerifyWitness.lean) checks
 the initialized witness selection and passes the SIGPUSHONLY test
@@ -252,6 +251,20 @@ the two linked calls with both choices of the P2SH bit. The optional
 copy sees equal begin and end pointers and skips allocation. Both
 calls return true. The verifier regains control at offset 523 with
 both vectors empty and its saved registers and inputs intact.
+
+[Verify.returns_empty](../../BtcLean/Impl/ISA/X86/VerifyEmpty.lean)
+proves the x86-64 rejection through the decoded RET. The linked
+verifier checks the empty stack, writes error two if requested,
+checks the canary and returns zero with the caller restored.
+`Verify.loaded` extracts the prefix assumptions from a mapping of
+the full verifier. The proof assumes the initialized statics, an
+aligned writable stack, readable inputs and caller words, the TLS
+canary, a canonical return PC and a separate optional error field.
+SIGPUSHONLY is off. No external transition is needed.
+
+This gives four checked rejection paths for a selected input with
+empty scriptSig and spent scriptPubKey. Neither the Bitcoin Core
+nor the btcd result covers a nonempty spend or a general flag encoding.
 
 Reducing the full 23,650-byte symbol at each store exhausted a 3,500 MB
 Lean trial. [RegionLiteral](../../BtcLean/Impl/ISA/RegionLiteral.lean)
