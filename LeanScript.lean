@@ -43,6 +43,10 @@ import LeanScript.Pq.Tail
 import LeanScript.Pq.Leaf
 import LeanScript.Pq.Output
 import LeanScript.Pq.Signers
+import LeanScript.Pq.CondFrag
+import LeanScript.Pq.Key
+import LeanScript.Pq.Requirements
+import LeanScript.Pq.Branches
 import LeanScript.XOutput
 import LeanScript.XRun
 import LeanScript.XSteps
@@ -93,10 +97,14 @@ import LeanScript.Surface.Policy
 import LeanScript.TapBranches
 import LeanScript.Surface.Taproot
 import LeanScript.Surface.Machine
+import LeanScript.Surface.MerkleRoot
 import LeanScript.Surface.Views
 import LeanScript.Examples.Vault
 import LeanScript.Examples.Multisig
 import LeanScript.Examples.Htlc
 import LeanScript.Examples.PqFunding
 import LeanScript.Examples.PqToLocal
+import LeanScript.Examples.PqToLocalSpend
+import LeanScript.Examples.PqOfferedHtlc
+import LeanScript.Examples.PqOfferedHtlcSpend
 import LeanScript.Examples.TreeVault

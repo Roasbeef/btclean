@@ -22,6 +22,10 @@ import LeanScript.Branches
   never contains a bare `|`, so a requirement list ends where the next
   alternative starts.
 
+  `genBranchesWith` is the same generator with the branch function's
+  result type and each branch's term left to the caller. The `merkleroot`
+  command (`Surface/MerkleRoot.lean`) uses it with base-layer leaves.
+
   Parameters are binders `(x : T)` or `{x : T}`. Generated theorems take
   them as implicit binders. The branch function takes every parameter, even
   one only the key line uses, so it is marked `nolint unusedArguments`.
@@ -84,30 +88,45 @@ def sub (n : Ident) (suffix : Name) : Ident := mkIdent (n.getId ++ suffix)
 def ctorTerms (n : Ident) (alts : Array (Ident × Syntax.TSepArray `term ",")) : Array Term :=
   alts.map fun (b, _) => ⟨(mkIdent (n.getId ++ `Branch ++ b.getId)).raw⟩
 
-/-- Generate the branch type `n.Branch`, the branch function `n.branch` and
-`n.mem_branches`. -/
-def genBranches (n : Ident) (binders : Array (TSyntax ``Parser.Term.bracketedBinder))
-    (alts : Array (Ident × Syntax.TSepArray `term ",")) : CommandElabM Unit := do
+/-- Generate the branch type `n.Branch`, a branch function `n.branch` into
+the type `ty` and `n.mem_branches`. Each branch gives its name, the text its
+constructor is documented with and the term the branch function returns for
+it. -/
+def genBranchesWith (n : Ident) (binders : Array (TSyntax ``Parser.Term.bracketedBinder))
+    (alts : Array (Ident × String × Term)) (ty : Term) (fnDoc : String) :
+    CommandElabM Unit := do
   let branchTy := sub n `Branch
   let ctors ← alts.mapM fun (b, _) => `(Parser.Command.ctor| | $b:ident)
   elabCommand (← `(inductive $branchTy:ident where $ctors:ctor* deriving DecidableEq, Repr))
   addDoc branchTy s!"The branch names of `{n.getId}`."
-  for (b, rs) in alts do
-    let reqs := ", ".intercalate (rs.getElems.toList.map fun r => toString r.raw.prettyPrint)
-    addDoc (mkIdent (n.getId ++ `Branch ++ b.getId))
-      s!"The branch `{b.getId}` of `{n.getId}`: {reqs.trimAscii.toString}."
-  let cs := ctorTerms n alts
-  let matchAlts ← (alts.zip cs).mapM fun ((_, rs), c) =>
-    `(Parser.Term.matchAltExpr| | $c => ls_branch% ($rs,*))
+  for (b, doc, _) in alts do
+    addDoc (mkIdent (n.getId ++ `Branch ++ b.getId)) doc
+  let cs : Array Term := alts.map fun (b, _) => ⟨(mkIdent (n.getId ++ `Branch ++ b.getId)).raw⟩
+  let matchAlts ← (alts.zip cs).mapM fun ((_, _, body), c) =>
+    `(Parser.Term.matchAltExpr| | $c => $body)
   let branchFn := sub n `branch
   elabCommand (← `(@[nolint unusedArguments] def $branchFn:ident $binders* :
-      $branchTy → Policy .bool :=
+      $branchTy → $ty :=
     fun br => match br with $matchAlts:matchAlt*))
-  addDoc branchFn s!"The requirements of each branch of `{n.getId}`, as a `.bool` policy."
+  addDoc branchFn fnDoc
   let memName := sub n `mem_branches
   elabCommand (← `(theorem $memName:ident (br : $branchTy) : br ∈ [$cs,*] := by
     cases br <;> decide))
   addDoc memName s!"Every branch of `{n.getId}` is listed."
+
+/-- A requirement list as the reader wrote it. -/
+def branchRequirementText (rs : Syntax.TSepArray `term ",") : String :=
+  (", ".intercalate (rs.getElems.toList.map fun r => toString r.raw.prettyPrint)).trimAscii.toString
+
+/-- Generate the branch type `n.Branch`, the branch function `n.branch` and
+`n.mem_branches`. -/
+def genBranches (n : Ident) (binders : Array (TSyntax ``Parser.Term.bracketedBinder))
+    (alts : Array (Ident × Syntax.TSepArray `term ",")) : CommandElabM Unit := do
+  let alts' ← alts.mapM fun (b, rs) => do
+    let body ← `(ls_branch% ($rs,*))
+    pure (b, s!"The branch `{b.getId}` of `{n.getId}`: {branchRequirementText rs}.", body)
+  genBranchesWith n binders alts' (← `(Policy .bool))
+    s!"The requirements of each branch of `{n.getId}`, as a `.bool` policy."
 
 end Surface
 

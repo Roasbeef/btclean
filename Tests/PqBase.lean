@@ -100,87 +100,85 @@ def runCross (rule : Script.Pq.Rule) (d : Pq.Output) (i j : Nat) (key : List UIn
 /-! ## The funding output -/
 
 /-- The aggregate P-521 key. -/
-def pAgg : List UInt8 := List.replicate 66 2
+def pAgg : P521Key := ⟨List.replicate 66 2, by decide⟩
 /-- The first party's SHRINCS key. -/
-def pq1 : List UInt8 := List.replicate 48 3
+def pq1 : ShrincsKey := ⟨List.replicate 48 3, by decide⟩
 /-- The second party's SHRINCS key. -/
-def pq2 : List UInt8 := List.replicate 48 4
+def pq2 : ShrincsKey := ⟨List.replicate 48 4, by decide⟩
 
 /-- The funding output over the test keys. -/
-def fundingOut : Pq.Output := funding pAgg pq1 pq2 (by decide) (by decide) (by decide)
+def fundingOut : Pq.Output := funding pAgg pq1 pq2
 
-#guard (fundingEcc pAgg (by decide)).script.length == 68
-#guard (fundingHybrid pAgg pq1 pq2 (by decide) (by decide) (by decide)).script.length == 168
+#guard (fundingEcc pAgg pq1 pq2).script.length == 68
+#guard (fundingHybrid pAgg pq1 pq2).script.length == 168
 #guard (fundingOut.scriptPubKey rule).length == 34
 #guard (fundingOut.proofs rule).map (·.2.length) == [33, 33]
 
-#guard run rule fundingOut 0 [pAgg] [] "feffffff" "00000000" == some true
-#guard run rule fundingOut 1 [pAgg, pq1, pq2] [] "feffffff" "00000000" == some true
+#guard run rule fundingOut 0 [pAgg.val] [] "feffffff" "00000000" == some true
+#guard run rule fundingOut 1 [pAgg.val, pq1.val, pq2.val] [] "feffffff" "00000000" == some true
 -- A missing SHRINCS key: the satisfier has nothing to offer.
-#guard run rule fundingOut 1 [pAgg, pq1] [] "feffffff" "00000000" == none
+#guard run rule fundingOut 1 [pAgg.val, pq1.val] [] "feffffff" "00000000" == none
 -- With ECC leaves disabled the ECC leaf fails and the hybrid leaf passes.
-#guard run rule.disableEcc fundingOut 0 [pAgg] [] "feffffff" "00000000" == some false
-#guard run rule.disableEcc fundingOut 1 [pAgg, pq1, pq2] [] "feffffff" "00000000" == some true
+#guard run rule.disableEcc fundingOut 0 [pAgg.val] [] "feffffff" "00000000" == some false
+#guard run rule.disableEcc fundingOut 1 [pAgg.val, pq1.val, pq2.val] [] "feffffff" "00000000" ==
+  some true
 
 /-! ## `to_local` -/
 
 /-- A `to_local` output with a delay of 144 blocks. -/
-def toLocal : ToLocal where
-  delayedKey := List.replicate 66 5
-  revocationKey := List.replicate 66 6
-  pqDelayedKey := List.replicate 48 7
-  pqRevocationKey := List.replicate 48 8
-  commitmentHash := Sha256.sha256 [1, 2, 3]
+def toLocalParams : ToLocal where
+  delayedKey := ⟨List.replicate 66 5, by decide⟩
+  revocationKey := ⟨List.replicate 66 6, by decide⟩
+  pqDelayedKey := ⟨List.replicate 48 7, by decide⟩
+  pqRevocationKey := ⟨List.replicate 48 8, by decide⟩
+  commitmentHash := ⟨Sha256.sha256 [1, 2, 3], Sha256.sha256_length _⟩
   delay := 144
-  delayedKey_length := by decide
-  revocationKey_length := by decide
-  pqDelayedKey_length := by decide
-  pqRevocationKey_length := by decide
-  commitmentHash_length := Sha256.sha256_length _
-  delay_lt := by decide
 
 /-- Every key of the `to_local` output. -/
 def toLocalKeys : List (List UInt8) :=
-  [toLocal.delayedKey, toLocal.revocationKey, toLocal.pqDelayedKey, toLocal.pqRevocationKey]
+  [toLocalParams.delayedKey.val, toLocalParams.revocationKey.val, toLocalParams.pqDelayedKey.val,
+    toLocalParams.pqRevocationKey.val]
 
-#guard toLocal.delayEcc.script.length == 72
-#guard toLocal.revokeEcc.script.length == 68
-#guard toLocal.delayHybrid.script.length == 122
-#guard toLocal.revokeHybrid.script.length == 153
-#guard (toLocal.output.proofs rule).map (·.2.length) == [65, 65, 65, 65]
+#guard toLocalParams.delayEcc.script.length == 72
+#guard toLocalParams.revokeEcc.script.length == 68
+#guard toLocalParams.delayHybrid.script.length == 122
+#guard toLocalParams.revokeHybrid.script.length == 153
+#guard (toLocalParams.output.proofs rule).map (·.2.length) == [65, 65, 65, 65]
 
 -- The leaves in proof order: delay ECC, revoke ECC, delay hybrid, revoke hybrid.
-#guard run rule toLocal.output 0 toLocalKeys [] "90000000" "00000000" == some true
-#guard run rule toLocal.output 1 toLocalKeys [] "feffffff" "00000000" == some true
-#guard run rule toLocal.output 2 toLocalKeys [] "90000000" "00000000" == some true
-#guard run rule toLocal.output 3 toLocalKeys [[1, 2, 3]] "feffffff" "00000000" == some true
+#guard run rule toLocalParams.output 0 toLocalKeys [] "90000000" "00000000" == some true
+#guard run rule toLocalParams.output 1 toLocalKeys [] "feffffff" "00000000" == some true
+#guard run rule toLocalParams.output 2 toLocalKeys [] "90000000" "00000000" == some true
+#guard run rule toLocalParams.output 3 toLocalKeys [[1, 2, 3]] "feffffff" "00000000" == some true
 -- One block short of the delay.
-#guard run rule toLocal.output 0 toLocalKeys [] "8f000000" "00000000" == none
-#guard run rule toLocal.output 2 toLocalKeys [] "8f000000" "00000000" == none
+#guard run rule toLocalParams.output 0 toLocalKeys [] "8f000000" "00000000" == none
+#guard run rule toLocalParams.output 2 toLocalKeys [] "8f000000" "00000000" == none
 -- The revocation needs the preimage of the per-commitment hash.
-#guard run rule toLocal.output 3 toLocalKeys [[1, 2, 4]] "feffffff" "00000000" == none
+#guard run rule toLocalParams.output 3 toLocalKeys [[1, 2, 4]] "feffffff" "00000000" == none
 -- ECC leaves disabled.
-#guard run rule.disableEcc toLocal.output 0 toLocalKeys [] "90000000" "00000000" == some false
-#guard run rule.disableEcc toLocal.output 1 toLocalKeys [] "feffffff" "00000000" == some false
-#guard run rule.disableEcc toLocal.output 2 toLocalKeys [] "90000000" "00000000" == some true
-#guard run rule.disableEcc toLocal.output 3 toLocalKeys [[1, 2, 3]] "feffffff" "00000000" ==
+#guard run rule.disableEcc toLocalParams.output 0 toLocalKeys [] "90000000" "00000000" == some false
+#guard run rule.disableEcc toLocalParams.output 1 toLocalKeys [] "feffffff" "00000000" == some false
+#guard run rule.disableEcc toLocalParams.output 2 toLocalKeys [] "90000000" "00000000" == some true
+#guard run rule.disableEcc toLocalParams.output 3 toLocalKeys [[1, 2, 3]] "feffffff" "00000000" ==
   some true
 -- The delayed key's signature over the ECC delay leaf spends that leaf. The
 -- same key's signature over the hybrid delay leaf does not: the signature
 -- hash commits to the leaf.
-#guard runCross rule toLocal.output 0 0 toLocal.delayedKey "90000000" "00000000" == some true
-#guard runCross rule toLocal.output 0 2 toLocal.delayedKey "90000000" "00000000" == some false
+#guard runCross rule toLocalParams.output 0 0 toLocalParams.delayedKey.val "90000000" "00000000" ==
+  some true
+#guard runCross rule toLocalParams.output 0 2 toLocalParams.delayedKey.val "90000000" "00000000" ==
+  some false
 
 /-! ## A SHRINCS key in an ECC leaf -/
 
 /-- An ECC leaf whose only check names a 48-byte key. -/
-def shrincsInEcc : Pq.Output := ⟨.leaf ⟨.ecc, [], Tail.shrincs pq1 (by decide)⟩⟩
+def shrincsInEcc : Pq.Output := ⟨.leaf ⟨.ecc, [], Tail.shrincs pq1.val pq1.property⟩⟩
 
 /-- The same script in a PQC leaf. -/
-def shrincsInPqc : Pq.Output := ⟨.leaf ⟨.pqc, [], Tail.shrincs pq1 (by decide)⟩⟩
+def shrincsInPqc : Pq.Output := ⟨.leaf ⟨.pqc, [], Tail.shrincs pq1.val pq1.property⟩⟩
 
 -- The satisfier finds no acceptable item in the ECC leaf, and has one in the PQC leaf.
-#guard run rule shrincsInEcc 0 [pq1] [] "feffffff" "00000000" == none
-#guard run rule shrincsInPqc 0 [pq1] [] "feffffff" "00000000" == some true
+#guard run rule shrincsInEcc 0 [pq1.val] [] "feffffff" "00000000" == none
+#guard run rule shrincsInPqc 0 [pq1.val] [] "feffffff" "00000000" == some true
 
 end Tests.PqBase
