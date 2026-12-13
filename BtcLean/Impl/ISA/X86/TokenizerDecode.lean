@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.X86.Boundaries
 import BtcLean.Impl.ISA.TokenizerImages
 
 /-!
-  # Fork tokenizer boundaries on x86-64
+  # Tokenizer and scanner boundaries on x86-64
 
   All displacements are evaluated from the end of the instruction.
   The call lists include slow paths and do not imply that every call
@@ -10,7 +10,8 @@ import BtcLean.Impl.ISA.TokenizerImages
 
   Checked claims:
   * The scanner calls Next at its exact entry and has one stack-growth call.
-  * Every local branch in both complete symbols targets an instruction start.
+  * Core's sigop counter calls GetScriptOp at its exact entry.
+  * Every local branch in all four complete symbols targets an instruction start.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -33,6 +34,24 @@ theorem next_boundaries : checkBranches btcdAMD64NextBase btcdAMD64Next =
       0x41de00, 0x490200, 0x4905a0, 0x4905a0, 0x4905a0, 0x4905a0, 0x4905a0,
       0x4883e0, 0x4905a0, 0x4905a0, 0x4905a0, 0x48e880]) := by
   decide +kernel
+
+/-- Core's 183 GetScriptOp instructions decode through the last byte.
+The four calls are listed in address order and all jumps stay local. -/
+theorem getOp_boundaries : checkBranches coreAMD64GetOpBase coreAMD64GetOp =
+    some (183, [0xaff6c0, 0xafdb40, 0x59c40, 0x1427ec]) := by
+  decide +kernel
+
+/-- The 75-instruction sigop counter calls the pinned GetScriptOp and
+the stack failure stub. All jumps land on instruction boundaries. -/
+theorem sigOps_boundaries : checkBranches coreAMD64SigOpsBase coreAMD64SigOps =
+    some (75, [Int.ofNat coreAMD64GetOpBase.toNat, 0x59c40]) := by
+  decide +kernel
+
+-- Reject an incomplete SIB byte store, AH as a low register, an
+-- unsupported operand-size override and a truncated multi-byte NOP.
+example : decodeExact [0x88, 0x0c] = none ∧ decodeExact [0x88, 0x20] = none ∧
+    decodeExact [0x66, 0x03, 0x36] = none ∧
+    decodeExact [0x66, 0x0f, 0x1f, 0x44, 0x00] = none := by decide +kernel
 
 -- Truncate the first six-byte branch and the first unaligned vector store.
 example : decodeAt (btcdAMD64Scan.extract 0 9) 4 = none ∧

@@ -17,6 +17,8 @@ abbrev Word := BitVec 64
 inductive Instruction where
   | addi (rd rs : Nat) (imm : Word)
   | addiw (rd rs : Nat) (imm : Word)
+  | addw (rd rs rt : Nat)
+  | subw (rd rs rt : Nat)
   | auipc (rd : Nat) (imm : Word)
   | sub (rd rs rt : Nat)
   | mul (rd rs rt : Nat)
@@ -78,6 +80,11 @@ def decode32 (w : Nat) : Option Instruction := Id.run do
     | 5, 0 => return some (.srli rd a (bits w 20 6))
     | 5, 16 => return some (.srai rd a (bits w 20 6))
     | _, _ => return none
+  | 0x3b =>
+    match f, bits w 25 7 with
+    | 0, 0 => return some (.addw rd a b)
+    | 0, 32 => return some (.subw rd a b)
+    | _, _ => return none
   | 0x33 =>
     match f, bits w 25 7 with
     | 0, 0 => return some (.add rd a b)
@@ -135,6 +142,9 @@ def decode16 (w : Nat) : Option Instruction := Id.run do
   | 0, 3 =>
     let offset := bits w 5 2 * 64 + bits w 10 3 * 8
     return some (.load (8 + bits w 2 3) (8 + bits w 7 3) 8 (BitVec.ofNat 64 offset))
+  | 0, 6 =>
+    let offset := bits w 5 1 * 64 + bits w 10 3 * 8 + bits w 6 1 * 4
+    return some (.sw (8 + bits w 7 3) (8 + bits w 2 3) (BitVec.ofNat 64 offset))
   | 0, 7 =>
     let offset := bits w 5 2 * 64 + bits w 10 3 * 8
     return some (.sd (8 + bits w 7 3) (8 + bits w 2 3) (BitVec.ofNat 64 offset))
@@ -152,6 +162,8 @@ def decode16 (w : Nat) : Option Instruction := Id.run do
     let dst := 8 + bits w 7 3
     if bits w 10 2 = 0 then return some (.srli dst dst ci)
     if bits w 10 2 = 1 then return some (.srai dst dst ci)
+    if bits w 10 3 = 7 ∧ bits w 5 2 = 0 then
+      return some (.subw dst dst (8 + bits w 2 3))
     if bits w 10 3 = 3 then
       let src := 8 + bits w 2 3
       if bits w 5 2 = 0 then return some (.sub dst dst src)

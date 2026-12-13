@@ -15,6 +15,7 @@ inductive Instruction where
   | nop
   | endbr64
   | mov (wide : Bool) (dst src : Operand)
+  | storeByte (dst : Operand) (src : Nat)
   | movzx (bytes dst : Nat) (src : Operand)
   | movups (dst : Operand) (src : Nat)
   | push (src : Nat)

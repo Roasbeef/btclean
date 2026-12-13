@@ -818,6 +818,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.sweep_step
 #assert_axioms BtcLean.Impl.ISA.X86.scan_boundaries
 #assert_axioms BtcLean.Impl.ISA.X86.next_boundaries
+#assert_axioms BtcLean.Impl.ISA.X86.getOp_boundaries
+#assert_axioms BtcLean.Impl.ISA.X86.sigOps_boundaries
 #assert_axioms BtcLean.Impl.ISA.X86.step_of_decodeAt
 #assert_axioms BtcLean.Impl.ISA.X86.finishes_block
 #assert_axioms BtcLean.Impl.ISA.X86.arrives_block
@@ -832,6 +834,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.countSuffix_eq
 #assert_axioms BtcLean.Impl.ISA.RV64.scan_decode_counts
 #assert_axioms BtcLean.Impl.ISA.RV64.next_decode_counts
+#assert_axioms BtcLean.Impl.ISA.RV64.getOp_decode_counts
+#assert_axioms BtcLean.Impl.ISA.RV64.sigOps_decode_counts
 
 /-! ## Script tokenization and the linked btcd separator -/
 

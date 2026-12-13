@@ -57,10 +57,11 @@ var nextTrampolines = []string{
 const verify = "_Z12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t"
 const eval = "_Z10EvalScriptRSt6vectorIS_IhSaIhEESaIS1_EERK7CScriptjRK20BaseSignatureChecker10SigVersionR19ScriptExecutionDataP13ScriptError_t"
 
+const getScriptOp = "_Z11GetScriptOpRN9prevectorILj28EhjiE14const_iteratorES1_R10opcodetypePSt6vectorIhSaIhEE"
+const getSigOpCount = "_ZNK7CScript13GetSigOpCountEb"
+
 var coreSymbols = []string{
-	"_Z9IsFinalTxRK12CTransactionil",
-	"_Z11GetScriptOpRN9prevectorILj28EhjiE14const_iteratorES1_R10opcodetypePSt6vectorIhSaIhEE",
-	"_ZNK7CScript13GetSigOpCountEb", verify, eval,
+	"_Z9IsFinalTxRK12CTransactionil", getScriptOp, getSigOpCount, verify, eval,
 }
 
 func must[T any](v T, err error) T {
@@ -232,6 +233,10 @@ func (t target) tokenizerImage(dst *bytes.Buffer, s elf.Symbol, body []byte) {
 		suffix = "Next"
 	case script + "ScriptHasOpSuccess":
 		suffix = "Scan"
+	case getScriptOp:
+		suffix = "GetOp"
+	case getSigOpCount:
+		suffix = "SigOps"
 	default:
 		return
 	}
@@ -321,10 +326,11 @@ func main() {
 namespace BtcLean.Impl.ISA.FinalityImages
 `)
 	tokenizer.WriteString(`/-!
-  # Tokenizer and OP_SUCCESS images in the two linked btcd binaries
+  # Tokenizers, OP_SUCCESS scans and sigop counters in the linked binaries
 
   Verification/ISA copies each symbol from its load segment. The pointer
   slot and runtime write barrier state have no file-backed contents.
+  Core addresses are relative to the loader's base.
 -/
 
 namespace BtcLean.Impl.ISA.TokenizerImages

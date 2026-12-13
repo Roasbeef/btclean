@@ -172,12 +172,13 @@ work. These numbers describe replay cost on one host.
 
 [sail.sh](sail.sh) extracts a fresh archive of the pinned model. It qualifies
 Sail's `assert` under Lean 4.34 and gives a dependent choice an explicit Nat
-type. [SailCheck.lean](SailCheck.lean) checks eight RV64 instruction streams
+type. [SailCheck.lean](SailCheck.lean) checks ten RV64 instruction streams
 against Sail in the kernel under the user-mode register configuration from
 MachCSL. A failed decode, unhandled effect or operand mismatch fails the proof.
 The two finality functions contribute 91 instructions. The fork adds 52
 in `ScriptHasOpSuccess`, 336 in `Next` and eight in four linker trampolines.
-All 487 decodes agree, including 149 compressed instructions.
+Core adds 185 instructions in `GetScriptOp` and 86 in `GetSigOpCount`.
+The checks cover 758 decodes, including 304 compressed instructions.
 [Window](../../BtcLean/Impl/ISA/RV64/Window.lean)
 proves that checking the next four available bytes from a list cursor gives
 the same decode as indexing the complete array. The two decoders still
@@ -189,7 +190,7 @@ address. The incoming x31 is unknown. A read before its first write,
 a write to any register other than x31 or nextPC, a memory event or
 a failed retirement rejects the check. Both steps of the local machine
 agree with Sail on the PC, memory and all registers for any incoming
-register file and mapped image. Effect checks for the four larger
+register file and mapped image. Effect checks for the six larger
 functions, fetch permissions and fault proofs remain open.
 
 ## Core finality
@@ -251,8 +252,8 @@ the original contract and establishes it again from memory steps.
 
 The [x86-64 proof](../../BtcLean/Impl/ISA/X86/Finality.lean) took 3.27 s
 and has 279/41 = 6.80 lines per instruction. The remaining x86-64 modules
-add 713 lines of decoding and execution machinery and 126 lines of image
-checks including the fork tokenizer and scanner. There was no previous
+add 778 lines of decoding and execution machinery and 145 lines of image
+checks including the tokenizers and scanners. There was no previous
 x86-64 proof to compare. The model tracks
 the flag predicates used on these paths. An untracked flag read stops
 execution. The model assumes long mode with CET disabled.
@@ -264,6 +265,26 @@ calls Next at `0x79fe40`. The other target is the stack-growth stub at
 `0x48e880`. The checks reject a truncated near branch, a truncated vector
 store and a branch into the middle of a spill. A whole-symbol boundary
 check alone says nothing about which calls a particular script reaches.
+
+### Core tokenizer and sigop counter
+
+The [generated images](../../BtcLean/Impl/ISA/TokenizerImages.lean)
+include both `GetScriptOp` and `GetSigOpCount(bool)` from each Core
+executable. Their addresses are relative to the loader bias. Replay
+the full symbol checks with
+`lake build BtcLean.Impl.ISA.RV64.TokenizerDecode BtcLean.Impl.ISA.X86.TokenizerDecode`.
+
+| Core symbol | RV64 bytes | RV64 instructions | x86-64 bytes | x86-64 instructions |
+| --- | ---: | ---: | ---: | ---: |
+| GetScriptOp | 548 | 185 | 683 | 183 |
+| GetSigOpCount(bool) | 226 | 86 | 243 | 75 |
+
+The x86-64 counter calls the pinned tokenizer at `0x8369b0` and has
+a stack failure edge. The tokenizer contains four calls. The full
+linear checks cover optional data copies and the allocation branches.
+They establish instruction boundaries. The proofs of the return values
+must still relate the live iterator and byte range to `Token.read`,
+then carry the previous opcode and running count through the loop.
 
 ### Fork tokenizer
 

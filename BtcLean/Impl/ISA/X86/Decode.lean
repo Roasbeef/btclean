@@ -86,6 +86,11 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
   let (group, operand) ← modRM fs rex
   let r := extend group (rex.testBit 2)
   match code with
+  | 0x88 =>
+    -- Without REX, encodings 4 through 7 denote the legacy high bytes.
+    guard (rex != 0 || r < 4)
+    let .mem .. := operand | failure
+    return .storeByte operand r
   | 0x89 => return .mov wide operand (.reg r)
   | 0x8b => return .mov wide (.reg r) operand
   | 0x63 =>
@@ -108,6 +113,7 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
   | 0x29 => return .sub wide operand (.reg r)
   | 0x31 => return .xor wide operand (.reg r)
   | 0x01 => return .add wide operand (.reg r)
+  | 0x03 => return .add wide (.reg r) operand
   | 0x2b => return .sub wide (.reg r) operand
   | 0x81 | 0x83 =>
     let imm := Operand.imm (← signed (if code == 0x83 then 1 else 4))
@@ -139,6 +145,12 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
 
 private def parse : Parser Instruction := do
   let first ← byte
+  if first == 0x66 then
+    -- Only the operand-size prefix of a multi-byte NOP is supported.
+    guard ((← little 2) == 0x1f0f)
+    let (group, _) ← modRM false 0
+    guard (group == 0)
+    return .nop
   if first == 0xf3 then
     guard ((← little 3) == 0xfa1e0f)
     return .endbr64

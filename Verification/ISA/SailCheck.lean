@@ -9,10 +9,10 @@ import LeanRV64D
   For 16-bit instructions Sail itself expands the instruction with ExecuteAs.
 
   Checked claims:
-  * At each linear boundary in the eight symbols the normalized instruction
+  * At each linear boundary in the ten symbols the normalized instruction
     and width agree.
   * On the four linker trampolines the PC and register effects agree at
-    both boundaries. The other four functions still need effect proofs.
+    both boundaries. The other six functions still need effect proofs.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.SailCheck
@@ -43,6 +43,8 @@ private def normalize : instruction → Option Instruction
   | .ITYPE (i, a, d, .ADDI) => some (.addi (regNo d) (regNo a) (i.signExtend 64))
   | .ITYPE (i, a, d, .ANDI) => some (.andi (regNo d) (regNo a) (i.signExtend 64))
   | .ADDIW (i, a, d) => some (.addiw (regNo d) (regNo a) (i.signExtend 64))
+  | .RTYPEW (b, a, d, .ADDW) => some (.addw (regNo d) (regNo a) (regNo b))
+  | .RTYPEW (b, a, d, .SUBW) => some (.subw (regNo d) (regNo a) (regNo b))
   | .UTYPE (i, d, .LUI) => some (.lui (regNo d) ((i ++ 0#12).signExtend 64))
   | .UTYPE (i, d, .AUIPC) => some (.auipc (regNo d) ((i ++ 0#12).signExtend 64))
   | .RTYPE (b, a, d, .ADD) => some (.add (regNo d) (regNo a) (regNo b))
@@ -55,10 +57,12 @@ private def normalize : instruction → Option Instruction
   | .SHIFTIOP (n, a, d, .SRAI) => some (.srai (regNo d) (regNo a) n.toNat)
   | .LOAD (i, a, d, false, 1) => some (.lb (regNo d) (regNo a) (i.signExtend 64))
   | .LOAD (i, a, d, true, 1) => some (.load (regNo d) (regNo a) 1 (i.signExtend 64))
+  | .LOAD (i, a, d, true, 2) => some (.load (regNo d) (regNo a) 2 (i.signExtend 64))
   | .LOAD (i, a, d, false, 4) => some (.lw (regNo d) (regNo a) (i.signExtend 64))
   | .LOAD (i, a, d, false, 8) => some (.load (regNo d) (regNo a) 8 (i.signExtend 64))
   | .LOAD (i, a, d, true, 4) => some (.load (regNo d) (regNo a) 4 (i.signExtend 64))
   | .STORE (i, b, a, 4) => some (.sw (regNo a) (regNo b) (i.signExtend 64))
+  | .STORE (i, b, a, 1) => some (.sb (regNo a) (regNo b) (i.signExtend 64))
   | .STORE (i, b, a, 8) => some (.sd (regNo a) (regNo b) (i.signExtend 64))
   | .BTYPE (i, b, a, op) =>
     let branch := match op with
@@ -160,6 +164,18 @@ theorem scan_agrees : agrees btcdRV64Scan 0 52 = true := by
 set_option maxRecDepth 16384 in
 /-- All 336 instructions in Next agree with the Sail decoder. -/
 theorem next_agrees : agrees btcdRV64Next 0 336 = true := by
+  rw [← agreesSuffix_eq (by decide) _ _ (by decide)]
+  decide +kernel
+
+set_option maxRecDepth 16384 in
+/-- All 185 instructions in Core GetScriptOp agree with the Sail decoder. -/
+theorem getOp_agrees : agrees coreRV64GetOp 0 185 = true := by
+  rw [← agreesSuffix_eq (by decide) _ _ (by decide)]
+  decide +kernel
+
+set_option maxRecDepth 16384 in
+/-- All 86 instructions in Core GetSigOpCount agree with the Sail decoder. -/
+theorem sigOps_agrees : agrees coreRV64SigOps 0 86 = true := by
   rw [← agreesSuffix_eq (by decide) _ _ (by decide)]
   decide +kernel
 
@@ -281,6 +297,8 @@ theorem trampolines_agree :
 
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.scan_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.next_agrees
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.getOp_agrees
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.sigOps_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.btcd_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.core_agrees
 

@@ -74,6 +74,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   match op with
   | .nop | .endbr64 => some fall
   | .mov w d a => write fall w d (source fall w a)
+  | .storeByte (.mem f b i k v) r =>
+    some { fall with mem := storeLE 1 s.mem (addressOf s f b i k v) (s.regs r) }
+  | .storeByte .. => none
   | .push r =>
     some { fall with regs := put s.regs 4 (sp - 8), mem := storeLE 8 s.mem (sp - 8) (s.regs r) }
   | .pop d =>

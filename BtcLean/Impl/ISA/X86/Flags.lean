@@ -49,6 +49,12 @@ def Flags.test (f : Flags) (cc : Nat) : Option Bool :=
   | 5 => f.zero.map (!·)
   | 6 => do return (← f.below) || (← f.zero)
   | 7 => do return !((← f.below) || (← f.zero))
+  | 8 =>
+    -- JS tests the sign bit of the width-limited result even on overflow.
+    match f with
+    | .compare w a b => some (decide (signedValue w (a - b) < 0))
+    | .logic w x => some (decide (signedValue w x < 0))
+    | _ => none
   | _ => do
     let (left, right) ← match f with
       | .compare w a b => some (signedValue w a, signedValue w b)
@@ -60,5 +66,11 @@ def Flags.test (f : Flags) (cc : Nat) : Option Bool :=
     | 14 => some (decide (left ≤ right))
     | 15 => some (decide (right < left))
     | _ => none
+
+-- At signed overflow JS and JL can disagree. BT leaves the sign undefined.
+example : (Flags.compare false 0x80000000 1).test 8 = some false ∧
+    (Flags.compare false 0x80000000 1).test 12 = some true ∧
+    (Flags.logic false 0x80000000).test 8 = some true ∧
+    (Flags.bit true).test 8 = none := by decide
 
 end BtcLean.Impl.ISA.X86

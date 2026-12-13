@@ -32,6 +32,10 @@ Checked claims:
   that scanning the remaining bytes agrees with indexing the full image.
   [TokenizerDecode](RV64/TokenizerDecode.lean) checks the entire fork
   scanner and tokenizer in `scan_decode_counts` and `next_decode_counts`.
+  The same checks cover Core's parser and sigop counter in
+  `getOp_decode_counts` and `sigOps_decode_counts`. ADDW and SUBW
+  sign-extend the low 32 bits. The compressed forms in these symbols
+  include C.SW and C.SUBW.
   These checks include the error paths and make no reachability claim.
 * [TokenizerTables](TokenizerTables.lean) proves in `live_rv64` and
   `live_amd64` that all 256 live records and success flags match the Lean
@@ -72,6 +76,11 @@ and displacements relative to the end of an instruction. The Go prologue
 uses [MOVUPS](https://docs.amd.com/api/khub/documents/68GKiN0gMEd6bMddsmhPwg/content#page=159)
 to store two consecutive words from XMM15. Its low and high halves occupy
 register file indices 46 and 47. A caller must establish their initial values.
+Core's parser uses [byte stores](https://cdrdv2-public.intel.com/782156/325383-sdm-vol-2abcd.pdf#page=769)
+and [multi-byte NOPs](https://cdrdv2-public.intel.com/868141/253667-089-sdm-vol-2b.pdf#page=168).
+Its [JS branch](https://www.felixcloutier.com/x86/jcc) tests the sign of
+the width-limited result even if subtraction overflows. The counter
+uses [ADD](https://www.felixcloutier.com/x86/add) with a memory source.
 
 Checked claims:
 
@@ -88,6 +97,9 @@ Checked claims:
   `next_boundaries`. Every jump in the 47-instruction scanner and
   304-instruction tokenizer lands on an instruction start. One of the
   two scanner calls targets the linked entry of Next.
+  `getOp_boundaries` and `sigOps_boundaries` check every local branch
+  and identify each direct call in Core's 183-instruction GetScriptOp and
+  75-instruction GetSigOpCount. The latter calls the former at its entry.
 * [Machine](X86/Machine.lean) and [Block](X86/Block.lean) prove in
   `step_of_decodeAt` and `finishes_block` that the block continuation
   gives a finite execution ending in a fetched one-byte RET.

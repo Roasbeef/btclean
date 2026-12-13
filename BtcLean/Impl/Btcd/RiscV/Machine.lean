@@ -90,6 +90,8 @@ def execute (op : Instruction) (width : Nat) (s : State) : State :=
   match op with
   | .addi d a v => set d (r a + v)
   | .addiw d a v => set d (((r a + v).truncate 32).signExtend 64)
+  | .addw d a b => set d (((r a + r b).truncate 32).signExtend 64)
+  | .subw d a b => set d (((r a - r b).truncate 32).signExtend 64)
   | .auipc d v => set d (s.pc + v)
   | .sub d a b => set d (r a - r b)
   | .mul d a b => set d (r a * r b)
