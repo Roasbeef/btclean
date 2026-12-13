@@ -59,6 +59,9 @@ import BtcLean.Impl.ISA.RV64.ParseEmpty
 import BtcLean.Impl.ISA.RV64.NextOneAccess
 import BtcLean.Impl.ISA.RV64.ParseIteration
 import BtcLean.Impl.ISA.RV64.ParseWidthOne
+import BtcLean.Impl.ISA.RV64.EngineAdvance
+import BtcLean.Impl.ISA.RV64.EngineParsing
+import BtcLean.Impl.ISA.RV64.EngineParsed
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -347,6 +350,9 @@ run_cmd do
     ``ISA.RV64.Next.checked_one,
     ``ISA.RV64.Parse.repeatCall, ``ISA.RV64.Parse.consume,
     ``ISA.RV64.Parse.loop, ``ISA.RV64.Parse.returns_widthOne,
+    ``ISA.RV64.NewEngine.advanceParse, ``ISA.RV64.NewEngine.exitParse,
+    ``ISA.RV64.NewEngine.Parsing.run, ``ISA.RV64.NewEngine.Parsing.step,
+    ``ISA.RV64.NewEngine.AtLoop.parseBoth, ``ISA.RV64.NewEngine.parseScripts,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
@@ -896,6 +902,14 @@ run_cmd do
       for part in [``ISA.RV64.Parse.firstNext, ``ISA.RV64.Parse.receiver, ``ISA.RV64.Parse.loop,
           ``ISA.RV64.Parse.consume, ``ISA.RV64.Next.checked_one,
           ``ISA.RV64.Parse.exhausted, ``ISA.RV64.Next.checked_stopped] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.Parsing.step then
+      for part in [``ISA.RV64.NewEngine.requestParse, ``ISA.RV64.NewEngine.Parsing.run,
+          ``ISA.RV64.Parse.returns_widthOne, ``ISA.RV64.NewEngine.advanceParse] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.parseScripts then
+      for part in [``ISA.RV64.NewEngine.enterLoop, ``ISA.RV64.NewEngine.AtLoop.parseBoth,
+          ``ISA.RV64.NewEngine.Parsing.step, ``ISA.RV64.NewEngine.exitParse] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.requestScripts then
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,

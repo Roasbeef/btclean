@@ -256,6 +256,26 @@ itself checks the 10000-byte limit before calling the parser.
 leaves the Script execution verdict open. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ParseWidthOne`.
 
+[advanceParse](../../BtcLean/Impl/ISA/RV64/EngineAdvance.lean) reloads
+the index and array cursor after a nil parser return. It advances the
+cursor by 24 bytes and the index by one. At index two `exitParse`
+reaches offset 1006 with the array pointer, count and unlocking script
+length. Replay with `lake build BtcLean.Impl.ISA.RV64.EngineAdvance`.
+
+[Parsing.step](../../BtcLean/Impl/ISA/RV64/EngineParsing.lean)
+checks one complete loop iteration on a script made of width-one
+opcodes with length at most 10000. Its inputs include the original
+linked tables, script bytes and the stack guard. The parser sees
+these values despite the earlier constructor stores and allocations.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineParsing`.
+
+[parseScripts](../../BtcLean/Impl/ISA/RV64/EngineParsed.lean) connects
+the two allocations, both size checks, both parser calls and the loop exit.
+The allocator must keep the objects outside the nested stack slots. The
+linked constructor has reached the store sequence for the script array.
+The proof stops before the stores and does not assert a spend verdict.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineParsed`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.

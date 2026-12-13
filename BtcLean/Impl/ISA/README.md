@@ -234,6 +234,17 @@ Checked claims:
   version-zero parsing of a sequence of width-one opcodes returns
   a nil error. The remaining length bounds the loop. It covers the
   constant scripts via `WidthOne.constant`.
+* [RV64.NewEngine.advanceParse](RV64/EngineAdvance.lean) checks the
+  nil-error branch and advances the saved array cursor by one header.
+  `exitParse` leaves the loop at index two. `AfterParse` records which
+  stack slots and separated objects survive the call.
+* [RV64.NewEngine.Parsing.step](RV64/EngineParsing.lean) combines
+  the size check, parser call, nil return and loop continuation.
+  The script and all opcode records come from the caller's memory.
+* [RV64.NewEngine.parseScripts](RV64/EngineParsed.lean) reaches the script
+  assignment from constructor entry. Both scripts may contain any sequence
+  of width-one opcodes up to 10,000 bytes under the stated entry conditions.
+  Both headers survive the two calls.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

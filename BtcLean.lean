@@ -308,6 +308,9 @@ import BtcLean.Impl.ISA.RV64.ParseEmpty
 import BtcLean.Impl.ISA.RV64.NextOneAccess
 import BtcLean.Impl.ISA.RV64.ParseIteration
 import BtcLean.Impl.ISA.RV64.ParseWidthOne
+import BtcLean.Impl.ISA.RV64.EngineAdvance
+import BtcLean.Impl.ISA.RV64.EngineParsing
+import BtcLean.Impl.ISA.RV64.EngineParsed
 import BtcLean.Impl.ISA.X86.NewEngine
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
