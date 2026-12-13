@@ -163,8 +163,8 @@ The caller supplies the loaded bytes and memory permissions at entry.
 ## Spend entry points
 
 [SpendImages](SpendImages.lean) contains the pinned entry bytes for
-both btcd and Core. [Empty](Spend/Empty.lean) states the Script result
-the first btcd constructor rejection must implement.
+both btcd and Core. The [empty-script rule](Spend/Empty.lean) gives
+the specification result for the first btcd constructor rejection.
 
 Checked claims:
 
@@ -172,9 +172,25 @@ Checked claims:
   any consensus flags and any witness.
 * `scriptCheck_empty` gives the per-input verdict when the ordered coins
   have the transaction's input count and both selected scripts are empty.
+* [Entry](Spend/Entry.lean) relates the argument index to the input
+  slice and the selected script header. The signed checks succeed
+  for every valid represented index. The spills preserve those reads.
+* [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
+  prove `enter` from the linked constructor to the conversion helper
+  with code 10 and a 16-byte string header for the 44-byte message.
+* [Box](Spend/Box.lean) derives the three result fields from a copy
+  contract for an arbitrary 24-byte value. The helper preserves
+  specified caller bytes and supplies aligned non-nil storage outside
+  the full constructor frame.
+* [RV64](RV64/EngineResult.lean) and [x86-64](X86/EngineResult.lean)
+  each prove `returns_empty` with sufficient stack. Each access
+  outside the helper is checked. The constructor returns a nil engine
+  and a non-nil error to the saved caller. Every protected read
+  outside the frame retains its entry value.
 
-The constructor can reject this input before creating an engine. The
-ordinary rule runs both scripts and rejects the empty final stack.
+Why it matters: The constructor rejects this input before creating
+an engine. The ordinary rule runs both scripts and rejects the empty
+final stack. The two decisions agree regardless of what Execute does.
 
 ## Core Script helpers
 

@@ -23,6 +23,7 @@ go -C Verification/ISA vet ./...
 go -C Verification/ISA run . "$cache"
 lake build Tests.AxiomAudit
 lake env lean Verification/ISA/PathAudit.lean
+lake env lean --run Verification/ISA/SpendCheck.lean "$cache"
 lake env lean Verification/ISA/CoreCheck.lean
 lake env lean Verification/ISA/BarrierCheck.lean
 python3 -B Verification/ISA/negative.py "$cache"
@@ -76,7 +77,7 @@ execution loops. It also includes the two stack-growth functions and
 the RV64 linker trampoline to the no-context stub. For Core it includes
 both VerifyScript bodies and the separate x86-64 cold section. Each
 array comes from executable bytes at the symbol's linked address.
-These images identify the proof targets. They do not establish returns.
+The first checked constructor return is described below.
 
 The checker trusts the Go ELF parser and hashing code. It checks the debug
 file's own hash and Core's debug link and CRC. Only the executable supplies
@@ -84,6 +85,33 @@ instruction bytes. Each symbol must lie in one load segment with the right
 permissions. The section and segment must yield the same file offset.
 Lean checks the resulting arrays. The ELF-to-array binding is an external
 replay step. No compiler correctness assumption connects two different builds.
+
+### NewEngine with empty scriptSig and scriptPubKey
+
+The [RV64](../../BtcLean/Impl/ISA/RV64/EngineResult.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/EngineResult.lean) proofs of
+`returns_empty` cover a valid index in a represented transaction whose
+ordered spent coins match its input count. Both scripts are empty.
+Witness data and flags are arbitrary. The constructor checks the index
+and slice lengths, constructs error 10 and returns a nil engine. The
+caller rejects without invoking Execute, which agrees with
+[`scriptCheck_empty`](../../BtcLean/Impl/ISA/Spend/Empty.lean).
+
+The initial guard must admit the frame. The caller supplies mapped
+code, an error interface table, permissions and a separate 296-byte
+stack area including spills. The checked prefix stops at the mapped
+`runtime.convT` with a readable error and a type pointer matching the
+linked interface table. RV64 also executes the linker trampoline.
+The contract assumes successful allocation, the runtime interpretation
+of that type, a copy outside the frame and a return to the saved link
+with protected bytes and the specified registers intact. The checked
+continuation retires the actual return. Neither stack growth nor
+nonempty scripts are covered by this theorem.
+
+[SpendCheck](SpendCheck.lean) tests all three positions in a three-input
+slice on each binary. It checks the exact message bytes at the returned
+pointer using a synthetic copy response. Its nine nonempty controls per
+target stop at the next constructor test. They make no verdict claim.
 
 ## Entry layouts
 

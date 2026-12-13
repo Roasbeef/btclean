@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Finality
+import BtcLean.Impl.ISA.RV64.EngineResult
+import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
 import BtcLean.Impl.ISA.RV64.SigOps
@@ -209,7 +211,8 @@ run_cmd do
     ``ISA.X86.GetOp.expand,
     ``ISA.X86.GetOp.body, ``ISA.X86.SigOps.increment, ``ISA.X86.SigOps.first,
     ``ISA.X86.SigOps.next, ``ISA.X86.SigOps.call, ``ISA.X86.SigOps.loop]
-  for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls do
+  let constructors := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
+  for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ constructors do
     let used := deps n
     for (proof, rule) in original do
       if used.contains proof || used.contains rule then
@@ -219,9 +222,21 @@ run_cmd do
       else if compact.contains n then ``ISA.RV64.finishesC_block
       else if x86.contains n then ``ISA.X86.finishes_block
       else if rvCalls.contains n then ``ISA.RV64.arrives_block
+      else if n == ``ISA.RV64.NewEngine.returns_empty then ``ISA.RV64.checked_arrives_block
+      else if n == ``ISA.X86.NewEngine.returns_empty then ``ISA.X86.checked_arrives_block
       else ``ISA.X86.arrives_block
     unless used.contains rule do
       throwError "{n} does not use the checked block rule"
+    if constructors.contains n then
+      let machine := if n == ``ISA.RV64.NewEngine.returns_empty then
+          [``ISA.RV64.NewEngine.enter, ``ISA.RV64.NewEngine.leave,
+           ``ISA.RV64.returns_block, ``ISA.RV64.checked_of_decodeAt]
+        else
+          [``ISA.X86.NewEngine.enter, ``ISA.X86.NewEngine.leave,
+           ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt]
+      for part in machine ++ [``ISA.Spend.scriptCheck_empty, ``ISA.Spend.Copies.fields,
+          ``ISA.Spend.preserved] do
+        unless used.contains part do throwError "{n} does not include {part}"
     for (core, checked, fetch) in [
         (``ISA.RV64.CoreFinality.checked_isFinalTx, ``ISA.RV64.returnsC_block,
           ``ISA.RV64.checked_of_decodeAt),
