@@ -55,6 +55,9 @@ import BtcLean.Impl.ISA.X86.Number
 import BtcLean.Impl.ISA.X86.StackMoveEntry
 import BtcLean.Impl.ISA.X86.StackMoveData
 import BtcLean.Impl.ISA.X86.StackMove
+import BtcLean.Impl.ISA.X86.EvalSerialize
+import BtcLean.Impl.ISA.X86.EvalInsert
+import BtcLean.Impl.ISA.X86.EvalNumeric
 import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.RV64.CoreFinality
@@ -342,6 +345,9 @@ run_cmd do
     ``ISA.X86.StackMove.start, ``ISA.X86.StackMove.request,
     ``ISA.X86.StackMove.insert,
     ``ISA.X86.StackMove.cleanup, ``ISA.X86.StackMove.returns_first,
+    ``ISA.X86.Eval.Numeric.serialize,
+    ``ISA.X86.Eval.Numeric.insert,
+    ``ISA.X86.Eval.Numeric.cleanup, ``ISA.X86.Eval.Numeric.push,
     ``ISA.X86.Eval.version, ``ISA.X86.Eval.setup, ``ISA.X86.Eval.skip,
     ``ISA.X86.Eval.cleanup, ``ISA.X86.Eval.returns_empty, ``ISA.X86.Verify.start,
     ``ISA.X86.Verify.choose, ``ISA.X86.Verify.enter, ``ISA.X86.Verify.first, ``ISA.X86.Verify.second,
@@ -571,6 +577,12 @@ run_cmd do
           ``ISA.RV64.StackMove.inverse, ``ISA.RV64.StackMove.maximum,
           ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.headers,
           ``ISA.RV64.StackMove.cleanup, ``ISA.RV64.returnsC_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Eval.Numeric.push then
+      for part in [``ISA.X86.Eval.Numeric.serialize, ``ISA.X86.Eval.Numeric.insert,
+          ``ISA.X86.Eval.Numeric.cleanup, ``ISA.X86.Eval.Numeric.Serialized.release,
+          ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove, ``ISA.X86.Number.returns_small,
+          ``ISA.X86.StackMove.returns_first, ``ISA.X86.StackMove.Returned.holds] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.StackMove.returns_first then
       for part in [``ISA.X86.StackMove.start, ``ISA.X86.StackMove.request, ``ISA.X86.StackMove.insert,

@@ -339,8 +339,19 @@ pointer, including the nested return slot. Under the successful allocation
 contract for 24 bytes it installs the source vector in the fresh element,
 clears the source, checks the canary and returns to the pushed link.
 `Returned.holds` proves that any live payload separate from the two
-headers and frame is still readable in the element. Composing these two
-helpers with x86-64 EvalScript and VerifyScript remains open.
+headers and frame is still readable in the element.
+
+[X86.Eval.Numeric.push](../../BtcLean/Impl/ISA/X86/EvalNumeric.lean)
+follows the linked path from the dispatch at `0x829a46` through both
+helpers to the stack limit check at `0x82987e`. The theorem covers
+OP_1 through OP_16 on an initially empty stack. Both CALL instructions
+push their distinct links at the same address. The serializer needs
+136 bytes including that word. The second call needs only the upper
+104 bytes and carries the new payload byte in its live set. The
+allocator can reuse the lower 32 bytes. After the move, the caller
+reads the cleared temporary vector and skips its deletion. Both
+allocations are still live at this point. The x86-64 interpreter
+and verifier returns for these nonempty scripts remain open.
 
 [Eval.callNumber](../../BtcLean/Impl/ISA/RV64/EvalDispatch.lean) checks
 the indirect jump for OP_1NEGATE and OP_1 through OP_16 and proves the

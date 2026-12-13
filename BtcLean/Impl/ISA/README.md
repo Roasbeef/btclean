@@ -307,6 +307,11 @@ Checked claims:
   into the first element and clears the source. `Returned.holds`
   preserves the vector's live payload. The shared [frame lemmas](X86/VectorFrame.lean)
   preserve the loaded symbol and disjoint headers across private stores.
+* [X86.Eval.Numeric.push](X86/EvalNumeric.lean) composes the linked
+  [serializer call](X86/EvalSerialize.lean) and [move call](X86/EvalInsert.lean)
+  for OP_1 through OP_16. Two checked returns reuse one link slot.
+  The serialized byte remains live across insertion. The temporary
+  header is empty, so the branch skips delete and reaches the limit test.
 * [Eval.jumpNumber](RV64/EvalDispatch.lean) reads the signed relative
   offset from the pinned table. For OP_1NEGATE and OP_1 through OP_16,
   `Eval.callNumber` proves the call passes the signed value and a
