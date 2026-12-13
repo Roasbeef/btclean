@@ -998,6 +998,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Retained.after
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.retire
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.final_read
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.returns_balanced
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.returns_last
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Numeric.Preserved.slot
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Numeric.transfer
@@ -1138,6 +1139,18 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.StackCopy.result_read
 #assert_axioms BtcLean.Impl.ISA.X86.StackCopy.cleanup
 #assert_axioms BtcLean.Impl.ISA.X86.StackCopy.returns_first
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.copyLocation
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.callCopy
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.restoreActive
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.copied
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.copyLimit
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.Resources.after
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.insert
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.clearStack
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.dispatch
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.returns_zero
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.Success.refines
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.retire
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.cleanup
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finish

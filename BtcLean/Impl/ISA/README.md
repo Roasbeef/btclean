@@ -329,6 +329,12 @@ Checked claims:
 * [X86.StackCopy.returns_first](X86/StackCopy.lean) returns through
   the caller's link with a single empty item, an unchanged source
   header and the saved registers restored.
+* [X86.Eval.Copy.insert](X86/EvalCopy.lean) checks the arguments,
+  allocation request and return link of the first copy insertion.
+* [X86.Eval.Copy.returns_zero](X86/EvalCopyReturn.lean) proves that
+  EvalScript succeeds with a single empty stack item on OP_0 with
+  MINIMALDATA off. It shares the last iteration and return proof
+  with the positive constants.
 * [X86.Verify.retire](X86/VerifyReturn.lean) checks the canary,
   restores the six saved registers and returns the low 32 bits of R12.
 * [Verify.reject](X86/VerifyReject.lean) checks the empty stack

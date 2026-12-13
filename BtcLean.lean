@@ -280,6 +280,9 @@ import BtcLean.Impl.ISA.X86.VerifyPositiveSpend
 import BtcLean.Impl.ISA.X86.StackCopyEntry
 import BtcLean.Impl.ISA.X86.StackCopyData
 import BtcLean.Impl.ISA.X86.StackCopy
+import BtcLean.Impl.ISA.X86.EvalCopyCall
+import BtcLean.Impl.ISA.X86.EvalCopy
+import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyReturn
 import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.Spend.Empty

@@ -84,6 +84,43 @@ private theorem retained (frame : ExitFrame p m base sp fs ret err r) :
   · exact final_read (frame.safe.storeField 108 4 (by decide)) (fun h => (frame.apart h).1)
   · exact final_read ((ret_apart sp).storeField 108 4 (by decide)) (fun h => (frame.apart h).2)
 
+/-- After the combined limit passes, a balanced final iteration
+increments the counter and returns success to the original caller. -/
+theorem returns_balanced (frame : ExitFrame p m base sp fs ret err r)
+    (top : regs 4 = sp) (bp : regs 5 = sp + 1840)
+    (final : readLE m (sp + 184#64) 8 = readLE m (sp + 144#64) 8)
+    (balanced : (readLE m (sp + 96#64) 4).truncate 32 = 0) :
+    Returns p ⟨base + 723, regs, f, m, fs⟩ (fun t =>
+      t.pc = ret ∧ t.fsBase = fs ∧ GetOp.Restored r t.regs ∧ t.regs 0 = 1 ∧
+      t.mem = reportSuccess (increment m sp) err) := by
+  have fits : 0 + 2048 ≤ coreAMD64EvalScript.size := by decide +kernel
+  have code := region_mapped frame.image 0 2048
+  have ex := region_span frame.exec fits
+  rw [BitVec.add_zero, ← body_eq] at code ex
+  obtain ⟨_, ⟨pc, rs', flags', mem, seg⟩, loop, dest, same, tls, kept'⟩ :=
+    advance (fs := fs) (f := f) code bp
+      frame.access frame.write (frame.exec.2 8080 (by decide +kernel)).1 ex
+  dsimp only at dest same tls kept'
+  rw [final, ite_eq_right (by omega), balanced, ite_eq_left rfl] at dest
+  subst pc mem seg
+  apply Returns.prepend loop
+  have newTop := (kept' 4 (by decide)).trans top
+  have newBp := (kept' 5 (by decide)).trans bp
+  have image := preserve loop frame.image frame.exec
+  have current := preserve loop code ex
+  obtain ⟨_, ⟨pc, rs'', flags'', mem, seg⟩, run, dest, _, saved, tls, cur, last, one, vec, eq⟩ :=
+    succeed (f := flags') (fs := fs) current image frame.exec frame.access newTop newBp
+      (err := err) (by simp (disch := decide) only [increment, DisjointRead.read_field, frame.slot])
+      (by simp (disch := decide) only [increment, DisjointRead.read_field, frame.one])
+      (by simp (disch := decide) only [increment, DisjointRead.read_field, frame.empty])
+      (by simp (disch := decide) only [increment, DisjointRead.read_field, frame.alt])
+      (by simp (disch := decide) only [increment, DisjointRead.read_field, frame.last])
+      frame.out ex
+  dsimp only at dest saved tls cur last one vec eq
+  subst pc mem seg
+  exact Returns.prepend run (retire (preserve run current ex) frame.access frame.stack
+    (retained frame) saved cur last one vec ex)
+
 /-- With at most 1000 main-stack items and no open conditionals, the
 final push reaches RET with success, preserving the caller and writing
 only the opcode count and the requested status. -/
@@ -109,28 +146,7 @@ theorem returns_last (frame : ExitFrame p m base sp fs ret err r)
   rw [ite_eq_right (by omega)] at dest
   subst pc mem seg
   apply Returns.prepend test
-  obtain ⟨_, ⟨pc, rs', flags', mem, seg⟩, loop, dest, same, tls, kept'⟩ :=
-    advance (fs := fs) (f := flags) code ((kept 5 (by decide)).trans bp)
-      frame.access frame.write (frame.exec.2 8080 (by decide +kernel)).1 ex
-  dsimp only at dest same tls kept'
-  rw [final, ite_eq_right (by omega), balanced, ite_eq_left rfl] at dest
-  subst pc mem seg
-  apply Returns.prepend loop
-  have newTop := (kept' 4 (by decide)).trans ((kept 4 (by decide)).trans top)
-  have newBp := (kept' 5 (by decide)).trans ((kept 5 (by decide)).trans bp)
-  have image := preserve loop frame.image frame.exec
-  have current := preserve loop code ex
-  obtain ⟨_, ⟨pc, rs'', flags'', mem, seg⟩, run, dest, _, saved, tls, cur, last, one, vec, eq⟩ :=
-    succeed (f := flags') (fs := fs) current image frame.exec frame.access newTop newBp
-      (err := err) (by simp (disch := decide) only [increment, DisjointRead.read_field, frame.slot])
-      (by simp (disch := decide) only [increment, DisjointRead.read_field, frame.one])
-      (by simp (disch := decide) only [increment, DisjointRead.read_field, frame.empty])
-      (by simp (disch := decide) only [increment, DisjointRead.read_field, frame.alt])
-      (by simp (disch := decide) only [increment, DisjointRead.read_field, frame.last])
-      frame.out ex
-  dsimp only at dest saved tls cur last one vec eq
-  subst pc mem seg
-  exact Returns.prepend run (retire (preserve run current ex) frame.access frame.stack
-    (retained frame) saved cur last one vec ex)
+  exact returns_balanced frame ((kept 4 (by decide)).trans top) ((kept 5 (by decide)).trans bp)
+    final balanced
 
 end BtcLean.Impl.ISA.X86.Eval

@@ -767,6 +767,25 @@ the caller, leaves the source empty and preserves other live reads
 outside its 112-byte frame and the main stack header. Replay with
 `lake build BtcLean.Impl.ISA.X86.StackCopy`.
 
+[X86.Eval.Copy.callCopy](../../BtcLean/Impl/ISA/X86/EvalCopyCall.lean)
+checks the MINIMALDATA test and linked call after the first read.
+The copy helper takes the reader's three null pointers as its source.
+[X86.Eval.Copy.insert](../../BtcLean/Impl/ISA/X86/EvalCopy.lean)
+checks the return to offset 2111 with a single empty element. The
+helper and its return address occupy 120 bytes of the 136 bytes
+reserved below EvalScript. Replay with
+`lake build BtcLean.Impl.ISA.X86.EvalCopy`.
+
+[X86.Eval.Copy.returns_zero](../../BtcLean/Impl/ISA/X86/EvalCopyReturn.lean)
+checks EvalScript from entry through RET for an empty main stack
+and OP_0 with MINIMALDATA off. The copy branch counts one item and
+rejoins the combined limit check at offset 684. Both paths use
+[returns_balanced](../../BtcLean/Impl/ISA/X86/EvalSuccess.lean)
+from offset 723. The caller sees success with one empty item, as
+in `Script.eval`. The only external request allocates 24 bytes.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalCopyReturn` and
+`lake env lean Verification/ISA/PathAudit.lean`.
+
 [X86.Verify.retire](../../BtcLean/Impl/ISA/X86/VerifyReturn.lean)
 checks the final canary and RET at the common epilogue starting
 at offset 836. It returns the low 32 bits of R12, restores the

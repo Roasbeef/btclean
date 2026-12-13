@@ -87,6 +87,9 @@ import BtcLean.Impl.ISA.X86.VerifyPositiveSpend
 import BtcLean.Impl.ISA.X86.StackCopyEntry
 import BtcLean.Impl.ISA.X86.StackCopyData
 import BtcLean.Impl.ISA.X86.StackCopy
+import BtcLean.Impl.ISA.X86.EvalCopyCall
+import BtcLean.Impl.ISA.X86.EvalCopy
+import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
@@ -415,6 +418,11 @@ run_cmd do
     ``ISA.X86.StackCopy.start, ``ISA.X86.StackCopy.request,
     ``ISA.X86.StackCopy.insert,
     ``ISA.X86.StackCopy.cleanup, ``ISA.X86.StackCopy.returns_first,
+    ``ISA.X86.Eval.Copy.callCopy, ``ISA.X86.Eval.Copy.copied,
+    ``ISA.X86.Eval.Copy.copyLimit, ``ISA.X86.Eval.returns_balanced,
+    ``ISA.X86.Eval.Copy.insert,
+    ``ISA.X86.Eval.Copy.dispatch, ``ISA.X86.Eval.Copy.finish,
+    ``ISA.X86.Eval.Copy.returns_zero,
     ``ISA.X86.Verify.retire,
     ``ISA.X86.Verify.both, ``ISA.X86.Verify.test, ``ISA.X86.Verify.setError,
     ``ISA.X86.Verify.reject, ``ISA.X86.Verify.cleanup, ``ISA.X86.Verify.finish,
@@ -645,6 +653,16 @@ run_cmd do
           ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.headers,
           ``ISA.RV64.StackMove.cleanup, ``ISA.RV64.returnsC_block] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Eval.Copy.returns_zero then
+      for part in [``ISA.X86.Eval.firstToken, ``ISA.X86.Eval.afterRead,
+          ``ISA.X86.Eval.Copy.insert, ``ISA.X86.Eval.Copy.copied, ``ISA.X86.Eval.Copy.copyLimit,
+          ``ISA.X86.Eval.returns_balanced, ``ISA.X86.Eval.Copy.clearStack,
+          ``ISA.X86.Eval.Numeric.effects, ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Eval.Copy.insert then
+      for part in [``ISA.X86.Eval.Copy.callCopy, ``ISA.X86.StackCopy.returns_first,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.StackCopy.returns_first then
       for part in [``ISA.X86.StackCopy.start, ``ISA.X86.StackCopy.request,
           ``ISA.X86.StackCopy.insert, ``ISA.X86.StackCopy.cleanup,
@@ -759,6 +777,8 @@ run_cmd do
           ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Eval.returns_last then
+      unless used.contains ``ISA.X86.Eval.returns_balanced do
+        throwError "{n} does not include the shared last iteration"
       for part in [``ISA.X86.Eval.limit, ``ISA.RV64.Eval.count, ``ISA.X86.Eval.advance,
           ``ISA.X86.Eval.succeed, ``ISA.X86.Eval.retire, ``ISA.X86.returns_block,
           ``ISA.X86.checked_of_decodeAt] do
