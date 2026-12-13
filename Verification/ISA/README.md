@@ -270,7 +270,7 @@ and check the new slice bounds. The entry proofs cover every complete
 payload of 1 through 75 bytes given a disabled barrier and the stated
 frame conditions. The slice length fits a nonnegative int32, and the
 capacity fits a nonnegative signed 64-bit Go int. The proofs also locate
-the error branch on truncation. Its return through the runtime remains open.
+the error branch on truncation. Its return uses the contracts below.
 
 Run `lake build BtcLean.Impl.ISA.RV64.Field BtcLean.Impl.ISA.X86.Field`
 to replay the PUSHDATA bounds checks. Both targets first test that the
@@ -320,9 +320,45 @@ second word of the 32-byte read-only `txscript.Error,error` interface
 table at `0x5d6480` on RV64 and `0xafd6e0` on x86-64. Starting at the
 return site of `convT`, `returns_error` checks the receiver stores at
 offsets 72 and 80 and a false return with the write barrier disabled.
-Each proof accepts arbitrary result words from the preceding helper.
-An entry-to-return proof still needs the string reads, allocation,
-runtime return and memory guarantees, and the enabled-barrier path.
+Each of these individual proofs accepts arbitrary result words from
+the preceding helper.
+
+#### Go error contracts
+
+Run `lake build BtcLean.Impl.ISA.RV64.Failure BtcLean.Impl.ISA.X86.Failure`
+and `lake env lean Verification/ISA/PathAudit.lean`. On both targets
+`returns_of_failed_read` starts at Next entry for a live cursor whose
+`Token.read` fails. Under the hypotheses below the machine executes a
+finite trace, restores the caller's state and retires a RET with false.
+The error contains code 27 and a pointer to the concatenation of the
+four input byte strings. The cursor, opcode pointer and previous payload
+slice header remain unchanged. The opcode ordinal advances by one.
+Preserving the bytes behind the slice requires `Span protect` and
+`Footprint.Away` for that region, as shown in
+[`Footprint.Preserves.byte`](../../BtcLean/Impl/ISA/Footprint.lean).
+
+The [RV64](../../BtcLean/Impl/ISA/RV64/ErrorRuntime.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/ErrorRuntime.lean) definitions of
+`ErrorCall` admit external transitions only at the two entry addresses
+with the pinned symbol bytes mapped. The theorem quantifies over an
+arbitrary response function satisfying `ErrorRuntime` at reachable calls
+from this frame. [WithCalls](../../BtcLean/Impl/ISA/WithCalls.lean)
+requires an ordinary fetched return as the final step.
+
+| Assumption | What the caller proves | What the runtime supplies |
+| --- | --- | --- |
+| `concatstring4` at RV64 `0x67e68` or x86-64 `0x46dbc0` | Nil buffer, four nonempty readable strings, 59–79 bytes total, correct link | A non-nil readable string containing exactly those bytes in order, outside protected storage |
+| `convT` at RV64 `0x26b98` or x86-64 `0x41de00` | The type argument matches the pinned itab. The 24 readable stack bytes hold the code and string header. | An aligned non-nil copy disjoint from the description and protected storage, preserving the description |
+| Both calls | Mapped callee, call-site return address, live goroutine and stack | A finite return to the link, unchanged protected bytes, stable stack and goroutine, plus RBP, FS and XMM15 on x86-64 |
+
+`ErrorLayout` states the mappings, readable ranges and protected bytes.
+The initial stack must pass the guard and the barrier flag must stay
+zero. The contract assumes successful allocation, a stable stack address
+and the runtime's interpretation of the type descriptor. The proof checks
+the type pointer against the pinned table. It does not execute the
+allocator, prove live descriptor initialization or audit all machine
+permissions. The enabled write barrier has separate call sites. Neither
+of these two contracts supplies a Script result.
 
 For a separate source comparison, build the existing 535-case scanner
 driver against the pinned fork's local txscript replacement. Use the

@@ -79,6 +79,10 @@ The [block proofs](ISA/README.md) check finality on both btcd architectures.
 They also check finality and both one-byte tokenizer returns in the original
 RV64 release. Both fork builds have proofs for stopped tokenizers,
 one-byte tokens and all complete data pushes with the write barrier disabled.
+Under the [two Go helper contracts](../../Verification/ISA/README.md#go-error-contracts)
+and the same barrier condition, malformed pushes return false with a
+non-nil error and preserve the cursor, opcode pointer and payload slice
+header. Backing bytes stay intact when protected outside the caller's writes.
 On both fork builds the linked OP_SUCCESS scanner agrees
 with the Lean scan given a represented initial tokenizer and the return
 contract for Next. The [four pinned binaries](../../Verification/ISA/README.md)

@@ -203,6 +203,15 @@ import BtcLean.Impl.ISA.X86.Malformed
 import BtcLean.Impl.ISA.X86.Concat
 import BtcLean.Impl.ISA.X86.Box
 import BtcLean.Impl.ISA.X86.Publish
+import BtcLean.Impl.ISA.WithCalls
+import BtcLean.Impl.ISA.RuntimeData
+import BtcLean.Impl.ISA.PackedError
+import BtcLean.Impl.ISA.Footprint
+import BtcLean.Impl.ISA.Rejected
+import BtcLean.Impl.ISA.RV64.ErrorRuntime
+import BtcLean.Impl.ISA.X86.ErrorRuntime
+import BtcLean.Impl.ISA.RV64.Failure
+import BtcLean.Impl.ISA.X86.Failure
 import BtcLean.Impl.Btcd.RiscV.CodeSeparator
 import BtcLean.Impl.Btcd.RiscV.TokenizerBarrier
 import BtcLean.Impl.Btcd.RiscV.BarrierFlush

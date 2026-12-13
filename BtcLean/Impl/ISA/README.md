@@ -181,11 +181,31 @@ Checked claims:
   `returns_error` from each `runtime.convT` return site with the barrier
   disabled. The machine installs the table and object pointers, restores
   the caller's frame and returns false. The table pointer is nonzero.
+* [WithCalls](WithCalls.lean) composes native steps and an explicit
+  external relation. `Through.expand` replaces each external edge with
+  its implementation trace if supplied. `run_closed` on each target
+  recovers the original return predicate when there are no external edges.
+* [RuntimeData](RuntimeData.lean), [PackedError](PackedError.lean) and
+  [Footprint](Footprint.lean) track the protected bytes through the two
+  calls. [Rejected](Rejected.lean) shows that publishing the interface
+  preserves the error and its description. The next call sees the error.
+* [RV64](RV64/ErrorRuntime.lean) and [x86-64](X86/ErrorRuntime.lean)
+  define the [helper contracts](../../../Verification/ISA/README.md#go-error-contracts).
+  Each `box_of_concat` composes the two calls and the instructions between
+  them. The runtime supplies the string and its boxed error copy.
+* [RV64](RV64/Failure.lean) and [x86-64](X86/Failure.lean) prove
+  `returns_of_failed_read` at Next entry. For any failed read at a live
+  cursor with sufficient stack, stable disabled barrier and the two
+  helper contracts, Next increments the ordinal, preserves the cursor,
+  opcode pointer and payload slice header, sets the error and returns
+  false. `Footprint.Preserves.byte` preserves the underlying script bytes
+  when `Span protect` covers them and `Footprint.Away` separates them from
+  the spill, locals and receiver.
 
 Why it matters: The same prefix serves all 256 opcodes. The machine checks
-distinguish a truncated length field from a short payload. The remaining
-work includes enabled barriers and contracts connecting the three stretches
-of linked code across both runtime calls.
+distinguish a truncated length field from a short payload. The runtime can
+affect allocation and the error bytes. The linked caller decides failure.
+Enabled barriers and the full scanner invariant remain open.
 
 ## ScriptHasOpSuccess on both fork builds
 

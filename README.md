@@ -167,8 +167,8 @@ flowchart BT
 | 1. Independent Lean rule | Complete as a specification, for every one of Core's 21 script verification flags, consensus and policy. Agrees with Bitcoin Core v28.0 data: all 1,207 rows of `script_tests.json` (verdict and error name), all of `tx_valid.json` with Core's maximal-flags check, every script-decided row of `tx_invalid.json` with its minimal-flags check, and all of `script_assets_test.json`. With the policy flags off it is the consensus rule, and every flag only adds failures; both are proved. |
 | 2. Go source of the btcd fork | The top-level statement is proved under stated assumptions. For legacy, P2SH, native and nested P2WPKH and P2WSH, Taproot key and script path, and witness versions without rules: `NewEngine` returns an error and the rule fails the spend, or `Execute` returns `nil` exactly when the rule accepts it. |
 | 3. RISC-V binary framework | [Lean checks linked instruction blocks](Verification/ISA/README.md) against the local machine model. Access safety and agreement with Sail remain partial. |
-| 4. btcd RISC-V binary | Finality and Script leaves are checked on the unchanged v0.26.0 ELF. On the fork, finality and successful token reads are checked under [stated entry conditions](BtcLean/Impl/ISA/README.md#next-on-both-fork-builds). Malformed reads still need runtime contracts. |
-| 5, 6. Core binary, other ISAs | The x86-64 fork also has finality and successful token reads. Both scanner proofs depend on the full tokenizer contract. The Core binaries are pinned. Their Script and finality returns remain open. |
+| 4. btcd RISC-V binary | Finality and Script leaves are checked on the unchanged v0.26.0 ELF. On the fork, finality and successful and malformed token reads are checked under [stated entry conditions](BtcLean/Impl/ISA/README.md#next-on-both-fork-builds). Malformed reads use two Go helper contracts. |
+| 5, 6. Core binary, other ISAs | The x86-64 fork has the same finality and tokenizer results. Both scanner proofs depend on the full tokenizer contract. The Core binaries are pinned. Their Script and finality returns remain open. |
 
 The rung 2 theorems are `newEngine_execute_any` and
 `newEngine_execute_any_scriptCheck` in
@@ -295,9 +295,10 @@ statement of what stands.
   testnet4's timewarp check and signet's block signature.
 - [`Impl/`](BtcLean/Impl/README.md): Bitcoin Core’s merkle-root algorithm
   and btcd’s Linux RV64 and x86-64 instructions for transaction finality,
-  plus one-byte Script tokens and complete data pushes on both architectures
-  and an RV64 code separator,
-  agree with their Lean rules on their stated domains.
+  Script token reads and an RV64 code separator agree with their Lean
+  rules on their stated domains. On both fork builds, a malformed push
+  returns false given the [two runtime contracts](Verification/ISA/README.md#go-error-contracts)
+  and a disabled write barrier.
   Both btcd OP_SUCCESS scanner proofs still depend on the tokenizer contract.
   The Go source of a btcd fork is checked separately (see
   [What this fork is](#what-this-fork-is)), in
