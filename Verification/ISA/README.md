@@ -147,6 +147,23 @@ call the destination is 217 bytes above the new stack pointer. The
 proof checks all accesses through the jump to the stub and preserves
 reads outside the reserved frames and optional error field.
 
+The RV64 [memset contract](../../BtcLean/Impl/ISA/RV64/MemsetRuntime.lean)
+applies at the resolved address. It requires a halfword-aligned entry
+and link, a 16-byte aligned stack, a zero fill byte and 32 writable
+bytes disjoint from the 1,744 bytes reserved below the stack pointer.
+The response must return to the link with the original destination
+in a0, the ABI registers preserved and all 32 bytes zero. It can
+change caller-saved registers and use that scratch frame. There is
+no assumption on the result of any Script operation.
+
+[Verify.prepareSig and Verify.preparePk](../../BtcLean/Impl/ISA/RV64/VerifyPairs.lean)
+each record two runtime responses in order. The first pair fills
+offsets 217 and 258 relative to the verifier stack pointer. The
+second fills offsets 345 and 386. Each proof checks the PLT transfers,
+the stores between calls and all seven arguments at the respective
+EvalScript entry. The two segments still need to be joined through
+the first evaluation and the conditional P2SH stack copy.
+
 The RV64 [guard proof](../../BtcLean/Impl/ISA/RV64/Guard.lean) checks
 the initialized path through the actual acquire helper. Sail also
 checks the five instruction decodes on its two blocks. The full

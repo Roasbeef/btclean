@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.RV64.Guard
 import BtcLean.Impl.ISA.RV64.EvalEmpty
 import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.VerifyStart
+import BtcLean.Impl.ISA.RV64.VerifyPairs
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.RV64.CoreFinality
@@ -219,6 +220,9 @@ run_cmd do
   let checkedRet := [``ISA.RV64.Guard.returns_initialized, ``ISA.RV64.Eval.cleanup]
   let interpreter := [``ISA.RV64.Verify.start, ``ISA.RV64.Verify.initialized,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
+    ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
+    ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
+    ``ISA.RV64.Verify.prepareSig, ``ISA.RV64.Verify.preparePk,
     ``ISA.RV64.Memset.arrives, ``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized,
     ``ISA.RV64.Eval.cursors, ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.returns_empty]
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ constructors ++ checkedRet ++ interpreter do
@@ -238,6 +242,13 @@ run_cmd do
       else ``ISA.X86.arrives_block
     unless used.contains rule do
       throwError "{n} does not use the checked block rule"
+    if n == ``ISA.RV64.Verify.prepareSig || n == ``ISA.RV64.Verify.preparePk then
+      let setup := if n == ``ISA.RV64.Verify.prepareSig then
+          [``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.firstEval]
+        else [``ISA.RV64.Verify.fourthFill, ``ISA.RV64.Verify.secondEval]
+      for part in setup ++ [``ISA.RV64.Verify.invoke, ``ISA.RV64.Memset.arrives,
+          ``ISA.RV64.Verify.preservedFill, ``ISA.RV64.Memset.Via.append] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.enter then
       for part in [``ISA.RV64.Verify.start, ``ISA.RV64.Guard.returns_initialized,
           ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.resumeSpill,

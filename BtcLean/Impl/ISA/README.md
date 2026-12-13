@@ -225,6 +225,11 @@ Checked claims:
   initialized and SIGPUSHONLY is off. The six pointer fields of the
   two work vectors are zero. The caller's registers and canary are
   saved above them.
+* [Verify.prepareSig and Verify.preparePk](RV64/VerifyPairs.lean)
+  each follow two calls to the resolved memset and the intervening
+  stores. Each segment reaches the linked EvalScript with its own
+  script, execution data and link. Both preserve the empty work
+  stacks and caller saves under the [fill contract](RV64/MemsetRuntime.lean).
 * [verify_prefix](X86/SpendDecode.lean) checks 184 instructions through
   the first x86-64 VerifyScript return. Both evaluation calls target
   the pinned EvalScript. Jumps inside this prefix land at instruction
