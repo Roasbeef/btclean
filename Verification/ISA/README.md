@@ -426,8 +426,8 @@ branch to offset 646. The proof checks the actual header and byte reads.
 [Verify.runPositive](../../BtcLean/Impl/ISA/RV64/VerifyPositive.lean)
 starts at the second interpreter entry and reaches offset 646 for
 OP_1 through OP_16. The fresh header and payload supply all the
-required reads. Connecting this result to the verifier entry,
-witness and P2SH branches and final cleanup remains open. Replay with
+required reads. Connecting the memory and flag requirements of
+the remaining branches back to verifier entry remains open. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyPositive`.
 
 [Verify.shortP2SH and Verify.shortWitness](../../BtcLean/Impl/ISA/RV64/VerifyShapes.lean)
@@ -500,6 +500,18 @@ frame and vector header. The returned code then agrees with the
 decision and all other live bytes retain their earlier contents.
 This theorem starts after the final branch. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyDecision`.
+
+[Verify.finishShort](../../BtcLean/Impl/ISA/RV64/VerifyShort.lean)
+checks the full suffix from the true stack branch at offset 646 to
+the caller. [Verify.routeShort](../../BtcLean/Impl/ISA/RV64/VerifyRoute.lean)
+preserves the two stack headers, saved registers and saved guard
+copy while initializing the temporary program and following the
+three flag combinations. `finishShort` also requires that the guard
+itself lie outside those writes. The result is false exactly when witness enforcement
+is enabled and the witness is nonempty. The theorem assumes a short
+script, one main stack element, an empty copy and the explicit
+release contracts. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyShort`.
 
 ### Agreement on the empty pair
 
