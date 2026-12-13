@@ -360,6 +360,15 @@ receives the record and empty payload with a return address of
 executeOpcode+624. Replay with
 `lake build BtcLean.Impl.ISA.X86.ExecuteDispatch`.
 
+[firstHandler](../../BtcLean/Impl/ISA/X86/ExecuteHandler.lean)
+connects the same execution path to the [dispatcher jump](../../BtcLean/Impl/ISA/X86/ExecuteJump.lean).
+The original live set protects the records and the distinct table
+of absolute addresses. The five dispatcher spills preserve both
+tables and the caller's links. The checked jump selects the address
+indexed by the original first byte, leaving that byte in RDX.
+OP_0 reaches offset 61 and OP_1 through OP_16 reach offset 463.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteHandler`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

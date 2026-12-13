@@ -548,6 +548,10 @@ Checked claims:
   conditional stack and Taproot context on x86-64.
   [firstDispatch](X86/ExecuteDispatch.lean) follows the initial
   one-byte token through those checks to dispatchOpcode.
+* [ExecuteJump](X86/ExecuteJump.lean) checks the dispatcher spills and
+  indexed jump. [firstHandler](X86/ExecuteHandler.lean) follows the
+  initial token from Execute entry to the address selected by its byte
+  in the pinned 256-entry table.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
