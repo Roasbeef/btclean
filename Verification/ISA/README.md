@@ -34,6 +34,7 @@ go -C Verification/ISA run . "$cache"
 lake build Tests.AxiomAudit
 lake env lean Verification/ISA/PathAudit.lean
 lake env lean --run Verification/ISA/SpendCheck.lean "$cache"
+lake env lean --run Verification/ISA/EngineCheck.lean "$cache"
 lake env lean --run Verification/ISA/CoreSpendCheck.lean
 lake env lean Verification/ISA/CoreCheck.lean
 lake env lean Verification/ISA/BarrierCheck.lean
@@ -76,7 +77,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 99
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 125
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -84,11 +85,18 @@ compares files and never rewrites them.
 
 [SpendImages](../../BtcLean/Impl/ISA/SpendImages.lean) includes both
 btcd constructors, the exported Execute methods and the internal
-execution loops. It also includes the two stack-growth functions and
-the RV64 linker trampoline to the no-context stub. For Core it includes
-both VerifyScript bodies and the separate x86-64 cold section. Each
-array comes from executable bytes at the symbol's linked address.
+execution loops. It includes the parsing, dispatch and stack helpers,
+the two stack-growth functions and the RV64 linker trampolines. For
+Core it includes both VerifyScript bodies and the separate x86-64
+cold section. Function arrays come from executable segments.
 The first checked constructor return is described below.
+
+The Go allocation type pointers refer to unnamed read-only data.
+The binder checks the first 24 bytes of each descriptor in both
+executables, including size, pointer prefix, alignment and kind.
+The engine occupies 440 bytes, the script pair 48 bytes, each stack
+element 24 bytes and each serialized number byte one byte. Allocation
+and the runtime's interpretation of these types remain contracts.
 
 The checker trusts the Go ELF parser and hashing code. It checks the debug
 file's own hash and Core's debug link and CRC. Only the executable supplies
@@ -123,6 +131,35 @@ nonempty scripts are covered by this theorem.
 slice on each binary. It checks the exact message bytes at the returned
 pointer using a synthetic copy response. Its nine nonempty controls per
 target stop at the next constructor test. They make no verdict claim.
+
+### RV64 btcd on one-byte locking scripts
+
+[RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)
+checks the input bounds, signature script header and argument spills
+for any represented length. The empty and nonempty paths share that
+proof. With either length nonzero, `requestEngine` reaches the linked
+runtime address through the linker trampoline with a return link at
+offset 226. `Request.size` identifies the 440-byte request from the
+loaded type descriptor. The proof stops at the allocator entry.
+Replay with `lake build BtcLean.Impl.ISA.RV64.NewEngine`.
+
+[EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
+entry points on OP_0 through OP_16. It selects each of three inputs,
+with P2SH off and on, for 102 cases. The selected scriptSig is empty.
+The other two are one byte long. The opcode pointer is initialized
+and the write barrier is disabled. This is a finite replay. The
+general constructor and Execute proofs remain open.
+
+The replay supplies successful responses only at `runtime.newobject`,
+`runtime.makeslice` and `runtime.convT`. It checks the types, lengths
+and capacities of the four constructor allocations. Every execution
+boxes error 28 from dropping zero elements from the alternate stack.
+Step ignores that error. Positive constants also allocate a nine-byte
+buffer and return success. OP_0 instead boxes the final error 10.
+The replay checks both error messages. At both returns it checks
+the stack pointer, the caller's saved word and the goroutine pointer.
+Run
+`lake env lean --run Verification/ISA/EngineCheck.lean "$cache"`.
 
 ### Core on two empty scripts
 

@@ -317,6 +317,7 @@ run_cmd do
     ``ISA.RV64.StackCopy.cleanup,
     ``ISA.RV64.Verify.cleanup, ``ISA.RV64.Number.cleanup, ``ISA.RV64.StackMove.cleanup]
   let interpreter := [``ISA.RV64.Verify.start, ``ISA.RV64.Verify.initialized,
+    ``ISA.RV64.NewEngine.selectInput, ``ISA.RV64.NewEngine.requestEngine,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
@@ -833,9 +834,12 @@ run_cmd do
           ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.cleanup,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.requestEngine then
+      for part in [``ISA.RV64.NewEngine.selectInput, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if constructors.contains n then
       let machine := if n == ``ISA.RV64.NewEngine.returns_empty then
-          [``ISA.RV64.NewEngine.enter, ``ISA.RV64.NewEngine.leave,
+          [``ISA.RV64.NewEngine.selectInput, ``ISA.RV64.NewEngine.enter, ``ISA.RV64.NewEngine.leave,
            ``ISA.RV64.returns_block, ``ISA.RV64.checked_of_decodeAt]
         else
           [``ISA.X86.NewEngine.enter, ``ISA.X86.NewEngine.leave,

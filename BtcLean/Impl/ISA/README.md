@@ -163,7 +163,9 @@ The caller supplies the loaded bytes and memory permissions at entry.
 ## Spend entry points
 
 [SpendImages](SpendImages.lean) contains the pinned entry bytes for
-both btcd and Core. The [empty-script rule](Spend/Empty.lean) gives
+both btcd and Core, plus the first 24 bytes of the Go allocation
+descriptors for the engine, script pair, stack items and bytes.
+The [empty-script rule](Spend/Empty.lean) gives
 the specification result for the first btcd constructor rejection.
 
 Checked claims:
@@ -175,6 +177,11 @@ Checked claims:
 * [Entry](Spend/Entry.lean) relates the argument index to the input
   slice and the selected script header. The signed checks succeed
   for every valid represented index. The spills preserve those reads.
+* [RV64.NewEngine.selectInput](RV64/NewEngine.lean) proves that the
+  constructor saves the caller arguments and selected script header
+  for an arbitrary represented length. If either length is nonzero,
+  `requestEngine` follows the call and trampoline to the allocator.
+  `Request.size` reads 440 from the mapped type descriptor.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

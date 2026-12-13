@@ -207,6 +207,28 @@ func TestEvalConstant(t *testing.T) {
 	}
 }
 
+func TestAllocationTypes(t *testing.T) {
+	for _, typ := range allocationTypes {
+		body := make([]byte, 24)
+		binary.LittleEndian.PutUint64(body, typ.size)
+		binary.LittleEndian.PutUint64(body[8:], typ.ptrs)
+		body[21], body[23] = typ.align, typ.kind
+		if err := checkAllocationType(typ.name, body); err != nil {
+			t.Fatal(err)
+		}
+		if err := checkAllocationType(typ.name, body[:23]); err == nil {
+			t.Fatalf("%s: accepted a truncated descriptor", typ.name)
+		}
+		for _, off := range []int{0, 8, 21, 23} {
+			body[off] ^= 1
+			if err := checkAllocationType(typ.name, body); err == nil {
+				t.Fatalf("%s: accepted a change at offset %d", typ.name, off)
+			}
+			body[off] ^= 1
+		}
+	}
+}
+
 func TestDebugLink(t *testing.T) {
 	link := make([]byte, 20)
 	copy(link, "bitcoind.dbg")

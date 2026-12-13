@@ -663,6 +663,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.xSlot
 #assert_axioms BtcLean.Impl.ISA.Spend.Copies.fields
 #assert_axioms BtcLean.Impl.ISA.Spend.preserved
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.selectInput
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.requestEngine
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.Request.size
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.enter
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.enter
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.leave

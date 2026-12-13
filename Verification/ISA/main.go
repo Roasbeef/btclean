@@ -43,6 +43,10 @@ var btcdSymbols = []string{
 	script + "NewEngine", script + "(*Engine).Execute", script + "(*Engine).execute",
 	script + "(*Engine).Step", script + "(*Engine).executeOpcode",
 	script + "(*Engine).dispatchOpcode", script + "(*Engine).verifyWitnessProgram",
+	script + "checkScriptParses", script + "(*Engine).CheckErrorCondition",
+	script + "(*stack).PushInt", script + "(*stack).PopBool",
+	script + "(*stack).DropN", script + "(*stack).nipN",
+	"runtime.newobject", "runtime.makeslice",
 	script + "opcodeArray", script + "successOpcodes", script + "opcodeArrayRef",
 	"runtime.writeBarrier", "runtime.gcWriteBarrier2", "runtime.gcWriteBarrier3",
 	"gcWriteBarrier", "runtime.wbBufFlush.abi0",
@@ -55,6 +59,7 @@ var runtimeTrampolines = []string{
 	"runtime.gcWriteBarrier2-tramp1", "runtime.gcWriteBarrier3-tramp1",
 	"runtime.concatstring4-tramp1", "runtime.convT-tramp1",
 	"runtime.morestack_noctxt-tramp1",
+	"runtime.newobject-tramp1", "runtime.makeslice-tramp1",
 }
 
 const verifyStem = "12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t"
@@ -95,6 +100,46 @@ var evalConstants = []elf.Symbol{
 // On x86-64 the stack helpers embed the size constants as immediates.
 // The first dispatch table still contains 108 signed relative offsets.
 var amd64Dispatch = elf.Symbol{Name: "EvalDispatch", Value: 0xc87d58, Size: 108 * 4}
+
+// The Go allocator takes a type pointer. The first 24 bytes of each
+// descriptor include the size, pointer prefix, alignment and kind.
+// These local labels identify addresses without individual ELF symbols.
+var allocationTypes = []struct {
+	name        string
+	rv64, amd64 uint64
+	size, ptrs  uint64
+	align, kind byte
+}{
+	{"EngineType", 0x5728c0, 0xa99fa0, 440, 440, 8, 25},
+	{"ScriptPairType", 0x4b1f00, 0x9d9380, 48, 32, 8, 17},
+	{"ByteSliceType", 0x498640, 0x9bf900, 24, 8, 8, 23},
+	{"ByteType", 0x4a1a40, 0x9c8d00, 1, 0, 1, 8},
+}
+
+func allocationType(name string) bool {
+	for _, typ := range allocationTypes {
+		if name == typ.name {
+			return true
+		}
+	}
+	return false
+}
+
+func checkAllocationType(name string, body []byte) error {
+	for _, typ := range allocationTypes {
+		if name != typ.name {
+			continue
+		}
+		if len(body) != 24 || binary.LittleEndian.Uint64(body) != typ.size ||
+			binary.LittleEndian.Uint64(body[8:]) != typ.ptrs ||
+			body[21] != typ.align || body[23]&31 != typ.kind {
+
+			return fmt.Errorf("%s: unexpected Go allocation descriptor", name)
+		}
+		return nil
+	}
+	return fmt.Errorf("unknown Go allocation type %q", name)
+}
 
 func evalConstant(name string) bool {
 	for _, sym := range evalConstants {
@@ -201,14 +246,15 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 		}
 		kind, flags = elf.STT_OBJECT, elf.PF_R
 	}
-	if evalConstant(s.Name) {
+	constant := evalConstant(s.Name) || allocationType(s.Name)
+	if constant {
 		kind, flags = elf.STT_OBJECT, elf.PF_R
 	}
 	if elf.ST_TYPE(s.Info) != kind || int(s.Section) >= len(f.Sections) {
 		return nil, fmt.Errorf("%s: wrong type or section", s.Name)
 	}
 	sec := f.Sections[s.Section]
-	if evalConstant(s.Name) && (sec.Name != ".rodata" || sec.Type != elf.SHT_PROGBITS ||
+	if constant && (sec.Name != ".rodata" || sec.Type != elf.SHT_PROGBITS ||
 		sec.Flags != elf.SHF_ALLOC) {
 		return nil, fmt.Errorf("%s: expected read-only data", s.Name)
 	}
@@ -317,6 +363,28 @@ func (t target) symbolImage(dst, spend, interpreter *bytes.Buffer, s elf.Symbol,
 		dst, suffix = spend, "Execute"
 	case script + "(*Engine).execute":
 		dst, suffix = spend, "ExecuteLoop"
+	case script + "(*Engine).Step":
+		dst, suffix = spend, "EngineStep"
+	case script + "(*Engine).executeOpcode":
+		dst, suffix = spend, "ExecuteOpcode"
+	case script + "(*Engine).dispatchOpcode":
+		dst, suffix = spend, "DispatchOpcode"
+	case script + "(*Engine).CheckErrorCondition":
+		dst, suffix = spend, "CheckErrorCondition"
+	case script + "checkScriptParses":
+		dst, suffix = spend, "CheckScriptParses"
+	case script + "(*stack).PushInt":
+		dst, suffix = spend, "PushInt"
+	case script + "(*stack).PopBool":
+		dst, suffix = spend, "PopBool"
+	case script + "(*stack).DropN":
+		dst, suffix = spend, "DropN"
+	case script + "(*stack).nipN":
+		dst, suffix = spend, "NipN"
+	case "runtime.newobject":
+		dst, suffix = spend, "NewObject"
+	case "runtime.makeslice":
+		dst, suffix = spend, "MakeSlice"
 	case "runtime.morestack_noctxt.abi0", "runtime.morestack_noctxt":
 		dst, suffix = spend, "MoreStackNoCtxt"
 	case "runtime.morestack.abi0":
@@ -363,10 +431,14 @@ func (t target) symbolImage(dst, spend, interpreter *bytes.Buffer, s elf.Symbol,
 	case sizedDelete:
 		suffix = "SizedDelete"
 	default:
-		if !evalConstant(symbol) {
+		switch {
+		case allocationType(symbol):
+			dst, suffix = spend, symbol
+		case evalConstant(symbol):
+			dst, suffix = interpreter, symbol
+		default:
 			return
 		}
-		dst, suffix = interpreter, symbol
 	}
 	if trampoline {
 		suffix += "Trampoline"
@@ -471,8 +543,9 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		names = append(names, runtimeTrampolines...)
 	}
 	table := must(symbols.Symbols())
+	var constants []elf.Symbol
 	if t.debugDigest != "" {
-		constants := evalConstants
+		constants = evalConstants
 		if t.machine == elf.EM_RISCV {
 			stub := memsetStub(f, spend)
 			names = append(names, stub.Name)
@@ -482,21 +555,29 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		}
 		names = append(names, scriptNum, stackMove, stackCopy)
 		names = append(names, isWitnessProgram, isPayToScriptHash)
-		var rodata elf.SectionIndex
-		for i, section := range f.Sections {
-			if section.Name == ".rodata" {
-				rodata = elf.SectionIndex(i)
-				break
+	} else {
+		for _, typ := range allocationTypes {
+			addr := typ.rv64
+			if t.machine == elf.EM_X86_64 {
+				addr = typ.amd64
 			}
+			constants = append(constants, elf.Symbol{Name: typ.name, Value: addr, Size: 24})
 		}
-		if rodata == elf.SHN_UNDEF {
-			log.Fatalf("%s: missing .rodata section", path)
+	}
+	var rodata elf.SectionIndex
+	for i, section := range f.Sections {
+		if section.Name == ".rodata" {
+			rodata = elf.SectionIndex(i)
+			break
 		}
-		for _, sym := range constants {
-			sym.Section, sym.Info = rodata, byte(elf.STT_OBJECT)
-			names = append(names, sym.Name)
-			table = append(table, sym)
-		}
+	}
+	if rodata == elf.SHN_UNDEF {
+		log.Fatalf("%s: missing .rodata section", path)
+	}
+	for _, sym := range constants {
+		sym.Section, sym.Info = rodata, byte(elf.STT_OBJECT)
+		names = append(names, sym.Name)
+		table = append(table, sym)
 	}
 	for i, name := range names {
 		var found []elf.Symbol
@@ -510,6 +591,11 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		}
 		s := found[0]
 		body := must(extract(f, raw, s))
+		if allocationType(name) {
+			if err := checkAllocationType(name, body); err != nil {
+				log.Fatalf("%s: %v", path, err)
+			}
+		}
 		hash := "BSS"
 		if body != nil {
 			hash = fmt.Sprintf("%x", sha256.Sum256(body))
@@ -559,8 +645,8 @@ namespace BtcLean.Impl.ISA.TokenizerImages
 	spend.WriteString(`/-!
   # Linked Script spend entry points
 
-  Verification/ISA extracts these functions from the pinned executable
-  segments. The two Bitcoin Core entry addresses require the loader bias.
+  Verification/ISA extracts linked functions and Go allocation type
+  descriptors. The two Bitcoin Core entry addresses require the loader bias.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages
