@@ -218,6 +218,19 @@ a nil error interface. Both saved links survive. The proof reaches
 the linked `Next` address before executing it. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ParseEntry`.
 
+[checked_stopped](../../BtcLean/Impl/ISA/RV64/NextAccess.lean) checks
+all fetches, loads, stores and the return from `Next` when the receiver
+has an error or a signed cursor at or beyond the signed length. Only the
+saved link needs write permission. Replay with
+`lake build BtcLean.Impl.ISA.RV64.NextAccess`.
+
+[returns_empty](../../BtcLean/Impl/ISA/RV64/ParseEmpty.lean) executes
+the version-zero parser on an empty slice with arbitrary pointer and
+capacity. It checks the nested tokenizer return and the parser's own
+RET with sufficient stack. The interface is nil and the caller's link
+at offset 224 is intact. There is no runtime transition on this path.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ParseEmpty`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.

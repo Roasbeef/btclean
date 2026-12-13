@@ -217,6 +217,13 @@ Checked claims:
   version-zero parser through the stack check, initialization and
   eleven-word copy. `receiver` proves that the actual argument to
   `Next` is fresh, and `links` preserves both saved return addresses.
+* [RV64.Next.checked_stopped](RV64/NextAccess.lean) checks return
+  on prior error or exhaustion. `checked_of_lookup` requires a writable
+  ordinal only on the live branch.
+* [RV64.Parse.returns_empty](RV64/ParseEmpty.lean) proves that the
+  linked version-zero parser returns a nil error on an empty script
+  after calling `Next`. The caller's saved link and disjoint reads
+  survive the nested call.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
