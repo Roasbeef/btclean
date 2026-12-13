@@ -34,6 +34,7 @@ import BtcLean.Impl.ISA.RV64.VerifyRelease
 import BtcLean.Impl.ISA.RV64.VerifyVerdict
 import BtcLean.Impl.ISA.RV64.VerifyWitness
 import BtcLean.Impl.ISA.RV64.VerifyDecision
+import BtcLean.Impl.ISA.RV64.VerifyTemplates
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
@@ -274,6 +275,8 @@ run_cmd do
     ``ISA.RV64.Verify.publish,
     ``ISA.RV64.Verify.inspectWitness, ``ISA.RV64.Verify.plain, ``ISA.RV64.Verify.afterP2SH,
     ``ISA.RV64.Verify.returnDecision,
+    ``ISA.RV64.Verify.clearProgram, ``ISA.RV64.Verify.selectP2SH, ``ISA.RV64.Verify.invokeWitness,
+    ``ISA.RV64.Verify.missedWitness, ``ISA.RV64.Verify.noWitness, ``ISA.RV64.Verify.invokeP2SH,
     ``ISA.RV64.Verify.positiveItem, ``ISA.RV64.Verify.testPositive, ``ISA.RV64.Verify.runPositive,
     ``ISA.RV64.Memset.arrives, ``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized,
     ``ISA.RV64.Eval.jumpNumber, ``ISA.RV64.Eval.callNumber, ``ISA.RV64.Eval.callMove,

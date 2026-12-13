@@ -440,6 +440,15 @@ before the size load, so the size field and guard pointer must avoid
 these spills. Both helpers check the guard and restore the caller.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyShapes`.
 
+[Verify.clearProgram](../../BtcLean/Impl/ISA/RV64/VerifyTemplates.lean)
+checks initialization of the temporary program and the witness flag
+branch at offset 646. With witness enabled, `invokeWitness` supplies
+the locking script, version and program addresses. A false return
+with P2SH enabled leads to offset 878. With only P2SH enabled the
+verifier clears the match word itself. Both paths use `invokeP2SH`
+and supply the same false match word at the second call. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyTemplates`.
+
 ### Deciding whether the witness is unexpected
 
 [Verify.afterP2SH](../../BtcLean/Impl/ISA/RV64/VerifyWitness.lean)

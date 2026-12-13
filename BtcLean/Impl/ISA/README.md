@@ -368,6 +368,10 @@ Checked claims:
   the common stack destructor with the corresponding verdict.
   [Verify.returnDecision](RV64/VerifyDecision.lean) carries both
   results through the sized deletes and the checked return.
+* [Verify.clearProgram](RV64/VerifyTemplates.lean) checks the flag
+  branch and local initialization. `invokeWitness` and `invokeP2SH`
+  pass the locking script to the linked helpers. Both routes into
+  the P2SH call preserve a zero witness match word.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.
