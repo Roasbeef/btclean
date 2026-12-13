@@ -44,4 +44,4 @@ lake build Tests.AxiomAudit
 LEAN_PATH="$model/.lake/build/lib/lean:$sail/.lake/build/lib/lean" \
     lake env lean Verification/ISA/SailCheck.lean
 echo "Sail $rev matched 835 RV64 decodes and all four linker trampoline executions."
-echo "Checked register and control effects for 495 of those instructions."
+echo "Checked effects for 495 register/control and 340 ordinary memory instructions."

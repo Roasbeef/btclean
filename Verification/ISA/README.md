@@ -205,9 +205,27 @@ registers. The proof compares the entire resulting state, including the
 destination register and the successor PC. It requires a halfword-aligned
 successor. A compressed instruction keeps its two-byte fallthrough when
 Sail expands it. The kernel counts 495 register or control instructions.
-The other 340 instructions access data memory. Their execution and Sail's
-fetch and fault handling remain open. The separate permission checks on
-the two finality functions use the local machine.
+The `register_effects` proof disables memory requests. `enable_ram`
+shows that the same result holds with the RAM service enabled as used
+by `register_step`.
+
+The other 340 instructions access data memory. `checked_step` covers
+all 835 instructions. At a boundary it requires an executable mapping,
+an allowed local data access and aligned PCs. Sail computes the effective
+address, checks protection and physical memory attributes, and requests
+the load or store. A plain RAM request reads or writes the local byte
+memory in little-endian order. The proof compares the exact PC, register
+file and memory after retirement, including sign extension, truncation
+and every unchanged byte.
+
+`UserRAM` restricts permitted data bytes to the low 56 address bits
+outside the interrupt controller at [0x02000000, 0x020c0000). The
+platform uses user mode with translation disabled, one physical RAM
+region and a matching NAPOT protection entry. The kernel also checks
+that Sail retains the programmed address and permissions. Accesses must be
+naturally aligned. The proof uses the local mapped-byte fetch and checks
+Sail's decode and execution. Linux page tables, hardware fetch faults
+and full-path control flow are separate obligations.
 
 ## Core finality
 
