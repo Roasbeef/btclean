@@ -62,7 +62,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 38
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 48
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -243,6 +243,30 @@ check and record lookup. The proof uses the signed 32-bit cursor from
 the receiver and a represented script byte at that index. The caller
 supplies the initialized tables and disjoint read regions.
 
+Run `lake build BtcLean.Impl.ISA.RV64.OneByte BtcLean.Impl.ISA.X86.OneByte`
+for the fork's one-byte returns. The 16-byte `runtime.writeBarrier`
+object is in zero-filled memory at `0xa9bd00` and `0xfd5ef0`, respectively.
+These proofs require its first four bytes to read as zero at the call.
+The loader's initial contents do not establish that condition at run time.
+The inventory also pins `runtime.gcWriteBarrier2`, `runtime.gcWriteBarrier3`,
+`runtime.concatstring4` and `runtime.convT`. Their call contracts remain open.
+
+For a separate source comparison, build the existing 535-case scanner
+driver against the pinned fork's local txscript replacement. Use the
+root module so the driver gets the same replacements as the Linux builds.
+
+```sh
+src=$(mktemp -d "$cache/scan.XXXXXXXX")
+git -C "$btcd" archive 4024e5693afc1284a35e3e4107b7e490ab2a666c | tar -xf - -C "$src"
+driver="$PWD/Verification/Btcd/ScriptVM/opsuccess"
+go -C "$src" build -mod=readonly -o "$cache/opsuccess-fork" "$driver/main.go"
+(cd "$driver" && "$cache/opsuccess-fork")
+```
+
+The fork matched Lean on 183 hits, 264 exhausted inputs and 88 malformed
+inputs. Two hits occurred before a malformed suffix. This comparison
+runs host Go code and makes no claim about machine-level returns.
+
 ### OP_SUCCESS scanner
 
 Run `lake build BtcLean.Impl.ISA.RV64.ScanEntry BtcLean.Impl.ISA.X86.ScanEntry`
@@ -268,6 +292,8 @@ use the original theorem statements via `type_of%`.
 [PathAudit](PathAudit.lean) traverses types and proof terms, checks that
 the original results reach their manual step rules and requires the new
 results to reach `finishes_block` without either manual rule.
+It also checks both fork scanner proofs and their stopped and one-byte
+tokenizer paths against the corresponding ISA's block rule.
 
 Count the execution proof bodies from the line after `:= by` through the
 last tactic, including comments and continuations. The nine original

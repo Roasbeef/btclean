@@ -76,6 +76,16 @@ func TestExtract(t *testing.T) {
 	}
 	p.Filesz++
 	invalid("file-backed pointer in a zero-fill slot")
+
+	p.Filesz--
+	fn.Name = "runtime.writeBarrier"
+	invalid("truncated write barrier state")
+	p.Memsz, section.Size, fn.Size = 20, 16, 16
+	if body, err := extract(f, raw, fn); err != nil || body != nil {
+		t.Fatalf("zero-initialized barrier state returned %x, %v", body, err)
+	}
+	p.Filesz++
+	invalid("file-backed byte in the barrier state")
 }
 
 func TestDebugLink(t *testing.T) {

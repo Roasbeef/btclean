@@ -42,6 +42,8 @@ var btcdSymbols = []string{
 	script + "(*Engine).Step", script + "(*Engine).executeOpcode",
 	script + "(*Engine).dispatchOpcode", script + "(*Engine).verifyWitnessProgram",
 	script + "opcodeArray", script + "successOpcodes", script + "opcodeArrayRef",
+	"runtime.writeBarrier", "runtime.gcWriteBarrier2", "runtime.gcWriteBarrier3",
+	"runtime.concatstring4", "runtime.convT",
 }
 
 const verify = "_Z12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t"
@@ -107,7 +109,14 @@ func (t target) loads(f *elf.File, raw []byte, segments *bytes.Buffer) {
 // load segment and require the corresponding section to give the same file offset.
 func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 	kind, flags := elf.STT_FUNC, elf.PF_R|elf.PF_X
-	if s.Name == script+"opcodeArray" || s.Name == script+"successOpcodes" || s.Name == script+"opcodeArrayRef" {
+	var zeroSize uint64
+	switch s.Name {
+	case script + "opcodeArrayRef":
+		zeroSize = 8
+	case "runtime.writeBarrier":
+		zeroSize = 16
+	}
+	if zeroSize != 0 || s.Name == script+"opcodeArray" || s.Name == script+"successOpcodes" {
 		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
 	}
 	if elf.ST_TYPE(s.Info) != kind || int(s.Section) >= len(f.Sections) {
@@ -130,9 +139,9 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 		return nil, fmt.Errorf("%s: missing mapping or wrong permissions", s.Name)
 	}
 	off := s.Value - seg.Vaddr
-	if s.Name == script+"opcodeArrayRef" {
-		if sec.Type != elf.SHT_NOBITS || off < seg.Filesz || s.Size != 8 {
-			return nil, fmt.Errorf("%s: expected a zero-filled pointer slot", s.Name)
+	if zeroSize != 0 {
+		if sec.Type != elf.SHT_NOBITS || off < seg.Filesz || s.Size != zeroSize {
+			return nil, fmt.Errorf("%s: expected %d zero-filled bytes", s.Name, zeroSize)
 		}
 		return nil, nil
 	}
@@ -177,11 +186,23 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 	dst.WriteString("]\n")
 }
 
-// tokenizerImage keeps a zero-filled pointer slot distinct from the tables
-// initialized in the file. The pointer is installed by txscript.init.
+// tokenizerImage records the live pointer and barrier addresses separately
+// from the tables and functions whose contents come from the file.
 func (t target) tokenizerImage(dst *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	switch s.Name {
+	case "runtime.writeBarrier":
+		fmt.Fprintf(dst, "\n/-- Address of the %s runtime write barrier state. -/\n", t.name)
+		fmt.Fprintf(dst, "def %sBarrier : BitVec 64 := %#x\n", t.name, s.Value)
+		return
+	case "runtime.gcWriteBarrier2":
+		suffix = "GCWriteBarrier2"
+	case "runtime.gcWriteBarrier3":
+		suffix = "GCWriteBarrier3"
+	case "runtime.concatstring4":
+		suffix = "ConcatString4"
+	case "runtime.convT":
+		suffix = "ConvT"
 	case script + "opcodeArrayRef":
 		fmt.Fprintf(dst, "\n/-- Address of the %s opcode table pointer after initialization. -/\n", t.name)
 		fmt.Fprintf(dst, "def %sSlot : BitVec 64 := %#x\n", t.name, s.Value)
@@ -280,8 +301,8 @@ namespace BtcLean.Impl.ISA.FinalityImages
 	tokenizer.WriteString(`/-!
   # Tokenizer and OP_SUCCESS images in the two linked btcd binaries
 
-  Verification/ISA copies each symbol from its load segment. The separate
-  pointer slot has no file-backed contents.
+  Verification/ISA copies each symbol from its load segment. The pointer
+  slot and runtime write barrier state have no file-backed contents.
 -/
 
 namespace BtcLean.Impl.ISA.TokenizerImages

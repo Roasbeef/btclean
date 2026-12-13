@@ -115,9 +115,14 @@ Checked claims:
   the one-byte path exactly when the Lean width is one. On a represented
   live cursor, `returns_of_width` reduces the whole call to a proof at
   the selected branch.
+* [one_result](OneByte.lean) connects the published fields to `Token.read`.
+  With the barrier disabled, [RV64](RV64/OneByte.lean) and
+  [x86-64](X86/OneByte.lean) prove `returns_one_of_barrier_disabled`.
+  From entry, the function publishes a width-one token with a nil data
+  slice, advances the cursor and ordinal and returns 1 to the caller.
 
 Why it matters: The same prefix serves all 256 opcodes, including
-malformed pushes. We still need the return proofs from the branches.
+malformed pushes. Enabled barriers and the payload paths remain open.
 
 ## ScriptHasOpSuccess on both fork builds
 

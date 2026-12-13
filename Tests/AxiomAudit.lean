@@ -665,6 +665,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_of_width
 #assert_axioms BtcLean.Impl.ISA.X86.Next.lookup_selects_width
 #assert_axioms BtcLean.Impl.ISA.X86.Next.returns_of_width
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.oneMemory_read
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.one_result
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_one_of_barrier_disabled
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_one_of_barrier_disabled
 #assert_axioms BtcLean.Impl.ISA.X86.decodeAt_first
 #assert_axioms BtcLean.Impl.ISA.X86.firstDecode_stable
 #assert_axioms BtcLean.Impl.ISA.X86.firstDecode_congr
