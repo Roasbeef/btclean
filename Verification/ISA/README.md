@@ -14,7 +14,7 @@ flag and runtime conditions below. General Script agreement remains open.
 | Core RV64 | [returns_zero](../../BtcLean/Impl/ISA/RV64/VerifyZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/RV64/VerifyPositiveSpend.lean) |
 | Core x86-64 | [returns_zero](../../BtcLean/Impl/ISA/X86/VerifyZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/X86/VerifyPositiveSpend.lean) |
 | btcd RV64 | [returns_zero](../../BtcLean/Impl/ISA/RV64/ExecuteZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/RV64/ExecutePositiveSpend.lean) |
-| btcd x86-64 | Open | Open |
+| btcd x86-64 | [returns_zero](../../BtcLean/Impl/ISA/X86/ExecuteZeroSpend.lean) | Open |
 
 ## Reproduce the inputs
 
@@ -422,6 +422,29 @@ returns false and nil without loading a payload byte. The next
 instruction is CheckErrorCondition+314. The error construction
 and three outer returns remain to be checked.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteObserve`.
+
+[X86.Execute.returns_zero](../../BtcLean/Impl/ISA/X86/ExecuteZeroSpend.lean)
+proves the selected input's rejection for an empty scriptSig and
+a single OP_0. The constructor and Execute use the linked x86-64
+fork images. The [false branch](../../BtcLean/Impl/ISA/X86/ExecuteFalse.lean)
+constructs ErrEvalFalse with code 10, pointer 0xad607b and length
+44. The [second conversion](../../BtcLean/Impl/ISA/X86/ExecuteFalseBox.lean)
+copies these words. [Three checked returns](../../BtcLean/Impl/ISA/X86/ExecuteFalseReturn.lean)
+deliver the nonzero error table and the copied value to the caller.
+The result compares the actual returned table to zero. It restores
+RSP, RBP, the goroutine, FS, XMM15 and protected reads outside the
+constructor frame.
+
+The machine requires sufficient stack, the write barrier off,
+CLEANSTACK, SIGPUSHONLY, MINIMALDATA and WITNESS off, and the
+declared code, data, permissions and frame separation. The four
+allocation contracts cover the engine, script headers and two
+stack arrays. The two conversion calls copy error 28 and then
+error 10. These contracts assume success without stack relocation.
+The specification rejects regardless of witness or flags. The input
+relation covers the fields used by this path. Coverage of arbitrary
+transactions and general Script agreement remains open.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteZeroSpend`.
 
 ### RV64 btcd on one-byte locking scripts
 

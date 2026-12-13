@@ -38,6 +38,12 @@ input, and Lean rechecks it on each build.
    language runtime. The end goal is a proof at the instruction set (ISA)
    level: the RISC-V machine code of the node computes the same verdict. ARM64
    and x86-64 follow as separate proofs against the same rule.
+   The linked btcd [RV64](BtcLean/Impl/ISA/RV64/ExecuteZeroSpend.lean)
+   and [x86-64](BtcLean/Impl/ISA/X86/ExecuteZeroSpend.lean) proofs
+   follow NewEngine and Execute through rejection of a single OP_0
+   with an empty unlocking script under the [stated conditions](Verification/ISA/README.md).
+   [RV64](BtcLean/Impl/ISA/RV64/ExecutePositiveSpend.lean) also covers
+   OP_1 through OP_16.
 4. **Cover Bitcoin Core.** Lean checks the linked instructions in Core's
    Linux RV64 and x86-64 binaries. Both [finality proofs](Verification/ISA/README.md#core-finality)
    establish the same rule as btcd. Both

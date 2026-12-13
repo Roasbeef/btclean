@@ -149,6 +149,7 @@ import BtcLean.Impl.ISA.X86.ExecuteDropped
 import BtcLean.Impl.ISA.X86.ExecuteFinish
 import BtcLean.Impl.ISA.X86.ExecuteCondition
 import BtcLean.Impl.ISA.X86.ExecuteObserve
+import BtcLean.Impl.ISA.X86.ExecuteZeroSpend
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -616,6 +617,10 @@ run_cmd do
     ``ISA.X86.Execute.AtCondition.toPop, ``ISA.X86.Execute.AtPop.toNip,
     ``ISA.X86.Execute.AtNip.remove, ``ISA.X86.Execute.AtCondition.remove,
     ``ISA.X86.Execute.Removed.empty, ``ISA.X86.Execute.zeroObserved,
+    ``ISA.X86.Execute.requestFalse, ``ISA.X86.Execute.leaveFalse,
+    ``ISA.X86.Execute.leaveLoop, ``ISA.X86.Execute.leaveWrapper,
+    ``ISA.X86.Execute.Observed.box, ``ISA.X86.Execute.FalseCopy.finish,
+    ``ISA.X86.Execute.executeZero, ``ISA.X86.Execute.returns_zero,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
     ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
@@ -704,6 +709,9 @@ run_cmd do
       else if n == ``ISA.RV64.NewEngine.leaveSuccess || n == ``ISA.RV64.NewEngine.Ready.finish then
         ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Next.checked_finishOne then ``ISA.RV64.returns_block
+      else if n == ``ISA.X86.Execute.leaveFalse || n == ``ISA.X86.Execute.leaveLoop ||
+          n == ``ISA.X86.Execute.leaveWrapper || n == ``ISA.X86.Execute.FalseCopy.finish then
+        ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveNip || n == ``ISA.X86.Execute.leavePopEmpty ||
           n == ``ISA.X86.Execute.Removed.empty then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveStep then ``ISA.X86.returns_block
@@ -1348,6 +1356,18 @@ run_cmd do
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,
           ``ISA.RV64.NewEngine.clearEngine, ``ISA.RV64.NewEngine.install,
           ``ISA.RV64.NewEngine.requestPair, ``ISA.RV64.NewEngine.PairRequest.size] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.Observed.box then
+      for part in [``ISA.X86.Execute.requestFalse, ``ISA.X86.Execute.convert] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.executeZero then
+      for part in [``ISA.X86.Execute.zeroObserved, ``ISA.X86.Execute.Observed.box,
+          ``ISA.X86.Execute.FalseCopy.finish, ``ISA.X86.Execute.leaveFalse,
+          ``ISA.X86.Execute.leaveLoop, ``ISA.X86.Execute.leaveWrapper] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.returns_zero then
+      for part in [``ISA.X86.Execute.executeZero, ``ISA.X86.NewEngine.returns_widthOne,
+          ``ISA.Spend.scriptCheck_zero] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Execute.zeroObserved then
       for part in [``ISA.X86.Execute.zeroCondition, ``ISA.X86.Execute.AtCondition.remove,

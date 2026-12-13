@@ -575,6 +575,12 @@ Checked claims:
   PopBool and nipN. [ExecuteNip](X86/ExecuteNip.lean) removes the
   exact slice and [ExecutePop](X86/ExecutePop.lean) checks the
   return for an empty item.
+* [X86.Execute.returns_zero](X86/ExecuteZeroSpend.lean) connects
+  NewEngine and Execute to `scriptCheck_zero`. [ExecuteFalse](X86/ExecuteFalse.lean)
+  checks the linked error construction. [ExecuteFalseBox](X86/ExecuteFalseBox.lean)
+  proves that the conversion supplies error 10 and [ExecuteFalseReturn](X86/ExecuteFalseReturn.lean)
+  checks the three returns to the public caller. The same restrictions
+  as on RV64 apply to the machine flags and runtime calls.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
