@@ -341,6 +341,10 @@ import BtcLean.Impl.ISA.RV64.ExecuteDrop
 import BtcLean.Impl.ISA.RV64.ExecuteDropBox
 import BtcLean.Impl.ISA.RV64.ExecuteDropRuntime
 import BtcLean.Impl.ISA.RV64.ExecuteDropped
+import BtcLean.Impl.ISA.RV64.ExecuteFinish
+import BtcLean.Impl.ISA.RV64.ExecuteSaved
+import BtcLean.Impl.ISA.RV64.ExecutePostDrop
+import BtcLean.Impl.ISA.RV64.ExecuteCondition
 import BtcLean.Impl.ISA.X86.NewEngine
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult

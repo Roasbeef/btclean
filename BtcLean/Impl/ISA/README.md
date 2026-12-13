@@ -337,6 +337,18 @@ Checked claims:
 * [RV64.Execute.zeroDropped](RV64/ExecuteDropped.lean) follows
   the one-byte OP_0 case to the Step continuation after DropN.
   Exactly one convT call copies the ignored error.
+* [RV64.Execute.resumeStep](RV64/ExecuteFinish.lean) checks the
+  continuation after DropN. It ignores both result words and returns
+  done with a nil error after the second plain script.
+* [RV64.Execute.Dropped.saved](RV64/ExecuteSaved.lean) proves that
+  all three return links and both saved receiver pointers survive
+  the opcode calls and the alternate stack drop.
+* [RV64.Execute.Dropped.zero](RV64/ExecutePostDrop.lean) recovers
+  the one-element stack and plain script fields from the constructor,
+  opcode stores and the conversion contract.
+* [RV64.Execute.zeroCondition](RV64/ExecuteCondition.lean) checks
+  the path from Execute through the Step return to CheckErrorCondition.
+  The one-item stack still requires the final truth test.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

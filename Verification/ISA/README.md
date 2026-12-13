@@ -474,6 +474,33 @@ and caller slots used after this point. This proves the intermediate
 error return only. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ExecuteDropped`.
 
+[ExecuteFinish](../../BtcLean/Impl/ISA/RV64/ExecuteFinish.lean)
+checks the plain second script path after DropN for arbitrary error
+registers. The code resets the per-script fields, advances the script
+index to two and returns done to the execution loop. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteFinish`.
+
+[ExecuteSaved](../../BtcLean/Impl/ISA/RV64/ExecuteSaved.lean)
+checks the exact slots written by executeOpcode. One of those writes
+lies in the Step argument area at offset 24. It misses Step's own
+saved link. DropLive requires the conversion to preserve the engine,
+first item, Step and caller slots, live inputs and DropN link. The
+first item must also miss the nested stack. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteSaved`.
+
+[ExecutePostDrop](../../BtcLean/Impl/ISA/RV64/ExecutePostDrop.lean)
+proves that Step resumes on script index one of two with the P2SH
+marker clear, no witness program, no Taproot context and a single
+empty slice on the main stack. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecutePostDrop`.
+
+[ExecuteCondition](../../BtcLean/Impl/ISA/RV64/ExecuteCondition.lean)
+connects the single OP_0 call to CheckErrorCondition after the checked
+Step return. The loop sets finalScript. The engine has finished both
+scripts and the main stack holds one nil slice. The path includes
+exactly one external conversion. It stops before the final stack
+test. Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteCondition`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.

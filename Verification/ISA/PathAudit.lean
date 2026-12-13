@@ -88,6 +88,8 @@ import BtcLean.Impl.ISA.RV64.ExecuteDrop
 import BtcLean.Impl.ISA.RV64.ExecuteDropBox
 import BtcLean.Impl.ISA.RV64.ExecuteDropRuntime
 import BtcLean.Impl.ISA.RV64.ExecuteDropped
+import BtcLean.Impl.ISA.RV64.ExecuteFinish
+import BtcLean.Impl.ISA.RV64.ExecuteCondition
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -408,6 +410,10 @@ run_cmd do
     ``ISA.RV64.Execute.requestDrop, ``ISA.RV64.Execute.leaveDrop,
     ``ISA.RV64.Execute.DropRequest.finish,
     ``ISA.RV64.Execute.DropCall.run, ``ISA.RV64.Execute.zeroDropped,
+    ``ISA.RV64.Execute.ignoreDrop, ``ISA.RV64.Execute.plainScript, ``ISA.RV64.Execute.finishScript,
+    ``ISA.RV64.Execute.leaveStep, ``ISA.RV64.Execute.resumeStep,
+    ``ISA.RV64.Execute.Dropped.finish, ``ISA.RV64.Execute.StepDone.check,
+    ``ISA.RV64.Execute.zeroCondition,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
@@ -532,6 +538,7 @@ run_cmd do
     let rule :=
       if checkedRet.contains n then ``ISA.RV64.returnsC_block
       else if n == ``ISA.RV64.Execute.DropRequest.finish then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Execute.leaveStep then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leaveDrop then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.ZeroDispatched.resume then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leaveZero || n == ``ISA.RV64.Execute.leaveOpcode then
@@ -1061,6 +1068,14 @@ run_cmd do
       for part in [``ISA.RV64.Execute.dropAfterZero, ``ISA.RV64.Execute.DropCall.run,
           ``ISA.RV64.Execute.requestDrop, ``ISA.RV64.Execute.DropRequest.finish,
           ``ISA.RV64.Execute.convert, ``ISA.RV64.Execute.leaveDrop] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.resumeStep then
+      for part in [``ISA.RV64.Execute.ignoreDrop, ``ISA.RV64.Execute.plainScript,
+          ``ISA.RV64.Execute.finishScript, ``ISA.RV64.Execute.leaveStep] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.zeroCondition then
+      for part in [``ISA.RV64.Execute.zeroDropped, ``ISA.RV64.Execute.Dropped.finish,
+          ``ISA.RV64.Execute.resumeStep, ``ISA.RV64.Execute.leaveStep, ``ISA.RV64.Execute.StepDone.check] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.requestScripts then
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,
