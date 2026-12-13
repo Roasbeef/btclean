@@ -989,6 +989,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Numeric.ViaNew.restrict
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Numeric.Serialized.release
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Numeric.push
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.limit
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.advance
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.succeed
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Retained.of_saved
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Retained.after
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.retire
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.final_read
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.returns_last
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.result_fields
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Returned.fields
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.part_eq

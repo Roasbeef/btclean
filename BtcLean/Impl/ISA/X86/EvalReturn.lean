@@ -69,21 +69,49 @@ local macro "normBp " bp:ident : tactic =>
     simp (config := { failIfUnchanged := false }) only
       [$bp:term, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd])
 
+/-- The six saved words, canary and return PC are intact. The TLS word
+matches the stack copy and the caller address is canonical. -/
+def Retained (p : Permissions) (m : Memory) (sp fs ret : Word) (r : Nat → Word) : Prop :=
+  readLE m (sp + 1840#64) 8 = r 5 ∧ readLE m (sp + 1832#64) 8 = r 15 ∧
+  readLE m (sp + 1824#64) 8 = r 14 ∧ readLE m (sp + 1816#64) 8 = r 13 ∧
+  readLE m (sp + 1808#64) 8 = r 12 ∧ readLE m (sp + 1800#64) 8 = r 3 ∧
+  UserSpan p.readable (fs + 40) 8 ∧ readLE m (sp + 1784#64) 8 = readLE m (fs + 40) 8 ∧
+  UserSpan p.readable (sp + 1848#64) 8 ∧ readLE m (sp + 1848#64) 8 = ret ∧
+  ret.toNat < 2 ^ 47
+
+/-- The caller's return data and a completed prologue give the exact
+words needed by the epilogue. -/
+theorem Retained.of_saved (caller : Caller p m sp fs err data canary ret)
+    (saved : Saved m sp err canary r) : Retained p m sp fs ret r := by
+  obtain ⟨tls, _, _, value, arg, _, slot, valid⟩ := caller
+  obtain ⟨s5, s15, s14, s13, s12, s3, copy, _⟩ := saved
+  exact ⟨s5, s15, s14, s13, s12, s3, tls, copy.trans value.symm, arg, slot, valid⟩
+
+/-- Preserving the save area, the thread canary and the link suffices
+to keep the caller's return data intact. -/
+theorem Retained.after (h : Retained p m sp fs ret r)
+    (kept : ∀ off : Word, 1784 ≤ off.toNat → off.toNat + 8 ≤ 1848 →
+      readLE heap (sp + off) 8 = readLE m (sp + off) 8)
+    (key : readLE heap (fs + 40) 8 = readLE m (fs + 40) 8)
+    (link : readLE heap (sp + 1848#64) 8 = readLE m (sp + 1848#64) 8) :
+    Retained p heap sp fs ret r := by
+  obtain ⟨s5, s15, s14, s13, s12, s3, tls, same, arg, slot, valid⟩ := h
+  exact ⟨(kept _ (by decide) (by decide)).trans s5, (kept _ (by decide) (by decide)).trans s15,
+    (kept _ (by decide) (by decide)).trans s14, (kept _ (by decide) (by decide)).trans s13,
+    (kept _ (by decide) (by decide)).trans s12, (kept _ (by decide) (by decide)).trans s3,
+    tls, (kept _ (by decide) (by decide)).trans (same.trans key.symm), arg, link.trans slot, valid⟩
+
 set_option maxHeartbeats 1500000 in
 -- Follow the three vector tests, the canary and all six pops through RET.
-/-- Both empty vectors skip deallocation. The saved canary matches
-the TLS word and the interpreter restores the caller before returning true. -/
-theorem cleanup (mapped : Mapped base body heap) (access : UserSpan p.readable sp 1848)
-    (stack : r 4 = sp + 1848) (caller : Caller p m sp fs err data canary ret)
-    (saved : Saved m sp err canary r) (out : Outputs p sp err data)
-    (done : Exit base fs sp err data m ⟨base + 1344, regs, f, heap, fs⟩)
-    (ex : UserSpan p.executable base body.size) :
+/-- With both temporary vectors empty and the success byte set, the
+interpreter checks the stack canary, restores its caller and returns true. -/
+theorem retire (mapped : Mapped base body heap) (access : UserSpan p.readable sp 1848)
+    (stack : r 4 = sp + 1848) (ready : Retained p heap sp fs ret r)
+    (bp : regs 5 = sp + 1840) (cur : regs 13 = 0) (last : regs 15 = 0) (yes : regs 14 = 1)
+    (vec : readLE heap (sp + 288#64) 8 = 0) (ex : UserSpan p.executable base body.size) :
     Returns p ⟨base + 1344, regs, f, heap, fs⟩ (fun t =>
       t.pc = ret ∧ t.fsBase = fs ∧ GetOp.Restored r t.regs ∧ t.regs 0 = 1 ∧ t.mem = heap) := by
-  obtain ⟨_, _, bp, _, cur, last, yes, vec, frame⟩ := done
-  dsimp only at bp cur last yes vec frame
-  obtain ⟨tls, safe, outside, value, arg, apart, slot, valid⟩ := caller
-  obtain ⟨s5, s15, s14, s13, s12, s3, copy, _⟩ := saved
+  obtain ⟨s5, s15, s14, s13, s12, s3, tls, same, arg, slot, valid⟩ := ready
   change RunToRet (some p) _ _
   have exec : Need (some p) (fun p => UserSpan p.executable base body.size) := Need.some.mpr ex
   x86_block mapped
@@ -97,16 +125,32 @@ theorem cleanup (mapped : Mapped base body heap) (access : UserSpan p.readable s
   x86_block mapped
   normBp bp
   refine ⟨Spend.xSlot access (by decide), tls, ?_⟩
-  rw [upper out frame _ (by decide) (by decide), copy, afterOutput frame safe outside, value,
-    ite_eq_right (by simp)]
+  rw [same, ite_eq_right (by simp)]
   x86_block mapped
   normBp bp
   iterate 6 refine ⟨Spend.xSlot access (by decide), ?_⟩
   refine ⟨arg, ?_⟩
-  rw [afterOutput frame (ret_apart sp) apart, slot]
+  rw [slot]
   simp (config := { decide := true }) (disch := decide) only [GetOp.Restored, put_apply,
-    ↓reduceIte, upper out frame, stack, yes, BitVec.add_assoc, BitVec.reduceAdd,
+    ↓reduceIte, stack, yes, BitVec.add_assoc, BitVec.reduceAdd,
     s3, s5, s12, s13, s14, s15, and_true]
   exact valid
+
+/-- Both empty vectors skip deallocation. The saved canary matches
+the TLS word and the interpreter restores the caller before returning true. -/
+theorem cleanup (mapped : Mapped base body heap) (access : UserSpan p.readable sp 1848)
+    (stack : r 4 = sp + 1848) (caller : Caller p m sp fs err data canary ret)
+    (saved : Saved m sp err canary r) (out : Outputs p sp err data)
+    (done : Exit base fs sp err data m ⟨base + 1344, regs, f, heap, fs⟩)
+    (ex : UserSpan p.executable base body.size) :
+    Returns p ⟨base + 1344, regs, f, heap, fs⟩ (fun t =>
+      t.pc = ret ∧ t.fsBase = fs ∧ GetOp.Restored r t.regs ∧ t.regs 0 = 1 ∧ t.mem = heap) := by
+  obtain ⟨_, _, bp, _, cur, last, yes, vec, frame⟩ := done
+  dsimp only at bp cur last yes vec frame
+  have ready := Retained.of_saved caller saved
+  obtain ⟨_, safe, outside, _, _, apart, _⟩ := caller
+  exact retire mapped access stack (ready.after (upper out frame)
+    (afterOutput frame safe outside) (afterOutput frame (ret_apart sp) apart))
+    bp cur last yes vec ex
 
 end BtcLean.Impl.ISA.X86.Eval

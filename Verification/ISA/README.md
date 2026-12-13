@@ -350,8 +350,23 @@ push their distinct links at the same address. The serializer needs
 104 bytes and carries the new payload byte in its live set. The
 allocator can reuse the lower 32 bytes. After the move, the caller
 reads the cleared temporary vector and skips its deletion. Both
-allocations are still live at this point. The x86-64 interpreter
-and verifier returns for these nonempty scripts remain open.
+allocations are still live at this point.
+
+[X86.Eval.limit](../../BtcLean/Impl/ISA/X86/EvalLimit.lean) checks
+the combined stack size starting at `0x82987e`. Both architectures
+divide by 24 with the same shift and modular inverse. The x86-64
+proof uses the [same arithmetic lemma](../../BtcLean/Impl/ISA/RV64/EvalLimit.lean)
+for byte distances below 2^63. More than 1,000 items take the error
+branch. Otherwise the interpreter increments its 32-bit opcode
+position and tests the cursor and conditional depth.
+
+[X86.Eval.returns_last](../../BtcLean/Impl/ISA/X86/EvalSuccess.lean)
+starts at that size check with an exhausted script, no open conditionals,
+an empty alternate stack and up to 1,000 main-stack elements. It checks
+both error-pointer paths and uses the same canary, register restoration
+and RET proof as the empty script. It requires an intact save area and
+unallocated work vectors. Connecting those conditions to the push and
+proving the nonempty interpreter and verifier returns remain open.
 
 [Eval.callNumber](../../BtcLean/Impl/ISA/RV64/EvalDispatch.lean) checks
 the indirect jump for OP_1NEGATE and OP_1 through OP_16 and proves the

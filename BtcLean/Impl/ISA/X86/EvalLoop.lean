@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.X86.EvalCursor
 
 /-!
-  # The empty x86-64 EvalScript loop
+  # Success branches of the x86-64 EvalScript loop
 
   The null error path and the path with an error slot each set
   the execution data fields and compare the two equal cursors.
@@ -9,7 +9,8 @@ import BtcLean.Impl.ISA.X86.EvalCursor
   in a separate block near the end of the function.
 
   Checked claims:
-  * Both paths skip the opcode loop and reach vector cleanup.
+  * Both empty paths skip the opcode loop and reach vector cleanup.
+  * A balanced final iteration joins the same cleanup with status zero.
   * The execution data and optional error writes are the only
     changes outside the temporary stack frame.
 -/
@@ -195,16 +196,23 @@ theorem preserve {s t : State} {code : Array (BitVec 8)}
     Mapped base code t.mem := fun i hi =>
   (CheckedTrace.frame path (p.protectedCode _ (ex.2 i hi).2)).trans (mapped i hi)
 
+/-- The success branch reaches the destructor tests with two null
+vectors and the saved success byte. -/
+def Cleanup (base fs sp : Word) (m : Memory) (t : State) : Prop :=
+  t.pc = base + 1344 ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧ t.fsBase = fs ∧
+  t.regs 13 = 0 ∧ t.regs 15 = 0 ∧ t.regs 14 = 1 ∧ readLE t.mem (sp + 288#64) 8 = 0 ∧
+  t.mem = m
+
 set_option maxHeartbeats 1100000 in
 -- Check the jump from the separate success block back to vector cleanup.
 private theorem clear (mapped : Mapped (base + 8094) report heap)
     (access : UserSpan p.readable sp 1848) (stack : r 4 = sp) (bp : r 5 = sp + 1840)
-    (ready : Ready heap sp err data) (out : Output p sp err 4)
-    (frame : Framed (marked err data m) heap sp 1784)
-    (present : err ≠ 0) (valid : (base + 1344).toNat < 2 ^ 47)
+    (slotEq : readLE heap (sp + 152#64) 8 = err) (one : readLE heap (sp + 66#64) 1 = 1)
+    (first : readLE heap (sp + 288#64) 8 = 0) (second : readLE heap (sp + 320#64) 8 = 0)
+    (last : readLE heap (sp + 328#64) 8 = 0) (out : Output p sp err 4)
+    (valid : (base + 1344).toNat < 2 ^ 47)
     (fetch : UserSpan p.executable (base + 8094) report.size) :
-    CheckedArrives p ⟨base + 8094, r, f, heap, fs⟩ (Exit base fs sp err data m) := by
-  obtain ⟨⟨slotEq, _, one⟩, _, first, second, last⟩ := ready
+    CheckedArrives p ⟨base + 8094, r, f, heap, fs⟩ (Cleanup base fs sp (storeLE 4 heap err 0)) := by
   rw [← BitVec.add_zero (base + 8094)]
   x86_block mapped
   normBp bp
@@ -215,9 +223,7 @@ private theorem clear (mapped : Mapped (base + 8094) report heap)
   refine ⟨valid, _, .refl, rfl, stack, bp, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · dsimp only
     exact (stackRead out _ _ _ _ (by decide)).trans first
-  · dsimp only
-    simp only [result, ite_eq_right present]
-    exact mirror frame
+  · rfl
 
 /-- Both error pointer branches skip the opcode loop and arrive at
 cleanup with success and the specified execution data updates. -/
@@ -244,10 +250,14 @@ theorem skip (mapped : Mapped base body m)
   dsimp only at dest top frame fsEq ok writes
   subst pc seg
   have valid := (ex.2 1344 (by decide +kernel)).1
-  obtain ⟨_, t, done, exit⟩ :=
-    clear (f := flags) (fs := fs) (preserve path late fetch) access top frame ok
-      (outs.2.2 present) writes present valid fetch
-  exact ⟨canonical, t, path.trans done, exit⟩
+  obtain ⟨⟨slotEq, _, one⟩, _, first, second, last⟩ := ok
+  obtain ⟨_, t, done, pc, spEq, bpEq, thread, cur, endPtr, yes, vec, memEq⟩ :=
+    clear (f := flags) (fs := fs) (preserve path late fetch) access top frame slotEq one
+      first second last (outs.2.2 present) valid fetch
+  refine ⟨canonical, t, path.trans done, pc, spEq, bpEq, thread, cur, endPtr, yes, vec, ?_⟩
+  rw [memEq]
+  simp only [result, ite_eq_right present]
+  exact mirror writes
 
 /-- The same output updates preserve differences confined to the frame. -/
 theorem result_frame (err data : Word) {size : Nat} (h : Framed m heap sp size) :
@@ -270,5 +280,50 @@ theorem result_read (m : Memory) (h : Outside err data a width) :
   · simp only [result, ite_eq_left absent, h.1.read_store, h.2.1.read_store]
   · simp only [result, ite_eq_right absent, h.1.read_store, h.2.1.read_store,
       (h.2.2 absent).read_store]
+
+private def testBytes := isa_region coreAMD64EvalScript 8080 14
+
+/-- Successful execution sets the optional error code to SCRIPT_ERR_OK. -/
+def reportSuccess (m : Memory) (err : Word) :=
+  if err = 0 then m else storeLE 4 m err 0
+
+set_option maxHeartbeats 1500000 in
+-- Check both jumps from the late error test back into earlier code.
+/-- After the last opcode and a balanced conditional stack, the linked
+interpreter clears the optional error word and loads both vector pointers. -/
+theorem succeed (mapped : Mapped base body m)
+    (text : Mapped base coreAMD64EvalScript m)
+    (exec : UserSpan p.executable base coreAMD64EvalScript.size)
+    (access : UserSpan p.readable sp 1848) (stack : r 4 = sp) (bp : r 5 = sp + 1840)
+    (slotEq : readLE m (sp + 152#64) 8 = err) (one : readLE m (sp + 66#64) 1 = 1)
+    (first : readLE m (sp + 288#64) 8 = 0) (second : readLE m (sp + 320#64) 8 = 0)
+    (last : readLE m (sp + 328#64) 8 = 0)
+    (out : err ≠ 0 → Output p sp err 4)
+    (ex : UserSpan p.executable base body.size) :
+    CheckedArrives p ⟨base + 8080, r, f, m, fs⟩
+      (Cleanup base fs sp (reportSuccess m err)) := by
+  have test := region_mapped text 8080 14
+  have read := region_span exec (show 8080 + 14 ≤ coreAMD64EvalScript.size by decide +kernel)
+  rw [← testBytes.property] at test read
+  have valid := (ex.2 1344 (by decide +kernel)).1
+  rw [← BitVec.add_zero (base + 8080)]
+  x86_block test
+  normBp bp
+  refine ⟨slot access, ?_⟩
+  rw [slotEq]
+  by_cases absent : err = 0
+  · rw [ite_eq_left (by simp [absent]), reportSuccess, ite_eq_left absent]
+    x86_block mapped
+    normBp bp
+    rw [last, second, one]
+    exact ⟨slot access, slot access, slot access, valid, _, .refl, rfl, stack, bp, rfl, rfl,
+      rfl, rfl, first, rfl⟩
+  rw [ite_eq_right (by simpa using absent), reportSuccess, ite_eq_right absent]
+  have fits : 8094 + 40 ≤ coreAMD64EvalScript.size := by decide +kernel
+  have late := region_mapped text 8094 40
+  have fetch := region_span exec fits
+  have eq : report = region coreAMD64EvalScript 8094 40 := reportBytes.property
+  rw [← eq] at late fetch
+  exact clear late access stack bp slotEq one first second last (out absent) valid fetch
 
 end BtcLean.Impl.ISA.X86.Eval

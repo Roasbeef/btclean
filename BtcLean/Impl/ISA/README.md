@@ -312,6 +312,11 @@ Checked claims:
   for OP_1 through OP_16. Two checked returns reuse one link slot.
   The serialized byte remains live across insertion. The temporary
   header is empty, so the branch skips delete and reaches the limit test.
+* [X86.Eval.limit](X86/EvalLimit.lean) uses the same division proof as
+  RV64 for both 24-byte vector counts. `advance` increments the opcode
+  position and branches on the cursor and pending conditionals.
+  [X86.Eval.returns_last](X86/EvalSuccess.lean) follows the balanced
+  last iteration through the optional status write and [checked return](X86/EvalReturn.lean).
 * [Eval.jumpNumber](RV64/EvalDispatch.lean) reads the signed relative
   offset from the pinned table. For OP_1NEGATE and OP_1 through OP_16,
   `Eval.callNumber` proves the call passes the signed value and a
