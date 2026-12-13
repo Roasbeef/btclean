@@ -107,10 +107,11 @@ post-quantum base layer modelled in `BtcLean/Script/Pq`: an output that
 commits to a tree of leaves by its merkle root alone, with ECC leaves and
 PQC leaves.
 
-A base-layer leaf (`Pq.Leaf`) is a straight line: verify fragments
+A base-layer leaf (`Pq.Leaf`) is a sequence: verify fragments
 (`Pq.Frag`), each consuming witness items and leaving nothing, then one
 final fragment (`Pq.Tail`) that leaves the script's result. Alternatives
-are separate leaves of the tree, not `OP_IF` branches. Both fragment types
+between signature checks are separate leaves of the tree, not `OP_IF`
+branches. Both fragment types
 are records carrying the fragment's tokens, the items it accepts and the
 two directions of its run under the base-layer interpreter, so a package
 that requires this one can add a fragment by supplying the record.
@@ -189,7 +190,7 @@ what you must prove yourself.
 |---|---|---|
 | (a) Conditions | Compilation to tapscript iff the condition evaluates; satisfier and signing; bounds | Complete for tapscript. Witness v0 bytes are generated, with no proofs |
 | (b) Taproot outputs | Output-level iff; control blocks; satisfier; assembler | Complete under `CommitmentBinding`, or a named collision |
-| Base-layer outputs | Leaf execution iff the leaf's meaning; output-level iff; satisfier and signing with an oracle per scheme | Proved for straight-line leaves under `Output.Binding`. The base layer is a proposal with no BIP text; verification is a parameter |
+| Base-layer outputs | Leaf execution iff the leaf's meaning; output-level iff; satisfier and signing with an oracle per scheme | Proved for leaves made of fragments, under `Output.Binding`. The base layer is a proposal with no BIP text; verification is a parameter |
 | (c) State machines | Refinement, completeness, lineage; counter; layertree `EXIT_1` at any depth, `JOIN_0`, combined machine | Proved for those machines. `JOINK_2` and `UPDATE` are generated, not proved. Opcodes are proposals |
 
 ## Contents

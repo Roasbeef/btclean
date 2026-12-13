@@ -33,12 +33,12 @@ import LeanScript.Pq.Signers
   clear.
 
   Checked claims:
-  * `toLocalDelayEcc_script_length`, `toLocalRevokeEcc_script_length`,
-    `toLocalDelayHybrid_script_length`, `toLocalRevokeHybrid_script_length`:
+  * `ToLocal.delayEcc_script_length`, `ToLocal.revokeEcc_script_length`,
+    `ToLocal.delayHybrid_script_length`, `ToLocal.revokeHybrid_script_length`:
     the scripts are 72, 68, 122 and 153 bytes, the figures of the
     specification, when the delay needs a two-byte number
     (`128 ≤ delay < 32768`) and the hash is 32 bytes.
-  * `toLocal_spend_iff`: who can spend. Under the output's binding
+  * `ToLocal.spend_iff`: who can spend. Under the output's binding
     hypothesis, the base-layer rule accepts a witness exactly when it is
     one of the four leaves' script and proof under the stack that leaf
     accepts: the delayed key's signature after the delay, the revocation

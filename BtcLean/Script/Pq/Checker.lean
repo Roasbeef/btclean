@@ -206,8 +206,9 @@ theorem verifySignature_ecc_shrincs (rule : Rule) (ctx : SpendContext) (leaf : H
     verifySignature rule .ecc ctx leaf sig key codeSeparatorPosition = .error .pubkeyType := by
   simp [verifySignature, keyScheme?, hkey]
 
-/-- A check of a 66-byte key gives the same answer in a leaf of either kind
-with the same `TapLeaf` hash. -/
+/-- The check of a 66-byte key does not look at the leaf's kind: for the
+same `TapLeaf` hash it is the same in either kind. The two kinds differ only
+through that hash, which commits to the leaf version. -/
 theorem verifySignature_p521_kind (rule : Rule) (kind kind' : LeafKind) (ctx : SpendContext)
     (leaf : Hash256) (sig : List UInt8) {key : List UInt8} (hkey : key.length = 66)
     (codeSeparatorPosition : UInt32) :

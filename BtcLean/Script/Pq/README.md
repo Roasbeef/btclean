@@ -47,7 +47,8 @@ tapscript interpreter with one change. `OP_CHECKSIG`, `OP_CHECKSIGVERIFY`
 and `OP_CHECKSIGADD` put every non-empty key to the leaf's signature
 checker, where BIP342 asks only about 32-byte keys and lets every other
 non-empty key pass. Every other opcode is handed to
-`Interpreter.step` unchanged, so nothing of the interpreter is copied.
+`Interpreter.step` unchanged. Only the signature opcodes and the token
+loop are restated here.
 
 The signature check (`verifySignature`) reads the scheme off the key's
 length in the leaf's kind (`keyScheme?`):
@@ -147,6 +148,10 @@ Chosen here, with no source:
   program unencumbered and the base layer is a tightening of it.
 - **Disabled ECC leaf.** The spend fails. The error name is `pubkeyType`,
   since `SpendError` has no name of its own for it.
+- **A PQC leaf need not check a SHRINCS key.** A PQC leaf whose only
+  checks are P-521 checks is valid, and stays spendable when ECC leaves
+  are disabled. The rule follows BL5 and BL7 as written. A specification
+  that requires a SHRINCS check in every PQC leaf changes `executeLeaf`.
 - **Leaf kind and P-521 messages.** The same P-521 key signs different
   messages in an ECC leaf and a PQC leaf, because the leaf version is in
   the leaf hash. Nothing else distinguishes the two checks.
@@ -165,8 +170,8 @@ on them.
 - `verifySignature_eq_ok_iff`: a signature is accepted exactly when its
   key has a scheme in the leaf's kind, its item splits, the signature hash
   is defined, and the scheme's verification accepts.
-- `verifySignature_p521_kind`: a P-521 check gives the same answer in an
-  ECC leaf and a PQC leaf with the same leaf hash.
+- `verifySignature_p521_kind`: the check of a 66-byte key does not look
+  at the leaf's kind. The two kinds differ only through the leaf hash.
 - `leafStep_eq_step`, `leafStep_eq_step_of_skipped`: the base-layer step
   is the consensus step on every token that is not a signature opcode and
   in every skipped branch.

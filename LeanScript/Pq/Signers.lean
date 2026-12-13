@@ -89,12 +89,15 @@ theorem sigOk_of_shrincs {rule : Rule} {ctx : SpendContext} {l : Leaf} {key sig 
     (keyScheme?_eq_some_shrincs _ _).mpr ⟨hkey, hkind⟩,
     (sigItem_shrincs_eq_some_iff _ _ _).mpr rfl, hh, hver⟩
 
-/-- **Signed spends are accepted.** For a tree of depth at most 128, with
+/-- **The satisfier's spends are accepted.** For a tree of depth at most 128, with
 CLTV and CSV active and accepted SHRINCS signatures of at least 49 bytes:
 the stack items the satisfier returns for a leaf from signed material, with
 the leaf's script and proof, are accepted by the base-layer rule, when the
 leaf is not a disabled ECC leaf and there is room on the stack for its
-peak. -/
+peak. The satisfier returns a stack only when every item it uses is accepted
+by the leaf's checker, which `sigOk_of_p521` and `sigOk_of_shrincs` give for
+signatures the scheme's verification accepts. That the oracles return such
+signatures is not assumed here and not proved. -/
 theorem verifyOutput_of_signed (d : Output) (rule : Rule) (hdepth : d.tree.depth ≤ 128)
     {flags : Flags} (hcltv : flags.checkLockTimeVerify = true)
     (hcsv : flags.checkSequenceVerify = true) (hsize : ShrincsItemSize rule) (ctx : SpendContext)

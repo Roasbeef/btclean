@@ -153,22 +153,23 @@ theorem funding_spend_iff (rule : Rule)
         (fundingHybrid_eval.mpr ⟨s0, s1, s2, rfl, n0, k0, n1, k1, n2, k2⟩)
 
 /-- With ECC leaves disabled, every accepted spend of the funding output
-goes through `funding_hybrid` and carries a signature item accepted under
-each of `P_agg`, `pq_funding_1` and `pq_funding_2`. -/
+is a spend of `funding_hybrid` whose witness holds a signature item
+accepted under each of `P_agg`, `pq_funding_1` and `pq_funding_2`. -/
 theorem funding_disabled_spend (rule : Rule) (hdis : rule.eccDisabled = true)
     (hbind : (funding pAgg pq1 pq2 hAgg h1 h2).Binding rule) {flags : Flags}
     (hcltv : flags.checkLockTimeVerify = true) (hcsv : flags.checkSequenceVerify = true)
     (hsize : ShrincsItemSize rule) (ctx : SpendContext) {wit : List (List UInt8)}
     (h : verifyOutput rule flags ctx wit ((funding pAgg pq1 pq2 hAgg h1 h2).root rule) =
       .ok ()) :
-    ∃ s0 s1 s2,
+    ∃ proof s0 s1 s2,
+      wit = [s2, s1, s0, (fundingHybrid pAgg pq1 pq2 hAgg h1 h2).script, proof] ∧
       (Output.leafEnv rule ctx (fundingHybrid pAgg pq1 pq2 hAgg h1 h2)).sigOk s0 pAgg = true ∧
       (Output.leafEnv rule ctx (fundingHybrid pAgg pq1 pq2 hAgg h1 h2)).sigOk s1 pq1 = true ∧
       (Output.leafEnv rule ctx (fundingHybrid pAgg pq1 pq2 hAgg h1 h2)).sigOk s2 pq2 = true := by
   rcases (funding_spend_iff rule hbind hcltv hcsv hsize ctx wit).mp h with
-    ⟨hen, -⟩ | ⟨-, s0, s1, s2, -, -, -, k0, -, k1, -, k2⟩
+    ⟨hen, -⟩ | ⟨proof, s0, s1, s2, -, hw, -, k0, -, k1, -, k2⟩
   · rw [hdis] at hen
     cases hen
-  · exact ⟨s0, s1, s2, k0, k1, k2⟩
+  · exact ⟨proof, s0, s1, s2, hw, k0, k1, k2⟩
 
 end LeanScript.Examples

@@ -33,7 +33,7 @@ import LeanScript.Std.Spec
   signature checker: an accepted signature item is at least 50 bytes, so it
   pays for its own validation weight. A P-521 item is 132 or 133 bytes. For
   SHRINCS it is a property of the verification parameter
-  (`sigWeight_of_shrincs`).
+  (`sigWeight_signatureChecker`).
 -/
 
 namespace LeanScript.Pq

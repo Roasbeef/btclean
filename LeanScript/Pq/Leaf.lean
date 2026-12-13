@@ -18,8 +18,8 @@ import LeanScript.Pq.Tail
   The correctness theorem relates the meaning to the base-layer leaf
   execution `Script.Pq.executeLeaf`, for any signature checker:
 
-  * `Leaf.eval_of_executeLeaf`: an accepted stack satisfies the meaning. No
-    side condition.
+  * `Leaf.eval_of_executeLeaf`: an accepted stack satisfies the meaning,
+    with CLTV and CSV active. No resource side condition.
   * `Leaf.executeLeaf_of_eval`: a stack that satisfies the meaning is
     accepted, given that accepted signature items are at least 50 bytes
     (`SigWeight`), room on the stack for the leaf's peak, and validation
