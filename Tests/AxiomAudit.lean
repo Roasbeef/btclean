@@ -715,6 +715,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Next.enter_concat
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.concat_of_failed_read
 #assert_axioms BtcLean.Impl.ISA.X86.Next.concat_of_failed_read
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.error_fields
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.error_framed
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.enter_box
+#assert_axioms BtcLean.Impl.ISA.X86.Next.enter_box
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.has_error
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.setError_framed
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_error
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_error
 #assert_axioms BtcLean.Impl.ISA.Scan.Framed.write
 #assert_axioms BtcLean.Impl.ISA.Scan.Framed.byte
 #assert_axioms BtcLean.Impl.ISA.Scan.Framed.mapped

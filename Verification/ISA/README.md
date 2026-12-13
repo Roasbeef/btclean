@@ -62,7 +62,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 48
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 54
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -261,8 +261,8 @@ The inventory also pins `runtime.gcWriteBarrier2`, `runtime.gcWriteBarrier3`,
 `runtime.concatstring4` and `runtime.convT`. On RV64 the linker routed
 these calls through separate eight-byte symbols. Run
 `lake build BtcLean.Impl.ISA.RV64.Trampoline` for the four checked jumps.
-The malformed-push proof below reaches the string helper through its
-trampoline. The other calls and the runtime returns remain open.
+The malformed-push proofs below reach both the string helper and the
+interface conversion through their trampolines.
 
 Run `lake build BtcLean.Impl.ISA.RV64.Push BtcLean.Impl.ISA.X86.Push` for
 the direct pushes. Both builds spill the receiver, reload the opcode width
@@ -300,8 +300,20 @@ The machine passes a nil scratch buffer and four pointer-length pairs.
 The second pair comes from the live opcode record. The third has length
 37 for a truncated fixed push or length field and 35 for a bad payload
 length. The proof checks the argument words and the saved return site.
-It stops before the runtime reads any string contents. Read permissions,
-the helper's return and the later error allocation remain open.
+It stops before the runtime reads any string contents.
+
+Run `lake build BtcLean.Impl.ISA.RV64.Publish BtcLean.Impl.ISA.X86.Publish`
+for the two stretches after the runtime calls. Starting at the return
+site of `concatstring4`, `enter_box` checks that the caller stores 27
+and the returned string at stack offsets 80, 88 and 96. It passes a
+pointer to those words to `runtime.convT`. The type argument matches the
+second word of the 32-byte read-only `txscript.Error,error` interface
+table at `0x5d6480` on RV64 and `0xafd6e0` on x86-64. Starting at the
+return site of `convT`, `returns_error` checks the receiver stores at
+offsets 72 and 80 and a false return with the write barrier disabled.
+Each proof accepts arbitrary result words from the preceding helper.
+An entry-to-return proof still needs the string reads, allocation,
+runtime return and memory guarantees, and the enabled-barrier path.
 
 For a separate source comparison, build the existing 535-case scanner
 driver against the pinned fork's local txscript replacement. Use the

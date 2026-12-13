@@ -6,8 +6,8 @@ import BtcLean.Impl.ISA.RV64.Push
 import BtcLean.Impl.ISA.X86.Push
 import BtcLean.Impl.ISA.RV64.Success
 import BtcLean.Impl.ISA.X86.Success
-import BtcLean.Impl.ISA.RV64.Concat
-import BtcLean.Impl.ISA.X86.Concat
+import BtcLean.Impl.ISA.RV64.Publish
+import BtcLean.Impl.ISA.X86.Publish
 import BtcLean.Impl.ISA.RV64.ScanEntry
 import BtcLean.Impl.ISA.X86.ScanEntry
 import Lean
@@ -40,12 +40,15 @@ run_cmd do
   let rv := [``ISA.RV64.both_layouts, ``ISA.RV64.Tokenizer.returns_one_of_barrier_disabled,
     ``ISA.RV64.Tokenizer.returns_one_of_barrier_room, ``ISA.RV64.Scan.returns_of_next,
     ``ISA.RV64.Next.returns_false_of_stopped, ``ISA.RV64.Next.returns_one_of_barrier_disabled,
-    ``ISA.RV64.Next.returns_direct, ``ISA.RV64.Next.returns_prefixed, ``ISA.RV64.Next.returns_of_read]
+    ``ISA.RV64.Next.returns_direct, ``ISA.RV64.Next.returns_prefixed, ``ISA.RV64.Next.returns_of_read,
+    ``ISA.RV64.Next.returns_error]
   let x86 := [``ISA.X86.Scan.returns_of_next, ``ISA.X86.Next.returns_false_of_stopped,
     ``ISA.X86.Next.returns_one_of_barrier_disabled, ``ISA.X86.Next.returns_direct,
-    ``ISA.X86.Next.returns_prefixed, ``ISA.X86.Next.returns_of_read]
-  let toRuntime := [``ISA.RV64.Next.concat_of_failed_read, ``ISA.X86.Next.concat_of_failed_read]
-  for n in rv ++ x86 ++ toRuntime do
+    ``ISA.X86.Next.returns_prefixed, ``ISA.X86.Next.returns_of_read,
+    ``ISA.X86.Next.returns_error]
+  let rvCalls := [``ISA.RV64.Next.concat_of_failed_read, ``ISA.RV64.Next.enter_box]
+  let x86Calls := [``ISA.X86.Next.concat_of_failed_read, ``ISA.X86.Next.enter_box]
+  for n in rv ++ x86 ++ rvCalls ++ x86Calls do
     let used := deps n
     for (proof, rule) in original do
       if used.contains proof || used.contains rule then
@@ -53,7 +56,7 @@ run_cmd do
     let rule :=
       if rv.contains n then ``ISA.RV64.finishes_block
       else if x86.contains n then ``ISA.X86.finishes_block
-      else if n == ``ISA.RV64.Next.concat_of_failed_read then ``ISA.RV64.arrives_block
+      else if rvCalls.contains n then ``ISA.RV64.arrives_block
       else ``ISA.X86.arrives_block
     unless used.contains rule do
       throwError "{n} does not use the checked block rule"

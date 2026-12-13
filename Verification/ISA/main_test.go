@@ -88,6 +88,35 @@ func TestExtract(t *testing.T) {
 	invalid("file-backed byte in the barrier state")
 }
 
+func TestErrorITab(t *testing.T) {
+	raw := make([]byte, 32)
+	binary.LittleEndian.PutUint64(raw[8:], 0x1234)
+	p := &elf.Prog{ProgHeader: elf.ProgHeader{
+		Type: elf.PT_LOAD, Flags: elf.PF_R, Vaddr: 0x1000, Filesz: 32, Memsz: 32,
+	}}
+	section := &elf.Section{SectionHeader: elf.SectionHeader{
+		Type: elf.SHT_PROGBITS, Flags: elf.SHF_ALLOC, Addr: 0x1000, Size: 32,
+	}}
+	f := &elf.File{Progs: []*elf.Prog{p}, Sections: []*elf.Section{nil, section}}
+	tab := elf.Symbol{Name: errorITab, Info: byte(elf.STT_OBJECT),
+		Section: 1, Value: 0x1000, Size: 32}
+	body, err := extract(f, raw, tab)
+	if err != nil || !bytes.Equal(body, raw) {
+		t.Fatalf("interface table returned %x, %v", body, err)
+	}
+
+	tab.Size = 24
+	if _, err := extract(f, raw, tab); err == nil {
+		t.Fatal("accepted an incomplete interface table")
+	}
+
+	tab.Size = 32
+	p.Flags |= elf.PF_W
+	if _, err := extract(f, raw, tab); err == nil {
+		t.Fatal("accepted a writable interface table")
+	}
+}
+
 func TestDebugLink(t *testing.T) {
 	link := make([]byte, 20)
 	copy(link, "bitcoind.dbg")

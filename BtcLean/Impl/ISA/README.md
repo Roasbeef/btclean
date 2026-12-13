@@ -166,10 +166,20 @@ Checked claims:
   cursor, the machine reaches `runtime.concatstring4` with the exact
   argument words and return address. This holds for either value of
   the write barrier flag. On RV64 the trace crosses the linker trampoline.
+* [RV64](RV64/Box.lean) and [x86-64](X86/Box.lean) prove `enter_box`
+  starting at each string helper return site. The type argument to
+  `runtime.convT` matches the second word of the pinned error interface
+  table. The [stack value](ErrorValue.lean) holds error code 27 and
+  the two string words. The three stores preserve disjoint reads.
+* [RV64](RV64/Publish.lean) and [x86-64](X86/Publish.lean) prove
+  `returns_error` from each `runtime.convT` return site with the barrier
+  disabled. The machine installs the table and object pointers, restores
+  the caller's frame and returns false. The table pointer is nonzero.
 
 Why it matters: The same prefix serves all 256 opcodes. The machine checks
 distinguish a truncated length field from a short payload. The remaining
-paths include enabled barriers and the runtime returns for malformed pushes.
+work includes enabled barriers and contracts connecting the three stretches
+of linked code across both runtime calls.
 
 ## ScriptHasOpSuccess on both fork builds
 

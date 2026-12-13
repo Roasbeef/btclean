@@ -35,6 +35,7 @@ var targets = []target{
 }
 
 const script = "github.com/btcsuite/btcd/txscript/v2."
+const errorITab = "go:itab." + script + "Error,error"
 
 var btcdSymbols = []string{
 	"github.com/btcsuite/btcd/blockchain.IsFinalizedTransaction",
@@ -44,7 +45,7 @@ var btcdSymbols = []string{
 	script + "(*Engine).dispatchOpcode", script + "(*Engine).verifyWitnessProgram",
 	script + "opcodeArray", script + "successOpcodes", script + "opcodeArrayRef",
 	"runtime.writeBarrier", "runtime.gcWriteBarrier2", "runtime.gcWriteBarrier3",
-	"runtime.concatstring4", "runtime.convT",
+	"runtime.concatstring4", "runtime.convT", errorITab,
 }
 
 // Next calls these four RV64 linker trampolines before entering Go.
@@ -125,6 +126,12 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 	}
 	if zeroSize != 0 || s.Name == script+"opcodeArray" || s.Name == script+"successOpcodes" {
 		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
+	}
+	if s.Name == errorITab {
+		if s.Size != 32 {
+			return nil, fmt.Errorf("%s: expected a 32-byte interface table", s.Name)
+		}
+		kind, flags = elf.STT_OBJECT, elf.PF_R
 	}
 	if elf.ST_TYPE(s.Info) != kind || int(s.Section) >= len(f.Sections) {
 		return nil, fmt.Errorf("%s: wrong type or section", s.Name)
@@ -211,6 +218,8 @@ func (t target) tokenizerImage(dst *bytes.Buffer, s elf.Symbol, body []byte) {
 		suffix = "ConcatString4"
 	case "runtime.convT":
 		suffix = "ConvT"
+	case errorITab:
+		suffix = "ErrorITab"
 	case script + "opcodeArrayRef":
 		fmt.Fprintf(dst, "\n/-- Address of the %s opcode table pointer after initialization. -/\n", t.name)
 		fmt.Fprintf(dst, "def %sSlot : BitVec 64 := %#x\n", t.name, s.Value)
