@@ -247,6 +247,12 @@ and the seventh argument at 1856. The verifier's own RSP is at 1872
 before preparing each call. Execution data starts at 2176 and 2304.
 The stack is 16-byte aligned at the bottom of each frame.
 
+[Verify.both](../../BtcLean/Impl/ISA/X86/VerifyCopy.lean) composes
+the two linked calls with both choices of the P2SH bit. The optional
+copy sees equal begin and end pointers and skips allocation. Both
+calls return true. The verifier regains control at offset 523 with
+both vectors empty and its saved registers and inputs intact.
+
 Reducing the full 23,650-byte symbol at each store exhausted a 3,500 MB
 Lean trial. [RegionLiteral](../../BtcLean/Impl/ISA/RegionLiteral.lean)
 quotes a short range once. It requires a byte array at elaboration

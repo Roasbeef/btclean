@@ -264,6 +264,12 @@ Checked claims:
   reach the same linked interpreter with the input and spent output
   scripts respectively. Each call passes its own execution data and
   pushes the error pointer and return word.
+* [Verify.intact](X86/VerifyFrame.lean) preserves the verifier's
+  inputs, vectors and saved registers. [Context.after](X86/VerifyContext.lean)
+  carries the initialized guards and canary through each call.
+  [Verify.evaluate](X86/VerifyEval.lean) checks the interpreter
+  return at the pushed link. [Verify.both](X86/VerifyCopy.lean)
+  proves both returns with the P2SH bit either set or clear.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

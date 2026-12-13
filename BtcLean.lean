@@ -174,6 +174,10 @@ import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.VerifyEntry
 import BtcLean.Impl.ISA.X86.VerifyWitness
 import BtcLean.Impl.ISA.X86.VerifyCalls
+import BtcLean.Impl.ISA.X86.VerifyFrame
+import BtcLean.Impl.ISA.X86.VerifyContext
+import BtcLean.Impl.ISA.X86.VerifyEval
+import BtcLean.Impl.ISA.X86.VerifyCopy
 import BtcLean.Impl.ISA.Spend.Empty
 import BtcLean.Impl.ISA.Spend.Entry
 import BtcLean.Impl.ISA.Spend.Box
