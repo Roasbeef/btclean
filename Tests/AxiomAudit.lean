@@ -755,6 +755,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Barrier.flush
 #assert_axioms BtcLean.Impl.ISA.X86.Barrier.spill
 #assert_axioms BtcLean.Impl.ISA.X86.Barrier.flush
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.reload
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.reload
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.finish
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.recheck
+#assert_axioms BtcLean.Impl.ISA.RV64.Barrier.retry
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.recheck
+#assert_axioms BtcLean.Impl.ISA.X86.Barrier.retry
 #assert_axioms BtcLean.Impl.ISA.Core.Area.Fields.scratch
 #assert_axioms BtcLean.Impl.ISA.RV64.finishesC_block
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreFinality.executesFinality
@@ -1027,6 +1035,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.sigOps_decode_counts
 #assert_axioms BtcLean.Impl.ISA.Barrier.Buffer.saved
 #assert_axioms BtcLean.Impl.ISA.Barrier.fits
+#assert_axioms BtcLean.Impl.ISA.Spill.framed
+#assert_axioms BtcLean.Impl.ISA.Spill.read
+#assert_axioms BtcLean.Impl.ISA.Spill.slot
 
 /-! ## Script tokenization and the linked btcd separator -/
 

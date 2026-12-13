@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.Reserve
+import BtcLean.Impl.ISA.Spill
 
 /-!
   # The Go write-barrier flush call on x86-64
@@ -27,10 +28,12 @@ variable {r : Nat → Word} {m : Memory} {f : Flags} {fs : Word}
 /-- The twelve slow-path spills start at offset zero and include
 the helper's current RBP at offset 48. The caller's RBP was
 already saved at offset 112. -/
+def words (r : Nat → Word) : List Word :=
+  [7, 0, 3, 1, 2, 6, 5, 8, 9, 10, 11, 15].map r
+
+/-- The slow path writes the saved words in register order specified by the ABI helper. -/
 def spills (r : Nat → Word) (m : Memory) : Memory :=
-  let regs : List Nat := [0, 3, 1, 2, 6, 5, 8, 9, 10, 11, 15]
-  regs.zipIdx.foldl (fun heap field =>
-    store64 heap (r 4 + BitVec.ofNat 64 (8 * (field.2 + 1))) (r field.1)) (store64 m (r 4) (r 7))
+  Spill.save (r 4) 0 m (words r)
 
 private theorem resume {pc : Word} {post : State → Prop}
     (valid : Mapped btcdAMD64GCWriteBarrierBase btcdAMD64GCWriteBarrier m)
@@ -73,7 +76,10 @@ theorem spill (f : Flags) (mapped : Mapped btcdAMD64GCWriteBarrierBase btcdAMD64
   x86_block initial
   simp only [zeroPlus]
   iterate 11 spillBlock safe
-  exact ⟨_, .refl, rfl⟩
+  refine ⟨_, .refl, ?_⟩
+  have first : r 4 + BtcLean.Impl.ISA.Tokenizer.word 0 = r 4 := BitVec.add_zero _
+  rw [spills, words, List.map_cons, Spill.save, first]
+  rfl
 
 variable {machine p start limit : Word}
 

@@ -175,12 +175,22 @@ Checked claims:
   `Barrier.flush`. An oversized request whose sum does not wrap
   reaches the address of the linked flush wrapper with the exact
   caller saves and continuation.
+* [Spill](Spill.lean) proves that a consecutive sequence of word
+  stores preserves disjoint memory and gives the expected value at
+  each slot. [RV64](RV64/Reload.lean) and [x86-64](X86/Reload.lean)
+  use this in `Barrier.reload` to recover all slow-path saves from
+  the frame after the flush.
+* [RV64](RV64/Retry.lean) and [x86-64](X86/Retry.lean) prove
+  `Barrier.recheck` and `Barrier.retry`. From the continuation after
+  a flush, the helper rereads the buffer pointers and returns the
+  current cursor if the original request now fits. `Barrier.finish`
+  is the common proof from the capacity test to the retired return.
 
 Why it matters: The Go tokenizer records pointers in this buffer
 when the collector enables the write barrier. The fast path uses no
-external response. The slow path still needs a flush response and
-a proof of the retry. Connecting the fork's enabled tokenizer
-branches to these results remains open.
+external response. The slow path still needs a contract connecting
+the reached flush entry to the retry. Connecting the fork's enabled
+tokenizer branches to these results remains open.
 
 ## Next on both fork builds
 

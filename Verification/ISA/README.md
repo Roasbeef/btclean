@@ -535,15 +535,30 @@ at helper offset 118. On x86-64 the helper spills 12 more words,
 including its current RBP at offset 48. The caller's original RBP
 is already at offset 112. The helper then pushes the address at
 offset 141 before entering `0x492360`.
-The proof ends at that PC. It makes no claim about the flush result
-or the retry. The enabled calls from the tokenizer remain separate.
+The call proof ends at that PC.
 
-Run `lake build BtcLean.Impl.ISA.RV64.Flush BtcLean.Impl.ISA.X86.Flush`,
+`Barrier.retry` starts at the corresponding continuation. The
+wrapper must have restored the stack pointer and goroutine, plus GP
+and TP on RV64. The caller saves and return address must remain
+intact. The x86-64 proof takes the post-call FS base and vector
+lanes as inputs. The mapped reservation code restores the 23 or 12
+values from memory and repeats the buffer lookup with the original
+request. Given sufficient room in the resulting buffer, the helper
+returns the new starting cursor and writes the advanced one. That
+cursor can differ from the cursor before the flush. The caller still
+needs a flush response connecting the two proofs and a proof of the
+enabled calls from the tokenizer.
+
+Run `lake build BtcLean.Impl.ISA.RV64.Retry BtcLean.Impl.ISA.X86.Retry`,
 then `lake env lean Verification/ISA/BarrierCheck.lean` and
 `lake env lean Verification/ISA/PathAudit.lean`. The finite comparison
 executes both stubs on both targets for nine remaining capacities.
-It checks the caller's registers on return or the continuation at
-the flush call. It also checks the cursor, limit and first buffer word.
+It checks the continuation at the flush call, then simulates a
+response that changes the cursor and overwrites the saved integer
+registers. On x86-64 it also clears XMM15, changes the other vector
+lanes and checks that the retry leaves those post-call values intact.
+In either case it checks the caller's integer registers on return,
+the advanced cursor and the first word of the reservation.
 
 #### Pushes and malformed input
 

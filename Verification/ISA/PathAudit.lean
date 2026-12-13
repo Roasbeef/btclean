@@ -51,6 +51,10 @@ import BtcLean.Impl.ISA.RV64.Reserve
 import BtcLean.Impl.ISA.X86.Reserve
 import BtcLean.Impl.ISA.RV64.Flush
 import BtcLean.Impl.ISA.X86.Flush
+import BtcLean.Impl.ISA.RV64.Reload
+import BtcLean.Impl.ISA.X86.Reload
+import BtcLean.Impl.ISA.RV64.Retry
+import BtcLean.Impl.ISA.X86.Retry
 import Lean
 
 /-!
@@ -80,6 +84,7 @@ run_cmd do
     unless (deps n).contains rule do throwError "control {n} did not reach {rule}"
   let rv := [``ISA.RV64.both_layouts, ``ISA.RV64.Tokenizer.returns_one_of_barrier_disabled,
     ``ISA.RV64.Barrier.reserve,
+    ``ISA.RV64.Barrier.finish, ``ISA.RV64.Barrier.retry,
     ``ISA.RV64.Tokenizer.returns_one_of_barrier_room, ``ISA.RV64.Scan.returns_of_next,
     ``ISA.RV64.Next.returns_false_of_stopped, ``ISA.RV64.Next.returns_one_of_barrier_disabled,
     ``ISA.RV64.Next.returns_direct, ``ISA.RV64.Next.returns_prefixed, ``ISA.RV64.Next.returns_of_read,
@@ -90,6 +95,7 @@ run_cmd do
     ``ISA.RV64.SigOps.returns_word, ``ISA.RV64.SigOps.returns_getSigOpCount]
   let x86 := [``ISA.X86.returns_isLockTimeSatisfied, ``ISA.X86.CoreFinality.returns_isFinalTx,
     ``ISA.X86.Barrier.reserve,
+    ``ISA.X86.Barrier.finish, ``ISA.X86.Barrier.retry,
     ``ISA.X86.GetOp.returns_getScriptOp,
     ``ISA.X86.GetOp.returns_withRoom, ``ISA.X86.GetOp.returns_vector,
     ``ISA.X86.SigOps.returns_word, ``ISA.X86.SigOps.returns_getSigOpCount,
@@ -101,6 +107,8 @@ run_cmd do
   let rvCalls := [``ISA.RV64.Next.concat_of_failed_read, ``ISA.RV64.Next.enter_box,
     ``ISA.RV64.Barrier.enterTwo, ``ISA.RV64.Barrier.enterThree, ``ISA.RV64.Barrier.capacity,
     ``ISA.RV64.Barrier.spill, ``ISA.RV64.Barrier.flush,
+    ``ISA.RV64.Barrier.reload,
+    ``ISA.RV64.Barrier.recheck,
     ``ISA.RV64.GetOp.alloc, ``ISA.RV64.GetOp.release,
     ``ISA.RV64.GetOp.parse, ``ISA.RV64.GetOp.parseVector,
     ``ISA.RV64.GetOp.copyGrowth, ``ISA.RV64.GetOp.copyReuse,
@@ -117,6 +125,8 @@ run_cmd do
   let x86Calls := [``ISA.X86.Next.concat_of_failed_read, ``ISA.X86.Next.enter_box,
     ``ISA.X86.Barrier.enterTwo, ``ISA.X86.Barrier.enterThree, ``ISA.X86.Barrier.capacity,
     ``ISA.X86.Barrier.spill, ``ISA.X86.Barrier.flush,
+    ``ISA.X86.Barrier.reload,
+    ``ISA.X86.Barrier.recheck,
     ``ISA.X86.GetOp.alloc, ``ISA.X86.GetOp.release,
     ``ISA.X86.GetOp.parse, ``ISA.X86.GetOp.parseVector,
     ``ISA.X86.GetOp.copyGrowth, ``ISA.X86.GetOp.copyReuse,

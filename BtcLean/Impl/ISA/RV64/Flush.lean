@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Reserve
 import BtcLean.Impl.ISA.Frame
+import BtcLean.Impl.ISA.Spill
 
 /-!
   # The Go write-barrier flush call on RV64
@@ -28,11 +29,12 @@ variable {r : Nat → Word} {m : Memory}
 
 /-- The remaining caller registers occupy consecutive eight-byte
 slots between the saved link and the two saved arguments. -/
+def words (r : Nat → Word) : List Word :=
+  [5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30].map r
+
+/-- The slow path writes the saved words in register order specified by the ABI helper. -/
 def spills (r : Nat → Word) (m : Memory) : Memory :=
-  let regs : List Nat :=
-    [5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30]
-  regs.zipIdx.foldl (fun heap field =>
-    store64 heap (r 2 + BitVec.ofNat 64 (8 * (field.2 + 1))) (r field.1)) m
+  Spill.save (r 2) 8 m (words r)
 
 private theorem resume {pc : Word} {post : State → Prop}
     (valid : Mapped btcdRV64GCWriteBarrierBase btcdRV64GCWriteBarrier m)

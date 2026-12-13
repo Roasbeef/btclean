@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.Reserve
-import BtcLean.Impl.ISA.X86.Reserve
+import BtcLean.Impl.ISA.RV64.Retry
+import BtcLean.Impl.ISA.X86.Retry
 
 /-!
   # Concrete comparisons for both Go write-barrier stubs
@@ -7,7 +7,9 @@ import BtcLean.Impl.ISA.X86.Reserve
   Enter the linked runtime stubs with distinct register values. Check
   that a fitting request returns the old cursor and advances the field.
   An oversized request must reach the flush wrapper before touching the
-  cursor. No synthetic runtime response is needed to check this boundary.
+  cursor. Then supply a flush response that discards the caller-saved
+  values and resets the processor's cursor. The linked instructions
+  must reload the registers, retry and return.
 -/
 
 namespace BarrierCheck
@@ -32,6 +34,30 @@ def untilExit {α : Type} (next : α → Option α) (pc : α → Word) (flush : 
   | n + 1 => do
     if pc s == 0x5000 || pc s == flush then return s
     untilExit next pc flush (← next s) n
+
+def returns (a : State) (b : X86.State) (r x : Nat → Word) (start : Word) (n : Nat) : Bool :=
+  a.pc == 0x5000 && b.pc == 0x5000 && a.regs 24 == start && b.regs 11 == start &&
+    b.regs 4 == x 4 + 8 && b.fsBase == 0xa000 &&
+    ((List.range 32).all fun i => i == 24 || i == 31 || a.regs i == r i) &&
+    ((List.range 48).all fun i => i == 4 || i == 11 || b.regs i == x i) &&
+    [a.mem, b.mem].all fun m => readLE m 0x6550 8 == start + BitVec.ofNat 64 n &&
+      readLE m start 8 == 0xabababababababab
+
+def retry (a : State) (b : X86.State) (r x : Nat → Word) (n : Nat) : Bool := Id.run do
+  let reset := 0x6560
+  let poison := fun i => BitVec.ofNat 64 (0xdead0000 + i)
+  let rr := fun i => if [0, 2, 3, 4, 27].contains i then a.regs i else poison i
+  let xx := fun i => if i == 4 then b.regs 4 + 8
+    else if i == 14 then b.regs i
+    else if i == 46 || i == 47 then 0 else poison i
+  let some ar := untilExit step State.pc btcdRV64WBFlushABIBase
+      ⟨a.regs 1, rr, store64 a.mem 0x6550 reset⟩ 80 | return false
+  let some br := untilExit X86.step X86.State.pc btcdAMD64WBFlushABIBase
+      ⟨readLE b.mem (b.regs 4) 8, xx, .unknown, store64 b.mem 0x6550 reset, b.fsBase⟩ 80
+    | return false
+  -- The caller recovers the integer registers and keeps the post-flush vector lanes.
+  let expected := fun i => if i < 16 then x i else xx i
+  return returns ar br r expected reset n
 
 def check (three : Bool) (space : Nat) : Bool := Id.run do
   let n := if three then 24 else 16
@@ -60,20 +86,19 @@ def check (three : Bool) (space : Nat) : Bool := Id.run do
     return false
   unless b.fsBase == 0xa000 do return false
   if n > space then
-    return a.pc == btcdRV64WBFlushABIBase && a.regs 1 == btcdRV64GCWriteBarrierBase + 118 &&
+    unless a.pc == btcdRV64WBFlushABIBase && a.regs 1 == btcdRV64GCWriteBarrierBase + 118 &&
       a.regs 2 == 0x9000 - 216 && a.regs 27 == r 27 &&
       b.pc == btcdAMD64WBFlushABIBase && b.regs 4 == 0x9000 - 128 && b.regs 14 == x 14 &&
-      readLE b.mem (b.regs 4) 8 == btcdAMD64GCWriteBarrierBase + 141
-  return a.pc == 0x5000 && b.pc == 0x5000 && a.regs 24 == 0x7000 && b.regs 11 == 0x7000 &&
-    b.regs 4 == x 4 + 8 && ((List.range 32).all fun i => i == 24 || i == 31 || a.regs i == r i) &&
-    ((List.range 48).all fun i => i == 4 || i == 11 || b.regs i == x i)
+      readLE b.mem (b.regs 4) 8 == btcdAMD64GCWriteBarrierBase + 141 do return false
+    return retry a b r x n
+  return returns a b r x 0x7000 n
 
 def run : IO Unit := do
   for three in [false, true] do
     for space in [0, 8, 15, 16, 17, 23, 24, 25, 32] do
       unless check three space do
         throw (IO.userError s!"Barrier mismatch for three={three}, space={space}")
-  IO.println "Both stubs on both machines matched nine capacities through RET or the flush call."
+  IO.println "Both stubs on both machines matched nine capacities, including flush and retry."
 
 #eval run
 

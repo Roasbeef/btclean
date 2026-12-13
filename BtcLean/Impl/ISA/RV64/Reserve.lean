@@ -123,28 +123,31 @@ private theorem restore (s : Nat → Word) (m : Memory) (ra a0 a1 sp : Word)
   rw [raOut, reset, aligned]
   exact ⟨rfl, trivial, rfl⟩
 
-/-- A request fitting in the processor buffer returns normally with
-the old cursor in x24. The caller recovers every other register
-except the linker temporary x31. -/
-theorem reserve (mapped : Mapped btcdRV64GCWriteBarrierBase btcdRV64GCWriteBarrier m)
-    (textSafe : DisjointRead (frame (r 2)) 216 btcdRV64GCWriteBarrierBase
-      btcdRV64GCWriteBarrier.size)
+/-- These are the three saved words
+required by the epilogue. -/
+def Slots (r : Nat → Word) (ra : Word) (heap : Memory) : Prop :=
+  readLE heap (frame (r 2)) 8 = ra ∧
+  readLE heap (frame (r 2) + 192) 8 = r 10 ∧
+  readLE heap (frame (r 2) + 200) 8 = r 11
+
+/-- A fitting request at the comparison advances the buffer and
+returns the saved caller. The same block follows a successful flush. -/
+theorem finish {ra : Word}
+    (m3 : Mapped btcdRV64GCWriteBarrierBase btcdRV64GCWriteBarrier m)
     (cursorCode : Apart (p + 0x2550) btcdRV64GCWriteBarrierBase btcdRV64GCWriteBarrier.size)
-    (buf : Buffer m (frame (r 2)) 216 (r 27) machine p start limit)
+    (nextSafe : DisjointRead (frame (r 2)) 216 (p + 0x2550) 8)
+    (slots : Slots r ra m)
     (room : start.toNat + (r 24).toNat ≤ limit.toNat)
-    (aligned : r 1 &&& ~~~1 = r 1) :
-    Finishes ⟨btcdRV64GCWriteBarrierBase, r, m⟩ (fun t => t.pc = r 1 ∧
-      t.mem = store64 (saved r m) (p + 0x2550) (start + r 24) ∧
-      t.regs = put (put r 24 start) 31 (0x2000 + p)) := by
-  apply Finishes.prepend (capacity mapped textSafe buf)
-  have m3 := mappedSaved r mapped textSafe
+    (aligned : ra &&& ~~~1 = ra) :
+    Finishes ⟨btcdRV64GCWriteBarrierBase + 38, capacityRegs r p start limit, m⟩ (fun t =>
+      t.pc = ra ∧ t.mem = store64 m (p + 0x2550) (start + r 24) ∧
+      t.regs = put (put (put r 1 ra) 24 start) 31 (0x2000 + p)) := by
   have m4 := m3.afterStore 8 (start + r 24) cursorCode
-  have nextSafe := buf.nextSafe
   have bound := (fits room).2
-  obtain ⟨ra, a0, a1⟩ := savedWords r m
-  let out := store64 (saved r m) (p + 0x2550) (start + r 24)
-  have raOut : readLE out (frame (r 2)) 8 = r 1 :=
-    ((saveBase nextSafe).flip.read_store _ _).trans ra
+  obtain ⟨link, a0, a1⟩ := slots
+  let out := store64 m (p + 0x2550) (start + r 24)
+  have raOut : readLE out (frame (r 2)) 8 = ra :=
+    ((saveBase nextSafe).flip.read_store _ _).trans link
   have a0Out : readLE out (frame (r 2) + 192) 8 = r 10 :=
     ((nextSafe.flip.field 192 8 (by decide)).read_store _ _).trans a0
   have a1Out : readLE out (frame (r 2) + 200) 8 = r 11 :=
@@ -160,12 +163,38 @@ theorem reserve (mapped : Mapped btcdRV64GCWriteBarrierBase btcdRV64GCWriteBarri
     rw [BitVec.add_assoc]
     exact BitVec.add_zero _
   obtain ⟨before, t, trace, ret, step, pc, mem, eq⟩ :=
-    restore regs out (r 1) (r 10) (r 11) (r 2) m4 a0Out a1Out raOut aligned reset
+    restore regs out ra (r 10) (r 11) (r 2) m4 a0Out a1Out raOut aligned reset
   refine ⟨before, t, trace, ret, step, pc, mem, ?_⟩
   rw [eq]
   funext i
   simp (config := { decide := true }) only [regs, capacityRegs, put_apply, ↓reduceIte,
     BitVec.add_sub_cancel]
   grind only
+
+/-- A request fitting in the processor buffer returns normally with
+the old cursor in x24. The caller recovers every other register
+except the linker temporary x31. -/
+theorem reserve (mapped : Mapped btcdRV64GCWriteBarrierBase btcdRV64GCWriteBarrier m)
+    (textSafe : DisjointRead (frame (r 2)) 216 btcdRV64GCWriteBarrierBase
+      btcdRV64GCWriteBarrier.size)
+    (cursorCode : Apart (p + 0x2550) btcdRV64GCWriteBarrierBase btcdRV64GCWriteBarrier.size)
+    (buf : Buffer m (frame (r 2)) 216 (r 27) machine p start limit)
+    (room : start.toNat + (r 24).toNat ≤ limit.toNat)
+    (aligned : r 1 &&& ~~~1 = r 1) :
+    Finishes ⟨btcdRV64GCWriteBarrierBase, r, m⟩ (fun t => t.pc = r 1 ∧
+      t.mem = store64 (saved r m) (p + 0x2550) (start + r 24) ∧
+      t.regs = put (put r 24 start) 31 (0x2000 + p)) := by
+  apply Finishes.prepend (capacity mapped textSafe buf)
+  have ret := finish (mappedSaved r mapped textSafe) cursorCode buf.nextSafe
+    (show Slots r (r 1) (saved r m) from savedWords r m) room aligned
+  have same : put r 1 (r 1) = r := by
+    funext i
+    simp (config := { decide := true }) only [put_apply, ↓reduceIte]
+    split
+    · subst i
+      rfl
+    · rfl
+  rw [same] at ret
+  exact ret
 
 end BtcLean.Impl.ISA.RV64.Barrier

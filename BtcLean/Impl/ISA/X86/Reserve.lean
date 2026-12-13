@@ -136,6 +136,70 @@ theorem above (x y : Word) :
   rw [Ne, ← BitVec.toNat_inj]
   omega
 
+/-- These are the three saved words and the caller return address
+required by the epilogue. -/
+def Slots (r : Nat → Word) (ra : Word) (heap : Memory) : Prop :=
+  readLE heap (frame (r 4) + 96) 8 = r 12 ∧
+  readLE heap (frame (r 4) + 104) 8 = r 13 ∧
+  readLE heap (frame (r 4) + 112) 8 = r 5 ∧ readLE heap (r 4) 8 = ra
+
+/-- The return word lies immediately above the helper frame. -/
+theorem separate (sp : Word) : DisjointRead (frame sp) 120 sp 8 := by
+  have addr : frame sp + 120 = sp := BitVec.sub_add_cancel _ _
+  have h := DisjointRead.atOffsets (frame sp) (dst := 0) (src := 120)
+    (width := 120) (count := 8) (by decide)
+  rw [show frame sp + 0 = frame sp from BitVec.add_zero _, addr] at h
+  exact h
+
+/-- The three stores leave the return word intact and save R12, R13 and RBP. -/
+theorem savedSlots (r : Nat → Word) (m : Memory) :
+    Slots r (readLE m (r 4) 8) (saved r m) := by
+  refine ⟨?_, ?_, ?_, framed r m _ _ (separate _)⟩ <;>
+    simp (disch := decide) only [saved, store64, DisjointRead.read_field,
+      BtcLean.Impl.ISA.Scan.read_eight]
+
+/-- A fitting request at the comparison advances the buffer and
+returns the saved caller. The same block follows a successful flush. -/
+theorem finish {ra : Word}
+    (m3 : Mapped btcdAMD64GCWriteBarrierBase btcdAMD64GCWriteBarrier m)
+    (cursorCode : Apart (p + 0x2550) btcdAMD64GCWriteBarrierBase btcdAMD64GCWriteBarrier.size)
+    (nextSafe : DisjointRead (frame (r 4)) 120 (p + 0x2550) 8)
+    (slots : Slots r ra m)
+    (slot : Apart (p + 0x2550) (r 4) 8)
+    (room : start.toNat + (r 11).toNat ≤ limit.toNat) :
+    Finishes ⟨btcdAMD64GCWriteBarrierBase + 46, capacityRegs r p start,
+        .compare true (start + r 11) limit, m, fs⟩ (fun t =>
+      t.pc = ra ∧ t.fsBase = fs ∧ t.mem = store64 m (p + 0x2550) (start + r 11) ∧
+      t.regs = put (put r 11 start) 4 (r 4 + 8)) := by
+  let sp := frame (r 4)
+  have stack : sp + 120 = r 4 := BitVec.sub_add_cancel _ _
+  have m4 := m3.afterStore 8 (start + r 11) cursorCode
+  let out := store64 m (p + 0x2550) (start + r 11)
+  have back : readLE out (r 4) 8 = ra :=
+    (slot.read_store _ _).trans slots.2.2.2
+  have keep : ∀ {off : Word}, off.toNat + 8 ≤ 120 →
+      readLE out (sp + off) 8 = readLE m (sp + off) 8 := by
+    intro off fit
+    have onStack := nextSafe.flip.field off.toNat 8 fit
+    rw [show BitVec.ofNat 64 off.toNat = off by simp] at onStack
+    exact onStack.read_store _ _
+  have bound := (fits room).2
+  x86_block m3
+  rw [above, ite_eq_right (fun h => bound (of_decide_eq_true h))]
+  x86_block m3
+  simp (config := { decide := true }) only [capacityRegs, put_apply, ↓reduceIte, zeroAdd]
+  x86_block m4
+  simp only [zeroAdd, BitVec.add_sub_cancel, BitVec.reduceAdd]
+  have pop : sp + 128#64 = r 4 + 8 := by
+    rw [show 128#64 = (120 : Word) + 8 by rfl, ← BitVec.add_assoc, stack]
+  rw [pop, show sp + 120#64 = r 4 from stack, back, keep (off := 96) (by decide),
+    keep (off := 104) (by decide), keep (off := 112) (by decide)]
+  rw [slots.1, slots.2.1, slots.2.2.1]
+  refine ⟨rfl, ?_⟩
+  funext i
+  simp only [put_apply]
+  grind only
+
 /-- With room for the byte request in R11, the linked helper writes
 the new cursor, returns the old one in R11, restores the other
 registers and consumes the caller's return word. -/
@@ -152,47 +216,9 @@ theorem reserve (f : Flags)
       t.mem = store64 (saved r m) (p + 0x2550) (start + r 11) ∧
       t.regs = put (put r 11 start) 4 (r 4 + 8)) := by
   have path := capacity (fs := fs) f mapped textSafe buf
-  suffices ret : Finishes ⟨btcdAMD64GCWriteBarrierBase + 46, capacityRegs r p start,
-        .compare true (start + r 11) limit, saved r m, fs⟩ (fun t =>
-      t.pc = readLE m (r 4) 8 ∧ t.fsBase = fs ∧
-      t.mem = store64 (saved r m) (p + 0x2550) (start + r 11) ∧
-      t.regs = put (put r 11 start) 4 (r 4 + 8)) by
-    obtain ⟨s, t, suffix, last, step, post⟩ := ret
-    exact ⟨s, t, path.trans suffix, last, step, post⟩
-  let sp := frame (r 4)
-  have stack : sp + 120 = r 4 := BitVec.sub_add_cancel _ _
-  have m3 := (framed r m).mapped textSafe mapped
-  have m4 := m3.afterStore 8 (start + r 11) cursorCode
-  have safe : DisjointRead sp 120 (r 4) 8 := by
-    rw [← stack]
-    simpa only [show sp + 0 = sp from BitVec.add_zero _] using
-      DisjointRead.atOffsets sp (dst := 0) (src := 120) (width := 120) (count := 8) (by decide)
-  let out := store64 (saved r m) (p + 0x2550) (start + r 11)
-  have back : readLE out (r 4) 8 = readLE m (r 4) 8 :=
-    (slot.read_store _ _).trans (framed r m _ _ safe)
-  have keep : ∀ {off : Word}, off.toNat + 8 ≤ 120 →
-      readLE out (sp + off) 8 = readLE (saved r m) (sp + off) 8 := by
-    intro off fit
-    have onStack := buf.nextSafe.flip.field off.toNat 8 fit
-    rw [show BitVec.ofNat 64 off.toNat = off by simp] at onStack
-    exact onStack.read_store _ _
-  have bound := (fits room).2
-  x86_block m3
-  rw [above, ite_eq_right (fun h => bound (of_decide_eq_true h))]
-  x86_block m3
-  simp (config := { decide := true }) only [capacityRegs, put_apply, ↓reduceIte, zeroAdd]
-  x86_block m4
-  simp only [zeroAdd, BitVec.add_sub_cancel, BitVec.reduceAdd]
-  have pop : sp + 128#64 = r 4 + 8 := by
-    rw [show 128#64 = (120 : Word) + 8 by rfl, ← BitVec.add_assoc, stack]
-  rw [pop, show sp + 120#64 = r 4 from stack, back, keep (off := 96) (by decide),
-    keep (off := 104) (by decide), keep (off := 112) (by decide)]
-  dsimp only [sp]
-  simp (disch := decide) only [saved, store64, DisjointRead.read_field,
-    BtcLean.Impl.ISA.Scan.read_eight]
-  refine ⟨trivial, ?_⟩
-  funext i
-  simp only [put_apply]
-  grind only
+  obtain ⟨s, t, suffix, last, step, post⟩ :=
+    finish (fs := fs) ((framed r m).mapped textSafe mapped) cursorCode buf.nextSafe
+      (savedSlots r m) slot room
+  exact ⟨s, t, path.trans suffix, last, step, post⟩
 
 end BtcLean.Impl.ISA.X86.Barrier
