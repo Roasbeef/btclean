@@ -278,6 +278,20 @@ parser results follow from checked returns. The engine still needs
 its script assignment, stacks and execution.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineParsed`.
 
+[EngineAssign](../../BtcLean/Impl/ISA/X86/EngineAssign.lean) checks
+the assignment of the two scripts. An empty scriptSig advances the
+index to one. Otherwise the index stays zero.
+[EngineStackCall](../../BtcLean/Impl/ISA/X86/EngineStackCall.lean) checks
+the two calls to makeslice, including each pushed link and the mapped
+24-byte element size. With MINIMALDATA off, the first request asks
+for capacity 1003. The second requests 1000.
+[EngineStackStores](../../BtcLean/Impl/ISA/X86/EngineStackStores.lean)
+checks the zero lengths, capacities and returned pointers at engine
+offsets 288 and 320 with the write barrier disabled. With WITNESS off
+the constructor branches to tokenizer selection. These results cover
+the individual segments on either side of the two runtime calls.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineStackStores`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

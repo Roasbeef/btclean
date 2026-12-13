@@ -133,6 +133,7 @@ import BtcLean.Impl.ISA.X86.NextOneAccess
 import BtcLean.Impl.ISA.X86.ParseIteration
 import BtcLean.Impl.ISA.X86.ParseWidthOne
 import BtcLean.Impl.ISA.X86.EngineParsed
+import BtcLean.Impl.ISA.X86.EngineStackStores
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -567,6 +568,8 @@ run_cmd do
     ``ISA.X86.NewEngine.advanceParse, ``ISA.X86.NewEngine.exitParse,
     ``ISA.X86.NewEngine.Parsing.run, ``ISA.X86.NewEngine.Parsing.step,
     ``ISA.X86.NewEngine.AtLoop.parseBoth, ``ISA.X86.NewEngine.parseScripts,
+    ``ISA.X86.NewEngine.assign, ``ISA.X86.NewEngine.requestMain, ``ISA.X86.NewEngine.requestAlt,
+    ``ISA.X86.NewEngine.installMain, ``ISA.X86.NewEngine.installAlt, ``ISA.X86.NewEngine.skipWitness,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
     ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
@@ -1291,6 +1294,9 @@ run_cmd do
           ``ISA.RV64.NewEngine.clearEngine, ``ISA.RV64.NewEngine.install,
           ``ISA.RV64.NewEngine.requestPair, ``ISA.RV64.NewEngine.PairRequest.size] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.NewEngine.requestMain || n == ``ISA.X86.NewEngine.requestAlt then
+      unless used.contains ``ISA.X86.NewEngine.StackSetup.size do
+        throwError "{n} omits the linked slice stride"
     if n == ``ISA.X86.NewEngine.parseScripts then
       for part in [``ISA.X86.NewEngine.enterLoop, ``ISA.X86.NewEngine.AtLoop.parseBoth,
           ``ISA.X86.NewEngine.Parsing.step, ``ISA.X86.NewEngine.requestParse,

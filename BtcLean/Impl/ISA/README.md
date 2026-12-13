@@ -517,6 +517,10 @@ Checked claims:
   [EngineParsing](X86/EngineParsing.lean) carries the original script
   bytes and opcode tables through the calls. [EngineAdvance](X86/EngineAdvance.lean)
   checks how the constructor reloads its loop variables and saved slots.
+* [X86.NewEngine.assign](X86/EngineAssign.lean) checks the script array
+  and first index. [EngineStackCall](X86/EngineStackCall.lean) checks
+  the two allocation requests. [EngineStackStores](X86/EngineStackStores.lean)
+  checks both returned stack headers and the WITNESS-off branch.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
