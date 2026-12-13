@@ -197,6 +197,7 @@ import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
+import BtcLean.Impl.ISA.Spend.ZeroAgreement
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
 import BtcLean.Impl.ISA.RV64.GetOpEntry
@@ -680,7 +681,8 @@ run_cmd do
     ``ISA.X86.Verify.reject, ``ISA.X86.Verify.cleanup, ``ISA.X86.Verify.finish,
     ``ISA.X86.Verify.rejects_empty, ``ISA.X86.Verify.returns_empty]
   let agreement := ``ISA.Spend.agree_empty
-  let spend := constructors ++ checkedRet ++ interpreter ++ xInterpreter ++ [agreement]
+  let zeroAgreement := ``ISA.Spend.agree_zero
+  let spend := constructors ++ checkedRet ++ interpreter ++ xInterpreter ++ [agreement, zeroAgreement]
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ spend do
     let used := deps n
     for (proof, rule) in original do
@@ -729,7 +731,8 @@ run_cmd do
           n == ``ISA.X86.GetOp.leaveWithAccess ||
           n == ``ISA.X86.Number.cleanup || n == ``ISA.X86.StackMove.cleanup then
         ``ISA.X86.returns_block
-      else if xInterpreter.contains n || n == agreement then ``ISA.X86.checked_arrives_block
+      else if xInterpreter.contains n || n == agreement || n == zeroAgreement then
+        ``ISA.X86.checked_arrives_block
       else if interpreter.contains n then ``ISA.RV64.checked_arrives_block
       else if rv.contains n then ``ISA.RV64.finishes_block
       else if compact.contains n then ``ISA.RV64.finishesC_block
@@ -740,6 +743,11 @@ run_cmd do
       else ``ISA.X86.arrives_block
     unless used.contains rule do
       throwError "{n} does not use the checked block rule"
+    if n == zeroAgreement then
+      for part in [``ISA.RV64.Execute.returns_zero, ``ISA.X86.Execute.returns_zero,
+          ``ISA.RV64.Verify.returns_zero, ``ISA.X86.Verify.returns_zero,
+          ``ISA.Spend.scriptCheck_zero] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == agreement then
       for part in [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty,
           ``ISA.RV64.Verify.returns_empty, ``ISA.X86.Verify.returns_empty,

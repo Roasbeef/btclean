@@ -5,9 +5,11 @@ We want to prove that the two btcd binaries and the two Core binaries return
 names the four artifacts. The block proofs cover transaction finality on
 all four targets and the original RV64 release.
 [Spend.agree_empty](../../BtcLean/Impl/ISA/Spend/EmptyAgreement.lean)
-proves a common rejection for two empty scripts. The following results
-cover an empty scriptSig and one constant in the scriptPubKey under the
-flag and runtime conditions below. General Script agreement remains open.
+proves a common rejection for two empty scripts.
+[Spend.agree_zero](../../BtcLean/Impl/ISA/Spend/ZeroAgreement.lean)
+proves a common rejection with an empty scriptSig and OP_0 in the
+scriptPubKey. The following results cover one locking constant under
+the flag and runtime conditions below. General Script agreement remains open.
 
 | Linked verifier | OP_0 | OP_1 through OP_16 |
 | --- | --- | --- |
@@ -15,6 +17,18 @@ flag and runtime conditions below. General Script agreement remains open.
 | Core x86-64 | [returns_zero](../../BtcLean/Impl/ISA/X86/VerifyZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/X86/VerifyPositiveSpend.lean) |
 | btcd RV64 | [returns_zero](../../BtcLean/Impl/ISA/RV64/ExecuteZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/RV64/ExecutePositiveSpend.lean) |
 | btcd x86-64 | [returns_zero](../../BtcLean/Impl/ISA/X86/ExecuteZeroSpend.lean) | Open |
+
+The OP_0 agreement theorem takes a transaction, its ordered spent
+coins and the selected index. Each target supplies its entry conditions
+for the fields it reads. The Go constructors return engines and both
+Execute calls return ErrEvalFalse. Both Core calls return zero and
+write status two when given an error slot. The result retains all
+four checked executions, including the individual runtime calls
+and frame guarantees. The proof uses the same specification flags on
+all four sides. OP_0 rejects for any witness and specification flags.
+Each binary still has its own machine flag restrictions. The theorem
+does not establish that every spend has a machine representation.
+Replay with `lake build BtcLean.Impl.ISA.Spend.ZeroAgreement`.
 
 ## Reproduce the inputs
 

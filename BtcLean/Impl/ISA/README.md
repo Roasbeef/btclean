@@ -760,6 +760,11 @@ Checked claims:
   returns to prove one common verdict for the selected input. The
   constructors stop with errors. Both verifiers return zero. The
   common verdict is false and equals `scriptCheck`.
+* [Spend.agree_zero](Spend/ZeroAgreement.lean) proves all four
+  linked returns agree with `scriptCheck` when the selected
+  unlocking script is empty and the coin is locked with OP_0.
+  Both btcd constructors succeed and Execute returns error 10.
+  Both Core calls return false with status two when requested.
 * [Spend.scriptCheck_zero and Spend.scriptCheck_positive](Spend/Constants.lean)
   give the independent verdicts for constants with an empty scriptSig.
   OP_0 always fails. OP_1 through OP_16 fail exactly when witness
