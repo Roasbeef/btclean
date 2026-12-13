@@ -139,5 +139,12 @@ func main() {
 	check(err)
 	run(input, "env", "lean", "--run", driver)
 
+	// The fork replay can also run each script through both linked
+	// scanners with the write barrier enabled.
+	if cache := os.Getenv("BTCLEAN_ISA_CACHE"); cache != "" {
+		run(nil, "build", "BtcLean.Impl.ISA.RV64.ScanResult", "BtcLean.Impl.ISA.X86.ScanResult")
+		run(input, "env", "lean", "--run", "Verification/ISA/ScanCheck.lean", cache)
+	}
+
 	fmt.Printf("%d btcd hits had malformed suffixes in the separate full tokenizer pass.\n", hitsWithMalformedSuffix)
 }

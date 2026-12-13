@@ -845,6 +845,25 @@ The fork matched Lean on 183 hits, 264 exhausted inputs and 88 malformed
 inputs. Two hits occurred before a malformed suffix. This comparison
 runs host Go code and makes no claim about machine-level returns.
 
+To run the same 535 scripts through both linked scanners, use an
+absolute cache path. After building the fork driver above, run
+
+```sh
+go -C Verification/ISA run . "$cache"
+(cd "$driver" && BTCLEAN_ISA_CACHE="$cache" "$cache/opsuccess-fork")
+```
+
+The driver runs the source comparison, builds both scanner modules,
+then feeds the same corpus to [ScanCheck](ScanCheck.lean). It loads the
+file-backed Go segments, sets the live opcode table pointer and enables
+the barrier with 0, 16, 64 and 4096 bytes free. The linked instructions
+execute in the Lean machine model. The three helper responses concatenate
+the error message, copy the boxed error and reset the barrier buffer.
+Each case checks the return, error classification and final cursor.
+An independent walk over `Token.read` predicts reservations, including
+resets on overflow. All 4280 executions matched. The 4096-step limit
+belongs to this finite comparison. The scanner theorems use induction.
+
 ### OP_SUCCESS scanner
 
 Run `lake build BtcLean.Impl.ISA.RV64.ScanResult BtcLean.Impl.ISA.X86.ScanResult`
