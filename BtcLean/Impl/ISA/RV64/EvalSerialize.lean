@@ -165,8 +165,8 @@ def Serialized (p : Permissions) (live : Word → Prop) (base low : Word)
 
 /-- The allocator contract is required only for a reached serializer call. -/
 def FirstRuntime (p : Permissions) (live : Word → Prop) (response : State → Option State)
-    (base low : Word) (r : Nat → Word) (m : Memory) : Prop :=
-  ∀ rs, CheckedTrace p ⟨base, r, m⟩ ⟨base + -0x732, rs, m⟩ →
+    (base low : Word) (r : Nat → Word) (m : Memory) (site : Word := base) : Prop :=
+  ∀ rs, CheckedTrace p ⟨site, r, m⟩ ⟨base + -0x732, rs, m⟩ →
     rs 1 = base + 114 → rs 2 = r 2 → rs 10 = r 2 + 360 →
     Number.Runtime p live response (base + -0x732) low ⟨base + -0x732, rs, m⟩
 
@@ -179,12 +179,13 @@ theorem serialize (pos : 0 < n) (bound : n ≤ 16)
     (read : DataAccess p.readable (base + 0x365c6e#64 + BitVec.ofNat 64 (4 * (n + 1))) 4)
     (env : Number.Inputs p live m (arguments r (base + 114) (r 2 + 360) (BitVec.ofNat 64 n))
       (base + -0x732) low guard canary)
-    (runtime : FirstRuntime p live response base low r m) :
+    {site : Word} (runtime : FirstRuntime p live response base low r m site)
+    (entry : NumberEntry base site r := by exact .inl rfl) :
     ∃ t buf, ViaNew p live response (base + 0x20f198) (base + -0x732 + 192) low 1 buf
-      ⟨base, r, m⟩ t ∧ Serialized p live base low r m n buf t := by
+      ⟨site, r, m⟩ t ∧ Serialized p live base low r m n buf t := by
   have opcode : r 11 = BitVec.ofNat 64 (79 + (n + 1)) := by rw [op]; congr 1; omega
   obtain ⟨⟨pc, regs, heap⟩, path, target, link, slot, dst, value, same, kept⟩ :=
-    callNumber (i := n + 1) (by omega) (by omega) code tab read opcode ex
+    callNumber (i := n + 1) (by omega) (by omega) code tab read opcode ex site entry
   dsimp only at target link slot dst value same kept
   subst pc heap
   have top := kept 2 (by decide) (by decide) (by decide)

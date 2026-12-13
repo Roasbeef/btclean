@@ -59,10 +59,12 @@ theorem returns_push (pos : 0 < n) (bound : n ≤ 16)
       (arguments regs (base + 1318 + 122) (regs 9) (regs 2 + 360))
       (base + 1318 + -0x1a28) (low + 32) guard canary)
     (empty : Output.Header heap (regs 9) 0 0 0)
-    (first : FirstRuntime p (serializerLive live low) response (base + 1318) low regs heap)
-    (second : SecondRuntime p live response (base + 1318) low regs heap) :
+    {site : Word}
+    (first : FirstRuntime p (serializerLive live low) response (base + 1318) low regs heap site)
+    (second : SecondRuntime p live response (base + 1318) low regs heap site)
+    (entry : NumberEntry (base + 1318) site regs := by exact .inl rfl) :
     ∃ before after buf fresh,
-      Both p live response (base + 1318) low buf fresh ⟨base + 1318, regs, heap⟩ before ∧
+      Both p live response (base + 1318) low buf fresh ⟨site, regs, heap⟩ before ∧
       (∃ width, fetch before = some (.jalr 0 1 0, width)) ∧ CheckedStep p before after ∧
       Returned p live low r regs heap n buf fresh after := by
   have fits : 1318 + 128 ≤ coreRV64EvalScript.size := by decide +kernel
@@ -72,13 +74,13 @@ theorem returns_push (pos : 0 < n) (bound : n ≤ 16)
     rw [handler_eq]
     exact region_span reserved.image fits
   obtain ⟨⟨pc, rs, out⟩, buf, fresh, path, placed, _⟩ :=
-    push pos bound op code exec tab read number span safe move empty first second
+    push pos bound op code exec tab read number span safe move empty first second entry
   obtain ⟨target, _, kept, byte, element, _, header, item, unchanged⟩ := placed
   dsimp only at target kept header item unchanged
-  have site : base + BitVec.ofNat 64 1318 + -858 = base + 460 := by
+  have limitPC : base + BitVec.ofNat 64 1318 + -858 = base + 460 := by
     rw [BitVec.add_assoc]
     rfl
-  rw [site] at target
+  rw [limitPC] at target
   subst pc
   have top : regs 2 = low + 144 := number.stack
   have gap : DisjointRead (regs 9) 24 guard 8 := move.key.2.2.2.2.1

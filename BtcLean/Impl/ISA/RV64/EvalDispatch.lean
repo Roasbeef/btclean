@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.EvalCursor
   remaining indices through 17 all select the same handler.
 
   Checked claims:
+  * Both the sign extension and the later entry with a2 ready are checked.
   * The table bytes determine the indirect jump target for OP_1NEGATE
     and OP_1 through OP_16.
   * The linked calls pass the signed value and a temporary vector to
@@ -72,29 +73,39 @@ private theorem arithmetic (i : Nat) (limit : i ≤ 17) :
     (x.truncate 32).signExtend 64 = x := by
   interval_cases i <;> decide
 
+/-- One entry computes the opcode in a2. The base-version fast path
+enters at the next instruction with that value already in a2. -/
+def NumberEntry (base site : Word) (r : Nat → Word) : Prop :=
+  site = base ∨ site = base + 4 ∧ r 12 = r 11
+
 /-- For the 17 small-number opcodes the table jump selects the shared
 handler and retains the opcode in a2. Memory is unchanged. -/
 theorem jumpNumber {i : Nat} (limit : i ≤ 17) (valid : i ≠ 1)
     (code : Text.Mapped base dispatch m)
     (tab : Text.Mapped (base + 0x365c6e#64) coreRV64EvalDispatch m)
     (read : DataAccess p.readable (base + 0x365c6e#64 + BitVec.ofNat 64 (4 * i)) 4)
-    (op : r 11 = BitVec.ofNat 64 (79 + i)) (ex : TextAccess p base dispatch.size) :
-    CheckedArrives p ⟨base, r, m⟩ (fun t =>
+    (op : r 11 = BitVec.ofNat 64 (79 + i)) (ex : TextAccess p base dispatch.size)
+    (site : Word := base) (entry : NumberEntry base site r := by exact .inl rfl) :
+    CheckedArrives p ⟨site, r, m⟩ (fun t =>
       t.pc = base + 102 ∧ t.regs 12 = r 11 ∧ t.mem = m ∧
       ∀ j, j ≠ 12 → j ≠ 13 → j ≠ 14 → j ≠ 15 → t.regs j = r j) := by
   obtain ⟨within, shifted, same⟩ := arithmetic i limit
-  rw [← BitVec.add_zero base]
-  rv_block code
-  rw [op, ite_eq_right (by simpa using within)]
-  rv_block code
-  rw [shifted, BitVec.add_comm (BitVec.ofNat 64 (4 * i))]
-  simp only [BitVec.reduceAdd, BitVec.reduceNeg]
-  refine ⟨read, ?_⟩
-  rw [offset tab limit valid, BitVec.add_comm _ (base + _), BitVec.add_assoc]
   have align := Guard.aligned_add (off := 102) ex.1 (by decide)
-  refine ⟨_, .refl, align, same, rfl, ?_⟩
-  intro j a b c d
-  simp [put_apply, a, b, c, d]
+  rcases entry with h | ⟨h, ready⟩
+  all_goals subst site
+  case' inl => rw [← BitVec.add_zero base]
+  all_goals
+    rv_block code
+    rw [op, ite_eq_right (by simpa using within)]
+    rv_block code
+    rw [shifted, BitVec.add_comm (BitVec.ofNat 64 (4 * i))]
+    simp only [BitVec.reduceAdd, BitVec.reduceNeg]
+    refine ⟨read, ?_⟩
+    rw [offset tab limit valid, BitVec.add_comm _ (base + _), BitVec.add_assoc]
+    refine ⟨_, .refl, align, ?_, rfl, ?_⟩
+    · first | exact same | exact ready.trans op
+    · intro j a b c d
+      simp [put_apply, a, b, c, d]
 
 private theorem value (i : Nat) (limit : i ≤ 17) :
     ((BitVec.ofNat 64 (79 + i) + -80).truncate 32).signExtend 64 =
@@ -107,13 +118,14 @@ theorem callNumber {i : Nat} (limit : i ≤ 17) (valid : i ≠ 1)
     (code : Text.Mapped base dispatch m)
     (tab : Text.Mapped (base + 0x365c6e#64) coreRV64EvalDispatch m)
     (read : DataAccess p.readable (base + 0x365c6e#64 + BitVec.ofNat 64 (4 * i)) 4)
-    (op : r 11 = BitVec.ofNat 64 (79 + i)) (ex : TextAccess p base dispatch.size) :
-    CheckedArrives p ⟨base, r, m⟩ (fun t =>
+    (op : r 11 = BitVec.ofNat 64 (79 + i)) (ex : TextAccess p base dispatch.size)
+    (site : Word := base) (entry : NumberEntry base site r := by exact .inl rfl) :
+    CheckedArrives p ⟨site, r, m⟩ (fun t =>
       t.pc = base + -0x732 ∧ t.regs 1 = base + 114 ∧ t.regs 8 = r 2 + 360 ∧
       t.regs 10 = r 2 + 360 ∧ t.regs 11 = BitVec.ofNat 64 i - 1 ∧ t.mem = m ∧
       ∀ j, j ≠ 1 → j ≠ 8 → (j < 10 ∨ 15 < j) → t.regs j = r j) := by
   obtain ⟨⟨pc, rs, heap⟩, path, dest, number, same, kept⟩ :=
-    jumpNumber limit valid code tab read op ex
+    jumpNumber limit valid code tab read op ex site entry
   dsimp only at dest number same kept
   subst pc heap
   apply afterTrace path

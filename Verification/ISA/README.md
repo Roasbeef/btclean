@@ -346,14 +346,22 @@ those inputs from the start of a nonempty program remains separate.
 [Eval.Numeric.returns_push](../../BtcLean/Impl/ISA/RV64/EvalPushReturn.lean)
 checks the rest of EvalScript when OP_1 through OP_16 is the final
 opcode, the main stack has three null pointers, both work vectors
-are unallocated and conditionals are balanced. The theorem starts at
-offset 1318. The base-version path enters four bytes later with the
-opcode already sign extended. Joining that path still requires a
-separate entry proof. The allocations preserve the saved caller and the limit
+are unallocated and conditionals are balanced. The theorem accepts
+offset 1318 or offset 1322 with the opcode already sign extended in a2.
+The allocations preserve the saved caller and the limit
 check reloads the same inverse of three as the insertion helper.
 The linked code returns true, with the one-element stack intact
 after the optional status store. This theorem starts after token
 reading. VerifyScript still has to consume the resulting stack.
+
+[Eval.afterRead](../../BtcLean/Impl/ISA/RV64/EvalAfterRead.lean)
+starts at offset 400 with a successful return from GetScriptOp. It
+checks the payload limit, loads the four-byte opcode, follows the
+active base-version branch and proves which side of OP_PUSHDATA4
+the opcode takes through OP_16.
+[Eval.Numeric.returns_afterRead](../../BtcLean/Impl/ISA/RV64/EvalReadReturn.lean)
+uses this to reach 1322 and return through the positive number path.
+The reader's output is still a hypothesis at this boundary.
 
 ### Agreement on the empty pair
 

@@ -15,6 +15,8 @@ import BtcLean.Impl.ISA.RV64.EvalLimit
 import BtcLean.Impl.ISA.RV64.EvalSuccess
 import BtcLean.Impl.ISA.RV64.EvalPushFrame
 import BtcLean.Impl.ISA.RV64.EvalPushReturn
+import BtcLean.Impl.ISA.RV64.EvalAfterRead
+import BtcLean.Impl.ISA.RV64.EvalReadReturn
 import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.VerifyStart
 import BtcLean.Impl.ISA.RV64.VerifyPairs
@@ -259,6 +261,7 @@ run_cmd do
     ``ISA.RV64.Eval.chooseSuccess, ``ISA.RV64.Eval.recordSuccess,
     ``ISA.RV64.Eval.returns_success, ``ISA.RV64.Eval.returns_last,
     ``ISA.RV64.Eval.Numeric.returns_push,
+    ``ISA.RV64.Eval.afterRead, ``ISA.RV64.Eval.Numeric.returns_afterRead,
     ``ISA.RV64.Eval.cursors, ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.returns_empty]
   let xInterpreter := [``ISA.X86.Eval.start, ``ISA.X86.Eval.initialized,
     ``ISA.X86.Eval.version, ``ISA.X86.Eval.setup, ``ISA.X86.Eval.skip,
@@ -341,6 +344,11 @@ run_cmd do
     if n == ``ISA.X86.Eval.initialized then
       for part in [``ISA.X86.Eval.start, ``ISA.X86.Eval.part_eq,
           ``ISA.region_mapped, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Numeric.returns_afterRead then
+      for part in [``ISA.RV64.Eval.afterRead, ``ISA.RV64.Eval.Numeric.returns_push,
+          ``ISA.RV64.Eval.Numeric.Both.prepend, ``ISA.RV64.Eval.jumpNumber,
+          ``ISA.RV64.returnsC_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.Numeric.returns_push then
       for part in [``ISA.RV64.Eval.Numeric.push, ``ISA.RV64.Eval.Numeric.transfer,

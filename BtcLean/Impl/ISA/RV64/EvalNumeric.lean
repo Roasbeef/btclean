@@ -110,9 +110,10 @@ theorem push (pos : 0 < n) (bound : n ≤ 16)
     (move : StackMove.Inputs p live m (arguments r (base + 122) (r 9) (r 2 + 360))
       (base + -0x1a28) (low + 32) guard canary)
     (empty : Output.Header m (r 9) 0 0 0)
-    (first : FirstRuntime p (serializerLive live low) response base low r m)
-    (second : SecondRuntime p live response base low r m) :
-    ∃ t buf fresh, Both p live response base low buf fresh ⟨base, r, m⟩ t ∧
+    {site : Word} (first : FirstRuntime p (serializerLive live low) response base low r m site)
+    (second : SecondRuntime p live response base low r m site)
+    (entry : NumberEntry base site r := by exact .inl rfl) :
+    ∃ t buf fresh, Both p live response base low buf fresh ⟨site, r, m⟩ t ∧
       Placed p live (base + -858) low r m n buf fresh t ∧ t.regs 10 = 0 := by
   have startCode : Text.Mapped base dispatch m := by
     have h := region_mapped code 0 122
@@ -121,7 +122,8 @@ theorem push (pos : 0 < n) (bound : n ≤ 16)
   have access : TextAccess p base dispatch.size := by
     refine ⟨ex.1, ?_⟩
     simpa using ex.2.field 0 dispatch.size (by decide)
-  obtain ⟨mid, buf, via, ready⟩ := serialize pos bound op startCode access tab read number first
+  obtain ⟨mid, buf, via, ready⟩ :=
+    serialize pos bound op startCode access tab read number first entry
   obtain ⟨⟨pc, rs, out⟩, fresh, path, target, slot, regs, byte, alloc, clear, header,
     contents, kept⟩ := insert pos bound startCode access safe move empty second
       (via.restrict (fun _ h => .inl h)) ready.release

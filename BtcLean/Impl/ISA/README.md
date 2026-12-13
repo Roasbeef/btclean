@@ -323,6 +323,11 @@ Checked claims:
   The [frame proof](RV64/EvalPushFrame.lean) preserves the guard,
   return state and cursor across both allocations. The error store
   leaves the one-element stack and its byte intact.
+* [Eval.afterRead](RV64/EvalAfterRead.lean) loads the opcode and checks
+  the active base-version branch after a successful token read.
+  [Eval.Numeric.returns_afterRead](RV64/EvalReadReturn.lean) joins
+  this path to the second dispatch entry and returns to the caller
+  after a final OP_1 through OP_16.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

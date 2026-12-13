@@ -176,6 +176,8 @@ import BtcLean.Impl.ISA.RV64.EvalReturn
 import BtcLean.Impl.ISA.RV64.EvalSuccess
 import BtcLean.Impl.ISA.RV64.EvalPushFrame
 import BtcLean.Impl.ISA.RV64.EvalPushReturn
+import BtcLean.Impl.ISA.RV64.EvalAfterRead
+import BtcLean.Impl.ISA.RV64.EvalReadReturn
 import BtcLean.Impl.ISA.RV64.EvalEmpty
 import BtcLean.Impl.ISA.X86.SpendDecode
 import BtcLean.Impl.ISA.X86.EvalEntry

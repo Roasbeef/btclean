@@ -45,10 +45,10 @@ def Placed (p : Permissions) (live : Word → Prop) (pc low : Word)
 /-- The second allocator contract applies at the reached move call after
 the first allocation. The live set now includes the serialized byte. -/
 def SecondRuntime (p : Permissions) (live : Word → Prop) (response : State → Option State)
-    (base low : Word) (r : Nat → Word) (m : Memory) : Prop :=
+    (base low : Word) (r : Nat → Word) (m : Memory) (site : Word := base) : Prop :=
   ∀ buf rs out,
     ViaNew p live response (base + 0x20f198) (base + -0x732 + 192) low 1 buf
-      ⟨base, r, m⟩ ⟨base + -0x1a28, rs, out⟩ →
+      ⟨site, r, m⟩ ⟨base + -0x1a28, rs, out⟩ →
     Number.Allocation live p buf → rs 1 = base + 122 → rs 2 = r 2 →
     rs 10 = r 9 → rs 11 = r 2 + 360 →
     StackMove.Runtime p (owned live buf) response (base + -0x1a28) (low + 32)
@@ -121,11 +121,11 @@ theorem insert (pos : 0 < n) (bound : n ≤ 16)
     (env : StackMove.Inputs p live m (arguments r (base + 122) (r 9) (r 2 + 360))
       (base + -0x1a28) (low + 32) guard canary)
     (empty : Output.Header m (r 9) 0 0 0)
-    (runtime : SecondRuntime p live response base low r m)
+    {site : Word} (runtime : SecondRuntime p live response base low r m site)
     (path : ViaNew p live response (base + 0x20f198) (base + -0x732 + 192) low 1 buf
-      ⟨base, r, m⟩ s)
+      ⟨site, r, m⟩ s)
     (ready : Serialized p live base low r m n buf s) :
-    ∃ t fresh, Both p live response base low buf fresh ⟨base, r, m⟩ t ∧
+    ∃ t fresh, Both p live response base low buf fresh ⟨site, r, m⟩ t ∧
       Placed p live (base + 122) low r m n buf fresh t := by
   obtain ⟨pc, rs, mem⟩ := s
   have dest := ready.1
