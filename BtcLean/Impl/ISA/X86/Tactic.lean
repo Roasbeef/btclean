@@ -18,7 +18,10 @@ elab "x86_block " mapping:ident joins:num* : tactic => withMainContext do
   let goal := (← instantiateMVars (← (← getMainGoal).getType)).consumeMData
   let cuts := joins.toList.map (·.getNat)
   let ctor := ``BtcLean.Impl.ISA.X86.State.mk
-  if goal.isAppOf ``RunToRet then
+  if goal.isAppOf ``CheckedArrives then
+    applyBlock mapping cuts ``CheckedArrives ctor ``checked_arrives_block decodeBlock
+    evalTactic (← `(tactic| assumption))
+  else if goal.isAppOf ``RunToRet then
     applyBlock mapping cuts ``RunToRet ctor ``returns_block decodeBlock
     evalTactic (← `(tactic| assumption))
   else if goal.isAppOf ``Arrives then
@@ -26,7 +29,8 @@ elab "x86_block " mapping:ident joins:num* : tactic => withMainContext do
   else
     applyBlock mapping cuts ``Finishes ctor ``finishes_block decodeBlock
   evalTactic (← `(tactic|
-    simp (config := { decide := true }) only [Block.pre, Block.checkedPre, Allowed,
+    simp (config := { decide := true }) only [Block.pre, Block.checkedPre, Block.accessPre,
+      Allowed, Need.some,
       Operand.modify, Operand.permitted, Need.trivial, Need.and, requireStep,
       execute, source, write,
       put_apply, resize, addressOf, Flags.test, Flags.below, Flags.zero, signedValue,

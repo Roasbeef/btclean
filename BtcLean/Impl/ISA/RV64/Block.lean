@@ -187,15 +187,23 @@ private theorem plain {s : State} {follow finish : State → Prop} {b : Block}
   | next _ _ _ ih => exact ih h.2
   | exit | ret => exact h.2
 
+/-- A finite trace through permitted instructions reaches a continuation. -/
+def CheckedArrives (p : Permissions) (s : State) (post : State → Prop) : Prop :=
+  ∃ t, CheckedTrace p s t ∧ post t
+
 private theorem checked (size expected : Nat)
+    {p : Permissions} {work post : State → Prop}
+    (prepend : ∀ {s t}, CheckedStep p s t → work t → work s)
+    (retired : ∀ {s t}, (∃ n, fetch s = some (.jalr 0 1 0, n)) →
+      CheckedStep p s t → post t → work s)
     {base : Word} {code : Array (BitVec 8)} {m : Memory}
     (mapped : Text.Mapped base code m) (joins : List Nat) (off fuel : Nat) (b : Block)
     (decoded : decodeEnding size expected code joins off fuel = some b)
-    {p : Permissions} {r : Nat → Word} {post : State → Prop}
+    {r : Nat → Word}
     (even : off % 2 = 0) (ex : TextAccess p base code.size)
-    (ok : b.checkedPre (some p) (fun s => Returns p s post) post
+    (ok : b.checkedPre (some p) work post
       ⟨base + BitVec.ofNat 64 off, r, m⟩) :
-    Returns p ⟨base + BitVec.ofNat 64 off, r, m⟩ post := by
+    work ⟨base + BitVec.ofNat 64 off, r, m⟩ := by
   induction fuel generalizing off b r with
   | zero => contradiction
   | succ k ih =>
@@ -215,7 +223,7 @@ private theorem checked (size expected : Nat)
         obtain ⟨tail, rest, eq⟩ := Option.map_eq_some_iff.mp decoded
         subst b
         rw [Block.checkedPre] at ok
-        apply Returns.prepend (.single (first (ok.1 p rfl)))
+        apply prepend (first (ok.1 p rfl))
         have lin := (Bool.and_eq_true _ _).mp cont |>.1
         obtain ⟨pc, mem⟩ := fallthrough lin (⟨base + BitVec.ofNat 64 off, r, m⟩ : State) n
         have next : (off + n) % 2 = 0 := by
@@ -233,11 +241,11 @@ private theorem checked (size expected : Nat)
         · cases Option.some.inj decoded
           rw [Block.checkedPre] at ok
           obtain ⟨rfl, result⟩ := ok
-          exact ⟨_, _, .refl, ⟨n, fetch_of_decodeAt mapped (by have := ex.2.1; omega) h r⟩,
-            first trivial, result⟩
+          exact retired ⟨n, fetch_of_decodeAt mapped (by have := ex.2.1; omega) h r⟩
+            (first trivial) result
         · cases Option.some.inj decoded
           rw [Block.checkedPre] at ok
-          exact Returns.prepend (.single (first (ok.1 p rfl))) ok.2
+          exact prepend (first (ok.1 p rfl)) ok.2
 
 /-- A standard return block proves the functional result and, with a
 permission map, checks the fetch alignment and all memory operands. -/
@@ -251,7 +259,10 @@ theorem returns_block {base : Word} {code : Array (BitVec 8)} {m : Memory}
     RunToRet mode ⟨base + BitVec.ofNat 64 off, r, m⟩ post := by
   cases mode with
   | none => exact finishes_block mapped joins off fuel b decoded fits (plain ok)
-  | some p => exact checked 4 0x8067 mapped joins off fuel b decoded even (ex p rfl) ok
+  | some p =>
+    exact checked 4 0x8067 (fun step => Returns.prepend (.single step))
+      (fun {s t} ret step done => ⟨s, t, .refl, ret, step, done⟩)
+      mapped joins off fuel b decoded even (ex p rfl) ok
 
 /-- A compact return block proves the functional result and, with a
 permission map, checks the fetch alignment and all memory operands. -/
@@ -265,6 +276,25 @@ theorem returnsC_block {base : Word} {code : Array (BitVec 8)} {m : Memory}
     RunToRetC mode ⟨base + BitVec.ofNat 64 off, r, m⟩ post := by
   cases mode with
   | none => exact finishesC_block mapped joins off fuel b decoded fits (plain ok)
-  | some p => exact checked 2 0x8082 mapped joins off fuel b decoded even (ex p rfl) ok
+  | some p =>
+    exact checked 2 0x8082 (fun step => Returns.prepend (.single step))
+      (fun {s t} ret step done => ⟨s, t, .refl, ret, step, done⟩)
+      mapped joins off fuel b decoded even (ex p rfl) ok
+
+/-- The same permission checks apply to an intermediate block ending at
+a call, store, branch or join point. The continuation need not return. -/
+theorem checked_arrives_block {base : Word} {code : Array (BitVec 8)} {m : Memory}
+    (mapped : Text.Mapped base code m) (joins : List Nat) (off fuel : Nat) (b : Block)
+    (decoded : decodeBlock code joins off fuel = some b)
+    {p : Permissions} {r : Nat → Word} {post : State → Prop}
+    (even : off % 2 = 0) (ex : TextAccess p base code.size)
+    (ok : b.checkedPre (some p) (fun s => CheckedArrives p s post) post
+      ⟨base + BitVec.ofNat 64 off, r, m⟩) :
+    CheckedArrives p ⟨base + BitVec.ofNat 64 off, r, m⟩ post := by
+  refine checked 4 0x8067 (p := p) (work := fun s => CheckedArrives p s post)
+    ?_ ?_ mapped joins off fuel b decoded even ex ok
+  · rintro s t step ⟨u, path, done⟩
+    exact ⟨u, path.head step, done⟩
+  · exact fun {_ t} _ step done => ⟨t, .single step, done⟩
 
 end BtcLean.Impl.ISA.RV64

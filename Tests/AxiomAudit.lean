@@ -642,9 +642,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.arrives_block
 #assert_axioms BtcLean.Impl.ISA.RV64.returns_block
 #assert_axioms BtcLean.Impl.ISA.RV64.returnsC_block
+#assert_axioms BtcLean.Impl.ISA.RV64.checked_arrives_block
 #assert_axioms BtcLean.Impl.ISA.RV64.executesFinality
 #assert_axioms BtcLean.Impl.ISA.RV64.returns_isLockTimeSatisfied
 #assert_axioms BtcLean.Impl.ISA.Core.Inputs.empty
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_empty
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_empty
 #assert_axioms BtcLean.Impl.ISA.Core.Inputs.next
 #assert_axioms BtcLean.Impl.ISA.Core.Heap.after
 #assert_axioms BtcLean.Impl.ISA.Core.TransactionAccess.after
@@ -1062,6 +1065,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Returns.finishes
 #assert_axioms BtcLean.Impl.ISA.X86.Returns.frame
 #assert_axioms BtcLean.Impl.ISA.X86.returns_block
+#assert_axioms BtcLean.Impl.ISA.X86.checked_arrives_block
 #assert_axioms BtcLean.Impl.ISA.Need.some
 #assert_axioms BtcLean.Impl.ISA.InputAccess.after
 #assert_axioms BtcLean.Impl.ISA.X86.executesFinality

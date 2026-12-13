@@ -27,6 +27,8 @@ Checked claims:
   With a permission map, `returns_block` and `returnsC_block` require
   an aligned executable image and permission for every data access.
   Both rules check that the selected return decodes as JALR x0,x1,0.
+  `checked_arrives_block` also checks the fetch and data permissions up
+  to an intermediate state such as the entry to a runtime function.
 * [FinalityDecode](RV64/FinalityDecode.lean) proves in `same_finality_bytes`
   that the two btcd finality symbols have identical bytes at different
   addresses. `btcd_decode_counts` and `core_decode_counts` check the complete
@@ -115,6 +117,8 @@ Checked claims:
   loaded by RET. `CheckedTrace.frame` preserves every non-writable byte.
   [CheckedBlock](X86/CheckedBlock.lean) proves `returns_block` for
   ordinary and permission-checked returns from the same block decode.
+  `checked_arrives_block` checks the same operands and canonical target
+  addresses on paths that stop at an intermediate state.
 * [Finality](X86/Finality.lean) proves in `returns_isLockTimeSatisfied`
   that the fork's linked x86-64 helper returns the Lean verdict in RAX,
   pops the original caller address and writes only the spill at RSP+40.
@@ -155,6 +159,22 @@ Why it matters: These proofs connect both Core builds to the same
 absolute lock-time rule as btcd. Each derives the successful guard
 comparison from the entry layout. Neither needs a runtime contract.
 The caller supplies the loaded bytes and memory permissions at entry.
+
+## Spend entry points
+
+[SpendImages](SpendImages.lean) contains the pinned entry bytes for
+both btcd and Core. [Empty](Spend/Empty.lean) states the Script result
+the first btcd constructor rejection must implement.
+
+Checked claims:
+
+* `verifyScript_empty` gives `evalFalse` for two empty scripts with
+  any consensus flags and any witness.
+* `scriptCheck_empty` gives the per-input verdict when the ordered coins
+  have the transaction's input count and both selected scripts are empty.
+
+The constructor can reject this input before creating an engine. The
+ordinary rule runs both scripts and rejects the empty final stack.
 
 ## Core Script helpers
 

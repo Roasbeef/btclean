@@ -47,12 +47,14 @@ var btcdSymbols = []string{
 	"runtime.writeBarrier", "runtime.gcWriteBarrier2", "runtime.gcWriteBarrier3",
 	"gcWriteBarrier", "runtime.wbBufFlush.abi0",
 	"runtime.concatstring4", "runtime.convT", errorITab,
+	"runtime.morestack_noctxt.abi0", "runtime.morestack.abi0",
 }
 
-// Next calls these four RV64 linker trampolines before entering Go.
-var nextTrampolines = []string{
+// The Go entry points reach these RV64 linker trampolines on runtime calls.
+var runtimeTrampolines = []string{
 	"runtime.gcWriteBarrier2-tramp1", "runtime.gcWriteBarrier3-tramp1",
 	"runtime.concatstring4-tramp1", "runtime.convT-tramp1",
+	"runtime.morestack_noctxt-tramp1",
 }
 
 const verify = "_Z12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t"
@@ -205,9 +207,9 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 	dst.WriteString("]\n")
 }
 
-// tokenizerImage records the live pointer and barrier addresses separately
+// symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) tokenizerImage(dst *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -241,6 +243,20 @@ func (t target) tokenizerImage(dst *bytes.Buffer, s elf.Symbol, body []byte) {
 		suffix = "Next"
 	case script + "ScriptHasOpSuccess":
 		suffix = "Scan"
+	case script + "NewEngine":
+		dst, suffix = spend, "NewEngine"
+	case script + "(*Engine).Execute":
+		dst, suffix = spend, "Execute"
+	case script + "(*Engine).execute":
+		dst, suffix = spend, "ExecuteLoop"
+	case "runtime.morestack_noctxt.abi0", "runtime.morestack_noctxt":
+		dst, suffix = spend, "MoreStackNoCtxt"
+	case "runtime.morestack.abi0":
+		dst, suffix = spend, "MoreStack"
+	case verify:
+		dst, suffix = spend, "VerifyScript"
+	case verify + ".cold":
+		dst, suffix = spend, "VerifyScriptCold"
 	case getScriptOp:
 		suffix = "GetOp"
 	case getSigOpCount:
@@ -270,7 +286,7 @@ func (t target) tokenizerImage(dst *bytes.Buffer, s elf.Symbol, body []byte) {
 	emitBytes(dst, name, body)
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -286,7 +302,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer *bytes.
 			names = append(names, verify+".cold", eval+".cold")
 		}
 	} else if t.machine == elf.EM_RISCV {
-		names = append(names, nextTrampolines...)
+		names = append(names, runtimeTrampolines...)
 	}
 	table := must(symbols.Symbols())
 	for i, name := range names {
@@ -312,7 +328,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer *bytes.
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.tokenizerImage(tokenizer, s, body)
+			t.symbolImage(tokenizer, spend, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -325,7 +341,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer bytes.Buffer
+	var inventory, images, segments, tokenizer, spend bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -347,16 +363,27 @@ namespace BtcLean.Impl.ISA.FinalityImages
 
 namespace BtcLean.Impl.ISA.TokenizerImages
 `)
+	spend.WriteString(`/-!
+  # Linked Script spend entry points
+
+  Verification/ISA extracts these functions from the pinned executable
+  segments. The two Bitcoin Core entry addresses require the loader bias.
+-/
+
+namespace BtcLean.Impl.ISA.SpendImages
+`)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
+	spend.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	for path, data := range map[string][]byte{
 		"symbols.tsv":  inventory.Bytes(),
 		"segments.tsv": segments.Bytes(),
 		"../../BtcLean/Impl/ISA/FinalityImages.lean":  images.Bytes(),
 		"../../BtcLean/Impl/ISA/TokenizerImages.lean": tokenizer.Bytes(),
+		"../../BtcLean/Impl/ISA/SpendImages.lean":     spend.Bytes(),
 	} {
 		if *write {
 			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {

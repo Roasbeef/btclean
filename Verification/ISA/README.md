@@ -64,11 +64,19 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 62
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 67
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
 compares files and never rewrites them.
+
+[SpendImages](../../BtcLean/Impl/ISA/SpendImages.lean) includes both
+btcd constructors, the exported Execute methods and the internal
+execution loops. It also includes the two stack-growth functions and
+the RV64 linker trampoline to the no-context stub. For Core it includes
+both VerifyScript bodies and the separate x86-64 cold section. Each
+array comes from executable bytes at the symbol's linked address.
+These images identify the proof targets. They do not establish returns.
 
 The checker trusts the Go ELF parser and hashing code. It checks the debug
 file's own hash and Core's debug link and CRC. Only the executable supplies
