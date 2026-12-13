@@ -322,6 +322,21 @@ Checked claims:
 * [RV64.Execute.firstZero](RV64/ExecuteZero.lean) follows Execute
   through the first OP_0 and both opcode returns. Step resumes with
   one nil slice and a nil error. The final verdict is still open.
+* [RV64.Execute.singleDone](RV64/ExecuteLimit.lean) checks the stack
+  bound, opcode count update and end-of-script tests leading to
+  DropN on the empty alternate stack.
+* [RV64.Execute.dropAfterZero](RV64/ExecuteDrop.lean) proves the
+  call to DropN from public Execute on a returned engine with empty
+  scriptSig and a single OP_0. The alternate stack is empty.
+* [RV64.Execute.requestDrop](RV64/ExecuteDropBox.lean) checks that
+  DropN with count zero sends error 28 to convT. The continuation
+  returns the resulting data pointer and the linked error table.
+* [RV64.Execute.DropRequest.finish](RV64/ExecuteDropRuntime.lean)
+  proves the checked return from DropN under the existing copy
+  contract. The error table and the three copied words are exact.
+* [RV64.Execute.zeroDropped](RV64/ExecuteDropped.lean) follows
+  the one-byte OP_0 case to the Step continuation after DropN.
+  Exactly one convT call copies the ignored error.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

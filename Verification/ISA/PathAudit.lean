@@ -83,6 +83,11 @@ import BtcLean.Impl.ISA.RV64.ExecuteZeroEntry
 import BtcLean.Impl.ISA.RV64.ExecuteZeroPush
 import BtcLean.Impl.ISA.RV64.ExecuteZeroCall
 import BtcLean.Impl.ISA.RV64.ExecuteZero
+import BtcLean.Impl.ISA.RV64.ExecuteLimit
+import BtcLean.Impl.ISA.RV64.ExecuteDrop
+import BtcLean.Impl.ISA.RV64.ExecuteDropBox
+import BtcLean.Impl.ISA.RV64.ExecuteDropRuntime
+import BtcLean.Impl.ISA.RV64.ExecuteDropped
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -398,6 +403,11 @@ run_cmd do
     ``ISA.RV64.Execute.dispatchZero,
     ``ISA.RV64.Execute.DispatchCall.zero, ``ISA.RV64.Execute.ZeroDispatched.resume,
     ``ISA.RV64.Execute.firstZero,
+    ``ISA.RV64.Execute.stackLimit, ``ISA.RV64.Execute.singleDone,
+    ``ISA.RV64.Execute.AfterZero.drop, ``ISA.RV64.Execute.dropAfterZero,
+    ``ISA.RV64.Execute.requestDrop, ``ISA.RV64.Execute.leaveDrop,
+    ``ISA.RV64.Execute.DropRequest.finish,
+    ``ISA.RV64.Execute.DropCall.run, ``ISA.RV64.Execute.zeroDropped,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
@@ -521,6 +531,8 @@ run_cmd do
         throwError "{n} depends on a manual proof or step rule"
     let rule :=
       if checkedRet.contains n then ``ISA.RV64.returnsC_block
+      else if n == ``ISA.RV64.Execute.DropRequest.finish then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Execute.leaveDrop then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.ZeroDispatched.resume then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leaveZero || n == ``ISA.RV64.Execute.leaveOpcode then
         ``ISA.RV64.returns_block
@@ -1040,6 +1052,15 @@ run_cmd do
       for part in [``ISA.RV64.Execute.firstDispatch, ``ISA.RV64.Execute.DispatchCall.zero,
           ``ISA.RV64.Execute.dispatchZero, ``ISA.RV64.Execute.ZeroDispatched.resume,
           ``ISA.RV64.Execute.leaveZero, ``ISA.RV64.Execute.leaveOpcode] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.dropAfterZero then
+      for part in [``ISA.RV64.Execute.firstZero, ``ISA.RV64.Execute.AfterZero.drop,
+          ``ISA.RV64.Execute.stackLimit, ``ISA.RV64.Execute.singleDone] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.zeroDropped then
+      for part in [``ISA.RV64.Execute.dropAfterZero, ``ISA.RV64.Execute.DropCall.run,
+          ``ISA.RV64.Execute.requestDrop, ``ISA.RV64.Execute.DropRequest.finish,
+          ``ISA.RV64.Execute.convert, ``ISA.RV64.Execute.leaveDrop] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.requestScripts then
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,

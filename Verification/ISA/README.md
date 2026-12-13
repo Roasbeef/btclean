@@ -437,6 +437,43 @@ result preserves the live inputs and leaves one nil slice on the
 main stack. Step still has to check its limits and finish the script.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteZero`.
 
+[ExecuteLimit](../../BtcLean/Impl/ISA/RV64/ExecuteLimit.lean)
+checks the combined stack limit and the opcode counter update. On
+a one-byte script the cursor has reached the end. With a nil error
+and no open conditionals, Step calls DropN with count zero. Replay
+with `lake build BtcLean.Impl.ISA.RV64.ExecuteLimit`.
+
+[ExecuteDrop](../../BtcLean/Impl/ISA/RV64/ExecuteDrop.lean)
+derives the saved receiver, stack depths, cursor, length and counters
+from the returned engine and linked stores for the one-byte OP_0
+case. The checked trace reaches DropN with the alternate stack
+address and count zero. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteDrop`.
+
+[ExecuteDropBox](../../BtcLean/Impl/ISA/RV64/ExecuteDropBox.lean)
+checks the linked DropN entry, its nonpositive-count branch, the
+three error words and the trampoline to runtime.convT. The error
+code is 28 and the string header points to 46 bytes at `0x5b0457`.
+The continuation checks the saved link and returns the error
+interface. Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDropBox`.
+
+[ExecuteDropRuntime](../../BtcLean/Impl/ISA/RV64/ExecuteDropRuntime.lean)
+reuses the constructor's convT contract. The helper must return a
+fresh copy of three readable words, preserve protected memory, the
+stack pointer and goroutine, and return to the link. The transition
+requires the mapped, executable helper and the actual type argument.
+The code and string header come from the instructions that invoke it.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDropRuntime`.
+
+[ExecuteDropped](../../BtcLean/Impl/ISA/RV64/ExecuteDropped.lean)
+connects the returned engine to the instruction after DropN in Step
+for an empty unlocking script and a single OP_0. The original parser
+frame supplies all 56 bytes of the nested frame. The runtime protects
+the link and original live set. Its contract must also cover any engine
+and caller slots used after this point. This proves the intermediate
+error return only. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteDropped`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.

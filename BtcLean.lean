@@ -336,6 +336,11 @@ import BtcLean.Impl.ISA.RV64.ExecuteZeroPush
 import BtcLean.Impl.ISA.RV64.ExecuteZeroCall
 import BtcLean.Impl.ISA.RV64.ExecuteZeroFrame
 import BtcLean.Impl.ISA.RV64.ExecuteZero
+import BtcLean.Impl.ISA.RV64.ExecuteLimit
+import BtcLean.Impl.ISA.RV64.ExecuteDrop
+import BtcLean.Impl.ISA.RV64.ExecuteDropBox
+import BtcLean.Impl.ISA.RV64.ExecuteDropRuntime
+import BtcLean.Impl.ISA.RV64.ExecuteDropped
 import BtcLean.Impl.ISA.X86.NewEngine
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
