@@ -336,6 +336,16 @@ Checked claims:
   counters, conditional state and three references. [X86.Eval.readOne](X86/EvalReader.lean)
   checks the linked call and return for OP_0 and all opcodes above
   OP_PUSHDATA4, including the eight-byte link pushed by CALL.
+* [X86.Eval.firstToken](X86/EvalProgram.lean) computes the opcode,
+  cursor and dispatch fields from the script at entry. The reader
+  preserves the saved caller state and the remaining script bytes.
+* [X86.Eval.Numeric.Positive.afterRead](X86/EvalPositive.lean) proves
+  that the jump table, helper images, thread canary and unallocated
+  stack survive the call to the token reader.
+* [X86.Eval.Numeric.returns_positive](X86/EvalPositiveReturn.lean)
+  follows a single OP_1 through OP_16 from base interpreter entry
+  through RET. `Success.refines` identifies the one item in the
+  returned stack with the result of `Script.eval`.
 * [Eval.jumpNumber](RV64/EvalDispatch.lean) reads the signed relative
   offset from the pinned table. For OP_1NEGATE and OP_1 through OP_16,
   `Eval.callNumber` proves the call passes the signed value and a

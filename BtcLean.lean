@@ -246,6 +246,9 @@ import BtcLean.Impl.ISA.X86.EvalAfterRead
 import BtcLean.Impl.ISA.X86.EvalReaderCall
 import BtcLean.Impl.ISA.X86.EvalReader
 import BtcLean.Impl.ISA.X86.EvalFirst
+import BtcLean.Impl.ISA.X86.EvalProgram
+import BtcLean.Impl.ISA.X86.EvalPositive
+import BtcLean.Impl.ISA.X86.EvalPositiveReturn
 import BtcLean.Impl.ISA.X86.VerifyEntry
 import BtcLean.Impl.ISA.X86.VerifyWitness
 import BtcLean.Impl.ISA.X86.VerifyCalls

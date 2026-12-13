@@ -403,8 +403,29 @@ addresses and the link to `0x829815` at the pinned load address.
 follows the linked reader through RET on OP_0 and all opcodes above
 OP_PUSHDATA4. Its writes are confined to 96 bytes below the interpreter
 stack pointer including the pushed link, plus the four-byte opcode and
-eight-byte cursor in the parent frame. Composing these steps with the
-interpreter entry, positive push and verifier remains open.
+eight-byte cursor in the parent frame.
+
+[X86.Eval.firstToken](../../BtcLean/Impl/ISA/X86/EvalProgram.lean)
+connects entry to that return. The end pointer, current cursor, opcode,
+empty data vector, active branch and saved caller state at offset 533
+follow from the original script and arguments. The script can have any
+suffix within the base size limit. Replay with
+`lake build BtcLean.Impl.ISA.X86.EvalProgram`.
+
+[Numeric.Positive.afterRead](../../BtcLean/Impl/ISA/X86/EvalPositive.lean)
+derives the resources for both helper calls from interpreter entry.
+The reader uses the upper 96 of the serializer's 136 bytes, including
+the eight-byte return link. Each CALL writes a new link to that slot.
+
+[X86.Eval.Numeric.returns_positive](../../BtcLean/Impl/ISA/X86/EvalPositiveReturn.lean)
+starts at the linked interpreter with an unallocated stack and a
+one-byte base script containing OP_1 through OP_16. It follows both
+allocations, the stack limit and the final RET. The two runtime calls
+must provide one fresh byte and 24 fresh bytes under the stated frame
+contracts. `Success.refines` proves the resulting item agrees with
+`Script.eval` for any flags and signature checker. The caller still
+has to read that item, check the spend rules and release the buffers.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalPositiveReturn`.
 
 [Eval.callNumber](../../BtcLean/Impl/ISA/RV64/EvalDispatch.lean) checks
 the indirect jump for OP_1NEGATE and OP_1 through OP_16 and proves the
