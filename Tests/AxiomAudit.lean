@@ -810,6 +810,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Numeric.insertion
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Numeric.positive
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_positive
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.testZero
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.rejectItem
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returnFalse
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Zero.inputs
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.zeroRead
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.zeroItem
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Zero.cleanup
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_zero
 #assert_axioms BtcLean.Impl.ISA.region_size
 #assert_axioms BtcLean.Impl.ISA.region_mapped
 #assert_axioms BtcLean.Impl.ISA.region_span

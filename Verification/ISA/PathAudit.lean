@@ -44,6 +44,7 @@ import BtcLean.Impl.ISA.RV64.VerifyShort
 import BtcLean.Impl.ISA.RV64.VerifyContinuation
 import BtcLean.Impl.ISA.RV64.VerifyFromPk
 import BtcLean.Impl.ISA.RV64.VerifyPositiveSpend
+import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
@@ -296,6 +297,8 @@ run_cmd do
     ``ISA.RV64.Verify.Continuation.finish,
     ``ISA.RV64.Verify.fromPositivePk,
     ``ISA.RV64.Verify.returns_positive,
+    ``ISA.RV64.Verify.testZero, ``ISA.RV64.Verify.rejectItem,
+    ``ISA.RV64.Verify.returnFalse, ``ISA.RV64.Verify.returns_zero,
     ``ISA.RV64.Verify.positiveItem, ``ISA.RV64.Verify.testPositive, ``ISA.RV64.Verify.runPositive,
     ``ISA.RV64.Memset.arrives, ``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized,
     ``ISA.RV64.Eval.jumpNumber, ``ISA.RV64.Eval.callNumber, ``ISA.RV64.Eval.callMove,
@@ -415,6 +418,15 @@ run_cmd do
           ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Verify.preparePk,
           ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondEval,
           ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.returns_zero then
+      for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.Locking.program,
+          ``ISA.RV64.Verify.Zero.inputs, ``ISA.RV64.Eval.Copy.returns_zero,
+          ``ISA.RV64.Verify.Zero.cleanup, ``ISA.RV64.Verify.zeroRead,
+          ``ISA.RV64.Verify.testZero, ``ISA.RV64.Verify.singleItem,
+          ``ISA.RV64.Verify.returnFalse, ``ISA.RV64.Verify.rejectItem,
+          ``ISA.RV64.Verify.finishOne, ``ISA.RV64.Verify.retire, ``ISA.Spend.scriptCheck_zero,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.returns_positive then
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.Locking.program,

@@ -6,9 +6,10 @@ names the four artifacts. The block proofs cover transaction finality on
 all four targets and the original RV64 release.
 [Spend.agree_empty](../../BtcLean/Impl/ISA/Spend/EmptyAgreement.lean)
 proves a common rejection for two empty scripts. On Core RV64,
-[Verify.returns_positive](../../BtcLean/Impl/ISA/RV64/VerifyPositiveSpend.lean)
-also covers an empty scriptSig and a single OP_1 through OP_16 in
-the scriptPubKey. General Script agreement remains open.
+[Verify.returns_zero](../../BtcLean/Impl/ISA/RV64/VerifyZeroSpend.lean)
+and [Verify.returns_positive](../../BtcLean/Impl/ISA/RV64/VerifyPositiveSpend.lean)
+also cover an empty scriptSig and one small constant from OP_0 through
+OP_16 in the scriptPubKey. General Script agreement remains open.
 
 ## Reproduce the inputs
 
@@ -295,9 +296,8 @@ cases with external scripts and witness checking, the sized delete
 response saves its own return link eight bytes below the stack pointer.
 For positive numbers this overwrites the old P2SH link. The replay
 checks the last delete link, final status, verdict and register frame.
-The responses model successful calls. The RV64 return proof below
-covers the positive constants. The OP_0 interpreter return is proved.
-Its outer verifier return remains open.
+The responses model successful calls. The RV64 verifier proofs below
+cover all 17 of these one-byte scripts under their stated contracts.
 
 The ELF binder distinguishes three local copies each of the serializer
 and move insertion helper by linked address. It reads the 108 signed
@@ -613,6 +613,27 @@ the script and witness representations, image maps, initialized guards,
 permissions and flag conditions above. It uses the local RV64 step
 relation. Sail correspondence for this trace remains open.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyPositiveSpend` and
+`lake env lean Verification/ISA/PathAudit.lean`.
+
+[Verify.returns_zero](../../BtcLean/Impl/ISA/RV64/VerifyZeroSpend.lean)
+starts at the same linked entry with an empty scriptSig and OP_0
+as the selected coin's scriptPubKey. SIGPUSHONLY and MINIMALDATA
+are off. Both interpreter calls succeed. The verifier can reject
+the empty byte vector without inspecting the witness contents.
+[Zero.inputs](../../BtcLean/Impl/ISA/RV64/VerifyZeroEntry.lean)
+supplies the copy helper's code, constants and empty stack.
+[Zero.cleanup](../../BtcLean/Impl/ISA/RV64/VerifyZeroFrame.lean)
+checks that the saved registers, guard and delete target survive.
+[Verify.returnFalse](../../BtcLean/Impl/ISA/RV64/VerifyFalse.lean)
+reports error two if requested. The null payload skips the first
+delete. The single release frees the 24-byte element.
+
+The result is zero and agrees with `scriptCheck` for any witness.
+The runtime supplies four fills, one allocation and one matching
+release. The caller recovers all live reads outside the 720-byte
+verifier frame, 1,744-byte interpreter frame, 112-byte helper area
+and optional error word. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyZeroSpend` and
 `lake env lean Verification/ISA/PathAudit.lean`.
 
 ### Agreement on the empty pair
