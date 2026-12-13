@@ -15,7 +15,6 @@ namespace BtcLean.Impl.ISA.RV64
 open Lean Meta Elab Tactic
 open BtcLean.Impl.Btcd.RiscV
 
-private theorem put_zero (r : Nat → Word) (v : Word) : put r 0 v = r := rfl
 private theorem addZero (w : Word) : w + 0 = w := BitVec.add_zero w
 private theorem zeroAdd (w : Word) : 0 + w = w := BitVec.zero_add w
 
@@ -32,13 +31,10 @@ elab "rv_block " mapping:ident joins:num* : tactic => withMainContext do
   else
     applyBlock mapping cuts ``Finishes ctor ``finishes_block decodeBlock
   evalTactic (← `(tactic| decide))
+  -- Keep x0 writes until a register is read. Rewriting the whole nested
+  -- register function after a jump can exhaust kernel memory.
   evalTactic (← `(tactic|
     simp (config := { decide := true }) only [Block.pre, execute, reg, put_apply,
       ↓reduceIte, State.pc, State.regs, State.mem, addZero, zeroAdd, BitVec.add_assoc]))
-  -- The return proofs inspect the whole register file. Intermediate blocks
-  -- need only put_apply. Rewriting a nested function at every jump can
-  -- exhaust kernel memory even when the next block reads only one register.
-  unless goal.isAppOf ``Arrives do
-    evalTactic (← `(tactic| simp (config := { failIfUnchanged := false }) only [put_zero]))
 
 end BtcLean.Impl.ISA.RV64

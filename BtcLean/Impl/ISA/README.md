@@ -145,6 +145,8 @@ show which script bytes and caller fields survive each store when
 GetSigOpCount requests just the opcode. On both architectures
 `GetOp.returns_getScriptOp` proves the result, the guard check and
 the return to the original caller in the successful-access model.
+Both `SigOps.returns_getSigOpCount` theorems use that reader to prove
+the exact signature opcode count under the documented size bound.
 
 ## Next on both fork builds
 

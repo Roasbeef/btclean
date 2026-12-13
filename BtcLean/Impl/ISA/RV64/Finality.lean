@@ -24,8 +24,10 @@ open BtcLean.Impl.Btcd BtcLean.Impl.Btcd.RiscV BtcLean.Impl.ISA.FinalityImages
 variable {base : Word}
 
 private theorem kept_write (initial r : Nat → Word) (d : Nat) (v : Word)
-    (hd : d = 5 ∨ d = 6 ∨ d = 7 ∨ d = 8 ∨ d = 9 ∨ d = 10 ∨ d = 13)
+    (hd : d = 0 ∨ d = 5 ∨ d = 6 ∨ d = 7 ∨ d = 8 ∨ d = 9 ∨ d = 10 ∨ d = 13)
     (hk : Kept initial r) : Kept initial (put r d v) := by
+  rcases hd with rfl | hd
+  · exact hk
   intro j h5 h6 h7 h8 h9 h10 h13
   have ne : j ≠ d := by omega
   simpa [put_apply, ne] using hk j h5 h6 h7 h8 h9 h10 h13

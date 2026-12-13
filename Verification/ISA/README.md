@@ -239,11 +239,12 @@ the Lean theorems over the original bytes.
 
 With warm dependencies, `/usr/bin/time -p lake env lean` took 4.14 s on
 [Btcd/RiscV/Proof.lean](../../BtcLean/Impl/Btcd/RiscV/Proof.lean) and
-4.13 s on [ISA/RV64/Finality.lean](../../BtcLean/Impl/ISA/RV64/Finality.lean).
+3.36 s on [ISA/RV64/Finality.lean](../../BtcLean/Impl/ISA/RV64/Finality.lean)
+after moving the x0 case into the register preservation lemmas.
 Counting every line, including comments and whitespace, gives 303/50 = 6.06
-lines per instruction before and 240/50 = 4.80 after. The new file covers
+lines per instruction before and 242/50 = 4.84 after. The new file covers
 both layouts. It uses 17 block invocations. Fetch, Block and Tactic add
-317 reusable RV64 lines including compressed return support.
+313 reusable RV64 lines including compressed return support.
 BlockTactic adds 64 lines shared with x86-64.
 FinalityDecode adds 44 lines of image checks. Access and Call add 237 lines
 of separate permission rules. The generated images, Sail comparison and
@@ -316,17 +317,30 @@ values up to 28. Larger values encode the length plus 29 and the
 first machine word gives the data pointer. An external allocation
 can still hold a short script.
 
-Replay with
-`lake build BtcLean.Impl.ISA.RV64.SigOpLoop BtcLean.Impl.ISA.X86.SigOpLoop`.
-The path audit checks that both loops use their linked reader returns,
-the count increment and the next cursor test.
+Both `SigOps.returns_word` proofs run from the entry of the relocated
+counter through its return. On RV64 the caller supplies the Boolean
+in a1, a stable guard pointer slot, an even return address and an
+aligned return from the nested reader. The reservation is 240 bytes
+including the reader's 112. On x86-64 only the low byte of RSI must
+represent the Boolean. The reservation is 168 bytes including the
+nested return word and the reader's 88 bytes. The live guard is at
+FS+40. Each proof checks the initial cursor selection, loop, guard
+comparison, saved registers and return PC, assuming the two symbols,
+the prevector, script and guard are separate from the reserved stack.
+They use the successful-access machine and no runtime contract.
+
+`SigOps.returns_getSigOpCount` gives the exact natural count when
+20 times the byte length is below 2³¹. Replay with
+`lake build BtcLean.Impl.ISA.RV64.SigOps BtcLean.Impl.ISA.X86.SigOps`.
+The path audit checks that each return uses the first cursor test and
+the loop, including the linked reader, increment and next cursor test.
 
 Run `lake env lean Verification/ISA/CoreCheck.lean` for a separate
 finite comparison. It executes both linked readers and the complete
 counter in both modes on 287 scripts per machine, including each
 possible leading byte alone, malformed pushes and 28- and 29-byte
 scripts. Each execution checks the saved registers and return as
-well as the result. The counter's entry and return proofs are still open.
+well as the result.
 
 ### Fork tokenizer
 
@@ -534,7 +548,7 @@ contracts. These are incremental replay measurements.
 The proof still uses the local successful-access model. The next obligations
 are discharging access permissions and Sail effects on the actual paths,
 enabled write barriers on the fork, stack growth, the optional data
-output of Core's `GetScriptOp` and the `GetSigOpCount` entry and return.
+output of Core's `GetScriptOp` and the interpreter paths that consume it.
 For the final spend theorem each client must handle success and failure,
 including construction errors, with audited runtime and crypto contracts.
 No contract may supply a Script verdict. A cross-client agreement theorem

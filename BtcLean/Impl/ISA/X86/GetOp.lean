@@ -33,7 +33,7 @@ def Restored (r t : Nat → Word) : Prop :=
     t 14 = r 14 ∧ t 15 = r 15
 
 /-- RET returns to the entry stack word with the Lean token result and
-only the stack frame and the two output fields available for writes. -/
+unchanged memory outside the stack frame and two output fields. -/
 def Returned (r : Nat → Word) (fs : Word) (m : Memory) (p : Word)
     (bytes : List UInt8) (t : State) : Prop :=
   t.pc = readLE m (r 4) 8 ∧ t.fsBase = fs ∧ Restored r t.regs ∧ (area r).Preserved 88 m t.mem ∧

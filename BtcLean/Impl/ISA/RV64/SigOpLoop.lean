@@ -10,8 +10,8 @@ import BtcLean.Impl.ISA.RV64.SigOpCall
   Checked claims:
   * From any tested cursor, a finite trace reaches the guard check
     with the accumulated low word of sigOpCountFrom.
-  * Only the nested frame and the low 24 bytes of the counter frame
-    are available for writes throughout the loop.
+  * At loop exit, reads outside the nested frame and the low 24
+    bytes of the counter frame retain their initial values.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.SigOps

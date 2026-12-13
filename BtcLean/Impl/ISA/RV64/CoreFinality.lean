@@ -35,8 +35,10 @@ def Returned (initial : Nat → Word) (m : Memory) (b : Bool) (t : State) : Prop
     t.regs 10 = (if b then 1 else 0) ∧ t.mem = m ∧ Kept initial t.regs
 
 private theorem kept_write (initial r : Nat → Word) (d : Nat) (v : Word)
-    (hd : d = 1 ∨ d = 2 ∨ (10 ≤ d ∧ d ≤ 17))
+    (hd : d = 0 ∨ d = 1 ∨ d = 2 ∨ (10 ≤ d ∧ d ≤ 17))
     (hk : Kept initial r) : Kept initial (put r d v) := by
+  rcases hd with rfl | hd
+  · exact hk
   intro j h1 h2 h
   have ne : j ≠ d := by omega
   simpa [put_apply, ne] using hk j h1 h2 h
@@ -51,8 +53,10 @@ private def Saved (initial r : Nat → Word) (m : Memory) : Prop :=
     readLE m (r 2 + 8) 8 = readLE m (r 16) 8 ∧ initial 1 &&& ~~~1 = initial 1
 
 private theorem saved_write (initial r : Nat → Word) (m : Memory) (d : Nat) (v : Word)
-    (hd : 10 ≤ d ∧ d ≤ 17 ∧ d ≠ 16)
+    (hd : d = 0 ∨ (10 ≤ d ∧ d ≤ 17 ∧ d ≠ 16))
     (hk : Saved initial r m) : Saved initial (put r d v) m := by
+  rcases hd with rfl | hd
+  · exact hk
   refine ⟨kept_write _ _ _ _ (by omega) hk.1, ?_⟩
   simpa [put_apply, show 2 ≠ d by omega, show 16 ≠ d by omega] using hk.2
 

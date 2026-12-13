@@ -1,11 +1,11 @@
 import BtcLean.Impl.ISA.RV64.Finality
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
-import BtcLean.Impl.ISA.RV64.SigOpLoop
+import BtcLean.Impl.ISA.RV64.SigOps
 import BtcLean.Impl.ISA.X86.Finality
 import BtcLean.Impl.ISA.X86.CoreFinality
 import BtcLean.Impl.ISA.X86.GetOp
-import BtcLean.Impl.ISA.X86.SigOpLoop
+import BtcLean.Impl.ISA.X86.SigOps
 import BtcLean.Impl.ISA.RV64.Tokenizer
 import BtcLean.Impl.ISA.RV64.OneByte
 import BtcLean.Impl.ISA.X86.OneByte
@@ -52,9 +52,11 @@ run_cmd do
     ``ISA.RV64.Next.returns_direct, ``ISA.RV64.Next.returns_prefixed, ``ISA.RV64.Next.returns_of_read,
     ``ISA.RV64.Next.returns_error, ``ISA.RV64.Next.returns_of_failed_read,
     ``ISA.RV64.Next.returns_next, ``ISA.RV64.Scan.run_of_next, ``ISA.RV64.Scan.returns_scan]
-  let compact := [``ISA.RV64.CoreFinality.returns_isFinalTx, ``ISA.RV64.GetOp.returns_getScriptOp]
+  let compact := [``ISA.RV64.CoreFinality.returns_isFinalTx, ``ISA.RV64.GetOp.returns_getScriptOp,
+    ``ISA.RV64.SigOps.returns_word, ``ISA.RV64.SigOps.returns_getSigOpCount]
   let x86 := [``ISA.X86.returns_isLockTimeSatisfied, ``ISA.X86.CoreFinality.returns_isFinalTx,
     ``ISA.X86.GetOp.returns_getScriptOp,
+    ``ISA.X86.SigOps.returns_word, ``ISA.X86.SigOps.returns_getSigOpCount,
     ``ISA.X86.Scan.returns_of_next, ``ISA.X86.Next.returns_false_of_stopped,
     ``ISA.X86.Next.returns_one_of_barrier_disabled, ``ISA.X86.Next.returns_direct,
     ``ISA.X86.Next.returns_prefixed, ``ISA.X86.Next.returns_of_read,
@@ -83,6 +85,12 @@ run_cmd do
                            (``ISA.X86.GetOp.returns_getScriptOp, ``ISA.X86.GetOp.body)] do
       if n == reader then
         unless used.contains body do throwError "{n} does not include {body}"
+    if n == ``ISA.RV64.SigOps.returns_word || n == ``ISA.RV64.SigOps.returns_getSigOpCount then
+      for part in [``ISA.RV64.SigOps.first, ``ISA.RV64.SigOps.loop] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.SigOps.returns_word || n == ``ISA.X86.SigOps.returns_getSigOpCount then
+      for part in [``ISA.X86.SigOps.first, ``ISA.X86.SigOps.loop] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.SigOps.loop then
       for part in [``ISA.RV64.SigOps.call, ``ISA.RV64.GetOp.returns_getScriptOp,
                    ``ISA.RV64.SigOps.increment, ``ISA.RV64.SigOps.next] do

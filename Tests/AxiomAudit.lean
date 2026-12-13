@@ -686,6 +686,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Core.Count.above
 #assert_axioms BtcLean.Impl.ISA.Core.Count.Site.entry
 #assert_axioms BtcLean.Impl.ISA.Core.Count.suffix
+#assert_axioms BtcLean.Impl.ISA.Core.Count.upper
+#assert_axioms BtcLean.Impl.ISA.Core.Count.lower
+#assert_axioms BtcLean.Impl.ISA.Core.Count.Context.ready
+#assert_axioms BtcLean.Impl.ISA.Core.Count.combined
+#assert_axioms BtcLean.Impl.ISA.Core.Count.savedWord
 #assert_axioms BtcLean.Impl.ISA.Core.Area.Fields.scratch
 #assert_axioms BtcLean.Impl.ISA.RV64.finishesC_block
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreFinality.executesFinality
@@ -892,6 +897,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.SigOps.call
 #assert_axioms BtcLean.Impl.ISA.RV64.SigOps.loop
 #assert_axioms BtcLean.Impl.ISA.X86.SigOps.loop
+#assert_axioms BtcLean.Impl.ISA.RV64.SigOps.returns_word
+#assert_axioms BtcLean.Impl.ISA.RV64.SigOps.returns_getSigOpCount
+#assert_axioms BtcLean.Impl.ISA.X86.SigOps.returns_word
+#assert_axioms BtcLean.Impl.ISA.X86.SigOps.returns_getSigOpCount
 #assert_axioms BtcLean.Impl.ISA.Core.prefix_of_range
 #assert_axioms BtcLean.Impl.ISA.RV64.same_finality_bytes
 #assert_axioms BtcLean.Impl.ISA.RV64.btcd_decode_counts

@@ -40,7 +40,10 @@ input, and Lean rechecks it on each build.
    and x86-64 follow as separate proofs against the same rule.
 4. **Cover Bitcoin Core.** Lean checks the linked instructions in Core's
    Linux RV64 and x86-64 binaries. Both [finality proofs](Verification/ISA/README.md#core-finality)
-   establish the same rule as btcd. The full Script verdict remains open.
+   establish the same rule as btcd. Both
+   [signature opcode counters](Verification/ISA/README.md#core-tokenizer-and-sigop-counter)
+   return the Lean count under the stated size and memory assumptions.
+   The full Script verdict remains open.
    Separately, transcription proofs check Core algorithms such as the
    merkle root against the specification. Differential testing compares
    a pinned Core build and Lean through the same kernel C interface.
@@ -165,7 +168,7 @@ flowchart BT
 | 2. Go source of the btcd fork | The top-level statement is proved under stated assumptions. For legacy, P2SH, native and nested P2WPKH and P2WSH, Taproot key and script path, and witness versions without rules: `NewEngine` returns an error and the rule fails the spend, or `Execute` returns `nil` exactly when the rule accepts it. |
 | 3. RISC-V binary framework | [Lean checks linked instruction blocks](Verification/ISA/README.md) against the local machine model. Access safety and agreement with Sail remain partial. |
 | 4. btcd RISC-V binary | Finality and Script leaves are checked on the unchanged v0.26.0 ELF. On the fork, finality and successful and malformed token reads are checked under [stated entry conditions](BtcLean/Impl/ISA/README.md#next-on-both-fork-builds). Malformed reads use two Go helper contracts. |
-| 5, 6. Core binary, other ISAs | Both Core binaries have [finality proofs](Verification/ISA/README.md#core-finality). The btcd fork has tokenizer and OP_SUCCESS scanner proofs on both targets with a disabled barrier and two Go helper contracts for malformed pushes. Full binary Script verdicts remain open. |
+| 5, 6. Core binary, other ISAs | Both Core binaries have [finality proofs](Verification/ISA/README.md#core-finality) and [reader and sigop counter proofs](BtcLean/Impl/ISA/Core/README.md) for the opcode-only reader mode. The btcd fork has tokenizer and OP_SUCCESS scanner proofs on both targets with a disabled barrier and two Go helper contracts for malformed pushes. Full binary Script verdicts remain open. |
 
 The rung 2 theorems are `newEngine_execute_any` and
 `newEngine_execute_any_scriptCheck` in

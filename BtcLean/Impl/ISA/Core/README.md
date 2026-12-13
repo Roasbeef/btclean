@@ -71,6 +71,16 @@ Checked claims:
   `SigOps.next` test the cursor against the end. At exhaustion or
   the first failed read the low word holds the incoming count plus
   `sigOpCountFrom` on the remaining bytes.
+* [CounterContext](CounterContext.lean) proves in `Context.ready`,
+  `savedWord` and `combined` that the counter can initialize its
+  iterator, keep its saved caller through every nested read and
+  preserve disjoint memory throughout the call.
+* [RV64](../RV64/SigOps.lean) and [x86-64](../X86/SigOps.lean)
+  prove `SigOps.returns_word` over the represented prevector and
+  both accuracy modes. The result is the low 32 bits of `sigOpCount`,
+  sign-extended on RV64 and zero-extended on x86-64. Under the size
+  bound above, `SigOps.returns_getSigOpCount` gives the exact count.
+  Both proofs check the saved guard and retire the return instruction.
 
 Why it matters: GetSigOpCount calls GetScriptOp with a null data
 output and must skip pushed bytes that look like signature opcodes.

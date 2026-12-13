@@ -37,7 +37,7 @@ def Restored (r t : Nat → Word) : Prop :=
   t 24 = r 24 ∧ t 25 = r 25 ∧ t 26 = r 26 ∧ t 27 = r 27
 
 /-- The reader returns the token result at the original caller with
-only its stack frame and two output fields available for writes. -/
+unchanged memory outside its stack frame and two output fields. -/
 def Returned (r : Nat → Word) (m : Memory) (p : Word) (bytes : List UInt8) (t : State) : Prop :=
   t.pc = r 1 ∧ Restored r t.regs ∧ (area r).Preserved 112 m t.mem ∧
     ReadResult bytes p (readLE t.mem (r 10) 8) (readLE t.mem (r 12) 4) (t.regs 10)
