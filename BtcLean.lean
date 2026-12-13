@@ -176,6 +176,10 @@ import BtcLean.Impl.ISA.RV64.WitnessExternal
 import BtcLean.Impl.ISA.RV64.WitnessSize
 import BtcLean.Impl.ISA.RV64.WitnessInspect
 import BtcLean.Impl.ISA.RV64.WitnessDecision
+import BtcLean.Impl.ISA.RV64.WitnessCopy
+import BtcLean.Impl.ISA.RV64.WitnessPrepare
+import BtcLean.Impl.ISA.RV64.WitnessInstall
+import BtcLean.Impl.ISA.RV64.WitnessCopied
 import BtcLean.Impl.ISA.RV64.VerifyDestroy
 import BtcLean.Impl.ISA.RV64.VerifyRelease
 import BtcLean.Impl.ISA.RV64.VerifyVerdict

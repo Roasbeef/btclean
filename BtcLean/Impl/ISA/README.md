@@ -972,6 +972,10 @@ Checked claims:
   prove the Core RV64 witness decision for both layouts. When the
   Script parser finds no program, the helper returns false and restores
   its caller. A match reaches the version store with the right value.
+* [Verify.Witness.afterNew](RV64/WitnessCopied.lean) follows Core
+  RV64 from the allocator return, checks the witness program copy
+  and installs all three pointers in an initially unallocated vector.
+  The helper returns one and restores the saved registers.
 * [Verify.finishOne](RV64/VerifyRelease.lean) checks the cleanup
   of a single element with an empty stack copy. The verifier frees
   any allocated payload before the vector itself, checks its guard

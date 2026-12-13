@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.VerifyShapes
   Checked claims:
   * The raw size selects the correct length test.
   * All saved words refer to the original caller and guard.
+  * Writes to the first 24 bytes of the frame leave all spills intact.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Verify.Witness
@@ -23,13 +24,29 @@ set_option maxRecDepth 65536
 variable {base sp guard data stop : Word} {r regs : Nat → Word} {m heap : Memory}
   {p : Permissions} {bytes : List UInt8}
 
+/-- The guard and spilled registers at the common return address. -/
+def Spills (r : Nat → Word) (m : Memory) (sp canary : Word) : Prop :=
+  readLE m (sp + 24) 8 = canary ∧
+    readLE m (sp + 88) 8 = r 1 ∧ readLE m (sp + 80) 8 = r 8 ∧
+    readLE m (sp + 72) 8 = r 9 ∧ readLE m (sp + 64) 8 = r 18 ∧
+    readLE m (sp + 56) 8 = r 19 ∧ readLE m (sp + 48) 8 = r 20 ∧
+    readLE m (sp + 40) 8 = r 21
+
+/-- Changes outside the spill words preserve the saved guard,
+return link and six saved registers. -/
+theorem Spills.after {canary : Word} (saved : Spills r m sp canary)
+    (keep : ∀ i : Nat, 24 ≤ i → i + 8 ≤ 96 →
+      readLE heap (sp + word i) 8 = readLE m (sp + word i) 8) :
+    Spills r heap sp canary := by
+  obtain ⟨key, ret, s0, s1, s2, s3, s4, s5⟩ := saved
+  exact ⟨(keep 24 (by decide) (by decide)).trans key, (keep 88 (by decide) (by decide)).trans ret,
+    (keep 80 (by decide) (by decide)).trans s0, (keep 72 (by decide) (by decide)).trans s1,
+    (keep 64 (by decide) (by decide)).trans s2, (keep 56 (by decide) (by decide)).trans s3,
+    (keep 48 (by decide) (by decide)).trans s4, (keep 40 (by decide) (by decide)).trans s5⟩
+
 /-- The linked helper spills the guard, six saved registers and its return link. -/
 def Saved (r : Nat → Word) (m heap : Memory) (sp guard : Word) : Prop :=
-  Framed m heap sp 96 ∧ readLE heap (sp + 24) 8 = readLE m guard 8 ∧
-    readLE heap (sp + 88) 8 = r 1 ∧ readLE heap (sp + 80) 8 = r 8 ∧
-    readLE heap (sp + 72) 8 = r 9 ∧ readLE heap (sp + 64) 8 = r 18 ∧
-    readLE heap (sp + 56) 8 = r 19 ∧ readLE heap (sp + 48) 8 = r 20 ∧
-    readLE heap (sp + 40) 8 = r 21
+  Framed m heap sp 96 ∧ Spills r heap sp (readLE m guard 8)
 
 /-- The stack pointer and guard locate the return frame. Registers
 gp, tp and s6 through s11 keep their entry values. -/
@@ -72,7 +89,7 @@ theorem enter (mapped : Text.Mapped base coreRV64IsWitnessProgram m)
   simp only [decide_eq_true_eq, BitVec.add_zero, BitVec.reduceAdd]
   refine ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, frame, ?_⟩
   · simp (config := { decide := true }) only [Live, put_apply, ↓reduceIte, and_self]
-  · simp (disch := decide) only [DisjointRead.read_field]
+  · simp (disch := decide) only [Spills, DisjointRead.read_field]
     exact ⟨Scan.read_eight .., Scan.read_eight .., Scan.read_eight .., Scan.read_eight ..,
       Scan.read_eight .., Scan.read_eight .., Scan.read_eight .., Scan.read_eight ..⟩
 

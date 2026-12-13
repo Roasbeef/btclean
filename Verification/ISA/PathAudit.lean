@@ -37,6 +37,7 @@ import BtcLean.Impl.ISA.RV64.VerifyPositive
 import BtcLean.Impl.ISA.RV64.VerifyShapes
 import BtcLean.Impl.ISA.RV64.P2SH
 import BtcLean.Impl.ISA.RV64.WitnessDecision
+import BtcLean.Impl.ISA.RV64.WitnessCopied
 import BtcLean.Impl.ISA.RV64.VerifyDestroy
 import BtcLean.Impl.ISA.RV64.VerifyRelease
 import BtcLean.Impl.ISA.RV64.VerifyVerdict
@@ -431,6 +432,7 @@ run_cmd do
     ``ISA.RV64.Verify.shortP2SH, ``ISA.RV64.Verify.shortWitness,
     ``ISA.RV64.Verify.P2SH.finish,
     ``ISA.RV64.Verify.Witness.finish,
+    ``ISA.RV64.Verify.Witness.restore,
     ``ISA.RV64.Verify.retire,
     ``ISA.RV64.Eval.retire,
     ``ISA.RV64.Eval.retireStatus,
@@ -551,6 +553,9 @@ run_cmd do
     ``ISA.RV64.Verify.Witness.inlineHeader, ``ISA.RV64.Verify.Witness.externalHeader,
     ``ISA.RV64.Verify.Witness.inspect, ``ISA.RV64.Verify.Witness.decideHeader,
     ``ISA.RV64.Verify.Witness.returns_none,
+    ``ISA.RV64.Verify.Witness.copyProgram, ``ISA.RV64.Verify.Witness.beginCopy,
+    ``ISA.RV64.Verify.Witness.copy, ``ISA.RV64.Verify.Witness.install,
+    ``ISA.RV64.Verify.Witness.afterNew,
     ``ISA.RV64.Verify.chooseP2SH, ``ISA.RV64.Verify.chooseWitness, ``ISA.RV64.Verify.chooseLegacy,
     ``ISA.RV64.Verify.chooseShort,
     ``ISA.RV64.Verify.routeShort,
@@ -863,6 +868,13 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.shortP2SH || n == ``ISA.RV64.Verify.shortWitness then
       for part in [``ISA.RV64.resumeReturnSpill, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.Witness.afterNew then
+      for part in [``ISA.RV64.Verify.Witness.copyProgram, ``ISA.RV64.Verify.Witness.beginCopy,
+          ``ISA.RV64.Verify.Witness.copy, ``ISA.Core.Copy.run, ``ISA.Core.Copy.Prefix.advance,
+          ``ISA.RV64.Verify.Witness.install, ``ISA.Core.Output.install_holds,
+          ``ISA.RV64.Verify.Witness.Spills.after, ``ISA.RV64.Verify.Witness.restore,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.Witness.returns_none then
       for part in [``ISA.RV64.Verify.Witness.enter, ``ISA.RV64.Verify.Witness.finish,

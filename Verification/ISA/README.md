@@ -1970,9 +1970,23 @@ For every script where the parser finds no program, `returns_none`
 proves the helper returns false, checks the guard, restores the saved
 registers and preserves all reads outside the 96-byte frame. This path
 has no runtime calls. On a match the proof reaches the version store
-with the decoded value and the original output pointers. The store,
-allocation, program copy and successful return remain open.
+with the decoded value and the original output pointers.
 Replay with `lake build BtcLean.Impl.ISA.RV64.WitnessDecision`.
+
+[Verify.Witness.afterNew](../../BtcLean/Impl/ISA/RV64/WitnessCopied.lean)
+starts at the allocation continuation with the source, length and
+destination vector in saved registers. The allocation is fresh and
+the caller has initialized the vector with a null start pointer.
+The [byte loop](../../BtcLean/Impl/ISA/RV64/WitnessCopy.lean) checks
+each read and write and terminates when the output cursor reaches
+the allocation end. The [three stores](../../BtcLean/Impl/ISA/RV64/WitnessInstall.lean)
+publish the exact program and the helper skips sized delete.
+The [shared return](../../BtcLean/Impl/ISA/RV64/WitnessReturn.lean)
+checks the guard and restores the saved registers. The caller gets
+one in a0 and all live reads outside the header keep their values
+from the allocation response. The version store and the allocation
+call connecting these proofs remain open.
+Replay with `lake build BtcLean.Impl.ISA.RV64.WitnessCopied`.
 
 [Verify.clearProgram](../../BtcLean/Impl/ISA/RV64/VerifyTemplates.lean)
 checks initialization of the temporary program and the witness flag

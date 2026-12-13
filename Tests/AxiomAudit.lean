@@ -1414,6 +1414,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Witness.outside
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Witness.decideHeader
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Witness.returns_none
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Witness.copyProgram
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Witness.beginCopy
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Witness.copy
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Witness.install
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Witness.afterNew
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Witness.Spills.after
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Witness.restore
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.shortWitness
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.releaseLocation
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.singleHeader
