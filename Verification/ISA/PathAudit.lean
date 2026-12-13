@@ -20,6 +20,8 @@ import BtcLean.Impl.ISA.RV64.EvalReadReturn
 import BtcLean.Impl.ISA.RV64.EvalReaderCall
 import BtcLean.Impl.ISA.RV64.EvalReader
 import BtcLean.Impl.ISA.RV64.EvalFirst
+import BtcLean.Impl.ISA.RV64.EvalProgram
+import BtcLean.Impl.ISA.RV64.EvalPositiveReturn
 import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.VerifyStart
 import BtcLean.Impl.ISA.RV64.VerifyPairs
@@ -272,6 +274,8 @@ run_cmd do
     ``ISA.RV64.Eval.beginLoop, ``ISA.RV64.Eval.callReader,
     ``ISA.RV64.Eval.readOne,
     ``ISA.RV64.Eval.startLoop, ``ISA.RV64.Eval.firstIteration,
+    ``ISA.RV64.Eval.firstToken,
+    ``ISA.RV64.Eval.Numeric.returns_positive,
     ``ISA.RV64.GetOp.checkedEnter, ``ISA.RV64.GetOp.readOne,
     ``ISA.RV64.GetOp.bodyOne, ``ISA.RV64.GetOp.returns_one,
     ``ISA.RV64.Eval.bounds, ``ISA.RV64.Eval.vectors, ``ISA.RV64.Eval.testCursor,
@@ -357,6 +361,16 @@ run_cmd do
     if n == ``ISA.X86.Eval.initialized then
       for part in [``ISA.X86.Eval.start, ``ISA.X86.Eval.part_eq,
           ``ISA.region_mapped, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Numeric.returns_positive then
+      for part in [``ISA.RV64.Eval.firstToken, ``ISA.RV64.Eval.Numeric.Positive.afterRead,
+          ``ISA.RV64.Eval.Numeric.returns_afterRead, ``ISA.RV64.Eval.Numeric.effects,
+          ``ISA.RV64.Number.returns_small, ``ISA.RV64.StackMove.returns_first,
+          ``ISA.RV64.Eval.returns_last, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.firstToken then
+      for part in [``ISA.RV64.Eval.firstIteration, ``ISA.RV64.Eval.readOne,
+          ``ISA.RV64.Eval.ExitFrame.afterReader, ``ISA.RV64.GetOp.returns_one] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.firstIteration then
       for part in [``ISA.RV64.Eval.initialized, ``ISA.RV64.Eval.bounds, ``ISA.RV64.Eval.vectors,

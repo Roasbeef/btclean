@@ -649,6 +649,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_empty
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_empty
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_zero
+#assert_axioms BtcLean.Impl.ISA.Spend.eval_positive
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_positive
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_positive
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_one
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_zero
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_one
@@ -795,6 +798,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.readOne
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.startLoop
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.firstIteration
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.ExitFrame.afterReader
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.firstToken
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.Positive.afterRead
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.effects
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.returns_positive
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.Success.refines
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_empty
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Returned.fields
 #assert_axioms BtcLean.Impl.ISA.X86.verify_prefix

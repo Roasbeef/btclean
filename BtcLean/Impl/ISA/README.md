@@ -284,9 +284,9 @@ Checked claims:
   returns to prove one common verdict for the selected input. The
   constructors stop with errors. Both verifiers return zero. The
   common verdict is false and equals `scriptCheck`.
-* [Spend.scriptCheck_zero and Spend.scriptCheck_one](Spend/Constants.lean)
-  give the independent verdicts for a one-byte locking script with an
-  empty scriptSig. OP_0 always fails. OP_1 fails exactly when witness
+* [Spend.scriptCheck_zero and Spend.scriptCheck_positive](Spend/Constants.lean)
+  give the independent verdicts for constants with an empty scriptSig.
+  OP_0 always fails. OP_1 through OP_16 fail exactly when witness
   checking is active and the witness is nonempty.
 * [Eval.jumpNumber](RV64/EvalDispatch.lean) reads the signed relative
   offset from the pinned table. For OP_1NEGATE and OP_1 through OP_16,
@@ -338,6 +338,15 @@ Checked claims:
   either prevector layout. [Eval.readOne](RV64/EvalReader.lean)
   executes the linked call and returns with the opcode, advanced
   cursor and empty data vector for OP_0 and bytes above OP_PUSHDATA4.
+* [Eval.firstToken](RV64/EvalProgram.lean) derives those outputs
+  from the script at interpreter entry. [Eval.Numeric.Positive.afterRead](RV64/EvalPositive.lean)
+  carries the loaded helpers and constants across initialization.
+* [Eval.Numeric.returns_positive](RV64/EvalPositiveReturn.lean)
+  proves the full RV64 interpreter call for a single OP_1 through
+  OP_16 with a null stack header. Two successful allocations yield
+  the exact encoded number on the stack. The caller regains its
+  registers and the interpreter returns true. `Success.refines`
+  relates the resulting stack to the independent base evaluator.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

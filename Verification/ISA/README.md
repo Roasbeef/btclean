@@ -267,24 +267,26 @@ SIGPUSHONLY is off. No external transition is needed.
 
 ### One-byte locking scripts on RV64
 
-[CoreSpendCheck](CoreSpendCheck.lean) also runs 144 cases with an empty
-scriptSig and OP_0 or OP_1 as the scriptPubKey. The cases vary both
+[CoreSpendCheck](CoreSpendCheck.lean) also runs 1,224 cases with an empty
+scriptSig and OP_0 through OP_16 as the scriptPubKey. The cases vary both
 storage modes, three flag masks, the error pointer and the witness.
 The witness can be absent, empty or a stack containing one empty item.
-OP_0 must return false with error 2. OP_1 must return true with status
-zero unless witness checking rejects the unexpected item with error 42.
+OP_0 must return false with error 2. Positive constants must return true
+with status zero unless witness checking rejects the unexpected item
+with error 42.
 The [Lean rules](../../BtcLean/Impl/ISA/Spend/Constants.lean) prove
 the corresponding Boolean verdicts independently for all consensus flags.
 
 The replay follows both EvalScript calls, GetScriptOp, stack insertion
 and cleanup. It supplies the four resolved fills and successful heap
-responses. Both cases allocate and free a 24-byte vector. OP_1 first
-allocates a byte for the number and frees it before freeing the vector.
+responses. All cases allocate and free a 24-byte vector. Positive
+constants first allocate a byte for the number. The replay checks its
+value when the byte is freed before the vector.
 The checker rejects missing, reordered or extra calls and checks every
 size, allocator link, stack pointer and freed pointer. Each case runs
 once with a response at operator new and again with the linked operator
 new saving and restoring its registers around a synthetic response at
-the malloc PLT address `0x616c0`. In the second OP_1 allocation, both
+the malloc PLT address `0x616c0`. In the second allocation, both
 saves must overwrite the old serializer words. The responses model
 successful calls. The full nonempty return proofs remain open.
 
@@ -381,6 +383,36 @@ OP_PUSHDATA4 it proves the success word, opcode, one-byte advance and
 empty data vector. Only the opcode and cursor can change within the
 interpreter frame. Replay with `lake build BtcLean.Impl.ISA.RV64.EvalReader`
 and `lake env lean Verification/ISA/PathAudit.lean`.
+
+### RV64 interpreter return for one positive constant
+
+[Eval.firstToken](../../BtcLean/Impl/ISA/RV64/EvalProgram.lean)
+starts with the caller's prevector and script bytes. For OP_0 and bytes
+above OP_PUSHDATA4 it establishes the actual first reader return. The
+script can have a suffix within the base size limit. The script bytes
+and header avoid execution-data stores, status writes and interpreter
+spills. The script bytes also avoid the reader frame. The interpreter
+finishes reading the header before the reader saves its registers.
+[Positive.afterRead](../../BtcLean/Impl/ISA/RV64/EvalPositive.lean)
+shows how the original helper images, jump table, size constants and
+empty stack header survive this prefix.
+
+[Eval.Numeric.returns_positive](../../BtcLean/Impl/ISA/RV64/EvalPositiveReturn.lean)
+checks one complete call from EvalScript entry through its decoded
+return when the script consists of a single OP_1 through OP_16. The
+caller supplies an unallocated stack, initialized guards, both helper
+images and space for 1,744 interpreter bytes and 144 helper bytes.
+The runtime must satisfy two reached operator new requests. The first
+returns one fresh byte and the second returns a 24-byte vector header
+while preserving the first byte. The instructions construct the encoded
+number, perform the stack checks and return success with one element.
+`Success.refines` shows this is the stack returned by `Script.eval`
+for any choice of signature checker and flags.
+Other live reads outside the frames and stack header see only the
+specified execution-data and status writes. The outer VerifyScript
+stack test, witness checks and destruction of the element remain open.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPositiveReturn` and
+`lake env lean Verification/ISA/PathAudit.lean`.
 
 ### Agreement on the empty pair
 

@@ -11,8 +11,8 @@ import BtcLean.Impl.ISA.X86.Tactic
   an optional error output and distinct saved register values. Both EvalScript
   calls execute their linked bodies. Check the resolved RV64 memset
   calls and both return frames. In the one-byte RV64 cases, also check
-  the exact allocation requests and sized deletes. Repeat with the linked
-  operator new and a response at its malloc PLT target.
+  the exact allocation requests, encoded numbers and sized deletes.
+  Repeat with the linked operator new and a response at its malloc PLT target.
 -/
 
 namespace CoreSpendCheck
@@ -37,7 +37,7 @@ private def initial (verify eval : Array (BitVec 8)) (base entry : Word)
 private inductive Request where
   | fill (dest : Word)
   | alloc (size ptr link : Word)
-  | free (ptr size : Word)
+  | free (ptr size : Word) (byte : Option Word)
 
 -- Also execute the linked operator new on the successful path, with a
 -- synthetic response only at its malloc PLT target. In the second call
@@ -78,8 +78,10 @@ private def runRV (linkedNew : Bool) (s : State) (calls : Nat) (requests : List 
         else pure ⟨r 1, fun i => if i == 10 then ptr else r i, s.mem⟩
       return ← runRV linkedNew t calls rest fuel
     if s.pc == coreRV64SizedDeleteBase then
-      let .free ptr size :: rest := requests | throw "Unexpected delete."
+      let .free ptr size byte :: rest := requests | throw "Unexpected delete."
       unless r 10 == ptr && r 11 == size do throw "Incorrect sized delete."
+      if let some value := byte then
+        unless readLE s.mem ptr 1 == value do throw "Incorrect serialized number."
       return ← runRV linkedNew ⟨r 1, r, s.mem⟩ calls rest fuel
     if s.pc == 0x5200 then
       unless r 28 == 0x5200 && r 6 == coreRV64MemsetPLTBase + 12 do
@@ -142,7 +144,7 @@ private def extra (m : Memory) : Memory :=
   let m := overlay m coreRV64GetOpBase coreRV64GetOp
   m
 
-private def checkRV (op : Option Bool) (sigIndirect pkIndirect : Bool)
+private def checkRV (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
     (flags witness err : Word) : IO Unit := do
   let r : Nat → Word := fun i => match i with
     | 1 => 0x5000
@@ -165,16 +167,18 @@ private def checkRV (op : Option Bool) (sigIndirect pkIndirect : Bool)
     else rm p
   let rm := store64 rm coreRV64MemsetSlot 0x5200
   let fills : List Request := [0x7e09, 0x7e32, 0x7e89, 0x7eb2].map Request.fill
-  let stack : List Request := [.alloc 24 0x5600 (coreRV64StackCopyBase + 446), .free 0x5600 24]
+  let stack : List Request := [.alloc 24 0x5600 (coreRV64StackCopyBase + 446), .free 0x5600 24 none]
   let (rm, heap) := match op with
     | none => (rm, [])
-    | some one =>
+    | some n =>
+      let value := BitVec.ofNat 64 n.val
       let data := if pkIndirect then 0x3400 else 0x3000
-      let m := storeLE 1 (extra rm) data (if one then 0x51 else 0)
+      let m := storeLE 1 (extra rm) data (if n == 0 then 0 else 0x50 + value)
       let m := storeLE 4 m 0x301c (if pkIndirect then 30 else 1)
-      let requests := if one then
+      let requests := if n != 0 then
         [.alloc 1 0x5500 (coreRV64ScriptNumBase + 192),
-          .alloc 24 0x5600 (coreRV64StackMoveBase + 314), .free 0x5500 1, .free 0x5600 24]
+          .alloc 24 0x5600 (coreRV64StackMoveBase + 314), .free 0x5500 1 (some value),
+          .free 0x5600 24 none]
         else stack
       (m, requests)
   -- The third witness choice contains one element whose byte vector is empty.
@@ -182,7 +186,7 @@ private def checkRV (op : Option Bool) (sigIndirect pkIndirect : Bool)
       store64 (store64 (store64 rm witness 0x4600) (witness + 8) 0x4618) (witness + 16) 0x4618
     else rm
   let unexpected := witness == 0x4500 && (flags &&& 0x800) != 0
-  let status : Word := if op != some true then 2 else if unexpected then 42 else 0
+  let status : Word := if op.getD 0 == 0 then 2 else if unexpected then 42 else 0
   let expected : Word := if err == 0 then 0xffffffff else status
   let verdict : Word := if status == 0 then 1 else 0
   let fuel := if op.isNone then 640 else 1800
@@ -211,12 +215,12 @@ def main : IO Unit := do
             CoreSpendCheck.checkX sigIndirect pkIndirect flags witness err
             CoreSpendCheck.checkRV none sigIndirect pkIndirect flags witness err
   IO.println "Both Core machines rejected all 48 empty-script cases after two EvalScript calls."
-  for one in [false, true] do
+  for n in List.finRange 17 do
     for sigIndirect in [false, true] do
       for pkIndirect in [false, true] do
         for witness in [0, 0x4400, 0x4500] do
           for err in [0, 0x4000] do
             for flags in [0, 1, 0x20e15] do
-              CoreSpendCheck.checkRV (some one) sigIndirect pkIndirect flags witness err
-  IO.println "Core RV64 passed 144 OP_0 and OP_1 verdict, runtime and frame checks."
+              CoreSpendCheck.checkRV (some n) sigIndirect pkIndirect flags witness err
+  IO.println "Core RV64 passed 1,224 OP_0 through OP_16 verdict, payload and frame checks."
   IO.println "Both synthetic and linked operator new paths passed."
