@@ -287,8 +287,13 @@ size, allocator link, stack pointer and freed pointer. Each case runs
 once with a response at operator new and again with the linked operator
 new saving and restoring its registers around a synthetic response at
 the malloc PLT address `0x616c0`. In the second allocation, both
-saves must overwrite the old serializer words. The responses model
-successful calls. The full nonempty return proofs remain open.
+saves must overwrite the old serializer words. In 102 additional
+cases with external scripts and witness checking, the sized delete
+response saves its own return link eight bytes below the stack pointer.
+For positive numbers this overwrites the old P2SH link. The replay
+checks the last delete link, final status, verdict and register frame.
+The responses model successful calls. The full nonempty return proofs
+remain open.
 
 The ELF binder distinguishes three local copies each of the serializer
 and move insertion helper by linked address. It reads the 108 signed
@@ -512,6 +517,34 @@ is enabled and the witness is nonempty. The theorem assumes a short
 script, one main stack element, an empty copy and the explicit
 release contracts. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyShort`.
+
+### From the locking script call to the RV64 verdict
+
+[Verify.fromPositivePk](../../BtcLean/Impl/ISA/RV64/VerifyFromPk.lean)
+starts at the second EvalScript entry, with the verifier's return link
+at offset 328. The selected coin has a one-byte OP_1 through OP_16
+locking script. The selected input has an empty unlocking script. The
+linked interpreter pushes the encoded number, and the verifier returns
+the Boolean computed by `scriptCheck flags coins i tx`. The error slot,
+if supplied, receives zero or 42.
+
+The [continuation](../../BtcLean/Impl/ISA/RV64/VerifyContinuation.lean)
+requires the saved caller registers, selected witness, P2SH bit and
+empty stack copy at this call. The [frame proof](../../BtcLean/Impl/ISA/RV64/VerifyPositiveFrame.lean)
+keeps the copy, flag and saves across the push. The [live data proof](../../BtcLean/Impl/ISA/RV64/VerifyPositiveData.lean)
+protects the linked images, size field, guard and witness cursors.
+The two allocation responses must provide fresh storage of one and
+24 bytes. `ReleasePair` permits the corresponding two sized deletes
+after the checked verifier reaches its destructor. The allocation
+calls protect the interpreter frame while it is active. The releases
+protect a smaller set that includes the verifier frame, guard, code
+and optional status. They can reuse the retired interpreter and
+template slots. Neither contract supplies the verdict.
+
+The next obligation is to derive these call conditions from the
+original VerifyScript entry and first interpreter invocation. Replay
+with `lake build BtcLean.Impl.ISA.RV64.VerifyFromPk` and
+`lake env lean Verification/ISA/PathAudit.lean`.
 
 ### Agreement on the empty pair
 

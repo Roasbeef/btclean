@@ -378,6 +378,11 @@ Checked claims:
   and their returns before deciding whether the witness is unexpected.
   [Verify.finishShort](RV64/VerifyShort.lean) composes that decision
   with status handling and cleanup from a true top item to the caller.
+* [Verify.fromPositivePk](RV64/VerifyFromPk.lean) starts at the
+  second RV64 EvalScript entry. For OP_1 through OP_16 and an empty
+  unlocking script, the caller gets the selected input's `scriptCheck`
+  verdict. The theorem assumes the saved caller state, flag and
+  witness representation at that call and the allocation contracts.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

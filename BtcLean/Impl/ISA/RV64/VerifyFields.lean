@@ -69,10 +69,12 @@ theorem Environment.outputs (env : Environment p m base sp err guard canary)
     rcases obj with h | h <;> rw [h, BitVec.add_assoc, BitVec.add_assoc] <;>
       exact ⟨separate nz _ _ (by decide), separate nz _ _ (by decide)⟩
 
-private theorem keptWord (env : Environment p m base sp err guard canary)
-    (fields : Fields sp err regs) (frame : Scan.Framed (Eval.result regs m) heap (child sp) 1744)
+/-- The interpreter's execution data and error updates leave the
+verifier's flag word, vectors and save area intact. -/
+theorem Environment.resultWord (env : Environment p m base sp err guard canary)
+    (fields : Fields sp err regs)
     (k : Word) (fits : k.toNat + 8 ≤ 720) (gap : k.toNat + 8 ≤ 104 ∨ 600 ≤ k.toNat) :
-    readLE heap (sp + k) 8 = readLE m (sp + k) 8 := by
+    readLE (Eval.result regs m) (sp + k) 8 = readLE m (sp + k) 8 := by
   have away (d : Word) (n : Nat) (lo : 104 ≤ d.toNat) (hi : d.toNat + n ≤ 600) :
       DisjointRead (sp + d) n (sp + k) 8 := by
     apply DisjointRead.atOffsets
@@ -80,9 +82,6 @@ private theorem keptWord (env : Environment p m base sp err guard canary)
     rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
     have bound := i.isLt
     omega
-  have safe := (child_apart sp).field k.toNat 8 fits
-  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq] at safe
-  rw [frame _ _ safe]
   apply Eval.result_read
   obtain ⟨obj, status⟩ := fields
   unfold Eval.Outside
@@ -93,6 +92,14 @@ private theorem keptWord (env : Environment p m base sp err guard canary)
   · rcases obj with h | h <;> rw [h, BitVec.add_assoc] <;>
       exact away _ _ (by decide) (by decide)
   · simpa using (env.status nz).2.1.field k.toNat 8 fits
+
+private theorem keptWord (env : Environment p m base sp err guard canary)
+    (fields : Fields sp err regs) (frame : Scan.Framed (Eval.result regs m) heap (child sp) 1744)
+    (k : Word) (fits : k.toNat + 8 ≤ 720) (gap : k.toNat + 8 ≤ 104 ∨ 600 ≤ k.toNat) :
+    readLE heap (sp + k) 8 = readLE m (sp + k) 8 := by
+  have safe := (child_apart sp).field k.toNat 8 fits
+  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq] at safe
+  exact (frame _ _ safe).trans (env.resultWord fields k fits gap)
 
 /-- Neither the execution data nor the interpreter stack changes the
 outer verifier's vector headers, canary or saved registers. -/
