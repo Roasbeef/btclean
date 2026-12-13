@@ -585,6 +585,11 @@ Checked claims:
   [OP_1 through OP_16](X86/ExecutePositiveEntry.lean) from Execute
   to the [PushInt allocation](X86/ExecuteNumberEntry.lean). At call
   entry, the saved integer is the opcode byte minus 80.
+* [X86.Execute.firstPushed](X86/ExecuteNumberResult.lean) follows the
+  [allocation](X86/ExecuteNumberCall.lean) and [saved arguments](X86/ExecuteNumberLive.lean)
+  through the [byte loop](X86/ExecuteNumberBytes.lean), [capacity check](X86/ExecuteNumberEncode.lean),
+  [append](X86/ExecuteNumberPush.lean) and [return](X86/ExecuteNumberReturn.lean).
+  A one-byte slice containing the number occupies the first stack slot.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

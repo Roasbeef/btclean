@@ -468,6 +468,23 @@ the stack guard and the request to makeslice for a slice of bytes
 with length zero and capacity nine. This theorem stops at the call.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteNumberStack`.
 
+[X86.Execute.firstPushed](../../BtcLean/Impl/ISA/X86/ExecuteNumberResult.lean)
+continues from the same public entry through the return from PushInt.
+The [makeslice contract](../../BtcLean/Impl/ISA/X86/ExecuteNumberCall.lean)
+supplies nine readable and writable bytes outside the protected
+regions and the 192-byte PushInt frame. The first item slot is
+protected. The contract allows overlap with unused stack capacity.
+The helper pops the link and preserves RBP, the goroutine, FS,
+XMM15 and the [live bytes](../../BtcLean/Impl/ISA/X86/ExecuteNumberLive.lean).
+The initial contents of the returned buffer are arbitrary.
+
+Lean checks the linked magnitude loop and sign tests. Each positive
+constant needs one byte. The first stack append reuses the original
+array, with the barrier off. The resulting depth, slice and payload
+match the [same memory updates as RV64](../../BtcLean/Impl/ISA/RV64/ExecuteNumberReturn.lean).
+The checked return restores the dispatcher frame at offset 485.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteNumberResult`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)
