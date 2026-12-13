@@ -180,6 +180,14 @@ import BtcLean.Impl.ISA.RV64.WitnessCopy
 import BtcLean.Impl.ISA.RV64.WitnessPrepare
 import BtcLean.Impl.ISA.RV64.WitnessInstall
 import BtcLean.Impl.ISA.RV64.WitnessCopied
+import BtcLean.Impl.ISA.RV64.WitnessInputs
+import BtcLean.Impl.ISA.RV64.WitnessMatch
+import BtcLean.Impl.ISA.RV64.WitnessSelect
+import BtcLean.Impl.ISA.RV64.WitnessRequest
+import BtcLean.Impl.ISA.RV64.WitnessWrites
+import BtcLean.Impl.ISA.RV64.WitnessReach
+import BtcLean.Impl.ISA.RV64.WitnessResume
+import BtcLean.Impl.ISA.RV64.WitnessProgram
 import BtcLean.Impl.ISA.RV64.VerifyDestroy
 import BtcLean.Impl.ISA.RV64.VerifyRelease
 import BtcLean.Impl.ISA.RV64.VerifyVerdict

@@ -976,6 +976,10 @@ Checked claims:
   RV64 from the allocator return, checks the witness program copy
   and installs all three pointers in an initially unallocated vector.
   The helper returns one and restores the saved registers.
+* [Verify.Witness.returns_some](RV64/WitnessProgram.lean) checks the
+  successful RV64 IsWitnessProgram call from entry through the return
+  with an initially unallocated vector. It publishes the parsed version
+  and program under one [operator new contract](RV64/WitnessInputs.lean).
 * [Verify.finishOne](RV64/VerifyRelease.lean) checks the cleanup
   of a single element with an empty stack copy. The verifier frees
   any allocated payload before the vector itself, checks its guard

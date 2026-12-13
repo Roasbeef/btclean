@@ -1984,9 +1984,34 @@ publish the exact program and the helper skips sized delete.
 The [shared return](../../BtcLean/Impl/ISA/RV64/WitnessReturn.lean)
 checks the guard and restores the saved registers. The caller gets
 one in a0 and all live reads outside the header keep their values
-from the allocation response. The version store and the allocation
-call connecting these proofs remain open.
+from the allocation response.
 Replay with `lake build BtcLean.Impl.ISA.RV64.WitnessCopied`.
+
+[Verify.Witness.returns_some](../../BtcLean/Impl/ISA/RV64/WitnessProgram.lean)
+connects the entry and return for every matching script on either
+storage layout with a null initial vector pointer. The linked code
+[writes the version](../../BtcLean/Impl/ISA/RV64/WitnessSelect.lean),
+reloads the original script size, skips the two header bytes and
+[requests exactly 2 through 40 bytes](../../BtcLean/Impl/ISA/RV64/WitnessRequest.lean)
+according to the parsed program length. The trace identifies the
+operator new entry at the same load bias as IsWitnessProgram.
+
+The [runtime contract](../../BtcLean/Impl/ISA/RV64/WitnessInputs.lean)
+requires a successful response at that reached call with fresh aligned
+readable and writable storage. It preserves the saved registers and
+live bytes. The [continuation](../../BtcLean/Impl/ISA/RV64/WitnessResume.lean)
+uses the original program, still in memory. The returned version,
+copied bytes and true Boolean follow from execution. Live reads
+outside the 96-byte frame, version and vector header retain their
+original values. Executing the witness spend remains open.
+Replay with `lake build BtcLean.Impl.ISA.RV64.WitnessProgram`.
+
+[CoreSpendCheck](CoreSpendCheck.lean) separately runs 56 cases with
+both storage layouts where possible. It varies the opcode, program
+size and direct push length. On a match it executes the linked
+operator new with a synthetic malloc response, then checks every
+output byte, the header, version, return value and saved registers.
+Run `lake env lean --run Verification/ISA/CoreSpendCheck.lean`.
 
 [Verify.clearProgram](../../BtcLean/Impl/ISA/RV64/VerifyTemplates.lean)
 checks initialization of the temporary program and the witness flag

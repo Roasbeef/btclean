@@ -15,6 +15,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   Run the linked operator new with a response at its malloc PLT target.
   On RV64 also model operator new directly and exercise delete stack reuse.
   Check both sides of the 201-operation limit with OP_NOP before OP_1.
+  Exercise both witness layouts, malformed pushes and version boundaries.
 -/
 
 namespace CoreSpendCheck
@@ -317,10 +318,63 @@ private def checkNops (count : Nat) : IO Unit := do
       [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => b.regs i == r i) do
     throw (IO.userError s!"Unexpected RV64 result or frame with {count} OP_NOPs before OP_1.")
 
+-- Run the linked predicate and operator new with only malloc supplied.
+private def witnessSteps (n : Nat) (allocated : Bool) (s : State) :
+    Nat → Except String (State × Bool)
+  | 0 => .error "Witness predicate exhausted its step budget."
+  | fuel + 1 => do
+    if s.pc == 0x5000 then return (s, allocated)
+    if s.pc == coreRV64OperatorNewBase then
+      unless !allocated && s.regs 10 == BitVec.ofNat 64 n &&
+          s.regs 1 == coreRV64IsWitnessProgramBase + 248 && s.regs 2 == 0x8000 - 96 do
+        throw "Incorrect witness allocation."
+      return ← witnessSteps n true (← runNew s 0x5500 s 16) fuel
+    let some t := step s | throw s!"Unsupported witness instruction at {s.pc}."
+    witnessSteps n allocated t fuel
+
+private def checkProgram (version n : Nat) (indirect : Bool)
+    (mismatch : Bool := false) : IO Unit := do
+  let (regs, mem, _, _, _, _) := rvFixture (some 1) false indirect 0 0 0x4000
+  let r := fun i => if i == 10 then 0x3000 else if i == 11 then 0x4000
+    else if i == 12 then 0x4800 else regs i
+  let start : Word := if indirect then 0x3400 else 0x3000
+  let byte := fun i : Nat => BitVec.ofNat 8 (253 + i * 17)
+  let data : Memory := fun a =>
+    let i := (a - start).toNat
+    if i == 0 then BitVec.ofNat 8 (if version == 0 then 0 else 80 + version)
+    else if i == 1 then BitVec.ofNat 8 (if mismatch then n - 1 else n)
+    else if i < n + 2 then byte (i - 2)
+    else mem a
+  let m := storeLE 4 data 0x301c (BitVec.ofNat 64 (n + 2 + if indirect then 29 else 0))
+  let (out, alloc) ← IO.ofExcept
+    (witnessSteps n false ⟨coreRV64IsWitnessProgramBase, r, m⟩ 420)
+  let ok := !mismatch && decide (2 ≤ n ∧ n ≤ 40 ∧ version ≤ 16)
+  unless alloc == ok && out.regs 10 == (if ok then 1 else 0) &&
+      [1, 2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all
+        (fun i => out.regs i == r i) do
+    throw (IO.userError s!"Unexpected witness return for {version}, {n}, {indirect}.")
+  let finish := 0x5500 + BitVec.ofNat 64 n
+  unless readLE out.mem 0x4000 4 == (if ok then BitVec.ofNat 64 version else 0xffffffff) &&
+      readLE out.mem 0x4800 8 == (if ok then 0x5500 else 0) &&
+      readLE out.mem 0x4808 8 == (if ok then finish else 0) &&
+      readLE out.mem 0x4810 8 == (if ok then finish else 0) do
+    throw (IO.userError "Incorrect witness version or vector header.")
+  for i in [:n] do
+    unless out.mem (start + 2 + BitVec.ofNat 64 i) == byte i &&
+        (!ok || out.mem (0x5500 + BitVec.ofNat 64 i) == byte i) do
+      throw (IO.userError s!"Incorrect witness program byte at index {i}.")
+
 end CoreSpendCheck
 
 /-- Vary each storage choice independently, both pointer arguments and three flag masks. -/
 def main : IO Unit := do
+  for v in [0, 1, 16, 17] do
+    for n in [1, 2, 20, 26, 27, 32, 40, 41] do
+      CoreSpendCheck.checkProgram v n true
+      if n ≤ 26 then CoreSpendCheck.checkProgram v n false
+    for indirect in [false, true] do
+      CoreSpendCheck.checkProgram v 20 indirect true
+  IO.println "RV64 passed 56 witness template cases with the linked allocator on matches."
   for n in [1, 27, 201, 202] do
     CoreSpendCheck.checkNops n
   IO.println "RV64 accepted 1, 27 and 201 OP_NOPs before OP_1 and rejected 202 with error 6."
