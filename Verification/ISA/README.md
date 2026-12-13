@@ -143,6 +143,18 @@ offset 226. `Request.size` identifies the 440-byte request from the
 loaded type descriptor. The proof stops at the allocator entry.
 Replay with `lake build BtcLean.Impl.ISA.RV64.NewEngine`.
 
+At the return address, [clearEngine](../../BtcLean/Impl/ISA/RV64/EngineClear.lean)
+checks six passes of eight stores and a tail of seven stores. It accepts
+any initial contents in the 440-byte allocation. The resulting memory
+equals a single zero store over that whole range. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EngineClear`.
+
+[install](../../BtcLean/Impl/ISA/RV64/EngineFields.lean) reads the live
+write barrier and follows the disabled path. It stores the low 32 flag
+bits, signature cache pointer, sighash cache pointer and input amount
+at engine offsets 0, 88, 96 and 416. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EngineFields`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.

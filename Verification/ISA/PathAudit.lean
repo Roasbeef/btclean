@@ -46,6 +46,8 @@ import BtcLean.Impl.ISA.RV64.VerifyFromPk
 import BtcLean.Impl.ISA.RV64.VerifyPositiveSpend
 import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
+import BtcLean.Impl.ISA.RV64.EngineClear
+import BtcLean.Impl.ISA.RV64.EngineFields
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -318,6 +320,8 @@ run_cmd do
     ``ISA.RV64.Verify.cleanup, ``ISA.RV64.Number.cleanup, ``ISA.RV64.StackMove.cleanup]
   let interpreter := [``ISA.RV64.Verify.start, ``ISA.RV64.Verify.initialized,
     ``ISA.RV64.NewEngine.selectInput, ``ISA.RV64.NewEngine.requestEngine,
+    ``ISA.RV64.NewEngine.clearEngine,
+    ``ISA.RV64.NewEngine.install,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,

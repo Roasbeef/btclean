@@ -182,6 +182,13 @@ Checked claims:
   for an arbitrary represented length. If either length is nonzero,
   `requestEngine` follows the call and trampoline to the allocator.
   `Request.size` reads 440 from the mapped type descriptor.
+* [RV64.NewEngine.clearEngine](RV64/EngineClear.lean) checks all six
+  loop iterations and the final 56 bytes. It proves that the constructor
+  clears exactly 440 bytes and preserves SP and the goroutine register.
+* [RV64.NewEngine.install](RV64/EngineFields.lean) checks the disabled
+  barrier case and installs the flags, both cache pointers and amount.
+  `fields_flags` proves the next flag read and `Spills.afterEngine`
+  preserves the caller arguments across separated engine stores.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
