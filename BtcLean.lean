@@ -144,6 +144,7 @@ import BtcLean.Impl.ISA.Push
 import BtcLean.Impl.ISA.Prefix
 import BtcLean.Impl.ISA.Field
 import BtcLean.Impl.ISA.Success
+import BtcLean.Impl.ISA.Initial
 import BtcLean.Impl.ISA.Scan
 import BtcLean.Impl.ISA.BlockTactic
 import BtcLean.Impl.ISA.RV64.Fetch

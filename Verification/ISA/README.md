@@ -318,9 +318,13 @@ stores that initialize the tokenizer and checks the loop and epilogue.
 On x86-64 the last two 16-byte stores overlap by eight bytes. The proof
 tracks both writes and carries the ABI zero value of XMM15 across calls.
 
-The caller must show that the initialized heap represents the script
-and that the linked Next returns a token or stops as specified for
-every suffix. The induction uses `Token.read_progress` each time the
+The `initial_input` proofs derive the first tokenizer input from the
+original slice, disjointness, initialized tables and a disabled barrier.
+The companion `fresh` and `saved_caller` proofs check cursor zero,
+ordinal minus one and the saved caller words.
+The remaining work is to preserve the loop invariant and show that
+Next returns a token or stops as specified for every suffix.
+The induction uses `Token.read_progress` each time the
 scanner continues. A successful read advances past the payload, so an
 OP_SUCCESS byte inside pushed data cannot end the scan.
 

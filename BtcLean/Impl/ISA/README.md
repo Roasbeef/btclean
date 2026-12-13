@@ -175,15 +175,22 @@ Checked claims:
   pushed data and stops at a malformed push.
 * [mapped_store](Frame.lean) preserves the mapped code across writes to
   a disjoint stack frame.
+* [Fresh.input](Initial.lean) builds the first tokenizer input from
+  the initialized fields and the backing script. `Framed.mapped` and
+  `Framed.tables` preserve code and opcode metadata outside the frame.
 * [RV64](RV64/Scan.lean) and [x86-64](X86/Scan.lean) each prove
   `loop_of_next` from a contract on the linked callee. Each call must
   return to the correct address, preserve the caller's saved words and
   tables and report the result of reading exactly one token.
 * [RV64](RV64/ScanEntry.lean) and [x86-64](X86/ScanEntry.lean) each prove
+  `fresh`, `framed`, `saved_caller` and `initial_input`. Starting with
+  the original slice and live tables in disjoint memory and the barrier
+  disabled, the initialization stores represent that slice at cursor
+  zero with ordinal minus one. The same modules prove
   `returns_of_next` from entry with sufficient stack. Given that the
   initialized tokenizer represents the input and Next meets its contract,
   the scanner returns 1 iff `OpSuccessScan.scan` returns `.found`.
 
 Why it matters: The loop proof checks both early exits and the back edge
-in the linked bytes. To apply it to a real caller, we still have to prove
-the initial memory relation and the Next contract on both machines.
+in the linked bytes. We still need to carry the memory relation around
+the loop and discharge the complete Next contract on both machines.

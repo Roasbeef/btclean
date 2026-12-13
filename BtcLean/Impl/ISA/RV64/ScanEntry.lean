@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Initial
 import BtcLean.Impl.ISA.RV64.Scan
 import BtcLean.Impl.ISA.Frame
 
@@ -8,6 +9,8 @@ import BtcLean.Impl.ISA.Frame
   the linked bytes. Prove after each store that the next block remains mapped.
 
   Checked claims:
+  * Initialization preserves disjoint reads and the caller's saved
+    words and sets up the first token read at script byte zero.
   * With sufficient stack, the scanner returns the Lean result given the
     initial heap relation and the linked Next contract.
 -/
@@ -30,6 +33,64 @@ def initMemory (sp : Word) (r : Nat → Word) (m : Memory) : Memory :=
   let zeroed := [16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96].foldl
     (fun heap off => store64 heap (sp + off) 0) saved
   setSlice sp r zeroed
+
+open BtcLean.Impl.ISA.Tokenizer
+
+/-- The scanner initializes the script slice and error fields, clears the
+cursor and sets the opcode ordinal to minus one. -/
+theorem fresh (sp : Word) (r : Nat → Word) (m : Memory) :
+    Fresh (initMemory sp r m) (sp + 16) (r 10) (r 11) (r 12) := by
+  unfold Fresh initMemory setSlice
+  simp (disch := decide) only [List.foldl_cons, List.foldl_nil, BitVec.add_assoc,
+    store64, DisjointRead.read_field, read_eight, readLE_store32, true_and,
+    show (16 : Word) + 8 = 24 by decide,
+    show (16 : Word) + 16 = 32 by decide,
+    show (16 : Word) + 28 = 44 by decide,
+    show (16 : Word) + 32 = 48 by decide,
+    show (16 : Word) + 72 = 88 by decide,
+    show (16 : Word) + 80 = 96 by decide]
+  refine ⟨?_, rfl, trivial⟩
+  rw [show sp + 44 = sp + 40 + 4 by rw [BitVec.add_assoc]; rfl]
+  exact high_zero _ _
+
+/-- Initialization preserves every read outside the local frame and
+the saved argument slot. -/
+theorem framed (sp : Word) (r : Nat → Word) (m : Memory) :
+    Framed m (initMemory sp r m) sp 120 := by
+  unfold initMemory setSlice
+  simp only [List.foldl_cons, List.foldl_nil, store64]
+  iterate 16
+    apply Framed.write
+    · decide
+  intro a n safe
+  exact (show DisjointRead sp 8 a n from fun i hi =>
+    le_trans (by decide : 8 ≤ 120) (safe i hi)).read_store _ _
+
+/-- The initialized frame still holds the original return address. -/
+theorem saved_caller (sp : Word) (r : Nat → Word) (m : Memory) :
+    readLE (initMemory sp r m) sp 8 = r 1 := by
+  unfold initMemory setSlice
+  conv_lhs => arg 2; rw [← show sp + 0 = sp from BitVec.add_zero _]
+  simp (disch := decide) only [List.foldl_cons, List.foldl_nil, store64, DisjointRead.read_field]
+  rw [show sp + 0 = sp from BitVec.add_zero _]
+  exact read_eight ..
+
+/-- The scanner's own stores establish the input relation for the first
+Next call, including the tables and the original backing bytes. -/
+theorem initial_input (sp : Word) (r : Nat → Word) (m : Memory)
+    (bytes : List UInt8) (cap : Nat)
+    (len : r 11 = word bytes.length) (capacity : r 12 = word cap)
+    (safe : OutsideTables sp 120 (r 10) bytes.length
+      btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)
+    (off : DisjointRead sp 120 btcdRV64Barrier 4)
+    (disabled : readLE m btcdRV64Barrier 4 = 0)
+    (contents : ∀ (i : Nat) (hi : i < bytes.length), m (r 10 + word i) = bytes[i].toBitVec)
+    (live : LiveTables m btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase) :
+    Input (initMemory sp r m) (sp + 16) (r 10) btcdRV64Slot
+      btcdRV64OpcodesBase btcdRV64SuccessBase btcdRV64Barrier bytes 0 cap := by
+  have init := fresh sp r m
+  rw [len, capacity] at init
+  exact init.input (framed sp r m) safe off disabled contents live
 
 private theorem resume {pc : Word} {r : Nat → Word} {m : Memory} {post : State → Prop}
     (valid : Text.Mapped btcdRV64ScanBase btcdRV64Scan m)
