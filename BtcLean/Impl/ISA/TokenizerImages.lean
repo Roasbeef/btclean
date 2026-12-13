@@ -469,6 +469,34 @@ def btcdRV64ConvT : Array (BitVec 8) := #[
     0xef, 0x30, 0xd5, 0x5c, 0x02, 0x75, 0x82, 0x60, 0x13, 0x01, 0x81, 0x02,
     0x67, 0x80, 0x00, 0x00]
 
+/-- Linked address of runtime.gcWriteBarrier2-tramp1. -/
+def btcdRV64GCWriteBarrier2TrampolineBase : BitVec 64 := 0x282c80
+
+/-- File-backed bytes of runtime.gcWriteBarrier2-tramp1 in increasing address order. -/
+def btcdRV64GCWriteBarrier2Trampoline : Array (BitVec 8) := #[
+    0x97, 0xff, 0xdf, 0xff, 0x67, 0x80, 0x0f, 0xec]
+
+/-- Linked address of runtime.gcWriteBarrier3-tramp1. -/
+def btcdRV64GCWriteBarrier3TrampolineBase : BitVec 64 := 0x285ab8
+
+/-- File-backed bytes of runtime.gcWriteBarrier3-tramp1 in increasing address order. -/
+def btcdRV64GCWriteBarrier3Trampoline : Array (BitVec 8) := #[
+    0x97, 0xcf, 0xdf, 0xff, 0x67, 0x80, 0x8f, 0x09]
+
+/-- Linked address of runtime.concatstring4-tramp1. -/
+def btcdRV64ConcatString4TrampolineBase : BitVec 64 := 0x2d8ec0
+
+/-- File-backed bytes of runtime.concatstring4-tramp1 in increasing address order. -/
+def btcdRV64ConcatString4Trampoline : Array (BitVec 8) := #[
+    0x97, 0xff, 0xd8, 0xff, 0x67, 0x80, 0x8f, 0xfa]
+
+/-- Linked address of runtime.convT-tramp1. -/
+def btcdRV64ConvTTrampolineBase : BitVec 64 := 0x22a5f8
+
+/-- File-backed bytes of runtime.convT-tramp1 in increasing address order. -/
+def btcdRV64ConvTTrampoline : Array (BitVec 8) := #[
+    0x97, 0xcf, 0xdf, 0xff, 0x67, 0x80, 0x0f, 0x5a]
+
 /-- Linked address of github.com/btcsuite/btcd/txscript/v2.ScriptHasOpSuccess. -/
 def btcdAMD64ScanBase : BitVec 64 := 0x796f80
 

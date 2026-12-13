@@ -172,16 +172,25 @@ work. These numbers describe replay cost on one host.
 
 [sail.sh](sail.sh) extracts a fresh archive of the pinned model. It qualifies
 Sail's `assert` under Lean 4.34 and gives a dependent choice an explicit Nat
-type. [SailCheck.lean](SailCheck.lean) checks four RV64 instruction streams
+type. [SailCheck.lean](SailCheck.lean) checks eight RV64 instruction streams
 against Sail in the kernel under the user-mode register configuration from
 MachCSL. A failed decode, unhandled effect or operand mismatch fails the proof.
 The two finality functions contribute 91 instructions. The fork adds 52
-in `ScriptHasOpSuccess` and 336 in `Next`. All 479 decodes agree, including
-149 compressed instructions. [Window](../../BtcLean/Impl/ISA/RV64/Window.lean)
+in `ScriptHasOpSuccess`, 336 in `Next` and eight in four linker trampolines.
+All 487 decodes agree, including 149 compressed instructions.
+[Window](../../BtcLean/Impl/ISA/RV64/Window.lean)
 proves that checking the next four available bytes from a list cursor gives
 the same decode as indexing the complete array. The two decoders still
-determine instruction width independently. Execution effects and faults
-remain open.
+determine instruction width independently.
+
+On each trampoline `JumpAgrees` checks the effects of both instructions.
+It runs Sail on the actual words with the current PC and fallthrough
+address. The incoming x31 is unknown. A read before its first write,
+a write to any register other than x31 or nextPC, a memory event or
+a failed retirement rejects the check. Both steps of the local machine
+agree with Sail on the PC, memory and all registers for any incoming
+register file and mapped image. Effect checks for the four larger
+functions, fetch permissions and fault proofs remain open.
 
 ## Discriminating controls
 
@@ -249,7 +258,11 @@ object is in zero-filled memory at `0xa9bd00` and `0xfd5ef0`, respectively.
 These proofs require its first four bytes to read as zero at the call.
 The loader's initial contents do not establish that condition at run time.
 The inventory also pins `runtime.gcWriteBarrier2`, `runtime.gcWriteBarrier3`,
-`runtime.concatstring4` and `runtime.convT`. Their call contracts remain open.
+`runtime.concatstring4` and `runtime.convT`. On RV64 the linker routed
+these calls through separate eight-byte symbols. Run
+`lake build BtcLean.Impl.ISA.RV64.Trampoline` for the four checked jumps.
+Connecting each caller to the jump and proving the return under a runtime
+contract remain open.
 
 Run `lake build BtcLean.Impl.ISA.RV64.Push BtcLean.Impl.ISA.X86.Push` for
 the direct pushes. Both builds spill the receiver, reload the opcode width

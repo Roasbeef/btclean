@@ -43,4 +43,4 @@ sail="$work/vendor/lean-sail"
 lake build Tests.AxiomAudit
 LEAN_PATH="$model/.lake/build/lib/lean:$sail/.lake/build/lib/lean" \
     lake env lean Verification/ISA/SailCheck.lean
-echo "Sail $rev matches both RV64 finality functions and the fork's scanner and tokenizer."
+echo "Sail $rev matched 487 RV64 decodes and all four linker trampoline executions."

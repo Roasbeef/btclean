@@ -9,8 +9,10 @@ import LeanRV64D
   For 16-bit instructions Sail itself expands the instruction with ExecuteAs.
 
   Checked claims:
-  * At each linear instruction boundary in all four symbols, the normalized
-    instruction and width agree. Execution effects are a separate obligation.
+  * At each linear boundary in the eight symbols the normalized instruction
+    and width agree.
+  * On the four linker trampolines the PC and register effects agree at
+    both boundaries. The other four functions still need effect proofs.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.SailCheck
@@ -160,6 +162,122 @@ set_option maxRecDepth 16384 in
 theorem next_agrees : agrees btcdRV64Next 0 336 = true := by
   rw [← agreesSuffix_eq (by decide) _ _ (by decide)]
   decide +kernel
+
+/-- Sail effects for a linker trampoline. The incoming x31 is unknown.
+Only a previous write in this trace makes it available to a read.
+All unhandled reads, writes, exceptions and memory events fail. -/
+private noncomputable def runJump (pc nextPc : Word) (tmp : Option Word) :
+    SailM ExecutionResult → Option (Word × Option Word)
+  | .pure (.Retire_Success _) => some (nextPc, tmp)
+  | .impure (.ok (.regRead .PC)) k => runJump pc nextPc tmp (k pc)
+  | .impure (.ok (.regRead .nextPC)) k => runJump pc nextPc tmp (k nextPc)
+  | .impure (.ok (.regRead .x31)) k =>
+    match tmp with
+    | some x => runJump pc nextPc tmp (k x)
+    | none => none
+  | .impure (.ok (.regRead r)) k =>
+    match config r with
+    | some x => runJump pc nextPc tmp (k x)
+    | none => none
+  | .impure (.ok (.regWrite .x31 v)) k => runJump pc nextPc (some v) (k ⟨⟩)
+  | .impure (.ok (.regWrite .nextPC v)) k => runJump pc v tmp (k ⟨⟩)
+  | _ => none
+
+private noncomputable def jumpStep (code : Array (BitVec 8)) (off : Nat)
+    (pc : Word) (tmp : Option Word) : Option (Word × Option Word) := do
+  let lo ← code[off]?
+  let hi ← code[off + 1]?
+  let a ← code[off + 2]?
+  let b ← code[off + 3]?
+  guard (!LeanRV64D.Functions.isRVC (hi ++ lo))
+  let op ← readOnly (ext_decode (b ++ a ++ hi ++ lo))
+  runJump pc (pc + 4) tmp (LeanRV64D.Functions.execute op)
+
+private noncomputable def jump (base : Word) (code : Array (BitVec 8)) :
+    Option (Word × Word) := do
+  let (mid, some scratch) ← jumpStep code 0 base none | none
+  guard (mid = base + 4)
+  let (dst, some out) ← jumpStep code 4 mid (some scratch) | none
+  guard (out = scratch)
+  return (scratch, dst)
+
+/-- Both steps retire in Sail, with no effect outside x31 and nextPC.
+The memory-fetching replay produces the same PC, complete register file
+and memory at both boundaries, for any initial registers. -/
+def JumpAgrees (base : Word) (code : Array (BitVec 8)) (dst : Word) : Prop :=
+  ∃ scratch, jump base code = some (scratch, dst) ∧
+    ∀ (r : Nat → Word) (m : Memory), Text.Mapped base code m →
+      let mid := put r 31 scratch
+      step ⟨base, r, m⟩ = some ⟨base + 4, mid, m⟩ ∧
+      step ⟨base + 4, mid, m⟩ = some ⟨dst, mid, m⟩
+
+private def targets (base : Word) (code : Array (BitVec 8)) : Option (Word × Word) := do
+  let (.auipc 31 upper, 4) ← decodeAt code 0 | none
+  let (.jalr 0 31 lower, 4) ← decodeAt code 4 | none
+  let scratch := base + upper
+  return (scratch, (scratch + lower) &&& ~~~1)
+
+private theorem simulate {base dst : Word} {code : Array (BitVec 8)}
+    (fits : code.size ≤ 2 ^ 64)
+    (effect : jump base code = targets base code)
+    (target : (targets base code).map Prod.snd = some dst) :
+    JumpAgrees base code dst := by
+  obtain ⟨⟨scratch, d⟩, expr, rfl⟩ := Option.map_eq_some_iff.mp target
+  rw [JumpAgrees, effect]
+  refine ⟨scratch, expr, ?_⟩
+  intro r m mapped
+  simp only [targets, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at expr
+  obtain ⟨a, first, rest⟩ := expr
+  split at rest <;> try contradiction
+  obtain ⟨b, second, eq⟩ := Option.bind_eq_some_iff.mp rest
+  split at eq <;> try contradiction
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj eq)
+  have one := step_of_decodeAt mapped fits first r
+  rw [show base + BitVec.ofNat 64 0 = base from BitVec.add_zero _] at one
+  exact ⟨one, step_of_decodeAt mapped fits second _⟩
+
+set_option maxRecDepth 8192 in
+/-- Both linked gcWriteBarrier2 trampoline steps agree with Sail. -/
+theorem gcWriteBarrier2_effects :
+    JumpAgrees btcdRV64GCWriteBarrier2TrampolineBase btcdRV64GCWriteBarrier2Trampoline
+      btcdRV64GCWriteBarrier2Base := by
+  apply simulate (by decide) (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 8192 in
+/-- Both linked gcWriteBarrier3 trampoline steps agree with Sail. -/
+theorem gcWriteBarrier3_effects :
+    JumpAgrees btcdRV64GCWriteBarrier3TrampolineBase btcdRV64GCWriteBarrier3Trampoline
+      btcdRV64GCWriteBarrier3Base := by
+  apply simulate (by decide) (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 8192 in
+/-- Both linked concatstring4 trampoline steps agree with Sail. -/
+theorem concatstring4_effects :
+    JumpAgrees btcdRV64ConcatString4TrampolineBase btcdRV64ConcatString4Trampoline
+      btcdRV64ConcatString4Base := by
+  apply simulate (by decide) (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 8192 in
+/-- Both linked convT trampoline steps agree with Sail. -/
+theorem convT_effects :
+    JumpAgrees btcdRV64ConvTTrampolineBase btcdRV64ConvTTrampoline
+      btcdRV64ConvTBase := by
+  apply simulate (by decide) (by decide +kernel) (by decide +kernel)
+
+/-- The two instruction boundaries in each trampoline agree with the
+Sail decoder independently of the execution comparison. -/
+theorem trampolines_agree :
+    agrees btcdRV64GCWriteBarrier2Trampoline 0 2 = true ∧
+    agrees btcdRV64GCWriteBarrier3Trampoline 0 2 = true ∧
+    agrees btcdRV64ConcatString4Trampoline 0 2 = true ∧
+    agrees btcdRV64ConvTTrampoline 0 2 = true := by
+  decide +kernel
+
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.trampolines_agree
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.gcWriteBarrier2_effects
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.gcWriteBarrier3_effects
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.concatstring4_effects
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.convT_effects
 
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.scan_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.next_agrees

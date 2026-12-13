@@ -47,14 +47,20 @@ Checked claims:
   and advances the cursor and ordinal. With the barrier enabled, the proof
   follows both entry stubs, reserves three pointer slots and fills them.
   A full buffer remains outside this theorem.
+* [Trampoline](RV64/Trampoline.lean) proves `gcWriteBarrier2`,
+  `gcWriteBarrier3`, `concatstring4` and `convT` for the fork's RV64
+  linker trampolines. Each reaches the pinned runtime entry, preserves
+  the return address and memory, and uses only x31 as scratch.
 
 Why it matters: A block can contain transactions that are too early to spend.
 The proof connects the finality decision to the actual btcd loop over inputs.
 The tokenizer proofs connect the first successful token path to `Token.read`.
 It uses the local successful-access model. The separate
 [Sail comparison](../../../Verification/ISA/SailCheck.lean) checks the decoded
-operations and widths. Execution effects, memory permissions and full Script
-verification remain open. See the [replay instructions](../../../Verification/ISA/README.md).
+operations and widths. It also checks both instructions' effects for
+each of the four trampolines. The larger functions still need effect
+proofs. Memory permissions and full Script verification remain open.
+See the [replay instructions](../../../Verification/ISA/README.md).
 
 ## x86-64
 

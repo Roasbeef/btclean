@@ -12,6 +12,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 type target struct {
@@ -44,6 +45,12 @@ var btcdSymbols = []string{
 	script + "opcodeArray", script + "successOpcodes", script + "opcodeArrayRef",
 	"runtime.writeBarrier", "runtime.gcWriteBarrier2", "runtime.gcWriteBarrier3",
 	"runtime.concatstring4", "runtime.convT",
+}
+
+// Next calls these four RV64 linker trampolines before entering Go.
+var nextTrampolines = []string{
+	"runtime.gcWriteBarrier2-tramp1", "runtime.gcWriteBarrier3-tramp1",
+	"runtime.concatstring4-tramp1", "runtime.convT-tramp1",
 }
 
 const verify = "_Z12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t"
@@ -190,7 +197,8 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 // from the tables and functions whose contents come from the file.
 func (t target) tokenizerImage(dst *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
-	switch s.Name {
+	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
+	switch symbol {
 	case "runtime.writeBarrier":
 		fmt.Fprintf(dst, "\n/-- Address of the %s runtime write barrier state. -/\n", t.name)
 		fmt.Fprintf(dst, "def %sBarrier : BitVec 64 := %#x\n", t.name, s.Value)
@@ -217,6 +225,9 @@ func (t target) tokenizerImage(dst *bytes.Buffer, s elf.Symbol, body []byte) {
 		suffix = "Scan"
 	default:
 		return
+	}
+	if trampoline {
+		suffix += "Trampoline"
 	}
 	name := t.name + suffix
 	fmt.Fprintf(dst, "\n/-- Linked address of %s. -/\n", s.Name)
@@ -248,6 +259,8 @@ func (t target) bind(root string, inventory, images, segments, tokenizer *bytes.
 		if t.machine == elf.EM_X86_64 {
 			names = append(names, verify+".cold", eval+".cold")
 		}
+	} else if t.machine == elf.EM_RISCV {
+		names = append(names, nextTrampolines...)
 	}
 	table := must(symbols.Symbols())
 	for i, name := range names {
