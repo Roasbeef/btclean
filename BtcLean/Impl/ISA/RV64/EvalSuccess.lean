@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.EvalLimit
+import BtcLean.Impl.ISA.RV64.VerifyPolicy
 import BtcLean.Impl.ISA.RV64.EvalReturn
 
 /-!
@@ -9,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.EvalReturn
   One of them also writes SCRIPT_ERR_OK to the supplied error pointer.
 
   Checked claims:
+  * Cleanup returns s0 and preserves the recorded status for any code.
   * The pointer selects the linked path and the only write is optional.
   * When the two work vectors have no storage, the interpreter restores
     its caller and returns true through the compressed return.
@@ -138,6 +140,34 @@ structure ExitFrame (p : Permissions) (m heap : Memory) (base sp guard canary : 
   /-- The push-data vector has no backing allocation to release. -/
   empty : readLE heap (sp + 312) 8 = 0
 
+/-- Writing the optional interpreter status preserves every disjoint read. -/
+theorem statusRead {code : Word} (safe : err ≠ 0 → DisjointRead err 4 a n) :
+    readLE (Verify.report m err code) a n = readLE m a n := by
+  by_cases absent : err = 0
+  · rw [Verify.report, ite_eq_left absent]
+  · rw [Verify.report, ite_eq_right absent, (safe absent).read_store]
+
+/-- With empty work vectors, the epilogue returns the value in s0 and
+preserves the optional four-byte status written on either branch. -/
+theorem retireStatus {code : Word} (frame : ExitFrame p m heap base sp guard canary r)
+    (mapped : Text.Mapped base body (Verify.report heap (r 16) code))
+    (ex : TextAccess p base body.size)
+    (top : regs 2 = sp) (gp : regs 3 = r 3) (tp : regs 4 = r 4)
+    (cur : regs 26 = 0) (last : regs 25 = 0) :
+    Returns p ⟨base + 538, regs, Verify.report heap (r 16) code⟩ (fun t =>
+      t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = regs 8 ∧
+      t.mem = Verify.report heap (r 16) code) := by
+  obtain ⟨cell, ptr, _, sep, valid, value, _, apart⟩ := frame.check
+  have safe (off : Word) (hi : off.toNat + 8 ≤ 1744) :
+      readLE (Verify.report heap (r 16) code) (sp + off) 8 = readLE heap (sp + off) 8 := by
+    apply statusRead
+    intro h
+    simpa using (frame.out h).2.field off.toNat 8 hi
+  exact retire mapped frame.access frame.aligned frame.stack frame.link cell
+    ((statusRead sep.2.2).trans ptr) valid ((statusRead apart.2.2).trans value)
+    frame.saved (fun off lo hi => (safe off hi).trans (frame.kept off lo hi))
+    top gp tp cur last ((safe _ (by decide)).trans frame.empty) ex
+
 /-- Given the interpreter's intact save area and both empty work vectors,
 the balanced exit returns true to the original caller. Its only write is
 the optional SCRIPT_ERR_OK. -/
@@ -145,8 +175,8 @@ theorem returns_success (frame : ExitFrame p m heap base sp guard canary r)
     (top : regs 2 = sp) (gp : regs 3 = r 3) (tp : regs 4 = r 4) (error : regs 19 = r 16) :
     Returns p ⟨base + 11122, regs, heap⟩ (fun t =>
       t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = 1 ∧ t.mem = clearError (r 16) heap) := by
-  obtain ⟨image, ex, access, aligned, stack, link, check, saved, kept, out, alt, last, empty⟩ :=
-    frame
+  have image := frame.image
+  have ex := frame.exec
   obtain ⟨code, exec⟩ :=
     executableWindow image ex successCode_eq (by decide) (by decide) (by decide +kernel)
   have choose := chooseSuccess code exec regs
@@ -159,24 +189,16 @@ theorem returns_success (frame : ExitFrame p m heap base sp guard canary r)
   have bodyEx : TextAccess p base body.size := ⟨ex.1, fetch⟩
   have write : regs 19 ≠ 0 → DataAccess p.writable (regs 19) 4 := by
     rw [error]
-    exact fun h => (out h).1
+    exact fun h => (frame.out h).1
   obtain ⟨⟨pc, rs, mem⟩, run, addr, held, gp', tp', yes, cur, endAlt, same⟩ :=
-    recordSuccess mapped (top.symm ▸ access) (top.symm ▸ aligned)
-      (top.symm ▸ alt) (top.symm ▸ last) write bodyEx
+    recordSuccess mapped (top.symm ▸ frame.access) (top.symm ▸ frame.aligned)
+      (top.symm ▸ frame.alt) (top.symm ▸ frame.last) write bodyEx
   dsimp only at addr held gp' tp' yes cur endAlt same
   rw [error] at same
   subst pc mem
   apply Returns.prepend run
-  obtain ⟨cell, ptr, _, sep, valid, value, _, apart⟩ := check
-  have safe (off : Word) (hi : off.toNat + 8 ≤ 1744) :
-      readLE (clearError (r 16) heap) (sp + off) 8 = readLE heap (sp + off) 8 := by
-    apply clearError_read
-    intro h
-    simpa using (out h).2.field off.toNat 8 hi
-  have result := retire (run.mapped mapped bodyEx.2) access aligned stack link cell
-    ((clearError_read sep.2.2).trans ptr) valid ((clearError_read apart.2.2).trans value)
-    saved (fun off lo hi => (safe off hi).trans (kept off lo hi)) (held.trans top)
-    (gp'.trans gp) (tp'.trans tp) cur endAlt ((safe _ (by decide)).trans empty) bodyEx
+  have result := retireStatus (code := 0) frame (run.mapped mapped bodyEx.2) bodyEx
+    (held.trans top) (gp'.trans gp) (tp'.trans tp) cur endAlt
   rw [yes] at result
   exact result
 

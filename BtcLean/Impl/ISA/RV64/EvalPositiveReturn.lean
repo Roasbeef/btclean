@@ -9,6 +9,8 @@ import BtcLean.Impl.ISA.Spend.Constants
   initial program. Only the two reached allocations need responses.
 
   Checked claims:
+  * Any checked prefix reaching a final positive constant with the
+    original stack and frame can use the same return proof.
   * Each OP_1 through OP_16 runs through the linked reader, dispatcher,
     serializer, stack insertion, limit check and final return.
   * The caller gets success and a single element containing exactly the
@@ -85,10 +87,13 @@ def Success (p : Permissions) (live : Word → Prop) (r : Nat → Word)
   Output.Holds t.mem fresh buf (buf + 1) (Script.ScriptNum.encode n) ∧
   Effects live r low sp m t.mem
 
-/-- On a single positive small-integer opcode with an unallocated
-stack, the linked interpreter returns true to its original caller with
-one encoded item. The only external requests allocate one and 24 bytes. -/
-theorem returns_positive (prog : Program p m base sp guard canary r data stop [op])
+/-- A checked prefix ending in a positive constant with the cursor
+at the script end returns to the caller with a single encoded item. -/
+theorem finishPositive {position count : Nat}
+    (prefixRun : CheckedArrives p ⟨base, r, m⟩ (fun t =>
+      DecodedAt base sp data stop position count op r t ∧ AfterRead r m t.mem sp ∧
+      ∃ saved, ExitFrame p saved t.mem base sp guard canary r))
+    (endPtr : data + 1 = stop)
     (pos : 0 < n) (bound : n ≤ 16) (opcode : op.toNat = 80 + n)
     (env : Positive p live m r base sp low guard canary n)
     (runtime : Allocations p live response base low ⟨base, r, m⟩) :
@@ -98,14 +103,10 @@ theorem returns_positive (prog : Program p m base sp guard canary r data stop [o
       Success p live r m low sp n buf fresh after := by
   obtain ⟨⟨pc, rs, mem⟩, run, ⟨site, ⟨top, gp, tp, stack, _, err⟩, ok, ver, _, active, last, _,
       depth, _, _, cursor, code, _, noData, _⟩, frame, saved, exit⟩ :=
-    firstToken prog (by simp) (.inr (by omega))
+    prefixRun
   dsimp only at site top gp tp stack err ok ver active last depth cursor code noData frame exit
   subst pc
   obtain ⟨table, number, move, empty⟩ := env.afterRead run frame exit top stack
-  have endPtr : data + 1 = stop := by
-    have distance := prog.view.distance
-    change stop - data = 1 at distance
-    rw [← distance, BitVec.add_comm, BitVec.sub_add_cancel]
   have atEnd := cursor.trans (endPtr.trans last.symm)
   have start : sp = low + 144 := env.number.stack
   have current := top.trans start
@@ -132,6 +133,24 @@ theorem returns_positive (prog : Program p m base sp guard canary r data stop [o
     addr, restored, success, allocated, ownedItem, header, holds, ?_⟩
   rw [final]
   exact effects start frame keep
+
+/-- On a single positive small-integer opcode with an unallocated
+stack, the linked interpreter returns true to its original caller with
+one encoded item. The only external requests allocate one and 24 bytes. -/
+theorem returns_positive (prog : Program p m base sp guard canary r data stop [op])
+    (pos : 0 < n) (bound : n ≤ 16) (opcode : op.toNat = 80 + n)
+    (env : Positive p live m r base sp low guard canary n)
+    (runtime : Allocations p live response base low ⟨base, r, m⟩) :
+    ∃ before after buf fresh,
+      Both p live response (base + 1318) low buf fresh ⟨base, r, m⟩ before ∧
+      (∃ width, fetch before = some (.jalr 0 1 0, width)) ∧ CheckedStep p before after ∧
+      Success p live r m low sp n buf fresh after := by
+  have endPtr : data + 1 = stop := by
+    have distance := prog.view.distance
+    change stop - data = 1 at distance
+    rw [← distance, BitVec.add_comm, BitVec.sub_add_cancel]
+  exact finishPositive (position := 0) (count := 0)
+    (firstToken prog (by simp) (.inr (by omega))) endPtr pos bound opcode env runtime
 
 /-- The stack produced by the linked interpreter agrees with the
 independent base-version evaluator for every checker and flag set. -/

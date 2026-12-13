@@ -1587,6 +1587,23 @@ and advances both counters. The result stops just after reading the
 next token, before charging or executing it. Replay with
 `lake build BtcLean.Impl.ISA.RV64.EvalNopPrefix`.
 
+[Numeric.returns_positiveNops](../../BtcLean/Impl/ISA/RV64/EvalPositiveNops.lean)
+starts with an unallocated stack and a script consisting of zero to
+201 OP_NOPs followed by exactly one OP_1 through OP_16. The interpreter
+reads the whole script and the OP_NOP dispatch entry when needed.
+It returns true with one encoded number. The proof uses the same two
+allocation contracts as a single constant.
+
+After exactly 201 OP_NOPs, [Eval.returns_overCount](../../BtcLean/Impl/ISA/RV64/EvalOverCount.lean)
+covers any opcode above OP_16 and any remaining bytes within the base
+size limit. The linked code charges the opcode, [reports status 6](../../BtcLean/Impl/ISA/RV64/EvalCountError.lean)
+if requested and returns false without requesting an allocation. The
+main stack may start at any depth up to 1000. Both branches restore the
+caller and check the guard. [Spend.Nops](../../BtcLean/Impl/ISA/Spend/Nops.lean)
+proves the matching stack and count error in the independent evaluator.
+These are EvalScript returns. VerifyScript still needs to handle the
+interpreter result for these longer programs.
+
 [Eval.Numeric.returns_positive](../../BtcLean/Impl/ISA/RV64/EvalPositiveReturn.lean)
 checks one complete call from EvalScript entry through its decoded
 return when the script consists of a single OP_1 through OP_16. The

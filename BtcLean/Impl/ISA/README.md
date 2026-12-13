@@ -923,6 +923,11 @@ Checked claims:
   the exact encoded number on the stack. The caller regains its
   registers and the interpreter returns true. `Success.refines`
   relates the resulting stack to the independent base evaluator.
+* [Eval.Numeric.returns_positiveNops](RV64/EvalPositiveNops.lean)
+  checks the same interpreter return after up to 201 OP_NOPs.
+  [Eval.returns_overCount](RV64/EvalOverCount.lean) checks rejection
+  for 201 OP_NOPs followed by any byte above OP_16. Both results
+  agree with the [base evaluator](Spend/Nops.lean).
 * [Eval.Copy.returns_zero](RV64/EvalCopyReturn.lean) checks the
   RV64 interpreter for OP_0 with MINIMALDATA off. [Copy.ready](RV64/EvalCopyReady.lean)
   supplies the empty source from the token read. [Copy.insert](RV64/EvalCopyInsert.lean)

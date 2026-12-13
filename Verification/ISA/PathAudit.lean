@@ -25,6 +25,8 @@ import BtcLean.Impl.ISA.RV64.EvalFirst
 import BtcLean.Impl.ISA.RV64.EvalProgram
 import BtcLean.Impl.ISA.RV64.EvalNopPrefix
 import BtcLean.Impl.ISA.RV64.EvalPositiveReturn
+import BtcLean.Impl.ISA.RV64.EvalPositiveNops
+import BtcLean.Impl.ISA.RV64.EvalOverCount
 import BtcLean.Impl.ISA.RV64.EvalCopyReturn
 import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.VerifyStart
@@ -425,6 +427,7 @@ run_cmd do
     ``ISA.RV64.Verify.shortP2SH, ``ISA.RV64.Verify.shortWitness,
     ``ISA.RV64.Verify.retire,
     ``ISA.RV64.Eval.retire,
+    ``ISA.RV64.Eval.retireStatus,
     ``ISA.RV64.GetOp.leaveWithAccess,
     ``ISA.RV64.StackCopy.cleanup,
     ``ISA.RV64.Verify.cleanup, ``ISA.RV64.Number.cleanup, ``ISA.RV64.StackMove.cleanup]
@@ -569,6 +572,9 @@ run_cmd do
     ``ISA.RV64.Eval.readToken, ``ISA.RV64.Eval.readAt, ``ISA.RV64.Eval.repeatNop,
     ``ISA.RV64.Eval.afterNops,
     ``ISA.RV64.Eval.Numeric.returns_positive,
+    ``ISA.RV64.Eval.Numeric.finishPositive, ``ISA.RV64.Eval.Numeric.returns_positiveNops,
+    ``ISA.RV64.Eval.recordCount, ``ISA.RV64.Eval.returns_countError,
+    ``ISA.RV64.Eval.returns_overCount,
     ``ISA.RV64.Eval.callCopy, ``ISA.RV64.Eval.copyLimit, ``ISA.RV64.Eval.returns_copy,
     ``ISA.RV64.Eval.Copy.ready, ``ISA.RV64.Eval.Copy.insert, ``ISA.RV64.Eval.Copy.returns_zero,
     ``ISA.RV64.GetOp.checkedEnter, ``ISA.RV64.GetOp.readOne,
@@ -921,6 +927,17 @@ run_cmd do
           ``ISA.RV64.StackCopy.returns_first, ``ISA.RV64.Eval.returns_copy,
           ``ISA.RV64.Eval.copyLimit, ``ISA.RV64.Eval.advance, ``ISA.RV64.Eval.returns_success,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Numeric.returns_positiveNops then
+      for part in [``ISA.RV64.Eval.afterNops, ``ISA.RV64.Eval.Numeric.Positive.nopInputs,
+          ``ISA.RV64.Eval.Numeric.finishPositive, ``ISA.RV64.Eval.Numeric.returns_afterRead,
+          ``ISA.RV64.Number.returns_small, ``ISA.RV64.StackMove.returns_first,
+          ``ISA.RV64.Eval.retireStatus, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.returns_overCount then
+      for part in [``ISA.RV64.Eval.afterNops, ``ISA.RV64.Eval.charge,
+          ``ISA.RV64.Eval.recordCount, ``ISA.RV64.Eval.returns_countError,
+          ``ISA.RV64.Eval.retireStatus, ``ISA.RV64.Eval.retire, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.Numeric.returns_positive then
       for part in [``ISA.RV64.Eval.firstToken, ``ISA.RV64.Eval.Numeric.Positive.afterRead,

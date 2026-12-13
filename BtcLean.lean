@@ -229,6 +229,9 @@ import BtcLean.Impl.ISA.RV64.EvalNopData
 import BtcLean.Impl.ISA.RV64.EvalNopPrefix
 import BtcLean.Impl.ISA.RV64.EvalPositive
 import BtcLean.Impl.ISA.RV64.EvalPositiveReturn
+import BtcLean.Impl.ISA.RV64.EvalPositiveNops
+import BtcLean.Impl.ISA.RV64.EvalCountError
+import BtcLean.Impl.ISA.RV64.EvalOverCount
 import BtcLean.Impl.ISA.RV64.EvalEmpty
 import BtcLean.Impl.ISA.X86.SpendDecode
 import BtcLean.Impl.ISA.X86.Opcode
@@ -300,6 +303,7 @@ import BtcLean.Impl.ISA.X86.VerifyReturn
 import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.Spend.Empty
 import BtcLean.Impl.ISA.Spend.Constants
+import BtcLean.Impl.ISA.Spend.Nops
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.Spend.ZeroAgreement
 import BtcLean.Impl.ISA.Spend.PositiveAgreement
