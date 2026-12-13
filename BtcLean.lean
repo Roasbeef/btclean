@@ -232,6 +232,10 @@ import BtcLean.Impl.ISA.X86.EvalDispatch
 import BtcLean.Impl.ISA.X86.NumberEntry
 import BtcLean.Impl.ISA.X86.NumberPayload
 import BtcLean.Impl.ISA.X86.Number
+import BtcLean.Impl.ISA.X86.VectorFrame
+import BtcLean.Impl.ISA.X86.StackMoveEntry
+import BtcLean.Impl.ISA.X86.StackMoveData
+import BtcLean.Impl.ISA.X86.StackMove
 import BtcLean.Impl.ISA.X86.VerifyEntry
 import BtcLean.Impl.ISA.X86.VerifyWitness
 import BtcLean.Impl.ISA.X86.VerifyCalls

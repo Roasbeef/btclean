@@ -331,8 +331,16 @@ the pushed address, preserve the SysV callee saves and FS base, and
 keep live bytes intact. The proof checks the payload store, sign tests,
 vector headers and TLS canary. It derives the returned encoding and
 preservation of all other live reads outside the private frame.
-The x86-64 stack insertion and complete nonempty verifier returns
-remain open.
+
+[X86.StackMove.returns_first](../../BtcLean/Impl/ISA/X86/StackMove.lean)
+checks the first move insertion starting at `0x827ad0`. The stack has
+three null pointers. The helper uses 96 bytes below the incoming stack
+pointer, including the nested return slot. Under the successful allocation
+contract for 24 bytes it installs the source vector in the fresh element,
+clears the source, checks the canary and returns to the pushed link.
+`Returned.holds` proves that any live payload separate from the two
+headers and frame is still readable in the element. Composing these two
+helpers with x86-64 EvalScript and VerifyScript remains open.
 
 [Eval.callNumber](../../BtcLean/Impl/ISA/RV64/EvalDispatch.lean) checks
 the indirect jump for OP_1NEGATE and OP_1 through OP_16 and proves the

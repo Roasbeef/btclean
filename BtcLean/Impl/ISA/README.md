@@ -301,6 +301,12 @@ Checked claims:
   writes the byte and both vector headers, with the caller receiving
   exactly `ScriptNum.encode`. The serializer checks the TLS canary
   and restores the caller before RET.
+* [X86.StackMove.returns_first](X86/StackMove.lean) checks the
+  empty stack's [24-byte request](X86/StackMoveEntry.lean).
+  [StackMove.insert](X86/StackMoveData.lean) moves all three pointers
+  into the first element and clears the source. `Returned.holds`
+  preserves the vector's live payload. The shared [frame lemmas](X86/VectorFrame.lean)
+  preserve the loaded symbol and disjoint headers across private stores.
 * [Eval.jumpNumber](RV64/EvalDispatch.lean) reads the signed relative
   offset from the pinned table. For OP_1NEGATE and OP_1 through OP_16,
   `Eval.callNumber` proves the call passes the signed value and a

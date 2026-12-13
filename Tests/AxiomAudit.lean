@@ -960,6 +960,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Number.encoded
 #assert_axioms BtcLean.Impl.ISA.X86.Number.cleanup
 #assert_axioms BtcLean.Impl.ISA.X86.Number.returns_small
+#assert_axioms BtcLean.Impl.ISA.X86.VectorFrame.header
+#assert_axioms BtcLean.Impl.ISA.X86.VectorFrame.resume
+#assert_axioms BtcLean.Impl.ISA.X86.StackMove.start
+#assert_axioms BtcLean.Impl.ISA.X86.StackMove.new_address
+#assert_axioms BtcLean.Impl.ISA.X86.StackMove.request
+#assert_axioms BtcLean.Impl.ISA.X86.StackMove.headers
+#assert_axioms BtcLean.Impl.ISA.X86.StackMove.result_read
+#assert_axioms BtcLean.Impl.ISA.X86.StackMove.insert
+#assert_axioms BtcLean.Impl.ISA.X86.StackMove.cleanup
+#assert_axioms BtcLean.Impl.ISA.X86.StackMove.returns_first
+#assert_axioms BtcLean.Impl.ISA.X86.StackMove.Returned.holds
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.result_fields
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Returned.fields
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.part_eq
