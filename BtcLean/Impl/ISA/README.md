@@ -279,6 +279,13 @@ Checked claims:
   [Verify.evaluate](X86/VerifyEval.lean) checks the interpreter
   return at the pushed link. [Verify.both](X86/VerifyCopy.lean)
   proves both returns with the P2SH bit either set or clear.
+* [X86.Verify.topItem](X86/VerifyTruth.lean) checks the Boolean
+  conversion of a nonempty stack's last item. It branches according
+  to `Script.castToBool` for every represented length below 2³¹,
+  including empty items and negative zero.
+* [X86.Verify.runPositive](X86/VerifyPositive.lean) derives the true
+  branch from the second interpreter call on OP_1 through OP_16.
+  It uses the allocated byte and header for the actual reads.
 * [Verify.reject](X86/VerifyReject.lean) checks the empty stack
   and optional error write. [Verify.finish](X86/VerifyReturn.lean)
   follows cleanup through RET. [X86.Verify.returns_empty](X86/VerifyEmpty.lean)

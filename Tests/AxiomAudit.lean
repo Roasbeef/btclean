@@ -1056,6 +1056,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.test
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.setError
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.reject
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.truthCode_eq
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.restoreWord
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.scanItem
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.topItem
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.singleItem
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.positiveItem
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.testPositive
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.runPositive
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.cleanup
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finish
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.loaded

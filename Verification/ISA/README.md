@@ -572,6 +572,23 @@ Replay with `lake build BtcLean.Impl.ISA.RV64.EvalCopyReturn`.
 
 ### Testing the top stack item
 
+[X86.Verify.topItem](../../BtcLean/Impl/ISA/X86/VerifyTruth.lean)
+starts at offset 523 after the second interpreter returns true on a
+nonempty stack. The loop stops at the first nonzero byte or the end.
+It checks for negative zero with two SETE instructions and a byte
+test. An empty vector goes directly to the false branch. For every
+represented item shorter than 2³¹ bytes, the verifier reaches offset
+950 for true or 592 for false as determined by `Script.castToBool`.
+Restoring the saved locking script pointer leaves memory unchanged.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyTruth`.
+
+[X86.Verify.runPositive](../../BtcLean/Impl/ISA/X86/VerifyPositive.lean)
+starts at the second interpreter entry on OP_1 through OP_16. The
+returned allocations supply the header and byte read by the verifier.
+The checked return and scan reach offset 950. The remaining checks
+on the flags, script templates and witness still determine the verdict.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyPositive`.
+
 [Verify.topItem](../../BtcLean/Impl/ISA/RV64/VerifyTruth.lean) checks
 the linked RV64 stack test after the second EvalScript call. The stack
 is nonempty. Its last element can have any represented length below
