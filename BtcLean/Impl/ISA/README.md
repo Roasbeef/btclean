@@ -257,6 +257,13 @@ Checked claims:
   proves success from the linked entry. With separate outputs,
   `Returned.fields` gives the code separator position, its initialized
   flag and the optional error code.
+* [X86.Verify.start](X86/VerifyEntry.lean) verifies the caller frame.
+  [Verify.enter](X86/VerifyWitness.lean) selects the witness with
+  the static guard initialized and skips the policy check when
+  SIGPUSHONLY is off. [Verify.first and Verify.second](X86/VerifyCalls.lean)
+  reach the same linked interpreter with the input and spent output
+  scripts respectively. Each call passes its own execution data and
+  pushes the error pointer and return word.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

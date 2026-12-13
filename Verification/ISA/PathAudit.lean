@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyEmpty
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
+import BtcLean.Impl.ISA.X86.VerifyCalls
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
 import BtcLean.Impl.ISA.RV64.SigOps
@@ -233,7 +234,8 @@ run_cmd do
     ``ISA.RV64.Eval.cursors, ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.returns_empty]
   let xInterpreter := [``ISA.X86.Eval.start, ``ISA.X86.Eval.initialized,
     ``ISA.X86.Eval.version, ``ISA.X86.Eval.setup, ``ISA.X86.Eval.skip,
-    ``ISA.X86.Eval.cleanup, ``ISA.X86.Eval.returns_empty]
+    ``ISA.X86.Eval.cleanup, ``ISA.X86.Eval.returns_empty, ``ISA.X86.Verify.start,
+    ``ISA.X86.Verify.choose, ``ISA.X86.Verify.enter, ``ISA.X86.Verify.first, ``ISA.X86.Verify.second]
   let spend := constructors ++ checkedRet ++ interpreter ++ xInterpreter
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ spend do
     let used := deps n
@@ -272,6 +274,12 @@ run_cmd do
           ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.resumeSpill,
           ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.enter then
+      for part in [``ISA.X86.Verify.start, ``ISA.X86.Verify.choose,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.first && !used.contains ``ISA.X86.require_movaps then
+      throwError "{n} does not include vector alignment"
     if n == ``ISA.X86.Eval.returns_empty then
       for part in [``ISA.X86.Eval.initialized, ``ISA.X86.Eval.body_eq, ``ISA.X86.Eval.version,
           ``ISA.X86.Eval.setup, ``ISA.X86.Eval.skip, ``ISA.X86.Eval.cleanup, ``ISA.X86.returns_block,

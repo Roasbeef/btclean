@@ -1,0 +1,165 @@
+import BtcLean.Impl.ISA.X86.VerifyWitness
+
+/-!
+  # x86-64 VerifyScript calls to the linked interpreter
+
+  The first call allocates the two work vectors. The second reuses
+  these vectors. Each execution data object is initialized in place
+  by byte stores and four unaligned SSE stores.
+
+  Checked claims:
+  * Both calls use the pinned target and the expected stack layout.
+  * The script pointer, flags, checker, version and execution data match
+    the corresponding verifier inputs.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Verify
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.Scan (Framed)
+
+set_option maxRecDepth 65536
+
+variable {p : Permissions} {r regs : Nat → Word} {f : Flags} {m heap : Memory}
+  {base sp fs canary err : Word}
+
+/-- The loaded direct call displacement reaches the same interpreter
+after applying the common image bias. -/
+theorem eval_location (bias : Word) :
+    bias + coreAMD64VerifyScriptBase + -27984 = bias + coreAMD64EvalScriptBase := by
+  rw [BitVec.add_assoc]
+  rfl
+
+/-- The pointer to the main vector and both three-word headers. -/
+def Stacks (sp : Word) (m : Memory) : Prop :=
+  readLE m (sp + 1920#64) 8 = sp + 1984#64 ∧
+  readLE m (sp + 1984#64) 8 = 0 ∧ readLE m (sp + 1992#64) 8 = 0 ∧
+  readLE m (sp + 2000#64) 8 = 0 ∧ readLE m (sp + 2016#64) 8 = 0 ∧
+  readLE m (sp + 2024#64) 8 = 0 ∧ readLE m (sp + 2032#64) 8 = 0
+
+/-- Register arguments and the stack words for the seventh argument and return PC. -/
+def EvalCall (base sp fs : Word) (r : Nat → Word) (link script data : Word) (t : State) : Prop :=
+  t.pc = base + -27984 ∧ t.fsBase = fs ∧ t.regs 4 = sp + 1848 ∧ t.regs 5 = sp + 2624 ∧
+  t.regs 15 = r 9 ∧ t.regs 7 = sp + 1984 ∧ t.regs 6 = script ∧
+  (t.regs 2).truncate 32 = (r 1).truncate 32 ∧ t.regs 1 = r 8 ∧ t.regs 8 = 0 ∧
+  t.regs 9 = sp + data ∧ readLE t.mem (sp + 1856#64) 8 = r 9 ∧
+  readLE t.mem (sp + 1848#64) 8 = base + link
+
+private theorem zeroAdd (a : Word) : 0 + a = a := BitVec.zero_add a
+
+private theorem resume {addr : Word} {post : State → Prop}
+    (mapped : Mapped base part m) (safe : DisjointRead sp 2632 base part.size)
+    (frame : Framed m heap sp 2568)
+    (run : Mapped base part heap →
+      Framed m heap sp 2568 → CheckedArrives p ⟨addr, regs, f, heap, fs⟩ post) :
+    CheckedArrives p ⟨addr, regs, f, heap, fs⟩ post :=
+  run (frame.mapped (fun i hi => le_trans (by decide : 2568 ≤ 2632) (safe i hi)) mapped) frame
+
+private theorem align {off : Word} (aligned : sp.toNat % 16 = 0)
+    (even : off.toNat % 16 = 0) : (sp + off).toNat % 16 = 0 := by
+  rw [BitVec.toNat_add]
+  omega
+
+local macro "normalize " live:ident : tactic =>
+  `(tactic|
+    simp (config := { failIfUnchanged := false }) only
+      [$live:term.1, $live:term.2.1, $live:term.2.2, zeroAdd, BitVec.sub_eq_add_neg,
+        BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd])
+
+local macro "saveIn " image:ident safe:ident live:ident read:ident write:ident : tactic =>
+  `(tactic|
+    (normalize $live
+     repeat refine ⟨Spend.xSlot $read (by decide), ?_⟩
+     refine ⟨Spend.xSlot $write (by decide), ?_⟩
+     apply resume $image $safe
+     · apply Framed.write
+       · decide
+       · assumption
+     intro current kept
+     x86_block current))
+
+local macro "storePair " image:ident safe:ident live:ident write:ident : tactic =>
+  `(tactic|
+    (normalize $live
+     refine ⟨Spend.xSlot $write (by decide), ?_⟩
+     try refine ⟨align (by assumption) (by decide), ?_⟩
+     apply resume $image $safe
+     · apply Framed.write
+       · decide
+       apply Framed.write
+       · decide
+       assumption
+     intro current kept
+     x86_block current))
+
+private theorem low (w : Word) :
+    ((w.truncate 32).zeroExtend 64).truncate 32 = w.truncate 32 := by
+  bv_decide
+
+set_option maxHeartbeats 2700000 in
+-- Include the linked initialization stores, the argument push and CALL.
+/-- The first call passes the input script with two empty vectors and
+version zero. Its return word and error pointer occupy adjacent words. -/
+theorem first (mapped : Mapped base part m)
+    (safe : DisjointRead sp 2632 base part.size)
+    (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
+    (aligned : sp.toNat % 16 = 0) (live : Live sp (r 9) regs) (inputs : Inputs m sp r)
+    (target : (base + -27984).toNat < 2 ^ 47)
+    (ex : UserSpan p.executable base part.size) :
+    CheckedArrives p ⟨base + 163, regs, f, m, fs⟩ (fun t =>
+      EvalCall base sp fs r 324 (r 7) 2176 t ∧ Framed m t.mem sp 2568 ∧
+      Stacks sp t.mem ∧ Inputs t.mem sp r) := by
+  have initial : Framed m m sp 2568 := fun _ _ _ => rfl
+  x86_block mapped
+  iterate 8 saveIn mapped safe live access write
+  iterate 6 storePair mapped safe live write
+  saveIn mapped safe live access write
+  rename_i image frame
+  normalize live
+  refine ⟨Spend.xSlot write (by decide), target, _, .refl, ?_, Framed.write (by decide) frame,
+    ?_⟩
+  · simp (config := { decide := true }) (disch := decide) only [EvalCall, put_apply,
+      ↓reduceIte, DisjointRead.read_field, Scan.read_eight, live.2.2,
+      inputs.1, inputs.2.2.1, true_and]
+    rw [low]
+    exact ⟨rfl, rfl, live.2.1, rfl, inputs.2.2.2.1, rfl, rfl⟩
+  · dsimp only
+    simp (disch := decide) only [Stacks, Inputs, DisjointRead.read_field, Scan.read_eight,
+      true_and]
+    exact inputs
+
+set_option maxHeartbeats 2100000 in
+-- Include the linked initialization stores, the argument push and CALL.
+/-- The second call passes the spent output script with empty vectors and
+version zero. Its return word and error pointer occupy adjacent words. -/
+theorem second (mapped : Mapped base part m)
+    (safe : DisjointRead sp 2632 base part.size)
+    (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
+    (live : Live sp (r 9) regs) (inputs : Inputs m sp r)
+    (headers : Stacks sp m) (target : (base + -27984).toNat < 2 ^ 47)
+    (ex : UserSpan p.executable base part.size) :
+    CheckedArrives p ⟨base + 408, regs, f, m, fs⟩ (fun t =>
+      EvalCall base sp fs r 523 (r 6) 2304 t ∧ Framed m t.mem sp 2568 ∧
+      Stacks sp t.mem ∧ Inputs t.mem sp r) := by
+  have initial : Framed m m sp 2568 := fun _ _ _ => rfl
+  x86_block mapped
+  iterate 5 saveIn mapped safe live access write
+  iterate 4 storePair mapped safe live write
+  saveIn mapped safe live access write
+  rename_i image frame
+  normalize live
+  refine ⟨Spend.xSlot write (by decide), target, _, .refl, ?_, Framed.write (by decide) frame,
+    ?_⟩
+  · simp (config := { decide := true }) (disch := decide) only [EvalCall, put_apply,
+      ↓reduceIte, DisjointRead.read_field, Scan.read_eight, live.2.2,
+      inputs.2.1, inputs.2.2.1, headers.1, true_and]
+    rw [low]
+    exact ⟨rfl, rfl, live.2.1, rfl, inputs.2.2.2.1, rfl, rfl⟩
+  · dsimp only
+    simp (disch := decide) only [Stacks, Inputs, DisjointRead.read_field]
+    exact ⟨headers, inputs⟩
+
+end BtcLean.Impl.ISA.X86.Verify

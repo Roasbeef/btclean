@@ -226,8 +226,8 @@ with a null error pointer or offset 335 with an error slot.
 [Eval.returns_empty](../../BtcLean/Impl/ISA/X86/EvalEmpty.lean) proves
 success from the linked x86-64 entry through RET for the base version
 (`R8D = 0`). With initialized statics, both empty paths retire
-checked instructions without an
-external call. A supplied error slot receives one and then zero. The
+checked instructions without an external call. A supplied error slot
+receives one and then zero. The
 second store is in a separate block at offset 8094. Both paths
 initialize the code separator position, skip vector destruction and
 check the FS canary. The theorem assumes an aligned stack, readable
@@ -236,6 +236,16 @@ outside the interpreter frame. It specifies their writes in order.
 The stronger `Returned.fields` result requires any error slot to be
 separate from the two execution data fields. VerifyScript still has
 to check the resulting stack.
+
+[Verify.enter](../../BtcLean/Impl/ISA/X86/VerifyWitness.lean) checks
+the initialized witness selection and passes the SIGPUSHONLY test
+when bit 5 is clear. The [two call sites](../../BtcLean/Impl/ISA/X86/VerifyCalls.lean)
+push return addresses at verifier offsets 324 and 523. Count stack
+offsets from the bottom of the combined 2632-byte region. The child
+interpreter uses bytes 0 through 1847. Its return word is at 1848
+and the seventh argument at 1856. The verifier's own RSP is at 1872
+before preparing each call. Execution data starts at 2176 and 2304.
+The stack is 16-byte aligned at the bottom of each frame.
 
 Reducing the full 23,650-byte symbol at each store exhausted a 3,500 MB
 Lean trial. [RegionLiteral](../../BtcLean/Impl/ISA/RegionLiteral.lean)
