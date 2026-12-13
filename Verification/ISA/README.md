@@ -197,6 +197,31 @@ and caller arguments intact. It also proves preservation of protected
 reads outside the frame. No parser result or script verdict is assumed.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineSetup`.
 
+[EngineHeaders](../../BtcLean/Impl/ISA/X86/EngineHeaders.lean) follows the
+second allocator return through the disabled write barrier to the parsing
+loop. It checks both data pointers, lengths and capacities and proves that
+only the two headers and the local pointer slot change. The caller still
+has to supply the scriptPubKey for the selected coin.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineHeaders`.
+
+[EngineLoop](../../BtcLean/Impl/ISA/X86/EngineLoop.lean) connects both
+typed allocations to the first loop test at NewEngine+1159. The second
+call protects the full 440-byte engine in addition to the caller's live
+bytes. Neither allocation assumes zeroed storage. At loop entry RAX points
+to the two headers, RBX is zero and both local pointer slots are intact.
+The path uses the same flag, stack and length restrictions as
+`requestScripts`. Parsing starts after this point.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineLoop`.
+
+[EngineParse](../../BtcLean/Impl/ISA/X86/EngineParse.lean) checks the
+index and signed length tests for either header when the length is
+at most 10,000 bytes. It proves the saved index, cursor and pushed link
+to NewEngine+1212, then specializes the result to the selected input's
+scriptSig header at index zero. Preserving the payload across allocation
+requires the caller to include its bytes in the live set. The proof ends
+at checkScriptParses entry.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineParse`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

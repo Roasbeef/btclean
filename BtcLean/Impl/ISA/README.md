@@ -487,6 +487,17 @@ Checked claims:
 * [X86.NewEngine.requestScripts](X86/EngineSetup.lean) connects the
   checked constructor entry through one successful allocation to the
   second request, with an initialized engine and all arguments saved.
+* [X86.NewEngine.installHeaders](X86/EngineHeaders.lean) checks the
+  writes after the second allocation. `writtenHeaders` proves the first
+  slice describes the selected scriptSig and the second describes
+  the caller's scriptPubKey.
+* [X86.NewEngine.enterLoop](X86/EngineLoop.lean) checks the path from
+  the entry through both allocations to the first parser loop test.
+  [EngineLive](X86/EngineLive.lean) proves the second allocation and
+  header stores preserve the engine, the saved registers and the arguments.
+* [X86.NewEngine.enterParser](X86/EngineParse.lean) checks that the
+  first call to checkScriptParses gets version zero and the selected
+  scriptSig slice header when its length is at most 10,000 bytes.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

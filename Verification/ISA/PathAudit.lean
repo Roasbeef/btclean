@@ -123,6 +123,9 @@ import BtcLean.Impl.ISA.X86.EngineFields
 import BtcLean.Impl.ISA.X86.EnginePair
 import BtcLean.Impl.ISA.X86.EngineObject
 import BtcLean.Impl.ISA.X86.EngineSetup
+import BtcLean.Impl.ISA.X86.EngineHeaders
+import BtcLean.Impl.ISA.X86.EngineLoop
+import BtcLean.Impl.ISA.X86.EngineParse
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -543,6 +546,10 @@ run_cmd do
     ``ISA.X86.NewEngine.install,
     ``ISA.X86.NewEngine.requestPair,
     ``ISA.X86.NewEngine.requestScripts,
+    ``ISA.X86.NewEngine.installHeaders,
+    ``ISA.X86.NewEngine.enterLoop,
+    ``ISA.X86.NewEngine.requestParse,
+    ``ISA.X86.NewEngine.enterParser,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
     ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
@@ -1264,6 +1271,15 @@ run_cmd do
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,
           ``ISA.RV64.NewEngine.clearEngine, ``ISA.RV64.NewEngine.install,
           ``ISA.RV64.NewEngine.requestPair, ``ISA.RV64.NewEngine.PairRequest.size] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.NewEngine.enterParser then
+      for part in [``ISA.X86.NewEngine.enterLoop, ``ISA.X86.NewEngine.AtLoop.first,
+          ``ISA.X86.NewEngine.requestParse] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.NewEngine.enterLoop then
+      for part in [``ISA.X86.NewEngine.requestScripts, ``ISA.X86.NewEngine.AtPair.toLoop,
+          ``ISA.X86.NewEngine.installHeaders, ``ISA.X86.NewEngine.writtenHeaders,
+          ``ISA.X86.NewEngine.Initialized.afterCall, ``ISA.X86.NewEngine.Initialized.afterHeaders] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.NewEngine.requestScripts then
       for part in [``ISA.X86.NewEngine.requestEngine, ``ISA.X86.NewEngine.Request.call,
