@@ -11,7 +11,8 @@ import BtcLean.Impl.ISA.X86.Tactic
   an optional error output and distinct saved register values. Both EvalScript
   calls execute their linked bodies. Check the resolved RV64 memset
   calls and both return frames. In the one-byte RV64 cases, also check
-  the exact allocation requests and sized deletes before supplying responses.
+  the exact allocation requests and sized deletes. Repeat with the linked
+  operator new and a response at its malloc PLT target.
 -/
 
 namespace CoreSpendCheck
@@ -35,35 +36,64 @@ private def initial (verify eval : Array (BitVec 8)) (base entry : Word)
 
 private inductive Request where
   | fill (dest : Word)
-  | alloc (size ptr : Word)
+  | alloc (size ptr link : Word)
   | free (ptr size : Word)
 
-private def runRV (s : State) (calls : Nat) (requests : List Request) :
+-- Also execute the linked operator new on the successful path, with a
+-- synthetic response only at its malloc PLT target. In the second call
+-- the two saves reuse space that the serializer has already released.
+private def runNew (entry : State) (ptr : Word) (s : State) : Nat → Except String State
+  | 0 => .error "operator new fuel"
+  | fuel + 1 => do
+    let r := s.regs
+    if s.pc == 0x616c0 then
+      unless r 10 == entry.regs 10 && r 1 == coreRV64OperatorNewBase + 22 &&
+          r 2 == entry.regs 2 - 16 && readLE s.mem (r 2) 8 == entry.regs 8 &&
+          readLE s.mem (r 2 + 8) 8 == entry.regs 1 do
+        throw "Incorrect malloc call or allocator saves."
+      if entry.regs 1 == coreRV64StackMoveBase + 314 then
+        unless readLE entry.mem (r 2) 8 == 0x5501 && readLE entry.mem (r 2 + 8) 8 == 0xc0ffee &&
+            readLE s.mem (r 2) 8 == 0 && readLE s.mem (r 2 + 8) 8 != 0xc0ffee do
+          throw "Expected operator new to overwrite the retired serializer slots."
+      return ← runNew entry ptr ⟨r 1, fun i => if i == 10 then ptr else r i, s.mem⟩ fuel
+    let some t := step s | throw s!"Unsupported operator new instruction at {s.pc}."
+    if t.pc == entry.regs 1 then
+      unless s.pc == coreRV64OperatorNewBase + 30 && t.regs 2 == entry.regs 2 &&
+          t.regs 8 == entry.regs 8 && t.regs 10 == ptr do
+        throw "Incorrect operator new return."
+      return t
+    runNew entry ptr t fuel
+
+private def runRV (linkedNew : Bool) (s : State) (calls : Nat) (requests : List Request) :
     Nat → Except String (State × Nat)
   | 0 => .error "fuel"
   | fuel + 1 => do
     let r := s.regs
     if s.pc == coreRV64OperatorNewBase then
-      let .alloc size ptr :: rest := requests | throw "Unexpected operator new."
-      unless r 10 == size do throw "Incorrect allocation size."
-      return ← runRV ⟨r 1, fun i => if i == 10 then ptr else r i, s.mem⟩ calls rest fuel
+      let .alloc size ptr link :: rest := requests | throw "Unexpected operator new."
+      let frame : Word := if size == 1 then 144 else 112
+      unless r 10 == size && r 1 == link && r 2 == 0x8000 - 720 - 1744 - frame do
+        throw "Incorrect allocation size, link or stack pointer."
+      let t ← if linkedNew then runNew s ptr s 16
+        else pure ⟨r 1, fun i => if i == 10 then ptr else r i, s.mem⟩
+      return ← runRV linkedNew t calls rest fuel
     if s.pc == coreRV64SizedDeleteBase then
       let .free ptr size :: rest := requests | throw "Unexpected delete."
       unless r 10 == ptr && r 11 == size do throw "Incorrect sized delete."
-      return ← runRV ⟨r 1, r, s.mem⟩ calls rest fuel
+      return ← runRV linkedNew ⟨r 1, r, s.mem⟩ calls rest fuel
     if s.pc == 0x5200 then
       unless r 28 == 0x5200 && r 6 == coreRV64MemsetPLTBase + 12 do
         throw "Unexpected memset stub state."
       let .fill dest :: rest := requests | throw "Unexpected additional memset call."
       unless r 10 == dest && r 11 == 0 && r 12 == 32 do throw "Unexpected memset arguments."
       let out : Memory := fun p => if (p - r 10).toNat < 32 then 0 else s.mem p
-      return ← runRV ⟨r 1, r, out⟩ calls rest fuel
+      return ← runRV linkedNew ⟨r 1, r, out⟩ calls rest fuel
     let some t := step s | throw s!"RV64 unsupported {s.pc} after {calls} calls"
     if t.pc == 0x5000 then
       unless requests.isEmpty do throw "Missing runtime call."
       unless readLE s.mem s.pc 2 == 0x8082 do throw "unexpected RV64 return"
       return (t, calls)
-    runRV t (if t.pc == coreRV64EvalScriptBase then calls + 1 else calls) requests fuel
+    runRV linkedNew t (if t.pc == coreRV64EvalScriptBase then calls + 1 else calls) requests fuel
 
 private def runX (s : X86.State) (calls : Nat) : Nat → Except String (X86.State × Nat)
   | 0 => .error "fuel"
@@ -99,6 +129,7 @@ private def overlay (m : Memory) (base : Word) (bytes : Array (BitVec 8)) : Memo
   fun p => if h : (p - base).toNat < bytes.size then bytes[(p - base).toNat] else m p
 
 private def extra (m : Memory) : Memory :=
+  let m := overlay m coreRV64OperatorNewBase coreRV64OperatorNew
   let m := overlay m coreRV64ScriptNumBase coreRV64ScriptNum
   let m := overlay m coreRV64StackMoveBase coreRV64StackMove
   let m := overlay m coreRV64StackCopyBase coreRV64StackCopy
@@ -134,7 +165,7 @@ private def checkRV (op : Option Bool) (sigIndirect pkIndirect : Bool)
     else rm p
   let rm := store64 rm coreRV64MemsetSlot 0x5200
   let fills : List Request := [0x7e09, 0x7e32, 0x7e89, 0x7eb2].map Request.fill
-  let stack : List Request := [.alloc 24 0x5600, .free 0x5600 24]
+  let stack : List Request := [.alloc 24 0x5600 (coreRV64StackCopyBase + 446), .free 0x5600 24]
   let (rm, heap) := match op with
     | none => (rm, [])
     | some one =>
@@ -142,7 +173,8 @@ private def checkRV (op : Option Bool) (sigIndirect pkIndirect : Bool)
       let m := storeLE 1 (extra rm) data (if one then 0x51 else 0)
       let m := storeLE 4 m 0x301c (if pkIndirect then 30 else 1)
       let requests := if one then
-        [.alloc 1 0x5500, .alloc 24 0x5600, .free 0x5500 1, .free 0x5600 24]
+        [.alloc 1 0x5500 (coreRV64ScriptNumBase + 192),
+          .alloc 24 0x5600 (coreRV64StackMoveBase + 314), .free 0x5500 1, .free 0x5600 24]
         else stack
       (m, requests)
   -- The third witness choice contains one element whose byte vector is empty.
@@ -154,10 +186,18 @@ private def checkRV (op : Option Bool) (sigIndirect pkIndirect : Bool)
   let expected : Word := if err == 0 then 0xffffffff else status
   let verdict : Word := if status == 0 then 1 else 0
   let fuel := if op.isNone then 640 else 1800
-  let (b, bc) ← IO.ofExcept (runRV ⟨coreRV64VerifyScriptBase, r, m⟩ 0 (fills ++ heap) fuel)
+  let (b, bc) ← IO.ofExcept
+    (runRV false ⟨coreRV64VerifyScriptBase, r, m⟩ 0 (fills ++ heap) fuel)
   unless bc == 2 && b.regs 10 == verdict && readLE b.mem 0x4000 4 == expected &&
       [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => b.regs i == r i) do
     throw (IO.userError s!"Unexpected RV64 result or frame for {op}, {flags}, {witness}, {err}.")
+
+  if op.isSome then
+    let (t, count) ← IO.ofExcept
+      (runRV true ⟨coreRV64VerifyScriptBase, r, m⟩ 0 (fills ++ heap) fuel)
+    unless count == bc && t.regs 10 == verdict && readLE t.mem 0x4000 4 == expected &&
+        [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => t.regs i == r i) do
+      throw (IO.userError "Unexpected result after executing linked operator new.")
 
 end CoreSpendCheck
 
@@ -179,3 +219,4 @@ def main : IO Unit := do
             for flags in [0, 1, 0x20e15] do
               CoreSpendCheck.checkRV (some one) sigIndirect pkIndirect flags witness err
   IO.println "Core RV64 passed 144 OP_0 and OP_1 verdict, runtime and frame checks."
+  IO.println "Both synthetic and linked operator new paths passed."

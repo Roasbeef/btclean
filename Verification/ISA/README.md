@@ -281,8 +281,12 @@ and cleanup. It supplies the four resolved fills and successful heap
 responses. Both cases allocate and free a 24-byte vector. OP_1 first
 allocates a byte for the number and frees it before freeing the vector.
 The checker rejects missing, reordered or extra calls and checks every
-size and freed pointer. These are finite runs with synthetic responses.
-The full nonempty return proofs remain open.
+size, allocator link, stack pointer and freed pointer. Each case runs
+once with a response at operator new and again with the linked operator
+new saving and restoring its registers around a synthetic response at
+the malloc PLT address `0x616c0`. In the second OP_1 allocation, both
+saves must overwrite the old serializer words. The responses model
+successful calls. The full nonempty return proofs remain open.
 
 The ELF binder distinguishes three local copies each of the serializer
 and move insertion helper by linked address. It reads the 108 signed
@@ -316,8 +320,10 @@ preserves any live payload outside the frame and both input headers.
 joins the dispatch and both helper returns for OP_1 through OP_16 on
 a stack with no storage. The two calls share an allocator entry. Each
 contract applies at the reached call with its own size and return PC.
-The second contract protects the first allocation as well as the original
-live bytes. The interpreter reloads the cleared pointer and skips delete.
+The common live set includes the upper 112 bytes of the 144-byte helper
+area. Only the first contract adds its lower 32 bytes. The second
+protects the new byte and can reuse the retired serializer slots below
+its stack pointer. The interpreter reloads the cleared pointer and skips delete.
 At the stack limit check, the stack holds one vector containing exactly
 `ScriptNum.encode n`. The trace starts with the opcode in register a1.
 The negative-one serializer path, insertion into populated stacks and
@@ -336,6 +342,18 @@ and no storage in the two work vectors. It checks the successful exit,
 including the optional four-byte status write and the original caller
 return. The proof requires an intact save area and guard. Establishing
 those inputs from the start of a nonempty program remains separate.
+
+[Eval.Numeric.returns_push](../../BtcLean/Impl/ISA/RV64/EvalPushReturn.lean)
+checks the rest of EvalScript when OP_1 through OP_16 is the final
+opcode, the main stack has three null pointers, both work vectors
+are unallocated and conditionals are balanced. The theorem starts at
+offset 1318. The base-version path enters four bytes later with the
+opcode already sign extended. Joining that path still requires a
+separate entry proof. The allocations preserve the saved caller and the limit
+check reloads the same inverse of three as the insertion helper.
+The linked code returns true, with the one-element stack intact
+after the optional status store. This theorem starts after token
+reading. VerifyScript still has to consume the resulting stack.
 
 ### Agreement on the empty pair
 

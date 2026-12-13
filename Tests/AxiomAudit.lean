@@ -753,6 +753,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.Both.mapped
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.Both.append
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.cleanup
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.ViaNew.restrict
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.Serialized.release
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.push
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.limitCode_eq
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.count
@@ -771,6 +773,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.executableWindow
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_success
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_last
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.Preserved.mapped
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.Preserved.slot
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.transfer
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.factor
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.clearStack
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.encode_positive
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.clearNumber
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.returns_push
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_empty
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Returned.fields
 #assert_axioms BtcLean.Impl.ISA.X86.verify_prefix

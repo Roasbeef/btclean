@@ -307,7 +307,8 @@ Checked claims:
   [serializer call](RV64/EvalSerialize.lean) adds one live byte for
   the [insertion call](RV64/EvalInsert.lean) to preserve. The interpreter
   reloads a null pointer and skips deletion. The only stack element
-  holds the exact number encoding.
+  holds the exact number encoding. The allocator may reuse the 32
+  bytes below the insertion helper's frame after serialization.
 * [Eval.limit](RV64/EvalLimit.lean) counts elements in both stacks
   and takes the overflow branch exactly when their sum exceeds 1000.
   Each byte distance must fit a signed word. `Eval.advance` checks the
@@ -317,6 +318,11 @@ Checked claims:
   a main stack within the limit and no storage to release for the two
   work vectors. [Eval.retire](RV64/EvalReturn.lean) checks the guard
   and restores the caller for both this path and the empty program.
+* [Eval.Numeric.returns_push](RV64/EvalPushReturn.lean) joins these
+  paths from the dispatch of a final OP_1 through OP_16 to the caller.
+  The [frame proof](RV64/EvalPushFrame.lean) preserves the guard,
+  return state and cursor across both allocations. The error store
+  leaves the one-element stack and its byte intact.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.
