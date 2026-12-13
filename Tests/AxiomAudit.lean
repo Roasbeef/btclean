@@ -1130,6 +1130,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Suffix.continuation
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.PushInputs.positive
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.returns_positive
+#assert_axioms BtcLean.Impl.ISA.X86.StackCopy.start
+#assert_axioms BtcLean.Impl.ISA.X86.StackCopy.request
+#assert_axioms BtcLean.Impl.ISA.X86.StackCopy.new_address
+#assert_axioms BtcLean.Impl.ISA.X86.StackCopy.insert
+#assert_axioms BtcLean.Impl.ISA.X86.StackCopy.headers
+#assert_axioms BtcLean.Impl.ISA.X86.StackCopy.result_read
+#assert_axioms BtcLean.Impl.ISA.X86.StackCopy.cleanup
+#assert_axioms BtcLean.Impl.ISA.X86.StackCopy.returns_first
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.retire
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.cleanup
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finish

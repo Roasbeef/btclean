@@ -84,6 +84,9 @@ import BtcLean.Impl.ISA.X86.VerifyContinuation
 import BtcLean.Impl.ISA.X86.VerifyFromPk
 import BtcLean.Impl.ISA.X86.VerifyReachPk
 import BtcLean.Impl.ISA.X86.VerifyPositiveSpend
+import BtcLean.Impl.ISA.X86.StackCopyEntry
+import BtcLean.Impl.ISA.X86.StackCopyData
+import BtcLean.Impl.ISA.X86.StackCopy
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
@@ -409,6 +412,9 @@ run_cmd do
     ``ISA.X86.Verify.fromPositivePk,
     ``ISA.X86.Verify.unlock, ``ISA.X86.Verify.reachPk,
     ``ISA.X86.Verify.returns_positive,
+    ``ISA.X86.StackCopy.start, ``ISA.X86.StackCopy.request,
+    ``ISA.X86.StackCopy.insert,
+    ``ISA.X86.StackCopy.cleanup, ``ISA.X86.StackCopy.returns_first,
     ``ISA.X86.Verify.retire,
     ``ISA.X86.Verify.both, ``ISA.X86.Verify.test, ``ISA.X86.Verify.setError,
     ``ISA.X86.Verify.reject, ``ISA.X86.Verify.cleanup, ``ISA.X86.Verify.finish,
@@ -424,6 +430,7 @@ run_cmd do
       if checkedRet.contains n then ``ISA.RV64.returnsC_block
       else if n == ``ISA.X86.Eval.cleanup || n == ``ISA.X86.Eval.retire ||
           n == ``ISA.X86.Verify.retire || n == ``ISA.X86.Verify.cleanup ||
+          n == ``ISA.X86.StackCopy.cleanup ||
           n == ``ISA.X86.GetOp.leaveWithAccess ||
           n == ``ISA.X86.Number.cleanup || n == ``ISA.X86.StackMove.cleanup then
         ``ISA.X86.returns_block
@@ -637,6 +644,11 @@ run_cmd do
           ``ISA.RV64.StackMove.inverse, ``ISA.RV64.StackMove.maximum,
           ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.headers,
           ``ISA.RV64.StackMove.cleanup, ``ISA.RV64.returnsC_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.StackCopy.returns_first then
+      for part in [``ISA.X86.StackCopy.start, ``ISA.X86.StackCopy.request,
+          ``ISA.X86.StackCopy.insert, ``ISA.X86.StackCopy.cleanup,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Verify.returns_positive then
       for part in [``ISA.X86.Verify.reachPk, ``ISA.X86.Verify.Locking.program,

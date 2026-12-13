@@ -322,6 +322,13 @@ Checked claims:
   a single OP_1 through OP_16. It returns the selected input's
   `scriptCheck` verdict with status zero or 42, restores the caller
   and preserves protected reads across both allocations and releases.
+* [X86.StackCopy.request](X86/StackCopyEntry.lean) checks the first
+  copy insertion through its request for one 24-byte element.
+* [X86.StackCopy.insert](X86/StackCopyData.lean) installs a single
+  empty item without allocating a payload or relocating any items.
+* [X86.StackCopy.returns_first](X86/StackCopy.lean) returns through
+  the caller's link with a single empty item, an unchanged source
+  header and the saved registers restored.
 * [X86.Verify.retire](X86/VerifyReturn.lean) checks the canary,
   restores the six saved registers and returns the low 32 bits of R12.
 * [Verify.reject](X86/VerifyReject.lean) checks the empty stack

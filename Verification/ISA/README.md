@@ -744,6 +744,29 @@ verifier and helper frames and optional error slot. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyPositiveSpend` and
 `lake env lean Verification/ISA/PathAudit.lean`.
 
+[X86.StackCopy.request](../../BtcLean/Impl/ISA/X86/StackCopyEntry.lean)
+checks the copy helper at `0x7c2260` before relocation. Its caller
+supplies a null stack header and insertion position. The helper
+saves the source pointer, computes capacity one, pushes the return
+address at offset 540 and calls operator new for 24 bytes. Replay
+with `lake build BtcLean.Impl.ISA.X86.StackCopyEntry`.
+
+[X86.StackCopy.insert](../../BtcLean/Impl/ISA/X86/StackCopyData.lean)
+follows the zero-length branch after allocation. The null source
+cursors skip the payload request. With no old elements the helper
+reaches the canary check after writing the new header, the main stack
+and a private length spill. Replay with
+`lake build BtcLean.Impl.ISA.X86.StackCopyData`.
+
+[X86.StackCopy.returns_first](../../BtcLean/Impl/ISA/X86/StackCopy.lean)
+checks the copy helper from entry through RET on a null stack with
+an empty source and null insertion position. Its only runtime call
+requests one 24-byte allocation. The response supplies fresh storage
+and preserves live bytes, saved registers and FS. The helper restores
+the caller, leaves the source empty and preserves other live reads
+outside its 112-byte frame and the main stack header. Replay with
+`lake build BtcLean.Impl.ISA.X86.StackCopy`.
+
 [X86.Verify.retire](../../BtcLean/Impl/ISA/X86/VerifyReturn.lean)
 checks the final canary and RET at the common epilogue starting
 at offset 836. It returns the low 32 bits of R12, restores the
