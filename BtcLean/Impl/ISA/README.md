@@ -534,6 +534,11 @@ Checked claims:
   joins these blocks to constructor entry. The engine retains the input
   slice pointer, count and selected index, with a fresh tokenizer and
   two empty stacks for Execute.
+* [X86.Execute.firstNext](X86/ExecuteInvoke.lean) joins the
+  [wrapper and loop](X86/ExecuteEntry.lean) to the first
+  [Step](X86/ExecuteStep.lean). [ExecuteFrame](X86/ExecuteFrame.lean)
+  proves that the stack space available to NewEngine and its parser
+  covers these calls and their saved links.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

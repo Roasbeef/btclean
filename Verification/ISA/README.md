@@ -328,6 +328,16 @@ The returned engine is nonnil and the error is nil. Execute still
 determines the Script verdict, including rejection of OP_0.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWidthOne`.
 
+[ExecuteInvoke](../../BtcLean/Impl/ISA/X86/ExecuteInvoke.lean) starts
+the public x86-64 Execute method with the returned engine in RAX.
+The caller supplies a fresh return address in the old link slot.
+The checked wrapper reads version zero and a nil debug callback
+from the engine. The loop saves the receiver and calls Step, which
+checks the selected index before calling Next. The previous parser
+and constructor frames cover all 440 bytes of this stack region.
+`firstNext` stops at the tokenizer entry. Replay with
+`lake build BtcLean.Impl.ISA.X86.ExecuteInvoke`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

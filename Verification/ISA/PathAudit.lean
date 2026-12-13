@@ -137,6 +137,7 @@ import BtcLean.Impl.ISA.X86.EngineStackStores
 import BtcLean.Impl.ISA.X86.EngineStacks
 import BtcLean.Impl.ISA.X86.EngineTokenizer
 import BtcLean.Impl.ISA.X86.EngineWidthOne
+import BtcLean.Impl.ISA.X86.ExecuteInvoke
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -581,6 +582,8 @@ run_cmd do
     ``ISA.X86.NewEngine.copyTransaction, ``ISA.X86.NewEngine.installIndex,
     ``ISA.X86.NewEngine.leaveSuccess, ``ISA.X86.NewEngine.AtCopy.finish,
     ``ISA.X86.NewEngine.Ready.finish, ``ISA.X86.NewEngine.returns_widthOne,
+    ``ISA.X86.Execute.enter, ``ISA.X86.Execute.firstStep, ``ISA.X86.Execute.toStep,
+    ``ISA.X86.Execute.callNext, ``ISA.X86.Execute.AtStep.toNext, ``ISA.X86.Execute.firstNext,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
     ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
@@ -1306,6 +1309,12 @@ run_cmd do
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,
           ``ISA.RV64.NewEngine.clearEngine, ``ISA.RV64.NewEngine.install,
           ``ISA.RV64.NewEngine.requestPair, ``ISA.RV64.NewEngine.PairRequest.size] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.firstNext then
+      for part in [``ISA.X86.Execute.ordinary, ``ISA.X86.Execute.enter,
+          ``ISA.X86.Execute.firstStep, ``ISA.X86.Execute.toStep, ``ISA.X86.Execute.region,
+          ``ISA.X86.Execute.separate, ``ISA.X86.Execute.callNext,
+          ``ISA.X86.Execute.AtStep.toNext, ``ISA.X86.NewEngine.Success.headers] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.NewEngine.AtCopy.finish then
       for part in [``ISA.X86.NewEngine.copyTransaction, ``ISA.X86.NewEngine.installIndex,
