@@ -1,0 +1,181 @@
+import BtcLean.Impl.ISA.X86.ExecuteCheckEntry
+
+/-!
+  # Removing the top item on x86-64
+
+  With one item the zero index names the last slice in the array.
+  The fast path reads its three words and reduces the stack length.
+  The slice itself remains intact.
+
+  Checked claims:
+  * The bounds checks succeed at index zero and depth one.
+  * The linked nipN method returns the slice, a nil error and an
+    empty stack, without a runtime call.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Execute
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+open BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.Scan (Framed)
+open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
+
+set_option maxRecDepth 32768
+
+variable {p : Permissions} {m : Memory} {r : Nat → Word} {sp vm fs main buf len cap : Word}
+  {f : Flags}
+
+
+private theorem zeroPlus (x : Word) : 0 + x = x := BitVec.zero_add x
+
+/-- The zero index passes both depth tests for a header of length
+one. The receiver and first slot are ready for the slice loads. -/
+theorem nipEntry (mapped : Mapped btcdAMD64NipNBase btcdAMD64NipN m)
+    (ex : UserSpan p.executable btcdAMD64NipNBase btcdAMD64NipN.size)
+    (safe : DisjointRead sp 440 btcdAMD64NipNBase btcdAMD64NipN.size)
+    (write : UserSpan p.writable sp 440) (read : UserSpan p.readable vm 440)
+    (apart : DisjointRead sp 440 vm 440)
+    (top : r 4 = sp + 288) (base : r 5 = sp + 312)
+    (guard : UserSpan p.readable (r 14 + 16) 8)
+    (room : (readLE m (r 14 + 16) 8).toNat < (sp + 280).toNat)
+    (ptr : r 0 = vm + 288) (idx : r 3 = 0) (one : readLE m (vm + 296) 8 = 1) :
+    CheckedArrives p ⟨btcdAMD64NipNBase, r, f, m, fs⟩ (fun t =>
+      t.pc = btcdAMD64NipNBase + 137 ∧ t.regs 4 = sp + 152 ∧ t.regs 5 = sp + 280 ∧
+      t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
+      t.regs 0 = vm + 288 ∧ t.regs 3 = 1 ∧ t.regs 2 = 0 ∧ t.regs 6 = 1 ∧
+      t.mem = storeLE 8 m (sp + 280) (sp + 312)) := by
+  have initial : Framed m m sp 440 := fun _ _ _ => rfl
+  x86_block mapped
+  simp only [zeroPlus, top, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
+  refine ⟨guard, ?_⟩
+  erw [ite_eq_right (above room)]
+  x86_block mapped
+  simp only [top, base, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
+  x86_execute_store mapped safe write
+  rename_i image written
+  simp only [zeroPlus, ptr, idx, BitVec.add_assoc, BitVec.reduceAdd]
+  refine ⟨Spend.xSlot read (by decide), ?_⟩
+  rw [ite_eq_right (by decide)]
+  x86_block image
+  simp only [zeroPlus, ptr, idx, BitVec.add_assoc, BitVec.reduceAdd]
+  refine ⟨Spend.xSlot read (by decide), ?_⟩
+  erw [written _ _ (apart.field 296 8 (by decide)), one, ite_eq_left (by decide)]
+  x86_block image
+  simp only [zeroPlus, idx, BitVec.reduceAdd]
+  rw [ite_eq_right (by decide)]
+  refine ⟨?_, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ptr, rfl, rfl, rfl, rfl⟩
+  dsimp only
+  decide
+
+/-- At index zero the method loads all three words of the single
+slice and writes length zero to the main stack header. -/
+theorem nipTop (mapped : Mapped btcdAMD64NipNBase btcdAMD64NipN m)
+    (ex : UserSpan p.executable btcdAMD64NipNBase btcdAMD64NipN.size)
+    (safe : DisjointRead vm 440 btcdAMD64NipNBase btcdAMD64NipN.size)
+    (read : UserSpan p.readable vm 440) (write : UserSpan p.writable vm 440)
+    (item : UserSpan p.readable main 24) (array : readLE m (vm + 288) 8 = main)
+    (slice : SliceAt m main buf len cap)
+    (ptr : r 0 = vm + 288) (depth : r 3 = 1) (idx : r 2 = 0) (pos : r 6 = 1) :
+    CheckedArrives p ⟨btcdAMD64NipNBase + 137, r, f, m, fs⟩ (fun t =>
+      t.pc = btcdAMD64NipNBase + 544 ∧ t.regs 4 = r 4 ∧ t.regs 5 = r 5 ∧
+      t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
+      t.regs 10 = buf ∧ t.regs 11 = len ∧ t.regs 1 = cap ∧
+      t.mem = storeLE 8 m (vm + 296) 0) := by
+  obtain ⟨data, size, capacity⟩ := slice
+  x86_block mapped
+  simp only [zeroPlus, ptr, pos, idx, BitVec.add_assoc, BitVec.reduceAdd]
+  erw [array]
+  refine ⟨Spend.xSlot read (by decide), ?_⟩
+  iterate 3 refine ⟨Spend.xSlot item (by decide), ?_⟩
+  rw [ite_eq_right (by decide)]
+  x86_block mapped
+  simp only [zeroPlus, ptr, depth, BitVec.add_assoc, BitVec.reduceAdd]
+  refine ⟨Spend.xSlot write (by decide), ?_⟩
+  have image := mapped.afterStore 8 0 (safe.storeField 296 8 (by decide))
+  x86_block image
+  refine ⟨?_, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, data, size, capacity, rfl⟩
+  dsimp only
+  decide
+
+/-- The linked epilogue returns the removed slice in AX, BX and CX,
+and a nil error in DI and SI. -/
+theorem leaveNip (mapped : Mapped btcdAMD64NipNBase btcdAMD64NipN m)
+    (ex : UserSpan p.executable btcdAMD64NipNBase btcdAMD64NipN.size)
+    (read : UserSpan p.readable sp 440) (top : r 4 = sp + 152)
+    (saved : readLE m (sp + 280) 8 = sp + 312)
+    (link : readLE m (sp + 288) 8 = btcdAMD64PopBoolBase + 22) :
+    RunToRet (some p) ⟨btcdAMD64NipNBase + 544, r, f, m, fs⟩ (fun t =>
+      t.pc = btcdAMD64PopBoolBase + 22 ∧ t.regs 4 = sp + 296 ∧ t.regs 5 = sp + 312 ∧
+      t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
+      t.mem = m ∧ t.regs 0 = r 10 ∧ t.regs 3 = r 11 ∧ t.regs 1 = r 1 ∧
+      t.regs 7 = 0 ∧ t.regs 6 = 0) := by
+  have access : Need (some p)
+      (fun p => UserSpan p.executable btcdAMD64NipNBase btcdAMD64NipN.size) :=
+    Need.some.mpr ex
+  x86_block mapped
+  simp only [top, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
+  have target : (readLE m (sp + 288) 8).toNat < 2 ^ 47 := by rw [link]; decide
+  exact ⟨Spend.xSlot read (by decide), Spend.xSlot read (by decide), target, link, rfl, saved⟩
+
+/-- The saved PopBool base pointer and the decremented depth are
+the only changes made by the one-item nipN path. -/
+def nipped (m : Memory) (sp vm : Word) : Memory :=
+  storeLE 8 (storeLE 8 m (sp + 280) (sp + 312)) (vm + 296) 0
+
+/-- The checked method removes and returns the first slice, with
+a nil error, to the instruction after PopBool's call. -/
+theorem nip (mapped : Mapped btcdAMD64NipNBase btcdAMD64NipN m)
+    (ex : UserSpan p.executable btcdAMD64NipNBase btcdAMD64NipN.size)
+    (safe : DisjointRead sp 440 btcdAMD64NipNBase btcdAMD64NipN.size)
+    (code : DisjointRead vm 440 btcdAMD64NipNBase btcdAMD64NipN.size)
+    (write : UserSpan p.writable sp 440) (frame : UserSpan p.readable sp 440)
+    (read : UserSpan p.readable vm 440) (update : UserSpan p.writable vm 440)
+    (array : UserSpan p.readable main 24)
+    (apart : DisjointRead sp 440 vm 440) (item : DisjointRead main 24 sp 440)
+    (top : r 4 = sp + 288) (base : r 5 = sp + 312)
+    (guard : UserSpan p.readable (r 14 + 16) 8)
+    (room : (readLE m (r 14 + 16) 8).toNat < (sp + 280).toNat)
+    (ptr : r 0 = vm + 288) (idx : r 3 = 0)
+    (head : SliceAt m (vm + 288) main 1 1003) (slice : SliceAt m main buf len cap)
+    (link : readLE m (sp + 288) 8 = btcdAMD64PopBoolBase + 22) :
+    Returns p ⟨btcdAMD64NipNBase, r, f, m, fs⟩ (fun t =>
+      t.pc = btcdAMD64PopBoolBase + 22 ∧ t.regs 4 = sp + 296 ∧ t.regs 5 = sp + 312 ∧
+      t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
+      t.mem = nipped m sp vm ∧ t.regs 0 = buf ∧ t.regs 3 = len ∧ t.regs 1 = cap ∧
+      t.regs 7 = 0 ∧ t.regs 6 = 0) := by
+  have one : readLE m (vm + 296) 8 = 1 := by simpa [BitVec.add_assoc] using head.2.1
+  obtain ⟨_, ⟨pc, a, fl, heap, tls⟩, path, addr, rsp, _, g, seg, lo, hi, recv, depth,
+    index, pos, mem⟩ :=
+    nipEntry (f := f) (fs := fs) mapped ex safe write read apart top base guard room ptr idx one
+  dsimp only at addr rsp g seg lo hi recv depth index pos mem
+  subst pc heap tls
+  have slot := safe.storeField 280 8 (by decide)
+  have image := mapped.afterStore 8 (sp + 312) slot
+  have engine := apart.storeField 280 8 (by decide)
+  have items := item.flip.storeField 280 8 (by decide)
+  have keep (off : Word) (fits : off.toNat + 8 ≤ 24) :
+      readLE (storeLE 8 m (sp + 280#64) (sp + 312)) (main + off) 8 = readLE m (main + off) 8 :=
+    DisjointRead.read_store (by simpa using items.field off.toNat 8 fits) _ _
+  obtain ⟨_, ⟨pc, b, flags, out, tls⟩, run, ready, stack, _, thread, seg, low, high,
+    data, size, capacity, same⟩ :=
+    nipTop (f := fl) (fs := fs) image ex code read update array
+      (((engine.field 288 8 (by decide)).read_store _ _).trans (by simpa using head.1))
+      (buf := buf) (len := len) (cap := cap)
+      (by simp (disch := decide) only [SliceAt, keep]; exact slice) recv depth index pos
+  dsimp only at ready stack thread seg low high data size capacity same
+  subst pc out tls
+  have final := image.afterStore 8 0 (code.storeField 296 8 (by decide))
+  have limit := apart.flip.storeField 296 8 (by decide)
+  obtain ⟨before, t, tail, decoded, last, dest, top', bp, g', fs', l, h, endMem,
+    data', len', cap', nil, zero⟩ :=
+    leaveNip (f := flags) (fs := fs) final ex frame (stack.trans rsp)
+      (((limit.field 280 8 (by decide)).read_store _ _).trans (Scan.read_eight _ _ _))
+      (((limit.field 288 8 (by decide)).read_store _ _).trans
+        (by simp (disch := decide) only [DisjointRead.read_field]; exact link))
+  exact ⟨before, t, path.trans (run.trans tail), decoded, last, dest, top', bp,
+    g'.trans (thread.trans g), fs', l.trans (low.trans lo), h.trans (high.trans hi),
+    endMem, data'.trans data, len'.trans size, cap'.trans capacity, nil, zero⟩
+
+end BtcLean.Impl.ISA.X86.Execute

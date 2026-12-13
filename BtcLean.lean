@@ -426,6 +426,11 @@ import BtcLean.Impl.ISA.X86.ExecuteFinish
 import BtcLean.Impl.ISA.X86.ExecuteSaved
 import BtcLean.Impl.ISA.X86.ExecutePostDrop
 import BtcLean.Impl.ISA.X86.ExecuteCondition
+import BtcLean.Impl.ISA.X86.ExecuteCheckEntry
+import BtcLean.Impl.ISA.X86.ExecuteNip
+import BtcLean.Impl.ISA.X86.ExecutePop
+import BtcLean.Impl.ISA.X86.ExecuteToPop
+import BtcLean.Impl.ISA.X86.ExecuteObserve
 import BtcLean.Impl.ISA.X86.ParseEntry
 import BtcLean.Impl.ISA.X86.NextAccess
 import BtcLean.Impl.ISA.X86.ParseEmpty

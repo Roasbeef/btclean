@@ -411,6 +411,18 @@ stack holding one nil slice. The verdict still requires the truth
 test and the three returns to the caller.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteCondition`.
 
+[zeroObserved](../../BtcLean/Impl/ISA/X86/ExecuteObserve.lean)
+follows the linked x86-64 OP_0 path through the stack truth test.
+At depth one the [final check](../../BtcLean/Impl/ISA/X86/ExecuteCheckEntry.lean)
+continues with either clean stack bit. The constructor still requires
+the bit off. The [calls](../../BtcLean/Impl/ISA/X86/ExecuteToPop.lean)
+reach [nipN](../../BtcLean/Impl/ISA/X86/ExecuteNip.lean) at index zero.
+It returns the actual nil slice and sets depth zero. [PopBool](../../BtcLean/Impl/ISA/X86/ExecutePop.lean)
+returns false and nil without loading a payload byte. The next
+instruction is CheckErrorCondition+314. The error construction
+and three outer returns remain to be checked.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteObserve`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

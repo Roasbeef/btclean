@@ -569,6 +569,12 @@ Checked claims:
   checks the Step return and loop call. [ExecuteSaved](X86/ExecuteSaved.lean)
   and [ExecutePostDrop](X86/ExecutePostDrop.lean) track the caller
   slots and the engine through the four updates shared with RV64.
+* [zeroObserved](X86/ExecuteObserve.lean) reaches the false
+  Boolean at the final check. [ExecuteCheckEntry](X86/ExecuteCheckEntry.lean)
+  and [ExecuteToPop](X86/ExecuteToPop.lean) check the calls to
+  PopBool and nipN. [ExecuteNip](X86/ExecuteNip.lean) removes the
+  exact slice and [ExecutePop](X86/ExecutePop.lean) checks the
+  return for an empty item.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
