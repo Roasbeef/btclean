@@ -273,6 +273,10 @@ import BtcLean.Impl.ISA.X86.VerifyPositiveData
 import BtcLean.Impl.ISA.X86.VerifyContinuation
 import BtcLean.Impl.ISA.X86.VerifyFromPk
 import BtcLean.Impl.ISA.X86.VerifyReachPk
+import BtcLean.Impl.ISA.X86.VerifyLocking
+import BtcLean.Impl.ISA.X86.VerifySuffix
+import BtcLean.Impl.ISA.X86.VerifyNumeric
+import BtcLean.Impl.ISA.X86.VerifyPositiveSpend
 import BtcLean.Impl.ISA.X86.VerifyReturn
 import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.Spend.Empty

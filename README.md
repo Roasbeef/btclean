@@ -43,6 +43,10 @@ input, and Lean rechecks it on each build.
    establish the same rule as btcd. Both
    [signature opcode counters](Verification/ISA/README.md#core-tokenizer-and-sigop-counter)
    return the Lean count under the stated size and memory assumptions.
+   Both [RV64](BtcLean/Impl/ISA/RV64/VerifyPositiveSpend.lean) and
+   [x86-64](BtcLean/Impl/ISA/X86/VerifyPositiveSpend.lean) return the
+   Lean Script verdict for an empty unlocking script and a single
+   OP_1 through OP_16 under the stated flag and runtime conditions.
    The full Script verdict remains open.
    Separately, transcription proofs check Core algorithms such as the
    merkle root against the specification. Differential testing compares

@@ -309,6 +309,19 @@ Checked claims:
 * [X86.Verify.reachPk](X86/VerifyReachPk.lean) checks the path from
   verifier entry through the empty unlocking call and optional copy.
   The verifier retains the original witness selection and P2SH bit.
+* [X86.Verify.Locking.program](X86/VerifyLocking.lean) supplies the
+  original locking script to the second interpreter in both layouts.
+* [X86.Verify.Suffix.continuation](X86/VerifySuffix.lean) combines
+  the actual saved fields and the supplied script, witness and live
+  regions to prepare the checks after the locking interpreter.
+* [X86.Verify.PushInputs.positive](X86/VerifyNumeric.lean) derives
+  the positive push setup from the original code and data, the two
+  helper frames and the empty main stack created by the verifier.
+* [X86.Verify.returns_positive](X86/VerifyPositiveSpend.lean)
+  starts at x86-64 VerifyScript entry for an empty scriptSig and
+  a single OP_1 through OP_16. It returns the selected input's
+  `scriptCheck` verdict with status zero or 42, restores the caller
+  and preserves protected reads across both allocations and releases.
 * [X86.Verify.retire](X86/VerifyReturn.lean) checks the canary,
   restores the six saved registers and returns the low 32 bits of R12.
 * [Verify.reject](X86/VerifyReject.lean) checks the empty stack
@@ -532,8 +545,8 @@ Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.
 The [finite replay](../../../Verification/ISA/CoreSpendCheck.lean) checks
 this distinction on both architectures. A positive constant gives
-the RV64 verifier a true stack item. Its final verdict can still
-depend on the selected input's witness.
+both verifiers a true stack item. The selected input's witness can
+still change their final verdict.
 
 ## Core Script helpers
 

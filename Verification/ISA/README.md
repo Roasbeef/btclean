@@ -310,6 +310,7 @@ For positive numbers this overwrites the old P2SH link. The replay
 checks the last delete link, final status, verdict and register frame.
 The responses model successful calls. The RV64 verifier proofs below
 cover all 17 of these one-byte scripts under their stated contracts.
+The x86-64 verifier proof covers the 16 positive constants.
 
 The ELF binder distinguishes three local copies each of the serializer
 and move insertion helper by linked address on both architectures.
@@ -705,6 +706,43 @@ from the caller or the initialized empty object. The low bit of the
 flags at offset 1960 is saved at 1896. Both slots survive the optional
 P2SH copy and setup of the second call. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyReachPk`.
+
+[X86.Verify.Locking.program](../../BtcLean/Impl/ISA/X86/VerifyLocking.lean)
+checks that the earlier calls preserve the selected script's object
+and bytes. The second interpreter starts with its original reader,
+version zero, return link and execution data. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyLocking`.
+
+[X86.Verify.Suffix.continuation](../../BtcLean/Impl/ISA/X86/VerifySuffix.lean)
+uses the verifier's actual saved flags and witness pointer. The caller
+supplies the readable witness cursors when enabled, loaded symbols,
+live regions and original return word. The saved registers, canary
+copy and backup header come from the checked verifier prefix.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifySuffix`.
+
+[X86.Verify.PushInputs.positive](../../BtcLean/Impl/ISA/X86/VerifyNumeric.lean)
+transfers the number serializer and first insertion resources from
+entry to the locking call. [helpersAfter](../../BtcLean/Impl/ISA/X86/EvalPositive.lean)
+checks that the code, guard and two return words still satisfy both
+interfaces as execution advances. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyNumeric`.
+
+[X86.Verify.returns_positive](../../BtcLean/Impl/ISA/X86/VerifyPositiveSpend.lean)
+begins at the linked x86-64 VerifyScript entry. An empty unlocking
+script and one OP_1 through OP_16 give the selected input's
+`scriptCheck` verdict. With SIGPUSHONLY and CLEANSTACK off and
+witness implying P2SH, a nonempty witness under witness enforcement
+returns false and reports error 42. Otherwise the verifier returns
+true and reports zero. The status pointer may be null.
+
+The caller supplies mapped code and data, guards, stack and script
+representations, a witness view and live memory. The four external
+responses implement two successful allocations and their matching
+releases at the checked links. The proof restores the six saved
+registers, stack and FS and preserves protected reads outside the
+verifier and helper frames and optional error slot. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyPositiveSpend` and
+`lake env lean Verification/ISA/PathAudit.lean`.
 
 [X86.Verify.retire](../../BtcLean/Impl/ISA/X86/VerifyReturn.lean)
 checks the final canary and RET at the common epilogue starting

@@ -109,6 +109,46 @@ theorem stackAfterRead (frame : AfterRead r m heap sp err)
     fun i hi => le_trans (by decide : 1848 ≤ 1856) (away.flip i hi)
   exact empty.after (fun i => fieldAfterRead frame (childGap top gap) ⟨parent, separate⟩ i 8)
 
+/-- A checked prefix that leaves the thread canary intact preserves
+the two helper interfaces when the caller pushes their distinct links.
+The current register file supplies all unchanged arguments. -/
+theorem helpersAfter {s t : State} {dst : Word}
+    (run : CheckedTrace p s t) (depth : sp = low + 136)
+    (slot : UserSpan p.writable (sp - 8) 8)
+    (apart : DisjointRead low 136 (fs + 40) 8)
+    (key : readLE t.mem (fs + 40) 8 = readLE s.mem (fs + 40) 8)
+    (number : Number.Inputs p (serializerLive live low) (pushLink s.mem low (base + 1094 + 1159))
+      (arguments r low (sp + 352#64) (BitVec.ofNat 64 n)) (base + 1094 + -0x726) low fs canary)
+    (move : StackMove.Inputs p live (pushLink s.mem low (base + 1094 + 1174))
+      (arguments r low dst (sp + 352#64)) (base + 1094 + -0x1f76) (low + 32) fs canary) :
+    Number.Inputs p (serializerLive live low) (pushLink t.mem low (base + 1094 + 1159))
+      (arguments t.regs low (sp + 352#64) (BitVec.ofNat 64 n))
+      (base + 1094 + -0x726) low fs canary ∧
+    StackMove.Inputs p live (pushLink t.mem low (base + 1094 + 1174))
+      (arguments t.regs low dst (sp + 352#64)) (base + 1094 + -0x1f76) (low + 32) fs canary := by
+  have write := slot
+  rw [depth, BitVec.sub_eq_add_neg, BitVec.add_assoc] at write
+  change UserSpan p.writable (low + 128#64) 8 at write
+  have eq (link : Word) :
+      readLE (pushLink t.mem low link) (fs + 40) 8 =
+        readLE (pushLink s.mem low link) (fs + 40) 8 := by
+    rw [pushLink_read apart, pushLink_read apart, key]
+  constructor
+  · have a := number
+    refine ⟨codeAfter run write a.exec a.code, codeAfter run write a.entry a.alloc,
+      a.exec, a.entry, a.stack, a.aligned, a.frame, a.read, a.write, ?_,
+      ⟨a.key.1, a.key.2.1, (eq _).trans a.key.2.2.1, a.key.2.2.2⟩, a.output⟩
+    have link := a.link
+    simp only [arguments, pushLink, Scan.read_eight] at link ⊢
+    exact link
+  · have b := move
+    refine ⟨codeAfter run write b.exec b.code, codeAfter run write b.entry b.alloc,
+      b.exec, b.entry, b.stack, b.aligned, b.frame, b.read, b.write, ?_,
+      ⟨b.key.1, b.key.2.1, (eq _).trans b.key.2.2.1, b.key.2.2.2⟩, b.output, b.source⟩
+    have link := b.link
+    simp only [arguments, pushLink, Scan.read_eight] at link ⊢
+    exact link
+
 /-- The linked read preserves the table and all inputs needed by both
 helpers, including the code, canary and original stack object. -/
 theorem Positive.afterRead (h : Positive p live m r base sp low fs err canary n)
@@ -121,29 +161,11 @@ theorem Positive.afterRead (h : Positive p live m r base sp low fs err canary n)
     StackMove.Inputs p live (pushLink heap low (base + 1094 + 1174))
       (arguments regs low (r 7) (sp + 352#64)) (base + 1094 + -0x1f76) (low + 32) fs canary ∧
     Output.Header heap (r 7) 0 0 0 := by
-  have write := h.write
-  rw [h.depth, BitVec.sub_eq_add_neg, BitVec.add_assoc] at write
-  change UserSpan p.writable (low + 128#64) 8 at write
   have apart := h.safe.key.2.1
-  have eq (link : Word) :
-      readLE (pushLink heap low link) (fs + 40) 8 = readLE (pushLink m low link) (fs + 40) 8 := by
-    rw [pushLink_read apart, pushLink_read apart, frame _ _ (childGap h.depth apart) safe,
-      pending_read m key]
-  refine ⟨mappedAfterRead frame h.tableSafe.2 h.tableSafe.1 h.table, ?_, ?_,
+  have eq : readLE heap (fs + 40) 8 = readLE m (fs + 40) 8 := by
+    rw [frame _ _ (childGap h.depth apart) safe, pending_read m key]
+  obtain ⟨number, move⟩ := helpersAfter run h.depth h.write apart eq h.number h.move
+  exact ⟨mappedAfterRead frame h.tableSafe.2 h.tableSafe.1 h.table, number, move,
     stackAfterRead frame h.depth h.safe.empty.2.1 h.reserved.away h.separate h.empty⟩
-  · have a := h.number
-    refine ⟨codeAfter run write a.exec a.code, codeAfter run write a.entry a.alloc,
-      a.exec, a.entry, a.stack, a.aligned, a.frame, a.read, a.write, ?_,
-      ⟨a.key.1, a.key.2.1, (eq _).trans a.key.2.2.1, a.key.2.2.2⟩, a.output⟩
-    have link := a.link
-    simp only [arguments, pushLink, Scan.read_eight] at link ⊢
-    exact link
-  · have b := h.move
-    refine ⟨codeAfter run write b.exec b.code, codeAfter run write b.entry b.alloc,
-      b.exec, b.entry, b.stack, b.aligned, b.frame, b.read, b.write, ?_,
-      ⟨b.key.1, b.key.2.1, (eq _).trans b.key.2.2.1, b.key.2.2.2⟩, b.output, b.source⟩
-    have link := b.link
-    simp only [arguments, pushLink, Scan.read_eight] at link ⊢
-    exact link
 
 end BtcLean.Impl.ISA.X86.Eval.Numeric
