@@ -528,6 +528,12 @@ Checked claims:
 * [EngineSelect](X86/EngineSelect.lean) checks the x86-64 conditional
   move and six vector stores. [AtTokenizer.initialize](X86/EngineTokenizer.lean)
   reaches the transaction copy with a fresh tokenizer for the chosen script.
+* [EngineTransaction](X86/EngineTransaction.lean) and
+  [EngineSuccess](X86/EngineSuccess.lean) check the x86-64 transaction
+  copy and the return to the saved address. [returns_widthOne](X86/EngineWidthOne.lean)
+  joins these blocks to constructor entry. The engine retains the input
+  slice pointer, count and selected index, with a fresh tokenizer and
+  two empty stacks for Execute.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

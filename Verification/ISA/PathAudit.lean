@@ -136,6 +136,7 @@ import BtcLean.Impl.ISA.X86.EngineParsed
 import BtcLean.Impl.ISA.X86.EngineStackStores
 import BtcLean.Impl.ISA.X86.EngineStacks
 import BtcLean.Impl.ISA.X86.EngineTokenizer
+import BtcLean.Impl.ISA.X86.EngineWidthOne
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -577,6 +578,9 @@ run_cmd do
     ``ISA.X86.NewEngine.selectHeader, ``ISA.X86.NewEngine.AtTokenizer.select,
     ``ISA.X86.NewEngine.clearTokenizer, ``ISA.X86.NewEngine.fillTokenizer,
     ``ISA.X86.NewEngine.AtTokenizer.initialize,
+    ``ISA.X86.NewEngine.copyTransaction, ``ISA.X86.NewEngine.installIndex,
+    ``ISA.X86.NewEngine.leaveSuccess, ``ISA.X86.NewEngine.AtCopy.finish,
+    ``ISA.X86.NewEngine.Ready.finish, ``ISA.X86.NewEngine.returns_widthOne,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
     ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
@@ -665,6 +669,8 @@ run_cmd do
       else if n == ``ISA.RV64.NewEngine.leaveSuccess || n == ``ISA.RV64.NewEngine.Ready.finish then
         ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Next.checked_finishOne then ``ISA.RV64.returns_block
+      else if n == ``ISA.X86.NewEngine.leaveSuccess || n == ``ISA.X86.NewEngine.Ready.finish then
+        ``ISA.X86.returns_block
       else if n == ``ISA.X86.Next.checked_finishOne then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Parse.finish || n == ``ISA.X86.Eval.cleanup ||
           n == ``ISA.X86.Eval.retire ||
@@ -1300,6 +1306,17 @@ run_cmd do
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,
           ``ISA.RV64.NewEngine.clearEngine, ``ISA.RV64.NewEngine.install,
           ``ISA.RV64.NewEngine.requestPair, ``ISA.RV64.NewEngine.PairRequest.size] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.NewEngine.AtCopy.finish then
+      for part in [``ISA.X86.NewEngine.copyTransaction, ``ISA.X86.NewEngine.installIndex,
+          ``ISA.RV64.NewEngine.EngineBytes.transaction] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.NewEngine.Ready.finish then
+      for part in [``ISA.X86.NewEngine.completed_noWitness, ``ISA.X86.NewEngine.leaveSuccess] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.NewEngine.returns_widthOne then
+      for part in [``ISA.X86.NewEngine.initStacks, ``ISA.X86.NewEngine.AtTokenizer.initialize,
+          ``ISA.X86.NewEngine.AtCopy.finish, ``ISA.X86.NewEngine.Ready.finish] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.NewEngine.AtTokenizer.initialize then
       for part in [``ISA.X86.NewEngine.selectHeader, ``ISA.X86.NewEngine.clearTokenizer,

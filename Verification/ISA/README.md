@@ -311,6 +311,23 @@ byte zero with ordinal minus one and a nil error. At offset 2005 the
 transaction copy is next. Replay with
 `lake build BtcLean.Impl.ISA.X86.EngineTokenizer`.
 
+[EngineWidthOne](../../BtcLean/Impl/ISA/X86/EngineWidthOne.lean)
+proves a successful x86-64 constructor return for scripts of one-byte
+tokens, each at most 10,000 bytes, with at least one script nonempty
+and a locking script length other than 23. The proof requires sufficient
+stack, a disabled write barrier, a readable and protected transaction,
+a valid selected input and four successful allocations. CLEANSTACK,
+SIGPUSHONLY, MINIMALDATA and WITNESS are off.
+[EngineTransaction](../../BtcLean/Impl/ISA/X86/EngineTransaction.lean)
+checks all four vector transfers and the input index store. The copy
+preserves the input slice header. Preserving the objects behind the
+slice requires those addresses in the caller's live set.
+[EngineSuccess](../../BtcLean/Impl/ISA/X86/EngineSuccess.lean)
+checks the nil witness program test, frame restoration and final RET.
+The returned engine is nonnil and the error is nil. Execute still
+determines the Script verdict, including rejection of OP_0.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWidthOne`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)
