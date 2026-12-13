@@ -2624,6 +2624,25 @@ and after calls. They require separate contracts for the two responses.
 
 Replay with `lake build BtcLean.Impl.ISA.RV64.GetOpInstall BtcLean.Impl.ISA.X86.GetOpInstall`.
 
+On RV64, [`GetOp.checkedGrowth`](../../BtcLean/Impl/ISA/RV64/GetOpCheckedGrowth.lean)
+starts with the branch selected for insufficient capacity. It includes
+the checked path from the caller to that branch as a hypothesis.
+It reaches offset 182 with the original opcode, length and cursor
+ready for publication. It checks every instruction fetch, spill,
+reload, payload byte and header access on that branch against the
+same permission map.
+
+`ViaGrowth` records a 16-byte-aligned stack and the exact operator new
+entry, link, byte count and returned pointer. For a non-null old
+pointer, `ViaRelease` records a second call with the old address and
+capacity. A null old pointer takes only checked instructions after
+allocation. The reader installs the fresh pointer and sets the finish
+and limit to that pointer plus the payload length. The two contract
+responses below are the only external steps. The parser and final
+publication are separate from this result.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.GetOpCheckedGrowth`.
+
 #### C++ allocation contracts
 
 The [RV64](../../BtcLean/Impl/ISA/RV64/GetOpRuntime.lean) and

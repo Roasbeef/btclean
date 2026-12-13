@@ -35,6 +35,13 @@ Checked claims:
   and the two [payload copies](RV64/GetOpCopy.lean). With a map,
   `GetOp.checkedCopyGrowth` and `GetOp.checkedCopyReuse` check every
   byte read and written while copying a positive-length push.
+* [GetOp.checkedGrowth](RV64/GetOpCheckedGrowth.lean) follows the
+  [allocation and copy](RV64/GetOpCheckedGrow.lean), [optional sized
+  delete](RV64/GetOpCheckedRelease.lean) and vector update. The pointer
+  returned in a0 is the one installed in the header. Under the two
+  runtime contracts, the payload matches the input before allocation.
+  [BufferAccess](RV64/GetOpBufferAccess.lean) covers the linked code,
+  aligned stack slots and vector header.
 * [FinalityDecode](RV64/FinalityDecode.lean) proves in `same_finality_bytes`
   that the two btcd finality symbols have identical bytes at different
   addresses. `btcd_decode_counts` and `core_decode_counts` check the complete

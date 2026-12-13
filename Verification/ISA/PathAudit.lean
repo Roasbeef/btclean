@@ -231,6 +231,7 @@ import BtcLean.Impl.ISA.RV64.GetOpInstall
 import BtcLean.Impl.ISA.RV64.GetOpGrow
 import BtcLean.Impl.ISA.RV64.GetOpRelease
 import BtcLean.Impl.ISA.RV64.GetOpGrowth
+import BtcLean.Impl.ISA.RV64.GetOpCheckedGrowth
 import BtcLean.Impl.ISA.RV64.GetOpExpand
 import BtcLean.Impl.ISA.RV64.GetOpResult
 import BtcLean.Impl.ISA.X86.Finality
@@ -444,6 +445,10 @@ run_cmd do
     ``ISA.RV64.GetOp.copyGrowthWithAccess, ``ISA.RV64.GetOp.copyReuseWithAccess,
     ``ISA.RV64.GetOp.checkedCopyGrowth, ``ISA.RV64.GetOp.checkedCopyReuse,
     ``ISA.RV64.GetOp.capacityWithAccess,
+    ``ISA.RV64.GetOp.allocWithAccess, ``ISA.RV64.GetOp.releaseWithAccess,
+    ``ISA.RV64.GetOp.afterAllocWithAccess, ``ISA.RV64.GetOp.skipReleaseWithAccess,
+    ``ISA.RV64.GetOp.afterReleaseWithAccess, ``ISA.RV64.GetOp.installWithAccess,
+    ``ISA.RV64.GetOp.checkedGrow, ``ISA.RV64.GetOp.checkedReleaseOld, ``ISA.RV64.GetOp.checkedGrowth,
     ``ISA.RV64.NewEngine.selectInput, ``ISA.RV64.NewEngine.requestEngine,
     ``ISA.RV64.NewEngine.clearEngine,
     ``ISA.RV64.NewEngine.install,
@@ -1851,6 +1856,16 @@ run_cmd do
       if n == body then
         for part in parts do
           unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.GetOp.checkedGrowth then
+      for part in [``ISA.RV64.GetOp.checkedGrow, ``ISA.RV64.GetOp.allocWithAccess,
+          ``ISA.RV64.GetOp.afterAllocWithAccess, ``ISA.RV64.GetOp.checkedCopyGrowth,
+          ``ISA.RV64.GetOp.checkedReleaseOld, ``ISA.RV64.GetOp.skipReleaseWithAccess,
+          ``ISA.RV64.GetOp.releaseWithAccess, ``ISA.RV64.GetOp.afterReleaseWithAccess,
+          ``ISA.RV64.GetOp.installWithAccess, ``ISA.RV64.GetOp.BufferAccess.slots,
+          ``ISA.RV64.GetOp.BufferAccess.limits, ``ISA.RV64.GetOp.ViaGrowth,
+          ``ISA.RV64.Eval.Numeric.ViaNew, ``ISA.RV64.GetOp.ViaRelease,
+          ``ISA.RV64.GetOp.Allocator, ``ISA.RV64.GetOp.Releases, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.GetOp.growth then
       for part in [``ISA.RV64.GetOp.alloc, ``ISA.RV64.GetOp.Allocator.call,
           ``ISA.RV64.GetOp.afterAlloc, ``ISA.RV64.GetOp.copyGrowth,
