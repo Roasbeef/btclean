@@ -1,9 +1,11 @@
 import BtcLean.Impl.ISA.RV64.Finality
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
+import BtcLean.Impl.ISA.RV64.SigOpIncrement
 import BtcLean.Impl.ISA.X86.Finality
 import BtcLean.Impl.ISA.X86.CoreFinality
 import BtcLean.Impl.ISA.X86.GetOp
+import BtcLean.Impl.ISA.X86.SigOpIncrement
 import BtcLean.Impl.ISA.RV64.Tokenizer
 import BtcLean.Impl.ISA.RV64.OneByte
 import BtcLean.Impl.ISA.X86.OneByte
@@ -59,9 +61,9 @@ run_cmd do
     ``ISA.X86.Next.returns_error, ``ISA.X86.Next.returns_of_failed_read,
     ``ISA.X86.Next.returns_next, ``ISA.X86.Scan.run_of_next, ``ISA.X86.Scan.returns_scan]
   let rvCalls := [``ISA.RV64.Next.concat_of_failed_read, ``ISA.RV64.Next.enter_box,
-    ``ISA.RV64.GetOp.body]
+    ``ISA.RV64.GetOp.body, ``ISA.RV64.SigOps.increment]
   let x86Calls := [``ISA.X86.Next.concat_of_failed_read, ``ISA.X86.Next.enter_box,
-    ``ISA.X86.GetOp.body]
+    ``ISA.X86.GetOp.body, ``ISA.X86.SigOps.increment]
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls do
     let used := deps n
     for (proof, rule) in original do

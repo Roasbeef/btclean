@@ -33,7 +33,12 @@ elab "rv_block " mapping:ident joins:num* : tactic => withMainContext do
     applyBlock mapping cuts ``Finishes ctor ``finishes_block decodeBlock
   evalTactic (← `(tactic| decide))
   evalTactic (← `(tactic|
-    simp (config := { decide := true }) only [Block.pre, execute, reg, put_apply, put_zero,
+    simp (config := { decide := true }) only [Block.pre, execute, reg, put_apply,
       ↓reduceIte, State.pc, State.regs, State.mem, addZero, zeroAdd, BitVec.add_assoc]))
+  -- The return proofs inspect the whole register file. Intermediate blocks
+  -- need only put_apply. Rewriting a nested function at every jump can
+  -- exhaust kernel memory even when the next block reads only one register.
+  unless goal.isAppOf ``Arrives do
+    evalTactic (← `(tactic| simp (config := { failIfUnchanged := false }) only [put_zero]))
 
 end BtcLean.Impl.ISA.RV64

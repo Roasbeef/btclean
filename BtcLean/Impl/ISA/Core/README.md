@@ -46,6 +46,16 @@ Checked claims:
   saved registers and returns the result of the reader body. RV64
   restores the link and stack pointer. On x86-64 the return pops the
   caller's original stack word.
+* [Count](Count.lean) proves in `classify` that the unsigned range
+  comparisons recognize both pairs of signature opcodes and the 16
+  small positive integers. `addS`, `addZ` and `precise` prove the
+  register arithmetic. `exactCount` proves both representations give
+  the natural count when 20 times the byte length is less than 2³¹.
+* [RV64](../RV64/SigOpIncrement.lean) and
+  [x86-64](../X86/SigOpIncrement.lean) prove `SigOps.increment`.
+  Given a successful reader call and its four-byte opcode, each
+  counter adds `opcodeSigOps` modulo 2³². The result covers both
+  accuracy flags and every previous opcode.
 
 Why it matters: GetSigOpCount calls GetScriptOp with a null data
 output and must skip pushed bytes that look like signature opcodes.

@@ -243,7 +243,7 @@ With warm dependencies, `/usr/bin/time -p lake env lean` took 4.14 s on
 Counting every line, including comments and whitespace, gives 303/50 = 6.06
 lines per instruction before and 240/50 = 4.80 after. The new file covers
 both layouts. It uses 17 block invocations. Fetch, Block and Tactic add
-312 reusable RV64 lines including compressed return support.
+317 reusable RV64 lines including compressed return support.
 BlockTactic adds 64 lines shared with x86-64.
 FinalityDecode adds 44 lines of image checks. Access and Call add 237 lines
 of separate permission rules. The generated images, Sail comparison and
@@ -300,6 +300,19 @@ an external helper on this path.
 Replay with `lake build BtcLean.Impl.ISA.RV64.GetOp BtcLean.Impl.ISA.X86.GetOp`
 and `lake env lean Verification/ISA/PathAudit.lean`. The audit checks that
 each return uses its corresponding reader body and checked block rules.
+
+On both machines `SigOps.increment` starts just after the successful
+reader result test and ends where the loop reloads the script length.
+It checks the single signature and multisignature branches, including
+the dependence on the previous opcode. The count occupies 32 bits.
+RV64 sign-extends the result and x86-64 zero-extends it.
+
+Run `lake env lean Verification/ISA/CoreCheck.lean` for a separate
+finite comparison. It executes both linked readers and the complete
+counter in both modes on 287 scripts per machine, including each
+possible leading byte alone, malformed pushes and 28- and 29-byte
+scripts. Each execution checks the saved registers and return as
+well as the result. The proof of the full loop is still open.
 
 ### Fork tokenizer
 
