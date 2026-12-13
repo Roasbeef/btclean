@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.RV64.Guard
 import BtcLean.Impl.ISA.EvalImages
 import BtcLean.Impl.ISA.Initial
 import BtcLean.Impl.ISA.Region
-import BtcLean.Impl.ISA.Spend.Entry
+import BtcLean.Impl.ISA.RV64.StackSpill
 
 /-!
   # The RV64 EvalScript activation record
@@ -29,26 +29,6 @@ variable {p : Permissions} {r : Nat → Word} {m : Memory} {base sp : Word}
 
 /-- The entry region ends just after the last initialization check. -/
 def part := region coreRV64EvalScript 0 236
-
-private theorem resume {addr : Word} {heap : Memory} {post : State → Prop}
-    (mapped : Text.Mapped base part m) (safe : DisjointRead sp 1744 base part.size)
-    (frame : Framed m heap sp 1744)
-    (run : Text.Mapped base part heap →
-      Framed m heap sp 1744 → CheckedArrives p ⟨addr, r, heap⟩ post) :
-    CheckedArrives p ⟨addr, r, heap⟩ post :=
-  run (frame.mapped safe mapped) frame
-
-local macro "save " image:ident safe:ident stack:ident write:ident aligned:ident : tactic =>
-  `(tactic|
-    (simp (config := { failIfUnchanged := false }) only
-       [$stack:term, store64, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
-     refine ⟨Spend.rvSlot $write $aligned (by decide) (by decide) (by decide), ?_⟩
-     apply resume $image $safe
-     · apply Framed.write
-       · decide
-       · assumption
-     intro current kept
-     rv_block current))
 
 variable {guard canary : Word}
 
@@ -101,16 +81,16 @@ theorem start (mapped : Text.Mapped base part m)
   have initial : Framed m m sp 1744 := fun _ _ _ => rfl
   rw [← BitVec.add_zero base]
   rv_block mapped
-  save mapped safe stack write aligned
+  rv_spill mapped safe stack write aligned
   rename_i first f
   refine ⟨cell, ?_⟩
   simp only [BitVec.reduceNeg, BitVec.reduceAdd]
   rw [f _ _ cellSafe, ptr]
-  iterate 2 save mapped safe stack write aligned
+  iterate 2 rv_spill mapped safe stack write aligned
   rename_i tmp g
   refine ⟨valid, ?_⟩
   rw [g _ _ guardSafe, value]
-  iterate 15 save mapped safe stack write aligned
+  iterate 15 rv_spill mapped safe stack write aligned
   rename_i last done
   refine ⟨_, .refl, rfl, rfl, rfl, ⟨BitVec.add_zero _, rfl, rfl, rfl, rfl, rfl⟩, done, ?_⟩
   dsimp only

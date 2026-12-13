@@ -139,6 +139,14 @@ replay executes the stub four times, checking the destinations in
 order, the zero byte and the 32-byte length. Only the resolved library
 call receives a synthetic result. Lazy binding remains outside the check.
 
+The [RV64 VerifyScript entry](../../BtcLean/Impl/ISA/RV64/VerifyStart.lean)
+includes the call to the witness guard and both witness pointer cases.
+With the policy flag SIGPUSHONLY off, the verifier writes the initial
+error code if requested and clears both work vectors. At the first
+call the destination is 217 bytes above the new stack pointer. The
+proof checks all accesses through the jump to the stub and preserves
+reads outside the reserved frames and optional error field.
+
 The RV64 [guard proof](../../BtcLean/Impl/ISA/RV64/Guard.lean) checks
 the initialized path through the actual acquire helper. Sail also
 checks the five instruction decodes on its two blocks. The full

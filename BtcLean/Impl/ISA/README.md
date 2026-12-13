@@ -220,6 +220,11 @@ Checked claims:
 * [Memset.arrives](RV64/Memset.lean) proves that the RV64 linker
   stub loads the resolved address from the pinned jump slot, preserves
   the arguments and transfers control to the library function.
+* [Verify.enter](RV64/VerifyStart.lean) reaches that stub with a
+  32-byte zero fill request. The witness guard has already been
+  initialized and SIGPUSHONLY is off. The six pointer fields of the
+  two work vectors are zero. The caller's registers and canary are
+  saved above them.
 * [verify_prefix](X86/SpendDecode.lean) checks 184 instructions through
   the first x86-64 VerifyScript return. Both evaluation calls target
   the pinned EvalScript. Jumps inside this prefix land at instruction

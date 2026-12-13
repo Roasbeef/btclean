@@ -78,14 +78,14 @@ theorem Entry.lt (e : Entry permit m sp tx idx i count len) :
 
 variable {allow : Word → Prop} {off : Word} {n size : Nat}
 
-/-- Aligned four- and eight-byte spills fit inside an aligned RV64 frame. -/
+/-- Single-byte stores and aligned four- and eight-byte spills fit inside an aligned RV64 frame. -/
 theorem rvSlot (frame : Span allow sp size) (aligned : sp.toNat % 8 = 0)
-    (fits : off.toNat + n ≤ size) (width : n = 4 ∨ n = 8) (slot : off.toNat % n = 0) :
+    (fits : off.toNat + n ≤ size) (width : n = 1 ∨ n = 4 ∨ n = 8) (slot : off.toNat % n = 0) :
     DataAccess allow (sp + off) n := by
   constructor
   · have limit := frame.1
     rw [BitVec.toNat_add, Nat.mod_eq_of_lt (show sp.toNat + off.toNat < 2 ^ 64 by omega)]
-    rcases width with rfl | rfl <;> omega
+    rcases width with rfl | rfl | rfl <;> omega
   · simpa using frame.field off.toNat n fits
 
 /-- A spill inside the x86-64 frame uses canonical permitted bytes. -/

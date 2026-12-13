@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Tactic
 import BtcLean.Impl.ISA.SpendImages
+import Std.Tactic.BVDecide
 
 /-!
   # Initialized C++ statics on the RV64 Core path
@@ -20,6 +21,15 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages
 
 set_option maxRecDepth 8192
+
+/-- Relocating an even call or link by an even offset preserves its low bit. -/
+theorem aligned_add {a off : Word} (aligned : a.toNat % 2 = 0)
+    (even : off &&& ~~~1 = off) : (a + off) &&& ~~~1 = a + off := by
+  have bit : a[0] = false := by
+    rw [BitVec.getElem_eq_testBit_toNat, Nat.testBit_zero]
+    simp [aligned]
+  clear aligned
+  bv_decide
 
 /-- A loaded C++ guard whose first byte is nonzero needs no initialization.
 The helper returns to its link with all data memory intact. -/

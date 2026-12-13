@@ -1,5 +1,4 @@
 import BtcLean.Impl.ISA.RV64.EvalEntry
-import Std.Tactic.BVDecide
 
 /-!
   # The four C++ statics in the linked RV64 interpreter
@@ -23,14 +22,6 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {r : Nat → Word} {m : Memory} {base sp : Word}
   {s : State} {link addr : Word}
-
-private theorem low {a off : Word} (aligned : a.toNat % 2 = 0)
-    (even : off &&& ~~~1 = off) : (a + off) &&& ~~~1 = a + off := by
-  have bit : a[0] = false := by
-    rw [BitVec.getElem_eq_testBit_toNat, Nat.testBit_zero]
-    simp [aligned]
-  clear aligned
-  bv_decide
 
 /-- One live, readable initialization guard disjoint from the interpreter's stack. -/
 def Initialized (p : Permissions) (m : Memory) (sp a : Word) : Prop :=
@@ -56,11 +47,11 @@ private theorem invoke {heap : Memory}
   obtain ⟨pc, saved, pointer, live, mem⟩ := args
   obtain ⟨valid, outside, set⟩ := init
   have mapped := frame.mapped apart guard
-  rw [low even (by decide)] at pc
+  rw [Guard.aligned_add even (by decide)] at pc
   have entry : (⟨base + 0x20f40a, s.regs, heap⟩ : State) = s := by rw [← pc, ← mem]
   have done := Guard.returns_initialized (r := s.regs) mapped ex
     (pointer.symm ▸ valid) (by rw [pointer, frame _ _ outside]; exact set)
-    (by rw [saved]; exact low even ra)
+    (by rw [saved]; exact Guard.aligned_add even ra)
   rw [entry] at done
   obtain ⟨before, t, path, _, ret, dest, zero, same, keep⟩ := done
   refine ⟨t, path.tail ret, dest.trans saved, zero, ?_, same⟩
