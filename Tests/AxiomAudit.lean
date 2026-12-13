@@ -709,6 +709,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.thirdFill
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.both
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.reject
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.retire
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.cleanup
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.finish
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.rejects_empty
@@ -723,6 +724,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.shortSize
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.shortP2SH
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.shortWitness
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.releaseLocation
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.singleHeader
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.destroyOne
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.dropPayload
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.dropHeader
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.stackKept
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Cleanup.after
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.releasePayload
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishOne
 #assert_axioms BtcLean.Impl.ISA.region_size
 #assert_axioms BtcLean.Impl.ISA.region_mapped
 #assert_axioms BtcLean.Impl.ISA.region_span

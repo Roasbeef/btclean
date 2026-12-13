@@ -29,6 +29,8 @@ import BtcLean.Impl.ISA.RV64.VerifyEmpty
 import BtcLean.Impl.ISA.RV64.VerifyTruth
 import BtcLean.Impl.ISA.RV64.VerifyPositive
 import BtcLean.Impl.ISA.RV64.VerifyShapes
+import BtcLean.Impl.ISA.RV64.VerifyDestroy
+import BtcLean.Impl.ISA.RV64.VerifyRelease
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
@@ -250,6 +252,7 @@ run_cmd do
   let constructors := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
   let checkedRet := [``ISA.RV64.Guard.returns_initialized, ``ISA.RV64.Eval.cleanup,
     ``ISA.RV64.Verify.shortP2SH, ``ISA.RV64.Verify.shortWitness,
+    ``ISA.RV64.Verify.retire,
     ``ISA.RV64.Eval.retire,
     ``ISA.RV64.GetOp.leaveWithAccess,
     ``ISA.RV64.Verify.cleanup, ``ISA.RV64.Number.cleanup, ``ISA.RV64.StackMove.cleanup]
@@ -262,6 +265,8 @@ run_cmd do
     ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Verify.both, ``ISA.RV64.Verify.reject,
     ``ISA.RV64.Verify.finish, ``ISA.RV64.Verify.rejects_empty, ``ISA.RV64.Verify.returns_empty,
     ``ISA.RV64.Verify.scanItem, ``ISA.RV64.Verify.topItem, ``ISA.RV64.Verify.singleItem,
+    ``ISA.RV64.Verify.destroyOne, ``ISA.RV64.Verify.dropPayload, ``ISA.RV64.Verify.dropHeader,
+    ``ISA.RV64.Verify.releasePayload, ``ISA.RV64.Verify.finishOne,
     ``ISA.RV64.Verify.positiveItem, ``ISA.RV64.Verify.testPositive, ``ISA.RV64.Verify.runPositive,
     ``ISA.RV64.Memset.arrives, ``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized,
     ``ISA.RV64.Eval.jumpNumber, ``ISA.RV64.Eval.callNumber, ``ISA.RV64.Eval.callMove,
@@ -370,6 +375,11 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.shortP2SH || n == ``ISA.RV64.Verify.shortWitness then
       for part in [``ISA.RV64.resumeReturnSpill, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.finishOne then
+      for part in [``ISA.RV64.Verify.destroyOne, ``ISA.RV64.Verify.dropPayload,
+          ``ISA.RV64.Verify.dropHeader, ``ISA.RV64.Verify.retire,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.runPositive then
       for part in [``ISA.RV64.Eval.Numeric.returns_positive, ``ISA.RV64.Verify.testPositive,

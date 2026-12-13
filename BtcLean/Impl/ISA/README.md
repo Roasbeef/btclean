@@ -356,6 +356,11 @@ Checked claims:
   check both linked template predicates for scripts of zero through
   three bytes. Both return false from the size alone on either storage
   layout and preserve all memory outside their private frames.
+* [Verify.finishOne](RV64/VerifyRelease.lean) checks the cleanup
+  of a single element with an empty stack copy. The verifier frees
+  any allocated payload before the vector itself, checks its guard
+  and returns the verdict in a0 under the sized delete contracts.
+  The caller regains its original s5.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

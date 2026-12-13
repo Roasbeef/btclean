@@ -426,9 +426,8 @@ branch to offset 646. The proof checks the actual header and byte reads.
 [Verify.runPositive](../../BtcLean/Impl/ISA/RV64/VerifyPositive.lean)
 starts at the second interpreter entry and reaches offset 646 for
 OP_1 through OP_16. The fresh header and payload supply all the
-required reads. The remaining verifier work includes establishing
-the entry representation, witness and P2SH branches, destruction
-of allocated items and final return. Replay with
+required reads. Connecting this result to the verifier entry,
+witness and P2SH branches and final cleanup remains open. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyPositive`.
 
 [Verify.shortP2SH and Verify.shortWitness](../../BtcLean/Impl/ISA/RV64/VerifyShapes.lean)
@@ -440,6 +439,23 @@ size without loading any payload byte. The P2SH helper spills into a
 before the size load, so the size field and guard pointer must avoid
 these spills. Both helpers check the guard and restore the caller.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyShapes`.
+
+### Returning with one stack element
+
+[Verify.finishOne](../../BtcLean/Impl/ISA/RV64/VerifyRelease.lean)
+starts at verifier offset 380 with the verdict in s5, an unallocated
+copy and a single element occupying the entire 24-byte vector. The
+[destructor](../../BtcLean/Impl/ISA/RV64/VerifyDestroy.lean) skips a
+null payload or calls sized delete on the buffer with its capacity.
+It then frees the vector. The two links are offsets 448 and 472.
+
+`Releases` requires a response only at a reached, mapped sized delete
+entry with the exact pointer, size, link and aligned stack. The caller
+must own the allocations. A response may change volatile registers and
+freed storage. It preserves the active frame, code, guard, other live
+bytes and, for the first call, the vector itself. The last checked
+instructions verify the canary, restore the caller and return the
+original verdict. Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyRelease`.
 
 ### Agreement on the empty pair
 
