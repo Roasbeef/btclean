@@ -49,8 +49,8 @@ inductive Block where
   deriving Lean.ToExpr
 
 private def boundary : Instruction → Bool
-  | .jcc .. | .jmp .. | .jmpReg .. | .call .. | .ret => true
-  | .push .. | .movups .. | .movaps .. | .storeByte .. | .storeImmByte .. => true
+  | .jcc .. | .jmp .. | .jmpReg .. | .jmpMem .. | .call .. | .ret => true
+  | .push .. | .movups .. | .movaps .. | .storeWord .. | .storeByte .. | .storeImmByte .. => true
   | .setcc _ d | .mov _ d _ | .add _ d _ | .sub _ d _ | .xor _ d _ | .band _ d _
   | .inc _ d | .dec _ d | .neg _ d | .shl d _ | .shr d _ | .sar d _ =>
     match d with

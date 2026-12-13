@@ -60,8 +60,11 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   let width := fun w : Bool => if w then 8 else 4
   match op with
   | .nop | .endbr64 | .clearXmm .. | .orByte .. | .bor .. | .lea ..
-  | .bt .. | .jcc .. | .jmp .. | .jmpReg .. | .imul .. | .testRegMask .. => True
+  | .testWord .. | .bt .. | .jcc .. | .jmp .. | .jmpReg .. | .imul .. | .testRegMask .. => True
   | .mov w d a => a.permitted p.readable fall (width w) ∧ d.permitted p.writable fall (width w)
+  | .jmpMem a => a.permitted p.readable fall 8
+  | .storeWord d _ => d.permitted p.writable fall 2
+  | .cmpWord a _ => a.permitted p.readable fall 2
   | .setcc _ d | .storeByte d _ | .storeImmByte d _ => d.permitted p.writable fall 1
   | .movdqu _ a => a.permitted p.readable fall 16
   | .movups d _ | .movaps d _ => d.permitted p.writable fall 16
@@ -166,7 +169,7 @@ private theorem execute_frame {op : Instruction} {n : Nat}
       simp only [execute, bit, Option.some.injEq] at done
     all_goals first | contradiction | subst t
     all_goals first | rfl | exact UserSpan.store allowed out _ _
-  case storeByte d _ | storeImmByte d _ =>
+  case storeWord d _ | storeByte d _ | storeImmByte d _ =>
     cases d <;> simp only [execute, Option.some.injEq] at done
     all_goals first | contradiction | subst t
     exact UserSpan.store allowed out _ _
@@ -182,7 +185,7 @@ private theorem execute_frame {op : Instruction} {n : Nat}
     simp only [execute, Option.some.injEq] at done
     subst t
     exact allowed.store out _ _
-  case movdqu _ a | movzx _ _ a | lea _ _ a | testMask a _ =>
+  case jmpMem a | cmpWord a _ | movdqu _ a | movzx _ _ a | lea _ _ a | testMask a _ =>
     cases a <;> simp only [execute, write, Option.some.injEq] at done <;>
       first | contradiction | subst t; rfl
   all_goals

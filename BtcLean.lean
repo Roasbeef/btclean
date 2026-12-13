@@ -221,6 +221,7 @@ import BtcLean.Impl.ISA.RV64.EvalPositive
 import BtcLean.Impl.ISA.RV64.EvalPositiveReturn
 import BtcLean.Impl.ISA.RV64.EvalEmpty
 import BtcLean.Impl.ISA.X86.SpendDecode
+import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEntry
 import BtcLean.Impl.ISA.X86.EvalGuards
 import BtcLean.Impl.ISA.X86.EvalVersion

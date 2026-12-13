@@ -4,8 +4,9 @@ import BtcLean.Impl.ISA.X86.Instruction
   # Condition codes read by the linked functions
 
   Record the operands of CMP or SUB and interpret only the observed predicates.
-  ADD and BT provide carry alone. SHR tracks the zero flag. Reading an
-  untracked flag stops execution.
+  ADD and BT provide carry alone. SHR and DEC track only the zero flag.
+  DEC preserves carry on the processor. We discard it conservatively
+  because the clearing loop needs only ZF. Untracked reads stop execution.
 -/
 
 namespace BtcLean.Impl.ISA.X86

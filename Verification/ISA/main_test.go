@@ -179,7 +179,16 @@ func TestLocalCopies(t *testing.T) {
 }
 
 func TestEvalConstant(t *testing.T) {
-	sym := evalConstants[0]
+	for _, sym := range []elf.Symbol{evalConstants[0], amd64Dispatch, goDispatch} {
+		t.Run(sym.Name, func(t *testing.T) {
+			checkDispatchSection(t, sym)
+		})
+	}
+}
+
+func checkDispatchSection(t *testing.T, sym elf.Symbol) {
+	t.Helper()
+
 	sym.Section, sym.Info = 1, byte(elf.STT_OBJECT)
 	section := &elf.Section{SectionHeader: elf.SectionHeader{
 		Name: ".rodata", Type: elf.SHT_PROGBITS, Flags: elf.SHF_ALLOC,

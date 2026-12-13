@@ -118,6 +118,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteObservePositive
 import BtcLean.Impl.ISA.RV64.ExecutePositiveReturn
 import BtcLean.Impl.ISA.RV64.ExecutePositiveSpend
 import BtcLean.Impl.ISA.X86.EngineResult
+import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
 import BtcLean.Impl.ISA.X86.NumberEntry
@@ -531,6 +532,7 @@ run_cmd do
     ``ISA.RV64.Eval.bounds, ``ISA.RV64.Eval.vectors, ``ISA.RV64.Eval.testCursor,
     ``ISA.RV64.Eval.cursors, ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.returns_empty]
   let xInterpreter := [``ISA.X86.Eval.start, ``ISA.X86.Eval.initialized,
+    ``ISA.X86.Opcode.jump,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
     ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
@@ -1000,6 +1002,10 @@ run_cmd do
       throwError "{n} does not include the linked dispatch"
     if n == ``ISA.X86.Eval.callNumber && !used.contains ``ISA.X86.Eval.jumpNumber then
       throwError "{n} does not include the linked dispatch"
+    if n == ``ISA.X86.Opcode.jump then
+      for part in [``ISA.X86.Opcode.read_target, ``ISA.X86.Opcode.target_low,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.jumpNumber || n == ``ISA.X86.Eval.jumpNumber then
       unless used.contains ``ISA.dispatch_offset do
         throwError "{n} does not load the mapped table entry"

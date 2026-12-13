@@ -78,7 +78,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 125
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 126
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -91,6 +91,17 @@ the two stack-growth functions and the RV64 linker trampolines. For
 Core it includes both VerifyScript bodies and the separate x86-64
 cold section. Function arrays come from executable segments.
 The first checked constructor return is described below.
+
+The x86-64 btcd dispatcher reads 256 absolute pointers from the read-only
+range at `0xb155e0`. The binder names this range `OpcodeTargets` and
+rejects writable or executable mappings. [Opcode](../../BtcLean/Impl/ISA/X86/Opcode.lean)
+decodes all 853 instructions in the function and checks each pointer
+against the resulting instruction starts. The proof of `jump` starts at
+offset 47 with RBX pointing to the opcode byte. It checks both reads
+and follows the machine's indirect branch to the pinned target.
+OP_0 goes to offset 61 and OP_1 through OP_16 go to offset 463.
+This establishes which handler runs. The effects of the handlers
+need separate proofs. Replay with `lake build BtcLean.Impl.ISA.X86.Opcode`.
 
 The Go allocation type pointers refer to unnamed read-only data.
 The binder checks the first 24 bytes of each descriptor in both
@@ -713,8 +724,9 @@ Script agreement remain open. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ExecutePositiveSpend`.
 
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
-entry points on OP_0 through OP_16. It selects each of three inputs,
-with P2SH off and on, for 102 cases. The selected scriptSig is empty.
+entry points on OP_0 and OP_1 through OP_16 on RV64 and x86-64.
+It selects each of three inputs with P2SH off and on, for 102 cases
+per binary. The selected scriptSig is empty.
 The other two are one byte long. The opcode pointer is initialized
 and the write barrier is disabled. This is a finite replay. The
 general constructor and Execute proofs remain open.
@@ -727,6 +739,8 @@ Step ignores that error. Positive constants also allocate a nine-byte
 buffer and return success. OP_0 instead boxes the final error 10.
 The replay checks both error messages. At both returns it checks
 the stack pointer, the caller's saved word and the goroutine pointer.
+On x86-64 it also checks the near return, saved RBP and both halves
+of XMM15. Both targets share the type checks and postconditions.
 Run
 `lake env lean --run Verification/ISA/EngineCheck.lean "$cache"`.
 

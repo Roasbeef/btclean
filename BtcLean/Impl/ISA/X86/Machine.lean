@@ -81,6 +81,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   match op with
   | .nop | .endbr64 => some fall
   | .mov w d a => write fall w d (source fall w a)
+  | .storeWord (.mem f b i k v) r =>
+    some { fall with mem := storeLE 2 s.mem (addressOf s f b i k v) (s.regs r) }
+  | .storeWord .. => none
   | .storeByte (.mem f b i k v) r =>
     some { fall with mem := storeLE 1 s.mem (addressOf s f b i k v) (s.regs r) }
   | .storeImmByte (.mem f b i k v) val =>
@@ -117,10 +120,17 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .lea w d (.mem f b i k v) => write fall w (.reg d) (addressOf s f b i k v)
   | .lea w d (.rip disp) => write fall w (.reg d) (next + disp)
   | .lea .. => none
+  | .testWord left right =>
+    let bits := (s.regs left &&& s.regs right).truncate 16
+    some { fall with flags := .logic false (bits.signExtend 64) }
   | .testByte a r =>
     let byte := byteSource fall a
     let bits := (byte &&& s.regs r).truncate 8
     some { fall with flags := .logic false (bits.signExtend 64) }
+  | .cmpWord (.mem f b i k v) imm =>
+    let val := readLE s.mem (addressOf s f b i k v) 2
+    some { fall with flags := .compare true (val <<< 48) (imm.zeroExtend 64 <<< 48) }
+  | .cmpWord .. => none
   | .cmpByte a imm =>
     let byte := byteSource fall a
     -- Align both bytes at bit 63 to preserve signed, unsigned and wrapped comparisons.
@@ -173,7 +183,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .neg w d =>
     let x := source fall w d
     write { fall with flags := .compare w 0 x } w d (-x)
-  | .dec w d => write discarded w d (source fall w d - 1)
+  | .dec w d =>
+    let result := resize w (source fall w d - 1)
+    write { fall with flags := .shift result } w d result
   | .shl d k => write discarded true d (source fall true d <<< k)
   | .sar d k => write discarded true d ((source fall true d).sshiftRight k)
   | .shr d k =>
@@ -186,6 +198,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
     return { s with pc := if take then next + BitVec.ofInt 64 disp else next }
   | .imul d a =>
     some { discarded with regs := put s.regs d (s.regs d * s.regs a) }
+  | .jmpMem (.mem f b i k v) =>
+    some { s with pc := readLE s.mem (addressOf s f b i k v) 8 }
+  | .jmpMem .. => none
   | .jmpReg target => some { s with pc := s.regs target }
   | .jmp disp => some { s with pc := next + BitVec.ofInt 64 disp }
   | .call disp =>
@@ -194,6 +209,22 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
       regs := put s.regs 4 (sp - 8)
       mem := storeLE 8 s.mem (sp - 8) next }
   | .ret => some { s with pc := readLE s.mem sp 8, regs := put s.regs 4 (sp + 8) }
+
+-- DECL ignores the high half and permits a zero test. No new carry is inferred.
+example : let s : State := ⟨0, fun _ => 0x100000001, .bit true, fun _ => 0, 0⟩
+    let t := execute (.dec false (.reg 2)) 2 s
+    t.map (·.regs 2) = some 0 ∧ (t.bind fun u => u.flags.test 5) = some false ∧
+      (t.bind fun u => u.flags.test 2) = none := by decide +kernel
+
+-- TESTW reads bit 15 as the sign. MOVW changes precisely the two requested bytes.
+example : let s : State := ⟨0, fun _ => 0x18001, .unknown, fun _ => 0xff, 0⟩
+    let addr := Operand.mem false none none 0 1
+    let t := execute (.storeWord addr 0) 3 s
+    ((execute (.testWord 0 0) 3 s).bind fun u => u.flags.test 8) = some true ∧
+      t.map (fun u => readLE u.mem 0 4) = some 0xff8001ff ∧
+      ((t.bind (execute (.cmpWord addr 1) 4)).bind fun u => u.flags.test 12) = some true ∧
+      ((t.bind (execute (.cmpWord addr 1) 4)).bind fun u => u.flags.test 2) = some false := by
+  decide +kernel
 
 -- A 32-bit ADD can carry even when its 64-bit counterpart would fit.
 example : let s : State := ⟨0, fun _ => 0xffffffff, .unknown, fun _ => 0, 0⟩

@@ -101,6 +101,10 @@ var evalConstants = []elf.Symbol{
 // The first dispatch table still contains 108 signed relative offsets.
 var amd64Dispatch = elf.Symbol{Name: "EvalDispatch", Value: 0xc87d58, Size: 108 * 4}
 
+// The Go x86-64 dispatcher indexes this read-only table by an unsigned
+// opcode byte. Every entry holds an absolute eight-byte code address.
+var goDispatch = elf.Symbol{Name: "OpcodeTargets", Value: 0xb155e0, Size: 256 * 8}
+
 // The Go allocator takes a type pointer. The first 24 bytes of each
 // descriptor include the size, pointer prefix, alignment and kind.
 // These local labels identify addresses without individual ELF symbols.
@@ -246,7 +250,7 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 		}
 		kind, flags = elf.STT_OBJECT, elf.PF_R
 	}
-	constant := evalConstant(s.Name) || allocationType(s.Name)
+	constant := evalConstant(s.Name) || allocationType(s.Name) || s.Name == goDispatch.Name
 	if constant {
 		kind, flags = elf.STT_OBJECT, elf.PF_R
 	}
@@ -432,7 +436,7 @@ func (t target) symbolImage(dst, spend, interpreter *bytes.Buffer, s elf.Symbol,
 		suffix = "SizedDelete"
 	default:
 		switch {
-		case allocationType(symbol):
+		case allocationType(symbol) || symbol == goDispatch.Name:
 			dst, suffix = spend, symbol
 		case evalConstant(symbol):
 			dst, suffix = interpreter, symbol
@@ -563,6 +567,9 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			}
 			constants = append(constants, elf.Symbol{Name: typ.name, Value: addr, Size: 24})
 		}
+		if t.machine == elf.EM_X86_64 {
+			constants = append(constants, goDispatch)
+		}
 	}
 	var rodata elf.SectionIndex
 	for i, section := range f.Sections {
@@ -645,8 +652,8 @@ namespace BtcLean.Impl.ISA.TokenizerImages
 	spend.WriteString(`/-!
   # Linked Script spend entry points
 
-  Verification/ISA extracts linked functions and Go allocation type
-  descriptors. The two Bitcoin Core entry addresses require the loader bias.
+  Verification/ISA extracts linked functions, Go allocation type descriptors
+  and the x86-64 Go dispatch table. Core entry addresses require the loader bias.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages

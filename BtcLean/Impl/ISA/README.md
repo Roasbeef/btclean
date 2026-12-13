@@ -90,6 +90,13 @@ Its [JS branch](https://www.felixcloutier.com/x86/jcc) tests the sign of
 the width-limited result even if subtraction overflows. The counter
 uses [ADD](https://www.felixcloutier.com/x86/add) with a memory source.
 
+The Go constructor's clearing loop uses the zero flag after a 32-bit
+decrement. The parser tests and stores 16-bit values and uses MOVUPS
+loads, which share the unaligned 128-bit load operation with MOVDQU.
+The indexed jump in the dispatcher requires eight readable bytes.
+The branch checks for functions with only direct jumps reject both
+memory and register targets.
+
 Checked claims:
 
 * [Decode](X86/Decode.lean) proves `decodeAt_first`. The width computed from
@@ -101,6 +108,12 @@ Checked claims:
   check advances according to the decoder used for memory fetch.
   `btcd_boundaries` and `core_boundaries` check every jump in both finality
   symbols. Core has one call to the linked address `0x59c40`.
+* [Opcode](X86/Opcode.lean) proves `checked_boundaries` for the 853
+  instructions of the btcd dispatcher and its 256 absolute targets.
+  `read_target` connects each mapped pointer to the pinned bytes.
+  `target_low` proves every destination is a low canonical address.
+  `jump` follows the checked load and branch for any opcode byte, and
+  `constant_targets` identifies both handlers for the constant scripts.
 * [TokenizerDecode](X86/TokenizerDecode.lean) proves `scan_boundaries` and
   `next_boundaries`. Every jump in the 47-instruction scanner and
   304-instruction tokenizer lands on an instruction start. One of the

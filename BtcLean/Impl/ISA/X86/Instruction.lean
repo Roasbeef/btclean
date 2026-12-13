@@ -5,7 +5,8 @@ import BtcLean.Impl.ISA.X86.Operand
 
   A true width bit selects a quadword, false a doubleword. Arithmetic
   arguments are in destination-first order. The branch displacement is
-  relative to the address following the complete instruction.
+  relative to the address following the complete instruction. MOVUPS loads
+  and MOVDQU loads share the same unaligned 128-bit transfer.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -15,6 +16,7 @@ inductive Instruction where
   | nop
   | endbr64
   | mov (wide : Bool) (dst src : Operand)
+  | storeWord (dst : Operand) (src : Nat)
   | storeByte (dst : Operand) (src : Nat)
   | storeImmByte (dst : Operand) (value : BitVec 8)
   | movzx (bytes dst : Nat) (src : Operand)
@@ -26,7 +28,9 @@ inductive Instruction where
   | pop (dst : Nat)
   | movsxd (dst : Nat) (src : Operand)
   | lea (wide : Bool) (dst : Nat) (src : Operand)
+  | testWord (left right : Nat)
   | testByte (a : Operand) (reg : Nat)
+  | cmpWord (a : Operand) (imm : BitVec 16)
   | cmpByte (src : Operand) (imm : BitVec 8)
   | testRegMask (src : Nat) (high : Bool) (mask : BitVec 8)
   | testMask (a : Operand) (mask : BitVec 8)
@@ -48,6 +52,7 @@ inductive Instruction where
   | inc (wide : Bool) (dst : Operand)
   | dec (wide : Bool) (dst : Operand)
   | imul (dst src : Nat)
+  | jmpMem (target : Operand)
   | jmpReg (target : Nat)
   | jcc (condition : Nat) (disp : Int)
   | jmp (disp : Int)
