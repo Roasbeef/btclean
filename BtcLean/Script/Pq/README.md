@@ -139,8 +139,10 @@ Chosen here, with no source:
 - **Validation weight.** BIP342's budget is kept: the witness's serialized
   size plus 50, and 50 units per non-empty signature.
 - **Element size.** The 520-byte limit on the initial stack elements is
-  dropped, because a SHRINCS signature is larger. The limit on pushes
-  inside a script is kept. The 1,000-element stack limit is kept.
+  dropped, because a SHRINCS signature is larger. The proposal's author
+  confirmed on 2026-12-12 that the proposal must lift this limit. The
+  limit on pushes inside a script is kept, which is this model's choice.
+  The 1,000-element stack limit is kept.
 - **Proof depth.** At most 128 sibling hashes, BIP341's bound.
 - **Unknown leaf versions** succeed without running, as under BIP341.
 - **`OP_SUCCESSx`** keeps its BIP342 meaning in a leaf.
@@ -150,8 +152,10 @@ Chosen here, with no source:
   since `SpendError` has no name of its own for it.
 - **A PQC leaf need not check a SHRINCS key.** A PQC leaf whose only
   checks are P-521 checks is valid, and stays spendable when ECC leaves
-  are disabled. The rule follows BL5 and BL7 as written. A specification
-  that requires a SHRINCS check in every PQC leaf changes `executeLeaf`.
+  are disabled. The rule follows BL5 and BL7 as written, and the
+  proposal's author confirmed the reading on 2026-12-12: the output has
+  two leaf versions, each with nearly all of Bitcoin Script, and the
+  versions differ only in which signature checks are defined.
 - **Leaf kind and P-521 messages.** The same P-521 key signs different
   messages in an ECC leaf and a PQC leaf, because the leaf version is in
   the leaf hash. Nothing else distinguishes the two checks.
