@@ -41,7 +41,9 @@ def WithRoom (base vec buf p fs : Word) (w : Area) (m : Memory)
     Output.Holds s.mem vec buf (buf + word cap) (Output.payload bytes) ∧
     ReadResult bytes p (readLE s.mem w.iter 8) (readLE s.mem w.dst 4) (s.regs 0)
 
-private theorem writeResult (r : Nat → Word) (f : Flags)
+/-- The reader advances past the entire checked payload and publishes
+the decoded opcode before the guard check. -/
+theorem writeResult (r : Nat → Word) (f : Flags)
     (layout : w.Layout base coreAMD64GetOp heap p stop (op :: tail))
     (held : HeldAt vec w r) (fields : w.Fields heap heap (p + word (1 + k)) 0xff)
     (opcode : r 14 = word op.toNat) (length : r 15 = word n) (src : r 13 = p + word (1 + k))

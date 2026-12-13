@@ -416,6 +416,24 @@ Replay with
 `lake build BtcLean.Impl.ISA.RV64.GetOpGrowth BtcLean.Impl.ISA.X86.GetOpGrowth`
 and `lake env lean Verification/ISA/PathAudit.lean`.
 
+Both [RV64](../../BtcLean/Impl/ISA/RV64/GetOpResult.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/GetOpResult.lean) prove
+`GetOp.returns_vector` from the relocated entry to the retired return.
+The proof splits on the parsed payload length. Every failed read leaves
+the old allocation in place with an empty vector. A successful read
+grows the vector exactly when its data exceed the old capacity. Only
+that branch needs the runtime response assumptions. `GetOp.expand`
+connects the allocation and copy to the linked cursor and opcode stores.
+Both branches check the guard and restore the caller.
+
+The caller marks the input, the vector header, the two references,
+the local frame, the guard and the required code as live. It separates
+the call slots from the saved words and the outputs. `Output.Retained`
+preserves all live reads outside the frame, call slots, both reference
+writes, the header and the old buffer. A fresh buffer is disjoint from
+all live bytes. Replay with
+`lake build BtcLean.Impl.ISA.RV64.GetOpResult BtcLean.Impl.ISA.X86.GetOpResult`.
+
 On both machines `SigOps.increment` starts just after the successful
 reader result test and ends where the loop reloads the script length.
 It checks the single signature and multisignature branches, including
@@ -458,6 +476,15 @@ include each possible leading byte alone, malformed pushes and 28- and
 29-byte scripts. The checks cover the saved registers and return as
 well as the result. The vector cases check the header, contents and
 unchanged bytes around the copied prefix.
+
+Another 60 calls per machine force growth for all four push encodings,
+lengths one through five and every smaller starting capacity. Zero
+capacity uses a null pointer. The test stops at the helper PCs, checks
+the arguments and return addresses, overwrites caller-saved registers
+and supplies sentinel bytes in the new allocation. The delete response
+overwrites the old buffer. The reader must still return the expected
+bytes, header, opcode and cursor. These runs simulate the helper
+responses and exercise the actual linked reader instructions.
 
 ### Fork tokenizer
 
@@ -664,8 +691,8 @@ contracts. These are incremental replay measurements.
 
 The proof still uses the local successful-access model. The next obligations
 are discharging access permissions and Sail effects on the actual paths,
-enabled write barriers on the fork, stack growth, output vector growth
-in Core's `GetScriptOp` and the interpreter paths that consume it.
+enabled write barriers and stack growth on the fork, and the interpreter
+paths that consume the result of Core's `GetScriptOp`.
 For the final spend theorem each client must handle success and failure,
 including construction errors, with audited runtime and crypto contracts.
 No contract may supply a Script verdict. A cross-client agreement theorem

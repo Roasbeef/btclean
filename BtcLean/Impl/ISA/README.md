@@ -148,10 +148,11 @@ the return to the original caller in the successful-access model.
 Both `SigOps.returns_getSigOpCount` theorems use that reader to prove
 the exact signature opcode count under the documented size bound.
 
-When the caller also requests the pushed bytes, `GetOp.returns_withRoom`
+When the caller also requests the pushed bytes, `GetOp.returns_vector`
 proves the iterator, opcode, result and vector contents from entry
-through return. It assumes the existing buffer can hold the data
-returned by the parser.
+through return. If the old capacity is too small, this uses explicit
+contracts for operator new and sized delete. When the bytes fit,
+`GetOp.returns_withRoom` proves the result without either contract.
 
 ## Next on both fork builds
 

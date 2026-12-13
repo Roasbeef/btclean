@@ -65,11 +65,62 @@ def withVector (m : Memory) (room : Option (Nat × Nat)) : Memory :=
     let filled := store64 header 0x2018 (buf + word used)
     store64 filled 0x2020 (buf + word cap)
 
+-- Run to the actual call target, then supply a deterministic helper
+-- response. The new buffer begins with sentinel bytes. Neither response
+-- knows the expected token, cursor, Boolean or copied byte values.
+def reach {α : Type} (next : α → Option α) (pc : α → Word) (target : Word)
+    (s : α) : Nat → Option α
+  | 0 => none
+  | fuel + 1 => do
+    if pc s = target then return s
+    reach next pc target (← next s) fuel
+
+def fresh : Word := 0x7400
+
+def allocated (m : Memory) (n : Nat) : Memory := fun p =>
+  if (p - (fresh - 1)).toNat ≤ n + 1 then 0xdd else m p
+
+def released (m : Memory) (cap : Nat) : Memory := fun p =>
+  if (p - buffer cap).toNat < cap then 0xee else m p
+
+def clobber (saved : List Nat) (r : Nat → Word) (i : Nat) : Word :=
+  if saved.contains i then r i else word (0xbad000 + i)
+
+def rvGrowth (s : State) (cap n fuel : Nat) : Option State := do
+  let a ← reach step State.pc coreRV64OperatorNewBase s fuel
+  guard (a.regs 10 = word n && a.regs 1 = coreRV64GetOpBase + 318 &&
+    a.regs 2 = s.regs 2 - 112)
+  let keep := [2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
+  let t : State := ⟨a.regs 1, (fun i => if i = 10 then fresh else clobber keep a.regs i),
+    allocated a.mem n⟩
+  if cap = 0 then return ← rv t fuel
+  let d ← reach step State.pc coreRV64SizedDeleteBase t fuel
+  guard (d.regs 10 = buffer cap && d.regs 11 = word cap &&
+    d.regs 1 = coreRV64GetOpBase + 370 && d.regs 2 = a.regs 2)
+  rv ⟨d.regs 1, clobber keep d.regs, released d.mem cap⟩ fuel
+
+def amdGrowth (s : X86.State) (cap n fuel : Nat) : Option X86.State := do
+  let a ← reach X86.step X86.State.pc coreAMD64OperatorNewBase s fuel
+  let link := readLE a.mem (a.regs 4) 8
+  guard (a.regs 7 = word n && link = coreAMD64GetOpBase + 409 &&
+    a.regs 4 = s.regs 4 - 96)
+  let keep := [3, 5, 12, 13, 14, 15]
+  let pop := fun (r : Nat → Word) i => if i = 4 then r 4 + 8 else clobber keep r i
+  let t : X86.State := ⟨link, (fun i => if i = 0 then fresh else pop a.regs i),
+    .unknown, allocated a.mem n, a.fsBase⟩
+  if cap = 0 then return ← amd t fuel
+  let d ← reach X86.step X86.State.pc coreAMD64SizedDeleteBase t fuel
+  let back := readLE d.mem (d.regs 4) 8
+  guard (d.regs 7 = buffer cap && d.regs 6 = word cap &&
+    back = coreAMD64GetOpBase + 479 && d.regs 4 = a.regs 4)
+  amd ⟨back, pop d.regs, .unknown, released d.mem cap, d.fsBase⟩ fuel
+
 def matchesVector (m : Memory) (room : Option (Nat × Nat)) (data : List UInt8) : Bool :=
   match room with
   | none => true
   | some (cap, _) =>
-    let buf := buffer cap
+    let buf := if cap < data.length then fresh else buffer cap
+    let cap := max cap data.length
     readLE m 0x2010 8 == buf && readLE m 0x2018 8 == buf + word data.length &&
       readLE m 0x2020 8 == buf + word cap && m (buf - 1) == 0xdd &&
       (List.range (cap + 1)).all fun i =>
@@ -103,8 +154,12 @@ def check (script : List UInt8) (mode : Option Bool)
   let rp := if mode.isSome then coreRV64SigOpsBase else coreRV64GetOpBase
   let xp := if mode.isSome then coreAMD64SigOpsBase else coreAMD64GetOpBase
   let fuel := 200 + 160 * script.length
-  let some rt := rv ⟨rp, r, withVector rm room⟩ fuel | return false
-  let some xt := amd ⟨xp, x, .unknown, withVector xm room, 0x6000⟩ fuel | return false
+  let n := (Core.Output.payload script).length
+  let cap := (room.getD (n, 0)).1
+  let rs : State := ⟨rp, r, withVector rm room⟩
+  let xs : X86.State := ⟨xp, x, .unknown, withVector xm room, 0x6000⟩
+  let some rt := (if cap < n then rvGrowth rs cap n fuel else rv rs fuel) | return false
+  let some xt := (if cap < n then amdGrowth xs cap n fuel else amd xs fuel) | return false
   unless [1, 2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all
       (fun i => rt.regs i == r i) do return false
   unless [3, 5, 12, 13, 14, 15].all (fun i => xt.regs i == x i) &&
@@ -141,6 +196,22 @@ def run : IO Unit := do
         throw (IO.userError s!"Vector mismatch on {script} with (capacity, used) = {room}")
   IO.println s!"Both machines matched three reader modes and two counters on {scripts.length} scripts."
 
+def growthCases : List (List UInt8 × List UInt8) :=
+  [1, 2, 3, 4, 5].flatMap fun n =>
+    let data := (List.range n).map (fun i => (0xab + i).toUInt8)
+    [[n.toUInt8], [76, n.toUInt8], [77, n.toUInt8, 0], [78, n.toUInt8, 0, 0, 0]].map
+      fun head => (head ++ data ++ [0xff], data)
+
+def growth : IO Unit := do
+  for (script, data) in growthCases do
+    unless Core.Output.payload script == data do
+      throw (IO.userError s!"Bad growth payload for {script}, expected {data}")
+    for cap in List.range data.length do
+      unless check script none (some (cap, cap)) do
+        throw (IO.userError s!"Growth mismatch on {script} with capacity {cap}")
+  IO.println "Both machines matched growing pushes, including null and non-null old buffers."
+
 #eval run
+#eval growth
 
 end CoreCheck

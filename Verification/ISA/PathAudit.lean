@@ -14,6 +14,8 @@ import BtcLean.Impl.ISA.RV64.GetOpInstall
 import BtcLean.Impl.ISA.RV64.GetOpGrow
 import BtcLean.Impl.ISA.RV64.GetOpRelease
 import BtcLean.Impl.ISA.RV64.GetOpGrowth
+import BtcLean.Impl.ISA.RV64.GetOpExpand
+import BtcLean.Impl.ISA.RV64.GetOpResult
 import BtcLean.Impl.ISA.X86.Finality
 import BtcLean.Impl.ISA.X86.CoreFinality
 import BtcLean.Impl.ISA.X86.GetOp
@@ -30,6 +32,8 @@ import BtcLean.Impl.ISA.X86.GetOpInstall
 import BtcLean.Impl.ISA.X86.GetOpGrow
 import BtcLean.Impl.ISA.X86.GetOpRelease
 import BtcLean.Impl.ISA.X86.GetOpGrowth
+import BtcLean.Impl.ISA.X86.GetOpExpand
+import BtcLean.Impl.ISA.X86.GetOpResult
 import BtcLean.Impl.ISA.RV64.Tokenizer
 import BtcLean.Impl.ISA.RV64.OneByte
 import BtcLean.Impl.ISA.X86.OneByte
@@ -77,11 +81,11 @@ run_cmd do
     ``ISA.RV64.Next.returns_error, ``ISA.RV64.Next.returns_of_failed_read,
     ``ISA.RV64.Next.returns_next, ``ISA.RV64.Scan.run_of_next, ``ISA.RV64.Scan.returns_scan]
   let compact := [``ISA.RV64.CoreFinality.returns_isFinalTx, ``ISA.RV64.GetOp.returns_getScriptOp,
-    ``ISA.RV64.GetOp.returns_withRoom,
+    ``ISA.RV64.GetOp.returns_withRoom, ``ISA.RV64.GetOp.returns_vector,
     ``ISA.RV64.SigOps.returns_word, ``ISA.RV64.SigOps.returns_getSigOpCount]
   let x86 := [``ISA.X86.returns_isLockTimeSatisfied, ``ISA.X86.CoreFinality.returns_isFinalTx,
     ``ISA.X86.GetOp.returns_getScriptOp,
-    ``ISA.X86.GetOp.returns_withRoom,
+    ``ISA.X86.GetOp.returns_withRoom, ``ISA.X86.GetOp.returns_vector,
     ``ISA.X86.SigOps.returns_word, ``ISA.X86.SigOps.returns_getSigOpCount,
     ``ISA.X86.Scan.returns_of_next, ``ISA.X86.Next.returns_false_of_stopped,
     ``ISA.X86.Next.returns_one_of_barrier_disabled, ``ISA.X86.Next.returns_direct,
@@ -99,6 +103,7 @@ run_cmd do
     ``ISA.RV64.GetOp.skipRelease, ``ISA.RV64.GetOp.afterRelease, ``ISA.RV64.GetOp.install,
     ``ISA.RV64.GetOp.grow, ``ISA.RV64.GetOp.releaseOld,
     ``ISA.RV64.GetOp.growth,
+    ``ISA.RV64.GetOp.expand,
     ``ISA.RV64.GetOp.body, ``ISA.RV64.SigOps.increment, ``ISA.RV64.SigOps.first,
     ``ISA.RV64.SigOps.next, ``ISA.RV64.SigOps.call, ``ISA.RV64.SigOps.loop]
   let x86Calls := [``ISA.X86.Next.concat_of_failed_read, ``ISA.X86.Next.enter_box,
@@ -112,6 +117,7 @@ run_cmd do
     ``ISA.X86.GetOp.skipRelease, ``ISA.X86.GetOp.afterRelease, ``ISA.X86.GetOp.install,
     ``ISA.X86.GetOp.grow, ``ISA.X86.GetOp.releaseOld,
     ``ISA.X86.GetOp.growth,
+    ``ISA.X86.GetOp.expand,
     ``ISA.X86.GetOp.body, ``ISA.X86.SigOps.increment, ``ISA.X86.SigOps.first,
     ``ISA.X86.SigOps.next, ``ISA.X86.SigOps.call, ``ISA.X86.SigOps.loop]
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls do
@@ -153,11 +159,21 @@ run_cmd do
           ``ISA.X86.GetOp.Releases.call, ``ISA.X86.GetOp.afterRelease,
           ``ISA.X86.GetOp.install] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.GetOp.returns_vector then
+      for part in [``ISA.RV64.GetOp.returns_withRoom, ``ISA.RV64.GetOp.enter,
+          ``ISA.RV64.GetOp.parseVector, ``ISA.RV64.GetOp.capacity, ``ISA.RV64.GetOp.growth,
+          ``ISA.RV64.GetOp.writeResult, ``ISA.RV64.GetOp.leave] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.GetOp.returns_withRoom then
       for part in [``ISA.RV64.GetOp.enter, ``ISA.RV64.GetOp.bodyWithRoom, ``ISA.RV64.GetOp.leave] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.SigOps.returns_word || n == ``ISA.RV64.SigOps.returns_getSigOpCount then
       for part in [``ISA.RV64.SigOps.first, ``ISA.RV64.SigOps.loop] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.GetOp.returns_vector then
+      for part in [``ISA.X86.GetOp.returns_withRoom, ``ISA.X86.GetOp.enter,
+          ``ISA.X86.GetOp.parseVector, ``ISA.X86.GetOp.capacity, ``ISA.X86.GetOp.growth,
+          ``ISA.X86.GetOp.writeResult, ``ISA.X86.GetOp.leave] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.GetOp.returns_withRoom then
       for part in [``ISA.X86.GetOp.enter, ``ISA.X86.GetOp.bodyWithRoom, ``ISA.X86.GetOp.leave] do

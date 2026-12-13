@@ -126,6 +126,21 @@ Checked claims:
   caller provides room for the token data. They share `GetOp.enter` and
   `GetOp.leave` with the null-output proofs. The guard matches, the
   caller is restored, and the output vector uses the original allocation.
+* [VectorLive](VectorLive.lean) records the caller's live ranges.
+  `Live.slot` locates the saved registers above the scratch area.
+  `Space.image` preserves the linked helper images up to the first call.
+* [VectorFlow](VectorFlow.lean) proves that the original caller recovers
+  every protected read in `Kept.retained`. The actual copied bytes
+  equal the payload of the token in `grown_data`.
+* [RV64](../RV64/GetOpExpand.lean) and [x86-64](../X86/GetOpExpand.lean)
+  prove `GetOp.expand` from the parser result through the growth branch
+  and both reference writes up to the guard check.
+* [RV64](../RV64/GetOpResult.lean) and [x86-64](../X86/GetOpResult.lean)
+  prove `GetOp.returns_vector` from entry through the return instruction.
+  The caller recovers its saved registers, the exact cursor, opcode and
+  result, and a vector containing the parsed bytes. The reader keeps
+  the buffer if the data fit, including every failed read. Otherwise
+  it returns a fresh buffer under the two allocation contracts above.
 * [Count](Count.lean) proves in `classify` that the unsigned range
   comparisons recognize both pairs of signature opcodes and the 16
   small positive integers. `addS`, `addZ` and `precise` prove the
@@ -167,5 +182,7 @@ output and must skip pushed bytes that look like signature opcodes.
 The proofs cover this mode in the successful-access model. They
 assume a represented input range, separation of the writable regions
 from the code, script and live guard, and the stated ABI conditions.
-The growth case still needs to be composed with the reader entry
-and return. Access permission checks remain open.
+An interpreter can also request the pushed data. For that mode the
+caller must identify live ranges, supply the linked helper images
+and satisfy the allocator contracts on growth. Access permission
+checks remain open.
