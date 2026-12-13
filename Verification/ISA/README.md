@@ -837,6 +837,23 @@ The induction uses `Token.read_progress` each time the
 scanner continues. A successful read advances past the payload, so an
 OP_SUCCESS byte inside pushed data cannot end the scan.
 
+With the barrier enabled, `returns_scan_enabled` proves the same
+Boolean result, caller restoration and script preservation. The
+scanner starts with a cursor inside its processor's buffer or at the
+exclusive end. The goroutine's machine pointer, the machine's processor
+pointer and the buffer's end pointer are protected across calls. The
+cursor word can change. The proof derives the next cursor bounds from
+the last reservation after each successful read. A request can fill
+the buffer exactly and the next request can trigger a flush.
+
+`EnabledRuntime` requires the [error contracts](#go-error-contracts)
+and the [reservation conditions](#write-barrier-reservations) for every
+state satisfying `LiveReady` and the calling convention. These include
+states at suffixes the scanner skips. The barrier's own stack saves,
+the mutable cursor and the reserved slots are separate from the
+protected caller memory. Only the mapped flush helper can take an
+external step during a reservation.
+
 ### One-byte tokenizer
 
 The [release proof](../../BtcLean/Impl/ISA/RV64/Tokenizer.lean) uses 30
@@ -873,8 +890,7 @@ contracts. These are incremental replay measurements.
 
 The proof still uses the local successful-access model. The next obligations
 are discharging access permissions and Sail effects on the actual paths,
-the scanner with enabled barriers, stack growth on
-the fork, and the interpreter
+stack growth on the fork, and the interpreter
 paths that consume the result of Core's `GetScriptOp`.
 For the final spend theorem each client must handle success and failure,
 including construction errors, with audited runtime and crypto contracts.

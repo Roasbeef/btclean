@@ -81,11 +81,14 @@ architectures. Core walks a contiguous input vector. Each proof checks
 the guard comparison and return without an external call.
 They also check finality and both one-byte tokenizer returns in the original
 RV64 release. Both fork builds have proofs for stopped tokenizers,
-one-byte tokens and all complete data pushes with the write barrier disabled.
+one-byte tokens and all complete data pushes with either write barrier setting.
 Under the [two Go helper contracts](../../Verification/ISA/README.md#go-error-contracts)
-and the same barrier condition, malformed pushes return false with a
+malformed pushes return false with a
 non-nil error and preserve the cursor, opcode pointer and payload slice
 header. Backing bytes stay intact when protected outside the caller's writes.
+With the barrier enabled, the runtime provides private buffer space and a
+[flush contract](../../Verification/ISA/README.md#write-barrier-reservations)
+when a reservation exceeds the remaining space.
 On both fork builds the [linked OP_SUCCESS scanner](ISA/README.md#scripthasopsuccess-on-both-fork-builds)
 initializes its own tokenizer and agrees with the Lean scan under those
 conditions, given sufficient stack and the stated memory layout. Each

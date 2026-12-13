@@ -18,14 +18,15 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE store64 DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.TokenizerImages BtcLean.Impl.ISA.Tokenizer
 open BtcLean.Impl.ISA.RV64 (Span)
+open BtcLean.Impl.ISA.Barrier (CursorAfter)
 
 set_option maxRecDepth 8192
 
 variable {respond : State → Option State} {guard : Word → Prop}
 
-/-- A complete direct push installs the exact slice, preserving
-protected memory outside the updated fields. -/
-theorem enabledDirect (r : Nat → Word) (f : Flags) (m : Memory) (fs data : Word)
+section
+
+variable (r : Nat → Word) (f : Flags) (m : Memory) (fs data : Word)
     (pos size cap n : Nat) (ra sp bp : Word)
     (mapped : Mapped btcdAMD64NextBase btcdAMD64Next m)
     (text : DisjointRead (r 0) 88 btcdAMD64NextBase btcdAMD64Next.size)
@@ -49,12 +50,22 @@ theorem enabledDirect (r : Nat → Word) (f : Flags) (m : Memory) (fs data : Wor
     (low : r 46 = 0) (high : r 47 = 0)
     (record : Span guard (r 7 + 24) 8)
     (ready : Pair.Two respond guard false (storeLE 4 m (r 0 + 28) (word (pos + 1 + n)))
-      (r 4) (r 14) fs (r 0) (r 7) n (cap - (pos + 1))) :
+      (r 4) (r 14) fs (r 0) (r 7) n (cap - (pos + 1)))
+
+include r f m fs data pos size cap n ra sp bp mapped text slot ret saved caller stack flag
+  enabled table reload ptr lt fits bound limit full cursor base index len space obj image
+  barrier back link low high record ready
+
+/-- A complete direct push restores the caller with the slice installed
+and the cursor of a separately protected processor in bounds. -/
+theorem enabledDirect_cursor :
     Run (Barrier.FlushCall respond) ⟨btcdAMD64NextBase + 211, r, f, m, fs⟩
-      (fun t => t.pc = ra ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = bp ∧ t.regs 14 = r 14 ∧
-        t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧ t.regs 0 = 1 ∧
-        let expected := (pushMemory m (r 0) (r 7) data (pos + 1) n cap)
-        SameReceiver (r 0) expected t.mem ∧ Keeps guard expected t.mem) := by
+      (fun t =>
+      (t.pc = ra ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = bp ∧ t.regs 14 = r 14 ∧
+         t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧ t.regs 0 = 1 ∧
+         let expected := (pushMemory m (r 0) (r 7) data (pos + 1) n cap)
+         SameReceiver (r 0) expected t.mem ∧ Keeps guard expected t.mem) ∧
+      CursorAfter (fun a => Span guard a 8 ∧ DisjointRead (r 0) 88 a 8) m t.mem (r 14)) := by
   obtain ⟨⟨pc, v, f₁, mem, seg⟩, path, eq, updated, segEq, r4, r14, r0, r7, r1, r8,
     r9, r2, r3, r46, r47⟩ :=
     testDirect r f m fs pos n (by omega) mapped text flag enabled
@@ -70,7 +81,7 @@ theorem enabledDirect (r : Nat → Word) (f : Flags) (m : Memory) (fs data : Wor
   have old : readLE heap btcdAMD64Barrier 4 = readLE m btcdAMD64Barrier 4 :=
     (flag.storeField 28 4 (by decide)).read_store _ _
   apply WithCalls.prepend (Through.native path)
-  refine WithCalls.map (Pair.publish v f₁ heap false fs ra sp bp (r 7)
+  refine WithCalls.map (Pair.publish_cursor v f₁ heap false fs ra sp bp (r 7)
     (data + word (pos + 1)) n (cap - (pos + 1)) code image (r0.symm ▸ text)
     (r0.symm ▸ slot) (r0.symm ▸ ret) (r4.trans stack) raSlot addrSlot back link
     (r46.trans low) (r47.trans high)
@@ -110,14 +121,32 @@ theorem enabledDirect (r : Nat → Word) (f : Flags) (m : Memory) (fs data : Wor
     · rw [r0]
       exact header
     · exact dataPtr
-  · rintro t ⟨exit, endSP, endBP, thread, tls, l, h, ok, out⟩
+  · rintro t ⟨⟨exit, endSP, endBP, thread, tls, l, h, ok, out⟩, within⟩
     rw [r0] at out
-    exact ⟨exit, endSP, endBP, thread.trans r14, tls, l.trans r46, h.trans r47, ok,
-      fun off width fits => out.read (obj.field off width fits), out⟩
+    rw [r0, r14] at within
+    refine ⟨⟨exit, endSP, endBP, thread.trans r14, tls, l.trans r46, h.trans r47, ok,
+      fun off width fits => out.read (obj.field off width fits), out⟩, ?_⟩
+    apply (within obj).prepend
+    exact fun _ h => ⟨h, (h.2.storeField 28 4 (by decide)).read_store _ _⟩
 
-/-- A complete length-prefixed push installs the exact slice, preserving
+/-- A complete direct push installs the exact slice, preserving
 protected memory outside the updated fields. -/
-theorem enabledPrefix (r : Nat → Word) (f : Flags) (m : Memory) (fs ptr : Word)
+theorem enabledDirect :
+    Run (Barrier.FlushCall respond) ⟨btcdAMD64NextBase + 211, r, f, m, fs⟩
+      (fun t => t.pc = ra ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = bp ∧ t.regs 14 = r 14 ∧
+        t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧ t.regs 0 = 1 ∧
+        let expected := (pushMemory m (r 0) (r 7) data (pos + 1) n cap)
+        SameReceiver (r 0) expected t.mem ∧ Keeps guard expected t.mem) := by
+  apply WithCalls.map (enabledDirect_cursor r f m fs data pos size cap n ra sp bp mapped text
+    slot ret saved caller stack flag enabled table reload ptr lt fits bound limit full cursor
+    base index len space obj image barrier back link low high record ready)
+  exact fun _ result => result.1
+
+end
+
+section
+
+variable (r : Nat → Word) (f : Flags) (m : Memory) (fs ptr : Word)
     (pos k cap n : Nat) (ra sp bp : Word)
     (mapped : Mapped btcdAMD64NextBase btcdAMD64Next m)
     (text : DisjointRead (r 0) 88 btcdAMD64NextBase btcdAMD64Next.size)
@@ -139,12 +168,22 @@ theorem enabledPrefix (r : Nat → Word) (f : Flags) (m : Memory) (fs ptr : Word
     (low : r 46 = 0) (high : r 47 = 0)
     (wordSlot : Span guard (r 4 + 72) 8)
     (ready : Pair.Two respond guard true (storeLE 4 m (r 0 + 28) (word (pos + 1 + k + n)))
-      (r 4) (r 14) fs (r 0) ptr n (cap - (pos + 1 + k))) :
+      (r 4) (r 14) fs (r 0) ptr n (cap - (pos + 1 + k)))
+
+include r f m fs ptr pos k cap n ra sp bp mapped text slot ret saved caller stack flag
+  enabled spill reload limit short full cursor width field space obj image barrier back link
+  low high wordSlot ready
+
+/-- A complete prefix push restores the caller with the slice installed
+and the cursor of a separately protected processor in bounds. -/
+theorem enabledPrefix_cursor :
     Run (Barrier.FlushCall respond) ⟨btcdAMD64NextBase + 839, r, f, m, fs⟩
-      (fun t => t.pc = ra ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = bp ∧ t.regs 14 = r 14 ∧
-        t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧ t.regs 0 = 1 ∧
-        let expected := (publishSlice m (r 0) ptr (r 1) (pos + 1 + k) n cap)
-        SameReceiver (r 0) expected t.mem ∧ Keeps guard expected t.mem) := by
+      (fun t =>
+      (t.pc = ra ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = bp ∧ t.regs 14 = r 14 ∧
+         t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧ t.regs 0 = 1 ∧
+         let expected := (publishSlice m (r 0) ptr (r 1) (pos + 1 + k) n cap)
+         SameReceiver (r 0) expected t.mem ∧ Keeps guard expected t.mem) ∧
+      CursorAfter (fun a => Span guard a 8 ∧ DisjointRead (r 0) 88 a 8) m t.mem (r 14)) := by
   obtain ⟨⟨pc, v, f₁, mem, seg⟩, path, eq, updated, segEq, r4, r14, r0, r1, r8, r15, r46, r47⟩ :=
     testPrefix r f m fs pos k n short mapped text flag enabled
       cursor width field
@@ -162,7 +201,7 @@ theorem enabledPrefix (r : Nat → Word) (f : Flags) (m : Memory) (fs ptr : Word
     rw [r4]
     exact ((spill.storeField 28 4 (by decide)).read_store _ _).trans reload
   apply WithCalls.prepend (Through.native path)
-  refine WithCalls.map (Pair.publish v f₁ heap true fs ra sp bp ptr
+  refine WithCalls.map (Pair.publish_cursor v f₁ heap true fs ra sp bp ptr
     (r 1) n (cap - (pos + 1 + k)) code image (r0.symm ▸ text)
     (r0.symm ▸ slot) (r0.symm ▸ ret) (r4.trans stack) raSlot addrSlot back link
     (r46.trans low) (r47.trans high) (by rw [r4]; exact fun _ => wordSlot)
@@ -193,9 +232,27 @@ theorem enabledPrefix (r : Nat → Word) (f : Flags) (m : Memory) (fs ptr : Word
     · rw [r0]
       exact header
     · exact dataPtr.trans u1
-  · rintro t ⟨exit, endSP, endBP, thread, tls, l, h, ok, out⟩
+  · rintro t ⟨⟨exit, endSP, endBP, thread, tls, l, h, ok, out⟩, within⟩
     rw [r0] at out
-    exact ⟨exit, endSP, endBP, thread.trans r14, tls, l.trans r46, h.trans r47, ok,
-      fun off width fits => out.read (obj.field off width fits), out⟩
+    rw [r0, r14] at within
+    refine ⟨⟨exit, endSP, endBP, thread.trans r14, tls, l.trans r46, h.trans r47, ok,
+      fun off width fits => out.read (obj.field off width fits), out⟩, ?_⟩
+    apply (within obj).prepend
+    exact fun _ h => ⟨h, (h.2.storeField 28 4 (by decide)).read_store _ _⟩
+
+/-- A complete length-prefixed push installs the exact slice, preserving
+protected memory outside the updated fields. -/
+theorem enabledPrefix :
+    Run (Barrier.FlushCall respond) ⟨btcdAMD64NextBase + 839, r, f, m, fs⟩
+      (fun t => t.pc = ra ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = bp ∧ t.regs 14 = r 14 ∧
+        t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧ t.regs 0 = 1 ∧
+        let expected := (publishSlice m (r 0) ptr (r 1) (pos + 1 + k) n cap)
+        SameReceiver (r 0) expected t.mem ∧ Keeps guard expected t.mem) := by
+  apply WithCalls.map (enabledPrefix_cursor r f m fs ptr pos k cap n ra sp bp mapped text
+    slot ret saved caller stack flag enabled spill reload limit short full cursor width field
+    space obj image barrier back link low high wordSlot ready)
+  exact fun _ result => result.1
+
+end
 
 end BtcLean.Impl.ISA.X86.Next

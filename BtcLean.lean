@@ -169,6 +169,8 @@ import BtcLean.Impl.ISA.Barrier
 import BtcLean.Impl.ISA.Spill
 import BtcLean.Impl.ISA.Refill
 import BtcLean.Impl.ISA.BarrierFrame
+import BtcLean.Impl.ISA.CursorBounds
+import BtcLean.Impl.ISA.LiveStart
 import BtcLean.Impl.ISA.ProtectedInput
 import BtcLean.Impl.ISA.LiveError
 import BtcLean.Impl.ISA.LiveCursor
@@ -311,6 +313,8 @@ import BtcLean.Impl.ISA.RV64.EnabledSuccess
 import BtcLean.Impl.ISA.X86.EnabledSuccess
 import BtcLean.Impl.ISA.RV64.EnabledResult
 import BtcLean.Impl.ISA.X86.EnabledResult
+import BtcLean.Impl.ISA.RV64.CursorEntry
+import BtcLean.Impl.ISA.X86.CursorEntry
 import BtcLean.Impl.ISA.X86.Scan
 import BtcLean.Impl.ISA.X86.ScanEntry
 import BtcLean.Impl.ISA.X86.Next

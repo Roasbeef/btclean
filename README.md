@@ -168,7 +168,7 @@ flowchart BT
 | 2. Go source of the btcd fork | The top-level statement is proved under stated assumptions. For legacy, P2SH, native and nested P2WPKH and P2WSH, Taproot key and script path, and witness versions without rules: `NewEngine` returns an error and the rule fails the spend, or `Execute` returns `nil` exactly when the rule accepts it. |
 | 3. RISC-V binary framework | [Lean checks linked instruction blocks](Verification/ISA/README.md) against the local machine model. Access safety and agreement with Sail remain partial. |
 | 4. btcd RISC-V binary | Finality and Script leaves are checked on the unchanged v0.26.0 ELF. On the fork, finality and successful and malformed token reads are checked under [stated entry conditions](BtcLean/Impl/ISA/README.md#next-on-both-fork-builds). Malformed reads use two Go helper contracts. |
-| 5, 6. Core binary, other ISAs | Both Core binaries have [finality proofs](Verification/ISA/README.md#core-finality) and [reader and sigop counter proofs](BtcLean/Impl/ISA/Core/README.md). The reader covers opcode-only and data outputs, with allocator contracts when the buffer grows. Both btcd fork builds have tokenizer and OP_SUCCESS scanner proofs with a disabled barrier and two Go helper contracts for malformed pushes. [Width-one reads](Verification/ISA/README.md#width-one-reads-with-the-barrier-on) and [failed reads](Verification/ISA/README.md#failed-reads-with-the-barrier-on) also cover the enabled barrier, including a possible flush. Memory permissions and full binary Script verdicts remain open. |
+| 5, 6. Core binary, other ISAs | Both Core binaries have [finality proofs](Verification/ISA/README.md#core-finality) and [reader and sigop counter proofs](BtcLean/Impl/ISA/Core/README.md). The reader covers opcode-only and data outputs, with allocator contracts when the buffer grows. Both btcd fork builds have [tokenizer and OP_SUCCESS scanner proofs](Verification/ISA/README.md#op_success-scanner) with the write barrier off or on, given sufficient stack, two Go helper contracts for malformed pushes and a flush contract when needed. Memory permissions and full binary Script verdicts remain open. |
 
 The rung 2 theorems are `newEngine_execute_any` and
 `newEngine_execute_any_scriptCheck` in
@@ -298,9 +298,10 @@ statement of what stands.
   calls. The directory also covers Core’s merkle-root algorithm, btcd
   Script token reads and an RV64 code separator. On both fork builds, a malformed push
   returns false given the [two runtime contracts](Verification/ISA/README.md#go-error-contracts)
-  and a disabled write barrier.
-  Under the same conditions and with sufficient stack, the linked scanners
-  return one exactly when the Lean scan finds OP_SUCCESS.
+  and sufficient stack. With the write barrier enabled, each reservation
+  also needs a private buffer and a flush contract if it fills up.
+  Under these conditions the linked scanners return one exactly when
+  the Lean scan finds OP_SUCCESS.
   The Go source of a btcd fork is checked separately (see
   [What this fork is](#what-this-fork-is)), in
   [`Verification/Btcd/`](Verification/Btcd/README.md): one proof kernel checks

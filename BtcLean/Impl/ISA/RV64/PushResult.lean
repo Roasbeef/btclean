@@ -18,6 +18,7 @@ open BtcLean.Impl.ISA.TokenizerImages BtcLean.Impl.ISA.Tokenizer
 
 open BtcLean.Script
 open BtcLean.Impl.ISA.RV64 (Span)
+open BtcLean.Impl.ISA.Barrier (CursorAfter)
 
 set_option maxRecDepth 8192
 
@@ -27,12 +28,17 @@ def Kept (guard : Word → Prop) (r : Nat → Word) (before after : Memory) : Pr
   ∀ (a : Word) (n : Nat), Span guard a n → DisjointRead (r 10) 88 a n → Apart (frame (r 2)) a n →
     Apart (frame (r 2) + 112) a n → readLE after a n = readLE before a n
 
+/-- A protected word outside the local writes of a successful read. -/
+def StableWord (guard : Word → Prop) (r : Nat → Word) (a : Word) : Prop :=
+  Span guard a 8 ∧ DisjointRead (r 10) 88 a 8 ∧ Apart (frame (r 2)) a 8 ∧
+  Apart (frame (r 2) + 112) a 8
+
 variable {respond : State → Option State} {guard : Word → Prop}
   {token : Token} {rest : List UInt8}
 
-/-- A complete direct push at a live cursor returns true and
-publishes precisely the bytes selected by the independent reader. -/
-theorem returns_direct_enabled (r : Nat → Word) (m : Memory) (data : Word)
+section
+
+variable (r : Nat → Word) (m : Memory) (data : Word)
     (bytes : List UInt8) (pos cap : Nat) (lt : pos < bytes.length) (bound : bytes.length < 2 ^ 31)
     (fits : bytes.length ≤ cap) (limit : cap < 2 ^ 63)
     (mapped : Text.Mapped btcdRV64NextBase btcdRV64Next m)
@@ -55,12 +61,20 @@ theorem returns_direct_enabled (r : Nat → Word) (m : Memory) (data : Word)
     (live : PushFrame guard (r 2) (r 10) data bytes.length)
     (service : PushBarrier respond guard r m false bytes[pos] (pos + 1)
       bytes[pos].toNat cap)
-    (parsed : Token.read bytes[pos] (bytes.drop (pos + 1)) = some (token, rest)) :
+    (parsed : Token.read bytes[pos] (bytes.drop (pos + 1)) = some (token, rest))
+
+include r m data bytes pos cap lt bound fits limit mapped stack aligned input link spill safe
+  flag code text extra lo small full live service parsed
+
+/-- A direct push publishes the parsed token and leaves the current
+processor's cursor in range, given a protected pointer chain. -/
+theorem returns_direct_enabled_cursor :
     Run (Barrier.FlushCall respond) ⟨btcdRV64NextBase, r, m⟩ (fun t =>
-      t.pc = r 1 ∧ t.regs 1 = r 1 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = 1 ∧
-      Kept guard r m t.mem ∧
-      Emitted m t.mem (r 10) data btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
-        btcdRV64Barrier bytes pos cap token rest) := by
+      (t.pc = r 1 ∧ t.regs 1 = r 1 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = 1 ∧
+       Kept guard r m t.mem ∧
+       Emitted m t.mem (r 10) data btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
+         btcdRV64Barrier bytes pos cap token rest) ∧
+      CursorAfter (StableWord guard r) m t.mem (r 27)) := by
   apply run_of_width r m data bytes pos lt (by omega) _ mapped stack code link.1
     input.view input.live link.2.1 safe text (active_of_index input.view lt bound input.clear)
   intro cur t sp tok thread width
@@ -91,16 +105,24 @@ theorem returns_direct_enabled (r : Nat → Word) (m : Memory) (data : Word)
   have reload : readLE mem (regs 5 + 24) 8 = word (bytes[pos].toNat + 1) := by
     rw [ptr]
     exact (ready.live.2 bytes[pos]).2.1.trans (direct_width small)
-  have run := enabledDirect regs mem data pos bytes.length cap bytes[pos].toNat (r 1) (r 2)
+  have run := enabledDirect_cursor regs mem data pos bytes.length cap bytes[pos].toNat (r 1) (r 2)
     image (receiver.symm ▸ text) (receiver.symm ▸ link.1.flip) ra stack' aligned
     (receiver.symm ▸ flag) ready.enabled table reload lt fits limit full index data' wd space
     (receiver.symm ▸ live.input.receiver) live.image live.flag live.back
     (by rw [ptr]; exact live.input.width _)
     (by rw [stack', g, receiver, ptr]; exact service)
   apply WithCalls.map run
-  rintro t ⟨retPC, saved, rsp, goroutine, ok, same, preserved⟩
+  rintro t ⟨⟨retPC, saved, rsp, goroutine, ok, same, preserved⟩, within⟩
   rw [receiver, ptr] at same preserved
-  refine ⟨retPC, saved, rsp, goroutine.trans g, ok, ?_, ?_⟩
+  rw [receiver, g] at within
+  have valid : CursorAfter (StableWord guard r) m t.mem (r 27) := by
+    apply within.prepend
+    rintro a ⟨span, obj, slot', extra'⟩
+    refine ⟨⟨span, obj⟩, ?_⟩
+    unfold mem
+    rw [extra'.read_store]
+    exact read_advanced slot' (obj.storeField 32 4 (by decide)) m _ _
+  refine ⟨⟨retPC, saved, rsp, goroutine.trans g, ok, ?_, ?_⟩, valid⟩
   · intro a n covered obj saved' extra'
     rw [preserved.read covered, read_push obj, extra'.read_store]
     exact read_advanced saved' (obj.storeField 32 4 (by decide)) m _ _
@@ -108,9 +130,24 @@ theorem returns_direct_enabled (r : Nat → Word) (m : Memory) (data : Word)
       (by omega) (by omega) bound (fun _ => rfl) (read_direct_at small full)
       parsed live.input live.flag same preserved
 
-/-- A complete length-prefixed push at a live cursor returns true and
+/-- A complete direct push at a live cursor returns true and
 publishes precisely the bytes selected by the independent reader. -/
-theorem returns_prefixed_enabled (r : Nat → Word) (m : Memory) (data : Word)
+theorem returns_direct_enabled :
+    Run (Barrier.FlushCall respond) ⟨btcdRV64NextBase, r, m⟩ (fun t =>
+      t.pc = r 1 ∧ t.regs 1 = r 1 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = 1 ∧
+      Kept guard r m t.mem ∧
+      Emitted m t.mem (r 10) data btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
+        btcdRV64Barrier bytes pos cap token rest) := by
+  apply WithCalls.map (returns_direct_enabled_cursor r m data bytes pos cap lt bound fits
+    limit mapped stack aligned input link spill safe flag code text extra lo small full live
+    service parsed)
+  exact fun _ result => result.1
+
+end
+
+section
+
+variable (r : Nat → Word) (m : Memory) (data : Word)
     (bytes : List UInt8) (pos cap k : Nat) (lt : pos < bytes.length) (bound : bytes.length < 2 ^ 31)
     (fits : bytes.length ≤ cap) (limit : cap < 2 ^ 63)
     (mapped : Text.Mapped btcdRV64NextBase btcdRV64Next m)
@@ -133,12 +170,20 @@ theorem returns_prefixed_enabled (r : Nat → Word) (m : Memory) (data : Word)
     (live : PushFrame guard (r 2) (r 10) data bytes.length)
     (service : PushBarrier respond guard r m true bytes[pos] (pos + 1 + k)
       (payloadLen m data pos k) cap)
-    (parsed : Token.read bytes[pos] (bytes.drop (pos + 1)) = some (token, rest)) :
+    (parsed : Token.read bytes[pos] (bytes.drop (pos + 1)) = some (token, rest))
+
+include r m data bytes pos cap k lt bound fits limit mapped stack aligned input link spill
+  safe flag code text extra pref full live service parsed
+
+/-- A prefixed push publishes the parsed token and leaves the current
+processor's cursor in range, given a protected pointer chain. -/
+theorem returns_prefixed_enabled_cursor :
     Run (Barrier.FlushCall respond) ⟨btcdRV64NextBase, r, m⟩ (fun t =>
-      t.pc = r 1 ∧ t.regs 1 = r 1 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = 1 ∧
-      Kept guard r m t.mem ∧
-      Emitted m t.mem (r 10) data btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
-        btcdRV64Barrier bytes pos cap token rest) := by
+      (t.pc = r 1 ∧ t.regs 1 = r 1 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = 1 ∧
+       Kept guard r m t.mem ∧
+       Emitted m t.mem (r 10) data btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
+         btcdRV64Barrier bytes pos cap token rest) ∧
+      CursorAfter (StableWord guard r) m t.mem (r 27)) := by
   apply run_of_width r m data bytes pos lt (by omega) _ mapped stack code link.1
     input.view input.live link.2.1 safe text (active_of_index input.view lt bound input.clear)
   intro cur t sp tok thread width
@@ -178,7 +223,7 @@ theorem returns_prefixed_enabled (r : Nat → Word) (m : Memory) (data : Word)
     at checked
   obtain ⟨rfl, rfl, keep⟩ := checked
   have recv := (keep 10 (by decide) (by decide)).trans receiver
-  have run := enabledPrefix regs mem pos k cap (payloadLen m data pos k) (r 1) (r 2)
+  have run := enabledPrefix_cursor regs mem pos k cap (payloadLen m data pos k) (r 1) (r 2)
     image (recv.symm ▸ text) (recv.symm ▸ link.1.flip) ra
     ((keep 2 (by decide) (by decide)).trans stack') aligned (recv.symm ▸ flag) ready.enabled
     limit (by omega) (by omega) ((keep 6 (by decide) (by decide)).trans index)
@@ -189,16 +234,39 @@ theorem returns_prefixed_enabled (r : Nat → Word) (m : Memory) (data : Word)
         recv, keep 5 (by decide) (by decide), ptr]
         exact service)
   apply WithCalls.map run
-  rintro t ⟨retPC, saved, rsp, goroutine, ok, same, preserved⟩
+  rintro t ⟨⟨retPC, saved, rsp, goroutine, ok, same, preserved⟩, within⟩
   rw [recv, keep 5 (by decide) (by decide), ptr,
     keep 9 (by decide) (by decide), base] at same preserved
   rw [keep 27 (by decide) (by decide)] at goroutine
-  refine ⟨retPC, saved, rsp, goroutine.trans g, ok, ?_, ?_⟩
+  rw [recv, keep 27 (by decide) (by decide), g] at within
+  have valid : CursorAfter (StableWord guard r) m t.mem (r 27) := by
+    apply within.prepend
+    rintro a ⟨span, obj, slot', extra'⟩
+    refine ⟨⟨span, obj⟩, ?_⟩
+    unfold mem
+    rw [extra'.read_store]
+    exact read_advanced slot' (obj.storeField 32 4 (by decide)) m _ _
+  refine ⟨⟨retPC, saved, rsp, goroutine.trans g, ok, ?_, ?_⟩, valid⟩
   · intro a n covered obj saved' extra'
     rw [preserved.read covered, read_slice obj, extra'.read_store]
     exact read_advanced saved' (obj.storeField 32 4 (by decide)) m _ _
   · exact emitted_slice ready safe flag (spill_ordinal spill.1 (advanced_ordinal r m))
       (by omega) full bound (fun _ => payloadBase_eq (by omega)) (read_payload input.view pref full)
       parsed live.input live.flag same preserved
+
+/-- A complete length-prefixed push at a live cursor returns true and
+publishes precisely the bytes selected by the independent reader. -/
+theorem returns_prefixed_enabled :
+    Run (Barrier.FlushCall respond) ⟨btcdRV64NextBase, r, m⟩ (fun t =>
+      t.pc = r 1 ∧ t.regs 1 = r 1 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 10 = 1 ∧
+      Kept guard r m t.mem ∧
+      Emitted m t.mem (r 10) data btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
+        btcdRV64Barrier bytes pos cap token rest) := by
+  apply WithCalls.map (returns_prefixed_enabled_cursor r m data bytes pos cap k lt bound fits
+    limit mapped stack aligned input link spill safe flag code text extra pref full live
+    service parsed)
+  exact fun _ result => result.1
+
+end
 
 end BtcLean.Impl.ISA.RV64.Next

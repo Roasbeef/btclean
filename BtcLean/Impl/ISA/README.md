@@ -406,6 +406,13 @@ Checked claims:
   `runtime.concatstring4` and `runtime.convT`, `returns_scan` proves
   the result from entry to return. It also proves that the script bytes
   and protected reads outside the combined frame survive.
+* The same modules prove `returns_scan_enabled` with a stable nonzero
+  flag and the reservation and flush contracts. [Fresh.enabled](LiveStart.lean)
+  starts the loop. [Chain.transport](CursorBounds.lean) identifies the
+  same processor after each call. `returns_next_enabled_cursor` proves
+  that a successful read leaves its cursor within the buffer, including
+  a cursor exactly at the end. The next call can therefore request
+  another reservation without assuming a reset between tokens.
 
 Why it matters: The loop checks both early exits and the back edge in
 the linked bytes. A pushed OP_SUCCESS byte is skipped and an OP_SUCCESS

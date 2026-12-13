@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.LogPair
+import BtcLean.Impl.ISA.X86.CursorEntry
 import BtcLean.Impl.ISA.LiveError
 import BtcLean.Impl.ISA.Push
 
@@ -21,7 +22,7 @@ namespace BtcLean.Impl.ISA.X86.Next.Pair
 open BtcLean.Impl.Btcd.RiscV (Word DisjointRead Memory readLE readLE_store64 store64)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.TokenizerImages BtcLean.Impl.ISA.Tokenizer
-open BtcLean.Impl.ISA.Barrier (Recorded selected)
+open BtcLean.Impl.ISA.Barrier (Recorded selected CursorAfter)
 open BtcLean.Impl.ISA.RV64 (Span)
 
 set_option maxRecDepth 8192
@@ -106,10 +107,9 @@ theorem finish (r : Nat → Word) (f : Flags) (m : Memory) (prefixed : Bool) (fs
     simp only [stack, frame, ← BitVec.add_assoc, BitVec.sub_add_cancel]
     exact ⟨pc, trivial, back, rfl⟩
 
-/-- The second reservation logs the backing pointer and the overwritten
-word before the return. Its only change to protected caller memory is
-the backing pointer store. -/
-theorem second (r : Nat → Word) (f : Flags) (m : Memory) (prefixed : Bool) (fs ra sp bp : Word)
+section
+
+variable (r : Nat → Word) (f : Flags) (m : Memory) (prefixed : Bool) (fs ra sp bp : Word)
     (mapped : Mapped btcdAMD64NextBase btcdAMD64Next m)
     (code : Span guard btcdAMD64NextBase btcdAMD64Next.size)
     (text : DisjointRead (r 0) 88 btcdAMD64NextBase btcdAMD64Next.size)
@@ -118,18 +118,26 @@ theorem second (r : Nat → Word) (f : Flags) (m : Memory) (prefixed : Bool) (fs
     (caller : readLE m sp 8 = ra)
     (back : Span guard (sp - 8) 8) (linkSlot : Span guard sp 8)
     (lo : r 46 = 0) (hi : r 47 = 0)
-    (ready : Reservation respond guard m (r 4) (r 14) fs machine p start limit (payload prefixed)) :
+    (ready : Reservation respond guard m (r 4) (r 14) fs machine p start limit (payload prefixed))
+
+include r f m prefixed fs ra sp bp mapped code text slot ret stack saved caller back linkSlot
+  lo hi ready
+
+/-- If the barrier protects the receiver, its last store leaves the
+second reservation's cursor in bounds. -/
+theorem second_cursor :
     Run (Barrier.FlushCall respond) ⟨branch (payload prefixed), r, f, m, fs⟩ (fun t =>
-      t.pc = ra ∧ t.regs 4 = sp + 8 ∧
-      t.regs 5 = bp ∧ t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧
-      t.regs 47 = r 47 ∧ t.regs 0 = 1 ∧
-      Keeps guard (store64 m (r 0 + 48) (incoming r m (payload prefixed))) t.mem) := by
+      (t.pc = ra ∧ t.regs 4 = sp + 8 ∧
+       t.regs 5 = bp ∧ t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧
+       t.regs 47 = r 47 ∧ t.regs 0 = 1 ∧
+       Keeps guard (store64 m (r 0 + 48) (incoming r m (payload prefixed))) t.mem) ∧
+      (Span guard (r 0) 88 → CursorAfter (fun a => Span guard a 8) m t.mem (r 14))) := by
   obtain ⟨live, site⟩ := ready
   have slotOK : SavedRecord (payload prefixed) guard (r 4) := by
     cases prefixed <;> intro h <;> contradiction
-  obtain ⟨⟨pc, u, flags, out, seg⟩, path, eq, keep, _, regs, tls, low, high⟩ :=
+  obtain ⟨⟨pc, u, flags, out, seg⟩, path, eq, keep, logged, regs, tls, low, high⟩ :=
     log r f m fs (payload prefixed) mapped code lo hi slotOK site
-  dsimp only at eq keep regs tls low high
+  dsimp only at eq keep logged regs tls low high
   subst pc seg
   have receiver : u 0 = r 0 := by cases prefixed <;> exact regs 0 (by decide) (by decide)
   have rsp : u 4 = r 4 := by cases prefixed <;> exact regs 4 (by decide) (by decide)
@@ -142,9 +150,30 @@ theorem second (r : Nat → Word) (f : Flags) (m : Memory) (prefixed : Bool) (fs
   apply WithCalls.prepend path
   apply WithCalls.map (run_of_finishes done)
   rintro t ⟨exit, endSP, endBP, g, segEq, l, h, ok, mem⟩
-  refine ⟨exit, endSP, endBP, g.trans thread, segEq, l.trans (low.trans lo.symm),
-    h.trans (high.trans hi.symm), ok, ?_⟩
-  rw [mem, receiver, ptr]
-  exact keep.store 8 _ _
+  refine ⟨⟨exit, endSP, endBP, g.trans thread, segEq, l.trans (low.trans lo.symm),
+    h.trans (high.trans hi.symm), ok, ?_⟩, ?_⟩
+  · rw [mem, receiver, ptr]
+    exact keep.store 8 _ _
+  · intro obj
+    obtain ⟨privateCursor, bound⟩ := site.cursor (out := t.mem)
+    apply bound
+    rw [mem, receiver]
+    exact (((privateCursor.apart obj).flip.storeField 48 8 (by decide)).read_store _ _).trans
+      logged.1
+
+/-- The second reservation logs the backing pointer and the overwritten
+word before the return. Its only change to protected caller memory is
+the backing pointer store. -/
+theorem second :
+    Run (Barrier.FlushCall respond) ⟨branch (payload prefixed), r, f, m, fs⟩ (fun t =>
+      t.pc = ra ∧ t.regs 4 = sp + 8 ∧
+      t.regs 5 = bp ∧ t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧
+      t.regs 47 = r 47 ∧ t.regs 0 = 1 ∧
+      Keeps guard (store64 m (r 0 + 48) (incoming r m (payload prefixed))) t.mem) := by
+  apply WithCalls.map (second_cursor r f m prefixed fs ra sp bp mapped code text slot ret
+    stack saved caller back linkSlot lo hi ready)
+  exact fun _ result => result.1
+
+end
 
 end BtcLean.Impl.ISA.X86.Next.Pair

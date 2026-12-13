@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.LogPair
+import BtcLean.Impl.ISA.RV64.CursorEntry
 import BtcLean.Impl.ISA.LiveError
 import BtcLean.Impl.ISA.Push
 
@@ -21,7 +22,7 @@ namespace BtcLean.Impl.ISA.RV64.Next.Pair
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.TokenizerImages BtcLean.Impl.ISA.Tokenizer
-open BtcLean.Impl.ISA.Barrier (Recorded selected)
+open BtcLean.Impl.ISA.Barrier (Recorded selected CursorAfter)
 open BtcLean.Impl.ISA.RV64 (Span)
 
 set_option maxRecDepth 8192
@@ -105,25 +106,31 @@ theorem finish (r : Nat → Word) (m : Memory) (prefixed : Bool) (ra sp : Word)
     erw [back, aligned]
     exact ⟨rfl, rfl, rfl, trivial, trivial, rfl⟩
 
-/-- The second reservation logs the backing pointer and the overwritten
-word before the return. Its only change to protected caller memory is
-the backing pointer store. -/
-theorem second (r : Nat → Word) (m : Memory) (prefixed : Bool) (ra sp : Word)
+section
+
+variable (r : Nat → Word) (m : Memory) (prefixed : Bool) (ra sp : Word)
     (mapped : Mapped btcdRV64NextBase btcdRV64Next m)
     (code : Span guard btcdRV64NextBase btcdRV64Next.size)
     (text : DisjointRead (r 10) 88 btcdRV64NextBase btcdRV64Next.size)
     (slot : DisjointRead (r 10) 88 (frame sp) 8) (stack : r 2 = frame sp)
     (saved : readLE m (frame sp) 8 = ra) (aligned : ra &&& ~~~1 = ra)
     (back : Span guard (frame sp) 8)
-    (ready : Reservation respond guard m (r 2) (r 27) machine p start limit (payload prefixed)) :
+    (ready : Reservation respond guard m (r 2) (r 27) machine p start limit (payload prefixed))
+
+include r m prefixed ra sp mapped code text slot stack saved aligned back ready
+
+/-- If the barrier protects the receiver, its last store leaves the
+second reservation's cursor in bounds. -/
+theorem second_cursor :
     Run (Barrier.FlushCall respond) ⟨branch (payload prefixed), r, m⟩ (fun t =>
-      t.pc = ra ∧ t.regs 1 = ra ∧
-      t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 10 = 1 ∧
-      Keeps guard (store64 m (r 10 + 48) (incoming r (payload prefixed))) t.mem) := by
+      (t.pc = ra ∧ t.regs 1 = ra ∧
+       t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 10 = 1 ∧
+       Keeps guard (store64 m (r 10 + 48) (incoming r (payload prefixed))) t.mem) ∧
+      (Span guard (r 10) 88 → CursorAfter (fun a => Span guard a 8) m t.mem (r 27))) := by
   obtain ⟨jump, live, site⟩ := ready
-  obtain ⟨⟨pc, u, out⟩, path, eq, keep, _, regs⟩ :=
+  obtain ⟨⟨pc, u, out⟩, path, eq, keep, logged, regs⟩ :=
     log r m (payload prefixed) mapped code jump site
-  dsimp only at eq keep regs
+  dsimp only at eq keep logged regs
   subst pc
   have receiver : u 10 = r 10 := by
     cases prefixed <;> exact regs 10 (by decide) (by decide) (by decide)
@@ -141,8 +148,28 @@ theorem second (r : Nat → Word) (m : Memory) (prefixed : Bool) (ra sp : Word)
   apply WithCalls.prepend path
   apply WithCalls.map (run_of_finishes done)
   rintro t ⟨exit, raEq, endSP, g, ok, mem⟩
-  refine ⟨exit, raEq, endSP, g.trans thread, ok, ?_⟩
-  rw [mem, receiver, ptr]
-  exact keep.store 8 _ _
+  refine ⟨⟨exit, raEq, endSP, g.trans thread, ok, ?_⟩, ?_⟩
+  · rw [mem, receiver, ptr]
+    exact keep.store 8 _ _
+  · intro obj
+    obtain ⟨privateCursor, bound⟩ := site.cursor (out := t.mem)
+    apply bound
+    rw [mem, receiver]
+    exact (((privateCursor.apart obj).flip.storeField 48 8 (by decide)).read_store _ _).trans
+      logged.1
+
+/-- The second reservation logs the backing pointer and the overwritten
+word before the return. Its only change to protected caller memory is
+the backing pointer store. -/
+theorem second :
+    Run (Barrier.FlushCall respond) ⟨branch (payload prefixed), r, m⟩ (fun t =>
+      t.pc = ra ∧ t.regs 1 = ra ∧
+      t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 10 = 1 ∧
+      Keeps guard (store64 m (r 10 + 48) (incoming r (payload prefixed))) t.mem) := by
+  apply WithCalls.map (second_cursor r m prefixed ra sp mapped code text slot stack saved
+    aligned back ready)
+  exact fun _ result => result.1
+
+end
 
 end BtcLean.Impl.ISA.RV64.Next.Pair

@@ -20,6 +20,7 @@ open BtcLean.Impl.ISA.TokenizerImages BtcLean.Impl.ISA.Tokenizer
 
 open BtcLean.Script
 open BtcLean.Impl.ISA.RV64 (Span)
+open BtcLean.Impl.ISA.Barrier (CursorAfter)
 
 set_option maxRecDepth 8192
 
@@ -30,12 +31,17 @@ def Kept (guard : Word → Prop) (r : Nat → Word) (before after : Memory) : Pr
     Apart (frame (r 4) + 120) a n → Apart (frame (r 4) + 72) a n →
     readLE after a n = readLE before a n
 
+/-- A protected word outside the local writes of a successful read. -/
+def StableWord (guard : Word → Prop) (r : Nat → Word) (a : Word) : Prop :=
+  Span guard a 8 ∧ DisjointRead (r 0) 88 a 8 ∧ Apart (r 4 - 8) a 8 ∧
+  Apart (frame (r 4) + 120) a 8 ∧ Apart (frame (r 4) + 72) a 8
+
 variable {respond : State → Option State} {guard : Word → Prop}
   {token : Token} {rest : List UInt8}
 
-/-- A complete direct push at a live cursor returns true and
-publishes precisely the bytes selected by the independent reader. -/
-theorem returns_direct_enabled (r : Nat → Word) (f : Flags) (m : Memory) (fs data : Word)
+section
+
+variable (r : Nat → Word) (f : Flags) (m : Memory) (fs data : Word)
     (bytes : List UInt8) (pos cap : Nat) (lt : pos < bytes.length) (bound : bytes.length < 2 ^ 31)
     (fits : bytes.length ≤ cap) (limit : cap < 2 ^ 63)
     (mapped : Mapped btcdAMD64NextBase btcdAMD64Next m)
@@ -59,13 +65,21 @@ theorem returns_direct_enabled (r : Nat → Word) (f : Flags) (m : Memory) (fs d
     (live : PushFrame guard (r 4) (r 0) data bytes.length)
     (service : PushBarrier respond guard r m fs false bytes[pos] (pos + 1)
       bytes[pos].toNat cap)
-    (parsed : Token.read bytes[pos] (bytes.drop (pos + 1)) = some (token, rest)) :
+    (parsed : Token.read bytes[pos] (bytes.drop (pos + 1)) = some (token, rest))
+
+include r f m fs data bytes pos cap lt bound fits limit mapped stack ret input link spill
+  safe flag code text extra lo small full zeroL zeroH live service parsed
+
+/-- A direct push publishes the parsed token and leaves the current
+processor's cursor in range, given a protected pointer chain. -/
+theorem returns_direct_enabled_cursor :
     Run (Barrier.FlushCall respond) ⟨btcdAMD64NextBase, r, f, m, fs⟩ (fun t =>
-      t.pc = readLE m (r 4) 8 ∧ t.regs 4 = r 4 + 8 ∧ t.regs 5 = r 5 ∧ t.regs 14 = r 14 ∧
-      t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧ t.regs 0 = 1 ∧
-      Kept guard r m t.mem ∧
-      Emitted m t.mem (r 0) data btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase
-        btcdAMD64Barrier bytes pos cap token rest) := by
+      (t.pc = readLE m (r 4) 8 ∧ t.regs 4 = r 4 + 8 ∧ t.regs 5 = r 5 ∧ t.regs 14 = r 14 ∧
+       t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧ t.regs 0 = 1 ∧
+       Kept guard r m t.mem ∧
+       Emitted m t.mem (r 0) data btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase
+         btcdAMD64Barrier bytes pos cap token rest) ∧
+      CursorAfter (StableWord guard r) m t.mem (r 14)) := by
   apply run_of_width r f m fs data bytes pos lt (by omega) _ mapped stack code link.1
     input.view input.live link.2.1 safe text (active_of_index input.view lt bound input.clear)
   intro cur t sp bp tok thread loV hiV width
@@ -112,7 +126,7 @@ theorem returns_direct_enabled (r : Nat → Word) (f : Flags) (m : Memory) (fs d
   have address : regs 3 + regs 2 = regs 7 := by
     rw [scaled, tableBase, ptr, BitVec.add_comm]
     rfl
-  have run := enabledDirect regs flags mem fs' data pos bytes.length cap bytes[pos].toNat
+  have run := enabledDirect_cursor regs flags mem fs' data pos bytes.length cap bytes[pos].toNat
     _ _ _ image (receiver.symm ▸ text) (receiver.symm ▸ link.1.flip) (receiver.symm ▸ ret)
     rbp ra stack' (receiver.symm ▸ flag) ready.enabled table reload address
     lt fits limit bound full cursor data' index wd space
@@ -121,10 +135,18 @@ theorem returns_direct_enabled (r : Nat → Word) (f : Flags) (m : Memory) (fs d
     (by rw [ptr]; exact live.input.width _)
     (by rw [stack', g, receiver, ptr]; exact service)
   apply WithCalls.map run
-  rintro t ⟨retPC, rsp, saved, goroutine, segOut, l, h, ok, same, preserved⟩
+  rintro t ⟨⟨retPC, rsp, saved, goroutine, segOut, l, h, ok, same, preserved⟩, within⟩
   rw [receiver, ptr] at same preserved
-  refine ⟨retPC, rsp, saved, goroutine.trans g,
-    segOut, l.trans low, h.trans high, ok, ?_, ?_⟩
+  rw [receiver, g] at within
+  have valid : CursorAfter (StableWord guard r) m t.mem (r 14) := by
+    apply within.prepend
+    rintro a ⟨span, obj, slot', extra', _⟩
+    refine ⟨⟨span, obj⟩, ?_⟩
+    unfold mem
+    rw [extra'.read_store]
+    exact read_advanced slot' (obj.storeField 32 4 (by decide)) m _ _
+  refine ⟨⟨retPC, rsp, saved, goroutine.trans g,
+    segOut, l.trans low, h.trans high, ok, ?_, ?_⟩, valid⟩
   · intro a n covered obj saved' extra' _
     rw [preserved.read covered, read_push obj, extra'.read_store]
     exact read_advanced saved' (obj.storeField 32 4 (by decide)) m _ _
@@ -132,9 +154,25 @@ theorem returns_direct_enabled (r : Nat → Word) (f : Flags) (m : Memory) (fs d
       (by omega) (by omega) bound (fun _ => rfl) (read_direct_at small full)
       parsed live.input live.flag same preserved
 
-/-- A complete length-prefixed push at a live cursor returns true and
+/-- A complete direct push at a live cursor returns true and
 publishes precisely the bytes selected by the independent reader. -/
-theorem returns_prefixed_enabled (r : Nat → Word) (f : Flags) (m : Memory) (fs data : Word)
+theorem returns_direct_enabled :
+    Run (Barrier.FlushCall respond) ⟨btcdAMD64NextBase, r, f, m, fs⟩ (fun t =>
+      t.pc = readLE m (r 4) 8 ∧ t.regs 4 = r 4 + 8 ∧ t.regs 5 = r 5 ∧ t.regs 14 = r 14 ∧
+      t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧ t.regs 0 = 1 ∧
+      Kept guard r m t.mem ∧
+      Emitted m t.mem (r 0) data btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase
+        btcdAMD64Barrier bytes pos cap token rest) := by
+  apply WithCalls.map (returns_direct_enabled_cursor r f m fs data bytes pos cap lt bound
+    fits limit mapped stack ret input link spill safe flag code text extra lo small full
+    zeroL zeroH live service parsed)
+  exact fun _ result => result.1
+
+end
+
+section
+
+variable (r : Nat → Word) (f : Flags) (m : Memory) (fs data : Word)
     (bytes : List UInt8) (pos cap k : Nat) (lt : pos < bytes.length) (bound : bytes.length < 2 ^ 31)
     (fits : bytes.length ≤ cap) (limit : cap < 2 ^ 63)
     (mapped : Mapped btcdAMD64NextBase btcdAMD64Next m)
@@ -161,13 +199,21 @@ theorem returns_prefixed_enabled (r : Nat → Word) (f : Flags) (m : Memory) (fs
     (live : PushFrame guard (r 4) (r 0) data bytes.length)
     (service : PushBarrier respond guard r m fs true bytes[pos] (pos + 1 + k)
       (payloadLen m data pos k) cap)
-    (parsed : Token.read bytes[pos] (bytes.drop (pos + 1)) = some (token, rest)) :
+    (parsed : Token.read bytes[pos] (bytes.drop (pos + 1)) = some (token, rest))
+
+include r f m fs data bytes pos cap k lt bound fits limit mapped stack ret input link spill
+  safe flag code text extra recordSlot recordCode pref full zeroL zeroH live service parsed
+
+/-- A prefixed push publishes the parsed token and leaves the current
+processor's cursor in range, given a protected pointer chain. -/
+theorem returns_prefixed_enabled_cursor :
     Run (Barrier.FlushCall respond) ⟨btcdAMD64NextBase, r, f, m, fs⟩ (fun t =>
-      t.pc = readLE m (r 4) 8 ∧ t.regs 4 = r 4 + 8 ∧ t.regs 5 = r 5 ∧ t.regs 14 = r 14 ∧
-      t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧ t.regs 0 = 1 ∧
-      Kept guard r m t.mem ∧
-      Emitted m t.mem (r 0) data btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase
-        btcdAMD64Barrier bytes pos cap token rest) := by
+      (t.pc = readLE m (r 4) 8 ∧ t.regs 4 = r 4 + 8 ∧ t.regs 5 = r 5 ∧ t.regs 14 = r 14 ∧
+       t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧ t.regs 0 = 1 ∧
+       Kept guard r m t.mem ∧
+       Emitted m t.mem (r 0) data btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase
+         btcdAMD64Barrier bytes pos cap token rest) ∧
+      CursorAfter (StableWord guard r) m t.mem (r 14)) := by
   apply run_of_width r f m fs data bytes pos lt (by omega) _ mapped stack code link.1
     input.view input.live link.2.1 safe text (active_of_index input.view lt bound input.clear)
   intro cur t sp bp tok thread loV hiV width
@@ -227,7 +273,7 @@ theorem returns_prefixed_enabled (r : Nat → Word) (f : Flags) (m : Memory) (fs
   simp only [ite_eq_left (show payloadLen m data pos k ≤ bytes.length - (pos + 1 + k) by omega)]
     at checked
   obtain ⟨rfl, rfl, rfl, rfl⟩ := checked
-  have run := enabledPrefix regs flags mem z ptr pos k cap (payloadLen m data pos k)
+  have run := enabledPrefix_cursor regs flags mem z ptr pos k cap (payloadLen m data pos k)
     _ _ _ image (receiver.symm ▸ text) (receiver.symm ▸ link.1.flip) (receiver.symm ▸ ret)
     rbp ra stack' (receiver.symm ▸ flag) ready.enabled
     (by rw [receiver, stack']; exact recordSlot.1.flip) (by rw [stack']; exact readLE_store64 ..)
@@ -237,10 +283,18 @@ theorem returns_prefixed_enabled (r : Nat → Word) (f : Flags) (m : Memory) (fs
     (by rw [stack']; exact live.record)
     (by rw [stack', g, receiver, seg]; exact service)
   apply WithCalls.map run
-  rintro t ⟨retPC, rsp, saved, goroutine, segOut, l, h, ok, same, preserved⟩
+  rintro t ⟨⟨retPC, rsp, saved, goroutine, segOut, l, h, ok, same, preserved⟩, within⟩
   rw [receiver, base] at same preserved
-  refine ⟨retPC, rsp, saved, goroutine.trans g,
-    segOut.trans seg, l.trans low, h.trans high, ok, ?_, ?_⟩
+  rw [receiver, g] at within
+  have valid : CursorAfter (StableWord guard r) m t.mem (r 14) := by
+    apply within.prepend
+    rintro a ⟨span, obj, slot', extra', savedSlot⟩
+    refine ⟨⟨span, obj⟩, ?_⟩
+    unfold mem firstSpill
+    rw [savedSlot.read_store, extra'.read_store]
+    exact read_advanced slot' (obj.storeField 32 4 (by decide)) m _ _
+  refine ⟨⟨retPC, rsp, saved, goroutine.trans g,
+    segOut.trans seg, l.trans low, h.trans high, ok, ?_, ?_⟩, valid⟩
   · intro a n covered obj saved' extra' recordSlot'
     rw [preserved.read covered, read_slice obj, recordSlot'.read_store, extra'.read_store]
     exact read_advanced saved' (obj.storeField 32 4 (by decide)) m _ _
@@ -251,5 +305,21 @@ theorem returns_prefixed_enabled (r : Nat → Word) (f : Flags) (m : Memory) (fs
       (ord.trans (spill_ordinal spill.1 (advanced_ordinal r m)))
       (by omega) full bound (fun _ => payloadBase_eq (by omega)) (read_payload input.view pref full)
       parsed live.input live.flag same preserved
+
+/-- A complete length-prefixed push at a live cursor returns true and
+publishes precisely the bytes selected by the independent reader. -/
+theorem returns_prefixed_enabled :
+    Run (Barrier.FlushCall respond) ⟨btcdAMD64NextBase, r, f, m, fs⟩ (fun t =>
+      t.pc = readLE m (r 4) 8 ∧ t.regs 4 = r 4 + 8 ∧ t.regs 5 = r 5 ∧ t.regs 14 = r 14 ∧
+      t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧ t.regs 0 = 1 ∧
+      Kept guard r m t.mem ∧
+      Emitted m t.mem (r 0) data btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase
+        btcdAMD64Barrier bytes pos cap token rest) := by
+  apply WithCalls.map (returns_prefixed_enabled_cursor r f m fs data bytes pos cap k lt bound
+    fits limit mapped stack ret input link spill safe flag code text extra recordSlot
+    recordCode pref full zeroL zeroH live service parsed)
+  exact fun _ result => result.1
+
+end
 
 end BtcLean.Impl.ISA.X86.Next
