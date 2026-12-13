@@ -250,11 +250,19 @@ Checked claims:
   checks the size branch, equal cursors and zero vector pointers
   in both empty storage modes. [require_movaps](X86/Tactic.lean)
   separates the alignment check from the two stored words.
+* [X86.Eval.skip](X86/EvalLoop.lean) proves that the empty interpreter
+  skips the opcode loop with or without an error slot.
+  [Eval.cleanup](X86/EvalReturn.lean) checks the canary, restores six
+  registers and returns to the caller. [Eval.returns_empty](X86/EvalEmpty.lean)
+  proves success from the linked entry. With separate outputs,
+  `Returned.fields` gives the code separator position, its initialized
+  flag and the optional error code.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.
 The [finite replay](../../../Verification/ISA/CoreSpendCheck.lean) checks
-this distinction on both architectures. The x86-64 return proof is open.
+this distinction on both architectures. The x86-64 VerifyScript
+return proof is open.
 
 ## Core Script helpers
 

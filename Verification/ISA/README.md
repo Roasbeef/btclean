@@ -223,6 +223,20 @@ equal begin and end pointers. Both paths check the alignment and
 writability of each 16-byte MOVAPS store. They reach offset 886
 with a null error pointer or offset 335 with an error slot.
 
+[Eval.returns_empty](../../BtcLean/Impl/ISA/X86/EvalEmpty.lean) proves
+success from the linked x86-64 entry through RET for the base version
+(`R8D = 0`). With initialized statics, both empty paths retire
+checked instructions without an
+external call. A supplied error slot receives one and then zero. The
+second store is in a separate block at offset 8094. Both paths
+initialize the code separator position, skip vector destruction and
+check the FS canary. The theorem assumes an aligned stack, readable
+inputs and caller words, a canonical return PC and writable outputs
+outside the interpreter frame. It specifies their writes in order.
+The stronger `Returned.fields` result requires any error slot to be
+separate from the two execution data fields. VerifyScript still has
+to check the resulting stack.
+
 Reducing the full 23,650-byte symbol at each store exhausted a 3,500 MB
 Lean trial. [RegionLiteral](../../BtcLean/Impl/ISA/RegionLiteral.lean)
 quotes a short range once. It requires a byte array at elaboration

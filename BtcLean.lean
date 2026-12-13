@@ -168,6 +168,9 @@ import BtcLean.Impl.ISA.X86.EvalEntry
 import BtcLean.Impl.ISA.X86.EvalGuards
 import BtcLean.Impl.ISA.X86.EvalVersion
 import BtcLean.Impl.ISA.X86.EvalCursor
+import BtcLean.Impl.ISA.X86.EvalLoop
+import BtcLean.Impl.ISA.X86.EvalReturn
+import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.Spend.Empty
 import BtcLean.Impl.ISA.Spend.Entry
 import BtcLean.Impl.ISA.Spend.Box
