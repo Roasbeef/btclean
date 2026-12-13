@@ -171,6 +171,8 @@ import BtcLean.Impl.ISA.Refill
 import BtcLean.Impl.ISA.BarrierFrame
 import BtcLean.Impl.ISA.ProtectedInput
 import BtcLean.Impl.ISA.LiveError
+import BtcLean.Impl.ISA.LiveCursor
+import BtcLean.Impl.ISA.LiveOutcome
 import BtcLean.Impl.ISA.ErrorValue
 import BtcLean.Impl.ISA.PushFailure
 import BtcLean.Impl.ISA.Scan
@@ -301,6 +303,14 @@ import BtcLean.Impl.ISA.RV64.PublishPair
 import BtcLean.Impl.ISA.X86.PublishPair
 import BtcLean.Impl.ISA.RV64.EnabledPush
 import BtcLean.Impl.ISA.X86.EnabledPush
+import BtcLean.Impl.ISA.RV64.PushEntry
+import BtcLean.Impl.ISA.X86.PushEntry
+import BtcLean.Impl.ISA.RV64.PushResult
+import BtcLean.Impl.ISA.X86.PushResult
+import BtcLean.Impl.ISA.RV64.EnabledSuccess
+import BtcLean.Impl.ISA.X86.EnabledSuccess
+import BtcLean.Impl.ISA.RV64.EnabledResult
+import BtcLean.Impl.ISA.X86.EnabledResult
 import BtcLean.Impl.ISA.X86.Scan
 import BtcLean.Impl.ISA.X86.ScanEntry
 import BtcLean.Impl.ISA.X86.Next

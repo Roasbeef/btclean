@@ -788,9 +788,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Next.logThree
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.arrives_one
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.bumped_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_one_capacity
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_one_of_barrier_enabled
 #assert_axioms BtcLean.Impl.ISA.X86.Next.arrives_one
 #assert_axioms BtcLean.Impl.ISA.X86.Next.bumped_frame
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_one_capacity
 #assert_axioms BtcLean.Impl.ISA.X86.Next.returns_one_of_barrier_enabled
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.Pair.call
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.Pair.fill
@@ -830,6 +832,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.enabledPrefix
 #assert_axioms BtcLean.Impl.ISA.X86.Next.enabledDirect
 #assert_axioms BtcLean.Impl.ISA.X86.Next.enabledPrefix
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.run_of_width
+#assert_axioms BtcLean.Impl.ISA.X86.Next.run_of_width
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_direct_enabled
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_prefixed_enabled
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_direct_enabled
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_prefixed_enabled
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_of_read_enabled
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_of_read_enabled
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_next_enabled
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_next_enabled
 #assert_axioms BtcLean.Impl.ISA.X86.Next.caller_away
 #assert_axioms BtcLean.Impl.ISA.Core.Area.Fields.scratch
 #assert_axioms BtcLean.Impl.ISA.RV64.finishesC_block
@@ -900,6 +912,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Next.load_length
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.payload_bounds
 #assert_axioms BtcLean.Impl.ISA.X86.Next.payload_bounds
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.slice_fields
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.slice_result
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.payloadLen_eq
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.payloadBase_eq
@@ -1128,6 +1141,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.Keeps.store
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.PackedError.kept
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.Attempted.reject_kept
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.LiveCursor.spill
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.LiveCursor.advanced
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.ProtectedInput.width
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.emitted_one
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.emitted_slice
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.LiveOutcome.result
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.LiveOutcome.report
 
 /-! ## Script tokenization and the linked btcd separator -/
 

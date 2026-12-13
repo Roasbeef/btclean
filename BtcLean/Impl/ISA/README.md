@@ -353,6 +353,13 @@ Checked claims:
   the suffix and zero otherwise. `Outcome.report` supplies the scanner's
   low byte and opcode and lets it resume at the new cursor, given its
   memory invariant. A prior error uses `returns_false_of_stopped`.
+* With a stable enabled flag, [RV64](RV64/EnabledResult.lean) and
+  [x86-64](X86/EnabledResult.lean) prove `returns_next_enabled` from
+  entry through return on the same inputs. [LiveCursor](LiveCursor.lean)
+  retains the script's original capacity and the live tables.
+  [LiveOutcome](LiveOutcome.lean) gives the full result word and
+  the exact remaining suffix on success. The successful paths require
+  the reservation contracts only for the selected width.
 
 Why it matters: The same prefix serves all 256 opcodes. The machine checks
 distinguish a truncated length field from a short payload. The runtime can

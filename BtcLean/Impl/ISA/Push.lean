@@ -185,39 +185,42 @@ private theorem pushView (view : ScriptView m tok data bytes pos)
       (keep 56 8 (by decide) _ _).trans <| (keep 40 8 (by decide) _ _).trans <|
       (keep 28 4 (by decide) _ _).trans (view.contents i hi)
 
-/-- The publication stores install the indicated payload and leave the
-original header, all script bytes and the initialized tables intact. -/
-theorem slice_result {before : Memory} {address : Word} {start n : Nat} {op : UInt8}
-    (input : Input m tok data slot base hits flag bytes pos cap)
+/-- All fields, tables and accessible payload bytes after publication.
+This statement is independent of the runtime's barrier flag. -/
+theorem slice_fields {before : Memory} {address : Word} {start n : Nat} {op : UInt8}
+    (original : ScriptView m tok data bytes pos) (live : LiveTables m slot base hits)
+    (capacity : readLE m (tok + 16) 8 = word cap) (clear : readLE m (tok + 72) 8 = 0)
     (safe : OutsideTables tok 88 data bytes.length slot base hits)
-    (off : DisjointRead tok 88 flag 4)
     (ord : (readLE m (tok + 32) 4).truncate 32 =
       (readLE before (tok + 32) 4).truncate 32 + 1)
     (full : start + n ≤ bytes.length) (bound : bytes.length < 2 ^ 31)
-    (points : 0 < n → address = data + word start)
-    (parsed : Script.Token.read op (bytes.drop (pos + 1)) =
-      some (⟨op, (bytes.drop start).take n⟩, bytes.drop (start + n))) :
-    SliceResult before (publishSlice m tok (record base op) address start n cap)
-      tok data slot base hits flag bytes pos cap start n op address := by
+    (points : 0 < n → address = data + word start) :
+    let out := publishSlice m tok (record base op) address start n cap
+    let payload := (bytes.drop start).take n
+    ScriptView out tok data bytes (start + n) ∧ LiveTables out slot base hits ∧
+    readLE out (tok + 16) 8 = word cap ∧ readLE out (tok + 72) 8 = 0 ∧
+    (readLE out (tok + 32) 4).truncate 32 = (readLE before (tok + 32) 4).truncate 32 + 1 ∧
+    readLE out (tok + 40) 8 = record base op ∧ readLE out (tok + 48) 8 = address ∧
+    readLE out (tok + 56) 8 = word payload.length ∧ readLE out (tok + 64) 8 = word (cap - start) ∧
+    ∀ (i : Nat) (hi : i < payload.length), out (address + word i) = payload[i].toBitVec := by
   let ptr := record base op
-  have view := pushView (cap := cap) input.view safe.1 ptr address start n (by omega)
+  have view := pushView (cap := cap) original safe.1 ptr address start n (by omega)
   have len : ((bytes.drop start).take n).length = n := by
     rw [List.length_take, List.length_drop, min_eq_left (by omega)]
   have wordRead (heap : Memory) (addr v : Word) :
       readLE (storeLE 8 heap addr v) addr 8 = v := readLE_store64 ..
-  refine ⟨parsed, ⟨view, ?_, ?_, ?_, (read_slice off _ _ _ _ _ _).trans input.disabled⟩,
-    ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · have first := input.live.after (safe.field 28 4 (by decide)) (word (start + n))
+  refine ⟨view, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · have first := live.after (safe.field 28 4 (by decide)) (word (start + n))
     have second := first.after (safe.field 40 8 (by decide)) ptr
     have third := second.after (safe.field 56 8 (by decide)) (word n)
     have fourth := third.after (safe.field 64 8 (by decide)) (word (cap - start))
     exact fourth.after (safe.field 48 8 (by decide)) address
   · dsimp only [publishSlice, setOpcode, setLengths, store64]
     simp (disch := decide) only [DisjointRead.read_field]
-    exact input.capacity
+    exact capacity
   · dsimp only [publishSlice, setOpcode, setLengths, store64]
     simp (disch := decide) only [DisjointRead.read_field]
-    exact input.clear
+    exact clear
   · dsimp only [publishSlice, setOpcode, setLengths, store64]
     simp (disch := decide) only [DisjointRead.read_field]
     exact ord
@@ -234,6 +237,25 @@ theorem slice_result {before : Memory} {address : Word} {start n : Nat} {op : UI
     have atByte : address + word i = data + word (start + i) := by
       rw [points (by omega), BitVec.add_assoc, word, word, ← BitVec.ofNat_add]
     rw [atByte, view.contents (start + i) (by omega), List.getElem_take, List.getElem_drop]
+
+/-- The publication stores install the indicated payload and leave the
+original header, all script bytes and the initialized tables intact. -/
+theorem slice_result {before : Memory} {address : Word} {start n : Nat} {op : UInt8}
+    (input : Input m tok data slot base hits flag bytes pos cap)
+    (safe : OutsideTables tok 88 data bytes.length slot base hits)
+    (off : DisjointRead tok 88 flag 4)
+    (ord : (readLE m (tok + 32) 4).truncate 32 =
+      (readLE before (tok + 32) 4).truncate 32 + 1)
+    (full : start + n ≤ bytes.length) (bound : bytes.length < 2 ^ 31)
+    (points : 0 < n → address = data + word start)
+    (parsed : Script.Token.read op (bytes.drop (pos + 1)) =
+      some (⟨op, (bytes.drop start).take n⟩, bytes.drop (start + n))) :
+    SliceResult before (publishSlice m tok (record base op) address start n cap)
+      tok data slot base hits flag bytes pos cap start n op address := by
+  obtain ⟨view, live, capacity, clear, result⟩ := slice_fields (op := op)
+    input.view input.live input.capacity input.clear safe ord full bound points
+  exact ⟨parsed, ⟨view, live, capacity, clear,
+    (read_slice off _ _ _ _ _ _).trans input.disabled⟩, result⟩
 
 /-- The publication stores install the indicated payload and leave the
 original header, all script bytes and the initialized tables intact. -/

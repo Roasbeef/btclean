@@ -762,6 +762,26 @@ The proof checks the words when each pair is written. A later flush
 can consume the first pair. Only the caller's protected bytes must
 survive both reservations.
 
+#### Complete reads with the barrier on
+
+Run `lake build BtcLean.Impl.ISA.RV64.EnabledResult BtcLean.Impl.ISA.X86.EnabledResult`.
+Both [RV64](../../BtcLean/Impl/ISA/RV64/EnabledResult.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/EnabledResult.lean) prove
+`returns_next_enabled` with a nonzero flag, no prior error and
+sufficient stack. [LiveOutcome.result](../../BtcLean/Impl/ISA/LiveOutcome.lean)
+gives one exactly when the suffix yields a token. Exhaustion leaves
+the receiver unchanged. A malformed push installs a boxed error.
+
+The live cursor supplies the script, tables, capacity and clear
+error field. The successful read uses one three-word reservation for
+a one-byte token or two two-word reservations for a push. The protected
+region includes all 88 receiver bytes, the script, the tables, the
+flag and the caller's saved words. On x86-64 it also includes the
+opcode spill used by a prefixed push. The proof checks the suffix,
+opcode, ordinal and every byte of the returned payload. The only
+admitted external steps are calls to the mapped string, conversion
+and flush helpers under their respective contracts.
+
 #### Complete reads with the barrier off
 
 The [RV64](../../BtcLean/Impl/ISA/RV64/Failure.lean) and
@@ -853,7 +873,7 @@ contracts. These are incremental replay measurements.
 
 The proof still uses the local successful-access model. The next obligations
 are discharging access permissions and Sail effects on the actual paths,
-entry proofs for enabled pushes and the scanner, stack growth on
+the scanner with enabled barriers, stack growth on
 the fork, and the interpreter
 paths that consume the result of Core's `GetScriptOp`.
 For the final spend theorem each client must handle success and failure,

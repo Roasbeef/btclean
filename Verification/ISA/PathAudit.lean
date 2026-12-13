@@ -67,8 +67,10 @@ import BtcLean.Impl.ISA.RV64.LogPair
 import BtcLean.Impl.ISA.X86.LogPair
 import BtcLean.Impl.ISA.RV64.EnabledFailure
 import BtcLean.Impl.ISA.RV64.EnabledPush
+import BtcLean.Impl.ISA.RV64.EnabledResult
 import BtcLean.Impl.ISA.X86.EnabledFailure
 import BtcLean.Impl.ISA.X86.EnabledPush
+import BtcLean.Impl.ISA.X86.EnabledResult
 import Lean
 
 /-!
@@ -105,6 +107,9 @@ run_cmd do
     ``ISA.RV64.Next.returns_of_failed_read_enabled,
     ``ISA.RV64.Next.Pair.log, ``ISA.RV64.Next.Pair.first,
     ``ISA.RV64.Next.Pair.finish, ``ISA.RV64.Next.Pair.second, ``ISA.RV64.Next.Pair.publish,
+    ``ISA.RV64.Next.returns_one_capacity, ``ISA.RV64.Next.returns_direct_enabled,
+    ``ISA.RV64.Next.returns_prefixed_enabled, ``ISA.RV64.Next.returns_of_read_enabled,
+    ``ISA.RV64.Next.returns_next_enabled,
     ``ISA.RV64.Next.enabledDirect, ``ISA.RV64.Next.enabledPrefix,
     ``ISA.RV64.Next.logThree, ``ISA.RV64.Next.returns_one_of_barrier_enabled,
     ``ISA.RV64.Next.finishOne,
@@ -125,6 +130,9 @@ run_cmd do
     ``ISA.X86.Next.returns_of_failed_read_enabled,
     ``ISA.X86.Next.Pair.log, ``ISA.X86.Next.Pair.first,
     ``ISA.X86.Next.Pair.finish, ``ISA.X86.Next.Pair.second, ``ISA.X86.Next.Pair.publish,
+    ``ISA.X86.Next.returns_one_capacity, ``ISA.X86.Next.returns_direct_enabled,
+    ``ISA.X86.Next.returns_prefixed_enabled, ``ISA.X86.Next.returns_of_read_enabled,
+    ``ISA.X86.Next.returns_next_enabled,
     ``ISA.X86.Next.enabledDirect, ``ISA.X86.Next.enabledPrefix,
     ``ISA.X86.Next.logThree, ``ISA.X86.Next.returns_one_of_barrier_enabled,
     ``ISA.X86.Next.finishOne,
@@ -142,6 +150,7 @@ run_cmd do
     ``ISA.RV64.Barrier.reload,
     ``ISA.RV64.Barrier.recheck,
     ``ISA.RV64.Next.testOne, ``ISA.RV64.Next.callThree, ``ISA.RV64.Next.fillThree,
+    ``ISA.RV64.Next.run_of_width,
     ``ISA.RV64.Next.testDirect, ``ISA.RV64.Next.sizeDirect,
     ``ISA.RV64.Next.testPrefix, ``ISA.RV64.Next.sizePrefix,
     ``ISA.RV64.Next.testError, ``ISA.RV64.Next.box_of_failed_read,
@@ -165,6 +174,7 @@ run_cmd do
     ``ISA.X86.Barrier.reload,
     ``ISA.X86.Barrier.recheck,
     ``ISA.X86.Next.testOne, ``ISA.X86.Next.callThree, ``ISA.X86.Next.fillThree,
+    ``ISA.X86.Next.run_of_width,
     ``ISA.X86.Next.testDirect, ``ISA.X86.Next.sizeDirect,
     ``ISA.X86.Next.testPrefix, ``ISA.X86.Next.sizePrefix,
     ``ISA.X86.Next.testError, ``ISA.X86.Next.box_of_failed_read,
@@ -200,6 +210,19 @@ run_cmd do
       if n == reader then
         unless used.contains body do throwError "{n} does not include {body}"
     for (body, parts) in [
+        (``ISA.X86.Next.returns_next_enabled,
+          [``ISA.X86.Next.returns_of_read_enabled, ``ISA.X86.Next.returns_of_failed_read_enabled,
+          ``ISA.X86.Next.returns_false_of_stopped]),
+        (``ISA.X86.Next.returns_of_read_enabled,
+          [``ISA.X86.Next.returns_one_capacity, ``ISA.X86.Next.returns_direct_enabled,
+          ``ISA.X86.Next.returns_prefixed_enabled, ``ISA.Tokenizer.success_cases]),
+        (``ISA.X86.Next.returns_direct_enabled,
+          [``ISA.X86.Next.run_of_width, ``ISA.X86.Next.direct_bounds,
+          ``ISA.X86.Next.enabledDirect, ``ISA.Tokenizer.emitted_slice]),
+        (``ISA.X86.Next.returns_prefixed_enabled,
+          [``ISA.X86.Next.run_of_width, ``ISA.X86.Next.prefix_bounds,
+          ``ISA.X86.Next.load_length, ``ISA.X86.Next.payload_bounds,
+          ``ISA.X86.Next.enabledPrefix, ``ISA.Tokenizer.emitted_slice]),
         (``ISA.X86.Next.enabledDirect,
           [``ISA.X86.Next.testDirect, ``ISA.X86.Next.sizeDirect,
           ``ISA.X86.Next.Pair.first, ``ISA.X86.Next.Pair.second, ``ISA.X86.Next.Pair.finish,
@@ -212,6 +235,19 @@ run_cmd do
           [``ISA.X86.Next.box_of_failed_read, ``ISA.X86.Next.concat_of_failed_read,
           ``ISA.X86.Next.enter_box, ``ISA.X86.Next.testError, ``ISA.X86.Next.Pair.log,
           ``ISA.X86.Next.finishError, ``ISA.Tokenizer.Attempted.reject_kept]),
+        (``ISA.RV64.Next.returns_next_enabled,
+          [``ISA.RV64.Next.returns_of_read_enabled, ``ISA.RV64.Next.returns_of_failed_read_enabled,
+          ``ISA.RV64.Next.returns_false_of_stopped]),
+        (``ISA.RV64.Next.returns_of_read_enabled,
+          [``ISA.RV64.Next.returns_one_capacity, ``ISA.RV64.Next.returns_direct_enabled,
+          ``ISA.RV64.Next.returns_prefixed_enabled, ``ISA.Tokenizer.success_cases]),
+        (``ISA.RV64.Next.returns_direct_enabled,
+          [``ISA.RV64.Next.run_of_width, ``ISA.RV64.Next.direct_bounds,
+          ``ISA.RV64.Next.enabledDirect, ``ISA.Tokenizer.emitted_slice]),
+        (``ISA.RV64.Next.returns_prefixed_enabled,
+          [``ISA.RV64.Next.run_of_width, ``ISA.RV64.Next.prefix_bounds,
+          ``ISA.RV64.Next.load_length, ``ISA.RV64.Next.payload_bounds,
+          ``ISA.RV64.Next.enabledPrefix, ``ISA.Tokenizer.emitted_slice]),
         (``ISA.RV64.Next.enabledDirect,
           [``ISA.RV64.Next.testDirect, ``ISA.RV64.Next.sizeDirect,
           ``ISA.RV64.Next.Pair.first, ``ISA.RV64.Next.Pair.second, ``ISA.RV64.Next.Pair.finish,
