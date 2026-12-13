@@ -94,6 +94,11 @@ The surface syntax (`policy`, `taproot`, `requires`):
   the source when the block was elaborated, not read off the elaborated
   term as it is for policies.
 
+Base-layer outputs (the `merkleroot` block): no alternatives or thresholds
+inside a leaf, no machines over these outputs, no collision-disjunct form
+of the spend theorem and no transaction layer.
+[Chapter 9](09-post-quantum-outputs.md) lists them under "Limits".
+
 Layer (b):
 
 - P2WSH as a second output kind (needs the witness v0 run lemmas).
@@ -166,4 +171,4 @@ Differences from the early design sketch on issue #11:
 - Alternatives use `|`, as in `inductive`. A requirement is a term, and a
   term never contains a bare `|`, so no other separator was needed.
 
-Back to the [book index](README.md).
+Next: [9. Post-quantum channel outputs](09-post-quantum-outputs.md).

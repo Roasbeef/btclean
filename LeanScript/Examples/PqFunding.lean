@@ -7,7 +7,7 @@ import LeanScript.Surface.MerkleRoot
   (`BtcLean/Script/Pq/README.md`), and so is the channel that uses it.
   Nothing here says the channel is secure.
 
-  The funding output of the channel specification (section 6) is a
+  The funding output of the channel specification (document 3, section 3) is a
   base-layer output with two leaves:
 
   * `funding_ecc`, an ECC leaf: `<P_agg> OP_CHECKSIG`, spent with one P-521

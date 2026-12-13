@@ -183,8 +183,8 @@ leaf of each branch, the output, a witness function that selects a branch
 by name and the spend theorems, each an instance of a lemma of
 `Pq/Branches.lean`.
 The elaborated term is by `rfl` the output written with the fragment
-constructors. [Chapter 3](docs/03-taproot.md) has the vocabulary and the
-generated names.
+constructors. [Chapter 9](docs/09-post-quantum-outputs.md) has the
+vocabulary, the generated names and how to read the spend theorems.
 
 `Examples/PqFunding.lean`, `Examples/PqToLocal.lean` and
 `Examples/PqOfferedHtlc.lean` are the funding output, the `to_local`
@@ -195,6 +195,11 @@ the theorem listing who can spend each and its script lengths. `Tests/PqBase.lea
 spends every leaf of the first two through the rule with toy verification
 functions, and `Tests/PqSurface.lean` spends every named branch of all
 three through the generated witness functions.
+`Examples/PqOfferedHtlcPreimage.lean` proves a property from the spend
+theorem: an accepted spend of the offered HTLC output holds the payment
+preimage in its witness, or an item accepted under the revocation key or
+the local HTLC key. `Tests/PqBook.lean` holds the other samples of
+chapter 9.
 
 A package that requires this one writes its own outputs the same way:
 
@@ -258,3 +263,4 @@ in [`docs/README.md`](docs/README.md).
 | [6. layertree](docs/06-layertree.md) | The tree coin case study |
 | [7. Architecture](docs/07-architecture.md) | Module graph and pipelines |
 | [8. Trust and limits](docs/08-trust-and-limits.md) | Assumptions, what is not done |
+| [9. Post-quantum channel outputs](docs/09-post-quantum-outputs.md) | The `merkleroot` block, with a post-quantum Lightning channel as the case study |

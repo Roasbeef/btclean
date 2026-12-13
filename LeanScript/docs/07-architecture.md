@@ -69,7 +69,7 @@ flowchart TB
 | `Machine/Layertree/` | c | layertree's scripts, model, leaf proofs and compiled machines (chapter 6) |
 | `Pq/Run`, `Pq/SigRun`, `Pq/Frag`, `Pq/HashFrag`, `Pq/Tail`, `Pq/Leaf`, `Pq/Output`, `Pq/Signers` | a, b | the base-layer counterpart over `BtcLean/Script/Pq`: token runs, fragments, leaves, the root-only output and its theorem, signing with an oracle per scheme |
 | `Pq/CondFrag`, `Pq/Key`, `Pq/Requirements`, `Pq/Branches` | a, b | what the `merkleroot` block stands on: the time-lock and sized hash-lock fragments, typed keys and lock values, the requirement words, and outputs of named branches with the lemmas the command instantiates |
-| `Examples/` | a, b | `Vault`, `Multisig`, `Htlc`, `TreeVault`; `PqFunding`, `PqToLocal` and `PqOfferedHtlc` for the base layer, with `PqToLocalSpend` and `PqOfferedHtlcSpend` for who can spend the last two |
+| `Examples/` | a, b | `Vault`, `Multisig`, `Htlc`, `TreeVault`; `PqFunding`, `PqToLocal` and `PqOfferedHtlc` for the base layer, with `PqToLocalSpend` and `PqOfferedHtlcSpend` for who can spend the last two and `PqOfferedHtlcPreimage` for a property read off that list (chapter 9) |
 
 `LeanScript.lean` imports every module, so `import LeanScript` loads them
 all.

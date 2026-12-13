@@ -1675,6 +1675,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms LeanScript.Examples.OfferedHtlc.revokeHybrid_eval
 #assert_axioms LeanScript.Examples.OfferedHtlc.spend
 #assert_axioms LeanScript.Examples.OfferedHtlc.disabled_spend
+#assert_axioms LeanScript.Examples.OfferedHtlc.preimage_or_signed
+#assert_axioms LeanScript.Examples.OfferedHtlc.preimage_of_not_signed
 
 /-! ## Proof of work -/
 
