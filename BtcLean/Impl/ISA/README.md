@@ -287,8 +287,14 @@ Checked claims:
   offset from the pinned table. For OP_1NEGATE and OP_1 through OP_16,
   `Eval.callNumber` proves the call passes the signed value and a
   temporary vector to the serializer. `Eval.callMove` checks the next
-  call site from the serializer's return PC. Both callees are still
-  separate proof obligations.
+  call site from the serializer's return PC.
+* [Number.returns_small](RV64/Number.lean) covers the linked serializer
+  for positive integers 1 through 16. [Entry](RV64/NumberEntry.lean)
+  checks the one-byte allocation request and the epilogue.
+  [Payload](RV64/NumberPayload.lean) checks the byte, the two sign
+  tests and the returned vector against `ScriptNum.encode`. The
+  theorem assumes a successful fresh allocation preserving the
+  caller's live data. Stack insertion remains open.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

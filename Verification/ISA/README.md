@@ -293,6 +293,17 @@ call arguments at the serializer entry. Index one is OP_RESERVED and
 uses a different target. `Eval.callMove` checks the next call from the
 serializer return address. Neither call-site theorem assumes a verdict.
 
+[Number.returns_small](../../BtcLean/Impl/ISA/RV64/Number.lean)
+proves a finite return for the linked RV64 serializer on inputs 1
+through 16. It checks the 144-byte frame, the relocated guard and the
+one-byte request at the mapped operator new entry. The runtime must
+provide fresh aligned storage, resume at the link and preserve the
+ABI registers and live memory. The proof allows any initial byte
+there. The linked stores produce a vector with length and capacity
+one, holding exactly `ScriptNum.encode n`. The guard check and
+compressed return restore the caller. The negative-one serializer
+path, stack insertion and full nonempty verifier return remain open.
+
 ### Agreement on the empty pair
 
 [Spend.agree_empty](../../BtcLean/Impl/ISA/Spend/EmptyAgreement.lean)
