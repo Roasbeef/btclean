@@ -98,7 +98,8 @@ run_cmd do
     (``Tokenizer.returns_one_of_barrier_room, ``Text.decodedStep)]
   for (n, rule) in original do
     unless (deps n).contains rule do throwError "control {n} did not reach {rule}"
-  let rv := [``ISA.RV64.both_layouts, ``ISA.RV64.Tokenizer.returns_one_of_barrier_disabled,
+  let rv := [``ISA.RV64.both_layouts, ``ISA.RV64.checked_both_layouts,
+    ``ISA.RV64.Tokenizer.returns_one_of_barrier_disabled,
     ``ISA.RV64.Barrier.reserve,
     ``ISA.RV64.Barrier.finish, ``ISA.RV64.Barrier.retry,
     ``ISA.RV64.Barrier.afterFlush,
@@ -220,6 +221,10 @@ run_cmd do
       else ``ISA.X86.arrives_block
     unless used.contains rule do
       throwError "{n} does not use the checked block rule"
+    if n == ``ISA.RV64.checked_both_layouts then
+      for proof in [``ISA.RV64.returns_block, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.InputAccess.after] do
+        unless used.contains proof do throwError "{n} does not include {proof}"
     if n == ``ISA.X86.checked_isLockTimeSatisfied then
       for proof in [``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.InputAccess.after] do

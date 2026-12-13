@@ -24,6 +24,9 @@ Checked claims:
   `finishesC_block` separately requires a two-byte C.JR x1.
   `arrives_block` gives the finite trace to an intermediate state.
   A store ends the block. The next block needs a mapping of the updated memory.
+  With a permission map, `returns_block` and `returnsC_block` require
+  an aligned executable image and permission for every data access.
+  Both rules check that the selected return decodes as JALR x0,x1,0.
 * [FinalityDecode](RV64/FinalityDecode.lean) proves in `same_finality_bytes`
   that the two btcd finality symbols have identical bytes at different
   addresses. `btcd_decode_counts` and `core_decode_counts` check the complete
@@ -46,6 +49,9 @@ Checked claims:
   represented transaction and context. `both_layouts` instantiates the same
   contract at the release and fork addresses. Each call spills one word and
   preserves all registers outside the original write set.
+  `checked_both_layouts` checks the same paths with executable text,
+  readable input fields and a writable spill. [Need](Need.lean) lets both
+  architectures use one proof for the functional and checked statements.
 * [Tokenizer](RV64/Tokenizer.lean) proves `returns_one_of_barrier_disabled`
   and `returns_one_of_barrier_room` for the release image. A live one-byte
   token returns true, publishes the selected opcode and an empty data slice,

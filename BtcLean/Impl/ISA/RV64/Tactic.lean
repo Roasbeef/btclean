@@ -24,13 +24,24 @@ elab "rv_block " mapping:ident joins:num* : tactic => withMainContext do
   let goal := (← instantiateMVars (← (← getMainGoal).getType)).consumeMData
   let cuts := joins.toList.map (·.getNat)
   let ctor := ``BtcLean.Impl.Btcd.RiscV.State.mk
-  if goal.isAppOf ``Arrives then
+  let withAccess := goal.isAppOf ``RunToRet || goal.isAppOf ``RunToRetC
+  if goal.isAppOf ``RunToRet then
+    applyBlock mapping cuts ``RunToRet ctor ``returns_block decodeBlock
+  else if goal.isAppOf ``RunToRetC then
+    applyBlock mapping cuts ``RunToRetC ctor ``returnsC_block compactBlock
+  else if goal.isAppOf ``Arrives then
     applyBlock mapping cuts ``Arrives ctor ``arrives_block decodeBlock
   else if goal.isAppOf ``FinishesC then
     applyBlock mapping cuts ``FinishesC ctor ``finishesC_block compactBlock
   else
     applyBlock mapping cuts ``Finishes ctor ``finishes_block decodeBlock
   evalTactic (← `(tactic| decide))
+  if withAccess then
+    evalTactic (← `(tactic| decide))
+    evalTactic (← `(tactic| assumption))
+    -- Discharge register-only guards without changing the original postconditions.
+    evalTactic (← `(tactic|
+      simp (config := { decide := true }) only [Block.checkedPre, Allowed, Need.trivial, true_and]))
   -- Keep x0 writes until a register is read. Rewriting the whole nested
   -- register function after a jump can exhaust kernel memory.
   evalTactic (← `(tactic|

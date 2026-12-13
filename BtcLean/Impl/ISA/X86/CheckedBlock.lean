@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.Access
+import BtcLean.Impl.ISA.Need
 
 /-!
   # Permission checks in the x86-64 block rule
@@ -24,25 +25,6 @@ def RunToRet (mode : Option Permissions) (s : State) (post : State → Prop) : P
   match mode with
   | none => Finishes s post
   | some p => Returns p s post
-
-/-- A condition on the permission map, vacuous for the original model. -/
-def Need (mode : Option Permissions) (condition : Permissions → Prop) : Prop :=
-  ∀ p, mode = some p → condition p
-
-/-- A register-only operand requires no permissions. -/
-theorem Need.trivial (mode : Option Permissions) : Need mode (fun _ => True) ↔ True :=
-  ⟨fun _ => .intro, fun _ _ _ => .intro⟩
-
-/-- Both operand checks use the same permission map. -/
-theorem Need.and (mode : Option Permissions) (a b : Permissions → Prop) :
-    Need mode (fun p => a p ∧ b p) ↔ Need mode a ∧ Need mode b :=
-  ⟨fun h => ⟨fun p hp => (h p hp).1, fun p hp => (h p hp).2⟩,
-    fun h p hp => ⟨h.1 p hp, h.2 p hp⟩⟩
-
-/-- A concrete map requires the actual permission check. -/
-theorem Need.some {p : Permissions} {condition : Permissions → Prop} :
-    Need (Option.some p) condition ↔ condition p := by
-  exact ⟨fun h => h p rfl, fun h q eq => Option.some.inj eq ▸ h⟩
 
 /-- Require the decoded operands at the current state. Take the
 control flow and next state only from executing the decoded instruction. -/

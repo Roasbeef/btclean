@@ -245,17 +245,26 @@ the Lean theorems over the original bytes.
 
 With warm dependencies, `/usr/bin/time -p lake env lean` took 4.14 s on
 [Btcd/RiscV/Proof.lean](../../BtcLean/Impl/Btcd/RiscV/Proof.lean) and
-3.36 s on [ISA/RV64/Finality.lean](../../BtcLean/Impl/ISA/RV64/Finality.lean)
-after moving the x0 case into the register preservation lemmas.
-Counting every line, including comments and whitespace, gives 303/50 = 6.06
-lines per instruction before and 242/50 = 4.84 after. The new file covers
-both layouts. It uses 17 block invocations. Fetch, Block and Tactic add
-313 reusable RV64 lines including compressed return support.
-BlockTactic adds 65 lines shared with x86-64.
+3.36 s on the first [RV64 block proof](../../BtcLean/Impl/ISA/RV64/Finality.lean).
+With `checked_both_layouts` the same module took 3.43 s. Counting every
+line, including comments and whitespace, gives 303/50 = 6.06 lines per
+instruction before, 242/50 = 4.84 for the first block proof and
+297/50 = 5.94 including both permission-checked calls. One proof
+covers both layouts in 17 block invocations. Fetch, Block and Tactic
+add 439 reusable RV64 lines including compressed return support.
+BlockTactic and Need add 65 and 37 lines shared with x86-64.
 FinalityDecode adds 44 lines of image checks. Access and Call add 237 lines
 of separate permission rules. The generated images, Sail comparison and
 existing machine are separate from this comparison. The new proof imports
 the original contract and establishes it again from memory steps.
+
+Run `lake build BtcLean.Impl.ISA.RV64.Finality` to check both layouts.
+The checked proof uses the same code mapping, argument representation
+and even return address. It also requires a halfword-aligned executable
+symbol, natural alignment and read access for the Go fields and input
+slots, and write access for the eight-byte spill at SP+40. The decoder
+determines the width of each fetch. A two-byte instruction needs only
+two executable bytes.
 
 The first [x86-64 proof](../../BtcLean/Impl/ISA/X86/Finality.lean) took 3.27 s
 and had 279/41 = 6.80 lines per instruction. The original x86-64 modules
@@ -268,7 +277,7 @@ execution. The model assumes long mode with CET disabled.
 The same file with `checked_isLockTimeSatisfied` replayed in 3.26 s
 and has 385/41 = 9.39 lines per instruction. The shared field checks
 add 46 lines. [Access](../../BtcLean/Impl/ISA/X86/Access.lean) and
-[CheckedBlock](../../BtcLean/Impl/ISA/X86/CheckedBlock.lean) add 348
+[CheckedBlock](../../BtcLean/Impl/ISA/X86/CheckedBlock.lean) add 330
 lines of permission and block rules. The original return theorem still
 has the same hypotheses. Supplying a permission map checks every
 instruction fetch, data access and control transfer on the same path.
