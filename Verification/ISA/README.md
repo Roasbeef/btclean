@@ -62,7 +62,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 54
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 58
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -94,6 +94,8 @@ representation covers the full input domain.
 | Core IsFinalTx | a0 tx, a1 height, a2 time | RDI tx, ESI height, RDX time |
 | Core GetScriptOp | a0 iterator reference, a1 end, a2 opcode output, a3 optional data output | RDI, RSI, RDX, RCX in that order |
 | Core GetSigOpCount(bool) | a0 script, a1 accurate | RDI script, RSI accurate |
+| Core operator new | a0 byte count | RDI byte count |
+| Core sized delete | a0 buffer, a1 capacity | RDI buffer, RSI capacity |
 | Core VerifyScript | a0–a5 scriptSig, scriptPubKey, witness, flags, checker, error output | RDI, RSI, RDX, RCX, R8, R9 in that order |
 
 * The Go wrapper points at the wire message at offset 0. The input slice
@@ -301,6 +303,25 @@ an external helper on this path.
 Replay with `lake build BtcLean.Impl.ISA.RV64.GetOp BtcLean.Impl.ISA.X86.GetOp`
 and `lake env lean Verification/ISA/PathAudit.lean`. The audit checks that
 each return uses its corresponding reader body and checked block rules.
+
+When the caller requests a copy, a complete push larger than the output
+vector's capacity takes the growth path. Starting at the signed size check,
+`GetOp.alloc` reaches the relocated `_Znwm` with the requested length.
+Starting at the old buffer test with a non-null pointer, `GetOp.release`
+reaches `_ZdlPvm` with the pointer and capacity. The proofs check the two
+spills and the return address. The table gives byte offsets relative
+to the linked reader and the helper addresses before relocation.
+
+| Machine | Helper | Start | Target | Return offset |
+| --- | --- | ---: | ---: | ---: |
+| RV64 | operator new | 300 | `0x85870e` | 318 |
+| RV64 | sized delete | 350 | `0x8571fe` | 370 |
+| x86-64 | operator new | 384 | `0xaff6c0` | 409 |
+| x86-64 | sized delete | 450 | `0xafdb40` | 479 |
+
+Both proofs stop on entry to the helper. Neither assumes a response
+from the allocator. Replay with
+`lake build BtcLean.Impl.ISA.RV64.GetOpAlloc BtcLean.Impl.ISA.X86.GetOpAlloc`.
 
 On both machines `SigOps.increment` starts just after the successful
 reader result test and ends where the loop reloads the script length.

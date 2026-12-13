@@ -38,7 +38,8 @@ theorem next_boundaries : checkBranches btcdAMD64NextBase btcdAMD64Next =
 /-- Core's 183 GetScriptOp instructions decode through the last byte.
 The four calls are listed in address order and all jumps stay local. -/
 theorem getOp_boundaries : checkBranches coreAMD64GetOpBase coreAMD64GetOp =
-    some (183, [0xaff6c0, 0xafdb40, 0x59c40, 0x1427ec]) := by
+    some (183, [Int.ofNat coreAMD64OperatorNewBase.toNat, Int.ofNat coreAMD64SizedDeleteBase.toNat,
+      0x59c40, 0x1427ec]) := by
   decide +kernel
 
 /-- The 75-instruction sigop counter calls the pinned GetScriptOp and

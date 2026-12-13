@@ -216,6 +216,8 @@ import BtcLean.Impl.ISA.RV64.SigOpLoop
 import BtcLean.Impl.ISA.X86.SigOpLoop
 import BtcLean.Impl.ISA.RV64.SigOps
 import BtcLean.Impl.ISA.X86.SigOps
+import BtcLean.Impl.ISA.RV64.GetOpAlloc
+import BtcLean.Impl.ISA.X86.GetOpAlloc
 import BtcLean.Impl.ISA.X86.Scan
 import BtcLean.Impl.ISA.X86.ScanEntry
 import BtcLean.Impl.ISA.X86.Next

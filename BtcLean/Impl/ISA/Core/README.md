@@ -46,6 +46,12 @@ Checked claims:
   saved registers and returns the result of the reader body. RV64
   restores the link and stack pointer. On x86-64 the return pops the
   caller's original stack word.
+* [RV64](../RV64/GetOpAlloc.lean) and [x86-64](../X86/GetOpAlloc.lean)
+  prove `GetOp.alloc` and `GetOp.release` inside the vector growth path.
+  The first call asks for the length of the push. The second passes the
+  old buffer and its capacity when that pointer is non-null. Each proof
+  identifies the relocated helper, return PC, arguments and stack writes.
+  The proofs end before the helper runs.
 * [Count](Count.lean) proves in `classify` that the unsigned range
   comparisons recognize both pairs of signature opcodes and the 16
   small positive integers. `addS`, `addZ` and `precise` prove the

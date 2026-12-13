@@ -901,6 +901,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.SigOps.returns_getSigOpCount
 #assert_axioms BtcLean.Impl.ISA.X86.SigOps.returns_word
 #assert_axioms BtcLean.Impl.ISA.X86.SigOps.returns_getSigOpCount
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.alloc
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.release
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.alloc
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.release
 #assert_axioms BtcLean.Impl.ISA.Core.prefix_of_range
 #assert_axioms BtcLean.Impl.ISA.RV64.same_finality_bytes
 #assert_axioms BtcLean.Impl.ISA.RV64.btcd_decode_counts

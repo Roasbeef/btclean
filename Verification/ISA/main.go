@@ -59,9 +59,12 @@ const eval = "_Z10EvalScriptRSt6vectorIS_IhSaIhEESaIS1_EERK7CScriptjRK20BaseSign
 
 const getScriptOp = "_Z11GetScriptOpRN9prevectorILj28EhjiE14const_iteratorES1_R10opcodetypePSt6vectorIhSaIhEE"
 const getSigOpCount = "_ZNK7CScript13GetSigOpCountEb"
+const operatorNew = "_Znwm"
+const sizedDelete = "_ZdlPvm"
 
 var coreSymbols = []string{
 	"_Z9IsFinalTxRK12CTransactionil", getScriptOp, getSigOpCount, verify, eval,
+	operatorNew, sizedDelete,
 }
 
 func must[T any](v T, err error) T {
@@ -237,6 +240,10 @@ func (t target) tokenizerImage(dst *bytes.Buffer, s elf.Symbol, body []byte) {
 		suffix = "GetOp"
 	case getSigOpCount:
 		suffix = "SigOps"
+	case operatorNew:
+		suffix = "OperatorNew"
+	case sizedDelete:
+		suffix = "SizedDelete"
 	default:
 		return
 	}
