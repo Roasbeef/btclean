@@ -501,6 +501,37 @@ scripts and the main stack holds one nil slice. The path includes
 exactly one external conversion. It stops before the final stack
 test. Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteCondition`.
 
+[ExecuteCheckEntry](../../BtcLean/Impl/ISA/RV64/ExecuteCheckEntry.lean)
+checks the final script guard, script index and stack depth. For the
+completed plain script, both CLEANSTACK branches reach PopBool when
+the depth is one. The constructor theorem still requires CLEANSTACK
+off. Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteCheckEntry`.
+
+[ExecuteNip](../../BtcLean/Impl/ISA/RV64/ExecuteNip.lean)
+proves the linked call on a one-element stack, including the byte
+probe, signed and unsigned bounds checks, all three header loads and
+the length store. The slice contents are arbitrary. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteNip`.
+
+[ExecutePop](../../BtcLean/Impl/ISA/RV64/ExecutePop.lean)
+follows the nested nipN return through the Boolean loop and the
+PopBool return. At length zero the loop exits without touching the
+payload. The 160-byte nested frame has a representable top address,
+so the two guard checks can use the same lower bound. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecutePop`.
+
+[ExecuteToPop](../../BtcLean/Impl/ISA/RV64/ExecuteToPop.lean)
+derives the nested stack bounds from the previous Step frame.
+The saved loop link is the only write before PopBool is called.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteToPop`.
+
+[ExecuteObserve](../../BtcLean/Impl/ISA/RV64/ExecuteObserve.lean)
+connects Execute for a single OP_0 to the return from PopBool.
+The caller receives false and a nil error. The old Step frame covers
+the condition, pop and removal frames. The proof stops before the
+error checks and final error conversion. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteObserve`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.

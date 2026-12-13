@@ -349,6 +349,21 @@ Checked claims:
 * [RV64.Execute.zeroCondition](RV64/ExecuteCondition.lean) checks
   the path from Execute through the Step return to CheckErrorCondition.
   The one-item stack still requires the final truth test.
+* [RV64.Execute.cleanOne](RV64/ExecuteCheckEntry.lean) checks that
+  either CLEANSTACK branch accepts a single stack item. The final
+  condition check calls PopBool on the main stack.
+* [RV64.Execute.nipOne](RV64/ExecuteNip.lean) checks that nipN at
+  index zero and depth one returns the first slice, sets depth zero
+  and returns a nil error.
+* [RV64.Execute.popEmpty](RV64/ExecutePop.lean) proves that PopBool
+  removes a sole zero-length slice and returns false with a nil error
+  without reading any payload bytes.
+* [RV64.Execute.toPop](RV64/ExecuteToPop.lean) connects the final
+  condition entry to PopBool. The larger Step frame supplies a
+  nonwrapping stack bound for both nested calls.
+* [RV64.Execute.zeroObserved](RV64/ExecuteObserve.lean) follows
+  the returned engine through a single OP_0 to the false Boolean
+  and nil error from PopBool. The client has yet to box ErrEvalFalse.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
