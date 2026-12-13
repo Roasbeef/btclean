@@ -278,7 +278,11 @@ statement of what stands.
   block's non-coinbase transactions, given the coins they spend.
   A separate rule set in `Script/Ext/` models proposed opcodes (`OP_CAT`,
   `OP_CHECKSIGFROMSTACK`, `OP_CHECKCONTRACTVERIFY`, part of `OP_TX`), which
-  are not consensus; the consensus rule is unchanged.
+  are not consensus; the consensus rule is unchanged. A second separate
+  rule set in `Script/Pq/` models a proposed post-quantum output type (a
+  root-only tree of leaves checked with P-521 and SHRINCS signatures, both
+  verification functions being parameters), which has no BIP text and is
+  not consensus either.
 - [`Chainstate/`](BtcLean/Chainstate/README.md): The set of spendable
   coins and the single action every transaction performs on it, with the
   accounting identity the supply-limit theorem in `Consensus/` is built on,

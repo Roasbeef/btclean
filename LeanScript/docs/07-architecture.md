@@ -67,7 +67,8 @@ flowchart TB
 | `Machine/Machine`, `Compiled`, `Refinement`, `SpendStep`, `Lineage` | c | machines, compilations, refinement and completeness, lineage |
 | `Machine/Examples/` | c | the counter |
 | `Machine/Layertree/` | c | layertree's scripts, model, leaf proofs and compiled machines (chapter 6) |
-| `Examples/` | a, b | `Vault`, `Multisig`, `Htlc`, `TreeVault` |
+| `Pq/Run`, `Pq/SigRun`, `Pq/Frag`, `Pq/HashFrag`, `Pq/Tail`, `Pq/Leaf`, `Pq/Output`, `Pq/Signers` | a, b | the base-layer counterpart over `BtcLean/Script/Pq`: token runs, fragments, leaves, the root-only output and its theorem, signing with an oracle per scheme |
+| `Examples/` | a, b | `Vault`, `Multisig`, `Htlc`, `TreeVault`; `PqFunding` and `PqToLocal` for the base layer |
 
 `LeanScript.lean` imports every module, so `import LeanScript` loads them
 all.

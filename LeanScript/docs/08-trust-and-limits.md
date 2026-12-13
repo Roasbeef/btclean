@@ -27,6 +27,7 @@ does not depend on them.
 | Signers | completeness takes an oracle that returns verifying 64-byte signatures (`Authorised`) |
 | Flags | WITNESS and TAPROOT active; CLTV and CSV active for condition leaves (`Pre`); BIP65 for layertree's `EXIT_1` |
 | Bookkeeping | the coins are the transaction's inputs' (`coins.length` equals the input count); the output key casts to true as a stack element |
+| Base layer | `LeanScript/Pq` is stated for an arbitrary `Rule`: the verification functions of P-521 and SHRINCS are parameters and no property of them is assumed except `ShrincsItemSize` (an accepted SHRINCS signature is at least 49 bytes), a hypothesis of the completeness direction only. The tree binding is `Output.Binding`, a hypothesis. The rule itself models a proposal with no BIP text; its assumptions are listed in `BtcLean/Script/Pq/README.md` |
 | Well-formedness | 32-byte keys, lock times below `2 ^ 31` for conditions; for layertree, `WellFormedD`, depth at most 100, sums below `2 ^ 31` |
 
 Signature hash type. The guard of a machine says who signed the leaf's

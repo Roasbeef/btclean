@@ -35,6 +35,14 @@ import LeanScript.InputPlan
 import LeanScript.Assemble
 import LeanScript.TaprootRun
 import LeanScript.XLeafSpec
+import LeanScript.Pq.Run
+import LeanScript.Pq.SigRun
+import LeanScript.Pq.Frag
+import LeanScript.Pq.HashFrag
+import LeanScript.Pq.Tail
+import LeanScript.Pq.Leaf
+import LeanScript.Pq.Output
+import LeanScript.Pq.Signers
 import LeanScript.XOutput
 import LeanScript.XRun
 import LeanScript.XSteps
@@ -89,4 +97,6 @@ import LeanScript.Surface.Views
 import LeanScript.Examples.Vault
 import LeanScript.Examples.Multisig
 import LeanScript.Examples.Htlc
+import LeanScript.Examples.PqFunding
+import LeanScript.Examples.PqToLocal
 import LeanScript.Examples.TreeVault

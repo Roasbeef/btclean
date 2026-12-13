@@ -96,6 +96,83 @@ spends). A counter and a model of layertree's dense tree coin are proved end
 to end. These opcodes are proposals, not consensus. [Chapter
 4](docs/04-machines.md) and [chapter 6](docs/06-layertree.md).
 
+## Base-layer outputs
+
+**The base layer is a proposal with no BIP text**
+([`BtcLean/Script/Pq/README.md`](../BtcLean/Script/Pq/README.md)). Nothing
+here says that it, or a protocol built on it, is secure.
+
+`LeanScript/Pq/` is the counterpart of layers (a) and (b) for the
+post-quantum base layer modelled in `BtcLean/Script/Pq`: an output that
+commits to a tree of leaves by its merkle root alone, with ECC leaves and
+PQC leaves.
+
+A base-layer leaf (`Pq.Leaf`) is a sequence: verify fragments
+(`Pq.Frag`), each consuming witness items and leaving nothing, then one
+final fragment (`Pq.Tail`) that leaves the script's result. Alternatives
+between signature checks are separate leaves of the tree, not `OP_IF`
+branches. Both fragment types
+are records carrying the fragment's tokens, the items it accepts and the
+two directions of its run under the base-layer interpreter, so a package
+that requires this one can add a fragment by supplying the record.
+
+| Fragment | Script | Accepts |
+|---|---|---|
+| `Frag.p521 key`, `Frag.shrincs key` | `<key> OP_CHECKSIGVERIFY` | a non-empty signature item accepted under the key |
+| `Frag.hashVerify fn digest` | `fn <digest> OP_EQUALVERIFY` | an item hashing to the digest, of any size |
+| `Frag.ofCond c` | the tokens of a `.verify` condition | what the condition accepts |
+| `Tail.p521 key`, `Tail.shrincs key` | `<key> OP_CHECKSIG` | a non-empty signature item accepted under the key |
+| `Tail.lock csv n` | `<n> OP_CHECKSEQUENCEVERIFY` or `<n> OP_CHECKLOCKTIMEVERIFY` | no item; the lock time holds and `n` is not zero |
+| `Tail.ofCond c` | the tokens of a `.bool` condition | what the condition accepts |
+
+`Frag.ofCond` and `Tail.ofCond` take any well-formed condition of layer
+(a) over the standard primitives that has no signature opcode: a hash lock,
+a time lock, or a combination of them with `andThen` and `orIf`. Its
+existing proof carries over, because signature-free tokens run the same
+under both interpreters. The signature primitives of layer (a) (`pk`,
+`thresh`) check 32-byte BIP340 keys and are not available in a base-layer
+leaf. `Policy` and the surface syntax are not extended to the base layer.
+
+`Pq.Output` is a tree of leaves (the `TapTree` of layer (b)), each with its
+kind. `Output.root` is its merkle root, `Output.scriptPubKey` its output
+script and `Output.proofs` each leaf with its proof. The theorems:
+
+- `Pq.Leaf.executeLeaf_iff`: the base-layer leaf execution accepts a stack
+  exactly when the leaf's meaning (`Leaf.Eval`) holds on it, given room on
+  the stack and accepted signature items of at least 50 bytes.
+- `Pq.Output.verifyOutput_iff`: under `Output.Binding` (no tagged-hash
+  input of the tree has a second preimage, the tree half of
+  `CommitmentBinding`), the base-layer rule accepts a witness for the
+  output's root exactly when it is a spend of one of the leaves whose
+  meaning holds and which is not a disabled ECC leaf.
+- `Pq.Output.verifyOutput_of_signed`: the satisfier's stack from material
+  signed through one oracle per scheme (`Pq.Signers`) is accepted.
+
+The one hypothesis about the verification parameters is
+`ShrincsItemSize`: an accepted SHRINCS signature is at least 49 bytes, so
+that its item pays for its own validation weight. It is needed only for
+the direction "the meaning holds, so the spend is accepted".
+
+`Examples/PqFunding.lean` and `Examples/PqToLocal.lean` are the funding
+output and the `to_local` output of a post-quantum channel, each with the
+theorem listing who can spend it and its script lengths.
+`Tests/PqBase.lean` spends every leaf of both through the rule with toy
+verification functions.
+
+A package that requires this one writes its own outputs the same way:
+
+```lean
+import LeanScript.Pq.Signers
+
+open BtcLean.Script.Pq LeanScript.Pq
+
+def myLeaf (key : List UInt8) (h : key.length = 66) : Leaf :=
+  ⟨.pqc, [Frag.p521 key h], Tail.lock true 144 (by decide)⟩
+
+def myOutput (key : List UInt8) (h : key.length = 66) : Output :=
+  ⟨.leaf (myLeaf key h)⟩
+```
+
 ## What each block gives you
 
 The three blocks differ in what is proved for a given contract, and so in
@@ -113,6 +190,7 @@ what you must prove yourself.
 |---|---|---|
 | (a) Conditions | Compilation to tapscript iff the condition evaluates; satisfier and signing; bounds | Complete for tapscript. Witness v0 bytes are generated, with no proofs |
 | (b) Taproot outputs | Output-level iff; control blocks; satisfier; assembler | Complete under `CommitmentBinding`, or a named collision |
+| Base-layer outputs | Leaf execution iff the leaf's meaning; output-level iff; satisfier and signing with an oracle per scheme | Proved for leaves made of fragments, under `Output.Binding`. The base layer is a proposal with no BIP text; verification is a parameter |
 | (c) State machines | Refinement, completeness, lineage; counter; layertree `EXIT_1` at any depth, `JOIN_0`, combined machine | Proved for those machines. `JOINK_2` and `UPDATE` are generated, not proved. Opcodes are proposals |
 
 ## Contents

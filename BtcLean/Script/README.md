@@ -663,6 +663,31 @@ The btcd helper returns a single Boolean. The caller still has to distinguish
 ordinary execution, a parse failure, and the upgrade rules for other leaf
 versions. [Lean rule](OpSuccess.lean) · [Machine proofs and cross-checks](../../Verification/Btcd/ScriptVM/README.md#the-tapscript-success-scan)
 
+## A proposed output type: a post-quantum base layer
+
+**A proposal with no BIP text, not consensus.** [`Pq/`](Pq/README.md) is a
+separate rule set for the output type of Delving Bitcoin topic 3338: an
+output script `<version> <32-byte merkle root>` with no key path, whose
+leaves are ECC leaves (P-521 signatures) or PQC leaves (P-521 and SHRINCS
+signatures, by key type). The consensus rule above is unchanged. P-521 and
+SHRINCS verification are parameters of the rule (`Rule.schemes`), with no
+implementation and no axiom, and so are the witness version, the two
+leaf-version bytes and the flag that disables ECC leaves. The leaf and
+branch hashes, the signature hash and every opcode but the signature
+opcodes are the consensus definitions, reused. The directory's README lists
+every assumption the model makes where the proposal is silent.
+
+- **The rule** (`verifyOutput`, `verifyScript` in `Pq/Spend.lean`):
+  `verifyOutput_eq_ok_iff` characterizes an accepted spend, and
+  `verifyScript_consensus` shows the rule only removes spends the consensus
+  rule accepts.
+- **The signature check** (`Pq/Checker.lean`):
+  `verifySignature_eq_ok_iff`, with the key-type table of
+  `Pq/SigScheme.lean`.
+- **Disabling ECC leaves** (`Pq/Properties.lean`):
+  `verifyOutput_ecc_of_eccDisabled`, `verifyOutput_disableEcc_of_ne`,
+  `verifyOutput_of_disableEcc`.
+
 ## Proposed opcodes: an extended tapscript interpreter
 
 **Proposals, not consensus.** [`Ext/`](Ext/README.md) is a separate rule
