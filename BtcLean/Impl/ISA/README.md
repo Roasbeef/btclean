@@ -521,6 +521,10 @@ Checked claims:
   and first index. [EngineStackCall](X86/EngineStackCall.lean) checks
   the two allocation requests. [EngineStackStores](X86/EngineStackStores.lean)
   checks both returned stack headers and the WITNESS-off branch.
+* [X86.NewEngine.initStacks](X86/EngineStacks.lean) reaches tokenizer
+  setup from constructor entry. [EngineBytes](X86/EngineBytes.lean)
+  and [EngineStackInit](X86/EngineStackInit.lean) track the engine,
+  both script headers and the caller's saved slots across both calls.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

@@ -292,6 +292,16 @@ the constructor branches to tokenizer selection. These results cover
 the individual segments on either side of the two runtime calls.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineStackStores`.
 
+[EngineStacks](../../BtcLean/Impl/ISA/X86/EngineStacks.lean) connects
+the two calls to makeslice with the earlier object allocations and
+parser returns. Under the conditions for `parseScripts`, with MINIMALDATA
+and WITNESS also off, `initStacks` reaches tokenizer setup at offset
+1724. The first stack stays live through the second allocation. Both
+stacks start empty with disjoint backing storage. The runtime contracts
+supply fresh storage and preserve live data. The linked instructions
+set the headers, select the starting script and test the flags.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineStacks`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)
