@@ -144,6 +144,18 @@ slice on each binary. It checks the exact message bytes at the returned
 pointer using a synthetic copy response. Its nine nonempty controls per
 target stop at the next constructor test. They make no verdict claim.
 
+### x86-64 btcd on nonempty scripts
+
+[X86.NewEngine.selectInput](../../BtcLean/Impl/ISA/X86/NewEngine.lean)
+checks the transaction index and scriptSig header for any represented
+length. It preserves the caller's frame pointer, return address and
+fetcher interface, and saves both scripts, the transaction, index,
+flags, cache pointers and input amount. With either script nonempty,
+`requestEngine` follows the direct call to `runtime.newobject`. The
+return address names offset 261. `Request.size` proves RAX points to a
+descriptor whose size field is 440. This proof ends at the request.
+Replay with `lake build BtcLean.Impl.ISA.X86.NewEngine`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

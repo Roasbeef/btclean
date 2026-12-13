@@ -465,6 +465,10 @@ Checked claims:
   OP_1 through OP_16. The four machine flags have the same restrictions
   as for OP_0. The specification requires witness checking off or an
   empty witness.
+* [X86.NewEngine.selectInput](X86/NewEngine.lean) checks the signed
+  index, reads the scriptSig and saves both headers and the incoming
+  arguments. For either script length nonzero, `requestEngine` reaches
+  the first allocation. `Request.size` reads 440 from the type descriptor.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
