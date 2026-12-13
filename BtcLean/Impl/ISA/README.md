@@ -142,7 +142,9 @@ The claims use the local model with successful memory accesses.
 The [token reader contracts](Core/README.md) specify how far
 GetScriptOp advances on success and on malformed input. They also
 show which script bytes and caller fields survive each store when
-GetSigOpCount requests just the opcode.
+GetSigOpCount requests just the opcode. On both architectures
+`GetOp.returns_getScriptOp` proves the result, the guard check and
+the return to the original caller in the successful-access model.
 
 ## Next on both fork builds
 

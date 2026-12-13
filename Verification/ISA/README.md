@@ -282,14 +282,24 @@ the full symbol checks with
 The x86-64 counter calls the pinned tokenizer at `0x8369b0` and has
 a stack failure edge. The tokenizer contains four calls. The full
 linear checks cover optional data copies and the allocation branches.
-They establish instruction boundaries. For a null data output,
-[`GetOp.body`](../../BtcLean/Impl/ISA/Core/README.md) relates the iterator,
-opcode and result to `Token.read` from the initial marker store to the
-guard check on both targets. The entry and return paths, optional data
-copies and the counter loop still need proofs.
+They establish instruction boundaries.
 
-Replay the reader bodies with
-`lake build BtcLean.Impl.ISA.RV64.GetOpBody BtcLean.Impl.ISA.X86.GetOpBody`.
+For a null data output, both
+[`GetOp.returns_getScriptOp` proofs](../../BtcLean/Impl/ISA/Core/README.md)
+run from the relocated entry through return. The range must have fewer
+than 2³¹ bytes and its end pointer must fit without wraparound. The
+iterator, opcode and local frame are disjoint and separate from the
+code, script and guard. RV64 uses 112 stack bytes, reads the guard
+pointer through a slot at entry + 0x6b153e outside the frame and needs
+an even link. On x86-64 the frame uses 88 bytes below the return word,
+the guard lives at FS+40 and both output fields must avoid the return
+word. Both proofs derive the guard comparison and the exact cursor,
+opcode and result, including exhaustion and truncation. Neither calls
+an external helper on this path.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.GetOp BtcLean.Impl.ISA.X86.GetOp`
+and `lake env lean Verification/ISA/PathAudit.lean`. The audit checks that
+each return uses its corresponding reader body and checked block rules.
 
 ### Fork tokenizer
 
@@ -496,8 +506,8 @@ contracts. These are incremental replay measurements.
 
 The proof still uses the local successful-access model. The next obligations
 are discharging access permissions and Sail effects on the actual paths,
-enabled write barriers on the fork, stack growth and Core's
-`GetScriptOp` and `GetSigOpCount`.
+enabled write barriers on the fork, stack growth, the optional data
+output of Core's `GetScriptOp` and the `GetSigOpCount` loop.
 For the final spend theorem each client must handle success and failure,
 including construction errors, with audited runtime and crypto contracts.
 No contract may supply a Script verdict. A cross-client agreement theorem

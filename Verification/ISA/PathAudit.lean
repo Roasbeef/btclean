@@ -1,9 +1,9 @@
 import BtcLean.Impl.ISA.RV64.Finality
 import BtcLean.Impl.ISA.RV64.CoreFinality
-import BtcLean.Impl.ISA.RV64.GetOpBody
+import BtcLean.Impl.ISA.RV64.GetOp
 import BtcLean.Impl.ISA.X86.Finality
 import BtcLean.Impl.ISA.X86.CoreFinality
-import BtcLean.Impl.ISA.X86.GetOpBody
+import BtcLean.Impl.ISA.X86.GetOp
 import BtcLean.Impl.ISA.RV64.Tokenizer
 import BtcLean.Impl.ISA.RV64.OneByte
 import BtcLean.Impl.ISA.X86.OneByte
@@ -50,8 +50,9 @@ run_cmd do
     ``ISA.RV64.Next.returns_direct, ``ISA.RV64.Next.returns_prefixed, ``ISA.RV64.Next.returns_of_read,
     ``ISA.RV64.Next.returns_error, ``ISA.RV64.Next.returns_of_failed_read,
     ``ISA.RV64.Next.returns_next, ``ISA.RV64.Scan.run_of_next, ``ISA.RV64.Scan.returns_scan]
-  let compact := [``ISA.RV64.CoreFinality.returns_isFinalTx]
+  let compact := [``ISA.RV64.CoreFinality.returns_isFinalTx, ``ISA.RV64.GetOp.returns_getScriptOp]
   let x86 := [``ISA.X86.returns_isLockTimeSatisfied, ``ISA.X86.CoreFinality.returns_isFinalTx,
+    ``ISA.X86.GetOp.returns_getScriptOp,
     ``ISA.X86.Scan.returns_of_next, ``ISA.X86.Next.returns_false_of_stopped,
     ``ISA.X86.Next.returns_one_of_barrier_disabled, ``ISA.X86.Next.returns_direct,
     ``ISA.X86.Next.returns_prefixed, ``ISA.X86.Next.returns_of_read,
@@ -74,6 +75,10 @@ run_cmd do
       else ``ISA.X86.arrives_block
     unless used.contains rule do
       throwError "{n} does not use the checked block rule"
+    for (reader, body) in [(``ISA.RV64.GetOp.returns_getScriptOp, ``ISA.RV64.GetOp.body),
+                           (``ISA.X86.GetOp.returns_getScriptOp, ``ISA.X86.GetOp.body)] do
+      if n == reader then
+        unless used.contains body do throwError "{n} does not include {body}"
     if n == ``ISA.RV64.Scan.returns_scan then
       for part in [``ISA.RV64.Next.returns_next, ``ISA.RV64.Scan.run_of_next,
                    ``ISA.Tokenizer.live_rv64] do

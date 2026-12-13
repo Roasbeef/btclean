@@ -36,8 +36,21 @@ Checked claims:
   OP_INVALIDOPCODE, the linked code handles an empty range, a single
   opcode, a direct push or one of the three prefixed pushes. It reaches
   the guard check with the exact cursor and opcode on every path.
+* [ReaderFrame](ReaderFrame.lean) proves in `Entry.layout`, `Entry.slot`
+  and `Kept.preserved` that the body sees the original inputs and leaves
+  the saved registers and guard intact. The whole call preserves reads
+  outside its frame and the two output fields.
+* [RV64](../RV64/GetOp.lean) and [x86-64](../X86/GetOp.lean) prove
+  `GetOp.returns_getScriptOp` from the relocated entry through the return
+  instruction. Each proof follows the guard comparison, restores the
+  saved registers and returns the result of the reader body. RV64
+  restores the link and stack pointer. On x86-64 the return pops the
+  caller's original stack word.
 
 Why it matters: GetSigOpCount calls GetScriptOp with a null data
 output and must skip pushed bytes that look like signature opcodes.
-The two body proofs cover this mode. They leave the prologue and
-the guard check through return to the calling convention proofs.
+The proofs cover this mode in the successful-access model. They
+assume a represented input range, separation of the writable regions
+from the code, script and live guard, and the stated ABI conditions.
+They leave the optional data vector, access permissions and allocation
+paths open.
