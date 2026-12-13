@@ -203,6 +203,11 @@ Checked claims:
 * [Guard.returns_initialized](RV64/Guard.lean) proves the linked
   RV64 C++ guard helper returns zero on a nonzero first byte. It
   preserves memory, the stack and every register except x10 and x15.
+* [Eval.start](RV64/EvalEntry.lean) checks the stack saves, canary
+  load and first guard call. [Eval.initialized](RV64/EvalGuards.lean)
+  follows all four calls and returns through the version test entry.
+  The proof preserves the live arguments and saved caller state.
+  [Region](Region.lean) ties each byte range to the full loaded image.
 * [verify_prefix](X86/SpendDecode.lean) checks 184 instructions through
   the first x86-64 VerifyScript return. Both evaluation calls target
   the pinned EvalScript. Jumps inside this prefix land at instruction

@@ -138,6 +138,13 @@ checks the five instruction decodes on its two blocks. The full
 read/write barrier has no visible effect on sequential ordinary RAM.
 These checks make no claim about concurrent initialization.
 
+The RV64 [entry proof](../../BtcLean/Impl/ISA/RV64/EvalGuards.lean)
+checks fetches and data accesses from EvalScript through all four
+calls to this helper. Given the mapped images, a writable aligned
+frame, readable canary and initialized guards, execution reaches
+offset 236 with the saved registers and interpreter arguments intact.
+Each guard and the helper use the same relocation bias.
+
 The x86-64 [prefix check](../../BtcLean/Impl/ISA/X86/SpendDecode.lean)
 decodes through the first VerifyScript RET. It checks the 184
 instruction boundaries, including both evaluation calls, and reports

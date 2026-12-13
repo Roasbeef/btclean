@@ -76,11 +76,11 @@ theorem Entry.lt (e : Entry permit m sp tx idx i count len) :
   rw [e.index, word_signed (e.valid.trans e.fits), word_signed e.fits]
   exact Int.ofNat_lt.mpr e.valid
 
-variable {allow : Word → Prop} {off : Word} {n : Nat}
+variable {allow : Word → Prop} {off : Word} {n size : Nat}
 
 /-- Aligned four- and eight-byte spills fit inside an aligned RV64 frame. -/
-theorem rvSlot (frame : Span allow sp 296) (aligned : sp.toNat % 8 = 0)
-    (fits : off.toNat + n ≤ 296) (width : n = 4 ∨ n = 8) (slot : off.toNat % n = 0) :
+theorem rvSlot (frame : Span allow sp size) (aligned : sp.toNat % 8 = 0)
+    (fits : off.toNat + n ≤ size) (width : n = 4 ∨ n = 8) (slot : off.toNat % n = 0) :
     DataAccess allow (sp + off) n := by
   constructor
   · have limit := frame.1
@@ -89,7 +89,7 @@ theorem rvSlot (frame : Span allow sp 296) (aligned : sp.toNat % 8 = 0)
   · simpa using frame.field off.toNat n fits
 
 /-- A spill inside the x86-64 frame uses canonical permitted bytes. -/
-theorem xSlot (frame : UserSpan allow sp 296) (fits : off.toNat + n ≤ 296) :
+theorem xSlot (frame : UserSpan allow sp size) (fits : off.toNat + n ≤ size) :
     UserSpan allow (sp + off) n := by
   simpa using frame.field off.toNat n fits
 
