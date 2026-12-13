@@ -141,10 +141,10 @@ theorem result_fields (m : Memory) (sep : Separate err data) :
     readLE (result err data m) (data + 33) 1 = 1 ∧
     (err ≠ 0 → (readLE (result err data m) err 4).truncate 32 = 0) := by
   by_cases absent : err = 0
-  · simp only [result, ite_eq_left absent]
+  · simp only [result, pending, ite_eq_left absent]
     rw [DisjointRead.read_field _ _ _ _ _ _ _ (by decide), readLE_store32, initializedByte]
     exact ⟨rfl, rfl, fun h => (h absent).elim⟩
-  · simp only [result, ite_eq_right absent]
+  · simp only [result, pending, ite_eq_right absent]
     obtain ⟨pos, init⟩ := sep absent
     rw [pos.read_store, init.read_store, DisjointRead.read_field _ _ _ _ _ _ _ (by decide),
       readLE_store32, initializedByte]

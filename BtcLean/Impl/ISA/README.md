@@ -258,7 +258,9 @@ Checked claims:
   empty scripts. [require_movaps](X86/Tactic.lean)
   separates the alignment check from the two stored words.
 * [X86.Eval.skip](X86/EvalLoop.lean) proves that the empty interpreter
-  skips the opcode loop with or without an error slot.
+  skips the opcode loop with or without an error slot. The same
+  `testLoop` proof takes the nonempty branch after initializing the
+  execution data and saving the minimal-push flag.
   [Eval.cleanup](X86/EvalReturn.lean) checks the canary, restores six
   registers and returns to the caller. [Eval.returns_empty](X86/EvalEmpty.lean)
   proves success from the linked entry. With separate outputs,
@@ -327,6 +329,9 @@ Checked claims:
   base-version branch after a successful read through OP_16.
   `Numeric.returns_afterRead` composes that branch with the final
   positive push through the interpreter return.
+* [X86.Eval.firstIteration](X86/EvalFirst.lean) reaches the first
+  length load from interpreter entry for nonempty base scripts through
+  10,000 bytes. It preserves the caller's saves and return link.
 * [X86.Eval.beginLoop](X86/EvalReaderCall.lean) checks the initial
   counters, conditional state and three references. [X86.Eval.readOne](X86/EvalReader.lean)
   checks the linked call and return for OP_0 and all opcodes above

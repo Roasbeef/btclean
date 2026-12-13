@@ -386,6 +386,14 @@ range goes to the minimal-push flag test. The rest enter the table.
 `Numeric.returns_afterRead` follows OP_1 through OP_16 from the
 reader's successful result to RET.
 
+[X86.Eval.firstIteration](../../BtcLean/Impl/ISA/X86/EvalFirst.lean)
+reaches offset 490 from the interpreter entry for any nonempty base
+script through 10,000 bytes. The cursor test is shared with the empty
+case. It initializes the optional error slot and both execution data
+fields. The first iteration starts with an active branch, no open
+conditionals, the original flags' minimal-push bit and empty work
+vectors. Replay with `lake build BtcLean.Impl.ISA.X86.EvalFirst`.
+
 [X86.Eval.beginLoop](../../BtcLean/Impl/ISA/X86/EvalReaderCall.lean)
 checks the seven initialization stores. The interpreter reloads
 the script length on each iteration. For either storage layout,

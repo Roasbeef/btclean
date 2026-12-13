@@ -4,11 +4,12 @@ import BtcLean.Impl.ISA.X86.EvalCursor
   # Success branches of the x86-64 EvalScript loop
 
   The null error path and the path with an error slot each set
-  the execution data fields and compare the two equal cursors.
+  the execution data fields and compare the start and end cursors.
   The latter stores an initial error and replaces it with success
   in a separate block near the end of the function.
 
   Checked claims:
+  * Both pointer choices enter the loop when another byte remains.
   * Both empty paths skip the opcode loop and reach vector cleanup.
   * A balanced final iteration joins the same cleanup with status zero.
   * The execution data and optional error writes are the only
@@ -17,7 +18,7 @@ import BtcLean.Impl.ISA.X86.EvalCursor
 
 namespace BtcLean.Impl.ISA.X86.Eval
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead readLE_store32)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.RV64 (Permissions)
@@ -64,10 +65,15 @@ private theorem mirror {size : Nat} (before : Framed m heap sp size) :
     rw [readLE, readLE, eq]
     simp only [storeLE, same]
 
+/-- Before entering the loop, the interpreter initializes the execution
+fields and writes the pending error value if an error slot is supplied. -/
+def pending (err data : Word) (m : Memory) : Memory :=
+  let start := if err = 0 then m else storeLE 4 m err 1
+  storeLE 1 (storeLE 4 start (data + 36) (-1)) (data + 33) 1
+
 /-- The interpreter writes these fields in order outside its private frame. -/
 def result (err data : Word) (m : Memory) : Memory :=
-  let start := if err = 0 then m else storeLE 4 m err 1
-  let filled := storeLE 1 (storeLE 4 start (data + 36) (-1)) (data + 33) 1
+  let filled := pending err data m
   if err = 0 then filled else storeLE 4 filled err 0
 
 /-- Both vector pointers are null and the version success byte is live. -/
@@ -93,101 +99,154 @@ local macro "commitStore " ex:ident ok:term : tactic =>
 local macro "slot " access:ident : term =>
   `(Spend.xSlot $access (by decide))
 
-private theorem omitted (mapped : Mapped base body m)
+variable {script : Word}
+
+/-- The cursor test preserves the live registers and saves the minimal-push
+bit from the incoming flags. Its two private flag slots occupy five bytes. -/
+def Started (base fs sp script err data : Word) (m : Memory) (t : State) : Prop :=
+  t.pc = (if (readLE m (sp + 88#64) 8).toNat < (readLE m (sp + 144#64) 8).toNat
+    then base + 408 else if err = 0 then base + 946 else base + 8094) ∧
+  Live sp script t.regs ∧ t.fsBase = fs ∧
+  Framed (pending err data m) t.mem (sp + 67#64) 5 ∧
+  (readLE t.mem (sp + 68#64) 4).truncate 32 = (readLE m (sp + 104#64) 4).truncate 32 &&& 64
+
+private theorem beforeLoop {x y : Word} :
+    Framed m (storeLE 1 (storeLE 4 m (sp + 68#64) x) (sp + 67#64) y)
+      (sp + 67#64) 5 := by
+  have key : sp + 68#64 = sp + 67#64 + 1#64 := by rw [BitVec.add_assoc]; rfl
+  rw [key]
+  intro addr n gap
+  have first : DisjointRead (sp + 67#64) 1 addr n :=
+    fun i hi => le_trans (by decide : 1 ≤ 5) (gap i hi)
+  rw [first.read_store, (gap.storeField 1 4 (by decide)).read_store]
+
+/-- Both status-pointer paths write the initial execution data. The
+cursor comparison determines whether the interpreter enters the loop. -/
+theorem testLoop (mapped : Mapped base body m)
     (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
-    (stack : r 4 = sp) (bp : r 5 = sp + 1840)
-    (ready : Ready m sp err data) (outs : Outputs p sp err data)
-    (absent : err = 0) (ex : UserSpan p.executable base body.size) :
-    CheckedArrives p ⟨base + 886, r, f, m, fs⟩ (Exit base fs sp err data m) := by
-  obtain ⟨⟨_, ptr, one⟩, cursor, first, second, last⟩ := ready
-  obtain ⟨pos, init, _⟩ := outs
-  x86_block mapped
-  normBp bp
-  refine ⟨slot access, slot access, ?_⟩
-  commitStore ex (slot write)
-  normBp bp
-  refine ⟨slot access, ?_⟩
-  simp (disch := decide) only [DisjointRead.read_field, ptr]
-  commitStore ex (slot write)
-  normBp bp
-  commitStore ex pos.1
-  normBp bp
-  commitStore ex init.1
-  normBp bp
-  refine ⟨slot access, ?_⟩
-  simp (disch := decide) only [stackRead init, stackRead pos, DisjointRead.read_field, cursor]
-  rw [ite_eq_right (by simp)]
-  rename_i current
-  x86_block current
-  normBp bp
-  refine ⟨slot access, slot access, slot access, ?_⟩
-  simp (disch := decide) only [stackRead init, stackRead pos, DisjointRead.read_field,
-    second, last, one]
-  have bound : 1344 < body.size := by decide +kernel
-  refine ⟨(ex.2 1344 bound).1, _, .refl, rfl, stack, bp, rfl, rfl, rfl, rfl, ?_, ?_⟩
-  · dsimp only
-    simp (disch := decide) only [stackRead init, stackRead pos, DisjointRead.read_field, first]
-  · dsimp only
-    simp only [result, ite_eq_left absent]
-    apply mirror
-    apply mirror
-    apply Framed.write (by decide)
-    apply Framed.write (by decide)
-    exact fun _ _ _ => rfl
+    (live : Live sp script r) (args : Fields m sp err data)
+    (late : err ≠ 0 → (base + 8094).toNat < 2 ^ 47)
+    (outs : Outputs p sp err data) (ex : UserSpan p.executable base body.size) :
+    CheckedArrives p ⟨if err = 0 then base + 886 else base + 335, r, f, m, fs⟩
+      (Started base fs sp script err data m) := by
+  obtain ⟨stack, bp, scriptEq⟩ := live
+  obtain ⟨slotEq, ptr, one⟩ := args
+  obtain ⟨pos, init, status⟩ := outs
+  have valid := (ex.2 408 (by decide +kernel)).1
+  split
+  · rename_i absent
+    x86_block mapped
+    normBp bp
+    refine ⟨slot access, slot access, ?_⟩
+    commitStore ex (slot write)
+    normBp bp
+    refine ⟨slot access, ?_⟩
+    simp (disch := decide) only [DisjointRead.read_field, ptr]
+    commitStore ex (slot write)
+    normBp bp
+    commitStore ex pos.1
+    normBp bp
+    commitStore ex init.1
+    normBp bp
+    refine ⟨slot access, ?_⟩
+    simp (disch := decide) only [stackRead init, stackRead pos, DisjointRead.read_field]
+    simp only [decide_eq_true_eq]
+    have dest : (if (readLE m (sp + 88#64) 8).toNat < (readLE m (sp + 144#64) 8).toNat
+        then base + 408 else base + 946).toNat < 2 ^ 47 := by
+      split
+      · exact valid
+      · exact (ex.2 946 (by decide +kernel)).1
+    refine ⟨dest, _, .refl, ?_, ⟨stack, bp, scriptEq⟩, rfl, ?_, ?_⟩
+    · rw [ite_eq_left absent]
+      rfl
+    · dsimp only
+      rw [pending, ite_eq_left absent]
+      apply mirror
+      apply mirror
+      exact beforeLoop
+    · dsimp only
+      simp (disch := decide) only [stackRead init, stackRead pos, DisjointRead.read_field,
+        readLE_store32]
+      simp
+  · rename_i present
+    have out := status present
+    x86_block mapped
+    normBp bp
+    rw [slotEq, show err + 0 = err from BitVec.add_zero err]
+    refine ⟨slot access, slot access, ?_⟩
+    commitStore ex out.1
+    normBp bp
+    rw [stackRead out _ _ _ _ (by decide)]
+    refine ⟨slot access, ?_⟩
+    commitStore ex (slot write)
+    normBp bp
+    refine ⟨slot access, ?_⟩
+    simp (disch := decide) only [DisjointRead.read_field, stackRead out, ptr]
+    commitStore ex (slot write)
+    normBp bp
+    commitStore ex pos.1
+    normBp bp
+    commitStore ex init.1
+    normBp bp
+    refine ⟨slot access, ?_⟩
+    simp (disch := decide) only [stackRead init, stackRead pos, DisjointRead.read_field,
+      stackRead out]
+    simp only [Bool.not_eq_true', decide_eq_false_iff_not, ite_not]
+    have dest : (if (readLE m (sp + 88#64) 8).toNat < (readLE m (sp + 144#64) 8).toNat
+        then base + 408 else base + 8094).toNat < 2 ^ 47 := by
+      split
+      · exact valid
+      · exact late present
+    refine ⟨dest, _, .refl, ?_, ⟨stack, bp, scriptEq⟩, rfl, ?_, ?_⟩
+    · rw [ite_eq_right present]
+      rfl
+    · dsimp only
+      rw [pending, ite_eq_right present]
+      apply mirror
+      apply mirror
+      exact beforeLoop
+    · dsimp only
+      simp (disch := decide) only [stackRead init, stackRead pos, DisjointRead.read_field,
+        readLE_store32]
+      simp
+
+/-- The same output updates preserve differences confined to the frame. -/
+theorem pending_frame (err data : Word) {size : Nat} (h : Framed m heap sp size) :
+    Framed (pending err data m) (pending err data heap) sp size := by
+  by_cases absent : err = 0
+  · simp only [pending, ite_eq_left absent]
+    exact mirror (mirror h)
+  · simp only [pending, ite_eq_right absent]
+    exact mirror (mirror (mirror h))
+
+/-- Reads outside the execution data and optional error fields are preserved. -/
+def Outside (err data a : Word) (n : Nat) : Prop :=
+  DisjointRead (data + 36) 4 a n ∧ DisjointRead (data + 33) 1 a n ∧
+  (err ≠ 0 → DisjointRead err 4 a n)
+
+/-- Pending writes retain the original values outside the output fields. -/
+theorem pending_read (m : Memory) (h : Outside err data a width) :
+    readLE (pending err data m) a width = readLE m a width := by
+  by_cases absent : err = 0
+  · simp only [pending, ite_eq_left absent, h.1.read_store, h.2.1.read_store]
+  · simp only [pending, ite_eq_right absent, h.1.read_store, h.2.1.read_store,
+      (h.2.2 absent).read_store]
+
+/-- Each read in the interpreter frame outside the two private flags
+has its original value after the initial output stores. -/
+theorem initialRead (out : Outputs p sp err data)
+    (frame : Framed (pending err data m) heap (sp + 67#64) 5) (off : Word) (n : Nat)
+    (fits : off.toNat + n ≤ 1848)
+    (gap : ∀ i : Fin n, 5 ≤ (off + BitVec.ofNat 64 i.val - 67#64).toNat) :
+    readLE heap (sp + off) n = readLE m (sp + off) n := by
+  rw [frame _ _ (DisjointRead.atOffsets sp gap)]
+  by_cases h : err = 0
+  · simp (disch := assumption) only [pending, ite_eq_left h, stackRead out.2.1, stackRead out.1]
+  · simp (disch := assumption) only [pending, ite_eq_right h, stackRead out.2.1, stackRead out.1,
+      stackRead (out.2.2 h)]
 
 private def reportBytes := isa_region coreAMD64EvalScript 8094 40
 private def report := reportBytes.val
-
-private def marked (err data : Word) (m : Memory) :=
-  storeLE 1 (storeLE 4 (storeLE 4 m err 1) (data + 36) (-1)) (data + 33) 1
-
-private theorem mark (mapped : Mapped base body m)
-    (fetch : UserSpan p.executable (base + 8094) report.size)
-    (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
-    (stack : r 4 = sp) (bp : r 5 = sp + 1840)
-    (ready : Ready m sp err data) (outs : Outputs p sp err data)
-    (present : err ≠ 0) (ex : UserSpan p.executable base body.size) :
-    CheckedArrives p ⟨base + 335, r, f, m, fs⟩ (fun t =>
-      t.pc = base + 8094 ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧ t.fsBase = fs ∧
-      Ready t.mem sp err data ∧ Framed (marked err data m) t.mem sp 1784) := by
-  obtain ⟨⟨slotEq, ptr, one⟩, cursor, first, second, last⟩ := ready
-  obtain ⟨pos, init, status⟩ := outs
-  have out := status present
-  x86_block mapped
-  normBp bp
-  rw [slotEq, show err + 0 = err from BitVec.add_zero err]
-  refine ⟨slot access, slot access, ?_⟩
-  commitStore ex out.1
-  normBp bp
-  rw [stackRead out _ _ _ _ (by decide)]
-  refine ⟨slot access, ?_⟩
-  commitStore ex (slot write)
-  normBp bp
-  refine ⟨slot access, ?_⟩
-  simp (disch := decide) only [DisjointRead.read_field, stackRead out, ptr]
-  commitStore ex (slot write)
-  normBp bp
-  commitStore ex pos.1
-  normBp bp
-  commitStore ex init.1
-  normBp bp
-  refine ⟨slot access, ?_⟩
-  simp (disch := decide) only [stackRead init, stackRead pos, DisjointRead.read_field,
-    stackRead out, cursor]
-  rw [ite_eq_left (by simp)]
-  have valid : (base + 8094).toNat < 2 ^ 47 := by
-    simpa using (fetch.2 0 (by decide +kernel)).1
-  refine ⟨valid, _, .refl, rfl, stack, bp, rfl, ?_, ?_⟩
-  · dsimp only
-    simp (disch := decide) only [Ready, Fields, stackRead init, stackRead pos,
-      DisjointRead.read_field, stackRead out, cursor, first, second, last, slotEq, ptr,
-      one, true_and]
-  · dsimp only [marked]
-    apply mirror
-    apply mirror
-    apply Framed.write (by decide)
-    apply Framed.write (by decide)
-    exact fun _ _ _ => rfl
 
 /-- Protected executable bytes retain the same contents along a checked trace. -/
 theorem preserve {s t : State} {code : Array (BitVec 8)}
@@ -225,6 +284,8 @@ private theorem clear (mapped : Mapped (base + 8094) report heap)
     exact (stackRead out _ _ _ _ (by decide)).trans first
   · rfl
 
+set_option maxHeartbeats 1000000 in
+-- Combine the common cursor test with the two empty-script paths.
 /-- Both error pointer branches skip the opcode loop and arrive at
 cleanup with success and the specified execution data updates. -/
 theorem skip (mapped : Mapped base body m)
@@ -236,49 +297,70 @@ theorem skip (mapped : Mapped base body m)
     (ex : UserSpan p.executable base body.size) :
     CheckedArrives p ⟨if err = 0 then base + 886 else base + 335, r, f, m, fs⟩
       (Exit base fs sp err data m) := by
-  split
-  · rename_i absent
-    exact omitted mapped access write stack bp ready outs absent ex
-  rename_i present
   have fits : 8094 + 40 ≤ coreAMD64EvalScript.size := by decide +kernel
   have late := region_mapped text 8094 40
   have fetch := region_span exec fits
   have eq : report = region coreAMD64EvalScript 8094 40 := reportBytes.property
   rw [← eq] at late fetch
-  obtain ⟨canonical, ⟨pc, regs, flags, heap, seg⟩, path, dest, top, frame, fsEq, ok, writes⟩ :=
-    mark (f := f) (fs := fs) mapped fetch access write stack bp ready outs present ex
-  dsimp only at dest top frame fsEq ok writes
+  have valid : (base + 8094).toNat < 2 ^ 47 := by
+    simpa using (fetch.2 0 (by decide +kernel)).1
+  obtain ⟨args, cursor, first, second, last⟩ := ready
+  obtain ⟨canonical, ⟨pc, regs, flags, heap, seg⟩, path, dest, ⟨top, basePtr, _⟩,
+      fsEq, frame, _⟩ := testLoop (f := f) (fs := fs) mapped access write
+    ⟨stack, bp, rfl⟩ args (fun _ => valid) outs ex
+  dsimp only at dest top basePtr fsEq frame
+  rw [cursor, ite_eq_right (by simp)] at dest
   subst pc seg
-  have valid := (ex.2 1344 (by decide +kernel)).1
-  obtain ⟨⟨slotEq, _, one⟩, _, first, second, last⟩ := ok
-  obtain ⟨_, t, done, pc, spEq, bpEq, thread, cur, endPtr, yes, vec, memEq⟩ :=
-    clear (f := flags) (fs := fs) (preserve path late fetch) access top frame slotEq one
-      first second last (outs.2.2 present) valid fetch
-  refine ⟨canonical, t, path.trans done, pc, spEq, bpEq, thread, cur, endPtr, yes, vec, ?_⟩
-  rw [memEq]
-  simp only [result, ite_eq_right present]
+  have fromEntry := initialRead outs frame
+  have cur := (fromEntry 288#64 8 (by decide) (by decide)).trans first
+  have alt := (fromEntry 320#64 8 (by decide) (by decide)).trans second
+  have endPtr := (fromEntry 328#64 8 (by decide) (by decide)).trans last
+  have one := (fromEntry 66#64 1 (by decide) (by decide)).trans args.2.2
+  have writes : Framed (pending err data m) heap sp 1784 :=
+    fun a n gap => frame _ _ (gap.storeField 67 5 (by decide))
+  have target := (ex.2 1344 (by decide +kernel)).1
+  by_cases absent : err = 0
+  · rw [show (if err = 0 then base + 946 else base + 8094) = base + 946 from
+      ite_eq_left absent] at path
+    refine ⟨canonical, ?_⟩
+    have current := preserve path mapped ex
+    suffices run : CheckedArrives p ⟨base + 946, regs, flags, heap, fs⟩
+        (Exit base fs sp err data m) by
+      obtain ⟨_, t, suffix, exit⟩ := run
+      exact ⟨t, path.trans suffix, exit⟩
+    x86_block current
+    normBp basePtr
+    refine ⟨Spend.xSlot access (by decide), Spend.xSlot access (by decide),
+      Spend.xSlot access (by decide), ?_⟩
+    rw [endPtr, alt, one]
+    refine ⟨target, _, .refl, rfl, top, basePtr, rfl, rfl, rfl, rfl, cur, ?_⟩
+    rw [result, ite_eq_left absent]
+    exact writes
+  rw [show (if err = 0 then base + 946 else base + 8094) = base + 8094 from
+    ite_eq_right absent] at path
+  have slotEq := (fromEntry 152#64 8 (by decide) (by decide)).trans args.1
+  obtain ⟨_, t, done, pc, spEq, bpEq, thread, front, back, yes, vec, memEq⟩ :=
+    clear (f := flags) (fs := fs) (preserve path late fetch) access top basePtr slotEq one
+      cur alt endPtr (outs.2.2 absent) target fetch
+  refine ⟨canonical, t, path.trans done, pc, spEq, bpEq, thread, front, back, yes, vec, ?_⟩
+  rw [memEq, result, ite_eq_right absent]
   exact mirror writes
 
 /-- The same output updates preserve differences confined to the frame. -/
 theorem result_frame (err data : Word) {size : Nat} (h : Framed m heap sp size) :
     Framed (result err data m) (result err data heap) sp size := by
   by_cases absent : err = 0
-  · simp only [result, ite_eq_left absent]
+  · simp only [result, pending, ite_eq_left absent]
     exact mirror (mirror h)
-  · simp only [result, ite_eq_right absent]
+  · simp only [result, pending, ite_eq_right absent]
     exact mirror (mirror (mirror (mirror h)))
-
-/-- Reads outside the execution data and optional error fields are preserved. -/
-def Outside (err data a : Word) (n : Nat) : Prop :=
-  DisjointRead (data + 36) 4 a n ∧ DisjointRead (data + 33) 1 a n ∧
-  (err ≠ 0 → DisjointRead err 4 a n)
 
 /-- The result has the original values outside the output fields. -/
 theorem result_read (m : Memory) (h : Outside err data a width) :
     readLE (result err data m) a width = readLE m a width := by
   by_cases absent : err = 0
-  · simp only [result, ite_eq_left absent, h.1.read_store, h.2.1.read_store]
-  · simp only [result, ite_eq_right absent, h.1.read_store, h.2.1.read_store,
+  · simp only [result, pending, ite_eq_left absent, h.1.read_store, h.2.1.read_store]
+  · simp only [result, pending, ite_eq_right absent, h.1.read_store, h.2.1.read_store,
       (h.2.2 absent).read_store]
 
 private def testBytes := isa_region coreAMD64EvalScript 8080 14
