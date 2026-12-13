@@ -494,6 +494,9 @@ def btcdAMD64MoreStack : Array (BitVec 8) := #[
     0xff, 0x48, 0x8b, 0x63, 0x38, 0x48, 0xc7, 0xc5, 0x00, 0x00, 0x00, 0x00,
     0xe8, 0x63, 0x3d, 0x00, 0x00, 0xe8, 0xde, 0x17, 0x00, 0x00, 0xc3]
 
+/-- Linked address of the dynamic memset jump slot. -/
+def coreRV64MemsetSlot : BitVec 64 := 0xd03d70
+
 /-- Linked address of _Z12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t. -/
 def coreRV64VerifyScriptBase : BitVec 64 := 0x64df92
 
@@ -753,6 +756,14 @@ def coreRV64FalseGuard : BitVec 64 := 0xd111e8
 
 /-- Linked address of _ZGVZ10EvalScriptRSt6vectorIS_IhSaIhEESaIS1_EERK7CScriptjRK20BaseSignatureChecker10SigVersionR19ScriptExecutionDataP13ScriptError_tE7vchTrue before the loader bias. -/
 def coreRV64TrueGuard : BitVec 64 := 0xd111f0
+
+/-- Linked address of memset@plt. -/
+def coreRV64MemsetPLTBase : BitVec 64 := 0x60ea0
+
+/-- File-backed bytes of memset@plt in increasing address order. -/
+def coreRV64MemsetPLT : Array (BitVec 8) := #[
+    0x17, 0x3e, 0xca, 0x00, 0x03, 0x3e, 0x0e, 0xed, 0x67, 0x03, 0x0e, 0x00,
+    0x13, 0x00, 0x00, 0x00]
 
 /-- Linked address of _Z12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t. -/
 def coreAMD64VerifyScriptBase : BitVec 64 := 0x830350

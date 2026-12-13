@@ -138,6 +138,7 @@ import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.EvalImages
 import BtcLean.Impl.ISA.Region
 import BtcLean.Impl.ISA.RV64.Guard
+import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.EvalEntry
 import BtcLean.Impl.ISA.RV64.EvalGuards
 import BtcLean.Impl.ISA.RV64.EvalCursor

@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Finality
 import BtcLean.Impl.ISA.RV64.Guard
 import BtcLean.Impl.ISA.RV64.EvalEmpty
+import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.RV64.CoreFinality
@@ -215,7 +216,7 @@ run_cmd do
     ``ISA.X86.SigOps.next, ``ISA.X86.SigOps.call, ``ISA.X86.SigOps.loop]
   let constructors := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
   let checkedRet := [``ISA.RV64.Guard.returns_initialized, ``ISA.RV64.Eval.cleanup]
-  let interpreter := [``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized,
+  let interpreter := [``ISA.RV64.Memset.arrives, ``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized,
     ``ISA.RV64.Eval.cursors, ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.returns_empty]
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ constructors ++ checkedRet ++ interpreter do
     let used := deps n

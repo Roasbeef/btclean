@@ -662,6 +662,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.leave
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.returns_empty
 #assert_axioms BtcLean.Impl.ISA.RV64.Guard.returns_initialized
+#assert_axioms BtcLean.Impl.ISA.RV64.Memset.slot_address
+#assert_axioms BtcLean.Impl.ISA.RV64.Memset.arrives
 #assert_axioms BtcLean.Impl.ISA.region_size
 #assert_axioms BtcLean.Impl.ISA.region_mapped
 #assert_axioms BtcLean.Impl.ISA.region_span

@@ -217,6 +217,9 @@ Checked claims:
 * `Eval.Returned.fields` gives the caller the initial code separator
   position and initialization bit, and zero in a separate error slot
   when one is provided.
+* [Memset.arrives](RV64/Memset.lean) proves that the RV64 linker
+  stub loads the resolved address from the pinned jump slot, preserves
+  the arguments and transfers control to the library function.
 * [verify_prefix](X86/SpendDecode.lean) checks 184 instructions through
   the first x86-64 VerifyScript return. Both evaluation calls target
   the pinned EvalScript. Jumps inside this prefix land at instruction

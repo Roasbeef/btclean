@@ -8,6 +8,34 @@ import (
 	"testing"
 )
 
+func TestMemsetEntry(t *testing.T) {
+	symbols := []elf.Symbol{
+		{Name: "memset", Version: "GLIBC_2.27"},
+		{Name: "wmemset", Version: "GLIBC_2.27"},
+	}
+	slot := elf.Rela64{Info: elf.R_INFO(1, uint32(elf.R_RISCV_JUMP_SLOT))}
+	other := elf.Rela64{Info: elf.R_INFO(2, uint32(elf.R_RISCV_JUMP_SLOT))}
+	got, err := memsetEntry([]elf.Rela64{other, slot}, symbols)
+	if err != nil || got != 1 {
+		t.Fatalf("wrong stub index %d, %v", got, err)
+	}
+
+	invalid := func(name string, relocs ...elf.Rela64) {
+		t.Helper()
+		if _, err := memsetEntry(relocs, symbols); err == nil {
+			t.Errorf("accepted %s", name)
+		}
+	}
+	invalid("absent import", other)
+	invalid("duplicate relocation", slot, slot)
+	invalid("nonzero addend", elf.Rela64{Info: slot.Info, Addend: 1})
+	invalid("null symbol", elf.Rela64{})
+	invalid("invalid index", elf.Rela64{Info: elf.R_INFO(3, uint32(elf.R_RISCV_JUMP_SLOT))})
+	invalid("data relocation", elf.Rela64{Info: elf.R_INFO(1, uint32(elf.R_RISCV_64))})
+	symbols[0].Version = "GLIBC_2.28"
+	invalid("wrong symbol version", slot)
+}
+
 func TestEmitRecords(t *testing.T) {
 	var raw [64]byte
 	for i := range raw {

@@ -277,6 +277,8 @@ func (t target) symbolImage(dst, spend, interpreter *bytes.Buffer, s elf.Symbol,
 		dst, suffix = spend, "GuardAcquire"
 	case release:
 		dst, suffix = spend, "GuardRelease"
+	case "memset@plt":
+		dst, suffix = spend, "MemsetPLT"
 	case emptyWitness, witnessGuard, zeroGuard, oneGuard, falseGuard, trueGuard:
 		suffix := map[string]string{
 			emptyWitness: "EmptyWitness", witnessGuard: "WitnessGuard",
@@ -319,6 +321,72 @@ func (t target) symbolImage(dst, spend, interpreter *bytes.Buffer, s elf.Symbol,
 	emitBytes(dst, name, body)
 }
 
+// The RV64 linker emits a 32-byte PLT header followed by 16-byte
+// entries in relocation order. The Lean proof checks that the selected
+// stub loads the same slot named by the dynamic relocation.
+func memsetEntry(relocs []elf.Rela64, symbols []elf.Symbol) (int, error) {
+	index := -1
+	for i, rel := range relocs {
+		id := elf.R_SYM64(rel.Info)
+		if id == 0 || int(id) > len(symbols) {
+			return 0, fmt.Errorf("invalid PLT symbol index %d", id)
+		}
+
+		// DynamicSymbols omits the null symbol.
+		sym := symbols[id-1]
+		if sym.Name != "memset" {
+			continue
+		}
+		if sym.Section != elf.SHN_UNDEF || sym.Version != "GLIBC_2.27" ||
+			elf.R_RISCV(elf.R_TYPE64(rel.Info)) != elf.R_RISCV_JUMP_SLOT ||
+			rel.Addend != 0 || index >= 0 {
+
+			return 0, fmt.Errorf("unexpected memset relocation at entry %d", i)
+		}
+		index = i
+	}
+	if index < 0 {
+		return 0, fmt.Errorf("missing memset relocation")
+	}
+	return index, nil
+}
+
+// Bind the imported function by its stub in the hashed executable.
+func memsetStub(f *elf.File, spend *bytes.Buffer) elf.Symbol {
+	var plt *elf.Section
+	var section elf.SectionIndex
+	for i, s := range f.Sections {
+		if s.Name == ".plt" {
+			plt, section = s, elf.SectionIndex(i)
+			break
+		}
+	}
+	rela := f.Section(".rela.plt")
+	if plt == nil || rela == nil || rela.Type != elf.SHT_RELA ||
+		rela.Entsize != 24 || rela.Size%24 != 0 ||
+		plt.Entsize != 16 || plt.Size != 32+16*(rela.Size/24) ||
+		int(rela.Link) >= len(f.Sections) || f.Sections[rela.Link] != f.Section(".dynsym") {
+
+		log.Fatal("unexpected RV64 PLT layout")
+	}
+
+	relocs := make([]elf.Rela64, rela.Size/24)
+	if err := binary.Read(rela.Open(), f.ByteOrder, relocs); err != nil {
+		log.Fatal(err)
+	}
+	index := must(memsetEntry(relocs, must(f.DynamicSymbols())))
+	fmt.Fprintln(spend, "\n/-- Linked address of the dynamic memset jump slot. -/")
+	fmt.Fprintf(spend, "def coreRV64MemsetSlot : BitVec 64 := %#x\n", relocs[index].Off)
+
+	return elf.Symbol{
+		Name:    "memset@plt",
+		Section: section,
+		Info:    byte(elf.STT_FUNC),
+		Value:   plt.Addr + 32 + 16*uint64(index),
+		Size:    16,
+	}
+}
+
 func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
@@ -338,6 +406,11 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		names = append(names, runtimeTrampolines...)
 	}
 	table := must(symbols.Symbols())
+	if t.name == "coreRV64" {
+		stub := memsetStub(f, spend)
+		names = append(names, stub.Name)
+		table = append(table, stub)
+	}
 	for i, name := range names {
 		var found []elf.Symbol
 		for _, sym := range table {

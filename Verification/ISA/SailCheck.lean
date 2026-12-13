@@ -169,6 +169,11 @@ theorem guard_agrees :
   decide +kernel
 
 set_option maxRecDepth 8192 in
+/-- Sail agrees on all three executed instructions in the memset PLT stub. -/
+theorem memset_agrees :
+    agrees (coreRV64MemsetPLT.extract 0 12) 0 3 = true := by decide +kernel
+
+set_option maxRecDepth 8192 in
 /-- All 50 btcd finality instructions decode to the same operations as Sail. -/
 theorem btcd_agrees : agrees btcdRV64 0 50 = true := by decide +kernel
 
@@ -1516,6 +1521,7 @@ theorem register_counts :
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.guard_agrees
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.memset_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.ram_programmable
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.execute_effects
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.sailStep_agrees
