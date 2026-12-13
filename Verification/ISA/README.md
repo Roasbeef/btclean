@@ -2710,6 +2710,25 @@ writes, the header and the old buffer. A fresh buffer is disjoint from
 all live bytes. Replay with
 `lake build BtcLean.Impl.ISA.RV64.GetOpResult BtcLean.Impl.ISA.X86.GetOpResult`.
 
+The RV64 [checked vector return](../../BtcLean/Impl/ISA/RV64/GetOpCheckedResult.lean)
+proves the same `VectorResult` under a single permission map. Its
+`VectorPath` uses the pointer in the final header to identify the
+result of operator new. The final instruction is a checked return.
+
+* If the payload fits, [`checked_withRoom`](../../BtcLean/Impl/ISA/RV64/GetOpVector.lean)
+  proves the whole call without any runtime contract. The header must
+  be readable, writable and aligned. Only the payload length needs
+  writable space in the existing buffer. This includes zero bytes for
+  all failed reads.
+* On growth, [`checkedExpand`](../../BtcLean/Impl/ISA/RV64/GetOpCheckedExpand.lean)
+  uses the exact length from the parser to request space and publish
+  the data. The growth trace checks the linked call sites, both sets
+  of caller saves when needed, every copied byte and the final stores.
+  The two runtime contracts above apply only at the reached entries.
+
+Run `lake build BtcLean.Impl.ISA.RV64.GetOpCheckedResult` and
+`lake env lean Verification/ISA/PathAudit.lean`.
+
 On both machines `SigOps.increment` starts just after the successful
 reader result test and ends where the loop reloads the script length.
 It checks the single signature and multisignature branches, including

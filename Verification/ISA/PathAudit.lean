@@ -235,6 +235,7 @@ import BtcLean.Impl.ISA.RV64.GetOpGrowth
 import BtcLean.Impl.ISA.RV64.GetOpCheckedGrowth
 import BtcLean.Impl.ISA.RV64.GetOpExpand
 import BtcLean.Impl.ISA.RV64.GetOpResult
+import BtcLean.Impl.ISA.RV64.GetOpCheckedResult
 import BtcLean.Impl.ISA.X86.Finality
 import BtcLean.Impl.ISA.X86.CoreFinality
 import BtcLean.Impl.ISA.X86.GetOp
@@ -450,6 +451,9 @@ run_cmd do
     ``ISA.RV64.GetOp.parsePayloadWithAccess, ``ISA.RV64.GetOp.parsePrefixedWithAccess,
     ``ISA.RV64.GetOp.parseWithAccess, ``ISA.RV64.GetOp.parseVectorWithAccess,
     ``ISA.RV64.GetOp.bodyWithAccess, ``ISA.RV64.GetOp.checked_getScriptOp,
+    ``ISA.RV64.GetOp.reuseWithAccess, ``ISA.RV64.GetOp.writeResultWithAccess,
+    ``ISA.RV64.GetOp.bodyWithAccessAndRoom, ``ISA.RV64.GetOp.checked_withRoom,
+    ``ISA.RV64.GetOp.checkedExpand, ``ISA.RV64.GetOp.checked_vector,
     ``ISA.RV64.GetOp.allocWithAccess, ``ISA.RV64.GetOp.releaseWithAccess,
     ``ISA.RV64.GetOp.afterAllocWithAccess, ``ISA.RV64.GetOp.skipReleaseWithAccess,
     ``ISA.RV64.GetOp.afterReleaseWithAccess, ``ISA.RV64.GetOp.installWithAccess,
@@ -1895,6 +1899,19 @@ run_cmd do
           ``ISA.X86.GetOp.skipRelease, ``ISA.X86.GetOp.release,
           ``ISA.X86.GetOp.Releases.call, ``ISA.X86.GetOp.afterRelease,
           ``ISA.X86.GetOp.install] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.GetOp.checked_vector || n == ``ISA.RV64.GetOp.checked_withRoom then
+      for part in [``ISA.RV64.GetOp.checkedEnter, ``ISA.RV64.GetOp.parseVectorWithAccess,
+          ``ISA.RV64.GetOp.parsePrefixedWithAccess, ``ISA.RV64.GetOp.capacityWithAccess,
+          ``ISA.RV64.GetOp.reuseWithAccess, ``ISA.RV64.GetOp.checkedCopyReuse,
+          ``ISA.RV64.GetOp.bodyWithAccessAndRoom, ``ISA.RV64.GetOp.writeResultWithAccess,
+          ``ISA.RV64.GetOp.publishAtWithAccess, ``ISA.RV64.GetOp.leaveWithAccess,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.GetOp.checked_vector then
+      for part in [``ISA.RV64.GetOp.checked_withRoom, ``ISA.RV64.GetOp.checkedGrowth,
+          ``ISA.RV64.GetOp.checkedExpand, ``ISA.RV64.GetOp.VectorPath,
+          ``ISA.RV64.GetOp.ViaGrowth.append, ``ISA.RV64.GetOp.VectorResult] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.GetOp.returns_vector then
       for part in [``ISA.RV64.GetOp.returns_withRoom, ``ISA.RV64.GetOp.enter,

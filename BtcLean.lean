@@ -664,6 +664,8 @@ import BtcLean.Impl.ISA.X86.GetOpGrowth
 import BtcLean.Impl.ISA.RV64.GetOpExpand
 import BtcLean.Impl.ISA.X86.GetOpExpand
 import BtcLean.Impl.ISA.RV64.GetOpResult
+import BtcLean.Impl.ISA.RV64.GetOpCheckedExpand
+import BtcLean.Impl.ISA.RV64.GetOpCheckedResult
 import BtcLean.Impl.ISA.X86.GetOpResult
 import BtcLean.Impl.ISA.RV64.Reserve
 import BtcLean.Impl.ISA.X86.Reserve

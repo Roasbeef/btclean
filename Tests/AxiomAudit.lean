@@ -2016,6 +2016,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.expand
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.expand
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.returns_vector
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.reuseWithAccess
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.writeResultWithAccess
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.bodyWithAccessAndRoom
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.checked_withRoom
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.checkedExpand
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.checked_vector
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.returns_vector
 #assert_axioms BtcLean.Impl.ISA.RV64.Barrier.boundaries
 #assert_axioms BtcLean.Impl.ISA.RV64.Barrier.enterTwo

@@ -181,6 +181,14 @@ Checked claims:
   bound above, `SigOps.returns_getSigOpCount` gives the exact count.
   Both proofs check the saved guard and retire the return instruction.
 
+* [RV64.GetOp.checked_withRoom](../RV64/GetOpVector.lean) checks
+  every access in the reader when its data fit in the existing buffer.
+  [RV64.GetOp.checked_vector](../RV64/GetOpCheckedResult.lean) also
+  covers growth. [GetOp.checkedExpand](../RV64/GetOpCheckedExpand.lean)
+  ties the allocated pointer to the data, header and final opcode.
+  The only permitted responses are at the mapped allocator and, for
+  a non-null old buffer on growth, the mapped sized delete.
+
 Why it matters: GetSigOpCount calls GetScriptOp with a null data
 output and must skip pushed bytes that look like signature opcodes.
 The reader proofs cover this mode on both targets. They
@@ -189,4 +197,4 @@ from the code, script and live guard, and the stated ABI conditions.
 An interpreter can also request the pushed data. For that mode the
 caller must identify live ranges, supply the linked helper images
 and satisfy the allocator contracts on growth. Full access checks
-for the counter and the vector return remain open.
+for the counter and the x86-64 vector return remain open.

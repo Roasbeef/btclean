@@ -1097,6 +1097,11 @@ through return. If the old capacity is too small, this uses explicit
 contracts for operator new and sized delete. When the bytes fit,
 `GetOp.returns_withRoom` proves the result without either contract.
 
+[RV64.GetOp.checked_vector](RV64/GetOpCheckedResult.lean) checks
+instruction and data permissions through return on both branches.
+The trace uses only checked steps for a fitting payload. On growth
+the new header names the exact allocation from the reached call.
+
 ## Write-barrier reservations on both fork builds
 
 The two Go builds share a [buffer layout](Barrier.lean). The
