@@ -224,6 +224,16 @@ Checked claims:
   linked version-zero parser returns a nil error on an empty script
   after calling `Next`. The caller's saved link and disjoint reads
   survive the nested call.
+* [RV64.Next.checked_one](RV64/NextOneAccess.lean) checks a complete
+  width-one token return at any in-range index with the write barrier
+  disabled. The result includes the exact heap and token relation.
+* [RV64.Parse.consume](RV64/ParseIteration.lean) advances the parser
+  by one width-one token. The linked loop reenters `Next` with a nil
+  error, the same receiver and the updated cursor.
+* [RV64.Parse.returns_widthOne](RV64/ParseWidthOne.lean) proves that
+  version-zero parsing of a sequence of width-one opcodes returns
+  a nil error. The remaining length bounds the loop. It covers the
+  constant scripts via `WidthOne.constant`.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

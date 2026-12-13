@@ -56,6 +56,9 @@ import BtcLean.Impl.ISA.RV64.EngineParse
 import BtcLean.Impl.ISA.RV64.ParseEntry
 import BtcLean.Impl.ISA.RV64.NextAccess
 import BtcLean.Impl.ISA.RV64.ParseEmpty
+import BtcLean.Impl.ISA.RV64.NextOneAccess
+import BtcLean.Impl.ISA.RV64.ParseIteration
+import BtcLean.Impl.ISA.RV64.ParseWidthOne
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -339,6 +342,11 @@ run_cmd do
     ``ISA.RV64.Parse.start, ``ISA.RV64.Parse.firstNext,
     ``ISA.RV64.Next.checked_of_lookup, ``ISA.RV64.Next.checked_stopped,
     ``ISA.RV64.Parse.finish, ``ISA.RV64.Parse.exhausted, ``ISA.RV64.Parse.returns_empty,
+    ``ISA.RV64.Next.checked_width, ``ISA.RV64.Next.checked_testOne,
+    ``ISA.RV64.Next.checked_finishOne, ``ISA.RV64.Next.checked_arrives_one,
+    ``ISA.RV64.Next.checked_one,
+    ``ISA.RV64.Parse.repeatCall, ``ISA.RV64.Parse.consume,
+    ``ISA.RV64.Parse.loop, ``ISA.RV64.Parse.returns_widthOne,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
@@ -463,6 +471,7 @@ run_cmd do
     let rule :=
       if checkedRet.contains n then ``ISA.RV64.returnsC_block
       else if n == ``ISA.RV64.Parse.finish then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Next.checked_finishOne then ``ISA.RV64.returns_block
       else if n == ``ISA.X86.Eval.cleanup || n == ``ISA.X86.Eval.retire ||
           n == ``ISA.X86.Verify.retire || n == ``ISA.X86.Verify.cleanup ||
           n == ``ISA.X86.StackCopy.cleanup ||
@@ -872,8 +881,21 @@ run_cmd do
       for part in [``ISA.RV64.Parse.firstNext, ``ISA.RV64.Parse.receiver, ``ISA.RV64.Parse.links,
           ``ISA.RV64.Parse.exhausted, ``ISA.RV64.Next.checked_stopped, ``ISA.RV64.Parse.finish] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Next.checked_one then
+      for part in [``ISA.RV64.Next.checked_of_lookup, ``ISA.RV64.Next.checked_width,
+          ``ISA.RV64.Next.checked_testOne, ``ISA.RV64.Next.checked_finishOne,
+          ``ISA.RV64.Next.checked_arrives_one, ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Next.checked_stopped then
       for part in [``ISA.RV64.Next.checked_of_lookup, ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Parse.consume then
+      for part in [``ISA.RV64.Next.checked_one, ``ISA.RV64.Parse.repeatCall] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Parse.returns_widthOne then
+      for part in [``ISA.RV64.Parse.firstNext, ``ISA.RV64.Parse.receiver, ``ISA.RV64.Parse.loop,
+          ``ISA.RV64.Parse.consume, ``ISA.RV64.Next.checked_one,
+          ``ISA.RV64.Parse.exhausted, ``ISA.RV64.Next.checked_stopped] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.requestScripts then
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,

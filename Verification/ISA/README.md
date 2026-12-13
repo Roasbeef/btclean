@@ -231,6 +231,31 @@ RET with sufficient stack. The interface is nil and the caller's link
 at offset 224 is intact. There is no runtime transition on this path.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ParseEmpty`.
 
+[checked_one](../../BtcLean/Impl/ISA/RV64/NextOneAccess.lean) checks
+the RV64 width-one path with the barrier off. It checks the load of
+the live table pointer, the first-byte probe, the script byte and the
+record's width field. The proof permits any in-range cursor in a script
+shorter than 2³¹ bytes with a clear error. It checks the updated ordinal,
+the cursor, the published opcode, the empty payload and the return.
+Replay with `lake build BtcLean.Impl.ISA.RV64.NextOneAccess`.
+
+[consume](../../BtcLean/Impl/ISA/RV64/ParseIteration.lean) follows a
+successful call back into the parser and checks the branch to the next
+call. The cursor advances by one. All reads outside the receiver and
+the nested link word keep their original values. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ParseIteration`.
+
+[returns_widthOne](../../BtcLean/Impl/ISA/RV64/ParseWidthOne.lean)
+checks the full version-zero parser on any represented sequence of
+width-one opcodes shorter than 2³¹ bytes. Each pass consumes a byte
+and preserves the two-word nil error. Exhaustion returns through both
+linked RETs. This assumes sufficient stack, a disabled barrier and
+the live table and access conditions in `Readable`. The constructor
+itself checks the 10000-byte limit before calling the parser.
+`WidthOne.constant` covers OP_0 through OP_16. A successful parse
+leaves the Script execution verdict open. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ParseWidthOne`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.
