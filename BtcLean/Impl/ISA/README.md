@@ -230,6 +230,11 @@ Checked claims:
   stores. Each segment reaches the linked EvalScript with its own
   script, execution data and link. Both preserve the empty work
   stacks and caller saves under the [fill contract](RV64/MemsetRuntime.lean).
+* [Verify.returns_empty](RV64/VerifyEmpty.lean) proves that the linked
+  RV64 verifier returns false when both programs are empty. It checks
+  both [interpreter calls](RV64/VerifyEval.lean), both [P2SH branches](RV64/VerifyCopy.lean)
+  and the [stack test and return](RV64/VerifyReject.lean). The verdict
+  agrees with `scriptCheck` for every witness on these inputs.
 * [verify_prefix](X86/SpendDecode.lean) checks 184 instructions through
   the first x86-64 VerifyScript return. Both evaluation calls target
   the pinned EvalScript. Jumps inside this prefix land at instruction
@@ -238,9 +243,9 @@ Checked claims:
   MOVAPS store cannot retire.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
-then checks the stack after evaluating both scripts. The
-[finite replay](../../../Verification/ISA/CoreSpendCheck.lean) exercises
-that rejection. The proof of the enclosing call remains open.
+rejects the spend when the stack is still empty after both calls.
+The [finite replay](../../../Verification/ISA/CoreSpendCheck.lean) checks
+this distinction on both architectures. The x86-64 return proof is open.
 
 ## Core Script helpers
 

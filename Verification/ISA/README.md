@@ -161,8 +161,9 @@ each record two runtime responses in order. The first pair fills
 offsets 217 and 258 relative to the verifier stack pointer. The
 second fills offsets 345 and 386. Each proof checks the PLT transfers,
 the stores between calls and all seven arguments at the respective
-EvalScript entry. The two segments still need to be joined through
-the first evaluation and the conditional P2SH stack copy.
+EvalScript entry. [Verify.both](../../BtcLean/Impl/ISA/RV64/VerifyCopy.lean)
+connects both pairs through the linked interpreter and the P2SH stack
+copy. The empty stack requires no allocation.
 
 The RV64 [guard proof](../../BtcLean/Impl/ISA/RV64/Guard.lean) checks
 the initialized path through the actual acquire helper. Sail also
@@ -186,8 +187,19 @@ optional error slot must be writable outside the frame and must
 preserve both guard loads. The proof tracks their writes in program
 order. With separate fields the caller reads an initialized code
 separator position of minus one and success when requested.
-This proof uses no external transition. The enclosing VerifyScript
-still has to compose two such calls and check the final stack.
+This proof uses no external transition.
+
+[Verify.returns_empty](../../BtcLean/Impl/ISA/RV64/VerifyEmpty.lean)
+proves that the enclosing RV64 call returns false, reports error 2
+when requested and agrees with `scriptCheck` on the selected empty
+input. It assumes the pinned images, initialized statics, stack and
+output permissions, the resolved fill contract above and SIGPUSHONLY
+off. The verifier reads neither witness elements nor signature data.
+Both P2SH choices and both storage choices for each script are covered.
+The full machine path retires a checked return, restores the caller
+and preserves reads outside the frames and optional error field.
+The theorem is specific to two empty programs. It does not establish
+a general flag encoding or a nonempty spend verdict.
 
 The x86-64 [prefix check](../../BtcLean/Impl/ISA/X86/SpendDecode.lean)
 decodes through the first VerifyScript RET. It checks the 184

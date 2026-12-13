@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.EvalEmpty
 import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.VerifyStart
 import BtcLean.Impl.ISA.RV64.VerifyPairs
+import BtcLean.Impl.ISA.RV64.VerifyEmpty
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.RV64.CoreFinality
@@ -217,12 +218,16 @@ run_cmd do
     ``ISA.X86.GetOp.body, ``ISA.X86.SigOps.increment, ``ISA.X86.SigOps.first,
     ``ISA.X86.SigOps.next, ``ISA.X86.SigOps.call, ``ISA.X86.SigOps.loop]
   let constructors := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
-  let checkedRet := [``ISA.RV64.Guard.returns_initialized, ``ISA.RV64.Eval.cleanup]
+  let checkedRet := [``ISA.RV64.Guard.returns_initialized, ``ISA.RV64.Eval.cleanup,
+    ``ISA.RV64.Verify.cleanup]
   let interpreter := [``ISA.RV64.Verify.start, ``ISA.RV64.Verify.initialized,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
     ``ISA.RV64.Verify.prepareSig, ``ISA.RV64.Verify.preparePk,
+    ``ISA.RV64.Verify.evaluate, ``ISA.RV64.Verify.runSig, ``ISA.RV64.Verify.runPk,
+    ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Verify.both, ``ISA.RV64.Verify.reject,
+    ``ISA.RV64.Verify.finish, ``ISA.RV64.Verify.rejects_empty, ``ISA.RV64.Verify.returns_empty,
     ``ISA.RV64.Memset.arrives, ``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized,
     ``ISA.RV64.Eval.cursors, ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.returns_empty]
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ constructors ++ checkedRet ++ interpreter do
@@ -242,6 +247,12 @@ run_cmd do
       else ``ISA.X86.arrives_block
     unless used.contains rule do
       throwError "{n} does not use the checked block rule"
+    if n == ``ISA.RV64.Verify.returns_empty then
+      for part in [``ISA.RV64.Verify.enter, ``ISA.RV64.Verify.both, ``ISA.RV64.Verify.runSig,
+          ``ISA.RV64.Verify.runPk, ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Eval.returns_empty,
+          ``ISA.RV64.Memset.arrives, ``ISA.RV64.Verify.reject, ``ISA.RV64.Verify.cleanup,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt, ``ISA.Spend.scriptCheck_empty] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.prepareSig || n == ``ISA.RV64.Verify.preparePk then
       let setup := if n == ``ISA.RV64.Verify.prepareSig then
           [``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.firstEval]

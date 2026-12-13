@@ -150,6 +150,12 @@ import BtcLean.Impl.ISA.RV64.MemsetRuntime
 import BtcLean.Impl.ISA.RV64.VerifyFill
 import BtcLean.Impl.ISA.RV64.VerifyData
 import BtcLean.Impl.ISA.RV64.VerifyPairs
+import BtcLean.Impl.ISA.RV64.VerifyInputs
+import BtcLean.Impl.ISA.RV64.VerifyFields
+import BtcLean.Impl.ISA.RV64.VerifyEval
+import BtcLean.Impl.ISA.RV64.VerifyCopy
+import BtcLean.Impl.ISA.RV64.VerifyReject
+import BtcLean.Impl.ISA.RV64.VerifyEmpty
 import BtcLean.Impl.ISA.RV64.EvalEntry
 import BtcLean.Impl.ISA.RV64.EvalGuards
 import BtcLean.Impl.ISA.RV64.EvalCursor
