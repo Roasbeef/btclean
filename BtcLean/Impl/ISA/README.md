@@ -469,6 +469,13 @@ Checked claims:
   index, reads the scriptSig and saves both headers and the incoming
   arguments. For either script length nonzero, `requestEngine` reaches
   the first allocation. `Request.size` reads 440 from the type descriptor.
+* [X86.NewEngine.clearEngine](X86/EngineClear.lean) checks six
+  loop iterations and four trailing stores. They clear exactly 440
+  bytes, even when the allocation starts with arbitrary contents.
+* [X86.NewEngine.install](X86/EngineFields.lean) checks the disabled
+  write barrier and installs the original flag word, cache pointers
+  and input amount. `fields_framed` and `Spills.afterEngine` preserve
+  disjoint reads and the constructor's saved arguments.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

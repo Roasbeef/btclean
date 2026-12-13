@@ -1010,6 +1010,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.selectInput
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.requestEngine
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.Request.size
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.clearEngine
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.continueWrite
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.install
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.Spills.transfer
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.Spills.afterEngine
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.fields_framed
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.fields_flags
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.enter
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.leave
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.returns_empty

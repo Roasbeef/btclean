@@ -118,6 +118,8 @@ import BtcLean.Impl.ISA.RV64.ExecuteObservePositive
 import BtcLean.Impl.ISA.RV64.ExecutePositiveReturn
 import BtcLean.Impl.ISA.RV64.ExecutePositiveSpend
 import BtcLean.Impl.ISA.X86.EngineResult
+import BtcLean.Impl.ISA.X86.EngineClear
+import BtcLean.Impl.ISA.X86.EngineFields
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -534,6 +536,8 @@ run_cmd do
   let xInterpreter := [``ISA.X86.Eval.start, ``ISA.X86.Eval.initialized,
     ``ISA.X86.Opcode.jump,
     ``ISA.X86.NewEngine.selectInput, ``ISA.X86.NewEngine.requestEngine,
+    ``ISA.X86.NewEngine.clearEngine,
+    ``ISA.X86.NewEngine.install,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
     ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,

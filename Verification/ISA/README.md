@@ -156,6 +156,24 @@ return address names offset 261. `Request.size` proves RAX points to a
 descriptor whose size field is 440. This proof ends at the request.
 Replay with `lake build BtcLean.Impl.ISA.X86.NewEngine`.
 
+[EngineClear](../../BtcLean/Impl/ISA/X86/EngineClear.lean) starts at
+offset 261 with the engine pointer in RAX and XMM15 zero. The constructor
+clears 64 bytes per iteration. After six iterations the last four vector
+stores overlap by eight bytes and clear the remaining 56 bytes. The
+proof accounts for every store, preserves all bytes outside the object
+and reaches offset 315 with the engine pointer in RCX. The initial
+contents of the allocation are arbitrary.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineClear`.
+
+[EngineFields](../../BtcLean/Impl/ISA/X86/EngineFields.lean) checks
+the load from the flag spill and the read of `runtime.writeBarrier`.
+With the barrier disabled, the constructor stores the 32-bit flags
+at offset zero, two cache pointers at offsets 88 and 96 and the
+amount at offset 416. The exact memory result preserves every byte
+outside the engine. The proof stops at offset 418 of NewEngine
+before the first flag test.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineFields`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)
