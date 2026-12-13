@@ -38,7 +38,8 @@ def Kept (live : Word → Prop) (sp stack : Word) (m out : Memory) : Prop :=
   ∀ a k, Span live a k → DisjointRead (sp + -112) 112 a k → DisjointRead stack 24 a k →
     readLE out a k = readLE m a k
 
-private theorem slot {stack err : Word} (keep : Kept live sp stack heap out)
+/-- The copy helper preserves every word of the caller's reserved frame. -/
+theorem slot {stack err : Word} (keep : Kept live sp stack heap out)
     (reserved : Numeric.LiveExit live base sp stack err) (off : Word)
     (hi : off.toNat + 8 ≤ 1744) :
     readLE out (sp + off) 8 = readLE heap (sp + off) 8 :=
@@ -66,7 +67,8 @@ private theorem transfer (env : Inputs p live m r base sp guard canary)
   · exact (same _ (by decide)).trans frame.last
   · exact (same _ (by decide)).trans frame.empty
 
-private theorem inverse (env : Inputs p live m r base sp guard canary)
+/-- The stack limit check can still read the original reciprocal after insertion. -/
+theorem inverse (env : Inputs p live m r base sp guard canary)
     (input : StackCopy.Inputs p live heap regs (base + -0x4b752) (sp + -112) guard canary)
     (keep : Kept live sp (r 10) heap out) :
     Text.Mapped (base + 0x2ab478#64) coreRV64InverseThree out ∧

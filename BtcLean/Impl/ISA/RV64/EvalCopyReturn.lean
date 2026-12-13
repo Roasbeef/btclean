@@ -31,14 +31,17 @@ def Effects (live : Word → Prop) (r : Nat → Word) (sp : Word) (m out : Memor
   ∀ a k, Span live a k → DisjointRead (sp + -112) 112 a k → DisjointRead sp 1744 a k →
     DisjointRead (r 10) 24 a k → readLE out a k = readLE (result r m) a k
 
-private theorem effects (prefixRun : AfterRead r m heap sp)
+/-- The copy helper and the final status write preserve the external
+effects of the reader on every live range outside both frames. -/
+theorem effects (prefixRun : ∀ a n, Span live a n → DisjointRead (sp + -112) 112 a n →
+      DisjointRead sp 1744 a n → readLE heap a n = readLE (pending r m) a n)
     (keep : Kept live sp (r 10) heap out) : Effects live r sp m (clearError (r 16) out) := by
   intro a k span child parent header
   apply Numeric.sameClear
   intro i hi
   have fits : i + 1 ≤ k := by omega
   have same := (keep _ _ (span.field i 1 fits) (child.field i 1 fits) (header.field i 1 fits)).trans
-    (prefixRun _ _ (child.field i 1 fits) (parent.field i 1 fits))
+    (prefixRun _ _ (span.field i 1 fits) (child.field i 1 fits) (parent.field i 1 fits))
   rw [readByte, readByte] at same
   simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) same
 
@@ -72,7 +75,7 @@ theorem returns_zero (prog : Program p m base sp guard canary r data stop [0])
   refine ⟨before, after, fresh, Numeric.ViaNew.append via run, ret, step,
     pc, restored, ok, alloc, ?_⟩
   rw [done]
-  exact ⟨clear.1, clear.2, effects frame keep⟩
+  exact ⟨clear.1, clear.2, effects (fun a n _ => frame a n) keep⟩
 
 /-- The new element and caller's stack header encode exactly the
 successful base Script evaluation on the one-byte OP_0 program. -/

@@ -393,7 +393,11 @@ private def releaseSteps (n : Nat) (link sp : Word) (released : Bool) (s : State
       unless !released && r 1 == coreRV64EvalScriptBase + 606 && r 2 == sp &&
           r 10 == 0x5000 && r 11 == BitVec.ofNat 64 n do
         throw "Unexpected interpreter delete."
-      let cleared : Memory := fun a => if (a - r 10).toNat < n then 0xa5 else s.mem a
+      -- The delete call can spill its own link where the copy helper saved its link.
+      unless readLE s.mem (sp - 8) 8 == coreRV64EvalScriptBase + 1376 do
+        throw "Missing copy link in the retired helper frame."
+      let spilled := store64 s.mem (sp - 8) (r 1)
+      let cleared : Memory := fun a => if (a - r 10).toNat < n then 0xa5 else spilled a
       let volatile := [1, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 28, 29, 30, 31]
       let resume := fun j => if volatile.contains j then 0xdead else r j
       return ← releaseSteps n link sp true ⟨r 1, resume, cleared⟩ fuel
@@ -456,6 +460,7 @@ private def checkPayload (encoding : List UInt8) (n : Nat) (indirect : Bool)
   if last then
     let out ← IO.ofExcept (releaseSteps n (r 1) sp false done 160)
     unless out.regs 10 == 1 && (err == 0 || readLE out.mem err 4 == 0) &&
+        readLE out.mem (sp - 8) 8 == coreRV64EvalScriptBase + 606 &&
         [1, 2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all
           (fun j => out.regs j == r j) &&
         [0, 8, 16].all (fun i => readLE out.mem (r 10 + i) 8 == readLE done.mem (r 10 + i) 8 &&

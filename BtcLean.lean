@@ -251,6 +251,12 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadSetup
 import BtcLean.Impl.ISA.RV64.EvalPayloadCall
 import BtcLean.Impl.ISA.RV64.EvalPayloadRelease
 import BtcLean.Impl.ISA.RV64.EvalPayloadPush
+import BtcLean.Impl.ISA.RV64.StackCopyLive
+import BtcLean.Impl.ISA.RV64.EvalPayloadBuffer
+import BtcLean.Impl.ISA.RV64.EvalPayloadResult
+import BtcLean.Impl.ISA.RV64.EvalPayloadInsert
+import BtcLean.Impl.ISA.RV64.EvalPayloadResume
+import BtcLean.Impl.ISA.RV64.EvalPayloadReturn
 import BtcLean.Impl.ISA.RV64.EvalCopyInsert
 import BtcLean.Impl.ISA.RV64.EvalCopyReturn
 import BtcLean.Impl.ISA.RV64.EvalSerialize

@@ -967,7 +967,16 @@ Checked claims:
   From the final copy return, [Payload.returns_push](RV64/EvalPayloadPush.lean)
   checks the stack limit, clears the optional status and follows
   [sized delete](RV64/EvalPayloadRelease.lean) through the interpreter
-  return. Joining the reader, copy and cleanup proofs remains open.
+  return.
+* [Eval.Payload.returns_single](RV64/EvalPayloadReturn.lean) connects
+  those paths from the interpreter entry for a single push of 1 to
+  520 bytes. The [stack helper](RV64/EvalPayloadInsert.lean) protects
+  the reader allocation until it has copied the data. [Cleanup](RV64/EvalPayloadResume.lean)
+  restores the caller and keeps the [stack bytes](RV64/EvalPayloadResult.lean).
+  [Payload.freeFrame](RV64/EvalPayloadBuffer.lean) allows sized delete
+  to reuse the retired 112-byte copy frame.
+  `Success.refines` relates both headers and every byte to the independent
+  base evaluator under the same single-token parse.
 * [Eval.Copy.returns_zero](RV64/EvalCopyReturn.lean) checks the
   RV64 interpreter for OP_0 with MINIMALDATA off. [Copy.ready](RV64/EvalCopyReady.lean)
   supplies the empty source from the token read. [Copy.insert](RV64/EvalCopyInsert.lean)

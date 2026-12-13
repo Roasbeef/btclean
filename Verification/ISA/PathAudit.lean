@@ -58,6 +58,7 @@ import BtcLean.Impl.ISA.RV64.VerifyCountSpend
 import BtcLean.Impl.ISA.RV64.VerifyMalformedSpend
 import BtcLean.Impl.ISA.RV64.EvalPayloadCall
 import BtcLean.Impl.ISA.RV64.EvalPayloadPush
+import BtcLean.Impl.ISA.RV64.EvalPayloadReturn
 import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.RV64.EngineClear
@@ -644,6 +645,8 @@ run_cmd do
     ``ISA.RV64.Eval.copyDone, ``ISA.RV64.Eval.successReady,
     ``ISA.RV64.Eval.Payload.release, ``ISA.RV64.Eval.Payload.returns_released,
     ``ISA.RV64.Eval.Payload.returns_push,
+    ``ISA.RV64.Eval.Payload.insert, ``ISA.RV64.Eval.Payload.resume,
+    ``ISA.RV64.Eval.Payload.returns_single,
     ``ISA.RV64.GetOp.checkedEnter, ``ISA.RV64.GetOp.readOne,
     ``ISA.RV64.GetOp.bodyOne, ``ISA.RV64.GetOp.returns_one,
     ``ISA.RV64.Eval.bounds, ``ISA.RV64.Eval.vectors, ``ISA.RV64.Eval.testCursor,
@@ -1075,6 +1078,16 @@ run_cmd do
       for part in [``ISA.RV64.Eval.Payload.first, ``ISA.RV64.Eval.Payload.stackEmpty,
           ``ISA.RV64.Eval.Payload.length, ``ISA.RV64.Eval.afterRead, ``ISA.RV64.Eval.callCopy,
           ``ISA.RV64.Eval.Payload.setup, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Payload.returns_single then
+      for part in [``ISA.RV64.Eval.Payload.ready, ``ISA.RV64.GetOp.checked_vector,
+          ``ISA.RV64.Eval.Payload.Library.after, ``ISA.RV64.Eval.Payload.insert,
+          ``ISA.RV64.StackCopy.returns_payload, ``ISA.RV64.Memmove.invoke,
+          ``ISA.RV64.Eval.Payload.freeReader, ``ISA.RV64.Eval.Payload.freeFrame,
+          ``ISA.RV64.Eval.Payload.deleteAt,
+          ``ISA.RV64.Eval.Payload.resume, ``ISA.RV64.Eval.Payload.returns_push,
+          ``ISA.RV64.Eval.Payload.resultAfter, ``ISA.RV64.Eval.Copy.effects,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.Payload.returns_push then
       for part in [``ISA.RV64.Eval.copyDone, ``ISA.RV64.Eval.copyLimit,

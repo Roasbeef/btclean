@@ -28,7 +28,8 @@ variable {p : Permissions} {live : Word → Prop} {m : Memory} {response : State
   {base sp guard canary data stop ptr : Word} {op : UInt8} {tail rest : List UInt8}
   {token : Script.Token} {r : Nat → Word}
 
-private theorem push (parse : Script.Token.read op tail = some (token, rest))
+/-- Any successfully parsed nonempty payload has a push opcode. -/
+theorem push (parse : Script.Token.read op tail = some (token, rest))
     (pos : 0 < token.data.length) : token.opcode.toNat ≤ 78 := by
   rw [(Script.Token.read_consumes parse).1]
   by_contra! high

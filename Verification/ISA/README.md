@@ -1760,8 +1760,30 @@ VerifyScript must still test the top element, including negative zero.
 
 Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadPush`.
 Another 28 executable cases end at the push and vary the status pointer.
-The delete response overwrites the reader buffer. Each case checks the
-retained stack bytes and both headers after the interpreter returns.
+The delete response overwrites the reader buffer and spills its link
+at `sp - 8`, replacing the copy helper's saved link. Each case checks
+that spill, the retained stack bytes and both headers after return.
+
+[Payload.returns_single](../../BtcLean/Impl/ISA/RV64/EvalPayloadReturn.lean)
+connects those paths from the linked interpreter entry through its
+return. The represented base script must consist of exactly one
+successful push of 1 to 520 bytes. Its length must fit the script
+limit, MINIMALDATA must be off and the main stack must start without
+storage. `Success.refines` checks that the bytes in the returned
+element equal the independent base evaluator's stack for the same
+script. The result covers direct pushes and PUSHDATA1, 2 and 4.
+
+The [reader buffer](../../BtcLean/Impl/ISA/RV64/EvalPayloadBuffer.lean)
+is live during both stack allocations and the optional memmove.
+The [helper return](../../BtcLean/Impl/ISA/RV64/EvalPayloadInsert.lean)
+preserves the mapped interpreter and sized delete. The [release](../../BtcLean/Impl/ISA/RV64/EvalPayloadResume.lean)
+protects the two new allocations. Every byte of the reader buffer and
+the retired 112-byte helper frame lies outside this protected set.
+`Payload.Calls` records all three
+operator new calls, the bulk copy when needed, and one sized delete
+under the stated contracts. The result still needs the outer
+VerifyScript checks. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EvalPayloadReturn`.
 
 ### Testing the top stack item
 
