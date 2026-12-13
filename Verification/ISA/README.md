@@ -677,6 +677,27 @@ and witness cursors select status zero or 42. The checked path ends
 at the caller's return address after the required releases. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyShort`.
 
+[X86.Verify.lockingFixed](../../BtcLean/Impl/ISA/X86/VerifyPositiveData.lean)
+tracks the saved P2SH bit, witness pointer, flags, empty copy and caller
+saves outside the execution data and main stack header. The positive
+return supplies the payload capacity and stack allocation. The fresh
+vector avoids the live frame, status and payload. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyPositiveData`.
+
+[X86.Verify.Continuation.finish](../../BtcLean/Impl/ISA/X86/VerifyContinuation.lean)
+uses the interpreter's returned stack bounds together with the saved
+flags, witness and script pointer. The allocator protects all live
+inputs. The delete contracts need only the remaining live bytes.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyContinuation`.
+
+[X86.Verify.fromPositivePk](../../BtcLean/Impl/ISA/X86/VerifyFromPk.lean)
+starts at the second EvalScript entry. With the first interpreter's
+empty result, saved flags, locking program and witness view in place,
+the verifier returns `scriptCheck` for an empty unlocking script and a
+single OP_1 through OP_16. Only the two allocation and two release
+responses are external. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyFromPk`.
+
 [X86.Verify.retire](../../BtcLean/Impl/ISA/X86/VerifyReturn.lean)
 checks the final canary and RET at the common epilogue starting
 at offset 836. It returns the low 32 bits of R12, restores the

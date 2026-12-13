@@ -1106,6 +1106,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finishOne
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.returnDecision
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finishShort
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.lockingRead
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.lockingFixed
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.positiveApart
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.positiveElement
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.truthPrefix
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Continuation.testsAfter
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Continuation.inputsAfter
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Continuation.cleanupAfter
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Continuation.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.fromPositivePk
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.retire
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.cleanup
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finish

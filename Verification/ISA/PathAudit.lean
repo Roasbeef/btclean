@@ -80,6 +80,8 @@ import BtcLean.Impl.ISA.X86.VerifyDestroy
 import BtcLean.Impl.ISA.X86.VerifyRelease
 import BtcLean.Impl.ISA.X86.VerifyOutcome
 import BtcLean.Impl.ISA.X86.VerifyShort
+import BtcLean.Impl.ISA.X86.VerifyContinuation
+import BtcLean.Impl.ISA.X86.VerifyFromPk
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
@@ -399,6 +401,8 @@ run_cmd do
     ``ISA.X86.Verify.releasePayload, ``ISA.X86.Verify.finishOne,
     ``ISA.X86.Verify.returnDecision,
     ``ISA.X86.Verify.finishShort,
+    ``ISA.X86.Verify.Continuation.finish,
+    ``ISA.X86.Verify.fromPositivePk,
     ``ISA.X86.Verify.retire,
     ``ISA.X86.Verify.both, ``ISA.X86.Verify.test, ``ISA.X86.Verify.setError,
     ``ISA.X86.Verify.reject, ``ISA.X86.Verify.cleanup, ``ISA.X86.Verify.finish,
@@ -627,6 +631,18 @@ run_cmd do
           ``ISA.RV64.StackMove.inverse, ``ISA.RV64.StackMove.maximum,
           ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.headers,
           ``ISA.RV64.StackMove.cleanup, ``ISA.RV64.returnsC_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.fromPositivePk then
+      for part in [``ISA.X86.Verify.runPositive, ``ISA.X86.Verify.Continuation.finish,
+          ``ISA.X86.Eval.Numeric.returns_positive, ``ISA.X86.Verify.finishOne,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Spend.scriptCheck_positive] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.Continuation.finish then
+      for part in [``ISA.X86.Verify.Continuation.inputsAfter,
+          ``ISA.X86.Verify.Continuation.testsAfter, ``ISA.X86.Verify.Continuation.cleanupAfter,
+          ``ISA.X86.Verify.positiveElement, ``ISA.X86.Verify.lockingFixed,
+          ``ISA.X86.Verify.finishShort, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Verify.finishShort then
       for part in [``ISA.X86.Verify.chooseShort, ``ISA.X86.Verify.publish,

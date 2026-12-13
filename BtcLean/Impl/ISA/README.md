@@ -297,6 +297,15 @@ Checked claims:
 * [X86.Verify.finishShort](X86/VerifyShort.lean) follows the true
   stack branch through the short-script template checks, optional
   witness rejection and final return.
+* [X86.Verify.lockingFixed](X86/VerifyPositiveData.lean) identifies
+  which verifier slots survive the second interpreter call. The result
+  supplies the allocation sizes and a separate stack element.
+* [X86.Verify.Continuation.finish](X86/VerifyContinuation.lean) uses
+  the positive interpreter result to recover both template inputs,
+  the saved caller and the two release requests.
+* [X86.Verify.fromPositivePk](X86/VerifyFromPk.lean) proves the
+  `scriptCheck` verdict from the second interpreter entry for an empty
+  unlocking script and a single OP_1 through OP_16.
 * [X86.Verify.retire](X86/VerifyReturn.lean) checks the canary,
   restores the six saved registers and returns the low 32 bits of R12.
 * [Verify.reject](X86/VerifyReject.lean) checks the empty stack
