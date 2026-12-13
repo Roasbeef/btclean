@@ -15,6 +15,7 @@ import BtcLean.Impl.ISA.Core.CounterContext
   * The result is the natural count under the worst-case size bound.
   * The counter restores the caller. At return every read outside
     the two frames retains its entry value.
+  * A supplied map checks the counter and each nested reader call.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.SigOps
@@ -62,12 +63,13 @@ private theorem framed (sp guard p : Word) (r : Nat → Word) (m : Memory) :
     Framed m (save sp guard p r m) sp 128 :=
   Framed.write (by decide) (saved sp guard r m)
 
-private theorem restore (t : Nat → Word)
+private theorem restore {mode : Option Permissions}
+    (access : Need mode (fun a => Access a base sp guard (r 10))) (t : Nat → Word)
     (ctx : Input base sp guard r m p stop bytes)
     (stack : sp = r 2 + (-128)) (link : r 1 &&& ~~~1 = r 1)
     (done : Complete base sp guard r accurate (save sp guard p r m) (sigOpCount accurate bytes)
       ⟨base + 148, t, out⟩) :
-    FinishesC ⟨base + 148, t, out⟩ (Returned r m (sx (word (sigOpCount accurate bytes)))) := by
+    RunToRetC mode ⟨base + 148, t, out⟩ (Returned r m (sx (word (sigOpCount accurate bytes)))) := by
   obtain ⟨_, keep, writes, count⟩ := done
   dsimp only at keep writes count
   have frame := framed sp guard p r m
@@ -79,11 +81,19 @@ private theorem restore (t : Nat → Word)
     rw [same _ _ ctx.canary, savedWord writes (by decide) (by decide)]
     simp (disch := decide) only [save, spills, List.foldl_cons, List.foldl_nil, store64,
       DisjointRead.read_field, read_eight]
+  have ex : Need mode (fun a => TextAccess a base coreRV64SigOps.size) :=
+    fun a h => (access a h).text
+  have read (off : Word) (hi : off.toNat + 8 ≤ 128) (aligned : off.toNat % 8 = 0) :
+      Need mode (fun a => DataAccess a.readable (sp + off) 8) :=
+    fun a h => Spend.rvSlot (access a h).read (access a h).aligned hi (by decide) aligned
   rv_block hm
-  rw [top, addr, canary, BitVec.xor_self]
+  rw [top, addr]
+  refine ⟨read _ (by decide) (by decide), fun a h => (access a h).key, ?_⟩
+  rw [canary, BitVec.xor_self]
   erw [ite_eq_right (by decide : ((0 : Word) != 0) ≠ true)]
   rv_block hm
   rw [top]
+  iterate 11 refine ⟨read _ (by decide) (by decide), ?_⟩
   simp (disch := decide) only [savedWord writes, save, spills, List.foldl_cons, List.foldl_nil,
     store64, DisjointRead.read_field, read_eight]
   have up : sp + 128 = r 2 := by
@@ -97,7 +107,9 @@ private theorem restore (t : Nat → Word)
   exact ⟨link, ⟨rfl, up, gp, tp, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     rfl, rfl, s10, s11⟩, count, same⟩
 
-private theorem start (t : Nat → Word)
+private theorem start {mode : Option Permissions}
+    (access : Need mode (fun a => Access a base sp guard (r 10) ∧
+      Span a.readable p bytes.length)) (t : Nat → Word)
     (ctx : Input base sp guard r m p stop bytes)
     (stack : sp = r 2 + (-128)) (link : r 1 &&& ~~~1 = r 1)
     (got : External sp 112 128 (slot base) 8) (addr : readLE m (slot base) 8 = guard)
@@ -106,7 +118,7 @@ private theorem start (t : Nat → Word)
     (canary : t 23 = guard) (gp : t 3 = r 3) (tp : t 4 = r 4)
     (s10 : t 26 = r 26) (s11 : t 27 = r 27)
     (size : t 15 = sx (readLE m (r 10 + 28) 4)) (pos : t 13 = p) :
-    FinishesC ⟨base + 58, t, save sp guard p r m⟩
+    RunToRetC mode ⟨base + 58, t, save sp guard p r m⟩
       (Returned r m (sx (word (sigOpCount accurate bytes)))) := by
   have frame := framed sp guard p r m
   obtain ⟨site, view, data⟩ := ctx.ready (by decide) frame
@@ -117,19 +129,39 @@ private theorem start (t : Nat → Word)
     erw [frame _ _ ((upper ctx.header).field 28 4 (by decide))]
     exact size
   have hm := site.counter
+  have ex : Need mode (fun a => TextAccess a base coreRV64SigOps.size) :=
+    fun a h => (access a h).1.text
   have launch : ∀ u, Held sp guard r accurate u →
       u 15 = sx (readLE (save sp guard p r m) (r 10 + 28) 4) → u 13 = p →
       u 18 = word invalidOpcode.toNat → u 9 = sx (word 0) →
-      FinishesC ⟨base + 78, u, save sp guard p r m⟩
+      RunToRetC mode ⟨base + 78, u, save sp guard p r m⟩
         (Returned r m (sx (word (sigOpCount accurate bytes)))) := by
     intro u held tag atStart old count
-    obtain ⟨s, prefixPath, test⟩ := first hm held site.last tag atStart old count
-    obtain ⟨⟨pc, regs, heap⟩, path, done⟩ := loop bytes s live view data cursor test
+    have firstTest : ArrivesWith mode ⟨base + 78, u, save sp guard p r m⟩
+        (Tested base sp guard r accurate (save sp guard p r m) p stop invalidOpcode 0) := by
+      cases mode with
+      | none => exact first hm held site.last tag atStart old count
+      | some a =>
+        exact firstWithAccess ex (Need.some.mpr (access a rfl).1.pointer)
+          hm held site.last tag atStart old count
+    obtain ⟨s, prefixPath, test⟩ := firstTest
+    have run : ArrivesWith mode s
+        (Complete base sp guard r accurate (save sp guard p r m)
+          (0 + sigOpCountFrom accurate invalidOpcode bytes)) := by
+      cases mode with
+      | none => exact loop bytes s live view data cursor test
+      | some _ => exact loopWithAccess bytes s access live view data cursor test
+    obtain ⟨⟨pc, regs, heap⟩, path, done⟩ := run
     have pcEq : pc = base + 148 := done.1
     subst pc
     rw [Nat.zero_add] at done
-    obtain ⟨before, after, rest, ret⟩ := restore regs ctx stack link done
-    exact ⟨before, after, prefixPath.trans (path.trans rest), ret⟩
+    have rest := restore (fun a h => (access a h).1) regs ctx stack link done
+    have trace := prefixPath.trans path
+    cases mode with
+    | none =>
+      obtain ⟨before, after, tail, ret⟩ := rest
+      exact ⟨before, after, trace.trans tail, ret⟩
+    | some _ => exact Returns.prepend trace rest
   rv_block hm 78
   rw [top]
   refine launch _ ?_ ?_ ?_ ?_ ?_
@@ -139,7 +171,9 @@ private theorem start (t : Nat → Word)
   · rfl
   · rfl
 
-private theorem choose (t : Nat → Word)
+private theorem choose {mode : Option Permissions}
+    (access : Need mode (fun a => Access a base sp guard (r 10) ∧
+      Span a.readable p bytes.length)) (t : Nat → Word)
     (ctx : Input base sp guard r m p stop bytes)
     (stack : sp = r 2 + (-128)) (link : r 1 &&& ~~~1 = r 1)
     (got : External sp 112 128 (slot base) 8) (addr : readLE m (slot base) 8 = guard)
@@ -149,8 +183,13 @@ private theorem choose (t : Nat → Word)
     (s10 : t 26 = r 26) (s11 : t 27 = r 27)
     (size : t 15 = sx (readLE m (r 10 + 28) 4)) (lim : t 14 = 28)
     (direct : t 13 = r 10) (ref : t 10 = r 10) :
-    FinishesC ⟨base + 50, t, spills sp guard r m⟩
+    RunToRetC mode ⟨base + 50, t, spills sp guard r m⟩
       (Returned r m (sx (word (sigOpCount accurate bytes)))) := by
+  have ex : Need mode (fun a => TextAccess a base coreRV64SigOps.size) :=
+    fun a h => (access a h).1.text
+  have write : Need mode (fun a => DataAccess a.writable (sp + 16) 8) :=
+    fun a h => Spend.rvSlot (access a h).1.write (access a h).1.aligned
+      (by decide) (by decide) (by decide)
   have frame := saved sp guard r m
   have hm := frame.mapped (upper ctx.text) ctx.counter
   have ptr : readLE (spills sp guard r m) (r 10) 8 = readLE m (r 10) 8 := by
@@ -167,34 +206,45 @@ private theorem choose (t : Nat → Word)
       ite_eq_left (decide_eq_true le)]
     rv_block hm
     rw [top, direct.trans inline]
-    exact start t ctx stack link got addr even top obj flag canary gp tp s10 s11 size
+    refine ⟨write, ?_⟩
+    exact start access t ctx stack link got addr even top obj flag canary gp tp s10 s11 size
       (direct.trans inline)
   · have large := (externalS bound).1
     rw [tag, ite_eq_right (fun h => (Nat.not_le.mpr large) (of_decide_eq_true h))]
     rv_block hm
     rw [top, ref, ptr, data]
-    exact start _ ctx stack link got addr even top obj flag canary gp tp s10 s11 size rfl
+    refine ⟨fun a h => (access a h).1.pointer, write, ?_⟩
+    exact start access _ ctx stack link got addr even top obj flag canary gp tp s10 s11 size rfl
 
-private theorem resume {pc : Word} {t : Nat → Word} {post : State → Prop}
+private theorem resume {mode : Option Permissions} {pc : Word} {t : Nat → Word}
+    {post : State → Prop}
     (valid : Mapped base coreRV64SigOps m)
-    (run : Mapped base coreRV64SigOps m → FinishesC ⟨pc, t, m⟩ post) :
-    FinishesC ⟨pc, t, m⟩ post := run valid
+    (run : Mapped base coreRV64SigOps m → RunToRetC mode ⟨pc, t, m⟩ post) :
+    RunToRetC mode ⟨pc, t, m⟩ post := run valid
 
-local macro "saveBlock " safe:ident : tactic =>
+local macro "saveBlock " safe:ident write:ident : tactic =>
   `(tactic|
-    (apply resume
+    (refine ⟨$write _ (by decide) (by decide), ?_⟩
+     apply resume
      · apply mapped_store $safe
        · decide
        · assumption
      intro current
      rv_block current 50))
 
-private theorem execute (ctx : Input base sp guard r m p stop bytes)
+private theorem execute {mode : Option Permissions}
+    (access : Need mode (fun a => Access a base sp guard (r 10) ∧
+      Span a.readable p bytes.length)) (ctx : Input base sp guard r m p stop bytes)
     (stack : sp = r 2 + (-128)) (link : r 1 &&& ~~~1 = r 1)
     (got : External sp 112 128 (slot base) 8) (addr : readLE m (slot base) 8 = guard)
     (even : (base + 104) &&& ~~~1 = base + 104)
     (flag : r 11 = if accurate then 1 else 0) :
-    FinishesC ⟨base, r, m⟩ (Returned r m (sx (word (sigOpCount accurate bytes)))) := by
+    RunToRetC mode ⟨base, r, m⟩ (Returned r m (sx (word (sigOpCount accurate bytes)))) := by
+  have ex : Need mode (fun a => TextAccess a base coreRV64SigOps.size) :=
+    fun a h => (access a h).1.text
+  have write (off : Word) (hi : off.toNat + 8 ≤ 128) (aligned : off.toNat % 8 = 0) :
+      Need mode (fun a => DataAccess a.writable (sp + off) 8) :=
+    fun a h => Spend.rvSlot (access a h).1.write (access a h).1.aligned hi (by decide) aligned
   have hm := ctx.counter
   have text := upper ctx.text
   let first := store64 m (sp + 56) (r 23)
@@ -208,13 +258,18 @@ private theorem execute (ctx : Input base sp guard r m p stop bytes)
   have copy : readLE first guard 8 = readLE m guard 8 :=
     ((upper ctx.canary).storeField 56 8 (by decide)).read_store m _
   dsimp only [first] at pointer copy field
-  conv => lhs; arg 1; rw [← BitVec.add_zero base]
+  conv => arg 2; arg 1; rw [← BitVec.add_zero base]
   rv_block hm
   rw [← BitVec.add_assoc (r 2), ← stack]
-  saveBlock text
+  saveBlock text write
   simp only [BitVec.reduceAdd, field, pointer, copy]
-  iterate 11 saveBlock text
-  refine choose _ ctx stack link got addr even ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;>
+  refine ⟨fun a h => (access a h).1.tag, ?_, fun a h => (access a h).1.key, ?_⟩
+  · intro a h
+    have load := (access a h).1.cell
+    rw [slot, target, BitVec.add_assoc] at load
+    exact load
+  iterate 11 saveBlock text write
+  refine choose access _ ctx stack link got addr even ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;>
     first | rfl | exact flag
 
 /-- The relocated RV64 counter retires the compressed return with the
@@ -228,7 +283,7 @@ theorem returns_word (bias : Word) (r : Nat → Word) (m : Memory) (p stop guard
     (link : r 1 &&& ~~~1 = r 1) (flag : r 11 = if accurate then 1 else 0) :
     FinishesC ⟨bias + coreRV64SigOpsBase, r, m⟩
       (Returned r m (sx (word (sigOpCount accurate bytes)))) :=
-  execute ctx rfl link got addr even flag
+  execute (mode := none) (by simp [Need]) ctx rfl link got addr even flag
 
 /-- Whenever the maximum possible count fits in a signed 32-bit word,
 the pinned counter returns the exact Lean count with the caller restored. -/
@@ -243,6 +298,42 @@ theorem returns_getSigOpCount (bias : Word) (r : Nat → Word) (m : Memory) (p s
     FinishesC ⟨bias + coreRV64SigOpsBase, r, m⟩
       (Returned r m (word (sigOpCount accurate bytes))) := by
   have run := returns_word bias r m p stop guard bytes accurate ctx got addr even link flag
+  rw [(exactCount accurate bytes fits).1] at run
+  exact run
+
+/-- The counter checks all accesses, including every call to the linked
+reader, and returns the sign-extended low word of the Lean count. -/
+theorem checked_word {perm : Permissions} (bias : Word) (r : Nat → Word)
+    (m : Memory) (p stop guard : Word)
+    (bytes : List UInt8) (accurate : Bool)
+    (ctx : Input (bias + coreRV64SigOpsBase) (r 2 + (-128)) guard r m p stop bytes)
+    (got : External (r 2 + (-128)) 112 128 (slot (bias + coreRV64SigOpsBase)) 8)
+    (addr : readLE m (slot (bias + coreRV64SigOpsBase)) 8 = guard)
+    (even : (bias + coreRV64SigOpsBase + 104) &&& ~~~1 = bias + coreRV64SigOpsBase + 104)
+    (link : r 1 &&& ~~~1 = r 1) (flag : r 11 = if accurate then 1 else 0)
+    (access : Access perm (bias + coreRV64SigOpsBase) (r 2 + (-128)) guard (r 10))
+    (read : Span perm.readable p bytes.length) :
+    Returns perm ⟨bias + coreRV64SigOpsBase, r, m⟩
+      (Returned r m (sx (word (sigOpCount accurate bytes)))) :=
+  execute (mode := some perm) (Need.some.mpr ⟨access, read⟩) ctx rfl link got addr even flag
+
+/-- When the worst-case count fits, the checked counter restores the
+caller and returns the exact Lean count for either accuracy flag. -/
+theorem checked_getSigOpCount {perm : Permissions} (bias : Word) (r : Nat → Word)
+    (m : Memory) (p stop guard : Word)
+    (bytes : List UInt8) (accurate : Bool)
+    (ctx : Input (bias + coreRV64SigOpsBase) (r 2 + (-128)) guard r m p stop bytes)
+    (got : External (r 2 + (-128)) 112 128 (slot (bias + coreRV64SigOpsBase)) 8)
+    (addr : readLE m (slot (bias + coreRV64SigOpsBase)) 8 = guard)
+    (even : (bias + coreRV64SigOpsBase + 104) &&& ~~~1 = bias + coreRV64SigOpsBase + 104)
+    (link : r 1 &&& ~~~1 = r 1) (flag : r 11 = if accurate then 1 else 0)
+    (fits : 20 * bytes.length < 2 ^ 31)
+    (access : Access perm (bias + coreRV64SigOpsBase) (r 2 + (-128)) guard (r 10))
+    (read : Span perm.readable p bytes.length) :
+    Returns perm ⟨bias + coreRV64SigOpsBase, r, m⟩
+      (Returned r m (word (sigOpCount accurate bytes))) := by
+  have run := checked_word bias r m p stop guard bytes accurate ctx got addr even link flag
+    access read
   rw [(exactCount accurate bytes fits).1] at run
   exact run
 

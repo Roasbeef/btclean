@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.Core.Count
   * For every current and previous opcode and both accuracy modes,
     the linked branches add exactly opcodeSigOps modulo 2^32.
   * These blocks retain the current opcode and all loop parameters.
+  * A supplied map covers the opcode load and all fetched instructions.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.SigOps
@@ -42,10 +43,12 @@ def Added (base sp guard : Word) (initial : Nat → Word) (accurate : Bool)
   t.pc = base + 124 ∧ Held sp guard initial accurate t.regs ∧ t.mem = m ∧
     t.regs 14 = word op.toNat ∧ t.regs 9 = sx (word total)
 
-private theorem multi (hm : Mapped base coreRV64SigOps m)
+private theorem multi {mode : Option Permissions}
+    (ex : Need mode (fun p => TextAccess p base coreRV64SigOps.size))
+    (hm : Mapped base coreRV64SigOps m)
     (keep : Held sp guard initial accurate r)
     (old : r 18 = word prev.toNat) (count : r 9 = sx (word acc)) (code : r 14 = word op.toNat) :
-    Arrives ⟨base + 192, r, m⟩ (Added base sp guard initial accurate m op
+    ArrivesWith mode ⟨base + 192, r, m⟩ (Added base sp guard initial accurate m op
       (acc + if accurate ∧ 81 ≤ prev.toNat ∧ prev.toNat ≤ 96 then prev.toNat - 80 else 20)) := by
   have limit := keep.2.2.1
   have flag := keep.2.2.2.1
@@ -64,28 +67,32 @@ private theorem multi (hm : Mapped base coreRV64SigOps m)
     by_cases smallOp : 81 ≤ prev.toNat ∧ prev.toNat ≤ 96
     · have ok : small prev = true := decide_eq_true smallOp
       rw [ok, ite_eq_right (by decide : (!true) ≠ true),
-        ite_eq_left (show True ∧ 81 ≤ prev.toNat ∧ prev.toNat ≤ 96 from ⟨trivial, smallOp⟩)]
+        ite_eq_left smallOp]
       rv_block hm
       rw [old, count]
       exact ⟨_, .refl, rfl, keep, rfl, code, (precise prev acc ok).1⟩
     · have bad : small prev = false := decide_eq_false smallOp
-      rw [bad, ite_eq_left (by decide : (!false) = true), ite_eq_right (fun h => smallOp h.2)]
+      rw [bad, ite_eq_left (by decide : (!false) = true), ite_eq_right smallOp]
       rv_block hm
       rw [count]
       exact ⟨_, .refl, rfl, keep, rfl, code, addS acc 20⟩
 
-/-- From the success edge of the reader, the linked RV64 code loads
-the opcode and adds its contribution to the low word of the count. -/
-theorem increment (hm : Mapped base coreRV64SigOps m)
+/-- The opcode load and the count update use checked fetches and an
+aligned readable opcode when given a permission map. -/
+theorem incrementWithAccess {mode : Option Permissions}
+    (ex : Need mode (fun p => TextAccess p base coreRV64SigOps.size))
+    (read : Need mode (fun a => DataAccess a.readable (sp + 12) 4))
+    (hm : Mapped base coreRV64SigOps m)
     (keep : Held sp guard initial accurate r)
     (old : r 18 = word prev.toNat) (count : r 9 = sx (word acc))
     (code : readLE m (sp + 12) 4 = word op.toNat) :
-    Arrives ⟨base + 106, r, m⟩ (Added base sp guard initial accurate m op
+    ArrivesWith mode ⟨base + 106, r, m⟩ (Added base sp guard initial accurate m op
       (acc + opcodeSigOps accurate prev op)) := by
   have one := keep.2.1
   have byte := extend_small (n := op.toNat) (by have := op.toNat_lt; omega)
   rv_block hm
   rw [keep.1, code, byte, one, (classify op).1, opcodeSigOps]
+  refine ⟨read, ?_⟩
   by_cases single : isCheckSigOpcode op = true
   · rw [ite_eq_left single, ite_eq_left single]
     rv_block hm
@@ -96,8 +103,19 @@ theorem increment (hm : Mapped base coreRV64SigOps m)
   rw [one, (classify op).2.1]
   by_cases many : isCheckMultiSigOpcode op = true
   · rw [ite_eq_left many, ite_eq_left many, maxPubKeysPerMultiSig]
-    exact multi hm keep old count rfl
+    exact multi ex hm keep old count rfl
   rw [ite_eq_right many, ite_eq_right many]
   exact ⟨_, .refl, rfl, keep, rfl, rfl, count⟩
+
+/-- From the success edge of the reader, the linked RV64 code loads
+the opcode and adds its contribution to the low word of the count. -/
+theorem increment (hm : Mapped base coreRV64SigOps m)
+    (keep : Held sp guard initial accurate r)
+    (old : r 18 = word prev.toNat) (count : r 9 = sx (word acc))
+    (code : readLE m (sp + 12) 4 = word op.toNat) :
+    Arrives ⟨base + 106, r, m⟩ (Added base sp guard initial accurate m op
+      (acc + opcodeSigOps accurate prev op)) :=
+  incrementWithAccess (mode := none) (by simp [Need]) (by simp [Need])
+    hm keep old count code
 
 end BtcLean.Impl.ISA.RV64.SigOps

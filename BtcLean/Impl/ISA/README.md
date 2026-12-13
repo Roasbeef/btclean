@@ -1076,6 +1076,10 @@ the exact signature opcode count under the documented size bound.
 RV64 call with null data output for every represented script suffix.
 The proof covers exhaustion, malformed length fields, short payloads
 and all successful reads. It needs no allocator response.
+[SigOps.checked_getSigOpCount](RV64/SigOps.lean) uses that result
+for every iteration of the counter and checks both frames under
+one permission map. It returns the exact natural count when 20 times
+the script length is below 2³¹.
 
 [GetOp.returns_one](RV64/GetOpChecked.lean) also checks instruction
 and data permissions from entry through return on Core RV64 for OP_0

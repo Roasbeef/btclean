@@ -2762,6 +2762,19 @@ They use the successful-access machine and no runtime contract.
 The path audit checks that each return uses the first cursor test and
 the loop, including the linked reader, increment and next cursor test.
 
+[RV64.SigOps.checked_word](../../BtcLean/Impl/ISA/RV64/SigOps.lean)
+checks the entire counter under a single permission map. It requires
+executable images for both linked symbols, a readable guard slot and
+canary, readable prevector fields and script, and two readable and
+writable frames. The [nested call](../../BtcLean/Impl/ISA/RV64/SigOpCall.lean)
+uses the 112 bytes below the counter and the output slots at SP+12
+and SP+16. It returns to the Boolean test at offset 104.
+The [loop](../../BtcLean/Impl/ISA/RV64/SigOpLoop.lean) proves the
+remaining script is readable after each successful token.
+It stops on the first failed read or at exhaustion, with no external
+calls. `checked_getSigOpCount` gives the exact count under the same
+size bound for either accuracy flag and both storage modes.
+
 Run `lake env lean Verification/ISA/CoreCheck.lean` for a separate
 finite comparison. On 287 scripts per machine it calls the reader
 with no vector, an initially empty vector of exactly the required

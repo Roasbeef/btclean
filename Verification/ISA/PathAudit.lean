@@ -441,9 +441,13 @@ run_cmd do
     ``ISA.RV64.Eval.retire,
     ``ISA.RV64.Eval.retireStatus,
     ``ISA.RV64.GetOp.leaveWithAccess,
+    ``ISA.RV64.SigOps.checked_word, ``ISA.RV64.SigOps.checked_getSigOpCount,
     ``ISA.RV64.StackCopy.cleanup,
     ``ISA.RV64.Verify.cleanup, ``ISA.RV64.Number.cleanup, ``ISA.RV64.StackMove.cleanup]
   let interpreter := [``ISA.RV64.Verify.start, ``ISA.RV64.Verify.initialized,
+    ``ISA.RV64.SigOps.incrementWithAccess, ``ISA.RV64.SigOps.firstWithAccess,
+    ``ISA.RV64.SigOps.nextWithAccess, ``ISA.RV64.SigOps.callWithAccess,
+    ``ISA.RV64.SigOps.loopWithAccess,
     ``ISA.RV64.GetOp.copyGrowthWithAccess, ``ISA.RV64.GetOp.copyReuseWithAccess,
     ``ISA.RV64.GetOp.checkedCopyGrowth, ``ISA.RV64.GetOp.checkedCopyReuse,
     ``ISA.RV64.GetOp.capacityWithAccess,
@@ -1934,6 +1938,13 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.SigOps.returns_word || n == ``ISA.X86.SigOps.returns_getSigOpCount then
       for part in [``ISA.X86.SigOps.first, ``ISA.X86.SigOps.loop] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.SigOps.checked_word || n == ``ISA.RV64.SigOps.checked_getSigOpCount then
+      for part in [``ISA.RV64.SigOps.firstWithAccess, ``ISA.RV64.SigOps.loopWithAccess,
+          ``ISA.RV64.SigOps.callWithAccess, ``ISA.RV64.SigOps.Access.callee,
+          ``ISA.RV64.GetOp.checked_getScriptOp, ``ISA.RV64.SigOps.incrementWithAccess,
+          ``ISA.RV64.SigOps.nextWithAccess, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.arrivesWith_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.SigOps.loop then
       for part in [``ISA.RV64.SigOps.call, ``ISA.RV64.GetOp.returns_getScriptOp,

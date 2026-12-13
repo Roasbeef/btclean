@@ -180,7 +180,13 @@ Checked claims:
   sign-extended on RV64 and zero-extended on x86-64. Under the size
   bound above, `SigOps.returns_getSigOpCount` gives the exact count.
   Both proofs check the saved guard and retire the return instruction.
-
+* [RV64.SigOps.checked_word](../RV64/SigOps.lean) checks the counter
+  and every nested call to the reader with one permission map.
+  [Access.callee](../RV64/SigOpCall.lean) supplies the 112-byte reader
+  frame and the cursor and opcode slots inside the 128-byte caller
+  frame. [loopWithAccess](../RV64/SigOpLoop.lean) carries the readable
+  suffix through each successful token. `checked_getSigOpCount`
+  returns the exact count under the same size bound.
 * [RV64.GetOp.checked_withRoom](../RV64/GetOpVector.lean) checks
   every access in the reader when its data fit in the existing buffer.
   [RV64.GetOp.checked_vector](../RV64/GetOpCheckedResult.lean) also
@@ -197,4 +203,4 @@ from the code, script and live guard, and the stated ABI conditions.
 An interpreter can also request the pushed data. For that mode the
 caller must identify live ranges, supply the linked helper images
 and satisfy the allocator contracts on growth. Full access checks
-for the counter and the x86-64 vector return remain open.
+for the x86-64 counter and vector return remain open.
