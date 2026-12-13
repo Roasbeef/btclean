@@ -147,6 +147,7 @@ import BtcLean.Impl.ISA.Core.Copy
 import BtcLean.Impl.ISA.Core.Filled
 import BtcLean.Impl.ISA.Core.Space
 import BtcLean.Impl.ISA.Core.VectorFrame
+import BtcLean.Impl.ISA.Core.Install
 import BtcLean.Impl.ISA.TokenizerImages
 import BtcLean.Impl.ISA.TokenizerTables
 import BtcLean.Impl.ISA.Names
@@ -235,6 +236,10 @@ import BtcLean.Impl.ISA.RV64.GetOpRoom
 import BtcLean.Impl.ISA.X86.GetOpRoom
 import BtcLean.Impl.ISA.RV64.GetOpVector
 import BtcLean.Impl.ISA.X86.GetOpVector
+import BtcLean.Impl.ISA.RV64.GetOpFresh
+import BtcLean.Impl.ISA.X86.GetOpFresh
+import BtcLean.Impl.ISA.RV64.GetOpInstall
+import BtcLean.Impl.ISA.X86.GetOpInstall
 import BtcLean.Impl.ISA.X86.Scan
 import BtcLean.Impl.ISA.X86.ScanEntry
 import BtcLean.Impl.ISA.X86.Next

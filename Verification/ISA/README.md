@@ -367,6 +367,18 @@ Both proofs stop on entry to the helper. Neither assumes a response
 from the allocator. Replay with
 `lake build BtcLean.Impl.ISA.RV64.GetOpAlloc BtcLean.Impl.ISA.X86.GetOpAlloc`.
 
+Starting at the return offset of operator new, `GetOp.afterAlloc`
+uses the fresh pointer and preserved operands to reload the spills
+and run the entire copy. The reader then checks the old buffer.
+`GetOp.skipRelease` proves the direct branch for a null pointer.
+For a non-null pointer, `GetOp.afterRelease` starts at the return
+offset of sized delete and recovers the saved operands.
+`GetOp.install` writes the new pointer, finish and limit, then reaches
+the cursor update. These proofs cover the caller instructions between
+and after calls. They require separate contracts for the two responses.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.GetOpInstall BtcLean.Impl.ISA.X86.GetOpInstall`.
+
 On both machines `SigOps.increment` starts just after the successful
 reader result test and ends where the loop reloads the script length.
 It checks the single signature and multisignature branches, including

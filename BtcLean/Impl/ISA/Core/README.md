@@ -52,6 +52,18 @@ Checked claims:
   old buffer and its capacity when that pointer is non-null. Each proof
   identifies the relocated helper, return PC, arguments and stack writes.
   The proofs end before the helper runs.
+* [RV64](../RV64/GetOpFresh.lean) and [x86-64](../X86/GetOpFresh.lean)
+  prove `GetOp.afterAlloc` starting at the return address of operator
+  new, given the new pointer, preserved registers and two saved words.
+  The linked reader copies the entire push before it tests the old
+  pointer.
+* [RV64](../RV64/GetOpInstall.lean) and [x86-64](../X86/GetOpInstall.lean)
+  prove `GetOp.skipRelease` when the old pointer is null and
+  `GetOp.afterRelease` from the delete continuation with the saved
+  operands intact. Both lead to `GetOp.install`, which writes all three
+  fields and reaches the cursor update. [Install](Install.lean) proves
+  in `install_holds` that the resulting vector exposes the new buffer
+  with length and capacity equal to the copied byte count.
 * [Output](Output.lean) models the three pointers in the optional
   byte vector. `Header.reset` and `reset_layout` prove that the reader
   clears its length and preserves its allocation, the cursor, script

@@ -9,6 +9,8 @@ import BtcLean.Impl.ISA.RV64.GetOpCapacity
 import BtcLean.Impl.ISA.RV64.GetOpReuse
 import BtcLean.Impl.ISA.RV64.GetOpRoom
 import BtcLean.Impl.ISA.RV64.GetOpVector
+import BtcLean.Impl.ISA.RV64.GetOpFresh
+import BtcLean.Impl.ISA.RV64.GetOpInstall
 import BtcLean.Impl.ISA.X86.Finality
 import BtcLean.Impl.ISA.X86.CoreFinality
 import BtcLean.Impl.ISA.X86.GetOp
@@ -20,6 +22,8 @@ import BtcLean.Impl.ISA.X86.GetOpCapacity
 import BtcLean.Impl.ISA.X86.GetOpReuse
 import BtcLean.Impl.ISA.X86.GetOpRoom
 import BtcLean.Impl.ISA.X86.GetOpVector
+import BtcLean.Impl.ISA.X86.GetOpFresh
+import BtcLean.Impl.ISA.X86.GetOpInstall
 import BtcLean.Impl.ISA.RV64.Tokenizer
 import BtcLean.Impl.ISA.RV64.OneByte
 import BtcLean.Impl.ISA.X86.OneByte
@@ -85,6 +89,8 @@ run_cmd do
     ``ISA.RV64.GetOp.capacity,
     ``ISA.RV64.GetOp.reuse, ``ISA.RV64.GetOp.enter,
     ``ISA.RV64.GetOp.bodyWithRoom,
+    ``ISA.RV64.GetOp.afterAlloc,
+    ``ISA.RV64.GetOp.skipRelease, ``ISA.RV64.GetOp.afterRelease, ``ISA.RV64.GetOp.install,
     ``ISA.RV64.GetOp.body, ``ISA.RV64.SigOps.increment, ``ISA.RV64.SigOps.first,
     ``ISA.RV64.SigOps.next, ``ISA.RV64.SigOps.call, ``ISA.RV64.SigOps.loop]
   let x86Calls := [``ISA.X86.Next.concat_of_failed_read, ``ISA.X86.Next.enter_box,
@@ -94,6 +100,8 @@ run_cmd do
     ``ISA.X86.GetOp.capacity,
     ``ISA.X86.GetOp.reuse, ``ISA.X86.GetOp.enter,
     ``ISA.X86.GetOp.bodyWithRoom,
+    ``ISA.X86.GetOp.afterAlloc,
+    ``ISA.X86.GetOp.skipRelease, ``ISA.X86.GetOp.afterRelease, ``ISA.X86.GetOp.install,
     ``ISA.X86.GetOp.body, ``ISA.X86.SigOps.increment, ``ISA.X86.SigOps.first,
     ``ISA.X86.SigOps.next, ``ISA.X86.SigOps.call, ``ISA.X86.SigOps.loop]
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls do
