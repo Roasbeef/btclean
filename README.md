@@ -361,7 +361,8 @@ Chapters: [getting started](LeanScript/docs/01-getting-started.md),
 [proving](LeanScript/docs/05-proving.md),
 [layertree](LeanScript/docs/06-layertree.md),
 [architecture](LeanScript/docs/07-architecture.md),
-[trust and limits](LeanScript/docs/08-trust-and-limits.md).
+[trust and limits](LeanScript/docs/08-trust-and-limits.md),
+[post-quantum channel outputs](LeanScript/docs/09-post-quantum-outputs.md).
 
 ## Roadmap
 

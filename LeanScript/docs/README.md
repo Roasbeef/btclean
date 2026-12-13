@@ -9,12 +9,13 @@ Chapters build on each other, so read them in order the first time.
 |---|---|
 | [1. Getting started](01-getting-started.md) | How to import LeanScript from another Lake project, write a first `policy`, compile it and read its proved bounds |
 | [2. Conditions](02-conditions.md) | Layer (a): the `policy` block and requirement lists; the core language `Cond`, `Policy`, the two meanings of a condition, the satisfier, signing, the main iff theorem |
-| [3. Taproot outputs](03-taproot.md) | Layer (b): the `taproot` block; leaves, trees, control blocks, the output-level iff theorem, assembling a signed transaction; the `merkleroot` block for outputs of the proposed post-quantum base layer |
+| [3. Taproot outputs](03-taproot.md) | Layer (b): the `taproot` block; leaves, trees, control blocks, the output-level iff theorem, assembling a signed transaction |
 | [4. State machines](04-machines.md) | Layer (c): `Machine`, `Compiled`, refinement, completeness, lineage, the CCV counter end to end |
 | [5. Proving](05-proving.md) | How to state and prove properties; run lemmas and macros; collisions as disjuncts; differential tests |
 | [6. layertree](06-layertree.md) | The case study: layertree's dense tree coin with `EXIT_1` and `JOIN_0` |
 | [7. Architecture](07-architecture.md) | Module graph, compile pipeline, proof flow, with diagrams |
 | [8. Trust and limits](08-trust-and-limits.md) | Trust base, assumptions, what is not done |
+| [9. Post-quantum channel outputs](09-post-quantum-outputs.md) | The second case study: the `merkleroot` block for outputs of the proposed post-quantum base layer, from a channel specification's scripts to who can spend them, with the hypotheses that statement carries |
 
 Reading paths:
 
@@ -27,6 +28,8 @@ Reading paths:
   chapter 8.
 - To prove properties of a protocol: chapters 1 to 5.
 - To read the layertree work: chapters 4 to 6.
+- To model outputs of the proposed post-quantum base layer: chapters 1 to
+  3, then chapter 9.
 - To change the library: chapters 5 and 7.
 
 ## If you know Bitcoin Script but not Lean
