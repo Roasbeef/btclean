@@ -190,6 +190,9 @@ import BtcLean.Impl.ISA.RV64.Number
 import BtcLean.Impl.ISA.RV64.StackMoveEntry
 import BtcLean.Impl.ISA.RV64.StackMoveData
 import BtcLean.Impl.ISA.RV64.StackMove
+import BtcLean.Impl.ISA.RV64.StackCopyEntry
+import BtcLean.Impl.ISA.RV64.StackCopyData
+import BtcLean.Impl.ISA.RV64.StackCopy
 import BtcLean.Impl.ISA.RV64.EvalSerialize
 import BtcLean.Impl.ISA.RV64.EvalInsert
 import BtcLean.Impl.ISA.RV64.EvalNumeric

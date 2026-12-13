@@ -326,6 +326,16 @@ three pointers, clear the old header and install the new stack bounds.
 The guard and caller saves survive the 112-byte frame. `Returned.holds`
 preserves any live payload outside the frame and both input headers.
 
+[StackCopy.returns_first](../../BtcLean/Impl/ISA/RV64/StackCopy.lean)
+checks the separate insertion helper used by OP_0. The stack starts
+with three null pointers. The insertion position is null. The helper
+checks the same size constants and requests 24 bytes at operator new
+with the link at offset 446. The source vector has equal cursors, so
+the copy skips the payload allocation. Both relocation loops and the
+release of old storage are skipped. The caller gets one empty element,
+an unchanged source and its saved registers. Replay with
+`lake build BtcLean.Impl.ISA.RV64.StackCopy`.
+
 [Eval.Numeric.push](../../BtcLean/Impl/ISA/RV64/EvalNumeric.lean)
 joins the dispatch and both helper returns for OP_1 through OP_16 on
 a stack with no storage. The two calls share an allocator entry. Each

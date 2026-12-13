@@ -307,6 +307,11 @@ Checked claims:
   [linked stores](RV64/StackMoveData.lean) transfer the pointers,
   clear the source and publish one element. `Returned.holds` shows
   that the element retains the source's disjoint live payload.
+* [StackCopy.returns_first](RV64/StackCopy.lean) checks insertion
+  of an empty byte vector into an unallocated stack. [Entry](RV64/StackCopyEntry.lean)
+  checks the size calculation, allocation request and return.
+  [The copy](RV64/StackCopyData.lean) leaves the source intact and
+  initializes one empty element without a payload allocation.
 * [Eval.Numeric.push](RV64/EvalNumeric.lean) follows OP_1 through
   OP_16 from the dispatch table to the stack limit check. The
   [serializer call](RV64/EvalSerialize.lean) adds one live byte for
