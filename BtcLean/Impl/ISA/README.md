@@ -498,6 +498,10 @@ Checked claims:
 * [X86.NewEngine.enterParser](X86/EngineParse.lean) checks that the
   first call to checkScriptParses gets version zero and the selected
   scriptSig slice header when its length is at most 10,000 bytes.
+* [X86.Parse.firstNext](X86/ParseEntry.lean) checks the version-zero
+  parser from entry to the first Next call. `receiver` applies the
+  shared [fresh_copied](RV64/ParseEntry.lean) proof after checking
+  the overlapping vector stores and the pushed return link.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

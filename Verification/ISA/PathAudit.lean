@@ -126,6 +126,7 @@ import BtcLean.Impl.ISA.X86.EngineSetup
 import BtcLean.Impl.ISA.X86.EngineHeaders
 import BtcLean.Impl.ISA.X86.EngineLoop
 import BtcLean.Impl.ISA.X86.EngineParse
+import BtcLean.Impl.ISA.X86.ParseEntry
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -550,6 +551,7 @@ run_cmd do
     ``ISA.X86.NewEngine.enterLoop,
     ``ISA.X86.NewEngine.requestParse,
     ``ISA.X86.NewEngine.enterParser,
+    ``ISA.X86.Parse.start, ``ISA.X86.Parse.firstNext,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
     ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
@@ -1272,6 +1274,8 @@ run_cmd do
           ``ISA.RV64.NewEngine.clearEngine, ``ISA.RV64.NewEngine.install,
           ``ISA.RV64.NewEngine.requestPair, ``ISA.RV64.NewEngine.PairRequest.size] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Parse.firstNext then
+      unless used.contains ``ISA.X86.Parse.start do throwError "{n} omits the parser prologue"
     if n == ``ISA.X86.NewEngine.enterParser then
       for part in [``ISA.X86.NewEngine.enterLoop, ``ISA.X86.NewEngine.AtLoop.first,
           ``ISA.X86.NewEngine.requestParse] do

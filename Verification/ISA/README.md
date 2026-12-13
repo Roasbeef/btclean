@@ -222,6 +222,19 @@ requires the caller to include its bytes in the live set. The proof ends
 at checkScriptParses entry.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineParse`.
 
+[ParseEntry](../../BtcLean/Impl/ISA/X86/ParseEntry.lean) checks the
+version-zero parser through its first call to ScriptTokenizer.Next.
+Relative to the stack pointer at Next entry, the temporary tokenizer
+starts at offset 24 and the receiver at 112 on both architectures.
+RV64 passes the link in x1. On x86-64 CALL pushes the link onto the stack.
+Six MOVUPS stores write eleven distinct words because the last store
+repeats one word. The same overlap occurs in the copy. Both traces
+produce the same tokenizer contents, so they share
+`RV64.Parse.fresh_copied` to prove the initial cursor, ordinal, error
+and slice fields. The x86-64 proof also checks the caller's return
+address, saved frame pointer and new link to offset 328.
+Replay with `lake build BtcLean.Impl.ISA.X86.ParseEntry`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

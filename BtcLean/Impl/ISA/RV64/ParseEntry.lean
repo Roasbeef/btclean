@@ -206,10 +206,11 @@ private theorem copiedLow (src dst : Memory) (a b : Word) :
 
 set_option maxHeartbeats 1500000 in
 -- Simplify the eleven word copies against the stores into the temporary.
-/-- The receiver contains a fresh tokenizer for the original script. -/
-theorem receiver (m : Memory) (sp : Word) (r : Nat → Word) :
-    Fresh (initialized m sp r) (sp + 112) (r 11) (r 12) (r 13) := by
-  unfold Fresh initialized copied fill cleared saved
+/-- Clearing, filling and copying the eleven words creates a fresh
+tokenizer for the supplied script, regardless of the initial frame. -/
+theorem fresh_copied (m : Memory) (sp data len cap : Word) :
+    Fresh (copied (fill (cleared m sp) sp data len cap) sp) (sp + 112) data len cap := by
+  unfold Fresh copied fill cleared
   simp (disch := decide) only [List.foldl_cons, List.foldl_nil, DisjointRead.read_field,
     Scan.read_eight, BitVec.add_assoc, BitVec.reduceAdd, BitVec.ofNat_eq_ofNat, true_and]
   refine ⟨?_, ?_, trivial⟩
@@ -220,6 +221,11 @@ theorem receiver (m : Memory) (sp : Word) (r : Nat → Word) :
     exact Scan.high_zero ..
   · rw [copiedLow, readLE_store32]
     rfl
+
+/-- The receiver contains a fresh tokenizer for the original script. -/
+theorem receiver (m : Memory) (sp : Word) (r : Nat → Word) :
+    Fresh (initialized m sp r) (sp + 112) (r 11) (r 12) (r 13) :=
+  fresh_copied (saved m sp r) sp (r 11) (r 12) (r 13)
 
 private theorem saved_framed (m : Memory) (sp : Word) (r : Nat → Word) :
     Framed m (saved m sp r) sp 248 :=

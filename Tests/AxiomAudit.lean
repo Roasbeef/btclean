@@ -981,6 +981,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Parse.start
 #assert_axioms BtcLean.Impl.ISA.RV64.Parse.initialized_framed
 #assert_axioms BtcLean.Impl.ISA.RV64.Parse.links
+#assert_axioms BtcLean.Impl.ISA.RV64.Parse.fresh_copied
 #assert_axioms BtcLean.Impl.ISA.RV64.Parse.receiver
 #assert_axioms BtcLean.Impl.ISA.RV64.Parse.firstNext
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.checked_of_lookup
@@ -1041,6 +1042,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.ParseRequest.saved
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.AtLoop.first
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.enterParser
+#assert_axioms BtcLean.Impl.ISA.X86.Parse.start
+#assert_axioms BtcLean.Impl.ISA.X86.Parse.initialized_framed
+#assert_axioms BtcLean.Impl.ISA.X86.Parse.links
+#assert_axioms BtcLean.Impl.ISA.X86.Parse.receiver
+#assert_axioms BtcLean.Impl.ISA.X86.Parse.firstNext
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.enter
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.leave
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.returns_empty
