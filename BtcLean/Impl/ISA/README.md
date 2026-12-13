@@ -968,6 +968,10 @@ Checked claims:
   recognizes exactly the scripts accepted by Script.isPayToScriptHash.
   It covers both prevector layouts for every represented length and
   checks the reads, saved registers and 32-byte frame.
+* [Verify.Witness.decideHeader and returns_none](RV64/WitnessDecision.lean)
+  prove the Core RV64 witness decision for both layouts. When the
+  Script parser finds no program, the helper returns false and restores
+  its caller. A match reaches the version store with the right value.
 * [Verify.finishOne](RV64/VerifyRelease.lean) checks the cleanup
   of a single element with an empty stack copy. The verifier frees
   any allocated payload before the vector itself, checks its guard

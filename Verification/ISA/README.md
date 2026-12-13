@@ -1935,6 +1935,24 @@ The caller regains its saved registers and all reads outside the
 redeem script remains open.
 Replay with `lake build BtcLean.Impl.ISA.RV64.P2SH`.
 
+[Verify.Witness.decideHeader](../../BtcLean/Impl/ISA/RV64/WitnessDecision.lean)
+follows the linked IsWitnessProgram from entry on either prevector
+layout. The [size test](../../BtcLean/Impl/ISA/RV64/WitnessSize.lean)
+allows lengths 4 through 42. The
+[inline](../../BtcLean/Impl/ISA/RV64/WitnessInline.lean) and
+[external](../../BtcLean/Impl/ISA/RV64/WitnessExternal.lean) paths
+each compare the version opcode and the direct push length. The
+[decision](../../BtcLean/Impl/ISA/RV64/WitnessHeader.lean) agrees
+with the version returned by Script.witnessProgram?.
+
+For every script where the parser finds no program, `returns_none`
+proves the helper returns false, checks the guard, restores the saved
+registers and preserves all reads outside the 96-byte frame. This path
+has no runtime calls. On a match the proof reaches the version store
+with the decoded value and the original output pointers. The store,
+allocation, program copy and successful return remain open.
+Replay with `lake build BtcLean.Impl.ISA.RV64.WitnessDecision`.
+
 [Verify.clearProgram](../../BtcLean/Impl/ISA/RV64/VerifyTemplates.lean)
 checks initialization of the temporary program and the witness flag
 branch at offset 646. With witness enabled, `invokeWitness` supplies
