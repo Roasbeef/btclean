@@ -560,6 +560,10 @@ Checked claims:
   zero for an empty unlocking script and a single OP_0.
   [ExecuteDropFields](X86/ExecuteDropFields.lean) supplies the
   engine fields and cursor to the [Step checks](X86/ExecuteLimit.lean).
+* [zeroDropped](X86/ExecuteDropped.lean) follows the first OP_0
+  through DropN and back to Step. [ExecuteDropBox](X86/ExecuteDropBox.lean)
+  checks the stack writes and return. [ExecuteDropRuntime](X86/ExecuteDropRuntime.lean)
+  reuses the constructor's three-word conversion contract for error 28.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

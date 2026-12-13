@@ -389,6 +389,16 @@ stack limit, advances the opcode index, checks script completion
 and calls DropN with count zero and a return address of Step+453.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteDrop`.
 
+[zeroDropped](../../BtcLean/Impl/ISA/X86/ExecuteDropped.lean)
+reaches Step+453 with error 28. The linked [DropN branch](../../BtcLean/Impl/ISA/X86/ExecuteDropBox.lean)
+constructs the error and calls convT. The [conversion contract](../../BtcLean/Impl/ISA/X86/ExecuteDropRuntime.lean)
+copies the three words, including the message pointer 0xad7d6f
+and length 46. It preserves the saved BP and Step link and returns
+to the link pushed by DropN. The method then returns the boxed
+error to Step. The final Script verdict still depends on how Step
+uses this result and how the loop checks the main stack.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteDropped`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)
