@@ -157,6 +157,8 @@ import BtcLean.Impl.ISA.RV64.VerifyEval
 import BtcLean.Impl.ISA.RV64.VerifyCopy
 import BtcLean.Impl.ISA.RV64.VerifyReject
 import BtcLean.Impl.ISA.RV64.VerifyEmpty
+import BtcLean.Impl.ISA.RV64.VerifyTruth
+import BtcLean.Impl.ISA.RV64.VerifyPositive
 import BtcLean.Impl.ISA.RV64.EvalEntry
 import BtcLean.Impl.ISA.RV64.EvalGuards
 import BtcLean.Impl.ISA.RV64.EvalCursor

@@ -347,6 +347,11 @@ Checked claims:
   the exact encoded number on the stack. The caller regains its
   registers and the interpreter returns true. `Success.refines`
   relates the resulting stack to the independent base evaluator.
+* [Verify.topItem](RV64/VerifyTruth.lean) checks the linked stack
+  test after the second interpreter call. It branches according to
+  `Script.castToBool` for any represented item shorter than 2³¹ bytes.
+  [Verify.runPositive](RV64/VerifyPositive.lean) joins the second
+  interpreter call to the true branch for OP_1 through OP_16.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

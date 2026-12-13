@@ -26,6 +26,8 @@ import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.VerifyStart
 import BtcLean.Impl.ISA.RV64.VerifyPairs
 import BtcLean.Impl.ISA.RV64.VerifyEmpty
+import BtcLean.Impl.ISA.RV64.VerifyTruth
+import BtcLean.Impl.ISA.RV64.VerifyPositive
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
@@ -257,6 +259,8 @@ run_cmd do
     ``ISA.RV64.Verify.evaluate, ``ISA.RV64.Verify.runSig, ``ISA.RV64.Verify.runPk,
     ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Verify.both, ``ISA.RV64.Verify.reject,
     ``ISA.RV64.Verify.finish, ``ISA.RV64.Verify.rejects_empty, ``ISA.RV64.Verify.returns_empty,
+    ``ISA.RV64.Verify.scanItem, ``ISA.RV64.Verify.topItem, ``ISA.RV64.Verify.singleItem,
+    ``ISA.RV64.Verify.positiveItem, ``ISA.RV64.Verify.testPositive, ``ISA.RV64.Verify.runPositive,
     ``ISA.RV64.Memset.arrives, ``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized,
     ``ISA.RV64.Eval.jumpNumber, ``ISA.RV64.Eval.callNumber, ``ISA.RV64.Eval.callMove,
     ``ISA.RV64.Number.start, ``ISA.RV64.Number.request,
@@ -361,6 +365,15 @@ run_cmd do
     if n == ``ISA.X86.Eval.initialized then
       for part in [``ISA.X86.Eval.start, ``ISA.X86.Eval.part_eq,
           ``ISA.region_mapped, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.runPositive then
+      for part in [``ISA.RV64.Eval.Numeric.returns_positive, ``ISA.RV64.Verify.testPositive,
+          ``ISA.RV64.Verify.topItem, ``ISA.RV64.Verify.scanItem,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.singleItem then
+      for part in [``ISA.RV64.Verify.topItem, ``ISA.RV64.Verify.scanItem,
+          ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.Numeric.returns_positive then
       for part in [``ISA.RV64.Eval.firstToken, ``ISA.RV64.Eval.Numeric.Positive.afterRead,

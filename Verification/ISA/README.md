@@ -409,10 +409,27 @@ number, perform the stack checks and return success with one element.
 `Success.refines` shows this is the stack returned by `Script.eval`
 for any choice of signature checker and flags.
 Other live reads outside the frames and stack header see only the
-specified execution-data and status writes. The outer VerifyScript
-stack test, witness checks and destruction of the element remain open.
+specified execution-data and status writes.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPositiveReturn` and
 `lake env lean Verification/ISA/PathAudit.lean`.
+
+### Testing the top stack item
+
+[Verify.topItem](../../BtcLean/Impl/ISA/RV64/VerifyTruth.lean) checks
+the linked RV64 stack test after the second EvalScript call. The stack
+is nonempty. Its last element can have any represented length below
+2³¹. The loop consumes one byte on each zero. The first nonzero byte
+selects the true path unless it is a final 0x80. Thus the empty element,
+all-zero strings and negative zero all branch to offset 362. True items
+branch to offset 646. The proof checks the actual header and byte reads.
+
+[Verify.runPositive](../../BtcLean/Impl/ISA/RV64/VerifyPositive.lean)
+starts at the second interpreter entry and reaches offset 646 for
+OP_1 through OP_16. The fresh header and payload supply all the
+required reads. The remaining verifier work includes establishing
+the entry representation, witness and P2SH branches, destruction
+of allocated items and final return. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyPositive`.
 
 ### Agreement on the empty pair
 
