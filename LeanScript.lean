@@ -105,4 +105,6 @@ import LeanScript.Examples.Htlc
 import LeanScript.Examples.PqFunding
 import LeanScript.Examples.PqToLocal
 import LeanScript.Examples.PqToLocalSpend
+import LeanScript.Examples.PqOfferedHtlc
+import LeanScript.Examples.PqOfferedHtlcSpend
 import LeanScript.Examples.TreeVault
