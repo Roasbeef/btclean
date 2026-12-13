@@ -352,6 +352,10 @@ Checked claims:
   `Script.castToBool` for any represented item shorter than 2³¹ bytes.
   [Verify.runPositive](RV64/VerifyPositive.lean) joins the second
   interpreter call to the true branch for OP_1 through OP_16.
+* [Verify.shortP2SH and Verify.shortWitness](RV64/VerifyShapes.lean)
+  check both linked template predicates for scripts of zero through
+  three bytes. Both return false from the size alone on either storage
+  layout and preserve all memory outside their private frames.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

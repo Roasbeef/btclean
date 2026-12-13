@@ -28,13 +28,23 @@ theorem resumeSpill {size : Nat} {code : Array (BitVec 8)}
     CheckedArrives p ⟨addr, r, heap⟩ post :=
   run (frame.mapped safe mapped) frame
 
+/-- Preserve a mapped return path across a spill inside its private frame. -/
+theorem resumeReturnSpill {size : Nat} {code : Array (BitVec 8)}
+    {addr : Word} {regs : Nat → Word} {heap : Memory} {post : State → Prop}
+    (mapped : Text.Mapped base code m)
+    (safe : DisjointRead sp size base code.size) (frame : Framed m heap sp size)
+    (run : Text.Mapped base code heap → Framed m heap sp size →
+      RunToRetC (some p) ⟨addr, regs, heap⟩ post) :
+    RunToRetC (some p) ⟨addr, regs, heap⟩ post :=
+  run (frame.mapped safe mapped) frame
+
 /-- Discharge a spill, extend the frame proof and check the following block. -/
 macro "rv_spill " image:ident safe:ident stack:ident write:ident aligned:ident : tactic =>
   `(tactic|
     (simp (config := { failIfUnchanged := false }) only
        [$stack:term, store64, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
      refine ⟨Spend.rvSlot $write $aligned (by decide) (by decide) (by decide), ?_⟩
-     apply resumeSpill $image $safe
+     first | apply resumeSpill $image $safe | apply resumeReturnSpill $image $safe
      · apply Framed.write
        · decide
        · assumption

@@ -431,6 +431,16 @@ the entry representation, witness and P2SH branches, destruction
 of allocated items and final return. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyPositive`.
 
+[Verify.shortP2SH and Verify.shortWitness](../../BtcLean/Impl/ISA/RV64/VerifyShapes.lean)
+prove that the linked IsPayToScriptHash and IsWitnessProgram helpers
+return false for zero through three bytes. These lengths have raw sizes
+0 through 3 inline or 29 through 32 externally. Both helpers read the
+size without loading any payload byte. The P2SH helper spills into a
+32-byte frame. The witness helper uses 96 bytes and saves a register
+before the size load, so the size field and guard pointer must avoid
+these spills. Both helpers check the guard and restore the caller.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyShapes`.
+
 ### Agreement on the empty pair
 
 [Spend.agree_empty](../../BtcLean/Impl/ISA/Spend/EmptyAgreement.lean)
