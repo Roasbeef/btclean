@@ -120,6 +120,9 @@ import BtcLean.Impl.ISA.RV64.ExecutePositiveSpend
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EngineClear
 import BtcLean.Impl.ISA.X86.EngineFields
+import BtcLean.Impl.ISA.X86.EnginePair
+import BtcLean.Impl.ISA.X86.EngineObject
+import BtcLean.Impl.ISA.X86.EngineSetup
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -538,6 +541,8 @@ run_cmd do
     ``ISA.X86.NewEngine.selectInput, ``ISA.X86.NewEngine.requestEngine,
     ``ISA.X86.NewEngine.clearEngine,
     ``ISA.X86.NewEngine.install,
+    ``ISA.X86.NewEngine.requestPair,
+    ``ISA.X86.NewEngine.requestScripts,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
     ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
@@ -1259,6 +1264,11 @@ run_cmd do
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,
           ``ISA.RV64.NewEngine.clearEngine, ``ISA.RV64.NewEngine.install,
           ``ISA.RV64.NewEngine.requestPair, ``ISA.RV64.NewEngine.PairRequest.size] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.NewEngine.requestScripts then
+      for part in [``ISA.X86.NewEngine.requestEngine, ``ISA.X86.NewEngine.Request.call,
+          ``ISA.X86.NewEngine.clearEngine, ``ISA.X86.NewEngine.install,
+          ``ISA.X86.NewEngine.requestPair, ``ISA.X86.NewEngine.PairRequest.size] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.NewEngine.requestEngine then
       for part in [``ISA.X86.NewEngine.selectInput, ``ISA.X86.checked_of_decodeAt] do

@@ -476,6 +476,17 @@ Checked claims:
   write barrier and installs the original flag word, cache pointers
   and input amount. `fields_framed` and `Spills.afterEngine` preserve
   disjoint reads and the constructor's saved arguments.
+* [X86.NewEngine.requestPair](X86/EnginePair.lean) proves the two
+  P2SH paths reach the same allocation when the locking script length
+  differs from 23 and CLEANSTACK and SIGPUSHONLY are off.
+  `PairRequest.size` reads the 48-byte allocation size from the descriptor.
+* [X86.NewEngine.Request.call](X86/EngineObject.lean) checks the first
+  allocator entry against the runtime contract. `Spills.afterCall`
+  preserves the caller arguments across a response that keeps the
+  upper 224 bytes of the frame.
+* [X86.NewEngine.requestScripts](X86/EngineSetup.lean) connects the
+  checked constructor entry through one successful allocation to the
+  second request, with an initialized engine and all arguments saved.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

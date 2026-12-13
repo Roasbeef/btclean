@@ -174,6 +174,29 @@ outside the engine. The proof stops at offset 418 of NewEngine
 before the first flag test.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineFields`.
 
+[EnginePair](../../BtcLean/Impl/ISA/X86/EnginePair.lean) follows the
+P2SH branches with CLEANSTACK and SIGPUSHONLY off and a locking script
+length other than 23. Both paths reach the same request for a 48-byte
+script pair. The caller saves the engine pointer at frame offset 184
+and pushes the return address for NewEngine offset 824.
+
+[EngineObject](../../BtcLean/Impl/ISA/X86/EngineObject.lean) requires
+the mapped newobject code, a readable return word and a mapped type
+descriptor. A successful response pops the link, preserves RBP, R14,
+FS, XMM15 and the protected bytes, and supplies fresh aligned storage
+with canonical read and write permissions. The argument spills and
+saved caller words fit in the upper 224 bytes of the frame.
+Replay with
+`lake build BtcLean.Impl.ISA.X86.EnginePair BtcLean.Impl.ISA.X86.EngineObject`.
+
+[EngineSetup](../../BtcLean/Impl/ISA/X86/EngineSetup.lean) composes
+the two checked traces with one successful call to newobject. Under
+the conditions above, `requestScripts` starts at the function entry
+and reaches the second allocator entry with the initialized engine
+and caller arguments intact. It also proves preservation of protected
+reads outside the frame. No parser result or script verdict is assumed.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineSetup`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)
