@@ -87,6 +87,8 @@ import BtcLean.Impl.ISA.RV64.GetOpResult
 import BtcLean.Impl.ISA.X86.Finality
 import BtcLean.Impl.ISA.X86.CoreFinality
 import BtcLean.Impl.ISA.X86.GetOp
+import BtcLean.Impl.ISA.X86.GetOpOne
+import BtcLean.Impl.ISA.X86.GetOpChecked
 import BtcLean.Impl.ISA.X86.SigOps
 import BtcLean.Impl.ISA.X86.GetOpAlloc
 import BtcLean.Impl.ISA.X86.GetOpClear
@@ -356,6 +358,8 @@ run_cmd do
     ``ISA.X86.Eval.retire, ``ISA.X86.Eval.returns_last,
     ``ISA.X86.Eval.Numeric.returns_push,
     ``ISA.X86.Eval.afterRead, ``ISA.X86.Eval.Numeric.returns_afterRead,
+    ``ISA.X86.GetOp.checkedEnter, ``ISA.X86.GetOp.readOne, ``ISA.X86.GetOp.bodyOne,
+    ``ISA.X86.GetOp.leaveWithAccess, ``ISA.X86.GetOp.returns_one,
     ``ISA.X86.Eval.version, ``ISA.X86.Eval.setup, ``ISA.X86.Eval.skip,
     ``ISA.X86.Eval.cleanup, ``ISA.X86.Eval.returns_empty, ``ISA.X86.Verify.start,
     ``ISA.X86.Verify.choose, ``ISA.X86.Verify.enter, ``ISA.X86.Verify.first, ``ISA.X86.Verify.second,
@@ -373,7 +377,7 @@ run_cmd do
     let rule :=
       if checkedRet.contains n then ``ISA.RV64.returnsC_block
       else if n == ``ISA.X86.Eval.cleanup || n == ``ISA.X86.Eval.retire ||
-          n == ``ISA.X86.Verify.cleanup ||
+          n == ``ISA.X86.Verify.cleanup || n == ``ISA.X86.GetOp.leaveWithAccess ||
           n == ``ISA.X86.Number.cleanup || n == ``ISA.X86.StackMove.cleanup then
         ``ISA.X86.returns_block
       else if xInterpreter.contains n || n == agreement then ``ISA.X86.checked_arrives_block
@@ -586,6 +590,11 @@ run_cmd do
           ``ISA.RV64.StackMove.inverse, ``ISA.RV64.StackMove.maximum,
           ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.headers,
           ``ISA.RV64.StackMove.cleanup, ``ISA.RV64.returnsC_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.GetOp.returns_one then
+      for part in [``ISA.X86.GetOp.checkedEnter, ``ISA.X86.GetOp.bodyOne,
+          ``ISA.X86.GetOp.readOne, ``ISA.X86.GetOp.leaveWithAccess, ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Eval.Numeric.returns_afterRead then
       for part in [``ISA.X86.Eval.afterRead, ``ISA.X86.Eval.Numeric.returns_push,

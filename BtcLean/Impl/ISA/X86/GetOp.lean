@@ -11,6 +11,8 @@ import BtcLean.Impl.ISA.Core.ReaderFrame
   Checked claims:
   * Entry saves the caller for either vector argument. The epilogue
     restores the caller when the saved words and guard remain available.
+  * The shared epilogue checks its loads and return PC when supplied
+    with a permission map.
   * The linked reader retires RET with the Lean token result and
     exact output fields on all null-data paths.
   * It pops the caller address, restores the callee-saved registers
@@ -118,6 +120,49 @@ def Left (r : Nat → Word) (fs : Word) (m : Memory) (out : Memory) (result : Wo
   s.pc = readLE m (r 4) 8 ∧ s.fsBase = fs ∧ Restored r s.regs ∧
     s.mem = out ∧ s.regs 0 = result
 
+/-- The epilogue restores its caller without changing the result. In checked
+mode every load and the final transfer use the supplied permissions. -/
+theorem leaveWithAccess {mode : Option RV64.Permissions} {vec : Word} (t : Nat → Word) (f : Flags)
+    (hm : Mapped base coreAMD64GetOp out)
+    (held : HeldAt vec (area r) t)
+    (guard : readLE out (fs + 40) 8 = readLE m (fs + 40) 8)
+    (caller : readLE out (r 4) 8 = readLE m (r 4) 8)
+    (slots : ∀ {off : Word}, 24 ≤ off.toNat → off.toNat + 8 ≤ 88 →
+      readLE out ((area r).sp + off) 8 = readLE (saved fs r m) ((area r).sp + off) 8)
+    (ex : Need mode (fun p => UserSpan p.executable base coreAMD64GetOp.size))
+    (guardRead : Need mode (fun p => UserSpan p.readable (fs + 40) 8))
+    (frameRead : Need mode (fun p => UserSpan p.readable (area r).sp 96))
+    (target : Need mode (fun _ => (readLE m (r 4) 8).toNat < 2 ^ 47)) :
+    RunToRet mode ⟨base + 322, t, f, out, fs⟩ (Left r fs m out (t 0)) := by
+  let sp := (area r).sp
+  have top : t 4 = sp := held.1
+  have canary : readLE out (sp + 24) 8 = readLE out (fs + 40) 8 := by
+    rw [guard, slots (off := 24) (by decide) (by decide), saved]
+    exact read_eight ..
+  have slot (off : Word) (hi : off.toNat + 8 ≤ 96) :
+      Need mode (fun p => UserSpan p.readable (sp + off) 8) := by
+    intro perm h
+    have s := (frameRead perm h).field off.toNat 8 hi
+    simpa using s
+  x86_block hm
+  simp only [zeroAdd, top, canary]
+  refine ⟨slot _ (by decide), guardRead, ?_⟩
+  simp only [beq_self_eq_true, Bool.not_true, Bool.false_eq_true, ite_false]
+  x86_block hm
+  have stack : sp + 88 = r 4 := BitVec.sub_add_cancel _ _
+  rw [top]
+  dsimp only [sp]
+  simp only [BitVec.reduceAdd, show (40 : Word) = 40#64 by rfl]
+  iterate 7 refine ⟨slot _ (by decide), ?_⟩
+  simp (disch := decide) only [slots, saved, save, pushes, List.foldl_cons, List.foldl_nil,
+    store64, DisjointRead.read_field, read_eight]
+  have ret := (congrArg (fun a => readLE out a 8) stack).trans caller
+  refine ⟨?_, ret, rfl, ⟨?_, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl⟩
+  · rw [← ret] at target
+    exact target
+  · change sp + (88 + 8) = _
+    simpa only [BitVec.add_assoc] using congrArg (· + (8 : Word)) stack
+
 /-- Starting with the saved words intact, the live guard and the original
 return address, the reader retires its return without changing the result
 or memory. -/
@@ -128,26 +173,9 @@ theorem leave {vec : Word} (t : Nat → Word) (f : Flags)
     (caller : readLE out (r 4) 8 = readLE m (r 4) 8)
     (slots : ∀ {off : Word}, 24 ≤ off.toNat → off.toNat + 8 ≤ 88 →
       readLE out ((area r).sp + off) 8 = readLE (saved fs r m) ((area r).sp + off) 8) :
-    Finishes ⟨base + 322, t, f, out, fs⟩ (Left r fs m out (t 0)) := by
-  let sp := (area r).sp
-  have top : t 4 = sp := held.1
-  have canary : readLE out (sp + 24) 8 = readLE out (fs + 40) 8 := by
-    rw [guard, slots (off := 24) (by decide) (by decide), saved]
-    exact read_eight ..
-  x86_block hm
-  simp only [zeroAdd, top, canary]
-  simp only [beq_self_eq_true, Bool.not_true, Bool.false_eq_true, ite_false]
-  x86_block hm
-  have stack : sp + 88 = r 4 := BitVec.sub_add_cancel _ _
-  rw [top]
-  dsimp only [sp]
-  simp only [BitVec.reduceAdd, show (40 : Word) = 40#64 by rfl]
-  simp (disch := decide) only [slots, saved, save, pushes, List.foldl_cons, List.foldl_nil,
-    store64, DisjointRead.read_field, read_eight]
-  refine ⟨?_, rfl, ⟨?_, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl⟩
-  · exact (congrArg (fun a => readLE out a 8) stack).trans caller
-  · change sp + (88 + 8) = _
-    simpa only [BitVec.add_assoc] using congrArg (· + (8 : Word)) stack
+    Finishes ⟨base + 322, t, f, out, fs⟩ (Left r fs m out (t 0)) :=
+  leaveWithAccess (mode := none) t f hm held guard caller slots
+    (by simp [Need]) (by simp [Need]) (by simp [Need]) (by simp [Need])
 
 private theorem execute (f : Flags) (entry : (area r).Entry 88 base coreAMD64GetOp m p (r 6) bytes)
     (guard : (area r).Clear 88 (fs + 40) 8)

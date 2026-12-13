@@ -480,6 +480,12 @@ or supply one with three null pointers. The
 [reader body](RV64/GetOpOne.lean) checks the one-byte cursor advance,
 optional vector reads and opcode store.
 
+[X86.GetOp.returns_one](X86/GetOpChecked.lean) proves the same
+one-byte results on x86-64. The [reader body](X86/GetOpOne.lean)
+handles both vector choices. The [shared epilogue](X86/GetOp.lean)
+checks the thread canary, six saved registers and RET with the
+caller's permission map.
+
 When the caller also requests the pushed bytes, `GetOp.returns_vector`
 proves the iterator, opcode, result and vector contents from entry
 through return. If the old capacity is too small, this uses explicit

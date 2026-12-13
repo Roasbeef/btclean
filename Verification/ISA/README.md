@@ -1068,6 +1068,17 @@ reader advances by one byte, returns true and agrees with `Token.read`
 for any represented tail. No heap response is needed. Replay with
 `lake build BtcLean.Impl.ISA.RV64.GetOpChecked`.
 
+[X86.GetOp.returns_one](../../BtcLean/Impl/ISA/X86/GetOpChecked.lean)
+checks the same 178 leading bytes on x86-64 for any represented
+suffix. The 88-byte private frame holds the saved registers and TLS
+canary. Reading the incoming link requires eight additional bytes.
+The [body](../../BtcLean/Impl/ISA/X86/GetOpOne.lean) checks the
+optional vector, writes the invalid marker, advances the iterator
+and commits the opcode. OP_0 takes the zero-length copy path. Both
+the checked and functional proofs use the same
+[epilogue](../../BtcLean/Impl/ISA/X86/GetOp.lean).
+Replay with `lake build BtcLean.Impl.ISA.X86.GetOpChecked`.
+
 For a non-null vector, `GetOp.parseVector` starts at the store of the
 invalid opcode. The reader clears the vector before testing the
 iterator. Its three words are the buffer start, contents end and

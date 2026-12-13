@@ -1520,6 +1520,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.savedFrame
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.enter
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.leave
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.leaveWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.readOne
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.bodyOne
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.checkedEnter
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.returns_one
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.savedFrame
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.returns_withRoom
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.returns_withRoom
