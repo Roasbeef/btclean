@@ -2,13 +2,15 @@ import BtcLean.Impl.ISA.RV64.GetOpBody
 import BtcLean.Impl.ISA.Core.ReaderFrame
 
 /-!
-  # Core's RV64 GetScriptOp with null data output
+  # Core's RV64 GetScriptOp entry and return
 
   The prologue saves nine registers and the guard in a 112-byte frame.
   The body may overwrite its low 24 bytes. The guard is loaded through
   a PC-relative pointer after the first store.
 
   Checked claims:
+  * Entry saves the caller for either vector argument. The epilogue
+    restores the caller when the saved words and guard remain available.
   * The linked reader retires C.JR x1 with the Lean token result and
     exact output fields on all null-data paths.
   * It restores the link, stack pointer and callee-saved registers and
@@ -57,44 +59,10 @@ private theorem framed (sp guard : Word) (r : Nat → Word) (m : Memory) :
 
 variable {base p : Word} {r : Nat → Word} {m out : Memory} {bytes : List UInt8}
 
-private theorem restore (t : Nat → Word)
-    (entry : (area r).Entry 112 base coreRV64GetOp m p (r 11) bytes)
-    (guard : (area r).Clear 112 (guardAddress base m) 8)
-    (aligned : r 1 &&& ~~~1 = r 1)
-    (done : Done base (area r) (put r 18 (guardAddress base m))
-      (save (area r).sp (readLE m (guardAddress base m) 8) r m) p bytes
-      ⟨base + 222, t, out⟩) :
-    FinishesC ⟨base + 222, t, out⟩ (Returned r m p bytes) := by
-  let sp := (area r).sp
-  have frame := framed sp (readLE m (guardAddress base m) 8) r m
-  obtain ⟨_, held, keep, result⟩ := done
-  have hm := (entry.layout (by decide) frame).1.mapped keep
-  have same := keep.preserved (by decide : 24 ≤ 112) frame
-  have top : t 2 = sp := held.1
-  have addr : t 18 = guardAddress base m := held.2.2.2.2.1
-  have canary : readLE out (sp + 24) 8 = readLE out (guardAddress base m) 8 := by
-    rw [same _ _ guard, entry.slot (off := 24) keep (by decide) (by decide)]
-    simp (disch := decide) only [save, List.foldl_cons, List.foldl_nil, store64,
-      DisjointRead.read_field, read_eight]
-  rv_block hm
-  rw [top, addr, canary, BitVec.xor_self]
-  erw [ite_eq_right (by decide : ((0 : Word) != 0) ≠ true)]
-  rv_block hm
-  rw [top]
-  dsimp only [sp]
-  simp (disch := decide) only [entry.slot keep, save, List.foldl_cons, List.foldl_nil, store64,
-    DisjointRead.read_field, read_eight]
-  have stack : sp + 112 = r 2 := by
-    change r 2 + (-112) + 112 = _
-    rw [BitVec.add_neg_eq_sub, BitVec.sub_add_cancel]
-  obtain ⟨_, _, _, _, _, gp, tp, s8, s9, s10, s11⟩ := held
-  exact ⟨aligned, ⟨rfl, stack, gp, tp, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-    s8, s9, s10, s11⟩, same, result⟩
-
 private theorem resume {pc : Word} {t : Nat → Word} {post : State → Prop}
     (valid : Text.Mapped base coreRV64GetOp m)
-    (run : Text.Mapped base coreRV64GetOp m → FinishesC ⟨pc, t, m⟩ post) :
-    FinishesC ⟨pc, t, m⟩ post := run valid
+    (run : Text.Mapped base coreRV64GetOp m → Arrives ⟨pc, t, m⟩ post) :
+    Arrives ⟨pc, t, m⟩ post := run valid
 
 local macro "saveBlock " safe:ident : tactic =>
   `(tactic|
@@ -105,11 +73,26 @@ local macro "saveBlock " safe:ident : tactic =>
      intro current
      rv_block current 40))
 
-private theorem execute (entry : (area r).Entry 112 base coreRV64GetOp m p (r 11) bytes)
+/-- The stack contents after saving the caller and the live guard. -/
+def saved (base : Word) (r : Nat → Word) (m : Memory) : Memory :=
+  save (area r).sp (readLE m (guardAddress base m) 8) r m
+
+/-- Saving the caller preserves all reads outside the frame. -/
+theorem savedFrame (base : Word) (r : Nat → Word) (m : Memory) :
+    Framed m (saved base r m) (area r).sp 112 :=
+  framed _ _ _ _
+
+/-- At the first body store all arguments and the caller saves are available. -/
+def Entered (base : Word) (r : Nat → Word) (m : Memory) (s : State) : Prop :=
+  s.pc = base + 40 ∧ s.mem = saved base r m ∧
+    HeldAt (r 13) (area r) (put r 18 (guardAddress base m)) (put s.regs 8 (s.regs 10)) ∧
+    s.regs 11 = r 11 ∧ s.regs 15 = 0xff
+
+/-- The relocated reader saves its caller for either output mode. -/
+theorem enter (entry : (area r).Entry 112 base coreRV64GetOp m p (r 11) bytes)
     (got : DisjointRead (area r).sp 112 (base + 0x6b153e) 8)
-    (guard : (area r).Clear 112 (guardAddress base m) 8)
-    (aligned : r 1 &&& ~~~1 = r 1) (null : r 13 = 0) :
-    FinishesC ⟨base, r, m⟩ (Returned r m p bytes) := by
+    (guard : (area r).Clear 112 (guardAddress base m) 8) :
+    Arrives ⟨base, r, m⟩ (Entered base r m) := by
   have hm := entry.2.2.2.2.1
   have text := entry.2.2.2.1.1
   let sp := (area r).sp
@@ -126,19 +109,71 @@ private theorem execute (entry : (area r).Entry 112 base coreRV64GetOp m p (r 11
   dsimp only [first] at pointer copy
   simp only [BitVec.reduceAdd, pointer, copy]
   iterate 9 saveBlock text
-  have frame := framed sp (readLE m (guardAddress base m) 8) r m
+  exact ⟨_, .refl, rfl, rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl⟩
+
+/-- The epilogue returns the result and memory from the guard check. -/
+def Left (r : Nat → Word) (out : Memory) (result : Word)
+    (s : State) : Prop :=
+  s.pc = r 1 ∧ Restored r s.regs ∧
+    s.mem = out ∧ s.regs 10 = result
+
+/-- Starting with the saved words intact, the live guard and the original
+return address, the reader retires its return without changing the result
+or memory. -/
+theorem leave {vec : Word} (t : Nat → Word)
+    (hm : Text.Mapped base coreRV64GetOp out)
+    (held : HeldAt vec (area r) (put r 18 (guardAddress base m)) t)
+    (guard : readLE out (guardAddress base m) 8 = readLE m (guardAddress base m) 8)
+    (aligned : r 1 &&& ~~~1 = r 1)
+    (slots : ∀ {off : Word}, 24 ≤ off.toNat → off.toNat + 8 ≤ 112 →
+      readLE out ((area r).sp + off) 8 = readLE (saved base r m) ((area r).sp + off) 8) :
+    FinishesC ⟨base + 222, t, out⟩ (Left r out (t 10)) := by
+  let sp := (area r).sp
+  have top : t 2 = sp := held.1
+  have addr : t 18 = guardAddress base m := held.2.2.2.2.1
+  have canary : readLE out (sp + 24) 8 = readLE out (guardAddress base m) 8 := by
+    rw [guard, slots (off := 24) (by decide) (by decide), saved]
+    simp (disch := decide) only [save, List.foldl_cons, List.foldl_nil, store64,
+      DisjointRead.read_field, read_eight]
+  rv_block hm
+  rw [top, addr, canary, BitVec.xor_self]
+  erw [ite_eq_right (by decide : ((0 : Word) != 0) ≠ true)]
+  rv_block hm
+  rw [top]
+  dsimp only [sp]
+  simp (disch := decide) only [slots, saved, save, List.foldl_cons, List.foldl_nil, store64,
+    DisjointRead.read_field, read_eight]
+  have stack : sp + 112 = r 2 := by
+    change r 2 + (-112) + 112 = _
+    rw [BitVec.add_neg_eq_sub, BitVec.sub_add_cancel]
+  obtain ⟨_, _, _, _, _, gp, tp, s8, s9, s10, s11⟩ := held
+  exact ⟨aligned, ⟨rfl, stack, gp, tp, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    s8, s9, s10, s11⟩, rfl, rfl⟩
+
+private theorem execute (entry : (area r).Entry 112 base coreRV64GetOp m p (r 11) bytes)
+    (got : DisjointRead (area r).sp 112 (base + 0x6b153e) 8)
+    (guard : (area r).Clear 112 (guardAddress base m) 8)
+    (aligned : r 1 &&& ~~~1 = r 1) (null : r 13 = 0) :
+    FinishesC ⟨base, r, m⟩ (Returned r m p bytes) := by
+  obtain ⟨⟨pc, t, mem⟩, entrySteps, atBody, memory, held, last, arg⟩ :=
+    enter entry got guard
+  dsimp only at atBody memory held last arg
+  subst pc mem
+  rw [null] at held
+  have frame := savedFrame base r m
   obtain ⟨layout, cursor⟩ := entry.layout (by decide) frame
-  have extend : ∀ t, Held (area r) (put r 18 (guardAddress base m)) (put t 8 (t 10)) →
-      t 11 = r 11 → t 15 = 0xff →
-      FinishesC ⟨base + 40, t, save sp (readLE m (guardAddress base m) 8) r m⟩
-        (Returned r m p bytes) := by
-    intro t held last marker
-    obtain ⟨⟨pc, regs, heap⟩, path, done⟩ := body t layout held cursor last marker
-    have pos : pc = base + 222 := done.1
-    subst pc
-    obtain ⟨before, after, rest, ret⟩ := restore regs entry guard aligned done
-    exact ⟨before, after, path.trans rest, ret⟩
-  exact extend _ ⟨rfl, rfl, rfl, null, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ rfl rfl
+  obtain ⟨⟨pc, regs, heap⟩, path, pos, kept, keep, result⟩ :=
+    body t layout held cursor last arg
+  dsimp only at pos kept keep result
+  subst pc
+  have same := keep.preserved (by decide : 24 ≤ 112) frame
+  obtain ⟨before, after, rest, ret, stepOk, dest, regsOk, memOk, valOk⟩ :=
+    leave regs (layout.mapped keep) kept (same _ _ guard) aligned
+      (fun h fit => entry.slot keep h fit)
+  refine ⟨before, after, entrySteps.trans (path.trans rest), ret, stepOk, dest,
+    regsOk, memOk.symm ▸ same, ?_⟩
+  rw [memOk, valOk]
+  exact result
 
 /-- At any loader bias, the pinned reader with null data output returns
 the Lean result, including exhaustion and either form of truncation. -/

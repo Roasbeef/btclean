@@ -338,6 +338,16 @@ with `lake build BtcLean.Impl.ISA.RV64.GetOpRoom BtcLean.Impl.ISA.X86.GetOpRoom`
 The path audit checks that the proof includes the vector parser,
 capacity test, reuse loop and opcode store on the same architecture.
 
+Both `GetOp.returns_withRoom` proofs run from the linked entry through
+the return instruction. They share the prologue, guard comparison and
+register restoration proofs with the null-output case. The caller
+supplies a separate 24-byte vector header and a disjoint buffer. Both
+avoid the live guard and, on x86-64, the caller's return address.
+The result specifies the three header words, every returned byte,
+the cursor and opcode, the restored registers and all disjoint reads.
+Replay with
+`lake build BtcLean.Impl.ISA.RV64.GetOpVector BtcLean.Impl.ISA.X86.GetOpVector`.
+
 When the caller requests a copy, a complete push larger than the output
 vector's capacity takes the growth path. Starting at the signed size check,
 `GetOp.alloc` reaches the relocated `_Znwm` with the requested length.
@@ -391,11 +401,14 @@ The path audit checks that each return uses the first cursor test and
 the loop, including the linked reader, increment and next cursor test.
 
 Run `lake env lean Verification/ISA/CoreCheck.lean` for a separate
-finite comparison. It executes both linked readers and the complete
-counter in both modes on 287 scripts per machine, including each
-possible leading byte alone, malformed pushes and 28- and 29-byte
-scripts. Each execution checks the saved registers and return as
-well as the result.
+finite comparison. On 287 scripts per machine it calls the reader
+with no vector, an initially empty vector of exactly the required
+capacity, and a full vector with five extra bytes of capacity relative
+to the result. It also runs the complete counter in both modes. Inputs
+include each possible leading byte alone, malformed pushes and 28- and
+29-byte scripts. The checks cover the saved registers and return as
+well as the result. The vector cases check the header, contents and
+unchanged bytes around the copied prefix.
 
 ### Fork tokenizer
 
@@ -602,8 +615,8 @@ contracts. These are incremental replay measurements.
 
 The proof still uses the local successful-access model. The next obligations
 are discharging access permissions and Sail effects on the actual paths,
-enabled write barriers on the fork, stack growth, the optional data
-output of Core's `GetScriptOp` and the interpreter paths that consume it.
+enabled write barriers on the fork, stack growth, output vector growth
+in Core's `GetScriptOp` and the interpreter paths that consume it.
 For the final spend theorem each client must handle success and failure,
 including construction errors, with audited runtime and crypto contracts.
 No contract may supply a Script verdict. A cross-client agreement theorem

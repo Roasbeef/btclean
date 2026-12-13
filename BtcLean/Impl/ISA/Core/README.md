@@ -90,6 +90,14 @@ Checked claims:
   guard check. The result covers every represented suffix for which
   the returned data fit. The vector contains exactly the returned data
   on success and is empty on failure. Disjoint reads retain their values.
+* [VectorFrame](VectorFrame.lean) proves in `Space.savedHeader`,
+  `Space.slot` and `Space.preserved` that the caller saves and vector
+  writes preserve each other and all disjoint reads.
+* [RV64](../RV64/GetOpVector.lean) and [x86-64](../X86/GetOpVector.lean)
+  prove `GetOp.returns_withRoom` for all represented ranges where the
+  caller provides room for the token data. They share `GetOp.enter` and
+  `GetOp.leave` with the null-output proofs. The guard matches, the
+  caller is restored, and the output vector uses the original allocation.
 * [Count](Count.lean) proves in `classify` that the unsigned range
   comparisons recognize both pairs of signature opcodes and the 16
   small positive integers. `addS`, `addZ` and `precise` prove the
@@ -131,5 +139,5 @@ output and must skip pushed bytes that look like signature opcodes.
 The proofs cover this mode in the successful-access model. They
 assume a represented input range, separation of the writable regions
 from the code, script and live guard, and the stated ABI conditions.
-The vector path still needs the entry and return instructions, the
-growth path with runtime responses and access permission checks.
+The vector path still needs the growth case with runtime responses
+and access permission checks.

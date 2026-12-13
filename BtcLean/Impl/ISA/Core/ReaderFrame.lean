@@ -58,14 +58,13 @@ theorem Entry.layout (entry : w.Entry size base code m p stop bytes)
     frame.mapped text.1 image, data.away room, view.after (fun _ => frame.byte data.1)⟩,
     (frame _ _ it).trans cursor⟩
 
-/-- The body leaves each saved word above the scratch region intact. -/
-theorem Entry.slot (entry : w.Entry size base code m p stop bytes)
-    (keep : w.Kept saved out) (above : 24 ≤ off.toNat) (fits : off.toNat + 8 ≤ size) :
-    readLE out (w.sp + off) 8 = readLE saved (w.sp + off) 8 := by
+/-- Every saved word above the scratch area avoids all three parser writes. -/
+theorem Entry.above (entry : w.Entry size base code m p stop bytes)
+    (above : 24 ≤ off.toNat) (fits : off.toNat + 8 ≤ size) :
+    w.Away (w.sp + off) 8 := by
   have it := entry.1.flip.field off.toNat 8 fits
   have dst := entry.2.1.flip.field off.toNat 8 fits
   rw [show BitVec.ofNat 64 off.toNat = off by simp] at it dst
-  apply keep
   refine ⟨?_, it, dst⟩
   intro i hi
   rw [BitVec.add_assoc, BitVec.add_comm w.sp, BitVec.add_sub_cancel]
@@ -76,6 +75,12 @@ theorem Entry.slot (entry : w.Entry size base code m p stop bytes)
     omega
   rw [BitVec.toNat_add, hi', Nat.mod_eq_of_lt (by omega)]
   omega
+
+/-- The body leaves each saved word above the scratch region intact. -/
+theorem Entry.slot (entry : w.Entry size base code m p stop bytes)
+    (keep : w.Kept saved out) (above : 24 ≤ off.toNat) (fits : off.toNat + 8 ≤ size) :
+    readLE out (w.sp + off) 8 = readLE saved (w.sp + off) 8 :=
+  keep _ _ (entry.above above fits)
 
 /-- Together the prologue and body preserve all reads outside the frame
 and the caller's iterator and opcode fields. -/

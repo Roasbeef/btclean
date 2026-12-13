@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.GetOp
 import BtcLean.Impl.ISA.X86.GetOp
 import BtcLean.Script.SigOps.Count
+import BtcLean.Impl.ISA.Core.Filled
 
 /-!
   # Concrete Core reader and counter checks
@@ -51,7 +52,32 @@ def amd (s : X86.State) : Nat → Option X86.State
       return t
     amd t n
 
-def check (script : List UInt8) (mode : Option Bool) : Bool := Id.run do
+def buffer (cap : Nat) : Word := if cap = 0 then 0 else 0x7000
+
+def withVector (m : Memory) (room : Option (Nat × Nat)) : Memory :=
+  match room with
+  | none => m
+  | some (cap, used) =>
+    let buf := buffer cap
+    let bytes : Memory := fun p =>
+      if (p - (buf - 1)).toNat ≤ cap + 1 then 0xdd else m p
+    let header := store64 bytes 0x2010 buf
+    let filled := store64 header 0x2018 (buf + word used)
+    store64 filled 0x2020 (buf + word cap)
+
+def matchesVector (m : Memory) (room : Option (Nat × Nat)) (data : List UInt8) : Bool :=
+  match room with
+  | none => true
+  | some (cap, _) =>
+    let buf := buffer cap
+    readLE m 0x2010 8 == buf && readLE m 0x2018 8 == buf + word data.length &&
+      readLE m 0x2020 8 == buf + word cap && m (buf - 1) == 0xdd &&
+      (List.range (cap + 1)).all fun i =>
+        m (buf + word i) == (data[i]?.getD 0xdd).toBitVec
+
+def check (script : List UInt8) (mode : Option Bool)
+    (room : Option (Nat × Nat) := none) : Bool := Id.run do
+  let vec : Word := if room.isSome then 0x2010 else 0
   let obj : Word := if script.length ≤ 28 then 0x3000 else 0x4000
   let a : Word := if mode.isSome then obj else 0x2000
   let b : Word := match mode with
@@ -63,10 +89,10 @@ def check (script : List UInt8) (mode : Option Bool) : Bool := Id.run do
     | 10 => a
     | 11 => b
     | 12 => 0x2008
-    | 13 => 0
+    | 13 => vec
     | _ => word (0x1000 + i)
   let x : Nat → Word := fun i => match i with
-    | 1 => 0
+    | 1 => vec
     | 2 => 0x2008
     | 4 => 0x8008
     | 6 => b
@@ -77,8 +103,8 @@ def check (script : List UInt8) (mode : Option Bool) : Bool := Id.run do
   let rp := if mode.isSome then coreRV64SigOpsBase else coreRV64GetOpBase
   let xp := if mode.isSome then coreAMD64SigOpsBase else coreAMD64GetOpBase
   let fuel := 200 + 160 * script.length
-  let some rt := rv ⟨rp, r, rm⟩ fuel | return false
-  let some xt := amd ⟨xp, x, .unknown, xm, 0x6000⟩ fuel | return false
+  let some rt := rv ⟨rp, r, withVector rm room⟩ fuel | return false
+  let some xt := amd ⟨xp, x, .unknown, withVector xm room, 0x6000⟩ fuel | return false
   unless [1, 2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all
       (fun i => rt.regs i == r i) do return false
   unless [3, 5, 12, 13, 14, 15].all (fun i => xt.regs i == x i) &&
@@ -93,7 +119,8 @@ def check (script : List UInt8) (mode : Option Bool) : Bool := Id.run do
       | some (t, tail) => (1, word t.opcode.toNat, script.length - tail.length)
     return rt.regs 10 == ok && xt.regs 0 == ok && [rt.mem, xt.mem].all fun m =>
       readLE m 0x2000 8 == 0x3000 + word advance &&
-      readLE m 0x2008 4 == op && readLE m 0x200c 4 == 0xabababab
+      readLE m 0x2008 4 == op && readLE m 0x200c 4 == 0xabababab &&
+      matchesVector m room (Core.Output.payload script)
 
 def scripts : List (List UInt8) :=
   (List.range 256).map (fun n => [n.toUInt8]) ++
@@ -108,7 +135,11 @@ def run : IO Unit := do
     for mode in [none, some false, some true] do
       unless check script mode do
         throw (IO.userError s!"Mismatch on {script} in mode {mode}")
-  IO.println s!"Both machines matched the reader and both counters on {scripts.length} scripts."
+    let n := (Core.Output.payload script).length
+    for room in [(n, 0), (n + 5, n + 5)] do
+      unless check script none (some room) do
+        throw (IO.userError s!"Vector mismatch on {script} with (capacity, used) = {room}")
+  IO.println s!"Both machines matched three reader modes and two counters on {scripts.length} scripts."
 
 #eval run
 

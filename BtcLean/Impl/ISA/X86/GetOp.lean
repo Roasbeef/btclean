@@ -2,13 +2,15 @@ import BtcLean.Impl.ISA.X86.GetOpBody
 import BtcLean.Impl.ISA.Core.ReaderFrame
 
 /-!
-  # Core's x86-64 GetScriptOp with null data output
+  # Core's x86-64 GetScriptOp entry and return
 
   Six pushes and 40 local bytes put the guard copy at RSP+24.
   The live guard is at FS+40. Neither the saved registers nor the
   original return address may overlap the output fields.
 
   Checked claims:
+  * Entry saves the caller for either vector argument. The epilogue
+    restores the caller when the saved words and guard remain available.
   * The linked reader retires RET with the Lean token result and
     exact output fields on all null-data paths.
   * It pops the caller address, restores the callee-saved registers
@@ -58,42 +60,10 @@ private theorem zeroAdd (x : Word) : 0 + x = x := BitVec.zero_add x
 
 variable {base p fs : Word} {r : Nat → Word} {m out : Memory} {bytes : List UInt8}
 
-private theorem restore (t : Nat → Word) (f : Flags)
-    (entry : (area r).Entry 88 base coreAMD64GetOp m p (r 6) bytes)
-    (guard : (area r).Clear 88 (fs + 40) 8)
-    (caller : (area r).Clear 88 (r 4) 8)
-    (done : Done base (area r) fs (save (area r).sp (readLE m (fs + 40) 8) r m) p bytes
-      ⟨base + 322, t, f, out, fs⟩) :
-    Finishes ⟨base + 322, t, f, out, fs⟩ (Returned r fs m p bytes) := by
-  let sp := (area r).sp
-  have frame : Framed m (save sp (readLE m (fs + 40) 8) r m) sp 88 :=
-    Framed.write (by decide) (framed sp r m)
-  obtain ⟨_, held, _, keep, result⟩ := done
-  have hm := (entry.layout (by decide) frame).1.mapped keep
-  have same := keep.preserved (by decide : 24 ≤ 88) frame
-  have top : t 4 = sp := held.1
-  have canary : readLE out (sp + 24) 8 = readLE out (fs + 40) 8 := by
-    rw [same _ _ guard, entry.slot (off := 24) keep (by decide) (by decide)]
-    exact read_eight ..
-  x86_block hm
-  simp only [zeroAdd, top, canary]
-  simp only [beq_self_eq_true, Bool.not_true, Bool.false_eq_true, ite_false]
-  x86_block hm
-  have stack : sp + 88 = r 4 := BitVec.sub_add_cancel _ _
-  rw [top]
-  dsimp only [sp]
-  simp only [BitVec.reduceAdd, show (40 : Word) = 40#64 by rfl]
-  simp (disch := decide) only [entry.slot keep, save, pushes, List.foldl_cons, List.foldl_nil,
-    store64, DisjointRead.read_field, read_eight]
-  refine ⟨?_, rfl, ⟨?_, rfl, rfl, rfl, rfl, rfl, rfl⟩, same, result⟩
-  · exact (congrArg (fun a => readLE out a 8) stack).trans (same _ _ caller)
-  · change sp + (88 + 8) = _
-    simpa only [BitVec.add_assoc] using congrArg (· + (8 : Word)) stack
-
 private theorem resume {pc : Word} {t : Nat → Word} {post : State → Prop} {flags : Flags}
     (valid : Mapped base coreAMD64GetOp m)
-    (run : Mapped base coreAMD64GetOp m → Finishes ⟨pc, t, flags, m, fs⟩ post) :
-    Finishes ⟨pc, t, flags, m, fs⟩ post := run valid
+    (run : Mapped base coreAMD64GetOp m → Arrives ⟨pc, t, flags, m, fs⟩ post) :
+    Arrives ⟨pc, t, flags, m, fs⟩ post := run valid
 
 private theorem pushOffset (s a b : Word) : s + a - b = s + (a - b) := by
   simp only [BitVec.sub_eq_add_neg, BitVec.add_assoc]
@@ -107,10 +77,25 @@ local macro "saveBlock " safe:ident : tactic =>
      intro current
      x86_block current 46))
 
-private theorem execute (f : Flags) (entry : (area r).Entry 88 base coreAMD64GetOp m p (r 6) bytes)
-    (guard : (area r).Clear 88 (fs + 40) 8)
-    (caller : (area r).Clear 88 (r 4) 8) (null : r 1 = 0) :
-    Finishes ⟨base, r, f, m, fs⟩ (Returned r fs m p bytes) := by
+/-- The stack contents after saving the caller and the live guard. -/
+def saved (fs : Word) (r : Nat → Word) (m : Memory) : Memory :=
+  save (area r).sp (readLE m (fs + 40) 8) r m
+
+/-- Saving the caller preserves all reads outside the frame. -/
+theorem savedFrame (fs : Word) (r : Nat → Word) (m : Memory) :
+    Framed m (saved fs r m) (area r).sp 88 :=
+  Framed.write (by decide) (framed _ _ _)
+
+/-- At the first body store all arguments and the caller saves are available. -/
+def Entered (base fs : Word) (r : Nat → Word) (m : Memory) (s : State) : Prop :=
+  s.pc = base + 46 ∧ s.mem = saved fs r m ∧ s.fsBase = fs ∧
+    HeldAt (r 1) (area r) s.regs ∧
+    s.regs 0 = r 6 ∧ s.regs 1 = r 1
+
+/-- The relocated reader saves its caller for either output mode. -/
+theorem enter (f : Flags) (entry : (area r).Entry 88 base coreAMD64GetOp m p (r 6) bytes)
+    (guard : (area r).Clear 88 (fs + 40) 8) :
+    Arrives ⟨base, r, f, m, fs⟩ (Entered base fs r m) := by
   have hm := entry.2.2.2.2.1
   have text := entry.2.2.2.1.1
   let sp := (area r).sp
@@ -125,21 +110,68 @@ private theorem execute (f : Flags) (entry : (area r).Entry 88 base coreAMD64Get
   simp only [pushes, List.foldl_cons, List.foldl_nil, store64] at copy
   simp only [zeroAdd, show sp + 40#64 - 40 = sp from BitVec.add_sub_cancel _ _, copy]
   saveBlock text
-  have frame : Framed m (save sp (readLE m (fs + 40) 8) r m) sp 88 :=
-    Framed.write (by decide) (framed sp r m)
+  exact ⟨_, .refl, rfl, rfl, rfl, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl⟩
+
+/-- The epilogue returns the result and memory from the guard check. -/
+def Left (r : Nat → Word) (fs : Word) (m : Memory) (out : Memory) (result : Word)
+    (s : State) : Prop :=
+  s.pc = readLE m (r 4) 8 ∧ s.fsBase = fs ∧ Restored r s.regs ∧
+    s.mem = out ∧ s.regs 0 = result
+
+/-- Starting with the saved words intact, the live guard and the original
+return address, the reader retires its return without changing the result
+or memory. -/
+theorem leave {vec : Word} (t : Nat → Word) (f : Flags)
+    (hm : Mapped base coreAMD64GetOp out)
+    (held : HeldAt vec (area r) t)
+    (guard : readLE out (fs + 40) 8 = readLE m (fs + 40) 8)
+    (caller : readLE out (r 4) 8 = readLE m (r 4) 8)
+    (slots : ∀ {off : Word}, 24 ≤ off.toNat → off.toNat + 8 ≤ 88 →
+      readLE out ((area r).sp + off) 8 = readLE (saved fs r m) ((area r).sp + off) 8) :
+    Finishes ⟨base + 322, t, f, out, fs⟩ (Left r fs m out (t 0)) := by
+  let sp := (area r).sp
+  have top : t 4 = sp := held.1
+  have canary : readLE out (sp + 24) 8 = readLE out (fs + 40) 8 := by
+    rw [guard, slots (off := 24) (by decide) (by decide), saved]
+    exact read_eight ..
+  x86_block hm
+  simp only [zeroAdd, top, canary]
+  simp only [beq_self_eq_true, Bool.not_true, Bool.false_eq_true, ite_false]
+  x86_block hm
+  have stack : sp + 88 = r 4 := BitVec.sub_add_cancel _ _
+  rw [top]
+  dsimp only [sp]
+  simp only [BitVec.reduceAdd, show (40 : Word) = 40#64 by rfl]
+  simp (disch := decide) only [slots, saved, save, pushes, List.foldl_cons, List.foldl_nil,
+    store64, DisjointRead.read_field, read_eight]
+  refine ⟨?_, rfl, ⟨?_, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl⟩
+  · exact (congrArg (fun a => readLE out a 8) stack).trans caller
+  · change sp + (88 + 8) = _
+    simpa only [BitVec.add_assoc] using congrArg (· + (8 : Word)) stack
+
+private theorem execute (f : Flags) (entry : (area r).Entry 88 base coreAMD64GetOp m p (r 6) bytes)
+    (guard : (area r).Clear 88 (fs + 40) 8)
+    (caller : (area r).Clear 88 (r 4) 8) (null : r 1 = 0) :
+    Finishes ⟨base, r, f, m, fs⟩ (Returned r fs m p bytes) := by
+  obtain ⟨⟨pc, t, flags, mem, seg⟩, entrySteps, atBody, memory, segment, held, last, arg⟩ :=
+    enter f entry guard
+  dsimp only at atBody memory segment held last arg
+  subst pc mem seg
+  rw [null] at held arg
+  have frame := savedFrame fs r m
   obtain ⟨layout, cursor⟩ := entry.layout (by decide) frame
-  have extend : ∀ t flags, Held (area r) t → t 0 = r 6 → t 1 = 0 →
-      Finishes ⟨base + 46, t, flags, save sp (readLE m (fs + 40) 8) r m, fs⟩
-        (Returned r fs m p bytes) := by
-    intro t flags held last zero
-    obtain ⟨⟨pc, regs, fl, heap, seg⟩, path, done⟩ := body (fs := fs) t flags layout held
-      cursor last zero
-    have pos : pc = base + 322 := done.1
-    have eq : seg = fs := done.2.2.1
-    subst pc seg
-    obtain ⟨before, after, rest, ret⟩ := restore regs fl entry guard caller done
-    exact ⟨before, after, path.trans rest, ret⟩
-  exact extend _ _ ⟨rfl, rfl, rfl, null⟩ rfl null
+  obtain ⟨⟨pc, regs, fl, heap, segment⟩, path, pos, kept, segEq, keep, result⟩ :=
+    body (fs := fs) t flags layout held cursor last arg
+  dsimp only at pos kept segEq keep result
+  subst pc segment
+  have same := keep.preserved (by decide : 24 ≤ 88) frame
+  obtain ⟨before, after, rest, ret, stepOk, dest, fsOk, regsOk, memOk, valOk⟩ :=
+    leave regs fl (layout.mapped keep) kept (same _ _ guard) (same _ _ caller)
+      (fun h fit => entry.slot keep h fit)
+  refine ⟨before, after, entrySteps.trans (path.trans rest), ret, stepOk, dest,
+    fsOk, regsOk, memOk.symm ▸ same, ?_⟩
+  rw [memOk, valOk]
+  exact result
 
 /-- At any loader bias, the pinned reader with null data output returns
 the Lean result, including exhaustion and either form of truncation. -/
