@@ -698,6 +698,14 @@ single OP_1 through OP_16. Only the two allocation and two release
 responses are external. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyFromPk`.
 
+[X86.Verify.reachPk](../../BtcLean/Impl/ISA/X86/VerifyReachPk.lean)
+derives the second call from verifier entry for an empty unlocking
+script with SIGPUSHONLY off. The witness at stack offset 1952 comes
+from the caller or the initialized empty object. The low bit of the
+flags at offset 1960 is saved at 1896. Both slots survive the optional
+P2SH copy and setup of the second call. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyReachPk`.
+
 [X86.Verify.retire](../../BtcLean/Impl/ISA/X86/VerifyReturn.lean)
 checks the final canary and RET at the common epilogue starting
 at offset 836. It returns the low 32 bits of R12, restores the

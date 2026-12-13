@@ -8,13 +8,14 @@ import BtcLean.Impl.ISA.X86.VerifyEval
   Otherwise the verifier jumps directly to the second call setup.
 
   Checked claims:
+  * The selected witness survives and the saved P2SH bit equals the input bit.
   * Both choices reach the same second call with empty vectors.
   * The linked calls both return successfully to the verifier.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Verify
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead readLE_store32)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.RV64 (Permissions)
@@ -50,9 +51,13 @@ local macro "save " image:ident safe:ident write:ident : tactic =>
      intro current kept
      x86_block current))
 
-/-- A successful first call leads to the second setup with both
-vectors empty, independently of the P2SH bit. -/
-theorem copy (mapped : Mapped base part m)
+private theorem masked (v : BitVec 32) :
+    (((v.zeroExtend 64 &&& 1).truncate 32).zeroExtend 64).truncate 32 = v &&& 1 := by
+  bv_decide
+
+/-- The verifier saves the low flag bit, keeps the witness pointer and
+reaches the second setup with both vectors empty. -/
+theorem copySaved (mapped : Mapped base part m)
     (safe : DisjointRead sp 2632 base part.size)
     (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
     (top : regs 4 = sp + 1856) (bp : regs 5 = sp + 2624)
@@ -61,7 +66,9 @@ theorem copy (mapped : Mapped base part m)
     (ex : UserSpan p.executable base part.size) :
     CheckedArrives p ⟨base + 324, regs, f, m, fs⟩ (fun t =>
       t.pc = base + 408 ∧ t.fsBase = fs ∧ Live sp (r 9) t.regs ∧
-      Framed m t.mem sp 2568 ∧ Inputs t.mem sp r ∧ Stacks sp t.mem) := by
+      Framed m t.mem sp 2568 ∧ Inputs t.mem sp r ∧ Stacks sp t.mem ∧
+      readLE t.mem (sp + 1952#64) 8 = readLE m (sp + 1952#64) 8 ∧
+      (readLE t.mem (sp + 1896#64) 4).truncate 32 = (r 1).truncate 32 &&& 1) := by
   have initial : Framed m m sp 2568 := fun _ _ _ => rfl
   have bound : 408 < part.size := by decide +kernel
   x86_block mapped
@@ -78,7 +85,8 @@ theorem copy (mapped : Mapped base part m)
   · refine ⟨(ex.2 408 bound).1, _, .refl, rfl, rfl, ⟨rfl, bp, err⟩, frame, ?_⟩
     dsimp only
     simp (disch := decide) only [Inputs, Stacks, DisjointRead.read_field]
-    exact ⟨inputs, headers⟩
+    refine ⟨inputs, headers, trivial, ?_⟩
+    rw [readLE_store32, inputs.2.2.2.1, masked]
   x86_block now
   norm top bp
   refine ⟨Spend.xSlot access (by decide), Spend.xSlot access (by decide), ?_⟩
@@ -99,7 +107,24 @@ theorem copy (mapped : Mapped base part m)
   dsimp only
   simp (disch := decide) only [Inputs, Stacks, DisjointRead.read_field, Scan.read_eight]
   obtain ⟨ptr, a, b, c, d, _, e⟩ := headers
-  exact ⟨inputs, ptr, a, b, c, d, rfl, e⟩
+  refine ⟨inputs, ⟨ptr, a, b, c, d, rfl, e⟩, trivial, ?_⟩
+  rw [readLE_store32, inputs.2.2.2.1, masked]
+
+/-- A successful first call leads to the second setup with both
+vectors empty, independently of the P2SH bit. -/
+theorem copy (mapped : Mapped base part m)
+    (safe : DisjointRead sp 2632 base part.size)
+    (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
+    (top : regs 4 = sp + 1856) (bp : regs 5 = sp + 2624)
+    (err : regs 15 = r 9) (yes : regs 0 = 1)
+    (inputs : Inputs m sp r) (headers : Stacks sp m)
+    (ex : UserSpan p.executable base part.size) :
+    CheckedArrives p ⟨base + 324, regs, f, m, fs⟩ (fun t =>
+      t.pc = base + 408 ∧ t.fsBase = fs ∧ Live sp (r 9) t.regs ∧
+      Framed m t.mem sp 2568 ∧ Inputs t.mem sp r ∧ Stacks sp t.mem) := by
+  obtain ⟨valid, t, path, pc, seg, live, frame, args, stack, _⟩ :=
+    copySaved (f := f) (fs := fs) mapped safe access write top bp err yes inputs headers ex
+  exact ⟨valid, t, path, pc, seg, live, frame, args, stack⟩
 
 /-- The linked verifier executes both interpreter calls with either
 P2SH choice. It regains control at offset 523 with both vectors empty. -/

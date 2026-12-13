@@ -11,6 +11,8 @@ import BtcLean.Impl.ISA.X86.VerifyWitness
   * Both calls use the pinned target and the expected stack layout.
   * The script pointer, flags, checker, version and execution data match
     the corresponding verifier inputs.
+  * Both calls preserve the selected witness. The second also keeps
+    the P2SH bit saved after the first call.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Verify
@@ -101,9 +103,9 @@ private theorem low (w : Word) :
 
 set_option maxHeartbeats 2700000 in
 -- Include the linked initialization stores, the argument push and CALL.
-/-- The first call passes the input script with two empty vectors and
-version zero. Its return word and error pointer occupy adjacent words. -/
-theorem first (mapped : Mapped base part m)
+/-- The first call passes the input script with empty vectors and base
+version while preserving the selected witness pointer. -/
+theorem firstSaved (mapped : Mapped base part m)
     (safe : DisjointRead sp 2632 base part.size)
     (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
     (aligned : sp.toNat % 16 = 0) (live : Live sp (r 9) regs) (inputs : Inputs m sp r)
@@ -111,6 +113,7 @@ theorem first (mapped : Mapped base part m)
     (ex : UserSpan p.executable base part.size) :
     CheckedArrives p ⟨base + 163, regs, f, m, fs⟩ (fun t =>
       EvalCall base sp fs r 324 (r 7) 2176 t ∧ Framed m t.mem sp 2568 ∧
+      readLE t.mem (sp + 1952#64) 8 = readLE m (sp + 1952#64) 8 ∧
       Stacks sp t.mem ∧ Inputs t.mem sp r) := by
   have initial : Framed m m sp 2568 := fun _ _ _ => rfl
   x86_block mapped
@@ -131,11 +134,26 @@ theorem first (mapped : Mapped base part m)
       true_and]
     exact inputs
 
+/-- The first call passes the input script with two empty vectors and
+version zero. Its return word and error pointer occupy adjacent words. -/
+theorem first (mapped : Mapped base part m)
+    (safe : DisjointRead sp 2632 base part.size)
+    (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
+    (aligned : sp.toNat % 16 = 0) (live : Live sp (r 9) regs) (inputs : Inputs m sp r)
+    (target : (base + -27984).toNat < 2 ^ 47)
+    (ex : UserSpan p.executable base part.size) :
+    CheckedArrives p ⟨base + 163, regs, f, m, fs⟩ (fun t =>
+      EvalCall base sp fs r 324 (r 7) 2176 t ∧ Framed m t.mem sp 2568 ∧
+      Stacks sp t.mem ∧ Inputs t.mem sp r) := by
+  obtain ⟨valid, t, trace, args, frame, _, rest⟩ :=
+    firstSaved (f := f) (fs := fs) mapped safe access write aligned live inputs target ex
+  exact ⟨valid, t, trace, args, frame, rest⟩
+
 set_option maxHeartbeats 2100000 in
 -- Include the linked initialization stores, the argument push and CALL.
-/-- The second call passes the spent output script with empty vectors and
-version zero. Its return word and error pointer occupy adjacent words. -/
-theorem second (mapped : Mapped base part m)
+/-- The locking script call receives the main stack, script and full
+flags. The verifier retains the empty backup, witness and P2SH bit. -/
+theorem secondSaved (mapped : Mapped base part m)
     (safe : DisjointRead sp 2632 base part.size)
     (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
     (live : Live sp (r 9) regs) (inputs : Inputs m sp r)
@@ -143,6 +161,8 @@ theorem second (mapped : Mapped base part m)
     (ex : UserSpan p.executable base part.size) :
     CheckedArrives p ⟨base + 408, regs, f, m, fs⟩ (fun t =>
       EvalCall base sp fs r 523 (r 6) 2304 t ∧ Framed m t.mem sp 2568 ∧
+      readLE t.mem (sp + 1952#64) 8 = readLE m (sp + 1952#64) 8 ∧
+      readLE t.mem (sp + 1896#64) 4 = readLE m (sp + 1896#64) 4 ∧
       Stacks sp t.mem ∧ Inputs t.mem sp r) := by
   have initial : Framed m m sp 2568 := fun _ _ _ => rfl
   x86_block mapped
@@ -159,7 +179,22 @@ theorem second (mapped : Mapped base part m)
     rw [low]
     exact ⟨rfl, rfl, live.2.1, rfl, inputs.2.2.2.1, rfl, rfl⟩
   · dsimp only
-    simp (disch := decide) only [Stacks, Inputs, DisjointRead.read_field]
+    simp (disch := decide) only [Stacks, Inputs, DisjointRead.read_field, true_and]
     exact ⟨headers, inputs⟩
+
+/-- The second call passes the spent output script with empty vectors and
+version zero. Its return word and error pointer occupy adjacent words. -/
+theorem second (mapped : Mapped base part m)
+    (safe : DisjointRead sp 2632 base part.size)
+    (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
+    (live : Live sp (r 9) regs) (inputs : Inputs m sp r)
+    (headers : Stacks sp m) (target : (base + -27984).toNat < 2 ^ 47)
+    (ex : UserSpan p.executable base part.size) :
+    CheckedArrives p ⟨base + 408, regs, f, m, fs⟩ (fun t =>
+      EvalCall base sp fs r 523 (r 6) 2304 t ∧ Framed m t.mem sp 2568 ∧
+      Stacks sp t.mem ∧ Inputs t.mem sp r) := by
+  obtain ⟨valid, t, trace, args, frame, _, _, rest⟩ :=
+    secondSaved (f := f) (fs := fs) mapped safe access write live inputs headers target ex
+  exact ⟨valid, t, trace, args, frame, rest⟩
 
 end BtcLean.Impl.ISA.X86.Verify

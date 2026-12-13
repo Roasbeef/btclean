@@ -83,6 +83,13 @@ private theorem unchanged (status : Status p sp err) (obj : Object data)
   obtain ⟨a, b⟩ := inside (sp := sp) obj off n low high gap
   exact Eval.result_read m ⟨a, b, fun h => apart (status h).2 off high⟩
 
+/-- An empty interpreter call does not overwrite the witness pointer
+stored between the script arguments and the flags. -/
+theorem witnessAfter (status : Status p sp err) (obj : Object data)
+    (frame : Framed (Eval.result err (sp + data) m) heap sp 1848) :
+    readLE heap (sp + 1952#64) 8 = readLE m (sp + 1952#64) 8 :=
+  unchanged status obj frame _ _ (by decide) (by decide) (by decide)
+
 /-- A disjoint caller word remains outside every possible interpreter output. -/
 theorem outside_outputs {a : Word} {n : Nat} (away : Outside sp err a n)
     (obj : Object data) : Eval.Outside err (sp + data) a n := by

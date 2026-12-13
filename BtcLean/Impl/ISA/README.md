@@ -306,6 +306,9 @@ Checked claims:
 * [X86.Verify.fromPositivePk](X86/VerifyFromPk.lean) proves the
   `scriptCheck` verdict from the second interpreter entry for an empty
   unlocking script and a single OP_1 through OP_16.
+* [X86.Verify.reachPk](X86/VerifyReachPk.lean) checks the path from
+  verifier entry through the empty unlocking call and optional copy.
+  The verifier retains the original witness selection and P2SH bit.
 * [X86.Verify.retire](X86/VerifyReturn.lean) checks the canary,
   restores the six saved registers and returns the low 32 bits of R12.
 * [Verify.reject](X86/VerifyReject.lean) checks the empty stack

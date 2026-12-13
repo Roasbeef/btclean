@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.X86.VerifyContext
   Checked claims:
   * Both empty programs return one at the corresponding decoded
     continuation with the script stack still empty.
-  * The surrounding verifier retains its saved words and inputs.
+  * The surrounding verifier retains its saved words, witness and inputs.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Verify
@@ -32,14 +32,16 @@ def Back (base sp fs canary : Word) (r : Nat → Word) (m : Memory) (link : Word
   t.regs 15 = r 9 ∧ t.regs 0 = 1 ∧ Preserved sp (r 9) m t.mem ∧
   Saved t.mem sp canary r ∧ Inputs t.mem sp r ∧ Stacks sp t.mem
 
-/-- The actual interpreter entry and checked return agree with the
-verifier's arguments and link for either execution data object. -/
-theorem evaluate (ctx : Context p s.mem bias sp fs (r 9) canary)
+/-- An empty program returns with the verifier's selected witness intact
+and both stacks empty, for either execution data object. -/
+theorem evaluateSaved (ctx : Context p s.mem bias sp fs (r 9) canary)
     (call : EvalCall (bias + coreAMD64VerifyScriptBase) sp fs r link script data s)
     (empty : EmptyScript p s.mem sp (r 9) script)
     (saved : Saved s.mem sp canary r) (inputs : Inputs s.mem sp r)
     (headers : Stacks sp s.mem) (obj : Object data) (fits : link.toNat < part.size) :
-    CheckedArrives p s (Back (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem link) := by
+    CheckedArrives p s (fun t =>
+      Back (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem link t ∧
+      readLE t.mem (sp + 1952#64) 8 = readLE s.mem (sp + 1952#64) 8) := by
   obtain ⟨pc, seg, stack, bp, err, _, prog, _, _, version, output, slot, ret⟩ := call
   rw [eval_location] at pc
   have valid := (ctx.exec.2 link.toNat fits).1
@@ -65,8 +67,20 @@ theorem evaluate (ctx : Context p s.mem bias sp fs (r 9) canary)
   rw [output] at frame
   obtain ⟨top, _, rbp, _, _, _, r15⟩ := restored
   rw [stack, BitVec.add_assoc] at top
-  exact ⟨canonical, t, path.tail last, dest, same, top, rbp.trans bp, r15.trans err,
-    one, intact ctx.status obj frame saved inputs headers⟩
+  exact ⟨canonical, t, path.tail last, ⟨dest, same, top, rbp.trans bp, r15.trans err,
+    one, intact ctx.status obj frame saved inputs headers⟩, witnessAfter ctx.status obj frame⟩
+
+/-- The actual interpreter entry and checked return agree with the
+verifier's arguments and link for either execution data object. -/
+theorem evaluate (ctx : Context p s.mem bias sp fs (r 9) canary)
+    (call : EvalCall (bias + coreAMD64VerifyScriptBase) sp fs r link script data s)
+    (empty : EmptyScript p s.mem sp (r 9) script)
+    (saved : Saved s.mem sp canary r) (inputs : Inputs s.mem sp r)
+    (headers : Stacks sp s.mem) (obj : Object data) (fits : link.toNat < part.size) :
+    CheckedArrives p s (Back (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem link) := by
+  obtain ⟨valid, t, path, back, _⟩ :=
+    evaluateSaved ctx call empty saved inputs headers obj fits
+  exact ⟨valid, t, path, back⟩
 
 private theorem useCall (ctx : Context p s.mem bias sp fs (r 9) canary)
     (saved : Saved s.mem sp canary r) (empty : EmptyScript p s.mem sp (r 9) script)
