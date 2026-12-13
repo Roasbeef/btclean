@@ -539,6 +539,10 @@ Checked claims:
   [Step](X86/ExecuteStep.lean). [ExecuteFrame](X86/ExecuteFrame.lean)
   proves that the stack space available to NewEngine and its parser
   covers these calls and their saved links.
+* [ExecuteNext](X86/ExecuteNext.lean) checks the first tokenizer
+  return on a nonempty locking script of one-byte opcodes with an
+  empty unlocking script. [firstOpcode](X86/ExecuteOpcode.lean)
+  follows that result to executeOpcode with the live record in RBX.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

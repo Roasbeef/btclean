@@ -406,6 +406,8 @@ import BtcLean.Impl.ISA.X86.ExecuteEntry
 import BtcLean.Impl.ISA.X86.ExecuteFrame
 import BtcLean.Impl.ISA.X86.ExecuteStep
 import BtcLean.Impl.ISA.X86.ExecuteInvoke
+import BtcLean.Impl.ISA.X86.ExecuteNext
+import BtcLean.Impl.ISA.X86.ExecuteOpcode
 import BtcLean.Impl.ISA.X86.ParseEntry
 import BtcLean.Impl.ISA.X86.NextAccess
 import BtcLean.Impl.ISA.X86.ParseEmpty

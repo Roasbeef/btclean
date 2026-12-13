@@ -338,6 +338,16 @@ and constructor frames cover all 440 bytes of this stack region.
 `firstNext` stops at the tokenizer entry. Replay with
 `lake build BtcLean.Impl.ISA.X86.ExecuteInvoke`.
 
+[ExecuteNext](../../BtcLean/Impl/ISA/X86/ExecuteNext.lean) uses the
+checked tokenizer return for the first byte of a nonempty locking
+script when the unlocking script is empty. The cursor advances to
+one and the ordinal to zero. Step loads the opcode record and a nil
+payload, then pushes its next return address in the old link slot.
+[firstOpcode](../../BtcLean/Impl/ISA/X86/ExecuteOpcode.lean) reaches
+executeOpcode from the public Execute entry. The byte at the record
+in RBX is the original script byte. Replay with
+`lake build BtcLean.Impl.ISA.X86.ExecuteOpcode`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)
