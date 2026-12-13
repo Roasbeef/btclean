@@ -146,6 +146,8 @@ import BtcLean.Impl.ISA.X86.ExecuteDrop
 import BtcLean.Impl.ISA.X86.ExecuteDropBox
 import BtcLean.Impl.ISA.X86.ExecuteDropRuntime
 import BtcLean.Impl.ISA.X86.ExecuteDropped
+import BtcLean.Impl.ISA.X86.ExecuteFinish
+import BtcLean.Impl.ISA.X86.ExecuteCondition
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -604,6 +606,9 @@ run_cmd do
     ``ISA.X86.Execute.requestDrop, ``ISA.X86.Execute.leaveDrop,
     ``ISA.X86.Execute.DropRequest.finish, ``ISA.X86.Execute.DropCall.run,
     ``ISA.X86.Execute.zeroDropped,
+    ``ISA.X86.Execute.finishScript, ``ISA.X86.Execute.leaveStep, ``ISA.X86.Execute.resumeStep,
+    ``ISA.X86.Execute.conditionCall, ``ISA.X86.Execute.Dropped.finish,
+    ``ISA.X86.Execute.StepDone.check, ``ISA.X86.Execute.zeroCondition,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
     ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
@@ -692,6 +697,7 @@ run_cmd do
       else if n == ``ISA.RV64.NewEngine.leaveSuccess || n == ``ISA.RV64.NewEngine.Ready.finish then
         ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Next.checked_finishOne then ``ISA.RV64.returns_block
+      else if n == ``ISA.X86.Execute.leaveStep then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveDrop || n == ``ISA.X86.Execute.DropRequest.finish then
         ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveZero || n == ``ISA.X86.Execute.leaveOpcode then
@@ -1333,6 +1339,13 @@ run_cmd do
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,
           ``ISA.RV64.NewEngine.clearEngine, ``ISA.RV64.NewEngine.install,
           ``ISA.RV64.NewEngine.requestPair, ``ISA.RV64.NewEngine.PairRequest.size] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.zeroCondition then
+      for part in [``ISA.X86.Execute.zeroDropped, ``ISA.X86.Execute.Dropped.zeroData,
+          ``ISA.X86.Execute.Dropped.finish, ``ISA.X86.Execute.resumeStep,
+          ``ISA.X86.Execute.finishScript, ``ISA.X86.Execute.leaveStep,
+          ``ISA.X86.Execute.StepDone.check, ``ISA.X86.Execute.conditionCall,
+          ``ISA.X86.Execute.StepData.call, ``ISA.RV64.Execute.Plain.finished] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Execute.zeroDropped then
       for part in [``ISA.X86.Execute.dropAfterZero, ``ISA.X86.Execute.DropCall.run,

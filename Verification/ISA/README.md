@@ -399,6 +399,18 @@ error to Step. The final Script verdict still depends on how Step
 uses this result and how the loop checks the main stack.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteDropped`.
 
+[zeroCondition](../../BtcLean/Impl/ISA/X86/ExecuteCondition.lean)
+follows Execute through the conversion and the Step return to
+CheckErrorCondition. [Step](../../BtcLean/Impl/ISA/X86/ExecuteFinish.lean)
+ignores both result words from DropN and returns done and nil.
+The proof reuses the RV64 model of the four engine updates. The
+helper must preserve the [live slots](../../BtcLean/Impl/ISA/X86/ExecuteSaved.lean)
+and the [engine and first item](../../BtcLean/Impl/ISA/X86/ExecutePostDrop.lean).
+The final call receives the engine, a true final flag and a main
+stack holding one nil slice. The verdict still requires the truth
+test and the three returns to the caller.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteCondition`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

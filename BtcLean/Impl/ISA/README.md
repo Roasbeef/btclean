@@ -564,6 +564,11 @@ Checked claims:
   through DropN and back to Step. [ExecuteDropBox](X86/ExecuteDropBox.lean)
   checks the stack writes and return. [ExecuteDropRuntime](X86/ExecuteDropRuntime.lean)
   reuses the constructor's three-word conversion contract for error 28.
+* [zeroCondition](X86/ExecuteCondition.lean) reaches the final
+  condition call with the single nil item intact. [ExecuteFinish](X86/ExecuteFinish.lean)
+  checks the Step return and loop call. [ExecuteSaved](X86/ExecuteSaved.lean)
+  and [ExecutePostDrop](X86/ExecutePostDrop.lean) track the caller
+  slots and the engine through the four updates shared with RV64.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
