@@ -347,6 +347,30 @@ a live transaction header and an even link. `Success.headers`,
 This result proves construction only. A valid engine can reject when
 Execute runs. Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWidthOne`.
 
+[ExecuteEntry](../../BtcLean/Impl/ISA/RV64/ExecuteEntry.lean)
+models a caller invoking Execute with a fresh link on the engine returned
+by NewEngine. The constructor model supplies the zero script version and
+nil debug callback. The wrapper and loop check both stack guards before
+the first Step call. Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteEntry`.
+
+[ExecuteStep](../../BtcLean/Impl/ISA/RV64/ExecuteStep.lean)
+checks the stack guard and the signed bounds comparison in Step. The
+script count and index follow from the constructor's stores. All three
+links and both copies of the receiver survive to the tokenizer call.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteStep`.
+
+[ExecuteFrame](../../BtcLean/Impl/ISA/RV64/ExecuteFrame.lean)
+proves the new Step frame starts 96 bytes below the previous constructor
+frame. The saved Next link occupies offset 24 of the earlier parser
+frame. The parser's guard bound covers those entries. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteFrame`.
+
+[ExecuteInvoke](../../BtcLean/Impl/ISA/RV64/ExecuteInvoke.lean)
+reuses the caller stack and supplies a new link for Execute. The three
+execution symbols must be live at constructor entry. The proof reaches
+Next on the returned engine with the earlier guard, stack permissions and
+object separation. Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteInvoke`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.

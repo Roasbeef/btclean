@@ -279,6 +279,18 @@ Checked claims:
   the linked constructor returns a nonnil engine and nil error from
   entry for a nonempty pair of bounded width-one scripts under the
   stated restrictions. The subsequent Execute verdict remains open.
+* [RV64.Execute.toStep](RV64/ExecuteEntry.lean) invokes the linked
+  public method on the returned receiver. The ordinary loop saves the
+  two links and receiver, then calls Step.
+* [RV64.Execute.AtStep.toNext](RV64/ExecuteStep.lean) uses the returned
+  script count and index to prove the first Step call reaches Next on
+  the engine's embedded tokenizer.
+* [RV64.Execute.region](RV64/ExecuteFrame.lean) derives the execution
+  frame permissions and the nested link's location from the constructor
+  and parser frames when the caller reuses the same stack pointer.
+* [RV64.Execute.firstNext](RV64/ExecuteInvoke.lean) connects the
+  successful constructor return to the linked Execute, execution loop,
+  Step and the first tokenizer call.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

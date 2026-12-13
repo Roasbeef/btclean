@@ -72,6 +72,9 @@ import BtcLean.Impl.ISA.RV64.EngineTokenizer
 import BtcLean.Impl.ISA.RV64.EngineTransaction
 import BtcLean.Impl.ISA.RV64.EngineSuccess
 import BtcLean.Impl.ISA.RV64.EngineWidthOne
+import BtcLean.Impl.ISA.RV64.ExecuteEntry
+import BtcLean.Impl.ISA.RV64.ExecuteStep
+import BtcLean.Impl.ISA.RV64.ExecuteInvoke
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -374,6 +377,9 @@ run_cmd do
     ``ISA.RV64.NewEngine.copyTransaction, ``ISA.RV64.NewEngine.installIndex,
     ``ISA.RV64.NewEngine.leaveSuccess, ``ISA.RV64.NewEngine.AtCopy.finish, ``ISA.RV64.NewEngine.Ready.finish,
     ``ISA.RV64.NewEngine.returns_widthOne,
+    ``ISA.RV64.Execute.enter, ``ISA.RV64.Execute.firstStep, ``ISA.RV64.Execute.toStep,
+    ``ISA.RV64.Execute.callNext, ``ISA.RV64.Execute.AtStep.toNext,
+    ``ISA.RV64.Execute.firstNext,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
@@ -975,6 +981,16 @@ run_cmd do
     if n == ``ISA.RV64.NewEngine.returns_widthOne then
       for part in [``ISA.RV64.NewEngine.initStacks, ``ISA.RV64.NewEngine.AtTokenizer.initialize,
           ``ISA.RV64.NewEngine.AtCopy.finish, ``ISA.RV64.NewEngine.Ready.finish] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.toStep then
+      for part in [``ISA.RV64.Execute.ordinary, ``ISA.RV64.Execute.enter, ``ISA.RV64.Execute.firstStep] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.AtStep.toNext then
+      for part in [``ISA.RV64.Execute.callNext, ``ISA.RV64.NewEngine.Success.headers] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.firstNext then
+      for part in [``ISA.RV64.Execute.toStep, ``ISA.RV64.Execute.AtStep.toNext,
+          ``ISA.RV64.Execute.objectsClear, ``ISA.RV64.Execute.enough] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.requestScripts then
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,
