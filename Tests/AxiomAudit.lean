@@ -1564,6 +1564,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.clearNumber
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.returns_push
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.afterRead
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.charge
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.nopOffset
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.jumpNop
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.activeCode_eq
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.routeNop
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.nopToLimit
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.continueLoop
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.nopNext
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.ViaNew.prepend
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.Both.prepend
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.returns_afterRead

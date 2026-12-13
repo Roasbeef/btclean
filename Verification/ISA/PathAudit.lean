@@ -17,6 +17,7 @@ import BtcLean.Impl.ISA.RV64.EvalSuccess
 import BtcLean.Impl.ISA.RV64.EvalPushFrame
 import BtcLean.Impl.ISA.RV64.EvalPushReturn
 import BtcLean.Impl.ISA.RV64.EvalAfterRead
+import BtcLean.Impl.ISA.RV64.EvalNopNext
 import BtcLean.Impl.ISA.RV64.EvalReadReturn
 import BtcLean.Impl.ISA.RV64.EvalReaderCall
 import BtcLean.Impl.ISA.RV64.EvalReader
@@ -558,6 +559,8 @@ run_cmd do
     ``ISA.RV64.Eval.returns_success, ``ISA.RV64.Eval.returns_last,
     ``ISA.RV64.Eval.Numeric.returns_push,
     ``ISA.RV64.Eval.afterRead, ``ISA.RV64.Eval.Numeric.returns_afterRead,
+    ``ISA.RV64.Eval.charge, ``ISA.RV64.Eval.jumpNop, ``ISA.RV64.Eval.routeNop,
+    ``ISA.RV64.Eval.nopToLimit, ``ISA.RV64.Eval.continueLoop, ``ISA.RV64.Eval.nopNext,
     ``ISA.RV64.Eval.beginLoop, ``ISA.RV64.Eval.callReader,
     ``ISA.RV64.Eval.readOne,
     ``ISA.RV64.Eval.startLoop, ``ISA.RV64.Eval.firstIteration,
@@ -921,6 +924,11 @@ run_cmd do
           ``ISA.RV64.Eval.Numeric.returns_afterRead, ``ISA.RV64.Eval.Numeric.effects,
           ``ISA.RV64.Number.returns_small, ``ISA.RV64.StackMove.returns_first,
           ``ISA.RV64.Eval.returns_last, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.nopNext then
+      for part in [``ISA.RV64.Eval.charge, ``ISA.RV64.Eval.routeNop, ``ISA.RV64.Eval.jumpNop,
+          ``ISA.RV64.Eval.nopOffset, ``ISA.RV64.Eval.nopToLimit, ``ISA.RV64.Eval.continueLoop,
+          ``ISA.RV64.Eval.limit, ``ISA.RV64.Eval.advance, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.firstToken then
       for part in [``ISA.RV64.Eval.firstIteration, ``ISA.RV64.Eval.readOne,

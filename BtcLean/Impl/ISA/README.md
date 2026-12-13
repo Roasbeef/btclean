@@ -899,6 +899,11 @@ Checked claims:
   [Eval.Numeric.returns_afterRead](RV64/EvalReadReturn.lean) joins
   this path to the second dispatch entry and returns to the caller
   after a final OP_1 through OP_16.
+* [Eval.charge](RV64/EvalCharge.lean) increments the base Script
+  operation count for opcodes above OP_16 and branches to the error
+  path on the 202nd. [Eval.nopNext](RV64/EvalNopNext.lean) follows
+  an active OP_NOP through the jump table and the combined stack
+  check to the next iteration. Only the count word changes in memory.
 * [Eval.beginLoop and Eval.callReader](RV64/EvalReaderCall.lean)
   install the three references and reconstruct the script end for
   either prevector layout. [Eval.readOne](RV64/EvalReader.lean)

@@ -5,7 +5,7 @@ import BtcLean.Impl.ISA.RV64.Tactic
 import BtcLean.Impl.ISA.X86.Tactic
 
 /-!
-  # Core's empty stack rejection and one-byte locking scripts
+  # Core's empty stack rejection, constants and RV64 operation limit
 
   Start VerifyScript with initialized local statics, two empty scripts,
   an optional error output and distinct saved register values. Both EvalScript
@@ -14,6 +14,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   the exact allocation requests, encoded numbers and sized deletes.
   Run the linked operator new with a response at its malloc PLT target.
   On RV64 also model operator new directly and exercise delete stack reuse.
+  Check both sides of the 201-operation limit with OP_NOP before OP_1.
 -/
 
 namespace CoreSpendCheck
@@ -246,8 +247,9 @@ private def extra (m : Memory) : Memory :=
   let m := overlay m coreRV64GetOpBase coreRV64GetOp
   m
 
-private def checkRV (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
-    (flags witness err : Word) : IO Unit := do
+private def rvFixture (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
+    (flags witness err : Word) :
+    (Nat → Word) × Memory × List Request × List Request × Word × Word :=
   let r : Nat → Word := fun i => match i with
     | 1 => 0x5000
     | 2 => 0x8000
@@ -272,6 +274,11 @@ private def checkRV (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
   let (m, heap, expected, verdict) := fixture (if op.isSome then extra rm else rm)
     op pkIndirect witness flags err (coreRV64StackCopyBase + 446)
     (coreRV64ScriptNumBase + 192) (coreRV64StackMoveBase + 314)
+  (r, m, fills, heap, expected, verdict)
+
+private def checkRV (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
+    (flags witness err : Word) : IO Unit := do
+  let (r, m, fills, heap, expected, verdict) := rvFixture op sigIndirect pkIndirect flags witness err
   let fuel := if op.isNone then 640 else 1800
   let (b, bc) ← IO.ofExcept
     (runRV false false ⟨coreRV64VerifyScriptBase, r, m⟩ 0 (fills ++ heap) fuel)
@@ -293,10 +300,30 @@ private def checkRV (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
           [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => out.regs i == r i) do
         throw (IO.userError "Incorrect verdict or frame after delete reused the helper stack.")
 
+-- A 28-byte prevector still fits inline. Larger scripts use the external buffer.
+private def checkNops (count : Nat) : IO Unit := do
+  let indirect := decide (count + 1 > 28)
+  let (r, m, fills, heap, _, _) := rvFixture (some 1) false indirect 0 0 0x4000
+  let start : Word := if indirect then 0x3400 else 0x3000
+  let data : Memory := fun a =>
+    let i := (a - start).toNat
+    if i < count then 0x61 else if i == count then 0x51 else m a
+  let m := storeLE 4 data 0x301c (BitVec.ofNat 64 (count + 1 + if indirect then 29 else 0))
+  let (requests, expected, verdict) : List Request × Word × Word :=
+    if count > 201 then (fills, 6, 0) else (fills ++ heap, 0, 1)
+  let (b, calls) ← IO.ofExcept
+    (runRV true false ⟨coreRV64VerifyScriptBase, r, m⟩ 0 requests (1800 + count * 220))
+  unless calls == 2 && b.regs 10 == verdict && readLE b.mem 0x4000 4 == expected &&
+      [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => b.regs i == r i) do
+    throw (IO.userError s!"Unexpected RV64 result or frame with {count} OP_NOPs before OP_1.")
+
 end CoreSpendCheck
 
 /-- Vary each storage choice independently, both pointer arguments and three flag masks. -/
 def main : IO Unit := do
+  for n in [1, 27, 201, 202] do
+    CoreSpendCheck.checkNops n
+  IO.println "RV64 accepted 1, 27 and 201 OP_NOPs before OP_1 and rejected 202 with error 6."
   for sigIndirect in [false, true] do
     for pkIndirect in [false, true] do
       for witness in [0, 0x4400] do

@@ -1519,6 +1519,27 @@ the opcode takes through OP_16.
 uses this to reach 1322 and return through the positive number path.
 The reader's output is still a hypothesis at this boundary.
 
+[Eval.charge](../../BtcLean/Impl/ISA/RV64/EvalCharge.lean) starts at
+the successful reader return in base Script with at most 520 bytes of
+data and an opcode above OP_16. The linked code writes the incremented
+count to SP + 72 before checking the limit. Count 201 on entry leads
+to offset 742. The proof stops at the error branch in this case.
+
+With room for an active OP_NOP, [Eval.nopToLimit](../../BtcLean/Impl/ISA/RV64/EvalNopToLimit.lean)
+checks the [range and active-branch tests](../../BtcLean/Impl/ISA/RV64/EvalNopRoute.lean)
+and [dispatch entry 18](../../BtcLean/Impl/ISA/RV64/EvalNopJump.lean).
+For any combined stack depth at most 1000 with another byte remaining,
+[Eval.continueLoop](../../BtcLean/Impl/ISA/RV64/EvalLimitNext.lean)
+increments the opcode position. [Eval.nopNext](../../BtcLean/Impl/ISA/RV64/EvalNopNext.lean)
+joins these paths to offset 372. Only the operation count changes in
+memory. This result covers one iteration after the token read.
+
+[CoreSpendCheck](CoreSpendCheck.lean) also replays the whole RV64
+VerifyScript call with an empty scriptSig and OP_NOP repeated 1, 27,
+201 or 202 times before OP_1. The first three cases return true with
+status zero. The last returns false with status 6 before any allocation.
+These are finite checks of the inline and external script layouts.
+
 [Eval.firstIteration](../../BtcLean/Impl/ISA/RV64/EvalFirst.lean)
 reaches offset 372 from the linked interpreter entry for nonempty
 base scripts of up to 10,000 bytes. External storage adds 29 to
