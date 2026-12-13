@@ -645,6 +645,25 @@ empty program and backup allocations, then reaches offset 750 with
 the result in R12 and the main vector bounds in R13 and RBX. Replay
 with `lake build BtcLean.Impl.ISA.X86.VerifyPublish`.
 
+[X86.Verify.destroyOne](../../BtcLean/Impl/ISA/X86/VerifyDestroy.lean)
+checks the one-element loop at offset 750. A null pointer skips the
+payload call. Otherwise the verifier subtracts the buffer pointer
+from the capacity pointer and pushes the link at 798. The header
+call passes 24 and returns to 836. Both use the linked sized delete
+at `0xafdb40` before relocation. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyDestroy`.
+
+[X86.Verify.finishOne](../../BtcLean/Impl/ISA/X86/VerifyRelease.lean)
+joins these calls to the return. The runtime responds at each reached
+delete with the pushed PC, the restored stack height, FS, callee-saved
+registers and live bytes. The vector remains live until its own release.
+Ownership and separation of the allocations remain caller obligations.
+The theorem checks the arguments and assumes successful responses.
+The allocator's internal deallocation steps remain outside the proof.
+The saved registers, canary and incoming link all survive.
+The final Boolean comes from the verifier's R12. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyRelease`.
+
 [X86.Verify.retire](../../BtcLean/Impl/ISA/X86/VerifyReturn.lean)
 checks the final canary and RET at the common epilogue starting
 at offset 836. It returns the low 32 bits of R12, restores the

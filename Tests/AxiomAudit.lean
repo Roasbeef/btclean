@@ -1097,6 +1097,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.EmptyCopy.reported
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.released_frame
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.publish
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.releaseLocation
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.singleLimit
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.destroyOne
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.dropPayload
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.dropHeader
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.releasePayload
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.finishOne
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.retire
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.cleanup
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finish

@@ -286,6 +286,12 @@ Checked claims:
 * [X86.Verify.runPositive](X86/VerifyPositive.lean) derives the true
   branch from the second interpreter call on OP_1 through OP_16.
   It uses the allocated byte and header for the actual reads.
+* [X86.Verify.destroyOne](X86/VerifyDestroy.lean) checks the payload
+  pointer of one stack element. The linked calls pass the payload
+  capacity when present and 24 bytes for the vector allocation.
+* [X86.Verify.finishOne](X86/VerifyRelease.lean) returns the saved Boolean
+  and restores the caller after the two possible releases. The runtime
+  preserves the active verifier frame and can reuse dead interpreter storage.
 * [X86.Verify.retire](X86/VerifyReturn.lean) checks the canary,
   restores the six saved registers and returns the low 32 bits of R12.
 * [Verify.reject](X86/VerifyReject.lean) checks the empty stack
