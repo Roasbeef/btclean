@@ -307,6 +307,21 @@ Checked claims:
   linked public method to dispatchOpcode for an empty unlocking script.
   The locking script has 1 to 10,000 bytes, all opcodes have width one,
   and the first byte is at most `0x60` (OP_16).
+* [RV64.Execute.selectZero](RV64/ExecuteZeroEntry.lean) follows the
+  first zero byte to the inlined push. `skipGrowth` proves the empty
+  stack has room for the element.
+* [RV64.Execute.pushZero](RV64/ExecuteZeroPush.lean) proves the inlined
+  append for OP_0. The main stack has depth one and holds a nil slice.
+  The dispatcher returns a nil error that executeOpcode forwards.
+* [RV64.Execute.dispatchZero](RV64/ExecuteZeroCall.lean) composes
+  the linked dispatcher from entry through RET for a zero record.
+  The saved register values and resulting memory are exact.
+* [RV64.Execute.afterZero_link](RV64/ExecuteZeroFrame.lean) locates
+  the opcode link between the dispatcher spills. The push preserves
+  that link and live reads outside the constructor frame.
+* [RV64.Execute.firstZero](RV64/ExecuteZero.lean) follows Execute
+  through the first OP_0 and both opcode returns. Step resumes with
+  one nil slice and a nil error. The final verdict is still open.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

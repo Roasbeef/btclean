@@ -405,6 +405,38 @@ method to be loaded and the record array to be readable. It stops before
 dispatchOpcode executes the selected action. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ExecuteDispatch`.
 
+[ExecuteZeroEntry](../../BtcLean/Impl/ISA/RV64/ExecuteZeroEntry.lean)
+checks the dispatcher prologue and the OP_0 comparisons. The empty
+main stack has capacity 1003 so the push skips growslice. Its storage
+still has arbitrary contents at this point. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteZeroEntry`.
+
+[ExecuteZeroPush](../../BtcLean/Impl/ISA/RV64/ExecuteZeroPush.lean)
+checks the length store and all three slice words with the write
+barrier disabled. The dispatcher and opcode method each return through
+a decoded RET and restore their caller's stack pointer. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteZeroPush`.
+
+[ExecuteZeroCall](../../BtcLean/Impl/ISA/RV64/ExecuteZeroCall.lean)
+follows the dispatcher from its initial stack guard to its return.
+The push preserves the saved link. The final memory records each
+prologue store and the effect on the main stack. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteZeroCall`.
+
+[ExecuteZeroFrame](../../BtcLean/Impl/ISA/RV64/ExecuteZeroFrame.lean)
+accounts for the extra 48 bytes below the parser frame. DispatchStack
+requires access and separation for the dispatcher frame and argument
+slots. The earlier guard comparison supplies the stack bound. Replay
+with `lake build BtcLean.Impl.ISA.RV64.ExecuteZeroFrame`.
+
+[ExecuteZero](../../BtcLean/Impl/ISA/RV64/ExecuteZero.lean)
+connects the public Execute call on a returned engine to Step after
+the first OP_0. The unlocking script is empty and the bounded locking
+script starts with zero and contains only width-one opcodes. The
+result preserves the live inputs and leaves one nil slice on the
+main stack. Step still has to check its limits and finish the script.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteZero`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.
