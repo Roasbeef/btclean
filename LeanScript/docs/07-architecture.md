@@ -61,14 +61,15 @@ flowchart TB
 | `TapTree`, `Huffman`, `TapOutput`, `OutputSpend`, `OutputSatisfy` | b | trees, outputs, control blocks, the output-level theorem, the satisfier |
 | `InputPlan`, `Assemble` | b | planned inputs and the transaction assembler |
 | `Branches`, `TapBranches` | a, b | policies and outputs of named branches: generic definitions and the lemmas the surface commands instantiate |
-| `Surface/` | a, b, c | the surface syntax: `requires`, `policy`, `taproot`, `machine`, `compiled`, `#explain`, `#script` |
+| `Surface/` | a, b, c | the surface syntax: `requires`, `policy`, `taproot`, `merkleroot`, `machine`, `compiled`, `#explain`, `#script` |
 | `TaprootRun`, `XLeafSpec`, `XOutput` | c | the rule with a control-block-aware leaf run, extended leaves and outputs |
 | `XRun`, `XSteps`, `XMacro`, `Abs/` | c | token runs, per-opcode equations, macro equations, an abstract interpreter |
 | `Machine/Machine`, `Compiled`, `Refinement`, `SpendStep`, `Lineage` | c | machines, compilations, refinement and completeness, lineage |
 | `Machine/Examples/` | c | the counter |
 | `Machine/Layertree/` | c | layertree's scripts, model, leaf proofs and compiled machines (chapter 6) |
 | `Pq/Run`, `Pq/SigRun`, `Pq/Frag`, `Pq/HashFrag`, `Pq/Tail`, `Pq/Leaf`, `Pq/Output`, `Pq/Signers` | a, b | the base-layer counterpart over `BtcLean/Script/Pq`: token runs, fragments, leaves, the root-only output and its theorem, signing with an oracle per scheme |
-| `Examples/` | a, b | `Vault`, `Multisig`, `Htlc`, `TreeVault`; `PqFunding` and `PqToLocal` for the base layer |
+| `Pq/CondFrag`, `Pq/Key`, `Pq/Requirements`, `Pq/Branches` | a, b | what the `merkleroot` block stands on: the time-lock and sized hash-lock fragments, typed keys and lock values, the requirement words, and outputs of named branches with the lemmas the command instantiates |
+| `Examples/` | a, b | `Vault`, `Multisig`, `Htlc`, `TreeVault`; `PqFunding`, `PqToLocal` and `PqOfferedHtlc` for the base layer, with `PqToLocalSpend` and `PqOfferedHtlcSpend` for who can spend the last two |
 
 `LeanScript.lean` imports every module, so `import LeanScript` loads them
 all.
