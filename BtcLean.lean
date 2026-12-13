@@ -249,6 +249,8 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadFrame
 import BtcLean.Impl.ISA.RV64.EvalPayloadFirst
 import BtcLean.Impl.ISA.RV64.EvalPayloadSetup
 import BtcLean.Impl.ISA.RV64.EvalPayloadCall
+import BtcLean.Impl.ISA.RV64.EvalPayloadRelease
+import BtcLean.Impl.ISA.RV64.EvalPayloadPush
 import BtcLean.Impl.ISA.RV64.EvalCopyInsert
 import BtcLean.Impl.ISA.RV64.EvalCopyReturn
 import BtcLean.Impl.ISA.RV64.EvalSerialize

@@ -1637,6 +1637,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.setup
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.length
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.ready
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.releaseTarget
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.release
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.returns_released
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.returns_push
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.retireAfter
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.copyDone
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.successReady
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Copy.insert
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Copy.returns_zero
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Copy.Success.refines

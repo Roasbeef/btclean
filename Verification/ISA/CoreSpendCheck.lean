@@ -16,6 +16,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   On RV64 also model operator new directly and exercise delete stack reuse.
   Check both sides of the 201-operation limit with OP_NOP before OP_1.
   Exercise both witness layouts, malformed pushes and version boundaries.
+  Check nonempty stack copies and overwrite the released reader storage.
 -/
 
 namespace CoreSpendCheck
@@ -381,25 +382,49 @@ private def copySteps (n : Nat) (s : State) (calls : Nat) : Nat → Except Strin
       return t
     copySteps n t calls fuel
 
--- Leave a malformed byte after the first token. The copy cannot consume it.
-private def checkPayload (encoding : List UInt8) (n : Nat) (indirect : Bool) : IO Unit := do
-  let (_, m, _, _, _, _) := rvFixture (some 1) false indirect 0 0 0x4000
+-- The interpreter releases only its temporary reader buffer. Overwrite
+-- it on return so any alias with the stack payload becomes observable.
+private def releaseSteps (n : Nat) (link sp : Word) (released : Bool) (s : State) :
+    Nat → Except String State
+  | 0 => .error "Interpreter release fuel."
+  | fuel + 1 => do
+    let r := s.regs
+    if s.pc == coreRV64SizedDeleteBase then
+      unless !released && r 1 == coreRV64EvalScriptBase + 606 && r 2 == sp &&
+          r 10 == 0x5000 && r 11 == BitVec.ofNat 64 n do
+        throw "Unexpected interpreter delete."
+      let cleared : Memory := fun a => if (a - r 10).toNat < n then 0xa5 else s.mem a
+      let volatile := [1, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 28, 29, 30, 31]
+      let resume := fun j => if volatile.contains j then 0xdead else r j
+      return ← releaseSteps n link sp true ⟨r 1, resume, cleared⟩ fuel
+    let some t := step s | throw s!"Unsupported interpreter cleanup instruction at {s.pc}."
+    if t.pc == link then
+      unless released && readLE s.mem s.pc 2 == 0x8082 do
+        throw "Missing reader release or unexpected interpreter return."
+      return t
+    releaseSteps n link sp released t fuel
+
+-- With a suffix the copy must stop at its first byte. With no suffix,
+-- check the final interpreter return with and without a status pointer.
+private def checkPayload (encoding : List UInt8) (n : Nat) (indirect : Bool)
+    (last : Bool := false) (err : Word := 0x4000) : IO Unit := do
+  let (_, m, _, _, _, _) := rvFixture (some 1) false indirect 0 0 err
   let bytes := (List.range n).map fun i => UInt8.ofNat (17 * i + 151)
-  let script := encoding ++ bytes ++ [78]
+  let script := encoding ++ bytes ++ if last then [] else [78]
   let start : Word := if indirect then 0x3400 else 0x3000
   let m := overlay m coreRV64MemmovePLTBase coreRV64MemmovePLT
   let m := store64 m coreRV64MemmoveSlot 0x5300
   let data := overlay m start (script.map UInt8.toBitVec).toArray
   let mem := storeLE 4 data 0x301c (BitVec.ofNat 64 (script.length + if indirect then 29 else 0))
   let r : Nat → Word := fun i => match i with
-    | 1 => 0x5800
+    | 1 => 0x6200
     | 2 => 0x8000 - 720
     | 10 => 0x6000
     | 11 => 0x3000
     | 12 | 14 => 0
     | 13 => 0x4800
     | 15 => 0x4200
-    | 16 => 0x4000
+    | 16 => err
     | _ => BitVec.ofNat 64 (0x9010 + i)
   let len := BitVec.ofNat 64 n
   let t ← IO.ofExcept (toCopy len false ⟨coreRV64EvalScriptBase, r, mem⟩ (600 + n * 24))
@@ -428,6 +453,18 @@ private def checkPayload (encoding : List UInt8) (n : Nat) (indirect : Bool) : I
     let off := BitVec.ofNat 64 i
     unless done.mem (0x5000 + off) == byte.toBitVec && done.mem (0x5800 + off) == byte.toBitVec do
       throw (IO.userError s!"Incorrect source or destination byte {i} after the {n}-byte copy.")
+  if last then
+    let out ← IO.ofExcept (releaseSteps n (r 1) sp false done 160)
+    unless out.regs 10 == 1 && (err == 0 || readLE out.mem err 4 == 0) &&
+        [1, 2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all
+          (fun j => out.regs j == r j) &&
+        [0, 8, 16].all (fun i => readLE out.mem (r 10 + i) 8 == readLE done.mem (r 10 + i) 8 &&
+          readLE out.mem (0x5600 + i) 8 == readLE done.mem (0x5600 + i) 8) do
+      throw (IO.userError s!"Incorrect interpreter return after copying {n} bytes.")
+    for byte in bytes, i in [:n] do
+      let off := BitVec.ofNat 64 i
+      unless out.mem (0x5000 + off) == 0xa5 && out.mem (0x5800 + off) == byte.toBitVec do
+        throw (IO.userError s!"Incorrect freed or retained byte {i} on interpreter return.")
 
 -- Run the linked predicate and operator new with only malloc supplied.
 private def witnessSteps (n : Nat) (allocated : Bool) (s : State) :
@@ -483,6 +520,10 @@ def main : IO Unit := do
       ([77, 2, 0], 2), ([77, 0, 1], 256), ([78, 3, 0, 0, 0], 3), ([78, 8, 2, 0, 0], 520)] do
     CoreSpendCheck.checkPayload encoding n true
     if encoding.length + n + 1 ≤ 28 then CoreSpendCheck.checkPayload encoding n false
+    for err in [0, 0x4000] do
+      CoreSpendCheck.checkPayload encoding n true true err
+      if encoding.length + n ≤ 28 then CoreSpendCheck.checkPayload encoding n false true err
+  IO.println "RV64 passed 28 nonempty pushes through reader release and interpreter return."
   IO.println "RV64 passed all 14 first-payload checks through the stack copy return."
   for bytes in [[1], [75, 0], [76], [76, 2, 1], [77, 1], [77, 1, 0],
       [78, 1, 0, 0], [78, 255, 255, 255, 255]] do

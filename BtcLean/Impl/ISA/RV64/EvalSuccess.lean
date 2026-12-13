@@ -168,20 +168,21 @@ theorem retireStatus {code : Word} (frame : ExitFrame p m heap base sp guard can
     frame.saved (fun off lo hi => (safe off hi).trans (frame.kept off lo hi))
     top gp tp cur last ((safe _ (by decide)).trans frame.empty) ex
 
-/-- Given the interpreter's intact save area and both empty work vectors,
-the balanced exit returns true to the original caller. Its only write is
-the optional SCRIPT_ERR_OK. -/
-theorem returns_success (frame : ExitFrame p m heap base sp guard canary r)
+/-- At a successful final test the interpreter writes the optional
+status and reaches cleanup with true in s0 and an empty alternate stack. -/
+theorem successReady (image : Text.Mapped base coreRV64EvalScript heap)
+    (ex : TextAccess p base coreRV64EvalScript.size)
+    (access : Span p.readable sp 1744) (aligned : sp.toNat % 8 = 0)
+    (alt : readLE heap (sp + 336) 8 = 0) (last : readLE heap (sp + 344) 8 = 0)
+    (out : r 16 ≠ 0 → Output p sp (r 16) 4)
     (top : regs 2 = sp) (gp : regs 3 = r 3) (tp : regs 4 = r 4) (error : regs 19 = r 16) :
-    Returns p ⟨base + 11122, regs, heap⟩ (fun t =>
-      t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = 1 ∧ t.mem = clearError (r 16) heap) := by
-  have image := frame.image
-  have ex := frame.exec
+    ∃ rs, CheckedTrace p ⟨base + 11122, regs, heap⟩
+        ⟨base + 538, rs, clearError (r 16) heap⟩ ∧
+      rs 2 = sp ∧ rs 3 = r 3 ∧ rs 4 = r 4 ∧ rs 8 = 1 ∧ rs 26 = 0 ∧ rs 25 = 0 := by
   obtain ⟨code, exec⟩ :=
     executableWindow image ex successCode_eq (by decide) (by decide) (by decide +kernel)
   have choose := chooseSuccess code exec regs
   simp only [BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd] at choose
-  apply Returns.prepend choose
   have fits : 0 + 1408 ≤ coreRV64EvalScript.size := by decide +kernel
   have mapped := region_mapped image 0 1408
   have fetch := region_span ex.2 fits
@@ -189,16 +190,33 @@ theorem returns_success (frame : ExitFrame p m heap base sp guard canary r)
   have bodyEx : TextAccess p base body.size := ⟨ex.1, fetch⟩
   have write : regs 19 ≠ 0 → DataAccess p.writable (regs 19) 4 := by
     rw [error]
-    exact fun h => (frame.out h).1
+    exact fun h => (out h).1
   obtain ⟨⟨pc, rs, mem⟩, run, addr, held, gp', tp', yes, cur, endAlt, same⟩ :=
-    recordSuccess mapped (top.symm ▸ frame.access) (top.symm ▸ frame.aligned)
-      (top.symm ▸ frame.alt) (top.symm ▸ frame.last) write bodyEx
+    recordSuccess mapped (top.symm ▸ access) (top.symm ▸ aligned)
+      (top.symm ▸ alt) (top.symm ▸ last) write bodyEx
   dsimp only at addr held gp' tp' yes cur endAlt same
   rw [error] at same
   subst pc mem
+  exact ⟨rs, choose.trans run, held.trans top, gp'.trans gp, tp'.trans tp, yes, cur, endAlt⟩
+
+/-- Given the interpreter's intact save area and both empty work vectors,
+the balanced exit returns true to the original caller. Its only write is
+the optional SCRIPT_ERR_OK. -/
+theorem returns_success (frame : ExitFrame p m heap base sp guard canary r)
+    (top : regs 2 = sp) (gp : regs 3 = r 3) (tp : regs 4 = r 4) (error : regs 19 = r 16) :
+    Returns p ⟨base + 11122, regs, heap⟩ (fun t =>
+      t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = 1 ∧ t.mem = clearError (r 16) heap) := by
+  obtain ⟨rs, run, held, first, second, yes, cur, endAlt⟩ :=
+    successReady frame.image frame.exec frame.access frame.aligned frame.alt frame.last
+      frame.out top gp tp error
   apply Returns.prepend run
+  have fits : 0 + 1408 ≤ coreRV64EvalScript.size := by decide +kernel
+  have mapped := region_mapped frame.image 0 1408
+  have fetch := region_span frame.exec.2 fits
+  rw [BitVec.add_zero] at mapped fetch
+  have bodyEx : TextAccess p base body.size := ⟨frame.exec.1, fetch⟩
   have result := retireStatus (code := 0) frame (run.mapped mapped bodyEx.2) bodyEx
-    (held.trans top) (gp'.trans gp) (tp'.trans tp) cur endAlt
+    held first second cur endAlt
   rw [yes] at result
   exact result
 

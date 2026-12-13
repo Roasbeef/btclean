@@ -1747,6 +1747,22 @@ the resolved library entry. They leave an incomplete token after
 the push and check the cursor, both buffers, stack headers and
 restored caller in 14 cases across the four length encodings.
 
+[Payload.returns_push](../../BtcLean/Impl/ISA/RV64/EvalPayloadPush.lean)
+starts at the copy return at offset 1376. With one stack element,
+an empty alternate stack, balanced conditionals and no script left,
+the interpreter sets the optional success status. Its [release](../../BtcLean/Impl/ISA/RV64/EvalPayloadRelease.lean)
+passes the non-null reader pointer and the capacity from its header
+to the linked sized delete. The contract allows changes to volatile
+registers and freed memory. It preserves the caller's live bytes and
+returns to offset 606. The linked epilogue checks the guard, restores
+the saved registers and returns true. This is interpreter success.
+VerifyScript must still test the top element, including negative zero.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadPush`.
+Another 28 executable cases end at the push and vary the status pointer.
+The delete response overwrites the reader buffer. Each case checks the
+retained stack bytes and both headers after the interpreter returns.
+
 ### Testing the top stack item
 
 [X86.Verify.topItem](../../BtcLean/Impl/ISA/X86/VerifyTruth.lean)

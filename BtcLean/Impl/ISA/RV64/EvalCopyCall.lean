@@ -89,6 +89,48 @@ theorem copyLimit (mapped : Text.Mapped base body m)
   obtain ⟨j12, j14, j15, j20, j24, j25, j26⟩ := hj
   simp [put_apply, j12, j14, j15, j20, j24, j25, j26]
 
+/-- When a final copy passes the stack limit and conditionals balance,
+the next linked test is the common success branch. -/
+theorem copyDone {sp : Word} {regs : Nat → Word}
+    (image : Text.Mapped base coreRV64EvalScript m)
+    (ex : TextAccess p base coreRV64EvalScript.size)
+    (access : Span p.readable sp 1744) (aligned : sp.toNat % 8 = 0)
+    (alt : readLE m (sp + 336) 8 = 0) (last : readLE m (sp + 344) 8 = 0)
+    (top : regs 2 = sp) (gp : regs 3 = r 3) (tp : regs 4 = r 4) (error : regs 19 = r 16)
+    (stack : Span p.readable (regs 9) 24) (sa : (regs 9).toNat % 8 = 0)
+    (inv : Text.Mapped (base + 0x2ab478#64) coreRV64InverseThree m)
+    (read : DataAccess p.readable (base + 0x2ab478#64) 8)
+    (start : readLE m (regs 9) 8 = a)
+    (finish : readLE m (regs 9 + 8) 8 = a + BitVec.ofNat 64 (24 * n))
+    (size : n ≤ 1000) (final : readLE m (sp + 208) 8 = regs 27)
+    (balanced : readLE m (sp + 96) 8 = 0) :
+    ∃ next, CheckedTrace p ⟨base + 1376, regs, m⟩ ⟨base + 11122, next, m⟩ ∧
+      next 2 = sp ∧ next 3 = r 3 ∧ next 4 = r 4 ∧ next 19 = r 16 := by
+  have fits : 0 + 1408 ≤ coreRV64EvalScript.size := by decide +kernel
+  have mapped := region_mapped image 0 1408
+  have fetch := region_span ex.2 fits
+  rw [BitVec.add_zero] at mapped fetch
+  obtain ⟨⟨pc, rs, mem⟩, run, addr, same, _, kept⟩ :=
+    copyLimit mapped (top.symm ▸ access) (top.symm ▸ aligned) stack sa inv read
+      start finish (top.symm ▸ alt) (top.symm ▸ last) size ⟨ex.1, fetch⟩
+  dsimp only at addr same kept
+  subst pc mem
+  obtain ⟨code, exec⟩ :=
+    executableWindow image ex limitCode_eq (by decide) (by decide) (by decide +kernel)
+  have cur := (kept 2 (by decide)).trans top
+  obtain ⟨⟨dest, next, heap⟩, trace, target, eq, _, done⟩ :=
+    advance (r := rs) code (cur.symm ▸ access) (cur.symm ▸ aligned) exec
+  dsimp only at target eq done
+  rw [cur, final, kept 27 (by decide), ite_eq_right (by omega), balanced,
+    ite_eq_left rfl, BitVec.add_assoc] at target
+  subst dest heap
+  rw [BitVec.add_assoc] at trace
+  refine ⟨next, run.trans trace, ?_, ?_, ?_, ?_⟩
+  · exact (done _ (by decide) (by decide)).trans cur
+  · exact (done _ (by decide) (by decide)).trans ((kept _ (by decide)).trans gp)
+  · exact (done _ (by decide) (by decide)).trans ((kept _ (by decide)).trans tp)
+  · exact (done _ (by decide) (by decide)).trans ((kept _ (by decide)).trans error)
+
 /-- On the final iteration with balanced conditionals, a copy that
 leaves the combined size within the limit returns true to the caller. -/
 theorem returns_copy {saved : Memory} {sp guard canary : Word} {regs : Nat → Word}
@@ -103,31 +145,9 @@ theorem returns_copy {saved : Memory} {sp guard canary : Word} {regs : Nat → W
     (balanced : readLE m (sp + 96) 8 = 0) :
     Returns p ⟨base + 1376, regs, m⟩ (fun t =>
       t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = 1 ∧ t.mem = clearError (r 16) m) := by
-  have fits : 0 + 1408 ≤ coreRV64EvalScript.size := by decide +kernel
-  have mapped := region_mapped frame.image 0 1408
-  have fetch := region_span frame.exec.2 fits
-  rw [BitVec.add_zero] at mapped fetch
-  obtain ⟨⟨pc, rs, mem⟩, run, addr, same, _, kept⟩ :=
-    copyLimit mapped (top.symm ▸ frame.access) (top.symm ▸ frame.aligned) stack sa inv read
-      start finish (top.symm ▸ frame.alt) (top.symm ▸ frame.last) size ⟨frame.exec.1, fetch⟩
-  dsimp only at addr same kept
-  subst pc mem
-  obtain ⟨code, exec⟩ :=
-    executableWindow frame.image frame.exec limitCode_eq (by decide) (by decide) (by decide +kernel)
-  have cur := (kept 2 (by decide)).trans top
-  obtain ⟨⟨dest, next, heap⟩, trace, target, eq, _, done⟩ :=
-    advance (r := rs) code (cur.symm ▸ frame.access) (cur.symm ▸ frame.aligned) exec
-  dsimp only at target eq done
-  rw [cur, final, kept 27 (by decide), ite_eq_right (by omega), balanced,
-    ite_eq_left rfl, BitVec.add_assoc] at target
-  subst dest heap
-  apply Returns.prepend run
-  rw [BitVec.add_assoc] at trace
-  apply Returns.prepend trace
-  apply returns_success frame
-  · exact (done _ (by decide) (by decide)).trans cur
-  · exact (done _ (by decide) (by decide)).trans ((kept _ (by decide)).trans gp)
-  · exact (done _ (by decide) (by decide)).trans ((kept _ (by decide)).trans tp)
-  · exact (done _ (by decide) (by decide)).trans ((kept _ (by decide)).trans error)
+  obtain ⟨next, run, held, first, second, err⟩ :=
+    copyDone frame.image frame.exec frame.access frame.aligned frame.alt frame.last top gp tp
+      error stack sa inv read start finish size final balanced
+  exact Returns.prepend run (returns_success frame held first second err)
 
 end BtcLean.Impl.ISA.RV64.Eval

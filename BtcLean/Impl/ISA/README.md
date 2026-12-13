@@ -964,8 +964,10 @@ Checked claims:
   to the stack copy entry with MINIMALDATA off and no initial stack
   allocation. The [live frame](RV64/EvalPayloadFrame.lean) and
   [copy inputs](RV64/EvalPayloadSetup.lean) survive that allocation.
-  Composing the nonempty helper return with the interpreter's
-  cleanup and release of its temporary buffer remains open.
+  From the final copy return, [Payload.returns_push](RV64/EvalPayloadPush.lean)
+  checks the stack limit, clears the optional status and follows
+  [sized delete](RV64/EvalPayloadRelease.lean) through the interpreter
+  return. Joining the reader, copy and cleanup proofs remains open.
 * [Eval.Copy.returns_zero](RV64/EvalCopyReturn.lean) checks the
   RV64 interpreter for OP_0 with MINIMALDATA off. [Copy.ready](RV64/EvalCopyReady.lean)
   supplies the empty source from the token read. [Copy.insert](RV64/EvalCopyInsert.lean)

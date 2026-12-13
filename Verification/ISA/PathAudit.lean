@@ -57,6 +57,7 @@ import BtcLean.Impl.ISA.RV64.VerifyNopSpend
 import BtcLean.Impl.ISA.RV64.VerifyCountSpend
 import BtcLean.Impl.ISA.RV64.VerifyMalformedSpend
 import BtcLean.Impl.ISA.RV64.EvalPayloadCall
+import BtcLean.Impl.ISA.RV64.EvalPayloadPush
 import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.RV64.EngineClear
@@ -442,6 +443,7 @@ run_cmd do
     ``ISA.RV64.Verify.Witness.restore,
     ``ISA.RV64.Verify.retire,
     ``ISA.RV64.Eval.retire,
+    ``ISA.RV64.Eval.retireAfter,
     ``ISA.RV64.Eval.retireStatus,
     ``ISA.RV64.GetOp.leaveWithAccess,
     ``ISA.RV64.SigOps.checked_word, ``ISA.RV64.SigOps.checked_getSigOpCount,
@@ -639,6 +641,9 @@ run_cmd do
     ``ISA.RV64.Eval.callCopy, ``ISA.RV64.Eval.copyLimit, ``ISA.RV64.Eval.returns_copy,
     ``ISA.RV64.Eval.Copy.ready, ``ISA.RV64.Eval.Copy.insert, ``ISA.RV64.Eval.Copy.returns_zero,
     ``ISA.RV64.Eval.Payload.read, ``ISA.RV64.Eval.Payload.first, ``ISA.RV64.Eval.Payload.ready,
+    ``ISA.RV64.Eval.copyDone, ``ISA.RV64.Eval.successReady,
+    ``ISA.RV64.Eval.Payload.release, ``ISA.RV64.Eval.Payload.returns_released,
+    ``ISA.RV64.Eval.Payload.returns_push,
     ``ISA.RV64.GetOp.checkedEnter, ``ISA.RV64.GetOp.readOne,
     ``ISA.RV64.GetOp.bodyOne, ``ISA.RV64.GetOp.returns_one,
     ``ISA.RV64.Eval.bounds, ``ISA.RV64.Eval.vectors, ``ISA.RV64.Eval.testCursor,
@@ -1070,6 +1075,13 @@ run_cmd do
       for part in [``ISA.RV64.Eval.Payload.first, ``ISA.RV64.Eval.Payload.stackEmpty,
           ``ISA.RV64.Eval.Payload.length, ``ISA.RV64.Eval.afterRead, ``ISA.RV64.Eval.callCopy,
           ``ISA.RV64.Eval.Payload.setup, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Payload.returns_push then
+      for part in [``ISA.RV64.Eval.copyDone, ``ISA.RV64.Eval.copyLimit,
+          ``ISA.RV64.Eval.advance, ``ISA.RV64.Eval.successReady, ``ISA.RV64.Eval.chooseSuccess,
+          ``ISA.RV64.Eval.recordSuccess, ``ISA.RV64.Eval.Payload.release,
+          ``ISA.RV64.Eval.Payload.returns_released, ``ISA.RV64.Eval.retireAfter,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.Copy.returns_zero then
       for part in [``ISA.RV64.Eval.firstToken, ``ISA.RV64.Eval.afterRead,
