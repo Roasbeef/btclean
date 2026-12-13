@@ -320,7 +320,19 @@ and OP_1 through OP_16. The table at `0xc87d58` sends those indices to
 `0x829eb8` at zero bias. `callNumber` checks the signed argument, vector
 address and pushed link at the serializer. `callMove` starts at that
 link and checks the stack pointer argument, vector and new link at the
-insertion helper. The x86-64 proofs here stop at the two call sites.
+insertion helper.
+
+[X86.Number.returns_small](../../BtcLean/Impl/ISA/X86/Number.lean)
+checks the serializer from entry at `0x829320` through RET for 1 through
+16. The 128 bytes below the incoming stack pointer include the nested
+return slot, 72 local bytes and six register saves. The allocator must
+return accessible fresh storage for the one-byte request, resume at
+the pushed address, preserve the SysV callee saves and FS base, and
+keep live bytes intact. The proof checks the payload store, sign tests,
+vector headers and TLS canary. It derives the returned encoding and
+preservation of all other live reads outside the private frame.
+The x86-64 stack insertion and complete nonempty verifier returns
+remain open.
 
 [Eval.callNumber](../../BtcLean/Impl/ISA/RV64/EvalDispatch.lean) checks
 the indirect jump for OP_1NEGATE and OP_1 through OP_16 and proves the

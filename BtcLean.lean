@@ -229,6 +229,9 @@ import BtcLean.Impl.ISA.X86.EvalLoop
 import BtcLean.Impl.ISA.X86.EvalReturn
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
+import BtcLean.Impl.ISA.X86.NumberEntry
+import BtcLean.Impl.ISA.X86.NumberPayload
+import BtcLean.Impl.ISA.X86.Number
 import BtcLean.Impl.ISA.X86.VerifyEntry
 import BtcLean.Impl.ISA.X86.VerifyWitness
 import BtcLean.Impl.ISA.X86.VerifyCalls

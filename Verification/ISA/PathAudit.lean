@@ -49,6 +49,9 @@ import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
+import BtcLean.Impl.ISA.X86.NumberEntry
+import BtcLean.Impl.ISA.X86.NumberPayload
+import BtcLean.Impl.ISA.X86.Number
 import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.RV64.CoreFinality
@@ -330,6 +333,9 @@ run_cmd do
     ``ISA.RV64.Eval.cursors, ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.returns_empty]
   let xInterpreter := [``ISA.X86.Eval.start, ``ISA.X86.Eval.initialized,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
+    ``ISA.X86.Number.start, ``ISA.X86.Number.request,
+    ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
+    ``ISA.X86.Number.cleanup, ``ISA.X86.Number.returns_small,
     ``ISA.X86.Eval.version, ``ISA.X86.Eval.setup, ``ISA.X86.Eval.skip,
     ``ISA.X86.Eval.cleanup, ``ISA.X86.Eval.returns_empty, ``ISA.X86.Verify.start,
     ``ISA.X86.Verify.choose, ``ISA.X86.Verify.enter, ``ISA.X86.Verify.first, ``ISA.X86.Verify.second,
@@ -346,7 +352,8 @@ run_cmd do
         throwError "{n} depends on a manual proof or step rule"
     let rule :=
       if checkedRet.contains n then ``ISA.RV64.returnsC_block
-      else if n == ``ISA.X86.Eval.cleanup || n == ``ISA.X86.Verify.cleanup then
+      else if n == ``ISA.X86.Eval.cleanup || n == ``ISA.X86.Verify.cleanup ||
+          n == ``ISA.X86.Number.cleanup then
         ``ISA.X86.returns_block
       else if xInterpreter.contains n || n == agreement then ``ISA.X86.checked_arrives_block
       else if interpreter.contains n then ``ISA.RV64.checked_arrives_block
@@ -558,6 +565,11 @@ run_cmd do
           ``ISA.RV64.StackMove.inverse, ``ISA.RV64.StackMove.maximum,
           ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.headers,
           ``ISA.RV64.StackMove.cleanup, ``ISA.RV64.returnsC_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Number.returns_small then
+      for part in [``ISA.X86.Number.start, ``ISA.X86.Number.request, ``ISA.X86.Number.payload,
+          ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
+          ``ISA.X86.Number.cleanup, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Number.returns_small then
       for part in [``ISA.RV64.Number.start, ``ISA.RV64.Number.request, ``ISA.RV64.Number.payload,

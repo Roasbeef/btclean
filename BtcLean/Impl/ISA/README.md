@@ -295,6 +295,12 @@ Checked claims:
   OP_1 through OP_16. `callNumber` and `callMove` check each linked
   call's arguments, stack write and target, including the signed
   number passed to the serializer.
+* [X86.Number.returns_small](X86/Number.lean) proves the x86-64
+  serializer return for 1 through 16. [Number.request](X86/NumberEntry.lean)
+  reaches operator new with size one. [Number.encoded](X86/NumberPayload.lean)
+  writes the byte and both vector headers, with the caller receiving
+  exactly `ScriptNum.encode`. The serializer checks the TLS canary
+  and restores the caller before RET.
 * [Eval.jumpNumber](RV64/EvalDispatch.lean) reads the signed relative
   offset from the pinned table. For OP_1NEGATE and OP_1 through OP_16,
   `Eval.callNumber` proves the call passes the signed value and a
