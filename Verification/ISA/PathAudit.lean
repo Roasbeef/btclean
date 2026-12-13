@@ -95,6 +95,10 @@ import BtcLean.Impl.ISA.RV64.ExecuteNip
 import BtcLean.Impl.ISA.RV64.ExecutePop
 import BtcLean.Impl.ISA.RV64.ExecuteToPop
 import BtcLean.Impl.ISA.RV64.ExecuteObserve
+import BtcLean.Impl.ISA.RV64.ExecuteFalse
+import BtcLean.Impl.ISA.RV64.ExecuteFalseBox
+import BtcLean.Impl.ISA.RV64.ExecuteFalseReturn
+import BtcLean.Impl.ISA.RV64.ExecuteZeroSpend
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -428,6 +432,11 @@ run_cmd do
     ``ISA.RV64.Execute.toPop,
     ``ISA.RV64.Execute.AtPop.empty, ``ISA.RV64.Execute.AtCondition.observe,
     ``ISA.RV64.Execute.zeroObserved,
+    ``ISA.RV64.Execute.requestFalse, ``ISA.RV64.Execute.leaveFalse,
+    ``ISA.RV64.Execute.leaveLoop, ``ISA.RV64.Execute.leaveWrapper,
+    ``ISA.RV64.Execute.Observed.box,
+    ``ISA.RV64.Execute.FalseCopy.finish, ``ISA.RV64.Execute.executeZero,
+    ``ISA.RV64.Execute.returns_zero,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
@@ -554,6 +563,9 @@ run_cmd do
       else if n == ``ISA.RV64.Execute.DropRequest.finish then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leaveNip then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leavePopEmpty then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Execute.leaveFalse || n == ``ISA.RV64.Execute.leaveLoop ||
+          n == ``ISA.RV64.Execute.leaveWrapper then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Execute.FalseCopy.finish then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leaveStep then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leaveDrop then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.ZeroDispatched.resume then ``ISA.RV64.returns_block
@@ -1109,6 +1121,19 @@ run_cmd do
       for part in [``ISA.RV64.Execute.zeroCondition, ``ISA.RV64.Execute.AtCondition.observe,
           ``ISA.RV64.Execute.toPop, ``ISA.RV64.Execute.AtPop.empty,
           ``ISA.RV64.Execute.popEmpty, ``ISA.RV64.Execute.nipOne] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.Observed.box then
+      for part in [``ISA.RV64.Execute.requestFalse, ``ISA.RV64.Execute.convert] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.executeZero then
+      for part in [``ISA.RV64.Execute.zeroObserved, ``ISA.RV64.Execute.Observed.box,
+          ``ISA.RV64.Execute.FalseCopy.finish, ``ISA.RV64.Execute.leaveFalse,
+          ``ISA.RV64.Execute.leaveLoop, ``ISA.RV64.Execute.leaveWrapper] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.returns_zero then
+      for part in [``ISA.RV64.Execute.executeZero,
+          ``ISA.RV64.NewEngine.returns_widthOne,
+          ``ISA.Spend.scriptCheck_zero] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.requestScripts then
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,

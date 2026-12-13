@@ -278,7 +278,7 @@ Checked claims:
 * [RV64.NewEngine.returns_widthOne](RV64/EngineWidthOne.lean) proves
   the linked constructor returns a nonnil engine and nil error from
   entry for a nonempty pair of bounded width-one scripts under the
-  stated restrictions. The subsequent Execute verdict remains open.
+  stated restrictions. The OP_0 proof below uses this engine.
 * [RV64.Execute.toStep](RV64/ExecuteEntry.lean) invokes the linked
   public method on the returned receiver. The ordinary loop saves the
   two links and receiver, then calls Step.
@@ -364,6 +364,22 @@ Checked claims:
 * [RV64.Execute.zeroObserved](RV64/ExecuteObserve.lean) follows
   the returned engine through a single OP_0 to the false Boolean
   and nil error from PopBool. The client has yet to box ErrEvalFalse.
+* [RV64.Execute.requestFalse](RV64/ExecuteFalse.lean) checks the
+  false branch and its error 10 boxing request. The condition,
+  loop and wrapper each have a checked return.
+* [RV64.Execute.rejectMemory_links](RV64/ExecuteFalseFrame.lean)
+  locates the three saved return addresses after the final pop and
+  error stores. The resulting stack depth is zero.
+* [RV64.Execute.Observed.box](RV64/ExecuteFalseBox.lean) checks
+  the final conversion request and proves that the copied value
+  preserves error 10, the three saved links and the stack depth.
+* [RV64.Execute.executeZero](RV64/ExecuteFalseReturn.lean) follows
+  OP_0 from the public method entry through the final return. The
+  caller gets the linked error table and a copy of ErrEvalFalse.
+* [RV64.Execute.returns_zero](RV64/ExecuteZeroSpend.lean) connects
+  the constructor and method returns to `scriptCheck` for the selected
+  empty scriptSig and OP_0 locking script. The machine requires
+  CLEANSTACK, SIGPUSHONLY, MINIMALDATA and WITNESS off.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
@@ -377,9 +393,10 @@ Checked claims:
   and a non-nil error to the saved caller. Every protected read
   outside the frame retains its entry value.
 
-Why it matters: The constructor rejects this input before creating
-an engine. The ordinary rule runs both scripts and rejects the empty
-final stack. The two decisions agree regardless of what Execute does.
+Why it matters: Both empty scripts and a single OP_0 yield false.
+In the first case the constructor rejects before creating an engine.
+In the second it returns an engine and Execute rejects after popping
+the empty item. The two paths require different proofs.
 
 ## Core interpreter entry
 

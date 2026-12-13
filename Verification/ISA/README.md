@@ -5,15 +5,16 @@ We want to prove that the two btcd binaries and the two Core binaries return
 names the four artifacts. The block proofs cover transaction finality on
 all four targets and the original RV64 release.
 [Spend.agree_empty](../../BtcLean/Impl/ISA/Spend/EmptyAgreement.lean)
-proves a common rejection for two empty scripts. Both Core binaries
-also cover an empty scriptSig and a single small constant in the
-scriptPubKey under the flag and runtime conditions below. General
-Script agreement remains open.
+proves a common rejection for two empty scripts. The following results
+cover an empty scriptSig and one constant in the scriptPubKey under the
+flag and runtime conditions below. General Script agreement remains open.
 
-| Core verifier | OP_0 | OP_1 through OP_16 |
+| Linked verifier | OP_0 | OP_1 through OP_16 |
 | --- | --- | --- |
-| RV64 | [returns_zero](../../BtcLean/Impl/ISA/RV64/VerifyZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/RV64/VerifyPositiveSpend.lean) |
-| x86-64 | [returns_zero](../../BtcLean/Impl/ISA/X86/VerifyZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/X86/VerifyPositiveSpend.lean) |
+| Core RV64 | [returns_zero](../../BtcLean/Impl/ISA/RV64/VerifyZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/RV64/VerifyPositiveSpend.lean) |
+| Core x86-64 | [returns_zero](../../BtcLean/Impl/ISA/X86/VerifyZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/X86/VerifyPositiveSpend.lean) |
+| btcd RV64 | [returns_zero](../../BtcLean/Impl/ISA/RV64/ExecuteZeroSpend.lean) | Open |
+| btcd x86-64 | Open | Open |
 
 ## Reproduce the inputs
 
@@ -531,6 +532,41 @@ The caller receives false and a nil error. The old Step frame covers
 the condition, pop and removal frames. The proof stops before the
 error checks and final error conversion. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ExecuteObserve`.
+
+[ExecuteFalse](../../BtcLean/Impl/ISA/RV64/ExecuteFalse.lean)
+checks the linked false branch, error stores, conversion stub and
+the three returns. Error 10 refers to the 44-byte string at
+`0x5ae763`. Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteFalse`.
+
+[ExecuteFalseFrame](../../BtcLean/Impl/ISA/RV64/ExecuteFalseFrame.lean)
+proves that the condition, loop and wrapper links are present at the
+second conversion. The main stack has depth zero and protected inputs
+outside the constructor frame retain their original values. Replay
+with `lake build BtcLean.Impl.ISA.RV64.ExecuteFalseFrame`.
+
+[ExecuteFalseBox](../../BtcLean/Impl/ISA/RV64/ExecuteFalseBox.lean)
+uses the same convT contract at a different stack pointer. RejectLive
+protects the condition, loop and wrapper links, the engine and the
+original live regions outside the constructor frame. The helper can
+use the space reserved for its own spills. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteFalseBox`.
+
+[ExecuteFalseReturn](../../BtcLean/Impl/ISA/RV64/ExecuteFalseReturn.lean)
+checks the three returns through CheckErrorCondition, the loop and
+Execute. The caller gets the same error table and payload. The two
+conversion contracts preserve the live regions for their own calls.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteFalseReturn`.
+
+[ExecuteZeroSpend](../../BtcLean/Impl/ISA/RV64/ExecuteZeroSpend.lean)
+proves the linked RV64 btcd constructor and Execute verdict for a
+selected empty scriptSig and a single OP_0. The machine requires
+CLEANSTACK, SIGPUSHONLY, MINIMALDATA and WITNESS off, sufficient
+stack without relocation, the barrier off and successful runtime
+responses for two object allocations, two slice allocations and two
+error copies. The independent rule rejects for all flags and witnesses.
+The entry relates the selected index, input count and script bytes
+used by this path. Full transaction representation remains open.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteZeroSpend`.
 
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
