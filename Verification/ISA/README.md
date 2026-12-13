@@ -379,6 +379,43 @@ and after calls. They require separate contracts for the two responses.
 
 Replay with `lake build BtcLean.Impl.ISA.RV64.GetOpInstall BtcLean.Impl.ISA.X86.GetOpInstall`.
 
+#### C++ allocation contracts
+
+The [RV64](../../BtcLean/Impl/ISA/RV64/GetOpRuntime.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/GetOpRuntime.lean) proofs take
+a response function from a machine state to an optional successor.
+An external edge requires the exact relocated entry PC, the mapped
+helper bytes and a response from that function. The following are
+assumptions on reached calls.
+
+* `Allocator` requires normal return from operator new with the requested
+  positive byte count available. The pointer is non-null and 16-byte
+  aligned. The range admits reads and writes, has a representable end
+  and avoids the old allocation and every live byte.
+* `Releases` requires normal return from sized delete on the old
+  non-null buffer with its original capacity. It preserves the fresh
+  allocation byte for byte. The caller is responsible for passing an
+  allocation eligible for deletion.
+* `Resumes` returns to the actual link or pops the actual stack word.
+  The contract preserves the specified integer registers, FS base on
+  x86-64 and caller-designated live bytes. This includes the two spills.
+  The caller reserves 16 bytes on RV64 and 24 on x86-64 including the
+  return slot. The old allocation may be freed. Allocator-private
+  memory outside the live bytes can change.
+
+The assumptions exclude allocation failure, exceptions and nonreturn.
+They specify no Script result. They do not prove allocator internals,
+heap ownership or the enforceability of the memory permissions.
+
+`GetOp.growth` composes these responses with the actual reader code
+from the growth branch through the header stores. It proves equality
+to the original source bytes before allocation. The path audit checks
+that the proof uses both call sites, both contracts, the linked copy,
+the null-buffer branch, both continuations and the header update.
+Replay with
+`lake build BtcLean.Impl.ISA.RV64.GetOpGrowth BtcLean.Impl.ISA.X86.GetOpGrowth`
+and `lake env lean Verification/ISA/PathAudit.lean`.
+
 On both machines `SigOps.increment` starts just after the successful
 reader result test and ends where the loop reloads the script length.
 It checks the single signature and multisignature branches, including

@@ -64,6 +64,22 @@ Checked claims:
   fields and reaches the cursor update. [Install](Install.lean) proves
   in `install_holds` that the resulting vector exposes the new buffer
   with length and capacity equal to the copied byte count.
+* [Heap](Heap.lean) and [HeapImage](HeapImage.lean) describe the
+  protected bytes. `Fresh.apart` separates the fresh range from every
+  live range. `Preserved.copy` and `Image.after` keep the mapped symbols
+  available across the copy. `save_words`, `push_words` and `reload`
+  recover the two local spills after the runtime responds.
+* [RV64](../RV64/GetOpRuntime.lean) and [x86-64](../X86/GetOpRuntime.lean)
+  specify `GetOp.Allocator` and `GetOp.Releases` at the mapped helper
+  entries. Each `call` lemma uses the corresponding contract to extend
+  a finite instruction trace by one external response.
+* [RV64](../RV64/GetOpGrowth.lean) and [x86-64](../X86/GetOpGrowth.lean)
+  prove `GetOp.growth` from a reached capacity decision that requires
+  a new buffer. `grow` calls operator new and copies the payload.
+  `releaseOld` handles the null branch and the sized delete call.
+  The result at the cursor update gives the new header, the exact
+  pre-call source bytes in the new buffer and preservation of live
+  reads outside the call slots and header.
 * [Output](Output.lean) models the three pointers in the optional
   byte vector. `Header.reset` and `reset_layout` prove that the reader
   clears its length and preserves its allocation, the cursor, script
@@ -151,5 +167,5 @@ output and must skip pushed bytes that look like signature opcodes.
 The proofs cover this mode in the successful-access model. They
 assume a represented input range, separation of the writable regions
 from the code, script and live guard, and the stated ABI conditions.
-The vector path still needs the growth case with runtime responses
-and access permission checks.
+The growth case still needs to be composed with the reader entry
+and return. Access permission checks remain open.

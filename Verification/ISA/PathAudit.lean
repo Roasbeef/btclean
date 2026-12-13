@@ -11,6 +11,9 @@ import BtcLean.Impl.ISA.RV64.GetOpRoom
 import BtcLean.Impl.ISA.RV64.GetOpVector
 import BtcLean.Impl.ISA.RV64.GetOpFresh
 import BtcLean.Impl.ISA.RV64.GetOpInstall
+import BtcLean.Impl.ISA.RV64.GetOpGrow
+import BtcLean.Impl.ISA.RV64.GetOpRelease
+import BtcLean.Impl.ISA.RV64.GetOpGrowth
 import BtcLean.Impl.ISA.X86.Finality
 import BtcLean.Impl.ISA.X86.CoreFinality
 import BtcLean.Impl.ISA.X86.GetOp
@@ -24,6 +27,9 @@ import BtcLean.Impl.ISA.X86.GetOpRoom
 import BtcLean.Impl.ISA.X86.GetOpVector
 import BtcLean.Impl.ISA.X86.GetOpFresh
 import BtcLean.Impl.ISA.X86.GetOpInstall
+import BtcLean.Impl.ISA.X86.GetOpGrow
+import BtcLean.Impl.ISA.X86.GetOpRelease
+import BtcLean.Impl.ISA.X86.GetOpGrowth
 import BtcLean.Impl.ISA.RV64.Tokenizer
 import BtcLean.Impl.ISA.RV64.OneByte
 import BtcLean.Impl.ISA.X86.OneByte
@@ -91,6 +97,8 @@ run_cmd do
     ``ISA.RV64.GetOp.bodyWithRoom,
     ``ISA.RV64.GetOp.afterAlloc,
     ``ISA.RV64.GetOp.skipRelease, ``ISA.RV64.GetOp.afterRelease, ``ISA.RV64.GetOp.install,
+    ``ISA.RV64.GetOp.grow, ``ISA.RV64.GetOp.releaseOld,
+    ``ISA.RV64.GetOp.growth,
     ``ISA.RV64.GetOp.body, ``ISA.RV64.SigOps.increment, ``ISA.RV64.SigOps.first,
     ``ISA.RV64.SigOps.next, ``ISA.RV64.SigOps.call, ``ISA.RV64.SigOps.loop]
   let x86Calls := [``ISA.X86.Next.concat_of_failed_read, ``ISA.X86.Next.enter_box,
@@ -102,6 +110,8 @@ run_cmd do
     ``ISA.X86.GetOp.bodyWithRoom,
     ``ISA.X86.GetOp.afterAlloc,
     ``ISA.X86.GetOp.skipRelease, ``ISA.X86.GetOp.afterRelease, ``ISA.X86.GetOp.install,
+    ``ISA.X86.GetOp.grow, ``ISA.X86.GetOp.releaseOld,
+    ``ISA.X86.GetOp.growth,
     ``ISA.X86.GetOp.body, ``ISA.X86.SigOps.increment, ``ISA.X86.SigOps.first,
     ``ISA.X86.SigOps.next, ``ISA.X86.SigOps.call, ``ISA.X86.SigOps.loop]
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls do
@@ -129,6 +139,20 @@ run_cmd do
       if n == body then
         for part in parts do
           unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.GetOp.growth then
+      for part in [``ISA.RV64.GetOp.alloc, ``ISA.RV64.GetOp.Allocator.call,
+          ``ISA.RV64.GetOp.afterAlloc, ``ISA.RV64.GetOp.copyGrowth,
+          ``ISA.RV64.GetOp.skipRelease, ``ISA.RV64.GetOp.release,
+          ``ISA.RV64.GetOp.Releases.call, ``ISA.RV64.GetOp.afterRelease,
+          ``ISA.RV64.GetOp.install] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.GetOp.growth then
+      for part in [``ISA.X86.GetOp.alloc, ``ISA.X86.GetOp.Allocator.call,
+          ``ISA.X86.GetOp.afterAlloc, ``ISA.X86.GetOp.copyGrowth,
+          ``ISA.X86.GetOp.skipRelease, ``ISA.X86.GetOp.release,
+          ``ISA.X86.GetOp.Releases.call, ``ISA.X86.GetOp.afterRelease,
+          ``ISA.X86.GetOp.install] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.GetOp.returns_withRoom then
       for part in [``ISA.RV64.GetOp.enter, ``ISA.RV64.GetOp.bodyWithRoom, ``ISA.RV64.GetOp.leave] do
         unless used.contains part do throwError "{n} does not include {part}"
