@@ -329,6 +329,15 @@ the represented range. Replay with
 `lake build BtcLean.Impl.ISA.RV64.GetOpCopy BtcLean.Impl.ISA.X86.GetOpCopy`
 and `lake build BtcLean.Impl.ISA.RV64.GetOpCapacity BtcLean.Impl.ISA.X86.GetOpCapacity`.
 
+On a caller-supplied vector with enough capacity, `GetOp.bodyWithRoom`
+combines the parser, capacity test, copy and final output stores. It
+starts at the invalid opcode store and ends at the guard check. The
+bound is on the length of the data returned by `Token.read`. No capacity
+is required for a truncated push, a non-push or exhaustion. Replay
+with `lake build BtcLean.Impl.ISA.RV64.GetOpRoom BtcLean.Impl.ISA.X86.GetOpRoom`.
+The path audit checks that the proof includes the vector parser,
+capacity test, reuse loop and opcode store on the same architecture.
+
 When the caller requests a copy, a complete push larger than the output
 vector's capacity takes the growth path. Starting at the signed size check,
 `GetOp.alloc` reaches the relocated `_Znwm` with the requested length.

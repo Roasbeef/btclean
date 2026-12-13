@@ -148,6 +148,11 @@ the return to the original caller in the successful-access model.
 Both `SigOps.returns_getSigOpCount` theorems use that reader to prove
 the exact signature opcode count under the documented size bound.
 
+When the caller also requests the pushed bytes, `GetOp.bodyWithRoom`
+proves the iterator, opcode, result and vector contents from the
+invalid opcode store to the guard check. It assumes the existing
+buffer can hold the data returned by the parser.
+
 ## Next on both fork builds
 
 The linked tokenizer checks the error interface before it compares the

@@ -77,6 +77,19 @@ Checked claims:
   below 2³¹, with destination bytes disjoint from code and source.
   The first loop reaches the finish update. The second reaches the test
   of the old buffer pointer. Both produce the exact source bytes.
+* [Filled](Filled.lean) proves in `Filled.holds` that the decoded
+  length selects the bytes of the token. The finish pointer counts
+  those bytes. [Space](Space.lean) states the disjointness conditions.
+  `span` relates the length to the source range. `Space.layout` recovers
+  the linked code and input after the vector stores.
+* [RV64](../RV64/GetOpReuse.lean) and [x86-64](../X86/GetOpReuse.lean)
+  prove `GetOp.reuse` up to the iterator update for every push that fits,
+  including the empty push.
+* [RV64](../RV64/GetOpRoom.lean) and [x86-64](../X86/GetOpRoom.lean)
+  prove `GetOp.bodyWithRoom` from the invalid opcode store to the
+  guard check. The result covers every represented suffix for which
+  the returned data fit. The vector contains exactly the returned data
+  on success and is empty on failure. Disjoint reads retain their values.
 * [Count](Count.lean) proves in `classify` that the unsigned range
   comparisons recognize both pairs of signature opcodes and the 16
   small positive integers. `addS`, `addZ` and `precise` prove the
@@ -118,5 +131,5 @@ output and must skip pushed bytes that look like signature opcodes.
 The proofs cover this mode in the successful-access model. They
 assume a represented input range, separation of the writable regions
 from the code, script and live guard, and the stated ABI conditions.
-Composing the copy loops with the rest of the reader, returning from
-the runtime helpers and checking access permissions remain open.
+The vector path still needs the entry and return instructions, the
+growth path with runtime responses and access permission checks.
