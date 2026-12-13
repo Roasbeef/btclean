@@ -29,6 +29,12 @@ Checked claims:
   Both rules check that the selected return decodes as JALR x0,x1,0.
   `checked_arrives_block` also checks the fetch and data permissions up
   to an intermediate state such as the entry to a runtime function.
+* [Path](RV64/Path.lean) proves `arrivesWith_block` for intermediate
+  paths with or without a permission map. The same decoded blocks
+  establish both forms of [capacity selection](RV64/GetOpCapacity.lean)
+  and the two [payload copies](RV64/GetOpCopy.lean). With a map,
+  `GetOp.checkedCopyGrowth` and `GetOp.checkedCopyReuse` check every
+  byte read and written while copying a positive-length push.
 * [FinalityDecode](RV64/FinalityDecode.lean) proves in `same_finality_bytes`
   that the two btcd finality symbols have identical bytes at different
   addresses. `btcd_decode_counts` and `core_decode_counts` check the complete

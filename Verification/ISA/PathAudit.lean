@@ -441,6 +441,9 @@ run_cmd do
     ``ISA.RV64.StackCopy.cleanup,
     ``ISA.RV64.Verify.cleanup, ``ISA.RV64.Number.cleanup, ``ISA.RV64.StackMove.cleanup]
   let interpreter := [``ISA.RV64.Verify.start, ``ISA.RV64.Verify.initialized,
+    ``ISA.RV64.GetOp.copyGrowthWithAccess, ``ISA.RV64.GetOp.copyReuseWithAccess,
+    ``ISA.RV64.GetOp.checkedCopyGrowth, ``ISA.RV64.GetOp.checkedCopyReuse,
+    ``ISA.RV64.GetOp.capacityWithAccess,
     ``ISA.RV64.NewEngine.selectInput, ``ISA.RV64.NewEngine.requestEngine,
     ``ISA.RV64.NewEngine.clearEngine,
     ``ISA.RV64.NewEngine.install,
@@ -808,6 +811,13 @@ run_cmd do
       else ``ISA.X86.arrives_block
     unless used.contains rule do
       throwError "{n} does not use the checked block rule"
+    if n == ``ISA.RV64.GetOp.checkedCopyGrowth || n == ``ISA.RV64.GetOp.checkedCopyReuse then
+      let loop := if n == ``ISA.RV64.GetOp.checkedCopyGrowth then
+          ``ISA.RV64.GetOp.copyGrowthWithAccess
+        else ``ISA.RV64.GetOp.copyReuseWithAccess
+      for part in [loop, ``ISA.RV64.arrivesWith_block, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.Core.Copy.run, ``ISA.Core.Copy.Prefix.advance] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == positiveAgreement then
       for part in [``ISA.RV64.Execute.returns_positive, ``ISA.X86.Execute.returns_positive,
           ``ISA.RV64.Verify.returns_positive, ``ISA.X86.Verify.returns_positive,

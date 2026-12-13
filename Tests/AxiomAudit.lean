@@ -643,6 +643,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.returns_block
 #assert_axioms BtcLean.Impl.ISA.RV64.returnsC_block
 #assert_axioms BtcLean.Impl.ISA.RV64.checked_arrives_block
+#assert_axioms BtcLean.Impl.ISA.RV64.arrivesWith_block
 #assert_axioms BtcLean.Impl.ISA.RV64.executesFinality
 #assert_axioms BtcLean.Impl.ISA.RV64.returns_isLockTimeSatisfied
 #assert_axioms BtcLean.Impl.ISA.Core.Inputs.empty
@@ -2384,9 +2385,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.parseVector
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.copyGrowth
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.copyReuse
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.copyGrowthWithAccess
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.copyReuseWithAccess
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.checkedCopyGrowth
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.checkedCopyReuse
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.copyGrowth
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.copyReuse
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.capacity
+#assert_axioms BtcLean.Impl.ISA.RV64.GetOp.capacityWithAccess
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.capacity
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.reuse
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.reuse

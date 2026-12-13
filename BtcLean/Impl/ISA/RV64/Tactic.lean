@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.Block
+import BtcLean.Impl.ISA.RV64.Path
 import BtcLean.Impl.ISA.BlockTactic
 
 /-!
@@ -6,8 +6,8 @@ import BtcLean.Impl.ISA.BlockTactic
 
   The tactic computes a candidate block from the goal PC and the mapping
   hypothesis. The kernel rechecks the block by definitional equality in
-  `finishes_block`, `finishesC_block` or `arrives_block`. No result of the
-  tactic evaluator appears as an axiom.
+  the chosen return or intermediate path rule, including `arrivesWith_block`.
+  No result of the tactic evaluator appears as an axiom.
 -/
 
 namespace BtcLean.Impl.ISA.RV64
@@ -24,8 +24,11 @@ elab "rv_block " mapping:ident joins:num* : tactic => withMainContext do
   let goal := (← instantiateMVars (← (← getMainGoal).getType)).consumeMData
   let cuts := joins.toList.map (·.getNat)
   let ctor := ``BtcLean.Impl.Btcd.RiscV.State.mk
-  let withAccess := goal.isAppOf ``RunToRet || goal.isAppOf ``RunToRetC
-  if goal.isAppOf ``CheckedArrives then
+  let withAccess := goal.isAppOf ``RunToRet || goal.isAppOf ``RunToRetC ||
+    goal.isAppOf ``ArrivesWith
+  if goal.isAppOf ``ArrivesWith then
+    applyBlock mapping cuts ``ArrivesWith ctor ``arrivesWith_block decodeBlock
+  else if goal.isAppOf ``CheckedArrives then
     applyBlock mapping cuts ``CheckedArrives ctor ``checked_arrives_block decodeBlock
   else if goal.isAppOf ``RunToRet then
     applyBlock mapping cuts ``RunToRet ctor ``returns_block decodeBlock

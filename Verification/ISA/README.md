@@ -2434,8 +2434,9 @@ With `checked_both_layouts` the same module took 3.43 s. Counting every
 line, including comments and whitespace, gives 303/50 = 6.06 lines per
 instruction before, 242/50 = 4.84 for the first block proof and
 297/50 = 5.94 including both permission-checked calls. One proof
-covers both layouts in 17 block invocations. Fetch, Block and Tactic
-add 439 reusable RV64 lines including compressed return support.
+covers both layouts in 17 block invocations. Fetch, Block, Path and
+Tactic now add 527 reusable RV64 lines including compressed returns
+and permission checks for intermediate states.
 BlockTactic and Need add 65 and 37 lines shared with x86-64.
 FinalityDecode adds 44 lines of image checks. Access and Call add 237 lines
 of separate permission rules. The generated images, Sail comparison and
@@ -2563,6 +2564,15 @@ x86-64 compares an index with the length. Both checks are exact over
 the represented range. Replay with
 `lake build BtcLean.Impl.ISA.RV64.GetOpCopy BtcLean.Impl.ISA.X86.GetOpCopy`
 and `lake build BtcLean.Impl.ISA.RV64.GetOpCapacity BtcLean.Impl.ISA.X86.GetOpCapacity`.
+
+The RV64 reader shares its block proofs through
+[`arrivesWith_block`](../../BtcLean/Impl/ISA/RV64/Path.lean).
+With a permission map, `GetOp.capacityWithAccess` checks executable
+text and aligned reads from the vector header and iterator.
+`GetOp.checkedCopyGrowth` and `GetOp.checkedCopyReuse` require readable
+source bytes and writable destination bytes over the payload length.
+Those checks cover the loops from their first load through the last
+branch. The surrounding calls and vector updates have separate obligations.
 
 On a caller-supplied vector with enough capacity, `GetOp.bodyWithRoom`
 combines the parser, capacity test, copy and final output stores. It
