@@ -349,19 +349,15 @@ shows how the proof is assembled from `holds_of_verifyScript`.
 
 ## Base-layer outputs: the `merkleroot` block
 
-**The base layer is a proposal with no BIP text**
-([`BtcLean/Script/Pq/README.md`](../../BtcLean/Script/Pq/README.md)).
-Nothing in this section says that it, or a protocol built on it, is secure.
-
 `LeanScript/Pq` models a proposed post-quantum output type: an output that
-commits to the merkle root of a tree of leaves and to nothing else. There
-is no internal key and no key path. A leaf is an ECC leaf, whose signature
-checks take P-521 keys, or a PQC leaf, whose checks take P-521 keys and
-SHRINCS keys. ECC leaves can be disabled by the rule.
+commits to the Merkle root of a tree of leaves and to nothing else, with
+no internal key and no key path. **It is a proposal with no BIP text**
+([`BtcLean/Script/Pq/README.md`](../../BtcLean/Script/Pq/README.md)), and
+nothing in this book says that it, or a protocol built on it, is secure.
 
 A `merkleroot` block is a `taproot` block without the key line, with the
-kind of each leaf before its name. The funding output of a post-quantum
-channel (`Examples/PqFunding.lean`):
+kind of each leaf before its name and typed parameters
+(`Examples/PqFunding.lean`):
 
 ```lean4
 merkleroot funding (pAgg : P521Key) (pq1 pq2 : ShrincsKey) where
@@ -369,177 +365,10 @@ merkleroot funding (pAgg : P521Key) (pq1 pq2 : ShrincsKey) where
   | hybrid funding_hybrid => sig pAgg, sig pq1, sig pq2
 ```
 
-and its `to_local` output (`Examples/PqToLocal.lean`), with a time lock
-and a hash lock:
-
-```lean4
-merkleroot toLocal (delayed revocation : P521Key) (pqDelayed pqRevocation : ShrincsKey)
-    (delay : LockValue) (revHash : Hash256) where
-  | ecc    delay_ecc     => sig delayed, older delay
-  | ecc    revoke_ecc    => sig revocation
-  | hybrid delay_hybrid  => sig delayed, sig pqDelayed, older delay
-  | hybrid revoke_hybrid => sig revocation, sha256Unsized revHash, sig pqRevocation
-```
-
-As in a `taproot` block, each branch is one leaf and the leaves go into a
-balanced tree in the order written. `#explain` and `#script` read the
-elaborated leaves:
-
-```
-#explain toLocal
-delay_ecc (ECC leaf): delayed signs; the input's relative lock time is at least delay
-revoke_ecc (ECC leaf): revocation signs
-delay_hybrid (PQC leaf): delayed signs; pqDelayed signs; the input's relative lock time is at least delay
-revoke_hybrid (PQC leaf): revocation signs; reveal a SHA-256 preimage of revHash, of any size; pqRevocation signs
-```
-
-```
-#script toLocal
-leaf delay_ecc (ECC): <delayed> OP_CHECKSIGVERIFY <delay> OP_CHECKSEQUENCEVERIFY
-leaf revoke_ecc (ECC): <revocation> OP_CHECKSIG
-leaf delay_hybrid (PQC): <delayed> OP_CHECKSIGVERIFY <pqDelayed> OP_CHECKSIGVERIFY <delay> OP_CHECKSEQUENCEVERIFY
-leaf revoke_hybrid (PQC): <revocation> OP_CHECKSIGVERIFY OP_SHA256 <revHash> OP_EQUALVERIFY <pqRevocation> OP_CHECKSIG
-```
-
-### Leaf kinds
-
-| Kind word | Leaf | Checked when the block is elaborated |
-|---|---|---|
-| `ecc` | an ECC leaf | every `sig` takes a P-521 key |
-| `pqc` | a PQC leaf | nothing more |
-| `hybrid` | a PQC leaf | the leaf has a `sig` of a P-521 key and a `sig` of a SHRINCS key |
-
-`ecc` and `pqc` are the model's two leaf kinds (`Script.Pq.LeafKind`).
-`hybrid` is the channel specification's word for a PQC leaf that checks
-both key types. It is the same leaf as `pqc` with one more check, so a
-leaf that a SHRINCS signature alone could spend is not written as
-`hybrid` by mistake.
-
-### Requirements
-
-A requirement list is in script order. A base-layer leaf is a straight
-line with no `OP_IF`: every requirement but the last consumes its witness
-items and leaves nothing, and the last leaves the script's result. So a
-word has one script when it is not last and another when it is:
-
-| Word | Not last | Last |
-|---|---|---|
-| `sig k` | `<k> OP_CHECKSIGVERIFY` | `<k> OP_CHECKSIG` |
-| `older n` | `<n> OP_CHECKSEQUENCEVERIFY OP_DROP` | `<n> OP_CHECKSEQUENCEVERIFY` |
-| `after n` | `<n> OP_CHECKLOCKTIMEVERIFY OP_DROP` | `<n> OP_CHECKLOCKTIMEVERIFY` |
-| `sha256 h` | `OP_SIZE <32> OP_EQUALVERIFY OP_SHA256 <h> OP_EQUAL OP_VERIFY` | the same without `OP_VERIFY` |
-| `hash256 h` | `OP_SIZE <32> OP_EQUALVERIFY OP_HASH256 <h> OP_EQUAL OP_VERIFY` | the same without `OP_VERIFY` |
-| `sha256Unsized h` | `OP_SHA256 <h> OP_EQUALVERIFY` | an error: it leaves no result |
-| `hash256Unsized h` | `OP_HASH256 <h> OP_EQUALVERIFY` | an error: it leaves no result |
-
-`older`, `after`, `sha256` and `hash256` are the words of
-[chapter 2](02-conditions.md) with the same scripts and the same proofs
-(`Frag.ofCond`, `Tail.ofCond`). `sha256Unsized` is the hash lock with no
-`OP_SIZE` check, which the channel's revocation leaves use. A lock time
-that ends a leaf leaves its operand as the result, so a leaf that ends in
-`older 0` can never be spent; the `to_local` theorem carries `delay ≠ 0`
-for that reason.
-
-### Typed parameters
-
-A `taproot` block takes `List UInt8` keys and returns an `Option`, `none`
-when a key has the wrong length. A `merkleroot` block takes typed
-parameters and returns a `Pq.Output`:
-
-| Type | Is | Used by |
-|---|---|---|
-| `P521Key` | `Bytes 66` | `sig`, in a leaf of either kind |
-| `ShrincsKey` | `Bytes 48` | `sig`, in a `pqc` or `hybrid` leaf |
-| `Hash256` | `Bytes 32` | the hash locks |
-| `LockValue` | `Fin (2 ^ 31)` | `older`, `after` |
-
-The difference has a reason. The base-layer rule picks the signature
-scheme from the key's length (`Script.Pq.keyScheme?`), so the length is
-part of what `sig k` means: with the length in the type, the declaration
-says which scheme checks each key, and a `sig` of a SHRINCS key in an
-`ecc` leaf is an error when the block is elaborated and not a leaf that
-can never be spent. With every operand typed, no length proof appears, the output is a
-total function, and the theorems need no `= some d` hypothesis.
-
-### What the block generates
-
-| Name | What it is |
-|---|---|
-| `funding.Branch`, `funding.branch params`, `funding.mem_branches` | the branch names, each name's leaf (a `Pq.Leaf`), and that every name is listed, as for `taproot` |
-| `funding params` | `Pq.Output.ofBranches (funding.branch params) .funding_ecc [.funding_hybrid]` |
-| `funding.witness params rule br ctx signers preimages` | the witness spending the output through the leaf of branch `br`: the satisfier's items from signing oracles and preimages, then the leaf's script and proof |
-| `funding.witness_sound` | that witness is accepted by the base-layer rule, with CLTV and CSV active and under `ShrincsItemSize`, when the leaf is not a disabled ECC leaf and the witness leaves room on the stack for the leaf's peak |
-| `funding.spend` | under `Output.Binding`, an accepted spend is a spend of some branch's leaf, not a disabled ECC leaf, whose meaning holds on the stack items |
-| `funding.spend_eccDisabled` | with ECC leaves disabled, that branch is a PQC leaf |
-| `funding.spend_of_eval` | a branch whose meaning holds on stack items can be spent with them, under the same hypotheses as `funding.witness_sound` |
-
-All of them instantiate lemmas of `Pq/Branches.lean`, proved once for any
-list of branch names. `funding.spend` takes `(funding params).Binding rule`
-and the flags CLTV and CSV, and concludes
-
-```
-∃ br proof stack,
-  (funding.branch params br, proof) ∈ (funding params).proofs rule ∧
-  wit = Pq.Output.witness stack (funding.branch params br) proof ∧
-  ¬ ((funding.branch params br).kind = .ecc ∧ rule.eccDisabled = true) ∧
-  (funding.branch params br).Eval (Pq.Output.leafEnv rule ctx (funding.branch params br)) stack
-```
-
-`Leaf.Eval` is the leaf's meaning on the stack items, read one requirement
-at a time with `Leaf.eval_sigVerify_cons`, `Leaf.eval_hashVerify_cons`,
-`Leaf.eval_lock_cons`, `Leaf.eval_hashLock_cons` and, for the last
-requirement, `Leaf.eval_sig_nil`, `Leaf.eval_lock_nil` and
-`Leaf.eval_hashLock_nil`. The examples use them to state who can spend in
-full: `funding_spend_iff` says that, under the output's `Binding`, with
-CLTV and CSV active and under `ShrincsItemSize`, a witness is accepted
-exactly when ECC
-leaves are enabled and it is one signature under `pAgg` with
-`funding_ecc`'s script and proof, or it is signatures under `pq2`, `pq1`
-and `pAgg` with `funding_hybrid`'s script and proof.
-
-A spend through one branch, from `Tests/PqSurface.lean`:
-
-```lean4
-def spendFunding (rule : Script.Pq.Rule) (br : funding.Branch) (holds : List (List UInt8)) :
-    Option Bool :=
-  spendBy rule fundingOut (fun ctx => funding.witness pAgg pq1 pq2 rule br ctx (signers holds) [])
-    "feffffff" "00000000"
-
-#guard spendFunding rule .funding_ecc [pAgg.val] == some true
-#guard spendFunding rule .funding_hybrid [pAgg.val, pq1.val, pq2.val] == some true
--- A missing SHRINCS key: no witness.
-#guard spendFunding rule .funding_hybrid [pAgg.val, pq1.val] == none
--- ECC leaves disabled: the ECC branch is refused and the hybrid branch is taken.
-#guard spendFunding rule.disableEcc .funding_ecc [pAgg.val] == some false
-#guard spendFunding rule.disableEcc .funding_hybrid [pAgg.val, pq1.val, pq2.val] == some true
-```
-
-### The core form
-
-The block elaborates to a `Pq.Output` whose leaves are written with the
-fragment constructors of `LeanScript/Pq`. The same funding output by hand,
-with the length proofs the typed keys carry:
-
-```lean4
-theorem funding_eq_core (pAgg : P521Key) (pq1 pq2 : ShrincsKey) :
-    funding pAgg pq1 pq2 =
-      ⟨.branch (.leaf ⟨.ecc, [], Tail.p521 pAgg.val pAgg.property⟩)
-        (.leaf ⟨.pqc, [Frag.p521 pAgg.val pAgg.property, Frag.shrincs pq1.val pq1.property],
-          Tail.shrincs pq2.val pq2.property⟩)⟩ := rfl
-```
-
-The proof is `rfl`, so every theorem about `Pq.Output` and `Pq.Leaf`
-applies to a block as it stands (`Pq.Output.verifyOutput_iff`,
-`Pq.Leaf.executeLeaf_iff`, `Pq.Output.verifyOutput_of_signed`).
-`Examples/PqOfferedHtlc.lean` is a third output, the channel's offered
-HTLC, with six leaves and both hash locks. `Examples/PqToLocalSpend.lean`
-and `Examples/PqOfferedHtlcSpend.lean` state who can spend the `to_local`
-and offered HTLC outputs, leaf by leaf.
-
-A base-layer output cannot yet be the output of a `machine` state
-([chapter 4](04-machines.md)). A machine step is enforced by a covenant
-opcode, and the base-layer rule has none; the state is committed by
-tweaking an internal key, and a base-layer output has no key.
+[Chapter 9](09-post-quantum-outputs.md) is the home of this material: the
+leaf kinds, the requirement words, what the block generates, how to read
+its spend theorems, its hypotheses and its limits, with a post-quantum
+Lightning channel as the running example.
 
 ## What to hold on to
 
@@ -552,7 +381,8 @@ tweaking an internal key, and a base-layer output has no key.
   `assemble`, with `scriptCheck_assemble` for the whole transaction.
 - A base-layer output is a `merkleroot` block: a `taproot` block with no
   key line, a leaf kind per branch and typed parameters. Its theorems are
-  under `Output.Binding`, and the base layer is a proposal.
+  under `Output.Binding`, and the base layer is a proposal
+  ([chapter 9](09-post-quantum-outputs.md)).
 - A program leaf for an extended interpreter supplies a leaf for that
   interpreter's rule, and the tree theorems apply once the extended rule is
   shown equal to `verifyTaprootRun` (chapter 4).
