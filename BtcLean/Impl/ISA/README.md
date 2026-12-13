@@ -323,7 +323,7 @@ Checked claims:
   through the first OP_0 and both opcode returns. Step resumes with
   one nil slice and a nil error. The final verdict is still open.
 * [RV64.Execute.singleDone](RV64/ExecuteLimit.lean) checks the stack
-  bound, opcode count update and end-of-script tests leading to
+  bound, opcode index update and end-of-script tests leading to
   DropN on the empty alternate stack.
 * [RV64.Execute.dropAfterZero](RV64/ExecuteDrop.lean) proves the
   call to DropN from public Execute on a returned engine with empty
@@ -422,6 +422,36 @@ Checked claims:
   public Execute on a returned engine to Step after the first OP_1
   through OP_16. Both opcode calls have returned nil. The item header
   points to the encoded byte.
+* [RV64.Execute.Numbered.saved](RV64/ExecutePositiveState.lean)
+  proves all five caller slots survive the positive push. The script
+  index, opcode index and two other stack depths retain their values.
+* [RV64.Execute.AfterPositive.dropped](RV64/ExecutePositiveDrop.lean)
+  checks the stack limit and script end, then proves the return from
+  DropN after the same error conversion used for OP_0.
+* [RV64.Execute.AfterPositive.data](RV64/ExecutePositiveData.lean)
+  recovers the encoded item and all five saved words after the
+  drop. The error conversion must preserve the new byte.
+* [RV64.Execute.Dropped.positive](RV64/ExecutePositiveFinish.lean)
+  checks that Step returns done and nil. The linked loop forwards
+  the same engine and the final-script flag to CheckErrorCondition.
+* [RV64.Execute.positiveCondition](RV64/ExecutePositiveCondition.lean)
+  reaches the final check from the public call, with one allocation,
+  one error conversion and the same byte on the main stack.
+* [RV64.Execute.popPositive](RV64/ExecutePopPositive.lean)
+  proves a one-byte item other than zero and negative zero pops
+  as true. The final condition returns nil on that Boolean.
+* [RV64.Execute.PositiveCondition.observe](RV64/ExecuteObservePositive.lean)
+  checks that the live stack pop returns true when the item names
+  the encoded number.
+* [RV64.Execute.PoppedTrue.finish](RV64/ExecutePositiveReturn.lean)
+  checks the condition, loop and wrapper returns. The caller gets
+  a nil error interface and the main stack depth is zero.
+* [RV64.Execute.returns_positive](RV64/ExecutePositiveSpend.lean)
+  proves the linked constructor and Execute return the selected
+  input's `scriptCheck` verdict for an empty scriptSig and a single
+  OP_1 through OP_16. The four machine flags have the same restrictions
+  as for OP_0. The specification requires witness checking off or an
+  empty witness.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

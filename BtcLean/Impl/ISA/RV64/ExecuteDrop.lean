@@ -98,7 +98,7 @@ theorem opcodeMemory_token (h : Success p live old vm pair m r script 0 cap main
   · exact (length.read_store _ _).trans (by simpa [BitVec.add_assoc] using fresh.2.1)
   exact (err.read_store _ _).trans (by simpa [BitVec.add_assoc] using fresh.2.2.2.2.2.1)
 
-/-- The opcode counter begins at zero and the alternate and
+/-- The opcode index begins at zero and the alternate and
 conditional stacks are still empty after the push. -/
 theorem afterZero_counts (h : Success p live old vm pair m r script 0 cap main alt s)
     (clear : Clear old vm 440) (frame : DispatchStack p live old vm main) (ra : Word) :

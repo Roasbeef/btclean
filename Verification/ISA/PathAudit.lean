@@ -110,6 +110,13 @@ import BtcLean.Impl.ISA.RV64.ExecutePositiveCall
 import BtcLean.Impl.ISA.RV64.ExecuteNumberStack
 import BtcLean.Impl.ISA.RV64.ExecuteNumberResult
 import BtcLean.Impl.ISA.RV64.ExecutePositive
+import BtcLean.Impl.ISA.RV64.ExecutePositiveDrop
+import BtcLean.Impl.ISA.RV64.ExecutePositiveFinish
+import BtcLean.Impl.ISA.RV64.ExecutePositiveCondition
+import BtcLean.Impl.ISA.RV64.ExecutePopPositive
+import BtcLean.Impl.ISA.RV64.ExecuteObservePositive
+import BtcLean.Impl.ISA.RV64.ExecutePositiveReturn
+import BtcLean.Impl.ISA.RV64.ExecutePositiveSpend
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -460,6 +467,14 @@ run_cmd do
     ``ISA.RV64.Execute.AtNumber.request,
     ``ISA.RV64.Execute.returnNumber, ``ISA.RV64.Execute.firstPushed,
     ``ISA.RV64.Execute.Pushed.resume, ``ISA.RV64.Execute.firstPositive,
+    ``ISA.RV64.Execute.AfterPositive.drop, ``ISA.RV64.Execute.AfterPositive.dropped,
+    ``ISA.RV64.Execute.Dropped.positive, ``ISA.RV64.Execute.PositiveDone.check,
+    ``ISA.RV64.Execute.positiveCondition,
+    ``ISA.RV64.Execute.leavePopPositive, ``ISA.RV64.Execute.leaveTrue,
+    ``ISA.RV64.Execute.popPositive,
+    ``ISA.RV64.Execute.AtPop.positive, ``ISA.RV64.Execute.PositiveCondition.observe,
+    ``ISA.RV64.Execute.PoppedTrue.finish,
+    ``ISA.RV64.Execute.executePositive, ``ISA.RV64.Execute.returns_positive,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
@@ -592,6 +607,9 @@ run_cmd do
       else if n == ``ISA.RV64.Execute.leavePositive then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leavePushInt then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.Pushed.resume then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Execute.leavePopPositive || n == ``ISA.RV64.Execute.leaveTrue
+         then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Execute.PoppedTrue.finish then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leaveStep then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leaveDrop then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.ZeroDispatched.resume then ``ISA.RV64.returns_block
@@ -1187,6 +1205,44 @@ run_cmd do
       for part in [``ISA.RV64.Execute.firstPushed, ``ISA.RV64.Execute.Pushed.resume,
           ``ISA.RV64.Execute.leavePositive, ``ISA.RV64.Execute.leaveOpcode,
           ``ISA.RV64.Execute.Numbered.fields, ``ISA.RV64.Execute.Numbered.links] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.AfterPositive.drop then
+      for part in [``ISA.RV64.Execute.stackLimit, ``ISA.RV64.Execute.singleDone,
+          ``ISA.RV64.Execute.Numbered.counts, ``ISA.RV64.Execute.Numbered.saved] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.AfterPositive.dropped then
+      for part in [``ISA.RV64.Execute.AfterPositive.drop, ``ISA.RV64.Execute.DropCall.run] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.Dropped.positive then
+      for part in [``ISA.RV64.Execute.resumeStep, ``ISA.RV64.Execute.leaveStep,
+          ``ISA.RV64.Execute.PositiveData.complete] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.positiveCondition then
+      for part in [``ISA.RV64.Execute.firstPositive, ``ISA.RV64.Execute.AfterPositive.dropped,
+          ``ISA.RV64.Execute.AfterPositive.data, ``ISA.RV64.Execute.Dropped.positive,
+          ``ISA.RV64.Execute.PositiveDone.check] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.popPositive then
+      for part in [``ISA.RV64.Execute.popOne, ``ISA.RV64.Execute.nipOne,
+          ``ISA.RV64.Execute.leavePopPositive] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.PositiveCondition.observe then
+      for part in [``ISA.RV64.Execute.toPop, ``ISA.RV64.Execute.AtPop.positive,
+          ``ISA.RV64.Execute.popPositive, ``ISA.RV64.Execute.leavePopPositive] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.PoppedTrue.finish then
+      for part in [``ISA.RV64.Execute.leaveTrue, ``ISA.RV64.Execute.leaveLoop,
+          ``ISA.RV64.Execute.leaveWrapper, ``ISA.RV64.Execute.popLinks] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.executePositive then
+      for part in [``ISA.RV64.Execute.positiveCondition,
+          ``ISA.RV64.Execute.PositiveCondition.observe,
+          ``ISA.RV64.Execute.PoppedTrue.finish] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.returns_positive then
+      for part in [``ISA.RV64.Execute.executePositive,
+          ``ISA.RV64.NewEngine.returns_widthOne,
+          ``ISA.Spend.scriptCheck_positive] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.requestScripts then
       for part in [``ISA.RV64.NewEngine.requestEngine, ``ISA.RV64.NewEngine.Request.call,

@@ -25,7 +25,7 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {m : Memory} {r : Nat → Word} {sp vm : Word}
 
-/-- A nil error and an aggregate depth of one reach the opcode counter. -/
+/-- A nil error and an aggregate depth of one reach the opcode index update. -/
 theorem stackLimit (mapped : Mapped btcdRV64EngineStepBase btcdRV64EngineStep m)
     (ex : TextAccess p btcdRV64EngineStepBase btcdRV64EngineStep.size)
     (frame : Span p.readable sp 296) (aligned : sp.toNat % 8 = 0)

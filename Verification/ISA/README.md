@@ -13,7 +13,7 @@ flag and runtime conditions below. General Script agreement remains open.
 | --- | --- | --- |
 | Core RV64 | [returns_zero](../../BtcLean/Impl/ISA/RV64/VerifyZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/RV64/VerifyPositiveSpend.lean) |
 | Core x86-64 | [returns_zero](../../BtcLean/Impl/ISA/X86/VerifyZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/X86/VerifyPositiveSpend.lean) |
-| btcd RV64 | [returns_zero](../../BtcLean/Impl/ISA/RV64/ExecuteZeroSpend.lean) | Open |
+| btcd RV64 | [returns_zero](../../BtcLean/Impl/ISA/RV64/ExecuteZeroSpend.lean) | [returns_positive](../../BtcLean/Impl/ISA/RV64/ExecutePositiveSpend.lean) |
 | btcd x86-64 | Open | Open |
 
 ## Reproduce the inputs
@@ -439,7 +439,7 @@ main stack. Step still has to check its limits and finish the script.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteZero`.
 
 [ExecuteLimit](../../BtcLean/Impl/ISA/RV64/ExecuteLimit.lean)
-checks the combined stack limit and the opcode counter update. On
+checks the combined stack limit and the opcode index update. On
 a one-byte script the cursor has reached the end. With a nil error
 and no open conditionals, Step calls DropN with count zero. Replay
 with `lake build BtcLean.Impl.ISA.RV64.ExecuteLimit`.
@@ -650,6 +650,67 @@ constant on the returned engine. Both opcode methods return nil. The
 proof reads the item length, capacity, pointer and byte after the two
 returns. The remaining Step and final condition checks determine the
 spend verdict. Replay with `lake build BtcLean.Impl.ISA.RV64.ExecutePositive`.
+
+[ExecutePositiveState](../../BtcLean/Impl/ISA/RV64/ExecutePositiveState.lean)
+recovers the caller slots and engine fields needed for the end of
+the script. The payload allocation misses the suspended stack frames.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecutePositiveState`.
+
+[ExecutePositiveDrop](../../BtcLean/Impl/ISA/RV64/ExecutePositiveDrop.lean)
+proves the positive push passes Step's stack and script-end checks.
+DropN on the empty alternate stack returns error 28 to Step after
+one conversion. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecutePositiveDrop`.
+
+[ExecutePositiveData](../../BtcLean/Impl/ISA/RV64/ExecutePositiveData.lean)
+tracks the payload across the second call. The allocator kept the
+suspended frames live, so the payload misses the later DropN frame.
+The conversion must keep the payload live as well. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecutePositiveData`.
+
+[ExecutePositiveFinish](../../BtcLean/Impl/ISA/RV64/ExecutePositiveFinish.lean)
+checks the script index increment and the Step return. The loop
+reloads the engine and enters the final condition check with the
+encoded byte still live. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecutePositiveFinish`.
+
+[ExecutePositiveCondition](../../BtcLean/Impl/ISA/RV64/ExecutePositiveCondition.lean)
+connects Execute to CheckErrorCondition on the returned engine. Both
+runtime calls have checked requests and separate protected ranges.
+The links, receiver and one-byte stack item are available to the
+final check. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecutePositiveCondition`.
+
+[ExecutePopPositive](../../BtcLean/Impl/ISA/RV64/ExecutePopPositive.lean)
+checks the linked pop and Boolean conversion on any single byte other
+than 0 and 128. Both the payload read and saved links use the stated
+permissions. The true branch returns nil to the loop. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecutePopPositive`.
+
+[ExecuteObservePositive](../../BtcLean/Impl/ISA/RV64/ExecuteObservePositive.lean)
+connects the final condition entry, PopBool and nipN to the single-byte
+read. The returned Boolean is true, the error is nil and the depth
+has been decremented. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteObservePositive`.
+
+[ExecutePositiveReturn](../../BtcLean/Impl/ISA/RV64/ExecutePositiveReturn.lean)
+proves the three returns after a true Boolean. The two nil words
+reach the original caller with its stack pointer, goroutine and
+live inputs outside the constructor frame restored. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecutePositiveReturn`.
+
+[ExecutePositiveSpend](../../BtcLean/Impl/ISA/RV64/ExecutePositiveSpend.lean)
+proves the RV64 btcd acceptance for an empty scriptSig and a single
+OP_1 through OP_16 in the selected locking script. The observed result
+is the nil interface returned by Execute. The specification accepts
+with witness checking off or an empty witness. The machine requires
+CLEANSTACK, SIGPUSHONLY, MINIMALDATA and WITNESS off, the barrier off
+and sufficient stack without relocation. The six runtime responses
+cover two objects, two stack arrays, a byte array and one error copy.
+The selected input index, transaction input count and script bytes
+are bound on this path. Full transaction representation and general
+Script agreement remain open. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecutePositiveSpend`.
 
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
