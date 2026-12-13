@@ -286,6 +286,13 @@ remains at byte one and the slice has length and capacity zero. With spare
 capacity the pointer advances to byte two. The caller can observe this
 distinction even though both cases push the same empty value.
 
+Run `lake build BtcLean.Impl.ISA.RV64.Success BtcLean.Impl.ISA.X86.Success`
+to combine the paths. Given any successful `Token.read` at a represented
+cursor, `returns_of_read` derives the machine path and its bounds from that
+read. Its conclusion includes the new cursor, ordinal, selected opcode,
+slice contents and a disjoint memory guarantee. It still requires stack
+space and a disabled write barrier. It makes no claim about a failed read.
+
 For a separate source comparison, build the existing 535-case scanner
 driver against the pinned fork's local txscript replacement. Use the
 root module so the driver gets the same replacements as the Linux builds.

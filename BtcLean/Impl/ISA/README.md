@@ -151,6 +151,12 @@ Checked claims:
   barrier disabled. [slice_result](Push.lean) checks the exact pointer,
   length, capacity and contents of the returned slice. On an empty push
   ending at the capacity limit the pointer stays at the length field.
+* [success_cases](Success.lean) partitions all successful reads by their
+  opcode. [RV64](RV64/Success.lean) and [x86-64](X86/Success.lean)
+  prove `returns_of_read` for any such token with sufficient stack and a
+  disabled barrier. The caller gets the token's exact data, a tokenizer
+  for the unread suffix and preservation of every read disjoint from the
+  receiver and the named stack slots.
 
 Why it matters: The same prefix serves all 256 opcodes. The machine checks
 distinguish a truncated length field from a short payload. The remaining

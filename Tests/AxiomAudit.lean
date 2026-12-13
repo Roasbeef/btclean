@@ -700,6 +700,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.read_payload
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_prefixed
 #assert_axioms BtcLean.Impl.ISA.X86.Next.returns_prefixed
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.width_cases
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.success_cases
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.published_one
+#assert_axioms BtcLean.Impl.ISA.Tokenizer.published_slice
+#assert_axioms BtcLean.Impl.ISA.RV64.Next.returns_of_read
+#assert_axioms BtcLean.Impl.ISA.X86.Next.returns_of_read
 #assert_axioms BtcLean.Impl.ISA.RV64.Trampoline.gcWriteBarrier2
 #assert_axioms BtcLean.Impl.ISA.RV64.Trampoline.gcWriteBarrier3
 #assert_axioms BtcLean.Impl.ISA.RV64.Trampoline.concatstring4
