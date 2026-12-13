@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.RV64.EvalLoop
 import BtcLean.Impl.ISA.RV64.GetOp
 
 /-!
-  # Cleanup and return from the empty RV64 interpreter
+  # Cleanup and return from the RV64 interpreter
 
   Both work vectors have null backing pointers. Cleanup therefore
   goes directly to the canary and restores the caller from the upper
@@ -10,7 +10,8 @@ import BtcLean.Impl.ISA.RV64.GetOp
 
   Checked claims:
   * Cleanup reads the original canary and saved register values.
-  * The final compressed return retires with a true result in a0.
+  * The epilogue moves the result from s0 to a0 before the compressed return.
+  * On the empty program path this result is true.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Eval
@@ -55,20 +56,22 @@ private theorem afterOutput {a : Word} (frame : Framed (result r m) heap sp 1624
 
 set_option maxHeartbeats 1900000 in
 -- Decode the guard comparison and thirteen restores through the actual return.
-/-- The empty vectors need no deallocation. The interpreter checks
-the saved guard and returns success to its original caller. -/
-theorem cleanup (mapped : Text.Mapped base body heap)
+/-- With both temporary vectors empty, the linked code checks the saved
+guard and returns the interpreter result from s0 in a0. -/
+theorem retire (mapped : Text.Mapped base body heap)
     (access : Span p.readable sp 1744) (aligned : sp.toNat % 8 = 0)
     (stack : r 2 = sp + 1744) (link : r 1 &&& ~~~1 = r 1)
-    (check : Canary p m base sp guard canary r)
-    (saved : Saved m sp canary r) (out : Outputs p sp r)
-    (done : Exit base sp r m ⟨base + 538, regs, heap⟩)
+    (cell : DataAccess p.readable (base + 0x6bba48#64) 8)
+    (ptr : readLE heap (base + 0x6bba48#64) 8 = guard)
+    (valid : DataAccess p.readable guard 8) (value : readLE heap guard 8 = canary)
+    (saved : Saved m sp canary r)
+    (kept : ∀ off : Word, 1624 ≤ off.toNat → off.toNat + 8 ≤ 1744 →
+      readLE heap (sp + off) 8 = readLE m (sp + off) 8)
+    (top : regs 2 = sp) (gp : regs 3 = r 3) (tp : regs 4 = r 4)
+    (cur : regs 26 = 0) (last : regs 25 = 0) (empty : readLE heap (sp + 312) 8 = 0)
     (ex : TextAccess p base body.size) :
     Returns p ⟨base + 538, regs, heap⟩ (fun t =>
-      t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = 1 ∧ t.mem = heap) := by
-  obtain ⟨_, top, gp, tp, yes, cur, last, empty, frame⟩ := done
-  dsimp only at top gp tp yes cur last empty frame
-  obtain ⟨cell, ptr, safe, apart, valid, value, outside, sep⟩ := check
+      t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = regs 8 ∧ t.mem = heap) := by
   obtain ⟨ra, s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, copy, _⟩ := saved
   change RunToRetC (some p) _ _
   have exec : Need (some p) (fun p => TextAccess p base body.size) := Need.some.mpr ex
@@ -83,19 +86,40 @@ theorem cleanup (mapped : Text.Mapped base body heap)
   rv_block mapped
   simp only [top, BitVec.reduceAdd]
   refine ⟨cell, Spend.rvSlot access aligned (by decide) (by decide) (by decide), ?_⟩
-  rw [afterOutput frame safe apart, ptr]
+  rw [ptr]
   refine ⟨valid, ?_⟩
-  rw [afterOutput frame outside sep, value, upper out frame _ (by decide) (by decide)]
+  rw [value, kept _ (by decide) (by decide)]
   erw [copy, BitVec.xor_self, ite_eq_left (by decide)]
   rv_block mapped
-  rw [top, yes]
+  rw [top]
   iterate 13 refine ⟨Spend.rvSlot access aligned (by decide) (by decide) (by decide), ?_⟩
   simp (config := { decide := true }) (disch := decide) only [GetOp.Restored, put_apply,
-    ↓reduceIte, upper out frame, gp, tp, stack, true_and]
+    ↓reduceIte, kept, gp, tp, stack, true_and]
   have dest : readLE m (sp + 1736) 8 &&& ~~~1 = r 1 := by
     erw [ra]
     exact link
   exact ⟨dest,
     ⟨ra, s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11⟩, trivial⟩
+
+/-- The empty vectors need no deallocation. The interpreter checks
+the saved guard and returns success to its original caller. -/
+theorem cleanup (mapped : Text.Mapped base body heap)
+    (access : Span p.readable sp 1744) (aligned : sp.toNat % 8 = 0)
+    (stack : r 2 = sp + 1744) (link : r 1 &&& ~~~1 = r 1)
+    (check : Canary p m base sp guard canary r)
+    (saved : Saved m sp canary r) (out : Outputs p sp r)
+    (done : Exit base sp r m ⟨base + 538, regs, heap⟩)
+    (ex : TextAccess p base body.size) :
+    Returns p ⟨base + 538, regs, heap⟩ (fun t =>
+      t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = 1 ∧ t.mem = heap) := by
+  obtain ⟨_, top, gp, tp, yes, cur, last, empty, frame⟩ := done
+  dsimp only at top gp tp yes cur last empty frame
+  obtain ⟨cell, ptr, safe, apart, valid, value, outside, sep⟩ := check
+  have run := retire mapped access aligned stack link cell
+    ((afterOutput frame safe apart).trans ptr) valid
+    ((afterOutput frame outside sep).trans value) saved (upper out frame)
+    top gp tp cur last empty ex
+  rw [yes] at run
+  exact run
 
 end BtcLean.Impl.ISA.RV64.Eval

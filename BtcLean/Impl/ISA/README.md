@@ -308,6 +308,15 @@ Checked claims:
   the [insertion call](RV64/EvalInsert.lean) to preserve. The interpreter
   reloads a null pointer and skips deletion. The only stack element
   holds the exact number encoding.
+* [Eval.limit](RV64/EvalLimit.lean) counts elements in both stacks
+  and takes the overflow branch exactly when their sum exceeds 1000.
+  Each byte distance must fit a signed word. `Eval.advance` checks the
+  next cursor and the conditional depth.
+* [Eval.returns_last](RV64/EvalSuccess.lean) checks the final balanced
+  iteration from the stack limit test through the return. It requires
+  a main stack within the limit and no storage to release for the two
+  work vectors. [Eval.retire](RV64/EvalReturn.lean) checks the guard
+  and restores the caller for both this path and the empty program.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

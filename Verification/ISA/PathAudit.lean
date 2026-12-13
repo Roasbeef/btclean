@@ -11,6 +11,8 @@ import BtcLean.Impl.ISA.RV64.StackMove
 import BtcLean.Impl.ISA.RV64.EvalSerialize
 import BtcLean.Impl.ISA.RV64.EvalInsert
 import BtcLean.Impl.ISA.RV64.EvalNumeric
+import BtcLean.Impl.ISA.RV64.EvalLimit
+import BtcLean.Impl.ISA.RV64.EvalSuccess
 import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.VerifyStart
 import BtcLean.Impl.ISA.RV64.VerifyPairs
@@ -232,6 +234,7 @@ run_cmd do
     ``ISA.X86.SigOps.next, ``ISA.X86.SigOps.call, ``ISA.X86.SigOps.loop]
   let constructors := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
   let checkedRet := [``ISA.RV64.Guard.returns_initialized, ``ISA.RV64.Eval.cleanup,
+    ``ISA.RV64.Eval.retire,
     ``ISA.RV64.Verify.cleanup, ``ISA.RV64.Number.cleanup, ``ISA.RV64.StackMove.cleanup]
   let interpreter := [``ISA.RV64.Verify.start, ``ISA.RV64.Verify.initialized,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
@@ -250,6 +253,9 @@ run_cmd do
     ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.returns_first,
     ``ISA.RV64.Eval.Numeric.serialize, ``ISA.RV64.Eval.Numeric.insert,
     ``ISA.RV64.Eval.Numeric.cleanup, ``ISA.RV64.Eval.Numeric.push,
+    ``ISA.RV64.Eval.limit, ``ISA.RV64.Eval.advance, ``ISA.RV64.Eval.exhausted,
+    ``ISA.RV64.Eval.chooseSuccess, ``ISA.RV64.Eval.recordSuccess,
+    ``ISA.RV64.Eval.returns_success, ``ISA.RV64.Eval.returns_last,
     ``ISA.RV64.Eval.cursors, ``ISA.RV64.Eval.setup, ``ISA.RV64.Eval.skip, ``ISA.RV64.Eval.returns_empty]
   let xInterpreter := [``ISA.X86.Eval.start, ``ISA.X86.Eval.initialized,
     ``ISA.X86.Eval.version, ``ISA.X86.Eval.setup, ``ISA.X86.Eval.skip,
@@ -332,6 +338,16 @@ run_cmd do
     if n == ``ISA.X86.Eval.initialized then
       for part in [``ISA.X86.Eval.start, ``ISA.X86.Eval.part_eq,
           ``ISA.region_mapped, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.returns_last then
+      for part in [``ISA.RV64.Eval.exhausted, ``ISA.RV64.Eval.returns_success,
+          ``ISA.RV64.Eval.chooseSuccess, ``ISA.RV64.Eval.recordSuccess,
+          ``ISA.RV64.Eval.retire, ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Eval.limitCode_eq, ``ISA.RV64.Eval.successCode_eq] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.exhausted then
+      for part in [``ISA.RV64.Eval.limit, ``ISA.RV64.Eval.count, ``ISA.RV64.StackMove.inverse,
+          ``ISA.RV64.Eval.advance] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.Numeric.push then
       for part in [``ISA.RV64.Eval.Numeric.serialize, ``ISA.RV64.Eval.Numeric.insert,

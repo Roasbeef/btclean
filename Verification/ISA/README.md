@@ -323,6 +323,20 @@ At the stack limit check, the stack holds one vector containing exactly
 The negative-one serializer path, insertion into populated stacks and
 full nonempty verifier return remain open.
 
+[Eval.limit](../../BtcLean/Impl/ISA/RV64/EvalLimit.lean) proves that
+the shift and multiply count 24-byte vectors exactly when the byte
+distance fits a signed word. The linked code compares the combined
+main and alternate stack lengths with 1000. Both branch destinations
+are checked. With room for the result, execution continues at the next
+opcode or tests for an unclosed conditional at the end of the script.
+
+[Eval.returns_last](../../BtcLean/Impl/ISA/RV64/EvalSuccess.lean)
+starts at this limit check with a final cursor, balanced conditionals
+and no storage in the two work vectors. It checks the successful exit,
+including the optional four-byte status write and the original caller
+return. The proof requires an intact save area and guard. Establishing
+those inputs from the start of a nonempty program remains separate.
+
 ### Agreement on the empty pair
 
 [Spend.agree_empty](../../BtcLean/Impl/ISA/Spend/EmptyAgreement.lean)
