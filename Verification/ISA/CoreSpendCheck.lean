@@ -80,6 +80,9 @@ private def runRV (linkedNew spill : Bool) (s : State) (calls : Nat) (requests :
       return ← runRV linkedNew spill t calls rest fuel
     if s.pc == coreRV64SizedDeleteBase then
       let .free ptr size byte :: rest := requests | throw "Unexpected delete."
+      for i in [:coreRV64SizedDelete.size] do
+        unless s.mem (s.pc + BitVec.ofNat 64 i) == coreRV64SizedDelete[i]! do
+          throw "Missing or changed sized delete entry."
       unless r 10 == ptr && r 11 == size do throw "Incorrect sized delete."
       if let some value := byte then
         unless readLE s.mem ptr 1 == value do throw "Incorrect serialized number."
@@ -140,6 +143,7 @@ private def overlay (m : Memory) (base : Word) (bytes : Array (BitVec 8)) : Memo
   fun p => if h : (p - base).toNat < bytes.size then bytes[(p - base).toNat] else m p
 
 private def extra (m : Memory) : Memory :=
+  let m := overlay m coreRV64SizedDeleteBase coreRV64SizedDelete
   let m := overlay m coreRV64OperatorNewBase coreRV64OperatorNew
   let m := overlay m coreRV64ScriptNumBase coreRV64ScriptNum
   let m := overlay m coreRV64StackMoveBase coreRV64StackMove

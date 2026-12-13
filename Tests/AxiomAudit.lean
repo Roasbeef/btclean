@@ -805,6 +805,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.WitnessView.preserved
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Suffix.tests
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Suffix.continuation
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.numericTargets
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Numeric.serializer
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Numeric.insertion
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Numeric.positive
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_positive
 #assert_axioms BtcLean.Impl.ISA.region_size
 #assert_axioms BtcLean.Impl.ISA.region_mapped
 #assert_axioms BtcLean.Impl.ISA.region_span

@@ -391,11 +391,20 @@ Checked claims:
   unlocking script, the caller gets the selected input's `scriptCheck`
   verdict. The theorem assumes the saved caller state, flag and
   witness representation at that call and the allocation contracts.
+* [Verify.returns_positive](RV64/VerifyPositiveSpend.lean) starts at
+  the RV64 verifier entry for the same inputs. [Numeric.positive](RV64/VerifyNumeric.lean)
+  supplies the interpreter's helper inputs across the prefix. The
+  verifier accepts unless witness enforcement finds a nonempty
+  witness. It returns the verdict, restores the saved registers
+  and preserves protected reads across four fills, two allocations
+  and two releases.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.
 The [finite replay](../../../Verification/ISA/CoreSpendCheck.lean) checks
-this distinction on both architectures. Nonempty spend proofs are open.
+this distinction on both architectures. A positive constant gives
+the RV64 verifier a true stack item. Its final verdict can still
+depend on the selected input's witness.
 
 ## Core Script helpers
 

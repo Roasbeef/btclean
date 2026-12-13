@@ -5,8 +5,10 @@ We want to prove that the two btcd binaries and the two Core binaries return
 names the four artifacts. The block proofs cover transaction finality on
 all four targets and the original RV64 release.
 [Spend.agree_empty](../../BtcLean/Impl/ISA/Spend/EmptyAgreement.lean)
-proves a common rejection for two empty scripts. General Script
-agreement remains open.
+proves a common rejection for two empty scripts. On Core RV64,
+[Verify.returns_positive](../../BtcLean/Impl/ISA/RV64/VerifyPositiveSpend.lean)
+also covers an empty scriptSig and a single OP_1 through OP_16 in
+the scriptPubKey. General Script agreement remains open.
 
 ## Reproduce the inputs
 
@@ -283,7 +285,8 @@ responses. All cases allocate and free a 24-byte vector. Positive
 constants first allocate a byte for the number. The replay checks its
 value when the byte is freed before the vector.
 The checker rejects missing, reordered or extra calls and checks every
-size, allocator link, stack pointer and freed pointer. Each case runs
+size, allocator link, stack pointer and freed pointer. At each release
+it checks the four linked bytes of the sized delete entry. Each case runs
 once with a response at operator new and again with the linked operator
 new saving and restoring its registers around a synthetic response at
 the malloc PLT address `0x616c0`. In the second allocation, both
@@ -292,8 +295,8 @@ cases with external scripts and witness checking, the sized delete
 response saves its own return link eight bytes below the stack pointer.
 For positive numbers this overwrites the old P2SH link. The replay
 checks the last delete link, final status, verdict and register frame.
-The responses model successful calls. The full nonempty return proofs
-remain open.
+The responses model successful calls. The RV64 return proof below
+covers the positive constants. OP_0 remains a replay case.
 
 The ELF binder distinguishes three local copies each of the serializer
 and move insertion helper by linked address. It reads the 108 signed
@@ -333,8 +336,8 @@ protects the new byte and can reuse the retired serializer slots below
 its stack pointer. The interpreter reloads the cleared pointer and skips delete.
 At the stack limit check, the stack holds one vector containing exactly
 `ScriptNum.encode n`. The trace starts with the opcode in register a1.
-The negative-one serializer path, insertion into populated stacks and
-full nonempty verifier return remain open.
+The negative-one serializer path and insertion into populated stacks
+remain open.
 
 [Eval.limit](../../BtcLean/Impl/ISA/RV64/EvalLimit.lean) proves that
 the shift and multiply count 24-byte vectors exactly when the byte
@@ -431,8 +434,8 @@ branch to offset 646. The proof checks the actual header and byte reads.
 [Verify.runPositive](../../BtcLean/Impl/ISA/RV64/VerifyPositive.lean)
 starts at the second interpreter entry and reaches offset 646 for
 OP_1 through OP_16. The fresh header and payload supply all the
-required reads. Connecting the memory and flag requirements of
-the remaining branches back to verifier entry remains open. Replay with
+required reads. The verifier proof below supplies the memory and
+flag requirements from the initial call. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyPositive`.
 
 [Verify.shortP2SH and Verify.shortWitness](../../BtcLean/Impl/ISA/RV64/VerifyShapes.lean)
@@ -569,9 +572,23 @@ protect a smaller set that includes the verifier frame, guard, code
 and optional status. They can reuse the retired interpreter and
 template slots. Neither contract supplies the verdict.
 
-It remains to carry the numeric helper inputs across the prefix and
-compose both segments with the runtime contracts. Replay
-with `lake build BtcLean.Impl.ISA.RV64.VerifyFromPk` and
+[Numeric.positive](../../BtcLean/Impl/ISA/RV64/VerifyNumeric.lean)
+derives the empty main stack from the first interpreter return.
+The serializer and insertion helper read the same guard cell, call
+the same allocator and retain their original code and constants.
+
+[Verify.returns_positive](../../BtcLean/Impl/ISA/RV64/VerifyPositiveSpend.lean)
+starts at the linked VerifyScript entry. It checks both interpreter
+calls, the stack test, template branches, witness decision and cleanup
+through the original return. The caller gets the selected input's
+`scriptCheck` verdict, its saved registers and the original values of
+all reads kept live outside the reserved frames and optional status.
+The four fills and the two allocation and release pairs use one response
+function. Its contracts apply at the reached calls. The proof assumes
+the script and witness representations, image maps, initialized guards,
+permissions and flag conditions above. It uses the local RV64 step
+relation. Sail correspondence for this trace remains open.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyPositiveSpend` and
 `lake env lean Verification/ISA/PathAudit.lean`.
 
 ### Agreement on the empty pair
@@ -589,7 +606,7 @@ need. They do not require a complete transaction in every address
 space. The input count and index matter to the constructors. The
 verifiers observe empty script lengths. No execution inspects the
 witness elements. Full input representation, a general flag encoding,
-nonempty spends and RV64 Sail correspondence for these traces remain
+four-way agreement on nonempty spends and RV64 Sail correspondence remain
 open. Run `lake build BtcLean.Impl.ISA.Spend.EmptyAgreement` and
 `lake env lean Verification/ISA/PathAudit.lean` to check the theorem
 and its dependencies on all four binary returns.
