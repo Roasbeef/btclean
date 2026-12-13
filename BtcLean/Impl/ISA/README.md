@@ -21,6 +21,7 @@ Checked claims:
   iterations with a decreasing natural measure into a finite return.
 * [Block](RV64/Block.lean) proves in `finishes_block` that discharging the
   continuation gives a finite execution ending in a retired four-byte RET.
+  `finishesC_block` separately requires a two-byte C.JR x1.
   `arrives_block` gives the finite trace to an intermediate state.
   A store ends the block. The next block needs a mapping of the updated memory.
 * [FinalityDecode](RV64/FinalityDecode.lean) proves in `same_finality_bytes`
@@ -100,6 +101,29 @@ every instruction length and jump target. Here Lean computes both from
 the pinned bytes. A second proof connects the x86-64 btcd return value
 to the same Lean rule used on RV64. The model assumes successful accesses
 and CET disabled. The permission proof for these calls remains open.
+
+## Bitcoin Core finality on both architectures
+
+Core accepts a zero lock time immediately. When a nonzero lock time
+equals the cutoff, every sequence must be final.
+
+Checked claims:
+
+* [CoreHeap](CoreHeap.lean) proves in `Inputs.next` that a live cursor
+  reads the next sequence at offset 72 and advances 104 bytes. The end
+  pointer matches exactly at exhaustion. `Heap.after` preserves all
+  these fields across writes to a disjoint stack frame.
+* [RV64](RV64/CoreFinality.lean) proves in `returns_isFinalTx` that
+  the relocated symbol returns `TxBody.isLockTimeSatisfied` in a0,
+  restores SP and the link and writes just the link and guard copy.
+* [x86-64](X86/CoreFinality.lean) proves in `returns_isFinalTx` that
+  the relocated symbol returns the same verdict in RAX, pops the
+  original return address and writes just the guard copy.
+
+Why it matters: These proofs connect both Core builds to the same
+absolute lock-time rule as btcd. Each derives the successful guard
+comparison from the entry layout. Neither needs a runtime contract.
+The claims use the local model with successful memory accesses.
 
 ## Next on both fork builds
 

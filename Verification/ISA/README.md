@@ -2,8 +2,8 @@
 
 We want to prove that the two btcd binaries and the two Core binaries return
 `BtcLean.Script.scriptCheck flags coins i tx` on the same input. The table below
-names the four artifacts. The block proofs cover transaction finality on both
-btcd targets and the original RV64 release. Script agreement remains open.
+names the four artifacts. The block proofs cover transaction finality on
+all four targets and the original RV64 release. Script agreement remains open.
 
 ## Reproduce the inputs
 
@@ -123,8 +123,8 @@ representation covers the full input domain.
   its link addresses and account for relocations before using live data.
   Core RV64 finality reads a guard through the GOT and returns via C.JR.
   Core x86-64 reads the guard through FS at offset 40. Both need stable
-  guard values and stack ownership. The stack failure edge must be proved
-  unreachable on admissible calls.
+  guard values and stack ownership. Both proofs exclude the stack
+  failure edge under the conditions below.
 
 ## Which framework to reuse
 
@@ -192,24 +192,46 @@ agree with Sail on the PC, memory and all registers for any incoming
 register file and mapped image. Effect checks for the four larger
 functions, fetch permissions and fault proofs remain open.
 
+## Core finality
+
+Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.
+Both [return proofs](../../BtcLean/Impl/ISA/README.md#bitcoin-core-finality-on-both-architectures)
+start at the symbol address plus a loader bias. The input vector has
+one 104-byte element per transaction input and a nonwrapping end
+pointer. The signed height and time arguments represent the chosen
+Lean context. RV64 takes a sign-extended 32-bit height and an even
+return address. x86-64 reads the low 32 bits of RSI.
+
+The RV64 prologue reads the pointer at entry plus `0x9d62b2` and
+copies the guard it addresses. The proof allows any resolved pointer
+whose guard bytes lie outside the 32-byte frame. x86-64 copies the
+guard from FS+40 outside its 24-byte frame. In both proofs the frame
+misses the code and the transaction fields. The instructions reload
+the same guard and bypass the call to `__stack_chk_fail`. These are
+finite returns in the successful-access model. Proving loader setup,
+access permissions and full Sail effect agreement remains open.
+
 ## Discriminating controls
 
 [negative.py](negative.py) runs the normal binding checks first. It puts a
-copy of each btcd ELF in a temporary directory, changes one branch and reads
+copy of each ELF in a temporary directory, changes one branch and reads
 the symbol back. [FinalityControl.lean](FinalityControl.lean) executes a call
 with lock time 1, height 1 and one input with sequence 0. Equality must fail
-the strict cutoff. Both machines have to retire RET to the saved address.
+the strict cutoff. All four calls must return to the saved address.
+The Core controls use a nonzero load bias and a nonzero guard.
 
 | Target | Offset | Original bytes | Replacement | Before | After |
 | --- | ---: | --- | --- | ---: | ---: |
 | btcd RV64 | 92 | `63 49 73 00` | `63 d9 63 00` | 0 | 1 |
 | btcd x86-64 | 77 | `7f 0c` | `7d 0c` | 0 | 1 |
+| Core RV64 | 52 | `63 c0 c8 02` | `63 50 16 03` | 0 | 1 |
+| Core x86-64 | 52 | `7c 23` | `7e 23` | 0 | 1 |
 
 The harness binds the original symbol to a local definition and rechecks the
 proof. It repeats that step with the modified symbol, keeping every proof
 term fixed. The first failure must be the unresolved branch immediately
 after the strict comparison. An early decode or import failure fails the test.
-The two concrete executions are diagnostic checks. The universal results are
+The concrete executions are diagnostic checks. The universal results are
 the Lean theorems over the original bytes.
 
 ## Proof cost and remaining work
@@ -220,7 +242,8 @@ With warm dependencies, `/usr/bin/time -p lake env lean` took 4.14 s on
 Counting every line, including comments and whitespace, gives 303/50 = 6.06
 lines per instruction before and 240/50 = 4.80 after. The new file covers
 both layouts. It uses 17 block invocations. Fetch, Block and Tactic add
-282 reusable RV64 lines. BlockTactic adds 64 lines shared with x86-64.
+312 reusable RV64 lines including compressed return support.
+BlockTactic adds 64 lines shared with x86-64.
 FinalityDecode adds 44 lines of image checks. Access and Call add 237 lines
 of separate permission rules. The generated images, Sail comparison and
 existing machine are separate from this comparison. The new proof imports
@@ -447,7 +470,8 @@ contracts. These are incremental replay measurements.
 
 The proof still uses the local successful-access model. The next obligations
 are discharging access permissions and Sail effects on the actual paths,
-enabled write barriers on the fork, stack growth and Core's helpers.
+enabled write barriers on the fork, stack growth and Core's
+`GetScriptOp` and `GetSigOpCount`.
 For the final spend theorem each client must handle success and failure,
 including construction errors, with audited runtime and crypto contracts.
 No contract may supply a Script verdict. A cross-client agreement theorem

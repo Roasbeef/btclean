@@ -1,4 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Finality
+import BtcLean.Impl.ISA.RV64.CoreFinality
+import BtcLean.Impl.ISA.X86.Finality
+import BtcLean.Impl.ISA.X86.CoreFinality
 import BtcLean.Impl.ISA.RV64.Tokenizer
 import BtcLean.Impl.ISA.RV64.OneByte
 import BtcLean.Impl.ISA.X86.OneByte
@@ -45,20 +48,23 @@ run_cmd do
     ``ISA.RV64.Next.returns_direct, ``ISA.RV64.Next.returns_prefixed, ``ISA.RV64.Next.returns_of_read,
     ``ISA.RV64.Next.returns_error, ``ISA.RV64.Next.returns_of_failed_read,
     ``ISA.RV64.Next.returns_next, ``ISA.RV64.Scan.run_of_next, ``ISA.RV64.Scan.returns_scan]
-  let x86 := [``ISA.X86.Scan.returns_of_next, ``ISA.X86.Next.returns_false_of_stopped,
+  let compact := [``ISA.RV64.CoreFinality.returns_isFinalTx]
+  let x86 := [``ISA.X86.returns_isLockTimeSatisfied, ``ISA.X86.CoreFinality.returns_isFinalTx,
+    ``ISA.X86.Scan.returns_of_next, ``ISA.X86.Next.returns_false_of_stopped,
     ``ISA.X86.Next.returns_one_of_barrier_disabled, ``ISA.X86.Next.returns_direct,
     ``ISA.X86.Next.returns_prefixed, ``ISA.X86.Next.returns_of_read,
     ``ISA.X86.Next.returns_error, ``ISA.X86.Next.returns_of_failed_read,
     ``ISA.X86.Next.returns_next, ``ISA.X86.Scan.run_of_next, ``ISA.X86.Scan.returns_scan]
   let rvCalls := [``ISA.RV64.Next.concat_of_failed_read, ``ISA.RV64.Next.enter_box]
   let x86Calls := [``ISA.X86.Next.concat_of_failed_read, ``ISA.X86.Next.enter_box]
-  for n in rv ++ x86 ++ rvCalls ++ x86Calls do
+  for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls do
     let used := deps n
     for (proof, rule) in original do
       if used.contains proof || used.contains rule then
         throwError "{n} depends on a manual proof or step rule"
     let rule :=
       if rv.contains n then ``ISA.RV64.finishes_block
+      else if compact.contains n then ``ISA.RV64.finishesC_block
       else if x86.contains n then ``ISA.X86.finishes_block
       else if rvCalls.contains n then ``ISA.RV64.arrives_block
       else ``ISA.X86.arrives_block

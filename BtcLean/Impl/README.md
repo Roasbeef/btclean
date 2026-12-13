@@ -3,7 +3,8 @@
 Models of code that exists in the world, checked against the abstract
 consensus specs it must realize: level-order vector layouts and
 transcriptions of Bitcoin Core's own consensus code, and a Goose translation
-of btcd's absolute finality helper with a proof over its linked RISC-V instructions. Everything here
+of btcd's absolute finality helper. The binary proofs check linked
+RV64 and x86-64 instructions in both btcd and Core. Everything here
 is evidence about an implementation, not infrastructure of our own — the
 packed executable forms of the spec codecs live beside their types, with
 the class and combinators described in the [`Packed` overview](../Packed/README.md).
@@ -75,7 +76,9 @@ for an executed `OP_CODESEPARATOR`, as specified by the Lean execution rule.
 
 ## `BtcLean.Impl.ISA`
 
-The [block proofs](ISA/README.md) check finality on both btcd architectures.
+The [block proofs](ISA/README.md) check finality in btcd and Core on both
+architectures. Core walks a contiguous input vector. Each proof checks
+the guard comparison and return without an external call.
 They also check finality and both one-byte tokenizer returns in the original
 RV64 release. Both fork builds have proofs for stopped tokenizers,
 one-byte tokens and all complete data pushes with the write barrier disabled.

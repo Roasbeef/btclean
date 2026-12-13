@@ -18,6 +18,8 @@ ISA = ROOT / "BtcLean/Impl/ISA"
 CASES = [
     ("btcdRV64", "btcd-riscv64", "RV64", "btcdRiscV", 92, "63497300", "63d96300"),
     ("btcdAMD64", "btcd-amd64", "X86", "btcdX86", 77, "7f0c", "7d0c"),
+    ("coreRV64", "core28/riscv64/bitcoind", "RV64", "coreRiscV", 52, "63c0c802", "63501603"),
+    ("coreAMD64", "core28/x86_64/bitcoind", "X86", "coreX86", 52, "7c23", "7e23"),
 ]
 
 
@@ -64,7 +66,8 @@ def binding(name, image):
 
 
 def proof(work, arch, name, image, changed):
-    source = (ISA / arch / "Finality.lean").read_text()
+    core = name.startswith("core")
+    source = (ISA / arch / ("CoreFinality.lean" if core else "Finality.lean")).read_text()
     # Give the image its original local name. Keep every proof term unchanged.
     insert = "variable {base : Word}"
     if source.count(insert) != 1:
@@ -82,8 +85,17 @@ def proof(work, arch, name, image, changed):
         raise ValueError("missing or ambiguous strict cutoff")
     expected = source[:source.index(marker) + len(marker)].count("\n") + 1
     error = re.search(r"(?m)^.+\.lean:(\d+):\d+: error(?:\([^)]+\))?: (.+)", result.stdout)
-    if (result.returncode != 1 or not error or int(error[1]) != expected or
-            "expected an offset from base, got if decide" not in error[2] or "≤" not in error[2]):
+    if result.returncode != 1 or not error or int(error[1]) != expected:
+        raise RuntimeError(f"{name} unexpected proof result\n{result.stdout}")
+    if core:
+        # The Core proofs join at the shared epilogue. The altered PC
+        # must still depend on the non-strict comparison at that join.
+        first = result.stdout[error.start():].split("\n" + str(work), 1)[0]
+        regs = (17, 12) if arch == "RV64" else (8, 2)
+        test = f"if decide (BitVec.toInt (r {regs[0]}) ≤ BitVec.toInt (r {regs[1]}))"
+        if "pc := " + test not in " ".join(first.split()):
+            raise RuntimeError(f"{name} unexpected comparison failure\n{first}")
+    elif "expected an offset from base, got if decide" not in error[2] or "≤" not in error[2]:
         raise RuntimeError(f"{name} unexpected proof result\n{result.stdout}")
     print(f"{name} strict cutoff proof rejected at line {expected}")
 

@@ -642,6 +642,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.arrives_block
 #assert_axioms BtcLean.Impl.ISA.RV64.executesFinality
 #assert_axioms BtcLean.Impl.ISA.RV64.returns_isLockTimeSatisfied
+#assert_axioms BtcLean.Impl.ISA.Core.Inputs.empty
+#assert_axioms BtcLean.Impl.ISA.Core.Inputs.next
+#assert_axioms BtcLean.Impl.ISA.Core.Heap.after
+#assert_axioms BtcLean.Impl.ISA.RV64.finishesC_block
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreFinality.executesFinality
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreFinality.returns_isFinalTx
 #assert_axioms BtcLean.Impl.ISA.RV64.both_layouts
 #assert_axioms BtcLean.Impl.ISA.RV64.Tokenizer.returns_one_of_barrier_disabled
 #assert_axioms BtcLean.Impl.ISA.RV64.Tokenizer.returns_one_of_barrier_room
@@ -817,6 +823,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.arrives_block
 #assert_axioms BtcLean.Impl.ISA.X86.executesFinality
 #assert_axioms BtcLean.Impl.ISA.X86.returns_isLockTimeSatisfied
+#assert_axioms BtcLean.Impl.ISA.X86.CoreFinality.executesFinality
+#assert_axioms BtcLean.Impl.ISA.X86.CoreFinality.returns_isFinalTx
 #assert_axioms BtcLean.Impl.ISA.RV64.same_finality_bytes
 #assert_axioms BtcLean.Impl.ISA.RV64.btcd_decode_counts
 #assert_axioms BtcLean.Impl.ISA.RV64.core_decode_counts

@@ -38,14 +38,12 @@ input, and Lean rechecks it on each build.
    language runtime. The end goal is a proof at the instruction set (ISA)
    level: the RISC-V machine code of the node computes the same verdict. ARM64
    and x86-64 follow as separate proofs against the same rule.
-4. **Cover Bitcoin Core.** There is no program logic for C++ in Lean, and this
-   project does not build one. Core's path is the binary: its RISC-V build
-   proved against the same rule, possibly with LLVM IR as a shared layer for
-   Clang output. Until then Core is covered two ways. Transcription proofs
-   restate Core algorithms in Lean and prove them against the specification
-   (the merkle root is done). Differential testing runs a pinned Core build and
-   the Lean implementation through the same kernel C interface on fuzzed
-   inputs and compares the results.
+4. **Cover Bitcoin Core.** Lean checks the linked instructions in Core's
+   Linux RV64 and x86-64 binaries. Both [finality proofs](Verification/ISA/README.md#core-finality)
+   establish the same rule as btcd. The full Script verdict remains open.
+   Separately, transcription proofs check Core algorithms such as the
+   merkle root against the specification. Differential testing compares
+   a pinned Core build and Lean through the same kernel C interface.
 
 The repository grows as small "proof leaves". Each module builds cleanly,
 states exactly what it proves, and makes the next claim easier to state.
@@ -84,18 +82,17 @@ flowchart TD
     fw --> bin["Rung 4: btcd RISC-V binary"]
     fw --> core["Rung 5: Bitcoin Core RISC-V binary"]
     go -. "same verdict, more concrete artifact" .-> bin
-    bin --> isa["Rung 6: ARM64, x86-64"]
+    bin --> isa["Rung 6: x86-64, ARM64 pending"]
     core --> isa
     classDef done fill:#d5f5d5,stroke:#2b7a2b,color:#000
     classDef part fill:#fff3c4,stroke:#a07a00,color:#000
-    classDef todo fill:#eeeeee,stroke:#777777,color:#000
     class rule done
     class go part
-    class fw,bin,core,isa todo
+    class fw,bin,core,isa part
 ```
 
-Green is complete, yellow is proved under stated assumptions, grey is not
-started. [The verification ladder](wiki/verification-ladder.md) says what each
+Green is complete. Yellow marks partial coverage or remaining assumptions.
+[The verification ladder](wiki/verification-ladder.md) says what each
 rung trusts.
 
 ### How the Go-source proof is built
@@ -168,7 +165,7 @@ flowchart BT
 | 2. Go source of the btcd fork | The top-level statement is proved under stated assumptions. For legacy, P2SH, native and nested P2WPKH and P2WSH, Taproot key and script path, and witness versions without rules: `NewEngine` returns an error and the rule fails the spend, or `Execute` returns `nil` exactly when the rule accepts it. |
 | 3. RISC-V binary framework | [Lean checks linked instruction blocks](Verification/ISA/README.md) against the local machine model. Access safety and agreement with Sail remain partial. |
 | 4. btcd RISC-V binary | Finality and Script leaves are checked on the unchanged v0.26.0 ELF. On the fork, finality and successful and malformed token reads are checked under [stated entry conditions](BtcLean/Impl/ISA/README.md#next-on-both-fork-builds). Malformed reads use two Go helper contracts. |
-| 5, 6. Core binary, other ISAs | Both fork builds have finality, tokenizer and OP_SUCCESS scanner proofs. The latter two require a disabled barrier and two Go helper contracts for malformed pushes. The Core binaries are pinned. Their Script and finality returns remain open. |
+| 5, 6. Core binary, other ISAs | Both Core binaries have [finality proofs](Verification/ISA/README.md#core-finality). The btcd fork has tokenizer and OP_SUCCESS scanner proofs on both targets with a disabled barrier and two Go helper contracts for malformed pushes. Full binary Script verdicts remain open. |
 
 The rung 2 theorems are `newEngine_execute_any` and
 `newEngine_execute_any_scriptCheck` in
@@ -293,10 +290,10 @@ statement of what stands.
   four test networks stay below 21 million bitcoin; the testnet, testnet4,
   signet and regtest parameters plug into the same rules, which include
   testnet4's timewarp check and signet's block signature.
-- [`Impl/`](BtcLean/Impl/README.md): Bitcoin Core’s merkle-root algorithm
-  and btcd’s Linux RV64 and x86-64 instructions for transaction finality,
-  Script token reads and an RV64 code separator agree with their Lean
-  rules on their stated domains. On both fork builds, a malformed push
+- [`Impl/`](BtcLean/Impl/README.md): The Linux RV64 and x86-64 binaries of
+  Bitcoin Core and btcd agree with the Lean finality rule on represented
+  calls. The directory also covers Core’s merkle-root algorithm, btcd
+  Script token reads and an RV64 code separator. On both fork builds, a malformed push
   returns false given the [two runtime contracts](Verification/ISA/README.md#go-error-contracts)
   and a disabled write barrier.
   Under the same conditions and with sufficient stack, the linked scanners
