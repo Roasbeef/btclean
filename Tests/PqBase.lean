@@ -35,9 +35,13 @@ and cut. -/
 def toy521 (key msg : List UInt8) : List UInt8 :=
   ((List.replicate 5 (Sha256.sha256 (key ++ msg))).flatten).take 132
 
-/-- A toy 64-byte signature for the second scheme. -/
+/-- A toy 640-byte signature for the second scheme. It is longer than 520
+bytes, so every spend below that carries one is a witness item the consensus
+tapscript rule would refuse for its size and the base-layer rule takes. -/
 def toyShrincs (key msg : List UInt8) : List UInt8 :=
-  Sha256.sha256 (key ++ msg) ++ Sha256.sha256 (msg ++ key)
+  (List.replicate 20 (Sha256.sha256 (key ++ msg))).flatten
+
+#guard (toyShrincs [] []).length == 640
 
 /-- The toy verification parameters. -/
 def schemes : Script.Pq.SigSchemes :=
