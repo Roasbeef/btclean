@@ -41,7 +41,9 @@ model="$work/model/Lean_RV64D"
 sail="$work/vendor/lean-sail"
 (cd "$model" && lake "+$toolchain" build LeanRV64D)
 lake build Tests.AxiomAudit
-LEAN_PATH="$model/.lake/build/lib/lean:$sail/.lake/build/lib/lean" \
-    lake env lean Verification/ISA/SailCheck.lean
+export LEAN_PATH="$work:$model/.lake/build/lib/lean:$sail/.lake/build/lib/lean"
+lake env lean -R Verification/ISA -o "$work/SailCheck.olean" Verification/ISA/SailCheck.lean
+lake env lean -R Verification/ISA Verification/ISA/SailFinality.lean
 echo "Sail $rev matched 835 RV64 decodes and all four linker trampoline executions."
 echo "Checked effects for 495 register/control and 340 ordinary memory instructions."
+echo "Checked paired RV64 finality returns for both Go layouts and Core."

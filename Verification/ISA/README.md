@@ -224,8 +224,24 @@ platform uses user mode with translation disabled, one physical RAM
 region and a matching NAPOT protection entry. The kernel also checks
 that Sail retains the programmed address and permissions. Accesses must be
 naturally aligned. The proof uses the local mapped-byte fetch and checks
-Sail's decode and execution. Linux page tables, hardware fetch faults
-and full-path control flow are separate obligations.
+Sail's decode and execution. Linux page tables and hardware fetch
+faults stay outside this model.
+
+[SailFinality.lean](SailFinality.lean) checks complete calls to RV64
+finality in both btcd layouts and Core. `paired_both_layouts` and
+`paired_isFinalTx` give a finite trace from the entry PC through the
+retired return. Each step preserves the image and agrees with Sail
+on the entire resulting state under the same `UserRAM` restriction.
+
+For these functions we limit the executable region to the linked
+symbol and check every halfword offset where the local decoder can
+succeed. That includes the upper halves of 32-bit instructions. At two
+such offsets in the Go image, 6 and 34, the local decoder retains the
+immediate in a C.NOP hint. The local interpreter discards the write
+to x0. Sail retires the hint directly. The kernel proves equal
+effects in both cases. The original linear check still
+requires exact agreement on all operations and widths. The Script
+paths still need their own end-to-end traces.
 
 ## Core finality
 
