@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.StackMoveEntry
 import BtcLean.Impl.ISA.RV64.StackMoveData
 import BtcLean.Impl.ISA.RV64.StackMove
 import BtcLean.Impl.ISA.RV64.StackCopy
+import BtcLean.Impl.ISA.RV64.StackCopyReturn
 import BtcLean.Impl.ISA.RV64.EvalSerialize
 import BtcLean.Impl.ISA.RV64.EvalInsert
 import BtcLean.Impl.ISA.RV64.EvalNumeric
@@ -607,6 +608,12 @@ run_cmd do
     ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.returns_first,
     ``ISA.RV64.StackCopy.start, ``ISA.RV64.StackCopy.request,
     ``ISA.RV64.StackCopy.insert, ``ISA.RV64.StackCopy.returns_first,
+    ``ISA.RV64.Memmove.arrives, ``ISA.RV64.Memmove.invoke,
+    ``ISA.RV64.StackCopy.reserve, ``ISA.RV64.StackCopy.requestData,
+    ``ISA.RV64.StackCopy.copyData, ``ISA.RV64.StackCopy.publish,
+    ``ISA.RV64.StackCopy.transfer, ``ISA.RV64.StackCopy.copyPayload,
+    ``ISA.RV64.StackCopy.returns_copied, ``ISA.RV64.StackCopy.allocate,
+    ``ISA.RV64.StackCopy.returns_payload,
     ``ISA.RV64.Eval.Numeric.serialize, ``ISA.RV64.Eval.Numeric.insert,
     ``ISA.RV64.Eval.Numeric.cleanup, ``ISA.RV64.Eval.Numeric.push,
     ``ISA.RV64.Eval.limit, ``ISA.RV64.Eval.advance, ``ISA.RV64.Eval.exhausted,
@@ -1166,6 +1173,18 @@ run_cmd do
           ``ISA.RV64.Eval.Numeric.cleanup, ``ISA.RV64.Eval.callNumber, ``ISA.RV64.Eval.callMove,
           ``ISA.RV64.Number.returns_small, ``ISA.RV64.StackMove.returns_first,
           ``ISA.RV64.StackMove.Returned.holds, ``ISA.RV64.returnsC_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.StackCopy.returns_payload then
+      for part in [``ISA.RV64.StackCopy.start, ``ISA.RV64.StackCopy.request,
+          ``ISA.RV64.StackCopy.reserve, ``ISA.RV64.StackCopy.requestData,
+          ``ISA.RV64.StackCopy.allocate, ``ISA.RV64.StackCopy.copyData,
+          ``ISA.RV64.StackCopy.copyPayload, ``ISA.RV64.StackCopy.transfer,
+          ``ISA.Core.Copy.Prefix.advance, ``ISA.RV64.Memmove.arrives,
+          ``ISA.RV64.Memmove.copy_address, ``ISA.RV64.Memmove.slot_address,
+          ``ISA.RV64.Memmove.invoke, ``ISA.RV64.StackCopy.Bulk.after,
+          ``ISA.RV64.StackCopy.publish, ``ISA.RV64.StackCopy.published_headers,
+          ``ISA.RV64.StackCopy.returns_copied, ``ISA.RV64.StackCopy.cleanup,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.StackCopy.returns_first then
       for part in [``ISA.RV64.StackCopy.start, ``ISA.RV64.StackCopy.request,

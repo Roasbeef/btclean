@@ -886,6 +886,15 @@ Checked claims:
   checks the size calculation, allocation request and return.
   [The copy](RV64/StackCopyData.lean) leaves the source intact and
   initializes one empty element without a payload allocation.
+* [StackCopy.returns_payload](RV64/StackCopyReturn.lean) checks the
+  helper from entry to return for a first element of 1 to 520 bytes.
+  [StackCopy.allocate](RV64/StackCopyAlloc.lean) records the two
+  operator new calls. The [copy](RV64/StackCopyPayload.lean) moves a
+  single byte inline. For longer inputs [Memmove.arrives](RV64/Memmove.lean)
+  checks the linked stub and [Memmove.invoke](RV64/MemmoveRuntime.lean)
+  applies the resolved copy contract. [StackCopy.transfer](RV64/StackCopyMove.lean)
+  joins both cases. [StackCopy.returns_copied](RV64/StackCopyPublish.lean)
+  checks the element, stack header, guard and saved caller.
 * [Eval.Numeric.push](RV64/EvalNumeric.lean) follows OP_1 through
   OP_16 from the dispatch table to the stack limit check. The
   [serializer call](RV64/EvalSerialize.lean) adds one live byte for
@@ -955,7 +964,8 @@ Checked claims:
   to the stack copy entry with MINIMALDATA off and no initial stack
   allocation. The [live frame](RV64/EvalPayloadFrame.lean) and
   [copy inputs](RV64/EvalPayloadSetup.lean) survive that allocation.
-  The nonempty copy itself and subsequent return remain open.
+  Composing the nonempty helper return with the interpreter's
+  cleanup and release of its temporary buffer remains open.
 * [Eval.Copy.returns_zero](RV64/EvalCopyReturn.lean) checks the
   RV64 interpreter for OP_0 with MINIMALDATA off. [Copy.ready](RV64/EvalCopyReady.lean)
   supplies the empty source from the token read. [Copy.insert](RV64/EvalCopyInsert.lean)

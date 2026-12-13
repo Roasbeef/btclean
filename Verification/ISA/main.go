@@ -413,6 +413,8 @@ func (t target) symbolImage(dst, spend, interpreter *bytes.Buffer, s elf.Symbol,
 		dst, suffix = spend, "GuardRelease"
 	case "memset@plt":
 		dst, suffix = spend, "MemsetPLT"
+	case "memmove@plt":
+		dst, suffix = spend, "MemmovePLT"
 	case emptyWitness, witnessGuard, zeroGuard, oneGuard, falseGuard, trueGuard:
 		suffix := map[string]string{
 			emptyWitness: "EmptyWitness", witnessGuard: "WitnessGuard",
@@ -465,7 +467,7 @@ func (t target) symbolImage(dst, spend, interpreter *bytes.Buffer, s elf.Symbol,
 // The RV64 linker emits a 32-byte PLT header followed by 16-byte
 // entries in relocation order. The Lean proof checks that the selected
 // stub loads the same slot named by the dynamic relocation.
-func memsetEntry(relocs []elf.Rela64, symbols []elf.Symbol) (int, error) {
+func pltEntry(name string, relocs []elf.Rela64, symbols []elf.Symbol) (int, error) {
 	index := -1
 	for i, rel := range relocs {
 		id := elf.R_SYM64(rel.Info)
@@ -475,25 +477,25 @@ func memsetEntry(relocs []elf.Rela64, symbols []elf.Symbol) (int, error) {
 
 		// DynamicSymbols omits the null symbol.
 		sym := symbols[id-1]
-		if sym.Name != "memset" {
+		if sym.Name != name {
 			continue
 		}
 		if sym.Section != elf.SHN_UNDEF || sym.Version != "GLIBC_2.27" ||
 			elf.R_RISCV(elf.R_TYPE64(rel.Info)) != elf.R_RISCV_JUMP_SLOT ||
 			rel.Addend != 0 || index >= 0 {
 
-			return 0, fmt.Errorf("unexpected memset relocation at entry %d", i)
+			return 0, fmt.Errorf("unexpected %s relocation at entry %d", name, i)
 		}
 		index = i
 	}
 	if index < 0 {
-		return 0, fmt.Errorf("missing memset relocation")
+		return 0, fmt.Errorf("missing %s relocation", name)
 	}
 	return index, nil
 }
 
 // Bind the imported function by its stub in the hashed executable.
-func memsetStub(f *elf.File, spend *bytes.Buffer) elf.Symbol {
+func libraryStub(f *elf.File, spend *bytes.Buffer, name, suffix string) elf.Symbol {
 	var plt *elf.Section
 	var section elf.SectionIndex
 	for i, s := range f.Sections {
@@ -515,12 +517,12 @@ func memsetStub(f *elf.File, spend *bytes.Buffer) elf.Symbol {
 	if err := binary.Read(rela.Open(), f.ByteOrder, relocs); err != nil {
 		log.Fatal(err)
 	}
-	index := must(memsetEntry(relocs, must(f.DynamicSymbols())))
-	fmt.Fprintln(spend, "\n/-- Linked address of the dynamic memset jump slot. -/")
-	fmt.Fprintf(spend, "def coreRV64MemsetSlot : BitVec 64 := %#x\n", relocs[index].Off)
+	index := must(pltEntry(name, relocs, must(f.DynamicSymbols())))
+	fmt.Fprintf(spend, "\n/-- Linked address of the dynamic %s jump slot. -/\n", name)
+	fmt.Fprintf(spend, "def coreRV64%sSlot : BitVec 64 := %#x\n", suffix, relocs[index].Off)
 
 	return elf.Symbol{
-		Name:    "memset@plt",
+		Name:    name + "@plt",
 		Section: section,
 		Info:    byte(elf.STT_FUNC),
 		Value:   plt.Addr + 32 + 16*uint64(index),
@@ -551,9 +553,13 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 	if t.debugDigest != "" {
 		constants = evalConstants
 		if t.machine == elf.EM_RISCV {
-			stub := memsetStub(f, spend)
-			names = append(names, stub.Name)
-			table = append(table, stub)
+			for _, stub := range []elf.Symbol{
+				libraryStub(f, spend, "memset", "Memset"),
+				libraryStub(f, spend, "memmove", "Memmove"),
+			} {
+				names = append(names, stub.Name)
+				table = append(table, stub)
+			}
 		} else {
 			constants = []elf.Symbol{amd64Dispatch}
 		}

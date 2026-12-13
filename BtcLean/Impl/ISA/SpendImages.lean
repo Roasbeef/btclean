@@ -2212,6 +2212,9 @@ def btcdAMD64OpcodeTargets : Array (BitVec 8) := #[
 /-- Linked address of the dynamic memset jump slot. -/
 def coreRV64MemsetSlot : BitVec 64 := 0xd03d70
 
+/-- Linked address of the dynamic memmove jump slot. -/
+def coreRV64MemmoveSlot : BitVec 64 := 0xd04108
+
 /-- Linked address of _Z12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t. -/
 def coreRV64VerifyScriptBase : BitVec 64 := 0x64df92
 
@@ -2478,6 +2481,14 @@ def coreRV64MemsetPLTBase : BitVec 64 := 0x60ea0
 /-- File-backed bytes of memset@plt in increasing address order. -/
 def coreRV64MemsetPLT : Array (BitVec 8) := #[
     0x17, 0x3e, 0xca, 0x00, 0x03, 0x3e, 0x0e, 0xed, 0x67, 0x03, 0x0e, 0x00,
+    0x13, 0x00, 0x00, 0x00]
+
+/-- Linked address of memmove@plt. -/
+def coreRV64MemmovePLTBase : BitVec 64 := 0x615d0
+
+/-- File-backed bytes of memmove@plt in increasing address order. -/
+def coreRV64MemmovePLT : Array (BitVec 8) := #[
+    0x17, 0x3e, 0xca, 0x00, 0x03, 0x3e, 0x8e, 0xb3, 0x67, 0x03, 0x0e, 0x00,
     0x13, 0x00, 0x00, 0x00]
 
 /-- Linked address of _Z12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t. -/

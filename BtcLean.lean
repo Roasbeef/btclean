@@ -141,6 +141,8 @@ import BtcLean.Impl.ISA.RegionLiteral
 import BtcLean.Impl.ISA.Dispatch
 import BtcLean.Impl.ISA.RV64.Guard
 import BtcLean.Impl.ISA.RV64.Memset
+import BtcLean.Impl.ISA.RV64.Memmove
+import BtcLean.Impl.ISA.RV64.MemmoveRuntime
 import BtcLean.Impl.ISA.RV64.StackSpill
 import BtcLean.Impl.ISA.RV64.VerifyEntry
 import BtcLean.Impl.ISA.RV64.VerifyGuard
@@ -234,6 +236,11 @@ import BtcLean.Impl.ISA.RV64.StackMove
 import BtcLean.Impl.ISA.RV64.StackCopyEntry
 import BtcLean.Impl.ISA.RV64.StackCopyData
 import BtcLean.Impl.ISA.RV64.StackCopy
+import BtcLean.Impl.ISA.RV64.StackCopyMove
+import BtcLean.Impl.ISA.RV64.StackCopyPayload
+import BtcLean.Impl.ISA.RV64.StackCopyPublish
+import BtcLean.Impl.ISA.RV64.StackCopyAlloc
+import BtcLean.Impl.ISA.RV64.StackCopyReturn
 import BtcLean.Impl.ISA.RV64.EvalCopyCall
 import BtcLean.Impl.ISA.RV64.EvalCopyReady
 import BtcLean.Impl.ISA.RV64.EvalPayloadInputs

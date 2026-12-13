@@ -113,7 +113,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 126
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 127
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -1720,10 +1720,32 @@ checks the dispatch and the stack copy call. The proof ends at the
 helper entry with the stack, null insertion position and populated
 source vector in the three argument registers. It permits an arbitrary
 suffix. Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadCall`.
+
+[StackCopy.returns_payload](../../BtcLean/Impl/ISA/RV64/StackCopyReturn.lean)
+checks the helper separately from entry through return. A live source
+of 1 to 520 bytes goes into an initially unallocated stack.
+The two [operator new calls](../../BtcLean/Impl/ISA/RV64/StackCopyAlloc.lean)
+request a 24-byte vector and a separate allocation of the exact
+payload length. The second protects the first allocation. The helper
+copies one byte inline and reaches the linked memmove stub for longer
+payloads.
+
+The extractor checks the undefined `memmove@GLIBC_2.27` symbol and
+the relocation for jump slot `0xd04108`. [Memmove.arrives](../../BtcLean/Impl/ISA/RV64/Memmove.lean)
+checks the 16 bytes at `0x615d0` and follows the resolved target,
+relocating the stub and slot together. The [library contract](../../BtcLean/Impl/ISA/RV64/MemmoveRuntime.lean)
+copies a live, readable source to a separate writable destination,
+returns that pointer and preserves the saved registers and live
+memory. Bytes outside the live set and destination are unconstrained.
+The helper [publishes the element](../../BtcLean/Impl/ISA/RV64/StackCopyPublish.lean),
+checks its saved guard and returns with the payload intact. Replay
+with `lake build BtcLean.Impl.ISA.RV64.StackCopyReturn`.
+
 The [executable checks](CoreSpendCheck.lean) run the linked operator
-new with a synthetic malloc result, leave an incomplete token after
-the push and check all source bytes, the cursor and copy arguments
-in 14 cases across the four length encodings.
+new with a synthetic malloc result and supply the bulk copy only at
+the resolved library entry. They leave an incomplete token after
+the push and check the cursor, both buffers, stack headers and
+restored caller in 14 cases across the four length encodings.
 
 ### Testing the top stack item
 

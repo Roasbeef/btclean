@@ -350,12 +350,45 @@ private def toCopy (n : Word) (allocated : Bool) (s : State) : Nat → Except St
     let some t := step s | throw s!"Unsupported instruction before stack copy at {s.pc}."
     toCopy n allocated t fuel
 
+-- Check the two allocation links and the resolved bulk copy separately.
+private def copySteps (n : Nat) (s : State) (calls : Nat) : Nat → Except String State
+  | 0 => .error "Stack copy return fuel."
+  | fuel + 1 => do
+    let r := s.regs
+    let len := BitVec.ofNat 64 n
+    let sp : Word := 0x8000 - 720 - 1744 - 112
+    if s.pc == coreRV64OperatorNewBase then
+      let (link, size, ptr) : Word × Word × Word :=
+        if calls == 0 then (446, 24, 0x5600) else (152, len, 0x5800)
+      unless calls < 2 && r 1 == coreRV64StackCopyBase + link && r 2 == sp && r 10 == size do
+        throw "Unexpected stack helper allocation."
+      let t ← runNew s ptr s 16
+      return ← copySteps n t (calls + 1) fuel
+    if s.pc == 0x5300 then
+      unless calls == 2 && n > 1 && r 1 == coreRV64StackCopyBase + 196 && r 2 == sp &&
+          r 6 == coreRV64MemmovePLTBase + 12 && r 28 == 0x5300 && r 10 == 0x5800 &&
+          r 11 == 0x5000 && r 12 == len do
+        throw "Unexpected resolved memmove request."
+      let moved : Memory := fun a =>
+        let offset := a - r 10
+        if offset.toNat < n then s.mem (r 11 + offset) else s.mem a
+      let resume := fun j => if j == 11 || j == 12 then 0xdead else r j
+      return ← copySteps n ⟨r 1, resume, moved⟩ (calls + 1) fuel
+    let some t := step s | throw s!"Unsupported stack copy instruction at {s.pc}."
+    if t.pc == coreRV64EvalScriptBase + 1376 then
+      unless calls == (if n == 1 then 2 else 3) && readLE s.mem s.pc 2 == 0x8082 do
+        throw "Unexpected helper return or count of runtime calls."
+      return t
+    copySteps n t calls fuel
+
 -- Leave a malformed byte after the first token. The copy cannot consume it.
 private def checkPayload (encoding : List UInt8) (n : Nat) (indirect : Bool) : IO Unit := do
   let (_, m, _, _, _, _) := rvFixture (some 1) false indirect 0 0 0x4000
   let bytes := (List.range n).map fun i => UInt8.ofNat (17 * i + 151)
   let script := encoding ++ bytes ++ [78]
   let start : Word := if indirect then 0x3400 else 0x3000
+  let m := overlay m coreRV64MemmovePLTBase coreRV64MemmovePLT
+  let m := store64 m coreRV64MemmoveSlot 0x5300
   let data := overlay m start (script.map UInt8.toBitVec).toArray
   let mem := storeLE 4 data 0x301c (BitVec.ofNat 64 (script.length + if indirect then 29 else 0))
   let r : Nat → Word := fun i => match i with
@@ -383,6 +416,18 @@ private def checkPayload (encoding : List UInt8) (n : Nat) (indirect : Bool) : I
   for byte in bytes, i in [:n] do
     unless t.mem (0x5000 + BitVec.ofNat 64 i) == byte.toBitVec do
       throw (IO.userError s!"Incorrect byte {i} of the {n}-byte stack copy source.")
+  let done ← IO.ofExcept (copySteps n t 0 240)
+  unless [2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all
+      (fun i => done.regs i == t.regs i) &&
+      readLE done.mem (r 10) 8 == 0x5600 && readLE done.mem (r 10 + 8) 8 == 0x5618 &&
+      readLE done.mem (r 10 + 16) 8 == 0x5618 && readLE done.mem 0x5600 8 == 0x5800 &&
+      readLE done.mem 0x5608 8 == 0x5800 + len && readLE done.mem 0x5610 8 == 0x5800 + len &&
+      [0, 8, 16].all (fun i => readLE done.mem (vec + i) 8 == readLE t.mem (vec + i) 8) do
+    throw (IO.userError s!"Unexpected stack or frame after the {n}-byte copy.")
+  for byte in bytes, i in [:n] do
+    let off := BitVec.ofNat 64 i
+    unless done.mem (0x5000 + off) == byte.toBitVec && done.mem (0x5800 + off) == byte.toBitVec do
+      throw (IO.userError s!"Incorrect source or destination byte {i} after the {n}-byte copy.")
 
 -- Run the linked predicate and operator new with only malloc supplied.
 private def witnessSteps (n : Nat) (allocated : Bool) (s : State) :
@@ -438,7 +483,7 @@ def main : IO Unit := do
       ([77, 2, 0], 2), ([77, 0, 1], 256), ([78, 3, 0, 0, 0], 3), ([78, 8, 2, 0, 0], 520)] do
     CoreSpendCheck.checkPayload encoding n true
     if encoding.length + n + 1 ≤ 28 then CoreSpendCheck.checkPayload encoding n false
-  IO.println "RV64 passed all 14 first-payload checks through the stack copy call."
+  IO.println "RV64 passed all 14 first-payload checks through the stack copy return."
   for bytes in [[1], [75, 0], [76], [76, 2, 1], [77, 1], [77, 1, 0],
       [78, 1, 0, 0], [78, 255, 255, 255, 255]] do
     for indirect in [false, true] do

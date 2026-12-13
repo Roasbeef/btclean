@@ -9,7 +9,8 @@ import BtcLean.Impl.ISA.RV64.StackMove
   one element crosses the allocator boundary.
 
   Checked claims:
-  * The mapped operator new receives the 24-byte request.
+  * The mapped operator new receives the 24-byte request before
+    the helper reads either cursor of the source vector.
   * The helper returns with one empty element and restores the caller.
   * All live reads outside the helper frame and stack header survive.
 -/
@@ -143,19 +144,19 @@ private theorem resume (env : Inputs p live m r base sp guard canary)
   exact ⟨cleared, stack, fun a j range safe st =>
     (preserve a j range st).trans (kept _ _ range safe)⟩
 
-/-- Inserting an empty byte range into an unallocated stack makes one
-24-byte request. The linked helper returns with a single empty element,
-the saved caller registers and all disjoint live memory intact. -/
-theorem returns_first (env : Inputs p live m r base sp guard canary)
+/-- Before reading the source, the helper allocates one 24-byte
+element. The allocator returns fresh storage and preserves the caller's
+save area and the live reads outside the helper frame. -/
+theorem reserve (env : Inputs p live m r base sp guard canary)
     (empty : Output.Header m (r 10) 0 0 0)
-    (source : readLE m (r 12 + 8) 8 = readLE m (r 12) 8)
     (runtime : Runtime p live response base sp ⟨base, r, m⟩) :
     ∃ s t, CheckedTrace p ⟨base, r, m⟩ s ∧
       s.pc = base + 0x25ae10 ∧ Text.Mapped s.pc coreRV64OperatorNew s.mem ∧
       TextAccess p s.pc coreRV64OperatorNew.size ∧ s.regs 2 = sp ∧
       s.regs 1 = base + 446 ∧ s.regs 10 = 24 ∧
       response s = some t ∧ GetOp.Resumes live s t ∧
-      Returns p t (Returned live p r sp m (t.regs 10)) := by
+      t.pc = base + 446 ∧ Saved t.mem sp canary r ∧ Heap.Preserved live sp 112 m t.mem ∧
+      Across sp guard r t.regs ∧ Allocation live p (t.regs 10) := by
   have aligned : sp.toNat % 8 = 0 := by have := env.aligned; omega
   obtain ⟨cell, ptr, cellSafe⟩ := env.cell
   obtain ⟨_, valid, value, guardSafe, _⟩ := env.key
@@ -186,6 +187,24 @@ theorem returns_first (env : Inputs p live m r base sp guard canary)
     rw [resumed.2.2.read area, same])
   have held := Across.after across resumed
   have back := resumed.1.trans link
+  exact ⟨back, restored, kept, held, fresh⟩
+
+/-- Inserting an empty byte range into an unallocated stack makes one
+24-byte request. The linked helper returns with a single empty element,
+the saved caller registers and all disjoint live memory intact. -/
+theorem returns_first (env : Inputs p live m r base sp guard canary)
+    (empty : Output.Header m (r 10) 0 0 0)
+    (source : readLE m (r 12 + 8) 8 = readLE m (r 12) 8)
+    (runtime : Runtime p live response base sp ⟨base, r, m⟩) :
+    ∃ s t, CheckedTrace p ⟨base, r, m⟩ s ∧
+      s.pc = base + 0x25ae10 ∧ Text.Mapped s.pc coreRV64OperatorNew s.mem ∧
+      TextAccess p s.pc coreRV64OperatorNew.size ∧ s.regs 2 = sp ∧
+      s.regs 1 = base + 446 ∧ s.regs 10 = 24 ∧
+      response s = some t ∧ GetOp.Resumes live s t ∧
+      Returns p t (Returned live p r sp m (t.regs 10)) := by
+  obtain ⟨s, t, path, target, image, exec, top, link, size, reply, resumed,
+    back, restored, kept, held, fresh⟩ := reserve env empty runtime
+  refine ⟨s, t, path, target, image, exec, top, link, size, reply, resumed, ?_⟩
   obtain ⟨pc, regs, out⟩ := t
   dsimp only at back held kept fresh restored ⊢
   subst pc

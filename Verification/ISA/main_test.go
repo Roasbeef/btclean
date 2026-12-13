@@ -15,14 +15,14 @@ func TestMemsetEntry(t *testing.T) {
 	}
 	slot := elf.Rela64{Info: elf.R_INFO(1, uint32(elf.R_RISCV_JUMP_SLOT))}
 	other := elf.Rela64{Info: elf.R_INFO(2, uint32(elf.R_RISCV_JUMP_SLOT))}
-	got, err := memsetEntry([]elf.Rela64{other, slot}, symbols)
+	got, err := pltEntry("memset", []elf.Rela64{other, slot}, symbols)
 	if err != nil || got != 1 {
 		t.Fatalf("wrong stub index %d, %v", got, err)
 	}
 
 	invalid := func(name string, relocs ...elf.Rela64) {
 		t.Helper()
-		if _, err := memsetEntry(relocs, symbols); err == nil {
+		if _, err := pltEntry("memset", relocs, symbols); err == nil {
 			t.Errorf("accepted %s", name)
 		}
 	}
@@ -34,6 +34,27 @@ func TestMemsetEntry(t *testing.T) {
 	invalid("data relocation", elf.Rela64{Info: elf.R_INFO(1, uint32(elf.R_RISCV_64))})
 	symbols[0].Version = "GLIBC_2.28"
 	invalid("wrong symbol version", slot)
+}
+
+func TestMemmoveEntry(t *testing.T) {
+	symbols := []elf.Symbol{
+		{Name: "memset", Version: "GLIBC_2.27"},
+		{Name: "memmove", Version: "GLIBC_2.27"},
+	}
+	fill := elf.Rela64{Info: elf.R_INFO(1, uint32(elf.R_RISCV_JUMP_SLOT))}
+	move := elf.Rela64{Info: elf.R_INFO(2, uint32(elf.R_RISCV_JUMP_SLOT))}
+	relocs := []elf.Rela64{move, fill}
+	got, err := pltEntry("memmove", relocs, symbols)
+	if err != nil || got != 0 {
+		t.Fatalf("wrong memmove entry %d, %v", got, err)
+	}
+	if _, err := pltEntry("memmove", relocs[1:], symbols); err == nil {
+		t.Fatal("accepted memset in place of memmove")
+	}
+	symbols[1].Section = 1
+	if _, err := pltEntry("memmove", relocs, symbols); err == nil {
+		t.Fatal("accepted locally defined memmove")
+	}
 }
 
 func TestEmitRecords(t *testing.T) {
