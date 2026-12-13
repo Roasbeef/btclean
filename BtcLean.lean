@@ -295,6 +295,9 @@ import BtcLean.Impl.ISA.Spend.Box
 import BtcLean.Impl.ISA.RV64.NewEngine
 import BtcLean.Impl.ISA.RV64.EngineClear
 import BtcLean.Impl.ISA.RV64.EngineFields
+import BtcLean.Impl.ISA.RV64.EnginePair
+import BtcLean.Impl.ISA.RV64.EngineObject
+import BtcLean.Impl.ISA.RV64.EngineSetup
 import BtcLean.Impl.ISA.X86.NewEngine
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult

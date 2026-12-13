@@ -155,6 +155,32 @@ bits, signature cache pointer, sighash cache pointer and input amount
 at engine offsets 0, 88, 96 and 416. Replay with
 `lake build BtcLean.Impl.ISA.RV64.EngineFields`.
 
+With CLEANSTACK and SIGPUSHONLY off, [requestPair](../../BtcLean/Impl/ISA/RV64/EnginePair.lean)
+checks the next allocation request for either P2SH setting when the
+locking script length differs from 23. The constructor saves the
+engine pointer and reaches the linked runtime address with the array
+type in X10. Its size word is 48. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EnginePair`.
+
+[ObjectRuntime](../../BtcLean/Impl/ISA/RV64/EngineObject.lean) assumes
+successful finite allocation at a reached, mapped and executable
+`runtime.newobject` with the given type. The response resumes at X1
+with SP, g and the chosen live bytes preserved. X10 points to fresh,
+eight-byte-aligned, readable and writable storage outside the frame.
+The link and frame bytes 72 through 295 are protected. Slots 8 through
+71 remain available to the callee. The contract permits arbitrary
+initial object contents. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EngineObject`.
+
+[requestScripts](../../BtcLean/Impl/ISA/RV64/EngineSetup.lean) starts
+at NewEngine with an in-range input and sufficient stack. Under the
+flag and length restrictions above, with at least one nonempty script,
+it reaches the mapped second allocation after exactly one successful
+`newobject` response. The proof retains the caller's protected reads,
+the initialized engine bytes and both original script headers. The
+second allocation and parsing still follow. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EngineSetup`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.

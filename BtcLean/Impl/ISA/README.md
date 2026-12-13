@@ -189,6 +189,17 @@ Checked claims:
   barrier case and installs the flags, both cache pointers and amount.
   `fields_flags` proves the next flag read and `Spills.afterEngine`
   preserves the caller arguments across separated engine stores.
+* [RV64.NewEngine.requestPair](RV64/EnginePair.lean) checks both
+  P2SH settings when the locking script length differs from 23 and
+  CLEANSTACK and SIGPUSHONLY are off. The two slice headers need
+  48 bytes according to the mapped descriptor.
+* [RV64.NewEngine.Request.call](RV64/EngineObject.lean) checks the
+  first allocator entry and type descriptor. `Spills.afterCall`
+  preserves the saved arguments without constraining outgoing slots.
+* [RV64.NewEngine.requestScripts](RV64/EngineSetup.lean) composes
+  the linked input selection, first allocation, clearing and field
+  stores through the second request. It leaves the engine and
+  both original script headers available to the next call.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
