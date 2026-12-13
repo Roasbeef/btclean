@@ -1703,6 +1703,28 @@ with one empty element, as `Script.eval` requires. The proof also
 checks the original caller saves and effects on disjoint live memory.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EvalCopyReturn`.
 
+[Eval.Payload.first](../../BtcLean/Impl/ISA/RV64/EvalPayloadFirst.lean)
+starts at the same interpreter entry with any represented base script
+within the size limit whose first token has a nonempty payload.
+The [input conditions](../../BtcLean/Impl/ISA/RV64/EvalPayloadInputs.lean)
+reserve both frames, the script, guard and reader code across the
+allocation. The [checked reader](../../BtcLean/Impl/ISA/RV64/EvalPayloadRead.lean)
+reaches the mapped operator new with the exact payload length and
+installs its actual return pointer. The runtime supplies fresh
+readable and writable memory and preserves the ABI and live bytes.
+There is no old buffer to delete.
+
+For a push through 520 bytes with MINIMALDATA off and an unallocated
+main stack, [Payload.ready](../../BtcLean/Impl/ISA/RV64/EvalPayloadCall.lean)
+checks the dispatch and the stack copy call. The proof ends at the
+helper entry with the stack, null insertion position and populated
+source vector in the three argument registers. It permits an arbitrary
+suffix. Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadCall`.
+The [executable checks](CoreSpendCheck.lean) run the linked operator
+new with a synthetic malloc result, leave an incomplete token after
+the push and check all source bytes, the cursor and copy arguments
+in 14 cases across the four length encodings.
+
 ### Testing the top stack item
 
 [X86.Verify.topItem](../../BtcLean/Impl/ISA/X86/VerifyTruth.lean)

@@ -334,6 +334,56 @@ private def checkMalformed (bytes : List UInt8) (indirect : Bool) (err : Word) :
       [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => b.regs i == r i) do
     throw (IO.userError s!"Unexpected RV64 result or frame on {bytes}, {indirect}, {err}.")
 
+-- Stop at the copy entry so the source vector and cursor are still live.
+private def toCopy (n : Word) (allocated : Bool) (s : State) : Nat → Except String State
+  | 0 => .error "Stack copy entry fuel."
+  | fuel + 1 => do
+    if s.pc == coreRV64StackCopyBase then
+      unless allocated do throw "Missing payload allocation."
+      return s
+    if s.pc == coreRV64OperatorNewBase then
+      unless !allocated && s.regs 10 == n && s.regs 1 == coreRV64GetOpBase + 318 &&
+          s.regs 2 == 0x8000 - 720 - 1744 - 112 do
+        throw "Unexpected payload allocation."
+      let t ← runNew s 0x5000 s 16
+      return ← toCopy n true t fuel
+    let some t := step s | throw s!"Unsupported instruction before stack copy at {s.pc}."
+    toCopy n allocated t fuel
+
+-- Leave a malformed byte after the first token. The copy cannot consume it.
+private def checkPayload (encoding : List UInt8) (n : Nat) (indirect : Bool) : IO Unit := do
+  let (_, m, _, _, _, _) := rvFixture (some 1) false indirect 0 0 0x4000
+  let bytes := (List.range n).map fun i => UInt8.ofNat (17 * i + 151)
+  let script := encoding ++ bytes ++ [78]
+  let start : Word := if indirect then 0x3400 else 0x3000
+  let data := overlay m start (script.map UInt8.toBitVec).toArray
+  let mem := storeLE 4 data 0x301c (BitVec.ofNat 64 (script.length + if indirect then 29 else 0))
+  let r : Nat → Word := fun i => match i with
+    | 1 => 0x5800
+    | 2 => 0x8000 - 720
+    | 10 => 0x6000
+    | 11 => 0x3000
+    | 12 | 14 => 0
+    | 13 => 0x4800
+    | 15 => 0x4200
+    | 16 => 0x4000
+    | _ => BitVec.ofNat 64 (0x9010 + i)
+  let len := BitVec.ofNat 64 n
+  let t ← IO.ofExcept (toCopy len false ⟨coreRV64EvalScriptBase, r, mem⟩ (600 + n * 24))
+  let sp := r 2 - 1744
+  let vec := sp + 312
+  unless t.regs 1 == coreRV64EvalScriptBase + 1376 && t.regs 2 == sp &&
+      t.regs 10 == r 10 && t.regs 11 == 0 && t.regs 12 == vec &&
+      readLE t.mem vec 8 == 0x5000 && readLE t.mem (vec + 8) 8 == 0x5000 + len &&
+      readLE t.mem (vec + 16) 8 == 0x5000 + len &&
+      readLE t.mem (sp + 208) 8 == start + BitVec.ofNat 64 (encoding.length + n) &&
+      t.regs 27 == start + BitVec.ofNat 64 script.length &&
+      [0, 8, 16].all (fun i => readLE t.mem (r 10 + i) 8 == 0) do
+    throw (IO.userError s!"Unexpected stack copy arguments on {encoding}, {n}, {indirect}.")
+  for byte in bytes, i in [:n] do
+    unless t.mem (0x5000 + BitVec.ofNat 64 i) == byte.toBitVec do
+      throw (IO.userError s!"Incorrect byte {i} of the {n}-byte stack copy source.")
+
 -- Run the linked predicate and operator new with only malloc supplied.
 private def witnessSteps (n : Nat) (allocated : Bool) (s : State) :
     Nat → Except String (State × Bool)
@@ -384,6 +434,11 @@ end CoreSpendCheck
 
 /-- Vary each storage choice independently, both pointer arguments and three flag masks. -/
 def main : IO Unit := do
+  for (encoding, n) in [([1], 1), ([26], 26), ([75], 75), ([76, 1], 1), ([76, 255], 255),
+      ([77, 2, 0], 2), ([77, 0, 1], 256), ([78, 3, 0, 0, 0], 3), ([78, 8, 2, 0, 0], 520)] do
+    CoreSpendCheck.checkPayload encoding n true
+    if encoding.length + n + 1 ≤ 28 then CoreSpendCheck.checkPayload encoding n false
+  IO.println "RV64 passed all 14 first-payload checks through the stack copy call."
   for bytes in [[1], [75, 0], [76], [76, 2, 1], [77, 1], [77, 1, 0],
       [78, 1, 0, 0], [78, 255, 255, 255, 255]] do
     for indirect in [false, true] do

@@ -948,6 +948,14 @@ Checked claims:
   [Eval.returns_overCount](RV64/EvalOverCount.lean) checks rejection
   for 201 OP_NOPs followed by any byte above OP_16. Both results
   agree with the [base evaluator](Spend/Nops.lean).
+* [Eval.Payload.first](RV64/EvalPayloadFirst.lean) checks a nonempty
+  first push through the reader return. The [reader call](RV64/EvalPayloadRead.lean)
+  allocates the exact payload size once and copies the parsed bytes.
+  [Payload.ready](RV64/EvalPayloadCall.lean) follows 1 to 520 bytes
+  to the stack copy entry with MINIMALDATA off and no initial stack
+  allocation. The [live frame](RV64/EvalPayloadFrame.lean) and
+  [copy inputs](RV64/EvalPayloadSetup.lean) survive that allocation.
+  The nonempty copy itself and subsequent return remain open.
 * [Eval.Copy.returns_zero](RV64/EvalCopyReturn.lean) checks the
   RV64 interpreter for OP_0 with MINIMALDATA off. [Copy.ready](RV64/EvalCopyReady.lean)
   supplies the empty source from the token read. [Copy.insert](RV64/EvalCopyInsert.lean)
