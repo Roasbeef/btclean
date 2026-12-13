@@ -202,6 +202,22 @@ function. The constructor still needs to parse both scripts and
 finish initialization. Replay with
 `lake build BtcLean.Impl.ISA.RV64.EngineLoop`.
 
+[enterParser](../../BtcLean/Impl/ISA/RV64/EngineParse.lean) reaches the
+linked `checkScriptParses` address with version zero and the selected
+input's unlocking script. The loop call proof covers either slice at
+a length from 0 through 10000. It checks the two loop spills and the
+link back to offset 930. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EngineParse`.
+
+[firstNext](../../BtcLean/Impl/ISA/RV64/ParseEntry.lean) checks the
+version-zero parser entry with sufficient stack. The parser reserves
+224 bytes, saves its link and spills the data pointer at offset 240.
+It initializes a temporary tokenizer at offset 24 and copies eleven
+words to offset 112. The copy has cursor zero, ordinal minus one and
+a nil error interface. Both saved links survive. The proof reaches
+the linked `Next` address before executing it. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ParseEntry`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 through OP_16. It selects each of three inputs,
 with P2SH off and on, for 102 cases. The selected scriptSig is empty.

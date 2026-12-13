@@ -210,6 +210,13 @@ Checked claims:
 * [RV64.NewEngine.enterLoop](RV64/EngineLoop.lean) checks the linked
   constructor from entry to the first parser loop test. It composes
   both allocation responses with all stores and the barrier tests.
+* [RV64.NewEngine.enterParser](RV64/EngineParse.lean) checks the
+  linked call to `checkScriptParses` on the selected unlocking script.
+  `requestParse` handles either index up to the 10000-byte size limit.
+* [RV64.Parse.firstNext](RV64/ParseEntry.lean) follows the linked
+  version-zero parser through the stack check, initialization and
+  eleven-word copy. `receiver` proves that the actual argument to
+  `Next` is fresh, and `links` preserves both saved return addresses.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
