@@ -652,6 +652,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_positive
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_positiveNops
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_overCount
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_overCount
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_overCount
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_positive
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_positive
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_one
@@ -1466,6 +1468,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Numeric.insertion
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Numeric.positive
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_positive
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.failedPk
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_failedPk
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.readerApart
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.countFrame
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.CountData.inputs
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishCount
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_overCount
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.testZero
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.rejectItem
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returnFalse

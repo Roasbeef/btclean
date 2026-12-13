@@ -47,6 +47,10 @@ under the individual entry conditions. A common encoding of all
 consensus flags and coverage of arbitrary spends remain open.
 Replay with `lake build BtcLean.Impl.ISA.Spend.PositiveAgreement`.
 
+Core RV64 also [rejects an operation-count violation](#rv64-verifier-operation-limit)
+from VerifyScript entry, with an empty unlocking script and 201 OP_NOPs
+followed by another counted opcode in the locking script.
+
 ## Reproduce the inputs
 
 Run these commands at the repository root. `btcd` is a local checkout of
@@ -1601,8 +1605,34 @@ if requested and returns false without requesting an allocation. The
 main stack may start at any depth up to 1000. Both branches restore the
 caller and check the guard. [Spend.Nops](../../BtcLean/Impl/ISA/Spend/Nops.lean)
 proves the matching stack and count error in the independent evaluator.
-These are EvalScript returns. VerifyScript still needs to handle the
-interpreter result for these longer programs.
+The positive result here stops at the interpreter return. The count
+error also has a [verifier proof](#rv64-verifier-operation-limit).
+
+### RV64 verifier operation limit
+
+[Verify.returns_overCount](../../BtcLean/Impl/ISA/RV64/VerifyCountSpend.lean)
+starts at the pinned VerifyScript entry. The selected input has an
+empty scriptSig and its coin has 201 OP_NOPs followed by a byte above
+OP_16. The rest of the script is arbitrary within the 10,000-byte
+limit. With SIGPUSHONLY off, both interpreter calls run. The second
+uses the [original constant data](../../BtcLean/Impl/ISA/RV64/VerifyCountData.lean)
+and returns false before allocating a stack element. Only the four
+resolved memset calls need runtime responses.
+
+The [frame proof](../../BtcLean/Impl/ISA/RV64/VerifyCountFrame.lean)
+preserves the two empty stacks and the saved caller. The
+[failure branch](../../BtcLean/Impl/ISA/RV64/VerifyFailedPk.lean)
+bypasses the truth test and both destructor loops. The
+[final return](../../BtcLean/Impl/ISA/RV64/VerifyCountFinish.lean)
+preserves status 6 when requested, the saved registers and reads
+outside the verifier, interpreter, reader and error slot.
+[Spend.scriptCheck_overCount](../../BtcLean/Impl/ISA/Spend/OverCount.lean)
+rejects for every witness and consensus flag set. The proof uses the
+selected scripts, entry memory and access assumptions. It does not
+require a representation of witness contents or a signature checker.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyCountSpend`.
+
+### RV64 interpreter return for a positive constant
 
 [Eval.Numeric.returns_positive](../../BtcLean/Impl/ISA/RV64/EvalPositiveReturn.lean)
 checks one complete call from EvalScript entry through its decoded

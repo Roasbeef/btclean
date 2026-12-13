@@ -1006,6 +1006,12 @@ Checked claims:
   witness. It returns the verdict, restores the saved registers
   and preserves protected reads across four fills, two allocations
   and two releases.
+* [Verify.returns_overCount](RV64/VerifyCountSpend.lean) checks the
+  RV64 return after 201 OP_NOPs and another counted opcode. With an
+  empty unlocking script and SIGPUSHONLY off, the verifier returns
+  false, retains status 6 if requested and agrees with the selected
+  input's [scriptCheck](Spend/OverCount.lean) for any remaining bytes
+  within the script size limit.
 * [Verify.returns_zero](RV64/VerifyZeroSpend.lean) proves the RV64
   verifier rejects an empty scriptSig and OP_0 with SIGPUSHONLY
   and MINIMALDATA off. [Zero.inputs](RV64/VerifyZeroEntry.lean)
