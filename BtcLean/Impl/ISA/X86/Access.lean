@@ -1,0 +1,213 @@
+import BtcLean.Impl.ISA.X86.Block
+import BtcLean.Impl.ISA.RV64.Call
+
+/-!
+  # Long-mode permissions for linked code
+
+  Use the low canonical half common to four- and five-level paging.
+  The model assumes flat ordinary user memory, alignment checking and
+  CET disabled, and SSE enabled. Data may be unaligned. A decoded load
+  or store requires permission for every byte it touches. An indirect
+  return must also point into the low canonical half.
+
+  Checked claims:
+  * The exact decoded instruction fits in the executable mapping.
+  * Each checked step has the ordinary machine effect and preserves
+    every byte outside its writable region.
+  * Every finite checked return is a finite return in the original
+    model and preserves the caller's non-writable bytes.
+-/
+
+namespace BtcLean.Impl.ISA.X86
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+open BtcLean.Impl.ISA.RV64 (Permissions Span)
+
+/-- All bytes of an access are canonical user addresses with the
+specified permission. -/
+def UserSpan (permit : Word → Prop) (a : Word) (n : Nat) : Prop :=
+  Span (fun x => x.toNat < 2 ^ 47 ∧ permit x) a n
+
+/-- A subrange inherits the permissions of its enclosing access. -/
+theorem UserSpan.field {permit : Word → Prop} {a : Word} {n : Nat}
+    (h : UserSpan permit a n) (off count : Nat) (fits : off + count ≤ n) :
+    UserSpan permit (a + BitVec.ofNat 64 off) count :=
+  Span.field h off count fits
+
+/-- Every store confined to a user span leaves unowned bytes unchanged. -/
+theorem UserSpan.store {permit : Word → Prop} {a x : Word} {n : Nat}
+    (h : UserSpan permit a n) (out : ¬permit x) (m : Memory) (v : Word) :
+    storeLE n m a v x = m x :=
+  Span.store_outside h (fun hx => out hx.2) m v
+
+/-- A memory operand uses the supplied width at its effective address.
+RIP-relative addressing starts at the end of the instruction. -/
+def Operand.permitted (permit : Word → Prop) (s : State) (n : Nat) : Operand → Prop
+  | .reg _ | .imm _ => True
+  | .rip d => UserSpan permit (s.pc + d) n
+  | .mem f b i k d => UserSpan permit (addressOf s f b i k d) n
+
+/-- Both sides of a read-modify-write operand require access. -/
+def Operand.modify (p : Permissions) (s : State) (n : Nat) (d : Operand) : Prop :=
+  d.permitted p.readable s n ∧ d.permitted p.writable s n
+
+/-- Permissions for each explicit and implicit memory operand. A CMOV
+memory source is checked even when the destination will be unchanged.
+LEA only computes an address. -/
+def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
+  let fall := { s with pc := s.pc + BitVec.ofNat 64 n }
+  let width := fun w : Bool => if w then 8 else 4
+  match op with
+  | .nop | .endbr64 | .lea .. | .bt .. | .jcc .. | .jmp .. => True
+  | .mov w d a => a.permitted p.readable fall (width w) ∧ d.permitted p.writable fall (width w)
+  | .storeByte d _ => d.permitted p.writable fall 1
+  | .movups d _ => d.permitted p.writable fall 16
+  | .push _ | .call _ => UserSpan p.writable (s.regs 4 - 8) 8
+  | .pop _ | .ret => UserSpan p.readable (s.regs 4) 8
+  | .movzx k _ a => a.permitted p.readable fall k
+  | .movsxd _ a => a.permitted p.readable fall 4
+  | .testByte a _ => a.permitted p.readable fall 1
+  | .cmovb _ a => a.permitted p.readable fall 8
+  | .test w a b | .cmp w a b =>
+    a.permitted p.readable fall (width w) ∧ b.permitted p.readable fall (width w)
+  | .add w d a | .sub w d a | .xor w d a | .band w d a =>
+    a.permitted p.readable fall (width w) ∧ d.modify p fall (width w)
+  | .neg w d | .inc w d | .dec w d => d.modify p fall (width w)
+  | .shl d _ | .shr d _ | .sar d _ => d.modify p fall 8
+
+/-- A successful fetch, permitted data accesses and a canonical
+successor PC certify one machine step. -/
+def CheckedStep (p : Permissions) (s t : State) : Prop :=
+  ∃ op n, firstDecode (parcels s.mem s.pc) 15 = some (op, n) ∧
+    0 < n ∧ UserSpan p.executable s.pc n ∧ Allowed p s n op ∧
+    execute op n s = some t ∧ t.pc.toNat < 2 ^ 47
+
+/-- A finite execution that checks permissions and control transfers. -/
+abbrev CheckedTrace (p : Permissions) := Relation.ReflTransGen (CheckedStep p)
+
+/-- The final checked step retires a one-byte near return. -/
+def Returns (p : Permissions) (s : State) (post : State → Prop) : Prop :=
+  ∃ before after, CheckedTrace p s before ∧
+    firstDecode (parcels before.mem before.pc) 15 = some (.ret, 1) ∧
+    CheckedStep p before after ∧ post after
+
+variable {p : Permissions} {s t : State} {post : State → Prop} {x : Word}
+
+/-- Checking the executable image once covers every byte consumed by
+a successful in-bounds decode. -/
+theorem checked_of_decodeAt {base : Word} {code : Array (BitVec 8)}
+    {m : Memory} {r : Nat → Word} {f : Flags} {fs : Word}
+    {off n : Nat} {op : Instruction}
+    (mapped : Mapped base code m) (ex : UserSpan p.executable base code.size)
+    (dec : decodeAt code off = some (op, n))
+    (allowed : Allowed p ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩ n op)
+    (done : execute op n ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩ = some t)
+    (target : t.pc.toNat < 2 ^ 47) :
+    CheckedStep p ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩ t :=
+  ⟨op, n, fetch_of_decodeAt mapped dec, (decodeAt_first dec).1,
+    ex.field off n (decodeAt_first dec).2.2.1, allowed, done, target⟩
+
+/-- A checked step is also an ordinary linked machine step. -/
+theorem CheckedStep.step_eq (h : CheckedStep p s t) : step s = some t := by
+  obtain ⟨op, n, fetch, _, _, _, done, _⟩ := h
+  simp only [step, fetch]
+  exact done
+
+/-- A checked instruction starts at a canonical user PC. -/
+theorem CheckedStep.pc (h : CheckedStep p s t) : s.pc.toNat < 2 ^ 47 := by
+  obtain ⟨_, _, _, len, ex, _⟩ := h
+  simpa using (ex.2 0 len).1
+
+/-- Every checked return path starts with a checked instruction,
+including a function consisting only of RET. -/
+theorem Returns.pc (h : Returns p s post) : s.pc.toNat < 2 ^ 47 := by
+  obtain ⟨before, _, path, _, last, _⟩ := h
+  cases Relation.ReflTransGen.cases_head path with
+  | inl eq => exact eq.symm ▸ last.pc
+  | inr more =>
+    obtain ⟨_, first, _⟩ := more
+    exact first.pc
+
+/-- A checked prefix ending at the start of a return path composes with it. -/
+theorem Returns.prepend (h : CheckedTrace p s t) (tail : Returns p t post) :
+    Returns p s post := by
+  obtain ⟨before, after, path, ok⟩ := tail
+  exact ⟨before, after, h.trans path, ok⟩
+
+private theorem write_frame {w : Bool} {d : Operand} {v : Word}
+    (out : ¬p.writable x) (eq : write s w d v = some t) {f : Flags}
+    (perm : d.permitted p.writable { s with flags := f } (if w then 8 else 4)) :
+    t.mem x = s.mem x := by
+  cases d <;> simp only [write, Operand.permitted, Option.some.injEq] at eq perm
+  all_goals first | contradiction | subst t
+  all_goals first | rfl | exact UserSpan.store perm out _ _
+
+private theorem execute_frame {op : Instruction} {n : Nat}
+    (allowed : Allowed p s n op) (done : execute op n s = some t) (out : ¬p.writable x) :
+    t.mem x = s.mem x := by
+  cases op <;> simp only [Allowed, Operand.modify] at allowed
+  case mov =>
+    simp only [execute] at done
+    have keep := write_frame out done allowed.2
+    exact keep
+  case add | sub | xor | band =>
+    simp only [execute] at done
+    have keep := write_frame out done allowed.2.2
+    exact keep
+  case neg | dec | inc | shl | shr | sar =>
+    simp only [execute] at done
+    have keep := write_frame out done allowed.2
+    exact keep
+  case storeByte d _ =>
+    cases d <;> simp only [execute, Option.some.injEq] at done
+    all_goals first | contradiction | subst t
+    exact UserSpan.store allowed out _ _
+  case movups d _ =>
+    cases d <;> simp only [execute, Option.some.injEq] at done
+    all_goals first | contradiction | subst t
+    simp only [Operand.permitted] at allowed
+    have lo := allowed.field 0 8 (by decide)
+    change UserSpan _ (_ + (0 : Word)) 8 at lo
+    rw [show ∀ w : Word, w + 0 = w from fun _ => BitVec.add_zero _] at lo
+    exact ((allowed.field 8 8 (by decide)).store out _ _).trans (lo.store out _ _)
+  case push | call =>
+    simp only [execute, Option.some.injEq] at done
+    subst t
+    exact allowed.store out _ _
+  case movzx _ _ a | lea _ _ a =>
+    cases a <;> simp only [execute, write, Option.some.injEq] at done <;>
+      first | contradiction | subst t; rfl
+  all_goals
+    simp only [execute, write, bind, Option.bind, pure] at done
+    repeat' (split at done <;> simp only [Option.some.injEq, reduceCtorEq] at done)
+    all_goals first | contradiction | cases done; rfl
+
+/-- Every checked trace preserves all non-writable caller bytes. -/
+theorem CheckedTrace.frame (h : CheckedTrace p s t) (out : ¬p.writable x) :
+    t.mem x = s.mem x := by
+  induction h with
+  | refl => rfl
+  | tail _ last ih =>
+    obtain ⟨_, _, _, _, _, allowed, done, _⟩ := last
+    exact (execute_frame allowed done out).trans ih
+
+/-- Every checked trace is also a finite trace of the original machine. -/
+theorem CheckedTrace.reaches (h : CheckedTrace p s t) : Reaches s t := by
+  induction h with
+  | refl => exact .refl
+  | tail _ last ih => exact ih.tail last.step_eq
+
+/-- Every checked return establishes the same functional postcondition. -/
+theorem Returns.finishes (h : Returns p s post) : Finishes s post := by
+  obtain ⟨before, after, path, ret, last, ok⟩ := h
+  exact ⟨before, after, path.reaches, ret, last.step_eq, ok⟩
+
+/-- A checked function leaves every caller byte outside its writable
+region unchanged when it returns. -/
+theorem Returns.frame (h : Returns p s post) :
+    Returns p s (fun t => post t ∧ ∀ a, ¬p.writable a → t.mem a = s.mem a) := by
+  obtain ⟨before, after, path, ret, last, ok⟩ := h
+  exact ⟨before, after, path, ret, last, ok, fun _ out => CheckedTrace.frame (path.tail last) out⟩
+
+end BtcLean.Impl.ISA.X86

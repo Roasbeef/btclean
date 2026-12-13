@@ -1050,8 +1050,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.step_of_decodeAt
 #assert_axioms BtcLean.Impl.ISA.X86.finishes_block
 #assert_axioms BtcLean.Impl.ISA.X86.arrives_block
+#assert_axioms BtcLean.Impl.ISA.X86.checked_of_decodeAt
+#assert_axioms BtcLean.Impl.ISA.X86.CheckedStep.step_eq
+#assert_axioms BtcLean.Impl.ISA.X86.CheckedTrace.reaches
+#assert_axioms BtcLean.Impl.ISA.X86.CheckedTrace.frame
+#assert_axioms BtcLean.Impl.ISA.X86.Returns.finishes
+#assert_axioms BtcLean.Impl.ISA.X86.Returns.frame
+#assert_axioms BtcLean.Impl.ISA.X86.returns_block
+#assert_axioms BtcLean.Impl.ISA.InputAccess.after
 #assert_axioms BtcLean.Impl.ISA.X86.executesFinality
 #assert_axioms BtcLean.Impl.ISA.X86.returns_isLockTimeSatisfied
+#assert_axioms BtcLean.Impl.ISA.X86.checked_isLockTimeSatisfied
 #assert_axioms BtcLean.Impl.ISA.X86.CoreFinality.executesFinality
 #assert_axioms BtcLean.Impl.ISA.X86.CoreFinality.returns_isFinalTx
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.reject

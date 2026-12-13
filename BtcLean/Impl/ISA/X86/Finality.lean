@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.Tactic
 import BtcLean.Impl.ISA.X86.Boundaries
+import BtcLean.Impl.ISA.InputAccess
 import BtcLean.Impl.Btcd.RiscV.Heap
 import BtcLean.Impl.Btcd.Refinement
 
@@ -13,12 +14,16 @@ import BtcLean.Impl.Btcd.Refinement
   Checked claims:
   * The linked helper returns the absolute lock-time verdict after a finite
     number of steps with the expected spill and register effects.
+  * With permissions on the code, stack slots and transaction fields,
+    all accesses stay inside these regions. Each control transfer
+    lands at a canonical user address.
 -/
 
 set_option maxRecDepth 8192
 
 namespace BtcLean.Impl.ISA.X86
 
+open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.Btcd BtcLean.Impl.ISA.FinalityImages
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE store64 Heap Slots Apart)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
@@ -46,7 +51,7 @@ local macro "preserve_regs" : tactic =>
     (repeat' apply kept_write _ _ _ _ (by decide)
      assumption))
 
-variable {base : Word}
+variable {base : Word} {mode : Option Permissions}
 
 private theorem addZero (w : Word) : w + 0 = w := BitVec.add_zero w
 private theorem zeroAdd (w : Word) : 0 + w = w := BitVec.zero_add w
@@ -77,15 +82,19 @@ private theorem loop (xs : List (BitVec 32)) (r initial : Nat → Word) (m : Mem
     (hk : Kept initial r) (sp : r 4 = initial 4)
     (hi : 0 ≤ (r 0).toInt)
     (hlen : (r 2).toInt = (r 0).toInt + (xs.length : Int))
-    (slots : Slots m (r 1 + (r 0 <<< 3)) xs) :
-    Finishes ⟨base + 106, r, f, m, fs⟩ (Returned initial fs m (scanSequences xs).2) := by
+    (slots : Slots m (r 1 + (r 0 <<< 3)) xs)
+    (ex : Need mode (fun p => UserSpan p.executable base btcdAMD64.size))
+    (link : Need mode (fun p => UserSpan p.readable (initial 4) 8))
+    (caller : Need mode (fun _ => (readLE m (initial 4) 8).toNat < 2 ^ 47))
+    (inputs : Need mode (fun p => InputAccess (UserSpan p.readable) m (r 1 + (r 0 <<< 3)) xs)) :
+    RunToRet mode ⟨base + 106, r, f, m, fs⟩ (Returned initial fs m (scanSequences xs).2) := by
   induction xs generalizing r f with
   | nil =>
     have stop : (r 2).toInt ≤ (r 0).toInt := by simpa using hlen.le
     x86_block hm
     simp only [stop, decide_true, ite_true]
     x86_block hm
-    refine ⟨?_, ?_, rfl, rfl, rfl, ?_⟩
+    refine ⟨sp.symm ▸ link, sp.symm ▸ caller, ?_, ?_, rfl, rfl, rfl, ?_⟩
     · exact congrArg (fun p => readLE m p 8) sp
     · exact congrArg (· + 8) sp
     · preserve_regs
@@ -96,6 +105,8 @@ private theorem loop (xs : List (BitVec 32)) (r initial : Nat → Word) (m : Mem
     x86_block hm
     obtain ⟨seqEq, tail⟩ := slots
     simp only [addZero, zeroAdd]
+    simp only [InputAccess, Need.and] at inputs
+    refine ⟨inputs.1, inputs.2.1, ?_⟩
     rw [seqEq, narrow, final_seq]
     by_cases final : x = 0xffffffff
     · rw [decide_eq_true final, ite_eq_left rfl, scanSequences, ite_eq_left final]
@@ -113,10 +124,13 @@ private theorem loop (xs : List (BitVec 32)) (r initial : Nat → Word) (m : Mem
       · change Slots m (r 1 + ((r 0 + 1) <<< 3)) xs
         rw [stride, ← BitVec.add_assoc]
         exact tail
+      · change Need mode (fun p => InputAccess _ m (r 1 + ((r 0 + 1) <<< 3)) xs)
+        rw [stride, ← BitVec.add_assoc]
+        exact inputs.2.2
     · rw [decide_eq_false final, ite_eq_right (by decide : false ≠ true), scanSequences,
         ite_eq_right final]
       x86_block hm
-      refine ⟨?_, ?_, rfl, rfl, rfl, ?_⟩
+      refine ⟨sp.symm ▸ link, sp.symm ▸ caller, ?_, ?_, rfl, rfl, rfl, ?_⟩
       · exact congrArg (fun p => readLE m p 8) sp
       · exact congrArg (· + 8) sp
       · preserve_regs
@@ -125,18 +139,26 @@ private theorem compareCutoff (xs : List (BitVec 32)) (r initial : Nat → Word)
     (m : Memory) (fs : Word) (f : Flags) (hm : Mapped base btcdAMD64 m)
     (hk : Kept initial r) (sp : r 4 = initial 4)
     (hlen : (readLE m (r 2 + 16) 8).toInt = (xs.length : Int))
-    (slots : Slots m (readLE m (r 2 + 8) 8) xs) :
-    Finishes ⟨base + 74, r, f, m, fs⟩ (Returned initial fs m
+    (slots : Slots m (readLE m (r 2 + 8) 8) xs)
+    (ex : Need mode (fun p => UserSpan p.executable base btcdAMD64.size))
+    (link : Need mode (fun p => UserSpan p.readable (initial 4) 8))
+    (caller : Need mode (fun _ => (readLE m (initial 4) 8).toNat < 2 ^ 47))
+    (data : Need mode (fun p => UserSpan p.readable (r 2 + 8) 8))
+    (count : Need mode (fun p => UserSpan p.readable (r 2 + 16) 8))
+    (inputs : Need mode (fun p => InputAccess (UserSpan p.readable) m (readLE m (r 2 + 8) 8) xs)) :
+    RunToRet mode ⟨base + 74, r, f, m, fs⟩ (Returned initial fs m
       (if (r 6).toInt < (r 1).toInt then true else (scanSequences xs).2)) := by
   x86_block hm
   by_cases passed : (r 6).toInt < (r 1).toInt
   · simp only [passed, decide_true, ite_true]
     x86_block hm
-    exact ⟨congrArg (fun p => readLE m p 8) sp, congrArg (· + 8) sp,
+    exact ⟨sp.symm ▸ link, sp.symm ▸ caller,
+      congrArg (fun p => readLE m p 8) sp, congrArg (· + 8) sp,
       rfl, rfl, rfl, by preserve_regs⟩
   · simp only [passed, decide_false, Bool.false_eq_true, ite_false]
     x86_block hm
     simp only [zeroAdd]
+    refine ⟨data, count, ?_⟩
     apply loop xs
     · exact hm
     · preserve_regs
@@ -148,18 +170,31 @@ private theorem compareCutoff (xs : List (BitVec 32)) (r initial : Nat → Word)
     · change Slots m (readLE m (r 2 + 8) 8 + 0) xs
       rw [addZero]
       exact slots
+    · exact ex
+    · exact link
+    · exact caller
+    · change Need mode (fun p => InputAccess _ m (readLE m (r 2 + 8) 8 + 0) xs)
+      rw [addZero]
+      exact inputs
 
 private theorem epoch (xs : List (BitVec 32)) (r initial : Nat → Word)
     (m : Memory) (fs : Word) (f : Flags) (hm : Mapped base btcdAMD64 m)
     (hk : Kept initial r) (sp : r 4 = initial 4)
     (hlen : (readLE m (r 2 + 16) 8).toInt = (xs.length : Int))
-    (slots : Slots m (readLE m (r 2 + 8) 8) xs) :
-    Finishes ⟨base + 60, r, f, m, fs⟩ (Returned initial fs m
+    (slots : Slots m (readLE m (r 2 + 8) 8) xs)
+    (ex : Need mode (fun p => UserSpan p.executable base btcdAMD64.size))
+    (link : Need mode (fun p => UserSpan p.readable (initial 4) 8))
+    (caller : Need mode (fun _ => (readLE m (initial 4) 8).toNat < 2 ^ 47))
+    (data : Need mode (fun p => UserSpan p.readable (r 2 + 8) 8))
+    (count : Need mode (fun p => UserSpan p.readable (r 2 + 16) 8))
+    (inputs : Need mode (fun p => InputAccess (UserSpan p.readable) m (readLE m (r 2 + 8) 8) xs)) :
+    RunToRet mode ⟨base + 60, r, f, m, fs⟩ (Returned initial fs m
       (if (r 6).toInt < ((-62135596800 : Word) + r 7).toInt then true
        else (scanSequences xs).2)) := by
   x86_block hm 74
   simp only [zeroAdd, addZero]
-  exact compareCutoff xs _ _ _ _ _ hm (by preserve_regs) sp hlen slots
+  exact compareCutoff xs _ _ _ _ _ hm (by preserve_regs) sp hlen slots ex link caller
+    data count inputs
 
 private theorem clockRep (v : Word) :
     v.getLsbD 63 = false ↔ v &&& 0x8000000000000000 = 0 := by
@@ -176,8 +211,14 @@ private theorem timeBlock (xs : List (BitVec 32)) (r initial : Nat → Word)
     (m : Memory) (fs : Word) (f : Flags) (hm : Mapped base btcdAMD64 m)
     (hk : Kept initial r) (sp : r 4 = initial 4)
     (hlen : (readLE m (r 2 + 16) 8).toInt = (xs.length : Int))
-    (slots : Slots m (readLE m (r 2 + 8) 8) xs) :
-    Finishes ⟨base + 30, r, f, m, fs⟩ (Returned initial fs m
+    (slots : Slots m (readLE m (r 2 + 8) 8) xs)
+    (ex : Need mode (fun p => UserSpan p.executable base btcdAMD64.size))
+    (link : Need mode (fun p => UserSpan p.readable (initial 4) 8))
+    (caller : Need mode (fun _ => (readLE m (initial 4) 8).toNat < 2 ^ 47))
+    (data : Need mode (fun p => UserSpan p.readable (r 2 + 8) 8))
+    (count : Need mode (fun p => UserSpan p.readable (r 2 + 16) 8))
+    (inputs : Need mode (fun p => InputAccess (UserSpan p.readable) m (readLE m (r 2 + 8) 8) xs)) :
+    RunToRet mode ⟨base + 30, r, f, m, fs⟩ (Returned initial fs m
       (if (r 6).toInt < (unixSecondsOfWords (r 1) (r 7)).toInt then true
        else (scanSequences xs).2)) := by
   x86_block hm
@@ -185,21 +226,31 @@ private theorem timeBlock (xs : List (BitVec 32)) (r initial : Nat → Word)
   by_cases old : (r 1).getLsbD 63 = false
   · rw [ite_eq_left ((clockRep _).mp old)]
     simp only [old, Bool.not_false, ite_true]
-    exact epoch xs _ _ _ _ _ hm hk sp hlen slots
+    exact epoch xs _ _ _ _ _ hm hk sp hlen slots ex link caller data count inputs
   · rw [ite_eq_right (mt (clockRep _).mpr old)]
     simp only [Bool.not_eq_true', old, Bool.true_eq_false, ite_false]
     x86_block hm 60
     simp only [zeroAdd, addZero, doubled (r 1)]
-    exact epoch xs _ _ _ _ _ hm (by preserve_regs) sp hlen slots
+    exact epoch xs _ _ _ _ _ hm (by preserve_regs) sp hlen slots ex link caller data count inputs
 
-/-- For every represented call the pinned instructions terminate, return the
-word-level absolute lock-time verdict and perform exactly the argument spill. -/
-theorem executesFinality (base : Word) (r : Nat → Word) (m : Memory) (fs : Word) (f : Flags)
+private theorem returnSlot (sp : Word) : Apart (sp + 40) sp 8 := by
+  have h := RiscV.DisjointRead.atOffsets sp (dst := 40) (src := 0)
+    (width := 8) (count := 8) (by decide)
+  rwa [addZero] at h
+
+private theorem runFinality (base : Word) (r : Nat → Word) (m : Memory) (fs : Word) (f : Flags)
     (lock : BitVec 32) (xs : List (BitVec 32)) (mapped : Mapped base btcdAMD64 m)
     (apart : Apart (r 4 + 40) base btcdAMD64.size)
-    (heap : Heap m (r 4 + 40) (r 0) lock xs) :
-    Finishes ⟨base, r, f, m, fs⟩ (Returned r fs (store64 m (r 4 + 40) (r 6))
+    (heap : Heap m (r 4 + 40) (r 0) lock xs)
+    (ex : Need mode (fun p => UserSpan p.executable base btcdAMD64.size))
+    (spill : Need mode (fun p => UserSpan p.writable (r 4 + 40) 8))
+    (link : Need mode (fun p => UserSpan p.readable (r 4) 8))
+    (caller : Need mode (fun _ => (readLE m (r 4) 8).toNat < 2 ^ 47))
+    (access : Need mode (fun p => FinalityAccess (UserSpan p.readable) heap)) :
+    RunToRet mode ⟨base, r, f, m, fs⟩ (Returned r fs (store64 m (r 4 + 40) (r 6))
       (finality lock ((r 3).truncate 32) (unixSecondsOfWords (r 1) (r 7)) xs)) := by
+  simp only [FinalityAccess, Need.and] at access
+  obtain ⟨wrap, lockRead, data, count, inputs⟩ := access
   have hm := mapped.afterStore 8 (r 6) apart
   have hk : Kept r r := fun _ _ _ _ _ _ _ _ => rfl
   have len := heap.lenField.after (r 6)
@@ -215,16 +266,22 @@ theorem executesFinality (base : Word) (r : Nat → Word) (m : Memory) (fs : Wor
   rw [← BitVec.add_zero base]
   x86_block mapped
   simp only [zeroAdd]
+  refine ⟨spill, ?_⟩
   x86_block hm
   simp only [zeroAdd, addZero]
   rw [heap.wrapper.after (r 6), heap.lockTime.after (r 6)]
+  refine ⟨wrap, lockRead, ?_⟩
   simp only [narrow]
+  have returnPC : Need mode (fun _ =>
+      (readLE (store64 m (r 4 + 40) (r 6)) (r 4) 8).toNat < 2 ^ 47) := by
+    rw [(returnSlot _).read_store _ _]
+    exact caller
   unfold finality
   by_cases zero : lock = 0
   · subst lock
     rw [ite_eq_left rfl, ite_eq_left (by decide)]
     x86_block hm
-    exact ⟨rfl, rfl, rfl, rfl, rfl, by preserve_regs⟩
+    exact ⟨link, returnPC, rfl, rfl, rfl, rfl, rfl, by preserve_regs⟩
   · have nz : (lock.zeroExtend 64 == (0 : Word)) = false := by
       apply beq_eq_false_iff_ne.mpr
       intro eq
@@ -234,7 +291,7 @@ theorem executesFinality (base : Word) (r : Nat → Word) (m : Memory) (fs : Wor
     rw [nz, ite_eq_right (by decide : false ≠ true), ite_eq_right zero, widen]
     x86_block hm
     simp only [narrow, hnat]
-    change Finishes ⟨(if (!decide (lock.toNat < 500000000)) then _ else _), _, _, _, _⟩ _
+    change RunToRet mode ⟨(if (!decide (lock.toNat < 500000000)) then _ else _), _, _, _, _⟩ _
     by_cases low : (lock.toNat : Int) < 500000000
     · have lt : lock.toNat < 500000000 := by omega
       rw [ite_eq_left low, decide_eq_true lt, ite_eq_right (by decide)]
@@ -245,6 +302,13 @@ theorem executesFinality (base : Word) (r : Nat → Word) (m : Memory) (fs : Wor
       · rfl
       · exact len ▸ hcount
       · exact dataPtr ▸ hslots
+      · exact ex
+      · exact link
+      · exact returnPC
+      · exact data
+      · exact count
+      · intro p hp
+        exact dataPtr ▸ (inputs p hp).after heap.inputs (r 6)
     · have ge : ¬lock.toNat < 500000000 := by omega
       rw [ite_eq_right low, decide_eq_false ge, ite_eq_left (by decide)]
       apply timeBlock xs
@@ -253,6 +317,24 @@ theorem executesFinality (base : Word) (r : Nat → Word) (m : Memory) (fs : Wor
       · rfl
       · exact len ▸ hcount
       · exact dataPtr ▸ hslots
+      · exact ex
+      · exact link
+      · exact returnPC
+      · exact data
+      · exact count
+      · intro p hp
+        exact dataPtr ▸ (inputs p hp).after heap.inputs (r 6)
+
+/-- For every represented call the pinned instructions terminate, return the
+word-level absolute lock-time verdict and perform exactly the argument spill. -/
+theorem executesFinality (base : Word) (r : Nat → Word) (m : Memory) (fs : Word) (f : Flags)
+    (lock : BitVec 32) (xs : List (BitVec 32)) (mapped : Mapped base btcdAMD64 m)
+    (apart : Apart (r 4 + 40) base btcdAMD64.size)
+    (heap : Heap m (r 4 + 40) (r 0) lock xs) :
+    Finishes ⟨base, r, f, m, fs⟩ (Returned r fs (store64 m (r 4 + 40) (r 6))
+      (finality lock ((r 3).truncate 32) (unixSecondsOfWords (r 1) (r 7)) xs)) := by
+  apply runFinality (mode := none) base r m fs f lock xs mapped apart heap <;>
+    intro _ h <;> cases h
 
 /-- The fork's x86-64 entry returns the Lean absolute lock-time verdict in RAX,
 pops the original return address and writes only the eight-byte argument spill. -/
@@ -270,10 +352,34 @@ theorem returns_isLockTimeSatisfied (body : TxBody) (ctx : TxContext) (clock : L
   rw [← finality_eq_isLockTimeSatisfied body ctx clock _ _ heightRep timeRep]
   obtain ⟨before, after, path, ret, last, ok⟩ :=
     executesFinality _ r m fs f _ _ mapped apart heap
-  have slot : Apart (r 4 + 40) (r 4) 8 := by
-    have h := RiscV.DisjointRead.atOffsets (r 4) (dst := 40) (src := 0)
-      (width := 8) (count := 8) (by decide)
-    rwa [addZero] at h
-  exact ⟨before, after, path, ret, last, ok.1.trans (slot.read_store _ _), ok⟩
+  exact ⟨before, after, path, ret, last, ok.1.trans ((returnSlot _).read_store _ _), ok⟩
+
+/-- The fork's x86-64 helper returns the Lean verdict with every access checked,
+given executable code, a readable transaction and return slot, a canonical
+caller address and a writable argument spill. -/
+theorem checked_isLockTimeSatisfied (p : Permissions)
+    (body : TxBody) (ctx : TxContext) (clock : LockTimeClock)
+    (r : Nat → Word) (m : Memory) (fs : Word) (f : Flags)
+    (mapped : Mapped btcdAMD64Entry btcdAMD64 m)
+    (apart : Apart (r 4 + 40) btcdAMD64Entry btcdAMD64.size)
+    (heap : Heap m (r 4 + 40) (r 0) body.lockTime.toBitVec
+      (body.inputs.val.map (·.sequence.toBitVec)))
+    (ex : UserSpan p.executable btcdAMD64Entry btcdAMD64.size)
+    (spill : UserSpan p.writable (r 4 + 40) 8)
+    (link : UserSpan p.readable (r 4) 8)
+    (caller : (readLE m (r 4) 8).toNat < 2 ^ 47)
+    (access : FinalityAccess (UserSpan p.readable) heap)
+    (heightRep : ((r 3).truncate 32).toInt = (ctx.height : Int))
+    (timeRep : (unixSecondsOfWords (r 1) (r 7)).toInt = (ctx.timeFor clock : Int)) :
+    Returns p ⟨btcdAMD64Entry, r, f, m, fs⟩ (fun t =>
+      t.pc = readLE m (r 4) 8 ∧ Returned r fs (store64 m (r 4 + 40) (r 6))
+        (body.isLockTimeSatisfied clock ctx) t) := by
+  rw [← finality_eq_isLockTimeSatisfied body ctx clock _ _ heightRep timeRep]
+  have checked := runFinality (mode := some p) _ r m fs f _ _ mapped apart heap
+    (Need.some.mpr ex) (Need.some.mpr spill) (Need.some.mpr link)
+    (Need.some.mpr caller) (Need.some.mpr access)
+  rw [RunToRet] at checked
+  obtain ⟨before, after, path, ret, last, ok⟩ := checked
+  exact ⟨before, after, path, ret, last, ok.1.trans ((returnSlot _).read_store _ _), ok⟩
 
 end BtcLean.Impl.ISA.X86

@@ -104,15 +104,24 @@ Checked claims:
   `step_of_decodeAt` and `finishes_block` that the block continuation
   gives a finite execution ending in a fetched one-byte RET.
   `arrives_block` also lets us stop at a join and reuse the prefix.
+* [Access](X86/Access.lean) checks the consumed instruction bytes,
+  the memory operands and the next PC, including the caller address
+  loaded by RET. `CheckedTrace.frame` preserves every non-writable byte.
+  [CheckedBlock](X86/CheckedBlock.lean) proves `returns_block` for
+  ordinary and permission-checked returns from the same block decode.
 * [Finality](X86/Finality.lean) proves in `returns_isLockTimeSatisfied`
   that the fork's linked x86-64 helper returns the Lean verdict in RAX,
   pops the original caller address and writes only the spill at RSP+40.
+  `checked_isLockTimeSatisfied` also checks permission for each of these
+  accesses. [InputAccess.after](InputAccess.lean) proves that the spill
+  leaves every pointer to a readable sequence field intact.
 
 Why it matters: A proof over a disassembler's listing would have to trust
 every instruction length and jump target. Here Lean computes both from
 the pinned bytes. A second proof connects the x86-64 btcd return value
-to the same Lean rule used on RV64. The model assumes successful accesses
-and CET disabled. The permission proof for these calls remains open.
+to the same Lean rule used on RV64. The checked model assumes ordinary
+user memory below 2⁴⁷, SSE enabled, and CET and alignment checking disabled.
+The other x86-64 functions still assume successful accesses.
 
 ## Bitcoin Core finality on both architectures
 

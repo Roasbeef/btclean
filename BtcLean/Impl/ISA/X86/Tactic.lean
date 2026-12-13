@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.Block
+import BtcLean.Impl.ISA.X86.CheckedBlock
 import BtcLean.Impl.ISA.BlockTactic
 
 /-!
@@ -18,12 +18,17 @@ elab "x86_block " mapping:ident joins:num* : tactic => withMainContext do
   let goal := (← instantiateMVars (← (← getMainGoal).getType)).consumeMData
   let cuts := joins.toList.map (·.getNat)
   let ctor := ``BtcLean.Impl.ISA.X86.State.mk
-  if goal.isAppOf ``Arrives then
+  if goal.isAppOf ``RunToRet then
+    applyBlock mapping cuts ``RunToRet ctor ``returns_block decodeBlock
+    evalTactic (← `(tactic| assumption))
+  else if goal.isAppOf ``Arrives then
     applyBlock mapping cuts ``Arrives ctor ``arrives_block decodeBlock
   else
     applyBlock mapping cuts ``Finishes ctor ``finishes_block decodeBlock
   evalTactic (← `(tactic|
-    simp (config := { decide := true }) only [Block.pre, requireStep, execute, source, write,
+    simp (config := { decide := true }) only [Block.pre, Block.checkedPre, Allowed,
+      Operand.modify, Operand.permitted, Need.trivial, Need.and, requireStep,
+      execute, source, write,
       put_apply, resize, addressOf, Flags.test, Flags.below, Flags.zero, signedValue,
       Option.map, Option.getD, Option.bind, bind, pure,
       ↓reduceIte, State.pc, State.regs, State.mem, State.fsBase, State.flags,

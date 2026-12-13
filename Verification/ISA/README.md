@@ -251,19 +251,36 @@ Counting every line, including comments and whitespace, gives 303/50 = 6.06
 lines per instruction before and 242/50 = 4.84 after. The new file covers
 both layouts. It uses 17 block invocations. Fetch, Block and Tactic add
 313 reusable RV64 lines including compressed return support.
-BlockTactic adds 64 lines shared with x86-64.
+BlockTactic adds 65 lines shared with x86-64.
 FinalityDecode adds 44 lines of image checks. Access and Call add 237 lines
 of separate permission rules. The generated images, Sail comparison and
 existing machine are separate from this comparison. The new proof imports
 the original contract and establishes it again from memory steps.
 
-The [x86-64 proof](../../BtcLean/Impl/ISA/X86/Finality.lean) took 3.27 s
-and has 279/41 = 6.80 lines per instruction. The remaining x86-64 modules
+The first [x86-64 proof](../../BtcLean/Impl/ISA/X86/Finality.lean) took 3.27 s
+and had 279/41 = 6.80 lines per instruction. The original x86-64 modules
 add 778 lines of decoding and execution machinery and 145 lines of image
 checks including the tokenizers and scanners. There was no previous
 x86-64 proof to compare. The model tracks
 the flag predicates used on these paths. An untracked flag read stops
 execution. The model assumes long mode with CET disabled.
+
+The same file with `checked_isLockTimeSatisfied` replayed in 3.26 s
+and has 385/41 = 9.39 lines per instruction. The shared field checks
+add 46 lines. [Access](../../BtcLean/Impl/ISA/X86/Access.lean) and
+[CheckedBlock](../../BtcLean/Impl/ISA/X86/CheckedBlock.lean) add 348
+lines of permission and block rules. The original return theorem still
+has the same hypotheses. Supplying a permission map checks every
+instruction fetch, data access and control transfer on the same path.
+Run `lake build BtcLean.Impl.ISA.X86.Finality` to check both.
+
+The checked theorem requires executable code, a readable Go wrapper,
+lock time, slice data pointer and length, every input pointer and its
+sequence field, the saved caller address at RSP and an eight-byte
+writable spill at RSP+40. Every accessed byte and the return target
+must lie below 2⁴⁷. The input pointers may repeat. CET and alignment
+checking are disabled. The model assumes ordinary mapped user memory
+and SSE support. It does not derive a process's mappings from Linux.
 
 The [fork boundary checks](../../BtcLean/Impl/ISA/X86/TokenizerDecode.lean)
 cover all 185 scanner bytes and 1289 tokenizer bytes. They check every

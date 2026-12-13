@@ -36,9 +36,10 @@ def applyBlock {α : Type} [ToExpr α] (mapping : TSyntax `ident) (cuts : List N
   let code := ty.getAppArgs[1]!
   let goal ← getMainGoal
   let target := (← instantiateMVars (← goal.getType)).consumeMData
-  unless target.isAppOfArity targetName 2 do
+  unless target.isAppOf targetName && target.getAppNumArgs ≥ 2 do
     throwError "expected a {targetName} goal, got {target}"
-  let st ← whnf target.getAppArgs[0]!
+  -- Checked rules can carry a permission map before the state and postcondition.
+  let st ← whnf target.getAppArgs[target.getAppNumArgs - 2]!
   unless st.isAppOf stateName do
     throwError "expected an explicit machine state"
   let pc := st.getAppArgs[0]!
