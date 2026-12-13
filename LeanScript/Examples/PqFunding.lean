@@ -1,4 +1,4 @@
-import LeanScript.Pq.Signers
+import LeanScript.Surface.MerkleRoot
 
 /-!
   # Example: the funding output of a post-quantum channel
@@ -18,11 +18,19 @@ import LeanScript.Pq.Signers
     aggregate key and a SHRINCS signature under each party's key. Its
     witness is `<pq_sig_2> <pq_sig_1> <sig>`, bottom first.
 
+  The output is written with the `merkleroot` command
+  (`LeanScript/Surface/MerkleRoot.lean`), one named branch per leaf. The
+  keys are typed, so the declaration says which scheme checks each one and
+  no length proof appears. `funding_eq_core` gives the same output with the
+  core constructors.
+
   The model does not know that `P_agg` is a MuSig2 aggregate: it is a
   66-byte key, and "signed by `P_agg`" means the P-521 verification
   parameter accepts a signature under it.
 
   Checked claims:
+  * `funding_eq_core`: the output is the tree of the two leaves written
+    with `Frag` and `Tail` constructors and explicit length proofs.
   * `fundingEcc_script_length`, `fundingHybrid_script_length`: the scripts
     are 68 and 168 bytes for every choice of keys, the figures of the
     specification. `Tests/PqBase.lean` repeats the check on concrete keys
@@ -42,50 +50,60 @@ namespace LeanScript.Examples
 
 open BtcLean BtcLean.Script BtcLean.Script.Pq LeanScript.Pq
 
-/-- `funding_ecc`: `<P_agg> OP_CHECKSIG` in an ECC leaf. -/
-def fundingEcc (pAgg : List UInt8) (hAgg : pAgg.length = 66) : Pq.Leaf :=
-  ⟨.ecc, [], Tail.p521 pAgg hAgg⟩
+/-- The funding output: `funding_ecc`, `<P_agg> OP_CHECKSIG` in an ECC leaf,
+and `funding_hybrid`, `<P_agg> OP_CHECKSIGVERIFY <pq_funding_1>
+OP_CHECKSIGVERIFY <pq_funding_2> OP_CHECKSIG` in a PQC leaf, under one
+branch. -/
+merkleroot funding (pAgg : P521Key) (pq1 pq2 : ShrincsKey) where
+  | ecc    funding_ecc    => sig pAgg
+  | hybrid funding_hybrid => sig pAgg, sig pq1, sig pq2
 
-/-- `funding_hybrid`: `<P_agg> OP_CHECKSIGVERIFY <pq_funding_1>
-OP_CHECKSIGVERIFY <pq_funding_2> OP_CHECKSIG` in a PQC leaf. -/
-def fundingHybrid (pAgg pq1 pq2 : List UInt8) (hAgg : pAgg.length = 66) (h1 : pq1.length = 48)
-    (h2 : pq2.length = 48) : Pq.Leaf :=
-  ⟨.pqc, [Frag.p521 pAgg hAgg, Frag.shrincs pq1 h1], Tail.shrincs pq2 h2⟩
+variable (pAgg : P521Key) (pq1 pq2 : ShrincsKey)
 
-/-- The funding output: the two leaves under one branch. -/
-def funding (pAgg pq1 pq2 : List UInt8) (hAgg : pAgg.length = 66) (h1 : pq1.length = 48)
-    (h2 : pq2.length = 48) : Pq.Output :=
-  ⟨.branch (.leaf (fundingEcc pAgg hAgg)) (.leaf (fundingHybrid pAgg pq1 pq2 hAgg h1 h2))⟩
+/-- The funding output is the hand-written core term: the branch of an ECC
+leaf that ends in the aggregate key's check and a PQC leaf that verifies
+the aggregate key and the first SHRINCS key and ends in the second SHRINCS
+key's check. -/
+theorem funding_eq_core (pAgg : P521Key) (pq1 pq2 : ShrincsKey) :
+    funding pAgg pq1 pq2 =
+      ⟨.branch (.leaf ⟨.ecc, [], Tail.p521 pAgg.val pAgg.property⟩)
+        (.leaf ⟨.pqc, [Frag.p521 pAgg.val pAgg.property, Frag.shrincs pq1.val pq1.property],
+          Tail.shrincs pq2.val pq2.property⟩)⟩ := rfl
 
-variable {pAgg pq1 pq2 : List UInt8} {hAgg : pAgg.length = 66} {h1 : pq1.length = 48}
-  {h2 : pq2.length = 48}
+/-- The leaf `funding_ecc`. -/
+abbrev fundingEcc (pAgg : P521Key) (pq1 pq2 : ShrincsKey) : Pq.Leaf :=
+  funding.branch pAgg pq1 pq2 .funding_ecc
+
+/-- The leaf `funding_hybrid`. -/
+abbrev fundingHybrid (pAgg : P521Key) (pq1 pq2 : ShrincsKey) : Pq.Leaf :=
+  funding.branch pAgg pq1 pq2 .funding_hybrid
 
 /-- `funding_ecc` is 68 bytes. -/
-theorem fundingEcc_script_length : (fundingEcc pAgg hAgg).script.length = 68 := by
-  simp [fundingEcc, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.p521, Tail.sig,
-    encodeTokens_length, pushToken, sigToken, hAgg]
+theorem fundingEcc_script_length : (fundingEcc pAgg pq1 pq2).script.length = 68 := by
+  simp [fundingEcc, funding.branch, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.sig,
+    encodeTokens_length, pushToken, sigToken, pAgg.property]
 
 /-- `funding_hybrid` is 168 bytes. -/
 theorem fundingHybrid_script_length :
-    (fundingHybrid pAgg pq1 pq2 hAgg h1 h2).script.length = 168 := by
-  simp [fundingHybrid, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.shrincs, Tail.sig,
-    Frag.p521, Frag.shrincs, Frag.sigVerify, encodeTokens_length, pushToken, sigToken, hAgg, h1,
-    h2]
+    (fundingHybrid pAgg pq1 pq2).script.length = 168 := by
+  simp [fundingHybrid, funding.branch, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.sig,
+    Frag.sigVerify, encodeTokens_length, pushToken, sigToken, pAgg.property, pq1.property,
+    pq2.property]
 
 /-- `funding_ecc` accepts exactly one non-empty signature item accepted
 under `P_agg`. -/
 theorem fundingEcc_eval {env : Env} {w : List (List UInt8)} :
-    (fundingEcc pAgg hAgg).Eval env w ↔
-      ∃ sig, w = [sig] ∧ sig ≠ [] ∧ env.sigOk sig pAgg = true :=
+    (fundingEcc pAgg pq1 pq2).Eval env w ↔
+      ∃ sig, w = [sig] ∧ sig ≠ [] ∧ env.sigOk sig pAgg.val = true :=
   Pq.Leaf.eval_sig_nil
 
 /-- `funding_hybrid` accepts exactly three non-empty signature items, from
 the top: one accepted under `P_agg`, one under `pq_funding_1`, one under
 `pq_funding_2`. -/
 theorem fundingHybrid_eval {env : Env} {w : List (List UInt8)} :
-    (fundingHybrid pAgg pq1 pq2 hAgg h1 h2).Eval env w ↔
-      ∃ s0 s1 s2, w = [s0, s1, s2] ∧ s0 ≠ [] ∧ env.sigOk s0 pAgg = true ∧
-        s1 ≠ [] ∧ env.sigOk s1 pq1 = true ∧ s2 ≠ [] ∧ env.sigOk s2 pq2 = true := by
+    (fundingHybrid pAgg pq1 pq2).Eval env w ↔
+      ∃ s0 s1 s2, w = [s0, s1, s2] ∧ s0 ≠ [] ∧ env.sigOk s0 pAgg.val = true ∧
+        s1 ≠ [] ∧ env.sigOk s1 pq1.val = true ∧ s2 ≠ [] ∧ env.sigOk s2 pq2.val = true := by
   constructor
   · intro h
     obtain ⟨s0, wr, rfl, n0, k0, h⟩ := Pq.Leaf.eval_sigVerify_cons.mp h
@@ -97,9 +115,7 @@ theorem fundingHybrid_eval {env : Env} {w : List (List UInt8)} :
       Pq.Leaf.eval_sigVerify_cons.mpr ⟨s1, _, rfl, n1, k1,
         Pq.Leaf.eval_sig_nil.mpr ⟨s2, rfl, n2, k2⟩⟩⟩
 
-private theorem funding_depth : (funding pAgg pq1 pq2 hAgg h1 h2).tree.depth ≤ 128 := by
-  simp [funding, TapTree.depth]
-
+omit pAgg pq1 pq2 in
 /-- **Who can spend the funding output.** Under the output's binding
 hypothesis, with CLTV and CSV active and accepted SHRINCS signatures of at
 least 49 bytes, the base-layer rule accepts a witness for the funding
@@ -108,64 +124,68 @@ witness is one non-empty signature item accepted under `P_agg`, then
 `funding_ecc`'s script and proof. Or the witness is three non-empty
 signature items, accepted under `pq_funding_2`, `pq_funding_1` and `P_agg`
 in witness order, then `funding_hybrid`'s script and proof. -/
-theorem funding_spend_iff (rule : Rule)
-    (hbind : (funding pAgg pq1 pq2 hAgg h1 h2).Binding rule) {flags : Flags}
+theorem funding_spend_iff {pAgg : P521Key} {pq1 pq2 : ShrincsKey} (rule : Rule)
+    (hbind : (funding pAgg pq1 pq2).Binding rule) {flags : Flags}
     (hcltv : flags.checkLockTimeVerify = true) (hcsv : flags.checkSequenceVerify = true)
-    (hsize : ShrincsItemSize rule) (ctx : SpendContext) (wit : List (List UInt8)) :
-    verifyOutput rule flags ctx wit ((funding pAgg pq1 pq2 hAgg h1 h2).root rule) = .ok () ↔
+    (hsize : ShrincsItemSize rule)
+    (ctx : SpendContext) (wit : List (List UInt8)) :
+    verifyOutput rule flags ctx wit ((funding pAgg pq1 pq2).root rule) = .ok () ↔
       (rule.eccDisabled = false ∧ ∃ proof sig,
-        (fundingEcc pAgg hAgg, proof) ∈ (funding pAgg pq1 pq2 hAgg h1 h2).proofs rule ∧
-        wit = [sig, (fundingEcc pAgg hAgg).script, proof] ∧ sig ≠ [] ∧
-        (Output.leafEnv rule ctx (fundingEcc pAgg hAgg)).sigOk sig pAgg = true) ∨
+        (fundingEcc pAgg pq1 pq2, proof) ∈ (funding pAgg pq1 pq2).proofs rule ∧
+        wit = [sig, (fundingEcc pAgg pq1 pq2).script, proof] ∧ sig ≠ [] ∧
+        (Output.leafEnv rule ctx (fundingEcc pAgg pq1 pq2)).sigOk sig pAgg.val =
+          true) ∨
       ∃ proof s0 s1 s2,
-        (fundingHybrid pAgg pq1 pq2 hAgg h1 h2, proof) ∈
-          (funding pAgg pq1 pq2 hAgg h1 h2).proofs rule ∧
-        wit = [s2, s1, s0, (fundingHybrid pAgg pq1 pq2 hAgg h1 h2).script, proof] ∧
+        (fundingHybrid pAgg pq1 pq2, proof) ∈ (funding pAgg pq1 pq2).proofs rule ∧
+        wit = [s2, s1, s0, (fundingHybrid pAgg pq1 pq2).script, proof] ∧
         s0 ≠ [] ∧
-        (Output.leafEnv rule ctx (fundingHybrid pAgg pq1 pq2 hAgg h1 h2)).sigOk s0 pAgg = true ∧
+        (Output.leafEnv rule ctx (fundingHybrid pAgg pq1 pq2)).sigOk s0 pAgg.val =
+          true ∧
         s1 ≠ [] ∧
-        (Output.leafEnv rule ctx (fundingHybrid pAgg pq1 pq2 hAgg h1 h2)).sigOk s1 pq1 = true ∧
+        (Output.leafEnv rule ctx (fundingHybrid pAgg pq1 pq2)).sigOk s1 pq1.val =
+          true ∧
         s2 ≠ [] ∧
-        (Output.leafEnv rule ctx (fundingHybrid pAgg pq1 pq2 hAgg h1 h2)).sigOk s2 pq2 = true := by
+        (Output.leafEnv rule ctx (fundingHybrid pAgg pq1 pq2)).sigOk s2 pq2.val =
+          true := by
   constructor
   · intro h
-    obtain ⟨l, proof, stack, hmem, rfl, hen, hev⟩ :=
-      Output.eval_of_verifyOutput _ rule funding_depth hbind hcltv hcsv ctx h
-    have hl := Output.mem_leaves_of_mem_proofs hmem
-    simp only [Output.leaves, funding, TapTree.leaves, List.cons_append, List.nil_append,
-      List.mem_cons, List.not_mem_nil, or_false] at hl
-    rcases hl with rfl | rfl
-    · obtain ⟨sig, rfl, n, k⟩ := fundingEcc_eval.mp hev
+    obtain ⟨br, proof, stack, hmem, rfl, hen, hev⟩ := funding.spend rule hbind hcltv hcsv ctx h
+    cases br
+    · obtain ⟨sig, rfl, n, k⟩ := (fundingEcc_eval pAgg pq1 pq2).mp hev
       refine .inl ⟨?_, proof, sig, hmem, rfl, n, k⟩
-      simpa [fundingEcc] using hen
-    · obtain ⟨s0, s1, s2, rfl, n0, k0, n1, k1, n2, k2⟩ := fundingHybrid_eval.mp hev
+      simpa [funding.branch] using hen
+    · obtain ⟨s0, s1, s2, rfl, n0, k0, n1, k1, n2, k2⟩ := (fundingHybrid_eval pAgg pq1 pq2).mp hev
       exact .inr ⟨proof, s0, s1, s2, hmem, rfl, n0, k0, n1, k1, n2, k2⟩
   · rintro (⟨hdis, proof, sig, hmem, rfl, n, k⟩ |
       ⟨proof, s0, s1, s2, hmem, rfl, n0, k0, n1, k1, n2, k2⟩)
-    · exact Output.verifyOutput_of_eval _ rule funding_depth hcltv hcsv hsize ctx hmem
-        (by simp [hdis]) (stack := [sig])
-        (by simp [Pq.Leaf.peak, bodyPeak, fundingEcc, Tail.p521, Tail.sig])
-        (fundingEcc_eval.mpr ⟨sig, rfl, n, k⟩)
-    · exact Output.verifyOutput_of_eval _ rule funding_depth hcltv hcsv hsize ctx hmem
-        (by simp [fundingHybrid]) (stack := [s0, s1, s2])
-        (by simp [Pq.Leaf.peak, bodyPeak, fundingHybrid, Tail.shrincs, Tail.sig, Frag.p521,
-          Frag.shrincs, Frag.sigVerify])
-        (fundingHybrid_eval.mpr ⟨s0, s1, s2, rfl, n0, k0, n1, k1, n2, k2⟩)
+    · exact funding.spend_of_eval rule hcltv hcsv hsize ctx .funding_ecc [sig] hmem
+        (by simp [hdis])
+        (by simp [funding.branch, Pq.Leaf.peak, bodyPeak, Tail.sig])
+        ((fundingEcc_eval pAgg pq1 pq2).mpr ⟨sig, rfl, n, k⟩)
+    · exact funding.spend_of_eval rule hcltv hcsv hsize ctx .funding_hybrid
+        [s0, s1, s2] hmem (by simp [funding.branch])
+        (by simp [funding.branch, Pq.Leaf.peak, bodyPeak, Tail.sig,
+          Frag.sigVerify])
+        ((fundingHybrid_eval pAgg pq1 pq2).mpr ⟨s0, s1, s2, rfl, n0, k0, n1, k1, n2, k2⟩)
 
+omit pAgg pq1 pq2 in
 /-- With ECC leaves disabled, every accepted spend of the funding output
 is a spend of `funding_hybrid` whose witness holds a signature item
 accepted under each of `P_agg`, `pq_funding_1` and `pq_funding_2`. -/
-theorem funding_disabled_spend (rule : Rule) (hdis : rule.eccDisabled = true)
-    (hbind : (funding pAgg pq1 pq2 hAgg h1 h2).Binding rule) {flags : Flags}
+theorem funding_disabled_spend {pAgg : P521Key} {pq1 pq2 : ShrincsKey} (rule : Rule)
+    (hdis : rule.eccDisabled = true)
+    (hbind : (funding pAgg pq1 pq2).Binding rule) {flags : Flags}
     (hcltv : flags.checkLockTimeVerify = true) (hcsv : flags.checkSequenceVerify = true)
     (hsize : ShrincsItemSize rule) (ctx : SpendContext) {wit : List (List UInt8)}
-    (h : verifyOutput rule flags ctx wit ((funding pAgg pq1 pq2 hAgg h1 h2).root rule) =
-      .ok ()) :
+    (h : verifyOutput rule flags ctx wit ((funding pAgg pq1 pq2).root rule) = .ok ()) :
     ∃ proof s0 s1 s2,
-      wit = [s2, s1, s0, (fundingHybrid pAgg pq1 pq2 hAgg h1 h2).script, proof] ∧
-      (Output.leafEnv rule ctx (fundingHybrid pAgg pq1 pq2 hAgg h1 h2)).sigOk s0 pAgg = true ∧
-      (Output.leafEnv rule ctx (fundingHybrid pAgg pq1 pq2 hAgg h1 h2)).sigOk s1 pq1 = true ∧
-      (Output.leafEnv rule ctx (fundingHybrid pAgg pq1 pq2 hAgg h1 h2)).sigOk s2 pq2 = true := by
+      wit = [s2, s1, s0, (fundingHybrid pAgg pq1 pq2).script, proof] ∧
+      (Output.leafEnv rule ctx (fundingHybrid pAgg pq1 pq2)).sigOk s0 pAgg.val =
+        true ∧
+      (Output.leafEnv rule ctx (fundingHybrid pAgg pq1 pq2)).sigOk s1 pq1.val =
+        true ∧
+      (Output.leafEnv rule ctx (fundingHybrid pAgg pq1 pq2)).sigOk s2 pq2.val =
+        true := by
   rcases (funding_spend_iff rule hbind hcltv hcsv hsize ctx wit).mp h with
     ⟨hen, -⟩ | ⟨proof, s0, s1, s2, -, hw, -, k0, -, k1, -, k2⟩
   · rw [hdis] at hen

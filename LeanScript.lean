@@ -104,4 +104,5 @@ import LeanScript.Examples.Multisig
 import LeanScript.Examples.Htlc
 import LeanScript.Examples.PqFunding
 import LeanScript.Examples.PqToLocal
+import LeanScript.Examples.PqToLocalSpend
 import LeanScript.Examples.TreeVault
