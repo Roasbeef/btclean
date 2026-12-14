@@ -48,6 +48,7 @@ import BtcLean.Impl.ISA.RV64.WitnessCopied
 import BtcLean.Impl.ISA.RV64.WitnessProgram
 import BtcLean.Impl.ISA.RV64.VerifyDestroy
 import BtcLean.Impl.ISA.RV64.VerifyRelease
+import BtcLean.Impl.ISA.RV64.VerifyPairOutcome
 import BtcLean.Impl.ISA.RV64.VerifyVerdict
 import BtcLean.Impl.ISA.RV64.VerifySavedRelease
 import BtcLean.Impl.ISA.RV64.VerifySavedSpend
@@ -856,6 +857,13 @@ run_cmd do
     ``ISA.RV64.Verify.evaluateSavedEmpty, ``ISA.RV64.Verify.returns_savedEmpty,
     ``ISA.RV64.VerifySavedWitness.agrees, ``ISA.RV64.VerifySavedWitness.savedRun,
     ``ISA.RV64.Verify.releasePayload, ``ISA.RV64.Verify.finishOne,
+    ``ISA.RV64.Verify.destroyFirst, ``ISA.RV64.Verify.destroyNext, ``ISA.RV64.Verify.skipCopy,
+    ``ISA.RV64.Verify.dropPayloadAt, ``ISA.RV64.Verify.dropArray,
+    ``ISA.RV64.Verify.releaseSelected, ``ISA.RV64.Verify.returnArray,
+    ``ISA.RV64.Verify.TwoItems.start, ``ISA.RV64.Verify.TwoItems.next,
+    ``ISA.RV64.Verify.finishTwo, ``ISA.RV64.Verify.returnReportedPair,
+    ``ISA.RV64.Verify.returnFalsePair, ``ISA.RV64.Verify.returnPairDecision,
+    ``ISA.RV64.Verify.finishPairShort,
     ``ISA.RV64.Verify.noProgram, ``ISA.RV64.Verify.accept, ``ISA.RV64.Verify.unexpected,
     ``ISA.RV64.Verify.publish,
     ``ISA.RV64.Verify.acceptWithCopy, ``ISA.RV64.Verify.unexpectedWithCopy,
@@ -2188,7 +2196,31 @@ run_cmd do
     if n == ``ISA.RV64.Verify.afterP2SH then
       unless used.contains ``ISA.RV64.Verify.inspectWitness do
         throwError "{n} does not include the witness vector test"
+    if n == ``ISA.RV64.Verify.finishTwo then
+      for part in [``ISA.RV64.Verify.TwoItems.start, ``ISA.RV64.Verify.TwoItems.next,
+          ``ISA.RV64.Verify.TwoItems.regions, ``ISA.RV64.Verify.destroyFirst,
+          ``ISA.RV64.Verify.destroyNext, ``ISA.RV64.Verify.skipCopy,
+          ``ISA.RV64.Verify.dropPayloadAt, ``ISA.RV64.Verify.dropArray,
+          ``ISA.RV64.Verify.releaseSelected, ``ISA.RV64.Verify.returnArray,
+          ``ISA.RV64.Verify.retire, ``ISA.RV64.GetOp.Resumes, ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.returnFalsePair then
+      for part in [``ISA.RV64.Verify.rejectItem, ``ISA.RV64.Verify.TwoItems.reported,
+          ``ISA.RV64.Verify.finishTwo, ``ISA.RV64.Verify.returnReportedPair] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.RV64.Verify.routeShort then
+        throwError "{n} reaches the witness test on a false top"
+    if n == ``ISA.RV64.Verify.finishPairShort then
+      for part in [``ISA.RV64.Verify.routeShort, ``ISA.RV64.Verify.TwoItems.routed,
+          ``ISA.RV64.Verify.TwoItems.reported, ``ISA.RV64.Verify.returnPairDecision,
+          ``ISA.RV64.Verify.publish, ``ISA.RV64.Verify.returnReportedPair,
+          ``ISA.RV64.Verify.finishTwo] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.finishOne then
+      for part in [``ISA.RV64.Verify.skipCopy, ``ISA.RV64.Verify.destroyFirst,
+          ``ISA.RV64.Verify.dropPayloadAt, ``ISA.RV64.Verify.dropArray] do
+        unless used.contains part do throwError "{n} does not include {part}"
       for part in [``ISA.RV64.Verify.destroyOne, ``ISA.RV64.Verify.dropPayload,
           ``ISA.RV64.Verify.dropHeader, ``ISA.RV64.Verify.retire,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do

@@ -1521,6 +1521,9 @@ Checked claims:
   successful RV64 IsWitnessProgram call from entry through the return
   with an initially unallocated vector. It publishes the parsed version
   and program under one [operator new contract](RV64/WitnessInputs.lean).
+* [Verify.finishTwo](RV64/VerifyPairFinish.lean) checks two payload
+  releases followed by the 48-byte array release and guard check.
+  [Both branches](RV64/VerifyPairOutcome.lean) preserve the verdict.
 * [Verify.finishOne](RV64/VerifyRelease.lean) checks the cleanup
   of a single element with an empty stack copy. The verifier frees
   any allocated payload before the vector itself, checks its guard

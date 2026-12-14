@@ -3954,6 +3954,14 @@ Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyWitness`.
 
 ### Returning with one stack element
 
+[Verify.finishTwo](../../BtcLean/Impl/ISA/RV64/VerifyPairFinish.lean)
+checks both payload releases at the same return site, then releases
+the 48-byte array. The [live spans](../../BtcLean/Impl/ISA/RV64/VerifyPairRelease.lean)
+exclude each allocation when its turn comes. Both status paths
+preserve the result through the guard and final return. The false
+branch reports status two without reaching the witness test.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyPairOutcome`.
+
 [Verify.finishOne](../../BtcLean/Impl/ISA/RV64/VerifyRelease.lean)
 starts at verifier offset 380 with the verdict in s5, an unallocated
 copy and a single element occupying the entire 24-byte vector. The

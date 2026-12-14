@@ -192,6 +192,11 @@ import BtcLean.Impl.ISA.RV64.WitnessResume
 import BtcLean.Impl.ISA.RV64.WitnessProgram
 import BtcLean.Impl.ISA.RV64.VerifyDestroy
 import BtcLean.Impl.ISA.RV64.VerifyRelease
+import BtcLean.Impl.ISA.RV64.VerifyPairDrop
+import BtcLean.Impl.ISA.RV64.VerifyPairRelease
+import BtcLean.Impl.ISA.RV64.VerifyPairFinish
+import BtcLean.Impl.ISA.RV64.VerifyPairDecision
+import BtcLean.Impl.ISA.RV64.VerifyPairOutcome
 import BtcLean.Impl.ISA.RV64.VerifyVerdict
 import BtcLean.Impl.ISA.RV64.VerifySavedDestroy
 import BtcLean.Impl.ISA.RV64.VerifySavedRelease
