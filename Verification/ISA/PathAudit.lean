@@ -873,6 +873,8 @@ run_cmd do
     ``ISA.X86.Scan.returnFalse, ``ISA.X86.Scan.returns_checked, ``ISA.X86.Scan.returns_malformed,
     ``ISA.X86.PushOnly.start, ``ISA.X86.PushOnly.callNext, ``ISA.X86.PushOnly.testOpcode,
     ``ISA.X86.PushOnly.returnTrue, ``ISA.X86.PushOnly.returns_complete, ``ISA.X86.PushOnly.returns_pushOnly,
+    ``ISA.X86.PushOnly.returnError, ``ISA.X86.PushOnly.failed,
+    ``ISA.X86.PushOnly.loop_all, ``ISA.X86.PushOnly.returns_all,
     ``ISA.X86.Parse.returns_malformed_at,
     ``ISA.X86.Parse.consume_read, ``ISA.X86.Parse.loop_complete, ``ISA.X86.Parse.returns_complete,
     ``ISA.X86.NewEngine.stepOfReturn, ``ISA.X86.NewEngine.AtLoop.parsePair,
@@ -1105,6 +1107,7 @@ run_cmd do
       else if n == ``ISA.X86.NewEngine.ReadyWith.finish then ``ISA.X86.returns_block
       else if n == ``ISA.X86.NewEngine.leaveSuccess || n == ``ISA.X86.NewEngine.Ready.finish then
         ``ISA.X86.returns_block
+      else if n == ``ISA.X86.PushOnly.returnError then ``ISA.X86.returns_block
       else if n == ``ISA.X86.PushOnly.returnTrue then
         ``ISA.X86.returns_block
       else if n == ``ISA.X86.Scan.returnFalse || n == ``ISA.X86.Scan.testSuccess then
@@ -2804,6 +2807,18 @@ run_cmd do
           ``ISA.X86.Scan.returnFalse, ``ISA.X86.Scan.Access.push, ``ISA.X86.Next.checked_of_read,
           ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block,
           ``BtcLean.Script.OpSuccessScan.scan_eq_iff] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.PushOnly.returns_all then
+      for part in [``ISA.X86.PushOnly.initial, ``ISA.X86.PushOnly.consume,
+          ``ISA.X86.PushOnly.testOpcode, ``ISA.X86.PushOnly.exhausted,
+          ``ISA.X86.PushOnly.returnTrue, ``ISA.X86.PushOnly.returnError,
+          ``ISA.X86.PushOnly.loop_all, ``ISA.X86.PushOnly.failed,
+          ``ISA.X86.PushOnly.ErrorSupport.after, ``ISA.X86.Scan.saved_after,
+          ``ISA.X86.Next.checked_stopped, ``ISA.X86.Next.checked_of_read,
+          ``ISA.X86.Next.checked_failed_read, ``ISA.X86.Next.checked_concat,
+          ``ISA.X86.Next.checked_box_of_concat, ``ISA.X86.Next.checked_publish_error,
+          ``ISA.Spend.isPushOnly_read, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.PushOnly.returns_complete then
       for part in [``ISA.X86.PushOnly.start, ``ISA.X86.PushOnly.callNext,

@@ -3244,6 +3244,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.PushOnly.loop_complete
 #assert_axioms BtcLean.Impl.ISA.X86.PushOnly.returns_complete
 #assert_axioms BtcLean.Impl.ISA.X86.PushOnly.returns_pushOnly
+#assert_axioms BtcLean.Impl.ISA.X86.PushOnly.ErrorSupport.after
+#assert_axioms BtcLean.Impl.ISA.X86.PushOnly.returnError
+#assert_axioms BtcLean.Impl.ISA.X86.PushOnly.failed
+#assert_axioms BtcLean.Impl.ISA.X86.PushOnly.loop_all
+#assert_axioms BtcLean.Impl.ISA.X86.PushOnly.returns_all
 #assert_axioms BtcLean.Impl.ISA.Scan.Framed.write
 #assert_axioms BtcLean.Impl.ISA.Scan.Framed.byte
 #assert_axioms BtcLean.Impl.ISA.Scan.Framed.mapped

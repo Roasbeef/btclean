@@ -634,6 +634,9 @@ Checked claims:
   opcode after each successful read, skips payloads and returns
   true on exhaustion with a nil error. A true independent result
   suffices for [returns_pushOnly](X86/PushOnly.lean).
+  [returns_all](X86/PushOnly.lean) covers arbitrary represented bytes.
+  [ViaFailure](X86/PushOnlyFailed.lean) ties a failed read to the
+  live cursor and the two runtime calls.
 * [X86.NewEngine.hashPointer](X86/EngineHash.lean) tests a
   23-byte candidate against the independent P2SH rule. For complete
   scripts, [returns_unlessHash](X86/EngineParseComplete.lean)
