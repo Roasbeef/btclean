@@ -1225,6 +1225,10 @@ Checked claims:
   constructs the RV64 btcd run at any selected input in the
   shared layout. [agreesLimit](RV64/EngineWitnessSequenceLimit.lean)
   follows the first excess item through the error return.
+* [X86.EngineWitness.SequenceWit.agrees](X86/EngineWitnessSequenceWit.lean)
+  checks the x86-64 constructor with P2SH and WITNESS enabled.
+  A nonempty witness rejects before execution, including at
+  the first excess depth in `agreesLimit`.
 * [X86.EngineWitness.Sequence.agrees](X86/EngineWitnessSequence.lean)
   constructs the x86-64 btcd run at any selected input in the
   shared layout. [agreesLimit](X86/EngineWitnessSequenceLimit.lean)

@@ -112,6 +112,13 @@ unexpected witness error. The proof checks the error header
 needed for the verdict and makes no claim about its message.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessSequenceWit`.
 
+The [x86-64 witness caller](../../BtcLean/Impl/ISA/X86/EngineWitnessSequenceWit.lean)
+passes `0x1001` and uses the linked witness helper. An empty
+witness permits execution. Otherwise NewEngine returns the
+unexpected witness error. The proof checks the error header
+needed for the verdict and makes no claim about its message.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessSequenceWit`.
+
 [SequenceFixture.agree_of_weight](../../BtcLean/Impl/ISA/Spend/SequenceSpends.lean)
 derives both linked btcd returns without assumptions about the
 machine state or responses. It covers the empty scriptSig and

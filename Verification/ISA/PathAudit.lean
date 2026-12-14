@@ -438,6 +438,11 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceWitEntry
 import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceWit
 import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.X86.EngineWitnessPushReadback
+import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitMemory
+import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitSetup
+import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitCalls
+import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitEntry
+import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWit
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.Spend.SequenceFixture
 import BtcLean.Impl.ISA.Spend.SequenceWitnessFields
@@ -1427,6 +1432,8 @@ run_cmd do
     ``ISA.X86.EngineWitness.agrees, ``ISA.X86.EngineWitness.positiveRun,
     ``ISA.X86.EngineWitness.ZeroNop.agrees, ``ISA.X86.EngineWitness.ZeroNop.readbacks,
     ``ISA.X86.EngineWitness.dropReadbacks,
+    ``ISA.X86.EngineWitness.SequenceWit.agrees,
+    ``ISA.X86.EngineWitness.SequenceWit.agreesLimit,
     ``ISA.X86.EngineWitness.Sequence.agrees,
     ``ISA.X86.EngineWitness.Sequence.agreesLimit,
     ``ISA.X86.EngineWitness.Push.agrees, ``ISA.X86.EngineWitness.Push.accepted,
@@ -1876,6 +1883,26 @@ run_cmd do
       for part in [``ISA.RV64.EngineWitness.Push.accepted,
           ``ISA.RV64.Execute.executePushSequence] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.EngineWitness.SequenceWit.agrees ||
+        n == ``ISA.X86.EngineWitness.SequenceWit.agreesLimit then
+      for part in [``ISA.X86.EngineWitness.SequenceWit.machineAbsent,
+          ``ISA.X86.EngineWitness.SequenceWit.machineUnexpected,
+          ``ISA.X86.EngineWitness.SequenceWit.box, ``ISA.X86.EngineWitness.SequenceWit.observed,
+          ``ISA.X86.NewEngine.returns_witnessAbsent, ``ISA.X86.NewEngine.returns_unexpected,
+          ``ISA.X86.BuildWitness.returns_absent, ``ISA.X86.BuildWitness.returns_unexpected,
+          ``ISA.Spend.SequenceWitnessFields.observed, ``ISA.Spend.SequenceWitnessFields.script] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.X86.Execute.returns_pushSequence,
+          ``ISA.X86.Execute.returns_pushSequenceOverLimit] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.SequenceWit.agrees then
+      for part in [``ISA.X86.Execute.returns_pushSequenceAbsent,
+          ``ISA.X86.Execute.returns_pushSequenceUnexpected] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.SequenceWit.agreesLimit then
+      for part in [``ISA.X86.Execute.returns_pushLimitAbsent,
+          ``ISA.X86.Execute.returns_pushLimitUnexpected] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.Sequence.agrees then
       for part in [``ISA.X86.EngineWitness.Sequence.machine,
           ``ISA.X86.EngineWitness.Sequence.ordered, ``ISA.X86.EngineWitness.Sequence.locking,

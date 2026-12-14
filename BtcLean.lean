@@ -933,6 +933,11 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSequenceMemory
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceSetup
 import BtcLean.Impl.ISA.X86.EngineWitnessSequence
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit
+import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitMemory
+import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitSetup
+import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitCalls
+import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitEntry
+import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWit
 import BtcLean.Impl.ISA.Spend.PushWitness
 import BtcLean.Impl.ISA.Spend.SequenceSpends
 import BtcLean.Impl.ISA.Spend.SequenceFour
