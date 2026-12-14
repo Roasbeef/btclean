@@ -782,6 +782,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Sequence.calls
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Sequence.machine
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Sequence.agrees
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushSequenceEntry.toLimit
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Sequence.limitMachine
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Sequence.agreesLimit
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Push.slots

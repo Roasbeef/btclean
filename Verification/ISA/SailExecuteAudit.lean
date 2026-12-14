@@ -1,5 +1,6 @@
 import SailExecuteOverLimit
 import SailExecuteReturnExample
+import SailExecuteSequence
 import Lean
 
 /-!
@@ -11,7 +12,8 @@ import Lean
 
   Checked claims:
   * Both entry results depend on the Sail step agreement proof.
-  * The concrete caller return uses the general spend proof.
+  * The fixed and indexed callers use the general spend proofs.
+  * Both indexed branches use the represented fields and concrete responder.
 -/
 
 open Lean BtcLean.Impl.ISA.RV64 BtcLean.Impl.ISA.RV64.SailCheck
@@ -37,9 +39,21 @@ run_cmd do
     ``PairedExcess.reject, ``depth_gap, ``depth_fetches, ``Execute.PushAfter.boxDepth,
     ``Execute.stackExcess, ``Execute.DepthCopy.finish,
     ``BtcLean.Impl.ISA.Spend.scriptCheck_pushSequenceOverLimit]
+  let indexed := [``SequenceFixture.entry, ``SequenceFixture.machine,
+    ``EngineWitness.Sequence.machine, ``EngineWitness.returnedPtrs,
+    ``BtcLean.Impl.ISA.Spend.SequenceFixture.entry, ``BtcLean.Impl.ISA.Spend.SequenceFixture.script,
+    ``PushFixture.objects, ``PushFixture.stackAllocations, ``PushFixture.conversion,
+    ``PushFixture.ordinary]
+  let acceptedDepth := indexed ++ ordinary ++ [``paired_executeSpend]
+  let overDepth := indexed ++ excess ++
+    [``paired_executePushOverLimit, ``Execute.PushSequenceEntry.toLimit]
   for (root, needed, forbidden) in [
       (``paired_executeSpend, ordinary, [``PairedExcess.reject]),
       (``paired_executePushOverLimit, excess, [``paired_answer, ``PairedPush.finish]),
+      (``SequenceFixture.agrees, acceptedDepth, [``PairedExcess.reject]),
+      (``SequenceFixture.agreesLimit, overDepth, [``paired_answer, ``PairedPush.finish]),
+      (``SequenceFixture.agree_of_weight, acceptedDepth ++ overDepth ++
+        [``BtcLean.Impl.ISA.Spend.SequenceFixture.count_of_weight], []),
       (``PushFixture.returned, [``PushFixture.machine, ``PushFixture.ordinary,
         ``paired_executeSpend], [``PairedExcess.reject])] do
     let paths := ((visit env root).run {}).2

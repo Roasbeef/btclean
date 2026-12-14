@@ -1744,6 +1744,7 @@ run_cmd do
           ``ISA.RV64.EngineWitness.Sequence.calls, ``ISA.Spend.SequenceFixture.entry,
           ``ISA.Spend.SequenceFixture.script, ``ISA.Spend.SequenceFixture.slot,
           ``ISA.RV64.EngineWitness.conversion, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Execute.PushSequenceEntry.toLimit,
           ``ISA.RV64.EngineWitness.Sequence.limitMachine,
           ``ISA.RV64.Execute.returns_pushSequenceOverLimit,
           ``ISA.RV64.Execute.executePushOverLimit] do

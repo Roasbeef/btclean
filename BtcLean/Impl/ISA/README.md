@@ -1225,6 +1225,10 @@ Checked claims:
   constructs the x86-64 btcd run at any selected input in the
   shared layout. [agreesLimit](X86/EngineWitnessSequenceLimit.lean)
   follows the first excess item through the error return.
+* [SailCheck.SequenceFixture.agree_of_weight](../../../Verification/ISA/SailExecuteSequence.lean)
+  checks the RV64 constructor and Execute against Sail on this
+  same input. The caller supplies four concrete allocations and
+  the reached Go conversions.
 * [SequenceFixture.agree_of_weight](Spend/SequenceSpends.lean)
   supplies both btcd entries for any selected input of a transaction
   in a block within the weight limit. With all verification flags off,

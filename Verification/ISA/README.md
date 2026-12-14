@@ -4851,6 +4851,17 @@ with both error words zero and one item left. The same `sail.sh`
 command above checks these proofs and their
 [dependencies](SailExecuteAudit.lean).
 
+[SequenceFixture.agree_of_weight](SailExecuteSequence.lean)
+uses [the same RAM restriction](SailExecuteSequenceRAM.lean)
+for any selected transaction input in a block within the weight
+limit. With flags clear, an empty scriptSig and a locking
+script of at most 10,000 bytes, the last of 1–1,000 nonempty
+pushes decides the result. At 1,001 the same constructor state
+leads to the depth error. Both branches derive the paired run
+from the spend using the modeled allocation and conversion
+replies. The audit follows both branches to the paired
+instruction steps and checks the transaction size bound.
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.
