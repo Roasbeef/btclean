@@ -35,6 +35,9 @@ elab "x86_block " mapping:ident joins:num* : tactic => withMainContext do
   if goal.isAppOf ``CheckedArrives then
     applyBlock mapping cuts ``CheckedArrives ctor ``checked_arrives_block decodeBlock
     evalTactic (← `(tactic| assumption))
+  else if goal.isAppOf ``ArrivesWith then
+    applyBlock mapping cuts ``ArrivesWith ctor ``arrivesWith_block decodeBlock
+    evalTactic (← `(tactic| assumption))
   else if goal.isAppOf ``RunToRet then
     applyBlock mapping cuts ``RunToRet ctor ``returns_block decodeBlock
     evalTactic (← `(tactic| assumption))

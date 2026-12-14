@@ -2665,6 +2665,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Returns.frame
 #assert_axioms BtcLean.Impl.ISA.X86.returns_block
 #assert_axioms BtcLean.Impl.ISA.X86.checked_arrives_block
+#assert_axioms BtcLean.Impl.ISA.X86.ArrivesWith.refl
+#assert_axioms BtcLean.Impl.ISA.X86.ArrivesWith.mono
+#assert_axioms BtcLean.Impl.ISA.X86.arrivesWith_block
 #assert_axioms BtcLean.Impl.ISA.Need.some
 #assert_axioms BtcLean.Impl.ISA.InputAccess.after
 #assert_axioms BtcLean.Impl.ISA.X86.executesFinality
@@ -2765,6 +2768,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.bodyOne
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.checkedEnter
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.returns_one
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.withoutCopyWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.noPushWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.rejectAtWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.publishAtWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.parsePayloadWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.parsePrefixedWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.parseWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.bodyWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.checked_getScriptOp
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.savedFrame
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.returns_withRoom
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.returns_withRoom

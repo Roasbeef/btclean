@@ -270,6 +270,7 @@ import BtcLean.Impl.ISA.X86.CoreFinality
 import BtcLean.Impl.ISA.X86.GetOp
 import BtcLean.Impl.ISA.X86.GetOpOne
 import BtcLean.Impl.ISA.X86.GetOpChecked
+import BtcLean.Impl.ISA.X86.GetOpNull
 import BtcLean.Impl.ISA.X86.SigOps
 import BtcLean.Impl.ISA.X86.GetOpAlloc
 import BtcLean.Impl.ISA.X86.GetOpClear
@@ -825,6 +826,10 @@ run_cmd do
     ``ISA.X86.Eval.afterRead, ``ISA.X86.Eval.Numeric.returns_afterRead,
     ``ISA.X86.GetOp.checkedEnter, ``ISA.X86.GetOp.readOne, ``ISA.X86.GetOp.bodyOne,
     ``ISA.X86.GetOp.leaveWithAccess, ``ISA.X86.GetOp.returns_one,
+    ``ISA.X86.GetOp.rejectAtWithAccess, ``ISA.X86.GetOp.publishAtWithAccess,
+    ``ISA.X86.GetOp.parsePayloadWithAccess, ``ISA.X86.GetOp.parsePrefixedWithAccess,
+    ``ISA.X86.GetOp.parseWithAccess, ``ISA.X86.GetOp.bodyWithAccess,
+    ``ISA.X86.GetOp.checked_getScriptOp,
     ``ISA.X86.Eval.beginLoop, ``ISA.X86.Eval.callReader, ``ISA.X86.Eval.readOne,
     ``ISA.X86.Eval.versionSlots, ``ISA.X86.Eval.position,
     ``ISA.X86.Eval.testLoop, ``ISA.X86.Eval.startLoop, ``ISA.X86.Eval.firstIteration,
@@ -1736,6 +1741,16 @@ run_cmd do
     if n == ``ISA.X86.Eval.readOne then
       for part in [``ISA.X86.Eval.callReader, ``ISA.X86.GetOp.returns_one,
           ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.GetOp.checked_getScriptOp then
+      for part in [``ISA.X86.GetOp.checkedEnter, ``ISA.X86.GetOp.bodyWithAccess,
+          ``ISA.X86.GetOp.parseWithAccess, ``ISA.X86.GetOp.parsePrefixedWithAccess,
+          ``ISA.X86.GetOp.parsePayloadWithAccess, ``ISA.X86.GetOp.withoutCopyWithAccess,
+          ``ISA.X86.GetOp.publishAtWithAccess, ``ISA.X86.GetOp.rejectAtWithAccess,
+          ``ISA.X86.GetOp.leaveWithAccess, ``ISA.X86.arrivesWith_block,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Core.ReadResult.empty, ``ISA.Core.ReadResult.short, ``ISA.Core.ReadResult.single,
+          ``ISA.Core.Payload.complete, ``ISA.Core.Payload.short] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.GetOp.returns_one then
       for part in [``ISA.X86.GetOp.checkedEnter, ``ISA.X86.GetOp.bodyOne,

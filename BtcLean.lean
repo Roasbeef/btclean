@@ -744,6 +744,7 @@ import BtcLean.Impl.ISA.RV64.GetOpNull
 import BtcLean.Impl.ISA.X86.GetOp
 import BtcLean.Impl.ISA.X86.GetOpOne
 import BtcLean.Impl.ISA.X86.GetOpChecked
+import BtcLean.Impl.ISA.X86.GetOpNull
 import BtcLean.Impl.ISA.RV64.SigOpIncrement
 import BtcLean.Impl.ISA.X86.SigOpIncrement
 import BtcLean.Impl.ISA.RV64.SigOpEnd

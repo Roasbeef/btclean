@@ -12,7 +12,8 @@ import BtcLean.Impl.ISA.Need
   Checked claims:
   * The same decoded blocks prove the original functional theorem with
     no permission map and a checked return given a concrete map.
-  * A checked trace may also stop at a continuation such as a helper call.
+  * Both modes can stop at an intermediate continuation such as a helper call.
+    Checked paths require a canonical PC even for the empty trace.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -48,10 +49,38 @@ def Block.checkedPre (mode : Option Permissions) (post : State → Prop) (s : St
 def CheckedArrives (p : Permissions) (s : State) (post : State → Prop) : Prop :=
   s.pc.toNat < 2 ^ 47 ∧ ∃ t, CheckedTrace p s t ∧ post t
 
-private theorem plain {s : State} {post : State → Prop} {b : Block}
-    (ok : b.checkedPre none post s) : b.pre (fun t => Finishes t post) post s := by
+/-- An intermediate path checks every access and the initial PC
+when the caller supplies a permission map. -/
+def ArrivesWith (mode : Option Permissions) (s : State) (post : State → Prop) : Prop :=
+  match mode with
+  | none => Arrives s post
+  | some p => CheckedArrives p s post
+
+/-- An empty path preserves a postcondition at its initial PC. -/
+theorem ArrivesWith.refl {mode : Option Permissions} {s : State} {post : State → Prop}
+    (pc : Need mode (fun _ => s.pc.toNat < 2 ^ 47)) (done : post s) :
+    ArrivesWith mode s post := by
+  cases mode with
+  | none => exact ⟨s, .refl, done⟩
+  | some p => exact ⟨pc p rfl, s, .refl, done⟩
+
+/-- Weakening the postcondition preserves the path and its access checks. -/
+theorem ArrivesWith.mono {mode : Option Permissions} {s : State} {post out : State → Prop}
+    (run : ArrivesWith mode s post) (imp : ∀ t, post t → out t) :
+    ArrivesWith mode s out := by
+  cases mode with
+  | none =>
+    obtain ⟨t, path, h⟩ := run
+    exact ⟨t, path, imp t h⟩
+  | some p =>
+    obtain ⟨pc, t, path, h⟩ := run
+    exact ⟨pc, t, path, imp t h⟩
+
+private theorem plain {s : State} {work post finish : State → Prop} {b : Block}
+    (retire : ∀ t, post t → finish t)
+    (ok : b.accessPre none work post s) : b.pre work finish s := by
   induction b generalizing s with
-  | ret => exact ok.2.2
+  | ret => exact retire _ ok.2.2
   | exit => exact ok.2
   | next op n tail ih =>
     rw [Block.pre]
@@ -125,7 +154,7 @@ theorem returns_block {base : Word} {code : Array (BitVec 8)} {m : Memory}
     (ok : b.checkedPre mode post ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩) :
     RunToRet mode ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩ post := by
   cases mode with
-  | none => exact finishes_block mapped joins off fuel b decoded (plain ok)
+  | none => exact finishes_block mapped joins off fuel b decoded (plain (fun _ h => h) ok)
   | some p =>
     exact checked (work := fun s => Returns p s post) (fun h => h.pc)
       (fun step => Returns.prepend (.single step))
@@ -147,5 +176,21 @@ theorem checked_arrives_block {base : Word} {code : Array (BitVec 8)} {m : Memor
   · rintro s t step ⟨_, u, path, done⟩
     exact ⟨step.pc, u, path.head step, done⟩
   · exact fun {_ t} _ step done => ⟨step.pc, t, .single step, done⟩
+
+/-- A decoded block reaches the same intermediate continuation in either
+mode. A supplied map checks fetches, data operands and control transfers. -/
+theorem arrivesWith_block {base : Word} {code : Array (BitVec 8)} {m : Memory}
+    (mapped : Mapped base code m) (joins : List Nat) (off fuel : Nat) (b : Block)
+    (decoded : decodeBlock code joins off fuel = some b)
+    {mode : Option Permissions} {r : Nat → Word} {f : Flags} {fs : Word} {post : State → Prop}
+    (ex : Need mode (fun p => UserSpan p.executable base code.size))
+    (ok : b.accessPre mode (fun t => ArrivesWith mode t post) post
+      ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩) :
+    ArrivesWith mode ⟨base + BitVec.ofNat 64 off, r, f, m, fs⟩ post := by
+  cases mode with
+  | none =>
+    exact arrives_block mapped joins off fuel b decoded
+      (plain (fun t h => ⟨t, .refl, h⟩) ok)
+  | some p => exact checked_arrives_block mapped joins off fuel b decoded (ex p rfl) ok
 
 end BtcLean.Impl.ISA.X86

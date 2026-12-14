@@ -3109,8 +3109,8 @@ execution. The model assumes long mode with CET disabled.
 The same file with `checked_isLockTimeSatisfied` replayed in 3.26 s
 and has 385/41 = 9.39 lines per instruction. The shared field checks
 add 46 lines. [Access](../../BtcLean/Impl/ISA/X86/Access.lean) and
-[CheckedBlock](../../BtcLean/Impl/ISA/X86/CheckedBlock.lean) add 330
-lines of permission and block rules. The original return theorem still
+[CheckedBlock](../../BtcLean/Impl/ISA/X86/CheckedBlock.lean) added 330
+lines at the time of the finality comparison. The original return theorem still
 has the same hypotheses. Supplying a permission map checks every
 instruction fetch, data access and control transfer on the same path.
 Run `lake build BtcLean.Impl.ISA.X86.Finality` to check both.
@@ -3177,6 +3177,21 @@ PUSHDATA4 the reader writes them into its frame and reloads the
 length at SP+18 or SP+20. The [proof of these accesses](../../BtcLean/Impl/ISA/RV64/GetOpField.lean)
 also applies to the vector parser through capacity selection.
 Replay with `lake build BtcLean.Impl.ISA.RV64.GetOpNull`.
+
+On x86-64, [GetOp.checked_getScriptOp](../../BtcLean/Impl/ISA/X86/GetOpNull.lean)
+checks the same null-output call from entry through RET. Its
+[parser](../../BtcLean/Impl/ISA/X86/GetOpBody.lean) shares the
+decoded blocks between both execution modes using
+[arrivesWith_block](../../BtcLean/Impl/ISA/X86/CheckedBlock.lean).
+The checked mode requires executable text, a readable suffix,
+a readable and writable cursor, a writable opcode slot and
+a readable guard at FS+40. The stack has 88 writable bytes and
+96 readable bytes including the return address. The return target
+must lie below 2⁴⁷. The code checks the available prefix before
+loading each length field, including unaligned words. It needs
+no allocation or external response. Replay with
+`lake build BtcLean.Impl.ISA.X86.GetOpNull` and
+`lake env lean Verification/ISA/PathAudit.lean`.
 
 [GetOp.returns_one](../../BtcLean/Impl/ISA/RV64/GetOpChecked.lean)
 adds checked permissions for a nonempty range beginning with OP_0

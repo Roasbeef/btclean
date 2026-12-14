@@ -154,6 +154,8 @@ Checked claims:
   ordinary and permission-checked returns from the same block decode.
   `checked_arrives_block` checks the same operands and canonical target
   addresses on paths that stop at an intermediate state.
+  `arrivesWith_block` shares the proof of an intermediate path
+  between the functional and permission-checked modes.
 * [Finality](X86/Finality.lean) proves in `returns_isLockTimeSatisfied`
   that the fork's linked x86-64 helper returns the Lean verdict in RAX,
   pops the original caller address and writes only the spill at RSP+40.
@@ -1287,6 +1289,12 @@ and all successful reads. It needs no allocator response.
 for every iteration of the counter and checks both frames under
 one permission map. It returns the exact natural count when 20 times
 the script length is below 2³¹.
+
+[X86.GetOp.checked_getScriptOp](X86/GetOpNull.lean) checks every
+represented suffix with a null output vector on x86-64. The linked
+reader handles unaligned length fields, exhaustion, truncation and
+all successful reads. It returns through RET with the original
+saved registers and uses no external calls.
 
 [GetOp.returns_one](RV64/GetOpChecked.lean) also checks instruction
 and data permissions from entry through return on Core RV64 for OP_0
