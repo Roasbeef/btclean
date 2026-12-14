@@ -2098,6 +2098,15 @@ or one accordingly, with unchanged memory. This helper does not
 yet connect the comparison to the spending opcode.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteMemEqual`.
 
+[RV64.EngineWitness.KeyHash.equalDecision](../../BtcLean/Impl/ISA/RV64/EngineWitnessEqualDecision.lean)
+checks abstractVerify's actual PopBool return, preserving both
+unlocking items. A match returns a nil error to the dispatcher at
++1632. A mismatch follows the linked opcode record to a concatstring2
+call with the two mapped fragments of `OP_EQUALVERIFY failed`. The
+interface table is linked and the size word at its error descriptor
+is fixture data. This checkpoint precedes the string response.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessEqualDecision`.
+
 [RV64.EngineWitness.KeyHash.equalPlaced](../../BtcLean/Impl/ISA/RV64/EngineWitnessEqualPlaced.lean)
 takes both branches from the actual comparison bit. A match calls
 runtime.newobject for the linked one-byte array. The modeled reply

@@ -592,6 +592,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
 import BtcLean.Impl.ISA.RV64.ExecuteMemEqual
+import BtcLean.Impl.ISA.RV64.EngineWitnessEqualDecision
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualPlaced
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualCompared
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualLoaded
@@ -2381,6 +2382,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Execute.returns_splitPush,
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
     ``ISA.RV64.Execute.memEqual,
+    ``ISA.RV64.EngineWitness.KeyHash.equalDecision,
     ``ISA.RV64.EngineWitness.KeyHash.equalPlaced,
     ``ISA.RV64.EngineWitness.KeyHash.equalCompared,
     ``ISA.RV64.EngineWitness.KeyHash.equalLoaded,
@@ -3413,6 +3415,41 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.SpendImages.btcdRV64MemEqual, ``ISA.RV64.returns_block,
           ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.KeyHash.equalDecision then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.EngineWitness.KeyHash.equalPlaced,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualThrough.continueWith,
+            ``ISA.RV64.EngineWitness.KeyHash.verifyFields,
+            ``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.test,
+            ``ISA.RV64.EngineWitness.KeyHash.TestedEqual.branch]),
+          (``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.test,
+            [``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.checkBit,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckedBit.slots, ``ISA.RV64.Execute.PushItem.keep]),
+          (``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.checkBit,
+            [``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.verify,
+            ``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.boolean, ``ISA.RV64.Execute.popFromStack]),
+          (``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.verify,
+            [``ISA.RV64.Execute.callVerify, ``ISA.RV64.Execute.enterVerify]),
+          (``ISA.RV64.EngineWitness.KeyHash.TestedEqual.branch,
+            [``ISA.RV64.EngineWitness.KeyHash.CheckedBit.concat,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckedBit.success]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckedBit.success,
+            [``ISA.RV64.Execute.verifyMatch, ``ISA.RV64.EngineWitness.KeyHash.verifyExit]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckedBit.concat,
+            [``ISA.RV64.Execute.verifyMismatch, ``ISA.VerifyMessage.rv64]),
+          (``ISA.RV64.EngineWitness.KeyHash.verifyFields,
+            [``ISA.Tokenizer.RecordsMapped.read, ``ISA.RV64.EngineWitness.Segment.records])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.leaveVerify,
+          ``ISA.RV64.Execute.popTop, ``ISA.RV64.EngineWitness.KeyHash.CheckedBit.saved,
+          ``ISA.SpendImages.btcdRV64PopBool, ``ISA.SpendImages.btcdRV64AbstractVerify,
+          ``ISA.SpendImages.btcdRV64ConcatString2Trampoline,
+            ``ISA.SpendImages.btcdRV64ConcatString2,
+          ``ISA.SpendImages.btcdRV64VerifyFailed, ``ISA.SpendImages.btcdRV64EqualVerifyName,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.DigestEqual.agrees] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.equalPlaced then
       for (caller, parts) in [
