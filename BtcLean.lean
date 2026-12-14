@@ -529,6 +529,11 @@ import BtcLean.Impl.ISA.X86.VerifyBranches
 import BtcLean.Impl.ISA.X86.VerifyPublish
 import BtcLean.Impl.ISA.X86.VerifyDestroy
 import BtcLean.Impl.ISA.X86.VerifyRelease
+import BtcLean.Impl.ISA.X86.VerifyPairDestroy
+import BtcLean.Impl.ISA.X86.VerifyPairStorage
+import BtcLean.Impl.ISA.X86.VerifyPairRelease
+import BtcLean.Impl.ISA.X86.VerifyPairReturn
+import BtcLean.Impl.ISA.X86.VerifyPairOutcome
 import BtcLean.Impl.ISA.X86.VerifyOutcome
 import BtcLean.Impl.ISA.X86.VerifyShort
 import BtcLean.Impl.ISA.X86.VerifyPositiveData

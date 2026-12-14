@@ -315,6 +315,7 @@ import BtcLean.Impl.ISA.X86.VerifyBranches
 import BtcLean.Impl.ISA.X86.VerifyPublish
 import BtcLean.Impl.ISA.X86.VerifyDestroy
 import BtcLean.Impl.ISA.X86.VerifyRelease
+import BtcLean.Impl.ISA.X86.VerifyPairOutcome
 import BtcLean.Impl.ISA.X86.VerifyOutcome
 import BtcLean.Impl.ISA.X86.VerifyShort
 import BtcLean.Impl.ISA.X86.VerifyContinuation
@@ -1270,6 +1271,15 @@ run_cmd do
     ``ISA.X86.Verify.publish,
     ``ISA.X86.Verify.destroyOne, ``ISA.X86.Verify.dropPayload, ``ISA.X86.Verify.dropHeader,
     ``ISA.X86.Verify.releasePayload, ``ISA.X86.Verify.finishOne,
+    ``ISA.X86.Verify.destroyFirst,
+    ``ISA.X86.Verify.dropPayloadAt,
+    ``ISA.X86.Verify.dropArray,
+    ``ISA.X86.Verify.destroySecond,
+    ``ISA.X86.Verify.dropPair,
+    ``ISA.X86.Verify.releaseBoth,
+    ``ISA.X86.Verify.finishPair,
+    ``ISA.X86.Verify.returnPairDecision,
+    ``ISA.X86.Verify.returnPairPublished,
     ``ISA.X86.Verify.returnDecision,
     ``ISA.X86.Verify.finishShort,
     ``ISA.X86.Verify.Continuation.finish,
@@ -3187,6 +3197,38 @@ run_cmd do
           ``ISA.X86.Verify.Cleanup.routed, ``ISA.X86.Verify.Routed.one,
           ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.releaseBoth then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Verify.destroyFirst, ``ISA.X86.Verify.destroySecond,
+          ``ISA.X86.Verify.PairOwned.spans] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.Verify.dropPayloadAt, ``ISA.X86.Verify.Cleanup.releaseLive,
+          ``ISA.X86.Verify.Cleanup.request, ``ISA.X86.Verify.Request.resume] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Verify.finishPair then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Verify.releaseBoth, ``ISA.X86.Verify.dropPair,
+          ``ISA.X86.Verify.Cleanup.finishArray] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.Verify.dropArray, ``ISA.X86.Verify.Cleanup.after,
+          ``ISA.X86.Verify.retire, ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Verify.returnPairDecision then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Verify.finishPair, ``ISA.X86.Verify.Routed.pair,
+          ``ISA.X86.Verify.Routed.status, ``ISA.X86.Verify.Cleanup.routed] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.Verify.destroySecond, ``ISA.X86.Verify.dropPayloadAt,
+          ``ISA.X86.Verify.dropArray, ``ISA.X86.Verify.retire, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Verify.returnPairPublished then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Verify.publish, ``ISA.X86.Verify.returnPairDecision] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.Verify.destroyFirst, ``ISA.X86.Verify.destroySecond,
+          ``ISA.X86.Verify.dropPayloadAt, ``ISA.X86.Verify.dropPair, ``ISA.X86.Verify.retire,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
     if n == ``ISA.X86.Verify.finishOne then
       for part in [``ISA.X86.Verify.destroyOne, ``ISA.X86.Verify.dropPayload,
           ``ISA.X86.Verify.dropHeader, ``ISA.X86.Verify.retire,

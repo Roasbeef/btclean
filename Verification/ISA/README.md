@@ -3477,6 +3477,12 @@ call passes 24 and returns to 836. Both use the linked sized delete
 at `0xafdb40` before relocation. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyDestroy`.
 
+[X86.Verify.finishPair](../../BtcLean/Impl/ISA/X86/VerifyPairReturn.lean)
+checks the caller's verdict, guard and return after two payload
+releases and one array release. The first two calls resume at
+offset 798. The final 48-byte release resumes at offset 836.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyPairOutcome`.
+
 [X86.Verify.finishOne](../../BtcLean/Impl/ISA/X86/VerifyRelease.lean)
 joins these calls to the return. The runtime responds at each reached
 delete with the pushed PC, the restored stack height, FS, callee-saved

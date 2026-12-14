@@ -5,9 +5,9 @@ import BtcLean.Impl.ISA.TokenizerImages
 /-!
   # Sized delete calls in the x86-64 verifier
 
-  A single stack item has a vector header and an optional payload.
-  The payload is released first when present. The vector allocation
-  is 24 bytes and is always released.
+  The main array holds 24-byte vector headers. Each nonnull payload
+  is released before the array. The singleton proofs use the same
+  checked blocks as the longer traversal.
 
   Checked claims:
   * Each call reaches the linked sized delete with the original
@@ -45,15 +45,16 @@ theorem singleLimit
 
 /-- The verifier loads the first element pointer. A null pointer skips
 the payload release. The loop retains the result and main stack bounds. -/
-theorem destroyOne (mapped : Mapped base part m)
-    (leave : Leaving sp fresh (fresh + 24) ok r) (read : UserSpan p.readable fresh 24)
+theorem destroyFirst {stop : Word} (mapped : Mapped base part m)
+    (leave : Leaving sp fresh stop ok r) (more : fresh ≠ stop)
+    (read : UserSpan p.readable fresh 24)
     (value : readLE m fresh 8 = buf) (ex : UserSpan p.executable base part.size) :
     CheckedArrives p ⟨base + 750, r, f, m, fs⟩ (fun t =>
       t.pc = (if buf = 0 then base + 798 else base + 776) ∧ t.fsBase = fs ∧ t.mem = m ∧
-      Leaving sp fresh (fresh + 24) ok t.regs ∧ t.regs 14 = fresh ∧ t.regs 7 = buf) := by
+      Leaving sp fresh stop ok t.regs ∧ t.regs 14 = fresh ∧ t.regs 7 = buf) := by
   obtain ⟨top, bp, start, last, yes⟩ := leave
   x86_block mapped
-  rw [start, last, ite_eq_right (by simp)]
+  rw [start, last, ite_eq_right (by simpa using more)]
   x86_block mapped
   simp only [VectorFrame.zeroAdd, VectorFrame.addZero, value, beq_iff_eq]
   have pc : (if buf = 0 then base + 798 else base + 776).toNat < 2 ^ 47 := by
@@ -62,6 +63,16 @@ theorem destroyOne (mapped : Mapped base part m)
     · exact (ex.2 776 (by decide +kernel)).1
   exact ⟨by simpa using read.field 0 8 (by decide), pc, _, .refl, rfl, rfl, rfl,
     ⟨top, bp, start, last, yes⟩, rfl, rfl⟩
+
+/-- The verifier loads the first element pointer. A null pointer skips
+the payload release. The loop retains the result and main stack bounds. -/
+theorem destroyOne (mapped : Mapped base part m)
+    (leave : Leaving sp fresh (fresh + 24) ok r) (read : UserSpan p.readable fresh 24)
+    (value : readLE m fresh 8 = buf) (ex : UserSpan p.executable base part.size) :
+    CheckedArrives p ⟨base + 750, r, f, m, fs⟩ (fun t =>
+      t.pc = (if buf = 0 then base + 798 else base + 776) ∧ t.fsBase = fs ∧ t.mem = m ∧
+      Leaving sp fresh (fresh + 24) ok t.regs ∧ t.regs 14 = fresh ∧ t.regs 7 = buf) :=
+  destroyFirst mapped leave (by simp) read value ex
 
 /-- The saved state, address, length and pushed return word at a sized
 delete request. The link and spill are in a 104-byte caller region. -/
@@ -88,15 +99,15 @@ local macro "normLeave " top:ident bp:ident : tactic =>
 
 /-- A present payload reaches sized delete with the byte count obtained
 from its capacity pointer. The caller saves the verdict across the call. -/
-theorem dropPayload (mapped : Mapped base part m)
-    (write : UserSpan p.writable sp 2632) (leave : Leaving sp fresh (fresh + 24) ok r)
-    (atItem : r 14 = fresh) (arg : r 7 = buf)
-    (read : UserSpan p.readable fresh 24) (limit : readLE m (fresh + 16) 8 = buf + cap)
+theorem dropPayloadAt {stop item : Word} (mapped : Mapped base part m)
+    (write : UserSpan p.writable sp 2632) (leave : Leaving sp fresh stop ok r)
+    (atItem : r 14 = item) (arg : r 7 = buf)
+    (read : UserSpan p.readable item 24) (limit : readLE m (item + 16) 8 = buf + cap)
     (target : (base + 0x2cd7f0).toNat < 2 ^ 47) (ex : UserSpan p.executable base part.size) :
     CheckedArrives p ⟨base + 776, r, f, m, fs⟩ (fun t =>
       DeleteAt base sp fs 798 buf cap m t ∧
-      t.regs 5 = sp + 2624 ∧ t.regs 13 = fresh ∧ t.regs 3 = fresh + 24 ∧
-      t.regs 12 = answer ok ∧ t.regs 14 = fresh) := by
+      t.regs 5 = sp + 2624 ∧ t.regs 13 = fresh ∧ t.regs 3 = stop ∧
+      t.regs 12 = answer ok ∧ t.regs 14 = item) := by
   obtain ⟨top, bp, start, last, yes⟩ := leave
   x86_block mapped
   normLeave top bp
@@ -114,20 +125,33 @@ theorem dropPayload (mapped : Mapped base part m)
     rfl
   · exact spill (by decide) (by decide) (spill (by decide) (by decide) (fun _ _ _ => rfl))
 
-/-- The loop exits after one element and frees the main vector with
-its exact size of 24 bytes. The verdict stays in R12. -/
-theorem dropHeader (mapped : Mapped base part m)
+/-- A present payload reaches sized delete with the byte count obtained
+from its capacity pointer. The caller saves the verdict across the call. -/
+theorem dropPayload (mapped : Mapped base part m)
+    (write : UserSpan p.writable sp 2632) (leave : Leaving sp fresh (fresh + 24) ok r)
+    (atItem : r 14 = fresh) (arg : r 7 = buf)
+    (read : UserSpan p.readable fresh 24) (limit : readLE m (fresh + 16) 8 = buf + cap)
+    (target : (base + 0x2cd7f0).toNat < 2 ^ 47) (ex : UserSpan p.executable base part.size) :
+    CheckedArrives p ⟨base + 776, r, f, m, fs⟩ (fun t =>
+      DeleteAt base sp fs 798 buf cap m t ∧
+      t.regs 5 = sp + 2624 ∧ t.regs 13 = fresh ∧ t.regs 3 = fresh + 24 ∧
+      t.regs 12 = answer ok ∧ t.regs 14 = fresh) :=
+  dropPayloadAt mapped write leave atItem arg read limit target ex
+
+/-- The final iteration reaches the array release with its exact
+allocation size. The verdict stays in R12. -/
+theorem dropArray {stop size : Word} (mapped : Mapped base part m)
     (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
-    (leave : Leaving sp fresh (fresh + 24) ok r)
-    (atItem : r 14 = fresh) (nonnull : fresh ≠ 0)
-    (limit : readLE m (sp + 2000#64) 8 = fresh + 24)
+    (leave : Leaving sp fresh stop ok r)
+    (done : r 14 + 24 = stop) (nonnull : fresh ≠ 0)
+    (limit : readLE m (sp + 2000#64) 8 = fresh + size)
     (target : (base + 0x2cd7f0).toNat < 2 ^ 47) (ex : UserSpan p.executable base part.size) :
     CheckedArrives p ⟨base + 798, r, f, m, fs⟩ (fun t =>
-      DeleteAt base sp fs 836 fresh 24 m t ∧
+      DeleteAt base sp fs 836 fresh size m t ∧
       t.regs 5 = sp + 2624 ∧ t.regs 12 = answer ok) := by
   obtain ⟨top, bp, start, last, yes⟩ := leave
   x86_block mapped
-  rw [atItem, last, ite_eq_right (by simp)]
+  rw [done, last, ite_eq_right (by simp)]
   x86_block mapped
   rw [start, ite_eq_right (by simpa using nonnull)]
   x86_block mapped
@@ -139,5 +163,18 @@ theorem dropHeader (mapped : Mapped base part m)
     rw [← BitVec.sub_eq_add_neg, BitVec.add_comm fresh, BitVec.add_sub_cancel]
     rfl
   · exact spill (by decide) (by decide) (fun _ _ _ => rfl)
+
+/-- The loop exits after one element and frees the main vector with
+its exact size of 24 bytes. The verdict stays in R12. -/
+theorem dropHeader (mapped : Mapped base part m)
+    (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
+    (leave : Leaving sp fresh (fresh + 24) ok r)
+    (atItem : r 14 = fresh) (nonnull : fresh ≠ 0)
+    (limit : readLE m (sp + 2000#64) 8 = fresh + 24)
+    (target : (base + 0x2cd7f0).toNat < 2 ^ 47) (ex : UserSpan p.executable base part.size) :
+    CheckedArrives p ⟨base + 798, r, f, m, fs⟩ (fun t =>
+      DeleteAt base sp fs 836 fresh 24 m t ∧
+      t.regs 5 = sp + 2624 ∧ t.regs 12 = answer ok) :=
+  dropArray mapped access write leave (by rw [atItem]) nonnull limit target ex
 
 end BtcLean.Impl.ISA.X86.Verify

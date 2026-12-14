@@ -155,6 +155,35 @@ theorem Request.resume {back : State} (ask : Request p base sp link ptr size s t
 
 variable {ok : Bool}
 
+/-- A checked payload delete followed by the ABI response restores
+the cursor, array bounds, saved verdict and the live caller frame. -/
+theorem Cleanup.releaseLive {protect : Word → Prop} {stop item : Word}
+    (env : Cleanup p live base sp s.fsBase canary ret r s.mem)
+    (keeps : ∀ a, live a → protect a)
+    (path : CheckedTrace p s t)
+    (args : DeleteAt base sp s.fsBase 798 buf cap s.mem t)
+    (bp : t.regs 5 = sp + 2624) (start : t.regs 13 = fresh)
+    (last : t.regs 3 = stop) (result : t.regs 12 = answer ok) (idx : t.regs 14 = item)
+    (nz : buf ≠ 0)
+    (runtime : ∀ call, Request p base sp 798 buf cap s call →
+      ∃ back, response call = some back ∧ GetOp.Resumes protect call back) :
+    ∃ back, ViaDelete p protect response base sp 798 buf cap s back ∧ back.pc = base + 798 ∧
+      back.fsBase = s.fsBase ∧ Leaving sp fresh stop ok back.regs ∧ back.regs 14 = item ∧
+      Cleanup p live base sp back.fsBase canary ret r back.mem ∧
+      Retained protect sp s.mem back.mem := by
+  have ask := env.request path args nz
+  obtain ⟨back, reply, kept⟩ := runtime t ask
+  obtain ⟨whereTo, top, thread⟩ := ask.resume kept
+  have saved := kept.2.2.2.1
+  have next := (env.after ask (heap := back.mem) (fun a h => kept.2.2.2.2 a (keeps a h))).1
+  refine ⟨back, ⟨t, ask, reply, kept⟩, whereTo, thread, ⟨top, (saved 5 (by decide)).trans bp,
+    (saved 13 (by decide)).trans start, (saved 3 (by decide)).trans last,
+    (saved 12 (by decide)).trans result⟩, (saved 14 (by decide)).trans idx, ?_, ?_⟩
+  · rw [thread]
+    exact next
+  intro a n span gap
+  exact (kept.2.2.2.2.read span).trans (args.2.2.2.2.2.2 _ _ gap)
+
 /-- A null pointer skips the first delete. An allocated payload is released
 with its capacity, preserving the cursor and the main vector. -/
 theorem releasePayload (env : Cleanup p live base sp s.fsBase canary ret r s.mem)
@@ -180,20 +209,43 @@ theorem releasePayload (env : Cleanup p live base sp s.fsBase canary ret r s.mem
   simp only [ite_eq_right nz] at path
   obtain ⟨_, call, more, args, bp, start, last, result, idx⟩ :=
     dropPayload env.code.1 env.write leaving cursor data read limit env.target env.code.2.1
-  have ask := Cleanup.request env (path.trans more) args nz
-  obtain ⟨back, reply, kept⟩ := runtime.1 call ask
-  obtain ⟨whereTo, top, thread⟩ := ask.resume kept
-  have saved := kept.2.2.2.1
-  obtain ⟨next, intact⟩ := env.after ask (heap := back.mem)
-    (fun a h => kept.2.2.2.2 a (.inl h))
-  refine ⟨back, ?_, whereTo, thread, ⟨top, (saved 5 (by decide)).trans bp,
-    (saved 13 (by decide)).trans start, (saved 3 (by decide)).trans last,
-    (saved 12 (by decide)).trans result⟩, (saved 14 (by decide)).trans idx,
-    ?_, intact⟩
-  · rw [Payload, ite_eq_right nz]
-    exact ⟨call, ask, reply, kept⟩
-  · rw [thread]
-    exact next
+  obtain ⟨back, via, whereTo, thread, leave, idx, next, intact⟩ :=
+    Cleanup.releaseLive env (fun _ h => .inl h) (path.trans more) args bp start last result idx
+      nz runtime.1
+  refine ⟨back, ?_, whereTo, thread, leave, idx, next,
+    fun _ _ span => intact _ _ (span.mono (fun _ h => .inl h))⟩
+  simpa only [Payload, ite_eq_right nz] using via
+
+/-- At the last array release, the runtime may change its entire
+contents. The verifier returns the saved result and restores its
+caller, with live reads outside the release spills unchanged. -/
+theorem Cleanup.finishArray (env : Cleanup p live base sp s.fsBase canary ret r s.mem)
+    (same : Retained live sp m s.mem)
+    (path : CheckedTrace p s t)
+    (args : DeleteAt base sp s.fsBase 836 fresh size s.mem t)
+    (bp : t.regs 5 = sp + 2624) (result : t.regs 12 = answer ok) (nonnull : fresh ≠ 0)
+    (runtime : ∀ call, Request p base sp 836 fresh size s call →
+      ∃ back, response call = some back ∧ GetOp.Resumes live call back) :
+    ∃ back, ViaDelete p live response base sp 836 fresh size s back ∧
+      Returns p back (fun t => t.pc = ret ∧ t.fsBase = s.fsBase ∧ GetOp.Restored r t.regs ∧
+        t.regs 0 = answer ok ∧ Retained live sp m t.mem) := by
+  have ask := env.request path args nonnull
+  obtain ⟨⟨addr, out, flags, mem, key⟩, reply, kept⟩ := runtime _ ask
+  obtain ⟨loc, _, thread⟩ := ask.resume kept
+  dsimp only at loc thread
+  subst addr key
+  obtain ⟨last, intact⟩ := env.after ask kept.2.2.2.2
+  have frame := (kept.2.2.2.1 5 (by decide)).trans bp
+  have verdict := (kept.2.2.2.1 12 (by decide)).trans result
+  obtain ⟨before, after, trace, stop, step, link, tls, restored, val, eq⟩ :=
+    retire (f := flags) last.code.1 last.access last.key.1 last.key.2.2.2
+      last.stack last.link last.saved frame last.code.2.1
+  refine ⟨_, ⟨t, ask, reply, kept⟩, before, after, trace, stop, step,
+    link, tls, restored, ?_, ?_⟩
+  · rw [val, verdict]
+    cases ok <;> rfl
+  · rw [eq]
+    exact fun a n live' gap => (intact a n live' gap).trans (same a n live' gap)
 
 /-- The verifier releases the optional payload and the 24-byte stack
 allocation, restores its caller and returns the precomputed Boolean.
@@ -216,22 +268,8 @@ theorem finishOne (env : Cleanup p live base sp s.fsBase canary ret r s.mem)
   obtain ⟨_, call, path, args, bp, result⟩ :=
     dropHeader next.code.1 next.access next.write leaving cursor nonnull bound
       next.target next.code.2.1
-  have ask := Cleanup.request next path args nonnull
-  obtain ⟨⟨addr, out, flags, mem, key⟩, reply, kept⟩ := runtime.2 _ first rfl call ask
-  obtain ⟨loc, _, thread⟩ := ask.resume kept
-  dsimp only at loc thread
-  subst addr key
-  obtain ⟨last, intact⟩ := next.after ask kept.2.2.2.2
-  have frame := (kept.2.2.2.1 5 (by decide)).trans bp
-  have verdict := (kept.2.2.2.1 12 (by decide)).trans result
-  obtain ⟨before, after, trace, stop, step, link, tls, restored, val, eq⟩ :=
-    retire (f := flags) last.code.1 last.access last.key.1 last.key.2.2.2
-      last.stack last.link last.saved frame last.code.2.1
-  refine ⟨_, _, first, ⟨call, ask, reply, kept⟩, before, after, trace, stop, step,
-    link, tls, restored, ?_, ?_⟩
-  · rw [val, verdict]
-    cases ok <;> rfl
-  · rw [eq]
-    exact fun a n live' gap => (intact a n live' gap).trans (same a n live' gap)
+  obtain ⟨back, via, returned⟩ :=
+    Cleanup.finishArray next same path args bp result nonnull (runtime.2 _ first rfl)
+  exact ⟨_, back, first, via, returned⟩
 
 end BtcLean.Impl.ISA.X86.Verify
