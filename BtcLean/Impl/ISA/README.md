@@ -1517,6 +1517,10 @@ Checked claims:
   checks that the linked caller publishes the 20-byte digest,
   releases the temporary and passes the depth test. The three owned
   slots hold the signature, key and HASH160 of that same key.
+* [X86.Verify.SequencePool.KeyHash.readCommitment](X86/VerifyUnlockReadCommitment.lean)
+  follows the next GetScriptOp call at the selected commitment. The
+  reader holds the expected 20 bytes and the third stack slot still
+  holds the independently computed digest.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

@@ -5518,6 +5518,14 @@ stack. At EvalScript+723 the remaining 23 bytes still encode the
 expected hash push, EQUALVERIFY and CHECKSIG.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockHashComplete`.
 
+[SequencePool.KeyHash.readCommitment](../../BtcLean/Impl/ISA/X86/VerifyUnlockReadCommitment.lean)
+checks the loop transition and direct push of the selected 20-byte
+commitment up to the GetScriptOp return at EvalScript +533. The linked
+reader allocates a new vector at the address of the released temporary.
+Its exact bytes come from the locking script. The stack still owns three
+items and the next byte is OP_EQUALVERIFY. No comparison has run.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockReadCommitment`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
