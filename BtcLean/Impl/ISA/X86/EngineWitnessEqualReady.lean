@@ -32,7 +32,7 @@ theorem afterPushParses : Parses [136, 172] :=
 
 /-- The loop advances from the 20-byte push to EQUALVERIFY with all
 four headers and the corresponding bytes preserved. -/
-theorem HashOrigin.equalReady {heap : Memory} (origin : HashOrigin m i sig h heap)
+theorem HashOrigin.equalReadyFramed {heap : Memory} (origin : HashOrigin m i sig h heap)
     (ready : PushReady live m old 0 (window 0) (window 2) 0x7318 0x5000 0x6000
       0x9000 1 (Script.payToPubKeyHashScript h) 2 25 3 2 2 v)
     (push : PushedHash m sig h signature key v out)
@@ -45,7 +45,8 @@ theorem HashOrigin.equalReady {heap : Memory} (origin : HashOrigin m i sig h hea
     ∃ z, CheckedTrace permissions out z ∧
       PushReady live m old 0 (window 0) (window 2) 0x7318 0x5000 0x6000
         0x9000 1 (Script.payToPubKeyHashScript h) 23 25 4 3 2 z ∧
-      HashOperands z.mem sig h signature key := by
+      HashOperands z.mem sig h signature key ∧
+      PushFrame (child old) (window 0) (window 2) v.mem z.mem := by
   obtain ⟨_, _, _, _, ret, _⟩ := origin
   have clear := (objectsClear ret apart).1
   have away := (Split.callsAt _ _ _ _ _ ret).1
@@ -67,7 +68,29 @@ theorem HashOrigin.equalReady {heap : Memory} (origin : HashOrigin m i sig h hea
   rw [width, thread, fs] at fresh
   have kept := items.1.keep src after.kept fresh.kept (fun off n fits => same off n (by omega))
     (by rw [mem]; exact PushFrame.again _ _ _ _ _)
-  exact ⟨z, trace, fresh, kept.operands
-    (after.item.keep (capacity := word 25) ctx after.kept fresh.kept same) size⟩
+  refine ⟨z, trace, fresh, kept.operands
+    (after.item.keep (capacity := word 25) ctx after.kept fresh.kept same) size, ?_⟩
+  apply (after.done.frame path (by decide)).trans
+  rw [mem]
+  exact PushFrame.again _ _ _ _ _
+
+/-- The original caller obtains the same Step and stack after advancing. -/
+theorem HashOrigin.equalReady {heap : Memory} (origin : HashOrigin m i sig h heap)
+    (ready : PushReady live m old 0 (window 0) (window 2) 0x7318 0x5000 0x6000
+      0x9000 1 (Script.payToPubKeyHashScript h) 2 25 3 2 2 v)
+    (push : PushedHash m sig h signature key v out)
+    (env : Setup permissions live old m) (images : Images permissions live old m)
+    (image : ParserImage permissions live m old 0x6000)
+    (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h))
+    (size : h.length = 20) :
+    ∃ z, CheckedTrace permissions out z ∧
+      PushReady live m old 0 (window 0) (window 2) 0x7318 0x5000 0x6000
+        0x9000 1 (Script.payToPubKeyHashScript h) 23 25 4 3 2 z ∧
+      HashOperands z.mem sig h signature key := by
+  obtain ⟨z, trace, step, items, _⟩ :=
+    origin.equalReadyFramed ready push env images image src ctx size
+  exact ⟨z, trace, step, items⟩
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

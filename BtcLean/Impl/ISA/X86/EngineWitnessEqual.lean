@@ -28,11 +28,10 @@ variable {v out : State} {m : Memory}
 
 /-- The checked push and depth test share the original engine,
 HASH160 replies, script bytes and comparison code. -/
-def EqualReady (i count : Nat) (sig h : List UInt8) (signature key : Script.Token)
+def EqualReadyIn (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Script.Token)
     (next : State → State → Prop) : Prop :=
   let pk := Script.payToPubKeyHashScript h
-  let m := DigestLayout.memory i count sig pk
-  HashThrough i count sig h signature key fun post =>
+  HashThroughIn m i sig h signature key fun post =>
     HashOrigin m i sig h post.mem ∧
     ∃ t v out z, HashBack post t ∧ PublishedStack m t.mem sig signature key ∧
       CheckedTrace permissions t v ∧ PushReady live m old 0 (window 0) (window 2)
@@ -41,6 +40,12 @@ def EqualReady (i count : Nat) (sig h : List UInt8) (signature key : Script.Toke
       PushReady live m old 0 (window 0) (window 2)
         0x7318 0x5000 0x6000 0x9000 1 pk 23 25 4 3 2 z ∧
       HashOperands z.mem sig h signature key ∧ EqualCode z.mem ∧ next post z
+
+/-- The original caller supplies the zero-filled memory at the same Step. -/
+def EqualReady (i count : Nat) (sig h : List UInt8) (signature key : Script.Token)
+    (next : State → State → Prop) : Prop :=
+  EqualReadyIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key next
 
 /-- For the selected two pushes and a twenty-byte locking commitment,
 Step is ready to process OP_EQUALVERIFY with four items. -/

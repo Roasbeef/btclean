@@ -45,7 +45,7 @@ theorem afterHashParses (size : h.length = 20) :
 
 /-- The Step reentry has consumed two opcodes and retains the two
 charged operations and all three stack items at the locking push. -/
-theorem HashBack.again (back : HashBack post t)
+theorem HashBack.againFramed (back : HashBack post t)
     (stack : PublishedStack m t.mem sig signature key)
     (fields : NextLock t.mem (Script.payToPubKeyHashScript h))
     (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
@@ -53,7 +53,8 @@ theorem HashBack.again (back : HashBack post t)
     ∃ v, CheckedTrace permissions t v ∧
       PushReady live m old 0 (window 0) (window 2) 0x7318 0x5000 0x6000 0x9000 1
         (Script.payToPubKeyHashScript h) 2 25 3 2 2 v ∧
-      HashItems v.mem sig signature key := by
+      HashItems v.mem sig signature key ∧
+      PushFrame (child old) (window 0) (window 2) t.mem v.mem := by
   have more : 2 < (Script.payToPubKeyHashScript h).length := by rw [keyHashLength size]; decide
   have bound := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
   have engine : Allocated permissions live old (window 0) 440 :=
@@ -68,14 +69,26 @@ theorem HashBack.again (back : HashBack post t)
     fields.access {fields.space with room := by decide} engine stackClear stack.links.saved
     fields.err stack.kept fields.context more (afterHashParses size)
   obtain ⟨_, _, _, _, _, _, _, _, mem⟩ := entry
-  refine ⟨v, trace, ready, stack.items.keep src stack.kept ready.kept ?_ ?_⟩
+  refine ⟨v, trace, ready, stack.items.keep src stack.kept ready.kept ?_ ?_, ?_⟩
   · intro off k fits
     rw [mem, repeatCall]
     have link := fields.space.frame.flip.field off k (by omega)
     have pos := fields.space.away.flip.field off k (by omega)
     exact ((link.storeField 376 8 (by decide)).read_store _ _).trans
       ((pos.storeField 160 8 (by decide)).read_store _ _)
-  rw [mem]
-  exact PushFrame.again _ _ _ _ _
+  all_goals rw [mem]; exact PushFrame.again _ _ _ _ _
+
+/-- The original caller obtains the same Step and stack after advancing. -/
+theorem HashBack.again (back : HashBack post t)
+    (stack : PublishedStack m t.mem sig signature key)
+    (fields : NextLock t.mem (Script.payToPubKeyHashScript h))
+    (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
+    (images : Images permissions live old m) (size : h.length = 20) :
+    ∃ v, CheckedTrace permissions t v ∧
+      PushReady live m old 0 (window 0) (window 2) 0x7318 0x5000 0x6000 0x9000 1
+        (Script.payToPubKeyHashScript h) 2 25 3 2 2 v ∧
+      HashItems v.mem sig signature key := by
+  obtain ⟨v, trace, ready, items, _⟩ := back.againFramed stack fields src images size
+  exact ⟨v, trace, ready, items⟩
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

@@ -55,25 +55,34 @@ structure TestedEqual (m : Memory) (sig h : List UInt8) (signature key : Script.
 
 /-- The actual Boolean slice at depth three determines the returned
 byte. The proof uses the same engine through both calls. -/
+theorem EqualityResult.testIn {pk : List UInt8}
+    (done : EqualityResult m sig h signature key s t v)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig pk))
+    (src : ParseInput permissions live m
+      old 0x6000 0xc000 (word sig.length) sig) :
+    ∃ out, TestedEqual m sig h signature key s t v out := by
+  obtain ⟨_, ⟨_, _, _, _, back⟩, stack, links⟩ := id done
+  have image := DigestLayout.parserIn ok
+  have guard : readLE v.mem (0x6000 + 16) 8 = 0x7000 :=
+    (stack.kept _ _ image.guard image.apart).trans (ok.readField (i := 6) rfl)
+  have pop := (DigestLayout.codeIn (a := btcdAMD64PopBoolBase) (bytes := btcdAMD64PopBool)
+    ok 38 rfl (by decide +kernel)).after stack.kept
+  obtain ⟨_, check⟩ := back.check links ((equalCodeIn ok).after stack.kept) guard
+  obtain ⟨_, call, edge⟩ := check.nip pop guard
+  obtain ⟨_, removed⟩ := check.remove call edge
+    ((DigestLayout.codeIn ok 39 rfl (by decide +kernel)).after stack.kept) guard stack
+  obtain ⟨out, bit⟩ := removed.scan pop stack.one
+  obtain ⟨kept, main, first, second⟩ := bit.stack stack src
+  exact ⟨out, done, bit, bit.saved links, kept, main, first, second⟩
+
+/-- The original loader supplies the same reads on zero-filled memory. -/
 theorem EqualityResult.test {pk : List UInt8}
     (done : EqualityResult (DigestLayout.memory i count sig pk) sig h signature key s t v)
     (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true)
     (src : ParseInput permissions live (DigestLayout.memory i count sig pk)
       old 0x6000 0xc000 (word sig.length) sig) :
-    ∃ out, TestedEqual (DigestLayout.memory i count sig pk) sig h signature key s t v out := by
-  obtain ⟨_, ⟨_, _, _, _, back⟩, stack, links⟩ := id done
-  have image := DigestLayout.parser ok
-  have guard : readLE v.mem (0x6000 + 16) 8 = 0x7000 :=
-    (stack.kept _ _ image.guard image.apart).trans (Segment.readField (i := 6) ok rfl)
-  have pop := (DigestLayout.code (a := btcdAMD64PopBoolBase) (bytes := btcdAMD64PopBool)
-    ok 38 rfl (by decide +kernel)).after stack.kept
-  obtain ⟨_, check⟩ := back.check links ((equalCode ok).after stack.kept) guard
-  obtain ⟨_, call, edge⟩ := check.nip pop guard
-  obtain ⟨_, removed⟩ := check.remove call edge
-    ((DigestLayout.code ok 39 rfl (by decide +kernel)).after stack.kept) guard stack
-  obtain ⟨out, bit⟩ := removed.scan pop stack.one
-  obtain ⟨kept, main, first, second⟩ := bit.stack stack src
-  exact ⟨out, done, bit, bit.saved links, kept, main, first, second⟩
+    ∃ out, TestedEqual (DigestLayout.memory i count sig pk) sig h signature key s t v out :=
+  EqualityResult.testIn done (.stock ok) src
 
 /-- The two-script execution consumes its own comparison bit at
 the linked abstractVerify decision. -/

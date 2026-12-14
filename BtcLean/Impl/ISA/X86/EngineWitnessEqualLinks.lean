@@ -73,18 +73,27 @@ theorem PlacedEqual.links (place : PlacedEqual bit t post) (enc : Encoded bit s 
 
 /-- The client must call the allocator exactly on a digest match.
 The branch decision is a consequence of the linked comparison. -/
-theorem ComparisonAt.encode
+theorem ComparisonAt.encodeIn
     (test : ComparisonAt sig h signature key v s)
-    (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true)
-    (prior : Core.Heap.Preserved live old 296 (DigestLayout.memory i count sig pk) v.mem)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig pk))
+    (prior : Core.Heap.Preserved live old 296 m v.mem)
     (code : EqualCode v.mem) :
     ∃ t, Encoded (decide (Hash160.hash160 key.data = h)) s t := by
   obtain ⟨seen, _, _, same⟩ := test
   by_cases hit : Hash160.hash160 key.data = h
   · rw [decide_eq_true hit]
-    exact seen.one code ok prior (same.mpr hit)
+    exact seen.oneIn code ok prior (same.mpr hit)
   rw [decide_eq_false hit]
   obtain ⟨_, _, _, _, _, _, _, _, _, _, values⟩ := id seen
   exact seen.empty code (values.resolve_right (mt same.mp hit))
+
+/-- The original loader supplies the same reads on zero-filled memory. -/
+theorem ComparisonAt.encode
+    (test : ComparisonAt sig h signature key v s)
+    (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true)
+    (prior : Core.Heap.Preserved live old 296 (DigestLayout.memory i count sig pk) v.mem)
+    (code : EqualCode v.mem) :
+    ∃ t, Encoded (decide (Hash160.hash160 key.data = h)) s t :=
+  ComparisonAt.encodeIn test (.stock ok) prior code
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

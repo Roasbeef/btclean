@@ -45,17 +45,23 @@ def VerifyFields (heap : Memory) : Prop :=
 
 /-- The actual x86-64 records supply the name and type paired
 with the 24-byte error size at this address. -/
-theorem verifyFields {pk : List UInt8}
-    (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true) :
-    VerifyFields (DigestLayout.memory i count sig pk) := by
+theorem verifyFieldsIn {pk : List UInt8}
+    (ok : Segment.Installed m (DigestLayout.parts i count sig pk)) :
+    VerifyFields m := by
   have table : Mapped btcdAMD64ErrorITabBase btcdAMD64ErrorITab
-      (DigestLayout.memory i count sig pk) := Segment.mapped (i := 53) ok rfl
+      m := ok.mapped (i := 53) rfl
   have record : RecordsMapped btcdAMD64OpcodesBase btcdAMD64Opcodes
-      (DigestLayout.memory i count sig pk) := Segment.records (i := 57) ok rfl
+      m := ok.records (i := 57) rfl
   exact ⟨(record.read 136 (by decide +kernel) 8 (by decide)).trans (by decide +kernel),
     (record.read 136 (by decide +kernel) 16 (by decide)).trans (by decide +kernel),
     readText (by decide +kernel) table 8 8 (by decide +kernel),
-    Segment.readField (i := 48) ok rfl⟩
+    ok.readField (i := 48) rfl⟩
+
+/-- The original loader supplies the same reads on zero-filled memory. -/
+theorem verifyFields {pk : List UInt8}
+    (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true) :
+    VerifyFields (DigestLayout.memory i count sig pk) :=
+  verifyFieldsIn (.stock ok)
 
 /-- Each opcode and type field is live outside the caller frame. -/
 theorem VerifyFields.after {heap : Memory} (fields : VerifyFields m)

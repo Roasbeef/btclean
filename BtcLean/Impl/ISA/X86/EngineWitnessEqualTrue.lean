@@ -35,10 +35,10 @@ variable {s t : State} {pk : List UInt8}
 
 /-- A match reaches the linked one-byte allocation with the actual
 type and link and writes a canonical true item in that allocation. -/
-theorem Compared.one
+theorem Compared.oneIn
     (run : Compared v s) (code : EqualCode v.mem)
-    (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true)
-    (prior : Core.Heap.Preserved live old 296 (DigestLayout.memory i count sig pk) v.mem)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig pk))
+    (prior : Core.Heap.Preserved live old 296 m v.mem)
     (hit : (s.regs 0).truncate 8 = 1) :
     ∃ out, Encoded true s out := by
   have kept := run.kept prior
@@ -48,7 +48,7 @@ theorem Compared.one
     (writable (by decide) (by decide)) rsp hit
   rw [← pc] at raw
   obtain ⟨_, req, path, addr, top, base, th, seg, l, r, arg, mem⟩ := raw
-  have hold : Core.Heap.Preserved live old 296 (DigestLayout.memory i count sig pk) req.mem := by
+  have hold : Core.Heap.Preserved live old 296 m req.mem := by
     intro a n held gap
     have away : DisjointRead (equalFrame + 288) 8 a n :=
       outside (by decide) (by decide) held gap
@@ -56,12 +56,12 @@ theorem Compared.one
   have link : readLE req.mem (req.regs 4) 8 = btcdAMD64OpcodeEqualBase + 142 := by
     rw [top, mem]
     exact readLE_store64 ..
-  have array := (equalCode ok).truth.after hold
-  have byte := (DigestLayout.types ok).2.after hold
+  have array := (equalCodeIn ok).truth.after hold
+  have byte := (DigestLayout.typesIn ok).2.after hold
   have typ := TrueInfo.amd64 array.1 byte.1
   let back := resume req (window 6) (storeLE 1 req.mem (window 6) 0)
   have reply : TrueReply req back := by
-    refine ⟨(DigestLayout.setup ok).allocator.after hold, ?_, ?_, byte.2.1, ?_, ?_,
+    refine ⟨(DigestLayout.setupIn ok).allocator.after hold, ?_, ?_, byte.2.1, ?_, ?_,
       trueResumes req, ?_, rfl, rfl⟩
     · rw [arg]
       exact typ
@@ -74,7 +74,7 @@ theorem Compared.one
     rw [top]
     exact trueSpace
   have ret := reply.abi.1.trans link
-  have body := (equalCode ok).equal.after hold
+  have body := (equalCodeIn ok).equal.after hold
   have fresh := trueSpace.2.1
   have resumed := body.1.afterStore 1 0 (missesText fresh body.2.1)
   have ready := equalByte (f := back.flags) (fs := back.fsBase) (r := back.regs)
@@ -90,5 +90,14 @@ theorem Compared.one
     rfl
   rw [output, reply.written, mem]
   rfl
+
+/-- The original loader supplies the same reads on zero-filled memory. -/
+theorem Compared.one
+    (run : Compared v s) (code : EqualCode v.mem)
+    (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true)
+    (prior : Core.Heap.Preserved live old 296 (DigestLayout.memory i count sig pk) v.mem)
+    (hit : (s.regs 0).truncate 8 = 1) :
+    ∃ out, Encoded true s out :=
+  Compared.oneIn run code (.stock ok) prior hit
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

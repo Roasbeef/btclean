@@ -44,6 +44,33 @@ def EqualityResult (m : Memory) (sig h : List UInt8) (signature key : Script.Tok
 
 /-- The same commitment and digest that enter the comparator
 determine the Boolean seen by the caller. -/
+theorem ComparisonAt.placeIn
+    (test : ComparisonAt sig h signature key s t)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
+    (call : EqualCall m
+      sig h signature key v s)
+    (src : ParseInput permissions live
+      m
+      old 0x6000 0xc000 (word sig.length) sig) :
+    ∃ out, EqualityResult m
+      sig h signature key s t out := by
+  obtain ⟨⟨_, _, _, _, _, _, c⟩, _, _, _, _, _, _, code, _⟩ := id call
+  obtain ⟨enc, x⟩ := test.encodeIn ok c.kept code
+  obtain ⟨seen, head, items, _⟩ := id test
+  have prior := seen.kept c.kept
+  have hold : Core.Heap.Preserved live old 296
+      m enc.mem := by
+    rw [x.mem]
+    exact boolHeap_kept _ prior
+  obtain ⟨post, run⟩ := x.place seen head ((DigestLayout.setupIn ok).after hold)
+    ((equalCodeIn ok).after hold)
+  obtain ⟨out, back⟩ := run.leave x seen ((equalCodeIn ok).after (run.kept x prior))
+  obtain ⟨_, _, _, _, _, _, _, _, mem, _⟩ := id back
+  refine ⟨out, test, ⟨enc, post, x, run, back⟩, ?_⟩
+  rw [mem]
+  exact ⟨run.stack x head items.1 src prior, run.links x seen call⟩
+
+/-- The original loader supplies the same reads on zero-filled memory. -/
 theorem ComparisonAt.place
     (test : ComparisonAt sig h signature key s t)
     (ok : Segment.ordered 0
@@ -54,22 +81,8 @@ theorem ComparisonAt.place
       (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
       old 0x6000 0xc000 (word sig.length) sig) :
     ∃ out, EqualityResult (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
-      sig h signature key s t out := by
-  obtain ⟨⟨_, _, _, _, _, _, c⟩, _, _, _, _, _, _, code, _⟩ := id call
-  obtain ⟨enc, x⟩ := test.encode ok c.kept code
-  obtain ⟨seen, head, items, _⟩ := id test
-  have prior := seen.kept c.kept
-  have hold : Core.Heap.Preserved live old 296
-      (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)) enc.mem := by
-    rw [x.mem]
-    exact boolHeap_kept _ prior
-  obtain ⟨post, run⟩ := x.place seen head ((DigestLayout.setup ok).after hold)
-    ((equalCode ok).after hold)
-  obtain ⟨out, back⟩ := run.leave x seen ((equalCode ok).after (run.kept x prior))
-  obtain ⟨_, _, _, _, _, _, _, _, mem, _⟩ := id back
-  refine ⟨out, test, ⟨enc, post, x, run, back⟩, ?_⟩
-  rw [mem]
-  exact ⟨run.stack x head items.1 src prior, run.links x seen call⟩
+      sig h signature key s t out :=
+  ComparisonAt.placeIn test (.stock ok) call src
 
 /-- The two-script caller reaches the outer equality check
 with the bit returned by the linked inner handler. -/

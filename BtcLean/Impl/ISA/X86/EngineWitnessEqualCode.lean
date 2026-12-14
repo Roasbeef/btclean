@@ -68,23 +68,29 @@ theorem EqualCode.after {heap : Memory} (code : EqualCode m)
 
 /-- The comparison, handlers and auxiliary data all come from the
 same linked executable as the earlier hash computation. -/
-theorem equalCode {pk : List UInt8}
-    (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true) :
-    EqualCode (DigestLayout.memory i count sig pk) := by
+theorem equalCodeIn {pk : List UInt8}
+    (ok : Segment.Installed m (DigestLayout.parts i count sig pk)) :
+    EqualCode m := by
   have data {a : Word} {bytes : Array (BitVec 8)} (j : Nat)
       (idx : (DigestLayout.parts i count sig pk)[j]? = some (.image a bytes))
       (bounds : old.toNat + 296 ≤ a.toNat ∧ a.toNat + bytes.size ≤ 0x4000000) :
-      Loaded live old (DigestLayout.memory i count sig pk) a bytes
+      Loaded live old m a bytes
         (UserSpan permissions.readable a bytes.size) :=
-    ⟨Segment.mapped ok idx, readable (by omega), RV64.EngineWitness.high (by omega) bounds.2,
+    ⟨ok.mapped idx, readable (by omega), RV64.EngineWitness.high (by omega) bounds.2,
       separate (by decide) (by omega) (.inl bounds.1)⟩
-  exact ⟨DigestLayout.code ok 10 rfl (by decide +kernel),
-    DigestLayout.code ok 11 rfl (by decide +kernel),
-    DigestLayout.code ok 14 rfl (by decide +kernel),
-    DigestLayout.code ok 28 rfl (by decide +kernel),
-    DigestLayout.code ok 29 rfl (by decide +kernel),
-    DigestLayout.code ok 30 rfl (by decide +kernel),
+  exact ⟨DigestLayout.codeIn ok 10 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 11 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 14 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 28 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 29 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 30 rfl (by decide +kernel),
     data 46 rfl (by decide +kernel), data 50 rfl (by decide +kernel),
     data 51 rfl (by decide +kernel), data 54 rfl (by decide +kernel)⟩
+
+/-- The zero-filled loader supplies the same equality code and data. -/
+theorem equalCode {pk : List UInt8}
+    (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true) :
+    EqualCode (DigestLayout.memory i count sig pk) :=
+  equalCodeIn (.stock ok)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

@@ -1373,6 +1373,14 @@ the signature and saves the +2010 return link. This path ends at
 the constructor entry before running its body.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteCheckSigEnter`.
 
+[X86.EngineWitness.KeyHash.installedEqual](../../BtcLean/Impl/ISA/X86/EngineWitnessInstalledEqual.lean)
+retains the original transaction header and reset separator through the
+commitment push and linked EQUALVERIFY call on the installed image. The
+comparison, Boolean publication and pop use the same reached stack for
+every earlier primitive scratch choice. The result ends at the matching
+return or at the request to construct the mismatch message.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessInstalledEqual`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
