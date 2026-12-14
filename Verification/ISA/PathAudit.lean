@@ -166,6 +166,7 @@ import BtcLean.Impl.ISA.RV64.VerifySplitEntry
 import BtcLean.Impl.ISA.RV64.VerifyUnlockSequence
 import BtcLean.Impl.ISA.RV64.VerifyUnlockDup
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashFixture
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashCopy
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
@@ -1683,6 +1684,7 @@ run_cmd do
     ``ISA.RV64.Verify.returns_dup, ``ISA.RV64.VerifyDupFixture.agrees,
     ``ISA.RV64.VerifySplitFixture.agrees,
     ``ISA.RV64.Verify.returns_splitPush,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.duplicate,
     ``ISA.RV64.VerifySplitFixture.reachDupPrefix, ``ISA.RV64.VerifySplitFixture.KeyHash.reach,
     ``ISA.RV64.Verify.MainStack.enterDup, ``ISA.RV64.Eval.Dup.enterPrefix,
     ``ISA.RV64.Eval.handlerAtWithState,
@@ -3841,6 +3843,17 @@ run_cmd do
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.returns_sequence] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.duplicate then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.VerifySplitFixture.KeyHash.reach,
+          ``ISA.RV64.VerifySequencePool.pairLayout, ``ISA.RV64.VerifySequencePool.pairServices,
+          ``ISA.RV64.VerifySplitFixture.lockingContext, ``ISA.RV64.Eval.Dup.Prefix.step,
+          ``ISA.Core.StackItems.Owned.span, ``ISA.Core.StackItems.Contents.head] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Verify.setupLockingScript, ``ISA.RV64.VerifySequencePool.growAt,
+          ``ISA.RV64.VerifySequencePool.dupReleases, ``ISA.RV64.Eval.Dup.Call.loop,
+          ``ISA.RV64.Eval.continueLoop] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reach then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.RV64.VerifySplitFixture.reachDupPrefix, ``ISA.Spend.PushSequence.pairLength,

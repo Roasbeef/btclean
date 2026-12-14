@@ -2834,6 +2834,14 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 OP_DUP caller](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCopy.lean)
+derives capacity two from the actual unlocking allocation history.
+The [pool](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashServices.lean)
+then supplies the allocation, movement and release calls. At
+`EvalScript + 372` the new array holds three items, the two key
+buffers are disjoint, and OP_HASH160 is still unread. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashCopy`.
+
 The [RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifyUnlockFixture.lean)
 places scriptSig at `0x2100`. The page ends at `0x3000`, so its
 3,840 available bytes hold two pushes of up to 525 bytes each.

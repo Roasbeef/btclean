@@ -3388,6 +3388,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.dispatch
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.reachDupPrefix
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.reach
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.setupLockingScript
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.pairLayout
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.pairServices
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.lockingContext
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.duplicate
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Suffix.continuationWithStack
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Zero.siteAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.restore

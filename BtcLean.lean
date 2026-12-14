@@ -292,6 +292,9 @@ import BtcLean.Impl.ISA.RV64.EvalDupPrefix
 import BtcLean.Impl.ISA.RV64.VerifyUnlockDup
 import BtcLean.Impl.ISA.RV64.VerifyUnlockFixture
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashFixture
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashServices
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashContext
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashCopy
 import BtcLean.Impl.ISA.RV64.VerifySplitPreserve
 import BtcLean.Impl.ISA.RV64.VerifySplitReady
 import BtcLean.Impl.ISA.RV64.VerifySplitLibrary
