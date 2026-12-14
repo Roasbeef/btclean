@@ -1624,6 +1624,15 @@ the original stack item and the error code and message on both
 sides of convT. The OP_0 case takes five runtime calls and OP_16
 takes six.
 
+With WITNESS and P2SH enabled, each binary runs 18 more cases.
+EngineCheck selects each of three inputs in turn. The selected
+input has no witness or a witness with one empty element. The
+other two inputs have the opposite witness state. For OP_1 with
+zero, three or 22 following OP_NOPs, the replay checks the bit
+passed to buildWitnessProgram. On rejection it checks error 63
+and all 40 message bytes before and after the runtime copy. With
+an empty witness the constructor succeeds and Execute accepts.
+
 For each input and both P2SH settings, the constructor also sees
 a matching template and three nonmatches. Each nonmatch changes
 one of the three bytes compared by the linked test. The length-19
