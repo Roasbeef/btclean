@@ -1063,7 +1063,9 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.X86.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.X86.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.X86.EngineWitnessSplit
+import BtcLean.Impl.ISA.X86.EngineWitnessDupLayout
 import BtcLean.Impl.ISA.X86.EngineWitnessDupMemory
+import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitMemory
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitSetup

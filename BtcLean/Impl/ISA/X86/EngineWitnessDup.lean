@@ -55,17 +55,9 @@ theorem machine (valid : i < count) (fit : count ≤ 2 ^ 21)
       Split.parsed (data := 0xc000) (by decide) (by decide) (SplitFixture.unlocking ok)
         unlock.parses sigSmall,
       Split.parsed (data := 0x9000) (by decide) (by decide) (SplitFixture.locking ok)
-        parsed (by decide), rfl, stackSetup ok, stackAllocations, transaction, ?_, ?_, ?_, ?_,
+        parsed (by decide), rfl, stackSetup ok, stackAllocations, transaction,
+      DupLayout.executeCode ok, DupLayout.dispatchCode ok, DupLayout.dropCode ok, ?_,
       by decide, Split.callsAt⟩
-    · exact ⟨reload ok 16 rfl (text 24 rfl (by decide +kernel)),
-        reload ok 17 rfl (text 25 rfl (by decide +kernel)),
-        reload ok 15 rfl (text 23 rfl (by decide +kernel))⟩
-    · exact ⟨reload ok 13 rfl (text 21 rfl (by decide +kernel)),
-        reload ok 19 rfl (text 27 rfl (by decide +kernel)),
-        reload ok 34 rfl (descriptor 41 rfl (by decide +kernel)), readable (by decide)⟩
-    · exact ⟨reload ok 24 rfl (text 32 rfl (by decide +kernel)),
-        reload ok 10 rfl (text 18 rfl (by decide +kernel)),
-        reload ok 33 rfl (descriptor 40 rfl (by decide +kernel))⟩
     · exact ⟨reload ok 14 rfl (text 22 rfl (by decide +kernel)),
         reload ok 22 rfl (text 30 rfl (by decide +kernel)),
         reload ok 23 rfl (text 31 rfl (by decide +kernel))⟩

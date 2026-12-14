@@ -953,6 +953,18 @@ The operation count advances once. The two top headers refer to
 the same bytes, including when the source is the unlocking script.
 The new depth can be 1,001 before Step checks the limit.
 
+[X86.EngineWitness.KeyHash.selected](../../BtcLean/Impl/ISA/X86/EngineWitnessKeyHash.lean)
+loads two complete unlocking pushes and the corresponding spent
+output's P2PKH script into the indexed caller with zero flags.
+The [loader](../../BtcLean/Impl/ISA/X86/EngineWitnessDupLayout.lean)
+installs the same helper text for any 20-byte hash. The four
+constructor allocation replies and the DropN conversion use the
+existing service. After OP_DUP the next Step sees OP_HASH160 at
+`0x9001`. The opcode index and operation count are one. The first
+item remains below two references to the second payload.
+This prefix does not check the hash or validate either payload.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessKeyHash`.
+
 [X86.EngineWitness.Dup.agrees](../../BtcLean/Impl/ISA/X86/EngineWitnessDup.lean)
 supplies a [caller](../../BtcLean/Impl/ISA/X86/EngineWitnessDupMemory.lean)
 for the [complete return](../../BtcLean/Impl/ISA/X86/ExecuteDupSpend.lean).

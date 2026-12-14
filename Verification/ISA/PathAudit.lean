@@ -568,6 +568,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWit
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.X86.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.X86.EngineWitnessSplitSetup
+import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
 import BtcLean.Impl.ISA.X86.EngineWitnessSplit
 import BtcLean.Impl.ISA.Spend.SequenceFixture
@@ -1854,6 +1855,7 @@ run_cmd do
     ``ISA.X86.Execute.PushCondition.toPop, ``ISA.X86.Execute.PushCondition.remove,
     ``ISA.X86.Execute.PushResult.observed, ``ISA.X86.Execute.PushResult.finish,
     ``ISA.X86.Execute.returns_dup, ``ISA.X86.EngineWitness.Dup.agrees,
+    ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
     ``ISA.X86.Execute.executePushSequenceFramed,
     ``ISA.X86.Execute.executeSwitchSequence,
@@ -2470,6 +2472,33 @@ run_cmd do
       for part in [``ISA.X86.Execute.returns_pushLimitAbsent,
           ``ISA.X86.Execute.returns_pushLimitUnexpected] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.KeyHash.selected then
+      for (entry, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.selectedBytes]),
+          (``ISA.X86.EngineWitness.KeyHash.selectedBytes, [``ISA.X86.EngineWitness.KeyHash.reach,
+            ``ISA.Spend.SplitFixture.unlocking, ``ISA.Spend.SplitFixture.locking]),
+          (``ISA.X86.EngineWitness.KeyHash.reach, [``ISA.X86.NewEngine.returns_unlessHash,
+            ``ISA.X86.Execute.executePairDup, ``ISA.X86.EngineWitness.DupLayout.setup,
+            ``ISA.X86.EngineWitness.DupLayout.stackSetup, ``ISA.X86.EngineWitness.DupLayout.entry,
+            ``ISA.X86.EngineWitness.DupLayout.parser, ``ISA.X86.EngineWitness.DupLayout.helper,
+            ``ISA.X86.EngineWitness.DupLayout.executeCode,
+            ``ISA.X86.EngineWitness.DupLayout.dispatchCode,
+            ``ISA.X86.EngineWitness.DupLayout.dropCode, ``ISA.X86.EngineWitness.returnedPtrs,
+            ``ISA.X86.EngineWitness.objects, ``ISA.X86.EngineWitness.stackAllocations,
+            ``ISA.X86.EngineWitness.conversion, ``ISA.Spend.PushSequence.pairLength,
+            ``ISA.Spend.keyHashEncoding, ``ISA.Spend.keyHashLength, ``ISA.Spend.keyHashParses])] do
+        let direct := (env.find? entry).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{entry} missing direct edge to {part}"
+      for part in [``ISA.Spend.SplitFixture.entry, ``ISA.Spend.SplitFixture.ordered,
+          ``ISA.X86.Execute.executeSwitchSequence, ``ISA.X86.Execute.executeSwitchDup,
+          ``ISA.X86.Execute.Handler.dup, ``ISA.X86.Execute.dupOne, ``ISA.X86.Execute.DupAfter.again,
+          ``ISA.X86.Execute.repeatAfter, ``ISA.X86.Execute.convert,
+          ``ISA.SpendImages.btcdAMD64DupN, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.X86.EngineWitness.Dup.machine,
+          ``ISA.X86.Execute.returns_dup, ``ISA.X86.Execute.returns_splitPush] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.EngineWitness.Dup.agrees then
       let machine := ``ISA.X86.EngineWitness.Dup.machine
       let run := ``ISA.X86.Execute.returns_dup

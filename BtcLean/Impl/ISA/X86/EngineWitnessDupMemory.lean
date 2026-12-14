@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.X86.EngineWitnessSplit
-import BtcLean.Impl.ISA.X86.ExecuteDupSpend
+import BtcLean.Impl.ISA.X86.EngineWitnessDupLayout
 
 /-!
   # Caller memory for a locking OP_DUP on x86-64 btcd
@@ -29,25 +28,23 @@ variable {i count : Nat} {sig : List UInt8}
 /-- The ordinary script pair and caller link precede the linked text.
 The locking program is exactly the byte OP_DUP. -/
 def parts (i count : Nat) (sig : List UInt8) : List Segment :=
-  SplitFixture.parts i count sig [118] (Sequence.images.take 15 ++
-    .image btcdAMD64DupNBase btcdAMD64DupN :: Sequence.images.drop 15)
+  DupLayout.parts i count sig [118]
 
 /-- The installed segments are disjoint, including the added text. -/
 theorem ordered (valid : i < count) (fit : count ≤ 2 ^ 21) (small : sig.length ≤ 10000) :
     Segment.ordered 0 (parts i count sig) = true :=
-  SplitFixture.ordered valid fit small (by decide) (by decide +kernel)
+  DupLayout.ordered valid fit small (by decide)
 
 /-- Both linked calls see the same initialized memory. -/
 def memory (i count : Nat) (sig : List UInt8) : Memory :=
-  Segment.load (parts i count sig)
+  DupLayout.memory i count sig [118]
 
 /-- The selected input supplies the unlocking header with its actual length. -/
 def entry (valid : i < count) (fit : count ≤ 2 ^ 21)
     (small : sig.length ≤ 10000) :
     Spend.Entry (UserSpan permissions.readable) (memory i count sig) old
       (Split.regs i [118] 7) (Split.regs i [118] 6) i count sig.length :=
-  SplitFixture.entry valid fit (ordered valid fit small)
-    (fun _ _ hi => readable (hi.trans (by decide)))
+  DupLayout.entry valid fit small (pk := [118]) (by decide)
 
 /-- Installing an image in this memory preserves its original access,
 liveness and separation from the constructor. -/
@@ -56,51 +53,27 @@ theorem reload (ok : Segment.ordered 0 (parts i count sig) = true)
     (j : Nat) (idx : (parts i count sig)[j]? = some (.image a text))
     (prior : Loaded live old EngineWitness.memory a text access) :
     Loaded live old (memory i count sig) a text access :=
-  ⟨Segment.mapped ok idx, prior.2⟩
-
-private theorem disabled (ok : Segment.ordered 0 (parts i count sig) = true) :
-    readLE (memory i count sig) btcdAMD64Barrier 4 = 0 := by
-  have zero : ∀ j : Nat, j < 8 → memory i count sig (btcdAMD64Barrier + BitVec.ofNat 64 j) =
-      ((0 : Word) >>> (8 * j)).truncate 8 :=
-    Segment.installed (seg := .field btcdAMD64Barrier 0) ok
-      (Segment.listed (i := 38) rfl)
-  simp (disch := decide) only [readLE, zero]
-  rfl
+  DupLayout.reload ok j idx prior
 
 /-- Both object allocations and the constructor frame are available. -/
 theorem setup (ok : Segment.ordered 0 (parts i count sig) = true) :
-    Setup permissions live old (memory i count sig) := by
-  have h := EngineWitness.setup
-  exact ⟨reload ok 18 rfl h.engine, reload ok 11 rfl h.allocator,
-    reload ok 31 rfl h.engineType, reload ok 29 rfl h.pairType, h.flag,
-    h.protectedFlag, h.separate, disabled ok, h.frame, h.read, h.write⟩
+    Setup permissions live old (memory i count sig) :=
+  DupLayout.setup ok
 
 /-- The stack allocator and element descriptor are present. -/
 theorem stackSetup (ok : Segment.ordered 0 (parts i count sig) = true) :
-    StackSetup permissions live old (memory i count sig) := by
-  have h := EngineWitness.stackSetup
-  exact ⟨reload ok 12 rfl h.allocator, reload ok 27 rfl h.element⟩
+    StackSetup permissions live old (memory i count sig) :=
+  DupLayout.stackSetup ok
 
 /-- Both parser images, the guard and the complete opcode table are initialized. -/
 theorem parser (ok : Segment.ordered 0 (parts i count sig) = true) :
-    ParserImage permissions live (memory i count sig) old (Split.regs i [118] 14) := by
-  have h := EngineWitness.unlocking.image
-  have guard : readLE (memory i count sig) (Split.regs i [118] 14 + 16) 8 = 0x7000 :=
-    Segment.readField (i := 6) ok rfl
-  exact ⟨reload ok 20 rfl h.parser, reload ok 26 rfl h.next, h.guard, h.apart,
-    by rw [guard]; decide, h.pointer, h.records, h.hits,
-    live_amd64 (Segment.readField (i := 37) ok rfl)
-      (Segment.records (i := 36) ok rfl) (Segment.mapped (i := 35) ok rfl)⟩
+    ParserImage permissions live (memory i count sig) old (Split.regs i [118] 14) :=
+  DupLayout.parser ok
 
 /-- The entire DupN image is executable, protected and above the stack. -/
 theorem helper (ok : Segment.ordered 0 (parts i count sig) = true) :
     Loaded live old (memory i count sig) btcdAMD64DupNBase btcdAMD64DupN
-      (UserSpan permissions.executable btcdAMD64DupNBase btcdAMD64DupN.size) := by
-  have lo : 0x400000 ≤ btcdAMD64DupNBase.toNat := by decide
-  have hi : btcdAMD64DupNBase.toNat + btcdAMD64DupN.size ≤ 0x800000 := by decide +kernel
-  refine ⟨Segment.mapped (i := 25) ok rfl, interval (by omega) ?_,
-    high (by decide) (by omega), separate (by decide) (by omega) (.inl (by decide))⟩
-  intro x start last
-  exact ⟨by omega, lo.trans start, last.trans_le hi⟩
+      (UserSpan permissions.executable btcdAMD64DupNBase btcdAMD64DupN.size) :=
+  DupLayout.helper ok
 
 end BtcLean.Impl.ISA.X86.EngineWitness.Dup

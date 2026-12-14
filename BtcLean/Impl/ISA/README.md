@@ -845,6 +845,10 @@ Checked claims:
   public result for one unlocking push and the locking byte OP_DUP.
   [X86.EngineWitness.Dup.agrees](X86/EngineWitnessDup.lean) supplies
   that caller for any selected input in the 2²¹-slot layout.
+* [X86.EngineWitness.KeyHash.selected](X86/EngineWitnessKeyHash.lean)
+  checks two unlocking pushes and the first P2PKH instruction with
+  the selected bytes. OP_HASH160 is next, with the key duplicated
+  above the first item.
 * [X86.Execute.returns_splitPush](X86/ExecuteSplitSpend.lean)
   checks the constructor and both Steps with one push per script.
   The final status follows the truth of the locking payload.
