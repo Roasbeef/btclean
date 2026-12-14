@@ -1568,6 +1568,16 @@ recover the selected body and input bytes after the return.
 parsing fails. The two crypto parsing replies remain modeled.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierRecord`.
 
+[X86.Execute.selectedResult](../../BtcLean/Impl/ISA/X86/ExecuteConstructorBranch.lean)
+checks the x86-64 constructor from +143 to +303 on failure or +361 on
+success. Both local copies retain all fourteen words. `copySites`
+also checks the third copy at +426 for later publication.
+[localCopies_same](../../BtcLean/Impl/ISA/X86/ExecuteConstructorSame.lean)
+and `SameFields.method` recover the two records'
+matching fields and four-byte hash method. The constructor's return
+remains a separate obligation.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteConstructorSame`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

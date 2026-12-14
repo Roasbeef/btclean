@@ -1164,6 +1164,10 @@ Checked claims:
   follows the selected x86-64 parser back to the constructor. A
   successful return retains the receiver and both argument slices in
   the 112-byte verifier. A parse error excludes verification for any digest.
+* [X86.Execute.selectedResult](X86/ExecuteConstructorBranch.lean)
+  checks both x86-64 local copies of the parser record and the branch
+  on its error tag. Each vector load observes both source words before
+  either destination store.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

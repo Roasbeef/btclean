@@ -1952,6 +1952,13 @@ import BtcLean.Impl.ISA.X86.EngineWitnessVerifierExit
 import BtcLean.Impl.ISA.X86.EngineWitnessRecordFrame
 import BtcLean.Impl.ISA.X86.EngineWitnessRecordInputs
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifierRecord
+import BtcLean.Impl.ISA.X86.ExecuteConstructorCopy
+import BtcLean.Impl.ISA.X86.ExecuteConstructorStep
+import BtcLean.Impl.ISA.X86.ExecuteConstructorSites
+import BtcLean.Impl.ISA.X86.ExecuteConstructorPointers
+import BtcLean.Impl.ISA.X86.ExecuteConstructorLocal
+import BtcLean.Impl.ISA.X86.ExecuteConstructorBranch
+import BtcLean.Impl.ISA.X86.ExecuteConstructorSame
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
