@@ -54,6 +54,12 @@ var btcdSymbols = []string{
 	script + "opcodeEqualVerify", script + "opcodeEqual", script + "abstractVerify",
 	script + "opcodeCheckSig", script + "(*Engine).checkPubKeyEncoding",
 	script + "newBaseSigVerifier", script + "(*sigVerifier).Verify",
+	script + "parseBaseSigVerifier",
+	script + "parseBaseSigAndPubkey",
+	script + "(*Engine).checkSignatureEncoding",
+	scriptCrypto + "ECDSAPubKeyParses",
+	scriptCrypto + "ECDSASignatureParses",
+	script + "(*baseSigVerifier).Verify",
 	"runtime.memequal", "runtime.concatstring2",
 	script + "opcodeHash160", scriptCrypto + "Hash160", scriptCrypto + "Ripemd160",
 	"crypto/sha256.Sum256", ripemdDigest + "Write", ripemdDigest + "Sum",
@@ -496,6 +502,18 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = signature, "NewBaseSigVerifier"
 	case script + "(*sigVerifier).Verify":
 		dst, suffix = signature, "SigVerifierVerify"
+	case script + "parseBaseSigVerifier":
+		dst, suffix = signature, "ParseBaseSigVerifier"
+	case script + "parseBaseSigAndPubkey":
+		dst, suffix = signature, "ParseBaseSigAndPubkey"
+	case script + "(*Engine).checkSignatureEncoding":
+		dst, suffix = signature, "CheckSignatureEncoding"
+	case scriptCrypto + "ECDSAPubKeyParses":
+		dst, suffix = signature, "ECDSAPubKeyParses"
+	case scriptCrypto + "ECDSASignatureParses":
+		dst, suffix = signature, "ECDSASignatureParses"
+	case script + "(*baseSigVerifier).Verify":
+		dst, suffix = signature, "BaseSigVerifierVerify"
 	case "runtime.memequal":
 		dst, suffix = stack, "MemEqual"
 	case script + "opcodeHash160":
@@ -889,8 +907,8 @@ namespace BtcLean.Impl.ISA.SpendImages
 	signature.WriteString(`/-!
   # Linked btcd base signature helpers
 
-  Verification/ISA extracts the public key encoding check,
-  legacy verifier constructor and verification method from
+  Verification/ISA extracts the signature and key checks, base
+  verifier construction, parsing and verification methods from
   the executable segments of the two pinned btcd binaries.
 -/
 

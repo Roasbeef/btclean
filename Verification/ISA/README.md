@@ -522,7 +522,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 203
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 215
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -556,10 +556,12 @@ linker trampolines and x86-64 pins `memeqbody` and the `executeOpcode`
 switch table.
 
 [SignatureImages](../../BtcLean/Impl/ISA/SignatureImages.lean) records
-`(*Engine).checkPubKeyEncoding`, `newBaseSigVerifier` and
-`(*sigVerifier).Verify` from both pinned btcd executables. These
-entries bind each linked address and body. Proving the outcome of a
-signature check requires additional execution proofs.
+`newBaseSigVerifier`, `parseBaseSigVerifier` and `parseBaseSigAndPubkey`
+on both targets. It also binds the engine's public key and signature
+encoding checks, the `scriptcrypto` ECDSA key and signature parsing
+helpers, and both `(*sigVerifier).Verify` and `(*baseSigVerifier).Verify`.
+These entries bind the linked addresses and executable bytes. A
+signature verdict requires additional execution proofs.
 
 [CoreStackImages](../../BtcLean/Impl/ISA/CoreStackImages.lean) binds
 the `popstack` helper in both Core executables. The debug symbols for
