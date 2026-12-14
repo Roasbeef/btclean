@@ -1863,6 +1863,8 @@ import BtcLean.Impl.ISA.Spend.KeyHashStacks
 import BtcLean.Impl.ISA.Spend.KeyHashComparisons
 import BtcLean.Impl.ISA.Spend.KeyHashRejections
 import BtcLean.Impl.ISA.Spend.KeyHashVerdict
+import BtcLean.Impl.ISA.Spend.KeyHashCode
+import BtcLean.Impl.ISA.Spend.KeyHashCodeBytes
 import BtcLean.Impl.ISA.Spend.KeyHashSignatures
 import BtcLean.Impl.ISA.Spend.KeyHashBoundary
 import BtcLean.Impl.ISA.Spend.SplitSpends

@@ -1558,6 +1558,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_keyHashMatch
 #assert_axioms BtcLean.Impl.ISA.Spend.keyHashSignature_invalid
 #assert_axioms BtcLean.Impl.ISA.Spend.keyHashSignature_signed
+#assert_axioms BtcLean.Impl.ISA.Spend.findAndDelete_keyHashCode_long
+#assert_axioms BtcLean.Impl.ISA.Spend.findAndDelete_keyHashCode_self
+#assert_axioms BtcLean.Impl.ISA.Spend.findAndDelete_keyHashCode
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashCode_length
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashSignature_code
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_keyHashCode
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashCode_separators
+#assert_axioms BtcLean.Impl.ISA.Spend.serializeLegacyScriptCode_keyHashCode
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.matching_stacks
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.changeFirst_ne
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.mismatching_stacks

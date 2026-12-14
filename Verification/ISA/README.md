@@ -262,6 +262,11 @@ commitment. It uses the last byte as the hash type and passes the remaining
 bytes to the lax DER parser. The signed and malformed cases prove true and
 false respectively for `scriptCheck`. The machine proofs reach the four
 calls. They leave the signature results and subsequent returns open.
+The [script code](../../BtcLean/Impl/ISA/Spend/KeyHashCode.lean)
+loses the hash push exactly when the full signature equals the 20-byte
+commitment. Longer signatures leave all 25 bytes intact.
+[Legacy serialization](../../BtcLean/Impl/ISA/Spend/KeyHashCodeBytes.lean)
+keeps any `0xab` bytes inside a retained commitment as data.
 The [boundary cases](../../BtcLean/Impl/ISA/Spend/KeyHashBoundary.lean)
 include keys of length one and 520 on the third input. Both hash correctly
 and have invalid SEC1 lengths.
