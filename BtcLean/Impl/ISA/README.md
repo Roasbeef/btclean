@@ -1028,6 +1028,9 @@ Checked claims:
   follows both OP_EQUALVERIFY branches back to dispatch, preserving
   the signature and public key. Mismatch carries error 21 and the
   21 bytes of `OP_EQUALVERIFY failed`.
+* [X86.EngineWitness.KeyHash.equalFinished](X86/EngineWitnessEqualFinished.lean)
+  checks the two returns to Step. A mismatch then returns error 21 to
+  Execute's caller. A match reaches the next Step at OP_CHECKSIG.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

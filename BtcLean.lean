@@ -1538,6 +1538,14 @@ import BtcLean.Impl.ISA.X86.EngineWitnessVerifyReply
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifyReject
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifyResult
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualVerified
+import BtcLean.Impl.ISA.X86.ExecuteEqualLeave
+import BtcLean.Impl.ISA.X86.EngineWitnessEqualKept
+import BtcLean.Impl.ISA.X86.EngineWitnessEqualCaller
+import BtcLean.Impl.ISA.X86.EngineWitnessEqualLeave
+import BtcLean.Impl.ISA.X86.EngineWitnessEqualReject
+import BtcLean.Impl.ISA.X86.EngineWitnessEqualInput
+import BtcLean.Impl.ISA.X86.EngineWitnessEqualPass
+import BtcLean.Impl.ISA.X86.EngineWitnessEqualFinished
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

@@ -655,6 +655,7 @@ import BtcLean.Impl.ISA.X86.BtReg
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualTested
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualDecision
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualVerified
+import BtcLean.Impl.ISA.X86.EngineWitnessEqualFinished
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -3141,6 +3142,7 @@ private def forEachCheckedPath
     ``ISA.X86.EngineWitness.KeyHash.equalTested,
     ``ISA.X86.EngineWitness.KeyHash.equalDecision,
     ``ISA.X86.EngineWitness.KeyHash.equalVerified,
+    ``ISA.X86.EngineWitness.KeyHash.equalFinished,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -5245,6 +5247,49 @@ private def forEachCheckedPath
           ``ISA.TokenizerImages.btcdAMD64ConvT, ``ISA.X86.EngineWitness.respond,
           ``ISA.DigestEqual.agrees, ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block,
           ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.KeyHash.equalFinished then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.equalVerified,
+            ``ISA.X86.EngineWitness.KeyHash.HashThrough.continueWith,
+            ``ISA.X86.EngineWitness.KeyHash.VerifiedEqual.leave,
+            ``ISA.X86.EngineWitness.KeyHash.EqualReturns.endpoint]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifiedEqual.leave, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifiedEqual.links,
+            ``ISA.X86.EngineWitness.KeyHash.VerifyResult.returned,
+            ``ISA.X86.Execute.leaveEqualDispatch, ``ISA.X86.Execute.leaveOpcode]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifiedEqual.links, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifiedEqual.higher,
+            ``ISA.X86.EngineWitness.KeyHash.VerifiedEqual.tls,
+            ``ISA.X86.Execute.AtCounted.links, ``ISA.X86.EngineWitness.KeyHash.EqualKept.caller,
+            ``ISA.X86.Execute.SavedCalls.keep]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifiedEqual.higher, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifyResult.writes,
+            ``ISA.X86.EngineWitness.KeyHash.verifiedMemory_read,
+            ``ISA.X86.EngineWitness.KeyHash.PlacedEqual.readAt,
+            ``ISA.X86.EngineWitness.KeyHash.Compared.keep]),
+          (``ISA.X86.EngineWitness.KeyHash.EqualReturns.endpoint, [
+            ``ISA.X86.EngineWitness.KeyHash.EqualReturns.input,
+            ``ISA.X86.EngineWitness.KeyHash.EqualReturns.advance,
+            ``ISA.X86.EngineWitness.KeyHash.CheckReady.nextByte,
+            ``ISA.X86.EngineWitness.KeyHash.EqualReturns.reject]),
+          (``ISA.X86.EngineWitness.KeyHash.EqualReturns.input, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifiedEqual.higher,
+            ``ISA.X86.EngineWitness.KeyHash.EqualKept.engine]),
+          (``ISA.X86.EngineWitness.KeyHash.EqualReturns.advance, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifyResult.returned, ``ISA.X86.Execute.repeatAfter,
+            ``ISA.X86.Execute.AtRepeat.restore, ``ISA.X86.Execute.PushItem.keep]),
+          (``ISA.X86.EngineWitness.KeyHash.EqualReturns.reject, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifyResult.returned,
+            ``ISA.X86.Execute.leaveFailedStep, ``ISA.X86.Execute.leaveFailedLoop,
+            ``ISA.X86.Execute.leaveWrapper])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyReject,
+          ``ISA.X86.Execute.verifyMatch, ``ISA.X86.Execute.leaveVerify, ``ISA.DigestEqual.agrees,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt, ``BtcLean.Hash160.hash160,
+          ``ISA.Spend.keyHashEncoding, ``ISA.VerifyMessage.amd64] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [

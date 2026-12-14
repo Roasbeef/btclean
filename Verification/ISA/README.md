@@ -1237,6 +1237,15 @@ The linked epilogues then return the error table and object, with
 the complete message and both unlocking items intact.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqualVerified`.
 
+[X86.EngineWitness.KeyHash.equalFinished](../../BtcLean/Impl/ISA/X86/EngineWitnessEqualFinished.lean)
+checks the two epilogues to Step +331. On mismatch the next three
+linked returns carry the error table, copied error 21 and full message
+back to the Execute caller at 0x5000. On a match the interpreter
+advances to byte 24 with ordinal four and charge three. Both original
+unlocking items remain and the actual next byte is OP_CHECKSIG.
+The proof stops before signature checking.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqualFinished`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
