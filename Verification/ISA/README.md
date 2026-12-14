@@ -3558,6 +3558,13 @@ call passes 24 and returns to 836. Both use the linked sized delete
 at `0xafdb40` before relocation. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyDestroy`.
 
+[X86.Verify.returns_sequence](../../BtcLean/Impl/ISA/X86/VerifySequenceSpend.lean)
+checks the empty unlocking script and up to 1,000 nonempty pushes
+in the locking script. The last element determines legacy truth.
+Both paths release every item, check the guard and return with
+the requested status and protected caller reads intact.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifySequenceSpend`.
+
 [X86.Verify.MainStack.test](../../BtcLean/Impl/ISA/X86/VerifyStackTest.lean)
 reads the final payload at the occupied end of the stack. A false
 value takes the direct status 2 path. A true value on the template
