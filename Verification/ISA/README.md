@@ -1463,6 +1463,17 @@ when this prefix is empty. The engine still carries the selected stripped
 transaction. This result stops before the encoding check executes.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierEncoding`.
 
+[X86.EngineWitness.KeyHash.verifierKey_of_weight](../../BtcLean/Impl/ISA/X86/EngineWitnessVerifierKey.lean)
+checks both x86-64 encoding routines on the original receiver with flags
+clear. The signature check tests bits 6, 7 and 11. The key check tests
+bits 15 and 11. Both return nil without inspecting the payloads.
+The linked parser reloads the same key slice twice, first for
+`checkPubKeyEncoding` and then for `ECDSAPubKeyParses`. Both arguments,
+the saved hash type and the selected transaction remain available at the
+latter call with return link +331. This reaches the parser before any
+cryptographic result.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierKey`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

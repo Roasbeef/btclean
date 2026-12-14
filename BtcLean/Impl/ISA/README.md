@@ -1115,6 +1115,9 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.verifierEncoding_of_weight](X86/EngineWitnessVerifierEncoding.lean)
   follows the selected signature through its last-byte load and the
   linked call with the unmodified pointer and one byte less in length.
+* [X86.EngineWitness.KeyHash.verifierKey_of_weight](X86/EngineWitnessVerifierKey.lean)
+  checks the two nil encoding returns under clear flags and reaches
+  ECDSAPubKeyParses with the actual selected public key.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

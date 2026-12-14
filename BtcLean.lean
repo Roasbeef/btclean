@@ -1828,6 +1828,16 @@ import BtcLean.Impl.ISA.X86.EngineWitnessEncodingSlice
 import BtcLean.Impl.ISA.X86.EngineWitnessEncodingSaved
 import BtcLean.Impl.ISA.X86.EngineWitnessEncodingCall
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifierEncoding
+import BtcLean.Impl.ISA.X86.ExecuteEncodingStart
+import BtcLean.Impl.ISA.X86.ExecuteEncodingReturn
+import BtcLean.Impl.ISA.X86.ExecuteEncodingFlags
+import BtcLean.Impl.ISA.X86.ExecuteEncodingPath
+import BtcLean.Impl.ISA.X86.ExecuteEncodingCheck
+import BtcLean.Impl.ISA.X86.ExecuteEncodingNext
+import BtcLean.Impl.ISA.X86.EngineWitnessEncodingState
+import BtcLean.Impl.ISA.X86.EngineWitnessEncodingChecks
+import BtcLean.Impl.ISA.X86.EngineWitnessEncodingPath
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierKey
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

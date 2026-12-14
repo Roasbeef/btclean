@@ -1,0 +1,93 @@
+import BtcLean.Impl.ISA.X86.EngineWitnessEncodingState
+
+/-!
+  # The x86-64 nil returns before ECDSA parsing
+
+  Checked claims:
+  * Both empty error interfaces follow from the linked flag checks.
+  * The intermediate call reloads the same engine and key slice.
+-/
+
+namespace BtcLean.Impl.ISA.X86.EngineWitness.KeyHash
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer
+open BtcLean.Impl.ISA.RV64.EngineWitness (Segment old live window separate outside initial)
+open BtcLean.Impl.ISA.X86.NewEngine BtcLean.Impl.ISA.X86.Execute
+open BtcLean.Impl.ISA.Spend
+
+set_option maxRecDepth 32768
+
+open BtcLean.Impl.ISA.RV64.NewEngine (Loaded SliceAt)
+
+variable {i count : Nat} {sig h : List UInt8} {signature key : Script.Token}
+
+variable {v out : State} {m : Memory}
+
+open BtcLean.Impl.Btcd.RiscV (storeLE readLE_store64)
+open BtcLean.Impl.ISA.Scan (Framed)
+
+open BtcLean.Impl.ISA.RV64.EngineWitness (prior priorSpan)
+
+variable {z s t u w y result : State} {left right heap : Memory}
+
+variable {body : TxBody} {input : TxIn}
+
+variable {method : UInt8} {site link : Word} {code : Array (BitVec 8)} {off : Nat}
+
+/-- The linked checker returns through the actual call link on the
+original zero flags and the original stack guard. -/
+theorem EncodingState.check (held : EncodingState out t method)
+    (entry : ParserEntry m body i sig h signature key s v out)
+    (which : EncodingSite site code off)
+    (loaded : Loaded live old t.mem site code (UserSpan permissions.executable site code.size))
+    (pc : t.pc = site) (stack : t.regs 4 = valueFrame + 48)
+    (vm : t.regs 0 = out.regs 9)
+    (address : readLE t.mem (valueFrame + 48) 8 = link)
+    (user : link.toNat < 2 ^ 47) :
+    ∃ u, EncodingReturned permissions valueFrame t u ∧ u.pc = link ∧
+      u.regs 4 = valueFrame + 56 ∧ u.regs 0 = 0 ∧ EncodingState out u method := by
+  have engine := vm.trans entry.engine
+  have sep : DisjointRead valueFrame 200 (t.regs 0) 4 := by
+    rw [engine]
+    exact separate (by decide) (by decide) (by decide)
+  obtain ⟨u, ret⟩ := which.checked loaded.1 loaded.2.1 (readable (by decide))
+    (writable (by decide) (by decide)) (by rw [held.g]; exact readable (by decide))
+    (by rw [held.g, held.frame _ _ (separate (by decide) (by decide) (by decide)), entry.guard]
+        decide)
+    pc stack (by rw [engine]; exact readable (by decide))
+    (by rw [held.frame _ _ sep, vm]; simpa using entry.flags)
+    (by rw [engine]; exact separate (by decide) (by decide) (by decide))
+    (by rw [address]; exact user)
+  obtain ⟨_, dest, top, bp, th, tls, lo, hi, nil, _⟩ := id ret
+  exact ⟨u, ret, dest.trans address, top, nil, held.after bp th tls lo hi ret.frame⟩
+
+/-- The signature check returns nil and the next call enters the key
+encoding check, with the receiver and three input words reloaded. -/
+theorem EncodingEntry.keyCall
+    (entry : EncodingEntry m body i sig h signature key s v out t method) :
+    ∃ u w, EncodingReturned permissions valueFrame t u ∧
+      u.pc = btcdAMD64ParseBaseSigAndPubkeyBase + 269 ∧ CheckedTrace permissions u w ∧
+      w.pc = btcdAMD64CheckPubKeyEncodingBase ∧ w.regs 4 = valueFrame + 48 ∧
+      w.regs 0 = out.regs 9 ∧ w.regs 3 = out.regs 0 ∧ w.regs 1 = out.regs 3 ∧
+      w.regs 7 = out.regs 1 ∧
+      readLE w.mem (valueFrame + 48) 8 = btcdAMD64ParseBaseSigAndPubkeyBase + 306 ∧
+      EncodingState out w method := by
+  obtain ⟨_, pc, top, _, _, _, _, _, engine, _⟩ := entry.call
+  obtain ⟨u, ret, addr, rsp, nil, held⟩ := entry.state.check entry.parser
+    (off := 1313) (.inl ⟨rfl, rfl, rfl⟩) entry.loaded pc top engine entry.link (by decide)
+  have code := (entry.parser.code (base := btcdAMD64ParseBaseSigAndPubkeyBase)
+    (bytes := btcdAMD64ParseBaseSigAndPubkey) 3 rfl).after held.kept
+  obtain ⟨_, w, path, target, stack, bp, g, fs, lo, hi, vm, ptr, len, cap, mem⟩ :=
+    invokeKeyEncoding code.1 code.2.1 (readable (by decide))
+      (writable (by decide) (by decide)) addr rsp nil
+  obtain ⟨_, _, _, _, x, y, z, _, _, e⟩ := held.saved
+  refine ⟨u, w, ret, addr, path, target, stack, vm.trans e, ptr.trans x,
+    len.trans y, cap.trans z, ?_, held.after bp g fs lo hi ?_⟩
+  · rw [mem, Scan.read_eight]
+  rw [mem]
+  apply Framed.write (by decide)
+  exact fun _ _ _ => rfl
+
+end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash
