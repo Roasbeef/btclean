@@ -174,6 +174,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashSha
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashShaCall
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWrite
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashRipemd
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashReturned
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
@@ -2158,6 +2159,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Verify.returns_dup, ``ISA.RV64.VerifyDupFixture.agrees,
     ``ISA.RV64.VerifySplitFixture.agrees,
     ``ISA.RV64.Verify.returns_splitPush,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.hashReturned,
     ``ISA.RV64.VerifySplitFixture.KeyHash.callRipemd,
     ``ISA.RV64.VerifySplitFixture.KeyHash.callWrite,
     ``ISA.RV64.VerifySplitFixture.KeyHash.callSha,
@@ -5185,6 +5187,46 @@ run_cmd
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.returns_sequence] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.hashReturned then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.VerifySplitFixture.KeyHash.callWrite,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Writing.finalizing,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Finalizing.ripemd,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.RipemdEntry.write,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.RipemdWriting.finalizing,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.RipemdFinalizing.hashed]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.RipemdEntry.initialize,
+            [``ISA.RV64.VerifySplitFixture.KeyHash.ripemdPrologue,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ripemdStores,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ripemdReturn,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.constructedRipemd_initial]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.RipemdEntry.write,
+            [``ISA.RV64.VerifySplitFixture.KeyHash.RipemdEntry.initialize,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ripemdWriteLink,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.constructedRipemd_digest]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.RipemdWriting.buffer,
+            [``ISA.Core.Ripemd.written, ``ISA.Core.Ripemd.Buffered.after]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.RipemdWriting.finalizing,
+            [``ISA.RV64.VerifySplitFixture.KeyHash.RipemdWriting.buffer,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ripemdFinalizeLink]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.RipemdFinalizing.hashed,
+            [``ISA.RV64.VerifySplitFixture.KeyHash.RipemdFinalizing.holds,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Writing.destination,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.RipemdFinalizing.image,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.RipemdFinalizing.stack]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.RipemdFinalizing.holds,
+            [``ISA.RV64.VerifySplitFixture.KeyHash.RipemdFinalizing.digest,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.RipemdFinalizing.read]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.RipemdFinalizing.digest,
+            [``ISA.Core.Ripemd.Buffered.digest, ``ISA.RV64.VerifySplitFixture.KeyHash.scratchFrame])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.EvalImages.coreRV64Ripemd160Ctor,
+          ``ISA.EvalImages.coreRV64Ripemd160Write, ``ISA.EvalImages.coreRV64Ripemd160Finalize,
+          ``ISA.Core.Sha.Buffered.digest, ``ISA.Core.Ripemd.finalizeRead,
+          ``ISA.Core.Ripemd.Buffered.input, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.callRipemd then
       for (caller, parts) in [
           (n, [``ISA.RV64.VerifySplitFixture.KeyHash.callWrite,

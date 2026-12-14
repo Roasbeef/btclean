@@ -1717,6 +1717,10 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.hashReturned](RV64/VerifyKeyHashReturned.lean)
+  proves that Core's local vector contains the selected key's
+  HASH160 after both hash constructors and four method responses.
+  The three original stack items remain intact at the return site.
 * [RV64.VerifySplitFixture.KeyHash.callRipemd](RV64/VerifyKeyHashRipemd.lean)
   follows both SHA-256 responses to the RIPEMD-160 constructor.
   Its next input is the SHA-256 digest of the selected key.

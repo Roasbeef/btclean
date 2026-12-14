@@ -3190,6 +3190,18 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 Core HASH160 result](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashReturned.lean)
+starts with the two unlocking pushes. Each method receives its
+own choice of callee scratch after its arguments are fixed. The
+linked RIPEMD-160 constructor sets five words, resets the count
+and checks its guard. Write takes the actual SHA-256 temporary.
+Finalize uses the returned reference and the saved allocation.
+The local vector at `sp + 816` contains exactly `HASH160(key)`
+when the interpreter resumes at `EvalScript + 13070`. The three
+stack items are still present. Replacing the last item requires
+the next interpreter blocks. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashReturned`.
+
 After the [RV64 SHA-256 calls](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashRipemd.lean),
 the interpreter reaches the RIPEMD-160 constructor at `0x65f91c`.
 The proof checks the header reload, the size branch and both
