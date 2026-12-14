@@ -1326,6 +1326,14 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessEqualBit
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualBitFrame
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifyFields
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifyExit
+import BtcLean.Impl.ISA.RV64.ExecuteVerifyError
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifyScratch
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifyString
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifyBox
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifyCopy
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifyReject
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifyResult
+import BtcLean.Impl.ISA.RV64.EngineWitnessEqualVerified
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualDecision
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualPlaced
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualCompared

@@ -472,6 +472,9 @@ Checked claims:
   checks the linked RV64 runtime's twenty-byte comparison. Five
   groups suffice even for unaligned inputs, with an early return
   on the first mismatching group.
+* [RV64.EngineWitness.KeyHash.equalVerified](RV64/EngineWitnessEqualVerified.lean)
+  follows both OP_EQUALVERIFY returns to dispatch. Mismatch carries
+  the copied error 21 and all 21 bytes of the failure message.
 * [RV64.EngineWitness.KeyHash.equalDecision](RV64/EngineWitnessEqualDecision.lean)
   checks PopBool and both OP_EQUALVERIFY branches. A match returns
   nil to dispatch. A mismatch reaches the string helper call.

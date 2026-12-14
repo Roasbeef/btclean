@@ -594,6 +594,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
 import BtcLean.Impl.ISA.RV64.ExecuteMemEqual
+import BtcLean.Impl.ISA.RV64.EngineWitnessEqualVerified
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualDecision
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualPlaced
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualCompared
@@ -2478,6 +2479,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Execute.returns_splitPush,
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
     ``ISA.RV64.Execute.memEqual,
+    ``ISA.RV64.EngineWitness.KeyHash.equalVerified,
     ``ISA.RV64.EngineWitness.KeyHash.equalDecision,
     ``ISA.RV64.EngineWitness.KeyHash.equalPlaced,
     ``ISA.RV64.EngineWitness.KeyHash.equalCompared,
@@ -3517,6 +3519,49 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.SpendImages.btcdRV64MemEqual, ``ISA.RV64.returns_block,
           ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.KeyHash.equalVerified then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.EngineWitness.KeyHash.equalDecision,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualThrough.continueWith,
+            ``ISA.RV64.EngineWitness.KeyHash.TestedEqual.finish]),
+          (``ISA.RV64.EngineWitness.KeyHash.TestedEqual.finish,
+            [``ISA.RV64.EngineWitness.KeyHash.TestedEqual.result,
+            ``ISA.RV64.EngineWitness.KeyHash.VerifyResult.slots, ``ISA.RV64.Execute.PushItem.keep]),
+          (``ISA.RV64.EngineWitness.KeyHash.TestedEqual.result,
+            [``ISA.RV64.EngineWitness.KeyHash.VerifyConcat.reply,
+            ``ISA.RV64.EngineWitness.KeyHash.StringReturned.box,
+            ``ISA.RV64.EngineWitness.KeyHash.VerifyBox.reply,
+            ``ISA.RV64.EngineWitness.KeyHash.ErrorReply.reject]),
+          (``ISA.RV64.EngineWitness.KeyHash.VerifyConcat.reply,
+            [``ISA.RV64.EngineWitness.KeyHash.VerifyConcat.data,
+            ``ISA.RV64.EngineWitness.KeyHash.serviceReturn_spills]),
+          (``ISA.RV64.EngineWitness.KeyHash.VerifyConcat.data,
+            [``ISA.VerifyMessage.made, ``ISA.VerifyMessage.framed,
+            ``ISA.RV64.EngineWitness.KeyHash.stringReply]),
+          (``ISA.RV64.EngineWitness.KeyHash.StringReturned.box,
+            [``ISA.RV64.Execute.verifyBox, ``ISA.RV64.EngineWitness.KeyHash.verifyError_read]),
+          (``ISA.RV64.EngineWitness.KeyHash.VerifyBox.reply,
+            [``ISA.RV64.EngineWitness.KeyHash.VerifyBox.data,
+            ``ISA.RV64.EngineWitness.KeyHash.serviceReturn_spills]),
+          (``ISA.RV64.EngineWitness.KeyHash.VerifyBox.data,
+            [``ISA.RV64.EngineWitness.conversion, ``ISA.Spend.Copies.fields,
+            ``ISA.RV64.EngineWitness.KeyHash.copyVerify_framed]),
+          (``ISA.RV64.EngineWitness.KeyHash.ErrorReply.reject,
+            [``ISA.RV64.Execute.verifyReject, ``ISA.RV64.EngineWitness.KeyHash.verifyExit,
+            ``ISA.RV64.EngineWitness.KeyHash.ErrorReply.typed,
+            ``ISA.RV64.EngineWitness.KeyHash.ErrorReply.message]),
+          (``ISA.RV64.EngineWitness.KeyHash.ErrorReply.message,
+            [``ISA.RV64.EngineWitness.KeyHash.SpillReply.bytes,
+            ``ISA.Tokenizer.stringBytes_framed])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.leaveVerify,
+          ``ISA.RV64.Execute.verifyMatch, ``ISA.RV64.Execute.verifyMismatch,
+          ``ISA.VerifyMessage.rv64, ``ISA.VerifyMessage.write,
+          ``ISA.TokenizerImages.btcdRV64ConvTTrampoline, ``ISA.TokenizerImages.btcdRV64ConvT,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.DigestEqual.agrees] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.equalDecision then
       for (caller, parts) in [

@@ -2124,6 +2124,19 @@ or one accordingly, with unchanged memory. This helper does not
 yet connect the comparison to the spending opcode.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteMemEqual`.
 
+[RV64.EngineWitness.KeyHash.equalVerified](../../BtcLean/Impl/ISA/RV64/EngineWitnessEqualVerified.lean)
+returns to dispatch +1632 with both unlocking items. A match returns
+nil. On mismatch the concrete string service copies the two received
+fragments into window 6. The checked stores pass code 21 and the string
+header to convT. The existing conversion service reuses the old DropN
+window 5 and preserves the 21 bytes of `OP_EQUALVERIFY failed`. The string and
+conversion services also spill x11/x13 and x10/x11, respectively,
+into the caller frame. The two lower stacks may vary independently.
+Both linked epilogues return the interface table and copied object pointer.
+This result stops before dispatch propagates the error or proceeds to
+the next opcode.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessEqualVerified`.
+
 [RV64.EngineWitness.KeyHash.equalDecision](../../BtcLean/Impl/ISA/RV64/EngineWitnessEqualDecision.lean)
 checks abstractVerify's actual PopBool return, preserving both
 unlocking items. A match returns a nil error to the dispatcher at
