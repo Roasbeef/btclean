@@ -1525,9 +1525,10 @@ and all three PUSHDATA forms. Both multibyte lengths are unaligned.
 The two-byte push contains two opcodes that would be malformed if
 parsed as a separate script.
 
-The replay supplies successful responses only at `runtime.newobject`,
-`runtime.makeslice` and `runtime.convT`. It checks the types, lengths
-and capacities of the four constructor allocations. Every execution
+The replay supplies responses at `runtime.newobject`, `runtime.makeslice`
+and `runtime.convT`. A truncated push also calls `runtime.concatstring4`.
+Successful constructors check the types, lengths and capacities of
+all four allocations. Every call to Execute
 boxes error 28 from dropping zero elements from the alternate stack.
 Step ignores that error. Positive constants also allocate a nine-byte
 buffer and return success. OP_0 instead boxes the final error 10.
@@ -1570,6 +1571,17 @@ or supplied witness and error pointers, and three flag masks. Both
 calls must enter the linked EvalScript. The caller must receive false
 and error 2 if requested, with the stack and saved registers restored.
 The empty x86-64 cases use only decoded operations.
+
+CoreSpendCheck also runs both verifiers with OP_0 followed by
+1, 22, 27, 28, 201 and 202 OP_NOPs. The 27 and 28 cases put the
+locking script on opposite sides of the inline storage limit of
+28 bytes. Each call must consume the expected allocation and
+release, return false, preserve the caller registers and leave
+the expected operation count in the retired interpreter frame.
+Both targets report status 2 through 201 operations and status 6
+at 202. The 202 case is a finite check outside the agreement
+theorem. The two main loops use the verified replay maps and
+restart from the returned state after each runtime call.
 
 The RV64 executable imports `memset@GLIBC_2.27`. The checker finds
 its jump slot in `.rela.plt` and extracts the corresponding 16-byte

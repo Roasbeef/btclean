@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.Replay
+import BtcLean.Impl.ISA.X86.Replay
 import BtcLean.Impl.ISA.EvalImages
 import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.TokenizerImages
@@ -19,7 +20,8 @@ import BtcLean.Impl.ISA.X86.VerifySavedWitness
   Run the linked operator new with a response at its malloc PLT target.
   On RV64 also model operator new directly and exercise delete stack reuse.
   Check nonempty P2SH stack copies and all four delete requests on both ISAs.
-  Use the proved RV64 replay step between runtime calls.
+  Use the proved RV64 and x86-64 replay steps between runtime calls.
+  Check both operation counts and returns for OP_0 with trailing OP_NOPs.
   Check successful nonempty unlocking scripts through final empty stack rejection.
   Check both sides of the 201-operation limit with OP_NOP before OP_1.
   Exercise both witness layouts, malformed pushes and version boundaries.
@@ -219,10 +221,12 @@ private def runNewX (entry : X86.State) (ptr link : Word) (s : X86.State) :
       return t
     runNewX entry ptr link t fuel
 
-private def runXTo (target : Word) (s : X86.State) (calls : Nat) (requests : List Request) :
+private def runXSteps (target : Word) (current : X86.Replay) (calls : Nat)
+    (requests : List Request) :
     Nat → Except String (X86.State × Nat)
   | 0 => .error "x86-64 fuel"
   | fuel + 1 => do
+    let s := current.state
     if target != 0x5000 && s.pc == target then
       unless requests.isEmpty do throw "Missing x86-64 runtime request."
       return (s, calls)
@@ -236,7 +240,7 @@ private def runXTo (target : Word) (s : X86.State) (calls : Nat) (requests : Lis
       unless s.regs 7 == size && sp == expected && readLE s.mem sp 8 == link do
         throw "Incorrect x86-64 allocation size, link or stack pointer."
       let t ← runNewX s ptr link s 20
-      return ← runXTo target t calls rest fuel
+      return ← runXSteps target (.start t) calls rest fuel
     if s.pc == coreAMD64SizedDeleteBase then
       let .free ptr size byte saved :: rest := requests | throw "Unexpected x86-64 delete."
       for i in [:coreAMD64SizedDelete.size] do
@@ -249,14 +253,19 @@ private def runXTo (target : Word) (s : X86.State) (calls : Nat) (requests : Lis
         throw "Incorrect x86-64 sized delete, link or stack pointer."
       if let some value := byte then
         unless readLE s.mem ptr 1 == value do throw "Incorrect x86-64 stack byte."
-      return ← runXTo target (resumeX s 0) calls rest fuel
-    let some t := X86.step s | throw s!"x86-64 unsupported {s.pc} after {calls} calls"
+      return ← runXSteps target (.start (resumeX s 0)) calls rest fuel
+    let some after := current.next | throw s!"x86-64 unsupported {s.pc} after {calls} calls"
+    let t := after.state
     if t.pc == 0x5000 then
       unless target == 0x5000 && requests.isEmpty do throw "Unexpected x86-64 return."
       unless X86.firstDecode (X86.parcels s.mem s.pc) 15 == some (.ret, 1) do
         throw "unexpected x86-64 return"
       return (t, calls)
-    runXTo target t (if t.pc == coreAMD64EvalScriptBase then calls + 1 else calls) requests fuel
+    runXSteps target after (if t.pc == coreAMD64EvalScriptBase then calls + 1 else calls)
+      requests fuel
+
+private def runXTo (target : Word) (s : X86.State) :=
+  runXSteps target (.start s)
 
 -- Compare the exact arguments and all populated intervals of the
 -- closed OP_1 examples with the independent finite replay setup.
@@ -602,6 +611,33 @@ private def checkNopUnlock (count : Nat) (pkIndirect : Bool) (flags witness err 
       (op.isNone || readLE t.mem (sp - 1744 + 72) 8 == BitVec.ofNat 64 prefixCount) &&
       [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => t.regs i == r i) do
     throw (IO.userError s!"Incorrect return with {count} and {prefixCount} OP_NOPs.")
+
+-- Verify that the interpreter consumed the suffix on both targets.
+-- At count 202 the operation limit takes precedence over the false item.
+private def checkZeroNops (n : Nat) : IO Unit := do
+  let indirect := decide (n + 1 > 28)
+  let start : Word := if indirect then 0x3400 else 0x3000
+  let extend := fun (m : Memory) =>
+    let bytes : Memory := fun a => if (a - (start + 1)).toNat < n then 0x61 else m a
+    storeLE 4 bytes 0x301c (BitVec.ofNat 64 (n + 1 + if indirect then 29 else 0))
+  let count := BitVec.ofNat 64 n
+  let expected : Word := if n > 201 then 6 else 2
+  let fuel := 1800 + n * 300
+  let (r, m, fills, heap, _, _) := rvFixture (some 0) false indirect 1 0 0x4000
+  let (b, calls) ← IO.ofExcept
+    (runRV true false ⟨coreRV64VerifyScriptBase, r, extend m⟩ 0 (fills ++ heap) fuel)
+  unless calls == 2 && b.regs 10 == 0 && readLE b.mem 0x4000 4 == expected &&
+      readLE b.mem (0x8000 - 720 - 1744 + 72) 8 == count &&
+      [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => b.regs i == r i) do
+    throw (IO.userError s!"Unexpected RV64 return after OP_0 and {n} NOPs.")
+  let (x, xm, allocations, _, _) := xFixture (some 0) false indirect 1 0 0x4000
+  let (a, visits) ← IO.ofExcept (runXTo 0x5000
+    ⟨coreAMD64VerifyScriptBase, x, .unknown, extend xm, 0x6000⟩ 0 allocations fuel)
+  unless visits == 2 && a.regs 0 == 0 && readLE a.mem 0x4000 4 == expected &&
+      readLE a.mem (0x8008 - 2632 + 100) 4 == count &&
+      a.regs 4 == 0x8010 && a.fsBase == 0x6000 &&
+      [3, 5, 12, 13, 14, 15].all (fun i => a.regs i == x i) do
+    throw (IO.userError s!"Unexpected x86-64 return after OP_0 and {n} NOPs.")
 
 -- A 28-byte prevector still fits inline. Larger scripts use the external buffer.
 private def checkNops (count : Nat) : IO Unit := do
@@ -1078,6 +1114,9 @@ end CoreSpendCheck
 
 /-- Vary each storage choice independently, both pointer arguments and three flag masks. -/
 def main : IO Unit := do
+  for n in [1, 22, 27, 28, 201, 202] do
+    CoreSpendCheck.checkZeroNops n
+  IO.println "Both Core targets checked OP_0 with 1, 22, 27, 28, 201 and 202 NOPs."
   for count in [0, 27, 28, 201] do
     for (flags, witness, err, value) in
         [(0, 0, 0x4000, 1), (0, 0x4500, 0, 16), (1, 0x4500, 0, 16), (0x20e15, 0, 0x4000, 9),
