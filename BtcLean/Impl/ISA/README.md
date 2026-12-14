@@ -1321,6 +1321,9 @@ Checked claims:
 * [X86.Verify.SequencePool.entry and entryLimit](X86/VerifySequencePool.lean)
   discharge both x86-64 verifier entries using the common script
   and pool bounds.
+* [X86.Verify.SequencePool.Witness.entry](X86/VerifySequencePoolWitness.lean)
+  checks the x86-64 verifier with witness and P2SH enforcement.
+  [entryLimit](X86/VerifySequencePoolWitness.lean) covers the first excess push.
 * [X86.VerifySequenceExample.readbacks](X86/VerifySequenceExample.lean)
   checks both copied bytes and the 48-byte array through the
   general verifier loop. The caller sees RAX equal to one and

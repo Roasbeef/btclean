@@ -2403,6 +2403,17 @@ provide the script, code, stack and service replies on both
 branches through depth 1,001.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifySequencePool`.
 
+The [witness projection](../../BtcLean/Impl/ISA/Core/SequenceWitness.lean)
+uses equal or distinct vector cursors at `0x4900`. This
+represents only emptiness. The nonempty case does not lay
+out the actual witness payloads. The scripts in this theorem
+are neither witness programs nor P2SH outputs.
+
+The [x86-64 caller](../../BtcLean/Impl/ISA/X86/VerifySequencePoolWitness.lean)
+sets the verifier flags to `0x801`. The witness header
+preserves the script, guard, loader slots and heap.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifySequencePoolWitness`.
+
 [X86.VerifySequenceExample.readbacks](../../BtcLean/Impl/ISA/X86/VerifySequenceExample.lean)
 uses the general loop on the same five locking bytes. The checked
 history fixes the second reader capacity and the new array.

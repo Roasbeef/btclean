@@ -413,6 +413,9 @@ import BtcLean.Impl.ISA.X86.VerifySequencePoolMemory
 import BtcLean.Impl.ISA.X86.VerifySequencePoolScripts
 import BtcLean.Impl.ISA.X86.VerifySequencePoolCaller
 import BtcLean.Impl.ISA.X86.VerifySequencePool
+import BtcLean.Impl.ISA.Core.SequenceWitness
+import BtcLean.Impl.ISA.X86.VerifySequencePoolWitnessMemory
+import BtcLean.Impl.ISA.X86.VerifySequencePoolWitness
 import BtcLean.Impl.ISA.X86.VerifySequenceExample
 import BtcLean.Impl.ISA.X86.VerifyStackExcessSpend
 import BtcLean.Impl.ISA.X86.VerifyZeroNops
@@ -621,6 +624,14 @@ run_cmd do
         ``ISA.Core.SequenceScript.readSize, ``ISA.Core.SequenceScript.script,
         ``ISA.Core.SequencePool.Earlier.arrayFresh, ``ISA.Core.SequencePool.reader_fresh,
         ``ISA.Core.SequencePool.Reserved.payloadFresh, ``ISA.X86.CheckedTrace.frame] do
+      unless used.contains part do throwError "{root} omits {part}"
+  for root in [``ISA.X86.Verify.SequencePool.Witness.entry,
+      ``ISA.X86.Verify.SequencePool.Witness.entryLimit] do
+    let used := deps root
+    for part in [``ISA.Core.SequenceWitness.cursors, ``ISA.Core.SequenceWitness.frame,
+        ``ISA.X86.Verify.SequencePool.Witness.vector,
+        ``ISA.X86.Verify.SequencePool.Witness.suffix,
+        ``ISA.X86.Verify.SequencePool.Witness.locking] do
       unless used.contains part do throwError "{root} omits {part}"
   for (n, required) in [
       (``ISA.Core.StackItems.Owned.withReader, ``ISA.Core.StackItems.Owned.extended),
