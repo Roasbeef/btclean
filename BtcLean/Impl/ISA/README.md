@@ -1065,6 +1065,9 @@ Checked claims:
 * [SecondCall.read](X86/EvalPayloadReadAgain.lean) accepts a
   partially filled vector. [finishAfterLimit](X86/EvalPayloadFinish.lean)
   releases the reader at its capacity after the depth check.
+* [X86.Sequence.Current.step](X86/EvalPayloadSequenceStep.lean)
+  reads and inserts the next token, preserving the earlier stack
+  entries and the unconsumed suffix.
 * [X86.Eval.Payload.fullPush](X86/EvalPayloadFull.lean) checks
   an insertion into a full stack and rejoins the depth test after
   moving all the earlier headers.

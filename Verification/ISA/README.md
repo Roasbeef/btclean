@@ -3751,6 +3751,13 @@ uses the capacity when releasing the reader at the final exit.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadReadAgain`
 and `lake build BtcLean.Impl.ISA.X86.EvalPayloadFinish`.
 
+[X86.Sequence.Current.step](../../BtcLean/Impl/ISA/X86/EvalPayloadSequenceStep.lean)
+starts at the checkpoint after a depth check. It reads the next
+token and inserts the payload by relocating the previous headers
+or filling one spare slot. The next checkpoint carries the unread
+suffix and the resulting allocation sizes.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadSequenceStep`.
+
 [X86.Eval.Payload.fullPush](../../BtcLean/Impl/ISA/X86/EvalPayloadFull.lean)
 checks the call from the reader dispatch through both allocations,
 the release of the old array and the return to +2111. It reaches the
