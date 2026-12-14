@@ -35,12 +35,12 @@ open BtcLean.Impl.ISA.X86.Execute
 /-- The first conversion protects the script headers and occupied slot.
 The second protects the new top at depth two. The same responder handles
 the optional final conversion after a false pop. -/
-theorem calls :
+theorem callsAt {r : Nat → Word} {m : Memory} {script len cap : Word} :
     ∀ vm pair main alt s, Returned permissions live respond old 0 vm pair main alt
-      (regs i pk) .unknown (memory i count sig pk) 0xc000 (word sig.length) (word sig.length) s →
+      r .unknown m script len cap s →
       DisjointRead main (24 * 1003) (child old) 440 ∧
-      SplitPushCalls permissions live respond (memory i count sig pk) old 0 vm pair main
-        (regs i pk 5) 0x5000 (regs i pk 14) (invoke s 0x5000) := by
+      SplitPushCalls permissions live respond m old 0 vm pair main (r 5) 0x5000 (r 14)
+        (invoke s 0x5000) := by
   intro vm pair main alt s ret
   obtain ⟨rfl, rfl, rfl, rfl⟩ := returnedPtrs ret
   refine ⟨separate (by decide) (by decide) (by decide), prior 5,
@@ -48,6 +48,15 @@ theorem calls :
   intro u _ _ _ _
   exact ⟨prior 5, ⟨dropLive.original, dropLive.link, dropLive.stack, dropLive.engine,
     priorSpan (by decide)⟩, conversion u, fun t _ _ => ⟨prior 5, ZeroNop.rejectLive, conversion t⟩⟩
+
+/-- The caller for two separate pushes supplies every reached conversion. -/
+theorem calls :
+    ∀ vm pair main alt s, Returned permissions live respond old 0 vm pair main alt
+      (regs i pk) .unknown (memory i count sig pk) 0xc000 (word sig.length) (word sig.length) s →
+      DisjointRead main (24 * 1003) (child old) 440 ∧
+      SplitPushCalls permissions live respond (memory i count sig pk) old 0 vm pair main
+        (regs i pk 5) 0x5000 (regs i pk 14) (invoke s 0x5000) :=
+  callsAt
 
 /-- The indexed caller satisfies all machine premises for two complete
 pushes in separate scripts, including the linked return address. -/

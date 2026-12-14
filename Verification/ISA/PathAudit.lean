@@ -551,6 +551,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWit
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.X86.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.X86.EngineWitnessSplitSetup
+import BtcLean.Impl.ISA.X86.EngineWitnessDup
 import BtcLean.Impl.ISA.X86.EngineWitnessSplit
 import BtcLean.Impl.ISA.Spend.SequenceFixture
 import BtcLean.Impl.ISA.Spend.SplitFixture
@@ -1678,6 +1679,7 @@ run_cmd do
     ``ISA.X86.Execute.returns_pushSequenceAbsent, ``ISA.X86.Execute.returns_pushSequenceUnexpected,
     ``ISA.X86.Execute.PushCondition.toPop, ``ISA.X86.Execute.PushCondition.remove,
     ``ISA.X86.Execute.PushResult.observed, ``ISA.X86.Execute.PushResult.finish,
+    ``ISA.X86.Execute.returns_dup, ``ISA.X86.EngineWitness.Dup.agrees,
     ``ISA.X86.Execute.returns_splitPush,
     ``ISA.X86.Execute.FirstPush.switch,
     ``ISA.X86.Execute.executePushVerdict, ``ISA.X86.Execute.returns_pushSequence,
@@ -2253,6 +2255,31 @@ run_cmd do
       for part in [``ISA.X86.Execute.returns_pushLimitAbsent,
           ``ISA.X86.Execute.returns_pushLimitUnexpected] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.Dup.agrees then
+      let machine := ``ISA.X86.EngineWitness.Dup.machine
+      let run := ``ISA.X86.Execute.returns_dup
+      for (caller, parts) in [(n, [machine, run]),
+          (machine, [``ISA.X86.EngineWitness.Dup.setup, ``ISA.X86.EngineWitness.Dup.stackSetup,
+            ``ISA.X86.EngineWitness.Dup.parser, ``ISA.X86.EngineWitness.Dup.helper,
+            ``ISA.X86.EngineWitness.Dup.frame, ``ISA.X86.EngineWitness.Split.callsAt,
+            ``ISA.X86.EngineWitness.Split.clearAt, ``ISA.X86.EngineWitness.Split.parsed,
+            ``ISA.Spend.SplitFixture.unlocking, ``ISA.Spend.SplitFixture.locking])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      let supplied := deps machine
+      for part in [``ISA.Spend.SplitFixture.entry, ``ISA.Spend.SplitFixture.ordered,
+          ``ISA.X86.EngineWitness.objects, ``ISA.X86.EngineWitness.stackAllocations,
+          ``ISA.X86.EngineWitness.returnedPtrs, ``ISA.X86.EngineWitness.conversion,
+          ``ISA.SpendImages.btcdAMD64DupN] do
+        unless supplied.contains part do throwError "{machine} omits {part}"
+      for part in [``ISA.X86.Execute.dupOne, ``ISA.X86.Execute.FirstPush.switch,
+          ``ISA.X86.Execute.PushReady.dup, ``ISA.X86.Execute.DupAfter.finish,
+          ``ISA.Spend.scriptCheck_dup, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.X86.EngineWitness.Split.machine,
+          ``ISA.X86.EngineWitness.Sequence.agrees] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.EngineWitness.Split.agrees then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       let machine := ``ISA.X86.EngineWitness.Split.machine
@@ -6485,7 +6512,43 @@ run_cmd do
           ``ISA.X86.Execute.PushCondition.remove, ``ISA.X86.Execute.scanPop,
           ``ISA.X86.Execute.leaveTrue, ``ISA.X86.Execute.leaveFalse] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.returns_dup then
+      for (caller, parts) in [
+          (n, [``ISA.X86.Execute.newEngineFirstPush, ``ISA.X86.Execute.FirstPush.executeDup,
+            ``ISA.Spend.scriptCheck_dup]),
+          (``ISA.X86.Execute.FirstPush.executeDup, [``ISA.X86.Execute.FirstPush.switch,
+            ``ISA.X86.Execute.PushReady.dup, ``ISA.X86.Execute.DupAfter.finish]),
+          (``ISA.X86.Execute.PushReady.dup, [``ISA.X86.Execute.PushReady.readDup,
+            ``ISA.X86.Execute.ReadOpcode.dupCall, ``ISA.X86.Execute.OpcodeCall.dup,
+            ``ISA.X86.Execute.DupBack.after]),
+          (``ISA.X86.Execute.DupAfter.finish, [``ISA.X86.Execute.DupAfter.drop,
+            ``ISA.X86.Execute.PushData.lockingCondition, ``ISA.X86.Execute.PushCondition.scanTop,
+            ``ISA.X86.Execute.ObservedAt.finishTop])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Spend.eval_dup, ``ISA.Spend.PushSequence.singleRead,
+          ``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Parse.returns_complete,
+          ``ISA.X86.Execute.firstPush, ``ISA.X86.Execute.ReadOpcode.dupContext,
+          ``ISA.X86.Execute.dupOne, ``ISA.X86.Execute.DupBack.previous,
+          ``ISA.X86.Execute.DupBack.saved, ``ISA.X86.Execute.stackLimitWithin,
+          ``ISA.X86.Execute.terminalDone, ``ISA.X86.Execute.DropAt.afterLive,
+          ``ISA.X86.Execute.PushCondition.removeLength, ``ISA.X86.Execute.scanPop,
+          ``ISA.X86.Execute.ObservedAt.finish, ``ISA.X86.Execute.ObservedAt.box,
+          ``ISA.X86.Execute.FalseCopyAt.finish, ``ISA.X86.Execute.leaveWrapper,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.X86.Execute.returns_splitPush, ``ISA.X86.Execute.PushReady.splitStack,
+          ``ISA.X86.Execute.returns_pushSequence, ``ISA.Spend.scriptCheck_splitPush] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Execute.returns_splitPush then
+      for (caller, part) in [
+          (``ISA.X86.Execute.PushAfter.singleDrop, ``ISA.X86.Execute.terminalDepth),
+          (``ISA.X86.Execute.SplitStack.condition, ``ISA.X86.Execute.PushData.lockingCondition),
+          (``ISA.X86.Execute.SplitStack.observed, ``ISA.X86.Execute.PushCondition.scanTop),
+          (``ISA.X86.Execute.SplitStack.finish, ``ISA.X86.Execute.ObservedAt.finishTop)] do
+        unless (env.find? caller).get!.getUsedConstantsAsSet.contains part do
+          throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.Execute.newEngineFirstPush, ``ISA.X86.Execute.firstPush,
           ``ISA.X86.Execute.FirstPush.executeSplitPush, ``ISA.X86.Execute.FirstPush.switch,
           ``ISA.X86.Execute.PushReady.splitStack, ``ISA.X86.Execute.PushReady.push,

@@ -829,6 +829,12 @@ Checked claims:
   the write barrier off, a spare slot and depth 1 to 1,000, both top
   headers point to the same bytes. Step still has to check the new
   depth, which can be 1,001.
+* [X86.Execute.PushReady.dup](X86/ExecuteDupStep.lean) reads the
+  actual opcode and preserves the source payload through duplication.
+  [X86.Execute.returns_dup](X86/ExecuteDupSpend.lean) checks the
+  public result for one unlocking push and the locking byte OP_DUP.
+  [X86.EngineWitness.Dup.agrees](X86/EngineWitnessDup.lean) supplies
+  that caller for any selected input in the 2²¹-slot layout.
 * [X86.Execute.returns_splitPush](X86/ExecuteSplitSpend.lean)
   checks the constructor and both Steps with one push per script.
   The final status follows the truth of the locking payload.

@@ -67,6 +67,44 @@ private theorem terminal
     omega
   simpa [BitVec.add_assoc, word] using view.size
 
+/-- After a successful one-token opcode, Step checks the actual
+combined depth, advances the ordinal and calls DropN at exhaustion. -/
+theorem terminalDepth
+    (back : w.pc = btcdAMD64EngineStepBase + 331 ∧ w.regs 4 = child old + 128 ∧
+      w.regs 5 = child old + 368 ∧ w.regs 14 = g ∧ w.fsBase = fs ∧
+      w.regs 46 = 0 ∧ w.regs 47 = 0 ∧ w.regs 0 = 0)
+    (receiver : readLE w.mem (child old + 384) 8 = vm)
+    (idx : readLE w.mem (vm + 160) 8 = 0)
+    (err : readLE w.mem (vm + 248) 8 = 0)
+    (cursor : readLE w.mem (vm + 204) 4 = len)
+    (size : readLE w.mem (vm + 184) 8 = len)
+    (one : readLE w.mem (vm + 296) 8 = word (d + 1))
+    (kept : Preserved live old 296 m w.mem)
+    (engine : Allocated p live old vm 440)
+    (env : Setup p live old m) (images : Images p live old m)
+    (ctx : ParseInput p live m old g data capacity bytes)
+    (allowed : d + 1 ≤ 1000)
+    (depth : readLE w.mem (vm + 360) 8 = 0) (alt : readLE w.mem (vm + 328) 8 = 0) :
+    CheckedArrives p w (DropAt w.mem (child old) fs vm g 1) := by
+  have method := images.method.after kept
+  have layout := ctx.access.layout
+  obtain ⟨pc, rs, flags, out, thread⟩ := w
+  obtain ⟨addr, top, base, g', seg, lo, hi, nil⟩ := back
+  dsimp only at addr top base g' seg lo hi nil one alt method idx err cursor size depth receiver ⊢
+  subst pc thread
+  obtain ⟨initial, ⟨pc, a, fl, heap, tls⟩, run, ready, stack, bp, reg, segment, l, u',
+    ptr, same⟩ :=
+    stackLimitWithin (f := flags) (fs := fs) method.1 method.2.1 (region layout.read env.read)
+      engine.1.2.1 top nil receiver one allowed alt
+  dsimp only at ready stack bp reg segment l u' ptr same
+  subst pc heap tls
+  obtain ⟨_, v, route, call⟩ :=
+    terminalDone (f := fl) (fs := fs) method.1 method.2.1 (engine.apart method.2.2.1)
+      engine.1.2.1 engine.2.1 (region layout.write env.write) stack (bp.trans base)
+      (l.trans lo) (u'.trans hi) ptr idx err cursor size depth alt
+  rw [reg, g'] at call
+  exact ⟨initial, v, run.trans route, call⟩
+
 /-- At either script boundary a terminal push with no pending
 conditionals reaches DropN after incrementing the opcode ordinal. -/
 theorem PushAfter.singleDrop
@@ -81,30 +119,10 @@ theorem PushAfter.singleDrop
     CheckedArrives p w (DropAt w.mem (child old) fs vm g 1) := by
   have done := post.done
   obtain ⟨err, cursor, size⟩ := terminal done path bound
-  have idx := done.position
-  have method := images.method.after post.kept
-  have layout := ctx.access.layout
-  have one : readLE w.mem (vm + 296) 8 = word (d + 1) := by
-    simpa [BitVec.add_assoc] using done.back.2.2.2.2.2.2.2.2.2.2.1.2.1
-  have receiver := post.saved.2.2.2.2.2.2.2
-  obtain ⟨pc, rs, flags, out, thread⟩ := w
-  obtain ⟨addr, top, base, g, seg, lo, hi, nil, _⟩ := done.back
-  dsimp only at addr top base g seg lo hi nil one alt method idx err cursor size depth receiver ⊢
-  rw [reg] at g
-  rw [tls] at seg
-  subst pc thread
-  obtain ⟨initial, ⟨pc, a, fl, heap, tls⟩, run, ready, stack, bp, reg, segment, l, u',
-    ptr, same⟩ :=
-    stackLimitWithin (f := flags) (fs := fs) method.1 method.2.1 (region layout.read env.read)
-      engine.1.2.1 top nil receiver one allowed alt
-  dsimp only at ready stack bp reg segment l u' ptr same
-  subst pc heap tls
-  obtain ⟨_, v, route, call⟩ :=
-    terminalDone (f := fl) (fs := fs) method.1 method.2.1 (engine.apart method.2.2.1)
-      engine.1.2.1 engine.2.1 (region layout.write env.write) stack (bp.trans base)
-      (l.trans lo) (u'.trans hi) ptr idx err cursor size depth alt
-  rw [reg, g] at call
-  exact ⟨initial, v, run.trans route, call⟩
-
+  obtain ⟨addr, top, base, g', seg, lo, hi, nil, _⟩ := done.back
+  apply terminalDepth ⟨addr, top, base, g'.trans reg, seg.trans tls, lo, hi, nil⟩
+    post.saved.2.2.2.2.2.2.2 done.position err cursor size _ post.kept engine env images ctx
+    allowed depth alt
+  simpa [BitVec.add_assoc] using done.back.2.2.2.2.2.2.2.2.2.2.1.2.1
 
 end BtcLean.Impl.ISA.X86.Execute

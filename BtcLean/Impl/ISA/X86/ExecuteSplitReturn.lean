@@ -41,6 +41,36 @@ open BtcLean.Impl.Btcd.RiscV.Tokenizer (signed32)
 
 variable {protect : Word → Prop} {heap : Memory} {buf : Word} {pk : List UInt8}
 
+/-- After PopBool leaves one item, Execute checks the linked return
+and boxes ErrEvalFalse precisely on the false branch. -/
+theorem ObservedAt.finishTop {during : Word → Prop} {v : State} {truth : Bool}
+    (obs : ObservedAt live m old fs vm (r 5) ra (r 14) (if truth then 1 else 0) 1 v)
+    (run : ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t v)
+    (reject : ∀ u, ViaConversion p during respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t u →
+      ObservedAt live m old fs vm (r 5) ra (r 14) 0 1 u →
+      ∃ finalLive, RejectLive live finalLive old vm ∧ Runtime p respond finalLive u)
+    (env : Setup p live old m) (images : Images p live old m)
+    (ctx : ParseInput p live m old (r 14) (r 0) (r 1) pk)
+    (clear : Clear old vm 440) (free : StackClear live old)
+    (drop : DropImages p live old m) (checks : CheckImages p live old m)
+    (link : ra.toNat < 2 ^ 47) :
+    PushSequenceReturn p live respond m old fs vm (r 5) ra (r 14) t 2 truth := by
+  have read := region ctx.access.layout.read env.read
+  cases value : truth with
+  | true =>
+    rw [value, ite_eq_left rfl] at obs
+    obtain ⟨before, endState, tail, decoded, last, accepted⟩ := obs.finish images checks read link
+    exact ⟨during, before, endState, decoded, last, run.append tail, accepted⟩
+  | false =>
+    rw [value, ite_eq_right (by decide)] at obs
+    obtain ⟨finalLive, protect, response⟩ := reject v run obs
+    obtain ⟨u, box, result⟩ :=
+      obs.box checks drop read (region ctx.access.layout.write env.write) free clear
+        protect response
+    obtain ⟨before, endState, tail, decoded, last, rejected⟩ :=
+      result.finish images drop checks read link
+    exact ⟨during, before, endState, decoded, last, finalLive, ⟨v, run, box.append tail⟩, rejected⟩
+
 /-- The return carries the Boolean value of the locking payload alone.
 On either path the public RET is checked and the depth is one. -/
 theorem SplitStack.finish
@@ -62,20 +92,6 @@ theorem SplitStack.finish
   obtain ⟨during, regions, runtime, reject⟩ := calls
   obtain ⟨v, run, obs⟩ := done.observed thread tls h env images image ctx clear free outside
     drop checks regions runtime bound pos size
-  have read := region ctx.access.layout.read env.read
-  cases value : Script.castToBool second.data with
-  | true =>
-    rw [value, ite_eq_left rfl] at obs
-    obtain ⟨before, endState, tail, decoded, last, accepted⟩ := obs.finish images checks read link
-    exact ⟨during, before, endState, decoded, last, run.append tail, accepted⟩
-  | false =>
-    rw [value, ite_eq_right (by decide)] at obs
-    obtain ⟨finalLive, protect, response⟩ := reject v run obs
-    obtain ⟨u, box, result⟩ :=
-      obs.box checks drop read (region ctx.access.layout.write env.write) free clear
-        protect response
-    obtain ⟨before, endState, tail, decoded, last, rejected⟩ :=
-      result.finish images drop checks read link
-    exact ⟨during, before, endState, decoded, last, finalLive, ⟨v, run, box.append tail⟩, rejected⟩
+  exact obs.finishTop run reject env images ctx clear free drop checks link
 
 end BtcLean.Impl.ISA.X86.Execute

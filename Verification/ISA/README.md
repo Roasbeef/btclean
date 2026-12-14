@@ -911,6 +911,28 @@ checking to be disabled or the selected witness to be empty.
 The caller supplies the entry layout and reached services.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteSplitSpend`.
 
+[X86.Execute.PushReady.dup](../../BtcLean/Impl/ISA/X86/ExecuteDupStep.lean)
+reads OP_DUP at the current cursor and checks the linked dispatch
+through [DupN(1)](../../BtcLean/Impl/ISA/X86/ExecuteDupOne.lean).
+With 1 to 1,000 items in the 1,003-slot stack, fewer than 201
+charged operations, guard clearance, a separate 148-byte helper
+frame and the write barrier off, Step regains control at +331.
+The operation count advances once. The two top headers refer to
+the same bytes, including when the source is the unlocking script.
+The new depth can be 1,001 before Step checks the limit.
+
+[X86.EngineWitness.Dup.agrees](../../BtcLean/Impl/ISA/X86/EngineWitnessDup.lean)
+supplies a [caller](../../BtcLean/Impl/ISA/X86/EngineWitnessDupMemory.lean)
+for the [complete return](../../BtcLean/Impl/ISA/X86/ExecuteDupSpend.lean).
+The selected input pushes 1 to 520 bytes and the spent script is
+exactly OP_DUP. With zero machine flags, the constructor and Execute
+use the existing four allocation replies, both alternate-stack error
+conversions and a final conversion only on a false top. PopBool
+scans the original bytes and leaves depth one. The specification
+requires witness checking off or an empty selected witness. The
+input array holds at most 2²¹ entries.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessDup`.
+
 [X86.Execute.returns_pushSequence](../../BtcLean/Impl/ISA/X86/ExecutePushSpend.lean)
 binds the linked constructor and Execute to the independent Script
 verdict. With WITNESS off and an empty unlocking script, the final

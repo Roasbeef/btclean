@@ -1015,6 +1015,8 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.X86.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.X86.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.X86.EngineWitnessSplit
+import BtcLean.Impl.ISA.X86.EngineWitnessDupMemory
+import BtcLean.Impl.ISA.X86.EngineWitnessDup
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitMemory
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitSetup
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitCalls
@@ -1454,6 +1456,14 @@ import BtcLean.Impl.ISA.X86.ExecuteSplitPop
 import BtcLean.Impl.ISA.X86.ExecuteSplitReturn
 import BtcLean.Impl.ISA.X86.ExecuteSplitRun
 import BtcLean.Impl.ISA.X86.ExecuteSplitSpend
+import BtcLean.Impl.ISA.X86.ExecuteDupRead
+import BtcLean.Impl.ISA.X86.ExecuteDupEffects
+import BtcLean.Impl.ISA.X86.ExecuteDupAfter
+import BtcLean.Impl.ISA.X86.ExecuteDupStep
+import BtcLean.Impl.ISA.X86.ExecuteDupDrop
+import BtcLean.Impl.ISA.X86.ExecuteDupFinish
+import BtcLean.Impl.ISA.X86.ExecuteDupRun
+import BtcLean.Impl.ISA.X86.ExecuteDupSpend
 import BtcLean.Impl.ISA.X86.ExecutePushDrop
 import BtcLean.Impl.ISA.X86.ExecutePushData
 import BtcLean.Impl.ISA.X86.ExecutePushFinish

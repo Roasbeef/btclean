@@ -42,6 +42,37 @@ open BtcLean.Impl.Btcd.RiscV.Tokenizer (signed32)
 
 variable {protect : Word → Prop} {heap : Memory} {buf : Word} {pk : List UInt8}
 
+/-- At a terminal DropN with depth two, the checked error conversion
+and Step return preserve the top slice and the caller's saved links. -/
+theorem PushData.lockingCondition
+    (data : PushData live m old vm main buf len capacity 1 1 w.mem)
+    (saved : SavedCalls w.mem (child old) vm (r 5) ra)
+    (trace : CheckedTrace p t w)
+    (arrival : CheckedArrives p w (DropAt w.mem (child old) fs vm (r 14) 1))
+    (h : Success p live old fs vm pair m r script (word sig.length) sigCap main alt s)
+    (env : Setup p live old m) (images : Images p live old m)
+    (image : ParserImage p live m old (r 14))
+    (ctx : ParseInput p live m old (r 14) (r 0) (r 1) pk)
+    (clear : Clear old vm 440) (free : StackClear live old)
+    (outside : DisjointRead main (24 * 1003) (child old) 440)
+    (drop : DropImages p live old m)
+    (regions : DropLive live protect old vm (StackPush.slot main 1))
+    (runtime : Runtime p respond protect t) :
+    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t v ∧
+      PushCondition live m old fs vm main (r 5) ra (r 14) buf len capacity 1 v := by
+  have obj := (returnedFrame h).engine
+  have space := PushSpace.ofReturned h env image ctx outside
+  have support := frameAccess image ctx
+  obtain ⟨_, _, run, call⟩ := arrival
+  obtain ⟨v, via, dropped, keep⟩ :=
+    call.afterLive (trace.trans run) data.kept obj env support drop regions free runtime
+  have slot := outside.storeField 24 24 (by decide)
+  have away := space.away.storeField 24 24 (by decide)
+  obtain ⟨saved, retained⟩ := data.dropped saved regions free clear slot away obj keep
+  obtain ⟨_, x, tail, final⟩ :=
+    retained.finish saved dropped obj env images support clear free slot away
+  exact ⟨x, via.append tail, final⟩
+
 /-- At the end of the locking script, Step ignores the alternate
 stack error and calls the final condition method on the original engine. -/
 theorem SplitStack.condition
@@ -61,25 +92,15 @@ theorem SplitStack.condition
       PushCondition live m old fs vm main (r 5) ra (r 14)
         (sliceBase (r 0) 0 (r 1).toNat second.opcode) (word second.data.length)
         (sliceCapacity 0 (r 1).toNat second.opcode) 1 v := by
-  have obj := (returnedFrame h).engine
-  have space := PushSpace.ofReturned h env image ctx outside
-  have support := frameAccess image ctx
   obtain ⟨_, _, _, empty, _, cond, _⟩ := done.context
-  obtain ⟨_, a, run, call⟩ := done.post.singleDrop done.read thread tls obj env images ctx bound
-    (by decide) cond empty
-  have trace := (done.read.trace.trans done.run).trans run
-  obtain ⟨v, via, dropped, keep⟩ :=
-    call.afterLive trace done.post.kept obj env support drop regions free runtime
+  have arrival := done.post.singleDrop done.read thread tls (returnedFrame h).engine env
+    images ctx bound (by decide) cond empty
   have data : PushData live m old vm main
       (sliceBase (r 0) 0 (r 1).toNat second.opcode) (word second.data.length)
       (sliceCapacity 0 (r 1).toNat second.opcode) 1 1 w.mem :=
     ⟨done.plain, done.clean, done.post.done.back.2.2.2.2.2.2.2.2.2.2.1,
       done.post.item.header, done.post.kept⟩
-  have slot := outside.storeField 24 24 (by decide)
-  have away := space.away.storeField 24 24 (by decide)
-  obtain ⟨saved, retained⟩ := data.dropped done.post.saved regions free clear slot away obj keep
-  obtain ⟨_, x, tail, final⟩ :=
-    retained.finish saved dropped obj env images support clear free slot away
-  exact ⟨x, via.append tail, final⟩
+  exact data.lockingCondition done.post.saved (done.read.trace.trans done.run)
+    arrival h env images image ctx clear free outside drop regions runtime
 
 end BtcLean.Impl.ISA.X86.Execute
