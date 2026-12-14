@@ -32,19 +32,29 @@ variable {i count : Nat} {sig pk : List UInt8} {first second : Script.Token}
 /-- The first conversion protects the script pair and the inherited
 slot. The second protects both slots. A false top item has a further
 conversion response available at the reached error call. -/
-theorem calls :
+theorem callsAt {m : Memory} {r : Nat → Word} {script len cap : Word} :
     ∀ vm pair main alt s, Returned permissions live respond old vm pair main alt
-      (regs i pk) (memory i count sig pk) 0xc000 (word sig.length) (word sig.length) s →
+      r m script len cap s →
       DisjointRead (dispatchBase old) 136 pair 48 ∧ DispatchStack permissions live old vm main ∧
       DisjointRead (dispatchBase old) 472 main (24 * 1003) ∧
-      SplitPushCalls permissions live respond (memory i count sig pk) old vm pair main 0x5000
-        (regs i pk 27) (invoke s 0x5000) := by
+      SplitPushCalls permissions live respond m old vm pair main 0x5000 (r 27)
+        (invoke s 0x5000) := by
   intro vm pair main alt s ret
   obtain ⟨rfl, rfl, rfl, rfl⟩ := returnedPtrs ret
   exact ⟨separate (by decide) (by decide) (by decide), numberStack.caller,
     separate (by decide) (by decide) (by decide), prior 5, dropLive, priorSpan (by decide),
     conversion _, fun u _ _ _ _ => ⟨prior 5, dropLive, priorSpan (by decide), conversion u,
       fun _ t _ _ _ _ => ⟨prior 5, ZeroNop.rejectLive, conversion t⟩⟩⟩
+
+/-- The two-script caller has all the reached conversion responses. -/
+theorem calls :
+    ∀ vm pair main alt s, Returned permissions live respond old vm pair main alt
+      (regs i pk) (memory i count sig pk) 0xc000 (word sig.length) (word sig.length) s →
+      DisjointRead (dispatchBase old) 136 pair 48 ∧ DispatchStack permissions live old vm main ∧
+      DisjointRead (dispatchBase old) 472 main (24 * 1003) ∧
+      SplitPushCalls permissions live respond (memory i count sig pk) old vm pair main 0x5000
+        (regs i pk 27) (invoke s 0x5000) :=
+  callsAt
 
 /-- Every selected input in the reserved pointer array supplies a
 checked caller for the two complete pushes in separate scripts. -/

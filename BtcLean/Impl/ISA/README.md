@@ -464,6 +464,13 @@ Checked claims:
   charges one operation and returns to Step+214 with all prior slots
   intact. The top can come from another script. Starting at depth 1
   through 1,000 leaves the new depth check to Step.
+* [RV64.Execute.returns_dup](RV64/ExecuteDupSpend.lean) checks the
+  constructor and Execute for one nonempty scriptSig push and a
+  locking OP_DUP. PopBool reads the duplicate and leaves depth one.
+* [RV64.EngineWitness.Dup.agrees](RV64/EngineWitnessDup.lean)
+  supplies this entry for any selected input among at most 2²¹.
+  The [memory layout](RV64/EngineWitnessDupMemory.lean) adds the
+  pinned DupN text to a separate copy of the split fixture.
 * [RV64.Execute.FirstPush.switch](RV64/ExecuteSwitch.lean)
   follows the first push through the script switch. Step starts
   script one at offset zero with the unlocking item still present.

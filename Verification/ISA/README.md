@@ -1648,6 +1648,21 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.EngineWitness.Dup.agrees](../../BtcLean/Impl/ISA/RV64/EngineWitnessDup.lean)
+instantiates the [complete OP_DUP return](../../BtcLean/Impl/ISA/RV64/ExecuteDupSpend.lean).
+The selected scriptSig pushes one nonempty payload of up to 520 bytes.
+The scriptPubKey is the single byte 0x76. The zero-flag caller reads
+the copied slot, leaves depth one and returns nil or ErrEvalFalse
+according to the payload, including all encodings of negative zero.
+The independent check requires witness checking off or an empty
+selected witness. The caller represents the selected slot in an
+array of at most 2²¹ inputs and uses the existing deterministic
+allocation and conversion responses. The
+[fixture](../../BtcLean/Impl/ISA/RV64/EngineWitnessDupMemory.lean)
+maps the pinned DupN image between DropN and Next while preserving
+the original two-push fixture.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessDup`.
+
 [RV64.Execute.returns_pushSequence](../../BtcLean/Impl/ISA/RV64/ExecutePushSpend.lean)
 binds the linked constructor and Execute to the independent Script
 verdict. With WITNESS off and an empty unlocking script, the final

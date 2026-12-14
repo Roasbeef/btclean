@@ -37,12 +37,14 @@ theorem image : ParserImage permissions live (memory i count sig pk) old (regs i
   exact ⟨reload ok 23 rfl h.parser, reload ok 28 rfl h.next, h.guard, h.apart,
     by rw [guard ok]; decide, h.pointer, h.records, h.hits, tables ok⟩
 
-private theorem parsed {bytes : List UInt8} {data : Word}
+/-- A complete script in the caller data region supplies the parser
+input in any memory containing those bytes. -/
+theorem parsed {m : Memory} {bytes : List UInt8} {data : Word}
     (lo : 0x9000 ≤ data.toNat) (hi : data.toNat ≤ 0xc000)
     (contents : ∀ j (hj : j < bytes.length),
-      memory i count sig pk (data + word j) = bytes[j].toBitVec)
-    (seq : PushSequence bytes tokens) (small : bytes.length ≤ 10000) :
-    ParseInput permissions live (memory i count sig pk) old (regs i pk 27)
+      m (data + word j) = bytes[j].toBitVec)
+    (seq : Parses bytes) (small : bytes.length ≤ 10000) :
+    ParseInput permissions live m old 0x6000
       data (word bytes.length) bytes := by
   have h := EngineWitness.locking
   have a := h.access
@@ -54,7 +56,7 @@ private theorem parsed {bytes : List UInt8} {data : Word}
     exact ⟨guard, slot, readable (bounded.trans (by decide)), table⟩
   refine ⟨⟨a.layout, a.guard, a.guardFrame, a.guardSpill, ?_, ?_, a.separate, a.barrier,
     a.flag, a.flagSpill, fun _ _ => lookup _⟩, ?_, high ((by decide : old.toNat ≤ 0x9000).trans lo)
-      bounded, contents, len.ge, by rw [len]; omega, seq.parses⟩
+      bounded, contents, len.ge, by rw [len]; omega, seq⟩
   · exact ⟨separate (by decide) (bounded.trans (by decide)) (.inl (le_trans (by decide) lo)),
       a.tables.2⟩
   · exact ⟨separate (by decide) (bounded.trans (by decide)) (.inl (le_trans (by decide) lo)),
@@ -68,7 +70,7 @@ theorem unlocking (valid : i < count) (fit : count ≤ 2 ^ 21)
     (seq : PushSequence sig tokens) (small : sig.length ≤ 10000) :
     ParseInput permissions live (memory i count sig pk) old (regs i pk 27)
       (entry ok valid fit).script (entry ok valid fit).cap sig :=
-  parsed (data := 0xc000) (by decide) (by decide) (SplitFixture.unlocking ok) seq small
+  parsed (data := 0xc000) (by decide) (by decide) (SplitFixture.unlocking ok) seq.parses small
 
 include ok in
 /-- The locking slice passed in registers points to its own complete
@@ -76,6 +78,6 @@ script, with the same parser tables and stack guard. -/
 theorem locking (seq : PushSequence pk tokens) (small : pk.length ≤ 10000) :
     ParseInput permissions live (memory i count sig pk) old (regs i pk 27)
       (regs i pk 10) (regs i pk 12) pk :=
-  parsed (data := 0x9000) (by decide) (by decide) (SplitFixture.locking ok) seq small
+  parsed (data := 0x9000) (by decide) (by decide) (SplitFixture.locking ok) seq.parses small
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.Split

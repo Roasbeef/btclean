@@ -1,10 +1,10 @@
 import BtcLean.Impl.ISA.RV64.ExecuteSplitCondition
 
 /-!
-  # Reading the final truth of a split push on RV64
+  # Reading the top of a two-item stack on RV64
 
   Checked claims:
-  * The top slot belongs to the locking script.
+  * The top slice can refer to either script.
   * PopBool returns its Bitcoin Boolean and reduces the depth to one.
 -/
 
@@ -26,10 +26,10 @@ variable {p : Permissions} {m heap : Memory} {r : Nat → Word}
   {bytes rest pk : List UInt8} {token next : Script.Token}
   {capacity len sigCap index : Word} {step u w : State}
 
-/-- The final condition test consumes the locking payload,
-returning its Boolean value and leaving one stack item. -/
-theorem SplitCondition.observe
-    (req : SplitCondition p live m old vm main ra (r 27) script sigCap (r 10) (r 12) token next t)
+/-- The final test reads the actual top slice, even when its source
+is the unlocking script. PopBool leaves one stack item. -/
+theorem SplitCondition.observeAt
+    (req : SplitCondition p live m old vm main ra (r 27) script sigCap data cap token next t)
     (h : Success p live old vm pair m r script len sigCap main alt s)
     (env : Setup p live old m) (images : CheckImages p live old m)
     (image : ParserImage p live m old (r 27))
@@ -84,5 +84,21 @@ theorem SplitCondition.observe
       (separate (free _ _ view.backing view.outside)).1 (engine.apart view.backing)
       view.limit item.2.1
   exact ⟨v, path.trans (run.tail ret), result⟩
+
+/-- The final condition test consumes the locking payload,
+returning its Boolean value and leaving one stack item. -/
+theorem SplitCondition.observe
+    (req : SplitCondition p live m old vm main ra (r 27) script sigCap (r 10) (r 12) token next t)
+    (h : Success p live old vm pair m r script len sigCap main alt s)
+    (env : Setup p live old m) (images : CheckImages p live old m)
+    (image : ParserImage p live m old (r 27))
+    (context : ParseInput p live m old (r 27) (r 10) (r 12) bytes)
+    (clear : Clear old vm 440) (free : StackClear live old)
+    (frame : DispatchStack p live old vm main)
+    (array : DisjointRead (dispatchBase old) 472 main (24 * 1003))
+    (pos : 0 < next.data.length) :
+    CheckedArrives p t (PoppedStack t.mem (base old) vm (r 27) 1
+      (Script.castToBool next.data)) :=
+  req.observeAt h env images image context clear free frame array pos
 
 end BtcLean.Impl.ISA.RV64.Execute
