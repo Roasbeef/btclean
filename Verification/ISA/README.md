@@ -1250,6 +1250,14 @@ The other two are one byte long. The opcode pointer is initialized
 and the write barrier is disabled. This is a finite replay. The
 general constructor and Execute proofs remain open.
 
+For each input and both P2SH settings, the constructor also sees
+a matching template and three nonmatches. Each nonmatch changes
+one of the three bytes compared by the linked test. The length-19
+push leaves an OP_0, so that script still parses. The replay checks
+both slice headers and payloads, both stacks and the P2SH marker at
+engine offset 82. Only the three enabled matches per binary set it.
+These 24 cases per target stop at the constructor return.
+
 [RV64.EngineWitness.agrees](../../BtcLean/Impl/ISA/RV64/EngineWitnessAgreement.lean)
 gives one closed instance of the positive path. The first of
 [three inputs](../../BtcLean/Impl/ISA/Spend/PositiveExample.lean)
