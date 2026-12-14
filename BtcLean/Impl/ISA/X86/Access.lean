@@ -59,7 +59,8 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   let fall := { s with pc := s.pc + BitVec.ofNat 64 n }
   let width := fun w : Bool => if w then 8 else 4
   match op with
-  | .nop | .endbr64 | .clearXmm .. | .orByte .. | .bor .. | .lea ..
+  | .nop | .endbr64 | .clearXmm .. | .movq .. | .punpcklqdq ..
+  | .orByte .. | .bor .. | .lea ..
   | .testWord .. | .bt .. | .jcc .. | .jmp .. | .jmpReg .. | .imul .. | .testRegMask .. => True
   | .mov w d a => a.permitted p.readable fall (width w) ∧ d.permitted p.writable fall (width w)
   | .jmpMem a => a.permitted p.readable fall 8

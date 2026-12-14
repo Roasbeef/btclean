@@ -6,7 +6,9 @@ import BtcLean.Impl.ISA.X86.Operand
   A true width bit selects a quadword, false a doubleword. Arithmetic
   arguments are in destination-first order. The branch displacement is
   relative to the address following the complete instruction. MOVUPS loads
-  and MOVDQU loads share the same unaligned 128-bit transfer.
+  and MOVDQU loads share the same unaligned 128-bit transfer. MOVQ
+  transfers an integer register into an XMM register. PUNPCKLQDQ
+  interleaves the low 64 bits of two XMM registers.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -24,6 +26,8 @@ inductive Instruction where
   | movups (dst : Operand) (src : Nat)
   | movaps (dst : Operand) (src : Nat)
   | clearXmm (dst : Nat)
+  | movq (dst src : Nat)
+  | punpcklqdq (dst src : Nat)
   | push (src : Nat)
   | pop (dst : Nat)
   | movsxd (dst : Nat) (src : Operand)

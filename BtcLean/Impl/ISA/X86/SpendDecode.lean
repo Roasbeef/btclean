@@ -15,6 +15,7 @@ import BtcLean.Impl.ISA.TokenizerImages
   * The first 873 bytes decode into 184 instructions ending in RET.
   * Both direct evaluation calls target the pinned EvalScript body.
   * Each jump within this prefix lands at a decoded instruction.
+  * The linked P2SH copy decodes MOVQ and PUNPCKLQDQ targeting XMM0.
   * An unaligned MOVAPS store cannot retire.
 -/
 
@@ -52,6 +53,27 @@ theorem verify_prefix : verifyPrefix =
        Int.ofNat coreAMD64SizedDeleteBase.toNat, Int.ofNat coreAMD64SizedDeleteBase.toNat,
        Int.ofNat coreAMD64SizedDeleteBase.toNat, Int.ofNat coreAMD64SizedDeleteBase.toNat]) := by
   decide +kernel
+
+set_option maxRecDepth 65536 in
+/-- The linked P2SH copy moves RCX into XMM0 and duplicates its low 64 bits. -/
+theorem verify_copy_registers :
+    decodeAt coreAMD64VerifyScript 1345 = some (.movq 0 1, 5) ∧
+    decodeAt coreAMD64VerifyScript 1353 = some (.punpcklqdq 0 0, 4) := by decide +kernel
+
+-- REX.R extends only the destination and REX.B only the source.
+example : decodeExact [0x66, 0x4d, 0x0f, 0x6e, 0xff] = some (.movq 15 15) ∧
+    decodeExact [0x66, 0x41, 0x0f, 0x6c, 0xc7] = some (.punpcklqdq 0 15) ∧
+    decodeExact [0x66, 0x44, 0x0f, 0x6c, 0xf8] = some (.punpcklqdq 15 0) := by decide +kernel
+
+-- Reject unmodeled prefixes, RIP-relative memory sources and trailing bytes.
+example : decodeExact [0x66, 0x48, 0x0f, 0x6c, 0xff] = none ∧
+    decodeExact [0x66, 0x2e, 0x0f, 0x6e, 0xc1] = none ∧
+    decodeExact [0x66, 0x2e, 0x0f, 0xef, 0xc0] = none ∧
+    decodeExact [0x66, 0x48, 0x0f, 0xef, 0xc0] = none ∧
+    decodeExact [0xf3, 0x48, 0x0f, 0x6e, 0xc1] = none ∧
+    decodeExact [0x66, 0x48, 0x0f, 0x6e, 0x05, 0, 0, 0, 0] = none ∧
+    decodeExact [0x66, 0x0f, 0x6c, 0x05, 0, 0, 0, 0] = none ∧
+    decodeExact [0x66, 0x0f, 0x6c, 0xc0, 0x90] = none := by decide +kernel
 
 /-- Unlike MOVUPS, MOVAPS requires a sixteen-byte aligned destination. -/
 theorem movaps_unaligned (s : State) (n : Nat) (fs : Bool) (b i : Option Nat)

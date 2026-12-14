@@ -109,6 +109,11 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
       some { fall with mem := storeLE 8 low (addr + 8) (s.regs (17 + 2*r)) }
     else none
   | .movups .. | .movaps .. => none
+  | .movq d r =>
+    let low := put s.regs (16 + 2*d) (s.regs r)
+    some { fall with regs := put low (17 + 2*d) 0 }
+  | .punpcklqdq d r =>
+    some { fall with regs := put s.regs (17 + 2*d) (s.regs (16 + 2*r)) }
   | .clearXmm d => some { fall with regs := put (put s.regs (16 + 2*d) 0) (17 + 2*d) 0 }
   | .movzx width d (.rip disp) => write fall true (.reg d) (readLE s.mem (next + disp) width)
   | .movzx width d (.mem f b i k v) =>
@@ -209,6 +214,17 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
       regs := put s.regs 4 (sp - 8)
       mem := storeLE 8 s.mem (sp - 8) next }
   | .ret => some { s with pc := readLE s.mem sp 8, regs := put s.regs 4 (sp + 8) }
+
+-- MOVQ clears the old high lane. Unpacking uses the original source even on aliasing.
+example (s : State) :
+    let load := execute (.movq 15 1) 5 s
+    let copy := load.bind (execute (.punpcklqdq 15 15) 5)
+    let other := execute (.punpcklqdq 15 14) 5 s
+    load.map (·.regs 46) = some (s.regs 1) ∧ load.map (·.regs 47) = some 0 ∧
+    copy.map (·.regs 46) = some (s.regs 1) ∧ copy.map (·.regs 47) = some (s.regs 1) ∧
+    other.map (·.regs 46) = some (s.regs 46) ∧ other.map (·.regs 47) = some (s.regs 44) ∧
+    other.map (·.flags) = some s.flags ∧ other.map (·.mem) = some s.mem :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 -- DECL ignores the high half and permits a zero test. No new carry is inferred.
 example : let s : State := ⟨0, fun _ => 0x100000001, .bit true, fun _ => 0, 0⟩

@@ -2288,6 +2288,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_empty
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Returned.fields
 #assert_axioms BtcLean.Impl.ISA.X86.verify_prefix
+#assert_axioms BtcLean.Impl.ISA.X86.verify_copy_registers
 #assert_axioms BtcLean.Impl.ISA.X86.Opcode.checked_boundaries
 #assert_axioms BtcLean.Impl.ISA.X86.Opcode.target_low
 #assert_axioms BtcLean.Impl.ISA.X86.Opcode.read_target

@@ -191,7 +191,7 @@ private def parse : Parser Instruction := do
     let (4, .reg target) ← modRM false 0 | failure
     return .jmpReg target
   if first == 0x66 then
-    -- Accept the linked 16-bit forms, padded NOPs and register-only PXOR zeroing.
+    -- Accept the linked 16-bit forms, padded NOPs and register-only XMM operations.
     let second ← byte
     if second == 0x90 then return .nop
     if second == 0x89 || second == 0x83 then
@@ -204,12 +204,18 @@ private def parse : Parser Instruction := do
       let (left, .reg right) ← modRM false 0 | failure
       return .testWord left right
     let cs := second == 0x2e
-    let lead ← if cs then byte else pure second
+    let rex := if second / 16 == 4 then second else 0
+    let lead ← if cs || rex != 0 then byte else pure second
     guard (lead == 0x0f)
     let opcode ← byte
-    let (group, a) ← modRM false 0
-    if opcode == 0x1f && group == 0 then return .nop
-    guard (!cs && opcode == 0xef && a == .reg group)
+    let (group, a) ← modRM false rex
+    if rex == 0 && opcode == 0x1f && group == 0 then return .nop
+    guard (!cs)
+    let .reg src := a | failure
+    let dst := extend group (rex.testBit 2)
+    if opcode == 0x6e && rex.testBit 3 then return .movq dst src
+    if opcode == 0x6c && !rex.testBit 3 then return .punpcklqdq dst src
+    guard (rex == 0 && opcode == 0xef && src == group)
     return .clearXmm group
   if first == 0xf3 then
     let b ← byte
@@ -277,6 +283,21 @@ example : decodeExact [0x0f, 0xba, 0xe2, 37] = some (.bt 2 5) ∧
     decodeExact [0x48, 0x0f, 0x4c, 0xf2] = some (.cmov 12 6 (.reg 2)) ∧
     decodeExact [0x0f, 0x10, 0x01] = some (.movdqu 0 (.mem false (some 1) none 0 0)) ∧
     decodeExact [0x0f, 0x10, 0xc1] = none := by decide +kernel
+
+-- Only register operands are supported, with REX.R and REX.B applied independently.
+example : decodeExact [0x66, 0x48, 0x0f, 0x6e, 0xc1] = some (.movq 0 1) ∧
+    decodeExact [0x66, 0x4c, 0x0f, 0x6e, 0xf8] = some (.movq 15 0) ∧
+    decodeExact [0x66, 0x49, 0x0f, 0x6e, 0xc7] = some (.movq 0 15) ∧
+    decodeExact [0x66, 0x0f, 0x6c, 0xc0] = some (.punpcklqdq 0 0) ∧
+    decodeExact [0x66, 0x45, 0x0f, 0x6c, 0xfe] = some (.punpcklqdq 15 14) := by decide +kernel
+
+-- Unsupported operand widths, memory forms, padding prefixes and truncation all fail.
+example : decodeExact [0x66, 0x0f, 0x6e, 0xc1] = none ∧
+    decodeExact [0x66, 0x48, 0x0f, 0x6e, 0x01] = none ∧
+    decodeExact [0x66, 0x0f, 0x6c, 0x00] = none ∧
+    decodeExact [0x66, 0x2e, 0x0f, 0x6c, 0xc0] = none ∧
+    decodeExact [0x66, 0x48, 0x0f, 0x6e] = none ∧
+    decodeExact [0x66, 0x0f, 0x6c] = none := by decide +kernel
 
 -- Neither a truncated displacement nor an unsupported jump can retire.
 example : decodeExact [0x3e, 0xff, 0xe0] = some (.jmpReg 0) ∧

@@ -1376,8 +1376,15 @@ decodes through the first VerifyScript RET. It checks the 184
 instruction boundaries, including both evaluation calls, and reports
 the six jumps beyond the prefix. MOVAPS requires sixteen-byte
 alignment. The decoder recognizes the PXOR zero idiom only when both
-register operands are the same. Nonempty VerifyScript and general
-interpreter return proofs remain open.
+register operands are the same.
+
+Beyond the prefix, `verify_copy_registers` checks the MOVQ and
+PUNPCKLQDQ at VerifyScript offsets 1345 and 1353. MOVQ clears the
+upper 64 bits and PUNPCKLQDQ copies the low half of the source into
+the upper half of the destination. The register-only forms preserve
+memory and flags. The decoder tests cover independent register
+extensions, aliasing, unsupported memory operands and truncated
+encodings. Replay with `lake build BtcLean.Impl.ISA.X86.SpendDecode`.
 
 The x86-64 [interpreter entry](../../BtcLean/Impl/ISA/X86/EvalGuards.lean)
 checks the prologue through offset 166. The error pointer is the seventh
