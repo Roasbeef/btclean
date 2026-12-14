@@ -731,6 +731,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_splitPushes
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_splitPush
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_dup
+#assert_axioms BtcLean.Impl.ISA.Spend.PushSequence.pairLength
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashEncoding
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashLength
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashParses
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_dup
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_one
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_empty

@@ -1002,6 +1002,7 @@ import BtcLean.Impl.ISA.Spend.Constants
 import BtcLean.Impl.ISA.Spend.Payload
 import BtcLean.Impl.ISA.Spend.PushSequence
 import BtcLean.Impl.ISA.Spend.SplitPush
+import BtcLean.Impl.ISA.Spend.KeyHash
 import BtcLean.Impl.ISA.Spend.Dup
 import BtcLean.Impl.ISA.Spend.OpcodeFailure
 import BtcLean.Impl.ISA.Spend.Nops

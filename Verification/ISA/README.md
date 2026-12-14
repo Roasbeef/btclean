@@ -195,6 +195,14 @@ after one-byte and two-byte payloads. These are instances of
 the indexed theorem with no remaining hypotheses.
 Replay with `lake build BtcLean.Impl.ISA.Spend.SequenceBoundary`.
 
+[Spend.keyHashParses](../../BtcLean/Impl/ISA/Spend/KeyHash.lean)
+checks the standard P2PKH script with the independent tokenizer.
+The 20-byte hash is one payload even if its bytes look like opcodes.
+Two unlocking pushes of up to 520 bytes each cost at most 1,050
+bytes including both length fields. These bounds require no
+assumption about signature or key validity.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHash`.
+
 The [OP_DUP rule](../../BtcLean/Impl/ISA/Spend/Dup.lean) uses the
 independent evaluator for a one-byte locking script. Given up to
 1,000 complete nonempty unlocking pushes in at most 10,000 bytes,
