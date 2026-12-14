@@ -1725,6 +1725,10 @@ Checked claims:
   helper through its return. [Call.stored](RV64/EvalDupGrown.lean)
   proves that both new slots contain the original bytes and the
   temporary is still available for deletion.
+* [Dup.Prefix.growth](RV64/EvalDupTop.lean) copies the top of any
+  full nonempty stack. The growth helper receives a temporary
+  with the original bytes. The old array, all payloads and the
+  unread suffix remain available.
 * [Dup.Temporary.reachGrowth](RV64/EvalDupPath.lean) follows a
   single inherited item through the [allocation](RV64/EvalDupTemporary.lean)
   and [copy](RV64/EvalDupCopy.lean). The [temporary](RV64/EvalDupFilled.lean)

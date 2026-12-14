@@ -3,7 +3,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupFilled
 /-!
   # The RV64 OP_DUP path to the insertion helper
 
-  A single inherited item fills its vector. The original slot must
+  The inherited items fill the vector. The original top slot must
   remain readable until the handler has made a complete copy.
 
   Checked claims:
@@ -62,10 +62,10 @@ def Library (p : Permissions) (live : Word → Prop) (response : State → Optio
     Span live (bias + coreRV64MemmoveSlot) 8 ∧
     DisjointRead sp 1744 (bias + coreRV64MemmoveSlot) 8 ∧ Memmove.Runtime p live fn response
 
-/-- A full one-item stack reaches the linked growth entry with a
+/-- A full nonempty stack reaches the linked growth entry with a
 fresh complete copy in the temporary and the old item intact. -/
 theorem Temporary.reachGrowth
-    (env : Temporary p live (bias + coreRV64EvalScriptBase) r m slot buf bytes)
+    (env : Temporary p live (bias + coreRV64EvalScriptBase) r m slot buf bytes array)
     (pos : 0 < bytes.length) (bound : bytes.length ≤ 520)
     (runtime : Allocate p live response (bias + coreRV64EvalScriptBase) (r 2) bytes.length
       ⟨bias + coreRV64EvalScriptBase + 4600, r, m⟩)

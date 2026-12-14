@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.EvalOpcode
 import BtcLean.Impl.ISA.RV64.EvalDupRelease
 import BtcLean.Impl.ISA.RV64.EvalDupEntry
 import BtcLean.Impl.ISA.RV64.EvalDupPath
+import BtcLean.Impl.ISA.RV64.EvalDupTop
 import BtcLean.Impl.ISA.RV64.EvalDupGrown
 import BtcLean.Impl.ISA.RV64.EvalDupReturn
 import BtcLean.Impl.ISA.RV64.EvalSeparatorStep
@@ -1710,6 +1711,7 @@ run_cmd do
     ``ISA.RV64.Eval.Dup.returns_dup,
     ``ISA.RV64.Eval.Dup.invoke, ``ISA.RV64.Eval.Dup.Call.insert,
     ``ISA.RV64.Eval.Dup.Temporary.reachGrowth,
+    ``ISA.RV64.Eval.Dup.Prefix.growth,
     ``ISA.RV64.Eval.handlerAtWithCursor, ``ISA.RV64.Eval.Dup.enter,
     ``ISA.RV64.Eval.handlerAt, ``ISA.RV64.Eval.handlerAfterNops,
     ``ISA.RV64.Eval.AtHandler.returns_invalid,
@@ -4349,6 +4351,20 @@ run_cmd do
           ``ISA.RV64.Eval.Payload.Sequence.Context.growthAt, ``ISA.RV64.StackCopy.returns_growth,
           ``ISA.RV64.Eval.copyTarget] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Eval.Dup.Prefix.growth then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Eval.Dup.temporaryAtLast, ``ISA.RV64.Eval.Dup.Temporary.reachGrowth,
+          ``ISA.RV64.Eval.Dup.exitAfter, ``ISA.RV64.Eval.Dup.inheritedAfter,
+          ``ISA.RV64.Eval.Dup.slotRead, ``ISA.Core.ScriptRange.drop] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Eval.Dup.request, ``ISA.RV64.Eval.Dup.copy,
+          ``ISA.RV64.Eval.Dup.inlineEnd, ``ISA.RV64.Eval.Dup.bulkEnd,
+          ``ISA.RV64.Eval.Dup.growCall, ``ISA.RV64.Memmove.invoke,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      let single := (env.find? ``ISA.RV64.Eval.Dup.temporaryAt).get!.getUsedConstantsAsSet
+      unless single.contains ``ISA.RV64.Eval.Dup.temporaryAtLast do
+        throwError "singleton OP_DUP bypasses the last-slot proof"
     if n == ``ISA.RV64.Eval.Dup.Temporary.reachGrowth then
       for part in [``ISA.RV64.Eval.Dup.Temporary.allocate, ``ISA.RV64.Eval.Dup.request,
           ``ISA.RV64.Eval.Dup.install, ``ISA.RV64.Eval.Dup.transfer, ``ISA.RV64.Eval.Dup.copy,

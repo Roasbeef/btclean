@@ -595,6 +595,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupTemporary
 import BtcLean.Impl.ISA.RV64.EvalDupFilled
 import BtcLean.Impl.ISA.RV64.EvalDupPath
 import BtcLean.Impl.ISA.RV64.EvalDupSetup
+import BtcLean.Impl.ISA.RV64.EvalDupTop
 import BtcLean.Impl.ISA.RV64.EvalDupFrame
 import BtcLean.Impl.ISA.RV64.EvalDupInvoke
 import BtcLean.Impl.ISA.RV64.EvalDupGrowth

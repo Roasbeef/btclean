@@ -1,10 +1,11 @@
 import BtcLean.Impl.ISA.RV64.EvalDupCopy
 
 /-!
-  # Temporary storage for a single inherited RV64 item
+  # Temporary storage for the top inherited RV64 item
 
-  The main stack has one occupied slot and no spare room. Its
-  allocation and its payload remain live until insertion.
+  The main stack has no spare room. Its last occupied slot can
+  follow earlier items. The original array and payloads remain
+  live until insertion.
 
   Checked claims:
   * The linked allocation and setup protect all live data outside
@@ -29,10 +30,11 @@ open BtcLean.Impl.ISA.TokenizerImages BtcLean.Impl.ISA.SpendImages
 variable {live : Word → Prop} {response : State → Option State}
   {bias fn finish limit : Word} {s t u : State} {bytes : List UInt8}
 
-/-- The interpreter, its frame, the full one-element stack and
+/-- The interpreter, its frame, the full stack and
 the original payload are accessible at the OP_DUP handler. -/
 structure Temporary (p : Permissions) (live : Word → Prop) (base : Word)
-    (r : Nat → Word) (m : Memory) (slot buf : Word) (bytes : List UInt8) : Prop where
+    (r : Nat → Word) (m : Memory) (slot buf : Word) (bytes : List UInt8)
+    (array : Word := slot) : Prop where
   /-- The original interpreter image is loaded. -/
   image : Text.Mapped base coreRV64EvalScript m
   /-- The linked handler and both continuations are executable. -/
@@ -57,8 +59,10 @@ structure Temporary (p : Permissions) (live : Word → Prop) (base : Word)
   sa : (r 9).toNat % 8 = 0
   /-- Header writes in the frame cannot touch the stack object. -/
   outside : DisjointRead (r 2) 1744 (r 9) 24
-  /-- The occupied slot is the entire allocation. -/
-  header : Output.Header m (r 9) slot (slot + 24) (slot + 24)
+  /-- The last occupied slot finishes at the allocation limit. -/
+  header : Output.Header m (r 9) array (slot + 24) (slot + 24)
+  /-- The end of the stack differs from its beginning. -/
+  occupied : slot + 24 ≠ array
   /-- The slot remains live while making the temporary copy. -/
   protect : Span live slot 24
   /-- The top slot is readable. -/
@@ -90,7 +94,7 @@ def Allocate (p : Permissions) (live : Word → Prop) (response : State → Opti
 
 /-- From handler entry the linked code allocates the temporary and
 installs its header. All other live reads agree with handler entry. -/
-theorem Temporary.allocate (env : Temporary p live base r m slot buf bytes)
+theorem Temporary.allocate (env : Temporary p live base r m slot buf bytes array)
     (pos : 0 < bytes.length) (bound : bytes.length ≤ 520)
     (runtime : Allocate p live response base (r 2) bytes.length ⟨base + 4600, r, m⟩) :
     ∃ ptr t, Numeric.ViaNew p live response (base + 0x20f6be) (base + 4672) (r 2)
@@ -100,10 +104,9 @@ theorem Temporary.allocate (env : Temporary p live base r m slot buf bytes)
       Heap.Preserved live (r 2 + 648) 24 m t.mem ∧
       Output.Header t.mem (r 2 + 648) ptr ptr (ptr + word bytes.length) := by
   have align : (r 2).toNat % 8 = 0 := by have := env.aligned; omega
-  have ne : slot + 24 ≠ slot := by simp
   obtain ⟨call, path, pc, link, len, held, atSlot, size, mem⟩ :=
     request env.image env.exec env.write align env.stack env.sa env.header.1
-      env.header.2.1 ne env.access env.wa env.item.1.1 env.item.1.2.1 pos bound
+      env.header.2.1 env.occupied env.access env.wa env.item.1.1 env.item.1.2.1 pos bound
   have image : Text.Mapped call.pc coreRV64OperatorNew call.mem := by
     rw [pc]
     exact path.mapped env.alloc env.entry.2

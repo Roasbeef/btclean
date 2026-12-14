@@ -3717,6 +3717,13 @@ the [two slots](../../BtcLean/Impl/ISA/RV64/EvalDupGrown.lean)
 contain equal bytes. The handler still owns the temporary.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EvalDupGrown`.
 
+The [full stack proof](../../BtcLean/Impl/ISA/RV64/EvalDupTop.lean)
+checks the same copy for an arbitrary final slot. The array is
+16-byte aligned. Each 24-byte header has 8-byte alignment, which
+suffices for its three loads. At growth entry every old payload,
+the unread suffix and the operation count survive. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EvalDupTop`.
+
 The [path to the growth helper](../../BtcLean/Impl/ISA/RV64/EvalDupPath.lean)
 joins the allocation and copy blocks on a full one-slot stack.
 The temporary has its own fresh buffer. The [copy](../../BtcLean/Impl/ISA/RV64/EvalDupCopy.lean)

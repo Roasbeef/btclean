@@ -4007,6 +4007,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Inherited.afterRead
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Context.growthAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.temporaryAt
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.temporaryAtLast
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.Prefix.growth
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.slotRead
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.exitAfter
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.inheritedAfter
