@@ -103,15 +103,25 @@ private theorem keptWord (env : Environment p m base sp err guard canary)
 
 /-- Neither the execution data nor the interpreter stack changes the
 outer verifier's vector headers, canary or saved registers. -/
+theorem Environment.written (env : Environment p m base sp (r 15) guard canary)
+    (fields : Fields sp (r 15) regs)
+    (frame : Scan.Framed (Eval.result regs m) heap (child sp) 1744)
+    (saved : Saved m sp canary r) :
+    readLE heap (sp + 8) 8 = readLE m (sp + 8) 8 ∧ Written r sp canary m heap := by
+  refine ⟨keptWord env fields frame 8 (by decide) (by decide), ?_, ?_, saved.after ?_⟩
+  · intro a n safe
+    rw [frame _ _ safe.2.1, Eval.result_read _ (fields.outside safe)]
+  · exact fun k _ hi => keptWord env fields frame k (by omega) (.inl hi)
+  · exact fun k lo hi => keptWord env fields frame k hi (.inr lo)
+
+/-- Neither the execution data nor the interpreter stack changes the
+outer verifier's vector headers, canary or saved registers. -/
 theorem Environment.intact (env : Environment p m base sp (r 15) guard canary)
     (fields : Fields sp (r 15) regs)
     (frame : Scan.Framed (Eval.result regs m) heap (child sp) 1744)
     (headers : Stacks sp m) (saved : Saved m sp canary r) :
     Intact r sp canary m heap := by
-  refine ⟨?_, headers.after ?_, saved.after ?_⟩
-  · intro a n safe
-    rw [frame _ _ safe.2.1, Eval.result_read _ (fields.outside safe)]
-  · exact fun k _ hi => keptWord env fields frame k (by omega) (.inl hi)
-  · exact fun k lo hi => keptWord env fields frame k hi (.inr lo)
+  obtain ⟨_, keep, words, stable⟩ := env.written fields frame saved
+  exact ⟨keep, headers.after words, stable⟩
 
 end BtcLean.Impl.ISA.RV64.Verify

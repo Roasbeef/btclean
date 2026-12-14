@@ -894,7 +894,10 @@ def main : IO Unit := do
         [(0, 0, 0x4000, 1), (0, 0x4500, 0, 16), (1, 0x4500, 0, 16), (0x20e15, 0, 0x4000, 9),
           (0x20e15, 0x4500, 0x4000, 16)] do
       CoreSpendCheck.checkNumericUnlock count value flags witness err
-  IO.println "RV64 passed 20 first stack returns and 8 handoffs through final acceptance."
+  for n in List.finRange 17 do
+    if 1 < n.val && n.val < 16 then
+      CoreSpendCheck.checkNumericUnlock 0 n 0x20614 0 0x4000
+  IO.println "RV64 passed 34 first stack returns and 22 handoffs through final acceptance."
   for count in [1, 28, 29, 201] do
     for (flags, witness, err) in [(0, 0, 0), (0x20e15, 0x4500, 0x4000)] do
       CoreSpendCheck.checkNopUnlock count (flags != 0) flags witness err

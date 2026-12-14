@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyReaderFrame
   data reads use the same separation as the subsequent calls.
 
   Checked claims:
+  * Live code cannot overlap the numeric serializer's writable frame.
   * The verifier, interpreter, script object and script bytes
     survive reuse of the private frame.
   * Numeric allocation and witness inspection retain their entry
@@ -35,6 +36,13 @@ private theorem codeApart {dst : Word} (write : Span p.writable dst k)
   rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm dst,
     BitVec.sub_add_cancel] at bad
   exact p.protectedCode _ (ex.2.2 j hj) bad
+
+/-- Live executable bytes outside the verifier outputs are also
+protected from the numeric serializer's writable frame. -/
+theorem Protected.ofText (write : Span p.writable low 144)
+    (ex : TextAccess p a n) (span : Span live a n) (safe : Outside sp err a n) :
+    Protected live sp low err a n :=
+  ⟨span, codeApart write ex, safe⟩
 
 /-- The resolved stub and verifier text survive writes in the
 reader frame when the import slot is outside that frame. -/

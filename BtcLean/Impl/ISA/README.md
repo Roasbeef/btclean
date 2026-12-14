@@ -1167,6 +1167,11 @@ Checked claims:
   interpreter. Its single item still holds the byte produced by
   the independent evaluator. The stack at the second call
   points to both allocations from the first interpreter.
+* [Verify.returns_numericEmpty](RV64/VerifyNumericSpend.lean)
+  proves that an empty locking script accepts the number left
+  by scriptSig after up to 201 OP_NOPs with P2SH, WITNESS,
+  SIGPUSHONLY and CLEANSTACK off. The verifier releases both
+  allocations and returns the selected input's Script verdict.
 * [Eval.handlerAt](RV64/EvalFirstHandler.lean) checks dispatch
   from a decoded one-byte token at any active position with the
   mask and empty work vectors intact, excluding OP_CODESEPARATOR.

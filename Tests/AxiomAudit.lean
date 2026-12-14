@@ -663,6 +663,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_opcodeFailure
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_nops
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_nopsEmpty
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_numericEmpty
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_overCount
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_malformed
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_malformed
@@ -1413,6 +1414,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Environment.outputs
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Environment.resultWord
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Environment.intact
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Environment.written
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.evaluateKeeping
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Protected.ofText
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.evaluate
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.runSig
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.runPk
@@ -1626,6 +1630,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Preserved.number
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.passNumber
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.reachPkNumeric
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.routePlain
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishPlain
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.numericAfterEmpty
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.prefix
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.environment
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.EmptyScript.protectedSize
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.decision
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.throughPlain
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishNumericEmpty
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_numericEmpty
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.preservedWords
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.invokeKeeping
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.fourthFillKeeping

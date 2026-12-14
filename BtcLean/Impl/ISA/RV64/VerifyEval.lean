@@ -36,14 +36,16 @@ private theorem child_aligned (aligned : sp.toNat % 8 = 0) : (child sp).toNat % 
 
 /-- Either empty program executes the checked interpreter body through
 a successful return at the expected link without disturbing the stacks. -/
-theorem evaluate (ctx : Context p s.mem bias sp (r 15) fn)
+theorem evaluateKeeping (ctx : Context p s.mem bias sp (r 15) fn)
     (env : Environment p s.mem (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
     (args : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r link script data s)
     (empty : EmptyScript p s.mem sp (r 15) script)
-    (headers : Stacks sp s.mem) (saved : Saved s.mem sp canary r)
+    (saved : Saved s.mem sp canary r)
     (obj : data = 216 ∨ data = 344) (even : link &&& ~~~1 = link) :
     CheckedArrives p s (fun t => t.regs 18 = s.regs 18 ∧
-      Back (bias + coreRV64VerifyScriptBase) sp guard canary r s.mem link t) := by
+      t.pc = bias + coreRV64VerifyScriptBase + link ∧ t.regs 10 = 1 ∧ t.regs 26 = sp + 56 ∧
+      Live r sp guard t.regs ∧ readLE t.mem (sp + 8) 8 = readLE s.mem (sp + 8) 8 ∧
+      Written r sp canary s.mem t.mem) := by
   obtain ⟨target, ret, _, program, _, _, version, output, err, vector, live⟩ := args
   rw [eval_location] at target
   have fields : Fields sp (r 15) s.regs := by
@@ -68,8 +70,22 @@ theorem evaluate (ctx : Context p s.mem bias sp (r 15) fn)
   obtain ⟨before, t, trace, _, last, pc, restored, yes, frame⟩ := call
   obtain ⟨_, top, gp, tp, s0, s1, s2, s3, s4, _, _, s7, s8, _, s10, _⟩ := restored
   refine ⟨t, trace.tail last, s2, pc.trans ret, yes, s10.trans vector, ?_,
-    env.intact fields frame headers saved⟩
+    env.written fields frame saved⟩
   simpa only [Live, top, gp, tp, s0, s1, s3, s4, s7, s8] using live
+
+/-- Either empty program executes the checked interpreter body through
+a successful return at the expected link without disturbing the stacks. -/
+theorem evaluate (ctx : Context p s.mem bias sp (r 15) fn)
+    (env : Environment p s.mem (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (args : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r link script data s)
+    (empty : EmptyScript p s.mem sp (r 15) script)
+    (headers : Stacks sp s.mem) (saved : Saved s.mem sp canary r)
+    (obj : data = 216 ∨ data = 344) (even : link &&& ~~~1 = link) :
+    CheckedArrives p s (fun t => t.regs 18 = s.regs 18 ∧
+      Back (bias + coreRV64VerifyScriptBase) sp guard canary r s.mem link t) := by
+  obtain ⟨t, run, witness, ret, yes, vec, live, _, keep, words, intact⟩ :=
+    evaluateKeeping ctx env args empty saved obj even
+  exact ⟨t, run, witness, ret, yes, vec, live, keep, headers.after words, intact⟩
 
 /-- After its two zero fills the verifier evaluates the empty input
 script. It resumes at the link with success and empty stacks. -/
