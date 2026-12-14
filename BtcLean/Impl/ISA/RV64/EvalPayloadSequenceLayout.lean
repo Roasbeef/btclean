@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadSequencePosition
   # The RV64 interpreter's stack and reader before dispatch
 
   Checked claims:
+  * Reader and opcode temporaries can use the same growth helper.
   * The occupied stack fills the helper's input contract at capacity.
   * When room remains, the same stack supplies the in-place branch.
 -/
@@ -33,18 +34,26 @@ theorem retainedSpan (span : Span live a n) :
     Span (retain live items buf cap) a n :=
   span.mono fun _ h => .inl (.inl h)
 
-/-- Growth only depends on the occupied slots and the live frame,
-regardless of how many slots came from the earlier script. -/
-theorem Position.growth
+/-- The active interpreter supplies the linked growth helper's
+inputs for any aligned source vector kept outside the scratch
+area and stack header. The return address may vary by opcode. -/
+theorem Context.growthAt
     (setup : Context p live m r bias fn sp guard canary data stop program)
-    (h : Position p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
-      array items.length buf cap cursor s j) (small : items.length ≤ 1000) :
-    let base := bias + coreRV64EvalScriptBase
-    StackCopy.GrowthInputs p (retain live items buf cap) s.mem
-      (Full.arguments base s.regs array items.length)
-      (base + -0x4b752) (s.regs 2 + -112) guard canary array items.length := by
+    (kept : CopiedReads live r sp m heap) (images : Images p live m heap)
+    (check : Canary p heap (bias + coreRV64EvalScriptBase) sp guard canary r)
+    (top : regs 2 = sp) (link : regs 1 &&& ~~~1 = regs 1)
+    (dst : regs 10 = r 10) (point : regs 11 = array + word (24 * items.length))
+    (source : Span live (regs 12) 24 ∧ Span p.readable (regs 12) 24 ∧
+      (regs 12).toNat % 8 = 0 ∧ DisjointRead (sp + -112) 112 (regs 12) 24 ∧
+      DisjointRead (r 10) 24 (regs 12) 24)
+    (header : Output.Header heap (r 10) array (array + word (24 * items.length))
+      (array + word (24 * items.length)))
+    (slots : Heap.Fresh (retain live items buf cap) p.readable p.writable 0 0 array
+      (24 * items.length))
+    (pos : 0 < items.length) (small : items.length ≤ 1000) :
+    StackCopy.GrowthInputs p (retain live items buf cap) heap regs
+      (bias + coreRV64EvalScriptBase + -0x4b752) (sp + -112) guard canary array items.length := by
   have b := setup.copy.copy
-  have kept := h.frame.prior
   have tables := setup.tables
   let base := bias + coreRV64EvalScriptBase
   have factor : Span live (base + -0x4b752 + 0x2f6bca#64) coreRV64InverseThree.size := by
@@ -57,18 +66,13 @@ theorem Position.growth
   have release := setup.env.release
   rw [deleteAt, show base + 0x20e1ae = base + -0x4b752 + 0x259900 by
     rw [BitVec.add_assoc base]; rfl] at release
-  have cell := h.frame.check.2.1
-  have value := h.frame.check.2.2.2.2.2.1
-  have top := h.regs.1.1
-  have dst := h.regs.1.2.2.2.1
-  have slots := h.stack.contents.2.1.withReader h.stack.contents.2.2 h.stack.reader
-  dsimp only
-  rw [top]
-  refine ⟨⟨retainedSpan b.code.span, b.code.apart, h.images b.code.mapped b.exec b.code.span⟩,
-    ⟨retainedSpan b.alloc.span, b.alloc.apart, h.images b.alloc.mapped b.entry b.alloc.span⟩,
+  have cell := check.2.1
+  have value := check.2.2.2.2.2.1
+  refine ⟨⟨retainedSpan b.code.span, b.code.apart, images b.code.mapped b.exec b.code.span⟩,
+    ⟨retainedSpan b.alloc.span, b.alloc.apart, images b.alloc.mapped b.entry b.alloc.span⟩,
     ⟨retainedSpan release.1, writableApart b.write release.2.2.2,
-      h.images release.2.1 release.2.2 release.1⟩,
-    b.exec, b.entry, release.2.2, ⟨top.trans b.stack, b.link, b.aligned⟩,
+      images release.2.1 release.2.2 release.1⟩,
+    b.exec, b.entry, release.2.2, ⟨top.trans b.stack, link, b.aligned⟩,
     ⟨retainedSpan b.frame, b.read, b.write⟩,
     ⟨b.cell.1, ?_, b.cell.2.2⟩, ?_,
     ⟨kept.mapped factor b.inv.2.2 setup.copy.inv gap b.inv.1, b.inv.2⟩,
@@ -77,17 +81,37 @@ theorem Position.growth
     ⟨⟨retainedSpan tables.overflow.span, tables.overflow.apart,
       kept.mapped tables.overflow.span tables.overflow.apart tables.safe tables.away
         tables.overflow.mapped⟩, tables.access⟩,
-    ?_, ?_, ⟨?_, rfl⟩, slots.2.1, h.stack.pos, small⟩
+    ?_, ?_, ⟨?_, point⟩, slots, pos, small⟩
   · rw [BitVec.add_assoc]
     exact cell
-  · simp only [Full.arguments, dst]
+  · rw [dst]
     exact ⟨retainedSpan b.key.1, b.key.2.1, value, b.key.2.2.2⟩
-  · simp only [Full.arguments, dst]
+  · rw [dst]
     exact ⟨retainedSpan b.stackVec.1, b.stackVec.2⟩
-  · simp only [Full.arguments, dst, top]
-    exact ⟨retainedSpan b.source.1, b.source.2⟩
-  · simp only [Full.arguments, dst]
-    exact h.stack.header
+  · rw [dst]
+    exact ⟨retainedSpan source.1, source.2⟩
+  · rw [dst]
+    exact header
+
+/-- Growth only depends on the occupied slots and the live frame,
+regardless of how many slots came from the earlier script. -/
+theorem Position.growth
+    (setup : Context p live m r bias fn sp guard canary data stop program)
+    (h : Position p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
+      array items.length buf cap cursor s j) (small : items.length ≤ 1000) :
+    let base := bias + coreRV64EvalScriptBase
+    StackCopy.GrowthInputs p (retain live items buf cap) s.mem
+      (Full.arguments base s.regs array items.length)
+      (base + -0x4b752) (s.regs 2 + -112) guard canary array items.length := by
+  have top := h.regs.1.1
+  have dst := h.regs.1.2.2.2.1
+  have slots := h.stack.contents.2.1.withReader h.stack.contents.2.2 h.stack.reader
+  dsimp only
+  rw [top]
+  refine setup.growthAt h.frame.prior h.images h.frame.check top setup.copy.copy.link
+    dst rfl ?_ h.stack.header slots.2.1 h.stack.pos small
+  simp only [Full.arguments, top]
+  exact setup.copy.copy.source
 
 /-- The growth resources follow from the live caller and its interpreter-entry
 inputs. The synthetic arguments contain only values recovered at the call. -/

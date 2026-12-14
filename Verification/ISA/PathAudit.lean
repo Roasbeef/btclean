@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.EvalOpcode
 import BtcLean.Impl.ISA.RV64.EvalDupRelease
 import BtcLean.Impl.ISA.RV64.EvalDupEntry
 import BtcLean.Impl.ISA.RV64.EvalDupPath
+import BtcLean.Impl.ISA.RV64.EvalDupGrown
 import BtcLean.Impl.ISA.RV64.EvalSeparatorStep
 import BtcLean.Impl.ISA.RV64.NumberEntry
 import BtcLean.Impl.ISA.RV64.NumberPayload
@@ -703,6 +704,8 @@ run_cmd do
   let env ← getEnv
   let deps := fun n => ((visit env n).run ({}, {})).2.1
   for (entry, general) in [
+      (``ISA.RV64.Eval.Payload.Sequence.Inherited.read, ``ISA.RV64.Eval.Payload.Sequence.Inherited.afterRead),
+      (``ISA.RV64.Eval.Payload.Sequence.Position.growth, ``ISA.RV64.Eval.Payload.Sequence.Context.growthAt),
       (``ISA.RV64.Eval.handlerAt, ``ISA.RV64.Eval.handlerAtWithCursor),
       (``ISA.RV64.Eval.Dup.enter, ``ISA.RV64.Eval.handlerAtWithCursor),
       (``ISA.RV64.Eval.Payload.Sequence.Current.insert,
@@ -1479,6 +1482,7 @@ run_cmd do
     ``ISA.RV64.checkedWindow, ``ISA.RV64.Eval.underflow, ``ISA.RV64.Eval.returns_underflow,
     ``ISA.RV64.Eval.opReturn, ``ISA.RV64.Eval.checkSigAdd, ``ISA.RV64.Eval.returns_direct,
     ``ISA.RV64.Eval.Dup.copy, ``ISA.RV64.Eval.Dup.Temporary.allocate,
+    ``ISA.RV64.Eval.Dup.invoke, ``ISA.RV64.Eval.Dup.Call.insert,
     ``ISA.RV64.Eval.Dup.Temporary.reachGrowth,
     ``ISA.RV64.Eval.handlerAtWithCursor, ``ISA.RV64.Eval.Dup.enter,
     ``ISA.RV64.Eval.handlerAt, ``ISA.RV64.Eval.handlerAfterNops,
@@ -3868,6 +3872,17 @@ run_cmd do
           ``ISA.RV64.Eval.Numeric.fieldAfterRead, ``ISA.RV64.Eval.retireStatus,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Dup.invoke then
+      for part in [``ISA.RV64.Eval.Dup.enter, ``ISA.RV64.Eval.handlerAtWithCursor,
+          ``ISA.RV64.Eval.firstTokenWithMask, ``ISA.RV64.Eval.Dup.Temporary.reachGrowth,
+          ``ISA.RV64.Eval.Dup.temporaryAt, ``ISA.RV64.Eval.Payload.Sequence.Inherited.afterRead,
+          ``ISA.RV64.Eval.Dup.inheritedAfter, ``ISA.RV64.Eval.Dup.exitAfter] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Eval.Dup.Call.insert then
+      for part in [``ISA.RV64.Eval.Dup.Call.growth, ``ISA.RV64.Eval.Dup.Call.bulk,
+          ``ISA.RV64.Eval.Payload.Sequence.Context.growthAt, ``ISA.RV64.StackCopy.returns_growth,
+          ``ISA.RV64.Eval.copyTarget] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.Eval.Dup.Temporary.reachGrowth then
       for part in [``ISA.RV64.Eval.Dup.Temporary.allocate, ``ISA.RV64.Eval.Dup.request,
           ``ISA.RV64.Eval.Dup.install, ``ISA.RV64.Eval.Dup.transfer, ``ISA.RV64.Eval.Dup.copy,

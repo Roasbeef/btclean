@@ -46,14 +46,13 @@ structure Inherited (p : Permissions) (live : Word → Prop) (m : Memory)
   /-- The initialization marker is live. -/
   marker : Span live (r 15 + 33) 1
 
-/-- The reader preserves all inherited storage and returns a fresh
-allocation separate from the occupied header array and its payloads. -/
-theorem Inherited.read
+/-- Reading an opcode preserves the incoming main stack, including
+every occupied slot and payload, even if the read needs no allocation. -/
+theorem Inherited.afterRead
     (h : Inherited p live m r items array count)
     (copy : Eval.Copy.Site p live m r base sp guard canary)
-    (frame : AfterRead r m heap sp) (keep : Kept (protect live items array count) sp heap out)
-    (fresh : Heap.Fresh (protect live items array count) p.readable p.writable 0 0 buf cap) :
-    Store p live out (r 10) items array count buf cap := by
+    (frame : AfterRead r m heap sp) (keep : Kept (protect live items array count) sp heap out) :
+    Inherited p live out r items array count := by
   obtain ⟨contents, owned, slots⟩ := h.contents
   have child := copy.copy.frame
   have parent := copy.reserved.frame
@@ -67,7 +66,7 @@ theorem Inherited.read
   refine ⟨h.pos, h.fits, keep.header (protectSpan stack.1) stack.2.2.2.2
     copy.reserved.away.flip (h.header.after ?_),
     ⟨contents.after (StackItems.headersOfReads ?_) (owned.protectedReads ?_), owned, slots⟩,
-    fresh⟩
+    h.position, h.marker⟩
   · intro i hi
     exact (frame _ _ (stack.2.2.2.2.field i 8 hi) (copy.reserved.away.flip.field i 8 hi)).trans
       (pending_read _ (copy.separate.field i 8 hi))
@@ -76,5 +75,16 @@ theorem Inherited.read
     exact same _ _ ((StackItems.regionSpan _ slots.2.1.1).field _ _ bound)
       fun _ _ span => (slots.apart (StackItems.prior _ span)).flip.field _ _ bound
   exact fun _ _ span => same _ _ (span.mono fun _ hx => .inl hx)
+
+/-- The reader preserves all inherited storage and returns a fresh
+allocation separate from the occupied header array and its payloads. -/
+theorem Inherited.read
+    (h : Inherited p live m r items array count)
+    (copy : Eval.Copy.Site p live m r base sp guard canary)
+    (frame : AfterRead r m heap sp) (keep : Kept (protect live items array count) sp heap out)
+    (fresh : Heap.Fresh (protect live items array count) p.readable p.writable 0 0 buf cap) :
+    Store p live out (r 10) items array count buf cap := by
+  have retained := h.afterRead copy frame keep
+  exact ⟨retained.pos, retained.fits, retained.header, retained.contents, fresh⟩
 
 end BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence

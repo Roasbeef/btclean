@@ -1641,6 +1641,11 @@ Checked claims:
   [Script step](Spend/Separator.lean) on the operation count, opcode
   number and start of the suffix. [Eval.separatorChecked](RV64/EvalSeparatorChecked.lean)
   also identifies the stack error branch above 1,000 items.
+* [Dup.invoke](RV64/EvalDupInvoke.lean) runs the interpreter to the
+  growth call. [Call.insert](RV64/EvalDupInsert.lean) follows the
+  helper through its return. [Call.stored](RV64/EvalDupGrown.lean)
+  proves that both new slots contain the original bytes and the
+  temporary is still available for deletion.
 * [Dup.Temporary.reachGrowth](RV64/EvalDupPath.lean) follows a
   single inherited item through the [allocation](RV64/EvalDupTemporary.lean)
   and [copy](RV64/EvalDupCopy.lean). The [temporary](RV64/EvalDupFilled.lean)

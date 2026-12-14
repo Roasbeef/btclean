@@ -3552,6 +3552,15 @@ OP_CHECKSIG and OP_CHECKSIGVERIFY cases fail before checking a signature.
 
 The [interpreter](../../BtcLean/Impl/ISA/RV64/EvalStackError.lean)
 preserves the empty stack header from the call through dispatch.
+The [RV64 interpreter](../../BtcLean/Impl/ISA/RV64/EvalDupInvoke.lean)
+passes its local copy at `sp + 648` to the existing
+[growth helper](../../BtcLean/Impl/ISA/RV64/EvalDupInsert.lean).
+The helper moves the first header, appends a second item with
+its own buffer, and returns to `EvalScript + 4752`. At that point
+the [two slots](../../BtcLean/Impl/ISA/RV64/EvalDupGrown.lean)
+contain equal bytes. The handler still owns the temporary.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalDupGrown`.
+
 The [path to the growth helper](../../BtcLean/Impl/ISA/RV64/EvalDupPath.lean)
 joins the allocation and copy blocks on a full one-slot stack.
 The temporary has its own fresh buffer. The [copy](../../BtcLean/Impl/ISA/RV64/EvalDupCopy.lean)
