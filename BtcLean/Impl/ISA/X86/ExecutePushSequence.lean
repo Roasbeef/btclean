@@ -44,6 +44,41 @@ variable {tokens prior more : List Script.Token}
 
 /-- A first checked push on a nonempty sequence extends through
 every subsequent push. The final trace retains the full stack,
+caller and cursor at the end of the selected script.
+The flags, P2SH marker and witness field are preserved as well. -/
+theorem FirstPush.sequenceWith
+    (first : FirstPush p live m old fs vm main (r 5) ra (r 14) data bytes capacity.toNat
+      token rest s u)
+    (h : Success p live old fs vm pair m r script len sigCap main alt s)
+    (env : Setup p live old m) (images : Images p live old m)
+    (image : ParserImage p live m old (r 14))
+    (ctx : ParseInput p live m old (r 14) data capacity bytes)
+    (code : DispatchImages p live old m)
+    (free : StackClear live old) (clear : Clear old vm 440)
+    (outside : DisjointRead main (24 * 1003) (child old) 440)
+    (bound : bytes.length ≤ 10000)
+    (seq : Spend.PushSequence bytes (token :: tokens))
+    (depth : (token :: tokens).length ≤ 1000) :
+    CheckedArrives p (invoke s ra) (fun w => PushControl vm s.mem w.mem ∧
+      PushResult p live m old fs vm main (r 5) ra (r 14) data
+        (if len = 0 then 1 else 0) bytes capacity.toNat (token :: tokens) w) := by
+  have next : Spend.PushSequence rest tokens := by
+    obtain ⟨_, _, _, path, _⟩ := first
+    obtain ⟨_, _, _, _, _, _, _, _, result, _⟩ := path
+    obtain ⟨lt, read⟩ := result.parsed
+    have full : Spend.PushSequence (bytes[0] :: bytes.drop (0 + 1)) (token :: tokens) := by
+      rw [← List.drop_eq_getElem_cons lt, List.drop_zero]
+      exact seq
+    exact full.tail read
+  obtain ⟨pc, w, begin, one, stage⟩ := first.stageWith h image ctx code free clear
+  obtain ⟨out, run, all, final⟩ :=
+    stage.runWith h env images image ctx code free clear outside bound
+    next (by simp at depth ⊢; omega)
+  exact ⟨pc, out, begin.trans run, one.trans all,
+    final.result seq (PushSpace.ofReturned h env image ctx outside) (separate clear) depth⟩
+
+/-- A first checked push on a nonempty sequence extends through
+every subsequent push. The final trace retains the full stack,
 caller and cursor at the end of the selected script. -/
 theorem FirstPush.sequence
     (first : FirstPush p live m old fs vm main (r 5) ra (r 14) data bytes capacity.toNat
@@ -60,19 +95,41 @@ theorem FirstPush.sequence
     (depth : (token :: tokens).length ≤ 1000) :
     CheckedArrives p (invoke s ra) (PushResult p live m old fs vm main (r 5) ra (r 14)
       data (if len = 0 then 1 else 0) bytes capacity.toNat (token :: tokens)) := by
-  have next : Spend.PushSequence rest tokens := by
-    obtain ⟨_, _, _, path, _⟩ := first
-    obtain ⟨_, _, _, _, _, _, _, _, result, _⟩ := path
-    obtain ⟨lt, read⟩ := result.parsed
-    have full : Spend.PushSequence (bytes[0] :: bytes.drop (0 + 1)) (token :: tokens) := by
-      rw [← List.drop_eq_getElem_cons lt, List.drop_zero]
-      exact seq
-    exact full.tail read
-  obtain ⟨pc, w, begin, stage⟩ := first.stage h image ctx code free clear
-  obtain ⟨out, run, final⟩ := stage.run h env images image ctx code free clear outside bound
-    next (by simp at depth ⊢; omega)
-  exact ⟨pc, out, begin.trans run, final.result seq (PushSpace.ofReturned h env image ctx outside)
-    (separate clear) depth⟩
+  obtain ⟨pc, w, run, _, result⟩ :=
+    first.sequenceWith h env images image ctx code free clear outside bound seq depth
+  exact ⟨pc, w, run, result⟩
+
+/-- Execute on a returned engine consumes a nonempty selected
+script of up to 1000 legal nonempty pushes. Step regains control
+with every data slice and the payload of the final token on top.
+The flags, P2SH marker and witness field are preserved as well. -/
+theorem executePushSequenceWith
+    (ret : Returned p live respond old fs vm pair main alt r f m script len sigCap s)
+    (env : Setup p live old m) (images : Images p live old m)
+    (image : ParserImage p live m old (r 14))
+    (ctx : ParseInput p live m old (r 14) data capacity bytes)
+    (code : DispatchImages p live old m)
+    (stack : r 4 = old + 200) (free : StackClear live old)
+    (apart : ∀ vm pair t, ViaPair p live respond old fs vm pair r f m t →
+      Clear old vm 440 ∧ Clear old pair 48)
+    (outside : DisjointRead main (24 * 1003) (child old) 440)
+    (ptr : (if len = 0 then r 0 else script) = data)
+    (size : (if len = 0 then r 3 else len) = word bytes.length)
+    (space : (if len = 0 then r 1 else sigCap) = capacity)
+    (nonempty : 0 < bytes.length) (bound : bytes.length ≤ 10000)
+    (seq : Spend.PushSequence bytes tokens) (depth : tokens.length ≤ 1000) (ra : Word) :
+    CheckedArrives p (invoke s ra) (fun w => PushControl vm s.mem w.mem ∧
+      PushResult p live m old fs vm main (r 5) ra (r 14) data
+        (if len = 0 then 1 else 0) bytes capacity.toNat tokens w) := by
+  have full : Spend.PushSequence (bytes[0] :: bytes.drop 1) tokens := by
+    rw [← List.drop_eq_getElem_cons nonempty, List.drop_zero]
+    exact seq
+  obtain ⟨_, _, _, rfl, read, pos, limit, _⟩ := full.read
+  obtain ⟨_, _, _, _, first⟩ := firstPush ret env images image ctx code stack free apart outside
+    ptr size space nonempty bound ra read (Spend.pushBounds read pos) limit
+  have clear := (objectsClear ret apart).1
+  obtain ⟨_, _, _, _, h⟩ := ret
+  exact first.sequenceWith h env images image ctx code free clear outside bound seq depth
 
 /-- Execute on a returned engine consumes a nonempty selected
 script of up to 1000 legal nonempty pushes. Step regains control
@@ -94,14 +151,8 @@ theorem executePushSequence
     (seq : Spend.PushSequence bytes tokens) (depth : tokens.length ≤ 1000) (ra : Word) :
     CheckedArrives p (invoke s ra) (PushResult p live m old fs vm main (r 5) ra (r 14)
       data (if len = 0 then 1 else 0) bytes capacity.toNat tokens) := by
-  have full : Spend.PushSequence (bytes[0] :: bytes.drop 1) tokens := by
-    rw [← List.drop_eq_getElem_cons nonempty, List.drop_zero]
-    exact seq
-  obtain ⟨_, _, _, rfl, read, pos, limit, _⟩ := full.read
-  obtain ⟨_, _, _, _, first⟩ := firstPush ret env images image ctx code stack free apart outside
-    ptr size space nonempty bound ra read (Spend.pushBounds read pos) limit
-  have clear := (objectsClear ret apart).1
-  obtain ⟨_, _, _, _, h⟩ := ret
-  exact first.sequence h env images image ctx code free clear outside bound seq depth
+  obtain ⟨pc, w, run, _, result⟩ := executePushSequenceWith ret env images image ctx code
+    stack free apart outside ptr size space nonempty bound seq depth ra
+  exact ⟨pc, w, run, result⟩
 
 end BtcLean.Impl.ISA.X86.Execute

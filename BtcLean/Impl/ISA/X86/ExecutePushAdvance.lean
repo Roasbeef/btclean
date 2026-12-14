@@ -51,6 +51,46 @@ theorem ReadOpcode.suffix
 
 /-- A nonempty complete suffix after the data push supplies the
 next Step call at the exact advanced cursor and ordinal. All the
+stack headers through the one just appended survive the call.
+The flags, P2SH marker and witness field are preserved as well. -/
+theorem PushedSlice.nextStepWith
+    (done : PushedSlice p s (child old) vm main data bytes pos cap d 1003 token ordinal count u t)
+    (path : ReadOpcode p s (child old) vm data bytes pos cap token rest ordinal count u)
+    (access : StepAccess p (child old) vm (s.regs 14) data bytes)
+    (space : PushSpace p (child old) vm main data bytes.length d 1003)
+    (engine : Allocated p live old vm 440) (free : StackClear live old)
+    (images : Images p live old m)
+    (saved : SavedCalls t.mem (child old) vm bp ra) (err : readLE t.mem (vm + 256) 8 = 0)
+    (kept : Preserved live old 296 m t.mem) (initial : PushContext s.mem vm index)
+    (depth : d + 1 ≤ 1000) (bound : bytes.length ≤ 10000)
+    (valid : Spend.Parses rest) (more : rest ≠ []) :
+    CheckedArrives p t (fun w =>
+      PushControl vm t.mem w.mem ∧
+      PushReady live m old s.fsBase vm main bp ra (s.regs 14) data index bytes
+        (pos + token.byteSize) cap (d + 1) (ordinal + 1) count w ∧
+      ∀ off n : Nat, off + n ≤ 24 * (d + 1) →
+        readLE w.mem (main + word off) n = readLE t.mem (main + word off) n) := by
+  have context := done.context path space access.apart initial
+  have lt : pos + token.byteSize < bytes.length := by
+    have ne := List.length_pos_of_ne_nil more
+    rw [← path.suffix, List.length_drop] at ne
+    omega
+  obtain ⟨pc, w, trace, entry⟩ := done.again access space.write saved
+    (images.method.after kept).1 (images.loop.after kept).1 images.loop.2.1
+    context.2.2.2.1 depth lt bound
+  obtain ⟨control, ready⟩ :=
+    entry.readyWith done access space engine free saved err kept context lt
+      (path.suffix.symm ▸ valid)
+  refine ⟨pc, w, trace, control, ready, ?_⟩
+  obtain ⟨_, _, _, _, _, _, _, _, mem⟩ := entry
+  intro off n fits
+  rw [mem, repeatCall]
+  exact (((space.frame.flip.field off n (by omega)).storeField 376 8 (by decide)).read_store
+    _ _).trans (((space.away.flip.field off n (by omega)).storeField 160 8
+      (by decide)).read_store _ _)
+
+/-- A nonempty complete suffix after the data push supplies the
+next Step call at the exact advanced cursor and ordinal. All the
 stack headers through the one just appended survive the call. -/
 theorem PushedSlice.nextStep
     (done : PushedSlice p s (child old) vm main data bytes pos cap d 1003 token ordinal count u t)
@@ -68,21 +108,9 @@ theorem PushedSlice.nextStep
         (pos + token.byteSize) cap (d + 1) (ordinal + 1) count w ∧
       ∀ off n : Nat, off + n ≤ 24 * (d + 1) →
         readLE w.mem (main + word off) n = readLE t.mem (main + word off) n) := by
-  have context := done.context path space access.apart initial
-  have lt : pos + token.byteSize < bytes.length := by
-    have ne := List.length_pos_of_ne_nil more
-    rw [← path.suffix, List.length_drop] at ne
-    omega
-  obtain ⟨pc, w, trace, entry⟩ := done.again access space.write saved
-    (images.method.after kept).1 (images.loop.after kept).1 images.loop.2.1
-    context.2.2.2.1 depth lt bound
-  refine ⟨pc, w, trace, entry.ready done access space engine free saved err kept context lt
-    (path.suffix.symm ▸ valid), ?_⟩
-  obtain ⟨_, _, _, _, _, _, _, _, mem⟩ := entry
-  intro off n fits
-  rw [mem, repeatCall]
-  exact (((space.frame.flip.field off n (by omega)).storeField 376 8 (by decide)).read_store
-    _ _).trans (((space.away.flip.field off n (by omega)).storeField 160 8
-      (by decide)).read_store _ _)
+  obtain ⟨pc, w, run, _, ready⟩ :=
+    done.nextStepWith path access space engine free images saved err kept initial depth bound
+      valid more
+  exact ⟨pc, w, run, ready⟩
 
 end BtcLean.Impl.ISA.X86.Execute

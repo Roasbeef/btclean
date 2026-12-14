@@ -74,6 +74,33 @@ def NopDropped (p : Permissions) (live protect : Word → Prop) (respond : State
 
 /-- At a terminal opcode index, DropN converts error 28 and keeps
 all protected reads outside the call frame and index unchanged. -/
+theorem DropAt.afterLive {v : State} {next : Word} {current : Memory}
+    (call : DropAt current (child old) fs vm (r 14) next v)
+    (path : CheckedTrace p start v)
+    (data : Preserved live old 296 m current)
+    (engine : Allocated p live old vm 440)
+    (env : Setup p live old m) (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (drop : DropImages p live old m) (regions : DropLive live protect old vm main)
+    (free : StackClear live old) (runtime : Runtime p respond protect start) :
+    ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start u ∧
+      Dropped protect (beforeDropAt current (child old) vm next) (child old) fs (r 14) u ∧
+      ∀ a n, Span protect a n → DisjointRead (child old) 152 a n →
+        DisjointRead (vm + 160) 8 a n → readLE u.mem a n = readLE current a n := by
+  have kept : Preserved live old 296 m (beforeDropAt current (child old) vm next) := by
+    intro a k span gap
+    have slot := (separate (free a k span gap)).storeField 120 8 (by decide)
+    have idx := (engine.apart span).storeField 160 8 (by decide)
+    exact (slot.read_store _ _).trans ((idx.read_store _ _).trans (data _ _ span gap))
+  obtain ⟨u, via, dropped⟩ := call.run path kept env drop ctx free regions.original
+    regions.link runtime
+  refine ⟨u, via, dropped, ?_⟩
+  intro a n alive gap idx
+  have low : DisjointRead (child old) 120 a n := fun i hi => le_trans (by decide) (gap i hi)
+  exact (dropped.preserved _ _ alive low).trans
+    (((gap.storeField 120 8 (by decide)).read_store _ _).trans (idx.read_store _ _))
+
+/-- At a terminal opcode index, DropN converts error 28 and keeps
+all protected reads outside the call frame and index unchanged. -/
 theorem DropAt.afterItem {buf len capacity : Word} {v : State} {next : Word} {current : Memory}
     (call : DropAt current (child old) fs vm (r 14) next v)
     (path : CheckedTrace p start v)
@@ -86,19 +113,8 @@ theorem DropAt.afterItem {buf len capacity : Word} {v : State} {next : Word} {cu
       Dropped protect (beforeDropAt current (child old) vm next) (child old) fs (r 14) u ∧
       ∀ a n, Span protect a n → DisjointRead (child old) 152 a n →
         DisjointRead (vm + 160) 8 a n → readLE u.mem a n = readLE current a n := by
-  have engine := (returnedFrame success).engine
-  have kept : Preserved live old 296 m (beforeDropAt current (child old) vm next) := by
-    intro a k span gap
-    have slot := (separate (free a k span gap)).storeField 120 8 (by decide)
-    have idx := (engine.apart span).storeField 160 8 (by decide)
-    exact (slot.read_store _ _).trans ((idx.read_store _ _).trans (data.2.2.2.2 _ _ span gap))
-  obtain ⟨u, via, dropped⟩ := call.run path kept env drop ctx free regions.original
-    regions.link runtime
-  refine ⟨u, via, dropped, ?_⟩
-  intro a n alive gap idx
-  have low : DisjointRead (child old) 120 a n := fun i hi => le_trans (by decide) (gap i hi)
-  exact (dropped.preserved _ _ alive low).trans
-    (((gap.storeField 120 8 (by decide)).read_store _ _).trans (idx.read_store _ _))
+  exact call.afterLive path data.2.2.2.2 (returnedFrame success).engine env ctx drop
+    regions free runtime
 
 /-- The DropN call after a counted OP_NOP converts error 28 and
 leaves the data needed by the condition check intact. -/

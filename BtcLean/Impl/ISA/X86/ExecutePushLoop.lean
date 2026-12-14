@@ -40,6 +40,43 @@ variable {tokens prior more : List Script.Token}
 
 /-- When the combined token count fits the stack, the loop reads
 and pushes all remaining tokens and returns to Step with the
+full stack and no remaining bytes.
+The flags, P2SH marker and witness field are preserved as well. -/
+theorem PushStage.runWith
+    (stage : PushStage p live m old fs vm main (r 5) ra (r 14) data index bytes
+      capacity.toNat tokens rest w)
+    (h : Success p live old fs vm pair m r script len sigCap main alt s)
+    (env : Setup p live old m) (images : Images p live old m)
+    (image : ParserImage p live m old (r 14))
+    (ctx : ParseInput p live m old (r 14) data capacity bytes)
+    (code : DispatchImages p live old m)
+    (free : StackClear live old) (clear : Clear old vm 440)
+    (outside : DisjointRead main (24 * 1003) (child old) 440)
+    (bound : bytes.length ≤ 10000)
+    (seq : Spend.PushSequence rest more) (depth : tokens.length + more.length ≤ 1000) :
+    ∃ out, CheckedTrace p w out ∧ PushControl vm w.mem out.mem ∧
+      PushStage p live m old fs vm main (r 5) ra (r 14) data index bytes
+        capacity.toNat (tokens ++ more) [] out := by
+  induction more generalizing tokens rest w with
+  | nil =>
+    rw [seq.nil_iff.mpr rfl] at stage
+    exact ⟨w, .refl, ⟨rfl, rfl, rfl⟩, by simpa using stage⟩
+  | cons head more ih =>
+    cases rest with
+    | nil =>
+      cases seq.nil_iff.mp rfl
+    | cons op tail =>
+      obtain ⟨_, suffix, _, eq, read, pos, limit, next⟩ := seq.read
+      obtain ⟨rfl, rfl⟩ := List.cons.inj eq
+      rw [List.length_cons] at depth
+      obtain ⟨_, t, run, first, extended⟩ :=
+        stage.appendWith h env images image ctx code free clear
+        outside bound (by omega) read pos limit next.parses
+      obtain ⟨out, trace, last, result⟩ := ih extended next (by simp; omega)
+      exact ⟨out, run.trans trace, first.trans last, by simpa using result⟩
+
+/-- When the combined token count fits the stack, the loop reads
+and pushes all remaining tokens and returns to Step with the
 full stack and no remaining bytes. -/
 theorem PushStage.run
     (stage : PushStage p live m old fs vm main (r 5) ra (r 14) data index bytes
@@ -56,21 +93,8 @@ theorem PushStage.run
     ∃ out, CheckedTrace p w out ∧
       PushStage p live m old fs vm main (r 5) ra (r 14) data index bytes
         capacity.toNat (tokens ++ more) [] out := by
-  induction more generalizing tokens rest w with
-  | nil =>
-    rw [seq.nil_iff.mpr rfl] at stage
-    exact ⟨w, .refl, by simpa using stage⟩
-  | cons head more ih =>
-    cases rest with
-    | nil =>
-      cases seq.nil_iff.mp rfl
-    | cons op tail =>
-      obtain ⟨_, suffix, _, eq, read, pos, limit, next⟩ := seq.read
-      obtain ⟨rfl, rfl⟩ := List.cons.inj eq
-      rw [List.length_cons] at depth
-      obtain ⟨_, t, run, extended⟩ := stage.append h env images image ctx code free clear
-        outside bound (by omega) read pos limit next.parses
-      obtain ⟨out, trace, result⟩ := ih extended next (by simp; omega)
-      exact ⟨out, run.trans trace, by simpa using result⟩
+  obtain ⟨out, run, _, record⟩ :=
+    stage.runWith h env images image ctx code free clear outside bound seq depth
+  exact ⟨out, run, record⟩
 
 end BtcLean.Impl.ISA.X86.Execute

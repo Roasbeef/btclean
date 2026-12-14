@@ -664,6 +664,14 @@ The machine disables CLEANSTACK, SIGPUSHONLY, MINIMALDATA and
 WITNESS. The selected input must have no witness if the specification
 checks it. Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePayloadSpend`.
 
+[X86.Execute.PushResult.condition](../../BtcLean/Impl/ISA/X86/ExecutePushCondition.lean)
+follows the last push of the locking script through the depth
+check, DropN on the empty alternate stack, Step return and call
+to CheckErrorCondition. The conversion contract preserves
+the top slot and the script bytes. The loop also carries the engine
+flags and script selection through the intervening dispatches.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushCondition`.
+
 [X86.Execute.executePushSequence](../../BtcLean/Impl/ISA/X86/ExecutePushSequence.lean)
 starts Execute with a returned engine. The first selected script
 can be the unlocking or the locking script. It must contain one

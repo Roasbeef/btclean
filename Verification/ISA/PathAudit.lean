@@ -238,6 +238,7 @@ import BtcLean.Impl.ISA.X86.ExecutePushPath
 import BtcLean.Impl.ISA.X86.ExecutePushEntry
 import BtcLean.Impl.ISA.X86.ExecuteSecondPush
 import BtcLean.Impl.ISA.X86.ExecutePushSequence
+import BtcLean.Impl.ISA.X86.ExecutePushCondition
 import BtcLean.Impl.ISA.X86.ExecuteOpcode
 import BtcLean.Impl.ISA.X86.ExecuteDispatch
 import BtcLean.Impl.ISA.X86.ExecuteHandler
@@ -445,9 +446,9 @@ private partial def visit (env : Environment) (n : Name) : StateM NameSet Unit :
     for child in c.getUsedConstantsAsSet do visit env child
 
 -- The dependency checks share one elaborated loop over both architectures.
--- Compiling this command for over a thousand paths exceeds 200,000
+-- Compiling this command for over 1,500 paths exceeds 400,000
 -- heartbeats. This budget applies only to the audit driver.
-set_option maxHeartbeats 400000 in
+set_option maxHeartbeats 600000 in
 set_option maxRecDepth 2048 in
 run_cmd do
   let env ← getEnv
@@ -1055,6 +1056,9 @@ run_cmd do
     ``ISA.X86.Execute.FirstPush.secondPush,
     ``ISA.X86.Execute.PushStage.run, ``ISA.X86.Execute.FirstPush.sequence,
     ``ISA.X86.Execute.executePushSequence,
+    ``ISA.X86.Execute.executePushSequenceWith, ``ISA.X86.Execute.PushResult.condition,
+    ``ISA.X86.Execute.PushStage.runWith, ``ISA.X86.Execute.FirstPush.sequenceWith,
+    ``ISA.X86.Execute.PushStage.append,
     ``ISA.X86.Execute.callNext, ``ISA.X86.Execute.AtStep.toNext, ``ISA.X86.Execute.firstNext,
     ``ISA.X86.Execute.ToNext.run, ``ISA.X86.Execute.FirstToken.call, ``ISA.X86.Execute.firstOpcode,
     ``ISA.X86.Execute.opcodeEntry, ``ISA.X86.Execute.smallOpcode,
@@ -4007,27 +4011,67 @@ run_cmd do
         throwError "{n} omits the Script Boolean"
       for part in [``ISA.X86.Execute.leavePopEmpty, ``ISA.X86.Execute.leavePopPositive] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.FirstPush.sequence then
+      unless (env.find? n).get!.getUsedConstantsAsSet.contains
+          ``ISA.X86.Execute.FirstPush.sequenceWith do
+        throwError "{n} bypasses the checked implementation"
+    if n == ``ISA.X86.Execute.PushStage.run then
+      unless (env.find? n).get!.getUsedConstantsAsSet.contains
+          ``ISA.X86.Execute.PushStage.runWith do
+        throwError "{n} bypasses the checked implementation"
+    if n == ``ISA.X86.Execute.PushStage.append then
+      unless (env.find? n).get!.getUsedConstantsAsSet.contains
+          ``ISA.X86.Execute.PushStage.appendWith do
+        throwError "{n} bypasses the checked implementation"
+    if n == ``ISA.X86.Execute.PushedSlice.nextStep then
+      unless (env.find? n).get!.getUsedConstantsAsSet.contains
+          ``ISA.X86.Execute.PushedSlice.nextStepWith do
+        throwError "{n} bypasses the checked implementation"
+    if n == ``ISA.X86.Execute.PushResult.condition then
+      for part in [``ISA.X86.Execute.PushResult.drop, ``ISA.X86.Execute.PushResult.plain,
+          ``ISA.X86.Execute.stackLimitWithin, ``ISA.X86.Execute.terminalDone,
+          ``ISA.X86.Execute.initialPlain, ``ISA.X86.NewEngine.stacksModel_flags,
+          ``ISA.X86.Execute.DropAt.afterLive, ``ISA.X86.Execute.DropAt.run,
+          ``ISA.X86.Execute.frameAccess, ``ISA.X86.Execute.PushData.dropped,
+          ``ISA.X86.Execute.PushData.finish, ``ISA.X86.Execute.resumeStep,
+          ``ISA.X86.Execute.conditionCall, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Execute.executePushSequence then
-      for part in [``ISA.X86.Execute.firstPush, ``ISA.X86.Execute.FirstPush.sequence,
-          ``ISA.X86.Execute.PushStage.run, ``ISA.X86.Execute.PushStage.append,
+      unless (env.find? n).get!.getUsedConstantsAsSet.contains
+          ``ISA.X86.Execute.executePushSequenceWith do
+        throwError "{n} bypasses the checked implementation"
+      for part in [``ISA.X86.Execute.firstPush, ``ISA.X86.Execute.FirstPush.sequenceWith,
+          ``ISA.X86.Execute.PushStage.runWith, ``ISA.X86.Execute.PushStage.appendWith,
           ``ISA.X86.Execute.PushStage.result, ``ISA.X86.Execute.PushStage.suffix,
           ``ISA.X86.Execute.PushItems.keep, ``ISA.X86.Execute.PushItems.append,
           ``ISA.X86.Execute.pushWidth_append, ``ISA.X86.Execute.PushReady.push,
-          ``ISA.X86.Execute.PushedSlice.nextStep, ``ISA.X86.Execute.stackLimitWithin,
+          ``ISA.X86.Execute.PushedSlice.nextStepWith, ``ISA.X86.Execute.stackLimitWithin,
           ``ISA.X86.Execute.ReadOpcode.push, ``ISA.X86.Execute.readStep,
           ``ISA.X86.Execute.leaveMore, ``ISA.X86.Execute.again, ``ISA.StackPush.previous,
           ``ISA.Spend.PushSequence.read, ``ISA.Spend.PushSequence.nil_iff,
           ``ISA.Spend.pushBounds, ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.Execute.FirstPush.stageWith, ``ISA.X86.Execute.PushControl.trans,
+          ``ISA.X86.Execute.AtRepeat.readyWith, ``ISA.X86.Execute.ReadOpcode.suffix,
+          ``ISA.X86.Execute.PushedSlice.again, ``ISA.X86.Execute.PushReady.dispatch,
+          ``ISA.X86.Execute.pushStep, ``ISA.X86.Execute.ReadOpcode.dispatchPush,
+          ``ISA.X86.Execute.HandlerWith.push, ``ISA.X86.Execute.pushSlice,
+          ``ISA.X86.Execute.PushedSlice.item, ``ISA.X86.Execute.PushItem.keep,
+          ``ISA.X86.Next.checked_readSlice, ``ISA.Spend.PushSequence.tail] do
+        unless used.contains part do throwError "{n} does not include {part}"
       if used.contains ``ISA.X86.Execute.FirstPush.secondPush then
         throwError "{n} depends on a fixed pair of pushes"
     if n == ``ISA.X86.Execute.FirstPush.secondPush then
+      unless (env.find? ``ISA.X86.Execute.AtRepeat.ready).get!.getUsedConstantsAsSet.contains
+          ``ISA.X86.Execute.AtRepeat.readyWith do
+        throwError "AtRepeat.ready bypasses the checked loop preparation"
       for part in [``ISA.X86.Execute.FirstPush.nextStep,
           ``ISA.X86.Execute.PushedSlice.nextStep, ``ISA.X86.Execute.PushedSlice.again,
           ``ISA.X86.Execute.ReadOpcode.suffix, ``ISA.X86.Execute.stackLimitWithin,
           ``ISA.X86.Execute.returnMore, ``ISA.X86.Execute.leaveMore,
           ``ISA.X86.Execute.moreBytes, ``ISA.X86.Execute.again,
-          ``ISA.X86.Execute.AtRepeat.ready, ``ISA.X86.Execute.repeatSlots,
+          ``ISA.X86.Execute.AtRepeat.readyWith, ``ISA.X86.Execute.repeatSlots,
           ``ISA.X86.Execute.PushedSlice.context, ``ISA.X86.Execute.AtStep.pushContext,
           ``ISA.X86.Execute.PushedSlice.item, ``ISA.X86.Execute.PushItem.keep,
           ``ISA.X86.Execute.PushReady.push, ``ISA.X86.Execute.PushReady.dispatch,

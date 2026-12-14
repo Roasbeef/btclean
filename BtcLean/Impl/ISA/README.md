@@ -764,6 +764,9 @@ Checked claims:
   [Boolean loop](X86/ExecutePopBytes.lean) distinguishes an early
   0x80 from a final one following only zeroes. False items take
   the checked ErrEvalFalse path.
+* [X86.Execute.PushResult.condition](X86/ExecutePushCondition.lean)
+  checks the final stack depth, clears the empty alternate
+  stack and enters CheckErrorCondition with the last push intact.
 * [X86.Execute.executePushSequence](X86/ExecutePushSequence.lean)
   checks every dispatch in the first selected script when it
   consists of up to 1,000 nonempty pushes. All prior stack

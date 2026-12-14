@@ -1,0 +1,125 @@
+import BtcLean.Impl.ISA.X86.ExecutePushSequence
+import BtcLean.Impl.ISA.X86.ExecutePushObserve
+
+/-!
+  # The x86-64 stack limit and final DropN call after data pushes
+
+  The final cursor accounts for the encoded script bytes, while
+  the updated opcode index counts stack items. The flag word and
+  plain-script fields come from the constructor.
+
+  Checked claims:
+  * On a plain locking script, the checked sequence retains the
+    caller's clean-stack setting and the final top slice.
+  * The total depth passes the inclusive limit of 1000 and Step
+    calls DropN with a zero count on the empty alternate stack.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Execute
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE readByte storeLE DisjointRead)
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer
+open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.Scan (Framed)
+
+set_option maxRecDepth 32768
+
+variable {p : Permissions} {m out : Memory} {r : Nat → Word} {sp fs vm g data : Word}
+  {bytes rest : List UInt8} {pos cap : Nat} {token : Script.Token} {s t u : State}
+  {ordinal count : Word} {f : Flags}
+
+open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
+open BtcLean.Impl.ISA.X86.NewEngine
+open BtcLean.Impl.ISA.Core.Heap (Preserved)
+
+variable {live : Word → Prop} {old pair script len sigCap capacity main alt ra : Word}
+  {respond : State → Option State}
+
+variable {bp index : Word} {w : State} {d slots : Nat}
+
+variable {tokens prior more : List Script.Token}
+
+open BtcLean.Impl.ISA.RV64.Execute (Plain completedStep completedStep_framed)
+open BtcLean.Impl.ISA.RV64 (Span)
+open BtcLean.Impl.Btcd.RiscV.Tokenizer (signed32)
+
+variable {protect : Word → Prop} {heap : Memory} {buf : Word} {pk : List UInt8}
+
+open BtcLean.Impl.ISA.RV64.NewEngine (txCopy tokenizer tokenFields)
+
+/-- The caller has disabled the clean-stack policy in the engine. -/
+def CleanOff (m : Memory) (vm : Word) : Prop :=
+  (((readLE m (vm + 0) 4).truncate 32).zeroExtend 64).getLsbD 5 = false
+
+/-- At the last stack check, the constructor's plain second
+script and clean-stack setting are still in force. -/
+theorem PushResult.plain
+    (done : PushResult p live m old fs vm main (r 5) ra (r 14) data 1 bytes cap tokens t)
+    (control : PushControl vm s.mem t.mem)
+    (h : Success p live old fs vm pair m r script 0 sigCap main alt s)
+    (clean : (((r 8).truncate 32).zeroExtend 64).getLsbD 5 = false) :
+    Plain t.mem vm 1 ∧ CleanOff t.mem vm := by
+  obtain ⟨idx, count, _, _, tap, _⟩ := done.context
+  obtain ⟨_, _, marker, witness, _⟩ := initialPlain h
+  refine ⟨⟨idx, count, control.2.1.trans marker, control.2.2.trans witness, tap⟩, ?_⟩
+  have src : readLE s.mem (vm + 0) 4 = ((r 8).truncate 32).zeroExtend 64 := by
+    have model := returnedFrame h
+    simp (disch := decide) only [model.bytes.read, completed, txCopy, List.foldl_cons,
+      List.foldl_nil, tokenModel, tokenizer, tokenFields, DisjointRead.read_field]
+    simpa using stacksModel_flags vm pair 0 r main alt
+  rw [CleanOff, control.1, src]
+  simpa [BitVec.zeroExtend, BitVec.truncate] using clean
+
+/-- The last push passes the linked depth check and Step calls
+DropN after advancing its opcode index to the token count. -/
+theorem PushResult.drop
+    (done : PushResult p live m old fs vm main (r 5) ra (r 14) (r 0) 1 bytes (r 1).toNat
+      tokens t)
+    (engine : Allocated p live old vm 440) (env : Setup p live old m)
+    (images : Images p live old m) (ctx : ParseInput p live m old (r 14) (r 0) (r 1) bytes)
+    (bound : bytes.length ≤ 10000) (depth : tokens.length ≤ 1000) :
+    CheckedArrives p t (DropAt t.mem (child old) fs vm (r 14) (word tokens.length)) := by
+  have count : word (tokens.length - 1) + 1 = word tokens.length := by
+    obtain ⟨_, last, _⟩ := done.top
+    have nz : 0 < tokens.length := List.length_pos_of_ne_nil (by rintro rfl; simp at last)
+    have eq : word (tokens.length - 1) + 1 = word (tokens.length - 1 + 1) :=
+      BitVec.ofNat_add_ofNat (tokens.length - 1) 1
+    rw [eq, Nat.sub_add_cancel nz]
+  have err : readLE t.mem (vm + 248) 8 = 0 := by
+    simpa [BitVec.add_assoc] using done.input.clear
+  have cursor : readLE t.mem (vm + 204) 4 = word bytes.length := by
+    have pos := congrArg (BitVec.ofInt 32) done.input.view.cursor
+    rw [BitVec.add_assoc, signed32, BitVec.ofInt_toInt, BitVec.ofInt_natCast] at pos
+    change (readLE t.mem (vm + 204) 4).truncate 32 = _ at pos
+    rw [← Next.readFour, pos]
+    apply BitVec.eq_of_toNat_eq
+    simp [word, BitVec.zeroExtend]
+    omega
+  have size : readLE t.mem (vm + 184) 8 = word bytes.length := by
+    simpa [BitVec.add_assoc] using done.input.view.size
+  have header : readLE t.mem (vm + 296) 8 = word tokens.length := by
+    simpa [BitVec.add_assoc] using done.header.2.1
+  have layout := ctx.access.layout
+  have method := images.method.after done.kept
+  have saved := done.saved.2.2.2.2.2.2.2
+  obtain ⟨_, _, _, alt, _, depth', _⟩ := done.context
+  have idx := done.position
+  obtain ⟨pc, rs, flags, out, tls⟩ := t
+  obtain ⟨addr, top, base, thread, seg, lo, hi, nil, _⟩ := done.back
+  dsimp only at addr top base thread seg lo hi nil header alt saved idx err cursor size depth' ⊢
+  subst pc tls
+  obtain ⟨initial, ⟨pc, a, fl, mem, tls⟩, run, ready, stack, bp, g, segment, l, u, ptr, same⟩ :=
+    stackLimitWithin (f := flags) (fs := fs) method.1 method.2.1 (region layout.read env.read)
+      engine.1.2.1 top nil saved header depth alt
+  dsimp only at ready stack bp g segment l u ptr same
+  subst pc mem tls
+  obtain ⟨_, v, route, call⟩ :=
+    terminalDone (f := fl) (fs := fs) method.1 method.2.1 (engine.apart method.2.2.1)
+      engine.1.2.1 engine.2.1 (region layout.write env.write) stack (bp.trans base)
+      (l.trans lo) (u.trans hi) ptr idx err cursor size depth' alt
+  rw [g, thread, count] at call
+  exact ⟨initial, v, run.trans route, call⟩
+
+end BtcLean.Impl.ISA.X86.Execute
