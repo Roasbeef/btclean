@@ -607,6 +607,7 @@ import BtcLean.Impl.ISA.Spend.SplitBoundary
 import BtcLean.Impl.ISA.Spend.DupSpends
 import BtcLean.Impl.ISA.Spend.DupFour
 import BtcLean.Impl.ISA.Spend.DupBoundary
+import BtcLean.Impl.ISA.ShaReply
 import BtcLean.Impl.ISA.Digest
 import BtcLean.Impl.ISA.Spend.KeyHashBoundary
 import BtcLean.Impl.ISA.Spend.SplitSpends
@@ -1000,6 +1001,10 @@ run_cmd do
       for part in [``ISA.Core.StackItems.Owned.append] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
   for (proof, part) in [
+      (``ISA.ShaReply.digest, ``ISA.ShaReply.reads),
+      (``ISA.ShaReply.digest, ``ISA.ShaReply.write),
+      (``ISA.ShaReply.write, ``ISA.ShaReply.argument),
+      (``ISA.ShaReply.write, ``BtcLean.Sha256.sha256),
       (``ISA.DigestInfo.rv64, ``Text.readText),
       (``ISA.DigestInfo.amd64, ``Text.readText),
       (``ISA.X86.Eval.chargeNop, ``ISA.X86.Eval.chargeCounted),

@@ -526,6 +526,9 @@ Checked claims:
   follows a direct or length-prefixed push through both opcode
   returns. The stack gains the same slice and retains all prior
   items when it has spare capacity and the barrier is off.
+* [ShaReply.digest](ShaReply.lean) reads the incoming slice
+  from memory. Its modeled reply writes the 32 bytes of Lean's
+  SHA-256 result and keeps every disjoint read unchanged.
 * [DigestInfo.rv64 and DigestInfo.amd64](Digest.lean) read the
   pinned array and byte descriptors from memory. Both arrays have
   20 one-byte elements and no pointer fields.

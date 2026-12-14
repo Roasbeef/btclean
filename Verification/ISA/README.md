@@ -1122,6 +1122,16 @@ The entire allocated main stack must lie outside the execution
 frame. The depth check and spend verdict come later.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushEntry`.
 
+[ShaReply](../../BtcLean/Impl/ISA/ShaReply.lean) models a SHA-256
+primitive's effect. Its arguments are the incoming memory, data
+pointer, length and destination. The input is read before any writes.
+The result matches [Lean SHA-256](../../BtcLean/Crypto/Sha256.lean)
+byte for byte and every disjoint read is unchanged. This contract
+leaves the calling convention, permissions and reached entry to each
+machine proof. It does not establish correctness of a linked SHA-256
+implementation.
+Replay with `lake build BtcLean.Impl.ISA.ShaReply`.
+
 [DigestInfo](../../BtcLean/Impl/ISA/Digest.lean) reads the allocation
 descriptors used by the hash handler on each btcd pin. The
 [array images](../../BtcLean/Impl/ISA/StackImages.lean)

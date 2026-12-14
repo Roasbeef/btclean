@@ -1294,6 +1294,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.sliceHeader_one
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.sliceHeader_direct
 #assert_axioms BtcLean.Impl.ISA.Tokenizer.sliceHeader_prefixed
+#assert_axioms BtcLean.Impl.ISA.ShaReply.reads
+#assert_axioms BtcLean.Impl.ISA.ShaReply.digest
+#assert_axioms BtcLean.Impl.ISA.ShaReply.framed
 #assert_axioms BtcLean.Impl.ISA.DigestInfo.rv64
 #assert_axioms BtcLean.Impl.ISA.DigestInfo.amd64
 #assert_axioms BtcLean.Impl.ISA.StackPush.framed
