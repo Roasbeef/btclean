@@ -856,6 +856,14 @@ import BtcLean.Impl.ISA.RV64.ExecutePushReply
 import BtcLean.Impl.ISA.RV64.ExecutePushVerdict
 import BtcLean.Impl.ISA.RV64.ExecutePushRun
 import BtcLean.Impl.ISA.RV64.ExecutePushSpend
+import BtcLean.Impl.ISA.Spend.PushSequenceOverLimit
+import BtcLean.Impl.ISA.RV64.ExecutePushLimit
+import BtcLean.Impl.ISA.RV64.ExecuteDepthError
+import BtcLean.Impl.ISA.RV64.ExecuteDepthFrame
+import BtcLean.Impl.ISA.RV64.ExecuteDepthBox
+import BtcLean.Impl.ISA.RV64.ExecuteDepthReturn
+import BtcLean.Impl.ISA.RV64.ExecuteDepthRun
+import BtcLean.Impl.ISA.RV64.ExecutePushOverLimit
 import BtcLean.Impl.ISA.RV64.ExecutePushAbsent
 import BtcLean.Impl.ISA.RV64.ExecutePushUnexpected
 import BtcLean.Impl.ISA.RV64.ExecutePayloadAbsent

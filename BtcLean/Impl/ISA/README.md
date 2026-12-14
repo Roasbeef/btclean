@@ -432,6 +432,9 @@ Checked claims:
   returns the last item's truth with WITNESS and P2SH enabled.
   [RV64.Execute.returns_pushSequenceUnexpected](RV64/ExecutePushUnexpected.lean)
   rejects a nonempty selected witness in the constructor.
+* [RV64.Execute.returns_pushSequenceOverLimit](RV64/ExecutePushOverLimit.lean)
+  returns stack size error 16 after push 1,001. The independent
+  [Script result](Spend/PushSequenceOverLimit.lean) rejects at the same depth.
 * [RV64.Execute.returns_pushSequence](RV64/ExecutePushSpend.lean)
   follows a nonempty sequence of data pushes from NewEngine
   through the final pop, Boolean conversion and Execute return.

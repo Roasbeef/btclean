@@ -174,6 +174,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteObserve
 import BtcLean.Impl.ISA.RV64.ExecutePayloadObserve
 import BtcLean.Impl.ISA.RV64.ExecutePayloadSpend
 import BtcLean.Impl.ISA.RV64.ExecutePushSpend
+import BtcLean.Impl.ISA.RV64.ExecutePushOverLimit
 import BtcLean.Impl.ISA.RV64.ExecutePushAbsent
 import BtcLean.Impl.ISA.RV64.ExecutePushUnexpected
 import BtcLean.Impl.ISA.RV64.ExecutePayloadAbsent
@@ -787,6 +788,10 @@ run_cmd do
     ``ISA.RV64.Execute.popFromStack, ``ISA.RV64.Execute.popTop,
     ``ISA.RV64.Execute.nipTop, ``ISA.RV64.Execute.PoppedStack.finish,
     ``ISA.RV64.Execute.executePushVerdict, ``ISA.RV64.Execute.returns_pushSequence,
+    ``ISA.RV64.Execute.PushAfter.loopUntil, ``ISA.RV64.Execute.executePushLimit,
+    ``ISA.RV64.Execute.stackExcess, ``ISA.RV64.Execute.leaveDepthError,
+    ``ISA.RV64.Execute.PushAfter.boxDepth, ``ISA.RV64.Execute.DepthCopy.finish,
+    ``ISA.RV64.Execute.executePushOverLimit, ``ISA.RV64.Execute.returns_pushSequenceOverLimit,
     ``ISA.RV64.Execute.FirstPush.finish, ``ISA.RV64.Execute.returns_payload,
     ``ISA.RV64.Execute.PoppedTrue.finish,
     ``ISA.RV64.Execute.executePositive, ``ISA.RV64.Execute.returns_positive,
@@ -1336,6 +1341,8 @@ run_cmd do
       else if n == ``ISA.RV64.Execute.leaveFalse || n == ``ISA.RV64.Execute.leaveLoop ||
           n == ``ISA.RV64.Execute.leaveWrapper then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.FalseCopy.finish then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Execute.leaveDepthError ||
+          n == ``ISA.RV64.Execute.DepthCopy.finish then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.OverCopy.finish then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leavePositive then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leavePushInt then ``ISA.RV64.returns_block
@@ -3183,7 +3190,41 @@ run_cmd do
       if used.contains ``ISA.RV64.Execute.executePushVerdict ||
           used.contains ``ISA.RV64.Execute.firstPush then
         throwError "{n} unexpectedly calls Execute"
+    if n == ``ISA.RV64.Execute.returns_pushSequenceOverLimit then
+      for part in [``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block,
+          ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.firstPush,
+          ``ISA.RV64.Execute.FirstPush.afterControl, ``ISA.RV64.Execute.PushAfter.loopUntil,
+          ``ISA.RV64.Execute.PushAfter.resumeControl, ``ISA.RV64.Execute.PushReady.pushControl,
+          ``ISA.RV64.Execute.stackLimitPush, ``ISA.RV64.Execute.PushAfter.nextStep,
+          ``ISA.RV64.Execute.PushAfter.updated, ``ISA.RV64.Execute.moreBytes,
+          ``ISA.RV64.Execute.leaveMore, ``ISA.RV64.Execute.again,
+          ``ISA.RV64.Execute.PushItem.keep, ``ISA.RV64.Execute.PushItems.keep,
+          ``ISA.RV64.Execute.PushItems.append, ``ISA.RV64.Execute.PushItem.singleton,
+          ``ISA.RV64.Execute.readStepOfRead, ``ISA.RV64.Execute.ReadPath.push,
+          ``ISA.RV64.Execute.dispatchPush, ``ISA.RV64.Execute.ReadEffects.priorSlots,
+          ``ISA.StackPush.previous, ``ISA.Spend.PushSequence.read,
+          ``ISA.Spend.PushSequence.nil_iff, ``ISA.Spend.pushBounds,
+          ``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePushOverLimit,
+          ``ISA.RV64.Execute.executePushLimit, ``ISA.RV64.Execute.PushAfter.boxDepth,
+          ``ISA.RV64.Execute.stackExcess, ``ISA.RV64.Execute.depthStores_fields,
+          ``ISA.RV64.Execute.depthStores_framed, ``ISA.RV64.Execute.PushAfter.depthFrame,
+          ``ISA.RV64.Execute.DepthLive.kept, ``ISA.RV64.Execute.convert,
+          ``ISA.RV64.Execute.DepthCopy.finish, ``ISA.RV64.Execute.leaveDepthError,
+          ``ISA.RV64.Execute.leaveLoopError, ``ISA.RV64.Execute.leaveWrapper,
+          ``ISA.Spend.scriptCheck_pushSequenceOverLimit,
+          ``ISA.Spend.verifyScript_pushSequenceOverLimit,
+          ``ISA.Spend.eval_pushSequenceOverLimit, ``ISA.Spend.PushSequence.runOverLimit,
+          ``ISA.Spend.step_pushFull] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.RV64.Execute.DropAt.run, ``ISA.RV64.Execute.castScan,
+          ``ISA.RV64.Execute.executePushVerdict, ``ISA.RV64.Execute.countOverLimit,
+          ``ISA.Spend.scriptCheck_pushSequence] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.Execute.returns_pushSequence then
+      unless used.contains ``ISA.RV64.Execute.PushAfter.loopUntil do
+        throwError "{n} bypasses the variable length loop"
+      if used.contains ``ISA.RV64.Execute.stackExcess then
+        throwError "{n} depends on the excess branch"
       for part in [``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block,
           ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.executePushSequenceControl,
           ``ISA.RV64.Execute.FirstPush.sequenceControl,
