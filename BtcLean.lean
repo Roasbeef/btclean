@@ -838,6 +838,8 @@ import BtcLean.Impl.ISA.RV64.ExecutePushReply
 import BtcLean.Impl.ISA.RV64.ExecutePushVerdict
 import BtcLean.Impl.ISA.RV64.ExecutePushRun
 import BtcLean.Impl.ISA.RV64.ExecutePushSpend
+import BtcLean.Impl.ISA.RV64.ExecutePushAbsent
+import BtcLean.Impl.ISA.RV64.ExecutePushUnexpected
 import BtcLean.Impl.ISA.RV64.ExecutePayloadAbsent
 import BtcLean.Impl.ISA.RV64.ExecutePayloadUnexpected
 import BtcLean.Impl.ISA.RV64.ExecuteFalse

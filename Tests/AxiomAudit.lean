@@ -1378,6 +1378,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.PoppedStack.finish
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.executePushVerdict
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_pushSequence
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_pushSequenceAbsent
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_pushSequenceUnexpected
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_payloadAbsent
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_payloadUnexpected
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.PositiveCondition.observe
