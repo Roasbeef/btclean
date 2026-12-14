@@ -1069,6 +1069,9 @@ Checked claims:
   reaches the second reader call for any nonempty suffix after a
   nonempty push. The stack item and the reader buffer retain the
   first payload in distinct allocations.
+* [X86.Eval.Payload.finishBounded](X86/EvalPayloadFinish.lean) checks
+  the final depth, status and reader release for at most 1,000 items
+  and an empty alternate stack.
 * [X86.Eval.Payload.returns_single](X86/EvalPayloadReturn.lean)
   follows the reader, stack insertion and release of the reader
   buffer through the interpreter return. The single item matches

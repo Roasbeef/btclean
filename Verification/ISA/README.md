@@ -3672,6 +3672,14 @@ preserve the original script object. The stack item and reader
 vector still hold separate copies of the first payload at this call.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadSecond`.
 
+[X86.Eval.Payload.finishBounded](../../BtcLean/Impl/ISA/X86/EvalPayloadFinish.lean)
+checks the path from the last copy return through the interpreter RET.
+The main stack depth comes from the distance between its iterators.
+For at most 1,000 items, an empty alternate stack, balanced conditionals
+and a final cursor, cleanup releases the reader at capacity. A caller
+can protect the entire stack during the release. Replay with
+`lake build BtcLean.Impl.ISA.X86.EvalPayloadFinish`.
+
 [X86.Eval.Payload.returns_single](../../BtcLean/Impl/ISA/X86/EvalPayloadReturn.lean)
 connects the insertion to the checked EvalScript return when the
 push consumes the script. The proof keeps the parsed buffer live

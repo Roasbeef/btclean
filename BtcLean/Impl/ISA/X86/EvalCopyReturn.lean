@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.X86.EvalPositiveReturn
   Checked claims:
   * The OP_0 dispatch preserves the original script pointer.
   * The copy path joins the stack limit check with one main item.
+  * Up to 1,000 main entries pass this test with the script pointer intact.
   * EvalScript returns success with one empty element and the caller
     registers restored. The only external request allocates 24 bytes.
   * The stack agrees with the independent base evaluator.
@@ -29,6 +30,43 @@ set_option maxRecDepth 65536
 variable {live : Word → Prop} {p : Permissions} {r regs : Nat → Word} {f : Flags}
   {m : Memory} {base low sp stack fs err canary ret data stop fresh : Word}
   {response : State → Option State}
+
+/-- With at most 1,000 main entries and an empty alternate stack, the
+copy return reaches the opcode position update with R12 unchanged. -/
+theorem passBounded {n : Nat} {limit : Word} (image : Mapped base coreAMD64EvalScript m)
+    (exec : UserSpan p.executable base coreAMD64EvalScript.size)
+    (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
+    (alt : readLE m (sp + 320#64) 8 = 0) (endAlt : readLE m (sp + 328#64) 8 = 0)
+    (top : regs 4 = sp) (bp : regs 5 = sp + 1840) (saved : regs 3 = stack)
+    (read : UserSpan p.readable stack 24)
+    (header : Output.Header m stack fresh (fresh + BitVec.ofNat 64 (24 * n)) limit)
+    (bound : n ≤ 1000)
+    (active : (readLE m (sp + 112#64) 4).truncate 32 = -1) :
+    ∃ t, CheckedTrace p ⟨base + 1094 + 1017, regs, f, m, fs⟩ t ∧
+      t.pc = base + 723 ∧ t.fsBase = fs ∧ t.mem = m ∧
+      t.regs 12 = regs 12 ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840 := by
+  have fits : 1094 + 1190 ≤ coreAMD64EvalScript.size := by decide +kernel
+  have code := region_mapped image 1094 1190
+  have ex := region_span exec fits
+  rw [← handler_eq] at code ex
+  have offset : base + BitVec.ofNat 64 1094 + -410 = base + 684 := by
+    rw [BitVec.add_assoc]
+    rfl
+  obtain ⟨_, ⟨pc, rs, flags, mem, seg⟩, path, dest, tls, same, cur, fp, count, last, first,
+      script⟩ :=
+    copiedDepth (f := f) (fs := fs) code top bp saved access write active
+      alt endAlt read header (by omega)
+      (by rw [offset]; exact (exec.2 684 (by decide +kernel)).1) ex
+  dsimp only at dest tls same cur fp count last first script
+  rw [offset] at dest
+  subst pc seg mem
+  have fits' : 0 + 2048 ≤ coreAMD64EvalScript.size := by decide +kernel
+  have next := region_mapped image 0 2048
+  have fetch := region_span exec fits'
+  rw [BitVec.add_zero, ← body_eq] at next fetch
+  obtain ⟨_, t, run, pc, tls, mem, top, active, obj⟩ :=
+    copyLimitBounded (fs := fs) (f := flags) next cur fp count bound last first fetch
+  exact ⟨t, path.trans run, pc, tls, mem, obj.trans script, top, active⟩
 
 /-- A singleton main stack and null alternate stack pass the
 combined size limit after the checked copy helper returns. -/

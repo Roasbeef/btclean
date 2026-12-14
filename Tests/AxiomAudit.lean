@@ -3684,6 +3684,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Copied.slot
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.savedAfter
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.resume
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.copiedDepth
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.copyLimitBounded
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.passBounded
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.finishBounded
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.insert
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.returns_single
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Reader.enterWith

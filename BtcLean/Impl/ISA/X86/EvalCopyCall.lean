@@ -10,7 +10,8 @@ import BtcLean.Impl.ISA.X86.StackCopy
 
   Checked claims:
   * The call targets the pinned copy helper and pushes the actual link.
-  * The return continuation computes one main item and no alternate items.
+  * The return continuation counts the main items with no alternate items.
+  * Up to 1,000 main items pass the limit test.
   * Both stages retain the script pointer in R12.
 -/
 
@@ -126,6 +127,39 @@ theorem restoreActive (m : Memory) (a : Word) (active : (readLE m a 4).truncate 
     interval_cases k <;> interval_cases j <;> simp [readLE, BitVec.getElem_signExtend]
   · simp only [storeLE, ite_eq_right small]
 
+/-- The copy continuation computes the main stack depth and finds two
+null alternate iterators. R12 and the active marker remain intact. -/
+theorem copiedDepth {n : Nat} {limit : Word} (mapped : Mapped base handler m)
+    (top : r 4 = sp) (bp : r 5 = sp + 1840) (saved : r 3 = stack)
+    (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
+    (active : (readLE m (sp + 112#64) 4).truncate 32 = -1)
+    (alt : readLE m (sp + 320#64) 8 = 0)
+    (last : readLE m (sp + 328#64) 8 = 0)
+    (read : UserSpan p.readable stack 24)
+    (header : Output.Header m stack fresh (fresh + BitVec.ofNat 64 (24 * n)) limit)
+    (fits : 24 * n < 2 ^ 63)
+    (target : (base + -410).toNat < 2 ^ 47)
+    (ex : UserSpan p.executable base handler.size) :
+    CheckedArrives p ⟨base + 1017, r, f, m, fs⟩ (fun t =>
+      t.pc = base + -410 ∧ t.fsBase = fs ∧ t.mem = m ∧
+      t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧ t.regs 2 = BitVec.ofNat 64 n ∧
+      t.regs 13 = 0 ∧ t.regs 15 = 0 ∧ t.regs 12 = r 12) := by
+  x86_block mapped
+  simp only [bp, saved, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd, alt, last]
+  refine ⟨Spend.xSlot access (by decide), Spend.xSlot access (by decide),
+    Spend.xSlot read (by decide), ?_⟩
+  rw [header.2.1]
+  x86_block mapped
+  simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
+  refine ⟨Spend.xSlot write (by decide), ?_⟩
+  rw [restoreActive _ _ active]
+  x86_block mapped
+  simp only [addZero, zeroAdd]
+  refine ⟨by simpa using read.field 0 8 (by decide), ?_⟩
+  rw [header.1]
+  exact ⟨target, _, .refl, rfl, rfl, rfl, top, bp, RV64.Eval.count fresh fits,
+    rfl, rfl, rfl⟩
+
 /-- The copy continuation sees a single element and two null
 alternate iterators. It keeps R12 and the active marker intact. -/
 theorem copiedWithScript (mapped : Mapped base handler m)
@@ -142,20 +176,8 @@ theorem copiedWithScript (mapped : Mapped base handler m)
       t.pc = base + -410 ∧ t.fsBase = fs ∧ t.mem = m ∧
       t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧ t.regs 2 = 1 ∧
       t.regs 13 = 0 ∧ t.regs 15 = 0 ∧ t.regs 12 = r 12) := by
-  x86_block mapped
-  simp only [bp, saved, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd, alt, last]
-  refine ⟨Spend.xSlot access (by decide), Spend.xSlot access (by decide),
-    Spend.xSlot read (by decide), ?_⟩
-  rw [header.2.1]
-  x86_block mapped
-  simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
-  refine ⟨Spend.xSlot write (by decide), ?_⟩
-  rw [restoreActive _ _ active]
-  x86_block mapped
-  simp only [addZero, zeroAdd]
-  refine ⟨by simpa using read.field 0 8 (by decide), ?_⟩
-  rw [header.1, BitVec.add_comm fresh, BitVec.add_sub_cancel]
-  exact ⟨target, _, .refl, rfl, rfl, rfl, top, bp, rfl, rfl, rfl, rfl⟩
+  exact copiedDepth (n := 1) mapped top bp saved access write active alt last read header
+    (by decide) target ex
 
 /-- The copy continuation sees a single element and two null alternate
 stack iterators. It leaves the active conditional marker intact. -/
@@ -178,6 +200,20 @@ theorem copied (mapped : Mapped base handler m)
       read header target ex
   exact ⟨initial, t, path, addr, seg, out, cur, fp, count, first, last⟩
 
+/-- With an empty alternate stack, at most 1,000 main stack items
+pass the limit test without changing the script pointer. -/
+theorem copyLimitBounded {n : Nat} (mapped : Mapped base body m)
+    (top : r 4 = sp) (bp : r 5 = sp + 1840) (count : r 2 = BitVec.ofNat 64 n)
+    (bound : n ≤ 1000)
+    (last : r 13 = 0) (first : r 15 = 0)
+    (ex : UserSpan p.executable base body.size) :
+    CheckedArrives p ⟨base + 684, r, f, m, fs⟩ (fun t =>
+      t.pc = base + 723 ∧ t.fsBase = fs ∧ t.mem = m ∧
+      t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧ t.regs 12 = r 12) := by
+  x86_block mapped
+  rw [last, first, count, ite_eq_right (by rw [Barrier.above]; simp; omega)]
+  exact ⟨(ex.2 723 (by decide +kernel)).1, _, .refl, rfl, rfl, rfl, top, bp, rfl⟩
+
 /-- One main item and an empty alternate stack pass the limit
 test without changing the script pointer. -/
 theorem copyLimitWithScript (mapped : Mapped base body m)
@@ -187,9 +223,7 @@ theorem copyLimitWithScript (mapped : Mapped base body m)
     CheckedArrives p ⟨base + 684, r, f, m, fs⟩ (fun t =>
       t.pc = base + 723 ∧ t.fsBase = fs ∧ t.mem = m ∧
       t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧ t.regs 12 = r 12) := by
-  x86_block mapped
-  rw [last, first, count, ite_eq_right (by decide)]
-  exact ⟨(ex.2 723 (by decide +kernel)).1, _, .refl, rfl, rfl, rfl, top, bp, rfl⟩
+  exact copyLimitBounded (n := 1) mapped top bp count (by decide) last first ex
 
 /-- A single main item and an empty alternate stack fall within the
 combined limit. The linked comparison reaches the position increment. -/
