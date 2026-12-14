@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Replay
 import BtcLean.Impl.ISA.EvalImages
 import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.TokenizerImages
@@ -14,6 +15,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   the exact allocation requests, encoded numbers and sized deletes.
   Run the linked operator new with a response at its malloc PLT target.
   On RV64 also model operator new directly and exercise delete stack reuse.
+  Use the proved RV64 replay step between runtime calls.
   Check both sides of the 201-operation limit with OP_NOP before OP_1.
   Exercise both witness layouts, malformed pushes and version boundaries.
   Check first-token failures in both scriptSig and scriptPubKey.
@@ -84,11 +86,13 @@ private def runNew (entry : State) (ptr : Word) (s : State) : Nat → Except Str
 -- Keep the fill entry outside the 520-byte reader allocation at 0x5000.
 private def fillTarget : Word := 0x5400
 
-private def runRVTo (target : Word) (linkedNew spill : Bool) (s : State) (calls : Nat)
+-- Keep writes in a finite map until a runtime transition supplies a new memory.
+private def runRVSteps (target : Word) (linkedNew spill : Bool) (current : RV64.Replay) (calls : Nat)
     (requests : List Request) :
     Nat → Except String (State × Nat)
   | 0 => .error "fuel"
   | fuel + 1 => do
+    let s := current.state
     let r := s.regs
     if s.pc == coreRV64OperatorNewBase then
       let .alloc size ptr link :: rest := requests | throw "Unexpected operator new."
@@ -97,7 +101,7 @@ private def runRVTo (target : Word) (linkedNew spill : Bool) (s : State) (calls 
         throw "Incorrect allocation size, link or stack pointer."
       let t ← if linkedNew then runNew s ptr s 16
         else pure ⟨r 1, fun i => if i == 10 then ptr else r i, s.mem⟩
-      return ← runRVTo target linkedNew spill t calls rest fuel
+      return ← runRVSteps target linkedNew spill (.start t) calls rest fuel
     if s.pc == coreRV64SizedDeleteBase then
       let .free ptr size byte :: rest := requests | throw "Unexpected delete."
       for i in [:coreRV64SizedDelete.size] do
@@ -114,15 +118,16 @@ private def runRVTo (target : Word) (linkedNew spill : Bool) (s : State) (calls 
         unless readLE s.mem (r 2 - 8) 8 == coreRV64VerifyScriptBase + 888 do
           throw "Missing P2SH link in the retired frame."
       let out := if spill then store64 s.mem (r 2 - 8) link else s.mem
-      return ← runRVTo target linkedNew spill ⟨r 1, r, out⟩ calls rest fuel
+      return ← runRVSteps target linkedNew spill (.start ⟨r 1, r, out⟩) calls rest fuel
     if s.pc == fillTarget then
       unless r 28 == fillTarget && r 6 == coreRV64MemsetPLTBase + 12 do
         throw "Unexpected memset stub state."
       let .fill dest :: rest := requests | throw "Unexpected additional memset call."
       unless r 10 == dest && r 11 == 0 && r 12 == 32 do throw "Unexpected memset arguments."
       let out : Memory := fun p => if (p - r 10).toNat < 32 then 0 else s.mem p
-      return ← runRVTo target linkedNew spill ⟨r 1, r, out⟩ calls rest fuel
-    let some t := step s | throw s!"RV64 unsupported {s.pc} after {calls} calls"
+      return ← runRVSteps target linkedNew spill (.start ⟨r 1, r, out⟩) calls rest fuel
+    let some after := current.next | throw s!"RV64 unsupported {s.pc} after {calls} calls"
+    let t := after.state
     if t.pc == coreRV64EvalScriptBase && target == t.pc && calls == 1 then
       unless requests.isEmpty && t.regs 1 == coreRV64VerifyScriptBase + 328 do
         throw "Missing fill or wrong second interpreter link."
@@ -131,8 +136,11 @@ private def runRVTo (target : Word) (linkedNew spill : Bool) (s : State) (calls 
       unless requests.isEmpty do throw "Missing runtime call."
       unless readLE s.mem s.pc 2 == 0x8082 do throw "unexpected RV64 return"
       return (t, calls)
-    runRVTo target linkedNew spill t (if t.pc == coreRV64EvalScriptBase then calls + 1 else calls)
-      requests fuel
+    let visits := if t.pc == coreRV64EvalScriptBase then calls + 1 else calls
+    runRVSteps target linkedNew spill after visits requests fuel
+
+private def runRVTo (target : Word) (linkedNew spill : Bool) (s : State) :=
+  runRVSteps target linkedNew spill (.start s)
 
 private def runRV := runRVTo 0x5000
 

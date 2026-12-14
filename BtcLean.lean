@@ -663,6 +663,7 @@ import BtcLean.Impl.ISA.RV64.Block
 import BtcLean.Impl.ISA.RV64.Path
 import BtcLean.Impl.ISA.RV64.Tactic
 import BtcLean.Impl.ISA.RV64.BlockWindow
+import BtcLean.Impl.ISA.RV64.Replay
 import BtcLean.Impl.ISA.RV64.Trampoline
 import BtcLean.Impl.ISA.RV64.Finality
 import BtcLean.Impl.ISA.RV64.CoreFinality

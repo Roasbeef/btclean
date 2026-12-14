@@ -644,6 +644,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.returnsC_block
 #assert_axioms BtcLean.Impl.ISA.RV64.checked_arrives_block
 #assert_axioms BtcLean.Impl.ISA.RV64.checkedWindow
+#assert_axioms BtcLean.Impl.ISA.RV64.Replay.state_start
+#assert_axioms BtcLean.Impl.ISA.RV64.Replay.next_eq
 #assert_axioms BtcLean.Impl.ISA.RV64.arrivesWith_block
 #assert_axioms BtcLean.Impl.ISA.RV64.executesFinality
 #assert_axioms BtcLean.Impl.ISA.RV64.returns_isLockTimeSatisfied

@@ -29,6 +29,11 @@ Checked claims:
   Both rules check that the selected return decodes as JALR x0,x1,0.
   `checked_arrives_block` also checks the fetch and data permissions up
   to an intermediate state such as the entry to a runtime function.
+* [Replay](RV64/Replay.lean) retains the latest byte written at
+  each address in a finite map. `Replay.state_start` recovers the
+  input state. `Replay.next_eq` proves that each cached step has
+  exactly the architectural effect of `RiscV.step`, including
+  instruction fetch from modified memory and decode failure.
 * [BlockWindow](RV64/BlockWindow.lean) proves in `checkedWindow`
   that a complete block decoded from up to 64 bytes at the current
   PC has a checked trace in the original symbol. The kernel checks

@@ -1142,6 +1142,15 @@ the empty witness, the five static guards on each target and the
 guard acquire and release helpers. The zero-filled bytes in the ELF
 specify initial storage. The checks below start after initialization.
 
+Long RV64 runs issue thousands of stores. With functional memory
+each instruction fetch can walk the entire history of writes.
+[Replay](../../BtcLean/Impl/ISA/RV64/Replay.lean) keeps the latest
+value at each written address until a runtime transition supplies
+a new starting state. `Replay.next_eq` proves equality with one
+architectural step for every state, including a failed decode.
+Instruction fetch and data loads see the same bytes. The ordinary
+symbolic proofs and their permission checks are unchanged.
+
 [CoreSpendCheck](CoreSpendCheck.lean) runs from VerifyScript to its
 actual RET with a nonzero stack guard and distinct saved registers.
 The 48 cases per target vary the storage mode of each script, null
