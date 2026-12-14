@@ -1156,6 +1156,10 @@ Checked claims:
   keeps all 25 bytes of the active locking script and removes the
   last signature byte from the prefix length. Failure retains both
   words of the linked error.
+* [X86.Execute.parseBaseResult](X86/ExecuteVerifierReturn.lean)
+  checks both x86-64 parser returns through the saved +143 link.
+  The caller's 112-byte record is zero on rejection. On success it
+  holds the engine, both signature slices, key, script and method.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

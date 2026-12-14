@@ -1929,6 +1929,17 @@ import BtcLean.Impl.ISA.X86.ExecuteVerifierFields
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifierHeader
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifierChoice
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifierSelected
+import BtcLean.Impl.ISA.X86.ExecuteVerifierBlank
+import BtcLean.Impl.ISA.X86.ExecuteVerifierBuffer
+import BtcLean.Impl.ISA.X86.ExecuteVerifierPrepare
+import BtcLean.Impl.ISA.X86.ExecuteVerifierWrite
+import BtcLean.Impl.ISA.X86.ExecuteVerifierFill
+import BtcLean.Impl.ISA.X86.ExecuteVerifierStores
+import BtcLean.Impl.ISA.X86.ExecuteVerifierRet
+import BtcLean.Impl.ISA.X86.ExecuteVerifierRegion
+import BtcLean.Impl.ISA.X86.ExecuteVerifierView
+import BtcLean.Impl.ISA.X86.ExecuteVerifierOutput
+import BtcLean.Impl.ISA.X86.ExecuteVerifierReturn
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

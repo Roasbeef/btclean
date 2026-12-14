@@ -1547,6 +1547,16 @@ The signature prefix may be empty. No digest or signature verdict
 is assumed. Both paths stop before the caller writes its record.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierSelected`.
 
+[X86.Execute.parseBaseResult](../../BtcLean/Impl/ISA/X86/ExecuteVerifierReturn.lean)
+starts at either result path of `parseBaseSigVerifier` on x86-64.
+Both clear the same 112-byte area and return to `newBaseSigVerifier`
+at +143. Failure preserves the error interface. Success writes the
+receiver, full signature, reduced signature, key and script headers,
+and four-byte method before returning nil. `Execute.recordWords`
+reads the fields back. The claim is local to the selected branch,
+its arguments and stack access.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteVerifierReturn`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
