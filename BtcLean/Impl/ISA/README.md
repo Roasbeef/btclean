@@ -613,6 +613,10 @@ Checked claims:
   consume the entire script. [X86.NewEngine.returns_complete](X86/EngineParseComplete.lean)
   connects both parser calls to the constructor return under the
   stated bounds, flag restrictions and allocation contracts.
+* [X86.NewEngine.hashPointer](X86/EngineHash.lean) tests a
+  23-byte candidate against the independent P2SH rule. For complete
+  scripts, [returns_unlessHash](X86/EngineParseComplete.lean)
+  permits that length when P2SH is off or the template fails.
 * [X86.NewEngine.returns_malformed_sig and returns_malformed_pk](X86/EngineParseRejected.lean)
   check a failing [parser call](X86/ParseRejected.lean) and the nil
   engine return. The boxed code 27 matches the malformed push, and

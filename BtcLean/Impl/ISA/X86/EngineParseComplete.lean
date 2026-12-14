@@ -7,6 +7,8 @@ import BtcLean.Impl.ISA.X86.EngineWidthOne
   The constructor parses the selected scriptSig and the supplied
   scriptPubKey before allocating the two execution stacks. Both
   scripts may contain arbitrary direct and length-prefixed pushes.
+  A 23-byte scriptPubKey is covered when P2SH is disabled or its
+  bytes fail the independent Script template.
 
   Checked claims:
   * Under the stated flag, length, memory and allocation conditions,
@@ -28,6 +30,79 @@ variable {p : Permissions} {live : Word → Prop} {m : Memory} {r : Nat → Word
   {respond : State → Option State} {sp fs vm pair script len cap main alt : Word} {s : State}
   {f : Flags}
   {sig pk : List UInt8}
+
+/-- A complete locking script of candidate length supplies the
+access permissions and live bytes for the inlined hash test. -/
+theorem ParseInput.outsideHash (ctx : ParseInput p live m sp (r 14) (r 0) (r 1) pk)
+    (size : r 3 = word pk.length) (limit : pk.length ≤ 10000)
+    (skip : (((r 8).truncate 32).zeroExtend 64).getLsbD 0 = false ∨
+      Script.isPayToScriptHash pk = false) : OutsideHash p live m sp r := by
+  intro enabled candidate
+  have len : pk.length = 23 := by
+    have eq := congrArg BitVec.toNat (size.symm.trans candidate)
+    rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : pk.length < 2 ^ 64)] at eq
+    exact eq
+  have access := (ctx.access.lookup 0 (by omega)).2.2.1
+  have backing := ctx.backing
+  have away := ctx.outside.1
+  rw [len] at access backing away
+  exact ⟨access, backing, away, (RV64.Verify.P2SH.matches_of_bytes ctx.contents len).trans
+    (skip.resolve_left (by rw [enabled]; decide))⟩
+
+/-- Two complete bounded scripts with a nonempty pair return a
+fresh engine when P2SH is off or the locking bytes fail the hash
+template. This includes all 23-byte nonmatches. CLEANSTACK,
+SIGPUSHONLY, MINIMALDATA, WITNESS and the write barrier are off.
+The four allocations must supply fresh storage and preserve live
+memory. -/
+theorem returns_unlessHash {i count : Nat} (env : Setup p live sp m)
+    (e : Spend.Entry (UserSpan p.readable) m sp (r 7) (r 6) i count sig.length)
+    (nonempty : word sig.length ≠ 0 ∨ r 3 ≠ 0)
+    (clean : (((r 8).truncate 32).zeroExtend 64).getLsbD 5 = false)
+    (push : (((r 8).truncate 32).zeroExtend 64).getLsbD 10 = false)
+    (skip : (((r 8).truncate 32).zeroExtend 64).getLsbD 0 = false ∨
+      Script.isPayToScriptHash pk = false)
+    (stack : r 4 = sp + 200) (lo : r 46 = 0) (hi : r 47 = 0)
+    (guard : UserSpan p.readable (r 14 + 16) 8)
+    (room : (readLE m (r 14 + 16) 8).toNat < (sp + 136).toNat)
+    (runtime : Objects p live respond sp fs r f m)
+    (apart : ∀ vm pair t, ViaPair p live respond sp fs vm pair r f m t →
+      ClearAt true sp vm 440 ∧ ClearAt true sp pair 48)
+    (free : StackClearAt true live sp)
+    (image : ParserImage p live m sp (r 14))
+    (first : ParseInput p live m sp (r 14) e.script e.cap sig)
+    (second : ParseInput p live m sp (r 14) (r 0) (r 1) pk)
+    (size : r 3 = word pk.length) (sigOk : sig.length ≤ 10000) (pkOk : pk.length ≤ 10000)
+    (support : StackSetup p live sp m) (allocations : StackAllocations p live respond sp fs r f m)
+    (minimal : (((r 8).truncate 32).zeroExtend 64).getLsbD 8 = false)
+    (witness : (((r 8).truncate 32).zeroExtend 64).getLsbD 12 = false)
+    (src : Transaction p live sp (r 7)) (canonical : (readLE m (r 4) 8).toNat < 2 ^ 47) :
+    ∃ vm pair main alt t, Returned p live respond sp fs vm pair main alt r f m
+      e.script (word sig.length) e.cap t := by
+  have start : ∃ vm pair s, ViaPair p live respond sp fs vm pair r f m s ∧
+      AtLoop p live sp fs vm pair m r e.script (word sig.length) e.cap s := by
+    by_cases candidate : r 3 = 23
+    · obtain ⟨vm, t, path, first⟩ := requestScriptsUnlessHash env e nonempty clean push
+        (second.outsideHash size pkOk skip) stack lo hi guard room runtime.1
+      obtain ⟨pair, u, run, ready⟩ := first.toLoop env (runtime.2 vm t path)
+      exact ⟨vm, pair, u, ⟨t, path, run⟩, ready⟩
+    exact enterLoop env e nonempty clean push candidate stack lo hi guard room runtime
+  obtain ⟨vm, pair, s, pairPath, ready⟩ := start
+  obtain ⟨engine, array⟩ := apart vm pair s pairPath
+  obtain ⟨_, t, steps, parsed⟩ := ready.parsePair (record := true) env free engine array
+    (first.step image env) (second.step image env) size sigOk pkOk
+  obtain ⟨_, u, trace, atMain⟩ := parsed.toMain env support minimal
+  have objects := pairPath.append (steps.trans trace)
+  obtain ⟨mainCall, next⟩ := allocations vm pair u objects
+  obtain ⟨main, v, firstStack, atAlt⟩ := atMain.toAlt env support mainCall
+  obtain ⟨alt, w, secondStack, start⟩ := atAlt.toTokenizer env witness (next main v firstStack)
+  have path : ViaStacks p live respond sp fs vm pair main alt r f m w :=
+    ⟨u, v, objects, firstStack, secondStack⟩
+  obtain ⟨_, u, run, copy⟩ := start.initialize env
+  obtain ⟨_, v, stores, done⟩ := copy.finish env src
+  obtain ⟨before, out, tail, ret, last, ok⟩ := done.finish env stack canonical
+  exact ⟨vm, pair, main, alt, out, before, path.append (run.trans (stores.trans tail)),
+    ret, last, ok⟩
 
 /-- When both scripts parse to the end, each has at most 10000 bytes
 and at least one is nonempty, the constructor returns an initialized
@@ -57,22 +132,13 @@ theorem returns_complete {i count : Nat} (env : Setup p live sp m)
     (src : Transaction p live sp (r 7)) (canonical : (readLE m (r 4) 8).toNat < 2 ^ 47) :
     ∃ vm pair main alt t, Returned p live respond sp fs vm pair main alt r f m
       e.script (word sig.length) e.cap t := by
-  obtain ⟨vm, pair, s, pairPath, ready⟩ := enterLoop env e nonempty clean push short stack
-    lo hi guard room runtime
-  obtain ⟨engine, array⟩ := apart vm pair s pairPath
-  obtain ⟨_, t, steps, parsed⟩ := ready.parsePair (record := true) env free engine array
-    (first.step image env) (second.step image env) size sigOk pkOk
-  obtain ⟨_, u, trace, atMain⟩ := parsed.toMain env support minimal
-  have objects := pairPath.append (steps.trans trace)
-  obtain ⟨mainCall, next⟩ := allocations vm pair u objects
-  obtain ⟨main, v, firstStack, atAlt⟩ := atMain.toAlt env support mainCall
-  obtain ⟨alt, w, secondStack, start⟩ := atAlt.toTokenizer env witness (next main v firstStack)
-  have path : ViaStacks p live respond sp fs vm pair main alt r f m w :=
-    ⟨u, v, objects, firstStack, secondStack⟩
-  obtain ⟨_, u, run, copy⟩ := start.initialize env
-  obtain ⟨_, v, stores, done⟩ := copy.finish env src
-  obtain ⟨before, out, tail, ret, last, ok⟩ := done.finish env stack canonical
-  exact ⟨vm, pair, main, alt, out, before, path.append (run.trans (stores.trans tail)),
-    ret, last, ok⟩
+  have len : pk.length ≠ 23 := by
+    intro eq
+    apply short
+    rw [size, eq]
+    rfl
+  exact returns_unlessHash env e nonempty clean push
+    (.inr (by simp [Script.isPayToScriptHash, len])) stack lo hi guard room runtime apart free
+    image first second size sigOk pkOk support allocations minimal witness src canonical
 
 end BtcLean.Impl.ISA.X86.NewEngine

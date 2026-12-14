@@ -1317,6 +1317,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.ParseInput.run
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.ParseInput.step
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.returns_complete
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.inspectHash
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.hashPointer
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.requestPairUnlessHash
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.OutsideHash.saved
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.requestScriptsUnlessHash
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.ParseInput.outsideHash
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.returns_unlessHash
 #assert_axioms BtcLean.Impl.ISA.X86.Next.saved_fields
 #assert_axioms BtcLean.Impl.ISA.X86.Next.saved_frame
 #assert_axioms BtcLean.Impl.ISA.X86.Next.ErrorLayout.atConcat

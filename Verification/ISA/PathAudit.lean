@@ -845,6 +845,9 @@ run_cmd do
     ``ISA.X86.Parse.consume_read, ``ISA.X86.Parse.loop_complete, ``ISA.X86.Parse.returns_complete,
     ``ISA.X86.NewEngine.stepOfReturn, ``ISA.X86.NewEngine.AtLoop.parsePair,
     ``ISA.X86.NewEngine.ParseInput.run, ``ISA.X86.NewEngine.ParseInput.step,
+    ``ISA.X86.NewEngine.inspectHash, ``ISA.X86.NewEngine.hashPointer,
+    ``ISA.X86.NewEngine.requestPairUnlessHash, ``ISA.X86.NewEngine.requestScriptsUnlessHash,
+    ``ISA.X86.NewEngine.returns_unlessHash,
     ``ISA.X86.NewEngine.returns_complete,
     ``ISA.X86.Next.checked_error, ``ISA.X86.Next.checked_concat,
     ``ISA.X86.Next.checked_box, ``ISA.X86.Next.checked_box_of_concat,
@@ -2651,7 +2654,19 @@ run_cmd do
         for part in [``ISA.X86.NewEngine.enterLoop, ``ISA.X86.NewEngine.ParseInput.step,
             ``ISA.X86.NewEngine.requestParse] do
           unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.NewEngine.hashPointer then
+      for part in [``ISA.X86.NewEngine.inspectHash, ``ISA.RV64.Verify.P2SH.matches_of_bytes] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.NewEngine.returns_unlessHash then
+      for part in [``ISA.X86.NewEngine.inspectHash, ``ISA.RV64.Verify.P2SH.matches_of_bytes,
+          ``ISA.X86.NewEngine.requestPairUnlessHash, ``ISA.X86.NewEngine.OutsideHash.saved,
+          ``ISA.X86.NewEngine.requestScriptsUnlessHash, ``ISA.X86.NewEngine.ParseInput.outsideHash,
+          ``ISA.X86.NewEngine.AtLoop.parsePair, ``ISA.X86.Parse.returns_complete,
+          ``ISA.X86.NewEngine.AtAlt.toTokenizer, ``ISA.X86.NewEngine.Ready.finish] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.NewEngine.returns_complete then
+      unless used.contains ``ISA.X86.NewEngine.returns_unlessHash do
+        throwError "{n} omits the template generalization"
       for part in [``ISA.X86.NewEngine.enterLoop, ``ISA.X86.NewEngine.AtLoop.parsePair,
           ``ISA.X86.NewEngine.ParseInput.step, ``ISA.X86.NewEngine.requestParse,
           ``ISA.X86.NewEngine.ParseInput.run, ``ISA.X86.NewEngine.ParserImage.afterTables,

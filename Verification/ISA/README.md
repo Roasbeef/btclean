@@ -330,6 +330,14 @@ XMM15 and a canonical return address. The returned engine still
 needs to run Execute. Replay with
 `lake build BtcLean.Impl.ISA.X86.EngineParseComplete`.
 
+[NewEngine.hashPointer](../../BtcLean/Impl/ISA/X86/EngineHash.lean)
+checks the linked comparisons at byte offsets 0, 1 and 22. The
+pointer selects the 20-byte payload exactly for a P2SH template.
+Under the same parser, memory, allocation and flag restrictions,
+`returns_unlessHash` also returns a fresh engine for length 23
+when P2SH is off or the template fails. An enabled match still
+requires a push-only check on the unlocking script.
+
 The [x86-64 rejection proofs](../../BtcLean/Impl/ISA/X86/EngineParseRejected.lean)
 use two typed object allocations and the `concatstring4` and `convT`
 contracts. The constructor returns a nil engine and the packed code 27
