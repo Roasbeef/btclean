@@ -1874,6 +1874,28 @@ and `lake env lean --run Verification/ISA/CoreSpendCheck.lean`.
 The 12 P2SH cases check the size, source, link, stack pointer,
 saved flag and both vector headers.
 
+[Verify.startCopyPayload](../../BtcLean/Impl/ISA/RV64/VerifyCopyStart.lean)
+starts at the return to offset 748. For a first element of 1 to
+520 bytes the verifier saves the new vector address, clears its
+first header and asks for exactly the payload size. The second
+request has a return link at offset 772.
+
+[Verify.reachCopyPayload](../../BtcLean/Impl/ISA/RV64/VerifyCopyPair.lean)
+connects that request to the numeric input. After the two fills
+and three allocations the original number still occupies its
+first vector. The verifier now requests one byte. During allocation,
+[betweenCalls](../../BtcLean/Impl/ISA/RV64/VerifyCopySource.lean)
+lets the runtime use the retired interpreter frame while protecting
+the caller and the original allocations. Fresh storage must still
+avoid the frame because the locking script will use it again.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyCopyPair` and
+`lake env lean --run Verification/ISA/CoreSpendCheck.lean`. In the
+12 P2SH cases the linked operator new uses two slots below the
+caller's stack pointer. The replay checks both saves and the
+clearing of three initially nonzero pointers before the second
+request. The two proofs stop before the payload allocation returns.
+
 [Verify.returns_opcodeFailure](../../BtcLean/Impl/ISA/RV64/VerifyOpcodeFailure.lean)
 checks the first nonempty script with SIGPUSHONLY off. It covers
 0 through 201 OP_NOPs followed by any of 140

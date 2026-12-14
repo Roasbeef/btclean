@@ -1655,6 +1655,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.requestStackCopy
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.copyNumber
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.reachCopyNumber
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.saveCopyVector
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.requestCopyPayload
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.startCopyPayload
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.betweenSpan
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.elementSpan
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.CopySource.after
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Live.resumed
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Numeric.allocator
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.copyPayloadNumber
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.reachCopyPayload
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.preservedWords
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.invokeKeeping
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.fourthFillKeeping

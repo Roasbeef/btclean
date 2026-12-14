@@ -358,6 +358,9 @@ private def checkNumericUnlock (count : Nat) (n : Fin 17) (flags witness err : W
   let dst : Word := if external then 0x3400 else 0x3000
   let script : Memory := fun a => if (a - dst).toNat < locking then 97 else m a
   let m := storeLE 4 script 0x301c (BitVec.ofNat 64 (locking + if external then 29 else 0))
+  -- The saved vector starts with three nonzero pointers so every clear is observable.
+  let m := if flags &&& 1 == 0 then m
+    else store64 (store64 (store64 m 0x5700 1) 0x5708 2) 0x5710 3
   let (s, calls) ← IO.ofExcept (runRVTo (coreRV64VerifyScriptBase + 224) true false
     ⟨coreRV64VerifyScriptBase, r, m⟩ 0 (fills.take 2 ++ heap.take 2) (1800 + 220 * count))
   let sp : Word := 0x8000 - 720
@@ -407,6 +410,23 @@ private def checkNumericUnlock (count : Nat) (n : Fin 17) (flags witness err : W
         [0x5600, 0x5608, 0x5610].all (fun a => readLE call.mem a 8 == readLE s.mem a 8) &&
         readLE call.mem 0x5500 1 == BitVec.ofNat 64 n.val do
       throw (IO.userError "Wrong P2SH stack allocation or source.")
+    let next ← IO.ofExcept (runNew call 0x5700 call 16)
+    unless readLE next.mem (sp - 16) 8 == call.regs 8 &&
+        readLE next.mem (sp - 8) 8 == coreRV64VerifyScriptBase + 748 &&
+        readLE next.mem 0x5700 8 == 1 && readLE next.mem 0x5708 8 == 2 &&
+        readLE next.mem 0x5710 8 == 3 do
+      throw (IO.userError "Incorrect operator new saves or initial copy storage.")
+    let payload ← IO.ofExcept (stackRequest next 32)
+    unless payload.regs 1 == coreRV64VerifyScriptBase + 772 && payload.regs 2 == sp &&
+        payload.regs 10 == 1 && payload.regs 18 == chosen && payload.regs 26 == sp + 56 &&
+        payload.regs 21 == 0x5700 && payload.regs 22 == 0x5600 &&
+        payload.regs 25 == 1 && payload.regs 27 == 0x5618 &&
+        readLE payload.mem sp 8 == 24 && readLE payload.mem (sp + 8) 8 == 1 &&
+        readLE payload.mem (sp + 16) 8 == 0x5700 &&
+        [0x5700, 0x5708, 0x5710].all (fun a => readLE payload.mem a 8 == 0) &&
+        [0x5600, 0x5608, 0x5610].all (fun a => readLE payload.mem a 8 == readLE s.mem a 8) &&
+        readLE payload.mem 0x5500 1 == BitVec.ofNat 64 n.val do
+      throw (IO.userError "Wrong P2SH payload allocation or source.")
 
 -- Both calls succeed. The verifier tests the final stack and any unexpected witness.
 private def checkNopUnlock (count : Nat) (pkIndirect : Bool) (flags witness err : Word)
@@ -928,7 +948,7 @@ def main : IO Unit := do
   for n in List.finRange 17 do
     if 1 < n.val && n.val < 16 then
       CoreSpendCheck.checkNumericUnlock 0 n 0x20614 0 0x4000
-  IO.println "RV64 passed 34 first returns, 22 final handoffs and 12 P2SH stack requests."
+  IO.println "RV64 passed 34 first returns, 22 final handoffs and 12 P2SH request pairs."
   for count in [0, 27, 28, 201] do
     for locking in [1, 28, 29, 201] do
       CoreSpendCheck.checkNumericUnlock count 16 0x20614 0 0x4000 locking

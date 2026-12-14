@@ -1184,6 +1184,11 @@ Checked claims:
   at depths 1 through 1,000. [Verify.reachCopyNumber](RV64/VerifyCopyNumber.lean)
   reaches that request from VerifyScript entry with the numeric
   input's original vector and payload intact.
+* [Verify.startCopyPayload](RV64/VerifyCopyStart.lean) checks the
+  next allocation request for a first element of 1 to 520 bytes.
+  [Verify.reachCopyPayload](RV64/VerifyCopyPair.lean) reaches that
+  call from the numeric input with its original byte intact and
+  three cleared pointers in the new header.
 * [Eval.handlerAt](RV64/EvalFirstHandler.lean) checks dispatch
   from a decoded one-byte token at any active position with the
   mask and empty work vectors intact, excluding OP_CODESEPARATOR.
