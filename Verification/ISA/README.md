@@ -619,6 +619,15 @@ and the write barrier off. Stack growth and the rest of Step
 remain separate obligations.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushPath`.
 
+[X86.Execute.returns_payload](../../BtcLean/Impl/ISA/X86/ExecutePayloadSpend.lean)
+follows the constructor and Execute for an empty scriptSig and one
+direct or prefixed push of one to 520 bytes. The checked PopBool
+reads the original script slice. The ignored DropN conversion is
+required on both paths and a second conversion only on rejection.
+The machine disables CLEANSTACK, SIGPUSHONLY, MINIMALDATA and
+WITNESS. The selected input must have no witness if the specification
+checks it. Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePayloadSpend`.
+
 [X86.Execute.newEngineFirstPush](../../BtcLean/Impl/ISA/X86/ExecutePushEntry.lean)
 starts before NewEngine parses either script. With WITNESS off
 and P2SH disabled or the template absent, the constructor makes

@@ -243,6 +243,7 @@ import BtcLean.Impl.ISA.X86.ExecuteDropped
 import BtcLean.Impl.ISA.X86.ExecuteFinish
 import BtcLean.Impl.ISA.X86.ExecuteCondition
 import BtcLean.Impl.ISA.X86.ExecuteObserve
+import BtcLean.Impl.ISA.X86.ExecutePayloadSpend
 import BtcLean.Impl.ISA.X86.ExecuteZeroSpend
 import BtcLean.Impl.ISA.X86.ExecuteNumberStack
 import BtcLean.Impl.ISA.X86.ExecuteNumberResult
@@ -1069,6 +1070,10 @@ run_cmd do
     ``ISA.X86.Execute.AfterPositive.drop, ``ISA.X86.Execute.AfterPositive.dropped,
     ``ISA.X86.Execute.positiveCondition, ``ISA.X86.Execute.leavePopPositive,
     ``ISA.X86.Execute.Removed.positive, ``ISA.X86.Execute.positiveObserved,
+    ``ISA.X86.Execute.scanPop, ``ISA.X86.Execute.leavePopBytes,
+    ``ISA.X86.Execute.Removed.payload, ``ISA.X86.Execute.PushedSlice.drop,
+    ``ISA.X86.Execute.FirstPush.observed, ``ISA.X86.Execute.FirstPush.finish,
+    ``ISA.X86.Execute.returns_payload,
     ``ISA.X86.Execute.leaveTrue, ``ISA.X86.Execute.Observed.finish,
     ``ISA.X86.Execute.executePositive, ``ISA.X86.Execute.returns_positive,
     ``ISA.X86.Execute.firstNumberHead, ``ISA.X86.Execute.NopTokenFor.run,
@@ -3725,6 +3730,25 @@ run_cmd do
     if n == ``ISA.X86.NewEngine.Ready.finish then
       for part in [``ISA.X86.NewEngine.completed_noWitness, ``ISA.X86.NewEngine.leaveSuccess] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.returns_payload then
+      for part in [``ISA.X86.Execute.newEngineFirstPush,
+          ``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Parse.returns_complete,
+          ``ISA.X86.Execute.firstPush, ``ISA.X86.Execute.ReadOpcode.push,
+          ``ISA.X86.Execute.PushedSlice.drop, ``ISA.X86.Execute.terminalDone,
+          ``ISA.X86.Execute.DropAt.run, ``ISA.X86.Execute.resumeStep,
+          ``ISA.X86.Execute.AtCondition.toPop, ``ISA.X86.Execute.nip,
+          ``ISA.X86.Execute.Removed.payload, ``ISA.X86.Execute.leavePopBytes,
+          ``ISA.X86.Execute.scanPop, ``ISA.X86.Execute.FirstPush.observed,
+          ``ISA.X86.Execute.FirstPush.finish, ``ISA.X86.Execute.Observed.finish,
+          ``ISA.X86.Execute.Observed.box, ``ISA.X86.Execute.FalseCopy.finish,
+          ``ISA.X86.Execute.leaveTrue, ``ISA.X86.Execute.leaveFalse,
+          ``ISA.X86.Execute.leaveWrapper, ``ISA.Spend.scriptCheck_payload,
+          ``ISA.Spend.pushNoTemplates, ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      unless used.contains ``BtcLean.Script.castToBool do
+        throwError "{n} omits the Script Boolean"
+      for part in [``ISA.X86.Execute.leavePopEmpty, ``ISA.X86.Execute.leavePopPositive] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Execute.newEngineFirstPush then
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.firstPush,
           ``ISA.X86.Execute.readFirst, ``ISA.X86.Execute.readStep,

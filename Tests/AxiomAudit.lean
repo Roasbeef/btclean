@@ -2013,6 +2013,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.Payload.pop
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.leavePopPositive
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.Removed.positive
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.scanPop
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.leavePopBytes
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.Removed.payload
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushedSlice.finalData
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushedSlice.drop
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.frameAccess
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.FirstPush.observed
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.FirstPush.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.returns_payload
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.positiveObserved
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.leaveTrue
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.Observed.finish

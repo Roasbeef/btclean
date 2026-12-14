@@ -734,6 +734,11 @@ Checked claims:
   executeOpcode for a complete first token of any width after
   construction. [readOpcode](X86/ExecuteReadOpcode.lean) also works
   at later represented positions and checks the full payload slice.
+* [X86.Execute.returns_payload](X86/ExecutePayloadSpend.lean)
+  checks both btcd returns for one nonempty data push. The
+  [Boolean loop](X86/ExecutePopBytes.lean) distinguishes an early
+  0x80 from a final one following only zeroes. False items take
+  the checked ErrEvalFalse path.
 * [X86.Execute.newEngineFirstPush](X86/ExecutePushEntry.lean)
   follows a successful constructor through the first data push
   in scriptSig or, if scriptSig is empty, in scriptPubKey.
