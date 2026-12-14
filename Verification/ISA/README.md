@@ -3281,6 +3281,13 @@ for the following RV64 returns under the same `UserRAM` condition.
   Next are upper halfwords. The all-offset check also proves XORI
   agrees with Sail there.
 
+The [checked RV64 scanner](../../BtcLean/Impl/ISA/RV64/ScanChecked.lean)
+proves `ScriptHasOpSuccess` with access checks whenever the independent
+scanner finds an OP_SUCCESS or reaches the end. With the barrier
+disabled these paths require no runtime calls. An incomplete push
+before a hit takes the error path, which needs separate contracts.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ScanChecked`.
+
 [SailSigOps](SailSigOps.lean) pairs both accuracy modes of
 `GetSigOpCount` and every nested reader call. The reader occupies
 the 548 bytes immediately before the counter, so the relocated

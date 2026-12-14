@@ -1659,6 +1659,11 @@ Checked claims:
   `returns_of_next` from entry with sufficient stack. Given that the
   initialized tokenizer represents the input and Next meets its contract,
   the scanner returns 1 iff `OpSuccessScan.scan` returns `.found`.
+* [Scan.returns_checked](RV64/ScanChecked.lean) proves the RV64
+  result with per-step permissions for both a hit and exhaustion
+  with the barrier disabled. The scanner can stop at OP_SUCCESS
+  even when the remaining bytes contain an incomplete push. It
+  checks all nested reads and restores the caller on both exits.
 * [ScanMemory](ScanMemory.lean) proves that protected reads outside the
   combined frame survive initialization, a pushed return address and
   each call. `Outside.records` recovers the 256 linked opcode records.

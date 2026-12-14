@@ -315,6 +315,7 @@ import BtcLean.Impl.ISA.X86.Failure
 import BtcLean.Impl.ISA.RV64.ScanEntry
 import BtcLean.Impl.ISA.X86.ScanEntry
 import BtcLean.Impl.ISA.RV64.ScanResult
+import BtcLean.Impl.ISA.RV64.ScanChecked
 import BtcLean.Impl.ISA.X86.ScanResult
 import BtcLean.Impl.ISA.RV64.Reserve
 import BtcLean.Impl.ISA.X86.Reserve
@@ -537,6 +538,8 @@ run_cmd do
     ``ISA.RV64.Next.PushAccess.branch, ``ISA.RV64.Next.checked_direct,
     ``ISA.RV64.Next.checked_length, ``ISA.RV64.Next.checked_payload,
     ``ISA.RV64.Next.checked_prefixed, ``ISA.RV64.Next.checked_of_read,
+    ``ISA.RV64.Scan.start, ``ISA.RV64.Scan.callNext, ``ISA.RV64.Scan.testSuccess,
+    ``ISA.RV64.Scan.returnFalse, ``ISA.RV64.Scan.returns_checked,
     ``ISA.RV64.Parse.consume_read, ``ISA.RV64.Parse.loop_complete, ``ISA.RV64.Parse.returns_complete,
     ``ISA.RV64.Next.checked_direct_bounds, ``ISA.RV64.Next.checked_header,
     ``ISA.RV64.Next.checked_payload_bounds, ``ISA.RV64.Next.checked_error,
@@ -990,6 +993,8 @@ run_cmd do
         ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.NewEngine.rejectParse then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Parse.returnError then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Scan.returnFalse || n == ``ISA.RV64.Scan.testSuccess then
+        ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Parse.finish then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.NewEngine.leaveSuccess || n == ``ISA.RV64.NewEngine.Ready.finish then
         ``ISA.RV64.returns_block
@@ -2082,6 +2087,11 @@ run_cmd do
       for part in [``ISA.RV64.Parse.startLoop, ``ISA.RV64.Parse.reach_failure,
           ``ISA.RV64.Parse.consume_read, ``ISA.RV64.Parse.ErrorSupport.after,
           ``ISA.RV64.Next.checked_failed_read, ``ISA.RV64.Parse.returnError] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Scan.returns_checked then
+      for part in [``ISA.RV64.Scan.start, ``ISA.RV64.Scan.callNext, ``ISA.RV64.Scan.testSuccess,
+          ``ISA.RV64.Scan.returnFalse, ``ISA.RV64.Next.checked_of_read,
+          ``ISA.RV64.Next.checked_stopped, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Next.checked_of_read then
       for part in [``ISA.RV64.Next.checked_one, ``ISA.RV64.Next.PushAccess.branch,

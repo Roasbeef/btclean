@@ -2956,6 +2956,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Scan.returns_scan
 #assert_axioms BtcLean.Impl.ISA.RV64.Scan.next_enabled
 #assert_axioms BtcLean.Impl.ISA.RV64.Scan.returns_scan_enabled
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.start
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.Access.outerTables
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.Access.entry
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.Access.push
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.callNext
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.returnFalse
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.testSuccess
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.returns_checked
 #assert_axioms BtcLean.Impl.ISA.X86.Scan.Layout.live
 #assert_axioms BtcLean.Impl.ISA.X86.Scan.Layout.current
 #assert_axioms BtcLean.Impl.ISA.X86.Scan.next_returns
