@@ -17,7 +17,7 @@ open BtcLean.Impl.ISA.EvalImages
 open Verify (child)
 open VerifyWitness (sp away)
 open VerifySequencePool (permissions)
-open VerifySequenceFixture (readable writable access)
+open VerifySequenceFixture (imageIndex readable writable access)
 open Tokenizer (word)
 
 set_option maxRecDepth 65536
@@ -67,7 +67,8 @@ theorem LiteralRead.layout (run : LiteralRead ptr address array hash signature k
   have ex := done.2.2.2.2.2.1
   have inv := stack.mapped (kept (by decide)) (away (by decide)) (away (by decide))
     (origin.inverse size)
-  obtain ⟨alloc, ax⟩ := origin.code size .allocate 27 rfl (by decide +kernel)
+  obtain ⟨alloc, ax⟩ :=
+    origin.code size .allocate (imageIndex coreRV64OperatorNewBase) rfl (by decide +kernel)
   have allocCode := stack.mapped (kept (by decide)) (away (by decide)) (away (by decide)) alloc
   obtain ⟨_, _, mem, ctrl, _, _, dst, _, regs, _⟩ := cont
   rw [← mem] at evalCode allocCode inv

@@ -18,7 +18,7 @@ open BtcLean.Impl.ISA.EvalImages
 open Verify (child)
 open VerifyWitness (sp away)
 open VerifySequencePool (permissions)
-open VerifySequenceFixture (readable writable access)
+open VerifySequenceFixture (imageIndex readable writable access)
 open Tokenizer (word)
 
 set_option maxRecDepth 65536
@@ -103,7 +103,8 @@ theorem readonlyMove : Span (fun x => ¬permissions.writable x) coreRV64MemmoveS
 scripts up to the handler and all four hash calls. -/
 theorem FromHandler.move (origin : FromHandler sig hash signature key ptr address array fresh out)
     (size : hash.length = 20) : Memmove.Resolved permissions 0 0x5300 out.mem := by
-  obtain ⟨mapped, ex⟩ := origin.code size .memmove 10 rfl (by decide +kernel)
+  obtain ⟨mapped, ex⟩ :=
+    origin.code size .memmove (imageIndex coreRV64MemmovePLTBase) rfl (by decide +kernel)
   obtain ⟨s, ⟨_, _, _, dupPath, step, after, _⟩, _, frame⟩ := origin
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, keep, first, _⟩ := dupPath
   have small : (118 :: 169 :: 20 :: (hash ++ [136, 172])).length ≤ 10000 := by simp [size]

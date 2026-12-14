@@ -19,7 +19,7 @@ open BtcLean.Impl.ISA.EvalImages
 open Verify (child)
 open VerifyWitness (sp away)
 open VerifySequencePool (permissions)
-open VerifySequenceFixture (readable writable access)
+open VerifySequenceFixture (imageIndex readable writable access)
 open Tokenizer (word)
 
 set_option maxRecDepth 65536
@@ -71,7 +71,8 @@ theorem Hashed.drop (done : Hashed signature key ptr address array fresh out)
   obtain ⟨call, path, target, link, arg, length, same, effect⟩ :=
     popCall image ex handler.stack head slots.1.2.1 aligned gap third nz
   rw [← pc] at path
-  obtain ⟨loaded, access⟩ := handler.code size .delete 25 rfl (by decide +kernel)
+  obtain ⟨loaded, access⟩ :=
+    handler.code size .delete (imageIndex coreRV64SizedDeleteBase) rfl (by decide +kernel)
   refine ⟨⟨call.regs 1, call.regs, call.mem⟩, call, path, target, ?_, ?_, link,
     (same 2 (by decide)).trans top, by decide, arg, nz, length, effect, atDelete target,
     link, same, effect⟩

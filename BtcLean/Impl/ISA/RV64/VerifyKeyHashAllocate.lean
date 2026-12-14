@@ -18,7 +18,7 @@ open BtcLean.Impl.ISA.EvalImages
 open Verify (child)
 open VerifyWitness (sp away)
 open VerifySequencePool (permissions)
-open VerifySequenceFixture (readable writable access)
+open VerifySequenceFixture (imageIndex readable writable access)
 open Tokenizer (word)
 
 set_option maxRecDepth 65536
@@ -77,7 +77,8 @@ theorem Hashed.allocate (done : Hashed signature key ptr address array fresh out
     ∃ back, Allocated ptr address array fresh signature key out back := by
   obtain ⟨pop, drop⟩ := done.drop origin size
   obtain ⟨arr, ptrEq, space⟩ := origin.reuse sa kb
-  obtain ⟨loaded, ax⟩ := origin.code size .allocate 27 rfl (by decide +kernel)
+  obtain ⟨loaded, ax⟩ :=
+    origin.code size .allocate (imageIndex coreRV64OperatorNewBase) rfl (by decide +kernel)
   obtain ⟨_, top, localVec, _, image, ex, r, dst, stack⟩ := done
   have head := stack.header
   rw [dst] at head

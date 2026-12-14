@@ -18,7 +18,7 @@ open BtcLean.Impl.ISA.EvalImages
 open Verify (child)
 open VerifyWitness (sp away)
 open VerifySequencePool (permissions)
-open VerifySequenceFixture (readable writable access)
+open VerifySequenceFixture (imageIndex readable writable access)
 open Tokenizer (word)
 
 set_option maxRecDepth 65536
@@ -66,12 +66,13 @@ theorem ImageAt.mapped {base : Word} {code : Array (BitVec 8)}
 theorem ImageAt.interpreter (h : ImageAt hash m) (size : hash.length = 20) :
     Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript m ∧
     TextAccess permissions coreRV64EvalScriptBase coreRV64EvalScript.size :=
-  ⟨h.mapped size 14 rfl (by decide +kernel), executable .eval (by decide +kernel)⟩
+  ⟨h.mapped size (imageIndex coreRV64EvalScriptBase) rfl (by decide +kernel),
+    executable .eval (by decide +kernel)⟩
 
 /-- The caller's indirect branch reads the complete linked table. -/
 theorem ImageAt.table (h : ImageAt hash m) (size : hash.length = 20) :
     Text.Mapped coreRV64EvalDispatchBase coreRV64EvalDispatch m :=
-  h.mapped size 31 rfl (by decide +kernel)
+  h.mapped size (imageIndex coreRV64EvalDispatchBase) rfl (by decide +kernel)
 
 /-- The locking prevector still points to the selected script.
 Its end and the guard indirection are unchanged. -/
@@ -115,7 +116,8 @@ theorem ImageAt.reader {data : Word} {len : Nat}
     Eval.Reader permissions m coreRV64EvalScriptBase (child sp) 0x6028 data len := by
   have apart {p : Word} {n : Nat} (fit : p.toNat + n ≤ 0x8000) :
       DisjointRead p n data len := away (by omega)
-  refine ⟨h.mapped size 17 rfl (by decide +kernel), executable .reader (by decide +kernel),
+  refine ⟨h.mapped size (imageIndex coreRV64GetOpBase) rfl (by decide +kernel),
+    executable .reader (by decide +kernel),
     Eval.clearSlots (away (by decide +kernel)) (away (by decide +kernel)),
     Eval.clearSlots (apart (by decide)) (apart (by decide)),
     access ⟨Nat.mod_one _, by omega⟩, readable (by decide), writable (by decide) (by decide),

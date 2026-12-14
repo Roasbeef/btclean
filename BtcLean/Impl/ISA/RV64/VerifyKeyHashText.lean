@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open Verify
 open VerifyWitness (sp fill away)
 open VerifySequencePool (permissions respond)
-open VerifySequenceFixture (regs live readable writable)
+open VerifySequenceFixture (imageIndex regs live readable writable)
 open Core.SequencePool (reader)
 open Eval.Hash (clearWords published retained)
 open Eval.Payload.Sequence (protect protectSpan)
@@ -89,12 +89,16 @@ theorem BufferAt.helpers {u : State} (size : hash.length = 20)
     rw [readByte, readByte] at eq
     apply Eq.trans _ (loaded i hi)
     simpa [word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
-  refine ⟨same (text small .ripemd160Ctor 19 rfl (by decide +kernel)) ?_,
-    same (text small .ripemd160Write 20 rfl (by decide +kernel)) ?_,
-    same (text small .ripemd160Finalize 21 rfl (by decide +kernel)) ?_,
-    same (text small .sha256Ctor 22 rfl (by decide +kernel)) ?_,
-    same (text small .sha256Write 23 rfl (by decide +kernel)) ?_,
-    same (text small .sha256Finalize 24 rfl (by decide +kernel)) ?_⟩
+  refine ⟨same (text small .ripemd160Ctor (imageIndex coreRV64Ripemd160CtorBase)
+      rfl (by decide +kernel)) ?_,
+    same (text small .ripemd160Write (imageIndex coreRV64Ripemd160WriteBase)
+      rfl (by decide +kernel)) ?_,
+    same (text small .ripemd160Finalize (imageIndex coreRV64Ripemd160FinalizeBase)
+      rfl (by decide +kernel)) ?_,
+    same (text small .sha256Ctor (imageIndex coreRV64Sha256CtorBase) rfl (by decide +kernel)) ?_,
+    same (text small .sha256Write (imageIndex coreRV64Sha256WriteBase) rfl (by decide +kernel)) ?_,
+    same (text small .sha256Finalize (imageIndex coreRV64Sha256FinalizeBase)
+      rfl (by decide +kernel)) ?_⟩
   all_goals exact Core.SplitScript.apart (by decide +kernel)
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

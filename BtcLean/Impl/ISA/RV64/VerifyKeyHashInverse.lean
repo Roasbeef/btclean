@@ -18,7 +18,7 @@ open BtcLean.Impl.ISA.EvalImages
 open Verify (child)
 open VerifyWitness (sp away)
 open VerifySequencePool (permissions)
-open VerifySequenceFixture (readable writable access)
+open VerifySequenceFixture (imageIndex readable writable access)
 open Tokenizer (word)
 
 set_option maxRecDepth 65536
@@ -66,7 +66,8 @@ theorem FromHandler.inverse
   have small : pk.length ≤ 10000 := by simp [pk, size]
   have image : Text.Mapped coreRV64InverseThreeBase coreRV64InverseThree
       (VerifySequenceFixture.memory pk) :=
-    EngineWitness.Segment.mapped (i := 28) (VerifySequenceFixture.ordered small) rfl
+    EngineWitness.Segment.mapped (i := imageIndex coreRV64InverseThreeBase)
+      (VerifySequenceFixture.ordered small) rfl
   have loaded := (Core.SplitScript.frame _ sig).mapped (Core.SplitScript.apart (by decide)) image
   have safe : Verify.Protected live sp low (regs 15) coreRV64InverseThreeBase
       coreRV64InverseThree.size := ⟨kept (by decide), away (by decide), outside (by decide)⟩

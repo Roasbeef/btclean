@@ -18,7 +18,7 @@ open BtcLean.Impl.ISA.EvalImages
 open Verify (child)
 open VerifyWitness (sp away)
 open VerifySequencePool (permissions)
-open VerifySequenceFixture (readable writable access)
+open VerifySequenceFixture (imageIndex readable writable access)
 open Tokenizer (word)
 
 set_option maxRecDepth 65536
@@ -73,9 +73,11 @@ theorem Stacked.inputs (run : Stacked ptr address array fresh signature key out 
     Eval.Reader permissions t.mem coreRV64EvalScriptBase (child sp) 0x6028 (0x10000 + 2) 23 ∧
     Eval.Payload.Inputs permissions (protect live items array 4) t.mem coreRV64EvalScriptBase
       (child sp) 0x6028 (0x10000 + 2) 23 := by
-  obtain ⟨rd, rx⟩ := origin.code size .reader 17 rfl (by decide +kernel)
-  obtain ⟨alloc, ax⟩ := origin.code size .allocate 27 rfl (by decide +kernel)
-  obtain ⟨del, dx⟩ := origin.code size .delete 25 rfl (by decide +kernel)
+  obtain ⟨rd, rx⟩ := origin.code size .reader (imageIndex coreRV64GetOpBase) rfl (by decide +kernel)
+  obtain ⟨alloc, ax⟩ :=
+    origin.code size .allocate (imageIndex coreRV64OperatorNewBase) rfl (by decide +kernel)
+  obtain ⟨del, dx⟩ :=
+    origin.code size .delete (imageIndex coreRV64SizedDeleteBase) rfl (by decide +kernel)
   have cell := (run.scriptEnd origin size).2
   have loaded := run.mapped (kept (by decide +kernel)) (away (by decide +kernel))
     (away (by decide +kernel)) rd

@@ -24,7 +24,7 @@ open Tokenizer (word)
 open Verify
 open VerifyWitness (sp low fill away)
 open VerifySequencePool (permissions respond)
-open VerifySequenceFixture (regs live frames range kept bounded)
+open VerifySequenceFixture (imageIndex regs live frames range kept bounded)
 
 set_option maxRecDepth 65536
 
@@ -34,7 +34,8 @@ theorem dispatch {sig pk : List UInt8} (small : pk.length ≤ 10000) :
     DupTable permissions live (memory sig pk) 0 sp low (regs 15) := by
   have installed : Btcd.RiscV.Text.Mapped coreRV64EvalDispatchBase coreRV64EvalDispatch
       (VerifySequenceFixture.memory pk) :=
-    EngineWitness.Segment.mapped (i := 31) (VerifySequenceFixture.ordered small) rfl
+    EngineWitness.Segment.mapped (i := imageIndex coreRV64EvalDispatchBase)
+      (VerifySequenceFixture.ordered small) rfl
   exact ⟨(Core.SplitScript.frame _ sig).mapped (Core.SplitScript.apart (by decide +kernel))
     installed, (dupTable (sig := sig)).2⟩
 

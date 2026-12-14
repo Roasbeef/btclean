@@ -39,12 +39,15 @@ private theorem warmByte {a : Word} (i : Nat) (idx : (parts bytes)[i]? = some (.
 /-- The static guard checks and guard-acquisition helper are mapped
 at the interpreter's bias. All four static guards are initialized. -/
 theorem warm : Eval.Warm permissions (memory bytes) coreRV64EvalScriptBase (child sp) :=
-  ⟨Segment.mapped (i := 14) (ordered small) rfl, executable .eval (by decide +kernel),
-    away (by decide +kernel), Segment.mapped (i := 26) (ordered small) rfl,
+  ⟨Segment.mapped (i := imageIndex coreRV64EvalScriptBase) (ordered small) rfl,
+    executable .eval (by decide +kernel),
+    away (by decide +kernel),
+    Segment.mapped (i := imageIndex coreRV64GuardAcquireBase) (ordered small) rfl,
     executable .guard (by decide +kernel), away (by decide +kernel),
-    warmByte small 35 rfl (by decide),
-    warmByte small 36 rfl (by decide), warmByte small 37 rfl (by decide),
-    warmByte small 38 rfl (by decide)⟩
+    warmByte small (imageIndex coreRV64ZeroGuard) rfl (by decide),
+    warmByte small (imageIndex coreRV64OneGuard) rfl (by decide),
+    warmByte small (imageIndex coreRV64FalseGuard) rfl (by decide),
+    warmByte small (imageIndex coreRV64TrueGuard) rfl (by decide)⟩
 
 /-- The caller supplies aligned access to the canary and the nonnull
 status word, separate from both frames and all code and static guards. -/
@@ -78,7 +81,8 @@ private theorem clear {a : Word} {n : Nat}
 private frame without overlapping the canary or script. -/
 theorem reader : Eval.Reader permissions (memory bytes) coreRV64EvalScriptBase (child sp)
     0x6028 0x10000 bytes.length := by
-  refine ⟨Segment.mapped (i := 17) (ordered small) rfl, executable .reader (by decide +kernel),
+  refine ⟨Segment.mapped (i := imageIndex coreRV64GetOpBase) (ordered small) rfl,
+    executable .reader (by decide +kernel),
     clear (by decide +kernel), clear ?_, access (by decide), readable (by decide),
     writable (by decide) (by decide), ⟨access (by decide), cell small, away (by decide)⟩,
     ⟨access (by decide), clear (by decide)⟩⟩
@@ -101,8 +105,10 @@ theorem locking : Locking permissions (memory bytes) coreRV64EvalScriptBase sp (
 Both predicates and sized delete retain their original images. -/
 theorem suffix (witness : List (List UInt8)) :
     Suffix permissions live live (memory bytes) 0 sp low 0x6028 regs .none witness :=
-  ⟨fun _ h => h, kept (by decide +kernel), text small .hash 16 rfl (by decide +kernel),
-    text small .witness 18 rfl (by decide +kernel), text small .delete 25 rfl (by decide +kernel),
+  ⟨fun _ h => h, kept (by decide +kernel),
+    text small .hash (imageIndex coreRV64IsPayToScriptHashBase) rfl (by decide +kernel),
+    text small .witness (imageIndex coreRV64IsWitnessProgramBase) rfl (by decide +kernel),
+    text small .delete (imageIndex coreRV64SizedDeleteBase) rfl (by decide +kernel),
     ⟨kept (by decide), away (by decide), outside (by decide)⟩,
     ⟨kept (by decide), away (by decide), outside (by decide)⟩,
     fun h => False.elim (by revert h; decide), (fun h => by cases h),

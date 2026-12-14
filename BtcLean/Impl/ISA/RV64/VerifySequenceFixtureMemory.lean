@@ -6,7 +6,7 @@ import BtcLean.Impl.ISA.RV64.VerifySequencePoolService
 
   The caller stores the complete locking script at 0x10000 and
   points the prevector at it, even for short scripts. The loader
-  binds both memset and memmove. The VM cannot write the script,
+  binds memset, memmove and memcmp. The VM cannot write the script,
   linked code, constants or the private allocator index.
 
   Checked claims:
@@ -32,20 +32,30 @@ set_option maxRecDepth 16384
 bit clear the verifier never reads its contents on this path. -/
 def regs (i : Nat) : Word := if i = 12 then 0x4900 else VerifyPairExample.regs i
 
-/-- The linked images include both library stubs and their resolved
-slots along with the original canary and guards. -/
+/-- The loader installs three resolved library stubs. The initialized
+true vector owns the byte 1 at 0x13000 and the false vector is empty.
+Their header addresses come from the pinned zero-fill symbols. -/
 def images : List Segment :=
-  [.image coreRV64MemsetPLTBase coreRV64MemsetPLT,
+  [.image 0x13000 #[1],
+   .image coreRV64MemcmpPLTBase coreRV64MemcmpPLT,
+   .image coreRV64MemsetPLTBase coreRV64MemsetPLT,
    .image coreRV64MemmovePLTBase coreRV64MemmovePLT] ++
-  (VerifyWitness.parts.drop 8).take 8 ++
+  (VerifyWitness.parts.drop 8).take 2 ++
+  [.image coreRV64PopStackBase coreRV64PopStack] ++
+  (VerifyWitness.parts.drop 10).take 6 ++
   [.image coreRV64Ripemd160CtorBase coreRV64Ripemd160Ctor,
    .image coreRV64Ripemd160WriteBase coreRV64Ripemd160Write,
    .image coreRV64Ripemd160FinalizeBase coreRV64Ripemd160Finalize,
    .image coreRV64Sha256CtorBase coreRV64Sha256Ctor,
    .image coreRV64Sha256WriteBase coreRV64Sha256Write,
    .image coreRV64Sha256FinalizeBase coreRV64Sha256Finalize] ++
-  (VerifyWitness.parts.drop 16).take 8 ++
-  [.field coreRV64MemmoveSlot 0x5300] ++ VerifyWitness.parts.drop 24
+  (VerifyWitness.parts.drop 16).take 7 ++
+  [.field coreRV64MemcmpSlot 0x5200, .field coreRV64MemsetSlot fill,
+   .field coreRV64MemmoveSlot 0x5300, .field 0xd04a98 0x6028,
+   .field coreRV64TrueVector 0x13000, .field (coreRV64TrueVector + 8) 0x13001,
+   .field (coreRV64TrueVector + 16) 0x13001,
+   .field coreRV64FalseVector 0, .field (coreRV64FalseVector + 8) 0,
+   .field (coreRV64FalseVector + 16) 0] ++ VerifyWitness.parts.drop 25
 
 /-- The empty scriptSig, external locking script, caller stack and
 linked symbols occupy ordered intervals below the heap. -/
@@ -54,6 +64,11 @@ def parts (bytes : List UInt8) : List Segment :=
    .field 0x301c (word (bytes.length + 29)), .field 0x4000 0xffffffff,
    .field 0x6028 0xc0ffee, ⟨0x7000, 4096, fun _ => 0x5a⟩, .field 0x8008 0x5000,
    .image 0x10000 (bytes.map UInt8.toBitVec).toArray] ++ images
+
+/-- Locate a static segment by its linked address. Each use still
+checks the complete segment at this index against the actual script. -/
+def imageIndex (a : Word) : Nat :=
+  (parts []).findIdx fun seg => seg.start == a
 
 /-- The caller loads the prescribed bytes in zero-initialized memory. -/
 def memory (bytes : List UInt8) : Memory := Segment.load (parts bytes)
@@ -129,10 +144,13 @@ theorem text (part : Images a code) (i : Nat)
 include small in
 /-- The verifier has a mapped stub and a resolved target at the stated slot. -/
 theorem loaded : Loaded permissions (memory bytes) 0 sp (regs 15) fill := by
-  obtain ⟨verify, ex, safe, _⟩ := text small .verify 15 rfl (by decide +kernel)
-  obtain ⟨stub, exec, apart, _⟩ := text small .memset 9 rfl (by decide +kernel)
+  obtain ⟨verify, ex, safe, _⟩ :=
+    text small .verify (imageIndex coreRV64VerifyScriptBase) rfl (by decide +kernel)
+  obtain ⟨stub, exec, apart, _⟩ :=
+    text small .memset (imageIndex coreRV64MemsetPLTBase) rfl (by decide +kernel)
   exact ⟨verify, ex, safe, stub, exec, apart, access (by decide),
-    Segment.readField (i := 32) (ordered small) rfl, outside (by decide), by decide⟩
+    Segment.readField (i := imageIndex coreRV64MemsetSlot) (ordered small) rfl,
+    outside (by decide), by decide⟩
 
 /-- The aligned verifier and interpreter frames lie inside the supplied stack. -/
 theorem frames : Frames permissions sp :=
@@ -151,12 +169,12 @@ theorem initialized (i : Nat) (idx : (parts bytes)[i]? = some (.image a #[1])) :
 include small in
 /-- The static empty witness has already been initialized. -/
 theorem ready : WitnessReady permissions (memory bytes) 0 sp :=
-  ⟨access (by decide), initialized small 39 rfl, away (by decide)⟩
+  ⟨access (by decide), initialized small (imageIndex coreRV64WitnessGuard) rfl, away (by decide)⟩
 
 include small in
 /-- The linked cell points to the caller's canary. -/
 theorem cell : readLE (memory bytes) (coreRV64EvalScriptBase + 0x6bba48) 8 = 0x6028 :=
-  Segment.readField (i := 34) (ordered small) rfl
+  Segment.readField (i := imageIndex 0xd04a98) (ordered small) rfl
 
 include small in
 /-- Every helper sees the same initial canary. -/

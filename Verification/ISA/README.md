@@ -3492,6 +3492,14 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 loader](../../BtcLean/Impl/ISA/RV64/VerifySequenceFixtureMemory.lean)
+checks the complete segment at each linked address with `imageIndex`.
+The memcmp slot points to the external service at `0x5200`.
+The pinned Boolean symbols identify zero-fill storage. As an explicit
+post-initialization condition the true object owns one byte containing
+1 at `0x13000`, and the false object is empty. Static initialization
+itself remains outside the checked call.
+
 The [RV64 equality entry](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashEqualEntry.lean)
 uses the current reader vector and stack after the fourth insertion.
 The next byte comes from the original locking script at offset 23.

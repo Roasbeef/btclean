@@ -18,7 +18,7 @@ open BtcLean.Impl.ISA.EvalImages
 open Verify (child)
 open VerifyWitness (sp away)
 open VerifySequencePool (permissions)
-open VerifySequenceFixture (readable writable access)
+open VerifySequenceFixture (imageIndex readable writable access)
 open Tokenizer (word)
 
 set_option maxRecDepth 65536
@@ -62,7 +62,8 @@ theorem Copied.release (run : Copied ptr address array fresh signature key out u
     (origin : FromHandler sig hash signature key ptr address array fresh out)
     (size : hash.length = 20) (done : Hashed signature key ptr address array fresh out) :
     ∃ t, Released u t := by
-  obtain ⟨loaded, ax⟩ := origin.code size .delete 25 rfl (by decide +kernel)
+  obtain ⟨loaded, ax⟩ :=
+    origin.code size .delete (imageIndex coreRV64SizedDeleteBase) rfl (by decide +kernel)
   obtain ⟨finish, cap⟩ := run.ends done
   obtain ⟨_, top, _, _, image, ex, _, _, stack⟩ := done
   have mapped := run.mapped (VerifySequenceFixture.kept (by decide +kernel))
