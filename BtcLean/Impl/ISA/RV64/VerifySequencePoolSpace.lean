@@ -61,11 +61,11 @@ theorem largerAddress (path : ViaNew permissions keep respond coreRV64OperatorNe
   rw [show 48 * d = 24 * (2 * d) by omega] at path
   simpa only [show 2 * d / 2 = d by omega] using headerAddress path (by omega)
 
-/-- Every bounded stack prefix has the required insertion responses
-with the indicated capacity, reader and private depth. -/
-theorem insertion (early : Earlier live items) (small : items.length ≤ 1000)
+/-- Only an insertion with spare capacity requires a prior index.
+A full array records the old depth in its doubled-size request. -/
+theorem insertionAt (early : Earlier live items) (small : items.length ≤ 1000)
     (bound : count ≤ 2000) (legal : cap ≤ 520) (size : n ≤ 520)
-    (mark : index s.mem = items.length) :
+    (mark : items.length ≠ count → index s.mem = items.length) :
     InsertHeap permissions (retain live items (reader cap) cap) respond coreRV64EvalScriptBase
       0x5300 (headers count) (reader cap) items.length count n s := by
   have keep := (early.reserve legal).array bound
@@ -87,12 +87,22 @@ theorem insertion (early : Earlier live items) (small : items.length ≤ 1000)
         given_abi held small .., data⟩
     intro _ _ _ _ _ _ _ call req
     exact ⟨_, atDelete req.2.1, rfl, fun _ _ => rfl, fun _ _ => rfl⟩
+  rename_i spare
   refine ⟨?_, fun _ => moves _⟩
   intro call trace pc _ _ _ _ ra _
   have held : Reserved items.length
       (withBuffer (during (retain live items (reader cap) cap) (s.regs 2))
         (headers count) (24 * count)) := fun a h => keep a (h.imp_left And.left)
-  exact ⟨_, dataReply pc (.inr ra) ((unchanged trace).trans mark),
+  exact ⟨_, dataReply pc (.inr ra) ((unchanged trace).trans (mark spare)),
     given_abi held small .., keep.payloadFresh access small size⟩
+
+/-- Every bounded stack prefix has the required insertion responses
+with the indicated capacity, reader and private depth. -/
+theorem insertion (early : Earlier live items) (small : items.length ≤ 1000)
+    (bound : count ≤ 2000) (legal : cap ≤ 520) (size : n ≤ 520)
+    (mark : index s.mem = items.length) :
+    InsertHeap permissions (retain live items (reader cap) cap) respond coreRV64EvalScriptBase
+      0x5300 (headers count) (reader cap) items.length count n s :=
+  insertionAt early small bound legal size (fun _ => mark)
 
 end BtcLean.Impl.ISA.RV64.VerifySequencePool

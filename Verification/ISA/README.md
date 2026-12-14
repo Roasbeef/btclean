@@ -2502,6 +2502,12 @@ fallback for larger reader requests satisfies the library
 contract. The supported scripts use only the first 520 sizes.
 Replay with `lake build BtcLean.Impl.ISA.Core.SequencePoolSpace`.
 
+The [RV64 two-script service](../../BtcLean/Impl/ISA/RV64/VerifySplitPoolRuntime.lean)
+recovers the inherited allocation from the first interpreter.
+Growth requests twice the occupied capacity. Only a spare
+insertion needs the opcode count to match the occupied depth.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitPoolRuntime`.
+
 The RV64 [responder](../../BtcLean/Impl/ISA/RV64/VerifySequencePoolService.lean)
 selects the reader, array or payload pool by the linked
 return address. It implements successful allocation, copying,

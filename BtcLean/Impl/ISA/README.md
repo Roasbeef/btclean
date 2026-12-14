@@ -1367,6 +1367,9 @@ Checked claims:
   keeps every previous payload and the old header array separate
   from the new allocation. [reader_fresh](Core/SequencePoolReader.lean)
   places the temporary reader outside those regions.
+* [RV64.VerifySequencePool.splitRuntime](RV64/VerifySplitPoolRuntime.lean)
+  obtains the first header and payload addresses from the unlocking
+  return. The checked growth request determines the old depth.
 * [RV64.VerifySequencePool.insertion](RV64/VerifySequencePoolSpace.lean)
   supplies the reached allocation calls for both spare and
   growing arrays. [moves](RV64/VerifySequencePoolService.lean)

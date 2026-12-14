@@ -3015,6 +3015,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.initial
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.largerAddress
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.insertion
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.insertionAt
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.unlockHeap
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.inherited
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.splitRuntime
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.moved
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.copied
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.copiedSpare

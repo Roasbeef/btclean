@@ -132,6 +132,7 @@ import BtcLean.Impl.ISA.RV64.VerifySequencePoolLayout
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolService
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolReader
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolAllocate
+import BtcLean.Impl.ISA.RV64.VerifySplitPoolRuntime
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolSpace
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolIndex
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolAddresses
@@ -700,6 +701,48 @@ run_cmd do
       ``ISA.Core.SequencePool.Earlier.growth, ``ISA.Core.SequencePool.reader_fresh,
       ``ISA.Core.SequencePool.Reserved.payloadFresh, ``ISA.Core.SequencePool.space] do
     unless poolDeps.contains part do throwError "The RV64 pool proof omits {part}"
+  let entry := ``ISA.RV64.VerifySequencePool.unlockHeap
+  let direct := (env.find? entry).get!.getUsedConstantsAsSet
+  let used := deps entry
+  for part in [``ISA.RV64.VerifySequencePool.readerRuntime,
+      ``ISA.RV64.VerifySequencePool.initial,
+      ``ISA.RV64.VerifySequencePool.releases] do
+    unless direct.contains part do throwError "{entry} missing direct edge to {part}"
+  for part in [``ISA.RV64.VerifySequencePool.allocator,
+      ``ISA.RV64.VerifySequencePool.readerAddress,
+      ``ISA.RV64.VerifySequencePool.headerReply,
+      ``ISA.RV64.VerifySequencePool.dataReply,
+      ``ISA.RV64.VerifySequencePool.atDelete] do
+    unless used.contains part do throwError "{entry} omits {part}"
+  let entry := ``ISA.RV64.VerifySequencePool.splitRuntime
+  let direct := (env.find? entry).get!.getUsedConstantsAsSet
+  let used := deps entry
+  for part in [``ISA.RV64.VerifySequencePool.inherited,
+      ``ISA.RV64.VerifySequencePool.allocator,
+      ``ISA.RV64.VerifySequencePool.readerAddress,
+      ``ISA.RV64.VerifySequencePool.insertionAt,
+      ``ISA.RV64.VerifySequencePool.releases] do
+    unless direct.contains part do throwError "{entry} missing direct edge to {part}"
+  for part in [``ISA.RV64.VerifySequencePool.first,
+      ``ISA.RV64.VerifySequencePool.headerAddress,
+      ``ISA.RV64.VerifySequencePool.dataAddress,
+      ``ISA.RV64.VerifySequencePool.moves,
+      ``ISA.RV64.VerifySequencePool.dataReply,
+      ``ISA.RV64.VerifySequencePool.atDelete,
+      ``ISA.Core.SequencePool.Earlier.growth,
+      ``ISA.Core.SequencePool.Earlier.belowReader,
+      ``ISA.Core.SequencePool.reader_fresh] do
+    unless used.contains part do throwError "{entry} omits {part}"
+  let entry := ``ISA.RV64.VerifySequencePool.insertion
+  let direct := (env.find? entry).get!.getUsedConstantsAsSet
+  let used := deps entry
+  for part in [``ISA.RV64.VerifySequencePool.insertionAt] do
+    unless direct.contains part do throwError "{entry} missing direct edge to {part}"
+  for part in [``ISA.RV64.VerifySequencePool.moves,
+      ``ISA.RV64.VerifySequencePool.atDelete,
+      ``ISA.RV64.VerifySequencePool.dataReply,
+      ``ISA.RV64.VerifySequencePool.largerAddress] do
+    unless used.contains part do throwError "{entry} omits {part}"
   let entryDeps := deps ``ISA.RV64.VerifySequenceFixture.entryLimit
   for part in [``ISA.Core.SequenceScript.readSize, ``ISA.Core.SequenceScript.script,
       ``ISA.RV64.VerifySequenceFixture.entry, ``ISA.RV64.VerifySequenceFixture.releases,
