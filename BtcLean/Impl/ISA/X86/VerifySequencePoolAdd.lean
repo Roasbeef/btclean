@@ -40,13 +40,17 @@ open StackCopy (beforeMove)
 private theorem insertingLive {x : Word} (h : live x) :
     inserting live buf cap items x := .inl (.inl h)
 
-private theorem full (ready : Supply s.mem items.length)
+/-- A reached vector-growth call has array, payload, copy and
+release services when the earlier items and temporary are live. -/
+theorem fullAt (state : Supply s.mem items.length)
     (earlier : Earlier live items) (depth : items.length ≤ 1000)
     (small : cap ≤ 520) (size : n ≤ 520) :
-    FullRuntime permissions (inserting live (reader cap) cap items) respond
-      0 move sp low 0x6000 stack (headers items.length) (reader cap) items.length n s := by
-  intro call trace _
-  have state := ready.path trace
+    let keep := inserting live (reader cap) cap items
+    let old := headers items.length
+    StackCopy.GrowthRuntime permissions (beforeMove keep old items.length) respond 0 move
+        (low + 16) items.length n s ∧
+      StackCopy.GrowRelease permissions keep respond coreAMD64StackCopyBase move (low + 16)
+        old (reader cap) items.length n s := by
   have fresh := earlier.arrayFresh access depth small
     (d := items.length) (count := 2 * items.length) (by omega) le_rfl
   have twice : 48 * items.length = 24 * (2 * items.length) := by omega
@@ -66,6 +70,14 @@ private theorem full (ready : Supply s.mem items.length)
     ?_, separate (by decide) (by decide) (by decide), fun _ _ => library _⟩
   · exact (held (by decide +kernel)).mono fun _ h => .inl (insertingLive h)
   exact (held (by decide)).mono fun _ h => .inl (insertingLive h)
+
+private theorem full (ready : Supply s.mem items.length)
+    (earlier : Earlier live items) (depth : items.length ≤ 1000)
+    (small : cap ≤ 520) (size : n ≤ 520) :
+    FullRuntime permissions (inserting live (reader cap) cap items) respond
+      0 move sp low 0x6000 stack (headers items.length) (reader cap) items.length n s := by
+  intro call trace _
+  exact fullAt (ready.path trace) earlier depth small size
 
 /-- A one-slot stack inherited from scriptSig grows to two slots.
 The old reader is gone. The current reader is sized for precisely

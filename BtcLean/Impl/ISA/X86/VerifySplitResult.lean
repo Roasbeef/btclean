@@ -36,16 +36,53 @@ variable {payload : List UInt8} {array address : Word}
 
 open Eval.Payload
 
+/-- The locking script returns a two-item stack in order,
+independently of the opcode that produced the second item. -/
+abbrev LockPair (p : Permissions) (live : Word → Prop)
+    (bias sp low fs err ptr array address : Word)
+    (payload bytes : List UInt8) (s t : State) : Prop :=
+  Sequence.Success p live s.regs sp low fs err (bias + coreAMD64VerifyScriptBase + 523)
+    array 2 [(ptr, payload), (address, bytes)] s.mem t
+
+/-- Both returned items belong to the stack identified by the
+locking call, including all 48 bytes of the array. -/
+theorem LockPair.main
+    (done : LockPair p live bias sp low fs (r 9) ptr array address payload bytes s t)
+    (call : EvalCall (bias + coreAMD64VerifyScriptBase) sp fs r 523 (r 6) 2304 s) :
+    MainStack p live t.mem sp array 2 [(ptr, payload), (address, bytes)] := by
+  obtain ⟨_, _, _, _, header, fits, stored, _⟩ := done
+  rw [call.2.2.2.2.2.1] at header
+  exact ⟨by simp, fits, header, stored⟩
+
+/-- The top test scans the second item through its returned
+header on the main stack. -/
+theorem LockPair.test
+    (done : LockPair p live bias sp low fs (r 9) ptr array address payload bytes s t)
+    (call : EvalCall (bias + coreAMD64VerifyScriptBase) sp fs r 523 (r 6) 2304 s)
+    (read : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
+    (mapped : Mapped (bias + coreAMD64VerifyScriptBase) truthCode t.mem)
+    (bound : bytes.length ≤ 520)
+    (ex : UserSpan p.executable (bias + coreAMD64VerifyScriptBase) truthCode.size) :
+    CheckedArrives p t (TopChoice (bias + coreAMD64VerifyScriptBase) sp fs (r 9) array
+      (array + 48) t.mem (Script.castToBool bytes)) := by
+  have h := done.main call
+  obtain ⟨pc, regs, flags, heap, seg⟩ := t
+  obtain ⟨_, _, top, bp, status, _⟩ := call
+  obtain ⟨ret, thread, ⟨rsp, _, rbp, _, _, _, errReg⟩, ok, _⟩ := done
+  dsimp only at ret thread rsp rbp errReg ok mapped h ⊢
+  subst pc seg
+  rw [top, BitVec.add_assoc] at rsp
+  exact h.test (items := [(ptr, payload)]) (ptr := address) (bytes := bytes)
+    mapped read write rsp (rbp.trans bp) (errReg.trans status) ok bound ex
+
 /-- The observed interpreter return carries two live items in
 chronological order and the stack header points at the new array. -/
 theorem SplitPushed.main
     (done : SplitPushed p live response bias move sp low fs (r 9) fresh ptr array address
       payload bytes s t)
     (call : EvalCall (bias + coreAMD64VerifyScriptBase) sp fs r 523 (r 6) 2304 s) :
-    MainStack p live t.mem sp array 2 [(ptr, payload), (address, bytes)] := by
-  obtain ⟨_, _, _, _, header, fits, stored, _⟩ := done.2
-  rw [call.2.2.2.2.2.1] at header
-  exact ⟨by simp, fits, header, stored⟩
+    MainStack p live t.mem sp array 2 [(ptr, payload), (address, bytes)] :=
+  LockPair.main done.2 call
 
 /-- The verifier scans the locking payload at the top of the
 new array, even if the earlier item has different truth. -/
@@ -58,16 +95,8 @@ theorem SplitPushed.test
     (bound : bytes.length ≤ 520)
     (ex : UserSpan p.executable (bias + coreAMD64VerifyScriptBase) truthCode.size) :
     CheckedArrives p t (TopChoice (bias + coreAMD64VerifyScriptBase) sp fs (r 9) array
-      (array + 48) t.mem (Script.castToBool bytes)) := by
-  have h := done.main call
-  obtain ⟨pc, regs, flags, heap, seg⟩ := t
-  obtain ⟨_, _, top, bp, status, _⟩ := call
-  obtain ⟨ret, thread, ⟨rsp, _, rbp, _, _, _, errReg⟩, ok, _⟩ := done.2
-  dsimp only at ret thread rsp rbp errReg ok mapped h ⊢
-  subst pc seg
-  rw [top, BitVec.add_assoc] at rsp
-  exact h.test (items := [(ptr, payload)]) (ptr := address) (bytes := bytes)
-    mapped read write rsp (rbp.trans bp) (errReg.trans status) ok bound ex
+      (array + 48) t.mem (Script.castToBool bytes)) :=
+  LockPair.test done.2 call read write mapped bound ex
 
 /-- The locking interpreter preserves the disabled flags, original
 arguments and empty backup while replacing the main stack. -/

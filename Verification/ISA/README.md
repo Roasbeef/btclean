@@ -4512,6 +4512,20 @@ both items still hold the original bytes. The linked depth check
 continues to 723. Replay with
 `lake build BtcLean.Impl.ISA.X86.EvalDupHandler`.
 
+[Eval.Dup.returns_dup](../../BtcLean/Impl/ISA/X86/EvalDupReturn.lean)
+connects the entry and handler to the interpreter RET.
+[Verify.returns_dup](../../BtcLean/Impl/ISA/X86/VerifyDupSpend.lean)
+checks both interpreter returns, the top scan, cleanup and outer RET.
+The selected scriptSig pushes one nonempty payload of 1 to 520 bytes,
+the spent scriptPubKey is `0x76` and the flags are clear.
+[The concrete caller](../../BtcLean/Impl/ISA/X86/VerifyDupPool.lean)
+loads both scripts, the pinned code and the dispatch table. Its
+deterministic operator new response at the 6749 link reuses the
+reader's size class only after the unlocking interpreter has released
+that buffer. The new temporary misses the inherited slot and data.
+The checked growth call allocates the second payload separately.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyDupPool`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

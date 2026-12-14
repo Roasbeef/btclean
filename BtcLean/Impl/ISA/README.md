@@ -1243,6 +1243,14 @@ Checked claims:
   [grows the array](X86/EvalDupGrowth.lean) with a fresh second copy.
   It releases the temporary and reaches offset 723 with two items
   and an empty alternate stack.
+* [X86.Eval.Dup.returns_dup](X86/EvalDupReturn.lean) checks the
+  interpreter return with separate storage for both copies of
+  the inherited item. [X86.Verify.returns_dup](X86/VerifyDupSpend.lean)
+  applies that return to a selected scriptSig push followed by
+  OP_DUP. [The concrete caller](X86/VerifyDupPool.lean) provides
+  both scripts, the dispatch table and the runtime replies. With
+  all flags clear the verifier reports success or EVAL_FALSE from
+  the original payload after releasing both copies and the array.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

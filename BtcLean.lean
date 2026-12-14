@@ -774,6 +774,12 @@ import BtcLean.Impl.ISA.X86.VerifySplitPoolMemory
 import BtcLean.Impl.ISA.X86.VerifySplitPoolScripts
 import BtcLean.Impl.ISA.X86.VerifySplitPoolRuntime
 import BtcLean.Impl.ISA.X86.VerifySplitPool
+import BtcLean.Impl.ISA.X86.VerifyDupEntry
+import BtcLean.Impl.ISA.X86.VerifyDupRuntime
+import BtcLean.Impl.ISA.X86.VerifyDupSpend
+import BtcLean.Impl.ISA.X86.VerifyDupPoolRequest
+import BtcLean.Impl.ISA.X86.VerifyDupPoolRuntime
+import BtcLean.Impl.ISA.X86.VerifyDupPool
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack
@@ -953,6 +959,9 @@ import BtcLean.Impl.ISA.X86.EvalDupDelete
 import BtcLean.Impl.ISA.X86.EvalDupFrame
 import BtcLean.Impl.ISA.X86.EvalDupDepth
 import BtcLean.Impl.ISA.X86.EvalDupHandler
+import BtcLean.Impl.ISA.X86.EvalDupInherited
+import BtcLean.Impl.ISA.X86.EvalDupResult
+import BtcLean.Impl.ISA.X86.EvalDupReturn
 import BtcLean.Impl.ISA.X86.EvalNopFrame
 import BtcLean.Impl.ISA.X86.EvalNopInputs
 import BtcLean.Impl.ISA.X86.EvalNopRead

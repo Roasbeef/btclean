@@ -56,6 +56,51 @@ private theorem cleanupAtLock
 /-- A locking interpreter return with the two payloads leads to
 the true or false result of the last item and a checked caller RET.
 Neither template predicate needs to be loaded with flags clear. -/
+theorem SplitReady.finishPair
+    (start : SplitReady p live bias sp low fs canary ret data stop r m fresh ptr payload program s)
+    (path : SplitPath p live response bias move sp low fs canary r f m fresh ptr payload s)
+    (done : LockPair p live bias sp low fs (r 9) ptr array address payload bytes s t)
+    (main : MainStack p live t.mem sp array 2 [(ptr, payload), (address, bytes)])
+    (test : Mapped (bias + coreAMD64VerifyScriptBase) truthCode t.mem →
+      UserSpan p.executable (bias + coreAMD64VerifyScriptBase) truthCode.size →
+      CheckedArrives p t (TopChoice (bias + coreAMD64VerifyScriptBase) sp fs (r 9) array
+        (array + 48) t.mem (Script.castToBool bytes)))
+    (stack : r 4 = sp + 2632) (off : r 1 = 0)
+    (h : Zero p live remaining m bias sp low fs canary r)
+    (text : TemplateText p m sp (bias + coreAMD64VerifyScriptBase) verdictCode)
+    (image : Span live (bias + coreAMD64VerifyScriptBase) verdictCode.size)
+    (release : ∀ k, CheckedTrace p t k → k.pc = bias + coreAMD64VerifyScriptBase + 750 →
+      StackReleases p remaining response (bias + coreAMD64VerifyScriptBase) sp array 2
+        [(ptr, payload), (address, bytes)] k) :
+    let truth := Script.castToBool bytes
+    ∃ v, CheckedTrace p t v ∧
+      ThroughStack p remaining response (bias + coreAMD64VerifyScriptBase) sp array 2
+        [(ptr, payload), (address, bytes)] v
+        (Returned r remaining m sp low fs ret truth (pushStatus truth truth)) := by
+  have call := start.passed.call
+  have ctx := start.ctx
+  obtain ⟨_, _, _, _, _, _, _, effects, images⟩ := done
+  have now : TemplateText p t.mem sp (bias + coreAMD64VerifyScriptBase) verdictCode :=
+    ⟨images (path.mapped h.copy.write text.1 text.2.1 image) text.2.1 image, text.2⟩
+  obtain ⟨mapped, ex, _⟩ := truthPrefix now image
+  obtain ⟨_, v, trace, choice⟩ := test mapped ex
+  have same := lockingFixed call effects ctx.status h.copy.depth h.frame
+  obtain ⟨inputs, copy⟩ := start.passed.disabled (empty := true) off same main
+  have cleanup := Cleanup.locking call effects (cleanupAtLock path start stack h)
+    h.subset h.frame h.copy.key.2.2.2.1 h.copy.depth same images
+  obtain ⟨enter, back, clean, dest, deleted, before, out, tail, stop, step, pc,
+      thread, restored, value, status, final⟩ :=
+    finishPlainChoice now ctx.aligned inputs choice cleanup ctx.status h.status h.frame h.subset
+      main copy (fun k reach addr => release k (trace.trans reach) addr)
+  refine ⟨v, trace, enter, back, clean, dest, deleted, before, out, tail, stop, step, pc,
+    thread, restored, value, status, ?_⟩
+  intro a k safe
+  have keep : Protected live low sp (r 9) a k := ⟨safe.1.mono h.subset, safe.2⟩
+  have original := lockingRead call effects keep
+  exact (final a k safe.1 safe.2.2).trans (original.trans (start.passed.reads a k keep))
+
+/-- For a push in each script, the caller returns the second
+item’s truth after both stack releases and the outer return. -/
 theorem SplitReady.finish
     (start : SplitReady p live bias sp low fs canary ret data stop r m fresh ptr payload program s)
     (path : SplitPath p live response bias move sp low fs canary r f m fresh ptr payload s)
@@ -72,28 +117,9 @@ theorem SplitReady.finish
     ∃ v, CheckedTrace p t v ∧
       ThroughStack p remaining response (bias + coreAMD64VerifyScriptBase) sp array 2
         [(ptr, payload), (address, bytes)] v
-        (Returned r remaining m sp low fs ret truth (pushStatus truth truth)) := by
-  have call := start.passed.call
-  have ctx := start.ctx
-  have main := done.main call
-  obtain ⟨_, _, _, _, _, _, _, effects, images⟩ := done.2
-  have now : TemplateText p t.mem sp (bias + coreAMD64VerifyScriptBase) verdictCode :=
-    ⟨images (path.mapped h.copy.write text.1 text.2.1 image) text.2.1 image, text.2⟩
-  obtain ⟨mapped, ex, _⟩ := truthPrefix now image
-  obtain ⟨_, v, trace, choice⟩ := done.test call ctx.read ctx.write mapped bound ex
-  have same := lockingFixed call effects ctx.status h.copy.depth h.frame
-  obtain ⟨inputs, copy⟩ := start.passed.disabled (empty := true) off same main
-  have cleanup := Cleanup.locking call effects (cleanupAtLock path start stack h)
-    h.subset h.frame h.copy.key.2.2.2.1 h.copy.depth same images
-  obtain ⟨enter, back, clean, dest, deleted, before, out, tail, stop, step, pc,
-      thread, restored, value, status, final⟩ :=
-    finishPlainChoice now ctx.aligned inputs choice cleanup ctx.status h.status h.frame h.subset
-      main copy (fun k reach addr => release k (trace.trans reach) addr)
-  refine ⟨v, trace, enter, back, clean, dest, deleted, before, out, tail, stop, step, pc,
-    thread, restored, value, status, ?_⟩
-  intro a k safe
-  have keep : Protected live low sp (r 9) a k := ⟨safe.1.mono h.subset, safe.2⟩
-  have original := lockingRead call effects keep
-  exact (final a k safe.1 safe.2.2).trans (original.trans (start.passed.reads a k keep))
+        (Returned r remaining m sp low fs ret truth (pushStatus truth truth)) :=
+  start.finishPair path done.2 (done.main start.passed.call)
+    (fun mapped ex => done.test start.passed.call start.ctx.read start.ctx.write mapped bound ex)
+    stack off h text image release
 
 end BtcLean.Impl.ISA.X86.Verify

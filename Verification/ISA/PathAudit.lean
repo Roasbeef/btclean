@@ -464,6 +464,7 @@ import BtcLean.Impl.ISA.X86.EvalDupRequest
 import BtcLean.Impl.ISA.X86.EvalDupEntry
 import BtcLean.Impl.ISA.X86.EvalDupRelease
 import BtcLean.Impl.ISA.X86.EvalDupHandler
+import BtcLean.Impl.ISA.X86.EvalDupReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
 import BtcLean.Impl.ISA.X86.VerifyPushSpend
@@ -509,6 +510,7 @@ import BtcLean.Impl.ISA.X86.VerifySplitPoolMemory
 import BtcLean.Impl.ISA.X86.VerifySplitPoolScripts
 import BtcLean.Impl.ISA.X86.VerifySplitPoolRuntime
 import BtcLean.Impl.ISA.X86.VerifySplitPool
+import BtcLean.Impl.ISA.X86.VerifyDupPool
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -986,6 +988,50 @@ run_cmd do
       (``ISA.X86.Eval.Dup.handlerToDepth, ``ISA.X86.Eval.Dup.Effects.after),
       (``ISA.X86.Eval.Dup.handlerToDepth, ``ISA.X86.Eval.Dup.Pair.after),
       (``ISA.X86.Eval.Dup.handlerToDepth, ``ISA.X86.Eval.Dup.depth),
+      (``ISA.X86.Eval.Dup.source, ``ISA.X86.Eval.Payload.Inputs.after),
+      (``ISA.X86.Eval.Dup.source, ``ISA.X86.Eval.Payload.Inputs.extend),
+      (``ISA.X86.Eval.Dup.source, ``ISA.X86.Eval.Numeric.fieldAfterRead),
+      (``ISA.X86.Eval.Dup.Pair.stored, ``ISA.Core.StackItems.Owned.appendWithArray),
+      (``ISA.X86.Eval.Dup.Pair.stored, ``ISA.X86.Eval.final_read),
+      (``ISA.X86.Eval.Dup.returns_dup, ``ISA.X86.Eval.Dup.enter),
+      (``ISA.X86.Eval.Dup.returns_dup, ``ISA.X86.Eval.Dup.source),
+      (``ISA.X86.Eval.Dup.returns_dup, ``ISA.X86.Eval.Dup.handlerToDepth),
+      (``ISA.X86.Eval.Dup.returns_dup, ``ISA.X86.Eval.Dup.Source.exit),
+      (``ISA.X86.Eval.Dup.returns_dup, ``ISA.X86.Eval.Dup.Pair.stored),
+      (``ISA.X86.Eval.Dup.returns_dup, ``ISA.X86.Eval.Dup.Effects.returned),
+      (``ISA.X86.Eval.Dup.returns_dup, ``ISA.X86.Eval.returns_balanced),
+      (``ISA.X86.Verify.LockPair.test, ``ISA.X86.Verify.LockPair.main),
+      (``ISA.X86.Verify.LockPair.test, ``ISA.X86.Verify.MainStack.test),
+      (``ISA.X86.Verify.SplitPushed.main, ``ISA.X86.Verify.LockPair.main),
+      (``ISA.X86.Verify.SplitPushed.test, ``ISA.X86.Verify.LockPair.test),
+      (``ISA.X86.Verify.SplitReady.finish, ``ISA.X86.Verify.SplitReady.finishPair),
+      (``ISA.X86.Verify.SplitReady.finish, ``ISA.X86.Verify.SplitPushed.main),
+      (``ISA.X86.Verify.SplitReady.finish, ``ISA.X86.Verify.SplitPushed.test),
+      (``ISA.X86.Verify.SplitReady.duplicate, ``ISA.X86.Verify.SplitReady.prior),
+      (``ISA.X86.Verify.SplitReady.duplicate, ``ISA.X86.Eval.Dup.returns_dup),
+      (``ISA.X86.Verify.DupRuntime.returned, ``ISA.X86.Verify.SplitReady.duplicate),
+      (``ISA.X86.Verify.DupRuntime.returned, ``ISA.X86.Verify.SplitReady.finishPair),
+      (``ISA.X86.Verify.DupRuntime.returned, ``ISA.X86.Verify.LockPair.main),
+      (``ISA.X86.Verify.DupRuntime.returned, ``ISA.X86.Verify.LockPair.test),
+      (``ISA.X86.Verify.returns_dup, ``ISA.X86.Verify.reachSplitPush),
+      (``ISA.X86.Verify.returns_dup, ``ISA.X86.Verify.DupRuntime.returned),
+      (``ISA.X86.Verify.returns_dup, ``ISA.Spend.scriptCheck_dup),
+      (``ISA.X86.Verify.SequencePool.Dup.allocator, ``ISA.Core.SequencePool.reader_fresh),
+      (``ISA.X86.Verify.SequencePool.Dup.allocator, ``ISA.X86.Verify.SequencePool.duplicateAt),
+      (``ISA.X86.Verify.SequencePool.Dup.growth, ``ISA.X86.Verify.SequencePool.Dup.prepared),
+      (``ISA.X86.Verify.SequencePool.Dup.growth, ``ISA.X86.Verify.SequencePool.fullAt),
+      (``ISA.X86.Verify.SequencePool.Dup.runtime, ``ISA.X86.Verify.SequencePool.Split.inherited),
+      (``ISA.X86.Verify.SequencePool.Dup.runtime, ``ISA.X86.Verify.SequencePool.Dup.allocator),
+      (``ISA.X86.Verify.SequencePool.Dup.runtime, ``ISA.X86.Verify.SequencePool.Dup.growth),
+      (``ISA.X86.Verify.SequencePool.Dup.runtime, ``ISA.X86.Verify.SequencePool.stackReleases),
+      (``ISA.X86.Verify.SequencePool.Dup.agrees, ``ISA.X86.Verify.SequencePool.Dup.runtime),
+      (``ISA.X86.Verify.SequencePool.Dup.agrees, ``ISA.X86.Verify.SequencePool.Dup.table),
+      (``ISA.X86.Verify.SequencePool.Dup.agrees, ``ISA.X86.Verify.SequencePool.Split.supply),
+      (``ISA.X86.Verify.SequencePool.Dup.agrees, ``ISA.X86.Verify.SequencePool.Split.unlocking),
+      (``ISA.X86.Verify.SequencePool.Dup.agrees, ``ISA.X86.Verify.SequencePool.Split.locking),
+      (``ISA.X86.Verify.SequencePool.Dup.agrees, ``ISA.X86.Verify.SequencePool.Split.unlockHeap),
+      (``ISA.X86.Verify.SequencePool.Dup.agrees, ``ISA.Core.SplitScript.single),
+      (``ISA.X86.Verify.SequencePool.Dup.agrees, ``ISA.X86.Verify.returns_dup),
       (``ISA.X86.Eval.Dup.enter, ``ISA.X86.Eval.firstTokenCount),
       (``ISA.X86.Eval.Dup.enter, ``ISA.X86.Eval.Dup.route),
       (``ISA.X86.Eval.Dup.enter, ``ISA.X86.Eval.Numeric.mappedAfterRead),
@@ -1922,6 +1968,8 @@ run_cmd do
     ``ISA.X86.VerifyPairExample.agrees, ``ISA.X86.VerifyPairExample.accepted,
     ``ISA.X86.Verify.returns_splitPush,
     ``ISA.X86.Verify.SequencePool.Split.agrees,
+    ``ISA.X86.Verify.SplitReady.duplicate, ``ISA.X86.Verify.returns_dup,
+    ``ISA.X86.Verify.SequencePool.Dup.agrees,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -2044,6 +2092,7 @@ run_cmd do
     ``ISA.X86.Eval.Dup.move, ``ISA.X86.Eval.Dup.fill, ``ISA.X86.Eval.Dup.invoke,
     ``ISA.X86.Eval.Dup.grow, ``ISA.X86.Eval.Dup.retire, ``ISA.X86.Eval.Dup.depth,
     ``ISA.X86.Eval.Dup.handlerToDepth,
+    ``ISA.X86.Eval.Dup.returns_dup,
     ``ISA.X86.Eval.countNop, ``ISA.X86.Eval.jumpNop, ``ISA.X86.Eval.dispatchNop,
     ``ISA.X86.Eval.Copy.NopSite.readNop, ``ISA.X86.Eval.Copy.NopSite.next,
     ``ISA.X86.Eval.Copy.NopSite.loop, ``ISA.X86.Eval.Copy.returns_zeroNops,
@@ -4196,6 +4245,14 @@ run_cmd do
           ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.headers,
           ``ISA.RV64.StackMove.cleanup, ``ISA.RV64.returnsC_block] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Eval.Dup.returns_dup || n == ``ISA.X86.Verify.SplitReady.duplicate then
+      for part in [``ISA.X86.Eval.Dup.route, ``ISA.X86.Eval.Dup.request,
+          ``ISA.X86.Eval.Dup.inlineCopy, ``ISA.X86.Memmove.arrives,
+          ``ISA.X86.Eval.Dup.growCall, ``ISA.X86.StackCopy.returns_growth,
+          ``ISA.X86.Eval.Dup.release, ``ISA.X86.Eval.Dup.resume, ``ISA.X86.Eval.limit,
+          ``ISA.X86.Eval.returns_balanced, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Eval.Dup.handlerToDepth then
       for part in [``ISA.X86.Eval.Dup.request, ``ISA.X86.Eval.Dup.prepare,
           ``ISA.X86.Eval.Dup.inlineCopy, ``ISA.X86.Eval.Dup.call, ``ISA.X86.Memmove.arrives,
@@ -4915,6 +4972,40 @@ run_cmd do
           ``ISA.X86.Eval.Numeric.returns_positive, ``ISA.X86.checked_arrives_block,
           ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.SequencePool.Dup.agrees then
+      for part in [``ISA.X86.Verify.SequencePool.Dup.prepared,
+          ``ISA.X86.Verify.SequencePool.Supply.delete,
+          ``ISA.X86.Verify.SequencePool.Supply.moved, ``ISA.X86.Verify.SequencePool.readAt,
+          ``ISA.X86.Verify.SequencePool.duplicateAt, ``ISA.X86.Verify.SequencePool.headerAt,
+          ``ISA.X86.Verify.SequencePool.payloadAt, ``ISA.X86.Verify.SequencePool.library,
+          ``ISA.X86.Verify.SequencePool.readerRelease,
+          ``ISA.X86.Verify.SequencePool.arrayRelease,
+          ``ISA.X86.Verify.SequencePool.stackReleases, ``ISA.X86.Verify.SequencePool.fullAt,
+          ``ISA.X86.Verify.SequencePool.Split.inherited, ``ISA.Core.SplitScript.frame,
+          ``ISA.Core.SplitScript.scripts] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.returns_dup || n == ``ISA.X86.Verify.SequencePool.Dup.agrees then
+      for part in [``ISA.Spend.scriptCheck_dup, ``ISA.Spend.eval_dup,
+          ``ISA.X86.Verify.reachSplitPush, ``ISA.X86.Eval.Payload.returns_single,
+          ``ISA.X86.Eval.Dup.enter, ``ISA.X86.Eval.Dup.handlerToDepth,
+          ``ISA.X86.Eval.Dup.returns_dup, ``ISA.X86.Eval.returns_balanced,
+          ``ISA.X86.Verify.SplitReady.finishPair, ``ISA.X86.Verify.SplitCall.disabled,
+          ``ISA.X86.Verify.MainStack.test, ``ISA.X86.Verify.topItem,
+          ``ISA.X86.Verify.finishPlainChoice, ``ISA.X86.Verify.routeFalse,
+          ``ISA.X86.Verify.clearProgram, ``ISA.X86.Verify.selectP2SH, ``ISA.X86.Verify.plain,
+          ``ISA.X86.Verify.publish, ``ISA.X86.Verify.returnStackDecision,
+          ``ISA.X86.Verify.finishStack, ``ISA.X86.Verify.Pending.first,
+          ``ISA.X86.Verify.Pending.release, ``ISA.X86.Verify.Pending.finish,
+          ``ISA.X86.Verify.finishStackArray, ``ISA.X86.Verify.DupRuntime.returned,
+          ``ISA.X86.Verify.SplitReady.duplicate, ``ISA.X86.Eval.Dup.grow,
+          ``ISA.X86.StackCopy.returns_growth, ``ISA.X86.Verify.LockPair.main,
+          ``ISA.X86.Verify.LockPair.test, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.returns_dup || n == ``ISA.X86.Verify.SequencePool.Dup.agrees then
+      for part in [``ISA.Spend.scriptCheck_splitPush, ``ISA.X86.Verify.returns_splitPush,
+          ``ISA.X86.Eval.Payload.Split.returns_full] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Verify.SequencePool.Split.agrees then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.Core.SplitScript.single, ``ISA.X86.Verify.SequencePool.Split.context,
