@@ -2002,6 +2002,15 @@ import BtcLean.Impl.ISA.X86.ExecuteConstructorPointers
 import BtcLean.Impl.ISA.X86.ExecuteConstructorLocal
 import BtcLean.Impl.ISA.X86.ExecuteConstructorBranch
 import BtcLean.Impl.ISA.X86.ExecuteConstructorSame
+import BtcLean.Impl.ISA.X86.ExecuteConstructorZero
+import BtcLean.Impl.ISA.X86.ExecuteConstructorClear
+import BtcLean.Impl.ISA.X86.ExecuteConstructorLoop
+import BtcLean.Impl.ISA.X86.ExecuteConstructorEmpty
+import BtcLean.Impl.ISA.X86.ExecuteConstructorPublish
+import BtcLean.Impl.ISA.X86.ExecuteConstructorRet
+import BtcLean.Impl.ISA.X86.ExecuteConstructorFields
+import BtcLean.Impl.ISA.X86.ExecuteConstructorBuild
+import BtcLean.Impl.ISA.X86.ExecuteConstructorReturn
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

@@ -1172,6 +1172,10 @@ Checked claims:
   checks both x86-64 local copies of the parser record and the branch
   on its error tag. Each vector load observes both source words before
   either destination store.
+* [X86.Execute.constructorReturn](X86/ExecuteConstructorReturn.lean)
+  checks both exits to the x86-64 CHECKSIG caller. Both paths clear
+  the entire 288-byte output. Success writes tag one and copies the
+  complete base verifier, while failure forwards the parse error.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

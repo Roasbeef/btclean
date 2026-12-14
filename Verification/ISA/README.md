@@ -1578,6 +1578,15 @@ matching fields and four-byte hash method. The constructor's return
 remains a separate obligation.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteConstructorSame`.
 
+[X86.Execute.constructorReturn](../../BtcLean/Impl/ISA/X86/ExecuteConstructorReturn.lean)
+checks the x86-64 constructor through its return to
+`opcodeCheckSig` +2010. Both paths use the same 36-byte loop and tail,
+clearing all 288 output bytes. A nil interface selects tag one and the
+entire verifier. Failure leaves the output zero and forwards both error
+words. The local theorem takes the actual parser's +143 return state,
+mapped constructor and stack premises.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteConstructorReturn`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
