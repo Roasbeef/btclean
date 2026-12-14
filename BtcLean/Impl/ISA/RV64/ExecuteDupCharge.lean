@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.ExecuteDupDispatch
 import BtcLean.Impl.ISA.RV64.ExecuteNop
+import BtcLean.Impl.ISA.RV64.ExecuteHashCheck
 
 /-!
   # RV64 dispatch of a counted stack operation
@@ -8,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteNop
   and once before the code separator test.
 
   Checked claims:
-  * Eligible opcodes in the range 97 through 125 reach dispatchOpcode
+  * Eligible opcodes in the ranges 97 through 125 and 154 through 255 reach dispatchOpcode
     with the counter incremented and the original arguments intact.
 -/
 
@@ -45,8 +46,8 @@ def CountedDispatch (m : Memory) (bp vm g data : Word) (pos cap count : Nat)
   readLE t.mem (t.regs 11) 1 = token.opcode.toBitVec.zeroExtend 64
 
 /-- In an active, plain context the linked method charges an eligible
-opcode between OP_NOP and OP_TUCK and forwards the supplied registers. -/
-theorem ReadCall.counted (req : ReadCall heap sp vm g data pos cap token s)
+opcode up to OP_TUCK or above OP_RSHIFT, except OP_CODESEPARATOR. -/
+theorem ReadCall.countedInRange (req : ReadCall heap sp vm g data pos cap token s)
     (mapped : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode heap)
     (ex : TextAccess p btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size)
     (safe : DisjointRead bp 104 btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size)
@@ -64,8 +65,9 @@ theorem ReadCall.counted (req : ReadCall heap sp vm g data pos cap token s)
     (context : readLE heap (vm + 424) 8 = 0) (depth : readLE heap (vm + 360) 8 = 0)
     (minimal : readLE heap (vm + 312) 1 = 0)
     (current : readLE heap (vm + 376) 8 = word count) (bound : count < 201)
-    (lo : 96 < token.opcode.toNat) (hi : token.opcode.toNat ≤ 125)
-    (legal : token.opcode.toNat ≠ 101 ∧ token.opcode.toNat ≠ 102) :
+    (lo : 96 < token.opcode.toNat) (range : token.opcode.toNat ≤ 125 ∨ 154 ≤ token.opcode.toNat)
+    (legal : token.opcode.toNat ≠ 101 ∧ token.opcode.toNat ≠ 102)
+    (plain : token.opcode.toNat ≠ 171) :
     CheckedArrives p s (CountedDispatch heap bp vm g data pos cap count token) := by
   obtain ⟨pc, rs, out⟩ := s
   obtain ⟨addr, link, stack, thread, ptr, opcode, payload, len, capacity, mem, contents⟩ := req
@@ -82,21 +84,22 @@ theorem ReadCall.counted (req : ReadCall heap sp vm g data pos cap token s)
   have image := framed.mapped safe mapped
   have value := (framed _ _ table).trans byte
   have lower : 96 < (token.opcode.toBitVec.zeroExtend 64).toNat := by simpa using lo
-  have upper : (token.opcode.toBitVec.zeroExtend 64).toNat ≤ 125 := by simpa using hi
   have diff (v : Word) (h : token.opcode.toNat ≠ v.toNat) :
       v ≠ token.opcode.toBitVec.zeroExtend 64 := by
     intro eq
     exact h (by rw [eq]; simp)
   have recArg := recPtr.trans opcode
   obtain ⟨⟨pc, b, out⟩, trace, check, pos', g', v, engine, rec', pay, n, room', same⟩ :=
-    eligibleOpcode (r := a) image ex (by rw [recArg]; exact lookup)
-      (by rw [recArg]; exact value) upper
-      (diff _ legal.1) (diff _ legal.2)
+    (match range with
+    | .inl hi => eligibleOpcode (r := a) image ex (by rw [recArg]; exact lookup)
+        (by rw [recArg]; exact value) (by simpa using hi) (diff _ legal.1) (diff _ legal.2)
+    | .inr hi => upperOpcode (r := a) image ex (by rw [recArg]; exact lookup)
+        (by rw [recArg]; exact value) (by simpa using hi))
   dsimp only at check pos' g' v engine rec' pay n room' same
   subst pc out
   have arg := rec'.trans recArg
   obtain ⟨⟨pc, c, out⟩, step, cond, sp', tg', vm', code', ptr', count', cap', same⟩ :=
-    chargeAt (r := b) bound lower (diff _ (by change token.opcode.toNat ≠ 171; omega))
+    chargeAt (r := b) bound lower (diff _ plain)
       image ex (pushCodeApart update ex) read update aligned (by rw [arg]; exact lookup)
       (by rw [arg]; exact apart) (by rw [arg]; exact value) (engine.trans (receiver.trans ptr)) v
       ((framed _ _ (clear.field 424 8 (by decide))).trans context)
@@ -123,5 +126,31 @@ theorem ReadCall.counted (req : ReadCall heap sp vm g data pos cap token s)
     exact mem
   rw [mem, recordPtr]
   exact ((apart.storeField 376 8 (by decide)).read_store _ _).trans value
+
+/-- In an active, plain context the linked method charges an eligible
+opcode between OP_NOP and OP_TUCK and forwards the supplied registers. -/
+theorem ReadCall.counted (req : ReadCall heap sp vm g data pos cap token s)
+    (mapped : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode heap)
+    (ex : TextAccess p btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size)
+    (safe : DisjointRead bp 104 btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size)
+    (write : Span p.writable bp 104) (align : bp.toNat % 8 = 0)
+    (top : bp + 72 = sp) (guard : DataAccess p.readable (g + 16) 8)
+    (room : (readLE heap (g + 16) 8).toNat < sp.toNat)
+    (read : Span p.readable vm 440) (update : Span p.writable vm 440)
+    (aligned : vm.toNat % 8 = 0)
+    (clear : DisjointRead bp 104 vm 440)
+    (lookup : DataAccess p.readable (record btcdRV64OpcodesBase token.opcode) 1)
+    (table : DisjointRead bp 104 (record btcdRV64OpcodesBase token.opcode) 1)
+    (byte : readLE heap (record btcdRV64OpcodesBase token.opcode) 1 =
+      token.opcode.toBitVec.zeroExtend 64)
+    (apart : DisjointRead vm 440 (record btcdRV64OpcodesBase token.opcode) 1)
+    (context : readLE heap (vm + 424) 8 = 0) (depth : readLE heap (vm + 360) 8 = 0)
+    (minimal : readLE heap (vm + 312) 1 = 0)
+    (current : readLE heap (vm + 376) 8 = word count) (bound : count < 201)
+    (lo : 96 < token.opcode.toNat) (hi : token.opcode.toNat ≤ 125)
+    (legal : token.opcode.toNat ≠ 101 ∧ token.opcode.toNat ≠ 102) :
+    CheckedArrives p s (CountedDispatch heap bp vm g data pos cap count token) := by
+  exact req.countedInRange mapped ex safe write align top guard room read update aligned
+    clear lookup table byte apart context depth minimal current bound lo (.inl hi) legal (by omega)
 
 end BtcLean.Impl.ISA.RV64.Execute

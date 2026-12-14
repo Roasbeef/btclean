@@ -561,6 +561,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
+import BtcLean.Impl.ISA.RV64.EngineWitnessKeyHashDispatch
 import BtcLean.Impl.ISA.RV64.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.RV64.EngineWitnessDup
 import BtcLean.Impl.ISA.X86.EngineWitnessPushReadback
@@ -1482,6 +1483,7 @@ run_cmd do
     ``ISA.RV64.Execute.nipTop, ``ISA.RV64.Execute.PoppedStack.finish,
     ``ISA.RV64.Execute.returns_splitPush,
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
+    ``ISA.RV64.EngineWitness.KeyHash.dispatch,
     ``ISA.RV64.EngineWitness.KeyHash.selected,
     ``ISA.RV64.Execute.SplitStack.returnsDup, ``ISA.RV64.EngineWitness.Dup.agrees,
     ``ISA.RV64.Execute.executeSplitPush,
@@ -2432,6 +2434,32 @@ run_cmd do
     if n == ``ISA.RV64.EngineWitness.SequenceWit.agreesLimit then
       for part in [``ISA.RV64.Execute.returns_pushLimitAbsent,
           ``ISA.RV64.Execute.returns_pushLimitUnexpected] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.KeyHash.dispatch then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.EngineWitness.KeyHash.reach, ``ISA.RV64.EngineWitness.KeyHash.toHash,
+            ``ISA.RV64.EngineWitness.DupLayout.setup, ``ISA.RV64.EngineWitness.DupLayout.image,
+            ``ISA.RV64.EngineWitness.DupLayout.reload, ``ISA.Spend.SplitFixture.locking]),
+          (``ISA.RV64.EngineWitness.KeyHash.toHash, [``ISA.RV64.Execute.PushReady.hash,
+            ``ISA.RV64.Execute.PushItem.keep, ``ISA.RV64.Execute.PushControl.trans]),
+          (``ISA.RV64.Execute.PushReady.hash, [``ISA.RV64.Execute.readStepOfRead,
+            ``ISA.RV64.Execute.ReadPath.hash, ``ISA.RV64.Execute.ReadPath.atHash]),
+          (``ISA.RV64.Execute.ReadPath.hash,
+            [``ISA.RV64.Execute.ReadPath.charge, ``ISA.RV64.Execute.CountedDispatch.hash]),
+          (``ISA.RV64.Execute.CountedDispatch.hash, [``ISA.RV64.Execute.dispatchEntry,
+            ``ISA.RV64.Execute.selectHash, ``ISA.RV64.Execute.dispatchStores_framed]),
+          (``ISA.RV64.Execute.ReadPath.atHash, [``ISA.RV64.Execute.hashMemory_links,
+            ``ISA.RV64.Execute.hashMemory_count, ``ISA.RV64.Execute.hashMemory_saved,
+            ``ISA.RV64.Execute.hashMemory_slots, ``ISA.RV64.Execute.hashMemory_live,
+            ``ISA.RV64.Execute.ReadEffects.keepSlots])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDup,
+          ``ISA.RV64.Execute.dupOne, ``ISA.RV64.Next.checked_readSlice,
+          ``ISA.RV64.Execute.ReadCall.countedInRange, ``ISA.RV64.Execute.upperOpcode,
+          ``ISA.RV64.Execute.chargeAt, ``ISA.SpendImages.btcdRV64OpcodeHash160Base,
+          ``ISA.RV64.checked_arrives_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.selected then
       let selected := ``ISA.RV64.EngineWitness.KeyHash.selectedBytes
@@ -6111,10 +6139,12 @@ run_cmd do
             ``ISA.RV64.Execute.DupReturned.after, ``ISA.RV64.Execute.PushItem.keep,
             ``ISA.RV64.Execute.ReadEffects.keepSlots, ``ISA.RV64.Execute.ReadEffects.keepControl]),
           (``ISA.RV64.Execute.ReadPath.dup,
-            [``ISA.RV64.Execute.ReadCall.counted, ``ISA.RV64.Execute.CountedDispatch.dup]),
-          (``ISA.RV64.Execute.ReadCall.counted, [``ISA.RV64.Execute.opcodeEntry,
-            ``ISA.RV64.Execute.eligibleOpcode, ``ISA.RV64.Execute.chargeAt,
-            ``ISA.RV64.Execute.active]),
+            [``ISA.RV64.Execute.ReadPath.charge, ``ISA.RV64.Execute.CountedDispatch.dup]),
+          (``ISA.RV64.Execute.ReadPath.charge, [``ISA.RV64.Execute.ReadCall.countedInRange]),
+          (``ISA.RV64.Execute.ReadCall.counted, [``ISA.RV64.Execute.ReadCall.countedInRange]),
+          (``ISA.RV64.Execute.ReadCall.countedInRange, [``ISA.RV64.Execute.opcodeEntry,
+            ``ISA.RV64.Execute.eligibleOpcode, ``ISA.RV64.Execute.upperOpcode,
+            ``ISA.RV64.Execute.chargeAt, ``ISA.RV64.Execute.active]),
           (``ISA.RV64.Execute.CountedDispatch.dup,
             [``ISA.RV64.Execute.dispatchDup, ``ISA.RV64.Execute.leaveOpcode,
              ``ISA.RV64.Execute.dupMemory_link]),

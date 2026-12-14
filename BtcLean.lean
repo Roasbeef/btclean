@@ -1057,6 +1057,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
 import BtcLean.Impl.ISA.RV64.EngineWitnessDupMemory
+import BtcLean.Impl.ISA.RV64.EngineWitnessKeyHashDispatch
 import BtcLean.Impl.ISA.RV64.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.RV64.EngineWitnessDup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceWitMemory
@@ -1326,6 +1327,13 @@ import BtcLean.Impl.ISA.RV64.ExecuteDupOne
 import BtcLean.Impl.ISA.RV64.ExecuteDupSelect
 import BtcLean.Impl.ISA.RV64.ExecuteDupCall
 import BtcLean.Impl.ISA.RV64.ExecuteDupDispatch
+import BtcLean.Impl.ISA.RV64.ExecuteHashCheck
+import BtcLean.Impl.ISA.RV64.ExecuteHashSelect
+import BtcLean.Impl.ISA.RV64.ExecuteHashCall
+import BtcLean.Impl.ISA.RV64.ExecuteHashPath
+import BtcLean.Impl.ISA.RV64.ExecuteHashFrame
+import BtcLean.Impl.ISA.RV64.ExecuteHashState
+import BtcLean.Impl.ISA.RV64.ExecuteHashStep
 import BtcLean.Impl.ISA.RV64.ExecuteDupCharge
 import BtcLean.Impl.ISA.RV64.ExecuteDupEffects
 import BtcLean.Impl.ISA.RV64.ExecuteDupPreserve

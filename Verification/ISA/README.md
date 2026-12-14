@@ -1771,6 +1771,17 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/RV64/EngineWitnessKeyHashDispatch.lean)
+takes the next [Step](../../BtcLean/Impl/ISA/RV64/ExecuteHashStep.lean)
+of the same two-push P2PKH caller. The dispatcher rereads opcode
+169 and calls opcodeHash160 at `0x2cd460`. Its return link points to
+dispatchOpcode +2710. The handler receives the opcode record, a
+nil immediate slice and the original engine. The tokenizer cursor
+and charge are two. The opcode index remains one and the main
+stack still holds the three original slices. Execution stops
+before the handler's first instruction.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessKeyHashDispatch`.
+
 [RV64.EngineWitness.KeyHash.selectedBytes](../../BtcLean/Impl/ISA/RV64/EngineWitnessKeyHash.lean)
 loads the two scripts of a selected input among at most 2²¹. The
 zero-flag caller starts NewEngine with the P2PKH locking program

@@ -467,6 +467,9 @@ Checked claims:
 * [RV64.Execute.returns_dup](RV64/ExecuteDupSpend.lean) checks the
   constructor and Execute for one nonempty scriptSig push and a
   locking OP_DUP. PopBool reads the duplicate and leaves depth one.
+* [RV64.EngineWitness.KeyHash.dispatch](RV64/EngineWitnessKeyHashDispatch.lean)
+  follows OP_HASH160 through the linked call. The two references to
+  the key and the original lower slot survive the second charge.
 * [RV64.EngineWitness.KeyHash.selectedBytes](RV64/EngineWitnessKeyHash.lean)
   loads two unlocking pushes and the selected coin's P2PKH script.
   The next Step after OP_DUP sees OP_HASH160, three stack entries
