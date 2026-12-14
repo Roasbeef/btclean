@@ -1182,6 +1182,14 @@ commitment. The caller has charged three operations and the
 remaining script is OP_CHECKSIG. The handler has yet to run.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqualDispatch`.
 
+[X86.EngineWitness.KeyHash.equalCompared](../../BtcLean/Impl/ISA/X86/EngineWitnessEqualCompared.lean)
+follows the two nipN calls from the selected input. The linked
+runtime.memequal and its scalar body return to opcodeEqual +118
+with a bit in AL. It is one exactly when the twenty-byte digest
+matches the commitment. The stack still holds the signature and
+key. The Boolean push and verification branch come next.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqualCompared`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

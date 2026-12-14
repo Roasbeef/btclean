@@ -992,6 +992,10 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.equalDispatch](X86/EngineWitnessEqualDispatch.lean)
   follows the live operation through EQUALVERIFY dispatch at charge
   three, with both 20-byte inputs tied to the selected scripts.
+* [X86.EngineWitness.KeyHash.equalCompared](X86/EngineWitnessEqualCompared.lean)
+  checks the two stack removals and the linked comparison. The
+  low byte of RAX is one exactly when HASH160 of the selected key
+  matches the commitment.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.
