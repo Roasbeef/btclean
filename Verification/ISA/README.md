@@ -4784,6 +4784,39 @@ Go responses. Both paths return the independent push-only verdict
 and restore the caller's links. The helper code is mapped and
 protected. Its effects still come from the runtime contracts.
 
+[SailExecute](SailExecute.lean) checks the btcd RV64 push loop with
+an empty scriptSig and witness verification off. The constructor
+returns an engine after four explicit allocation responses.
+From Execute entry through the final dispatch return at Step+214,
+Sail agrees at every instruction on the path for one to 1,000
+nonempty pushes. [SailExecuteLimit](SailExecuteLimit.lean) pairs
+the same path to depth 1,000 and the next push to depth 1,001.
+These two intermediate results stop before the final depth branch.
+
+[SailExecuteConstructor](SailExecuteConstructor.lean) checks the
+instructions before, between and after the four allocations.
+[paired_executeSpend](SailExecuteReturn.lean) connects the same
+engine to the public Execute call, the depth test and the Boolean
+pop. Both outcomes pass through the DropN conversion. A false
+item needs another conversion for the error returned to the caller.
+[paired_executePushOverLimit](SailExecuteOverLimit.lean) instead
+follows the depth error and its conversion without popping the top.
+These results pair the linked client instructions with Sail under
+the stated entry and ordinary RAM conditions. The allocator and
+conversion responses are explicit contracts.
+
+[SailExecuteText](SailExecuteText.lean) checks the twelve symbols
+as eleven disjoint intervals. Execute and its adjacent loop share
+one interval. [SailExecuteExample](SailExecuteExample.lean) uses
+the same five locking bytes and replies as the four-way example.
+It restricts readable addresses to ordinary user RAM. The two
+slots point to `0x1001` and `0x1004` with lengths one and
+capacities four and one. The
+[concrete return](SailExecuteReturnExample.lean) reaches `0x5000`
+with both error words zero and one item left. The same `sail.sh`
+command above checks these proofs and their
+[dependencies](SailExecuteAudit.lean).
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.

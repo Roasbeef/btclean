@@ -44,6 +44,17 @@ lake build Tests.AxiomAudit
 export LEAN_PATH="$work:$model/.lake/build/lib/lean:$sail/.lake/build/lib/lean"
 lake env lean -R Verification/ISA -o "$work/SailCheck.olean" Verification/ISA/SailCheck.lean
 lake env lean -R Verification/ISA -o "$work/SailTrace.olean" Verification/ISA/SailTrace.lean
+# The dispatcher certificate checks all decodable halfwords in the linked symbol.
+for name in SailExecuteText SailExecuteLayout SailExecuteLoaded SailExecuteCalls \
+    SailExecuteStart SailExecute SailExecuteLimit SailExecuteRAM SailExecuteExample \
+    SailExecuteExtension SailExecuteConstructor SailExecuteReturnCall \
+    SailExecuteDepth SailExecuteDepthReturn SailExecuteOverLimit \
+    SailExecuteReturnText SailExecuteReturnLoaded SailExecuteReturnDrop \
+    SailExecuteReturnReply SailExecuteReturnTail SailExecuteReturn SailExecuteReturnExample; do
+    lake env lean -j1 -M7650 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteAudit.lean
 lake env lean -R Verification/ISA Verification/ISA/SailFinality.lean
 lake env lean -R Verification/ISA -o "$work/SailScript.olean" Verification/ISA/SailScript.lean
 lake env lean -R Verification/ISA Verification/ISA/SailParserExample.lean
@@ -60,6 +71,9 @@ echo "Matched the three executed instructions of the RV64 memset stub."
 echo "Matched both word shifts in the RV64 Script number serializer."
 echo "Matched 34 RV64 instructions in mask setup, the disabled test and the selector."
 echo "Checked paired RV64 finality returns for both Go layouts and Core."
+echo "Checked the RV64 Execute loop through the last push and first excess push."
+echo "Checked the paired constructor and public Execute returns at both depth branches."
+echo "Read both concrete stack entries and the nil Go error on the paired two-push return."
 echo "Checked paired RV64 GetScriptOp, GetSigOpCount and stopped or successful Next returns."
 echo "Checked paired RV64 complete parses, both concrete constructor calls and scanner hits or exhaustion."
 echo "Checked paired RV64 malformed Next, scanner and parser returns around both Go error responses."

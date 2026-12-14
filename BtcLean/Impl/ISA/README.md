@@ -104,8 +104,15 @@ also pairs calls to the adjacent reader. All three use ordinary
 user RAM. The [constructor example](../../../Verification/ISA/SailParserExample.lean)
 pairs both parser calls and their tokenizer steps on the same
 checked OP_1 input. The [scanner](../../../Verification/ISA/SailScan.lean)
-also pairs early success and exhaustion. Full Script verification
-remains open.
+also pairs early success and exhaustion. The
+[Execute proof](../../../Verification/ISA/SailExecute.lean)
+pairs the instructions from the returned engine to the last
+push's depth check. The [excess proof](../../../Verification/ISA/SailExecuteLimit.lean)
+also reaches the next check with 1,001 items. The
+[ordinary return](../../../Verification/ISA/SailExecuteReturn.lean)
+and [depth rejection](../../../Verification/ISA/SailExecuteOverLimit.lean)
+pair the constructor and the full public Execute path around the
+explicit Go responses. Full Script verification remains open.
 See the [replay instructions](../../../Verification/ISA/README.md).
 
 ## x86-64
