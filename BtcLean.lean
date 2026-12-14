@@ -279,6 +279,9 @@ import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureStack
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureRelease
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
+import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
+import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
+import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitness
 import BtcLean.Impl.ISA.RV64.VerifyNopSpend
 import BtcLean.Impl.ISA.RV64.VerifyFailedPk
 import BtcLean.Impl.ISA.RV64.VerifyFailedSig

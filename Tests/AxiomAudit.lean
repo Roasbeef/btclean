@@ -2991,6 +2991,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.range
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.entry
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.entryLimit
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.Witness.loaded
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.Witness.environment
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.Witness.original
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.Witness.locking
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.Witness.vector
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.Witness.suffix
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.Witness.copy
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.Witness.tables
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.Witness.library
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.Witness.entry
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.Witness.entryLimit
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceExample.agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceExample.accepted
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceExample.readbacks

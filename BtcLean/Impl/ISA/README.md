@@ -1351,6 +1351,9 @@ Checked claims:
   supply the complete verifier entry from the push script and
   its size bounds. The [release loop](RV64/VerifySequenceFixtureRelease.lean)
   uses the full capacity for its final delete.
+* [RV64.VerifySequenceFixture.Witness.entry](RV64/VerifySequenceFixtureWitness.lean)
+  checks the RV64 verifier with witness and P2SH enforcement.
+  [entryLimit](RV64/VerifySequenceFixtureWitness.lean) covers the first excess push.
 * [RV64.VerifySequenceExample.readbacks](RV64/VerifySequenceExample.lean)
   checks both copied bytes and the 48-byte array through the
   general verifier loop. The caller sees a0 equal to one and

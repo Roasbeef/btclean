@@ -2478,6 +2478,11 @@ witness data. [Both entries](../../BtcLean/Impl/ISA/RV64/VerifySequenceFixtureEn
 use the same images, guard bytes and release responder.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry`.
 
+The [RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifySequenceFixtureWitness.lean)
+sets the verifier flags to `0x801`. The witness header
+preserves the script, guard, loader slots and heap.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitness`.
+
 [RV64.VerifySequenceExample.readbacks](../../BtcLean/Impl/ISA/RV64/VerifySequenceExample.lean)
 uses the general loop on the same five locking bytes. The reached
 allocation calls fix both one-byte payload addresses.
