@@ -984,6 +984,12 @@ Checked claims:
   [saved state](RV64/EvalPayloadFollowing.lean) and the exact unread
   bytes survive the copy. `Following.refines` relates the loop state
   to the next step of the base evaluator.
+* [Eval.Payload.secondFits](RV64/EvalPayloadTwo.lean) follows the
+  second reader through return when the payload fits the first
+  allocation. The [reused buffer](RV64/EvalPayloadReuse.lean) takes
+  the new payload. The [stack copy](RV64/EvalPayloadPreserve.lean)
+  retains every original byte. The [interpreter frame](RV64/EvalPayloadReadFits.lean)
+  survives both a successful read and a malformed token.
 * [Eval.Copy.returns_zero](RV64/EvalCopyReturn.lean) checks the
   RV64 interpreter for OP_0 with MINIMALDATA off. [Copy.ready](RV64/EvalCopyReady.lean)
   supplies the empty source from the token read. [Copy.insert](RV64/EvalCopyInsert.lean)

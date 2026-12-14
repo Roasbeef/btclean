@@ -60,6 +60,7 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadCall
 import BtcLean.Impl.ISA.RV64.EvalPayloadPush
 import BtcLean.Impl.ISA.RV64.EvalPayloadReturn
 import BtcLean.Impl.ISA.RV64.EvalPayloadSecond
+import BtcLean.Impl.ISA.RV64.EvalPayloadTwo
 import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
 import BtcLean.Impl.ISA.RV64.VerifyPushSpend
 import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend
@@ -660,6 +661,8 @@ run_cmd do
     ``ISA.RV64.Eval.Payload.returns_single,
     ``ISA.RV64.Eval.Payload.readyWithRefs, ``ISA.RV64.Eval.copyNext,
     ``ISA.RV64.Eval.Payload.following, ``ISA.RV64.Eval.Payload.secondReader,
+    ``ISA.RV64.Eval.Payload.readAgain, ``ISA.RV64.Eval.Payload.Following.reuse,
+    ``ISA.RV64.Eval.Payload.Following.readFits, ``ISA.RV64.Eval.Payload.secondFits,
     ``ISA.RV64.GetOp.checkedEnter, ``ISA.RV64.GetOp.readOne,
     ``ISA.RV64.GetOp.bodyOne, ``ISA.RV64.GetOp.returns_one,
     ``ISA.RV64.Eval.bounds, ``ISA.RV64.Eval.vectors, ``ISA.RV64.Eval.testCursor,
@@ -1118,6 +1121,14 @@ run_cmd do
           ``ISA.RV64.Eval.Payload.lengthOfFits, ``ISA.RV64.Eval.tooLarge,
           ``ISA.RV64.Eval.recordOversize, ``ISA.RV64.Eval.Payload.freeOnError,
           ``ISA.RV64.Eval.Payload.returns_released, ``ISA.RV64.Eval.retireAfter,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Payload.secondFits then
+      for part in [``ISA.RV64.Eval.Payload.secondReader, ``ISA.RV64.Eval.Payload.Following.readFits,
+          ``ISA.RV64.Eval.Payload.Following.reuse, ``ISA.RV64.Eval.Payload.readAgain,
+          ``ISA.RV64.Eval.Payload.bufferSpace, ``ISA.RV64.Eval.vectorAccess,
+          ``ISA.RV64.GetOp.checked_withRoom, ``ISA.RV64.Eval.Payload.reusedFields,
+          ``ISA.RV64.Eval.Payload.reusedStack, ``ISA.RV64.Eval.Payload.CopiedReads.reused,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.Payload.secondReader then

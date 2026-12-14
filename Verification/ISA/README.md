@@ -1807,6 +1807,26 @@ Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadSecond`.
 The 14 [nonfinal cases](CoreSpendCheck.lean) check the next reader's
 arguments, both payloads, the unread byte and the counters.
 
+[Payload.secondFits](../../BtcLean/Impl/ISA/RV64/EvalPayloadTwo.lean)
+continues through the second reader return when the next token's
+payload fits the initial allocation. The [reader](../../BtcLean/Impl/ISA/RV64/EvalPayloadReuse.lean)
+performs no extra heap call. [The suffix](../../BtcLean/Impl/ISA/RV64/EvalPayloadAgain.lean)
+inherits its read permissions from the original script. The
+[copied stack item](../../BtcLean/Impl/ISA/RV64/EvalPayloadPreserve.lean)
+survives even a full overwrite of the original allocation. The
+[return state](../../BtcLean/Impl/ISA/RV64/EvalPayloadReadFits.lean)
+includes the saved words, guard, execution counters and caller reads.
+On failure the reader publishes opcode 255 and an empty vector.
+A successful empty push has the same length and a true return value.
+The proof stops at the interpreter's result test before dispatch.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadTwo` and
+`lake env lean Verification/ISA/PathAudit.lean`. In
+[CoreSpendCheck.lean](CoreSpendCheck.lean) the 14 truncated second
+pushes and 17 successful reads check the updated vector, both stack
+headers and every byte of the original stack item. The largest case
+replaces the reader's entire 520-byte payload.
+
 ### Testing the top stack item
 
 [X86.Verify.topItem](../../BtcLean/Impl/ISA/X86/VerifyTruth.lean)

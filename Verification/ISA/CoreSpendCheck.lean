@@ -18,7 +18,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   Exercise both witness layouts, malformed pushes and version boundaries.
   Check both sides of the 520-byte limit through the verifier return.
   Check nonempty stack copies and overwrite the released reader storage.
-  With a suffix, check the next GetScriptOp call and both live payloads.
+  With a suffix, check the next GetScriptOp return and the original stack item.
   Check single-push spends through both final releases and the verifier return.
 -/
 
@@ -425,10 +425,11 @@ private def releaseSteps (n : Nat) (link sp previous : Word) (released : Bool) (
 -- With a suffix the copy must stop at its first byte. With no suffix,
 -- check the final interpreter return with and without a status pointer.
 private def checkPayload (encoding : List UInt8) (n : Nat) (indirect : Bool)
-    (last : Bool := false) (err : Word := 0x4000) : IO Unit := do
+    (last : Bool := false) (err : Word := 0x4000)
+    (suffix : List UInt8 := [78]) (expected : Option (List UInt8) := none) : IO Unit := do
   let (_, m, _, _, _, _) := rvFixture (some 1) false indirect 0 0 err
   let bytes := (List.range n).map fun i => UInt8.ofNat (17 * i + 151)
-  let script := encoding ++ bytes ++ if last then [] else [78]
+  let script := encoding ++ bytes ++ if last then [] else suffix
   let start : Word := if indirect then 0x3400 else 0x3000
   let m := overlay m coreRV64MemmovePLTBase coreRV64MemmovePLT
   let m := store64 m coreRV64MemmoveSlot 0x5300
@@ -489,13 +490,15 @@ private def checkPayload (encoding : List UInt8) (n : Nat) (indirect : Bool)
   else
     let next ← IO.ofExcept (readerSteps coreRV64GetOpBase len true done 96)
     let cursor := start + BitVec.ofNat 64 (encoding.length + n)
+    let stop := cursor + BitVec.ofNat 64 suffix.length
+    let some op := suffix.head? | throw (IO.userError "Missing second opcode.")
     unless next.regs 1 == coreRV64EvalScriptBase + 400 && next.regs 2 == sp &&
-        next.regs 9 == r 10 && next.regs 10 == sp + 208 && next.regs 11 == cursor + 1 &&
+        next.regs 9 == r 10 && next.regs 10 == sp + 208 && next.regs 11 == stop &&
         next.regs 12 == sp + 204 && next.regs 13 == vec && next.regs 18 == r 11 &&
         next.regs 19 == err && next.regs 22 == 0 && next.regs 23 == 1 && next.regs 24 == -1 &&
-        next.regs 27 == cursor + 1 && readLE next.mem (sp + 72) 8 == 0 &&
+        next.regs 27 == stop && readLE next.mem (sp + 72) 8 == 0 &&
         readLE next.mem (sp + 96) 8 == 0 && readLE next.mem (sp + 208) 8 == cursor &&
-        next.mem cursor == 78 && [0, 8, 16].all (fun i =>
+        next.mem cursor == op.toBitVec && [0, 8, 16].all (fun i =>
           readLE next.mem (vec + i) 8 == readLE done.mem (vec + i) 8 &&
           readLE next.mem (r 10 + i) 8 == readLE done.mem (r 10 + i) 8 &&
           readLE next.mem (0x5600 + i) 8 == readLE done.mem (0x5600 + i) 8) do
@@ -504,6 +507,28 @@ private def checkPayload (encoding : List UInt8) (n : Nat) (indirect : Bool)
       let off := BitVec.ofNat 64 i
       unless next.mem (0x5000 + off) == byte.toBitVec && next.mem (0x5800 + off) == byte.toBitVec do
         throw (IO.userError s!"Lost source or destination byte {i} at second reader entry.")
+    -- There is no allocation when the new data fits the old capacity.
+    let second ← IO.ofExcept (readerSteps (coreRV64EvalScriptBase + 400) len true next
+      (350 + 24 * suffix.length))
+    let payload := expected.getD []
+    let opcode : Word := if expected.isSome then BitVec.ofNat 64 op.toNat else 0xff
+    unless second.regs 10 == (if expected.isSome then 1 else 0) &&
+        readLE second.mem (sp + 204) 4 == opcode && readLE second.mem (sp + 208) 8 == stop &&
+        readLE second.mem vec 8 == 0x5000 &&
+        readLE second.mem (vec + 8) 8 == 0x5000 + BitVec.ofNat 64 payload.length &&
+        readLE second.mem (vec + 16) 8 == 0x5000 + len &&
+        [1, 2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all
+          (fun i => second.regs i == next.regs i) &&
+        [0, 8, 16].all (fun i =>
+          readLE second.mem (r 10 + i) 8 == readLE done.mem (r 10 + i) 8 &&
+          readLE second.mem (0x5600 + i) 8 == readLE done.mem (0x5600 + i) 8) do
+      throw (IO.userError s!"Incorrect second reader return for {encoding}, {n}, {op}.")
+    for byte in payload, i in [:payload.length] do
+      unless second.mem (0x5000 + BitVec.ofNat 64 i) == byte.toBitVec do
+        throw (IO.userError s!"Incorrect byte {i} in the reused reader vector.")
+    for byte in bytes, i in [:n] do
+      unless second.mem (0x5800 + BitVec.ofNat 64 i) == byte.toBitVec do
+        throw (IO.userError s!"First stack item changed at byte {i} on the second read.")
 
 -- Execute the outer verifier on the same stack through the truth scan
 -- and both final releases. The payload can have the same size as its header.
@@ -641,7 +666,15 @@ def main : IO Unit := do
       CoreSpendCheck.checkPayload encoding n true true err
       if encoding.length + n ≤ 28 then CoreSpendCheck.checkPayload encoding n false true err
   IO.println "RV64 passed 28 nonempty pushes through reader release and interpreter return."
-  IO.println "RV64 passed all 14 first-payload checks through the second reader entry."
+  IO.println "RV64 passed 14 second reader returns with a truncated PUSHDATA4."
+  for indirect in [false, true] do
+    for (suffix, expected) in
+        [([0], []), ([81], []), ([97], []), ([1, 0], [0]), ([2, 4, 9], [4, 9]),
+         ([76, 1, 5], [5]), ([77, 1, 0, 128], [128]), ([78, 2, 0, 0, 0, 0, 1], [0, 1])] do
+      CoreSpendCheck.checkPayload [2] 2 indirect false 0x4000 suffix (some expected)
+  CoreSpendCheck.checkPayload [77, 8, 2] 520 true false 0
+    ([77, 8, 2] ++ List.replicate 520 7) (some (List.replicate 520 7))
+  IO.println "RV64 passed 17 second reader returns while preserving the original stack item."
   for bytes in [[1], [75, 0], [76], [76, 2, 1], [77, 1], [77, 1, 0],
       [78, 1, 0, 0], [78, 255, 255, 255, 255]] do
     for indirect in [false, true] do
