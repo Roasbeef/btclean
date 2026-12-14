@@ -1483,6 +1483,10 @@ Checked claims:
   checks the RIPEMD-160 constructor and the calls to both modeled
   methods. The result vector holds HASH160 of the second unlocking
   push. The three original stack items are still in place.
+* [X86.Verify.SequencePool.KeyHash.afterDrop](X86/VerifyUnlockHashRemoved.lean)
+  checks the pop and sized delete of the key copy. The original
+  signature and key remain in the array while the digest stays in
+  a separate vector.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

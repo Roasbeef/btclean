@@ -5379,8 +5379,16 @@ Its return value in RAX selects the receiver for
 Each modeled method can leave independent contents in 4 KiB of
 stack below the saved link. At EvalScript+9658 the local vector at
 `RSP + 960` holds exactly `HASH160(key)`. The caller still owns the
-signature, key and copied key. Replacing the copy comes later.
+signature, key and copied key at this point.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockHashReturned`.
+
+[SequencePool.KeyHash.afterDrop](../../BtcLean/Impl/ISA/X86/VerifyUnlockHashRemoved.lean)
+follows the jump back to EvalScript+2843. The interpreter shortens
+the occupied prefix from three slots to two and passes the pointer
+and capacity from slot three to sized delete. The pool response
+resumes at EvalScript+2899. The caller retains the signature, original
+key, separate digest, two operation charges and 23 unread bytes.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockHashRemoved`.
 
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
