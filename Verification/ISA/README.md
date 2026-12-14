@@ -1225,6 +1225,18 @@ interface table come from the linked image. The error descriptor's
 response and error conversion.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqualDecision`.
 
+[X86.EngineWitness.KeyHash.equalVerified](../../BtcLean/Impl/ISA/X86/EngineWitnessEqualVerified.lean)
+checks both linked returns to dispatch +1541. A match returns nil.
+On mismatch a modeled string service copies the two supplied strings
+to window 6. The checked caller builds error 21, and a local wrapper
+uses the existing convT model to copy all 24 bytes to window 5.
+These ABI models spill the two string pointers at SP+16 and SP+32
+or the type and source at SP+8 and SP+16, respectively. Both allow
+independent scratch contents from 0x7000 up to the pushed link.
+The linked epilogues then return the error table and object, with
+the complete message and both unlocking items intact.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqualVerified`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

@@ -649,6 +649,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessEqualCompared
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualPlaced
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualTested
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualDecision
+import BtcLean.Impl.ISA.X86.EngineWitnessEqualVerified
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -3061,6 +3062,7 @@ private def forEachCheckedPath
     ``ISA.X86.EngineWitness.KeyHash.equalPlaced,
     ``ISA.X86.EngineWitness.KeyHash.equalTested,
     ``ISA.X86.EngineWitness.KeyHash.equalDecision,
+    ``ISA.X86.EngineWitness.KeyHash.equalVerified,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -5092,6 +5094,50 @@ private def forEachCheckedPath
       for part in [``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.nipAt,
           ``ISA.SpendImages.btcdAMD64AbstractVerify, ``ISA.SpendImages.btcdAMD64ConcatString2,
           ``ISA.SpendImages.btcdAMD64VerifyFailed, ``ISA.SpendImages.btcdAMD64EqualVerifyName,
+          ``ISA.DigestEqual.agrees, ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block,
+          ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.KeyHash.equalVerified then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.equalDecision,
+            ``ISA.X86.EngineWitness.KeyHash.EqualThrough.continueWith,
+            ``ISA.X86.EngineWitness.KeyHash.TestedEqual.resume,
+            ``ISA.X86.EngineWitness.KeyHash.TestedEqual.finish,
+            ``ISA.X86.EngineWitness.DigestLayout.dropCode]),
+          (``ISA.X86.EngineWitness.KeyHash.TestedEqual.finish, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifyResult.writes,
+            ``ISA.X86.EngineWitness.KeyHash.VerifyWrites.kept, ``ISA.X86.Execute.PushItem.keep]),
+          (``ISA.X86.EngineWitness.KeyHash.TestedEqual.resume, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifyConcat.reply,
+            ``ISA.X86.EngineWitness.KeyHash.StringReturned.box,
+            ``ISA.X86.EngineWitness.KeyHash.VerifyBox.reply,
+            ``ISA.X86.EngineWitness.KeyHash.ErrorReply.reject]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifyConcat.reply, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifyConcat.made, ``ISA.VerifyMessage.framed,
+            ``ISA.X86.EngineWitness.KeyHash.stringEffect_frame]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifyConcat.made, [``ISA.VerifyMessage.made,
+            ``ISA.Tokenizer.stringBytes_framed]),
+          (``ISA.X86.EngineWitness.KeyHash.StringReturned.box, [``ISA.X86.Execute.verifyBox,
+            ``ISA.X86.EngineWitness.KeyHash.verifyError_read,
+            ``ISA.X86.EngineWitness.KeyHash.verifyError_framed]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifyBox.reply, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifyBox.data,
+            ``ISA.X86.EngineWitness.KeyHash.copyVerify_framed,
+            ``ISA.X86.EngineWitness.KeyHash.boxEffect_frame, ``ISA.Spend.Copies.fields]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifyBox.data, [``ISA.RV64.EngineWitness.copyRead,
+            ``ISA.X86.EngineWitness.KeyHash.boxEffect_frame]),
+          (``ISA.X86.EngineWitness.KeyHash.boxEffect_frame, [
+            ``ISA.X86.EngineWitness.KeyHash.verifyScratch]),
+          (``ISA.X86.EngineWitness.KeyHash.ErrorReply.reject, [``ISA.X86.Execute.verifyReject,
+            ``ISA.X86.EngineWitness.KeyHash.verifyExit,
+            ``ISA.X86.EngineWitness.KeyHash.VerifyWrites.saved])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.nipAt,
+          ``ISA.X86.Execute.verifyMatch, ``ISA.X86.Execute.verifyMismatch,
+          ``ISA.X86.Execute.leaveVerify, ``ISA.VerifyMessage.amd64, ``ISA.VerifyMessage.write,
+          ``ISA.TokenizerImages.btcdAMD64ConvT, ``ISA.X86.EngineWitness.respond,
           ``ISA.DigestEqual.agrees, ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block,
           ``BtcLean.Hash160.hash160] do
         unless used.contains part do throwError "{n} omits {part}"
