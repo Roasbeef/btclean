@@ -294,6 +294,7 @@ import BtcLean.Impl.ISA.X86.VerifyWitnessAgreement
 import BtcLean.Impl.ISA.X86.StackCopyEntry
 import BtcLean.Impl.ISA.X86.StackCopyData
 import BtcLean.Impl.ISA.X86.StackCopy
+import BtcLean.Impl.ISA.X86.MemmoveRuntime
 import BtcLean.Impl.ISA.X86.EvalCopyCall
 import BtcLean.Impl.ISA.X86.EvalCopy
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
@@ -1147,6 +1148,7 @@ run_cmd do
     ``ISA.X86.StackCopy.start, ``ISA.X86.StackCopy.request,
     ``ISA.X86.StackCopy.insert,
     ``ISA.X86.StackCopy.cleanup, ``ISA.X86.StackCopy.returns_first,
+    ``ISA.X86.Memmove.arrives, ``ISA.X86.Memmove.invoke,
     ``ISA.X86.Eval.Copy.callCopy, ``ISA.X86.Eval.Copy.copied,
     ``ISA.X86.Eval.Copy.copyLimit, ``ISA.X86.Eval.returns_balanced,
     ``ISA.X86.Eval.Copy.insert,
@@ -2342,6 +2344,12 @@ run_cmd do
       for part in [``ISA.X86.Eval.Copy.callCopy, ``ISA.X86.StackCopy.returns_first,
           ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Memmove.invoke then
+      for part in [``ISA.X86.Memmove.arrives, ``ISA.X86.Memmove.slot_address,
+          ``ISA.SpendImages.coreAMD64MemmovePLT, ``ISA.SpendImages.coreAMD64MemmoveSlot,
+          ``ISA.X86.Memmove.Request, ``ISA.X86.Memmove.Moved, ``ISA.X86.GetOp.Resumes,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing {part}"
     if n == ``ISA.X86.StackCopy.returns_first then
       for part in [``ISA.X86.StackCopy.start, ``ISA.X86.StackCopy.request,
           ``ISA.X86.StackCopy.insert, ``ISA.X86.StackCopy.cleanup,

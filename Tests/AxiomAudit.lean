@@ -3189,6 +3189,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.StackCopy.result_read
 #assert_axioms BtcLean.Impl.ISA.X86.StackCopy.cleanup
 #assert_axioms BtcLean.Impl.ISA.X86.StackCopy.returns_first
+#assert_axioms BtcLean.Impl.ISA.X86.Memmove.copy_address
+#assert_axioms BtcLean.Impl.ISA.X86.Memmove.slot_address
+#assert_axioms BtcLean.Impl.ISA.X86.Memmove.arrives
+#assert_axioms BtcLean.Impl.ISA.X86.Memmove.Via.prepend
+#assert_axioms BtcLean.Impl.ISA.X86.Memmove.invoke
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.copyLocation
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.callCopy
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.restoreActive

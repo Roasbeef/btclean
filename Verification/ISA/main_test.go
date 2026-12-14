@@ -15,14 +15,14 @@ func TestMemsetEntry(t *testing.T) {
 	}
 	slot := elf.Rela64{Info: elf.R_INFO(1, uint32(elf.R_RISCV_JUMP_SLOT))}
 	other := elf.Rela64{Info: elf.R_INFO(2, uint32(elf.R_RISCV_JUMP_SLOT))}
-	got, err := pltEntry("memset", []elf.Rela64{other, slot}, symbols)
+	got, err := pltEntry(elf.EM_RISCV, "memset", []elf.Rela64{other, slot}, symbols)
 	if err != nil || got != 1 {
 		t.Fatalf("wrong stub index %d, %v", got, err)
 	}
 
 	invalid := func(name string, relocs ...elf.Rela64) {
 		t.Helper()
-		if _, err := pltEntry("memset", relocs, symbols); err == nil {
+		if _, err := pltEntry(elf.EM_RISCV, "memset", relocs, symbols); err == nil {
 			t.Errorf("accepted %s", name)
 		}
 	}
@@ -44,15 +44,15 @@ func TestMemmoveEntry(t *testing.T) {
 	fill := elf.Rela64{Info: elf.R_INFO(1, uint32(elf.R_RISCV_JUMP_SLOT))}
 	move := elf.Rela64{Info: elf.R_INFO(2, uint32(elf.R_RISCV_JUMP_SLOT))}
 	relocs := []elf.Rela64{move, fill}
-	got, err := pltEntry("memmove", relocs, symbols)
+	got, err := pltEntry(elf.EM_RISCV, "memmove", relocs, symbols)
 	if err != nil || got != 0 {
 		t.Fatalf("wrong memmove entry %d, %v", got, err)
 	}
-	if _, err := pltEntry("memmove", relocs[1:], symbols); err == nil {
+	if _, err := pltEntry(elf.EM_RISCV, "memmove", relocs[1:], symbols); err == nil {
 		t.Fatal("accepted memset in place of memmove")
 	}
 	symbols[1].Section = 1
-	if _, err := pltEntry("memmove", relocs, symbols); err == nil {
+	if _, err := pltEntry(elf.EM_RISCV, "memmove", relocs, symbols); err == nil {
 		t.Fatal("accepted locally defined memmove")
 	}
 }
@@ -271,4 +271,30 @@ func TestDebugLink(t *testing.T) {
 	if debugMatches(link, data) {
 		t.Fatal("accepted a different debug file name")
 	}
+}
+
+func TestAMD64MemmoveEntry(t *testing.T) {
+	symbols := []elf.Symbol{
+		{Name: "wmemmove", Version: "GLIBC_2.2.5"},
+		{Name: "memmove", Version: "GLIBC_2.2.5"},
+	}
+	other := elf.Rela64{Info: elf.R_INFO(1, uint32(elf.R_X86_64_JMP_SLOT))}
+	move := elf.Rela64{Info: elf.R_INFO(2, uint32(elf.R_X86_64_JMP_SLOT))}
+	got, err := pltEntry(elf.EM_X86_64, "memmove", []elf.Rela64{other, move}, symbols)
+	if err != nil || got != 1 {
+		t.Fatalf("wrong amd64 memmove entry %d, %v", got, err)
+	}
+
+	invalid := func(reason string, relocs ...elf.Rela64) {
+		t.Helper()
+		if _, err := pltEntry(elf.EM_X86_64, "memmove", relocs, symbols); err == nil {
+			t.Fatalf("accepted %s", reason)
+		}
+	}
+	invalid("wide copy", other)
+	invalid("duplicate", move, move)
+	invalid("nonzero addend", elf.Rela64{Info: move.Info, Addend: 1})
+	invalid("wrong architecture", elf.Rela64{Info: elf.R_INFO(2, uint32(elf.R_RISCV_JUMP_SLOT))})
+	symbols[1].Version = "GLIBC_2.27"
+	invalid("wrong symbol version", move)
 }

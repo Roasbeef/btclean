@@ -330,7 +330,7 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 
 // symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, move *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -426,6 +426,9 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness *bytes.Bu
 		dst, suffix = spend, "MemsetPLT"
 	case "memmove@plt":
 		dst, suffix = spend, "MemmovePLT"
+		if t.machine == elf.EM_X86_64 {
+			dst = move
+		}
 	case emptyWitness, witnessGuard, zeroGuard, oneGuard, falseGuard, trueGuard:
 		suffix := map[string]string{
 			emptyWitness: "EmptyWitness", witnessGuard: "WitnessGuard",
@@ -475,10 +478,22 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness *bytes.Bu
 	emitBytes(dst, name, body)
 }
 
-// The RV64 linker emits a 32-byte PLT header followed by 16-byte
-// entries in relocation order. The Lean proof checks that the selected
-// stub loads the same slot named by the dynamic relocation.
-func pltEntry(name string, relocs []elf.Rela64, symbols []elf.Symbol) (int, error) {
+// Each pinned linker emits 16-byte entries in relocation order. The
+// Lean proof checks that the stub reads the slot named by the import.
+func pltEntry(machine elf.Machine, name string, relocs []elf.Rela64,
+	symbols []elf.Symbol) (int, error) {
+
+	var version string
+	var kind uint32
+	switch machine {
+	case elf.EM_RISCV:
+		version, kind = "GLIBC_2.27", uint32(elf.R_RISCV_JUMP_SLOT)
+	case elf.EM_X86_64:
+		version, kind = "GLIBC_2.2.5", uint32(elf.R_X86_64_JMP_SLOT)
+	default:
+		return 0, fmt.Errorf("unsupported PLT for %v", machine)
+	}
+
 	index := -1
 	for i, rel := range relocs {
 		id := elf.R_SYM64(rel.Info)
@@ -491,8 +506,8 @@ func pltEntry(name string, relocs []elf.Rela64, symbols []elf.Symbol) (int, erro
 		if sym.Name != name {
 			continue
 		}
-		if sym.Section != elf.SHN_UNDEF || sym.Version != "GLIBC_2.27" ||
-			elf.R_RISCV(elf.R_TYPE64(rel.Info)) != elf.R_RISCV_JUMP_SLOT ||
+		if sym.Section != elf.SHN_UNDEF || sym.Version != version ||
+			elf.R_TYPE64(rel.Info) != kind ||
 			rel.Addend != 0 || index >= 0 {
 
 			return 0, fmt.Errorf("unexpected %s relocation at entry %d", name, i)
@@ -506,7 +521,12 @@ func pltEntry(name string, relocs []elf.Rela64, symbols []elf.Symbol) (int, erro
 }
 
 // Bind the imported function by its stub in the hashed executable.
-func libraryStub(f *elf.File, spend *bytes.Buffer, name, suffix string) elf.Symbol {
+func (t target) libraryStub(f *elf.File, dst *bytes.Buffer, name, suffix string) elf.Symbol {
+	header := uint64(32)
+	if f.Machine == elf.EM_X86_64 {
+		header = 16
+	}
+
 	var plt *elf.Section
 	var section elf.SectionIndex
 	for i, s := range f.Sections {
@@ -518,30 +538,30 @@ func libraryStub(f *elf.File, spend *bytes.Buffer, name, suffix string) elf.Symb
 	rela := f.Section(".rela.plt")
 	if plt == nil || rela == nil || rela.Type != elf.SHT_RELA ||
 		rela.Entsize != 24 || rela.Size%24 != 0 ||
-		plt.Entsize != 16 || plt.Size != 32+16*(rela.Size/24) ||
+		plt.Entsize != 16 || plt.Size != header+16*(rela.Size/24) ||
 		int(rela.Link) >= len(f.Sections) || f.Sections[rela.Link] != f.Section(".dynsym") {
 
-		log.Fatal("unexpected RV64 PLT layout")
+		log.Fatalf("unexpected %v PLT layout", f.Machine)
 	}
 
 	relocs := make([]elf.Rela64, rela.Size/24)
 	if err := binary.Read(rela.Open(), f.ByteOrder, relocs); err != nil {
 		log.Fatal(err)
 	}
-	index := must(pltEntry(name, relocs, must(f.DynamicSymbols())))
-	fmt.Fprintf(spend, "\n/-- Linked address of the dynamic %s jump slot. -/\n", name)
-	fmt.Fprintf(spend, "def coreRV64%sSlot : BitVec 64 := %#x\n", suffix, relocs[index].Off)
+	index := must(pltEntry(f.Machine, name, relocs, must(f.DynamicSymbols())))
+	fmt.Fprintf(dst, "\n/-- Linked address of the dynamic %s jump slot. -/\n", name)
+	fmt.Fprintf(dst, "def %s%sSlot : BitVec 64 := %#x\n", t.name, suffix, relocs[index].Off)
 
 	return elf.Symbol{
 		Name:    name + "@plt",
 		Section: section,
 		Info:    byte(elf.STT_FUNC),
-		Value:   plt.Addr + 32 + 16*uint64(index),
+		Value:   plt.Addr + header + 16*uint64(index),
 		Size:    16,
 	}
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, move *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -565,14 +585,17 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		constants = evalConstants
 		if t.machine == elf.EM_RISCV {
 			for _, stub := range []elf.Symbol{
-				libraryStub(f, spend, "memset", "Memset"),
-				libraryStub(f, spend, "memmove", "Memmove"),
+				t.libraryStub(f, spend, "memset", "Memset"),
+				t.libraryStub(f, spend, "memmove", "Memmove"),
 			} {
 				names = append(names, stub.Name)
 				table = append(table, stub)
 			}
 		} else {
 			constants = []elf.Symbol{amd64Dispatch}
+			stub := t.libraryStub(f, move, "memmove", "Memmove")
+			names = append(names, stub.Name)
+			table = append(table, stub)
 		}
 		names = append(names, scriptNum, stackMove, stackCopy)
 		names = append(names, isWitnessProgram, isPayToScriptHash)
@@ -631,7 +654,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, s, body)
+			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, move, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -644,7 +667,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness bytes.Buffer
+	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, move bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -692,6 +715,15 @@ namespace BtcLean.Impl.ISA.SpendImages
 
 namespace BtcLean.Impl.ISA.SpendImages
 `)
+	move.WriteString(`/-!
+  # The x86-64 Core memmove import
+
+  Verification/ISA binds the jump slot to the dynamic relocation
+  and extracts the stub from the executable load segment.
+-/
+
+namespace BtcLean.Impl.ISA.SpendImages
+`)
 	interpreter.WriteString(`/-!
   # Linked EvalScript bodies
 
@@ -705,18 +737,20 @@ namespace BtcLean.Impl.ISA.EvalImages
 set_option maxRecDepth 65536
 `)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &move)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
 	spend.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	pushOnly.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
+	move.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	witness.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	interpreter.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	for path, data := range map[string][]byte{
 		"../../BtcLean/Impl/ISA/EvalImages.lean":     interpreter.Bytes(),
 		"../../BtcLean/Impl/ISA/PushOnlyImages.lean": pushOnly.Bytes(),
 		"../../BtcLean/Impl/ISA/WitnessImages.lean":  witness.Bytes(),
+		"../../BtcLean/Impl/ISA/MemmoveImage.lean":   move.Bytes(),
 		"symbols.tsv":  inventory.Bytes(),
 		"segments.tsv": segments.Bytes(),
 		"../../BtcLean/Impl/ISA/FinalityImages.lean":  images.Bytes(),

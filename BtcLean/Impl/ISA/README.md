@@ -946,6 +946,10 @@ Checked claims:
   a single OP_1 through OP_16. It returns the selected input's
   `scriptCheck` verdict with status zero or 42, restores the caller
   and preserves protected reads across both allocations and releases.
+* [X86.Memmove.arrives](X86/Memmove.lean) checks the RIP-relative
+  jump through the resolved ELF slot. [Memmove.invoke](X86/MemmoveRuntime.lean)
+  uses a SysV contract to copy a legal payload into fresh storage
+  while preserving the return slot and live bytes.
 * [X86.StackCopy.request](X86/StackCopyEntry.lean) checks the first
   copy insertion through its request for one 24-byte element.
 * [X86.StackCopy.insert](X86/StackCopyData.lean) installs a single

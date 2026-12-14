@@ -178,7 +178,7 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     | 4 =>
       match operand with
       | .reg target => return .jmpReg target
-      | .mem .. => return .jmpMem operand
+      | .mem .. | .rip .. => return .jmpMem operand
       | _ => failure
     | _ => failure
   | _ => failure
@@ -298,6 +298,14 @@ example : decodeExact [0x66, 0x0f, 0x6e, 0xc1] = none ∧
     decodeExact [0x66, 0x2e, 0x0f, 0x6c, 0xc0] = none ∧
     decodeExact [0x66, 0x48, 0x0f, 0x6e] = none ∧
     decodeExact [0x66, 0x0f, 0x6c] = none := by decide +kernel
+
+-- A linked import jumps through a slot relative to the end of the instruction.
+example : decodeExact [0xff, 0x25, 0xa2, 0x4d, 0xf6, 0] =
+      some (.jmpMem (.rip 0xf64da2)) ∧
+    decodeExact [0xff, 0x25, 0, 0, 0, 0x80] =
+      some (.jmpMem (.rip 0xffffffff80000000)) ∧
+    decodeExact [0xff, 0x25, 0xa2, 0x4d, 0xf6] = none ∧
+    decodeExact [0xff, 0x15, 0, 0, 0, 0] = none := by decide +kernel
 
 -- Neither a truncated displacement nor an unsupported jump can retire.
 example : decodeExact [0x3e, 0xff, 0xe0] = some (.jmpReg 0) ∧

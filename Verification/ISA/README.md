@@ -189,7 +189,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 129
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 136
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -3257,6 +3257,22 @@ registers, stack and FS and preserves protected reads outside the
 verifier and helper frames and optional error slot. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyPositiveSpend` and
 `lake env lean Verification/ISA/PathAudit.lean`.
+
+[MemmoveImage](../../BtcLean/Impl/ISA/MemmoveImage.lean) binds
+Core's x86-64 `memmove@GLIBC_2.2.5` import. The extractor checks
+the undefined symbol, relocation kind, addend and unique entry in
+`.rela.plt`. [Memmove.arrives](../../BtcLean/Impl/ISA/X86/Memmove.lean)
+decodes the six-byte jump at 0x5a240 and checks the read at 0xfbefe8
+with the same load bias. The decoder uses the PC after the instruction.
+The slot must already point to the library entry. Lazy binding and
+the library body remain outside the trace.
+
+[Memmove.invoke](../../BtcLean/Impl/ISA/X86/MemmoveRuntime.lean)
+requires a readable source of two to 520 bytes, a separate writable
+destination and a readable return slot. The external response copies
+each byte, returns the destination and preserves the live bytes, saved
+registers and FS base. Replay with
+`lake build BtcLean.Impl.ISA.X86.MemmoveRuntime`.
 
 [X86.StackCopy.request](../../BtcLean/Impl/ISA/X86/StackCopyEntry.lean)
 checks the copy helper at `0x7c2260` before relocation. Its caller

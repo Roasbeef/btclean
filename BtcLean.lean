@@ -519,6 +519,9 @@ import BtcLean.Impl.ISA.X86.VerifyWitnessAgreement
 import BtcLean.Impl.ISA.X86.StackCopyEntry
 import BtcLean.Impl.ISA.X86.StackCopyData
 import BtcLean.Impl.ISA.X86.StackCopy
+import BtcLean.Impl.ISA.MemmoveImage
+import BtcLean.Impl.ISA.X86.Memmove
+import BtcLean.Impl.ISA.X86.MemmoveRuntime
 import BtcLean.Impl.ISA.X86.EvalCopyCall
 import BtcLean.Impl.ISA.X86.EvalCopy
 import BtcLean.Impl.ISA.X86.EvalCopyReturn

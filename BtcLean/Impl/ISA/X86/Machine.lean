@@ -205,6 +205,7 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
     some { discarded with regs := put s.regs d (s.regs d * s.regs a) }
   | .jmpMem (.mem f b i k v) =>
     some { s with pc := readLE s.mem (addressOf s f b i k v) 8 }
+  | .jmpMem (.rip d) => some { s with pc := readLE s.mem (next + d) 8 }
   | .jmpMem .. => none
   | .jmpReg target => some { s with pc := s.regs target }
   | .jmp disp => some { s with pc := next + BitVec.ofInt 64 disp }
