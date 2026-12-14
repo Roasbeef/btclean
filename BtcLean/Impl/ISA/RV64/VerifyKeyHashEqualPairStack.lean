@@ -56,6 +56,7 @@ points at the final CHECKSIG opcode. -/
 def AfterPair (hash signature key : List UInt8) (ptr address array : Word) (t : State) : Prop :=
   t.pc = coreRV64EvalScriptBase + 6270 ∧
   t.regs 8 = (if Hash160.hash160 key = hash then 1 else 0) ∧
+  t.regs 20 = 0xaaaaaaaaaaaaaaab ∧
   readLE t.mem (child sp + 204) 4 = 136 ∧
   Core.Output.Header t.mem (child sp + 312) (reader 20) (reader 20) (reader 20 + 20) ∧
   Active hash [(ptr, signature), (address, key)] array 3 3 (0x10000 + 24) t
@@ -66,7 +67,7 @@ theorem PairRemoved.after (run : PairRemoved array s t)
     (seen : Compared hash signature key ptr address array s) :
     AfterPair hash signature key ptr address array t := by
   obtain ⟨⟨u, first, second⟩, pc, bit, regs, mem⟩ := run
-  obtain ⟨_, matchBit, _, _, code, empty, state⟩ := seen
+  obtain ⟨_, matchBit, _, _, inv, code, empty, state⟩ := seen
   have image := second.image (first.image state.image)
   have gap : DisjointRead (sp + 64) 8 (child sp) 1744 := away (by decide)
   have frame : Framed s.mem t.mem (sp + 64) 8 := mem.symm ▸ poppedFrame
@@ -74,8 +75,9 @@ theorem PairRemoved.after (run : PairRemoved array s t)
   have ready : Core.Output.Header t.mem (child sp + 312) (reader 20) (reader 20)
       (reader 20 + 20) :=
     empty.after fun i hi => frame _ _ (readerGap.field i 8 hi)
-  have preserved := state.preserved (t := ⟨t.pc, t.regs, s.mem⟩) rfl regs
-  refine ⟨pc, bit.trans matchBit, (frame _ _ (gap.field 204 4 (by decide))).trans code, ready,
+  have preserved := state.preserved (t := ⟨t.pc, t.regs, s.mem⟩) rfl regs.1
+  refine ⟨pc, bit.trans matchBit, regs.2.trans inv,
+    (frame _ _ (gap.field 204 4 (by decide))).trans code, ready,
     image, state.control.after (fun i hi _ => frame _ _ (gap.field i 8 (by omega))),
     preserved.regs, (frame _ _ (gap.field 208 8 (by decide))).trans state.current,
     ⟨_, ready⟩, ?_⟩

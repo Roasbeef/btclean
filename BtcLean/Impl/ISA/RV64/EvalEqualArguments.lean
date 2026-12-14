@@ -39,7 +39,7 @@ theorem arguments (mapped : Text.Mapped base coreRV64EvalScript m)
     CheckedArrives p ⟨base + 6162, regs, m⟩ (fun t =>
       t.pc = base + -0x5e82c0 ∧ t.regs 1 = base + 11180 ∧ t.regs 10 = a ∧
       t.regs 11 = b ∧ t.regs 12 = 20 ∧ t.regs 25 = array ∧ t.regs 26 = array + 96 ∧
-      LoopRegs r t.regs ∧ t.mem = m) := by
+      t.regs 20 = regs 20 ∧ LoopRegs r t.regs ∧ t.mem = m) := by
   rv_window mapped ex
   simp only [total, bottom, ← BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
   rw [BitVec.add_comm 72#64 array, BitVec.add_comm 48#64 array]
@@ -54,7 +54,7 @@ theorem arguments (mapped : Text.Mapped base coreRV64EvalScript m)
   rv_window mapped ex
   rv_window mapped ex
   rw [Guard.aligned_add ex.1 (by decide)]
-  refine ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, bottom, endAt, ?_, rfl⟩
+  refine ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, bottom, endAt, rfl, ?_, rfl⟩
   intro j hj
   refine Eq.trans ?_ (held j hj)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj

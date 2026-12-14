@@ -59,6 +59,7 @@ def AtCompare (hash signature key : List UInt8) (ptr address array : Word) (t : 
   t.regs 1 = coreRV64EvalScriptBase + 11180 ∧
   t.regs 10 = payload 2 ∧ t.regs 11 = payload 3 ∧
   t.regs 25 = array ∧ t.regs 26 = array + 96 ∧
+  t.regs 20 = 0xaaaaaaaaaaaaaaab ∧
   readLE t.mem (child sp + 204) 4 = 136 ∧
   Core.Output.Header t.mem (child sp + 312) (reader 20) (reader 20) (reader 20 + 20) ∧
   Active hash (hashItems ptr address signature key hash) array 3 3 (0x10000 + 24) t
@@ -70,7 +71,7 @@ theorem Entered.compare
       array 3 3 (0x10000 + 24) 136 1994 s)
     (size : hash.length = 20) (addr : array = headers 4) :
     CheckedArrives permissions s (AtCompare hash signature key ptr address array) := by
-  obtain ⟨v, path, pc, bottom, endAt, total, held, same⟩ := entry.select size
+  obtain ⟨v, path, pc, bottom, endAt, total, inv, held, same⟩ := entry.select size
   obtain ⟨_, _, _, code, empty, state⟩ := entry
   have second := state.preserved same held
   obtain ⟨digest, literal⟩ := second.pair size
@@ -79,7 +80,7 @@ theorem Entered.compare
   rw [BitVec.add_assoc, Hash160.hash160_length] at dl
   rw [BitVec.add_assoc, size] at ll
   obtain ⟨image, ex⟩ := second.image.interpreter size
-  obtain ⟨w, steps, target, link, left, right, len, start, stop, saved, mem⟩ :=
+  obtain ⟨w, steps, target, link, left, right, len, start, stop, kept, saved, mem⟩ :=
     Eval.Equal.arguments image ex
       (by rw [addr]; exact (poolSpan (by decide)).mono (fun _ h => h.1))
       (by rw [addr]; decide)
@@ -103,7 +104,9 @@ theorem Entered.compare
   refine ⟨u, (path.trans steps).trans stub, ⟨reached, by decide, by rw [ra]; decide,
     by rw [loop 2 (by decide), regs.1.1]; decide, (keep 12 (by decide) (by decide)).trans len,
     by decide, ?_, ?_⟩, ra, l, r, (keep 25 (by decide) (by decide)).trans start,
-    (keep 26 (by decide) (by decide)).trans stop, unchanged.symm ▸ code, unchanged.symm ▸ empty,
+    (keep 26 (by decide) (by decide)).trans stop,
+    (keep 20 (by decide) (by decide)).trans (kept.trans inv), unchanged.symm ▸ code,
+    unchanged.symm ▸ empty,
     state.preserved unchanged loop⟩
   · rw [l]
     exact (poolSpan (by decide)).mono (fun _ h => h.1)

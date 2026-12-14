@@ -58,7 +58,7 @@ def PreparedBoolean (hash signature key : List UInt8) (ptr address array : Word)
   let bit := decide (Hash160.hash160 key = hash)
   array = headers 4 ∧
   (∃ t, Choice bit s t ∧ BooleanReady (retained ptr address array signature key) bit t u) ∧
-  ImageAt hash u.mem ∧ LoopRegs s.regs u.regs ∧ u.mem = clearedBoolean s.mem bit ∧
+  ImageAt hash u.mem ∧ DepthRegs s.regs u.regs ∧ u.mem = clearedBoolean s.mem bit ∧
   readLE u.mem (child sp + 120) 8 = booleanLength bit
 
 /-- The run chooses the initialized source and, only for a match,
@@ -70,13 +70,13 @@ theorem AfterPair.prepare
     (size : hash.length = 20) (sa : signature.length ≤ 520) (kb : key.length ≤ 520) :
     ∃ u, PreparedBoolean hash signature key ptr address array s u := by
   have arr := (origin.reuse sa kb).1
-  have state := pair.2.2.2.2
+  have state := pair.2.2.2.2.2
   obtain ⟨_, _, _, regs⟩ := state.regs
   obtain ⟨t, choice⟩ := pair.choose size arr
   obtain ⟨u, ready⟩ := choice.provide state.image size regs.1.1 (origin.booleanSpace sa kb)
   have ⟨path, _, _, _, _, _, saved, heap, value⟩ := choice
   have ⟨_, _, _, _, _, keep, mem⟩ := ready
-  refine ⟨u, arr, ⟨t, choice, ready⟩, ?_, fun j hj => (keep j hj).trans (saved j hj),
+  refine ⟨u, arr, ⟨t, choice, ready⟩, ?_, saved.trans keep,
     mem.trans heap, ?_⟩
   · rw [mem]
     exact state.image.trace path

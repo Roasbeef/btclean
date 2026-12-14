@@ -57,7 +57,7 @@ def Choice (bit : Bool) (s t : State) : Prop :=
   t.pc = (if bit then coreRV64EvalScriptBase + 6336 else coreRV64EvalScriptBase + 6332) ∧
   t.regs 13 = booleanLength bit ∧ t.regs 25 = headers 4 + 48 ∧
   t.regs 26 = booleanVector bit ∧ t.regs 8 = booleanLength bit ∧
-  LoopRegs s.regs t.regs ∧ t.mem = clearedBoolean s.mem bit ∧
+  DepthRegs s.regs t.regs ∧ t.mem = clearedBoolean s.mem bit ∧
   readLE t.mem (child sp + 120) 8 = booleanLength bit
 
 /-- The result of the actual digest comparison determines the
@@ -66,7 +66,7 @@ theorem AfterPair.choose (h : AfterPair hash signature key ptr address array s)
     (size : hash.length = 20) (arrayEq : array = headers 4) :
     ∃ t, Choice (decide (Hash160.hash160 key = hash)) s t := by
   subst array
-  obtain ⟨pc, decision, _, _, state⟩ := h
+  obtain ⟨pc, decision, _, _, _, state⟩ := h
   obtain ⟨_, dst, _, regs⟩ := state.regs
   have top := regs.1.1
   have head := regs.1.2.2.2.1.trans dst
@@ -78,11 +78,11 @@ theorem AfterPair.choose (h : AfterPair hash signature key ptr address array s)
   rw [← pc] at path
   have loaded := state.image.trace path
   obtain ⟨t, more, target, len, dest, obj, same, second, changed⟩ :=
-    clearBoolean (loaded.interpreter size).1 ex ((first 2 (by decide)).trans top)
+    clearBoolean (loaded.interpreter size).1 ex ((first.1 2 (by decide)).trans top)
       slot source (loaded.boolean size _)
   rw [← site] at more
   refine ⟨t, path.trans more, target, len, dest, obj, same.trans (keep.trans bit),
-    fun j hj => (second j hj).trans (first j hj), ?_, ?_⟩
+    first.trans second, ?_, ?_⟩
   · rw [changed, mem]
   rw [changed, clearedBoolean]
   exact readLE_store64 ..

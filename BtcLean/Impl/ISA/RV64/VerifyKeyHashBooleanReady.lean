@@ -80,7 +80,7 @@ def BooleanReady (keep : Word → Prop) (bit : Bool) (s t : State) : Prop :=
   (if bit then t.pc = coreRV64EvalScriptBase + 6354 ∧ t.regs 10 = payload 2
    else t.pc = coreRV64EvalScriptBase + 6356 ∧ t.regs 15 = 0) ∧
   t.regs 25 = headers 4 + 48 ∧ t.regs 26 = booleanVector bit ∧
-  t.regs 8 = booleanLength bit ∧ LoopRegs s.regs t.regs ∧ t.mem = s.mem
+  t.regs 8 = booleanLength bit ∧ DepthRegs s.regs t.regs ∧ t.mem = s.mem
 
 /-- The pool call on a match and the direct jump on a mismatch
 both reach the actual destination register and join point. -/
@@ -99,20 +99,20 @@ theorem Choice.provide {bit : Bool} {keep : Word → Prop}
     rw [← pc] at direct
     exact ⟨u, direct, ⟨site, zero⟩, dst.trans slot, same.trans src, bit.trans check, held, mem⟩
   change t.pc = coreRV64EvalScriptBase + 6336 at pc
-  have base := (saved 2 (by decide)).trans top
+  have base := (saved.1 2 (by decide)).trans top
   obtain ⟨call, jump, target, link, request, dst, same, bit, held, mem⟩ :=
     trueBoolean code ex base len value
   rw [← pc] at jump
   refine ⟨VerifyWitness.allocate call (payload 2),
-    ⟨call, jump, target, ?_, ?_, link, (held 2 (by decide)).trans base, by decide, request,
+    ⟨call, jump, target, ?_, ?_, link, (held.1 2 (by decide)).trans base, by decide, request,
       booleanReply target link request, VerifyPairExample.allocated .., space, rfl⟩,
-    ⟨link, rfl⟩, dst.trans slot, same.trans src, bit.trans check, ?_, mem⟩
+    ⟨link, rfl⟩, dst.trans slot, same.trans src, bit.trans check, ⟨?_, held.2⟩, mem⟩
   · rw [target, mem]
     exact current.mapped size (imageIndex coreRV64OperatorNewBase) rfl (by decide)
   · rw [target]
     exact executable .allocate (by decide)
   intro j hj
   have ne : j ≠ 10 := by simp at hj; omega
-  simpa [VerifyWitness.allocate, put, ne] using held j hj
+  simpa [VerifyWitness.allocate, put, ne] using held.1 j hj
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

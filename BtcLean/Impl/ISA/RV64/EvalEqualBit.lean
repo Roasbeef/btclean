@@ -28,13 +28,14 @@ theorem equalityBit (mapped : Text.Mapped base coreRV64EvalScript m)
     (ex : TextAccess p base coreRV64EvalScript.size) :
     CheckedArrives p ⟨base + 11180, r, m⟩ (fun t =>
       t.pc = base + 6194 ∧ t.regs 8 = (if r 10 = 0 then 1 else 0) ∧
-      t.regs 25 = r 25 ∧ t.regs 26 = r 26 ∧ LoopRegs r t.regs ∧ t.mem = m) := by
+      t.regs 25 = r 25 ∧ t.regs 26 = r 26 ∧ t.regs 20 = r 20 ∧
+      LoopRegs r t.regs ∧ t.mem = m) := by
   rv_window mapped ex
   have zero : (r 10).toNat < (1 : Word).toNat ↔ r 10 = 0 := by
     rw [← BitVec.toNat_inj]
     simp only [BitVec.reduceToNat]
     omega
-  refine ⟨_, .refl, rfl, ?_, rfl, rfl, ?_, rfl⟩
+  refine ⟨_, .refl, rfl, ?_, rfl, rfl, rfl, ?_, rfl⟩
   · change (if (r 10).toNat < (1 : Word).toNat then 1 else 0) = _
     simp only [zero]
   intro j hj

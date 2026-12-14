@@ -58,10 +58,10 @@ theorem emptyBoolean
     CheckedArrives permissions ⟨coreRV64EvalScriptBase + 6332, r, m⟩ (fun t =>
       t.pc = coreRV64EvalScriptBase + 6356 ∧ t.regs 15 = 0 ∧
       t.regs 25 = r 25 ∧ t.regs 26 = r 26 ∧ t.regs 8 = r 8 ∧
-      LoopRegs r t.regs ∧ t.mem = m) := by
+      DepthRegs r t.regs ∧ t.mem = m) := by
   rv_window mapped ex
   rv_window mapped ex
-  refine ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, ?_, rfl⟩
+  refine ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, ⟨?_, rfl⟩, rfl⟩
   intro j hj
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
   rcases hj with (rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl) <;> rfl
@@ -76,12 +76,12 @@ theorem trueBoolean
     CheckedArrives permissions ⟨coreRV64EvalScriptBase + 6336, r, m⟩ (fun t =>
       t.pc = coreRV64OperatorNewBase ∧ t.regs 1 = coreRV64EvalScriptBase + 6354 ∧
       t.regs 10 = 1 ∧ t.regs 25 = r 25 ∧ t.regs 26 = r 26 ∧ t.regs 8 = r 8 ∧
-      LoopRegs r t.regs ∧ t.mem = m) := by
+      DepthRegs r t.regs ∧ t.mem = m) := by
   rv_window mapped ex
   rw [positive, ite_eq_left (by decide)]
   rv_window mapped ex
   rw [top, saved]
-  refine ⟨access (by decide), _, .refl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl⟩
+  refine ⟨access (by decide), _, .refl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨?_, rfl⟩, rfl⟩
   intro j hj
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
   rcases hj with (rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl) <;> rfl

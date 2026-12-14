@@ -4479,6 +4479,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Choice.provide
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.AfterPair.prepare
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.prepareBoolean
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.DepthRegs.trans
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.installedBoolean_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.installedBoolean_source
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.installedBoolean_header
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.installBoolean
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.copyBoolean
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.PreparedBoolean.fill
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.fillBoolean
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.OperandsThrough.extend
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Suffix.continuationWithStack
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Zero.siteAt

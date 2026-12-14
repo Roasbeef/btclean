@@ -58,14 +58,14 @@ def PairRemoved (array : Word) (s t : State) : Prop :=
   (∃ u, DeleteAt (payload 3) 20 (coreRV64EvalScriptBase + 6228) s u ∧
     DeleteAt (payload 2) 20 (coreRV64EvalScriptBase + 6270) u t) ∧
   t.pc = coreRV64EvalScriptBase + 6270 ∧ t.regs 8 = s.regs 8 ∧
-  LoopRegs s.regs t.regs ∧ t.mem = popped s.mem array
+  DepthRegs s.regs t.regs ∧ t.mem = popped s.mem array
 
 /-- Each comparison outcome follows the same two checked release
 paths on the commitment and the digest that were compared. -/
 theorem Compared.remove
     (seen : Compared hash signature key ptr address array s)
     (size : hash.length = 20) : ∃ t, PairRemoved array s t := by
-  obtain ⟨pc, _, start, stop, _, _, state⟩ := seen
+  obtain ⟨pc, _, start, stop, _, _, _, state⟩ := seen
   obtain ⟨_, dst, _, regs⟩ := state.regs
   have top := regs.1.1
   have head := regs.1.2.2.2.1.trans dst
@@ -79,17 +79,17 @@ theorem Compared.remove
     popCommitment image ex head start stop slots.1.2.1 align gap literal
   rw [← pc] at firstPath
   have first := state.image.deleteAt (length := 20) size firstPath site link (by decide)
-    ((saved 2 (by decide)).trans top) arg (by decide) len
+    ((saved.1 2 (by decide)).trans top) arg (by decide) len
   have loaded := firstPath.mapped image ex.2
   rw [mem] at loaded
   obtain ⟨b, path, target, ret, buf, count, prior, keep, effect⟩ :=
-    popDigest (r := a.regs) loaded ex ((saved 9 (by decide)).trans head)
+    popDigest (r := a.regs) loaded ex ((saved.1 9 (by decide)).trans head)
       state.store.header.1 slots.1.2.1 align gap digest
   rw [← link, ← mem] at path
   have second := (first.image state.image).deleteAt (length := 20) size path target ret
-    (by decide) ((keep 2 (by decide)).trans ((saved 2 (by decide)).trans top))
+    (by decide) ((keep.1 2 (by decide)).trans ((saved.1 2 (by decide)).trans top))
     buf (by decide) count
   exact ⟨⟨b.regs 1, b.regs, b.mem⟩, ⟨_, first, second⟩, ret, prior.trans bit,
-    fun j hj => (keep j hj).trans (saved j hj), effect⟩
+    saved.trans keep, effect⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

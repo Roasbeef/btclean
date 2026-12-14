@@ -3591,6 +3591,13 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 short copy](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBooleanFilled.lean)
+follows the static vector selected by the actual comparison. The false path
+performs no payload access. The true path loads one byte from `0x13000`
+and writes it into the returned buffer. Both paths arrive at `EvalScript+6408`
+with the inverse loaded during the operand count still in `s4`.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashBooleanFilled`.
+
 The [RV64 Boolean preparation](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPrepareBoolean.lean)
 selects the initialized vector using the checked equality bit.
 The new `rv_stores` tactic follows successive decoded writes while

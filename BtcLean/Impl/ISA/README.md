@@ -1917,6 +1917,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.fillBoolean](RV64/VerifyKeyHashBooleanFilled.lean)
+  initializes the RV64 result header and copies the true byte only on a match.
+  Both paths preserve the inverse of three required for the next depth check.
 * [RV64.VerifySplitFixture.KeyHash.prepareBoolean](RV64/VerifyKeyHashPrepareBoolean.lean)
   selects the linked static Boolean object and clears the new header.
   Only a match reaches operator new, requesting a single byte.

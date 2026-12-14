@@ -34,7 +34,8 @@ theorem select (mapped : Text.Mapped base coreRV64EvalScript m)
     (read : DataAccess p.readable (base + 0x2ab478#64) 8) :
     CheckedArrives p ⟨base + 1994, r, m⟩ (fun t =>
       t.pc = base + 6162 ∧ t.regs 25 = array ∧ t.regs 26 = array + 96 ∧
-      t.regs 15 = 96 ∧ LoopRegs r t.regs ∧ t.mem = m) := by
+      t.regs 15 = 96 ∧ t.regs 20 = 0xaaaaaaaaaaaaaaab ∧
+      LoopRegs r t.regs ∧ t.mem = m) := by
   rv_window mapped ex
   simp only [BitVec.reduceNeg, BitVec.reduceAdd]
   refine ⟨Spend.rvSlot stack sa (by decide) (by decide) (by decide),
@@ -43,7 +44,7 @@ theorem select (mapped : Text.Mapped base coreRV64EvalScript m)
   rw [ite_eq_left (by decide)]
   rv_window mapped ex
   rv_window mapped ex
-  refine ⟨_, .refl, rfl, rfl, rfl, rfl, ?_, rfl⟩
+  refine ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, ?_, rfl⟩
   intro j hj
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
   simp (disch := omega) only [put_apply, ite_eq_right, ite_true]

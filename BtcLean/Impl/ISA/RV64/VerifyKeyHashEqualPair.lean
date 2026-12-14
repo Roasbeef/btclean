@@ -85,7 +85,8 @@ theorem Entered.select
     (size : hash.length = 20) :
     CheckedArrives permissions s (fun t =>
       t.pc = coreRV64EvalScriptBase + 6162 ∧ t.regs 25 = array ∧ t.regs 26 = array + 96 ∧
-      t.regs 15 = 96 ∧ LoopRegs s.regs t.regs ∧ t.mem = s.mem) := by
+      t.regs 15 = 96 ∧ t.regs 20 = 0xaaaaaaaaaaaaaaab ∧
+      LoopRegs s.regs t.regs ∧ t.mem = s.mem) := by
   obtain ⟨pc, _, _, _, _, state⟩ := entry
   obtain ⟨_, dst, _, regs⟩ := state.regs
   have head := regs.1.2.2.2.1.trans dst

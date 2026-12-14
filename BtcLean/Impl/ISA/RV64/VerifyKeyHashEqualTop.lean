@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCompared
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashDepthRegs
 
 /-!
   # RV64 Core releases the commitment after comparison
@@ -67,7 +68,7 @@ theorem popCommitment
     CheckedArrives permissions ⟨coreRV64EvalScriptBase + 6194, r, m⟩ (fun call =>
       call.pc = coreRV64SizedDeleteBase ∧ call.regs 1 = coreRV64EvalScriptBase + 6228 ∧
       call.regs 10 = payload 3 ∧ call.regs 11 = 20 ∧ call.regs 8 = r 8 ∧
-      LoopRegs r call.regs ∧ call.mem = threeItems m array) := by
+      DepthRegs r call.regs ∧ call.mem = threeItems m array) := by
   rv_window mapped ex
   rw [start, stop, ite_eq_left (by simp)]
   rv_window mapped ex
@@ -83,7 +84,7 @@ theorem popCommitment
   have cap := item.1.2.2
   rw [BitVec.add_assoc, show (72 : Word) + 16 = 88 from rfl] at cap
   erw [(gap.field 88 8 (by decide)).read_store, cap]
-  refine ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, ?_, rfl⟩
+  refine ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, ⟨?_, rfl⟩, rfl⟩
   intro j hj
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
   rcases hj with (rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl) <;> rfl

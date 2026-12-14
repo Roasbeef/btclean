@@ -72,7 +72,7 @@ theorem popDigest
       (fun call =>
         call.pc = coreRV64SizedDeleteBase ∧ call.regs 1 = coreRV64EvalScriptBase + 6270 ∧
         call.regs 10 = payload 2 ∧ call.regs 11 = 20 ∧ call.regs 8 = r 8 ∧
-        LoopRegs r call.regs ∧ call.mem = popped m array) := by
+        DepthRegs r call.regs ∧ call.mem = popped m array) := by
   have endAt : readLE (threeItems m array) (sp + 56 + 8) 8 = array + 72 :=
     readLE_store64 m (sp + 64) (array + 72)
   have bottom : readLE (threeItems m array) (sp + 56) 8 = array := by
@@ -98,7 +98,7 @@ theorem popDigest
   rw [BitVec.add_assoc, show (48 : Word) + 16 = 64 from rfl] at cap
   erw [(gap.field 64 8 (by decide)).read_store, threeItems,
     (gap.field 64 8 (by decide)).read_store, cap]
-  refine ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, ?_, popped_threeItems⟩
+  refine ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, ⟨?_, rfl⟩, popped_threeItems⟩
   intro j hj
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
   rcases hj with (rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl) <;> rfl

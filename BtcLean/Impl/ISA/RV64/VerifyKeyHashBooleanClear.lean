@@ -70,7 +70,7 @@ theorem clearBoolean {bit : Bool}
       t.pc = (if bit then coreRV64EvalScriptBase + 6336 else coreRV64EvalScriptBase + 6332) ∧
       t.regs 13 = booleanLength bit ∧ t.regs 25 = headers 4 + 48 ∧
       t.regs 26 = booleanVector bit ∧ t.regs 8 = r 8 ∧
-      LoopRegs r t.regs ∧ t.mem = clearedBoolean m bit) := by
+      DepthRegs r t.regs ∧ t.mem = clearedBoolean m bit) := by
   rv_window mapped ex
   rw [source]
   have beginOk : DataAccess permissions.readable (booleanVector bit) 8 := by
@@ -83,7 +83,7 @@ theorem clearBoolean {bit : Bool}
   have minus : booleanStart bit + booleanLength bit - booleanStart bit = booleanLength bit := by
     rw [BitVec.add_comm, BitVec.add_sub_cancel]
   rw [minus]
-  refine ⟨_, .refl, ?_, rfl, slot, source, rfl, ?_, rfl⟩
+  refine ⟨_, .refl, ?_, rfl, slot, source, rfl, ⟨?_, rfl⟩, rfl⟩
   · cases bit <;> rfl
   intro j hj
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj

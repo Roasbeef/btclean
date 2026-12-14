@@ -88,7 +88,7 @@ theorem selectBoolean {bit : Bool}
     CheckedArrives permissions ⟨coreRV64EvalScriptBase + 6270, r, m⟩ (fun t =>
       t.pc = coreRV64EvalScriptBase + 6302 ∧ t.regs 25 = array + 48 ∧
       t.regs 26 = booleanVector bit ∧ t.regs 8 = r 8 ∧
-      LoopRegs r t.regs ∧ t.mem = m) := by
+      DepthRegs r t.regs ∧ t.mem = m) := by
   rv_window mapped ex
   rw [head, matchBit]
   refine ⟨access (by decide), ?_⟩
@@ -99,7 +99,7 @@ theorem selectBoolean {bit : Bool}
     rw [head]
     refine ⟨access (by decide), ?_⟩
     rw [stack.2.2, ite_eq_left (by simp)]
-    refine ⟨_, .refl, rfl, rfl, rfl, matchBit, ?_, rfl⟩
+    refine ⟨_, .refl, rfl, rfl, rfl, matchBit, ⟨?_, rfl⟩, rfl⟩
     intro j hj
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
     rcases hj with (rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl) <;> rfl
