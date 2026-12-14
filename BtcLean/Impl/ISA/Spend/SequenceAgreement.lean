@@ -63,7 +63,7 @@ def SequenceEntry (p : Permissions) (live remaining : Word → Prop)
     Suffix p live remaining m bias sp low guard r flags items ∧
     PairTables p live m bias sp (r 15) ∧
     (∀ token ∈ tokens, PairLibrary p live bias move sp (r 15) m token.data.length) ∧
-    SequenceResources p live remaining fn move response bias sp guard r m
+    SequenceResources p live remaining fn move response bias sp guard r m tokens
 
 /-- The RV64 run records the interpreter's ordered stack and the
 verifier's caller return, including the status and releases. -/

@@ -36,7 +36,8 @@ and returns the full stack to its caller in chronological order. -/
 theorem returns_sequence
     (setup : Sequence.Setup p live m r bias fn sp guard canary data stop (op :: tail))
     (seq : Spend.PushSequence (op :: tail) tokens) (limit : tokens.length ≤ 1000)
-    (heap : Sequence.Runtime p live response bias fn sp ⟨bias + coreRV64EvalScriptBase, r, m⟩) :
+    (heap : Sequence.Runtime p live response bias fn sp
+      ⟨bias + coreRV64EvalScriptBase, r, m⟩ tokens) :
     let base := bias + coreRV64EvalScriptBase
     ∃ array capacity items back,
       Sequence.Run p live response bias fn sp ⟨base, r, m⟩ array capacity items back ∧
@@ -45,7 +46,8 @@ theorem returns_sequence
   obtain ⟨items, array, count, buf, cap, t, reached, pc, state, order⟩ :=
     Sequence.toSuccess setup seq limit heap
   obtain ⟨storage, scratch⟩ := state.stack.free setup.env.child
-  have cleanup := heap.release items array count buf cap t reached pc state.stack storage scratch
+  have cleanup := heap.release items array count buf cap t reached pc order state.stack storage
+    scratch
   obtain ⟨back, via, result⟩ := Sequence.finish setup state pc cleanup
   exact ⟨array, count, items, back, ⟨buf, cap, t, reached, pc, via⟩, order, result⟩
 

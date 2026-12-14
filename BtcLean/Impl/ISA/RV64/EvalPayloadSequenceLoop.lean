@@ -26,8 +26,10 @@ variable {p : Permissions} {live : Word → Prop} {response : State → Option S
 /-- The remaining nonempty payloads all reach the stack in script
 order. The final cursor is the original end, and balanced execution
 reaches the interpreter's success branch. -/
-theorem loop (setup : Setup p live m r bias fn sp guard canary data stop program)
-    (runtime : Runtime p live response bias fn sp ⟨bias + coreRV64EvalScriptBase, r, m⟩)
+theorem loop {allTokens : List Script.Token}
+    (setup : Setup p live m r bias fn sp guard canary data stop program)
+    (runtime : Runtime p live response bias fn sp
+      ⟨bias + coreRV64EvalScriptBase, r, m⟩ allTokens)
     (prefixRun : Reached p live response (bias + coreRV64EvalScriptBase) fn sp
       ⟨bias + coreRV64EvalScriptBase, r, m⟩ items array count buf cap s)
     (current : Current p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m
@@ -36,6 +38,9 @@ theorem loop (setup : Setup p live m r bias fn sp guard canary data stop program
     (src : Source p live sp stop r m cursor suffix)
     (seq : Spend.PushSequence suffix tokens)
     (part : ∀ token ∈ tokens, token ∈ Script.Token.readAll program)
+    (occupied : items ≠ [])
+    (prior : allTokens.map Script.Token.data =
+      items.map Prod.snd ++ tokens.map Script.Token.data)
     (limit : items.length + tokens.length ≤ 1000) :
     let base := bias + coreRV64EvalScriptBase
     ∃ final fresh capacity dest k t,
@@ -57,12 +62,14 @@ theorem loop (setup : Setup p live m r bias fn sp guard canary data stop program
     · contradiction
     obtain ⟨head, rest, tokens, eq, parse, pos, bound, later⟩ := seq.read
     cases eq
+    have pending : Sequence.Pending allTokens items token.data :=
+      ⟨occupied, more.map Script.Token.data, prior⟩
     have next := src.drop parse
     obtain ⟨dest, t, read, returned, ok, opcode, vec, dispatch⟩ :=
       current.read setup pc src parse
-        (runtime.read _ _ _ _ _ _ prefixRun pc current.stack _ pos bound)
-    have heap := runtime.push _ _ _ _ _ _ _ _ _ prefixRun pc pos bound read returned vec
-      dispatch.stack
+        (runtime.read _ _ _ _ _ _ prefixRun pc current.stack _ pending)
+    have heap := runtime.push _ _ _ _ _ _ _ _ _ prefixRun pc pending read returned
+      dispatch.regs.1.1 vec dispatch.stack
     obtain ⟨fresh, capacity, ptr, u, place, entry, advanced⟩ :=
       dispatch.insert setup returned ok opcode vec (le_max_right ..)
         (by simp only [List.length_cons] at limit; omega)
@@ -70,6 +77,8 @@ theorem loop (setup : Setup p live m r bias fn sp guard canary data stop program
     have path := prefixRun.next pc read returned place
     obtain ⟨last, out, room, tmp, k, v, run, site, result, order⟩ :=
       ih path advanced entry next later (fun item member => part item (by simp [member]))
+        (by simp) (by simpa only [List.map_append, List.map_cons, List.map_nil, List.append_assoc,
+          List.cons_append, List.nil_append] using prior)
         (by simp only [List.length_cons, List.length_append, List.length_nil] at limit ⊢; omega)
     exact ⟨_, _, _, _, _, _, run, site, result, by simp [order]⟩
 
@@ -78,7 +87,8 @@ used by every later iteration, including immediate exhaustion. -/
 theorem toSuccess
     (setup : Setup p live m r bias fn sp guard canary data stop (op :: tail))
     (seq : Spend.PushSequence (op :: tail) tokens) (limit : tokens.length ≤ 1000)
-    (runtime : Runtime p live response bias fn sp ⟨bias + coreRV64EvalScriptBase, r, m⟩) :
+    (runtime : Runtime p live response bias fn sp
+      ⟨bias + coreRV64EvalScriptBase, r, m⟩ tokens) :
     let base := bias + coreRV64EvalScriptBase
     ∃ items array count buf cap t,
       Reached p live response base fn sp ⟨base, r, m⟩ items array count buf cap t ∧
@@ -95,8 +105,8 @@ theorem toSuccess
   subst site
   obtain ⟨_, _, _, dst, _, _, _, _, _, _, _, _, _, empty, reader, payload,
     inputs, _, _, frame, _, kept⟩ := id state
-  obtain ⟨header, bytes⟩ := runtime.alloc _ pos bound _ _ first rfl reader
-  have lib := runtime.library setup member bound
+  obtain ⟨header, bytes⟩ := runtime.alloc _ _ rfl _ _ first rfl reader
+  have lib := runtime.library setup member
   have bulk := lib.after first setup.copy.copy.write frame kept reader
   obtain ⟨array, ptr, t, calls, alloc, storage, filled⟩ :=
     Payload.insert inputs (dst.symm ▸ empty) payload reader pos bound header bytes bulk
@@ -107,7 +117,7 @@ theorem toSuccess
     ⟨buf, array, ptr, token.data, _, _, _, first, calls, trace, .refl⟩
   obtain ⟨_, _, _, _, _, _, run, pc, result, order⟩ :=
     loop setup runtime prefixRun current entry (setup.source.drop parse) later
-      (fun item mem => by rw [seq.readAll]; simp [mem])
+      (fun item mem => by rw [seq.readAll]; simp [mem]) (by simp) rfl
       (by simp only [List.length_cons, List.length_nil] at limit ⊢; omega)
   exact ⟨_, _, _, _, _, _, run, pc, result, by simpa using order⟩
 

@@ -34,9 +34,9 @@ variable {p : Permissions} {live : Word → Prop} {response : State → Option S
 copy requests. On the excess branch the reader is released from the
 depth error site, with the actual new stack still protected. -/
 structure Runtime (p : Permissions) (live : Word → Prop) (response : State → Option State)
-    (bias fn sp : Word) (s : State) : Prop where
+    (bias fn sp : Word) (s : State) (tokens : List Script.Token) : Prop where
   /-- The same responder handles all requests leading up to the error. -/
-  sequence : Sequence.Runtime p live response bias fn sp s
+  sequence : Sequence.Runtime p live response bias fn sp s tokens
   /-- The last delete is conditional on the reached failure branch and
   the exact reader allocation. Its storage and helper spills may change. -/
   release : ∀ items array buf cap t,

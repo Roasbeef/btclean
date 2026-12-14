@@ -1513,6 +1513,9 @@ Checked claims:
   successful malloc. [SpareNew](RV64/EvalPayloadSequenceSpill.lean)
   permits those saves while keeping the entire reader, array and
   existing payloads separate from the new allocation.
+* [Sequence.Pending](RV64/EvalPayloadSequenceRuntime.lean)
+  ties each later request to the next payload after the reached
+  prefix. The loop proves the order before invoking the responder.
 * [Sequence.Current.read](RV64/EvalPayloadSequenceCurrent.lean)
   consumes one push from the remaining bytes.
   [Current.insert](RV64/EvalPayloadSequenceInsert.lean) appends

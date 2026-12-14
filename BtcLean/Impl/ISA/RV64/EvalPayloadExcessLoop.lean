@@ -29,9 +29,10 @@ variable {p : Permissions} {live : Word → Prop} {response : State → Option S
 /-- Pushes through depth 1000 advance to the next iteration.
 The next checked insertion reaches the size error and leaves any
 later tokens unread at the exact advanced cursor. -/
-theorem loop {extras : List Script.Token}
+theorem loop {allTokens : List Script.Token} {extras : List Script.Token}
     (setup : Setup p live m r bias fn sp guard canary data stop program)
-    (runtime : Sequence.Runtime p live response bias fn sp ⟨bias + coreRV64EvalScriptBase, r, m⟩)
+    (runtime : Sequence.Runtime p live response bias fn sp
+      ⟨bias + coreRV64EvalScriptBase, r, m⟩ allTokens)
     (prefixRun : Reached p live response (bias + coreRV64EvalScriptBase) fn sp
       ⟨bias + coreRV64EvalScriptBase, r, m⟩ items array count buf cap s)
     (current : Current p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m
@@ -40,6 +41,9 @@ theorem loop {extras : List Script.Token}
     (src : Source p live sp stop r m cursor suffix)
     (seq : Spend.PushSequence suffix (tokens ++ extras))
     (part : ∀ token ∈ tokens, token ∈ Script.Token.readAll program)
+    (occupied : items ≠ [])
+    (prior : allTokens.map Script.Token.data =
+      items.map Prod.snd ++ (tokens ++ extras).map Script.Token.data)
     (limit : items.length + tokens.length = 1001) (small : items.length ≤ 1000) :
     let base := bias + coreRV64EvalScriptBase
     ∃ final fresh dest k here rest t,
@@ -58,12 +62,14 @@ theorem loop {extras : List Script.Token}
     · contradiction
     obtain ⟨head, rest, tokens, eq, parse, pos, bound, later⟩ := seq.read
     cases eq
+    have pending : Sequence.Pending allTokens items token.data :=
+      ⟨occupied, (more ++ extras).map Script.Token.data, prior⟩
     have next := src.drop parse
     obtain ⟨dest, t, read, returned, ok, opcode, vec, dispatch⟩ :=
       current.read setup pc src parse
-        (runtime.read _ _ _ _ _ _ prefixRun pc current.stack _ pos bound)
-    have heap := runtime.push _ _ _ _ _ _ _ _ _ prefixRun pc pos bound read returned vec
-      dispatch.stack
+        (runtime.read _ _ _ _ _ _ prefixRun pc current.stack _ pending)
+    have heap := runtime.push _ _ _ _ _ _ _ _ _ prefixRun pc pending read returned
+      dispatch.regs.1.1 vec dispatch.stack
     simp only [List.length_cons] at limit
     by_cases final : more = []
     · subst more
@@ -84,6 +90,8 @@ theorem loop {extras : List Script.Token}
     have path := prefixRun.next pc read returned place
     obtain ⟨_, _, _, _, _, _, _, run, site, result, left, pending, order⟩ :=
       ih path advanced entry next later (fun item member => part item (by simp [member]))
+        (by simp) (by simpa only [List.map_append, List.map_cons, List.map_nil, List.append_assoc,
+          List.cons_append, List.nil_append] using prior)
         (by simp only [List.length_cons, List.length_append, List.length_nil]; omega)
         (by simp only [List.length_cons, List.length_append, List.length_nil]; omega)
     exact ⟨_, _, _, _, _, _, _, run, site, result, left, pending, by simp [order]⟩

@@ -65,7 +65,7 @@ def ExcessEntry (p : Permissions) (live remaining : Word → Prop)
     PairTables p live m bias sp (r 15) ∧
     (∀ token ∈ tokens, PairLibrary p live bias move sp (r 15) m token.data.length) ∧
     (r 15 ≠ 0 → DisjointRead (child sp + -112) 112 (r 15) 4) ∧
-    ExcessResources p live remaining fn move response bias sp guard r m
+    ExcessResources p live remaining fn move response bias sp guard r m tokens
 
 /-- The RV64 run records the interpreter's ordered stack and the
 verifier's caller return, including the status and releases. -/

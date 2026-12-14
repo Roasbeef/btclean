@@ -62,7 +62,7 @@ theorem returns_sequenceOverLimit {flags : BtcLean.Script.Flags} {coins : List C
     (tables : PairTables p live m bias sp (r 15))
     (library : ∀ token ∈ tokens, PairLibrary p live bias move sp (r 15) m token.data.length)
     (away : r 15 ≠ 0 → DisjointRead (child sp + -112) 112 (r 15) 4)
-    (heap : ExcessResources p live remaining fn move response bias sp guard r m) :
+    (heap : ExcessResources p live remaining fn move response bias sp guard r m tokens) :
     let ok := BtcLean.Script.scriptCheck flags coins i tx
     ∃ s t array items,
       Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386]
@@ -93,6 +93,7 @@ theorem returns_sequenceOverLimit {flags : BtcLean.Script.Flags} {coins : List C
   exact finishExcess call space intact.1 resume post
     (fun image ex span => CheckedTrace.mapped (tail.tail step)
       (run.mapped image ex span (Eval.writableApart copy.copy.write ex.2)) ex.2)
-    (fun start trace pc => release array items back start run ((tail.tail step).trans trace) pc)
+    (fun start trace pc => release array items back start run order
+      ((tail.tail step).trans trace) pc)
 
 end BtcLean.Impl.ISA.RV64.Verify

@@ -62,7 +62,7 @@ theorem returns_sequence {flags : BtcLean.Script.Flags} {coins : List Coin} {tx 
     (suffix : Suffix p live remaining m bias sp low guard r flags (tx.inputWitness i))
     (tables : PairTables p live m bias sp (r 15))
     (library : ∀ token ∈ tokens, PairLibrary p live bias move sp (r 15) m token.data.length)
-    (heap : SequenceResources p live remaining fn move response bias sp guard r m) :
+    (heap : SequenceResources p live remaining fn move response bias sp guard r m tokens) :
     let ok := BtcLean.Script.scriptCheck flags coins i tx
     ∃ s t u array capacity items,
       Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386]
@@ -91,7 +91,7 @@ theorem returns_sequence {flags : BtcLean.Script.Flags} {coins : List Coin} {tx 
   have done := finishSequence (response := response) seq order call space intact.1 resume post
     (fun image ex span => CheckedTrace.mapped (tail.tail step)
       (run.mapped image ex span (Eval.writableApart copy.copy.write ex.2)) ex.2)
-    (fun start trace pc => release array capacity items back start run
+    (fun start trace pc => release array capacity items back start run order
       ((tail.tail step).trans trace) pc)
   obtain ⟨u, scan, out⟩ := done
   exact ⟨u, array, capacity, items, path, ⟨⟨back, before, run, tail, ret, step⟩, order, post⟩,

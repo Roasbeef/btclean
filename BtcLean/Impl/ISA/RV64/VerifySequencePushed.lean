@@ -60,13 +60,15 @@ theorem SequencePushed.agrees
 /-- The runtime contracts apply to the actual locking call and to
 the destructor entry reached from the end of its heap operations. -/
 def SequenceResources (p : Permissions) (live remaining : Word → Prop) (fn move : Word)
-    (response : State → Option State) (bias sp guard : Word) (r : Nat → Word) (m : Memory) : Prop :=
+    (response : State → Option State) (bias sp guard : Word) (r : Nat → Word) (m : Memory)
+    (tokens : List Script.Token) : Prop :=
   let base := bias + coreRV64VerifyScriptBase
   ∀ s, Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386]
       ⟨base, r, m⟩ s → EvalCall base sp guard r 328 (r 11) 344 s →
-    Eval.Payload.Sequence.Runtime p live response bias move (child sp) s ∧
+    Eval.Payload.Sequence.Runtime p live response bias move (child sp) s tokens ∧
     ∀ array capacity items back start,
       Eval.Payload.Sequence.Run p live response bias move (child sp) s array capacity items back →
+      items.map Prod.snd = tokens.map Script.Token.data →
       CheckedTrace p back start → start.pc = base + 380 →
       StackReleases p remaining response base sp array capacity items start
 

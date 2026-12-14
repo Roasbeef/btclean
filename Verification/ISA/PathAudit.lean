@@ -2835,6 +2835,12 @@ run_cmd do
           ``ISA.RV64.Eval.Payload.sparePush, ``ISA.Spend.PushSequence.read,
           ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Payload.Sequence.toSuccess ||
+        n == ``ISA.RV64.Eval.Payload.Excess.toError then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Eval.Payload.Sequence.Runtime.library,
+          ``ISA.RV64.Eval.Payload.insert, ``ISA.RV64.Eval.Payload.Sequence.firstAdvance] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
     if n == ``ISA.RV64.Eval.Payload.Sequence.Current.read then
       for part in [``ISA.RV64.Eval.Payload.Sequence.Setup.readerCall,
           ``ISA.RV64.Eval.Payload.Sequence.readToken, ``ISA.RV64.Eval.Payload.readAgain,

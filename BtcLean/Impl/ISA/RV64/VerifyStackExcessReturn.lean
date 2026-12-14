@@ -47,13 +47,15 @@ def ExcessPushed (p : Permissions) (live : Word → Prop) (response : State → 
 /-- The heap supplies responses along the reached locking path
 and at the destructor reached from the failed interpreter. -/
 def ExcessResources (p : Permissions) (live remaining : Word → Prop) (fn move : Word)
-    (response : State → Option State) (bias sp guard : Word) (r : Nat → Word) (m : Memory) : Prop :=
+    (response : State → Option State) (bias sp guard : Word) (r : Nat → Word) (m : Memory)
+    (tokens : List Script.Token) : Prop :=
   let base := bias + coreRV64VerifyScriptBase
   ∀ s, Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386]
       ⟨base, r, m⟩ s → EvalCall base sp guard r 328 (r 11) 344 s →
-    Eval.Payload.Excess.Runtime p live response bias move (child sp) s ∧
+    Eval.Payload.Excess.Runtime p live response bias move (child sp) s tokens ∧
     ∀ array items back start,
       Eval.Payload.Excess.Run p live response bias move (child sp) s array items back →
+      items.map Prod.snd = tokens.map Script.Token.data →
       CheckedTrace p back start → start.pc = base + 380 →
       StackReleases p remaining response base sp array 1024 items start
 

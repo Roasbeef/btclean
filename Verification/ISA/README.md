@@ -3390,6 +3390,13 @@ words and returns to the interpreter. The proof covers this call.
 It leaves the general allocator contract explicit. Replay with
 `lake build BtcLean.Impl.ISA.RV64.EvalPayloadSequenceAllocator`.
 
+[Sequence.Runtime](../../BtcLean/Impl/ISA/RV64/EvalPayloadSequenceRuntime.lean)
+uses the same token list as the entry proof. The first allocation
+uses the first payload length. At each later request, the loop
+proves that the existing stack holds exactly the preceding payloads.
+The next push determines whether to grow the reader or copy more
+than one byte. Neither service supplies a token or a verdict.
+
 [Sequence.Current.read](../../BtcLean/Impl/ISA/RV64/EvalPayloadSequenceCurrent.lean)
 reads another token at +372. The vector end tracks the new payload
 length even if the reader keeps a larger allocation.

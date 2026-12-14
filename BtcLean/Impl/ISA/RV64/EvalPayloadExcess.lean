@@ -37,7 +37,8 @@ theorem firstExcess
     (setup : Sequence.Setup p live m r bias fn sp guard canary data stop (op :: tail))
     (seq : Spend.PushSequence (op :: tail) tokens) (depth : 1001 ≤ tokens.length)
     (status : r 16 ≠ 0 → DisjointRead (sp + -112) 112 (r 16) 4)
-    (heap : Excess.Runtime p live response bias fn sp ⟨bias + coreRV64EvalScriptBase, r, m⟩) :
+    (heap : Excess.Runtime p live response bias fn sp
+      ⟨bias + coreRV64EvalScriptBase, r, m⟩ tokens) :
     let base := bias + coreRV64EvalScriptBase
     ∃ array items cursor rest back,
       Excess.Run p live response bias fn sp ⟨base, r, m⟩ array items back ∧
@@ -61,7 +62,8 @@ theorem returns_excess
     (setup : Sequence.Setup p live m r bias fn sp guard canary data stop (op :: tail))
     (seq : Spend.PushSequence (op :: tail) tokens) (depth : tokens.length = 1001)
     (status : r 16 ≠ 0 → DisjointRead (sp + -112) 112 (r 16) 4)
-    (heap : Excess.Runtime p live response bias fn sp ⟨bias + coreRV64EvalScriptBase, r, m⟩) :
+    (heap : Excess.Runtime p live response bias fn sp
+      ⟨bias + coreRV64EvalScriptBase, r, m⟩ tokens) :
     let base := bias + coreRV64EvalScriptBase
     ∃ array items back,
       Excess.Run p live response bias fn sp ⟨base, r, m⟩ array items back ∧

@@ -31,7 +31,8 @@ The cursor identifies the remaining suffix of the same program. -/
 theorem toError
     (setup : Setup p live m r bias fn sp guard canary data stop (op :: tail))
     (seq : Spend.PushSequence (op :: tail) tokens) (depth : 1001 ≤ tokens.length)
-    (runtime : Sequence.Runtime p live response bias fn sp ⟨bias + coreRV64EvalScriptBase, r, m⟩) :
+    (runtime : Sequence.Runtime p live response bias fn sp
+      ⟨bias + coreRV64EvalScriptBase, r, m⟩ tokens) :
     let base := bias + coreRV64EvalScriptBase
     ∃ items array buf cap here suffix t,
       Reached p live response base fn sp ⟨base, r, m⟩ items array 1024 buf cap t ∧
@@ -49,8 +50,8 @@ theorem toError
   subst site
   obtain ⟨_, _, _, dst, _, _, _, _, _, _, _, _, _, empty, reader, payload,
     inputs, _, _, frame, _, kept⟩ := id state
-  obtain ⟨header, bytes⟩ := runtime.alloc _ pos bound _ _ first rfl reader
-  have lib := runtime.library setup member bound
+  obtain ⟨header, bytes⟩ := runtime.alloc _ _ rfl _ _ first rfl reader
+  have lib := runtime.library setup member
   have bulk := lib.after first setup.copy.copy.write frame kept reader
   obtain ⟨array, ptr, t, calls, alloc, storage, filled⟩ :=
     Payload.insert inputs (dst.symm ▸ empty) payload reader pos bound header bytes bulk
@@ -69,6 +70,7 @@ theorem toError
     exact later
   obtain ⟨_, _, _, _, _, _, _, run, pc, result, free, remaining, order⟩ :=
     loop setup runtime prefixRun current entry (setup.source.drop parse) next part
+      (by simp) (by rw [List.take_append_drop]; rfl)
       (by rw [List.length_take, Nat.min_eq_left need]; rfl) (show 1 ≤ 1000 by decide)
   rw [List.take_succ_cons, List.drop_succ_cons]
   exact ⟨_, _, _, _, _, _, _, run, pc, result, free, remaining, by simpa using order⟩
