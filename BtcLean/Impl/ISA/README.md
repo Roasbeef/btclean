@@ -92,9 +92,11 @@ The proof connects the finality decision to the actual btcd loop over inputs.
 The tokenizer proofs connect the first successful token path to `Token.read`.
 It uses the local successful-access model. The separate
 [Sail comparison](../../../Verification/ISA/SailCheck.lean) checks the decoded
-operations and widths. It also checks both instructions' effects for
-each of the four trampolines. The larger functions still need effect
-proofs. Memory permissions and full Script verification remain open.
+operations, widths and effects. The [Script return proofs](../../../Verification/ISA/SailScript.lean)
+pair the Core reader and stopped or successful btcd tokenizer with
+Sail. The [count proof](../../../Verification/ISA/SailSigOps.lean)
+also pairs calls to the adjacent reader. All three use ordinary
+user RAM. Full Script verification remains open.
 See the [replay instructions](../../../Verification/ISA/README.md).
 
 ## x86-64

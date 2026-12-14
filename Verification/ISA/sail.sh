@@ -43,7 +43,10 @@ sail="$work/vendor/lean-sail"
 lake build Tests.AxiomAudit
 export LEAN_PATH="$work:$model/.lake/build/lib/lean:$sail/.lake/build/lib/lean"
 lake env lean -R Verification/ISA -o "$work/SailCheck.olean" Verification/ISA/SailCheck.lean
+lake env lean -R Verification/ISA -o "$work/SailTrace.olean" Verification/ISA/SailTrace.lean
 lake env lean -R Verification/ISA Verification/ISA/SailFinality.lean
+lake env lean -R Verification/ISA Verification/ISA/SailScript.lean
+lake env lean -R Verification/ISA Verification/ISA/SailSigOps.lean
 echo "Sail $rev matched 835 RV64 decodes and all four linker trampoline executions."
 echo "Checked effects for 495 register/control and 340 ordinary memory instructions."
 echo "Also matched the five instructions on the initialized C++ guard path."
@@ -51,3 +54,4 @@ echo "Matched the three executed instructions of the RV64 memset stub."
 echo "Matched both word shifts in the RV64 Script number serializer."
 echo "Matched 34 RV64 instructions in mask setup, the disabled test and the selector."
 echo "Checked paired RV64 finality returns for both Go layouts and Core."
+echo "Checked paired RV64 GetScriptOp, GetSigOpCount and stopped or successful Next returns."

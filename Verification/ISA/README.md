@@ -3237,8 +3237,29 @@ such offsets in the Go image, 6 and 34, the local decoder retains the
 immediate in a C.NOP hint. The local interpreter discards the write
 to x0. Sail retires the hint directly. The kernel proves equal
 effects in both cases. The original linear check still
-requires exact agreement on all operations and widths. The Script
-paths still need their own end-to-end traces.
+requires exact agreement on all operations and widths.
+
+[SailTrace](SailTrace.lean) applies the same check to each
+halfword in a mapped region and pairs the finite trace through
+the return instruction. [SailScript](SailScript.lean) uses it
+for the following RV64 returns under the same `UserRAM` condition.
+
+* `paired_getScriptOp` and `paired_withRoom` cover the Core reader
+  with a null output pointer or sufficient existing vector capacity.
+* `paired_stopped` and `paired_of_read` cover an already stopped
+  btcd tokenizer and a successful token read, including direct
+  pushes and all three length prefixes. Offsets 230 and 482 in
+  Next are upper halfwords. The all-offset check also proves XORI
+  agrees with Sail there.
+
+[SailSigOps](SailSigOps.lean) pairs both accuracy modes of
+`GetSigOpCount` and every nested reader call. The reader occupies
+the 548 bytes immediately before the counter, so the relocated
+counter must start at address 548 or above. The exact count
+requires `20 * bytes.length < 2 ^ 31`. The ordinary RAM condition
+still applies. These results do not pair allocation calls or the
+complete Script entry points. Run the same `sail.sh` command above
+to check all the paired returns and their axiom lists.
 
 ## Core finality
 

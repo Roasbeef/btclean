@@ -52,6 +52,7 @@ private def regNo : regidx → Nat
 
 private def normalize : instruction → Option Instruction
   | .ITYPE (i, a, d, .ADDI) => some (.addi (regNo d) (regNo a) (i.signExtend 64))
+  | .ITYPE (i, a, d, .XORI) => some (.xori (regNo d) (regNo a) (i.signExtend 64))
   | .ITYPE (i, a, d, .ANDI) => some (.andi (regNo d) (regNo a) (i.signExtend 64))
   | .ADDIW (i, a, d) => some (.addiw (regNo d) (regNo a) (i.signExtend 64))
   | .RTYPEW (b, a, d, .ADDW) => some (.addw (regNo d) (regNo a) (regNo b))
@@ -125,7 +126,8 @@ noncomputable def agrees (code : Array (BitVec 8)) (off : Nat) : Nat → Bool
     | some (op, n) =>
       decide (sailAt code off = some (op, n)) && agrees code (off + n) k
 
-private theorem sailAt_window (code : Array (BitVec 8)) (off : Nat) :
+/-- A four-byte window gives exactly the original Sail decode at its first byte. -/
+theorem sailAt_window (code : Array (BitVec 8)) (off : Nat) :
     sailAt (window code off) 0 = sailAt code off := by
   have get (i : Nat) (hi : i < 4) : (window code off)[i]? = code[off + i]? := by
     simp [window, hi]
@@ -836,7 +838,7 @@ private theorem branch_effects (i : BitVec 13) (b a : regidx) (kind : bop)
 
 /-- These operations need no data memory interface. -/
 def registerOnly : Instruction → Bool
-  | .addi .. | .andi .. | .addiw .. | .addw .. | .subw .. | .lui .. | .auipc ..
+  | .addi .. | .andi .. | .xori .. | .addiw .. | .addw .. | .subw .. | .lui .. | .auipc ..
   | .sltu .. | .fence | .add .. | .sub .. | .bor .. | .band .. | .bxor ..
   | .slli .. | .srli .. | .srai .. | .slliw .. | .srliw .. | .sraiw .. | .sra ..
   | .beq .. | .bne .. | .blt .. | .bge .. | .bltu .. | .bgeu ..
