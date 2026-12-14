@@ -3737,6 +3737,17 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 signature call](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashSignature.lean)
+reaches `EvalChecksig` at `0x648b40` with link `EvalScript+7352`.
+The reached registers and memory contain the ten arguments. Memory
+also holds both original vectors, the initialized output byte and
+the pinned helper bytes.
+The script end and error pointer are concrete. The script start,
+flags, execution data and checker come from the four observed frame
+words. The version is the reached s5. Binding those words to the
+verifier entry and the checker to the selected transaction remains open.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashSignature`.
+
 The [RV64 matching path](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCheckSig.lean)
 checks the call into the separate popstack helper and its nonnull
 branch. The helper restores its frame and tail-calls sized delete

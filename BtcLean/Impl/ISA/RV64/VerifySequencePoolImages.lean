@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.CoreStackImages
 import BtcLean.Impl.ISA.CoreHashImages
+import BtcLean.Impl.ISA.CoreSignatureImages
 import BtcLean.Impl.ISA.RV64.VerifyPairExampleMemory
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceRuntime
 
@@ -18,6 +19,7 @@ open BtcLean.Impl.ISA.TokenizerImages BtcLean.Impl.ISA.EvalImages BtcLean.Impl.I
 /-- Each constructor binds a linked entry to the corresponding code bytes. -/
 inductive Images : Word → Array (BitVec 8) → Prop where
   | memcmp : Images coreRV64MemcmpPLTBase coreRV64MemcmpPLT
+  | checkSig : Images coreRV64EvalCheckSigBase coreRV64EvalCheckSig
   | popStack : Images coreRV64PopStackBase coreRV64PopStack
   | memset : Images coreRV64MemsetPLTBase coreRV64MemsetPLT
   | memmove : Images coreRV64MemmovePLTBase coreRV64MemmovePLT

@@ -4748,6 +4748,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.passComparison
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.EqualSuccess.enter
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.reachCheckSig
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.selectSig
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Entered.selectSig
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.sigSetup
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.sigMemory_slots
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.sigJump
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.sigMemory_read
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Active.sigFrame
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Entered.invoke
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.AtSigCall.operands
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.reachSigCall
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.extend
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Pending.firstAt
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Active.regs

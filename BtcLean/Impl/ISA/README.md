@@ -1981,6 +1981,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachSigCall](RV64/VerifyKeyHashSignature.lean)
+  checks the RV64 Core EvalChecksig call, including both vector
+  readbacks, the register and stack arguments and return link.
 * [RV64.VerifySplitFixture.KeyHash.reachCheckSig](RV64/VerifyKeyHashCheckSig.lean)
   reaches the RV64 Core CHECKSIG handler with the original two
   unlocking items after releasing the true Boolean.

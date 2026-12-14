@@ -41,7 +41,8 @@ def images : List Segment :=
    .image coreRV64MemsetPLTBase coreRV64MemsetPLT,
    .image coreRV64MemmovePLTBase coreRV64MemmovePLT] ++
   (VerifyWitness.parts.drop 8).take 2 ++
-  [.image coreRV64PopStackBase coreRV64PopStack] ++
+  [.image coreRV64PopStackBase coreRV64PopStack,
+   .image coreRV64EvalCheckSigBase coreRV64EvalCheckSig] ++
   (VerifyWitness.parts.drop 10).take 6 ++
   [.image coreRV64Ripemd160CtorBase coreRV64Ripemd160Ctor,
    .image coreRV64Ripemd160WriteBase coreRV64Ripemd160Write,
