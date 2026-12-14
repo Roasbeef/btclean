@@ -943,6 +943,10 @@ Checked claims:
   [returns_numberOverLimit](X86/VerifyOverNumber.lean) check that
   the 202nd OP_NOP fails before the truth test for both stack
   items. Cleanup preserves status 6 when requested.
+* [Eval.Copy.returns_zeroRun and Eval.Numeric.returns_numberRun](X86/EvalItemScripts.lean)
+  check the x86-64 Core interpreter from its entry through the
+  return for a single constant and up to 9,999 OP_NOPs. The first
+  excess operation ends execution with the stack item intact.
 * [X86.Verify.retire](X86/VerifyReturn.lean) checks the canary,
   restores the six saved registers and returns the low 32 bits of R12.
 * [Verify.reject](X86/VerifyReject.lean) checks the empty stack

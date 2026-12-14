@@ -3138,6 +3138,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.ItemSite.returns_overLimit
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.returns_zeroOverLimit
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Numeric.returns_numberOverLimit
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.ItemFrame.returns_excess
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.ItemSite.returns_end
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.ItemSite.returns_excess
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.itemLoop
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.ItemSite.returns_run
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.returns_zeroRun
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Numeric.returns_numberRun
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.failureCode_eq
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.routeCount
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.countFields

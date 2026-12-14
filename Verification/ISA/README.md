@@ -3225,6 +3225,18 @@ frees the stack vector, also releasing the payload for positive
 constants. The requested status stays 6. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyOverZero BtcLean.Impl.ISA.X86.VerifyOverNumber`.
 
+[EvalItemScripts](../../BtcLean/Impl/ISA/X86/EvalItemScripts.lean)
+starts at the x86-64 Core EvalScript entry for OP_0 with MINIMALDATA
+off or OP_1 through OP_16, then zero through 9,999 OP_NOPs.
+The initial stack is empty. The allocation contracts supply the
+stack element and, for positive numbers, its one-byte payload.
+[The loop](../../BtcLean/Impl/ISA/X86/EvalItemRun.lean) relates the
+remaining bytes, item and count to the independent interpreter.
+The first excess operation fails even when more OP_NOPs follow.
+Both returns keep the singleton available for caller cleanup.
+This theorem ends at EvalScript. VerifyScript has separate proofs.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalItemScripts`.
+
 [X86.Verify.retire](../../BtcLean/Impl/ISA/X86/VerifyReturn.lean)
 checks the final canary and RET at the common epilogue starting
 at offset 836. It returns the low 32 bits of R12, restores the

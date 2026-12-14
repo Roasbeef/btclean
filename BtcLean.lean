@@ -545,6 +545,9 @@ import BtcLean.Impl.ISA.X86.VerifyNumberSuffix
 import BtcLean.Impl.ISA.X86.EvalOverFailure
 import BtcLean.Impl.ISA.X86.EvalOverLoop
 import BtcLean.Impl.ISA.X86.EvalOverNumber
+import BtcLean.Impl.ISA.X86.EvalItemOutcome
+import BtcLean.Impl.ISA.X86.EvalItemRun
+import BtcLean.Impl.ISA.X86.EvalItemScripts
 import BtcLean.Impl.ISA.X86.EvalOverReturn
 import BtcLean.Impl.ISA.X86.EvalOverZero
 import BtcLean.Impl.ISA.X86.VerifyOverBranch
