@@ -1,3 +1,4 @@
+import BtcLean.Script.Bool
 import BtcLean.Script.Spend.WitnessProgram
 import BtcLean.Impl.ISA.WitnessImages
 import BtcLean.Impl.ISA.RV64.Replay
@@ -20,6 +21,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessZeroMemory
   Witness trials give the selected input the opposite presence bit from its peers.
   The OP_1 and OP_0 OP_NOP fixtures are compared with both initialized ELF replays.
   Single-push runs check both payload slices, the final pop and any error copy.
+  Push sequences check each Step and the surviving stack after the final pop.
   Additional runs check pushed data, the P2SH marker and early rejection.
 -/
 
@@ -90,24 +92,33 @@ private def notPushOnly (m : Memory) (a : Word) : Bool :=
 private def truncated : String :=
   "opcode OP_PUSHDATA2 requires more bytes than the script has remaining"
 
+-- Keep the length field separate from the bytes to predict the slice
+-- start, length and residual capacity independently of the tokenizer.
+private abbrev PushBytes := List UInt8 × List UInt8
+
+private def pushScript (items : List PushBytes) : List UInt8 :=
+  items.flatMap fun (encoding, bytes) => encoding ++ bytes
+
 -- The constructor-only trials use a nonempty unlocking script.
 -- The other trials continue into Execute with the returned engine.
 private inductive Trial where
   | single (op : Word)
   | numberNops (op : Word) (count : Nat)
   | data (encoding bytes : List UInt8) (truth : Bool) (witness : Option Bool)
+  | sequence (items : List PushBytes) (truth : Bool) (witness : Option Bool)
   | pushes (bytes : List UInt8)
   | decline (reason : Decline)
   | witness (present : Bool) (count : Nat)
 
 private def Trial.presence : Trial → Option Bool
   | .witness present _ => some present
-  | .data _ _ _ present => present
+  | .data _ _ _ present | .sequence _ _ present => present
   | _ => none
 
 private def Trial.first : Trial → Word
   | .single op | .numberNops op _ => op
   | .data encoding _ _ _ => word (encoding.headD 0).toNat
+  | .sequence items _ _ => word ((pushScript items).headD 0).toNat
   | .witness _ _ => 81
   | _ => 0
 
@@ -115,6 +126,7 @@ private def Trial.size : Trial → Word
   | .single _ => 1
   | .numberNops _ n | .witness _ n => word (n + 1)
   | .data encoding bytes _ _ => word (encoding.length + bytes.length)
+  | .sequence items _ _ => word (pushScript items).length
   | .pushes bytes => word bytes.length
   | .decline _ => 23
 
@@ -147,8 +159,10 @@ private def runtime (i : Image) (m : Memory) (pc a b c : Word) (trial : Trial) (
     Option (Word × Memory) := do
   if let .decline _ := trial then
     guard (pc == (if count == 0 then i.newObject else i.convT))
-  if let .data _ _ _ _ := trial then
+  match trial with
+  | .data .. | .sequence .. =>
     guard (pc == (if count < 2 then i.newObject else if count < 4 then i.makeSlice else i.convT))
+  | _ => pure ()
   let op := trial.first
   let size := readLE m a 8
   if pc == i.newObject then
@@ -173,10 +187,10 @@ private def runtime (i : Image) (m : Memory) (pc a b c : Word) (trial : Trial) (
   let src := b
   let firstCopy := count == (if op == 0 then 4 else 5)
   let dest ← match trial with
-    | .witness true _ | .data _ _ _ (some true) => do
+    | .witness true _ | .data _ _ _ (some true) | .sequence _ _ (some true) => do
       guard (count == 4 && unexpected i m src)
       pure failure
-    | .data _ _ truth _ => do
+    | .data _ _ truth _ | .sequence _ truth _ => do
       if count == 4 then
         guard (dropped m src)
         pure discarded
@@ -303,9 +317,37 @@ private def pushed (i : Image) (m : Memory) (encoding bytes : List UInt8) : Bool
     header m (vm + 288) mainStack 1 1003 && header m mainStack data n n &&
     (List.range script.length).all fun j => m (0x1000 + word j) == script[j]!.toBitVec
 
+-- At each Step the tokenizer points to the newest item. At the public
+-- return it still describes the last token, but PopBool removed one item.
+private def pushState (i : Image) (m : Memory) (items : List PushBytes)
+    (steps : Nat) (popped : Bool) : Bool := Id.run do
+  unless 0 < steps && steps ≤ items.length do return false
+  let depth := if popped then steps - 1 else steps
+  let script := (pushScript items).toArray
+  let mut cursor := 0
+  for (encoding, bytes) in items.take steps, j in [:steps] do
+    let start := cursor + encoding.length
+    let data := 0x1000 + word start
+    let len := word bytes.length
+    let cap := word (script.size - start)
+    if j < depth then
+      unless header m (mainStack + word (24 * j)) data len cap do return false
+    if j + 1 == steps then
+      unless readLE m (vm + 208) 4 == word j &&
+          readLE m (vm + 216) 8 == record i.opcodes (encoding.headD 0) &&
+          header m (vm + 224) data len cap do return false
+    cursor := start + bytes.length
+  return readLE m (vm + 82) 1 == 0 && readLE m (vm + 152) 8 == (if popped then 2 else 1) &&
+    readLE m (vm + 160) 8 == (if popped then 0 else word (steps - 1)) &&
+    readLE m (vm + 204) 4 == word cursor && readLE m (vm + 248) 8 == 0 &&
+    readLE m (vm + 376) 8 == 0 && header m (vm + 288) mainStack (word depth) 1003 &&
+    header m (vm + 320) altStack 0 1000 &&
+    (List.range script.size).all fun j => m (0x1000 + word j) == script[j]!.toBitVec
+
 private def Trial.fuel : Trial → Nat
   | .numberNops _ n | .witness _ n => 1500 + 450 * n
   | .data _ bytes _ _ => 2000 + 20 * bytes.length
+  | .sequence items _ _ => 2000 + 500 * items.length + 20 * (pushScript items).length
   | _ => 1500
 
 private def finished (i : Image) (m : Memory) (a b op len : Word) : Bool :=
@@ -327,12 +369,23 @@ private def overLimit (i : Image) (m : Memory) (a b op : Word) : Bool :=
     (op != 0 || header m mainStack 0 0 0) &&
     a == i.errorTable && b == failure && tooMany i m failure
 
+-- Data pushes need four constructor calls and the ignored DropN copy.
+-- Only a false top requires the final conversion of ErrEvalFalse.
+private def dataResult (i : Image) (m : Memory) (a b : Word) (truth : Bool) (calls : Nat) : Bool :=
+  if truth then calls == 5 && a == 0 && b == 0
+  else calls == 6 && a == i.errorTable && b == failure && rejected m failure
+
 private def checkExecute (i : Image) (m : Memory) (a b index flags : Word)
     (trial : Trial) (calls steps : Nat) : IO Unit := do
   let op := trial.first
+  if let .sequence items truth _ := trial then
+    let result := dataResult i m a b truth calls
+    unless steps == items.length && pushState i m items steps true && dropped m discarded &&
+        readLE m (vm + 72) 8 == index && readLE m vm 4 == flags && result do
+      throw (IO.userError s!"Bad final stack or verdict for {steps} pushes on input {index}.")
+    return
   if let .data encoding bytes truth _ := trial then
-    let result := if truth then calls == 5 && a == 0 && b == 0
-      else calls == 6 && a == i.errorTable && b == failure && rejected m failure
+    let result := dataResult i m a b truth calls
     unless steps == 1 && readLE m (vm + 152) 8 == 2 && dropped m discarded &&
         header m (vm + 288) mainStack 0 1003 && header m (vm + 320) altStack 0 1000 && result do
       throw (IO.userError s!"Bad Execute for push {encoding}, {bytes.length} bytes, {calls} calls.")
@@ -414,6 +467,7 @@ private def prepare (file : ByteArray) (index flags : Word) (trial : Trial) : St
   let mem := match trial with
     | .single _ => s.mem
     | .data encoding bytes _ present => withData s.mem index encoding bytes present
+    | .sequence items _ present => withData s.mem index (pushScript items) [] present
     | .witness present n => withWitness s.mem index present n
     | .numberNops _ n => fun p => if (p - 0x1001).toNat < n then 0x61 else s.mem p
     | .pushes locking => withPushes s.mem index locking unlocking
@@ -448,6 +502,10 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
       if let .numberNops _ _ := trial then
         unless advanced image s.mem op steps do
           throw (IO.userError s!"Incorrect counters after {steps} NOPs.")
+        steps := steps + 1
+      if let .sequence items _ _ := trial then
+        unless execute && calls == 4 && pushState image s.mem items (steps + 1) false do
+          throw (IO.userError s!"Wrong cursor or stack after push {steps + 1} on input {index}.")
         steps := steps + 1
       if let .data encoding bytes _ _ := trial then
         unless execute && calls == 4 && pushed image s.mem encoding bytes do
@@ -558,6 +616,7 @@ private def prepare (file : ByteArray) (index flags : Word) (trial : Trial) : St
   let mem := match trial with
     | .single _ => s.mem
     | .data encoding bytes _ present => withData s.mem index encoding bytes present
+    | .sequence items _ present => withData s.mem index (pushScript items) [] present
     | .witness present n => withWitness s.mem index present n
     | .numberNops _ n => fun p => if (p - 0x1001).toNat < n then 0x61 else s.mem p
     | .pushes locking => withPushes s.mem index locking unlocking
@@ -592,6 +651,10 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
       if let .numberNops _ _ := trial then
         unless advanced image s.mem op steps do
           throw (IO.userError s!"Incorrect counters after {steps} NOPs.")
+        steps := steps + 1
+      if let .sequence items _ _ := trial then
+        unless execute && calls == 4 && pushState image s.mem items (steps + 1) false do
+          throw (IO.userError s!"Wrong cursor or stack after push {steps + 1} on input {index}.")
         steps := steps + 1
       if let .data encoding bytes _ _ := trial then
         unless execute && calls == 4 && pushed image s.mem encoding bytes do
@@ -713,3 +776,19 @@ def main (args : List String) : IO Unit := do
       for present in [false, true] do
         run file 1 4097 (.data encoding bytes truth (some present))
     IO.println s!"{arch} btcd checked {pushes.length} data pushes in all three witness modes."
+    -- The first two sequences differ only at the last item. The third ends
+    -- in positive zero. The last spans 23 bytes and ends with a true item.
+    let sequences : List (BitVec 64 × List EngineCheck.PushBytes × Bool) :=
+      [(0, [([2], [0x4e, 0x61]), ([76, 1], [128]), ([77, 2, 0], [0, 1])], true),
+       (1, [([2], [0x4e, 0x61]), ([76, 1], [128]), ([77, 2, 0], [0, 128])], false),
+       (2, [([78, 1, 0, 0, 0], [1]), ([2], [0, 0])], false),
+       (2, [([2], [0x4e, 0x61]), ([77, 2, 0], [0, 0]), ([78, 2, 0, 0, 0], [0, 128]),
+          ([76, 6], [0, 0, 0, 128, 0, 128])], true)]
+    for (index, items, truth) in sequences do
+      let some (_, last) := items.getLast? | throw (IO.userError "Missing final push.")
+      unless BtcLean.Script.castToBool last == truth do
+        throw (IO.userError "Wrong expected value for the final push.")
+      run file index 1 (.sequence items truth none)
+      for present in [false, true] do
+        run file index 4097 (.sequence items truth (some present))
+    IO.println s!"{arch} btcd checked {sequences.length} push sequences in all three witness modes."
