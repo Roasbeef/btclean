@@ -192,6 +192,7 @@ import BtcLean.Impl.ISA.RV64.ExecutePayloadObserve
 import BtcLean.Impl.ISA.RV64.ExecutePayloadSpend
 import BtcLean.Impl.ISA.RV64.ExecutePushSpend
 import BtcLean.Impl.ISA.RV64.ExecutePushOverLimit
+import BtcLean.Impl.ISA.RV64.ExecutePushLimitWitness
 import BtcLean.Impl.ISA.RV64.ExecutePushAbsent
 import BtcLean.Impl.ISA.RV64.ExecutePushUnexpected
 import BtcLean.Impl.ISA.RV64.ExecutePayloadAbsent
@@ -869,6 +870,7 @@ run_cmd do
     ``ISA.RV64.Execute.stackExcess, ``ISA.RV64.Execute.leaveDepthError,
     ``ISA.RV64.Execute.PushAfter.boxDepth, ``ISA.RV64.Execute.DepthCopy.finish,
     ``ISA.RV64.Execute.executePushOverLimit, ``ISA.RV64.Execute.returns_pushSequenceOverLimit,
+    ``ISA.RV64.Execute.returns_pushLimitAbsent, ``ISA.RV64.Execute.returns_pushLimitUnexpected,
     ``ISA.RV64.Execute.FirstPush.finish, ``ISA.RV64.Execute.returns_payload,
     ``ISA.RV64.Execute.PoppedTrue.finish,
     ``ISA.RV64.Execute.executePositive, ``ISA.RV64.Execute.returns_positive,
@@ -4200,6 +4202,15 @@ run_cmd do
       if used.contains ``ISA.RV64.Execute.executePushVerdict ||
           used.contains ``ISA.RV64.Execute.firstPush then
         throwError "{n} unexpectedly calls Execute"
+    if n == ``ISA.RV64.Execute.returns_pushLimitAbsent then
+      for part in [``ISA.RV64.NewEngine.returns_witnessAbsent,
+          ``ISA.RV64.Execute.executePushOverLimit,
+          ``ISA.Spend.scriptCheck_pushSequenceOverLimit, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.returns_pushLimitUnexpected then
+      for part in [``ISA.RV64.NewEngine.returns_unexpected,
+          ``ISA.Spend.scriptCheck_pushSequenceOverLimit, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Execute.returns_pushSequenceOverLimit then
       for part in [``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block,
           ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.firstPush,

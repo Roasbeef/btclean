@@ -1442,6 +1442,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.DepthCopy.finish
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.executePushOverLimit
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_pushSequenceOverLimit
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_pushLimitAbsent
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_pushLimitUnexpected
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_pushSequenceAbsent
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_pushSequenceUnexpected
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_payloadAbsent
