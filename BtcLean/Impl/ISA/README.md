@@ -1787,6 +1787,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.commitmentSupply](RV64/VerifyKeyHashSpare.lean)
+  proves that Core can allocate the commitment reader and the fourth
+  payload with the same private index left by the duplicate and hash.
 * [RV64.VerifySplitFixture.KeyHash.reachCommitment](RV64/VerifyKeyHashCommitment.lean)
   checks the depth test and advances to the commitment push with the
   signature, key and digest on the main stack. The alternate stack

@@ -3334,6 +3334,13 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 commitment allocator](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashSpare.lean)
+tracks the next unused slot through duplication, hashing and both
+releases. At the next opcode the private index is three. Reading
+twenty bytes can reuse the freed reader slot without advancing the
+index. The fourth payload fits in the existing array. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashSpare`.
+
 The [RV64 depth check](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCommitment.lean)
 reads the linked multiplier for 24-byte vectors. It counts three items
 on the main stack and none on the alternate stack. All four hash
