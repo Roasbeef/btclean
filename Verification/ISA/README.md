@@ -98,6 +98,13 @@ room to publish the first excess item before
 [returning error 16](../../BtcLean/Impl/ISA/X86/EngineWitnessSequenceLimit.lean).
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit`.
 
+[The shared witness fields](../../BtcLean/Impl/ISA/Spend/SequenceWitnessFields.lean)
+add the selected input's item count at `0x4048`.
+The [weight bound](../../BtcLean/Impl/ISA/Spend/SequenceWitnessBound.lean)
+ensures that even a list of empty items fits a nonnegative
+64-bit Go length. This path reads the count alone.
+Replay with `lake build BtcLean.Impl.ISA.Spend.SequenceWitnessBound`.
+
 [SequenceFixture.agree_of_weight](../../BtcLean/Impl/ISA/Spend/SequenceSpends.lean)
 derives both linked btcd returns without assumptions about the
 machine state or responses. It covers the empty scriptSig and

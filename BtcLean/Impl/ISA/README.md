@@ -1240,6 +1240,10 @@ Checked claims:
   It covers 1 to 1,001 nonempty locking pushes with an empty
   scriptSig and all flags clear. The same independent verdict
   applies to all four returns, including the first depth error.
+* [SequenceWitnessFields.observed](Spend/SequenceWitnessFields.lean)
+  reads the selected witness count in the common btcd layout.
+  [count_of_weight](Spend/SequenceWitnessBound.lean) derives its
+  signed word bound from the encoded transaction size.
 * [SequenceFixture.agree_of_weight](Spend/SequenceSpends.lean)
   supplies both btcd entries for any selected input of a transaction
   in a block within the weight limit. With all verification flags off,
