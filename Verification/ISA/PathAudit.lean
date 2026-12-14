@@ -437,6 +437,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.Spend.SequenceFixture
 import BtcLean.Impl.ISA.Spend.SequenceBound
 import BtcLean.Impl.ISA.Spend.PushWitness
+import BtcLean.Impl.ISA.Spend.SequenceFour
 import BtcLean.Impl.ISA.Spend.SequenceSpends
 import BtcLean.Impl.ISA.Spend.PairWitness
 import BtcLean.Impl.ISA.Spend.SequenceWitness
@@ -1647,6 +1648,8 @@ run_cmd do
     ``ISA.Spend.agree_btcdPushSequence,
     ``ISA.Spend.agree_btcdPushLimit,
     ``ISA.Spend.SequenceFixture.agree,
+    ``ISA.Spend.SequenceFixture.agree_four,
+    ``ISA.Spend.SequenceFixture.agree_four_of_weight,
     ``ISA.Spend.SequenceFixture.agree_of_weight,
     ``ISA.Spend.PushExample.agree,
     ``ISA.Spend.PushExample.agree_four_sequence,
@@ -1896,6 +1899,23 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
       for part in [``ISA.Spend.PushExample.agree, ``ISA.Spend.PushExample.accepted] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.SequenceFixture.agree_four ||
+        n == ``ISA.Spend.SequenceFixture.agree_four_of_weight then
+      for part in [``ISA.Spend.agree_pushSequence, ``ISA.Spend.agree_pushSequenceOverLimit,
+          ``ISA.RV64.EngineWitness.Sequence.machine, ``ISA.X86.EngineWitness.Sequence.machine,
+          ``ISA.RV64.EngineWitness.Sequence.limitMachine,
+          ``ISA.X86.EngineWitness.Sequence.limitMachine,
+          ``ISA.RV64.VerifySequenceFixture.entry, ``ISA.X86.Verify.SequencePool.entry,
+          ``ISA.RV64.VerifySequenceFixture.entryLimit, ``ISA.X86.Verify.SequencePool.entryLimit,
+          ``ISA.RV64.Verify.returns_sequence, ``ISA.X86.Verify.returns_sequence,
+          ``ISA.RV64.Verify.returns_sequenceOverLimit, ``ISA.X86.Verify.returns_sequenceOverLimit,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      if used.contains ``ISA.Spend.PushExample.agree_four_sequence then
+        throwError "{n} relies on the concrete example"
+    if n == ``ISA.Spend.SequenceFixture.agree_four_of_weight then
+      unless used.contains ``ISA.Spend.SequenceFixture.count_of_weight do
+        throwError "{n} omits the block weight bound"
     if n == ``ISA.Spend.SequenceFixture.agree_of_weight then
       for part in [``ISA.Spend.SequenceFixture.agree,
           ``ISA.Spend.SequenceFixture.count_of_weight,

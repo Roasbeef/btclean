@@ -1229,6 +1229,11 @@ Checked claims:
   checks the RV64 constructor and Execute against Sail on this
   same input. The caller supplies four concrete allocations and
   the reached Go conversions.
+* [SequenceFixture.agree_four_of_weight](Spend/SequenceFour.lean)
+  constructs all four checked runs from the selected spend.
+  It covers 1 to 1,001 nonempty locking pushes with an empty
+  scriptSig and all flags clear. The same independent verdict
+  applies to all four returns, including the first depth error.
 * [SequenceFixture.agree_of_weight](Spend/SequenceSpends.lean)
   supplies both btcd entries for any selected input of a transaction
   in a block within the weight limit. With all verification flags off,

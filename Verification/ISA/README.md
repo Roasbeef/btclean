@@ -108,6 +108,16 @@ This covers the input fields read on these paths. It does not
 construct the full Go transaction or verify other spend forms.
 Replay with `lake build BtcLean.Impl.ISA.Spend.SequenceSpends`.
 
+[SequenceFixture.agree_four_of_weight](../../BtcLean/Impl/ISA/Spend/SequenceFour.lean)
+supplies all four runs for this domain. The caller provides
+the ordered coins, selected input and locking script, a valid
+push parse and the size bounds. Membership in a block within
+the weight limit gives the input count bound. The theorem
+constructs the machine states and deterministic service replies.
+It checks the client instructions around those replies. It does
+not prove the host runtimes or the entire Script language.
+Replay with `lake build BtcLean.Impl.ISA.Spend.SequenceFour`.
+
 [Spend.PushExample.agree](../../BtcLean/Impl/ISA/Spend/PushWitness.lean)
 instantiates the two btcd runs on input zero of a three-input transaction.
 With flags clear and an empty scriptSig, `01 00 4c 01 01` pushes a zero
