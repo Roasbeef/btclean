@@ -437,6 +437,15 @@ import BtcLean.Impl.ISA.X86.VerifyFrame
 import BtcLean.Impl.ISA.X86.VerifyContext
 import BtcLean.Impl.ISA.X86.VerifyEval
 import BtcLean.Impl.ISA.X86.VerifyCopy
+import BtcLean.Impl.ISA.X86.VerifyCopyRequest
+import BtcLean.Impl.ISA.X86.VerifyCopyPayload
+import BtcLean.Impl.ISA.X86.VerifyCopyByte
+import BtcLean.Impl.ISA.X86.VerifyCopyInstall
+import BtcLean.Impl.ISA.X86.VerifyCopySource
+import BtcLean.Impl.ISA.X86.VerifyCopyResponse
+import BtcLean.Impl.ISA.X86.VerifyCopyPair
+import BtcLean.Impl.ISA.X86.VerifyCopyFinish
+import BtcLean.Impl.ISA.X86.VerifyCopyReady
 import BtcLean.Impl.ISA.X86.VerifyReject
 import BtcLean.Impl.ISA.X86.VerifyTruth
 import BtcLean.Impl.ISA.X86.VerifyPositive

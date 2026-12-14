@@ -116,6 +116,9 @@ uses [ADD](https://www.felixcloutier.com/x86/add) with a memory source.
 The [P2SH stack copy](X86/SpendDecode.lean) moves RCX into XMM0
 with MOVQ and duplicates the low 64 bits with PUNPCKLQDQ. The
 decoder accepts register operands for these two forms.
+[Verify.saveByte](X86/VerifyCopyReady.lean) checks the two
+allocation requests and the copy of a one-byte stack element.
+The original and saved stacks have separate headers and buffers.
 
 The Go constructor's clearing loop uses the zero flag after a 32-bit
 decrement. The parser tests and stores 16-bit values and uses MOVUPS

@@ -228,6 +228,7 @@ import BtcLean.Impl.ISA.X86.EvalFirst
 import BtcLean.Impl.ISA.X86.EvalProgram
 import BtcLean.Impl.ISA.X86.EvalPositiveReturn
 import BtcLean.Impl.ISA.X86.VerifyEmpty
+import BtcLean.Impl.ISA.X86.VerifyCopyReady
 import BtcLean.Impl.ISA.X86.VerifyTruth
 import BtcLean.Impl.ISA.X86.VerifyPositive
 import BtcLean.Impl.ISA.X86.VerifyShapes
@@ -922,6 +923,10 @@ run_cmd do
     ``ISA.X86.Verify.evaluateSaved, ``ISA.X86.Verify.copySaved,
     ``ISA.X86.Verify.choose, ``ISA.X86.Verify.enter, ``ISA.X86.Verify.first, ``ISA.X86.Verify.second,
     ``ISA.X86.Verify.evaluate, ``ISA.X86.Verify.runSig, ``ISA.X86.Verify.runPk, ``ISA.X86.Verify.copy,
+    ``ISA.X86.Verify.requestStackCopy, ``ISA.X86.Verify.requestCopyPayload,
+    ``ISA.X86.Verify.copySingle, ``ISA.X86.Verify.installCopy,
+    ``ISA.X86.Verify.reachCopyPayload, ``ISA.X86.Verify.finishCopyByte,
+    ``ISA.X86.Verify.publishCopy, ``ISA.X86.Verify.saveByte,
     ``ISA.X86.Verify.scanItem, ``ISA.X86.Verify.topItem, ``ISA.X86.Verify.singleItem,
     ``ISA.X86.Verify.positiveItem, ``ISA.X86.Verify.testPositive, ``ISA.X86.Verify.runPositive,
     ``ISA.X86.Verify.shortP2SH, ``ISA.X86.Verify.shortWitness,
@@ -1860,6 +1865,14 @@ run_cmd do
       for part in [``ISA.X86.Verify.chooseShort, ``ISA.X86.Verify.publish,
           ``ISA.X86.Verify.returnDecision, ``ISA.X86.Verify.finishOne,
           ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.saveByte then
+      for part in [``ISA.X86.Verify.requestStackCopy, ``ISA.X86.Verify.requestCopyPayload,
+          ``ISA.X86.Verify.copySingle, ``ISA.X86.Verify.installCopy,
+          ``ISA.X86.Verify.reachCopyPayload, ``ISA.X86.Verify.finishCopyByte,
+          ``ISA.X86.Verify.publishCopy, ``ISA.X86.Verify.CopyFields.source,
+          ``ISA.X86.Verify.CopyFields.clear, ``ISA.X86.Verify.CopyFields.byte,
+          ``ISA.X86.checked_arrives_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Verify.returnDecision then
       for part in [``ISA.X86.Verify.finishOne, ``ISA.X86.Verify.Routed.status,

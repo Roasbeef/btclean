@@ -1386,6 +1386,15 @@ memory and flags. The decoder tests cover independent register
 extensions, aliasing, unsupported memory operands and truncated
 encodings. Replay with `lake build BtcLean.Impl.ISA.X86.SpendDecode`.
 
+[Verify.saveByte](../../BtcLean/Impl/ISA/X86/VerifyCopyReady.lean)
+starts at the x86-64 return from the first successful EvalScript.
+With P2SH enabled and a single one-byte element, Core requests 24
+bytes for the saved vector and one byte for its payload. Both
+allocator calls use the same stack word for their links, returning
+to offsets 1302 and 1342. The proof checks the copy through offset
+408 and preserves the original header, payload and protected caller
+reads. Replay with `lake build BtcLean.Impl.ISA.X86.VerifyCopyReady`.
+
 The x86-64 [interpreter entry](../../BtcLean/Impl/ISA/X86/EvalGuards.lean)
 checks the prologue through offset 166. The error pointer is the seventh
 argument, eight bytes above the return address. The interpreter saves
