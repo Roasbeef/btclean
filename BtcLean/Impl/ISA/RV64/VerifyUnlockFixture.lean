@@ -34,7 +34,7 @@ theorem dispatch {sig pk : List UInt8} (small : pk.length ≤ 10000) :
     DupTable permissions live (memory sig pk) 0 sp low (regs 15) := by
   have installed : Btcd.RiscV.Text.Mapped coreRV64EvalDispatchBase coreRV64EvalDispatch
       (VerifySequenceFixture.memory pk) :=
-    EngineWitness.Segment.mapped (i := 25) (VerifySequenceFixture.ordered small) rfl
+    EngineWitness.Segment.mapped (i := 31) (VerifySequenceFixture.ordered small) rfl
   exact ⟨(Core.SplitScript.frame _ sig).mapped (Core.SplitScript.apart (by decide +kernel))
     installed, (dupTable (sig := sig)).2⟩
 

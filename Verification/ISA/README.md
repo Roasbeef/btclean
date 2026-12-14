@@ -2976,6 +2976,15 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 SHA-256 constructor call](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashShaCall.lean)
+clears thirteen words at stack offset 1352 and calls `0x66eb06`
+with that address in x10 and a link to `EvalScript + 13000`.
+The loaded caller includes both constructors and their Write and
+Finalize methods. The guard pointer, copied key, other two items,
+zeroed digest and unread suffix survive the stores.
+The proof stops at the constructor entry. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashShaCall`.
+
 The [RV64 digest fill](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashSha.lean)
 starts with a single byte store. The PLT reads the resolved memset
 target from the protected jump slot. The same service that fills

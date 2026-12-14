@@ -40,11 +40,11 @@ private theorem warmByte {a : Word} (i : Nat) (idx : (parts bytes)[i]? = some (.
 at the interpreter's bias. All four static guards are initialized. -/
 theorem warm : Eval.Warm permissions (memory bytes) coreRV64EvalScriptBase (child sp) :=
   ⟨Segment.mapped (i := 14) (ordered small) rfl, executable .eval (by decide +kernel),
-    away (by decide +kernel), Segment.mapped (i := 20) (ordered small) rfl,
+    away (by decide +kernel), Segment.mapped (i := 26) (ordered small) rfl,
     executable .guard (by decide +kernel), away (by decide +kernel),
-    warmByte small 29 rfl (by decide),
-    warmByte small 30 rfl (by decide), warmByte small 31 rfl (by decide),
-    warmByte small 32 rfl (by decide)⟩
+    warmByte small 35 rfl (by decide),
+    warmByte small 36 rfl (by decide), warmByte small 37 rfl (by decide),
+    warmByte small 38 rfl (by decide)⟩
 
 /-- The caller supplies aligned access to the canary and the nonnull
 status word, separate from both frames and all code and static guards. -/
@@ -102,7 +102,7 @@ Both predicates and sized delete retain their original images. -/
 theorem suffix (witness : List (List UInt8)) :
     Suffix permissions live live (memory bytes) 0 sp low 0x6028 regs .none witness :=
   ⟨fun _ h => h, kept (by decide +kernel), text small .hash 16 rfl (by decide +kernel),
-    text small .witness 18 rfl (by decide +kernel), text small .delete 19 rfl (by decide +kernel),
+    text small .witness 18 rfl (by decide +kernel), text small .delete 25 rfl (by decide +kernel),
     ⟨kept (by decide), away (by decide), outside (by decide)⟩,
     ⟨kept (by decide), away (by decide), outside (by decide)⟩,
     fun h => False.elim (by revert h; decide), (fun h => by cases h),

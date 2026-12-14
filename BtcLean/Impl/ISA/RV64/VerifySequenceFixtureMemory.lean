@@ -37,7 +37,14 @@ slots along with the original canary and guards. -/
 def images : List Segment :=
   [.image coreRV64MemsetPLTBase coreRV64MemsetPLT,
    .image coreRV64MemmovePLTBase coreRV64MemmovePLT] ++
-  (VerifyWitness.parts.drop 8).take 16 ++
+  (VerifyWitness.parts.drop 8).take 8 ++
+  [.image coreRV64Ripemd160CtorBase coreRV64Ripemd160Ctor,
+   .image coreRV64Ripemd160WriteBase coreRV64Ripemd160Write,
+   .image coreRV64Ripemd160FinalizeBase coreRV64Ripemd160Finalize,
+   .image coreRV64Sha256CtorBase coreRV64Sha256Ctor,
+   .image coreRV64Sha256WriteBase coreRV64Sha256Write,
+   .image coreRV64Sha256FinalizeBase coreRV64Sha256Finalize] ++
+  (VerifyWitness.parts.drop 16).take 8 ++
   [.field coreRV64MemmoveSlot 0x5300] ++ VerifyWitness.parts.drop 24
 
 /-- The empty scriptSig, external locking script, caller stack and
@@ -125,7 +132,7 @@ theorem loaded : Loaded permissions (memory bytes) 0 sp (regs 15) fill := by
   obtain ⟨verify, ex, safe, _⟩ := text small .verify 15 rfl (by decide +kernel)
   obtain ⟨stub, exec, apart, _⟩ := text small .memset 9 rfl (by decide +kernel)
   exact ⟨verify, ex, safe, stub, exec, apart, access (by decide),
-    Segment.readField (i := 26) (ordered small) rfl, outside (by decide), by decide⟩
+    Segment.readField (i := 32) (ordered small) rfl, outside (by decide), by decide⟩
 
 /-- The aligned verifier and interpreter frames lie inside the supplied stack. -/
 theorem frames : Frames permissions sp :=
@@ -144,12 +151,12 @@ theorem initialized (i : Nat) (idx : (parts bytes)[i]? = some (.image a #[1])) :
 include small in
 /-- The static empty witness has already been initialized. -/
 theorem ready : WitnessReady permissions (memory bytes) 0 sp :=
-  ⟨access (by decide), initialized small 33 rfl, away (by decide)⟩
+  ⟨access (by decide), initialized small 39 rfl, away (by decide)⟩
 
 include small in
 /-- The linked cell points to the caller's canary. -/
 theorem cell : readLE (memory bytes) (coreRV64EvalScriptBase + 0x6bba48) 8 = 0x6028 :=
-  Segment.readField (i := 28) (ordered small) rfl
+  Segment.readField (i := 34) (ordered small) rfl
 
 include small in
 /-- Every helper sees the same initial canary. -/

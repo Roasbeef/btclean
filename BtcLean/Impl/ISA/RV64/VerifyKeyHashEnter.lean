@@ -59,7 +59,10 @@ def AtHashAt (sig hash signature key : List UInt8) (ptr address array fresh : Wo
       Eval.ExitFrame permissions saved t.mem coreRV64EvalScriptBase (child sp)
         0x6028 0xc0ffee r ∧
       Eval.Payload.Sequence.Inherited permissions live t.mem r
-        [(ptr, signature), (address, key), (fresh, key)] array 4
+        [(ptr, signature), (address, key), (fresh, key)] array 4 ∧
+      ∀ {a code}, LoadedText permissions live
+        (VerifySequenceFixture.memory (118 :: 169 :: tail)) sp (regs 15) a code →
+        DisjointRead 0x2000 4096 a code.size → Text.Mapped a code t.mem
 
 /-- There is a reached hash entry with the indicated script bytes,
 signature and key. -/
@@ -99,8 +102,13 @@ theorem enterHash {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
   obtain ⟨span, code, exec⟩ := ctx.env.alloc
   have loaded := trace.mapped (images code exec span) exec.2
   have lib := afterTrace (afterCopy small call keep prior images) trace
-  exact ⟨ptr, address, array, fresh, t, old, v, w, path, run, trace, pc, first, second,
+  refine ⟨ptr, address, array, fresh, t, old, v, w, path, run, trace, pc, first, second,
     state.2.2.1, cursor, charge, suffix, header, slots.head, slots.tail.head, third, gap,
-    loaded, exec, opcode, lib, u.regs, saved, dst, state, frame, current⟩
+    loaded, exec, opcode, lib, u.regs, saved, dst, state, frame, current, ?_⟩
+  intro a code text clear
+  obtain ⟨orig, ex, outside, span⟩ := text
+  have safe := Protected.ofText gaps.write ex span outside
+  have before := (Core.SplitScript.frame _ input.scriptSig.code.val).mapped clear orig
+  exact trace.mapped (images (safe.mapped keep before) ex span) ex.2
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

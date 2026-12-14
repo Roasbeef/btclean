@@ -28,7 +28,7 @@ theorem dupTable {sig : List UInt8} :
     Verify.DupTable permissions live (memory sig [118]) 0 sp low (regs 15) := by
   have installed : Mapped coreRV64EvalDispatchBase coreRV64EvalDispatch
       (VerifySequenceFixture.memory [118]) :=
-    Segment.mapped (i := 25) (VerifySequenceFixture.ordered (bytes := [118]) (by decide)) rfl
+    Segment.mapped (i := 31) (VerifySequenceFixture.ordered (bytes := [118]) (by decide)) rfl
   exact ⟨(Core.SplitScript.frame _ sig).mapped (Core.SplitScript.apart (by decide +kernel))
     installed, ⟨kept (by decide +kernel), away (by decide +kernel),
       outside (by decide +kernel)⟩, access (by decide)⟩

@@ -3545,6 +3545,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.BufferAt.tail
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.BufferAt.publish
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.beginSha
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Hash.constructorCall
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Hash.clearWords_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Hash.clearWords_read
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Inherited.afterFrame
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.HashText.after
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.BufferAt.helpers
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Published.constructorEntry
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.BufferAt.canary
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.callSha
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Suffix.continuationWithStack
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Zero.siteAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.restore

@@ -33,8 +33,8 @@ set_option maxRecDepth 65536
 /-- The same run reaches SHA-256 setup after the linked OP_DUP,
 the hash allocation and the fill. The caller can still read the
 top key and the hash push, OP_EQUALVERIFY and OP_CHECKSIG. -/
-def AtSha (sig hash signature key : List UInt8) : Prop :=
-  ∃ ptr address array fresh t call out back u,
+def ShaAt (sig hash signature key : List UInt8) (ptr address array fresh : Word)
+    (t call out back u : State) : Prop :=
     let items := [(ptr, signature), (address, key), (fresh, key)]
     BufferAt sig hash signature key ptr address array fresh t call out ∧
     Tail out back ∧ Published t out back u array ∧
@@ -44,6 +44,11 @@ def AtSha (sig hash signature key : List UInt8) : Prop :=
     Core.Output.Holds u.mem (array + 48) fresh (fresh + word key.length) key ∧
     ∃ r, r 10 = sp + 56 ∧
       Eval.Payload.Sequence.Inherited permissions live u.mem r items array 4
+
+/-- SHA-256 setup is reachable from the selected pair of scripts. -/
+def AtSha (sig hash signature key : List UInt8) : Prop :=
+  ∃ ptr address array fresh t call out back u,
+    ShaAt sig hash signature key ptr address array fresh t call out back u
 
 /-- The concrete caller reaches SHA-256 setup with a zeroed digest
 vector, three live stack items and the original unread suffix. -/
@@ -59,7 +64,7 @@ theorem beginSha {input : TxIn} {coin : Coin} {signature key : Script.Token} {ha
   obtain ⟨entry, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, space,
     _, _, frame, _⟩ := buffer
   obtain ⟨_, _, _, _, _, _, _, _, _, _, cursor, count, rest, _, _, _, _, _, _, _, _, _,
-    r, _, dst, _, _, stack⟩ := entry
+    r, _, dst, _, _, stack, _⟩ := entry
   obtain ⟨_, _, _, _, _, mem, _⟩ := ready
   rw [mem]
   have liveStack := Eval.Hash.storage stack space frame (kept (by decide))
