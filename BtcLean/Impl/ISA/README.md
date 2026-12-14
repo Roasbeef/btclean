@@ -468,6 +468,9 @@ Checked claims:
 * [RV64.Execute.returns_dup](RV64/ExecuteDupSpend.lean) checks the
   constructor and Execute for one nonempty scriptSig push and a
   locking OP_DUP. PopBool reads the duplicate and leaves depth one.
+* [RV64.EngineWitness.KeyHash.ripemdSumReply](RV64/EngineWitnessSumResult.lean)
+  checks the linked call to Sum. Its modeled response contains
+  RIPEMD-160 of the SHA-256 digest of the selected key.
 * [RV64.EngineWitness.KeyHash.ripemdWriteReply](RV64/EngineWitnessWriteResult.lean)
   buffers the 32 bytes from the actual incoming slice using the
   modeled Write method. Both unlocking items and saved links survive.

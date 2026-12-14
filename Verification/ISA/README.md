@@ -1916,6 +1916,16 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.EngineWitness.KeyHash.ripemdSumReply](../../BtcLean/Impl/ISA/RV64/EngineWitnessSumResult.lean)
+checks the linked RV64 caller from Ripemd160 +254 to Sum at
+`0x2b3ab8`. The modeled Sum response computes RIPEMD-160 from
+the receiver's 32 pending bytes. It spills x11, x12 and x13 at
+SP +16, +24 and +32 and permits arbitrary lower stack contents.
+At Ripemd160 +346 the returned slice contains the twenty bytes
+of RIPEMD-160 of SHA-256 of the selected key. The primitive
+implementation is outside this proof.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessSumResult`.
+
 [RV64.EngineWitness.KeyHash.ripemdWriteReply](../../BtcLean/Impl/ISA/RV64/EngineWitnessWriteResult.lean)
 models Write on the RV64 receiver and 32-byte input slice reached
 from the selected public key. It buffers the SHA-256 digest and
