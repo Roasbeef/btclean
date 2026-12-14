@@ -64,7 +64,8 @@ structure StepAccess (p : Permissions) (sp vm g data : Word) (bytes : List UInt8
   /-- The barrier does not overlap the tokenizer. -/
   flag : DisjointRead (vm + 176) 88 btcdAMD64Barrier 4
 
-private theorem missesText {a b : Word} {n k : Nat}
+/-- Writable spans miss executable bytes under the protected-code rule. -/
+theorem missesText {a b : Word} {n k : Nat}
     (write : UserSpan p.writable a n) (text : UserSpan p.executable b k) :
     DisjointRead a n b k := by
   intro i hi

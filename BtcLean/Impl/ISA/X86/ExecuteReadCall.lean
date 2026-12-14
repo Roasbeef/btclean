@@ -47,7 +47,9 @@ def PayloadAt (p : Permissions) (token : Script.Token) (s : State) : Prop :=
   (0 < token.data.length → UserSpan p.readable (s.regs 1) token.data.length) ∧
   ∀ i (hi : i < token.data.length), s.mem (s.regs 1 + word i) = token.data[i].toBitVec
 
-private theorem bounds (h : StepToken m sp fs vm g data bytes pos cap token rest t)
+/-- If the token carries any bytes, the slice begins after its length
+field and the last byte lies within the represented script. -/
+theorem StepToken.bounds (h : StepToken m sp fs vm g data bytes pos cap token rest t)
     (fits : bytes.length ≤ cap) (nonempty : 0 < token.data.length) :
     let start := pos + 1 + Script.Token.lengthFieldSize token.opcode
     sliceBase data pos cap token.opcode = data + word start ∧
@@ -83,11 +85,11 @@ theorem SliceCall.payload (call : SliceCall t.mem sp fs vm g data pos cap token 
     rw [op]
     exact (tables.2 token.opcode).1
   · intro nonempty
-    obtain ⟨address, full⟩ := bounds h fits nonempty
+    obtain ⟨address, full⟩ := h.bounds fits nonempty
     rw [ptr, address]
     exact (access.lookup pos lt).2.2.1.field _ _ full
   intro i hi
-  obtain ⟨address, safe⟩ := bounds h fits (Nat.zero_lt_of_lt hi)
+  obtain ⟨address, safe⟩ := h.bounds fits (Nat.zero_lt_of_lt hi)
   rw [ptr, address, frame.byte (access.tables.1.field _ _ safe) hi]
   rw [h.slice.1, address] at body
   exact body i hi

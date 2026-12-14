@@ -4,8 +4,8 @@ import BtcLean.Impl.ISA.X86.ExecuteOpcode
   # Initial opcode checks on x86-64
 
   The linked method reads the opcode byte from the current record.
-  Bytes up to OP_16 bypass the disabled and reserved cases. A small
-  initial opcode with an empty payload needs no operation count update.
+  Bytes up to OP_16 bypass the disabled and reserved cases. Such
+  opcodes skip the count update and test the 520-byte payload limit.
 
   Checked claims:
   * The prologue spills the frame pointer and the payload pointer.
@@ -65,14 +65,14 @@ theorem opcodeStores_framed (m : Memory) (sp bp data : Word) :
     Framed m (opcodeStores m sp bp data) sp 440 :=
   Framed.write (by decide) (Framed.write (by decide) (fun _ _ _ => rfl))
 
-/-- An opcode no greater than OP_16 reaches the dispatch call
-with an empty payload on the initial engine path. -/
-theorem smallOpcode (mapped : Mapped btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode m)
+/-- An opcode up to OP_16 with a payload of at most 520 bytes
+reaches the dispatch call with the payload registers unchanged. -/
+theorem boundedOpcode (mapped : Mapped btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode m)
     (ex : UserSpan p.executable btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode.size)
     (read : UserSpan p.readable (r 3) 1) (byte : readLE m (r 3) 1 = op.toBitVec.zeroExtend 64)
     (small : op.toNat ≤ 96) (engine : UserSpan p.readable vm 440)
     (tap : readLE m (vm + 424) 8 = 0) (depth : readLE m (vm + 360) 8 = 0)
-    (minimal : readLE m (vm + 312) 1 = 0) (ptr : r 0 = vm) (len : r 7 = 0)
+    (minimal : readLE m (vm + 312) 1 = 0) (ptr : r 0 = vm) (len : (r 7).toNat ≤ 520)
     (pos : r 4 = sp + 48) (write : UserSpan p.writable sp 440) :
     CheckedArrives p ⟨btcdAMD64ExecuteOpcodeBase + 23, r, f, m, fs⟩ (fun t =>
       t.pc = btcdAMD64DispatchOpcodeBase ∧ t.regs 4 = sp + 40 ∧ t.regs 5 = r 5 ∧
@@ -117,7 +117,10 @@ theorem smallOpcode (mapped : Mapped btcdAMD64ExecuteOpcodeBase btcdAMD64Execute
     · exact .inl lt
     exact .inr (BitVec.eq_of_toNat_eq eq))]
   x86_block mapped
-  rw [len, ite_eq_right (by decide)]
+  rw [ite_eq_right (by
+    rw [decide_eq_true_eq, BitVec.toInt_eq_toNat_cond, BitVec.toInt_eq_toNat_cond]
+    simp only [BitVec.reduceToNat]
+    split_ifs <;> omega)]
   x86_block mapped
   simp only [zeroAdd, addZero, byte]
   refine ⟨read, ?_⟩
@@ -138,8 +141,25 @@ theorem smallOpcode (mapped : Mapped btcdAMD64ExecuteOpcodeBase btcdAMD64Execute
   x86_block mapped
   simp only [pos, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
   refine ⟨Spend.xSlot write (by decide), ?_, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-    ptr, rfl, rfl, len, rfl, rfl⟩
+    ptr, rfl, rfl, rfl, rfl, rfl⟩
   dsimp only
   decide
+
+/-- An opcode no greater than OP_16 reaches the dispatch call
+with an empty payload on the initial engine path. -/
+theorem smallOpcode (mapped : Mapped btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode m)
+    (ex : UserSpan p.executable btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode.size)
+    (read : UserSpan p.readable (r 3) 1) (byte : readLE m (r 3) 1 = op.toBitVec.zeroExtend 64)
+    (small : op.toNat ≤ 96) (engine : UserSpan p.readable vm 440)
+    (tap : readLE m (vm + 424) 8 = 0) (depth : readLE m (vm + 360) 8 = 0)
+    (minimal : readLE m (vm + 312) 1 = 0) (ptr : r 0 = vm) (len : r 7 = 0)
+    (pos : r 4 = sp + 48) (write : UserSpan p.writable sp 440) :
+    CheckedArrives p ⟨btcdAMD64ExecuteOpcodeBase + 23, r, f, m, fs⟩ (fun t =>
+      t.pc = btcdAMD64DispatchOpcodeBase ∧ t.regs 4 = sp + 40 ∧ t.regs 5 = r 5 ∧
+      t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
+      t.regs 0 = vm ∧ t.regs 3 = r 3 ∧ t.regs 1 = r 1 ∧ t.regs 7 = r 7 ∧ t.regs 6 = r 6 ∧
+      t.mem = storeLE 8 m (sp + 40) (btcdAMD64ExecuteOpcodeBase + 624)) := by
+  exact boundedOpcode mapped ex read byte small engine tap depth minimal ptr
+    (by rw [len]; decide) pos write
 
 end BtcLean.Impl.ISA.X86.Execute

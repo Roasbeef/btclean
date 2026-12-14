@@ -870,6 +870,14 @@ import BtcLean.Impl.ISA.X86.ExecuteReadCall
 import BtcLean.Impl.ISA.X86.ExecuteReadOpcode
 import BtcLean.Impl.ISA.X86.ExecuteReadInitial
 import BtcLean.Impl.ISA.X86.ExecuteReadFirst
+import BtcLean.Impl.ISA.X86.ExecutePushDispatch
+import BtcLean.Impl.ISA.X86.ExecutePushJump
+import BtcLean.Impl.ISA.X86.ExecutePushRoom
+import BtcLean.Impl.ISA.X86.ExecutePushStore
+import BtcLean.Impl.ISA.X86.ExecutePushFrame
+import BtcLean.Impl.ISA.X86.ExecutePushReturn
+import BtcLean.Impl.ISA.X86.ExecutePushEffects
+import BtcLean.Impl.ISA.X86.ExecutePushPath
 import BtcLean.Impl.ISA.X86.ExecuteStep
 import BtcLean.Impl.ISA.X86.ExecuteInvoke
 import BtcLean.Impl.ISA.X86.ExecuteNext

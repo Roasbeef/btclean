@@ -727,6 +727,10 @@ Checked claims:
   executeOpcode for a complete first token of any width after
   construction. [readOpcode](X86/ExecuteReadOpcode.lean) also works
   at later represented positions and checks the full payload slice.
+* [X86.Execute.pushStep](X86/ExecutePushPath.lean)
+  follows a direct or length-prefixed push through both opcode
+  returns. The stack gains the same slice and retains all prior
+  items when it has spare capacity and the barrier is off.
 * [ExecuteNext](X86/ExecuteNext.lean) checks the first tokenizer
   return on a nonempty locking script of one-byte opcodes with an
   empty unlocking script. [firstOpcode](X86/ExecuteOpcode.lean)

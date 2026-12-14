@@ -225,6 +225,7 @@ import BtcLean.Impl.ISA.X86.ScanRejected
 import BtcLean.Impl.ISA.X86.PushOnly
 import BtcLean.Impl.ISA.X86.ExecuteInvoke
 import BtcLean.Impl.ISA.X86.ExecuteReadFirst
+import BtcLean.Impl.ISA.X86.ExecutePushPath
 import BtcLean.Impl.ISA.X86.ExecuteOpcode
 import BtcLean.Impl.ISA.X86.ExecuteDispatch
 import BtcLean.Impl.ISA.X86.ExecuteHandler
@@ -1005,6 +1006,8 @@ run_cmd do
     ``ISA.X86.Execute.enter, ``ISA.X86.Execute.firstStep, ``ISA.X86.Execute.toStep,
     ``ISA.X86.Next.checked_readSlice, ``ISA.X86.Execute.ToNext.readOfRead,
     ``ISA.X86.Execute.readStep, ``ISA.X86.Execute.readOpcode, ``ISA.X86.Execute.readFirst,
+    ``ISA.X86.Execute.ReadOpcode.dispatchPush, ``ISA.X86.Execute.ReadOpcode.push,
+    ``ISA.X86.Execute.pushStep,
     ``ISA.X86.Execute.callNext, ``ISA.X86.Execute.AtStep.toNext, ``ISA.X86.Execute.firstNext,
     ``ISA.X86.Execute.ToNext.run, ``ISA.X86.Execute.FirstToken.call, ``ISA.X86.Execute.firstOpcode,
     ``ISA.X86.Execute.opcodeEntry, ``ISA.X86.Execute.smallOpcode,
@@ -3634,6 +3637,22 @@ run_cmd do
     if n == ``ISA.X86.NewEngine.Ready.finish then
       for part in [``ISA.X86.NewEngine.completed_noWitness, ``ISA.X86.NewEngine.leaveSuccess] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.pushStep then
+      for part in [``ISA.X86.Execute.readOpcode, ``ISA.X86.Execute.ReadOpcode.dispatchPush,
+          ``ISA.X86.Execute.StepToken.bounds, ``ISA.X86.Execute.boundedOpcode,
+          ``ISA.X86.Execute.dispatchEntryWith, ``ISA.X86.Execute.AtJumpWith.run,
+          ``ISA.X86.Execute.pushTarget, ``ISA.X86.Execute.HandlerWith.push,
+          ``ISA.X86.Execute.skipSliceGrowth, ``ISA.X86.Execute.pushSlice,
+          ``ISA.X86.Execute.pushSpills_stack, ``ISA.X86.Execute.pushMemory_links,
+          ``ISA.X86.Execute.leaveSlice, ``ISA.X86.Execute.leaveOpcode,
+          ``ISA.X86.Execute.ReadOpcode.pushed, ``ISA.X86.Execute.ReadOpcode.push,
+          ``ISA.StackPush.fields, ``ISA.StackPush.previous, ``ISA.StackPush.framed,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.Execute.smallOpcode, ``ISA.X86.Execute.dispatchEntry,
+          ``ISA.X86.Execute.AtJump.run, ``ISA.X86.Execute.skipGrowth,
+          ``ISA.X86.Execute.pushZero, ``ISA.X86.Execute.leaveZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Execute.readFirst then
       for part in [``ISA.X86.Execute.toStepWith, ``ISA.X86.Execute.enter,
           ``ISA.X86.Execute.firstStep, ``ISA.X86.Execute.readOpcode, ``ISA.X86.Execute.readStep,

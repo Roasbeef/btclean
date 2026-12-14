@@ -608,6 +608,17 @@ then follows the checked call to executeOpcode with the live record,
 data pointer, length, capacity and readable payload bytes.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteReadFirst`.
 
+[X86.Execute.pushStep](../../BtcLean/Impl/ISA/X86/ExecutePushPath.lean)
+checks the x86-64 call to executeOpcode for opcodes 1 through 78
+and payloads of at most 520 bytes. The dispatcher writes the
+new depth and all three slice fields, then both opcode calls
+return nil to Step. The theorem tracks the byte cursor, ordinal
+and operation count separately. It requires spare stack capacity,
+a nil Taproot context, an empty conditional stack, MINIMALDATA off
+and the write barrier off. Stack growth and the rest of Step
+remain separate obligations.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushPath`.
+
 [StackPush](../../BtcLean/Impl/ISA/StackPush.lean) models the
 stores made by both btcd dispatchers when the stack has room.
 The depth increases first, then the length, capacity and pointer
