@@ -1874,6 +1874,10 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.compareCommitment](RV64/VerifyKeyHashCompared.lean)
+  follows both operand loads, the resolved memcmp call and the linked
+  zero test. For each permitted reply the bit agrees with equality of
+  the digest and the commitment before either operand is removed.
 * [RV64.VerifySplitFixture.KeyHash.equalEntry](RV64/VerifyKeyHashEqualEntry.lean)
   reads OP_EQUALVERIFY from the selected script and reaches its handler
   with the original 20-byte operands and three operations charged.

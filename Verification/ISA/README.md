@@ -3500,6 +3500,14 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 comparison](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCompared.lean)
+reaches the resolved library with two readable, separate 20-byte ranges.
+The [RV64 contract](../../BtcLean/Impl/ISA/RV64/Memcmp.lean) preserves
+memory and saved registers and returns a sign-extended C int. Its sign
+comes from the actual ranges. All permitted replies lead to the same
+bit in `s0` at `EvalScript+6194`. Both operands are still on the stack.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashCompared`.
+
 The [RV64 equality entry](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashEqualEntry.lean)
 uses the current reader vector and stack after the fourth insertion.
 The next byte comes from the original locking script at offset 23.
