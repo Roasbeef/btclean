@@ -2754,6 +2754,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.SigOps.checked_getSigOpCount
 #assert_axioms BtcLean.Impl.ISA.X86.SigOps.returns_word
 #assert_axioms BtcLean.Impl.ISA.X86.SigOps.returns_getSigOpCount
+#assert_axioms BtcLean.Impl.ISA.X86.SigOps.incrementWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.SigOps.firstWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.SigOps.nextWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.SigOps.Access.callee
+#assert_axioms BtcLean.Impl.ISA.X86.SigOps.callWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.SigOps.loopWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.SigOps.checked_word
+#assert_axioms BtcLean.Impl.ISA.X86.SigOps.checked_getSigOpCount
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.alloc
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.release
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.alloc

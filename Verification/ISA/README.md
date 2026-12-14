@@ -3520,6 +3520,17 @@ It stops on the first failed read or at exhaustion, with no external
 calls. `checked_getSigOpCount` gives the exact count under the same
 size bound for either accuracy flag and both storage modes.
 
+[X86.SigOps.checked_word](../../BtcLean/Impl/ISA/X86/SigOps.lean)
+checks the zero-extended 32-bit result using executable counter and
+reader images, a readable guard at FS+40, the prevector fields and
+the script. The counter uses 72 writable stack bytes and reads
+its return word. The nested reader uses the 96 bytes below this
+frame, including the pushed link. The loop stops at exhaustion
+or a failed read. Each successful read reduces the unread byte
+count. `checked_getSigOpCount` gives the exact count for the same
+size bound and both accuracy modes. Replay with
+`lake build BtcLean.Impl.ISA.X86.SigOps`.
+
 Run `lake env lean Verification/ISA/CoreCheck.lean` for a separate
 finite comparison. On 287 scripts per machine it calls the reader
 with no vector, an initially empty vector of exactly the required

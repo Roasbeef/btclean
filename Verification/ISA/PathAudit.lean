@@ -854,6 +854,10 @@ run_cmd do
     ``ISA.X86.GetOp.copyReuseWithAccess, ``ISA.X86.GetOp.reuseWithAccess,
     ``ISA.X86.GetOp.writeResultWithAccess, ``ISA.X86.GetOp.bodyWithAccessAndRoom,
     ``ISA.X86.GetOp.checked_withRoom,
+    ``ISA.X86.SigOps.incrementWithAccess, ``ISA.X86.SigOps.firstWithAccess,
+    ``ISA.X86.SigOps.nextWithAccess, ``ISA.X86.SigOps.callWithAccess,
+    ``ISA.X86.SigOps.loopWithAccess, ``ISA.X86.SigOps.checked_word,
+    ``ISA.X86.SigOps.checked_getSigOpCount,
     ``ISA.X86.GetOp.allocWithAccess, ``ISA.X86.GetOp.releaseWithAccess,
     ``ISA.X86.GetOp.copyGrowthWithAccess, ``ISA.X86.GetOp.afterAllocWithAccess,
     ``ISA.X86.GetOp.skipReleaseWithAccess, ``ISA.X86.GetOp.afterReleaseWithAccess,
@@ -2533,6 +2537,13 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.GetOp.returns_withRoom then
       for part in [``ISA.X86.GetOp.enter, ``ISA.X86.GetOp.bodyWithRoom, ``ISA.X86.GetOp.leave] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.SigOps.checked_word || n == ``ISA.X86.SigOps.checked_getSigOpCount then
+      for part in [``ISA.X86.SigOps.firstWithAccess, ``ISA.X86.SigOps.loopWithAccess,
+          ``ISA.X86.SigOps.callWithAccess, ``ISA.X86.SigOps.Access.callee,
+          ``ISA.X86.GetOp.checked_getScriptOp, ``ISA.X86.SigOps.incrementWithAccess,
+          ``ISA.X86.SigOps.nextWithAccess, ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.SigOps.returns_word || n == ``ISA.X86.SigOps.returns_getSigOpCount then
       for part in [``ISA.X86.SigOps.first, ``ISA.X86.SigOps.loop] do
