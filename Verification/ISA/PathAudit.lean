@@ -139,6 +139,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteEntry
 import BtcLean.Impl.ISA.RV64.ExecuteStep
 import BtcLean.Impl.ISA.RV64.ExecuteReadFirst
 import BtcLean.Impl.ISA.RV64.ExecutePushPath
+import BtcLean.Impl.ISA.RV64.ExecutePushEntry
 import BtcLean.Impl.ISA.RV64.ExecuteReadPayload
 import BtcLean.Impl.ISA.RV64.ExecuteInvoke
 import BtcLean.Impl.ISA.RV64.ExecuteNext
@@ -667,6 +668,7 @@ run_cmd do
     ``ISA.RV64.Execute.readStepOfRead, ``ISA.RV64.Execute.readStep, ``ISA.RV64.Execute.readFirst,
     ``ISA.RV64.Execute.ReadPath.dispatch, ``ISA.RV64.Execute.PushDispatch.resume,
     ``ISA.RV64.Execute.ReadPath.push,
+    ``ISA.RV64.Execute.firstPush, ``ISA.RV64.Execute.newEngineFirstPush,
     ``ISA.RV64.Execute.callNext, ``ISA.RV64.Execute.AtStep.toNext,
     ``ISA.RV64.Execute.firstNext,
     ``ISA.RV64.Execute.ToNext.run, ``ISA.RV64.Execute.FirstToken.call,
@@ -2732,6 +2734,16 @@ run_cmd do
           ``ISA.RV64.Scan.returnFalse, ``ISA.RV64.Next.checked_of_read,
           ``ISA.RV64.Next.checked_stopped, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.newEngineFirstPush then
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.firstPush,
+          ``ISA.RV64.Execute.readFirst, ``ISA.RV64.Execute.readStep,
+          ``ISA.RV64.Execute.pushStackOfReturn, ``ISA.RV64.Execute.AtStep.pushContext,
+          ``ISA.RV64.Execute.ReadPath.push, ``ISA.RV64.Execute.dispatchPush,
+          ``ISA.StackPush.fields, ``ISA.StackPush.previous, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.RV64.Execute.smallElement, ``ISA.RV64.Execute.pushZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.Execute.ReadPath.push then
       for part in [``ISA.RV64.Execute.ReadPath.dispatch, ``ISA.RV64.Execute.ReadCall.dispatch,
           ``ISA.RV64.Execute.boundedElement, ``ISA.RV64.Execute.dispatchEntry,

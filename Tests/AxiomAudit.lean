@@ -1016,6 +1016,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.ReadEffects.header
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.ReadEffects.items
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.ReadPath.push
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.pushTop
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.pushRegion
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.pushApart
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.pushStackOfReturn
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.AtStep.pushContext
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.firstPush
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.newEngineFirstPush
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.ReadPath.payload
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.ReadPost.remaining
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.callNext

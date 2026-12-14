@@ -1248,6 +1248,16 @@ and the write barrier off. Stack growth and the rest of Step
 remain separate obligations.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecutePushPath`.
 
+[RV64.Execute.newEngineFirstPush](../../BtcLean/Impl/ISA/RV64/ExecutePushEntry.lean)
+starts before NewEngine parses either script. With WITNESS off
+and P2SH disabled or the template absent, the constructor makes
+four allocation requests. Execute reads a direct or prefixed push
+from the first nonempty script. The proof keeps the saved caller
+slots and follows both opcode returns to Step at offset 214.
+The entire allocated main stack must lie outside the execution
+frame. The depth check and spend verdict come later.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecutePushEntry`.
+
 [ExecuteInvoke](../../BtcLean/Impl/ISA/RV64/ExecuteInvoke.lean)
 reuses the caller stack and supplies a new link for Execute. The three
 execution symbols must be live at constructor entry. The proof reaches

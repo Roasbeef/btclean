@@ -705,6 +705,9 @@ import BtcLean.Impl.ISA.RV64.ExecutePushFrame
 import BtcLean.Impl.ISA.RV64.ExecutePushStep
 import BtcLean.Impl.ISA.RV64.ExecutePushPost
 import BtcLean.Impl.ISA.RV64.ExecutePushPath
+import BtcLean.Impl.ISA.RV64.ExecutePushInitial
+import BtcLean.Impl.ISA.RV64.ExecutePushFirst
+import BtcLean.Impl.ISA.RV64.ExecutePushEntry
 import BtcLean.Impl.ISA.RV64.ExecuteReadPayload
 import BtcLean.Impl.ISA.RV64.ExecuteInvoke
 import BtcLean.Impl.ISA.RV64.ExecuteNext

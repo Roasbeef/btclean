@@ -423,6 +423,9 @@ Checked claims:
   [readStep](RV64/ExecuteReadStep.lean) accepts an arbitrary live
   byte offset with a complete suffix and separate opcode and
   operation counters. The call passes the [exact data slice](TokenSlice.lean).
+* [RV64.Execute.newEngineFirstPush](RV64/ExecutePushEntry.lean)
+  follows a successful constructor through the first data push
+  in scriptSig or, if scriptSig is empty, in scriptPubKey.
 * [RV64.Execute.ReadPath.push](RV64/ExecutePushPath.lean)
   follows a direct or length-prefixed push through both opcode
   returns. The stack gains the same slice and retains all prior
