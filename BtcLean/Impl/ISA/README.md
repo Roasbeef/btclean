@@ -1819,6 +1819,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.pushCommitment](RV64/VerifyKeyHashPushCommitment.lean)
+  puts the selected commitment immediately above the key digest in
+  the last free slot, retaining the two original unlocking items.
 * [RV64.VerifySplitFixture.KeyHash.readCommitment](RV64/VerifyKeyHashReadCommitment.lean)
   follows the linked reader through its return to Core with the actual
   twenty commitment bytes and the cursor on OP_EQUALVERIFY.

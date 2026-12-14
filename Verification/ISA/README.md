@@ -3396,6 +3396,13 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 commitment push](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPushCommitment.lean)
+uses the fourth slot without replacing the array. The linked depth
+check reaches EvalScript +508. The two operands occupy separate
+allocations and the reader keeps a separate copy. The comparison
+itself follows this point. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashPushCommitment`.
+
 The [RV64 commitment read](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashReadCommitment.lean)
 uses the reader references and empty vector established before
 HASH160. The pointer and biased length come from the original

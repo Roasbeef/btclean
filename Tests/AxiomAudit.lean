@@ -4201,6 +4201,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Stacked.inputs
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Continued.read
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.readCommitment
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LiteralRead.registers
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LiteralRead.store
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LiteralRead.layout
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LiteralRead.move
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LiteralRead.calls
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LiteralRead.place
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Placed.store
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.PushedCommitment.pair
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.pushCommitment
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Suffix.continuationWithStack
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Zero.siteAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.restore
