@@ -1552,6 +1552,11 @@ Checked claims:
 * [X86.Verify.SequencePool.KeyHash.reachEqualVerify](X86/VerifyUnlockEqualEntry.lean)
   follows OP_EQUALVERIFY through the reader, third charge and opcode
   mask to EvalScript +3342. Both operands remain live on the stack.
+* [X86.Verify.SequencePool.KeyHash.reachCompare](X86/VerifyUnlockCompare.lean)
+  follows the real x86-64 call through `memcmp@plt` to a modeled service
+  address. The two arguments are readable, separate 20-byte buffers.
+  Every result has zero low 32 bits exactly when the computed
+  key hash matches the script commitment. The service has yet to run.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

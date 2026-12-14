@@ -5638,6 +5638,15 @@ the operation count is three and the cursor points at OP_CHECKSIG.
 The comparison runs after this boundary.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockEqualEntry`.
 
+[SequencePool.KeyHash.reachCompare](../../BtcLean/Impl/ISA/X86/VerifyUnlockCompare.lean)
+checks the x86-64 Core caller and its mapped `memcmp@plt` jump. The
+resolved slot selects `0x5400` and the return link is EvalScript +18118.
+RDI points at the digest of the selected key, RSI at the locking commitment
+and RDX holds 20. Both ranges lie outside the link and 4 KiB scratch area.
+The `Core.Memcmp` relation has at least one reply and determines the EAX
+zero test for every reply. This stops at the service entry.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCompare`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

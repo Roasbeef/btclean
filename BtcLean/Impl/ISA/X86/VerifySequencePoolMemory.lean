@@ -9,12 +9,12 @@ import BtcLean.Impl.ISA.X86.VerifySequencePoolSupply
   scripts. Its biased size, data pointer and contents are installed
   before the linked symbols. RDX is non-null but the disabled witness
   flag means no witness bytes are consumed. The setup initializes
-  the copy import and the allocator counter as well.
+  the memory imports and the allocator counter as well.
 
   Checked claims:
   * All segments, including the allocator's private word, are disjoint.
   * The caller's two script fields and full locking range read back.
-  * The initial count is zero and the memmove import is resolved.
+  * The initial count is zero and the memory imports are resolved.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool
@@ -43,6 +43,9 @@ def data : Word := 0x10000
 witness argument. The verifier need not inspect its contents. -/
 def registers (i : Nat) : Word := if i = 2 then 0x4900 else regs i
 
+/-- The comparison import has its own synthetic resolved address. -/
+def comparePC : Word := 0x5400
+
 private def images : List Segment :=
   (VerifyWitness.parts.drop 7).take 8 ++
     [.image coreAMD64Ripemd160CtorBase coreAMD64Ripemd160Ctor,
@@ -55,7 +58,8 @@ private def images : List Segment :=
     [.image coreAMD64Ripemd160IVBase coreAMD64Ripemd160IV,
      .image coreAMD64Sha256IVBase coreAMD64Sha256IV] ++
     (VerifyWitness.parts.drop 18).take 1 ++
-    [.field coreAMD64MemmoveSlot move] ++ VerifyWitness.parts.drop 19 ++ [.field tag 0]
+    [.field coreAMD64MemcmpSlot comparePC, .field coreAMD64MemmoveSlot move] ++
+    VerifyWitness.parts.drop 19 ++ [.field tag 0]
 
 /-- The original stack, canary and status are loaded along with the
 two script objects, external data, code, loader and private counter. -/
@@ -64,6 +68,7 @@ def parts (bytes : List UInt8) : List Segment :=
    .field 0x301c (word (bytes.length + 29))] ++
     ((VerifyWitness.parts.drop 3).take 4 ++
       [.image data (bytes.map UInt8.toBitVec).toArray,
+       .image coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT,
        .image coreAMD64MemmovePLTBase coreAMD64MemmovePLT] ++ images)
 
 /-- The represented script and original pinned images share one memory. -/
@@ -81,14 +86,16 @@ theorem ordered (small : bytes.length ≤ 10000) : Segment.ordered 0 (parts byte
      .field 0x301c (word (bytes.length + 29)) :: .field 0x4000 0xffffffff ::
      .field 0x6028 0xc0ffee :: ⟨0x7000, 4096, fun _ => 0x5a⟩ :: .field 0x8008 0x5000 ::
      .image data (bytes.map UInt8.toBitVec).toArray ::
+     .image coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT ::
      .image coreAMD64MemmovePLTBase coreAMD64MemmovePLT :: images) = true
   simp only [Segment.ordered, Segment.field, Segment.image, List.size_toArray, List.length_map,
     Bool.and_eq_true, decide_eq_true_eq]
   refine ⟨by decide, by decide, rfl, rfl,
-    rfl, by decide, by decide, by decide, ⟨by decide, ?_⟩, ⟨?_, by decide +kernel⟩, orderedImages⟩
+    rfl, by decide, by decide, by decide, ⟨by decide, ?_⟩, ⟨?_, by decide +kernel⟩,
+    by decide +kernel, orderedImages⟩
   · change 0x10000 + bytes.length ≤ 2 ^ 64
     omega
-  change 0x10000 + bytes.length ≤ 0x5a240
+  change 0x10000 + bytes.length ≤ 0x59470
   omega
 
 /-- The empty scriptSig and external scriptPubKey have the selected
@@ -114,9 +121,17 @@ theorem caller (small : bytes.length ≤ 10000) :
 and a readable, resolved jump slot. -/
 theorem supply (small : bytes.length ≤ 10000) : Supply (memory bytes) 0 := by
   have ok := ordered small
-  have init : readLE (memory bytes) tag 8 = 0 := Segment.readField (i := 36) ok rfl
-  refine ⟨?_, Segment.mapped (i := 9) ok rfl, executable (by decide) (by decide +kernel),
-    readable (by decide), Segment.readField (i := 30) ok rfl, by decide⟩
+  have init : readLE (memory bytes) tag 8 = 0 := Segment.readField (i := 38) ok rfl
+  refine ⟨?_, Segment.mapped (i := 10) ok rfl, executable (by decide) (by decide +kernel),
+    readable (by decide), Segment.readField (i := 32) ok rfl, by decide⟩
   exact congrArg BitVec.toNat init
+
+/-- The linked memcmp stub and resolved jump slot come from the
+same ordered segments as the two script objects. -/
+theorem comparison (small : bytes.length ≤ 10000) :
+    Mapped coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT (memory bytes) ∧
+    readLE (memory bytes) coreAMD64MemcmpSlot 8 = comparePC :=
+  ⟨Segment.mapped (i := 9) (ordered small) rfl,
+    Segment.readField (i := 31) (ordered small) rfl⟩
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool
