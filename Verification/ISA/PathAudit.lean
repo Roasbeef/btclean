@@ -169,6 +169,7 @@ import BtcLean.Impl.ISA.RV64.VerifyUnlockDup
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashFixture
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCopy
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashEnter
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashDigest
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
@@ -1804,6 +1805,7 @@ run_cmd do
     ``ISA.RV64.Verify.returns_dup, ``ISA.RV64.VerifyDupFixture.agrees,
     ``ISA.RV64.VerifySplitFixture.agrees,
     ``ISA.RV64.Verify.returns_splitPush,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.acquire,
     ``ISA.RV64.VerifySplitFixture.KeyHash.enterHash,
     ``ISA.RV64.VerifySplitFixture.KeyHash.duplicate,
     ``ISA.RV64.VerifySplitFixture.reachDupPrefix, ``ISA.RV64.VerifySplitFixture.KeyHash.reach,
@@ -4207,6 +4209,19 @@ run_cmd do
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.returns_sequence] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.acquire then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.VerifySplitFixture.KeyHash.enterHash,
+            ``ISA.RV64.Eval.Hash.request, ``ISA.RV64.VerifySequencePool.pairLayout,
+            ``ISA.RV64.VerifySequencePool.hashFresh, ``ISA.RV64.VerifySequencePool.hashReply,
+            ``ISA.RV64.StackCopy.clearHeader_frame]),
+          (``ISA.RV64.VerifySequencePool.hashFresh, [``ISA.RV64.VerifySequencePool.largerAddress,
+            ``ISA.RV64.VerifySequencePool.dataAddress, ``ISA.Core.SequencePool.reader_fresh])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.Eval.dispatchOpcode, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.enterHash then
       for (caller, parts) in [
           (n, [``ISA.RV64.VerifySplitFixture.KeyHash.duplicate,

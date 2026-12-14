@@ -72,12 +72,14 @@ theorem given_abi {live : Word → Prop} {d : Nat} (h : Reserved d live)
   exact ite_eq_right away
 
 /-- The allocation link selects the reader, array or payload service.
-The OP_DUP temporary reuses the reader pool after the first reader
-has been released. A one-entry array resets the index to zero. -/
+OP_DUP reuses the reader pool after the first reader is released.
+OP_HASH160 reuses it after OP_DUP releases its temporary. A one-entry
+array resets the index to zero. -/
 def allocation (s : State) : Option State :=
   let n := (s.regs 10).toNat
   if s.regs 1 = coreRV64GetOpBase + 318 ∨
-      s.regs 1 = coreRV64EvalScriptBase + 4672 then
+      s.regs 1 = coreRV64EvalScriptBase + 4672 ∨
+      s.regs 1 = coreRV64EvalScriptBase + 1714 then
     some (allocate s (reader n))
   else if s.regs 1 = coreRV64StackCopyBase + 446 then
     some (give s (headers (n / 24)) (n / 48))
@@ -107,6 +109,14 @@ theorem atNew {s : State} (pc : s.pc = coreRV64OperatorNewBase) :
     respond s = allocation s := by
   rw [respond, pc, ite_eq_right (by decide), ite_eq_right (fun h =>
     (by decide : coreRV64OperatorNewBase ≠ fill) h.1), ite_eq_left rfl]
+
+/-- The linked hash allocation returns a 20-byte reader slot
+at the actual handler link. -/
+theorem hashReply {s : State} (pc : s.pc = coreRV64OperatorNewBase)
+    (ra : s.regs 1 = coreRV64EvalScriptBase + 1714) (arg : s.regs 10 = 20) :
+    respond s = some (VerifyWitness.allocate s (reader 20)) := by
+  rw [atNew pc, allocation, ra, arg]
+  rfl
 
 /-- The delete service preserves the entire memory and returns to x1. -/
 theorem atDelete {s : State} (pc : s.pc = coreRV64SizedDeleteBase) :

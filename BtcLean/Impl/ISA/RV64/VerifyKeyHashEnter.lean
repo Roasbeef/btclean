@@ -17,8 +17,8 @@ import BtcLean.Impl.ISA.RV64.EvalDupEnterHash
 
 namespace BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash
 
-open BtcLean.Impl.Btcd.RiscV (Word State readLE DisjointRead)
-open BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.TokenizerImages
 open Tokenizer (word)
 open Verify
 open VerifyWitness (sp low away)
@@ -30,9 +30,10 @@ set_option maxRecDepth 65536
 /-- The original two-push verifier reaches OP_HASH160, preserving
 the three occupied slots, the rest of the program and the saved
 interpreter frame. -/
-def AtHash (sig hash signature key : List UInt8) : Prop :=
+def AtHashAt (sig hash signature key : List UInt8) (ptr address array fresh : Word)
+    (t : State) : Prop :=
   let tail := 20 :: (hash ++ [136, 172])
-  ∃ old ptr address v array fresh w t,
+  ∃ old v w,
     DupPrefix sig (169 :: tail) (Script.Token.readAll sig)
       [(ptr, signature), (address, key)] old v ∧
     Eval.Dup.Step permissions live respond coreRV64EvalScriptBase 0x5300 (child sp)
@@ -47,11 +48,19 @@ def AtHash (sig hash signature key : List UInt8) : Prop :=
     Core.Output.Holds t.mem (array + 24) address (address + word key.length) key ∧
     Core.Output.Holds t.mem (array + 48) fresh (fresh + word key.length) key ∧
     DisjointRead address key.length fresh key.length ∧
-    ∃ r saved, Eval.Payload.Sequence.Registers r (child sp) (0x10000 + 25) 1 t.regs ∧
+    Text.Mapped coreRV64OperatorNewBase coreRV64OperatorNew t.mem ∧
+    TextAccess permissions coreRV64OperatorNewBase coreRV64OperatorNew.size ∧
+    ∃ r saved, r 10 = sp + 56 ∧
+      Eval.Payload.Sequence.Registers r (child sp) (0x10000 + 25) 1 t.regs ∧
       Eval.ExitFrame permissions saved t.mem coreRV64EvalScriptBase (child sp)
         0x6028 0xc0ffee r ∧
       Eval.Payload.Sequence.Inherited permissions live t.mem r
         [(ptr, signature), (address, key), (fresh, key)] array 4
+
+/-- There is a reached hash entry with the indicated script bytes,
+signature and key. -/
+def AtHash (sig hash signature key : List UInt8) : Prop :=
+  ∃ ptr address array fresh t, AtHashAt sig hash signature key ptr address array fresh t
 
 /-- Two nonempty pushes and the selected P2PKH program reach the
 hash handler with the exact signature and key from scriptSig. -/
@@ -83,8 +92,10 @@ theorem enterHash {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
   rw [BitVec.add_assoc, show (24 : Word) + 24 = 48 from rfl] at third
   have header := current.header
   rw [dst] at header
-  exact ⟨old, ptr, address, v, array, fresh, w, t, path, run, trace, pc, first, second,
+  obtain ⟨span, code, exec⟩ := ctx.env.alloc
+  have loaded := trace.mapped (images code exec span) exec.2
+  exact ⟨ptr, address, array, fresh, t, old, v, w, path, run, trace, pc, first, second,
     state.2.2.1, cursor, charge, suffix, header, slots.head, slots.tail.head, third, gap,
-    u.regs, saved, state, frame, current⟩
+    loaded, exec, u.regs, saved, dst, state, frame, current⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

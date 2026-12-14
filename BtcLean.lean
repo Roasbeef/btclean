@@ -300,6 +300,9 @@ import BtcLean.Impl.ISA.RV64.EvalDupHash
 import BtcLean.Impl.ISA.RV64.EvalDupHashStorage
 import BtcLean.Impl.ISA.RV64.EvalDupEnterHash
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashEnter
+import BtcLean.Impl.ISA.RV64.EvalHashRequest
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashAllocation
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashDigest
 import BtcLean.Impl.ISA.RV64.VerifySplitPreserve
 import BtcLean.Impl.ISA.RV64.VerifySplitReady
 import BtcLean.Impl.ISA.RV64.VerifySplitLibrary

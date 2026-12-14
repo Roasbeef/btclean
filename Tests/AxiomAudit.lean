@@ -3509,6 +3509,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.hashStorage
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.enterHash
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.enterHash
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Hash.request
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.hashReply
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.hashFresh
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.acquire
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Suffix.continuationWithStack
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Zero.siteAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.restore

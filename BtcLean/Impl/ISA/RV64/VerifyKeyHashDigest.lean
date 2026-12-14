@@ -1,0 +1,99 @@
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashEnter
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashAllocation
+import BtcLean.Impl.ISA.RV64.EvalHashRequest
+
+/-!
+  # RV64 Core acquires the digest buffer
+
+  The handler reads the actual three-slot header and saves the
+  slot of the top key. It initializes a local vector, reaches
+  operator new and receives the requested 20 bytes.
+
+  Checked claims:
+  * The allocation preserves the live signature, both keys and
+    the remaining script outside the new local header.
+  * The returned storage is fresh and its contents unspecified.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash
+
+open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.TokenizerImages
+open Verify
+open VerifyWitness (sp allocate)
+open VerifySequencePool (permissions respond)
+open VerifySequenceFixture (regs live readable writable bounded)
+open Core.SequencePool (reader)
+open Eval.Payload.Sequence (protect)
+
+set_option maxRecDepth 65536
+
+/-- The reached call targets the linked operator new and returns
+a separate buffer. Only the three pointer words of the local
+header may have changed since entering the handler. -/
+def WithBuffer (sig hash signature key : List UInt8) : Prop :=
+  ∃ ptr address array fresh t call out,
+    let items := [(ptr, signature), (address, key), (fresh, key)]
+    let keep := protect live items array 4
+    AtHashAt sig hash signature key ptr address array fresh t ∧
+    CheckedTrace permissions t call ∧ call.pc = coreRV64OperatorNewBase ∧
+    Text.Mapped call.pc coreRV64OperatorNew call.mem ∧
+    TextAccess permissions call.pc coreRV64OperatorNew.size ∧ call.regs 10 = 20 ∧
+    call.regs 1 = coreRV64EvalScriptBase + 1714 ∧ respond call = some out ∧
+    GetOp.Resumes keep call out ∧ out.pc = coreRV64EvalScriptBase + 1714 ∧
+    out.regs 2 = child sp ∧ out.regs 10 = reader 20 ∧
+    out.regs 20 = array + 48 ∧ out.regs 8 = 20 ∧ out.regs 25 = 20 ∧
+    Eval.Dup.LoopRegs t.regs out.regs ∧
+    Core.Heap.Fresh keep permissions.readable permissions.writable 0 0 (reader 20) 20 ∧
+    out.mem = StackCopy.clearHeader t.mem (child sp + 816) ∧
+    Core.Output.Header out.mem (child sp + 816) 0 0 0 ∧
+    Scan.Framed t.mem out.mem (child sp + 816) 24
+
+/-- With two unlocking pushes the linked hash handler requests
+20 bytes, receives a fresh reader-pool slot and retains the
+address of the top key. -/
+theorem acquire {input : TxIn} {coin : Coin} {signature key : Script.Token} {hash : List UInt8}
+    (seq : Spend.PushSequence input.scriptSig.code.val [signature, key])
+    (pk : coin.output.scriptPubKey.code.val = Script.payToPubKeyHashScript hash)
+    (size : hash.length = 20) :
+    WithBuffer input.scriptSig.code.val hash signature.data key.data := by
+  obtain ⟨ptr, address, array, fresh, t, entry⟩ := enterHash seq pk size
+  have before := entry
+  obtain ⟨old, v, w, path, step, _, pc, arg, _, _, _, _, _, header, _, _, _, _, code, exec,
+    r, saved, dst, state, exit, _⟩ := entry
+  obtain ⟨_, _, _, _, _, _, pushed, _⟩ := path
+  have bounds : ∀ b ∈ ([(ptr, signature.data), (address, key.data)] : Core.StackItems.Items).map
+      Prod.snd, b.length ≤ 520 := by
+    simp [(seq.bounds key (by simp)).2, (seq.bounds signature (by simp)).2]
+  have early := (VerifySequencePool.pairLayout bounded pushed rfl bounds).2.1
+  have space := VerifySequencePool.hashFresh early rfl (seq.bounds key (by simp)).2 step
+  have top := state.1.1
+  have stack := state.1.2.2.2.1.trans dst
+  obtain ⟨call, path, target, link, length, slot, len, count, held, mem⟩ :=
+    Eval.Hash.request (r := t.regs) (array := array) exit.image exit.exec
+      (by rw [top]; exact writable (by decide) (by decide)) (top.symm ▸ exit.aligned)
+      (by rw [stack]; exact readable (by decide)) (by rw [stack]; decide)
+      (by rw [stack]; exact header.1) (by rw [stack]; exact header.2.1) arg
+  rw [← pc] at path
+  rw [top] at mem
+  let keep := protect live [(ptr, signature.data), (address, key.data), (fresh, key.data)] array 4
+  have back := VerifyPairExample.allocated keep call (reader 20)
+  refine ⟨ptr, address, array, fresh, t, call, allocate call (reader 20),
+    before, path, target, ?_, ?_, length, link,
+    VerifySequencePool.hashReply target link length, back, link,
+    (held 2 (by decide)).trans top, rfl, slot, len, count, held.resume back, space,
+    mem, ?_, ?_⟩
+  · rw [target]
+    exact path.mapped code exec.2
+  · rw [target]
+    exact exec
+  · change Core.Output.Header call.mem _ _ _ _
+    rw [mem]
+    simp (disch := decide) only [StackCopy.clearHeader, Core.Output.Header,
+      BitVec.add_assoc, BitVec.reduceAdd, store64, DisjointRead.read_field,
+      Scan.read_eight, and_true]
+  change Scan.Framed t.mem call.mem _ _
+  rw [mem]
+  exact StackCopy.clearHeader_frame _ _
+
+end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

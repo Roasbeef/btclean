@@ -2942,6 +2942,14 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 digest allocation](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashDigest.lean)
+follows the linked OP_HASH160 code to operator new. The allocation
+service returns a free 20-byte slot at `EvalScript + 1714`. The
+earlier growth calls identify the live array and key copy. The
+new slot overlaps neither, and only the local header changes in
+memory before the return. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashDigest`.
+
 The [RV64 OP_HASH160 entry](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashEnter.lean)
 uses the word at offset 360 in the loaded dispatch table. It reaches
 `EvalScript + 1630` with opcode 169 in both argument registers. The
