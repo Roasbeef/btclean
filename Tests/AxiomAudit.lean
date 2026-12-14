@@ -3709,6 +3709,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Pending.finish
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Pending.first
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finishStack
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.MainStack.apart
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.MainStack.routed
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.MainStack.last
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.MainStack.test
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.returnStackDecision
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.finishStackChoice
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.pairHeaders
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Routed.pair
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.returnPairDecision

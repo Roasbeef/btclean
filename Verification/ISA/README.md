@@ -3537,6 +3537,13 @@ call passes 24 and returns to 836. Both use the linked sized delete
 at `0xafdb40` before relocation. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyDestroy`.
 
+[X86.Verify.MainStack.test](../../BtcLean/Impl/ISA/X86/VerifyStackTest.lean)
+reads the final payload at the occupied end of the stack. A false
+value takes the direct status 2 path. A true value on the template
+miss path gives status 42 for an unexpected witness and 0 otherwise.
+The verifier releases every payload and the full array on both paths.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyStackBranches`.
+
 [X86.Verify.finishStack](../../BtcLean/Impl/ISA/X86/VerifyStackFinish.lean)
 starts at +750 with a nonempty stack. The 104-byte spill region
 stays separate from the array and the remaining payloads. Each

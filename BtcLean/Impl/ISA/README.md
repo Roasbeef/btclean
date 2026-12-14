@@ -994,6 +994,10 @@ Checked claims:
 * [X86.Verify.destroyOne](X86/VerifyDestroy.lean) checks the payload
   pointer of one stack element. The linked calls pass the payload
   capacity when present and 24 bytes for the vector allocation.
+* [X86.Verify.MainStack.test](X86/VerifyStackTest.lean) scans the
+  last occupied slot even when the array has spare capacity.
+  [finishStackChoice](X86/VerifyStackBranches.lean) follows
+  the selected branch through the status write and all releases.
 * [X86.Verify.finishStack](X86/VerifyStackFinish.lean) releases each
   nonempty payload and the header array before returning the saved
   verdict with the caller's retained bytes outside the spills.

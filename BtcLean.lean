@@ -585,6 +585,10 @@ import BtcLean.Impl.ISA.X86.VerifyStackCursor
 import BtcLean.Impl.ISA.X86.VerifyStackDelete
 import BtcLean.Impl.ISA.X86.VerifyStackLoop
 import BtcLean.Impl.ISA.X86.VerifyStackFinish
+import BtcLean.Impl.ISA.X86.VerifyStackView
+import BtcLean.Impl.ISA.X86.VerifyStackTest
+import BtcLean.Impl.ISA.X86.VerifyStackOutcome
+import BtcLean.Impl.ISA.X86.VerifyStackBranches
 import BtcLean.Impl.ISA.X86.VerifyPairOutcome
 import BtcLean.Impl.ISA.X86.VerifyOutcome
 import BtcLean.Impl.ISA.X86.VerifyShort

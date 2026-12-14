@@ -361,6 +361,8 @@ import BtcLean.Impl.ISA.X86.VerifyPushSpend
 import BtcLean.Impl.ISA.X86.VerifyPairChoice
 import BtcLean.Impl.ISA.X86.VerifyPairSpend
 import BtcLean.Impl.ISA.X86.VerifyStackFinish
+import BtcLean.Impl.ISA.X86.VerifyStackTest
+import BtcLean.Impl.ISA.X86.VerifyStackBranches
 import BtcLean.Impl.ISA.X86.VerifyZeroNops
 import BtcLean.Impl.ISA.X86.VerifyNumberSuffix
 import BtcLean.Impl.ISA.X86.VerifyOverZero
@@ -1360,6 +1362,8 @@ run_cmd do
     ``ISA.X86.Verify.Pending.first, ``ISA.X86.Verify.Pending.advance,
     ``ISA.X86.Verify.Pending.release, ``ISA.X86.Verify.Pending.finish,
     ``ISA.X86.Verify.finishStackArray, ``ISA.X86.Verify.finishStack,
+    ``ISA.X86.Verify.MainStack.test, ``ISA.X86.Verify.returnStackDecision,
+    ``ISA.X86.Verify.finishStackChoice,
     ``ISA.X86.Verify.returnPairDecision,
     ``ISA.X86.Verify.returnPairPublished,
     ``ISA.X86.Verify.returnDecision,
@@ -3165,6 +3169,15 @@ run_cmd do
           ``ISA.X86.Verify.destroySecond, ``ISA.X86.Verify.dropArray, ``ISA.X86.Verify.retire,
           ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Verify.MainStack.test then
+      for part in [``ISA.X86.Verify.MainStack.last, ``ISA.X86.Verify.topItem,
+          ``ISA.Core.StackItems.Owned.fresh] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.finishStackChoice then
+      for part in [``ISA.X86.Verify.routeFalse, ``ISA.X86.Verify.chooseMiss,
+          ``ISA.X86.Verify.publish, ``ISA.X86.Verify.returnStackDecision,
+          ``ISA.X86.Verify.MainStack.routed, ``ISA.X86.Verify.finishStack] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Verify.finishStack then
       for part in [``ISA.X86.Verify.Pending.first, ``ISA.X86.Verify.Pending.finish,
           ``ISA.X86.Verify.Pending.advance, ``ISA.X86.Verify.Pending.access,
