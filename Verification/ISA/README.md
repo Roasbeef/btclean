@@ -3556,6 +3556,14 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 Boolean preparation](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPrepareBoolean.lean)
+selects the initialized vector using the checked equality bit.
+The new `rv_stores` tactic follows successive decoded writes while
+checking address alignment and mapping preservation. The false object
+is empty. The true path requests one byte at `EvalScript+6354` and
+reuses the address of the digest after its checked release.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashPrepareBoolean`.
+
 The [RV64 operand releases](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashAfterOperands.lean)
 follow both sized deletes with the compared pointers and their exact
 capacities. Each call returns at its linked address. Core reloads the

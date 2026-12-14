@@ -1902,6 +1902,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.prepareBoolean](RV64/VerifyKeyHashPrepareBoolean.lean)
+  selects the linked static Boolean object and clears the new header.
+  Only a match reaches operator new, requesting a single byte.
 * [RV64.VerifySplitFixture.KeyHash.afterOperands](RV64/VerifyKeyHashAfterOperands.lean)
   releases the two 20-byte operands in order, leaving the actual
   signature and key in the original array for either outcome.

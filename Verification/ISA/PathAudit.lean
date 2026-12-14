@@ -186,6 +186,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashPushCommitment
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashEqualEntry
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCompared
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashAfterOperands
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashPrepareBoolean
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
@@ -3156,6 +3157,7 @@ private def forEachCheckedPath
     ``ISA.RV64.VerifySplitFixture.KeyHash.equalEntry,
     ``ISA.RV64.VerifySplitFixture.KeyHash.compareCommitment,
     ``ISA.RV64.VerifySplitFixture.KeyHash.afterOperands,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.prepareBoolean,
     ``ISA.RV64.VerifySplitFixture.KeyHash.readCommitment,
     ``ISA.RV64.VerifySplitFixture.KeyHash.commitmentSupply,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachCommitment,
@@ -7109,6 +7111,40 @@ run_cmd
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.returns_sequence] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.prepareBoolean then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.VerifySplitFixture.KeyHash.afterOperands,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.OperandsThrough.extend,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AfterPair.prepare]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.AfterPair.prepare, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AfterPair.choose,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Choice.provide,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.FromHandler.booleanSpace]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.AfterPair.choose, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.selectBoolean,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.clearBoolean,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.boolean]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.clearBoolean, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.resumeStore,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.writableAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Choice.provide, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.trueBoolean,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.emptyBoolean,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.booleanReply,
+            ``ISA.RV64.VerifyPairExample.allocated]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.booleanReply, [``ISA.RV64.VerifySequencePool.atNew,
+            ``ISA.RV64.VerifySequencePool.allocation]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.FromHandler.booleanSpace, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.FromHandler.reuse])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.Memcmp.Reply.zero,
+            ``ISA.RV64.VerifySequencePool.respond,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.field,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.popDigest,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.popCommitment] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.afterOperands then
       for (caller, parts) in [
           (n, [``ISA.RV64.VerifySplitFixture.KeyHash.compareCommitment,
