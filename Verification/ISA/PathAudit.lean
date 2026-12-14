@@ -127,6 +127,7 @@ import BtcLean.Impl.ISA.RV64.EngineSuccess
 import BtcLean.Impl.ISA.RV64.EngineWidthOne
 import BtcLean.Impl.ISA.RV64.EngineParseComplete
 import BtcLean.Impl.ISA.RV64.EngineUnexpected
+import BtcLean.Impl.ISA.RV64.EngineWitnessAbsent
 import BtcLean.Impl.ISA.RV64.BuildWitness
 import BtcLean.Impl.ISA.RV64.EnginePushPair
 import BtcLean.Impl.ISA.RV64.EnginePushParsed
@@ -629,6 +630,8 @@ run_cmd do
     ``ISA.RV64.NewEngine.returns_unlessHash,
     ``ISA.RV64.NewEngine.AtAltWith.toWitness, ``ISA.RV64.NewEngine.callWitness,
     ``ISA.RV64.NewEngine.AtAlt.toBuild, ``ISA.RV64.NewEngine.returns_unexpected,
+    ``ISA.RV64.BuildWitness.returns_absent, ``ISA.RV64.NewEngine.resumeWitness,
+    ``ISA.RV64.NewEngine.returns_witnessAbsent,
     ``ISA.RV64.BuildWitness.callTest, ``ISA.RV64.BuildWitness.test_none,
     ``ISA.RV64.BuildWitness.requestBox, ``ISA.RV64.BuildWitness.reject, ``ISA.RV64.BuildWitness.run,
     ``ISA.RV64.PushOnly.returns_preserving,
@@ -2862,6 +2865,29 @@ run_cmd do
           ``ISA.TokenizerImages.btcdRV64ErrorITab, ``ISA.RV64.checked_of_decodeAt,
           ``ISA.RV64.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.returns_witnessAbsent then
+      for part in [``ISA.RV64.NewEngine.parseUnlessHash,
+          ``ISA.RV64.NewEngine.ParseInput.outsideHash, ``ISA.RV64.NewEngine.AtLoop.parsePair,
+          ``ISA.RV64.Parse.returns_complete, ``ISA.RV64.NewEngine.AtAltWith.toWitness,
+          ``ISA.RV64.NewEngine.callWitness, ``ISA.RV64.NewEngine.AtAlt.toBuildWithFrame,
+          ``ISA.RV64.NewEngine.installAlt, ``ISA.Spend.Entry.WitnessFields.after,
+          ``ISA.RV64.NewEngine.stacksModel_unmarked, ``ISA.RV64.BuildWitness.callTestWith,
+          ``ISA.RV64.BuildWitness.SavedWith.afterTest, ``ISA.RV64.BuildWitness.testResources,
+          ``ISA.RV64.BuildWitness.returns_none, ``ISA.RV64.BuildWitness.witnessBranch,
+          ``ISA.RV64.BuildWitness.leaveNil, ``ISA.RV64.BuildWitness.returns_absent,
+          ``ISA.RV64.NewEngine.FrameData.afterWitness, ``ISA.RV64.NewEngine.resumeWitness,
+          ``ISA.RV64.NewEngine.AtTokenizer.initialize, ``ISA.RV64.NewEngine.AtCopy.finish,
+          ``ISA.RV64.NewEngine.Ready.finish, ``ISA.RV64.NewEngine.copyTransaction,
+          ``ISA.RV64.NewEngine.leaveSuccess, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.checked_arrives_block, ``ISA.RV64.returns_block,
+          ``ISA.SpendImages.btcdRV64BuildWitnessProgram,
+          ``ISA.SpendImages.btcdRV64IsWitnessProgram] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.RV64.NewEngine.skipWitness, ``ISA.RV64.NewEngine.AtAltWith.toTokenizer,
+          ``ISA.RV64.BuildWitness.requestBox, ``ISA.RV64.BuildWitness.run,
+          ``ISA.RV64.NewEngine.returnUnexpected, ``ISA.RV64.NewEngine.leaveWitness,
+          ``ISA.RV64.NewEngine.WitnessRuntime, ``ISA.RV64.BuildWitness.Image] do
+        if used.contains part then throwError "{n} unexpectedly follows {part}"
     if n == ``ISA.RV64.NewEngine.returns_unexpected then
       for part in [``ISA.RV64.NewEngine.requestScriptsUnlessHash,
           ``ISA.RV64.NewEngine.ParseInput.outsideHash, ``ISA.RV64.NewEngine.AtLoop.parsePair,

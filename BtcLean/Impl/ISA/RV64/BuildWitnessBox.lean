@@ -9,8 +9,8 @@ import BtcLean.Impl.ISA.RV64.EngineResult
   determines the result. A set byte selects ErrWitnessUnexpected.
 
   Checked claims:
-  * A non-script-hash engine with witness data reaches the error
-    construction block at offset 418.
+  * A non-script-hash engine branches on the saved witness byte.
+    A set byte reaches error construction at offset 418.
   * The linked stores and trampoline pass code 63 and the linked
     string pointer and length to runtime.convT.
   * The epilogue returns the error interface to the original caller.
@@ -29,17 +29,19 @@ set_option maxRecDepth 32768
 variable {p : Permissions} {r : Nat → Word} {m heap : Memory} {sp vm data ra : Word}
   {bytes : List UInt8}
 
-/-- The failed witness test, clear engine marker and set witness
-byte lead to error construction without touching memory. -/
-theorem unexpected (mapped : Mapped btcdRV64BuildWitnessProgramBase btcdRV64BuildWitnessProgram m)
+/-- A clear script-hash marker leaves the saved presence byte to
+select the nil return or the unexpected witness error. -/
+theorem witnessBranch {bit : Word}
+    (mapped : Mapped btcdRV64BuildWitnessProgramBase btcdRV64BuildWitnessProgram m)
     (ex : TextAccess p btcdRV64BuildWitnessProgramBase btcdRV64BuildWitnessProgram.size)
     (read : Span p.readable sp 153) (aligned : sp.toNat % 8 = 0)
     (stack : r 2 = sp) (no : r 10 = 0) (receiver : readLE m (sp + 96) 8 = vm)
     (marker : DataAccess p.readable (vm + 82) 1) (plain : readLE m (vm + 82) 1 = 0)
-    (witness : readLE m (sp + 152) 1 = 1) :
+    (witness : readLE m (sp + 152) 1 = bit) :
     CheckedArrives p ⟨btcdRV64BuildWitnessProgramBase + 90, r, m⟩ (fun t =>
-      t.pc = btcdRV64BuildWitnessProgramBase + 418 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
-      t.mem = m) := by
+      t.pc = (if bit = 0 then btcdRV64BuildWitnessProgramBase + 474
+        else btcdRV64BuildWitnessProgramBase + 418) ∧
+      t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.mem = m) := by
   rv_block mapped
   rw [no, ite_eq_left (by decide)]
   rv_block mapped
@@ -52,8 +54,24 @@ theorem unexpected (mapped : Mapped btcdRV64BuildWitnessProgramBase btcdRV64Buil
   rv_block mapped
   rw [stack]
   refine ⟨Spend.rvSlot read aligned (by decide) (by decide) (by decide), ?_⟩
-  rw [witness, ite_eq_right (by decide)]
-  exact ⟨_, .refl, rfl, stack, rfl, rfl⟩
+  rw [witness]
+  refine ⟨_, .refl, ?_, stack, rfl, rfl⟩
+  dsimp only
+  simp only [beq_iff_eq]
+  rfl
+
+/-- The failed witness test, clear engine marker and set witness
+byte lead to error construction without touching memory. -/
+theorem unexpected (mapped : Mapped btcdRV64BuildWitnessProgramBase btcdRV64BuildWitnessProgram m)
+    (ex : TextAccess p btcdRV64BuildWitnessProgramBase btcdRV64BuildWitnessProgram.size)
+    (read : Span p.readable sp 153) (aligned : sp.toNat % 8 = 0)
+    (stack : r 2 = sp) (no : r 10 = 0) (receiver : readLE m (sp + 96) 8 = vm)
+    (marker : DataAccess p.readable (vm + 82) 1) (plain : readLE m (vm + 82) 1 = 0)
+    (witness : readLE m (sp + 152) 1 = 1) :
+    CheckedArrives p ⟨btcdRV64BuildWitnessProgramBase + 90, r, m⟩ (fun t =>
+      t.pc = btcdRV64BuildWitnessProgramBase + 418 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
+      t.mem = m) := by
+  simpa using witnessBranch mapped ex read aligned stack no receiver marker plain witness
 
 /-- The error stores and trampoline call the linked conversion
 helper with code 63 and its message descriptor. The helper's saved

@@ -28,18 +28,28 @@ variable {p : Permissions} {r : Nat → Word} {m heap : Memory} {sp vm data ra :
   {bytes : List UInt8}
 
 /-- The helper's saved link, caller's link, receiver and the
-nonempty witness marker remain available after the nested call. -/
-def Saved (m heap : Memory) (sp vm ra : Word) : Prop :=
+witness presence byte remain available after the nested call. -/
+def SavedWith (present : Bool) (m heap : Memory) (sp vm ra : Word) : Prop :=
   Framed m heap sp 153 ∧ readLE heap sp 8 = ra ∧
     readLE heap (sp + 88) 8 = readLE m (sp + 88) 8 ∧
-    readLE heap (sp + 96) 8 = vm ∧ readLE heap (sp + 152) 1 = 1
+    readLE heap (sp + 96) 8 = vm ∧ readLE heap (sp + 152) 1 = if present then 1 else 0
+
+/-- The helper's saved link, caller's link, receiver and the
+nonempty witness marker remain available after the nested call. -/
+def Saved (m heap : Memory) (sp vm ra : Word) : Prop :=
+  SavedWith true m heap sp vm ra
 
 /-- The linked call enters IsWitnessProgram with an exact copy
-of the locking slice and a return link into buildWitnessProgram. -/
-def AtTest (m : Memory) (sp : Word) (r : Nat → Word) (s : State) : Prop :=
+of the locking slice, its link and the spilled witness byte. -/
+def AtTestWith (present : Bool) (m : Memory) (sp : Word) (r : Nat → Word) (s : State) : Prop :=
   s.pc = btcdRV64IsWitnessProgramBase ∧ s.regs 1 = btcdRV64BuildWitnessProgramBase + 90 ∧
   s.regs 2 = sp ∧ s.regs 27 = r 27 ∧ s.regs 10 = r 14 ∧ s.regs 11 = r 15 ∧
-  s.regs 12 = r 16 ∧ Saved m s.mem sp (r 10) (r 1)
+  s.regs 12 = r 16 ∧ SavedWith present m s.mem sp (r 10) (r 1)
+
+/-- The linked call enters IsWitnessProgram with an exact copy
+of the locking slice when witness data is present. -/
+def AtTest (m : Memory) (sp : Word) (r : Nat → Word) (s : State) : Prop :=
+  AtTestWith true m sp r s
 
 /-- After a write inside the helper frame the next block uses
 the same linked image and the extended write bound. -/
@@ -62,13 +72,15 @@ scoped macro "rv_witness_store " mapped:ident safe:ident : tactic =>
 
 /-- With sufficient stack, buildWitnessProgram spills its arguments
 and calls IsWitnessProgram with the three locking slice words. -/
-theorem callTest (mapped : Mapped btcdRV64BuildWitnessProgramBase btcdRV64BuildWitnessProgram m)
+theorem callTestWith (present : Bool)
+    (mapped : Mapped btcdRV64BuildWitnessProgramBase btcdRV64BuildWitnessProgram m)
     (ex : TextAccess p btcdRV64BuildWitnessProgramBase btcdRV64BuildWitnessProgram.size)
     (safe : DisjointRead sp 153 btcdRV64BuildWitnessProgramBase btcdRV64BuildWitnessProgram.size)
     (write : Span p.writable sp 153) (aligned : sp.toNat % 8 = 0)
     (stack : r 2 = sp + 88) (guard : DataAccess p.readable (r 27 + 16) 8)
-    (room : (readLE m (r 27 + 16) 8).toNat < (r 2).toNat) (witness : r 17 = 1) :
-    CheckedArrives p ⟨btcdRV64BuildWitnessProgramBase, r, m⟩ (AtTest m sp r) := by
+    (room : (readLE m (r 27 + 16) 8).toNat < (r 2).toNat)
+    (witness : r 17 = if present then 1 else 0) :
+    CheckedArrives p ⟨btcdRV64BuildWitnessProgramBase, r, m⟩ (AtTestWith present m sp r) := by
   have initial : Framed m m sp 153 := fun _ _ _ => rfl
   rv_block mapped
   refine ⟨guard, ?_⟩
@@ -92,6 +104,17 @@ theorem callTest (mapped : Mapped btcdRV64BuildWitnessProgramBase btcdRV64BuildW
   rw [atBase]
   simp (disch := decide) only [BitVec.ofNat_eq_ofNat, DisjointRead.read_field,
     Scan.read_eight, true_and]
-  simp [readByte, storeLE]
+  cases present <;> simp [readByte, storeLE]
+
+/-- With nonempty witness data, buildWitnessProgram spills its arguments
+and calls IsWitnessProgram with the three locking slice words. -/
+theorem callTest (mapped : Mapped btcdRV64BuildWitnessProgramBase btcdRV64BuildWitnessProgram m)
+    (ex : TextAccess p btcdRV64BuildWitnessProgramBase btcdRV64BuildWitnessProgram.size)
+    (safe : DisjointRead sp 153 btcdRV64BuildWitnessProgramBase btcdRV64BuildWitnessProgram.size)
+    (write : Span p.writable sp 153) (aligned : sp.toNat % 8 = 0)
+    (stack : r 2 = sp + 88) (guard : DataAccess p.readable (r 27 + 16) 8)
+    (room : (readLE m (r 27 + 16) 8).toNat < (r 2).toNat) (witness : r 17 = 1) :
+    CheckedArrives p ⟨btcdRV64BuildWitnessProgramBase, r, m⟩ (AtTest m sp r) :=
+  callTestWith true mapped ex safe write aligned stack guard room witness
 
 end BtcLean.Impl.ISA.RV64.BuildWitness

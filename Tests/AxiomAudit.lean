@@ -868,6 +868,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.AtAlt.toBuild
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.returnUnexpected
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.returns_unexpected
+#assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.callTestWith
+#assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.SavedWith.afterTest
+#assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.witnessBranch
+#assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.testResources
+#assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.leaveNil
+#assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.returns_absent
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.AtAlt.toBuildWithFrame
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.FrameData.afterWitness
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.resumeWitness
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.returns_witnessAbsent
 #assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.returns_none
 #assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.continueWrite
 #assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.callTest

@@ -29,14 +29,21 @@ variable {s : State}
 
 /-- The caller and callee frames still contain both return words,
 the engine and the witness-presence byte after the pointer spill. -/
-theorem Saved.afterTest (h : Saved m heap sp vm ra) (data : Word) :
-    Saved m (storeLE 8 heap (sp + 8) data) sp vm ra := by
+theorem SavedWith.afterTest {present : Bool}
+    (h : SavedWith present m heap sp vm ra) (data : Word) :
+    SavedWith present m (storeLE 8 heap (sp + 8) data) sp vm ra := by
   refine ⟨Framed.write (by decide) h.1, ?_⟩
   have atBase (out : Memory) : readLE out sp 8 = readLE out (sp + 0) 8 := by simp
   rw [atBase]
   simp (disch := decide) only [DisjointRead.read_field]
   rw [← atBase]
   exact h.2
+
+/-- The caller and callee frames still contain both return words,
+the engine and the set witness byte after the pointer spill. -/
+theorem Saved.afterTest (h : Saved m heap sp vm ra) (data : Word) :
+    Saved m (storeLE 8 heap (sp + 8) data) sp vm ra :=
+  SavedWith.afterTest (present := true) h data
 
 /-- The complete nested call includes the mapped entry, a checked
 trace to its return instruction and the checked return itself. -/
@@ -87,6 +94,6 @@ theorem test_none
   refine ⟨after, _, before, path, entry, body, ret, step, back.trans link, rsp,
     g.trans tg, no, ?_⟩
   rw [mem]
-  exact saved.afterTest data
+  exact Saved.afterTest saved data
 
 end BtcLean.Impl.ISA.RV64.BuildWitness

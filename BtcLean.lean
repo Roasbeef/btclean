@@ -628,6 +628,9 @@ import BtcLean.Impl.ISA.RV64.EngineParseComplete
 import BtcLean.Impl.ISA.RV64.EngineWitnessCall
 import BtcLean.Impl.ISA.RV64.EngineWitnessSetupCall
 import BtcLean.Impl.ISA.RV64.EngineUnexpected
+import BtcLean.Impl.ISA.RV64.BuildWitnessAbsent
+import BtcLean.Impl.ISA.RV64.EngineWitnessFrame
+import BtcLean.Impl.ISA.RV64.EngineWitnessAbsent
 import BtcLean.Impl.ISA.RV64.BuildWitnessCheck
 import BtcLean.Impl.ISA.RV64.BuildWitnessEntry
 import BtcLean.Impl.ISA.RV64.BuildWitnessReach

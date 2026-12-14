@@ -1083,6 +1083,15 @@ The caller checks the same input again before passing both script
 headers to the helper. The constructor returns before Execute.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineUnexpected`.
 
+[NewEngine.returns_witnessAbsent](../../BtcLean/Impl/ISA/RV64/EngineWitnessAbsent.lean)
+checks the RV64 constructor with WITNESS and BIP16 enabled,
+a locking script outside both templates and no witness on the
+selected input. The helper returns a nil error. Its frame keeps
+the caller fields needed for tokenizer setup and the transaction
+copy. The same four allocations suffice. The path audit excludes
+the disabled check and the error conversion.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessAbsent`.
+
 [RV64 IsPushOnlyScript](../../BtcLean/Impl/ISA/RV64/PushOnly.lean)
 checks the call to Next and the return at offset 112. An opcode
 above OP_16 stops the scan. At exhaustion the helper tests the nil

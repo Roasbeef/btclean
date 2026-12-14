@@ -385,6 +385,9 @@ Checked claims:
   checks a nil engine and error 63 from constructor entry when
   WITNESS and BIP16 are on and the selected input supplies a
   witness outside both templates.
+* [RV64.NewEngine.returns_witnessAbsent](RV64/EngineWitnessAbsent.lean)
+  checks the same path with an empty witness through the helper,
+  tokenizer setup and transaction copy to a successful return.
 * [RV64.BuildWitness.run](RV64/BuildWitness.lean) checks the
   unexpected-witness error from the linked constructor helper.
   The conversion copies the error and preserves both return links.

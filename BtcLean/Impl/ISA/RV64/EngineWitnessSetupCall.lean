@@ -45,8 +45,10 @@ def WitnessCall (p : Permissions) (live : Word → Prop) (m : Memory) (sp vm : W
   Allocated p live sp vm 440 ∧ Preserved live sp 296 m s.mem
 
 /-- After the alternate stack is allocated, WITNESS and BIP16
-select the helper call and the saved input selects the witness bit. -/
-theorem AtAlt.toBuild (e : Spend.Entry (DataAccess p.readable) m sp (r 13) (r 14) i count len)
+select the helper call. Both stack allocations and the supplied
+engine model still hold at the helper entry. -/
+theorem AtAlt.toBuildWithFrame
+    (e : Spend.Entry (DataAccess p.readable) m sp (r 13) (r 14) i count len)
     (h : AtAlt p live sp vm pair m r e.script (word len) e.cap main s)
     (env : Setup p live sp m) (witness : ((r 15).truncate 32).zeroExtend 64 &&& 4096 ≠ 0)
     (p2sh : ((r 15).truncate 32).zeroExtend 64 &&& 1 ≠ 0)
@@ -55,8 +57,12 @@ theorem AtAlt.toBuild (e : Spend.Entry (DataAccess p.readable) m sp (r 13) (r 14
       respond s sp (r 27) (btcdRV64NewEngineBase + 1160) 1000) :
     ∃ alt t, ViaStack p (withObject (roots live vm pair) main (24 * 1003)) respond sp (r 27)
       (btcdRV64NewEngineBase + 1160) 1000 alt s t ∧
-      WitnessCall p live m sp vm r e.script (word len) e.cap n t := by
-  obtain ⟨alt, ⟨pc, regs, heap⟩, via, dest, top, thread, ptr, _, _, now⟩ :=
+      WitnessCall p live m sp vm r e.script (word len) e.cap n t ∧
+      Allocated p (roots live vm pair) sp main (24 * 1003) ∧
+      Allocated p (withObject (roots live vm pair) main (24 * 1003)) sp alt (24 * 1000) ∧
+      FrameData p live sp vm pair m r e.script (word len) e.cap
+        (stacksModel vm pair (word len) r main alt) t.mem := by
+  obtain ⟨alt, ⟨pc, regs, heap⟩, via, dest, top, thread, ptr, first, second, now⟩ :=
     AtAltWith.toWitness h env runtime
   dsimp only at dest top thread ptr now
   subst pc
@@ -74,8 +80,24 @@ theorem AtAlt.toBuild (e : Spend.Entry (DataAccess p.readable) m sp (r 13) (r 14
       ptr top env.read env.aligned e observed now.kept now.saved
   obtain ⟨u, v, initial, call, answer, back, result, alloc, trace⟩ := via
   refine ⟨alt, t, ⟨u, v, initial, call, answer, back, result, alloc, trace.trans run⟩,
-    entry, link, stack, tls.trans thread, dst, sig, size, cap, pk, pkSize, pkCap, bit, ?_⟩
+    ⟨entry, link, stack, tls.trans thread, dst, sig, size, cap, pk, pkSize, pkCap, bit, ?_⟩,
+    first, second, by rw [mem]; exact now⟩
   rw [mem]
   exact ⟨plain, by simpa using now.saved.link, now.engine, now.kept⟩
+
+/-- After the alternate stack is allocated, WITNESS and BIP16
+select the helper call and the saved input selects the witness bit. -/
+theorem AtAlt.toBuild (e : Spend.Entry (DataAccess p.readable) m sp (r 13) (r 14) i count len)
+    (h : AtAlt p live sp vm pair m r e.script (word len) e.cap main s)
+    (env : Setup p live sp m) (witness : ((r 15).truncate 32).zeroExtend 64 &&& 4096 ≠ 0)
+    (p2sh : ((r 15).truncate 32).zeroExtend 64 &&& 1 ≠ 0)
+    (observed : e.WitnessFields live n)
+    (runtime : StackRuntime p (withObject (roots live vm pair) main (24 * 1003))
+      respond s sp (r 27) (btcdRV64NewEngineBase + 1160) 1000) :
+    ∃ alt t, ViaStack p (withObject (roots live vm pair) main (24 * 1003)) respond sp (r 27)
+      (btcdRV64NewEngineBase + 1160) 1000 alt s t ∧
+      WitnessCall p live m sp vm r e.script (word len) e.cap n t := by
+  obtain ⟨alt, t, via, call, _⟩ := AtAlt.toBuildWithFrame e h env witness p2sh observed runtime
+  exact ⟨alt, t, via, call⟩
 
 end BtcLean.Impl.ISA.RV64.NewEngine

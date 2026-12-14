@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.BuildWitnessReturn
   is clear. No witness element is accessed on this path.
 
   Checked claims:
+  * The original parser and constructor supply the helper permissions.
   * On every locking script outside the witness template, the
     linked helper checks that script and boxes error number 63.
   * The helper returns the boxed error through a checked return
@@ -34,6 +35,40 @@ open BtcLean.Impl.ISA.Core.Heap (Preserved)
 variable {live : Word → Prop} {old g cap : Word} {respond : State → Option State}
   {s t : State}
 
+/-- The constructor and parser layout gives both linked functions
+their stack slots, guard check and represented locking script bytes. -/
+theorem testResources (env : Setup p live old m) (parser : ParserImage p live m old g)
+    (ctx : ParseInput p live m old g data cap bytes) (free : StackClear live old)
+    (kept : Preserved live old 296 m heap) (stack : r 2 = old) (thread : r 27 = g) :
+    Span p.readable (frame old) 153 ∧ Span p.writable (frame old) 153 ∧
+    (frame old).toNat % 8 = 0 ∧ DataAccess p.readable (r 27 + 16) 8 ∧
+    (readLE heap (r 27 + 16) 8).toNat < (r 2).toNat ∧ bytes.length < 2 ^ 64 ∧
+    Span p.readable data bytes.length ∧ DisjointRead (frame old) 153 data bytes.length ∧
+    ∀ i (hi : i < bytes.length), heap (data + word i) = bytes[i].toBitVec := by
+  have layout := ctx.access.layout
+  have read := region layout.read env.read
+  have write := region layout.write env.write
+  have aligned : (frame old).toNat % 8 = 0 :=
+    (Spend.rvSlot (off := 8) (n := 8) (Execute.region layout.write env.write)
+      (Execute.aligned layout.write layout.aligned) (by decide) (by decide) (by decide)).1
+  have guard : DataAccess p.readable (r 27 + 16) 8 := by rw [thread]; exact ctx.access.guard
+  have room : (readLE heap (r 27 + 16) 8).toNat < (r 2).toNat := by
+    rw [thread, kept _ _ parser.guard parser.apart, stack]
+    have bound := Execute.base_nat layout.write
+    have enough := (Execute.enough layout.write env.write parser.room).2.2
+    omega
+  have bound : bytes.length < 2 ^ 64 := by have := ctx.fits; omega
+  have readable : Span p.readable data bytes.length := by
+    by_cases h : 0 < bytes.length
+    · exact (ctx.access.lookup 0 h).2.2.1
+    have size : bytes.length = 0 := by omega
+    rw [size]
+    exact ⟨by omega, fun i hi => by omega⟩
+  have apart := separate (free _ _ ctx.backing ctx.outside.1)
+  have contents (i : Nat) (hi : i < bytes.length) : heap (data + word i) = bytes[i].toBitVec :=
+    (kept.byte ctx.backing ctx.outside.1 hi).trans (ctx.contents i hi)
+  exact ⟨read, write, aligned, guard, room, bound, readable, apart, contents⟩
+
 /-- With a clear script-hash marker, a set witness-presence byte
 and a locking slice rejected by the independent witness parser, the
 linked helper returns ErrWitnessUnexpected. The only runtime response
@@ -52,31 +87,11 @@ theorem run (env : Setup p live old m) (parser : ParserImage p live m old g)
   obtain ⟨pc, rs, out⟩ := s
   dsimp only at entry stack thread even dst ptr len witness kept plain
   subst pc vm
-  have layout := ctx.access.layout
-  have read := region layout.read env.read
-  have write := region layout.write env.write
-  have aligned : (frame old).toNat % 8 = 0 :=
-    (Spend.rvSlot (off := 8) (n := 8) (Execute.region layout.write env.write)
-      (Execute.aligned layout.write layout.aligned) (by decide) (by decide) (by decide)).1
+  obtain ⟨read, write, aligned, guard, room, bound, readable, apart, contents⟩ :=
+    testResources env parser ctx free kept stack thread
   have current := image.after kept
   have safe := separate (free _ _ current.build.2.2.1 current.build.2.2.2)
   have gap := separate (free _ _ current.test.2.2.1 current.test.2.2.2)
-  have guard : DataAccess p.readable (rs 27 + 16) 8 := by rw [thread]; exact ctx.access.guard
-  have room : (readLE out (rs 27 + 16) 8).toNat < (rs 2).toNat := by
-    rw [thread, kept _ _ parser.guard parser.apart, stack]
-    have bound := Execute.base_nat layout.write
-    have enough := (Execute.enough layout.write env.write parser.room).2.2
-    omega
-  have bound : bytes.length < 2 ^ 64 := by have := ctx.fits; omega
-  have readable : Span p.readable data bytes.length := by
-    by_cases h : 0 < bytes.length
-    · exact (ctx.access.lookup 0 h).2.2.1
-    have size : bytes.length = 0 := by omega
-    rw [size]
-    exact ⟨by omega, fun i hi => by omega⟩
-  have apart := separate (free _ _ ctx.backing ctx.outside.1)
-  have contents (i : Nat) (hi : i < bytes.length) : out (data + word i) = bytes[i].toBitVec :=
-    (kept.byte ctx.backing ctx.outside.1 hi).trans (ctx.contents i hi)
   obtain ⟨cut, via⟩ :=
     test_none current.build.1 current.build.2.1 safe current.test.1 current.test.2.1 gap
       write aligned (stack.trans (caller old).symm) guard room witness ptr len bound
