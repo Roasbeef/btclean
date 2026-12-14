@@ -102,29 +102,21 @@ theorem Retained.after (h : Retained p m sp fs ret r)
     tls, (kept _ (by decide) (by decide)).trans (same.trans key.symm), arg, link.trans slot, valid⟩
 
 set_option maxHeartbeats 1500000 in
--- Follow the three vector tests, the canary and all six pops through RET.
-/-- With empty auxiliary vectors, the interpreter checks the canary,
-restores the caller and returns its selected Boolean. -/
-theorem retireWith (ok : Bool) (mapped : Mapped base body heap)
+-- The guard, six pops and RET are common to both cleanup branches.
+/-- After vector cleanup the interpreter checks the canary, restores
+the caller and returns the selected Boolean in the low register. -/
+theorem retireAfter (ok : Bool) (mapped : Mapped base body heap)
     (access : UserSpan p.readable sp 1848)
     (stack : r 4 = sp + 1848) (ready : Retained p heap sp fs ret r)
-    (bp : regs 5 = sp + 1840) (cur : regs 13 = 0) (last : regs 15 = 0)
+    (bp : regs 5 = sp + 1840)
     (answer : regs 14 = if ok then 1 else 0)
-    (vec : readLE heap (sp + 288#64) 8 = 0) (ex : UserSpan p.executable base body.size) :
-    Returns p ⟨base + 1344, regs, f, heap, fs⟩ (fun t =>
+    (ex : UserSpan p.executable base body.size) :
+    Returns p ⟨base + 1438, regs, f, heap, fs⟩ (fun t =>
       t.pc = ret ∧ t.fsBase = fs ∧ GetOp.Restored r t.regs ∧
       t.regs 0 = (if ok then 1 else 0) ∧ t.mem = heap) := by
   obtain ⟨s5, s15, s14, s13, s12, s3, tls, same, arg, slot, valid⟩ := ready
   change RunToRet (some p) _ _
   have exec : Need (some p) (fun p => UserSpan p.executable base body.size) := Need.some.mpr ex
-  x86_block mapped
-  rw [cur, last, ite_eq_left (by decide)]
-  x86_block mapped
-  rw [last, ite_eq_left (by decide)]
-  x86_block mapped
-  normBp bp
-  refine ⟨Spend.xSlot access (by decide), ?_⟩
-  rw [vec, ite_eq_left (by decide)]
   x86_block mapped
   normBp bp
   refine ⟨Spend.xSlot access (by decide), tls, ?_⟩
@@ -138,6 +130,31 @@ theorem retireWith (ok : Bool) (mapped : Mapped base body heap)
     [GetOp.Restored, put_apply, ↓reduceIte, stack, answer, BitVec.add_assoc, BitVec.reduceAdd,
     s3, s5, s12, s13, s14, s15, and_true]
   all_goals exact valid
+
+set_option maxHeartbeats 1500000 in
+-- Follow the three vector tests up to the canary comparison.
+/-- With empty auxiliary vectors, the interpreter checks the canary,
+restores the caller and returns its selected Boolean. -/
+theorem retireWith (ok : Bool) (mapped : Mapped base body heap)
+    (access : UserSpan p.readable sp 1848)
+    (stack : r 4 = sp + 1848) (ready : Retained p heap sp fs ret r)
+    (bp : regs 5 = sp + 1840) (cur : regs 13 = 0) (last : regs 15 = 0)
+    (answer : regs 14 = if ok then 1 else 0)
+    (vec : readLE heap (sp + 288#64) 8 = 0) (ex : UserSpan p.executable base body.size) :
+    Returns p ⟨base + 1344, regs, f, heap, fs⟩ (fun t =>
+      t.pc = ret ∧ t.fsBase = fs ∧ GetOp.Restored r t.regs ∧
+      t.regs 0 = (if ok then 1 else 0) ∧ t.mem = heap) := by
+  change RunToRet (some p) _ _
+  have exec : Need (some p) (fun p => UserSpan p.executable base body.size) := Need.some.mpr ex
+  x86_block mapped
+  rw [cur, last, ite_eq_left (by decide)]
+  x86_block mapped
+  rw [last, ite_eq_left (by decide)]
+  x86_block mapped
+  normBp bp
+  refine ⟨Spend.xSlot access (by decide), ?_⟩
+  rw [vec, ite_eq_left (by decide)]
+  exact retireAfter ok mapped access stack ready bp answer ex
 
 /-- With both temporary vectors empty and the success byte set, the
 interpreter checks the stack canary, restores its caller and returns true. -/

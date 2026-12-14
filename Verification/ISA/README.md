@@ -3360,6 +3360,16 @@ outside its 112-byte frame and the main stack header. Replay with
 [X86.Eval.Copy.callCopy](../../BtcLean/Impl/ISA/X86/EvalCopyCall.lean)
 checks the MINIMALDATA test and linked call after the first read.
 The copy helper takes the reader's three null pointers as its source.
+[X86.Eval.Payload.returns_single](../../BtcLean/Impl/ISA/X86/EvalPayloadReturn.lean)
+connects the insertion to the checked EvalScript return when the
+push consumes the script. The proof keeps the parsed buffer live
+across two more allocations and proves that deleting this buffer
+leaves the stack and its contents intact. The reader and both stack
+allocations have separate contracts, as do the resolved copy and
+release. A successful interpreter return can still leave a false
+item. The final truth test belongs to VerifyScript.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadReturn`.
+
 For a first push of one to 520 bytes,
 [X86.Eval.Payload.ready](../../BtcLean/Impl/ISA/X86/EvalPayloadReady.lean)
 checks the call from EvalScript to the stack insertion helper.

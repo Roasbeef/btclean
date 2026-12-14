@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.EvalLimit
   caller data, the return address or the thread canary.
 
   Checked claims:
+  * An allocated data vector reaches cleanup with its original pointer.
   * A balanced last iteration within the combined stack limit reaches
     the checked return, with or without an error pointer.
   * The caller receives true, recovers its registers and retains every
@@ -70,9 +71,11 @@ theorem final_read (counter : DisjointRead (sp + 108#64) 4 a n)
   · rename_i present
     rw [(safe present).read_store, counter.read_store]
 
-private theorem retained (frame : ExitFrame p m base sp fs ret err r) :
+/-- The status and counter stores preserve the interpreter's saved caller. -/
+theorem retainedAfter {heap : Memory} (frame : ExitFrame p heap base sp fs ret err r)
+    (kept : Retained p m sp fs ret r) :
     Retained p (reportSuccess (increment m sp) err) sp fs ret r := by
-  apply frame.kept.after
+  apply kept.after
   · intro off lo hi
     apply final_read
     · apply DisjointRead.atOffsets
@@ -83,6 +86,58 @@ private theorem retained (frame : ExitFrame p m base sp fs ret err r) :
       simpa using (frame.out present).2.field off.toNat 8 hi
   · exact final_read (frame.safe.storeField 108 4 (by decide)) (fun h => (frame.apart h).1)
   · exact final_read ((ret_apart sp).storeField 108 4 (by decide)) (fun h => (frame.apart h).2)
+
+/-- With no bytes or pending conditionals left, the opcode position
+advances once and execution reaches the success block. -/
+theorem advanceBalanced (code : Mapped base body m) (ex : UserSpan p.executable base body.size)
+    (target : (base + 8080).toNat < 2 ^ 47)
+    (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
+    (top : regs 4 = sp) (bp : regs 5 = sp + 1840)
+    (final : readLE m (sp + 184#64) 8 = readLE m (sp + 144#64) 8)
+    (balanced : (readLE m (sp + 96#64) 4).truncate 32 = 0) :
+    ∃ rs flags, CheckedTrace p ⟨base + 723, regs, f, m, fs⟩
+        ⟨base + 8080, rs, flags, increment m sp, fs⟩ ∧
+      rs 4 = sp ∧ rs 5 = sp + 1840 := by
+  obtain ⟨_, ⟨pc, rs, g, mem, seg⟩, loop, dest, same, tls, kept⟩ :=
+    advance (fs := fs) (f := f) code bp access write target ex
+  dsimp only at dest same tls kept
+  rw [final, ite_eq_right (by omega), balanced, ite_eq_left rfl] at dest
+  subst pc mem seg
+  exact ⟨rs, g, loop, (kept 4 (by decide)).trans top, (kept 5 (by decide)).trans bp⟩
+
+/-- The last balanced iteration with an arbitrary temporary buffer
+updates the opcode position and reports success before deallocation. -/
+theorem reportBalanced {buf : Word}
+    (mapped : Mapped base coreAMD64EvalScript m)
+    (exec : UserSpan p.executable base coreAMD64EvalScript.size)
+    (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
+    (slot : readLE m (sp + 152#64) 8 = err) (one : readLE m (sp + 66#64) 1 = 1)
+    (first : readLE m (sp + 288#64) 8 = buf) (alt : readLE m (sp + 320#64) 8 = 0)
+    (last : readLE m (sp + 328#64) 8 = 0)
+    (out : err ≠ 0 → Output p sp err 4)
+    (top : regs 4 = sp) (bp : regs 5 = sp + 1840)
+    (final : readLE m (sp + 184#64) 8 = readLE m (sp + 144#64) 8)
+    (balanced : (readLE m (sp + 96#64) 4).truncate 32 = 0) :
+    CheckedArrives p ⟨base + 723, regs, f, m, fs⟩
+      (CleanupAt base fs sp buf (reportSuccess (increment m sp) err)) := by
+  have fits : 0 + 2048 ≤ coreAMD64EvalScript.size := by decide +kernel
+  have code := region_mapped mapped 0 2048
+  have ex := region_span exec fits
+  rw [BitVec.add_zero, ← body_eq] at code ex
+  obtain ⟨rs', flags', loop, newTop, newBp⟩ :=
+    advanceBalanced (f := f) (fs := fs) code ex (exec.2 8080 (by decide +kernel)).1
+      access write top bp final balanced
+  have image := preserve loop mapped exec
+  have current := preserve loop code ex
+  obtain ⟨_, t, run, result⟩ :=
+    succeedWith (buf := buf) (f := flags') (fs := fs) current image exec access newTop newBp
+      (err := err) (by simp (disch := decide) only [increment, DisjointRead.read_field, slot])
+      (by simp (disch := decide) only [increment, DisjointRead.read_field, one])
+      (by simp (disch := decide) only [increment, DisjointRead.read_field, first])
+      (by simp (disch := decide) only [increment, DisjointRead.read_field, alt])
+      (by simp (disch := decide) only [increment, DisjointRead.read_field, last])
+      out ex
+  exact ⟨(exec.2 723 (by decide +kernel)).1, t, loop.trans run, result⟩
 
 /-- After the combined limit passes, a balanced final iteration
 increments the counter and returns success to the original caller. -/
@@ -97,15 +152,10 @@ theorem returns_balanced (frame : ExitFrame p m base sp fs ret err r)
   have code := region_mapped frame.image 0 2048
   have ex := region_span frame.exec fits
   rw [BitVec.add_zero, ← body_eq] at code ex
-  obtain ⟨_, ⟨pc, rs', flags', mem, seg⟩, loop, dest, same, tls, kept'⟩ :=
-    advance (fs := fs) (f := f) code bp
-      frame.access frame.write (frame.exec.2 8080 (by decide +kernel)).1 ex
-  dsimp only at dest same tls kept'
-  rw [final, ite_eq_right (by omega), balanced, ite_eq_left rfl] at dest
-  subst pc mem seg
+  obtain ⟨rs', flags', loop, newTop, newBp⟩ :=
+    advanceBalanced (f := f) (fs := fs) code ex (frame.exec.2 8080 (by decide +kernel)).1
+      frame.access frame.write top bp final balanced
   apply Returns.prepend loop
-  have newTop := (kept' 4 (by decide)).trans top
-  have newBp := (kept' 5 (by decide)).trans bp
   have image := preserve loop frame.image frame.exec
   have current := preserve loop code ex
   obtain ⟨_, ⟨pc, rs'', flags'', mem, seg⟩, run, dest, _, saved, tls, cur, last, one, vec, eq⟩ :=
@@ -119,7 +169,7 @@ theorem returns_balanced (frame : ExitFrame p m base sp fs ret err r)
   dsimp only at dest saved tls cur last one vec eq
   subst pc mem seg
   exact Returns.prepend run (retire (preserve run current ex) frame.access frame.stack
-    (retained frame) saved cur last one vec ex)
+    (retainedAfter frame frame.kept) saved cur last one vec ex)
 
 /-- With at most 1000 main-stack items and no open conditionals, the
 final push reaches RET with success, preserving the caller and writing

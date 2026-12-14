@@ -255,23 +255,28 @@ theorem preserve {s t : State} {code : Array (BitVec 8)}
     Mapped base code t.mem := fun i hi =>
   (CheckedTrace.frame path (p.protectedCode _ (ex.2 i hi).2)).trans (mapped i hi)
 
+/-- Success keeps the data buffer address when entering the destructor tests. -/
+def CleanupAt (base fs sp buf : Word) (m : Memory) (t : State) : Prop :=
+  t.pc = base + 1344 ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧ t.fsBase = fs ∧
+  t.regs 13 = 0 ∧ t.regs 15 = 0 ∧ t.regs 14 = 1 ∧ readLE t.mem (sp + 288#64) 8 = buf ∧
+  t.mem = m
+
 /-- The success branch reaches the destructor tests with two null
 vectors and the saved success byte. -/
 def Cleanup (base fs sp : Word) (m : Memory) (t : State) : Prop :=
-  t.pc = base + 1344 ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧ t.fsBase = fs ∧
-  t.regs 13 = 0 ∧ t.regs 15 = 0 ∧ t.regs 14 = 1 ∧ readLE t.mem (sp + 288#64) 8 = 0 ∧
-  t.mem = m
+  CleanupAt base fs sp 0 m t
 
 set_option maxHeartbeats 1100000 in
 -- Check the jump from the separate success block back to vector cleanup.
-private theorem clear (mapped : Mapped (base + 8094) report heap)
+private theorem clear {buf : Word} (mapped : Mapped (base + 8094) report heap)
     (access : UserSpan p.readable sp 1848) (stack : r 4 = sp) (bp : r 5 = sp + 1840)
     (slotEq : readLE heap (sp + 152#64) 8 = err) (one : readLE heap (sp + 66#64) 1 = 1)
-    (first : readLE heap (sp + 288#64) 8 = 0) (second : readLE heap (sp + 320#64) 8 = 0)
+    (first : readLE heap (sp + 288#64) 8 = buf) (second : readLE heap (sp + 320#64) 8 = 0)
     (last : readLE heap (sp + 328#64) 8 = 0) (out : Output p sp err 4)
     (valid : (base + 1344).toNat < 2 ^ 47)
     (fetch : UserSpan p.executable (base + 8094) report.size) :
-    CheckedArrives p ⟨base + 8094, r, f, heap, fs⟩ (Cleanup base fs sp (storeLE 4 heap err 0)) := by
+    CheckedArrives p ⟨base + 8094, r, f, heap, fs⟩
+      (CleanupAt base fs sp buf (storeLE 4 heap err 0)) := by
   rw [← BitVec.add_zero (base + 8094)]
   x86_block mapped
   normBp bp
@@ -373,17 +378,17 @@ set_option maxHeartbeats 1500000 in
 -- Check both jumps from the late error test back into earlier code.
 /-- After the last opcode and a balanced conditional stack, the linked
 interpreter clears the optional error word and loads both vector pointers. -/
-theorem succeed (mapped : Mapped base body m)
+theorem succeedWith {buf : Word} (mapped : Mapped base body m)
     (text : Mapped base coreAMD64EvalScript m)
     (exec : UserSpan p.executable base coreAMD64EvalScript.size)
     (access : UserSpan p.readable sp 1848) (stack : r 4 = sp) (bp : r 5 = sp + 1840)
     (slotEq : readLE m (sp + 152#64) 8 = err) (one : readLE m (sp + 66#64) 1 = 1)
-    (first : readLE m (sp + 288#64) 8 = 0) (second : readLE m (sp + 320#64) 8 = 0)
+    (first : readLE m (sp + 288#64) 8 = buf) (second : readLE m (sp + 320#64) 8 = 0)
     (last : readLE m (sp + 328#64) 8 = 0)
     (out : err ≠ 0 → Output p sp err 4)
     (ex : UserSpan p.executable base body.size) :
     CheckedArrives p ⟨base + 8080, r, f, m, fs⟩
-      (Cleanup base fs sp (reportSuccess m err)) := by
+      (CleanupAt base fs sp buf (reportSuccess m err)) := by
   have test := region_mapped text 8080 14
   have read := region_span exec (show 8080 + 14 ≤ coreAMD64EvalScript.size by decide +kernel)
   rw [← testBytes.property] at test read
@@ -407,5 +412,20 @@ theorem succeed (mapped : Mapped base body m)
   have eq : report = region coreAMD64EvalScript 8094 40 := reportBytes.property
   rw [← eq] at late fetch
   exact clear late access stack bp slotEq one first second last (out absent) valid fetch
+
+/-- After the last opcode and a balanced conditional stack, the linked
+interpreter with null temporary storage reaches cleanup with success. -/
+theorem succeed (mapped : Mapped base body m)
+    (text : Mapped base coreAMD64EvalScript m)
+    (exec : UserSpan p.executable base coreAMD64EvalScript.size)
+    (access : UserSpan p.readable sp 1848) (stack : r 4 = sp) (bp : r 5 = sp + 1840)
+    (slotEq : readLE m (sp + 152#64) 8 = err) (one : readLE m (sp + 66#64) 1 = 1)
+    (first : readLE m (sp + 288#64) 8 = 0) (second : readLE m (sp + 320#64) 8 = 0)
+    (last : readLE m (sp + 328#64) 8 = 0)
+    (out : err ≠ 0 → Output p sp err 4)
+    (ex : UserSpan p.executable base body.size) :
+    CheckedArrives p ⟨base + 8080, r, f, m, fs⟩
+      (Cleanup base fs sp (reportSuccess m err)) :=
+  succeedWith mapped text exec access stack bp slotEq one first second last out ex
 
 end BtcLean.Impl.ISA.X86.Eval

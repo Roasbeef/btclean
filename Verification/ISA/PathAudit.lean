@@ -303,6 +303,7 @@ import BtcLean.Impl.ISA.X86.MemmoveRuntime
 import BtcLean.Impl.ISA.X86.EvalCopyCall
 import BtcLean.Impl.ISA.X86.EvalCopy
 import BtcLean.Impl.ISA.X86.EvalPayloadReady
+import BtcLean.Impl.ISA.X86.EvalPayloadReturn
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
@@ -1175,6 +1176,9 @@ run_cmd do
     ``ISA.X86.Eval.Copy.returns_zero,
     ``ISA.X86.Eval.Payload.read, ``ISA.X86.Eval.Payload.first,
     ``ISA.X86.Eval.Payload.call, ``ISA.X86.Eval.Payload.ready,
+    ``ISA.X86.Eval.Payload.callDelete, ``ISA.X86.Eval.Payload.release,
+    ``ISA.X86.Eval.Payload.finish, ``ISA.X86.Eval.Payload.resume,
+    ``ISA.X86.Eval.Payload.insert, ``ISA.X86.Eval.Payload.returns_single,
     ``ISA.X86.Verify.testZero, ``ISA.X86.Verify.routeFalse, ``ISA.X86.Verify.finishZero,
     ``ISA.X86.Verify.Zero.evaluate, ``ISA.X86.Verify.returns_zero,
     ``ISA.X86.Eval.countNop, ``ISA.X86.Eval.jumpNop, ``ISA.X86.Eval.dispatchNop,
@@ -2355,6 +2359,18 @@ run_cmd do
       for part in [``ISA.X86.Verify.singleItem, ``ISA.X86.Verify.routeFalse, ``ISA.X86.Verify.setError,
           ``ISA.X86.Verify.returnDecision, ``ISA.X86.Verify.finishOne, ``ISA.X86.Verify.retire] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Eval.Payload.returns_single then
+      for part in [``ISA.X86.Eval.Payload.ready, ``ISA.X86.Eval.Payload.insert,
+          ``ISA.X86.Eval.Payload.freeReader, ``ISA.X86.Eval.Payload.freeFrame,
+          ``ISA.X86.GetOp.checked_vector, ``ISA.X86.StackCopy.returns_payload,
+          ``ISA.X86.Memmove.arrives, ``ISA.X86.Eval.Payload.resume,
+          ``ISA.X86.Eval.Copy.passLimit, ``ISA.X86.Eval.reportBalanced,
+          ``ISA.X86.Eval.Payload.callDelete, ``ISA.X86.Eval.Payload.release,
+          ``ISA.X86.Eval.Payload.finish, ``ISA.X86.Eval.retireAfter, ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.X86.Eval.Copy.returns_zero then
+        throwError "{n} unexpectedly uses the empty push"
     if n == ``ISA.X86.Eval.Payload.ready then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.X86.Eval.Payload.first, ``ISA.X86.Eval.Payload.call,

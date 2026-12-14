@@ -980,6 +980,11 @@ Checked claims:
 * [X86.StackCopy.returns_first](X86/StackCopy.lean) returns through
   the caller's link with a single empty item, an unchanged source
   header and the saved registers restored.
+* [X86.Eval.Payload.returns_single](X86/EvalPayloadReturn.lean)
+  follows the reader, stack insertion and release of the reader
+  buffer through the interpreter return. The single item matches
+  the result of Script.eval for any direct or prefixed push of one
+  to 520 bytes.
 * [X86.Eval.Payload.ready](X86/EvalPayloadReady.lean) follows the
   first nonempty push from EvalScript to the linked stack copy
   with a null stack, the actual source bytes and the saved link.
