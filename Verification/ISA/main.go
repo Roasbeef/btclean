@@ -265,18 +265,21 @@ var coreSymbols = []string{
 	zeroGuard, oneGuard, falseGuard, trueGuard,
 	popStack, falseVector, trueVector, evalCheckSig,
 	buildSignatureScript, findAndDelete, checkSignatureEncoding, checkPubKeyEncoding,
-	checkECDSASignature, transactionCheckerVTable,
+	checkECDSASignature, transactionCheckerVTable, prevectorInsert, prevectorChange,
 	coreShaCtor, coreShaWrite, coreShaFinalize,
 	coreRipemdCtor, coreRipemdWrite, coreRipemdFinalize,
 }
 
-// Three translation units each define a local copy of these two helpers.
+// Several translation units define local copies of these helpers.
 // Pin the copies reached from the selected interpreter's call sites.
 func matchesSymbol(machine elf.Machine, name string, sym elf.Symbol) bool {
 	if sym.Name != name {
 		return false
 	}
 	switch name {
+	case prevectorInsert:
+		return machine == elf.EM_RISCV && sym.Value == 0x3b96ac ||
+			machine == elf.EM_X86_64 && sym.Value == 0x517d80
 	case scriptNum:
 		return machine == elf.EM_RISCV && sym.Value == 0x648e44 ||
 			machine == elf.EM_X86_64 && sym.Value == 0x829320
@@ -612,6 +615,14 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = coreSignature, "EvalCheckSig"
 	case buildSignatureScript:
 		dst, suffix = coreSignature, "BuildSignatureScript"
+	case prevectorInsert:
+		dst, suffix = coreSignature, "PrevectorInsert"
+	case prevectorChange:
+		dst, suffix = coreSignature, "PrevectorChange"
+	case "malloc@plt":
+		dst, suffix = coreSignature, "MallocPLT"
+	case "free@plt":
+		dst, suffix = coreSignature, "FreePLT"
 	case findAndDelete:
 		dst, suffix = coreSignature, "FindAndDelete"
 	case checkSignatureEncoding:
@@ -801,7 +812,16 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 	}
 	table := must(symbols.Symbols())
 	var constants []elf.Symbol
+	var relocs []elf.Rela64
 	if t.debugDigest != "" {
+		relocs = t.dynamicRelocations(f)
+		for _, stub := range []elf.Symbol{
+			t.mallocStub(f, coreSignature, relocs),
+			t.libraryStub(f, coreSignature, "free", "Free"),
+		} {
+			names = append(names, stub.Name)
+			table = append(table, stub)
+		}
 		constants = evalConstants
 		if t.machine == elf.EM_RISCV {
 			for _, stub := range []elf.Symbol{
@@ -864,7 +884,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			log.Fatalf("%s: unexpected concrete error type in txscript.Error table", path)
 		}
 		if name == transactionCheckerVTable {
-			t.checkerRelocations(f, coreSignature, s, t.symbol(table, checkECDSASignature))
+			t.checkerRelocations(relocs, coreSignature, s, t.symbol(table, checkECDSASignature))
 		}
 		if allocationType(name) {
 			if err := checkAllocationType(t.machine, name, body); err != nil {

@@ -607,7 +607,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 237
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 252
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -663,6 +663,15 @@ checks the nine relative relocation addends against the dynamic tables.
 The first method slot at offset 16 targets 0x651a6a on RV64 and 0x834570
 on x86-64, plus the load bias. Establishing a live receiver and the
 loader's writes remains a caller obligation.
+
+The push operator calls local copies of `prevector::insert` at 0x3b96ac
+on RV64 and 0x517d80 on x86-64. The generator binds those copies,
+`prevector::change_capacity` and the imported `malloc` and `free`
+stubs. The x86-64 `malloc` import uses an eight-byte `.plt.got` entry.
+Its RIP-relative jump reads the unique `GLOB_DAT` slot for
+`malloc@GLIBC_2.2.5`. Both RV64 stubs and x86-64 `free` use ordinary
+PLT jump slots. Loader resolution and allocation results remain explicit
+caller obligations.
 
 [CoreStackImages](../../BtcLean/Impl/ISA/CoreStackImages.lean) binds
 the `popstack` helper in both Core executables. The debug symbols for

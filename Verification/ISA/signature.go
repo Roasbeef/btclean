@@ -101,11 +101,12 @@ func checkerAddends(machine elf.Machine, base, method uint64, relocs []elf.Rela6
 	return addends, nil
 }
 
-// Only the active dynamic RELA entries supply the target of a virtual call.
-// In particular, the file-backed RV64 table alone contains zeroes.
-func (t target) checkerRelocations(f *elf.File, dst *bytes.Buffer, table, method elf.Symbol) {
+// The active dynamic tables include both regular and jump relocations.
+func (t target) dynamicRelocations(f *elf.File) []elf.Rela64 {
 	rela := f.Section(".rela.dyn")
-	if rela == nil || rela.Type != elf.SHT_RELA || rela.Entsize != 24 || rela.Size%24 != 0 {
+	if rela == nil || rela.Type != elf.SHT_RELA || rela.Entsize != 24 || rela.Size%24 != 0 ||
+		int(rela.Link) >= len(f.Sections) || f.Sections[rela.Link] != f.Section(".dynsym") {
+
 		log.Fatalf("%s: unexpected dynamic relocation layout", t.path)
 	}
 	plt := f.Section(".rela.plt")
@@ -130,6 +131,12 @@ func (t target) checkerRelocations(f *elf.File, dst *bytes.Buffer, table, method
 	if err := binary.Read(io.MultiReader(rela.Open(), plt.Open()), f.ByteOrder, relocs); err != nil {
 		log.Fatal(err)
 	}
+	return relocs
+}
+
+// Only the active dynamic RELA entries supply the target of a virtual call.
+// In particular, the file-backed RV64 table alone contains zeroes.
+func (t target) checkerRelocations(relocs []elf.Rela64, dst *bytes.Buffer, table, method elf.Symbol) {
 	adds := must(checkerAddends(t.machine, table.Value, method.Value, relocs))
 	fmt.Fprintf(dst, "\n/-- RELA addends for the type information and eight methods starting at table + 8. -/\n")
 	fmt.Fprintf(dst, "def %sTransactionCheckerRelocations : Array (BitVec 64) := #[", t.name)
