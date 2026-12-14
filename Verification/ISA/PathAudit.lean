@@ -236,6 +236,7 @@ import BtcLean.Impl.ISA.X86.ExecuteReadFirst
 import BtcLean.Impl.ISA.X86.ExecutePushPath
 import BtcLean.Impl.ISA.X86.ExecutePushEntry
 import BtcLean.Impl.ISA.X86.ExecuteSecondPush
+import BtcLean.Impl.ISA.X86.ExecutePushSequence
 import BtcLean.Impl.ISA.X86.ExecuteOpcode
 import BtcLean.Impl.ISA.X86.ExecuteDispatch
 import BtcLean.Impl.ISA.X86.ExecuteHandler
@@ -1044,6 +1045,8 @@ run_cmd do
     ``ISA.X86.Execute.stackLimitWithin, ``ISA.X86.Execute.PushedSlice.nextStep,
     ``ISA.X86.Execute.FirstPush.nextStep, ``ISA.X86.Execute.PushReady.push,
     ``ISA.X86.Execute.FirstPush.secondPush,
+    ``ISA.X86.Execute.PushStage.run, ``ISA.X86.Execute.FirstPush.sequence,
+    ``ISA.X86.Execute.executePushSequence,
     ``ISA.X86.Execute.callNext, ``ISA.X86.Execute.AtStep.toNext, ``ISA.X86.Execute.firstNext,
     ``ISA.X86.Execute.ToNext.run, ``ISA.X86.Execute.FirstToken.call, ``ISA.X86.Execute.firstOpcode,
     ``ISA.X86.Execute.opcodeEntry, ``ISA.X86.Execute.smallOpcode,
@@ -3888,6 +3891,20 @@ run_cmd do
         throwError "{n} omits the Script Boolean"
       for part in [``ISA.X86.Execute.leavePopEmpty, ``ISA.X86.Execute.leavePopPositive] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.executePushSequence then
+      for part in [``ISA.X86.Execute.firstPush, ``ISA.X86.Execute.FirstPush.sequence,
+          ``ISA.X86.Execute.PushStage.run, ``ISA.X86.Execute.PushStage.append,
+          ``ISA.X86.Execute.PushStage.result, ``ISA.X86.Execute.PushStage.suffix,
+          ``ISA.X86.Execute.PushItems.keep, ``ISA.X86.Execute.PushItems.append,
+          ``ISA.X86.Execute.pushWidth_append, ``ISA.X86.Execute.PushReady.push,
+          ``ISA.X86.Execute.PushedSlice.nextStep, ``ISA.X86.Execute.stackLimitWithin,
+          ``ISA.X86.Execute.ReadOpcode.push, ``ISA.X86.Execute.readStep,
+          ``ISA.X86.Execute.leaveMore, ``ISA.X86.Execute.again, ``ISA.StackPush.previous,
+          ``ISA.Spend.PushSequence.read, ``ISA.Spend.PushSequence.nil_iff,
+          ``ISA.Spend.pushBounds, ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.X86.Execute.FirstPush.secondPush then
+        throwError "{n} depends on a fixed pair of pushes"
     if n == ``ISA.X86.Execute.FirstPush.secondPush then
       for part in [``ISA.X86.Execute.FirstPush.nextStep,
           ``ISA.X86.Execute.PushedSlice.nextStep, ``ISA.X86.Execute.PushedSlice.again,

@@ -954,6 +954,12 @@ import BtcLean.Impl.ISA.X86.ExecutePushNext
 import BtcLean.Impl.ISA.X86.ExecutePushDispatchAgain
 import BtcLean.Impl.ISA.X86.ExecutePushIteration
 import BtcLean.Impl.ISA.X86.ExecuteSecondPush
+import BtcLean.Impl.ISA.X86.ExecutePushItems
+import BtcLean.Impl.ISA.X86.ExecutePushStage
+import BtcLean.Impl.ISA.X86.ExecutePushAppend
+import BtcLean.Impl.ISA.X86.ExecutePushLoop
+import BtcLean.Impl.ISA.X86.ExecutePushResult
+import BtcLean.Impl.ISA.X86.ExecutePushSequence
 import BtcLean.Impl.ISA.X86.ExecuteStep
 import BtcLean.Impl.ISA.X86.ExecuteInvoke
 import BtcLean.Impl.ISA.X86.ExecuteNext

@@ -1837,6 +1837,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.PushReady.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.PushReady.push
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.FirstPush.secondPush
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.pushWidth_append
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushItems.append
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushItems.keep
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushStage.suffix
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.FirstPush.stage
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushStage.append
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushStage.run
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushStage.result
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.FirstPush.sequence
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.executePushSequence
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.callNext
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.stepStores_framed
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.step_slots

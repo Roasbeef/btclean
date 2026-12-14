@@ -664,6 +664,16 @@ The machine disables CLEANSTACK, SIGPUSHONLY, MINIMALDATA and
 WITNESS. The selected input must have no witness if the specification
 checks it. Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePayloadSpend`.
 
+[X86.Execute.executePushSequence](../../BtcLean/Impl/ISA/X86/ExecutePushSequence.lean)
+starts Execute with a returned engine. The first selected script
+can be the unlocking or the locking script. It must contain one
+to 1,000 nonempty pushes within 10,000 bytes. The loop checks
+the intermediate Step returns and protects all earlier stack
+items. The last push leaves the cursor at the end of the script
+and the operation count unchanged. The proof stops before the
+final stack limit test at Step offset 331.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushSequence`.
+
 [X86.Execute.FirstPush.secondPush](../../BtcLean/Impl/ISA/X86/ExecuteSecondPush.lean)
 checks two pushes on the first script selected by the constructor.
 After the first push, Step checks the stack limit and returns
