@@ -1028,6 +1028,9 @@ Checked claims:
 * [X86.Eval.Payload.secondInsertion](X86/EvalPayloadAppend.lean)
   checks the second push up to the linked insertion call,
   with both payloads and the exact reader capacity.
+* [X86.Eval.Payload.AtAppend.request](X86/EvalPayloadReserve.lean)
+  checks the 48-byte allocation request after one previous
+  element. A full vector of depth n requests 48 times n bytes.
 * [X86.Eval.Payload.second](X86/EvalPayloadBoth.lean) follows
   the second read through its return. It preserves the first
   stack item and checks reuse or replacement of the reader buffer.

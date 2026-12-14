@@ -3516,6 +3516,13 @@ end pointer. The reader capacity is the larger of the two lengths.
 The frame keeps the caller and both payloads intact.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadAppend`.
 
+[X86.Eval.Payload.AtAppend.request](../../BtcLean/Impl/ISA/X86/EvalPayloadReserve.lean)
+checks the linked allocation request at the second insertion.
+The general helper counts the old 24-byte headers and requests
+room for twice as many for depths from one to 1,000. The trace
+stops at operator new with the original caller and both payloads.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadReserve`.
+
 [X86.Eval.Payload.second](../../BtcLean/Impl/ISA/X86/EvalPayloadBoth.lean)
 uses the remaining bytes after the first push. The second reader
 returns at offset 533 with the exact token result, including a
