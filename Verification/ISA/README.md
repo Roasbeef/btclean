@@ -1428,6 +1428,18 @@ conversion sees the 24-byte descriptor size at `0xa42ec0` and the
 intervals and register slots 0 through 47 on this target as well.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessPositive`.
 
+The [OP_0 OP_NOP example](../../BtcLean/Impl/ISA/Spend/ZeroNopExample.lean)
+keeps index zero and all flags off. [RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessZeroReadback.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroReadback.lean)
+each supply a concrete entry state and modeled runtime replies.
+The `agrees` theorems prove rejection. The `readbacks` theorems
+check the two 24-byte descriptors at their conversion calls. Step
+ignores error 28 with a 46-byte message. Execute returns error 10
+with a 44-byte message. The fixtures include the pointed-to bytes
+and check them before the next allocation can reuse a destination.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessZeroReadback
+BtcLean.Impl.ISA.X86.EngineWitnessZeroReadback`.
+
 Three more cases per binary stop at the constructor return. Each
 selects a different input with a nonempty scriptSig and checks the
 original lengths and capacities in the two script headers and the

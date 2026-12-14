@@ -816,6 +816,15 @@ import BtcLean.Impl.ISA.X86.EngineResponderPositive
 import BtcLean.Impl.ISA.X86.EngineWitnessMemory
 import BtcLean.Impl.ISA.X86.EngineWitnessSetup
 import BtcLean.Impl.ISA.X86.EngineWitnessPositive
+import BtcLean.Impl.ISA.Spend.ZeroNopExample
+import BtcLean.Impl.ISA.RV64.EngineWitnessZeroMemory
+import BtcLean.Impl.ISA.RV64.EngineWitnessZeroSetup
+import BtcLean.Impl.ISA.RV64.EngineWitnessZeroRun
+import BtcLean.Impl.ISA.RV64.EngineWitnessZeroReadback
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroMemory
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroSetup
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroRun
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroReadback
 import BtcLean.Impl.ISA.InputAccess
 import BtcLean.Impl.ISA.CoreHeap
 import BtcLean.Impl.ISA.CoreAccess

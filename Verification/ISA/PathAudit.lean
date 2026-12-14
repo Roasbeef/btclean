@@ -93,6 +93,7 @@ import BtcLean.Impl.ISA.RV64.VerifyPushSpend
 import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.RV64.EngineWitnessAgreement
+import BtcLean.Impl.ISA.RV64.EngineWitnessZeroReadback
 import BtcLean.Impl.ISA.RV64.EngineClear
 import BtcLean.Impl.ISA.RV64.EngineFields
 import BtcLean.Impl.ISA.RV64.EnginePair
@@ -174,6 +175,7 @@ import BtcLean.Impl.ISA.RV64.ExecutePositiveReturn
 import BtcLean.Impl.ISA.RV64.ExecutePositiveSpend
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EngineWitnessPositive
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroReadback
 import BtcLean.Impl.ISA.X86.EngineClear
 import BtcLean.Impl.ISA.X86.EngineFields
 import BtcLean.Impl.ISA.X86.EnginePair
@@ -677,6 +679,7 @@ run_cmd do
     ``ISA.RV64.Execute.executePositive, ``ISA.RV64.Execute.returns_positive,
     ``ISA.RV64.EngineWitness.positiveRun, ``ISA.RV64.EngineWitness.dropReadbacks,
     ``ISA.RV64.EngineWitness.agrees,
+    ``ISA.RV64.EngineWitness.ZeroNop.agrees, ``ISA.RV64.EngineWitness.ZeroNop.readbacks,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
@@ -969,6 +972,7 @@ run_cmd do
     ``ISA.X86.Execute.leaveTrue, ``ISA.X86.Execute.Observed.finish,
     ``ISA.X86.Execute.executePositive, ``ISA.X86.Execute.returns_positive,
     ``ISA.X86.EngineWitness.agrees, ``ISA.X86.EngineWitness.positiveRun,
+    ``ISA.X86.EngineWitness.ZeroNop.agrees, ``ISA.X86.EngineWitness.ZeroNop.readbacks,
     ``ISA.X86.EngineWitness.dropReadbacks,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
@@ -2642,6 +2646,22 @@ run_cmd do
           ``ISA.RV64.EngineWitness.dropMessage, ``ISA.RV64.EngineWitness.numberReply,
           ``ISA.Spend.Copies.fields] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.EngineWitness.ZeroNop.readbacks then
+      for part in [``ISA.RV64.EngineWitness.ZeroNop.agrees,
+          ``ISA.RV64.EngineWitness.ZeroNop.rejected, ``ISA.RV64.EngineWitness.ZeroNop.calls,
+          ``ISA.RV64.EngineWitness.ZeroNop.rejectLive, ``ISA.RV64.EngineWitness.ZeroNop.setup,
+          ``ISA.RV64.EngineWitness.ZeroNop.stackSetup, ``ISA.RV64.EngineWitness.ZeroNop.entry,
+          ``ISA.RV64.EngineWitness.ZeroNop.unlocking, ``ISA.RV64.EngineWitness.ZeroNop.locking,
+          ``ISA.RV64.EngineWitness.ZeroNop.tables, ``ISA.RV64.EngineWitness.ZeroNop.errorSize,
+          ``ISA.RV64.EngineWitness.ZeroNop.falseMessage,
+          ``ISA.RV64.EngineWitness.ZeroNop.dropMessage, ``ISA.RV64.EngineWitness.conversion,
+          ``ISA.RV64.EngineWitness.returnedPtrs, ``ISA.RV64.NewEngine.returns_widthOne,
+          ``ISA.RV64.Execute.returns_zeroNop, ``ISA.RV64.Execute.executeZeroNop,
+          ``ISA.RV64.Execute.zeroNopDropped, ``ISA.RV64.Execute.AfterNop.drop,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block,
+          ``ISA.Spend.ZeroNopExample.falseText_size, ``ISA.Spend.ZeroNopExample.rejected,
+          ``ISA.Spend.scriptCheck_zeroNop] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.EngineWitness.agrees then
       for part in [``ISA.RV64.EngineWitness.positiveEntry, ``ISA.RV64.Execute.returns_positive,
           ``ISA.Spend.scriptCheck_positive, ``ISA.Spend.PositiveExample.ordered,
@@ -2686,6 +2706,22 @@ run_cmd do
           ``ISA.X86.Execute.AfterPositive.dropped, ``ISA.X86.Execute.DropCall.run,
           ``ISA.X86.Execute.AfterPositive.data, ``ISA.X86.Execute.Dropped.finish,
           ``ISA.X86.Execute.StepDone.check, ``ISA.X86.Execute.Payload.check] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.EngineWitness.ZeroNop.readbacks then
+      for part in [``ISA.X86.EngineWitness.ZeroNop.agrees,
+          ``ISA.X86.EngineWitness.ZeroNop.rejected, ``ISA.X86.EngineWitness.ZeroNop.calls,
+          ``ISA.X86.EngineWitness.ZeroNop.rejectLive, ``ISA.X86.EngineWitness.ZeroNop.setup,
+          ``ISA.X86.EngineWitness.ZeroNop.stackSetup, ``ISA.X86.EngineWitness.ZeroNop.entry,
+          ``ISA.X86.EngineWitness.ZeroNop.unlocking, ``ISA.X86.EngineWitness.ZeroNop.locking,
+          ``ISA.X86.EngineWitness.ZeroNop.tables, ``ISA.X86.EngineWitness.ZeroNop.errorSize,
+          ``ISA.X86.EngineWitness.ZeroNop.falseMessage,
+          ``ISA.X86.EngineWitness.ZeroNop.dropMessage, ``ISA.X86.EngineWitness.conversion,
+          ``ISA.X86.EngineWitness.returnedPtrs, ``ISA.X86.NewEngine.returns_widthOne,
+          ``ISA.X86.Execute.returns_zeroNop, ``ISA.X86.Execute.executeZeroNop,
+          ``ISA.X86.Execute.zeroNopDropped, ``ISA.X86.Execute.AfterNop.drop,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block,
+          ``ISA.Spend.ZeroNopExample.falseText_size, ``ISA.Spend.ZeroNopExample.rejected,
+          ``ISA.Spend.scriptCheck_zeroNop] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.EngineWitness.agrees then
       for part in [``ISA.X86.EngineWitness.positiveEntry, ``ISA.X86.Execute.returns_positive,

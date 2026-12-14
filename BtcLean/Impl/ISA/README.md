@@ -934,6 +934,11 @@ Checked claims:
   the x86-64 constructor and Execute proof to that same input. The
   concrete responder honors both return links and the Go calling
   convention. The reached conversion sees the same error message.
+* The [RV64](RV64/EngineWitnessZeroReadback.lean) and
+  [x86-64](X86/EngineWitnessZeroReadback.lean) rejection examples
+  supply the initial states and runtime replies for an empty
+  scriptSig spending OP_0 OP_NOP. Both check the messages for
+  errors 28 and 10 at their respective conversion calls.
 * [X86.VerifyWitness.agrees](X86/VerifyWitnessAgreement.lean)
   constructs the Core entry for that input and proves the checked
   return agrees with the same specification. The proof models two
