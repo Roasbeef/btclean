@@ -24,6 +24,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessPushMemory
   Both initialized ELF replays check the OP_1, OP_0 OP_NOP and two-push fixtures.
   Single-push runs check both payload slices, the final pop and any error copy.
   Push sequences check each Step and the surviving stack after the final pop.
+  At 1,001 data pushes, the stack-size error leaves every item in place.
   Additional runs check pushed data, the P2SH marker and early rejection.
 -/
 
@@ -51,7 +52,7 @@ private def initial (file : ByteArray) (base slot table : Word) (limit : Nat)
   let m := store64 image slot table
   let m := store64 (store64 (store64 m 0x2008 0x3000) 0x2010 3) 0x2018 3
   let m := store64 (store64 (store64 m 0x3000 0x4000) 0x3008 0x4100) 0x3010 0x4200
-  -- Give the other inputs a valid one-byte script to distinguish the selected index.
+  -- Give the other inputs a one-byte script to distinguish the selected index.
   let m := ([0, 1, 2] : List Word).foldl (fun heap i =>
     let a := 0x4028 + 256 * i
     if i == index then heap
@@ -108,6 +109,7 @@ private inductive Trial where
   | numberNops (op : Word) (count : Nat)
   | data (encoding bytes : List UInt8) (truth : Bool) (witness : Option Bool)
   | sequence (items : List PushBytes) (truth : Bool) (witness : Option Bool)
+  | stackLimit
   | pushes (bytes : List UInt8)
   | decline (reason : Decline)
   | witness (present : Bool) (count : Nat)
@@ -115,6 +117,9 @@ private inductive Trial where
 -- Spend.PushExample selects input zero with all flags clear.
 private def pushFixture : Trial :=
   .sequence [([1], [0]), ([76, 1], [1])] true none
+
+-- A nonzero last payload would pass the ordinary final Boolean test.
+private def depthItems : List PushBytes := List.replicate 1001 ([1], [1])
 
 private def Trial.presence : Trial → Option Bool
   | .witness present _ => some present
@@ -125,6 +130,7 @@ private def Trial.first : Trial → Word
   | .single op | .numberNops op _ => op
   | .data encoding _ _ _ => word (encoding.headD 0).toNat
   | .sequence items _ _ => word ((pushScript items).headD 0).toNat
+  | .stackLimit => 1
   | .witness _ _ => 81
   | _ => 0
 
@@ -133,6 +139,7 @@ private def Trial.size : Trial → Word
   | .numberNops _ n | .witness _ n => word (n + 1)
   | .data encoding bytes _ _ => word (encoding.length + bytes.length)
   | .sequence items _ _ => word (pushScript items).length
+  | .stackLimit => word (pushScript depthItems).length
   | .pushes bytes => word bytes.length
   | .decline _ => 23
 
@@ -149,10 +156,14 @@ private structure Image where
   errorTable : Word
   errorType : Word
   limitMessage : Word
+  depthMessage : Word
   witnessMessage : Word
 
 private def tooMany (i : Image) (m : Memory) (a : Word) : Bool :=
   readLE m (a + 8) 8 == i.limitMessage && boxed m a 15 "exceeded max operation limit of 201"
+
+private def stackOverflow (i : Image) (m : Memory) (a : Word) : Bool :=
+  readLE m (a + 8) 8 == i.depthMessage && boxed m a 16 "combined stack size > max allowed 1000"
 
 private def unexpected (i : Image) (m : Memory) (a : Word) : Bool :=
   readLE m (a + 8) 8 == i.witnessMessage &&
@@ -166,7 +177,7 @@ private def runtime (i : Image) (m : Memory) (pc a b c : Word) (trial : Trial) (
   if let .decline _ := trial then
     guard (pc == (if count == 0 then i.newObject else i.convT))
   match trial with
-  | .data .. | .sequence .. =>
+  | .data .. | .sequence .. | .stackLimit =>
     guard (pc == (if count < 2 then i.newObject else if count < 4 then i.makeSlice else i.convT))
   | _ => pure ()
   let op := trial.first
@@ -203,6 +214,9 @@ private def runtime (i : Image) (m : Memory) (pc a b c : Word) (trial : Trial) (
       else
         guard (!truth && count == 5 && rejected m src)
         pure failure
+    | .stackLimit => do
+      guard (count == 4 && stackOverflow i m src)
+      pure failure
     | .numberNops _ 202 => do
       guard (firstCopy && tooMany i m src)
       pure failure
@@ -353,6 +367,7 @@ private def pushState (i : Image) (m : Memory) (items : List PushBytes)
 private def Trial.fuel : Trial → Nat
   | .numberNops _ n | .witness _ n => 1500 + 450 * n
   | .data _ bytes _ _ => 2000 + 20 * bytes.length
+  | .stackLimit => 600000
   | .sequence items _ _ => 2000 + 500 * items.length + 20 * (pushScript items).length
   | _ => 1500
 
@@ -384,6 +399,12 @@ private def dataResult (i : Image) (m : Memory) (a b : Word) (truth : Bool) (cal
 private def checkExecute (i : Image) (m : Memory) (a b index flags : Word)
     (trial : Trial) (calls steps : Nat) : IO Unit := do
   let op := trial.first
+  if let .stackLimit := trial then
+    unless steps == 1001 && calls == 5 && a == i.errorTable && b == failure &&
+        stackOverflow i m failure && readLE m (vm + 72) 8 == index && readLE m vm 4 == flags &&
+        pushState i m depthItems steps false do
+      throw (IO.userError s!"Bad stack-size error after {steps} pushes on input {index}.")
+    return
   if let .sequence items truth _ := trial then
     let result := dataResult i m a b truth calls
     unless steps == items.length && pushState i m items steps true && dropped m discarded &&
@@ -437,6 +458,7 @@ private def image : Image where
   errorTable := btcdRV64ErrorITabBase
   errorType := errorType btcdRV64ErrorITab
   limitMessage := 0x5a5886
+  depthMessage := 0x5a8a0e
   witnessMessage := 0x5aa906
 
 private def entry (index flags : Word) : Nat → Word
@@ -473,6 +495,7 @@ private def prepare (file : ByteArray) (index flags : Word) (trial : Trial) : St
   let mem := match trial with
     | .single _ => s.mem
     | .data encoding bytes _ present => withData s.mem index encoding bytes present
+    | .stackLimit => withData s.mem index (pushScript depthItems) [] none
     | .sequence items _ present => withData s.mem index (pushScript items) [] present
     | .witness present n => withWitness s.mem index present n
     | .numberNops _ n => fun p => if (p - 0x1001).toNat < n then 0x61 else s.mem p
@@ -507,7 +530,15 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
             (s.regs 17 &&& 255) == (if present then 1 else 0) do
           throw (IO.userError s!"Wrong witness argument for input {index}.")
         sawHelper := true
+    if s.pc == btcdRV64EngineStepBase + 214 then
+      if let .stackLimit := trial then
+        steps := steps + 1
+        if steps ≥ 1000 then
+          unless execute && calls == 4 && pushState image s.mem depthItems steps false do
+            throw (IO.userError s!"Wrong state before stack check at depth {steps}.")
     if s.pc == btcdRV64EngineStepBase + 240 then
+      if let .stackLimit := trial then
+        if steps > 1000 then throw (IO.userError "Unexpected success at excessive depth.")
       if let .numberNops _ _ := trial then
         unless advanced image s.mem op steps do
           throw (IO.userError s!"Incorrect counters after {steps} NOPs.")
@@ -589,6 +620,7 @@ private def image : Image where
   errorTable := btcdAMD64ErrorITabBase
   errorType := errorType btcdAMD64ErrorITab
   limitMessage := 0xacd11f
+  depthMessage := 0xad0283
   witnessMessage := 0xad21c8
 
 private def entry (index flags : Word) : Nat → Word
@@ -625,6 +657,7 @@ private def prepare (file : ByteArray) (index flags : Word) (trial : Trial) : St
   let mem := match trial with
     | .single _ => s.mem
     | .data encoding bytes _ present => withData s.mem index encoding bytes present
+    | .stackLimit => withData s.mem index (pushScript depthItems) [] none
     | .sequence items _ present => withData s.mem index (pushScript items) [] present
     | .witness present n => withWitness s.mem index present n
     | .numberNops _ n => fun p => if (p - 0x1001).toNat < n then 0x61 else s.mem p
@@ -659,7 +692,15 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
             (s.regs 10 &&& 255) == (if present then 1 else 0) do
           throw (IO.userError s!"Wrong witness argument for input {index}.")
         sawHelper := true
+    if s.pc == btcdAMD64EngineStepBase + 331 then
+      if let .stackLimit := trial then
+        steps := steps + 1
+        if steps ≥ 1000 then
+          unless execute && calls == 4 && pushState image s.mem depthItems steps false do
+            throw (IO.userError s!"Wrong state before stack check at depth {steps}.")
     if s.pc == btcdAMD64EngineStepBase + 376 then
+      if let .stackLimit := trial then
+        if steps > 1000 then throw (IO.userError "Unexpected success at excessive depth.")
       if let .numberNops _ _ := trial then
         unless advanced image s.mem op steps do
           throw (IO.userError s!"Incorrect counters after {steps} NOPs.")
@@ -738,6 +779,8 @@ def main (args : List String) : IO Unit := do
       EngineCheck.RV64.checkFixtures file arch
     else
       EngineCheck.AMD64.checkFixtures file arch
+    run file 1 0 .stackLimit
+    IO.println s!"{arch} btcd rejected push 1,001 with error 16 and all 1,001 items intact."
     run file 0 0 EngineCheck.pushFixture
     IO.println s!"{arch} btcd accepted the two-push fixture at depth one."
     for index in [0, 1, 2] do
