@@ -66,6 +66,17 @@ theorem framed (sp : Word) (r : Nat → Word) (m : Memory) :
   exact (show DisjointRead sp 8 a n from fun i hi =>
     le_trans (by decide : 8 ≤ 120) (safe i hi)).read_store _ _
 
+/-- The scanner writes on either side of the incoming stack
+pointer without changing the caller's link at that address. -/
+theorem incomingLink (sp : Word) (r : Nat → Word) (m : Memory) :
+    readLE (initMemory sp r m) (sp + 104) 8 = readLE m (sp + 104) 8 := by
+  unfold initMemory setSlice
+  simp (disch := decide) only [List.foldl_cons, List.foldl_nil, store64, DisjointRead.read_field]
+  have away : DisjointRead (sp + 0#64) 8 (sp + 104) 8 :=
+    DisjointRead.atOffsets _ (by decide)
+  rw [BitVec.add_zero] at away
+  exact away.read_store _ _
+
 /-- The initialized frame still holds the original return address. -/
 theorem saved_caller (sp : Word) (r : Nat → Word) (m : Memory) :
     readLE (initMemory sp r m) sp 8 = r 1 := by

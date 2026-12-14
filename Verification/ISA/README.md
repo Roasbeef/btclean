@@ -897,6 +897,18 @@ bytes and reads outside the 224-byte frame. A true push-only result
 implies the parse assumption. Malformed reads remain separate.
 Replay with `lake build BtcLean.Impl.ISA.RV64.PushOnly`.
 
+The [matching constructor path](../../BtcLean/Impl/ISA/RV64/EnginePushPair.lean)
+checks the call to the push-only helper with CLEANSTACK and
+SIGPUSHONLY off. This uses 224 bytes of the parser reservation,
+which must miss the first allocation. The constructor's own link
+lies inside that range. [Scan.incomingLink](../../BtcLean/Impl/ISA/RV64/ScanEntry.lean)
+and [PushOnly.returns_preserving](../../BtcLean/Impl/ISA/RV64/PushOnly.lean)
+show that initialization and every iteration leave it alone.
+On a push-only unlocking script of at most 10,000 bytes the helper
+returns one to offset 582. The constructor sets the marker at
+engine offset 82 and requests the script pair with return link 682.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EnginePushPair`.
+
 [NewEngine.hashPointer](../../BtcLean/Impl/ISA/RV64/EngineHash.lean)
 checks the linked comparisons at byte offsets 0, 1 and 22. The
 pointer selects the 20-byte payload exactly for a P2SH template.

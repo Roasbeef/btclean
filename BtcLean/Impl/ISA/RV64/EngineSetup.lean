@@ -157,14 +157,28 @@ theorem OutsideHash.saved (h : OutsideHash p live m sp r)
   rw [Verify.P2SH.matchesBytes, first, same 1 (by decide), same 22 (by decide)]
   exact miss
 
+/-- The first allocation and initialization leave the engine ready
+for the policy checks with the original flags and slice arguments. -/
+def BeforeChecks (p : Permissions) (live : Word → Prop) (sp vm : Word)
+    (m : Memory) (r : Nat → Word) (script len cap : Word) (t : State) : Prop :=
+  t.pc = btcdRV64NewEngineBase + 374 ∧ t.regs 5 = vm ∧
+  t.regs 6 = ((r 15).truncate 32).zeroExtend 64 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
+  Allocated p live sp vm 440 ∧ (∃ before, t.mem = fields (storeLE 440 before vm 0) vm r) ∧
+  Spills t.mem sp r script len cap ∧ Preserved live sp 296 m t.mem
+
+/-- Appending a checked trace after the resumed call preserves the
+same typed allocation and external response. -/
+theorem ViaObject.append {g link typ : Word} {desc : Array (BitVec 8)} {n : Nat}
+    {s t u : State} (run : ViaObject p live respond sp g link typ desc n vm s t)
+    (tail : CheckedTrace p t u) : ViaObject p live respond sp g link typ desc n vm s u := by
+  obtain ⟨a, b, path, req, answer, back, ptr, fresh, steps⟩ := run
+  exact ⟨a, b, path, req, answer, back, ptr, fresh, steps.trans tail⟩
+
 private theorem afterAllocation (env : Setup p live sp m) (start : Preserved live sp 296 m heap)
     (fresh : Allocated p live sp (rs 10) 440)
-    (saved : Spills heap sp r script len cap) (top : rs 2 = sp) (g : rs 27 = r 27)
-    (clean : ((r 15).truncate 32).zeroExtend 64 &&& 32 = 0)
-    (push : ((r 15).truncate 32).zeroExtend 64 &&& 1024 = 0)
-    (outside : OutsideHash p live m sp r) :
+    (saved : Spills heap sp r script len cap) (top : rs 2 = sp) (g : rs 27 = r 27) :
     CheckedArrives p ⟨btcdRV64NewEngineBase + 226, rs, heap⟩
-      (AtPair p live sp (rs 10) m r script len cap) := by
+      (BeforeChecks p live sp (rs 10) m r script len cap) := by
   have loaded := env.after start
   have safe := fresh.apart env.engine.2.2.1
   obtain ⟨⟨pc, regs, out⟩, path, dest, dst, stack, thread, mem⟩ :=
@@ -184,26 +198,37 @@ private theorem afterAllocation (env : Setup p live sp m) (start : Preserved liv
   subst pc out
   have written := fields_framed (storeLE 440 heap (rs 10) 0) (rs 10) r
   have next := fresh.preserved kept written
-  have setup := env.after next
   have args := original.afterEngine fresh.2.2.2 written
-  have readable : DataAccess p.readable (rs 10) 4 := by
-    simpa using Spend.rvSlot (off := 0) (n := 4) fresh.1.2.1 fresh.2.2.1
-      (by decide) (by decide) (by decide)
-  have pair : CheckedArrives p
-      ⟨btcdRV64NewEngineBase + 374, current, fields (storeLE 440 heap (rs 10) 0) (rs 10) r⟩
-      (PairRequest (fields (storeLE 440 heap (rs 10) 0) (rs 10) r) sp (rs 10) (current 27)) := by
-    by_cases len23 : r 11 = 23
-    · exact requestPairUnlessHash setup.engine.1 setup.engine.2.1 setup.engine.2.2.2
-        setup.jump.1 setup.jump.2.1 setup.jump.2.2.2 setup.read setup.write setup.aligned
-        readable (by rw [flags]; exact clean) (by rw [flags]; exact push)
-        (outside.saved next fresh.2.2.2 args (fields_flags ..)) rsp ptr
-    exact requestPair setup.engine.1 setup.engine.2.1 setup.engine.2.2.2
-      setup.jump.1 setup.jump.2.1 setup.jump.2.2.2 setup.read setup.write setup.aligned
-      readable (by rw [flags]; exact clean) (by rw [flags]; exact push)
-      (fun eq => len23 (args.pkLength.symm.trans eq)) rsp ptr
-  obtain ⟨t, tail, req⟩ := pair
-  rw [tg, thread, g] at req
-  exact ⟨t, path.trans (run.trans tail), atPair env fresh next rfl args req⟩
+  exact ⟨_, path.trans run, rfl, ptr, flags, rsp, tg.trans (thread.trans g), fresh,
+    ⟨heap, rfl⟩, args, next⟩
+
+/-- With an in-range input and at least one nonempty script, one
+typed allocation leads to the flag tests on the initialized engine. -/
+theorem prepareChecks {i count len : Nat} (env : Setup p live sp m)
+    (e : Spend.Entry (DataAccess p.readable) m sp (r 13) (r 14) i count len)
+    (nonempty : word len ≠ 0 ∨ r 11 ≠ 0)
+    (stack : r 2 = sp + 200)
+    (guard : DataAccess p.readable (r 27 + 16) 8)
+    (room : (readLE m (r 27 + 16) 8).toNat < (sp + 128).toNat)
+    (runtime : ObjectRuntime p live respond ⟨btcdRV64NewEngineBase, r, m⟩ sp (r 27)
+      (btcdRV64NewEngineBase + 226) btcdRV64EngineTypeBase btcdRV64EngineType 440) :
+    ∃ vm t, ViaObject p live respond sp (r 27) (btcdRV64NewEngineBase + 226)
+      btcdRV64EngineTypeBase btcdRV64EngineType 440 vm ⟨btcdRV64NewEngineBase, r, m⟩ t ∧
+      BeforeChecks p live sp vm m r e.script (word len) e.cap t := by
+  obtain ⟨s, path, req⟩ := requestEngine env.engine.1 env.engine.2.1 env.engine.2.2.2
+    env.jump.1 env.jump.2.1 env.jump.2.2.2 env.write env.aligned e nonempty stack guard room
+  have call := req.call env.allocator.1 env.allocator.2.1 env.allocator.2.2.2
+    env.engineType.1 env.engineType.2.1 env.engineType.2.2.2
+  obtain ⟨⟨pc, rs, out⟩, answer, resumeCall, fresh⟩ := runtime s path call
+  obtain ⟨_, link, rsp, tg, _, frame, saved⟩ := req
+  have dest : pc = btcdRV64NewEngineBase + 226 := resumeCall.1.trans link
+  subst pc
+  obtain ⟨back, top, thread, keep⟩ := resumeCall
+  have prior : Preserved live sp 296 m out := (Core.Heap.of_framed frame).respond keep
+  obtain ⟨t, run, result⟩ :=
+    afterAllocation (rs := rs) env prior fresh (saved.afterCall env.frame keep)
+      (top.trans rsp) (thread.trans tg)
+  exact ⟨rs 10, t, ⟨s, _, path, call, answer, ⟨back, top, thread, keep⟩, rfl, fresh, run⟩, result⟩
 
 /-- From NewEngine entry with an in-range input, nonempty script pair,
 CLEANSTACK and SIGPUSHONLY off, a disabled barrier and a locking script
@@ -224,20 +249,29 @@ theorem requestScriptsUnlessHash {i count len : Nat} (env : Setup p live sp m)
     ∃ vm t, ViaObject p live respond sp (r 27) (btcdRV64NewEngineBase + 226)
       btcdRV64EngineTypeBase btcdRV64EngineType 440 vm ⟨btcdRV64NewEngineBase, r, m⟩ t ∧
       AtPair p live sp vm m r e.script (word len) e.cap t := by
-  obtain ⟨s, path, req⟩ := requestEngine env.engine.1 env.engine.2.1 env.engine.2.2.2
-    env.jump.1 env.jump.2.1 env.jump.2.2.2 env.write env.aligned e nonempty stack guard room
-  have call := req.call env.allocator.1 env.allocator.2.1 env.allocator.2.2.2
-    env.engineType.1 env.engineType.2.1 env.engineType.2.2.2
-  obtain ⟨⟨pc, rs, out⟩, answer, resumeCall, fresh⟩ := runtime s path call
-  obtain ⟨_, link, rsp, tg, _, frame, saved⟩ := req
-  have dest : pc = btcdRV64NewEngineBase + 226 := resumeCall.1.trans link
-  subst pc
-  obtain ⟨back, top, thread, keep⟩ := resumeCall
-  have prior : Preserved live sp 296 m out := (Core.Heap.of_framed frame).respond keep
-  obtain ⟨t, run, result⟩ :=
-    afterAllocation (rs := rs) env prior fresh (saved.afterCall env.frame keep)
-      (top.trans rsp) (thread.trans tg) clean push outside
-  exact ⟨rs 10, t, ⟨s, _, path, call, answer, ⟨back, top, thread, keep⟩, rfl, fresh, run⟩, result⟩
+  obtain ⟨vm, ⟨pc, current, heap⟩, path, addr, ptr, flags, rsp, tg, fresh, ⟨before, init⟩,
+    args, next⟩ := prepareChecks env e nonempty stack guard room runtime
+  dsimp only at addr ptr flags rsp tg init args next
+  subst pc heap
+  have setup := env.after next
+  have readable : DataAccess p.readable vm 4 := by
+    simpa using Spend.rvSlot (off := 0) (n := 4) fresh.1.2.1 fresh.2.2.1
+      (by decide) (by decide) (by decide)
+  have pair : CheckedArrives p
+      ⟨btcdRV64NewEngineBase + 374, current, fields (storeLE 440 before vm 0) vm r⟩
+      (PairRequest (fields (storeLE 440 before vm 0) vm r) sp vm (current 27)) := by
+    by_cases len23 : r 11 = 23
+    · exact requestPairUnlessHash setup.engine.1 setup.engine.2.1 setup.engine.2.2.2
+        setup.jump.1 setup.jump.2.1 setup.jump.2.2.2 setup.read setup.write setup.aligned
+        readable (by rw [flags]; exact clean) (by rw [flags]; exact push)
+        (outside.saved next fresh.2.2.2 args (fields_flags ..)) rsp ptr
+    exact requestPair setup.engine.1 setup.engine.2.1 setup.engine.2.2.2
+      setup.jump.1 setup.jump.2.1 setup.jump.2.2.2 setup.read setup.write setup.aligned
+      readable (by rw [flags]; exact clean) (by rw [flags]; exact push)
+      (fun eq => len23 (args.pkLength.symm.trans eq)) rsp ptr
+  obtain ⟨t, tail, req⟩ := pair
+  rw [tg] at req
+  exact ⟨vm, t, path.append tail, atPair env fresh next rfl args req⟩
 
 /-- From NewEngine entry with an in-range input, nonempty script pair,
 CLEANSTACK and SIGPUSHONLY off, a disabled barrier and locking script

@@ -120,6 +120,7 @@ import BtcLean.Impl.ISA.RV64.EngineTransaction
 import BtcLean.Impl.ISA.RV64.EngineSuccess
 import BtcLean.Impl.ISA.RV64.EngineWidthOne
 import BtcLean.Impl.ISA.RV64.EngineParseComplete
+import BtcLean.Impl.ISA.RV64.EnginePushPair
 import BtcLean.Impl.ISA.RV64.EngineParseRejected
 import BtcLean.Impl.ISA.RV64.ParseRejected
 import BtcLean.Impl.ISA.RV64.ExecuteEntry
@@ -582,6 +583,12 @@ run_cmd do
     ``ISA.RV64.NewEngine.inspectHash, ``ISA.RV64.NewEngine.hashPointer,
     ``ISA.RV64.NewEngine.requestPairUnlessHash, ``ISA.RV64.NewEngine.requestScriptsUnlessHash,
     ``ISA.RV64.NewEngine.returns_unlessHash,
+    ``ISA.RV64.PushOnly.returns_preserving,
+    ``ISA.RV64.NewEngine.prepareChecks, ``ISA.RV64.NewEngine.reachHash,
+    ``ISA.RV64.NewEngine.callPushOnly, ``ISA.RV64.NewEngine.BeforeChecks.toPush,
+    ``ISA.RV64.NewEngine.ParseInput.runPushOnly, ``ISA.RV64.NewEngine.AtPush.run,
+    ``ISA.RV64.NewEngine.markHash, ``ISA.RV64.NewEngine.AfterPush.requestPair,
+    ``ISA.RV64.NewEngine.requestScriptsHash,
     ``ISA.RV64.NewEngine.returns_complete,
     ``ISA.RV64.NewEngine.rejectParse, ``ISA.RV64.NewEngine.InvalidInput.run,
     ``ISA.RV64.NewEngine.returns_malformed_sig, ``ISA.RV64.NewEngine.returns_malformed_pk,
@@ -2320,6 +2327,19 @@ run_cmd do
         for part in [``ISA.RV64.NewEngine.enterLoop, ``ISA.RV64.NewEngine.ParseInput.step,
             ``ISA.RV64.NewEngine.requestParse] do
           unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.requestScriptsHash then
+      for part in [``ISA.RV64.NewEngine.ViaObject.append, ``ISA.RV64.NewEngine.prepareChecks,
+          ``ISA.RV64.NewEngine.pushBottom, ``ISA.RV64.NewEngine.ParseInput.pushAccess,
+          ``ISA.RV64.NewEngine.ParseInput.runPushOnly, ``ISA.RV64.NewEngine.reachHash,
+          ``ISA.RV64.NewEngine.callPushOnly, ``ISA.RV64.NewEngine.Spills.afterPush,
+          ``ISA.RV64.NewEngine.BeforeChecks.toPush, ``ISA.RV64.NewEngine.AtPush.run,
+          ``ISA.RV64.NewEngine.markHash, ``ISA.RV64.NewEngine.AfterPush.requestPair,
+          ``ISA.RV64.NewEngine.hashPointer, ``ISA.RV64.NewEngine.inspectHash,
+          ``ISA.RV64.PushOnly.returns_preserving, ``ISA.RV64.Scan.incomingLink,
+          ``ISA.RV64.Next.checked_stopped,
+          ``ISA.RV64.Next.checked_of_read, ``ISA.RV64.NewEngine.ParserImage.afterTables,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.hashPointer then
       for part in [``ISA.RV64.NewEngine.inspectHash, ``ISA.RV64.Verify.P2SH.matches_of_bytes] do
         unless used.contains part do throwError "{n} does not include {part}"

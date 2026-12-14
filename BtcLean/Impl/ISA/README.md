@@ -368,6 +368,10 @@ Checked claims:
   23-byte candidate against the independent P2SH rule. For complete
   scripts, [returns_unlessHash](RV64/EngineParseComplete.lean)
   permits that length when P2SH is off or the template fails.
+* [RV64.NewEngine.requestScriptsHash](RV64/EnginePushPair.lean)
+  checks the enabled P2SH match, calls the linked push-only helper,
+  marks the engine and reaches the 48-byte pair
+  allocation request. The incoming link survives the scan.
 * [RV64.NewEngine.returns_malformed_sig and returns_malformed_pk](RV64/EngineParseRejected.lean)
   prove constructor rejection agrees with
   [scriptCheck](Spend/ParseFailure.lean) for either malformed script

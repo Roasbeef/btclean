@@ -566,6 +566,12 @@ import BtcLean.Impl.ISA.RV64.EngineParsed
 import BtcLean.Impl.ISA.RV64.EngineParserImage
 import BtcLean.Impl.ISA.RV64.EngineParseInput
 import BtcLean.Impl.ISA.RV64.EngineParseComplete
+import BtcLean.Impl.ISA.RV64.EnginePushAccess
+import BtcLean.Impl.ISA.RV64.EnginePushCall
+import BtcLean.Impl.ISA.RV64.EnginePushReach
+import BtcLean.Impl.ISA.RV64.EnginePushReturn
+import BtcLean.Impl.ISA.RV64.EnginePushMark
+import BtcLean.Impl.ISA.RV64.EnginePushPair
 import BtcLean.Impl.ISA.RV64.EngineHash
 import BtcLean.Impl.ISA.Spend.ParseFailure
 import BtcLean.Impl.ISA.RV64.EngineParseFailure
