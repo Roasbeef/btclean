@@ -1155,6 +1155,18 @@ The entire allocated main stack must lie outside the execution
 frame. The depth check and spend verdict come later.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushEntry`.
 
+[RipemdState](../../BtcLean/Impl/ISA/RipemdState.lean) describes
+the 104-byte Go digest with the five initial chaining words and
+two byte counts at offsets 88 and 96. [RipemdReply](../../BtcLean/Impl/ISA/RipemdReply.lean)
+models a single 32-byte Write followed by Sum into an empty slice
+with room for 20 bytes. Write populates offsets 20 through 51 from
+the incoming slice. Sum computes [Lean RIPEMD-160](../../BtcLean/Crypto/Ripemd160.lean)
+from those bytes and the pending count. The contracts need no initial
+values for unused buffer bytes or padding. Each caller must establish
+the reached entries, arguments and permissions. The implementation of
+each linked primitive remains outside these contracts.
+Replay with `lake build BtcLean.Impl.ISA.RipemdReply`.
+
 [ShaReply](../../BtcLean/Impl/ISA/ShaReply.lean) models a SHA-256
 primitive's effect. Its arguments are the incoming memory, data
 pointer, length and destination. The input is read before any writes.

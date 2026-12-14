@@ -533,6 +533,10 @@ Checked claims:
   follows a direct or length-prefixed push through both opcode
   returns. The stack gains the same slice and retains all prior
   items when it has spare capacity and the barrier is off.
+* [Ripemd.StateAt.words](RipemdState.lean) checks the five
+  initial RIPEMD-160 words. [Ripemd.Initial.write and
+  Ripemd.Buffered.digest](RipemdReply.lean) model the two methods
+  on a 32-byte message read from memory.
 * [ShaReply.digest](ShaReply.lean) reads the incoming slice
   from memory. Its modeled reply writes the 32 bytes of Lean's
   SHA-256 result and keeps every disjoint read unchanged.
