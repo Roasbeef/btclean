@@ -1002,6 +1002,9 @@ Checked claims:
 * [X86.Verify.destroyOne](X86/VerifyDestroy.lean) checks the payload
   pointer of one stack element. The linked calls pass the payload
   capacity when present and 24 bytes for the vector allocation.
+* [X86.Verify.returns_sequenceOverLimit](X86/VerifyStackExcessSpend.lean)
+  preserves status seven through cleanup when the interpreter
+  rejects at depth 1,001. The verifier skips the truth scan.
 * [X86.Verify.returns_sequence](X86/VerifySequenceSpend.lean)
   checks both interpreter calls and the final verdict on the
   x86-64 verifier for up to 1,000 nonempty pushes.

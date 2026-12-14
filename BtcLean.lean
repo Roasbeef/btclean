@@ -629,6 +629,9 @@ import BtcLean.Impl.ISA.X86.VerifySequenceEntry
 import BtcLean.Impl.ISA.X86.VerifySequencePushed
 import BtcLean.Impl.ISA.X86.VerifySequenceRuntime
 import BtcLean.Impl.ISA.X86.VerifySequenceSpend
+import BtcLean.Impl.ISA.X86.VerifyStackExcessFinish
+import BtcLean.Impl.ISA.X86.VerifyStackExcessRuntime
+import BtcLean.Impl.ISA.X86.VerifyStackExcessSpend
 import BtcLean.Impl.ISA.X86.VerifyPairOutcome
 import BtcLean.Impl.ISA.X86.VerifyOutcome
 import BtcLean.Impl.ISA.X86.VerifyShort

@@ -3591,6 +3591,13 @@ call passes 24 and returns to 836. Both use the linked sized delete
 at `0xafdb40` before relocation. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyDestroy`.
 
+[X86.Verify.returns_sequenceOverLimit](../../BtcLean/Impl/ISA/X86/VerifyStackExcessSpend.lean)
+checks the failed locking return on x86-64. VerifyScript releases
+every occupied item and the array before returning false. The
+optional status word lies outside the 120-byte helper area so
+the caller can read the stack size error after the releases.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyStackExcessSpend`.
+
 [X86.Verify.returns_sequence](../../BtcLean/Impl/ISA/X86/VerifySequenceSpend.lean)
 checks the empty unlocking script and up to 1,000 nonempty pushes
 in the locking script. The last element determines legacy truth.

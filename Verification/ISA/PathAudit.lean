@@ -377,6 +377,7 @@ import BtcLean.Impl.ISA.X86.VerifyStackFinish
 import BtcLean.Impl.ISA.X86.VerifyStackTest
 import BtcLean.Impl.ISA.X86.VerifyStackBranches
 import BtcLean.Impl.ISA.X86.VerifySequenceSpend
+import BtcLean.Impl.ISA.X86.VerifyStackExcessSpend
 import BtcLean.Impl.ISA.X86.VerifyZeroNops
 import BtcLean.Impl.ISA.X86.VerifyNumberSuffix
 import BtcLean.Impl.ISA.X86.VerifyOverZero
@@ -1406,6 +1407,8 @@ run_cmd do
     ``ISA.X86.Verify.finishStackChoice,
     ``ISA.X86.Verify.reachSequence, ``ISA.X86.Verify.testSequence,
     ``ISA.X86.Verify.Suffix.finishSequence, ``ISA.X86.Verify.returns_sequence,
+    ``ISA.X86.Verify.routeFailure, ``ISA.X86.Verify.Suffix.finishExcess,
+    ``ISA.X86.Verify.returns_sequenceOverLimit,
     ``ISA.X86.Verify.returnPairDecision,
     ``ISA.X86.Verify.returnPairPublished,
     ``ISA.X86.Verify.returnDecision,
@@ -3316,6 +3319,16 @@ run_cmd do
       for part in [``ISA.X86.Verify.MainStack.last, ``ISA.X86.Verify.topItem,
           ``ISA.Core.StackItems.Owned.fresh] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.returns_sequenceOverLimit then
+      for part in [``ISA.X86.Verify.reachSequence, ``ISA.X86.Verify.ExcessRuntime.returned,
+          ``ISA.X86.Verify.Suffix.finishExcess, ``ISA.X86.Verify.excessFields,
+          ``ISA.X86.Verify.Cleanup.afterCount, ``ISA.X86.Verify.routeFailure,
+          ``ISA.X86.Verify.returnStackDecision, ``ISA.X86.Verify.finishStack,
+          ``ISA.X86.Eval.Payload.returns_sequenceOverLimit,
+          ``ISA.Spend.scriptCheck_pushSequenceOverLimit, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.Verify.returns_sequence, ``ISA.X86.Verify.MainStack.test] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Verify.returns_sequence then
       for part in [``ISA.X86.Verify.reachSequence, ``ISA.X86.Eval.Payload.returns_sequence,
           ``ISA.X86.Verify.SequenceRuntime.returned, ``ISA.X86.Verify.Suffix.finishSequence,

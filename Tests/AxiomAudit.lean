@@ -3790,6 +3790,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePushed.agrees
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequenceRuntime.returned
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.returns_sequence
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.routeFailure
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.excessFields
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Suffix.finishExcess
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.ExcessPushed.agrees
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.ExcessRuntime.returned
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.returns_sequenceOverLimit
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.pairHeaders
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Routed.pair
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.returnPairDecision
