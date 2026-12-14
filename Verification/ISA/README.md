@@ -1267,6 +1267,14 @@ and the write barrier off. Stack growth and the rest of Step
 remain separate obligations.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecutePushPath`.
 
+With WITNESS and P2SH enabled, the RV64 btcd constructor checks
+the selected witness length before the push. An empty witness
+[continues to Execute](../../BtcLean/Impl/ISA/RV64/ExecutePayloadAbsent.lean).
+A nonempty one [returns error 63](../../BtcLean/Impl/ISA/RV64/ExecutePayloadUnexpected.lean),
+including when the payload would itself cast to false. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecutePayloadAbsent` and
+`lake build BtcLean.Impl.ISA.RV64.ExecutePayloadUnexpected`.
+
 [RV64.Execute.returns_payload](../../BtcLean/Impl/ISA/RV64/ExecutePayloadSpend.lean)
 proves both btcd returns for the selected empty scriptSig and a
 single locking push of one to 520 bytes. The proof takes the same

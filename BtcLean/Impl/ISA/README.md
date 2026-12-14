@@ -423,6 +423,11 @@ Checked claims:
   [readStep](RV64/ExecuteReadStep.lean) accepts an arbitrary live
   byte offset with a complete suffix and separate opcode and
   operation counters. The call passes the [exact data slice](TokenSlice.lean).
+* With WITNESS and P2SH enabled,
+  [RV64.Execute.returns_payloadAbsent](RV64/ExecutePayloadAbsent.lean)
+  runs the push for an empty selected witness.
+  [RV64.Execute.returns_payloadUnexpected](RV64/ExecutePayloadUnexpected.lean)
+  returns constructor error 63 for a nonempty witness.
 * [RV64.Execute.returns_payload](RV64/ExecutePayloadSpend.lean)
   returns scriptCheck through NewEngine and Execute for an empty
   unlocking script and one nonempty push with no unexpected witness.

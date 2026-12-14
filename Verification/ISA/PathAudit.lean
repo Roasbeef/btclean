@@ -167,6 +167,8 @@ import BtcLean.Impl.ISA.RV64.ExecuteToPop
 import BtcLean.Impl.ISA.RV64.ExecuteObserve
 import BtcLean.Impl.ISA.RV64.ExecutePayloadObserve
 import BtcLean.Impl.ISA.RV64.ExecutePayloadSpend
+import BtcLean.Impl.ISA.RV64.ExecutePayloadAbsent
+import BtcLean.Impl.ISA.RV64.ExecutePayloadUnexpected
 import BtcLean.Impl.ISA.RV64.ExecuteFalse
 import BtcLean.Impl.ISA.RV64.ExecuteFalseBox
 import BtcLean.Impl.ISA.RV64.ExecuteFalseReturn
@@ -746,6 +748,7 @@ run_cmd do
     ``ISA.RV64.Execute.popPayload, ``ISA.RV64.Execute.AtPop.payload,
     ``ISA.RV64.Execute.FirstPush.payloadDrop, ``ISA.RV64.Execute.PayloadDone.check,
     ``ISA.RV64.Execute.PayloadCondition.observe, ``ISA.RV64.Execute.FirstPush.observed,
+    ``ISA.RV64.Execute.returns_payloadAbsent, ``ISA.RV64.Execute.returns_payloadUnexpected,
     ``ISA.RV64.Execute.FirstPush.finish, ``ISA.RV64.Execute.returns_payload,
     ``ISA.RV64.Execute.PoppedTrue.finish,
     ``ISA.RV64.Execute.executePositive, ``ISA.RV64.Execute.returns_positive,
@@ -2804,6 +2807,21 @@ run_cmd do
           ``ISA.RV64.Scan.returnFalse, ``ISA.RV64.Next.checked_of_read,
           ``ISA.RV64.Next.checked_stopped, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.returns_payloadAbsent then
+      for part in [``ISA.RV64.NewEngine.returns_witnessAbsent, ``ISA.RV64.Execute.firstPush,
+          ``ISA.RV64.Execute.FirstPush.finish, ``ISA.Spend.pushNoTemplates,
+          ``ISA.Spend.scriptCheck_payload, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.RV64.NewEngine.returnUnexpected then
+        throwError "{n} unexpectedly uses the rejection path"
+    if n == ``ISA.RV64.Execute.returns_payloadUnexpected then
+      for part in [``ISA.RV64.NewEngine.returns_unexpected, ``ISA.RV64.NewEngine.returnUnexpected,
+          ``ISA.Spend.pushNoTemplates, ``ISA.Spend.scriptCheck_payload,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.RV64.Execute.firstPush, ``ISA.RV64.Execute.FirstPush.finish] do
+        if used.contains part then throwError "{n} unexpectedly enters Execute"
     if n == ``ISA.RV64.Execute.returns_payload then
       for part in [``ISA.RV64.Execute.newEngineFirstPush,
           ``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.firstPush,
