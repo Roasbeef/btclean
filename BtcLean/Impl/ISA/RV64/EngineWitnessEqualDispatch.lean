@@ -97,27 +97,39 @@ theorem PushedHash.dispatch (pushed : PushedHash m i sig h signature key z w)
 
 /-- Every choice of primitive scratch reaches the same linked
 comparison call with the operands from its own checked path. -/
-def EqualDispatch (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
-  HashThrough i count sig h signature key fun c =>
+def EqualDispatchIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
+  HashThroughIn m i sig h signature key fun c =>
     ∃ t z w v, AfterPublication m i sig h signature key c t ∧
       ReadyHash m i sig h signature key t z ∧ PushedHash m i sig h signature key z w ∧
       EqualCall m i sig h signature key w v
 
+/-- The same checkpoint in the original zero-filled caller. -/
+def EqualDispatch (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  EqualDispatchIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
+
 /-- The selected input reaches the first instruction of the linked
 EQUALVERIFY handler with charge three, before any comparison. -/
+theorem equalDispatchIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    EqualDispatchIn initial i sig h signature key := by
+  obtain ⟨images, ctx⟩ := lockingContextIn size ok
+  apply HashThroughIn.continueWith (keyHashPushedIn valid fit unlock size ok)
+  rintro _ _ _ _ ⟨t, z, w, post, ready, pushed⟩
+  obtain ⟨v, called⟩ := pushed.dispatch (DigestLayout.setupIn ok).1 images (DigestLayout.imageIn ok)
+    ctx (DigestLayout.reloadIn ok 26 rfl (text 24 rfl (by decide +kernel)))
+    (DigestLayout.reloadIn ok 37 rfl (text 30 rfl (by decide +kernel))) size
+  exact ⟨t, z, w, v, post, ready, pushed, called⟩
+
+/-- The original caller specializes this path to its initial memory. -/
 theorem equalDispatch (valid : i < count) (fit : count ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    EqualDispatch i count sig h signature key := by
-  have ok := DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide))
-  obtain ⟨images, ctx⟩ := lockingContext size ok
-  apply HashThrough.continueWith (keyHashPushed valid fit unlock size)
-  rintro _ _ _ _ ⟨t, z, w, post, ready, pushed⟩
-  obtain ⟨v, called⟩ := pushed.dispatch (DigestLayout.setup ok).1 images (DigestLayout.image ok)
-    ctx (DigestLayout.reload ok 26 rfl (text 24 rfl (by decide +kernel)))
-    (DigestLayout.reload ok 37 rfl (text 30 rfl (by decide +kernel))) size
-  exact ⟨t, z, w, v, post, ready, pushed, called⟩
+    EqualDispatch i count sig h signature key :=
+  equalDispatchIn valid fit unlock size (stock valid fit unlock size)
 
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

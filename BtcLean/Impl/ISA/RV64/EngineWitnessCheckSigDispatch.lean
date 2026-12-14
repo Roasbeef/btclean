@@ -94,33 +94,47 @@ theorem CheckReady.dispatch (check : CheckReady m i sig h signature key result z
 
 /-- The checked execution reaches the CHECKSIG handler before
 executing its first instruction, for all admitted scratch states. -/
-def CheckSigDispatch (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
-  EqualThrough i count sig h signature key fun v =>
+def CheckSigDispatchIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
+  EqualThroughIn m i sig h signature key fun v =>
     ∃ s out u, ∀ stringScratch boxScratch : Memory, ∃ y result z a,
       VerifiedEqual m sig h signature key v s out u y stringScratch boxScratch ∧
       EqualReturns y result ∧ CheckReady m i sig h signature key result z ∧
       CheckSigCall m i sig h signature key z a
 
+/-- The same checkpoint in the original zero-filled caller. -/
+def CheckSigDispatch (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  CheckSigDispatchIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
+
 /-- A matching commitment reaches CHECKSIG with the selected
 signature and key. No encoding or validity check is assumed. -/
-theorem checkSigDispatch (valid : i < count) (fit : count ≤ 2 ^ 21)
+theorem checkSigDispatchIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
-    (same : Hash160.hash160 key.data = h) :
-    CheckSigDispatch i count sig h signature key := by
-  have ok := DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide))
-  obtain ⟨images, ctx⟩ := lockingContext size ok
-  apply EqualThrough.continueWith (equalFinished valid fit unlock size)
+    (same : Hash160.hash160 key.data = h)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    CheckSigDispatchIn initial i sig h signature key := by
+  obtain ⟨images, ctx⟩ := lockingContextIn size ok
+  apply EqualThroughIn.continueWith (equalFinishedIn valid fit unlock size ok)
   rintro _ _ _ _ _ ⟨s, out, u, post⟩
   refine ⟨s, out, u, fun left right => ?_⟩
   obtain ⟨y, result, done, ret, endpoint⟩ := post left right
   rw [EqualEndpoint, ite_eq_left same] at endpoint
   obtain ⟨z, check, last⟩ := endpoint
-  obtain ⟨a, call⟩ := check.dispatch last (DigestLayout.setup ok).1 images (DigestLayout.image ok)
-    ctx (DigestLayout.reload ok 26 rfl (text 24 rfl (by decide +kernel)))
-    (DigestLayout.reload ok 37 rfl (text 30 rfl (by decide +kernel))) size
+  obtain ⟨a, call⟩ := check.dispatch last (DigestLayout.setupIn ok).1 images
+    (DigestLayout.imageIn ok)
+    ctx (DigestLayout.reloadIn ok 26 rfl (text 24 rfl (by decide +kernel)))
+    (DigestLayout.reloadIn ok 37 rfl (text 30 rfl (by decide +kernel))) size
   exact ⟨y, result, z, a, done, ret, check, call⟩
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem checkSigDispatch (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (same : Hash160.hash160 key.data = h) :
+    CheckSigDispatch i count sig h signature key :=
+  checkSigDispatchIn valid fit unlock size same (stock valid fit unlock size)
 
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

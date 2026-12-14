@@ -74,22 +74,36 @@ theorem WriteAt.finish (run : WriteAt m sig signature key u back t w)
 
 /-- The same selected caller reaches the Write reply for every choice
 of private stack contents at both modeled primitives. -/
-def WriteResult (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
+def WriteResultIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
   ∃ u, ShaAt m i sig h signature key u ∧ ShaRequest u ∧
     ∀ first, ∃ back t w, shaReply first u = some back ∧
       WriteAt m sig signature key u back t w ∧
       ∀ second, ∃ v, writeReply second w = some v ∧ AfterWrite m sig signature key u w v
 
+/-- The same checkpoint in the original zero-filled caller. -/
+def WriteResult (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  WriteResultIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
+
 /-- The linked wrapper receives a modeled Write return that buffers all
 32 SHA-256 bytes of the actual second unlocking item. -/
-theorem ripemdWriteReply (valid : i < count) (fit : count ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    WriteResult i count sig h signature key := by
-  obtain ⟨u, run, request, returns⟩ := ripemdWriteEntry valid fit unlock size
+theorem ripemdWriteReplyIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    WriteResultIn initial i sig h signature key := by
+  obtain ⟨u, run, request, returns⟩ := ripemdWriteEntryIn valid fit unlock size ok
   refine ⟨u, run, request, ?_⟩
   intro first
   obtain ⟨back, t, w, reply, prev⟩ := returns first
   exact ⟨back, t, w, reply, prev, prev.finish⟩
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem ripemdWriteReply (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    WriteResult i count sig h signature key :=
+  ripemdWriteReplyIn valid fit unlock size (stock valid fit unlock size)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

@@ -45,9 +45,9 @@ def PlacedHash (b c : State) : Prop :=
 
 /-- Each sequence of explicit primitive responses reaches this
 publication, with a continuation starting at that very state. -/
-def HashThrough (i count : Nat) (sig h : List UInt8) (signature key : Script.Token)
+def HashThroughIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token)
     (next : State → Prop) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
   ∃ u, ShaAt m i sig h signature key u ∧ ShaRequest u ∧
     ∀ first, ∃ back t w, shaReply first u = some back ∧
       WriteAt m sig signature key u back t w ∧
@@ -58,14 +58,20 @@ def HashThrough (i count : Nat) (sig h : List UInt8) (signature key : Script.Tok
           AfterRipemd m sig signature key out a ∧ AfterHash m sig signature key a b ∧
           PlacedHash b c ∧ PublishedStack m c.mem sig signature key ∧ next c
 
+/-- The same checkpoint in the original zero-filled caller. -/
+def HashThrough (i count : Nat) (sig h : List UInt8) (signature key : Script.Token)
+    (next : State → Prop) : Prop :=
+  HashThroughIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key next
+
 /-- A continuation can use the actual publication state and all
 three live stack items without changing any response choices. -/
-theorem HashThrough.continueWith {P Q : State → Prop}
-    (reach : HashThrough i count sig h signature key P)
+theorem HashThroughIn.continueWith {initial : Memory} {P Q : State → Prop}
+    (reach : HashThroughIn initial i sig h signature key P)
     (step : ∀ b c, PlacedHash b c →
-      PublishedStack (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+      PublishedStack initial
         c.mem sig signature key → P c → Q c) :
-    HashThrough i count sig h signature key Q := by
+    HashThroughIn initial i sig h signature key Q := by
   obtain ⟨u, run, request, returns⟩ := reach
   refine ⟨u, run, request, ?_⟩
   intro first
@@ -78,19 +84,35 @@ theorem HashThrough.continueWith {P Q : State → Prop}
   obtain ⟨out, a, b, c, answer, sum, left, right, place, stack, more⟩ := again third
   exact ⟨out, a, b, c, answer, sum, left, right, place, stack, step b c place stack more⟩
 
+/-- The original caller specializes this continuation to its initial memory. -/
+theorem HashThrough.continueWith {P Q : State → Prop}
+    (reach : HashThrough i count sig h signature key P)
+    (step : ∀ b c, PlacedHash b c →
+      PublishedStack (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+        c.mem sig signature key → P c → Q c) :
+    HashThrough i count sig h signature key Q :=
+  HashThroughIn.continueWith reach step
+
 /-- The caller reaches the post-store checkpoint under all three
 independently chosen scratch memories. -/
+def HashPublishedIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
+  HashThroughIn m i sig h signature key fun _ => True
+
+/-- The same checkpoint in the original zero-filled caller. -/
 def HashPublished (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  HashThrough i count sig h signature key fun _ => True
+  HashPublishedIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
 
 /-- The linked handler publishes the digest of the actual second
 unlocking item above the unchanged signature and public key. -/
-theorem hashPublished (valid : i < count) (fit : count ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    HashPublished i count sig h signature key := by
-  have ok := DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide))
-  obtain ⟨u, run, request, returns⟩ := hashReturned valid fit unlock size
+theorem hashPublishedIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    HashPublishedIn initial i sig h signature key := by
+  obtain ⟨u, run, request, returns⟩ := hashReturnedIn valid fit unlock size ok
   refine ⟨u, run, request, ?_⟩
   intro first
   obtain ⟨back, t, w, reply, prev, next⟩ := returns first
@@ -100,8 +122,14 @@ theorem hashPublished (valid : i < count) (fit : count ≤ 2 ^ 21)
   refine ⟨v, s, yes, after, enter, ?_⟩
   intro third
   obtain ⟨out, a, b, answer, sum, left, right⟩ := again third
-  obtain ⟨c, run, pc, top, g, change⟩ := right.place (DigestLayout.setup ok).1
+  obtain ⟨c, run, pc, top, g, change⟩ := right.place (DigestLayout.setupIn ok).1
   exact ⟨out, a, b, c, answer, sum, left, right, ⟨run, pc, top, g, change⟩,
     change.stack right, trivial⟩
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem hashPublished (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    HashPublished i count sig h signature key :=
+  hashPublishedIn valid fit unlock size (stock valid fit unlock size)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

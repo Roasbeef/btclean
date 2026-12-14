@@ -92,22 +92,34 @@ theorem TestedEqual.branch (test : TestedEqual m sig h signature key v s out u) 
 
 /-- Both branches start at the same checked caller and use the
 same three primitives leading to the observed digest. -/
-def EqualDecision (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
-  EqualThrough i count sig h signature key fun v =>
+def EqualDecisionIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
+  EqualThroughIn m i sig h signature key fun v =>
     ∃ s out u, TestedEqual m sig h signature key v s out u ∧ EqualBranch h key u
+
+/-- The same checkpoint in the original zero-filled caller. -/
+def EqualDecision (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  EqualDecisionIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
 
 /-- All admitted primitive replies yield the checked branch determined
 by the public key's HASH160 and the actual locking commitment. -/
+theorem equalDecisionIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    EqualDecisionIn initial i sig h signature key := by
+  apply EqualThroughIn.continueWith (equalPlacedIn valid fit unlock size ok)
+  rintro w v call code guard ⟨s, out, done⟩
+  obtain ⟨u, test⟩ := done.test call code (verifyFieldsIn ok) guard
+  exact ⟨s, out, u, test, test.branch⟩
+
+/-- The original caller specializes this path to its initial memory. -/
 theorem equalDecision (valid : i < count) (fit : count ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    EqualDecision i count sig h signature key := by
-  have ok := DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide))
-  apply EqualThrough.continueWith (equalPlaced valid fit unlock size)
-  rintro w v call code guard ⟨s, out, done⟩
-  obtain ⟨u, test⟩ := done.test call code (verifyFields ok) guard
-  exact ⟨s, out, u, test, test.branch⟩
+    EqualDecision i count sig h signature key :=
+  equalDecisionIn valid fit unlock size (stock valid fit unlock size)
 
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

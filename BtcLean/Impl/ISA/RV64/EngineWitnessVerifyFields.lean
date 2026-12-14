@@ -48,17 +48,23 @@ def VerifyFields (m : Memory) : Prop :=
 
 /-- The linked opcode record and interface table lead to the same
 addresses used in the selected caller's concrete layout. -/
-theorem verifyFields {pk : List UInt8}
-    (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true) :
-    VerifyFields (DigestLayout.memory i count sig pk) := by
+theorem verifyFieldsIn {initial : Memory} {pk : List UInt8}
+    (ok : Segment.Installed initial (DigestLayout.parts i count sig pk)) :
+    VerifyFields initial := by
   have records : RecordsMapped btcdRV64OpcodesBase btcdRV64Opcodes
-      (DigestLayout.memory i count sig pk) := Segment.records (i := 57) ok rfl
+      initial := Segment.Installed.records (i := 57) ok rfl
   have table : Text.Mapped btcdRV64ErrorITabBase btcdRV64ErrorITab
-      (DigestLayout.memory i count sig pk) := Segment.mapped (i := 55) ok rfl
+      initial := Segment.Installed.mapped (i := 55) ok rfl
   exact ⟨(records.read 136 (by decide +kernel) 8 (by decide)).trans (by decide +kernel),
     (records.read 136 (by decide +kernel) 16 (by decide)).trans (by decide +kernel),
     Text.readText (by decide +kernel) table 8 8 (by decide +kernel),
-    Segment.readField (i := 50) ok rfl⟩
+    Segment.Installed.readField (i := 50) ok rfl⟩
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem verifyFields {pk : List UInt8}
+    (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true) :
+    VerifyFields (DigestLayout.memory i count sig pk) :=
+  verifyFieldsIn (.stock ok)
 
 /-- Each required word lies in the protected region above the caller. -/
 theorem VerifyFields.after (fields : VerifyFields m)

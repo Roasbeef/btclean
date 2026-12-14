@@ -64,22 +64,36 @@ theorem RipemdAt.toWrite (run : RipemdAt m sig signature key u back t) :
   exact (call.effect _ _ (separate (by decide) (by decide) (by decide))).trans guard
 
 /-- All modeled SHA-256 returns lead into the same linked Write method. -/
-def WriteEntry (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
+def WriteEntryIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
   ∃ u, ShaAt m i sig h signature key u ∧ ShaRequest u ∧
     ∀ scratch, ∃ back t w, shaReply scratch u = some back ∧
       WriteAt m sig signature key u back t w
 
+/-- The same checkpoint in the original zero-filled caller. -/
+def WriteEntry (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  WriteEntryIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
+
 /-- For two nonempty pushes the wrapper passes Write the 32-byte
 digest of the second item, with the actual initialized receiver. -/
-theorem ripemdWriteEntry (valid : i < count) (fit : count ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    WriteEntry i count sig h signature key := by
-  obtain ⟨u, run, request, returns⟩ := ripemd valid fit unlock size
+theorem ripemdWriteEntryIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    WriteEntryIn initial i sig h signature key := by
+  obtain ⟨u, run, request, returns⟩ := ripemdIn valid fit unlock size ok
   refine ⟨u, run, request, ?_⟩
   intro scratch
   obtain ⟨back, t, reply, prev⟩ := returns scratch
   obtain ⟨w, enter⟩ := prev.toWrite
   exact ⟨back, t, w, reply, enter⟩
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem ripemdWriteEntry (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    WriteEntry i count sig h signature key :=
+  ripemdWriteEntryIn valid fit unlock size (stock valid fit unlock size)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

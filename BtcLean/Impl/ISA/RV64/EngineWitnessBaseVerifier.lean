@@ -66,6 +66,23 @@ theorem BaseVerifier.contents (run : BaseVerifier sig signature key a t)
 /-- For every represented matching input, the checked legacy path
 passes its two unlocking slices to newBaseSigVerifier. The theorem
 stops at the linked callee address, before signature parsing. -/
+theorem baseVerifierIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (same : Hash160.hash160 key.data = h)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    CheckSigThroughIn initial i sig h signature key fun a =>
+      ∃ t, BaseVerifier sig signature key a t ∧
+        (∀ j (hj : j < key.data.length), t.mem (t.regs 10 + word j) = key.data[j].toBitVec) ∧
+        ∀ j (hj : j < signature.data.length),
+          t.mem (t.regs 13 + word j) = signature.data[j].toBitVec := by
+  apply CheckSigThroughIn.continueWith (checkSigPoppedIn valid fit unlock size same ok)
+  rintro z a call code ⟨s, popped⟩
+  obtain ⟨t, run⟩ := popped.invoke call code unlock
+  exact ⟨t, run, run.contents call⟩
+
+/-- The original caller specializes this path to its initial memory. -/
 theorem baseVerifier (valid : i < count) (fit : count ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
     (same : Hash160.hash160 key.data = h) :
@@ -73,10 +90,7 @@ theorem baseVerifier (valid : i < count) (fit : count ≤ 2 ^ 21)
       ∃ t, BaseVerifier sig signature key a t ∧
         (∀ j (hj : j < key.data.length), t.mem (t.regs 10 + word j) = key.data[j].toBitVec) ∧
         ∀ j (hj : j < signature.data.length),
-          t.mem (t.regs 13 + word j) = signature.data[j].toBitVec := by
-  apply CheckSigThrough.continueWith (checkSigPopped valid fit unlock size same)
-  rintro z a call code ⟨s, popped⟩
-  obtain ⟨t, run⟩ := popped.invoke call code unlock
-  exact ⟨t, run, run.contents call⟩
+          t.mem (t.regs 13 + word j) = signature.data[j].toBitVec :=
+  baseVerifierIn valid fit unlock size same (stock valid fit unlock size)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

@@ -77,19 +77,33 @@ theorem TestedEqual.finish (test : TestedEqual m sig h signature key v s out u)
 /-- The path through the handler returns in the same execution
 that obtained the three cryptographic replies. Both runtime calls on
 failure allow independent arbitrary scratch bytes. -/
-def EqualVerified (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
-  EqualThrough i count sig h signature key fun v =>
+def EqualVerifiedIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
+  EqualThroughIn m i sig h signature key fun v =>
     ∃ s out u, ∀ stringScratch boxScratch : Memory,
       ∃ y, VerifiedEqual m sig h signature key v s out u y stringScratch boxScratch
 
+/-- The same checkpoint in the original zero-filled caller. -/
+def EqualVerified (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  EqualVerifiedIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
+
 /-- The two unlocking pushes and the given locking hash determine
 the handler's nil or typed error return at dispatch +1632. -/
-theorem equalVerified (valid : i < count) (fit : count ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    EqualVerified i count sig h signature key := by
-  apply EqualThrough.continueWith (equalDecision valid fit unlock size)
+theorem equalVerifiedIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    EqualVerifiedIn initial i sig h signature key := by
+  apply EqualThroughIn.continueWith (equalDecisionIn valid fit unlock size ok)
   rintro _ _ _ _ _ ⟨s, out, u, test, branch⟩
   exact ⟨s, out, u, test.finish branch⟩
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem equalVerified (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    EqualVerified i count sig h signature key :=
+  equalVerifiedIn valid fit unlock size (stock valid fit unlock size)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

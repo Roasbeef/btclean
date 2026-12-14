@@ -48,19 +48,25 @@ def AfterPublication (m : Memory) (i : Nat) (sig h : List UInt8)
 
 /-- The linked handler and both enclosing methods return for each
 choice of scratch at the three primitive calls. -/
-def HashStep (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
-  HashThrough i count sig h signature key fun c =>
+def HashStepIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
+  HashThroughIn m i sig h signature key fun c =>
     ∃ t, AfterPublication m i sig h signature key c t
+
+/-- The same checkpoint in the original zero-filled caller. -/
+def HashStep (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  HashStepIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
 
 /-- After computing and publishing HASH160 of the selected second
 unlocking item, the three real returns reach Step +214 with nil error. -/
-theorem hashStep (valid : i < count) (fit : count ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    HashStep i count sig h signature key := by
-  have ok := DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide))
-  obtain ⟨u, run, request, returns⟩ := hashPublished valid fit unlock size
+theorem hashStepIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    HashStepIn initial i sig h signature key := by
+  obtain ⟨u, run, request, returns⟩ := hashPublishedIn valid fit unlock size ok
   refine ⟨u, run, request, ?_⟩
   intro first
   obtain ⟨back, t, w, reply, prev, next⟩ := returns first
@@ -73,16 +79,22 @@ theorem hashStep (valid : i < count) (fit : count ≤ 2 ^ 21)
   obtain ⟨q, start, kept⟩ := run.origin
   have held := kept.trans (place.higher prev after enter sum left right)
   obtain ⟨z, finished⟩ := place.leave stack
-    (DigestLayout.code ok 35 rfl (by decide +kernel))
-    (DigestLayout.reload ok 37 rfl (text 30 rfl (by decide +kernel)))
-    (DigestLayout.reload ok 26 rfl (text 24 rfl (by decide +kernel))) (held.step start)
+    (DigestLayout.codeIn ok 35 rfl (by decide +kernel))
+    (DigestLayout.reloadIn ok 37 rfl (text 30 rfl (by decide +kernel)))
+    (DigestLayout.reloadIn ok 26 rfl (text 24 rfl (by decide +kernel))) (held.step start)
   have ctx := Split.parsed (data := 0x9000) (by decide) (by decide)
-    (SplitFixture.locking ok) (keyHashParses size) ((keyHashLength size).le.trans (by decide))
+    (SplitFixture.lockingIn ok) (keyHashParses size) ((keyHashLength size).le.trans (by decide))
   rw [keyHashLength size] at ctx
-  have resume := finished.after start held stack (DigestLayout.setup ok).1
-    (DigestLayout.image ok) ctx
+  have resume := finished.after start held stack (DigestLayout.setupIn ok).1
+    (DigestLayout.imageIn ok) ctx
   have same := finished.2.2.2.2.2.2
   exact ⟨out, a, b, c, answer, sum, left, right, place, stack, z, finished,
     same.symm ▸ stack, resume, q, start, same.symm ▸ held⟩
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem hashStep (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    HashStep i count sig h signature key :=
+  hashStepIn valid fit unlock size (stock valid fit unlock size)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

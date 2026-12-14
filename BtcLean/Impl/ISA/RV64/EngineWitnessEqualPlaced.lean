@@ -85,21 +85,33 @@ theorem Compared.place (seen : Compared h key v s)
 
 /-- All admitted hash responses reach the comparison's Boolean push
 and the linked return to the wrapper at +54. -/
-def EqualPlaced (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
-  EqualThrough i count sig h signature key fun v =>
+def EqualPlacedIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
+  EqualThroughIn m i sig h signature key fun v =>
     ∃ s out, PlacedEqual m sig h signature key v s out
+
+/-- The same checkpoint in the original zero-filled caller. -/
+def EqualPlaced (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  EqualPlacedIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
 
 /-- The actual handler returns a nil error after pushing a true byte
 exactly on a digest match and a nil slice otherwise. -/
+theorem equalPlacedIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    EqualPlacedIn initial i sig h signature key := by
+  apply EqualThroughIn.continueWith (equalComparedIn valid fit unlock size ok)
+  rintro w v call code _ ⟨s, seen⟩
+  exact ⟨s, seen.place call code (DigestLayout.setupIn ok).1⟩
+
+/-- The original caller specializes this path to its initial memory. -/
 theorem equalPlaced (valid : i < count) (fit : count ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    EqualPlaced i count sig h signature key := by
-  have ok := DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide))
-  apply EqualThrough.continueWith (equalCompared valid fit unlock size)
-  rintro w v call code _ ⟨s, seen⟩
-  exact ⟨s, seen.place call code (DigestLayout.setup ok).1⟩
+    EqualPlaced i count sig h signature key :=
+  equalPlacedIn valid fit unlock size (stock valid fit unlock size)
 
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

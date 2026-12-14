@@ -58,21 +58,35 @@ theorem ShaAt.finish (run : ShaAt m i sig h signature key u)
 
 /-- The same selected caller admits every choice of callee scratch
 with the same digest at the reached return address. -/
-def ShaResult (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
+def ShaResultIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
   ∃ u, ShaAt m i sig h signature key u ∧ ShaRequest u ∧
     ∀ scratch, ∃ back, shaReply scratch u = some back ∧ AfterSha m sig signature key u back
 
+/-- The same checkpoint in the original zero-filled caller. -/
+def ShaResult (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  ShaResultIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
+
 /-- For any selected input with two nonempty pushes, the reached
 Sum256 service returns the exact digest of the second push. -/
-theorem sha256Reply (valid : i < count) (fit : count ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    ShaResult i count sig h signature key := by
-  obtain ⟨u, run⟩ := sha256 valid fit unlock size
+theorem sha256ReplyIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    ShaResultIn initial i sig h signature key := by
+  obtain ⟨u, run⟩ := sha256In valid fit unlock size ok
   have req := run.request
   refine ⟨u, run, req, ?_⟩
   intro scratch
   obtain ⟨back, yes, answer⟩ := req.serve scratch
   exact ⟨back, yes, run.finish answer⟩
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem sha256Reply (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    ShaResult i count sig h signature key :=
+  sha256ReplyIn valid fit unlock size (stock valid fit unlock size)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

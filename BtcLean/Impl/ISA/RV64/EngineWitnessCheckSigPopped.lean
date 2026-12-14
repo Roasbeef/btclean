@@ -72,14 +72,25 @@ theorem CheckSigPopped.main (done : CheckSigPopped sig signature key a out)
 /-- A matching key reaches the actual CHECKSIG +94 continuation.
 The signature is returned in registers and the key is saved in the
 handler frame. No property of the signature is assumed. -/
+theorem checkSigPoppedIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (same : Hash160.hash160 key.data = h)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    CheckSigThroughIn initial i sig h signature key
+      (fun a => ∃ out, CheckSigPopped sig signature key a out) := by
+  apply CheckSigThroughIn.continueWith (checkSigLoadedIn valid fit unlock size same ok)
+  intro z a call code _
+  obtain ⟨t, first⟩ := call.removeKey code
+  exact first.removeSignature call code
+
+/-- The original caller specializes this path to its initial memory. -/
 theorem checkSigPopped (valid : i < count) (fit : count ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
     (same : Hash160.hash160 key.data = h) :
     CheckSigThrough i count sig h signature key
-      (fun a => ∃ out, CheckSigPopped sig signature key a out) := by
-  apply CheckSigThrough.continueWith (checkSigLoaded valid fit unlock size same)
-  intro z a call code _
-  obtain ⟨t, first⟩ := call.removeKey code
-  exact first.removeSignature call code
+      (fun a => ∃ out, CheckSigPopped sig signature key a out) :=
+  checkSigPoppedIn valid fit unlock size same (stock valid fit unlock size)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

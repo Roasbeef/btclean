@@ -4239,8 +4239,53 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.baseVerifier then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.checkSigPopped,
-            ``ISA.RV64.EngineWitness.KeyHash.CheckSigThrough.continueWith,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.baseVerifierIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.DigestLayout.entry,
+            [``ISA.RV64.EngineWitness.DigestLayout.entryIn]),
+          (``ISA.RV64.EngineWitness.DigestLayout.reload,
+            [``ISA.RV64.EngineWitness.DigestLayout.reloadIn]),
+          (``ISA.RV64.EngineWitness.DigestLayout.setup,
+            [``ISA.RV64.EngineWitness.DigestLayout.setupIn]),
+          (``ISA.RV64.EngineWitness.DigestLayout.guard,
+            [``ISA.RV64.EngineWitness.DigestLayout.guardIn]),
+          (``ISA.RV64.EngineWitness.DigestLayout.image,
+            [``ISA.RV64.EngineWitness.DigestLayout.imageIn]),
+          (``ISA.RV64.EngineWitness.DigestLayout.code,
+            [``ISA.RV64.EngineWitness.DigestLayout.codeIn]),
+          (``ISA.RV64.EngineWitness.DigestLayout.digest,
+            [``ISA.RV64.EngineWitness.DigestLayout.digestIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.reachDigest,
+            [``ISA.RV64.EngineWitness.KeyHash.reachDigestIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.ripemdCode,
+            [``ISA.RV64.EngineWitness.KeyHash.ripemdCodeIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.ripemdSumEntry,
+            [``ISA.RV64.EngineWitness.KeyHash.ripemdSumEntryIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.HashThrough,
+            [``ISA.RV64.EngineWitness.KeyHash.HashThroughIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.HashThrough.continueWith,
+            [``ISA.RV64.EngineWitness.KeyHash.HashThroughIn.continueWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.lockingContext,
+            [``ISA.RV64.EngineWitness.KeyHash.lockingContextIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.hashReady,
+            [``ISA.RV64.EngineWitness.KeyHash.hashReadyIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.equalCode,
+            [``ISA.RV64.EngineWitness.KeyHash.equalCodeIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.EqualThrough,
+            [``ISA.RV64.EngineWitness.KeyHash.EqualThroughIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.EqualThrough.continueWith,
+            [``ISA.RV64.EngineWitness.KeyHash.EqualThroughIn.continueWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.verifyFields,
+            [``ISA.RV64.EngineWitness.KeyHash.verifyFieldsIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.loaded,
+            [``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.loadedIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigThrough,
+            [``ISA.RV64.EngineWitness.KeyHash.CheckSigThroughIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigThrough.continueWith,
+            [``ISA.RV64.EngineWitness.KeyHash.CheckSigThroughIn.continueWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.baseVerifierIn,
+            [``ISA.RV64.EngineWitness.KeyHash.checkSigPoppedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigThroughIn.continueWith,
             ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.invoke,
             ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.contents]),
           (``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.invoke, [
@@ -4275,15 +4320,18 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.RV64.EngineWitness.KeyHash.checkSigLoaded,
-          ``ISA.RV64.EngineWitness.KeyHash.equalFinished, ``ISA.RV64.Execute.nipTop,
+      for part in [``ISA.RV64.EngineWitness.KeyHash.checkSigLoadedIn,
+          ``ISA.RV64.EngineWitness.KeyHash.equalFinishedIn, ``ISA.RV64.Execute.nipTop,
           ``ISA.RV64.checked_of_decodeAt, ``ISA.SpendImages.btcdRV64OpcodeCheckSig,
           ``ISA.SpendImages.btcdRV64NewBaseSigVerifierBase] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.checkSigPopped then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.checkSigLoaded,
-            ``ISA.RV64.EngineWitness.KeyHash.CheckSigThrough.continueWith,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.checkSigPoppedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.checkSigPoppedIn,
+            [``ISA.RV64.EngineWitness.KeyHash.checkSigLoadedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigThroughIn.continueWith,
             ``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.removeKey,
             ``ISA.RV64.EngineWitness.KeyHash.KeyRemoved.removeSignature]),
           (``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.removeKey, [
@@ -4315,34 +4363,42 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.RV64.EngineWitness.KeyHash.checkSigDispatch,
-          ``ISA.RV64.EngineWitness.KeyHash.equalFinished, ``ISA.RV64.Execute.nipIndexAt,
+      for part in [``ISA.RV64.EngineWitness.KeyHash.checkSigDispatchIn,
+          ``ISA.RV64.EngineWitness.KeyHash.equalFinishedIn, ``ISA.RV64.Execute.nipIndexAt,
           ``ISA.RV64.checked_of_decodeAt, ``ISA.SpendImages.btcdRV64OpcodeCheckSig,
           ``ISA.SpendImages.btcdRV64NipN] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.checkSigLoaded then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.checkSigDispatch,
-            ``ISA.RV64.EngineWitness.KeyHash.EqualThrough.continueWith,
-            ``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.loaded]),
-          (``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.loaded,
-            [``ISA.RV64.EngineWitness.DigestLayout.code,
-            ``ISA.RV64.EngineWitness.KeyHash.equalCode,
-            ``ISA.RV64.EngineWitness.DigestLayout.guard, ``ISA.RV64.NewEngine.Loaded.after]),
+          (n, [``ISA.RV64.EngineWitness.KeyHash.checkSigLoadedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
           (``ISA.RV64.EngineWitness.DigestLayout.parts,
+            [``ISA.RV64.EngineWitness.DigestLayout.segments]),
+          (``ISA.RV64.EngineWitness.KeyHash.checkSigLoadedIn,
+            [``ISA.RV64.EngineWitness.KeyHash.checkSigDispatchIn,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualThroughIn.continueWith,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.loadedIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.loadedIn,
+            [``ISA.RV64.EngineWitness.DigestLayout.codeIn,
+            ``ISA.RV64.EngineWitness.KeyHash.equalCodeIn,
+            ``ISA.RV64.EngineWitness.DigestLayout.guardIn, ``ISA.RV64.NewEngine.Loaded.after]),
+          (``ISA.RV64.EngineWitness.DigestLayout.segments,
             [``ISA.SpendImages.btcdRV64OpcodeCheckSigBase,
             ``ISA.SpendImages.btcdRV64OpcodeCheckSig])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.RV64.Execute.selectCheckSig,
-          ``ISA.RV64.EngineWitness.KeyHash.equalFinished, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.EngineWitness.KeyHash.equalFinishedIn, ``ISA.RV64.checked_of_decodeAt,
           ``ISA.SpendImages.btcdRV64NipN, ``ISA.SpendImages.btcdRV64OpcodeCheckSig] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.checkSigDispatch then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.equalFinished,
-            ``ISA.RV64.EngineWitness.KeyHash.EqualThrough.continueWith,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.checkSigDispatchIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.checkSigDispatchIn,
+            [``ISA.RV64.EngineWitness.KeyHash.equalFinishedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualThroughIn.continueWith,
             ``ISA.RV64.EngineWitness.KeyHash.CheckReady.dispatch]),
           (``ISA.RV64.EngineWitness.KeyHash.CheckReady.dispatch,
             [``ISA.RV64.Execute.PushReady.checkSig, ``ISA.RV64.Execute.PushItem.keep,
@@ -4363,8 +4419,11 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.equalFinished then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.equalVerified,
-            ``ISA.RV64.EngineWitness.KeyHash.EqualThrough.continueWith,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.equalFinishedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.equalFinishedIn,
+            [``ISA.RV64.EngineWitness.KeyHash.equalVerifiedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualThroughIn.continueWith,
             ``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.leave,
             ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.endpoint]),
           (``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.leave,
@@ -4397,8 +4456,11 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.equalVerified then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.equalDecision,
-            ``ISA.RV64.EngineWitness.KeyHash.EqualThrough.continueWith,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.equalVerifiedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.equalVerifiedIn,
+            [``ISA.RV64.EngineWitness.KeyHash.equalDecisionIn,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualThroughIn.continueWith,
             ``ISA.RV64.EngineWitness.KeyHash.TestedEqual.finish]),
           (``ISA.RV64.EngineWitness.KeyHash.TestedEqual.finish,
             [``ISA.RV64.EngineWitness.KeyHash.TestedEqual.result,
@@ -4440,9 +4502,12 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.equalDecision then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.equalPlaced,
-            ``ISA.RV64.EngineWitness.KeyHash.EqualThrough.continueWith,
-            ``ISA.RV64.EngineWitness.KeyHash.verifyFields,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.equalDecisionIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.equalDecisionIn,
+            [``ISA.RV64.EngineWitness.KeyHash.equalPlacedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualThroughIn.continueWith,
+            ``ISA.RV64.EngineWitness.KeyHash.verifyFieldsIn,
             ``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.test,
             ``ISA.RV64.EngineWitness.KeyHash.TestedEqual.branch]),
           (``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.test,
@@ -4460,8 +4525,9 @@ private def forEachCheckedPath
             [``ISA.RV64.Execute.verifyMatch, ``ISA.RV64.EngineWitness.KeyHash.verifyExit]),
           (``ISA.RV64.EngineWitness.KeyHash.CheckedBit.concat,
             [``ISA.RV64.Execute.verifyMismatch, ``ISA.VerifyMessage.rv64]),
-          (``ISA.RV64.EngineWitness.KeyHash.verifyFields,
-            [``ISA.Tokenizer.RecordsMapped.read, ``ISA.RV64.EngineWitness.Segment.records])] do
+          (``ISA.RV64.EngineWitness.KeyHash.verifyFieldsIn,
+            [``ISA.Tokenizer.RecordsMapped.read,
+            ``ISA.RV64.EngineWitness.Segment.Installed.records])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
@@ -4475,10 +4541,13 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.equalPlaced then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.equalCompared,
-            ``ISA.RV64.EngineWitness.KeyHash.EqualThrough.continueWith,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.equalPlacedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.equalPlacedIn,
+            [``ISA.RV64.EngineWitness.KeyHash.equalComparedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualThroughIn.continueWith,
             ``ISA.RV64.EngineWitness.KeyHash.Compared.place,
-            ``ISA.RV64.EngineWitness.DigestLayout.setup]),
+            ``ISA.RV64.EngineWitness.DigestLayout.setupIn]),
           (``ISA.RV64.EngineWitness.KeyHash.Compared.place,
             [``ISA.RV64.EngineWitness.KeyHash.Compared.ready,
             ``ISA.RV64.EngineWitness.KeyHash.ReadyEqual.place,
@@ -4505,8 +4574,11 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.equalCompared then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.equalLoaded,
-            ``ISA.RV64.EngineWitness.KeyHash.EqualThrough.continueWith,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.equalComparedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.equalComparedIn,
+            [``ISA.RV64.EngineWitness.KeyHash.equalLoadedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualThroughIn.continueWith,
             ``ISA.RV64.EngineWitness.KeyHash.EqualCall.commitment,
             ``ISA.RV64.EngineWitness.KeyHash.CommitmentRemoved.digest,
             ``ISA.RV64.EngineWitness.KeyHash.DigestRemoved.compare]),
@@ -4531,13 +4603,17 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.equalLoaded then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.equalDispatch,
-            ``ISA.RV64.EngineWitness.KeyHash.HashThrough.continueWith,
-            ``ISA.RV64.EngineWitness.KeyHash.equalCode,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.equalLoadedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.equalLoadedIn,
+            [``ISA.RV64.EngineWitness.KeyHash.equalDispatchIn,
+            ``ISA.RV64.EngineWitness.KeyHash.HashThroughIn.continueWith,
+            ``ISA.RV64.EngineWitness.KeyHash.equalCodeIn,
             ``ISA.RV64.EngineWitness.KeyHash.EqualCode.after,
-            ``ISA.RV64.EngineWitness.DigestLayout.guard]),
-          (``ISA.RV64.EngineWitness.KeyHash.equalCode, [``ISA.RV64.EngineWitness.DigestLayout.code,
-            ``ISA.RV64.EngineWitness.Segment.mapped]),
+            ``ISA.RV64.EngineWitness.DigestLayout.guardIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.equalCodeIn,
+            [``ISA.RV64.EngineWitness.DigestLayout.codeIn,
+            ``ISA.RV64.EngineWitness.Segment.Installed.mapped]),
           (``ISA.RV64.EngineWitness.KeyHash.EqualCode.after,
             [``ISA.RV64.NewEngine.Loaded.after])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
@@ -4554,8 +4630,11 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.equalDispatch then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.keyHashPushed,
-            ``ISA.RV64.EngineWitness.KeyHash.HashThrough.continueWith,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.equalDispatchIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.equalDispatchIn,
+            [``ISA.RV64.EngineWitness.KeyHash.keyHashPushedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.HashThroughIn.continueWith,
             ``ISA.RV64.EngineWitness.KeyHash.PushedHash.dispatch]),
           (``ISA.RV64.EngineWitness.KeyHash.PushedHash.dispatch,
             [``ISA.RV64.Execute.PushAfter.nextStep, ``ISA.RV64.Execute.PushReady.equalVerify,
@@ -4585,13 +4664,16 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.keyHashPushed then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.hashReady,
-            ``ISA.RV64.EngineWitness.KeyHash.HashThrough.continueWith,
-            ``ISA.RV64.EngineWitness.KeyHash.lockingContext,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.keyHashPushedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.keyHashPushedIn,
+            [``ISA.RV64.EngineWitness.KeyHash.hashReadyIn,
+            ``ISA.RV64.EngineWitness.KeyHash.HashThroughIn.continueWith,
+            ``ISA.RV64.EngineWitness.KeyHash.lockingContextIn,
             ``ISA.RV64.EngineWitness.KeyHash.ReadyHash.push]),
-          (``ISA.RV64.EngineWitness.KeyHash.hashReady,
-            [``ISA.RV64.EngineWitness.KeyHash.hashStep,
-            ``ISA.RV64.EngineWitness.KeyHash.HashThrough.continueWith,
+          (``ISA.RV64.EngineWitness.KeyHash.hashReadyIn,
+            [``ISA.RV64.EngineWitness.KeyHash.hashStepIn,
+            ``ISA.RV64.EngineWitness.KeyHash.HashThroughIn.continueWith,
             ``ISA.RV64.EngineWitness.KeyHash.AfterPublication.advance]),
           (``ISA.RV64.EngineWitness.KeyHash.AfterPublication.advance,
             [``ISA.RV64.Execute.PushAfter.nextStep,
@@ -4623,13 +4705,16 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.hashStep then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.hashPublished,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.hashStepIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.hashStepIn,
+            [``ISA.RV64.EngineWitness.KeyHash.hashPublishedIn,
             ``ISA.RV64.EngineWitness.KeyHash.ShaAt.origin,
             ``ISA.RV64.EngineWitness.KeyHash.PlacedHash.higher,
             ``ISA.RV64.EngineWitness.KeyHash.PlacedHash.leave,
             ``ISA.RV64.EngineWitness.KeyHash.HashKept.step,
             ``ISA.RV64.EngineWitness.KeyHash.HashReturns.after,
-            ``ISA.RV64.EngineWitness.DigestLayout.image]),
+            ``ISA.RV64.EngineWitness.DigestLayout.imageIn]),
           (``ISA.RV64.EngineWitness.KeyHash.ShaAt.origin,
             [``ISA.RV64.Execute.HashRequest.keep,
             ``ISA.RV64.EngineWitness.KeyHash.DigestCall.keep, ``ISA.RV64.Execute.shaStores_framed]),
@@ -4661,10 +4746,13 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.hashPublished then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.hashReturned,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.hashPublishedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.hashPublishedIn,
+            [``ISA.RV64.EngineWitness.KeyHash.hashReturnedIn,
             ``ISA.RV64.EngineWitness.KeyHash.AfterHash.place,
             ``ISA.RV64.EngineWitness.KeyHash.HashUpdate.stack,
-            ``ISA.RV64.EngineWitness.DigestLayout.setup]),
+            ``ISA.RV64.EngineWitness.DigestLayout.setupIn]),
           (``ISA.RV64.EngineWitness.KeyHash.AfterHash.place,
             [``ISA.RV64.Execute.fillHashObject, ``ISA.RV64.Execute.hashRoom,
             ``ISA.RV64.Execute.storeHash,
@@ -4694,11 +4782,14 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.hashReturned then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.ripemdSumReply,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.hashReturnedIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.hashReturnedIn,
+            [``ISA.RV64.EngineWitness.KeyHash.ripemdSumReplyIn,
             ``ISA.RV64.EngineWitness.KeyHash.AfterSum.links,
             ``ISA.RV64.EngineWitness.KeyHash.AfterSum.leave,
             ``ISA.RV64.EngineWitness.KeyHash.AfterRipemd.leave,
-            ``ISA.RV64.EngineWitness.DigestLayout.code]),
+            ``ISA.RV64.EngineWitness.DigestLayout.codeIn]),
           (``ISA.RV64.EngineWitness.KeyHash.AfterSum.links,
             [``ISA.RV64.EngineWitness.KeyHash.ShaAt.links,
             ``ISA.RV64.EngineWitness.KeyHash.HashLinks.below]),
@@ -4734,10 +4825,13 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.ripemdSumReply then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.ripemdSumEntry,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.ripemdSumReplyIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.ripemdSumReplyIn,
+            [``ISA.RV64.EngineWitness.KeyHash.ripemdSumEntryIn,
             ``ISA.RV64.EngineWitness.KeyHash.SumAt.finish]),
-          (``ISA.RV64.EngineWitness.KeyHash.ripemdSumEntry,
-            [``ISA.RV64.EngineWitness.KeyHash.ripemdWriteReply,
+          (``ISA.RV64.EngineWitness.KeyHash.ripemdSumEntryIn,
+            [``ISA.RV64.EngineWitness.KeyHash.ripemdWriteReplyIn,
             ``ISA.RV64.EngineWitness.KeyHash.AfterWrite.toSum]),
           (``ISA.RV64.EngineWitness.KeyHash.AfterWrite.toSum,
             [``ISA.RV64.EngineWitness.KeyHash.AfterWrite.invoke,
@@ -4775,7 +4869,10 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.ripemdWriteReply then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.ripemdWriteEntry,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.ripemdWriteReplyIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.ripemdWriteReplyIn,
+            [``ISA.RV64.EngineWitness.KeyHash.ripemdWriteEntryIn,
             ``ISA.RV64.EngineWitness.KeyHash.WriteAt.finish]),
           (``ISA.RV64.EngineWitness.KeyHash.WriteAt.finish,
             [``ISA.RV64.EngineWitness.KeyHash.WriteAt.request,
@@ -4811,7 +4908,10 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.ripemdWriteEntry then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.ripemd,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.ripemdWriteEntryIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.ripemdWriteEntryIn,
+            [``ISA.RV64.EngineWitness.KeyHash.ripemdIn,
             ``ISA.RV64.EngineWitness.KeyHash.RipemdAt.toWrite]),
           (``ISA.RV64.EngineWitness.KeyHash.RipemdAt.toWrite,
             [``ISA.RV64.EngineWitness.KeyHash.RipemdAt.invoke,
@@ -4836,10 +4936,13 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.ripemd then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.sha256Reply,
-            ``ISA.RV64.EngineWitness.KeyHash.ripemdCode,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.ripemdIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.ripemdIn,
+            [``ISA.RV64.EngineWitness.KeyHash.sha256ReplyIn,
+            ``ISA.RV64.EngineWitness.KeyHash.ripemdCodeIn,
             ``ISA.RV64.EngineWitness.KeyHash.AfterSha.arrive,
-            ``ISA.RV64.EngineWitness.DigestLayout.guard]),
+            ``ISA.RV64.EngineWitness.DigestLayout.guardIn]),
           (``ISA.RV64.EngineWitness.KeyHash.AfterSha.arrive,
             [``ISA.RV64.EngineWitness.KeyHash.AfterSha.invoke,
               ``ISA.RV64.EngineWitness.KeyHash.HashLive.afterStack,
@@ -4861,7 +4964,11 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.sha256Reply then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.sha256, ``ISA.RV64.EngineWitness.KeyHash.ShaAt.request,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.sha256ReplyIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.sha256ReplyIn,
+            [``ISA.RV64.EngineWitness.KeyHash.sha256In,
+            ``ISA.RV64.EngineWitness.KeyHash.ShaAt.request,
             ``ISA.RV64.EngineWitness.KeyHash.ShaRequest.serve,
             ``ISA.RV64.EngineWitness.KeyHash.ShaAt.finish]),
           (``ISA.RV64.EngineWitness.KeyHash.ShaAt.finish,
@@ -4890,8 +4997,12 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.sha256 then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.hash, ``ISA.RV64.EngineWitness.KeyHash.HashAt.sha,
-            ``ISA.RV64.EngineWitness.DigestLayout.guard, ``ISA.RV64.EngineWitness.DigestLayout.code]),
+          (n, [``ISA.RV64.EngineWitness.KeyHash.sha256In,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.sha256In,
+            [``ISA.RV64.EngineWitness.KeyHash.hashIn, ``ISA.RV64.EngineWitness.KeyHash.HashAt.sha,
+            ``ISA.RV64.EngineWitness.DigestLayout.guardIn,
+            ``ISA.RV64.EngineWitness.DigestLayout.codeIn]),
           (``ISA.RV64.EngineWitness.KeyHash.HashAt.sha,
             [``ISA.RV64.EngineWitness.KeyHash.HashAt.toSha,
               ``ISA.RV64.EngineWitness.KeyHash.HashAt.views,
@@ -4921,10 +5032,18 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.hash then
       for (caller, parts) in [
-          (n, [``ISA.RV64.EngineWitness.KeyHash.reachDigest,
-            ``ISA.RV64.EngineWitness.DigestLayout.ordered,
-            ``ISA.RV64.EngineWitness.DigestLayout.digest,
-            ``ISA.RV64.EngineWitness.DigestLayout.code,
+          (n, [``ISA.RV64.EngineWitness.KeyHash.hashIn,
+            ``ISA.RV64.EngineWitness.KeyHash.stock]),
+          (``ISA.RV64.EngineWitness.KeyHash.stock,
+            [``ISA.RV64.EngineWitness.DigestLayout.ordered,
+            ``ISA.RV64.EngineWitness.Segment.Installed.stock]),
+          (``ISA.RV64.EngineWitness.DigestLayout.ordered,
+            [``ISA.RV64.EngineWitness.DigestLayout.fits]),
+          (``ISA.RV64.EngineWitness.DigestLayout.entryIn, [``ISA.Spend.SplitFixture.entryIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.hashIn,
+            [``ISA.RV64.EngineWitness.KeyHash.reachDigestIn,
+            ``ISA.RV64.EngineWitness.DigestLayout.digestIn,
+            ``ISA.RV64.EngineWitness.DigestLayout.codeIn,
             ``ISA.RV64.EngineWitness.KeyHash.AtRequest.typed,
             ``ISA.RV64.EngineWitness.KeyHash.AtRequest.invokeHash,
             ``ISA.RV64.EngineWitness.KeyHash.AtRequest.keeps,
@@ -4935,9 +5054,9 @@ private def forEachCheckedPath
             ``ISA.RV64.EngineWitness.KeyHash.DigestCall.zeroed,
             ``ISA.RV64.EngineWitness.KeyHash.DigestCall.engine,
             ``ISA.RV64.Execute.HashRequest.head, ``ISA.RV64.Execute.PushItem.keep]),
-          (``ISA.RV64.EngineWitness.KeyHash.reachDigest,
-            [``ISA.RV64.EngineWitness.DigestLayout.entry,
-              ``ISA.RV64.EngineWitness.DigestLayout.setup,
+          (``ISA.RV64.EngineWitness.KeyHash.reachDigestIn,
+            [``ISA.RV64.EngineWitness.DigestLayout.entryIn,
+              ``ISA.RV64.EngineWitness.DigestLayout.setupIn,
               ``ISA.RV64.EngineWitness.KeyHash.reachOn, ``ISA.RV64.EngineWitness.KeyHash.toHash,
               ``ISA.RV64.EngineWitness.KeyHash.HashRunAt.request]),
           (``ISA.RV64.EngineWitness.KeyHash.AtRequest.typed, [``ISA.DigestInfo.rv64]),
@@ -4952,8 +5071,8 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.Spend.SplitFixture.entry, ``ISA.Spend.SplitFixture.unlocking,
-          ``ISA.Spend.SplitFixture.locking, ``ISA.RV64.NewEngine.returns_unlessHash,
+      for part in [``ISA.Spend.SplitFixture.entryIn, ``ISA.Spend.SplitFixture.unlockingIn,
+          ``ISA.Spend.SplitFixture.lockingIn, ``ISA.RV64.NewEngine.returns_unlessHash,
           ``ISA.RV64.Execute.executePairDup, ``ISA.RV64.Execute.PushReady.hash,
           ``ISA.RV64.Execute.hashEnter, ``ISA.RV64.Execute.nipTop, ``ISA.RV64.Execute.hashAllocate,
           ``ISA.RV64.EngineWitness.KeyHash.digestReply, ``ISA.RV64.EngineWitness.KeyHash.zeroDigest,

@@ -68,31 +68,37 @@ structure EqualCode (m : Memory) : Prop where
   name : dataAt m btcdRV64EqualVerifyNameBase btcdRV64EqualVerifyName
 
 /-- The actual constructor layout supplies every text and data range. -/
-theorem equalCode (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true) :
-    EqualCode (DigestLayout.memory i count sig pk) := by
+theorem equalCodeIn {initial : Memory}
+    (ok : Segment.Installed initial (DigestLayout.parts i count sig pk)) :
+    EqualCode initial := by
   have data {a : Word} {bytes : Array (BitVec 8)} (j : Nat)
       (idx : (DigestLayout.parts i count sig pk)[j]? = some (.image a bytes))
       (bounds : old.toNat + 296 ≤ a.toNat ∧ a.toNat + bytes.size ≤ 0x4000000) :
-      dataAt (DigestLayout.memory i count sig pk) a bytes :=
-    ⟨Segment.mapped ok idx, readable (by omega), high (by omega) bounds.2,
+      dataAt initial a bytes :=
+    ⟨Segment.Installed.mapped ok idx, readable (by omega), high (by omega) bounds.2,
       separate (by decide) (by omega) (.inl bounds.1)⟩
-  exact ⟨DigestLayout.code ok 10 rfl (by decide +kernel),
-    DigestLayout.code ok 11 rfl (by decide +kernel),
-    DigestLayout.code ok 12 rfl (by decide +kernel),
-    DigestLayout.code ok 13 rfl (by decide +kernel),
-    DigestLayout.code ok 16 rfl (by decide +kernel),
-    DigestLayout.code ok 17 rfl (by decide +kernel),
-    DigestLayout.code ok 18 rfl (by decide +kernel),
-    DigestLayout.code ok 20 rfl (by decide +kernel),
-    DigestLayout.code ok 32 rfl (by decide +kernel),
-    DigestLayout.code ok 33 rfl (by decide +kernel),
-    DigestLayout.code ok 34 rfl (by decide +kernel),
-    DigestLayout.code ok 40 rfl (by decide +kernel),
-    DigestLayout.code ok 41 rfl (by decide +kernel),
+  exact ⟨DigestLayout.codeIn ok 10 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 11 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 12 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 13 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 16 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 17 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 18 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 20 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 32 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 33 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 34 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 40 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 41 rfl (by decide +kernel),
     data 46 rfl (by decide +kernel),
     data 48 rfl (by decide +kernel),
     data 52 rfl (by decide +kernel),
     data 53 rfl (by decide +kernel)⟩
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem equalCode (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true) :
+    EqualCode (DigestLayout.memory i count sig pk) :=
+  equalCodeIn (.stock ok)
 
 /-- A transfer preserving live reads keeps the checked set of images. -/
 theorem EqualCode.after (images : EqualCode m)

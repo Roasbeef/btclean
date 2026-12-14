@@ -47,34 +47,40 @@ def HashAt (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Script.T
   ∀ j (hj : j < key.data.length), t.mem (t.regs 10 + word j) = key.data[j].toBitVec
 
 /-- The selected transaction and locking program use the extended hash layout. -/
+def HashEntryIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
+  ∃ t, HashAt m i sig h signature key t
+
+/-- The same checkpoint in the original zero-filled caller. -/
 def HashEntry (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  ∃ t, HashAt (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
-    i sig h signature key t
+  HashEntryIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
 
 /-- For any two nonempty unlocking pushes, the actual RV64 hash call
 receives the second payload, retaining its original size and capacity. -/
-theorem hash (valid : i < count) (fit : count ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    HashEntry i count sig h signature key := by
-  have ok := DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide))
-  obtain ⟨s, w, run, req⟩ := reachDigest valid fit unlock size ok
+theorem hashIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    HashEntryIn initial i sig h signature key := by
+  obtain ⟨s, w, run, req⟩ := reachDigestIn valid fit unlock size ok
   obtain ⟨_, _, _, _, _, _, _, _, _, _, atCall, first, second, _, _, _, _, index, charged⟩ :=
     id run
   have before := AtRequest.keeps req atCall.kept
-  have byte := (DigestLayout.reload (a := btcdRV64ByteTypeBase) (code := btcdRV64ByteType)
+  have byte := (DigestLayout.reloadIn (a := btcdRV64ByteTypeBase) (code := btcdRV64ByteType)
     ok 46 rfl (descriptor 38 rfl (by decide +kernel))).after before
-  obtain ⟨typed, info⟩ := AtRequest.typed req ((DigestLayout.setup ok).1.allocator.after before)
-    ((DigestLayout.digest ok).after before) byte.1
+  obtain ⟨typed, info⟩ := AtRequest.typed req ((DigestLayout.setupIn ok).1.allocator.after before)
+    ((DigestLayout.digestIn ok).after before) byte.1
   obtain ⟨t, call⟩ := AtRequest.invokeHash req typed
-    ((DigestLayout.code ok 35 rfl (by decide +kernel)).after before)
+    ((DigestLayout.codeIn ok 35 rfl (by decide +kernel)).after before)
   have kept := call.kept before
   have slots := AtRequest.priorSlots req
   have top := (second.keep slots (by decide) before).keep call.slots (by decide) kept
   have head := req.head separateHash atCall.header
   obtain ⟨pos, bound⟩ := unlock.bounds key (by simp)
   refine ⟨t, ⟨s, w, run, req, typed, info, byte.2.1, call⟩, kept,
-    (DigestLayout.code ok 25 rfl (by decide +kernel)).after kept, call.saved, call.zeroed,
+    (DigestLayout.codeIn ok 25 rfl (by decide +kernel)).after kept, call.saved, call.zeroed,
     (call.engine 376 (by decide)).trans ?_, (call.engine 160 (by decide)).trans ?_,
     ⟨(call.engine 288 (by decide)).trans head.1,
       (call.engine 296 (by decide)).trans head.2.1,
@@ -88,5 +94,11 @@ theorem hash (valid : i < count) (fit : count ≤ 2 ^ 21)
   intro j hj
   rw [call.ptr]
   exact top.2.1 j hj
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem hash (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    HashEntry i count sig h signature key :=
+  hashIn valid fit unlock size (stock valid fit unlock size)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

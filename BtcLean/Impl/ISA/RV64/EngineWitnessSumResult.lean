@@ -75,8 +75,8 @@ theorem SumAt.finish (run : SumAt m sig signature key u v s) (scratch : Memory) 
 
 /-- The selected caller uses the three modeled services with their
 reached arguments and independent private scratch contents. -/
-def SumResult (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
+def SumResultIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
   ∃ u, ShaAt m i sig h signature key u ∧ ShaRequest u ∧
     ∀ first, ∃ back t w, shaReply first u = some back ∧
       WriteAt m sig signature key u back t w ∧
@@ -84,12 +84,20 @@ def SumResult (i count : Nat) (sig h : List UInt8) (signature key : Script.Token
         SumAt m sig signature key u v s ∧
         ∀ third, ∃ out, sumReply third s = some out ∧ AfterSum m sig signature key u s out
 
+/-- The same checkpoint in the original zero-filled caller. -/
+def SumResult (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  SumResultIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
+
 /-- The selected two-push caller reaches the Sum response with the exact
 twenty bytes of RIPEMD-160 of SHA-256 of the second payload. -/
-theorem ripemdSumReply (valid : i < count) (fit : count ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    SumResult i count sig h signature key := by
-  obtain ⟨u, run, request, returns⟩ := ripemdSumEntry valid fit unlock size
+theorem ripemdSumReplyIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    SumResultIn initial i sig h signature key := by
+  obtain ⟨u, run, request, returns⟩ := ripemdSumEntryIn valid fit unlock size ok
   refine ⟨u, run, request, ?_⟩
   intro first
   obtain ⟨back, t, w, reply, prev, next⟩ := returns first
@@ -97,5 +105,11 @@ theorem ripemdSumReply (valid : i < count) (fit : count ≤ 2 ^ 21)
   intro second
   obtain ⟨v, s, yes, after, enter⟩ := next second
   exact ⟨v, s, yes, after, enter, enter.finish⟩
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem ripemdSumReply (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    SumResult i count sig h signature key :=
+  ripemdSumReplyIn valid fit unlock size (stock valid fit unlock size)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

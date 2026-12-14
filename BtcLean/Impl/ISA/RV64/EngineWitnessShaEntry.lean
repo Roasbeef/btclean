@@ -63,19 +63,31 @@ theorem HashAt.sha (run : HashAt m i sig h signature key t)
 
 /-- The represented caller uses the same transaction, scripts and images
 from the constructor through the first cryptographic primitive. -/
+def ShaEntryIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
+  ∃ u, ShaAt m i sig h signature key u
+
+/-- The same checkpoint in the original zero-filled caller. -/
 def ShaEntry (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  ∃ u, ShaAt (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
-    i sig h signature key u
+  ShaEntryIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
 
 /-- For any two nonempty unlocking pushes the selected key reaches
 crypto/sha256.Sum256 after the linked OP_DUP and OP_HASH160 calls. -/
+theorem sha256In {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    ShaEntryIn initial i sig h signature key := by
+  obtain ⟨t, run⟩ := hashIn valid fit unlock size ok
+  exact run.sha (DigestLayout.guardIn ok) (DigestLayout.codeIn ok 19 rfl (by decide +kernel))
+    (DigestLayout.codeIn ok 15 rfl (by decide +kernel))
+
+/-- The original caller specializes this path to its initial memory. -/
 theorem sha256 (valid : i < count) (fit : count ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    ShaEntry i count sig h signature key := by
-  have ok := DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide))
-  obtain ⟨t, run⟩ := hash valid fit unlock size
-  exact run.sha (DigestLayout.guard ok) (DigestLayout.code ok 19 rfl (by decide +kernel))
-    (DigestLayout.code ok 15 rfl (by decide +kernel))
+    ShaEntry i count sig h signature key :=
+  sha256In valid fit unlock size (stock valid fit unlock size)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

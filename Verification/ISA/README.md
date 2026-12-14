@@ -2293,6 +2293,17 @@ derives the OP_EQUALVERIFY error before any signature check, for
 every checker. No assumption about the signature is required.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashRejectRV64`.
 
+[RV64.EngineWitness.KeyHash.baseVerifierIn](../../BtcLean/Impl/ISA/RV64/EngineWitnessBaseVerifier.lean)
+uses the same [linked segments](../../BtcLean/Impl/ISA/RV64/EngineWitnessDigestLayout.lean)
+from the constructor through legacy verifier entry. Memory outside those
+segments is arbitrary. Both original slices, the comparison and the final opcode
+call and the scratch choices refer to the same
+run. The original entry theorems select the zero-filled memory via
+`Segment.Installed.stock`. A caller can now install a full transaction
+in the gaps. This result ends at the linked entry, before parsing
+either cryptographic operand.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
+
 [RV64.EngineWitness.KeyHash.baseVerifier](../../BtcLean/Impl/ISA/RV64/EngineWitnessBaseVerifier.lean)
 continues the matched path using the reached engine's zero flags
 and absent witness state. The two 56-byte loops at +330 and +1656

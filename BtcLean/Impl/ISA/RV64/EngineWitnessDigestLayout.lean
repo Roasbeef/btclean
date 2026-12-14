@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashRequest
+import BtcLean.Impl.ISA.Spend.TxInstalled
 
 /-!
   # Linked digest helpers for the RV64 btcd caller
@@ -24,10 +25,10 @@ open BtcLean.Impl.ISA.Spend
 
 set_option maxRecDepth 32768
 
-/-- Install the digest helpers and descriptors in linked address order. -/
-def parts (i count : Nat) (sig pk : List UInt8) : List Segment :=
+/-- The linked text, data and runtime fields follow the two script slices. -/
+def segments : List Segment :=
   let images := EngineWitness.parts.drop 18
-  SplitFixture.parts i count sig pk ([.image btcdRV64MemEqualBase btcdRV64MemEqual] ++
+  [.image btcdRV64MemEqualBase btcdRV64MemEqual] ++
     images.take 2 ++ [.image btcdRV64ConcatString2Base btcdRV64ConcatString2] ++
     (images.drop 2).take 1 ++
     [.image btcdRV64Sha256Base btcdRV64Sha256,
@@ -52,7 +53,15 @@ def parts (i count : Nat) (sig pk : List UInt8) : List Segment :=
     [.image btcdRV64DigestTypeBase btcdRV64DigestType,
      .image btcdRV64TrueTypeBase btcdRV64TrueType] ++ (images.drop 21).take 3 ++
     [.image btcdRV64VerifyFailedBase btcdRV64VerifyFailed,
-     .image btcdRV64EqualVerifyNameBase btcdRV64EqualVerifyName] ++ images.drop 24)
+     .image btcdRV64EqualVerifyNameBase btcdRV64EqualVerifyName] ++ images.drop 24
+
+/-- All images and runtime fields fit before the input pointer table. -/
+theorem fits : Segment.ordered 0xf000 (segments ++ [.field 0x1000000 0x4000]) = true := by
+  decide +kernel
+
+/-- Install both scripts, the linked helpers and the selected input record. -/
+def parts (i count : Nat) (sig pk : List UInt8) : List Segment :=
+  SplitFixture.parts i count sig pk segments
 
 /-- The represented caller supplies the two independent script byte vectors. -/
 def memory (i count : Nat) (sig pk : List UInt8) : Memory :=
@@ -64,70 +73,118 @@ variable {i count : Nat} {sig pk : List UInt8}
 theorem ordered (valid : i < count) (fit : count ≤ 2 ^ 21) (small : sig.length ≤ 10000)
     (pkSmall : pk.length ≤ 10000) :
     Segment.ordered 0 (parts i count sig pk) = true :=
-  SplitFixture.ordered valid fit small pkSmall (by decide +kernel)
+  SplitFixture.ordered valid fit small pkSmall fits
 
-variable (ok : Segment.ordered 0 (parts i count sig pk) = true)
+section Installed
+
+variable {initial : Memory} (ok : Segment.Installed initial (parts i count sig pk))
 
 /-- The caller's read permissions cover the selected transaction fields. -/
-def entry (valid : i < count) (fit : count ≤ 2 ^ 21) :
-    Spend.Entry (DataAccess permissions.readable) (memory i count sig pk) old
+def entryIn (valid : i < count) (fit : count ≤ 2 ^ 21) :
+    Spend.Entry (DataAccess permissions.readable) initial old
       (Split.regs i pk 13) (Split.regs i pk 14) i count sig.length :=
-  SplitFixture.entry valid fit ok (fun _ h size => ⟨h, readable (size.trans (by decide))⟩)
+  SplitFixture.entryIn valid fit ok (fun _ h size => ⟨h, readable (size.trans (by decide))⟩)
 
 include ok
 
 /-- A mapped symbol retains the permissions proved at its original address. -/
-theorem reload {m : Memory} {a : Word} {code : Array (BitVec 8)} {access : Prop}
+theorem reloadIn {m : Memory} {a : Word} {code : Array (BitVec 8)} {access : Prop}
     (j : Nat) (idx : (parts i count sig pk)[j]? = some (.image a code))
     (prior : Loaded live old m a code access) :
-    Loaded live old (memory i count sig pk) a code access :=
-  ⟨Segment.mapped ok idx, prior.2⟩
+    Loaded live old initial a code access :=
+  ⟨ok.mapped idx, prior.2⟩
 
 /-- The linked engine sees all allocation types and a disabled write barrier. -/
-theorem setup : Setup permissions live old (memory i count sig pk) ∧
-    StackSetup permissions live old (memory i count sig pk) := by
+theorem setupIn : Setup permissions live old initial ∧
+    StackSetup permissions live old initial := by
   have h := EngineWitness.setup
   have s := EngineWitness.stackSetup
-  refine ⟨⟨reload ok 31 rfl h.engine, reload ok 17 rfl h.jump, reload ok 12 rfl h.allocator,
-    reload ok 51 rfl h.engineType, reload ok 49 rfl h.pairType, h.flag, h.protectedFlag,
+  refine ⟨⟨reloadIn ok 31 rfl h.engine, reloadIn ok 17 rfl h.jump, reloadIn ok 12 rfl h.allocator,
+    reloadIn ok 51 rfl h.engineType, reloadIn ok 49 rfl h.pairType, h.flag, h.protectedFlag,
     h.separate, ?_, h.frame, h.read, h.write, h.aligned⟩,
-    reload ok 21 rfl s.jump, reload ok 14 rfl s.allocator, reload ok 45 rfl s.element⟩
+    reloadIn ok 21 rfl s.jump, reloadIn ok 14 rfl s.allocator, reloadIn ok 45 rfl s.element⟩
   have zero : ∀ j : Nat, j < 8 →
-      memory i count sig pk (btcdRV64Barrier + BitVec.ofNat 64 j) =
+      initial (btcdRV64Barrier + BitVec.ofNat 64 j) =
       ((0 : Word) >>> (8 * j)).truncate 8 :=
-    Segment.installed (seg := .field btcdRV64Barrier 0) ok (Segment.listed (i := 59) rfl)
+    ok.installed (seg := .field btcdRV64Barrier 0) (Segment.listed (i := 59) rfl)
   simp (disch := decide) only [readLE, zero]
   rfl
 
 /-- The runtime guard leaves the nested hash frames available. -/
-theorem guard : readLE (memory i count sig pk) (Split.regs i pk 27 + 16) 8 = 0x7000 :=
-  Segment.readField (i := 6) ok rfl
+theorem guardIn : readLE initial (Split.regs i pk 27 + 16) 8 = 0x7000 :=
+  ok.readField (i := 6) rfl
 
 /-- Both parser methods use the original linked opcode and success tables. -/
-theorem image : ParserImage permissions live (memory i count sig pk) old
+theorem imageIn : ParserImage permissions live initial old
     (Split.regs i pk 27) := by
   have h := EngineWitness.unlocking.image
-  refine ⟨reload ok 38 rfl h.parser, reload ok 44 rfl h.next, h.guard, h.apart,
-    by rw [guard ok]; decide, h.pointer, h.records, h.hits, ?_⟩
-  exact live_rv64 (Segment.readField (i := 58) ok rfl)
-    (Segment.records (i := 57) ok rfl) (Segment.mapped (i := 56) ok rfl)
+  refine ⟨reloadIn ok 38 rfl h.parser, reloadIn ok 44 rfl h.next, h.guard, h.apart,
+    by rw [guardIn ok]; decide, h.pointer, h.records, h.hits, ?_⟩
+  exact live_rv64 (ok.readField (i := 58) rfl)
+    (ok.records (i := 57) rfl) (ok.mapped (i := 56) rfl)
 
 /-- An installed text segment in the executable interval is available for checked steps. -/
-theorem code {a : Word} {bytes : Array (BitVec 8)}
+theorem codeIn {a : Word} {bytes : Array (BitVec 8)}
     (j : Nat) (idx : (parts i count sig pk)[j]? = some (.image a bytes))
     (fit : a.toNat % 2 = 0 ∧ 0x10000 ≤ a.toNat ∧ a.toNat + bytes.size ≤ 0x400000) :
-    Loaded live old (memory i count sig pk) a bytes (TextAccess permissions a bytes.size) := by
+    Loaded live old initial a bytes (TextAccess permissions a bytes.size) := by
   have after : old.toNat + 296 ≤ a.toNat := le_trans (by decide) fit.2.1
-  refine ⟨Segment.mapped ok idx, ⟨fit.1, interval (by omega) ?_⟩,
+  refine ⟨ok.mapped idx, ⟨fit.1, interval (by omega) ?_⟩,
     high (by omega) (by omega), separate (by decide) (by omega) (.inl after)⟩
   intro x lo hi
   exact ⟨fit.2.1.trans lo, hi.trans_le fit.2.2⟩
 
 /-- The handler's descriptor address names the pinned read-only [20]byte array type. -/
+theorem digestIn : Loaded live old initial btcdRV64DigestTypeBase
+    btcdRV64DigestType (Span permissions.readable btcdRV64DigestTypeBase
+      btcdRV64DigestType.size) :=
+  ⟨ok.mapped (i := 47) rfl, readable (by decide +kernel),
+    high (by decide) (by decide +kernel), separate (by decide) (by decide +kernel) (by decide)⟩
+
+end Installed
+
+variable (ok : Segment.ordered 0 (parts i count sig pk) = true)
+
+/-- The original caller selects the same input and script header. -/
+def entry (valid : i < count) (fit : count ≤ 2 ^ 21) :
+    Spend.Entry (DataAccess permissions.readable) (memory i count sig pk) old
+      (Split.regs i pk 13) (Split.regs i pk 14) i count sig.length :=
+  entryIn (.stock ok) valid fit
+
+include ok
+
+/-- The original image has the same bytes and permissions. -/
+theorem reload {m : Memory} {a : Word} {code : Array (BitVec 8)} {access : Prop}
+    (j : Nat) (idx : (parts i count sig pk)[j]? = some (.image a code))
+    (prior : Loaded live old m a code access) :
+    Loaded live old (memory i count sig pk) a code access :=
+  reloadIn (.stock ok) j idx prior
+
+/-- The original memory supplies both allocator layouts. -/
+theorem setup : Setup permissions live old (memory i count sig pk) ∧
+    StackSetup permissions live old (memory i count sig pk) :=
+  setupIn (.stock ok)
+
+/-- The original caller has the same thread guard. -/
+theorem guard : readLE (memory i count sig pk) (Split.regs i pk 27 + 16) 8 = 0x7000 :=
+  guardIn (.stock ok)
+
+/-- The original layout gives the parser its tables and text. -/
+theorem image : ParserImage permissions live (memory i count sig pk) old
+    (Split.regs i pk 27) :=
+  imageIn (.stock ok)
+
+/-- The original text segment is executable at its linked address. -/
+theorem code {a : Word} {bytes : Array (BitVec 8)}
+    (j : Nat) (idx : (parts i count sig pk)[j]? = some (.image a bytes))
+    (fit : a.toNat % 2 = 0 ∧ 0x10000 ≤ a.toNat ∧ a.toNat + bytes.size ≤ 0x400000) :
+    Loaded live old (memory i count sig pk) a bytes (TextAccess permissions a bytes.size) :=
+  codeIn (.stock ok) j idx fit
+
+/-- The original allocation uses the same mapped array descriptor. -/
 theorem digest : Loaded live old (memory i count sig pk) btcdRV64DigestTypeBase
     btcdRV64DigestType (Span permissions.readable btcdRV64DigestTypeBase
       btcdRV64DigestType.size) :=
-  ⟨Segment.mapped (i := 47) ok rfl, readable (by decide +kernel),
-    high (by decide) (by decide +kernel), separate (by decide) (by decide +kernel) (by decide)⟩
+  digestIn (.stock ok)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.DigestLayout

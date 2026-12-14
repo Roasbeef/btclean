@@ -480,6 +480,10 @@ Checked claims:
   links the RV64 Execute rejection to the selected transaction and
   spent output under zero flags. A key-hash mismatch fails the
   [independent evaluator](Spend/KeyHashReject.lean) at OP_EQUALVERIFY.
+* [RV64.EngineWitness.KeyHash.baseVerifierIn](RV64/EngineWitnessBaseVerifier.lean)
+  checks the same caller in any memory retaining the installed scripts,
+  fields, linked code and data. The original caller supplies the zero-filled
+  instance of this layout.
 * [RV64.EngineWitness.KeyHash.baseVerifier](RV64/EngineWitnessBaseVerifier.lean)
   follows both clear loops and the call to `newBaseSigVerifier`.
   Both arguments refer to the selected scriptSig bytes, with the

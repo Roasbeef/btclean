@@ -37,8 +37,8 @@ variable {v s out : State}
 
 /-- The same selected caller reaches each service and subsequently both
 checked returns, retaining the intermediate states and the digest. -/
-def HashResult (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
+def HashResultIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
   ∃ u, ShaAt m i sig h signature key u ∧ ShaRequest u ∧
     ∀ first, ∃ back t w, shaReply first u = some back ∧
       WriteAt m sig signature key u back t w ∧
@@ -47,14 +47,20 @@ def HashResult (i count : Nat) (sig h : List UInt8) (signature key : Script.Toke
         ∀ third, ∃ out a b, sumReply third s = some out ∧ AfterSum m sig signature key u s out ∧
           AfterRipemd m sig signature key out a ∧ AfterHash m sig signature key a b
 
+/-- The same checkpoint in the original zero-filled caller. -/
+def HashResult (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  HashResultIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
+
 /-- The selected two-push caller returns from Ripemd160 and Hash160 with
 the exact twenty bytes of Lean HASH160 on the second payload. -/
-theorem hashReturned (valid : i < count) (fit : count ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    HashResult i count sig h signature key := by
-  have ok := DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide))
-  obtain ⟨u, run, request, returns⟩ := ripemdSumReply valid fit unlock size
+theorem hashReturnedIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    HashResultIn initial i sig h signature key := by
+  obtain ⟨u, run, request, returns⟩ := ripemdSumReplyIn valid fit unlock size ok
   refine ⟨u, run, request, ?_⟩
   intro first
   obtain ⟨back, t, w, reply, prev, next⟩ := returns first
@@ -65,7 +71,13 @@ theorem hashReturned (valid : i < count) (fit : count ≤ 2 ^ 21)
   intro third
   obtain ⟨out, answer, sum⟩ := again third
   obtain ⟨a, step⟩ := sum.leave enter (sum.links run prev after enter)
-  obtain ⟨b, done⟩ := step.leave (DigestLayout.code ok 35 rfl (by decide +kernel))
+  obtain ⟨b, done⟩ := step.leave (DigestLayout.codeIn ok 35 rfl (by decide +kernel))
   exact ⟨out, a, b, answer, sum, step, done⟩
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem hashReturned (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    HashResult i count sig h signature key :=
+  hashReturnedIn valid fit unlock size (stock valid fit unlock size)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

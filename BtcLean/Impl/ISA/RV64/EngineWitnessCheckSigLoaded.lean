@@ -55,56 +55,87 @@ structure CheckSigCode (m : Memory) : Prop where
 
 /-- The actual dispatcher call preserves the handler, stack
 helper and thread guard installed for the constructor. -/
+theorem CheckSigCall.loadedIn {initial : Memory}
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
+    (call : CheckSigCall initial
+      i sig h signature key z a) :
+    CheckSigCode a.mem := by
+  have kept := call.2.1.2.2.kept
+  exact ⟨(DigestLayout.codeIn ok 36 rfl (by decide +kernel)).after kept,
+    (equalCodeIn ok).nip.after kept,
+    (kept _ _ (low (by decide)) (separate (by decide) (by decide) (by decide))).trans
+      (DigestLayout.guardIn ok)⟩
+
+/-- The original caller specializes this path to its initial memory. -/
 theorem CheckSigCall.loaded
     (ok : Segment.ordered 0
       (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)) = true)
     (call : CheckSigCall (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
       i sig h signature key z a) :
-    CheckSigCode a.mem := by
-  have kept := call.2.1.2.2.kept
-  exact ⟨(DigestLayout.code ok 36 rfl (by decide +kernel)).after kept,
-    (equalCode ok).nip.after kept,
-    (kept _ _ (low (by decide)) (separate (by decide) (by decide) (by decide))).trans
-      (DigestLayout.guard ok)⟩
+    CheckSigCode a.mem :=
+  CheckSigCall.loadedIn (.stock ok) call
 
 /-- The selected execution, matching CHECKSIG call and its
 continuation share one set of reached states. -/
-def CheckSigThrough (i count : Nat) (sig h : List UInt8) (signature key : Script.Token)
+def CheckSigThroughIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token)
     (post : State → Prop) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
-  EqualThrough i count sig h signature key fun v =>
+  EqualThroughIn m i sig h signature key fun v =>
     ∃ s out u, ∀ stringScratch boxScratch : Memory, ∃ y result z a,
       VerifiedEqual m sig h signature key v s out u y stringScratch boxScratch ∧
       EqualReturns y result ∧ CheckReady m i sig h signature key result z ∧
       CheckSigCall m i sig h signature key z a ∧ CheckSigCode a.mem ∧ post a
 
+/-- The same checkpoint in the original zero-filled caller. -/
+def CheckSigThrough (i count : Nat) (sig h : List UInt8) (signature key : Script.Token)
+    (post : State → Prop) : Prop :=
+  CheckSigThroughIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key post
+
 /-- A continuation proved from the reached arguments and images
 extends the same checked run for every prior response. -/
-theorem CheckSigThrough.continueWith {P Q : State → Prop}
-    (reach : CheckSigThrough i count sig h signature key P)
-    (step : ∀ z a, CheckSigCall (DigestLayout.memory i count sig
-      (Script.payToPubKeyHashScript h)) i sig h signature key z a →
+theorem CheckSigThroughIn.continueWith {initial : Memory} {P Q : State → Prop}
+    (reach : CheckSigThroughIn initial i sig h signature key P)
+    (step : ∀ z a, CheckSigCall initial i sig h signature key z a →
       CheckSigCode a.mem → P a → Q a) :
-    CheckSigThrough i count sig h signature key Q := by
-  apply EqualThrough.continueWith reach
+    CheckSigThroughIn initial i sig h signature key Q := by
+  apply EqualThroughIn.continueWith reach
   rintro _ _ _ _ _ ⟨s, out, u, post⟩
   refine ⟨s, out, u, fun left right => ?_⟩
   obtain ⟨y, result, z, a, done, ret, check, call, code, prior⟩ := post left right
   exact ⟨y, result, z, a, done, ret, check, call, code, step z a call code prior⟩
 
+/-- The original caller specializes this continuation to its initial memory. -/
+theorem CheckSigThrough.continueWith {P Q : State → Prop}
+    (reach : CheckSigThrough i count sig h signature key P)
+    (step : ∀ z a, CheckSigCall (DigestLayout.memory i count sig
+      (Script.payToPubKeyHashScript h)) i sig h signature key z a →
+      CheckSigCode a.mem → P a → Q a) :
+    CheckSigThrough i count sig h signature key Q :=
+  CheckSigThroughIn.continueWith reach step
+
 /-- When the key digest matches, the selected input reaches
 the mapped CHECKSIG entry with both unlocking items intact. -/
-theorem checkSigLoaded (valid : i < count) (fit : count ≤ 2 ^ 21)
+theorem checkSigLoadedIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
-    (same : Hash160.hash160 key.data = h) :
-    CheckSigThrough i count sig h signature key (fun _ => True) := by
-  have ok := DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide))
-  apply EqualThrough.continueWith (checkSigDispatch valid fit unlock size same)
+    (same : Hash160.hash160 key.data = h)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    CheckSigThroughIn initial i sig h signature key (fun _ => True) := by
+  apply EqualThroughIn.continueWith (checkSigDispatchIn valid fit unlock size same ok)
   rintro _ _ _ _ _ ⟨s, out, u, post⟩
   refine ⟨s, out, u, fun left right => ?_⟩
   obtain ⟨y, result, z, a, done, ret, check, call⟩ := post left right
-  exact ⟨y, result, z, a, done, ret, check, call, call.loaded ok, trivial⟩
+  exact ⟨y, result, z, a, done, ret, check, call, call.loadedIn ok, trivial⟩
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem checkSigLoaded (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (same : Hash160.hash160 key.data = h) :
+    CheckSigThrough i count sig h signature key (fun _ => True) :=
+  checkSigLoadedIn valid fit unlock size same (stock valid fit unlock size)
 
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

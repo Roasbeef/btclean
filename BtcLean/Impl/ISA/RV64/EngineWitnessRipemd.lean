@@ -44,12 +44,18 @@ theorem RipemdCode.after {heap : Memory} (code : RipemdCode m)
   ⟨code.wrapper.after kept, code.write.after kept, code.sum.after kept⟩
 
 /-- The ordered caller memory contains the exact wrapper and method images. -/
+theorem ripemdCodeIn {initial : Memory} {pk : List UInt8}
+    (ok : Segment.Installed initial (DigestLayout.parts i count sig pk)) :
+    RipemdCode initial := by
+  exact ⟨DigestLayout.codeIn ok 24 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 22 rfl (by decide +kernel),
+    DigestLayout.codeIn ok 23 rfl (by decide +kernel)⟩
+
+/-- The original caller specializes this path to its initial memory. -/
 theorem ripemdCode {pk : List UInt8}
     (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true) :
     RipemdCode (DigestLayout.memory i count sig pk) :=
-  ⟨DigestLayout.code ok 24 rfl (by decide +kernel),
-    DigestLayout.code ok 22 rfl (by decide +kernel),
-    DigestLayout.code ok 23 rfl (by decide +kernel)⟩
+  ripemdCodeIn (.stock ok)
 
 /-- Ripemd160 receives the live digest while the engine, both original
 payloads, the routines and the stack guard remain available. -/
@@ -72,23 +78,35 @@ theorem AfterSha.arrive (prev : AfterSha m sig signature key u back)
 
 /-- Every choice of scratch for the explicit SHA-256 return leads from
 the same original caller to a mapped RIPEMD-160 entry. -/
-def RipemdEntry (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
+def RipemdEntryIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
   ∃ u, ShaAt m i sig h signature key u ∧ ShaRequest u ∧
     ∀ scratch, ∃ back t, shaReply scratch u = some back ∧ RipemdAt m sig signature key u back t
 
+/-- The same checkpoint in the original zero-filled caller. -/
+def RipemdEntry (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  RipemdEntryIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
+
 /-- On any selected input with two nonempty pushes the linked caller
 copies the SHA-256 digest of the second push into the Ripemd160 argument. -/
-theorem ripemd (valid : i < count) (fit : count ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    RipemdEntry i count sig h signature key := by
-  have ok := DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide))
-  obtain ⟨u, run, request, returns⟩ := sha256Reply valid fit unlock size
+theorem ripemdIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    RipemdEntryIn initial i sig h signature key := by
+  obtain ⟨u, run, request, returns⟩ := sha256ReplyIn valid fit unlock size ok
   refine ⟨u, run, request, ?_⟩
   intro scratch
   obtain ⟨back, reply, prev⟩ := returns scratch
-  obtain ⟨t, enter⟩ := prev.arrive (ripemdCode ok) (DigestLayout.guard ok)
+  obtain ⟨t, enter⟩ := prev.arrive (ripemdCodeIn ok) (DigestLayout.guardIn ok)
   exact ⟨back, t, reply, enter⟩
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem ripemd (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    RipemdEntry i count sig h signature key :=
+  ripemdIn valid fit unlock size (stock valid fit unlock size)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

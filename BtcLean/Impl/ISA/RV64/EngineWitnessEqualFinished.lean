@@ -80,29 +80,41 @@ theorem EqualReturns.endpoint (run : EqualReturns y result)
 
 /-- The actual linked returns follow the same cryptographic replies
 and the same verification test. Each service's scratch is independent. -/
-def EqualFinished (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
-  EqualThrough i count sig h signature key fun v =>
+def EqualFinishedIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
+  EqualThroughIn m i sig h signature key fun v =>
     ∃ s out u, ∀ stringScratch boxScratch : Memory, ∃ y result,
       VerifiedEqual m sig h signature key v s out u y stringScratch boxScratch ∧
       EqualReturns y result ∧ EqualEndpoint m i sig h signature key result
 
+/-- The same checkpoint in the original zero-filled caller. -/
+def EqualFinished (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  EqualFinishedIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
+
 /-- The selected public key and locking commitment determine whether
 the real Execute caller receives error 21 or Step reaches CHECKSIG. -/
-theorem equalFinished (valid : i < count) (fit : count ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    EqualFinished i count sig h signature key := by
-  have ok := DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide))
-  obtain ⟨images, ctx⟩ := lockingContext size ok
-  apply EqualThrough.continueWith (equalVerified valid fit unlock size)
+theorem equalFinishedIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    EqualFinishedIn initial i sig h signature key := by
+  obtain ⟨images, ctx⟩ := lockingContextIn size ok
+  apply EqualThroughIn.continueWith (equalVerifiedIn valid fit unlock size ok)
   rintro w v call _ _ ⟨s, out, u, post⟩
   refine ⟨s, out, u, fun left right => ?_⟩
   obtain ⟨y, done⟩ := post left right
   obtain ⟨result, run⟩ := done.leave call
-    (DigestLayout.reload ok 37 rfl (text 30 rfl (by decide +kernel)))
-    (DigestLayout.reload ok 26 rfl (text 24 rfl (by decide +kernel)))
-  exact ⟨y, result, done, run, run.endpoint done call (DigestLayout.setup ok).1 images
-    (DigestLayout.image ok) ctx size (Segment.mapped (i := 55) ok rfl)⟩
+    (DigestLayout.reloadIn ok 37 rfl (text 30 rfl (by decide +kernel)))
+    (DigestLayout.reloadIn ok 26 rfl (text 24 rfl (by decide +kernel)))
+  exact ⟨y, result, done, run, run.endpoint done call (DigestLayout.setupIn ok).1 images
+    (DigestLayout.imageIn ok) ctx size (Segment.Installed.mapped (i := 55) ok rfl)⟩
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem equalFinished (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    EqualFinished i count sig h signature key :=
+  equalFinishedIn valid fit unlock size (stock valid fit unlock size)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

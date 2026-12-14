@@ -84,44 +84,65 @@ theorem AfterPublication.advance (post : AfterPublication m i sig h signature ke
 
 /-- For each admitted primitive response the handler returns and
 the interpreter calls Step at the expected-hash push. -/
-def HashReady (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
-  HashThrough i count sig h signature key fun c =>
+def HashReadyIn (m : Memory) (i : Nat) (sig h : List UInt8)
+    (signature key : Script.Token) : Prop :=
+  HashThroughIn m i sig h signature key fun c =>
     ∃ t z, AfterPublication m i sig h signature key c t ∧ ReadyHash m i sig h signature key t z
+
+/-- The same checkpoint in the original zero-filled caller. -/
+def HashReady (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  HashReadyIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key
 
 /-- The same ordered layout supplies all three loop images and the
 complete byte-level parser input for the locking script. -/
+theorem lockingContextIn {initial : Memory} (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    let pk := Script.payToPubKeyHashScript h
+    let m := initial
+    Images permissions live old m ∧
+      ParseInput permissions live m old 0x6000 0x9000 (word 25) pk := by
+  let pk := Script.payToPubKeyHashScript h
+  have small : pk.length ≤ 10000 := (keyHashLength size).le.trans (by decide)
+  have images : Images permissions live old initial :=
+    ⟨DigestLayout.reloadIn ok 29 rfl (text 27 rfl (by decide +kernel)),
+      DigestLayout.reloadIn ok 30 rfl (text 28 rfl (by decide +kernel)),
+      DigestLayout.reloadIn ok 28 rfl (text 26 rfl (by decide +kernel))⟩
+  have ctx := Split.parsed (data := 0x9000) (by decide) (by decide)
+    (SplitFixture.lockingIn ok) (keyHashParses size) small
+  rw [keyHashLength size] at ctx
+  exact ⟨images, ctx⟩
+
+/-- The original caller specializes this path to its initial memory. -/
 theorem lockingContext (size : h.length = 20)
     (ok : Segment.ordered 0
       (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)) = true) :
     let pk := Script.payToPubKeyHashScript h
     let m := DigestLayout.memory i count sig pk
     Images permissions live old m ∧
-      ParseInput permissions live m old 0x6000 0x9000 (word 25) pk := by
-  let pk := Script.payToPubKeyHashScript h
-  have small : pk.length ≤ 10000 := (keyHashLength size).le.trans (by decide)
-  have images : Images permissions live old (DigestLayout.memory i count sig pk) :=
-    ⟨DigestLayout.reload ok 29 rfl (text 27 rfl (by decide +kernel)),
-      DigestLayout.reload ok 30 rfl (text 28 rfl (by decide +kernel)),
-      DigestLayout.reload ok 28 rfl (text 26 rfl (by decide +kernel))⟩
-  have ctx := Split.parsed (data := 0x9000) (by decide) (by decide)
-    (SplitFixture.locking ok) (keyHashParses size) small
-  rw [keyHashLength size] at ctx
-  exact ⟨images, ctx⟩
+      ParseInput permissions live m old 0x6000 0x9000 (word 25) pk :=
+  lockingContextIn size (.stock ok)
 
 /-- The selected caller enters Step again at the locking script's byte
 two with the original signature, key and its computed hash. -/
-theorem hashReady (valid : i < count) (fit : count ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    HashReady i count sig h signature key := by
-  let pk := Script.payToPubKeyHashScript h
-  have small : pk.length ≤ 10000 := (keyHashLength size).le.trans (by decide)
-  have ok := DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide)) small
-  obtain ⟨images, ctx⟩ := lockingContext size ok
-  apply HashThrough.continueWith (hashStep valid fit unlock size)
+theorem hashReadyIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    HashReadyIn initial i sig h signature key := by
+  obtain ⟨images, ctx⟩ := lockingContextIn size ok
+  apply HashThroughIn.continueWith (hashStepIn valid fit unlock size ok)
   rintro _ _ _ _ ⟨t, post⟩
   obtain ⟨z, step⟩ :=
-    post.advance (DigestLayout.setup ok).1 images (DigestLayout.image ok) ctx size
+    post.advance (DigestLayout.setupIn ok).1 images (DigestLayout.imageIn ok) ctx size
   exact ⟨t, z, post, step⟩
+
+/-- The original caller specializes this path to its initial memory. -/
+theorem hashReady (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    HashReady i count sig h signature key :=
+  hashReadyIn valid fit unlock size (stock valid fit unlock size)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
