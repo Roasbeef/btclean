@@ -1068,6 +1068,11 @@ Checked claims:
   and a single OP_1 through OP_16 when witness checking is off or the
   witness is empty. Each entry retains its own machine flag, memory
   and runtime requirements.
+* [Spend.agree_payload](Spend/PayloadAgreement.lean) proves the
+  four verdicts equal scriptCheck for an empty scriptSig and one
+  complete data push of one to 520 bytes. A false item or an
+  unexpected witness rejects. The theorem retains the distinct
+  paths to rejection and each machine's caller guarantees.
 * [Spend.agree_numberSuffix](Spend/NumberSuffixAgreement.lean)
   proves the same four-way acceptance with up to 201 following
   OP_NOPs. All four entries use the same positive opcode and count.

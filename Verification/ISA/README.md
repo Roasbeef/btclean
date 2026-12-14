@@ -48,6 +48,25 @@ index and set of specification flags. It assumes the individual
 machine entries and runtime contracts. The proof ends at 201 NOPs.
 Replay with `lake build BtcLean.Impl.ISA.Spend.ZeroNopsAgreement`.
 
+[Spend.agree_payload](../../BtcLean/Impl/ISA/Spend/PayloadAgreement.lean)
+proves agreement for an empty scriptSig and one locking push of one
+to 520 bytes. The script may encode the length directly or use
+PUSHDATA1, PUSHDATA2 or PUSHDATA4. All four runs accept exactly
+when the item casts to true and the selected input has no unexpected
+witness. For example, `02 00 80` is negative zero and rejects, while
+`02 80 00` is true and passes the truth test.
+
+When witness checks apply, the machine entries require P2SH and
+use the selected witness. Both btcd binaries check its length at
+construction. A nonempty witness causes error 63 without Execute.
+Core checks the item first and reports status 2 for false data
+or 42 for true data with an unexpected witness. With WITNESS off,
+the btcd P2SH bit is immaterial because this script cannot be a
+hash template. Each target retains its machine flag, memory and
+runtime premises. These include disabled MINIMALDATA, SIGPUSHONLY
+and CLEANSTACK. General entry coverage remains open.
+Replay with `lake build BtcLean.Impl.ISA.Spend.PayloadAgreement`.
+
 [Spend.agree_numberSuffix](../../BtcLean/Impl/ISA/Spend/NumberSuffixAgreement.lean)
 proves four-way acceptance for an empty scriptSig and a locking
 script containing OP_1 through OP_16 followed by zero through 201

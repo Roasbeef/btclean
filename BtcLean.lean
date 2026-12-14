@@ -615,6 +615,7 @@ import BtcLean.Impl.ISA.Spend.ZeroAgreement
 import BtcLean.Impl.ISA.Spend.ZeroNopsAgreement
 import BtcLean.Impl.ISA.Spend.PositiveAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixAgreement
+import BtcLean.Impl.ISA.Spend.PayloadAgreement
 import BtcLean.Impl.ISA.Spend.ZeroOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixUnexpected

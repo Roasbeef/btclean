@@ -68,6 +68,10 @@ input, and Lean rechecks it on each build.
    [Four-way agreement](BtcLean/Impl/ISA/Spend/PositiveAgreement.lean)
    covers acceptance of these sixteen constants when witness checking
    is off or the witness is empty, under each binary's entry conditions.
+   The [single-push theorem](BtcLean/Impl/ISA/Spend/PayloadAgreement.lean)
+   covers both acceptance and rejection on all four binaries for
+   an empty unlocking script and one push of one to 520 bytes.
+   It includes negative zero and unexpected witnesses.
    The full Script verdict remains open.
    Separately, transcription proofs check Core algorithms such as the
    merkle root against the specification. Differential testing compares

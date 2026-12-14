@@ -324,6 +324,7 @@ import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.Spend.ZeroAgreement
 import BtcLean.Impl.ISA.Spend.ZeroNopsAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixAgreement
+import BtcLean.Impl.ISA.Spend.PayloadAgreement
 import BtcLean.Impl.ISA.Spend.ZeroOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixUnexpected
@@ -1224,6 +1225,7 @@ run_cmd do
   let positiveAgreement := ``ISA.Spend.agree_positive
   let agreements := [agreement, zeroAgreement, ``ISA.Spend.agree_zeroNops,
     ``ISA.Spend.agree_numberSuffix,
+    ``ISA.Spend.agree_payload,
     ``ISA.Spend.agree_zeroOverLimit, ``ISA.Spend.agree_numberOverLimit,
     ``ISA.Spend.agree_numberSuffixUnexpected,
     ``ISA.Spend.agree_numberSuffixAbsent,
@@ -1366,6 +1368,23 @@ run_cmd do
           ``ISA.X86.Execute.numberOverPrefix, ``ISA.RV64.Execute.executeNumberOverLimit,
           ``ISA.X86.Verify.finishCount, ``ISA.X86.checked_of_decodeAt,
           ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.Spend.agree_payload then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.scriptCheck_payload, ``ISA.Spend.payloadLength,
+          ``ISA.RV64.Execute.returns_payload, ``ISA.X86.Execute.returns_payload,
+          ``ISA.RV64.Execute.returns_payloadAbsent, ``ISA.X86.Execute.returns_payloadAbsent,
+          ``ISA.RV64.Execute.returns_payloadUnexpected, ``ISA.X86.Execute.returns_payloadUnexpected,
+          ``ISA.RV64.Verify.returns_payload, ``ISA.X86.Verify.returns_payload] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.Spend.Entry.WitnessFields.after, ``ISA.Spend.pushNoTemplates,
+          ``ISA.RV64.NewEngine.returns_unexpected, ``ISA.X86.NewEngine.returns_unexpected,
+          ``ISA.RV64.NewEngine.returns_witnessAbsent, ``ISA.X86.NewEngine.returns_witnessAbsent,
+          ``ISA.RV64.Execute.castScan, ``ISA.X86.Execute.scanPop,
+          ``ISA.RV64.StackCopy.returns_payload, ``ISA.X86.StackCopy.returns_payload,
+          ``ISA.RV64.Memmove.invoke, ``ISA.X86.Memmove.invoke,
+          ``ISA.RV64.returns_block, ``ISA.X86.returns_block,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
     if n == ``ISA.Spend.agree_numberSuffixAbsent then
       let direct := (env.find? n).get!.getUsedConstantsAsSet

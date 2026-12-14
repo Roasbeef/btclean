@@ -719,6 +719,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_zeroNops
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_positive
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_numberSuffix
+#assert_axioms BtcLean.Impl.ISA.Spend.agree_payload
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_zeroOverLimit
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_numberOverLimit
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_numberSuffixUnexpected
