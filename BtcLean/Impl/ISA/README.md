@@ -690,6 +690,9 @@ Checked claims:
   script. The first item and caller saves remain intact.
   [returns_zeroNop](X86/ExecuteNopSpend.lean) follows the second
   dispatch and the checked false-stack return for OP_0 OP_NOP.
+  [returns_zeroNops](X86/ExecuteNops.lean) proves the same rejection
+  with one through 201 OP_NOPs. The loop checks each opcode and
+  preserves the nil item left by OP_0.
 * [dropAfterZero](X86/ExecuteDrop.lean) reaches DropN with count
   zero for an empty unlocking script and a single OP_0.
   [ExecuteDropFields](X86/ExecuteDropFields.lean) supplies the

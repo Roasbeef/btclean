@@ -36,10 +36,14 @@ the nil data pointer. -/
 def nopInspect (heap : Memory) (sp : Word) : Memory :=
   opcodeStores (storeLE 8 heap (sp + 120) (btcdAMD64EngineStepBase + 331)) sp (sp + 368) 0
 
+/-- The handler receives the updated count and the link to executeOpcode. -/
+def nopOutputAt (heap : Memory) (sp vm : Word) (n : Nat) : Memory :=
+  jumpStores (nopStoresAt (nopInspect heap sp) sp vm n) sp vm
+
 /-- The dispatch handler inherits the operation count, both links
 and the argument slots. -/
 def nopOutput (heap : Memory) (sp vm : Word) : Memory :=
-  jumpStores (nopStores (nopInspect heap sp) sp vm) sp vm
+  nopOutputAt heap sp vm 1
 
 /-- The opcode entry confines its three stores to the low 152 bytes. -/
 theorem nopInspect_framed (heap : Memory) (sp : Word) :
@@ -51,34 +55,35 @@ theorem nopInspect_framed (heap : Memory) (sp : Word) :
   exact fun _ _ _ => rfl
 
 /-- The handler prologue and dispatch link lie in the low 152 bytes. -/
-theorem nopOutput_framed (heap : Memory) (sp vm : Word) :
-    Framed (storeLE 8 (nopInspect heap sp) (vm + 376) 1) (nopOutput heap sp vm) sp 152 := by
-  unfold nopOutput jumpStores nopStores
+theorem nopOutputAt_framed (total : Nat) (heap : Memory) (sp vm : Word) :
+    Framed (storeLE 8 (nopInspect heap sp) (vm + 376) (word total))
+      (nopOutputAt heap sp vm total) sp 152 := by
+  unfold nopOutputAt jumpStores nopStoresAt
   iterate 6
     apply Framed.write
     · decide
   exact fun _ _ _ => rfl
 
 /-- The method leaves reads outside its spills and counter unchanged. -/
-theorem nopOutput_read {a : Word} {n : Nat} (gap : DisjointRead sp 152 a n)
+theorem nopOutputAt_read (total : Nat) {a : Word} {n : Nat} (gap : DisjointRead sp 152 a n)
     (counter : DisjointRead (vm + 376) 8 a n) (heap : Memory) :
-    readLE (nopOutput heap sp vm) a n = readLE heap a n :=
-  (nopOutput_framed _ _ _ _ _ gap).trans
+    readLE (nopOutputAt heap sp vm total) a n = readLE heap a n :=
+  (nopOutputAt_framed total _ _ _ _ _ gap).trans
     ((counter.read_store _ _).trans (nopInspect_framed _ _ _ _ gap))
 
-/-- The linked OP_NOP handler sees count one and both pairs of
+/-- The linked OP_NOP handler sees the new count and both pairs of
 saved frame pointers and return links. -/
-theorem nopOutput_links (gap : DisjointRead sp 440 vm 440) (heap : Memory) :
-    let out := nopOutput heap sp vm
-    readLE out (vm + 376) 8 = 1 ∧ readLE out (sp + 32) 8 = sp + 112 ∧
+theorem nopOutputAt_links (total : Nat) (gap : DisjointRead sp 440 vm 440) (heap : Memory) :
+    let out := nopOutputAt heap sp vm total
+    readLE out (vm + 376) 8 = word total ∧ readLE out (sp + 32) 8 = sp + 112 ∧
       readLE out (sp + 40) 8 = btcdAMD64ExecuteOpcodeBase + 624 ∧
       readLE out (sp + 112) 8 = sp + 368 ∧
       readLE out (sp + 120) 8 = btcdAMD64EngineStepBase + 331 := by
   have count := gap.field 376 8 (by decide)
   have apart := gap.flip.storeField 376 8 (by decide)
-  refine ⟨(nopOutput_framed _ _ _ _ _ (fun i hi => le_trans (by decide : 152 ≤ 440)
+  refine ⟨(nopOutputAt_framed total _ _ _ _ _ (fun i hi => le_trans (by decide : 152 ≤ 440)
     (count i hi))).trans (Scan.read_eight ..), ?_⟩
-  simp (disch := decide) only [nopOutput, jumpStores, nopStores, DisjointRead.read_field,
+  simp (disch := decide) only [nopOutputAt, jumpStores, nopStoresAt, DisjointRead.read_field,
     Scan.read_eight, true_and]
   constructor
   · erw [(apart.field 112 8 (by decide)).read_store]
@@ -87,6 +92,27 @@ theorem nopOutput_links (gap : DisjointRead sp 440 vm 440) (heap : Memory) :
   erw [(apart.field 120 8 (by decide)).read_store]
   simp (disch := decide) only [nopInspect, opcodeStores, DisjointRead.read_field]
   exact Scan.read_eight ..
+
+/-- The handler prologue and dispatch link lie in the low 152 bytes. -/
+theorem nopOutput_framed (heap : Memory) (sp vm : Word) :
+    Framed (storeLE 8 (nopInspect heap sp) (vm + 376) 1) (nopOutput heap sp vm) sp 152 :=
+  nopOutputAt_framed 1 heap sp vm
+
+/-- The method leaves reads outside its spills and counter unchanged. -/
+theorem nopOutput_read {a : Word} {n : Nat} (gap : DisjointRead sp 152 a n)
+    (counter : DisjointRead (vm + 376) 8 a n) (heap : Memory) :
+    readLE (nopOutput heap sp vm) a n = readLE heap a n :=
+  nopOutputAt_read 1 gap counter heap
+
+/-- The linked OP_NOP handler sees count one and both pairs of
+saved frame pointers and return links. -/
+theorem nopOutput_links (gap : DisjointRead sp 440 vm 440) (heap : Memory) :
+    let out := nopOutput heap sp vm
+    readLE out (vm + 376) 8 = 1 ∧ readLE out (sp + 32) 8 = sp + 112 ∧
+      readLE out (sp + 40) 8 = btcdAMD64ExecuteOpcodeBase + 624 ∧
+      readLE out (sp + 112) 8 = sp + 368 ∧
+      readLE out (sp + 120) 8 = btcdAMD64EngineStepBase + 331 :=
+  nopOutputAt_links 1 gap heap
 
 /-- Separation from both counters and from the low 152 bytes of
 scratch suffices to transport the saved calls and the nil item. -/

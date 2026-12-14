@@ -65,37 +65,50 @@ theorem TokenAt.call {op : UInt8} {pos : Nat} {data : Word}
 
 /-- Before control reaches the handler, the original protected
 inputs survive all the stores in the two method prologues. -/
+theorem nopOutputAt_kept (n : Nat) (free : StackClear live old)
+    (keep : Preserved live old 296 m heap) (engine : Allocated p live old vm 440) :
+    Preserved live old 296 m (nopOutputAt heap (child old) vm n) := by
+  intro a width alive outside
+  have safe := separate (free a width alive outside)
+  exact (nopOutputAt_read n (fun i hi => le_trans (by decide : 152 ≤ 440) (safe i hi))
+    ((engine.apart alive).storeField 376 8 (by decide)) heap).trans (keep a width alive outside)
+
+/-- The count store and dispatch link leave all protected reads
+outside the constructor frame unchanged. -/
+private theorem nopDispatchAt_kept (n : Nat) (free : StackClear live old)
+    (keep : Preserved live old 296 m heap) (engine : Allocated p live old vm 440) :
+    Preserved live old 296 m (nopStoresAt (nopInspect heap (child old)) (child old) vm n) := by
+  intro a width alive outside
+  have safe := separate (free a width alive outside)
+  have low : DisjointRead (child old) 152 a width :=
+    fun i hi => le_trans (by decide) (safe i hi)
+  exact ((safe.storeField 40 8 (by decide)).read_store _ _).trans
+    (((engine.apart alive).storeField 376 8 (by decide)).read_store _ _ |>.trans
+      ((nopInspect_framed _ _ _ _ low).trans (keep a width alive outside)))
+
+/-- Before control reaches the handler, the original protected
+inputs survive all the stores in the two method prologues. -/
 theorem nopOutput_kept (free : StackClear live old)
     (keep : Preserved live old 296 m heap) (engine : Allocated p live old vm 440) :
-    Preserved live old 296 m (nopOutput heap (child old) vm) := by
-  intro a n alive outside
-  have safe := separate (free a n alive outside)
-  exact (nopOutput_read (fun i hi => le_trans (by decide : 152 ≤ 440) (safe i hi))
-    ((engine.apart alive).storeField 376 8 (by decide)) heap).trans (keep a n alive outside)
+    Preserved live old 296 m (nopOutput heap (child old) vm) :=
+  nopOutputAt_kept 1 free keep engine
 
 /-- The count store and dispatch link leave all protected reads
 outside the constructor frame unchanged. -/
 theorem nopDispatch_kept (free : StackClear live old)
     (keep : Preserved live old 296 m heap) (engine : Allocated p live old vm 440) :
-    Preserved live old 296 m (nopStores (nopInspect heap (child old)) (child old) vm) := by
-  intro a n alive outside
-  have safe := separate (free a n alive outside)
-  have low : DisjointRead (child old) 152 a n :=
-    fun i hi => le_trans (by decide) (safe i hi)
-  exact ((safe.storeField 40 8 (by decide)).read_store _ _).trans
-    (((engine.apart alive).storeField 376 8 (by decide)).read_store _ _ |>.trans
-      ((nopInspect_framed _ _ _ _ low).trans (keep a n alive outside)))
+    Preserved live old 296 m (nopStores (nopInspect heap (child old)) (child old) vm) :=
+  nopDispatchAt_kept 1 free keep engine
 
-/-- When Step calls executeOpcode for OP_NOP, both dispatch stages
-read its original record and select the linked OP_NOP handler. -/
-theorem OpcodeCall.nop (call : OpcodeCall heap (child old) fs vm (r 14) 97 t)
+private theorem OpcodeCall.nopWith {n : Nat} (counter : CountNop p n)
+    (call : OpcodeCall heap (child old) fs vm (r 14) 97 t)
     (engine : Allocated p live old vm 440) (env : Setup p live old m)
     (ctx : Parsing p live m old (r 14) (r 0) pk)
     (code : DispatchImages p live old m) (free : StackClear live old)
     (clear : Clear old vm 440) (keep : Preserved live old 296 m heap)
-    (tap : readLE heap (vm + 424) 8 = 0) (context : NopContext heap vm) :
+    (tap : readLE heap (vm + 424) 8 = 0) (context : NopContextAt heap vm n) :
     CheckedArrives p t
-      (Handler (nopStores (nopInspect heap (child old)) (child old) vm)
+      (Handler (nopStoresAt (nopInspect heap (child old)) (child old) vm (n + 1))
         (child old) fs vm (r 14) 97) := by
   obtain ⟨pc, rs, flags, out, tls⟩ := t
   obtain ⟨addr, top, base, thread, seg, lo, hi, ptr, opcode, nil, len, capacity, mem⟩ := call
@@ -138,7 +151,7 @@ theorem OpcodeCall.nop (call : OpcodeCall heap (child old) fs vm (r 14) 97 t)
   obtain ⟨count, depth, _, minimal⟩ := context
   obtain ⟨_, ⟨pc, b, fl', out, tls⟩, check, start, pos, bp', tg, seg', l', u',
       obj, rec', pay, size, room, stored⟩ :=
-    countNop (r := a) (f := fl) (fs := fs) (code.execute.after inspect).1 image.2.1
+    counter (r := a) (f := fl) (fs := fs) (code.execute.after inspect).1 image.2.1
       (by rw [value]; exact recordAccess code.table 97) (by rw [value]; exact recordByte)
       engine.1.2.1 engine.2.1 (engine.apart image.2.2.1) (by rw [value]; exact access)
       ((same _ _ (by decide)).trans count) ((same _ _ (by decide)).trans tap)
@@ -146,7 +159,7 @@ theorem OpcodeCall.nop (call : OpcodeCall heap (child old) fs vm (r 14) 97 t)
       (receiver.trans ptr) stack write
   dsimp only at start pos bp' tg seg' l' u' obj rec' pay size room stored
   subst pc out tls
-  have before := nopDispatch_kept free keep engine
+  have before := nopDispatchAt_kept (n + 1) free keep engine
   have dispatch := code.dispatch.after before
   have goroutine := tg.trans (g.trans thread)
   obtain ⟨_, v, enter, jump⟩ :=
@@ -160,10 +173,39 @@ theorem OpcodeCall.nop (call : OpcodeCall heap (child old) fs vm (r 14) 97 t)
   have ⟨_, _, _, _, _, _, _, _, _, _, _, _, frame⟩ := jump
   have kept : Preserved live old 296 m v.mem := by
     rw [frame]
-    exact nopOutput_kept free keep engine
+    exact nopOutputAt_kept (n + 1) free keep engine
   obtain ⟨_, w, trace, result⟩ :=
     jump.run (code.dispatch.after kept).1 dispatch.2.1 (code.targets.after kept).1
       code.targets.2.1 code.table ((ctx.afterTables kept).2 97).1
   exact ⟨initial, w, run.trans (check.trans (enter.trans trace)), result⟩
+
+/-- When the operation count is below 201, a call for OP_NOP
+reaches the linked handler with the incremented count. -/
+theorem OpcodeCall.nopAt {n : Nat} (bound : n < 201)
+    (call : OpcodeCall heap (child old) fs vm (r 14) 97 t)
+    (engine : Allocated p live old vm 440) (env : Setup p live old m)
+    (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (code : DispatchImages p live old m) (free : StackClear live old)
+    (clear : Clear old vm 440) (keep : Preserved live old 296 m heap)
+    (tap : readLE heap (vm + 424) 8 = 0) (context : NopContextAt heap vm n) :
+    CheckedArrives p t
+      (Handler (nopStoresAt (nopInspect heap (child old)) (child old) vm (n + 1))
+        (child old) fs vm (r 14) 97) :=
+  call.nopWith (countNopAt bound) engine env ctx code free clear keep tap context
+
+/-- When Step calls executeOpcode for OP_NOP, both dispatch stages
+read its original record and select the linked OP_NOP handler. -/
+theorem OpcodeCall.nop (call : OpcodeCall heap (child old) fs vm (r 14) 97 t)
+    (engine : Allocated p live old vm 440) (env : Setup p live old m)
+    (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (code : DispatchImages p live old m) (free : StackClear live old)
+    (clear : Clear old vm 440) (keep : Preserved live old 296 m heap)
+    (tap : readLE heap (vm + 424) 8 = 0) (context : NopContext heap vm) :
+    CheckedArrives p t
+      (Handler (nopStores (nopInspect heap (child old)) (child old) vm)
+        (child old) fs vm (r 14) 97) := by
+  apply call.nopWith (n := 0) _ engine env ctx code free clear keep tap context
+  intro m r f sp fs vm
+  exact countNop
 
 end BtcLean.Impl.ISA.X86.Execute

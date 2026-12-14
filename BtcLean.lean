@@ -753,6 +753,11 @@ import BtcLean.Impl.ISA.X86.ExecuteNopDispatch
 import BtcLean.Impl.ISA.X86.ExecuteNopReturn
 import BtcLean.Impl.ISA.X86.ExecuteNopDrop
 import BtcLean.Impl.ISA.X86.ExecuteNopSpend
+import BtcLean.Impl.ISA.Spend.ZeroNops
+import BtcLean.Impl.ISA.X86.ExecuteNopStep
+import BtcLean.Impl.ISA.X86.ExecuteNopAdvance
+import BtcLean.Impl.ISA.X86.ExecuteNopLoop
+import BtcLean.Impl.ISA.X86.ExecuteNops
 import BtcLean.Impl.ISA.X86.ExecuteLimit
 import BtcLean.Impl.ISA.X86.ExecuteDropFields
 import BtcLean.Impl.ISA.X86.ExecuteDrop

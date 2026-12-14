@@ -554,6 +554,19 @@ The four allocation replies and two error copies remain explicit.
 Other second opcodes require their own dispatch proofs.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteNopSpend`.
 
+[returns_zeroNops](../../BtcLean/Impl/ISA/X86/ExecuteNops.lean)
+extends the same x86-64 rejection to one through 201 trailing
+OP_NOPs. At 22 the locking script has the P2SH template length.
+The constructor checks the leading OP_0 and rules out a match.
+The [loop](../../BtcLean/Impl/ISA/X86/ExecuteNopLoop.lean) follows
+each call to Next and the linked opcode handler. It preserves the
+nil item while advancing the cursor and operation count. The last
+Step takes the completion branch. The machine requires CLEANSTACK,
+SIGPUSHONLY, MINIMALDATA and WITNESS off. The independent
+[Script verdict](../../BtcLean/Impl/ISA/Spend/ZeroNops.lean)
+holds for every choice of flags.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteNops`.
+
 [dropAfterZero](../../BtcLean/Impl/ISA/X86/ExecuteDrop.lean)
 specializes the x86-64 path to an empty unlocking script and
 the one-byte locking script OP_0. The [saved engine fields](../../BtcLean/Impl/ISA/X86/ExecuteDropFields.lean)

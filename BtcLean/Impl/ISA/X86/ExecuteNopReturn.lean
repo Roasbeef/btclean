@@ -34,28 +34,33 @@ variable {p : Permissions} {live protect : Word → Prop} {m heap out : Memory}
 
 /-- Step has regained its frame after OP_NOP, with the goroutine
 and zero vector intact and both error words zero. -/
-def NopBack (heap : Memory) (sp fs vm g : Word) (t : State) : Prop :=
+def NopBackAt (n : Nat) (heap : Memory) (sp fs vm g : Word) (t : State) : Prop :=
   t.pc = btcdAMD64EngineStepBase + 331 ∧ t.regs 4 = sp + 128 ∧ t.regs 5 = sp + 368 ∧
     t.regs 14 = g ∧ t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
-    t.regs 0 = 0 ∧ t.regs 3 = 0 ∧ t.mem = nopOutput heap sp vm
+    t.regs 0 = 0 ∧ t.regs 3 = 0 ∧ t.mem = nopOutputAt heap sp vm n
 
-/-- The selected handler and the opcode method both retire their
-returns. Step receives nil from the second operation. -/
-theorem Handler.nop
-    (req : Handler (nopStores (nopInspect heap (child old)) (child old) vm)
+/-- Step has regained its frame after OP_NOP, with the goroutine
+and zero vector intact and both error words zero. -/
+def NopBack (heap : Memory) (sp fs vm g : Word) (t : State) : Prop :=
+  NopBackAt 1 heap sp fs vm g t
+
+/-- The linked handler and opcode method return nil to Step,
+leaving the new operation count in the engine. -/
+theorem Handler.nopAt {n : Nat}
+    (req : Handler (nopStoresAt (nopInspect heap (child old)) (child old) vm n)
       (child old) fs vm g 97 t)
     (engine : Allocated p live old vm 440) (code : DispatchImages p live old m)
     (free : StackClear live old) (clear : Clear old vm 440)
     (keep : Preserved live old 296 m heap) (read : UserSpan p.readable (child old) 440) :
-    Returns p t (NopBack heap (child old) fs vm g) := by
+    Returns p t (NopBackAt n heap (child old) fs vm g) := by
   obtain ⟨pc, rs, flags, out, tls⟩ := t
   obtain ⟨addr, top, _, thread, seg, lo, hi, _, _, op, _, _, _, mem⟩ := req
   dsimp only at addr top thread seg lo hi op mem
   change pc = Opcode.target 97 at addr
   rw [nopTarget] at addr
   subst pc out tls
-  have kept := nopOutput_kept free keep engine
-  obtain ⟨_, bp, link, saved, caller⟩ := nopOutput_links (separate clear) heap
+  have kept := nopOutputAt_kept n free keep engine
+  obtain ⟨_, bp, link, saved, caller⟩ := nopOutputAt_links n (separate clear) heap
   obtain ⟨_, ⟨pc, a, fl, out, tls⟩, run, _, ret, next, pos, _, tg, segment, l, u, memory,
       nil, zero⟩ :=
     leaveNop (f := flags) (fs := fs) (code.dispatch.after kept).1 code.dispatch.2.1 read top
@@ -69,6 +74,17 @@ theorem Handler.nop
   exact ⟨before, res, (run.tail ret).trans finish, decode, last, final, stack, base,
     thread'.trans (tg.trans thread), segment, l₂.trans (l.trans lo), u₂.trans (u.trans hi),
     err.trans nil, value.trans zero, same⟩
+
+/-- The selected handler and the opcode method both retire their
+returns. Step receives nil from the second operation. -/
+theorem Handler.nop
+    (req : Handler (nopStores (nopInspect heap (child old)) (child old) vm)
+      (child old) fs vm g 97 t)
+    (engine : Allocated p live old vm 440) (code : DispatchImages p live old m)
+    (free : StackClear live old) (clear : Clear old vm 440)
+    (keep : Preserved live old 296 m heap) (read : UserSpan p.readable (child old) 440) :
+    Returns p t (NopBack heap (child old) fs vm g) :=
+  Handler.nopAt (n := 1) req engine code free clear keep read
 
 /-- Step has one item, a finished script with a nil tokenizer error,
 and both auxiliary stacks empty after the two opcode calls. -/

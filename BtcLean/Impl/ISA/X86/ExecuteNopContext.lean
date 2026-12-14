@@ -34,11 +34,16 @@ variable {p : Permissions} {live protect : Word → Prop} {m heap out : Memory}
   {r : Nat → Word} {old sp fs vm pair script cap main alt bp ra g : Word}
   {s t start : State} {f : Flags} {pk : List UInt8} {respond : State → Option State}
 
+/-- At the current operation count, the alternate and conditional
+stacks are empty and minimal-data mode is disabled. -/
+def NopContextAt (m : Memory) (vm : Word) (n : Nat) : Prop :=
+  readLE m (vm + 376) 8 = word n ∧ readLE m (vm + 360) 8 = 0 ∧
+    readLE m (vm + 328) 8 = 0 ∧ readLE m (vm + 312) 1 = 0
+
 /-- The first counted operation is still pending when the second
 opcode runs. Both auxiliary depths and minimal-data mode remain zero. -/
 def NopContext (m : Memory) (vm : Word) : Prop :=
-  readLE m (vm + 376) 8 = 0 ∧ readLE m (vm + 360) 8 = 0 ∧
-    readLE m (vm + 328) 8 = 0 ∧ readLE m (vm + 312) 1 = 0
+  NopContextAt m vm 0
 
 /-- Outside the tokenizer and the two updated fields, the constructed
 engine values still apply at the second token. -/
@@ -63,8 +68,9 @@ theorem nopContext (h : Success p live old fs vm pair m r script 0 cap main alt 
         ((afterZero_engine h clear fits depth ra).trans
           ((afterNext_read slot token _ _).trans
             ((prefix_framed _ _ _ _ _ _ _ frame).trans (data.bytes.read off n fits)))))
-  simp (disch := decide) only [NopContext, ctx, completed, txCopy, List.foldl_cons, List.foldl_nil,
-    tokenModel, tokenizer, tokenFields, stacksModel, mainModel, stackStores, scriptsModel,
+  simp (disch := decide) only [NopContext, NopContextAt, ctx, completed, txCopy,
+    List.foldl_cons, List.foldl_nil, tokenModel, tokenizer, tokenFields, stacksModel,
+    mainModel, stackStores, scriptsModel,
     assigned, ite_true, eq_self, fields, DisjointRead.read_field, BitVec.reduceAdd,
     BitVec.ofNat_eq_ofNat, Scan.read_eight]
   simp [readLE]
