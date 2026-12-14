@@ -685,6 +685,10 @@ Checked claims:
   23-byte candidate against the independent P2SH rule. For complete
   scripts, [returns_unlessHash](X86/EngineParseComplete.lean)
   permits that length when P2SH is off or the template fails.
+* [X86.NewEngine.returns_unexpected](X86/EngineWitnessUnexpected.lean)
+  checks a nil engine and error 63 from constructor entry when
+  WITNESS and BIP16 are on and the selected input supplies a
+  witness outside both templates.
 * [X86.BuildWitness.returns_unexpected](X86/BuildWitnessReturn.lean)
   checks the nested recognizer return, conversion and helper
   return for a witness on an ordinary locking script.

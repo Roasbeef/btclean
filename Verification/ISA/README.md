@@ -403,6 +403,16 @@ The checked conversion path uses error 63, address 0xad21c8
 and length 40. The contract preserves both saved words.
 Replay with `lake build BtcLean.Impl.ISA.X86.BuildWitnessReturn`.
 
+[NewEngine.returns_unexpected](../../BtcLean/Impl/ISA/X86/EngineWitnessUnexpected.lean)
+starts at the x86-64 constructor entry. Both scripts parse and
+at least one is nonempty. WITNESS and BIP16 are on. CLEANSTACK,
+SIGPUSHONLY, MINIMALDATA and the write barrier are off. When the
+locking script matches neither template, a positive witness length
+leads to a nil engine and boxed error 63 after four allocations.
+The caller checks the same input again before passing both script
+headers to the helper. The constructor returns before Execute.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessUnexpected`.
+
 [x86-64 IsPushOnlyScript](../../BtcLean/Impl/ISA/X86/PushOnly.lean)
 checks the call to Next and the return at offset 91. An opcode
 above OP_16 stops the scan. At exhaustion the helper tests the nil

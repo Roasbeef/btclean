@@ -13,6 +13,8 @@ import BtcLean.Impl.ISA.X86.EngineBytes
   * The script assignment reaches the first stack request.
   * The first allocation installs the main stack and reaches the
     alternate stack request.
+  * The second response installs the alternate stack and reaches
+    the WITNESS test with the engine pointer in RBX.
   * With WITNESS off the second allocation installs the alternate
     stack and reaches the tokenizer setup.
 -/
@@ -186,14 +188,21 @@ theorem AtMain.toAlt (h : AtMain p live sp fs vm pair m r script len cap s)
       AtAlt p live sp fs vm pair m r script len cap main t :=
   AtMainWith.toAlt h env support runtime
 
-/-- Both stack allocations and the supplied model are live at tokenizer entry. -/
-def AtTokenizerWith (model : Memory) (p : Permissions) (live : Word → Prop) (sp fs vm pair : Word)
-    (m : Memory) (r : Nat → Word) (script len cap main alt : Word) (s : State) : Prop :=
-  s.pc = btcdAMD64NewEngineBase + 1724 ∧ s.regs 4 = sp + 8 ∧ s.regs 5 = sp + 192 ∧
+/-- Both stack allocations and the supplied model survive to the
+WITNESS test and the branch to tokenizer setup. -/
+def StacksAt (offset : Word) (model : Memory) (p : Permissions) (live : Word → Prop)
+    (sp fs vm pair : Word) (m : Memory) (r : Nat → Word) (script len cap main alt : Word)
+    (s : State) : Prop :=
+  s.pc = btcdAMD64NewEngineBase + offset ∧ s.regs 4 = sp + 8 ∧ s.regs 5 = sp + 192 ∧
   s.regs 14 = r 14 ∧ s.fsBase = fs ∧ s.regs 46 = 0 ∧ s.regs 47 = 0 ∧
   s.regs 3 = vm ∧ Allocated p (roots live vm pair) sp main (24 * 1003) ∧
   Allocated p (withObject (roots live vm pair) main (24 * 1003)) sp alt (24 * 1000) ∧
   FrameData p live sp vm pair m r script len cap model s.mem
+
+/-- Both stack allocations and the supplied model are live at tokenizer entry. -/
+def AtTokenizerWith (model : Memory) (p : Permissions) (live : Word → Prop) (sp fs vm pair : Word)
+    (m : Memory) (r : Nat → Word) (script len cap main alt : Word) (s : State) : Prop :=
+  StacksAt 1724 model p live sp fs vm pair m r script len cap main alt s
 
 /-- With the script slice and both stack headers installed, the
 constructor is ready to initialize its tokenizer. -/
@@ -202,17 +211,16 @@ def AtTokenizer (p : Permissions) (live : Word → Prop) (sp fs vm pair : Word)
   AtTokenizerWith (stacksModel vm pair len r main alt)
     p live sp fs vm pair m r script len cap main alt s
 
-/-- When the installed model has WITNESS off, the second response
-installs a distinct alternate stack and reaches the tokenizer. -/
-theorem AtAltWith.toTokenizer {model : Memory}
+/-- Returning from the second allocation installs the alternate
+stack and reaches the WITNESS test for either flag value. -/
+theorem AtAltWith.toWitness {model : Memory}
     (h : AtAltWith model p live sp fs vm pair m r script len cap main s)
     (env : Setup p live sp m)
-    (witness : ∀ a, (readLE (stackStores model vm 320 a 1000) vm 4).getLsbD 12 = false)
     (runtime : StackRuntime p (withObject (roots live vm pair) main (24 * 1003))
       respond s sp (r 14) fs (btcdAMD64NewEngineBase + 1531) 1000) :
     ∃ alt t, ViaStack p (withObject (roots live vm pair) main (24 * 1003)) respond sp (r 14) fs
         (btcdAMD64NewEngineBase + 1531) 1000 alt s t ∧
-      AtTokenizerWith (stackStores model vm 320 alt 1000) p live sp fs vm pair m r
+      StacksAt 1596 (stackStores model vm 320 alt 1000) p live sp fs vm pair m r
         script len cap main alt t := by
   obtain ⟨call, first, data⟩ := h
   obtain ⟨⟨pc, rs, f, heap, tls⟩, answer, back, storage⟩ := runtime s .refl call
@@ -231,19 +239,45 @@ theorem AtAltWith.toTokenizer {model : Memory}
   subst pc tls out
   have set := now.written (stackStores_framed heap vm 320 (rs 0) 1000 (by decide))
     (now.bytes.stack 320 (rs 0) 1000)
+  exact ⟨rs 0, _, ⟨s, _, .refl, call, answer, back, rfl, storage, trace⟩,
+    rfl, top, bp.trans base, thread.trans g, rfl, lo.trans low, hi.trans high,
+    ptr, first, storage, set⟩
+
+/-- A checked continuation after a stack response adds no external call. -/
+theorem ViaStack.append {start t : State} {g link : Word} {n : Nat}
+    (path : ViaStack p live respond sp g fs link n alt start s)
+    (run : CheckedTrace p s t) :
+    ViaStack p live respond sp g fs link n alt start t := by
+  obtain ⟨u, v, trace, call, answer, back, eq, alloc, tail⟩ := path
+  exact ⟨u, v, trace, call, answer, back, eq, alloc, tail.trans run⟩
+
+/-- When the installed model has WITNESS off, the second response
+installs a distinct alternate stack and reaches the tokenizer. -/
+theorem AtAltWith.toTokenizer {model : Memory}
+    (h : AtAltWith model p live sp fs vm pair m r script len cap main s)
+    (env : Setup p live sp m)
+    (witness : ∀ a, (readLE (stackStores model vm 320 a 1000) vm 4).getLsbD 12 = false)
+    (runtime : StackRuntime p (withObject (roots live vm pair) main (24 * 1003))
+      respond s sp (r 14) fs (btcdAMD64NewEngineBase + 1531) 1000) :
+    ∃ alt t, ViaStack p (withObject (roots live vm pair) main (24 * 1003)) respond sp (r 14) fs
+        (btcdAMD64NewEngineBase + 1531) 1000 alt s t ∧
+      AtTokenizerWith (stackStores model vm 320 alt 1000) p live sp fs vm pair m r
+        script len cap main alt t := by
+  obtain ⟨alt, ⟨pc, regs, flags, heap, tls⟩, path, addr, top, bp, thread, seg, lo, hi,
+    ptr, first, storage, set⟩ := h.toWitness env runtime
+  dsimp only at addr top bp thread seg lo hi ptr set
+  subst pc tls
   have loaded := (env.after set.kept).engine
-  have read : UserSpan p.readable vm 440 := engine.1.2.1
+  have read : UserSpan p.readable vm 440 := set.engine.1.2.1
   have flag : UserSpan p.readable vm 4 := by simpa using read.field 0 4 (by decide)
-  have flagEq : readLE (stackStores heap vm 320 (rs 0) 1000) vm 4 =
-      readLE (stackStores model vm 320 (rs 0) 1000) vm 4 := by
+  have flagEq : readLE heap vm 4 = readLE (stackStores model vm 320 alt 1000) vm 4 := by
     simpa using set.bytes.read 0 4 (by decide)
   obtain ⟨_, t, run, addr, stack, rbp, tg, segment, l, u, reg, same⟩ :=
     skipWitness (f := flags) (fs := fs) loaded.1 loaded.2.1 flag
       (by rw [flagEq]; exact witness _) ptr
-  exact ⟨rs 0, t, ⟨s, _, .refl, call, answer, back, rfl, storage, trace.trans run⟩,
-    addr, stack.trans top, rbp.trans (bp.trans base), tg.trans (thread.trans g), segment,
-    l.trans (lo.trans low), u.trans (hi.trans high), reg, first, storage,
-    by rw [same]; exact set⟩
+  exact ⟨alt, t, ViaStack.append path run,
+    addr, stack.trans top, rbp.trans bp, tg.trans thread, segment,
+    l.trans lo, u.trans hi, reg, first, storage, by rw [same]; exact set⟩
 
 /-- With WITNESS off, the second response installs a distinct
 alternate stack and reaches tokenizer initialization. -/
