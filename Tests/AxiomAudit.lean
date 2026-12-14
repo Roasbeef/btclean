@@ -1666,6 +1666,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.setup
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.lengthOfFits
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.length
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.readyWithRefs
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.ready
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.releaseTarget
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.release
@@ -1688,6 +1689,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.canaryAfter
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.resume
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.returns_single
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.copyNext
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.copiedReads
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.CopiedReads.field
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.CopiedReads.suffix
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.readerIntact
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.following
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.secondReader
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Following.refines
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.oversizeCode_eq
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.tooLarge
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.recordOversize

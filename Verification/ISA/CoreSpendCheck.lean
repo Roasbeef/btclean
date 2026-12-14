@@ -18,6 +18,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   Exercise both witness layouts, malformed pushes and version boundaries.
   Check both sides of the 520-byte limit through the verifier return.
   Check nonempty stack copies and overwrite the released reader storage.
+  With a suffix, check the next GetScriptOp call and both live payloads.
   Check single-push spends through both final releases and the verifier return.
 -/
 
@@ -485,6 +486,24 @@ private def checkPayload (encoding : List UInt8) (n : Nat) (indirect : Bool)
       let off := BitVec.ofNat 64 i
       unless out.mem (0x5000 + off) == 0xa5 && out.mem (0x5800 + off) == byte.toBitVec do
         throw (IO.userError s!"Incorrect freed or retained byte {i} on interpreter return.")
+  else
+    let next ← IO.ofExcept (readerSteps coreRV64GetOpBase len true done 96)
+    let cursor := start + BitVec.ofNat 64 (encoding.length + n)
+    unless next.regs 1 == coreRV64EvalScriptBase + 400 && next.regs 2 == sp &&
+        next.regs 9 == r 10 && next.regs 10 == sp + 208 && next.regs 11 == cursor + 1 &&
+        next.regs 12 == sp + 204 && next.regs 13 == vec && next.regs 18 == r 11 &&
+        next.regs 19 == err && next.regs 22 == 0 && next.regs 23 == 1 && next.regs 24 == -1 &&
+        next.regs 27 == cursor + 1 && readLE next.mem (sp + 72) 8 == 0 &&
+        readLE next.mem (sp + 96) 8 == 0 && readLE next.mem (sp + 208) 8 == cursor &&
+        next.mem cursor == 78 && [0, 8, 16].all (fun i =>
+          readLE next.mem (vec + i) 8 == readLE done.mem (vec + i) 8 &&
+          readLE next.mem (r 10 + i) 8 == readLE done.mem (r 10 + i) 8 &&
+          readLE next.mem (0x5600 + i) 8 == readLE done.mem (0x5600 + i) 8) do
+      throw (IO.userError s!"Incorrect second reader arguments after {encoding}, {n}, {indirect}.")
+    for byte in bytes, i in [:n] do
+      let off := BitVec.ofNat 64 i
+      unless next.mem (0x5000 + off) == byte.toBitVec && next.mem (0x5800 + off) == byte.toBitVec do
+        throw (IO.userError s!"Lost source or destination byte {i} at second reader entry.")
 
 -- Execute the outer verifier on the same stack through the truth scan
 -- and both final releases. The payload can have the same size as its header.
@@ -622,7 +641,7 @@ def main : IO Unit := do
       CoreSpendCheck.checkPayload encoding n true true err
       if encoding.length + n ≤ 28 then CoreSpendCheck.checkPayload encoding n false true err
   IO.println "RV64 passed 28 nonempty pushes through reader release and interpreter return."
-  IO.println "RV64 passed all 14 first-payload checks through the stack copy return."
+  IO.println "RV64 passed all 14 first-payload checks through the second reader entry."
   for bytes in [[1], [75, 0], [76], [76, 2, 1], [77, 1], [77, 1, 0],
       [78, 1, 0, 0], [78, 255, 255, 255, 255]] do
     for indirect in [false, true] do

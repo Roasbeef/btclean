@@ -1781,9 +1781,31 @@ protects the two new allocations. Every byte of the reader buffer and
 the retired 112-byte helper frame lies outside this protected set.
 `Payload.Calls` records all three
 operator new calls, the bulk copy when needed, and one sized delete
-under the stated contracts. The result still needs the outer
-VerifyScript checks. Replay with
+under the stated contracts. [Verify.returns_payload](#a-single-nonempty-data-push-on-rv64)
+connects this result to the verifier. Replay the interpreter with
 `lake build BtcLean.Impl.ISA.RV64.EvalPayloadReturn`.
+
+### Returning to the reader after a push on RV64
+
+[Payload.secondReader](../../BtcLean/Impl/ISA/RV64/EvalPayloadSecond.lean)
+starts at the same interpreter entry with any nonempty suffix after
+the first push. The script object and original bytes must remain
+live and separate from the stack header and helper writes. The
+[loop continuation](../../BtcLean/Impl/ISA/RV64/EvalCopyNext.lean)
+checks the stack depth and advances one opcode position. The byte
+cursor advances by the entire token, including the length field.
+
+The [reader vector](../../BtcLean/Impl/ISA/RV64/EvalPayloadData.lean)
+and stack element still contain the same data in separate allocations.
+The [loop state](../../BtcLean/Impl/ISA/RV64/EvalPayloadFollowing.lean)
+has one stack item, no alternate stack items, no open conditionals
+and zero counted operations. `Following.refines` reduces the independent
+evaluator to execution of the same suffix with one item at position
+one. The linked proof stops at the second GetScriptOp entry.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadSecond`.
+The 14 [nonfinal cases](CoreSpendCheck.lean) check the next reader's
+arguments, both payloads, the unread byte and the counters.
 
 ### Testing the top stack item
 

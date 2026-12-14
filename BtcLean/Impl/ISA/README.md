@@ -977,6 +977,13 @@ Checked claims:
   to reuse the retired 112-byte copy frame.
   `Success.refines` relates both headers and every byte to the independent
   base evaluator under the same single-token parse.
+* [Eval.Payload.secondReader](RV64/EvalPayloadSecond.lean) reaches
+  the next linked reader call after a nonempty first push and any
+  nonempty suffix. The [loop](RV64/EvalCopyNext.lean) advances one
+  opcode position. [Both payloads](RV64/EvalPayloadData.lean), the
+  [saved state](RV64/EvalPayloadFollowing.lean) and the exact unread
+  bytes survive the copy. `Following.refines` relates the loop state
+  to the next step of the base evaluator.
 * [Eval.Copy.returns_zero](RV64/EvalCopyReturn.lean) checks the
   RV64 interpreter for OP_0 with MINIMALDATA off. [Copy.ready](RV64/EvalCopyReady.lean)
   supplies the empty source from the token read. [Copy.insert](RV64/EvalCopyInsert.lean)

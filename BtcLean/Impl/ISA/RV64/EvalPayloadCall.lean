@@ -72,10 +72,9 @@ def Ready (p : Permissions) (live : Word → Prop) (base sp guard canary data st
   ∃ heap saved, AfterRead r m heap sp ∧ ExitFrame p saved heap base sp guard canary r ∧
     Kept live sp heap t.mem
 
-/-- A represented base script beginning with a push of 1 to 520 bytes
-reaches the linked stack copy with precisely those bytes after a single
-reader allocation, when the stack is empty and minimal-data policy is off. -/
-theorem ready (prog : Program p m base sp guard canary r data stop (op :: tail))
+/-- The copy entry retains the reader references and policy word
+for subsequent iterations, along with all the payload arguments. -/
+theorem readyWithRefs (prog : Program p m base sp guard canary r data stop (op :: tail))
     (env : Inputs p live m base sp guard data (op :: tail).length)
     (copy : Eval.Copy.Inputs p live m r base sp guard canary)
     (maximum : Span live (base + -0x4b752 + 0x2f9a5a#64) coreRV64VectorMax.size)
@@ -85,7 +84,8 @@ theorem ready (prog : Program p m base sp guard canary r data stop (op :: tail))
     (size : token.data.length ≤ 520)
     (runtime : Runtime p live response base sp ⟨base, r, m⟩) :
     ∃ ptr t, Allocated p live response base sp ptr token.data.length ⟨base, r, m⟩ t ∧
-      Ready p live base sp guard canary data stop ptr token r m t := by
+      Ready p live base sp guard canary data stop ptr token r m t ∧
+      References t.mem sp ∧ readLE t.mem (sp + 112) 8 = r 12 &&& 64 := by
   obtain ⟨buf, ⟨pc, rs, mem⟩, run, site, ⟨top, gp, tp, stack, obj, err⟩, ok, ver, idx,
     active, last, refs, depth, count, minimal, cursor, opcode, fresh, vec,
     before, saved, frame, exit, kept⟩ := first prog env readable small parse pos runtime
@@ -120,10 +120,10 @@ theorem ready (prog : Program p m base sp guard canary r data stop (op :: tail))
   have arg := dst.trans stk
   have start := (held 2 (by decide)).trans cur
   rw [cur] at src
-  refine ⟨buf, _, all, rfl, link, ⟨start, ?_, ?_, (held _ (by decide)).trans stk, ?_, ?_⟩,
+  refine ⟨buf, _, all, ⟨rfl, link, ⟨start, ?_, ?_, (held _ (by decide)).trans stk, ?_, ?_⟩,
     arg, point, src, ?_, ?_, ?_, ?_, depth, count, cursor, empty, fresh, ?_,
     setup copy maximum all frame exit kept start link arg point src,
-    before, saved, frame, exit, kept⟩
+    before, saved, frame, exit, kept⟩, refs, minimal⟩
   · exact (held _ (by decide)).trans ((keep _ (by decide)).trans gp)
   · exact (held _ (by decide)).trans ((keep _ (by decide)).trans tp)
   · exact (held _ (by decide)).trans ((keep _ (by decide)).trans obj)
@@ -135,5 +135,23 @@ theorem ready (prog : Program p m base sp guard canary r data stop (op :: tail))
   · dsimp only
     rw [src]
     exact vec
+
+/-- A represented base script beginning with a push of 1 to 520 bytes
+reaches the linked stack copy with precisely those bytes after a single
+reader allocation, when the stack is empty and minimal-data policy is off. -/
+theorem ready (prog : Program p m base sp guard canary r data stop (op :: tail))
+    (env : Inputs p live m base sp guard data (op :: tail).length)
+    (copy : Eval.Copy.Inputs p live m r base sp guard canary)
+    (maximum : Span live (base + -0x4b752 + 0x2f9a5a#64) coreRV64VectorMax.size)
+    (readable : Span p.readable data (op :: tail).length)
+    (small : (op :: tail).length ≤ 10000) (off : r 12 &&& 64 = 0)
+    (parse : Script.Token.read op tail = some (token, rest)) (pos : 0 < token.data.length)
+    (size : token.data.length ≤ 520)
+    (runtime : Runtime p live response base sp ⟨base, r, m⟩) :
+    ∃ ptr t, Allocated p live response base sp ptr token.data.length ⟨base, r, m⟩ t ∧
+      Ready p live base sp guard canary data stop ptr token r m t := by
+  obtain ⟨buf, t, path, args, _⟩ :=
+    readyWithRefs prog env copy maximum readable small off parse pos size runtime
+  exact ⟨buf, t, path, args⟩
 
 end BtcLean.Impl.ISA.RV64.Eval.Payload
