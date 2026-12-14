@@ -2502,6 +2502,16 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[RV64.EngineWitness.KeyHash.verifierRecord_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierRecord.lean)
+returns to `newBaseSigVerifier` +132 after the enclosing parser clears
+its 112-byte record. Success fills the record with the engine, the full
+and shortened signatures, the key, the 25-byte locking script and the
+hash type. Failure keeps the record empty and returns both error words.
+`VerifierRecord.accepted` identifies success by the nil interface even
+for hash type zero. `VerifierRecord.rejected` excludes independent ECDSA
+verification for every digest on failure.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessVerifierRecord`.
+
 [RV64.EngineWitness.KeyHash.verifierSelected_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierSelected.lean)
 branches on the returned interface at `parseBaseSigVerifier` +134.
 A non-nil interface reaches +356 with both error words intact.

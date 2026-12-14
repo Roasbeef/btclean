@@ -2575,6 +2575,24 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParseReturned.choose
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParseReturned.locking
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifierSelected.program
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.clearRecord_word
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.clearRecord
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.recordError
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.recordStore_framed
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.recordStore_words
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.recordFill
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.recordReturn
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.recordOutput_framed
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.recordKept
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.recordSaved
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifierRecord.frame
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifierSelected.record
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifierRecord.accepted
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifierRecord.rejected
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierRecord
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierRecord_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierSelected
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierSelected_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierReturned
