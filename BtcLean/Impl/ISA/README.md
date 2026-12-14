@@ -578,6 +578,9 @@ Checked claims:
 * [RV64.Execute.returns_zeroOverLimit](RV64/ExecuteOverLimit.lean)
   proves that OP_0 followed by 202 OP_NOPs returns error 15 before
   the final truth check. The engine still holds one stack item.
+  [returns_numberOverLimit](RV64/ExecuteNumberOverLimit.lean)
+  checks the same failure for OP_1 through OP_16. The original
+  number and its stack entry survive the count error.
 * [X86.NewEngine.selectInput](X86/NewEngine.lean) checks the signed
   index, reads the scriptSig and saves both headers and the incoming
   arguments. For either script length nonzero, `requestEngine` reaches

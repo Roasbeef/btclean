@@ -1482,6 +1482,13 @@ stack depth of one and the original caller frame. There is no
 DropN or final Boolean test on this path. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ExecuteOverLimit`.
 
+[ExecuteNumberOverLimit](../../BtcLean/Impl/ISA/RV64/ExecuteNumberOverLimit.lean)
+follows an initial OP_1 through OP_16 through PushInt and the
+first 201 NOPs. The next OP_NOP fails before its handler runs.
+The proof keeps the payload allocation and error copy explicit.
+The engine returns error 15 with the original number still on the
+stack. Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteNumberOverLimit`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 and OP_1 through OP_16 on RV64 and x86-64.
 It selects each of three inputs with P2SH off and on, for 102 cases

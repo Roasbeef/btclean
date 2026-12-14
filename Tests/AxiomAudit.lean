@@ -1185,6 +1185,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.firstNumber
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.executeNumberSuffix
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_numberSuffix
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.executeNumberOverLimit
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_numberOverLimit
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.SingletonChecked.through
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.SingletonReady.boxOver
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.overStores_framed
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.overStores_fields

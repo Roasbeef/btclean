@@ -179,6 +179,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteObservePositive
 import BtcLean.Impl.ISA.RV64.ExecutePositiveReturn
 import BtcLean.Impl.ISA.RV64.ExecutePositiveSpend
 import BtcLean.Impl.ISA.RV64.ExecuteNumberSuffix
+import BtcLean.Impl.ISA.RV64.ExecuteNumberOverLimit
 import BtcLean.Impl.ISA.RV64.ExecuteOverLimit
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EngineWitnessPositive
@@ -706,6 +707,7 @@ run_cmd do
     ``ISA.RV64.Execute.SingletonChecked.advance, ``ISA.RV64.Execute.SingletonChecked.loop,
     ``ISA.RV64.Execute.AfterPositive.numberDropped, ``ISA.RV64.Execute.executeNumberSuffix,
     ``ISA.RV64.Execute.returns_numberSuffix,
+    ``ISA.RV64.Execute.executeNumberOverLimit, ``ISA.RV64.Execute.returns_numberOverLimit,
     ``ISA.RV64.Execute.SingletonReady.boxOver, ``ISA.RV64.Execute.OverCopy.finish,
     ``ISA.RV64.Execute.executeZeroOverLimit, ``ISA.RV64.Execute.returns_zeroOverLimit,
     ``ISA.RV64.EngineWitness.positiveRun, ``ISA.RV64.EngineWitness.dropReadbacks,
@@ -2993,6 +2995,24 @@ run_cmd do
           ``ISA.RV64.Execute.Observed.box, ``ISA.RV64.Execute.FalseCopy.finish,
           ``ISA.RV64.Execute.leaveLoop, ``ISA.RV64.Execute.requestFalse] do
         if used.contains part then throwError "{n} unexpectedly follows {part}"
+    if n == ``ISA.RV64.Execute.returns_numberOverLimit then
+      for part in [``ISA.RV64.Execute.executeNumberOverLimit, ``ISA.RV64.Execute.firstNumber,
+          ``ISA.RV64.Execute.AtNumber.request, ``ISA.RV64.Execute.returnNumber,
+          ``ISA.RV64.Execute.Pushed.resume, ``ISA.RV64.Execute.AfterPositive.checked,
+          ``ISA.RV64.Execute.SingletonChecked.through,
+          ``ISA.RV64.Execute.SingletonChecked.advance, ``ISA.RV64.Execute.SingletonReady.run,
+          ``ISA.RV64.Execute.SingletonReady.token, ``ISA.RV64.Execute.OpcodeCall.nopTest,
+          ``ISA.RV64.Execute.countNopAt, ``ISA.RV64.Execute.countOverLimit,
+          ``ISA.RV64.Execute.SingletonReady.boxOver, ``ISA.RV64.Execute.overLinks,
+          ``ISA.RV64.Execute.SingletonReady.overFields, ``ISA.RV64.Execute.OverLive.kept,
+          ``ISA.RV64.Execute.convert, ``ISA.RV64.Execute.OverCopy.finish,
+          ``ISA.RV64.Execute.leaveOver, ``ISA.RV64.Execute.leaveStepError,
+          ``ISA.RV64.Execute.leaveLoopError, ``ISA.RV64.Execute.leaveWrapper,
+          ``ISA.RV64.Next.checked_one, ``ISA.RV64.NewEngine.returns_widthOneUnlessHash,
+          ``ISA.RV64.NewEngine.AtLoop.parseBoth, ``ISA.Spend.noTemplates_numberSuffix,
+          ``ISA.Spend.eval_numberOverLimit, ``ISA.Spend.verifyScript_numberOverLimit,
+          ``ISA.Spend.scriptCheck_numberOverLimit] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Execute.returns_numberSuffix then
       for part in [``ISA.RV64.Execute.repeatSingleton,
           ``ISA.RV64.Execute.SingletonData.throughNopAt,
