@@ -96,6 +96,7 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadBoth
 import BtcLean.Impl.ISA.RV64.EvalPayloadSecondCopy
 import BtcLean.Impl.ISA.RV64.EvalPayloadSecondGrowth
 import BtcLean.Impl.ISA.RV64.EvalPayloadPairReturn
+import BtcLean.Impl.ISA.Core.StackItemsRelease
 import BtcLean.Impl.ISA.RV64.EvalPayloadSpare
 import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
 import BtcLean.Impl.ISA.RV64.VerifyZeroNops
@@ -490,6 +491,13 @@ set_option maxRecDepth 2048 in
 run_cmd do
   let env ← getEnv
   let deps := fun n => ((visit env n).run {}).2
+  for (proof, part) in [
+      (``ISA.Core.StackItems.Contents.append, ``ISA.Core.StackItems.Contents.after),
+      (``ISA.Core.StackItems.Owned.framed, ``ISA.Core.StackItems.Owned.protectedReads),
+      (``ISA.Core.StackItems.Owned.release, ``ISA.Core.StackItems.Owned.extended),
+      (``ISA.Core.StackItems.Contents.released, ``ISA.Core.StackItems.Contents.kept)] do
+    unless (env.find? proof).get!.getUsedConstantsAsSet.contains part do
+      throwError "{proof} missing direct edge to {part}"
   let original := [(``returns_isLockTimeSatisfied, ``decodedStep),
     (``Tokenizer.returns_one_of_barrier_disabled, ``Text.decodedStep),
     (``Tokenizer.returns_one_of_barrier_room, ``Text.decodedStep)]

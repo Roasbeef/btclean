@@ -2482,6 +2482,13 @@ three pointers, clear the old header and install the new stack bounds.
 The guard and caller saves survive the 112-byte frame. `Returned.holds`
 preserves any live payload outside the frame and both input headers.
 
+[StackItems](../../BtcLean/Impl/ISA/Core/StackItems.lean) lists the stack
+payloads in push order. Its [append](../../BtcLean/Impl/ISA/Core/StackItemsAppend.lean)
+proof accepts either relocated or unchanged earlier headers. Its
+[release](../../BtcLean/Impl/ISA/Core/StackItemsRelease.lean) proof
+protects the remaining payloads and the entire header allocation.
+Replay with `lake build BtcLean.Impl.ISA.Core.StackItemsRelease`.
+
 [StackCopy.returns_growth](../../BtcLean/Impl/ISA/RV64/StackCopyGrowth.lean)
 checks the RV64 helper from a full stack of one to 1,000 items.
 It allocates 48 bytes per existing item, then the exact new payload

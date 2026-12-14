@@ -6,6 +6,13 @@ output starts at OP_INVALIDOPCODE and changes only on success.
 
 Checked claims:
 
+* [StackItems](StackItems.lean) records the address and bytes of
+  each nonempty payload in push order. [Owned.append](StackItemsOwned.lean)
+  and [Contents.append](StackItemsAppend.lean) extend the stack after
+  either a relocation or an insertion into spare capacity.
+  [Owned.release and Contents.released](StackItemsRelease.lean)
+  let the destructor release the first item while preserving the
+  array and the remaining items.
 * [ScriptRange](ScriptRange.lean) proves in `distance`, `signed`,
   `subw` and `unsigned` that the two machines see the remaining length
   when the range does not wrap and has fewer than 2³¹ bytes.

@@ -1302,6 +1302,9 @@ Checked claims:
   [linked stores](RV64/StackMoveData.lean) transfer the pointers,
   clear the source and publish one element. `Returned.holds` shows
   that the element retains the source's disjoint live payload.
+* [StackItems.Contents.append](Core/StackItemsAppend.lean) preserves
+  all prior entries during insertion. [Owned.release](Core/StackItemsRelease.lean)
+  separates the first payload from the headers and the remaining data.
 * [StackCopy.returns_growth](RV64/StackCopyGrowth.lean) checks
   a nonempty push onto a full array through the linked return.
   All earlier headers move in order. The release can overwrite
