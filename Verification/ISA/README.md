@@ -57,6 +57,16 @@ witness. The empty sequence rejects. This specification supplies
 the target for longer machine runs. Replay with
 `lake build BtcLean.Impl.ISA.Spend.PushSequence`.
 
+[Spend.agree_btcdPushSequence](../../BtcLean/Impl/ISA/Spend/PushSequenceBtcd.lean)
+checks both btcd pins against the selected spent coin. With an
+empty unlocking script and one to 1,000 nonempty pushes in at
+most 10,000 bytes, only the last payload determines stack truth.
+The theorem exposes the last token and its Boolean value. A
+nonempty selected witness with WITNESS enabled causes constructor
+rejection. Otherwise both checked Execute runs return the verdict.
+Both entry representations and runtime responses are hypotheses.
+Replay with `lake build BtcLean.Impl.ISA.Spend.PushSequenceBtcd`.
+
 [Spend.agree_payload](../../BtcLean/Impl/ISA/Spend/PayloadAgreement.lean)
 proves agreement for an empty scriptSig and one locking push of one
 to 520 bytes. The script may encode the length directly or use

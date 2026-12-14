@@ -1122,6 +1122,9 @@ Checked claims:
   sequence of nonempty data pushes within the byte, element and
   stack limits. The final stack has the payloads in reverse order.
   An empty sequence or a false top item rejects.
+* [Spend.agree_btcdPushSequence](Spend/PushSequenceBtcd.lean)
+  proves that both btcd pins agree with Script on a sequence
+  of nonempty data pushes and an empty unlocking script.
 * [Spend.agree_payload](Spend/PayloadAgreement.lean) proves the
   four verdicts equal scriptCheck for an empty scriptSig and one
   complete data push of one to 520 bytes. A false item or an

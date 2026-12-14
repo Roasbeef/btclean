@@ -343,6 +343,7 @@ import BtcLean.Impl.ISA.Spend.ZeroAgreement
 import BtcLean.Impl.ISA.Spend.ZeroNopsAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixAgreement
 import BtcLean.Impl.ISA.Spend.PayloadAgreement
+import BtcLean.Impl.ISA.Spend.PushSequenceBtcd
 import BtcLean.Impl.ISA.Spend.ZeroOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixUnexpected
@@ -1292,6 +1293,7 @@ run_cmd do
   let agreements := [agreement, zeroAgreement, ``ISA.Spend.agree_zeroNops,
     ``ISA.Spend.agree_numberSuffix,
     ``ISA.Spend.agree_payload,
+    ``ISA.Spend.agree_btcdPushSequence,
     ``ISA.Spend.agree_zeroOverLimit, ``ISA.Spend.agree_numberOverLimit,
     ``ISA.Spend.agree_numberSuffixUnexpected,
     ``ISA.Spend.agree_numberSuffixAbsent,
@@ -1437,6 +1439,23 @@ run_cmd do
           ``ISA.X86.Verify.finishCount, ``ISA.X86.checked_of_decodeAt,
           ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.Spend.agree_btcdPushSequence then
+      for part in [``ISA.Spend.PushSequence.last, ``ISA.Spend.PushSequence.nil_iff,
+          ``ISA.Spend.PushSequence.noTemplates, ``ISA.Spend.scriptCheck_pushSequence,
+          ``ISA.Spend.verifyScript_pushSequence, ``ISA.Spend.eval_pushSequence,
+          ``ISA.RV64.Execute.returns_pushSequence, ``ISA.RV64.Execute.returns_pushSequenceAbsent,
+          ``ISA.RV64.Execute.returns_pushSequenceUnexpected, ``ISA.X86.Execute.returns_pushSequence,
+          ``ISA.X86.Execute.returns_pushSequenceAbsent, ``ISA.X86.Execute.returns_pushSequenceUnexpected,
+          ``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.NewEngine.returns_witnessAbsent,
+          ``ISA.RV64.NewEngine.returns_unexpected, ``ISA.X86.NewEngine.returns_unlessHash,
+          ``ISA.X86.NewEngine.returns_witnessAbsent, ``ISA.X86.NewEngine.returns_unexpected,
+          ``ISA.RV64.Execute.executePushVerdict, ``ISA.X86.Execute.executePushVerdict,
+          ``ISA.RV64.Execute.executePushSequenceControl, ``ISA.X86.Execute.executePushSequenceWith,
+          ``ISA.RV64.Execute.PushCondition.observe, ``ISA.X86.Execute.PushResult.observed,
+          ``ISA.RV64.Execute.castScan, ``ISA.X86.Execute.scanPop,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block, ``ISA.RV64.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block, ``ISA.X86.checked_arrives_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.Spend.agree_payload then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.Spend.scriptCheck_payload, ``ISA.Spend.payloadLength,
