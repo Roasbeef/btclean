@@ -964,6 +964,14 @@ The operation count advances once. The two top headers refer to
 the same bytes, including when the source is the unlocking script.
 The new depth can be 1,001 before Step checks the limit.
 
+[X86.EngineWitness.KeyHash.mapped](../../BtcLean/Impl/ISA/X86/EngineWitnessHashMapped.lean)
+uses a [separate layout](../../BtcLean/Impl/ISA/X86/EngineWitnessHashLayout.lean)
+that adds the linked opcodeHash160 bytes between NewEngine and
+dispatchOpcode. The constructor and Execute run on that memory.
+The reached state retains the full executable image at `0x791fe0`
+before its first instruction.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessHashMapped`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

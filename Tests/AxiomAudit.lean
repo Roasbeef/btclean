@@ -922,6 +922,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.PushReady.hash160
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.Hash160Path.trace
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.Hash160Path.item
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.HashLayout.ordered
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.HashLayout.reload
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.HashLayout.handler
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.HashLayout.setup
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.HashLayout.stackSetup
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.HashLayout.parser
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.HashLayout.executeCode
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.HashLayout.dispatchCode
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.HashLayout.dropCode
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashRunAt.handler
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.mapped
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.toHash
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach

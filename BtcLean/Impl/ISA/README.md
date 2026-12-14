@@ -848,6 +848,9 @@ Checked claims:
   public result for one unlocking push and the locking byte OP_DUP.
   [X86.EngineWitness.Dup.agrees](X86/EngineWitnessDup.lean) supplies
   that caller for any selected input in the 2²¹-slot layout.
+* [X86.EngineWitness.KeyHash.mapped](X86/EngineWitnessHashMapped.lean)
+  checks the same two-push prefix with the executable opcodeHash160
+  bytes present from the start and retained at the call.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

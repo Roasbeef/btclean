@@ -573,6 +573,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWit
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.X86.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.X86.EngineWitnessSplitSetup
+import BtcLean.Impl.ISA.X86.EngineWitnessHashMapped
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -1945,6 +1946,7 @@ run_cmd do
     ``ISA.X86.Execute.PushCondition.toPop, ``ISA.X86.Execute.PushCondition.remove,
     ``ISA.X86.Execute.PushResult.observed, ``ISA.X86.Execute.PushResult.finish,
     ``ISA.X86.Execute.returns_dup, ``ISA.X86.EngineWitness.Dup.agrees,
+    ``ISA.X86.EngineWitness.KeyHash.mapped,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -2595,6 +2597,29 @@ run_cmd do
       for part in [``ISA.X86.Execute.returns_pushLimitAbsent,
           ``ISA.X86.Execute.returns_pushLimitUnexpected] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.KeyHash.mapped then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.HashLayout.ordered,
+            ``ISA.X86.EngineWitness.HashLayout.entry, ``ISA.X86.EngineWitness.HashLayout.setup,
+            ``ISA.X86.EngineWitness.HashLayout.stackSetup, ``ISA.X86.EngineWitness.HashLayout.parser,
+            ``ISA.X86.EngineWitness.HashLayout.executeCode,
+            ``ISA.X86.EngineWitness.HashLayout.dispatchCode,
+            ``ISA.X86.EngineWitness.HashLayout.dropCode, ``ISA.X86.EngineWitness.HashLayout.reload,
+            ``ISA.X86.EngineWitness.HashLayout.handler,
+            ``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDup,
+            ``ISA.X86.EngineWitness.KeyHash.toHash, ``ISA.X86.EngineWitness.KeyHash.HashRunAt.handler]),
+          (``ISA.X86.EngineWitness.HashLayout.handler, [``ISA.RV64.EngineWitness.Segment.mapped]),
+          (``ISA.X86.EngineWitness.KeyHash.HashRunAt.handler, [``ISA.RV64.NewEngine.Loaded.after])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Spend.SplitFixture.entry, ``ISA.Spend.SplitFixture.unlocking,
+          ``ISA.Spend.SplitFixture.locking, ``ISA.X86.Execute.PushReady.hash160,
+          ``ISA.X86.Execute.callHash160, ``ISA.SpendImages.btcdAMD64OpcodeHash160,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      if used.contains ``ISA.X86.EngineWitness.KeyHash.dispatch then
+        throwError "{n} reused the unextended caller"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [
           (n, [``ISA.X86.EngineWitness.KeyHash.reach, ``ISA.X86.EngineWitness.KeyHash.toHash,

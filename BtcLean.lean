@@ -1078,6 +1078,8 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.X86.EngineWitnessSplit
 import BtcLean.Impl.ISA.X86.EngineWitnessDupLayout
 import BtcLean.Impl.ISA.X86.EngineWitnessDupMemory
+import BtcLean.Impl.ISA.X86.EngineWitnessHashLayout
+import BtcLean.Impl.ISA.X86.EngineWitnessHashMapped
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
