@@ -360,6 +360,7 @@ import BtcLean.Impl.ISA.Spend.ZeroAgreement
 import BtcLean.Impl.ISA.Spend.ZeroNopsAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixAgreement
 import BtcLean.Impl.ISA.Spend.PayloadAgreement
+import BtcLean.Impl.ISA.Spend.PairAgreement
 import BtcLean.Impl.ISA.Spend.PushSequenceBtcd
 import BtcLean.Impl.ISA.Spend.PushLimitBtcd
 import BtcLean.Impl.ISA.RV64.EngineWitnessPushReadback
@@ -1388,6 +1389,7 @@ run_cmd do
   let agreements := [agreement, zeroAgreement, ``ISA.Spend.agree_zeroNops,
     ``ISA.Spend.agree_numberSuffix,
     ``ISA.Spend.agree_payload,
+    ``ISA.Spend.agree_pair,
     ``ISA.Spend.agree_btcdPushSequence,
     ``ISA.Spend.agree_btcdPushLimit,
     ``ISA.Spend.PushExample.agree,
@@ -1614,6 +1616,26 @@ run_cmd do
           ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block, ``ISA.RV64.checked_arrives_block,
           ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block, ``ISA.X86.checked_arrives_block] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.Spend.agree_pair then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.agree_btcdPushSequence, ``ISA.Spend.PushSequence.cons,
+          ``ISA.RV64.Verify.pairLength, ``ISA.RV64.Verify.returns_pair,
+          ``ISA.X86.Verify.returns_pair] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.Spend.scriptCheck_pushSequence, ``ISA.Spend.eval_pushSequence,
+          ``ISA.RV64.Execute.returns_pushSequence, ``ISA.X86.Execute.returns_pushSequence,
+          ``ISA.RV64.Execute.returns_pushSequenceAbsent, ``ISA.X86.Execute.returns_pushSequenceAbsent,
+          ``ISA.RV64.Execute.returns_pushSequenceUnexpected,
+          ``ISA.X86.Execute.returns_pushSequenceUnexpected,
+          ``ISA.RV64.Eval.Payload.returns_pair, ``ISA.X86.Eval.Payload.returns_pair,
+          ``ISA.RV64.Verify.PairPushed.test, ``ISA.X86.Verify.PairPushed.test,
+          ``ISA.RV64.Verify.finishTwo, ``ISA.X86.Verify.finishPair,
+          ``ISA.RV64.returnsC_block, ``ISA.X86.returns_block,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+      for part in [``ISA.Spend.agree_payload, ``ISA.RV64.Verify.returns_payload,
+          ``ISA.X86.Verify.returns_payload] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.agree_payload then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.Spend.scriptCheck_payload, ``ISA.Spend.payloadLength,

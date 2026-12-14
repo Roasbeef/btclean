@@ -83,6 +83,20 @@ rejection. Otherwise both checked Execute runs return the verdict.
 Both entry representations and runtime responses are hypotheses.
 Replay with `lake build BtcLean.Impl.ISA.Spend.PushSequenceBtcd`.
 
+[Spend.agree_pair](../../BtcLean/Impl/ISA/Spend/PairAgreement.lean)
+checks the same selected input on all four pins. The unlocking script
+is empty. Each locking push supplies 1 to 520 bytes and may use a
+different encoding. For example, `01 00 4c 01 01` passes the truth
+test, while `01 01 02 00 80` leaves negative zero on top and fails.
+
+The proof instantiates both btcd loops at depth two and checks that
+Core uses the second item after moving the first header. A nonempty
+unexpected witness always rejects. Core tests stack truth first, so
+its optional status can differ even though all verdicts agree.
+The theorem requires the machine entries, flag settings and runtime
+responses described below for this script shape. It leaves general
+entry coverage open. Replay with `lake build BtcLean.Impl.ISA.Spend.PairAgreement`.
+
 [Spend.agree_payload](../../BtcLean/Impl/ISA/Spend/PayloadAgreement.lean)
 proves agreement for an empty scriptSig and one locking push of one
 to 520 bytes. The script may encode the length directly or use
