@@ -400,6 +400,7 @@ import BtcLean.Impl.ISA.Spend.PushLimitBtcd
 import BtcLean.Impl.ISA.RV64.EngineWitnessPushReadback
 import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.X86.EngineWitnessPushReadback
+import BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.Spend.SequenceFixture
 import BtcLean.Impl.ISA.Spend.SequenceBound
 import BtcLean.Impl.ISA.Spend.PushWitness
@@ -1332,6 +1333,8 @@ run_cmd do
     ``ISA.X86.EngineWitness.agrees, ``ISA.X86.EngineWitness.positiveRun,
     ``ISA.X86.EngineWitness.ZeroNop.agrees, ``ISA.X86.EngineWitness.ZeroNop.readbacks,
     ``ISA.X86.EngineWitness.dropReadbacks,
+    ``ISA.X86.EngineWitness.Sequence.agrees,
+    ``ISA.X86.EngineWitness.Sequence.agreesLimit,
     ``ISA.X86.EngineWitness.Push.agrees, ``ISA.X86.EngineWitness.Push.accepted,
     ``ISA.X86.EngineWitness.Push.slots, ``ISA.X86.EngineWitness.Push.dropReadbacks,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
@@ -1749,6 +1752,27 @@ run_cmd do
       for part in [``ISA.RV64.EngineWitness.Push.accepted,
           ``ISA.RV64.Execute.executePushSequence] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.EngineWitness.Sequence.agrees then
+      for part in [``ISA.X86.EngineWitness.Sequence.machine,
+          ``ISA.X86.EngineWitness.Sequence.ordered, ``ISA.X86.EngineWitness.Sequence.locking,
+          ``ISA.X86.EngineWitness.Sequence.calls, ``ISA.Spend.SequenceFixture.entry,
+          ``ISA.Spend.SequenceFixture.script, ``ISA.Spend.SequenceFixture.slot,
+          ``ISA.X86.EngineWitness.conversion, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Execute.returns_pushSequence, ``ISA.X86.Execute.executePushSequenceWith] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.EngineWitness.Sequence.agreesLimit then
+      for part in [``ISA.X86.EngineWitness.Sequence.machine,
+          ``ISA.X86.EngineWitness.Sequence.ordered, ``ISA.X86.EngineWitness.Sequence.locking,
+          ``ISA.X86.EngineWitness.Sequence.calls, ``ISA.Spend.SequenceFixture.entry,
+          ``ISA.Spend.SequenceFixture.script, ``ISA.Spend.SequenceFixture.slot,
+          ``ISA.X86.EngineWitness.conversion, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.EngineWitness.Sequence.limitMachine,
+          ``ISA.X86.Execute.returns_pushSequenceOverLimit,
+          ``ISA.X86.Execute.executePushOverLimit] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.Execute.returns_pushSequence,
+          ``ISA.X86.EngineWitness.Sequence.agrees] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.EngineWitness.Push.slots then
       for part in [``ISA.X86.EngineWitness.Push.accepted,
           ``ISA.X86.Execute.executePushSequence] do

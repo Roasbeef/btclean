@@ -1221,6 +1221,10 @@ Checked claims:
   constructs the RV64 btcd run at any selected input in the
   shared layout. [agreesLimit](RV64/EngineWitnessSequenceLimit.lean)
   follows the first excess item through the error return.
+* [X86.EngineWitness.Sequence.agrees](X86/EngineWitnessSequence.lean)
+  constructs the x86-64 btcd run at any selected input in the
+  shared layout. [agreesLimit](X86/EngineWitnessSequenceLimit.lean)
+  follows the first excess item through the error return.
 * [Spend.PushExample.agree](Spend/PushWitness.lean) supplies both btcd
   machine states and proves that pushing zero then one accepts input zero.
   The two `EngineWitness.Push.slots` theorems read both stack entries.

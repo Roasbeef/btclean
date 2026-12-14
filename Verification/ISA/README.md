@@ -91,6 +91,13 @@ room to publish the first excess item before
 [returning error 16](../../BtcLean/Impl/ISA/RV64/EngineWitnessSequenceLimit.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessSequenceLimit`.
 
+[X86.EngineWitness.Sequence.agrees](../../BtcLean/Impl/ISA/X86/EngineWitnessSequence.lean)
+constructs the entry and discharges the allocator and conversion
+requests on x86-64 with verification flags off. The same stack has
+room to publish the first excess item before
+[returning error 16](../../BtcLean/Impl/ISA/X86/EngineWitnessSequenceLimit.lean).
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit`.
+
 [Spend.PushExample.agree](../../BtcLean/Impl/ISA/Spend/PushWitness.lean)
 instantiates the two btcd runs on input zero of a three-input transaction.
 With flags clear and an empty scriptSig, `01 00 4c 01 01` pushes a zero
