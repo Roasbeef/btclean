@@ -4,9 +4,9 @@ import BtcLean.Impl.ISA.X86.StackCopy
 /-!
   # Pushing an empty item on x86-64
 
-  OP_0 enters the byte-push branch. With MINIMALDATA disabled and
-  an unallocated stack the interpreter calls the copy helper with a
-  null insertion position and the address of its empty data vector.
+  With MINIMALDATA disabled, a full stack selects the allocation
+  branch and passes its current end. For the first OP_0 the position
+  is null and the source is an empty data vector.
 
   Checked claims:
   * The call targets the pinned copy helper and pushes the actual link.
@@ -34,6 +34,40 @@ theorem copyLocation (bias : Word) :
   rw [BitVec.add_assoc, BitVec.add_assoc]
   rfl
 
+/-- A full stack enters the linked copy helper at the old end iterator.
+The call saves the script pointer and pushes the actual return link. -/
+theorem callCopyFull {first last : Word} (mapped : Mapped base handler m)
+    (top : r 4 = sp) (bp : r 5 = sp + 1840) (depth : sp = low + 136)
+    (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable (sp - 8) 8)
+    (minimal : (readLE m (sp + 68#64) 4).truncate 32 = 0)
+    (ptr : readLE m (sp + 160#64) 8 = stack)
+    (src : readLE m (sp + 136#64) 8 = sp + 288#64)
+    (read : UserSpan p.readable stack 24) (full : Output.Header m stack first last last)
+    (target : (base + -0x677e6).toNat < 2 ^ 47)
+    (ex : UserSpan p.executable base handler.size) :
+    CheckedArrives p ⟨base + 627, r, f, m, fs⟩ (fun t =>
+      t.pc = base + -0x677e6 ∧ t.fsBase = fs ∧ t.regs 4 = low + 128#64 ∧
+      t.regs 5 = sp + 1840 ∧ t.regs 3 = stack ∧ t.regs 7 = stack ∧ t.regs 6 = last ∧
+      t.regs 2 = sp + 288#64 ∧ t.regs 12 = r 12 ∧
+      t.mem = pushLink m low (base + 1017)) := by
+  x86_block mapped
+  simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
+  refine ⟨Spend.xSlot access (by decide), ?_⟩
+  rw [minimal, ite_eq_left (by decide)]
+  x86_block mapped
+  simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd, ptr]
+  refine ⟨Spend.xSlot access (by decide), Spend.xSlot read (by decide),
+    Spend.xSlot read (by decide), ?_⟩
+  rw [full.2.1, full.2.2, ite_eq_left (by simp)]
+  x86_block mapped
+  simp only [bp, top, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd, ptr, src]
+  refine ⟨Spend.xSlot access (by decide), Spend.xSlot access (by decide), write,
+    target, _, .refl, rfl, rfl, ?_, bp, rfl, rfl, rfl, rfl, rfl, ?_⟩
+  · simp [put_apply, depth, BitVec.sub_eq_add_neg, BitVec.add_assoc,
+      BitVec.reduceNeg, BitVec.reduceAdd]
+  · simp only [pushLink, depth, BitVec.sub_eq_add_neg, BitVec.add_assoc]
+    rfl
+
 /-- The empty insertion reaches its copy helper with the script
 pointer retained in R12 for the next iteration. -/
 theorem callCopyWithScript (mapped : Mapped base handler m)
@@ -49,24 +83,8 @@ theorem callCopyWithScript (mapped : Mapped base handler m)
       t.pc = base + -0x677e6 ∧ t.fsBase = fs ∧ t.regs 4 = low + 128#64 ∧
       t.regs 5 = sp + 1840 ∧ t.regs 3 = stack ∧ t.regs 7 = stack ∧ t.regs 6 = 0 ∧
       t.regs 2 = sp + 288#64 ∧ t.regs 12 = r 12 ∧
-      t.mem = pushLink m low (base + 1017)) := by
-  x86_block mapped
-  simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
-  refine ⟨Spend.xSlot access (by decide), ?_⟩
-  rw [minimal, ite_eq_left (by decide)]
-  x86_block mapped
-  simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd, ptr]
-  refine ⟨Spend.xSlot access (by decide), Spend.xSlot read (by decide),
-    Spend.xSlot read (by decide), ?_⟩
-  rw [empty.2.1, empty.2.2, ite_eq_left (by decide)]
-  x86_block mapped
-  simp only [bp, top, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd, ptr, src]
-  refine ⟨Spend.xSlot access (by decide), Spend.xSlot access (by decide), write,
-    target, _, .refl, rfl, rfl, ?_, bp, rfl, rfl, rfl, rfl, rfl, ?_⟩
-  · simp [put_apply, depth, BitVec.sub_eq_add_neg, BitVec.add_assoc,
-      BitVec.reduceNeg, BitVec.reduceAdd]
-  · simp only [pushLink, depth, BitVec.sub_eq_add_neg, BitVec.add_assoc]
-    rfl
+      t.mem = pushLink m low (base + 1017)) :=
+  callCopyFull mapped top bp depth access write minimal ptr src read empty target ex
 
 /-- An empty data push with no capacity follows the reallocation branch
 and reaches the copy helper with its three concrete arguments. -/

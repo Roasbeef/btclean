@@ -94,17 +94,28 @@ theorem stackEmpty (env : Inputs p live m r base sp low fs err canary data n)
 
 /-- The pushed return address misses every byte of the fresh buffer
 and the caller's three source pointers. -/
-theorem payloadAfter {bytes : List UInt8} {link : Word}
+theorem payloadAfterAt {cap : Nat} {bytes : List UInt8} {link : Word}
     (top : sp = low + 136) (frame : Span live (low + 16) 120)
-    (fresh : Heap.Fresh live (UserPermit p.readable) (UserPermit p.writable) 0 0 buf bytes.length)
-    (vec : Output.Holds m (sp + 288#64) buf (buf + word bytes.length) bytes) :
-    Output.Holds (pushLink m low link) (sp + 288#64) buf (buf + word bytes.length) bytes := by
+    (fresh : Heap.Fresh live (UserPermit p.readable) (UserPermit p.writable) 0 0 buf cap)
+    (fits : bytes.length ≤ cap)
+    (vec : Output.Holds m (sp + 288#64) buf (buf + word cap) bytes) :
+    Output.Holds (pushLink m low link) (sp + 288#64) buf (buf + word cap) bytes := by
   have slot := frame.field 112 8 (by decide)
   rw [BitVec.add_assoc] at slot
   have untouched : Framed m (pushLink m low link) (low + 128#64) 8 :=
     fun _ _ apart => apart.read_store _ _
   exact ⟨vec.1.after (fun i hi =>
       pushLink_read (((above top).field 288 24 (by decide)).field i 8 hi) m),
-    fun i hi => (untouched.byte (fresh.apart slot).flip hi).trans (vec.2 i hi)⟩
+    fun i hi => (untouched.byte (fresh.apart slot).flip (lt_of_lt_of_le hi fits)).trans
+      (vec.2 i hi)⟩
+
+/-- The first reader fills its entire fresh buffer. The pushed link
+preserves its header and bytes. -/
+theorem payloadAfter {bytes : List UInt8} {link : Word}
+    (top : sp = low + 136) (frame : Span live (low + 16) 120)
+    (fresh : Heap.Fresh live (UserPermit p.readable) (UserPermit p.writable) 0 0 buf bytes.length)
+    (vec : Output.Holds m (sp + 288#64) buf (buf + word bytes.length) bytes) :
+    Output.Holds (pushLink m low link) (sp + 288#64) buf (buf + word bytes.length) bytes :=
+  payloadAfterAt top frame fresh le_rfl vec
 
 end BtcLean.Impl.ISA.X86.Eval.Payload

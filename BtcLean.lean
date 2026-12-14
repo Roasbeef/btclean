@@ -566,6 +566,10 @@ import BtcLean.Impl.ISA.X86.EvalPayloadGrowth
 import BtcLean.Impl.ISA.X86.EvalPayloadReadAgain
 import BtcLean.Impl.ISA.X86.EvalPayloadAgain
 import BtcLean.Impl.ISA.X86.EvalPayloadBoth
+import BtcLean.Impl.ISA.X86.EvalPayloadDispatchText
+import BtcLean.Impl.ISA.X86.EvalPayloadAppendCall
+import BtcLean.Impl.ISA.X86.EvalPayloadAppendFrame
+import BtcLean.Impl.ISA.X86.EvalPayloadAppend
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend

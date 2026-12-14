@@ -320,6 +320,7 @@ import BtcLean.Impl.ISA.X86.EvalPayloadReady
 import BtcLean.Impl.ISA.X86.EvalPayloadReturn
 import BtcLean.Impl.ISA.X86.EvalPayloadSecond
 import BtcLean.Impl.ISA.X86.EvalPayloadBoth
+import BtcLean.Impl.ISA.X86.EvalPayloadAppend
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
@@ -1232,6 +1233,9 @@ run_cmd do
     ``ISA.X86.Eval.Payload.Following.invoke, ``ISA.X86.Eval.Payload.secondReader,
     ``ISA.X86.Eval.Payload.SecondCall.read, ``ISA.X86.Eval.Payload.Following.readSecond,
     ``ISA.X86.Eval.Payload.second,
+    ``ISA.X86.Eval.Copy.callCopyFull, ``ISA.X86.Eval.Payload.dispatch,
+    ``ISA.X86.Eval.Payload.ReadBack.appendCall,
+    ``ISA.X86.Eval.Payload.secondInsertion,
     ``ISA.X86.Eval.Payload.callDelete, ``ISA.X86.Eval.Payload.release,
     ``ISA.X86.Eval.Payload.finish, ``ISA.X86.Eval.Payload.resume,
     ``ISA.X86.Eval.Payload.insert, ``ISA.X86.Eval.Payload.returns_single,
@@ -2508,6 +2512,26 @@ run_cmd do
       unless (env.find? n).get!.getUsedConstantsAsSet.contains
           ``ISA.X86.Eval.firstIterationCounters do
         throwError "{n} bypasses the linked counter initialization"
+    if n == ``ISA.X86.Eval.Payload.secondInsertion then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Eval.Payload.second, ``ISA.X86.Eval.Payload.ReadBack.restore,
+          ``ISA.X86.Eval.Payload.ReadBack.appendCall, ``ISA.X86.Eval.Payload.ReadBack.atAppend,
+          ``ISA.X86.Eval.Payload.LoopFrame.suffix] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.Eval.Payload.SecondPath.mapped,
+          ``ISA.X86.Eval.Payload.LoopFrame.after, ``ISA.X86.Eval.Payload.payloadAfterAt,
+          ``ISA.X86.GetOp.checked_vector, ``ISA.X86.GetOp.checkedGrowth,
+          ``ISA.X86.StackCopy.returns_payload, ``ISA.X86.Eval.afterRead,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Eval.Payload.ReadBack.appendCall then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Eval.Payload.dispatch, ``ISA.X86.Eval.Copy.callCopyFull] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.X86.Eval.Payload.dispatch then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Eval.afterRead, ``ISA.X86.Eval.Payload.lengthAt] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
     if n == ``ISA.X86.Eval.Payload.second then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.X86.Eval.Payload.secondReader, ``ISA.X86.Eval.Payload.Inputs.forNext,

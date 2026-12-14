@@ -3530,6 +3530,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.SecondCall.read
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Following.readSecond
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.second
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.callCopyFull
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.lengthAt
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.dispatch
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.payloadAfterAt
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.SecondPath.mapped
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.ReadBack.restore
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.ReadBack.appendCall
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.ReadBack.atAppend
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.secondInsertion
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Following.refines
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Success.refines
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.Success.refines
