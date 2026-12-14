@@ -4,9 +4,11 @@ import BtcLean.Impl.ISA.WitnessImages
 import BtcLean.Impl.ISA.RV64.Replay
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.RV64.EngineWitnessZeroMemory
+import BtcLean.Impl.ISA.RV64.EngineWitnessPushMemory
 import BtcLean.Impl.ISA.X86.Replay
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroMemory
+import BtcLean.Impl.ISA.X86.EngineWitnessPushMemory
 
 /-!
   # RV64 and x86-64 btcd constructor and execution replays
@@ -19,7 +21,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessZeroMemory
   OP_1 through OP_16 must retain their one-byte payload through the same loop.
   At the 202nd OP_NOP the engine keeps the item and returns ErrTooManyOperations.
   Witness trials give the selected input the opposite presence bit from its peers.
-  The OP_1 and OP_0 OP_NOP fixtures are compared with both initialized ELF replays.
+  Both initialized ELF replays check the OP_1, OP_0 OP_NOP and two-push fixtures.
   Single-push runs check both payload slices, the final pop and any error copy.
   Push sequences check each Step and the surviving stack after the final pop.
   Additional runs check pushed data, the P2SH marker and early rejection.
@@ -109,6 +111,10 @@ private inductive Trial where
   | pushes (bytes : List UInt8)
   | decline (reason : Decline)
   | witness (present : Bool) (count : Nat)
+
+-- Spend.PushExample selects input zero with all flags clear.
+private def pushFixture : Trial :=
+  .sequence [([1], [0]), ([76, 1], [1])] true none
 
 private def Trial.presence : Trial → Option Bool
   | .witness present _ => some present
@@ -481,6 +487,9 @@ private def checkFixtures (file : ByteArray) (arch : String) : IO Unit := do
   let neg := prepare file 0 0 (.numberNops 0 1)
   checkWitness arch "OP_0 OP_NOP" 32 neg.regs BtcLean.Impl.ISA.RV64.EngineWitness.ZeroNop.regs
     neg.mem BtcLean.Impl.ISA.RV64.EngineWitness.ZeroNop.parts
+  let pushes := prepare file 0 0 pushFixture
+  checkWitness arch "two-push" 32 pushes.regs BtcLean.Impl.ISA.RV64.EngineWitness.Push.regs
+    pushes.mem BtcLean.Impl.ISA.RV64.EngineWitness.Push.parts
 
 private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Unit := do
   let op := trial.first
@@ -630,6 +639,9 @@ private def checkFixtures (file : ByteArray) (arch : String) : IO Unit := do
   let neg := prepare file 0 0 (.numberNops 0 1)
   checkWitness arch "OP_0 OP_NOP" 48 neg.regs BtcLean.Impl.ISA.X86.EngineWitness.ZeroNop.regs
     neg.mem BtcLean.Impl.ISA.X86.EngineWitness.ZeroNop.parts
+  let pushes := prepare file 0 0 pushFixture
+  checkWitness arch "two-push" 48 pushes.regs BtcLean.Impl.ISA.X86.EngineWitness.Push.regs
+    pushes.mem BtcLean.Impl.ISA.X86.EngineWitness.Push.parts
 
 private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Unit := do
   let op := trial.first
@@ -726,6 +738,8 @@ def main (args : List String) : IO Unit := do
       EngineCheck.RV64.checkFixtures file arch
     else
       EngineCheck.AMD64.checkFixtures file arch
+    run file 0 0 EngineCheck.pushFixture
+    IO.println s!"{arch} btcd accepted the two-push fixture at depth one."
     for index in [0, 1, 2] do
       for present in [false, true] do
         for n in [0, 3, 22] do
