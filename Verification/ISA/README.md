@@ -1906,6 +1906,15 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.EngineWitness.KeyHash.ripemdWriteReply](../../BtcLean/Impl/ISA/RV64/EngineWitnessWriteResult.lean)
+models Write on the RV64 receiver and 32-byte input slice reached
+from the selected public key. It buffers the SHA-256 digest and
+sets both counters to 32. The reply returns 32 and a nil error
+at Ripemd160 +254, with x10, x11 and x12 spilled at SP +8, +16
+and +24. Lower stack contents can vary independently at both
+primitive calls. This proof treats Write as an explicit service.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessWriteResult`.
+
 [RV64.EngineWitness.KeyHash.ripemdWriteEntry](../../BtcLean/Impl/ISA/RV64/EngineWitnessRipemdEntry.lean)
 checks the RV64 Ripemd160 prologue, twenty output byte clears and
 thirteen doubleword stores across the 104-byte receiver. The wrapper

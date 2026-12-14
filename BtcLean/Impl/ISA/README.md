@@ -468,6 +468,9 @@ Checked claims:
 * [RV64.Execute.returns_dup](RV64/ExecuteDupSpend.lean) checks the
   constructor and Execute for one nonempty scriptSig push and a
   locking OP_DUP. PopBool reads the duplicate and leaves depth one.
+* [RV64.EngineWitness.KeyHash.ripemdWriteReply](RV64/EngineWitnessWriteResult.lean)
+  buffers the 32 bytes from the actual incoming slice using the
+  modeled Write method. Both unlocking items and saved links survive.
 * [RV64.EngineWitness.KeyHash.ripemdWriteEntry](RV64/EngineWitnessRipemdEntry.lean)
   checks the linked initialization of the RIPEMD-160 receiver.
   Write receives all five IV words, zero counts and the 32-byte
