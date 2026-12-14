@@ -437,6 +437,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.Spend.SequenceFixture
 import BtcLean.Impl.ISA.Spend.SequenceBound
 import BtcLean.Impl.ISA.Spend.PushWitness
+import BtcLean.Impl.ISA.Spend.SequenceBoundary
 import BtcLean.Impl.ISA.Spend.SequenceFour
 import BtcLean.Impl.ISA.Spend.SequenceSpends
 import BtcLean.Impl.ISA.Spend.PairWitness
@@ -1660,6 +1661,9 @@ run_cmd do
     ``ISA.Spend.agree_btcdPushSequence,
     ``ISA.Spend.agree_btcdPushLimit,
     ``ISA.Spend.SequenceFixture.agree,
+    ``ISA.Spend.SequenceBoundary.capacity,
+    ``ISA.Spend.SequenceBoundary.excess,
+    ``ISA.Spend.SequenceBoundary.negativeZero,
     ``ISA.Spend.SequenceFixture.agree_four,
     ``ISA.Spend.SequenceFixture.agree_four_of_weight,
     ``ISA.Spend.SequenceFixture.agree_of_weight,
@@ -1913,6 +1917,10 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
       for part in [``ISA.Spend.PushExample.agree, ``ISA.Spend.PushExample.accepted] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.SequenceBoundary.capacity || n == ``ISA.Spend.SequenceBoundary.excess ||
+        n == ``ISA.Spend.SequenceBoundary.negativeZero then
+      unless used.contains ``ISA.Spend.SequenceFixture.agree_four do
+        throwError "{n} omits the indexed four-way theorem"
     if n == ``ISA.Spend.SequenceFixture.agree_four ||
         n == ``ISA.Spend.SequenceFixture.agree_four_of_weight then
       for part in [``ISA.Spend.agree_pushSequence, ``ISA.Spend.agree_pushSequenceOverLimit,

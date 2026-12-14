@@ -1232,6 +1232,9 @@ Checked claims:
   checks the RV64 constructor and Execute against Sail on this
   same input. The caller supplies four concrete allocations and
   the reached Go conversions.
+* [SequenceBoundary.capacity, excess and negativeZero](Spend/SequenceBoundary.lean)
+  instantiate all four binaries on input two of three, including
+  the exact script and element size limits and the first depth error.
 * [SequenceFixture.agree_four_of_weight](Spend/SequenceFour.lean)
   constructs all four checked runs from the selected spend.
   It covers 1 to 1,001 nonempty locking pushes with an empty

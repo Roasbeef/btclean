@@ -118,6 +118,14 @@ It checks the client instructions around those replies. It does
 not prove the host runtimes or the entire Script language.
 Replay with `lake build BtcLean.Impl.ISA.Spend.SequenceFour`.
 
+The [boundary cases](../../BtcLean/Impl/ISA/Spend/SequenceBoundary.lean)
+select the last of three inputs. All four machines accept a
+10,000-byte script with 1,000 nine-byte pushes and reject
+1,001 true pushes. They also reject a 520-byte negative zero
+after one-byte and two-byte payloads. These are instances of
+the indexed theorem with no remaining hypotheses.
+Replay with `lake build BtcLean.Impl.ISA.Spend.SequenceBoundary`.
+
 [Spend.PushExample.agree](../../BtcLean/Impl/ISA/Spend/PushWitness.lean)
 instantiates the two btcd runs on input zero of a three-input transaction.
 With flags clear and an empty scriptSig, `01 00 4c 01 01` pushes a zero
