@@ -40,6 +40,7 @@ const errorITab = "go:itab." + script + "Error,error"
 var btcdSymbols = []string{
 	"github.com/btcsuite/btcd/blockchain.IsFinalizedTransaction",
 	script + "ScriptHasOpSuccess", script + "(*ScriptTokenizer).Next",
+	script + "IsPushOnlyScript",
 	script + "NewEngine", script + "(*Engine).Execute", script + "(*Engine).execute",
 	script + "(*Engine).Step", script + "(*Engine).executeOpcode",
 	script + "(*Engine).dispatchOpcode", script + "(*Engine).verifyWitnessProgram",
@@ -327,7 +328,7 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 
 // symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) symbolImage(dst, spend, interpreter *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend, interpreter, pushOnly *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -361,6 +362,8 @@ func (t target) symbolImage(dst, spend, interpreter *bytes.Buffer, s elf.Symbol,
 		suffix = "Next"
 	case script + "ScriptHasOpSuccess":
 		suffix = "Scan"
+	case script + "IsPushOnlyScript":
+		dst, suffix = pushOnly, "PushOnly"
 	case script + "NewEngine":
 		dst, suffix = spend, "NewEngine"
 	case script + "(*Engine).Execute":
@@ -530,7 +533,7 @@ func libraryStub(f *elf.File, spend *bytes.Buffer, name, suffix string) elf.Symb
 	}
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -620,7 +623,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.symbolImage(tokenizer, spend, interpreter, s, body)
+			t.symbolImage(tokenizer, spend, interpreter, pushOnly, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -633,7 +636,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer, spend, interpreter bytes.Buffer
+	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -664,6 +667,14 @@ namespace BtcLean.Impl.ISA.TokenizerImages
 
 namespace BtcLean.Impl.ISA.SpendImages
 `)
+	pushOnly.WriteString(`/-!
+  # Linked btcd push-only scans
+
+  Verification/ISA extracts both functions from executable load segments.
+-/
+
+namespace BtcLean.Impl.ISA.SpendImages
+`)
 	interpreter.WriteString(`/-!
   # Linked EvalScript bodies
 
@@ -677,16 +688,18 @@ namespace BtcLean.Impl.ISA.EvalImages
 set_option maxRecDepth 65536
 `)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
 	spend.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
+	pushOnly.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	interpreter.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	for path, data := range map[string][]byte{
-		"../../BtcLean/Impl/ISA/EvalImages.lean":      interpreter.Bytes(),
-		"symbols.tsv":                                 inventory.Bytes(),
-		"segments.tsv":                                segments.Bytes(),
+		"../../BtcLean/Impl/ISA/EvalImages.lean":     interpreter.Bytes(),
+		"../../BtcLean/Impl/ISA/PushOnlyImages.lean": pushOnly.Bytes(),
+		"symbols.tsv":  inventory.Bytes(),
+		"segments.tsv": segments.Bytes(),
 		"../../BtcLean/Impl/ISA/FinalityImages.lean":  images.Bytes(),
 		"../../BtcLean/Impl/ISA/TokenizerImages.lean": tokenizer.Bytes(),
 		"../../BtcLean/Impl/ISA/SpendImages.lean":     spend.Bytes(),

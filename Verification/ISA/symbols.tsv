@@ -2,6 +2,7 @@ target	address	bytes	sha256	symbol
 btcdRV64	0x2f3a20	162	e05e6856d27b7b0ce59c4f06b2e837bf01282e8503d7b6aa17aab9db4fea4e9e	github.com/btcsuite/btcd/blockchain.IsFinalizedTransaction
 btcdRV64	0x2d1a10	168	5f7c2dc890007d03df49faf1e68ab6b66c9d33ec747dcb17af185e3ff37cad31	github.com/btcsuite/btcd/txscript/v2.ScriptHasOpSuccess
 btcdRV64	0x2d8a28	1174	b255b6a0cce0d5a8cb020f024230a4c743898b40114ac6e9960a98c89276384d	github.com/btcsuite/btcd/txscript/v2.(*ScriptTokenizer).Next
+btcdRV64	0x2d0e10	162	a373d15f06e0b00fe8dd4e63d4f62576857b7ddc10a061af004ba9c7222edc28	github.com/btcsuite/btcd/txscript/v2.IsPushOnlyScript
 btcdRV64	0x2c8730	1864	c6c9999cfbad45223e0cdd520217127edeb279c1dc6f16cd9fb98c3f71875f1f	github.com/btcsuite/btcd/txscript/v2.NewEngine
 btcdRV64	0x2c7858	80	499067410640e9e0006b124229e7203cc8fae5945b19772fc2f5e0092eec7b18	github.com/btcsuite/btcd/txscript/v2.(*Engine).Execute
 btcdRV64	0x2c78a8	80	4130f4fc7afff626a4063c78b72797619a0843ed3204b92805bb3b06d6d61275	github.com/btcsuite/btcd/txscript/v2.(*Engine).execute
@@ -44,6 +45,7 @@ btcdRV64	0x4a1a40	24	d869bb221e7ba864c43cd76f879745017e3e506d2c48413c9bf06836d89
 btcdAMD64	0x7c1640	130	fbe0f0aa52ce53da76d3ef3d35585cb02bc25df0513cccf6ab119ae6aa87f024	github.com/btcsuite/btcd/blockchain.IsFinalizedTransaction
 btcdAMD64	0x796f80	185	959ddc392edea626fa4268660184d2a8e675be4b3c26dbb1c6bfad6d996a4de2	github.com/btcsuite/btcd/txscript/v2.ScriptHasOpSuccess
 btcdAMD64	0x79fe40	1289	be79355fb26b5fdbf94d7b8823e003d62a10c1014136807421d3603ca86e7adf	github.com/btcsuite/btcd/txscript/v2.(*ScriptTokenizer).Next
+btcdAMD64	0x795ee0	169	9bf5f28b6929c478c8223069b487e2b809b542f7dbe37bd9d84f2b0a9ec688e5	github.com/btcsuite/btcd/txscript/v2.IsPushOnlyScript
 btcdAMD64	0x78c3a0	2575	2834d5bf7a0ab108a3b3225d722afd790fde10b6500f4dc5c9a0af4c096d6b95	github.com/btcsuite/btcd/txscript/v2.NewEngine
 btcdAMD64	0x78afe0	82	4a4694682ec4d15bd69ca95e93c69f808709023e2671ac811f7f386286c1e29f	github.com/btcsuite/btcd/txscript/v2.(*Engine).Execute
 btcdAMD64	0x78b040	91	ba48aecf066dc42fa046cdf1cf77a9c437a5dd9131773752cbc1cb2d831e4c37	github.com/btcsuite/btcd/txscript/v2.(*Engine).execute

@@ -125,7 +125,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 127
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 129
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -138,6 +138,15 @@ the two stack-growth functions and the RV64 linker trampolines. For
 Core it includes both VerifyScript bodies and the separate x86-64
 cold section. Function arrays come from executable segments.
 The first checked constructor return is described below.
+
+[PushOnlyImages](../../BtcLean/Impl/ISA/PushOnlyImages.lean) binds
+both copies of `IsPushOnlyScript`. The RV64 function has 162 bytes
+at 0x2d0e10 and the x86-64 function has 169 bytes at 0x795ee0.
+The [shared lemmas](../../BtcLean/Impl/ISA/Spend/PushOnly.lean)
+show that a push-only script parses completely and that the opcode
+test continues past the full operand. Replay the extraction with
+`go -C Verification/ISA run . "$cache"` and the lemmas with
+`lake build BtcLean.Impl.ISA.Spend.PushOnly`.
 
 The x86-64 btcd dispatcher reads 256 absolute pointers from the read-only
 range at `0xb155e0`. The binder names this range `OpcodeTargets` and

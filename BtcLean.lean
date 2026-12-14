@@ -542,6 +542,8 @@ import BtcLean.Impl.ISA.RV64.NextOneAccess
 import BtcLean.Impl.ISA.RV64.ParseIteration
 import BtcLean.Impl.ISA.RV64.ParseWidthOne
 import BtcLean.Impl.ISA.Spend.Parse
+import BtcLean.Impl.ISA.PushOnlyImages
+import BtcLean.Impl.ISA.Spend.PushOnly
 import BtcLean.Impl.ISA.RV64.NextPushAccess
 import BtcLean.Impl.ISA.RV64.NextDirectAccess
 import BtcLean.Impl.ISA.RV64.NextFieldAccess

@@ -1158,6 +1158,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.parses_nil
 #assert_axioms BtcLean.Impl.ISA.Spend.parses_cons
 #assert_axioms BtcLean.Impl.ISA.Spend.Parses.read
+#assert_axioms BtcLean.Impl.ISA.Spend.isPushOnly_read
+#assert_axioms BtcLean.Impl.ISA.Spend.parses_of_isPushOnly
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.PushAccess.after
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.PushAccess.saved
 #assert_axioms BtcLean.Impl.ISA.RV64.Next.arrivesAfter
