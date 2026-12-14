@@ -259,6 +259,8 @@ import BtcLean.Impl.ISA.X86.ExecuteCondition
 import BtcLean.Impl.ISA.X86.ExecuteObserve
 import BtcLean.Impl.ISA.X86.ExecutePayloadSpend
 import BtcLean.Impl.ISA.X86.ExecutePushSpend
+import BtcLean.Impl.ISA.X86.ExecutePushAbsent
+import BtcLean.Impl.ISA.X86.ExecutePushUnexpected
 import BtcLean.Impl.ISA.X86.ExecutePayloadAbsent
 import BtcLean.Impl.ISA.X86.ExecutePayloadUnexpected
 import BtcLean.Impl.ISA.X86.ExecuteZeroSpend
@@ -1126,6 +1128,7 @@ run_cmd do
     ``ISA.X86.Execute.Removed.payload, ``ISA.X86.Execute.PushedSlice.drop,
     ``ISA.X86.Execute.FirstPush.observed, ``ISA.X86.Execute.FirstPush.finish,
     ``ISA.X86.Execute.returns_payloadAbsent, ``ISA.X86.Execute.returns_payloadUnexpected,
+    ``ISA.X86.Execute.returns_pushSequenceAbsent, ``ISA.X86.Execute.returns_pushSequenceUnexpected,
     ``ISA.X86.Execute.PushCondition.toPop, ``ISA.X86.Execute.PushCondition.remove,
     ``ISA.X86.Execute.PushResult.observed, ``ISA.X86.Execute.PushResult.finish,
     ``ISA.X86.Execute.executePushVerdict, ``ISA.X86.Execute.returns_pushSequence,
@@ -4121,6 +4124,20 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
       for part in [``ISA.X86.Execute.firstPush, ``ISA.X86.Execute.FirstPush.finish] do
         if used.contains part then throwError "{n} unexpectedly enters Execute"
+    if n == ``ISA.X86.Execute.returns_pushSequenceAbsent then
+      for part in [``ISA.X86.NewEngine.returns_witnessAbsent,
+          ``ISA.X86.Execute.executePushVerdict, ``ISA.Spend.PushSequence.noTemplates,
+          ``ISA.Spend.scriptCheck_pushSequence, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.returns_pushSequenceUnexpected then
+      for part in [``ISA.X86.NewEngine.returns_unexpected, ``ISA.X86.NewEngine.rejectWitness,
+          ``ISA.Spend.PushSequence.noTemplates, ``ISA.Spend.scriptCheck_pushSequence,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.X86.Execute.executePushVerdict ||
+          used.contains ``ISA.X86.Execute.firstPush then
+        throwError "{n} unexpectedly calls Execute"
     if n == ``ISA.X86.Execute.returns_pushSequence then
       for part in [``ISA.X86.Execute.executePushVerdict,
           ``ISA.X86.Execute.executePushSequenceWith, ``ISA.X86.Execute.FirstPush.sequenceWith,

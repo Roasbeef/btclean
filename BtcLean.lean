@@ -1057,6 +1057,8 @@ import BtcLean.Impl.ISA.X86.ExecutePushObserved
 import BtcLean.Impl.ISA.X86.ExecutePushVerdict
 import BtcLean.Impl.ISA.X86.ExecutePushRun
 import BtcLean.Impl.ISA.X86.ExecutePushSpend
+import BtcLean.Impl.ISA.X86.ExecutePushAbsent
+import BtcLean.Impl.ISA.X86.ExecutePushUnexpected
 import BtcLean.Impl.ISA.X86.ExecutePayloadAbsent
 import BtcLean.Impl.ISA.X86.ExecutePayloadUnexpected
 import BtcLean.Impl.ISA.X86.ExecuteFalse

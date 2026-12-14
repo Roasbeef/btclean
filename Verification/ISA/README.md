@@ -655,6 +655,13 @@ including when the payload would itself cast to false. Replay with
 `lake build BtcLean.Impl.ISA.X86.ExecutePayloadAbsent` and
 `lake build BtcLean.Impl.ISA.X86.ExecutePayloadUnexpected`.
 
+[X86.Execute.returns_pushSequenceAbsent](../../BtcLean/Impl/ISA/X86/ExecutePushAbsent.lean)
+and [the unexpected witness case](../../BtcLean/Impl/ISA/X86/ExecutePushUnexpected.lean)
+cover the same sequence with WITNESS and P2SH enabled. The selected
+witness count determines whether the constructor returns the engine
+or rejects the spend before Execute.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushAbsent BtcLean.Impl.ISA.X86.ExecutePushUnexpected`.
+
 [X86.Execute.returns_pushSequence](../../BtcLean/Impl/ISA/X86/ExecutePushSpend.lean)
 binds the linked constructor and Execute to the independent Script
 verdict. With WITNESS off and an empty unlocking script, the final

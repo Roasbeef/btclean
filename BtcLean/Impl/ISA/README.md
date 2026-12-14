@@ -766,6 +766,10 @@ Checked claims:
   runs the push for an empty selected witness.
   [X86.Execute.returns_payloadUnexpected](X86/ExecutePayloadUnexpected.lean)
   returns constructor error 63 for a nonempty witness.
+* [X86.Execute.returns_pushSequenceAbsent](X86/ExecutePushAbsent.lean)
+  returns the last item's truth with WITNESS and P2SH enabled.
+  [X86.Execute.returns_pushSequenceUnexpected](X86/ExecutePushUnexpected.lean)
+  rejects a nonempty selected witness in the constructor.
 * [X86.Execute.returns_pushSequence](X86/ExecutePushSpend.lean)
   follows a nonempty sequence of data pushes from NewEngine
   through the final pop, Boolean conversion and Execute return.
