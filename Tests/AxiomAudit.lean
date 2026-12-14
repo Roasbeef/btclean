@@ -5795,6 +5795,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtEqualVerify.operands
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CompareReply.zero
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachCompare
+#assert_axioms BtcLean.Impl.ISA.X86.decodeExact_bounded
+#assert_axioms BtcLean.Impl.ISA.X86.firstDecode_bounded
+#assert_axioms BtcLean.Impl.ISA.X86.execute_slot
+#assert_axioms BtcLean.Impl.ISA.X86.CheckedTrace.direction
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Equal.test
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PushedCommitment.direction
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCompare.library
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCompare.returned
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCompare.test
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.compareCommitment
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.body
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.stub
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.loaded

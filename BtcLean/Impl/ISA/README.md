@@ -1557,6 +1557,10 @@ Checked claims:
   address. The two arguments are readable, separate 20-byte buffers.
   Every result has zero low 32 bits exactly when the computed
   key hash matches the script commitment. The service has yet to run.
+* [X86.Verify.SequencePool.KeyHash.compareCommitment](X86/VerifyUnlockCompared.lean)
+  establishes the call ABI, including the direction flag, for that
+  request. Every allowed reply reaches EvalScript +17771 with R13B
+  set exactly for equality. Both operands and OP_CHECKSIG remain live.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

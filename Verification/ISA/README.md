@@ -5647,6 +5647,16 @@ The `Core.Memcmp` relation has at least one reply and determines the EAX
 zero test for every reply. This stops at the service entry.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCompare`.
 
+[SequencePool.KeyHash.compareCommitment](../../BtcLean/Impl/ISA/X86/VerifyUnlockCompared.lean)
+binds the resolved service to a C comparison on the actual arguments.
+The previous copy response clears DF. The existing decoder produces only
+in-range destinations, so every checked step preserves that flag. All
+allowed RAX values, caller-saved registers and 4 KiB scratch contents
+return to EvalScript +18118. The linked test and SETE use just EAX to
+record equality in R13B and reach +17771. The four live items and the
+last script byte are preserved. Both operand releases still follow.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCompared`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
