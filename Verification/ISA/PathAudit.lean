@@ -708,6 +708,14 @@ import BtcLean.Impl.ISA.X86.EngineWitnessDup
 import BtcLean.Impl.ISA.X86.EngineWitnessSplit
 import BtcLean.Impl.ISA.Spend.SequenceFixture
 import BtcLean.Impl.ISA.Spend.TxOverlay
+import BtcLean.Impl.ISA.Spend.TxStorage
+import BtcLean.Impl.ISA.Spend.TxLayout
+import BtcLean.Impl.ISA.Spend.TxGaps
+import BtcLean.Impl.ISA.Spend.TxAccess
+import BtcLean.Impl.ISA.Spend.TxSelected
+import BtcLean.Impl.ISA.Spend.TxView
+import BtcLean.Impl.ISA.Spend.TxEntries
+import BtcLean.Impl.ISA.Spend.TxBodyAt
 import BtcLean.Impl.ISA.Spend.TxFixture
 import BtcLean.Impl.ISA.Spend.SplitFixture
 import BtcLean.Impl.ISA.Spend.SequenceWitnessFields
@@ -2589,6 +2597,7 @@ private def forEachCheckedPath
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
     ``ISA.Spend.SplitFixture.entryWith,
+    ``ISA.Spend.TxFixture.bodyAt,
     ``ISA.Spend.TxLimits.of_weight,
     ``ISA.Spend.TxRecord.inputsAt,
     ``ISA.Spend.TxRecord.outputsAt]
@@ -2621,6 +2630,33 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       unless used.contains ``ISA.RV64.EngineWitness.Segment.readFieldWith do
         throwError "{n} omits the represented transaction read"
+    if n == ``ISA.Spend.TxFixture.bodyAt then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.TxFixture.Loader.complete]),
+          (``ISA.Spend.TxFixture.Loader.complete,
+            [``ISA.Spend.TxFixture.Loader.inputHeader, ``ISA.Spend.TxFixture.Loader.inputAt,
+             ``ISA.Spend.TxFixture.Loader.outputAt]),
+          (``ISA.Spend.TxFixture.Loader.inputAt,
+            [``ISA.Spend.TxFixture.Loader.slot, ``ISA.Spend.TxFixture.Loader.selectedData,
+             ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxFixture.poolAt]),
+          (``ISA.Spend.TxFixture.Loader.outputAt,
+            [``ISA.Spend.TxFixture.slotAt, ``ISA.Spend.TxRecord.outputsAt,
+             ``ISA.Spend.TxFixture.poolAt]),
+          (``ISA.Spend.TxFixture.Loader.selectedData,
+            [``ISA.Spend.TxRecord.selectedFrom, ``ISA.Spend.SplitFixture.unlockingWith,
+             ``ISA.Spend.TxFixture.Loader.selectedHeader]),
+          (``ISA.Spend.TxFixture.Loader.slot,
+            [``ISA.Spend.TxFixture.slotAt, ``ISA.RV64.EngineWitness.Segment.readFieldWith]),
+          (``ISA.Spend.TxFixture.Loader.stored,
+            [``ISA.Spend.TxFixture.ordered, ``ISA.Spend.TxFixture.gap,
+             ``ISA.RV64.EngineWitness.Segment.installed])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.EngineWitness.Segment.outsideWith,
+          ``ISA.Spend.TxFixture.Kept.read, ``ISA.Spend.TxRecord.inputFrom,
+          ``ISA.Spend.TxRecord.outputAt] do
+        unless used.contains part do throwError "{n} omits the recorded transaction edge {part}"
     if n == ``ISA.Spend.TxLimits.of_weight then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.Spend.TxLimits.of_strippedSize,

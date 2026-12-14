@@ -88,9 +88,19 @@ or membership in a block within the weight limit. Replay with
 preserves the selected fields and both script slices over arbitrary
 caller memory. The [loader](../../BtcLean/Impl/ISA/Spend/TxOverlay.lean)
 uses the supplied memory only in gaps between the listed segments.
-A zero fallback recovers every byte of the earlier layouts. These
-lemmas do not yet relate the other fields to a transaction.
-Replay with `lake build BtcLean.Impl.ISA.Spend.TxFixture`.
+A zero fallback recovers every byte of the earlier layouts.
+
+[TxFixture.bodyAt](../../BtcLean/Impl/ISA/Spend/TxBodyAt.lean) adds
+a [stripped transaction](../../BtcLean/Impl/ISA/Spend/TxLayout.lean)
+in those gaps. The input table at `0x1000000` directs only the selected
+index to `0x4000`. Its script stays at `0xc000`. Other input scripts and
+all output scripts occupy separate byte pools. The proof reads every
+pointer and nested field, with nil witness slices, from the retained
+caller bytes. [BodyAt.moved](../../BtcLean/Impl/ISA/Spend/TxView.lean)
+requires the eight copied header words in that same memory. This is a
+layout proof. Applying it after execution still requires proving that
+the three data regions survived and that the engine copied the words.
+Replay with `lake build BtcLean.Impl.ISA.Spend.TxBodyAt`.
 
 [SplitFixture.entry](../../BtcLean/Impl/ISA/Spend/SplitFixture.lean)
 uses the same pointer array for a nonempty scriptSig. The selected
