@@ -979,6 +979,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.request
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.mapped
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.toHash
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.invokeSha
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.shaStores_framed
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.shaStores_saved
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.shaStores_zero
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashAt.toSha
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashAt.views
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashLive.after
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.sha256
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes

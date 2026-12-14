@@ -1011,6 +1011,15 @@ The reached state retains the full executable image at `0x791fe0`
 before its first instruction.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessHashMapped`.
 
+[X86.EngineWitness.KeyHash.sha256](../../BtcLean/Impl/ISA/X86/EngineWitnessShaEntry.lean)
+checks the stack guard and both overlapping MOVUPS stores in the
+Hash160 prologue, then reaches crypto/sha256.Sum256 at `0x587d20`.
+The program passes the original key slice and pushes Hash160 +48.
+The proof checks permissions for the input, return link and 32-byte
+stack result area. The separate 20-byte allocation is still zero.
+The claim ends at entry, before the SHA-256 implementation runs.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessShaEntry`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

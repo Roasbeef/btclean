@@ -587,6 +587,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.X86.EngineWitnessDigestFinish
 import BtcLean.Impl.ISA.X86.EngineWitnessHashRequest
 import BtcLean.Impl.ISA.X86.EngineWitnessHashMapped
+import BtcLean.Impl.ISA.X86.EngineWitnessShaEntry
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -2110,6 +2111,7 @@ run_cmd do
     ``ISA.X86.EngineWitness.KeyHash.hash,
     ``ISA.X86.EngineWitness.KeyHash.request,
     ``ISA.X86.EngineWitness.KeyHash.mapped,
+    ``ISA.X86.EngineWitness.KeyHash.sha256,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -2981,6 +2983,25 @@ run_cmd do
         unless used.contains part do throwError "{n} omits {part}"
       if used.contains ``ISA.X86.EngineWitness.KeyHash.dispatch then
         throwError "{n} reused the unextended caller"
+    if n == ``ISA.X86.EngineWitness.KeyHash.sha256 then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.hash, ``ISA.X86.EngineWitness.KeyHash.HashAt.toSha,
+            ``ISA.X86.EngineWitness.KeyHash.HashAt.views,
+            ``ISA.X86.EngineWitness.KeyHash.HashLive.after, ``ISA.X86.Execute.shaStores_framed,
+            ``ISA.Spend.SplitFixture.unlocking, ``ISA.RV64.EngineWitness.Segment.readField]),
+          (``ISA.X86.EngineWitness.KeyHash.HashAt.toSha, [``ISA.X86.Execute.invokeSha,
+            ``ISA.X86.Execute.shaStores_zero, ``ISA.X86.Execute.shaStores_saved]),
+          (``ISA.X86.EngineWitness.KeyHash.HashLive.after,
+            [``ISA.X86.Execute.PushItem.keep, ``ISA.RV64.NewEngine.Loaded.after])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDup,
+          ``ISA.X86.Execute.hashPop, ``ISA.X86.Execute.hashAllocate, ``ISA.DigestInfo.amd64,
+          ``ISA.X86.EngineWitness.KeyHash.digestReply, ``ISA.X86.Execute.invokeHash,
+          ``ISA.SpendImages.btcdAMD64Hash160, ``ISA.SpendImages.btcdAMD64Sha256,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [
           (n, [``ISA.X86.EngineWitness.KeyHash.reach, ``ISA.X86.EngineWitness.KeyHash.toHash,
