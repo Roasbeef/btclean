@@ -239,6 +239,9 @@ The caller supplies the loaded bytes and memory permissions at entry.
 [SpendImages](SpendImages.lean) contains the pinned entry bytes for
 both btcd and Core, plus the first 24 bytes of the Go allocation
 descriptors for the engine, script pair, stack items and bytes.
+[StackImages](StackImages.lean) binds the two btcd DupN helpers
+used by OP_DUP to the pinned executable bytes.
+
 [WitnessImages](WitnessImages.lean) binds the linked btcd constructor
 helper and both witness program recognizers for each architecture.
 The [empty-script rule](Spend/Empty.lean) gives

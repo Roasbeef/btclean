@@ -439,6 +439,12 @@ Core it includes both VerifyScript bodies and the separate x86-64
 cold section. Function arrays come from executable segments.
 The first checked constructor return is described below.
 
+[StackImages](../../BtcLean/Impl/ISA/StackImages.lean) records the
+linked `(*stack).DupN` bodies on both btcd targets. The RV64 body
+occupies 430 bytes at 0x2d5cd8 and the x86-64 body occupies 532
+bytes at 0x79c420. The inventory checks both against the existing
+executable segments.
+
 [WitnessImages](../../BtcLean/Impl/ISA/WitnessImages.lean) records
 the bytes for `(*Engine).buildWitnessProgram`, `IsWitnessProgram`
 and `ExtractWitnessProgramInfo` on both pinned btcd targets.
