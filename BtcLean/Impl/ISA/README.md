@@ -1737,6 +1737,8 @@ Checked claims:
 * [SplitFixture.entryIn](Spend/TxInstalled.lean) recovers the selected
   constructor fields in either the original memory or a caller with
   additional transaction data between the installed segments.
+* [Segment.Installed.subset](Spend/TxSubset.lean) keeps the same
+  selected fields and scripts when the fixture adds linked images.
 * [TxFixture.bodyAt](Spend/TxBodyAt.lean) recovers every record and
   script byte of a stripped transaction in either btcd caller layout.
   [BodyAt.moved](Spend/TxView.lean) transfers this view to a copy

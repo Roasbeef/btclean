@@ -775,6 +775,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.recordsWith
 #assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.lockingWith
 #assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.unlockingWith
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.Installed.subset
+#assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.parts_subset
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.Installed.overlay
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.Installed.stock
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.Installed.installed

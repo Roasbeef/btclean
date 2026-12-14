@@ -728,6 +728,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessDup
 import BtcLean.Impl.ISA.X86.EngineWitnessSplit
 import BtcLean.Impl.ISA.Spend.SequenceFixture
 import BtcLean.Impl.ISA.Spend.TxOverlay
+import BtcLean.Impl.ISA.Spend.TxSubset
 import BtcLean.Impl.ISA.Spend.TxInstalled
 import BtcLean.Impl.ISA.Spend.TxStorage
 import BtcLean.Impl.ISA.Spend.TxLayout
@@ -2712,6 +2713,7 @@ private def forEachCheckedPath
     ``ISA.Spend.SplitFixture.entryWith,
     ``ISA.Spend.SplitFixture.entryIn,
     ``ISA.Spend.TxFixture.bodyAt,
+    ``ISA.RV64.EngineWitness.Segment.Installed.subset,
     ``ISA.Spend.TxLimits.of_weight,
     ``ISA.Spend.TxRecord.inputsAt,
     ``ISA.Spend.TxRecord.outputsAt]
@@ -2790,6 +2792,13 @@ private def forEachCheckedPath
           ``ISA.Spend.TxFixture.Kept.read, ``ISA.Spend.TxRecord.inputFrom,
           ``ISA.Spend.TxRecord.outputAt] do
         unless used.contains part do throwError "{n} omits the recorded transaction edge {part}"
+    if n == ``ISA.RV64.EngineWitness.Segment.Installed.subset then
+      for part in [``ISA.RV64.EngineWitness.Segment.installed,
+          ``ISA.RV64.EngineWitness.Segment.Installed.installed] do
+        unless (env.find? n).get!.getUsedConstantsAsSet.contains part do
+          throwError "{n} omits the common listed bytes of {part}"
+      unless used.contains ``ISA.RV64.EngineWitness.Segment.installedWith do
+        throwError "{n} omits the overlaid memory readback"
     if n == ``ISA.Spend.TxLimits.of_weight then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.Spend.TxLimits.of_strippedSize,

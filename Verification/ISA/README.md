@@ -97,6 +97,12 @@ unchanged. The selector, both scripts, opcode table and pinned images
 can therefore be read in either layout.
 Replay with `lake build BtcLean.Impl.ISA.Spend.TxInstalled`.
 
+[Segment.Installed.subset](../../BtcLean/Impl/ISA/Spend/TxSubset.lean)
+recovers every ordered sublayout of an installed image. Adding
+nonoverlapping helpers retains the selected input, scripts and earlier
+linked bytes at their original addresses.
+Replay with `lake build BtcLean.Impl.ISA.Spend.TxSubset`.
+
 [TxFixture.bodyAt](../../BtcLean/Impl/ISA/Spend/TxBodyAt.lean) adds
 a [stripped transaction](../../BtcLean/Impl/ISA/Spend/TxLayout.lean)
 in those gaps. The input table at `0x1000000` directs only the selected
