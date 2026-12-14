@@ -3,7 +3,9 @@ import BtcLean.Impl.ISA.EvalImages
 import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.TokenizerImages
 import BtcLean.Impl.ISA.RV64.Tactic
+import BtcLean.Impl.ISA.RV64.VerifyWitnessMemory
 import BtcLean.Impl.ISA.X86.Tactic
+import BtcLean.Impl.ISA.X86.VerifyWitnessMemory
 
 /-!
   # Core's empty stack rejection, constants and RV64 operation limit
@@ -244,6 +246,20 @@ private def runX (s : X86.State) (calls : Nat) (requests : List Request) :
       return (t, calls)
     runX t (if t.pc == coreAMD64EvalScriptBase then calls + 1 else calls) requests fuel
 
+-- Compare the exact arguments and all populated intervals of the
+-- closed OP_1 examples with the independent finite replay setup.
+private def checkWitness (arch : String) (count : Nat) (entry regs : Nat → Word)
+    (m : Memory) (parts : List RV64.EngineWitness.Segment) : IO Unit := do
+  for j in [:count] do
+    unless entry j == regs j do
+      throw (IO.userError s!"{arch} Core OP_1 fixture disagrees at register {j}.")
+  for seg in parts do
+    for i in [:seg.size] do
+      let a := seg.start + BitVec.ofNat 64 i
+      unless m a == seg.byte i do
+        throw (IO.userError s!"{arch} Core OP_1 fixture disagrees at {a}.")
+  IO.println s!"{arch} Core OP_1 fixture matched the registers and all populated intervals."
+
 private def checkX (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
     (flags witness err : Word) : IO Unit := do
   let x : Nat → Word := fun i => match i with
@@ -261,6 +277,8 @@ private def checkX (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
   let (m, heap, expected, verdict) := fixture (if op.isSome then extraX xm else xm)
     op pkIndirect witness flags err (coreAMD64StackCopyBase + 540)
     (coreAMD64ScriptNumBase + 262) (coreAMD64StackMoveBase + 400)
+  if op == some 1 && !sigIndirect && !pkIndirect && flags == 0 && witness == 0 && err == 0x4000 then
+    checkWitness "x86-64" 48 x X86.VerifyWitness.regs m X86.VerifyWitness.parts
   let fuel := if op.isNone then 640 else 1800
   let (a, ac) ← IO.ofExcept (runX ⟨coreAMD64VerifyScriptBase, x, .unknown, m, 0x6000⟩ 0 heap fuel)
   unless ac == 2 && a.regs 0 == verdict && readLE a.mem 0x4000 4 == expected &&
@@ -315,6 +333,8 @@ private def rvFixture (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
 private def checkRV (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
     (flags witness err : Word) : IO Unit := do
   let (r, m, fills, heap, expected, verdict) := rvFixture op sigIndirect pkIndirect flags witness err
+  if op == some 1 && !sigIndirect && !pkIndirect && flags == 0 && witness == 0 && err == 0x4000 then
+    checkWitness "RV64" 32 r RV64.VerifyWitness.regs m RV64.VerifyWitness.parts
   let fuel := if op.isNone then 640 else 1800
   let (b, bc) ← IO.ofExcept
     (runRV false false ⟨coreRV64VerifyScriptBase, r, m⟩ 0 (fills ++ heap) fuel)

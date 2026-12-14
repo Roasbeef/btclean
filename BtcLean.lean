@@ -212,6 +212,11 @@ import BtcLean.Impl.ISA.RV64.VerifyTemplateEntry
 import BtcLean.Impl.ISA.RV64.VerifySuffix
 import BtcLean.Impl.ISA.RV64.VerifyNumeric
 import BtcLean.Impl.ISA.RV64.VerifyPositiveSpend
+import BtcLean.Impl.ISA.RV64.VerifyResponder
+import BtcLean.Impl.ISA.RV64.VerifyWitnessMemory
+import BtcLean.Impl.ISA.RV64.VerifyWitnessScripts
+import BtcLean.Impl.ISA.RV64.VerifyWitnessNumeric
+import BtcLean.Impl.ISA.RV64.VerifyWitnessPositive
 import BtcLean.Impl.ISA.RV64.VerifyNopSpend
 import BtcLean.Impl.ISA.RV64.VerifyFailedPk
 import BtcLean.Impl.ISA.RV64.VerifyFailedSig

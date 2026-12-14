@@ -1438,6 +1438,18 @@ checks that the two spill ranges written by that body are outside
 the bytes required at the respective calls.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyWitnessAgreement`.
 
+[RV64.VerifyWitness.agrees](../../BtcLean/Impl/ISA/RV64/VerifyWitnessPositive.lean)
+checks the same spend with the direct allocation and no-spill
+delete responses used by the RV64 replay. The model also supplies
+the zero fills. The checked return reaches `0x5000` with a0 set
+to one and the status changed from `0xffffffff` to zero. Replay
+with `lake build BtcLean.Impl.ISA.RV64.VerifyWitnessPositive`.
+
+For this input [CoreSpendCheck](CoreSpendCheck.lean) compares
+each populated interval and entry register in each Core witness
+with its own setup, including the static guards, code, stack and
+status sentinel. Run `lake env lean --run Verification/ISA/CoreSpendCheck.lean`.
+
 [CoreSpendCheck](CoreSpendCheck.lean) also runs 1,224 cases per ISA with an empty
 scriptSig and OP_0 through OP_16 as the scriptPubKey. The cases vary both
 storage modes, three flag masks, the error pointer and the witness.
