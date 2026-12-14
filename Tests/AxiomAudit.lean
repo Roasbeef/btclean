@@ -2336,6 +2336,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierCode
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.transactionKept
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifierContext.constructorImage
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.prefixFixed
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.FromConstructor.prefix
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.completedWord
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.FromConstructor.transaction
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.FromConstructor.scripts
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.FromConstructor.caches
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.FromConstructor.moved
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierReceiver
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierTransaction_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.BaseVerifier.context
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierTransaction
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.baseVerifier
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.checkSigPopped

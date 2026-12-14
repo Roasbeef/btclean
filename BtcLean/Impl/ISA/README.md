@@ -484,6 +484,10 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [RV64.EngineWitness.KeyHash.verifierTransaction_of_weight](RV64/EngineWitnessVerifierReceiver.lean)
+  locates the selected stripped transaction through x16 at the
+  actual legacy constructor entry. Both script headers, input and
+  script indices, nil caches and the zero separator are checked.
 * [RV64.EngineWitness.KeyHash.verifierTransaction](RV64/EngineWitnessVerifierTransaction.lean)
   reaches the linked base verifier constructor with the selected
   key and signature. At this call all nine signature methods are

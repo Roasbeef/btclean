@@ -67,6 +67,31 @@ theorem VerifierContext.constructorImage (ctx : VerifierContext body i sig h sig
       (TextAccess permissions btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier.size) :=
   ctx.code 7 rfl
 
+/-- The reached CHECKSIG call identifies the bytes in both slices and
+retains the caller's transaction, guard and complete verifier image. -/
+theorem BaseVerifier.context (run : BaseVerifier sig signature key a t)
+    (call : CheckSigCall (verifierMemory body i input sig h) i sig h signature key z a)
+    (code : CheckSigCode a.mem)
+    (bounds : TxLimits body) (selected : body.inputs.val[i]? = some input)
+    (script : input.scriptSig.code.val = sig)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (installed : Segment.Installed (verifierMemory body i input sig h)
+      (DigestLayout.parts i body.inputs.val.length sig (Script.payToPubKeyHashScript h)))
+    (images : Segment.Installed (verifierMemory body i input sig h) verifierImages) :
+    VerifierContext body i sig h signature key a t := by
+  obtain ⟨pk, sigBytes⟩ := run.contents call
+  have keep := run.kept call
+  have tx := TxFixture.bodyAt bounds selected script (unlock.pairLength.trans (by decide))
+    ((keyHashLength size).le.trans (by decide)) verifierFits (transactionKept keep)
+  refine ⟨run, pk, sigBytes, tx, ?_, fun j idx => (verifierCode images j idx).after keep, ?_⟩
+  · intro j hj
+    have len := keyHashLength size
+    have held : Span live 0x9000 25 := high (by decide) (by decide)
+    have eq := keep.byte held (separate (by decide) (by decide) (by decide)) (hj.trans_eq len)
+    exact eq.trans (SplitFixture.lockingIn installed _ hj)
+  · exact (run.read (separate (by decide) (by decide) (by decide))
+      (separate (by decide) (by decide) (by decide))).trans code.guard
+
 /-- With this selected input and matching locking hash, the checked caller
 reaches the verifier with its two arguments and original transaction. -/
 theorem verifierTransaction (bounds : TxLimits body) (selected : body.inputs.val[i]? = some input)
@@ -79,17 +104,7 @@ theorem verifierTransaction (bounds : TxLimits body) (selected : body.inputs.val
   have fit := bounds.inputs.trans (by decide : 2 ^ 15 ≤ 2 ^ 21)
   obtain ⟨installed, images⟩ := verifierInstalled valid fit unlock size input
   apply CheckSigThroughIn.continueWith (baseVerifierIn valid fit unlock size same installed)
-  rintro z a call code ⟨t, run, pk, sigBytes⟩
-  have keep := run.kept call
-  have tx := TxFixture.bodyAt bounds selected script (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide)) verifierFits (transactionKept keep)
-  refine ⟨t, run, pk, sigBytes, tx, ?_, fun j idx => (verifierCode images j idx).after keep, ?_⟩
-  · intro j hj
-    have len := keyHashLength size
-    have held : Span live 0x9000 25 := high (by decide) (by decide)
-    have eq := keep.byte held (separate (by decide) (by decide) (by decide)) (hj.trans_eq len)
-    exact eq.trans (SplitFixture.lockingIn installed _ hj)
-  · exact (run.read (separate (by decide) (by decide) (by decide))
-      (separate (by decide) (by decide) (by decide))).trans code.guard
+  rintro z a call code ⟨t, run, _⟩
+  exact ⟨t, run.context call code bounds selected script unlock size installed images⟩
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

@@ -2365,6 +2365,17 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[RV64.EngineWitness.KeyHash.verifierTransaction_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierReceiver.lean)
+derives the record and script bounds from block weight. For a matching
+legacy key hash, the reached constructor takes its engine in x16. The
+eight header words at x16 + 8 designate the represented input and
+output tables. The index at x16 + 72 selects the actual input, both
+script headers survive and the active script index is one. The code
+separator remains zero and the cache pointers are nil. The fixture
+uses the stripped transaction with empty witness slices. This check
+ends before the constructor parses the signature and key.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessVerifierReceiver`.
+
 [RV64.EngineWitness.KeyHash.verifierTransaction](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierTransaction.lean)
 loads the nine signature methods alongside the earlier symbols.
 After the two stack pops, both object clears and the checked call,

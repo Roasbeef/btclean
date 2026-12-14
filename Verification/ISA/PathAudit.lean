@@ -690,6 +690,9 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigLegacy
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigPrepare
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigBase
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierLayout
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierWords
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierScripts
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierReceiver
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierTransaction
 import BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigPopped
@@ -3378,6 +3381,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
     ``ISA.RV64.Execute.memEqual,
     ``ISA.Spend.KeyHashFixture.rvReject_of_weight,
+    ``ISA.RV64.EngineWitness.KeyHash.verifierTransaction_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.verifierTransaction,
     ``ISA.RV64.EngineWitness.KeyHash.baseVerifier,
     ``ISA.RV64.EngineWitness.KeyHash.checkSigPopped,
@@ -4499,11 +4503,53 @@ private def forEachCheckedPath
           ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.reject, ``ISA.DigestEqual.agrees,
           ``BtcLean.Script.Interpreter.equal, ``BtcLean.Hash160.hash160] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.KeyHash.verifierTransaction_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.EngineWitness.KeyHash.verifierReceiver, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.RV64.EngineWitness.KeyHash.verifierReceiver, [
+            ``ISA.RV64.EngineWitness.KeyHash.baseVerifierHolding,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigThroughIn.continueWith,
+            ``ISA.RV64.EngineWitness.KeyHash.verifierInstalled,
+            ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.context,
+            ``ISA.RV64.EngineWitness.KeyHash.FromConstructor.scripts,
+            ``ISA.RV64.EngineWitness.KeyHash.FromConstructor.transaction,
+            ``ISA.RV64.EngineWitness.KeyHash.FromConstructor.caches,
+            ``ISA.RV64.EngineWitness.KeyHash.FromConstructor.moved,
+            ``ISA.RV64.EngineWitness.KeyHash.transactionKept, ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.engine]),
+          (``ISA.RV64.EngineWitness.KeyHash.FromConstructor.moved,
+            [``ISA.RV64.EngineWitness.KeyHash.FromConstructor.transaction,
+            ``ISA.Spend.TxFixture.BodyAt.moved, ``ISA.Spend.TxFixture.Kept.read]),
+          (``ISA.RV64.EngineWitness.KeyHash.FromConstructor.transaction, [
+            ``ISA.RV64.EngineWitness.KeyHash.FromConstructor.prefix,
+            ``ISA.RV64.NewEngine.completed_input, ``ISA.RV64.EngineWitness.KeyHash.completedWord]),
+          (``ISA.RV64.EngineWitness.KeyHash.FromConstructor.prefix, [
+            ``ISA.RV64.EngineWitness.KeyHash.prefixFixed, ``ISA.RV64.Execute.returnedFrame,
+            ``ISA.RV64.NewEngine.EngineBytes.read]),
+          (``ISA.RV64.EngineWitness.KeyHash.FromConstructor.scripts, [
+            ``ISA.RV64.EngineWitness.KeyHash.prefixFixed, ``ISA.RV64.Execute.returnedFrame,
+            ``ISA.RV64.NewEngine.Success.headers]),
+          (``ISA.RV64.EngineWitness.KeyHash.FromConstructor.caches,
+            [``ISA.RV64.EngineWitness.KeyHash.FromConstructor.prefix, ``ISA.RV64.NewEngine.fields])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash,
+          ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
+          ``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.checkSig,
+          ``ISA.RV64.Execute.callBaseVerifier, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.Spend.TxFixture.Loader.inputAt, ``ISA.Spend.TxFixture.Loader.outputAt,
+          ``ISA.Spend.TxFixture.bodyAt, ``ISA.Spend.SplitFixture.lockingIn,
+          ``ISA.RV64.NewEngine.txCopy, ``ISA.SpendImages.btcdRV64NewBaseSigVerifier] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.verifierTransaction then
       for (caller, parts) in [
           (n, [``ISA.RV64.EngineWitness.KeyHash.baseVerifierIn,
             ``ISA.RV64.EngineWitness.KeyHash.CheckSigThroughIn.continueWith,
             ``ISA.RV64.EngineWitness.KeyHash.verifierInstalled,
+            ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.context]),
+          (``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.context, [
+            ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.contents,
             ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.kept,
             ``ISA.RV64.EngineWitness.KeyHash.transactionKept, ``ISA.Spend.TxFixture.bodyAt,
             ``ISA.Spend.SplitFixture.lockingIn, ``ISA.RV64.EngineWitness.KeyHash.verifierCode,
