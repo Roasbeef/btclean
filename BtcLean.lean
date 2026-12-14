@@ -870,6 +870,14 @@ import BtcLean.Impl.ISA.X86.ExecuteNumberHead
 import BtcLean.Impl.ISA.X86.ExecuteNumberReady
 import BtcLean.Impl.ISA.X86.ExecuteNumberNops
 import BtcLean.Impl.ISA.X86.ExecuteNumberSuffix
+import BtcLean.Impl.ISA.X86.ExecuteOverBox
+import BtcLean.Impl.ISA.X86.ExecuteOverCount
+import BtcLean.Impl.ISA.X86.ExecuteOverFinish
+import BtcLean.Impl.ISA.X86.ExecuteOverFrame
+import BtcLean.Impl.ISA.X86.ExecuteOverLimit
+import BtcLean.Impl.ISA.X86.ExecuteOverNumber
+import BtcLean.Impl.ISA.X86.ExecuteOverPrefix
+import BtcLean.Impl.ISA.X86.ExecuteOverRequest
 import BtcLean.Impl.ISA.X86.ParseEntry
 import BtcLean.Impl.ISA.X86.NextAccess
 import BtcLean.Impl.ISA.X86.ParseEmpty

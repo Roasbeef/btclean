@@ -231,6 +231,7 @@ import BtcLean.Impl.ISA.X86.ExecuteNumberResult
 import BtcLean.Impl.ISA.X86.ExecuteObservePositive
 import BtcLean.Impl.ISA.X86.ExecutePositiveSpend
 import BtcLean.Impl.ISA.X86.ExecuteNumberSuffix
+import BtcLean.Impl.ISA.X86.ExecuteOverNumber
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -1016,6 +1017,9 @@ run_cmd do
     ``ISA.X86.Execute.NopCheckedFor.advance, ``ISA.X86.Execute.NopCheckedFor.loop,
     ``ISA.X86.Execute.AfterPositive.nops, ``ISA.X86.Execute.executeNumberSuffix,
     ``ISA.X86.Execute.returns_numberSuffix,
+    ``ISA.X86.Execute.zeroOverPrefix, ``ISA.X86.Execute.numberOverPrefix,
+    ``ISA.X86.Execute.NopTokenFor.over, ``ISA.X86.Execute.NopTokenFor.failCount,
+    ``ISA.X86.Execute.returns_zeroOverLimit, ``ISA.X86.Execute.returns_numberOverLimit,
     ``ISA.X86.EngineWitness.agrees, ``ISA.X86.EngineWitness.positiveRun,
     ``ISA.X86.EngineWitness.ZeroNop.agrees, ``ISA.X86.EngineWitness.ZeroNop.readbacks,
     ``ISA.X86.EngineWitness.dropReadbacks,
@@ -3103,6 +3107,45 @@ run_cmd do
           ``ISA.X86.Execute.leaveTrue, ``ISA.X86.Execute.leaveLoop,
           ``ISA.X86.Execute.leaveWrapper] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.returns_zeroOverLimit then
+      for part in [``ISA.X86.Execute.zeroOverPrefix, ``ISA.X86.Execute.firstNop,
+          ``ISA.X86.Execute.firstZero, ``ISA.X86.Execute.secondAfterZero,
+          ``ISA.X86.Execute.NopTokenFor.run, ``ISA.X86.Execute.NopCheckedFor.advance,
+          ``ISA.X86.Execute.countNopAt, ``ISA.X86.Execute.OpcodeCall.inspectNop,
+          ``ISA.X86.Execute.NopTokenFor.over, ``ISA.X86.Execute.OpcodeCall.over,
+          ``ISA.X86.Execute.requestCountError, ``ISA.X86.Execute.NopTokenFor.overFields,
+          ``ISA.X86.Execute.NopTokenFor.failCount, ``ISA.X86.Execute.convert,
+          ``ISA.X86.Execute.OverRequest.finish, ``ISA.X86.Execute.leaveCount,
+          ``ISA.X86.Execute.OverBack.finish, ``ISA.X86.Execute.leaveFailedStep,
+          ``ISA.X86.Execute.leaveFailedLoop, ``ISA.X86.Execute.leaveWrapper,
+          ``ISA.X86.NewEngine.returns_widthOneUnlessHash, ``ISA.X86.NewEngine.AtLoop.parsePair,
+          ``ISA.X86.Next.checked_one, ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block,
+          ``ISA.Spend.eval_zeroOverLimit, ``ISA.Spend.verifyScript_zeroOverLimit,
+          ``ISA.Spend.scriptCheck_zeroOverLimit] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.Execute.DropAt.run, ``ISA.X86.Execute.leaveLoop,
+          ``ISA.X86.Execute.StepDone.check, ``ISA.X86.Execute.Observed.finish] do
+        if used.contains part then throwError "{n} unexpectedly follows {part}"
+    if n == ``ISA.X86.Execute.returns_numberOverLimit then
+      for part in [``ISA.X86.Execute.numberOverPrefix, ``ISA.X86.Execute.firstNumberHead,
+          ``ISA.X86.Execute.Handler.numberAt, ``ISA.X86.Execute.requestNumber,
+          ``ISA.X86.Execute.pushNumber, ``ISA.X86.Execute.ViaNumber.append,
+          ``ISA.X86.Execute.NopTokenFor.run, ``ISA.X86.Execute.NopCheckedFor.advance,
+          ``ISA.X86.Execute.countNopAt, ``ISA.X86.Execute.OpcodeCall.inspectNop,
+          ``ISA.X86.Execute.NopTokenFor.over, ``ISA.X86.Execute.OpcodeCall.over,
+          ``ISA.X86.Execute.requestCountError, ``ISA.X86.Execute.NopTokenFor.overFields,
+          ``ISA.X86.Execute.NopTokenFor.failCount, ``ISA.X86.Execute.convert,
+          ``ISA.X86.Execute.OverRequest.finish, ``ISA.X86.Execute.leaveCount,
+          ``ISA.X86.Execute.OverBack.finish, ``ISA.X86.Execute.leaveFailedStep,
+          ``ISA.X86.Execute.leaveFailedLoop, ``ISA.X86.Execute.leaveWrapper,
+          ``ISA.X86.NewEngine.returns_widthOneUnlessHash, ``ISA.X86.NewEngine.AtLoop.parsePair,
+          ``ISA.X86.Next.checked_one, ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block,
+          ``ISA.Spend.eval_numberOverLimit, ``ISA.Spend.verifyScript_numberOverLimit,
+          ``ISA.Spend.scriptCheck_numberOverLimit] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.Execute.DropAt.run, ``ISA.X86.Execute.leaveLoop,
+          ``ISA.X86.Execute.StepDone.check, ``ISA.X86.Execute.Observed.finish] do
+        if used.contains part then throwError "{n} unexpectedly follows {part}"
     if n == ``ISA.X86.Execute.returns_numberSuffix then
       for part in [``ISA.X86.Execute.firstHandler, ``ISA.X86.Execute.Handler.numberAt,
           ``ISA.X86.Execute.selectPositive, ``ISA.X86.Execute.requestNumber,

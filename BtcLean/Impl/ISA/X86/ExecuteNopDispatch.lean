@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.X86.ExecuteNopContext
 
   Checked claims:
   * A successful later width-one token reaches executeOpcode.
+  * The opcode check reads OP_NOP before deciding the count branch.
   * For OP_NOP, the linked dispatcher reads the mapped target table
     and enters the handler with its original register arguments.
 -/
@@ -100,16 +101,21 @@ theorem nopDispatch_kept (free : StackClear live old)
     Preserved live old 296 m (nopStores (nopInspect heap (child old)) (child old) vm) :=
   nopDispatchAt_kept 1 free keep engine
 
-private theorem OpcodeCall.nopWith {n : Nat} (counter : CountNop p n)
+/-- The checked opcode entry reaches the OP_NOP tests with its
+receiver, opcode, empty data arguments and parent frame in place. -/
+theorem OpcodeCall.inspectNop
     (call : OpcodeCall heap (child old) fs vm (r 14) 97 t)
-    (engine : Allocated p live old vm 440) (env : Setup p live old m)
+    (env : Setup p live old m)
     (ctx : Parsing p live m old (r 14) (r 0) pk)
     (code : DispatchImages p live old m) (free : StackClear live old)
-    (clear : Clear old vm 440) (keep : Preserved live old 296 m heap)
-    (tap : readLE heap (vm + 424) 8 = 0) (context : NopContextAt heap vm n) :
-    CheckedArrives p t
-      (Handler (nopStoresAt (nopInspect heap (child old)) (child old) vm (n + 1))
-        (child old) fs vm (r 14) 97) := by
+    (keep : Preserved live old 296 m heap) :
+    CheckedArrives p t (fun u =>
+      u.pc = btcdAMD64ExecuteOpcodeBase + 23 ∧ u.regs 4 = child old + 48 ∧
+      u.regs 5 = child old + 112 ∧ u.regs 14 = r 14 ∧ u.fsBase = fs ∧
+      u.regs 46 = 0 ∧ u.regs 47 = 0 ∧ u.regs 0 = vm ∧
+      u.regs 3 = record btcdAMD64OpcodesBase 97 ∧
+      u.regs 1 = 0 ∧ u.regs 7 = 0 ∧ u.regs 6 = 0 ∧
+      u.mem = nopInspect heap (child old) ∧ Preserved live old 296 m u.mem) := by
   obtain ⟨pc, rs, flags, out, tls⟩ := t
   obtain ⟨addr, top, base, thread, seg, lo, hi, ptr, opcode, nil, len, capacity, mem⟩ := call
   dsimp only at addr top base thread seg lo hi ptr opcode nil len capacity mem
@@ -136,6 +142,27 @@ private theorem OpcodeCall.nopWith {n : Nat} (counter : CountNop p n)
     have gap := separate (free a n alive outside)
     exact (nopInspect_framed _ _ _ _ (fun i hi => le_trans (by decide) (gap i hi))).trans
       (keep a n alive outside)
+  exact ⟨initial, _, run, rfl, stack, frame, g.trans thread, rfl, l.trans lo,
+    u.trans hi, receiver.trans ptr, recPtr.trans opcode, payload.trans nil,
+    length.trans len, cap'.trans capacity, rfl, inspect⟩
+
+private theorem OpcodeCall.nopWith {n : Nat} (counter : CountNop p n)
+    (call : OpcodeCall heap (child old) fs vm (r 14) 97 t)
+    (engine : Allocated p live old vm 440) (env : Setup p live old m)
+    (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (code : DispatchImages p live old m) (free : StackClear live old)
+    (clear : Clear old vm 440) (keep : Preserved live old 296 m heap)
+    (tap : readLE heap (vm + 424) 8 = 0) (context : NopContextAt heap vm n) :
+    CheckedArrives p t
+      (Handler (nopStoresAt (nopInspect heap (child old)) (child old) vm (n + 1))
+        (child old) fs vm (r 14) 97) := by
+  obtain ⟨initial, ⟨pc, a, fl, out, tls⟩, run, load, stack, frame, g, segment, l, u,
+    receiver, value, payload, length, cap', saved, inspect⟩ :=
+    call.inspectNop env ctx code free keep
+  dsimp only at load stack frame g segment l u receiver value payload length cap' saved inspect
+  subst pc out tls
+  have image := code.execute.after inspect
+  have write : UserSpan p.writable (child old) 440 := region ctx.access.layout.write env.write
   have recordByte : readLE (nopInspect heap (child old))
       (record btcdAMD64OpcodesBase 97) 1 = 97 := by
     rw [readByte, ((ctx.afterTables inspect).2 97).1]
@@ -147,7 +174,6 @@ private theorem OpcodeCall.nopWith {n : Nat} (counter : CountNop p n)
     have gap := (separate clear).field off.toNat n fit
     simp only [BitVec.ofNat_toNat] at gap
     exact nopInspect_framed _ _ _ _ fun i hi => le_trans (by decide) (gap i hi)
-  have value := recPtr.trans opcode
   obtain ⟨count, depth, _, minimal⟩ := context
   obtain ⟨_, ⟨pc, b, fl', out, tls⟩, check, start, pos, bp', tg, seg', l', u',
       obj, rec', pay, size, room, stored⟩ :=
@@ -156,19 +182,19 @@ private theorem OpcodeCall.nopWith {n : Nat} (counter : CountNop p n)
       engine.1.2.1 engine.2.1 (engine.apart image.2.2.1) (by rw [value]; exact access)
       ((same _ _ (by decide)).trans count) ((same _ _ (by decide)).trans tap)
       ((same _ _ (by decide)).trans depth) ((same _ _ (by decide)).trans minimal)
-      (receiver.trans ptr) stack write
+      receiver stack write
   dsimp only at start pos bp' tg seg' l' u' obj rec' pay size room stored
   subst pc out tls
   have before := nopDispatchAt_kept (n + 1) free keep engine
   have dispatch := code.dispatch.after before
-  have goroutine := tg.trans (g.trans thread)
+  have goroutine := tg.trans g
   obtain ⟨_, v, enter, jump⟩ :=
     dispatchEntry (f := fl') (fs := fs) dispatch.1 dispatch.2.1
       (separate (free _ _ dispatch.2.2.1 dispatch.2.2.2)) write pos (bp'.trans frame)
       (by rw [goroutine]; exact ctx.access.guard)
       (by rw [goroutine, before _ _ ctx.guard ctx.apart]; exact enough write ctx.room (by decide))
-      obj (rec'.trans value) (pay.trans (payload.trans nil)) (size.trans (length.trans len))
-      (room.trans (cap'.trans capacity)) (l'.trans (l.trans lo)) (u'.trans (u.trans hi))
+      obj (rec'.trans value) (pay.trans payload) (size.trans length)
+      (room.trans cap') (l'.trans l) (u'.trans u)
   rw [goroutine] at jump
   have ⟨_, _, _, _, _, _, _, _, _, _, _, _, frame⟩ := jump
   have kept : Preserved live old 296 m v.mem := by

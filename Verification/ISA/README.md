@@ -726,6 +726,15 @@ match. A second byte of OP_NOP cannot encode a witness length
 between two and forty.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteNumberSuffix`.
 
+[ExecuteOverLimit](../../BtcLean/Impl/ISA/X86/ExecuteOverLimit.lean)
+and [ExecuteOverNumber](../../BtcLean/Impl/ISA/X86/ExecuteOverNumber.lean)
+check rejection on the next OP_NOP after either kind of push. The
+cursor advances to 203 and the count to 202 before the linked code
+calls convT with error 15. The copied three-word error survives
+the returns through executeOpcode, Step, Execute and the wrapper.
+The stack still holds the original item. Neither case calls DropN.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteOverNumber`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

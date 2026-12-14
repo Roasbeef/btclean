@@ -758,6 +758,9 @@ Checked claims:
   [returns_numberSuffix](X86/ExecuteNumberSuffix.lean) permits up to
   201 trailing OP_NOPs. The final Boolean check reads the original
   encoded number after the loop and ignored error conversion.
+  [returns_zeroOverLimit](X86/ExecuteOverLimit.lean) and
+  [returns_numberOverLimit](X86/ExecuteOverNumber.lean) check the
+  count error on the 202nd OP_NOP. The item stays on the stack.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.
