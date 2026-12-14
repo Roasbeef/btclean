@@ -673,6 +673,8 @@ Checked claims:
   return and reentry. [secondAfterZero](X86/ExecuteSecondToken.lean)
   reaches the second token after OP_0 on a bounded width-one locking
   script. The first item and caller saves remain intact.
+  [returns_zeroNop](X86/ExecuteNopSpend.lean) follows the second
+  dispatch and the checked false-stack return for OP_0 OP_NOP.
 * [dropAfterZero](X86/ExecuteDrop.lean) reaches DropN with count
   zero for an empty unlocking script and a single OP_0.
   [ExecuteDropFields](X86/ExecuteDropFields.lean) supplies the

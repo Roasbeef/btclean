@@ -203,6 +203,7 @@ import BtcLean.Impl.ISA.X86.ExecuteDispatch
 import BtcLean.Impl.ISA.X86.ExecuteHandler
 import BtcLean.Impl.ISA.X86.ExecuteZero
 import BtcLean.Impl.ISA.X86.ExecuteSecondToken
+import BtcLean.Impl.ISA.X86.ExecuteNopSpend
 import BtcLean.Impl.ISA.X86.ExecuteDrop
 import BtcLean.Impl.ISA.X86.ExecuteDropBox
 import BtcLean.Impl.ISA.X86.ExecuteDropRuntime
@@ -906,6 +907,10 @@ run_cmd do
     ``ISA.X86.Execute.moreBytes, ``ISA.X86.Execute.leaveMore, ``ISA.X86.Execute.returnMore,
     ``ISA.X86.Execute.again, ``ISA.X86.Execute.repeatNext, ``ISA.X86.Execute.repeatAfterZero,
     ``ISA.X86.Execute.ToNext.readToken, ``ISA.X86.Execute.secondAfterZero,
+    ``ISA.X86.Execute.TokenAt.call, ``ISA.X86.Execute.OpcodeCall.nop,
+    ``ISA.X86.Execute.Handler.nop, ``ISA.X86.Execute.zeroNop,
+    ``ISA.X86.Execute.AfterNop.drop, ``ISA.X86.Execute.zeroNopDropped,
+    ``ISA.X86.Execute.executeZeroNop, ``ISA.X86.Execute.returns_zeroNop,
     ``ISA.X86.Execute.stackLimit, ``ISA.X86.Execute.singleDone,
     ``ISA.X86.Execute.AfterZero.drop, ``ISA.X86.Execute.dropAfterZero,
     ``ISA.X86.Execute.requestDrop, ``ISA.X86.Execute.leaveDrop,
@@ -1082,6 +1087,7 @@ run_cmd do
         ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveNip || n == ``ISA.X86.Execute.leavePopEmpty ||
           n == ``ISA.X86.Execute.Removed.empty then ``ISA.X86.returns_block
+      else if n == ``ISA.X86.Execute.Handler.nop then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveMore then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveStep then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveDrop || n == ``ISA.X86.Execute.DropRequest.finish then
@@ -2672,6 +2678,30 @@ run_cmd do
           ``ISA.X86.Execute.StepData.repeated, ``ISA.X86.Execute.firstZero,
           ``ISA.X86.Execute.stackLimit, ``ISA.X86.Execute.Handler.zero,
           ``ISA.X86.Next.checked_one, ``BtcLean.Impl.Btcd.RiscV.Tokenizer.ScriptView] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.returns_zeroNop then
+      for part in [``ISA.X86.NewEngine.returns_widthOne, ``ISA.X86.Execute.moreBytes,
+          ``ISA.X86.Execute.leaveMore, ``ISA.X86.Execute.returnMore, ``ISA.X86.Execute.again,
+          ``ISA.X86.Execute.callNext, ``ISA.X86.Execute.repeatNext,
+          ``ISA.X86.Execute.repeatAfterZero, ``ISA.X86.Execute.firstZero,
+          ``ISA.X86.Execute.TokenAt.call, ``ISA.X86.Execute.secondAfterZero,
+          ``ISA.X86.Execute.ToNext.readToken, ``ISA.X86.Execute.OpcodeCall.nop,
+          ``ISA.X86.Execute.countNop, ``ISA.X86.Execute.nopTarget, ``ISA.X86.Execute.leaveNop,
+          ``ISA.X86.Execute.Handler.nop, ``ISA.X86.Execute.leaveOpcode,
+          ``ISA.X86.Execute.zeroNop, ``ISA.X86.Execute.AfterNop.drop,
+          ``ISA.X86.Execute.StepData.throughNop, ``ISA.X86.Execute.zeroNopDropped,
+          ``ISA.X86.Execute.executeZeroNop, ``ISA.X86.Execute.terminalDone,
+          ``ISA.X86.Execute.DropAt.run, ``ISA.X86.Execute.stackLimit,
+          ``ISA.X86.Execute.requestDrop, ``ISA.X86.Execute.DropRequest.finish,
+          ``ISA.X86.Execute.convert, ``ISA.X86.Execute.leaveDrop,
+          ``ISA.X86.Execute.Dropped.finish, ``ISA.X86.Execute.StepDone.check,
+          ``ISA.X86.Execute.AtCondition.remove, ``ISA.X86.Next.checked_one,
+          ``ISA.X86.Execute.AtJump.run, ``ISA.X86.Opcode.jump, ``ISA.X86.Execute.Removed.empty,
+          ``ISA.X86.Execute.Observed.box, ``ISA.X86.Execute.FalseCopy.finish,
+          ``ISA.X86.Execute.leaveFalse, ``ISA.X86.Execute.leaveLoop,
+          ``ISA.X86.Execute.leaveWrapper, ``ISA.Spend.eval_zeroNop,
+          ``ISA.Spend.verifyScript_zeroNop, ``ISA.Spend.scriptCheck_zeroNop,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Execute.secondAfterZero then
       for part in [``ISA.X86.Execute.repeatAfterZero, ``ISA.X86.Execute.ToNext.readToken,

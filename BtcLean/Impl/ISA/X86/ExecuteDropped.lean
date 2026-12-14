@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.X86.ExecuteDropRuntime
   Checked claims:
   * The index and link writes preserve protected reads outside
     the old constructor frame.
+  * The DropN return proof works at any advanced opcode index.
   * For a single OP_0 the first conversion reached from Execute
     boxes error 28 and the linked method returns to Step.
 -/
@@ -43,15 +44,15 @@ theorem beforeDrop_kept (kept : Preserved live old 296 m heap)
 /-- From the reached count-zero call the checked instructions
 construct an error, invoke the helper once and retire the return
 to the Step address pushed by the caller. -/
-theorem DropCall.run (req : DropCall heap (child old) fs vm (r 14) t)
+theorem DropAt.run {next : Word} (req : DropAt heap (child old) fs vm (r 14) next t)
     (path : CheckedTrace p start t)
-    (kept : Preserved live old 296 m (beforeDrop heap (child old) vm))
+    (kept : Preserved live old 296 m (beforeDropAt heap (child old) vm next))
     (env : Setup p live old m) (images : DropImages p live old m)
     (ctx : Parsing p live m old (r 14) (r 0) pk) (free : StackClear live old)
     (liveCode : ∀ x, live x → protect x) (link : Span protect (child old + 112) 16)
     (runtime : Runtime p respond protect start) :
     ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start u ∧
-      Dropped protect (beforeDrop heap (child old) vm) (child old) fs (r 14) u := by
+      Dropped protect (beforeDropAt heap (child old) vm next) (child old) fs (r 14) u := by
   obtain ⟨pc, rs, flags, out, tls⟩ := t
   obtain ⟨addr, top, bp, thread, seg, lo, hi, _, count, mem⟩ := req
   dsimp only at addr top bp thread seg lo hi count mem
@@ -71,7 +72,7 @@ theorem DropCall.run (req : DropCall heap (child old) fs vm (r 14) t)
   rw [bp, thread] at request
   have ⟨_, _, _, _, _, _, _, _, frame, _⟩ := request
   have load {a : Word} {code : Array (BitVec 8)}
-      (image : Mapped a code (beforeDrop heap (child old) vm))
+      (image : Mapped a code (beforeDropAt heap (child old) vm next))
       (alive : Span live a code.size) (outside : DisjointRead old 296 a code.size) :
       Mapped a code call.mem := by
     have slice := (safe a code.size alive outside).storeField 0 120 (by decide)
@@ -81,6 +82,19 @@ theorem DropCall.run (req : DropCall heap (child old) fs vm (r 14) t)
     (load box.1 box.2.2.1 box.2.2.2) box.2.1
     (load table.1 table.2.2.1 table.2.2.2) (table.2.2.1.mono liveCode)
     (region layout.read env.read) link (Scan.read_eight _ _ _)
+
+/-- The first completed opcode reaches the same checked DropN return
+with the opcode index set to one. -/
+theorem DropCall.run (req : DropCall heap (child old) fs vm (r 14) t)
+    (path : CheckedTrace p start t)
+    (kept : Preserved live old 296 m (beforeDrop heap (child old) vm))
+    (env : Setup p live old m) (images : DropImages p live old m)
+    (ctx : Parsing p live m old (r 14) (r 0) pk) (free : StackClear live old)
+    (liveCode : ∀ x, live x → protect x) (link : Span protect (child old + 112) 16)
+    (runtime : Runtime p respond protect start) :
+    ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start u ∧
+      Dropped protect (beforeDrop heap (child old) vm) (child old) fs (r 14) u := by
+  exact DropAt.run (next := 1) (r := r) req path kept env images ctx free liveCode link runtime
 
 /-- With a single OP_0 the first conversion from the public Execute
 call copies error 28. The continuation still holds that error when

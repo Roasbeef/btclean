@@ -522,9 +522,18 @@ empty unlocking script and a width-one locking script of 2 to
 10,000 bytes starting with OP_0, the
 [second read](../../BtcLean/Impl/ISA/X86/ExecuteSecondToken.lean)
 returns to Step at offset 165. The cursor is two, both opcode
-indices are one and the nil slice remains on the stack. Dispatch
-of that token and the final verdict are separate obligations.
+indices are one and the nil slice remains on the stack.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteSecondToken`.
+
+For OP_0 OP_NOP, [returns_zeroNop](../../BtcLean/Impl/ISA/X86/ExecuteNopSpend.lean)
+follows that second token through the linked dispatcher. OP_NOP
+counts as one operation and leaves the nil item in place. Step
+discards error 28 from DropN(0). Execute consumes the false item
+and returns error 10, agreeing with
+[scriptCheck_zeroNop](../../BtcLean/Impl/ISA/Spend/ZeroNop.lean).
+The four allocation replies and two error copies remain explicit.
+Other second opcodes require their own dispatch proofs.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteNopSpend`.
 
 [dropAfterZero](../../BtcLean/Impl/ISA/X86/ExecuteDrop.lean)
 specializes the x86-64 path to an empty unlocking script and
