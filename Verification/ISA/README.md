@@ -1047,6 +1047,16 @@ its Write and Sum methods are executable in the extended fixture.
 This claim stops at the wrapper entry.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessRipemd`.
 
+[X86.EngineWitness.KeyHash.ripemdWriteEntry](../../BtcLean/Impl/ISA/X86/EngineWitnessRipemdEntry.lean)
+checks the x86-64 Ripemd160 prologue and the vector stores that
+clear the receiver. The linked stores install the five initial
+RIPEMD-160 words and set both counters to zero. The CALL to
+Write at `0x774720` pushes Ripemd160 +156. The receiver starts
+64 bytes above the method's stack pointer and the argument still
+contains the complete SHA-256 digest of the second unlocking item.
+This proof stops at Write entry.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessRipemdEntry`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

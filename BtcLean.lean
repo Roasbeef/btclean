@@ -1205,6 +1205,13 @@ import BtcLean.Impl.ISA.X86.ExecuteRipemdCall
 import BtcLean.Impl.ISA.X86.ExecuteRipemdFrame
 import BtcLean.Impl.ISA.X86.EngineWitnessRipemdCall
 import BtcLean.Impl.ISA.X86.EngineWitnessRipemd
+import BtcLean.Impl.ISA.X86.ExecuteRipemdStart
+import BtcLean.Impl.ISA.X86.ExecuteRipemdClear
+import BtcLean.Impl.ISA.X86.ExecuteRipemdWrite
+import BtcLean.Impl.ISA.X86.ExecuteRipemdInitial
+import BtcLean.Impl.ISA.X86.ExecuteRipemdInvoke
+import BtcLean.Impl.ISA.X86.EngineWitnessRipemdWrite
+import BtcLean.Impl.ISA.X86.EngineWitnessRipemdEntry
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
