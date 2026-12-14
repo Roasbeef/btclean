@@ -8,7 +8,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteSecondToken
 
   Checked claims:
   * OP_NOP passes the disabled and reserved opcode checks.
-  * Any count below 201 passes the linked operation limit after increment.
+  * Any counted non-separator byte increments a count below 201 and passes the limit.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Execute
@@ -31,12 +31,7 @@ theorem nopOpcode (mapped : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpco
       t.pc = btcdRV64ExecuteOpcodeBase + 334 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧
       t.regs 5 = 97 ∧ t.regs 10 = r 10 ∧ t.regs 11 = r 11 ∧ t.regs 12 = r 12 ∧
       t.regs 13 = r 13 ∧ t.regs 14 = r 14 ∧ t.mem = m) := by
-  rv_block mapped
-  refine ⟨read, ?_⟩
-  rw [byte]
-  rw [ite_eq_right (by decide)]
-  iterate 7 rv_block mapped
-  exact ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  exact eligibleOpcode mapped ex read byte (by decide) (by decide) (by decide)
 
 open BtcLean.Impl.ISA.Tokenizer (word)
 
@@ -56,16 +51,27 @@ def CountNop (p : Permissions) (n : Nat) : Prop :=
       t.regs 10 = vm ∧ t.regs 11 = r 11 ∧ t.regs 12 = r 12 ∧
       t.regs 13 = r 13 ∧ t.regs 14 = r 14 ∧ t.mem = storeLE 8 m (vm + 376) (word (n + 1)))
 
-/-- With fewer than 201 counted operations, OP_NOP increments
-the counter and passes the legacy operation limit. -/
-theorem countNopAt {n : Nat} (bound : n < 201) : CountNop p n := by
-  intro m vm r mapped ex safe read write align recordRead apart byte ptr op context count
+/-- The legacy counter for opcodes above OP_16 increments and passes
+the limit. A non-separator byte then reaches the conditional gate. -/
+theorem chargeAt {n : Nat} (bound : n < 201) (high : 96 < val.toNat) (plain : 171 ≠ val) :
+    Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode m →
+    TextAccess p btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size →
+    DisjointRead vm 440 btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size →
+    Span p.readable vm 440 → Span p.writable vm 440 → vm.toNat % 8 = 0 →
+    DataAccess p.readable (r 11) 1 → DisjointRead vm 440 (r 11) 1 →
+    readLE m (r 11) 1 = val → r 10 = vm → r 5 = val → readLE m (vm + 424) 8 = 0 →
+    readLE m (vm + 376) 8 = word n →
+    CheckedArrives p ⟨btcdRV64ExecuteOpcodeBase + 334, r, m⟩ (fun t =>
+      t.pc = btcdRV64ExecuteOpcodeBase + 532 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧
+      t.regs 10 = vm ∧ t.regs 11 = r 11 ∧ t.regs 12 = r 12 ∧
+      t.regs 13 = r 13 ∧ t.regs 14 = r 14 ∧ t.mem = storeLE 8 m (vm + 376) (word (n + 1))) := by
+  intro mapped ex safe read write align recordRead apart byte ptr op context count
   rv_block mapped
   rw [ptr, context]
   refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide), ?_⟩
   rw [ite_eq_right (by decide)]
   rv_block mapped
-  rw [op, ite_eq_right (by decide)]
+  rw [op, ite_eq_right (by simpa using high)]
   rv_block mapped
   simp only [ptr, count, store64]
   refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide),
@@ -82,8 +88,14 @@ theorem countNopAt {n : Nat} (bound : n < 201) : CountNop p n := by
     omega)]
   rv_block image
   refine ⟨recordRead, ?_⟩
-  erw [(apart.storeField 376 8 (by decide)).read_store, byte, ite_eq_left (by decide)]
+  erw [(apart.storeField 376 8 (by decide)).read_store, byte,
+    ite_eq_left (by rw [bne_iff_ne]; exact plain)]
   exact ⟨_, .refl, rfl, rfl, rfl, ptr, rfl, rfl, rfl, rfl, rfl⟩
+/-- With fewer than 201 counted operations, OP_NOP increments
+the counter and passes the legacy operation limit. -/
+theorem countNopAt {n : Nat} (bound : n < 201) : CountNop p n := by
+  intro m vm r
+  exact chargeAt (val := 97) bound (by decide) (by decide)
 
 /-- OP_NOP increases a zero operation count to one on the legacy
 path and the live record passes the code separator comparison. -/

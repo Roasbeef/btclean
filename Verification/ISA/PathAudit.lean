@@ -206,6 +206,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteEntry
 import BtcLean.Impl.ISA.RV64.ExecuteStep
 import BtcLean.Impl.ISA.RV64.ExecuteReadFirst
 import BtcLean.Impl.ISA.RV64.ExecutePushPath
+import BtcLean.Impl.ISA.RV64.ExecuteDupStep
 import BtcLean.Impl.ISA.RV64.ExecutePushEntry
 import BtcLean.Impl.ISA.RV64.ExecuteSecondPush
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchHeader
@@ -1133,6 +1134,9 @@ run_cmd do
     ``ISA.RV64.Execute.stackLimitPush, ``ISA.RV64.Execute.PushAfter.resumeLoop,
     ``ISA.RV64.Execute.FirstPush.nextStep, ``ISA.RV64.Execute.PushReady.push,
     ``ISA.RV64.Execute.FirstPush.secondPush,
+    ``ISA.RV64.Execute.dupOne, ``ISA.RV64.Execute.dispatchDup,
+    ``ISA.RV64.Execute.ReadCall.counted, ``ISA.RV64.Execute.CountedDispatch.dup,
+    ``ISA.RV64.Execute.ReadPath.dup, ``ISA.RV64.Execute.PushReady.dup,
     ``ISA.RV64.Execute.PushAfter.loop, ``ISA.RV64.Execute.FirstPush.sequence,
     ``ISA.RV64.Execute.executePushSequence,
     ``ISA.RV64.Execute.executePushSequenceControl, ``ISA.RV64.Execute.PushAfter.condition,
@@ -5288,6 +5292,42 @@ run_cmd do
       unless (env.find? n).get!.getUsedConstantsAsSet.contains
           ``ISA.RV64.Execute.PushAfter.loopControl do
         throwError "{n} bypasses the checked implementation"
+    if n == ``ISA.RV64.Execute.PushReady.dup then
+      for (caller, parts) in [
+          (``ISA.RV64.Execute.smallOpcode, [``ISA.RV64.Execute.eligibleOpcode]),
+          (``ISA.RV64.Execute.nopOpcode, [``ISA.RV64.Execute.eligibleOpcode]),
+          (``ISA.RV64.Execute.countNopAt, [``ISA.RV64.Execute.chargeAt]),
+          (n, [``ISA.RV64.Execute.readStepOfRead, ``ISA.RV64.Execute.ReadPath.dup,
+            ``ISA.RV64.Execute.DupReturned.after, ``ISA.RV64.Execute.PushItem.keep,
+            ``ISA.RV64.Execute.ReadEffects.keepSlots, ``ISA.RV64.Execute.ReadEffects.keepControl]),
+          (``ISA.RV64.Execute.ReadPath.dup,
+            [``ISA.RV64.Execute.ReadCall.counted, ``ISA.RV64.Execute.CountedDispatch.dup]),
+          (``ISA.RV64.Execute.ReadCall.counted, [``ISA.RV64.Execute.opcodeEntry,
+            ``ISA.RV64.Execute.eligibleOpcode, ``ISA.RV64.Execute.chargeAt,
+            ``ISA.RV64.Execute.active]),
+          (``ISA.RV64.Execute.CountedDispatch.dup,
+            [``ISA.RV64.Execute.dispatchDup, ``ISA.RV64.Execute.leaveOpcode,
+             ``ISA.RV64.Execute.dupMemory_link]),
+          (``ISA.RV64.Execute.dispatchDup, [``ISA.RV64.Execute.dispatchEntry,
+            ``ISA.RV64.Execute.selectDup, ``ISA.RV64.Execute.dupOne,
+            ``ISA.RV64.Execute.leaveDupDispatch, ``ISA.RV64.Execute.dupLink]),
+          (``ISA.RV64.Execute.dupOne, [``ISA.RV64.Execute.dupEntry, ``ISA.RV64.Execute.dupRead,
+            ``ISA.RV64.Execute.dupRoom, ``ISA.RV64.Execute.dupStore,
+            ``ISA.RV64.Execute.leaveDup, ``ISA.RV64.Execute.dupSpills_links])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.Next.checked_readSlice, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returns_block, ``ISA.SpendImages.btcdRV64DupN,
+          ``ISA.StackPush.write, ``ISA.RV64.Execute.dupMemory_count,
+          ``ISA.RV64.Execute.dupPrior, ``ISA.RV64.Execute.dupSaved,
+          ``ISA.RV64.Execute.dupFields, ``ISA.RV64.Execute.dupCharged_slice,
+          ``ISA.RV64.Execute.dupKept] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.RV64.Execute.PushReady.pushControl, ``ISA.RV64.Execute.dispatchPush,
+          ``ISA.RV64.Execute.nopOpcode, ``ISA.RV64.Execute.countNopAt,
+          ``ISA.RV64.Execute.smallOpcode] do
+        if used.contains part then throwError "{n} depends on {part}"
     if n == ``ISA.RV64.Execute.PushReady.push then
       unless (env.find? n).get!.getUsedConstantsAsSet.contains
           ``ISA.RV64.Execute.PushReady.pushControl do

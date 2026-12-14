@@ -457,6 +457,13 @@ Checked claims:
 * [RV64.Execute.returns_splitPush](RV64/ExecuteSplitSpend.lean)
   checks the constructor and both Steps with one push per script.
   The final status follows the truth of the locking payload.
+* [RV64.Execute.dupOne](RV64/ExecuteDupOne.lean) checks the linked
+  DupN(1) call with the write barrier off and a spare slot. The new
+  header has the same pointer, length and capacity as the old top.
+* [RV64.Execute.PushReady.dup](RV64/ExecuteDupStep.lean) reads OP_DUP,
+  charges one operation and returns to Step+214 with all prior slots
+  intact. The top can come from another script. Starting at depth 1
+  through 1,000 leaves the new depth check to Step.
 * [RV64.Execute.FirstPush.switch](RV64/ExecuteSwitch.lean)
   follows the first push through the script switch. Step starts
   script one at offset zero with the unlocking item still present.

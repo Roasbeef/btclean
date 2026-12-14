@@ -1638,6 +1638,16 @@ checking to be disabled or the selected witness to be empty.
 The caller supplies the entry layout and reached services.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSplitSpend`.
 
+[RV64.Execute.PushReady.dup](../../BtcLean/Impl/ISA/RV64/ExecuteDupStep.lean)
+reads OP_DUP from a represented script, checks the live opcode record
+and calls the linked [DupN(1)](../../BtcLean/Impl/ISA/RV64/ExecuteDupOne.lean).
+The proof requires fewer than 201 previous charged operations, depth
+1 through 1,000, the 1,003-slot array, the disabled write barrier and
+a separate 156-byte helper region with stack guard clearance. Both
+top slots refer to the original bytes. The checked path stops at
+Step+214 before testing the new depth, which can be 1,001.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
+
 [RV64.Execute.returns_pushSequence](../../BtcLean/Impl/ISA/RV64/ExecutePushSpend.lean)
 binds the linked constructor and Execute to the independent Script
 verdict. With WITNESS off and an empty unlocking script, the final
