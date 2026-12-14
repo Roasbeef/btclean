@@ -93,6 +93,14 @@ rejection. Otherwise both checked Execute runs return the verdict.
 Both entry representations and runtime responses are hypotheses.
 Replay with `lake build BtcLean.Impl.ISA.Spend.PushSequenceBtcd`.
 
+[Spend.agree_pushSequenceOverLimit](../../BtcLean/Impl/ISA/Spend/PushLimitAgreement.lean)
+checks rejection on the same selected input for an empty scriptSig
+and exactly 1,001 complete nonempty locking pushes within 10,000
+bytes. With an unexpected witness, btcd rejects in NewEngine.
+Otherwise Execute reports its depth error. Core returns false
+after releasing all 1,001 payloads, with status seven when requested.
+Replay with `lake build BtcLean.Impl.ISA.Spend.PushLimitAgreement`.
+
 [Spend.agree_pushSequence](../../BtcLean/Impl/ISA/Spend/SequenceAgreement.lean)
 uses the same ordered coins, input, flags and transaction for all
 four runs. The scriptSig is empty. The locking script has one to

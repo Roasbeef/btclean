@@ -1208,6 +1208,9 @@ Checked claims:
 * [Spend.agree_btcdPushSequence](Spend/PushSequenceBtcd.lean)
   proves that both btcd pins agree with Script on a sequence
   of nonempty data pushes and an empty unlocking script.
+* [Spend.agree_pushSequenceOverLimit](Spend/PushLimitAgreement.lean)
+  proves rejection by both clients on both targets at the first
+  excess push, including a potential earlier constructor error.
 * [Spend.agree_pushSequence](Spend/SequenceAgreement.lean) proves
   all four verdicts agree with `scriptCheck` for an empty scriptSig
   and one to 1,000 nonempty data pushes within the script size limit.
