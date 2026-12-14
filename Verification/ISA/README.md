@@ -1453,6 +1453,12 @@ and check them before the next allocation can reuse a destination.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessZeroReadback
 BtcLean.Impl.ISA.X86.EngineWitnessZeroReadback`.
 
+EngineCheck compares the initial register slots and every populated
+memory interval for both the OP_1 and OP_0 OP_NOP proofs against
+the replay state prepared from each pinned ELF. The rejection case
+includes both message strings and the common error descriptor size.
+These comparisons leave other memory unconstrained.
+
 Three more cases per binary stop at the constructor return. Each
 selects a different input with a nonempty scriptSig and checks the
 original lengths and capacities in the two script headers and the

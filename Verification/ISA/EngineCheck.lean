@@ -1,8 +1,8 @@
 import BtcLean.Script.Spend.WitnessProgram
 import BtcLean.Impl.ISA.RV64.EngineResult
-import BtcLean.Impl.ISA.RV64.EngineWitnessMemory
+import BtcLean.Impl.ISA.RV64.EngineWitnessZeroMemory
 import BtcLean.Impl.ISA.X86.EngineResult
-import BtcLean.Impl.ISA.X86.EngineWitnessMemory
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroMemory
 
 /-!
   # RV64 and x86-64 btcd constructor and execution replays
@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessMemory
   The linked caller chooses the allocation type and the boxing payload.
   Both the ignored DropN error and any final rejection are checked.
   OP_0 OP_NOP must reject after advancing the tokenizer twice.
-  Both OP_1 fixtures are compared with their initialized ELF replays.
+  The OP_1 and OP_0 OP_NOP fixtures are compared with both initialized ELF replays.
   Additional constructor runs check pushed data and the P2SH marker.
 -/
 
@@ -165,18 +165,18 @@ private def finished (i : Image) (m : Memory) (a b op len : Word) : Bool :=
 
 -- Compare the populated intervals with the initialized replay. Other
 -- ELF bytes are unconstrained. Include the descriptor and message used
--- by the ignored DropN conversion on both targets.
-private def checkWitness (arch : String) (count : Nat) (entry regs : Nat → Word)
+-- by the ignored DropN conversion and the final false-stack error.
+private def checkWitness (arch script : String) (count : Nat) (entry regs : Nat → Word)
     (m : Memory) (parts : List BtcLean.Impl.ISA.RV64.EngineWitness.Segment) : IO Unit := do
   for j in [:count] do
     unless entry j == regs j do
-      throw (IO.userError s!"{arch} OP_1 fixture disagrees at register {j}.")
+      throw (IO.userError s!"{arch} {script} fixture disagrees at register {j}.")
   for seg in parts do
     for i in [:seg.size] do
       let a := seg.start + word i
       unless m a == seg.byte i do
-        throw (IO.userError s!"{arch} OP_1 fixture disagrees at {a}.")
-  IO.println s!"{arch} OP_1 fixture matched the replay registers and all populated intervals."
+        throw (IO.userError s!"{arch} {script} fixture disagrees at {a}.")
+  IO.println s!"{arch} {script} fixture matched the replay registers and all populated intervals."
 
 -- The constructor-only trials use a nonempty unlocking script.
 -- The other trials continue into Execute with the returned engine.
@@ -234,9 +234,9 @@ private def response (s : State) (ptr : Word) (heap : Memory) : State :=
     | _ => 0xdead
   ⟨s.regs 1, regs, heap⟩
 
-private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Unit := do
+private def prepare (file : ByteArray) (index flags : Word) (trial : Trial) : State :=
   let op := trial.first
-  let mut s : State :=
+  let s : State :=
     ⟨btcdRV64NewEngineBase, entry index flags, loaded file index op⟩
   let cap := match trial with | .pushes _ => 96 | _ => trial.size
   let r := s.regs
@@ -245,7 +245,19 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
     | .single _ => s.mem
     | .zeroNop => storeLE 1 s.mem 0x1001 0x61
     | .pushes locking => withPushes s.mem index locking
-  s := { s with regs, mem }
+  { s with regs, mem }
+
+private def checkFixtures (file : ByteArray) (arch : String) : IO Unit := do
+  let pos := prepare file 0 0 (.single 81)
+  checkWitness arch "OP_1" 32 pos.regs BtcLean.Impl.ISA.RV64.EngineWitness.regs pos.mem
+    BtcLean.Impl.ISA.RV64.EngineWitness.parts
+  let neg := prepare file 0 0 .zeroNop
+  checkWitness arch "OP_0 OP_NOP" 32 neg.regs BtcLean.Impl.ISA.RV64.EngineWitness.ZeroNop.regs
+    neg.mem BtcLean.Impl.ISA.RV64.EngineWitness.ZeroNop.parts
+
+private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Unit := do
+  let op := trial.first
+  let mut s := prepare file index flags trial
   let mut execute := false
   let mut calls := 0
   for _ in [:1500] do
@@ -323,9 +335,9 @@ private def response (s : State) (ptr : Word) (heap : Memory) : State :=
     | _ => 0xdead
   ⟨readLE s.mem (s.regs 4) 8, regs, .unknown, heap, s.fsBase⟩
 
-private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Unit := do
+private def prepare (file : ByteArray) (index flags : Word) (trial : Trial) : State :=
   let op := trial.first
-  let mut s : State :=
+  let s : State :=
     ⟨btcdAMD64NewEngineBase, entry index flags, .unknown, loaded file index op, 0⟩
   let cap := match trial with | .pushes _ => 96 | _ => trial.size
   let r := s.regs
@@ -334,7 +346,19 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
     | .single _ => s.mem
     | .zeroNop => storeLE 1 s.mem 0x1001 0x61
     | .pushes locking => withPushes s.mem index locking
-  s := { s with regs, mem }
+  { s with regs, mem }
+
+private def checkFixtures (file : ByteArray) (arch : String) : IO Unit := do
+  let pos := prepare file 0 0 (.single 81)
+  checkWitness arch "OP_1" 48 pos.regs BtcLean.Impl.ISA.X86.EngineWitness.regs pos.mem
+    BtcLean.Impl.ISA.X86.EngineWitness.parts
+  let neg := prepare file 0 0 .zeroNop
+  checkWitness arch "OP_0 OP_NOP" 48 neg.regs BtcLean.Impl.ISA.X86.EngineWitness.ZeroNop.regs
+    neg.mem BtcLean.Impl.ISA.X86.EngineWitness.ZeroNop.parts
+
+private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Unit := do
+  let op := trial.first
+  let mut s := prepare file index flags trial
   let mut execute := false
   let mut calls := 0
   for _ in [:1500] do
@@ -382,13 +406,9 @@ def main (args : List String) : IO Unit := do
       ("x86-64", "btcd-amd64", EngineCheck.AMD64.run)] do
     let file ← IO.FS.readBinFile (System.FilePath.mk cache / path)
     if arch == "RV64" then
-      EngineCheck.checkWitness arch 32 (EngineCheck.RV64.entry 0 0)
-        BtcLean.Impl.ISA.RV64.EngineWitness.regs (EngineCheck.RV64.loaded file 0 81)
-        BtcLean.Impl.ISA.RV64.EngineWitness.parts
+      EngineCheck.RV64.checkFixtures file arch
     else
-      EngineCheck.checkWitness arch 48 (EngineCheck.AMD64.entry 0 0)
-        BtcLean.Impl.ISA.X86.EngineWitness.regs (EngineCheck.AMD64.loaded file 0 81)
-        BtcLean.Impl.ISA.X86.EngineWitness.parts
+      EngineCheck.AMD64.checkFixtures file arch
     for index in [0, 1, 2] do
       for flags in [0, 1] do
         for n in [:17] do
