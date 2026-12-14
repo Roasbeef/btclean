@@ -964,6 +964,16 @@ The operation count advances once. The two top headers refer to
 the same bytes, including when the source is the unlocking script.
 The new depth can be 1,001 before Step checks the limit.
 
+[X86.EngineWitness.KeyHash.request](../../BtcLean/Impl/ISA/X86/EngineWitnessHashRequest.lean)
+continues the mapped caller through the linked nipN return to +42
+and the first call to runtime.newobject at `0x421c20`. The original
+signature and key remain on the stack. The saved pointer, length
+and capacity come from the popped duplicate. Each saved input byte
+agrees with the selected key. The proof checks the +78 return link
+and argument address `0x9cfc40`. It stops before interpreting the
+descriptor, assigning an allocation or computing a hash.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessHashRequest`.
+
 [X86.EngineWitness.KeyHash.mapped](../../BtcLean/Impl/ISA/X86/EngineWitnessHashMapped.lean)
 uses a [separate layout](../../BtcLean/Impl/ISA/X86/EngineWitnessHashLayout.lean)
 that adds the linked opcodeHash160 bytes between NewEngine and

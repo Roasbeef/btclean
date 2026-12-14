@@ -577,6 +577,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWit
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.X86.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.X86.EngineWitnessSplitSetup
+import BtcLean.Impl.ISA.X86.EngineWitnessHashRequest
 import BtcLean.Impl.ISA.X86.EngineWitnessHashMapped
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
@@ -2016,6 +2017,7 @@ run_cmd do
     ``ISA.X86.Execute.PushCondition.toPop, ``ISA.X86.Execute.PushCondition.remove,
     ``ISA.X86.Execute.PushResult.observed, ``ISA.X86.Execute.PushResult.finish,
     ``ISA.X86.Execute.returns_dup, ``ISA.X86.EngineWitness.Dup.agrees,
+    ``ISA.X86.EngineWitness.KeyHash.request,
     ``ISA.X86.EngineWitness.KeyHash.mapped,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
@@ -2696,6 +2698,39 @@ run_cmd do
     if n == ``ISA.X86.EngineWitness.SequenceWit.agreesLimit then
       for part in [``ISA.X86.Execute.returns_pushLimitAbsent,
           ``ISA.X86.Execute.returns_pushLimitUnexpected] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.KeyHash.request then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.mapped,
+            ``ISA.X86.EngineWitness.KeyHash.HashRunAt.allocate,
+            ``ISA.X86.EngineWitness.KeyHash.AtRequest.keeps,
+            ``ISA.X86.EngineWitness.KeyHash.AtRequest.item,
+            ``ISA.X86.Execute.HashBeforeNew.saved, ``ISA.X86.Execute.HashBeforeNew.keep,
+            ``ISA.Spend.SplitFixture.unlocking, ``ISA.RV64.NewEngine.Loaded.after]),
+          (``ISA.X86.EngineWitness.KeyHash.AtRequest.item, [``ISA.X86.Execute.PushItem.keep]),
+          (``ISA.X86.EngineWitness.KeyHash.HashRunAt.allocate,
+            [``ISA.X86.EngineWitness.HashLayout.reload, ``ISA.RV64.NewEngine.Loaded.after,
+              ``ISA.X86.Execute.hashPop, ``ISA.X86.Execute.HashPopped.allocate,
+              ``ISA.X86.Execute.HashBeforeNew.head]),
+          (``ISA.X86.Execute.HashPopped.allocate, [``ISA.X86.Execute.HashPopped.trace,
+            ``ISA.X86.Execute.hashAllocate]),
+          (``ISA.X86.Execute.hashPop, [``ISA.X86.Execute.hashNip,
+            ``ISA.X86.Execute.hashStores_framed, ``ISA.X86.Execute.nipEntryWith,
+            ``ISA.X86.Execute.leaveNipWith, ``ISA.X86.Execute.nipWith]),
+          (``ISA.X86.Execute.nipWith, [``ISA.X86.Execute.nipTopAt]),
+          (``ISA.X86.Execute.nipAt, [``ISA.X86.Execute.nipEntryAt, ``ISA.X86.Execute.leaveNip,
+            ``ISA.X86.Execute.nipWith]),
+          (``ISA.X86.Execute.nipEntryAt, [``ISA.X86.Execute.nipEntryWith]),
+          (``ISA.X86.Execute.leaveNip, [``ISA.X86.Execute.leaveNipWith])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Spend.SplitFixture.entry, ``ISA.X86.NewEngine.returns_unlessHash,
+          ``ISA.X86.Execute.executePairDup, ``ISA.X86.Execute.PushReady.hash160,
+          ``ISA.X86.Execute.callHash160, ``ISA.X86.Execute.nipTopAt,
+          ``ISA.SpendImages.btcdAMD64OpcodeHash160, ``ISA.SpendImages.btcdAMD64NipN,
+          ``ISA.SpendImages.btcdAMD64NewObject, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.mapped then
       for (caller, parts) in [
