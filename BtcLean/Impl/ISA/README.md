@@ -1402,6 +1402,10 @@ Checked claims:
   follows the allocator's clear direction flag through the forward
   store. The linked SHA-256 constructor receives thirteen zero
   words and the copied key remains readable in its own allocation.
+* [X86.Verify.SequencePool.KeyHash.writeSha](X86/VerifyUnlockShaWriter.lean)
+  checks the constructor's return and the call to SHA-256 Write.
+  The eight words match `Sha256.initialHash`, the count is zero
+  and the readable input range contains the second unlocking push.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

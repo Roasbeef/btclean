@@ -5112,6 +5112,17 @@ three stack entries, the result vector and the rest of the script
 survive. This proof stops at the first constructor instruction.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockShaConstructor`.
 
+[SequencePool.KeyHash.writeSha](../../BtcLean/Impl/ISA/X86/VerifyUnlockShaWriter.lean)
+checks both aligned loads of the pinned SHA-256 initial vector.
+The eight words agree with `Sha256.initialHash`. The constructor
+zeros the count, checks the saved guard and returns to
+EvalScript+9555. The next call reaches Write with the initialized
+receiver in RDI and the copied public key's address and length in
+RSI and RDX. Its readable range is separate from the receiver,
+result buffer and return link to EvalScript+9574. The three
+stack items and 23 unread locking bytes survive at entry to Write.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockShaWriter`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
