@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.X86.ExecuteCondition
 
 /-!
-  # Testing a single main stack item on x86-64
+  # Testing a nonempty main stack on x86-64
 
   The final check skips the Taproot success shortcut, sees two
   exhausted scripts and tests the stack depth. A depth of one
@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.X86.ExecuteCondition
   Checked claims:
   * A plain completed engine with one item reaches PopBool for
     either value of the clean stack bit.
+  * The final nonempty test passes for any depth from 1 to 1000.
   * PopBool calls nipN with index zero, passing the main stack.
 -/
 
@@ -19,6 +20,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Scan (Framed)
+open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Execute (Plain)
 
@@ -108,6 +110,33 @@ theorem cleanOne
   dsimp only
   decide
 
+/-- For any legal positive depth the final test calls PopBool
+with the address of the engine's main stack. -/
+theorem checkPopDepth {d : Nat}
+    (mapped : Mapped btcdAMD64CheckErrorConditionBase btcdAMD64CheckErrorCondition m)
+    (ex : UserSpan p.executable btcdAMD64CheckErrorConditionBase btcdAMD64CheckErrorCondition.size)
+    (read : UserSpan p.readable vm 440)
+    (one : readLE m (vm + 296) 8 = word (d + 1)) (bound : d < 1000)
+    (write : UserSpan p.writable sp 440) (ptr : r 0 = vm) (top : r 4 = sp + 328) :
+    CheckedArrives p ⟨btcdAMD64CheckErrorConditionBase + 292, r, f, m, fs⟩ (fun t =>
+      t.pc = btcdAMD64PopBoolBase ∧ t.regs 4 = sp + 320 ∧ t.regs 5 = r 5 ∧
+      t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
+      t.regs 0 = vm + 288 ∧
+      t.mem = storeLE 8 m (sp + 320) (btcdAMD64CheckErrorConditionBase + 314)) := by
+  x86_block mapped
+  simp only [zeroAdd, ptr, one]
+  refine ⟨Spend.xSlot read (by decide), ?_⟩
+  have signed : ((word (d + 1)).truncate 32).toInt = ↑(d + 1) := by
+    rw [word, BitVec.truncate, BitVec.setWidth_ofNat_of_le (by decide), ← BitVec.ofInt_natCast,
+      BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)]
+  rw [signed, ite_eq_right (by rw [decide_eq_true_eq]; omega)]
+  x86_block mapped
+  simp only [ptr, top, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
+  refine ⟨Spend.xSlot write (by decide), ?_, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl,
+    rfl, rfl, rfl⟩
+  dsimp only
+  decide
+
 /-- At depth one the final test calls PopBool with the address
 of the engine's main stack. -/
 theorem checkPop
@@ -120,16 +149,7 @@ theorem checkPop
       t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
       t.regs 0 = vm + 288 ∧
       t.mem = storeLE 8 m (sp + 320) (btcdAMD64CheckErrorConditionBase + 314)) := by
-  x86_block mapped
-  simp only [zeroAdd, ptr, one]
-  refine ⟨Spend.xSlot read (by decide), ?_⟩
-  rw [ite_eq_right (by decide)]
-  x86_block mapped
-  simp only [ptr, top, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
-  refine ⟨Spend.xSlot write (by decide), ?_, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl,
-    rfl, rfl, rfl⟩
-  dsimp only
-  decide
+  exact checkPopDepth (d := 0) mapped ex read one (by decide) write ptr top
 
 /-- PopBool saves the caller base pointer and calls nipN for the
 top stack entry, leaving its own return address in memory. -/

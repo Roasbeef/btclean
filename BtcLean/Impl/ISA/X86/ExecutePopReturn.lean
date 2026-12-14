@@ -79,16 +79,16 @@ theorem leavePopBytes (mapped : Mapped btcdAMD64PopBoolBase btcdAMD64PopBool m)
   obtain ⟨before, t, trace, post⟩ := finish
   exact ⟨before, t, run.trans trace, post⟩
 
-/-- The final condition method observes castToBool for the same
-bytes supplied by the linked stack removal. -/
-theorem Removed.payload
-    (req : Removed live m heap old fs vm bp ra (r 14) buf (word bytes.length) capacity t)
+/-- With d items remaining, PopBool returns the Boolean cast of
+the exact bytes in the removed slice. -/
+theorem RemovedAt.payload {d : Nat}
+    (req : RemovedAt live m heap old fs vm bp ra (r 14) buf (word bytes.length) capacity d t)
     (env : Setup p live old m) (images : CheckImages p live old m)
     (ctx : Parsing p live m old (r 14) (r 0) pk)
     (payload : UserSpan p.readable buf bytes.length) (bound : bytes.length ≤ 520)
     (contents : ∀ j (h : j < bytes.length), t.mem (buf + word j) = bytes[j].toBitVec) :
-    Returns p t (Observed live m old fs vm bp ra (r 14)
-      (if Script.castToBool bytes then 1 else 0)) := by
+    Returns p t (ObservedAt live m old fs vm bp ra (r 14)
+      (if Script.castToBool bytes then 1 else 0) d) := by
   obtain ⟨pc, rs, flags, out, tls⟩ := t
   obtain ⟨addr, top, _, thread, seg, lo, hi, ptr, size, _, nil, _, _, depth, base,
     link, caller, outer, kept⟩ := req
@@ -103,5 +103,17 @@ theorem Removed.payload
     l.trans lo, h.trans hi, value, err, obj, ?_⟩
   rw [same]
   exact ⟨depth, caller, outer, kept⟩
+
+/-- The final condition method observes castToBool for the same
+bytes supplied by the linked stack removal. -/
+theorem Removed.payload
+    (req : Removed live m heap old fs vm bp ra (r 14) buf (word bytes.length) capacity t)
+    (env : Setup p live old m) (images : CheckImages p live old m)
+    (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (payload : UserSpan p.readable buf bytes.length) (bound : bytes.length ≤ 520)
+    (contents : ∀ j (h : j < bytes.length), t.mem (buf + word j) = bytes[j].toBitVec) :
+    Returns p t (Observed live m old fs vm bp ra (r 14)
+      (if Script.castToBool bytes then 1 else 0)) := by
+  exact RemovedAt.payload (d := 0) req env images ctx payload bound contents
 
 end BtcLean.Impl.ISA.X86.Execute

@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.X86.ExecuteObservePositive
 import BtcLean.Impl.ISA.X86.ExecuteFalseReturn
 
 /-!
-  # Returning a nil x86-64 Script error for positive constants
+  # Returning a nil x86-64 Script error after a true pop
 
   The final check sees a true Boolean and a nil pop error. Three
   checked returns carry the nil error interface to the caller.
@@ -10,7 +10,8 @@ import BtcLean.Impl.ISA.X86.ExecuteFalseReturn
   Checked claims:
   * The final condition accepts without constructing an error.
   * The loop and public wrapper return through their saved links.
-  * Execute restores the caller and leaves the stack at depth zero.
+  * Execute restores the caller and preserves the post-pop depth.
+  * A single positive constant leaves the stack at depth zero.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Execute
@@ -18,6 +19,7 @@ namespace BtcLean.Impl.ISA.X86.Execute
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Scan (Framed)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.RV64.NewEngine (Loaded SliceAt)
@@ -57,21 +59,28 @@ theorem leaveTrue
   have target : (readLE m (sp + 376) 8).toNat < 2 ^ 47 := by rw [link]; decide
   exact ⟨Spend.xSlot read (by decide), Spend.xSlot read (by decide), target, link, rfl, saved⟩
 
+/-- The public RET delivers nil error words and preserves the
+post-pop depth d. The error-table test determines the verdict. -/
+def AcceptedAt (live : Word → Prop) (m : Memory) (old fs vm bp ra g : Word)
+    (verdict : Bool) (d : Nat) (t : State) : Prop :=
+  t.pc = ra ∧ t.regs 4 = old + 208 ∧ t.regs 5 = bp ∧ t.regs 14 = g ∧
+  t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧ t.regs 0 = 0 ∧ t.regs 3 = 0 ∧
+  readLE t.mem (vm + 296) 8 = word d ∧ Preserved live old 296 m t.mem ∧
+  (t.regs 0 == 0) = verdict
+
 /-- The public caller sees both nil error words after the final RET.
 The observed table test determines the verdict. -/
 def Accepted (live : Word → Prop) (m : Memory) (old fs vm bp ra g : Word)
     (verdict : Bool) (t : State) : Prop :=
-  t.pc = ra ∧ t.regs 4 = old + 208 ∧ t.regs 5 = bp ∧ t.regs 14 = g ∧
-  t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧ t.regs 0 = 0 ∧ t.regs 3 = 0 ∧
-  readLE t.mem (vm + 296) 8 = 0 ∧ Preserved live old 296 m t.mem ∧ (t.regs 0 == 0) = verdict
+  AcceptedAt live m old fs vm bp ra g verdict 0 t
 
-/-- Three checked returns deliver the nil error interface to the
-original caller, restoring its stack pointer and saved base pointer. -/
-theorem Observed.finish (obs : Observed live m old fs vm bp ra g 1 t)
+/-- The three returns deliver a nil error to the original caller
+and preserve the remaining stack depth. -/
+theorem ObservedAt.finish {d : Nat} (obs : ObservedAt live m old fs vm bp ra g 1 d t)
     (images : Images p live old m)
     (checks : CheckImages p live old m) (read : UserSpan p.readable (child old) 440)
     (canonical : ra.toNat < 2 ^ 47) :
-    Returns p t (Accepted live m old fs vm bp ra g true) := by
+    Returns p t (AcceptedAt live m old fs vm bp ra g true d) := by
   obtain ⟨pc, rs, flags, out, tls⟩ := t
   obtain ⟨addr, top, _, thread, seg, lo, hi, yes, nil, _, depth, saved, links, kept⟩ := obs
   dsimp only at addr top thread seg lo hi yes nil depth saved links kept
@@ -100,6 +109,15 @@ theorem Observed.finish (obs : Observed live m old fs vm bp ra g 1 t)
     low.trans (l'.trans (l.trans lo)), high.trans (h'.trans (h.trans hi)), result, ptr, ?_⟩
   rw [endMem, result]
   exact ⟨depth, kept, rfl⟩
+
+/-- Three checked returns deliver the nil error interface to the
+original caller, restoring its stack pointer and saved base pointer. -/
+theorem Observed.finish (obs : Observed live m old fs vm bp ra g 1 t)
+    (images : Images p live old m)
+    (checks : CheckImages p live old m) (read : UserSpan p.readable (child old) 440)
+    (canonical : ra.toNat < 2 ^ 47) :
+    Returns p t (Accepted live m old fs vm bp ra g true) := by
+  exact ObservedAt.finish (d := 0) obs images checks read canonical
 
 /-- A positive constant returns from public Execute with a nil error.
 One byte allocation and one conversion occur between the checked runs. -/

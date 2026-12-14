@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.X86.ExecuteFalse
   Checked claims:
   * The linked conversion call supplies code 10 with the correct
     message pointer and length.
-  * The returned copy retains all three words, the empty main
+  * The returned copy retains all three words, the post-pop
     stack depth and the original chain of caller slots.
 -/
 
@@ -19,6 +19,7 @@ namespace BtcLean.Impl.ISA.X86.Execute
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.X86.NewEngine
 open BtcLean.Impl.ISA.Core.Heap (Preserved)
@@ -35,17 +36,22 @@ structure RejectLive (live protect : Word → Prop) (old vm : Word) : Prop where
   outside : ∀ a n, Span live a n → DisjointRead old 296 a n → Span protect a n
   /-- The three base pointers and caller links lie in these upper slots. -/
   stack : Span protect (child old + 368) 72
-  /-- The engine's empty main stack depth remains available. -/
+  /-- The engine's post-pop main stack depth remains available. -/
   engine : Span protect vm 440
 
-/-- The returned pointer names a copy of error 10 and the caller
-links still name the actual loop, wrapper and caller continuations. -/
-def FalseCopy (live : Word → Prop) (m : Memory) (old fs vm bp ra g : Word) (t : State) : Prop :=
+/-- The error copy preserves the caller links and depth d. -/
+def FalseCopyAt (live : Word → Prop) (m : Memory) (old fs vm bp ra g : Word)
+    (d : Nat) (t : State) : Prop :=
   t.pc = btcdAMD64CheckErrorConditionBase + 381 ∧ t.regs 4 = child old + 328 ∧
   t.regs 14 = g ∧ t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
   t.regs 0 ≠ 0 ∧ Spend.ErrorAt t.mem (t.regs 0) 10 0xad607b 44 ∧
   readLE t.mem (child old + 368) 8 = child old + 400 ∧ Outer t.mem (child old) bp ra ∧
-  readLE t.mem (vm + 296) 8 = 0 ∧ Preserved live old 296 m t.mem
+  readLE t.mem (vm + 296) 8 = word d ∧ Preserved live old 296 m t.mem
+
+/-- The returned pointer names a copy of error 10 and the caller
+links still name the actual loop, wrapper and caller continuations. -/
+def FalseCopy (live : Word → Prop) (m : Memory) (old fs vm bp ra g : Word) (t : State) : Prop :=
+  FalseCopyAt live m old fs vm bp ra g 0 t
 
 /-- The error stores and conversion leave the three links and
 base pointers used by the epilogues untouched. -/
@@ -63,16 +69,15 @@ theorem falseLinks (saved : readLE m (sp + 368) 8 = sp + 400) (outer : Outer m s
     (slot 56 (by decide)).trans c, (slot 40 (by decide)).trans d,
     (slot 32 (by decide)).trans e, (slot 8 (by decide)).trans f⟩
 
-/-- With the observed false bit the checked instructions construct
-error 10. The copy contract supplies the nonzero pointer that the
-condition epilogue returns as the interface data. -/
-theorem Observed.box (obs : Observed live m old fs vm bp ra g 0 t)
+/-- After a false pop at remaining depth d, the final conversion
+returns a copy of error 10 while preserving d and all live links. -/
+theorem ObservedAt.box {d : Nat} (obs : ObservedAt live m old fs vm bp ra g 0 d t)
     (checks : CheckImages p live old m) (drop : DropImages p live old m)
     (read : UserSpan p.readable (child old) 440) (write : UserSpan p.writable (child old) 440)
     (free : StackClear live old) (clear : Clear old vm 440)
     (regions : RejectLive live protect old vm) (runtime : Runtime p respond protect t) :
     ∃ u, ViaConversion p protect respond (btcdAMD64CheckErrorConditionBase + 381)
-      10 0xad607b 44 t u ∧ FalseCopy live m old fs vm bp ra g u := by
+      10 0xad607b 44 t u ∧ FalseCopyAt live m old fs vm bp ra g d u := by
   obtain ⟨pc, rs, flags, out, tls⟩ := t
   obtain ⟨addr, top, _, thread, seg, lo, hi, no, nil, _, depth, saved, outer, kept⟩ := obs
   dsimp only at addr top thread seg lo hi no nil depth saved outer kept
@@ -104,5 +109,17 @@ theorem Observed.box (obs : Observed live m old fs vm bp ra g 0 t)
     exact (stores _ _ ((separate clear).field 296 8 (by decide))).trans depth
   intro a n alive outside
   exact (keep.read (regions.outside a n alive outside)).trans (preservation a n alive outside)
+
+/-- With the observed false bit the checked instructions construct
+error 10. The copy contract supplies the nonzero pointer that the
+condition epilogue returns as the interface data. -/
+theorem Observed.box (obs : Observed live m old fs vm bp ra g 0 t)
+    (checks : CheckImages p live old m) (drop : DropImages p live old m)
+    (read : UserSpan p.readable (child old) 440) (write : UserSpan p.writable (child old) 440)
+    (free : StackClear live old) (clear : Clear old vm 440)
+    (regions : RejectLive live protect old vm) (runtime : Runtime p respond protect t) :
+    ∃ u, ViaConversion p protect respond (btcdAMD64CheckErrorConditionBase + 381)
+      10 0xad607b 44 t u ∧ FalseCopy live m old fs vm bp ra g u := by
+  exact ObservedAt.box (d := 0) obs checks drop read write free clear regions runtime
 
 end BtcLean.Impl.ISA.X86.Execute

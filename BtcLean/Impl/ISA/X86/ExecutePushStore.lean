@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.X86.ExecutePushRoom
-import BtcLean.Impl.ISA.StackPush
+import BtcLean.Impl.ISA.X86.ExecuteStackSlot
 
 /-!
   # The x86-64 stack writes for an arbitrary data push
@@ -34,22 +34,6 @@ variable {main ptr len capacity : Word} {d slots : Nat}
 
 private theorem zeroAdd (a : Word) : 0 + a = a := BitVec.zero_add a
 
-private theorem shifted (d : Nat) :
-    (word (d + 1) + (word (d + 1) <<< 1)) <<< 3 = word (24 * d) + 24 := by
-  rw [BitVec.shiftLeft_eq_mul_twoPow, BitVec.shiftLeft_eq_mul_twoPow]
-  change (word (d + 1) + word (d + 1) * 2) * 8 = word (24 * d) + 24
-  have scale (x : Word) : x + x * 2 = x * 3 := by
-    rw [show (3 : Word) = 1 + 2 from rfl, BitVec.mul_add, show x * 1 = x from BitVec.mul_one x]
-  rw [scale, BitVec.mul_assoc, word, word, BitVec.ofNat_add, BitVec.ofNat_mul, BitVec.add_mul,
-    BitVec.mul_comm (BitVec.ofNat 64 d)]
-  rfl
-
-private theorem address (main delta : Word) (d : Nat) :
-    main + (((word (d + 1) + ((word (d + 1) <<< 1) + 0)) <<< 3) + delta) =
-      StackPush.slot main d + (24 + delta) := by
-  have addZero (x : Word) : x + 0 = x := BitVec.add_zero x
-  simp only [addZero, shifted, StackPush.slot, BitVec.add_assoc]
-
 /-- With a free item and the write barrier off, the handler stores
 the new depth and publishes the payload length, capacity and pointer
 in exactly that order. -/
@@ -74,11 +58,11 @@ theorem pushSlice (mapped : Mapped btcdAMD64DispatchOpcodeBase btcdAMD64Dispatch
   refine ⟨Spend.xSlot write (by decide), ?_⟩
   have image := mapped.afterStore 8 (word (d + 1)) (safe.storeField 296 8 (by decide))
   x86_block image
-  simp only [zeroAdd, depth, array, size, address, BitVec.reduceNeg, BitVec.reduceAdd]
+  simp only [zeroAdd, depth, array, size, stackSlotAddress, BitVec.reduceNeg, BitVec.reduceAdd]
   refine ⟨items.field 8 8 (by decide), ?_⟩
   have mid := image.afterStore 8 len (slot.storeField 8 8 (by decide))
   x86_block mid
-  simp only [zeroAdd, array, cap, address, BitVec.reduceNeg, BitVec.reduceAdd]
+  simp only [zeroAdd, array, cap, stackSlotAddress, BitVec.reduceNeg, BitVec.reduceAdd]
   refine ⟨items.field 16 8 (by decide), ?_⟩
   have last := mid.afterStore 8 capacity (slot.storeField 16 8 (by decide))
   x86_block last
@@ -88,7 +72,7 @@ theorem pushSlice (mapped : Mapped btcdAMD64DispatchOpcodeBase btcdAMD64Dispatch
     (engineFlag.storeField 296 8 (by decide)).read_store, disabled]
   rw [ite_eq_left (by decide)]
   x86_block last
-  simp only [zeroAdd, array, data, address, BitVec.reduceNeg, BitVec.reduceAdd]
+  simp only [zeroAdd, array, data, stackSlotAddress, BitVec.reduceNeg, BitVec.reduceAdd]
   refine ⟨items.field 0 8 (by decide), ?_, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   dsimp only
   decide

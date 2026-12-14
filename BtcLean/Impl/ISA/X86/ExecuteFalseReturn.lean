@@ -19,6 +19,7 @@ namespace BtcLean.Impl.ISA.X86.Execute
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.NewEngine
 open BtcLean.Impl.ISA.Core.Heap (Preserved)
@@ -29,16 +30,22 @@ variable {p : Permissions} {live : Word → Prop} {m : Memory} {r : Nat → Word
   {old fs vm pair script cap main alt bp ra g : Word} {s t : State}
   {respond : State → Option State} {f : Flags}
 
-/-- The public method has returned the copied ErrEvalFalse value.
-The verdict is the observed nil test on the actual error table. -/
-def Rejected (live : Word → Prop) (m : Memory) (old fs vm bp ra g : Word)
-    (verdict : Bool) (t : State) : Prop :=
+/-- The public method returns the copied ErrEvalFalse value while
+retaining depth d. The non-nil error table gives the verdict. -/
+def RejectedAt (live : Word → Prop) (m : Memory) (old fs vm bp ra g : Word)
+    (verdict : Bool) (d : Nat) (t : State) : Prop :=
   t.pc = ra ∧ t.regs 4 = old + 208 ∧ t.regs 5 = bp ∧ t.regs 14 = g ∧
   t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
   t.regs 0 = btcdAMD64ErrorITabBase ∧ t.regs 3 ≠ 0 ∧
   Mapped btcdAMD64ErrorITabBase btcdAMD64ErrorITab t.mem ∧
-  Spend.ErrorAt t.mem (t.regs 3) 10 0xad607b 44 ∧ readLE t.mem (vm + 296) 8 = 0 ∧
+  Spend.ErrorAt t.mem (t.regs 3) 10 0xad607b 44 ∧ readLE t.mem (vm + 296) 8 = word d ∧
   Preserved live old 296 m t.mem ∧ (t.regs 0 == 0) = verdict
+
+/-- The public method has returned the copied ErrEvalFalse value.
+The verdict is the observed nil test on the actual error table. -/
+def Rejected (live : Word → Prop) (m : Memory) (old fs vm bp ra g : Word)
+    (verdict : Bool) (t : State) : Prop :=
+  RejectedAt live m old fs vm bp ra g verdict 0 t
 
 /-- The public return pops the same slot previously used for the
 constructor link, restoring the caller stack pointer. -/
@@ -46,13 +53,13 @@ theorem callerTop (old : Word) : child old + 440 = old + 208 := by
   exact (BitVec.add_assoc (child old) 432 8).symm.trans
     ((congrArg (· + 8) (caller old)).trans (BitVec.add_assoc old 200 8))
 
-/-- Three checked returns deliver the same error interface to the
-original caller. The final instruction is the public wrapper's RET. -/
-theorem FalseCopy.finish (copy : FalseCopy live m old fs vm bp ra g t)
+/-- The three checked returns preserve the error interface and
+depth d through the public wrapper's RET. -/
+theorem FalseCopyAt.finish {d : Nat} (copy : FalseCopyAt live m old fs vm bp ra g d t)
     (images : Images p live old m) (drop : DropImages p live old m)
     (checks : CheckImages p live old m) (read : UserSpan p.readable (child old) 440)
     (canonical : ra.toNat < 2 ^ 47) :
-    Returns p t (Rejected live m old fs vm bp ra g false) := by
+    Returns p t (RejectedAt live m old fs vm bp ra g false d) := by
   obtain ⟨pc, rs, flags, out, tls⟩ := t
   obtain ⟨addr, top, thread, seg, lo, hi, nz, err, saved, links, depth, kept⟩ := copy
   dsimp only at addr top thread seg lo hi nz err saved links depth kept
@@ -82,6 +89,15 @@ theorem FalseCopy.finish (copy : FalseCopy live m old fs vm bp ra g t)
     low.trans (l'.trans (l.trans lo)), high.trans (h'.trans (h.trans hi)), result, ?_⟩
   rw [endMem, ptr, result]
   exact ⟨nz, itab.1, err, depth, kept, rfl⟩
+
+/-- Three checked returns deliver the same error interface to the
+original caller. The final instruction is the public wrapper's RET. -/
+theorem FalseCopy.finish (copy : FalseCopy live m old fs vm bp ra g t)
+    (images : Images p live old m) (drop : DropImages p live old m)
+    (checks : CheckImages p live old m) (read : UserSpan p.readable (child old) 440)
+    (canonical : ra.toNat < 2 ^ 47) :
+    Returns p t (Rejected live m old fs vm bp ra g false) := by
+  exact FalseCopyAt.finish (d := 0) copy images drop checks read canonical
 
 /-- The two copies between the Execute entry and its last instruction
 box the ignored DropN error and the returned ErrEvalFalse value. -/

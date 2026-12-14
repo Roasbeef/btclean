@@ -655,6 +655,15 @@ including when the payload would itself cast to false. Replay with
 `lake build BtcLean.Impl.ISA.X86.ExecutePayloadAbsent` and
 `lake build BtcLean.Impl.ISA.X86.ExecutePayloadUnexpected`.
 
+[X86.Execute.returns_pushSequence](../../BtcLean/Impl/ISA/X86/ExecutePushSpend.lean)
+binds the linked constructor and Execute to the independent Script
+verdict. With WITNESS off and an empty unlocking script, the final
+pop selects the last item, checks its bytes for zero or negative
+zero and leaves one fewer item. A false top returns ErrEvalFalse.
+The proof assumes the represented engine layout and the explicit
+allocation and error conversion contracts.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushSpend`.
+
 [X86.Execute.returns_payload](../../BtcLean/Impl/ISA/X86/ExecutePayloadSpend.lean)
 follows the constructor and Execute for an empty scriptSig and one
 direct or prefixed push of one to 520 bytes. The checked PopBool

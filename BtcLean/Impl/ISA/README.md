@@ -766,6 +766,9 @@ Checked claims:
   runs the push for an empty selected witness.
   [X86.Execute.returns_payloadUnexpected](X86/ExecutePayloadUnexpected.lean)
   returns constructor error 63 for a nonempty witness.
+* [X86.Execute.returns_pushSequence](X86/ExecutePushSpend.lean)
+  follows a nonempty sequence of data pushes from NewEngine
+  through the final pop, Boolean conversion and Execute return.
 * [X86.Execute.returns_payload](X86/ExecutePayloadSpend.lean)
   checks both btcd returns for one nonempty data push. The
   [Boolean loop](X86/ExecutePopBytes.lean) distinguishes an early

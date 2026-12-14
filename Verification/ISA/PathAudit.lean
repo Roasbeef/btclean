@@ -258,6 +258,7 @@ import BtcLean.Impl.ISA.X86.ExecuteFinish
 import BtcLean.Impl.ISA.X86.ExecuteCondition
 import BtcLean.Impl.ISA.X86.ExecuteObserve
 import BtcLean.Impl.ISA.X86.ExecutePayloadSpend
+import BtcLean.Impl.ISA.X86.ExecutePushSpend
 import BtcLean.Impl.ISA.X86.ExecutePayloadAbsent
 import BtcLean.Impl.ISA.X86.ExecutePayloadUnexpected
 import BtcLean.Impl.ISA.X86.ExecuteZeroSpend
@@ -1125,6 +1126,14 @@ run_cmd do
     ``ISA.X86.Execute.Removed.payload, ``ISA.X86.Execute.PushedSlice.drop,
     ``ISA.X86.Execute.FirstPush.observed, ``ISA.X86.Execute.FirstPush.finish,
     ``ISA.X86.Execute.returns_payloadAbsent, ``ISA.X86.Execute.returns_payloadUnexpected,
+    ``ISA.X86.Execute.PushCondition.toPop, ``ISA.X86.Execute.PushCondition.remove,
+    ``ISA.X86.Execute.PushResult.observed, ``ISA.X86.Execute.PushResult.finish,
+    ``ISA.X86.Execute.executePushVerdict, ``ISA.X86.Execute.returns_pushSequence,
+    ``ISA.X86.Execute.checkPopDepth, ``ISA.X86.Execute.nipEntryAt,
+    ``ISA.X86.Execute.nipTopAt, ``ISA.X86.Execute.nipAt,
+    ``ISA.X86.Execute.AtNip.removeAt, ``ISA.X86.Execute.RemovedAt.payload,
+    ``ISA.X86.Execute.ObservedAt.box, ``ISA.X86.Execute.FalseCopyAt.finish,
+    ``ISA.X86.Execute.ObservedAt.finish,
     ``ISA.X86.Execute.returns_payload,
     ``ISA.X86.Execute.leaveTrue, ``ISA.X86.Execute.Observed.finish,
     ``ISA.X86.Execute.executePositive, ``ISA.X86.Execute.returns_positive,
@@ -1326,6 +1335,8 @@ run_cmd do
       else if n == ``ISA.RV64.NewEngine.leaveSuccess || n == ``ISA.RV64.NewEngine.Ready.finish then
         ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Next.checked_finishOne then ``ISA.RV64.returns_block
+      else if n == ``ISA.X86.Execute.ObservedAt.finish ||
+          n == ``ISA.X86.Execute.FalseCopyAt.finish then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveTrue || n == ``ISA.X86.Execute.Observed.finish then
         ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.Pushed.resume || n == ``ISA.X86.Execute.leavePopPositive ||
@@ -3946,11 +3957,24 @@ run_cmd do
           ``ISA.X86.Execute.requestNumber, ``ISA.X86.Execute.numberHeap_kept] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Execute.zeroObserved then
+      for (orig, strong) in [
+          (``ISA.X86.Execute.nipEntry, ``ISA.X86.Execute.nipEntryAt),
+          (``ISA.X86.Execute.nipTop, ``ISA.X86.Execute.nipTopAt),
+          (``ISA.X86.Execute.nip, ``ISA.X86.Execute.nipAt),
+          (``ISA.X86.Execute.checkPop, ``ISA.X86.Execute.checkPopDepth),
+          (``ISA.X86.Execute.AtNip.remove, ``ISA.X86.Execute.AtNip.removeAt),
+          (``ISA.X86.Execute.Removed.payload, ``ISA.X86.Execute.RemovedAt.payload),
+          (``ISA.X86.Execute.Observed.finish, ``ISA.X86.Execute.ObservedAt.finish),
+          (``ISA.X86.Execute.Observed.box, ``ISA.X86.Execute.ObservedAt.box),
+          (``ISA.X86.Execute.FalseCopy.finish, ``ISA.X86.Execute.FalseCopyAt.finish)] do
+        unless (env.find? orig).get!.getUsedConstantsAsSet.contains strong do
+          throwError "{orig} bypasses {strong}"
       for part in [``ISA.X86.Execute.zeroCondition, ``ISA.X86.Execute.AtCondition.remove,
           ``ISA.X86.Execute.AtCondition.toPop, ``ISA.X86.Execute.conditionEntry,
           ``ISA.X86.Execute.cleanOne, ``ISA.X86.Execute.checkPop, ``ISA.X86.Execute.AtPop.toNip,
-          ``ISA.X86.Execute.callNip, ``ISA.X86.Execute.AtNip.remove, ``ISA.X86.Execute.nip,
-          ``ISA.X86.Execute.nipEntry, ``ISA.X86.Execute.nipTop, ``ISA.X86.Execute.leaveNip,
+          ``ISA.X86.Execute.callNip, ``ISA.X86.Execute.AtNip.remove, ``ISA.X86.Execute.AtNip.removeAt,
+          ``ISA.X86.Execute.nipAt, ``ISA.X86.Execute.nipEntryAt, ``ISA.X86.Execute.nipTopAt,
+          ``ISA.X86.Execute.leaveNip,
           ``ISA.X86.Execute.Removed.empty, ``ISA.X86.Execute.leavePopEmpty] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Execute.zeroCondition then
@@ -4097,13 +4121,41 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
       for part in [``ISA.X86.Execute.firstPush, ``ISA.X86.Execute.FirstPush.finish] do
         if used.contains part then throwError "{n} unexpectedly enters Execute"
+    if n == ``ISA.X86.Execute.returns_pushSequence then
+      for part in [``ISA.X86.Execute.executePushVerdict,
+          ``ISA.X86.Execute.executePushSequenceWith, ``ISA.X86.Execute.FirstPush.sequenceWith,
+          ``ISA.X86.Execute.firstPush, ``ISA.X86.Execute.PushStage.runWith,
+          ``ISA.X86.Execute.PushStage.appendWith, ``ISA.X86.Execute.PushItems.keep,
+          ``ISA.X86.Execute.PushResult.top, ``ISA.X86.Execute.stackSlotAddress,
+          ``ISA.X86.Execute.pushSlice, ``ISA.X86.Execute.PushResult.condition,
+          ``ISA.X86.Execute.PushResult.observed, ``ISA.X86.Execute.PushResult.finish,
+          ``ISA.X86.Execute.PushCondition.remove, ``ISA.X86.Execute.PushCondition.toPop,
+          ``ISA.X86.Execute.cleanDisabled, ``ISA.X86.Execute.checkPopDepth,
+          ``ISA.X86.Execute.conditionEntry, ``ISA.X86.Execute.DropAt.afterLive,
+          ``ISA.X86.Execute.AtPop.toNip, ``ISA.X86.Execute.AtNip.removeAt,
+          ``ISA.X86.Execute.nipAt, ``ISA.X86.Execute.nipEntryAt, ``ISA.X86.Execute.nipTopAt,
+          ``ISA.X86.Execute.leaveNip, ``ISA.X86.Execute.poppedAt_links,
+          ``ISA.X86.Execute.poppedAt_kept, ``ISA.X86.Execute.RemovedAt.payload,
+          ``ISA.X86.Execute.leavePopBytes, ``ISA.X86.Execute.scanPop,
+          ``ISA.X86.Execute.ObservedAt.finish, ``ISA.X86.Execute.leaveTrue,
+          ``ISA.X86.Execute.ObservedAt.box, ``ISA.X86.Execute.requestFalse,
+          ``ISA.X86.Execute.convert, ``ISA.X86.Execute.FalseCopyAt.finish,
+          ``ISA.X86.Execute.leaveFalse, ``ISA.X86.Execute.leaveLoop,
+          ``ISA.X86.Execute.leaveWrapper, ``ISA.Spend.scriptCheck_pushSequence,
+          ``ISA.Spend.PushSequence.noTemplates, ``ISA.X86.Parse.returns_complete,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block, ``ISA.X86.NewEngine.returns_unlessHash,
+          ``ISA.Spend.verifyScript_pushSequence, ``ISA.Spend.eval_pushSequence] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.X86.Execute.FirstPush.finish then
+        throwError "{n} unexpectedly uses the singleton verdict"
     if n == ``ISA.X86.Execute.returns_payload then
       for part in [``ISA.X86.Execute.newEngineFirstPush,
           ``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Parse.returns_complete,
           ``ISA.X86.Execute.firstPush, ``ISA.X86.Execute.ReadOpcode.push,
           ``ISA.X86.Execute.PushedSlice.drop, ``ISA.X86.Execute.terminalDone,
           ``ISA.X86.Execute.DropAt.run, ``ISA.X86.Execute.resumeStep,
-          ``ISA.X86.Execute.AtCondition.toPop, ``ISA.X86.Execute.nip,
+          ``ISA.X86.Execute.AtCondition.toPop, ``ISA.X86.Execute.nipAt,
           ``ISA.X86.Execute.Removed.payload, ``ISA.X86.Execute.leavePopBytes,
           ``ISA.X86.Execute.scanPop, ``ISA.X86.Execute.FirstPush.observed,
           ``ISA.X86.Execute.FirstPush.finish, ``ISA.X86.Execute.Observed.finish,

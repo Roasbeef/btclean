@@ -69,10 +69,31 @@ theorem toNip_framed (m : Memory) (sp : Word) :
     · decide
   exact fun _ _ _ => rfl
 
+/-- The final pop writes the saved caller words and depth d. -/
+def poppedAt (m : Memory) (sp vm : Word) (d : Nat) : Memory :=
+  nippedAt (popStores (conditionStores m sp) sp) sp vm d
+
 /-- From the final condition entry the four stack writes precede
 the nipN frame and main depth update. -/
 def popped (m : Memory) (sp vm : Word) : Memory :=
   nipped (popStores (conditionStores m sp) sp) sp vm
+
+/-- Writing the remaining stack depth d preserves the saved
+frame pointer and caller links. -/
+theorem poppedAt_links (d : Nat) (apart : DisjointRead sp 440 vm 440) (outer : Outer m sp bp ra) :
+    let out := poppedAt m sp vm d
+    readLE out (sp + 312) 8 = sp + 368 ∧
+    readLE out (sp + 320) 8 = btcdAMD64CheckErrorConditionBase + 314 ∧
+    readLE out (sp + 368) 8 = sp + 400 ∧ Outer out sp bp ra := by
+  have depth := apart.flip.storeField 296 8 (by decide)
+  have keep (off : Word) (fits : off.toNat + 8 ≤ 440) :
+      readLE (poppedAt m sp vm d) (sp + off) 8 =
+        readLE (storeLE 8 (popStores (conditionStores m sp) sp)
+          (sp + 280) (sp + 312)) (sp + off) 8 :=
+    DisjointRead.read_store (by simpa using depth.field off.toNat 8 fits) _ _
+  simp (disch := decide) only [Outer, keep, popStores, conditionStores,
+    DisjointRead.read_field, Scan.read_eight]
+  exact ⟨trivial, trivial, trivial, outer⟩
 
 /-- PopBool's saved frame pointer, link and callers' slots survive
 the write to the separate main stack header. -/
@@ -81,26 +102,26 @@ theorem popped_links (apart : DisjointRead sp 440 vm 440) (outer : Outer m sp bp
     readLE out (sp + 312) 8 = sp + 368 ∧
     readLE out (sp + 320) 8 = btcdAMD64CheckErrorConditionBase + 314 ∧
     readLE out (sp + 368) 8 = sp + 400 ∧ Outer out sp bp ra := by
-  have depth := apart.flip.storeField 296 8 (by decide)
-  have keep (off : Word) (fits : off.toNat + 8 ≤ 440) :
-      readLE (popped m sp vm) (sp + off) 8 =
-        readLE (storeLE 8 (popStores (conditionStores m sp) sp)
-          (sp + 280) (sp + 312)) (sp + off) 8 :=
-    DisjointRead.read_store (by simpa using depth.field off.toNat 8 fits) _ _
-  simp (disch := decide) only [Outer, keep, popStores, conditionStores,
-    DisjointRead.read_field, Scan.read_eight]
-  exact ⟨trivial, trivial, trivial, outer⟩
+  exact poppedAt_links 0 apart outer
 
-/-- All caller-protected reads survive the frame writes and the
-engine's depth decrement. -/
-theorem popped_kept {live : Word → Prop} {old : Word} (free : StackClear live old)
+/-- Writing depth d and the stack words preserves all protected
+reads outside the frame. -/
+theorem poppedAt_kept (d : Nat)
+    {live : Word → Prop} {old : Word} (free : StackClear live old)
     (engine : Allocated p live old vm 440) (kept : Preserved live old 296 m heap) :
-    Preserved live old 296 m (popped heap (child old) vm) := by
+    Preserved live old 296 m (poppedAt heap (child old) vm d) := by
   intro a n alive outside
   have safe := separate (free a n alive outside)
   have slot := safe.storeField 280 8 (by decide)
   have depth := (engine.apart alive).storeField 296 8 (by decide)
   exact (depth.read_store _ _).trans ((slot.read_store _ _).trans
     ((toNip_framed _ _ a n safe).trans (kept a n alive outside)))
+
+/-- All caller-protected reads survive the frame writes and the
+engine's depth decrement. -/
+theorem popped_kept {live : Word → Prop} {old : Word} (free : StackClear live old)
+    (engine : Allocated p live old vm 440) (kept : Preserved live old 296 m heap) :
+    Preserved live old 296 m (popped heap (child old) vm) := by
+  exact poppedAt_kept 0 free engine kept
 
 end BtcLean.Impl.ISA.X86.Execute
