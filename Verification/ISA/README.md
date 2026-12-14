@@ -3573,6 +3573,15 @@ helper copies one byte itself and uses the resolved memmove for
 longer inputs. The earlier elements stay live through the copy.
 Replay with `lake build BtcLean.Impl.ISA.X86.StackCopyGrowCopy`.
 
+[X86.StackCopy.returns_growth](../../BtcLean/Impl/ISA/X86/StackCopyGrowthReturn.lean)
+checks the linked helper from its entry through RET. Given `n` occupied
+slots in a full array, the helper requests `48 * n` bytes, allocates
+the payload and uses the inline or bulk copy. It moves all old headers
+before calling sized delete with `24 * n`. The release may overwrite
+the entire old array. The saved caller and both new allocations survive.
+Earlier payloads must stay live outside the output and helper frame.
+Replay with `lake build BtcLean.Impl.ISA.X86.StackCopyGrowthReturn`.
+
 [X86.StackCopy.fromRequest](../../BtcLean/Impl/ISA/X86/StackCopyGrowth.lean)
 follows the x86-64 helper through both allocations, the payload
 copy and the relocation loop. The shared header invariant covers

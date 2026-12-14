@@ -323,6 +323,7 @@ import BtcLean.Impl.ISA.X86.StackCopyData
 import BtcLean.Impl.ISA.X86.StackCopy
 import BtcLean.Impl.ISA.X86.StackCopyReturn
 import BtcLean.Impl.ISA.X86.StackCopyGrowth
+import BtcLean.Impl.ISA.X86.StackCopyGrowthReturn
 import BtcLean.Impl.ISA.X86.StackCopyGrowCopy
 import BtcLean.Impl.ISA.X86.MemmoveRuntime
 import BtcLean.Impl.ISA.X86.EvalCopyCall
@@ -1269,6 +1270,13 @@ run_cmd do
     ``ISA.X86.StackCopy.relocate,
     ``ISA.X86.StackCopy.relocateGrowth,
     ``ISA.X86.StackCopy.fromRequest,
+    ``ISA.X86.StackCopy.releaseOld,
+    ``ISA.X86.StackCopy.installMoved,
+    ``ISA.X86.StackCopy.resumeDelete,
+    ``ISA.X86.StackCopy.returns_moved,
+    ``ISA.X86.StackCopy.toRelease,
+    ``ISA.X86.StackCopy.returns_relocated,
+    ``ISA.X86.StackCopy.returns_growth,
     ``ISA.X86.StackCopy.requestDataAt,
     ``ISA.X86.StackCopy.prepareDataAt,
     ``ISA.X86.StackCopy.inlineByteAt,
@@ -2808,6 +2816,52 @@ run_cmd do
       for part in [``ISA.X86.StackCopy.filledGrowth, ``ISA.X86.StackCopy.beginMove,
           ``ISA.X86.StackCopy.relocate] do
         unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.X86.StackCopy.releaseOld then
+      for part in [``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.StackCopy.installMoved then
+      for part in [``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.StackCopy.resumeDelete then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.StackCopy.releaseOld] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.GetOp.Resumes] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.StackCopy.returns_moved then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.StackCopy.resumeDelete, ``ISA.X86.StackCopy.installMoved,
+          ``ISA.X86.StackCopy.cleanup] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.StackCopy.toRelease then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Eval.Payload.requestGrowth, ``ISA.X86.StackCopy.fromRequest] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.StackCopy.startFull, ``ISA.X86.StackCopy.requestFull,
+          ``ISA.X86.StackCopy.requestDataAt, ``ISA.X86.StackCopy.moveOne] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.StackCopy.returns_relocated then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.StackCopy.returns_moved, ``ISA.X86.StackCopy.releaseSpans] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.StackCopy.cleanup] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.StackCopy.returns_growth then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.StackCopy.toRelease, ``ISA.X86.StackCopy.releaseSpans,
+          ``ISA.X86.StackCopy.returns_relocated] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.StackCopy.startFull, ``ISA.X86.StackCopy.requestFull,
+          ``ISA.X86.StackCopy.allocateGrowth, ``ISA.X86.StackCopy.requestDataAt,
+          ``ISA.X86.StackCopy.copyGrowth, ``ISA.X86.StackCopy.inlineByteAt,
+          ``ISA.X86.StackCopy.bulkCopyAt, ``ISA.X86.StackCopy.relocateGrowth,
+          ``ISA.X86.StackCopy.moveOne, ``ISA.Core.Relocated.advance,
+          ``ISA.X86.Memmove.invoke, ``ISA.X86.StackCopy.releaseOld,
+          ``ISA.X86.StackCopy.installMoved, ``ISA.X86.StackCopy.cleanup,
+          ``ISA.X86.GetOp.Resumes, ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
     if n == ``ISA.X86.StackCopy.fromRequest then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.X86.StackCopy.allocateGrowth, ``ISA.X86.StackCopy.copyGrowth,

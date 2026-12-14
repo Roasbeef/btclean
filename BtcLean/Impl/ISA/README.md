@@ -1036,6 +1036,9 @@ Checked claims:
 * [X86.StackCopy.copyGrowth](X86/StackCopyGrowCopy.lean)
   checks the payload copy into a new slot at the end of
   a full stack, with a separate allocation for its bytes.
+* [X86.StackCopy.returns_growth](X86/StackCopyGrowthReturn.lean) doubles
+  a full array of one to 1,000 headers, copies the new item, releases
+  the old array and returns with all headers in order.
 * [X86.StackCopy.fromRequest](X86/StackCopyGrowth.lean)
   checks relocation of earlier elements in order, preserving
   the new item and all protected reads through the loop.
