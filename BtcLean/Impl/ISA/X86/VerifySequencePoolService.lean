@@ -3,7 +3,7 @@ import BtcLean.Impl.ISA.X86.VerifySequencePoolLayout
 /-!
   # A deterministic heap and library service for the x86-64 interpreter
 
-  The linked return address distinguishes a reader or OP_DUP
+  The linked return address distinguishes a reader or interpreter
   temporary, a header array and a payload. A counter advances at each payload
   request. Deletion leaves the bytes unchanged and bulk copy reads
   the original source range before writing any destination byte.
@@ -52,7 +52,8 @@ def copy (s : State) : State :=
 def respond (s : State) : Option State :=
   let link := readLE s.mem (s.regs 4) 8
   if s.pc = coreAMD64OperatorNewBase then
-    if link = coreAMD64GetOpBase + 409 ∨ link = coreAMD64EvalScriptBase + 6749 then
+    if link = coreAMD64GetOpBase + 409 ∨ link = coreAMD64EvalScriptBase + 6749 ∨
+        link = coreAMD64EvalScriptBase + 2675 then
       some (resume s (reader (s.regs 7).toNat))
     else if link = coreAMD64StackCopyBase + 540 then
       some (resume s (headers ((s.regs 7).toNat / 24)))
@@ -78,7 +79,15 @@ theorem duplicateAt (pc : s.pc = coreAMD64OperatorNewBase) (top : s.regs 4 = sta
     (arg : s.regs 7 = word n) (bound : n ≤ 520) :
     respond s = some (resume s (reader n)) := by
   simp only [respond, pc, top, ret, arg, word, BitVec.toNat_ofNat,
-    Nat.mod_eq_of_lt (by omega : n < 2 ^ 64), or_true, ↓reduceIte]
+    Nat.mod_eq_of_lt (by omega : n < 2 ^ 64), true_or, or_true, ↓reduceIte]
+
+/-- The 20-byte hash request uses its own link and returns the
+corresponding reader slot without touching the item counter. -/
+theorem digestAt (pc : s.pc = coreAMD64OperatorNewBase) (top : s.regs 4 = stack)
+    (ret : readLE s.mem stack 8 = coreAMD64EvalScriptBase + 2675)
+    (arg : s.regs 7 = 20) : respond s = some (resume s (reader 20)) := by
+  simp only [respond, pc, top, ret, arg, or_true, ↓reduceIte]
+  rfl
 
 /-- The array request size determines the new capacity and address. -/
 theorem headerAt (pc : s.pc = coreAMD64OperatorNewBase) (top : s.regs 4 = stack)

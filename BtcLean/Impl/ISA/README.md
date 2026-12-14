@@ -1319,6 +1319,11 @@ Checked claims:
   follows the next checked read and dispatch to EvalScript+2564.
   Both operations are charged. The three stack payloads and 23
   unread bytes survive to the start of OP_HASH160.
+* [X86.Verify.SequencePool.KeyHash.acquire](X86/VerifyUnlockDigest.lean)
+  follows the 20-byte branch to the actual operator new call. The
+  deterministic service returns disjoint storage for the digest.
+  At EvalScript+2675 the three stack items and locking bytes remain
+  intact and the digest vector is still empty.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

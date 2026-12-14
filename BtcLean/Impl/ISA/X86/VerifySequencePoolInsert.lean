@@ -44,18 +44,28 @@ theorem Supply.first (h : Supply s.mem 0)
   obtain ⟨addr, two⟩ := one.payload (by decide) (.inl rfl) fill
   exact ⟨slot, addr, (two.copied transfer).path (path.tail last)⟩
 
+/-- A full-array helper doubles capacity, copies into the next
+payload slot and releases the original allocation. -/
+theorem Supply.grew (h : Supply s.mem d) (depth : d ≤ 1000)
+    (via : FullCalls permissions keep respond 0 move low old array buf ptr d n s t) :
+    array = Core.SequencePool.headers (2 * d) ∧ ptr = Core.SequencePool.payload d ∧
+      Supply t.mem (d + 1) := by
+  obtain ⟨moved, released, before, ⟨data, copied,
+    ⟨mid, alloc, fill⟩, transfer, checked⟩, _, ⟨request, ⟨link, pc, _⟩, reply, _⟩,
+    after, _, last⟩ := via
+  rw [show 48 * d = 24 * (2 * d) by omega] at alloc
+  obtain ⟨slot, one⟩ := h.headers (by omega) alloc
+  obtain ⟨addr, two⟩ := one.payload depth (.inl rfl) fill
+  have free := (((two.copied transfer).path checked).path link).delete pc reply
+  exact ⟨slot, addr, free.path (after.tail last)⟩
+
 private theorem doubled (h : Supply s.mem d) (depth : d ≤ 1000)
     (via : FullVia permissions keep respond 0 move sp low 0x6000 stack old array buf ptr d n s t) :
     array = Core.SequencePool.headers (2 * d) ∧ ptr = Core.SequencePool.payload d ∧
       Supply t.mem (d + 1) := by
-  obtain ⟨call, back, path, _, ⟨moved, released, before, ⟨data, copied,
-    ⟨mid, alloc, fill⟩, transfer, checked⟩, _, ⟨request, ⟨link, pc, _⟩, reply, _⟩,
-    after, _, last⟩, done⟩ := via
-  rw [show 48 * d = 24 * (2 * d) by omega] at alloc
-  obtain ⟨slot, one⟩ := (h.path path).headers (by omega) alloc
-  obtain ⟨addr, two⟩ := one.payload depth (.inl rfl) fill
-  have free := (((two.copied transfer).path checked).path link).delete pc reply
-  exact ⟨slot, addr, (free.path (after.tail last)).path done⟩
+  obtain ⟨call, back, path, _, via, done⟩ := via
+  obtain ⟨slot, addr, after⟩ := (h.path path).grew depth via
+  exact ⟨slot, addr, after.path done⟩
 
 private theorem spare (h : Supply s.mem d) (depth : d ≤ 1000)
     (via : SpareCalls permissions keep respond 0 move sp buf ptr n s t) :

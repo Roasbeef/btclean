@@ -530,6 +530,7 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockKeyHash
 import BtcLean.Impl.ISA.X86.VerifyUnlockPoolKeyHash
 import BtcLean.Impl.ISA.X86.VerifyUnlockPoolCopy
 import BtcLean.Impl.ISA.X86.VerifyUnlockPoolHash
+import BtcLean.Impl.ISA.X86.VerifyUnlockDigest
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -943,6 +944,8 @@ run_cmd do
     let used := deps root
     for part in [``ISA.X86.Verify.SequencePool.runtime, ``ISA.X86.Verify.SequencePool.history,
         ``ISA.X86.Verify.SequencePool.Layout.insert, ``ISA.X86.Verify.SequencePool.Supply.added,
+        ``ISA.X86.Verify.SequencePool.Supply.grew, ``ISA.X86.Verify.SequencePool.headerAt,
+        ``ISA.X86.Verify.SequencePool.payloadAt, ``ISA.X86.Verify.SequencePool.deleteAt,
         ``ISA.X86.Verify.SequencePool.Supply.allocations, ``ISA.X86.Verify.SequencePool.library,
         ``ISA.X86.Verify.SequencePool.privateTag, ``ISA.X86.Verify.SequencePool.stackReleases,
         ``ISA.Core.SequenceScript.readSize, ``ISA.Core.SequenceScript.script,
@@ -1026,6 +1029,49 @@ run_cmd do
       (``ISA.X86.Verify.SequencePool.KeyHash.enterHash,
         ``ISA.X86.Verify.SequencePool.KeyHash.duplicate),
       (``ISA.X86.Verify.SequencePool.KeyHash.enterHash, ``ISA.X86.Verify.SequencePool.Dup.tableFor),
+      (``ISA.X86.Eval.Hash.request, ``ISA.X86.Eval.mapStore),
+      (``ISA.X86.Eval.Hash.request, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Hash.Entered.call, ``ISA.X86.Eval.Hash.request),
+      (``ISA.X86.Eval.Hash.Entered.call, ``ISA.X86.Eval.Hash.code_eq),
+      (``ISA.X86.Eval.Hash.Entered.call, ``ISA.X86.Eval.Copy.copyLocation),
+      (``ISA.X86.Eval.Hash.Entered.call, ``ISA.X86.Eval.preserve),
+      (``ISA.X86.Eval.Hash.Entered.call, ``ISA.X86.Eval.Payload.linkAt),
+      (``ISA.X86.Eval.Hash.Requested.empty, ``ISA.X86.Eval.Payload.spareLink),
+      (``ISA.X86.Eval.Hash.Requested.empty, ``ISA.Core.Output.Header.after),
+      (``ISA.X86.Verify.CopiedKey.allocator, ``ISA.X86.Eval.preserve),
+      (``ISA.X86.Verify.CopiedKey.allocator, ``ISA.X86.Eval.Dup.Effects.byte),
+      (``ISA.X86.Verify.CopiedKey.allocator, ``ISA.X86.Eval.Copy.copyLocation),
+      (``ISA.X86.Verify.HashEntry.request, ``ISA.X86.Verify.CopiedKey.allocator),
+      (``ISA.X86.Verify.HashEntry.request, ``ISA.X86.Eval.Hash.Entered.call),
+      (``ISA.X86.Verify.HashEntry.request, ``ISA.X86.Eval.Hash.Requested.readAt),
+      (``ISA.X86.Verify.HashEntry.request, ``ISA.X86.Eval.Hash.Requested.byte),
+      (``ISA.X86.Verify.HashEntry.request, ``ISA.X86.Verify.MainStack.after),
+      (``ISA.X86.Verify.HashEntry.request, ``ISA.Core.ScriptRange.after),
+      (``ISA.X86.Verify.SequencePool.digestAt, ``ISA.X86.Verify.SequencePool.respond),
+      (``ISA.X86.Verify.SequencePool.Supply.grew, ``ISA.X86.Verify.SequencePool.Supply.headers),
+      (``ISA.X86.Verify.SequencePool.Supply.grew, ``ISA.X86.Verify.SequencePool.Supply.payload),
+      (``ISA.X86.Verify.SequencePool.Supply.grew, ``ISA.X86.Verify.SequencePool.Supply.copied),
+      (``ISA.X86.Verify.SequencePool.Supply.grew, ``ISA.X86.Verify.SequencePool.Supply.delete),
+      (``ISA.X86.Verify.SequencePool.KeyHash.afterDup, ``ISA.X86.Verify.SequencePool.Dup.prepared),
+      (``ISA.X86.Verify.SequencePool.KeyHash.afterDup, ``ISA.X86.Verify.SequencePool.Supply.grew),
+      (``ISA.X86.Verify.SequencePool.KeyHash.afterDup, ``ISA.X86.Verify.SequencePool.Supply.delete),
+      (``ISA.X86.Verify.SequencePool.KeyHash.digestSpace,
+        ``ISA.X86.Verify.SequencePool.KeyHash.inherited),
+      (``ISA.X86.Verify.SequencePool.KeyHash.digestSpace,
+        ``ISA.X86.Verify.SequencePool.KeyHash.afterDup),
+      (``ISA.X86.Verify.SequencePool.KeyHash.digestSpace, ``ISA.Core.SequencePool.Earlier.append),
+      (``ISA.X86.Verify.SequencePool.KeyHash.digestSpace,
+        ``ISA.Core.SequencePool.Earlier.belowReader),
+      (``ISA.X86.Verify.SequencePool.KeyHash.digestSpace, ``ISA.Core.SequencePool.reader_fresh),
+      (``ISA.X86.Verify.SequencePool.KeyHash.acquire,
+        ``ISA.X86.Verify.SequencePool.KeyHash.enterHash),
+      (``ISA.X86.Verify.SequencePool.KeyHash.acquire,
+        ``ISA.X86.Verify.SequencePool.KeyHash.digestSpace),
+      (``ISA.X86.Verify.SequencePool.KeyHash.acquire, ``ISA.X86.Verify.HashEntry.request),
+      (``ISA.X86.Verify.SequencePool.KeyHash.acquire, ``ISA.X86.Verify.SequencePool.digestAt),
+      (``ISA.X86.Verify.SequencePool.KeyHash.acquire, ``ISA.X86.VerifyPairExample.resumed),
+      (``ISA.X86.Verify.SequencePool.KeyHash.acquire, ``ISA.X86.Eval.Hash.Requested.empty),
+      (``ISA.X86.Verify.SequencePool.KeyHash.acquire, ``ISA.X86.Verify.SequencePool.Supply.path),
       (``ISA.X86.Verify.SequencePool.KeyHash.enterHash, ``ISA.X86.Verify.CopiedKey.hashEntry),
       (``ISA.X86.Verify.SequencePool.KeyHash.enterHash, ``ISA.Core.StackItems.Contents.tail),
       (``ISA.X86.Eval.jumpIndexed, ``ISA.X86.Eval.jumpWithOpcode),
@@ -2205,6 +2251,7 @@ run_cmd do
     ``ISA.X86.Verify.SequencePool.KeyHash.reach,
     ``ISA.X86.Verify.SequencePool.KeyHash.duplicate,
     ``ISA.X86.Verify.SequencePool.KeyHash.enterHash,
+    ``ISA.X86.Verify.SequencePool.KeyHash.acquire,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -5685,6 +5732,20 @@ run_cmd do
     if n == ``ISA.X86.Eval.Dup.route then
       for part in [``ISA.X86.Eval.countActive, ``ISA.X86.Eval.jumpWithOpcode,
           ``ISA.dispatch_offset] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.acquire then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.reach,
+          ``ISA.X86.Verify.SequencePool.KeyHash.duplicate,
+          ``ISA.X86.Verify.SequencePool.KeyHash.runtime, ``ISA.X86.Verify.CopiedKey.hashEntry,
+          ``ISA.X86.Eval.Dup.handlerItems, ``ISA.X86.StackCopy.returns_growth,
+          ``ISA.X86.Eval.Dup.retire, ``ISA.X86.Eval.Hash.enter, ``ISA.X86.Eval.Dup.routeBy,
+          ``ISA.X86.Eval.jumpWithOpcode, ``ISA.X86.Eval.Hash.request,
+          ``ISA.X86.Eval.Hash.Entered.call, ``ISA.X86.Eval.Hash.Requested.readAt,
+          ``ISA.Core.SequencePool.reader_fresh, ``ISA.X86.Verify.SequencePool.Supply.grew,
+          ``ISA.X86.Verify.SequencePool.headerAt, ``ISA.X86.Verify.SequencePool.payloadAt,
+          ``ISA.X86.Verify.SequencePool.deleteAt, ``ISA.X86.Verify.MainStack.after,
+          ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.enterHash then
       for part in [``ISA.X86.Verify.SequencePool.KeyHash.reach,

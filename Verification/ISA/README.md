@@ -4834,6 +4834,18 @@ tracks the position increment relative to its prior value and the
 absolute operation count of two. It stops before hashing the key.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockPoolHash`.
 
+[SequencePool.KeyHash.acquire](../../BtcLean/Impl/ISA/X86/VerifyUnlockDigest.lean)
+follows the linked branch through +8134 and back to +2645. The
+interpreter clears the vector at RSP+960 and calls operator new for
+20 bytes. The deterministic service recognizes the pushed +2675
+link and reuses the 20-byte reader size class after the unlocking
+reader and OP_DUP temporary have both been released. The new
+allocation is disjoint from the four-slot array, all three live
+payloads and the protected caller. At +2675 R13 still addresses
+the copied key header. The digest buffer has no contents guarantee
+at this point. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyUnlockDigest`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
