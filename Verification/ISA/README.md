@@ -1408,6 +1408,14 @@ Replay with `lake build BtcLean.Impl.ISA.X86.VerifySavedCall`.
 all four deletes and the return. These exercise empty and OP_NOP
 locking scripts, optional status output and unexpected witnesses.
 
+With an empty locking script, [Verify.decideSavedNumber](../../BtcLean/Impl/ISA/X86/VerifySavedDecision.lean)
+checks the second interpreter return at offset 523, casts the
+original byte to true and checks the P2SH and witness templates.
+The linked verifier reaches offset 1035 for success or 1576 for
+an unexpected witness. The [independent verdict](../../BtcLean/Impl/ISA/Spend/SavedEmpty.lean)
+determines which branch it takes. Both stacks are still allocated.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifySavedDecision`.
+
 The x86-64 [interpreter entry](../../BtcLean/Impl/ISA/X86/EvalGuards.lean)
 checks the prologue through offset 166. The error pointer is the seventh
 argument, eight bytes above the return address. The interpreter saves

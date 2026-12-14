@@ -127,6 +127,9 @@ The original and saved stacks have separate headers and buffers.
 verifier entry. With P2SH enabled and a single OP_1 through OP_16
 in scriptSig, both stacks hold the encoded number when Core calls
 the interpreter with the original locking script pointer.
+[Verify.decideSavedNumber](X86/VerifySavedDecision.lean) checks
+the second return with an empty locking script. Core branches on
+the selected input's `scriptCheck` result with both stacks live.
 
 The Go constructor's clearing loop uses the zero flag after a 32-bit
 decrement. The parser tests and stores 16-bit values and uses MOVUPS

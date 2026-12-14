@@ -230,6 +230,7 @@ import BtcLean.Impl.ISA.X86.EvalPositiveReturn
 import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.X86.VerifyCopyReady
 import BtcLean.Impl.ISA.X86.VerifySavedCall
+import BtcLean.Impl.ISA.X86.VerifySavedDecision
 import BtcLean.Impl.ISA.X86.VerifyTruth
 import BtcLean.Impl.ISA.X86.VerifyPositive
 import BtcLean.Impl.ISA.X86.VerifyShapes
@@ -934,6 +935,9 @@ run_cmd do
     ``ISA.X86.Verify.secondWithHeaders, ``ISA.X86.Verify.reachUnlocking,
     ``ISA.X86.Verify.unlock_numeric, ``ISA.X86.Verify.saveNumber,
     ``ISA.X86.Verify.passSavedNumber, ``ISA.X86.Verify.reachSavedNumber,
+    ``ISA.X86.Verify.evaluateEmpty, ``ISA.X86.Verify.evaluateSavedEmpty,
+    ``ISA.X86.Verify.testSavedNumber, ``ISA.X86.Verify.runSavedEmpty,
+    ``ISA.X86.Verify.chooseSavedNumber, ``ISA.X86.Verify.decideSavedNumber,
     ``ISA.X86.Verify.scanItem, ``ISA.X86.Verify.topItem, ``ISA.X86.Verify.singleItem,
     ``ISA.X86.Verify.positiveItem, ``ISA.X86.Verify.testPositive, ``ISA.X86.Verify.runPositive,
     ``ISA.X86.Verify.shortP2SH, ``ISA.X86.Verify.shortWitness,
@@ -1874,6 +1878,18 @@ run_cmd do
       for part in [``ISA.X86.Verify.chooseShort, ``ISA.X86.Verify.publish,
           ``ISA.X86.Verify.returnDecision, ``ISA.X86.Verify.finishOne,
           ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.decideSavedNumber then
+      for part in [``ISA.X86.Verify.reachSavedNumber, ``ISA.X86.Verify.evaluateEmpty,
+          ``ISA.X86.Verify.emptySlot, ``ISA.X86.Verify.savedImage, ``ISA.X86.Verify.SavedCall.context,
+          ``ISA.X86.Verify.SavedCall.empty, ``ISA.X86.Verify.ViaCopies.storage,
+          ``ISA.X86.Verify.savedOutside, ``ISA.X86.Verify.evaluateSavedEmpty,
+          ``ISA.X86.Verify.testSavedNumber, ``ISA.X86.Verify.runSavedEmpty,
+          ``ISA.X86.Verify.Suffix.savedInputs, ``ISA.X86.Verify.Suffix.savedTests,
+          ``ISA.X86.Verify.chooseSavedNumber, ``ISA.X86.Verify.positiveItem,
+          ``ISA.X86.Verify.chooseShort, ``ISA.X86.Verify.callP2SH, ``ISA.X86.Verify.callWitness,
+          ``ISA.X86.returns_block, ``ISA.X86.Eval.returns_empty, ``ISA.Spend.scriptCheck_savedEmpty,
+          ``ISA.Spend.eval_positive] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Verify.reachSavedNumber then
       for part in [``ISA.X86.Verify.unlock_numeric, ``ISA.X86.Verify.reachUnlocking,

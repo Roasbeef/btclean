@@ -8,8 +8,8 @@ import BtcLean.Impl.ISA.X86.VerifyContext
   padding in place for the caller.
 
   Checked claims:
-  * Both empty programs return one at the corresponding decoded
-    continuation with the script stack still empty.
+  * Either empty program returns one at the corresponding decoded
+    continuation. An initially empty stack stays empty.
   * The surrounding verifier retains its saved words, witness and inputs.
 -/
 
@@ -32,16 +32,17 @@ def Back (base sp fs canary : Word) (r : Nat → Word) (m : Memory) (link : Word
   t.regs 15 = r 9 ∧ t.regs 0 = 1 ∧ Preserved sp (r 9) m t.mem ∧
   Saved t.mem sp canary r ∧ Inputs t.mem sp r ∧ Stacks sp t.mem
 
-/-- An empty program returns with the verifier's selected witness intact
-and both stacks empty, for either execution data object. -/
-theorem evaluateSaved (ctx : Context p s.mem bias sp fs (r 9) canary)
+/-- An empty script returns one at the caller's checked link with
+the frame pointer and status register restored. Outside the child
+frame only the execution data and optional status are changed. -/
+theorem evaluateEmpty (ctx : Context p s.mem bias sp fs (r 9) canary)
     (call : EvalCall (bias + coreAMD64VerifyScriptBase) sp fs r link script data s)
     (empty : EmptyScript p s.mem sp (r 9) script)
-    (saved : Saved s.mem sp canary r) (inputs : Inputs s.mem sp r)
-    (headers : Stacks sp s.mem) (obj : Object data) (fits : link.toNat < part.size) :
+    (obj : Object data) (fits : link.toNat < part.size) :
     CheckedArrives p s (fun t =>
-      Back (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem link t ∧
-      readLE t.mem (sp + 1952#64) 8 = readLE s.mem (sp + 1952#64) 8) := by
+      t.pc = bias + coreAMD64VerifyScriptBase + link ∧ t.fsBase = fs ∧
+      t.regs 4 = sp + 1856 ∧ t.regs 5 = sp + 2624 ∧ t.regs 15 = r 9 ∧ t.regs 0 = 1 ∧
+      Scan.Framed (Eval.result (r 9) (sp + data) s.mem) t.mem sp 1848) := by
   obtain ⟨pc, seg, stack, bp, err, _, prog, _, _, version, output, slot, ret⟩ := call
   rw [eval_location] at pc
   have valid := (ctx.exec.2 link.toNat fits).1
@@ -67,8 +68,22 @@ theorem evaluateSaved (ctx : Context p s.mem bias sp fs (r 9) canary)
   rw [output] at frame
   obtain ⟨top, _, rbp, _, _, _, r15⟩ := restored
   rw [stack, BitVec.add_assoc] at top
-  exact ⟨canonical, t, path.tail last, ⟨dest, same, top, rbp.trans bp, r15.trans err,
-    one, intact ctx.status obj frame saved inputs headers⟩, witnessAfter ctx.status obj frame⟩
+  exact ⟨canonical, t, path.tail last, dest, same, top, rbp.trans bp, r15.trans err, one, frame⟩
+
+/-- An empty program returns with the verifier's selected witness intact
+and both stacks empty, for either execution data object. -/
+theorem evaluateSaved (ctx : Context p s.mem bias sp fs (r 9) canary)
+    (call : EvalCall (bias + coreAMD64VerifyScriptBase) sp fs r link script data s)
+    (empty : EmptyScript p s.mem sp (r 9) script)
+    (saved : Saved s.mem sp canary r) (inputs : Inputs s.mem sp r)
+    (headers : Stacks sp s.mem) (obj : Object data) (fits : link.toNat < part.size) :
+    CheckedArrives p s (fun t =>
+      Back (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem link t ∧
+      readLE t.mem (sp + 1952#64) 8 = readLE s.mem (sp + 1952#64) 8) := by
+  obtain ⟨canonical, t, path, dest, same, top, bp, err, one, frame⟩ :=
+    evaluateEmpty ctx call empty obj fits
+  exact ⟨canonical, t, path, ⟨dest, same, top, bp, err, one,
+    intact ctx.status obj frame saved inputs headers⟩, witnessAfter ctx.status obj frame⟩
 
 /-- The actual interpreter entry and checked return agree with the
 verifier's arguments and link for either execution data object. -/

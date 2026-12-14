@@ -74,7 +74,9 @@ private theorem inside (obj : Object data) (off : Word) (n : Nat)
         show (2176 : Word).toNat = 2176 by rfl, show (2304 : Word).toNat = 2304 by rfl,
         show (36 : Word).toNat = 36 by rfl, show (33 : Word).toNat = 33 by rfl] <;> omega
 
-private theorem unchanged (status : Status p sp err) (obj : Object data)
+/-- An empty interpreter call leaves caller fields above its frame
+and outside both execution data records untouched. -/
+theorem emptySlot (status : Status p sp err) (obj : Object data)
     (frame : Framed (Eval.result err (sp + data) m) heap sp 1848) (off : Word) (n : Nat)
     (low : 1848 ≤ off.toNat) (high : off.toNat + n ≤ 2632)
     (gap : off.toNat + n ≤ 2176 ∨ 2344 ≤ off.toNat) :
@@ -88,7 +90,7 @@ stored between the script arguments and the flags. -/
 theorem witnessAfter (status : Status p sp err) (obj : Object data)
     (frame : Framed (Eval.result err (sp + data) m) heap sp 1848) :
     readLE heap (sp + 1952#64) 8 = readLE m (sp + 1952#64) 8 :=
-  unchanged status obj frame _ _ (by decide) (by decide) (by decide)
+  emptySlot status obj frame _ _ (by decide) (by decide) (by decide)
 
 /-- A disjoint caller word remains outside every possible interpreter output. -/
 theorem outside_outputs {a : Word} {n : Nat} (away : Outside sp err a n)
@@ -108,7 +110,7 @@ theorem intact (status : Status p sp (r 9)) (obj : Object data)
   · intro a n away
     rw [frame _ _ (stackPrefix away.1 (by decide))]
     exact Eval.result_read m (outside_outputs away obj)
-  · simp (disch := decide) only [Saved, Inputs, Stacks, unchanged status obj frame]
+  · simp (disch := decide) only [Saved, Inputs, Stacks, emptySlot status obj frame]
     exact ⟨saved, inputs, headers⟩
 
 /-- Each execution data object is above the child frame and within
