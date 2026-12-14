@@ -141,6 +141,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteStep
 import BtcLean.Impl.ISA.RV64.ExecuteReadFirst
 import BtcLean.Impl.ISA.RV64.ExecutePushPath
 import BtcLean.Impl.ISA.RV64.ExecutePushEntry
+import BtcLean.Impl.ISA.RV64.ExecuteSecondPush
 import BtcLean.Impl.ISA.RV64.ExecuteReadPayload
 import BtcLean.Impl.ISA.RV64.ExecuteInvoke
 import BtcLean.Impl.ISA.RV64.ExecuteNext
@@ -682,6 +683,9 @@ run_cmd do
     ``ISA.RV64.Execute.ReadPath.dispatch, ``ISA.RV64.Execute.PushDispatch.resume,
     ``ISA.RV64.Execute.ReadPath.push,
     ``ISA.RV64.Execute.firstPush, ``ISA.RV64.Execute.newEngineFirstPush,
+    ``ISA.RV64.Execute.stackLimitPush, ``ISA.RV64.Execute.PushAfter.resumeLoop,
+    ``ISA.RV64.Execute.FirstPush.nextStep, ``ISA.RV64.Execute.PushReady.push,
+    ``ISA.RV64.Execute.FirstPush.secondPush,
     ``ISA.RV64.Execute.callNext, ``ISA.RV64.Execute.AtStep.toNext,
     ``ISA.RV64.Execute.firstNext,
     ``ISA.RV64.Execute.ToNext.run, ``ISA.RV64.Execute.FirstToken.call,
@@ -2885,6 +2889,24 @@ run_cmd do
         throwError "{n} omits the Script Boolean"
       if used.contains ``ISA.RV64.Execute.leavePopEmpty then
         throwError "{n} unexpectedly uses the empty pop"
+    if n == ``ISA.RV64.Execute.FirstPush.secondPush then
+      for part in [``ISA.RV64.Execute.FirstPush.after, ``ISA.RV64.Execute.PushPath.after,
+          ``ISA.RV64.Execute.AfterPush.after, ``ISA.RV64.Execute.stackLimitPush,
+          ``ISA.RV64.Execute.PushAfter.nextStep, ``ISA.RV64.Execute.PushAfter.updated,
+          ``ISA.RV64.Execute.PushAfter.resumeLoop, ``ISA.RV64.Execute.moreBytes,
+          ``ISA.RV64.Execute.leaveMore, ``ISA.RV64.Execute.again,
+          ``ISA.RV64.Execute.PushItem.keep, ``ISA.RV64.Execute.AfterPush.item,
+          ``ISA.RV64.Execute.priorSlots_index, ``ISA.RV64.Execute.ReadEffects.priorSlots,
+          ``ISA.RV64.Execute.FirstPush.nextStep, ``ISA.RV64.Execute.readSuffix,
+          ``ISA.RV64.Execute.PushReady.push, ``ISA.RV64.Execute.readStepOfRead,
+          ``ISA.RV64.Execute.ReadPath.push, ``ISA.RV64.Execute.dispatchPush,
+          ``ISA.RV64.Execute.ReadEffects.refreshCalls,
+          ``ISA.RV64.Execute.ReadEffects.refreshLive, ``ISA.RV64.Execute.ReadEffects.pushFields,
+          ``ISA.RV64.Execute.PushStack.atDepth, ``ISA.StackPush.previous,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.RV64.Execute.stackLimit, ``ISA.RV64.Execute.pushZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.Execute.newEngineFirstPush then
       for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.firstPush,
           ``ISA.RV64.Execute.readFirst, ``ISA.RV64.Execute.readStep,

@@ -436,6 +436,10 @@ Checked claims:
   checks Step and the final PopBool on an entire pushed slice.
   [The scan](RV64/ExecuteCastScan.lean) reads the original bytes
   and returns false for zero and negative zero.
+* [RV64.Execute.FirstPush.secondPush](RV64/ExecuteSecondPush.lean)
+  checks the nonterminal Step return and dispatches the next
+  push. The first slice survives and the second starts at the
+  cursor established by the actual first token.
 * [RV64.Execute.newEngineFirstPush](RV64/ExecutePushEntry.lean)
   follows a successful constructor through the first data push
   in scriptSig or, if scriptSig is empty, in scriptPubKey.
