@@ -627,6 +627,12 @@ import BtcLean.Impl.ISA.RV64.ExecuteNopReturn
 import BtcLean.Impl.ISA.RV64.ExecuteNopDrop
 import BtcLean.Impl.ISA.RV64.ExecuteNopFinish
 import BtcLean.Impl.ISA.RV64.ExecuteNopSpend
+import BtcLean.Impl.ISA.RV64.EngineWidthOneHash
+import BtcLean.Impl.ISA.RV64.ExecuteNopStep
+import BtcLean.Impl.ISA.RV64.ExecuteNopCheck
+import BtcLean.Impl.ISA.RV64.ExecuteNopAdvance
+import BtcLean.Impl.ISA.RV64.ExecuteNopLoop
+import BtcLean.Impl.ISA.RV64.ExecuteNops
 import BtcLean.Impl.ISA.RV64.ExecuteLimit
 import BtcLean.Impl.ISA.RV64.ExecuteDrop
 import BtcLean.Impl.ISA.RV64.ExecuteDropBox

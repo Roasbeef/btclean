@@ -140,6 +140,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteZeroCall
 import BtcLean.Impl.ISA.RV64.ExecuteZero
 import BtcLean.Impl.ISA.RV64.ExecuteSecondToken
 import BtcLean.Impl.ISA.RV64.ExecuteNopSpend
+import BtcLean.Impl.ISA.RV64.ExecuteNops
 import BtcLean.Impl.ISA.RV64.ExecuteLimit
 import BtcLean.Impl.ISA.RV64.ExecuteDrop
 import BtcLean.Impl.ISA.RV64.ExecuteDropBox
@@ -639,6 +640,11 @@ run_cmd do
     ``ISA.RV64.Execute.zeroNop, ``ISA.RV64.Execute.AfterNop.drop,
     ``ISA.RV64.Execute.zeroNopDropped, ``ISA.RV64.Execute.zeroNopObserved,
     ``ISA.RV64.Execute.executeZeroNop, ``ISA.RV64.Execute.returns_zeroNop,
+    ``ISA.RV64.NewEngine.returns_widthOneUnlessHash,
+    ``ISA.RV64.Execute.NopReady.run, ``ISA.RV64.Execute.NopReady.check,
+    ``ISA.RV64.Execute.NopChecked.advance, ``ISA.RV64.Execute.NopReady.loop,
+    ``ISA.RV64.Execute.zeroNopsDropped, ``ISA.RV64.Execute.executeZeroNops,
+    ``ISA.RV64.Execute.returns_zeroNops,
     ``ISA.RV64.Execute.stackLimit, ``ISA.RV64.Execute.singleDone,
     ``ISA.RV64.Execute.AfterZero.drop, ``ISA.RV64.Execute.dropAfterZero,
     ``ISA.RV64.Execute.requestDrop, ``ISA.RV64.Execute.leaveDrop,
@@ -2524,6 +2530,41 @@ run_cmd do
     if n == ``ISA.RV64.Execute.dispatchZero then
       for part in [``ISA.RV64.Execute.dispatchEntry, ``ISA.RV64.Execute.selectZero,
           ``ISA.RV64.Execute.skipGrowth, ``ISA.RV64.Execute.pushZero, ``ISA.RV64.Execute.leaveZero] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.returns_zeroNops then
+      for part in [``ISA.RV64.NewEngine.Parsing.outsideHash,
+          ``ISA.RV64.NewEngine.returns_widthOneUnlessHash, ``ISA.RV64.Execute.nopOpcode,
+          ``ISA.RV64.Execute.countNopAt, ``ISA.RV64.Execute.nopAt_kept,
+          ``ISA.RV64.Execute.nopInspectAt_read, ``ISA.RV64.Execute.afterNopAt_read,
+          ``ISA.RV64.Execute.afterNopAt_links, ``ISA.RV64.Execute.SavedCalls.refreshed,
+          ``ISA.RV64.Execute.afterNopAt_slot, ``ISA.RV64.Execute.StepData.throughNopAt,
+          ``ISA.RV64.Execute.OpcodeCall.nopWith, ``ISA.RV64.Execute.NopCallAt.finishWith,
+          ``ISA.RV64.Execute.firstNop, ``ISA.RV64.Execute.NopReady.run,
+          ``ISA.RV64.Execute.afterNop_index, ``ISA.RV64.Execute.NopReady.check,
+          ``ISA.RV64.Execute.StepData.index, ``ISA.RV64.Execute.signedLength,
+          ``ISA.RV64.Execute.NopChecked.advance, ``ISA.RV64.Execute.NopReady.loop,
+          ``ISA.RV64.Execute.NopChecked.drop, ``ISA.RV64.Execute.zeroNopsDropped,
+          ``ISA.RV64.Execute.executeZeroNops, ``ISA.RV64.NewEngine.requestScriptsUnlessHash,
+          ``ISA.RV64.NewEngine.requestPairUnlessHash, ``ISA.RV64.NewEngine.AtLoop.parseBoth,
+          ``ISA.RV64.Verify.P2SH.matches_of_bytes, ``ISA.RV64.Execute.firstZero,
+          ``ISA.RV64.Execute.AfterZero.more, ``ISA.RV64.Execute.moreBytes,
+          ``ISA.RV64.Execute.repeatStep, ``ISA.RV64.Execute.leaveMore, ``ISA.RV64.Execute.again,
+          ``ISA.RV64.Execute.ToNext.runAt, ``ISA.RV64.Execute.TokenAt.call,
+          ``ISA.RV64.Execute.callNext, ``ISA.RV64.Next.checked_one,
+          ``ISA.RV64.Execute.dispatchEntry, ``ISA.RV64.Execute.nopRange,
+          ``ISA.RV64.Execute.nopTarget, ``ISA.RV64.Execute.nopPlain,
+          ``ISA.RV64.Execute.leaveNop, ``ISA.RV64.Execute.leaveOpcode,
+          ``ISA.RV64.Execute.stackLimit, ``ISA.RV64.Execute.terminalDone,
+          ``ISA.RV64.Execute.StepData.dropped, ``ISA.RV64.Execute.DropAt.run,
+          ``ISA.RV64.Execute.requestDrop, ``ISA.RV64.Execute.DropRequest.finish,
+          ``ISA.RV64.Execute.convert, ``ISA.RV64.Execute.leaveDrop,
+          ``ISA.RV64.Execute.resumeStep, ``ISA.RV64.Execute.StepData.finish,
+          ``ISA.RV64.Execute.StepDone.check, ``ISA.RV64.Execute.AtCondition.observe,
+          ``ISA.RV64.Execute.Observed.box, ``ISA.RV64.Execute.FalseCopy.finish,
+          ``ISA.RV64.Execute.leaveFalse, ``ISA.RV64.Execute.leaveLoop,
+          ``ISA.RV64.Execute.leaveWrapper, ``ISA.Spend.eval_zeroNops,
+          ``ISA.Spend.verifyScript_zeroNops, ``ISA.Spend.scriptCheck_zeroNops,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Execute.returns_zeroNop then
       for part in [``ISA.RV64.NewEngine.returns_widthOne, ``ISA.RV64.Execute.secondOpcode,

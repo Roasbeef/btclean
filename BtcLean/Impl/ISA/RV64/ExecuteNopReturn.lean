@@ -9,8 +9,8 @@ import BtcLean.Impl.ISA.RV64.ExecuteNopSelect
   to Step. Neither return changes the engine or operand.
 
   Checked claims:
-  * The two linked returns resume Step with a nil error and one
-    counted operation.
+  * The two linked returns resume Step with a nil error and the
+    incremented operation count.
   * The saved caller words and the first nil item survive the calls.
 -/
 
@@ -29,32 +29,36 @@ variable {p : Permissions} {live : Word → Prop} {m heap : Memory} {r : Nat →
 
 /-- Step receives a nil error after OP_NOP, with the original caller
 slots, a single nil item and the counted operation recorded. -/
-def AfterNop (live : Word → Prop) (m heap : Memory) (old vm main ra g : Word)
+def AfterNopAt (k : Nat) (live : Word → Prop) (m heap : Memory) (old vm main ra g : Word)
     (t : State) : Prop :=
   t.pc = btcdRV64EngineStepBase + 214 ∧ t.regs 2 = base old ∧ t.regs 27 = g ∧
-  t.regs 10 = 0 ∧ t.regs 11 = 0 ∧ t.mem = afterNop heap old vm ∧
-  readLE t.mem (vm + 376) 8 = 1 ∧ StepData live m old vm main ra t.mem
+  t.regs 10 = 0 ∧ t.regs 11 = 0 ∧ t.mem = afterNopAt k heap old vm ∧
+  readLE t.mem (vm + 376) 8 = word (k + 1) ∧ StepData live m old vm main ra t.mem
 
-/-- The linked dispatcher and opcode method return nil to Step and
-leave the stack and current script fields intact. -/
-theorem NopCall.finish (req : NopCall heap old vm (r 27) t)
+/-- The first NOP returns to Step with operation count one. -/
+def AfterNop (live : Word → Prop) (m heap : Memory) (old vm main ra g : Word)
+    (t : State) : Prop :=
+  AfterNopAt 0 live m heap old vm main ra g t
+
+/-- A dispatcher call with the preserved stack data returns
+through both epilogues and reaches Step with the updated counter. -/
+theorem NopCallAt.finishWith {k : Nat} (req : NopCallAt k heap old vm (r 27) t)
     (payload : StepData live m old vm main ra heap)
-    (h : Success p live old vm pair m r script 0 cap main alt s)
+    (resultData : StepData live m old vm main ra (afterNopAt k heap old vm))
+    (engine : Allocated p live old vm 440)
     (ctx : Parsing p live m old (r 27) (r 10) pk)
     (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
       (TextAccess p btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
     (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
       (TextAccess p btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
     (table : Span p.readable btcdRV64OpcodesBase (256 * 32))
-    (free : StackClear live old) (clear : Clear old vm 440)
-    (frame : DispatchStack p live old vm main) (item : Clear old main 24) :
-    CheckedArrives p t (AfterNop live m heap old vm main ra (r 27)) := by
+    (free : StackClear live old) (frame : DispatchStack p live old vm main) :
+    CheckedArrives p t (AfterNopAt k live m heap old vm main ra (r 27)) := by
   obtain ⟨pc, rs, out⟩ := t
   obtain ⟨addr, link, top, thread, _, recPtr, nil, _, _, mem⟩ := req
   dsimp only at addr link top thread recPtr nil mem
   subst pc out
-  have data := returnedFrame h
-  obtain ⟨_, _, counted, kept⟩ := nop_kept free payload.2.2.2.2.2.2.2 data.engine frame
+  obtain ⟨_, _, counted, kept⟩ := nopAt_kept k free payload.2.2.2.2.2.2.2 engine frame
   have image := dispatch.after counted
   have room := dispatchRoom (p := p) ctx.access.layout.write ctx.room
   obtain ⟨⟨pc, a, out⟩, run, load, stack, g, _, opcode, _, _, _, stored⟩ :=
@@ -66,7 +70,7 @@ theorem NopCall.finish (req : NopCall heap old vm (r 27) t)
   rw [link, nil] at stored
   subst pc out
   have liveTable := ctx.afterTables kept
-  have byte : readLE (afterNop heap old vm) (a 11) 1 = 97 := by
+  have byte : readLE (afterNopAt k heap old vm) (a 11) 1 = 97 := by
     rw [opcode, recPtr, readByte, (liveTable.2 97).1]
     rfl
   have mapped := (dispatch.after kept).1
@@ -82,7 +86,7 @@ theorem NopCall.finish (req : NopCall heap old vm (r 27) t)
     nopPlain mapped image.2.1 val' copy'
   dsimp only at retPC sp'' tg'' same
   subst pc out
-  obtain ⟨saved, caller, opCount⟩ := afterNop_links frame heap
+  obtain ⟨saved, caller, opCount⟩ := afterNopAt_links k frame heap
   have read : DataAccess p.readable (dispatchBase old) 8 :=
     ⟨frame.aligned, by simpa using frame.read.field 0 8 (by decide)⟩
   obtain ⟨_, ⟨pc, e, out⟩, path, _, tail, dest, back, goroutine, same, noErr, zero⟩ :=
@@ -100,7 +104,25 @@ theorem NopCall.finish (req : NopCall heap old vm (r 27) t)
   refine ⟨u, joined.trans (step.tail last), pc, result.trans (opcode_top old),
     finalG.trans threadEq, nil'.trans noErr, unused.trans zero, memory, ?_⟩
   rw [memory]
-  exact ⟨opCount, payload.throughNop data.engine clear item (itemEngine h) frame free⟩
+  exact ⟨opCount, resultData⟩
+
+/-- The linked dispatcher and opcode method return nil to Step and
+leave the stack and current script fields intact. -/
+theorem NopCall.finish (req : NopCall heap old vm (r 27) t)
+    (payload : StepData live m old vm main ra heap)
+    (h : Success p live old vm pair m r script 0 cap main alt s)
+    (ctx : Parsing p live m old (r 27) (r 10) pk)
+    (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess p btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess p btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (table : Span p.readable btcdRV64OpcodesBase (256 * 32))
+    (free : StackClear live old) (clear : Clear old vm 440)
+    (frame : DispatchStack p live old vm main) (item : Clear old main 24) :
+    CheckedArrives p t (AfterNop live m heap old vm main ra (r 27)) := by
+  exact NopCallAt.finishWith (k := 0) req payload
+    (payload.throughNop (returnedFrame h).engine clear item (itemEngine h) frame free)
+    (returnedFrame h).engine ctx code dispatch table free frame
 
 open BtcLean.Impl.Btcd.RiscV.Tokenizer (signed32)
 
@@ -136,6 +158,7 @@ theorem zeroNop (ret : Returned p live respond old vm pair main alt r m script 0
   refine ⟨v, path.trans (trace.trans run), done, ?_⟩
   obtain ⟨_, _, _, _, _, memory, _⟩ := done
   obtain ⟨⟨_, _, _, _, _, _, _, _, _, mem⟩, ⟨_, view, _, _, _, _, _, _, nil⟩, _⟩ := req
+  change v.mem = afterNop (beforeDrop s.mem old vm main ra) old vm at memory
   rw [memory]
   rw [mem] at view nil
   simp (disch := decide) only [afterNop_read clear frame]

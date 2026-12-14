@@ -1129,6 +1129,17 @@ same four allocations and two error copies as OP_0 and concludes
 with [scriptCheck_zeroNop](../../BtcLean/Impl/ISA/Spend/ZeroNop.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteNopSpend`.
 
+For one through 201 trailing OP_NOPs, [returns_zeroNops](../../BtcLean/Impl/ISA/RV64/ExecuteNops.lean)
+checks the RV64 constructor and Execute return with the same
+flag restrictions as on x86-64. The [constructor](../../BtcLean/Impl/ISA/RV64/EngineWidthOneHash.lean)
+uses the leading OP_0 to exclude a P2SH match at length 23.
+The [loop](../../BtcLean/Impl/ISA/RV64/ExecuteNopLoop.lean) preserves
+the nil item on each nonterminal Step. At the upper bound the
+last call advances the operation count from 200 to 201 and the
+cursor to byte 202. The final rejection agrees with
+[scriptCheck_zeroNops](../../BtcLean/Impl/ISA/Spend/ZeroNops.lean).
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteNops`.
+
 [ExecuteLimit](../../BtcLean/Impl/ISA/RV64/ExecuteLimit.lean)
 checks the combined stack limit and the opcode index update. On
 a one-byte script the cursor has reached the end. With a nil error

@@ -38,9 +38,9 @@ theorem SavedCalls.refreshed {sp : Word} (calls : SavedCalls heap sp vm ra) :
 
 /-- Each slot Step and its callers read is outside both opcode
 method writes, the dispatcher, the count update and Next's writes. -/
-theorem afterNop_slot {off : Word} (clear : Clear old vm 440)
+theorem afterNopAt_slot (k : Nat) {off : Word} (clear : Clear old vm 440)
     (used : off = 0 ∨ off = 256 ∨ off = 264 ∨ off = 280 ∨ off = 288) (heap : Memory) :
-    readLE (afterNop heap old vm) (base old + off) 8 =
+    readLE (afterNopAt k heap old vm) (base old + off) 8 =
       readLE (stepStores heap (base old) vm) (base old + off) 8 := by
   have fits : off.toNat + 8 ≤ 296 := by
     rcases used with rfl | rfl | rfl | rfl | rfl <;> decide
@@ -70,22 +70,23 @@ theorem afterNop_slot {off : Word} (clear : Clear old vm 440)
 
 /-- The first stack item and the listed engine fields are disjoint
 from every OP_NOP store. The protected inputs remain available. -/
-theorem StepData.throughNop (data : StepData live m old vm main ra heap)
+theorem StepData.throughNopAt (k : Nat)
+    (data : StepData live m old vm main ra heap)
     (engine : Allocated p live old vm 440) (clear : Clear old vm 440)
     (item : Clear old main 24) (apart : DisjointRead main 24 vm 440)
     (frame : DispatchStack p live old vm main) (free : StackClear live old) :
-    StepData live m old vm main ra (afterNop heap old vm) := by
+    StepData live m old vm main ra (afterNopAt k heap old vm) := by
   obtain ⟨calls, plain, head, elem, alt, depth, minimal, kept⟩ := data
   have field (off : Word) (n : Nat) (fits : off.toNat + n ≤ 440)
       (count : ∀ i : Fin n, 8 ≤ (off + BitVec.ofNat 64 i.val - 376).toNat)
       (token : ∀ i : Fin n, 88 ≤ (off + BitVec.ofNat 64 i.val - 176).toNat) :
-      readLE (afterNop heap old vm) (vm + off) n = readLE heap (vm + off) n := by
+      readLE (afterNopAt k heap old vm) (vm + off) n = readLE heap (vm + off) n := by
     obtain ⟨stack, slot⟩ := separate (clear.field fits)
-    exact (afterNop_read clear frame fits count heap).trans
+    exact (afterNopAt_read k clear frame fits count heap).trans
       ((tokenStores_read slot (DisjointRead.atOffsets vm token) _ _ _ _).trans
         (stepStores_framed _ _ _ _ _ stack))
   have keep (off : Word) (fits : off.toNat + 8 ≤ 24) :
-      readLE (afterNop heap old vm) (main + off) 8 = readLE heap (main + off) 8 := by
+      readLE (afterNopAt k heap old vm) (main + off) 8 = readLE heap (main + off) 8 := by
     have localFrame := (item.field fits).2.1.storeField 56 104 (by decide)
     obtain ⟨stack, slot⟩ := separate (item.field fits)
     have sep : DisjointRead vm 440 (main + off) 8 := by
@@ -97,8 +98,8 @@ theorem StepData.throughNop (data : StepData live m old vm main ra heap)
         ((opcodeStores_framed _ _ _ _ _ _ localFrame).trans
           ((tokenStores_read slot (sep.storeField 176 88 (by decide)) _ _ _ _).trans
             (stepStores_framed _ _ _ _ _ stack))))
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, (nop_kept free kept engine frame).2.2.2⟩
-  · simp (disch := decide) only [SavedCalls, afterNop_slot clear]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, (nopAt_kept k free kept engine frame).2.2.2⟩
+  · simp (disch := decide) only [SavedCalls, afterNopAt_slot k clear]
     exact calls.refreshed
   · simp (disch := decide) only [Plain, field]
     exact plain
@@ -109,5 +110,22 @@ theorem StepData.throughNop (data : StepData live m old vm main ra heap)
   · exact (field _ _ (by decide) (by decide) (by decide)).trans alt
   · exact (field _ _ (by decide) (by decide) (by decide)).trans depth
   exact (field _ _ (by decide) (by decide) (by decide)).trans minimal
+
+/-- Each slot Step and its callers read is outside both opcode
+method writes, the dispatcher, the count update and Next's writes. -/
+theorem afterNop_slot {off : Word} (clear : Clear old vm 440)
+    (used : off = 0 ∨ off = 256 ∨ off = 264 ∨ off = 280 ∨ off = 288) (heap : Memory) :
+    readLE (afterNop heap old vm) (base old + off) 8 =
+      readLE (stepStores heap (base old) vm) (base old + off) 8 :=
+  afterNopAt_slot 0 clear used heap
+
+/-- The first stack item and the listed engine fields are disjoint
+from every OP_NOP store. The protected inputs remain available. -/
+theorem StepData.throughNop (data : StepData live m old vm main ra heap)
+    (engine : Allocated p live old vm 440) (clear : Clear old vm 440)
+    (item : Clear old main 24) (apart : DisjointRead main 24 vm 440)
+    (frame : DispatchStack p live old vm main) (free : StackClear live old) :
+    StepData live m old vm main ra (afterNop heap old vm) :=
+  data.throughNopAt 0 engine clear item apart frame free
 
 end BtcLean.Impl.ISA.RV64.Execute

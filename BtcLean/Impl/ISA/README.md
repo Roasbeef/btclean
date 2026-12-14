@@ -434,6 +434,9 @@ Checked claims:
   [returns_zeroNop](RV64/ExecuteNopSpend.lean) checks the OP_NOP
   branch and the final rejection for an empty unlocking script
   and OP_0 OP_NOP.
+  [returns_zeroNops](RV64/ExecuteNops.lean) follows the same
+  false-stack return after one through 201 OP_NOPs. Each Step
+  advances the cursor and counts the operation.
 * [RV64.Execute.singleDone](RV64/ExecuteLimit.lean) checks the stack
   bound, opcode index update and end-of-script tests leading to
   DropN on the empty alternate stack.
