@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.RV64.ParseComplete
-import BtcLean.Impl.ISA.RV64.ScanResult
+import BtcLean.Impl.ISA.RV64.ScanNextAccess
 
 /-!
   # Checked entry to the RV64 ScriptHasOpSuccess scanner
@@ -117,24 +116,22 @@ theorem start (mapped : Mapped btcdRV64ScanBase btcdRV64Scan m)
     save mapped safe write aligned
   exact ⟨_, .refl, rfl, rfl, rfl, rfl, rfl⟩
 
+/-- The OP_SUCCESS scanner satisfies the shared tokenizer permissions. -/
+theorem Access.shared (h : Access p sp g data bytes) : NextAccess p sp g data bytes :=
+  { h with }
+
 /-- The combined stack separation covers the scanner's 120-byte area. -/
 theorem Access.outerTables (h : Access p sp g data bytes) :
     OutsideTables sp 120 data bytes.length btcdRV64Slot btcdRV64OpcodesBase
-      btcdRV64SuccessBase := by
-  have out := h.tables.field 104 120 (by decide)
-  rwa [Next.frame, BitVec.add_assoc, show (-104 : Word) + BitVec.ofNat 64 104 = 0 by decide,
-    show sp + 0 = sp from BitVec.add_zero _] at out
+      btcdRV64SuccessBase :=
+  h.shared.outerTables
 
 /-- The scanner's local tokenizer and link spill satisfy the checked
 entry to Next, including the normal exhaustion case. -/
 theorem Access.entry (h : Access p sp (r 27) data bytes)
     (stack : r 2 = sp) (tok : r 10 = sp + 16) :
-    Next.EntryAccess p r := by
-  refine ⟨h.next, h.guard, by rw [stack]; exact h.spill, by rw [stack]; exact h.reload, ?_, ?_⟩
-  · rw [tok]
-    exact h.read.field 16 88 (by decide)
-  · rw [tok]
-    exact (Spend.rvSlot (n := 8) h.read h.aligned (by decide) (by decide) (by decide)).1
+    Next.EntryAccess p r :=
+  h.shared.entry stack tok
 
 /-- Each live cursor has the permissions to read a token, including
 the additional outgoing slot used for a push. -/
@@ -145,30 +142,7 @@ theorem Access.push (h : Access p sp (r 27) data bytes)
     (input : Input m (sp + 16) data btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
       btcdRV64Barrier bytes pos cap) (lt : pos < bytes.length)
     (bound : bytes.length < 2 ^ 31) (fits : bytes.length ≤ cap) (limit : cap < 2 ^ 63) :
-    Next.PushAccess p r m data bytes pos cap lt := by
-  have addr : Next.frame sp + 112 = sp + 8 := by
-    rw [Next.frame, BitVec.add_assoc]
-    rfl
-  refine ⟨bound, fits, limit, h.entry stack tok, h.lookup pos lt, ?_, ?_, h.barrier, code,
-    by rwa [stack], by rw [link]; decide +kernel, by rwa [tok], ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [tok]
-    exact h.write.field 16 88 (by decide)
-  · rw [stack, addr]
-    exact Spend.rvSlot h.write h.aligned (by decide) (by decide) (by decide)
-  · rw [stack, tok]
-    refine ⟨(Parse.below sp).field 16 88 (by decide), ?_, ?_⟩
-    · simpa using h.tables.field 0 8 (by decide)
-    · exact fun i hi => le_trans (by decide : 8 ≤ 224) (h.flag i hi)
-  · rw [stack, tok, addr]
-    exact ⟨DisjointRead.atOffsets _ (by decide), h.outerTables.field 8 8 (by decide),
-      h.flag.outer.storeField 8 8 (by decide)⟩
-  · rw [tok]
-    exact h.outerTables.field 16 88 (by decide)
-  · rw [tok]
-    exact h.flag.outer.storeField 16 88 (by decide)
-  · rw [stack]
-    exact fun i hi => le_trans (by decide : 8 ≤ 224) (h.code i hi)
-  · rw [tok]
-    exact h.code.outer.storeField 16 88 (by decide)
+    Next.PushAccess p r m data bytes pos cap lt :=
+  h.shared.push (by rw [link]; decide +kernel) stack tok code room input lt bound fits limit
 
 end BtcLean.Impl.ISA.RV64.Scan

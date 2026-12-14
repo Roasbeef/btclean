@@ -359,6 +359,11 @@ Checked claims:
 * [Spend.parses_of_isPushOnly](Spend/PushOnly.lean) proves every
   push-only unlocking script parses completely. The opcode test
   skips the entire payload of each push.
+* [RV64.PushOnly.returns_complete](RV64/PushOnly.lean) checks the
+  linked push-only predicate for complete scripts. It tests the
+  opcode after each successful read, skips payloads and returns
+  true on exhaustion with a nil error. A true independent result
+  suffices for [returns_pushOnly](RV64/PushOnly.lean).
 * [RV64.NewEngine.hashPointer](RV64/EngineHash.lean) tests a
   23-byte candidate against the independent P2SH rule. For complete
   scripts, [returns_unlessHash](RV64/EngineParseComplete.lean)

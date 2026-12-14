@@ -3070,6 +3070,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Scan.returns_checked
 #assert_axioms BtcLean.Impl.ISA.RV64.Scan.reach_malformed
 #assert_axioms BtcLean.Impl.ISA.RV64.Scan.returns_malformed
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.savedAfter
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.NextAccess.outerTables
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.NextAccess.entry
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.NextAccess.push
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.Access.shared
+#assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.start
+#assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.callNext
+#assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.returnTrue
+#assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.testOpcode
+#assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.returns_complete
+#assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.returns_pushOnly
 #assert_axioms BtcLean.Impl.ISA.RV64.Parse.returns_malformed_at
 #assert_axioms BtcLean.Impl.ISA.X86.Scan.Layout.live
 #assert_axioms BtcLean.Impl.ISA.X86.Scan.Layout.current

@@ -28,18 +28,6 @@ set_option maxRecDepth 16384
 variable {p : Permissions} {m heap out : Memory} {r : Nat → Word}
   {sp ra g data : Word} {bytes : List UInt8} {pos cap : Nat}
 
-private theorem savedAfter (stack : r 2 = sp) (tok : r 10 = sp + 16)
-    (frame : Framed m heap (Next.frame sp) 224) (saved : readLE heap sp 8 = ra)
-    (kept : Next.Preserves r heap out) :
-    Framed m out (Next.frame sp) 224 ∧ readLE out sp 8 = ra := by
-  unfold Next.Preserves at kept
-  rw [stack, tok] at kept
-  have same (a : Word) (n : Nat) (safe : (Next.writes sp (sp + 16)).Away a n) :
-      readLE out a n = readLE heap a n :=
-    kept _ _ safe.2.2 (fun i hi => le_trans (by decide : 8 ≤ 104) (safe.1 i hi)) safe.2.1
-  exact ⟨fun a n clear => (same a n (Clear.nested clear)).trans (frame a n clear),
-    (same _ _ (caller_away sp)).trans saved⟩
-
 private theorem nextToken (lt : pos < bytes.length)
     (valid : OpSuccessScan.scan (bytes.drop pos) ≠ .malformed) :
     ∃ token rest, Token.read bytes[pos] (bytes.drop (pos + 1)) = some (token, rest) ∧

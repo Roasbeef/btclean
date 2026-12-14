@@ -851,6 +851,15 @@ differs from 23. CLEANSTACK, SIGPUSHONLY, MINIMALDATA, WITNESS and the
 write barrier are off. The proof ends at the constructor's return.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineParseComplete`.
 
+[RV64 IsPushOnlyScript](../../BtcLean/Impl/ISA/RV64/PushOnly.lean)
+checks the call to Next and the return at offset 112. An opcode
+above OP_16 stops the scan. At exhaustion the helper tests the nil
+error field. The proof requires a complete parse, the initialized
+tables, a disabled barrier and enough stack. It preserves the original
+bytes and reads outside the 224-byte frame. A true push-only result
+implies the parse assumption. Malformed reads remain separate.
+Replay with `lake build BtcLean.Impl.ISA.RV64.PushOnly`.
+
 [NewEngine.hashPointer](../../BtcLean/Impl/ISA/RV64/EngineHash.lean)
 checks the linked comparisons at byte offsets 0, 1 and 22. The
 pointer selects the 20-byte payload exactly for a P2SH template.
