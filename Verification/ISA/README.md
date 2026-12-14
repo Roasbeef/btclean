@@ -1442,6 +1442,16 @@ are bound on this path. Full transaction representation and general
 Script agreement remain open. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ExecutePositiveSpend`.
 
+[ExecuteNumberSuffix](../../BtcLean/Impl/ISA/RV64/ExecuteNumberSuffix.lean)
+follows the same two RV64 entry points with up to 201 trailing
+OP_NOPs. The first dispatch uses the full locking script length.
+Each subsequent iteration advances the tokenizer and increments
+the operation count. The stack entry still points to the original
+number after the final error copy. PopBool reads that byte and
+Execute returns a nil error interface. The single-number machine
+and witness restrictions above still apply. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteNumberSuffix`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 and OP_1 through OP_16 on RV64 and x86-64.
 It selects each of three inputs with P2SH off and on, for 102 cases

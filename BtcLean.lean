@@ -691,6 +691,12 @@ import BtcLean.Impl.ISA.RV64.ExecutePopPositive
 import BtcLean.Impl.ISA.RV64.ExecuteObservePositive
 import BtcLean.Impl.ISA.RV64.ExecutePositiveReturn
 import BtcLean.Impl.ISA.RV64.ExecutePositiveSpend
+import BtcLean.Impl.ISA.RV64.ExecuteNopOperand
+import BtcLean.Impl.ISA.RV64.ExecuteNumberCheck
+import BtcLean.Impl.ISA.RV64.ExecuteNumberDrop
+import BtcLean.Impl.ISA.RV64.ExecuteNumberFirst
+import BtcLean.Impl.ISA.RV64.ExecuteNumberSuffix
+import BtcLean.Impl.ISA.RV64.ExecuteSingletonLoop
 import BtcLean.Impl.ISA.X86.NewEngine
 import BtcLean.Impl.ISA.X86.EngineClear
 import BtcLean.Impl.ISA.X86.EngineFields

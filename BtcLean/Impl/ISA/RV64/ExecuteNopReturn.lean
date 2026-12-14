@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteNopSelect
   Checked claims:
   * The two linked returns resume Step with a nil error and the
     incremented operation count.
-  * The saved caller words and the first nil item survive the calls.
+  * The saved caller words and the singleton operand survive the calls.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Execute
@@ -28,12 +28,19 @@ variable {p : Permissions} {live : Word → Prop} {m heap : Memory} {r : Nat →
   {respond : State → Option State} {op : UInt8}
 
 /-- Step receives a nil error after OP_NOP, with the original caller
+slots, a single operand and the counted operation recorded. -/
+def AfterSingletonNop (k : Nat) (live : Word → Prop) (m heap : Memory)
+    (old vm main ra buf len capacity g : Word) (t : State) : Prop :=
+  t.pc = btcdRV64EngineStepBase + 214 ∧ t.regs 2 = base old ∧ t.regs 27 = g ∧
+  t.regs 10 = 0 ∧ t.regs 11 = 0 ∧ t.mem = afterNopAt k heap old vm ∧
+  readLE t.mem (vm + 376) 8 = word (k + 1) ∧
+  SingletonData live m old vm main ra buf len capacity t.mem
+
+/-- Step receives a nil error after OP_NOP, with the original caller
 slots, a single nil item and the counted operation recorded. -/
 def AfterNopAt (k : Nat) (live : Word → Prop) (m heap : Memory) (old vm main ra g : Word)
     (t : State) : Prop :=
-  t.pc = btcdRV64EngineStepBase + 214 ∧ t.regs 2 = base old ∧ t.regs 27 = g ∧
-  t.regs 10 = 0 ∧ t.regs 11 = 0 ∧ t.mem = afterNopAt k heap old vm ∧
-  readLE t.mem (vm + 376) 8 = word (k + 1) ∧ StepData live m old vm main ra t.mem
+  AfterSingletonNop k live m heap old vm main ra 0 0 0 g t
 
 /-- The first NOP returns to Step with operation count one. -/
 def AfterNop (live : Word → Prop) (m heap : Memory) (old vm main ra g : Word)
@@ -42,9 +49,11 @@ def AfterNop (live : Word → Prop) (m heap : Memory) (old vm main ra g : Word)
 
 /-- A dispatcher call with the preserved stack data returns
 through both epilogues and reaches Step with the updated counter. -/
-theorem NopCallAt.finishWith {k : Nat} (req : NopCallAt k heap old vm (r 27) t)
-    (payload : StepData live m old vm main ra heap)
-    (resultData : StepData live m old vm main ra (afterNopAt k heap old vm))
+theorem NopCallAt.finishSingleton {buf len capacity : Word} {k : Nat}
+    (req : NopCallAt k heap old vm (r 27) t)
+    (payload : SingletonData live m old vm main ra buf len capacity heap)
+    (resultData : SingletonData live m old vm main ra buf len capacity
+      (afterNopAt k heap old vm))
     (engine : Allocated p live old vm 440)
     (ctx : Parsing p live m old (r 27) (r 10) pk)
     (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
@@ -53,7 +62,8 @@ theorem NopCallAt.finishWith {k : Nat} (req : NopCallAt k heap old vm (r 27) t)
       (TextAccess p btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
     (table : Span p.readable btcdRV64OpcodesBase (256 * 32))
     (free : StackClear live old) (frame : DispatchStack p live old vm main) :
-    CheckedArrives p t (AfterNopAt k live m heap old vm main ra (r 27)) := by
+    CheckedArrives p t
+      (AfterSingletonNop k live m heap old vm main ra buf len capacity (r 27)) := by
   obtain ⟨pc, rs, out⟩ := t
   obtain ⟨addr, link, top, thread, _, recPtr, nil, _, _, mem⟩ := req
   dsimp only at addr link top thread recPtr nil mem
@@ -105,6 +115,22 @@ theorem NopCallAt.finishWith {k : Nat} (req : NopCallAt k heap old vm (r 27) t)
     finalG.trans threadEq, nil'.trans noErr, unused.trans zero, memory, ?_⟩
   rw [memory]
   exact ⟨opCount, resultData⟩
+
+/-- With a single nil operand, Step resumes after the NOP with the
+incremented count and the original stack data. -/
+theorem NopCallAt.finishWith {k : Nat} (req : NopCallAt k heap old vm (r 27) t)
+    (payload : StepData live m old vm main ra heap)
+    (resultData : StepData live m old vm main ra (afterNopAt k heap old vm))
+    (engine : Allocated p live old vm 440)
+    (ctx : Parsing p live m old (r 27) (r 10) pk)
+    (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess p btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess p btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (table : Span p.readable btcdRV64OpcodesBase (256 * 32))
+    (free : StackClear live old) (frame : DispatchStack p live old vm main) :
+    CheckedArrives p t (AfterNopAt k live m heap old vm main ra (r 27)) :=
+  req.finishSingleton payload resultData engine ctx code dispatch table free frame
 
 /-- The linked dispatcher and opcode method return nil to Step and
 leave the stack and current script fields intact. -/

@@ -62,12 +62,13 @@ theorem AfterNop.drop (req : AfterNop live m heap old vm main ra (r 27) t)
 
 /-- The opcode index update, DropN and its conversion preserve
 the data used by Step to finish and check the locking script. -/
-theorem StepData.dropped {next : Word} (data : StepData live m old vm main ra heap)
+theorem SingletonData.dropped {buf len capacity next : Word}
+    (data : SingletonData live m old vm main ra buf len capacity heap)
     (req : Dropped protect (storeLE 8 heap (vm + 160) next) (dropBase old) g t)
     (engine : Allocated p live old vm 440) (regions : DropLive live protect old vm main)
     (clear : Clear old vm 440) (item : Clear old main 24)
     (apart : DisjointRead main 24 vm 440) (free : StackClear live old) :
-    StepData live m old vm main ra t.mem := by
+    SingletonData live m old vm main ra buf len capacity t.mem := by
   obtain ⟨calls, plain, head, elem, alt, depth, minimal, kept⟩ := data
   have update : Preserved live old 296 m (storeLE 8 heap (vm + 160) next) :=
     engine.preserved kept (Framed.write (by decide) (fun _ _ _ => rfl))
@@ -81,7 +82,7 @@ theorem StepData.dropped {next : Word} (data : StepData live m old vm main ra he
     have sep := apart.flip.storeField 160 8 (by decide)
     exact (req.item regions item fits).trans
       (DisjointRead.read_store (by simpa using sep.field off.toNat 8 fits) _ _)
-  unfold StepData
+  unfold SingletonData
   simp (disch := decide) only [SavedCalls, Plain, SliceAt, BitVec.add_assoc, stack, first,
     req.engine regions clear, DisjointRead.read_field]
   refine ⟨calls, plain, ?_, elem, alt, depth, minimal, ?_⟩
@@ -90,6 +91,16 @@ theorem StepData.dropped {next : Word} (data : StepData live m old vm main ra he
   have safe := (free a n alive outside).2.1.storeField 72 56 (by decide)
   exact (req.2.2.2.2.2.2.2 a n (alive.mono regions.original) safe).trans
     (update a n alive outside)
+
+/-- The nil operand and callers survive the index update, DropN
+and the conversion of its ignored error. -/
+theorem StepData.dropped {next : Word} (data : StepData live m old vm main ra heap)
+    (req : Dropped protect (storeLE 8 heap (vm + 160) next) (dropBase old) g t)
+    (engine : Allocated p live old vm 440) (regions : DropLive live protect old vm main)
+    (clear : Clear old vm 440) (item : Clear old main 24)
+    (apart : DisjointRead main 24 vm 440) (free : StackClear live old) :
+    StepData live m old vm main ra t.mem :=
+  SingletonData.dropped data req engine regions clear item apart free
 
 /-- Execute runs both opcodes and the unconditional alternate
 stack drop, reaching the continuation after a single conversion
@@ -125,6 +136,6 @@ theorem zeroNopDropped (ret : Returned p live respond old vm pair main alt r m s
   obtain ⟨v, trace, dropped⟩ := call.run (run.trans path) kept env drop ctx free
     regions.original regions.link runtime
   exact ⟨v, trace, dropped.1, dropped.2.1.trans (drop_top old), dropped.2.2.1,
-    data.dropped dropped engine regions clear item (itemEngine success) free⟩
+    StepData.dropped data dropped engine regions clear item (itemEngine success) free⟩
 
 end BtcLean.Impl.ISA.RV64.Execute

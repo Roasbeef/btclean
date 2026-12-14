@@ -176,6 +176,7 @@ import BtcLean.Impl.ISA.RV64.ExecutePopPositive
 import BtcLean.Impl.ISA.RV64.ExecuteObservePositive
 import BtcLean.Impl.ISA.RV64.ExecutePositiveReturn
 import BtcLean.Impl.ISA.RV64.ExecutePositiveSpend
+import BtcLean.Impl.ISA.RV64.ExecuteNumberSuffix
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EngineWitnessPositive
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroReadback
@@ -692,6 +693,10 @@ run_cmd do
     ``ISA.RV64.Execute.AtPop.positive, ``ISA.RV64.Execute.PositiveCondition.observe,
     ``ISA.RV64.Execute.PoppedTrue.finish,
     ``ISA.RV64.Execute.executePositive, ``ISA.RV64.Execute.returns_positive,
+    ``ISA.RV64.Execute.firstNumber, ``ISA.RV64.Execute.SingletonReady.run,
+    ``ISA.RV64.Execute.SingletonChecked.advance, ``ISA.RV64.Execute.SingletonChecked.loop,
+    ``ISA.RV64.Execute.AfterPositive.numberDropped, ``ISA.RV64.Execute.executeNumberSuffix,
+    ``ISA.RV64.Execute.returns_numberSuffix,
     ``ISA.RV64.EngineWitness.positiveRun, ``ISA.RV64.EngineWitness.dropReadbacks,
     ``ISA.RV64.EngineWitness.agrees,
     ``ISA.RV64.EngineWitness.ZeroNop.agrees, ``ISA.RV64.EngineWitness.ZeroNop.readbacks,
@@ -2811,6 +2816,45 @@ run_cmd do
       for part in [``ISA.RV64.Execute.positiveCondition,
           ``ISA.RV64.Execute.PositiveCondition.observe,
           ``ISA.RV64.Execute.PoppedTrue.finish] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.returns_numberSuffix then
+      for part in [``ISA.RV64.Execute.repeatSingleton,
+          ``ISA.RV64.Execute.SingletonData.throughNopAt,
+          ``ISA.RV64.Execute.OpcodeCall.nopSingleton,
+          ``ISA.RV64.Execute.NopCallAt.finishSingleton, ``ISA.RV64.Execute.SingletonReady.token,
+          ``ISA.RV64.Execute.SingletonReady.run, ``ISA.RV64.Execute.SingletonReady.checked,
+          ``ISA.RV64.Execute.SingletonData.index, ``ISA.RV64.Execute.SingletonChecked.advance,
+          ``ISA.RV64.Execute.SingletonChecked.drop, ``ISA.RV64.Execute.SingletonData.dropped,
+          ``ISA.RV64.Execute.afterNopAt_payload, ``ISA.RV64.Execute.SingletonData.throughNops,
+          ``ISA.RV64.Execute.nopUpdates_read, ``ISA.RV64.Execute.SingletonData.operand,
+          ``ISA.RV64.Execute.SingletonChecked.loop, ``ISA.RV64.Execute.firstByte,
+          ``ISA.RV64.Execute.firstNumber, ``ISA.RV64.Execute.firstOrdinalAt,
+          ``ISA.RV64.Execute.AfterPositive.checked,
+          ``ISA.RV64.Execute.AfterPositive.numberDropped,
+          ``ISA.RV64.Execute.executeNumberSuffix, ``ISA.RV64.Execute.firstDispatch,
+          ``ISA.RV64.Execute.DispatchCall.positive, ``ISA.RV64.Execute.AtNumber.request,
+          ``ISA.RV64.Execute.returnNumber, ``ISA.RV64.Execute.Pushed.resume,
+          ``ISA.RV64.Execute.leavePositive, ``ISA.RV64.Execute.leaveOpcode,
+          ``ISA.RV64.Execute.Numbered.fields, ``ISA.RV64.Execute.Numbered.links,
+          ``ISA.RV64.Execute.countNopAt, ``ISA.RV64.Execute.moreBytes,
+          ``ISA.RV64.Execute.leaveMore, ``ISA.RV64.Execute.again, ``ISA.RV64.Execute.callNext,
+          ``ISA.RV64.Execute.ToNext.runAt, ``ISA.RV64.Execute.TokenAt.call,
+          ``ISA.RV64.Execute.dispatchEntry, ``ISA.RV64.Execute.nopRange,
+          ``ISA.RV64.Execute.nopTarget, ``ISA.RV64.Execute.nopPlain,
+          ``ISA.RV64.Execute.leaveNop, ``ISA.RV64.Execute.stackLimit,
+          ``ISA.RV64.Execute.terminalDone, ``ISA.RV64.Execute.DropAt.run,
+          ``ISA.RV64.Execute.requestDrop, ``ISA.RV64.Execute.DropRequest.finish,
+          ``ISA.RV64.Execute.convert, ``ISA.RV64.Execute.leaveDrop,
+          ``ISA.RV64.Execute.Dropped.positive, ``ISA.RV64.Execute.PositiveDone.check,
+          ``ISA.RV64.Execute.PositiveCondition.observe, ``ISA.RV64.Execute.PoppedTrue.finish,
+          ``ISA.RV64.Execute.leaveLoop, ``ISA.RV64.Execute.leaveWrapper,
+          ``ISA.RV64.NewEngine.Parsing.outsideHash,
+          ``ISA.RV64.NewEngine.returns_widthOneUnlessHash,
+          ``ISA.RV64.NewEngine.requestScriptsUnlessHash,
+          ``ISA.RV64.NewEngine.requestPairUnlessHash, ``ISA.RV64.NewEngine.AtLoop.parseBoth,
+          ``ISA.RV64.Verify.P2SH.matches_of_bytes, ``ISA.RV64.Next.checked_one,
+          ``ISA.Spend.eval_numberSuffix, ``ISA.Spend.noTemplates_numberSuffix,
+          ``ISA.Spend.verifyScript_numberSuffix, ``ISA.Spend.scriptCheck_numberSuffix] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Execute.returns_positive then
       for part in [``ISA.RV64.Execute.executePositive,

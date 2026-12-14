@@ -62,8 +62,8 @@ theorem NopReady.loop (req : NopReady live m old vm main ra (r 27) (r 10) pk k t
 
 /-- The final Step advances its opcode index to n + 1 and reaches
 DropN with a zero count on the empty alternate stack. -/
-theorem NopChecked.drop
-    (req : NopChecked live m old vm main ra (r 27) (r 10) pk n t)
+theorem SingletonChecked.drop {buf len capacity : Word}
+    (req : SingletonChecked live m old vm main ra buf len capacity (r 27) (r 10) pk n t)
     (engine : Allocated p live old vm 440) (images : Images p live old m)
     (length : pk.length = n + 1) (limit : pk.length ≤ 10000) :
     CheckedArrives p t (DropAt t.mem (base old) vm (r 27) (word (n + 1))) := by
@@ -80,5 +80,14 @@ theorem NopChecked.drop
     (by rw [cursor, signedLength view limit, length]) depth alt
   rw [top, thread, show word n + 1 = word (n + 1) from BitVec.ofNat_add_ofNat n 1] at done
   exact ⟨u, path, done⟩
+
+/-- After a nil push and the last NOP, Step increments the index
+and reaches DropN on the empty alternate stack. -/
+theorem NopChecked.drop
+    (req : NopChecked live m old vm main ra (r 27) (r 10) pk n t)
+    (engine : Allocated p live old vm 440) (images : Images p live old m)
+    (length : pk.length = n + 1) (limit : pk.length ≤ 10000) :
+    CheckedArrives p t (DropAt t.mem (base old) vm (r 27) (word (n + 1))) :=
+  SingletonChecked.drop req engine images length limit
 
 end BtcLean.Impl.ISA.RV64.Execute

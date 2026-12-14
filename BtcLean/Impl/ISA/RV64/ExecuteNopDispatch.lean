@@ -40,9 +40,10 @@ def NopCall (heap : Memory) (old vm g : Word) (t : State) : Prop :=
 
 /-- Starting with k operations and a checked count transition, the
 opcode method passes the same record to the linked dispatcher. -/
-theorem OpcodeCall.nopWith {k : Nat} {heap : Memory} (counter : CountNop p k)
+theorem OpcodeCall.nopSingleton {buf len capacity : Word} {k : Nat} {heap : Memory}
+    (counter : CountNop p k)
     (req : OpcodeCall (nopToken k heap old vm) (base old) vm (r 27) 97 t)
-    (priorData : StepData live m old vm main ra heap)
+    (priorData : SingletonData live m old vm main ra buf len capacity heap)
     (count : readLE heap (vm + 376) 8 = word k)
     (h : Success p live old vm pair m r script 0 cap main alt s)
     (env : Setup p live old m) (ctx : Parsing p live m old (r 27) (r 10) pk)
@@ -117,6 +118,22 @@ theorem OpcodeCall.nopWith {k : Nat} {heap : Memory} (counter : CountNop p k)
     dataPtr.trans (ptr'.trans (pay.trans (payload.trans nil))),
     zero.trans (empty.trans (size.trans (length.trans len))),
     unused.trans (cap''.trans (room.trans (cap'.trans capacity))), mem⟩
+
+/-- With a single nil operand, the counted NOP passes its original
+record to the linked dispatcher. -/
+theorem OpcodeCall.nopWith {k : Nat} {heap : Memory} (counter : CountNop p k)
+    (req : OpcodeCall (nopToken k heap old vm) (base old) vm (r 27) 97 t)
+    (priorData : StepData live m old vm main ra heap)
+    (count : readLE heap (vm + 376) 8 = word k)
+    (h : Success p live old vm pair m r script 0 cap main alt s)
+    (env : Setup p live old m) (ctx : Parsing p live m old (r 27) (r 10) pk)
+    (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess p btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
+    (table : Span p.readable btcdRV64OpcodesBase (256 * 32))
+    (free : StackClear live old) (clear : Clear old vm 440)
+    (frame : DispatchStack p live old vm main) :
+    CheckedArrives p t (NopCallAt k heap old vm (r 27)) :=
+  OpcodeCall.nopSingleton counter req priorData count h env ctx code table free clear frame
 
 /-- The opcode method reads the second record, increments the operation
 count and passes the same record to the linked dispatcher. -/

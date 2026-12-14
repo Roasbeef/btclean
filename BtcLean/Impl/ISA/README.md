@@ -572,6 +572,9 @@ Checked claims:
   OP_1 through OP_16. The four machine flags have the same restrictions
   as for OP_0. The specification requires witness checking off or an
   empty witness.
+* [RV64.Execute.returns_numberSuffix](RV64/ExecuteNumberSuffix.lean)
+  extends this acceptance proof through zero to 201 OP_NOPs. Each
+  step preserves the live number until PopBool reads it.
 * [X86.NewEngine.selectInput](X86/NewEngine.lean) checks the signed
   index, reads the scriptSig and saves both headers and the incoming
   arguments. For either script length nonzero, `requestEngine` reaches

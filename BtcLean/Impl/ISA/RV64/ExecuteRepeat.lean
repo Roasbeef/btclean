@@ -78,9 +78,9 @@ theorem AfterZero.more (req : AfterZero live m s.mem old vm main ra (r 27) t)
 
 /-- The linked Step return, loop and second Step prologue reach
 Next with the original execution stack and goroutine. -/
-theorem repeatStep (pc : t.pc = btcdRV64EngineStepBase + 1236)
+theorem repeatSingleton {buf len capacity : Word} (pc : t.pc = btcdRV64EngineStepBase + 1236)
     (top : t.regs 2 = base old) (g : t.regs 27 = r 27)
-    (data : StepData live m old vm main ra t.mem)
+    (data : SingletonData live m old vm main ra buf len capacity t.mem)
     (env : Setup p live old m) (images : Images p live old m)
     (ctx : Parsing p live m old (r 27) (r 10) pk) (free : StackClear live old)
     (engine : Allocated p live old vm 440) (clear : Clear old vm 440) :
@@ -113,6 +113,17 @@ theorem repeatStep (pc : t.pc = btcdRV64EngineStepBase + 1236)
     (by rw [reg, kept _ _ ctx.guard ctx.apart]; exact bound)
   rw [reg] at req
   exact ⟨u, (path.tail last).trans (run.trans step), req⟩
+
+/-- With a nil operand, Step returns to the loop and enters the next
+tokenizer call with its original receiver and goroutine. -/
+theorem repeatStep (pc : t.pc = btcdRV64EngineStepBase + 1236)
+    (top : t.regs 2 = base old) (g : t.regs 27 = r 27)
+    (data : StepData live m old vm main ra t.mem)
+    (env : Setup p live old m) (images : Images p live old m)
+    (ctx : Parsing p live m old (r 27) (r 10) pk) (free : StackClear live old)
+    (engine : Allocated p live old vm 440) (clear : Clear old vm 440) :
+    CheckedArrives p t (ToNext t.mem (base old) vm (r 27)) :=
+  repeatSingleton pc top g data env images ctx free engine clear
 
 /-- With an empty scriptSig and a bounded width-one scriptPubKey
 starting with zero and at least one further byte, Execute reaches

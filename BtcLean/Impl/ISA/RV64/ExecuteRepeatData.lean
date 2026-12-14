@@ -29,13 +29,20 @@ variable {p : Permissions} {live protect : Word → Prop} {m heap : Memory} {r :
   {old sp vm pair script cap main alt ra g : Word} {s t start : State}
   {respond : State → Option State}
 
-/-- These fields must survive the next token and OP_NOP, except for
-the operation count and opcode index which Step eventually clears. -/
-def StepData (live : Word → Prop) (m : Memory) (old vm main ra : Word) (heap : Memory) : Prop :=
+/-- Step retains exactly one operand with the specified slice header,
+the saved calls and the plain engine fields. The operation count and
+opcode index are tracked separately. -/
+def SingletonData (live : Word → Prop) (m : Memory) (old vm main ra buf len capacity : Word)
+    (heap : Memory) : Prop :=
   SavedCalls heap (base old) vm ra ∧ Plain heap vm 1 ∧
-  SliceAt heap (vm + 288) main 1 1003 ∧ SliceAt heap main 0 0 0 ∧
+  SliceAt heap (vm + 288) main 1 1003 ∧ SliceAt heap main buf len capacity ∧
   readLE heap (vm + 328) 8 = 0 ∧ readLE heap (vm + 360) 8 = 0 ∧
   readLE heap (vm + 312) 1 = 0 ∧ Preserved live old 296 m heap
+
+/-- The nil operand produced by OP_0 specializes the singleton header
+to a null pointer, zero length and zero capacity. -/
+def StepData (live : Word → Prop) (m : Memory) (old vm main ra : Word) (heap : Memory) : Prop :=
+  SingletonData live m old vm main ra 0 0 0 heap
 
 /-- A field outside the tokenizer, operand stack depth and opcode
 index still has the value written by the constructor. -/

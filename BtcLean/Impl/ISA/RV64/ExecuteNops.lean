@@ -82,7 +82,7 @@ theorem zeroNopsDropped (positive : 0 < n) (bound : n ≤ 201)
   obtain ⟨w, result, dropped⟩ := call.run (path.trans (run.trans trace)) kept env drop ctx
     free regions.original regions.link runtime
   exact ⟨w, result, dropped.1, dropped.2.1.trans (drop_top old), dropped.2.2.1,
-    data.dropped dropped engine regions clear item (itemEngine success) free⟩
+    StepData.dropped data dropped engine regions clear item (itemEngine success) free⟩
 
 /-- Execute runs one through 201 NOPs following OP_0 and returns
 ErrEvalFalse after the two linked error conversions. -/

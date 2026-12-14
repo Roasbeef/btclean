@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteNopFrame
 
   Checked claims:
   * Step and its callers retain all saved links and receivers.
-  * OP_NOP preserves the first nil stack item, plain engine state,
+  * OP_NOP preserves the singleton stack item, plain engine state,
     depth checks and protected inputs.
 -/
 
@@ -70,12 +70,12 @@ theorem afterNopAt_slot (k : Nat) {off : Word} (clear : Clear old vm 440)
 
 /-- The first stack item and the listed engine fields are disjoint
 from every OP_NOP store. The protected inputs remain available. -/
-theorem StepData.throughNopAt (k : Nat)
-    (data : StepData live m old vm main ra heap)
+theorem SingletonData.throughNopAt {buf len capacity : Word} (k : Nat)
+    (data : SingletonData live m old vm main ra buf len capacity heap)
     (engine : Allocated p live old vm 440) (clear : Clear old vm 440)
     (item : Clear old main 24) (apart : DisjointRead main 24 vm 440)
     (frame : DispatchStack p live old vm main) (free : StackClear live old) :
-    StepData live m old vm main ra (afterNopAt k heap old vm) := by
+    SingletonData live m old vm main ra buf len capacity (afterNopAt k heap old vm) := by
   obtain ⟨calls, plain, head, elem, alt, depth, minimal, kept⟩ := data
   have field (off : Word) (n : Nat) (fits : off.toNat + n ≤ 440)
       (count : ∀ i : Fin n, 8 ≤ (off + BitVec.ofNat 64 i.val - 376).toNat)
@@ -110,6 +110,16 @@ theorem StepData.throughNopAt (k : Nat)
   · exact (field _ _ (by decide) (by decide) (by decide)).trans alt
   · exact (field _ _ (by decide) (by decide) (by decide)).trans depth
   exact (field _ _ (by decide) (by decide) (by decide)).trans minimal
+
+/-- A NOP preserves the nil slice, plain engine fields, callers and
+protected inputs when the preceding push was OP_0. -/
+theorem StepData.throughNopAt (k : Nat)
+    (data : StepData live m old vm main ra heap)
+    (engine : Allocated p live old vm 440) (clear : Clear old vm 440)
+    (item : Clear old main 24) (apart : DisjointRead main 24 vm 440)
+    (frame : DispatchStack p live old vm main) (free : StackClear live old) :
+    StepData live m old vm main ra (afterNopAt k heap old vm) := by
+  exact SingletonData.throughNopAt k data engine clear item apart frame free
 
 /-- Each slot Step and its callers read is outside both opcode
 method writes, the dispatcher, the count update and Next's writes. -/
