@@ -49,6 +49,7 @@ var btcdSymbols = []string{
 	script + "checkScriptParses", script + "(*Engine).CheckErrorCondition",
 	script + "(*stack).PushInt", script + "(*stack).PopBool",
 	script + "(*stack).DropN", script + "(*stack).nipN", script + "(*stack).DupN",
+	script + "opcodeHash160",
 	"runtime.newobject", "runtime.makeslice",
 	script + "opcodeArray", script + "successOpcodes", script + "opcodeArrayRef",
 	"runtime.writeBarrier", "runtime.gcWriteBarrier2", "runtime.gcWriteBarrier3",
@@ -396,6 +397,8 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, m
 		dst, suffix = spend, "DropN"
 	case script + "(*stack).DupN":
 		dst, suffix = stack, "DupN"
+	case script + "opcodeHash160":
+		dst, suffix = stack, "OpcodeHash160"
 	case script + "(*stack).nipN":
 		dst, suffix = spend, "NipN"
 	case "runtime.newobject":
@@ -720,7 +723,7 @@ namespace BtcLean.Impl.ISA.SpendImages
 	stack.WriteString(`/-!
   # Linked btcd stack helpers
 
-  Verification/ISA extracts both DupN functions from executable load segments.
+  Verification/ISA extracts DupN and opcodeHash160 from executable load segments.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages

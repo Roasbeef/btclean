@@ -20,6 +20,7 @@ btcdRV64	0x2d57c8	122	e6a1174b1c65e2e3803f7eaeef8fa66dc73b160efb2737aa23fe8ac927
 btcdRV64	0x2d5c38	160	0d067d07e903a14b7265b3fb42651d5ae29866e1cd9d53a050dfa015ffa1afb6	github.com/btcsuite/btcd/txscript/v2.(*stack).DropN
 btcdRV64	0x2d5848	444	394701336bbd18902a6de1172253c6bb3b6f5e9494dad7fc4bec8b81b6abc8b5	github.com/btcsuite/btcd/txscript/v2.(*stack).nipN
 btcdRV64	0x2d5cd8	430	7c3081144125eb7a613691018e69086ba09e00ba56a82074770cd7f8b80d367d	github.com/btcsuite/btcd/txscript/v2.(*stack).DupN
+btcdRV64	0x2cd460	418	4a175900258795b97e1e7b23cbc39733ba0b2477847a98c95ab55f1c09bdbc22	github.com/btcsuite/btcd/txscript/v2.opcodeHash160
 btcdRV64	0x29c90	50	688946afd58588751d51ef84509b60dffa0533b08cf6be28777b0ea04508dafc	runtime.newobject
 btcdRV64	0x7e078	174	eff89ab2862989062e3d403fb0eb826491757c5ad596033d8ca2f7bd7711e2ea	runtime.makeslice
 btcdRV64	0xa74aa0	8192	43e61d86b27db9fcbfe60268b9538a9d7889dafbe002fb57a11e5258ee98f631	github.com/btcsuite/btcd/txscript/v2.opcodeArray
@@ -67,6 +68,7 @@ btcdAMD64	0x79bde0	115	e33d229eb1e3e0531b8e394aa56c7713a030dc566dfe034866a09124b
 btcdAMD64	0x79c360	179	3fa54407f8ca7d4422ed502d2cc6a1041022cfb103190017f430cc70190c3014	github.com/btcsuite/btcd/txscript/v2.(*stack).DropN
 btcdAMD64	0x79be60	599	e5b5bafcb10cdc5b9072a8602655b77764ffca950ab4125ed9037e2416f146db	github.com/btcsuite/btcd/txscript/v2.(*stack).nipN
 btcdAMD64	0x79c420	532	15584ec92163de2bac606d75cf385dff3644969e0bc7918fe9645e11c501a1cf	github.com/btcsuite/btcd/txscript/v2.(*stack).DupN
+btcdAMD64	0x791fe0	394	3d2a2dcc566fb790fb6a4fbc0ca28be32cc6d4ca4c3f95cf3db28553333ad1e7	github.com/btcsuite/btcd/txscript/v2.opcodeHash160
 btcdAMD64	0x421c20	60	dc906f92abc23ab5211dc0e3f1c49bfa354cce255b8663e961e4288f336e0dbc	runtime.newobject
 btcdAMD64	0x48adc0	199	f44c71dd1b2922e74b909be06756c288c57444739de79b20f77fd3cc72885e9f	runtime.makeslice
 btcdAMD64	0xfaeb20	8192	5abeb912358873a4ab129ae9f466cefad6b5b77551867c13c92cd1e8214eaaf8	github.com/btcsuite/btcd/txscript/v2.opcodeArray
