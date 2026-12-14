@@ -14,6 +14,8 @@ import SailTrace
     sufficient payload capacity.
   * Next returns false when stopped and publishes the exact token
     for every successful read with its write barrier disabled.
+  * checkScriptParses succeeds for every complete version-zero script,
+    pairing all calls to Next with Sail on the same mapped memory.
   * Each step through each return retires in Sail with identical state.
 -/
 
@@ -114,5 +116,52 @@ theorem paired_of_read {pos cap : Nat} {lt : pos < bytes.length} (ramOK : UserRA
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.paired_withRoom
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.paired_stopped
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.paired_of_read
+
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.Tokenizer
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+
+/-- The complete parser calls only Next on this successful path. -/
+def ParserImages (addr : Word) (code : Array (BitVec 8)) : Prop :=
+  (addr = btcdRV64CheckScriptParsesBase ∧ code = btcdRV64CheckScriptParses) ∨
+    (addr = btcdRV64NextBase ∧ code = btcdRV64Next)
+
+private theorem parser_fetches : everyHalfword btcdRV64CheckScriptParses 0
+    (btcdRV64CheckScriptParses.size / 2) = true := by decide +kernel
+
+private theorem parser_separate : Separated ParserImages := by
+  rintro a left b right (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+  all_goals first | exact .inl ⟨rfl, rfl⟩ | exact .inr (by decide +kernel)
+
+private theorem narrowerParser {sp : Word} (h : Parse.Readable p sp (r 27) (r 11) bytes) :
+    Parse.Readable (withinImages p ParserImages) sp (r 27) (r 11) bytes :=
+  ⟨⟨member_access (.inl ⟨rfl, rfl⟩) h.layout.parser, h.layout.separate, h.layout.read,
+      h.layout.write, h.layout.aligned, member_access (.inr ⟨rfl, rfl⟩) h.layout.next,
+      h.layout.away, h.layout.spill, h.layout.reload⟩,
+    h.guard, h.guardFrame, h.guardSpill, h.tables, h.spill, h.separate, h.barrier,
+    h.flag, h.flagSpill, h.lookup⟩
+
+/-- When independent token reads consume a version-zero script, the linked
+checkScriptParses returns a nil error. Sail retires every reached
+instruction with the same state, including each Boolean return from Next. -/
+theorem paired_checkScriptParses {sp : Word} (ramOK : UserRAM p)
+    (access : Parse.Readable p sp (r 27) (r 11) bytes)
+    (parser : Mapped btcdRV64CheckScriptParsesBase btcdRV64CheckScriptParses m)
+    (next : Mapped btcdRV64NextBase btcdRV64Next m)
+    (stack : r 2 = sp + 224) (version : r 10 = 0) (size : r 12 = word bytes.length)
+    (even : r 1 &&& ~~~1 = r 1) (room : (readLE m (r 27 + 16) 8).toNat < sp.toNat)
+    (disabled : readLE m btcdRV64Barrier 4 = 0)
+    (contents : ∀ (i : Nat) (hi : i < bytes.length), m (r 11 + word i) = bytes[i].toBitVec)
+    (live : LiveTables m btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)
+    (bound : bytes.length < 2 ^ 31) (fits : bytes.length ≤ (r 13).toNat)
+    (limit : (r 13).toNat < 2 ^ 63) (valid : Spend.Parses bytes) :
+    PairedReturnIn p ParserImages ⟨btcdRV64CheckScriptParsesBase, r, m⟩
+      (fun t => Parse.Success sp (r 1) (r 27) t ∧ Parse.Preserved sp m t.mem) := by
+  apply paired_images ramOK parser_separate _ (Parse.returns_complete (narrowerParser access)
+    parser next stack version size even room disabled contents live bound fits limit valid)
+  rintro a code (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+  · exact ⟨access.layout.parser, parser, _, parser_fetches⟩
+  · exact ⟨access.layout.next, next, _, next_fetches⟩
+
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.paired_checkScriptParses
 
 end BtcLean.Impl.ISA.RV64.SailCheck

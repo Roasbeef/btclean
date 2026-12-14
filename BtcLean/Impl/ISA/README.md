@@ -96,7 +96,11 @@ operations, widths and effects. The [Script return proofs](../../../Verification
 pair the Core reader and stopped or successful btcd tokenizer with
 Sail. The [count proof](../../../Verification/ISA/SailSigOps.lean)
 also pairs calls to the adjacent reader. All three use ordinary
-user RAM. Full Script verification remains open.
+user RAM. The [constructor example](../../../Verification/ISA/SailParserExample.lean)
+pairs both parser calls and their tokenizer steps on the same
+checked OP_1 input. The [scanner](../../../Verification/ISA/SailScan.lean)
+also pairs early success and exhaustion. Full Script verification
+remains open.
 See the [replay instructions](../../../Verification/ISA/README.md).
 
 ## x86-64

@@ -3310,6 +3310,24 @@ still applies. These results do not pair allocation calls or the
 complete Script entry points. Run the same `sail.sh` command above
 to check all the paired returns and their axiom lists.
 
+`paired_images` lets the checked trace cross between disjoint
+linked regions. [SailScript](SailScript.lean) pairs the btcd parser
+and all nested Next calls on any complete version-zero script with
+a valid slice, sufficient stack, a disabled barrier and ordinary
+user RAM. [SailScan](SailScan.lean) pairs scanner hits and exhaustion
+on those permissions, including hits before a malformed suffix.
+The effect proofs now cover SLTIU, SRL, SH, MUL and MULHU as well.
+These halfword checks do not change the linear decode count.
+
+[SailParserExample](SailParserExample.lean) proves a closed instance
+from the OP_1 constructor entry. Both the nil unlocking script and
+the OP_1 locking script reach the linked parser. `parserRAM` permits
+reads below 32 MiB and in the seven heap windows starting at 64 MiB.
+This excludes the interrupt controller from the original fixture's
+readable range and preserves write and execute permissions. The
+two parser runs and their nested calls retire in Sail. The caller
+uses the local checked machine and the fixture's allocator responses.
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.

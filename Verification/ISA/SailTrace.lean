@@ -13,7 +13,8 @@ import SailCheck
   * Restricting execution to the image preserves its text access.
   * On ordinary user RAM, each authorized step retires in Sail with
     the same PC, registers and memory, given an aligned successor.
-  * The pairing extends to the final return instruction.
+  * The pairing extends to the final return instruction, including
+    calls between images separated by at least three bytes.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.SailCheck
@@ -211,7 +212,89 @@ theorem paired_return {p : Permissions} {base : Word} {code : Array (BitVec 8)}
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj stepDec)
   exact mask_even _
 
+/-- Restrict instruction fetch to the union of a family of mapped
+images without changing the readable or writable data addresses. -/
+def withinImages (p : Permissions) (images : Word → Array (BitVec 8) → Prop) : Permissions :=
+  { p with
+    executable := fun x => ∃ base code, images base code ∧
+      (withinText p base code.size).executable x
+    protectedCode := by
+      rintro x ⟨_, _, _, access⟩
+      exact p.protectedCode x access.1 }
 
+/-- Distinct images have enough space between them that a two- or
+four-byte fetch cannot straddle the two intervals. -/
+def Separated (images : Word → Array (BitVec 8) → Prop) : Prop :=
+  ∀ a left b right, images a left → images b right →
+    (a = b ∧ left = right) ∨ a.toNat + left.size + 3 ≤ b.toNat ∨
+      b.toNat + right.size + 3 ≤ a.toNat
+
+/-- A paired step can belong to any one image in the family. -/
+def PairedIn (p : Permissions) (images : Word → Array (BitVec 8) → Prop) (s t : State) : Prop :=
+  ∃ base code, images base code ∧ PairedStep p base code s t
+
+/-- One finite paired execution may transfer control across the
+family of images before the final paired return to the caller. -/
+def PairedReturnIn (p : Permissions) (images : Word → Array (BitVec 8) → Prop)
+    (s : State) (post : State → Prop) : Prop :=
+  ∃ before after, Relation.ReflTransGen (PairedIn p images) s before ∧
+    (∃ n, fetch before = some (.jalr 0 1 0, n)) ∧
+    PairedIn p images before after ∧ post after
+
+variable {p : Permissions} {images : Word → Array (BitVec 8) → Prop} {s t : State}
+
+/-- Each individual image remains executable under the family restriction. -/
+theorem member_access {base : Word} {code : Array (BitVec 8)}
+    (mem : images base code) (ex : TextAccess p base code.size) :
+    TextAccess (withinImages p images) base code.size :=
+  ⟨ex.1, (restricted ex).2.mono (fun _ x => ⟨base, code, mem, x⟩)⟩
+
+private theorem singleImage (sep : Separated images)
+    (h : CheckedStep (withinImages p images) s t) :
+    ∃ base code, images base code ∧ CheckedStep (withinText p base code.size) s t := by
+  obtain ⟨align, op, n, dec, span, allowed, done⟩ := h
+  have width := fetch_width dec
+  have first := span.2 0 (by omega)
+  rw [show s.pc + BitVec.ofNat 64 0 = s.pc from BitVec.add_zero _] at first
+  obtain ⟨base, code, mem, _, start, stop⟩ := first
+  refine ⟨base, code, mem, align, op, n, dec, ⟨span.1, ?_⟩, ?_, done⟩
+  · intro i hi
+    obtain ⟨addr, bytes, src, exec, lo, high⟩ := span.2 i hi
+    refine ⟨exec, ?_⟩
+    rcases sep base code addr bytes mem src with ⟨rfl, rfl⟩ | gap | gap
+    · exact ⟨lo, high⟩
+    all_goals
+      have nowrap := span.1
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat] at lo high
+      omega
+  · cases op <;> exact allowed
+
+/-- The paired return theorem also holds across a family of separate
+images. Each retained mapping follows from the checked trace prefix. -/
+theorem paired_images {post : State → Prop} (ramOK : UserRAM p) (sep : Separated images)
+    (loaded : ∀ a code, images a code → TextAccess p a code.size ∧
+      Text.Mapped a code s.mem ∧ ∃ fuel, everyHalfword code 0 fuel = true)
+    (h : Returns (withinImages p images) s post) : PairedReturnIn p images s post := by
+  have step {u v : State} (run : CheckedTrace (withinImages p images) s u)
+      (one : CheckedStep (withinImages p images) u v) (even : v.pc.toNat % 2 = 0) :
+      PairedIn p images u v := by
+    obtain ⟨base, code, mem, localStep⟩ := singleImage sep one
+    obtain ⟨ex, mapped, fuel, cert⟩ := loaded base code mem
+    have saved := run.mapped mapped (member_access mem ex).2
+    exact ⟨base, code, mem, paired cert ramOK ex saved localStep even⟩
+  have trace {u : State} (run : CheckedTrace (withinImages p images) s u)
+      (even : u.pc.toNat % 2 = 0) : Relation.ReflTransGen (PairedIn p images) s u := by
+    induction run with
+    | refl => exact .refl
+    | tail path last ih => exact (ih last.1).tail (step path last even)
+  obtain ⟨before, after, path, ⟨width, ret⟩, last, result⟩ := h
+  refine ⟨before, after, trace path last.1, ⟨width, ret⟩, step path last ?_, result⟩
+  obtain ⟨_, op, n, stepDec, _, _, rfl⟩ := last
+  rw [ret] at stepDec
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj stepDec)
+  exact mask_even _
+
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.paired_images
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.paired_return
 
 end BtcLean.Impl.ISA.RV64.SailCheck

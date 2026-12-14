@@ -52,6 +52,7 @@ private def regNo : regidx → Nat
 
 private def normalize : instruction → Option Instruction
   | .ITYPE (i, a, d, .ADDI) => some (.addi (regNo d) (regNo a) (i.signExtend 64))
+  | .ITYPE (i, a, d, .SLTIU) => some (.sltiu (regNo d) (regNo a) (i.signExtend 64))
   | .ITYPE (i, a, d, .XORI) => some (.xori (regNo d) (regNo a) (i.signExtend 64))
   | .ITYPE (i, a, d, .ANDI) => some (.andi (regNo d) (regNo a) (i.signExtend 64))
   | .ADDIW (i, a, d) => some (.addiw (regNo d) (regNo a) (i.signExtend 64))
@@ -66,6 +67,9 @@ private def normalize : instruction → Option Instruction
   | .RTYPE (b, a, d, .OR) => some (.bor (regNo d) (regNo a) (regNo b))
   | .RTYPE (b, a, d, .AND) => some (.band (regNo d) (regNo a) (regNo b))
   | .RTYPE (b, a, d, .XOR) => some (.bxor (regNo d) (regNo a) (regNo b))
+  | .MUL (b, a, d, ⟨.Low, .Signed, .Signed⟩) => some (.mul (regNo d) (regNo a) (regNo b))
+  | .MUL (b, a, d, ⟨.High, .Unsigned, .Unsigned⟩) => some (.mulhu (regNo d) (regNo a) (regNo b))
+  | .RTYPE (b, a, d, .SRL) => some (.srl (regNo d) (regNo a) (regNo b))
   | .RTYPE (b, a, d, .SRA) => some (.sra (regNo d) (regNo a) (regNo b))
   | .SHIFTIOP (n, a, d, .SLLI) => some (.slli (regNo d) (regNo a) n.toNat)
   | .SHIFTIOP (n, a, d, .SRLI) => some (.srli (regNo d) (regNo a) n.toNat)
@@ -80,6 +84,7 @@ private def normalize : instruction → Option Instruction
   | .LOAD (i, a, d, false, 8) => some (.load (regNo d) (regNo a) 8 (i.signExtend 64))
   | .LOAD (i, a, d, true, 4) => some (.load (regNo d) (regNo a) 4 (i.signExtend 64))
   | .STORE (i, b, a, 4) => some (.sw (regNo a) (regNo b) (i.signExtend 64))
+  | .STORE (i, b, a, 2) => some (.sh (regNo a) (regNo b) (i.signExtend 64))
   | .STORE (i, b, a, 1) => some (.sb (regNo a) (regNo b) (i.signExtend 64))
   | .STORE (i, b, a, 8) => some (.sd (regNo a) (regNo b) (i.signExtend 64))
   | .BTYPE (i, b, a, op) =>
@@ -621,6 +626,20 @@ private theorem shiftAmount (i : BitVec 6) :
   change i.extractLsb 5 0 = i
   bv_decide
 
+private theorem ltU (x y : Word) :
+    zopz0zI_u x y = decide (x.toNat < y.toNat) := by
+  simp [zopz0zI_u, Sail.BitVec.toNatInt]
+
+private theorem unsignedBit (x y : Word) :
+    zero_extend (m := 64) (bool_to_bit (zopz0zI_u x y)) =
+      (if x.toNat < y.toNat then 1 else 0 : Word) := by
+  rw [ltU]
+  split
+  · rw [decide_eq_true (by assumption)]
+    rfl
+  · rw [decide_eq_false (by assumption)]
+    rfl
+
 private theorem itype_effects (i : BitVec 12) (a d : regidx) (kind : iop)
     {decoded : Instruction} (h : normalize (.ITYPE (i, a, d, kind)) = some decoded) :
     Effects (.ITYPE (i, a, d, kind)) decoded := by
@@ -631,7 +650,8 @@ private theorem itype_effects (i : BitVec 12) (a d : regidx) (kind : iop)
     subst decoded
     intro n s
     rw [run]
-    simp only [execute_ITYPE, walk_bind, walk_read, walk_write, walk_pure, Option.bind]
+    simp only [execute_ITYPE, walk_bind, walk_read, walk_write, walk_pure, Option.bind,
+      unsignedBit]
     rfl
 
 private theorem addiw_effects (i : BitVec 12) (a d : regidx)
@@ -661,20 +681,6 @@ private theorem rtypew_effects (b a d : regidx) (kind : ropw)
     simp only [addLow, subLow]
     rfl
 
-private theorem ltU (x y : Word) :
-    zopz0zI_u x y = decide (x.toNat < y.toNat) := by
-  simp [zopz0zI_u, Sail.BitVec.toNatInt]
-
-private theorem unsignedBit (x y : Word) :
-    zero_extend (m := 64) (bool_to_bit (zopz0zI_u x y)) =
-      (if x.toNat < y.toNat then 1 else 0 : Word) := by
-  rw [ltU]
-  split
-  · rw [decide_eq_true (by assumption)]
-    rfl
-  · rw [decide_eq_false (by assumption)]
-    rfl
-
 private theorem arithShift (a b : Word) :
     shift_bits_right_arith a
       (Sail.BitVec.extractLsb b ((LeanRV64D.Functions.log2_xlen : Int) - 1).toNat 0) =
@@ -685,6 +691,63 @@ private theorem arithShift (a b : Word) :
   simp
   congr 1
   omega
+
+private theorem logicalShift (a b : Word) :
+    shift_bits_right a
+      (Sail.BitVec.extractLsb b ((LeanRV64D.Functions.log2_xlen : Int) - 1).toNat 0) =
+      a >>> ((b &&& 63).toNat) := by
+  change a >>> (b.extractLsb 5 0).toNat = _
+  have e : (b.extractLsb 5 0).zeroExtend 64 = b &&& 63 := by bv_decide
+  rw [← e]
+  simp
+  congr 1
+  omega
+
+private theorem productLow (x y : Word) :
+    mult_to_bits_half (l := LeanRV64D.Functions.xlen) .Signed .Signed x y .Low = x * y := by
+  change ((BitVec.ofInt 129 (x.toInt * y.toInt)).extractLsb' 0 128).extractLsb 63 0 = _
+  rw [BitVec.ofInt_mul]
+  change ((x.signExtend 129 * y.signExtend 129).extractLsb' 0 128).extractLsb 63 0 = _
+  have low (v : BitVec 129) : (v.extractLsb' 0 128).extractLsb 63 0 = v.setWidth 64 := by
+    simp only [BitVec.extractLsb, BitVec.extractLsb', Nat.shiftRight_zero,
+      BitVec.ofNat_toNat]
+    exact BitVec.setWidth_setWidth_of_le _ (by decide)
+  rw [low, BitVec.setWidth_mul _ _ (by decide)]
+  have same (v : Word) : (v.signExtend 129).setWidth 64 = v := by
+    ext i hi
+    simp [BitVec.getElem_signExtend, hi, show i < 129 by omega]
+  rw [same, same]
+
+private theorem productHigh (x y : Word) :
+    mult_to_bits_half (l := LeanRV64D.Functions.xlen) .Unsigned .Unsigned x y .High =
+      (((x.zeroExtend 128 * y.zeroExtend 128) >>> 64).truncate 64) := by
+  change ((BitVec.ofInt 129 ((x.toNat : Int) * y.toNat)).extractLsb' 0 128).extractLsb
+    127 64 = _
+  rw [BitVec.ofInt_mul, BitVec.ofInt_natCast, BitVec.ofInt_natCast,
+    BitVec.ofNat_toNat, BitVec.ofNat_toNat]
+  have low (v : BitVec 129) : v.extractLsb' 0 128 = v.setWidth 128 := by
+    simp [BitVec.extractLsb']
+  rw [low, BitVec.setWidth_mul _ _ (by decide)]
+  have upper (v : BitVec 128) : v.extractLsb 127 64 = (v >>> 64).truncate 64 := by
+    simp only [BitVec.extractLsb, BitVec.extractLsb', ← BitVec.toNat_ushiftRight,
+      BitVec.ofNat_toNat]
+  rw [upper, BitVec.setWidth_setWidth_of_le _ (by decide),
+    BitVec.setWidth_setWidth_of_le _ (by decide)]
+
+private theorem mul_effects (b a d : regidx) (kind : mul_op)
+    {decoded : Instruction} (h : normalize (.MUL (b, a, d, kind)) = some decoded) :
+    Effects (.MUL (b, a, d, kind)) decoded := by
+  have run : LeanRV64D.Functions.execute (.MUL (b, a, d, kind)) = execute_MUL b a d kind := rfl
+  rcases kind with ⟨part, x, y⟩
+  cases part <;> cases x <;> cases y <;>
+    simp only [normalize, Option.some.injEq, reduceCtorEq] at h
+  all_goals
+    subst decoded
+    intro n s
+    rw [run]
+    simp only [execute_MUL, walk_bind, walk_read, walk_write, walk_pure, Option.bind,
+      productLow, productHigh]
+    rfl
 
 private theorem rtype_effects (b a d : regidx) (kind : rop)
     {decoded : Instruction} (h : normalize (.RTYPE (b, a, d, kind)) = some decoded) :
@@ -697,7 +760,7 @@ private theorem rtype_effects (b a d : regidx) (kind : rop)
     intro n s
     rw [run]
     simp only [execute_RTYPE, walk_bind, walk_read, walk_write, walk_pure, Option.bind,
-      unsignedBit, arithShift]
+      unsignedBit, arithShift, logicalShift]
     rfl
 
 private theorem utype_effects (i : BitVec 20) (d : regidx) (kind : uop)
@@ -839,6 +902,7 @@ private theorem branch_effects (i : BitVec 13) (b a : regidx) (kind : bop)
 /-- These operations need no data memory interface. -/
 def registerOnly : Instruction → Bool
   | .addi .. | .andi .. | .xori .. | .addiw .. | .addw .. | .subw .. | .lui .. | .auipc ..
+  | .sltiu .. | .srl .. | .mul .. | .mulhu ..
   | .sltu .. | .fence | .add .. | .sub .. | .bor .. | .band .. | .bxor ..
   | .slli .. | .srli .. | .srai .. | .slliw .. | .srliw .. | .sraiw .. | .sra ..
   | .beq .. | .bne .. | .blt .. | .bge .. | .bltu .. | .bgeu ..
@@ -875,6 +939,7 @@ theorem register_effects (raw : instruction) (op : Instruction)
       | with_reducible apply itype_effects
       | with_reducible apply addiw_effects
       | with_reducible apply rtypew_effects
+      | with_reducible apply mul_effects
       | with_reducible apply rtype_effects
       | with_reducible apply utype_effects
       | with_reducible apply shiftiop_effects
