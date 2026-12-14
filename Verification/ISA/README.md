@@ -1096,6 +1096,15 @@ reaches the opcode dispatch with cursor two, ordinal one, a nil
 payload and the opcode record selected by the second byte.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSecondToken`.
 
+For OP_0 OP_NOP, [returns_zeroNop](../../BtcLean/Impl/ISA/RV64/ExecuteNopSpend.lean)
+follows the RV64 dispatch into OP_NOP. It counts one operation
+and leaves the nil item on the stack. After Step ignores the
+DropN(0) conversion, Execute pops that item and returns error 10.
+The proof checks both returns and the caller state, uses the
+same four allocations and two error copies as OP_0 and concludes
+with [scriptCheck_zeroNop](../../BtcLean/Impl/ISA/Spend/ZeroNop.lean).
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteNopSpend`.
+
 [ExecuteLimit](../../BtcLean/Impl/ISA/RV64/ExecuteLimit.lean)
 checks the combined stack limit and the opcode index update. On
 a one-byte script the cursor has reached the end. With a nil error

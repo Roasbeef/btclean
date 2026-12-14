@@ -429,6 +429,9 @@ Checked claims:
   one nil slice and a nil error.
   [secondOpcode](RV64/ExecuteSecondToken.lean) follows the loop
   back to Step and reaches the dispatcher for the second byte.
+  [returns_zeroNop](RV64/ExecuteNopSpend.lean) checks the OP_NOP
+  branch and the final rejection for an empty unlocking script
+  and OP_0 OP_NOP.
 * [RV64.Execute.singleDone](RV64/ExecuteLimit.lean) checks the stack
   bound, opcode index update and end-of-script tests leading to
   DropN on the empty alternate stack.

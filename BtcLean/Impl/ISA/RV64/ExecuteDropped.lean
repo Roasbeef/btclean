@@ -9,7 +9,8 @@ import BtcLean.Impl.ISA.RV64.ExecuteDropRuntime
   set can have changed.
 
   Checked claims:
-  * The original parser bound and slots suffice for DropN.
+  * The original parser bound and slots suffice for DropN,
+    independently of the updated opcode index.
   * The first zero reaches Step after boxing exactly one error
     through the mapped conversion helper.
 -/
@@ -53,16 +54,16 @@ theorem beforeDrop_kept (h : Success p live old vm pair m r script 0 cap main al
 /-- The linked drop call reaches the mapped conversion helper, then
 returns to Step with the error object and all protected reads outside
 its local frame preserved. -/
-theorem DropCall.run
-    (req : DropCall heap (base old) vm (r 27) t)
+theorem DropAt.run {next : Word}
+    (req : DropAt heap (base old) vm (r 27) next t)
     (path : CheckedTrace p start t) (kept : Preserved live old 296 m
-      (storeLE 8 heap (vm + 160) 1))
+      (storeLE 8 heap (vm + 160) next))
     (env : Setup p live old m) (images : DropImages p live old m)
     (ctx : Parsing p live m old (r 27) (r 10) pk) (free : StackClear live old)
     (liveCode : ∀ x, live x → protect x) (link : Span protect (dropBase old) 8)
     (runtime : Runtime p respond protect start) :
     ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 start u ∧
-      Dropped protect (storeLE 8 heap (vm + 160) 1) (dropBase old) (r 27) u := by
+      Dropped protect (storeLE 8 heap (vm + 160) next) (dropBase old) (r 27) u := by
   obtain ⟨pc, rs, out⟩ := t
   obtain ⟨addr, dest, top, thread, _, count, mem⟩ := req
   dsimp only at addr dest top thread count mem
@@ -89,6 +90,20 @@ theorem DropCall.run
     method.2.1 (method.2.2.1.mono liveCode) (trace.mapped box.1 box.2.1.2) box.2.1
     (frame.mapped (safe _ _ table.2.2.1 table.2.2.2) table.1) (table.2.2.1.mono liveCode)
     (layout.read.field 72 56 (by decide)) aligned link
+
+/-- For a first opcode the linked drop call returns to Step with the
+conversion result and all protected reads outside its frame preserved. -/
+theorem DropCall.run
+    (req : DropCall heap (base old) vm (r 27) t)
+    (path : CheckedTrace p start t) (kept : Preserved live old 296 m
+      (storeLE 8 heap (vm + 160) 1))
+    (env : Setup p live old m) (images : DropImages p live old m)
+    (ctx : Parsing p live m old (r 27) (r 10) pk) (free : StackClear live old)
+    (liveCode : ∀ x, live x → protect x) (link : Span protect (dropBase old) 8)
+    (runtime : Runtime p respond protect start) :
+    ∃ u, ViaConversion p protect respond (btcdRV64DropNBase + 82) 28 0x5b0457 46 start u ∧
+      Dropped protect (storeLE 8 heap (vm + 160) 1) (dropBase old) (r 27) u := by
+  exact DropAt.run (next := 1) req path kept env images ctx free liveCode link runtime
 
 /-- For the one-byte OP_0 case, Execute reaches Step after a single
 external call copying the DropN error. The error is present at the

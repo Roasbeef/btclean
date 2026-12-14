@@ -1,0 +1,113 @@
+import BtcLean.Impl.ISA.RV64.ExecuteNopFrame
+
+/-!
+  # Preserving the first operand across RV64 OP_NOP
+
+  The dispatcher writes below Step, and the opcode method uses
+  only a single argument spill in the Step frame. The launch of
+  Step refreshed the receiver and its own link.
+
+  Checked claims:
+  * Step and its callers retain all saved links and receivers.
+  * OP_NOP preserves the first nil stack item, plain engine state,
+    depth checks and protected inputs.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Execute
+
+open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer
+open BtcLean.Impl.ISA.RV64.NewEngine
+open BtcLean.Impl.ISA.Core.Heap (Preserved)
+
+open BtcLean.Impl.ISA.Scan (Framed)
+
+set_option maxRecDepth 32768
+
+variable {p : Permissions} {live : Word → Prop} {m heap : Memory} {r : Nat → Word}
+  {old vm pair script cap main alt ra : Word} {s t : State} {pk : List UInt8}
+  {respond : State → Option State} {op : UInt8}
+
+/-- The second Step refreshes its own saved link and receiver.
+Its callers' return addresses and receiver are still in place. -/
+theorem SavedCalls.refreshed {sp : Word} (calls : SavedCalls heap sp vm ra) :
+    SavedCalls (stepStores heap sp vm) sp vm ra := by
+  simp (disch := decide) only [SavedCalls, stepStores, DisjointRead.read_field, Scan.read_eight]
+  exact ⟨trivial, calls.2.1, trivial, calls.2.2.2.1, calls.2.2.2.2⟩
+
+/-- Each slot Step and its callers read is outside both opcode
+method writes, the dispatcher, the count update and Next's writes. -/
+theorem afterNop_slot {off : Word} (clear : Clear old vm 440)
+    (used : off = 0 ∨ off = 256 ∨ off = 264 ∨ off = 280 ∨ off = 288) (heap : Memory) :
+    readLE (afterNop heap old vm) (base old + off) 8 =
+      readLE (stepStores heap (base old) vm) (base old + off) 8 := by
+  have fits : off.toNat + 8 ≤ 296 := by
+    rcases used with rfl | rfl | rfl | rfl | rfl <;> decide
+  have outside : DisjointRead vm 440 (base old + off) 8 := by
+    simpa using (separate clear).1.flip.field off.toNat 8 fits
+  have spill : DisjointRead (opcodeBase old + 96) 8 (base old + off) 8 := by
+    unfold opcodeBase base
+    rw [BitVec.add_assoc, BitVec.add_assoc]
+    apply DisjointRead.atOffsets
+    rcases used with rfl | rfl | rfl | rfl | rfl <;> decide
+  have caller : DisjointRead (opcodeBase old + 0) 8 (base old + off) 8 := by
+    unfold opcodeBase base
+    rw [BitVec.add_assoc, BitVec.add_assoc]
+    apply DisjointRead.atOffsets
+    rcases used with rfl | rfl | rfl | rfl | rfl <;> decide
+  have args : DisjointRead (dispatchBase old) 136 (base old + off) 8 := by
+    unfold dispatchBase base
+    rw [BitVec.add_assoc]
+    apply DisjointRead.atOffsets
+    rcases used with rfl | rfl | rfl | rfl | rfl <;> decide
+  have slot : Apart (Next.frame (base old)) (base old + off) 8 := by
+    simpa using (below (base old)).field off.toNat 8 fits
+  exact (dispatchStores_framed _ _ _ _ _ _ args).trans
+    (((outside.storeField 376 8 (by decide)).read_store _ _).trans
+      ((spill.read_store _ _).trans ((caller.read_store _ _).trans
+        (tokenStores_read slot (outside.storeField 176 88 (by decide)) _ _ _ _))))
+
+/-- The first stack item and the listed engine fields are disjoint
+from every OP_NOP store. The protected inputs remain available. -/
+theorem StepData.throughNop (data : StepData live m old vm main ra heap)
+    (engine : Allocated p live old vm 440) (clear : Clear old vm 440)
+    (item : Clear old main 24) (apart : DisjointRead main 24 vm 440)
+    (frame : DispatchStack p live old vm main) (free : StackClear live old) :
+    StepData live m old vm main ra (afterNop heap old vm) := by
+  obtain ⟨calls, plain, head, elem, alt, depth, minimal, kept⟩ := data
+  have field (off : Word) (n : Nat) (fits : off.toNat + n ≤ 440)
+      (count : ∀ i : Fin n, 8 ≤ (off + BitVec.ofNat 64 i.val - 376).toNat)
+      (token : ∀ i : Fin n, 88 ≤ (off + BitVec.ofNat 64 i.val - 176).toNat) :
+      readLE (afterNop heap old vm) (vm + off) n = readLE heap (vm + off) n := by
+    obtain ⟨stack, slot⟩ := separate (clear.field fits)
+    exact (afterNop_read clear frame fits count heap).trans
+      ((tokenStores_read slot (DisjointRead.atOffsets vm token) _ _ _ _).trans
+        (stepStores_framed _ _ _ _ _ stack))
+  have keep (off : Word) (fits : off.toNat + 8 ≤ 24) :
+      readLE (afterNop heap old vm) (main + off) 8 = readLE heap (main + off) 8 := by
+    have localFrame := (item.field fits).2.1.storeField 56 104 (by decide)
+    obtain ⟨stack, slot⟩ := separate (item.field fits)
+    have sep : DisjointRead vm 440 (main + off) 8 := by
+      simpa using apart.flip.field off.toNat 8 fits
+    have target : DisjointRead (dispatchBase old) 136 (main + off) 8 := by
+      simpa using frame.item.field off.toNat 8 fits
+    exact (dispatchStores_framed _ _ _ _ _ _ target).trans
+      (((sep.storeField 376 8 (by decide)).read_store _ _).trans
+        ((opcodeStores_framed _ _ _ _ _ _ localFrame).trans
+          ((tokenStores_read slot (sep.storeField 176 88 (by decide)) _ _ _ _).trans
+            (stepStores_framed _ _ _ _ _ stack))))
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, (nop_kept free kept engine frame).2.2.2⟩
+  · simp (disch := decide) only [SavedCalls, afterNop_slot clear]
+    exact calls.refreshed
+  · simp (disch := decide) only [Plain, field]
+    exact plain
+  · simp (disch := decide) only [SliceAt, BitVec.add_assoc, field]
+    simpa only [SliceAt, BitVec.add_assoc] using head
+  · simp (disch := decide) only [SliceAt, keep]
+    exact elem
+  · exact (field _ _ (by decide) (by decide) (by decide)).trans alt
+  · exact (field _ _ (by decide) (by decide) (by decide)).trans depth
+  exact (field _ _ (by decide) (by decide) (by decide)).trans minimal
+
+end BtcLean.Impl.ISA.RV64.Execute
