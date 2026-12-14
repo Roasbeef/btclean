@@ -1462,6 +1462,10 @@ Checked claims:
   checks the stack limit, clears the optional status and follows
   [sized delete](RV64/EvalPayloadRelease.lean) through the interpreter
   return.
+* [Sequence.Current.read](RV64/EvalPayloadSequenceCurrent.lean)
+  consumes one push from the remaining bytes.
+  [Current.insert](RV64/EvalPayloadSequenceInsert.lean) appends
+  the payload and checks whether the loop continues.
 * [Eval.Payload.fullPush](RV64/EvalPayloadFull.lean) checks
   relocation at a full stack. [advancePush](RV64/EvalPayloadFullLoop.lean)
   follows the next opcode or the balanced exit.

@@ -3333,6 +3333,14 @@ The delete response overwrites the reader buffer and spills its link
 at `sp - 8`, replacing the copy helper's saved link. Each case checks
 that spill, the retained stack bytes and both headers after return.
 
+[Sequence.Current.read](../../BtcLean/Impl/ISA/RV64/EvalPayloadSequenceCurrent.lean)
+reads another token at +372. The vector end tracks the new payload
+length even if the reader keeps a larger allocation.
+[Current.insert](../../BtcLean/Impl/ISA/RV64/EvalPayloadSequenceInsert.lean)
+checks the two insertion paths against the same ordered stack.
+The capacity of each allocation stays separate from its used length.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadSequenceRuntime`.
+
 [Payload.fullPush](../../BtcLean/Impl/ISA/RV64/EvalPayloadFull.lean)
 uses the growth helper at a full stack and rejoins the depth check.
 Both insertion paths preserve the chronological list of payloads.
