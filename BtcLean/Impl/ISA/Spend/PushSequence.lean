@@ -23,14 +23,13 @@ open BtcLean.Script BtcLean.Script.Interpreter
 
 /-- Each successful read yields 1 to 520 bytes of data and the
 last read exhausts the script. Tokens are in execution order. -/
-inductive PushSequence : List UInt8 → List Token → Prop where
-  /-- The empty script has no more tokens. -/
-  | nil : PushSequence [] []
-  /-- A complete push consumes its own length field and payload. -/
-  | cons {op : UInt8} {suffix rest : List UInt8} {token : Token} {tokens : List Token}
-      (parse : Token.read op suffix = some (token, rest))
-      (pos : 0 < token.data.length) (bound : token.data.length ≤ 520)
-      (next : PushSequence rest tokens) : PushSequence (op :: suffix) (token :: tokens)
+structure PushSequence (bytes : List UInt8) (tokens : List Token) : Prop where
+  /-- Every byte belongs to a complete token. -/
+  parses : Parses bytes
+  /-- Reading the whole script gives exactly the recorded tokens. -/
+  readAll : Token.readAll bytes = tokens
+  /-- Every token supplies a nonempty payload within the element limit. -/
+  bounds : ∀ token ∈ tokens, 0 < token.data.length ∧ token.data.length ≤ 520
 
 variable {op : UInt8} {bytes suffix rest : List UInt8} {token : Token} {tokens : List Token}
 
@@ -56,42 +55,57 @@ theorem pushBounds (parse : Token.read op suffix = some (token, rest))
   cases parse
   exact Nat.lt_irrefl 0 pos
 
-/-- A push sequence accounts for every script byte. -/
-theorem PushSequence.parses (seq : PushSequence bytes tokens) : Parses bytes := by
-  induction seq with
-  | nil => exact parses_nil
-  | cons parse _ _ _ ih => exact (parses_cons ..).mpr ⟨_, _, parse, ih⟩
+/-- The empty script has no more tokens. -/
+theorem PushSequence.nil : PushSequence [] [] :=
+  ⟨parses_nil, by simp [Token.readAll], by simp⟩
 
-/-- The independent reader returns exactly the recorded tokens. -/
-theorem PushSequence.readAll (seq : PushSequence bytes tokens) : Token.readAll bytes = tokens := by
-  induction seq with
-  | nil => simp [Token.readAll]
-  | cons parse _ _ _ ih => rw [Token.readAll_of_read_some parse, ih]
+/-- A complete push followed by a push sequence records that push
+before the remaining tokens. -/
+theorem PushSequence.cons (parse : Token.read op suffix = some (token, rest))
+    (pos : 0 < token.data.length) (bound : token.data.length ≤ 520)
+    (next : PushSequence rest tokens) : PushSequence (op :: suffix) (token :: tokens) := by
+  refine ⟨(parses_cons ..).mpr ⟨_, _, parse, next.parses⟩, ?_, ?_⟩
+  · rw [Token.readAll_of_read_some parse, next.readAll]
+  · exact List.forall_mem_cons.mpr ⟨⟨pos, bound⟩, next.bounds⟩
 
 /-- A nonempty script starts with a complete nonempty push and
 leaves another push sequence. -/
 theorem PushSequence.read (seq : PushSequence (op :: suffix) tokens) :
     ∃ head rest more, tokens = head :: more ∧ Token.read op suffix = some (head, rest) ∧
       0 < head.data.length ∧ head.data.length ≤ 520 ∧ PushSequence rest more := by
-  cases seq with
-  | cons parse pos bound next => exact ⟨_, _, _, rfl, parse, pos, bound, next⟩
+  obtain ⟨head, tail, parse, valid⟩ := (parses_cons ..).mp seq.parses
+  have eq := seq.readAll
+  rw [Token.readAll_of_read_some parse] at eq
+  subst tokens
+  obtain ⟨⟨pos, bound⟩, more⟩ := List.forall_mem_cons.mp seq.bounds
+  exact ⟨head, tail, _, rfl, parse, pos, bound, valid, rfl, more⟩
+
+/-- A complete sequence has no bytes left exactly when it has no
+tokens left. -/
+theorem PushSequence.nil_iff (seq : PushSequence bytes tokens) : bytes = [] ↔ tokens = [] := by
+  cases bytes with
+  | nil => simp [← seq.readAll, Token.readAll]
+  | cons op rest =>
+    obtain ⟨_, _, _, eq, _⟩ := seq.read
+    simp [eq]
 
 /-- The actual reader suffix carries the remaining push sequence. -/
 theorem PushSequence.tail (seq : PushSequence (op :: suffix) (token :: tokens))
     (parse : Token.read op suffix = some (token, rest)) : PushSequence rest tokens := by
-  cases seq with
-  | cons h _ _ next =>
-    rw [parse] at h
-    cases h
-    exact next
+  obtain ⟨_, _, _, eq, h, _, _, more⟩ := seq.read
+  rw [parse] at h
+  cases h
+  cases eq
+  exact more
 
 /-- Neither template can begin with a nonempty data push. The
 empty script also fails both template checks. -/
 theorem PushSequence.noTemplates (seq : PushSequence bytes tokens) :
     isPayToScriptHash bytes = false ∧ witnessProgram? bytes = none := by
-  cases seq with
+  cases bytes with
   | nil => exact ⟨rfl, rfl⟩
-  | @cons op suffix _ _ _ parse pos _ _ =>
+  | cons op suffix =>
+    obtain ⟨_, _, _, _, parse, pos, _⟩ := seq.read
     have bounds := pushBounds parse pos
     rw [(Token.read_consumes parse).1] at bounds
     have nz : op ≠ 0 := by intro eq; rw [eq] at bounds; exact absurd bounds.1 (by decide)
@@ -112,18 +126,25 @@ theorem PushSequence.run (seq : PushSequence bytes tokens) (ctx : Context) (s : 
       .ok { s with
         stack := (tokens.map Token.data).reverse ++ s.stack
         opcodePosition := s.opcodePosition + tokens.length } := by
-  induction seq generalizing s with
-  | nil => simp [run_nil, show s.conditions.isEmpty = true by rw [active]; rfl]
-  | cons parse pos bound _ ih =>
-    simp only [List.length_cons] at room
-    rw [run_cons_of_read _ parse, step_push (pushBounds parse pos).2 bound
-      (by simp [active]) (by omega)]
-    dsimp only
-    rw [ih]
-    · simp [Nat.add_comm, Nat.add_left_comm]
-    · exact active
-    simp only [List.length_cons]
-    omega
+  induction tokens generalizing bytes s with
+  | nil =>
+    rw [seq.nil_iff.mpr rfl]
+    simp [run_nil, show s.conditions.isEmpty = true by rw [active]; rfl]
+  | cons token tokens ih =>
+    cases bytes with
+    | nil => exact absurd (seq.nil_iff.mp rfl) (by simp)
+    | cons op suffix =>
+      obtain ⟨_, _, _, eq, parse, pos, bound, more⟩ := seq.read
+      cases eq
+      simp only [List.length_cons] at room
+      rw [run_cons_of_read _ parse, step_push (pushBounds parse pos).2 bound
+        (by simp [active]) (by omega)]
+      dsimp only
+      rw [ih more]
+      · simp [Nat.add_comm, Nat.add_left_comm]
+      · exact active
+      simp only [List.length_cons]
+      omega
 
 /-- The independent base evaluator returns every pushed payload
 with the last item on top. -/
