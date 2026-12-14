@@ -1626,6 +1626,10 @@ Checked claims:
   checks the depth error after publication of the 1,001st item.
   The interpreter releases the reader and returns false with the
   occupied headers still available for destruction.
+* [Sequence.returns_splitPush](RV64/EvalSplitReturn.lean)
+  executes the locking push with a full stack of 1 to 999 items.
+  It releases the original array and reader, then returns the
+  original payloads followed by the copied item.
 * [Sequence.Position.insert](RV64/EvalPayloadSequenceInsert.lean)
   checks the stack limit against occupied slots while advancing the
   opcode position for the current script. [finishAt](RV64/EvalPayloadSequenceFinish.lean)

@@ -104,6 +104,10 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadFullLoop
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceRuntime
 import BtcLean.Impl.ISA.RV64.EvalCopySite
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceContext
+import BtcLean.Impl.ISA.RV64.EvalSplitRead
+import BtcLean.Impl.ISA.RV64.EvalSplitPoint
+import BtcLean.Impl.ISA.RV64.EvalSplitRuntime
+import BtcLean.Impl.ISA.RV64.EvalSplitReturn
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequencePosition
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequence
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceAllocator
@@ -1340,6 +1344,7 @@ run_cmd do
     ``ISA.RV64.Eval.Payload.Sequence.Current.read,
     ``ISA.RV64.Eval.Payload.Sequence.advance,
     ``ISA.RV64.Eval.Payload.Sequence.advanceAt, ``ISA.RV64.Eval.Payload.Sequence.Position.insert,
+    ``ISA.RV64.Eval.Payload.Sequence.returns_splitPush,
     ``ISA.RV64.Eval.Payload.Sequence.finishAt,
     ``ISA.RV64.Eval.Payload.Sequence.Current.insert,
     ``ISA.RV64.Eval.Payload.Sequence.firstAdvance,
@@ -3278,6 +3283,18 @@ run_cmd do
           ``ISA.RV64.Eval.Payload.Sequence.appendDuring, ``ISA.RV64.Eval.Payload.sparePush,
           ``ISA.RV64.Eval.Payload.Excess.checkDepth] do
         unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.RV64.Eval.Payload.Sequence.returns_splitPush then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Eval.Payload.Sequence.Context.firstWithStack, ``ISA.RV64.Eval.Payload.Sequence.Position.insert,
+          ``ISA.RV64.Eval.Payload.Sequence.finishAt] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Eval.Payload.Sequence.Context.firstWithStack, ``ISA.RV64.Eval.Payload.Sequence.Inherited.read,
+          ``ISA.RV64.Eval.Payload.first, ``ISA.RV64.Eval.Payload.Sequence.Position.insert,
+          ``ISA.RV64.Eval.Payload.Sequence.Position.full, ``ISA.RV64.Eval.Payload.fullPush,
+          ``ISA.RV64.Eval.Payload.Sequence.advanceAt, ``ISA.RV64.Eval.Payload.Sequence.finishAt,
+          ``ISA.RV64.Eval.Payload.returns_released,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.Eval.Payload.Sequence.Current.insert then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.RV64.Eval.Payload.Sequence.Current.position,

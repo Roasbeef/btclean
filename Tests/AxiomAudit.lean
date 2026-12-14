@@ -3591,6 +3591,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Store.atReturn
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Position.returned
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.finishAt
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Inherited.read
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Context.firstWithStack
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.SplitRun.mapped
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.returns_splitPush
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.returns_sequence
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Success.refines
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Excess.Run.mapped

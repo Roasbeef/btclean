@@ -3604,6 +3604,13 @@ original rule. The audit checks each specialization and the
 direct call edges of the shared insertion proof.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadSequenceFinish`.
 
+[The RV64 locking push](../../BtcLean/Impl/ISA/RV64/EvalSplitReturn.lean)
+protects the earlier items during the first read at position zero.
+It doubles capacity and appends one payload under the
+[reached service contracts](../../BtcLean/Impl/ISA/RV64/EvalSplitRuntime.lean).
+The checked return includes the reader release and caller frame.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalSplitReturn`.
+
 [Payload.returns_sequence](../../BtcLean/Impl/ISA/RV64/EvalPayloadSequence.lean)
 proves that the RV64 locking interpreter returns one header per
 nonempty push. The proof inducts over the remaining tokens. The
