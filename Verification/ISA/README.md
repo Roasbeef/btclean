@@ -2072,6 +2072,14 @@ or one accordingly, with unchanged memory. This helper does not
 yet connect the comparison to the spending opcode.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteMemEqual`.
 
+[RV64.EngineWitness.KeyHash.equalCompared](../../BtcLean/Impl/ISA/RV64/EngineWitnessEqualCompared.lean)
+checks the two guarded prologues, both nipN calls and returns,
+and the linked runtime.memequal call and return. At opcodeEqual
++108 the comparison bit is one exactly when the selected key's
+HASH160 equals the locking commitment. The stack is two items deep.
+The Boolean push and verification branch follow this checkpoint.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessEqualCompared`.
+
 [RV64.EngineWitness.KeyHash.equalLoaded](../../BtcLean/Impl/ISA/RV64/EngineWitnessEqualLoaded.lean)
 installs the comparison, handlers, two static message fragments,
 one-byte array type and runtime entry points in the same ordered
