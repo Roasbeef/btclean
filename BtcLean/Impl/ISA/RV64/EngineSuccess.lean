@@ -46,21 +46,28 @@ theorem leaveSuccess (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine he
   rw [stack, saved, ptr]
   exact ⟨link, even, rfl, trivial, trivial, rfl, trivial⟩
 
-/-- Before the witness-program test, the complete engine model and
-the live caller slots are present. -/
-def Ready (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
+/-- The supplied engine model survives to the witness-program test. -/
+def ReadyWith (model : Memory) (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
     (m : Memory) (r : Nat → Word) (script len cap main alt : Word) (s : State) : Prop :=
   s.pc = btcdRV64NewEngineBase + 1550 ∧ s.regs 2 = sp ∧ s.regs 27 = r 27 ∧
   s.regs 5 = vm ∧ Allocated p (roots live vm pair) sp main (24 * 1003) ∧
   Allocated p (withObject (roots live vm pair) main (24 * 1003)) sp alt (24 * 1000) ∧
-  FrameData p live sp vm pair m r script len cap (completed m vm pair script len cap r main alt)
-    s.mem
+  FrameData p live sp vm pair m r script len cap model s.mem
 
-/-- The transaction and index stores complete the byte model while
-preserving the caller frame, script array and saved return link. -/
-theorem AtCopy.finish (h : AtCopy p live sp vm pair m r script len cap main alt s)
+/-- Before the witness-program test, the complete engine model and
+the live caller slots are present. -/
+def Ready (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
+    (m : Memory) (r : Nat → Word) (script len cap main alt : Word) (s : State) : Prop :=
+  ReadyWith (completed m vm pair script len cap r main alt)
+    p live sp vm pair m r script len cap main alt s
+
+/-- Copying the transaction and installing the index update only their
+fields of the supplied engine model. -/
+theorem AtCopyWith.finish {model : Memory}
+    (h : AtCopyWith model p live sp vm pair m r script len cap main alt s)
     (env : Setup p live sp m) (src : Transaction p live sp (r 13)) :
-    CheckedArrives p s (Ready p live sp vm pair m r script len cap main alt) := by
+    CheckedArrives p s (ReadyWith (storeLE 8 (txCopy m model vm (r 13)) (vm + 72) (r 14))
+      p live sp vm pair m r script len cap main alt) := by
   obtain ⟨pc, rs, heap⟩ := s
   obtain ⟨addr, top, thread, dst, first, second, data⟩ := h
   dsimp only at addr top thread dst data
@@ -78,30 +85,43 @@ theorem AtCopy.finish (h : AtCopy p live sp vm pair m r script len cap main alt 
   exact copied.written (Framed.write (by decide) (fun _ _ _ => rfl))
     (copied.bytes.store 8 (vm + 72) (r 14))
 
+/-- The transaction and index stores complete the byte model while
+preserving the caller frame, script array and saved return link. -/
+theorem AtCopy.finish (h : AtCopy p live sp vm pair m r script len cap main alt s)
+    (env : Setup p live sp m) (src : Transaction p live sp (r 13)) :
+    CheckedArrives p s (Ready p live sp vm pair m r script len cap main alt) :=
+  AtCopyWith.finish h env src
+
+/-- The nil-error return retains the supplied engine model and the caller state. -/
+def SuccessWith (model : Memory) (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
+    (m : Memory) (r : Nat → Word) (script len cap main alt : Word) (s : State) : Prop :=
+  s.pc = r 1 ∧ s.regs 2 = r 2 ∧ s.regs 27 = r 27 ∧ s.regs 10 = vm ∧ vm ≠ 0 ∧
+  s.regs 11 = 0 ∧ s.regs 12 = 0 ∧ Allocated p (roots live vm pair) sp main (24 * 1003) ∧
+  Allocated p (withObject (roots live vm pair) main (24 * 1003)) sp alt (24 * 1000) ∧
+  FrameData p live sp vm pair m r script len cap model s.mem
+
 /-- The engine and nil error are returned with the caller's SP and g.
 The entire byte model, both script headers and the live caller memory
 are available for the subsequent Execute call. -/
 def Success (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
     (m : Memory) (r : Nat → Word) (script len cap main alt : Word) (s : State) : Prop :=
-  s.pc = r 1 ∧ s.regs 2 = r 2 ∧ s.regs 27 = r 27 ∧ s.regs 10 = vm ∧ vm ≠ 0 ∧
-  s.regs 11 = 0 ∧ s.regs 12 = 0 ∧ Allocated p (roots live vm pair) sp main (24 * 1003) ∧
-  Allocated p (withObject (roots live vm pair) main (24 * 1003)) sp alt (24 * 1000) ∧
-  FrameData p live sp vm pair m r script len cap (completed m vm pair script len cap r main alt)
-    s.mem
+  SuccessWith (completed m vm pair script len cap r main alt)
+    p live sp vm pair m r script len cap main alt s
 
-/-- The witness-program test reads zero and the actual return
-instruction restores the caller's PC, SP and goroutine. -/
-theorem Ready.finish (h : Ready p live sp vm pair m r script len cap main alt s)
+/-- A byte model with no witness program reaches the checked constructor
+return with the caller state restored. -/
+theorem ReadyWith.finish {model : Memory}
+    (h : ReadyWith model p live sp vm pair m r script len cap main alt s)
+    (absent : readLE model (vm + 392) 8 = 0)
     (env : Setup p live sp m) (stack : r 2 = sp + 200) (even : r 1 &&& ~~~1 = r 1) :
-    Returns p s (Success p live sp vm pair m r script len cap main alt) := by
+    Returns p s (SuccessWith model p live sp vm pair m r script len cap main alt) := by
   obtain ⟨pc, rs, heap⟩ := s
   obtain ⟨addr, top, thread, ptr, first, second, data⟩ := h
   dsimp only at addr top thread ptr data
   subst pc
   have image := (env.after data.kept).engine
   have nil : readLE heap (vm + 392) 8 = 0 :=
-    (data.bytes.read 392 8 (by decide)).trans
-      (completed_noWitness m vm pair script len cap r main alt)
+    (data.bytes.read 392 8 (by decide)).trans absent
   have link : DataAccess p.readable sp 8 :=
     ⟨env.aligned, by simpa using env.read.field 0 8 (by decide)⟩
   have saved : readLE heap sp 8 = r 1 := by simpa using data.saved.link
@@ -109,5 +129,12 @@ theorem Ready.finish (h : Ready p live sp vm pair m r script len cap main alt s)
     leaveSuccess image.1 image.2.1 data.engine.1.2.1 data.engine.2.2.1 top saved even link ptr nil
   exact ⟨before, t, run, ret, last, pc', rsp.trans stack.symm, tg.trans thread, result,
     data.engine.1.1, zero, empty, first, second, by rw [mem]; exact data⟩
+
+/-- The witness-program test reads zero and the actual return
+instruction restores the caller's PC, SP and goroutine. -/
+theorem Ready.finish (h : Ready p live sp vm pair m r script len cap main alt s)
+    (env : Setup p live sp m) (stack : r 2 = sp + 200) (even : r 1 &&& ~~~1 = r 1) :
+    Returns p s (Success p live sp vm pair m r script len cap main alt) :=
+  ReadyWith.finish h (completed_noWitness m vm pair script len cap r main alt) env stack even
 
 end BtcLean.Impl.ISA.RV64.NewEngine

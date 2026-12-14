@@ -934,6 +934,15 @@ one when the constructor reaches offset 1006. The parser and
 scanner frames must miss both objects while they are live.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EnginePushParsed`.
 
+[returns_hash](../../BtcLean/Impl/ISA/RV64/EnginePushComplete.lean)
+follows the enabled match to the constructor return. With WITNESS
+and MINIMALDATA also off, the constructor allocates both stacks,
+selects the first nonempty script and copies the transaction and
+input index. The engine still has the marker at byte 82. The
+trace includes the two object and two stack responses. A nil
+constructor error leaves the script verdict to Execute.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EnginePushComplete`.
+
 [NewEngine.hashPointer](../../BtcLean/Impl/ISA/RV64/EngineHash.lean)
 checks the linked comparisons at byte offsets 0, 1 and 22. The
 pointer selects the 20-byte payload exactly for a P2SH template.

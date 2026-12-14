@@ -122,6 +122,7 @@ import BtcLean.Impl.ISA.RV64.EngineWidthOne
 import BtcLean.Impl.ISA.RV64.EngineParseComplete
 import BtcLean.Impl.ISA.RV64.EnginePushPair
 import BtcLean.Impl.ISA.RV64.EnginePushParsed
+import BtcLean.Impl.ISA.RV64.EnginePushComplete
 import BtcLean.Impl.ISA.RV64.EngineParseRejected
 import BtcLean.Impl.ISA.RV64.ParseRejected
 import BtcLean.Impl.ISA.RV64.ExecuteEntry
@@ -595,6 +596,12 @@ run_cmd do
     ``ISA.RV64.NewEngine.ObjectCall.toLoopWith, ``ISA.RV64.NewEngine.AtLoopWith.parsePair,
     ``ISA.RV64.NewEngine.AtMarkedPair.toLoop, ``ISA.RV64.NewEngine.AtLoopWith.parseMarked,
     ``ISA.RV64.NewEngine.parseScriptsHash,
+    ``ISA.RV64.NewEngine.assignAtZero, ``ISA.RV64.NewEngine.FrameData.toMain,
+    ``ISA.RV64.NewEngine.AtMainWith.toAlt, ``ISA.RV64.NewEngine.AtAltWith.toTokenizer,
+    ``ISA.RV64.NewEngine.AtTokenizerWith.select, ``ISA.RV64.NewEngine.AtTokenizerWith.initialize,
+    ``ISA.RV64.NewEngine.AtCopyWith.finish, ``ISA.RV64.NewEngine.ReadyWith.finish,
+    ``ISA.RV64.NewEngine.ParsedWith.toMarkedMain, ``ISA.RV64.NewEngine.ParsedWith.markedStacks,
+    ``ISA.RV64.NewEngine.AtTokenizerWith.finishHash, ``ISA.RV64.NewEngine.returns_hash,
     ``ISA.RV64.NewEngine.returns_complete,
     ``ISA.RV64.NewEngine.rejectParse, ``ISA.RV64.NewEngine.InvalidInput.run,
     ``ISA.RV64.NewEngine.returns_malformed_sig, ``ISA.RV64.NewEngine.returns_malformed_pk,
@@ -1073,6 +1080,7 @@ run_cmd do
       else if n == ``ISA.RV64.Scan.returnFalse || n == ``ISA.RV64.Scan.testSuccess then
         ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Parse.finish then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.NewEngine.ReadyWith.finish then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.NewEngine.leaveSuccess || n == ``ISA.RV64.NewEngine.Ready.finish then
         ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Next.checked_finishOne then ``ISA.RV64.returns_block
@@ -2345,6 +2353,28 @@ run_cmd do
         for part in [``ISA.RV64.NewEngine.enterLoop, ``ISA.RV64.NewEngine.ParseInput.step,
             ``ISA.RV64.NewEngine.requestParse] do
           unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.returns_hash then
+      for part in [``ISA.RV64.NewEngine.parseScriptsHash,
+          ``ISA.RV64.NewEngine.requestScriptsHash, ``ISA.RV64.NewEngine.ParsedWith.toMarkedMain,
+          ``ISA.RV64.NewEngine.assignAtZero, ``ISA.RV64.NewEngine.FrameData.toMain,
+          ``ISA.RV64.NewEngine.Marked.bytes, ``ISA.RV64.NewEngine.assigned_mark,
+          ``ISA.RV64.NewEngine.requestMain, ``ISA.RV64.NewEngine.ParsedWith.markedStacks,
+          ``ISA.RV64.NewEngine.AtMainWith.toAlt, ``ISA.RV64.NewEngine.installMain,
+          ``ISA.RV64.NewEngine.requestAlt, ``ISA.RV64.NewEngine.AtAltWith.toTokenizer,
+          ``ISA.RV64.NewEngine.installAlt, ``ISA.RV64.NewEngine.skipWitness,
+          ``ISA.RV64.NewEngine.stacks_mark, ``ISA.RV64.NewEngine.AtTokenizerWith.finishHash,
+          ``ISA.RV64.NewEngine.AtTokenizerWith.initialize,
+          ``ISA.RV64.NewEngine.AtTokenizerWith.select, ``ISA.RV64.NewEngine.selectHeader,
+          ``ISA.RV64.NewEngine.clearTokenizer, ``ISA.RV64.NewEngine.fillTokenizer,
+          ``ISA.RV64.NewEngine.EngineBytes.token, ``ISA.RV64.NewEngine.AtCopyWith.finish,
+          ``ISA.RV64.NewEngine.copyTransaction, ``ISA.RV64.NewEngine.installIndex,
+          ``ISA.RV64.NewEngine.EngineBytes.transaction, ``ISA.RV64.NewEngine.completed_mark,
+          ``ISA.RV64.NewEngine.ReadyWith.finish, ``ISA.RV64.NewEngine.leaveSuccess,
+          ``ISA.RV64.NewEngine.ViaStacks.append, ``ISA.RV64.NewEngine.HashSuccess.marker,
+          ``ISA.RV64.Parse.returns_complete, ``ISA.RV64.PushOnly.returns_preserving,
+          ``ISA.RV64.Next.checked_of_read, ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.parseScriptsHash then
       for part in [``ISA.RV64.NewEngine.requestScriptsHash,
           ``ISA.RV64.NewEngine.AtMarkedPair.toLoop, ``ISA.RV64.NewEngine.ObjectCall.toLoopWith,

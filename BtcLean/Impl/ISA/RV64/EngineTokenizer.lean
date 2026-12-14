@@ -72,24 +72,35 @@ def tokenModel (vm pair script len cap : Word) (r : Nat → Word) (main alt : Wo
   tokenizer (stacksModel vm pair len r main alt) vm (if len = 0 then r 10 else script)
     (if len = 0 then r 11 else len) (if len = 0 then r 12 else cap)
 
-/-- The constructor points to the transaction destination with both
-stacks and the embedded tokenizer initialized. -/
-def AtCopy (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
+/-- The tokenizer is installed and the transaction destination is ready. -/
+def AtCopyWith (model : Memory) (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
     (m : Memory) (r : Nat → Word) (script len cap main alt : Word) (s : State) : Prop :=
   s.pc = btcdRV64NewEngineBase + 1476 ∧ s.regs 2 = sp ∧ s.regs 27 = r 27 ∧
   s.regs 11 = vm + 8 ∧ Allocated p (roots live vm pair) sp main (24 * 1003) ∧
   Allocated p (withObject (roots live vm pair) main (24 * 1003)) sp alt (24 * 1000) ∧
-  FrameData p live sp vm pair m r script len cap (tokenModel vm pair script len cap r main alt)
-    s.mem
+  FrameData p live sp vm pair m r script len cap model s.mem
 
-/-- From the script index test the constructor installs the selected
-tokenizer, then reaches the transaction copy with the saved state intact. -/
-theorem AtTokenizer.initialize
-    (h : AtTokenizer p live sp vm pair m r script len cap main alt s)
+/-- The constructor points to the transaction destination with both
+stacks and the embedded tokenizer initialized. -/
+def AtCopy (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
+    (m : Memory) (r : Nat → Word) (script len cap main alt : Word) (s : State) : Prop :=
+  AtCopyWith (tokenModel vm pair script len cap r main alt)
+    p live sp vm pair m r script len cap main alt s
+
+/-- The selected header initializes the tokenizer while retaining the rest
+of the engine model. -/
+theorem AtTokenizerWith.initialize {model : Memory}
+    (h : AtTokenizerWith model p live sp vm pair m r script len cap main alt s)
+    (selection : CheckedArrives p s (Selected s.mem sp (r 27) vm
+      (if len = 0 then r 10 else script) (if len = 0 then r 11 else len)
+      (if len = 0 then r 12 else cap)))
     (env : Setup p live sp m) :
-    CheckedArrives p s (AtCopy p live sp vm pair m r script len cap main alt) := by
+    CheckedArrives p s (AtCopyWith
+      (tokenizer model vm (if len = 0 then r 10 else script)
+        (if len = 0 then r 11 else len) (if len = 0 then r 12 else cap))
+      p live sp vm pair m r script len cap main alt) := by
   obtain ⟨⟨pc, rs, heap⟩, trace, addr, top, g, ptr, token, data, size, capacity, mem⟩ :=
-    h.select env
+    selection
   dsimp only at addr top g ptr token data size capacity mem
   subst pc heap
   obtain ⟨_, _, _, _, first, second, frame⟩ := h
@@ -110,5 +121,13 @@ theorem AtTokenizer.initialize
     second, ?_⟩
   rw [mem, data, size, capacity]
   exact frame.written (tokenizer_framed _ _ _ _ _) (frame.bytes.token _ _ _)
+
+/-- From the script index test the constructor installs the selected
+tokenizer, then reaches the transaction copy with the saved state intact. -/
+theorem AtTokenizer.initialize
+    (h : AtTokenizer p live sp vm pair m r script len cap main alt s)
+    (env : Setup p live sp m) :
+    CheckedArrives p s (AtCopy p live sp vm pair m r script len cap main alt) :=
+  AtTokenizerWith.initialize h (h.select env) env
 
 end BtcLean.Impl.ISA.RV64.NewEngine

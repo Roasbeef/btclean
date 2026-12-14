@@ -80,9 +80,9 @@ theorem assigned_fields (init : Initialized m vm args) (pair len : Word) :
     BitVec.ofNat_eq_ofNat, DisjointRead.read_field, Scan.read_eight]
   all_goals exact ⟨⟨trivial, trivial, trivial⟩, by first | trivial | exact init.index, flags⟩
 
-/-- With the write barrier off, the linked stores install the two
-scripts and advance past an empty unlocking script. -/
-theorem assign (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
+/-- With a zero starting index and the write barrier off, the linked
+stores install both scripts and skip an empty unlocking script. -/
+theorem assignAtZero (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
     (ex : TextAccess p btcdRV64NewEngineBase btcdRV64NewEngine.size)
     (safe : DisjointRead vm 440 btcdRV64NewEngineBase btcdRV64NewEngine.size)
     (flag : DisjointRead vm 440 btcdRV64Barrier 4)
@@ -91,7 +91,7 @@ theorem assign (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
     (frame : Span p.readable sp 296) (top : sp.toNat % 8 = 0)
     (read : Span p.readable vm 440) (write : Span p.writable vm 440)
     (aligned : vm.toNat % 8 = 0) (slot : readLE m (sp + 192) 8 = vm)
-    (init : Initialized m vm args) (rsp : r 2 = sp) (sigLen : r 5 = len)
+    (index : readLE m (vm + 152) 8 = 0) (rsp : r 2 = sp) (sigLen : r 5 = len)
     (size : r 12 = 2) (base : r 15 = pair) :
     CheckedArrives p ⟨btcdRV64NewEngineBase + 1006, r, m⟩ (fun t =>
       t.pc = btcdRV64NewEngineBase + 1056 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
@@ -118,10 +118,29 @@ theorem assign (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
   · rw [empty, ite_eq_right (by decide)]
     rv_block current
     refine ⟨Spend.rvSlot read aligned (by decide) (by decide) (by decide), ?_⟩
-    simp (disch := decide) only [DisjointRead.read_field, init.index]
+    simp (disch := decide) only [DisjointRead.read_field, index]
     refine ⟨Spend.rvSlot write aligned (by decide) (by decide) (by decide), ?_⟩
     exact ⟨_, .refl, rfl, rsp, rfl, rfl, by simp [assigned]⟩
   · rw [ite_eq_left (by simpa using empty)]
     exact ⟨_, .refl, rfl, rsp, rfl, rfl, by unfold assigned; rw [ite_eq_right empty]⟩
+
+/-- With the write barrier off, the linked stores install the two
+scripts and advance past an empty unlocking script. -/
+theorem assign (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
+    (ex : TextAccess p btcdRV64NewEngineBase btcdRV64NewEngine.size)
+    (safe : DisjointRead vm 440 btcdRV64NewEngineBase btcdRV64NewEngine.size)
+    (flag : DisjointRead vm 440 btcdRV64Barrier 4)
+    (barrier : DataAccess p.readable btcdRV64Barrier 4)
+    (disabled : readLE m btcdRV64Barrier 4 = 0)
+    (frame : Span p.readable sp 296) (top : sp.toNat % 8 = 0)
+    (read : Span p.readable vm 440) (write : Span p.writable vm 440)
+    (aligned : vm.toNat % 8 = 0) (slot : readLE m (sp + 192) 8 = vm)
+    (init : Initialized m vm args) (rsp : r 2 = sp) (sigLen : r 5 = len)
+    (size : r 12 = 2) (base : r 15 = pair) :
+    CheckedArrives p ⟨btcdRV64NewEngineBase + 1006, r, m⟩ (fun t =>
+      t.pc = btcdRV64NewEngineBase + 1056 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
+      t.regs 13 = vm ∧ t.mem = assigned m vm pair len) :=
+  assignAtZero mapped ex safe flag barrier disabled frame top read write aligned slot
+    init.index rsp sigLen size base
 
 end BtcLean.Impl.ISA.RV64.NewEngine

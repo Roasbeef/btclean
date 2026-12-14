@@ -374,6 +374,8 @@ Checked claims:
   allocation request. The incoming link survives the scan.
   [parseScriptsHash](RV64/EnginePushParsed.lean) follows both parser
   calls and shows the P2SH marker is still one at loop exit.
+  [returns_hash](RV64/EnginePushComplete.lean) follows the stack
+  allocations and returns the marked engine with a nil error.
 * [RV64.NewEngine.returns_malformed_sig and returns_malformed_pk](RV64/EngineParseRejected.lean)
   prove constructor rejection agrees with
   [scriptCheck](Spend/ParseFailure.lean) for either malformed script

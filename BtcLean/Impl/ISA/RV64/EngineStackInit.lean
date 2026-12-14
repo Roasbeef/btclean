@@ -48,12 +48,43 @@ theorem stacksModel_flags (vm pair len : Word) (r : Nat → Word) (main alt : Wo
   unfold stacksModel mainModel stackStores scriptsModel assigned
   split <;> simp (disch := decide) only [DisjointRead.read_field]
 
+/-- The first stack request retains the given model of the assigned engine. -/
+def AtMainWith (model : Memory) (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
+    (m : Memory) (r : Nat → Word) (script len cap : Word) (s : State) : Prop :=
+  StackCall p sp (r 27) (btcdRV64NewEngineBase + 1096) 1003 s ∧
+  FrameData p live sp vm pair m r script len cap model s.mem
+
 /-- The first stack request has the assigned scripts, the original
 caller slots and the chosen script index. -/
 def AtMain (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
     (m : Memory) (r : Nat → Word) (script len cap : Word) (s : State) : Prop :=
-  StackCall p sp (r 27) (btcdRV64NewEngineBase + 1096) 1003 s ∧
-  FrameData p live sp vm pair m r script len cap (scriptsModel vm pair len r) s.mem
+  AtMainWith (scriptsModel vm pair len r)
+    p live sp vm pair m r script len cap s
+
+/-- Given the checked assignment from a parsed pair, the main
+stack request retains the assigned model when MINIMALDATA is off. -/
+theorem FrameData.toMain {model : Memory}
+    (frame : FrameData p live sp vm pair m r script len cap model s.mem)
+    (env : Setup p live sp m) (support : StackSetup p live sp m)
+    (g : s.regs 27 = r 27)
+    (minimal : readLE (assigned s.mem vm pair len) vm 4 &&& 256 = 0)
+    (written : CheckedArrives p s (fun t =>
+      t.pc = btcdRV64NewEngineBase + 1056 ∧ t.regs 2 = sp ∧ t.regs 27 = s.regs 27 ∧
+      t.regs 13 = vm ∧ t.mem = assigned s.mem vm pair len)) :
+    CheckedArrives p s (AtMainWith (assigned model vm pair len) p live sp vm pair m r
+      script len cap) := by
+  obtain ⟨⟨pc, regs, out⟩, trace, dest, top, thread, ptr, mem⟩ := written
+  have engine := frame.engine
+  dsimp only at dest top thread ptr mem
+  subst pc out
+  have data := frame.written (assigned_framed s.mem vm pair len) (frame.bytes.assign pair len)
+  have loaded := (env.after data.kept).engine
+  have flag : DataAccess p.readable vm 4 := by
+    simpa using Spend.rvSlot (off := 0) (n := 4) engine.1.2.1 engine.2.2.1
+      (by decide) (by decide) (by decide)
+  obtain ⟨t, run, call, same⟩ := requestMain (support.after data.kept) loaded.1 loaded.2.1 flag
+    minimal top (thread.trans g) ptr
+  exact ⟨t, trace.trans run, call, by rw [same]; exact data⟩
 
 /-- After script assignment the constructor requests its main stack
 when MINIMALDATA is off. -/
@@ -67,39 +98,38 @@ theorem Parsed.toMain (h : Parsed p live sp vm pair m r script len cap s)
   have ready := env.after h.kept
   have image := ready.engine
   have engine := h.engine
-  obtain ⟨⟨pc, regs, out⟩, trace, dest, top, thread, ptr, mem⟩ :=
-    assign image.1 image.2.1 (engine.apart image.2.2.1) (engine.apart env.protectedFlag)
+  refine h.frame.toMain (s := ⟨_, rs, heap⟩) env support h.thread ?_
+    (assign image.1 image.2.1 (engine.apart image.2.2.1) (engine.apart env.protectedFlag)
       env.flag ready.disabled env.read env.aligned engine.1.2.1 engine.2.1 engine.2.2.1 h.vmSlot
-      h.initialized h.top h.sigLen h.size h.base
-  dsimp only at dest top thread ptr mem
-  subst pc out
-  have data := h.frame.written (assigned_framed heap vm pair len) (h.frame.bytes.assign pair len)
-  have loaded := (env.after data.kept).engine
-  have flag : DataAccess p.readable vm 4 := by
-    simpa using Spend.rvSlot (off := 0) (n := 4) engine.1.2.1 engine.2.2.1
-      (by decide) (by decide) (by decide)
-  have flags := (assigned_fields h.initialized pair len).2.2
-  obtain ⟨t, run, call, same⟩ := requestMain (support.after data.kept) loaded.1 loaded.2.1 flag
-    (by rw [flags]; exact minimal) top (thread.trans h.thread) ptr
-  exact ⟨t, trace.trans run, call, by rw [same]; exact data⟩
+      h.initialized h.top h.sigLen h.size h.base)
+  rw [(assigned_fields h.initialized pair len).2.2]
+  exact minimal
+
+/-- The second stack request retains the engine model and the first allocation. -/
+def AtAltWith (model : Memory) (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
+    (m : Memory) (r : Nat → Word) (script len cap main : Word) (s : State) : Prop :=
+  StackCall p sp (r 27) (btcdRV64NewEngineBase + 1160) 1000 s ∧
+  Allocated p (roots live vm pair) sp main (24 * 1003) ∧
+  FrameData p live sp vm pair m r script len cap model s.mem
 
 /-- The second stack request points at an engine with the first
 stack installed. -/
 def AtAlt (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
     (m : Memory) (r : Nat → Word) (script len cap main : Word) (s : State) : Prop :=
-  StackCall p sp (r 27) (btcdRV64NewEngineBase + 1160) 1000 s ∧
-  Allocated p (roots live vm pair) sp main (24 * 1003) ∧
-  FrameData p live sp vm pair m r script len cap (mainModel vm pair len r main) s.mem
+  AtAltWith (mainModel vm pair len r main)
+    p live sp vm pair m r script len cap main s
 
-/-- Returning from the main stack allocation installs its pointer
-and requests a separate alternate stack. -/
-theorem AtMain.toAlt (h : AtMain p live sp vm pair m r script len cap s)
+/-- The main stack response installs the pointer in the current
+engine model and reaches the alternate stack request. -/
+theorem AtMainWith.toAlt {model : Memory}
+    (h : AtMainWith model p live sp vm pair m r script len cap s)
     (env : Setup p live sp m) (support : StackSetup p live sp m)
     (runtime : StackRuntime p (roots live vm pair) respond s sp (r 27)
       (btcdRV64NewEngineBase + 1096) 1003) :
     ∃ main t, ViaStack p (roots live vm pair) respond sp (r 27)
         (btcdRV64NewEngineBase + 1096) 1003 main s t ∧
-      AtAlt p live sp vm pair m r script len cap main t := by
+      AtAltWith (stackStores model vm 288 main 1003) p live sp vm pair m r
+        script len cap main t := by
   obtain ⟨call, data⟩ := h
   obtain ⟨⟨pc, rs, heap⟩, answer, back, storage⟩ := runtime s .refl call
   have dest : pc = btcdRV64NewEngineBase + 1096 := back.1.trans call.2.1
@@ -123,24 +153,44 @@ theorem AtMain.toAlt (h : AtMain p live sp vm pair m r script len cap s)
   exact ⟨rs 10, t, ⟨s, _, .refl, call, answer, back, rfl, storage, trace.trans run⟩,
     req, storage, by rw [same]; exact set⟩
 
-/-- With the script slice and both stack headers installed, the
-constructor is ready to initialize its tokenizer. -/
-def AtTokenizer (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
+/-- Returning from the main stack allocation installs its pointer
+and requests a separate alternate stack. -/
+theorem AtMain.toAlt (h : AtMain p live sp vm pair m r script len cap s)
+    (env : Setup p live sp m) (support : StackSetup p live sp m)
+    (runtime : StackRuntime p (roots live vm pair) respond s sp (r 27)
+      (btcdRV64NewEngineBase + 1096) 1003) :
+    ∃ main t, ViaStack p (roots live vm pair) respond sp (r 27)
+        (btcdRV64NewEngineBase + 1096) 1003 main s t ∧
+      AtAlt p live sp vm pair m r script len cap main t :=
+  AtMainWith.toAlt h env support runtime
+
+/-- Both stack allocations and the supplied model are live at tokenizer entry. -/
+def AtTokenizerWith (model : Memory) (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
     (m : Memory) (r : Nat → Word) (script len cap main alt : Word) (s : State) : Prop :=
   s.pc = btcdRV64NewEngineBase + 1284 ∧ s.regs 2 = sp ∧ s.regs 27 = r 27 ∧
   s.regs 5 = vm ∧ Allocated p (roots live vm pair) sp main (24 * 1003) ∧
   Allocated p (withObject (roots live vm pair) main (24 * 1003)) sp alt (24 * 1000) ∧
-  FrameData p live sp vm pair m r script len cap (stacksModel vm pair len r main alt) s.mem
+  FrameData p live sp vm pair m r script len cap model s.mem
 
-/-- With WITNESS off, the second response installs a distinct
-alternate stack and reaches tokenizer initialization. -/
-theorem AtAlt.toTokenizer (h : AtAlt p live sp vm pair m r script len cap main s)
-    (env : Setup p live sp m) (witness : ((r 15).truncate 32).zeroExtend 64 &&& 4096 = 0)
+/-- With the script slice and both stack headers installed, the
+constructor is ready to initialize its tokenizer. -/
+def AtTokenizer (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
+    (m : Memory) (r : Nat → Word) (script len cap main alt : Word) (s : State) : Prop :=
+  AtTokenizerWith (stacksModel vm pair len r main alt)
+    p live sp vm pair m r script len cap main alt s
+
+/-- When the installed model has WITNESS off, the second response
+installs a distinct alternate stack and reaches the tokenizer. -/
+theorem AtAltWith.toTokenizer {model : Memory}
+    (h : AtAltWith model p live sp vm pair m r script len cap main s)
+    (env : Setup p live sp m)
+    (witness : ∀ a, readLE (stackStores model vm 320 a 1000) vm 4 &&& 4096 = 0)
     (runtime : StackRuntime p (withObject (roots live vm pair) main (24 * 1003))
       respond s sp (r 27) (btcdRV64NewEngineBase + 1160) 1000) :
     ∃ alt t, ViaStack p (withObject (roots live vm pair) main (24 * 1003)) respond sp (r 27)
         (btcdRV64NewEngineBase + 1160) 1000 alt s t ∧
-      AtTokenizer p live sp vm pair m r script len cap main alt t := by
+      AtTokenizerWith (stackStores model vm 320 alt 1000) p live sp vm pair m r
+        script len cap main alt t := by
   obtain ⟨call, first, data⟩ := h
   obtain ⟨⟨pc, rs, heap⟩, answer, back, storage⟩ := runtime s .refl call
   have dest : pc = btcdRV64NewEngineBase + 1160 := back.1.trans call.2.1
@@ -163,13 +213,26 @@ theorem AtAlt.toTokenizer (h : AtAlt p live sp vm pair m r script len cap main s
     simpa using Spend.rvSlot (off := 0) (n := 4) engine.1.2.1 engine.2.2.1
       (by decide) (by decide) (by decide)
   have flags : readLE (stackStores heap vm 320 (rs 10) 1000) vm 4 =
-      ((r 15).truncate 32).zeroExtend 64 := by
-    refine Eq.trans ?_ (stacksModel_flags vm pair len r main (rs 10))
-    simpa [stacksModel] using set.bytes.read 0 4 (by decide)
+      readLE (stackStores model vm 320 (rs 10) 1000) vm 4 := by
+    simpa using set.bytes.read 0 4 (by decide)
   obtain ⟨t, run, addr, stack, tg, reg, same⟩ := skipWitness loaded.1 loaded.2.1 flag
-    (by rw [flags]; exact witness) ptr
+    (by rw [flags]; exact witness _) ptr
   exact ⟨rs 10, t, ⟨s, _, .refl, call, answer, back, rfl, storage, trace.trans run⟩,
     addr, stack.trans top, tg.trans (thread.trans g), reg, first, storage,
     by rw [same]; exact set⟩
+
+/-- With WITNESS off, the second response installs a distinct
+alternate stack and reaches tokenizer initialization. -/
+theorem AtAlt.toTokenizer (h : AtAlt p live sp vm pair m r script len cap main s)
+    (env : Setup p live sp m) (witness : ((r 15).truncate 32).zeroExtend 64 &&& 4096 = 0)
+    (runtime : StackRuntime p (withObject (roots live vm pair) main (24 * 1003))
+      respond s sp (r 27) (btcdRV64NewEngineBase + 1160) 1000) :
+    ∃ alt t, ViaStack p (withObject (roots live vm pair) main (24 * 1003)) respond sp (r 27)
+        (btcdRV64NewEngineBase + 1160) 1000 alt s t ∧
+      AtTokenizer p live sp vm pair m r script len cap main alt t :=
+  AtAltWith.toTokenizer h env (fun a => by
+    change readLE (stacksModel vm pair len r main a) vm 4 &&& 4096 = 0
+    rw [stacksModel_flags]
+    exact witness) runtime
 
 end BtcLean.Impl.ISA.RV64.NewEngine
