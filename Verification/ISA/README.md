@@ -1368,6 +1368,15 @@ elements at offset 64. Both proofs check the size, pointer prefix,
 alignment and kind on both types.
 Replay with `lake build BtcLean.Impl.ISA.Digest`.
 
+[VerifyMessage](../../BtcLean/Impl/ISA/VerifyMessage.lean) models
+the concatenation of strings from the incoming Go memory. It proves
+the exact output and retention of disjoint reads. The two linked
+OP_EQUALVERIFY names and their failure suffixes both yield the 21
+bytes of `OP_EQUALVERIFY failed`. This covers the string service's
+data effect. The caller must still supply the actual arguments.
+
+Replay with `lake build BtcLean.Impl.ISA.VerifyMessage`.
+
 [TrueInfo](../../BtcLean/Impl/ISA/TrueInfo.lean) checks the distinct
 `[1]byte` type for equality's true result. The mapped array and
 element descriptors give the size, alignment, pointer count and

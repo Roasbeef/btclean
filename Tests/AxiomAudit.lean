@@ -1527,6 +1527,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Core.Sha.finalizeRead
 #assert_axioms BtcLean.Impl.ISA.DigestInfo.rv64
 #assert_axioms BtcLean.Impl.ISA.DigestInfo.amd64
+#assert_axioms BtcLean.Impl.ISA.VerifyMessage.length
+#assert_axioms BtcLean.Impl.ISA.VerifyMessage.framed
+#assert_axioms BtcLean.Impl.ISA.VerifyMessage.made
+#assert_axioms BtcLean.Impl.ISA.VerifyMessage.rv64
+#assert_axioms BtcLean.Impl.ISA.VerifyMessage.amd64
 #assert_axioms BtcLean.Impl.ISA.TrueInfo.rv64
 #assert_axioms BtcLean.Impl.ISA.TrueInfo.amd64
 #assert_axioms BtcLean.Impl.ISA.StackPush.framed

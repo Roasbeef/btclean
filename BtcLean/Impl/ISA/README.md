@@ -602,6 +602,9 @@ Checked claims:
 * [DigestInfo.rv64 and DigestInfo.amd64](Digest.lean) read the
   pinned array and byte descriptors from memory. Both arrays have
   20 one-byte elements and no pointer fields.
+* [VerifyMessage.made](VerifyMessage.lean) copies the incoming Go
+  strings into fresh storage. Both binaries supply the same name
+  and suffix for `OP_EQUALVERIFY failed`.
 * [TrueInfo.rv64 and TrueInfo.amd64](TrueInfo.lean) read the array
   descriptors for a true result. Both name a single byte and the
   matching executable's byte type.

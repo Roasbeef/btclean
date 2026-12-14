@@ -1582,6 +1582,7 @@ import BtcLean.Impl.ISA.Core.ShaBuffer
 import BtcLean.Impl.ISA.Core.ShaWrite
 import BtcLean.Impl.ISA.Core.ShaFinalize
 import BtcLean.Impl.ISA.Digest
+import BtcLean.Impl.ISA.VerifyMessage
 import BtcLean.Impl.ISA.TrueInfo
 import BtcLean.Impl.ISA.StackPush
 import BtcLean.Impl.ISA.RV64.ExecuteReadAccess

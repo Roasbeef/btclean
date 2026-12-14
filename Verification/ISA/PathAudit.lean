@@ -666,6 +666,7 @@ import BtcLean.Impl.ISA.Core.RipemdFinalize
 import BtcLean.Impl.ISA.ShaReply
 import BtcLean.Impl.ISA.Core.ShaFinalize
 import BtcLean.Impl.ISA.Digest
+import BtcLean.Impl.ISA.VerifyMessage
 import BtcLean.Impl.ISA.TrueInfo
 import BtcLean.Impl.ISA.Spend.KeyHashBoundary
 import BtcLean.Impl.ISA.Spend.KeyHashDigest
@@ -1136,6 +1137,15 @@ run_cmd do
       (``ISA.ShaReply.write, ``BtcLean.Sha256.sha256),
       (``ISA.DigestInfo.rv64, ``Text.readText),
       (``ISA.DigestInfo.amd64, ``Text.readText),
+      (``ISA.VerifyMessage.write, ``ISA.Tokenizer.message),
+      (``ISA.VerifyMessage.write, ``ISA.Tokenizer.messageSize),
+      (``ISA.VerifyMessage.framed, ``ISA.VerifyMessage.write),
+      (``ISA.VerifyMessage.made, ``ISA.VerifyMessage.write),
+      (``ISA.VerifyMessage.made, ``ISA.VerifyMessage.length),
+      (``ISA.VerifyMessage.rv64, ``ISA.SpendImages.btcdRV64EqualVerifyName),
+      (``ISA.VerifyMessage.rv64, ``ISA.SpendImages.btcdRV64VerifyFailed),
+      (``ISA.VerifyMessage.amd64, ``ISA.SpendImages.btcdAMD64EqualVerifyName),
+      (``ISA.VerifyMessage.amd64, ``ISA.SpendImages.btcdAMD64VerifyFailed),
       (``ISA.TrueInfo.rv64, ``Text.readText),
       (``ISA.TrueInfo.amd64, ``Text.readText),
       (``ISA.X86.Eval.chargeNop, ``ISA.X86.Eval.chargeCounted),
