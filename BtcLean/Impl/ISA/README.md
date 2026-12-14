@@ -1368,6 +1368,9 @@ Checked claims:
 * [pushFrame_execute](X86/PushFrame.lean) checks the eight-byte source
   and destination of an RBP-relative push with a signed 32-bit displacement.
   The two linked instructions pass the error pointer and checker to EvalChecksig.
+* [storeWord_step](X86/StoreWord.lean) checks the PUSHDATA2 length store.
+  The linked builder writes R13W to the two bytes at R12.
+  A REX.W override or a missing SIB byte fails to decode.
 * [movdqa_load](X86/Movdqa.lean) checks the two words loaded
   by a RIP-relative MOVDQA. The source must be 16-byte aligned
   and all 16 bytes must be readable. The three linked loads

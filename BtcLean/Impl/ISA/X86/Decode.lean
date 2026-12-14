@@ -219,6 +219,12 @@ private def parse : Parser Instruction := do
     let cs := second == 0x2e
     let rex := if second / 16 == 4 then second else 0
     let lead ← if cs || rex != 0 then byte else pure second
+    if rex != 0 && lead == 0x89 then
+      -- REX.W would select a 64-bit store despite the operand-size prefix.
+      guard (!rex.testBit 3)
+      let (group, a) ← modRM false rex
+      let .mem .. := a | failure
+      return .storeWord a (extend group (rex.testBit 2))
     guard (lead == 0x0f)
     let opcode ← byte
     let (group, a) ← modRM false rex

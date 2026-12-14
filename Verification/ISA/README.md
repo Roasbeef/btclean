@@ -3627,6 +3627,13 @@ old source and writes the eight bytes below RSP, preserving flags even
 when the ranges overlap.
 Replay with `lake build BtcLean.Impl.ISA.X86.PushFrame`.
 
+The [x86-64 word store](../../BtcLean/Impl/ISA/X86/StoreWord.lean)
+at +681 in the signature builder uses both REX.R and REX.B.
+The decoder keeps the earlier stack-relative form and accepts a
+REX-extended 16-bit memory destination only with REX.W clear.
+The checked write uses R12 and preserves flags.
+Replay with `lake build BtcLean.Impl.ISA.X86.StoreWord`.
+
 [MOVDQA](../../BtcLean/Impl/ISA/X86/Movdqa.lean) covers the aligned
 RIP-relative loads in Core's x86-64 hash constructors. The supported
 encoding is `66 0f 6f` followed by a RIP-relative ModRM byte and a

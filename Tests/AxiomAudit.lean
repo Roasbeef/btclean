@@ -7308,6 +7308,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.pushFrame_forms
 #assert_axioms BtcLean.Impl.ISA.X86.pushFrame_allowed
 #assert_axioms BtcLean.Impl.ISA.X86.pushFrame_execute
+#assert_axioms BtcLean.Impl.ISA.X86.storeWord_decode
+#assert_axioms BtcLean.Impl.ISA.X86.storeWord_forms
+#assert_axioms BtcLean.Impl.ISA.X86.storeWord_step
 #assert_axioms BtcLean.Impl.ISA.X86.movdqa_decode
 #assert_axioms BtcLean.Impl.ISA.X86.movdqa_forms
 #assert_axioms BtcLean.Impl.ISA.X86.movdqa_access
