@@ -1,0 +1,111 @@
+import BtcLean.Impl.ISA.Core.SequenceScript
+import BtcLean.Impl.ISA.X86.VerifySequencePoolSupply
+
+/-!
+  # A concrete x86-64 caller for external scripts
+
+  Use the external form of Core's prevector even for short locking
+  scripts. Its biased size, data pointer and contents are installed
+  before the linked symbols. RDX is non-null but the disabled witness
+  flag means no witness bytes are consumed. The setup initializes
+  the copy import and the allocator counter as well.
+
+  Checked claims:
+  * All segments, including the allocator's private word, are disjoint.
+  * The caller's two script fields and full locking range read back.
+  * The initial count is zero and the memmove import is resolved.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Verify.SequencePool
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE store64 DisjointRead)
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+open BtcLean.Impl.ISA.RV64 (Permissions Span)
+open BtcLean.Impl.ISA.RV64.EngineWitness (Segment separate interval)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer (word)
+open GetOp (UserPermit)
+open Core.StackItems (Items withItems withRegion)
+open Core.SequencePool
+open VerifyWitness (sp low resume regs)
+open Eval.Payload Eval.Payload.Sequence
+
+set_option maxRecDepth 32768
+
+variable {bytes : List UInt8}
+
+/-- The external data precedes the lowest linked symbol. -/
+def data : Word := 0x10000
+
+/-- Keep the original caller with zero policy flags and a non-null
+witness argument. The verifier need not inspect its contents. -/
+def registers (i : Nat) : Word := if i = 2 then 0x4900 else regs i
+
+private def images : List Segment :=
+  (VerifyWitness.parts.drop 7).take 12 ++
+    [.field coreAMD64MemmoveSlot move] ++ VerifyWitness.parts.drop 19 ++ [.field tag 0]
+
+/-- The original stack, canary and status are loaded along with the
+two script objects, external data, code, loader and private counter. -/
+def parts (bytes : List UInt8) : List Segment :=
+  [.field 0x201c 0, .field 0x3000 data, .field 0x3008 (word bytes.length),
+   .field 0x301c (word (bytes.length + 29))] ++
+    ((VerifyWitness.parts.drop 3).take 4 ++
+      [.image data (bytes.map UInt8.toBitVec).toArray,
+       .image coreAMD64MemmovePLTBase coreAMD64MemmovePLT] ++ images)
+
+/-- The represented script and original pinned images share one memory. -/
+def memory (bytes : List UInt8) : Memory := Segment.load (parts bytes)
+
+private theorem orderedImages :
+    Segment.ordered (coreAMD64MemmovePLTBase.toNat + coreAMD64MemmovePLT.size) images = true := by
+  decide +kernel
+
+/-- Every permitted locking script ends below the stub. All caller,
+code and private segments fit without overlap or wrap. -/
+theorem ordered (small : bytes.length ≤ 10000) : Segment.ordered 0 (parts bytes) = true := by
+  change Segment.ordered 0
+    (.field 0x201c 0 :: .field 0x3000 data :: .field 0x3008 (word bytes.length) ::
+     .field 0x301c (word (bytes.length + 29)) :: .field 0x4000 0xffffffff ::
+     .field 0x6028 0xc0ffee :: ⟨0x7000, 4096, fun _ => 0x5a⟩ :: .field 0x8008 0x5000 ::
+     .image data (bytes.map UInt8.toBitVec).toArray ::
+     .image coreAMD64MemmovePLTBase coreAMD64MemmovePLT :: images) = true
+  simp only [Segment.ordered, Segment.field, Segment.image, List.size_toArray, List.length_map,
+    Bool.and_eq_true, decide_eq_true_eq]
+  refine ⟨by decide, by decide, rfl, rfl,
+    rfl, by decide, by decide, by decide, ⟨by decide, ?_⟩, ⟨?_, by decide +kernel⟩, orderedImages⟩
+  · change 0x10000 + bytes.length ≤ 2 ^ 64
+    omega
+  change 0x10000 + bytes.length ≤ 0x5a240
+  omega
+
+/-- The empty scriptSig and external scriptPubKey have the selected
+lengths and exact locking bytes. -/
+theorem scripts (small : bytes.length ≤ 10000) :
+    readLE (memory bytes) (registers 7 + 28) 4 = 0 ∧
+    Core.Storage (memory bytes) (registers 6) data bytes.length ∧
+    Core.ScriptRange (memory bytes) data (data + word bytes.length) bytes := by
+  have ok := ordered small
+  exact ⟨Core.SequenceScript.readSize (i := 0) (n := 0) ok rfl (by decide),
+    .inr ⟨Core.SequenceScript.readSize (i := 3) ok rfl (by omega),
+      Segment.readField (i := 1) ok rfl⟩,
+    Core.SequenceScript.script (i := 8) ok rfl small (by decide)⟩
+
+/-- The canary and original caller return word match the replay frame. -/
+theorem caller (small : bytes.length ≤ 10000) :
+    readLE (memory bytes) (0x6000 + 40) 8 = 0xc0ffee ∧
+      readLE (memory bytes) (sp + 2632) 8 = 0x5000 :=
+  ⟨Segment.readField (i := 5) (ordered small) rfl,
+    Segment.readField (i := 7) (ordered small) rfl⟩
+
+/-- The first call starts with zero issued payloads, a mapped stub
+and a readable, resolved jump slot. -/
+theorem supply (small : bytes.length ≤ 10000) : Supply (memory bytes) 0 := by
+  have ok := ordered small
+  have init : readLE (memory bytes) tag 8 = 0 := Segment.readField (i := 28) ok rfl
+  refine ⟨?_, Segment.mapped (i := 9) ok rfl, executable (by decide) (by decide +kernel),
+    readable (by decide), Segment.readField (i := 22) ok rfl, by decide⟩
+  exact congrArg BitVec.toNat init
+
+end BtcLean.Impl.ISA.X86.Verify.SequencePool

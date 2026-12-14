@@ -409,6 +409,10 @@ import BtcLean.Impl.ISA.X86.VerifySequencePoolReader
 import BtcLean.Impl.ISA.X86.VerifySequencePoolFirst
 import BtcLean.Impl.ISA.X86.VerifySequencePoolAdd
 import BtcLean.Impl.ISA.X86.VerifySequencePoolRuntime
+import BtcLean.Impl.ISA.X86.VerifySequencePoolMemory
+import BtcLean.Impl.ISA.X86.VerifySequencePoolScripts
+import BtcLean.Impl.ISA.X86.VerifySequencePoolCaller
+import BtcLean.Impl.ISA.X86.VerifySequencePool
 import BtcLean.Impl.ISA.X86.VerifySequenceExample
 import BtcLean.Impl.ISA.X86.VerifyStackExcessSpend
 import BtcLean.Impl.ISA.X86.VerifyZeroNops
@@ -582,6 +586,16 @@ run_cmd do
       ``ISA.RV64.VerifySequencePool.excess, ``ISA.RV64.VerifySequencePool.runtime,
       ``ISA.RV64.VerifySequencePool.fills, ``ISA.RV64.VerifySequencePool.atDelete] do
     unless entryDeps.contains part do throwError "The RV64 entry proof omits {part}"
+  for root in [``ISA.X86.Verify.SequencePool.entry, ``ISA.X86.Verify.SequencePool.entryLimit] do
+    let used := deps root
+    for part in [``ISA.X86.Verify.SequencePool.runtime, ``ISA.X86.Verify.SequencePool.history,
+        ``ISA.X86.Verify.SequencePool.Layout.insert, ``ISA.X86.Verify.SequencePool.Supply.added,
+        ``ISA.X86.Verify.SequencePool.Supply.allocations, ``ISA.X86.Verify.SequencePool.library,
+        ``ISA.X86.Verify.SequencePool.privateTag, ``ISA.X86.Verify.SequencePool.stackReleases,
+        ``ISA.Core.SequenceScript.readSize, ``ISA.Core.SequenceScript.script,
+        ``ISA.Core.SequencePool.Earlier.arrayFresh, ``ISA.Core.SequencePool.reader_fresh,
+        ``ISA.Core.SequencePool.Reserved.payloadFresh, ``ISA.X86.CheckedTrace.frame] do
+      unless used.contains part do throwError "{root} omits {part}"
   for (n, required) in [
       (``ISA.Core.StackItems.Owned.withReader, ``ISA.Core.StackItems.Owned.extended),
       (``ISA.Core.StackItems.Owned.afterInsert, ``ISA.Core.StackItems.Owned.fresh)] do

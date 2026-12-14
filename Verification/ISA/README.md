@@ -2356,6 +2356,14 @@ grows and the stack doubles. Sized delete leaves the bytes in
 place and preserves the remaining objects.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifySequencePoolRuntime`.
 
+[The x86-64 caller](../../BtcLean/Impl/ISA/X86/VerifySequencePoolMemory.lean)
+installs the same prevector contents as RV64. With all flags
+off, the nonnull witness argument is never dereferenced.
+The [two entries](../../BtcLean/Impl/ISA/X86/VerifySequencePool.lean)
+provide the script, code, stack and service replies on both
+branches through depth 1,001.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifySequencePool`.
+
 [X86.VerifySequenceExample.readbacks](../../BtcLean/Impl/ISA/X86/VerifySequenceExample.lean)
 uses the general loop on the same five locking bytes. The checked
 history fixes the second reader capacity and the new array.

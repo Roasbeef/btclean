@@ -1295,6 +1295,9 @@ Checked claims:
 * [X86.Verify.SequencePool.runtime](X86/VerifySequencePoolRuntime.lean)
   supplies the allocation, copy and release replies for both
   stack depth branches.
+* [X86.Verify.SequencePool.entry and entryLimit](X86/VerifySequencePool.lean)
+  discharge both x86-64 verifier entries using the common script
+  and pool bounds.
 * [X86.VerifySequenceExample.readbacks](X86/VerifySequenceExample.lean)
   checks both copied bytes and the 48-byte array through the
   general verifier loop. The caller sees RAX equal to one and
