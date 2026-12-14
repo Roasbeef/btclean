@@ -1289,6 +1289,9 @@ Checked claims:
   supply the initial states and runtime replies for an empty
   scriptSig spending OP_0 OP_NOP. Both check the messages for
   errors 28 and 10 at their respective conversion calls.
+* [X86.Verify.SequencePool.Supply.added](X86/VerifySequencePoolInsert.lean)
+  protects the next allocation index and resolved copy target
+  across each insertion.
 * [X86.VerifySequenceExample.readbacks](X86/VerifySequenceExample.lean)
   checks both copied bytes and the 48-byte array through the
   general verifier loop. The caller sees RAX equal to one and

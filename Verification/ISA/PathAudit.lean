@@ -399,6 +399,11 @@ import BtcLean.Impl.ISA.X86.VerifyStackFinish
 import BtcLean.Impl.ISA.X86.VerifyStackTest
 import BtcLean.Impl.ISA.X86.VerifyStackBranches
 import BtcLean.Impl.ISA.X86.VerifySequenceSpend
+import BtcLean.Impl.ISA.X86.VerifySequencePoolLayout
+import BtcLean.Impl.ISA.X86.VerifySequencePoolService
+import BtcLean.Impl.ISA.X86.VerifySequencePoolSupply
+import BtcLean.Impl.ISA.X86.VerifySequencePoolPaths
+import BtcLean.Impl.ISA.X86.VerifySequencePoolInsert
 import BtcLean.Impl.ISA.X86.VerifySequenceExample
 import BtcLean.Impl.ISA.X86.VerifyStackExcessSpend
 import BtcLean.Impl.ISA.X86.VerifyZeroNops

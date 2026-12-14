@@ -688,6 +688,11 @@ import BtcLean.Impl.ISA.X86.VerifySequenceExampleHistory
 import BtcLean.Impl.ISA.X86.VerifySequenceExampleRuntime
 import BtcLean.Impl.ISA.X86.VerifySequenceExampleEntry
 import BtcLean.Impl.ISA.X86.VerifySequenceExample
+import BtcLean.Impl.ISA.X86.VerifySequencePoolLayout
+import BtcLean.Impl.ISA.X86.VerifySequencePoolService
+import BtcLean.Impl.ISA.X86.VerifySequencePoolSupply
+import BtcLean.Impl.ISA.X86.VerifySequencePoolPaths
+import BtcLean.Impl.ISA.X86.VerifySequencePoolInsert
 import BtcLean.Impl.ISA.X86.StackCopyEntry
 import BtcLean.Impl.ISA.X86.StackCopyData
 import BtcLean.Impl.ISA.X86.StackCopy

@@ -1,0 +1,107 @@
+import BtcLean.Impl.ISA.Core.SequencePoolSpace
+import BtcLean.Impl.ISA.X86.VerifySequenceRuntime
+import BtcLean.Impl.ISA.X86.VerifyPairExampleReply
+
+/-!
+  # Heap and caller permissions for x86-64 push sequences
+
+  The linked client can read the original caller, code and a virtual
+  heap. Writes are confined to low caller storage and the heap. The
+  allocator tracks its next payload using a private word above both.
+
+  Checked claims:
+  * Every heap address meets the canonical read and write requirements.
+  * The counter, stub and resolved library slot are outside client writes.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Verify.SequencePool
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE store64 DisjointRead)
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+open BtcLean.Impl.ISA.RV64 (Permissions Span)
+open BtcLean.Impl.ISA.RV64.EngineWitness (Segment separate interval)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer (word)
+open GetOp (UserPermit)
+open Core.StackItems (Items withItems withRegion)
+open Core.SequencePool
+open VerifyWitness (sp low resume regs)
+open Eval.Payload Eval.Payload.Sequence
+
+set_option maxRecDepth 32768
+
+/-- Permit the original caller and heap with read-only loader data. -/
+def permissions : Permissions where
+  executable x := (0x50000 ≤ x.toNat ∧ x.toNat < 0xc00000)
+  readable x := x.toNat < 0x90000000
+  writable x := (0x4000 ≤ x.toNat ∧ x.toNat < 0xa000) ∨
+    (0x4000000 ≤ x.toNat ∧ x.toNat < 0x90000000)
+  protectedCode := by intro x text write; omega
+
+/-- Runtime calls keep the caller, the script and every linked image. -/
+def live (x : Word) : Prop := x.toNat < 0x4000000
+
+/-- The private word counts completed payload allocations. -/
+def tag : Word := 0x90000000
+
+/-- The loader resolves memmove to this external entry. -/
+def move : Word := 0x5300
+
+/-- Every address below the heap is protected. -/
+theorem lower : Low live := fun _ h => h
+
+/-- The common heap fits the allowed x86-64 user range. -/
+theorem access : Access (UserPermit permissions.readable) (UserPermit permissions.writable) := by
+  intro a lo hi
+  exact ⟨⟨by omega, hi⟩, by omega, .inr ⟨lo, hi⟩⟩
+
+variable {a : Word} {n : Nat}
+
+/-- The caller, loader and virtual heap are readable. -/
+theorem readable (fit : a.toNat + n ≤ 0x90000000) :
+    UserSpan permissions.readable a n := by
+  apply interval (by omega)
+  intro x _ upper
+  exact ⟨by omega, upper.trans_le fit⟩
+
+/-- The low caller region covers the stack and the status word. -/
+theorem writable (start : 0x4000 ≤ a.toNat) (fit : a.toNat + n ≤ 0xa000) :
+    UserSpan permissions.writable a n := by
+  apply interval (by omega)
+  intro x lower upper
+  exact ⟨by omega, .inl ⟨start.trans lower, upper.trans_le fit⟩⟩
+
+/-- The executable region includes the linked library stub. -/
+theorem executable (start : 0x50000 ≤ a.toNat) (fit : a.toNat + n ≤ 0xc00000) :
+    UserSpan permissions.executable a n := by
+  apply interval (by omega)
+  intro x lower upper
+  exact ⟨by omega, start.trans lower, upper.trans_le fit⟩
+
+/-- Low caller memory remains live. -/
+theorem held (fit : a.toNat + n ≤ 0x4000000) : Span live a n :=
+  interval (by omega) (fun _ _ upper => upper.trans_le fit)
+
+/-- The allocator's counter lies outside client write permissions. -/
+theorem privateTag : Span (fun x => ¬permissions.writable x) tag 8 := by
+  apply interval (by decide)
+  intro x lower _ write
+  change 0x90000000 ≤ x.toNat at lower
+  simp only [permissions] at write
+  omega
+
+/-- The client cannot change the loader's slot or its linked stub. -/
+theorem fixed :
+    Span (fun x => ¬permissions.writable x) (0 + coreAMD64MemmoveSlot) 8 ∧
+    Span (fun x => ¬permissions.writable x) (0 + coreAMD64MemmovePLTBase)
+      coreAMD64MemmovePLT.size := by
+  constructor
+  all_goals
+    apply interval (by decide +kernel)
+    intro x lower upper write
+    simp only [permissions] at write
+    norm_num [coreAMD64MemmoveSlot, coreAMD64MemmovePLTBase, coreAMD64MemmovePLT] at lower upper
+    omega
+
+end BtcLean.Impl.ISA.X86.Verify.SequencePool

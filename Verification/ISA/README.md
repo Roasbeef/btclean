@@ -2341,6 +2341,13 @@ SIGPUSHONLY is off. No external transition is needed.
 
 ### One-byte locking scripts on both Core targets
 
+The [x86-64 responder](../../BtcLean/Impl/ISA/X86/VerifySequencePoolService.lean)
+uses the same payload, header and reader slots as RV64.
+[Supply](../../BtcLean/Impl/ISA/X86/VerifySequencePoolSupply.lean)
+protects the private allocation count and the resolved memmove
+slot against writes from the linked instructions.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifySequencePoolInsert`.
+
 [X86.VerifySequenceExample.readbacks](../../BtcLean/Impl/ISA/X86/VerifySequenceExample.lean)
 uses the general loop on the same five locking bytes. The checked
 history fixes the second reader capacity and the new array.
