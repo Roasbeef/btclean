@@ -1838,6 +1838,15 @@ import BtcLean.Impl.ISA.X86.EngineWitnessEncodingState
 import BtcLean.Impl.ISA.X86.EngineWitnessEncodingChecks
 import BtcLean.Impl.ISA.X86.EngineWitnessEncodingPath
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifierKey
+import BtcLean.Impl.ISA.Spend.KeyHashParses
+import BtcLean.Impl.ISA.X86.EngineWitnessParseReply
+import BtcLean.Impl.ISA.X86.EngineWitnessParseEffect
+import BtcLean.Impl.ISA.X86.EngineWitnessParseAnswer
+import BtcLean.Impl.ISA.X86.ExecuteParseBranch
+import BtcLean.Impl.ISA.X86.EngineWitnessParseHeld
+import BtcLean.Impl.ISA.X86.EngineWitnessParseRequest
+import BtcLean.Impl.ISA.X86.EngineWitnessParsePath
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierParsed
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

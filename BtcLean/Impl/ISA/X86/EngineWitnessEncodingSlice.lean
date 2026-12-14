@@ -65,23 +65,31 @@ theorem ParserSlice.last (slice : ParserSlice m a n bytes)
   · rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem endAt]
   rw [Btcd.RiscV.readByte, input _ endAt]
 
+/-- Any memory range disjoint from the unlocking script storage
+is also disjoint from the two selected arguments. -/
+theorem ParserEntry.separatedAt {atAddr : Word} {count : Nat}
+    (entry : ParserEntry m body i sig h signature key s v out)
+    (unlock : PushSequence sig [signature, key])
+    (free : DisjointRead atAddr count 0xc000 1050) :
+    DisjointRead atAddr count (out.regs 0) key.data.length ∧
+    DisjointRead atAddr count (out.regs 7) signature.data.length := by
+  obtain ⟨_, _, _, _, _, pk, _, _, sb, _⟩ := entry.path.2.1
+  obtain ⟨_, popped, _⟩ := entry.context.call.path
+  obtain ⟨k, _, _, p, _⟩ := entry.context.call.words
+  have frame : DisjointRead atAddr count 0xc000 sig.length := by
+    simpa using free.field 0 sig.length (by simpa using unlock.pairLength)
+  obtain ⟨ki, addr, fit⟩ := popped.second.source entry.keyBytes.2.2.2.1
+  obtain ⟨si, ptr, bound⟩ := popped.first.source entry.sigBytes.2.2.2.1
+  rw [pk, sb, k, p, addr, ptr]
+  exact ⟨frame.field ki _ fit, frame.field si _ bound⟩
+
 /-- Each input is independent of the actual stack spills, including
 when the parser advances over only a hash-type byte. -/
 theorem ParserEntry.separated
     (entry : ParserEntry m body i sig h signature key s v out)
     (unlock : PushSequence sig [signature, key]) :
     DisjointRead valueFrame 200 (out.regs 0) key.data.length ∧
-    DisjointRead valueFrame 200 (out.regs 7) signature.data.length := by
-  obtain ⟨_, _, _, _, _, pk, _, _, sb, _⟩ := entry.path.2.1
-  obtain ⟨_, popped, _⟩ := entry.context.call.path
-  obtain ⟨k, _, _, p, _⟩ := entry.context.call.words
-  have free : DisjointRead valueFrame 200 0xc000 1050 :=
-    separate (by decide) (by decide) (by decide)
-  have frame : DisjointRead valueFrame 200 0xc000 sig.length := by
-    simpa using free.field 0 sig.length (by simpa using unlock.pairLength)
-  obtain ⟨ki, addr, fit⟩ := popped.second.source entry.keyBytes.2.2.2.1
-  obtain ⟨si, ptr, bound⟩ := popped.first.source entry.sigBytes.2.2.2.1
-  rw [pk, sb, k, p, addr, ptr]
-  exact ⟨frame.field ki _ fit, frame.field si _ bound⟩
+    DisjointRead valueFrame 200 (out.regs 7) signature.data.length :=
+  entry.separatedAt unlock (separate (by decide) (by decide) (by decide))
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

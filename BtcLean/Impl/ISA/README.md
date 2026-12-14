@@ -1118,6 +1118,10 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.verifierKey_of_weight](X86/EngineWitnessVerifierKey.lean)
   checks the two nil encoding returns under clear flags and reaches
   ECDSAPubKeyParses with the actual selected public key.
+* [X86.EngineWitness.KeyHash.verifierParsed_of_weight](X86/EngineWitnessVerifierParsed.lean)
+  follows the matching legacy call through the modeled key parser and
+  the checked branch. The signature parser receives just the prefix
+  on key success. Each external call has independent private scratch.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

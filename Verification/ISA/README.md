@@ -1487,6 +1487,19 @@ latter call with return link +331. This reaches the parser before any
 cryptographic result.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierKey`.
 
+[X86.EngineWitness.KeyHash.verifierParsed_of_weight](../../BtcLean/Impl/ISA/X86/EngineWitnessVerifierParsed.lean)
+tracks the selected input across the two external ECDSA parsing
+services. The replies read the actual incoming slice and model a
+pointer spill and arbitrary lower scratch. The linked branch at +331
+skips the second call on key failure. Otherwise it passes the signature
+without its final byte, with the original capacity, to the second
+service. [KeyHashParses](../../BtcLean/Impl/ISA/Spend/KeyHashParses.lean)
+uses SEC1 parsing and lax DER. Trailing bytes are permitted. Zero and
+out-of-range scalars fail. Either failed parse precludes verification
+for every digest. The proof stops before the caller returns, without
+executing either crypto primitive or assuming an ECDSA verdict.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierParsed`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
