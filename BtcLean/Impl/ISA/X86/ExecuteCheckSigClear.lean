@@ -59,16 +59,25 @@ private theorem clearMapped {n : Nat} (mapped : Mapped site verifierCode m)
   (mapped.afterStore 8 0 (safe.storeField off 8 (by omega))).afterStore
     8 0 (safe.storeField (off + 8) 8 (by omega))
 
+/-- The verifier loop retains both input slices and the engine. -/
+def VerifierRegs (r q : Nat → Word) : Prop :=
+  SignatureRegs r q ∧ q 7 = r 7 ∧ q 6 = r 6 ∧ q 8 = r 8
+
+/-- Consecutive iterations preserve both slices. -/
+theorem VerifierRegs.trans {q u : Nat → Word} (a : VerifierRegs r q)
+    (b : VerifierRegs q u) : VerifierRegs r u :=
+  ⟨a.1.trans b.1, b.2.1.trans a.2.1, b.2.2.1.trans a.2.2.1, b.2.2.2.trans a.2.2.2⟩
+
 /-- Each pass of the clear loop performs four vector stores,
 advances the destination and tests the decremented counter. -/
-theorem clearGroup (mapped : Mapped site verifierCode m)
+theorem clearVerifierGroup (mapped : Mapped site verifierCode m)
     (ex : UserSpan p.executable site verifierCode.size)
     (write : UserSpan p.writable sp 64) (dest : r 2 = sp)
     (lo : r 46 = 0) (hi : r 47 = 0)
     (i : Nat) (below : i < 4) (count : r 10 = word (4 - i)) :
     CheckedArrives p ⟨site + 0, r, f, m, fs⟩ (fun t =>
       t.pc = (if i + 1 < 4 then site else site + 28) ∧
-      SignatureRegs r t.regs ∧ t.fsBase = fs ∧ t.regs 2 = sp + 64 ∧
+      VerifierRegs r t.regs ∧ t.fsBase = fs ∧ t.regs 2 = sp + 64 ∧
       t.regs 10 = word (4 - (i + 1)) ∧ Framed m t.mem sp 64) := by
   have safe := missesText write ex
   x86_block mapped
@@ -89,7 +98,8 @@ theorem clearGroup (mapped : Mapped site verifierCode m)
   have map4 := clearMapped map3 safe 48 (by decide)
   x86_block map4
   simp only [dest, count]
-  refine ⟨?_, _, .refl, ?_, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl, ?_, ?_⟩
+  refine ⟨?_, _, .refl, ?_, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
+    rfl, rfl, rfl⟩, rfl, rfl, ?_, ?_⟩
   · dsimp only
     split
     · exact (ex.2 0 (by decide)).1
@@ -98,6 +108,21 @@ theorem clearGroup (mapped : Mapped site verifierCode m)
   · interval_cases i <;> rfl
   iterate 8 apply Framed.write (by decide)
   exact fun _ _ _ => rfl
+
+/-- Each pass of the clear loop performs four vector stores,
+advances the destination and tests the decremented counter. -/
+theorem clearGroup (mapped : Mapped site verifierCode m)
+    (ex : UserSpan p.executable site verifierCode.size)
+    (write : UserSpan p.writable sp 64) (dest : r 2 = sp)
+    (lo : r 46 = 0) (hi : r 47 = 0)
+    (i : Nat) (below : i < 4) (count : r 10 = word (4 - i)) :
+    CheckedArrives p ⟨site + 0, r, f, m, fs⟩ (fun t =>
+      t.pc = (if i + 1 < 4 then site else site + 28) ∧
+      SignatureRegs r t.regs ∧ t.fsBase = fs ∧ t.regs 2 = sp + 64 ∧
+      t.regs 10 = word (4 - (i + 1)) ∧ Framed m t.mem sp 64) := by
+  obtain ⟨e, t, run, pc, regs, tls, ptr, counter, frame⟩ :=
+    clearVerifierGroup (f := f) (fs := fs) mapped ex write dest lo hi i below count
+  exact ⟨e, t, run, pc, regs.1, tls, ptr, counter, frame⟩
 
 /-- The two final vector stores stay in the last 32 bytes and preserve
 the incoming registers at the instruction following either clear. -/

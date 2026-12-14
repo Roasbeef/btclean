@@ -771,6 +771,7 @@ import BtcLean.Impl.ISA.X86.ExecuteCheckSigEnter
 import BtcLean.Impl.ISA.X86.EngineWitnessInstalledEqual
 import BtcLean.Impl.ISA.X86.EngineWitnessBaseVerifier
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifierTransaction
+import BtcLean.Impl.ISA.X86.ExecuteBasePath
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -3932,6 +3933,7 @@ private def forEachCheckedPath
     ``ISA.X86.EngineWitness.KeyHash.installedEqual,
     ``ISA.X86.EngineWitness.KeyHash.baseVerifier,
     ``ISA.X86.EngineWitness.KeyHash.verifierTransaction_of_weight,
+    ``ISA.X86.Execute.enterValueParser,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -6763,11 +6765,13 @@ private def forEachCheckedPath
             ``ISA.X86.Execute.nextVerifier, ``ISA.X86.Execute.SignatureRegs.trans,
             ``ISA.X86.Eval.preserve]),
           (``ISA.X86.Execute.clearObject, [``ISA.X86.Execute.verifierCode_eq, ``ISA.region_mapped,
+            ``ISA.X86.Execute.clearVerifierLoop]),
+          (``ISA.X86.Execute.clearVerifierLoop, [
             ``ISA.X86.Execute.clearEnd, ``ISA.Core.Copy.run])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.X86.Execute.clearGroup, ``ISA.X86.checked_of_decodeAt,
+      for part in [``ISA.X86.Execute.clearVerifierGroup, ``ISA.X86.checked_of_decodeAt,
           ``ISA.X86.checked_arrives_block, ``ISA.SpendImages.btcdAMD64OpcodeCheckSig,
           ``ISA.SpendImages.btcdAMD64NewBaseSigVerifierBase] do
         unless used.contains part do throwError "{n} omits {part}"
@@ -6906,6 +6910,38 @@ private def forEachCheckedPath
           ``ISA.X86.Execute.prepareObjects, ``ISA.X86.Execute.callBaseVerifier,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt,
           ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Execute.enterValueParser then
+      for (caller, parts) in [
+          (n, [``ISA.X86.Execute.callBaseParser, ``ISA.X86.Execute.callValueParser,
+            ``ISA.X86.Execute.BaseParserCall.frame, ``ISA.X86.Execute.ValueParserCall.frame,
+            ``ISA.X86.Execute.ParserArgs.trans, ``ISA.X86.Eval.preserve]),
+          (``ISA.X86.Execute.callBaseParser, [``ISA.X86.Execute.baseStart,
+            ``ISA.X86.Execute.prepareBase, ``ISA.X86.Execute.invokeBaseParser,
+            ``ISA.X86.Execute.VerifierRegs.arguments, ``ISA.X86.Execute.ParserArgs.trans]),
+          (``ISA.X86.Execute.prepareBase, [``ISA.X86.Execute.clearVerifierLoop,
+            ``ISA.X86.Execute.baseLoop_eq, ``ISA.X86.Execute.selectBaseRecord,
+            ``ISA.X86.Execute.clearParserAt, ``ISA.X86.Execute.recordCode_eq,
+            ``ISA.region_mapped]),
+          (``ISA.X86.Execute.callValueParser, [``ISA.X86.Execute.parserStart,
+            ``ISA.X86.Execute.selectParserRecord, ``ISA.X86.Execute.clearParserAt,
+            ``ISA.X86.Execute.recordCode_eq, ``ISA.X86.Execute.invokeByteParser,
+            ``ISA.X86.Execute.VerifierRegs.arguments]),
+          (``ISA.X86.Execute.clearParserAt, [``ISA.X86.Execute.clearRecord, ``ISA.region_mapped]),
+          (``ISA.X86.Execute.clearVerifierLoop, [``ISA.X86.Execute.clearEnd, ``ISA.Core.Copy.run]),
+          (``ISA.X86.Execute.clearGroup, [``ISA.X86.Execute.clearVerifierGroup]),
+          (``ISA.X86.Execute.BaseParserCall.frame, [``ISA.X86.Execute.baseSaved,
+            ``ISA.Scan.Framed.write]),
+          (``ISA.X86.Execute.ValueParserCall.frame, [``ISA.X86.Execute.parserSaved,
+            ``ISA.Scan.Framed.write])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.Execute.clearVerifierGroup, ``ISA.X86.Execute.VerifierRegs.trans,
+          ``ISA.SpendImages.btcdAMD64NewBaseSigVerifier,
+          ``ISA.SpendImages.btcdAMD64ParseBaseSigVerifier,
+          ``ISA.SpendImages.btcdAMD64ParseBaseSigAndPubkeyBase, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [

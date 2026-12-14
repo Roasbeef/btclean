@@ -1419,6 +1419,15 @@ The fixture represents the stripped transaction with nil witness slices.
 This result stops before signature parsing.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierTransaction`.
 
+[X86.Execute.enterValueParser](../../BtcLean/Impl/ISA/X86/ExecuteBasePath.lean)
+follows the actual x86-64 btcd constructor and parser prologues. The
+288-byte result uses the same loop as CHECKSIG. Two 112-byte records
+share a second sequence of vector stores. Both stack checks use the
+incoming goroutine guard. The calls save links at +143 and +118 and
+forward all six slice words to `parseBaseSigAndPubkey`. This path stops at
+its entry before inspecting either value.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteBasePath`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

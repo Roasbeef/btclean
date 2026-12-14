@@ -1100,6 +1100,9 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.verifierTransaction_of_weight](X86/EngineWitnessVerifierTransaction.lean)
   takes a matching P2PKH spend to the x86-64 btcd verifier constructor with
   the selected input, stripped transaction and locking script in its actual receiver.
+* [X86.Execute.enterValueParser](X86/ExecuteBasePath.lean)
+  follows both linked x86-64 verifier calls to the signature and public-key
+  parser, preserving both input slices and the engine.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.
