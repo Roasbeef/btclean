@@ -1142,6 +1142,8 @@ Checked claims:
 * [Spend.PushExample.agree](Spend/PushWitness.lean) supplies both btcd
   machine states and proves that pushing zero then one accepts input zero.
   The two `EngineWitness.Push.slots` theorems read both stack entries.
+* [Spend.agree_btcdPushLimit](Spend/PushLimitBtcd.lean) proves both
+  btcd paths reject on push 1,001, as `scriptCheck` does.
 * [Spend.agree_btcdPushSequence](Spend/PushSequenceBtcd.lean)
   proves that both btcd pins agree with Script on a sequence
   of nonempty data pushes and an empty unlocking script.

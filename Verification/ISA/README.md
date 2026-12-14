@@ -66,6 +66,13 @@ pushes. The `dropReadbacks` proofs check the ignored conversion of
 error 28, including the 24-byte value and its 46-byte message.
 Replay with `lake build BtcLean.Impl.ISA.Spend.PushWitness`.
 
+[Spend.agree_btcdPushLimit](../../BtcLean/Impl/ISA/Spend/PushLimitBtcd.lean)
+checks both btcd entries with WITNESS off for the same selected input
+with an empty scriptSig and exactly 1,001 nonempty pushes. Within the
+10,000-byte limit, both executions return error 16. The independent
+evaluator rejects with `stackSize` for every flag set before testing
+the witness. Replay with `lake build BtcLean.Impl.ISA.Spend.PushLimitBtcd`.
+
 [Spend.agree_btcdPushSequence](../../BtcLean/Impl/ISA/Spend/PushSequenceBtcd.lean)
 checks both btcd pins against the selected spent coin. With an
 empty unlocking script and one to 1,000 nonempty pushes in at

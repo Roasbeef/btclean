@@ -735,6 +735,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_payload
 #assert_axioms BtcLean.Impl.ISA.Spend.PushSequence.last
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_btcdPushSequence
+#assert_axioms BtcLean.Impl.ISA.Spend.agree_btcdPushLimit
 #assert_axioms BtcLean.Impl.ISA.Spend.PushExample.ordered
 #assert_axioms BtcLean.Impl.ISA.Spend.PushExample.selected
 #assert_axioms BtcLean.Impl.ISA.Spend.PushExample.pk
