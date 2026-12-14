@@ -4933,6 +4933,25 @@ from the spend using the modeled allocation and conversion
 replies. The audit follows both branches to the paired
 instruction steps and checks the transaction size bound.
 
+The [joint theorem](SailVerifySequenceJoint.lean) derives
+all four linked returns and both RV64 Sail paths from the
+same selection and weight bound under these zero flags.
+[Core's fetch permissions](SailVerifySequenceText.lean)
+cover eleven images. For the large verifier and interpreter
+symbols, [halfword_join](SailTrace.lean) joins checks on
+successive ranges. Each range can inspect a four-byte
+instruction across its boundary. The last range must account
+for the end of the image.
+
+[Core's path](SailVerifySequence.lean) pairs each instruction
+through the [interpreter loop](SailVerifySequenceLoop.lean)
+and [return](SailVerifySequenceReturn.lean).
+The [responder](SailVerifySequenceReply.lean) supplies zero
+fill, byte copying, allocation and sized delete at their call
+boundaries. The [dependency audit](SailVerifySequenceAudit.lean)
+checks the interpreter and paired returns. Use the same
+`sail.sh` command above to replay the joint result.
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.

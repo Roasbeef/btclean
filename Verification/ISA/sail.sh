@@ -56,6 +56,13 @@ for name in SailExecuteText SailExecuteLayout SailExecuteLoaded SailExecuteCalls
         "Verification/ISA/$name.lean"
 done
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteAudit.lean
+for name in SailVerifySequenceText SailVerifySequenceReply SailVerifySequencePath \
+    SailVerifySequenceCalls SailVerifySequenceLoop SailVerifySequenceReturn \
+    SailVerifySequence SailVerifySequenceJoint; do
+    lake env lean -j1 -M7650 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifySequenceAudit.lean
 lake env lean -R Verification/ISA Verification/ISA/SailFinality.lean
 lake env lean -R Verification/ISA -o "$work/SailScript.olean" Verification/ISA/SailScript.lean
 lake env lean -R Verification/ISA Verification/ISA/SailParserExample.lean
@@ -75,6 +82,7 @@ echo "Checked paired RV64 finality returns for both Go layouts and Core."
 echo "Checked the RV64 Execute loop through the last push and first excess push."
 echo "Checked the paired constructor and public Execute returns at both depth branches."
 echo "Checked the selected input and paired btcd returns through the first excess push."
+echo "Checked all four push verdicts with both RV64 returns paired to Sail."
 echo "Read both concrete stack entries and the nil Go error on the paired two-push return."
 echo "Checked paired RV64 GetScriptOp, GetSigOpCount and stopped or successful Next returns."
 echo "Checked paired RV64 complete parses, both concrete constructor calls and scanner hits or exhaustion."

@@ -10,6 +10,7 @@ import SailCheck
   every ordinary instruction boundary.
 
   Checked claims:
+  * Adjacent halfword checks certify the entire image.
   * Restricting execution to the image preserves its text access.
   * On ordinary user RAM, each authorized step retires in Sail with
     the same PC, registers and memory, given an aligned successor.
@@ -24,6 +25,8 @@ open LeanRV64D LeanRV64D.Functions
 
 -- C.NOP hints may appear inside a 32-bit instruction. The local
 -- decoder keeps their immediates. Sail discards them on retirement.
+-- Try the exact operands first. C.LI to x0 expands to an ADDI
+-- with its immediate intact, even though the write has no effect.
 private def canonical : Instruction → Instruction
   | .addi 0 0 _ => .addi 0 0 0
   | op => op
@@ -41,30 +44,54 @@ private theorem canonical_allowed (p : Permissions) (r : Nat → Word) (op : Ins
   · trivial
   · exact allowed
 
-private noncomputable def halfwords (bs : List (BitVec 8)) : Nat → Bool
-  | 0 => bs.isEmpty
+private noncomputable def halfwords (complete : Bool) (bs : List (BitVec 8)) : Nat → Bool
+  | 0 => if complete then bs.isEmpty else true
   | fuel + 1 =>
     let chunk := (bs.take 4).toArray
     let ok := match decodeAt chunk 0 with
       | none => true
-      | some (op, n) => decide (sailAt chunk 0 = some (canonical op, n))
-    ok && halfwords (bs.drop 2) fuel
+      | some (op, n) => decide (sailAt chunk 0 = some (op, n) ∨
+        sailAt chunk 0 = some (canonical op, n))
+    ok && halfwords complete (bs.drop 2) fuel
 
 /-- Sail agrees at every decodable halfword in the indicated suffix.
 Checking four-byte windows keeps kernel reduction linear in the image. -/
 noncomputable def everyHalfword (code : Array (BitVec 8)) (off fuel : Nat) : Bool :=
-  halfwords (code.toList.drop off) fuel
+  halfwords true (code.toList.drop off) fuel
+
+/-- Check a run of halfword starts, including bytes of the following
+parcel when a four-byte instruction crosses the split. -/
+noncomputable def halfwordRange (code : Array (BitVec 8)) (off fuel : Nat) : Bool :=
+  halfwords false (code.toList.drop off) fuel
+
+/-- Checks of shorter ranges certify the same suffix. Only the last
+range may discharge the final exhaustion check. -/
+theorem halfword_join {code : Array (BitVec 8)} {off n m : Nat}
+    (head : halfwordRange code off n = true)
+    (tail : everyHalfword code (off + n * 2) m = true) :
+    everyHalfword code off (n + m) = true := by
+  unfold halfwordRange at head
+  unfold everyHalfword at tail ⊢
+  induction n generalizing off with
+  | zero => simpa using tail
+  | succ n ih =>
+    rw [halfwords, Bool.and_eq_true] at head
+    rw [Nat.succ_add, halfwords, Bool.and_eq_true]
+    refine ⟨head.1, ?_⟩
+    rw [List.drop_drop] at head ⊢
+    exact ih head.2 (by rwa [show off + 2 + n * 2 = off + (n + 1) * 2 by omega])
 
 private theorem every_at {code : Array (BitVec 8)} {start fuel off n : Nat} {op : Instruction}
     (fits : code.size ≤ 2 ^ 64) (check : everyHalfword code start fuel = true)
     (even : start % 2 = off % 2) (le : start ≤ off)
     (dec : decodeAt code off = some (op, n)) :
-    sailAt code off = some (canonical op, n) := by
+    sailAt code off = some (op, n) ∨ sailAt code off = some (canonical op, n) := by
   unfold everyHalfword at check
   induction fuel generalizing start with
   | zero =>
     have := decodeAt_bounds dec
-    rw [halfwords, List.isEmpty_iff, List.drop_eq_nil_iff, Array.length_toList] at check
+    rw [halfwords, ite_eq_left rfl, List.isEmpty_iff, List.drop_eq_nil_iff,
+      Array.length_toList] at check
     omega
   | succ k ih =>
     rw [halfwords, Bool.and_eq_true] at check
@@ -73,7 +100,8 @@ private theorem every_at {code : Array (BitVec 8)} {start fuel off n : Nat} {op 
       have h := check.1
       change (match decodeAt (window code off) 0 with
         | none => true
-        | some (op, n) => decide (sailAt (window code off) 0 = some (canonical op, n))) = true at h
+        | some (op, n) => decide (sailAt (window code off) 0 = some (op, n) ∨
+            sailAt (window code off) 0 = some (canonical op, n))) = true at h
       simpa only [decode_window fits, sailAt_window, dec, decide_eq_true_eq] using h
     · rw [List.drop_drop] at check
       exact ih check.2 (by omega) (by omega)
@@ -176,6 +204,8 @@ private theorem paired {p : Permissions} {base : Word} {code : Array (BitVec 8)}
   refine ⟨⟨aligned, op, n, fetched, span.mono (fun _ h => h.1), allowed', rfl⟩,
     mapped, off, pc, by have := decodeAt_bounds dec; omega, ?_⟩
   have sail := every_at (by have := ex.2.1; omega) cert (by omega) (Nat.zero_le off) dec
+  rcases sail with same | sail
+  · exact sailStep_agrees s same ⟨p, ramOK, allowed'⟩ next
   have eq := canonical_execute op n s
   exact eq ▸ sailStep_agrees s sail ⟨p, ramOK, canonical_allowed p s.regs op allowed'⟩
     (by rw [eq]; exact next)
@@ -334,6 +364,7 @@ theorem paired_images {post : State → Prop} (ramOK : UserRAM p) (sep : Separat
   · exact .inl same
   all_goals exact .inr (by omega)
 
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.halfword_join
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.paired_segment
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.paired_end
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.paired_images
