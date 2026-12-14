@@ -566,6 +566,7 @@ import BtcLean.Impl.ISA.Spend.SequenceFour
 import BtcLean.Impl.ISA.Spend.SequenceSpends
 import BtcLean.Impl.ISA.Spend.SplitFour
 import BtcLean.Impl.ISA.Spend.SplitBoundary
+import BtcLean.Impl.ISA.Spend.DupSpends
 import BtcLean.Impl.ISA.Spend.SplitSpends
 import BtcLean.Impl.ISA.Spend.PairWitness
 import BtcLean.Impl.ISA.Spend.SequenceWitness
@@ -1964,6 +1965,7 @@ run_cmd do
     ``ISA.Spend.agree_btcdPushLimit,
     ``ISA.Spend.SplitFixture.agree_four, ``ISA.Spend.SplitFixture.agree_four_of_weight,
     ``ISA.Spend.SplitBoundary.accepted, ``ISA.Spend.SplitBoundary.negativeZero,
+    ``ISA.Spend.DupFixture.agree, ``ISA.Spend.DupFixture.agree_of_weight,
     ``ISA.Spend.SplitFixture.agree, ``ISA.Spend.SplitFixture.agree_of_weight,
     ``ISA.Spend.SequenceFixture.agree,
     ``ISA.Spend.SequenceBoundary.capacity,
@@ -2366,6 +2368,26 @@ run_cmd do
           ``ISA.RV64.Verify.returns_pair, ``ISA.X86.Verify.returns_pair,
           ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.Spend.DupFixture.agree then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.PushSequence.cons, ``ISA.Spend.payloadLength,
+          ``ISA.Spend.scriptCheck_dup, ``ISA.RV64.EngineWitness.Dup.agrees,
+          ``ISA.X86.EngineWitness.Dup.agrees] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Spend.DupFixture.agree_of_weight then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.DupFixture.agree, ``ISA.Spend.SequenceFixture.count_of_weight] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Execute.returns_dup, ``ISA.X86.Execute.returns_dup,
+          ``ISA.RV64.Execute.PushReady.dup, ``ISA.X86.Execute.PushReady.dup,
+          ``ISA.RV64.Execute.dupOne, ``ISA.X86.Execute.dupOne,
+          ``ISA.RV64.EngineWitness.Dup.machine, ``ISA.X86.EngineWitness.Dup.machine,
+          ``ISA.Spend.SplitFixture.entry, ``ISA.Spend.SplitFixture.unlocking,
+          ``ISA.Spend.SplitFixture.locking, ``ISA.Spend.eval_dup] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.RV64.Execute.returns_splitPush, ``ISA.X86.Execute.returns_splitPush,
+          ``ISA.Spend.scriptCheck_splitPush] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.SplitFixture.agree then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.Spend.PushSequence.cons, ``ISA.Spend.payloadLength,

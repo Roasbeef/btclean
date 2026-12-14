@@ -1361,6 +1361,9 @@ Checked claims:
 * [Spend.agree_pushSequenceOverLimit](Spend/PushLimitAgreement.lean)
   proves rejection by both clients on both targets at the first
   excess push, including a potential earlier constructor error.
+* [DupFixture.agree_of_weight](Spend/DupSpends.lean) supplies both
+  checked btcd returns when the selected input pushes 1 to 520 bytes
+  and the spent script is OP_DUP. The machine and Script flags are zero.
 * [Spend.scriptCheck_dup](Spend/Dup.lean) checks OP_DUP after
   a sequence of unlocking pushes. A true top needs one more
   slot and no unexpected witness.

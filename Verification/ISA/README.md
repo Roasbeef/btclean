@@ -203,6 +203,15 @@ the copy raises the depth to 1,001. For depths 1 through 999,
 the original top decides, subject to the unexpected witness rule.
 Replay with `lake build BtcLean.Impl.ISA.Spend.Dup`.
 
+[DupFixture.agree](../../BtcLean/Impl/ISA/Spend/DupSpends.lean)
+specializes both btcd callers to one selected scriptSig push of 1 to
+520 bytes and a scriptPubKey containing only OP_DUP. With all flags
+clear, both linked runs return the truth of the same unlocking payload.
+The input count fits the 2²¹-slot layout explicitly or follows from
+block weight in `DupFixture.agree_of_weight`. Each run uses its own
+linked images and the deterministic Go runtime responses.
+Replay with `lake build BtcLean.Impl.ISA.Spend.DupSpends`.
+
 The [two-script rule](../../BtcLean/Impl/ISA/Spend/SplitPush.lean)
 describes the independent evaluator with complete data pushes
 in each script. The locking evaluation starts with the unlocking
