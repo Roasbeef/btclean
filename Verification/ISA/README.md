@@ -228,6 +228,15 @@ bound. Both scripts and zero flags are read from the same concrete
 entry. The linked path uses explicit runtime and hash method replies.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashRejectX86`.
 
+The [four P2PKH comparisons](../../BtcLean/Impl/ISA/Spend/KeyHashComparisons.lean)
+associate one Boolean with the selected input and spent coin. Both btcd
+stacks hold its Script encoding. Core records it in s0 on RV64 and R13B
+on x86-64 for every permitted memcmp return. Changing the first byte of
+the commitment changes all four observations. A second matching case
+uses two 520-byte PUSHDATA4 pushes. These are comparison results before
+signature validation. Replay the [three examples](../../BtcLean/Impl/ISA/Spend/KeyHashBoundary.lean)
+with `lake build BtcLean.Impl.ISA.Spend.KeyHashBoundary`.
+
 The [four P2PKH stack results](../../BtcLean/Impl/ISA/Spend/KeyHashStacks.lean)
 use the same selected input and ordered spent coins. Both Core paths
 have released their temporary vectors and passed the depth check. Both

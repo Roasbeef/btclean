@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.Spend.KeyHashHandlers
 import BtcLean.Impl.ISA.Spend.KeyHashResults
 import BtcLean.Impl.ISA.Spend.KeyHashStacks
+import BtcLean.Impl.ISA.Spend.KeyHashComparisons
 import BtcLean.Impl.ISA.Spend.SplitBoundary
 import BtcLean.Impl.ISA.Spend.PushExample
 
@@ -20,7 +21,8 @@ import BtcLean.Impl.ISA.Spend.PushExample
   * A matching commitment and the two maximum pushes reach
     the four operand readbacks.
   * Changing the first commitment byte changes both btcd results
-    from a one-byte true to an empty false.
+    from a one-byte true to an empty false. The two Core bits change too.
+  * All four comparisons also agree at the maximum two-push length.
 -/
 
 namespace BtcLean.Impl.ISA.Spend.KeyHashBoundary
@@ -28,6 +30,8 @@ namespace BtcLean.Impl.ISA.Spend.KeyHashBoundary
 open SplitBoundary (input tx coin coins)
 open KeyHashFixture (Prefixes reach_four Handlers handlers_four HashCalls hashCalls_four)
 open KeyHashFixture (HashPairs hashPairs_four HashStacks hashStacks_four)
+
+open KeyHashFixture (Comparisons comparisons_four)
 
 set_option maxRecDepth 65536
 
@@ -187,5 +191,44 @@ theorem mismatching_stacks :
   have miss := results PushExample.seq size
   rw [decide_eq_false ne] at miss
   exact miss
+
+private theorem comparisons {sig h : List UInt8} {signature key : Script.Token}
+    (seq : PushSequence sig [signature, key]) (size : h.length = 20) :
+    Comparisons 2 3 sig h signature key (decide (Hash160.hash160 key.data = h)) := by
+  have a := seq.pairLength.trans (by decide : 1050 ≤ 10000)
+  have b := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
+  exact comparisons_four (tx := tx _ a) (coins := coins _ b) (i := 2)
+    (input := input _ a) (coin := coin _ b) (show 3 ≤ 2 ^ 21 by decide)
+    rfl rfl rfl seq rfl size
+
+/-- Committing to the actual key bytes sets both btcd slices
+and both Core registers to their true encoding. -/
+theorem matching_comparisons :
+    Comparisons 2 3 PushExample.bytes (Hash160.hash160 [1]) ⟨1, [0]⟩ ⟨76, [1]⟩ true := by
+  have hit := comparisons PushExample.seq (Hash160.hash160_length [1])
+  rw [decide_eq_true (show Hash160.hash160 [1] = Hash160.hash160 [1] from rfl)] at hit
+  exact hit
+
+/-- Changing only the first byte of the commitment changes all
+four linked comparisons to false on the same selected input. -/
+theorem mismatching_comparisons :
+    Comparisons 2 3 PushExample.bytes (changeFirst (Hash160.hash160 [1])) ⟨1, [0]⟩
+      ⟨76, [1]⟩ false := by
+  obtain ⟨size, ne⟩ := changeFirst_ne (Hash160.hash160_length [1])
+  have miss := comparisons PushExample.seq size
+  rw [decide_eq_false ne] at miss
+  exact miss
+
+/-- The four comparisons also agree on a matching commitment
+after the largest pair of nonempty PUSHDATA4 pushes. -/
+theorem maximum_comparisons :
+    let a := List.replicate 520 (76 : UInt8)
+    let b := List.replicate 520 (255 : UInt8)
+    let sig := ([78, 8, 2, 0, 0] ++ a) ++ ([78, 8, 2, 0, 0] ++ b)
+    Comparisons 2 3 sig (Hash160.hash160 b) ⟨78, a⟩ ⟨78, b⟩ true := by
+  have hit := comparisons maximumSequence (Hash160.hash160_length (data 255))
+  rw [decide_eq_true (show Hash160.hash160 (data 255) = Hash160.hash160 (data 255) from rfl)]
+    at hit
+  exact hit
 
 end BtcLean.Impl.ISA.Spend.KeyHashBoundary

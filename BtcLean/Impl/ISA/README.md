@@ -1735,6 +1735,10 @@ Checked claims:
 * [KeyHashFixture.xReject_of_weight](Spend/KeyHashRejectX86.lean)
   binds a P2PKH mismatch on the selected input to the actual x86-64
   btcd error return. The independent script check also rejects.
+* [KeyHashFixture.comparisons_four_of_weight](Spend/KeyHashComparisons.lean)
+  checks the same comparison on the two btcd stacks and in both Core
+  registers. The bit is true exactly when the selected key hashes to
+  the commitment in the spent coin.
 * [KeyHashFixture.hashStacks_four_of_weight](Spend/KeyHashStacks.lean)
   checks all four reached stacks for the same selected input. Both
   Core callers retain HASH160 of the key and its pending commitment.
