@@ -1225,6 +1225,11 @@ Checked claims:
   constructs the x86-64 btcd run at any selected input in the
   shared layout. [agreesLimit](X86/EngineWitnessSequenceLimit.lean)
   follows the first excess item through the error return.
+* [SequenceFixture.agree_of_weight](Spend/SequenceSpends.lean)
+  supplies both btcd entries for any selected input of a transaction
+  in a block within the weight limit. With all verification flags off,
+  it covers an empty scriptSig and 1 to 1,001 nonempty locking pushes
+  within the byte and element limits.
 * [Spend.PushExample.agree](Spend/PushWitness.lean) supplies both btcd
   machine states and proves that pushing zero then one accepts input zero.
   The two `EngineWitness.Push.slots` theorems read both stack entries.

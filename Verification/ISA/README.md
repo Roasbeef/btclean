@@ -98,6 +98,16 @@ room to publish the first excess item before
 [returning error 16](../../BtcLean/Impl/ISA/X86/EngineWitnessSequenceLimit.lean).
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit`.
 
+[SequenceFixture.agree_of_weight](../../BtcLean/Impl/ISA/Spend/SequenceSpends.lean)
+derives both linked btcd returns without assumptions about the
+machine state or responses. It covers the empty scriptSig and
+1 to 1,001 nonempty pushes of at most 520 bytes in a locking script
+of at most 10,000 bytes. All flag bits are zero. The last payload
+decides the verdict through depth 1,000. The next push rejects.
+This covers the input fields read on these paths. It does not
+construct the full Go transaction or verify other spend forms.
+Replay with `lake build BtcLean.Impl.ISA.Spend.SequenceSpends`.
+
 [Spend.PushExample.agree](../../BtcLean/Impl/ISA/Spend/PushWitness.lean)
 instantiates the two btcd runs on input zero of a three-input transaction.
 With flags clear and an empty scriptSig, `01 00 4c 01 01` pushes a zero

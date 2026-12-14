@@ -815,6 +815,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.Push.slots
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.Push.dropReadbacks
 #assert_axioms BtcLean.Impl.ISA.Spend.PushExample.agree
+#assert_axioms BtcLean.Impl.ISA.Spend.SequenceFixture.agree
+#assert_axioms BtcLean.Impl.ISA.Spend.SequenceFixture.agree_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.PushExample.agree_four
 #assert_axioms BtcLean.Impl.ISA.Spend.PushExample.agree_four_sequence
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_zeroOverLimit

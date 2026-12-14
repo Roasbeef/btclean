@@ -894,6 +894,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSequenceSetup
 import BtcLean.Impl.ISA.X86.EngineWitnessSequence
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.Spend.PushWitness
+import BtcLean.Impl.ISA.Spend.SequenceSpends
 import BtcLean.Impl.ISA.Spend.PairWitness
 import BtcLean.Impl.ISA.Spend.SequenceWitness
 import BtcLean.Impl.ISA.Spend.ZeroOverLimitAgreement

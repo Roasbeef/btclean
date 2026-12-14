@@ -404,6 +404,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.Spend.SequenceFixture
 import BtcLean.Impl.ISA.Spend.SequenceBound
 import BtcLean.Impl.ISA.Spend.PushWitness
+import BtcLean.Impl.ISA.Spend.SequenceSpends
 import BtcLean.Impl.ISA.Spend.PairWitness
 import BtcLean.Impl.ISA.Spend.SequenceWitness
 import BtcLean.Impl.ISA.Spend.ZeroOverLimitAgreement
@@ -1575,6 +1576,8 @@ run_cmd do
     ``ISA.Spend.agree_pushSequenceOverLimit,
     ``ISA.Spend.agree_btcdPushSequence,
     ``ISA.Spend.agree_btcdPushLimit,
+    ``ISA.Spend.SequenceFixture.agree,
+    ``ISA.Spend.SequenceFixture.agree_of_weight,
     ``ISA.Spend.PushExample.agree,
     ``ISA.Spend.PushExample.agree_four_sequence,
     ``ISA.Spend.PushExample.agree_four,
@@ -1813,6 +1816,20 @@ run_cmd do
           ``ISA.RV64.Verify.returns_pair, ``ISA.X86.Verify.returns_pair,
           ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.Spend.SequenceFixture.agree then
+      for part in [``ISA.RV64.EngineWitness.Sequence.agrees,
+          ``ISA.X86.EngineWitness.Sequence.agrees,
+          ``ISA.RV64.EngineWitness.Sequence.agreesLimit,
+          ``ISA.X86.EngineWitness.Sequence.agreesLimit, ``ISA.Spend.scriptCheck_pushSequence,
+          ``ISA.Spend.scriptCheck_pushSequenceOverLimit] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.Spend.PushExample.agree, ``ISA.Spend.PushExample.accepted] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.SequenceFixture.agree_of_weight then
+      for part in [``ISA.Spend.SequenceFixture.agree,
+          ``ISA.Spend.SequenceFixture.count_of_weight,
+          ``ISA.Spend.SequenceFixture.count_of_stripped] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.Spend.PushExample.agree then
       for part in [``ISA.Spend.PushExample.seq, ``ISA.Spend.PushExample.script,
           ``ISA.Spend.PushExample.entry, ``ISA.Spend.scriptCheck_pushSequence,
