@@ -2268,6 +2268,13 @@ checks that the two spill ranges written by that body are outside
 the bytes required at the respective calls.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyWitnessAgreement`.
 
+[RV64.VerifyPairExample.readbacks](../../BtcLean/Impl/ISA/RV64/VerifyPairExample.lean)
+instantiates the RV64 verifier on `01 00 4c 01 01`. The reader uses
+`0x5000`. The two payloads at `0x5800` and `0x9600` survive the
+move into the array at `0x9400`. The verifier releases both payloads
+and that array before returning to `0x6200` with status zero.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyPairExample`.
+
 [RV64.VerifyWitness.agrees](../../BtcLean/Impl/ISA/RV64/VerifyWitnessPositive.lean)
 checks the same spend with the direct allocation and no-spill
 delete responses used by the RV64 replay. The model also supplies

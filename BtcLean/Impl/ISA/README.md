@@ -1207,6 +1207,9 @@ Checked claims:
   constructs the Core entry for that input and proves the checked
   return agrees with the same specification. The proof models two
   allocations and checks the corresponding sized deletes.
+* [RV64.VerifyPairExample.readbacks](RV64/VerifyPairExample.lean)
+  checks the two header addresses, their bytes and the return to
+  `0x6200` with a0 set to one and the status cleared.
 * [RV64.VerifyWitness.agrees](RV64/VerifyWitnessPositive.lean)
   proves the same result on Core RV64. The status changes from the
   initial sentinel to zero and the verifier returns one to the caller.
