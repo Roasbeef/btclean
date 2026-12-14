@@ -1974,6 +1974,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachCheckSig](RV64/VerifyKeyHashCheckSig.lean)
+  reaches the RV64 Core CHECKSIG handler with the original two
+  unlocking items after releasing the true Boolean.
 * [RV64.VerifySplitFixture.KeyHash.reject](RV64/VerifyKeyHashReject.lean)
   returns false from RV64 Core VerifyScript on a mismatching P2PKH
   commitment with status 11 and the caller registers restored.

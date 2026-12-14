@@ -3727,6 +3727,15 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 matching path](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCheckSig.lean)
+checks the call into the separate popstack helper and its nonnull
+branch. The helper restores its frame and tail-calls sized delete
+with the actual capacity. The stack limit check uses the live
+multiplier. The final reader call consumes byte 24 and the loaded
+jump table selects `EvalScript+2240`, with the two original items
+and four charged opcodes. No signature check has run at this point.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashCheckSig`.
+
 The [RV64 verifier return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashReject.lean)
 proves rejection when the selected key misses its commitment. The verifier
 releases the signature and key, skips the null Boolean, frees the array,
