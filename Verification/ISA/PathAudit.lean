@@ -193,6 +193,18 @@ import BtcLean.Impl.ISA.RV64.ExecuteReadFirst
 import BtcLean.Impl.ISA.RV64.ExecutePushPath
 import BtcLean.Impl.ISA.RV64.ExecutePushEntry
 import BtcLean.Impl.ISA.RV64.ExecuteSecondPush
+import BtcLean.Impl.ISA.RV64.ExecuteSwitchHeader
+import BtcLean.Impl.ISA.RV64.ExecuteSwitchSelect
+import BtcLean.Impl.ISA.RV64.ExecuteSwitchTemp
+import BtcLean.Impl.ISA.RV64.ExecuteSwitchCopy
+import BtcLean.Impl.ISA.RV64.ExecuteSwitchFresh
+import BtcLean.Impl.ISA.RV64.ExecuteSwitchInstall
+import BtcLean.Impl.ISA.RV64.ExecuteSwitchFields
+import BtcLean.Impl.ISA.RV64.ExecuteSwitchStep
+import BtcLean.Impl.ISA.RV64.ExecuteSwitchState
+import BtcLean.Impl.ISA.RV64.ExecuteSwitchReady
+import BtcLean.Impl.ISA.RV64.ExecuteSwitchFirst
+import BtcLean.Impl.ISA.RV64.ExecuteSwitch
 import BtcLean.Impl.ISA.RV64.ExecutePushSequence
 import BtcLean.Impl.ISA.RV64.ExecutePushFinish
 import BtcLean.Impl.ISA.RV64.ExecuteReadPayload
@@ -1035,6 +1047,7 @@ run_cmd do
     ``ISA.RV64.Execute.PushCondition.observe, ``ISA.RV64.Execute.toPopTop,
     ``ISA.RV64.Execute.popFromStack, ``ISA.RV64.Execute.popTop,
     ``ISA.RV64.Execute.nipTop, ``ISA.RV64.Execute.PoppedStack.finish,
+    ``ISA.RV64.Execute.FirstPush.switch,
     ``ISA.RV64.Execute.executePushVerdict, ``ISA.RV64.Execute.returns_pushSequence,
     ``ISA.RV64.Execute.PushAfter.loopUntil, ``ISA.RV64.Execute.executePushLimit,
     ``ISA.RV64.Execute.stackExcess, ``ISA.RV64.Execute.leaveDepthError,
@@ -4764,6 +4777,25 @@ run_cmd do
       for part in [``ISA.RV64.Execute.DropAt.run, ``ISA.RV64.Execute.castScan,
           ``ISA.RV64.Execute.executePushVerdict, ``ISA.RV64.Execute.countOverLimit,
           ``ISA.Spend.scriptCheck_pushSequence] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Execute.FirstPush.switch then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Execute.FirstPush.beforeSwitch, ``ISA.RV64.Execute.PushAfter.drop,
+          ``ISA.RV64.Execute.DropAt.run, ``ISA.RV64.Execute.SwitchInputs.dropped,
+          ``ISA.RV64.Execute.SwitchInputs.resume] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Execute.AfterPush.switchInputs, ``ISA.RV64.Execute.SwitchInputs.run,
+          ``ISA.RV64.Execute.switched_state, ``ISA.RV64.Execute.installed_fresh,
+          ``ISA.RV64.Execute.selectNext, ``ISA.RV64.Execute.plainUnlocking,
+          ``ISA.RV64.Execute.nextScript, ``ISA.RV64.Execute.selectLocking,
+          ``ISA.RV64.Execute.ignoreDrop, ``ISA.RV64.Execute.placeLocking,
+          ``ISA.RV64.Execute.clearTemporary, ``ISA.RV64.Execute.writeTemporary,
+          ``ISA.RV64.Execute.copyLocking, ``ISA.RV64.Execute.installFirst,
+          ``ISA.RV64.Execute.installLast, ``ISA.RV64.Execute.continueLocking,
+          ``ISA.RV64.Execute.leaveMore, ``ISA.RV64.Execute.again] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.RV64.Execute.resumeStep, ``ISA.RV64.Execute.PushAfter.nextStep,
+          ``ISA.RV64.Execute.PushData.finish] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.Execute.returns_pushSequence then
       unless used.contains ``ISA.RV64.Execute.PushAfter.loopUntil do

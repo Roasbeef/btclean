@@ -446,6 +446,9 @@ Checked claims:
 * [RV64.Execute.returns_pushSequenceOverLimit](RV64/ExecutePushOverLimit.lean)
   returns stack size error 16 after push 1,001. The independent
   [Script result](Spend/PushSequenceOverLimit.lean) rejects at the same depth.
+* [RV64.Execute.FirstPush.switch](RV64/ExecuteSwitch.lean)
+  follows the first push through the script switch. Step starts
+  script one at offset zero with the unlocking item still present.
 * [RV64.Execute.returns_pushSequence](RV64/ExecutePushSpend.lean)
   follows a nonempty sequence of data pushes from NewEngine
   through the final pop, Boolean conversion and Execute return.

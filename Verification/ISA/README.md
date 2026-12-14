@@ -1560,6 +1560,12 @@ calls DropN or PopBool. The independent evaluator rejects at the same
 item for any Script flags. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ExecutePushOverLimit`.
 
+The [RV64 btcd switch](../../BtcLean/Impl/ISA/RV64/ExecuteSwitch.lean)
+preserves both script headers through the first DropN call.
+It checks the temporary tokenizer and all eleven copied words.
+The next Step starts at depth one and opcode position zero.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSwitch`.
+
 [RV64.Execute.returns_pushSequence](../../BtcLean/Impl/ISA/RV64/ExecutePushSpend.lean)
 binds the linked constructor and Execute to the independent Script
 verdict. With WITNESS off and an empty unlocking script, the final
