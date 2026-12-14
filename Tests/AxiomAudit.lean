@@ -1734,6 +1734,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.dropSavedHeader
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Cursors.resumed
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.releaseSaved
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.OneItem.afterSaved
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returnBoth
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_savedNops
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.witnessView
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.WitnessView.after
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.inspectWitness

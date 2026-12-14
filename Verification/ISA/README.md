@@ -2117,6 +2117,19 @@ caller registers. Four additional 23-byte locking scripts exercise
 the P2SH length test with both witness outcomes and an omitted
 error output.
 
+[Verify.returns_savedNops](../../BtcLean/Impl/ISA/RV64/VerifySavedSpend.lean)
+starts at the linked RV64 VerifyScript entry. The unlocking script
+has zero to 201 OP_NOPs followed by OP_1 through OP_16. The locking
+script has one to 201 OP_NOPs. P2SH is enabled, so the verifier saves
+the stack even though the locking bytes cannot match a P2SH template.
+An unexpected witness yields status 42 and rejection. Otherwise
+the call succeeds with status zero. Under the stated memory,
+memset, allocation and sized delete contracts, the proof checks
+both evaluations, all four delete calls, the optional status,
+caller registers and protected reads through the final return.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySavedSpend`.
+
 [Verify.returns_opcodeFailure](../../BtcLean/Impl/ISA/RV64/VerifyOpcodeFailure.lean)
 checks the first nonempty script with SIGPUSHONLY off. It covers
 0 through 201 OP_NOPs followed by any of 140

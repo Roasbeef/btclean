@@ -1258,6 +1258,11 @@ Checked claims:
   write and computes the saved vector capacity.
   [Verify.releaseSaved](RV64/VerifySavedRelease.lean) checks both
   sized delete requests and the return to the main stack destructor.
+* [Verify.returns_savedNops](RV64/VerifySavedSpend.lean) proves
+  the RV64 return from entry for a positive numeric input followed
+  by a locking script of OP_NOPs with P2SH enabled. Core returns
+  the selected input's verdict and restores the caller after all
+  four calls to sized delete.
 * [Eval.handlerAt](RV64/EvalFirstHandler.lean) checks dispatch
   from a decoded one-byte token at any active position with the
   mask and empty work vectors intact, excluding OP_CODESEPARATOR.
