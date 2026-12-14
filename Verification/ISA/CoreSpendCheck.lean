@@ -20,6 +20,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   Check nonempty stack copies and overwrite the released reader storage.
   With a suffix, check the next GetScriptOp return and the original stack item.
   For larger second reads, overwrite the freed buffer and check the replacement.
+  Replay every table selector and decode its destination at two load addresses.
   Check single-push spends through both final releases and the verifier return.
 -/
 
@@ -671,10 +672,37 @@ private def checkProgram (version n : Nat) (indirect : Bool)
         (!ok || out.mem (0x5500 + BitVec.ofNat 64 i) == byte i) do
       throw (IO.userError s!"Incorrect witness program byte at index {i}.")
 
+private def checkDispatch (bias : Word) (i : Nat) : IO Unit := do
+  let base := bias + coreRV64EvalScriptBase
+  let table := bias + coreRV64EvalDispatchBase
+  let code := overlay (fun _ => 0) base coreRV64EvalScript
+  let m := if i ≤ 107 then overlay code table coreRV64EvalDispatch else code
+  let opcode := BitVec.ofNat 64 (79 + i)
+  let r : Nat → Word := fun j =>
+    if j == 11 || j == 12 then opcode else BitVec.ofNat 64 (11 * j)
+  let target := if i ≤ 107 then
+      table + ((readLE m (table + BitVec.ofNat 64 (4 * i)) 4).truncate 32).signExtend 64
+    else base + 840
+  let mut s : State := ⟨base + 1322, r, m⟩
+  for _ in [:16] do
+    let some t := step s | throw (IO.userError s!"Failed dispatch at {s.pc} for {opcode}.")
+    s := t
+    if s.pc == target then break
+  unless s.pc == target && (s.pc - base).toNat + 4 ≤ coreRV64EvalScript.size &&
+      s.pc.toNat % 2 == 0 && (RV64.fetch s).isSome do
+    throw (IO.userError s!"Bad target {s.pc} for {opcode}, expected {target}.")
+  for j in [:32] do
+    unless [13, 14, 15].contains j || s.regs j == r j do
+      throw (IO.userError s!"Register {j} changed dispatching {opcode}.")
+
 end CoreSpendCheck
 
 /-- Vary each storage choice independently, both pointer arguments and three flag masks. -/
 def main : IO Unit := do
+  for bias in [0, 0x10000] do
+    for i in [:177] do
+      CoreSpendCheck.checkDispatch bias i
+  IO.println "RV64 passed 354 dispatch checks across two load addresses."
   for indirect in [false, true] do
     for suffix in [[2, 0, 128], [76, 2, 0, 128], [77, 2, 0, 0, 128], [78, 2, 0, 0, 0, 0, 128]] do
       CoreSpendCheck.checkPayload [1] 1 indirect false 0x4000 suffix (some [0, 128])

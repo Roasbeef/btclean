@@ -921,6 +921,12 @@ Checked claims:
   [Eval.Numeric.returns_afterRead](RV64/EvalReadReturn.lean) joins
   this path to the second dispatch entry and returns to the caller
   after a final OP_1 through OP_16.
+* [Eval.tableTarget](RV64/EvalTable.lean) follows the linked RV64
+  selector for bytes 79 through 255. All 108 signed displacements
+  and the default branch lead to aligned, executable addresses
+  inside EvalScript. [Eval.uncountedTarget](RV64/EvalUncounted.lean)
+  starts at the reader return and distinguishes OP_RESERVED from
+  OP_1NEGATE and OP_1 through OP_16 in an active base branch.
 * [Eval.charge](RV64/EvalCharge.lean) increments the base Script
   operation count for opcodes above OP_16 and branches to the error
   path on the 202nd. [Eval.nopNext](RV64/EvalNopNext.lean) follows

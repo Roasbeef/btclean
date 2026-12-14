@@ -1523,6 +1523,26 @@ the opcode takes through OP_16.
 uses this to reach 1322 and return through the positive number path.
 The reader's output is still a hypothesis at this boundary.
 
+[Eval.tableTarget](../../BtcLean/Impl/ISA/RV64/EvalTable.lean)
+starts at offset 1322 with a byte from 79 to 255 in a1. For the first
+108 values the interpreter loads a signed displacement from the
+relocated table. The other 69 take the default branch without a table
+read. All targets are even, inside EvalScript and executable for
+at least four bytes. Only a3 through a5 can change. This proof starts
+after the tests for disabled opcodes and active conditionals.
+
+[Eval.uncountedTarget](../../BtcLean/Impl/ISA/RV64/EvalUncounted.lean)
+starts earlier, at the successful reader return in an active base
+branch. For bytes 79 through 96, only OP_RESERVED reaches offset
+840. The other 17 reach the small number handler at 1420. Both
+results stop before executing the selected handler.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalUncounted` and
+`lake env lean Verification/ISA/PathAudit.lean`. [CoreSpendCheck](CoreSpendCheck.lean)
+also checks all 177 destinations at two load addresses. It decodes
+the first instruction at each target and omits the table for the
+69 default branches.
+
 [Eval.charge](../../BtcLean/Impl/ISA/RV64/EvalCharge.lean) starts at
 the successful reader return in base Script with at most 520 bytes of
 data and an opcode above OP_16. The linked code writes the incremented

@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.RV64.Finality
 import BtcLean.Impl.ISA.RV64.Guard
 import BtcLean.Impl.ISA.RV64.EvalEmpty
 import BtcLean.Impl.ISA.RV64.EvalDispatch
+import BtcLean.Impl.ISA.RV64.EvalUncounted
 import BtcLean.Impl.ISA.RV64.NumberEntry
 import BtcLean.Impl.ISA.RV64.NumberPayload
 import BtcLean.Impl.ISA.RV64.Number
@@ -614,6 +615,7 @@ run_cmd do
     ``ISA.RV64.Verify.positiveItem, ``ISA.RV64.Verify.testPositive, ``ISA.RV64.Verify.runPositive,
     ``ISA.RV64.Memset.arrives, ``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized,
     ``ISA.RV64.Eval.jumpNumber, ``ISA.RV64.Eval.callNumber, ``ISA.RV64.Eval.callMove,
+    ``ISA.RV64.Eval.jumpOpcode, ``ISA.RV64.Eval.tableTarget, ``ISA.RV64.Eval.uncountedTarget,
     ``ISA.RV64.Number.start, ``ISA.RV64.Number.request,
     ``ISA.RV64.Number.payload, ``ISA.RV64.Number.sign, ``ISA.RV64.Number.install,
     ``ISA.RV64.Number.encoded, ``ISA.RV64.Number.returns_small,
@@ -1464,6 +1466,16 @@ run_cmd do
     if n == ``ISA.X86.Opcode.jump then
       for part in [``ISA.X86.Opcode.read_target, ``ISA.X86.Opcode.target_low,
           ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.jumpOpcode || n == ``ISA.RV64.Eval.tableTarget ||
+        n == ``ISA.RV64.Eval.uncountedTarget then
+      for part in [``ISA.dispatch_offset, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.tableTarget || n == ``ISA.RV64.Eval.uncountedTarget then
+      for part in [``ISA.RV64.Eval.jumpOpcode, ``ISA.RV64.Eval.handlerInside] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.uncountedTarget then
+      for part in [``ISA.RV64.Eval.afterRead, ``ISA.RV64.Eval.tableTarget] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.jumpNumber || n == ``ISA.X86.Eval.jumpNumber then
       unless used.contains ``ISA.dispatch_offset do
