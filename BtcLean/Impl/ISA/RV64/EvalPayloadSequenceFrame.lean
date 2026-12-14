@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.EvalPayloadResume
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceSetup
 
 /-!
@@ -82,10 +83,9 @@ theorem Stable.afterRead (prev : Stable p live base sp guard canary r m heap)
     canaryAfter copy prev.check keep (fun _ _ _ _ _ => rfl),
     saved, save, fun off lo hi => (slot off hi (by omega) (by omega)).trans (words off lo hi)⟩
 
-/-- An insertion may rewrite the main stack but cannot change the
-active interpreter frame, original script or saved return address. -/
-theorem Stable.afterInsert (prev : Stable p live base sp guard canary r m heap)
-    (copy : Eval.Copy.Inputs p live m r base sp guard canary)
+/-- A push preserves the interpreter frame independently of the initial stack. -/
+theorem Stable.insertAt (prev : Stable p live base sp guard canary r m heap)
+    (copy : Eval.Copy.Site p live m r base sp guard canary)
     (keep : Eval.Copy.Kept live sp (r 10) heap out) :
     Stable p live base sp guard canary r m out := by
   obtain ⟨saved, save, words⟩ := prev.saved
@@ -95,9 +95,17 @@ theorem Stable.afterInsert (prev : Stable p live base sp guard canary r m heap)
     (slot _ (by decide)).trans prev.last,
     fun _ _ span low high stack =>
       (keep _ _ span low stack).trans (prev.prior _ _ span low high stack),
-    canaryAfter copy prev.check (fun _ _ _ => rfl) keep,
+    canaryAt copy prev.check (fun _ _ _ => rfl) keep,
     saved, save, fun off lo hi => (slot off hi).trans (words off lo hi)⟩
   simp (disch := decide) only [References, slot]
   exact prev.refs
+
+/-- An insertion may rewrite the main stack but cannot change the
+active interpreter frame, original script or saved return address. -/
+theorem Stable.afterInsert (prev : Stable p live base sp guard canary r m heap)
+    (copy : Eval.Copy.Inputs p live m r base sp guard canary)
+    (keep : Eval.Copy.Kept live sp (r 10) heap out) :
+    Stable p live base sp guard canary r m out :=
+  prev.insertAt copy.site keep
 
 end BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence

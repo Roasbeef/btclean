@@ -47,11 +47,12 @@ def InsertHeap (p : Permissions) (live : Word → Prop) (response : State → Op
     SpareNew p live response base sp array count n s ∧
     (1 < n → Memmove.Runtime p (withBuffer (during live sp) array (24 * count)) fn response)
 
-/-- The same copy target remains resolved after any number of pushes. -/
-theorem Current.resolved
-    (setup : Setup p live m r bias fn sp guard canary data stop program)
-    (h : Current p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
-      array count buf cap cursor s)
+/-- The live import slot still names the original library before a
+multibyte insertion, including when the stack was inherited. -/
+theorem Position.resolved
+    (setup : Context p live m r bias fn sp guard canary data stop program)
+    (h : Position p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
+      array count buf cap cursor s j)
     (member : token ∈ Script.Token.readAll program) (many : 1 < token.data.length) :
     Memmove.Resolved p bias fn s.mem ∧
     Span live (bias + coreRV64MemmovePLTBase) coreRV64MemmovePLT.size ∧
@@ -62,12 +63,24 @@ theorem Current.resolved
   have same := (h.frame.prior _ _ slot low safe.1 away).trans (pending_read _ safe.2)
   exact ⟨⟨h.images image exec code, exec, access, same.trans value, aligned⟩, code, slot, low⟩
 
-/-- The full-stack helper's bulk interface follows from the reached
-response contract and the original resolved import. -/
-theorem Current.fullHeap
+/-- The same copy target remains resolved after any number of pushes. -/
+theorem Current.resolved
     (setup : Setup p live m r bias fn sp guard canary data stop program)
     (h : Current p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
-      array items.length buf cap cursor s)
+      array count buf cap cursor s)
+    (member : token ∈ Script.Token.readAll program) (many : 1 < token.data.length) :
+    Memmove.Resolved p bias fn s.mem ∧
+    Span live (bias + coreRV64MemmovePLTBase) coreRV64MemmovePLT.size ∧
+    Span live (bias + coreRV64MemmoveSlot) 8 ∧
+    DisjointRead (sp + -112) 112 (bias + coreRV64MemmoveSlot) 8 :=
+  h.position.resolved setup.context member many
+
+/-- A full array needs the same allocation and copy responses at
+every opcode position. -/
+theorem Position.fullHeap
+    (setup : Context p live m r bias fn sp guard canary data stop program)
+    (h : Position p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
+      array items.length buf cap cursor s j)
     (pc : s.pc = bias + coreRV64EvalScriptBase + 400)
     (member : token ∈ Script.Token.readAll program)
     (runtime : InsertHeap p (retain live items buf cap) response (bias + coreRV64EvalScriptBase)
@@ -87,12 +100,26 @@ theorem Current.fullHeap
   exact ⟨target, retainedSpan code, writableApart setup.copy.copy.write target.2.1.2,
     retainedSpan slot, low, runtime.1 many⟩
 
-/-- A spare slot removes both array allocation and release from the
-runtime obligations. Only the payload copy may use the library. -/
-theorem Current.spareHeap
+/-- The full-stack helper's bulk interface follows from the reached
+response contract and the original resolved import. -/
+theorem Current.fullHeap
     (setup : Setup p live m r bias fn sp guard canary data stop program)
     (h : Current p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
-      array count buf cap cursor s)
+      array items.length buf cap cursor s)
+    (pc : s.pc = bias + coreRV64EvalScriptBase + 400)
+    (member : token ∈ Script.Token.readAll program)
+    (runtime : InsertHeap p (retain live items buf cap) response (bias + coreRV64EvalScriptBase)
+      fn array buf items.length items.length token.data.length s) :
+    Full.Runtime p (retain live items buf cap) response bias fn array buf items.length
+      token.data.length s.regs s.mem :=
+  h.position.fullHeap setup.context pc member runtime
+
+/-- A spare slot needs the same payload allocation and library
+contract independently of the initial depth. -/
+theorem Position.spareHeap
+    (setup : Context p live m r bias fn sp guard canary data stop program)
+    (h : Position p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
+      array count buf cap cursor s j)
     (room : items.length < count)
     (member : token ∈ Script.Token.readAll program)
     (runtime : InsertHeap p (retain live items buf cap) response (bias + coreRV64EvalScriptBase)
@@ -108,5 +135,21 @@ theorem Current.spareHeap
   have away := writableApart setup.copy.copy.write target.2.1.2
   exact ⟨target, duringSpan (retainedSpan code) away, duringSpan (retainedSpan slot) low,
     runtime.2 many⟩
+
+/-- A spare slot removes both array allocation and release from the
+runtime obligations. Only the payload copy may use the library. -/
+theorem Current.spareHeap
+    (setup : Setup p live m r bias fn sp guard canary data stop program)
+    (h : Current p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
+      array count buf cap cursor s)
+    (room : items.length < count)
+    (member : token ∈ Script.Token.readAll program)
+    (runtime : InsertHeap p (retain live items buf cap) response (bias + coreRV64EvalScriptBase)
+      fn array buf items.length count token.data.length s) :
+    SpareNew p (retain live items buf cap) response
+      (bias + coreRV64EvalScriptBase) sp array count token.data.length s ∧
+    Spare.Library p (during (retain live items buf cap) sp)
+      response bias fn array count token.data.length s.mem :=
+  h.position.spareHeap setup.context room member runtime
 
 end BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence

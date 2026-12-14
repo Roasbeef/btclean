@@ -1611,6 +1611,10 @@ Checked claims:
   checks the depth error after publication of the 1,001st item.
   The interpreter releases the reader and returns false with the
   occupied headers still available for destruction.
+* [Sequence.Position.insert](RV64/EvalPayloadSequenceInsert.lean)
+  checks the stack limit against occupied slots while advancing the
+  opcode position for the current script. [finishAt](RV64/EvalPayloadSequenceFinish.lean)
+  returns the occupied stack even if the counters differ.
 * [Eval.Payload.returns_sequence](RV64/EvalPayloadSequence.lean)
   returns the complete ordered main stack after one to 1,000
   pushes and releases the temporary reader at its full capacity.

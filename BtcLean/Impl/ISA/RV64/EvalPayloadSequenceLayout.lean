@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceCurrent
+import BtcLean.Impl.ISA.RV64.EvalPayloadSequencePosition
 
 /-!
   # The RV64 interpreter's stack and reader before dispatch
@@ -33,12 +33,12 @@ theorem retainedSpan (span : Span live a n) :
     Span (retain live items buf cap) a n :=
   span.mono fun _ h => .inl (.inl h)
 
-/-- The growth resources follow from the live caller and its interpreter-entry
-inputs. The synthetic arguments contain only values recovered at the call. -/
-theorem Current.growth
-    (setup : Setup p live m r bias fn sp guard canary data stop program)
-    (h : Current p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
-      array items.length buf cap cursor s) (small : items.length ≤ 1000) :
+/-- Growth only depends on the occupied slots and the live frame,
+regardless of how many slots came from the earlier script. -/
+theorem Position.growth
+    (setup : Context p live m r bias fn sp guard canary data stop program)
+    (h : Position p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
+      array items.length buf cap cursor s j) (small : items.length ≤ 1000) :
     let base := bias + coreRV64EvalScriptBase
     StackCopy.GrowthInputs p (retain live items buf cap) s.mem
       (Full.arguments base s.regs array items.length)
@@ -89,12 +89,24 @@ theorem Current.growth
   · simp only [Full.arguments, dst]
     exact h.stack.header
 
-/-- The active reader and the complete frame satisfy all requirements
-of a full stack insertion for this exact payload. -/
-theorem Current.full
+/-- The growth resources follow from the live caller and its interpreter-entry
+inputs. The synthetic arguments contain only values recovered at the call. -/
+theorem Current.growth
     (setup : Setup p live m r bias fn sp guard canary data stop program)
     (h : Current p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
-      array items.length buf cap cursor s) (small : items.length ≤ 1000)
+      array items.length buf cap cursor s) (small : items.length ≤ 1000) :
+    let base := bias + coreRV64EvalScriptBase
+    StackCopy.GrowthInputs p (retain live items buf cap) s.mem
+      (Full.arguments base s.regs array items.length)
+      (base + -0x4b752) (s.regs 2 + -112) guard canary array items.length :=
+  h.position.growth setup.context small
+
+/-- The live frame, old slots and decoded bytes supply a full-stack
+insertion at any opcode position. -/
+theorem Position.full
+    (setup : Context p live m r bias fn sp guard canary data stop program)
+    (h : Position p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
+      array items.length buf cap cursor s j) (small : items.length ≤ 1000)
     (vec : Output.Holds s.mem (sp + 312) buf (buf + word cap) bytes)
     (fits : bytes.length ≤ cap) :
     Full.Layout p (retain live items buf cap) s.mem (bias + coreRV64EvalScriptBase)
@@ -122,12 +134,23 @@ theorem Current.full
   · simpa using space.2.2.1.2.1.field 0 bytes.length (by simpa using fits)
   · exact vec
 
-/-- The same resources also permit the in-place path. Its new
-allocation cannot overlap any unoccupied slot in the backing array. -/
-theorem Current.spare
+/-- The active reader and the complete frame satisfy all requirements
+of a full stack insertion for this exact payload. -/
+theorem Current.full
     (setup : Setup p live m r bias fn sp guard canary data stop program)
     (h : Current p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
-      array count buf cap cursor s) (small : items.length ≤ 1000) (room : items.length < count)
+      array items.length buf cap cursor s) (small : items.length ≤ 1000)
+    (vec : Output.Holds s.mem (sp + 312) buf (buf + word cap) bytes)
+    (fits : bytes.length ≤ cap) :
+    Full.Layout p (retain live items buf cap) s.mem (bias + coreRV64EvalScriptBase)
+      guard canary s.regs array buf items.length cap bytes :=
+  h.position.full setup.context small vec fits
+
+/-- A spare insertion uses the occupied count regardless of the opcode index. -/
+theorem Position.spare
+    (setup : Context p live m r bias fn sp guard canary data stop program)
+    (h : Position p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
+      array count buf cap cursor s j) (small : items.length ≤ 1000) (room : items.length < count)
     (vec : Output.Holds s.mem (sp + 312) buf (buf + word cap) bytes)
     (fits : bytes.length ≤ cap) :
     Spare.Layout p (retain live items buf cap) s.mem (bias + coreRV64EvalScriptBase)
@@ -165,5 +188,17 @@ theorem Current.spare
   · exact (space.2.2.apart stack.1).flip
   · simpa using space.2.2.1.2.1.field 0 bytes.length (by simpa using fits)
   · exact vec
+
+/-- The same resources also permit the in-place path. Its new
+allocation cannot overlap any unoccupied slot in the backing array. -/
+theorem Current.spare
+    (setup : Setup p live m r bias fn sp guard canary data stop program)
+    (h : Current p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m items
+      array count buf cap cursor s) (small : items.length ≤ 1000) (room : items.length < count)
+    (vec : Output.Holds s.mem (sp + 312) buf (buf + word cap) bytes)
+    (fits : bytes.length ≤ cap) :
+    Spare.Layout p (retain live items buf cap) s.mem (bias + coreRV64EvalScriptBase)
+      s.regs array buf items.length count cap bytes :=
+  h.position.spare setup.context small room vec fits
 
 end BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence

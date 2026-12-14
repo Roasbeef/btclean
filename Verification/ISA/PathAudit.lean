@@ -102,6 +102,9 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadSpare
 import BtcLean.Impl.ISA.RV64.EvalPayloadFullItems
 import BtcLean.Impl.ISA.RV64.EvalPayloadFullLoop
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceRuntime
+import BtcLean.Impl.ISA.RV64.EvalCopySite
+import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceContext
+import BtcLean.Impl.ISA.RV64.EvalPayloadSequencePosition
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequence
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceAllocator
 import BtcLean.Impl.ISA.RV64.EvalPayloadExcess
@@ -605,6 +608,25 @@ set_option maxRecDepth 2048 in
 run_cmd do
   let env ← getEnv
   let deps := fun n => ((visit env n).run ({}, {})).2.1
+  for (entry, general) in [
+      (``ISA.RV64.Eval.Payload.Sequence.Current.insert,
+        ``ISA.RV64.Eval.Payload.Sequence.Position.insert),
+      (``ISA.RV64.Eval.Payload.Sequence.Current.full,
+        ``ISA.RV64.Eval.Payload.Sequence.Position.full),
+      (``ISA.RV64.Eval.Payload.Sequence.Current.spare,
+        ``ISA.RV64.Eval.Payload.Sequence.Position.spare),
+      (``ISA.RV64.Eval.Payload.Sequence.allowSpills,
+        ``ISA.RV64.Eval.Payload.Sequence.allowSpillsAt),
+      (``ISA.RV64.Eval.Payload.Sequence.advance,
+        ``ISA.RV64.Eval.Payload.Sequence.advanceAt),
+      (``ISA.RV64.Eval.Payload.Sequence.Stable.afterInsert,
+        ``ISA.RV64.Eval.Payload.Sequence.Stable.insertAt),
+      (``ISA.RV64.Eval.Payload.Sequence.finish,
+        ``ISA.RV64.Eval.Payload.Sequence.finishAt),
+      (``ISA.RV64.Eval.Payload.Sequence.Current.returned,
+        ``ISA.RV64.Eval.Payload.Sequence.Position.returned)] do
+    unless (env.find? entry).get!.getUsedConstantsAsSet.contains general do
+      throwError "{entry} missing direct edge to {general}"
   let poolDeps := deps ``ISA.RV64.VerifySequencePool.excess
   for part in [``ISA.RV64.VerifySequencePool.runtime, ``ISA.RV64.VerifySequencePool.pending,
       ``ISA.RV64.VerifySequencePool.reached, ``ISA.RV64.VerifySequencePool.place,
@@ -1269,6 +1291,8 @@ run_cmd do
     ``ISA.RV64.Eval.Payload.Sequence.readToken,
     ``ISA.RV64.Eval.Payload.Sequence.Current.read,
     ``ISA.RV64.Eval.Payload.Sequence.advance,
+    ``ISA.RV64.Eval.Payload.Sequence.advanceAt, ``ISA.RV64.Eval.Payload.Sequence.Position.insert,
+    ``ISA.RV64.Eval.Payload.Sequence.finishAt,
     ``ISA.RV64.Eval.Payload.Sequence.Current.insert,
     ``ISA.RV64.Eval.Payload.Sequence.firstAdvance,
     ``ISA.RV64.Eval.Payload.Sequence.loop, ``ISA.RV64.Eval.Payload.Sequence.toSuccess,
@@ -3170,7 +3194,9 @@ run_cmd do
           ``ISA.RV64.Eval.Payload.Sequence.Current.read,
           ``ISA.RV64.Eval.Payload.Sequence.Current.insert,
           ``ISA.RV64.Eval.Payload.Sequence.Store.free, ``ISA.RV64.Eval.Payload.Sequence.finish,
-          ``ISA.RV64.Eval.Payload.Sequence.Current.returned,
+          ``ISA.RV64.Eval.Payload.Sequence.finishAt,
+          ``ISA.RV64.Eval.Payload.Sequence.Position.returned,
+          ``ISA.RV64.Eval.Payload.Sequence.Store.atReturn,
           ``ISA.RV64.Eval.Payload.returns_released, ``ISA.RV64.Eval.Payload.fullPush,
           ``ISA.RV64.Eval.Payload.sparePush, ``ISA.Spend.PushSequence.read,
           ``ISA.RV64.checked_of_decodeAt] do
@@ -3203,19 +3229,25 @@ run_cmd do
         unless direct.contains part do throwError "{n} missing direct edge to {part}"
     if n == ``ISA.RV64.Eval.Payload.Sequence.Current.insert then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Eval.Payload.Sequence.Current.position,
+          ``ISA.RV64.Eval.Payload.Sequence.Setup.context,
+          ``ISA.RV64.Eval.Payload.Sequence.Position.insert] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.RV64.Eval.Payload.Sequence.Position.insert then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.RV64.Eval.Payload.Sequence.SpareNew.request,
           ``ISA.RV64.Eval.Payload.Sequence.SpareNew.fresh,
-          ``ISA.RV64.Eval.Payload.Sequence.allowSpills,
+          ``ISA.RV64.Eval.Payload.Sequence.allowSpillsAt,
           ``ISA.RV64.Eval.Payload.Sequence.appendDuring, ``ISA.RV64.Eval.Payload.sparePush] do
         unless direct.contains part do throwError "{n} missing direct edge to {part}"
-      for part in [``ISA.RV64.Eval.Payload.Sequence.Current.full,
-          ``ISA.RV64.Eval.Payload.Sequence.Current.spare, ``ISA.RV64.Eval.Payload.fullPush,
+      for part in [``ISA.RV64.Eval.Payload.Sequence.Position.full,
+          ``ISA.RV64.Eval.Payload.Sequence.Position.spare, ``ISA.RV64.Eval.Payload.fullPush,
           ``ISA.RV64.Eval.Payload.sparePush, ``ISA.RV64.Eval.Payload.spareLimit,
           ``ISA.RV64.Eval.Payload.Full.Result.appendItems,
           ``ISA.RV64.Eval.Payload.Spare.Result.appendItems,
-          ``ISA.RV64.Eval.Payload.Sequence.installed, ``ISA.RV64.Eval.Payload.Sequence.advance,
+          ``ISA.RV64.Eval.Payload.Sequence.installed, ``ISA.RV64.Eval.Payload.Sequence.advanceAt,
           ``ISA.RV64.Eval.Payload.advancePush,
-          ``ISA.RV64.Eval.Payload.Sequence.Stable.afterInsert,
+          ``ISA.RV64.Eval.Payload.Sequence.Stable.insertAt,
           ``ISA.Core.StackItems.Owned.withReader, ``ISA.Core.StackItems.Owned.afterInsert] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.Payload.advancePush then

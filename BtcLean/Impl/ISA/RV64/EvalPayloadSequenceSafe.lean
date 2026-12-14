@@ -27,10 +27,9 @@ variable {p : Permissions} {live : Word → Prop} {response : State → Option S
   {items : Items} {tokens : List Script.Token}
 
 
-/-- The stack, reader and referenced constants remain available
-when the payload allocator overwrites its two save slots. -/
-theorem allowSpills
-    (copy : Eval.Copy.Inputs p live m r base sp guard canary)
+/-- Allocator spills respect all live storage for either initial stack. -/
+theorem allowSpillsAt
+    (copy : Eval.Copy.Site p live m r base sp guard canary)
     (env : Spare.Layout p (retain live items buf cap) heap base regs array buf n count cap bytes)
     (reader : Heap.Fresh live p.readable p.writable 0 0 buf cap)
     (top : regs 2 = sp) (dst : regs 9 = r 10) :
@@ -47,6 +46,17 @@ theorem allowSpills
     env.separate, env.readable, env.fits, env.reader⟩
   rw [dst]
   exact copy.copy.stackVec.2.2.2.2
+
+/-- The stack, reader and referenced constants remain available
+when the payload allocator overwrites its two save slots. -/
+theorem allowSpills
+    (copy : Eval.Copy.Inputs p live m r base sp guard canary)
+    (env : Spare.Layout p (retain live items buf cap) heap base regs array buf n count cap bytes)
+    (reader : Heap.Fresh live p.readable p.writable 0 0 buf cap)
+    (top : regs 2 = sp) (dst : regs 9 = r 10) :
+    Spare.Layout p (during (retain live items buf cap) sp) heap base
+      regs array buf n count cap bytes :=
+  allowSpillsAt copy.site env reader top dst
 
 private theorem outsideItems (owned : Owned live p.readable p.writable items)
     (frame : Span live (sp + -112) 112) :

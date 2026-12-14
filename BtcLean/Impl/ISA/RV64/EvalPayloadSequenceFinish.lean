@@ -23,13 +23,12 @@ variable {p : Permissions} {live : Word → Prop} {response : State → Option S
   {token : Script.Token} {op : UInt8} {program tail rest suffix bytes : List UInt8}
   {items : Items} {tokens : List Script.Token}
 
-/-- Once the checked loop reaches balanced exhaustion, the interpreter
-records success, releases the temporary reader at its actual capacity
-and returns with the caller's stack and all payload allocations. -/
-theorem finish
-    (setup : Setup p live m r bias fn sp guard canary data stop program)
-    (state : Current p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m
-      items array count buf cap stop t)
+/-- Balanced exhaustion releases the reader at its actual capacity
+and returns the stack, including inherited entries. -/
+theorem finishAt
+    (setup : Context p live m r bias fn sp guard canary data stop program)
+    (state : Position p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m
+      items array count buf cap stop t j)
     (pc : t.pc = bias + coreRV64EvalScriptBase + 11122)
     (cleanup : Releases p (retained live sp items array count) response
       (bias + coreRV64EvalScriptBase) sp buf cap t) :
@@ -90,5 +89,20 @@ theorem finish
       state.stack.reader.1.1 ((safe _ (by decide)).trans capacity) cleanup
   exact ⟨back, via, before, final, trace, ret, step,
     state.returned copy link abi (ok.trans yes) stable⟩
+
+/-- Once the checked loop reaches balanced exhaustion, the interpreter
+records success, releases the temporary reader at its actual capacity
+and returns with the caller's stack and all payload allocations. -/
+theorem finish
+    (setup : Setup p live m r bias fn sp guard canary data stop program)
+    (state : Current p live (bias + coreRV64EvalScriptBase) sp guard canary stop r m
+      items array count buf cap stop t)
+    (pc : t.pc = bias + coreRV64EvalScriptBase + 11122)
+    (cleanup : Releases p (retained live sp items array count) response
+      (bias + coreRV64EvalScriptBase) sp buf cap t) :
+    let base := bias + coreRV64EvalScriptBase
+    ∃ back, ViaDelete p (retained live sp items array count) response base sp buf cap t back ∧
+      Returns p back (Success p live r sp array count items m) :=
+  finishAt setup.context state.position pc cleanup
 
 end BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence

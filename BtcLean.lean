@@ -484,6 +484,9 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceFirst
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceLoop
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceResult
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceFinish
+import BtcLean.Impl.ISA.RV64.EvalCopySite
+import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceContext
+import BtcLean.Impl.ISA.RV64.EvalPayloadSequencePosition
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequence
 import BtcLean.Impl.ISA.RV64.EvalPayloadExcessPath
 import BtcLean.Impl.ISA.RV64.EvalPayloadExcessReport

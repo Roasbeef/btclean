@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.EvalCopySite
 import BtcLean.Impl.ISA.RV64.EvalPayloadInsert
 import BtcLean.Impl.ISA.RV64.EvalPayloadResult
 
@@ -42,9 +43,9 @@ theorem callerAligned (aligned : (sp + -112).toNat % 16 = 0) : sp.toNat % 16 = 0
   change (sp.toNat + 18446744073709551504) % 2 ^ 64 % 16 = 0 at aligned
   omega
 
-/-- The reader and copy each preserve both words needed for the
-interpreter's guard comparison. -/
-theorem canaryAfter (env : Eval.Copy.Inputs p live m r base sp guard canary)
+/-- Reading and inserting preserve the guard of an interpreter
+with any initial stack header. -/
+theorem canaryAt (env : Eval.Copy.Site p live m r base sp guard canary)
     (check : Canary p heap base sp guard canary r)
     (reader : Kept live sp heap mem)
     (copy : Eval.Copy.Kept live sp (r 10) mem out) :
@@ -58,6 +59,15 @@ theorem canaryAfter (env : Eval.Copy.Inputs p live m r base sp guard canary)
   have safe := env.copy.key.2.2.2.2
   have same := (copy _ _ guardLive clear safe).trans (reader.external guardLive clear outside)
   exact ⟨read, cell.trans value, gap, sep, valid, same.trans key, outside, away⟩
+
+/-- The reader and copy each preserve both words needed for the
+interpreter's guard comparison. -/
+theorem canaryAfter (env : Eval.Copy.Inputs p live m r base sp guard canary)
+    (check : Canary p heap base sp guard canary r)
+    (reader : Kept live sp heap mem)
+    (copy : Eval.Copy.Kept live sp (r 10) mem out) :
+    Canary p out base sp guard canary r :=
+  canaryAt env.site check reader copy
 
 /-- A single successful push returns to the original caller with the
 copied payload and the specified external effects. -/

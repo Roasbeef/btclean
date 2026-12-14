@@ -3577,6 +3577,14 @@ depth 1,001 and keeps the published headers and payloads intact
 when it releases the reader. Replay with
 `lake build BtcLean.Impl.ISA.RV64.EvalPayloadExcess`.
 
+The [RV64 dispatch invariant](../../BtcLean/Impl/ISA/RV64/EvalPayloadSequencePosition.lean)
+counts the opcodes executed in this invocation separately from
+the occupied slots. Both spare and full insertions check the
+stack limit against the latter. Starting empty recovers the
+original rule. The audit checks each specialization and the
+direct call edges of the shared insertion proof.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadSequenceFinish`.
+
 [Payload.returns_sequence](../../BtcLean/Impl/ISA/RV64/EvalPayloadSequence.lean)
 proves that the RV64 locking interpreter returns one header per
 nonempty push. The proof inducts over the remaining tokens. The
