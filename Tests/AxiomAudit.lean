@@ -1245,6 +1245,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.hashPairs_four_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.matching_pairs
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.maximum_pairs
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.comparisonBytes_eq
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvBool
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xBool
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvResult
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xResult
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.hashStacks_four
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.hashStacks_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.matching_stacks
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.changeFirst_ne
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.mismatching_stacks
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.mixed_handlers
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.maximum_handlers
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.mixed

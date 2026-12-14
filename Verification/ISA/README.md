@@ -211,6 +211,15 @@ the copy raises the depth to 1,001. For depths 1 through 999,
 the original top decides, subject to the unexpected witness rule.
 Replay with `lake build BtcLean.Impl.ISA.Spend.Dup`.
 
+The [four P2PKH stack results](../../BtcLean/Impl/ISA/Spend/KeyHashStacks.lean)
+use the same selected input and ordered spent coins. Both Core paths
+have released their temporary vectors and passed the depth check. Both
+btcd paths have compared the digest and commitment. Reading the third
+slice from its live pointer and length yields `[1]` on a match and
+`[]` on a mismatch. Replay `lake build BtcLean.Impl.ISA.Spend.KeyHashBoundary`
+for a matching commitment and the same example with just its first
+byte changed. The EQUALVERIFY branches and CHECKSIG remain separate.
+
 The [four operand pairs](../../BtcLean/Impl/ISA/Spend/KeyHashResults.lean)
 come from the same input and ordered coin list. Each btcd stack holds
 both operands. Each Core caller holds the computed digest in a local

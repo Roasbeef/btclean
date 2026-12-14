@@ -674,6 +674,7 @@ import BtcLean.Impl.ISA.TrueInfo
 import BtcLean.Impl.ISA.Spend.KeyHashBoundary
 import BtcLean.Impl.ISA.Spend.KeyHashDigest
 import BtcLean.Impl.ISA.Spend.KeyHashResults
+import BtcLean.Impl.ISA.Spend.KeyHashStacks
 import BtcLean.Impl.ISA.Spend.SplitSpends
 import BtcLean.Impl.ISA.Spend.PairWitness
 import BtcLean.Impl.ISA.Spend.SequenceWitness
@@ -3212,6 +3213,8 @@ private def forEachCheckedPath
     ``ISA.Spend.SplitBoundary.accepted, ``ISA.Spend.SplitBoundary.negativeZero,
     ``ISA.Spend.DupFixture.agree_four, ``ISA.Spend.DupFixture.agree_four_of_weight,
     ``ISA.Spend.DupBoundary.accepted, ``ISA.Spend.DupBoundary.negativeZero,
+    ``ISA.Spend.KeyHashFixture.hashStacks_four, ``ISA.Spend.KeyHashFixture.hashStacks_four_of_weight,
+    ``ISA.Spend.KeyHashBoundary.matching_stacks, ``ISA.Spend.KeyHashBoundary.mismatching_stacks,
     ``ISA.Spend.KeyHashFixture.hashPairs_four, ``ISA.Spend.KeyHashFixture.hashPairs_four_of_weight,
     ``ISA.Spend.KeyHashBoundary.matching_pairs, ``ISA.Spend.KeyHashBoundary.maximum_pairs,
     ``ISA.Spend.KeyHashFixture.hashCalls_four, ``ISA.Spend.KeyHashFixture.hashCalls_four_of_weight,
@@ -4973,6 +4976,37 @@ private def forEachCheckedPath
           ``ISA.Spend.keyHashParses, ``ISA.Spend.PushSequence.pairLength,
           ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.hashStacks_four then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.KeyHashFixture.rvResult, ``ISA.Spend.KeyHashFixture.xResult,
+            ``ISA.RV64.EngineWitness.KeyHash.equalPlaced,
+            ``ISA.X86.EngineWitness.KeyHash.equalPlaced,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.reachCommitment,
+            ``ISA.X86.Verify.SequencePool.KeyHash.stackHash]),
+          (``ISA.Spend.KeyHashFixture.rvResult, [``ISA.Spend.KeyHashFixture.rvBool]),
+          (``ISA.Spend.KeyHashFixture.xResult, [``ISA.Spend.KeyHashFixture.xBool]),
+          (``ISA.Spend.KeyHashFixture.comparisonBytes_eq, [``ISA.ShaReply.reads,
+            ``ISA.Spend.KeyHashFixture.comparisonBytes, ``BtcLean.Script.Interpreter.encodeBool])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.RV64.Execute.memEqual, ``ISA.X86.Execute.memEqual,
+          ``ISA.Spend.KeyHashFixture.comparisonBytes_eq, ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.hashStacks_four_of_weight then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.KeyHashFixture.hashStacks_four,
+          ``ISA.Spend.SequenceFixture.count_of_weight] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Spend.KeyHashBoundary.matching_stacks ||
+        n == ``ISA.Spend.KeyHashBoundary.mismatching_stacks then
+      for part in [``ISA.Spend.KeyHashFixture.hashStacks_four, ``ISA.Spend.SplitBoundary.tx,
+          ``ISA.Spend.SplitBoundary.coins, ``BtcLean.Script.Token.read] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashBoundary.mismatching_stacks then
+      unless used.contains ``ISA.Spend.KeyHashBoundary.changeFirst_ne do
+        throwError "{n} omits the proof that the commitment changed"
     if n == ``ISA.Spend.KeyHashFixture.hashPairs_four then
       for (caller, parts) in [
           (n, [``ISA.Spend.KeyHashFixture.rvPair, ``ISA.Spend.KeyHashFixture.xPair,

@@ -1636,6 +1636,10 @@ Checked claims:
 * [Spend.agree_pushSequenceOverLimit](Spend/PushLimitAgreement.lean)
   proves rejection by both clients on both targets at the first
   excess push, including a potential earlier constructor error.
+* [KeyHashFixture.hashStacks_four_of_weight](Spend/KeyHashStacks.lean)
+  checks all four reached stacks for the same selected input. Both
+  Core callers retain HASH160 of the key and its pending commitment.
+  Both btcd callers encode their comparison as the same Script Boolean.
 * [KeyHashFixture.hashPairs_four_of_weight](Spend/KeyHashResults.lean)
   reads HASH160 of the selected public key and the committed bytes
   from all four machine states. Comparing the 20 bytes on any path

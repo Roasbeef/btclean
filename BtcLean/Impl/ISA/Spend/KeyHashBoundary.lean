@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.Spend.KeyHashHandlers
 import BtcLean.Impl.ISA.Spend.KeyHashResults
+import BtcLean.Impl.ISA.Spend.KeyHashStacks
 import BtcLean.Impl.ISA.Spend.SplitBoundary
 import BtcLean.Impl.ISA.Spend.PushExample
 
@@ -18,13 +19,15 @@ import BtcLean.Impl.ISA.Spend.PushExample
     the two btcd Sum replies and both Core constructor calls.
   * A matching commitment and the two maximum pushes reach
     the four operand readbacks.
+  * Changing the first commitment byte changes both btcd results
+    from a one-byte true to an empty false.
 -/
 
 namespace BtcLean.Impl.ISA.Spend.KeyHashBoundary
 
 open SplitBoundary (input tx coin coins)
 open KeyHashFixture (Prefixes reach_four Handlers handlers_four HashCalls hashCalls_four)
-open KeyHashFixture (HashPairs hashPairs_four)
+open KeyHashFixture (HashPairs hashPairs_four HashStacks hashStacks_four)
 
 set_option maxRecDepth 65536
 
@@ -142,5 +145,47 @@ theorem maximum_pairs :
     let sig := ([78, 8, 2, 0, 0] ++ a) ++ ([78, 8, 2, 0, 0] ++ b)
     HashPairs 2 3 sig (List.replicate 20 0xac) ⟨78, a⟩ ⟨78, b⟩ :=
   pairs maximumSequence (by decide)
+
+private theorem results {sig h : List UInt8} {signature key : Script.Token}
+    (seq : PushSequence sig [signature, key]) (size : h.length = 20) :
+    HashStacks 2 3 sig h signature key
+      (Script.Interpreter.encodeBool (decide (Hash160.hash160 key.data = h))) := by
+  have a := seq.pairLength.trans (by decide : 1050 ≤ 10000)
+  have b := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
+  exact hashStacks_four (tx := tx _ a) (coins := coins _ b) (i := 2)
+    (input := input _ a) (coin := coin _ b) (show 3 ≤ 2 ^ 21 by decide)
+    rfl rfl rfl seq rfl size
+
+/-- Matching the selected key's hash puts the byte one on both
+btcd stacks. Core retains that digest and the matching commitment. -/
+theorem matching_stacks :
+    HashStacks 2 3 PushExample.bytes (Hash160.hash160 [1]) ⟨1, [0]⟩ ⟨76, [1]⟩ [1] := by
+  have hit := results PushExample.seq (Hash160.hash160_length [1])
+  rw [decide_eq_true (show Hash160.hash160 [1] = Hash160.hash160 [1] from rfl)] at hit
+  exact hit
+
+/-- Change the first byte of a nonempty commitment and keep its tail. -/
+def changeFirst : List UInt8 → List UInt8
+  | [] => []
+  | b :: rest => (if b = 0 then 1 else 0) :: rest
+
+/-- Changing the first byte gives a distinct twenty-byte commitment. -/
+theorem changeFirst_ne {h : List UInt8} (size : h.length = 20) :
+    (changeFirst h).length = 20 ∧ h ≠ changeFirst h := by
+  cases h with
+  | nil => simp at size
+  | cons b rest =>
+    refine ⟨size, ?_⟩
+    by_cases bit : b = 0 <;> simp [changeFirst, bit]
+
+/-- Changing just the first byte of the same commitment leaves
+empty slices on both btcd stacks. Both Core callers still have
+the unmodified digest and the different commitment. -/
+theorem mismatching_stacks :
+    HashStacks 2 3 PushExample.bytes (changeFirst (Hash160.hash160 [1])) ⟨1, [0]⟩ ⟨76, [1]⟩ [] := by
+  obtain ⟨size, ne⟩ := changeFirst_ne (Hash160.hash160_length [1])
+  have miss := results PushExample.seq size
+  rw [decide_eq_false ne] at miss
+  exact miss
 
 end BtcLean.Impl.ISA.Spend.KeyHashBoundary
