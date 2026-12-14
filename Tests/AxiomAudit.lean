@@ -3872,6 +3872,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.RipemdFinalizing.image
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.RipemdFinalizing.hashed
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.hashReturned
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Writing.origin
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.RipemdFinalizing.loop
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.RipemdFinalizing.origin
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.FromHandler.stack
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.FromHandler.code
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.HashFrame.byte
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.FromHandler.rest
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.HashThrough.continueWith
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.popCall
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Hashed.drop
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.dropCopy
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Suffix.continuationWithStack
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Zero.siteAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.restore

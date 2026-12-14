@@ -3228,6 +3228,14 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+After [RV64 Core computes HASH160](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashDrop.lean),
+the interpreter reads the existing stack header and pops only the
+duplicate key. The checked delete call passes the pointer and size
+from that third slot. The same pool service returns at
+`EvalScript + 1850` with the loop registers and the new stack end.
+The digest remains in a separate local vector. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashDrop`.
+
 The [RV64 Core HASH160 result](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashReturned.lean)
 starts with the two unlocking pushes. Each method receives its
 own choice of callee scratch after its arguments are fixed. The
