@@ -991,6 +991,20 @@ and stack depth keep their original values. This lets the caller
 recover the locking header when it finishes scriptSig.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteUnlockLoop`.
 
+[X86.Execute.executeSwitchSequence](../../BtcLean/Impl/ISA/X86/ExecuteSwitchSequence.lean)
+starts from a returned engine with 1 to 1,000 nonempty scriptSig
+pushes and a nonempty parsed locking script. The DropN conversion
+must preserve the script headers, tokenizer pointer and occupied
+main-stack slots. The next Step starts the locking script with
+fresh counters and every payload still backed by scriptSig.
+[OP_DUP](../../BtcLean/Impl/ISA/X86/ExecuteSwitchDup.lean)
+charges one operation and duplicates the last header. At depth
+1,001 the stack test remains pending.
+[With two pushes](../../BtcLean/Impl/ISA/X86/ExecuteSwitchPair.lean)
+and a nonempty suffix, the depth check passes and Step reenters at
+byte one with the original lower item and two references to the top.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteSwitchPair`.
+
 [X86.Execute.executePushSequence](../../BtcLean/Impl/ISA/X86/ExecutePushSequence.lean)
 starts Execute with a returned engine. The first selected script
 can be the unlocking or the locking script. It must contain one

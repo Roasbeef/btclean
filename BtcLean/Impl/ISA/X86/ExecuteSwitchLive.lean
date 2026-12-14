@@ -50,13 +50,12 @@ def SwitchLive (live protect : Word → Prop) (old vm pair main : Word) : Prop :
     Span protect pair 48
 
 /-- The first DropN conversion preserves the fields used to enter the
-locking script, the protected inputs and the first pushed slice. -/
-theorem SwitchFields.dropped
-    (data : SwitchFields heap (child old) vm pair (r 0) (r 3) (r 1) main bp ra)
+locking script, the protected inputs and all occupied headers. -/
+theorem SwitchFields.droppedAt
+    (data : SwitchFields heap (child old) vm pair (r 0) (r 3) (r 1) main bp ra (word d))
     (regions : SwitchLive live protect old vm pair main)
     (kept : Preserved live old 296 m heap)
-    (item : PushItem p heap main script bytes.length 0 sigCap.toNat 0 token)
-    (ctx : ParseInput p live m old g script sigCap bytes)
+    (span : Span protect main (24 * d)) (depth : d ≤ 1000)
     (free : StackClear live old) (clear : Clear old vm 440) (headers : Clear old pair 48)
     (outside : DisjointRead main (24 * 1003) (child old) 440)
     (away : DisjointRead main (24 * 1003) vm 440)
@@ -64,9 +63,10 @@ theorem SwitchFields.dropped
     (engine : Allocated p live old vm 440)
     (keep : ∀ a n, Span protect a n → DisjointRead (child old) 152 a n →
       DisjointRead (vm + 160) 8 a n → readLE out a n = readLE heap a n) :
-    SwitchFields out (child old) vm pair (r 0) (r 3) (r 1) main bp ra ∧
+    SwitchFields out (child old) vm pair (r 0) (r 3) (r 1) main bp ra (word d) ∧
     Preserved live old 296 m out ∧
-    PushItem p out main script bytes.length 0 sigCap.toNat 0 token := by
+    ∀ off n : Nat, off + n ≤ 24 * d →
+      readLE out (main + word off) n = readLE heap (main + word off) n := by
   obtain ⟨bounds, ptr, array⟩ := regions
   have gap := separate clear
   have lower {a : Word} {n : Nat} (outside : DisjointRead (child old) 440 a n) :
@@ -84,8 +84,7 @@ theorem SwitchFields.dropped
       DisjointRead.atOffsets _ (by decide))
   refine ⟨⟨data.saved.keep ?_, ?_, ?_, ?_, ?_,
     (same _ _ (by decide) (by decide)).trans data.version,
-    (same _ _ (by decide) (by decide)).trans data.array, ?_, ?_⟩, preserved,
-    item.keep ctx kept preserved ?_⟩
+    (same _ _ (by decide) (by decide)).trans data.array, ?_, ?_⟩, preserved, ?_⟩
   · intro off fits
     have safe : DisjointRead (child old) 152 (child old + 368) 72 := by
       simpa using (show DisjointRead (child old + 0#64) 152 (child old + 368) 72 from
@@ -110,7 +109,29 @@ theorem SwitchFields.dropped
   · exact (keep _ _ ptr (by simpa using under.field 0 8 (by decide))
       ((gap.flip.storeField 160 8 (by decide)).field 360 8 (by decide))).trans data.dest
   · intro off n fits
-    exact keep _ _ (bounds.item.field off n fits) (lower (outside.flip.field off n (by omega)))
+    exact keep _ _ (span.field off n fits) (lower (outside.flip.field off n (by omega)))
       ((away.flip.storeField 160 8 (by decide)).field off n (by omega))
+
+/-- The first DropN conversion preserves the fields used to enter the
+locking script, the protected inputs and the first pushed slice. -/
+theorem SwitchFields.dropped
+    (data : SwitchFields heap (child old) vm pair (r 0) (r 3) (r 1) main bp ra)
+    (regions : SwitchLive live protect old vm pair main)
+    (kept : Preserved live old 296 m heap)
+    (item : PushItem p heap main script bytes.length 0 sigCap.toNat 0 token)
+    (ctx : ParseInput p live m old g script sigCap bytes)
+    (free : StackClear live old) (clear : Clear old vm 440) (headers : Clear old pair 48)
+    (outside : DisjointRead main (24 * 1003) (child old) 440)
+    (away : DisjointRead main (24 * 1003) vm 440)
+    (apart : DisjointRead vm 440 pair 48)
+    (engine : Allocated p live old vm 440)
+    (keep : ∀ a n, Span protect a n → DisjointRead (child old) 152 a n →
+      DisjointRead (vm + 160) 8 a n → readLE out a n = readLE heap a n) :
+    SwitchFields out (child old) vm pair (r 0) (r 3) (r 1) main bp ra ∧
+    Preserved live old 296 m out ∧
+    PushItem p out main script bytes.length 0 sigCap.toNat 0 token := by
+  obtain ⟨fields, live, same⟩ := data.droppedAt (d := 1) regions kept regions.1.item
+    (by decide) free clear headers outside away apart engine keep
+  exact ⟨fields, live, item.keep ctx kept live same⟩
 
 end BtcLean.Impl.ISA.X86.Execute

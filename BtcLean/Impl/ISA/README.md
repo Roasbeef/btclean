@@ -861,6 +861,11 @@ Checked claims:
 * [X86.Execute.executePushSequenceFramed](X86/ExecuteUnlockLoop.lean)
   also preserves the selected engine's script pointer, version and
   other reads outside the dispatch loop's write regions.
+* [X86.Execute.executeSwitchSequence](X86/ExecuteSwitchSequence.lean)
+  preserves up to 1,000 unlocking pushes through the script switch.
+  [OP_DUP](X86/ExecuteSwitchDup.lean) copies the last slice header.
+  With [two pushes](X86/ExecuteSwitchPair.lean) and more locking
+  bytes, Step reenters at byte one with the three payload references.
 * [X86.Execute.executePushSequence](X86/ExecutePushSequence.lean)
   checks every dispatch in the first selected script when it
   consists of up to 1,000 nonempty pushes. All prior stack

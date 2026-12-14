@@ -48,6 +48,58 @@ def AtRepeat (m : Memory) (sp fs vm g ordinal : Word) (s : State) : Prop :=
   s.regs 0 = vm ∧ s.regs 14 = g ∧ s.fsBase = fs ∧ s.regs 46 = 0 ∧ s.regs 47 = 0 ∧
   s.mem = repeatCall m sp vm ordinal
 
+/-- After a successful dispatch, Step checks the updated depth,
+returns to Execute and is called again on the remaining bytes. -/
+theorem repeatAfter {threadID : Word}
+    (addr : t.pc = btcdAMD64EngineStepBase + 331)
+    (top : t.regs 4 = sp + 128)
+    (thread : t.regs 14 = threadID) (seg : t.fsBase = fs)
+    (lo : t.regs 46 = 0) (hi : t.regs 47 = 0) (nil : t.regs 0 = 0)
+    (input : Input t.mem (vm + 176) data btcdAMD64Slot btcdAMD64OpcodesBase
+      btcdAMD64SuccessBase btcdAMD64Barrier bytes pos cap)
+    (idx : readLE t.mem (vm + 160) 8 = ordinal)
+    (main : readLE t.mem (vm + 296) 8 = word d)
+    (access : StepAccess p sp vm g data bytes)
+    (write : UserSpan p.writable vm 440)
+    (saved : SavedCalls t.mem sp vm bp ra)
+    (method : Mapped btcdAMD64EngineStepBase btcdAMD64EngineStep t.mem)
+    (loop : Mapped btcdAMD64ExecuteLoopBase btcdAMD64ExecuteLoop t.mem)
+    (exec : UserSpan p.executable btcdAMD64ExecuteLoopBase btcdAMD64ExecuteLoop.size)
+    (empty : readLE t.mem (vm + 328) 8 = 0) (depth : d ≤ 1000)
+    (more : pos < bytes.length) (bound : bytes.length ≤ 10000) :
+    CheckedArrives p t (AtRepeat t.mem sp fs vm threadID ordinal) := by
+  have err : readLE t.mem (vm + 248) 8 = 0 := by
+    simpa [BitVec.add_assoc] using input.clear
+  have cursor : signed32 (readLE t.mem (vm + 204) 4) = pos := by
+    simpa [BitVec.add_assoc] using input.view.cursor
+  have size : readLE t.mem (vm + 184) 8 = word bytes.length := by
+    simpa [BitVec.add_assoc] using input.view.size
+  obtain ⟨pc, rs, flags, heap, tls⟩ := t
+  obtain ⟨_, _, _, _, receiver, link, base, engine⟩ := saved
+  dsimp only at addr top thread seg lo hi nil engine method idx err cursor size empty main ⊢
+  subst pc tls
+  obtain ⟨initial, ⟨pc, a, fl, mem, tls⟩, run, ready, stack, _, reg, segment, l, h, ptr, same⟩ :=
+    stackLimitWithin (f := flags) (fs := fs) method access.step access.read access.engine
+      top nil engine main depth empty
+  dsimp only at ready stack reg segment l h ptr same
+  subst pc mem tls
+  obtain ⟨_, ⟨pc, b, f, mem, tls⟩, path, _, last, dest, rsp, rbp, reg', seg', low, high,
+      memory, cont, err', _⟩ :=
+    returnMore (f := fl) (fs := fs) method access.step (missesText write access.step)
+      access.engine write access.read access.apart stack base link ptr idx err cursor
+      size more bound
+  dsimp only at dest rsp rbp reg' seg' low high memory cont err'
+  subst pc mem tls
+  have reload := (access.apart.flip.storeField 160 8 (by decide)).field 416 8 (by decide)
+  have text := loop.afterStore 8 (ordinal + 1) ((missesText write exec).storeField 160 8
+    (by decide))
+  obtain ⟨_, v, tail, entry, rsp', rbp', g', fs', lo', hi', vm', mem'⟩ :=
+    Execute.again (f := f) (fs := fs) text exec access.read access.write rsp
+      ((reload.read_store _ _).trans receiver) cont err'
+  exact ⟨initial, v, (run.trans (path.tail last)).trans tail, entry, rsp', rbp'.trans rbp,
+    vm', g'.trans (reg'.trans (reg.trans thread)), fs', lo'.trans (low.trans (l.trans lo)),
+    hi'.trans (high.trans (h.trans hi)), mem'⟩
+
 /-- With an empty alternate stack and a nonempty suffix, the
 successful push passes the aggregate depth check up to 1000 and
 the linked return and loop enter Step again. -/
@@ -62,40 +114,10 @@ theorem PushedSlice.again
     (empty : readLE t.mem (vm + 328) 8 = 0) (depth : d + 1 ≤ 1000)
     (more : pos + token.byteSize < bytes.length) (bound : bytes.length ≤ 10000) :
     CheckedArrives p t (AtRepeat t.mem sp s.fsBase vm (s.regs 14) ordinal) := by
-  have idx := done.position
-  have err : readLE t.mem (vm + 248) 8 = 0 := by
-    simpa [BitVec.add_assoc] using done.next.clear
-  have cursor : signed32 (readLE t.mem (vm + 204) 4) = pos + token.byteSize := by
-    simpa [BitVec.add_assoc] using done.next.view.cursor
-  have size : readLE t.mem (vm + 184) 8 = word bytes.length := by
-    simpa [BitVec.add_assoc] using done.next.view.size
-  obtain ⟨pc, rs, flags, heap, tls⟩ := t
   obtain ⟨addr, top, _, thread, seg, lo, hi, nil, _, _, header, _⟩ := done.back
-  have main : readLE heap (vm + 296) 8 = word (d + 1) := by
+  have main : readLE t.mem (vm + 296) 8 = word (d + 1) := by
     simpa [BitVec.add_assoc] using header.2.1
-  obtain ⟨_, _, _, _, receiver, link, base, engine⟩ := saved
-  dsimp only at addr top thread seg lo hi nil engine method idx err cursor size empty ⊢
-  subst pc tls
-  obtain ⟨initial, ⟨pc, a, fl, mem, tls⟩, run, ready, stack, _, reg, segment, l, h, ptr, same⟩ :=
-    stackLimitWithin (f := flags) (fs := s.fsBase) method access.step access.read access.engine
-      top nil engine main depth empty
-  dsimp only at ready stack reg segment l h ptr same
-  subst pc mem tls
-  obtain ⟨_, ⟨pc, b, f, mem, tls⟩, path, _, last, dest, rsp, rbp, reg', seg', low, high,
-      memory, cont, err', _⟩ :=
-    returnMore (f := fl) (fs := s.fsBase) method access.step (missesText write access.step)
-      access.engine write access.read access.apart stack base link ptr idx err cursor
-      size more bound
-  dsimp only at dest rsp rbp reg' seg' low high memory cont err'
-  subst pc mem tls
-  have reload := (access.apart.flip.storeField 160 8 (by decide)).field 416 8 (by decide)
-  have text := loop.afterStore 8 (ordinal + 1) ((missesText write exec).storeField 160 8
-    (by decide))
-  obtain ⟨_, v, tail, entry, rsp', rbp', g', fs', lo', hi', vm', mem'⟩ :=
-    Execute.again (f := f) (fs := s.fsBase) text exec access.read access.write rsp
-      ((reload.read_store _ _).trans receiver) cont err'
-  exact ⟨initial, v, (run.trans (path.tail last)).trans tail, entry, rsp', rbp'.trans rbp,
-    vm', g'.trans (reg'.trans (reg.trans thread)), fs', lo'.trans (low.trans (l.trans lo)),
-    hi'.trans (high.trans (h.trans hi)), mem'⟩
+  exact repeatAfter addr top thread seg lo hi nil done.next done.position main
+    access write saved method loop exec empty depth more bound
 
 end BtcLean.Impl.ISA.X86.Execute

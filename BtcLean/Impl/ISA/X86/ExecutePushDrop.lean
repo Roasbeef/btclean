@@ -72,13 +72,13 @@ theorem PushResult.plain
   rw [CleanOff, control.1, src]
   simpa [BitVec.zeroExtend, BitVec.truncate] using clean
 
-/-- The last push passes the linked depth check and Step calls
+/-- On either script, the last push passes the linked depth check and Step calls
 DropN after advancing its opcode index to the token count. -/
-theorem PushResult.drop
-    (done : PushResult p live m old fs vm main (r 5) ra (r 14) (r 0) 1 bytes (r 1).toNat
+theorem PushResult.dropAt
+    (done : PushResult p live m old fs vm main (r 5) ra (r 14) data index bytes capacity.toNat
       tokens t)
     (engine : Allocated p live old vm 440) (env : Setup p live old m)
-    (images : Images p live old m) (ctx : ParseInput p live m old (r 14) (r 0) (r 1) bytes)
+    (images : Images p live old m) (ctx : ParseInput p live m old (r 14) data capacity bytes)
     (bound : bytes.length ≤ 10000) (depth : tokens.length ≤ 1000) :
     CheckedArrives p t (DropAt t.mem (child old) fs vm (r 14) (word tokens.length)) := by
   have count : word (tokens.length - 1) + 1 = word tokens.length := by
@@ -121,5 +121,16 @@ theorem PushResult.drop
       (l.trans lo) (u.trans hi) ptr idx err cursor size depth' alt
   rw [g, thread, count] at call
   exact ⟨initial, v, run.trans route, call⟩
+
+/-- The last push passes the linked depth check and Step calls
+DropN after advancing its opcode index to the token count. -/
+theorem PushResult.drop
+    (done : PushResult p live m old fs vm main (r 5) ra (r 14) (r 0) 1 bytes (r 1).toNat
+      tokens t)
+    (engine : Allocated p live old vm 440) (env : Setup p live old m)
+    (images : Images p live old m) (ctx : ParseInput p live m old (r 14) (r 0) (r 1) bytes)
+    (bound : bytes.length ≤ 10000) (depth : tokens.length ≤ 1000) :
+    CheckedArrives p t (DropAt t.mem (child old) fs vm (r 14) (word tokens.length)) :=
+  done.dropAt engine env images ctx bound depth
 
 end BtcLean.Impl.ISA.X86.Execute

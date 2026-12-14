@@ -349,6 +349,7 @@ import BtcLean.Impl.ISA.X86.ExecuteSwitchReset
 import BtcLean.Impl.ISA.X86.ExecuteSwitchRestore
 import BtcLean.Impl.ISA.X86.ExecuteSwitchStep
 import BtcLean.Impl.ISA.X86.ExecuteSplitDrop
+import BtcLean.Impl.ISA.X86.ExecuteSwitchPair
 import BtcLean.Impl.ISA.X86.ExecuteSwitchFields
 import BtcLean.Impl.ISA.X86.ExecuteSwitchLive
 import BtcLean.Impl.ISA.X86.ExecuteSwitchReady
@@ -1853,6 +1854,9 @@ run_cmd do
     ``ISA.X86.Execute.returns_dup, ``ISA.X86.EngineWitness.Dup.agrees,
     ``ISA.X86.Execute.returns_splitPush,
     ``ISA.X86.Execute.executePushSequenceFramed,
+    ``ISA.X86.Execute.executeSwitchSequence,
+    ``ISA.X86.Execute.executeSwitchDup,
+    ``ISA.X86.Execute.executePairDup,
     ``ISA.X86.Execute.FirstPush.switch,
     ``ISA.X86.Execute.executePushVerdict, ``ISA.X86.Execute.returns_pushSequence,
     ``ISA.X86.Execute.PushStage.appendThrough, ``ISA.X86.Execute.PushStage.runUntil,
@@ -7025,6 +7029,42 @@ run_cmd do
           ``ISA.X86.Execute.PushReady.push, ``ISA.X86.Execute.pushSlice,
           ``ISA.X86.Execute.pushMemory_read, ``ISA.X86.checked_of_decodeAt,
           ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Execute.executeSwitchSequence then
+      for (entry, parts) in [
+          (n, [``ISA.X86.Execute.executePushSequenceFramed,
+            ``ISA.X86.Execute.PushStage.destination, ``ISA.X86.Execute.PushStage.result,
+            ``ISA.X86.Execute.SwitchFields.ofFrame, ``ISA.X86.Execute.PushResult.dropAt,
+            ``ISA.X86.Execute.DropAt.afterLive, ``ISA.X86.Execute.SwitchFields.droppedAt,
+            ``ISA.X86.Execute.switchAt, ``ISA.X86.Execute.AtLock.readyAt,
+            ``ISA.X86.Execute.PushItems.keep]),
+          (``ISA.X86.Execute.executeSwitchDup, [n, ``ISA.X86.Execute.PushReady.dup,
+            ``ISA.X86.Execute.PushItems.lastSlot, ``ISA.X86.Execute.PushItems.keep]),
+          (``ISA.X86.Execute.executePairDup, [``ISA.X86.Execute.executeSwitchDup,
+            ``ISA.X86.Execute.DupAfter.again, ``ISA.X86.Execute.PushItems.keep,
+            ``ISA.X86.Execute.PushItem.keep]),
+          (``ISA.X86.Execute.DupAfter.again, [``ISA.X86.Execute.repeatAfter,
+            ``ISA.X86.Execute.AtRepeat.restore]),
+          (``ISA.X86.Execute.PushedSlice.again, [``ISA.X86.Execute.repeatAfter]),
+          (``ISA.X86.Execute.AtRepeat.readyWith, [``ISA.X86.Execute.AtRepeat.restore])] do
+        let direct := (env.find? entry).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{entry} missing direct edge to {part}"
+    if n == ``ISA.X86.Execute.executeSwitchSequence || n == ``ISA.X86.Execute.executeSwitchDup ||
+        n == ``ISA.X86.Execute.executePairDup then
+      for part in [``ISA.X86.Execute.firstPush, ``ISA.X86.Execute.PushStage.runKeeping,
+          ``ISA.X86.Execute.PushedSlice.switchReceiver, ``ISA.X86.Execute.stackLimitWithin,
+          ``ISA.X86.Execute.terminalDone, ``ISA.X86.Execute.convert, ``ISA.X86.Execute.selectLock,
+          ``ISA.X86.Execute.copyTemp, ``ISA.X86.Execute.callLock, ``ISA.X86.Execute.fresh_lockCopy,
+          ``ISA.X86.Execute.PushItems.append, ``ISA.X86.Execute.PushItem.keep,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.X86.Execute.FirstPush.switch, ``ISA.X86.Execute.PushResult.finish,
+          ``ISA.X86.Execute.stackExcess] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.executeSwitchDup || n == ``ISA.X86.Execute.executePairDup then
+      for part in [``ISA.X86.Execute.PushReady.readDup, ``ISA.X86.Execute.Handler.dup,
+          ``ISA.SpendImages.btcdAMD64DupN] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Execute.FirstPush.switch then
       for part in [``ISA.X86.Execute.PushAfter.singleDrop,

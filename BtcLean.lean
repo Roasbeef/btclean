@@ -1516,6 +1516,10 @@ import BtcLean.Impl.ISA.X86.ExecuteSplitSpend
 import BtcLean.Impl.ISA.X86.ExecuteDupRead
 import BtcLean.Impl.ISA.X86.ExecuteDupEffects
 import BtcLean.Impl.ISA.X86.ExecuteDupAfter
+import BtcLean.Impl.ISA.X86.ExecuteSwitchSequence
+import BtcLean.Impl.ISA.X86.ExecuteSwitchDup
+import BtcLean.Impl.ISA.X86.ExecuteDupAgain
+import BtcLean.Impl.ISA.X86.ExecuteSwitchPair
 import BtcLean.Impl.ISA.X86.ExecuteDupStep
 import BtcLean.Impl.ISA.X86.ExecuteDupDrop
 import BtcLean.Impl.ISA.X86.ExecuteDupFinish

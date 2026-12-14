@@ -72,18 +72,22 @@ structure PushReady (live : Word → Prop) (m : Memory) (old fs vm main bp ra g 
 /-- The repeated call advances the ordinal by one, preserving the
 remaining tokenizer input, call chain and engine context.
 The flags, P2SH marker and witness field are preserved as well. -/
-theorem AtRepeat.readyWith
+theorem AtRepeat.restore
     (entry : AtRepeat t.mem (child old) fs vm g ordinal w)
-    (done : PushedSlice p s (child old) vm main data bytes pos cap d 1003 token ordinal count u t)
+    (input : Input t.mem (vm + 176) data btcdAMD64Slot btcdAMD64OpcodesBase
+      btcdAMD64SuccessBase btcdAMD64Barrier bytes pos cap)
+    (header : SliceAt t.mem (vm + 288) main (word (d + 1)) (word 1003))
+    (current : (readLE t.mem (vm + 208) 4).truncate 32 = ordinal.truncate 32)
+    (charged : readLE t.mem (vm + 376) 8 = count)
     (access : StepAccess p (child old) vm g data bytes)
     (space : PushSpace p (child old) vm main data bytes.length d 1003)
     (engine : Allocated p live old vm 440) (free : StackClear live old)
     (saved : SavedCalls t.mem (child old) vm bp ra) (err : readLE t.mem (vm + 256) 8 = 0)
     (kept : Preserved live old 296 m t.mem) (context : PushContext t.mem vm index)
-    (more : pos + token.byteSize < bytes.length)
-    (valid : Spend.Parses (bytes.drop (pos + token.byteSize))) :
+    (more : pos < bytes.length)
+    (valid : Spend.Parses (bytes.drop pos)) :
     PushControl vm t.mem w.mem ∧
-    PushReady live m old fs vm main bp ra g data index bytes (pos + token.byteSize)
+    PushReady live m old fs vm main bp ra g data index bytes pos
       cap (d + 1) (ordinal + 1) count w := by
   obtain ⟨pc, top, base, receiver, thread, tls, lo, hi, mem⟩ := entry
   have saved' := (repeatSlots access.apart saved ordinal).2.1
@@ -99,7 +103,7 @@ theorem AtRepeat.readyWith
     simp (disch := decide) only [PushControl, same, and_true]
   refine ⟨control, ⟨pc, top, base, receiver, thread, tls, lo, hi⟩, mem.symm ▸ saved', ?_, ?_, ?_,
     ⟨more, valid⟩, ?_, (same 256 8 (by decide) (by decide)).trans err, ?_, ?_,
-    (same 376 8 (by decide) (by decide)).trans done.charged⟩
+    (same 376 8 (by decide) (by decide)).trans charged⟩
   · intro a n alive gap
     rw [mem, repeatCall]
     exact (((separate (free a n alive gap)).storeField 376 8 (by decide)).read_store _ _).trans
@@ -107,20 +111,39 @@ theorem AtRepeat.readyWith
         (kept a n alive gap))
   · simp (disch := decide) only [PushContext, same]
     exact context
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, header, _⟩ := done.back
-    simp (disch := decide) only [SliceAt, BitVec.add_assoc, same]
+  · simp (disch := decide) only [SliceAt, BitVec.add_assoc, same]
     simpa only [SliceAt, BitVec.add_assoc] using header
   · rw [mem]
-    exact (done.next.spill ⟨DisjointRead.atOffsets _ (by decide),
+    exact (input.spill ⟨DisjointRead.atOffsets _ (by decide),
       space.engine.field 160 8 (by decide), space.flag.storeField 160 8 (by decide)⟩
       (ordinal + 1)).spill ⟨stack.field 176 88 (by decide),
         access.tables.field 376 8 (by decide), access.stackFlag.storeField 376 8 (by decide)⟩
         (btcdAMD64ExecuteLoopBase + 31)
   · rw [mem, repeatCall]
     exact ((stack.field 160 8 (by decide)).read_store _ _).trans (Scan.read_eight ..)
-  rw [same 208 4 (by decide) (by decide), done.index, BitVec.truncate,
+  rw [same 208 4 (by decide) (by decide), current, BitVec.truncate,
     BitVec.setWidth_add _ _ (by decide)]
   simp
+
+/-- The repeated call advances the ordinal by one, preserving the
+remaining tokenizer input, call chain and engine context.
+The flags, P2SH marker and witness field are preserved as well. -/
+theorem AtRepeat.readyWith
+    (entry : AtRepeat t.mem (child old) fs vm g ordinal w)
+    (done : PushedSlice p s (child old) vm main data bytes pos cap d 1003 token ordinal count u t)
+    (access : StepAccess p (child old) vm g data bytes)
+    (space : PushSpace p (child old) vm main data bytes.length d 1003)
+    (engine : Allocated p live old vm 440) (free : StackClear live old)
+    (saved : SavedCalls t.mem (child old) vm bp ra) (err : readLE t.mem (vm + 256) 8 = 0)
+    (kept : Preserved live old 296 m t.mem) (context : PushContext t.mem vm index)
+    (more : pos + token.byteSize < bytes.length)
+    (valid : Spend.Parses (bytes.drop (pos + token.byteSize))) :
+    PushControl vm t.mem w.mem ∧
+    PushReady live m old fs vm main bp ra g data index bytes (pos + token.byteSize)
+      cap (d + 1) (ordinal + 1) count w := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, header, _⟩ := done.back
+  exact entry.restore done.next header done.index done.charged access space
+    engine free saved err kept context more valid
 
 /-- The repeated call advances the ordinal by one, preserving the
 remaining tokenizer input, call chain and engine context. -/

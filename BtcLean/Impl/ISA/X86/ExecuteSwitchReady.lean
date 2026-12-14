@@ -4,8 +4,8 @@ import BtcLean.Impl.ISA.X86.ExecuteSwitchLive
   # Reentering x86-64 Step at byte zero of the locking script
 
   Checked claims:
-  * The second script starts with fresh counters, one retained
-    item, all saved caller links and the original protected bytes.
+  * The second script starts with fresh counters, all retained
+    headers, all saved caller links and the original protected bytes.
   * The inherited item aliases the original unlocking payload.
 -/
 
@@ -59,11 +59,11 @@ private theorem switchedSaved (saved : SavedCalls m sp vm bp ra)
 
 /-- Besides the fresh tokenizer, the engine only changes at the
 script index, code separator and reset counters. -/
-theorem AtLock.fields (entry : AtLock heap sp fs vm g data len capacity t)
-    (before : SwitchFields heap sp vm pair data len capacity main bp ra)
+theorem AtLock.fieldsAt {depth : Word} (entry : AtLock heap sp fs vm g data len capacity t)
+    (before : SwitchFields heap sp vm pair data len capacity main bp ra depth)
     (apart : DisjointRead sp 440 vm 440) :
     PushContext t.mem vm 1 ∧ Plain t.mem vm 1 ∧ CleanOff t.mem vm ∧
-      SliceAt t.mem (vm + 288) main 1 1003 ∧ readLE t.mem (vm + 160) 8 = 0 ∧
+      SliceAt t.mem (vm + 288) main depth 1003 ∧ readLE t.mem (vm + 160) 8 = 0 ∧
       readLE t.mem (vm + 376) 8 = 0 ∧ readLE t.mem (vm + 168) 8 = 0 := by
   have same (off : Word) (n : Nat) (fits : off.toNat + n ≤ 440)
       (tok : ∀ i : Fin n, 88 ≤ (off + BitVec.ofNat 64 i.val - 176).toNat) :
@@ -83,25 +83,36 @@ theorem AtLock.fields (entry : AtLock heap sp fs vm g data len capacity t)
     cond, minimal, hash, witness, policy, head.1, head.2.1, head.2.2]
   simp
 
-/-- A checked switch establishes the usual Step invariant at depth
-one, with a fresh tokenizer and the original payload unchanged. -/
-theorem AtLock.ready
+/-- Besides the fresh tokenizer, the engine only changes at the
+script index, code separator and reset counters. -/
+theorem AtLock.fields (entry : AtLock heap sp fs vm g data len capacity t)
+    (before : SwitchFields heap sp vm pair data len capacity main bp ra)
+    (apart : DisjointRead sp 440 vm 440) :
+    PushContext t.mem vm 1 ∧ Plain t.mem vm 1 ∧ CleanOff t.mem vm ∧
+      SliceAt t.mem (vm + 288) main 1 1003 ∧ readLE t.mem (vm + 160) 8 = 0 ∧
+      readLE t.mem (vm + 376) 8 = 0 ∧ readLE t.mem (vm + 168) 8 = 0 :=
+  entry.fieldsAt before apart
+
+/-- A checked switch establishes the usual Step invariant with a fresh
+tokenizer at the inherited depth and all prior headers unchanged. -/
+theorem AtLock.readyAt
     (entry : AtLock heap (child old) fs vm g data (word bytes.length) capacity t)
-    (before : SwitchFields heap (child old) vm pair data (word bytes.length) capacity main bp ra)
+    (before : SwitchFields heap (child old) vm pair data (word bytes.length) capacity
+      main bp ra (word d))
     (engine : Allocated p live old vm 440)
     (env : Setup p live old m) (image : ParserImage p live m old g)
     (ctx : ParseInput p live m old g data capacity bytes)
-    (first : ParseInput p live m old g script sigCap rest)
     (kept : Preserved live old 296 m heap)
-    (item : PushItem p heap main script rest.length 0 sigCap.toNat 0 token)
+    (depth : d ≤ 1000)
     (free : StackClear live old) (access : StepAccess p (child old) vm g data bytes)
     (outside : DisjointRead main (24 * 1003) (child old) 440)
     (away : DisjointRead main (24 * 1003) vm 440)
     (nonempty : 0 < bytes.length) (parses : Spend.Parses bytes) :
-    PushReady live m old fs vm main bp ra g data 1 bytes 0 capacity.toNat 1 0 0 t ∧
+    PushReady live m old fs vm main bp ra g data 1 bytes 0 capacity.toNat d 0 0 t ∧
     Plain t.mem vm 1 ∧ CleanOff t.mem vm ∧ readLE t.mem (vm + 168) 8 = 0 ∧
-    PushItem p t.mem main script rest.length 0 sigCap.toNat 0 token := by
-  obtain ⟨context, plain, policy, header, idx, ops, separator⟩ := entry.fields before access.apart
+    ∀ off n : Nat, off + n ≤ 24 * d →
+      readLE t.mem (main + word off) n = readLE heap (main + word off) n := by
+  obtain ⟨context, plain, policy, header, idx, ops, separator⟩ := entry.fieldsAt before access.apart
   obtain ⟨pc, top, base, ptr, thread, tls, lo, hi, mem⟩ := entry
   have saved := switchedSaved before.saved access.apart data (word bytes.length) capacity
   have frame : Framed (lockReceiver heap (child old) vm data (word bytes.length) capacity)
@@ -128,11 +139,33 @@ theorem AtLock.ready
   obtain ⟨_, _, _, _, prev, _, nil⟩ := fresh
   simp only [BitVec.add_assoc, BitVec.reduceAdd] at prev nil
   refine ⟨⟨⟨pc, top, base, ptr, thread, tls, lo, hi⟩, mem.symm ▸ saved, now, context, header,
-    ⟨nonempty, parses⟩, input, nil, idx, prev, ops⟩, plain, policy, separator,
-    item.keep first kept now ?_⟩
+    ⟨nonempty, parses⟩, input, nil, idx, prev, ops⟩, plain, policy, separator, ?_⟩
   intro off n fits
   rw [mem]
   exact switchedRead (outside.flip.field off n (by omega))
     (away.flip.field off n (by omega)) _ _ _ _
+
+/-- A checked switch establishes the usual Step invariant at depth
+one, with a fresh tokenizer and the original payload unchanged. -/
+theorem AtLock.ready
+    (entry : AtLock heap (child old) fs vm g data (word bytes.length) capacity t)
+    (before : SwitchFields heap (child old) vm pair data (word bytes.length) capacity main bp ra)
+    (engine : Allocated p live old vm 440)
+    (env : Setup p live old m) (image : ParserImage p live m old g)
+    (ctx : ParseInput p live m old g data capacity bytes)
+    (first : ParseInput p live m old g script sigCap rest)
+    (kept : Preserved live old 296 m heap)
+    (item : PushItem p heap main script rest.length 0 sigCap.toNat 0 token)
+    (free : StackClear live old) (access : StepAccess p (child old) vm g data bytes)
+    (outside : DisjointRead main (24 * 1003) (child old) 440)
+    (away : DisjointRead main (24 * 1003) vm 440)
+    (nonempty : 0 < bytes.length) (parses : Spend.Parses bytes) :
+    PushReady live m old fs vm main bp ra g data 1 bytes 0 capacity.toNat 1 0 0 t ∧
+    Plain t.mem vm 1 ∧ CleanOff t.mem vm ∧ readLE t.mem (vm + 168) 8 = 0 ∧
+    PushItem p t.mem main script rest.length 0 sigCap.toNat 0 token := by
+  obtain ⟨stage, plain, policy, sep, same⟩ :=
+    entry.readyAt (d := 1) before engine env image ctx kept (by decide)
+      free access outside away nonempty parses
+  exact ⟨stage, plain, policy, sep, item.keep first kept stage.kept same⟩
 
 end BtcLean.Impl.ISA.X86.Execute
