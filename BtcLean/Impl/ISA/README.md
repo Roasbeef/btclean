@@ -1436,6 +1436,10 @@ Checked claims:
   and the readable input range contains the second unlocking push.
   [Writing.initial](X86/VerifyUnlockShaInitial.lean) recovers the
   common eight-word SHA state at the receiver address in RDI.
+* [X86.Verify.SequencePool.KeyHash.callRipemd](X86/VerifyUnlockShaThrough.lean)
+  follows the checked caller through the modeled SHA-256 Write and
+  Finalize replies. At RIPEMD-160 constructor entry R14 selects the
+  SHA-256 digest of the second unlocking push.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

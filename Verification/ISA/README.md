@@ -5218,6 +5218,17 @@ splits each packed pair at the actual Write entry. Reading eight
 `Core.Sha.Initial` predicate.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockShaInitial`.
 
+[SequencePool.KeyHash.callRipemd](../../BtcLean/Impl/ISA/X86/VerifyUnlockShaThrough.lean)
+checks the caller between the two [Core SHA-256 services](../../BtcLean/Impl/ISA/Core/ShaWrite.lean).
+The modeled replies at Write and Finalize allow independent contents
+in 4 KiB of private stack below each saved link. The caller resumes at
+EvalScript+9574, checks the 20-byte result size and supplies a separate
+32-byte destination. Finalize returns at EvalScript+9616. The checked
+call to the RIPEMD-160 constructor pushes EvalScript+9631. At entry,
+R14 selects SHA-256 of the copied public key. Both original items,
+the copy, the unread script and the zeroed 20-byte vector survive.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockShaThrough`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
