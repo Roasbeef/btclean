@@ -522,7 +522,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 187
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 191
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -533,7 +533,10 @@ btcd constructors, the exported Execute methods and the internal
 execution loops. It includes the parsing, dispatch and stack helpers,
 the two stack-growth functions and the RV64 linker trampolines. For
 Core it includes both VerifyScript bodies and the separate x86-64
-cold section. Function arrays come from executable segments.
+cold section. Both Core targets include the 16-byte `memcmp@plt` stub and
+the address of its dynamic jump slot. These identify the call boundary,
+leaving the resolved library function to the loader. Function arrays
+come from executable segments.
 The first checked constructor return is described below.
 
 [StackImages](../../BtcLean/Impl/ISA/StackImages.lean) records the
@@ -546,7 +549,7 @@ and RIPEMD-160 wrappers, SHA-256 and its RV64 trampoline. On both
 pins it includes the `Write` and `Sum` methods of Go's RIPEMD-160
 digest. These entries identify the linked methods and their bytes.
 They make no claim about the computed digest. Both pins include
-`opcodeEqualVerify`, `opcodeEqual`, `abstractVerify` and the
+`opcodeEqualVerify`, `opcodeEqual`, `abstractVerify`, `opcodeCheckSig` and the
 `runtime.memequal` and `runtime.concatstring2` entries. They also supply
 the two failure strings and the `[1]byte` allocation type. RV64 pins the
 linker trampolines and x86-64 pins `memeqbody` and the `executeOpcode`

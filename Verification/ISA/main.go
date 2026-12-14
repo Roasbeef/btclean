@@ -52,7 +52,7 @@ var btcdSymbols = []string{
 	script + "(*stack).PushInt", script + "(*stack).PopBool",
 	script + "(*stack).DropN", script + "(*stack).nipN", script + "(*stack).DupN",
 	script + "opcodeEqualVerify", script + "opcodeEqual", script + "abstractVerify",
-	"runtime.memequal", "runtime.concatstring2",
+	script + "opcodeCheckSig", "runtime.memequal", "runtime.concatstring2",
 	script + "opcodeHash160", scriptCrypto + "Hash160", scriptCrypto + "Ripemd160",
 	"crypto/sha256.Sum256", ripemdDigest + "Write", ripemdDigest + "Sum",
 	"runtime.newobject", "runtime.makeslice",
@@ -482,6 +482,8 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, m
 		dst, suffix = stack, "OpcodeEqual"
 	case script + "abstractVerify":
 		dst, suffix = stack, "AbstractVerify"
+	case script + "opcodeCheckSig":
+		dst, suffix = stack, "OpcodeCheckSig"
 	case "runtime.memequal":
 		dst, suffix = stack, "MemEqual"
 	case script + "opcodeHash160":
@@ -546,6 +548,8 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, m
 		dst, suffix = spend, "GuardAcquire"
 	case release:
 		dst, suffix = spend, "GuardRelease"
+	case "memcmp@plt":
+		dst, suffix = spend, "MemcmpPLT"
 	case "memset@plt":
 		dst, suffix = spend, "MemsetPLT"
 	case "memmove@plt":
@@ -721,6 +725,9 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			names = append(names, stub.Name)
 			table = append(table, stub)
 		}
+		compare := t.libraryStub(f, spend, "memcmp", "Memcmp")
+		names = append(names, compare.Name)
+		table = append(table, compare)
 		names = append(names, scriptNum, stackMove, stackCopy)
 		names = append(names, isWitnessProgram, isPayToScriptHash)
 	} else {
@@ -819,7 +826,8 @@ namespace BtcLean.Impl.ISA.TokenizerImages
   # Linked Script spend entry points
 
   Verification/ISA extracts linked functions, Go allocation type descriptors
-  and the x86-64 Go dispatch table. Core entry addresses require the loader bias.
+  and the x86-64 Go dispatch table. Both Core targets include the
+  memcmp PLT stub and relocation slot. Core addresses require the loader bias.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages
@@ -849,7 +857,7 @@ namespace BtcLean.Impl.ISA.SpendImages
   trampoline from executable load segments. It also binds the RIPEMD-160
   Write and Sum methods in executable memory and the allocation
   type in .rodata. Both pins include opcodeEqualVerify, opcodeEqual,
-  abstractVerify, runtime.memequal and runtime.concatstring2.
+  abstractVerify, opcodeCheckSig, runtime.memequal and runtime.concatstring2.
   The x86-64 pin includes memeqbody and the executeOpcode table.
   Both include the two failure strings and the one-byte array type.
 -/

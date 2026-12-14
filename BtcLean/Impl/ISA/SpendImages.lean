@@ -2,7 +2,8 @@
   # Linked Script spend entry points
 
   Verification/ISA extracts linked functions, Go allocation type descriptors
-  and the x86-64 Go dispatch table. Core entry addresses require the loader bias.
+  and the x86-64 Go dispatch table. Both Core targets include the
+  memcmp PLT stub and relocation slot. Core addresses require the loader bias.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages
@@ -2215,6 +2216,9 @@ def coreRV64MemsetSlot : BitVec 64 := 0xd03d70
 /-- Linked address of the dynamic memmove jump slot. -/
 def coreRV64MemmoveSlot : BitVec 64 := 0xd04108
 
+/-- Linked address of the dynamic memcmp jump slot. -/
+def coreRV64MemcmpSlot : BitVec 64 := 0xd03ce8
+
 /-- Linked address of _Z12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t. -/
 def coreRV64VerifyScriptBase : BitVec 64 := 0x64df92
 
@@ -2490,6 +2494,17 @@ def coreRV64MemmovePLTBase : BitVec 64 := 0x615d0
 def coreRV64MemmovePLT : Array (BitVec 8) := #[
     0x17, 0x3e, 0xca, 0x00, 0x03, 0x3e, 0x8e, 0xb3, 0x67, 0x03, 0x0e, 0x00,
     0x13, 0x00, 0x00, 0x00]
+
+/-- Linked address of memcmp@plt. -/
+def coreRV64MemcmpPLTBase : BitVec 64 := 0x60d90
+
+/-- File-backed bytes of memcmp@plt in increasing address order. -/
+def coreRV64MemcmpPLT : Array (BitVec 8) := #[
+    0x17, 0x3e, 0xca, 0x00, 0x03, 0x3e, 0x8e, 0xf5, 0x67, 0x03, 0x0e, 0x00,
+    0x13, 0x00, 0x00, 0x00]
+
+/-- Linked address of the dynamic memcmp jump slot. -/
+def coreAMD64MemcmpSlot : BitVec 64 := 0xfbe900
 
 /-- Linked address of _Z12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t. -/
 def coreAMD64VerifyScriptBase : BitVec 64 := 0x830350
@@ -2892,5 +2907,13 @@ def coreAMD64VerifyScriptCold : Array (BitVec 8) := #[
     0xfd, 0xff, 0xff, 0x4c, 0x89, 0xf7, 0xe8, 0xb9, 0x10, 0x9c, 0x00, 0xe8,
     0x94, 0x28, 0x9c, 0x00, 0xf3, 0x0f, 0x1e, 0xfa, 0x48, 0x89, 0xc3, 0xe8,
     0xc8, 0x16, 0x9c, 0x00, 0xe9, 0x79, 0xff, 0xff, 0xff]
+
+/-- Linked address of memcmp@plt. -/
+def coreAMD64MemcmpPLTBase : BitVec 64 := 0x59470
+
+/-- File-backed bytes of memcmp@plt in increasing address order. -/
+def coreAMD64MemcmpPLT : Array (BitVec 8) := #[
+    0xff, 0x25, 0x8a, 0x54, 0xf6, 0x00, 0x68, 0x44, 0x00, 0x00, 0x00, 0xe9,
+    0xa0, 0xfb, 0xff, 0xff]
 
 end BtcLean.Impl.ISA.SpendImages
