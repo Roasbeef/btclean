@@ -2202,6 +2202,15 @@ derives the OP_EQUALVERIFY error before any signature check, for
 every checker. No assumption about the signature is required.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashRejectRV64`.
 
+[RV64.EngineWitness.KeyHash.checkSigPopped](../../BtcLean/Impl/ISA/RV64/EngineWitnessCheckSigPopped.lean)
+continues the same matched input through two calls to nipN.
+The first returns the key to +72. The second returns the signature
+to +94. The main stack is empty, both headers and their original
+bytes remain readable, and the handler frame still holds the key
+header, engine pointer and dispatcher link. Neither signature
+parsing nor signature verification is claimed.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigPopped`.
+
 [RV64.EngineWitness.KeyHash.checkSigLoaded](../../BtcLean/Impl/ISA/RV64/EngineWitnessCheckSigLoaded.lean)
 adds the pinned 2,578-byte RV64 opcodeCheckSig body at 0x2cd808
 to the caller layout. Both the handler and nipN remain executable

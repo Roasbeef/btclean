@@ -601,6 +601,13 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
 import BtcLean.Impl.ISA.RV64.ExecuteMemEqual
 import BtcLean.Impl.ISA.Spend.KeyHashRejectRV64
+import BtcLean.Impl.ISA.RV64.ExecuteCheckSigEnter
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigStack
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigPop
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigKey
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigSignature
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigKept
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigPopped
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigLoaded
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigDispatch
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualFinished
@@ -2726,6 +2733,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
     ``ISA.RV64.Execute.memEqual,
     ``ISA.Spend.KeyHashFixture.rvReject_of_weight,
+    ``ISA.RV64.EngineWitness.KeyHash.checkSigPopped,
     ``ISA.RV64.EngineWitness.KeyHash.checkSigLoaded,
     ``ISA.RV64.EngineWitness.KeyHash.checkSigDispatch,
     ``ISA.RV64.EngineWitness.KeyHash.equalFinished,
@@ -3806,6 +3814,46 @@ private def forEachCheckedPath
           ``ISA.RV64.Execute.leaveWrapper, ``ISA.RV64.Execute.memEqual,
           ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.reject, ``ISA.DigestEqual.agrees,
           ``BtcLean.Script.Interpreter.equal, ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.KeyHash.checkSigPopped then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.EngineWitness.KeyHash.checkSigLoaded,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigThrough.continueWith,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.removeKey,
+            ``ISA.RV64.EngineWitness.KeyHash.KeyRemoved.removeSignature]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.removeKey, [
+            ``ISA.RV64.Execute.enterCheckSig, ``ISA.RV64.EngineWitness.KeyHash.checkSigFramed,
+            ``ISA.RV64.EngineWitness.KeyHash.checkSigPop]),
+          (``ISA.RV64.EngineWitness.KeyHash.KeyRemoved.removeSignature, [
+            ``ISA.RV64.Execute.callSignaturePop,
+            ``ISA.RV64.EngineWitness.KeyHash.KeyRemoved.trace,
+            ``ISA.RV64.EngineWitness.KeyHash.afterKey_stack,
+            ``ISA.RV64.EngineWitness.KeyHash.beforeSignature_read,
+            ``ISA.RV64.EngineWitness.KeyHash.beforeSignature_depth,
+            ``ISA.RV64.EngineWitness.KeyHash.checkSigPop]),
+          (``ISA.RV64.EngineWitness.KeyHash.checkSigPop, [``ISA.RV64.Execute.nipTop]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.trace, [
+            ``ISA.RV64.EngineWitness.KeyHash.KeyRemoved.trace,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigPop.trace]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.read, [
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.result,
+            ``ISA.RV64.EngineWitness.KeyHash.afterSignature_read]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.saved, [
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.result, ``ISA.Scan.read_eight]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.main, [
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.result,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.read]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.items, [
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.slots,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.kept,
+            ``ISA.RV64.Execute.PushItem.keep])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.EngineWitness.KeyHash.checkSigDispatch,
+          ``ISA.RV64.EngineWitness.KeyHash.equalFinished, ``ISA.RV64.Execute.nipIndexAt,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.SpendImages.btcdRV64OpcodeCheckSig,
+          ``ISA.SpendImages.btcdRV64NipN] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.checkSigLoaded then
       for (caller, parts) in [

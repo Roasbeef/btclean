@@ -1383,6 +1383,13 @@ import BtcLean.Impl.ISA.Spend.KeyHashReject
 import BtcLean.Impl.ISA.Spend.KeyHashRejectRV64
 import BtcLean.Impl.ISA.RV64.ExecuteCheckSigSelect
 import BtcLean.Impl.ISA.RV64.ExecuteCheckSigStep
+import BtcLean.Impl.ISA.RV64.ExecuteCheckSigEnter
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigStack
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigPop
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigKey
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigSignature
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigKept
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigPopped
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigLoaded
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigDispatch
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualFinished

@@ -480,6 +480,9 @@ Checked claims:
   links the RV64 Execute rejection to the selected transaction and
   spent output under zero flags. A key-hash mismatch fails the
   [independent evaluator](Spend/KeyHashReject.lean) at OP_EQUALVERIFY.
+* [RV64.EngineWitness.KeyHash.checkSigPopped](RV64/EngineWitnessCheckSigPopped.lean)
+  checks both linked stack pops. At opcodeCheckSig +94 the key
+  header is saved, the signature is in registers and depth is zero.
 * [RV64.EngineWitness.KeyHash.checkSigLoaded](RV64/EngineWitnessCheckSigLoaded.lean)
   carries the linked handler, stack helper and guard to the same
   CHECKSIG entry for a matching key digest.
