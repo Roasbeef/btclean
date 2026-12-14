@@ -1722,6 +1722,26 @@ selected scripts, entry memory and access assumptions. It does not
 require a representation of witness contents or a signature checker.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyCountSpend`.
 
+[Verify.returns_direct](../../BtcLean/Impl/ISA/RV64/VerifyDirect.lean)
+checks OP_RETURN and OP_CHECKSIGADD at the start of the first
+nonempty script, with SIGPUSHONLY off and at most 10,000 bytes.
+[Verify.reachFirst](../../BtcLean/Impl/ISA/RV64/VerifyFirst.lean)
+selects the scriptSig object after two zero fills or the scriptPubKey
+object after an empty scriptSig and four zero fills. Both scripts run
+in base mode.
+
+The [linked interpreter](../../BtcLean/Impl/ISA/RV64/EvalDirect.lean)
+returns false with optional status 3 for OP_RETURN or 15 for
+OP_CHECKSIGADD. The latter checks the signature version first.
+The [independent interpreter](../../BtcLean/Impl/ISA/Spend/DirectError.lean)
+rejects the same input before reading any following bytes or
+checking signatures. This claim does not cover tapscript execution.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyDirect` and
+`lake env lean Verification/ISA/PathAudit.lean`. The 16 additional
+[replay cases](CoreSpendCheck.lean) check both script positions,
+both layouts and both forms of the error pointer.
+
 [Verify.returns_badUnlock](../../BtcLean/Impl/ISA/RV64/VerifyBadUnlock.lean)
 starts at the Core RV64 verifier with a nonempty unlocking script of
 at most 10,000 bytes and SIGPUSHONLY off. The [first interpreter call](../../BtcLean/Impl/ISA/RV64/VerifyEmpty.lean)

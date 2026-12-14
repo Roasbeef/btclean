@@ -1136,6 +1136,11 @@ Checked claims:
   OP_NOPs and one OP_1 through OP_16. The original locking script
   survives both allocations. The [template calls](RV64/VerifyNonmatchingCalls.lean)
   return false and the verifier checks for an unexpected witness.
+* [Verify.returns_direct](RV64/VerifyDirect.lean) checks the
+  [first nonempty script](RV64/VerifyFirst.lean) at either base
+  interpreter call. An initial OP_RETURN or base OP_CHECKSIGADD
+  within the script size limit rejects the input. The
+  [linked handlers](RV64/EvalDirectError.lean) report 3 or 15.
 * [Verify.returns_badUnlock](RV64/VerifyBadUnlock.lean) checks a
   nonempty unlocking script with an initial [Script failure](Spend/BadUnlock.lean).
   With SIGPUSHONLY off and at most 10,000 bytes, a malformed first

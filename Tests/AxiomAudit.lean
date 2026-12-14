@@ -672,6 +672,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_underflow
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_badUnlock
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_badUnlock
+#assert_axioms BtcLean.Impl.ISA.Spend.eval_direct
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_direct
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_oversize
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_oversize
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_oversize
@@ -1581,6 +1583,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_invalid
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_underflow
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_badUnlock
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.reachFirst
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_direct
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_overCount
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.testZero
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.rejectItem
@@ -1866,6 +1870,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_invalid
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.underflow
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_underflow
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.opReturn
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.checkSigAdd
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_direct
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.readTokenKeeping
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.firstTokenWithMask
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.startLoop

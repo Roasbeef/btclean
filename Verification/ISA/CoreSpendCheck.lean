@@ -17,6 +17,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   Check both sides of the 201-operation limit with OP_NOP before OP_1.
   Exercise both witness layouts, malformed pushes and version boundaries.
   Check first-token failures in both scriptSig and scriptPubKey.
+  Check OP_RETURN and base OP_CHECKSIGADD with arbitrary bytes after them.
   Check empty stack failures for 48 opcodes in both layouts.
   Check all 75 invalid or VERIF bytes on the active base path.
   Check all fifteen disabled opcodes with and without an error pointer.
@@ -341,7 +342,7 @@ private def checkNops (count : Nat) : IO Unit := do
       [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => b.regs i == r i) do
     throw (IO.userError s!"Unexpected RV64 result or frame with {count} OP_NOPs before OP_1.")
 
--- Neither a truncated length field nor a short payload reaches allocation.
+-- A first-token error skips the rest of the script and needs no allocation.
 private def checkFirstError (unlock : Bool) (bytes : List UInt8) (indirect : Bool)
     (err status : Word) : IO Unit := do
   let (r, m, fills, _, _, _) := if unlock then
@@ -858,6 +859,12 @@ def main : IO Unit := do
       157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 172, 173]
   for unlock in [true, false] do
     let name := if unlock then "scriptSig" else "scriptPubKey"
+    for (op, status) in [(106, 3), (186, 15)] do
+      for indirect in [false, true] do
+        for err in [0, 0x4000] do
+          let bytes := if indirect then [op, 81, 0, 78] else [op]
+          CoreSpendCheck.checkFirstError unlock bytes indirect err status
+    IO.println s!"RV64 passed 8 {name} OP_RETURN and base OP_CHECKSIGADD cases."
     for op in stackUsers do
       for indirect in [false, true] do
         for err in [0, 0x4000] do
