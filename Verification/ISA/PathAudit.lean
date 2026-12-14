@@ -538,6 +538,7 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockDigest
 import BtcLean.Impl.ISA.X86.VerifyUnlockSha
 import BtcLean.Impl.ISA.X86.VerifyUnlockShaConstructor
 import BtcLean.Impl.ISA.X86.VerifyUnlockShaWriter
+import BtcLean.Impl.ISA.X86.VerifyUnlockShaInitial
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -1237,6 +1238,13 @@ run_cmd do
         ``ISA.X86.Verify.SequencePool.KeyHash.ShaCall.constants),
       (``ISA.X86.Verify.SequencePool.KeyHash.ShaCall.kept, ``ISA.Core.ScriptRange.after),
       (``ISA.X86.Verify.SequencePool.KeyHash.ShaCall.kept, ``ISA.Core.Output.Header.after),
+      (``ISA.X86.Eval.Hash.InitialAt.shared, ``ISA.Core.Sha.Initial),
+      (``ISA.X86.Eval.Hash.InitialAt.shared, ``ISA.X86.Eval.Hash.InitialAt),
+      (``ISA.X86.Verify.SequencePool.KeyHash.Writing.initial, ``ISA.X86.Eval.Hash.InitialAt.shared),
+      (``ISA.X86.Verify.SequencePool.KeyHash.Writing.initial,
+        ``ISA.X86.Verify.SequencePool.KeyHash.WriteAt.receiver),
+      (``ISA.X86.Verify.SequencePool.KeyHash.Writing.initial,
+        ``ISA.X86.Verify.SequencePool.KeyHash.WriteAt.state),
       (``ISA.X86.Verify.SequencePool.KeyHash.writeSha,
         ``ISA.X86.Verify.SequencePool.KeyHash.callSha),
       (``ISA.X86.Verify.SequencePool.KeyHash.writeSha,

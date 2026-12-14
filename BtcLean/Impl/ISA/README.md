@@ -1406,6 +1406,8 @@ Checked claims:
   checks the constructor's return and the call to SHA-256 Write.
   The eight words match `Sha256.initialHash`, the count is zero
   and the readable input range contains the second unlocking push.
+  [Writing.initial](X86/VerifyUnlockShaInitial.lean) recovers the
+  common eight-word SHA state at the receiver address in RDI.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

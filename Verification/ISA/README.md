@@ -5123,6 +5123,12 @@ result buffer and return link to EvalScript+9574. The three
 stack items and 23 unread locking bytes survive at entry to Write.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockShaWriter`.
 
+[Writing.initial](../../BtcLean/Impl/ISA/X86/VerifyUnlockShaInitial.lean)
+splits each packed pair at the actual Write entry. Reading eight
+32-bit words and the byte count from RDI now yields the common
+`Core.Sha.Initial` predicate.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockShaInitial`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
