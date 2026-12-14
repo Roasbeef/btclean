@@ -138,6 +138,8 @@ import BtcLean.Impl.ISA.RV64.VerifySequencePoolService
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolReader
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolAllocate
 import BtcLean.Impl.ISA.RV64.VerifySplitPoolRuntime
+import BtcLean.Impl.ISA.RV64.VerifyDupPoolRuntime
+import BtcLean.Impl.ISA.RV64.VerifyDupTableFixture
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolSpace
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolIndex
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolAddresses
@@ -760,6 +762,58 @@ run_cmd do
       ``ISA.RV64.VerifySequencePool.dataReply,
       ``ISA.RV64.VerifySequencePool.atDelete] do
     unless used.contains part do throwError "{entry} omits {part}"
+  for (caller, parts) in [
+      (``ISA.RV64.VerifySequencePool.insertionAt,
+        [``ISA.RV64.VerifySequencePool.growAt]),
+      (``ISA.RV64.VerifySequencePool.growAt,
+        [``ISA.RV64.VerifySequencePool.largerAddress,
+         ``ISA.RV64.VerifySequencePool.headerReply,
+         ``ISA.RV64.VerifySequencePool.dataReply,
+         ``ISA.RV64.VerifySequencePool.atDelete,
+         ``ISA.Core.SequencePool.Earlier.growth]),
+      (``ISA.RV64.VerifySequencePool.dupRuntime,
+        [``ISA.RV64.VerifySequencePool.dupAllocate,
+         ``ISA.RV64.VerifySequencePool.dupAppend,
+         ``ISA.RV64.VerifySequencePool.moves,
+         ``ISA.RV64.VerifySequencePool.dupReleases]),
+      (``ISA.RV64.VerifySequencePool.dupAllocate,
+        [``ISA.RV64.VerifySequencePool.dupReply,
+         ``ISA.RV64.VerifySequencePool.inherited,
+         ``ISA.RV64.VerifyPairExample.allocated,
+         ``ISA.Core.SequencePool.reader_fresh]),
+      (``ISA.RV64.VerifySequencePool.dupAddress,
+        [``ISA.RV64.VerifySequencePool.dupReply]),
+      (``ISA.RV64.VerifySequencePool.dupAppend,
+        [``ISA.RV64.VerifySequencePool.growAt,
+         ``ISA.RV64.VerifySequencePool.inherited,
+         ``ISA.RV64.VerifySequencePool.dupAddress,
+         ``ISA.RV64.VerifySequencePool.moves]),
+      (``ISA.RV64.VerifySequencePool.dupReleases,
+        [``ISA.RV64.VerifySequencePool.atDelete]),
+      (``ISA.RV64.VerifySplitFixture.dupTable,
+        [``ISA.RV64.EngineWitness.Segment.mapped,
+         ``ISA.Core.SplitScript.frame]),
+      (``ISA.RV64.Verify.DupTable.after,
+        [``ISA.RV64.Verify.Protected.mapped,
+         ``ISA.RV64.Verify.Fields.outside])] do
+    let direct := (env.find? caller).get!.getUsedConstantsAsSet
+    for part in parts do
+      unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+  let dup := deps ``ISA.RV64.VerifySequencePool.dupRuntime
+  for part in [``ISA.RV64.VerifySequencePool.first,
+      ``ISA.RV64.VerifySequencePool.dupReply,
+      ``ISA.RV64.VerifySequencePool.given_abi,
+      ``ISA.RV64.VerifySequencePool.moved,
+      ``ISA.RV64.VerifySequencePool.unchanged,
+      ``ISA.Core.SequencePool.Earlier.belowReader,
+      ``ISA.Core.SequencePool.Earlier.growth,
+      ``ISA.Core.SequencePool.reader_fresh,
+      ``ISA.RV64.VerifySequencePool.atDelete] do
+    unless dup.contains part do throwError "The concrete RV64 OP_DUP service omits {part}"
+  for part in [``ISA.RV64.VerifySequencePool.insertionAt,
+      ``ISA.RV64.VerifySequencePool.splitRuntime,
+      ``ISA.RV64.VerifySequencePool.readerAddress] do
+    if dup.contains part then throwError "OP_DUP service wrongly takes the push path {part}"
   let entry := ``ISA.RV64.VerifySequencePool.splitRuntime
   let direct := (env.find? entry).get!.getUsedConstantsAsSet
   let used := deps entry

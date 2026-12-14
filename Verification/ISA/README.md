@@ -2610,6 +2610,14 @@ fallback for larger reader requests satisfies the library
 contract. The supported scripts use only the first 520 sizes.
 Replay with `lake build BtcLean.Impl.ISA.Core.SequencePoolSpace`.
 
+The [OP_DUP service](../../BtcLean/Impl/ISA/RV64/VerifyDupPoolRuntime.lean)
+uses the reader pool for the temporary after the unlocking reader
+has been released. The [linked call](../../BtcLean/Impl/ISA/RV64/VerifyDupPool.lean)
+returning to `EvalScript + 4672` identifies the allocation by its link
+address. Both payloads and their two-slot array remain live
+after the temporary is freed. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyDupPoolRuntime`.
+
 The [RV64 two-script service](../../BtcLean/Impl/ISA/RV64/VerifySplitPoolRuntime.lean)
 recovers the inherited allocation from the first interpreter.
 Growth requests twice the occupied capacity. Only a spare

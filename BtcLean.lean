@@ -270,6 +270,10 @@ import BtcLean.Impl.ISA.RV64.VerifySequencePoolReader
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolAllocate
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolSpace
 import BtcLean.Impl.ISA.RV64.VerifySplitPoolRuntime
+import BtcLean.Impl.ISA.RV64.VerifyDupTable
+import BtcLean.Impl.ISA.RV64.VerifyDupTableFixture
+import BtcLean.Impl.ISA.RV64.VerifyDupPool
+import BtcLean.Impl.ISA.RV64.VerifyDupPoolRuntime
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolIndex
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolAddresses
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolHistory

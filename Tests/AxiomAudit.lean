@@ -3156,6 +3156,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.unlockHeap
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.inherited
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.splitRuntime
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.growAt
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.DupTable.after
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.dupTable
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.dupReply
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.dupAllocate
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.dupAddress
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.dupAppend
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.dupReleases
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.dupRuntime
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.moved
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.copied
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.copiedSpare

@@ -72,10 +72,12 @@ theorem given_abi {live : Word → Prop} {d : Nat} (h : Reserved d live)
   exact ite_eq_right away
 
 /-- The allocation link selects the reader, array or payload service.
-A one-entry array resets the index to zero. -/
+The OP_DUP temporary reuses the reader pool after the first reader
+has been released. A one-entry array resets the index to zero. -/
 def allocation (s : State) : Option State :=
   let n := (s.regs 10).toNat
-  if s.regs 1 = coreRV64GetOpBase + 318 then
+  if s.regs 1 = coreRV64GetOpBase + 318 ∨
+      s.regs 1 = coreRV64EvalScriptBase + 4672 then
     some (allocate s (reader n))
   else if s.regs 1 = coreRV64StackCopyBase + 446 then
     some (give s (headers (n / 24)) (n / 48))

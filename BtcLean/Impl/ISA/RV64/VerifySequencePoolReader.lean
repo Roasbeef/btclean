@@ -36,8 +36,7 @@ theorem sizeWord (bound : n < 2 ^ 31) : (word n).toNat = n := by
 theorem readerReply (pc : s.pc = coreRV64OperatorNewBase) (ra : s.regs 1 = coreRV64GetOpBase + 318)
     (size : s.regs 10 = word n) (bound : n < 2 ^ 31) :
     respond s = some (allocate s (reader n)) := by
-  rw [atNew pc, allocation, ra, size]
-  simp only [sizeWord bound, ↓reduceIte]
+  rw [atNew pc, allocation, ite_eq_left (Or.inl ra), size, sizeWord bound]
 
 /-- The reader accepts every growth request below the signed 32-bit
 bound and releases its old buffer without modifying the new one. -/
