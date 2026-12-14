@@ -472,6 +472,9 @@ Checked claims:
   checks the linked RV64 runtime's twenty-byte comparison. Five
   groups suffice even for unaligned inputs, with an early return
   on the first mismatching group.
+* [RV64.EngineWitness.KeyHash.equalPlaced](RV64/EngineWitnessEqualPlaced.lean)
+  checks the nil or one-byte result above both original unlocking
+  items and the return to OP_EQUALVERIFY at +54.
 * [RV64.EngineWitness.KeyHash.equalCompared](RV64/EngineWitnessEqualCompared.lean)
   checks both removals and the linked twenty-byte comparison.
   Its bit is one exactly when the key hash matches the commitment.

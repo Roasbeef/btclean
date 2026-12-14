@@ -2080,6 +2080,15 @@ or one accordingly, with unchanged memory. This helper does not
 yet connect the comparison to the spending opcode.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteMemEqual`.
 
+[RV64.EngineWitness.KeyHash.equalPlaced](../../BtcLean/Impl/ISA/RV64/EngineWitnessEqualPlaced.lean)
+takes both branches from the actual comparison bit. A match calls
+runtime.newobject for the linked one-byte array. The modeled reply
+returns a fresh zeroed byte, then the client writes one. A mismatch
+uses a nil slice without that allocation. Both paths store the result
+above the signature and public key, then return a nil error to
+opcodeEqualVerify +54, before verification of the new top item.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessEqualPlaced`.
+
 [RV64.EngineWitness.KeyHash.equalCompared](../../BtcLean/Impl/ISA/RV64/EngineWitnessEqualCompared.lean)
 checks the two guarded prologues, both nipN calls and returns,
 and the linked runtime.memequal call and return. At opcodeEqual

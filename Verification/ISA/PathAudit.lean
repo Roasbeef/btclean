@@ -588,6 +588,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
 import BtcLean.Impl.ISA.RV64.ExecuteMemEqual
+import BtcLean.Impl.ISA.RV64.EngineWitnessEqualPlaced
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualCompared
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualLoaded
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualDispatch
@@ -2223,6 +2224,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Execute.returns_splitPush,
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
     ``ISA.RV64.Execute.memEqual,
+    ``ISA.RV64.EngineWitness.KeyHash.equalPlaced,
     ``ISA.RV64.EngineWitness.KeyHash.equalCompared,
     ``ISA.RV64.EngineWitness.KeyHash.equalLoaded,
     ``ISA.RV64.EngineWitness.KeyHash.equalDispatch,
@@ -3249,6 +3251,36 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.SpendImages.btcdRV64MemEqual, ``ISA.RV64.returns_block,
           ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.KeyHash.equalPlaced then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.EngineWitness.KeyHash.equalCompared,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualThrough.continueWith,
+            ``ISA.RV64.EngineWitness.KeyHash.Compared.place,
+            ``ISA.RV64.EngineWitness.DigestLayout.setup]),
+          (``ISA.RV64.EngineWitness.KeyHash.Compared.place,
+            [``ISA.RV64.EngineWitness.KeyHash.Compared.ready,
+            ``ISA.RV64.EngineWitness.KeyHash.ReadyEqual.place,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualStored.slots,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualStored.one,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualStored.links,
+            ``ISA.StackPush.fields, ``ISA.RV64.Execute.PushItem.keep]),
+          (``ISA.RV64.EngineWitness.KeyHash.Compared.ready,
+            [``ISA.RV64.Execute.unequalNil, ``ISA.RV64.EngineWitness.KeyHash.Compared.one]),
+          (``ISA.RV64.EngineWitness.KeyHash.Compared.one, [``ISA.RV64.Execute.equalObject,
+            ``ISA.RV64.EngineWitness.KeyHash.trueRuntime, ``ISA.TrueInfo.rv64,
+            ``ISA.RV64.Execute.equalByte]),
+          (``ISA.RV64.EngineWitness.KeyHash.ReadyEqual.place, [``ISA.RV64.Execute.equalRoom,
+            ``ISA.RV64.Execute.storeEqual, ``ISA.RV64.Execute.leaveEqual,
+            ``ISA.RV64.EngineWitness.KeyHash.Compared.saved])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.equalVerify,
+          ``ISA.RV64.EngineWitness.KeyHash.trueReply, ``ISA.RV64.EngineWitness.KeyHash.trueSpace,
+          ``ISA.SpendImages.btcdRV64TrueType, ``ISA.SpendImages.btcdRV64ByteType,
+          ``ISA.SpendImages.btcdRV64NewObjectTrampoline, ``ISA.SpendImages.btcdRV64OpcodeEqual,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.DigestEqual.agrees] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.equalCompared then
       for (caller, parts) in [
