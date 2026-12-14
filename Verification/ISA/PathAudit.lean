@@ -361,6 +361,7 @@ import BtcLean.Impl.ISA.X86.EvalPayloadSpare
 import BtcLean.Impl.ISA.X86.EvalPayloadFullItems
 import BtcLean.Impl.ISA.X86.EvalPayloadSequenceBegin
 import BtcLean.Impl.ISA.X86.EvalPayloadSequenceStep
+import BtcLean.Impl.ISA.X86.EvalPayloadSequence
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
@@ -1471,6 +1472,8 @@ run_cmd do
     ``ISA.X86.Eval.Payload.Sequence.readToken, ``ISA.X86.Eval.Payload.Sequence.Current.load,
     ``ISA.X86.Eval.Payload.Sequence.place, ``ISA.X86.Eval.Payload.Sequence.Point.check,
     ``ISA.X86.Eval.Payload.Sequence.Current.step,
+    ``ISA.X86.Eval.Payload.Sequence.finish, ``ISA.X86.Eval.Payload.Sequence.runPrefix,
+    ``ISA.X86.Eval.Payload.returns_sequence,
     ``ISA.X86.Eval.Payload.FullInputs.call, ``ISA.X86.Eval.Payload.FullInputs.insert,
     ``ISA.X86.Eval.Payload.FullInputs.resume, ``ISA.X86.Eval.Payload.fullPush,
     ``ISA.X86.Eval.Payload.fullLimit,
@@ -3422,6 +3425,16 @@ run_cmd do
       for part in [``ISA.X86.StackCopy.returns_growth, ``ISA.X86.Eval.Copy.callCopyFull,
           ``ISA.X86.Eval.Payload.returns_pair, ``ISA.X86.Eval.Payload.secondInsertion] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Eval.Payload.returns_sequence then
+      for part in [``ISA.X86.Eval.Payload.Sequence.begin,
+          ``ISA.X86.Eval.Payload.Sequence.firstPoint, ``ISA.X86.Eval.Payload.Sequence.runPrefix,
+          ``ISA.X86.Eval.Payload.Sequence.Current.step,
+          ``ISA.X86.Eval.Payload.Sequence.Stack.free, ``ISA.X86.Eval.Payload.Sequence.finish,
+          ``ISA.X86.Eval.Payload.Sequence.Frame.returned,
+          ``ISA.X86.Eval.Payload.Sequence.Stack.returned,
+          ``ISA.X86.Eval.Payload.finishAfterLimit, ``ISA.X86.Eval.Payload.release,
+          ``ISA.X86.Eval.retireAfter, ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Eval.Payload.Sequence.Current.step then
       for part in [``ISA.X86.Eval.Payload.Sequence.Current.load,
           ``ISA.X86.Eval.Payload.Sequence.Point.invoke,

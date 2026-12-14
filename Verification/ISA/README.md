@@ -3751,6 +3751,15 @@ uses the capacity when releasing the reader at the final exit.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadReadAgain`
 and `lake build BtcLean.Impl.ISA.X86.EvalPayloadFinish`.
 
+[X86.Eval.Payload.returns_sequence](../../BtcLean/Impl/ISA/X86/EvalPayloadSequence.lean)
+follows every push through the x86-64 interpreter. At exhaustion
+the interpreter releases the reader at its capacity and returns
+the complete stack. The runtime contract for insertion into a
+spare slot preserves the live reader scratch area. A concrete
+allocator that spills below the pushed link needs a separate
+proof that those writes preserve the required data.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadSequence`.
+
 [X86.Sequence.Current.step](../../BtcLean/Impl/ISA/X86/EvalPayloadSequenceStep.lean)
 starts at the checkpoint after a depth check. It reads the next
 token and inserts the payload by relocating the previous headers

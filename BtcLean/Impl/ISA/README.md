@@ -1065,6 +1065,9 @@ Checked claims:
 * [SecondCall.read](X86/EvalPayloadReadAgain.lean) accepts a
   partially filled vector. [finishAfterLimit](X86/EvalPayloadFinish.lean)
   releases the reader at its capacity after the depth check.
+* [X86.Eval.Payload.returns_sequence](X86/EvalPayloadSequence.lean)
+  returns the occupied stack in order and releases the reader
+  for any nonempty sequence of pushes within the stated limits.
 * [X86.Sequence.Current.step](X86/EvalPayloadSequenceStep.lean)
   reads and inserts the next token, preserving the earlier stack
   entries and the unconsumed suffix.

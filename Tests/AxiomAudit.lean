@@ -4142,6 +4142,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.place
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Point.check
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Current.step
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.protectedSpan
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.callerSpan
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Stack.free
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Stack.returned
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Frame.returned
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.runPrefix
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.returns_sequence
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Success.refines
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Following.refines
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Success.refines
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.Success.refines
