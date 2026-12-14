@@ -2378,6 +2378,15 @@ fallback for larger reader requests satisfies the library
 contract. The supported scripts use only the first 520 sizes.
 Replay with `lake build BtcLean.Impl.ISA.Core.SequencePoolSpace`.
 
+The RV64 [responder](../../BtcLean/Impl/ISA/RV64/VerifySequencePoolService.lean)
+selects the reader, array or payload pool by the linked
+return address. It implements successful allocation, copying,
+zero fill and sized delete as byte-memory transitions.
+[Permissions](../../BtcLean/Impl/ISA/RV64/VerifySequencePoolLayout.lean)
+protect its private index at `0x90000000` from client access
+and limit instruction fetches to eleven linked images.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySequencePoolSpace`.
+
 [RV64.VerifySequenceExample.readbacks](../../BtcLean/Impl/ISA/RV64/VerifySequenceExample.lean)
 uses the general loop on the same five locking bytes. The reached
 allocation calls fix both one-byte payload addresses.

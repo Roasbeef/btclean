@@ -1304,6 +1304,10 @@ Checked claims:
   keeps every previous payload and the old header array separate
   from the new allocation. [reader_fresh](Core/SequencePoolReader.lean)
   places the temporary reader outside those regions.
+* [RV64.VerifySequencePool.insertion](RV64/VerifySequencePoolSpace.lean)
+  supplies the reached allocation calls for both spare and
+  growing arrays. [moves](RV64/VerifySequencePoolService.lean)
+  copies the requested bytes from a snapshot.
 * [RV64.VerifySequenceExample.readbacks](RV64/VerifySequenceExample.lean)
   checks both copied bytes and the 48-byte array through the
   general verifier loop. The caller sees a0 equal to one and
