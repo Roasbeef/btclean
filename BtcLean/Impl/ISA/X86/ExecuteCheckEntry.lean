@@ -156,19 +156,20 @@ top stack entry, leaving its own return address in memory. -/
 def popStores (m : Memory) (sp : Word) : Memory :=
   storeLE 8 (storeLE 8 m (sp + 312) (sp + 368)) (sp + 288) (btcdAMD64PopBoolBase + 22)
 
-/-- The PopBool prologue passes the original main stack address to
-nipN with index zero after the guard check. -/
-theorem callNip (mapped : Mapped btcdAMD64PopBoolBase btcdAMD64PopBool m)
+/-- The checked PopBool entry saves the supplied caller frame and
+reaches nipN with the original stack receiver and index zero. -/
+theorem callNipAt {caller : Word} (mapped : Mapped btcdAMD64PopBoolBase btcdAMD64PopBool m)
     (ex : UserSpan p.executable btcdAMD64PopBoolBase btcdAMD64PopBool.size)
     (safe : DisjointRead sp 440 btcdAMD64PopBoolBase btcdAMD64PopBool.size)
     (write : UserSpan p.writable sp 440)
-    (top : r 4 = sp + 320) (base : r 5 = sp + 368)
+    (top : r 4 = sp + 320) (base : r 5 = caller)
     (guard : UserSpan p.readable (r 14 + 16) 8)
     (room : (readLE m (r 14 + 16) 8).toNat < (sp + 320).toNat) :
     CheckedArrives p ⟨btcdAMD64PopBoolBase, r, f, m, fs⟩ (fun t =>
       t.pc = btcdAMD64NipNBase ∧ t.regs 4 = sp + 288 ∧ t.regs 5 = sp + 312 ∧
       t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
-      t.regs 0 = r 0 ∧ t.regs 3 = 0 ∧ t.mem = popStores m sp) := by
+      t.regs 0 = r 0 ∧ t.regs 3 = 0 ∧ t.mem =
+        storeLE 8 (storeLE 8 m (sp + 312) caller) (sp + 288) (btcdAMD64PopBoolBase + 22)) := by
   have initial : Framed m m sp 440 := fun _ _ _ => rfl
   x86_block mapped
   simp only [zeroAdd, top]
@@ -182,5 +183,20 @@ theorem callNip (mapped : Mapped btcdAMD64PopBoolBase btcdAMD64PopBool m)
     rfl, rfl, rfl, rfl⟩
   dsimp only
   decide
+
+/-- The PopBool prologue passes the original main stack address to
+nipN with index zero after the guard check. -/
+theorem callNip (mapped : Mapped btcdAMD64PopBoolBase btcdAMD64PopBool m)
+    (ex : UserSpan p.executable btcdAMD64PopBoolBase btcdAMD64PopBool.size)
+    (safe : DisjointRead sp 440 btcdAMD64PopBoolBase btcdAMD64PopBool.size)
+    (write : UserSpan p.writable sp 440)
+    (top : r 4 = sp + 320) (base : r 5 = sp + 368)
+    (guard : UserSpan p.readable (r 14 + 16) 8)
+    (room : (readLE m (r 14 + 16) 8).toNat < (sp + 320).toNat) :
+    CheckedArrives p ⟨btcdAMD64PopBoolBase, r, f, m, fs⟩ (fun t =>
+      t.pc = btcdAMD64NipNBase ∧ t.regs 4 = sp + 288 ∧ t.regs 5 = sp + 312 ∧
+      t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
+      t.regs 0 = r 0 ∧ t.regs 3 = 0 ∧ t.mem = popStores m sp) :=
+  callNipAt mapped ex safe write top base guard room
 
 end BtcLean.Impl.ISA.X86.Execute

@@ -28,17 +28,19 @@ set_option maxRecDepth 32768
 variable {p : Permissions} {m heap : Memory} {r : Nat → Word} {f : Flags}
   {sp vm fs bp ra : Word}
 
-/-- With a nil error and a zero-length slice the loop reads no
-payload bytes and returns false to the final condition check. -/
-theorem leavePopEmpty (mapped : Mapped btcdAMD64PopBoolBase btcdAMD64PopBool m)
+/-- PopBool returns false on the nil slice to the
+supplied caller link with the original frame pointer. -/
+theorem leavePopEmptyAt {caller ret : Word}
+    (mapped : Mapped btcdAMD64PopBoolBase btcdAMD64PopBool m)
     (ex : UserSpan p.executable btcdAMD64PopBoolBase btcdAMD64PopBool.size)
     (read : UserSpan p.readable sp 440) (top : r 4 = sp + 296)
-    (saved : readLE m (sp + 312) 8 = sp + 368)
-    (link : readLE m (sp + 320) 8 = btcdAMD64CheckErrorConditionBase + 314)
+    (saved : readLE m (sp + 312) 8 = caller)
+    (link : readLE m (sp + 320) 8 = ret)
+    (user : ret.toNat < 2 ^ 47)
     (nil : r 7 = 0) (empty : r 3 = 0) :
     RunToRet (some p) ⟨btcdAMD64PopBoolBase + 22, r, f, m, fs⟩ (fun t =>
-      t.pc = btcdAMD64CheckErrorConditionBase + 314 ∧ t.regs 4 = sp + 328 ∧
-      t.regs 5 = sp + 368 ∧ t.regs 14 = r 14 ∧ t.fsBase = fs ∧
+      t.pc = ret ∧ t.regs 4 = sp + 328 ∧
+      t.regs 5 = caller ∧ t.regs 14 = r 14 ∧ t.fsBase = fs ∧
       t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧ t.mem = m ∧
       t.regs 0 = 0 ∧ t.regs 3 = 0 ∧ t.regs 1 = 0) := by
   have access : Need (some p)
@@ -51,8 +53,23 @@ theorem leavePopEmpty (mapped : Mapped btcdAMD64PopBoolBase btcdAMD64PopBool m)
   rw [empty, ite_eq_left (by decide)]
   x86_block mapped
   rw [top, BitVec.add_assoc, BitVec.add_assoc, BitVec.add_assoc]
-  have target : (readLE m (sp + 320) 8).toNat < 2 ^ 47 := by rw [link]; decide
+  have target : (readLE m (sp + 320) 8).toNat < 2 ^ 47 := by rw [link]; exact user
   exact ⟨Spend.xSlot read (by decide), Spend.xSlot read (by decide), target, link, rfl, saved⟩
+
+/-- With a nil error and a zero-length slice the loop reads no
+payload bytes and returns false to the final condition check. -/
+theorem leavePopEmpty (mapped : Mapped btcdAMD64PopBoolBase btcdAMD64PopBool m)
+    (ex : UserSpan p.executable btcdAMD64PopBoolBase btcdAMD64PopBool.size)
+    (read : UserSpan p.readable sp 440) (top : r 4 = sp + 296)
+    (saved : readLE m (sp + 312) 8 = sp + 368)
+    (link : readLE m (sp + 320) 8 = btcdAMD64CheckErrorConditionBase + 314)
+    (nil : r 7 = 0) (empty : r 3 = 0) :
+    RunToRet (some p) ⟨btcdAMD64PopBoolBase + 22, r, f, m, fs⟩ (fun t =>
+      t.pc = btcdAMD64CheckErrorConditionBase + 314 ∧ t.regs 4 = sp + 328 ∧
+      t.regs 5 = sp + 368 ∧ t.regs 14 = r 14 ∧ t.fsBase = fs ∧
+      t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧ t.mem = m ∧
+      t.regs 0 = 0 ∧ t.regs 3 = 0 ∧ t.regs 1 = 0) :=
+  leavePopEmptyAt mapped ex read top saved link (by decide) nil empty
 
 /-- The condition check saves the loop's base pointer and then
 pushes the address that follows the PopBool call. -/

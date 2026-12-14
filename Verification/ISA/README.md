@@ -1208,6 +1208,14 @@ Boolean and return a nil error to opcodeEqualVerify +37. The wrapper
 still has to consume this result.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqualPlaced`.
 
+[X86.EngineWitness.KeyHash.equalTested](../../BtcLean/Impl/ISA/X86/EngineWitnessEqualTested.lean)
+checks the call to abstractVerify after opcodeEqual returns. The caller supplies
+the OP_EQUALVERIFY record, the engine and error code 21. PopBool calls
+nipN to remove the just-pushed slice and returns the HASH160 comparison
+in AL at abstractVerify +42. The remaining two slots still point to the
+original signature and public key.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqualTested`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
