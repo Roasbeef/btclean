@@ -34,8 +34,8 @@ variable {p : Permissions} {m heap : Memory} {r : Nat → Word}
 
 /-- From a repeated Step entry, a supported push in the remaining
 script reaches the stack-limit check with the exact new item and
-all earlier slots and script control fields intact. -/
-theorem PushReady.pushControl
+the earlier slots, control fields and exact tokenizer and dispatch effects. -/
+theorem PushReady.pushEffects
     (ready : PushReady live m old vm main ra (r 27) data index bytes pos capacity.toNat
       d ordinal count step)
     (valid : index = 0 ∨ index = 1)
@@ -61,7 +61,10 @@ theorem PushReady.pushControl
       PushAfter live m old vm main ra (r 27) data index bytes (pos + token.byteSize)
         capacity.toNat (d + 1) ordinal count w ∧
       PushItem p live m old main data d pos capacity.toNat token w.mem ∧
-      PriorSlots main d step.mem w.mem ∧ PushControl vm step.mem w.mem) := by
+      PriorSlots main d step.mem w.mem ∧ PushControl vm step.mem w.mem ∧
+      ∃ out, ReadEffects step.mem out (base old) vm ∧
+        AfterPush out (dispatchBase old) vm main (r 27) data d 1003 pos
+          capacity.toNat token w) := by
   obtain ⟨pc, rs, out⟩ := step
   have addr : pc = btcdRV64EngineStepBase := ready.pc
   subst pc
@@ -99,10 +102,46 @@ theorem PushReady.pushControl
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, post⟩ := path
   rw [pushTop] at post
   have effects := post.2.2.2.2.2.2.2.2.2.2
-  exact pushed.afterControl original ready.fields
+  exact pushed.afterEffects original ready.fields
     (effects.refreshCalls ready.calls (separate clear).1)
     (effects.refreshLive ready.kept free engine) env image ctx engine items clear free frame
     h array inside parsed whole
+
+/-- From a repeated Step entry, a supported push in the remaining
+script reaches the stack-limit check with the exact new item and
+all earlier slots and script control fields intact. -/
+theorem PushReady.pushControl
+    (ready : PushReady live m old vm main ra (r 27) data index bytes pos capacity.toNat
+      d ordinal count step)
+    (valid : index = 0 ∨ index = 1)
+    (success : Success p live old vm pair m r script len sigCap main alt s)
+    (env : Setup p live old m) (images : Images p live old m)
+    (image : ParserImage p live m old (r 27))
+    (ctx : ParseInput p live m old (r 27) data capacity bytes)
+    (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess p btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess p btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (table : Span p.readable btcdRV64OpcodesBase (256 * 32))
+    (clear : Clear old vm 440) (free : StackClear live old)
+    (frame : DispatchStack p live old vm main)
+    (array : DisjointRead (dispatchBase old) 472 main (24 * 1003))
+    (space : d < 1003) (size : bytes.length ≤ 10000)
+    (inside : pos < bytes.length) (whole : Spend.Parses (bytes.drop pos))
+    (parsed : Script.Token.read bytes[pos] (bytes.drop (pos + 1)) = some (token, rest))
+    (lo : 1 ≤ token.opcode.toNat) (hi : token.opcode.toNat ≤ 78)
+    (bounded : token.data.length ≤ 520) :
+    rest = bytes.drop (pos + token.byteSize) ∧ Spend.Parses rest ∧
+    CheckedArrives p step (fun w =>
+      PushAfter live m old vm main ra (r 27) data index bytes (pos + token.byteSize)
+        capacity.toNat (d + 1) ordinal count w ∧
+      PushItem p live m old main data d pos capacity.toNat token w.mem ∧
+      PriorSlots main d step.mem w.mem ∧ PushControl vm step.mem w.mem) := by
+  obtain ⟨suffix, whole, w, run, after, item, earlier, control, _⟩ :=
+    ready.pushEffects valid success env images image ctx code dispatch table clear free frame
+      array space size inside whole parsed lo hi bounded
+  exact ⟨suffix, whole, w, run, after, item, earlier, control⟩
+
 /-- From a repeated Step entry, a supported push in the remaining
 script reaches the stack-limit check with the exact new item and
 all earlier slots intact, at any depth below capacity. -/

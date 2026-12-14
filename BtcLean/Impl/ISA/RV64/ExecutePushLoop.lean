@@ -45,6 +45,65 @@ theorem pushFits (inside : pos < bytes.length)
   rw [List.length_cons, List.length_drop] at h
   omega
 
+/-- The bounded push loop keeps any memory invariant established on
+the first push and preserved by a checked transition to the next. -/
+theorem PushAfter.loopKeeping {more : List Script.Token}
+    (done : PushAfter live m old vm main ra g data index bytes pos n
+      prior.length (prior.length - 1) 0 t)
+    (items : PushItems p live m old main data n prior t.mem)
+    (offset : pos = (prior.map Script.Token.byteSize).sum)
+    (fits : pos ≤ bytes.length) (positive : 0 < prior.length)
+    (seq : Spend.PushSequence (bytes.drop pos) (tokens ++ more))
+    (count : prior.length + tokens.length ≤ 1001)
+    (keep : Memory → Prop) (start : keep t.mem)
+    (advance : ∀ {u : State} {atByte depth : Nat} {item : Script.Token} {tail : List UInt8},
+      PushAfter live m old vm main ra g data index bytes atByte n depth (depth - 1) 0 u →
+      keep u.mem → depth ≤ 1000 → ∀ (inside : atByte < bytes.length),
+      Spend.Parses (bytes.drop atByte) →
+      Script.Token.read bytes[atByte] (bytes.drop (atByte + 1)) = some (item, tail) →
+      1 ≤ item.opcode.toNat → item.opcode.toNat ≤ 78 → item.data.length ≤ 520 →
+      tail = bytes.drop (atByte + item.byteSize) ∧
+      CheckedArrives p u (fun v =>
+        PushAfter live m old vm main ra g data index bytes (atByte + item.byteSize) n
+          (depth + 1) (depth - 1 + 1) 0 v ∧
+        PushItem p live m old main data depth atByte n item v.mem ∧
+        PriorSlots main depth u.mem v.mem ∧ PushControl vm u.mem v.mem ∧ keep v.mem)) :
+    CheckedArrives p t (fun w =>
+      ∃ atByte, atByte = ((prior ++ tokens).map Script.Token.byteSize).sum ∧
+      atByte ≤ bytes.length ∧ Spend.PushSequence (bytes.drop atByte) more ∧
+      PushAfter live m old vm main ra g data index bytes atByte n
+        (prior ++ tokens).length ((prior ++ tokens).length - 1) 0 w ∧
+      PushItems p live m old main data n (prior ++ tokens) w.mem ∧
+      PushControl vm t.mem w.mem ∧ keep w.mem) := by
+  induction tokens generalizing prior pos t with
+  | nil =>
+    rw [List.append_nil]
+    exact ⟨t, .refl, pos, offset, fits, seq, done, items, ⟨rfl, rfl, rfl⟩, start⟩
+  | cons token tokens ih =>
+    have inside : pos < bytes.length := by
+      by_contra! ge
+      cases seq.nil_iff.mp (List.drop_eq_nil_of_le ge)
+    have whole := seq.parses
+    rw [List.drop_eq_getElem_cons inside] at seq
+    obtain ⟨_, rest, _, eq, read, nz, bounded, next⟩ := seq.read
+    cases eq
+    obtain ⟨lo, hi⟩ := Spend.pushBounds read nz
+    rw [List.length_cons] at count
+    obtain ⟨remaining, w, run, after, item, earlier, control, retained⟩ :=
+      advance done start (by omega) inside whole read lo hi bounded
+    have prefixItems := items.keep earlier after.kept
+    have pushed := prefixItems.append (token := token) (by rw [← offset]; exact item)
+    have length : (prior ++ [token]).length = prior.length + 1 := by simp
+    have ordinal : (prior ++ [token]).length - 1 = prior.length - 1 + 1 := by omega
+    rw [remaining] at next
+    obtain ⟨last, steps, cursor, sum, within, tailSeq, finished, allItems, ctrl, finalKeep⟩ :=
+      ih (prior := prior ++ [token]) (pos := pos + token.byteSize) (t := w)
+      (by rw [ordinal, length]; exact after) pushed
+      (by simp [offset]) (pushFits inside read) (by omega) next (by omega) retained
+    rw [List.append_assoc, List.singleton_append] at sum finished allItems
+    exact ⟨last, run.trans steps, cursor, sum, within, tailSeq, finished, allItems,
+      control.trans ctrl, finalKeep⟩
+
 /-- The engine executes a prefix ending at depth at most 1,001.
 It reaches the depth check with the exact remaining suffix, every
 item in order and the original control fields intact. -/
@@ -77,38 +136,19 @@ theorem PushAfter.loopUntil {more : List Script.Token}
         (prior ++ tokens).length ((prior ++ tokens).length - 1) 0 w ∧
       PushItems p live m old main data capacity.toNat (prior ++ tokens) w.mem ∧
       PushControl vm t.mem w.mem) := by
-  induction tokens generalizing prior pos t with
-  | nil =>
-    rw [List.append_nil]
-    exact ⟨t, .refl, pos, offset, fits, seq, done, items, rfl, rfl, rfl⟩
-  | cons token tokens ih =>
-    have inside : pos < bytes.length := by
-      by_contra! ge
-      cases seq.nil_iff.mp (List.drop_eq_nil_of_le ge)
-    have whole := seq.parses
-    rw [List.drop_eq_getElem_cons inside] at seq
-    obtain ⟨_, rest, _, eq, read, nz, bounded, next⟩ := seq.read
-    cases eq
-    obtain ⟨lo, hi⟩ := Spend.pushBounds read nz
-    rw [List.length_cons] at count
-    have h := pushStackOfReturn success env ctx free clear frame array
-    obtain ⟨u, path, ready, prev, first⟩ := done.resumeControl ctx env images image
-      (returnedFrame success).engine clear h.away size inside (by omega)
-    obtain ⟨remaining, _, w, run, after, item, earlier, second⟩ :=
-      ready.pushControl valid success env images image ctx code dispatch table clear free
-        frame array (by omega) size inside whole read lo hi bounded
-    have prefixItems := (items.keep prev ready.kept).keep earlier after.kept
-    have pushed := prefixItems.append (token := token) (by rw [← offset]; exact item)
-    have length : (prior ++ [token]).length = prior.length + 1 := by simp
-    have ordinal : (prior ++ [token]).length - 1 = prior.length - 1 + 1 := by omega
-    rw [remaining] at next
-    obtain ⟨last, steps, cursor, sum, within, tailSeq, finished, allItems, ctrl⟩ :=
-      ih (prior := prior ++ [token]) (pos := pos + token.byteSize) (t := w)
-      (by rw [ordinal, length]; exact after) pushed
-      (by simp [offset]) (pushFits inside read) (by omega) next (by omega)
-    rw [List.append_assoc, List.singleton_append] at sum finished allItems
-    exact ⟨last, (path.trans run).trans steps, cursor, sum, within, tailSeq, finished, allItems,
-      first.trans (second.trans ctrl)⟩
+  have h := pushStackOfReturn success env ctx free clear frame array
+  obtain ⟨w, path, atByte, sum, within, tailSeq, after, allItems, ctrl, _⟩ :=
+    done.loopKeeping items offset fits positive seq count (fun _ => True) trivial (by
+      intro u atByte depth item tail found _ enough inside whole read lo hi bounded
+      obtain ⟨v, path, ready, prev, first⟩ := found.resumeControl ctx env images image
+        (returnedFrame success).engine clear h.away size inside enough
+      obtain ⟨remaining, _, w, run, after, slot, earlier, second⟩ :=
+        ready.pushControl valid success env images image ctx code dispatch table clear free
+          frame array (by omega) size inside whole read lo hi bounded
+      exact ⟨remaining, w, path.trans run, after, slot,
+        fun i hi off fits => (earlier i hi off fits).trans (prev i hi off fits),
+        first.trans second, trivial⟩)
+  exact ⟨w, path, atByte, sum, within, tailSeq, after, allItems, ctrl⟩
 
 /-- After a nonempty prefix, the remaining pushes on the selected
 script run to the final Step stack check. Every payload is present

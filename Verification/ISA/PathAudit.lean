@@ -233,6 +233,10 @@ import BtcLean.Impl.ISA.RV64.ExecuteSplitReturn
 import BtcLean.Impl.ISA.RV64.ExecuteSplitPush
 import BtcLean.Impl.ISA.RV64.ExecuteSplitRun
 import BtcLean.Impl.ISA.RV64.ExecuteSplitSpend
+import BtcLean.Impl.ISA.RV64.ExecuteSwitchLoop
+import BtcLean.Impl.ISA.RV64.ExecuteSwitchSequence
+import BtcLean.Impl.ISA.RV64.ExecuteSwitchDup
+import BtcLean.Impl.ISA.RV64.ExecuteSwitchPair
 import BtcLean.Impl.ISA.RV64.ExecuteSwitch
 import BtcLean.Impl.ISA.RV64.ExecutePushSequence
 import BtcLean.Impl.ISA.RV64.ExecutePushFinish
@@ -1384,6 +1388,8 @@ run_cmd do
     ``ISA.RV64.Execute.SplitStack.returnsDup, ``ISA.RV64.EngineWitness.Dup.agrees,
     ``ISA.RV64.Execute.executeSplitPush,
     ``ISA.RV64.Execute.SplitStack.returns,
+    ``ISA.RV64.Execute.FirstPush.beforeSwitchSequence, ``ISA.RV64.Execute.executeSwitchSequence,
+    ``ISA.RV64.Execute.executeSwitchDup, ``ISA.RV64.Execute.executePairDup,
     ``ISA.RV64.Execute.FirstPush.switch,
     ``ISA.RV64.Execute.executePushVerdict, ``ISA.RV64.Execute.returns_pushSequence,
     ``ISA.RV64.Execute.PushAfter.loopUntil, ``ISA.RV64.Execute.executePushLimit,
@@ -5633,6 +5639,70 @@ run_cmd do
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Execute.PushCondition.observe] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Execute.executeSwitchSequence then
+      for (caller, parts) in [
+          (``ISA.RV64.Execute.PushPath.afterControl,
+            [``ISA.RV64.Execute.PushPath.afterEffects]),
+          (``ISA.RV64.Execute.PushReady.pushControl,
+            [``ISA.RV64.Execute.PushReady.pushEffects]),
+          (``ISA.RV64.Execute.PushReady.pushEffects,
+            [``ISA.RV64.Execute.PushPath.afterEffects,
+             ``ISA.RV64.Execute.ReadPath.push]),
+          (``ISA.RV64.Execute.PushAfter.loopUntil,
+            [``ISA.RV64.Execute.PushAfter.loopKeeping,
+             ``ISA.RV64.Execute.PushReady.pushControl]),
+          (``ISA.RV64.Execute.AfterPush.switchInputs,
+            [``ISA.RV64.Execute.AfterPush.switchStored]),
+          (``ISA.RV64.Execute.FirstPush.beforeSwitch,
+            [``ISA.RV64.Execute.FirstPush.beginSwitch]),
+          (``ISA.RV64.Execute.FirstPush.beginSwitch,
+            [``ISA.RV64.Execute.PushPath.afterEffects,
+             ``ISA.RV64.Execute.AfterPush.switchInputs]),
+          (``ISA.RV64.Execute.FirstPush.beforeSwitchSequence,
+            [``ISA.RV64.Execute.FirstPush.beginSwitch,
+             ``ISA.RV64.Execute.PushAfter.loopKeeping,
+             ``ISA.RV64.Execute.PushAfter.nextStep,
+             ``ISA.RV64.Execute.PushReady.pushEffects,
+             ``ISA.RV64.Execute.AfterPush.switchStored]),
+          (``ISA.RV64.Execute.executeSwitchSequence,
+            [``ISA.RV64.Execute.firstPush,
+             ``ISA.RV64.Execute.FirstPush.beforeSwitchSequence,
+             ``ISA.RV64.Execute.PushAfter.drop,
+             ``ISA.RV64.Execute.DropAt.run,
+             ``ISA.RV64.Execute.PushData.dropped,
+             ``ISA.RV64.Execute.SwitchInputs.dropped,
+             ``ISA.RV64.Execute.SwitchInputs.resume]),
+          (``ISA.RV64.Execute.executeSwitchDup,
+            [``ISA.RV64.Execute.executeSwitchSequence,
+             ``ISA.RV64.Execute.PushItems.last,
+             ``ISA.RV64.Execute.PushReady.dup,
+             ``ISA.RV64.Execute.PushItems.keep]),
+          (``ISA.RV64.Execute.executePairDup,
+            [``ISA.RV64.Execute.executeSwitchDup,
+             ``ISA.RV64.Execute.PushAfter.resumeControl,
+             ``ISA.RV64.Execute.PushItem.keep])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.RV64.Execute.executeSwitchSequence ||
+        n == ``ISA.RV64.Execute.executeSwitchDup || n == ``ISA.RV64.Execute.executePairDup then
+      for part in [``ISA.RV64.Execute.PushAfter.loopKeeping, ``ISA.RV64.Execute.PushItems.append,
+          ``ISA.RV64.Execute.AfterPush.switchStored, ``ISA.RV64.Execute.SwitchInputs.run,
+          ``ISA.RV64.Execute.stackLimitPush, ``ISA.RV64.Execute.moreBytes,
+          ``ISA.RV64.Execute.leaveMore, ``ISA.RV64.Execute.again,
+          ``ISA.RV64.Execute.readStepOfRead, ``ISA.RV64.Execute.dispatchPush,
+          ``ISA.RV64.Execute.selectLocking, ``ISA.RV64.Execute.copyLocking,
+          ``ISA.RV64.Execute.convert, ``ISA.Spend.PushSequence.read,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.RV64.Execute.FirstPush.switch, ``ISA.RV64.Execute.executeSplitPush,
+          ``ISA.RV64.Execute.executeDup, ``ISA.RV64.Execute.PushData.finish] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Execute.executeSwitchDup || n == ``ISA.RV64.Execute.executePairDup then
+      for part in [``ISA.RV64.Execute.PushReady.dup, ``ISA.RV64.Execute.dupOne,
+          ``ISA.RV64.Execute.PushItems.last, ``ISA.RV64.Execute.PushItems.keep,
+          ``ISA.RV64.Execute.dupPrior, ``ISA.SpendImages.btcdRV64DupN] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.Execute.FirstPush.switch then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.RV64.Execute.FirstPush.beforeSwitch, ``ISA.RV64.Execute.PushAfter.drop,

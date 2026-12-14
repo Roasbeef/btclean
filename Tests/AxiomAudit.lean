@@ -1644,6 +1644,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.SwitchInputs.dropped
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.SwitchInputs.resume
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.FirstPush.beforeSwitch
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushPath.afterEffects
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushReady.pushEffects
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushAfter.loopKeeping
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.AfterPush.switchStored
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.FirstPush.beginSwitch
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.FirstPush.beforeSwitchSequence
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.executeSwitchSequence
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.executeSwitchDup
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.executePairDup
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.FirstPush.switch
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushAfter.splitStack
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.SplitStack.dropped

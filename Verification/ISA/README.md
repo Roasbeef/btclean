@@ -1679,6 +1679,20 @@ calls DropN or PopBool. The independent evaluator rejects at the same
 item for any Script flags. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ExecutePushOverLimit`.
 
+[RV64.Execute.executeSwitchSequence](../../BtcLean/Impl/ISA/RV64/ExecuteSwitchSequence.lean)
+starts on a returned engine with 1 to 1,000 nonempty scriptSig pushes.
+Each payload has at most 520 bytes. The first DropN conversion must
+preserve both script headers and all occupied main-stack slots. Step
+then starts the nonempty locking script at byte zero with both the
+opcode index and charged count reset. Its first
+[OP_DUP](../../BtcLean/Impl/ISA/RV64/ExecuteSwitchDup.lean) copies the
+last slice header and charges one operation. At depth 1,001 the limit
+check remains pending. With [two unlocking items](../../BtcLean/Impl/ISA/RV64/ExecuteSwitchPair.lean)
+and more locking bytes, the path reaches the next Step at depth three.
+The first slot remains intact and the other two alias the second
+unlocking payload. The remaining opcodes and verdict are outside this
+claim. Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSwitchPair`.
+
 The [RV64 btcd switch](../../BtcLean/Impl/ISA/RV64/ExecuteSwitch.lean)
 preserves both script headers through the first DropN call.
 It checks the temporary tokenizer and all eleven copied words.

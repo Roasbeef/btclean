@@ -471,6 +471,12 @@ Checked claims:
   supplies this entry for any selected input among at most 2²¹.
   The [memory layout](RV64/EngineWitnessDupMemory.lean) adds the
   pinned DupN text to a separate copy of the split fixture.
+* [RV64.Execute.executeSwitchSequence](RV64/ExecuteSwitchSequence.lean)
+  carries 1 to 1,000 unlocking pushes to the first locking Step.
+  [OP_DUP](RV64/ExecuteSwitchDup.lean) duplicates the final slice
+  before the depth check. With [two pushes](RV64/ExecuteSwitchPair.lean)
+  and more locking bytes, Step checks depth three and the loop calls
+  it again at byte one. Both aliases still refer to scriptSig.
 * [RV64.Execute.FirstPush.switch](RV64/ExecuteSwitch.lean)
   follows the first push through the script switch. Step starts
   script one at offset zero with the unlocking item still present.
