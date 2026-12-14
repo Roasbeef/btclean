@@ -321,6 +321,7 @@ import BtcLean.Impl.ISA.X86.StackCopyEntry
 import BtcLean.Impl.ISA.X86.StackCopyData
 import BtcLean.Impl.ISA.X86.StackCopy
 import BtcLean.Impl.ISA.X86.StackCopyReturn
+import BtcLean.Impl.ISA.X86.StackCopyGrowCopy
 import BtcLean.Impl.ISA.X86.MemmoveRuntime
 import BtcLean.Impl.ISA.X86.EvalCopyCall
 import BtcLean.Impl.ISA.X86.EvalCopy
@@ -1249,6 +1250,14 @@ run_cmd do
     ``ISA.X86.StackCopy.bulkCopy, ``ISA.X86.StackCopy.copyPayload,
     ``ISA.X86.StackCopy.publish, ``ISA.X86.StackCopy.returns_copied,
     ``ISA.X86.StackCopy.returns_payload,
+    ``ISA.X86.StackCopy.requestDataAt,
+    ``ISA.X86.StackCopy.prepareDataAt,
+    ``ISA.X86.StackCopy.inlineByteAt,
+    ``ISA.X86.StackCopy.callCopyAt,
+    ``ISA.X86.StackCopy.resumeCopyAt,
+    ``ISA.X86.StackCopy.bulkCopyAt,
+    ``ISA.X86.StackCopy.allocateGrowth,
+    ``ISA.X86.StackCopy.copyGrowth,
     ``ISA.X86.Memmove.arrives, ``ISA.X86.Memmove.invoke,
     ``ISA.X86.Eval.Copy.callCopy, ``ISA.X86.Eval.Copy.copied,
     ``ISA.X86.Eval.Copy.copyLimit, ``ISA.X86.Eval.returns_balanced,
@@ -2679,14 +2688,54 @@ run_cmd do
           ``ISA.X86.Memmove.Request, ``ISA.X86.Memmove.Moved, ``ISA.X86.GetOp.Resumes,
           ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} missing {part}"
+    if n == ``ISA.X86.StackCopy.requestData then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.StackCopy.requestDataAt] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.X86.StackCopy.prepareData then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.StackCopy.prepareDataAt] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.X86.StackCopy.inlineByte then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.StackCopy.inlineByteAt] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.X86.StackCopy.callCopy then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.StackCopy.callCopyAt] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.X86.StackCopy.resumeCopy then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.StackCopy.resumeCopyAt] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.X86.StackCopy.bulkCopy then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.StackCopy.bulkCopyAt] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.X86.StackCopy.allocateGrowth then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.StackCopy.allocateArray, ``ISA.X86.StackCopy.requestDataAt,
+          ``ISA.X86.StackCopy.requested_slotsAt, ``ISA.X86.StackCopy.WaitingAt.after] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.StackCopy.copyGrowth then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.StackCopy.prepareDataAt, ``ISA.X86.StackCopy.inlineByteAt,
+          ``ISA.X86.StackCopy.bulkCopyAt, ``ISA.X86.StackCopy.GrowBulk.after] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.StackCopy.callCopyAt, ``ISA.X86.StackCopy.resumeCopyAt,
+          ``ISA.X86.Memmove.invoke, ``ISA.X86.Memmove.arrives, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
     if n == ``ISA.X86.StackCopy.returns_payload then
       for part in [``ISA.X86.StackCopy.start, ``ISA.X86.StackCopy.request,
           ``ISA.X86.StackCopy.requestHeader, ``ISA.X86.StackCopy.allocateHeader,
           ``ISA.X86.StackCopy.requestData, ``ISA.X86.StackCopy.allocate,
           ``ISA.X86.StackCopy.prepareData, ``ISA.X86.StackCopy.inlineByte,
-          ``ISA.X86.StackCopy.Bulk.after, ``ISA.X86.StackCopy.callCopy,
-          ``ISA.X86.Memmove.arrives, ``ISA.X86.Memmove.invoke, ``ISA.X86.StackCopy.resumeCopy,
-          ``ISA.X86.StackCopy.bulkCopy, ``ISA.X86.StackCopy.copyPayload,
+          ``ISA.X86.StackCopy.Bulk.after, ``ISA.X86.StackCopy.callCopyAt,
+          ``ISA.X86.Memmove.arrives, ``ISA.X86.Memmove.invoke, ``ISA.X86.StackCopy.resumeCopyAt,
+          ``ISA.X86.StackCopy.bulkCopy, ``ISA.X86.StackCopy.bulkCopyAt,
+          ``ISA.X86.StackCopy.copyPayload,
           ``ISA.X86.StackCopy.publish, ``ISA.X86.StackCopy.filled,
           ``ISA.X86.StackCopy.returns_copied, ``ISA.X86.StackCopy.cleanup,
           ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do

@@ -33,6 +33,16 @@ variable {p : Permissions} {r regs : Nat → Word} {f : Flags} {m heap out : Mem
 
 open BtcLean.Impl.ISA.SpendImages
 
+/-- A copy into any selected slot keeps the previous stack iterators,
+insertion slot, new base pointer and payload bytes. -/
+def CopiedAt (live : Word → Prop) (base beginPtr : Word) (count : Nat)
+    (array sp fs fresh buf ptr : Word) (n : Nat) (r : Nat → Word)
+    (m : Memory) (t : State) : Prop :=
+  t.pc = base + 280 ∧ t.fsBase = fs ∧
+  CopiedRegs r t.regs beginPtr count array sp fresh ptr n ∧
+  Heap.Preserved live sp 24 m t.mem ∧
+    ∀ i, i < n → t.mem (ptr + word i) = m (buf + word i)
+
 /-- Both copy paths establish the same continuation, byte equality
 and preservation of the live reads outside the two argument slots. -/
 def Copied (live : Word → Prop) (base sp fs fresh buf ptr : Word) (n : Nat)
@@ -61,8 +71,9 @@ theorem resolvedAfter (h : Memmove.Resolved p bias fn m)
 
 /-- The call reaches the resolved slot and copies the requested
 bytes. The checked reload reaches the common publication block. -/
-theorem bulkCopy (mapped : Mapped (bias + coreAMD64StackCopyBase) coreAMD64StackCopy m)
-    (ready : Ready r regs sp fresh ptr buf n)
+theorem bulkCopyAt {beginPtr array : Word} {count : Nat}
+    (mapped : Mapped (bias + coreAMD64StackCopyBase) coreAMD64StackCopy m)
+    (ready : ReadyAt r regs beginPtr count array sp fresh ptr buf n)
     (entry : UserSpan p.executable (bias + coreAMD64StackCopyBase) coreAMD64StackCopy.size)
     (read : UserSpan p.readable sp 112) (write : UserSpan p.writable sp 112)
     (align : sp.toNat % 16 = 8) (frame : Span live sp 120)
@@ -73,13 +84,14 @@ theorem bulkCopy (mapped : Mapped (bias + coreAMD64StackCopyBase) coreAMD64Stack
     (runtime : Memmove.Runtime p live fn response) :
     ∃ t, ViaCopy p live response (bias + coreAMD64StackCopyBase) fn sp buf ptr n
         ⟨(bias + coreAMD64StackCopyBase) + 259, regs, f, m, fs⟩ t ∧
-      Copied live (bias + coreAMD64StackCopyBase) sp fs fresh buf ptr n r m t := by
+      CopiedAt live (bias + coreAMD64StackCopyBase) beginPtr count array sp fs fresh
+        buf ptr n r m t := by
   have low : ((bias + coreAMD64StackCopyBase) + -7766048).toNat < 2 ^ 47 := by
     rw [Memmove.copy_address]
     have first := (loaded.2.1.2 0 (by decide +kernel)).1
     rwa [show BitVec.ofNat 64 0 = 0 from rfl, addZero] at first
   obtain ⟨_, ⟨pc, rs, flags, mem, thread⟩, path, dest, seg, top, dst, arg, len, held, state⟩ :=
-    callCopy (f := f) (fs := fs) mapped ready write low entry
+    callCopyAt (f := f) (fs := fs) mapped ready write low entry
   dsimp only at dest seg top dst arg len held state
   rw [Memmove.copy_address] at dest
   subst pc thread mem
@@ -100,8 +112,8 @@ theorem bulkCopy (mapped : Mapped (bias + coreAMD64StackCopyBase) coreAMD64Stack
   rw [top] at stack
   rw [dst] at value
   subst back tls
-  have after : Acquired r rt fresh := by
-    simp (disch := decide) only [Acquired, saved]
+  have after : AcquiredAt r rt beginPtr count array fresh := by
+    simp (disch := decide) only [AcquiredAt, saved]
     exact held
   have length : readLE out (sp + 16#64) 8 = word n := by
     rw [keep.read (frame.field 16 8 (by decide))]
@@ -112,7 +124,7 @@ theorem bulkCopy (mapped : Mapped (bias + coreAMD64StackCopyBase) coreAMD64Stack
     rw [sep.read_store, Scan.read_eight]
   have image := keep.mapped code (Eval.preserve path mapped entry)
   obtain ⟨_, t, run, pc, thread, done, same⟩ :=
-    resumeCopy (f := ff) (fs := fs) image after stack value length read entry
+    resumeCopyAt (f := ff) (fs := fs) image after stack value length read entry
   refine ⟨t, ?_, pc, thread, done, ?_, ?_⟩
   · rw [ViaCopy, ite_eq_right (by omega)]
     rw [top, link, arg, dst] at via
@@ -124,5 +136,22 @@ theorem bulkCopy (mapped : Mapped (bias + coreAMD64StackCopyBase) coreAMD64Stack
     rw [arg, dst] at copied
     exact (copied i hi).trans ((pushed_frame m sp (bias + coreAMD64StackCopyBase) n).byte
       (Output.narrow gap (by decide)) hi)
+
+/-- For the first insertion the allocation starts at the selected slot. -/
+theorem bulkCopy (mapped : Mapped (bias + coreAMD64StackCopyBase) coreAMD64StackCopy m)
+    (ready : Ready r regs sp fresh ptr buf n)
+    (entry : UserSpan p.executable (bias + coreAMD64StackCopyBase) coreAMD64StackCopy.size)
+    (read : UserSpan p.readable sp 112) (write : UserSpan p.writable sp 112)
+    (align : sp.toNat % 16 = 8) (frame : Span live sp 120)
+    (code : Span live (bias + coreAMD64StackCopyBase) coreAMD64StackCopy.size)
+    (src : Span live buf n) (source : UserSpan p.readable buf n) (gap : DisjointRead sp 112 buf n)
+    (alloc : DataAllocation live p ptr n) (bulk : 1 < n) (bound : n ≤ 520)
+    (loaded : Memmove.Resolved p bias fn (pushed m sp (bias + coreAMD64StackCopyBase) n))
+    (runtime : Memmove.Runtime p live fn response) :
+    ∃ t, ViaCopy p live response (bias + coreAMD64StackCopyBase) fn sp buf ptr n
+        ⟨(bias + coreAMD64StackCopyBase) + 259, regs, f, m, fs⟩ t ∧
+      Copied live (bias + coreAMD64StackCopyBase) sp fs fresh buf ptr n r m t :=
+  bulkCopyAt (beginPtr := 0) (count := 0) (array := fresh) mapped ready entry read write
+    align frame code src source gap alloc bulk bound loaded runtime
 
 end BtcLean.Impl.ISA.X86.StackCopy

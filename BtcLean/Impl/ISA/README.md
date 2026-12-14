@@ -1030,6 +1030,9 @@ Checked claims:
   copy insertion through its request for one 24-byte element.
 * [X86.StackCopy.insert](X86/StackCopyData.lean) installs a single
   empty item without allocating a payload or relocating any items.
+* [X86.StackCopy.copyGrowth](X86/StackCopyGrowCopy.lean)
+  checks the payload copy into a new slot at the end of
+  a full stack, with a separate allocation for its bytes.
 * [X86.StackCopy.returns_payload](X86/StackCopyReturn.lean) follows
   two allocations, copies one to 520 bytes and returns the new
   stack with one item. [The copy](X86/StackCopyPayload.lean)

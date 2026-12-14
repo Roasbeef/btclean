@@ -36,6 +36,13 @@ def prepared (m : Memory) (fresh ptr : Word) (n : Nat) : Memory :=
   storeLE 8 (storeLE 8 (storeLE 8 m fresh ptr) (fresh + 8) ptr)
     (fresh + 16#64) (ptr + word n)
 
+/-- The copy branch keeps both the slot being filled and the start
+of the header allocation alongside its copy arguments. -/
+def ReadyAt (r regs : Nat → Word) (beginPtr : Word) (count : Nat)
+    (array sp fresh ptr buf : Word) (n : Nat) : Prop :=
+  AcquiredAt r regs beginPtr count array fresh ∧ regs 4 = sp + 8 ∧
+    regs 1 = ptr ∧ regs 6 = buf ∧ regs 2 = word n
+
 /-- At the length branch the constructor keeps the allocation pointers,
 source pointer and byte count in the same registers on both paths. -/
 def Ready (r regs : Nat → Word) (sp fresh ptr buf : Word) (n : Nat) : Prop :=
@@ -51,18 +58,20 @@ theorem prepared_frame (m : Memory) (fresh ptr : Word) (n : Nat) :
 
 /-- With a legal nonempty source, the linked length comparison
 selects the inline byte branch exactly when the length is one. -/
-theorem prepareData (mapped : Mapped base coreAMD64StackCopy m)
-    (stack : regs 4 = sp + 8) (acquired : Acquired r regs fresh)
+theorem prepareDataAt {beginPtr array limit : Word} {count : Nat}
+    (mapped : Mapped base coreAMD64StackCopy m)
+    (stack : regs 4 = sp + 8) (acquired : AcquiredAt r regs beginPtr count array fresh)
     (slot : readLE m (sp + 16#64) 8 = r 2)
     (length : readLE m (sp + 32#64) 8 = word n)
     (alloc : regs 0 = ptr) (access : UserSpan p.readable sp 112)
     (source : UserSpan p.readable (r 2) 24) (dest : UserSpan p.writable fresh 24)
-    (item : Output.Header m (r 2) buf (buf + word n) (buf + word n))
+    (item : Output.Header m (r 2) buf (buf + word n) limit)
     (pos : 0 < n) (bound : n ≤ 520)
     (ex : UserSpan p.executable base coreAMD64StackCopy.size) :
     CheckedArrives p ⟨base + 206, regs, f, m, fs⟩ (fun t =>
       t.pc = (if n = 1 then base + 568 else base + 259) ∧ t.fsBase = fs ∧
-      Ready r t.regs sp fresh ptr buf n ∧ t.flags = .compare true (word n) 1 ∧
+      ReadyAt r t.regs beginPtr count array sp fresh ptr buf n ∧
+      t.flags = .compare true (word n) 1 ∧
       t.mem = prepared m fresh ptr n) := by
   obtain ⟨bp, old, dst, addr, left, head⟩ := acquired
   x86_block mapped
@@ -91,7 +100,24 @@ theorem prepareData (mapped : Mapped base coreAMD64StackCopy m)
     · exact (ex.2 568 (by decide +kernel)).1
     · exact (ex.2 259 (by decide +kernel)).1
   refine ⟨valid, _, .refl, rfl, rfl, ?_, rfl, rfl⟩
-  simp (config := { decide := true }) only [Ready, Acquired, put_apply, ↓reduceIte,
+  simp (config := { decide := true }) only [ReadyAt, AcquiredAt, put_apply, ↓reduceIte,
     stack, bp, left, old, dst, addr, head, and_true]
+
+/-- The first insertion has no old range and uses the base slot. -/
+theorem prepareData (mapped : Mapped base coreAMD64StackCopy m)
+    (stack : regs 4 = sp + 8) (acquired : Acquired r regs fresh)
+    (slot : readLE m (sp + 16#64) 8 = r 2)
+    (length : readLE m (sp + 32#64) 8 = word n)
+    (alloc : regs 0 = ptr) (access : UserSpan p.readable sp 112)
+    (source : UserSpan p.readable (r 2) 24) (dest : UserSpan p.writable fresh 24)
+    (item : Output.Header m (r 2) buf (buf + word n) (buf + word n))
+    (pos : 0 < n) (bound : n ≤ 520)
+    (ex : UserSpan p.executable base coreAMD64StackCopy.size) :
+    CheckedArrives p ⟨base + 206, regs, f, m, fs⟩ (fun t =>
+      t.pc = (if n = 1 then base + 568 else base + 259) ∧ t.fsBase = fs ∧
+      Ready r t.regs sp fresh ptr buf n ∧ t.flags = .compare true (word n) 1 ∧
+      t.mem = prepared m fresh ptr n) :=
+  prepareDataAt (beginPtr := 0) (count := 0) (array := fresh) mapped stack acquired slot length
+    alloc access source dest item pos bound ex
 
 end BtcLean.Impl.ISA.X86.StackCopy

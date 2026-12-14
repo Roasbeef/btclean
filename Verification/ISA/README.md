@@ -3548,6 +3548,13 @@ reaches the canary check after writing the new header, the main stack
 and a private length spill. Replay with
 `lake build BtcLean.Impl.ISA.X86.StackCopyData`.
 
+[X86.StackCopy.copyGrowth](../../BtcLean/Impl/ISA/X86/StackCopyGrowCopy.lean)
+protects both arrays while allocating the payload. The header
+receives the new pointer at the saved insertion offset. The
+helper copies one byte itself and uses the resolved memmove for
+longer inputs. The earlier elements stay live through the copy.
+Replay with `lake build BtcLean.Impl.ISA.X86.StackCopyGrowCopy`.
+
 [X86.StackCopy.returns_payload](../../BtcLean/Impl/ISA/X86/StackCopyReturn.lean)
 checks insertion of a nonempty item into a null stack. The linked
 helper requests a 24-byte header and a buffer of the parsed length.

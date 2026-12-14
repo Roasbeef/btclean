@@ -39,13 +39,13 @@ private theorem clearedOutside (m : Memory) (fresh : Word) :
 
 /-- The length, capacity, source pointer and return slot have their
 expected values after the helper clears the allocated header. -/
-theorem requested_slots (env : Inputs p live m r base sp fs canary)
-    (alloc : StackMove.Allocation live p fresh)
+theorem requested_slotsAt (frame : Span live sp 120)
+    (apart : ∀ {a : Word} {k : Nat}, Span live a k → DisjointRead fresh 24 a k)
     (slot : readLE heap (sp + 16#64) 8 = r 2) (n : Nat) :
     let out := requested heap sp fresh base n
     readLE out sp 8 = base + 206 ∧ readLE out (sp + 16#64) 8 = r 2 ∧
     readLE out (sp + 32#64) 8 = word n ∧ Spills live sp heap out := by
-  have away := Heap.Fresh.apart alloc env.frame
+  have away := apart frame
   have safe := away.field 16 8 (by decide)
   have link : DisjointRead sp 8 (sp + 16#64) 8 := by
     simpa using (show DisjointRead (sp + 0#64) 8 (sp + 16#64) 8 from
@@ -60,7 +60,17 @@ theorem requested_slots (env : Inputs p live m r base sp fs canary)
   · rw [len.read_store, Scan.read_eight]
   intro a k inside gap spill
   rw [(Output.narrow gap (by decide : 8 ≤ 24)).read_store, spill.read_store,
-    clearedOutside _ _ _ _ (Heap.Fresh.apart alloc inside)]
+    clearedOutside _ _ _ _ (apart inside)]
+
+/-- For the base slot the allocation itself separates the header from
+all live bytes and therefore from each saved word. -/
+theorem requested_slots (env : Inputs p live m r base sp fs canary)
+    (alloc : StackMove.Allocation live p fresh)
+    (slot : readLE heap (sp + 16#64) 8 = r 2) (n : Nat) :
+    let out := requested heap sp fresh base n
+    readLE out sp 8 = base + 206 ∧ readLE out (sp + 16#64) 8 = r 2 ∧
+    readLE out (sp + 32#64) 8 = word n ∧ Spills live sp heap out :=
+  requested_slotsAt env.frame (Heap.Fresh.apart alloc) slot n
 
 /-- Both allocator calls reach the pinned entry. With the two responses
 the helper reloads the source from its private frame and can initialize

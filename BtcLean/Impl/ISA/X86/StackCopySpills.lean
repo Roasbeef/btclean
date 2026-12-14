@@ -30,6 +30,11 @@ variable {p : Permissions} {r regs : Nat → Word} {f : Flags} {m heap out : Mem
   {live : Word → Prop} {response : State → Option State}
 
 
+/-- The capacity chosen by the helper stays beside the saved frame. -/
+def WaitingAt (live : Word → Prop) (sp canary capacity : Word) (r : Nat → Word)
+    (m out : Memory) : Prop :=
+  Heap.Preserved live sp 112 m out ∧ Saved out sp canary r ∧ readLE out (sp + 24#64) 8 = capacity
+
 /-- The live bytes outside the frame, the capacity and all caller
 registers that the epilogue will reload still have their values. -/
 def Waiting (live : Word → Prop) (sp canary : Word) (r : Nat → Word) (m out : Memory) : Prop :=
@@ -43,9 +48,9 @@ def Spills (live : Word → Prop) (sp : Word) (m out : Memory) : Prop :=
 
 /-- The saved registers, capacity and protected caller memory survive
 writes confined to the three nested call slots and non-live memory. -/
-theorem Waiting.after (h : Waiting live sp canary r m heap)
+theorem WaitingAt.after {capacity : Word} (h : WaitingAt live sp canary capacity r m heap)
     (frame : Span live sp 120) (keep : Spills live sp heap out) :
-    Waiting live sp canary r m out := by
+    WaitingAt live sp canary capacity r m out := by
   refine ⟨fun a k live gap => ?_, ?_, ?_⟩
   · exact (keep a k live (Output.narrow gap (by decide))
       (gap.storeField 32 8 (by decide))).trans (h.1 a k live gap)
@@ -69,17 +74,32 @@ theorem Waiting.after (h : Waiting live sp canary r m heap)
     exact (keep _ _ (frame.field 24 8 (by decide)) (by simpa using gap)
       (DisjointRead.atOffsets sp (by decide))).trans h.2.2
 
+/-- The first insertion preserves its capacity of one across the spills. -/
+theorem Waiting.after (h : Waiting live sp canary r m heap)
+    (frame : Span live sp 120) (keep : Spills live sp heap out) :
+    Waiting live sp canary r m out :=
+  WaitingAt.after (capacity := 1) h frame keep
+
 /-- A protected source header and its bytes are unchanged outside the frame. -/
+theorem sourceAfterAt {bytes : List UInt8} {limit : Word}
+    (source : Span live (r 2) 24) (safe : DisjointRead sp 112 (r 2) 24)
+    (payload : Output.Holds m (r 2) buf limit bytes)
+    (src : Span live buf bytes.length) (gap : DisjointRead sp 112 buf bytes.length)
+    (kept : Heap.Preserved live sp 112 m heap) :
+    Output.Holds heap (r 2) buf limit bytes := by
+  refine ⟨payload.1.after (fun i hi =>
+    kept _ _ (source.field i 8 hi) (safe.field i 8 hi)), ?_⟩
+  intro i hi
+  exact (kept.byte src gap hi).trans (payload.2 i hi)
+
+/-- The reader's first fully occupied vector survives the calls. -/
 theorem sourceAfter {bytes : List UInt8} (env : Inputs p live m r base sp fs canary)
     (payload : Output.Holds m (r 2) buf (buf + word bytes.length) bytes)
     (src : Span live buf bytes.length) (gap : DisjointRead sp 112 buf bytes.length)
     (kept : Heap.Preserved live sp 112 m heap) :
-    Output.Holds heap (r 2) buf (buf + word bytes.length) bytes := by
-  have safe : DisjointRead sp 112 (r 2) 24 := Output.narrow env.source.2.2.flip (by decide)
-  refine ⟨payload.1.after (fun i hi =>
-    kept _ _ (env.source.1.field i 8 hi) (safe.field i 8 hi)), ?_⟩
-  intro i hi
-  exact (kept.byte src gap hi).trans (payload.2 i hi)
+    Output.Holds heap (r 2) buf (buf + word bytes.length) bytes :=
+  sourceAfterAt env.source.1 (Output.narrow env.source.2.2.flip (by decide))
+    payload src gap kept
 
 /-- The first allocation supplies the uninitialized header. Its return
 registers and private frame are ready for the nonempty source test. -/

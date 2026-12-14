@@ -5,8 +5,8 @@ import BtcLean.Impl.ISA.Direct
 /-!
   # A second x86-64 allocation for a nonempty stack item
 
-  The first allocation gives one element header. The linked helper
-  clears the header and tests the difference of the source pointers.
+  The first allocation contains the insertion slot. The linked helper
+  clears that slot and tests the difference of the source pointers.
 
   Checked claims:
   * The second request uses precisely the source length.
@@ -43,6 +43,13 @@ private theorem mapPair {a lo hi : Word}
     (Spend.xSlot write (by decide))
 
 
+/-- Across the second allocator, the saved registers name the old
+stack range, the fresh allocation and its chosen insertion slot. -/
+def AcquiredAt (r regs : Nat → Word) (beginPtr : Word) (count : Nat)
+    (array fresh : Word) : Prop :=
+  regs 5 = beginPtr + word (24 * count) ∧ regs 12 = beginPtr ∧ regs 13 = r 7 ∧
+    regs 14 = fresh ∧ regs 3 = beginPtr + word (24 * count) ∧ regs 15 = array
+
 /-- The allocator preserves both copies of the element pointer
 and the registers holding the empty stack and destination. -/
 def Acquired (r regs : Nat → Word) (fresh : Word) : Prop :=
@@ -57,25 +64,28 @@ set_option maxHeartbeats 1500000 in
 -- Reduce the linked blocks from allocation return through the next call.
 /-- A nonempty source of at most 520 bytes reaches the second
 allocation with its length and exact return address. -/
-theorem requestData (mapped : Mapped base coreAMD64StackCopy m)
-    (stack : regs 4 = sp + 8) (pending : Pending r regs)
+theorem requestDataAt {beginPtr array limit : Word} {count : Nat}
+    (mapped : Mapped base coreAMD64StackCopy m)
+    (stack : regs 4 = sp + 8) (pending : PendingAt beginPtr count r regs)
     (slot : readLE m (sp + 16#64) 8 = r 2)
-    (ptr : regs 0 = fresh) (access : UserSpan p.readable sp 112)
+    (ptr : regs 0 = array) (atSlot : word (24 * count) + array = fresh)
+    (access : UserSpan p.readable sp 112)
     (write : UserSpan p.writable sp 112)
     (source : UserSpan p.readable (r 2) 24) (dest : UserSpan p.writable fresh 24)
-    (item : Output.Header m (r 2) buf (buf + word n) (buf + word n))
+    (item : Output.Header m (r 2) buf (buf + word n) limit)
     (pos : 0 < n) (bound : n ≤ 520) (apart : DisjointRead fresh 24 (r 2) 24)
     (target : (base + 0x33d460).toNat < 2 ^ 47)
     (ex : UserSpan p.executable base coreAMD64StackCopy.size) :
     CheckedArrives p ⟨base + 540, regs, f, m, fs⟩ (fun t =>
       t.pc = base + 0x33d460 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 7 = word n ∧
-      Acquired r t.regs fresh ∧ t.mem = requested m sp fresh base n) := by
+      AcquiredAt r t.regs beginPtr count array fresh ∧
+      t.mem = requested m sp fresh base n) := by
   obtain ⟨bp, old, dst, off, left⟩ := pending
   x86_block mapped
   x86_block mapped
-  simp only [stack, ptr, off, zeroAdd, BitVec.add_assoc, BitVec.reduceAdd]
+  simp only [stack, ptr, off, zeroAdd, atSlot, BitVec.add_assoc, BitVec.reduceAdd]
   refine ⟨Spend.xSlot access (by decide), ?_⟩
-  rw [slot]
+  rw [slot, ← BitVec.add_assoc (word (24 * count)) array, atSlot]
   have tail := Spend.xSlot (off := 16#64) (n := 8) dest (by decide)
   refine ⟨tail, ?_⟩
   have a := Eval.mapStore (v := 0) mapped ex tail
@@ -117,9 +127,26 @@ theorem requestData (mapped : Mapped base coreAMD64StackCopy m)
   · dsimp only
     rw [Scan.read_eight]
     rfl
-  · simp (config := { decide := true }) only [Acquired, put_apply, ↓reduceIte,
+  · simp (config := { decide := true }) only [AcquiredAt, put_apply, ↓reduceIte,
       bp, left, old, dst, and_true]
   · simp only [requested, cleared, BitVec.add_zero]
     rfl
+
+/-- On the first insertion the slot starts at the new allocation. -/
+theorem requestData (mapped : Mapped base coreAMD64StackCopy m)
+    (stack : regs 4 = sp + 8) (pending : Pending r regs)
+    (slot : readLE m (sp + 16#64) 8 = r 2)
+    (ptr : regs 0 = fresh) (access : UserSpan p.readable sp 112)
+    (write : UserSpan p.writable sp 112)
+    (source : UserSpan p.readable (r 2) 24) (dest : UserSpan p.writable fresh 24)
+    (item : Output.Header m (r 2) buf (buf + word n) (buf + word n))
+    (pos : 0 < n) (bound : n ≤ 520) (apart : DisjointRead fresh 24 (r 2) 24)
+    (target : (base + 0x33d460).toNat < 2 ^ 47)
+    (ex : UserSpan p.executable base coreAMD64StackCopy.size) :
+    CheckedArrives p ⟨base + 540, regs, f, m, fs⟩ (fun t =>
+      t.pc = base + 0x33d460 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 7 = word n ∧
+      Acquired r t.regs fresh ∧ t.mem = requested m sp fresh base n) :=
+  requestDataAt (beginPtr := 0) (count := 0) (array := fresh) mapped stack pending slot ptr
+    (BitVec.zero_add _) access write source dest item pos bound apart target ex
 
 end BtcLean.Impl.ISA.X86.StackCopy
