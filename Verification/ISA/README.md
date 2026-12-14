@@ -1105,6 +1105,13 @@ The three primitive responses remain explicit. This result stops
 before the opcode handler returns.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessHashPublished`.
 
+[X86.EngineWitness.KeyHash.hashStep](../../BtcLean/Impl/ISA/X86/EngineWitnessHashStep.lean)
+checks the three x86-64 returns from the OP_HASH160 epilogue.
+The stored links lead to dispatchOpcode +2437, executeOpcode +624
+and Step +331. The caller receives a nil error with the signature,
+key and computed digest intact. The stack depth check is next.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessHashStep`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

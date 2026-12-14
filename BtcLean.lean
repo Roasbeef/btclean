@@ -1295,6 +1295,9 @@ import BtcLean.Impl.ISA.X86.EngineWitnessHashWrites
 import BtcLean.Impl.ISA.X86.EngineWitnessHashStack
 import BtcLean.Impl.ISA.X86.EngineWitnessHashPlace
 import BtcLean.Impl.ISA.X86.EngineWitnessHashPublished
+import BtcLean.Impl.ISA.X86.ExecuteHashExit
+import BtcLean.Impl.ISA.X86.EngineWitnessHashBack
+import BtcLean.Impl.ISA.X86.EngineWitnessHashStep
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

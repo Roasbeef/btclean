@@ -936,6 +936,9 @@ Checked claims:
   checks the in-place HASH160 stack update. The two original
   pushes retain their bytes and the new top slice contains the
   twenty-byte hash of the second push.
+* [X86.EngineWitness.KeyHash.hashStep](X86/EngineWitnessHashStep.lean)
+  checks the three returns from OP_HASH160 to Step. Both words
+  of the error are zero, and the three stack entries are unchanged.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.
