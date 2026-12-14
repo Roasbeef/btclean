@@ -522,7 +522,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 191
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 197
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -554,6 +554,12 @@ They make no claim about the computed digest. Both pins include
 the two failure strings and the `[1]byte` allocation type. RV64 pins the
 linker trampolines and x86-64 pins `memeqbody` and the `executeOpcode`
 switch table.
+
+[SignatureImages](../../BtcLean/Impl/ISA/SignatureImages.lean) records
+`(*Engine).checkPubKeyEncoding`, `newBaseSigVerifier` and
+`(*sigVerifier).Verify` from both pinned btcd executables. These
+entries bind each linked address and body. Proving the outcome of a
+signature check requires additional execution proofs.
 
 [CoreHashImages](../../BtcLean/Impl/ISA/CoreHashImages.lean) binds
 the SHA-256 and RIPEMD-160 constructors, `Write` and `Finalize`.

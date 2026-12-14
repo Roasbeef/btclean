@@ -239,6 +239,10 @@ The caller supplies the loaded bytes and memory permissions at entry.
 [SpendImages](SpendImages.lean) contains the pinned entry bytes for
 both btcd and Core, plus the first 24 bytes of the Go allocation
 descriptors for the engine, script pair, stack items and bytes.
+[SignatureImages](SignatureImages.lean) binds the public key encoding
+check, base signature verifier constructor and verification method on
+both btcd targets to bytes in the pinned executable segments.
+
 [StackImages](StackImages.lean) binds both btcd DupN and OP_HASH160
 handlers, the digest allocation descriptors, the Hash160 and
 RIPEMD-160 wrappers, and both SHA-256 entry points.
