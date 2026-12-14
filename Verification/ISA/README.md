@@ -1233,6 +1233,15 @@ pinned ELF. Bytes outside these intervals need not match.
 Replay the proof with
 `lake build BtcLean.Impl.ISA.RV64.EngineWitnessAgreement`.
 
+[X86.EngineWitness.agrees](../../BtcLean/Impl/ISA/X86/EngineWitnessPositive.lean)
+binds the same count, index and two scripts to the pinned x86-64
+layout. The model uses a stacked return address and preserves RBP,
+the goroutine pointer, FS base and both halves of XMM15. The modeled
+conversion sees the 24-byte descriptor size at `0xa42ec0` and the
+46-byte message at `0xad7d6f`. EngineCheck compares all populated
+intervals and register slots 0 through 47 on this target as well.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessPositive`.
+
 Three more cases per binary stop at the constructor return. Each
 selects a different input with a nonempty scriptSig and checks the
 original lengths and capacities in the two script headers and the

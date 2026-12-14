@@ -694,6 +694,12 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessPositive
 import BtcLean.Impl.ISA.RV64.EngineWitnessAgreement
 import BtcLean.Impl.ISA.X86.EngineResult
+import BtcLean.Impl.ISA.X86.EngineResponder
+import BtcLean.Impl.ISA.X86.EngineResponderRegions
+import BtcLean.Impl.ISA.X86.EngineResponderPositive
+import BtcLean.Impl.ISA.X86.EngineWitnessMemory
+import BtcLean.Impl.ISA.X86.EngineWitnessSetup
+import BtcLean.Impl.ISA.X86.EngineWitnessPositive
 import BtcLean.Impl.ISA.InputAccess
 import BtcLean.Impl.ISA.CoreHeap
 import BtcLean.Impl.ISA.CoreAccess

@@ -163,6 +163,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteObservePositive
 import BtcLean.Impl.ISA.RV64.ExecutePositiveReturn
 import BtcLean.Impl.ISA.RV64.ExecutePositiveSpend
 import BtcLean.Impl.ISA.X86.EngineResult
+import BtcLean.Impl.ISA.X86.EngineWitnessPositive
 import BtcLean.Impl.ISA.X86.EngineClear
 import BtcLean.Impl.ISA.X86.EngineFields
 import BtcLean.Impl.ISA.X86.EnginePair
@@ -859,6 +860,8 @@ run_cmd do
     ``ISA.X86.Execute.Removed.positive, ``ISA.X86.Execute.positiveObserved,
     ``ISA.X86.Execute.leaveTrue, ``ISA.X86.Execute.Observed.finish,
     ``ISA.X86.Execute.executePositive, ``ISA.X86.Execute.returns_positive,
+    ``ISA.X86.EngineWitness.agrees, ``ISA.X86.EngineWitness.positiveRun,
+    ``ISA.X86.EngineWitness.dropReadbacks,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
     ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
@@ -2253,6 +2256,27 @@ run_cmd do
           ``ISA.X86.Execute.AfterPositive.dropped, ``ISA.X86.Execute.DropCall.run,
           ``ISA.X86.Execute.AfterPositive.data, ``ISA.X86.Execute.Dropped.finish,
           ``ISA.X86.Execute.StepDone.check, ``ISA.X86.Execute.Payload.check] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.EngineWitness.agrees then
+      for part in [``ISA.X86.EngineWitness.positiveEntry, ``ISA.X86.Execute.returns_positive,
+          ``ISA.Spend.scriptCheck_positive, ``ISA.Spend.PositiveExample.ordered,
+          ``ISA.Spend.PositiveExample.selected, ``ISA.Spend.PositiveExample.spent,
+          ``ISA.Spend.PositiveExample.sig, ``ISA.Spend.PositiveExample.pk,
+          ``ISA.Spend.PositiveExample.allowed] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.EngineWitness.setup, ``ISA.X86.EngineWitness.objects,
+          ``ISA.X86.EngineWitness.stackAllocations, ``ISA.X86.EngineWitness.tables,
+          ``ISA.X86.EngineWitness.positiveCalls, ``ISA.X86.EngineWitness.numberAllocation,
+          ``ISA.X86.EngineWitness.conversion, ``ISA.X86.NewEngine.returns_widthOne,
+          ``ISA.X86.Execute.executePositive, ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.EngineWitness.positiveRun then
+      for part in [``ISA.X86.EngineWitness.agrees, ``ISA.Spend.PositiveExample.accepted] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.EngineWitness.dropReadbacks then
+      for part in [``ISA.X86.EngineWitness.positiveRun, ``ISA.X86.EngineWitness.errorSize,
+          ``ISA.X86.EngineWitness.dropMessage, ``ISA.X86.EngineWitness.numberReply,
+          ``ISA.X86.Execute.returnedFrame, ``ISA.X86.CheckedTrace.frame, ``ISA.X86.UserSpan.store] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Execute.executePositive then
       for part in [``ISA.X86.Execute.positiveObserved, ``ISA.X86.Execute.Observed.finish,

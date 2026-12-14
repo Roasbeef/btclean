@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.RV64.EngineWitnessMemory
 import BtcLean.Impl.ISA.X86.EngineResult
+import BtcLean.Impl.ISA.X86.EngineWitnessMemory
 
 /-!
   # RV64 and x86-64 btcd constructor and execution replays
@@ -9,7 +10,7 @@ import BtcLean.Impl.ISA.X86.EngineResult
   The only synthetic transitions are newobject, makeslice and convT.
   The linked caller chooses the allocation type and the boxing payload.
   Both the ignored DropN error and any final rejection are checked.
-  The RV64 OP_1 fixture is compared with the initialized ELF replay.
+  Both OP_1 fixtures are compared with their initialized ELF replays.
   Additional constructor runs stop before executing pushed data.
 -/
 
@@ -147,6 +148,21 @@ private def finished (i : Image) (m : Memory) (a b op : Word) : Bool :=
     else
       a == 0 && b == 0 && readLE m payload 1 == op - 80
 
+-- Compare the populated intervals with the initialized replay. Other
+-- ELF bytes are unconstrained. Include the descriptor and message used
+-- by the ignored DropN conversion on both targets.
+private def checkWitness (arch : String) (count : Nat) (entry regs : Nat → Word)
+    (m : Memory) (parts : List BtcLean.Impl.ISA.RV64.EngineWitness.Segment) : IO Unit := do
+  for j in [:count] do
+    unless entry j == regs j do
+      throw (IO.userError s!"{arch} OP_1 fixture disagrees at register {j}.")
+  for seg in parts do
+    for i in [:seg.size] do
+      let a := seg.start + word i
+      unless m a == seg.byte i do
+        throw (IO.userError s!"{arch} OP_1 fixture disagrees at {a}.")
+  IO.println s!"{arch} OP_1 fixture matched the replay registers and all populated intervals."
+
 namespace RV64
 
 open BtcLean.Impl.Btcd.RiscV (State step)
@@ -175,20 +191,6 @@ private def entry (index flags : Word) : Nat → Word
 
 private def loaded (file : ByteArray) (index op : Word) : Memory :=
   initial file 0x10000 btcdRV64Slot btcdRV64OpcodesBase (0xa10000 + 420544) index op
-
--- Compare each populated interval, including the type size and message
--- read by the discarded DropN conversion. Other ELF bytes are unconstrained.
-private def checkWitness (file : ByteArray) : IO Unit := do
-  let m := loaded file 0 81
-  for j in [:32] do
-    unless entry 0 0 j == BtcLean.Impl.ISA.RV64.EngineWitness.regs j do
-      throw (IO.userError s!"RV64 OP_1 fixture disagrees at x{j}.")
-  for seg in BtcLean.Impl.ISA.RV64.EngineWitness.parts do
-    for i in [:seg.size] do
-      let a := seg.start + word i
-      unless m a == seg.byte i do
-        throw (IO.userError s!"RV64 OP_1 fixture disagrees at {a}.")
-  IO.println "RV64 OP_1 fixture matched the replay registers and all populated intervals."
 
 -- Reserve disjoint 64 KiB windows in initially zero memory. Poison
 -- caller-saved registers so a stale argument cannot survive by accident.
@@ -269,6 +271,9 @@ private def entry (index flags : Word) : Nat → Word
   | 14 => 0x6000
   | _ => 0
 
+private def loaded (file : ByteArray) (index op : Word) : Memory :=
+  initial file 0x400000 btcdAMD64Slot btcdAMD64OpcodesBase (0xf4a000 + 420672) index op
+
 -- Reserve disjoint 64 KiB windows in initially zero memory. Poison
 -- caller-saved registers so a stale argument cannot survive by accident.
 private def response (s : State) (ptr : Word) (heap : Memory) : State :=
@@ -281,8 +286,7 @@ private def response (s : State) (ptr : Word) (heap : Memory) : State :=
 
 private def run (file : ByteArray) (index flags op : Word) (pushes : Bool) : IO Unit := do
   let mut s : State :=
-    ⟨btcdAMD64NewEngineBase, entry index flags, .unknown,
-      initial file 0x400000 btcdAMD64Slot btcdAMD64OpcodesBase (0xf4a000 + 420672) index op, 0⟩
+    ⟨btcdAMD64NewEngineBase, entry index flags, .unknown, loaded file index op, 0⟩
   if pushes then
     let r := s.regs
     let regs := fun j => if j == 3 then word locking.length else if j == 1 then 96 else r j
@@ -332,7 +336,14 @@ def main (args : List String) : IO Unit := do
   for (arch, path, run) in [("RV64", "btcd-riscv64", EngineCheck.RV64.run),
       ("x86-64", "btcd-amd64", EngineCheck.AMD64.run)] do
     let file ← IO.FS.readBinFile (System.FilePath.mk cache / path)
-    if arch == "RV64" then EngineCheck.RV64.checkWitness file
+    if arch == "RV64" then
+      EngineCheck.checkWitness arch 32 (EngineCheck.RV64.entry 0 0)
+        BtcLean.Impl.ISA.RV64.EngineWitness.regs (EngineCheck.RV64.loaded file 0 81)
+        BtcLean.Impl.ISA.RV64.EngineWitness.parts
+    else
+      EngineCheck.checkWitness arch 48 (EngineCheck.AMD64.entry 0 0)
+        BtcLean.Impl.ISA.X86.EngineWitness.regs (EngineCheck.AMD64.loaded file 0 81)
+        BtcLean.Impl.ISA.X86.EngineWitness.parts
     for index in [0, 1, 2] do
       for flags in [0, 1] do
         for n in [:17] do

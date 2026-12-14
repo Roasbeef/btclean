@@ -850,6 +850,10 @@ Checked claims:
   The checked constructor and Execute return the independent verdict
   at index zero with all flags off. [dropReadbacks](RV64/EngineWitnessPositive.lean)
   checks the type size and message used by the ignored error conversion.
+* [X86.EngineWitness.agrees](X86/EngineWitnessPositive.lean) applies
+  the x86-64 constructor and Execute proof to that same input. The
+  concrete responder honors both return links and the Go calling
+  convention. The reached conversion sees the same error message.
 * [Spend.scriptCheck_zero and Spend.scriptCheck_positive](Spend/Constants.lean)
   give the independent verdicts for constants with an empty scriptSig.
   OP_0 always fails. OP_1 through OP_16 fail exactly when witness
