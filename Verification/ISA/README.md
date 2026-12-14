@@ -983,6 +983,14 @@ the top slot and the script bytes. The loop also carries the engine
 flags and script selection through the intervening dispatches.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushCondition`.
 
+[X86.Execute.executePushSequenceFramed](../../BtcLean/Impl/ISA/X86/ExecuteUnlockLoop.lean)
+checks the complete first sequence up to the last dispatch return.
+The same induction now carries an invariant across each Step call.
+Reads outside the caller frame, stack array, opcode index, tokenizer
+and stack depth keep their original values. This lets the caller
+recover the locking header when it finishes scriptSig.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteUnlockLoop`.
+
 [X86.Execute.executePushSequence](../../BtcLean/Impl/ISA/X86/ExecutePushSequence.lean)
 starts Execute with a returned engine. The first selected script
 can be the unlocking or the locking script. It must contain one

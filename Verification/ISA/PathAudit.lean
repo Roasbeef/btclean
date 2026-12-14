@@ -353,6 +353,7 @@ import BtcLean.Impl.ISA.X86.ExecuteSplitReturn
 import BtcLean.Impl.ISA.X86.ExecuteSplitRun
 import BtcLean.Impl.ISA.X86.ExecuteSplitSpend
 import BtcLean.Impl.ISA.X86.ExecuteSwitch
+import BtcLean.Impl.ISA.X86.ExecuteUnlockLoop
 import BtcLean.Impl.ISA.X86.ExecutePushSequence
 import BtcLean.Impl.ISA.X86.ExecutePushCondition
 import BtcLean.Impl.ISA.X86.ExecuteOpcode
@@ -1834,6 +1835,7 @@ run_cmd do
     ``ISA.X86.Execute.PushResult.observed, ``ISA.X86.Execute.PushResult.finish,
     ``ISA.X86.Execute.returns_dup, ``ISA.X86.EngineWitness.Dup.agrees,
     ``ISA.X86.Execute.returns_splitPush,
+    ``ISA.X86.Execute.executePushSequenceFramed,
     ``ISA.X86.Execute.FirstPush.switch,
     ``ISA.X86.Execute.executePushVerdict, ``ISA.X86.Execute.returns_pushSequence,
     ``ISA.X86.Execute.PushStage.appendThrough, ``ISA.X86.Execute.PushStage.runUntil,
@@ -6900,6 +6902,25 @@ run_cmd do
       for part in [``ISA.X86.Execute.returns_pushSequence, ``ISA.X86.Execute.PushResult.finish,
           ``ISA.X86.Execute.stackExcess] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.executePushSequenceFramed then
+      for (entry, parts) in [
+          (n, [``ISA.X86.Execute.firstPush, ``ISA.X86.Execute.FirstPush.stageFramed,
+            ``ISA.X86.Execute.PushStage.runKeeping, ``ISA.X86.Execute.PushStage.appendFramed]),
+          (``ISA.X86.Execute.PushStage.appendFramed, [``ISA.X86.Execute.PushReady.extendStage,
+            ``ISA.X86.Execute.PushedSlice.nextStepFramed, ``ISA.X86.Execute.PushFrame.again]),
+          (``ISA.X86.Execute.PushStage.runUntil, [``ISA.X86.Execute.PushStage.runKeeping,
+            ``ISA.X86.Execute.PushStage.appendWith]),
+          (``ISA.X86.Execute.PushStage.appendThrough, [``ISA.X86.Execute.PushReady.extendStage,
+            ``ISA.X86.Execute.PushedSlice.nextStepWith])] do
+        let direct := (env.find? entry).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{entry} missing direct edge to {part}"
+      for part in [``ISA.X86.Execute.PushedSlice.again, ``ISA.X86.Execute.PushedSlice.frame,
+          ``ISA.X86.Execute.PushItems.keep, ``ISA.X86.Execute.PushItems.append,
+          ``ISA.X86.Execute.PushReady.push, ``ISA.X86.Execute.pushSlice,
+          ``ISA.X86.Execute.pushMemory_read, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Execute.FirstPush.switch then
       for part in [``ISA.X86.Execute.PushAfter.singleDrop,
           ``ISA.X86.Execute.stackLimitWithin,

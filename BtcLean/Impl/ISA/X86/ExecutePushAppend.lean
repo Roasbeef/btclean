@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.ExecutePushStage
+import BtcLean.Impl.ISA.X86.ExecutePushExtend
 
 /-!
   # One more x86-64 data push
@@ -76,20 +76,10 @@ theorem PushStage.appendThrough
     word (prior ++ [prev]).length by simp [word, BitVec.ofNat_add]] at ready
   rw [show prior.length + 1 = (prior ++ [prev]).length by simp] at ready
   have before := items.keep ctx post.kept ready.kept (by simpa using same)
-  rw [List.drop_eq_getElem_cons ready.remaining.1] at suffix
-  obtain ⟨rfl, rfl⟩ := List.cons.inj suffix
-  obtain ⟨_, _, call, next, _, out, trace, _, last, after⟩ :=
-    ready.push h env images image ctx code free clear outside (by omega) bound read
-      (Spend.pushBounds read positive) limit
-  have retained := before.keep ctx ready.kept after.kept after.done.previous
-  have current : PushSpace p (child old) vm main data bytes.length (prior ++ [prev]).length 1003 :=
-    { space with room := by omega }
-  have control := (after.done.fields next (space.away.storeField _ _ current.fits)
-    access.apart ready.context).2
-  obtain ⟨_, _, _, _, goroutine, segment, _⟩ := ready.entry
-  exact ⟨pc, out, (run.trans next.trace).trans (trace.tail last),
-    again.trans control, retained.append after.item, _, token, start, call, rfl, segment, goroutine,
-    ready.context, next, trace.tail last, after⟩
+  obtain ⟨_, out, placed, _, control, stage⟩ :=
+    ready.extendStage before suffix h env images image ctx code free clear outside bound
+      room read positive limit
+  exact ⟨pc, out, run.trans placed, again.trans control, stage⟩
 
 /-- A nonempty push advances the checked prefix by one item. It
 consumes the next token from the exact byte suffix reached so far.

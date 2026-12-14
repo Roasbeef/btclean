@@ -38,6 +38,44 @@ variable {bp index : Word} {w : State} {d slots : Nat}
 
 variable {tokens prior more : List Script.Token}
 
+/-- The native loop carries any state predicate that the checked
+single-push step preserves, and stops at the specified suffix. -/
+theorem PushStage.runKeeping {later : List Script.Token} {K : State → Prop}
+    (stage : PushStage p live m old fs vm main bp ra g data index bytes cap tokens rest w)
+    (initial : K w)
+    (advance : ∀ {v : State} {prior : List Script.Token} {op : UInt8}
+      {tail : List UInt8} {token : Script.Token} {suffix : List UInt8},
+      PushStage p live m old fs vm main bp ra g data index bytes cap prior (op :: tail) v →
+      K v → prior.length < 1000 → Script.Token.read op tail = some (token, suffix) →
+      0 < token.data.length → token.data.length ≤ 520 → Spend.Parses suffix →
+      CheckedArrives p v (fun out => PushControl vm v.mem out.mem ∧ K out ∧
+        PushStage p live m old fs vm main bp ra g data index bytes cap
+          (prior ++ [token]) suffix out))
+    (seq : Spend.PushSequence rest (more ++ later))
+    (depth : tokens.length + more.length ≤ 1000) :
+    ∃ out suffix, CheckedTrace p w out ∧ PushControl vm w.mem out.mem ∧
+      Spend.PushSequence suffix later ∧ K out ∧
+      PushStage p live m old fs vm main bp ra g data index bytes cap
+        (tokens ++ more) suffix out := by
+  induction more generalizing tokens rest w with
+  | nil =>
+    exact ⟨w, rest, .refl, ⟨rfl, rfl, rfl⟩, seq, initial, by simpa using stage⟩
+  | cons head more ih =>
+    rw [List.cons_append] at seq
+    cases rest with
+    | nil =>
+      cases seq.nil_iff.mp rfl
+    | cons op tail =>
+      obtain ⟨_, suffix, _, eq, read, pos, limit, next⟩ := seq.read
+      obtain ⟨rfl, rfl⟩ := List.cons.inj eq
+      rw [List.length_cons] at depth
+      obtain ⟨_, t, run, first, kept, extended⟩ :=
+        advance stage initial (by omega) read pos limit next.parses
+      obtain ⟨out, remaining, trace, last, valid, final, result⟩ :=
+        ih extended kept next (by simp; omega)
+      exact ⟨out, remaining, run.trans trace, first.trans last, valid, final,
+        by simpa using result⟩
+
 /-- The loop checks a prefix of the remaining pushes, up to depth
 1000. Its next byte suffix represents exactly the unexecuted tokens. -/
 theorem PushStage.runUntil {later : List Script.Token}
@@ -57,23 +95,14 @@ theorem PushStage.runUntil {later : List Script.Token}
       Spend.PushSequence suffix later ∧
       PushStage p live m old fs vm main (r 5) ra (r 14) data index bytes
         capacity.toNat (tokens ++ more) suffix out := by
-  induction more generalizing tokens rest w with
-  | nil =>
-    exact ⟨w, rest, .refl, ⟨rfl, rfl, rfl⟩, seq, by simpa using stage⟩
-  | cons head more ih =>
-    rw [List.cons_append] at seq
-    cases rest with
-    | nil =>
-      cases seq.nil_iff.mp rfl
-    | cons op tail =>
-      obtain ⟨_, suffix, _, eq, read, pos, limit, next⟩ := seq.read
-      obtain ⟨rfl, rfl⟩ := List.cons.inj eq
-      rw [List.length_cons] at depth
-      obtain ⟨_, t, run, first, extended⟩ :=
-        stage.appendWith h env images image ctx code free clear
-        outside bound (by omega) read pos limit next.parses
-      obtain ⟨out, remaining, trace, last, valid, result⟩ := ih extended next (by simp; omega)
-      exact ⟨out, remaining, run.trans trace, first.trans last, valid, by simpa using result⟩
+  obtain ⟨out, suffix, trace, control, valid, _, result⟩ :=
+    stage.runKeeping (K := fun _ => True) trivial (by
+      intro _ _ _ _ _ _ state _ room read pos limit more
+      obtain ⟨pc, _, run, first, next⟩ :=
+        state.appendWith h env images image ctx code free clear outside bound
+          room read pos limit more
+      exact ⟨pc, _, run, first, trivial, next⟩) seq depth
+  exact ⟨out, suffix, trace, control, valid, result⟩
 
 /-- When the combined token count fits the stack, the loop reads
 and pushes all remaining tokens and returns to Step with the

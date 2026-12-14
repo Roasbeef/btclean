@@ -2192,6 +2192,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.PushControl.trans
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.PushedSlice.fields
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.AtRepeat.readyWith
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushFrame.trans
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushFrame.start
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushFrame.again
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushedSlice.frame
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushedSlice.nextStepFramed
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.FirstPush.stageFramed
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushReady.extendStage
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushStage.appendFramed
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushStage.runKeeping
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.executePushSequenceFramed
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.PushedSlice.nextStepWith
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.FirstPush.stageWith
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.PushStage.appendWith

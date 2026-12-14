@@ -852,6 +852,9 @@ Checked claims:
 * [X86.Execute.PushResult.condition](X86/ExecutePushCondition.lean)
   checks the final stack depth, clears the empty alternate
   stack and enters CheckErrorCondition with the last push intact.
+* [X86.Execute.executePushSequenceFramed](X86/ExecuteUnlockLoop.lean)
+  also preserves the selected engine's script pointer, version and
+  other reads outside the dispatch loop's write regions.
 * [X86.Execute.executePushSequence](X86/ExecutePushSequence.lean)
   checks every dispatch in the first selected script when it
   consists of up to 1,000 nonempty pushes. All prior stack
