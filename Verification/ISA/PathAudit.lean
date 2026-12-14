@@ -197,6 +197,7 @@ import BtcLean.Impl.ISA.X86.ExecuteOpcode
 import BtcLean.Impl.ISA.X86.ExecuteDispatch
 import BtcLean.Impl.ISA.X86.ExecuteHandler
 import BtcLean.Impl.ISA.X86.ExecuteZero
+import BtcLean.Impl.ISA.X86.ExecuteSecondToken
 import BtcLean.Impl.ISA.X86.ExecuteDrop
 import BtcLean.Impl.ISA.X86.ExecuteDropBox
 import BtcLean.Impl.ISA.X86.ExecuteDropRuntime
@@ -874,6 +875,9 @@ run_cmd do
     ``ISA.X86.Execute.DispatchCall.select, ``ISA.X86.Execute.firstHandler,
     ``ISA.X86.Execute.skipGrowth, ``ISA.X86.Execute.pushZero, ``ISA.X86.Execute.leaveZero,
     ``ISA.X86.Execute.leaveOpcode, ``ISA.X86.Execute.Handler.zero, ``ISA.X86.Execute.firstZero,
+    ``ISA.X86.Execute.moreBytes, ``ISA.X86.Execute.leaveMore, ``ISA.X86.Execute.returnMore,
+    ``ISA.X86.Execute.again, ``ISA.X86.Execute.repeatNext, ``ISA.X86.Execute.repeatAfterZero,
+    ``ISA.X86.Execute.ToNext.readToken, ``ISA.X86.Execute.secondAfterZero,
     ``ISA.X86.Execute.stackLimit, ``ISA.X86.Execute.singleDone,
     ``ISA.X86.Execute.AfterZero.drop, ``ISA.X86.Execute.dropAfterZero,
     ``ISA.X86.Execute.requestDrop, ``ISA.X86.Execute.leaveDrop,
@@ -1050,6 +1054,7 @@ run_cmd do
         ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveNip || n == ``ISA.X86.Execute.leavePopEmpty ||
           n == ``ISA.X86.Execute.Removed.empty then ``ISA.X86.returns_block
+      else if n == ``ISA.X86.Execute.leaveMore then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveStep then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveDrop || n == ``ISA.X86.Execute.DropRequest.finish then
         ``ISA.X86.returns_block
@@ -2600,6 +2605,23 @@ run_cmd do
           ``ISA.X86.Execute.stackLimit, ``ISA.X86.Execute.singleDone,
           ``ISA.X86.Execute.afterZero_receiver, ``ISA.X86.Execute.afterZero_counts,
           ``ISA.X86.Execute.tokenMemory_token] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.repeatNext then
+      for part in [``ISA.X86.Execute.moreBytes, ``ISA.X86.Execute.leaveMore,
+          ``ISA.X86.Execute.returnMore, ``ISA.X86.Execute.again, ``ISA.X86.Execute.callNext,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.repeatAfterZero then
+      for part in [``ISA.X86.Execute.repeatNext, ``ISA.X86.Execute.AfterZero.repeatNext,
+          ``ISA.X86.Execute.repeatZero_data, ``ISA.X86.Execute.repeatSlots,
+          ``ISA.X86.Execute.StepData.repeated, ``ISA.X86.Execute.firstZero,
+          ``ISA.X86.Execute.stackLimit, ``ISA.X86.Execute.Handler.zero,
+          ``ISA.X86.Next.checked_one, ``BtcLean.Impl.Btcd.RiscV.Tokenizer.ScriptView] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.secondAfterZero then
+      for part in [``ISA.X86.Execute.repeatAfterZero, ``ISA.X86.Execute.ToNext.readToken,
+          ``ISA.X86.Execute.StepData.token, ``ISA.X86.Execute.tokenStores_read,
+          ``ISA.X86.Next.checked_one, ``BtcLean.Impl.Btcd.RiscV.Tokenizer.ScriptView] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Execute.firstZero then
       for part in [``ISA.X86.Execute.firstHandler, ``ISA.X86.Opcode.constant_targets,

@@ -656,6 +656,10 @@ Checked claims:
   and both returns to Step. [ExecuteZeroPush](X86/ExecuteZeroPush.lean)
   and [ExecuteZeroFrame](X86/ExecuteZeroFrame.lean) show that the
   stack now holds a single nil slice and the saved links survive.
+* [repeatNext](X86/ExecuteRepeat.lean) checks the nonterminal Step
+  return and reentry. [secondAfterZero](X86/ExecuteSecondToken.lean)
+  reaches the second token after OP_0 on a bounded width-one locking
+  script. The first item and caller saves remain intact.
 * [dropAfterZero](X86/ExecuteDrop.lean) reaches DropN with count
   zero for an empty unlocking script and a single OP_0.
   [ExecuteDropFields](X86/ExecuteDropFields.lean) supplies the

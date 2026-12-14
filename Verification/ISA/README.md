@@ -489,6 +489,17 @@ single nil slice. The opcode succeeded and Step still has to check
 the stack limit and script completion before the final verdict.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteZero`.
 
+[repeatNext](../../BtcLean/Impl/ISA/X86/ExecuteRepeat.lean) proves
+that a cursor short of the script end returns false and nil to
+the execution loop. That means another Step is needed. With an
+empty unlocking script and a width-one locking script of 2 to
+10,000 bytes starting with OP_0, the
+[second read](../../BtcLean/Impl/ISA/X86/ExecuteSecondToken.lean)
+returns to Step at offset 165. The cursor is two, both opcode
+indices are one and the nil slice remains on the stack. Dispatch
+of that token and the final verdict are separate obligations.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteSecondToken`.
+
 [dropAfterZero](../../BtcLean/Impl/ISA/X86/ExecuteDrop.lean)
 specializes the x86-64 path to an empty unlocking script and
 the one-byte locking script OP_0. The [saved engine fields](../../BtcLean/Impl/ISA/X86/ExecuteDropFields.lean)
