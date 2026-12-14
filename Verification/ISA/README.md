@@ -1067,6 +1067,16 @@ links intact. The linked implementation of Write is outside
 this proof.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessWriteResult`.
 
+[X86.EngineWitness.KeyHash.ripemdSumReply](../../BtcLean/Impl/ISA/X86/EngineWitnessSumResult.lean)
+checks the caller from Ripemd160 +156 through the call to Sum with
+an empty twenty-byte output buffer. The modeled response computes
+RIPEMD-160 from the receiver's 32 pending bytes. It spills the three
+destination words at RSP +16, +24 and +32 and allows arbitrary lower
+scratch. At Ripemd160 +187 the returned slice contains the exact
+twenty-byte hash of the selected key. The proof covers the linked
+caller and uses an explicit model for the Sum method.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessSumResult`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
