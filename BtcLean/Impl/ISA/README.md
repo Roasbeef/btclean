@@ -476,6 +476,9 @@ Checked claims:
   links the RV64 Execute rejection to the selected transaction and
   spent output under zero flags. A key-hash mismatch fails the
   [independent evaluator](Spend/KeyHashReject.lean) at OP_EQUALVERIFY.
+* [RV64.EngineWitness.KeyHash.checkSigDispatch](RV64/EngineWitnessCheckSigDispatch.lean)
+  checks the final Step through opcodeCheckSig entry with the
+  signature and key still in their two original slots.
 * [RV64.EngineWitness.KeyHash.equalFinished](RV64/EngineWitnessEqualFinished.lean)
   returns error 21 from Execute on a mismatch. A match calls Step
   at CHECKSIG with the original signature and public key.

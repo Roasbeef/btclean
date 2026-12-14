@@ -2047,6 +2047,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvRejects
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvReject
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvReject_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.selectCheckSig
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushReady.checkSig
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.CheckReady.dispatch
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.checkSigDispatch
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.equalFinished
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.equalVerified
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.equalDecision

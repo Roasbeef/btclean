@@ -2175,6 +2175,15 @@ derives the OP_EQUALVERIFY error before any signature check, for
 every checker. No assumption about the signature is required.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashRejectRV64`.
 
+[RV64.EngineWitness.KeyHash.checkSigDispatch](../../BtcLean/Impl/ISA/RV64/EngineWitnessCheckSigDispatch.lean)
+continues the matching branch through the read of byte 172.
+The cursor reaches 25, the opcode index stays at four and the
+charge rises to four. The dispatcher calls 0x2cd808 with the
+opcode record, nil data and original engine. Its link points
+to dispatchOpcode +2760. Both input items remain intact.
+The proof stops before fetching the first handler instruction.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigDispatch`.
+
 [RV64.EngineWitness.KeyHash.equalFinished](../../BtcLean/Impl/ISA/RV64/EngineWitnessEqualFinished.lean)
 checks the dispatcher and executeOpcode returns to Step +214.
 If the digest differs, Step, the loop and Execute return the linked
