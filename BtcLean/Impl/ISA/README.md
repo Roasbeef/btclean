@@ -1162,6 +1162,11 @@ Checked claims:
   from the first successful interpreter return to the second
   call when P2SH is off. Both zero fills preserve all six stack
   pointers, the selected witness and the caller's saved registers.
+* [Verify.reachPkNumeric](RV64/VerifyPassNumber.lean) follows
+  the numeric unlocking script from verifier entry to the next
+  interpreter. Its single item still holds the byte produced by
+  the independent evaluator. The stack at the second call
+  points to both allocations from the first interpreter.
 * [Eval.handlerAt](RV64/EvalFirstHandler.lean) checks dispatch
   from a decoded one-byte token at any active position with the
   mask and empty work vectors intact, excluding OP_CODESEPARATOR.

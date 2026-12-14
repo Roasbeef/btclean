@@ -1802,6 +1802,19 @@ the encoded item at the second call. They run the empty locking
 script through both releases and final acceptance. That last
 part is a finite comparison. The theorem ends at the second call.
 
+[Verify.reachPkNumeric](../../BtcLean/Impl/ISA/RV64/VerifyPassNumber.lean)
+connects these results from the start of VerifyScript. P2SH and
+SIGPUSHONLY are off. The caller keeps the verifier text, memset
+stub and binding slot live and separate from the numeric scratch
+space, interpreter, caller frame and optional status. The proof
+derives the next call's inputs from those entry conditions.
+It checks that the byte and its vector remain at the two addresses
+returned by the allocator. The byte agrees with base evaluation
+for every checker. Nothing about the final verdict is assumed.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyPassNumber`
+and `lake env lean Verification/ISA/PathAudit.lean`.
+
 [Verify.returns_opcodeFailure](../../BtcLean/Impl/ISA/RV64/VerifyOpcodeFailure.lean)
 checks the first nonempty script with SIGPUSHONLY off. It covers
 0 through 201 OP_NOPs followed by any of 140
