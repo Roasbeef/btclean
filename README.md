@@ -256,7 +256,9 @@ statement of what stands.
   exactly what a merkle root does and does not commit to, including the
   defense against the CVE-2012-2459 duplication attack. It also holds an
   executable transcription of the SHRINCS hash-based signature scheme that
-  reproduces the reference implementation's test vectors.
+  reproduces the reference implementation's test vectors, and of btcd's
+  signer for the further key layouts it adds, every signature of which the
+  reference verifier is proved to accept.
 - [`Transaction/`](BtcLean/Transaction/README.md): Bitcoin transactions,
   including the degenerate empty object Core decodes plus ordinary legacy and
   SegWit forms, with verified serialization in both directions and proofs that
