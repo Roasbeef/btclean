@@ -38,15 +38,23 @@ theorem push (parse : Script.Token.read op tail = some (token, rest))
   exact (Nat.lt_irrefl 0 pos).elim
 
 /-- The two vector pointers read by the interpreter give the exact
-length of the payload for every push within the element limit. -/
-theorem length (holds : Output.Holds m (sp + 312) ptr (ptr + word token.data.length) token.data)
-    (size : token.data.length ≤ 520) :
+length of the payload whenever the length fits in one word. -/
+theorem lengthOfFits
+    (holds : Output.Holds m (sp + 312) ptr (ptr + word token.data.length) token.data)
+    (size : token.data.length < 2 ^ 64) :
     (readLE m (sp + 320) 8 - readLE m (sp + 312) 8).toNat = token.data.length := by
   have last := holds.1.2.1
   rw [BitVec.add_assoc] at last
   rw [show readLE m (sp + 320) 8 = ptr + word token.data.length from last, holds.1.1,
     BitVec.add_comm ptr, BitVec.add_sub_cancel, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
   omega
+
+/-- The two vector pointers read by the interpreter give the exact
+length of the payload for every push within the element limit. -/
+theorem length (holds : Output.Holds m (sp + 312) ptr (ptr + word token.data.length) token.data)
+    (size : token.data.length ≤ 520) :
+    (readLE m (sp + 320) 8 - readLE m (sp + 312) 8).toNat = token.data.length :=
+  lengthOfFits holds (by omega)
 
 /-- The checked call passes the original stack object and the vector
 with the actual allocated bytes. The cursor points to the suffix. -/

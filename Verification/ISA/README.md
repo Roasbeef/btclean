@@ -2278,6 +2278,35 @@ and optional error word. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyZeroSpend` and
 `lake env lean Verification/ISA/PathAudit.lean`.
 
+### Oversized first push on RV64
+
+[Verify.returns_oversize](../../BtcLean/Impl/ISA/RV64/VerifyOversizeSpend.lean)
+starts at the pinned Core verifier with an empty scriptSig and
+SIGPUSHONLY off. The locking script fits within 10,000 bytes and
+begins with a complete push of more than 520 bytes. The suffix,
+witness and payload contents are arbitrary. The selected input's
+[scriptCheck](../../BtcLean/Impl/ISA/Spend/Oversize.lean) returns false.
+
+The [interpreter](../../BtcLean/Impl/ISA/RV64/EvalOversizeReturn.lean)
+reads the first token and allocates its buffer. The
+[size test](../../BtcLean/Impl/ISA/RV64/EvalRejectSize.lean)
+uses the two stored pointers. It reports status 5 before any stack
+insertion. The runtime supplies four resolved fills, the reader's
+allocation and its matching sized delete. The
+[release contract](../../BtcLean/Impl/ISA/RV64/EvalDiscard.lean)
+permits changes to the freed bytes and all 112 bytes of the retired
+reader frame. The caller recovers its saved registers, optional
+status and protected reads outside the three frames and status slot.
+The proof requires the stated mappings, permissions, initialized
+guards and live spans. It uses the local checked RV64 semantics.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyOversizeSpend`
+and `lake env lean Verification/ISA/PathAudit.lean`. The
+[finite replay](CoreSpendCheck.lean) checks eight returns with
+PUSHDATA2 and PUSHDATA4, both error pointer choices, an unexpected
+witness and suffixes including a truncated push. It overwrites the
+old link and payload during release.
+
 ### A single nonempty data push on RV64
 
 [Verify.returns_payload](../../BtcLean/Impl/ISA/RV64/VerifyPushSpend.lean)

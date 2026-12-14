@@ -61,6 +61,7 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadPush
 import BtcLean.Impl.ISA.RV64.EvalPayloadReturn
 import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
 import BtcLean.Impl.ISA.RV64.VerifyPushSpend
+import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.RV64.EngineClear
 import BtcLean.Impl.ISA.RV64.EngineFields
@@ -602,6 +603,7 @@ run_cmd do
     ``ISA.RV64.Verify.failedPk, ``ISA.RV64.Verify.returns_failedPk,
     ``ISA.RV64.Verify.finishCount, ``ISA.RV64.Verify.returns_overCount,
     ``ISA.RV64.Verify.finishFailed, ``ISA.RV64.Verify.returns_malformed,
+    ``ISA.RV64.Verify.returnAfterFailure, ``ISA.RV64.Verify.returns_oversize,
     ``ISA.RV64.Verify.testZero, ``ISA.RV64.Verify.rejectItem,
     ``ISA.RV64.Verify.returnFalse, ``ISA.RV64.Verify.returns_zero,
     ``ISA.RV64.Verify.returnFalseItem, ``ISA.RV64.Verify.Pushed.test,
@@ -636,6 +638,9 @@ run_cmd do
     ``ISA.RV64.Eval.firstReader, ``ISA.RV64.Eval.readFailed,
     ``ISA.RV64.Eval.recordFailedRead, ``ISA.RV64.Eval.returns_failedRead,
     ``ISA.RV64.Eval.returns_malformed,
+    ``ISA.RV64.Eval.tooLarge, ``ISA.RV64.Eval.recordOversize,
+    ``ISA.RV64.Eval.Payload.rejectSize, ``ISA.RV64.Eval.Payload.discard,
+    ``ISA.RV64.Eval.Payload.returns_oversize,
     ``ISA.RV64.Eval.startLoop, ``ISA.RV64.Eval.firstIteration,
     ``ISA.RV64.Eval.firstToken,
     ``ISA.RV64.Eval.readToken, ``ISA.RV64.Eval.readAt, ``ISA.RV64.Eval.repeatNop,
@@ -973,6 +978,14 @@ run_cmd do
           ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondEval,
           ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.returns_oversize then
+      for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.Locking.program,
+          ``ISA.RV64.Verify.readerInputs, ``ISA.RV64.Eval.Payload.returns_oversize,
+          ``ISA.RV64.Verify.discardFrame, ``ISA.RV64.Verify.discardMapped,
+          ``ISA.RV64.Verify.returnAfterFailure, ``ISA.RV64.Verify.returns_failedPk,
+          ``ISA.Spend.scriptCheck_oversize, ``ISA.Spend.eval_oversize,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.returns_malformed then
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.Locking.program,
           ``ISA.RV64.Eval.returns_malformed, ``ISA.RV64.Verify.failureFrame,
@@ -1095,6 +1108,14 @@ run_cmd do
       for part in [``ISA.RV64.Eval.Payload.first, ``ISA.RV64.Eval.Payload.stackEmpty,
           ``ISA.RV64.Eval.Payload.length, ``ISA.RV64.Eval.afterRead, ``ISA.RV64.Eval.callCopy,
           ``ISA.RV64.Eval.Payload.setup, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Payload.returns_oversize then
+      for part in [``ISA.RV64.Eval.Payload.first, ``ISA.RV64.GetOp.checked_vector,
+          ``ISA.RV64.Eval.Payload.discard, ``ISA.RV64.Eval.Payload.rejectSize,
+          ``ISA.RV64.Eval.Payload.lengthOfFits, ``ISA.RV64.Eval.tooLarge,
+          ``ISA.RV64.Eval.recordOversize, ``ISA.RV64.Eval.Payload.freeOnError,
+          ``ISA.RV64.Eval.Payload.returns_released, ``ISA.RV64.Eval.retireAfter,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.Payload.returns_single then
       for part in [``ISA.RV64.Eval.Payload.ready, ``ISA.RV64.GetOp.checked_vector,

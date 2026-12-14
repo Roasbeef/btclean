@@ -1087,6 +1087,14 @@ Checked claims:
   false, retains status 6 if requested and agrees with the selected
   input's [scriptCheck](Spend/OverCount.lean) for any remaining bytes
   within the script size limit.
+* [Verify.returns_oversize](RV64/VerifyOversizeSpend.lean) proves
+  rejection for an empty scriptSig and a complete first push over
+  520 bytes in a locking script of up to 10,000 bytes. The
+  [linked size test](RV64/EvalOversize.lean) precedes dispatch.
+  [Cleanup](RV64/EvalDiscard.lean) frees the reader buffer and
+  [preserves the verifier frame](RV64/VerifyDiscardFrame.lean).
+  The verdict agrees with [scriptCheck](Spend/Oversize.lean)
+  for any remaining bytes, including a malformed suffix.
 * [Verify.returns_payload](RV64/VerifyPushSpend.lean) checks the
   RV64 verdict for an empty scriptSig and one nonempty push of
   1 to 520 bytes. The [entry facts](RV64/VerifyPushEntry.lean)

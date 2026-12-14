@@ -656,6 +656,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_malformed
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_malformed
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_malformed
+#assert_axioms BtcLean.Impl.ISA.Spend.eval_oversize
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_oversize
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_oversize
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_overCount
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_overCount
 #assert_axioms BtcLean.Impl.ISA.Spend.noTemplates
@@ -1547,6 +1550,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.CountData.inputs
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishCount
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.failureFrame
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returnAfterFailure
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishFailed
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_malformed
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_overCount
@@ -1569,6 +1573,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.PushLibrary.after
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Locking.payload
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_payload
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.outsideText
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.readerInputs
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.discardMapped
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.discardFrame
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_oversize
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returnFalseItem
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.frameAfterEval
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.TemplateEnv.afterEval
@@ -1655,6 +1664,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.first
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.stackEmpty
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.setup
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.lengthOfFits
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.length
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.ready
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.releaseTarget
@@ -1678,6 +1688,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.canaryAfter
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.resume
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.returns_single
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.oversizeCode_eq
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.tooLarge
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.recordOversize
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.rejectSize
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.remainingSpan
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.freeOnError
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.discard
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.returns_oversize
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Success.refines
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Copy.slot
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Copy.inverse

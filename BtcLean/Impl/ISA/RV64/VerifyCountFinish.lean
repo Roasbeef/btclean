@@ -32,6 +32,36 @@ def LockingRejected (code : Word) (sp : Word) (r : Nat → Word) (m : Memory) (o
   ∀ a n, Outside sp (r 15) a n → DisjointRead (child sp + -112) 112 a n →
     readLE out.mem a n = readLE m a n
 
+/-- After the locking interpreter returns false with both stacks
+empty, the linked verifier restores its caller without further writes. -/
+theorem returnAfterFailure
+    (image : Text.Mapped (bias + coreRV64VerifyScriptBase) coreRV64VerifyScript t.mem)
+    (ex : TextAccess p (bias + coreRV64VerifyScriptBase) coreRV64VerifyScript.size)
+    (frames : Frames p sp) (stack : r 2 = sp + 720) (link : r 1 &&& ~~~1 = r 1)
+    (call : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 328 (r 11) 344 s)
+    (addr : t.pc = s.regs 1) (restored : GetOp.Restored s.regs t.regs) (no : t.regs 10 = 0)
+    (headers : Stacks sp t.mem) (saved : Saved t.mem sp canary r)
+    (valid : DataAccess p.readable guard 8) (value : readLE t.mem guard 8 = canary) :
+    Returns p t (fun u => u.pc = r 1 ∧ GetOp.Restored r u.regs ∧
+      u.regs 10 = 0 ∧ u.mem = t.mem) := by
+  have truth := region_mapped image 0 876
+  have code := region_mapped image 0 612
+  have read := region_span ex.2 (show 0 + 876 ≤ coreRV64VerifyScript.size by decide +kernel)
+  have body := region_span ex.2 (show 0 + 612 ≤ coreRV64VerifyScript.size by decide +kernel)
+  rw [BitVec.add_zero] at truth code read body
+  have test : TextAccess p (bias + coreRV64VerifyScriptBase) truthCode.size := ⟨ex.1, read⟩
+  have exec : TextAccess p (bias + coreRV64VerifyScriptBase) part.size := ⟨ex.1, body⟩
+  obtain ⟨_, ret, _, _, _, _, _, _, _, _, args⟩ := call
+  obtain ⟨pc, rs, heap⟩ := t
+  dsimp only at addr restored no saved headers truth code
+  rw [ret] at addr
+  subst pc
+  obtain ⟨_, top, gp, tp, s0, s1, _, s3, s4, _, _, s7, s8, _⟩ := restored
+  have live : Live r sp guard rs := by
+    simpa only [Live, top, gp, tp, s0, s1, s3, s4, s7, s8] using args
+  exact returns_failedPk truth code exec frames.1 (by have := frames.2.2.1; omega)
+    stack link live no headers saved valid value test
+
 /-- The actual verifier continuation after a locking script failure
 preserves that error and returns false through its own checked return. -/
 theorem finishFailed {code : Word}
@@ -48,27 +78,12 @@ theorem finishFailed {code : Word}
     Returns p t (LockingRejected code sp r m) := by
   obtain ⟨headers, saved, keep⟩ := frame
   have image := path.mapped (intact.1.mapped loaded.2.2.1 loaded.1) loaded.2.1.2
-  have ex := loaded.2.1
-  have truth := region_mapped image 0 876
-  have code := region_mapped image 0 612
-  have read := region_span ex.2 (show 0 + 876 ≤ coreRV64VerifyScript.size by decide +kernel)
-  have body := region_span ex.2 (show 0 + 612 ≤ coreRV64VerifyScript.size by decide +kernel)
-  rw [BitVec.add_zero] at truth code read body
-  have test : TextAccess p (bias + coreRV64VerifyScriptBase) truthCode.size := ⟨ex.1, read⟩
-  have exec : TextAccess p (bias + coreRV64VerifyScriptBase) part.size := ⟨ex.1, body⟩
-  obtain ⟨_, ret, _, _, _, _, _, _, err, _, args⟩ := call
-  obtain ⟨pc, rs, heap⟩ := t
-  obtain ⟨addr, restored, no, temp, _, status⟩ := failed
-  dsimp only at addr restored no status keep saved headers truth code
-  rw [ret] at addr
-  subst pc
-  obtain ⟨_, top, gp, tp, s0, s1, _, s3, s4, _, _, s7, s8, _⟩ := restored
-  have live : Live r sp guard rs := by
-    simpa only [Live, top, gp, tp, s0, s1, s3, s4, s7, s8] using args
+  have err := call.2.2.2.2.2.2.2.2.1
+  obtain ⟨addr, restored, no, _, _, status⟩ := failed
   have valid := (keep _ _ env.value.2.2 key).trans env.value.2.1
   obtain ⟨before, out, rest, ret, step, pc, back, value, same⟩ :=
-    returns_failedPk truth code exec frames.1 (by have := frames.2.2.1; omega)
-      stack link live no headers saved env.value.1 valid test
+    returnAfterFailure image loaded.2.1 frames stack link call addr restored no
+      headers saved env.value.1 valid
   refine ⟨before, out, rest, ret, step, pc, back, value, ?_, ?_⟩
   · intro nz
     rw [same, status, err, report, ite_eq_right nz, readLE_store32]
