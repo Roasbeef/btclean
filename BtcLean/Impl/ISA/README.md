@@ -621,6 +621,11 @@ Checked claims:
   consume the entire script. [X86.NewEngine.returns_complete](X86/EngineParseComplete.lean)
   connects both parser calls to the constructor return under the
   stated bounds, flag restrictions and allocation contracts.
+* [X86.PushOnly.returns_complete](X86/PushOnly.lean) checks the
+  linked push-only predicate for complete scripts. It tests the
+  opcode after each successful read, skips payloads and returns
+  true on exhaustion with a nil error. A true independent result
+  suffices for [returns_pushOnly](X86/PushOnly.lean).
 * [X86.NewEngine.hashPointer](X86/EngineHash.lean) tests a
   23-byte candidate against the independent P2SH rule. For complete
   scripts, [returns_unlessHash](X86/EngineParseComplete.lean)

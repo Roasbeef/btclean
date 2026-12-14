@@ -1007,6 +1007,11 @@ import BtcLean.Impl.ISA.X86.ScanIteration
 import BtcLean.Impl.ISA.X86.ScanReach
 import BtcLean.Impl.ISA.X86.ScanChecked
 import BtcLean.Impl.ISA.X86.ScanRejected
+import BtcLean.Impl.ISA.X86.ScanNextAccess
+import BtcLean.Impl.ISA.X86.PushOnlyEntry
+import BtcLean.Impl.ISA.X86.PushOnlyIteration
+import BtcLean.Impl.ISA.X86.PushOnlyReach
+import BtcLean.Impl.ISA.X86.PushOnly
 import BtcLean.Impl.ISA.RV64.ErrorRuntime
 import BtcLean.Impl.ISA.X86.ErrorRuntime
 import BtcLean.Impl.ISA.RV64.Failure

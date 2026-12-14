@@ -339,6 +339,15 @@ XMM15 and a canonical return address. The returned engine still
 needs to run Execute. Replay with
 `lake build BtcLean.Impl.ISA.X86.EngineParseComplete`.
 
+[x86-64 IsPushOnlyScript](../../BtcLean/Impl/ISA/X86/PushOnly.lean)
+checks the call to Next and the return at offset 91. An opcode
+above OP_16 stops the scan. At exhaustion the helper tests the nil
+error field. The proof requires a complete parse, the initialized
+tables, a disabled barrier and enough stack. It preserves the original
+bytes and reads outside the 248-byte frame. A true push-only result
+implies the parse assumption. Malformed reads remain separate.
+Replay with `lake build BtcLean.Impl.ISA.X86.PushOnly`.
+
 [NewEngine.hashPointer](../../BtcLean/Impl/ISA/X86/EngineHash.lean)
 checks the linked comparisons at byte offsets 0, 1 and 22. The
 pointer selects the 20-byte payload exactly for a P2SH template.

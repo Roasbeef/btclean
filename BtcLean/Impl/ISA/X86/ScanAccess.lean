@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.ScanEntryAccess
+import BtcLean.Impl.ISA.X86.ScanNextAccess
 
 /-!
   # x86-64 scanner access to Next
@@ -59,79 +59,41 @@ structure Access (p : Permissions) (sp g data : Word) (bytes : List UInt8) : Pro
 variable {p : Permissions} {m : Memory} {r : Nat → Word}
   {sp g data : Word} {bytes : List UInt8} {pos cap : Nat} {permit : Word → Prop}
 
-/-- The base of the outer scanner frame is at offset 128. -/
-theorem outerAddr (sp : Word) : bottom sp + word 128 = sp := by
-  simp [bottom, Next.frame, word, BitVec.sub_eq_add_neg, BitVec.add_assoc]
-
-/-- The scanner's call pushes its link at offset 120. -/
-theorem callAddr (sp : Word) : bottom sp + word 120 = sp - 8 := by
-  simp [bottom, Next.frame, word, BitVec.sub_eq_add_neg, BitVec.add_assoc]
-
-/-- The nested frame pointer, opcode record and receiver spill have
-fixed addresses in the caller's stack area. -/
-theorem slotAddrs (sp : Word) :
-    bottom sp + word 112 = sp - 8 - 8 ∧ bottom sp + word 80 = Next.frame (sp - 8) + 72 ∧
-    bottom sp + word 128 = Next.frame (sp - 8) + 120 := by
-  simp [bottom, Next.frame, word, BitVec.sub_eq_add_neg, BitVec.add_assoc]
-
-/-- The outer scanner frame and its spill slots inherit access. -/
-theorem outerSpan (h : UserSpan permit (bottom sp) 248) : UserSpan permit sp 120 := by
-  have outer := h.field 128 120 (by decide)
-  erw [outerAddr] at outer
-  exact outer
-
-/-- The pushed scanner link inherits access. -/
-theorem callSpan (h : UserSpan permit (bottom sp) 248) : UserSpan permit (sp - 8) 8 := by
-  have slot := h.field 120 8 (by decide)
-  erw [callAddr] at slot
-  exact slot
+/-- The OP_SUCCESS scanner has the stack and Next permissions
+common to both tokenizer loops. -/
+theorem Access.shared (h : Access p sp g data bytes) : NextAccess p sp g data bytes :=
+  ⟨h.next, h.read, h.write, h.code, h.tables, h.guard, h.safe, h.barrier, h.flag,
+    h.lookup, h.opcode⟩
 
 /-- The scanner's initialized tokenizer is separate from the live script
 and lookup tables. -/
 theorem Access.outerTables (h : Access p sp g data bytes) :
     OutsideTables sp 120 data bytes.length btcdAMD64Slot btcdAMD64OpcodesBase
-      btcdAMD64SuccessBase := by
-  have out := h.tables.field 128 120 (by decide)
-  erw [outerAddr] at out
-  exact out
+      btcdAMD64SuccessBase :=
+  h.shared.outerTables
 
 /-- Each of the four modified stack words misses the tokenizer, input
 bytes, tables and barrier flag. -/
 theorem Access.slot (h : Access p sp g data bytes) (off : Nat)
     (which : off = 80 ∨ off = 112 ∨ off = 120 ∨ off = 128) :
     StackSlot (bottom sp + word off) (sp + 8) data btcdAMD64Slot btcdAMD64OpcodesBase
-      btcdAMD64SuccessBase btcdAMD64Barrier bytes.length := by
-  have fits : off + 8 ≤ 248 := by omega
-  refine ⟨?_, h.tables.field off 8 fits, DisjointRead.storeField h.flag off 8 fits⟩
-  have apart : Apart (bottom sp + word off) (bottom sp + (word 128 + 8)) 88 :=
-    DisjointRead.atOffsets _ (by rcases which with rfl | rfl | rfl | rfl <;> decide)
-  rwa [← BitVec.add_assoc, outerAddr] at apart
+      btcdAMD64SuccessBase btcdAMD64Barrier bytes.length :=
+  h.shared.slot off which
 
 /-- The CALL instruction preserves the represented suffix and receiver. -/
 theorem Access.pushed (h : Access p sp g data bytes)
     (input : Input m (sp + 8) data btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase
       btcdAMD64Barrier bytes pos cap) :
     Input (store64 m (sp - 8) (btcdAMD64ScanBase + 95)) (sp + 8) data btcdAMD64Slot
-      btcdAMD64OpcodesBase btcdAMD64SuccessBase btcdAMD64Barrier bytes pos cap := by
-  have slot := h.slot 120 (by decide)
-  rw [callAddr] at slot
-  exact input.spill slot _
+      btcdAMD64OpcodesBase btcdAMD64SuccessBase btcdAMD64Barrier bytes pos cap :=
+  h.shared.pushed input
 
 /-- Both the stopped and successful cases can enter Next, save RBP
 and reload the link and tokenizer header. -/
 theorem Access.entry (h : Access p sp g data bytes)
     (top : r 4 = sp - 8) (tok : r 0 = sp + 8) (thread : r 14 = g) :
-    Next.EntryAccess p r := by
-  obtain ⟨base, _, _⟩ := slotAddrs sp
-  refine ⟨h.next, by rw [thread]; exact h.guard, ?_, ?_, ?_, ?_⟩
-  · rw [top, ← base]
-    exact h.write.field 112 8 (by decide)
-  · rw [top, ← base]
-    exact h.read.field 112 8 (by decide)
-  · rw [top]
-    exact callSpan h.read
-  · rw [tok]
-    exact (outerSpan h.read).field 8 88 (by decide)
+    Next.EntryAccess p r :=
+  h.shared.entry top tok thread
 
 /-- The represented cursor and scanner permissions supply every premise
 of the checked token reader at a live script byte. -/
@@ -144,36 +106,7 @@ theorem Access.push (h : Access p sp g data bytes)
     (input : Input m (sp + 8) data btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase
       btcdAMD64Barrier bytes pos cap) (lt : pos < bytes.length)
     (bound : bytes.length < 2 ^ 31) (fits : bytes.length ≤ cap) (limit : cap < 2 ^ 63) :
-    Next.PushAccess p r m data bytes pos cap lt := by
-  obtain ⟨base, recordSlot, spill⟩ := slotAddrs sp
-  refine ⟨bound, fits, limit, h.entry top tok thread, h.lookup pos lt, ?_, ?_, ?_, h.barrier,
-    next, by rwa [thread, top], by rw [top, link]; decide, ?_, by rwa [tok],
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, low, high⟩
-  · rw [tok]
-    exact (outerSpan h.write).field 8 88 (by decide)
-  · rw [top, ← spill]
-    exact h.write.field 128 8 (by decide)
-  · rw [top, ← recordSlot]
-    exact ⟨h.write.field 80 8 (by decide), h.read.field 80 8 (by decide)⟩
-  · rw [tok, top, BitVec.sub_eq_add_neg]
-    exact DisjointRead.atOffsets _ (by decide)
-  · rw [top, tok, ← base]
-    exact h.slot 112 (by decide)
-  · rw [top, tok, ← spill]
-    exact h.slot 128 (by decide)
-  · rw [top, tok, ← recordSlot]
-    exact h.slot 80 (by decide)
-  · rw [tok]
-    exact h.outerTables.field 8 88 (by decide)
-  · rw [tok]
-    exact h.flag.outer.storeField 8 88 (by decide)
-  · rw [top, ← base]
-    exact DisjointRead.storeField h.code 112 8 (by decide)
-  · rw [tok]
-    exact h.code.outer.storeField 8 88 (by decide)
-  · rw [top, ← spill]
-    exact DisjointRead.storeField h.code 128 8 (by decide)
-  · rw [top, ← recordSlot]
-    exact DisjointRead.storeField h.code 80 8 (by decide)
+    Next.PushAccess p r m data bytes pos cap lt :=
+  h.shared.push top tok thread low high next room (by rw [link]; decide) input lt bound fits limit
 
 end BtcLean.Impl.ISA.X86.Scan

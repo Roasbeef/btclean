@@ -69,9 +69,8 @@ theorem initial (h : Access p (frame (r 4)) (r 14) (r 0) bytes)
 theorem Access.room (h : Access p sp g data bytes)
     (keep : Framed m heap (bottom sp) 248)
     (room : (readLE m (g + 16) 8).toNat < (sp - 8).toNat) :
-    (readLE (pushedMemory sp heap) (g + 16) 8).toNat < (sp - 8).toNat := by
-  rw [pushedMemory, h.safe.call.read_store, keep _ _ h.safe]
-  exact room
+    (readLE (pushedMemory sp heap) (g + 16) 8).toNat < (sp - 8).toNat :=
+  h.shared.room keep room
 
 /-- The checked tokenizer's writes and the return-address push preserve
 the scanner's saved RBP, return PC and every read outside both frames. -/
@@ -80,26 +79,8 @@ theorem savedAfter (h : Access p sp g data bytes)
     (keep : Framed m heap (bottom sp) 248) (saved : readLE heap (sp + 96) 8 = bp)
     (link : readLE heap (sp + 104) 8 = ra) (kept : Next.Preserves r (pushedMemory sp heap) out) :
     Framed m out (bottom sp) 248 ∧ readLE out (sp + 96) 8 = bp ∧
-      readLE out (sp + 104) 8 = ra := by
-  unfold Next.Preserves at kept
-  rw [top, tok] at kept
-  obtain ⟨base, recordSlot, _⟩ := slotAddrs sp
-  have same (a : Word) (n : Nat) (off : (Next.writes (sp - 8) (sp + 8)).Away a n) :
-      readLE out a n = readLE (pushedMemory sp heap) a n := by
-    have frame : DisjointRead (bottom sp) 120 a n := off.1
-    refine kept _ _ off.2.2 ?_ off.2.1 ?_
-    · rw [← base]
-      exact DisjointRead.storeField frame 112 8 (by decide)
-    · rw [← recordSlot]
-      exact DisjointRead.storeField frame 80 8 (by decide)
-  have nested : (Next.writes (sp - 8) (sp + 8)).Preserves
-      (fun x => x.toNat < 2 ^ 47 ∧ p.readable x) (pushedMemory sp heap) out :=
-    fun a n _ off => same a n off
-  have read := outerSpan h.read
-  refine ⟨?_, (saved_after nested (read.field 96 8 (by decide)) (.inl rfl)).trans saved,
-    (saved_after nested (read.field 104 8 (by decide)) (.inr rfl)).trans link⟩
-  intro a n off
-  rw [same _ _ (Clear.nested off), pushedMemory, (Clear.call off).read_store, keep _ _ off]
+      readLE out (sp + 104) 8 = ra :=
+  h.shared.savedAfter top tok keep saved link kept
 
 /-- A successful token read either returns one through the scanner's
 saved link or reaches Next on the exact suffix. The opcode determines
