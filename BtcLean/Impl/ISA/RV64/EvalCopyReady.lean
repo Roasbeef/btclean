@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.RV64.EvalPositiveReturn
 
   Checked claims:
   * The active first iteration reaches the copy helper with the cursor
-    at the end of the one-byte script.
+    after the first OP_0, whether or not more bytes remain.
   * The checked prefix preserves both size constants and the empty
     main stack. The source vector comes from the token read.
 -/
@@ -57,16 +57,21 @@ structure Inputs (p : Permissions) (live : Word → Prop) (m : Memory)
   factor : Span live (base + 0x2ab478#64) coreRV64InverseThree.size
 
 /-- The helper sees the actual caller registers and the newly empty
-source vector. The interpreter's loop is balanced and exhausted. -/
-def Ready (p : Permissions) (live : Word → Prop) (m : Memory) (r : Nat → Word)
-    (base sp guard canary : Word) (t : State) : Prop :=
+source vector. The cursor identifies the next unread byte. -/
+def ReadyAt (p : Permissions) (live : Word → Prop) (m : Memory) (r : Nat → Word)
+    (base sp guard canary cursor : Word) (t : State) : Prop :=
   t.pc = base + -0x4b752 ∧ t.regs 1 = base + 1376 ∧ t.regs 2 = sp ∧ t.regs 3 = r 3 ∧
     t.regs 4 = r 4 ∧ t.regs 9 = r 10 ∧ t.regs 10 = r 10 ∧ t.regs 19 = r 16 ∧
-    readLE t.mem (sp + 208) 8 = t.regs 27 ∧ readLE t.mem (sp + 96) 8 = 0 ∧
+    readLE t.mem (sp + 208) 8 = cursor ∧ readLE t.mem (sp + 96) 8 = 0 ∧
     readLE t.mem (t.regs 12 + 8) 8 = readLE t.mem (t.regs 12) 8 ∧
     Output.Header t.mem (r 10) 0 0 0 ∧
     StackCopy.Inputs p live t.mem t.regs (base + -0x4b752) (sp + -112) guard canary ∧
     AfterRead r m t.mem sp ∧ ∃ saved, ExitFrame p saved t.mem base sp guard canary r
+
+/-- For a single OP_0, the reader has reached the end of the script. -/
+def Ready (p : Permissions) (live : Word → Prop) (m : Memory) (r : Nat → Word)
+    (base sp guard canary : Word) (t : State) : Prop :=
+  ReadyAt p live m r base sp guard canary (t.regs 27) t
 
 private theorem setup (h : Inputs p live m r base sp guard canary)
     (run : CheckedTrace p ⟨base, r, m⟩ ⟨base + -0x4b752, regs, heap⟩)
@@ -94,16 +99,22 @@ private theorem setup (h : Inputs p live m r base sp guard canary)
   · rw [dst]
     exact ⟨b.key.1, b.key.2.1, value, b.key.2.2.2⟩
 
-/-- With minimal-push policy off, the linked interpreter reads OP_0
-and calls the copy helper on the initially empty stack. -/
-theorem ready (prog : Program p m base sp guard canary r data stop [0])
-    (env : Inputs p live m r base sp guard canary) (off : r 12 &&& 64 = 0) :
-    CheckedArrives p ⟨base, r, m⟩ (Ready p live m r base sp guard canary) := by
-  obtain ⟨⟨pc, rs, mem⟩, run, ⟨site, ⟨top, gp, tp, stack, _, err⟩, ok, ver, _, active, last, refs,
-      depth, _, minimal, cursor, op, vec⟩, frame, saved, exit⟩ :=
-    firstToken prog (by simp) (.inl rfl)
-  dsimp only at site top gp tp stack err ok ver active last refs depth minimal cursor op vec
-  dsimp only at frame exit
+/-- The first OP_0 advances the cursor one byte and invokes the linked
+copy helper with the original stop pointer, position and count. -/
+theorem readyAt {tail : List UInt8}
+    (prog : Program p m base sp guard canary r data stop (0 :: tail))
+    (env : Inputs p live m r base sp guard canary) (off : r 12 &&& 64 = 0)
+    (small : (0 :: tail).length ≤ 10000) :
+    CheckedArrives p ⟨base, r, m⟩ (fun t =>
+      ReadyAt p live m r base sp guard canary (data + 1) t ∧
+      t.regs 18 = r 11 ∧ t.regs 22 = 0 ∧ t.regs 23 = 0 ∧ t.regs 27 = stop ∧
+      References t.mem sp ∧ readLE t.mem (sp + 72) 8 = 0 ∧
+      readLE t.mem (sp + 112) 8 = r 12 &&& 64 ∧ Output.Header t.mem (sp + 312) 0 0 0) := by
+  obtain ⟨⟨pc, rs, mem⟩, run, ⟨site, ⟨top, gp, tp, stack, obj, err⟩, ok, ver, index, active,
+      last, refs, depth, count, minimal, cursor, op, vec⟩, frame, saved, exit⟩ :=
+    firstToken prog small (.inl rfl)
+  dsimp only at site top gp tp stack obj err ok ver index active last refs depth count minimal
+  dsimp only at cursor op vec frame exit
   subst pc
   have fits : 0 + 1408 ≤ coreRV64EvalScript.size := by decide +kernel
   have mapped := region_mapped exit.image 0 1408
@@ -135,21 +146,33 @@ theorem ready (prog : Program p m base sp guard canary r data stop [0])
   dsimp only at dest link dst pos src same held
   subst pc out
   have all := (run.trans route).trans invoke
-  have endPtr : data + 1 = stop := by
-    have distance := prog.view.distance
-    change stop - data = 1 at distance
-    rw [← distance, BitVec.add_comm, BitVec.sub_add_cancel]
   have arg := dst.trans stk
   have start := (held 2 (by decide)).trans cur
   have atEnd := (held 27 (by decide)).trans ((keep 27 (by decide)).trans last)
   rw [cur] at src
-  refine ⟨_, all, rfl, link, start, ?_, ?_, (held _ (by decide)).trans stk, arg, ?_,
-    cursor.trans (endPtr.trans atEnd.symm), depth, ?_, empty,
-    setup env all frame exit start link arg pos src, frame, saved, exit⟩
+  refine ⟨_, all, ⟨rfl, link, start, ?_, ?_, (held _ (by decide)).trans stk, arg, ?_,
+    cursor, depth, ?_, empty, setup env all frame exit start link arg pos src,
+    frame, saved, exit⟩, ?_, ?_, ?_, atEnd, refs, count, minimal, vec⟩
   · exact (held _ (by decide)).trans ((keep _ (by decide)).trans gp)
   · exact (held _ (by decide)).trans ((keep _ (by decide)).trans tp)
   · exact (held _ (by decide)).trans ((keep _ (by decide)).trans err)
   · dsimp only
     rw [src, vec.1, vec.2.1]
+  · exact (held _ (by decide)).trans ((keep _ (by decide)).trans obj)
+  · exact (held _ (by decide)).trans ((keep _ (by decide)).trans ver)
+  · exact (held _ (by decide)).trans ((keep _ (by decide)).trans index)
+
+/-- With minimal-push policy off, the linked interpreter reads OP_0
+and calls the copy helper on the initially empty stack. -/
+theorem ready (prog : Program p m base sp guard canary r data stop [0])
+    (env : Inputs p live m r base sp guard canary) (off : r 12 &&& 64 = 0) :
+    CheckedArrives p ⟨base, r, m⟩ (Ready p live m r base sp guard canary) := by
+  obtain ⟨t, run, state, _, _, _, last, _⟩ := readyAt prog env off (by simp)
+  have endPtr : data + 1 = stop := by
+    have distance := prog.view.distance
+    change stop - data = 1 at distance
+    rw [← distance, BitVec.add_comm, BitVec.sub_add_cancel]
+  rw [endPtr, ← last] at state
+  exact ⟨t, run, state⟩
 
 end BtcLean.Impl.ISA.RV64.Eval.Copy

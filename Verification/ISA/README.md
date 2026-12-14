@@ -3314,6 +3314,17 @@ checks that the saved registers, guard and delete target survive.
 reports error two if requested. The null payload skips the first
 delete. The single release frees the 24-byte element.
 
+[Verify.returns_zeroNops](../../BtcLean/Impl/ISA/RV64/VerifyZeroNops.lean)
+extends this path to OP_0 followed by one through 201 OP_NOPs.
+The [loop](../../BtcLean/Impl/ISA/RV64/EvalCopyLoop.lean) retains
+the copied element and the script position while each reader
+and dispatch call advances the operation count. The script bytes,
+script object, reader code and dispatch table stay live across
+the allocation. The proof uses the same four fills, allocation
+and sized release as the single OP_0 path. It checks status 2
+when a status pointer is present.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyZeroNops`.
+
 The result is zero and agrees with `scriptCheck` for any witness.
 The runtime supplies four fills, one allocation and one matching
 release. The caller recovers all live reads outside the 720-byte

@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.RV64.EvalCopyReady
   # The RV64 interpreter frame across an empty push
 
   The copy helper operates below the private frame. The saved registers,
-  guard, final cursor and empty work vectors must survive the allocation
+  guard, advanced cursor and empty work vectors must survive the allocation
   and the insertion. The size test reloads the same reciprocal.
 
   Checked claims:
@@ -85,19 +85,19 @@ theorem inverse (env : Inputs p live m r base sp guard canary)
   apply Eq.trans _ (mapped i hi)
   simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
 
-/-- The copy and its allocation leave one empty stack element. The
-interpreter can finish the last iteration and return success. -/
-theorem insert (env : Inputs p live m r base sp guard canary)
+/-- With any remaining suffix the linked copy helper returns to the
+size check with an allocated empty item, the caller's registers and
+the exit frame intact. -/
+theorem copied {cursor : Word} (env : Inputs p live m r base sp guard canary)
     (path : CheckedTrace p ⟨base, r, m⟩ s)
-    (state : Ready p live m r base sp guard canary s)
+    (state : ReadyAt p live m r base sp guard canary cursor s)
     (runtime : StackCopy.Runtime p live response (base + -0x4b752) (sp + -112) ⟨base, r, m⟩) :
     ∃ t fresh, ViaCopy p live response base sp fresh ⟨base, r, m⟩ t ∧
       StackMove.Allocation live p fresh ∧ Output.Header t.mem fresh 0 0 0 ∧
       Output.Header t.mem (r 10) fresh (fresh + 24) (fresh + 24) ∧
       Kept live sp (r 10) s.mem t.mem ∧
-      Returns p t (fun u =>
-        u.pc = r 1 ∧ GetOp.Restored r u.regs ∧ u.regs 10 = 1 ∧
-        u.mem = clearError (r 16) t.mem) := by
+      t.pc = base + 1376 ∧ GetOp.Restored s.regs t.regs ∧
+      ∃ saved, ExitFrame p saved t.mem base sp guard canary r := by
   obtain ⟨pc, rs, mem⟩ := s
   obtain ⟨dest, link, top, gp, tp, stack, dst, err, last, depth, src, empty, args, _,
     saved, exit⟩ := state
@@ -116,17 +116,36 @@ theorem insert (env : Inputs p live m r base sp guard canary)
   rw [dst] at header same
   have keep : Kept live sp (r 10) mem t.mem := same
   have frame := transfer env exit (via.mapped exit.image exit.exec env.reserved.image) keep
+  exact ⟨t, back.regs 10, via.prepend path, fresh, item, header, keep, addr.trans link,
+    restored, saved, frame⟩
+
+/-- The copy and its allocation leave one empty stack element. The
+interpreter can finish the last iteration and return success. -/
+theorem insert (env : Inputs p live m r base sp guard canary)
+    (path : CheckedTrace p ⟨base, r, m⟩ s)
+    (state : Ready p live m r base sp guard canary s)
+    (runtime : StackCopy.Runtime p live response (base + -0x4b752) (sp + -112) ⟨base, r, m⟩) :
+    ∃ t fresh, ViaCopy p live response base sp fresh ⟨base, r, m⟩ t ∧
+      StackMove.Allocation live p fresh ∧ Output.Header t.mem fresh 0 0 0 ∧
+      Output.Header t.mem (r 10) fresh (fresh + 24) (fresh + 24) ∧
+      Kept live sp (r 10) s.mem t.mem ∧
+      Returns p t (fun u =>
+        u.pc = r 1 ∧ GetOp.Restored r u.regs ∧ u.regs 10 = 1 ∧
+        u.mem = clearError (r 16) t.mem) := by
+  obtain ⟨t, ptr, via, fresh, item, header, keep, addr, restored, _, frame⟩ :=
+    copied env path state runtime
+  obtain ⟨_, _, top, gp, tp, stack, _, err, last, depth, _, _, args, _⟩ := state
   obtain ⟨inv, read⟩ := inverse env args keep
   have word := slot keep env.reserved
   obtain ⟨_, sp', gp', tp', _, stk, _, err', _, _, _, _, _, _, _, endReg⟩ := restored
   have endPtr := ((word 208 (by decide)).trans last).trans endReg.symm
   have balanced := (word 96 (by decide)).trans depth
   have cur := stk.trans stack
-  have head : Output.Header t.mem (t.regs 9) (back.regs 10) (back.regs 10 + 24)
-      (back.regs 10 + 24) := cur.symm ▸ header
-  refine ⟨t, back.regs 10, via.prepend path, fresh, item, header, keep, ?_⟩
+  have head : Output.Header t.mem (t.regs 9) ptr (ptr + 24)
+      (ptr + 24) := cur.symm ▸ header
+  refine ⟨t, ptr, via, fresh, item, header, keep, ?_⟩
   have continuation : t = ⟨base + 1376, t.regs, t.mem⟩ := by
-    rw [← link, ← addr]
+    rw [← addr]
   conv => arg 2; rw [continuation]
   exact returns_copy (n := 1) frame (sp'.trans top) (gp'.trans gp) (tp'.trans tp)
     (err'.trans err) (by rw [cur]; exact env.copy.stackVec.2.1)

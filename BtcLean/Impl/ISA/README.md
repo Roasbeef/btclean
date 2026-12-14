@@ -1437,6 +1437,9 @@ Checked claims:
   preserves the caller saves and guard. [Verify.returnFalse](RV64/VerifyFalse.lean)
   checks the optional error, single sized release and actual return.
   The verdict agrees with `scriptCheck` for every witness.
+  [returns_zeroNops](RV64/VerifyZeroNops.lean) follows the
+  interpreter through one to 201 trailing OP_NOPs before the
+  verifier checks the same empty item.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

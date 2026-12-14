@@ -45,6 +45,53 @@ def ZeroHeap (p : Permissions) (live remaining : Word → Prop) (fn : Word)
       ∀ call, Request p (bias + coreRV64VerifyScriptBase) sp 472 fresh 24 mid call →
         ∃ back, response call = some back ∧ GetOp.Resumes remaining call back
 
+/-- After the locking interpreter returns one empty item, the linked
+verifier observes false, releases that element and reports status two
+when requested. The saved registers and disjoint live reads survive. -/
+theorem Zero.finish {s t : State} {fresh : Word}
+    (zero : Zero p live remaining m bias sp guard canary r)
+    (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
+    (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (stack : r 2 = sp + 720) (link : r 1 &&& ~~~1 = r 1)
+    (heap : ZeroHeap p live remaining fn response bias sp guard r m)
+    (path : Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386]
+      ⟨bias + coreRV64VerifyScriptBase, r, m⟩ s)
+    (call : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 328 (r 11) 344 s)
+    (intact : Intact r sp canary m s.mem)
+    (via : ViaCopy p live response (bias + coreRV64EvalScriptBase) (child sp) fresh s t)
+    (done : Success p live s.regs s.mem (child sp) fresh t) :
+    ∃ mid back, CheckedTrace p t mid ∧
+      ViaDelete p remaining response (bias + coreRV64VerifyScriptBase) sp 472 fresh 24 mid back ∧
+      Returns p back (fun out => out.pc = r 1 ∧ GetOp.Restored r out.regs ∧
+        out.regs 10 = 0 ∧ (r 15 ≠ 0 → (readLE out.mem (r 15) 4).truncate 32 = 2) ∧
+        ∀ a k, Span remaining a k → DisjointRead (child sp + -112) 112 a k →
+          Outside sp (r 15) a k → readLE out.mem a k = readLE m a k) := by
+  have release := (heap s path call).2
+  obtain ⟨text, exec, copy, slot, cleanup⟩ :=
+    zero.cleanup loaded frames env stack link call intact via done
+  have aligned : sp.toNat % 8 = 0 := by have := cleanup.aligned; omega
+  obtain ⟨u, scan, choice⟩ := testZero call done frames.1 aligned text exec
+  have releases : ∀ start, CheckedTrace p u start →
+      start.pc = bias + coreRV64VerifyScriptBase + 380 →
+      Releases p remaining response (bias + coreRV64VerifyScriptBase) sp fresh 0 0 start := by
+    intro start prior _
+    constructor
+    · intro _ ask
+      exact (ask.2.2.2.2.2.2 rfl).elim
+    intro mid payload dest
+    rw [Payload, ite_eq_left rfl] at payload
+    exact release fresh mid (ViaNew.append via ((scan.trans prior).trans payload)) done.2.2.2.1 dest
+  obtain ⟨mid, back, rest, drop, last, out, tail, ret, final, addr, saved, no, code, keep⟩ :=
+    returnFalse cleanup choice copy (zeroItem call done) slot releases
+  refine ⟨mid, back, scan.trans rest, drop, last, out, tail,
+    ret, final, addr, saved, no, code, ?_⟩
+  intro a k span below away
+  have prior := zeroRead call done (span.mono zero.subset) below away
+  rw [keep.read span, ← intact.1 _ _ away, ← prior]
+  by_cases absent : r 15 = 0
+  · rw [report, ite_eq_left absent]
+  rw [report, ite_eq_right absent, (away.2.2 absent).read_store]
+
 /-- For a selected input with an empty unlocking script and a coin
 locked with OP_0, the linked verifier returns false and agrees with
 scriptCheck for every witness. It leaves status two when requested. -/
@@ -79,7 +126,7 @@ theorem returns_zero {flags : BtcLean.Script.Flags} {coins : List Coin} {tx : Tx
     reachPk loaded frames env runtime ready stack off unlock
   have prog := locking.program loaded frames env call intact.1
   have inputs := zero.inputs env call intact
-  obtain ⟨alloc, release⟩ := heap s path call
+  have alloc := (heap s path call).1
   have pc := call.1
   rw [eval_location] at pc
   have entry : (⟨bias + coreRV64EvalScriptBase, s.regs, s.mem⟩ : State) = s := by
@@ -89,29 +136,9 @@ theorem returns_zero {flags : BtcLean.Script.Flags} {coins : List Coin} {tx : Tx
   rw [entry] at result
   obtain ⟨before, t, fresh, run, _, step, done⟩ := result
   have via := ViaNew.append run (.single step)
-  obtain ⟨text, exec, copy, slot, cleanup⟩ :=
-    zero.cleanup loaded frames env stack link call intact via done
-  have aligned : sp.toNat % 8 = 0 := by have := cleanup.aligned; omega
-  obtain ⟨u, scan, choice⟩ := testZero call done frames.1 aligned text exec
-  have releases : ∀ start, CheckedTrace p u start →
-      start.pc = bias + coreRV64VerifyScriptBase + 380 →
-      Releases p remaining response (bias + coreRV64VerifyScriptBase) sp fresh 0 0 start := by
-    intro start prior _
-    constructor
-    · intro _ ask
-      exact (ask.2.2.2.2.2.2 rfl).elim
-    intro mid payload dest
-    rw [Payload, ite_eq_left rfl] at payload
-    exact release fresh mid (via.append ((scan.trans prior).trans payload)) done.2.2.2.1 dest
   obtain ⟨mid, back, rest, drop, last, out, tail, ret, final, addr, saved, no, code, keep⟩ :=
-    returnFalse cleanup choice copy (zeroItem call done) slot releases
-  refine ⟨s, t, mid, back, fresh, path, via, done, scan.trans rest, drop, last, out, tail,
-    ret, final, addr, saved, no, no, code, ?_⟩
-  intro a k span below away
-  have prior := zeroRead call done (span.mono zero.subset) below away
-  rw [keep.read span, ← intact.1 _ _ away, ← prior]
-  by_cases absent : r 15 = 0
-  · rw [report, ite_eq_left absent]
-  rw [report, ite_eq_right absent, (away.2.2 absent).read_store]
+    zero.finish loaded frames env stack link heap path call intact via done
+  exact ⟨s, t, mid, back, fresh, path, via, done, rest, drop, last, out, tail, ret, final,
+    addr, saved, no, no, code, keep⟩
 
 end BtcLean.Impl.ISA.RV64.Verify
