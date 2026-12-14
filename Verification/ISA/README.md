@@ -1949,6 +1949,16 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.EngineWitness.KeyHash.hashPublished](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashPublished.lean)
+checks the RV64 handler from +94 to +394. It copies the twenty
+HASH160 bytes to the allocated object, checks stack capacity and
+the disabled write barrier, and writes the depth and three slice
+fields. The two scriptSig items survive with their original bytes.
+The top points to the hash of the second item and has length and
+capacity twenty. The three primitive responses remain explicit.
+This result stops immediately after the last store.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessHashPublished`.
+
 [RV64.EngineWitness.KeyHash.hashReturned](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashResult.lean)
 checks the RV64 copies that follow the Sum service. Ripemd160
 returns to Hash160 +222, and Hash160 copies all twenty digest

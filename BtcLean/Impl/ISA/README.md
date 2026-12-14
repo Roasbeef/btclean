@@ -468,6 +468,9 @@ Checked claims:
 * [RV64.Execute.returns_dup](RV64/ExecuteDupSpend.lean) checks the
   constructor and Execute for one nonempty scriptSig push and a
   locking OP_DUP. PopBool reads the duplicate and leaves depth one.
+* [RV64.EngineWitness.KeyHash.hashPublished](RV64/EngineWitnessHashPublished.lean)
+  checks all twenty copied bytes and four stores that publish
+  the key hash above the original signature and public key.
 * [RV64.EngineWitness.KeyHash.hashReturned](RV64/EngineWitnessHashResult.lean)
   checks all three twenty-byte copies and both returns from the hash
   wrappers. The opcode handler sees Lean HASH160 of the selected key
