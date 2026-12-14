@@ -1053,6 +1053,9 @@ Checked claims:
 * [X86.StackCopy.returns_first](X86/StackCopy.lean) returns through
   the caller's link with a single empty item, an unchanged source
   header and the saved registers restored.
+* [X86.Eval.Payload.returns_pair](X86/EvalPayloadPairRun.lean) proves
+  the interpreter returns with two payloads matching the independent
+  evaluator after releasing the active reader buffer.
 * [X86.Eval.Payload.secondReturned](X86/EvalPayloadTwoReturn.lean)
   follows the release of the old array and restores the interpreter
   with two stack entries and the cursor past both pushes.

@@ -3749,6 +3749,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.AtAppend.installed
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Installed.remaining
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.secondReturned
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.pairPrior
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.pairFreeFrame
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.pairStorage
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Installed.pairResult
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Installed.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.PairSuccess.refines
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.pairAllocations
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.returns_pair
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Following.refines
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Success.refines
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.Success.refines

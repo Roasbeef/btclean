@@ -339,6 +339,7 @@ import BtcLean.Impl.ISA.X86.EvalPayloadReserve
 import BtcLean.Impl.ISA.X86.EvalPayloadAppend
 import BtcLean.Impl.ISA.X86.EvalPayloadTwo
 import BtcLean.Impl.ISA.X86.EvalPayloadTwoReturn
+import BtcLean.Impl.ISA.X86.EvalPayloadPairRun
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
@@ -1321,6 +1322,7 @@ run_cmd do
     ``ISA.X86.Eval.Payload.secondGrowth,
     ``ISA.X86.Eval.Payload.AtAppend.retire,
     ``ISA.X86.Eval.Payload.secondReturned,
+    ``ISA.X86.Eval.Payload.Installed.finish, ``ISA.X86.Eval.Payload.returns_pair,
     ``ISA.X86.Eval.Payload.secondInsertion,
     ``ISA.X86.Eval.Payload.callDelete, ``ISA.X86.Eval.Payload.release,
     ``ISA.X86.Eval.Payload.finish, ``ISA.X86.Eval.Payload.resume,
@@ -2778,6 +2780,34 @@ run_cmd do
           ``ISA.X86.StackCopy.installMoved, ``ISA.X86.StackCopy.cleanup,
           ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Eval.Payload.returns_pair then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Eval.Payload.secondReturned,
+          ``ISA.X86.Eval.Payload.pairAllocations, ``ISA.X86.Eval.Payload.pairStorage,
+          ``ISA.X86.Eval.Payload.pairFreeFrame, ``ISA.X86.Eval.Payload.Installed.finish,
+          ``ISA.X86.Eval.Payload.PairSuccess.refines] do
+        unless direct.contains part do throwError "{n} must directly use {part}"
+      for part in [``ISA.X86.Eval.Payload.secondGrowth, ``ISA.X86.Eval.Payload.secondInsertion,
+          ``ISA.X86.Eval.Payload.AtAppend.retire, ``ISA.X86.Eval.Payload.AtAppend.installed,
+          ``ISA.X86.Eval.Payload.Installed.remaining,
+          ``ISA.X86.Eval.Payload.Installed.pairResult, ``ISA.X86.StackCopy.releaseSpans,
+          ``ISA.X86.StackCopy.returns_relocated, ``ISA.X86.StackCopy.allocateGrowth,
+          ``ISA.X86.StackCopy.copyGrowth, ``ISA.X86.StackCopy.relocateGrowth,
+          ``ISA.X86.StackCopy.moveOne, ``ISA.Core.Relocated.advance, ``ISA.X86.Memmove.invoke,
+          ``ISA.X86.StackCopy.releaseOld, ``ISA.X86.StackCopy.installMoved,
+          ``ISA.X86.StackCopy.cleanup, ``ISA.X86.GetOp.checked_vector,
+          ``ISA.X86.GetOp.checkedGrowth, ``ISA.X86.StackCopy.returns_payload,
+          ``ISA.X86.Eval.Payload.pairPrior, ``ISA.X86.Eval.Payload.finishBounded,
+          ``ISA.X86.Eval.Copy.passBounded, ``ISA.X86.Eval.Copy.copiedDepth,
+          ``ISA.X86.Eval.Copy.copyLimitBounded, ``ISA.X86.Eval.reportBalanced,
+          ``ISA.X86.Eval.Payload.callDelete, ``ISA.X86.Eval.Payload.release,
+          ``ISA.X86.Eval.retireAfter, ``ISA.Spend.eval_pushSequence,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.Eval.Copy.returns_zero, ``ISA.X86.Eval.Payload.returns_single,
+          ``ISA.X86.Eval.Payload.resume, ``ISA.X86.Eval.Payload.finish,
+          ``ISA.X86.Eval.Copy.passLimit, ``ISA.X86.Eval.Payload.Cleanup] do
+        if used.contains part then throwError "{n} unexpectedly includes {part}"
     if n == ``ISA.X86.Eval.Payload.secondReturned then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.X86.Eval.Payload.secondGrowth, ``ISA.X86.Eval.Payload.AtAppend.retire,
