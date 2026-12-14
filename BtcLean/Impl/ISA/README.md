@@ -1349,6 +1349,10 @@ Checked claims:
   the new payload. The [stack copy](RV64/EvalPayloadPreserve.lean)
   retains every original byte. The [interpreter frame](RV64/EvalPayloadReadFits.lean)
   survives both a successful read and a malformed token.
+* [Eval.Payload.secondCopy](RV64/EvalPayloadSecondCopy.lean)
+  checks the RV64 call for the second insertion. The stack
+  still holds the first payload. The second vector has the
+  correct length even when its allocation has room to spare.
 * [Eval.Payload.second](RV64/EvalPayloadBoth.lean) covers any
   nonempty suffix after a legal first data push. For a larger second
   payload, the [reader](RV64/EvalPayloadLarger.lean) allocates the

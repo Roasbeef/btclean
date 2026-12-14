@@ -34,6 +34,34 @@ theorem copyTarget (bias : Word) :
   simp only [BitVec.add_assoc]
   exact ⟨rfl, rfl, rfl⟩
 
+/-- With the policy check off and a full stack, the helper gets the
+stack pointer, current end and saved source vector address. -/
+theorem callCopyFull {start finish : Word} (mapped : Text.Mapped base body m)
+    (access : Span p.readable (r 2) 1744) (aligned : (r 2).toNat % 8 = 0)
+    (stack : Span p.readable (r 9) 24) (sa : (r 9).toNat % 8 = 0)
+    (full : Output.Header m (r 9) start finish finish)
+    (refs : References m (r 2))
+    (off : readLE m (r 2 + 112) 8 = 0) (ex : TextAccess p base body.size) :
+    CheckedArrives p ⟨base + 1146, r, m⟩ (fun t =>
+      t.pc = base + -0x4b752 ∧ t.regs 1 = base + 1376 ∧ t.regs 10 = r 9 ∧
+      t.regs 11 = finish ∧ t.regs 12 = r 2 + 312 ∧ t.mem = m ∧
+      ∀ j, j ∉ [1, 8, 10, 11, 12, 15] → t.regs j = r j) := by
+  rv_block mapped
+  refine ⟨Spend.rvSlot access aligned (by decide) (by decide) (by decide), ?_⟩
+  rw [off, ite_eq_left (by decide)]
+  rv_block mapped
+  refine ⟨Spend.rvSlot stack sa (by decide) (by decide) (by decide),
+    Spend.rvSlot stack sa (by decide) (by decide) (by decide), ?_⟩
+  rw [full.2.1, full.2.2, ite_eq_left (beq_self_eq_true finish)]
+  rv_block mapped
+  refine ⟨Spend.rvSlot access aligned (by decide) (by decide) (by decide), ?_⟩
+  rw [refs.1]
+  refine ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
+  intro j hj
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hj
+  obtain ⟨j1, j8, j10, j11, j12, j15⟩ := hj
+  simp [put_apply, j1, j8, j10, j11, j12, j15]
+
 /-- With the policy check off and a null stack, the helper gets the
 stack pointer, null insertion position and saved source vector address. -/
 theorem callCopy (mapped : Text.Mapped base body m)
@@ -44,22 +72,8 @@ theorem callCopy (mapped : Text.Mapped base body m)
     CheckedArrives p ⟨base + 1146, r, m⟩ (fun t =>
       t.pc = base + -0x4b752 ∧ t.regs 1 = base + 1376 ∧ t.regs 10 = r 9 ∧
       t.regs 11 = 0 ∧ t.regs 12 = r 2 + 312 ∧ t.mem = m ∧
-      ∀ j, j ∉ [1, 8, 10, 11, 12, 15] → t.regs j = r j) := by
-  rv_block mapped
-  refine ⟨Spend.rvSlot access aligned (by decide) (by decide) (by decide), ?_⟩
-  rw [off, ite_eq_left (by decide)]
-  rv_block mapped
-  refine ⟨Spend.rvSlot stack sa (by decide) (by decide) (by decide),
-    Spend.rvSlot stack sa (by decide) (by decide) (by decide), ?_⟩
-  rw [empty.2.1, empty.2.2, ite_eq_left (by decide)]
-  rv_block mapped
-  refine ⟨Spend.rvSlot access aligned (by decide) (by decide) (by decide), ?_⟩
-  rw [refs.1]
-  refine ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
-  intro j hj
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hj
-  obtain ⟨j1, j8, j10, j11, j12, j15⟩ := hj
-  simp [put_apply, j1, j8, j10, j11, j12, j15]
+      ∀ j, j ∉ [1, 8, 10, 11, 12, 15] → t.regs j = r j) :=
+  callCopyFull mapped access aligned stack sa empty refs off ex
 
 /-- After the copy, a main stack of at most 1000 items and an empty
 alternate stack pass the size check. The active marker is restored. -/

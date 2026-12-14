@@ -3202,6 +3202,16 @@ cases in [CoreSpendCheck.lean](CoreSpendCheck.lean) overwrite the
 old allocation and caller-saved registers during release. They
 include a change from 520 to 521 bytes.
 
+[Payload.secondCopy](../../BtcLean/Impl/ISA/RV64/EvalPayloadSecondCopy.lean)
+checks dispatch when the second token is also a nonempty push of
+at most 520 bytes. The interpreter tests the length of the new
+item independently of the allocation capacity. The cursor has
+advanced by both token widths and the opcode index is one.
+The [full stack call](../../BtcLean/Impl/ISA/RV64/EvalCopyCall.lean)
+passes the end of the original element as the insertion position.
+Growing the stack inside this call is a separate obligation.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadSecondCopy`.
+
 ### Testing the top stack item
 
 [X86.Verify.topItem](../../BtcLean/Impl/ISA/X86/VerifyTruth.lean)

@@ -2799,6 +2799,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.keptStack
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Following.grow
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.second
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.callCopyFull
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.SecondPath.mapped
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.ReadBack.dispatch
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.SecondPath.buffer
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.secondCopy
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.oversizeCode_eq
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.tooLarge
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.recordOversize
