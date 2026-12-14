@@ -3844,6 +3844,15 @@ optional status word lies outside the 120-byte helper area so
 the caller can read the stack size error after the releases.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyStackExcessSpend`.
 
+[The x86-64 two-script proof](../../BtcLean/Impl/ISA/X86/VerifySplitSpend.lean)
+checks both interpreter calls, the top item, both disabled
+template branches and destruction. Each script contributes
+one nonempty payload of at most 520 bytes. Given the caller
+layout and service contracts, the final return agrees with
+`scriptCheck .none` on the selected input and reports status
+0 for success or 2 for false.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifySplitSpend`.
+
 [X86.Verify.returns_sequence](../../BtcLean/Impl/ISA/X86/VerifySequenceSpend.lean)
 checks the empty unlocking script and up to 1,000 nonempty pushes
 in the locking script. The last element determines legacy truth.

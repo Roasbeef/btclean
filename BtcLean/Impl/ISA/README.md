@@ -1018,6 +1018,9 @@ Checked claims:
 * [X86.Verify.returns_sequenceOverLimit](X86/VerifyStackExcessSpend.lean)
   preserves status seven through cleanup when the interpreter
   rejects at depth 1,001. The verifier skips the truth scan.
+* [X86.Verify.returns_splitPush](X86/VerifySplitSpend.lean)
+  checks both returns, the top item and cleanup for one push per
+  script at zero flags. The verifier agrees with `scriptCheck`.
 * [X86.Verify.returns_sequence](X86/VerifySequenceSpend.lean)
   checks both interpreter calls and the final verdict on the
   x86-64 verifier for up to 1,000 nonempty pushes.

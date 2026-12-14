@@ -4267,6 +4267,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Split.returns_full
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SplitReady.prior
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SplitReady.push
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.finishPlainChoice
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SplitPushed.main
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SplitPushed.test
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SplitCall.disabled
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SplitReady.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SplitRuntime.returned
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.returns_splitPush
 #assert_axioms BtcLean.Impl.ISA.Core.SequenceWitness.frame
 #assert_axioms BtcLean.Impl.ISA.Core.SequenceWitness.cursors
 #assert_axioms BtcLean.Impl.ISA.Core.SequenceWitness.apart

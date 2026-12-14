@@ -459,6 +459,11 @@ import BtcLean.Impl.ISA.X86.EvalSplitPoint
 import BtcLean.Impl.ISA.X86.EvalSplitGrow
 import BtcLean.Impl.ISA.X86.EvalSplitRuntime
 import BtcLean.Impl.ISA.X86.EvalSplitReturn
+import BtcLean.Impl.ISA.X86.VerifySplitDecision
+import BtcLean.Impl.ISA.X86.VerifySplitResult
+import BtcLean.Impl.ISA.X86.VerifySplitFinish
+import BtcLean.Impl.ISA.X86.VerifySplitRuntime
+import BtcLean.Impl.ISA.X86.VerifySplitSpend
 import BtcLean.Impl.ISA.X86.VerifySplitPrior
 import BtcLean.Impl.ISA.X86.VerifySplitEntry
 import BtcLean.Impl.ISA.X86.VerifySequencePool
@@ -1632,6 +1637,7 @@ run_cmd do
     ``ISA.X86.Verify.returns_positive,
     ``ISA.X86.VerifyWitness.agrees, ``ISA.X86.VerifyWitness.positiveRun,
     ``ISA.X86.VerifyPairExample.agrees, ``ISA.X86.VerifyPairExample.accepted,
+    ``ISA.X86.Verify.returns_splitPush,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -4306,6 +4312,24 @@ run_cmd do
           ``ISA.X86.Eval.Numeric.returns_positive, ``ISA.X86.checked_arrives_block,
           ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.returns_splitPush then
+      for part in [``ISA.Spend.scriptCheck_splitPush, ``ISA.Spend.scriptCheck_splitPushes,
+          ``ISA.X86.Verify.reachSplitPush, ``ISA.X86.Verify.skipBackup,
+          ``ISA.X86.Verify.UnlockPushed.pass, ``ISA.X86.Eval.Payload.returns_single,
+          ``ISA.X86.Verify.SplitRuntime.returned, ``ISA.X86.Verify.SplitReady.push,
+          ``ISA.X86.Verify.SplitReady.finish, ``ISA.X86.Verify.SplitPushed.main,
+          ``ISA.X86.Verify.SplitPushed.test, ``ISA.X86.Verify.SplitCall.disabled,
+          ``ISA.X86.Eval.Payload.Split.returns_full, ``ISA.X86.Eval.Payload.firstWithCounters,
+          ``ISA.X86.Eval.Payload.fullPush, ``ISA.X86.StackCopy.returns_growth,
+          ``ISA.X86.Eval.Payload.SpareReady.check, ``ISA.X86.Eval.Payload.Sequence.finish,
+          ``ISA.X86.Verify.MainStack.test, ``ISA.X86.Verify.topItem,
+          ``ISA.X86.Verify.finishPlainChoice, ``ISA.X86.Verify.routeFalse,
+          ``ISA.X86.Verify.clearProgram, ``ISA.X86.Verify.selectP2SH,
+          ``ISA.X86.Verify.plain, ``ISA.X86.Verify.publish,
+          ``ISA.X86.Verify.returnStackDecision, ``ISA.X86.Verify.finishStack,
+          ``ISA.X86.Verify.Pending.first, ``ISA.X86.Verify.Pending.release,
+          ``ISA.X86.Verify.Pending.finish, ``ISA.X86.Verify.finishStackArray] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SplitReady.push then
       for part in [``ISA.X86.Verify.SplitReady.prior, ``ISA.X86.Eval.Payload.Split.returns_full,
           ``ISA.X86.Eval.Payload.Split.read, ``ISA.X86.Eval.Payload.Split.readStack,
