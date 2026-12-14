@@ -11,8 +11,8 @@ import BtcLean.Impl.ISA.RV64.EngineBytes
   * The script assignment reaches the first stack request.
   * The first allocation installs the main stack and reaches the
     alternate stack request.
-  * With WITNESS off the second allocation installs the alternate
-    stack and reaches the tokenizer setup.
+  * Both allocations reach the witness flag check. With WITNESS
+    off the constructor then reaches the tokenizer setup.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.NewEngine
@@ -179,17 +179,24 @@ def AtTokenizer (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
   AtTokenizerWith (stacksModel vm pair len r main alt)
     p live sp vm pair m r script len cap main alt s
 
-/-- When the installed model has WITNESS off, the second response
-installs a distinct alternate stack and reaches the tokenizer. -/
-theorem AtAltWith.toTokenizer {model : Memory}
+/-- Both stacks are installed at the witness flag check. -/
+def AtWitnessWith (model : Memory) (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
+    (m : Memory) (r : Nat → Word) (script len cap main alt : Word) (s : State) : Prop :=
+  s.pc = btcdRV64NewEngineBase + 1206 ∧ s.regs 2 = sp ∧ s.regs 27 = r 27 ∧
+  s.regs 5 = vm ∧ Allocated p (roots live vm pair) sp main (24 * 1003) ∧
+  Allocated p (withObject (roots live vm pair) main (24 * 1003)) sp alt (24 * 1000) ∧
+  FrameData p live sp vm pair m r script len cap model s.mem
+
+/-- Installing the alternate stack reaches the witness flag check
+regardless of whether the constructor will call the helper. -/
+theorem AtAltWith.toWitness {model : Memory}
     (h : AtAltWith model p live sp vm pair m r script len cap main s)
     (env : Setup p live sp m)
-    (witness : ∀ a, readLE (stackStores model vm 320 a 1000) vm 4 &&& 4096 = 0)
     (runtime : StackRuntime p (withObject (roots live vm pair) main (24 * 1003))
       respond s sp (r 27) (btcdRV64NewEngineBase + 1160) 1000) :
     ∃ alt t, ViaStack p (withObject (roots live vm pair) main (24 * 1003)) respond sp (r 27)
         (btcdRV64NewEngineBase + 1160) 1000 alt s t ∧
-      AtTokenizerWith (stackStores model vm 320 alt 1000) p live sp vm pair m r
+      AtWitnessWith (stackStores model vm 320 alt 1000) p live sp vm pair m r
         script len cap main alt t := by
   obtain ⟨call, first, data⟩ := h
   obtain ⟨⟨pc, rs, heap⟩, answer, back, storage⟩ := runtime s .refl call
@@ -208,17 +215,36 @@ theorem AtAltWith.toTokenizer {model : Memory}
   subst pc out
   have set := now.written (stackStores_framed heap vm 320 (rs 10) 1000 (by decide))
     (now.bytes.stack 320 (rs 10) 1000)
+  exact ⟨rs 10, _, ⟨s, _, .refl, call, answer, back, rfl, storage, trace⟩,
+    rfl, top, thread.trans g, ptr, first, storage, set⟩
+
+/-- When the installed model has WITNESS off, the second response
+installs a distinct alternate stack and reaches the tokenizer. -/
+theorem AtAltWith.toTokenizer {model : Memory}
+    (h : AtAltWith model p live sp vm pair m r script len cap main s)
+    (env : Setup p live sp m)
+    (witness : ∀ a, readLE (stackStores model vm 320 a 1000) vm 4 &&& 4096 = 0)
+    (runtime : StackRuntime p (withObject (roots live vm pair) main (24 * 1003))
+      respond s sp (r 27) (btcdRV64NewEngineBase + 1160) 1000) :
+    ∃ alt t, ViaStack p (withObject (roots live vm pair) main (24 * 1003)) respond sp (r 27)
+        (btcdRV64NewEngineBase + 1160) 1000 alt s t ∧
+      AtTokenizerWith (stackStores model vm 320 alt 1000) p live sp vm pair m r
+        script len cap main alt t := by
+  obtain ⟨alt, ⟨pc, regs, heap⟩, via, dest, top, thread, ptr, first, storage, set⟩ :=
+    h.toWitness env runtime
+  dsimp only at dest top thread ptr set
+  subst pc
   have loaded := (env.after set.kept).engine
   have flag : DataAccess p.readable vm 4 := by
-    simpa using Spend.rvSlot (off := 0) (n := 4) engine.1.2.1 engine.2.2.1
+    simpa using Spend.rvSlot (off := 0) (n := 4) set.engine.1.2.1 set.engine.2.2.1
       (by decide) (by decide) (by decide)
-  have flags : readLE (stackStores heap vm 320 (rs 10) 1000) vm 4 =
-      readLE (stackStores model vm 320 (rs 10) 1000) vm 4 := by
+  have flags : readLE heap vm 4 = readLE (stackStores model vm 320 alt 1000) vm 4 := by
     simpa using set.bytes.read 0 4 (by decide)
   obtain ⟨t, run, addr, stack, tg, reg, same⟩ := skipWitness loaded.1 loaded.2.1 flag
     (by rw [flags]; exact witness _) ptr
-  exact ⟨rs 10, t, ⟨s, _, .refl, call, answer, back, rfl, storage, trace.trans run⟩,
-    addr, stack.trans top, tg.trans (thread.trans g), reg, first, storage,
+  obtain ⟨u, v, initial, call, answer, back, result, alloc, trace⟩ := via
+  exact ⟨alt, t, ⟨u, v, initial, call, answer, back, result, alloc, trace.trans run⟩,
+    addr, stack.trans top, tg.trans thread, reg, first, storage,
     by rw [same]; exact set⟩
 
 /-- With WITNESS off, the second response installs a distinct

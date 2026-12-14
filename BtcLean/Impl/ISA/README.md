@@ -381,6 +381,10 @@ Checked claims:
   23-byte candidate against the independent P2SH rule. For complete
   scripts, [returns_unlessHash](RV64/EngineParseComplete.lean)
   permits that length when P2SH is off or the template fails.
+* [RV64.NewEngine.returns_unexpected](RV64/EngineUnexpected.lean)
+  checks a nil engine and error 63 from constructor entry when
+  WITNESS and BIP16 are on and the selected input supplies a
+  witness outside both templates.
 * [RV64.BuildWitness.run](RV64/BuildWitness.lean) checks the
   unexpected-witness error from the linked constructor helper.
   The conversion copies the error and preserves both return links.

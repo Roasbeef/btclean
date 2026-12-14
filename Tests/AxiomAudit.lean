@@ -858,6 +858,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.requestScriptsUnlessHash
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.ParseInput.outsideHash
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.returns_unlessHash
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.AtAltWith.toWitness
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.parseUnlessHash
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.witnessBounds
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.callWitness
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.leaveWitness
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.stacksModel_unmarked
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.AtAlt.toBuild
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.returnUnexpected
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.returns_unexpected
 #assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.returns_none
 #assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.continueWrite
 #assert_axioms BtcLean.Impl.ISA.RV64.BuildWitness.callTest

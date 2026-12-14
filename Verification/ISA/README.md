@@ -1042,6 +1042,16 @@ links. The proof checks the copied descriptor, including address
 0x5aa906 and length 40. It makes no claim about the message bytes.
 Replay with `lake build BtcLean.Impl.ISA.RV64.BuildWitness`.
 
+[NewEngine.returns_unexpected](../../BtcLean/Impl/ISA/RV64/EngineUnexpected.lean)
+starts at the RV64 constructor entry. Both scripts parse and
+at least one is nonempty. WITNESS and BIP16 are on. CLEANSTACK,
+SIGPUSHONLY, MINIMALDATA and the write barrier are off. When the
+locking script matches neither template, a positive witness length
+leads to a nil engine and boxed error 63 after four allocations.
+The caller checks the same input again before passing both script
+headers to the helper. The constructor returns before Execute.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineUnexpected`.
+
 [RV64 IsPushOnlyScript](../../BtcLean/Impl/ISA/RV64/PushOnly.lean)
 checks the call to Next and the return at offset 112. An opcode
 above OP_16 stops the scan. At exhaustion the helper tests the nil
