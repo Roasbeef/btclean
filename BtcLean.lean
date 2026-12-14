@@ -695,6 +695,12 @@ import BtcLean.Impl.ISA.X86.EnginePushModel
 import BtcLean.Impl.ISA.X86.EnginePushStacks
 import BtcLean.Impl.ISA.X86.EnginePushSuccess
 import BtcLean.Impl.ISA.X86.EnginePushComplete
+import BtcLean.Impl.ISA.Spend.PushOnlyFailure
+import BtcLean.Impl.ISA.X86.EnginePushBox
+import BtcLean.Impl.ISA.X86.EnginePushFailure
+import BtcLean.Impl.ISA.X86.EnginePushDecline
+import BtcLean.Impl.ISA.X86.EnginePushReject
+import BtcLean.Impl.ISA.X86.EnginePushRejected
 import BtcLean.Impl.ISA.X86.EngineHash
 import BtcLean.Impl.ISA.X86.NextMalformedAccess
 import BtcLean.Impl.ISA.X86.NextBoxAccess

@@ -648,6 +648,8 @@ Checked claims:
   calls and shows the P2SH marker is still one at loop exit.
   [returns_hash](X86/EnginePushComplete.lean) follows the stack
   allocations and returns the marked engine with a nil error.
+  [returns_notPushOnly](X86/EnginePushRejected.lean) checks the
+  early constructor rejection and relates it to the spend verdict.
 * [X86.NewEngine.returns_malformed_sig and returns_malformed_pk](X86/EngineParseRejected.lean)
   check a failing [parser call](X86/ParseRejected.lean) and the nil
   engine return. The boxed code 27 matches the malformed push, and

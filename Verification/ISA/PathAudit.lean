@@ -195,6 +195,7 @@ import BtcLean.Impl.ISA.X86.EngineParseComplete
 import BtcLean.Impl.ISA.X86.EnginePushPair
 import BtcLean.Impl.ISA.X86.EnginePushParsed
 import BtcLean.Impl.ISA.X86.EnginePushComplete
+import BtcLean.Impl.ISA.X86.EnginePushRejected
 import BtcLean.Impl.ISA.X86.EngineParseRejected
 import BtcLean.Impl.ISA.X86.ScanRejected
 import BtcLean.Impl.ISA.X86.PushOnly
@@ -896,6 +897,9 @@ run_cmd do
     ``ISA.X86.NewEngine.AtCopyWith.finish, ``ISA.X86.NewEngine.ReadyWith.finish,
     ``ISA.X86.NewEngine.ParsedWith.toMarkedMain, ``ISA.X86.NewEngine.ParsedWith.markedStacks,
     ``ISA.X86.NewEngine.AtTokenizerWith.finishHash, ``ISA.X86.NewEngine.returns_hash,
+    ``ISA.X86.NewEngine.requestPushError, ``ISA.X86.NewEngine.leavePushError,
+    ``ISA.X86.NewEngine.AtPush.decline, ``ISA.X86.NewEngine.Declined.reject,
+    ``ISA.X86.NewEngine.returns_notPushOnly,
     ``ISA.X86.NewEngine.returns_complete,
     ``ISA.X86.Next.checked_error, ``ISA.X86.Next.checked_concat,
     ``ISA.X86.Next.checked_box, ``ISA.X86.Next.checked_box_of_concat,
@@ -1104,6 +1108,7 @@ run_cmd do
         ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveZero || n == ``ISA.X86.Execute.leaveOpcode then
         ``ISA.X86.returns_block
+      else if n == ``ISA.X86.NewEngine.leavePushError then ``ISA.X86.returns_block
       else if n == ``ISA.X86.NewEngine.ReadyWith.finish then ``ISA.X86.returns_block
       else if n == ``ISA.X86.NewEngine.leaveSuccess || n == ``ISA.X86.NewEngine.Ready.finish then
         ``ISA.X86.returns_block
@@ -2865,6 +2870,25 @@ run_cmd do
         for part in [``ISA.X86.NewEngine.enterLoop, ``ISA.X86.NewEngine.ParseInput.step,
             ``ISA.X86.NewEngine.requestParse] do
           unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.NewEngine.returns_notPushOnly then
+      for part in [``ISA.X86.NewEngine.prepareChecks, ``ISA.X86.NewEngine.requestEngine,
+          ``ISA.X86.NewEngine.ViaObject.append, ``ISA.X86.NewEngine.BeforeChecks.toPush,
+          ``ISA.X86.NewEngine.reachHash, ``ISA.X86.NewEngine.hashPointer,
+          ``ISA.X86.NewEngine.callPushOnly, ``ISA.X86.NewEngine.AtPush.decline,
+          ``ISA.X86.NewEngine.PushErrorImage.after, ``ISA.X86.NewEngine.ParserImage.afterTables,
+          ``ISA.X86.NewEngine.viaPush_of_false, ``ISA.X86.NewEngine.Declined.reject,
+          ``ISA.X86.NewEngine.requestPushError, ``ISA.X86.NewEngine.leavePushError,
+          ``ISA.Spend.Copies.fields, ``ISA.Spend.scriptCheck_notPushOnly,
+          ``ISA.X86.PushOnly.returns_all, ``ISA.X86.PushOnly.initial,
+          ``ISA.X86.PushOnly.consume, ``ISA.X86.PushOnly.testOpcode,
+          ``ISA.X86.PushOnly.returnError, ``ISA.X86.PushOnly.failed,
+          ``ISA.X86.Next.checked_of_read, ``ISA.X86.Next.checked_failed_read,
+          ``ISA.X86.Next.checked_concat, ``ISA.X86.Next.checked_box_of_concat,
+          ``ISA.X86.Next.checked_publish_error, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.NewEngine.installHeaders, ``ISA.X86.Parse.returns_complete] do
+        if used.contains part then throwError "{n} unexpectedly parses after rejection via {part}"
     if n == ``ISA.X86.NewEngine.returns_hash then
       for part in [``ISA.X86.NewEngine.parseScriptsHash,
           ``ISA.X86.NewEngine.requestScriptsHash, ``ISA.X86.NewEngine.ParsedWith.toMarkedMain,

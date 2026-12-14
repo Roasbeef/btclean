@@ -391,6 +391,16 @@ trace includes the two object and two stack responses. A nil
 constructor error leaves the script verdict to Execute.
 Replay with `lake build BtcLean.Impl.ISA.X86.EnginePushComplete`.
 
+If P2SH is enabled and the matching output has a non-push-only
+unlocking script, [returns_notPushOnly](../../BtcLean/Impl/ISA/X86/EnginePushRejected.lean)
+checks the return of a nil engine and error 48. The path allocates
+the engine and boxes the final error. Only a failed read in the
+scanner uses two extra runtime calls. The constructor returns
+before the script pair request. Skipping Execute on that error
+agrees with [scriptCheck_notPushOnly](../../BtcLean/Impl/ISA/Spend/PushOnlyFailure.lean).
+CLEANSTACK, SIGPUSHONLY and the write barrier are off.
+Replay with `lake build BtcLean.Impl.ISA.X86.EnginePushRejected`.
+
 The [x86-64 rejection proofs](../../BtcLean/Impl/ISA/X86/EngineParseRejected.lean)
 use two typed object allocations and the `concatstring4` and `convT`
 contracts. The constructor returns a nil engine and the packed code 27
