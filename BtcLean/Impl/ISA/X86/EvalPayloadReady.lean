@@ -52,9 +52,16 @@ def Ready (p : Permissions) (live : Word → Prop)
   ∃ heap, Framed (pending err (r 9) m) heap sp 1848 ∧ ExitFrame p heap base sp fs ret err r ∧
     Kept live low sp heap t.mem
 
-/-- The initial null stack and the payload returned by the reader
-become the actual destination and source of a checked insertion call. -/
-theorem ready (prog : Program p m base sp fs err canary ret r data stop (op :: tail))
+/-- The loop needs both counters, the three reader references,
+the policy bit, the main stack pointer and the base version. -/
+def SavedLoop (r : Nat → Word) (sp : Word) (m : Memory) : Prop :=
+  Counters sp m ∧ References m sp ∧
+  (readLE m (sp + 68#64) 4).truncate 32 = (r 2).truncate 32 &&& 64 ∧
+  readLE m (sp + 160#64) 8 = r 7 ∧ (readLE m (sp + 168#64) 4).truncate 32 = 0
+
+/-- The first push reaches the linked insertion with both counters
+still zero and the saved fields for the next iteration intact. -/
+theorem readyWithCounters (prog : Program p m base sp fs err canary ret r data stop (op :: tail))
     (env : Inputs p live m r base sp low fs err canary data (op :: tail).length)
     (empty : Output.Header m (r 7) 0 0 0) (apart : Eval.Outside err (r 9) (r 7) 24)
     (small : (op :: tail).length ≤ 10000) (off : (r 2).truncate 32 &&& 64 = 0)
@@ -62,13 +69,15 @@ theorem ready (prog : Program p m base sp fs err canary ret r data stop (op :: t
     (pos : 0 < token.data.length) (size : token.data.length ≤ 520)
     (runtime : Runtime p live response base sp low ⟨base, r, f, m, fs⟩) :
     ∃ buf t, Allocated p live response base sp low buf token.data.length ⟨base, r, f, m, fs⟩ t ∧
+      SavedLoop r sp t.mem ∧
       Ready p live base sp low fs err canary ret data stop buf token r m t := by
-  obtain ⟨buf, ⟨pc, rs, flags, mem, seg⟩, path, heap, ⟨site, thread, ⟨top, bp, obj⟩, keep,
+  obtain ⟨buf, ⟨pc, rs, flags, mem, seg⟩, path, counters, heap, ⟨site, thread, ⟨top, bp, obj⟩, keep,
       success, opcode, next, fresh, vec⟩, before, exit, zero, active, minimal, last, ptr,
       ver, refs⟩ :=
-    first prog env small parse pos runtime
+    firstWithCounters prog env small parse pos runtime
   dsimp only at site thread top bp obj keep success opcode next vec zero active minimal last ptr
   dsimp only at ver refs
+  dsimp only at counters
   subst pc seg
   have resources := env.resources path before keep exit.safe prog.caller.2.2.1
   unfold Allocated at path
@@ -86,9 +95,18 @@ theorem ready (prog : Program p m base sp fs err canary ret r data stop (op :: t
   have inputs := Eval.Copy.layout resources env.reserved exit.access handler cur dst position src
   have same (i j : Nat) (hi : i + j ≤ 1856) :=
     pushLink_read (link := base + 1094 + 1017) ((above resources.depth).field i j hi) mem
-  refine ⟨buf, _, path.append run, rfl, rfl, cur, ?_, saved, stack, dst, position, src,
+  refine ⟨buf, _, path.append run, ?_, rfl, rfl, cur, ?_, saved, stack, dst, position, src,
     script.trans obj, ?_, ?_, (same 144 8 (by decide)).trans last,
     (same 184 8 (by decide)).trans next, ?_, fresh, ?_, inputs, heap, before, exit, ?_⟩
+  · refine ⟨⟨?_, ?_⟩, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+    · exact (congrArg (BitVec.truncate 32) (same 100 4 (by decide))).trans counters.1
+    · exact (congrArg (BitVec.truncate 32) (same 108 4 (by decide))).trans counters.2
+    · exact (same 120 8 (by decide)).trans refs.1
+    · exact (same 128 8 (by decide)).trans refs.2.1
+    · exact (same 136 8 (by decide)).trans refs.2.2
+    · exact (congrArg (BitVec.truncate 32) (same 68 4 (by decide))).trans minimal
+    · exact (same 160 8 (by decide)).trans ptr
+    · exact (congrArg (BitVec.truncate 32) (same 168 4 (by decide))).trans ver
   · exact Scan.read_eight ..
   · exact (congrArg (BitVec.truncate 32) (same 96 4 (by decide))).trans zero
   · exact (congrArg (BitVec.truncate 32) (same 112 4 (by decide))).trans active
@@ -98,5 +116,20 @@ theorem ready (prog : Program p m base sp fs err canary ret r data stop (op :: t
     exact payloadAfter resources.depth resources.frame fresh vec
   intro a j span gap it marked hdr
   exact (pushLink_read gap _).trans (keep _ _ span gap it marked hdr)
+
+/-- The initial null stack and the payload returned by the reader
+become the actual destination and source of a checked insertion call. -/
+theorem ready (prog : Program p m base sp fs err canary ret r data stop (op :: tail))
+    (env : Inputs p live m r base sp low fs err canary data (op :: tail).length)
+    (empty : Output.Header m (r 7) 0 0 0) (apart : Eval.Outside err (r 9) (r 7) 24)
+    (small : (op :: tail).length ≤ 10000) (off : (r 2).truncate 32 &&& 64 = 0)
+    (parse : Script.Token.read op tail = some (token, rest))
+    (pos : 0 < token.data.length) (size : token.data.length ≤ 520)
+    (runtime : Runtime p live response base sp low ⟨base, r, f, m, fs⟩) :
+    ∃ buf t, Allocated p live response base sp low buf token.data.length ⟨base, r, f, m, fs⟩ t ∧
+      Ready p live base sp low fs err canary ret data stop buf token r m t := by
+  obtain ⟨buf, t, path, _, state⟩ :=
+    readyWithCounters prog env empty apart small off parse pos size runtime
+  exact ⟨buf, t, path, state⟩
 
 end BtcLean.Impl.ISA.X86.Eval.Payload

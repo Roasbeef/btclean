@@ -554,6 +554,11 @@ import BtcLean.Impl.ISA.X86.EvalPayloadFinish
 import BtcLean.Impl.ISA.X86.EvalPayloadResume
 import BtcLean.Impl.ISA.X86.EvalPayloadInsert
 import BtcLean.Impl.ISA.X86.EvalPayloadReturn
+import BtcLean.Impl.ISA.X86.EvalPayloadLoopFrame
+import BtcLean.Impl.ISA.X86.EvalPayloadPosition
+import BtcLean.Impl.ISA.X86.EvalPayloadFollowing
+import BtcLean.Impl.ISA.X86.EvalPayloadInvoke
+import BtcLean.Impl.ISA.X86.EvalPayloadSecond
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend

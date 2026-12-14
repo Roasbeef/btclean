@@ -316,6 +316,7 @@ import BtcLean.Impl.ISA.X86.EvalCopyCall
 import BtcLean.Impl.ISA.X86.EvalCopy
 import BtcLean.Impl.ISA.X86.EvalPayloadReady
 import BtcLean.Impl.ISA.X86.EvalPayloadReturn
+import BtcLean.Impl.ISA.X86.EvalPayloadSecond
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
@@ -1213,6 +1214,11 @@ run_cmd do
     ``ISA.X86.Eval.Copy.returns_zero,
     ``ISA.X86.Eval.Payload.read, ``ISA.X86.Eval.Payload.first,
     ``ISA.X86.Eval.Payload.call, ``ISA.X86.Eval.Payload.ready,
+    ``ISA.X86.Eval.firstIterationCount, ``ISA.X86.Eval.firstIterationCounters,
+    ``ISA.X86.Eval.Payload.firstWithCounters, ``ISA.X86.Eval.Payload.readyWithCounters,
+    ``ISA.X86.Eval.Reader.enterWith, ``ISA.X86.Eval.Copy.copiedAt,
+    ``ISA.X86.Eval.Copy.copiedToLoop, ``ISA.X86.Eval.Payload.following,
+    ``ISA.X86.Eval.Payload.Following.invoke, ``ISA.X86.Eval.Payload.secondReader,
     ``ISA.X86.Eval.Payload.callDelete, ``ISA.X86.Eval.Payload.release,
     ``ISA.X86.Eval.Payload.finish, ``ISA.X86.Eval.Payload.resume,
     ``ISA.X86.Eval.Payload.insert, ``ISA.X86.Eval.Payload.returns_single,
@@ -2452,13 +2458,46 @@ run_cmd do
         throwError "{n} unexpectedly uses the empty push"
     if n == ``ISA.X86.Eval.Payload.ready then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
-      for part in [``ISA.X86.Eval.Payload.first, ``ISA.X86.Eval.Payload.call,
-          ``ISA.X86.Eval.Copy.layout] do
-        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      unless direct.contains ``ISA.X86.Eval.Payload.readyWithCounters do
+        throwError "{n} bypasses the linked preparation"
       for part in [``ISA.X86.Eval.Reader.enter, ``ISA.X86.GetOp.checked_vector,
-          ``ISA.X86.Eval.firstIteration, ``ISA.X86.Eval.afterRead,
+          ``ISA.X86.Eval.firstIterationCounters, ``ISA.X86.Eval.afterRead,
           ``ISA.X86.Eval.Copy.callCopyWithScript, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Eval.Payload.readyWithCounters then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Eval.Payload.firstWithCounters, ``ISA.X86.Eval.Payload.call,
+          ``ISA.X86.Eval.Copy.layout] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.X86.Eval.Payload.firstWithCounters then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Eval.firstIterationCounters, ``ISA.X86.Eval.Payload.read] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.X86.Eval.Payload.first then
+      unless (env.find? n).get!.getUsedConstantsAsSet.contains
+          ``ISA.X86.Eval.Payload.firstWithCounters do
+        throwError "{n} bypasses the first linked read"
+    if n == ``ISA.X86.Eval.firstIterationCount then
+      unless (env.find? n).get!.getUsedConstantsAsSet.contains
+          ``ISA.X86.Eval.firstIterationCounters do
+        throwError "{n} bypasses the linked counter initialization"
+    if n == ``ISA.X86.Eval.Payload.secondReader then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Eval.Payload.readyWithCounters, ``ISA.X86.Eval.Payload.insert,
+          ``ISA.X86.Eval.Payload.following, ``ISA.X86.Eval.Payload.LoopFrame.suffix,
+          ``ISA.X86.Eval.Payload.Following.invoke] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.Eval.firstIterationCounters, ``ISA.X86.Eval.beginLoop,
+          ``ISA.X86.GetOp.checked_vector, ``ISA.X86.StackCopy.returns_payload,
+          ``ISA.X86.Memmove.arrives, ``ISA.X86.Eval.Copy.copiedAt,
+          ``ISA.X86.Eval.Copy.copyLimitWithScript, ``ISA.X86.Eval.advance,
+          ``ISA.X86.Eval.Payload.afterPosition, ``ISA.X86.Eval.Payload.copiedReader,
+          ``ISA.X86.Eval.Reader.enterWith, ``ISA.X86.Eval.callReader,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.X86.Eval.Payload.returns_single ||
+          used.contains ``ISA.X86.Eval.Payload.callDelete then
+        throwError "{n} unexpectedly uses the final cleanup"
     if n == ``ISA.X86.Eval.Copy.returns_zero then
       for part in [``ISA.X86.Eval.firstToken, ``ISA.X86.Eval.afterRead,
           ``ISA.X86.Eval.Copy.insert, ``ISA.X86.Eval.Copy.copied, ``ISA.X86.Eval.Copy.copyLimit,

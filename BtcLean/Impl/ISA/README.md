@@ -1019,6 +1019,10 @@ Checked claims:
 * [X86.StackCopy.returns_first](X86/StackCopy.lean) returns through
   the caller's link with a single empty item, an unchanged source
   header and the saved registers restored.
+* [X86.Eval.Payload.secondReader](X86/EvalPayloadSecond.lean)
+  reaches the second reader call for any nonempty suffix after a
+  nonempty push. The stack item and the reader buffer retain the
+  first payload in distinct allocations.
 * [X86.Eval.Payload.returns_single](X86/EvalPayloadReturn.lean)
   follows the reader, stack insertion and release of the reader
   buffer through the interpreter return. The single item matches

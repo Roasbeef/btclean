@@ -16,6 +16,7 @@ import BtcLean.Impl.ISA.X86.EvalNopLoop
 namespace BtcLean.Impl.ISA.X86.Eval.Copy
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.TokenizerImages BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 
@@ -28,6 +29,42 @@ variable {p : Permissions} {r regs : Nat → Word} {f : Flags} {m heap : Memory}
 
 open Numeric (LiveExit handler_eq transfer childGap stackAfterRead)
 
+/-- With one inserted item and an empty alternate stack, the linked
+copy continuation passes the limit test for any reader buffer. -/
+theorem copiedAt (image : Mapped base coreAMD64EvalScript m)
+    (exec : UserSpan p.executable base coreAMD64EvalScript.size)
+    (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
+    (alt : readLE m (sp + 320#64) 8 = 0) (last : readLE m (sp + 328#64) 8 = 0)
+    (top : regs 4 = sp) (bp : regs 5 = sp + 1840) (saved : regs 3 = stack)
+    (read : UserSpan p.readable stack 24)
+    (header : Output.Header m stack fresh (fresh + 24) (fresh + 24))
+    (active : (readLE m (sp + 112#64) 4).truncate 32 = -1) :
+    CheckedArrives p ⟨base + 1094 + 1017, regs, f, m, fs⟩ (fun t =>
+      t.pc = base + 723 ∧ t.fsBase = fs ∧ Live sp (regs 12) t.regs ∧ t.mem = m) := by
+  have fits : 1094 + 1190 ≤ coreAMD64EvalScript.size := by decide +kernel
+  have code := region_mapped image 1094 1190
+  have ex := region_span exec fits
+  rw [← handler_eq] at code ex
+  have offset : base + BitVec.ofNat 64 1094 + -410 = base + 684 := by
+    rw [BitVec.add_assoc]
+    rfl
+  obtain ⟨initial, ⟨pc, rs, flags, mem, seg⟩, path, dest, tls, same, cur, fp, one, last, first,
+      script⟩ :=
+    copiedWithScript (f := f) (fs := fs) code top bp saved access write
+      active
+      alt last read header
+      (by rw [offset]; exact (exec.2 684 (by decide +kernel)).1) ex
+  dsimp only at dest tls same cur fp one last first script
+  rw [offset] at dest
+  subst pc seg mem
+  have fits' : 0 + 2048 ≤ coreAMD64EvalScript.size := by decide +kernel
+  have next := region_mapped image 0 2048
+  have fetch := region_span exec fits'
+  rw [BitVec.add_zero, ← body_eq] at next fetch
+  obtain ⟨_, t, run, dest, tls, same, top', bp', obj⟩ :=
+    copyLimitWithScript (fs := fs) (f := flags) next cur fp one last first fetch
+  exact ⟨initial, t, path.trans run, dest, tls, ⟨top', bp', obj.trans script⟩, same⟩
+
 /-- The copy continuation returns to the position update with the
 interpreter frame, script object and memory unchanged. -/
 theorem copiedToLoop (frame : ExitFrame p m base sp fs ret err r)
@@ -37,29 +74,8 @@ theorem copiedToLoop (frame : ExitFrame p m base sp fs ret err r)
     (active : (readLE m (sp + 112#64) 4).truncate 32 = -1) :
     CheckedArrives p ⟨base + 1094 + 1017, regs, f, m, fs⟩ (fun t =>
       t.pc = base + 723 ∧ t.fsBase = fs ∧ Live sp (regs 12) t.regs ∧ t.mem = m) := by
-  have fits : 1094 + 1190 ≤ coreAMD64EvalScript.size := by decide +kernel
-  have code := region_mapped frame.image 1094 1190
-  have ex := region_span frame.exec fits
-  rw [← handler_eq] at code ex
-  have offset : base + BitVec.ofNat 64 1094 + -410 = base + 684 := by
-    rw [BitVec.add_assoc]
-    rfl
-  obtain ⟨initial, ⟨pc, rs, flags, mem, seg⟩, path, dest, tls, same, cur, fp, one, last, first,
-      script⟩ :=
-    copiedWithScript (f := f) (fs := fs) code top bp saved frame.access frame.write
-      active
-      frame.alt frame.last read header
-      (by rw [offset]; exact (frame.exec.2 684 (by decide +kernel)).1) ex
-  dsimp only at dest tls same cur fp one last first script
-  rw [offset] at dest
-  subst pc seg mem
-  have fits' : 0 + 2048 ≤ coreAMD64EvalScript.size := by decide +kernel
-  have next := region_mapped frame.image 0 2048
-  have fetch := region_span frame.exec fits'
-  rw [BitVec.add_zero, ← body_eq] at next fetch
-  obtain ⟨_, t, run, dest, tls, same, top', bp', obj⟩ :=
-    copyLimitWithScript (fs := fs) (f := flags) next cur fp one last first fetch
-  exact ⟨initial, t, path.trans run, dest, tls, ⟨top', bp', obj.trans script⟩, same⟩
+  exact copiedAt frame.image frame.exec frame.access frame.write frame.alt frame.last top bp
+    saved read header active
 
 /-- The first push in a bounded OP_0 program reaches the position
 update with count zero, the cursor advanced once and one empty item. -/

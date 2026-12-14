@@ -3477,6 +3477,14 @@ outside its 112-byte frame and the main stack header. Replay with
 [X86.Eval.Copy.callCopy](../../BtcLean/Impl/ISA/X86/EvalCopyCall.lean)
 checks the MINIMALDATA test and linked call after the first read.
 The copy helper takes the reader's three null pointers as its source.
+[X86.Eval.Payload.secondReader](../../BtcLean/Impl/ISA/X86/EvalPayloadSecond.lean)
+checks the nonterminal path after a first data push. The interpreter
+checks depth, advances the opcode position to one and reloads the
+end of the script before calling GetScriptOp again. The caller must
+preserve the original script object. The stack item and reader
+vector still hold separate copies of the first payload at this call.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadSecond`.
+
 [X86.Eval.Payload.returns_single](../../BtcLean/Impl/ISA/X86/EvalPayloadReturn.lean)
 connects the insertion to the checked EvalScript return when the
 push consumes the script. The proof keeps the parsed buffer live

@@ -102,10 +102,9 @@ private theorem canonical {a : Word} {n : Nat} {permit : Word → Prop}
     (span : UserSpan permit a n) (pos : 0 < n) : a.toNat < 2 ^ 47 := by
   simpa using (span.2 0 pos).1
 
-/-- From the first length load, the linked CALL sets up all three
-output fields, the represented script range, the saved return word
-and the two frame registers used after the reader returns. -/
-theorem Reader.enter (mapped : Mapped base body m)
+/-- Each reader call sets up the represented suffix and the same
+three references, preserving the caller's current vector header. -/
+theorem Reader.enterWith {buf finish cap : Word} (mapped : Mapped base body m)
     (access : UserSpan p.readable sp 1848)
     (top : r 4 = sp) (bp : r 5 = sp + 1840)
     (refs : References m sp) (endAt : EndAt m (r 12) stop)
@@ -114,15 +113,16 @@ theorem Reader.enter (mapped : Mapped base body m)
     (ex : UserSpan p.executable base body.size)
     (reader : Reader p m base sp fs data (op :: tail).length)
     (view : ScriptRange m data stop (op :: tail)) (cursor : readLE m (sp + 184#64) 8 = data)
-    (empty : Core.Output.Header m (sp + 288#64) 0 0 0) :
+    (header : Core.Output.Header m (sp + 288#64) buf finish cap) :
     let pushed := storeLE 8 m (sp - 8) (base + 533)
     (base + 490).toNat < 2 ^ 47 ∧ ∃ rs flags,
       CheckedTrace p ⟨base + 490, r, f, m, fs⟩ ⟨base + 0xd3b0, rs, flags, pushed, fs⟩ ∧
-      rs 4 = sp - 8 ∧ rs 7 = sp + 184#64 ∧ rs 2 = sp + 180#64 ∧ rs 1 = sp + 288#64 ∧
+      rs 4 = sp - 8 ∧ rs 6 = stop ∧ rs 7 = sp + 184#64 ∧ rs 2 = sp + 180#64 ∧
+      rs 1 = sp + 288#64 ∧
       rs 5 = sp + 1840 ∧ rs 12 = r 12 ∧ GetOp.area rs = slots sp ∧
       (GetOp.area rs).Entry 88 (base + 0xd3b0) coreAMD64GetOp pushed data (rs 6) (op :: tail) ∧
       readLE pushed (rs 4) 8 = base + 533 ∧ (slots sp).Clear 88 (sp - 8) 8 ∧
-      Core.Output.Header pushed (rs 1) 0 0 0 ∧ Framed m pushed (sp - 8) 8 := by
+      Core.Output.Header pushed (rs 1) buf finish cap ∧ Framed m pushed (sp - 8) 8 := by
   have linkWrite : UserSpan p.writable (sp - 8) 8 := by
     rw [← linkPosition]
     exact reader.write.field 88 8 (by decide)
@@ -150,10 +150,36 @@ theorem Reader.enter (mapped : Mapped base body m)
   have link : readLE pushed (rs 4) 8 = base + 533 := by
     rw [child]
     exact read_eight ..
-  refine ⟨canonicalPC, rs, flags, path, child, it, dst, vec, saved.trans bp, obj, area, entry,
-    link, linkClear sp, ?_, frame⟩
+  refine ⟨canonicalPC, rs, flags, path, child, last, it, dst, vec, saved.trans bp, obj,
+    area, entry, link, linkClear sp, ?_, frame⟩
   rw [vec]
-  exact VectorFrame.header frame ((afterLink (belowReader sp)).field 288 24 (by decide)) empty
+  exact VectorFrame.header frame ((afterLink (belowReader sp)).field 288 24 (by decide)) header
+
+/-- From the first length load, the linked CALL sets up all three
+output fields, the represented script range, the saved return word
+and the two frame registers used after the reader returns. -/
+theorem Reader.enter (mapped : Mapped base body m)
+    (access : UserSpan p.readable sp 1848)
+    (top : r 4 = sp) (bp : r 5 = sp + 1840)
+    (refs : References m sp) (endAt : EndAt m (r 12) stop)
+    (size : UserSpan p.readable (r 12 + 28) 4)
+    (ptr : UserSpan p.readable (r 12) 8)
+    (ex : UserSpan p.executable base body.size)
+    (reader : Reader p m base sp fs data (op :: tail).length)
+    (view : ScriptRange m data stop (op :: tail)) (cursor : readLE m (sp + 184#64) 8 = data)
+    (empty : Core.Output.Header m (sp + 288#64) 0 0 0) :
+    let pushed := storeLE 8 m (sp - 8) (base + 533)
+    (base + 490).toNat < 2 ^ 47 ∧ ∃ rs flags,
+      CheckedTrace p ⟨base + 490, r, f, m, fs⟩ ⟨base + 0xd3b0, rs, flags, pushed, fs⟩ ∧
+      rs 4 = sp - 8 ∧ rs 7 = sp + 184#64 ∧ rs 2 = sp + 180#64 ∧ rs 1 = sp + 288#64 ∧
+      rs 5 = sp + 1840 ∧ rs 12 = r 12 ∧ GetOp.area rs = slots sp ∧
+      (GetOp.area rs).Entry 88 (base + 0xd3b0) coreAMD64GetOp pushed data (rs 6) (op :: tail) ∧
+      readLE pushed (rs 4) 8 = base + 533 ∧ (slots sp).Clear 88 (sp - 8) 8 ∧
+      Core.Output.Header pushed (rs 1) 0 0 0 ∧ Framed m pushed (sp - 8) 8 := by
+  obtain ⟨valid, rs, fl, path, child, _, it, dst, vec, bp, obj, area, entry, link,
+      clear, hdr, frame⟩ :=
+    reader.enterWith (f := f) mapped access top bp refs endAt size ptr ex view cursor empty
+  exact ⟨valid, rs, fl, path, child, it, dst, vec, bp, obj, area, entry, link, clear, hdr, frame⟩
 
 /-- From the first length load through the linked return, the interpreter
 reads OP_0 or any opcode above OP_PUSHDATA4, preserving the data vector
