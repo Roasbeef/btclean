@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.EvalPayloadSequenceLoop
+import BtcLean.Impl.ISA.X86.EvalPayloadSequenceSpill
 import BtcLean.Impl.ISA.X86.EvalPayloadSequenceSuffix
 
 /-!
@@ -95,7 +96,7 @@ def Placed (p : Permissions) (live : Word → Prop) (response : State → Option
   if d = count then next = 2 * d ∧
     FullVia p live response bias fn sp low fs stack old array buf ptr d n s t
   else array = old ∧ next = count ∧
-    SpareCalls p (spareLive live old count) response bias fn sp buf ptr n s t
+    SpareCalls p (spareLive (spareKept live sp) old count) response bias fn sp buf ptr n s t
 
 /-- The two paths to the depth test differ in whether they grow the array. -/
 def Added (p : Permissions) (live : Word → Prop) (response : State → Option State)

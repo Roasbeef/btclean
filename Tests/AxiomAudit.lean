@@ -4131,6 +4131,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Frame.after
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Stack.after
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Stack.inserted
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.scratchAt
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.keepSpan
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.SpillRuntime.fresh
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.spareInputs
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.keepItems
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.keepCaller
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Frame.script
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Frame.inputs
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Point.advance

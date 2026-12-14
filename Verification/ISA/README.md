@@ -3775,10 +3775,11 @@ and `lake build BtcLean.Impl.ISA.X86.EvalPayloadFinish`.
 [X86.Eval.Payload.returns_sequence](../../BtcLean/Impl/ISA/X86/EvalPayloadSequence.lean)
 follows every push through the x86-64 interpreter. At exhaustion
 the interpreter releases the reader at its capacity and returns
-the complete stack. The runtime contract for insertion into a
-spare slot preserves the live reader scratch area. A concrete
-allocator that spills below the pushed link needs a separate
-proof that those writes preserve the required data.
+the complete stack. On the spare-slot path,
+[SpillRuntime](../../BtcLean/Impl/ISA/X86/EvalPayloadSequenceSpill.lean)
+permits the two eight-byte allocator saves below the call link.
+The link itself stays protected. The new allocation must still
+be separate from all live data, including those stack slots.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadSequence`.
 
 [X86.Sequence.Current.step](../../BtcLean/Impl/ISA/X86/EvalPayloadSequenceStep.lean)

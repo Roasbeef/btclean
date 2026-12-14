@@ -90,24 +90,44 @@ theorem place
     rw [Placed, ite_eq_left rfl]
     exact ⟨rfl, calls⟩
   rw [AddRuntime, ite_eq_right room.ne] at runtime
-  have layout := state.spare prog env small room size
+  have layout := spareInputs (state.spare prog env small room size) env.copy.depth
+    env.copy.write env.copy.output.2.2.2 (space.2.2.apart env.copy.frame).flip
   obtain ⟨ptr, t, calls, payload, ready, result⟩ :=
-    sparePush layout top bp yes state.frame.version state.active opcode parse runtime
+    sparePush layout top bp yes state.frame.version state.active opcode parse runtime.1
   rw [obj] at ready
   have link : Span live (sp - 8) 8 := by
     rw [linkAt env.copy.depth]
     exact env.copy.frame.field 112 8 (by decide)
-  have added := result.appendItems state.storage.stored.1 space.1 (link.mono (fun _ h => .inl h))
-    ((env.reserved.frame.field 112 8 (by decide)).mono (fun _ h => .inl h))
-    (object.mono (fun _ h => .inl h)) size.1 room space.2.1 payload
   have keep : Updated live low sp (r 7) heap t.mem := by
     intro a j span child spill away
     have protectedSpan : Span (inserting live buf cap items) a j :=
       span.mono fun _ h => .inl (.inl h)
-    exact result.effects _ _ (protectedSpan.mono fun _ h => .inl h)
+    have clipped := keepSpan (sp := sp) protectedSpan
+      (by rw [scratchAt env.copy.depth]; exact child.storeField 96 16 (by decide))
+    exact result.effects _ _ (clipped.mono fun _ h => .inl h)
       (by rw [linkAt env.copy.depth]; exact child.storeField 112 8 (by decide))
       spill (away.storeField 8 8 (by decide))
       ((space.2.1.apart protectedSpan).storeField (24 * items.length) 24 (by omega))
+  have added : Appended p (withBuffer live buf cap) t.mem array count
+      (items ++ [(ptr, token.data)]) := by
+    have fresh := runtime.fresh calls payload
+    refine ⟨?_, space.1.appendWithArray size.1 space.2.1 fresh⟩
+    have same := keepItems (sp := sp) (live := withBuffer live buf cap) space.1 (by
+      rw [scratchAt env.copy.depth]
+      exact (env.copy.frame.field 96 16 (by decide)).mono fun _ h => .inl h)
+    unfold inserting at result payload
+    rw [same] at result payload
+    have owned := space.1.restrict (more := spareKept (withBuffer live buf cap) sp)
+      fun _ h => h.1
+    have slots := StackItems.restrictFresh space.2.1
+      (more := withItems (spareKept (withBuffer live buf cap) sp) items)
+      fun _ h => h.imp_left fun kept => kept.1
+    exact (result.appendItems state.storage.stored.1 owned
+      (keepCaller (link.mono (fun _ h => .inl h)) layout.link.2.2.1)
+      (keepCaller ((env.reserved.frame.field 112 8 (by decide)).mono (fun _ h => .inl h))
+        (layout.frame.2.2.field 112 8 (by decide)))
+      (keepCaller (object.mono (fun _ h => .inl h)) layout.object.2.2.1)
+      size.1 room slots payload).1
   refine ⟨array, count, ptr, t, ?_, ready, state.updated prog env ready.1 ready.2.1
     ⟨ready.2.2.1, ready.2.2.2.1, ready.2.2.2.2.2.2.2⟩ keep result.active result.reader
       result.head room added⟩

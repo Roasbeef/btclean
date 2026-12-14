@@ -3466,6 +3466,13 @@ run_cmd do
           ``ISA.X86.Eval.Payload.finishAfterLimit, ``ISA.X86.Eval.Payload.release,
           ``ISA.X86.Eval.retireAfter, ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Eval.Payload.Sequence.place then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Eval.Payload.Sequence.spareInputs,
+          ``ISA.X86.Eval.Payload.Sequence.keepItems, ``ISA.X86.Eval.Payload.Sequence.keepCaller,
+          ``ISA.X86.Eval.Payload.Sequence.SpillRuntime.fresh,
+          ``ISA.X86.Eval.Payload.Sequence.keepSpan, ``ISA.X86.Eval.Payload.sparePush] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
     if n == ``ISA.X86.Eval.Payload.Sequence.Current.step then
       for part in [``ISA.X86.Eval.Payload.Sequence.Current.load,
           ``ISA.X86.Eval.Payload.Sequence.Point.invoke,

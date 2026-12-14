@@ -8,10 +8,9 @@ import BtcLean.Impl.ISA.X86.EvalPayloadSequencePath
   live on that branch. These contracts make no assumption about the
   verdict, stack contents after a push, or success of execution.
 
-  The spare-path allocator preserves the helper frame in the live set.
-  The separate finite replay runs operator new and spills two words at
-  [sp - 24, sp - 8), below the link at sp - 8. That replay exercises the
-  linked instructions with different scratch effects from this contract.
+  On the spare path operator new may overwrite [sp - 24, sp - 8), the
+  same two words it spills in the finite replay. The link at sp - 8
+  remains live. The new allocation must miss the entire caller frame.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Eval.Payload
@@ -44,7 +43,7 @@ array that the selected insertion must keep. -/
 def AddRuntime (p : Permissions) (live : Word → Prop) (response : State → Option State)
     (bias fn sp low fs stack old buf : Word) (d count n : Nat) (s : State) : Prop :=
   if d = count then FullRuntime p live response bias fn sp low fs stack old buf d n s
-  else SpareRuntime p live response bias fn sp old count n s.mem s
+  else SpillRuntime p live response bias fn sp old count n s
 
 /-- A successful reader call publishes the opcode and exact next
 cursor while advancing neither the opcode position nor the stack. -/
