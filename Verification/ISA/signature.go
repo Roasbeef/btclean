@@ -1,0 +1,147 @@
+package main
+
+import (
+	"bytes"
+	"debug/elf"
+	"encoding/binary"
+	"fmt"
+	"io"
+	"log"
+)
+
+const (
+	errECDSAParse   = script + "errECDSAParse"
+	errorStringITab = "go:itab.*errors.errorString,error"
+	parseErrorText  = "ecdsa public key or signature does not parse"
+
+	buildSignatureScript     = "_ZN7CScriptlsERKSt6vectorIhSaIhEE"
+	findAndDelete            = "_Z13FindAndDeleteR7CScriptRKS_"
+	checkSignatureEncoding   = "_Z22CheckSignatureEncodingRKSt6vectorIhSaIhEEjP13ScriptError_t"
+	checkPubKeyEncoding      = "_ZL19CheckPubKeyEncodingRKSt6vectorIhSaIhEEjRK10SigVersionP13ScriptError_t"
+	transactionChecker       = "34GenericTransactionSignatureCheckerI12CTransactionE"
+	transactionCheckerVTable = "_ZTV" + transactionChecker
+	checkECDSASignature      = "_ZNK" + transactionChecker + "19CheckECDSASignatureERKSt6vectorIhSaIhEES6_RK7CScript10SigVersion"
+)
+
+func (t target) symbol(table []elf.Symbol, name string) elf.Symbol {
+	var found []elf.Symbol
+	for _, sym := range table {
+		if matchesSymbol(t.machine, name, sym) {
+			found = append(found, sym)
+		}
+	}
+	if len(found) != 1 {
+		log.Fatalf("%s: expected one %s, got %d", t.path, name, len(found))
+	}
+	return found[0]
+}
+
+// Follow the file-backed Go interface to the string header and then to the literal.
+// Both headers live in writable data. These bytes describe only the initial image.
+func (t target) parseErrorData(f *elf.File, raw []byte, table []elf.Symbol, rodata elf.SectionIndex) []elf.Symbol {
+	variable := t.symbol(table, errECDSAParse)
+	value := must(extract(f, raw, variable))
+	if f.ByteOrder.Uint64(value) != t.symbol(table, errorStringITab).Value {
+		log.Fatalf("%s: wrong ECDSA parse error table", t.path)
+	}
+	object := elf.Symbol{
+		Name: "ECDSAParseError", Info: byte(elf.STT_OBJECT), Section: variable.Section,
+		Value: f.ByteOrder.Uint64(value[8:]), Size: 16,
+	}
+	header := must(extract(f, raw, object))
+	text := elf.Symbol{
+		Name: "ECDSAParseText", Info: byte(elf.STT_OBJECT), Section: rodata,
+		Value: f.ByteOrder.Uint64(header), Size: f.ByteOrder.Uint64(header[8:]),
+	}
+	if string(must(extract(f, raw, text))) != parseErrorText {
+		log.Fatalf("%s: wrong ECDSA parse message", t.path)
+	}
+	return []elf.Symbol{object, text}
+}
+
+// The first word is the offset to the complete object. The next nine
+// words are the type information pointer followed by eight method pointers.
+func checkerAddends(machine elf.Machine, base, method uint64, relocs []elf.Rela64) ([9]uint64, error) {
+	var addends [9]uint64
+	var kind uint64
+	switch machine {
+	case elf.EM_RISCV:
+		kind = uint64(elf.R_RISCV_RELATIVE)
+	case elf.EM_X86_64:
+		kind = uint64(elf.R_X86_64_RELATIVE)
+	default:
+		return addends, fmt.Errorf("unsupported checker target %v", machine)
+	}
+
+	for _, r := range relocs {
+		if r.Off < base && base-r.Off < 8 {
+			return addends, fmt.Errorf("checker overlap at %#x", r.Off)
+		}
+		if r.Off < base || r.Off-base >= 80 {
+			continue
+		}
+		off := r.Off - base
+		if off == 0 || off%8 != 0 || r.Info != kind || r.Addend <= 0 {
+			return addends, fmt.Errorf("bad checker relocation at %#x", r.Off)
+		}
+		i := off/8 - 1
+		if addends[i] != 0 {
+			return addends, fmt.Errorf("duplicate checker relocation at %#x", r.Off)
+		}
+		addends[i] = uint64(r.Addend)
+	}
+	for i, a := range addends {
+		if a == 0 {
+			return addends, fmt.Errorf("missing checker relocation at %#x", base+uint64(i+1)*8)
+		}
+	}
+	if addends[1] != method {
+		return addends, fmt.Errorf("wrong CheckECDSASignature target %#x", addends[1])
+	}
+	return addends, nil
+}
+
+// Only the active dynamic RELA entries supply the target of a virtual call.
+// In particular, the file-backed RV64 table alone contains zeroes.
+func (t target) checkerRelocations(f *elf.File, dst *bytes.Buffer, table, method elf.Symbol) {
+	rela := f.Section(".rela.dyn")
+	if rela == nil || rela.Type != elf.SHT_RELA || rela.Entsize != 24 || rela.Size%24 != 0 {
+		log.Fatalf("%s: unexpected dynamic relocation layout", t.path)
+	}
+	plt := f.Section(".rela.plt")
+	if plt == nil || plt.Addr != rela.Addr+rela.Size || plt.Entsize != 24 || plt.Size%24 != 0 {
+		log.Fatalf("%s: unexpected PLT relocation layout", t.path)
+	}
+	// The RV64 linker counts the adjacent jump relocations in DT_RELASZ.
+	size := rela.Size
+	if t.machine == elf.EM_RISCV {
+		size += plt.Size
+	}
+	for tag, want := range map[elf.DynTag]uint64{
+		elf.DT_RELA: rela.Addr, elf.DT_RELASZ: size, elf.DT_RELAENT: rela.Entsize,
+		elf.DT_JMPREL: plt.Addr, elf.DT_PLTRELSZ: plt.Size, elf.DT_PLTREL: uint64(elf.DT_RELA),
+	} {
+		vals := must(f.DynValue(tag))
+		if len(vals) != 1 || vals[0] != want {
+			log.Fatalf("%s: inconsistent %v", t.path, tag)
+		}
+	}
+	relocs := make([]elf.Rela64, (rela.Size+plt.Size)/24)
+	if err := binary.Read(io.MultiReader(rela.Open(), plt.Open()), f.ByteOrder, relocs); err != nil {
+		log.Fatal(err)
+	}
+	adds := must(checkerAddends(t.machine, table.Value, method.Value, relocs))
+	fmt.Fprintf(dst, "\n/-- RELA addends for the type information and eight methods starting at table + 8. -/\n")
+	fmt.Fprintf(dst, "def %sTransactionCheckerRelocations : Array (BitVec 64) := #[", t.name)
+	for i, a := range adds {
+		if i != 0 {
+			dst.WriteString(",")
+		}
+		fmt.Fprintf(dst, "\n    %#x", a)
+	}
+	dst.WriteString("]\n")
+	fmt.Fprintf(dst, "\n/-- The linked address of the first method slot in the transaction checker table. -/\n")
+	fmt.Fprintf(dst, "def %sTransactionCheckerSlot : BitVec 64 := %#x\n", t.name, table.Value+16)
+	fmt.Fprintf(dst, "\n/-- The first method's relative relocation addend, before adding the image bias. -/\n")
+	fmt.Fprintf(dst, "def %sTransactionCheckerTarget : BitVec 64 := %#x\n", t.name, adds[1])
+}

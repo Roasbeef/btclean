@@ -607,7 +607,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 217
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 237
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -645,13 +645,21 @@ switch table.
 on both targets. It also binds the engine's public key and signature
 encoding checks, the `scriptcrypto` ECDSA key and signature parsing
 helpers, and both `(*sigVerifier).Verify` and `(*baseSigVerifier).Verify`.
-These entries bind the linked addresses and executable bytes. A
-signature verdict requires additional execution proofs.
+The generator also follows the two words of `errECDSAParse` to the
+`*errors.errorString` interface table, string header and 44-byte literal.
+The writable headers record their file contents before any Go runtime
+writes. A signature verdict requires additional execution proofs.
 
 [CoreSignatureImages](../../BtcLean/Impl/ISA/CoreSignatureImages.lean)
 binds the linked EvalChecksig helpers at 0x648b40 on RV64 (772 bytes)
-and 0x828f10 on x86-64 (1,029 bytes). Both bodies come from executable
-load segments. The loader adds the image bias.
+and 0x828f10 on x86-64 (1,029 bytes). The same pins cover the CScript
+push operator, FindAndDelete, both encoding checks and
+`GenericTransactionSignatureChecker<CTransaction>::CheckECDSASignature`.
+The 80-byte virtual table records the unrelocated bytes. The generator
+checks the nine relative relocation addends against the dynamic tables.
+The first method slot at offset 16 targets 0x651a6a on RV64 and 0x834570
+on x86-64, plus the load bias. Establishing a live receiver and the
+loader's writes remains a caller obligation.
 
 [CoreStackImages](../../BtcLean/Impl/ISA/CoreStackImages.lean) binds
 the `popstack` helper in both Core executables. The debug symbols for

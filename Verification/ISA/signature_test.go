@@ -1,0 +1,82 @@
+package main
+
+import (
+	"bytes"
+	"debug/elf"
+	"testing"
+)
+
+func TestCheckerAddends(t *testing.T) {
+	const base, method = 0x1000, 0x3000
+	for machine, kind := range map[elf.Machine]uint64{
+		elf.EM_RISCV:  uint64(elf.R_RISCV_RELATIVE),
+		elf.EM_X86_64: uint64(elf.R_X86_64_RELATIVE),
+	} {
+		var rows [9]elf.Rela64
+		for i := range rows {
+			rows[i] = elf.Rela64{
+				Off: base + 8*uint64(i+1), Info: kind, Addend: method + int64(i-1)*8,
+			}
+		}
+		got, err := checkerAddends(machine, base, method, rows[:])
+		if err != nil || got[0] != method-8 || got[1] != method || got[8] != method+56 {
+			t.Fatalf("%s: wrong checker addends %x, %v", machine, got, err)
+		}
+		invalid := func(reason string, relocs []elf.Rela64) {
+			t.Helper()
+			if _, err := checkerAddends(machine, base, method, relocs); err == nil {
+				t.Errorf("%s: accepted %s", machine, reason)
+			}
+		}
+		invalid("missing final method", rows[:8])
+		invalid("duplicate first method", append(rows[:], rows[1]))
+		invalid("relocation of the offset to top", append(rows[:], elf.Rela64{Off: base, Info: kind, Addend: method}))
+		invalid("partial overlap", append(rows[:], elf.Rela64{Off: base - 1, Info: kind, Addend: method}))
+		bad := rows
+		bad[1].Info |= 1 << 32
+		invalid("symbol-dependent relocation", bad[:])
+		bad = rows
+		bad[1].Info++
+		invalid("wrong relocation type", bad[:])
+		bad = rows
+		bad[1].Addend++
+		invalid("wrong checker implementation", bad[:])
+	}
+}
+
+func TestSignatureDataExtent(t *testing.T) {
+	raw := make([]byte, 80)
+	p := &elf.Prog{ProgHeader: elf.ProgHeader{
+		Type: elf.PT_LOAD, Flags: elf.PF_R | elf.PF_W, Vaddr: 0x1000, Filesz: 80, Memsz: 80,
+	}}
+	sec := &elf.Section{SectionHeader: elf.SectionHeader{
+		Type: elf.SHT_PROGBITS, Flags: elf.SHF_ALLOC | elf.SHF_WRITE, Addr: 0x1000, Size: 80,
+	}}
+	f := &elf.File{Progs: []*elf.Prog{p}, Sections: []*elf.Section{nil, sec}}
+	for name, size := range map[string]uint64{
+		errECDSAParse: 16, "ECDSAParseError": 16, transactionCheckerVTable: 80, errorStringITab: 32,
+	} {
+		if name == errorStringITab {
+			p.Flags = elf.PF_R
+			sec.Flags = elf.SHF_ALLOC
+		} else {
+			p.Flags = elf.PF_R | elf.PF_W
+			sec.Flags = elf.SHF_ALLOC | elf.SHF_WRITE
+		}
+		object := elf.Symbol{Name: name, Info: byte(elf.STT_OBJECT), Section: 1, Value: 0x1000, Size: size}
+		body, err := extract(f, raw, object)
+		if err != nil || !bytes.Equal(body, raw[:size]) {
+			t.Fatalf("%s: wrong bytes %x, %v", name, body, err)
+		}
+		object.Size--
+		if _, err := extract(f, raw, object); err == nil {
+			t.Errorf("%s: short descriptor", name)
+		}
+		object.Size++
+		p.Filesz = size - 1
+		if _, err := extract(f, raw, object); err == nil {
+			t.Errorf("%s: missing file bytes", name)
+		}
+		p.Filesz = 80
+	}
+}

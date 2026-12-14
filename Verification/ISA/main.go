@@ -60,6 +60,7 @@ var btcdSymbols = []string{
 	scriptCrypto + "ECDSAPubKeyParses",
 	scriptCrypto + "ECDSASignatureParses",
 	script + "(*baseSigVerifier).Verify",
+	errECDSAParse, errorStringITab,
 	"runtime.memequal", "runtime.concatstring2",
 	script + "opcodeHash160", scriptCrypto + "Hash160", scriptCrypto + "Ripemd160",
 	"crypto/sha256.Sum256", ripemdDigest + "Write", ripemdDigest + "Sum",
@@ -250,6 +251,8 @@ var coreSymbols = []string{
 	operatorNew, sizedDelete, acquire, release, emptyWitness, witnessGuard,
 	zeroGuard, oneGuard, falseGuard, trueGuard,
 	popStack, falseVector, trueVector, evalCheckSig,
+	buildSignatureScript, findAndDelete, checkSignatureEncoding, checkPubKeyEncoding,
+	checkECDSASignature, transactionCheckerVTable,
 	coreShaCtor, coreShaWrite, coreShaFinalize,
 	coreRipemdCtor, coreRipemdWrite, coreRipemdFinalize,
 }
@@ -338,7 +341,18 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 	if zeroSize != 0 || s.Name == script+"opcodeArray" || s.Name == script+"successOpcodes" {
 		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
 	}
-	if s.Name == errorITab {
+	switch s.Name {
+	case errECDSAParse, "ECDSAParseError":
+		if s.Size != 16 {
+			return nil, fmt.Errorf("%s: expected two error words", s.Name)
+		}
+		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
+	case transactionCheckerVTable:
+		if s.Size != 80 {
+			return nil, fmt.Errorf("%s: expected ten vtable words", s.Name)
+		}
+		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
+	case errorITab, errorStringITab:
 		if s.Size != 32 {
 			return nil, fmt.Errorf("%s: expected a 32-byte interface table", s.Name)
 		}
@@ -346,7 +360,7 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 	}
 	constant := evalConstant(s.Name) || allocationType(s.Name) ||
 		s.Name == goDispatch.Name || s.Name == goExecute.Name ||
-		s.Name == "EqualVerifyName" || s.Name == "VerifyFailed"
+		s.Name == "EqualVerifyName" || s.Name == "VerifyFailed" || s.Name == "ECDSAParseText"
 	if constant {
 		kind, flags = elf.STT_OBJECT, elf.PF_R
 	}
@@ -445,6 +459,12 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		suffix = "ConvT"
 	case errorITab:
 		suffix = "ErrorITab"
+	case errECDSAParse:
+		dst, suffix = signature, "ErrECDSAParse"
+	case errorStringITab:
+		dst, suffix = signature, "ErrorStringITab"
+	case "ECDSAParseError", "ECDSAParseText":
+		dst, suffix = signature, symbol
 	case script + "opcodeArrayRef":
 		fmt.Fprintf(dst, "\n/-- Address of the %s opcode table pointer after initialization. -/\n", t.name)
 		fmt.Fprintf(dst, "def %sSlot : BitVec 64 := %#x\n", t.name, s.Value)
@@ -573,6 +593,18 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = interpreter, "IsPayToScriptHash"
 	case evalCheckSig:
 		dst, suffix = coreSignature, "EvalCheckSig"
+	case buildSignatureScript:
+		dst, suffix = coreSignature, "BuildSignatureScript"
+	case findAndDelete:
+		dst, suffix = coreSignature, "FindAndDelete"
+	case checkSignatureEncoding:
+		dst, suffix = coreSignature, "CheckSignatureEncoding"
+	case checkPubKeyEncoding:
+		dst, suffix = coreSignature, "CheckPubKeyEncoding"
+	case checkECDSASignature:
+		dst, suffix = coreSignature, "CheckECDSASignature"
+	case transactionCheckerVTable:
+		dst, suffix = coreSignature, "TransactionCheckerVTable"
 	case popStack:
 		dst, suffix = coreStack, "PopStack"
 	case falseVector, trueVector:
@@ -802,18 +834,18 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		names = append(names, sym.Name)
 		table = append(table, sym)
 	}
+	if t.debugDigest == "" {
+		for _, sym := range t.parseErrorData(f, raw, table, rodata) {
+			names = append(names, sym.Name)
+			table = append(table, sym)
+		}
+	}
 	for i, name := range names {
-		var found []elf.Symbol
-		for _, sym := range table {
-			if matchesSymbol(t.machine, name, sym) {
-				found = append(found, sym)
-			}
-		}
-		if len(found) != 1 {
-			log.Fatalf("%s: expected one %s, got %d", path, name, len(found))
-		}
-		s := found[0]
+		s := t.symbol(table, name)
 		body := must(extract(f, raw, s))
+		if name == transactionCheckerVTable {
+			t.checkerRelocations(f, coreSignature, s, t.symbol(table, checkECDSASignature))
+		}
 		if allocationType(name) {
 			if err := checkAllocationType(t.machine, name, body); err != nil {
 				log.Fatalf("%s: %v", path, err)
@@ -913,6 +945,8 @@ namespace BtcLean.Impl.ISA.SpendImages
   Verification/ISA extracts the signature and key checks, base
   verifier construction, parsing and verification methods from
   the executable segments of the two pinned btcd binaries.
+  The error interface, its string header and table, and the message
+  come from file-backed data before any runtime writes.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages
@@ -920,8 +954,9 @@ namespace BtcLean.Impl.ISA.SpendImages
 	coreSignature.WriteString(`/-!
   # Linked Bitcoin Core EvalChecksig helpers
 
-  Verification/ISA takes both helper bodies from the pinned executable
-  load segments. Their linked addresses are relative to the image bias.
+  Verification/ISA extracts the linked helpers and the transaction
+  checker table from both Core executables. The table bytes precede
+  relocation. The loader adds the image bias to each RELA addend.
 -/
 
 namespace BtcLean.Impl.ISA.EvalImages
