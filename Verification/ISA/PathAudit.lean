@@ -355,6 +355,7 @@ import BtcLean.Impl.ISA.X86.ExecuteDispatch
 import BtcLean.Impl.ISA.X86.ExecuteHandler
 import BtcLean.Impl.ISA.X86.ExecuteZero
 import BtcLean.Impl.ISA.X86.ExecuteSecondToken
+import BtcLean.Impl.ISA.X86.ExecuteDupCharge
 import BtcLean.Impl.ISA.X86.ExecuteNopSpend
 import BtcLean.Impl.ISA.X86.ExecuteNops
 import BtcLean.Impl.ISA.X86.ExecuteDrop
@@ -1623,6 +1624,7 @@ run_cmd do
     ``ISA.X86.Execute.NopToken.run, ``ISA.X86.Execute.NopChecked.next,
     ``ISA.X86.Execute.NopChecked.advance, ``ISA.X86.Execute.NopToken.loop,
     ``ISA.X86.Execute.zeroNopsDropped, ``ISA.X86.Execute.executeZeroNops,
+    ``ISA.X86.Execute.dupOne, ``ISA.X86.Execute.OpcodeCall.dup,
     ``ISA.X86.Execute.returns_zeroNops,
     ``ISA.X86.Execute.stackLimit, ``ISA.X86.Execute.singleDone,
     ``ISA.X86.Execute.AfterZero.drop, ``ISA.X86.Execute.dropAfterZero,
@@ -6225,6 +6227,22 @@ run_cmd do
           ``ISA.X86.Execute.StepData.repeated, ``ISA.X86.Execute.firstZero,
           ``ISA.X86.Execute.stackLimit, ``ISA.X86.Execute.Handler.zero,
           ``ISA.X86.Next.checked_one, ``BtcLean.Impl.Btcd.RiscV.Tokenizer.ScriptView] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.dupOne || n == ``ISA.X86.Execute.OpcodeCall.dup then
+      for part in [``ISA.X86.Execute.dupEnter, ``ISA.X86.Execute.dupLoad,
+          ``ISA.X86.Execute.dupStore, ``ISA.X86.Execute.dupFields, ``ISA.X86.Execute.dupLinks,
+          ``ISA.X86.Execute.dupMemory_read, ``ISA.X86.Execute.leaveDup,
+          ``ISA.StackPush.fields, ``ISA.StackPush.previous,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.OpcodeCall.dup then
+      for part in [``ISA.X86.Execute.OpcodeCall.inspectCounted, ``ISA.X86.Execute.countedAt,
+          ``ISA.X86.Execute.OpcodeCall.countedWith, ``ISA.X86.Execute.dispatchEntry,
+          ``ISA.X86.Execute.AtJumpWith.run, ``ISA.X86.Opcode.jump,
+          ``ISA.X86.Execute.Handler.dup, ``ISA.X86.Execute.dupTarget,
+          ``ISA.X86.Execute.callDup, ``ISA.X86.Execute.dupOne, ``ISA.X86.Execute.dupCall_stack,
+          ``ISA.X86.Execute.dupInputs, ``ISA.X86.Execute.dupCount,
+          ``ISA.X86.Execute.leaveDupDispatch, ``ISA.X86.Execute.leaveOpcode] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Execute.returns_zeroNops then
       for part in [``ISA.X86.NewEngine.returns_widthOneUnlessHash, ``ISA.X86.Execute.moreBytes,

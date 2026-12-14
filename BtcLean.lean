@@ -1467,6 +1467,15 @@ import BtcLean.Impl.ISA.X86.ExecuteNop
 import BtcLean.Impl.ISA.X86.ExecuteNopFrame
 import BtcLean.Impl.ISA.X86.ExecuteNopContext
 import BtcLean.Impl.ISA.X86.ExecuteNopDispatch
+import BtcLean.Impl.ISA.X86.ExecuteDupEntry
+import BtcLean.Impl.ISA.X86.ExecuteDupLoad
+import BtcLean.Impl.ISA.X86.ExecuteDupStore
+import BtcLean.Impl.ISA.X86.ExecuteDupFrame
+import BtcLean.Impl.ISA.X86.ExecuteDupOne
+import BtcLean.Impl.ISA.X86.ExecuteDupCall
+import BtcLean.Impl.ISA.X86.ExecuteDupLayout
+import BtcLean.Impl.ISA.X86.ExecuteDupDispatch
+import BtcLean.Impl.ISA.X86.ExecuteDupCharge
 import BtcLean.Impl.ISA.X86.ExecuteNopReturn
 import BtcLean.Impl.ISA.X86.ExecuteNopDrop
 import BtcLean.Impl.ISA.X86.ExecuteNopSpend

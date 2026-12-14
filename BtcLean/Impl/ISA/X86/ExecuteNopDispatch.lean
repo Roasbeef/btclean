@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.X86.ExecuteNopContext
   Checked claims:
   * A successful later width-one token reaches executeOpcode.
   * The opcode check reads OP_NOP before deciding the count branch.
-  * For OP_NOP, the linked dispatcher reads the mapped target table
+  * For eligible counted opcodes, the dispatcher reads the mapped target table
     and enters the handler with its original register arguments.
 -/
 
@@ -101,10 +101,10 @@ theorem nopDispatch_kept (free : StackClear live old)
     Preserved live old 296 m (nopStores (nopInspect heap (child old)) (child old) vm) :=
   nopDispatchAt_kept 1 free keep engine
 
-/-- The checked opcode entry reaches the OP_NOP tests with its
+/-- The checked opcode entry reaches the record tests with its
 receiver, opcode, empty data arguments and parent frame in place. -/
-theorem OpcodeCall.inspectNop
-    (call : OpcodeCall heap (child old) fs vm (r 14) 97 t)
+theorem OpcodeCall.inspectCounted {op : UInt8}
+    (call : OpcodeCall heap (child old) fs vm (r 14) op t)
     (env : Setup p live old m)
     (ctx : Parsing p live m old (r 14) (r 0) pk)
     (code : DispatchImages p live old m) (free : StackClear live old)
@@ -113,7 +113,7 @@ theorem OpcodeCall.inspectNop
       u.pc = btcdAMD64ExecuteOpcodeBase + 23 ∧ u.regs 4 = child old + 48 ∧
       u.regs 5 = child old + 112 ∧ u.regs 14 = r 14 ∧ u.fsBase = fs ∧
       u.regs 46 = 0 ∧ u.regs 47 = 0 ∧ u.regs 0 = vm ∧
-      u.regs 3 = record btcdAMD64OpcodesBase 97 ∧
+      u.regs 3 = record btcdAMD64OpcodesBase op ∧
       u.regs 1 = 0 ∧ u.regs 7 = 0 ∧ u.regs 6 = 0 ∧
       u.mem = nopInspect heap (child old) ∧ Preserved live old 296 m u.mem) := by
   obtain ⟨pc, rs, flags, out, tls⟩ := t
@@ -146,8 +146,27 @@ theorem OpcodeCall.inspectNop
     u.trans hi, receiver.trans ptr, recPtr.trans opcode, payload.trans nil,
     length.trans len, cap'.trans capacity, rfl, inspect⟩
 
-private theorem OpcodeCall.nopWith {n : Nat} (counter : CountNop p n)
+/-- The checked opcode entry reaches the OP_NOP tests with its
+receiver, opcode, empty data arguments and parent frame in place. -/
+theorem OpcodeCall.inspectNop
     (call : OpcodeCall heap (child old) fs vm (r 14) 97 t)
+    (env : Setup p live old m)
+    (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (code : DispatchImages p live old m) (free : StackClear live old)
+    (keep : Preserved live old 296 m heap) :
+    CheckedArrives p t (fun u =>
+      u.pc = btcdAMD64ExecuteOpcodeBase + 23 ∧ u.regs 4 = child old + 48 ∧
+      u.regs 5 = child old + 112 ∧ u.regs 14 = r 14 ∧ u.fsBase = fs ∧
+      u.regs 46 = 0 ∧ u.regs 47 = 0 ∧ u.regs 0 = vm ∧
+      u.regs 3 = record btcdAMD64OpcodesBase 97 ∧
+      u.regs 1 = 0 ∧ u.regs 7 = 0 ∧ u.regs 6 = 0 ∧
+      u.mem = nopInspect heap (child old) ∧ Preserved live old 296 m u.mem) :=
+  call.inspectCounted env ctx code free keep
+
+/-- For an eligible counted byte, the dispatch stages read the same
+record and jump through its linked target with the original nil slice. -/
+theorem OpcodeCall.countedWith {op : UInt8} {n : Nat} (counter : Counted p op n)
+    (call : OpcodeCall heap (child old) fs vm (r 14) op t)
     (engine : Allocated p live old vm 440) (env : Setup p live old m)
     (ctx : Parsing p live m old (r 14) (r 0) pk)
     (code : DispatchImages p live old m) (free : StackClear live old)
@@ -155,20 +174,19 @@ private theorem OpcodeCall.nopWith {n : Nat} (counter : CountNop p n)
     (tap : readLE heap (vm + 424) 8 = 0) (context : NopContextAt heap vm n) :
     CheckedArrives p t
       (Handler (nopStoresAt (nopInspect heap (child old)) (child old) vm (n + 1))
-        (child old) fs vm (r 14) 97) := by
+        (child old) fs vm (r 14) op) := by
   obtain ⟨initial, ⟨pc, a, fl, out, tls⟩, run, load, stack, frame, g, segment, l, u,
     receiver, value, payload, length, cap', saved, inspect⟩ :=
-    call.inspectNop env ctx code free keep
+    call.inspectCounted env ctx code free keep
   dsimp only at load stack frame g segment l u receiver value payload length cap' saved inspect
   subst pc out tls
   have image := code.execute.after inspect
   have write : UserSpan p.writable (child old) 440 := region ctx.access.layout.write env.write
   have recordByte : readLE (nopInspect heap (child old))
-      (record btcdAMD64OpcodesBase 97) 1 = 97 := by
-    rw [readByte, ((ctx.afterTables inspect).2 97).1]
-    rfl
-  have access : DisjointRead vm 440 (record btcdAMD64OpcodesBase 97) 1 :=
-    (engine.apart ctx.records).field (97 * 32) 1 (by decide)
+      (record btcdAMD64OpcodesBase op) 1 = op.toBitVec.zeroExtend 64 := by
+    rw [readByte, ((ctx.afterTables inspect).2 op).1]
+  have access : DisjointRead vm 440 (record btcdAMD64OpcodesBase op) 1 :=
+    (engine.apart ctx.records).field (op.toNat * 32) 1 (by have := op.toNat_lt; omega)
   have same (off : Word) (n : Nat) (fit : off.toNat + n ≤ 440) :
       readLE (nopInspect heap (child old)) (vm + off) n = readLE heap (vm + off) n := by
     have gap := (separate clear).field off.toNat n fit
@@ -178,7 +196,7 @@ private theorem OpcodeCall.nopWith {n : Nat} (counter : CountNop p n)
   obtain ⟨_, ⟨pc, b, fl', out, tls⟩, check, start, pos, bp', tg, seg', l', u',
       obj, rec', pay, size, room, stored⟩ :=
     counter (r := a) (f := fl) (fs := fs) (code.execute.after inspect).1 image.2.1
-      (by rw [value]; exact recordAccess code.table 97) (by rw [value]; exact recordByte)
+      (by rw [value]; exact recordAccess code.table op) (by rw [value]; exact recordByte)
       engine.1.2.1 engine.2.1 (engine.apart image.2.2.1) (by rw [value]; exact access)
       ((same _ _ (by decide)).trans count) ((same _ _ (by decide)).trans tap)
       ((same _ _ (by decide)).trans depth) ((same _ _ (by decide)).trans minimal)
@@ -202,7 +220,7 @@ private theorem OpcodeCall.nopWith {n : Nat} (counter : CountNop p n)
     exact nopOutputAt_kept (n + 1) free keep engine
   obtain ⟨_, w, trace, result⟩ :=
     jump.run (code.dispatch.after kept).1 dispatch.2.1 (code.targets.after kept).1
-      code.targets.2.1 code.table ((ctx.afterTables kept).2 97).1
+      code.targets.2.1 code.table ((ctx.afterTables kept).2 op).1
   exact ⟨initial, w, run.trans (check.trans (enter.trans trace)), result⟩
 
 /-- When the operation count is below 201, a call for OP_NOP
@@ -217,7 +235,7 @@ theorem OpcodeCall.nopAt {n : Nat} (bound : n < 201)
     CheckedArrives p t
       (Handler (nopStoresAt (nopInspect heap (child old)) (child old) vm (n + 1))
         (child old) fs vm (r 14) 97) :=
-  call.nopWith (countNopAt bound) engine env ctx code free clear keep tap context
+  call.countedWith (countNopAt bound) engine env ctx code free clear keep tap context
 
 /-- When Step calls executeOpcode for OP_NOP, both dispatch stages
 read its original record and select the linked OP_NOP handler. -/
@@ -230,7 +248,7 @@ theorem OpcodeCall.nop (call : OpcodeCall heap (child old) fs vm (r 14) 97 t)
     CheckedArrives p t
       (Handler (nopStores (nopInspect heap (child old)) (child old) vm)
         (child old) fs vm (r 14) 97) := by
-  apply call.nopWith (n := 0) _ engine env ctx code free clear keep tap context
+  apply call.countedWith (n := 0) _ engine env ctx code free clear keep tap context
   intro m r f sp fs vm
   exact countNop
 

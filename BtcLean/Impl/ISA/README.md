@@ -816,6 +816,12 @@ Checked claims:
   and [parser inputs](X86/EngineWitnessSplitSetup.lean) for one
   nonempty push in each script. The same responder handles all four
   allocations, both DropN conversions and the error on a false top.
+* [X86.Execute.OpcodeCall.dup](X86/ExecuteDupCharge.lean) follows a
+  counted OP_DUP from executeOpcode through the table lookup and
+  [DupN(1)](X86/ExecuteDupOne.lean) back to Step with nil error. With
+  the write barrier off, a spare slot and depth 1 to 1,000, both top
+  headers point to the same bytes. Step still has to check the new
+  depth, which can be 1,001.
 * [X86.Execute.returns_splitPush](X86/ExecuteSplitSpend.lean)
   checks the constructor and both Steps with one push per script.
   The final status follows the truth of the locking payload.

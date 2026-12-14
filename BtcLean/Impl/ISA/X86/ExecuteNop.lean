@@ -1,15 +1,15 @@
 import BtcLean.Impl.ISA.X86.ExecuteSecondToken
 
 /-!
-  # The counted OP_NOP path on x86-64
+  # Counting opcodes on x86-64
 
-  OP_NOP is above OP_16. The method increments the operation count
+  OP_NOP and OP_DUP are above OP_16. The method increments the operation count
   before looking up the handler. The linked jump table selects
   the shared NOP handler, which returns nil for OP_NOP.
 
   Checked claims:
-  * With the count below 201 and an empty conditional stack the method
-    reaches dispatch and increments the operation count.
+  * Eligible bytes from OP_NOP through OP_TUCK reach dispatch and
+    increment the count with fewer than 201 preceding operations.
   * The OP_NOP handler restores the opcode frame with both error
     words zero.
 -/
@@ -44,11 +44,11 @@ def nopStores (m : Memory) (sp vm : Word) : Memory :=
 
 /-- The linked executeOpcode path checks the byte and the engine,
 increments the operation count and issues the dispatch call. -/
-def CountNop (p : Permissions) (n : Nat) : Prop :=
+def Counted (p : Permissions) (op : UInt8) (n : Nat) : Prop :=
   ∀ {m : Memory} {r : Nat → Word} {f : Flags} {sp fs vm : Word},
     Mapped btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode m →
     UserSpan p.executable btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode.size →
-    UserSpan p.readable (r 3) 1 → readLE m (r 3) 1 = 97 →
+    UserSpan p.readable (r 3) 1 → readLE m (r 3) 1 = op.toBitVec.zeroExtend 64 →
     UserSpan p.readable vm 440 → UserSpan p.writable vm 440 →
     DisjointRead vm 440 btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode.size →
     DisjointRead vm 440 (r 3) 1 → readLE m (vm + 376) 8 = word n →
@@ -60,22 +60,51 @@ def CountNop (p : Permissions) (n : Nat) : Prop :=
       t.regs 0 = vm ∧ t.regs 3 = r 3 ∧ t.regs 1 = r 1 ∧ t.regs 7 = r 7 ∧ t.regs 6 = r 6 ∧
       t.mem = nopStoresAt m sp vm (n + 1))
 
-/-- With fewer than 201 preceding operations, the linked count
-check passes and OP_NOP reaches dispatchOpcode. -/
-theorem countNopAt {n : Nat} (bound : n < 201) : CountNop p n := by
+/-- The counter path for OP_NOP. -/
+def CountNop (p : Permissions) (n : Nat) : Prop := Counted p 97 n
+
+/-- With fewer than 201 preceding operations, any eligible byte
+from OP_NOP through OP_TUCK reaches dispatchOpcode. -/
+theorem countedAt {op : UInt8} {n : Nat} (bound : n < 201)
+    (lo : 96 < op.toNat) (hi : op.toNat ≤ 125)
+    (legal : op.toNat ≠ 101 ∧ op.toNat ≠ 102) : Counted p op n := by
   intro m r f sp fs vm mapped ex read byte engine writable safe record count tap depth minimal
     ptr pos write
   x86_block mapped
   simp only [zeroAdd, addZero, byte]
   refine ⟨read, ?_⟩
-  rw [ite_eq_left (by decide)]
+  have low : (op.toBitVec.zeroExtend 64).toNat ≤ 125 := by simpa using hi
+  have high : (27 : Word).toNat < (op.toBitVec.zeroExtend 64 + -126).toNat := by
+    rw [BitVec.toNat_add]
+    change 27 < ((op.toBitVec.zeroExtend 64).toNat + 18446744073709551490) % 2 ^ 64
+    omega
+  rw [ite_eq_left (by rw [Bool.not_eq_true']; exact Bool.eq_false_iff.mpr (above high))]
+  have scaled : (op.toBitVec.zeroExtend 64 <<< 56).toNat = op.toNat * 2 ^ 56 := by
+    rw [BitVec.toNat_shiftLeft]
+    rw [show (op.toBitVec.zeroExtend 64).toNat = op.toNat by simp]
+    omega
   x86_block mapped
+  rw [ite_eq_right (by rw [beq_iff_eq]; intro h; rw [h] at scaled; simp at scaled; omega)]
   x86_block mapped
+  rw [ite_eq_left (by
+    simp only [Bool.not_eq_true', beq_eq_false_iff_ne]
+    intro h
+    rw [h] at scaled
+    simp at scaled
+    omega)]
   x86_block mapped
   simp only [zeroAdd, ptr, tap]
   refine ⟨Spend.xSlot engine (by decide), ?_⟩
   rw [ite_eq_right (by decide)]
   x86_block mapped
+  rw [ite_eq_right (by
+    simp only [Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq]
+    rintro (h|h)
+    · simp at h
+      omega
+    rw [h] at scaled
+    simp at scaled
+    omega)]
   x86_block mapped
   simp only [zeroAdd, ptr, count]
   refine ⟨Spend.xSlot engine (by decide), Spend.xSlot writable (by decide), ?_⟩
@@ -91,7 +120,12 @@ theorem countNopAt {n : Nat} (bound : n < 201) : CountNop p n := by
   x86_block image
   simp only [zeroAdd, addZero, (record.storeField 376 8 (by decide)).read_store, byte]
   refine ⟨read, ?_⟩
-  rw [ite_eq_left (by decide)]
+  rw [ite_eq_left (by
+    simp only [Bool.not_eq_true', beq_eq_false_iff_ne]
+    intro h
+    rw [h] at scaled
+    simp at scaled
+    omega)]
   x86_block image
   simp (disch := decide) only [zeroAdd, ptr, DisjointRead.read_field, depth]
   iterate 2 refine ⟨Spend.xSlot engine (by decide), ?_⟩
@@ -106,6 +140,11 @@ theorem countNopAt {n : Nat} (bound : n < 201) : CountNop p n := by
     ptr, rfl, rfl, rfl, rfl, rfl⟩
   dsimp only
   decide
+
+/-- With fewer than 201 preceding operations, the linked count
+check passes and OP_NOP reaches dispatchOpcode. -/
+theorem countNopAt {n : Nat} (bound : n < 201) : CountNop p n := by
+  exact countedAt (op := 97) bound (by decide) (by decide) (by decide)
 
 /-- OP_NOP passes the disabled and reserved checks, increments
 the operation count and reaches dispatchOpcode. -/
