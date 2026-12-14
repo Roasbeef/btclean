@@ -180,6 +180,14 @@ Core it includes both VerifyScript bodies and the separate x86-64
 cold section. Function arrays come from executable segments.
 The first checked constructor return is described below.
 
+[WitnessImages](../../BtcLean/Impl/ISA/WitnessImages.lean) records
+the bytes for `(*Engine).buildWitnessProgram`, `IsWitnessProgram`
+and `ExtractWitnessProgramInfo` on both pinned btcd targets.
+The constructor helper starts at 0x2c8500 on RV64 and 0x78c080 on
+x86-64. The inventory checks each symbol against its executable
+load segment. A symbol alone does not establish which calls the
+compiler inlined or what the helper returns.
+
 [PushOnlyImages](../../BtcLean/Impl/ISA/PushOnlyImages.lean) binds
 both copies of `IsPushOnlyScript`. The RV64 function has 162 bytes
 at 0x2d0e10 and the x86-64 function has 169 bytes at 0x795ee0.

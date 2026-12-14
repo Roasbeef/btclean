@@ -10,6 +10,9 @@ btcdRV64	0x2c7308	1354	a7d85552c474439395f5ba610d3b816adbb32ae9045664f0fb5816442
 btcdRV64	0x2c61a8	768	e8062d0a5061cda10f792d881089b3f8ff7978f1b6984008895811300c19db48	github.com/btcsuite/btcd/txscript/v2.(*Engine).executeOpcode
 btcdRV64	0x2cf300	3224	ed240084b246e8c4e603edf7edb175d2c4b668cc023cec6b6ffe46eb3a41178d	github.com/btcsuite/btcd/txscript/v2.(*Engine).dispatchOpcode
 btcdRV64	0x2c6558	3018	73847ff89af21c3c651b886fe3b1defc8e887748b629e02268e39d3b4491f72b	github.com/btcsuite/btcd/txscript/v2.(*Engine).verifyWitnessProgram
+btcdRV64	0x2c8500	558	9a9346ff0ffad17841d8016bd311b07d8d616d47cc71d95e79112aac2b4df882	github.com/btcsuite/btcd/txscript/v2.(*Engine).buildWitnessProgram
+btcdRV64	0x2d0d28	72	f69d884be6234257d00a5a18b25c78fcba911d8620af286b78a53792ef615ffd	github.com/btcsuite/btcd/txscript/v2.IsWitnessProgram
+btcdRV64	0x2d0d70	160	fffedc2f1888a4c1303a85b56a71b299fd371190d5f87b82c44ac8953689e878	github.com/btcsuite/btcd/txscript/v2.ExtractWitnessProgramInfo
 btcdRV64	0x2d1858	318	99b7aa2fcbfd33ec3be90b2b8c534dec4ea23ad50536fe30e318c34b8eeaaf71	github.com/btcsuite/btcd/txscript/v2.checkScriptParses
 btcdRV64	0x2c7128	474	d9415199d5080de59efd6c2979485439153cd75e6c85a991de84d51b0b2849db	github.com/btcsuite/btcd/txscript/v2.(*Engine).CheckErrorCondition
 btcdRV64	0x2d55d8	410	057b9b7bbc8323f2926ec16e84ded7c8443af3fa32d5c7497b55a8c55e453d45	github.com/btcsuite/btcd/txscript/v2.(*stack).PushInt
@@ -53,6 +56,9 @@ btcdAMD64	0x78a840	1951	48078f0cea7f46e63e8bb27119c6f22c3e316b07046846bde8d4f164
 btcdAMD64	0x789240	765	1c057c75bd61df2f89ed6640c25a6d37827ef47e120c055e37f8554efc2cfb8a	github.com/btcsuite/btcd/txscript/v2.(*Engine).executeOpcode
 btcdAMD64	0x7947a0	2986	ac46f76953893a0bddf1add0eb285d806508a85e9264ed1d5f3fce8946f2f32d	github.com/btcsuite/btcd/txscript/v2.(*Engine).dispatchOpcode
 btcdAMD64	0x789640	4011	2f97a156c87e509c551ce1726d66640a758b2d541f549724d309a3ed6d39858f	github.com/btcsuite/btcd/txscript/v2.(*Engine).verifyWitnessProgram
+btcdAMD64	0x78c080	773	d9ed8686e61f57fee83b82975ba55b7dd82128db42eaaefee850bf32b88506c7	github.com/btcsuite/btcd/txscript/v2.(*Engine).buildWitnessProgram
+btcdAMD64	0x795e00	60	93b030998f5b3b9d121f77cc5f35a74b7511af6137a8f7645d3d26321b62aa78	github.com/btcsuite/btcd/txscript/v2.IsWitnessProgram
+btcdAMD64	0x795e40	154	a43d7aecb5ee4557c70eee10936b19fdce0e6ea68869c9cbbc1f096ac5635329	github.com/btcsuite/btcd/txscript/v2.ExtractWitnessProgramInfo
 btcdAMD64	0x796d40	407	c5ce98109b33763f280bdc0196f7194938a7f8678cf0c50135f2760fa3945ed3	github.com/btcsuite/btcd/txscript/v2.checkScriptParses
 btcdAMD64	0x78a600	564	6398482d4a633c266fa4b58ae76c20a587dc8de860c37f6d4e669c635172e77f	github.com/btcsuite/btcd/txscript/v2.(*Engine).CheckErrorCondition
 btcdAMD64	0x79bb60	517	f844687e11a23f4913520068cf22e5935922e4ab7dc24f0294780c844905de01	github.com/btcsuite/btcd/txscript/v2.(*stack).PushInt

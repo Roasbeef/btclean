@@ -44,6 +44,8 @@ var btcdSymbols = []string{
 	script + "NewEngine", script + "(*Engine).Execute", script + "(*Engine).execute",
 	script + "(*Engine).Step", script + "(*Engine).executeOpcode",
 	script + "(*Engine).dispatchOpcode", script + "(*Engine).verifyWitnessProgram",
+	script + "(*Engine).buildWitnessProgram", script + "IsWitnessProgram",
+	script + "ExtractWitnessProgramInfo",
 	script + "checkScriptParses", script + "(*Engine).CheckErrorCondition",
 	script + "(*stack).PushInt", script + "(*stack).PopBool",
 	script + "(*stack).DropN", script + "(*stack).nipN",
@@ -328,7 +330,7 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 
 // symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) symbolImage(dst, spend, interpreter, pushOnly *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -364,6 +366,12 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly *bytes.Buffer, s e
 		suffix = "Scan"
 	case script + "IsPushOnlyScript":
 		dst, suffix = pushOnly, "PushOnly"
+	case script + "(*Engine).buildWitnessProgram":
+		dst, suffix = witness, "BuildWitnessProgram"
+	case script + "IsWitnessProgram":
+		dst, suffix = witness, "IsWitnessProgram"
+	case script + "ExtractWitnessProgramInfo":
+		dst, suffix = witness, "ExtractWitnessProgramInfo"
 	case script + "NewEngine":
 		dst, suffix = spend, "NewEngine"
 	case script + "(*Engine).Execute":
@@ -533,7 +541,7 @@ func libraryStub(f *elf.File, spend *bytes.Buffer, name, suffix string) elf.Symb
 	}
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -623,7 +631,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.symbolImage(tokenizer, spend, interpreter, pushOnly, s, body)
+			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -636,7 +644,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly bytes.Buffer
+	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -675,6 +683,15 @@ namespace BtcLean.Impl.ISA.SpendImages
 
 namespace BtcLean.Impl.ISA.SpendImages
 `)
+	witness.WriteString(`/-!
+  # Linked btcd witness program helpers
+
+  Verification/ISA extracts the constructor helper and the two
+  exported witness recognizers from executable load segments.
+-/
+
+namespace BtcLean.Impl.ISA.SpendImages
+`)
 	interpreter.WriteString(`/-!
   # Linked EvalScript bodies
 
@@ -688,16 +705,18 @@ namespace BtcLean.Impl.ISA.EvalImages
 set_option maxRecDepth 65536
 `)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
 	spend.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	pushOnly.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
+	witness.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	interpreter.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	for path, data := range map[string][]byte{
 		"../../BtcLean/Impl/ISA/EvalImages.lean":     interpreter.Bytes(),
 		"../../BtcLean/Impl/ISA/PushOnlyImages.lean": pushOnly.Bytes(),
+		"../../BtcLean/Impl/ISA/WitnessImages.lean":  witness.Bytes(),
 		"symbols.tsv":  inventory.Bytes(),
 		"segments.tsv": segments.Bytes(),
 		"../../BtcLean/Impl/ISA/FinalityImages.lean":  images.Bytes(),
