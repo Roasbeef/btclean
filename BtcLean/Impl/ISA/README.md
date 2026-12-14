@@ -34,6 +34,11 @@ Checked claims:
   input state. `Replay.next_eq` proves that each cached step has
   exactly the architectural effect of `RiscV.step`, including
   instruction fetch from modified memory and decode failure.
+* [X86.Replay](X86/Replay.lean) reads the bytes written by each
+  instruction from the architectural post-state. `Replay.state_start`
+  and `Replay.next_eq` prove that the initial state and each step
+  agree with the x86-64 machine, including both lanes of a vector
+  store and any failure to decode or execute.
 * [BlockWindow](RV64/BlockWindow.lean) proves in `checkedWindow`
   that a complete block decoded from up to 64 bytes at the current
   PC has a checked trace in the original symbol. The kernel checks

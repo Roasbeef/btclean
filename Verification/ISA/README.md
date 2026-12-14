@@ -1529,6 +1529,14 @@ architectural step for every state, including a failed decode.
 Instruction fetch and data loads see the same bytes. The ordinary
 symbolic proofs and their permission checks are unchanged.
 
+[X86.Replay](../../BtcLean/Impl/ISA/X86/Replay.lean) uses the same
+finite map approach. It computes the destination range, then reads
+that range from the ordinary post-state. The projection proof checks
+that bytes outside the range did not change. This includes vector
+stores that touch two consecutive words. Decode failures, missing
+flags and alignment faults produce the same result as `X86.step`.
+Replay the proof with `lake build BtcLean.Impl.ISA.X86.Replay`.
+
 [CoreSpendCheck](CoreSpendCheck.lean) runs from VerifyScript to its
 actual RET with a nonzero stack guard and distinct saved registers.
 The 48 cases per target vary the storage mode of each script, null
