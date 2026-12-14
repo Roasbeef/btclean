@@ -2383,6 +2383,16 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[RV64.EngineWitness.KeyHash.verifierParser_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierParser.lean)
+checks the RV64 constructor and parser calls for the same matching key
+hash. The constructor uses the same 56-byte clear loop as CHECKSIG.
+Both payloads remain readable, the parser saves the seven argument
+words, and the links at +132, +134 and CHECKSIG +1728 are retained.
+The engine in x16 still carries the selected stripped transaction,
+zero flags and locking index one. This reaches `parseBaseSigAndPubkey`
+before reading the hash type or validating either operand.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessVerifierParser`.
+
 [RV64.EngineWitness.KeyHash.verifierTransaction_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierReceiver.lean)
 derives the record and script bounds from block weight. For a matching
 legacy key hash, the reached constructor takes its engine in x16. The

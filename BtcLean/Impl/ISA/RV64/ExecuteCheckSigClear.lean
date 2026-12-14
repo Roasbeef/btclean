@@ -51,12 +51,24 @@ theorem SignatureRegs.trans {q z : Nat → Word} (first : SignatureRegs r q)
   obtain ⟨i, j, k, l, m, n⟩ := next
   exact ⟨i.trans a, j.trans b, k.trans c, l.trans d, m.trans e, n.trans f⟩
 
-private theorem clearStore {off pc value : Word} {n : Nat} {post : State → Prop}
-    (image : Mapped atPC clearCode m)
-    (safe : DisjointRead sp n atPC clearCode.size)
+/-- These three additional words carry the signature inside the verifier. -/
+def SecondSliceRegs (r q : Nat → Word) : Prop :=
+  q 13 = r 13 ∧ q 14 = r 14 ∧ q 15 = r 15
+
+/-- All three words remain intact across consecutive clear groups. -/
+theorem SecondSliceRegs.trans {q z : Nat → Word} (first : SecondSliceRegs r q)
+    (next : SecondSliceRegs q z) : SecondSliceRegs r z :=
+  ⟨next.1.trans first.1, next.2.1.trans first.2.1, next.2.2.trans first.2.2⟩
+
+/-- An aligned spill within the writable frame retains the entire
+disjoint code image for the following checked instructions. -/
+theorem frameStore {bytes : Array (BitVec 8)}
+    {off pc value : Word} {n : Nat} {post : State → Prop}
+    (image : Mapped atPC bytes m)
+    (safe : DisjointRead sp n atPC bytes.size)
     (write : Span p.writable sp n) (aligned : sp.toNat % 8 = 0)
     (fits : off.toNat + 8 ≤ n) (slot : off.toNat % 8 = 0)
-    (next : Mapped atPC clearCode
+    (next : Mapped atPC bytes
       (storeLE 8 m (sp + off) value) →
       CheckedArrives p ⟨pc, r, storeLE 8 m (sp + off) value⟩ post) :
     DataAccess p.writable (sp + off) 8 ∧
@@ -67,16 +79,16 @@ private theorem clearStore {off pc value : Word} {n : Nat} {post : State → Pro
       rw [BitVec.ofNat_toNat, BitVec.setWidth_eq] at gap
       exact gap))⟩
 
-/-- One iteration at either site clears eight words, advances by 64
-bytes and branches according to the observed end pointer. -/
-theorem clearGroup (mapped : Mapped atPC clearCode m)
+/-- The back edge preserves the engine, both full slice arguments
+and the two stack registers. -/
+theorem clearGroupAll (mapped : Mapped atPC clearCode m)
     (ex : TextAccess p atPC clearCode.size)
     (safe : DisjointRead sp 64 atPC clearCode.size)
     (write : Span p.writable sp 64) (aligned : sp.toNat % 8 = 0) (dst : r 5 = sp) :
     CheckedArrives p ⟨atPC + 0, r, m⟩ (fun t =>
       t.pc = (if r 6 = sp + 64 then atPC + 40 else atPC) ∧
       SignatureRegs r t.regs ∧ t.regs 6 = r 6 ∧ t.regs 5 = sp + 64 ∧
-      Framed m t.mem sp 64) := by
+      Framed m t.mem sp 64 ∧ SecondSliceRegs r t.regs) := by
   rv_block mapped
   simp only [dst, store64]
   refine ⟨?_, ?_⟩
@@ -91,16 +103,30 @@ theorem clearGroup (mapped : Mapped atPC clearCode m)
   iterate 7
     rv_block mapped
     simp only [dst, store64]
-    apply clearStore mapped safe write aligned (by decide) (by decide)
+    apply frameStore mapped safe write aligned (by decide) (by decide)
     intro mapped
   rv_block mapped
   simp only [dst, BitVec.reduceNeg, BitVec.reduceAdd]
-  refine ⟨_, .refl, ?_, ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl, ?_⟩
+  refine ⟨_, .refl, ?_, ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl, ?_, rfl, rfl, rfl⟩
   · simp only [bne_iff_ne, Ne, ite_not, BitVec.add_zero]
     split <;> rfl
   · iterate 7 apply Framed.write (by decide)
     intro a k gap
     exact DisjointRead.read_store (by simpa using gap.storeField 0 8 (by decide)) _ _
+
+/-- One iteration at either site clears eight words, advances by 64
+bytes and branches according to the observed end pointer. -/
+theorem clearGroup (mapped : Mapped atPC clearCode m)
+    (ex : TextAccess p atPC clearCode.size)
+    (safe : DisjointRead sp 64 atPC clearCode.size)
+    (write : Span p.writable sp 64) (aligned : sp.toNat % 8 = 0) (dst : r 5 = sp) :
+    CheckedArrives p ⟨atPC + 0, r, m⟩ (fun t =>
+      t.pc = (if r 6 = sp + 64 then atPC + 40 else atPC) ∧
+      SignatureRegs r t.regs ∧ t.regs 6 = r 6 ∧ t.regs 5 = sp + 64 ∧
+      Framed m t.mem sp 64) := by
+  obtain ⟨t, trace, pc, regs, stop, ptr, frame, _⟩ :=
+    clearGroupAll mapped ex safe write aligned dst
+  exact ⟨t, trace, pc, regs, stop, ptr, frame⟩
 
 /-- The four final stores after the back edge stay in the last 32
 bytes of the object and preserve the signature and engine. -/
@@ -124,7 +150,7 @@ theorem clearEnd (mapped : Mapped atPC clearCode m)
   iterate 3
     rv_block mapped
     simp only [dst, store64]
-    apply clearStore mapped safe write aligned (by decide) (by decide)
+    apply frameStore mapped safe write aligned (by decide) (by decide)
     intro mapped
   refine ⟨_, .refl, rfl, rfl, ?_⟩
   iterate 3 apply Framed.write (by decide)
