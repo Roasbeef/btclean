@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.ExecuteDupAfter
+import BtcLean.Impl.ISA.RV64.ExecuteDupKept
 
 /-!
   # A live RV64 Step for OP_DUP
@@ -32,10 +32,8 @@ variable {p : Permissions} {m heap : Memory} {r : Nat → Word}
 
 variable {source : Word} {start size : Nat}
 
-/-- At any represented OP_DUP position with a live top, Step reads
-the byte and returns to the depth check with two identical items.
-The depth check itself is still pending, including at depth 1,001. -/
-theorem PushReady.dup
+/-- The checked duplicate also preserves all disjoint memory reads. -/
+theorem PushReady.dupHolding
     (ready : PushReady live m old vm main ra (r 27) data index bytes pos capacity.toNat
       (d + 1) ordinal count step)
     (item : PushItem p live m old main source d start size next step.mem)
@@ -68,7 +66,8 @@ theorem PushReady.dup
         capacity.toNat (d + 2) ordinal (count + 1) w ∧
       PushItem p live m old main source d start size next w.mem ∧
       PushItem p live m old main source (d + 1) start size next w.mem ∧
-      PriorSlots main (d + 1) step.mem w.mem ∧ PushControl vm step.mem w.mem) := by
+      PriorSlots main (d + 1) step.mem w.mem ∧ PushControl vm step.mem w.mem ∧
+      DupKept old vm main (d + 1) step.mem w.mem) := by
   obtain ⟨pc, rs, out⟩ := step
   have addr : pc = btcdRV64EngineStepBase := ready.pc
   subst pc
@@ -118,8 +117,51 @@ theorem PushReady.dup
   obtain ⟨state, first, second, slots, control⟩ :=
     done.after post calls fields head prior kept free env image ctx engine clear
       items frame h deep extra array
-  refine ⟨w, before.trans run, state, first, second, ?_, (effects.keepControl clear).trans control⟩
+  refine ⟨w, before.trans run, state, first, second, ?_,
+    (effects.keepControl clear).trans control, done.keep effects⟩
   intro i hi off fits
   exact (slots i hi off fits).trans (oldSlots i (by omega) off fits)
+
+/-- At any represented OP_DUP position with a live top, Step reads
+the byte and returns to the depth check with two identical items.
+The depth check itself is still pending, including at depth 1,001. -/
+theorem PushReady.dup
+    (ready : PushReady live m old vm main ra (r 27) data index bytes pos capacity.toNat
+      (d + 1) ordinal count step)
+    (item : PushItem p live m old main source d start size next step.mem)
+    (valid : index = 0 ∨ index = 1)
+    (success : Success p live old vm pair m r script len sigCap main alt s)
+    (env : Setup p live old m) (images : Images p live old m)
+    (image : ParserImage p live m old (r 27))
+    (ctx : ParseInput p live m old (r 27) data capacity bytes)
+    (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess p btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess p btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (helper : Loaded live old m btcdRV64DupNBase btcdRV64DupN
+      (TextAccess p btcdRV64DupNBase btcdRV64DupN.size))
+    (table : Span p.readable btcdRV64OpcodesBase (256 * 32))
+    (clear : Clear old vm 440) (free : StackClear live old)
+    (frame : DispatchStack p live old vm main)
+    (array : DisjointRead (dispatchBase old) 472 main (24 * 1003))
+    (deep : DupFrame p (dispatchBase old) vm main 1003)
+    (extra : ∀ a k, Span live a k → DisjointRead old 296 a k →
+      DisjointRead (dupBase (dispatchBase old)) 156 a k)
+    (enoughStack : (readLE m (r 27 + 16) 8).toNat <
+      (dupBase (dispatchBase old) + 128).toNat)
+    (bound : d + 1 ≤ 1000) (limit : count < 201) (small : bytes.length ≤ 10000)
+    (inside : pos < bytes.length)
+    (parsed : Script.Token.read bytes[pos] (bytes.drop (pos + 1)) = some (token, rest))
+    (op : token.opcode = 118) :
+    CheckedArrives p step (fun w =>
+      PushAfter live m old vm main ra (r 27) data index bytes (pos + token.byteSize)
+        capacity.toNat (d + 2) ordinal (count + 1) w ∧
+      PushItem p live m old main source d start size next w.mem ∧
+      PushItem p live m old main source (d + 1) start size next w.mem ∧
+      PriorSlots main (d + 1) step.mem w.mem ∧ PushControl vm step.mem w.mem) := by
+  obtain ⟨w, path, state, first, second, slots, control, _⟩ :=
+    ready.dupHolding item valid success env images image ctx code dispatch helper table clear
+      free frame array deep extra enoughStack bound limit small inside parsed op
+  exact ⟨w, path, state, first, second, slots, control⟩
 
 end BtcLean.Impl.ISA.RV64.Execute

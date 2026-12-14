@@ -240,6 +240,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteEntry
 import BtcLean.Impl.ISA.RV64.ExecuteStep
 import BtcLean.Impl.ISA.RV64.ExecuteReadFirst
 import BtcLean.Impl.ISA.RV64.ExecutePushPath
+import BtcLean.Impl.ISA.RV64.ExecuteDupKept
 import BtcLean.Impl.ISA.RV64.ExecuteDupStep
 import BtcLean.Impl.ISA.RV64.ExecutePushEntry
 import BtcLean.Impl.ISA.RV64.ExecuteSecondPush
@@ -253,6 +254,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteSwitchFields
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchStep
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchState
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchReady
+import BtcLean.Impl.ISA.RV64.ExecuteLockFields
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchFirst
 import BtcLean.Impl.ISA.RV64.ExecuteSplitStack
 import BtcLean.Impl.ISA.RV64.ExecuteSplitDrop
@@ -264,6 +266,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteSplitRun
 import BtcLean.Impl.ISA.RV64.ExecuteSplitSpend
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchLoop
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchSequence
+import BtcLean.Impl.ISA.RV64.ExecuteLockDup
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchDup
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchPair
 import BtcLean.Impl.ISA.RV64.ExecuteSwitch
@@ -3224,6 +3227,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Execute.executeSplitPush,
     ``ISA.RV64.Execute.SplitStack.returns,
     ``ISA.RV64.Execute.FirstPush.beforeSwitchSequence, ``ISA.RV64.Execute.executeSwitchSequence,
+    ``ISA.RV64.Execute.executePairDupHolding,
     ``ISA.RV64.Execute.executeSwitchDup, ``ISA.RV64.Execute.executePairDup,
     ``ISA.RV64.Execute.FirstPush.switch,
     ``ISA.RV64.Execute.executePushVerdict, ``ISA.RV64.Execute.returns_pushSequence,
@@ -5284,11 +5288,11 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.Spend.SplitFixture.entry, ``ISA.Spend.SplitFixture.ordered,
           ``ISA.RV64.EngineWitness.objects, ``ISA.RV64.EngineWitness.stackAllocations,
-          ``ISA.RV64.Execute.executeSwitchSequence, ``ISA.RV64.Execute.executeSwitchDup,
+          ``ISA.RV64.Execute.executeSwitchHolding, ``ISA.RV64.Execute.executeSwitchDupHolding,
           ``ISA.RV64.Execute.convert, ``ISA.RV64.Execute.selectLocking,
-          ``ISA.RV64.Execute.PushReady.dup, ``ISA.RV64.Execute.dupOne,
+          ``ISA.RV64.Execute.PushReady.dupHolding, ``ISA.RV64.Execute.dupOne,
           ``ISA.SpendImages.btcdRV64DupN,
-          ``ISA.RV64.Execute.PushAfter.resumeControl, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Execute.PushAfter.resumeEffect, ``ISA.RV64.checked_of_decodeAt,
           ``ISA.RV64.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.EngineWitness.Dup.agrees, ``ISA.RV64.Execute.returns_dup,
@@ -10961,6 +10965,31 @@ run_cmd
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Execute.PushCondition.observe] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Execute.executePairDupHolding then
+      for (caller, parts) in [
+          (``ISA.RV64.Execute.AfterPush.lockFields,
+            [``ISA.RV64.Execute.afterPayload_read, ``ISA.RV64.Execute.ReadEffects.keep,
+             ``ISA.RV64.Execute.LockRead.apart]),
+          (``ISA.RV64.Execute.LockFields.dropped,
+            [``ISA.RV64.Execute.LockRead.held, ``ISA.RV64.Execute.LockRead.apart]),
+          (``ISA.RV64.Execute.LockFields.switched,
+            [``ISA.RV64.Execute.installed_only, ``ISA.RV64.Execute.readyTemporary_framed]),
+          (``ISA.RV64.Execute.SwitchInputs.resumeEffect,
+            [``ISA.RV64.Execute.SwitchInputs.run, ``ISA.RV64.Execute.again]),
+          (``ISA.RV64.Execute.PushAfter.resumeEffect, [``ISA.RV64.Execute.PushAfter.nextStep]),
+          (``ISA.RV64.Execute.Locked.dup, [``ISA.RV64.Execute.Locked.after,
+            ``ISA.RV64.Execute.FixedRead.clear, ``ISA.RV64.Execute.FixedRead.away]),
+          (``ISA.RV64.Execute.DupReturned.keep,
+            [``ISA.RV64.Execute.dupMemory_read, ``ISA.RV64.Execute.ReadEffects.keep])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.Execute.executeSwitchHolding, ``ISA.RV64.Execute.LockFields.dropped,
+          ``ISA.RV64.Execute.LockFields.switched, ``ISA.RV64.Execute.DupReturned.keep,
+          ``ISA.RV64.Execute.PushAfter.resumeEffect, ``ISA.RV64.Execute.Locked.dup,
+          ``ISA.RV64.Execute.Locked.ordinalStore, ``ISA.RV64.Execute.selectLocking,
+          ``ISA.RV64.Execute.convert, ``ISA.RV64.Execute.dupOne, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.Execute.executeSwitchSequence then
       for (caller, parts) in [
           (``ISA.RV64.Execute.PushPath.afterControl,
@@ -10978,31 +11007,52 @@ run_cmd
           (``ISA.RV64.Execute.FirstPush.beforeSwitch,
             [``ISA.RV64.Execute.FirstPush.beginSwitch]),
           (``ISA.RV64.Execute.FirstPush.beginSwitch,
-            [``ISA.RV64.Execute.PushPath.afterEffects,
-             ``ISA.RV64.Execute.AfterPush.switchInputs]),
+            [``ISA.RV64.Execute.FirstPush.beginHolding]),
           (``ISA.RV64.Execute.FirstPush.beforeSwitchSequence,
-            [``ISA.RV64.Execute.FirstPush.beginSwitch,
+            [``ISA.RV64.Execute.FirstPush.beforeSwitchHolding]),
+          (``ISA.RV64.Execute.SwitchInputs.resume,
+            [``ISA.RV64.Execute.SwitchInputs.resumeEffect]),
+          (``ISA.RV64.Execute.executeSwitchSequence,
+            [``ISA.RV64.Execute.executeSwitchHolding]),
+          (``ISA.RV64.Execute.executeSwitchDup,
+            [``ISA.RV64.Execute.executeSwitchDupHolding]),
+          (``ISA.RV64.Execute.executePairDup,
+            [``ISA.RV64.Execute.executePairDupHolding]),
+          (``ISA.RV64.Execute.PushAfter.resumeControl,
+            [``ISA.RV64.Execute.PushAfter.resumeEffect]),
+          (``ISA.RV64.Execute.FirstPush.beginHolding,
+            [``ISA.RV64.Execute.PushPath.afterEffects,
+             ``ISA.RV64.Execute.AfterPush.switchInputs,
+             ``ISA.RV64.Execute.AfterPush.lockFields]),
+          (``ISA.RV64.Execute.FirstPush.beforeSwitchHolding,
+            [``ISA.RV64.Execute.FirstPush.beginHolding,
              ``ISA.RV64.Execute.PushAfter.loopKeeping,
              ``ISA.RV64.Execute.PushAfter.nextStep,
              ``ISA.RV64.Execute.PushReady.pushEffects,
-             ``ISA.RV64.Execute.AfterPush.switchStored]),
-          (``ISA.RV64.Execute.executeSwitchSequence,
+             ``ISA.RV64.Execute.AfterPush.switchStored,
+             ``ISA.RV64.Execute.AfterPush.lockFields,
+             ``ISA.RV64.Execute.LockFields.trans]),
+          (``ISA.RV64.Execute.executeSwitchHolding,
             [``ISA.RV64.Execute.firstPush,
-             ``ISA.RV64.Execute.FirstPush.beforeSwitchSequence,
+             ``ISA.RV64.Execute.FirstPush.beforeSwitchHolding,
              ``ISA.RV64.Execute.PushAfter.drop,
              ``ISA.RV64.Execute.DropAt.run,
              ``ISA.RV64.Execute.PushData.dropped,
              ``ISA.RV64.Execute.SwitchInputs.dropped,
-             ``ISA.RV64.Execute.SwitchInputs.resume]),
-          (``ISA.RV64.Execute.executeSwitchDup,
-            [``ISA.RV64.Execute.executeSwitchSequence,
+             ``ISA.RV64.Execute.SwitchInputs.resumeEffect,
+             ``ISA.RV64.Execute.LockFields.dropped,
+             ``ISA.RV64.Execute.LockFields.switched]),
+          (``ISA.RV64.Execute.executeSwitchDupHolding,
+            [``ISA.RV64.Execute.executeSwitchHolding,
              ``ISA.RV64.Execute.PushItems.last,
-             ``ISA.RV64.Execute.PushReady.dup,
-             ``ISA.RV64.Execute.PushItems.keep]),
-          (``ISA.RV64.Execute.executePairDup,
-            [``ISA.RV64.Execute.executeSwitchDup,
-             ``ISA.RV64.Execute.PushAfter.resumeControl,
-             ``ISA.RV64.Execute.PushItem.keep])] do
+             ``ISA.RV64.Execute.PushReady.dupHolding,
+             ``ISA.RV64.Execute.PushItems.keep,
+             ``ISA.RV64.Execute.Locked.dup]),
+          (``ISA.RV64.Execute.executePairDupHolding,
+            [``ISA.RV64.Execute.executeSwitchDupHolding,
+             ``ISA.RV64.Execute.PushAfter.resumeEffect,
+             ``ISA.RV64.Execute.PushItem.keep,
+             ``ISA.RV64.Execute.Locked.ordinalStore])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
@@ -11021,7 +11071,7 @@ run_cmd
           ``ISA.RV64.Execute.executeDup, ``ISA.RV64.Execute.PushData.finish] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.Execute.executeSwitchDup || n == ``ISA.RV64.Execute.executePairDup then
-      for part in [``ISA.RV64.Execute.PushReady.dup, ``ISA.RV64.Execute.dupOne,
+      for part in [``ISA.RV64.Execute.PushReady.dupHolding, ``ISA.RV64.Execute.dupOne,
           ``ISA.RV64.Execute.PushItems.last, ``ISA.RV64.Execute.PushItems.keep,
           ``ISA.RV64.Execute.dupPrior, ``ISA.SpendImages.btcdRV64DupN] do
         unless used.contains part do throwError "{n} omits {part}"
@@ -11119,7 +11169,10 @@ run_cmd
           (``ISA.RV64.Execute.smallOpcode, [``ISA.RV64.Execute.eligibleOpcode]),
           (``ISA.RV64.Execute.nopOpcode, [``ISA.RV64.Execute.eligibleOpcode]),
           (``ISA.RV64.Execute.countNopAt, [``ISA.RV64.Execute.chargeAt]),
-          (n, [``ISA.RV64.Execute.readStepOfRead, ``ISA.RV64.Execute.ReadPath.dup,
+          (n, [``ISA.RV64.Execute.PushReady.dupHolding]),
+          (``ISA.RV64.Execute.PushReady.dupHolding,
+            [``ISA.RV64.Execute.DupReturned.keep,
+             ``ISA.RV64.Execute.readStepOfRead, ``ISA.RV64.Execute.ReadPath.dup,
             ``ISA.RV64.Execute.DupReturned.after, ``ISA.RV64.Execute.PushItem.keep,
             ``ISA.RV64.Execute.ReadEffects.keepSlots, ``ISA.RV64.Execute.ReadEffects.keepControl]),
           (``ISA.RV64.Execute.ReadPath.dup,

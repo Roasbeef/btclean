@@ -577,6 +577,9 @@ Checked claims:
   supplies this entry for any selected input among at most 2²¹.
   The [memory layout](RV64/EngineWitnessDupMemory.lean) adds the
   pinned DupN text to a separate copy of the split fixture.
+* [RV64.Execute.executePairDupHolding](RV64/ExecuteSwitchPair.lean)
+  retains the fixed engine fields, script headers and reset separator
+  through the next locking Step when the DUP spills miss the headers.
 * [RV64.Execute.executeSwitchSequence](RV64/ExecuteSwitchSequence.lean)
   carries 1 to 1,000 unlocking pushes to the first locking Step.
   [OP_DUP](RV64/ExecuteSwitchDup.lean) duplicates the final slice

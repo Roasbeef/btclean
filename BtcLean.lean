@@ -1903,9 +1903,11 @@ import BtcLean.Impl.ISA.RV64.ExecuteSwitchFields
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchStep
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchState
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchReady
+import BtcLean.Impl.ISA.RV64.ExecuteLockFields
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchFirst
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchLoop
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchSequence
+import BtcLean.Impl.ISA.RV64.ExecuteLockDup
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchDup
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchPair
 import BtcLean.Impl.ISA.RV64.ExecuteSwitch
@@ -2002,6 +2004,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteDupReturn
 import BtcLean.Impl.ISA.RV64.ExecuteDupPath
 import BtcLean.Impl.ISA.RV64.ExecuteDupBefore
 import BtcLean.Impl.ISA.RV64.ExecuteDupAfter
+import BtcLean.Impl.ISA.RV64.ExecuteDupKept
 import BtcLean.Impl.ISA.RV64.ExecuteDupStep
 import BtcLean.Impl.ISA.RV64.ExecutePopTop
 import BtcLean.Impl.ISA.RV64.ExecutePopStack

@@ -2250,6 +2250,15 @@ calls DropN or PopBool. The independent evaluator rejects at the same
 item for any Script flags. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ExecutePushOverLimit`.
 
+[RV64.Execute.executePairDupHolding](../../BtcLean/Impl/ISA/RV64/ExecuteSwitchPair.lean)
+follows two unlocking pushes, the conversion inside DropN and the switch
+to a nonempty locking script beginning with OP_DUP. It preserves the
+transaction and both script headers through the next Step, provided the
+156-byte DupN spill range misses the separate header pair. The code
+separator remains at its reset value. The original entry points project
+their earlier results without adding that condition to their inputs.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSwitchPair`.
+
 [RV64.Execute.executeSwitchSequence](../../BtcLean/Impl/ISA/RV64/ExecuteSwitchSequence.lean)
 starts on a returned engine with 1 to 1,000 nonempty scriptSig pushes.
 Each payload has at most 520 bytes. The first DropN conversion must

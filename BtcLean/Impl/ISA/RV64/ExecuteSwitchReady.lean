@@ -64,9 +64,8 @@ theorem SwitchInputs.dropped {next : Word}
   simp (disch := decide) only [PushControl, req.engine regions clear, DisjointRead.read_field]
   exact control
 
-/-- The loop calls Step on the original locking slice at index one
-with the stack prefix, saved links, script bytes and tables intact. -/
-theorem SwitchInputs.resume
+/-- The call to Step occurs on exactly the memory written by the switch. -/
+theorem SwitchInputs.resumeEffect
     (inputs : SwitchInputs (base old) vm pair (r 10) (r 11) (r 12) t.mem)
     (pc : t.pc = btcdRV64EngineStepBase + 292) (top : t.regs 2 = base old)
     (thread : t.regs 27 = r 27)
@@ -85,7 +84,8 @@ theorem SwitchInputs.resume
       PushReady live m old vm main ra (r 27) (r 10) 1 pk 0 (r 12).toNat tokens.length 0 0 u ∧
       PushItems p live m old main data n tokens u.mem ∧
       PushControl vm out u.mem ∧ readLE u.mem (vm + 168) 8 = 0 ∧
-      readLE u.mem (vm + 256) 8 = 0) := by
+      readLE u.mem (vm + 256) 8 = 0 ∧
+      u.mem = switched t.mem (base old) vm (r 10) (r 11) (r 12)) := by
   have layout := ReadLayout.ofParser env images image ctx engine clear free
   obtain ⟨before, ⟨loc, rs, heap⟩, run, _, last, ret, rsp, tg, more, nil, _, mem⟩ :=
     inputs.run pc top thread env images layout state.kept engine headers state.calls
@@ -120,6 +120,33 @@ theorem SwitchInputs.resume
     · exact charged
     · exact kept
   rw [eq]
-  exact ⟨state.items.keep prior kept, unchanged, code, err⟩
+  exact ⟨state.items.keep prior kept, unchanged, code, err, rfl⟩
+
+/-- The loop calls Step on the original locking slice at index one
+with the stack prefix, saved links, script bytes and tables intact. -/
+theorem SwitchInputs.resume
+    (inputs : SwitchInputs (base old) vm pair (r 10) (r 11) (r 12) t.mem)
+    (pc : t.pc = btcdRV64EngineStepBase + 292) (top : t.regs 2 = base old)
+    (thread : t.regs 27 = r 27)
+    (state : PushData p live m old vm main ra data 0 n tokens t.mem)
+    (fields : PushFields t.mem vm 0) (control : PushControl vm out t.mem)
+    (env : Setup p live old m) (images : Images p live old m)
+    (image : ParserImage p live m old (r 27))
+    (ctx : ParseInput p live m old (r 27) (r 10) (r 12) pk)
+    (clear : Clear old vm 440) (free : StackClear live old)
+    (engine : Allocated p live old vm 440)
+    (headers : Allocated p (withObject live vm 440) old pair 48)
+    (apart : DisjointRead vm 440 main (24 * 1003))
+    (array : DisjointRead (dispatchBase old) 472 main (24 * 1003))
+    (bound : tokens.length ≤ 1000) (size : r 11 = word pk.length) (nonzero : r 11 ≠ 0) :
+    CheckedArrives p t (fun u =>
+      PushReady live m old vm main ra (r 27) (r 10) 1 pk 0 (r 12).toNat tokens.length 0 0 u ∧
+      PushItems p live m old main data n tokens u.mem ∧
+      PushControl vm out u.mem ∧ readLE u.mem (vm + 168) 8 = 0 ∧
+      readLE u.mem (vm + 256) 8 = 0) := by
+  obtain ⟨u, run, ready, items, ctrl, code, err, _⟩ :=
+    inputs.resumeEffect pc top thread state fields control env images image ctx
+      clear free engine headers apart array bound size nonzero
+  exact ⟨u, run, ready, items, ctrl, code, err⟩
 
 end BtcLean.Impl.ISA.RV64.Execute
