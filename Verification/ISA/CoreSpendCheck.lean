@@ -67,6 +67,11 @@ private inductive Request where
   | fill (dest : Word)
   | alloc (size ptr link : Word)
   | free (ptr size : Word) (byte : Option Word) (saved : Bool := false)
+  | retire (ptr size stack link : Word)
+
+-- Overwrite each retired allocation to detect stale reads.
+private def cleared (m : Memory) (ptr : Word) (n : Nat) : Memory :=
+  fun a => if (a - ptr).toNat < n then 0xa5 else m a
 
 -- Also execute the linked operator new on the successful path, with a
 -- synthetic response only at its malloc PLT target. In the second call
@@ -113,13 +118,22 @@ private def runRVSteps (target : Word) (linkedNew spill : Bool) (current : RV64.
       let .alloc size ptr link :: rest := requests | throw "Unexpected operator new."
       -- The deep copy allocates in VerifyScript after the first EvalScript returns.
       let frame : Word := if link == coreRV64VerifyScriptBase + 748 ||
-          link == coreRV64VerifyScriptBase + 772 then 0 else 1744 + (if size == 1 then 144 else 112)
+          link == coreRV64VerifyScriptBase + 772 then 0
+        else if link == coreRV64EvalScriptBase + 1214 then 1744
+        else if link == coreRV64StackCopyBase + 152 || link == coreRV64GetOpBase + 318 then 1856
+        else 1744 + (if size == 1 then 144 else 112)
       unless r 10 == size && r 1 == link && r 2 == 0x8000 - 720 - frame do
         throw "Incorrect allocation size, link or stack pointer."
       let t ← if linkedNew then runNew s ptr s 16
         else pure ⟨r 1, fun i => if i == 10 then ptr else r i, s.mem⟩
       return ← runRVSteps target linkedNew spill (.start t) calls rest fuel
     if s.pc == coreRV64SizedDeleteBase then
+      if let .retire ptr size stack link :: rest := requests then
+        deleteCodeRV s
+        unless r 10 == ptr && r 11 == size && r 2 == stack && r 1 == link do
+          throw "Incorrect internal delete request."
+        let out := cleared s.mem ptr size.toNat
+        return ← runRVSteps target linkedNew spill (.start ⟨link, r, out⟩) calls rest fuel
       let .free ptr size byte saved :: rest := requests | throw "Unexpected delete."
       deleteCodeRV s
       unless r 10 == ptr && r 11 == size do throw "Incorrect sized delete."
@@ -248,6 +262,7 @@ private def runXSteps (target : Word) (current : X86.Replay) (calls : Nat)
       let .alloc size ptr link :: rest := requests | throw "Unexpected x86-64 operator new."
       let expected : Word := if link == coreAMD64VerifyScriptBase + 1302 ||
           link == coreAMD64VerifyScriptBase + 1342 then 0x7d08
+        else if link == coreAMD64EvalScriptBase + 1824 then 0x75b8
         else if link == coreAMD64GetOpBase + 409 then 0x7558
         else if link == coreAMD64StackCopyBase + 206 then 0x7548
         else if size == 1 then 0x7538
@@ -257,6 +272,10 @@ private def runXSteps (target : Word) (current : X86.Replay) (calls : Nat)
       let t ← runNewX s ptr link s 20
       return ← runXSteps target (.start t) calls rest fuel
     if s.pc == coreAMD64SizedDeleteBase then
+      if let .retire ptr size stack link :: rest := requests then
+        deleteX s ptr size stack link
+        let out := cleared s.mem ptr size.toNat
+        return ← runXSteps target (.start (resumeX { s with mem := out } 0)) calls rest fuel
       let .free ptr size byte saved :: rest := requests | throw "Unexpected x86-64 delete."
       -- A payload can also be 24 bytes. Only payload requests specify its first byte.
       let offset : Word := if saved then (if byte.isSome then 692 else 725)
@@ -712,10 +731,6 @@ private def readerReplay (target n : Word) (allocated : Bool) (run : RV64.Replay
 
 private def readerSteps (target n : Word) (allocated : Bool) (s : State) :=
   readerReplay target n allocated (.start s)
-
--- Overwrite each retired allocation to detect stale reads.
-private def cleared (m : Memory) (ptr : Word) (n : Nat) : Memory :=
-  fun a => if (a - ptr).toNat < n then 0xa5 else m a
 
 -- Check the two allocation links and the resolved bulk copy separately.
 -- The second insertion releases the original header after relocating it.
@@ -1185,6 +1200,70 @@ private def checkPairX (script bytes payload : List UInt8) (truth : Bool)
       [3, 5, 12, 13, 14, 15].all (fun i => out.regs i == r i) do
     throw (IO.userError s!"Unexpected x86-64 pair return for {n}, {k}, {flags}, {witness}.")
 
+-- The third insertion grows the header array to four slots.
+-- The fourth fills the spare slot without moving that array.
+-- The array and aligned payloads fit both fixtures' writable heap intervals.
+private def checkStack (four : Bool) (last : UInt8) (flags witness status : Word) :
+    IO Unit := do
+  let values : List UInt8 := if four then [1, 0, 2, last] else [1, 0, last]
+  let script := values.flatMap fun byte => [1, byte]
+  let array : Word := 0x9500
+  let payload := fun (i : Nat) => (0x9600 : Word) + BitVec.ofNat 64 (16 * i)
+  let occupied := BitVec.ofNat 64 (24 * values.length)
+  let drops := values.zipIdx.map fun (byte, i) =>
+    Request.free (payload i) 1 (some (BitVec.ofNat 64 byte.toNat))
+  let drops := drops ++ [.free array 96 none]
+  let expected : Word := if status == 0 then 1 else 0
+  let intact := fun (m : Memory) (stack reader : Word) =>
+    headerAt m stack array occupied.toNat 96 &&
+      bytesAt m reader [0xa5] && bytesAt m 0x9400 (List.replicate 48 0xa5) &&
+      bytesAt m 0x5600 (List.replicate 24 0xa5) &&
+      values.zipIdx.all fun (byte, i) =>
+        let ptr := payload i
+        headerAt m (array + BitVec.ofNat 64 (24 * i)) ptr 1 1 && bytesAt m ptr [byte]
+  let (regs, mem, fills, _, _, _) := rvFixture (some 1) false false flags witness 0x4000
+  let r := fun i => if i == 1 then 0x6200 else regs i
+  let (m, _) := pairScript mem script
+  let sp := r 2 - 720 - 1744
+  let alloc := coreRV64StackCopyBase + 446
+  let copy := coreRV64StackCopyBase + 152
+  let release := coreRV64StackCopyBase + 356
+  let heap : List Request := [.alloc 1 0x5000 (coreRV64GetOpBase + 318),
+    .alloc 24 0x5600 alloc, .alloc 1 (payload 0) copy,
+    .alloc 48 0x9400 alloc, .alloc 1 (payload 1) copy, .retire 0x5600 24 (sp - 112) release,
+    .alloc 96 array alloc, .alloc 1 (payload 2) copy, .retire 0x9400 48 (sp - 112) release]
+  let heap := if four then heap ++ [.alloc 1 (payload 3) (coreRV64EvalScriptBase + 1214)] else heap
+  let heap := heap ++ [.retire 0x5000 1 sp (coreRV64EvalScriptBase + 606)]
+  let (done, calls) ← IO.ofExcept (runRVTo (coreRV64VerifyScriptBase + 328) true false
+    ⟨coreRV64VerifyScriptBase, r, m⟩ 0 (fills ++ heap) 4000)
+  unless done.regs 10 == 1 && intact done.mem (r 2 - 720 + 56) 0x5000 do
+    throw (IO.userError s!"RV64 stack mismatch after {values}.")
+  let (out, count) ← IO.ofExcept (runRVTo (r 1) true false done calls drops 1200)
+  unless count == 2 && out.regs 10 == expected && readLE out.mem 0x4000 4 == status &&
+      [1, 2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all
+        (fun j => out.regs j == r j) do
+    throw (IO.userError s!"RV64 stack verdict mismatch after {values}.")
+  let (r, mem, _, _, _) := xFixture (some 1) false false flags witness 0x4000
+  let (m, _) := pairScript mem script
+  let alloc := coreAMD64StackCopyBase + 540
+  let copy := coreAMD64StackCopyBase + 206
+  let release := coreAMD64StackCopyBase + 433
+  let heap : List Request := [.alloc 1 0x4900 (coreAMD64GetOpBase + 409),
+    .alloc 24 0x5600 alloc, .alloc 1 (payload 0) copy,
+    .alloc 48 0x9400 alloc, .alloc 1 (payload 1) copy, .retire 0x5600 24 0x7548 release,
+    .alloc 96 array alloc, .alloc 1 (payload 2) copy, .retire 0x9400 48 0x7548 release]
+  let heap := if four then heap ++ [.alloc 1 (payload 3) (coreAMD64EvalScriptBase + 1824)] else heap
+  let heap := heap ++ [.retire 0x4900 1 0x75b8 (coreAMD64EvalScriptBase + 1438)]
+  let (done, calls) ← IO.ofExcept (runXTo (coreAMD64VerifyScriptBase + 523)
+    ⟨coreAMD64VerifyScriptBase, r, .unknown, m, 0x6000⟩ 0 heap 4000)
+  unless done.regs 0 == 1 && intact done.mem 0x7d80 0x4900 do
+    throw (IO.userError s!"x86-64 stack mismatch after {values}.")
+  let (out, count) ← IO.ofExcept (runXTo 0x5000 done calls drops 1200)
+  unless count == 2 && out.regs 0 == expected && readLE out.mem 0x4000 4 == status &&
+      out.regs 4 == 0x8010 && out.fsBase == 0x6000 &&
+      [3, 5, 12, 13, 14, 15].all (fun i => out.regs i == r i) do
+    throw (IO.userError s!"x86-64 stack verdict mismatch after {values}.")
+
 -- An oversized first push releases the reader buffer without creating a stack element.
 private def checkOversize (encoding suffix : List UInt8) (n : Nat) (err : Word) : IO Unit := do
   let script := encoding ++ List.replicate n 0x51 ++ suffix
@@ -1371,6 +1450,11 @@ end CoreSpendCheck
 
 /-- Vary each storage choice independently, both pointer arguments and three flag masks. -/
 def main : IO Unit := do
+  for four in [false, true] do
+    CoreSpendCheck.checkStack four 1 0 0 0
+    CoreSpendCheck.checkStack four 0x80 0x801 0x4500 2
+    CoreSpendCheck.checkStack four 2 0x801 0x4500 42
+  IO.println "Both Core targets checked three and four pushes with statuses 0, 2 and 42."
   for n in [1, 22, 27, 28, 201, 202] do
     CoreSpendCheck.checkNumberNops 0 n
   IO.println "Both Core targets checked OP_0 with 1, 22, 27, 28, 201 and 202 NOPs."
