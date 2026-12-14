@@ -3281,6 +3281,14 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 digest copy](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCopied.lean)
+uses the same memmove binding as a multi-byte push. The proof recovers
+the protected jump slot from the original loader even when the key
+has just one byte and the earlier copy bypassed the stub. The checked
+call and concrete response place all twenty bytes in the third payload
+slot at `EvalScript + 1960`. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashCopied`.
+
 The [RV64 digest allocation](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashAllocate.lean)
 follows the release of the duplicate. At `EvalScript + 1912`, the
 allocator returns the third payload slot for a twenty-byte request.

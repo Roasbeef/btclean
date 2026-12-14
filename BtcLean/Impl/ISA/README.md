@@ -1760,6 +1760,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.copyResult](RV64/VerifyKeyHashCopied.lean)
+  checks the linked memmove stub and the twenty-byte copy into
+  the third payload slot. The caller still has to advance both ends.
 * [RV64.VerifySplitFixture.KeyHash.allocateResult](RV64/VerifyKeyHashAllocate.lean)
   checks that the freed payload slot supplies twenty fresh bytes for
   the digest, even when the original key occupied just one byte.

@@ -177,6 +177,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashRipemd
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashReturned
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashDrop
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashAllocate
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashCopied
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
@@ -2365,6 +2366,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Verify.returns_dup, ``ISA.RV64.VerifyDupFixture.agrees,
     ``ISA.RV64.VerifySplitFixture.agrees,
     ``ISA.RV64.Verify.returns_splitPush,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.copyResult,
     ``ISA.RV64.VerifySplitFixture.KeyHash.allocateResult,
     ``ISA.RV64.VerifySplitFixture.KeyHash.dropCopy,
     ``ISA.RV64.VerifySplitFixture.KeyHash.hashReturned,
@@ -5668,6 +5670,27 @@ run_cmd
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.returns_sequence] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.copyResult then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.VerifySplitFixture.KeyHash.hashReturned,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.HashThrough.continueWith,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Hashed.allocate, ``ISA.RV64.VerifySplitFixture.KeyHash.Allocated.copy]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Allocated.copy,
+            [``ISA.RV64.VerifySplitFixture.KeyHash.Allocated.move, ``ISA.RV64.VerifySplitFixture.KeyHash.Allocated.source,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.transfer, ``ISA.RV64.Memmove.invoke,
+            ``ISA.RV64.VerifySequencePool.moves]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Allocated.move,
+            [``ISA.RV64.VerifySplitFixture.KeyHash.FromHandler.move, ``ISA.RV64.VerifySplitFixture.KeyHash.reservedFrame]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.FromHandler.move,
+            [``ISA.RV64.VerifySplitFixture.KeyHash.FromHandler.code, ``ISA.RV64.VerifySplitFixture.KeyHash.duplicateRead,
+            ``ISA.RV64.VerifySplitFixture.library, ``ISA.RV64.VerifySplitFixture.KeyHash.readonlyMove])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.VerifySequencePool.respond,
+          ``ISA.SpendImages.coreRV64MemmovePLT, ``ISA.RV64.Memmove.arrives,
+          ``ISA.RV64.VerifySequencePool.move, ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.allocateResult then
       for (caller, parts) in [
           (n, [``ISA.RV64.VerifySplitFixture.KeyHash.hashReturned,
