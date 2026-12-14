@@ -1760,6 +1760,12 @@ Checked claims:
   `Script.pushEncoding signature`. The inline destination is empty and
   both original vectors remain live. `existsSignatureInsert` exhibits
   a reached call on every matching input in scope.
+* [X86.Verify.SequencePool.KeyHash.reachSignatureMarker](X86/VerifyUnlockSigMarker.lean)
+  follows the checked insertion through the resolved zero-byte shift
+  and the linked return to the builder. The one-byte inline result is
+  the head of the independent push of the entire signature. Both
+  original vectors and the 25-byte scriptCode remain intact.
+  `existsSignatureMarker` gives a concrete return on each matching input.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

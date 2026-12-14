@@ -6408,6 +6408,16 @@ fixture maps the growth helper and both C allocation stubs, with
 at the first insertion, before either allocation or signature checking.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigFirst`.
 
+The [x86-64 signature marker](../../BtcLean/Impl/ISA/X86/VerifyUnlockSigMarker.lean)
+proof follows the first inline append through the linked memmove
+stub. The insertion point equals the old end, so the existing
+copy responder receives a zero count and preserves every byte.
+The checked helper increments the direct count, stores the selected
+marker and checks the guard before returning to +90, +317 or +429.
+The remaining header bytes, payload and signature check are still
+ahead of this point.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigMarker`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
