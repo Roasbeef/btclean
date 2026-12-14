@@ -19,6 +19,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessZeroMemory
   At the 202nd OP_NOP the engine keeps the item and returns ErrTooManyOperations.
   Witness trials give the selected input the opposite presence bit from its peers.
   The OP_1 and OP_0 OP_NOP fixtures are compared with both initialized ELF replays.
+  Single-push runs check both payload slices, the final pop and any error copy.
   Additional runs check pushed data, the P2SH marker and early rejection.
 -/
 
@@ -94,18 +95,26 @@ private def truncated : String :=
 private inductive Trial where
   | single (op : Word)
   | numberNops (op : Word) (count : Nat)
+  | data (encoding bytes : List UInt8) (truth : Bool) (witness : Option Bool)
   | pushes (bytes : List UInt8)
   | decline (reason : Decline)
   | witness (present : Bool) (count : Nat)
 
+private def Trial.presence : Trial → Option Bool
+  | .witness present _ => some present
+  | .data _ _ _ present => present
+  | _ => none
+
 private def Trial.first : Trial → Word
   | .single op | .numberNops op _ => op
+  | .data encoding _ _ _ => word (encoding.headD 0).toNat
   | .witness _ _ => 81
   | _ => 0
 
 private def Trial.size : Trial → Word
   | .single _ => 1
   | .numberNops _ n | .witness _ n => word (n + 1)
+  | .data encoding bytes _ _ => word (encoding.length + bytes.length)
   | .pushes bytes => word bytes.length
   | .decline _ => 23
 
@@ -138,6 +147,8 @@ private def runtime (i : Image) (m : Memory) (pc a b c : Word) (trial : Trial) (
     Option (Word × Memory) := do
   if let .decline _ := trial then
     guard (pc == (if count == 0 then i.newObject else i.convT))
+  if let .data _ _ _ _ := trial then
+    guard (pc == (if count < 2 then i.newObject else if count < 4 then i.makeSlice else i.convT))
   let op := trial.first
   let size := readLE m a 8
   if pc == i.newObject then
@@ -162,9 +173,16 @@ private def runtime (i : Image) (m : Memory) (pc a b c : Word) (trial : Trial) (
   let src := b
   let firstCopy := count == (if op == 0 then 4 else 5)
   let dest ← match trial with
-    | .witness true _ => do
+    | .witness true _ | .data _ _ _ (some true) => do
       guard (count == 4 && unexpected i m src)
       pure failure
+    | .data _ _ truth _ => do
+      if count == 4 then
+        guard (dropped m src)
+        pure discarded
+      else
+        guard (!truth && count == 5 && rejected m src)
+        pure failure
     | .numberNops _ 202 => do
       guard (firstCopy && tooMany i m src)
       pure failure
@@ -232,6 +250,15 @@ private def withWitness (m : Memory) (index : Word) (present : Bool) (n : Nat) :
     else heap) m
   fun p => if (p - 0x1001).toNat < n then 0x61 else m p
 
+private def withData (m : Memory) (index : Word) (encoding bytes : List UInt8)
+    (presence : Option Bool) : Memory :=
+  let prior := match presence with
+    | some present => withWitness m index present 0
+    | none => m
+  let script := (encoding ++ bytes).toArray
+  fun p => if h : (p - 0x1000).toNat < script.size then script[(p - 0x1000).toNat].toBitVec
+    else prior p
+
 private def parsed (m : Memory) (a b c index flags : Word) (locking : List UInt8) : Bool :=
   let p2sh := flags.getLsbD 0 && BtcLean.Script.isPayToScriptHash locking
   a == vm && b == 0 && c == 0 && readLE m vm 4 == flags &&
@@ -262,8 +289,23 @@ private def advanced (i : Image) (m : Memory) (first : Word) (k : Nat) : Bool :=
     readLE m (vm + 216) 8 == record i.opcodes op && readLE m (vm + 248) 8 == 0 &&
     (first == 0 || (header m mainStack payload 1 9 && readLE m payload 1 == first - 80))
 
+-- With an exact-capacity script and no suffix, both the tokenizer
+-- and the pushed stack item must point to the original payload.
+private def pushed (i : Image) (m : Memory) (encoding bytes : List UInt8) : Bool :=
+  let data := 0x1000 + word encoding.length
+  let n := word bytes.length
+  let script := encoding ++ bytes
+  readLE m (vm + 82) 1 == 0 && readLE m (vm + 152) 8 == 1 &&
+    readLE m (vm + 160) 8 == 0 && readLE m (vm + 376) 8 == 0 &&
+    readLE m (vm + 204) 4 == word script.length && readLE m (vm + 208) 4 == 0 &&
+    readLE m (vm + 216) 8 == record i.opcodes (encoding.headD 0) &&
+    header m (vm + 224) data n n && readLE m (vm + 248) 8 == 0 &&
+    header m (vm + 288) mainStack 1 1003 && header m mainStack data n n &&
+    (List.range script.length).all fun j => m (0x1000 + word j) == script[j]!.toBitVec
+
 private def Trial.fuel : Trial → Nat
   | .numberNops _ n | .witness _ n => 1500 + 450 * n
+  | .data _ bytes _ _ => 2000 + 20 * bytes.length
   | _ => 1500
 
 private def finished (i : Image) (m : Memory) (a b op len : Word) : Bool :=
@@ -288,6 +330,13 @@ private def overLimit (i : Image) (m : Memory) (a b op : Word) : Bool :=
 private def checkExecute (i : Image) (m : Memory) (a b index flags : Word)
     (trial : Trial) (calls steps : Nat) : IO Unit := do
   let op := trial.first
+  if let .data encoding bytes truth _ := trial then
+    let result := if truth then calls == 5 && a == 0 && b == 0
+      else calls == 6 && a == i.errorTable && b == failure && rejected m failure
+    unless steps == 1 && readLE m (vm + 152) 8 == 2 && dropped m discarded &&
+        header m (vm + 288) mainStack 0 1003 && header m (vm + 320) altStack 0 1000 && result do
+      throw (IO.userError s!"Bad Execute for push {encoding}, {bytes.length} bytes, {calls} calls.")
+    return
   if let .numberNops _ 202 := trial then
     unless steps == 202 && calls == (if op == 0 then 5 else 6) && overLimit i m a b op do
       throw (IO.userError s!"Bad operation limit error for {op} after {steps} successful steps.")
@@ -364,6 +413,7 @@ private def prepare (file : ByteArray) (index flags : Word) (trial : Trial) : St
   let regs := fun j => if j == 11 then trial.size else if j == 12 then cap else r j
   let mem := match trial with
     | .single _ => s.mem
+    | .data encoding bytes _ present => withData s.mem index encoding bytes present
     | .witness present n => withWitness s.mem index present n
     | .numberNops _ n => fun p => if (p - 0x1001).toNat < n then 0x61 else s.mem p
     | .pushes locking => withPushes s.mem index locking unlocking
@@ -387,16 +437,21 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
   let mut steps := 0
   for _ in [:trial.fuel] do
     let s := current.state
-    if let .witness present _ := trial then
+    if let some present := trial.presence then
       if s.pc == btcdRV64BuildWitnessProgramBase then
         unless !sawHelper && calls == 4 && s.regs 10 == vm &&
+            s.regs 14 == 0x1000 && s.regs 15 == trial.size &&
             (s.regs 17 &&& 255) == (if present then 1 else 0) do
           throw (IO.userError s!"Wrong witness argument for input {index}.")
         sawHelper := true
-    if let .numberNops _ _ := trial then
-      if s.pc == btcdRV64EngineStepBase + 240 then
+    if s.pc == btcdRV64EngineStepBase + 240 then
+      if let .numberNops _ _ := trial then
         unless advanced image s.mem op steps do
           throw (IO.userError s!"Incorrect counters after {steps} NOPs.")
+        steps := steps + 1
+      if let .data encoding bytes _ _ := trial then
+        unless execute && calls == 4 && pushed image s.mem encoding bytes do
+          throw (IO.userError s!"Bad data push {encoding}, {bytes.length} bytes.")
         steps := steps + 1
     if s.pc == btcdRV64ConcatString4Base then
       let parts := BtcLean.Impl.ISA.RV64.Next.strings s.regs
@@ -421,7 +476,7 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
       unless readLE s.mem s.pc 4 == 0x8067 && next.regs 2 == 0x8000 &&
           readLE next.mem 0x8000 8 == 0x5000 && next.regs 27 == 0x6000 do
         throw (IO.userError s!"Bad return from {s.pc}.")
-      if let .witness present _ := trial then
+      if let some present := trial.presence then
         unless sawHelper do throw (IO.userError "Skipped witness helper.")
         if present then
           unless !execute && calls == 5 && next.regs 10 == 0 && next.regs 11 == image.errorTable &&
@@ -502,6 +557,7 @@ private def prepare (file : ByteArray) (index flags : Word) (trial : Trial) : St
   let regs := fun j => if j == 3 then trial.size else if j == 1 then cap else r j
   let mem := match trial with
     | .single _ => s.mem
+    | .data encoding bytes _ present => withData s.mem index encoding bytes present
     | .witness present n => withWitness s.mem index present n
     | .numberNops _ n => fun p => if (p - 0x1001).toNat < n then 0x61 else s.mem p
     | .pushes locking => withPushes s.mem index locking unlocking
@@ -525,16 +581,21 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
   let mut steps := 0
   for _ in [:trial.fuel] do
     let s := current.state
-    if let .witness present _ := trial then
+    if let some present := trial.presence then
       if s.pc == btcdAMD64BuildWitnessProgramBase then
         unless !sawHelper && calls == 4 && s.regs 0 == vm &&
+            s.regs 6 == 0x1000 && s.regs 8 == trial.size &&
             (s.regs 10 &&& 255) == (if present then 1 else 0) do
           throw (IO.userError s!"Wrong witness argument for input {index}.")
         sawHelper := true
-    if let .numberNops _ _ := trial then
-      if s.pc == btcdAMD64EngineStepBase + 376 then
+    if s.pc == btcdAMD64EngineStepBase + 376 then
+      if let .numberNops _ _ := trial then
         unless advanced image s.mem op steps do
           throw (IO.userError s!"Incorrect counters after {steps} NOPs.")
+        steps := steps + 1
+      if let .data encoding bytes _ _ := trial then
+        unless execute && calls == 4 && pushed image s.mem encoding bytes do
+          throw (IO.userError s!"Bad data push {encoding}, {bytes.length} bytes.")
         steps := steps + 1
     if s.pc == btcdAMD64ConcatString4Base then
       let parts := BtcLean.Impl.ISA.X86.Next.strings s.regs
@@ -560,7 +621,7 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
           next.regs 5 == 0x7318 && next.regs 46 == 0 && next.regs 47 == 0 &&
           readLE next.mem 0x8000 8 == 0x5000 && next.regs 14 == 0x6000 do
         throw (IO.userError s!"Bad return from {s.pc}.")
-      if let .witness present _ := trial then
+      if let some present := trial.presence then
         unless sawHelper do throw (IO.userError "Skipped witness helper.")
         if present then
           unless !execute && calls == 5 && next.regs 0 == 0 && next.regs 3 == image.errorTable &&
@@ -639,3 +700,16 @@ def main (args : List String) : IO Unit := do
       run file index 1 (.decline .nonPush)
       run file index 1 (.decline .truncated)
     IO.println s!"{arch} btcd rejected six P2SH inputs with the expected error copies."
+    -- Both 23-byte cases exercise the P2SH length check before execution.
+    let pushes : List (List UInt8 × List UInt8 × Bool) :=
+      [([1], [0], false), ([1], [128], false), ([1], [1], true), ([2], [128, 0], true),
+        ([2], [0, 128], false), ([76, 2], [0, 3], true), ([24], List.replicate 24 1, true),
+        ([77, 20, 0], List.replicate 20 0, false), ([78, 3, 0, 0, 0], [0, 4, 128], true),
+        ([78, 8, 2, 0, 0], List.replicate 519 0 ++ [128], false),
+        ([22], List.replicate 21 0 ++ [0x87], true),
+        ([75], List.replicate 74 0 ++ [1], true)]
+    for (encoding, bytes, truth) in pushes do
+      run file 1 1 (.data encoding bytes truth none)
+      for present in [false, true] do
+        run file 1 4097 (.data encoding bytes truth (some present))
+    IO.println s!"{arch} btcd checked {pushes.length} data pushes in all three witness modes."

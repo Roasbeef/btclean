@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Replay
 import BtcLean.Impl.ISA.X86.Replay
 import BtcLean.Impl.ISA.EvalImages
+import BtcLean.Impl.ISA.MemmoveImage
 import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.TokenizerImages
 import BtcLean.Impl.ISA.RV64.Tactic
@@ -39,7 +40,7 @@ import BtcLean.Impl.ISA.X86.VerifySavedWitness
   Vary separator positions independently of operation counts and byte offsets.
   Test every opcode at counts 0, 200 and 201 after a successful reader return.
   Replay every table selector and decode its destination at two load addresses.
-  Check single-push spends through both final releases and the verifier return.
+  Check single-push spends on both targets through both final releases and RET.
 -/
 
 namespace CoreSpendCheck
@@ -221,6 +222,14 @@ private def runNewX (entry : X86.State) (ptr link : Word) (s : X86.State) :
       return t
     runNewX entry ptr link t fuel
 
+private def deleteX (s : X86.State) (ptr size stack link : Word) : Except String Unit := do
+  for i in [:coreAMD64SizedDelete.size] do
+    unless s.mem (s.pc + BitVec.ofNat 64 i) == coreAMD64SizedDelete[i]! do
+      throw "Missing or changed x86-64 sized delete entry."
+  unless s.pc == coreAMD64SizedDeleteBase && s.regs 7 == ptr && s.regs 6 == size &&
+      s.regs 4 == stack && readLE s.mem stack 8 == link do
+    throw "Incorrect x86-64 sized delete, link or stack pointer."
+
 private def runXSteps (target : Word) (current : X86.Replay) (calls : Nat)
     (requests : List Request) :
     Nat → Except String (X86.State × Nat)
@@ -235,6 +244,8 @@ private def runXSteps (target : Word) (current : X86.Replay) (calls : Nat)
       let .alloc size ptr link :: rest := requests | throw "Unexpected x86-64 operator new."
       let expected : Word := if link == coreAMD64VerifyScriptBase + 1302 ||
           link == coreAMD64VerifyScriptBase + 1342 then 0x7d08
+        else if link == coreAMD64GetOpBase + 409 then 0x7558
+        else if link == coreAMD64StackCopyBase + 206 then 0x7548
         else if size == 1 then 0x7538
         else if link == coreAMD64StackMoveBase + 400 then 0x7558 else 0x7548
       unless s.regs 7 == size && sp == expected && readLE s.mem sp 8 == link do
@@ -243,14 +254,10 @@ private def runXSteps (target : Word) (current : X86.Replay) (calls : Nat)
       return ← runXSteps target (.start t) calls rest fuel
     if s.pc == coreAMD64SizedDeleteBase then
       let .free ptr size byte saved :: rest := requests | throw "Unexpected x86-64 delete."
-      for i in [:coreAMD64SizedDelete.size] do
-        unless s.mem (s.pc + BitVec.ofNat 64 i) == coreAMD64SizedDelete[i]! do
-          throw "Missing or changed x86-64 sized delete entry."
-      let offset : Word := if saved then (if size == 1 then 692 else 725)
-        else if size == 1 then 798 else 836
-      unless s.regs 7 == ptr && s.regs 6 == size && sp == 0x7d08 &&
-          readLE s.mem sp 8 == coreAMD64VerifyScriptBase + offset do
-        throw "Incorrect x86-64 sized delete, link or stack pointer."
+      -- A payload can also be 24 bytes. Only payload requests specify its first byte.
+      let offset : Word := if saved then (if byte.isSome then 692 else 725)
+        else if byte.isSome then 798 else 836
+      deleteX s ptr size 0x7d08 (coreAMD64VerifyScriptBase + offset)
       if let some value := byte then
         unless readLE s.mem ptr 1 == value do throw "Incorrect x86-64 stack byte."
       return ← runXSteps target (.start (resumeX s 0)) calls rest fuel
@@ -930,6 +937,67 @@ private def checkSpend (encoding bytes : List UInt8) (truth : Bool)
         (fun j => out.regs j == r j) do
     throw (IO.userError s!"Unexpected spend return for {encoding}, {n}, {flags}, {witness}.")
 
+-- Run the linked jump through the resolved slot before answering memmove.
+-- The one-byte branch copies in the linked code and has no library call.
+private def moveX (s : X86.State) (n calls : Nat) : Except String (X86.State × Nat) := do
+  if n == 1 then return (s, calls)
+  let some t := X86.step s | throw "Unsupported x86-64 memmove stub."
+  unless s.pc == coreAMD64MemmovePLTBase && t.pc == 0x5300 && t.regs 4 == 0x7548 &&
+      readLE t.mem 0x7548 8 == coreAMD64StackCopyBase + 272 && t.regs 7 == 0x5800 &&
+      t.regs 6 == 0x4900 && t.regs 2 == BitVec.ofNat 64 n do
+    throw "Unexpected x86-64 memmove arguments or link."
+  let moved : Memory := fun a =>
+    let off := a - t.regs 7
+    if off.toNat < n then t.mem (t.regs 6 + off) else t.mem a
+  let back := resumeX { t with mem := moved } (t.regs 7)
+  runXTo coreAMD64SizedDeleteBase back calls [] 160
+
+-- Three allocations create the reader buffer, element header and payload.
+-- Poison the released reader to expose any use of it by the final truth test.
+private def checkSpendX (encoding bytes : List UInt8) (truth : Bool)
+    (flags witness err : Word) : IO Unit := do
+  let script := encoding ++ bytes
+  let indirect := decide (script.length > 28)
+  let (r, mem, _, _, _) := xFixture (some 1) false indirect flags witness err
+  let start : Word := if indirect then 0x3400 else 0x3000
+  let m := overlay mem coreAMD64MemmovePLTBase coreAMD64MemmovePLT
+  let m := store64 m coreAMD64MemmoveSlot 0x5300
+  let data := overlay m start (script.map UInt8.toBitVec).toArray
+  let m := storeLE 4 data 0x301c (BitVec.ofNat 64 (script.length + if indirect then 29 else 0))
+  let n := bytes.length
+  let size := BitVec.ofNat 64 n
+  let requests := [Request.alloc size 0x4900 (coreAMD64GetOpBase + 409),
+    .alloc 24 0x5600 (coreAMD64StackCopyBase + 540),
+    .alloc size 0x5800 (coreAMD64StackCopyBase + 206)]
+  let target := if n == 1 then coreAMD64SizedDeleteBase else coreAMD64MemmovePLTBase
+  let (before, calls) ← IO.ofExcept (runXTo target
+    ⟨coreAMD64VerifyScriptBase, r, .unknown, m, 0x6000⟩ 0 requests (1600 + 32 * n))
+  unless calls == 2 do throw (IO.userError "Missing x86-64 EvalScript call.")
+  let (release, visits) ← IO.ofExcept (moveX before n calls)
+  IO.ofExcept (deleteX release 0x4900 size 0x75b8 (coreAMD64EvalScriptBase + 1438))
+  let same (a ptr len : Word) := readLE release.mem a 8 == ptr &&
+    readLE release.mem (a + 8) 8 == ptr + len && readLE release.mem (a + 16) 8 == ptr + len
+  unless same 0x7d80 0x5600 24 && same 0x5600 0x5800 size && same 0x76e0 0x4900 size do
+    throw (IO.userError "Incorrect x86-64 reader, stack or item header.")
+  for byte in bytes, i in [:n] do
+    let off := BitVec.ofNat 64 i
+    unless release.mem (0x5800 + off) == byte.toBitVec &&
+        release.mem (0x4900 + off) == byte.toBitVec do
+      throw (IO.userError s!"Incorrect x86-64 payload at byte {i}.")
+  let out : Memory := fun a => if (a - 0x4900).toNat < n then 0xa5 else release.mem a
+  let back := resumeX { release with mem := out } 0
+  let (done, visits) ← IO.ofExcept (runXTo (coreAMD64VerifyScriptBase + 523) back visits [] 120)
+  let drops : List Request :=
+    [.free 0x5800 size (some (BitVec.ofNat 64 (bytes.headD 0).toNat)), .free 0x5600 24 none]
+  let (last, total) ← IO.ofExcept (runXTo 0x5000 done visits drops (1000 + 20 * n))
+  let unexpected := witness == 0x4500 && (flags &&& 0x800) != 0
+  let status : Word := if !truth then 2 else if unexpected then 42 else 0
+  unless total == 2 && done.regs 0 == 1 && last.regs 0 == (if status == 0 then 1 else 0) &&
+      readLE last.mem 0x4000 4 == (if err == 0 then 0xffffffff else status) &&
+      last.regs 4 == 0x8010 && last.fsBase == 0x6000 &&
+      [3, 5, 12, 13, 14, 15].all (fun i => last.regs i == r i) do
+    throw (IO.userError s!"Unexpected x86-64 return for {encoding}, {n}, {flags}, {witness}.")
+
 -- An oversized first push releases the reader buffer without creating a stack element.
 private def checkOversize (encoding suffix : List UInt8) (n : Nat) (err : Word) : IO Unit := do
   let script := encoding ++ List.replicate n 0x51 ++ suffix
@@ -1193,12 +1261,14 @@ def main : IO Unit := do
     [([1], [0], false), ([1], [128], false), ([1], [1], true), ([2], [128, 0], true),
       ([2], [0, 128], false), ([76, 2], [0, 3], true), ([24], List.replicate 24 1, true),
       ([77, 20, 0], List.replicate 20 0, false), ([78, 3, 0, 0, 0], [0, 4, 128], true),
-      ([78, 8, 2, 0, 0], List.replicate 519 0 ++ [128], false)]
+      ([78, 8, 2, 0, 0], List.replicate 519 0 ++ [128], false),
+      ([22], List.replicate 21 0 ++ [0x87], true), ([75], List.replicate 74 0 ++ [1], true)]
   for (encoding, bytes, truth) in pushes do
     for (flags, witness, err) in
         [(0, 0, 0), (0x20e15, 0x4400, 0x4000), (0x20e15, 0x4500, 0x4000)] do
       CoreSpendCheck.checkSpend encoding bytes truth flags witness err
-  IO.println "RV64 passed 30 single-push verifier returns including negative zero."
+      CoreSpendCheck.checkSpendX encoding bytes truth flags witness err
+  IO.println "RV64 and x86-64 each passed 36 single-push verifier returns including negative zero."
   for (encoding, n) in [([1], 1), ([26], 26), ([75], 75), ([76, 1], 1), ([76, 255], 255),
       ([77, 2, 0], 2), ([77, 0, 1], 256), ([78, 3, 0, 0, 0], 3), ([78, 8, 2, 0, 0], 520)] do
     CoreSpendCheck.checkPayload encoding n true

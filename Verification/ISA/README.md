@@ -3964,8 +3964,11 @@ interpreter, 144-byte helper area and optional status field.
 
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyPushSpend` and
 `lake env lean Verification/ISA/PathAudit.lean`. The [finite replay](CoreSpendCheck.lean)
-adds 30 verifier returns, including a 24-byte payload, a 520-byte
-negative zero, both storage layouts and unexpected witnesses.
+checks 36 verifier returns per architecture. [EngineCheck](EngineCheck.lean)
+also runs 12 single pushes in three modes on each btcd pin. Each
+set covers P2SH alone and P2SH with WITNESS enabled for both empty
+and unexpected nonempty witnesses. The cases include a 24-byte
+payload, a 520-byte negative zero and both storage layouts.
 The theorem uses the local checked RV64 semantics. Agreement with
 Sail for the full verifier trace remains open.
 
