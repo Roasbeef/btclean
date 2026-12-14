@@ -85,6 +85,17 @@ respective runtime contracts. The proofs only need the witness
 fields that these branches read.
 Replay with `lake build BtcLean.Impl.ISA.Spend.NumberSuffixUnexpected`.
 
+[Spend.agree_numberSuffixAbsent](../../BtcLean/Impl/ISA/Spend/NumberSuffixAbsent.lean)
+holds with both flags enabled and an empty selected witness.
+The [RV64](../../BtcLean/Impl/ISA/RV64/ExecuteNumberSuffixAbsent.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/ExecuteNumberSuffixAbsent.lean)
+proofs pass the returned engine to Execute and follow the positive
+constant through all the OP_NOPs. The final Boolean check accepts.
+The path audit requires both linked witness checks and excludes
+the earlier proof with WITNESS off. The four entry and runtime
+conditions remain hypotheses.
+Replay with `lake build BtcLean.Impl.ISA.Spend.NumberSuffixAbsent`.
+
 For OP_1 through OP_16 the selected input again has an empty
 scriptSig. The specification accepts if witness checking is off
 or the witness is empty. Under this condition the two Go Execute

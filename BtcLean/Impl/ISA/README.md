@@ -1017,6 +1017,10 @@ Checked claims:
   proves four-way rejection with WITNESS and P2SH on, a nonempty
   witness, an empty scriptSig and OP_1 through OP_16 followed by
   zero through 201 OP_NOPs.
+* [Spend.agree_numberSuffixAbsent](Spend/NumberSuffixAbsent.lean)
+  proves four-way acceptance with the same flags and scripts when
+  the selected witness is empty. Both btcd constructors check the
+  witness before passing the returned engine to Execute.
 * [Spend.scriptCheck_zeroOverLimit and scriptCheck_numberOverLimit](Spend/ZeroNops.lean)
   prove that the independent evaluator rejects OP_0 through OP_16
   followed by 202 OP_NOPs. The operation count fails before the

@@ -186,6 +186,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteObservePositive
 import BtcLean.Impl.ISA.RV64.ExecutePositiveReturn
 import BtcLean.Impl.ISA.RV64.ExecutePositiveSpend
 import BtcLean.Impl.ISA.RV64.ExecuteNumberSuffix
+import BtcLean.Impl.ISA.RV64.ExecuteNumberSuffixAbsent
 import BtcLean.Impl.ISA.RV64.ExecuteNumberOverLimit
 import BtcLean.Impl.ISA.RV64.ExecuteOverLimit
 import BtcLean.Impl.ISA.X86.EngineResult
@@ -243,6 +244,7 @@ import BtcLean.Impl.ISA.X86.ExecuteNumberResult
 import BtcLean.Impl.ISA.X86.ExecuteObservePositive
 import BtcLean.Impl.ISA.X86.ExecutePositiveSpend
 import BtcLean.Impl.ISA.X86.ExecuteNumberSuffix
+import BtcLean.Impl.ISA.X86.ExecuteNumberSuffixAbsent
 import BtcLean.Impl.ISA.X86.ExecuteOverNumber
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
@@ -309,6 +311,7 @@ import BtcLean.Impl.ISA.Spend.NumberSuffixAgreement
 import BtcLean.Impl.ISA.Spend.ZeroOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixUnexpected
+import BtcLean.Impl.ISA.Spend.NumberSuffixAbsent
 import BtcLean.Impl.ISA.Spend.PositiveAgreement
 import BtcLean.Impl.ISA.Spend.PositiveWitness
 import BtcLean.Impl.ISA.RV64.CoreFinality
@@ -730,6 +733,7 @@ run_cmd do
     ``ISA.RV64.Execute.SingletonChecked.advance, ``ISA.RV64.Execute.SingletonChecked.loop,
     ``ISA.RV64.Execute.AfterPositive.numberDropped, ``ISA.RV64.Execute.executeNumberSuffix,
     ``ISA.RV64.Execute.returns_numberSuffix,
+    ``ISA.RV64.Execute.returns_numberSuffixAbsent,
     ``ISA.RV64.Execute.executeNumberOverLimit, ``ISA.RV64.Execute.returns_numberOverLimit,
     ``ISA.RV64.Execute.SingletonReady.boxOver, ``ISA.RV64.Execute.OverCopy.finish,
     ``ISA.RV64.Execute.executeZeroOverLimit, ``ISA.RV64.Execute.returns_zeroOverLimit,
@@ -1052,6 +1056,7 @@ run_cmd do
     ``ISA.X86.Execute.NopCheckedFor.advance, ``ISA.X86.Execute.NopCheckedFor.loop,
     ``ISA.X86.Execute.AfterPositive.nops, ``ISA.X86.Execute.executeNumberSuffix,
     ``ISA.X86.Execute.returns_numberSuffix,
+    ``ISA.X86.Execute.returns_numberSuffixAbsent,
     ``ISA.X86.Execute.zeroOverPrefix, ``ISA.X86.Execute.numberOverPrefix,
     ``ISA.X86.Execute.NopTokenFor.over, ``ISA.X86.Execute.NopTokenFor.failCount,
     ``ISA.X86.Execute.returns_zeroOverLimit, ``ISA.X86.Execute.returns_numberOverLimit,
@@ -1172,6 +1177,7 @@ run_cmd do
     ``ISA.Spend.agree_numberSuffix,
     ``ISA.Spend.agree_zeroOverLimit, ``ISA.Spend.agree_numberOverLimit,
     ``ISA.Spend.agree_numberSuffixUnexpected,
+    ``ISA.Spend.agree_numberSuffixAbsent,
     positiveAgreement, ``ISA.Spend.PositiveExample.agree]
   let spend := constructors ++ checkedRet ++ interpreter ++ xInterpreter ++ agreements
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ spend do
@@ -1310,6 +1316,25 @@ run_cmd do
           ``ISA.X86.Verify.finishCount, ``ISA.X86.checked_of_decodeAt,
           ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.Spend.agree_numberSuffixAbsent then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.scriptCheck_numberSuffix,
+          ``ISA.RV64.Execute.returns_numberSuffixAbsent, ``ISA.X86.Execute.returns_numberSuffixAbsent,
+          ``ISA.RV64.Verify.returns_numberSuffix, ``ISA.X86.Verify.returns_numberSuffix] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.Spend.noTemplates_numberSuffix, ``ISA.Spend.Entry.WitnessFields.after,
+          ``ISA.RV64.BuildWitness.returns_none, ``ISA.X86.BuildWitness.returns_none,
+          ``ISA.RV64.NewEngine.callWitness, ``ISA.X86.NewEngine.callWitness,
+          ``ISA.RV64.BuildWitness.returns_absent, ``ISA.X86.BuildWitness.returns_absent,
+          ``ISA.RV64.NewEngine.returns_witnessAbsent, ``ISA.X86.NewEngine.returns_witnessAbsent,
+          ``ISA.RV64.NewEngine.resumeWitness, ``ISA.X86.NewEngine.resumeWitness,
+          ``ISA.RV64.Execute.executeNumberSuffix, ``ISA.X86.Execute.executeNumberSuffix,
+          ``ISA.RV64.Eval.Numeric.returns_numberSuffix, ``ISA.X86.Eval.Numeric.returns_numberSuffix,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+      for part in [``ISA.RV64.Execute.returns_numberSuffix, ``ISA.X86.Execute.returns_numberSuffix,
+          ``ISA.Spend.agree_numberSuffix] do
+        if used.contains part then throwError "{n} accidentally uses witness-disabled path {part}"
     if n == ``ISA.Spend.agree_numberSuffixUnexpected then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.Spend.scriptCheck_numberSuffix, ``ISA.Spend.noTemplates_numberSuffix,
@@ -3207,6 +3232,18 @@ run_cmd do
           ``ISA.Spend.eval_numberOverLimit, ``ISA.Spend.verifyScript_numberOverLimit,
           ``ISA.Spend.scriptCheck_numberOverLimit] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.returns_numberSuffixAbsent then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.NewEngine.returns_witnessAbsent,
+          ``ISA.RV64.Execute.executeNumberSuffix, ``ISA.Spend.noTemplates_numberSuffix,
+          ``ISA.Spend.scriptCheck_numberSuffix] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.BuildWitness.returns_absent, ``ISA.Spend.Entry.WitnessFields.after,
+          ``ISA.RV64.Execute.SingletonChecked.loop, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+      for part in [``ISA.RV64.NewEngine.skipWitness, ``ISA.RV64.NewEngine.returns_unexpected,
+          ``ISA.RV64.Execute.returns_numberSuffix] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.Execute.returns_numberSuffix then
       for part in [``ISA.RV64.Execute.repeatSingleton,
           ``ISA.RV64.Execute.SingletonData.throughNopAt,
@@ -3360,6 +3397,18 @@ run_cmd do
       for part in [``ISA.X86.Execute.DropAt.run, ``ISA.X86.Execute.leaveLoop,
           ``ISA.X86.Execute.StepDone.check, ``ISA.X86.Execute.Observed.finish] do
         if used.contains part then throwError "{n} unexpectedly follows {part}"
+    if n == ``ISA.X86.Execute.returns_numberSuffixAbsent then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.NewEngine.returns_witnessAbsent,
+          ``ISA.X86.Execute.executeNumberSuffix, ``ISA.Spend.noTemplates_numberSuffix,
+          ``ISA.Spend.scriptCheck_numberSuffix] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.BuildWitness.returns_absent, ``ISA.Spend.Entry.WitnessFields.after,
+          ``ISA.X86.Execute.NopCheckedFor.loop, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+      for part in [``ISA.X86.NewEngine.skipWitness, ``ISA.X86.NewEngine.returns_unexpected,
+          ``ISA.X86.Execute.returns_numberSuffix] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Execute.returns_numberSuffix then
       for part in [``ISA.X86.Execute.firstHandler, ``ISA.X86.Execute.Handler.numberAt,
           ``ISA.X86.Execute.selectPositive, ``ISA.X86.Execute.requestNumber,

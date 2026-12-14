@@ -582,6 +582,7 @@ import BtcLean.Impl.ISA.Spend.NumberSuffixAgreement
 import BtcLean.Impl.ISA.Spend.ZeroOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixUnexpected
+import BtcLean.Impl.ISA.Spend.NumberSuffixAbsent
 import BtcLean.Impl.ISA.Spend.PositiveWitness
 import BtcLean.Impl.ISA.Spend.Entry
 import BtcLean.Impl.ISA.Spend.WitnessFields
@@ -760,6 +761,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteNumberCheck
 import BtcLean.Impl.ISA.RV64.ExecuteNumberDrop
 import BtcLean.Impl.ISA.RV64.ExecuteNumberFirst
 import BtcLean.Impl.ISA.RV64.ExecuteNumberSuffix
+import BtcLean.Impl.ISA.RV64.ExecuteNumberSuffixAbsent
 import BtcLean.Impl.ISA.RV64.ExecuteNumberOverLimit
 import BtcLean.Impl.ISA.RV64.ExecuteOverBox
 import BtcLean.Impl.ISA.RV64.ExecuteOverCount
@@ -929,6 +931,7 @@ import BtcLean.Impl.ISA.X86.ExecuteNumberHead
 import BtcLean.Impl.ISA.X86.ExecuteNumberReady
 import BtcLean.Impl.ISA.X86.ExecuteNumberNops
 import BtcLean.Impl.ISA.X86.ExecuteNumberSuffix
+import BtcLean.Impl.ISA.X86.ExecuteNumberSuffixAbsent
 import BtcLean.Impl.ISA.X86.ExecuteOverBox
 import BtcLean.Impl.ISA.X86.ExecuteOverCount
 import BtcLean.Impl.ISA.X86.ExecuteOverFinish

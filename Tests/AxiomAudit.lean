@@ -722,6 +722,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_zeroOverLimit
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_numberOverLimit
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_numberSuffixUnexpected
+#assert_axioms BtcLean.Impl.ISA.Spend.agree_numberSuffixAbsent
 #assert_axioms BtcLean.Impl.ISA.Spend.PositiveExample.agree
 #assert_axioms BtcLean.Impl.ISA.Spend.Field.read
 #assert_axioms BtcLean.Impl.ISA.Spend.Entry.nonneg
@@ -1256,6 +1257,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.firstNumber
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.executeNumberSuffix
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_numberSuffix
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_numberSuffixAbsent
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.executeNumberOverLimit
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_numberOverLimit
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.SingletonChecked.through
@@ -1953,6 +1955,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.AfterPositive.nops
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.executeNumberSuffix
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.returns_numberSuffix
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.returns_numberSuffixAbsent
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.OverRequest.finish
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.requestCountError
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.leaveCount
