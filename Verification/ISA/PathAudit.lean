@@ -367,6 +367,7 @@ import BtcLean.Impl.ISA.X86.EvalPayloadFullItems
 import BtcLean.Impl.ISA.X86.EvalPayloadSequenceBegin
 import BtcLean.Impl.ISA.X86.EvalPayloadSequenceStep
 import BtcLean.Impl.ISA.X86.EvalPayloadSequence
+import BtcLean.Impl.ISA.X86.EvalPayloadSequenceAllocator
 import BtcLean.Impl.ISA.X86.EvalPayloadExcess
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
@@ -1497,6 +1498,7 @@ run_cmd do
     ``ISA.X86.Eval.Payload.Sequence.begin, ``ISA.X86.Eval.Payload.Sequence.Point.invoke,
     ``ISA.X86.Eval.Payload.Sequence.readToken, ``ISA.X86.Eval.Payload.Sequence.Current.load,
     ``ISA.X86.Eval.Payload.Sequence.place, ``ISA.X86.Eval.Payload.Sequence.Point.check,
+    ``ISA.X86.Eval.Payload.Sequence.linkedResponse,
     ``ISA.X86.Eval.Payload.Sequence.Current.step,
     ``ISA.X86.Eval.Payload.Sequence.finish, ``ISA.X86.Eval.Payload.Sequence.runPrefix,
     ``ISA.X86.Eval.Payload.returns_sequence,
@@ -3578,6 +3580,10 @@ run_cmd do
           ``ISA.X86.Eval.Payload.Sequence.Stack.returned,
           ``ISA.X86.Eval.Payload.finishAfterLimit, ``ISA.X86.Eval.Payload.release,
           ``ISA.X86.Eval.retireAfter, ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Eval.Payload.Sequence.linkedResponse then
+      for part in [``ISA.X86.checked_arrives_block, ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Eval.Payload.Sequence.place then
       let direct := (env.find? n).get!.getUsedConstantsAsSet

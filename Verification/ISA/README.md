@@ -3821,6 +3821,13 @@ depth 1,001 and keeps the published headers and payloads intact
 when it releases the reader. Replay with
 `lake build BtcLean.Impl.ISA.X86.EvalPayloadExcess`.
 
+[X86.Sequence.linkedResponse](../../BtcLean/Impl/ISA/X86/EvalPayloadSequenceAllocator.lean)
+checks the two saves below the return link in the x86-64 operator
+new wrapper. After a modeled successful malloc, RET uses the original
+link and the reader, array and payloads remain live. The caller
+still supplies fresh storage. Replay with
+`lake build BtcLean.Impl.ISA.X86.EvalPayloadSequenceAllocator`.
+
 [X86.Eval.Payload.returns_sequence](../../BtcLean/Impl/ISA/X86/EvalPayloadSequence.lean)
 follows every push through the x86-64 interpreter. At exhaustion
 the interpreter releases the reader at its capacity and returns

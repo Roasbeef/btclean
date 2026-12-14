@@ -4167,6 +4167,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.scratchAt
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.keepSpan
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.SpillRuntime.fresh
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.linkedResponse
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.spareInputs
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.keepItems
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.keepCaller

@@ -1086,6 +1086,9 @@ Checked claims:
 * [X86.Eval.Payload.returns_sequence](X86/EvalPayloadSequence.lean)
   returns the occupied stack in order and releases the reader
   for any nonempty sequence of pushes within the stated limits.
+* [X86.Sequence.linkedResponse](X86/EvalPayloadSequenceAllocator.lean)
+  checks both allocator stores, the modeled malloc return and the
+  linked RET to the spare insertion.
 * [X86.Sequence.SpillRuntime](X86/EvalPayloadSequenceSpill.lean)
   permits two allocator saves below the call link while retaining
   full disjointness of the stack, reader and new allocation.
