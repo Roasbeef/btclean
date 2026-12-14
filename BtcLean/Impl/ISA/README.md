@@ -1620,6 +1620,9 @@ Checked claims:
 * [X86.Verify.SequencePool.KeyHash.prepareBoolean](X86/VerifyUnlockBooleanAllocated.lean)
   checks the empty route and the matching one-byte request through
   +17955. Only a match reuses the released digest address.
+* [X86.Verify.SequencePool.KeyHash.placeBoolean](X86/VerifyUnlockBooleanResult.lean)
+  checks the zero- or one-byte copy and both end updates. At
+  +18043 the canonical result sits above the signature and key.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

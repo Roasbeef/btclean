@@ -583,6 +583,16 @@ import BtcLean.Impl.ISA.X86.EvalEqualSlot
 import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanRequest
 import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanReady
 import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanAllocated
+import BtcLean.Impl.ISA.X86.EvalEqualPrepare
+import BtcLean.Impl.ISA.X86.EvalEqualInline
+import BtcLean.Impl.ISA.X86.EvalEqualPublish
+import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanCopy
+import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanPublish
+import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanItem
+import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanPlaced
+import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanStack
+import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanResult
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -2060,6 +2070,53 @@ run_cmd do
       (``ISA.X86.Verify.SequencePool.KeyHash.AtCompare.test, ``ISA.X86.Verify.MainStack.after),
       (``ISA.X86.Verify.SequencePool.KeyHash.AtCompare.test, ``ISA.Core.ScriptRange.after),
       (``ISA.X86.Verify.SequencePool.KeyHash.AtCompare.test, ``ISA.X86.CheckedTrace.direction),
+      (``ISA.X86.Verify.SequencePool.KeyHash.placeBoolean,
+        ``ISA.X86.Verify.SequencePool.KeyHash.prepareBoolean),
+      (``ISA.X86.Verify.SequencePool.KeyHash.placeBoolean,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.extend),
+      (``ISA.X86.Verify.SequencePool.KeyHash.placeBoolean,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AtBoolean.place),
+      (``ISA.X86.Verify.SequencePool.KeyHash.placeBoolean,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BooleanPlaced.reads),
+      (``ISA.X86.Verify.SequencePool.KeyHash.placeBoolean,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BooleanPlaced.caller),
+      (``ISA.X86.Verify.SequencePool.KeyHash.placeBoolean,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BooleanPlaced.header),
+      (``ISA.X86.Verify.SequencePool.KeyHash.placeBoolean,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BooleanPlaced.pair),
+      (``ISA.X86.Verify.SequencePool.KeyHash.placeBoolean,
+        ``ISA.X86.Verify.SequencePool.KeyHash.placedItem),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtBoolean.place,
+        ``ISA.X86.Verify.SequencePool.KeyHash.EqualAt.loaded),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtBoolean.place,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BooleanReady.publish),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BooleanReady.publish,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BooleanReady.copy),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BooleanReady.publish,
+        ``ISA.X86.Verify.SequencePool.KeyHash.copiedReads),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BooleanReady.publish, ``ISA.X86.Eval.Equal.publish),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BooleanReady.copy, ``ISA.X86.Eval.Equal.prepareSlot),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BooleanReady.copy, ``ISA.X86.Eval.Equal.inlineCopy),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BooleanReady.copy, ``ISA.X86.Eval.preserve),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BooleanPlaced.keep,
+        ``ISA.X86.Verify.SequencePool.KeyHash.placedReads),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BooleanPlaced.caller,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Caller.after),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BooleanPlaced.caller,
+        ``ISA.X86.Verify.SequencePool.KeyHash.placedReads),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BooleanPlaced.pair,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BooleanPlaced.keep),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BooleanPlaced.pair,
+        ``ISA.Core.StackItems.Contents.after),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BooleanPlaced.pair,
+        ``ISA.Core.StackItems.Owned.protectedReads),
+      (``ISA.X86.Verify.SequencePool.KeyHash.placedItem, ``ISA.Core.Output.Header.setFinish),
+      (``ISA.X86.Eval.Equal.prepareSlot, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Equal.prepareSlot, ``ISA.X86.Eval.mapStore),
+      (``ISA.X86.Eval.Equal.inlineCopy, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Equal.inlineCopy, ``ISA.X86.Eval.mapStore),
+      (``ISA.X86.Eval.Equal.publish, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Equal.publish, ``ISA.X86.Eval.mapStore),
       (``ISA.X86.Verify.SequencePool.KeyHash.prepareBoolean,
         ``ISA.X86.Verify.SequencePool.KeyHash.selectWithCaller),
       (``ISA.X86.Verify.SequencePool.KeyHash.prepareBoolean,
@@ -3732,6 +3789,7 @@ private def forEachCheckedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.selectBoolean,
     ``ISA.X86.Verify.SequencePool.KeyHash.selectWithCaller,
     ``ISA.X86.Verify.SequencePool.KeyHash.prepareBoolean,
+    ``ISA.X86.Verify.SequencePool.KeyHash.placeBoolean,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -9523,6 +9581,18 @@ run_cmd
     if n == ``ISA.X86.Eval.Dup.route then
       for part in [``ISA.X86.Eval.countActive, ``ISA.X86.Eval.jumpWithOpcode,
           ``ISA.dispatch_offset] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.placeBoolean then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.prepareBoolean,
+          ``ISA.X86.Verify.SequencePool.KeyHash.selectWithCaller,
+          ``ISA.X86.Verify.SequencePool.KeyHash.afterOperands,
+          ``ISA.X86.Verify.SequencePool.KeyHash.compareCommitment,
+          ``ISA.X86.Verify.SequencePool.KeyHash.BooleanRequest.prepare,
+          ``ISA.X86.Eval.Equal.selectVector, ``ISA.X86.Eval.Equal.sizeSlot,
+          ``ISA.X86.Eval.Equal.prepareSlot, ``ISA.X86.Eval.Equal.inlineCopy,
+          ``ISA.X86.Eval.Equal.publish, ``ISA.X86.Verify.SequencePool.booleanAt,
+          ``ISA.X86.Verify.SequencePool.respond, ``ISA.Core.Memcmp.Response.zero,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.prepareBoolean then
       for part in [``ISA.X86.Verify.SequencePool.KeyHash.selectWithCaller,

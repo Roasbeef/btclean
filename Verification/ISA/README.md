@@ -5888,6 +5888,15 @@ without allocating. Both routes reach +17955 before writing the new
 vector, with OP_CHECKSIG still unread.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockBooleanAllocated`.
 
+[The checked result copy](../../BtcLean/Impl/ISA/X86/VerifyUnlockBooleanResult.lean)
+uses the linked short branch on both encodings. A match copies
+one byte from the initialized true vector. A mismatch leaves
+the empty vector with no payload read or write. Both paths
+advance the main stack end to three occupied slots, check opcode
+136 and arrive at +18043 with the same comparison bit and the
+unread CHECKSIG byte. The next instruction tests that bit.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockBooleanResult`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
