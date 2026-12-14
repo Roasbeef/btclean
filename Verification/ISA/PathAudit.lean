@@ -640,6 +640,7 @@ import BtcLean.Impl.ISA.Spend.DupSpends
 import BtcLean.Impl.ISA.Spend.DupFour
 import BtcLean.Impl.ISA.Spend.DupBoundary
 import BtcLean.Impl.ISA.RipemdReply
+import BtcLean.Impl.ISA.DigestEqual
 import BtcLean.Impl.ISA.Core.ShaState
 import BtcLean.Impl.ISA.ShaReply
 import BtcLean.Impl.ISA.Core.ShaFinalize
@@ -1041,6 +1042,8 @@ run_cmd do
       (``ISA.Ripemd.Initial.write, ``ISA.Ripemd.write),
       (``ISA.Core.Sha.Initial, ``BtcLean.Sha256.initialHash),
       (``ISA.Core.Sha.Initial.after, ``DisjointRead.field),
+      (``ISA.DigestEqual.agrees, ``BtcLean.Hash160.hash160_length),
+      (``ISA.DigestEqual.agrees, ``List.ext_getElem),
       (``ISA.Ripemd.Buffered.digest, ``ISA.ShaReply.reads),
       (``ISA.Ripemd.Buffered.digest, ``ISA.Ripemd.sum),
       (``ISA.Ripemd.sum, ``ISA.ShaReply.argument),

@@ -1236,6 +1236,11 @@ starts with eight 32-bit words in little-endian order and a zero
 64-bit byte count at offset 96. The unused block needs no initial
 value. Replay with `lake build BtcLean.Impl.ISA.Core.ShaState`.
 
+[DigestEqual](../../BtcLean/Impl/ISA/DigestEqual.lean) relates
+the two live byte ranges to the expected HASH160 comparison.
+The opcode still has to read those ranges and act on the result.
+Replay with `lake build BtcLean.Impl.ISA.DigestEqual`.
+
 [RipemdState](../../BtcLean/Impl/ISA/RipemdState.lean) describes
 the 104-byte Go digest with the five initial chaining words and
 two byte counts at offsets 88 and 96. [RipemdReply](../../BtcLean/Impl/ISA/RipemdReply.lean)

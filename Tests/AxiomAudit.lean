@@ -1430,6 +1430,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Ripemd.Initial.write
 #assert_axioms BtcLean.Impl.ISA.Ripemd.sum_framed
 #assert_axioms BtcLean.Impl.ISA.Ripemd.Buffered.digest
+#assert_axioms BtcLean.Impl.ISA.DigestEqual.agrees
 #assert_axioms BtcLean.Impl.ISA.Core.Sha.Initial.after
 #assert_axioms BtcLean.Impl.ISA.ShaReply.reads
 #assert_axioms BtcLean.Impl.ISA.ShaReply.digest
