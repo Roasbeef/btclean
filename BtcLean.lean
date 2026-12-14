@@ -591,6 +591,11 @@ import BtcLean.Impl.ISA.RV64.EvalDupInvoke
 import BtcLean.Impl.ISA.RV64.EvalDupGrowth
 import BtcLean.Impl.ISA.RV64.EvalDupInsert
 import BtcLean.Impl.ISA.RV64.EvalDupGrown
+import BtcLean.Impl.ISA.RV64.EvalDupDelete
+import BtcLean.Impl.ISA.RV64.EvalDupExit
+import BtcLean.Impl.ISA.RV64.EvalDupFinish
+import BtcLean.Impl.ISA.RV64.EvalDupRuntime
+import BtcLean.Impl.ISA.RV64.EvalDupReturn
 import BtcLean.Impl.ISA.RV64.EvalDirectError
 import BtcLean.Impl.ISA.RV64.EvalDirect
 import BtcLean.Impl.ISA.RV64.EvalOpcodeFailure

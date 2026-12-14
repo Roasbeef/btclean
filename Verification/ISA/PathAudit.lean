@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupRelease
 import BtcLean.Impl.ISA.RV64.EvalDupEntry
 import BtcLean.Impl.ISA.RV64.EvalDupPath
 import BtcLean.Impl.ISA.RV64.EvalDupGrown
+import BtcLean.Impl.ISA.RV64.EvalDupReturn
 import BtcLean.Impl.ISA.RV64.EvalSeparatorStep
 import BtcLean.Impl.ISA.RV64.NumberEntry
 import BtcLean.Impl.ISA.RV64.NumberPayload
@@ -721,6 +722,8 @@ run_cmd do
         ``ISA.RV64.Eval.Payload.Sequence.Stable.insertAt),
       (``ISA.RV64.Eval.Payload.Sequence.finish,
         ``ISA.RV64.Eval.Payload.Sequence.finishAt),
+      (``ISA.RV64.Eval.Payload.Sequence.Position.returned,
+        ``ISA.RV64.Eval.Payload.Sequence.Store.success),
       (``ISA.RV64.Eval.Payload.Sequence.Current.returned,
         ``ISA.RV64.Eval.Payload.Sequence.Position.returned)] do
     unless (env.find? entry).get!.getUsedConstantsAsSet.contains general do
@@ -1489,6 +1492,8 @@ run_cmd do
     ``ISA.RV64.checkedWindow, ``ISA.RV64.Eval.underflow, ``ISA.RV64.Eval.returns_underflow,
     ``ISA.RV64.Eval.opReturn, ``ISA.RV64.Eval.checkSigAdd, ``ISA.RV64.Eval.returns_direct,
     ``ISA.RV64.Eval.Dup.copy, ``ISA.RV64.Eval.Dup.Temporary.allocate,
+    ``ISA.RV64.Eval.Dup.Call.discard, ``ISA.RV64.Eval.Dup.Call.finish,
+    ``ISA.RV64.Eval.Dup.returns_dup,
     ``ISA.RV64.Eval.Dup.invoke, ``ISA.RV64.Eval.Dup.Call.insert,
     ``ISA.RV64.Eval.Dup.Temporary.reachGrowth,
     ``ISA.RV64.Eval.handlerAtWithCursor, ``ISA.RV64.Eval.Dup.enter,
@@ -3879,6 +3884,17 @@ run_cmd do
           ``ISA.RV64.Eval.Numeric.fieldAfterRead, ``ISA.RV64.Eval.retireStatus,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Dup.returns_dup then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Eval.Dup.invoke, ``ISA.RV64.Eval.Dup.Call.insert,
+          ``ISA.RV64.Eval.Dup.Call.stored, ``ISA.RV64.Eval.Dup.Call.discard,
+          ``ISA.RV64.Eval.Dup.Call.finish] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Eval.Dup.release, ``ISA.RV64.Eval.Dup.resume,
+          ``ISA.RV64.Eval.Dup.Call.exitReady, ``ISA.RV64.Eval.returns_last,
+          ``ISA.RV64.Eval.Payload.Sequence.Store.success, ``ISA.RV64.StackCopy.returns_growth,
+          ``ISA.RV64.Eval.Dup.Temporary.reachGrowth, ``ISA.RV64.Eval.Dup.enter] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.Eval.Dup.invoke then
       for part in [``ISA.RV64.Eval.Dup.enter, ``ISA.RV64.Eval.handlerAtWithCursor,
           ``ISA.RV64.Eval.firstTokenWithMask, ``ISA.RV64.Eval.Dup.Temporary.reachGrowth,

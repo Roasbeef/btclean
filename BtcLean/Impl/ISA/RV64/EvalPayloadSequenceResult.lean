@@ -54,6 +54,31 @@ theorem Store.returned
     Appended p live out array count items :=
   store.atReturn copy.site keep
 
+/-- The retained stack and preserved reads suffice to recover the
+caller postcondition after the interpreter clears the status. -/
+theorem Store.success
+    (store : Store p live heap (r 10) items array count buf cap)
+    (prior : CopiedReads live r sp m heap)
+    (copy : Eval.Copy.Site p live m r base sp guard canary)
+    (pc : t.pc = r 1) (abi : GetOp.Restored r t.regs) (ok : t.regs 10 = 1)
+    (keep : Tokenizer.Keeps (retained live sp items array count)
+      (clearError (r 16) heap) t.mem) :
+    Success p live r sp array count items m t := by
+  have stack := retainedCaller items array count copy.copy.stackVec.1 copy.copy.stackVec.2.2.2.2
+  refine ⟨pc, abi, ok, store.fits,
+    store.header.after (fun i hi => (keep.read (stack.field i 8 hi)).trans
+      (clearError_read (fun nz => (copy.reserved.status nz).2.field i 8 hi))),
+    store.atReturn copy keep, ?_⟩
+  intro a k span child parent obj
+  refine (keep.read (retainedCaller _ _ _ span child)).trans ?_
+  apply Numeric.sameClear
+  intro i hi
+  have fits : i + 1 ≤ k := hi
+  have same := prior _ _ (span.field i 1 fits) (child.field i 1 fits)
+    (parent.field i 1 fits) (obj.field i 1 fits)
+  rw [readByte, readByte] at same
+  simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) same
+
 /-- A successful return preserves the complete stack independently
 of the opcode counter. -/
 theorem Position.returned
@@ -62,21 +87,8 @@ theorem Position.returned
     (pc : t.pc = r 1) (abi : GetOp.Restored r t.regs) (ok : t.regs 10 = 1)
     (keep : Tokenizer.Keeps (retained live sp items array count)
       (clearError (r 16) s.mem) t.mem) :
-    Success p live r sp array count items m t := by
-  have stack := retainedCaller items array count copy.copy.stackVec.1 copy.copy.stackVec.2.2.2.2
-  refine ⟨pc, abi, ok, state.stack.fits,
-    state.stack.header.after (fun i hi => (keep.read (stack.field i 8 hi)).trans
-      (clearError_read (fun nz => (copy.reserved.status nz).2.field i 8 hi))),
-    state.stack.atReturn copy keep, ?_⟩
-  intro a k span child parent obj
-  refine (keep.read (retainedCaller _ _ _ span child)).trans ?_
-  apply Numeric.sameClear
-  intro i hi
-  have fits : i + 1 ≤ k := hi
-  have same := state.frame.prior _ _ (span.field i 1 fits) (child.field i 1 fits)
-    (parent.field i 1 fits) (obj.field i 1 fits)
-  rw [readByte, readByte] at same
-  simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) same
+    Success p live r sp array count items m t :=
+  state.stack.success state.frame.prior copy pc abi ok keep
 
 /-- The live stack, its capacity and the caller-visible bytes satisfy
 the interpreter postcondition after the checked return. -/

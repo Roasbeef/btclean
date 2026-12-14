@@ -3906,6 +3906,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.Call.bulk
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.Call.insert
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.Call.stored
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Store.success
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.Call.discard
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.Call.exitReady
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.Call.finish
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.Run.mapped
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.returns_dup
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.firstHandler
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.AtHandler.returns_report
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.handlerAfterNops

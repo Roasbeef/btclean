@@ -1641,6 +1641,11 @@ Checked claims:
   [Script step](Spend/Separator.lean) on the operation count, opcode
   number and start of the suffix. [Eval.separatorChecked](RV64/EvalSeparatorChecked.lean)
   also identifies the stack error branch above 1,000 items.
+* [Dup.returns_dup](RV64/EvalDupReturn.lean) frees the temporary,
+  checks depth two and returns both equal items. The
+  [release](RV64/EvalDupDelete.lean) can change freed bytes.
+  The [epilogue](RV64/EvalDupFinish.lean) clears the optional
+  status and restores the interpreter caller.
 * [Dup.invoke](RV64/EvalDupInvoke.lean) runs the interpreter to the
   growth call. [Call.insert](RV64/EvalDupInsert.lean) follows the
   helper through its return. [Call.stored](RV64/EvalDupGrown.lean)

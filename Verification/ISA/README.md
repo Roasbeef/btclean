@@ -3552,6 +3552,14 @@ OP_CHECKSIG and OP_CHECKSIGVERIFY cases fail before checking a signature.
 
 The [interpreter](../../BtcLean/Impl/ISA/RV64/EvalStackError.lean)
 preserves the empty stack header from the call through dispatch.
+The [RV64 OP_DUP return](../../BtcLean/Impl/ISA/RV64/EvalDupReturn.lean)
+joins both copies to the [delete request](../../BtcLean/Impl/ISA/RV64/EvalDupDelete.lean).
+The request names the temporary allocation and its exact capacity.
+Both live items survive the response. The interpreter checks depth
+two and the saved guard before returning success. A false top item
+can still fail the verifier's later truth test.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalDupReturn`.
+
 The [RV64 interpreter](../../BtcLean/Impl/ISA/RV64/EvalDupInvoke.lean)
 passes its local copy at `sp + 648` to the existing
 [growth helper](../../BtcLean/Impl/ISA/RV64/EvalDupInsert.lean).
