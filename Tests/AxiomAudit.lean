@@ -1985,6 +1985,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifyResult.read
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifyResult.slots
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.TestedEqual.finish
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.leaveEqualDispatch
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.higher
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.links
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.leave
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EqualReturns.value
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EqualReturns.after
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EqualReturns.advance
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EqualReturns.reject
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.CheckReady.nextByte
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EqualReturns.endpoint
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.equalFinished
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.equalVerified
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.equalDecision
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.equalPlaced

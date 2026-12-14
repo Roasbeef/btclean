@@ -472,6 +472,9 @@ Checked claims:
   checks the linked RV64 runtime's twenty-byte comparison. Five
   groups suffice even for unaligned inputs, with an early return
   on the first mismatching group.
+* [RV64.EngineWitness.KeyHash.equalFinished](RV64/EngineWitnessEqualFinished.lean)
+  returns error 21 from Execute on a mismatch. A match calls Step
+  at CHECKSIG with the original signature and public key.
 * [RV64.EngineWitness.KeyHash.equalVerified](RV64/EngineWitnessEqualVerified.lean)
   follows both OP_EQUALVERIFY returns to dispatch. Mismatch carries
   the copied error 21 and all 21 bytes of the failure message.

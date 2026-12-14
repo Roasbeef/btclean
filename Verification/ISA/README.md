@@ -2124,6 +2124,16 @@ or one accordingly, with unchanged memory. This helper does not
 yet connect the comparison to the spending opcode.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteMemEqual`.
 
+[RV64.EngineWitness.KeyHash.equalFinished](../../BtcLean/Impl/ISA/RV64/EngineWitnessEqualFinished.lean)
+checks the dispatcher and executeOpcode returns to Step +214.
+If the digest differs, Step, the loop and Execute return the linked
+error table and the copied error 21 with the complete message to
+the caller at 0x5000. If it matches, the depth and end tests lead to
+a new Step. Its cursor is 24, its opcode index is four, and three
+operations have been charged. Both unlocking items remain. The byte
+at that cursor is 0xac. This proof stops before executing CHECKSIG.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessEqualFinished`.
+
 [RV64.EngineWitness.KeyHash.equalVerified](../../BtcLean/Impl/ISA/RV64/EngineWitnessEqualVerified.lean)
 returns to dispatch +1632 with both unlocking items. A match returns
 nil. On mismatch the concrete string service copies the two received
