@@ -793,6 +793,9 @@ Checked claims:
   for a nonempty witness before Execute can run.
 * [X86.Execute.returns_pushSequenceOverLimit](X86/ExecutePushOverLimit.lean)
   returns error 16 on the first excess item and checks all three returns.
+* [X86.Execute.FirstPush.switch](X86/ExecuteSwitch.lean)
+  follows the first push through the script switch. Step starts
+  script one at offset zero with the unlocking item still present.
 * [X86.Execute.returns_pushSequence](X86/ExecutePushSpend.lean)
   follows a nonempty sequence of data pushes from NewEngine
   through the final pop, Boolean conversion and Execute return.

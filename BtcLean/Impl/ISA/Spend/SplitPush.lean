@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.Spend.PushSequence
   combined stack.
 
   Checked claims:
+  * A singleton push consumes every byte of the script.
   * The second evaluation retains every unlocking push under
     all items pushed by the locking script.
   * The last push across the two scripts and the witness rule
@@ -21,6 +22,21 @@ namespace BtcLean.Impl.ISA.Spend
 open BtcLean.Script BtcLean.Script.Interpreter
 
 variable {sigBytes pkBytes : List UInt8} {left right : List Token}
+
+/-- The only token in a complete push sequence leaves no bytes. -/
+theorem PushSequence.singleRead {bytes : List UInt8} {token : Token}
+    (seq : PushSequence bytes [token]) :
+    ∃ valid : 0 < bytes.length,
+      Script.Token.read bytes[0] (bytes.drop 1) = some (token, []) ∧
+      (1 ≤ token.opcode.toNat ∧ token.opcode.toNat ≤ 78) ∧
+      0 < token.data.length ∧ token.data.length ≤ 520 := by
+  cases bytes with
+  | nil => exact absurd (seq.nil_iff.mp rfl) (by simp)
+  | cons op tail =>
+    obtain ⟨head, rest, more, eq, read, pos, bound, suffix⟩ := seq.read
+    cases eq
+    rw [suffix.nil_iff.mpr rfl] at read
+    exact ⟨by simp, read, pushBounds read pos, pos, bound⟩
 
 /-- On a base stack with room for every new item, the payloads
 in reverse order precede the original stack. -/

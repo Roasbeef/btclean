@@ -305,6 +305,19 @@ import BtcLean.Impl.ISA.X86.ExecuteReadFirst
 import BtcLean.Impl.ISA.X86.ExecutePushPath
 import BtcLean.Impl.ISA.X86.ExecutePushEntry
 import BtcLean.Impl.ISA.X86.ExecuteSecondPush
+import BtcLean.Impl.ISA.X86.ExecuteSwitchIndex
+import BtcLean.Impl.ISA.X86.ExecuteSwitchSelect
+import BtcLean.Impl.ISA.X86.ExecuteSwitchScratch
+import BtcLean.Impl.ISA.X86.ExecuteSwitchCopy
+import BtcLean.Impl.ISA.X86.ExecuteSwitchFresh
+import BtcLean.Impl.ISA.X86.ExecuteSwitchReset
+import BtcLean.Impl.ISA.X86.ExecuteSwitchRestore
+import BtcLean.Impl.ISA.X86.ExecuteSwitchStep
+import BtcLean.Impl.ISA.X86.ExecuteSplitDrop
+import BtcLean.Impl.ISA.X86.ExecuteSwitchFields
+import BtcLean.Impl.ISA.X86.ExecuteSwitchLive
+import BtcLean.Impl.ISA.X86.ExecuteSwitchReady
+import BtcLean.Impl.ISA.X86.ExecuteSwitch
 import BtcLean.Impl.ISA.X86.ExecutePushSequence
 import BtcLean.Impl.ISA.X86.ExecutePushCondition
 import BtcLean.Impl.ISA.X86.ExecuteOpcode
@@ -1480,6 +1493,7 @@ run_cmd do
     ``ISA.X86.Execute.returns_pushSequenceAbsent, ``ISA.X86.Execute.returns_pushSequenceUnexpected,
     ``ISA.X86.Execute.PushCondition.toPop, ``ISA.X86.Execute.PushCondition.remove,
     ``ISA.X86.Execute.PushResult.observed, ``ISA.X86.Execute.PushResult.finish,
+    ``ISA.X86.Execute.FirstPush.switch,
     ``ISA.X86.Execute.executePushVerdict, ``ISA.X86.Execute.returns_pushSequence,
     ``ISA.X86.Execute.PushStage.appendThrough, ``ISA.X86.Execute.PushStage.runUntil,
     ``ISA.X86.Execute.executePushLimit,
@@ -5932,6 +5946,31 @@ run_cmd do
           ``ISA.X86.Execute.PushCondition.remove, ``ISA.X86.Execute.scanPop,
           ``ISA.X86.Execute.leaveTrue, ``ISA.X86.Execute.leaveFalse] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.FirstPush.switch then
+      for part in [``ISA.X86.Execute.PushAfter.singleDrop,
+          ``ISA.X86.Execute.stackLimitWithin,
+          ``ISA.X86.Execute.terminalDone,
+          ``ISA.X86.Execute.SwitchFields.ofFirst,
+          ``ISA.X86.Execute.SwitchFields.dropped,
+          ``ISA.X86.Execute.DropAt.afterLive,
+          ``ISA.X86.Execute.convert,
+          ``ISA.X86.Execute.switchAt,
+          ``ISA.X86.Execute.prepareLock,
+          ``ISA.X86.Execute.advanceScript,
+          ``ISA.X86.Execute.selectLock,
+          ``ISA.X86.Execute.clearTemp,
+          ``ISA.X86.Execute.initTemp,
+          ``ISA.X86.Execute.copyTemp,
+          ``ISA.X86.Execute.callLock,
+          ``ISA.X86.Execute.leaveMore,
+          ``ISA.X86.Execute.again,
+          ``ISA.X86.Execute.AtLock.ready,
+          ``ISA.X86.Execute.fresh_lockCopy,
+          ``ISA.X86.Execute.PushItem.keep,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Execute.returns_pushSequence then
       for part in [``ISA.X86.Execute.PushStage.appendThrough, ``ISA.X86.Execute.PushStage.runUntil,
           ``ISA.X86.Execute.PushStage.resultThrough] do

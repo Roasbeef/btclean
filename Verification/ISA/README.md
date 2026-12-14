@@ -846,6 +846,12 @@ without a final pop or Boolean test. The independent evaluator rejects
 at the same depth. Replay with
 `lake build BtcLean.Impl.ISA.X86.ExecutePushOverLimit`.
 
+The [x86-64 btcd switch](../../BtcLean/Impl/ISA/X86/ExecuteSwitch.lean)
+preserves both script headers through the first DropN call.
+It checks both overlapping copies and restores the Execute loop.
+The next Step starts at depth one and opcode position zero.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteSwitch`.
+
 [X86.Execute.returns_pushSequence](../../BtcLean/Impl/ISA/X86/ExecutePushSpend.lean)
 binds the linked constructor and Execute to the independent Script
 verdict. With WITNESS off and an empty unlocking script, the final
