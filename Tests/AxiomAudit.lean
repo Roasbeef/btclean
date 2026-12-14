@@ -4534,6 +4534,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.copyBoolean
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.PreparedBoolean.fill
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.fillBoolean
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.filledBoolean_read
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Filled.fields
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.commitResult
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.branchResult
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Filled.branch
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.branchBoolean
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.OperandsThrough.extend
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Suffix.continuationWithStack
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Zero.siteAt

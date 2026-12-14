@@ -1926,6 +1926,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.branchBoolean](RV64/VerifyKeyHashBooleanDecision.lean)
+  publishes the selected result, reloads the saved opcode and tests the
+  comparison bit to reach popstack or the EQUALVERIFY error block.
 * [RV64.VerifySplitFixture.KeyHash.fillBoolean](RV64/VerifyKeyHashBooleanFilled.lean)
   initializes the RV64 result header and copies the true byte only on a match.
   Both paths preserve the inverse of three required for the next depth check.

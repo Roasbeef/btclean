@@ -3608,6 +3608,13 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 branch proof](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBooleanDecision.lean)
+checks the two end-pointer writes and the reload of opcode 136.
+The published result selects the linked popstack call on equality or the
+error path at `EvalScript+15818` on a mismatch. The stack and frame still
+need to be discharged on each path.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashBooleanDecision`.
+
 The [RV64 short copy](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBooleanFilled.lean)
 follows the static vector selected by the actual comparison. The false path
 performs no payload access. The true path loads one byte from `0x13000`
