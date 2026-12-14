@@ -372,6 +372,8 @@ Checked claims:
   checks the enabled P2SH match, calls the linked push-only helper,
   marks the engine and reaches the 48-byte pair
   allocation request. The incoming link survives the scan.
+  [parseScriptsHash](RV64/EnginePushParsed.lean) follows both parser
+  calls and shows the P2SH marker is still one at loop exit.
 * [RV64.NewEngine.returns_malformed_sig and returns_malformed_pk](RV64/EngineParseRejected.lean)
   prove constructor rejection agrees with
   [scriptCheck](Spend/ParseFailure.lean) for either malformed script

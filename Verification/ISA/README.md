@@ -909,6 +909,13 @@ returns one to offset 582. The constructor sets the marker at
 engine offset 82 and requests the script pair with return link 682.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EnginePushPair`.
 
+[parseScriptsHash](../../BtcLean/Impl/ISA/RV64/EnginePushParsed.lean)
+consumes the response to that request, writes both headers and
+executes the two parser calls. The marker at offset 82 is still
+one when the constructor reaches offset 1006. The parser and
+scanner frames must miss both objects while they are live.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EnginePushParsed`.
+
 [NewEngine.hashPointer](../../BtcLean/Impl/ISA/RV64/EngineHash.lean)
 checks the linked comparisons at byte offsets 0, 1 and 22. The
 pointer selects the 20-byte payload exactly for a P2SH template.

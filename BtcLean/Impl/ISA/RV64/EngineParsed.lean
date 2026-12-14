@@ -61,15 +61,29 @@ structure Parsed (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
   /-- Live reads beyond the frame are unchanged since entry. -/
   kept : Preserved live sp 296 m t.mem
 
-/-- Two checked iterations with the original slice capacities and the
-loop exit leave the engine, scripts and caller's live slots intact. -/
-theorem AtLoop.parsePair {s : State} (env : Setup p live sp m) (free : StackClear live sp)
-    (engine : Clear sp vm 440) (array : Clear sp pair 48)
+/-- Both scripts have parsed and the constructor has reloaded the
+array base, unlocking length and engine data for assignment. -/
+def ParsedWith (model : Memory → Prop) (p : Permissions) (live : Word → Prop)
+    (sp vm pair : Word) (m : Memory) (r : Nat → Word) (script len cap : Word) (t : State) :
+    Prop :=
+  t.pc = btcdRV64NewEngineBase + 1006 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧
+  t.regs 5 = len ∧ t.regs 12 = 2 ∧ t.regs 15 = pair ∧
+  PairData model p live sp vm pair m r script len cap t.mem
+
+/-- The two linked parser calls preserve both headers and every
+engine property retained across each call. The constructor then
+reaches the script assignment with that property intact. -/
+theorem AtLoopWith.parsePair {s : State} {model : Memory → Prop}
+    (env : Setup p live sp m)
+    (free : StackClear live sp)
+    (retain : ∀ {cursor i heap out}, AfterParse sp cursor i heap out →
+      model heap → model out)
+    (array : Clear sp pair 48)
     (first : ParseStep p live m sp r script cap sig)
     (second : ParseStep p live m sp r (r 10) (r 12) pk)
     (size : r 11 = word pk.length) (sigOk : sig.length ≤ 10000) (pkOk : pk.length ≤ 10000)
-    (start : AtLoop p live sp vm pair m r script (word sig.length) cap s) :
-    CheckedArrives p s (Parsed p live sp vm pair m r script (word sig.length) cap) := by
+    (start : AtLoopWith model p live sp vm pair m r script (word sig.length) cap s) :
+    CheckedArrives p s (ParsedWith model p live sp vm pair m r script (word sig.length) cap) := by
   obtain ⟨pc, rs, heap⟩ := s
   obtain ⟨addr, top, g, ptr, idx, fresh, alloc, init, unlock, lock, pairSlot, vmSlot,
     saved, kept⟩ := start
@@ -104,13 +118,33 @@ theorem AtLoop.parsePair {s : State} (env : Setup p live sp m) (free : StackClea
   refine ⟨t, run.trans (run'.trans tail), leave, rsp.trans stack', tg.trans thread',
     sigLen.trans length, count, pairPtr.trans base, fresh, alloc, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals rw [mem]
-  · exact j.engine engine (h.engine engine init)
+  · exact retain j (retain h init)
   · exact j.slice left (h.slice left unlock)
   · exact j.slice right header
   · exact addresses.1
   · exact addresses.2
   · exact j.spills args
   · exact final
+
+/-- Two checked iterations with the original slice capacities and the
+loop exit leave the engine, scripts and caller's live slots intact. -/
+theorem AtLoop.parsePair {s : State} (env : Setup p live sp m) (free : StackClear live sp)
+    (engine : Clear sp vm 440) (array : Clear sp pair 48)
+    (first : ParseStep p live m sp r script cap sig)
+    (second : ParseStep p live m sp r (r 10) (r 12) pk)
+    (size : r 11 = word pk.length) (sigOk : sig.length ≤ 10000) (pkOk : pk.length ≤ 10000)
+    (start : AtLoop p live sp vm pair m r script (word sig.length) cap s) :
+    CheckedArrives p s (Parsed p live sp vm pair m r script (word sig.length) cap) := by
+  obtain ⟨addr, top, g, ptr, idx, fresh, alloc, init, unlock, lock,
+    pairSlot, vmSlot, args, kept⟩ := start
+  obtain ⟨t, path, dest, stack, thread, length, done, pairPtr, engine', array', init',
+    unlock', lock', pairSlot', vmSlot', args', kept'⟩ :=
+    AtLoopWith.parsePair (model := fun heap => Initialized heap vm r) env free
+      (fun step h => step.engine engine h) array first second size sigOk pkOk
+      (s := s) ⟨addr, top, g, ptr, idx, fresh, alloc, init, unlock, lock, pairSlot, vmSlot,
+        args, kept⟩
+  exact ⟨t, path, dest, stack, thread, length, done, pairPtr, engine', array', init',
+    unlock', lock', pairSlot', vmSlot', args', kept'⟩
 
 /-- If both scripts consist of width-one opcodes and fit the size
 limit, the two parser calls reach the script assignment with the engine,
