@@ -1753,6 +1753,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.ReadOpcode.pushed
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.ReadOpcode.push
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.pushStep
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushSpace.ofReturned
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.AtStep.pushSetup
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushedSlice.saved
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.firstPush
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.newEngineFirstPush
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.callNext
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.stepStores_framed
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.step_slots

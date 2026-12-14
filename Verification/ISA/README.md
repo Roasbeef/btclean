@@ -619,6 +619,16 @@ and the write barrier off. Stack growth and the rest of Step
 remain separate obligations.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushPath`.
 
+[X86.Execute.newEngineFirstPush](../../BtcLean/Impl/ISA/X86/ExecutePushEntry.lean)
+starts before NewEngine parses either script. With WITNESS off
+and P2SH disabled or the template absent, the constructor makes
+four allocation requests. Execute reads a direct or prefixed push
+from the first nonempty script. The proof keeps the saved caller
+slots and follows both opcode returns to Step at offset 331.
+The entire allocated main stack must lie outside the execution
+frame. The depth check and spend verdict come later.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushEntry`.
+
 [StackPush](../../BtcLean/Impl/ISA/StackPush.lean) models the
 stores made by both btcd dispatchers when the stack has room.
 The depth increases first, then the length, capacity and pointer

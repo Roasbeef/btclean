@@ -730,6 +730,9 @@ Checked claims:
   executeOpcode for a complete first token of any width after
   construction. [readOpcode](X86/ExecuteReadOpcode.lean) also works
   at later represented positions and checks the full payload slice.
+* [X86.Execute.newEngineFirstPush](X86/ExecutePushEntry.lean)
+  follows a successful constructor through the first data push
+  in scriptSig or, if scriptSig is empty, in scriptPubKey.
 * [X86.Execute.pushStep](X86/ExecutePushPath.lean)
   follows a direct or length-prefixed push through both opcode
   returns. The stack gains the same slice and retains all prior
