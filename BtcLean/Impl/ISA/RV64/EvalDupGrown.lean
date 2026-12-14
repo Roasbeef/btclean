@@ -1,14 +1,14 @@
 import BtcLean.Impl.ISA.RV64.EvalDupInsert
 
 /-!
-  # The two independent RV64 stack items after OP_DUP
+  # The RV64 stack items after OP_DUP
 
-  Growth moves the first header into the new allocation. The
-  second header points to a separate copy of the same data.
+  Growth moves the original headers into a larger allocation.
+  The appended header points to a separate copy of the top.
 
   Checked claims:
-  * The stack has exactly two occupied slots in a two-slot array.
-  * Both payloads retain every byte of the inherited item.
+  * The array doubles in capacity and gains one occupied slot.
+  * Every inherited payload retains its bytes.
   * The temporary has its original pointer and capacity.
 -/
 
@@ -42,20 +42,22 @@ variable {dest addr : Word} {heap : Memory}
 open Payload.Sequence (Store installed retained retainedCaller)
 variable {v : State}
 
-/-- The growth return retains both items and the temporary, which
+variable {items : StackItems.Items} {program : List UInt8} {next : Word}
+
+/-- The growth return retains all items and the temporary, which
 remains separate from every allocation on the main stack. -/
 theorem Call.stored
-    (ctx : Context p live m r bias fn sp guard canary data stop [0x76])
+    (ctx : Context p live m r bias fn sp guard canary data stop program)
     (h : Call p live (bias + coreRV64EvalScriptBase) sp guard canary stop slot buf ptr
-      bytes r m t)
+      bytes r m t items next)
     (pos : 0 < bytes.length)
-    (slots : Heap.Fresh (beforeMove (retain live [(buf, bytes)] ptr bytes.length) slot 1)
-      p.readable p.writable 0 0 dest 48)
-    (fresh : Heap.Fresh (bothArrays (retain live [(buf, bytes)] ptr bytes.length) slot dest 1)
+    (slots : Heap.Fresh (beforeMove (retain live items ptr bytes.length) slot items.length)
+      p.readable p.writable 0 0 dest (48 * items.length))
+    (fresh : Heap.Fresh (bothArrays (retain live items ptr bytes.length) slot dest items.length)
       p.readable p.writable 0 0 addr bytes.length)
-    (grown : StackCopy.Grown (retain live [(buf, bytes)] ptr bytes.length)
-      t.regs (sp + -112) slot dest addr 1 t.mem bytes u) :
-    Store p live u.mem (r 10) [(buf, bytes), (addr, bytes)] dest 2 ptr bytes.length ∧
+    (grown : StackCopy.Grown (retain live items ptr bytes.length)
+      t.regs (sp + -112) slot dest addr items.length t.mem bytes u) :
+    Store p live u.mem (r 10) (items ++ [(addr, bytes)]) dest (2 * items.length) ptr bytes.length ∧
       Output.Header u.mem (sp + 648) ptr (ptr + word bytes.length) (ptr + word bytes.length) ∧
       Eval.Copy.Kept live sp (r 10) t.mem u.mem := by
   obtain ⟨_, _, header, top, earlier, keep⟩ := grown
@@ -64,17 +66,23 @@ theorem Call.stored
   obtain ⟨prior, _, temp⟩ := owned.withReader old h.fresh
   have same : Eval.Copy.Kept live sp (r 10) t.mem u.mem :=
     fun _ _ span => keep _ _ (retainedSpan span)
-  refine ⟨installed (by simp) (by simp) header ?_ temp, h.item.1.after ?_, same⟩
-  · have space : Heap.Fresh (retain live [(buf, bytes)] ptr bytes.length)
-        p.readable p.writable 0 0 dest 48 :=
+  have occupied := h.inherited.pos
+  refine ⟨installed (by simp) (by simp; omega)
+    (by simpa only [List.length_append, List.length_cons, List.length_nil] using header)
+    ?_ temp, h.item.1.after ?_, same⟩
+  · have space : Heap.Fresh (retain live items ptr bytes.length)
+        p.readable p.writable 0 0 dest (48 * items.length) :=
       Payload.freshPrior slots (fun _ hx => .inl hx)
-    have extra : Heap.Fresh (withRegion (retain live [(buf, bytes)] ptr bytes.length) dest 48)
+    have extra : Heap.Fresh
+        (withRegion (retain live items ptr bytes.length) dest (48 * items.length))
         p.readable p.writable 0 0 addr bytes.length :=
       Payload.freshPrior fresh (fun _ hx => hx.imp_left (fun a => .inl a))
     have child : Span (withRegion live ptr bytes.length) (sp + -112) 112 :=
       ctx.env.child.mono fun _ hx => .inl hx
     have stack : Span (withRegion live ptr bytes.length) (r 10) 24 :=
       ctx.copy.copy.stackVec.1.mono fun _ hx => .inl hx
+    unfold Payload.Appended
+    rw [show 24 * (2 * items.length) = 48 * items.length by omega]
     exact ⟨contents.append earlier (prior.framed child stack keep) top,
       prior.appendWithArray pos space extra⟩
   intro i hi

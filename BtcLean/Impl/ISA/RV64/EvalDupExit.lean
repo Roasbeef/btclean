@@ -5,7 +5,7 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceResult
   # RV64 exit resources after releasing the OP_DUP temporary
 
   Only the stack object and the child frame can change during
-  the insertion and deletion. The exhausted cursor and all the
+  the insertion and deletion. The next cursor and all the
   saved registers lie outside both.
 
   Checked claims:
@@ -43,12 +43,14 @@ variable {dest addr : Word} {heap : Memory}
 open Payload.Sequence (Store installed retained retainedCaller)
 variable {v : State}
 
+variable {items : StackItems.Items} {program : List UInt8} {next : Word}
+
 /-- Restoring the caller frame and the division constant requires
 only the live reads outside the helper frame and stack object. -/
 theorem Call.exitReady
-    (ctx : Context p live m r bias fn sp guard canary data stop [0x76])
+    (ctx : Context p live m r bias fn sp guard canary data stop program)
     (h : Call p live (bias + coreRV64EvalScriptBase) sp guard canary stop slot buf ptr
-      bytes r m t)
+      bytes r m t items next)
     (image : Text.Mapped (bias + coreRV64EvalScriptBase) coreRV64EvalScript v.mem)
     (keep : Eval.Copy.Kept live sp (r 10) t.mem v.mem) :
     let base := bias + coreRV64EvalScriptBase

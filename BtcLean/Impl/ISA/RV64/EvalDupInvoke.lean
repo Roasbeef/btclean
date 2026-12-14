@@ -3,9 +3,9 @@ import BtcLean.Impl.ISA.RV64.EvalDupFrame
 /-!
   # RV64 OP_DUP from interpreter entry to stack growth
 
-  At the growth call the first script's item and the temporary
-  coexist. Only the temporary has to survive the relocation of the
-  original header. The original payload stays live throughout.
+  At the growth call the original stack and temporary coexist.
+  The original payloads stay live while the helper relocates
+  the headers.
 
   Checked claims:
   * The actual call preserves the loop cursor and exit frame.
@@ -46,7 +46,7 @@ def Invoke (p : Permissions) (live : Word → Prop) (response : State → Option
 temporary source. The cursor and exit frame remain ready to use. -/
 structure Call (p : Permissions) (live : Word → Prop) (base sp guard canary stop : Word)
     (slot buf ptr : Word) (bytes : List UInt8) (r : Nat → Word) (m : Memory)
-    (t : State) : Prop where
+    (t : State) (items : StackItems.Items := [(buf, bytes)]) (next : Word := stop) : Prop where
   /-- The linked target is the full-stack helper. -/
   pc : t.pc = base + -0x4b752
   /-- The continuation reloads the temporary for deletion. -/
@@ -54,23 +54,28 @@ structure Call (p : Permissions) (live : Word → Prop) (base sp guard canary st
   /-- The caller's stack object is the destination. -/
   stack : t.regs 10 = r 10
   /-- The insertion point is the end of the occupied array. -/
-  endPtr : t.regs 11 = slot + 24
+  endPtr : t.regs 11 = slot + word (24 * items.length)
   /-- The source is the local temporary. -/
   source : t.regs 12 = sp + 648
   /-- The call preserves the interpreter's live registers. -/
   regs : Live r sp t.regs
   /-- The end register still holds the script limit. -/
   last : t.regs 27 = stop
-  /-- The script has been exhausted. -/
-  cursor : readLE t.mem (sp + 208) 8 = stop
+  /-- The cursor remains at the byte immediately after OP_DUP. -/
+  cursor : readLE t.mem (sp + 208) 8 = next
   /-- The condition stack is empty. -/
   balanced : readLE t.mem (sp + 96) 8 = 0
   /-- The original saved registers and caller are available. -/
   exit : ∃ saved, ExitFrame p saved t.mem base sp guard canary r
-  /-- The first script's item remains intact. -/
-  inherited : Inherited p live t.mem r [(buf, bytes)] slot 1
+  /-- The first script's items fill the original allocation. -/
+  inherited : Inherited p live t.mem r items slot items.length
+  /-- The temporary comes from the last occupied item. -/
+  lastItem : items.getLast? = some (buf, bytes)
+  /-- The inherited stack fits the original stack limit. -/
+  limit : items.length ≤ 1000
   /-- The temporary is fresh even with the old array and data live. -/
-  fresh : Heap.Fresh (protect live [(buf, bytes)] slot 1) p.readable p.writable 0 0 ptr bytes.length
+  fresh : Heap.Fresh (protect live items slot items.length)
+    p.readable p.writable 0 0 ptr bytes.length
   /-- The temporary holds the original bytes. -/
   item : Output.Holds t.mem (sp + 648) ptr (ptr + word bytes.length) bytes
   /-- Reads outside the frames and outputs retain their entry values. -/
@@ -141,7 +146,7 @@ theorem invoke
     (held _ (by decide)).trans last, (field _ (by decide) (by decide)).trans cursor,
     (field _ (by decide) (by decide)).trans balanced, ⟨saved,
       exitAfter ctx.copy exit (run.mapped exit.image exit.exec env.code) keep⟩,
-    inheritedAfter ctx.copy before kept, fresh, full, ?_, start.mapped⟩
+    inheritedAfter ctx.copy before kept, rfl, by simp, fresh, full, ?_, start.mapped⟩
   intro a n span low high _
   exact (keep a n span (high.storeField 648 24 (by decide))).trans (frame a n low high)
 

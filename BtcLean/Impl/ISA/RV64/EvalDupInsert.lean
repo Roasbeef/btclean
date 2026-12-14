@@ -8,8 +8,8 @@ import BtcLean.Impl.ISA.RV64.EvalDupGrowth
   array moves to a new allocation.
 
   Checked claims:
-  * The helper allocates room for two slots and independent storage
-    for the appended item, moves the original header and returns.
+  * The helper allocates room for twice the original depth and separate
+    storage for the appended item, moves the headers and returns.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Eval.Dup
@@ -39,28 +39,33 @@ open StackCopy (beforeMove bothArrays afterMove)
 
 variable {dest addr : Word} {heap : Memory}
 
+variable {items : StackItems.Items} {program : List UInt8} {next : Word}
+
 /-- The linked helper doubles capacity, appends a fresh copy and
 releases the old header array, returning to the OP_DUP handler. -/
 theorem Call.insert
-    (ctx : Context p live m r bias fn sp guard canary data stop [0x76])
+    (ctx : Context p live m r bias fn sp guard canary data stop program)
     (h : Call p live (bias + coreRV64EvalScriptBase) sp guard canary stop slot buf ptr
-      bytes r m t)
+      bytes r m t items next)
     (pos : 0 < bytes.length) (bound : bytes.length ≤ 520)
     (lib : Payload.AppendLibrary p live bias fn sp r m bytes.length)
-    (runtime : Payload.AppendRuntime p (retain live [(buf, bytes)] ptr bytes.length)
-      response (bias + coreRV64EvalScriptBase) fn sp slot ptr bytes.length t) :
+    (runtime : Payload.AppendRuntime p (retain live items ptr bytes.length)
+      response (bias + coreRV64EvalScriptBase) fn sp slot ptr bytes.length t items.length) :
     let base := bias + coreRV64EvalScriptBase
-    let keep := retain live [(buf, bytes)] ptr bytes.length
+    let keep := retain live items ptr bytes.length
     ∃ dest addr u,
-      Payload.Full.Calls p keep response base fn sp slot dest ptr addr 1 bytes.length t u ∧
-      Heap.Fresh (beforeMove keep slot 1) p.readable p.writable 0 0 dest 48 ∧
-      Heap.Fresh (bothArrays keep slot dest 1) p.readable p.writable 0 0 addr bytes.length ∧
-      StackCopy.Grown keep t.regs (sp + -112) slot dest addr 1 t.mem bytes u := by
+      Payload.Full.Calls p keep response base fn sp slot dest ptr addr
+        items.length bytes.length t u ∧
+      Heap.Fresh (beforeMove keep slot items.length)
+        p.readable p.writable 0 0 dest (48 * items.length) ∧
+      Heap.Fresh (bothArrays keep slot dest items.length)
+        p.readable p.writable 0 0 addr bytes.length ∧
+      StackCopy.Grown keep t.regs (sp + -112) slot dest addr items.length t.mem bytes u := by
   have setup := h.growth ctx
   have payload : Output.Holds t.mem (t.regs 12) ptr (ptr + word bytes.length) bytes := by
     rw [h.source]
     exact h.item
-  have src : Span (retain live [(buf, bytes)] ptr bytes.length) ptr bytes.length :=
+  have src : Span (retain live items ptr bytes.length) ptr bytes.length :=
     StackItems.prior _ (StackItems.regionSpan _ h.fresh.2.1.1)
   have gap := (h.fresh.apart (protectSpan ctx.env.child)).flip
   obtain ⟨header, data, bulk, release⟩ := runtime

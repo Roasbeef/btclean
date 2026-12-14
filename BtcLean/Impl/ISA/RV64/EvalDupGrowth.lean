@@ -41,23 +41,25 @@ open StackCopy (beforeMove bothArrays afterMove)
 
 variable {dest addr : Word} {heap : Memory}
 
+variable {items : StackItems.Items} {program : List UInt8} {next : Word}
+
 /-- The actual growth entry has the linked helper's caller frame,
 stack bounds, constants, guard and a readable temporary source. -/
 theorem Call.growth
-    (ctx : Context p live m r bias fn sp guard canary data stop [0x76])
+    (ctx : Context p live m r bias fn sp guard canary data stop program)
     (h : Call p live (bias + coreRV64EvalScriptBase) sp guard canary stop slot buf ptr
-      bytes r m t) :
-    StackCopy.GrowthInputs p (retain live [(buf, bytes)] ptr bytes.length) t.mem t.regs
-      (bias + coreRV64EvalScriptBase + -0x4b752) (sp + -112) guard canary slot 1 := by
+      bytes r m t items next) :
+    StackCopy.GrowthInputs p (retain live items ptr bytes.length) t.mem t.regs
+      (bias + coreRV64EvalScriptBase + -0x4b752) (sp + -112) guard canary slot items.length := by
   have stack := h.inherited.contents
   have slots := stack.2.1.withReader stack.2.2 h.fresh
   obtain ⟨_, exit⟩ := h.exit
   have link : t.regs 1 &&& ~~~1 = t.regs 1 := by
     rw [h.link]
     exact Guard.aligned_add ctx.prog.ready.exec.1 (by decide)
-  refine ctx.growthAt (items := [(buf, bytes)]) h.prior h.images exit.check h.regs.1 link
+  refine ctx.growthAt (items := items) h.prior h.images exit.check h.regs.1 link
     h.stack h.endPtr ?_ h.inherited.header slots.2.1
-    h.inherited.pos (by simp)
+    h.inherited.pos h.limit
   rw [h.source]
   refine ⟨ctx.env.caller.field 648 24 (by decide), ctx.prog.access.field 648 24 (by decide),
     ?_, (belowReader sp).field 648 24 (by decide),
@@ -70,14 +72,14 @@ theorem Call.growth
 /-- The original library slot still names the same function at
 the second copy. The library must retain both arrays. -/
 theorem Call.bulk
-    (ctx : Context p live m r bias fn sp guard canary data stop [0x76])
+    (ctx : Context p live m r bias fn sp guard canary data stop program)
     (h : Call p live (bias + coreRV64EvalScriptBase) sp guard canary stop slot buf ptr
-      bytes r m t)
+      bytes r m t items next)
     (lib : Payload.AppendLibrary p live bias fn sp r m bytes.length)
-    (runtime : Payload.AppendCopy p (retain live [(buf, bytes)] ptr bytes.length)
-      response fn slot bytes.length) :
-    StackCopy.GrowthBulk p (retain live [(buf, bytes)] ptr bytes.length) response
-      bias fn (sp + -112) slot 1 bytes.length t.mem := by
+    (runtime : Payload.AppendCopy p (retain live items ptr bytes.length)
+      response fn slot bytes.length items.length) :
+    StackCopy.GrowthBulk p (retain live items ptr bytes.length) response
+      bias fn (sp + -112) slot items.length bytes.length t.mem := by
   intro many
   obtain ⟨⟨image, exec, access, value, aligned⟩, code, cell, low, safe, away⟩ := lib many
   have same := (h.prior _ _ cell low safe.1 away).trans (pending_read _ safe.2)

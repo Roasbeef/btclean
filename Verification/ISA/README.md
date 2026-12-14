@@ -3745,6 +3745,15 @@ the [two slots](../../BtcLean/Impl/ISA/RV64/EvalDupGrown.lean)
 contain equal bytes. The handler still owns the temporary.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EvalDupGrown`.
 
+The [full RV64 OP_DUP step](../../BtcLean/Impl/ISA/RV64/EvalDupStep.lean)
+starts at the handler with a full array of 1 to 999 items. With
+an unread suffix and the stated runtime responses, it doubles
+capacity, appends one independent copy and returns to `EvalScript + 372`.
+The [depth check](../../BtcLean/Impl/ISA/RV64/EvalDupLoop.lean)
+leaves the cursor on the first unread byte and the operation
+count and position at one. The releases retire the old array
+and the temporary. Replay with `lake build BtcLean.Impl.ISA.RV64.EvalDupStep`.
+
 The [full stack proof](../../BtcLean/Impl/ISA/RV64/EvalDupTop.lean)
 checks the same copy for an arbitrary final slot. The array is
 16-byte aligned. Each 24-byte header has 8-byte alignment, which

@@ -40,13 +40,13 @@ def AppendLibrary (p : Permissions) (live : Word → Prop) (bias fn sp : Word)
     Numeric.SeparateData r sp (bias + coreRV64MemmoveSlot) 8 ∧
     DisjointRead (r 10) 24 (bias + coreRV64MemmoveSlot) 8
 
-/-- For the optional library response the new 48-byte array must
+/-- For the optional library response the replacement array must
 be fresh. Both arrays remain protected until relocation ends. -/
 def AppendCopy (p : Permissions) (live : Word → Prop) (response : State → Option State)
-    (fn fresh : Word) (n : Nat) : Prop :=
+    (fn fresh : Word) (n : Nat) (count : Nat := 1) : Prop :=
   1 < n → ∀ array,
-    Heap.Fresh (beforeMove live fresh 1) p.readable p.writable 0 0 array 48 →
-    Memmove.Runtime p (bothArrays live fresh array 1) fn response
+    Heap.Fresh (beforeMove live fresh count) p.readable p.writable 0 0 array (48 * count) →
+    Memmove.Runtime p (bothArrays live fresh array count) fn response
 
 /-- The original binding and the reached call suffice for the
 full-stack helper's library interface, even after reader growth. -/
@@ -67,15 +67,15 @@ theorem AppendLibrary.after
     appendPrior _ _ _ _ code, writableApart write exec.2, appendPrior _ _ _ _ slot,
     low, copy many⟩
 
-/-- The second insertion needs two allocation responses, a copy for
+/-- Insertion into a full array needs two allocation responses, a copy for
 longer payloads and one sized delete. The old array is protected
 until relocation and excluded from the release's live set. -/
 def AppendRuntime (p : Permissions) (live : Word → Prop) (response : State → Option State)
-    (base fn sp fresh dest : Word) (n : Nat) (u : State) : Prop :=
-  GrowRuntime p (beforeMove live fresh 1) response (base + -0x4b752) (sp + -112) 1 u ∧
-  GrowDataRuntime p live response (base + -0x4b752) (sp + -112) fresh 1 n u ∧
-  AppendCopy p live response fn fresh n ∧
-  GrowRelease p live response (base + -0x4b752) fn (sp + -112) fresh dest 1 n u
+    (base fn sp fresh dest : Word) (n : Nat) (u : State) (count : Nat := 1) : Prop :=
+  GrowRuntime p (beforeMove live fresh count) response (base + -0x4b752) (sp + -112) count u ∧
+  GrowDataRuntime p live response (base + -0x4b752) (sp + -112) fresh count n u ∧
+  AppendCopy p live response fn fresh n count ∧
+  GrowRelease p live response (base + -0x4b752) fn (sp + -112) fresh dest count n u
 
 /-- The runtime contracts apply at a second insertion only after the
 same responder has supplied every earlier call in this execution. -/

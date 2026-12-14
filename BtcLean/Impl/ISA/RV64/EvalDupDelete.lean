@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupRelease
 
   Checked claims:
   * The handler names exactly the temporary at the linked call.
-  * The response retains the two live stack items and permits
+  * The response retains all live stack items and permits
     the linked jump back to the common limit check.
 -/
 
@@ -64,21 +64,23 @@ def ViaDelete (p : Permissions) (live : Word → Prop) (response : State → Opt
     (base sp ptr : Word) (n : Nat) (s t : State) : Prop :=
   ∃ call, Request p base sp ptr n s call ∧ response call = some t ∧ GetOp.Resumes live call t
 
+variable {items : StackItems.Items} {program : List UInt8} {next : Word}
+
 /-- The handler frees its temporary at the actual return from the
-growth helper. Both stack slots survive the external response. -/
+growth helper. All occupied slots survive the external response. -/
 theorem Call.discard
-    (ctx : Context p live m r bias fn sp guard canary data stop [0x76])
+    (ctx : Context p live m r bias fn sp guard canary data stop program)
     (h : Call p live (bias + coreRV64EvalScriptBase) sp guard canary stop slot buf ptr
-      bytes r m t)
-    (calls : Payload.Full.Calls p (retain live [(buf, bytes)] ptr bytes.length) response
-      (bias + coreRV64EvalScriptBase) fn sp slot dest ptr addr 1 bytes.length t u)
-    (grown : StackCopy.Grown (retain live [(buf, bytes)] ptr bytes.length)
-      t.regs (sp + -112) slot dest addr 1 t.mem bytes u)
+      bytes r m t items next)
+    (calls : Payload.Full.Calls p (retain live items ptr bytes.length) response
+      (bias + coreRV64EvalScriptBase) fn sp slot dest ptr addr items.length bytes.length t u)
+    (grown : StackCopy.Grown (retain live items ptr bytes.length)
+      t.regs (sp + -112) slot dest addr items.length t.mem bytes u)
     (head : Output.Header u.mem (sp + 648) ptr (ptr + word bytes.length) (ptr + word bytes.length))
-    (runtime : Releases p (retained live sp [(buf, bytes), (addr, bytes)] dest 2) response
-      (bias + coreRV64EvalScriptBase) sp ptr bytes.length u) :
+    (runtime : Releases p (retained live sp (items ++ [(addr, bytes)]) dest (2 * items.length))
+      response (bias + coreRV64EvalScriptBase) sp ptr bytes.length u) :
     let base := bias + coreRV64EvalScriptBase
-    let active := retained live sp [(buf, bytes), (addr, bytes)] dest 2
+    let active := retained live sp (items ++ [(addr, bytes)]) dest (2 * items.length)
     ∃ back v, ViaDelete p active response base sp ptr bytes.length u back ∧
       CheckedTrace p back v ∧ v.pc = base + 460 ∧ Held t.regs v.regs ∧
       Keeps active u.mem v.mem ∧ Text.Mapped base coreRV64EvalScript v.mem := by
@@ -109,7 +111,8 @@ theorem Call.discard
   obtain ⟨back, responseEq, resumed⟩ := runtime _ request
   have keep := resumed.2.2
   rw [same] at keep
-  have code := retainedCaller [(buf, bytes), (addr, bytes)] dest 2 ctx.copy.reserved.image
+  have code := retainedCaller (items ++ [(addr, bytes)]) dest (2 * items.length)
+    ctx.copy.reserved.image
     (writableApart ctx.copy.copy.write exec.2)
   have loaded := keep.mapped code image
   obtain ⟨v, jump, target, regs, eq⟩ := resume loaded exec (saved.resume resumed)

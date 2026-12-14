@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupRelease
 import BtcLean.Impl.ISA.RV64.EvalDupEntry
 import BtcLean.Impl.ISA.RV64.EvalDupPath
 import BtcLean.Impl.ISA.RV64.EvalDupTop
+import BtcLean.Impl.ISA.RV64.EvalDupStep
 import BtcLean.Impl.ISA.RV64.EvalDupGrown
 import BtcLean.Impl.ISA.RV64.EvalDupReturn
 import BtcLean.Impl.ISA.RV64.EvalSeparatorStep
@@ -1757,6 +1758,7 @@ run_cmd do
     ``ISA.RV64.Eval.Dup.invoke, ``ISA.RV64.Eval.Dup.Call.insert,
     ``ISA.RV64.Eval.Dup.Temporary.reachGrowth,
     ``ISA.RV64.Eval.Dup.Prefix.growth,
+    ``ISA.RV64.Eval.Dup.Prefix.step,
     ``ISA.RV64.Eval.handlerAtWithCursor, ``ISA.RV64.Eval.Dup.enter,
     ``ISA.RV64.Eval.handlerAt, ``ISA.RV64.Eval.handlerAfterNops,
     ``ISA.RV64.Eval.AtHandler.returns_invalid,
@@ -4474,6 +4476,23 @@ run_cmd do
       for part in [``ISA.RV64.Eval.Dup.Call.growth, ``ISA.RV64.Eval.Dup.Call.bulk,
           ``ISA.RV64.Eval.Payload.Sequence.Context.growthAt, ``ISA.RV64.StackCopy.returns_growth,
           ``ISA.RV64.Eval.copyTarget] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Eval.Dup.Prefix.step then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.Eval.Dup.Prefix.call, ``ISA.RV64.Eval.Dup.Call.insert,
+            ``ISA.RV64.Eval.Dup.Call.stored, ``ISA.RV64.Eval.Dup.Call.discard,
+            ``ISA.RV64.Eval.Dup.Call.loop]),
+          (``ISA.RV64.Eval.Dup.Prefix.call, [``ISA.RV64.Eval.Dup.Prefix.growth]),
+          (``ISA.RV64.Eval.Dup.Call.loop, [``ISA.RV64.Eval.Dup.Call.placed,
+            ``ISA.RV64.Eval.continueLoop, ``ISA.Core.ScriptRange.live]),
+          (``ISA.RV64.Eval.Dup.Call.placed, [``ISA.RV64.Eval.Payload.Sequence.Store.afterReads,
+            ``ISA.RV64.Eval.Dup.Call.exitReady, ``ISA.Core.ScriptRange.drop])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.StackCopy.returns_growth, ``ISA.RV64.Eval.Dup.release,
+          ``ISA.RV64.Eval.Dup.resume, ``ISA.RV64.Eval.limit, ``ISA.RV64.Eval.advance,
+          ``ISA.RV64.Eval.Dup.temporaryAtLast, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.Eval.Dup.Prefix.growth then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
