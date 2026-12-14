@@ -1063,6 +1063,9 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.installedRequest](X86/EngineWitnessInstalled.lean)
   checks the btcd constructor and execution through the HASH160
   allocation request on any memory carrying the selected segments.
+* [X86.EngineWitness.KeyHash.installedHash](X86/EngineWitnessInstalledHash.lean)
+  checks HASH160 publication while preserving the constructor's
+  transaction header and script headers over an installed image.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

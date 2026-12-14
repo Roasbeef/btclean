@@ -94,17 +94,19 @@ structure DigestReply (out back : State) : Prop where
   /-- The reply changes memory only by zeroing that region. -/
   written : back.mem = zeroDigest out.mem
 
-/-- The allocator recognizes the real caller and supplies a fresh object
-using the descriptors read from its actual memory. -/
-theorem RequestAt.respondToHash
-    (ok : Segment.ordered 0
-      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)) = true)
-    (run : RequestAt (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
-      i sig h signature key v out) :
+/-- The two loaded type descriptors and the actual request determine
+the allocator reply regardless of the surrounding memory. -/
+theorem RequestAt.respondWith
+    (run : RequestAt m i sig h signature key v out)
+    (types :
+      Loaded live old m btcdAMD64DigestTypeBase btcdAMD64DigestType
+        (UserSpan permissions.readable btcdAMD64DigestTypeBase btcdAMD64DigestType.size) ∧
+      Loaded live old m btcdAMD64ByteTypeBase btcdAMD64ByteType
+        (UserSpan permissions.readable btcdAMD64ByteTypeBase btcdAMD64ByteType.size)) :
     ∃ back, DigestReply out back := by
   have req := run.2.1
-  have array := (DigestLayout.types ok).1.after run.2.2.1
-  have byte := (DigestLayout.types ok).2.after run.2.2.1
+  have array := types.1.after run.2.2.1
+  have byte := types.2.after run.2.2.1
   have typ := DigestInfo.amd64 array.1 byte.1
   have arg : out.regs 0 = btcdAMD64DigestTypeBase := req.arg
   refine ⟨resume out (window 4) (zeroDigest out.mem), ?_, ?_, ?_, ?_, ?_,
@@ -120,5 +122,15 @@ theorem RequestAt.respondToHash
     exact ⟨req.pc, run.2.2.2.2.1, arg, by rw [arg, typ.size]⟩
   · rw [req.top]
     exact digestSpace
+
+/-- The allocator recognizes the real caller and supplies a fresh object
+using the descriptors read from its actual memory. -/
+theorem RequestAt.respondToHash
+    (ok : Segment.ordered 0
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)) = true)
+    (run : RequestAt (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+      i sig h signature key v out) :
+    ∃ back, DigestReply out back :=
+  run.respondWith (DigestLayout.types ok)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

@@ -57,19 +57,18 @@ structure DigestCall (sig : List UInt8) (signature key : Script.Token) (out t : 
   /-- Only the cleared result, its saved pointer and the link change. -/
   memory : t.mem = hashInvoke (zeroDigest out.mem) hashFrame (window 4)
 
-/-- The concrete allocator response is followed by a checked path to
-scriptcrypto.Hash160 with the same public key saved by the pop. -/
-theorem RequestAt.invoke
-    (ok : Segment.ordered 0
-      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)) = true)
-    (run : RequestAt (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
-      i sig h signature key v out) :
+/-- A typed allocation followed by the checked instruction sequence
+reaches the linked HASH160 routine with the selected key slice. -/
+theorem RequestAt.invokeWith
+    (run : RequestAt m i sig h signature key v out)
+    (code : Loaded live old m btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160
+      (UserSpan permissions.executable btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160.size))
+    (reply : ∃ back, DigestReply out back) :
     ∃ t, DigestCall sig signature key out t := by
-  obtain ⟨back, answer⟩ := run.respondToHash ok
+  obtain ⟨back, answer⟩ := reply
   obtain ⟨_, _, _, _, _, _, _, ⟨_, _, _, _, _, _, call⟩, _⟩ := run.1
   have req := run.2.1
-  have image := (DigestLayout.code ok (a := btcdAMD64OpcodeHash160Base)
-    (bytes := btcdAMD64OpcodeHash160) 31 rfl (by decide +kernel)).after run.2.2.1
+  have image := code.after run.2.2.1
   obtain ⟨pc, stack, base, thread, tls, lo, hi, keeps⟩ := answer.abi
   rw [run.2.2.2.2.1] at pc
   rw [req.top, BitVec.add_assoc] at stack
@@ -90,5 +89,15 @@ theorem RequestAt.invoke
       high.trans (hi.trans (req.hi.trans call.zero.2))⟩, src, size, room, ?_, ?_, mem⟩
   · rw [mem, top, hashInvoke, readLE_store64]
   · simp (disch := decide) only [mem, hashInvoke, DisjointRead.read_field, readLE_store64]
+
+/-- The concrete allocator response is followed by a checked path to
+scriptcrypto.Hash160 with the same public key saved by the pop. -/
+theorem RequestAt.invoke
+    (ok : Segment.ordered 0
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)) = true)
+    (run : RequestAt (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+      i sig h signature key v out) :
+    ∃ t, DigestCall sig signature key out t :=
+  run.invokeWith (DigestLayout.code ok 31 rfl (by decide +kernel)) (run.respondToHash ok)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

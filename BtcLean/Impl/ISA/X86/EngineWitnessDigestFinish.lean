@@ -49,23 +49,23 @@ def HashEntry (i count : Nat) (sig h : List UInt8) (signature key : Script.Token
   ∃ t, HashAt (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
     i sig h signature key t
 
-/-- The selected key enters scriptcrypto.Hash160 after one explicit
-newobject reply. The two live slots retain both original payloads. -/
-theorem hash (valid : i < count) (fit : count ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    HashEntry i count sig h signature key := by
-  have small := unlock.pairLength.trans (by decide : 1050 ≤ 10000)
-  have pkSmall := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
-  have ok := DigestLayout.ordered valid fit small pkSmall
-  obtain ⟨v, out, request⟩ := DigestLayout.start valid fit unlock size
-  obtain ⟨t, call⟩ := request.invoke ok
+/-- From the reached allocator request and the subsequent checked CALL,
+the two original items, key bytes and zero result area all agree. -/
+theorem RequestAt.enteredHash {t : State}
+    (request : RequestAt m i sig h signature key v out)
+    (call : DigestCall sig signature key out t)
+    (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
+    (small : sig.length ≤ 10000)
+    (images :
+      Loaded live old m btcdAMD64Hash160Base btcdAMD64Hash160
+        (UserSpan permissions.executable btcdAMD64Hash160Base btcdAMD64Hash160.size) ∧
+      Loaded live old m btcdAMD64Sha256Base btcdAMD64Sha256
+        (UserSpan permissions.executable btcdAMD64Sha256Base btcdAMD64Sha256.size)) :
+    HashAt m i sig h signature key t := by
   obtain ⟨_, _, before, _, _, _, _, charge, index, head, first, second, _⟩ := id request
   have kept := call.preserved before
-  have images := DigestLayout.hashes ok
-  have src := Split.parsed (data := 0xc000) (by decide) (by decide)
-    (SplitFixture.unlocking ok) unlock.parses small
   have top := call.item src small before second (by decide)
-  refine ⟨t, ⟨v, out, request, call⟩, kept, images.1.after kept, images.2.after kept,
+  refine ⟨⟨v, out, request, call⟩, kept, images.1.after kept, images.2.after kept,
     (call.engine 376 8 (by decide)).trans charge, (call.engine 160 8 (by decide)).trans index,
     ⟨(call.engine 288 8 (by decide)).trans head.1,
       (call.engine 296 8 (by decide)).trans head.2.1,
@@ -78,5 +78,19 @@ theorem hash (valid : i < count) (fit : count ≤ 2 ^ 21)
   · intro j hj
     rw [call.ptr]
     exact top.contents j hj
+
+/-- The selected key enters scriptcrypto.Hash160 after one explicit
+newobject reply. The two live slots retain both original payloads. -/
+theorem hash (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    HashEntry i count sig h signature key := by
+  have small := unlock.pairLength.trans (by decide : 1050 ≤ 10000)
+  have pkSmall := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
+  have ok := DigestLayout.ordered valid fit small pkSmall
+  obtain ⟨v, out, request⟩ := DigestLayout.start valid fit unlock size
+  obtain ⟨t, call⟩ := request.invoke ok
+  have src := Split.parsed (data := 0xc000) (by decide) (by decide)
+    (SplitFixture.unlocking ok) unlock.parses small
+  exact ⟨t, request.enteredHash call src small (DigestLayout.hashes ok)⟩
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

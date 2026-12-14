@@ -1348,6 +1348,15 @@ separator and the two counted dispatches preserve it. The original
 loader specializes this result's setup with zero-filled gaps.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessInstalled`.
 
+[X86.EngineWitness.KeyHash.installedHash](../../BtcLean/Impl/ISA/X86/EngineWitnessInstalledHash.lean)
+keeps the transaction header, both script headers and the code
+separator through HASH160 publication. It uses the checked client
+calls and returns with explicit replies for allocation, SHA-256
+and RIPEMD-160 Write and Sum. Each primitive receives its own
+independent scratch choice. The upper engine fields are recovered
+from the same checked allocation request and stack update.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessInstalledHash`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

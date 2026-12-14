@@ -46,6 +46,28 @@ def ShaEntry (i count : Nat) (sig h : List UInt8) (signature key : Script.Token)
   ∃ u, ShaAt (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
     i sig h signature key u
 
+/-- The SHA-256 call retains the original key bytes for this same run. -/
+theorem HashAt.enteredSha {t u : State}
+    (run : HashAt m i sig h signature key t)
+    (call : ShaCall sig signature key t u)
+    (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
+    (unlock : PushSequence sig [signature, key]) :
+    ShaAt m i sig h signature key u := by
+  have writes : Scan.Framed t.mem u.mem hashFrame 448 := by
+    rw [call.memory]
+    exact shaStores_framed _ _ _ _
+  have data := run.views.after src writes
+  obtain ⟨pos, bound⟩ := unlock.bounds key (by simp)
+  refine ⟨⟨t, run, call⟩, data, pos, bound, call.len, ?_, ?_, ?_, ?_⟩
+  · rw [call.ptr]
+    exact data.second.readable pos
+  · rw [call.top]
+    exact readable (by decide)
+  · rw [call.top]
+    exact writable (by decide) (by decide)
+  · rw [call.ptr]
+    exact data.second.contents
+
 /-- Every selected input with a pair of nonempty pushes reaches the
 linked SHA-256 entry on the actual public-key payload. -/
 theorem sha256 (valid : i < count) (fit : count ≤ 2 ^ 21)
@@ -59,19 +81,6 @@ theorem sha256 (valid : i < count) (fit : count ≤ 2 ^ 21)
     run.toSha (Segment.readField (i := 6) ok rfl) (DigestLayout.parser ok)
   have src := Split.parsed (data := 0xc000) (by decide) (by decide)
     (SplitFixture.unlocking ok) unlock.parses small
-  have writes : Scan.Framed t.mem u.mem hashFrame 448 := by
-    rw [call.memory]
-    exact shaStores_framed _ _ _ _
-  have data := run.views.after src writes
-  obtain ⟨pos, bound⟩ := unlock.bounds key (by simp)
-  refine ⟨u, ⟨t, run, call⟩, data, pos, bound, call.len, ?_, ?_, ?_, ?_⟩
-  · rw [call.ptr]
-    exact data.second.readable pos
-  · rw [call.top]
-    exact readable (by decide)
-  · rw [call.top]
-    exact writable (by decide) (by decide)
-  · rw [call.ptr]
-    exact data.second.contents
+  exact ⟨u, run.enteredSha call src unlock⟩
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

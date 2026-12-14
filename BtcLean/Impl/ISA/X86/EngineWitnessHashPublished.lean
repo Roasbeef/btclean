@@ -29,9 +29,8 @@ variable {v out : State} {m : Memory}
 
 /-- The real primitive requests, replies and checked transfers lead
 to publication on the same stack. The continuation starts there. -/
-def HashThrough (i count : Nat) (sig h : List UInt8) (signature key : Script.Token)
+def HashThroughIn (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Script.Token)
     (next : State → Prop) : Prop :=
-  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
   ∃ u, ShaAt m i sig h signature key u ∧ ShaRequest u ∧
     ∀ first, ∃ back t w, shaReply first u = some back ∧
       WriteAt m sig signature key u back t w ∧
@@ -42,13 +41,18 @@ def HashThrough (i count : Nat) (sig h : List UInt8) (signature key : Script.Tok
           AfterHash m sig signature key u mid ret ∧ PlacedHash ret post ∧
           PublishedStack m post.mem sig signature key ∧ next post
 
+/-- The stock caller loads the ordered scripts and code over zero-filled gaps. -/
+def HashThrough (i count : Nat) (sig h : List UInt8) (signature key : Script.Token)
+    (next : State → Prop) : Prop :=
+  HashThroughIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+    i sig h signature key next
+
 /-- The same execution can be continued from its concrete publication state. -/
-theorem HashThrough.continueWith {P Q : State → Prop}
-    (run : HashThrough i count sig h signature key P)
+theorem HashThroughIn.continueWith {P Q : State → Prop}
+    (run : HashThroughIn m i sig h signature key P)
     (step : ∀ ret post, PlacedHash ret post →
-      PublishedStack (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
-        post.mem sig signature key → P post → Q post) :
-    HashThrough i count sig h signature key Q := by
+      PublishedStack m post.mem sig signature key → P post → Q post) :
+    HashThroughIn m i sig h signature key Q := by
   obtain ⟨u, start, req, responses⟩ := run
   refine ⟨u, start, req, ?_⟩
   intro first
@@ -61,6 +65,15 @@ theorem HashThrough.continueWith {P Q : State → Prop}
   obtain ⟨out, mid, ret, post, sum, done, resumed, returned, placed, stack, more⟩ := last third
   exact ⟨out, mid, ret, post, sum, done, resumed, returned, placed, stack,
     step ret post placed stack more⟩
+
+/-- The original caller can continue from the identical publication state. -/
+theorem HashThrough.continueWith {P Q : State → Prop}
+    (run : HashThrough i count sig h signature key P)
+    (step : ∀ ret post, PlacedHash ret post →
+      PublishedStack (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+        post.mem sig signature key → P post → Q post) :
+    HashThrough i count sig h signature key Q :=
+  HashThroughIn.continueWith run step
 
 /-- The public key digest occupies the third slot at the handler epilogue. -/
 def HashPublished (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
