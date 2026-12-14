@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Spend.KeyHashHandlers
+import BtcLean.Impl.ISA.Spend.KeyHashDigest
 import BtcLean.Impl.ISA.Spend.SplitBoundary
 import BtcLean.Impl.ISA.Spend.PushExample
 
@@ -13,13 +14,14 @@ import BtcLean.Impl.ISA.Spend.PushExample
   * A direct push followed by PUSHDATA1 reaches all four prefixes.
   * Two maximum size PUSHDATA4 pushes occupy 1,050 bytes and
     reach the same four points.
-  * Both examples reach all four linked OP_HASH160 handlers.
+  * Both examples reach all four linked OP_HASH160 handlers,
+    the two btcd Sum replies and both Core constructor calls.
 -/
 
 namespace BtcLean.Impl.ISA.Spend.KeyHashBoundary
 
 open SplitBoundary (input tx coin coins)
-open KeyHashFixture (Prefixes reach_four Handlers handlers_four)
+open KeyHashFixture (Prefixes reach_four Handlers handlers_four HashCalls hashCalls_four)
 
 set_option maxRecDepth 65536
 
@@ -88,5 +90,30 @@ theorem maximum_handlers :
     let sig := ([78, 8, 2, 0, 0] ++ a) ++ ([78, 8, 2, 0, 0] ++ b)
     Handlers 2 3 sig (List.replicate 20 0xac) ⟨78, a⟩ ⟨78, b⟩ :=
   handlers maximumSequence
+
+private theorem calls {sig : List UInt8} {signature key : Script.Token}
+    (seq : PushSequence sig [signature, key]) :
+    HashCalls 2 3 sig hash signature key := by
+  have size : hash.length = 20 := by decide
+  have a := seq.pairLength.trans (by decide : 1050 ≤ 10000)
+  have b := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
+  exact hashCalls_four (tx := tx _ a) (coins := coins _ b) (i := 2)
+    (input := input _ a) (coin := coin _ b) (show 3 ≤ 2 ^ 21 by decide)
+    rfl rfl rfl seq rfl size
+
+/-- A direct push and a PUSHDATA1 on input two of three reach
+the four hash calls with the byte one as the key. -/
+theorem mixed_calls :
+    HashCalls 2 3 PushExample.bytes (List.replicate 20 0xac) ⟨1, [0]⟩ ⟨76, [1]⟩ :=
+  calls PushExample.seq
+
+/-- The two maximum pushes supply the complete 520-byte key to
+the four callers, including both modeled Go digest results. -/
+theorem maximum_calls :
+    let a := List.replicate 520 (76 : UInt8)
+    let b := List.replicate 520 (255 : UInt8)
+    let sig := ([78, 8, 2, 0, 0] ++ a) ++ ([78, 8, 2, 0, 0] ++ b)
+    HashCalls 2 3 sig (List.replicate 20 0xac) ⟨78, a⟩ ⟨78, b⟩ :=
+  calls maximumSequence
 
 end BtcLean.Impl.ISA.Spend.KeyHashBoundary

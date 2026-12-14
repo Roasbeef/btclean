@@ -1524,6 +1524,9 @@ Checked claims:
 * [Spend.agree_pushSequenceOverLimit](Spend/PushLimitAgreement.lean)
   proves rejection by both clients on both targets at the first
   excess push, including a potential earlier constructor error.
+* [KeyHashFixture.hashCalls_four_of_weight](Spend/KeyHashDigest.lean)
+  reads both btcd Sum result slices as the same HASH160 and reaches
+  both Core SHA-256 constructors with the copied key.
 * [KeyHashFixture.handlers_four_of_weight](Spend/KeyHashHandlers.lean)
   reaches the four linked OP_HASH160 handlers with the same
   signature and duplicated key from the selected input.

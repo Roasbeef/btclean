@@ -211,6 +211,16 @@ the copy raises the depth to 1,001. For depths 1 through 999,
 the original top decides, subject to the unexpected witness rule.
 Replay with `lake build BtcLean.Impl.ISA.Spend.Dup`.
 
+The [four hash calls](../../BtcLean/Impl/ISA/Spend/KeyHashDigest.lean)
+use the same selected input and ordered coins. Each btcd caller
+resumes after three explicit crypto responses. Independent scratch
+choices still give the same 20 bytes through x10 and x11 on RV64
+and RAX and RBX on x86-64. The returned slices match the locking
+hash exactly when the independent HASH160 does. Both Core callers
+reach their SHA-256 constructors. Stack replacement, comparison
+and signature checks are outside this result. Replay with
+`lake build BtcLean.Impl.ISA.Spend.KeyHashBoundary`.
+
 The [four hash handlers](../../BtcLean/Impl/ISA/Spend/KeyHashHandlers.lean)
 start with the key above the original key and signature. The two
 btcd headers refer to one slice. Core has two disjoint key buffers.

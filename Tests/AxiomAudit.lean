@@ -1115,6 +1115,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.stack_after_hash
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.handlers_four
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.handlers_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.goDigests
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.hashCalls_four
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.hashCalls_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.mixed_calls
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.maximum_calls
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.mixed_handlers
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.maximum_handlers
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.mixed
