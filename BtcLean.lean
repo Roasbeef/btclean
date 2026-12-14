@@ -1173,6 +1173,10 @@ import BtcLean.Impl.ISA.X86.EngineWitnessShaEffect
 import BtcLean.Impl.ISA.X86.EngineWitnessShaAnswer
 import BtcLean.Impl.ISA.X86.EngineWitnessShaResult
 import BtcLean.Impl.ISA.X86.EngineWitnessShaEntry
+import BtcLean.Impl.ISA.X86.ExecuteRipemdCall
+import BtcLean.Impl.ISA.X86.ExecuteRipemdFrame
+import BtcLean.Impl.ISA.X86.EngineWitnessRipemdCall
+import BtcLean.Impl.ISA.X86.EngineWitnessRipemd
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

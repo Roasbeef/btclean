@@ -1,15 +1,15 @@
 import BtcLean.Impl.ISA.X86.EngineWitnessHashRequest
 
 /-!
-  # The x86-64 btcd caller with both hash functions in memory
+  # The x86-64 btcd caller with the hash routines in memory
 
-  Install the two executable hash functions and the Go array
+  Install the executable hash routines and the Go array
   descriptor in addition to the existing opcodeHash160 fixture.
   Earlier callers keep their original byte layouts.
 
   Checked claims:
   * All linked segments and the selected script slices fit in order.
-  * Both hash functions and the digest and byte descriptors
+  * The hash routines and the digest and byte descriptors
     are protected outside the caller frame.
 -/
 
@@ -27,11 +27,15 @@ set_option maxRecDepth 32768
 
 variable {i count : Nat} {sig pk : List UInt8}
 
-/-- Both hash functions fit between makeslice and executeOpcode.
+/-- The hash routines fit between makeslice and executeOpcode.
 The array descriptor follows the byte descriptor. -/
 def images : List Segment :=
   HashLayout.images.take 3 ++
-    [.image btcdAMD64Sha256Base btcdAMD64Sha256, .image btcdAMD64Hash160Base btcdAMD64Hash160] ++
+    [.image btcdAMD64Sha256Base btcdAMD64Sha256,
+      .image btcdAMD64RipemdWriteBase btcdAMD64RipemdWrite,
+      .image btcdAMD64RipemdSumBase btcdAMD64RipemdSum,
+      .image btcdAMD64Ripemd160Base btcdAMD64Ripemd160,
+      .image btcdAMD64Hash160Base btcdAMD64Hash160] ++
     (HashLayout.images.drop 3).take 17 ++
     .image btcdAMD64DigestTypeBase btcdAMD64DigestType :: HashLayout.images.drop 20
 
@@ -87,10 +91,10 @@ theorem types (ok : Segment.ordered 0 (parts i count sig pk) = true) :
       (UserSpan permissions.readable btcdAMD64DigestTypeBase btcdAMD64DigestType.size) ∧
     Loaded live old (memory i count sig pk) btcdAMD64ByteTypeBase btcdAMD64ByteType
       (UserSpan permissions.readable btcdAMD64ByteTypeBase btcdAMD64ByteType.size) :=
-  ⟨⟨Segment.mapped (i := 32) ok rfl, readable (by decide +kernel),
+  ⟨⟨Segment.mapped (i := 35) ok rfl, readable (by decide +kernel),
     high (by decide) (by decide +kernel),
     separate (by decide) (by decide +kernel) (.inl (by decide))⟩,
-    reload ok 31 rfl (descriptor 35 rfl (by decide +kernel))⟩
+    reload ok 34 rfl (descriptor 35 rfl (by decide +kernel))⟩
 
 /-- Both hash functions are installed before the constructor starts. -/
 theorem hashes (ok : Segment.ordered 0 (parts i count sig pk) = true) :
@@ -98,6 +102,6 @@ theorem hashes (ok : Segment.ordered 0 (parts i count sig pk) = true) :
       (UserSpan permissions.executable btcdAMD64Hash160Base btcdAMD64Hash160.size) ∧
     Loaded live old (memory i count sig pk) btcdAMD64Sha256Base btcdAMD64Sha256
       (UserSpan permissions.executable btcdAMD64Sha256Base btcdAMD64Sha256.size) :=
-  ⟨code ok 14 rfl (by decide +kernel), code ok 13 rfl (by decide +kernel)⟩
+  ⟨code ok 17 rfl (by decide +kernel), code ok 13 rfl (by decide +kernel)⟩
 
 end BtcLean.Impl.ISA.X86.EngineWitness.DigestLayout

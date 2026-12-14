@@ -29,7 +29,7 @@ private theorem disabled (ok : Segment.ordered 0 (parts i count sig pk) = true) 
   have zero : ∀ j : Nat, j < 8 → memory i count sig pk (btcdAMD64Barrier + BitVec.ofNat 64 j) =
       ((0 : Word) >>> (8 * j)).truncate 8 :=
     Segment.installed (seg := .field btcdAMD64Barrier 0) ok
-      (Segment.listed (i := 42) rfl)
+      (Segment.listed (i := 45) rfl)
   simp (disch := decide) only [readLE, zero]
   rfl
 
@@ -37,15 +37,15 @@ private theorem disabled (ok : Segment.ordered 0 (parts i count sig pk) = true) 
 theorem setup (ok : Segment.ordered 0 (parts i count sig pk) = true) :
     Setup permissions live old (memory i count sig pk) := by
   have h := EngineWitness.setup
-  exact ⟨reload ok 20 rfl h.engine, reload ok 11 rfl h.allocator,
-    reload ok 35 rfl h.engineType, reload ok 33 rfl h.pairType, h.flag,
+  exact ⟨reload ok 23 rfl h.engine, reload ok 11 rfl h.allocator,
+    reload ok 38 rfl h.engineType, reload ok 36 rfl h.pairType, h.flag,
     h.protectedFlag, h.separate, disabled ok, h.frame, h.read, h.write⟩
 
 /-- The stack allocator and element descriptor are present. -/
 theorem stackSetup (ok : Segment.ordered 0 (parts i count sig pk) = true) :
     StackSetup permissions live old (memory i count sig pk) := by
   have h := EngineWitness.stackSetup
-  exact ⟨reload ok 12 rfl h.allocator, reload ok 30 rfl h.element⟩
+  exact ⟨reload ok 12 rfl h.allocator, reload ok 33 rfl h.element⟩
 
 /-- Both parser images, the guard and the complete opcode table are initialized. -/
 theorem parser (ok : Segment.ordered 0 (parts i count sig pk) = true) :
@@ -53,33 +53,33 @@ theorem parser (ok : Segment.ordered 0 (parts i count sig pk) = true) :
   have h := EngineWitness.unlocking.image
   have guard : readLE (memory i count sig pk) (Split.regs i pk 14 + 16) 8 = 0x7000 :=
     Segment.readField (i := 6) ok rfl
-  exact ⟨reload ok 23 rfl h.parser, reload ok 29 rfl h.next, h.guard, h.apart,
+  exact ⟨reload ok 26 rfl h.parser, reload ok 32 rfl h.next, h.guard, h.apart,
     by rw [guard]; decide, h.pointer, h.records, h.hits,
-    live_amd64 (Segment.readField (i := 41) ok rfl)
-      (Segment.records (i := 40) ok rfl) (Segment.mapped (i := 39) ok rfl)⟩
+    live_amd64 (Segment.readField (i := 44) ok rfl)
+      (Segment.records (i := 43) ok rfl) (Segment.mapped (i := 42) ok rfl)⟩
 
 open BtcLean.Impl.ISA.X86.Execute
 
 /-- The images for Execute, its loop and Step are installed. -/
 theorem executeCode (ok : Segment.ordered 0 (parts i count sig pk) = true) :
     Images permissions live old (memory i count sig pk) :=
-  ⟨code ok 18 rfl (by decide +kernel),
-    code ok 19 rfl (by decide +kernel),
-    code ok 17 rfl (by decide +kernel)⟩
+  ⟨code ok 21 rfl (by decide +kernel),
+    code ok 22 rfl (by decide +kernel),
+    code ok 20 rfl (by decide +kernel)⟩
 
 /-- The caller has both opcode dispatch functions and the indexed table. -/
 theorem dispatchCode (ok : Segment.ordered 0 (parts i count sig pk) = true) :
     DispatchImages permissions live old (memory i count sig pk) :=
-  ⟨code ok 15 rfl (by decide +kernel),
-    code ok 22 rfl (by decide +kernel),
-    reload ok 38 rfl (descriptor 41 rfl (by decide +kernel)), readable (by decide)⟩
+  ⟨code ok 18 rfl (by decide +kernel),
+    code ok 25 rfl (by decide +kernel),
+    reload ok 41 rfl (descriptor 41 rfl (by decide +kernel)), readable (by decide)⟩
 
 /-- The linked DropN code and its conversion data are available. -/
 theorem dropCode (ok : Segment.ordered 0 (parts i count sig pk) = true) :
     DropImages permissions live old (memory i count sig pk) :=
-  ⟨code ok 27 rfl (by decide +kernel),
+  ⟨code ok 30 rfl (by decide +kernel),
     code ok 10 rfl (by decide +kernel),
-    reload ok 37 rfl (descriptor 40 rfl (by decide +kernel))⟩
+    reload ok 40 rfl (descriptor 40 rfl (by decide +kernel))⟩
 
 open KeyHash
 
@@ -98,10 +98,10 @@ theorem start {h : List UInt8} {signature key : Script.Token}
   obtain ⟨v, run, handler⟩ :=
     mappedOn ok rfl unlock size (entry valid fit small pkSmall) rfl rfl env
       (stackSetup ok) image (executeCode ok) (dispatchCode ok) (dropCode ok)
-      (code ok 28 rfl (by decide +kernel)) (code ok 21 rfl (by decide +kernel))
+      (code ok 31 rfl (by decide +kernel)) (code ok 24 rfl (by decide +kernel))
   obtain ⟨out, req, head, link, before⟩ :=
     run.allocateOn (Segment.readField (i := 6) ok rfl) image
-      (code ok 26 rfl (by decide +kernel)) handler
+      (code ok 29 rfl (by decide +kernel)) handler
   have src := Split.parsed (data := 0xc000) (by decide) (by decide)
     (SplitFixture.unlocking ok) unlock.parses small
   exact ⟨v, out, run.requestAt unlock src env req head link before⟩

@@ -593,6 +593,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessHashRequest
 import BtcLean.Impl.ISA.X86.EngineWitnessHashMapped
 import BtcLean.Impl.ISA.X86.EngineWitnessShaResult
 import BtcLean.Impl.ISA.X86.EngineWitnessShaEntry
+import BtcLean.Impl.ISA.X86.EngineWitnessRipemd
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -2150,6 +2151,7 @@ run_cmd do
     ``ISA.X86.EngineWitness.KeyHash.mapped,
     ``ISA.X86.EngineWitness.KeyHash.sha256Reply,
     ``ISA.X86.EngineWitness.KeyHash.sha256,
+    ``ISA.X86.EngineWitness.KeyHash.ripemd,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -3134,6 +3136,32 @@ run_cmd do
           ``ISA.X86.Execute.hashPop, ``ISA.X86.Execute.hashAllocate, ``ISA.DigestInfo.amd64,
           ``ISA.X86.EngineWitness.KeyHash.digestReply, ``ISA.X86.Execute.invokeHash,
           ``ISA.SpendImages.btcdAMD64Hash160, ``ISA.SpendImages.btcdAMD64Sha256,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.KeyHash.ripemd then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.sha256Reply,
+            ``ISA.X86.EngineWitness.KeyHash.AfterSha.arrive,
+            ``ISA.X86.EngineWitness.KeyHash.ripemdCode, ``ISA.Spend.SplitFixture.unlocking,
+            ``ISA.X86.EngineWitness.DigestLayout.parser, ``ISA.RV64.EngineWitness.Segment.readField]),
+          (``ISA.X86.EngineWitness.KeyHash.AfterSha.arrive,
+            [``ISA.X86.EngineWitness.KeyHash.AfterSha.invoke,
+              ``ISA.X86.EngineWitness.KeyHash.HashLive.after,
+              ``ISA.X86.EngineWitness.KeyHash.RipemdCode.after, ``ISA.X86.Execute.ripemdStores_framed]),
+          (``ISA.X86.EngineWitness.KeyHash.AfterSha.invoke, [``ISA.X86.Execute.invokeRipemd,
+            ``ISA.X86.Execute.ripemdStores_byte, ``ISA.X86.Execute.ripemdStores_saved]),
+          (``ISA.X86.EngineWitness.KeyHash.ripemdCode, [``ISA.X86.EngineWitness.DigestLayout.code]),
+          (``ISA.X86.EngineWitness.KeyHash.RipemdCode.after,
+            [``ISA.RV64.NewEngine.Loaded.after])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDup,
+          ``ISA.X86.Execute.hashPop, ``ISA.X86.Execute.hashAllocate, ``ISA.DigestInfo.amd64,
+          ``ISA.X86.Execute.invokeHash, ``ISA.X86.Execute.invokeSha, ``ISA.ShaReply.digest,
+          ``ISA.X86.EngineWitness.KeyHash.shaReply, ``BtcLean.Sha256.sha256,
+          ``ISA.SpendImages.btcdAMD64Hash160, ``ISA.SpendImages.btcdAMD64Ripemd160,
+          ``ISA.SpendImages.btcdAMD64RipemdWrite, ``ISA.SpendImages.btcdAMD64RipemdSum,
           ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then

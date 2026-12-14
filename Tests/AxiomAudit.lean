@@ -1002,6 +1002,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ShaAt.finish
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.sha256Reply
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.sha256
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.invokeRipemd
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.ripemdStores_framed
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.ripemdStores_saved
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.ripemdStores_byte
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.AfterSha.invoke
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.RipemdCode.after
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ripemdCode
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.AfterSha.arrive
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ripemd
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes

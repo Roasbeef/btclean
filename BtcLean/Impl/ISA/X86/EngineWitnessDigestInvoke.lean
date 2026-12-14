@@ -69,7 +69,7 @@ theorem RequestAt.invoke
   obtain ⟨_, _, _, _, _, _, _, ⟨_, _, _, _, _, _, call⟩, _⟩ := run.1
   have req := run.2.1
   have image := (DigestLayout.code ok (a := btcdAMD64OpcodeHash160Base)
-    (bytes := btcdAMD64OpcodeHash160) 21 rfl (by decide +kernel)).after run.2.2.1
+    (bytes := btcdAMD64OpcodeHash160) 24 rfl (by decide +kernel)).after run.2.2.1
   obtain ⟨pc, stack, base, thread, tls, lo, hi, keeps⟩ := answer.abi
   rw [run.2.2.2.2.1] at pc
   rw [req.top, BitVec.add_assoc] at stack

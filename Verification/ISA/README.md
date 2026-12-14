@@ -1034,6 +1034,16 @@ stack result area. The separate 20-byte allocation is still zero.
 The claim ends at entry, before the SHA-256 implementation runs.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessShaEntry`.
 
+[X86.EngineWitness.KeyHash.ripemd](../../BtcLean/Impl/ISA/X86/EngineWitnessRipemd.lean)
+checks Hash160 from +48 through the CALL to scriptcrypto.Ripemd160
+at `0x781fc0`. The two MOVUPS copies pass exactly the SHA-256 digest
+of the second unlocking item, with length and capacity both 32.
+The pushed link points to Hash160 +87. The two original items,
+the guard and both outer frame links survive. The wrapper and
+its Write and Sum methods are executable in the extended fixture.
+This claim stops at the wrapper entry.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessRipemd`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
