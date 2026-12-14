@@ -3752,6 +3752,12 @@ offset 750. It skips payload deletion, releases the 24-byte element
 and returns false. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyZero`.
 
+[X86.Verify.pairTest](../../BtcLean/Impl/ISA/X86/VerifyPairChoice.lean)
+starts at the verifier entry and follows both interpreter calls to the
+truth test. The first bulk copy uses `PushLibrary`. The runtime provides
+the second copy binding and live spans at the reached append.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyPairChoice`.
+
 [X86.Verify.returns_payload](../../BtcLean/Impl/ISA/X86/VerifyPushSpend.lean)
 checks the final truth scan on the item produced by EvalScript.
 False items reach the error path before the witness check. True

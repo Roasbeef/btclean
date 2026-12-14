@@ -3823,6 +3823,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Pushed.mapped
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Pushed.item
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Pushed.test
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.PairPushed.reader
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.PairPushed.test
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.PairPushed.mapped
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.pairLength
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.ownedPair
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.startPair
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.pairTest
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Suffix.pushChecks
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finishFalsePush
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Suffix.finishPush

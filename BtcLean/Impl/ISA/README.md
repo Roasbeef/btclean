@@ -1097,6 +1097,8 @@ Checked claims:
 * [X86.Verify.finishZero](X86/VerifyZero.lean) checks the false
   result of the top item test, the error write and the release of
   the single 24-byte stack allocation.
+* [X86.Verify.pairTest](X86/VerifyPairChoice.lean) checks both
+  interpreter calls and reads the truth value from the second slot.
 * [X86.Verify.returns_payload](X86/VerifyPushSpend.lean) checks
   VerifyScript for an empty scriptSig and one nonempty locking
   push. The checked return distinguishes false data, unexpected

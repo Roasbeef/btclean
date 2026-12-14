@@ -348,6 +348,7 @@ import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
 import BtcLean.Impl.ISA.X86.VerifyPushSpend
+import BtcLean.Impl.ISA.X86.VerifyPairChoice
 import BtcLean.Impl.ISA.X86.VerifyZeroNops
 import BtcLean.Impl.ISA.X86.VerifyNumberSuffix
 import BtcLean.Impl.ISA.X86.VerifyOverZero
@@ -1355,6 +1356,7 @@ run_cmd do
     ``ISA.X86.Verify.testZero, ``ISA.X86.Verify.routeFalse, ``ISA.X86.Verify.finishZero,
     ``ISA.X86.Verify.Zero.evaluate, ``ISA.X86.Verify.returns_zero,
     ``ISA.X86.Verify.Pushed.test, ``ISA.X86.Verify.Suffix.pushChecks,
+    ``ISA.X86.Verify.PairPushed.test, ``ISA.X86.Verify.startPair, ``ISA.X86.Verify.pairTest,
     ``ISA.X86.Verify.finishFalsePush, ``ISA.X86.Verify.Suffix.finishPush,
     ``ISA.X86.Verify.returns_payload,
     ``ISA.X86.Eval.countNop, ``ISA.X86.Eval.jumpNop, ``ISA.X86.Eval.dispatchNop,
@@ -2782,6 +2784,22 @@ run_cmd do
           ``ISA.X86.checked_of_decodeAt, ``ISA.Spend.scriptCheck_zeroNops,
           ``ISA.Spend.eval_zeroNops] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.pairTest then
+      for part in [``ISA.X86.Verify.startPair, ``ISA.X86.Verify.reachPk,
+          ``ISA.X86.Verify.Zero.pushInputs, ``ISA.X86.Verify.PushLibrary.after,
+          ``ISA.X86.Verify.PairPushed.test, ``ISA.X86.Verify.PairPushed.mapped,
+          ``ISA.X86.Verify.pairLength, ``ISA.X86.Verify.ownedPair, ``ISA.X86.Verify.topItem,
+          ``ISA.X86.Verify.scanItem, ``ISA.X86.Verify.truthPrefix,
+          ``ISA.X86.Eval.Payload.returns_pair, ``ISA.X86.Eval.Payload.secondReturned,
+          ``ISA.X86.Eval.Payload.pairAllocations, ``ISA.X86.Eval.Payload.pairStorage,
+          ``ISA.X86.Eval.Payload.pairFreeFrame, ``ISA.X86.Eval.Payload.Installed.finish,
+          ``ISA.X86.Eval.Payload.PairSuccess.refines, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.Verify.Pushed.test, ``ISA.X86.Verify.singleItem,
+          ``ISA.X86.Eval.Payload.returns_single, ``ISA.X86.Eval.Copy.returns_zero,
+          ``ISA.X86.Verify.Suffix.finishPush] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Verify.returns_payload then
       for part in [``ISA.X86.Verify.reachPk, ``ISA.X86.Verify.Zero.pushInputs,
           ``ISA.X86.Verify.PushLibrary.after, ``ISA.X86.Eval.Payload.returns_single,
