@@ -28,16 +28,18 @@ variable {p : Permissions} {r : Nat → Word} {live : Word → Prop}
   {response : State → Option State} {s t : State} {rest : Items} {bytes : List UInt8}
 
 /-- An empty saved stack leads to the first occupied slot of the
-main stack. The end register receives the end of the prefix. -/
-theorem Pending.first (h : Pending p (withRegion live array (24 * capacity)) s.mem
+main stack. The end register receives the stored end, which can
+include a final null slot after the allocated prefix. -/
+theorem Pending.firstAt {endPtr : Word}
+    (h : Pending p (withRegion live array (24 * capacity)) s.mem
       array ((ptr, bytes) :: rest))
     (env : Cleanup p live base sp guard canary r s.mem)
     (pc : s.pc = base + 380) (state : Leaving r sp guard verdict s.regs)
     (empty : s.regs 23 = 0) (finish : s.regs 22 = 0)
-    (stack : Output.Header s.mem (sp + 56) array (stackEnd array ((ptr, bytes) :: rest))
-      (array + word (24 * capacity))) :
+    (stack : Output.Header s.mem (sp + 56) array endPtr
+      (array + word (24 * capacity))) (more : array ≠ endPtr) :
     CheckedArrives p s (SelectedPayload base sp guard verdict array
-      (stackEnd array ((ptr, bytes) :: rest)) ptr r s.mem) := by
+      endPtr ptr r s.mem) := by
   obtain ⟨loc, rs, m⟩ := s
   dsimp only at pc state empty finish env stack h
   subst loc
@@ -49,10 +51,23 @@ theorem Pending.first (h : Pending p (withRegion live array (24 * capacity)) s.m
   have last := stack.2.1
   rw [BitVec.add_assoc] at last
   obtain ⟨t, next, dest, mem, leave, cur, stop, value⟩ :=
-    destroyFirst env.code.1 env.frame.1 aligned held stack.1 last h.access.2.2 h.access.1
+    destroyFirst env.code.1 env.frame.1 aligned held stack.1 last more h.access.1
       h.entries.head.1.1 env.code.2.1
   rw [ite_eq_right h.owned.head.2.1.1] at dest
   exact ⟨t, trace.trans next, dest, mem, leave, cur, stop, value⟩
+
+/-- An empty saved stack leads to the first occupied slot of the
+main stack. The end register receives the end of the prefix. -/
+theorem Pending.first (h : Pending p (withRegion live array (24 * capacity)) s.mem
+      array ((ptr, bytes) :: rest))
+    (env : Cleanup p live base sp guard canary r s.mem)
+    (pc : s.pc = base + 380) (state : Leaving r sp guard verdict s.regs)
+    (empty : s.regs 23 = 0) (finish : s.regs 22 = 0)
+    (stack : Output.Header s.mem (sp + 56) array (stackEnd array ((ptr, bytes) :: rest))
+      (array + word (24 * capacity))) :
+    CheckedArrives p s (SelectedPayload base sp guard verdict array
+      (stackEnd array ((ptr, bytes) :: rest)) ptr r s.mem) :=
+  h.firstAt env pc state empty finish stack h.access.2.2
 
 /-- With an empty saved stack and a nonempty main stack, the linked
 verifier deletes exactly the occupied payloads and the whole array.

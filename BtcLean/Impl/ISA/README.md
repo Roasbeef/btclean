@@ -1958,6 +1958,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reject](RV64/VerifyKeyHashReject.lean)
+  returns false from RV64 Core VerifyScript on a mismatching P2PKH
+  commitment with status 11 and the caller registers restored.
 * [RV64.VerifySplitFixture.KeyHash.failComparison](RV64/VerifyKeyHashFailureEval.lean)
   checks RV64 Core status 11, reader destruction and the false return to
   VerifyScript on every mismatch.

@@ -3677,6 +3677,14 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 verifier return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashReject.lean)
+proves rejection when the selected key misses its commitment. The verifier
+releases the signature and key, skips the null Boolean, frees the array,
+checks its guard and returns false with EQUALVERIFY error 11. This path
+never invokes a signature checker. It allows every admitted comparison
+result and uses the sequence pool for allocation and release.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashReject`.
+
 The [RV64 mismatch return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashFailureEval.lean)
 resumes at the checked error block, reloads the empty alternate stack and
 stores error 11. A sized delete releases the twenty-byte reader buffer.
