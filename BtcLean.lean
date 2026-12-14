@@ -228,6 +228,8 @@ import BtcLean.Impl.ISA.RV64.VerifyFirst
 import BtcLean.Impl.ISA.RV64.VerifyDirect
 import BtcLean.Impl.ISA.RV64.VerifyMalformedNops
 import BtcLean.Impl.ISA.RV64.VerifyOpcodeFailure
+import BtcLean.Impl.ISA.RV64.VerifyNopUnlock
+import BtcLean.Impl.ISA.RV64.VerifyNopsEmpty
 import BtcLean.Impl.ISA.RV64.VerifyFalse
 import BtcLean.Impl.ISA.RV64.VerifyZeroEntry
 import BtcLean.Impl.ISA.RV64.VerifyZeroFrame
@@ -334,6 +336,7 @@ import BtcLean.Impl.ISA.RV64.EvalNopFrame
 import BtcLean.Impl.ISA.RV64.EvalNopData
 import BtcLean.Impl.ISA.RV64.EvalNopCursor
 import BtcLean.Impl.ISA.RV64.EvalNopPrefix
+import BtcLean.Impl.ISA.RV64.EvalNops
 import BtcLean.Impl.ISA.RV64.EvalPositive
 import BtcLean.Impl.ISA.RV64.EvalPositiveReturn
 import BtcLean.Impl.ISA.RV64.EvalPositiveNops

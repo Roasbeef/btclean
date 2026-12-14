@@ -1141,6 +1141,12 @@ Checked claims:
   OP_NOPs and one OP_1 through OP_16. The original locking script
   survives both allocations. The [template calls](RV64/VerifyNonmatchingCalls.lean)
   return false and the verifier checks for an unexpected witness.
+* [Verify.reachPkNops](RV64/VerifyNopUnlock.lean) proves that
+  a nonempty scriptSig of up to 201 OP_NOPs reaches the locking
+  script with the chosen witness, P2SH flag and both stacks intact.
+  [Verify.returns_nopsEmpty](RV64/VerifyNopsEmpty.lean) proves
+  that an empty locking script then leaves the selected input
+  without a true stack item. The verifier returns false.
 * [Eval.handlerAt](RV64/EvalFirstHandler.lean) checks dispatch
   from a decoded one-byte token at any active position with the
   mask and empty work vectors intact, excluding OP_CODESEPARATOR.

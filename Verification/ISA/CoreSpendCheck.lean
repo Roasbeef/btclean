@@ -16,6 +16,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   Run the linked operator new with a response at its malloc PLT target.
   On RV64 also model operator new directly and exercise delete stack reuse.
   Use the proved RV64 replay step between runtime calls.
+  Check successful nonempty unlocking scripts through final empty stack rejection.
   Check both sides of the 201-operation limit with OP_NOP before OP_1.
   Exercise both witness layouts, malformed pushes and version boundaries.
   Check first-token failures in both scriptSig and scriptPubKey.
@@ -334,6 +335,33 @@ private def checkRV (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
           readLE out.mem (0x8000 - 720 - 8) 8 == coreRV64VerifyScriptBase + 472 &&
           [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => out.regs i == r i) do
         throw (IO.userError "Incorrect verdict or frame after delete reused the helper stack.")
+
+-- Both interpreter calls succeed. The outer verifier rejects the empty stack.
+private def checkNopUnlock (count : Nat) (pkIndirect : Bool) (flags witness err : Word) :
+    IO Unit := do
+  let indirect := decide (count > 28)
+  let (r, m, fills, _, expected, _) := rvFixture none indirect pkIndirect flags witness err
+  let m := extra m
+  let start : Word := if indirect then 0x2400 else 0x2000
+  let bytes : Memory := fun a => if (a - start).toNat < count then 97 else m a
+  let m := storeLE 4 bytes 0x201c (BitVec.ofNat 64 (count + if indirect then 29 else 0))
+  let (s, calls) ← IO.ofExcept (runRVTo coreRV64EvalScriptBase true false
+    ⟨coreRV64VerifyScriptBase, r, m⟩ 0 fills (1800 + 220 * count))
+  let sp : Word := 0x8000 - 720
+  let chosen := if witness == 0 then coreRV64VerifyScriptBase + 0x6c32ce else witness
+  -- These synthetic fills preserve the retired interpreter frame. Its count
+  -- distinguishes this replay from an accidentally empty unlocking script.
+  unless readLE s.mem (sp - 1744 + 72) 8 == BitVec.ofNat 64 count do
+    throw (IO.userError s!"Missing {count} unlocking OP_NOPs at the second call.")
+  unless calls == 2 && s.regs 10 == sp + 56 && s.regs 11 == 0x3000 &&
+      s.regs 18 == chosen && readLE s.mem (sp + 8) 8 == (flags &&& 1) &&
+      readLE s.mem 0x4000 4 == (if err == 0 then 0xffffffff else 0) &&
+      [56, 64, 72, 80, 88, 96].all (fun off => readLE s.mem (sp + off) 8 == 0) do
+    throw (IO.userError s!"Incorrect locking entry after {count} unlocking OP_NOPs.")
+  let (t, visits) ← IO.ofExcept (runRV true false s calls [] 800)
+  unless visits == 2 && t.regs 10 == 0 && readLE t.mem 0x4000 4 == expected &&
+      [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => t.regs i == r i) do
+    throw (IO.userError s!"Unexpected empty stack return after {count} unlocking OP_NOPs.")
 
 -- A 28-byte prevector still fits inline. Larger scripts use the external buffer.
 private def checkNops (count : Nat) : IO Unit := do
@@ -810,6 +838,10 @@ end CoreSpendCheck
 
 /-- Vary each storage choice independently, both pointer arguments and three flag masks. -/
 def main : IO Unit := do
+  for count in [1, 28, 29, 201] do
+    for (flags, witness, err) in [(0, 0, 0), (0x20e15, 0x4500, 0x4000)] do
+      CoreSpendCheck.checkNopUnlock count (flags != 0) flags witness err
+  IO.println "RV64 passed 8 OP_NOP unlocking calls through the final empty stack error."
   for (count, pos, nextByte) in [(0, 0, 1), (2, 4, 17), (200, 9998, 9999)] do
     for (n, k) in [(0, 0), (1, 2), (1000, 0), (0, 1000), (501, 499), (501, 500)] do
       CoreSpendCheck.checkSeparator count pos nextByte n k

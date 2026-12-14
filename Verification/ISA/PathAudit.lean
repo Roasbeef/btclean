@@ -66,6 +66,7 @@ import BtcLean.Impl.ISA.RV64.VerifyBadUnlock
 import BtcLean.Impl.ISA.RV64.VerifyDirect
 import BtcLean.Impl.ISA.RV64.VerifyMalformedNops
 import BtcLean.Impl.ISA.RV64.VerifyOpcodeFailure
+import BtcLean.Impl.ISA.RV64.VerifyNopsEmpty
 import BtcLean.Impl.ISA.RV64.EvalPayloadCall
 import BtcLean.Impl.ISA.RV64.EvalPayloadPush
 import BtcLean.Impl.ISA.RV64.EvalPayloadReturn
@@ -623,6 +624,8 @@ run_cmd do
     ``ISA.RV64.Verify.reachFirst, ``ISA.RV64.Verify.returns_direct,
     ``ISA.RV64.Verify.returns_malformedNops,
     ``ISA.RV64.Verify.returns_opcodeFailure,
+    ``ISA.RV64.Verify.reachSigWithWitness, ``ISA.RV64.Verify.reachPkNops,
+    ``ISA.RV64.Verify.returns_nopsEmpty,
     ``ISA.RV64.Verify.finishCount, ``ISA.RV64.Verify.returns_overCount,
     ``ISA.RV64.Verify.finishFailed, ``ISA.RV64.Verify.returns_malformed,
     ``ISA.RV64.Verify.returns_disabled,
@@ -687,6 +690,7 @@ run_cmd do
     ``ISA.RV64.Eval.firstToken,
     ``ISA.RV64.Eval.readToken, ``ISA.RV64.Eval.readAt, ``ISA.RV64.Eval.repeatNop,
     ``ISA.RV64.Eval.afterNops,
+    ``ISA.RV64.Eval.returns_nops,
     ``ISA.RV64.Eval.repeatNopKeeping, ``ISA.RV64.Eval.readerAfterNops,
     ``ISA.RV64.Eval.Numeric.returns_positive,
     ``ISA.RV64.Eval.Numeric.finishPositive, ``ISA.RV64.Eval.Numeric.returns_positiveNops,
@@ -1029,6 +1033,19 @@ run_cmd do
       for part in [``ISA.RV64.Verify.reachSig, ``ISA.RV64.Verify.reachPk,
           ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.reachPkNops then
+      for part in [``ISA.RV64.Verify.reachSigWithWitness, ``ISA.RV64.Verify.Locking.programAt,
+          ``ISA.RV64.Verify.CountData.inputsAt, ``ISA.RV64.Eval.returns_nops,
+          ``ISA.RV64.Verify.readerFrameAt, ``ISA.RV64.Verify.Environment.afterReader,
+          ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Verify.preparePk,
+          ``ISA.RV64.Verify.secondEval, ``ISA.RV64.Memset.arrives, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.returns_nopsEmpty then
+      for part in [``ISA.RV64.Verify.reachPkNops, ``ISA.RV64.Verify.evaluate,
+          ``ISA.RV64.Eval.returns_empty, ``ISA.RV64.Verify.finish, ``ISA.RV64.Verify.reject,
+          ``ISA.RV64.Verify.retire, ``ISA.Spend.scriptCheck_nopsEmpty, ``ISA.Spend.eval_nops,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.returns_opcodeFailure then
       for part in [``ISA.RV64.Verify.reachFirst, ``ISA.RV64.Verify.Locking.programAt,
           ``ISA.RV64.Verify.CountData.inputsAt, ``ISA.RV64.Verify.emptyMainStack,
@@ -1320,6 +1337,12 @@ run_cmd do
     if n == ``ISA.RV64.Eval.AtHandler.returns_report then
       for part in [``ISA.RV64.Eval.retireStatus, ``ISA.RV64.Eval.retire,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.returns_nops then
+      for part in [``ISA.RV64.Eval.afterNops, ``ISA.RV64.Eval.nopToLimit,
+          ``ISA.RV64.Eval.returns_last, ``ISA.RV64.Eval.returns_success,
+          ``ISA.RV64.Eval.retireStatus, ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.handlerAfterNops then
       for part in [``ISA.RV64.Eval.readerAfterNops, ``ISA.RV64.Eval.readTokenKeeping,

@@ -1731,6 +1731,28 @@ selected scripts, entry memory and access assumptions. It does not
 require a representation of witness contents or a signature checker.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyCountSpend`.
 
+[Verify.returns_nopsEmpty](../../BtcLean/Impl/ISA/RV64/VerifyNopsEmpty.lean)
+starts with a scriptSig of 1 through 201 OP_NOPs, SIGPUSHONLY off
+and an empty scriptPubKey. Both interpreter calls return true.
+The caller still gets false with optional status 2 because the
+final stack is empty. The selected input fails for every witness.
+
+[Eval.returns_nops](../../BtcLean/Impl/ISA/RV64/EvalNops.lean)
+checks the last OP_NOP through the balanced exit and clears the
+optional error field. The [second call](../../BtcLean/Impl/ISA/RV64/VerifyNopUnlock.lean)
+then receives the same witness selection, P2SH bit and empty stack
+headers after four resolved zero fills. The token reader uses
+112 bytes below the interpreter frame. The binding slot, script
+objects, guard, statics and loop constants must survive that use.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyNopsEmpty`
+and `lake env lean Verification/ISA/PathAudit.lean`.
+[CoreSpendCheck](CoreSpendCheck.lean) checks the second call and
+the final return for 1, 28, 29 and 201 OP_NOPs, both P2SH settings
+and both forms of the status pointer. The synthetic fills preserve
+the retired frame, so the replay checks the actual OP_NOP count
+there. The theorem allows that frame to be reused.
+
 [Verify.returns_opcodeFailure](../../BtcLean/Impl/ISA/RV64/VerifyOpcodeFailure.lean)
 checks the first nonempty script with SIGPUSHONLY off. It covers
 0 through 201 OP_NOPs followed by any of 140

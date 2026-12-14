@@ -661,6 +661,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.OpcodeFailure.step_error
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_opcodeFailure
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_opcodeFailure
+#assert_axioms BtcLean.Impl.ISA.Spend.eval_nops
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_nopsEmpty
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_overCount
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_malformed
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_malformed
@@ -1419,6 +1421,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.cleanup
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.finish
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.readyForSig
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Loaded.context
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.reachSigWithWitness
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.reachSig
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.reachPk
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.rejects_empty
@@ -1581,6 +1585,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.CountData.inputsAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.CountData.inputs
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishCount
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.readerFrameAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.failureFrameAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.failureFrame
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returnAfterFailureAt
@@ -1596,6 +1601,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_direct
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_malformedNops
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_opcodeFailure
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Environment.afterReader
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.reachPkNops
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_nopsEmpty
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_overCount
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.testZero
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.rejectItem
@@ -1911,6 +1919,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.repeatNop
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.readerAfterNops
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.afterNops
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_nops
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.fieldAfterRead
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.mappedAfterRead
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.sameClear

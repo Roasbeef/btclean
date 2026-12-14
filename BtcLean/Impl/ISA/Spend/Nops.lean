@@ -8,7 +8,8 @@ import BtcLean.Impl.ISA.Spend.OpcodeFailure
   the stack. The next constant advances the position alone.
 
   Checked claims:
-  * Any legal prefix advances both counters by its length.
+  * Any legal prefix advances both counters by its length. On its own
+    it leaves the stack unchanged, so an empty locking script fails.
   * An incomplete push after a legal prefix reports the bad opcode error
     and rejects the first nonempty script.
   * A failing opcode after up to 201 OP_NOPs rejects the selected input
@@ -169,6 +170,35 @@ theorem scriptCheck_opcodeFailure (flags : Flags) {coins : List Coin} {i : Nat} 
   · simp only [sig, verifyScript, verifyLegacyStacks, fail]
     rfl
   simp only [sig, pk, verifyScript, verifyLegacyStacks, eval_nil, fail]
+  rfl
+
+/-- A legal prefix of OP_NOPs with no further instructions
+preserves any stack within the element limit. -/
+theorem eval_nops (flags : Flags) (checker : SignatureChecker)
+    (depth : stack.length ≤ 1000) (limit : count ≤ 201) :
+    eval flags .base checker 0 (List.replicate count 97) stack = .ok stack := by
+  have small : ¬ 10000 < (List.replicate count (97 : UInt8)).length := by
+    rw [List.length_replicate]
+    omega
+  rw [eval, evalState, ite_eq_right (by simp only [SigVersion.isPreTapscript,
+    small, decide_false, Bool.and_false, Bool.false_eq_true, not_false_eq_true])]
+  have steps := runNops flags checker (List.replicate count 97) [] depth limit
+  rw [List.append_nil] at steps
+  rw [steps, run_nil]
+  rfl
+
+/-- OP_NOPs in the unlocking script followed by an empty locking
+script leave no item to test and reject the selected input. -/
+theorem scriptCheck_nopsEmpty (flags : Flags) {coins : List Coin} {i : Nat} {tx : Tx}
+    {input : TxIn} {coin : Coin}
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (sig : input.scriptSig.code.val = List.replicate count 97)
+    (pk : coin.output.scriptPubKey.code.val = []) (limit : count ≤ 201) :
+    scriptCheck flags coins i tx = false := by
+  rw [scriptCheck_eq flags ordered selected spent, sig, pk]
+  simp only [verifyScript, verifyLegacyStacks, eval_nops flags _ (stack := []) (by decide) limit,
+    eval_nil]
   rfl
 
 end BtcLean.Impl.ISA.Spend

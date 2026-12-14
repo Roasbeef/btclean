@@ -45,7 +45,9 @@ def Frames (p : Permissions) (sp : Word) : Prop :=
   Span p.readable sp 720 ∧ Span p.writable sp 720 ∧ sp.toNat % 16 = 0 ∧
   Span p.readable (child sp) 1744 ∧ Span p.writable (child sp) 1744
 
-private theorem context {err : Word} (loaded : Loaded p m bias sp err fn)
+/-- The linked verifier prefix and both stack regions are available
+from the loaded images and call frame assumptions. -/
+theorem Loaded.context {err : Word} (loaded : Loaded p m bias sp err fn)
     (frames : Frames p sp) : Context p m bias sp err fn := by
   obtain ⟨text, exec, safe, lib⟩ := loaded
   obtain ⟨read, write, aligned, rd, wr⟩ := frames
@@ -74,7 +76,7 @@ theorem readyForSig (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p s
       Fill (bias + coreRV64VerifyScriptBase) sp guard r 168 217 t ∧
       t.regs 18 = selectedWitness (bias + coreRV64VerifyScriptBase) (r 12) ∧
       Saved t.mem sp canary r ∧ Preserved sp (r 15) m t.mem) := by
-  have ctx := context loaded frames
+  have ctx := loaded.context frames
   obtain ⟨image, exec, safe, _⟩ := loaded
   obtain ⟨helper, address, _⟩ := locations bias
   have interpreter := (Eval.guard_locations bias).1
@@ -91,6 +93,23 @@ theorem readyForSig (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p s
   exact enter image exec safe.1 ctx.write ctx.words stack cell.1 cell.2.1 cell.2.2.1
     env.value.1 env.value.2.1 env.value.2.2.1 text fetch read set apart off status separate
 
+/-- Before the first interpreter call, the verifier keeps the
+selected witness pointer in s2 across both zero fills. -/
+theorem reachSigWithWitness (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
+    (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (runtime : Memset.Runtime p fn response) (witness : WitnessReady p m bias sp)
+    (stack : r 2 = sp + 720) (off : r 13 &&& 32 = 0) :
+    ∃ s, Memset.Via p fn response [sp + 217, sp + 258]
+        ⟨bias + coreRV64VerifyScriptBase, r, m⟩ s ∧
+      EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 224 (r 10) 216 s ∧
+      s.regs 18 = selectedWitness (bias + coreRV64VerifyScriptBase) (r 12) ∧
+      Intact r sp canary m s.mem := by
+  obtain ⟨u, path, request, chosen, saved, frame⟩ := readyForSig loaded frames env witness stack off
+  obtain ⟨s, calls, args, ptr, _, written, headers, kept⟩ :=
+    prepareSig ((loaded.context frames).after frame) runtime request saved
+  exact ⟨s, Memset.Via.prepend path calls, args, ptr.trans chosen, frame.trans written,
+    headers, kept⟩
+
 /-- With SIGPUSHONLY off, the verifier calls the unlocking interpreter
 with the original script object and empty stacks after exactly two
 resolved zero fills. -/
@@ -102,10 +121,9 @@ theorem reachSig (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
         ⟨bias + coreRV64VerifyScriptBase, r, m⟩ s ∧
       EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 224 (r 10) 216 s ∧
       Intact r sp canary m s.mem := by
-  obtain ⟨u, path, request, _, saved, frame⟩ := readyForSig loaded frames env witness stack off
-  obtain ⟨s, calls, args, _, _, written, headers, kept⟩ :=
-    prepareSig ((context loaded frames).after frame) runtime request saved
-  exact ⟨s, Memset.Via.prepend path calls, args, frame.trans written, headers, kept⟩
+  obtain ⟨s, path, call, _, intact⟩ :=
+    reachSigWithWitness loaded frames env runtime witness stack off
+  exact ⟨s, path, call, intact⟩
 
 /-- With an empty unlocking script the checked verifier reaches the
 locking script interpreter entry with the selected witness, saved P2SH
@@ -120,7 +138,7 @@ theorem reachPk (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
       EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 328 (r 11) 344 t ∧
       t.regs 18 = selectedWitness (bias + coreRV64VerifyScriptBase) (r 12) ∧
       readLE t.mem (sp + 8) 8 = r 13 &&& 1 ∧ Intact r sp canary m t.mem := by
-  have ctx := context loaded frames
+  have ctx := loaded.context frames
   obtain ⟨u, path, request, chosen, saved, frame⟩ :=
     readyForSig loaded frames env witness stack off
   obtain ⟨v, first, w1, back⟩ := runSig (ctx.after frame) (env.after frame) runtime request
@@ -147,7 +165,7 @@ theorem rejects_empty
     ∃ s, Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386]
         ⟨bias + coreRV64VerifyScriptBase, r, m⟩ s ∧
       Returns p s (Rejected sp r m) := by
-  have ctx := context loaded frames
+  have ctx := loaded.context frames
   have status := fun h => (env.status h).1
   have separate := fun h => (env.status h).2.1
   obtain ⟨u, path, request, _, saved, frame⟩ :=
