@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.ParseWidthOne
+import BtcLean.Impl.ISA.X86.ParseRead
 
 /-!
   # Resuming the x86-64 constructor after parsing
@@ -12,6 +12,8 @@ import BtcLean.Impl.ISA.X86.ParseWidthOne
   * Index two reaches the script assignment with the array pointer and
     the unlocking script length available.
   * The loop slots, caller arguments and return link survive parsing.
+  * Prefixes add a record spill below the nested tokenizer call. The
+    width-one path keeps its original separation requirements.
 -/
 
 namespace BtcLean.Impl.ISA.X86.NewEngine
@@ -87,34 +89,86 @@ def Clear (sp a : Word) (n : Nat) : Prop :=
 def AfterParse (sp cursor : Word) (i : Nat) (m out : Memory) : Prop :=
   Parse.Preserved (child sp) (saveIteration m sp cursor i) out
 
-variable {i j : Nat} {out : Memory} {off a : Word}
+/-- For arbitrary tokens the record spill at offset −40 also has
+to miss the protected read. Width-one calls never touch that slot. -/
+def ClearAt (record : Bool) (sp a : Word) (n : Nat) : Prop :=
+  if record then Clear sp a n ∧ Apart (child sp - 40) a n else Clear sp a n
+
+/-- The parser retains the caller link and reads outside the slots
+used by the selected token paths. -/
+def AfterParseAt (record : Bool) (sp cursor : Word) (i : Nat) (m out : Memory) : Prop :=
+  if record then Parse.CompleteFrame (child sp) (saveIteration m sp cursor i) out
+  else AfterParse sp cursor i m out
+
+variable {i j : Nat} {out : Memory} {off a : Word} {record : Bool}
+
+/-- Both layouts protect the constructor, parser and nested BP slot. -/
+theorem ClearAt.clear (h : ClearAt record sp a j) : Clear sp a j := by
+  cases record
+  · exact h
+  · exact h.1
+
+/-- Any field of a protected range misses the active stack regions. -/
+theorem ClearAt.field {n : Nat} (outside : ClearAt record sp a n) (fits : off.toNat + j ≤ n) :
+    ClearAt record sp (a + off) j := by
+  have sub : Clear sp (a + off) j := by
+    refine ⟨?_, ?_, ?_⟩
+    · simpa using outside.clear.1.field off.toNat j fits
+    · simpa using outside.clear.2.1.field off.toNat j fits
+    · simpa using outside.clear.2.2.field off.toNat j fits
+  cases record
+  · exact sub
+  · exact ⟨sub, by simpa using outside.2.field off.toNat j fits⟩
+
+/-- Any field of a separated read range also misses all three frames. -/
+theorem Clear.field {n : Nat} (outside : Clear sp a n) (fits : off.toNat + j ≤ n) :
+    Clear sp (a + off) j :=
+  ClearAt.field (record := false) outside fits
 
 /-- The parser and nested tokenizer cannot write to caller fields at
 or above offset 24. -/
-theorem AfterParse.slot (h : AfterParse sp cursor i m out)
+theorem AfterParseAt.slot (h : AfterParseAt record sp cursor i m out)
     (lower : 24 ≤ off.toNat) (upper : off.toNat + j ≤ 296) :
     readLE out (sp + off) j = readLE (saveIteration m sp cursor i) (sp + off) j := by
-  apply h.2
-  · intro k hk
+  have parser : DisjointRead (child sp) 256 (sp + off) j := by
+    intro k hk
     unfold child
     rw [BitVec.add_assoc, ← BitVec.sub_sub, BitVec.add_comm sp, BitVec.add_sub_cancel,
       BitVec.toNat_sub]
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceNeg,
       BitVec.ofNat_eq_ofNat]
     omega
-  · intro k hk
+  have spill (n : Word) (size : n = 8 ∨ n = 40) : Apart (child sp - n) (sp + off) j := by
+    intro k hk
     unfold child
-    rw [BitVec.sub_eq_add_neg (sp + -232) 8, BitVec.add_assoc sp (-232) (-8),
+    rw [BitVec.sub_eq_add_neg (sp + -232) n, BitVec.add_assoc sp (-232) (-n),
       BitVec.add_assoc, ← BitVec.sub_sub, BitVec.add_comm sp,
       BitVec.add_sub_cancel, BitVec.toNat_sub]
-    simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceNeg,
-      BitVec.ofNat_eq_ofNat, BitVec.reduceAdd]
-    omega
+    rcases size with rfl | rfl <;>
+      simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceNeg,
+        BitVec.ofNat_eq_ofNat, BitVec.reduceAdd] <;> omega
+  cases record
+  · exact h.2 _ _ parser (spill 8 (.inl rfl))
+  · exact h.2 _ _ parser (spill 8 (.inl rfl)) (spill 40 (.inr rfl))
+
+/-- The width-one parser preserves caller fields at or above offset 24. -/
+theorem AfterParse.slot (h : AfterParse sp cursor i m out)
+    (lower : 24 ≤ off.toNat) (upper : off.toNat + j ≤ 296) :
+    readLE out (sp + off) j = readLE (saveIteration m sp cursor i) (sp + off) j :=
+  AfterParseAt.slot (record := false) h lower upper
+
+/-- The constructor and parser stores preserve reads outside their active slots. -/
+theorem AfterParseAt.read (h : AfterParseAt record sp cursor i m out)
+    (away : ClearAt record sp a j) : readLE out a j = readLE m a j := by
+  apply Eq.trans _ (saveIteration_framed m sp cursor i a j away.clear.1)
+  cases record
+  · exact h.2 _ _ away.2.1 away.2.2
+  · exact h.2 _ _ away.1.2.1 away.1.2.2 away.2
 
 /-- The loop step preserves reads outside the three active stack regions. -/
 theorem AfterParse.read (h : AfterParse sp cursor i m out) (away : Clear sp a j) :
     readLE out a j = readLE m a j :=
-  (h.2 _ _ away.2.1 away.2.2).trans (saveIteration_framed _ _ _ _ _ _ away.1)
+  AfterParseAt.read (record := false) h away
 
 /-- The pushed link remains available after the parser returns. -/
 theorem AfterParse.link (h : AfterParse sp cursor i m out) :
@@ -128,49 +182,71 @@ theorem AfterParse.link (h : AfterParse sp cursor i m out) :
 
 /-- The two loop stores and the pushed link miss the saved
 arguments and the original caller's return address. -/
-theorem AfterParse.spills {orig : Memory} {script cap : Word}
-    (h : AfterParse sp cursor i m out) (saved : Spills orig m sp r script len cap) :
+theorem AfterParseAt.spills {orig : Memory} {script cap : Word}
+    (h : AfterParseAt record sp cursor i m out) (saved : Spills orig m sp r script len cap) :
     Spills orig out sp r script len cap := by
   constructor <;>
-    simp (disch := decide) only [AfterParse.slot h, saveIteration, DisjointRead.read_field]
+    simp (disch := decide) only [AfterParseAt.slot h, saveIteration, DisjointRead.read_field]
   exacts [saved.length, saved.capacity, saved.ptr, saved.bp, saved.link, saved.itab,
     saved.fetcher, saved.pk, saved.pkLength, saved.pkCap, saved.tx, saved.index, saved.flags,
     saved.sigCache, saved.hashCache, saved.amount]
 
+/-- The two loop stores and the pushed link miss the saved
+arguments and the original caller's return address. -/
+theorem AfterParse.spills {orig : Memory} {script cap : Word}
+    (h : AfterParse sp cursor i m out) (saved : Spills orig m sp r script len cap) :
+    Spills orig out sp r script len cap :=
+  AfterParseAt.spills (record := false) h saved
+
+/-- The parser preserves the saved array pointer and engine pointer. -/
+theorem AfterParseAt.pointers {vm : Word} (h : AfterParseAt record sp cursor i m out)
+    (saved : readLE m (sp + 176) 8 = pair) (engine : readLE m (sp + 184) 8 = vm) :
+    readLE out (sp + 176) 8 = pair ∧ readLE out (sp + 184) 8 = vm := by
+  simp (disch := decide) only [AfterParseAt.slot h, saveIteration, DisjointRead.read_field]
+  exact ⟨saved, engine⟩
+
 /-- The parser preserves the saved array pointer and engine pointer. -/
 theorem AfterParse.pointers {vm : Word} (h : AfterParse sp cursor i m out)
     (saved : readLE m (sp + 176) 8 = pair) (engine : readLE m (sp + 184) 8 = vm) :
-    readLE out (sp + 176) 8 = pair ∧ readLE out (sp + 184) 8 = vm := by
-  simp (disch := decide) only [AfterParse.slot h, saveIteration, DisjointRead.read_field]
-  exact ⟨saved, engine⟩
+    readLE out (sp + 176) 8 = pair ∧ readLE out (sp + 184) 8 = vm :=
+  AfterParseAt.pointers (record := false) h saved engine
 
 /-- Both loop variables survive parsing in their newly saved slots. -/
-theorem AfterParse.iteration (h : AfterParse sp cursor i m out) :
+theorem AfterParseAt.iteration (h : AfterParseAt record sp cursor i m out) :
     readLE out (sp + 168) 8 = cursor ∧ readLE out (sp + 104) 8 = word i := by
-  simp (disch := decide) only [AfterParse.slot h, saveIteration, DisjointRead.read_field,
+  simp (disch := decide) only [AfterParseAt.slot h, saveIteration, DisjointRead.read_field,
     Scan.read_eight]
   trivial
 
-/-- Any field of a separated read range also misses all three frames. -/
-theorem Clear.field {n : Nat} (outside : Clear sp a n) (fits : off.toNat + j ≤ n) :
-    Clear sp (a + off) j := by
-  refine ⟨?_, ?_, ?_⟩
-  · simpa using outside.1.field off.toNat j fits
-  · simpa using outside.2.1.field off.toNat j fits
-  · simpa using outside.2.2.field off.toNat j fits
+/-- Both loop variables survive parsing in their newly saved slots. -/
+theorem AfterParse.iteration (h : AfterParse sp cursor i m out) :
+    readLE out (sp + 168) 8 = cursor ∧ readLE out (sp + 104) 8 = word i :=
+  AfterParseAt.iteration (record := false) h
 
 /-- An untouched array element retains its three original words. -/
-theorem AfterParse.slice {data cap : Word} (h : AfterParse sp cursor i m out)
-    (outside : Clear sp a 24) (slice : SliceAt m a data len cap) :
+theorem AfterParseAt.slice {data cap : Word} (h : AfterParseAt record sp cursor i m out)
+    (outside : ClearAt record sp a 24) (slice : SliceAt m a data len cap) :
     SliceAt out a data len cap :=
   ⟨(h.read (outside.field (by decide))).trans slice.1,
     (h.read (outside.field (by decide))).trans slice.2.1,
     (h.read (outside.field (by decide))).trans slice.2.2⟩
 
+/-- An untouched array element retains its three original words. -/
+theorem AfterParse.slice {data cap : Word} (h : AfterParse sp cursor i m out)
+    (outside : Clear sp a 24) (slice : SliceAt m a data len cap) :
+    SliceAt out a data len cap :=
+  AfterParseAt.slice (record := false) h outside slice
+
+/-- A live engine separate from the nested frames retains every byte. -/
+theorem AfterParseAt.engine (h : AfterParseAt record sp cursor i m out)
+    (outside : ClearAt record sp a 440) (init : Initialized m a r) :
+    Initialized out a r :=
+  init.after (fun _ _ fits => h.read (outside.field fits))
+
 /-- A live engine separate from the nested frames retains every byte. -/
 theorem AfterParse.engine (h : AfterParse sp cursor i m out)
     (outside : Clear sp a 440) (init : Initialized m a r) :
     Initialized out a r :=
-  init.after (fun _ _ fits => h.read (outside.field fits))
+  AfterParseAt.engine (record := false) h outside init
 
 end BtcLean.Impl.ISA.X86.NewEngine

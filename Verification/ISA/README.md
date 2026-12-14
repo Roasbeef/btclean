@@ -300,6 +300,24 @@ example, OP_0 parses successfully even though it leaves a false value
 on the stack when executed.
 Replay with `lake build BtcLean.Impl.ISA.X86.ParseWidthOne`.
 
+[X86.Next.checked_of_read](../../BtcLean/Impl/ISA/X86/NextSuccessAccess.lean)
+also handles direct pushes and each PUSHDATA width. The
+[complete parser](../../BtcLean/Impl/ISA/X86/ParseComplete.lean)
+checks the remaining suffix after each token. The prefixed push
+path saves the selected opcode record in an extra eight bytes at
+`child sp - 40`. That slot must be readable, writable and disjoint
+from the live tables, script, guard and returned objects.
+
+[X86.NewEngine.returns_complete](../../BtcLean/Impl/ISA/X86/EngineParseComplete.lean)
+checks the complete constructor when both slices satisfy
+`Spend.Parses`, each fits its capacity and each has at most 10,000
+bytes. At least one is nonempty. The locking length differs from 23.
+CLEANSTACK, SIGPUSHONLY, MINIMALDATA, WITNESS and the write barrier
+are off. The constructor uses four typed allocation responses, zero
+XMM15 and a canonical return address. The returned engine still
+needs to run Execute. Replay with
+`lake build BtcLean.Impl.ISA.X86.EngineParseComplete`.
+
 [EngineParsed](../../BtcLean/Impl/ISA/X86/EngineParsed.lean) follows
 NewEngine from entry through two successful allocations, both parser
 calls and the exit to the script assignment at offset 1316. The selected

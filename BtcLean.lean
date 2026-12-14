@@ -601,6 +601,16 @@ import BtcLean.Impl.ISA.X86.EngineTokenizer
 import BtcLean.Impl.ISA.X86.EngineTransaction
 import BtcLean.Impl.ISA.X86.EngineSuccess
 import BtcLean.Impl.ISA.X86.EngineWidthOne
+import BtcLean.Impl.ISA.X86.NextPushAccess
+import BtcLean.Impl.ISA.X86.NextDirectAccess
+import BtcLean.Impl.ISA.X86.NextFieldAccess
+import BtcLean.Impl.ISA.X86.NextPrefixAccess
+import BtcLean.Impl.ISA.X86.NextSuccessAccess
+import BtcLean.Impl.ISA.X86.ParseRead
+import BtcLean.Impl.ISA.X86.ParseComplete
+import BtcLean.Impl.ISA.X86.EngineParserImage
+import BtcLean.Impl.ISA.X86.EngineParseInput
+import BtcLean.Impl.ISA.X86.EngineParseComplete
 import BtcLean.Impl.ISA.X86.ExecuteEntry
 import BtcLean.Impl.ISA.X86.ExecuteFrame
 import BtcLean.Impl.ISA.X86.ExecuteStep

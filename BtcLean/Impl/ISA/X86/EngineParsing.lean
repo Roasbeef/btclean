@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.EngineAdvance
+import BtcLean.Impl.ISA.X86.EngineParserImage
 
 /-!
   # Carrying script bytes and tables into the x86-64 parser
@@ -33,6 +33,11 @@ variable {p : Permissions} {live : Word → Prop} {m heap : Memory} {g sp data :
 miss the nested parser and tokenizer slots. -/
 def StackClear (live : Word → Prop) (sp : Word) : Prop :=
   ∀ a n, Span live a n → DisjointRead sp 296 a n → Clear sp a n
+
+/-- Live reads outside the constructor also miss all active parser
+slots, including the record spill when prefixes are admitted. -/
+def StackClearAt (record : Bool) (live : Word → Prop) (sp : Word) : Prop :=
+  ∀ a n, Span live a n → DisjointRead sp 296 a n → ClearAt record sp a n
 
 /-- The script, table, code and stack conditions for one successful
 width-one parse from the original caller memory. -/
@@ -70,36 +75,31 @@ structure Parsing (p : Permissions) (live : Word → Prop) (m : Memory) (sp g da
   /-- Each opcode has width one. -/
   width : RV64.Parse.WidthOne bytes
 
+/-- The code, guard and tables in a width-one proof give the same
+shared image used for parsing scripts containing pushes. -/
+theorem Parsing.image (ctx : Parsing p live m sp g data bytes) :
+    ParserImage p live m sp g :=
+  ⟨ctx.parser, ctx.next, ctx.guard, ctx.apart, ctx.room, ctx.pointer, ctx.records, ctx.hits,
+    ctx.tables⟩
+
 /-- The table pointer and every opcode record and success byte are
 unchanged after the constructor's stores and external responses. -/
 theorem Parsing.afterTables (ctx : Parsing p live m sp g data bytes)
     (kept : Preserved live sp 296 m heap) :
     LiveTables heap btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase := by
-  refine ⟨(kept _ _ ctx.pointer ctx.outside.2.1).trans ctx.tables.1, ?_⟩
-  intro op
-  obtain ⟨opcode, width, hit⟩ := ctx.tables.2 op
-  have small := op.toNat_lt
-  have eq : op.toBitVec.zeroExtend 64 = word op.toNat := by
-    apply BitVec.eq_of_toNat_eq
-    simp [word]
-  have row : Span live (record btcdAMD64OpcodesBase op) 32 := by
-    have h := ctx.records.field (op.toNat * 32) 32 (by omega)
-    rw [record, eq, word]
-    rw [BitVec.ofNat_mul] at h
-    exact h
-  refine ⟨?_, (kept _ _ (row.field 24 8 (by decide)) (ctx.outside.width op)).trans width, ?_⟩
-  · have same := kept.byte ctx.records ctx.outside.2.2.1
-      (show op.toNat * 32 < 256 * 32 by omega)
-    rw [record, eq] at opcode ⊢
-    rw [word, BitVec.ofNat_mul] at same
-    exact same.trans opcode
-  · rw [eq] at hit ⊢
-    exact (kept.byte ctx.hits ctx.outside.2.2.2 small).trans hit
+  exact ctx.image.afterTables ctx.outside kept
 
 /-- The live reads outside the reserved stack are still protected after
 the constructor saves its loop variables and calls the parser. -/
 theorem AfterParse.preserved {out : Memory} {cursor : Word} {i : Nat}
     (h : AfterParse sp cursor i heap out) (clear : StackClear live sp)
+    (kept : Preserved live sp 296 m heap) :
+    Preserved live sp 296 m out :=
+  fun a n alive sep => (h.read (clear a n alive sep)).trans (kept a n alive sep)
+
+/-- Both parser paths retain the protected ranges after the loop stores. -/
+theorem AfterParseAt.preserved {record : Bool} {out : Memory} {cursor : Word} {i : Nat}
+    (h : AfterParseAt record sp cursor i heap out) (clear : StackClearAt record live sp)
     (kept : Preserved live sp 296 m heap) :
     Preserved live sp 296 m out :=
   fun a n alive sep => (h.read (clear a n alive sep)).trans (kept a n alive sep)
@@ -147,6 +147,58 @@ theorem Parsing.run {cursor cap fs : Word} {i : Nat} {s : State}
   exact ⟨before, after, path, ret, last, back, rsp.trans restore, bp.trans base,
     tg.trans thread, segment, low, high, zero, nil, saved⟩
 
+/-- One checked loop iteration reads a slice, makes the parser call
+and reloads the saved variables to reach the next slice. -/
+def ParseStep (record : Bool) (p : Permissions) (live : Word → Prop) (m : Memory) (sp : Word)
+    (args : Nat → Word) (data cap : Word) (bytes : List UInt8) : Prop :=
+  ∀ {heap : Memory} {cursor pair script sigLen sigCap fs : Word} {i : Nat} {r : Nat → Word}
+    {f : Flags}, Preserved live sp 296 m heap → bytes.length ≤ 10000 →
+    UserSpan p.readable cursor 24 → DisjointRead sp 296 cursor 24 →
+    SliceAt heap cursor data (word bytes.length) cap →
+    Spills m heap sp args script sigLen sigCap → readLE heap (sp + 176) 8 = pair →
+    r 4 = sp + 8 → r 5 = sp + 192 → r 14 = args 14 → r 46 = 0 → r 47 = 0 →
+    r 0 = cursor → r 3 = word i → i < 2 →
+    CheckedArrives p ⟨btcdAMD64NewEngineBase + 1159, r, f, heap, fs⟩ (fun t =>
+      t.pc = btcdAMD64NewEngineBase + 1159 ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = sp + 192 ∧
+      t.regs 14 = args 14 ∧ t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
+      t.regs 1 = sigLen ∧ t.regs 0 = cursor + 24 ∧ t.regs 3 = word i + 1 ∧
+      t.regs 11 = pair ∧ AfterParseAt record sp cursor i heap t.mem)
+
+/-- Returning to the saved link after a checked parser call suffices
+to advance the linked constructor by one iteration. -/
+theorem stepOfReturn {record : Bool} {cap : Word} {args : Nat → Word}
+    (env : Setup p live sp m)
+    (parse : ∀ {heap : Memory} {cursor fs : Word} {i : Nat} {s : State},
+      Preserved live sp 296 m heap → bytes.length ≤ 10000 →
+      ParseRequest heap sp (args 14) fs cursor data (word bytes.length) cap i s →
+      Returns p s (fun t => t.pc = btcdAMD64NewEngineBase + 1212 ∧ t.regs 4 = sp + 8 ∧
+        t.regs 5 = sp + 192 ∧ t.regs 14 = args 14 ∧ t.fsBase = fs ∧
+        t.regs 46 = 0 ∧ t.regs 47 = 0 ∧ t.regs 0 = 0 ∧ t.regs 3 = 0 ∧
+        AfterParseAt record sp cursor i heap t.mem)) :
+    ParseStep record p live m sp args data cap bytes := by
+  intro heap cursor pair script sigLen sigCap fs i r f kept limit read apart slice saved array
+    top base thread low high ptr index range
+  have image := (env.after kept).engine
+  obtain ⟨user, s, call, req⟩ := requestParse (f := f) (fs := fs) image.1 image.2.1 image.2.2.2
+    env.write read apart slice top base low high ptr index range limit
+  rw [thread] at req
+  obtain ⟨before, ⟨pc, rs, flags, out, tls⟩, path, _, ret, dest, rsp, rbp, tg, seg,
+    lo, hi, ok, _, done⟩ := parse kept limit req
+  dsimp only at dest rsp rbp tg seg lo hi ok done
+  subst pc tls
+  have run := call.trans (path.tail ret)
+  have mapped := Eval.preserve run image.1 image.2.1
+  have length := (done.spills saved).length
+  have addr : readLE out (sp + 176) 8 = pair := by
+    rw [done.slot (by decide) (by decide)]
+    simp (disch := decide) only [saveIteration, DisjointRead.read_field]
+    exact array
+  obtain ⟨_, t, trace, atLoop, stack, bp, goroutine, segment, l, h, len, next, inc, arr, mem⟩ :=
+    advanceParse (f := flags) (fs := fs) mapped image.2.1 env.read rsp ok
+      done.iteration.1 done.iteration.2 length addr
+  exact ⟨user, t, run.trans trace, atLoop, stack, bp.trans rbp, goroutine.trans tg, segment,
+    l.trans lo, h.trans hi, len, next, inc, arr, by rwa [mem]⟩
+
 /-- Each bounded script of width-one opcodes passes the size check,
 returns from the parser and advances the constructor loop. -/
 theorem Parsing.step {cursor cap pair script sigLen sigCap fs : Word} {i : Nat}
@@ -164,25 +216,8 @@ theorem Parsing.step {cursor cap pair script sigLen sigCap fs : Word} {i : Nat}
       t.regs 14 = args 14 ∧ t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
       t.regs 1 = sigLen ∧ t.regs 0 = cursor + 24 ∧ t.regs 3 = word i + 1 ∧
       t.regs 11 = pair ∧ AfterParse sp cursor i heap t.mem) := by
-  have image := (env.after kept).engine
-  obtain ⟨user, s, call, req⟩ := requestParse (f := f) (fs := fs) image.1 image.2.1 image.2.2.2
-    env.write read apart slice top base low high ptr index range limit
-  rw [thread] at req
-  obtain ⟨before, ⟨pc, rs, flags, out, tls⟩, path, _, ret, dest, rsp, rbp, tg, seg,
-    lo, hi, ok, _, done⟩ := ctx.run env kept limit req
-  dsimp only at dest rsp rbp tg seg lo hi ok done
-  subst pc tls
-  have run := call.trans (path.tail ret)
-  have mapped := Eval.preserve run image.1 image.2.1
-  have length := (done.spills saved).length
-  have addr : readLE out (sp + 176) 8 = pair := by
-    rw [done.slot (by decide) (by decide)]
-    simp (disch := decide) only [saveIteration, DisjointRead.read_field]
-    exact array
-  obtain ⟨_, t, trace, atLoop, stack, bp, goroutine, segment, l, h, len, next, inc, arr, mem⟩ :=
-    advanceParse (f := flags) (fs := fs) mapped image.2.1 env.read rsp ok
-      done.iteration.1 done.iteration.2 length addr
-  exact ⟨user, t, run.trans trace, atLoop, stack, bp.trans rbp, goroutine.trans tg, segment,
-    l.trans lo, h.trans hi, len, next, inc, arr, by rwa [mem]⟩
+  have step : ParseStep false p live m sp args data cap bytes :=
+    stepOfReturn (record := false) env (fun kept limit req => ctx.run env kept limit req)
+  exact step kept limit read apart slice saved array top base thread low high ptr index range
 
 end BtcLean.Impl.ISA.X86.NewEngine

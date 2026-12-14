@@ -180,6 +180,7 @@ import BtcLean.Impl.ISA.X86.EngineStackStores
 import BtcLean.Impl.ISA.X86.EngineStacks
 import BtcLean.Impl.ISA.X86.EngineTokenizer
 import BtcLean.Impl.ISA.X86.EngineWidthOne
+import BtcLean.Impl.ISA.X86.EngineParseComplete
 import BtcLean.Impl.ISA.X86.ExecuteInvoke
 import BtcLean.Impl.ISA.X86.ExecuteOpcode
 import BtcLean.Impl.ISA.X86.ExecuteDispatch
@@ -793,6 +794,14 @@ run_cmd do
     ``ISA.X86.NewEngine.copyTransaction, ``ISA.X86.NewEngine.installIndex,
     ``ISA.X86.NewEngine.leaveSuccess, ``ISA.X86.NewEngine.AtCopy.finish,
     ``ISA.X86.NewEngine.Ready.finish, ``ISA.X86.NewEngine.returns_widthOne,
+    ``ISA.X86.Next.PushAccess.branch, ``ISA.X86.Next.checkedDirectBounds,
+    ``ISA.X86.Next.checked_direct, ``ISA.X86.Next.checked_length,
+    ``ISA.X86.Next.checked_payload, ``ISA.X86.Next.checkedPrefixBounds,
+    ``ISA.X86.Next.checked_prefixed, ``ISA.X86.Next.checked_of_read,
+    ``ISA.X86.Parse.consume_read, ``ISA.X86.Parse.loop_complete, ``ISA.X86.Parse.returns_complete,
+    ``ISA.X86.NewEngine.stepOfReturn, ``ISA.X86.NewEngine.AtLoop.parsePair,
+    ``ISA.X86.NewEngine.ParseInput.run, ``ISA.X86.NewEngine.ParseInput.step,
+    ``ISA.X86.NewEngine.returns_complete,
     ``ISA.X86.Execute.enter, ``ISA.X86.Execute.firstStep, ``ISA.X86.Execute.toStep,
     ``ISA.X86.Execute.callNext, ``ISA.X86.Execute.AtStep.toNext, ``ISA.X86.Execute.firstNext,
     ``ISA.X86.Execute.ToNext.run, ``ISA.X86.Execute.FirstToken.call, ``ISA.X86.Execute.firstOpcode,
@@ -2290,6 +2299,34 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.NewEngine.Ready.finish then
       for part in [``ISA.X86.NewEngine.completed_noWitness, ``ISA.X86.NewEngine.leaveSuccess] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Next.checked_of_read then
+      for part in [``ISA.X86.Next.checked_one, ``ISA.X86.Next.checked_direct,
+          ``ISA.X86.Next.checked_prefixed, ``ISA.X86.Next.checkedDirectBounds,
+          ``ISA.X86.Next.checkedPrefixBounds, ``ISA.X86.Next.PushAccess.branch,
+          ``ISA.X86.Next.checked_length, ``ISA.X86.Next.checked_payload,
+          ``ISA.X86.Next.checked_width, ``ISA.X86.Next.checked_of_lookup,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_arrives_block,
+          ``ISA.Tokenizer.success_cases, ``ISA.Tokenizer.published_one,
+          ``ISA.Tokenizer.published_slice] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Parse.returns_complete then
+      for part in [``ISA.Spend.Parses.read, ``ISA.X86.Parse.firstNext,
+          ``ISA.X86.Parse.receiver, ``ISA.X86.Parse.loop_complete,
+          ``ISA.X86.Parse.pushAccess, ``ISA.X86.Parse.consume_read,
+          ``ISA.X86.Parse.repeatCall, ``ISA.X86.Next.checked_of_read,
+          ``ISA.X86.Parse.exhausted, ``ISA.X86.Next.checked_stopped,
+          ``ISA.X86.Parse.finish, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.NewEngine.returns_complete then
+      for part in [``ISA.X86.NewEngine.enterLoop, ``ISA.X86.NewEngine.AtLoop.parsePair,
+          ``ISA.X86.NewEngine.ParseInput.step, ``ISA.X86.NewEngine.requestParse,
+          ``ISA.X86.NewEngine.ParseInput.run, ``ISA.X86.NewEngine.ParserImage.afterTables,
+          ``ISA.X86.Parse.returns_complete, ``ISA.X86.NewEngine.stepOfReturn,
+          ``ISA.X86.NewEngine.advanceParse, ``ISA.X86.NewEngine.exitParse,
+          ``ISA.X86.NewEngine.Parsed.toMain, ``ISA.X86.NewEngine.AtMain.toAlt,
+          ``ISA.X86.NewEngine.AtAlt.toTokenizer, ``ISA.X86.NewEngine.Ready.finish,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_arrives_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.NewEngine.returns_widthOne then
       for part in [``ISA.X86.NewEngine.initStacks, ``ISA.X86.NewEngine.AtTokenizer.initialize,

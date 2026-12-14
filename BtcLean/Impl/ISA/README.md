@@ -578,6 +578,12 @@ Checked claims:
   joins these blocks to constructor entry. The engine retains the input
   slice pointer, count and selected index, with a fresh tokenizer and
   two empty stacks for Execute.
+* [X86.Next.checked_of_read](X86/NextSuccessAccess.lean) checks
+  successful reads of all token widths. The
+  [parser loop](X86/ParseComplete.lean) terminates when the tokens
+  consume the entire script. [X86.NewEngine.returns_complete](X86/EngineParseComplete.lean)
+  connects both parser calls to the constructor return under the
+  stated bounds, flag restrictions and allocation contracts.
 * [X86.Execute.firstNext](X86/ExecuteInvoke.lean) joins the
   [wrapper and loop](X86/ExecuteEntry.lean) to the first
   [Step](X86/ExecuteStep.lean). [ExecuteFrame](X86/ExecuteFrame.lean)
