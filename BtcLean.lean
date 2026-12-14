@@ -292,6 +292,8 @@ import BtcLean.Impl.ISA.RV64.VerifyZeroNops
 import BtcLean.Impl.ISA.RV64.EvalNumberBegin
 import BtcLean.Impl.ISA.RV64.EvalNumberSuffix
 import BtcLean.Impl.ISA.RV64.VerifyNumberSuffix
+import BtcLean.Impl.ISA.RV64.EvalNumberOverLimit
+import BtcLean.Impl.ISA.RV64.VerifyNumberOverLimit
 import BtcLean.Impl.ISA.RV64.EvalSuffixOverLimit
 import BtcLean.Impl.ISA.RV64.VerifyOverItem
 import BtcLean.Impl.ISA.RV64.VerifyZeroOverLimit

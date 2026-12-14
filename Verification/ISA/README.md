@@ -3471,6 +3471,14 @@ returns false. VerifyScript skips the truth check, releases the
 item and returns false for the same selected input as `scriptCheck`.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyZeroOverLimit`.
 
+[Verify.returns_numberOverLimit](../../BtcLean/Impl/ISA/RV64/VerifyNumberOverLimit.lean)
+keeps the one-byte positive number live up to the first excess
+OP_NOP. The count error preempts the truth and template checks.
+The verifier releases the one-byte payload and 24-byte element
+and returns false with status six when requested. This path needs
+no witness vector.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyNumberOverLimit`.
+
 The result is zero and agrees with `scriptCheck` for any witness.
 The runtime supplies four fills, one allocation and one matching
 release. The caller recovers all live reads outside the 720-byte

@@ -2379,6 +2379,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.Success.refinesSuffix
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Suffix.numberInputs
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_numberSuffix
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.suffixPayload
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.returns_numberOverLimit
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.numberSuffixInputs
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_numberOverLimit
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.overSuffix
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.overItem
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Copy.returns_zeroOverLimit

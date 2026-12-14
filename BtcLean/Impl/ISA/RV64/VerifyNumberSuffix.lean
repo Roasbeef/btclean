@@ -33,9 +33,9 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word}
 /-- The caller's frame keeps the interpreter's initialization writes
 live. The linked reader, dispatch table and locking bytes remain
 available for every NOP after the numeric push. -/
-theorem Suffix.numberInputs {flags : BtcLean.Script.Flags} {witness : List (List UInt8)}
+theorem numberSuffixInputs
     {bytes : List UInt8} {s : State}
-    (suffix : Suffix p live remaining m bias sp low guard r flags witness)
+    (caller : Span live sp 720)
     (locking : Locking p m (bias + coreRV64EvalScriptBase) sp (r 15) guard
       (r 11) data stop bytes)
     (num : Numeric p live m (bias + coreRV64EvalScriptBase) sp low guard canary r n)
@@ -56,7 +56,7 @@ theorem Suffix.numberInputs {flags : BtcLean.Script.Flags} {witness : List (List
       (child sp) data bytes.length := by
   have ⟨_, _, dst, obj, _, _, _, record, _⟩ := call
   have top : child sp = low + 144 := helpers.number.stack
-  have frame := retainedSpan (suffix.frame.1.mono suffix.subset) (scratchApart top)
+  have frame := retainedSpan caller (scratchApart top)
   have text := Protected.ofText num.number.write locking.reader.exec reader locking.text
   refine ⟨?_, ?_, retainedSpan reader text.2.1, ?_, ?_, helpers.nopInputs read,
     retainedSpan table safeTable, ?_⟩
@@ -71,6 +71,32 @@ theorem Suffix.numberInputs {flags : BtcLean.Script.Flags} {witness : List (List
     exact ⟨retainedSpan script keep, readable, locking.script.1.storeField 56 24 (by decide)⟩
   · rw [dst]
     exact num.tableSafe.1.storeField 56 24 (by decide)
+
+/-- The verifier suffix keeps the caller's frame live, as required
+by the interpreter's loop after pushing a positive number. -/
+theorem Suffix.numberInputs {flags : BtcLean.Script.Flags} {witness : List (List UInt8)}
+    {bytes : List UInt8} {s : State}
+    (suffix : Suffix p live remaining m bias sp low guard r flags witness)
+    (locking : Locking p m (bias + coreRV64EvalScriptBase) sp (r 15) guard
+      (r 11) data stop bytes)
+    (num : Numeric p live m (bias + coreRV64EvalScriptBase) sp low guard canary r n)
+    (table : Span live (bias + coreRV64EvalScriptBase + 1318 + 0x365c6e#64)
+      coreRV64EvalDispatch.size)
+    (safeTable : DisjointRead low 144 (bias + coreRV64EvalScriptBase + 1318 + 0x365c6e#64)
+      coreRV64EvalDispatch.size)
+    (reader : Span live (bias + coreRV64EvalScriptBase + 0xa50a) coreRV64GetOp.size)
+    (object : Span live (r 11) 32) (reach : DisjointRead low 144 (r 11) 32)
+    (script : Span live data bytes.length) (keep : DisjointRead low 144 data bytes.length)
+    (readable : Span p.readable data bytes.length)
+    (read : DataAccess p.readable
+      (bias + coreRV64EvalScriptBase + 1318 + 0x365c6e#64 + BitVec.ofNat 64 (4 * 18)) 4)
+    (call : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 328 (r 11) 344 s)
+    (helpers : Eval.Numeric.Positive p live s.mem s.regs (bias + coreRV64EvalScriptBase)
+      (child sp) low guard canary n) :
+    Eval.Copy.Suffix p (retained live low) s.mem s.regs (bias + coreRV64EvalScriptBase)
+      (child sp) data bytes.length :=
+  numberSuffixInputs (suffix.frame.1.mono suffix.subset) locking num table safeTable reader object
+    reach script keep readable read call helpers
 
 /-- For an initial OP_1 through OP_16 and up to 201 following OP_NOPs,
 the verifier returns the selected Script verdict, with success or

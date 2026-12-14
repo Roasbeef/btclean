@@ -28,19 +28,20 @@ variable {p : Permissions} {live : Word → Prop} {m heap out saved : Memory}
   {r : Nat → Word} {base low sp guard canary data stop buf fresh : Word}
   {s t : State} {response : State → Option State} {op : UInt8} {n count : Nat}
 
-/-- The suffix preserves both freshly allocated objects and the
-updated stack header. Clearing the optional status word therefore
-leaves the same encoded number on the stack. -/
-theorem suffixResult (pos : 0 < n) (bound : n ≤ 16)
+/-- The NOP loop preserves both headers, the encoded byte and
+all retained reads outside the two frames and main stack header.
+This holds before either a success or an error report. -/
+theorem suffixPayload (pos : 0 < n) (bound : n ≤ 16)
     (env : Positive p live m r base sp low guard canary n)
     (byte : Number.Allocation live p buf)
     (element : StackMove.Allocation (owned live buf) p fresh)
     (header : Output.Header heap (r 10) fresh (fresh + 24) (fresh + 24))
     (item : Output.Holds heap fresh buf (buf + 1) (Script.ScriptNum.encode n))
     (prior : CopiedReads (retained live low) r sp m heap)
-    (start : AfterRead r heap heap sp) (finish : Unchanged r heap sp t) :
-    Success p live r m low sp n buf fresh t := by
-  obtain ⟨pc, restored, ok, out, frame, done⟩ := finish
+    (start : AfterRead r heap heap sp) (frame : AfterRead r heap out sp) :
+    Output.Header out (r 10) fresh (fresh + 24) (fresh + 24) ∧
+    Output.Holds out fresh buf (buf + 1) (Script.ScriptNum.encode n) ∧
+    CopiedReads (retained live low) r sp m out := by
   have kept (a : Word) (k : Nat) (child : DisjointRead (sp + -112) 112 a k)
       (high : DisjointRead sp 1744 a k) : readLE out a k = readLE heap a k :=
     (frame a k child high).trans (start a k child high).symm
@@ -64,6 +65,25 @@ theorem suffixResult (pos : 0 < n) (bound : n ≤ 16)
       ((byte.1.apart env.reserved.frame).field i 1 (by omega))
     rw [readByte, readByte] at val
     simpa [word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) val
+  exact ⟨stack, stored, fun a k region child high obj =>
+    (kept a k child high).trans (prior a k region child high obj)⟩
+
+/-- The suffix preserves both freshly allocated objects and the
+updated stack header. Clearing the optional status word therefore
+leaves the same encoded number on the stack. -/
+theorem suffixResult (pos : 0 < n) (bound : n ≤ 16)
+    (env : Positive p live m r base sp low guard canary n)
+    (byte : Number.Allocation live p buf)
+    (element : StackMove.Allocation (owned live buf) p fresh)
+    (header : Output.Header heap (r 10) fresh (fresh + 24) (fresh + 24))
+    (item : Output.Holds heap fresh buf (buf + 1) (Script.ScriptNum.encode n))
+    (prior : CopiedReads (retained live low) r sp m heap)
+    (start : AfterRead r heap heap sp) (finish : Unchanged r heap sp t) :
+    Success p live r m low sp n buf fresh t := by
+  obtain ⟨pc, restored, ok, out, frame, done⟩ := finish
+  have top : sp = low + 144 := env.number.stack
+  obtain ⟨stack, stored, reads⟩ :=
+    suffixPayload pos bound env byte element header item prior start frame
   obtain ⟨head, holds⟩ := clearNumber pos bound env.reserved byte element stack stored
   refine ⟨pc, restored, ok, byte, element, ?_⟩
   rw [done]
@@ -75,9 +95,9 @@ theorem suffixResult (pos : 0 < n) (bound : n ≤ 16)
   apply sameClear
   intro i hi
   have fits : i + 1 ≤ k := by omega
-  have val := prior _ _ ((retainedSpan region below).field i 1 fits)
+  have val := reads _ _ ((retainedSpan region below).field i 1 fits)
     (child.field i 1 fits) (parent.field i 1 fits) (obj.field i 1 fits)
-  rw [← kept _ _ (child.field i 1 fits) (parent.field i 1 fits), readByte, readByte] at val
+  rw [readByte, readByte] at val
   simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) val
 
 /-- The first positive small integer allocates exactly one encoded

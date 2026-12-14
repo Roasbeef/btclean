@@ -1484,6 +1484,9 @@ Checked claims:
   [returns_zeroOverLimit](RV64/VerifyZeroOverLimit.lean) checks
   that the 202nd OP_NOP after OP_0 fails before the truth check.
   The verifier releases the copied item and returns false.
+  [returns_numberOverLimit](RV64/VerifyNumberOverLimit.lean)
+  covers OP_1 through OP_16 with the same 202 OP_NOPs. Both
+  the payload and the stack element are released.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.
