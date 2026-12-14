@@ -1265,6 +1265,10 @@ Checked claims:
   constructs the Core entry for that input and proves the checked
   return agrees with the same specification. The proof models two
   allocations and checks the corresponding sized deletes.
+* [RV64.VerifySequenceExample.readbacks](RV64/VerifySequenceExample.lean)
+  checks both copied bytes and the 48-byte array through the
+  general verifier loop. The caller sees a0 equal to one and
+  status zero after releasing both payloads and the array.
 * [RV64.VerifyPairExample.readbacks](RV64/VerifyPairExample.lean)
   checks the two header addresses, their bytes and the return to
   `0x6200` with a0 set to one and the status cleared.

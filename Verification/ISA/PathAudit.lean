@@ -117,6 +117,7 @@ import BtcLean.Impl.ISA.RV64.VerifyStackFinish
 import BtcLean.Impl.ISA.RV64.VerifyStackReturn
 import BtcLean.Impl.ISA.RV64.VerifySequencePushed
 import BtcLean.Impl.ISA.RV64.VerifySequenceSpend
+import BtcLean.Impl.ISA.RV64.VerifySequenceExample
 import BtcLean.Impl.ISA.RV64.VerifyStackExcessSpend
 import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
@@ -983,6 +984,9 @@ run_cmd do
     ``ISA.RV64.Verify.returns_positive,
     ``ISA.RV64.VerifyWitness.agrees, ``ISA.RV64.VerifyWitness.positiveRun,
     ``ISA.RV64.VerifyPairExample.agrees, ``ISA.RV64.VerifyPairExample.accepted,
+    ``ISA.RV64.VerifySequenceExample.agrees,
+    ``ISA.RV64.VerifySequenceExample.accepted,
+    ``ISA.RV64.VerifySequenceExample.readbacks,
     ``ISA.RV64.VerifyPairExample.readbacks,
     ``ISA.RV64.VerifyWitness.readbacks,
     ``ISA.RV64.Verify.returns_positiveNops,
@@ -2391,6 +2395,19 @@ run_cmd do
           ``ISA.Spend.PositiveExample.spent, ``ISA.Spend.PositiveExample.sig,
           ``ISA.Spend.PositiveExample.pk] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.VerifySequenceExample.readbacks then
+      for part in [``ISA.RV64.VerifySequenceExample.agrees,
+          ``ISA.RV64.VerifySequenceExample.accepted, ``ISA.RV64.VerifySequenceExample.entry,
+          ``ISA.RV64.VerifySequenceExample.sequenceRuntime,
+          ``ISA.RV64.VerifySequenceExample.stackReleases, ``ISA.RV64.VerifySequenceExample.one,
+          ``ISA.RV64.VerifySequenceExample.two, ``ISA.RV64.VerifySequenceExample.runtime,
+          ``ISA.RV64.VerifyPairExample.initial, ``ISA.RV64.VerifyPairExample.larger,
+          ``ISA.RV64.VerifyPairExample.tagFrame, ``ISA.RV64.Verify.returns_sequence,
+          ``ISA.RV64.Eval.Payload.returns_sequence, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.RV64.Verify.returns_pair, ``ISA.RV64.VerifyPairExample.entry,
+          ``ISA.RV64.Eval.Payload.returns_pair, ``ISA.RV64.VerifyPairExample.accepted] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.VerifyPairExample.readbacks then
       for part in [``ISA.RV64.VerifyPairExample.entry, ``ISA.RV64.VerifyPairExample.agrees,
           ``ISA.RV64.VerifyPairExample.accepted, ``ISA.RV64.VerifyPairExample.decoded,

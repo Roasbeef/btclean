@@ -256,6 +256,10 @@ import BtcLean.Impl.ISA.RV64.VerifyPairExampleAllocate
 import BtcLean.Impl.ISA.RV64.VerifyPairExampleInsert
 import BtcLean.Impl.ISA.RV64.VerifyPairExampleRelease
 import BtcLean.Impl.ISA.RV64.VerifyPairExample
+import BtcLean.Impl.ISA.RV64.VerifySequenceExampleHistory
+import BtcLean.Impl.ISA.RV64.VerifySequenceExampleRuntime
+import BtcLean.Impl.ISA.RV64.VerifySequenceExampleEntry
+import BtcLean.Impl.ISA.RV64.VerifySequenceExample
 import BtcLean.Impl.ISA.RV64.VerifyNopSpend
 import BtcLean.Impl.ISA.RV64.VerifyFailedPk
 import BtcLean.Impl.ISA.RV64.VerifyFailedSig

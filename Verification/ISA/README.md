@@ -2319,6 +2319,13 @@ checks that the two spill ranges written by that body are outside
 the bytes required at the respective calls.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyWitnessAgreement`.
 
+[RV64.VerifySequenceExample.readbacks](../../BtcLean/Impl/ISA/RV64/VerifySequenceExample.lean)
+uses the general loop on the same five locking bytes. The reached
+allocation calls fix both one-byte payload addresses.
+The array begins at `0x9400` and ends at `0x9430`. The caller
+returns to `0x6200` after all five deletes. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifySequenceExample`.
+
 [RV64.VerifyPairExample.readbacks](../../BtcLean/Impl/ISA/RV64/VerifyPairExample.lean)
 instantiates the RV64 verifier on `01 00 4c 01 01`. The reader uses
 `0x5000`. The two payloads at `0x5800` and `0x9600` survive the

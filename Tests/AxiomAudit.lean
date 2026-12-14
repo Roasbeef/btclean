@@ -2802,6 +2802,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifyPairExample.agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifyPairExample.accepted
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifyPairExample.readbacks
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceExample.one
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceExample.two
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceExample.runtime
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceExample.stackReleases
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceExample.sequenceRuntime
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceExample.entry
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceExample.agrees
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceExample.accepted
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceExample.readbacks
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifyWitness.readbacks
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.failedPk
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_failedPk
