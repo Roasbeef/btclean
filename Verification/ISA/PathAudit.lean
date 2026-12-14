@@ -329,6 +329,12 @@ import BtcLean.Impl.ISA.X86.ExecuteSplitDrop
 import BtcLean.Impl.ISA.X86.ExecuteSwitchFields
 import BtcLean.Impl.ISA.X86.ExecuteSwitchLive
 import BtcLean.Impl.ISA.X86.ExecuteSwitchReady
+import BtcLean.Impl.ISA.X86.ExecuteSplitStack
+import BtcLean.Impl.ISA.X86.ExecuteSplitCond
+import BtcLean.Impl.ISA.X86.ExecuteSplitPop
+import BtcLean.Impl.ISA.X86.ExecuteSplitReturn
+import BtcLean.Impl.ISA.X86.ExecuteSplitRun
+import BtcLean.Impl.ISA.X86.ExecuteSplitSpend
 import BtcLean.Impl.ISA.X86.ExecuteSwitch
 import BtcLean.Impl.ISA.X86.ExecutePushSequence
 import BtcLean.Impl.ISA.X86.ExecutePushCondition
@@ -1520,6 +1526,7 @@ run_cmd do
     ``ISA.X86.Execute.returns_pushSequenceAbsent, ``ISA.X86.Execute.returns_pushSequenceUnexpected,
     ``ISA.X86.Execute.PushCondition.toPop, ``ISA.X86.Execute.PushCondition.remove,
     ``ISA.X86.Execute.PushResult.observed, ``ISA.X86.Execute.PushResult.finish,
+    ``ISA.X86.Execute.returns_splitPush,
     ``ISA.X86.Execute.FirstPush.switch,
     ``ISA.X86.Execute.executePushVerdict, ``ISA.X86.Execute.returns_pushSequence,
     ``ISA.X86.Execute.PushStage.appendThrough, ``ISA.X86.Execute.PushStage.runUntil,
@@ -6045,6 +6052,33 @@ run_cmd do
           ``ISA.X86.Execute.terminalDone, ``ISA.X86.Execute.DropAt.run,
           ``ISA.X86.Execute.PushCondition.remove, ``ISA.X86.Execute.scanPop,
           ``ISA.X86.Execute.leaveTrue, ``ISA.X86.Execute.leaveFalse] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.returns_splitPush then
+      for part in [``ISA.X86.Execute.newEngineFirstPush, ``ISA.X86.Execute.firstPush,
+          ``ISA.X86.Execute.FirstPush.executeSplitPush, ``ISA.X86.Execute.FirstPush.switch,
+          ``ISA.X86.Execute.PushReady.splitStack, ``ISA.X86.Execute.PushReady.push,
+          ``ISA.X86.Execute.PushedSlice.savedAt, ``ISA.X86.Execute.PushAfter.singleDrop,
+          ``ISA.X86.Execute.SplitStack.condition, ``ISA.X86.Execute.SplitStack.observed,
+          ``ISA.X86.Execute.SplitStack.finish, ``ISA.X86.Execute.DropAt.afterLive,
+          ``ISA.X86.Execute.PushData.dropped, ``ISA.X86.Execute.PushData.finish,
+          ``ISA.X86.Execute.PushCondition.removeLength, ``ISA.X86.Execute.PushCondition.toPop,
+          ``ISA.X86.Execute.cleanDisabled, ``ISA.X86.Execute.checkPopDepth,
+          ``ISA.X86.Execute.AtPop.toNip, ``ISA.X86.Execute.AtNip.removeAtLength,
+          ``ISA.X86.Execute.nipAt, ``ISA.X86.Execute.nipEntryAt,
+          ``ISA.X86.Execute.nipTopAt, ``ISA.X86.Execute.leaveNip,
+          ``ISA.X86.Execute.RemovedAt.payload, ``ISA.X86.Execute.scanPop,
+          ``ISA.X86.Execute.ObservedAt.finish, ``ISA.X86.Execute.leaveTrue,
+          ``ISA.X86.Execute.ObservedAt.box, ``ISA.X86.Execute.requestFalse,
+          ``ISA.X86.Execute.convert, ``ISA.X86.Execute.FalseCopyAt.finish,
+          ``ISA.X86.Execute.leaveFalse, ``ISA.X86.Execute.leaveLoop,
+          ``ISA.X86.Execute.leaveWrapper, ``ISA.Spend.scriptCheck_splitPush,
+          ``ISA.Spend.scriptCheck_splitPushes, ``ISA.X86.Parse.returns_complete,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block, ``ISA.X86.NewEngine.returns_unlessHash,
+          ``ISA.Spend.PushSequence.singleRead] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.X86.Execute.returns_pushSequence, ``ISA.X86.Execute.PushResult.finish,
+          ``ISA.X86.Execute.stackExcess] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Execute.FirstPush.switch then
       for part in [``ISA.X86.Execute.PushAfter.singleDrop,

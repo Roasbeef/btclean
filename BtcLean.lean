@@ -1381,6 +1381,12 @@ import BtcLean.Impl.ISA.X86.ExecuteSwitchFields
 import BtcLean.Impl.ISA.X86.ExecuteSwitchLive
 import BtcLean.Impl.ISA.X86.ExecuteSwitchReady
 import BtcLean.Impl.ISA.X86.ExecuteSwitch
+import BtcLean.Impl.ISA.X86.ExecuteSplitStack
+import BtcLean.Impl.ISA.X86.ExecuteSplitCond
+import BtcLean.Impl.ISA.X86.ExecuteSplitPop
+import BtcLean.Impl.ISA.X86.ExecuteSplitReturn
+import BtcLean.Impl.ISA.X86.ExecuteSplitRun
+import BtcLean.Impl.ISA.X86.ExecuteSplitSpend
 import BtcLean.Impl.ISA.X86.ExecutePushDrop
 import BtcLean.Impl.ISA.X86.ExecutePushData
 import BtcLean.Impl.ISA.X86.ExecutePushFinish

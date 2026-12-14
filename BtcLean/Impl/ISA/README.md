@@ -796,6 +796,9 @@ Checked claims:
   for a nonempty witness before Execute can run.
 * [X86.Execute.returns_pushSequenceOverLimit](X86/ExecutePushOverLimit.lean)
   returns error 16 on the first excess item and checks all three returns.
+* [X86.Execute.returns_splitPush](X86/ExecuteSplitSpend.lean)
+  checks the constructor and both Steps with one push per script.
+  The final status follows the truth of the locking payload.
 * [X86.Execute.FirstPush.switch](X86/ExecuteSwitch.lean)
   follows the first push through the script switch. Step starts
   script one at offset zero with the unlocking item still present.

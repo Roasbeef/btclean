@@ -2392,6 +2392,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.AtLock.ready
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.nonzeroScript
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.FirstPush.switch
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.AtNip.removeAtLength
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushReady.splitStack
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.SplitStack.condition
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushCondition.removeLength
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.SplitStack.observed
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.SplitStack.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.FirstPush.executeSplitPush
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.returns_splitPush
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.PushStage.appendThrough
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.PushStage.runUntil
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.PushStage.resultThrough

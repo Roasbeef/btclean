@@ -62,13 +62,13 @@ def Removed (live : Word → Prop) (m heap : Memory)
 
 /-- The original allocation supplies the readable stack header and
 top item. The nested calls remove that item with no error. -/
-theorem AtNip.removeAt {d : Nat}
+theorem AtNip.removeAtLength {sigSize : Word} {d : Nat}
     (req : AtNip heap (child old) fs vm (r 14) t)
     (outer : Outer heap (child old) bp ra)
     (head : SliceAt heap (vm + 288) main (word (d + 1)) 1003)
     (elem : SliceAt heap (StackPush.slot main d) buf len capacity)
     (kept : Preserved live old 296 m heap) (bound : d < 1000)
-    (h : Success p live old fs vm pair m r script 0 cap main alt s)
+    (h : Success p live old fs vm pair m r script sigSize cap main alt s)
     (env : Setup p live old m) (images : CheckImages p live old m)
     (ctx : Parsing p live m old (r 14) (r 0) pk) (clear : Clear old vm 440)
     (item : DisjointRead (StackPush.slot main d) 24 (child old) 440) (free : StackClear live old) :
@@ -108,6 +108,21 @@ theorem AtNip.removeAt {d : Nat}
   obtain ⟨base', link, saved, outer'⟩ := poppedAt_links d apart outer
   rw [same]
   exact ⟨Scan.read_eight _ _ _, base', link, saved, outer', poppedAt_kept d free engine kept⟩
+
+/-- The original allocation supplies the readable stack header and
+top item. The nested calls remove that item with no error. -/
+theorem AtNip.removeAt {d : Nat}
+    (req : AtNip heap (child old) fs vm (r 14) t)
+    (outer : Outer heap (child old) bp ra)
+    (head : SliceAt heap (vm + 288) main (word (d + 1)) 1003)
+    (elem : SliceAt heap (StackPush.slot main d) buf len capacity)
+    (kept : Preserved live old 296 m heap) (bound : d < 1000)
+    (h : Success p live old fs vm pair m r script 0 cap main alt s)
+    (env : Setup p live old m) (images : CheckImages p live old m)
+    (ctx : Parsing p live m old (r 14) (r 0) pk) (clear : Clear old vm 440)
+    (item : DisjointRead (StackPush.slot main d) 24 (child old) 440) (free : StackClear live old) :
+    Returns p t (RemovedAt live m heap old fs vm bp ra (r 14) buf len capacity d) :=
+  req.removeAtLength outer head elem kept bound h env images ctx clear item free
 
 /-- The original allocation supplies the readable stack header and
 item. The nested calls return that item with no error and depth zero. -/
