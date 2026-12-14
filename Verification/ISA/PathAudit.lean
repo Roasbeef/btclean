@@ -254,6 +254,7 @@ import BtcLean.Impl.ISA.X86.VerifyZeroSpend
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.Spend.ZeroAgreement
 import BtcLean.Impl.ISA.Spend.PositiveAgreement
+import BtcLean.Impl.ISA.Spend.PositiveWitness
 import BtcLean.Impl.ISA.RV64.CoreFinality
 import BtcLean.Impl.ISA.RV64.GetOp
 import BtcLean.Impl.ISA.RV64.GetOpEntry
@@ -948,7 +949,7 @@ run_cmd do
   let agreement := ``ISA.Spend.agree_empty
   let zeroAgreement := ``ISA.Spend.agree_zero
   let positiveAgreement := ``ISA.Spend.agree_positive
-  let agreements := [agreement, zeroAgreement, positiveAgreement]
+  let agreements := [agreement, zeroAgreement, positiveAgreement, ``ISA.Spend.PositiveExample.agree]
   let spend := constructors ++ checkedRet ++ interpreter ++ xInterpreter ++ agreements
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ spend do
     let used := deps n
@@ -1026,6 +1027,17 @@ run_cmd do
         else ``ISA.RV64.GetOp.copyReuseWithAccess
       for part in [loop, ``ISA.RV64.arrivesWith_block, ``ISA.RV64.checked_of_decodeAt,
           ``ISA.Core.Copy.run, ``ISA.Core.Copy.Prefix.advance] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.Spend.PositiveExample.agree then
+      for part in [``ISA.Spend.agree_positive, ``ISA.Spend.PositiveExample.ordered,
+          ``ISA.Spend.PositiveExample.selected, ``ISA.Spend.PositiveExample.spent,
+          ``ISA.Spend.PositiveExample.sig, ``ISA.Spend.PositiveExample.pk,
+          ``ISA.Spend.PositiveExample.allowed, ``ISA.RV64.EngineWitness.positiveEntry,
+          ``ISA.X86.EngineWitness.positiveEntry, ``ISA.RV64.VerifyWitness.positiveEntry,
+          ``ISA.X86.VerifyWitness.positiveEntry, ``ISA.RV64.Execute.returns_positive,
+          ``ISA.X86.Execute.returns_positive, ``ISA.RV64.Verify.returns_positive,
+          ``ISA.X86.Verify.returns_positive, ``ISA.Spend.scriptCheck_positive,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == positiveAgreement then
       for part in [``ISA.RV64.Execute.returns_positive, ``ISA.X86.Execute.returns_positive,

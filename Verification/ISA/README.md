@@ -47,6 +47,18 @@ under the individual entry conditions. A common encoding of all
 consensus flags and coverage of arbitrary spends remain open.
 Replay with `lake build BtcLean.Impl.ISA.Spend.PositiveAgreement`.
 
+[PositiveExample.agree](../../BtcLean/Impl/ISA/Spend/PositiveWitness.lean)
+supplies all four entries to that theorem. Input zero of the
+[three-input transaction](../../BtcLean/Impl/ISA/Spend/PositiveExample.lean)
+has an empty scriptSig and spends an OP_1 output. It has no witness
+and all flags are off. Lean checks four runs returning the same true
+verdict. This instance has no hypotheses. Each runtime response
+comes from a concrete model. The proof binds the fields each client
+observes on this path. It does not cover another script, establish a
+general transaction encoding or verify the runtime implementations.
+Replay with `lake build BtcLean.Impl.ISA.Spend.PositiveWitness`.
+The axiom and path audits also check this theorem.
+
 Core RV64 also [rejects an operation-count violation](#rv64-verifier-operation-limit)
 from VerifyScript entry, with an empty unlocking script and 201 OP_NOPs
 followed by another counted opcode in the locking script.

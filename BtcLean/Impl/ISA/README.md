@@ -861,6 +861,9 @@ Checked claims:
 * [RV64.VerifyWitness.agrees](RV64/VerifyWitnessPositive.lean)
   proves the same result on Core RV64. The status changes from the
   initial sentinel to zero and the verifier returns one to the caller.
+* [Spend.PositiveExample.agree](Spend/PositiveWitness.lean) supplies
+  all four entries to `agree_positive`. All four executions agree with
+  `scriptCheck` on this example without hypotheses on the machines.
 * [Spend.scriptCheck_zero and Spend.scriptCheck_positive](Spend/Constants.lean)
   give the independent verdicts for constants with an empty scriptSig.
   OP_0 always fails. OP_1 through OP_16 fail exactly when witness
