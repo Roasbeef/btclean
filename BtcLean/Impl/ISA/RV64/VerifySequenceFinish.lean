@@ -34,6 +34,21 @@ variable {m heap : Memory} {remaining : Word → Prop} {items : Items}
 variable {bias fn move data stop witness : Word} {op : UInt8} {tail : List UInt8}
   {enabled empty p2sh : Bool} {u : State} {tokens : List Script.Token}
 
+/-- A successful interpreter call with a nonempty push sequence
+provides the whole main stack at either return site. -/
+theorem sequenceStackAt
+    (seq : Spend.PushSequence (op :: tail) tokens)
+    (order : items.map Prod.snd = tokens.map Script.Token.data)
+    (dst : s.regs 10 = sp + 56)
+    (post : Eval.Payload.Sequence.Success p live s.regs (child sp) array capacity items
+      s.mem t) : MainStack p live t.mem sp array capacity items := by
+  obtain ⟨_, _, _, fits, header, ⟨entries, owned, slots⟩, _⟩ := post
+  rw [dst] at header
+  refine ⟨?_, fits, header, slots, owned, entries⟩
+  intro none
+  rw [none, List.map_nil] at order
+  exact List.cons_ne_nil _ _ (seq.nil_iff.mpr (List.map_eq_nil_iff.mp order.symm))
+
 /-- A successful locking call makes the concrete occupied prefix
 available to the verifier, with at least one item to inspect. -/
 theorem sequenceStack
@@ -41,13 +56,8 @@ theorem sequenceStack
     (order : items.map Prod.snd = tokens.map Script.Token.data)
     (call : EvalCall base sp guard r 328 (r 11) 344 s)
     (post : Eval.Payload.Sequence.Success p live s.regs (child sp) array capacity items
-      s.mem t) : MainStack p live t.mem sp array capacity items := by
-  obtain ⟨_, _, _, fits, header, ⟨entries, owned, slots⟩, _⟩ := post
-  rw [call.2.2.1] at header
-  refine ⟨?_, fits, header, slots, owned, entries⟩
-  intro none
-  rw [none, List.map_nil] at order
-  exact List.cons_ne_nil _ _ (seq.nil_iff.mpr (List.map_eq_nil_iff.mp order.symm))
+      s.mem t) : MainStack p live t.mem sp array capacity items :=
+  sequenceStackAt seq order call.2.2.1 post
 
 /-- On the actual return from EvalScript, the linked verifier tests
 the last item, applies the witness rule, releases the main stack and

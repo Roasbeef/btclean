@@ -12,6 +12,7 @@ import BtcLean.Impl.ISA.Core.StackItemsRelease
   Checked claims:
   * The array and every payload survive the template paths and
     the separate status store.
+  * Preparing the next interpreter leaves all stack items intact.
   * Restricting the caller's live set preserves all stack ownership.
 -/
 
@@ -79,6 +80,16 @@ private theorem MainStack.after (h : MainStack p live m sp array capacity items)
   intro i k fit
   exact outside _ _ fun _ _ span => (h.apart span).field i k (fit.trans
     (Nat.mul_le_mul_left _ h.fits))
+
+/-- The fills and flag write before the second interpreter call
+preserve the allocated slots, their payloads and the outer vector. -/
+theorem MainStack.written (h : MainStack p live m sp array capacity items)
+    (change : Written r sp canary m heap)
+    (frame : Span live sp 720) (inside : Span live (child sp) 1744)
+    (status : r 15 ≠ 0 → Span live (r 15) 4) :
+    MainStack p live heap sp array capacity items :=
+  h.after change.2.1 fun a n gap =>
+    change.1 a n ⟨gap _ _ frame, gap _ _ inside, fun nz => gap _ _ (status nz)⟩
 
 /-- The template path writes only to the verifier's private frame
 and its scratch area, leaving the whole main stack intact. -/

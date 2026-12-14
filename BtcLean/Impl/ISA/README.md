@@ -1511,6 +1511,10 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.Verify.reachUnlockSequence](RV64/VerifyUnlockSequence.lean)
+  carries a nonempty scriptSig of up to 1,000 nonempty pushes into
+  the locking interpreter. The main stack retains all occupied
+  headers and payloads in their original order.
 * [RV64.Verify.reachSplitPush](RV64/VerifySplitEntry.lean)
   carries a single nonempty unlocking push through the two fills
   before the locking call and proves its stack header and bytes.

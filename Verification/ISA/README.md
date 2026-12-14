@@ -2717,6 +2717,16 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 unlocking loop](../../BtcLean/Impl/ISA/RV64/VerifyUnlockSequence.lean)
+uses the same reader and stack-growth proofs as the locking loop.
+It starts with an empty stack. After the first call returns to
+`VerifyScript + 224`, the verifier preserves every occupied slot
+and its payload through both fills before the locking call.
+This path requires a complete scriptSig of nonempty data pushes
+within the script and stack limits, with the P2SH copy and
+minimal-push policy off. It assumes the caller layout and reached
+service contracts. Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyUnlockSequence`.
+
 The [RV64 script switch](../../BtcLean/Impl/ISA/RV64/VerifySplitEntry.lean)
 returns from the first EvalScript with one pushed item. With
 P2SH off it reaches the second call with the same allocation,

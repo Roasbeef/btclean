@@ -52,16 +52,14 @@ def PairTables (p : Permissions) (live : Word → Prop) (m : Memory)
   Heap.Image live (child sp + -112) 112 m a coreRV64VectorOverflow ∧
     DataAccess p.readable a 8 ∧ Outside sp err a coreRV64VectorOverflow.size
 
-/-- The two interpreter calls use the same protected constants,
-including the truncated reciprocal at the second insertion. -/
-theorem PairTables.after (tables : PairTables p live m bias sp (r 15))
+/-- The overflow constant and growth data survive at either
+interpreter entry. -/
+theorem PairTables.afterAt (tables : PairTables p live m bias sp (r 15))
     (copy : Zero p live remaining m bias sp guard canary r)
-    (call : EvalCall base sp guard r 328 (r 11) 344 s)
+    (stack : s.regs 10 = sp + 56) (fields : Fields sp (r 15) s.regs)
     (keep : Preserved sp (r 15) m s.mem) :
     Eval.Payload.AppendTables p live s.mem (bias + coreRV64EvalScriptBase) (child sp) s.regs := by
   obtain ⟨image, access, safe⟩ := tables
-  obtain ⟨_, _, stack, _, _, _, _, data, status, _⟩ := call
-  have fields : Fields sp (r 15) s.regs := ⟨.inr data, status⟩
   have loc := (Eval.copyTarget bias).1
   have max : bias + coreRV64StackCopyBase + 0x2f9a5a#64 = bias + coreRV64VectorMaxBase :=
     (StackCopy.addresses bias).2.1
@@ -79,6 +77,16 @@ theorem PairTables.after (tables : PairTables p live m bias sp (r 15))
   · rw [stack, loc, addr]
     exact safe.1.storeField 56 24 (by decide)
 
+/-- The two interpreter calls use the same protected constants,
+including the truncated reciprocal at the second insertion. -/
+theorem PairTables.after (tables : PairTables p live m bias sp (r 15))
+    (copy : Zero p live remaining m bias sp guard canary r)
+    (call : EvalCall base sp guard r 328 (r 11) 344 s)
+    (keep : Preserved sp (r 15) m s.mem) :
+    Eval.Payload.AppendTables p live s.mem (bias + coreRV64EvalScriptBase) (child sp) s.regs :=
+  tables.afterAt copy call.2.2.1
+    ⟨.inr call.2.2.2.2.2.2.2.1, call.2.2.2.2.2.2.2.2.1⟩ keep
+
 /-- Only a second payload longer than one byte needs the original
 loader binding for memmove. The response itself belongs to the
 runtime contract at the reached second insertion. -/
@@ -90,19 +98,26 @@ def PairLibrary (p : Permissions) (live : Word → Prop)
     Span live (bias + coreRV64MemmoveSlot) 8 ∧ Outside sp err (bias + coreRV64MemmoveSlot) 8 ∧
     DisjointRead (child sp + -112) 112 (bias + coreRV64MemmoveSlot) 8
 
+/-- The reached interpreter can use the original memmove
+binding with either execution record. -/
+theorem PairLibrary.afterAt (lib : PairLibrary p live bias move sp (r 15) m k)
+    (stack : s.regs 10 = sp + 56) (fields : Fields sp (r 15) s.regs)
+    (keep : Preserved sp (r 15) m s.mem) :
+    Eval.Payload.AppendLibrary p live bias move (child sp) s.regs s.mem k := by
+  intro many
+  obtain ⟨⟨mapped, exec, read, value, bit⟩, code, gap, slot, safe, away⟩ := lib many
+  exact ⟨⟨keep.mapped gap mapped, exec, read, (keep _ _ safe).trans value, bit⟩,
+    code, slot, away, ⟨safe.2.1, fields.outside safe⟩,
+    by rw [stack]; exact safe.1.storeField 56 24 (by decide)⟩
+
 /-- The second insertion sees the original loader binding even if
 the first item used only an inline copy. -/
 theorem PairLibrary.after (lib : PairLibrary p live bias move sp (r 15) m k)
     (call : EvalCall base sp guard r 328 (r 11) 344 s)
     (keep : Preserved sp (r 15) m s.mem) :
-    Eval.Payload.AppendLibrary p live bias move (child sp) s.regs s.mem k := by
-  intro many
-  obtain ⟨⟨mapped, exec, read, value, bit⟩, code, gap, slot, safe, away⟩ := lib many
-  obtain ⟨_, _, stack, _, _, _, _, data, status, _⟩ := call
-  have fields : Fields sp (r 15) s.regs := ⟨.inr data, status⟩
-  exact ⟨⟨keep.mapped gap mapped, exec, read, (keep _ _ safe).trans value, bit⟩,
-    code, slot, away, ⟨safe.2.1, fields.outside safe⟩,
-    by rw [stack]; exact safe.1.storeField 56 24 (by decide)⟩
+    Eval.Payload.AppendLibrary p live bias move (child sp) s.regs s.mem k :=
+  lib.afterAt call.2.2.1
+    ⟨.inr call.2.2.2.2.2.2.2.1, call.2.2.2.2.2.2.2.2.1⟩ keep
 
 /-- The interpreter calls the allocator for its initial reader and
 stack, optionally replaces the reader, appends the second item and

@@ -3241,6 +3241,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.unlock_payload
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.passPayload
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.reachSplitPush
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.PairTables.afterAt
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.PairLibrary.afterAt
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.setupSequenceAt
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.MainStack.written
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.sequenceStackAt
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.unlockFrame
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.reachUnlockSequence
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Suffix.continuationWithStack
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Zero.siteAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.restore

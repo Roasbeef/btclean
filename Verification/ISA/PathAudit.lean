@@ -161,6 +161,7 @@ import BtcLean.Impl.ISA.RV64.VerifySplitContext
 import BtcLean.Impl.ISA.RV64.VerifySplitResources
 import BtcLean.Impl.ISA.RV64.VerifySplitSpend
 import BtcLean.Impl.ISA.RV64.VerifySplitEntry
+import BtcLean.Impl.ISA.RV64.VerifyUnlockSequence
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
@@ -736,6 +737,11 @@ run_cmd do
         ``ISA.RV64.Eval.Payload.Sequence.finishAt),
       (``ISA.RV64.Eval.Payload.Sequence.Position.returned,
         ``ISA.RV64.Eval.Payload.Sequence.Store.success),
+      (``ISA.RV64.Verify.PairTables.after, ``ISA.RV64.Verify.PairTables.afterAt),
+      (``ISA.RV64.Verify.PairLibrary.after, ``ISA.RV64.Verify.PairLibrary.afterAt),
+      (``ISA.RV64.Verify.setupSequence, ``ISA.RV64.Verify.setupSequenceAt),
+      (``ISA.RV64.Verify.sequenceStack, ``ISA.RV64.Verify.sequenceStackAt),
+      (``ISA.RV64.Verify.Pushed.unlock, ``ISA.RV64.Verify.unlockFrame),
       (``ISA.RV64.Verify.SplitGaps.resume, ``ISA.RV64.Verify.SplitGaps.resumeToken),
       (``ISA.RV64.Eval.Payload.Sequence.Current.returned,
         ``ISA.RV64.Eval.Payload.Sequence.Position.returned)] do
@@ -1510,6 +1516,7 @@ run_cmd do
     ``ISA.RV64.Verify.returns_dup, ``ISA.RV64.VerifyDupFixture.agrees,
     ``ISA.RV64.VerifySplitFixture.agrees,
     ``ISA.RV64.Verify.returns_splitPush,
+    ``ISA.RV64.Verify.reachUnlockSequence,
     ``ISA.RV64.Verify.reachSplitPush,
     ``ISA.RV64.VerifySequenceExample.agrees,
     ``ISA.RV64.VerifySequenceExample.accepted,
@@ -3404,6 +3411,20 @@ run_cmd do
           ``ISA.RV64.Eval.Payload.Sequence.Position.insert, ``ISA.RV64.Eval.Payload.Sequence.finishAt] do
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.returns_sequence] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Verify.reachUnlockSequence then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Verify.reachSigWithWitness, ``ISA.RV64.Verify.setupSequenceAt,
+          ``ISA.RV64.Eval.Payload.returns_sequence, ``ISA.RV64.Verify.sequenceStackAt,
+          ``ISA.RV64.Verify.unlockFrame, ``ISA.RV64.Verify.passStack,
+          ``ISA.RV64.Verify.MainStack.written, ``ISA.Spend.eval_pushSequence] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Verify.Zero.inputsAt, ``ISA.RV64.Verify.Locking.programAt,
+          ``ISA.RV64.Verify.PairLibrary.afterAt, ``ISA.RV64.Verify.PairTables.afterAt,
+          ``ISA.RV64.Verify.frameAfterCall, ``ISA.Core.StackItems.Contents.after,
+          ``ISA.RV64.Eval.Payload.Sequence.Position.insert] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.RV64.Verify.reachSplitPush, ``ISA.RV64.Verify.reachPk] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.Verify.reachSplitPush then
       for part in [``ISA.RV64.Verify.Zero.inputsAt, ``ISA.RV64.Verify.PushLibrary.afterAt,

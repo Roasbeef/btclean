@@ -53,6 +53,41 @@ def UnlockPushed (live : Word → Prop) (bias sp low guard canary : Word)
   Output.Holds t.mem fresh ptr (ptr + word bytes.length) bytes ∧
   (∀ a k, Protected live sp low (r 15) a k → readLE t.mem a k = readLE m a k)
 
+/-- The verifier can prepare the locking call after any successful
+unlocking return that preserved the live caller ranges. -/
+def UnlockFrame (live : Word → Prop) (bias sp low guard canary : Word)
+    (r : Nat → Word) (m : Memory) (t : State) : Prop :=
+  t.pc = bias + coreRV64VerifyScriptBase + 224 ∧ t.regs 10 = 1 ∧
+  t.regs 26 = sp + 56 ∧ t.regs 18 = selectedWitness (bias + coreRV64VerifyScriptBase) (r 12) ∧
+  Live r sp guard t.regs ∧ EmptyCopy t.mem sp ∧ Saved t.mem sp canary r ∧
+  (∀ a k, Protected live sp low (r 15) a k → readLE t.mem a k = readLE m a k)
+
+/-- The first interpreter's return restores the verifier's saved
+state independently of the number of pushed items. -/
+theorem unlockFrame {s t : State}
+    (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (frame : Span live sp 720) (top : child sp = low + 144)
+    (call : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 224 (r 10) 216 s)
+    (witness : s.regs 18 = selectedWitness (bias + coreRV64VerifyScriptBase) (r 12))
+    (intact : Intact r sp canary m s.mem)
+    (pc : t.pc = s.regs 1) (restored : GetOp.Restored s.regs t.regs) (yes : t.regs 10 = 1)
+    (effects : Eval.Numeric.Effects live s.regs low (child sp) s.mem t.mem) :
+    UnlockFrame live bias sp low guard canary r m t := by
+  have ⟨_, ret, dst, _, _, _, _, record, err, vector, liveRegs⟩ := call
+  have fields : Fields sp (r 15) s.regs := ⟨.inl record, err⟩
+  obtain ⟨keep, vectors, saved⟩ := intact
+  obtain ⟨_, copy, saves⟩ := frameAfterCall (t := t) (env.after keep) call fields top frame
+    effects vectors.2.2.2 saved
+  obtain ⟨_, top', gp, tp, s0, s1, s2, s3, s4, _, _, s7, s8, _, s10, _⟩ := restored
+  refine ⟨pc.trans ret, yes, s10.trans vector, s2.trans witness, ?_, copy, saves, ?_⟩
+  · simpa only [Live, top', gp, tp, s0, s1, s3, s4, s7, s8] using liveRegs
+  intro a k safe
+  rw [← keep a k safe.2.2]
+  apply Eq.trans _ (Eval.result_read _ (fields.outside safe.2.2))
+  apply effects _ _ safe.1 safe.2.1 safe.2.2.2.1
+  rw [dst]
+  exact safe.2.2.1.storeField 56 24 (by decide)
+
 /-- After a successful first push, the verifier retains the header,
 payload, backup vector, caller saves and protected byte ranges. -/
 theorem Pushed.unlock {s t : State} {buf fresh ptr : Word} {bytes : List UInt8}
@@ -63,24 +98,12 @@ theorem Pushed.unlock {s t : State} {buf fresh ptr : Word} {bytes : List UInt8}
     (witness : s.regs 18 = selectedWitness (bias + coreRV64VerifyScriptBase) (r 12))
     (intact : Intact r sp canary m s.mem) :
     UnlockPushed live bias sp low guard canary r m bytes fresh ptr t := by
-  have ⟨_, ret, dst, _, _, _, _, record, err, vector, liveRegs⟩ := call
-  have fields : Fields sp (r 15) s.regs := ⟨.inl record, err⟩
-  obtain ⟨keep, vectors, saved⟩ := intact
   have effects := push.effects top
   obtain ⟨_, _, _, pc, restored, yes, header, holds, _⟩ := push
-  obtain ⟨_, copy, saves⟩ := frameAfterCall (t := t) (env.after keep) call fields top frame
-    effects vectors.2.2.2 saved
-  obtain ⟨_, top', gp, tp, s0, s1, s2, s3, s4, _, _, s7, s8, _, s10, _⟩ := restored
-  rw [dst] at header
-  refine ⟨pc.trans ret, yes, s10.trans vector, s2.trans witness, ?_, copy, saves, header,
-    holds, ?_⟩
-  · simpa only [Live, top', gp, tp, s0, s1, s3, s4, s7, s8] using liveRegs
-  intro a k safe
-  rw [← keep a k safe.2.2]
-  apply Eq.trans _ (Eval.result_read _ (fields.outside safe.2.2))
-  apply effects _ _ safe.1 safe.2.1 safe.2.2.2.1
-  rw [dst]
-  exact safe.2.2.1.storeField 56 24 (by decide)
+  obtain ⟨back, ok, vector, selected, regs, copy, saves, keep⟩ :=
+    unlockFrame (t := t) env frame top call witness intact pc restored yes effects
+  rw [call.2.2.1] at header
+  exact ⟨back, ok, vector, selected, regs, copy, saves, header, holds, keep⟩
 
 /-- A complete push in scriptSig leaves its exact bytes in the
 owned main stack. The first two fills precede the linked interpreter
