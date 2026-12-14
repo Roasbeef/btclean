@@ -1381,6 +1381,15 @@ every earlier primitive scratch choice. The result ends at the matching
 return or at the request to construct the mismatch message.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessInstalledEqual`.
 
+[X86.EngineWitness.KeyHash.baseVerifier](../../BtcLean/Impl/ISA/X86/EngineWitnessBaseVerifier.lean)
+continues from the matching EQUALVERIFY through the CHECKSIG call,
+both indexed pops and the legacy branch. The two clearing loops precede
+the CALL with link +2010. Both arguments retain their exact pushed bytes,
+with the constructor's transaction header and code separator preserved.
+The theorem also applies over an installed background memory. It stops
+at the mapped verifier constructor before parsing either argument.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessBaseVerifier`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

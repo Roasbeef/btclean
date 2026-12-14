@@ -56,7 +56,7 @@ theorem CheckReady.nextByte (ready : CheckReady m sig h signature key result out
 
 /-- On a match the two-item depth and remaining byte pass Step's
 actual checks. The index advances without another opcode charge. -/
-theorem EqualReturns.advance (run : EqualReturns y result)
+theorem EqualReturns.advanceFramed (run : EqualReturns y result)
     (done : VerifiedEqual m sig h signature key u y left right)
     (hit : Hash160.hash160 key.data = h)
     (fields : CheckInput result.mem (Script.payToPubKeyHashScript h))
@@ -66,7 +66,8 @@ theorem EqualReturns.advance (run : EqualReturns y result)
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
       (Script.payToPubKeyHashScript h)) (size : h.length = 20)
     (last : (Script.payToPubKeyHashScript h).drop 24 = [172]) :
-    ∃ out, CheckReady m sig h signature key result out := by
+    ∃ out, CheckReady m sig h signature key result out ∧
+      PushFrame (child old) (window 0) (window 2) result.mem out.mem := by
   obtain ⟨_, _, _, _, ret, _⟩ := origin
   have clear := (objectsClear ret apart).1
   have away := (Split.callsAt _ _ _ _ _ ret).1
@@ -95,7 +96,8 @@ theorem EqualReturns.advance (run : EqualReturns y result)
   have length : (word sig.length).toNat = sig.length := by
     have limit := lt_of_le_of_lt src.fits src.limit
     rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-  refine ⟨out, trace, ready, ?_⟩
+  refine ⟨out, ⟨trace, ready, ?_⟩, ?_⟩
+  case refine_2 => rw [mem]; exact PushFrame.again _ _ _ _ _
   have preserve {pos j : Nat} {token : Script.Token} (small : j < 2)
       (item : PushItem permissions y.mem (window 2) 0xc000 sig.length pos sig.length j token) :
       PushItem permissions out.mem (window 2) 0xc000 sig.length pos sig.length j token := by
@@ -110,5 +112,21 @@ theorem EqualReturns.advance (run : EqualReturns y result)
     exact ((link.storeField 376 8 (by decide)).read_store _ _).trans
       ((pos.storeField 160 8 (by decide)).read_store _ _)
   exact ⟨preserve (by decide) done.first, preserve (by decide) done.second⟩
+
+/-- A matched equality advances to CHECKSIG with the original two stack items. -/
+theorem EqualReturns.advance (run : EqualReturns y result)
+    (done : VerifiedEqual m sig h signature key u y left right)
+    (hit : Hash160.hash160 key.data = h)
+    (fields : CheckInput result.mem (Script.payToPubKeyHashScript h))
+    (origin : HashOrigin m i sig h heap) (env : Setup permissions live old m)
+    (images : Images permissions live old m) (image : ParserImage permissions live m old 0x6000)
+    (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h)) (size : h.length = 20)
+    (last : (Script.payToPubKeyHashScript h).drop 24 = [172]) :
+    ∃ out, CheckReady m sig h signature key result out := by
+  obtain ⟨out, ready, _⟩ := run.advanceFramed done hit fields origin env images image
+    src ctx size last
+  exact ⟨out, ready⟩
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

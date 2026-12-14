@@ -1083,6 +1083,10 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.installedEqual](X86/EngineWitnessInstalledEqual.lean)
   derives the tested EQUALVERIFY branch using the same two scripts and
   constructor fields for any memory containing the listed segments.
+* [X86.EngineWitness.KeyHash.baseVerifier](X86/EngineWitnessBaseVerifier.lean)
+  passes the selected signature and key to the legacy verifier constructor
+  after a matching P2PKH hash. The zero flags and absent witness and taproot
+  pointers come from the checked engine construction.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

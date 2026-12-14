@@ -65,6 +65,19 @@ structure CheckSigPopped (m : Memory) (sig : List UInt8) (signature key : Script
   second : PushItem permissions t.mem (window 2) 0xc000 sig.length signature.byteSize
     sig.length 1 key
 
+/-- The installed body performs both pops and returns both original byte slices. -/
+theorem CheckSigCall.popped (call : CheckSigCall m sig h signature key z s)
+    (code : CheckSigCode s.mem)
+    (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig) :
+    ∃ t, CheckSigPopped m sig signature key s t := by
+  obtain ⟨t, taken⟩ := call.takeBoth code
+  obtain ⟨kept, first, second⟩ := taken.items call src
+  obtain ⟨ptr, len, cap, vm, depth⟩ := taken.saved
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, pc, _, _, _, _, _, _, _, data, n, space, _⟩ := id taken
+  refine ⟨t, taken, pc, ⟨ptr, len, cap⟩, ⟨data, n, space⟩, ?_, ⟨vm, depth⟩, kept, first, second⟩
+  rw [data, ptr]
+  exact ⟨first.contents, second.contents⟩
+
 /-- For a matching hash, the two linked stack calls return the
 same key and signature that were pushed by the selected scriptSig. -/
 theorem checkSigPopped (valid : i < count) (fit : count ≤ 2 ^ 21)
@@ -78,12 +91,6 @@ theorem checkSigPopped (valid : i < count) (fit : count ≤ 2 ^ 21)
     (SplitFixture.unlocking ok) unlock.parses small
   apply CheckSigThrough.continueWith (checkSigLoaded valid fit unlock size same)
   intro z s call code _
-  obtain ⟨t, taken⟩ := call.takeBoth code
-  obtain ⟨kept, first, second⟩ := taken.items call src
-  obtain ⟨ptr, len, cap, vm, depth⟩ := taken.saved
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, pc, _, _, _, _, _, _, _, data, n, space, _⟩ := id taken
-  refine ⟨t, taken, pc, ⟨ptr, len, cap⟩, ⟨data, n, space⟩, ?_, ⟨vm, depth⟩, kept, first, second⟩
-  rw [data, ptr]
-  exact ⟨first.contents, second.contents⟩
+  exact call.popped code src
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash
