@@ -3075,6 +3075,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Core.StackItems.Owned.appendWithArray
 #assert_axioms BtcLean.Impl.ISA.Core.StackItems.Owned.release
 #assert_axioms BtcLean.Impl.ISA.Core.StackItems.Contents.released
+#assert_axioms BtcLean.Impl.ISA.Core.StackItems.Owned.withReader
+#assert_axioms BtcLean.Impl.ISA.Core.StackItems.Owned.afterInsert
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.beginMove
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.moveOne
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.relocate

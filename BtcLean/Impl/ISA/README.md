@@ -1312,6 +1312,9 @@ Checked claims:
   [linked stores](RV64/StackMoveData.lean) transfer the pointers,
   clear the source and publish one element. `Returned.holds` shows
   that the element retains the source's disjoint live payload.
+* [StackItems.Owned.withReader](Core/StackItemsBuffer.lean) keeps the
+  input buffer live across insertion. `Owned.afterInsert` separates
+  it from the new stack so that the next read can replace it.
 * [StackItems.Contents.append](Core/StackItemsAppend.lean) preserves
   all prior entries during insertion. [Owned.release](Core/StackItemsRelease.lean)
   separates the first payload from the headers and the remaining data.

@@ -97,6 +97,7 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadSecondCopy
 import BtcLean.Impl.ISA.RV64.EvalPayloadSecondGrowth
 import BtcLean.Impl.ISA.RV64.EvalPayloadPairReturn
 import BtcLean.Impl.ISA.Core.StackItemsRelease
+import BtcLean.Impl.ISA.Core.StackItemsBuffer
 import BtcLean.Impl.ISA.RV64.EvalPayloadSpare
 import BtcLean.Impl.ISA.RV64.EvalPayloadFullItems
 import BtcLean.Impl.ISA.RV64.EvalPayloadFullLoop
@@ -499,6 +500,10 @@ set_option maxRecDepth 2048 in
 run_cmd do
   let env ← getEnv
   let deps := fun n => ((visit env n).run {}).2
+  for (n, required) in [
+      (``ISA.Core.StackItems.Owned.withReader, ``ISA.Core.StackItems.Owned.extended),
+      (``ISA.Core.StackItems.Owned.afterInsert, ``ISA.Core.StackItems.Owned.fresh)] do
+    unless (deps n).contains required do throwError "{n} missing {required}"
   for n in [``ISA.X86.Eval.Payload.FullStack.appendItems,
             ``ISA.X86.Eval.Payload.SpareStack.appendItems] do
     let direct := (env.find? n).get!.getUsedConstantsAsSet

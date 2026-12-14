@@ -13,6 +13,9 @@ Checked claims:
   [Owned.release and Contents.released](StackItemsRelease.lean)
   let the destructor release the first item while preserving the
   array and the remaining items.
+  [Owned.withReader and Owned.afterInsert](StackItemsBuffer.lean)
+  keep the reader allocation separate from the current stack as
+  either allocation changes.
 * [ScriptRange](ScriptRange.lean) proves in `distance`, `signed`,
   `subw` and `unsigned` that the two machines see the remaining length
   when the range does not wrap and has fewer than 2³¹ bytes.

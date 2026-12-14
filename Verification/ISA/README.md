@@ -2482,6 +2482,11 @@ three pointers, clear the old header and install the new stack bounds.
 The guard and caller saves survive the 112-byte frame. `Returned.holds`
 preserves any live payload outside the frame and both input headers.
 
+[StackItems.Owned.withReader](../../BtcLean/Impl/ISA/Core/StackItemsBuffer.lean)
+protects the entire reader allocation during insertion. After insertion
+`Owned.afterInsert` restores the separation needed for the next read,
+including the new payload. Replay with `lake build BtcLean.Impl.ISA.Core.StackItemsBuffer`.
+
 [StackItems](../../BtcLean/Impl/ISA/Core/StackItems.lean) lists the stack
 payloads in push order. Its [append](../../BtcLean/Impl/ISA/Core/StackItemsAppend.lean)
 proof accepts either relocated or unchanged earlier headers. Its
