@@ -1763,6 +1763,10 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.stackResult](RV64/VerifyKeyHashStacked.lean)
+  returns to the depth check with the original signature, public key
+  and HASH160 of that key in three owned slots. The caller has freed
+  the separate temporary vector.
 * [RV64.VerifySplitFixture.KeyHash.copyResult](RV64/VerifyKeyHashCopied.lean)
   checks the linked memmove stub and the twenty-byte copy into
   the third payload slot. The caller still has to advance both ends.

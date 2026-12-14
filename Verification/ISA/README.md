@@ -3290,6 +3290,14 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 stack after OP_HASH160](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashStacked.lean)
+holds the original signature and key, followed by the new digest.
+Two checked stores advance the payload and stack ends. The linked
+delete receives the local allocation and its twenty-byte capacity.
+The caller returns to the stack-depth test at `EvalScript + 460`
+with room for the commitment. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashStacked`.
+
 The [RV64 digest copy](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCopied.lean)
 uses the same memmove binding as a multi-byte push. The proof recovers
 the protected jump slot from the original loader even when the key
