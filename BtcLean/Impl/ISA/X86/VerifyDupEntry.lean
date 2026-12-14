@@ -37,6 +37,30 @@ def DupTable (p : Permissions) (live : Word → Prop) (m : Memory)
   Mapped a coreAMD64EvalDispatch m ∧ Protected live low sp err a coreAMD64EvalDispatch.size ∧
     UserSpan p.readable (a + 156#64) 4
 
+/-- The linked table and readable OP_DUP entry survive the
+unlocking interpreter and the verifier's second call setup. -/
+theorem DupTable.atCall (table : DupTable p live m bias sp low (r 9))
+    (reads : ∀ a k, Protected live low sp (r 9) a k → readLE s.mem a k = readLE m a k)
+    (call : EvalCall (bias + coreAMD64VerifyScriptBase) sp fs r 523 (r 6) 2304 s) :
+    let a := bias + coreAMD64EvalScriptBase + 1094 + 0x45e312#64
+    Mapped a coreAMD64EvalDispatch s.mem ∧
+      Eval.Numeric.SeparateData s.regs sp (r 9) a coreAMD64EvalDispatch.size ∧
+      DisjointRead low 136 a coreAMD64EvalDispatch.size ∧ UserSpan p.readable (a + 156#64) 4 := by
+  let a := bias + coreAMD64EvalScriptBase + 1094 + 0x45e312#64
+  obtain ⟨mapped, safe, read⟩ := table
+  have image : Mapped a coreAMD64EvalDispatch s.mem := by
+    intro i hi
+    have eq := reads _ _ (safe.field i 1 (by omega))
+    rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at eq
+    apply Eq.trans _ (mapped i hi)
+    simpa [a, word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
+  have apart : Eval.Numeric.SeparateData s.regs sp (r 9) a coreAMD64EvalDispatch.size := by
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, record, _⟩ := call
+    unfold Eval.Numeric.SeparateData
+    rw [record]
+    exact ⟨stackPrefix safe.2.2.1 (by decide), outside_outputs safe.2.2 (.inr rfl)⟩
+  exact ⟨image, apart, safe.2.1, read⟩
+
 /-- The locking interpreter reaches both copies, temporary release
 and its checked RET, with the new two-slot main stack. -/
 def DupPushed (p : Permissions) (live : Word → Prop) (response : State → Option State)
@@ -58,23 +82,11 @@ theorem SplitReady.duplicate
     (runtime : Eval.Dup.Runtime p live response bias move sp low fs (s.regs 7) fresh ptr bytes s) :
     ∃ array address t, DupPushed p live response bias move sp low fs (r 9)
       fresh ptr array address bytes s t := by
-  let a := bias + coreAMD64EvalScriptBase + 1094 + 0x45e312#64
-  obtain ⟨mapped, safe, read⟩ := table
-  have image : Mapped a coreAMD64EvalDispatch s.mem := by
-    intro i hi
-    have eq := h.passed.reads _ _ (safe.field i 1 (by omega))
-    rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at eq
-    apply Eq.trans _ (mapped i hi)
-    simpa [a, word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
-  have apart : Eval.Numeric.SeparateData s.regs sp (r 9) a coreAMD64EvalDispatch.size := by
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, record, _⟩ := h.passed.call
-    unfold Eval.Numeric.SeparateData
-    rw [record]
-    exact ⟨stackPrefix safe.2.2.1 (by decide), outside_outputs safe.2.2 (.inr rfl)⟩
+  obtain ⟨image, apart, gap, read⟩ := table.atCall h.passed.reads h.passed.call
   obtain ⟨array, address, back, calls, last, t, trace, retOp, step, success⟩ :=
     Eval.Dup.returns_dup (f := s.flags) (fn := move) (response := response) h.program h.inputs
       (h.prior frame scratch nonempty) bound image apart
-      (Eval.Numeric.childGap h.inputs.copy.depth safe.2.1) read (by rw [h.state]; exact runtime)
+      (Eval.Numeric.childGap h.inputs.copy.depth gap) read (by rw [h.state]; exact runtime)
   rw [h.state] at calls
   exact ⟨array, address, t, ⟨back, last, calls, trace, retOp, step⟩, success⟩
 

@@ -59,25 +59,24 @@ structure SplitCall (p : Permissions) (live : Word → Prop) (base sp low fs can
   /-- Every protected caller read retains its initial value. -/
   reads : ∀ a k, Protected live low sp (r 9) a k → readLE u.mem a k = readLE m a k
 
-/-- The actual first return supplies the original verifier registers
-and slots needed to pass the occupied stack to the second call. -/
-theorem UnlockPushed.restored
-    (h : UnlockPushed p live response bias move sp low fs (r 9) buf fresh ptr bytes s t)
-    (start : UnlockingCall (bias + coreAMD64VerifyScriptBase) sp fs canary r m s)
+/-- Any successful return with the specified output footprint
+supplies the verifier's saved fields and an empty backup stack. -/
+theorem UnlockingCall.afterEffects
+    (start : UnlockingCall base sp fs canary r m s)
+    (tls : t.fsBase = fs) (restored : GetOp.Restored s.regs t.regs)
+    (effects : Eval.Numeric.Effects live s.regs low sp (r 9) s.mem t.mem)
     (status : Status p sp (r 9)) (depth : sp = low + 136) (frame : Span live sp 2640) :
-    Unlocked live (bias + coreAMD64VerifyScriptBase) sp low fs canary r m t ∧
+    Unlocked live base sp low fs canary r m t ∧
     t.regs 4 = sp + 1856 ∧ t.regs 5 = sp + 2624 ∧
-    Output.Header t.mem (sp + 1984) fresh (fresh + 24) (fresh + 24) ∧
     Output.Header t.mem (sp + 2016) 0 0 0 := by
   obtain ⟨args, same, saved, inputs, vectors, selected⟩ := start
-  obtain ⟨_, _, _, _, tls, ⟨top, _, bp, _, _, _, err⟩, _, header, _, effects⟩ := h
+  obtain ⟨top, _, bp, _, _, _, err⟩ := restored
   have fixed := callFixed args (.inl rfl) effects status depth frame
   have keep : ∀ a k, Protected live low sp (r 9) a k → readLE t.mem a k = readLE m a k :=
     fun a k safe => (callRead args (.inl rfl) effects safe).trans (same a k safe.2.2)
-  obtain ⟨_, _, stack, rbp, error, dst, _⟩ := args
+  obtain ⟨_, _, stack, rbp, error, _, _⟩ := args
   rw [stack, BitVec.add_assoc] at top
-  rw [dst] at header
-  refine ⟨⟨tls, err.trans error, ?_, ?_, ?_, ?_, keep⟩, top, bp.trans rbp, header, ?_⟩
+  refine ⟨⟨tls, err.trans error, ?_, ?_, ?_, ?_, keep⟩, top, bp.trans rbp, ?_⟩
   · simp (disch := decide) only [Saved, fixed]
     exact saved
   · simp (disch := decide) only [Inputs, fixed]
@@ -88,6 +87,21 @@ theorem UnlockPushed.restored
     exact vectors.1
   simp (disch := decide) only [Output.Header, BitVec.add_assoc, BitVec.reduceAdd, fixed]
   exact vectors.2.2.2.2
+
+/-- The actual first return supplies the original verifier registers
+and slots needed to pass the occupied stack to the second call. -/
+theorem UnlockPushed.restored
+    (h : UnlockPushed p live response bias move sp low fs (r 9) buf fresh ptr bytes s t)
+    (start : UnlockingCall (bias + coreAMD64VerifyScriptBase) sp fs canary r m s)
+    (status : Status p sp (r 9)) (depth : sp = low + 136) (frame : Span live sp 2640) :
+    Unlocked live (bias + coreAMD64VerifyScriptBase) sp low fs canary r m t ∧
+    t.regs 4 = sp + 1856 ∧ t.regs 5 = sp + 2624 ∧
+    Output.Header t.mem (sp + 1984) fresh (fresh + 24) (fresh + 24) ∧
+    Output.Header t.mem (sp + 2016) 0 0 0 := by
+  obtain ⟨_, _, _, _, tls, restored, _, header, _, effects⟩ := h
+  obtain ⟨saved, top, bp, backup⟩ := start.afterEffects tls restored effects status depth frame
+  rw [start.1.2.2.2.2.2.1] at header
+  exact ⟨saved, top, bp, header, backup⟩
 
 /-- The writes preparing the locking call miss the stack slot and
 all bytes of its copied payload. -/

@@ -519,6 +519,7 @@ import BtcLean.Impl.ISA.X86.VerifySplitPoolScripts
 import BtcLean.Impl.ISA.X86.VerifySplitPoolRuntime
 import BtcLean.Impl.ISA.X86.VerifySplitPool
 import BtcLean.Impl.ISA.X86.VerifyDupPool
+import BtcLean.Impl.ISA.X86.VerifyUnlockKeyHash
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -1050,10 +1051,52 @@ run_cmd do
       (``ISA.X86.Verify.SequencePool.Dup.agrees, ``ISA.X86.Verify.SequencePool.Split.unlockHeap),
       (``ISA.X86.Verify.SequencePool.Dup.agrees, ``ISA.Core.SplitScript.single),
       (``ISA.X86.Verify.SequencePool.Dup.agrees, ``ISA.X86.Verify.returns_dup),
-      (``ISA.X86.Eval.Dup.enter, ``ISA.X86.Eval.firstTokenCount),
-      (``ISA.X86.Eval.Dup.enter, ``ISA.X86.Eval.Dup.route),
-      (``ISA.X86.Eval.Dup.enter, ``ISA.X86.Eval.Numeric.mappedAfterRead),
-      (``ISA.X86.Eval.Dup.enter, ``ISA.X86.Eval.Copy.NopWrites.exit),
+      (``ISA.X86.Eval.Dup.enter, ``ISA.X86.Eval.Dup.enterPrefix),
+      (``ISA.X86.Eval.Dup.enterPrefix, ``ISA.X86.Eval.firstTokenCount),
+      (``ISA.X86.Eval.Dup.enterPrefix, ``ISA.X86.Eval.Dup.route),
+      (``ISA.X86.Eval.Dup.enterPrefix, ``ISA.X86.Eval.Numeric.mappedAfterRead),
+      (``ISA.X86.Eval.Dup.enterPrefix, ``ISA.X86.Eval.Copy.NopWrites.exit),
+      (``ISA.X86.Verify.UnlockPushed.restored, ``ISA.X86.Verify.UnlockingCall.afterEffects),
+      (``ISA.X86.Verify.UnlockPushed.pass, ``ISA.X86.Verify.Unlocked.passHeaders),
+      (``ISA.X86.Verify.UnlockPushed.pass, ``ISA.X86.Verify.UnlockPushed.restored),
+      (``ISA.X86.Verify.Unlocked.passHeaders, ``ISA.X86.Verify.skipBackup),
+      (``ISA.X86.Verify.Unlocked.passHeaders, ``ISA.X86.Verify.secondWithHeaders),
+      (``ISA.X86.Verify.SplitPath.locking, ``ISA.X86.Verify.SplitPath.frame),
+      (``ISA.X86.Verify.SplitPath.locking, ``ISA.X86.Verify.LockFrame.locking),
+      (``ISA.X86.Verify.SplitPath.context, ``ISA.X86.Verify.SplitPath.frame),
+      (``ISA.X86.Verify.SplitPath.context, ``ISA.X86.Verify.LockFrame.context),
+      (``ISA.X86.Verify.SplitPath.inputs, ``ISA.X86.Verify.SplitPath.frame),
+      (``ISA.X86.Verify.SplitPath.inputs, ``ISA.X86.Verify.LockFrame.inputs),
+      (``ISA.X86.Verify.SplitReady.duplicate, ``ISA.X86.Verify.DupTable.atCall),
+      (``ISA.X86.Verify.unlock_sequence, ``ISA.X86.Verify.reachUnlocking),
+      (``ISA.X86.Verify.unlock_sequence, ``ISA.X86.Verify.Zero.unlockInputs),
+      (``ISA.X86.Verify.unlock_sequence, ``ISA.X86.Eval.Payload.returns_sequence),
+      (``ISA.X86.Verify.UnlockedSequence.pass, ``ISA.X86.Verify.UnlockingCall.afterEffects),
+      (``ISA.X86.Verify.UnlockedSequence.pass, ``ISA.X86.Verify.Unlocked.passHeaders),
+      (``ISA.X86.Verify.UnlockedSequence.pass, ``ISA.X86.Verify.MainStack.after),
+      (``ISA.X86.Verify.MainStack.after, ``ISA.Core.StackItems.Contents.after),
+      (``ISA.X86.Verify.MainStack.after, ``ISA.Core.StackItems.Owned.protectedReads),
+      (``ISA.X86.Verify.reachUnlockSequence, ``ISA.X86.Verify.unlock_sequence),
+      (``ISA.X86.Verify.reachUnlockSequence, ``ISA.X86.Verify.UnlockedSequence.pass),
+      (``ISA.X86.Verify.reachUnlockSequence, ``ISA.Spend.eval_pushSequence),
+      (``ISA.X86.Verify.reachUnlockSequence, ``ISA.X86.Verify.LockFrame.inputs),
+      (``ISA.X86.Verify.reachUnlockSequence, ``ISA.X86.Verify.LockFrame.context),
+      (``ISA.X86.Verify.reachUnlockSequence, ``ISA.X86.Verify.LockFrame.locking),
+      (``ISA.X86.Verify.reachUnlockSequence, ``ISA.X86.Verify.Locking.forCall),
+      (``ISA.X86.Verify.LockStack.afterRead, ``ISA.X86.Verify.MainStack.after),
+      (``ISA.X86.Verify.LockStack.afterRead, ``ISA.X86.Eval.Numeric.fieldAfterRead),
+      (``ISA.X86.Verify.LockStack.afterRead, ``ISA.Core.ScriptRange.after),
+      (``ISA.X86.Verify.LockStack.dup, ``ISA.X86.Verify.DupTable.atCall),
+      (``ISA.X86.Verify.LockStack.dup, ``ISA.X86.Eval.Dup.enterPrefix),
+      (``ISA.X86.Verify.LockStack.dup, ``ISA.X86.Verify.LockStack.afterRead),
+      (``ISA.X86.Verify.LockStack.dup, ``ISA.Core.ScriptRange.drop),
+      (``ISA.X86.Verify.reachDupPrefix, ``ISA.X86.Verify.reachUnlockSequence),
+      (``ISA.X86.Verify.reachDupPrefix, ``ISA.X86.Verify.LockStack.dup),
+      (``ISA.X86.Verify.reachKeyHashDup, ``ISA.X86.Verify.reachDupPrefix),
+      (``ISA.X86.Verify.reachKeyHashDup, ``ISA.Core.StackItems.Contents.head),
+      (``ISA.X86.Verify.reachKeyHashDup, ``ISA.Core.StackItems.Contents.tail),
+      (``ISA.X86.Verify.reachKeyHashDup, ``ISA.Spend.keyHashEncoding),
+      (``ISA.X86.Verify.reachKeyHashDup, ``ISA.Spend.PushSequence.pairLength),
       (``ISA.X86.Eval.Dup.prepare, ``ISA.X86.Eval.Payload.sparePrepared_frame),
       (``ISA.X86.Eval.Dup.prepare, ``ISA.X86.Eval.Dup.alignedTemp),
       (``ISA.X86.Eval.Dup.inlineCopy, ``ISA.Core.Copy.Prefix.advance),
@@ -1999,6 +2042,8 @@ run_cmd do
     ``ISA.X86.Verify.SequencePool.Split.agrees,
     ``ISA.X86.Verify.SplitReady.duplicate, ``ISA.X86.Verify.returns_dup,
     ``ISA.X86.Verify.SequencePool.Dup.agrees,
+    ``ISA.X86.Verify.reachUnlockSequence, ``ISA.X86.Verify.LockStack.dup,
+    ``ISA.X86.Verify.reachDupPrefix, ``ISA.X86.Verify.reachKeyHashDup,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -2114,6 +2159,7 @@ run_cmd do
     ``ISA.X86.Verify.returns_pair,
     ``ISA.X86.Eval.chargeCounted, ``ISA.X86.Eval.countActive, ``ISA.X86.Eval.jumpIndexed,
     ``ISA.X86.Eval.Dup.route, ``ISA.X86.Eval.Dup.request,
+    ``ISA.X86.Eval.Dup.enterPrefix,
     ``ISA.X86.Eval.Dup.enter, ``ISA.X86.Eval.Dup.prepare,
     ``ISA.X86.Eval.Dup.inlineCopy, ``ISA.X86.Eval.Dup.call, ``ISA.X86.Eval.Dup.reload,
     ``ISA.X86.Eval.Dup.growCall, ``ISA.X86.Eval.Dup.release, ``ISA.X86.Eval.Dup.resume,
@@ -4401,7 +4447,7 @@ run_cmd do
           ``ISA.X86.Eval.Dup.release, ``ISA.X86.Eval.Dup.resume, ``ISA.X86.Eval.limit,
           ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
-    if n == ``ISA.X86.Eval.Dup.enter then
+    if n == ``ISA.X86.Eval.Dup.enter || n == ``ISA.X86.Eval.Dup.enterPrefix then
       for part in [``ISA.X86.Eval.readOne, ``ISA.X86.GetOp.returns_one,
           ``ISA.X86.Eval.countActive, ``ISA.X86.Eval.chargeCounted, ``ISA.X86.Eval.jumpIndexed,
           ``ISA.X86.checked_of_decodeAt] do
@@ -5147,6 +5193,30 @@ run_cmd do
       for part in [``ISA.Spend.scriptCheck_splitPush, ``ISA.X86.Verify.returns_splitPush,
           ``ISA.X86.Eval.Payload.Split.returns_full] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.reachKeyHashDup then
+      for part in [``ISA.Spend.keyHashEncoding, ``ISA.Spend.PushSequence.pairLength,
+          ``ISA.X86.Verify.reachDupPrefix] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.reachDupPrefix || n == ``ISA.X86.Verify.reachKeyHashDup then
+      for part in [``ISA.X86.Verify.reachUnlockSequence, ``ISA.X86.Verify.unlock_sequence,
+          ``ISA.X86.Verify.reachUnlocking, ``ISA.X86.Verify.Zero.unlockInputs,
+          ``ISA.X86.Eval.Payload.returns_sequence, ``ISA.X86.Eval.Payload.Sequence.runPrefix,
+          ``ISA.X86.Eval.Payload.Sequence.finish, ``ISA.Spend.eval_pushSequence,
+          ``ISA.X86.Verify.Unlocked.passHeaders, ``ISA.X86.Verify.skipBackup,
+          ``ISA.X86.Verify.secondWithHeaders, ``ISA.X86.Verify.DupTable.atCall,
+          ``ISA.X86.Eval.Dup.enterPrefix, ``ISA.X86.Eval.firstTokenCount,
+          ``ISA.X86.Eval.Dup.route, ``ISA.X86.Eval.countActive, ``ISA.X86.Eval.jumpIndexed,
+          ``ISA.X86.Verify.MainStack.after, ``ISA.X86.Verify.LockStack.afterRead,
+          ``ISA.X86.Verify.LockStack.dup, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.reachSplitPush then
+      for part in [``ISA.X86.Verify.SplitPath.frame, ``ISA.X86.Verify.LockFrame.context,
+          ``ISA.X86.Verify.LockFrame.inputs, ``ISA.X86.Verify.LockFrame.locking,
+          ``ISA.X86.Verify.Unlocked.passHeaders, ``ISA.X86.Verify.UnlockPushed.pass,
+          ``ISA.X86.Verify.UnlockPushed.restored, ``ISA.X86.Verify.UnlockPushed.holds,
+          ``ISA.X86.Verify.SplitCall.program] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.Split.agrees then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.Core.SplitScript.single, ``ISA.X86.Verify.SequencePool.Split.context,

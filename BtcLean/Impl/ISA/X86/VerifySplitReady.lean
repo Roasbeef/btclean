@@ -49,6 +49,38 @@ theorem SplitCall.outside
 
 /-- The caller's copy frame, allocator, linked reader and sized
 delete remain available for the second script. -/
+theorem LockFrame.inputs
+    (h : LockFrame p live low sp (r 9) m u.mem)
+    (call : EvalCall (bias + coreAMD64VerifyScriptBase) sp fs r 523 (r 6) 2304 u)
+    (ctx : Context p m bias sp fs (r 9) canary)
+    (res : Zero p live remaining m bias sp low fs canary r)
+    (pk : Locking p m (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 6) data stop bytes)
+    (span : Span live data bytes.length) (gap : DisjointRead low 136 data bytes.length)
+    (read : UserSpan p.readable data bytes.length)
+    (reader : Span live (bias + coreAMD64EvalScriptBase + 0xd3b0)
+      TokenizerImages.coreAMD64GetOp.size) :
+    Eval.Payload.Inputs p live u.mem u.regs (bias + coreAMD64EvalScriptBase) sp low
+      fs (r 9) canary data bytes.length := by
+  have dst := call.2.2.2.2.2.1
+  have c := res.copy
+  have key := c.key
+  have value := h.1 _ _ ⟨key.1, key.2.2.2.1, ctx.away⟩
+  refine ⟨?_, ?_, ⟨span, gap, ?_⟩, read, reader, ?_⟩
+  · rw [dst]
+    exact liveExit res.image res.frame ctx.status (fun nz => (res.status nz).mono res.subset)
+  · rw [dst]
+    exact { c with
+      code := { c.code with mapped := h.2 c.code.mapped c.exec c.code.span }
+      alloc := { c.alloc with mapped := h.2 c.alloc.mapped c.entry c.alloc.span }
+      key := ⟨key.1, key.2.1, value.trans key.2.2.1, key.2.2.2⟩ }
+  · rw [dst]
+    exact pk.script.1.storeField 1984 24 (by decide)
+  rw [pushDelete]
+  have held := res.release.2.2.mono res.subset
+  exact ⟨held, h.2 res.release.1 res.release.2.1 held, res.release.2.1⟩
+
+/-- The single unlocking push retains the locking interpreter's
+script access, insertion helper and release resources. -/
 theorem SplitPath.inputs
     (h : SplitPath p live response bias move sp low fs canary r f m fresh ptr payload u)
     (ctx : Context p m bias sp fs (r 9) canary)
@@ -59,23 +91,7 @@ theorem SplitPath.inputs
     (reader : Span live (bias + coreAMD64EvalScriptBase + 0xd3b0)
       TokenizerImages.coreAMD64GetOp.size) :
     Eval.Payload.Inputs p live u.mem u.regs (bias + coreAMD64EvalScriptBase) sp low
-      fs (r 9) canary data bytes.length := by
-  have dst := h.passed.call.2.2.2.2.2.1
-  have c := res.copy
-  have key := c.key
-  have value := h.passed.reads _ _ ⟨key.1, key.2.2.2.1, ctx.away⟩
-  refine ⟨?_, ?_, ⟨span, gap, ?_⟩, read, reader, ?_⟩
-  · rw [dst]
-    exact liveExit res.image res.frame ctx.status (fun nz => (res.status nz).mono res.subset)
-  · rw [dst]
-    exact { c with
-      code := { c.code with mapped := h.mapped c.write c.code.mapped c.exec c.code.span }
-      alloc := { c.alloc with mapped := h.mapped c.write c.alloc.mapped c.entry c.alloc.span }
-      key := ⟨key.1, key.2.1, value.trans key.2.2.1, key.2.2.2⟩ }
-  · rw [dst]
-    exact pk.script.1.storeField 1984 24 (by decide)
-  rw [pushDelete]
-  have held := res.release.2.2.mono res.subset
-  exact ⟨held, h.mapped c.write res.release.1 res.release.2.1 held, res.release.2.1⟩
+      fs (r 9) canary data bytes.length :=
+  (h.frame res.copy.write).inputs h.passed.call ctx res pk span gap read reader
 
 end BtcLean.Impl.ISA.X86.Verify

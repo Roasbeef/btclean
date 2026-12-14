@@ -50,8 +50,8 @@ theorem SplitCall.link {ret : Word}
 
 /-- The initialized guards, thread canary and executable images
 are still valid at the linked locking entry. -/
-theorem SplitPath.context
-    (h : SplitPath p live response bias move sp low fs canary r f m fresh ptr payload u)
+theorem LockFrame.context
+    (h : LockFrame p live low sp (r 9) m u.mem)
     (ctx : Context p m bias sp fs (r 9) canary)
     (resources : Zero p live remaining m bias sp low fs canary r)
     (guards : SavedGuards live bias low) :
@@ -62,20 +62,30 @@ theorem SplitPath.context
       Guard p u.mem sp (r 9) a := by
     have pair := guards a key
     refine ⟨old.1, old.2.1, ?_⟩
-    rw [h.passed.reads a 1 ⟨pair.1, pair.2, old.2.1⟩]
+    rw [h.1 a 1 ⟨pair.1, pair.2, old.2.1⟩]
     exact old.2.2
   have prefixLive : Span live (bias + coreAMD64VerifyScriptBase) part.size := by
     simpa only [BitVec.ofNat_eq_ofNat, BitVec.add_zero] using
       (resources.text.2.2.mono resources.subset).field 0 part.size (by decide +kernel)
   have key := resources.copy.key
   exact { ctx with
-    text := h.mapped resources.copy.write ctx.text ctx.exec prefixLive
-    value := (h.passed.reads _ _ ⟨key.1, key.2.2.2.1, ctx.away⟩).trans ctx.value
-    interp := h.mapped resources.copy.write ctx.interp ctx.fetch resources.image
+    text := h.2 ctx.text ctx.exec prefixLive
+    value := (h.1 _ _ ⟨key.1, key.2.2.2.1, ctx.away⟩).trans ctx.value
+    interp := h.2 ctx.interp ctx.fetch resources.image
     zero := guard _ ctx.zero (.inl rfl)
     one := guard _ ctx.one (.inr (.inl rfl))
     no := guard _ ctx.no (.inr (.inr (.inl rfl)))
     yes := guard _ ctx.yes (.inr (.inr (.inr rfl))) }
+
+/-- After the single unlocking push, the locking call retains
+the interpreter and verifier guards. -/
+theorem SplitPath.context
+    (h : SplitPath p live response bias move sp low fs canary r f m fresh ptr payload u)
+    (ctx : Context p m bias sp fs (r 9) canary)
+    (resources : Zero p live remaining m bias sp low fs canary r)
+    (guards : SavedGuards live bias low) :
+    Context p u.mem bias sp fs (r 9) canary :=
+  (h.frame resources.copy.write).context ctx resources guards
 
 /-- With flags clear the represented locking call has the linked
 program's base-version entry, zero MINIMALDATA bit and actual PC. -/

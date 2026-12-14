@@ -4627,6 +4627,23 @@ that buffer. The new temporary misses the inherited slot and data.
 The checked growth call allocates the second payload separately.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyDupPool`.
 
+[Verify.reachUnlockSequence](../../BtcLean/Impl/ISA/X86/VerifyUnlockLock.lean)
+starts with a nonempty scriptSig of up to 1,000 complete nonempty
+data pushes and at most 10,000 encoded bytes. With flags clear and
+[the stated caller and service resources](../../BtcLean/Impl/ISA/X86/VerifyUnlockEntry.lean),
+the first EvalScript returns at +324. The call with return link +523
+passes the occupied array, its full capacity and all the payloads.
+Reading those payloads top first agrees with scriptSig evaluation.
+[Verify.reachDupPrefix](../../BtcLean/Impl/ISA/X86/VerifyUnlockPrefix.lean)
+checks the first locking read and dispatch to EvalScript+6656,
+with one operation charged and all following bytes intact.
+[Verify.reachKeyHashDup](../../BtcLean/Impl/ISA/X86/VerifyUnlockKeyHash.lean)
+specializes to two pushes and the standard 25-byte P2PKH output.
+The signature bytes occupy slot zero and the public key bytes
+occupy slot one. This proves the stack at OP_DUP entry. Neither
+payload has been validated and the hash comparison has yet to run.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockKeyHash`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

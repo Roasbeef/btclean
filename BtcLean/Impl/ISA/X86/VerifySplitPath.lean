@@ -63,11 +63,26 @@ theorem SplitPath.mapped {a : Word} {code : Array (BitVec 8)}
   obtain ⟨_, _, _, path, _, push, after, _⟩ := h
   exact Eval.preserve after (push.mapped write (Eval.preserve path mapped ex) ex span) ex
 
-/-- The original locking script is still represented by the same
-prevector, bytes and linked reader at the second call. -/
-theorem SplitPath.locking
+/-- The verifier's live reads and code images survive both the
+unlocking interpreter and the checked second call. -/
+def LockFrame (p : Permissions) (live : Word → Prop) (low sp err : Word)
+    (m out : Memory) : Prop :=
+  (∀ a k, Protected live low sp err a k → readLE out a k = readLE m a k) ∧
+    ∀ {a : Word} {code : Array (BitVec 8)}, Mapped a code m →
+      UserSpan p.executable a code.size → Span live a code.size → Mapped a code out
+
+/-- The caller retains protected reads and executable images
+when the first script contains a single unlocking push. -/
+theorem SplitPath.frame
     (h : SplitPath p live response bias move sp low fs canary r f m fresh ptr payload u)
-    (write : UserSpan p.writable (low + 16) 120)
+    (write : UserSpan p.writable (low + 16) 120) :
+    LockFrame p live low sp (r 9) m u.mem :=
+  ⟨h.passed.reads, fun mapped ex span => h.mapped write mapped ex span⟩
+
+/-- The locking object, bytes and token reader survive any
+prefix preserving the caller's live reads and text. -/
+theorem LockFrame.locking
+    (h : LockFrame p live low sp (r 9) m u.mem)
     (pk : Locking p m (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 6) data stop bytes)
     (obj : Span live (r 6) 32) (objGap : DisjointRead low 136 (r 6) 32)
     (span : Span live data bytes.length) (gap : DisjointRead low 136 data bytes.length)
@@ -76,11 +91,11 @@ theorem SplitPath.locking
     Locking p u.mem (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 6) data stop bytes := by
   have object : Protected live low sp (r 9) (r 6) 32 := ⟨obj, objGap, pk.object⟩
   have source : Protected live low sp (r 9) data bytes.length := ⟨span, gap, pk.script⟩
-  have keep := h.passed.reads
+  have keep := h.1
   refine { pk with
     storage := ?_
     view := ⟨pk.view.span, pk.view.bound, ?_⟩
-    reader := { pk.reader with code := h.mapped write pk.reader.code pk.reader.exec reader } }
+    reader := { pk.reader with code := h.2 pk.reader.code pk.reader.exec reader } }
   · have head : readLE u.mem (r 6) 8 = readLE m (r 6) 8 := by
       simpa only [BitVec.ofNat_eq_ofNat, BitVec.add_zero] using
         keep _ _ (object.field 0 8 (by decide))
@@ -92,5 +107,18 @@ theorem SplitPath.locking
   rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at eq
   apply Eq.trans _ (pk.view.contents i hi)
   simpa [word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
+
+/-- The original locking script is still represented by the same
+prevector, bytes and linked reader at the second call. -/
+theorem SplitPath.locking
+    (h : SplitPath p live response bias move sp low fs canary r f m fresh ptr payload u)
+    (write : UserSpan p.writable (low + 16) 120)
+    (pk : Locking p m (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 6) data stop bytes)
+    (obj : Span live (r 6) 32) (objGap : DisjointRead low 136 (r 6) 32)
+    (span : Span live data bytes.length) (gap : DisjointRead low 136 data bytes.length)
+    (reader : Span live (bias + coreAMD64EvalScriptBase + 0xd3b0)
+      TokenizerImages.coreAMD64GetOp.size) :
+    Locking p u.mem (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 6) data stop bytes :=
+  (h.frame write).locking pk obj objGap span gap reader
 
 end BtcLean.Impl.ISA.X86.Verify
