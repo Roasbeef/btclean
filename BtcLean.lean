@@ -1202,6 +1202,10 @@ import BtcLean.Impl.ISA.RV64.ExecuteHashLeave
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashKept
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashLeave
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashAfter
+import BtcLean.Impl.ISA.RV64.EngineWitnessHashItems
+import BtcLean.Impl.ISA.RV64.EngineWitnessHashReady
+import BtcLean.Impl.ISA.RV64.EngineWitnessHashPush
+import BtcLean.Impl.ISA.RV64.EngineWitnessKeyHashPushed
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashStep
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashPublished
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashResult

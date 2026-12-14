@@ -1978,6 +1978,16 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.EngineWitness.KeyHash.keyHashPushed](../../BtcLean/Impl/ISA/RV64/EngineWitnessKeyHashPushed.lean)
+uses [hashReady](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashReady.lean)
+to check the stack limit and call Step at byte two. The actual direct
+push installs the locking script's twenty-byte slice with capacity
+twenty-two. The signature, key and computed HASH160 remain below it.
+Step resumes at +214 with a four-item stack, cursor 23, opcode index
+two and charge two. OP_EQUALVERIFY and OP_CHECKSIG remain. No equality
+or spend verdict is assumed or proved.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessKeyHashPushed`.
+
 [RV64.EngineWitness.KeyHash.hashStep](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashStep.lean)
 checks three RV64 returns after the HASH160 stack stores.
 The handler returns to dispatchOpcode +2710, the dispatcher to

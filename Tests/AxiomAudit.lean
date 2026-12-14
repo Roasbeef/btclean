@@ -1723,6 +1723,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.HashKept.step
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.HashKept.control
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.HashReturns.after
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.PublishedStack.items
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.HashItems.keep
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.DigestAt.advance
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.DigestAt.push
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.AfterPublication.advance
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.lockingContext
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.hashReady
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.expectedRead
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ReadyHash.push
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.keyHashPushed
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.hashStep
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.hashPublished
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.hashReturned
