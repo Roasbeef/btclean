@@ -1494,6 +1494,10 @@ Checked claims:
   checks the pop and sized delete of the key copy. The original
   signature and key remain in the array while the digest stays in
   a separate vector.
+* [X86.Verify.SequencePool.KeyHash.copyResult](X86/VerifyUnlockHashCopied.lean)
+  checks the allocation and linked bulk copy that put all 20 bytes
+  of HASH160 at the retired key copy's address. The signature and
+  original key stay live.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

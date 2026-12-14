@@ -5431,6 +5431,16 @@ resumes at EvalScript+2899. The caller retains the signature, original
 key, separate digest, two operation charges and 23 unread bytes.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockHashRemoved`.
 
+[SequencePool.KeyHash.copyResult](../../BtcLean/Impl/ISA/X86/VerifyUnlockHashCopied.lean)
+checks the 20-byte request from the digest vector and the response
+at EvalScript+2969. The pool reuses the third payload slot. Even
+when the retired key occupied one byte, all 20 new bytes are
+separate from the signature, key, array and temporary result.
+The checked memmove stub uses the resolved loader slot. At
+EvalScript+3032 its response has copied HASH160 to the new
+destination. The caller has yet to advance the occupied end.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockHashCopied`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

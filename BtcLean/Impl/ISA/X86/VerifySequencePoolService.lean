@@ -4,8 +4,9 @@ import BtcLean.Impl.ISA.X86.VerifySequencePoolLayout
   # A deterministic heap and library service for the x86-64 interpreter
 
   The linked return address distinguishes a reader or interpreter
-  temporary, a header array and a payload. A counter advances at each payload
-  request. Deletion leaves the bytes unchanged and bulk copy reads
+  temporary, a header array and a payload. The private counter advances
+  for each appended payload. The digest replacement reuses the third
+  payload slot. Deletion leaves the bytes unchanged and bulk copy reads
   the original source range before writing any destination byte.
 
   Checked claims:
@@ -59,6 +60,8 @@ def respond (s : State) : Option State :=
       some (resume s (headers ((s.regs 7).toNat / 24)))
     else if link = coreAMD64StackCopyBase + 206 ∨ link = coreAMD64EvalScriptBase + 1824 then
       some (give s (issued s.mem))
+    else if link = coreAMD64EvalScriptBase + 2969 ∧ s.regs 7 = 20 then
+      some (resume s (payload 2))
     else none
   else if s.pc = coreAMD64SizedDeleteBase then some (resume s 0)
   else if s.pc = move then some (copy s)
@@ -108,6 +111,16 @@ theorem payloadAt (pc : s.pc = coreAMD64OperatorNewBase) (top : s.regs 4 = stack
   all_goals
     simp only [respond, pc, top, ret, current, ↓reduceIte, true_or, or_true]
     rfl
+
+/-- HASH160 can reuse the third slot after retiring the key copy.
+The caller must prove the reached sized delete and freshness before
+it installs the result. The payload counter remains unchanged. -/
+theorem replacementAt (pc : s.pc = coreAMD64OperatorNewBase)
+    (top : s.regs 4 = stack)
+    (ret : readLE s.mem stack 8 = coreAMD64EvalScriptBase + 2969) (length : s.regs 7 = 20) :
+    respond s = some (resume s (payload 2)) := by
+  simp only [respond, pc, top, ret, length, and_self, ↓reduceIte]
+  rfl
 
 /-- The runtime consumes a sized delete and preserves all memory. -/
 theorem deleteAt (pc : s.pc = coreAMD64SizedDeleteBase) :
