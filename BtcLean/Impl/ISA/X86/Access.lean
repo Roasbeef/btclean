@@ -6,7 +6,8 @@ import BtcLean.Impl.ISA.RV64.Call
 
   Use the low canonical half common to four- and five-level paging.
   The model assumes flat ordinary user memory, alignment checking and
-  CET disabled, and SSE enabled. Data may be unaligned. A decoded load
+  CET disabled, and SSE enabled. Aligned SSE transfers still require
+  sixteen-byte alignment. Other data may be unaligned. A decoded load
   or store requires permission for every byte it touches. An indirect
   return must also point into the low canonical half.
 
@@ -69,6 +70,8 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   | .cmpWord a _ => a.permitted p.readable fall 2
   | .setcc _ d | .storeByte d _ | .storeImmByte d _ => d.permitted p.writable fall 1
   | .movdqu _ a => a.permitted p.readable fall 16
+  | .movdqaRip _ disp =>
+    (fall.pc + disp).toNat % 16 = 0 ∧ UserSpan p.readable (fall.pc + disp) 16
   | .movups d _ | .movaps d _ => d.permitted p.writable fall 16
   | .push _ | .call _ => UserSpan p.writable (s.regs 4 - 8) 8
   | .pop _ | .ret => UserSpan p.readable (s.regs 4) 8

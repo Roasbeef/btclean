@@ -121,6 +121,12 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
     let low := put s.regs (16 + 2*d) (readLE s.mem addr 8)
     some { fall with regs := put low (17 + 2*d) (readLE s.mem (addr + 8) 8) }
   | .movdqu .. => none
+  | .movdqaRip d disp =>
+    let addr := next + disp
+    if addr.toNat % 16 = 0 then
+      let low := put s.regs (16 + 2*d) (readLE s.mem addr 8)
+      some { fall with regs := put low (17 + 2*d) (readLE s.mem (addr + 8) 8) }
+    else none
   | .movups (.mem f b i k v) r =>
     let addr := addressOf s f b i k v
     let low := storeLE 8 s.mem addr (s.regs (16 + 2*r))

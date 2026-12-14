@@ -191,7 +191,7 @@ private def parse : Parser Instruction := do
     let (4, .reg target) ← modRM false 0 | failure
     return .jmpReg target
   if first == 0x66 then
-    -- Accept the linked 16-bit forms, padded NOPs and register-only XMM operations.
+    -- Accept the linked 16-bit forms, padded NOPs and selected XMM operations.
     let second ← byte
     if second == 0x90 then return .nop
     if second == 0x89 || second == 0x83 then
@@ -211,6 +211,9 @@ private def parse : Parser Instruction := do
     let (group, a) ← modRM false rex
     if rex == 0 && opcode == 0x1f && group == 0 then return .nop
     guard (!cs)
+    if rex == 0 && opcode == 0x6f then
+      let .rip disp := a | failure
+      return .movdqaRip group disp
     let .reg src := a | failure
     let dst := extend group (rex.testBit 2)
     if opcode == 0x6e && rex.testBit 3 then return .movq dst src

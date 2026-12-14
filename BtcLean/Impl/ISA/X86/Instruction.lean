@@ -6,7 +6,8 @@ import BtcLean.Impl.ISA.X86.Operand
   A true width bit selects a quadword, false a doubleword. Arithmetic
   arguments are in destination-first order. The branch displacement is
   relative to the address following the complete instruction. MOVUPS loads
-  and MOVDQU loads share the same unaligned 128-bit transfer. MOVQ
+  and MOVDQU loads share the same unaligned 128-bit transfer. MOVDQA
+  requires an aligned RIP-relative memory source in this fragment. MOVQ
   transfers an integer register into an XMM register. PUNPCKLQDQ
   interleaves the low 64 bits of two XMM registers.
 -/
@@ -63,6 +64,7 @@ inductive Instruction where
   | call (disp : Int)
   | ret
   | repStosq
+  | movdqaRip (dst : Nat) (disp : BitVec 64)
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86

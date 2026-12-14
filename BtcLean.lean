@@ -642,6 +642,7 @@ import BtcLean.Impl.ISA.RV64.EvalOpcodeFailure
 import BtcLean.Impl.ISA.RV64.EvalEmpty
 import BtcLean.Impl.ISA.X86.SpendDecode
 import BtcLean.Impl.ISA.X86.RepStosq
+import BtcLean.Impl.ISA.X86.Movdqa
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEntry
 import BtcLean.Impl.ISA.X86.EvalGuards

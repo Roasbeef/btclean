@@ -2775,6 +2775,15 @@ DF set. A checked step requires all eight bytes per word to be
 writable. Replay collects those same bytes from the successor.
 Replay with `lake build BtcLean.Impl.ISA.X86.RepStosq`.
 
+[MOVDQA](../../BtcLean/Impl/ISA/X86/Movdqa.lean) covers the aligned
+RIP-relative loads in Core's x86-64 hash constructors. The supported
+encoding is `66 0f 6f` followed by a RIP-relative ModRM byte and a
+signed displacement. The two SHA-256 loads address `0xc8a600` and
+`0xc8a610`. The RIPEMD-160 load addresses `0xc89f60`. Each one reads
+16 bytes into two XMM words and preserves the other registers.
+A misaligned address has no modeled successor.
+Replay with `lake build BtcLean.Impl.ISA.X86.Movdqa`.
+
 [Verify.saveByte](../../BtcLean/Impl/ISA/X86/VerifyCopyReady.lean)
 starts at the x86-64 return from the first successful EvalScript.
 With P2SH enabled and a single one-byte element, Core requests 24

@@ -1115,6 +1115,10 @@ Checked claims:
   starts. Six other targets lie beyond the prefix.
 * [movaps_unaligned](X86/SpendDecode.lean) shows that a misaligned
   MOVAPS store cannot retire.
+* [movdqa_load](X86/Movdqa.lean) checks the two words loaded
+  by a RIP-relative MOVDQA. The source must be 16-byte aligned
+  and all 16 bytes must be readable. The three linked loads
+  address the initial SHA-256 and RIPEMD-160 words.
 * [repStosq_forward](X86/RepStosq.lean) checks a forward REP STOSQ.
   RAX fills each complete word of the writable range. RCX becomes
   zero, RDI advances by the byte count and the direction flag stays

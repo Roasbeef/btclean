@@ -554,6 +554,7 @@ import BtcLean.Impl.ISA.X86.VerifyNumberSuffix
 import BtcLean.Impl.ISA.X86.VerifyOverZero
 import BtcLean.Impl.ISA.X86.VerifyOverNumber
 import BtcLean.Impl.ISA.X86.RepStosq
+import BtcLean.Impl.ISA.X86.Movdqa
 import BtcLean.Impl.ISA.X86.EvalItemScripts
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.Spend.ZeroAgreement
@@ -1072,6 +1073,19 @@ run_cmd do
       (``ISA.X86.Verify.CopiedKey.allocator, ``ISA.X86.Eval.preserve),
       (``ISA.X86.Verify.CopiedKey.allocator, ``ISA.X86.Eval.Dup.Effects.byte),
       (``ISA.X86.Verify.CopiedKey.allocator, ``ISA.X86.Eval.Copy.copyLocation),
+      (``ISA.X86.movdqa_decode, ``ISA.X86.decodeAt),
+      (``ISA.X86.movdqa_decode, ``ISA.EvalImages.coreAMD64Sha256Ctor),
+      (``ISA.X86.movdqa_decode, ``ISA.EvalImages.coreAMD64Ripemd160Ctor),
+      (``ISA.X86.movdqa_decode, ``ISA.EvalImages.coreAMD64Sha256IVBase),
+      (``ISA.X86.movdqa_decode, ``ISA.EvalImages.coreAMD64Ripemd160IVBase),
+      (``ISA.X86.movdqa_forms, ``ISA.X86.decodeExact),
+      (``ISA.X86.movdqa_access, ``ISA.X86.Allowed),
+      (``ISA.X86.movdqa_access, ``ISA.X86.UserSpan),
+      (``ISA.X86.movdqa_unaligned, ``ISA.X86.execute),
+      (``ISA.X86.movdqa_load, ``ISA.X86.movdqa_access),
+      (``ISA.X86.movdqa_load, ``ISA.X86.Allowed),
+      (``ISA.X86.movdqa_load, ``ISA.X86.execute),
+      (``ISA.X86.movdqa_load, ``ISA.X86.State.directionFlag),
       (``ISA.X86.repStosq_decode, ``ISA.X86.decodeAt),
       (``ISA.X86.repStosq_decode, ``ISA.X86.decodeExact),
       (``ISA.X86.dfSlot_separate, ``ISA.X86.dfSlot),
