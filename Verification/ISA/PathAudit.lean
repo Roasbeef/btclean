@@ -702,6 +702,9 @@ import BtcLean.Impl.ISA.Spend.SequenceBound
 import BtcLean.Impl.ISA.Spend.PushWitness
 import BtcLean.Impl.ISA.Spend.SequenceBoundary
 import BtcLean.Impl.ISA.Spend.SequenceWitnessFour
+import BtcLean.Impl.ISA.Spend.TxRecord
+import BtcLean.Impl.ISA.Spend.TxRecordArray
+import BtcLean.Impl.ISA.Spend.TxLimits
 import BtcLean.Impl.ISA.Spend.SplitPush
 import BtcLean.Impl.ISA.Spend.SequenceFour
 import BtcLean.Impl.ISA.Spend.SequenceSpends
@@ -2539,7 +2542,10 @@ private def forEachCheckedPath
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
-    ``ISA.Spend.SplitFixture.entryWith]
+    ``ISA.Spend.SplitFixture.entryWith,
+    ``ISA.Spend.TxLimits.of_weight,
+    ``ISA.Spend.TxRecord.inputsAt,
+    ``ISA.Spend.TxRecord.outputsAt]
   for n in layouts do
     let used := deps n
     for (proof, rule) in original do
@@ -2569,6 +2575,29 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       unless used.contains ``ISA.RV64.EngineWitness.Segment.readFieldWith do
         throwError "{n} omits the represented transaction read"
+    if n == ``ISA.Spend.TxLimits.of_weight then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.TxLimits.of_strippedSize,
+          ``BtcLean.Block.strippedSize_bound_of_weight_le,
+          ``BtcLean.Block.strippedSize_eq] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``BtcLean.Serialize.Bytes.encode_length, ``BtcLean.Packed.encodeElems_uint8,
+          ``BtcLean.Serialize.encodeBitVecLE_length] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.TxRecord.inputsAt then
+      for (caller, part) in [
+          (n, ``ISA.Spend.TxRecord.inputAt),
+          (``ISA.Spend.TxRecord.selectedAt, ``ISA.Spend.TxRecord.inputAt),
+          (``ISA.Spend.TxRecord.inputAt, ``ISA.Spend.TxRecord.inputFrom),
+          (``ISA.Spend.TxRecord.selectedFrom, ``ISA.Spend.TxRecord.inputFrom),
+          (``ISA.Spend.TxRecord.outputsAt, ``ISA.Spend.TxRecord.outputAt)] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      unless used.contains ``BtcLean.Impl.Btcd.RiscV.readLE_store32 do
+        throwError "{n} omits the 32-bit record fields"
+    if n == ``ISA.Spend.TxRecord.inputsAt || n == ``ISA.Spend.TxRecord.outputsAt then
+      unless used.contains ``BtcLean.Impl.Btcd.RiscV.readLE_store64 do
+        throwError "{n} omits the 64-bit record fields"
     logInfo m!"{n} checks the transaction layout independently of execution"
   let rv := [``ISA.RV64.both_layouts, ``ISA.RV64.checked_both_layouts,
     ``ISA.RV64.Tokenizer.returns_one_of_barrier_disabled,

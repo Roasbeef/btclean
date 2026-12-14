@@ -309,6 +309,16 @@ block weight in `DupFixture.agree_of_weight`. Each run uses its own
 linked images and the deterministic Go runtime responses.
 Replay with `lake build BtcLean.Impl.ISA.Spend.DupSpends`.
 
+The [legacy btcd records](../../BtcLean/Impl/ISA/Spend/TxRecord.lean)
+keep each outpoint, sequence, amount and script slice header. The
+[record arrays](../../BtcLean/Impl/ISA/Spend/TxRecordArray.lean) use
+96-byte inputs and 32-byte outputs. The selected input can reuse the
+script header at `0x4028`. This stripped projection uses a nil witness
+header and leaves the script storage to the caller. The
+[weight bound](../../BtcLean/Impl/ISA/Spend/TxLimits.lean) covers
+the record counts and both script areas. Replay with
+`lake build BtcLean.Impl.ISA.Spend.TxRecordArray BtcLean.Impl.ISA.Spend.TxLimits`.
+
 The [two-script rule](../../BtcLean/Impl/ISA/Spend/SplitPush.lean)
 describes the independent evaluator with complete data pushes
 in each script. The locking evaluation starts with the unlocking

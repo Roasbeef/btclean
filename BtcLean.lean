@@ -1263,6 +1263,9 @@ import BtcLean.Impl.ISA.Spend.Empty
 import BtcLean.Impl.ISA.Spend.Constants
 import BtcLean.Impl.ISA.Spend.Payload
 import BtcLean.Impl.ISA.Spend.PushSequence
+import BtcLean.Impl.ISA.Spend.TxRecord
+import BtcLean.Impl.ISA.Spend.TxRecordArray
+import BtcLean.Impl.ISA.Spend.TxLimits
 import BtcLean.Impl.ISA.Spend.SplitPush
 import BtcLean.Impl.ISA.Spend.KeyHash
 import BtcLean.Impl.ISA.Spend.Dup

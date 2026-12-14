@@ -728,6 +728,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_pushSequence
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_pushSequence_from
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_splitPushes
+#assert_axioms BtcLean.Impl.ISA.Spend.TxRecord.inputFrom
+#assert_axioms BtcLean.Impl.ISA.Spend.TxRecord.inputAt
+#assert_axioms BtcLean.Impl.ISA.Spend.TxRecord.outputAt
+#assert_axioms BtcLean.Impl.ISA.Spend.TxRecord.selectedAt
+#assert_axioms BtcLean.Impl.ISA.Spend.TxRecord.selectedFrom
+#assert_axioms BtcLean.Impl.ISA.Spend.TxRecord.inputsAt
+#assert_axioms BtcLean.Impl.ISA.Spend.TxRecord.outputsAt
+#assert_axioms BtcLean.Impl.ISA.Spend.TxLimits.of_strippedSize
+#assert_axioms BtcLean.Impl.ISA.Spend.TxLimits.of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_splitPushes
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_splitPush
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_dup
