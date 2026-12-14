@@ -1601,6 +1601,9 @@ Checked claims:
   follows CMOVE into the spare slot path at EvalScript +17910.
   The fixture supplies the initialized Boolean vectors at their
   linked addresses, with a separate byte for the true value.
+* [X86.Verify.SequencePool.KeyHash.selectWithCaller](X86/VerifyUnlockCallerSelect.lean)
+  preserves both register save areas, including the locking
+  interpreter's +523 return link, through the same selection.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

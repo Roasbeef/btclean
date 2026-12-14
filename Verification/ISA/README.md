@@ -5783,6 +5783,13 @@ is mapped. Global initialization and execution of that helper are
 outside this claim.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockBoolean`.
 
+[Saved registers at the selector](../../BtcLean/Impl/ISA/X86/VerifyUnlockCallerSelect.lean)
+ties the interpreter's six saves to the locking call at VerifyScript +523.
+The verifier's own saved registers, canary and empty backup also survive.
+This holds at +17910 for all four hash scratch choices and all allowed
+comparison responses. It covers the save areas before cleanup.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCallerSelect`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
