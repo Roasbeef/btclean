@@ -2098,6 +2098,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachSignatureHeader](RV64/VerifyKeyHashHeaderReach.lean)
+  checks all three RV64 signature push headers up to the payload entry,
+  including the second nested call or two-byte write.
 * [RV64.VerifySplitFixture.KeyHash.reachSignatureMarker](RV64/VerifyKeyHashMarkerReach.lean)
   checks the empty suffix move and the nested RV64 insertion return
   with the first byte of the canonical signature push in the inline object.

@@ -3991,6 +3991,15 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [complete RV64 header](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashHeaderReach.lean)
+contains exactly `Spend.signatureHeader` in the inline object at offset
+88 of the signature helper. A direct push needs no further change.
+Lengths 76 through 255 make a second insertion, leaving two bytes.
+Longer elements shift the empty suffix by two, then write the low and
+high length bytes in order. All paths preserve the original inputs
+and reach the payload code at +82 or +288. The payload itself and the
+builder return remain open. Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashHeaderReach`.
+
 The [RV64 insertion return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashMarkerReach.lean)
 resumes at the observed builder link with a one-byte script. Its byte
 equals the first byte of `Script.pushEncoding` on the original signature.
