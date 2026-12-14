@@ -352,6 +352,7 @@ import BtcLean.Impl.ISA.X86.EvalPayloadTwo
 import BtcLean.Impl.ISA.X86.EvalPayloadTwoReturn
 import BtcLean.Impl.ISA.X86.EvalPayloadPairRun
 import BtcLean.Impl.ISA.X86.EvalPayloadSpare
+import BtcLean.Impl.ISA.X86.EvalPayloadFullItems
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
@@ -494,6 +495,12 @@ set_option maxRecDepth 2048 in
 run_cmd do
   let env ← getEnv
   let deps := fun n => ((visit env n).run {}).2
+  for n in [``ISA.X86.Eval.Payload.FullStack.appendItems,
+            ``ISA.X86.Eval.Payload.SpareStack.appendItems] do
+    let direct := (env.find? n).get!.getUsedConstantsAsSet
+    for part in [``ISA.Core.StackItems.Owned.appendWithArray,
+        ``ISA.Core.StackItems.Contents.append] do
+      unless direct.contains part do throwError "{n} missing direct edge to {part}"
   for n in [``ISA.RV64.Eval.Payload.Full.Result.appendItems,
             ``ISA.RV64.Eval.Payload.Spare.Result.appendItems] do
     let used := deps n
@@ -1424,6 +1431,9 @@ run_cmd do
     ``ISA.X86.Eval.Payload.sparePush,
     ``ISA.X86.Eval.Payload.SpareReady.check,
     ``ISA.X86.Eval.Payload.spareLimit,
+    ``ISA.X86.Eval.Payload.FullInputs.call, ``ISA.X86.Eval.Payload.FullInputs.insert,
+    ``ISA.X86.Eval.Payload.FullInputs.resume, ``ISA.X86.Eval.Payload.fullPush,
+    ``ISA.X86.Eval.Payload.fullLimit,
     ``ISA.X86.Eval.Payload.secondInsertion,
     ``ISA.X86.Eval.Payload.callDelete, ``ISA.X86.Eval.Payload.release,
     ``ISA.X86.Eval.Payload.finish, ``ISA.X86.Eval.Payload.resume,
@@ -3237,6 +3247,27 @@ run_cmd do
           ``ISA.X86.StackCopy.installMoved, ``ISA.X86.StackCopy.cleanup,
           ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Eval.Payload.fullPush then
+      for part in [``ISA.X86.Eval.Payload.FullInputs.call,
+          ``ISA.X86.Eval.Payload.FullInputs.insert, ``ISA.X86.Eval.Payload.FullInputs.resume,
+          ``ISA.X86.Eval.Payload.dispatch, ``ISA.X86.Eval.Payload.push,
+          ``ISA.X86.Eval.Payload.FullInputs.helper, ``ISA.X86.Eval.Payload.FullInputs.payload,
+          ``ISA.X86.Eval.Payload.FullInputs.result, ``ISA.X86.Eval.Payload.FullEffects.mapped,
+          ``ISA.X86.Eval.Payload.FullInputs.oldLink, ``ISA.X86.Eval.Payload.FullEffects.byte,
+          ``ISA.X86.Eval.afterRead, ``ISA.X86.Memmove.invoke, ``ISA.X86.Memmove.arrives,
+          ``ISA.X86.StackCopy.returns_growth, ``ISA.X86.StackCopy.toRelease,
+          ``ISA.X86.StackCopy.returns_relocated, ``ISA.X86.returns_block,
+          ``ISA.X86.Eval.Copy.callCopyFull, ``ISA.X86.Eval.Copy.copiedDepth,
+          ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.Eval.Payload.sparePush, ``ISA.X86.Eval.Payload.sparePublish,
+          ``ISA.X86.Eval.Payload.returns_pair, ``ISA.X86.Eval.Payload.secondInsertion] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Eval.Payload.fullLimit then
+      for part in [``ISA.X86.Eval.Payload.SpareReady.check,
+          ``ISA.X86.Eval.Payload.FullEffects.mapped, ``ISA.X86.Eval.Copy.copyLimitBounded,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Eval.Payload.sparePush then
       for part in [``ISA.X86.Eval.Payload.SpareInputs.dispatch, ``ISA.X86.Eval.afterRead,
           ``ISA.X86.Eval.Payload.push, ``ISA.X86.Eval.Payload.lengthAt,

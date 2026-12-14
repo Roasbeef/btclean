@@ -3709,6 +3709,13 @@ outside its 112-byte frame and the main stack header. Replay with
 [X86.Eval.Copy.callCopy](../../BtcLean/Impl/ISA/X86/EvalCopyCall.lean)
 checks the MINIMALDATA test and linked call after the first read.
 The copy helper takes the reader's three null pointers as its source.
+[X86.Eval.Payload.fullPush](../../BtcLean/Impl/ISA/X86/EvalPayloadFull.lean)
+checks the call from the reader dispatch through both allocations,
+the release of the old array and the return to +2111. It reaches the
+same depth test as the spare-capacity path. Both cases append to the
+same representation in `Core.StackItems`.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadFullItems`.
+
 [X86.Eval.Payload.sparePush](../../BtcLean/Impl/ISA/X86/EvalPayloadSpare.lean)
 follows the branch at +533 to the free slot, the new allocation and
 the inline or resolved library copy. The previous headers and reader
