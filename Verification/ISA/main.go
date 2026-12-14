@@ -36,6 +36,7 @@ var targets = []target{
 
 const script = "github.com/btcsuite/btcd/txscript/v2."
 const scriptCrypto = "github.com/btcsuite/btcd/txscript/v2/internal/scriptcrypto."
+const ripemdDigest = "golang.org/x/crypto/ripemd160.(*digest)."
 const errorITab = "go:itab." + script + "Error,error"
 
 var btcdSymbols = []string{
@@ -51,7 +52,7 @@ var btcdSymbols = []string{
 	script + "(*stack).PushInt", script + "(*stack).PopBool",
 	script + "(*stack).DropN", script + "(*stack).nipN", script + "(*stack).DupN",
 	script + "opcodeHash160", scriptCrypto + "Hash160", scriptCrypto + "Ripemd160",
-	"crypto/sha256.Sum256",
+	"crypto/sha256.Sum256", ripemdDigest + "Write", ripemdDigest + "Sum",
 	"runtime.newobject", "runtime.makeslice",
 	script + "opcodeArray", script + "successOpcodes", script + "opcodeArrayRef",
 	"runtime.writeBarrier", "runtime.gcWriteBarrier2", "runtime.gcWriteBarrier3",
@@ -447,6 +448,10 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, m
 		dst, suffix = stack, "Hash160"
 	case scriptCrypto + "Ripemd160":
 		dst, suffix = stack, "Ripemd160"
+	case ripemdDigest + "Write":
+		dst, suffix = stack, "RipemdWrite"
+	case ripemdDigest + "Sum":
+		dst, suffix = stack, "RipemdSum"
 	case "crypto/sha256.Sum256":
 		dst, suffix = stack, "Sha256"
 	case "crypto/sha256.Sum256-tramp0":
@@ -791,8 +796,9 @@ namespace BtcLean.Impl.ISA.SpendImages
 
   Verification/ISA extracts DupN, opcodeHash160, scriptcrypto.Hash160,
   scriptcrypto.Ripemd160, crypto/sha256.Sum256 and the RV64 SHA-256
-  trampoline from executable load segments and the digest allocation
-  type from .rodata.
+  trampoline from executable load segments. It also binds the RIPEMD-160
+  Write and Sum methods in executable memory and the allocation
+  type in .rodata.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages
