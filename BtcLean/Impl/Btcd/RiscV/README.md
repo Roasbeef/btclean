@@ -6,6 +6,10 @@ byte-addressed memory. [Architecture and ABI](../../../../Verification/Btcd/Risc
 
 Checked claims:
 
+- [decode_mask_tests](Instruction.lean) distinguishes arithmetic and
+  logical register shifts and checks the signed compressed AND
+  immediate. [execute](Machine.lean) uses the low six bits of the
+  shift register to select a bit in Core's disabled-opcode mask.
 - [decode32_word_shifts](Instruction.lean) checks the shifts used by
   Core's Script number serializer and rejects the reserved high bit in
   all three immediate word shifts. [execute](Machine.lean) shifts the

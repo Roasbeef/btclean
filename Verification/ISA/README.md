@@ -2563,6 +2563,13 @@ on the initialized guard path, three in the resolved memset stub and two
 word shifts in the Script number serializer. The Sail effects proof covers
 all three immediate word shifts for arbitrary input registers. They use
 five shift bits and sign-extend the 32-bit result.
+The interpreter adds 34 more instructions from offsets 342 to 372,
+432 to 460 and 1322 to 1362, each excluding the endpoint. Sail expands
+the compressed AND immediate and checks the arithmetic register shift
+against the low six bits of the shift count for arbitrary registers.
+These are local instruction checks. Full interpreter traces still
+need a proof that execution stays at checked boundaries.
+
 [Window](../../BtcLean/Impl/ISA/RV64/Window.lean)
 proves that checking the next four available bytes from a list cursor gives
 the same decode as indexing the complete array. The two decoders still

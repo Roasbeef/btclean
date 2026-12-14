@@ -41,6 +41,7 @@ inductive Instruction where
   | srliw (rd rs count : Nat)
   | sraiw (rd rs count : Nat)
   | srl (rd rs rt : Nat)
+  | sra (rd rs rt : Nat)
   | load (rd rs width : Nat) (imm : Word)
   | lw (rd rs : Nat) (imm : Word)
   | sb (rs rt : Nat) (imm : Word)
@@ -106,6 +107,7 @@ def decode32 (w : Nat) : Option Instruction := Id.run do
     | 3, 0 => return some (.sltu rd a b)
     | 4, 0 => return some (.bxor rd a b)
     | 5, 0 => return some (.srl rd a b)
+    | 5, 32 => return some (.sra rd a b)
     | 6, 0 => return some (.bor rd a b)
     | 7, 0 => return some (.band rd a b)
     | _, _ => return none
@@ -175,6 +177,7 @@ def decode16 (w : Nat) : Option Instruction := Id.run do
     let dst := 8 + bits w 7 3
     if bits w 10 2 = 0 then return some (.srli dst dst ci)
     if bits w 10 2 = 1 then return some (.srai dst dst ci)
+    if bits w 10 2 = 2 then return some (.andi dst dst (sx 6 ci))
     if bits w 10 3 = 7 ∧ bits w 5 2 = 0 then
       return some (.subw dst dst (8 + bits w 2 3))
     if bits w 10 3 = 3 then
@@ -230,5 +233,13 @@ theorem decode32_word_shifts :
     decode32 0x01f7571b = some (.srliw 14 14 31) ∧
     decode32 0x0387971b = none ∧ decode32 0x4387571b = none ∧
     decode32 0x03f7571b = none := by decide
+
+/-- The disabled-opcode mask uses a register shift and a compressed
+AND with one. A negative compressed immediate sign-extends to 64 bits. -/
+theorem decode_mask_tests :
+    decode32 0x40f757b3 = some (.sra 15 14 15) ∧
+    decode32 0x00f757b3 = some (.srl 15 14 15) ∧
+    decode16 0x8b85 = some (.andi 15 15 1) ∧
+    decode16 0x9b81 = some (.andi 15 15 (-32)) := by decide
 
 end BtcLean.Impl.Btcd.RiscV

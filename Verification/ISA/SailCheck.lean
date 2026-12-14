@@ -65,6 +65,7 @@ private def normalize : instruction → Option Instruction
   | .RTYPE (b, a, d, .OR) => some (.bor (regNo d) (regNo a) (regNo b))
   | .RTYPE (b, a, d, .AND) => some (.band (regNo d) (regNo a) (regNo b))
   | .RTYPE (b, a, d, .XOR) => some (.bxor (regNo d) (regNo a) (regNo b))
+  | .RTYPE (b, a, d, .SRA) => some (.sra (regNo d) (regNo a) (regNo b))
   | .SHIFTIOP (n, a, d, .SLLI) => some (.slli (regNo d) (regNo a) n.toNat)
   | .SHIFTIOP (n, a, d, .SRLI) => some (.srli (regNo d) (regNo a) n.toNat)
   | .SHIFTIOP (n, a, d, .SRAI) => some (.srai (regNo d) (regNo a) n.toNat)
@@ -180,6 +181,15 @@ set_option maxRecDepth 8192 in
 /-- Sail agrees on the pair of word shifts that test the serialized sign byte. -/
 theorem word_shifts_agree :
     agrees (EvalImages.coreRV64ScriptNum.extract 236 244) 0 2 = true := by decide +kernel
+
+set_option maxRecDepth 65536 in
+/-- Sail matches the mask setup, disabled-opcode test and both blocks
+of the active selector from the linked RV64 interpreter. -/
+theorem eval_dispatch_agrees :
+    agrees (region EvalImages.coreRV64EvalScript 342 30) 0 13 = true ∧
+    agrees (region EvalImages.coreRV64EvalScript 432 28) 0 9 = true ∧
+    agrees (region Eval.dispatch 4 40) 0 12 = true := by
+  decide +kernel
 
 set_option maxRecDepth 8192 in
 /-- All 50 btcd finality instructions decode to the same operations as Sail. -/
@@ -663,6 +673,17 @@ private theorem unsignedBit (x y : Word) :
   · rw [decide_eq_false (by assumption)]
     rfl
 
+private theorem arithShift (a b : Word) :
+    shift_bits_right_arith a
+      (Sail.BitVec.extractLsb b ((LeanRV64D.Functions.log2_xlen : Int) - 1).toNat 0) =
+      a.sshiftRight ((b &&& 63).toNat) := by
+  change a.sshiftRight (b.extractLsb 5 0).toNat = _
+  have e : (b.extractLsb 5 0).zeroExtend 64 = b &&& 63 := by bv_decide
+  rw [← e]
+  simp
+  congr 1
+  omega
+
 private theorem rtype_effects (b a d : regidx) (kind : rop)
     {decoded : Instruction} (h : normalize (.RTYPE (b, a, d, kind)) = some decoded) :
     Effects (.RTYPE (b, a, d, kind)) decoded := by
@@ -674,7 +695,7 @@ private theorem rtype_effects (b a d : regidx) (kind : rop)
     intro n s
     rw [run]
     simp only [execute_RTYPE, walk_bind, walk_read, walk_write, walk_pure, Option.bind,
-      unsignedBit]
+      unsignedBit, arithShift]
     rfl
 
 private theorem utype_effects (i : BitVec 20) (d : regidx) (kind : uop)
@@ -817,7 +838,7 @@ private theorem branch_effects (i : BitVec 13) (b a : regidx) (kind : bop)
 def registerOnly : Instruction → Bool
   | .addi .. | .andi .. | .addiw .. | .addw .. | .subw .. | .lui .. | .auipc ..
   | .sltu .. | .fence | .add .. | .sub .. | .bor .. | .band .. | .bxor ..
-  | .slli .. | .srli .. | .srai .. | .slliw .. | .srliw .. | .sraiw ..
+  | .slli .. | .srli .. | .srai .. | .slliw .. | .srliw .. | .sraiw .. | .sra ..
   | .beq .. | .bne .. | .blt .. | .bge .. | .bltu .. | .bgeu ..
   | .jal .. | .jalr .. => true
   | _ => false
@@ -1551,6 +1572,7 @@ theorem register_counts :
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.guard_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.memset_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.word_shifts_agree
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.eval_dispatch_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.ram_programmable
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.execute_effects
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.sailStep_agrees
