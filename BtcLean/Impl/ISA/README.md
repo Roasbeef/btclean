@@ -436,6 +436,10 @@ Checked claims:
   checks Step and the final PopBool on an entire pushed slice.
   [The scan](RV64/ExecuteCastScan.lean) reads the original bytes
   and returns false for zero and negative zero.
+* [RV64.Execute.executePushSequence](RV64/ExecutePushSequence.lean)
+  checks every dispatch in the first selected script when it
+  consists of up to 1,000 nonempty pushes. All prior stack
+  items retain their slices through the final opcode return.
 * [RV64.Execute.FirstPush.secondPush](RV64/ExecuteSecondPush.lean)
   checks the nonterminal Step return and dispatches the next
   push. The first slice survives and the second starts at the

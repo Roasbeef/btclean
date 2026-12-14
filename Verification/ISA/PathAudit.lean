@@ -142,6 +142,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteReadFirst
 import BtcLean.Impl.ISA.RV64.ExecutePushPath
 import BtcLean.Impl.ISA.RV64.ExecutePushEntry
 import BtcLean.Impl.ISA.RV64.ExecuteSecondPush
+import BtcLean.Impl.ISA.RV64.ExecutePushSequence
 import BtcLean.Impl.ISA.RV64.ExecuteReadPayload
 import BtcLean.Impl.ISA.RV64.ExecuteInvoke
 import BtcLean.Impl.ISA.RV64.ExecuteNext
@@ -687,6 +688,8 @@ run_cmd do
     ``ISA.RV64.Execute.stackLimitPush, ``ISA.RV64.Execute.PushAfter.resumeLoop,
     ``ISA.RV64.Execute.FirstPush.nextStep, ``ISA.RV64.Execute.PushReady.push,
     ``ISA.RV64.Execute.FirstPush.secondPush,
+    ``ISA.RV64.Execute.PushAfter.loop, ``ISA.RV64.Execute.FirstPush.sequence,
+    ``ISA.RV64.Execute.executePushSequence,
     ``ISA.RV64.Execute.callNext, ``ISA.RV64.Execute.AtStep.toNext,
     ``ISA.RV64.Execute.firstNext,
     ``ISA.RV64.Execute.ToNext.run, ``ISA.RV64.Execute.FirstToken.call,
@@ -2893,6 +2896,19 @@ run_cmd do
         throwError "{n} omits the Script Boolean"
       if used.contains ``ISA.RV64.Execute.leavePopEmpty then
         throwError "{n} unexpectedly uses the empty pop"
+    if n == ``ISA.RV64.Execute.executePushSequence then
+      for part in [``ISA.RV64.Execute.firstPush, ``ISA.RV64.Execute.FirstPush.sequence,
+          ``ISA.RV64.Execute.PushAfter.loop, ``ISA.RV64.Execute.PushItems.keep,
+          ``ISA.RV64.Execute.PushItems.append, ``ISA.RV64.Execute.PushItem.singleton,
+          ``ISA.RV64.Execute.pushFits, ``ISA.RV64.Execute.PushReady.push,
+          ``ISA.RV64.Execute.PushAfter.nextStep, ``ISA.RV64.Execute.stackLimitPush,
+          ``ISA.RV64.Execute.ReadPath.push, ``ISA.RV64.Execute.readStepOfRead,
+          ``ISA.RV64.Execute.leaveMore, ``ISA.RV64.Execute.again, ``ISA.StackPush.previous,
+          ``ISA.Spend.PushSequence.read, ``ISA.Spend.PushSequence.nil_iff,
+          ``ISA.Spend.pushBounds, ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.RV64.Execute.FirstPush.secondPush then
+        throwError "{n} depends on a fixed pair of pushes"
     if n == ``ISA.RV64.Execute.FirstPush.secondPush then
       for part in [``ISA.RV64.Execute.FirstPush.after, ``ISA.RV64.Execute.PushPath.after,
           ``ISA.RV64.Execute.AfterPush.after, ``ISA.RV64.Execute.stackLimitPush,

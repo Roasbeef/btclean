@@ -1057,6 +1057,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushReady.push
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.readSuffix
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.FirstPush.secondPush
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushItems.keep
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushItem.singleton
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushItems.append
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushItems.top
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.pushFits
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushAfter.loop
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushItems.last
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.FirstPush.sequence
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.executePushSequence
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.ReadPath.payload
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.ReadPost.remaining
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.callNext
