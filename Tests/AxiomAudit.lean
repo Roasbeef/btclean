@@ -3740,6 +3740,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.AtAppend.grow
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.AtAppend.pair
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.secondGrowth
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.appending_eq
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.oldHeader
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.AtAppend.inputs
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.AtAppend.retire
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Copied.byte
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Copied.mapped
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.AtAppend.installed
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Installed.remaining
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.secondReturned
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Following.refines
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Success.refines
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.Success.refines

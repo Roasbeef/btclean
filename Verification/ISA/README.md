@@ -3643,6 +3643,12 @@ outside its 112-byte frame and the main stack header. Replay with
 [X86.Eval.Copy.callCopy](../../BtcLean/Impl/ISA/X86/EvalCopyCall.lean)
 checks the MINIMALDATA test and linked call after the first read.
 The copy helper takes the reader's three null pointers as its source.
+[X86.Eval.Payload.secondReturned](../../BtcLean/Impl/ISA/X86/EvalPayloadTwoReturn.lean)
+checks the path from interpreter entry through the second insertion's
+RET. The old array may be overwritten during the release. Both
+payloads, the active reader and the unread suffix remain available.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadTwoReturn`.
+
 [X86.Eval.Payload.secondGrowth](../../BtcLean/Impl/ISA/X86/EvalPayloadTwo.lean)
 starts EvalScript with two complete nonempty pushes and an
 arbitrary suffix. At offset 333 of the second insertion the new
