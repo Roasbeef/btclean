@@ -2,14 +2,15 @@ import BtcLean.Impl.ISA.X86.StackCopyData
 import BtcLean.Impl.ISA.X86.StackMove
 
 /-!
-  # The first x86-64 empty vector copy
+  # The first x86-64 stack allocation and empty vector copy
 
   The empty stack needs one 24-byte allocation. With a successful
   response the linked continuation copies the empty item into the
   new allocation and checks the caller's thread canary.
 
   Checked claims:
-  * The first insertion makes exactly one allocation request and
+  * The first request uses 24 bytes regardless of the source length.
+  * The first empty insertion makes exactly one allocation request and
     returns with the callee saves and caller stack restored.
   * Both source and destination have three null pointers.
   * Live bytes outside the stack header and frame retain their values.
@@ -116,7 +117,9 @@ def Returned (live : Word → Prop) (p : Permissions) (r : Nat → Word) (sp fs 
   ∀ a j, Span live a j → DisjointRead sp 112 a j → DisjointRead (r 7) 24 a j →
     readLE t.mem a j = readLE m a j
 
-private theorem Saved.after (saved : Saved m sp canary r)
+/-- The guard and callee saves survive updates confined to the output,
+the length spill and non-live bytes. -/
+theorem Saved.after (saved : Saved m sp canary r)
     (frame : Span live sp 120) (output : DisjointRead (r 7) 24 sp 120)
     (keep : ∀ a j, Span live a j → DisjointRead (r 7) 24 a j →
       DisjointRead (sp + 32#64) 8 a j → readLE out a j = readLE m a j) :
@@ -133,7 +136,8 @@ private theorem Saved.after (saved : Saved m sp canary r)
   simp (disch := decide) only [Saved, same]
   exact saved
 
-private theorem link_apart (sp : Word) : DisjointRead sp 112 (sp + 112#64) 8 := by
+/-- The helper frame ends at the caller's link word. -/
+theorem link_apart (sp : Word) : DisjointRead sp 112 (sp + 112#64) 8 := by
   have h : DisjointRead (sp + 0#64) 112 (sp + 112#64) 8 :=
     DisjointRead.atOffsets sp (by decide)
   simpa using h
@@ -195,19 +199,17 @@ private theorem canonical {a : Word} {n : Nat} {permit : Word → Prop}
     (span : UserSpan permit a n) (pos : 0 < n) : a.toNat < 2 ^ 47 := by
   simpa using (span.2 0 pos).1
 
-/-- With a null stack and empty source the helper allocates one vector,
-copies the empty item and returns with the source and all live reads
-outside the frame and stack header intact. -/
-theorem returns_first (env : Inputs p live m r base sp fs canary)
-    (empty : Output.Header m (r 7) 0 0 0)
-    (item : Output.Header m (r 2) 0 0 0)
-    (runtime : Runtime p live response base sp ⟨base, r, f, m, fs⟩) :
-    ∃ s t, CheckedTrace p ⟨base, r, f, m, fs⟩ s ∧
+/-- For any source vector the first insertion into a null stack reaches
+the same 24-byte allocation, keeping the source address, capacity,
+callee saves and thread guard in the helper's private frame. -/
+theorem requestHeader (env : Inputs p live m r base sp fs canary)
+    (empty : Output.Header m (r 7) 0 0 0) :
+    ∃ s, CheckedTrace p ⟨base, r, f, m, fs⟩ s ∧
       s.pc = base + 0x33d460 ∧ Mapped s.pc coreAMD64OperatorNew s.mem ∧
       UserSpan p.executable s.pc coreAMD64OperatorNew.size ∧ s.regs 4 = sp ∧
-      readLE s.mem sp 8 = base + 540 ∧ s.regs 7 = 24 ∧
-      response s = some t ∧ GetOp.Resumes live s t ∧
-      Returns p t (Returned live p r sp fs m (t.regs 0)) := by
+      readLE s.mem sp 8 = base + 540 ∧ s.regs 7 = 24 ∧ s.fsBase = fs ∧ Pending r s.regs ∧
+      readLE s.mem (sp + 16#64) 8 = r 2 ∧ readLE s.mem (sp + 24#64) 8 = 1 ∧
+      Framed m s.mem sp 112 ∧ Saved s.mem sp canary r := by
   obtain ⟨_, valid, value, guardSafe, _⟩ := env.key
   obtain ⟨_, vec, _, sep, _⟩ := env.output
   have outside : DisjointRead sp 112 (r 7) 24 := Output.narrow sep.flip (by decide)
@@ -227,6 +229,24 @@ theorem returns_first (env : Inputs p live m r base sp fs canary)
     rw [site]
     exact Eval.preserve path env.alloc.mapped env.entry
   have executable : UserSpan p.executable s.pc coreAMD64OperatorNew.size := site.symm ▸ env.entry
+  exact ⟨s, path, site, image, executable, stack, link, size, tls, across, offset, count,
+    fun a j h => (scratch a j h).trans (frame a j h), localSaves⟩
+
+/-- With a null stack and empty source the helper allocates one vector,
+copies the empty item and returns with the source and all live reads
+outside the frame and stack header intact. -/
+theorem returns_first (env : Inputs p live m r base sp fs canary)
+    (empty : Output.Header m (r 7) 0 0 0)
+    (item : Output.Header m (r 2) 0 0 0)
+    (runtime : Runtime p live response base sp ⟨base, r, f, m, fs⟩) :
+    ∃ s t, CheckedTrace p ⟨base, r, f, m, fs⟩ s ∧
+      s.pc = base + 0x33d460 ∧ Mapped s.pc coreAMD64OperatorNew s.mem ∧
+      UserSpan p.executable s.pc coreAMD64OperatorNew.size ∧ s.regs 4 = sp ∧
+      readLE s.mem sp 8 = base + 540 ∧ s.regs 7 = 24 ∧
+      response s = some t ∧ GetOp.Resumes live s t ∧
+      Returns p t (Returned live p r sp fs m (t.regs 0)) := by
+  obtain ⟨s, path, site, image, executable, stack, link, size, tls, across, offset, count,
+    outer, localSaves⟩ := requestHeader (f := f) env empty
   obtain ⟨t, reply, resume, fresh⟩ :=
     runtime s path site image executable stack env.aligned link size
   refine ⟨s, t, path, site, image, executable, stack, link, size, reply, resume, ?_⟩
@@ -237,7 +257,6 @@ theorem returns_first (env : Inputs p live m r base sp fs canary)
   have pending : Pending r t.regs := by
     simp (disch := decide) only [Pending, held]
     exact across
-  have outer : Framed m s.mem sp 112 := fun a j h => (scratch a j h).trans (frame a j h)
   obtain ⟨addr, regs, flags', out, segment⟩ := t
   dsimp only at back top thread keep pending fresh ⊢
   subst addr segment

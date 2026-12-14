@@ -3336,6 +3336,18 @@ reaches the canary check after writing the new header, the main stack
 and a private length spill. Replay with
 `lake build BtcLean.Impl.ISA.X86.StackCopyData`.
 
+[X86.StackCopy.returns_payload](../../BtcLean/Impl/ISA/X86/StackCopyReturn.lean)
+checks insertion of a nonempty item into a null stack. The linked
+helper requests a 24-byte header and a buffer of the parsed length.
+The [two allocation contracts](../../BtcLean/Impl/ISA/X86/StackCopyCalls.lean)
+protect old live memory and the new header across the second call.
+The one-byte case executes the load and store in the helper. For
+two to 520 bytes, the proof checks the import stub and resolved slot
+and applies the library contract to those arguments. Both paths set
+the end pointer, install the stack, check the guard and return with
+the input bytes at the new address. Replay with
+`lake build BtcLean.Impl.ISA.X86.StackCopyReturn`.
+
 [X86.StackCopy.returns_first](../../BtcLean/Impl/ISA/X86/StackCopy.lean)
 checks the copy helper from entry through RET on a null stack with
 an empty source and null insertion position. Its only runtime call

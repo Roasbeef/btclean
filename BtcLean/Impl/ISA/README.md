@@ -971,6 +971,12 @@ Checked claims:
   copy insertion through its request for one 24-byte element.
 * [X86.StackCopy.insert](X86/StackCopyData.lean) installs a single
   empty item without allocating a payload or relocating any items.
+* [X86.StackCopy.returns_payload](X86/StackCopyReturn.lean) follows
+  two allocations, copies one to 520 bytes and returns the new
+  stack with one item. [The copy](X86/StackCopyPayload.lean)
+  handles one byte inline and reaches the resolved memmove for
+  longer items. [Publication](X86/StackCopyFilled.lean) preserves
+  every byte of the item.
 * [X86.StackCopy.returns_first](X86/StackCopy.lean) returns through
   the caller's link with a single empty item, an unchanged source
   header and the saved registers restored.

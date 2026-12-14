@@ -298,6 +298,7 @@ import BtcLean.Impl.ISA.X86.VerifyWitnessAgreement
 import BtcLean.Impl.ISA.X86.StackCopyEntry
 import BtcLean.Impl.ISA.X86.StackCopyData
 import BtcLean.Impl.ISA.X86.StackCopy
+import BtcLean.Impl.ISA.X86.StackCopyReturn
 import BtcLean.Impl.ISA.X86.MemmoveRuntime
 import BtcLean.Impl.ISA.X86.EvalCopyCall
 import BtcLean.Impl.ISA.X86.EvalCopy
@@ -1159,6 +1160,13 @@ run_cmd do
     ``ISA.X86.StackCopy.start, ``ISA.X86.StackCopy.request,
     ``ISA.X86.StackCopy.insert,
     ``ISA.X86.StackCopy.cleanup, ``ISA.X86.StackCopy.returns_first,
+    ``ISA.X86.StackCopy.requestHeader, ``ISA.X86.StackCopy.allocateHeader,
+    ``ISA.X86.StackCopy.requestData, ``ISA.X86.StackCopy.allocate,
+    ``ISA.X86.StackCopy.prepareData, ``ISA.X86.StackCopy.inlineByte,
+    ``ISA.X86.StackCopy.callCopy, ``ISA.X86.StackCopy.resumeCopy,
+    ``ISA.X86.StackCopy.bulkCopy, ``ISA.X86.StackCopy.copyPayload,
+    ``ISA.X86.StackCopy.publish, ``ISA.X86.StackCopy.returns_copied,
+    ``ISA.X86.StackCopy.returns_payload,
     ``ISA.X86.Memmove.arrives, ``ISA.X86.Memmove.invoke,
     ``ISA.X86.Eval.Copy.callCopy, ``ISA.X86.Eval.Copy.copied,
     ``ISA.X86.Eval.Copy.copyLimit, ``ISA.X86.Eval.returns_balanced,
@@ -2372,6 +2380,20 @@ run_cmd do
           ``ISA.X86.Memmove.Request, ``ISA.X86.Memmove.Moved, ``ISA.X86.GetOp.Resumes,
           ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} missing {part}"
+    if n == ``ISA.X86.StackCopy.returns_payload then
+      for part in [``ISA.X86.StackCopy.start, ``ISA.X86.StackCopy.request,
+          ``ISA.X86.StackCopy.requestHeader, ``ISA.X86.StackCopy.allocateHeader,
+          ``ISA.X86.StackCopy.requestData, ``ISA.X86.StackCopy.allocate,
+          ``ISA.X86.StackCopy.prepareData, ``ISA.X86.StackCopy.inlineByte,
+          ``ISA.X86.StackCopy.Bulk.after, ``ISA.X86.StackCopy.callCopy,
+          ``ISA.X86.Memmove.arrives, ``ISA.X86.Memmove.invoke, ``ISA.X86.StackCopy.resumeCopy,
+          ``ISA.X86.StackCopy.bulkCopy, ``ISA.X86.StackCopy.copyPayload,
+          ``ISA.X86.StackCopy.publish, ``ISA.X86.StackCopy.filled,
+          ``ISA.X86.StackCopy.returns_copied, ``ISA.X86.StackCopy.cleanup,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.X86.StackCopy.returns_first then
+        throwError "{n} unexpectedly uses the empty item"
     if n == ``ISA.X86.StackCopy.returns_first then
       for part in [``ISA.X86.StackCopy.start, ``ISA.X86.StackCopy.request,
           ``ISA.X86.StackCopy.insert, ``ISA.X86.StackCopy.cleanup,

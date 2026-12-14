@@ -519,6 +519,17 @@ import BtcLean.Impl.ISA.X86.VerifyWitnessAgreement
 import BtcLean.Impl.ISA.X86.StackCopyEntry
 import BtcLean.Impl.ISA.X86.StackCopyData
 import BtcLean.Impl.ISA.X86.StackCopy
+import BtcLean.Impl.ISA.X86.StackCopyRequest
+import BtcLean.Impl.ISA.X86.StackCopyPrepare
+import BtcLean.Impl.ISA.X86.StackCopyTransfer
+import BtcLean.Impl.ISA.X86.StackCopyCalls
+import BtcLean.Impl.ISA.X86.StackCopyPublish
+import BtcLean.Impl.ISA.X86.StackCopySpills
+import BtcLean.Impl.ISA.X86.StackCopyAlloc
+import BtcLean.Impl.ISA.X86.StackCopyMove
+import BtcLean.Impl.ISA.X86.StackCopyPayload
+import BtcLean.Impl.ISA.X86.StackCopyFilled
+import BtcLean.Impl.ISA.X86.StackCopyReturn
 import BtcLean.Impl.ISA.MemmoveImage
 import BtcLean.Impl.ISA.X86.Memmove
 import BtcLean.Impl.ISA.X86.MemmoveRuntime
