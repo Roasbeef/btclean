@@ -3,7 +3,7 @@ import BtcLean.Impl.ISA.X86.EvalDupDispatch
 /-!
   # The x86-64 OP_DUP temporary vector request
 
-  With one nonempty item, the linked handler locates the old top,
+  With a nonempty top item, the linked handler locates the old top,
   clears the temporary vector and requests the original byte length.
 
   Checked claims:
@@ -44,20 +44,20 @@ theorem alignedTemp (aligned : sp.toNat % 16 = 0) : (sp + 736#64).toNat % 16 = 0
 
 set_option maxHeartbeats 1500000 in
 -- Check the nonempty stack and source branches through the pushed link.
-/-- With one nonempty item the checked handler requests exactly its
+/-- With a nonempty top item the checked handler requests exactly its
 length, retaining the original slot and script pointers. -/
-theorem request (mapped : Mapped base handler m)
+theorem request {front : Word} (mapped : Mapped base handler m)
     (top : r 4 = sp) (bp : r 5 = sp + 1840) (aligned : sp.toNat % 16 = 0)
     (access : UserSpan p.readable sp 1848) (dest : UserSpan p.writable sp 1848)
     (write : UserSpan p.writable (sp - 8) 8)
     (arg : readLE m (sp + 160#64) 8 = stack)
     (read : UserSpan p.readable stack 24)
-    (head : Output.Header m stack old (old + 24) (old + 24))
+    (head : Output.Header m stack front (old + 24) (old + 24))
     (src : UserSpan p.readable old 24)
     (start : readLE m old 8 = ptr) (stop : readLE m (old + 8#64) 8 = ptr + word n)
     (pos : 0 < n) (bound : n ≤ 520)
     (target : (base + 2967232).toNat < 2 ^ 47)
-    (ex : UserSpan p.executable base handler.size) :
+    (ex : UserSpan p.executable base handler.size) (occupied : old + 24 ≠ front := by simp) :
     CheckedArrives p ⟨base + 0, r, f, m, fs⟩ (fun t =>
       t.pc = base + 2967232 ∧ t.fsBase = fs ∧ t.regs 4 = sp - 8 ∧
       t.regs 5 = sp + 1840 ∧ t.regs 3 = word n ∧ t.regs 7 = word n ∧
@@ -67,11 +67,17 @@ theorem request (mapped : Mapped base handler m)
   simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd, arg, addZero]
   have obj : UserSpan p.readable stack 8 := by simpa using read.field 0 8 (by decide)
   refine ⟨Spend.xSlot access (by decide), Spend.xSlot read (by decide), obj, ?_⟩
-  rw [head.2.1, head.1, ite_eq_right (by simp)]
+  rw [head.2.1, head.1, ite_eq_right (by simpa using occupied)]
   x86_block mapped
-  rw [BitVec.add_comm old, BitVec.add_sub_cancel, ite_eq_right (by decide)]
+  have width : old + 24 - front ≠ 0 := by
+    intro h
+    exact occupied (by rw [← BitVec.sub_add_cancel (old + 24) front, h, zeroAdd])
+  rw [ite_eq_right (by simpa using width)]
   x86_block mapped
-  simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd, BitVec.add_zero]
+  have last (i : Word) : front + (old + 24 - front + i) = old + (24 + i) := by
+    rw [← BitVec.add_assoc, BitVec.add_comm front, BitVec.sub_add_cancel, BitVec.add_assoc]
+  simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd,
+    last, BitVec.add_zero]
   have slot : UserSpan p.readable old 8 := by simpa using src.field 0 8 (by decide)
   refine ⟨Spend.xSlot src (by decide), slot, Spend.xSlot dest (by decide),
     alignedTemp aligned, ?_⟩

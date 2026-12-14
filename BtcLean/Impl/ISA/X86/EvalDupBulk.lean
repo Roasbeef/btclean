@@ -24,7 +24,7 @@ open VectorFrame (zeroAdd addZero)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m heap out : Memory} {r regs : Nat → Word} {f : Flags}
+variable {count : Nat} {p : Permissions} {m heap out : Memory} {r regs : Nat → Word} {f : Flags}
   {base bias fn sp low fs err ret data stop canary old ptr buf array fresh : Word}
   {live : Word → Prop} {response : State → Option State} {s t u : State}
   {bytes : List UInt8} {n : Nat}
@@ -47,9 +47,9 @@ def Copied (live : Word → Prop) (sp ptr buf : Word) (n : Nat) (m out : Memory)
 /-- The one-byte case uses a checked trace without an external
 move. Longer inputs reach the actual import and its return site. -/
 def ViaCopy (p : Permissions) (live : Word → Prop) (response : State → Option State)
-    (bias fn sp old buf ptr : Word) (n : Nat) (s t : State) : Prop :=
+    (bias fn sp old buf ptr : Word) (n : Nat) (s t : State) (count : Nat := 1) : Prop :=
   if n = 1 then CheckedTrace p s t else
-    ∃ back, Memmove.Via p (protectedAt live sp old) response fn (site bias + 157)
+    ∃ back, Memmove.Via p (protectedAt live sp old count) response fn (site bias + 157)
       (sp - 8) buf ptr n s back ∧ CheckedTrace p back t
 
 private theorem stub (bias : Word) :
@@ -59,26 +59,26 @@ private theorem stub (bias : Word) :
 
 /-- The checked CALL and pinned import jump precede the runtime
 response. The reload uses the same header as before allocation. -/
-theorem bulk (env : Source p live m bias sp low fs canary stack old buf bytes)
+theorem bulk (env : Source p live m bias sp low fs canary stack old buf bytes count)
     (code : Mapped (site bias) handler heap)
-    (kept : Before live sp old m heap) (top : r 4 = sp) (bp : r 5 = sp + 1840)
+    (kept : Before live sp old m heap count) (top : r 4 = sp) (bp : r 5 = sp + 1840)
     (reg : r 1 = ptr) (src : r 6 = buf) (size : r 0 = word bytes.length)
-    (alloc : DataAllocation (protectedAt live sp old) p ptr bytes.length)
+    (alloc : DataAllocation (protectedAt live sp old count) p ptr bytes.length)
     (many : 1 < bytes.length) (loaded : Memmove.Resolved p bias fn heap)
     (safe : DisjointRead (sp - 8) 8 (bias + coreAMD64MemmoveSlot) 8)
-    (runtime : Memmove.Runtime p (protectedAt live sp old) fn response) :
+    (runtime : Memmove.Runtime p (protectedAt live sp old count) fn response) :
     ∃ t, ViaCopy p live response bias fn sp old buf ptr bytes.length
-        ⟨site bias + 143, r, f, heap, fs⟩ t ∧
-      Ready (site bias) sp fs (r 12) ptr old bytes.length t ∧
-      Copied (protectedAt live sp old) sp ptr buf bytes.length heap t.mem := by
+        ⟨site bias + 143, r, f, heap, fs⟩ t count ∧
+      Ready (site bias) sp fs (r 12) ptr (lastSlot old count) bytes.length t ∧
+      Copied (protectedAt live sp old count) sp ptr buf bytes.length heap t.mem := by
   have lowPC : (site bias + -8195520).toNat < 2 ^ 47 := by
     rw [stub]
     have first := (loaded.2.1.2 0 (by decide +kernel)).1
     rwa [show BitVec.ofNat 64 0 = 0 from rfl, addZero] at first
   obtain ⟨_, ⟨pc, rs, flags, mem, seg⟩, path, siteAt, tls, rsp, dst, arg, len, saved, obj,
-      count, state⟩ :=
+      length, state⟩ :=
     call (f := f) (fs := fs) code top bp reg src size env.link.2.1 lowPC env.code.2.1
-  dsimp only at siteAt tls rsp dst arg len saved obj count state
+  dsimp only at siteAt tls rsp dst arg len saved obj length state
   rw [stub] at siteAt
   subst pc seg mem
   have link : readLE (storeLE 8 heap (sp - 8) (site bias + 157)) (sp - 8) 8 = site bias + 157 :=
@@ -106,12 +106,12 @@ theorem bulk (env : Source p live m bias sp low fs canary stack old buf bytes)
   have spill : Scan.Framed heap (storeLE 8 heap (sp - 8) (site bias + 157)) (sp - 8) 8 :=
     fun _ _ sep => sep.read_store ..
   have stable := (Heap.of_framed spill).respond keep
-  have before : Before live sp old m out :=
+  have before : Before live sp old m out count :=
     fun a k span free gap => (stable a k span free).trans (kept a k span free gap)
   obtain ⟨stackArg, head⟩ := env.stackAt before
   obtain ⟨_, t, run, ready, same⟩ :=
     reload (f := ff) (fs := fs) image stackAt ((keepRegs 5 (by decide)).trans saved)
-      value ((keepRegs 14 (by decide)).trans count) env.frame.1 stackArg
+      value ((keepRegs 14 (by decide)).trans length) env.frame.1 stackArg
       env.caller.output.2.1 head env.code.2.1
   rw [keepRegs 12 (by decide), obj] at ready
   refine ⟨t, ?_, ready, same.symm ▸ stable, ?_⟩

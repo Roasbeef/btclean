@@ -25,7 +25,7 @@ open VectorFrame (zeroAdd addZero)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m heap out : Memory} {r regs : Nat → Word} {f : Flags}
+variable {count : Nat} {p : Permissions} {m heap out : Memory} {r regs : Nat → Word} {f : Flags}
   {base bias fn sp low fs err ret data stop canary old ptr buf array fresh : Word}
   {live : Word → Prop} {response : State → Option State} {s t u : State}
   {bytes : List UInt8} {n : Nat}
@@ -44,19 +44,21 @@ open StackCopy (GrowthInputs GrowthRuntime GrowRelease bothArrays afterMove)
 
 /-- The old array remains separate from both the inherited data and
 the source of this growth. The linked helper may release that array. -/
-theorem Source.growth (env : Source p live m bias sp low fs canary stack old buf bytes)
-    (alloc : DataAllocation (beforeMove live old 1) p ptr bytes.length)
-    (call : AtGrowth bias sp fs stack script old t)
-    (kept : Before live sp old m t.mem) :
-    GrowthInputs p (withBuffer live ptr bytes.length) t.mem t.regs bias low fs canary old 1 := by
+theorem Source.growth (env : Source p live m bias sp low fs canary stack old buf bytes count)
+    (alloc : DataAllocation (beforeMove live old count) p ptr bytes.length)
+    (call : AtGrowth bias sp fs stack script (lastSlot old count) t)
+    (kept : Before live sp old m t.mem count) :
+    GrowthInputs p (withBuffer live ptr bytes.length) t.mem t.regs
+      bias low fs canary old count := by
   obtain ⟨_, _, top, _, _, dst, last, src, link⟩ := call
   have head := (env.stackAt kept).2
+  rw [slotEnd old env.depth.1] at head last
   have h := env.caller
   have key := env.stable kept h.key.1 (h.key.2.2.2.1.storeField 16 120 (by decide))
     (env.frame.2.2.2.2.storeField 736 24 (by decide))
   have sub (x : Word) (hx : live x) : withBuffer live ptr bytes.length x := .inl hx
   refine ⟨?_, ?_, ?_, ?_, ⟨by rw [dst]; exact head, last⟩,
-    StackItems.extendFresh env.storage (alloc.apart (bufferLive env.storage)), by decide⟩
+    StackItems.extendFresh env.storage (alloc.apart (bufferLive env.storage)), env.depth⟩
   · rw [top, dst, BitVec.sub_add_cancel]
     exact { h with
       frame := h.frame.mono sub
@@ -77,30 +79,30 @@ theorem Source.growth (env : Source p live m bias sp low fs canary stack old buf
 /-- Only an actually reached growth call requires its runtime
 responses. The first allocation and both transfer paths precede it. -/
 def Grow (p : Permissions) (live : Word → Prop) (response : State → Option State)
-    (bias fn sp low fs stack old buf : Word) (n : Nat) (s : State) : Prop :=
-  ∀ ptr t, ViaTemporary p live response bias fn sp old buf ptr n s t →
-    DataAllocation (beforeMove live old 1) p ptr n →
-    AtGrowth bias sp fs stack (s.regs 12) old t →
-    GrowthRuntime p (beforeMove (withBuffer live ptr n) old 1) response bias fn (low + 16)
-      1 n t ∧ GrowRelease p (withBuffer live ptr n) response (bias + coreAMD64StackCopyBase)
-        fn (low + 16) old ptr 1 n t
+    (bias fn sp low fs stack old buf : Word) (n : Nat) (s : State) (count : Nat := 1) : Prop :=
+  ∀ ptr t, ViaTemporary p live response bias fn sp old buf ptr n s t count →
+    DataAllocation (beforeMove live old count) p ptr n →
+    AtGrowth bias sp fs stack (s.regs 12) (lastSlot old count) t →
+    GrowthRuntime p (beforeMove (withBuffer live ptr n) old count) response bias fn (low + 16)
+      count n t ∧ GrowRelease p (withBuffer live ptr n) response (bias + coreAMD64StackCopyBase)
+        fn (low + 16) old ptr count n t
 
 /-- The checked full-stack call returns with a doubled header
 array and a new payload copied from the temporary. -/
-theorem grow (env : Source p live m bias sp low fs canary stack old buf bytes)
-    (path : ViaTemporary p live response bias fn sp old buf ptr bytes.length s t)
-    (alloc : DataAllocation (beforeMove live old 1) p ptr bytes.length)
-    (call : AtGrowth bias sp fs stack (s.regs 12) old t)
-    (kept : Before live sp old m t.mem)
+theorem grow (env : Source p live m bias sp low fs canary stack old buf bytes count)
+    (path : ViaTemporary p live response bias fn sp old buf ptr bytes.length s t count)
+    (alloc : DataAllocation (beforeMove live old count) p ptr bytes.length)
+    (call : AtGrowth bias sp fs stack (s.regs 12) (lastSlot old count) t)
+    (kept : Before live sp old m t.mem count)
     (payload : Output.Holds t.mem (sp + 736#64) ptr (ptr + word bytes.length) bytes)
-    (runtime : Grow p live response bias fn sp low fs stack old buf bytes.length s) :
+    (runtime : Grow p live response bias fn sp low fs stack old buf bytes.length s count) :
     let more := withBuffer live ptr bytes.length
     ∃ array fresh u,
-      FullCalls p more response bias fn low old array ptr fresh 1 bytes.length t u ∧
-      DataAllocation (beforeMove more old 1) p array 48 ∧
-      DataAllocation (bothArrays more old array 1) p fresh bytes.length ∧
-      Span (fun x => ¬afterMove more array fresh 1 bytes.length x) old 24 ∧
-      StackCopy.Appended more t.regs (low + 16) fs old array fresh 1 t.mem bytes u := by
+      FullCalls p more response bias fn low old array ptr fresh count bytes.length t u ∧
+      DataAllocation (beforeMove more old count) p array (48 * count) ∧
+      DataAllocation (bothArrays more old array count) p fresh bytes.length ∧
+      Span (fun x => ¬afterMove more array fresh count bytes.length x) old (24 * count) ∧
+      StackCopy.Appended more t.regs (low + 16) fs old array fresh count t.mem bytes u := by
   have setup := env.growth alloc call kept
   obtain ⟨growth, release⟩ := runtime ptr t path alloc call
   obtain ⟨pc, regs, flags, heap, seg⟩ := t

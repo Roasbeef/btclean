@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.X86.EvalDupOwnership
   # The reached x86-64 OP_DUP temporary delete
 
   The original array has already been released. This call frees
-  the separate allocation that supplied the second slot. The link
+  the temporary that supplied the last slot. The link
   returns directly to the final jump in the handler.
 
   Checked claims:
@@ -24,7 +24,7 @@ open VectorFrame (zeroAdd addZero)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m heap out : Memory} {r regs : Nat → Word} {f : Flags}
+variable {count : Nat} {p : Permissions} {m heap out : Memory} {r regs : Nat → Word} {f : Flags}
   {base bias fn sp low fs err ret data stop canary old ptr buf array fresh : Word}
   {live : Word → Prop} {response : State → Option State} {s t u : State}
   {bytes : List UInt8} {n : Nat}
@@ -69,15 +69,15 @@ private theorem deletePC (bias : Word) :
 
 /-- After the temporary release, the interpreter reaches the
 combined stack depth check. The link and scratch area are dead. -/
-theorem retire (env : Source p live m bias sp low fs canary stack old buf bytes)
+theorem retire (env : Source p live m bias sp low fs canary stack old buf bytes count)
     (pc : s.pc = site bias + 219) (tls : s.fsBase = fs) (regs : Live sp script s.regs)
     (kept : Effects live low sp stack m s.mem)
     (head : Output.Header s.mem (sp + 736#64) ptr (ptr + word n) (ptr + word n))
     (nz : ptr ≠ 0)
-    (runtime : Releases p (protectedAfter live low array fresh n) response bias sp ptr n s) :
-    ∃ t, ViaDelete p (protectedAfter live low array fresh n) response bias sp ptr n s t ∧
+    (runtime : Releases p (protectedAfter live low array fresh n count) response bias sp ptr n s) :
+    ∃ t, ViaDelete p (protectedAfter live low array fresh n count) response bias sp ptr n s t ∧
       t.pc = bias + coreAMD64EvalScriptBase + 638 ∧ t.fsBase = fs ∧ Live sp script t.regs ∧
-      Heap.Preserved (afterMove live array fresh 1 n) (low + 16) 120 s.mem t.mem := by
+      Heap.Preserved (afterMove live array fresh count n) (low + 16) 120 s.mem t.mem := by
   obtain ⟨addr, rs, fl, heap, seg⟩ := s
   obtain ⟨top, bp, obj⟩ := regs
   dsimp only at pc tls top bp obj kept head
@@ -105,7 +105,7 @@ theorem retire (env : Source p live m bias sp low fs canary stack old buf bytes)
   rw [rsp, BitVec.sub_add_cancel] at cur
   rw [thread] at baseAt
   subst back tls
-  have stable : Heap.Preserved (afterMove live array fresh 1 n) (low + 16) 120 heap out := by
+  have stable : Heap.Preserved (afterMove live array fresh count n) (low + 16) 120 heap out := by
     intro a k region free
     rw [keep.read (afterSpan region (Output.narrow free (by decide))), state,
       (linkGap env.caller.depth free).read_store]

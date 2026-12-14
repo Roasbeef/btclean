@@ -4,12 +4,12 @@ import BtcLean.Impl.ISA.X86.EvalDupDepth
   # Both deep copies in Core's x86-64 OP_DUP handler
 
   The first allocation holds a temporary copy. The vector-growth
-  helper owns the second copy and returns a fresh 48-byte array.
+  helper owns the second copy and doubles the old array.
   The caller then releases the temporary and checks the depth.
 
   Checked claims:
-  * The actual handler keeps the first payload and appends the
-    second before rejoining the loop at +723.
+  * On a one-item stack the handler keeps the first payload and
+    appends the second before rejoining the loop at +723.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Eval.Dup
@@ -43,29 +43,32 @@ open StackCopy (bothArrays afterMove)
 /-- The checked handler uses the actual temporary, then returns
 from the growth helper on the same machine path. -/
 def Inserted (p : Permissions) (live : Word → Prop) (response : State → Option State)
-    (bias fn sp low fs stack old buf ptr array fresh : Word) (n : Nat) (s u : State) : Prop :=
-  ∃ t, ViaTemporary p live response bias fn sp old buf ptr n s t ∧
-    DataAllocation (beforeMove live old 1) p ptr n ∧
-    AtGrowth bias sp fs stack (s.regs 12) old t ∧
-    FullCalls p (withBuffer live ptr n) response bias fn low old array ptr fresh 1 n t u
+    (bias fn sp low fs stack old buf ptr array fresh : Word) (n : Nat) (s u : State)
+    (count : Nat := 1) : Prop :=
+  ∃ t, ViaTemporary p live response bias fn sp old buf ptr n s t count ∧
+    DataAllocation (beforeMove live old count) p ptr n ∧
+    AtGrowth bias sp fs stack (s.regs 12) (lastSlot old count) t ∧
+    FullCalls p (withBuffer live ptr n) response bias fn low old array ptr fresh count n t u
 
 /-- After allocation and growth, the temporary can be released
 once it and the callee's scratch space are outside the live set. -/
 def HandlerRuntime (p : Permissions) (live : Word → Prop) (response : State → Option State)
-    (bias fn sp low fs stack old buf : Word) (n : Nat) (s : State) : Prop :=
-  Allocator p live response bias sp old n s ∧ Library p live response bias fn sp low old n s.mem ∧
-    Grow p live response bias fn sp low fs stack old buf n s ∧
+    (bias fn sp low fs stack old buf : Word) (n : Nat) (s : State) (count : Nat := 1) : Prop :=
+  Allocator p live response bias sp old n s count ∧
+    Library p live response bias fn sp low old n s.mem count ∧
+    Grow p live response bias fn sp low fs stack old buf n s count ∧
     ∀ ptr array fresh u,
-      Inserted p live response bias fn sp low fs stack old buf ptr array fresh n s u →
-      let keep := protectedAfter live low array fresh n
+      Inserted p live response bias fn sp low fs stack old buf ptr array fresh n s u count →
+      let keep := protectedAfter live low array fresh n count
       Span (fun x => ¬keep x) ptr n → Span (fun x => ¬keep x) (low + 16) 112 →
       Releases p keep response bias sp ptr n u
 
 /-- The temporary release and the depth branch follow the two copies. -/
 def HandlerCalls (p : Permissions) (live : Word → Prop) (response : State → Option State)
-    (bias fn sp low fs stack old buf array fresh : Word) (n : Nat) (s t : State) : Prop :=
-  ∃ ptr u v, Inserted p live response bias fn sp low fs stack old buf ptr array fresh n s u ∧
-    ViaDelete p (protectedAfter live low array fresh n) response bias sp ptr n u v ∧
+    (bias fn sp low fs stack old buf array fresh : Word) (n : Nat) (s t : State)
+    (count : Nat := 1) : Prop :=
+  ∃ ptr u v, Inserted p live response bias fn sp low fs stack old buf ptr array fresh n s u count ∧
+    ViaDelete p (protectedAfter live low array fresh n count) response bias sp ptr n u v ∧
     CheckedTrace p v t
 
 /-- The handler returns to the loop with the original item and a

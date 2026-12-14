@@ -24,7 +24,7 @@ open VectorFrame (zeroAdd addZero)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m heap out : Memory} {r regs : Nat → Word} {f : Flags}
+variable {count : Nat} {p : Permissions} {m heap out : Memory} {r regs : Nat → Word} {f : Flags}
   {base bias fn sp low fs err ret data stop canary old ptr buf array fresh : Word}
   {live : Word → Prop} {response : State → Option State} {s t u : State}
   {bytes : List UInt8} {n : Nat}
@@ -68,16 +68,16 @@ private theorem retains {length : Nat} (depth : sp = low + 136)
 
 /-- The header update and growth call preserve the allocated
 bytes and present the actual temporary as the helper source. -/
-theorem invoke (env : Source p live m bias sp low fs canary stack old buf bytes)
+theorem invoke (env : Source p live m bias sp low fs canary stack old buf bytes count)
     (top : r 4 = sp) (bp : r 5 = sp + 1840)
     (runtime : Allocator p live response bias sp old bytes.length
-      ⟨site bias, r, f, m, fs⟩)
-    (library : Library p live response bias fn sp low old bytes.length m) :
+      ⟨site bias, r, f, m, fs⟩ count)
+    (library : Library p live response bias fn sp low old bytes.length m count) :
     ∃ ptr t,
       ViaTemporary p live response bias fn sp old buf ptr bytes.length
-        ⟨site bias, r, f, m, fs⟩ t ∧
-      DataAllocation (beforeMove live old 1) p ptr bytes.length ∧
-      AtGrowth bias sp fs stack (r 12) old t ∧ Before live sp old m t.mem ∧
+        ⟨site bias, r, f, m, fs⟩ t count ∧
+      DataAllocation (beforeMove live old count) p ptr bytes.length ∧
+      AtGrowth bias sp fs stack (r 12) (lastSlot old count) t ∧ Before live sp old m t.mem count ∧
       Output.Holds t.mem (sp + 736#64) ptr (ptr + word bytes.length) bytes := by
   obtain ⟨ptr, mid, path, alloc, ready, keep, head, copy⟩ :=
     fill env top bp runtime library

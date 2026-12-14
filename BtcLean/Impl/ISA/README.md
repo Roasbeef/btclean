@@ -1294,6 +1294,12 @@ Checked claims:
   [The concrete caller](X86/VerifyUnlockPoolKeyHash.lean) supplies
   both prevector objects, the linked dispatch table and every
   service response for these two pushes.
+* [X86.Verify.DupPrefix.copyKey](X86/VerifyUnlockCopy.lean) continues
+  that prefix through the linked OP_DUP handler with explicit runtime
+  replies. The two inherited headers fill the array. The handler
+  doubles its capacity to four, keeps the signature and key, then
+  appends an independent copy of the key. At EvalScript+723 the
+  cursor still points to OP_HASH160 and the full suffix survives.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

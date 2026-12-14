@@ -48,12 +48,12 @@ def Ready (base sp fs script ptr old : Word) (n : Nat) (t : State) : Prop :=
 
 /-- With length one the cold blocks retain the full stack bounds,
 copy the byte and rejoin the common end update. -/
-theorem inlineCopy (test : Mapped (base + 3007) testCode m)
+theorem inlineCopy {front : Word} (test : Mapped (base + 3007) testCode m)
     (code : Mapped (base + 3735) byteCode m)
     (top : r 4 = sp) (bp : r 5 = sp + 1840) (reg : r 1 = ptr) (src : r 6 = buf)
     (access : UserSpan p.readable sp 1848) (arg : readLE m (sp + 160#64) 8 = stack)
     (read : UserSpan p.readable stack 24)
-    (head : Output.Header m stack old (old + 24) (old + 24))
+    (head : Output.Header m stack front (old + 24) (old + 24))
     (source : UserSpan p.readable buf 1) (dest : UserSpan p.writable ptr 1)
     (apart : DisjointRead ptr 1 buf 1) (next : (base + 175).toNat < 2 ^ 47)
     (cold : UserSpan p.executable (base + 3007) testCode.size)
@@ -98,11 +98,11 @@ theorem call (mapped : Mapped base handler m)
 
 /-- The return site loads the full stack bounds and rejoins
 the one-byte path with the temporary in RCX. -/
-theorem reload (mapped : Mapped base handler m)
+theorem reload {front : Word} (mapped : Mapped base handler m)
     (top : r 4 = sp) (bp : r 5 = sp + 1840) (reg : r 0 = ptr) (len : r 14 = word n)
     (access : UserSpan p.readable sp 1848) (arg : readLE m (sp + 160#64) 8 = stack)
     (read : UserSpan p.readable stack 24)
-    (head : Output.Header m stack old (old + 24) (old + 24))
+    (head : Output.Header m stack front (old + 24) (old + 24))
     (ex : UserSpan p.executable base handler.size) :
     CheckedArrives p ⟨base + 157, r, f, m, fs⟩ (fun t =>
       Ready base sp fs (r 12) ptr old n t ∧ t.mem = m) := by

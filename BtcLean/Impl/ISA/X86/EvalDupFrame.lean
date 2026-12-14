@@ -24,7 +24,7 @@ open VectorFrame (zeroAdd addZero)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m heap out : Memory} {r regs : Nat → Word} {f : Flags}
+variable {count : Nat} {p : Permissions} {m heap out : Memory} {r regs : Nat → Word} {f : Flags}
   {base bias fn sp low fs err ret data stop canary old ptr buf array fresh : Word}
   {live : Word → Prop} {response : State → Option State} {s t u : State}
   {bytes : List UInt8} {n : Nat}
@@ -68,14 +68,14 @@ theorem Pair.after (h : Pair stack array buf fresh bytes heap)
 /-- Release at the same helper scratch slots keeps the caller's prior
 observations valid. -/
 theorem Effects.after (h : Effects live low sp stack m heap)
-    (kept : Heap.Preserved (afterMove live array fresh 1 n) (low + 16) 120 heap out) :
+    (kept : Heap.Preserved (afterMove live array fresh count n) (low + 16) 120 heap out) :
     Effects live low sp stack m out :=
   fun _ _ region scratch frame obj =>
     (kept _ _ (StackCopy.afterMove_prior region) scratch).trans (h _ _ region scratch frame obj)
 
 /-- Every unchanged interpreter field, including the incoming
 return word, keeps its original value. -/
-theorem Source.slot (env : Source p live m bias sp low fs canary stack old buf bytes)
+theorem Source.slot (env : Source p live m bias sp low fs canary stack old buf bytes count)
     (kept : Effects live low sp stack m out)
     (off : Word) (j : Nat) (bound : off.toNat + j ≤ 1856)
     (free : off.toNat + j ≤ 736 ∨ 760 ≤ off.toNat) :
@@ -91,7 +91,7 @@ theorem Source.slot (env : Source p live m bias sp low fs canary stack old buf b
 
 /-- All interpreter return resources survive the actual allocation,
 copy, growth and release calls. -/
-theorem Source.exit (env : Source p live m bias sp low fs canary stack old buf bytes)
+theorem Source.exit (env : Source p live m bias sp low fs canary stack old buf bytes count)
     (kept : Effects live low sp stack m out)
     (frame : ExitFrame p m (bias + coreAMD64EvalScriptBase) sp fs ret err r) :
     ExitFrame p out (bias + coreAMD64EvalScriptBase) sp fs ret err r := by

@@ -4718,6 +4718,20 @@ allocation rules for both interpreter execution records. The first
 locking read advances from `0x10000` to `0x10001`, leaving 24 bytes.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockPoolKeyHash`.
 
+[DupPrefix.copyKey](../../BtcLean/Impl/ISA/X86/VerifyUnlockCopy.lean)
+derives the capacity of two from the scriptSig insertion history.
+The [linked handler](../../BtcLean/Impl/ISA/X86/EvalDupFull.lean)
+addresses the last header at offset 24 in the aligned allocation.
+It copies the key into a temporary, calls the checked growth helper,
+then releases the temporary and passes the depth check. At +723 the
+96-byte array has three occupied slots with separate payload
+allocations. The original signature and key remain in order, the
+new copy holds the same key, and the unread locking bytes survive.
+This continuation requires explicit responses at the reached
+runtime calls. It stops before the position increment and the
+next opcode read.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCopy`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

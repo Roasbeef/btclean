@@ -80,7 +80,7 @@ theorem source
     fun i hi => le_trans (by decide : 1848 ≤ 1856) (env.reserved.away.flip i hi)
   refine ⟨⟨frame.image, frame.exec, next.reserved.image, next.copy, ?_,
     ⟨prog.access, prog.write, next.reserved.frame, next.reserved.away, frame.safe⟩,
-    prog.aligned, arg, prior.head.after ?_, prior.stored.2.2,
+    prog.aligned, arg, prior.head.after ?_, prior.stored.2.2, by decide,
     ⟨prior.stored.1.head.1.after ?_, ?_⟩, ⟨prior.stored.2.1.head.1, bound⟩,
     ⟨data.1.2.1, prior.stored.2.1.span (by simp), (data.apart env.copy.frame).flip,
       (data.apart region).flip⟩⟩, (data.apart env.copy.output.1).flip⟩

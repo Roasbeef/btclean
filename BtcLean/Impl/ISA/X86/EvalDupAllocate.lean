@@ -24,7 +24,7 @@ open VectorFrame (zeroAdd addZero)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m heap out : Memory} {r regs : Nat → Word} {f : Flags}
+variable {count : Nat} {p : Permissions} {m heap out : Memory} {r regs : Nat → Word} {f : Flags}
   {base bias fn sp low fs err ret data stop canary old ptr buf array fresh : Word}
   {live : Word → Prop} {response : State → Option State} {s t u : State}
   {bytes : List UInt8} {n : Nat}
@@ -41,23 +41,23 @@ open Payload (SpareKept)
 /-- The temporary allocation uses the reached request and its actual
 return address. The scheduler need only supply a successful reply there. -/
 abbrev Allocated (p : Permissions) (live : Word → Prop) (response : State → Option State)
-    (bias sp old ptr : Word) (n : Nat) (s t : State) :=
-  Numeric.ViaNew p (protectedAt live sp old) response (bias + coreAMD64OperatorNewBase)
+    (bias sp old ptr : Word) (n : Nat) (s t : State) (count : Nat := 1) :=
+  Numeric.ViaNew p (protectedAt live sp old count) response (bias + coreAMD64OperatorNewBase)
     (site bias + 93) (sp - 8) (word n) ptr s t
 
 /-- The reached allocation preserves the live source and returns
 storage outside the complete scratch area, including both spills. -/
 def Allocator (p : Permissions) (live : Word → Prop) (response : State → Option State)
-    (bias sp old : Word) (n : Nat) (s : State) : Prop :=
-  StackCopy.AllocatorAt p (protectedAt live sp old) response (bias + coreAMD64StackCopyBase)
+    (bias sp old : Word) (n : Nat) (s : State) (count : Nat := 1) : Prop :=
+  StackCopy.AllocatorAt p (protectedAt live sp old count) response (bias + coreAMD64StackCopyBase)
       (sp - 8) (site bias + 93) n s ∧
-    ∀ ptr t, Allocated p live response bias sp old ptr n s t → DisjointRead (sp - 24) 16 ptr n
+    ∀ ptr t, Allocated p live response bias sp old ptr n s t count → DisjointRead (sp - 24) 16 ptr n
 
 /-- The checked code and protected span at the dispatch target
 cover the main handler and both return sites. -/
-theorem Source.code (env : Source p live m bias sp low fs canary stack old buf bytes) :
+theorem Source.code (env : Source p live m bias sp low fs canary stack old buf bytes count) :
     Mapped (site bias) handler m ∧ UserSpan p.executable (site bias) handler.size ∧
-    Span (protectedAt live sp old) (site bias) handler.size := by
+    Span (protectedAt live sp old count) (site bias) handler.size := by
   have fits : 6656 + 258 ≤ coreAMD64EvalScript.size := by decide +kernel
   rw [handler_eq]
   exact ⟨region_mapped env.image 6656 258, region_span env.exec fits,
@@ -70,24 +70,25 @@ private theorem allocPC (bias : Word) :
 
 /-- The initialized temporary and its pushed link are the only
 live locations that can change before the allocated buffer returns. -/
-theorem acquire (env : Source p live m bias sp low fs canary stack old buf bytes)
+theorem acquire (env : Source p live m bias sp low fs canary stack old buf bytes count)
     (top : r 4 = sp) (bp : r 5 = sp + 1840)
     (runtime : Allocator p live response bias sp old bytes.length
-      ⟨site bias, r, f, m, fs⟩) :
+      ⟨site bias, r, f, m, fs⟩ count) :
     ∃ (rs : Nat → Word) (flags : Flags) (out : Memory),
       Allocated p live response bias sp old (rs 0) bytes.length ⟨site bias, r, f, m, fs⟩
-        ⟨site bias + 93, rs, flags, out, fs⟩ ∧
-      DataAllocation (beforeMove live old 1) p (rs 0) bytes.length ∧
-      rs 4 = sp ∧ rs 5 = sp + 1840 ∧ rs 12 = r 12 ∧ rs 3 = word bytes.length ∧ rs 13 = old ∧
-      SpareKept (protectedAt live sp old) sp (sp + 736#64) m out := by
+        ⟨site bias + 93, rs, flags, out, fs⟩ count ∧
+      DataAllocation (beforeMove live old count) p (rs 0) bytes.length ∧
+      rs 4 = sp ∧ rs 5 = sp + 1840 ∧ rs 12 = r 12 ∧ rs 3 = word bytes.length ∧
+      rs 13 = lastSlot old count ∧
+      SpareKept (protectedAt live sp old count) sp (sp + 736#64) m out := by
   have lowPC : (site bias + 2967232).toNat < 2 ^ 47 := by
     rw [allocPC]
     rw [← BitVec.add_zero (bias + coreAMD64EvalScriptBase + 1094 + -0x677e6 + 0x33d460)]
     exact (env.caller.entry.2 0 (by decide +kernel)).1
   obtain ⟨_, call, run, pc, seg, rsp, saved, len, size, src, obj, state⟩ :=
     request (fs := fs) (f := f) env.code.1 top bp env.aligned env.frame.1 env.frame.2.1
-      env.link.2.1 env.arg env.caller.output.2.1 env.head env.storage.1.2.1 env.item.1.1
-      env.item.1.2.1 env.size.1 env.size.2 lowPC env.code.2.1
+      env.link.2.1 env.arg env.caller.output.2.1 env.head env.read env.item.1.1
+      env.item.1.2.1 env.size.1 env.size.2 lowPC env.code.2.1 env.occupied
   rw [addZero] at run
   rw [allocPC] at pc
   have text : Mapped call.pc coreAMD64OperatorNew call.mem := by
@@ -109,7 +110,7 @@ theorem acquire (env : Source p live m bias sp low fs canary stack old buf bytes
   rw [seg] at thread
   subst back tls
   have via : Allocated p live response bias sp old (rs 0) bytes.length
-      ⟨site bias, r, f, m, fs⟩ ⟨site bias + 93, rs, flags, out, fs⟩ :=
+      ⟨site bias, r, f, m, fs⟩ ⟨site bias + 93, rs, flags, out, fs⟩ count :=
     ⟨call, _, run, pc.trans (by rw [BitVec.add_assoc]; rfl), text, ex, rsp, addr, size,
       reply, returned, rfl, .refl⟩
   refine ⟨rs, flags, out, via, ?_, cur, (held 5 (by decide)).trans saved,

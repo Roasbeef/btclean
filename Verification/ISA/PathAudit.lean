@@ -474,6 +474,7 @@ import BtcLean.Impl.ISA.X86.EvalDupRequest
 import BtcLean.Impl.ISA.X86.EvalDupEntry
 import BtcLean.Impl.ISA.X86.EvalDupRelease
 import BtcLean.Impl.ISA.X86.EvalDupHandler
+import BtcLean.Impl.ISA.X86.VerifyUnlockCopy
 import BtcLean.Impl.ISA.X86.EvalDupReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
@@ -1012,8 +1013,47 @@ run_cmd do
       (``ISA.X86.Eval.Dup.grow, ``ISA.X86.StackCopy.returns_growth),
       (``ISA.X86.Eval.Dup.retire, ``ISA.X86.Eval.Dup.release),
       (``ISA.X86.Eval.Dup.retire, ``ISA.X86.Eval.Dup.resume),
-      (``ISA.X86.Eval.Dup.depth, ``ISA.X86.Eval.limit),
-      (``ISA.X86.Eval.Dup.depth, ``ISA.X86.Eval.Dup.Source.slot),
+      (``ISA.X86.Eval.Dup.slotEnd, ``ISA.X86.Eval.Dup.lastSlot_eq),
+      (``ISA.X86.Eval.Dup.Source.read, ``ISA.X86.Eval.Dup.lastSlot_eq),
+      (``ISA.X86.Eval.Dup.Source.occupied, ``ISA.X86.Eval.Dup.slotEnd),
+      (``ISA.X86.Eval.Dup.acquire, ``ISA.X86.Eval.Dup.Source.occupied),
+      (``ISA.X86.Eval.Dup.acquire, ``ISA.X86.Eval.Dup.Source.read),
+      (``ISA.X86.Eval.Dup.Source.growth, ``ISA.X86.Eval.Dup.slotEnd),
+      (``ISA.X86.Eval.Dup.Source.prior, ``ISA.Core.StackItems.headersOfReads),
+      (``ISA.X86.Eval.Dup.Source.prior, ``ISA.X86.Eval.Dup.linkGap),
+      (``ISA.X86.Eval.Dup.grown, ``ISA.X86.Eval.Dup.relocated),
+      (``ISA.X86.Eval.Dup.relocated, ``ISA.X86.Eval.Dup.Source.prior),
+      (``ISA.X86.Eval.Dup.relocated, ``ISA.X86.Eval.Dup.Source.stable),
+      (``ISA.X86.Eval.Dup.depthAt, ``ISA.X86.Eval.limit),
+      (``ISA.X86.Eval.Dup.depthAt, ``ISA.X86.Eval.Dup.Source.slot),
+      (``ISA.X86.Eval.Dup.depth, ``ISA.X86.Eval.Dup.depthAt),
+      (``ISA.X86.Eval.Dup.Placed.after, ``ISA.Core.StackItems.headersOfReads),
+      (``ISA.X86.Eval.Dup.Placed.after, ``ISA.X86.Eval.Dup.Room.stored),
+      (``ISA.X86.Eval.Dup.Placed.append, ``ISA.Core.StackItems.Contents.append),
+      (``ISA.X86.Eval.Dup.Placed.append, ``ISA.Core.StackItems.Owned.appendWithArray),
+      (``ISA.X86.Eval.Dup.Placed.append, ``ISA.Core.StackItems.Owned.protectedReads),
+      (``ISA.X86.Eval.Dup.handlerFull, ``ISA.X86.Eval.Dup.invoke),
+      (``ISA.X86.Eval.Dup.handlerFull, ``ISA.X86.Eval.Dup.grow),
+      (``ISA.X86.Eval.Dup.handlerFull, ``ISA.X86.Eval.Dup.relocated),
+      (``ISA.X86.Eval.Dup.handlerFull, ``ISA.X86.Eval.Dup.replacement),
+      (``ISA.X86.Eval.Dup.handlerFull, ``ISA.X86.Eval.Dup.free),
+      (``ISA.X86.Eval.Dup.handlerFull, ``ISA.X86.Eval.Dup.retire),
+      (``ISA.X86.Eval.Dup.handlerFull, ``ISA.X86.Eval.Dup.Effects.after),
+      (``ISA.X86.Eval.Dup.handlerFull, ``ISA.X86.Eval.Dup.Placed.after),
+      (``ISA.X86.Eval.Dup.handlerFull, ``ISA.X86.Eval.Dup.depthAt),
+      (``ISA.X86.Eval.Dup.handlerItems, ``ISA.X86.Eval.Dup.handlerFull),
+      (``ISA.X86.Eval.Dup.handlerItems, ``ISA.X86.Eval.Dup.Placed.append),
+      (``ISA.X86.Eval.Dup.Source.done, ``ISA.X86.Eval.Dup.Source.exit),
+      (``ISA.X86.Eval.Dup.Source.done, ``ISA.X86.Eval.Dup.Source.slot),
+      (``ISA.X86.Verify.LockStack.twoSource, ``ISA.X86.Eval.Payload.Inputs.after),
+      (``ISA.X86.Verify.LockStack.twoSource, ``ISA.X86.Eval.Payload.Inputs.extend),
+      (``ISA.X86.Verify.LockStack.twoSource, ``ISA.Core.StackItems.Contents.tail),
+      (``ISA.X86.Verify.LockStack.twoSource, ``ISA.X86.Eval.Dup.slotEnd),
+      (``ISA.X86.Verify.DupPrefix.copyKey, ``ISA.X86.Verify.DupPrefix.capacity),
+      (``ISA.X86.Verify.DupPrefix.copyKey, ``ISA.X86.Verify.LockStack.twoSource),
+      (``ISA.X86.Verify.DupPrefix.copyKey, ``ISA.X86.Eval.Dup.handlerItems),
+      (``ISA.X86.Verify.DupPrefix.copyKey, ``ISA.X86.Eval.Dup.Source.done),
+      (``ISA.X86.Verify.DupPrefix.copyKey, ``ISA.X86.Eval.Dup.Effects.byte),
       (``ISA.X86.Eval.Dup.handlerToDepth, ``ISA.X86.Eval.Dup.invoke),
       (``ISA.X86.Eval.Dup.handlerToDepth, ``ISA.X86.Eval.Dup.grow),
       (``ISA.X86.Eval.Dup.handlerToDepth, ``ISA.X86.Eval.Dup.grown),
@@ -2220,6 +2260,7 @@ run_cmd do
     ``ISA.X86.Eval.Dup.move, ``ISA.X86.Eval.Dup.fill, ``ISA.X86.Eval.Dup.invoke,
     ``ISA.X86.Eval.Dup.grow, ``ISA.X86.Eval.Dup.retire, ``ISA.X86.Eval.Dup.depth,
     ``ISA.X86.Eval.Dup.handlerToDepth,
+    ``ISA.X86.Verify.DupPrefix.copyKey,
     ``ISA.X86.Eval.Dup.returns_dup,
     ``ISA.X86.Eval.countNop, ``ISA.X86.Eval.jumpNop, ``ISA.X86.Eval.dispatchNop,
     ``ISA.X86.Eval.Copy.NopSite.readNop, ``ISA.X86.Eval.Copy.NopSite.next,
@@ -4648,6 +4689,21 @@ run_cmd do
           ``ISA.X86.Eval.Dup.release, ``ISA.X86.Eval.Dup.resume, ``ISA.X86.Eval.limit,
           ``ISA.X86.Eval.returns_balanced, ``ISA.X86.checked_arrives_block,
           ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.Dup.depth then
+      for part in [``ISA.X86.Eval.limit, ``ISA.X86.Eval.Dup.Source.slot] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.DupPrefix.copyKey then
+      for part in [``ISA.X86.Eval.Dup.Source.occupied, ``ISA.X86.Eval.Dup.request,
+          ``ISA.X86.Eval.Dup.acquire, ``ISA.X86.Eval.Dup.prepare,
+          ``ISA.X86.Eval.Dup.inlineCopy, ``ISA.X86.Eval.Dup.call, ``ISA.X86.Memmove.invoke,
+          ``ISA.X86.Eval.Dup.reload, ``ISA.X86.Eval.Dup.growCall,
+          ``ISA.X86.Eval.Dup.Source.growth, ``ISA.X86.StackCopy.returns_growth,
+          ``ISA.X86.Eval.Dup.relocated, ``ISA.X86.Eval.Dup.retire, ``ISA.X86.Eval.Dup.release,
+          ``ISA.X86.Eval.Dup.resume, ``ISA.X86.Eval.limit, ``ISA.X86.Eval.Dup.Source.slot,
+          ``ISA.Core.StackItems.Contents.append, ``ISA.Core.StackItems.Owned.appendWithArray,
+          ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Eval.Dup.handlerToDepth then
       for part in [``ISA.X86.Eval.Dup.request, ``ISA.X86.Eval.Dup.prepare,

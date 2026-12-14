@@ -22,7 +22,7 @@ open VectorFrame (zeroAdd addZero)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m heap out : Memory} {r regs : Nat → Word} {f : Flags}
+variable {count : Nat} {p : Permissions} {m heap out : Memory} {r regs : Nat → Word} {f : Flags}
   {base bias fn sp low fs err ret data stop canary old ptr buf array fresh : Word}
   {live : Word → Prop} {response : State → Option State} {s t u : State}
   {bytes : List UInt8} {n : Nat}
@@ -40,34 +40,34 @@ open Payload (SpareKept spareLink bufferLive)
 response. The import cell avoids both the scratch area and the
 temporary header. -/
 def Library (p : Permissions) (live : Word → Prop) (response : State → Option State)
-    (bias fn sp low old : Word) (n : Nat) (m : Memory) : Prop :=
+    (bias fn sp low old : Word) (n : Nat) (m : Memory) (count : Nat := 1) : Prop :=
   1 < n → Memmove.Resolved p bias fn m ∧
     Span live (bias + coreAMD64MemmovePLTBase) coreAMD64MemmovePLT.size ∧
     Span live (bias + coreAMD64MemmoveSlot) 8 ∧
     DisjointRead (low + 16) 120 (bias + coreAMD64MemmoveSlot) 8 ∧
     DisjointRead sp 1848 (bias + coreAMD64MemmoveSlot) 8 ∧
-    Memmove.Runtime p (protectedAt live sp old) fn response
+    Memmove.Runtime p (protectedAt live sp old count) fn response
 
 /-- A one-byte source reaches the same publication point as the
 resolved bulk move without invoking an external copy operation. -/
-theorem move (env : Source p live m bias sp low fs canary stack old buf bytes)
+theorem move (env : Source p live m bias sp low fs canary stack old buf bytes count)
     (run : Allocated p live response bias sp old ptr bytes.length s
       ⟨if bytes.length = 1 then site bias + 3007 else site bias + 143,
-        r, .compare true (word bytes.length) 1, heap, fs⟩)
-    (same : s.mem = m) (kept : Before live sp old m heap)
+        r, .compare true (word bytes.length) 1, heap, fs⟩ count)
+    (same : s.mem = m) (kept : Before live sp old m heap count)
     (top : r 4 = sp) (bp : r 5 = sp + 1840)
     (reg : r 1 = ptr) (src : r 6 = buf) (size : r 0 = word bytes.length)
-    (alloc : DataAllocation (beforeMove live old 1) p ptr bytes.length)
-    (library : Library p live response bias fn sp low old bytes.length m) :
+    (alloc : DataAllocation (beforeMove live old count) p ptr bytes.length)
+    (library : Library p live response bias fn sp low old bytes.length m count) :
     ∃ t, ViaCopy p live response bias fn sp old buf ptr bytes.length
         ⟨if bytes.length = 1 then site bias + 3007 else site bias + 143,
-          r, .compare true (word bytes.length) 1, heap, fs⟩ t ∧
-      Ready (site bias) sp fs (r 12) ptr old bytes.length t ∧
-      Copied (protectedAt live sp old) sp ptr buf bytes.length heap t.mem := by
+          r, .compare true (word bytes.length) 1, heap, fs⟩ t count ∧
+      Ready (site bias) sp fs (r 12) ptr (lastSlot old count) bytes.length t ∧
+      Copied (protectedAt live sp old count) sp ptr buf bytes.length heap t.mem := by
   have keptText := env.protect env.text (textAway env.caller.write env.exec)
   have image : Mapped (bias + coreAMD64EvalScriptBase) coreAMD64EvalScript heap :=
     run.mapped (same ▸ env.image) env.exec keptText
-  have fresh : DataAllocation (protectedAt live sp old) p ptr bytes.length :=
+  have fresh : DataAllocation (protectedAt live sp old count) p ptr bytes.length :=
     StackItems.restrictFresh alloc fun _ h => h.imp_left And.left
   by_cases one : bytes.length = 1
   · have test := region_mapped image 9663 21
@@ -91,7 +91,7 @@ theorem move (env : Source p live m bias sp low fs canary stack old buf bytes)
     obtain ⟨_, t, path, ready, copy⟩ :=
       inlineCopy (fs := fs) test code top bp reg src env.frame.1 arg env.caller.output.2.1
         head read fresh.2.1 gap (env.code.2.1.2 175 (by decide +kernel)).1 testEx fetch
-    have steady : Heap.Preserved (protectedAt live sp old) (sp - 8) 8 heap heap :=
+    have steady : Heap.Preserved (protectedAt live sp old count) (sp - 8) 8 heap heap :=
       fun _ _ _ _ => rfl
     exact ⟨t, path, ready, steady.copy fresh copy, copy.2⟩
   obtain ⟨⟨stub, ex, readable, value, valid⟩, liveStub, slot, away, free, runtime⟩ :=

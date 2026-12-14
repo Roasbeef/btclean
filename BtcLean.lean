@@ -974,6 +974,12 @@ import BtcLean.Impl.ISA.X86.EvalDupDelete
 import BtcLean.Impl.ISA.X86.EvalDupFrame
 import BtcLean.Impl.ISA.X86.EvalDupDepth
 import BtcLean.Impl.ISA.X86.EvalDupHandler
+import BtcLean.Impl.ISA.X86.EvalDupPlaced
+import BtcLean.Impl.ISA.X86.EvalDupFull
+import BtcLean.Impl.ISA.X86.EvalDupDone
+import BtcLean.Impl.ISA.X86.VerifyUnlockCapacity
+import BtcLean.Impl.ISA.X86.VerifyUnlockSource
+import BtcLean.Impl.ISA.X86.VerifyUnlockCopy
 import BtcLean.Impl.ISA.X86.EvalDupInherited
 import BtcLean.Impl.ISA.X86.EvalDupResult
 import BtcLean.Impl.ISA.X86.EvalDupReturn
