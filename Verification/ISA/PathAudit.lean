@@ -306,6 +306,7 @@ import BtcLean.Impl.ISA.Spend.ZeroNopsAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixAgreement
 import BtcLean.Impl.ISA.Spend.ZeroOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberOverLimitAgreement
+import BtcLean.Impl.ISA.Spend.NumberSuffixUnexpected
 import BtcLean.Impl.ISA.Spend.PositiveAgreement
 import BtcLean.Impl.ISA.Spend.PositiveWitness
 import BtcLean.Impl.ISA.RV64.CoreFinality
@@ -1164,6 +1165,7 @@ run_cmd do
   let agreements := [agreement, zeroAgreement, ``ISA.Spend.agree_zeroNops,
     ``ISA.Spend.agree_numberSuffix,
     ``ISA.Spend.agree_zeroOverLimit, ``ISA.Spend.agree_numberOverLimit,
+    ``ISA.Spend.agree_numberSuffixUnexpected,
     positiveAgreement, ``ISA.Spend.PositiveExample.agree]
   let spend := constructors ++ checkedRet ++ interpreter ++ xInterpreter ++ agreements
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ spend do
@@ -1301,6 +1303,20 @@ run_cmd do
           ``ISA.X86.Execute.numberOverPrefix, ``ISA.RV64.Execute.executeNumberOverLimit,
           ``ISA.X86.Verify.finishCount, ``ISA.X86.checked_of_decodeAt,
           ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.Spend.agree_numberSuffixUnexpected then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.scriptCheck_numberSuffix, ``ISA.Spend.noTemplates_numberSuffix,
+          ``ISA.RV64.NewEngine.returns_unexpected, ``ISA.X86.NewEngine.returns_unexpected,
+          ``ISA.RV64.Verify.returns_numberSuffix, ``ISA.X86.Verify.returns_numberSuffix] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.BuildWitness.returns_none, ``ISA.X86.BuildWitness.returns_none,
+          ``ISA.RV64.NewEngine.callWitness, ``ISA.X86.NewEngine.callWitness, ``ISA.Spend.Entry.WitnessFields.after,
+          ``ISA.Spend.Entry.WitnessFields.nonzero, ``ISA.RV64.BuildWitness.run,
+          ``ISA.X86.BuildWitness.returns_unexpected,
+          ``ISA.RV64.NewEngine.returnUnexpected, ``ISA.X86.NewEngine.rejectWitness,
+          ``ISA.RV64.Eval.Numeric.returns_numberSuffix, ``ISA.X86.Eval.Numeric.returns_numberSuffix,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
     if n == ``ISA.Spend.agree_numberSuffix then
       for part in [``ISA.RV64.Execute.returns_numberSuffix,

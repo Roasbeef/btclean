@@ -1007,6 +1007,10 @@ Checked claims:
   and [Spend.agree_numberOverLimit](Spend/NumberOverLimitAgreement.lean)
   prove four-way rejection for an empty scriptSig and OP_0 or
   OP_1 through OP_16 followed by exactly 202 OP_NOPs.
+* [Spend.agree_numberSuffixUnexpected](Spend/NumberSuffixUnexpected.lean)
+  proves four-way rejection with WITNESS and P2SH on, a nonempty
+  witness, an empty scriptSig and OP_1 through OP_16 followed by
+  zero through 201 OP_NOPs.
 * [Spend.scriptCheck_zeroOverLimit and scriptCheck_numberOverLimit](Spend/ZeroNops.lean)
   prove that the independent evaluator rejects OP_0 through OP_16
   followed by 202 OP_NOPs. The operation count fails before the

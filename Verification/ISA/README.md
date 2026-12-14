@@ -73,6 +73,18 @@ template resources from the shorter case even though the count
 error occurs first.
 Replay with `lake build BtcLean.Impl.ISA.Spend.NumberOverLimitAgreement`.
 
+[Spend.agree_numberSuffixUnexpected](../../BtcLean/Impl/ISA/Spend/NumberSuffixUnexpected.lean)
+uses the same positive constants with zero through 201 OP_NOPs.
+All four clients enable WITNESS and P2SH. Both btcd entries read
+the length of the selected input witness. Both Core entries test
+its emptiness. If the witness is nonempty, both Go constructors
+return error 63 and the caller skips Execute. Both Core verifiers
+return false. The independent verdict agrees for any witness
+contents. This result assumes the four entries, including the
+respective runtime contracts. The proofs only need the witness
+fields that these branches read.
+Replay with `lake build BtcLean.Impl.ISA.Spend.NumberSuffixUnexpected`.
+
 For OP_1 through OP_16 the selected input again has an empty
 scriptSig. The specification accepts if witness checking is off
 or the witness is empty. Under this condition the two Go Execute
