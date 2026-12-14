@@ -102,6 +102,7 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadSpare
 import BtcLean.Impl.ISA.RV64.EvalPayloadFullItems
 import BtcLean.Impl.ISA.RV64.EvalPayloadFullLoop
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceRuntime
+import BtcLean.Impl.ISA.RV64.EvalPayloadSequence
 import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
 import BtcLean.Impl.ISA.RV64.VerifyZeroNops
 import BtcLean.Impl.ISA.RV64.VerifyNumberSuffix
@@ -1101,6 +1102,9 @@ run_cmd do
     ``ISA.RV64.Eval.Payload.Sequence.Current.read,
     ``ISA.RV64.Eval.Payload.Sequence.advance,
     ``ISA.RV64.Eval.Payload.Sequence.Current.insert,
+    ``ISA.RV64.Eval.Payload.Sequence.firstAdvance,
+    ``ISA.RV64.Eval.Payload.Sequence.loop, ``ISA.RV64.Eval.Payload.Sequence.toSuccess,
+    ``ISA.RV64.Eval.Payload.Sequence.finish, ``ISA.RV64.Eval.Payload.returns_sequence,
     ``ISA.RV64.Eval.Payload.insert, ``ISA.RV64.Eval.Payload.resume,
     ``ISA.RV64.Eval.Payload.returns_single,
     ``ISA.RV64.Eval.Payload.readyWithRefs, ``ISA.RV64.Eval.copyNext,
@@ -2708,6 +2712,18 @@ run_cmd do
       for part in [``ISA.RV64.checkedWindow, ``ISA.RV64.checked_arrives_block,
           ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.RV64.Eval.Payload.returns_sequence then
+      for part in [``ISA.RV64.Eval.Payload.Sequence.toSuccess,
+          ``ISA.RV64.Eval.Payload.Sequence.firstAdvance, ``ISA.RV64.Eval.Payload.Sequence.loop,
+          ``ISA.RV64.Eval.Payload.Sequence.Reached.next,
+          ``ISA.RV64.Eval.Payload.Sequence.Current.read,
+          ``ISA.RV64.Eval.Payload.Sequence.Current.insert,
+          ``ISA.RV64.Eval.Payload.Sequence.Store.free, ``ISA.RV64.Eval.Payload.Sequence.finish,
+          ``ISA.RV64.Eval.Payload.Sequence.Current.returned,
+          ``ISA.RV64.Eval.Payload.returns_released, ``ISA.RV64.Eval.Payload.fullPush,
+          ``ISA.RV64.Eval.Payload.sparePush, ``ISA.Spend.PushSequence.read,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.Payload.Sequence.Current.read then
       for part in [``ISA.RV64.Eval.Payload.Sequence.Setup.readerCall,
           ``ISA.RV64.Eval.Payload.Sequence.readToken, ``ISA.RV64.Eval.Payload.readAgain,

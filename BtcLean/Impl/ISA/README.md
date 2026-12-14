@@ -1465,6 +1465,9 @@ Checked claims:
   checks the stack limit, clears the optional status and follows
   [sized delete](RV64/EvalPayloadRelease.lean) through the interpreter
   return.
+* [Eval.Payload.returns_sequence](RV64/EvalPayloadSequence.lean)
+  returns the complete ordered main stack after one to 1,000
+  pushes and releases the temporary reader at its full capacity.
 * [Sequence.Current.read](RV64/EvalPayloadSequenceCurrent.lean)
   consumes one push from the remaining bytes.
   [Current.insert](RV64/EvalPayloadSequenceInsert.lean) appends

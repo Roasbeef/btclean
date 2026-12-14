@@ -3280,6 +3280,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Store.free
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Run.mapped
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Runtime.library
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.firstAdvance
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.loop
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.toSuccess
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Store.returned
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Current.returned
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.finish
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.returns_sequence
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Success.refines
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.oversizeCode_eq
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.tooLarge
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.recordOversize
