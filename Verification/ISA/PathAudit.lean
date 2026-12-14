@@ -550,6 +550,7 @@ import BtcLean.Impl.ISA.X86.VerifyZeroNops
 import BtcLean.Impl.ISA.X86.VerifyNumberSuffix
 import BtcLean.Impl.ISA.X86.VerifyOverZero
 import BtcLean.Impl.ISA.X86.VerifyOverNumber
+import BtcLean.Impl.ISA.X86.RepStosq
 import BtcLean.Impl.ISA.X86.EvalItemScripts
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.Spend.ZeroAgreement
@@ -1055,6 +1056,22 @@ run_cmd do
       (``ISA.X86.Verify.CopiedKey.allocator, ``ISA.X86.Eval.preserve),
       (``ISA.X86.Verify.CopiedKey.allocator, ``ISA.X86.Eval.Dup.Effects.byte),
       (``ISA.X86.Verify.CopiedKey.allocator, ``ISA.X86.Eval.Copy.copyLocation),
+      (``ISA.X86.repStosq_decode, ``ISA.X86.decodeAt),
+      (``ISA.X86.repStosq_decode, ``ISA.X86.decodeExact),
+      (``ISA.X86.dfSlot_separate, ``ISA.X86.dfSlot),
+      (``ISA.X86.repStosq_forward, ``ISA.X86.execute),
+      (``ISA.X86.repStosq_forward, ``ISA.X86.Allowed),
+      (``ISA.X86.repStosq_forward, ``ISA.X86.State.directionFlag),
+      (``ISA.X86.repStosq_forward, ``ISA.X86.repeatWord),
+      (``ISA.X86.repStosq_reverse, ``ISA.X86.execute),
+      (``ISA.X86.repStosq_reverse, ``ISA.X86.State.directionFlag),
+      (``ISA.X86.repStosq_overflow, ``ISA.X86.execute),
+      (``ISA.X86.repeatWord_read, ``ISA.X86.repeatWord),
+      (``ISA.X86.repeatWord_zero, ``ISA.X86.repeatWord_outside),
+      (``ISA.X86.VerifyWitness.resume_direction, ``ISA.X86.VerifyWitness.resume),
+      (``ISA.X86.VerifyWitness.resume_direction, ``ISA.X86.State.directionFlag),
+      (``ISA.X86.VerifyWitness.resume_direction, ``ISA.X86.dfSlot),
+      (``ISA.X86.VerifyPairExample.resumed, ``ISA.X86.VerifyWitness.resume_abi),
       (``ISA.X86.Verify.HashEntry.request, ``ISA.X86.Verify.CopiedKey.allocator),
       (``ISA.X86.Verify.HashEntry.request, ``ISA.X86.Eval.Hash.Entered.call),
       (``ISA.X86.Verify.HashEntry.request, ``ISA.X86.Eval.Hash.Requested.readAt),

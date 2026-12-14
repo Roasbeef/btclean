@@ -1090,6 +1090,11 @@ Checked claims:
   starts. Six other targets lie beyond the prefix.
 * [movaps_unaligned](X86/SpendDecode.lean) shows that a misaligned
   MOVAPS store cannot retire.
+* [repStosq_forward](X86/RepStosq.lean) checks a forward REP STOSQ.
+  RAX fills each complete word of the writable range. RCX becomes
+  zero, RDI advances by the byte count and the direction flag stays
+  clear. [resume_direction](X86/VerifyResponder.lean) shows that
+  the synthetic SysV return clears DF for any incoming state.
 * [X86.Eval.initialized](X86/EvalGuards.lean) checks the linked entry,
   six register saves, seventh argument on the stack, TLS canary and
   all four initialized guard tests. [Eval.part_eq](X86/EvalEntry.lean)

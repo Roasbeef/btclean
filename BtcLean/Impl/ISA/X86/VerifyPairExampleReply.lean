@@ -73,11 +73,8 @@ variable {s t : State} {keep : Word → Prop}
 
 /-- Every ordinary return pops the saved link and preserves all live bytes. -/
 theorem resumed (keep : Word → Prop) (s : State) (ptr : Word) :
-    GetOp.Resumes keep s (resume s ptr) := by
-  refine ⟨rfl, rfl, rfl, ?_, fun _ _ => rfl⟩
-  intro j h
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-  simp only [resume, put_apply, ite_eq_right (by omega : j ≠ 0), ite_eq_right (by omega : j ≠ 4)]
+    GetOp.Resumes keep s (resume s ptr) :=
+  VerifyWitness.resume_abi keep s ptr
 
 /-- A header allocation preserves any live set excluding the private byte. -/
 theorem reserved (outside : ¬keep tag) (s : State) (ptr : Word) :

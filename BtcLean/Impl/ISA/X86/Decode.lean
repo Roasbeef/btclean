@@ -221,6 +221,7 @@ private def parse : Parser Instruction := do
     let b ← byte
     let rex := if b / 16 == 4 then b else 0
     let lead ← if rex == 0 then pure b else byte
+    if rex == 0x48 && lead == 0xab then return .repStosq
     guard (lead == 0x0f)
     let op ← byte
     if op == 0x1e && rex == 0 then

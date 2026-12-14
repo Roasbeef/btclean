@@ -62,6 +62,7 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   | .nop | .endbr64 | .clearXmm .. | .movq .. | .punpcklqdq ..
   | .orByte .. | .bor .. | .lea ..
   | .testWord .. | .bt .. | .jcc .. | .jmp .. | .jmpReg .. | .imul .. | .testRegMask .. => True
+  | .repStosq => UserSpan p.writable (s.regs 7) (8 * (s.regs 1).toNat)
   | .mov w d a => a.permitted p.readable fall (width w) ∧ d.permitted p.writable fall (width w)
   | .jmpMem a => a.permitted p.readable fall 8
   | .storeWord d _ => d.permitted p.writable fall 2
@@ -182,6 +183,17 @@ private theorem execute_frame {op : Instruction} {n : Nat}
     change UserSpan _ (_ + (0 : Word)) 8 at lo
     rw [show ∀ w : Word, w + 0 = w from fun _ => BitVec.add_zero _] at lo
     exact ((allowed.field 8 8 (by decide)).store out _ _).trans (lo.store out _ _)
+  case repStosq =>
+    simp only [execute] at done
+    split at done
+    · cases done
+      change repeatWord s.mem (s.regs 7) (s.regs 1).toNat (s.regs 0) x = s.mem x
+      apply ite_eq_right
+      intro inside
+      have h := (allowed.2 _ inside).2
+      rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at h
+      exact out h
+    contradiction
   case push | call =>
     simp only [execute, Option.some.injEq] at done
     subst t

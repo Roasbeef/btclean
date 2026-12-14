@@ -5444,6 +5444,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.rejects_empty
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.returns_empty
 #assert_axioms BtcLean.Impl.ISA.X86.movaps_unaligned
+#assert_axioms BtcLean.Impl.ISA.X86.dfSlot_separate
+#assert_axioms BtcLean.Impl.ISA.X86.repStosq_decode
+#assert_axioms BtcLean.Impl.ISA.X86.repeatWord_read
+#assert_axioms BtcLean.Impl.ISA.X86.repeatWord_outside
+#assert_axioms BtcLean.Impl.ISA.X86.repeatWord_zero
+#assert_axioms BtcLean.Impl.ISA.X86.repStosq_reverse
+#assert_axioms BtcLean.Impl.ISA.X86.repStosq_overflow
+#assert_axioms BtcLean.Impl.ISA.X86.repStosq_forward
+#assert_axioms BtcLean.Impl.ISA.X86.VerifyWitness.resume_direction
+#assert_axioms BtcLean.Impl.ISA.X86.VerifyWitness.resume_abi
 #assert_axioms BtcLean.Impl.ISA.Core.Inputs.next
 #assert_axioms BtcLean.Impl.ISA.Core.Heap.after
 #assert_axioms BtcLean.Impl.ISA.Core.TransactionAccess.after

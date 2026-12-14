@@ -6,9 +6,12 @@ import BtcLean.Impl.ISA.X86.VerifyResponderRegions
   Each request uses the actual stack pointer, pushed link and
   arguments at the pinned operator new or sized delete entry.
   A reply pops the link and returns the allocated pointer or zero.
-  The four requests depend only on the calling state.
+  The service supplies a clear direction flag on every return,
+  regardless of the incoming direction. The four requests depend
+  only on the calling state.
 
   Checked claims:
+  * The return clears DF without changing any other flag slot bit.
   * The number and stack helpers obtain their two fresh allocations.
   * The reached allocations determine the two pointers to release.
   * The responder satisfies PositiveHeap for the replay stack.
@@ -25,7 +28,7 @@ open Eval.Numeric (ViaNew Both Allocations)
 def resume (s : State) (ptr : Word) : State :=
   { s with
     pc := readLE s.mem (s.regs 4) 8
-    regs := put (put s.regs 4 (s.regs 4 + 8)) 0 ptr
+    regs := put (put (put s.regs dfSlot (s.regs dfSlot &&& ~~~1)) 4 (s.regs 4 + 8)) 0 ptr
     flags := .unknown }
 
 /-- The two allocation sites have distinct links, stack addresses and
@@ -46,12 +49,25 @@ def respond (s : State) : Option State :=
 
 variable {s t : State} {buf fresh : Word}
 
-private theorem resumed (keep : Word → Prop) (s : State) (ptr : Word) :
+/-- A synthetic SysV return clears the direction flag, without
+relying on the incoming flag or any unspecified caller register. -/
+theorem resume_direction (s : State) (ptr : Word) :
+    (resume s ptr).directionFlag = false ∧
+      (resume s ptr).regs dfSlot = (s.regs dfSlot &&& ~~~1) := by
+  simp [State.directionFlag, resume, put, dfSlot]
+
+/-- The return preserves both the live bytes and each integer
+register required by the caller's ABI contract. -/
+theorem resume_abi (keep : Word → Prop) (s : State) (ptr : Word) :
     GetOp.Resumes keep s (resume s ptr) := by
   refine ⟨rfl, rfl, rfl, ?_, fun _ _ => rfl⟩
   intro j h
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-  simp only [resume, put_apply, ite_eq_right (by omega : j ≠ 0), ite_eq_right (by omega : j ≠ 4)]
+  simp only [resume, dfSlot, put_apply, ite_eq_right (by omega : j ≠ 48),
+    ite_eq_right (by omega : j ≠ 0), ite_eq_right (by omega : j ≠ 4)]
+
+private theorem resumed (keep : Word → Prop) (s : State) (ptr : Word) :
+    GetOp.Resumes keep s (resume s ptr) := resume_abi keep s ptr
 
 private theorem first (pc : s.pc = coreAMD64OperatorNewBase)
     (top : s.regs 4 = low) (link : readLE s.mem low 8 = coreAMD64ScriptNumBase + 262)

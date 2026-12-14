@@ -23,7 +23,8 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 structure State where
   /-- The current instruction pointer. -/
   pc : Word
-  /-- Integer registers 0 through 15, then the low and high words of each XMM register. -/
+  /-- Slots 0 through 15 hold GPRs, 16 through 47 hold pairs of
+  XMM words and the low bit of slot 48 holds the direction flag. -/
   regs : Nat → Word
   /-- Condition information sufficient for the next observed flag consumer. -/
   flags : Flags
@@ -71,8 +72,22 @@ def write (s : State) (wide : Bool) (dst : Operand) (value : Word) : Option Stat
   | .mem f b i k d =>
     some { s with mem := storeLE (if wide then 8 else 4) s.mem (addressOf s f b i k d) value }
 
+/-- The direction flag follows the sixteen two-word SIMD registers. -/
+def dfSlot : Nat := 48
+
+/-- The low bit controls the direction of string instructions. -/
+def State.directionFlag (s : State) : Bool := (s.regs dfSlot).getLsbD 0
+
+/-- A completed forward REP STOSQ writes the same little-endian
+word across the entire destination. -/
+def repeatWord (m : Memory) (addr : Word) (count : Nat) (value : Word) : Memory :=
+  fun x =>
+    let i := (x - addr).toNat
+    if i < 8 * count then (value >>> (8 * (i % 8))).truncate 8 else m x
+
 /-- Execute one decoded instruction. A branch using an untracked flag
-cannot produce a successor. SSE transfers use two consecutive words. -/
+cannot produce a successor. SSE transfers use two consecutive words.
+REP STOSQ requires DF clear and a nonwrapping destination. -/
 def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   let next := s.pc + BitVec.ofNat 64 n
   let fall := { s with pc := next }
@@ -80,6 +95,14 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   let sp := s.regs 4
   match op with
   | .nop | .endbr64 => some fall
+  | .repStosq =>
+    let count := (s.regs 1).toNat
+    let dst := s.regs 7
+    if s.directionFlag = false ∧ dst.toNat + 8 * count ≤ 2 ^ 64 then
+      some { fall with
+        regs := put (put s.regs 1 0) 7 (dst + BitVec.ofNat 64 (8 * count))
+        mem := repeatWord s.mem dst count (s.regs 0) }
+    else none
   | .mov w d a => write fall w d (source fall w a)
   | .storeWord (.mem f b i k v) r =>
     some { fall with mem := storeLE 2 s.mem (addressOf s f b i k v) (s.regs r) }

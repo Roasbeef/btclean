@@ -42,11 +42,8 @@ def respond (s : State) : Option State :=
 variable {s t : State} {buf src dst ptr : Word}
 
 private theorem resumed (keep : Word → Prop) (s : State) (ptr : Word) :
-    GetOp.Resumes keep s (resume s ptr) := by
-  refine ⟨rfl, rfl, rfl, ?_, fun _ _ => rfl⟩
-  intro j h
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-  simp only [resume, put_apply, ite_eq_right (by omega : j ≠ 0), ite_eq_right (by omega : j ≠ 4)]
+    GetOp.Resumes keep s (resume s ptr) :=
+  VerifyWitness.resume_abi keep s ptr
 
 private theorem original {entry link stack size : Word} {outer : Word → Prop}
     (run : ViaNew permissions outer respond entry link stack size ptr s t)

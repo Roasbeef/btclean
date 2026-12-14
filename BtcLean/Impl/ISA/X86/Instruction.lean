@@ -62,6 +62,7 @@ inductive Instruction where
   | jmp (disp : Int)
   | call (disp : Int)
   | ret
+  | repStosq
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86

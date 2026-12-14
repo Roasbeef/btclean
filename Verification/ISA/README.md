@@ -2694,6 +2694,15 @@ memory and flags. The decoder tests cover independent register
 extensions, aliasing, unsupported memory operands and truncated
 encodings. Replay with `lake build BtcLean.Impl.ISA.X86.SpendDecode`.
 
+[REP STOSQ](../../BtcLean/Impl/ISA/X86/RepStosq.lean) at x86-64
+EvalScript+9537 decodes as `f3 48 ab`. The direction flag occupies
+bit zero of slot 48, just beyond XMM15. The [SysV responder](../../BtcLean/Impl/ISA/X86/VerifyResponder.lean)
+clears that bit on return for every incoming state. The executor
+supports the forward case with a nonwrapping range. It rejects
+DF set. A checked step requires all eight bytes per word to be
+writable. Replay collects those same bytes from the successor.
+Replay with `lake build BtcLean.Impl.ISA.X86.RepStosq`.
+
 [Verify.saveByte](../../BtcLean/Impl/ISA/X86/VerifyCopyReady.lean)
 starts at the x86-64 return from the first successful EvalScript.
 With P2SH enabled and a single one-byte element, Core requests 24
