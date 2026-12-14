@@ -251,6 +251,22 @@ bound. Both scripts and zero flags are read from the same concrete
 entry. The linked path uses explicit runtime and hash method replies.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashRejectX86`.
 
+The [four signature entries](../../BtcLean/Impl/ISA/Spend/KeyHashSignatures.lean)
+use one matching P2PKH spend with clear flags and two nonempty pushes.
+Both btcd parsers receive the original slices and the selected transaction.
+Both Core helpers receive the two original vectors. The Core checker still
+needs to be related to this transaction.
+The [independent verdict](../../BtcLean/Impl/ISA/Spend/KeyHashVerdict.lean)
+retains the legacy `FindAndDelete` rule, including signatures equal to the
+commitment. It uses the last byte as the hash type and passes the remaining
+bytes to the lax DER parser. The signed and malformed cases prove true and
+false respectively for `scriptCheck`. The machine proofs reach the four
+calls. They leave the signature results and subsequent returns open.
+The [boundary cases](../../BtcLean/Impl/ISA/Spend/KeyHashBoundary.lean)
+include keys of length one and 520 on the third input. Both hash correctly
+and have invalid SEC1 lengths.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashBoundary`.
+
 The [four P2PKH rejections](../../BtcLean/Impl/ISA/Spend/KeyHashRejections.lean)
 use one valid input index, the ordered spent coins and two legal nonempty
 data pushes. With clear flags, a different twenty-byte commitment makes

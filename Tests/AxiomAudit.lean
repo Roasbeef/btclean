@@ -1528,6 +1528,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.reject_four_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.mixed_rejections
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.maximum_rejections
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.signatures_four
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.signatures_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.signatures_four_invalid
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.signatures_four_signed
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.mixed_signatures
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.maximum_signatures
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_keyHash
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_keyHashMatch
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashSignature_invalid
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashSignature_signed
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.matching_stacks
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.changeFirst_ne
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.mismatching_stacks

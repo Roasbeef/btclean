@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashResults
 import BtcLean.Impl.ISA.Spend.KeyHashStacks
 import BtcLean.Impl.ISA.Spend.KeyHashComparisons
 import BtcLean.Impl.ISA.Spend.KeyHashRejections
+import BtcLean.Impl.ISA.Spend.KeyHashSignatures
 import BtcLean.Impl.ISA.Spend.SplitBoundary
 import BtcLean.Impl.ISA.Spend.PushExample
 
@@ -25,6 +26,7 @@ import BtcLean.Impl.ISA.Spend.PushExample
     from a one-byte true to an empty false. The two Core bits change too.
   * All four comparisons also agree at the maximum two-push length.
   * Changing the commitment makes all four callers reject both examples.
+  * A matching but malformed key reaches all four signature sites.
 -/
 
 namespace BtcLean.Impl.ISA.Spend.KeyHashBoundary
@@ -260,5 +262,46 @@ theorem maximum_rejections :
     let sig := ([78, 8, 2, 0, 0] ++ a) ++ ([78, 8, 2, 0, 0] ++ b)
     Rejections 2 3 sig (changeFirst (Hash160.hash160 b)) ⟨78, a⟩ ⟨78, b⟩ false :=
   rejections (a := data 76) (b := data 255) (x := 78) (y := 78) maximumSequence
+
+open KeyHashFixture (SignatureSites signatures_four_invalid)
+open BtcLean.Secp256k1
+
+private theorem malformed {sig a b : List UInt8} {x y : UInt8}
+    (seq : PushSequence sig [⟨x, a⟩, ⟨y, b⟩])
+    (small : sig.length ≤ 10000) (bad : b.length ≠ 33 ∧ b.length ≠ 65) :
+    SignatureSites (tx sig small) 2 (input sig small) (Hash160.hash160 b) ⟨x, a⟩ ⟨y, b⟩ := by
+  have size := Hash160.hash160_length b
+  have fits := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
+  have limits : TxLimits (tx sig small).body := by
+    refine ⟨show 3 ≤ 2 ^ 15 by decide, show 1 ≤ 2 ^ 17 by decide, ?_,
+      show 1 ≤ 2 ^ 20 by decide⟩
+    change 1 + (1 + (sig.length + 0)) ≤ 2 ^ 20
+    omega
+  have none : parseSec1 b = none := by
+    cases h : parseSec1 b with
+    | none => rfl
+    | some p => have := Script.parseSec1_length h; omega
+  exact (signatures_four_invalid (tx := tx _ small) (coins := coins _ fits) (i := 2)
+    (input := input _ small) (coin := coin _ fits) limits rfl rfl rfl seq rfl size rfl
+    (Or.inl none)).2
+
+/-- A matched one-byte key passes the comparison and reaches all
+four signature sites on the final input despite its invalid length. -/
+theorem mixed_signatures :
+    let sig := PushExample.bytes
+    SignatureSites (tx sig (by decide)) 2 (input sig (by decide))
+      (Hash160.hash160 [1]) ⟨1, [0]⟩ ⟨76, [1]⟩ :=
+  malformed (a := [0]) (b := [1]) (x := 1) (y := 76) PushExample.seq (by decide) (by decide)
+
+/-- A 520-byte matching key and 520-byte signature reach all four
+signature sites with PUSHDATA4 length fields. -/
+theorem maximum_signatures :
+    let a := List.replicate 520 (76 : UInt8)
+    let b := List.replicate 520 (255 : UInt8)
+    let sig := ([78, 8, 2, 0, 0] ++ a) ++ ([78, 8, 2, 0, 0] ++ b)
+    SignatureSites (tx sig (by decide +kernel)) 2 (input sig (by decide +kernel))
+      (Hash160.hash160 b) ⟨78, a⟩ ⟨78, b⟩ :=
+  malformed (a := data 76) (b := data 255) (x := 78) (y := 78) maximumSequence
+    (by decide +kernel) (by simp [data])
 
 end BtcLean.Impl.ISA.Spend.KeyHashBoundary
