@@ -1271,6 +1271,10 @@ Checked claims:
 * [Spend.agree_pushSequenceOverLimit](Spend/PushLimitAgreement.lean)
   proves rejection by both clients on both targets at the first
   excess push, including a potential earlier constructor error.
+* [Spend.scriptCheck_splitPushes](Spend/SplitPush.lean) proves that
+  the main stack crosses from scriptSig to scriptPubKey in the
+  independent interpreter. The byte limits apply separately.
+  The depth limit applies to both sets of pushes together.
 * [Spend.agree_pushSequence](Spend/SequenceAgreement.lean) proves
   all four verdicts agree with `scriptCheck` for an empty scriptSig
   and one to 1,000 nonempty data pushes within the script size limit.

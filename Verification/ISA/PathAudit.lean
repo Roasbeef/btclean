@@ -457,6 +457,7 @@ import BtcLean.Impl.ISA.Spend.SequenceBound
 import BtcLean.Impl.ISA.Spend.PushWitness
 import BtcLean.Impl.ISA.Spend.SequenceBoundary
 import BtcLean.Impl.ISA.Spend.SequenceWitnessFour
+import BtcLean.Impl.ISA.Spend.SplitPush
 import BtcLean.Impl.ISA.Spend.SequenceFour
 import BtcLean.Impl.ISA.Spend.SequenceSpends
 import BtcLean.Impl.ISA.Spend.PairWitness

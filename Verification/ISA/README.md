@@ -157,6 +157,14 @@ after one-byte and two-byte payloads. These are instances of
 the indexed theorem with no remaining hypotheses.
 Replay with `lake build BtcLean.Impl.ISA.Spend.SequenceBoundary`.
 
+The [two-script rule](../../BtcLean/Impl/ISA/Spend/SplitPush.lean)
+describes the independent evaluator with complete data pushes
+in each script. The locking evaluation starts with the unlocking
+payloads. The final top and the witness rule decide the result
+when the combined stack fits. This is the specification for
+the linked transition between the two script calls.
+Replay with `lake build BtcLean.Impl.ISA.Spend.SplitPush`.
+
 [Spend.PushExample.agree](../../BtcLean/Impl/ISA/Spend/PushWitness.lean)
 instantiates the two btcd runs on input zero of a three-input transaction.
 With flags clear and an empty scriptSig, `01 00 4c 01 01` pushes a zero
