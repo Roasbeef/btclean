@@ -2485,6 +2485,15 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[RV64.EngineWitness.KeyHash.verifierSelected_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierSelected.lean)
+branches on the returned interface at `parseBaseSigVerifier` +134.
+A non-nil interface reaches +356 with both error words intact.
+Success reaches +220 after loading script index one, applying the zero
+separator and testing the shortened signature against its capacity.
+`VerifierSelected.program` reads all 25 bytes through the resulting
+script pointer. Both branches stop before writing the result.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessVerifierSelected`.
+
 [RV64.EngineWitness.KeyHash.verifierReturned_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierReturned.lean)
 follows the RV64 value parser back to `parseBaseSigVerifier` at +134.
 Both failure blocks read the same linked `errECDSAParse` interface.

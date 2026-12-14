@@ -486,6 +486,10 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [RV64.EngineWitness.KeyHash.verifierSelected_of_weight](RV64/EngineWitnessVerifierSelected.lean)
+  follows the actual error test in the enclosing parser. Success selects
+  all 25 locking bytes and checks the reduced signature length against
+  its original capacity. Failure keeps both linked error words.
 * [RV64.EngineWitness.KeyHash.verifierReturned_of_weight](RV64/EngineWitnessVerifierReturned.lean)
   checks both RV64 parser error returns and the successful return.
   A non-nil interface excludes independent ECDSA verification for any

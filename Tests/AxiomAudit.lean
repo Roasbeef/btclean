@@ -2548,6 +2548,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParseExit.returns
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParseReturned.accepted
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParseReturned.rejected
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.selectScript
+
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParserEntry.prefixFits
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParseReturned.caller
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParseReturned.fixed
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParseReturned.choose
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParseReturned.locking
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifierSelected.program
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierSelected
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierSelected_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierReturned
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierReturned_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierParsed

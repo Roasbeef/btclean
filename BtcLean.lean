@@ -1621,6 +1621,10 @@ import BtcLean.Impl.ISA.RV64.ExecuteParseError
 import BtcLean.Impl.ISA.RV64.ExecuteParseResult
 import BtcLean.Impl.ISA.RV64.EngineWitnessParseData
 import BtcLean.Impl.ISA.RV64.EngineWitnessParseReturn
+import BtcLean.Impl.ISA.RV64.ExecuteParseSelect
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierCapacity
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierChoice
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierSelected
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierReturned
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierParsed
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierKey
