@@ -2471,6 +2471,16 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[RV64.EngineWitness.KeyHash.verifierParsed_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierParsed.lean)
+checks the branch on the key parse result at +252. A failed key reaches
++320 directly. Otherwise the caller loads the selected signature without
+its hash type byte and calls `ECDSASignatureParses` with link +270. The
+two modeled parser services read the actual slices, spill their pointers
+and use independent scratch below the caller. Their answers come from
+the Lean SEC1 and lax DER checks. The proof stops before the value
+parser returns and makes no claim of signature validity.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessVerifierParsed`.
+
 [RV64.EngineWitness.KeyHash.verifierKey_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierKey.lean)
 checks both RV64 encoding helpers against the original engine's zero
 flags. Their nil returns at +222 and +238 let the value parser reload

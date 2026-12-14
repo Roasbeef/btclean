@@ -2520,6 +2520,26 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKey
 
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParserSlice.afterPolicy
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.branchKey
+
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.answer
+
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.signatureAnswer
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.parseAnswer
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EncodingState.answer
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.request
+
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EncodingState.slice
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EncodingState.request
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.frame
+
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParseFrame.after
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Parsed.continueWith
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EncodingState.parseSignature
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.branch
+
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierParsed
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierParsed_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierKey
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierKey_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierEncoding

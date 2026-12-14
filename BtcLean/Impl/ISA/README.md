@@ -486,6 +486,10 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [RV64.EngineWitness.KeyHash.verifierParsed_of_weight](RV64/EngineWitnessVerifierParsed.lean)
+  tests the key parse result and reloads the signature prefix on success.
+  The two modeled calls use the reached slice bytes and independent stack
+  scratch. A failed key goes straight to the error block.
 * [RV64.EngineWitness.KeyHash.verifierKey_of_weight](RV64/EngineWitnessVerifierKey.lean)
   follows both clear-flag encoding checks through their nil returns.
   The public-key parser receives the original key slice and the selected

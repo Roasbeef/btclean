@@ -1603,6 +1603,12 @@ import BtcLean.Impl.ISA.RV64.ExecutePolicyLinks
 import BtcLean.Impl.ISA.RV64.EngineWitnessPolicyFrame
 import BtcLean.Impl.ISA.RV64.EngineWitnessPolicyState
 import BtcLean.Impl.ISA.RV64.EngineWitnessPolicyPath
+import BtcLean.Impl.ISA.RV64.ExecuteParseBranch
+import BtcLean.Impl.ISA.RV64.EngineWitnessParseReply
+import BtcLean.Impl.ISA.RV64.EngineWitnessParseAnswer
+import BtcLean.Impl.ISA.RV64.EngineWitnessParseRequest
+import BtcLean.Impl.ISA.RV64.EngineWitnessParsePath
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierParsed
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierKey
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierEncoding
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierParser
