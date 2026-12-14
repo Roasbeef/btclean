@@ -126,6 +126,10 @@ import BtcLean.Impl.ISA.RV64.VerifySequencePoolService
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolReader
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolAllocate
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolSpace
+import BtcLean.Impl.ISA.RV64.VerifySequencePoolIndex
+import BtcLean.Impl.ISA.RV64.VerifySequencePoolAddresses
+import BtcLean.Impl.ISA.RV64.VerifySequencePoolHistory
+import BtcLean.Impl.ISA.RV64.VerifySequencePoolRuntime
 import BtcLean.Impl.ISA.RV64.VerifySequenceExample
 import BtcLean.Impl.ISA.RV64.VerifyStackExcessSpend
 import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend
@@ -535,6 +539,25 @@ set_option maxRecDepth 2048 in
 run_cmd do
   let env ← getEnv
   let deps := fun n => ((visit env n).run {}).2
+  let poolDeps := deps ``ISA.RV64.VerifySequencePool.excess
+  for part in [``ISA.RV64.VerifySequencePool.runtime, ``ISA.RV64.VerifySequencePool.pending,
+      ``ISA.RV64.VerifySequencePool.reached, ``ISA.RV64.VerifySequencePool.place,
+      ``ISA.RV64.VerifySequencePool.first, ``ISA.RV64.VerifySequencePool.full,
+      ``ISA.RV64.VerifySequencePool.spare, ``ISA.RV64.VerifySequencePool.insertion,
+      ``ISA.RV64.VerifySequencePool.initial, ``ISA.RV64.VerifySequencePool.readerRuntime,
+      ``ISA.RV64.VerifySequencePool.allocator, ``ISA.RV64.VerifySequencePool.nextReader,
+      ``ISA.RV64.VerifySequencePool.releases, ``ISA.RV64.VerifySequencePool.atDelete,
+      ``ISA.RV64.VerifySequencePool.readerRelease, ``ISA.RV64.VerifySequencePool.read,
+      ``ISA.RV64.VerifySequencePool.readerAddress, ``ISA.RV64.VerifySequencePool.headerAddress,
+      ``ISA.RV64.VerifySequencePool.dataAddress, ``ISA.RV64.VerifySequencePool.headerReply,
+      ``ISA.RV64.VerifySequencePool.dataReply, ``ISA.RV64.VerifySequencePool.given,
+      ``ISA.RV64.VerifySequencePool.given_abi, ``ISA.RV64.VerifySequencePool.unchanged,
+      ``ISA.RV64.VerifySequencePool.privateTag, ``ISA.RV64.VerifySequencePool.moves,
+      ``ISA.RV64.VerifySequencePool.moved, ``ISA.Core.SequencePool.Earlier.append,
+      ``ISA.Core.SequencePool.Low.firstHeader, ``ISA.Core.SequencePool.Low.firstPayload,
+      ``ISA.Core.SequencePool.Earlier.growth, ``ISA.Core.SequencePool.reader_fresh,
+      ``ISA.Core.SequencePool.Reserved.payloadFresh, ``ISA.Core.SequencePool.space] do
+    unless poolDeps.contains part do throwError "The RV64 pool proof omits {part}"
   for (n, required) in [
       (``ISA.Core.StackItems.Owned.withReader, ``ISA.Core.StackItems.Owned.extended),
       (``ISA.Core.StackItems.Owned.afterInsert, ``ISA.Core.StackItems.Owned.fresh)] do

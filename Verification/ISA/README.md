@@ -2387,6 +2387,15 @@ protect its private index at `0x90000000` from client access
 and limit instruction fetches to eleven linked images.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySequencePoolSpace`.
 
+The [history proof](../../BtcLean/Impl/ISA/RV64/VerifySequencePoolHistory.lean)
+shows that the private index counts completed pushes. The
+first header allocation resets it. A payload allocation advances
+it once. The [runtime proof](../../BtcLean/Impl/ISA/RV64/VerifySequencePoolRuntime.lean)
+bounds each reached request using the token prefix. It covers
+the first excess insertion as well as ordinary returns. This
+does not verify the host allocator or C++ object lifetimes.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySequencePoolRuntime`.
+
 [RV64.VerifySequenceExample.readbacks](../../BtcLean/Impl/ISA/RV64/VerifySequenceExample.lean)
 uses the general loop on the same five locking bytes. The reached
 allocation calls fix both one-byte payload addresses.

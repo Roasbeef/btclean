@@ -1308,6 +1308,10 @@ Checked claims:
   supplies the reached allocation calls for both spare and
   growing arrays. [moves](RV64/VerifySequencePoolService.lean)
   copies the requested bytes from a snapshot.
+* [RV64.VerifySequencePool.reached](RV64/VerifySequencePoolHistory.lean)
+  recovers the next free slot from the checked history.
+  [runtime and excess](RV64/VerifySequencePoolRuntime.lean)
+  supply every required service on both branches.
 * [RV64.VerifySequenceExample.readbacks](RV64/VerifySequenceExample.lean)
   checks both copied bytes and the 48-byte array through the
   general verifier loop. The caller sees a0 equal to one and
