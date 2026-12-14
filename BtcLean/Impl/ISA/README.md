@@ -1258,6 +1258,10 @@ Checked claims:
   supply the initial states and runtime replies for an empty
   scriptSig spending OP_0 OP_NOP. Both check the messages for
   errors 28 and 10 at their respective conversion calls.
+* [X86.VerifySequenceExample.readbacks](X86/VerifySequenceExample.lean)
+  checks both copied bytes and the 48-byte array through the
+  general verifier loop. The caller sees RAX equal to one and
+  status zero after releasing both payloads and the array.
 * [X86.VerifyPairExample.readbacks](X86/VerifyPairExample.lean)
   checks the two header addresses, their bytes and the return to
   `0x5000` with RAX set to one and the status cleared.

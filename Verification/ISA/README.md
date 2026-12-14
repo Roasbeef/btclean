@@ -2300,6 +2300,13 @@ SIGPUSHONLY is off. No external transition is needed.
 
 ### One-byte locking scripts on both Core targets
 
+[X86.VerifySequenceExample.readbacks](../../BtcLean/Impl/ISA/X86/VerifySequenceExample.lean)
+uses the general loop on the same five locking bytes. The checked
+history fixes the second reader capacity and the new array.
+The array begins at `0x9400` and ends at `0x9430`. The caller
+returns to `0x5000` after all five deletes. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifySequenceExample`.
+
 [X86.VerifyPairExample.readbacks](../../BtcLean/Impl/ISA/X86/VerifyPairExample.lean)
 instantiates the x86-64 verifier on `01 00 4c 01 01`. The reader uses
 `0x4900`. The two payloads at `0x5800` and `0x9600` survive the

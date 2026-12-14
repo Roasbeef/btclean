@@ -3911,6 +3911,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.VerifyPairExample.agrees
 #assert_axioms BtcLean.Impl.ISA.X86.VerifyPairExample.accepted
 #assert_axioms BtcLean.Impl.ISA.X86.VerifyPairExample.readbacks
+#assert_axioms BtcLean.Impl.ISA.X86.VerifySequenceExample.reused
+#assert_axioms BtcLean.Impl.ISA.X86.VerifySequenceExample.history
+#assert_axioms BtcLean.Impl.ISA.X86.VerifySequenceExample.exhausted
+#assert_axioms BtcLean.Impl.ISA.X86.VerifySequenceExample.interpreter
+#assert_axioms BtcLean.Impl.ISA.X86.VerifySequenceExample.storage
+#assert_axioms BtcLean.Impl.ISA.X86.VerifySequenceExample.stackReleases
+#assert_axioms BtcLean.Impl.ISA.X86.VerifySequenceExample.sequenceRuntime
+#assert_axioms BtcLean.Impl.ISA.X86.VerifySequenceExample.entry
+#assert_axioms BtcLean.Impl.ISA.X86.VerifySequenceExample.agrees
+#assert_axioms BtcLean.Impl.ISA.X86.VerifySequenceExample.accepted
+#assert_axioms BtcLean.Impl.ISA.X86.VerifySequenceExample.readbacks
 #assert_axioms BtcLean.Impl.ISA.X86.StackCopy.start
 #assert_axioms BtcLean.Impl.ISA.X86.StackCopy.request
 #assert_axioms BtcLean.Impl.ISA.X86.StackCopy.new_address

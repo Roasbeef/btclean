@@ -665,6 +665,10 @@ import BtcLean.Impl.ISA.X86.VerifyPairExampleReleases
 import BtcLean.Impl.ISA.X86.VerifyPairExampleStack
 import BtcLean.Impl.ISA.X86.VerifyPairExampleEntry
 import BtcLean.Impl.ISA.X86.VerifyPairExample
+import BtcLean.Impl.ISA.X86.VerifySequenceExampleHistory
+import BtcLean.Impl.ISA.X86.VerifySequenceExampleRuntime
+import BtcLean.Impl.ISA.X86.VerifySequenceExampleEntry
+import BtcLean.Impl.ISA.X86.VerifySequenceExample
 import BtcLean.Impl.ISA.X86.StackCopyEntry
 import BtcLean.Impl.ISA.X86.StackCopyData
 import BtcLean.Impl.ISA.X86.StackCopy
