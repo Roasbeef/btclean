@@ -2464,6 +2464,15 @@ two and charge two. OP_EQUALVERIFY and OP_CHECKSIG remain. No equality
 or spend verdict is assumed or proved.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessKeyHashPushed`.
 
+[RV64.EngineWitness.KeyHash.hashStepHolding](../../BtcLean/Impl/ISA/RV64/EngineWitnessLockedHash.lean)
+uses the installed transaction and script segments. It follows the switch,
+DUP and the charged HASH160 dispatch to the checked return at Step+214.
+For every permitted scratch image at each of the three digest services,
+the reached engine retains its constructor's transaction fields, both
+script headers and the locking script's reset separator. The three services
+still model the digest primitives. This check stops before the depth test.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessLockedHash`.
+
 [RV64.EngineWitness.KeyHash.hashStep](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashStep.lean)
 checks three RV64 returns after the HASH160 stack stores.
 The handler returns to dispatchOpcode +2710, the dispatcher to

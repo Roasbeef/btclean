@@ -55,6 +55,52 @@ def HashRun (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) 
 
 variable {i count : Nat} {sig h : List UInt8} {signature key : Script.Token}
 
+/-- The charged hash call starts at the supplied post-DUP Step.
+The returned state carries both the spend prefix and that exact Step frame. -/
+theorem toHashAt {m : Memory} {s u t : State}
+    (ret : Returned permissions live respond old (window 0) (window 1) (window 2) (window 3)
+      (Split.regs i (Script.payToPubKeyHashScript h)) m 0xc000
+        (word sig.length) (word sig.length) s)
+    (via : ViaConversion permissions (prior 5) respond (btcdRV64DropNBase + 82) 28 0x5b0457 46
+      (invoke s 0x5000) u)
+    (first : PushReady live m old (window 0) (window 2) 0x5000 0x6000 0x9000 1
+      (Script.payToPubKeyHashScript h) 0 25 2 0 0 u)
+    (before : PushItems permissions live m old (window 2) 0xc000 sig.length [signature, key] u.mem)
+    (trace : CheckedTrace permissions u t)
+    (ready : PushReady live m old (window 0) (window 2) 0x5000 0x6000 0x9000 1
+      (Script.payToPubKeyHashScript h) 1 25 3 1 1 t)
+    (sigItem : PushItem permissions live m old (window 2) 0xc000 0 0 sig.length signature t.mem)
+    (keyItem : PushItem permissions live m old (window 2) 0xc000 1 signature.byteSize sig.length
+      key t.mem)
+    (copy : PushItem permissions live m old (window 2) 0xc000 2 signature.byteSize sig.length
+      key t.mem)
+    (control : PushControl (window 0) s.mem t.mem)
+    (env : Setup permissions live old m) (images : Images permissions live old m)
+    (image : ParserImage permissions live m old 0x6000)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h))
+    (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess permissions btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (size : h.length = 20) :
+    ∃ w, HashRunAt m i sig h signature key w ∧
+      AtHash permissions live m old (window 0) (window 2) 0x5000 0x6000 0x9000 1
+        (Script.payToPubKeyHashScript h) 1 25 3 1 1 t w := by
+  have small := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
+  have clear := (objectsClear ret apart).1
+  obtain ⟨_, frame, array, _⟩ := Split.callsAt _ _ _ _ _ ret
+  obtain ⟨_, _, _, _, success⟩ := id ret
+  obtain ⟨w, call, post⟩ := PushReady.hash (capacity := word 25) ready (.inr rfl)
+    success env images image ctx code dispatch (readable (by decide))
+    clear stackClear frame array (by decide) (by decide) small (by rw [keyHashLength size]; decide)
+    (by simp [keyHashEncoding size])
+  exact ⟨w, ⟨s, u, t, ret, via, first, before, trace, ready, call, post,
+    sigItem.keep post.previous (by decide) post.kept,
+    keyItem.keep post.previous (by decide) post.kept,
+    copy.keep post.previous (by decide) post.kept, control.trans post.control, post.call.1,
+    post.call.2.1, post.opcode, post.charged⟩, post⟩
+
 /-- With the same constructor, script switch and three live slots,
 the checked next Step reaches the hash handler. This argument is
 independent of the concrete layout of the linked methods. -/
@@ -86,19 +132,9 @@ theorem toHash {m : Memory} {s u t : State}
       (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
     (size : h.length = 20) :
     ∃ w, HashRunAt m i sig h signature key w := by
-  have small := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
-  have clear := (objectsClear ret apart).1
-  obtain ⟨_, frame, array, _⟩ := Split.callsAt _ _ _ _ _ ret
-  obtain ⟨_, _, _, _, success⟩ := id ret
-  obtain ⟨w, call, post⟩ := PushReady.hash (capacity := word 25) ready (.inr rfl)
-    success env images image ctx code dispatch (readable (by decide))
-    clear stackClear frame array (by decide) (by decide) small (by rw [keyHashLength size]; decide)
-    (by simp [keyHashEncoding size])
-  exact ⟨w, s, u, t, ret, via, first, before, trace, ready, call, post,
-    sigItem.keep post.previous (by decide) post.kept,
-    keyItem.keep post.previous (by decide) post.kept,
-    copy.keep post.previous (by decide) post.kept, control.trans post.control, post.call.1,
-    post.call.2.1, post.opcode, post.charged⟩
+  obtain ⟨w, run, _⟩ := toHashAt ret via first before trace ready sigItem keyItem copy
+    control env images image ctx code dispatch size
+  exact ⟨w, run⟩
 
 /-- For any 20-byte hash and two unlocking pushes, Step charges
 OP_HASH160 and calls its handler. The index still denotes byte one. -/

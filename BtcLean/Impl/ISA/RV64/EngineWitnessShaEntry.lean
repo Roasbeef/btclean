@@ -39,6 +39,31 @@ def ShaAt (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Script.To
   Span permissions.writable (u.regs 2 + 8) 32 ∧
   ∀ j (hj : j < key.data.length), u.mem (u.regs 10 + word j) = key.data[j].toBitVec
 
+/-- The checked call to SHA-256 writes only in the Hash160 frame.
+Both the call and the frame relate to this exact helper entry. -/
+theorem HashAt.shaFramed (run : HashAt m i sig h signature key t)
+    (guard : readLE m (0x6000 + 16) 8 = 0x7000)
+    (jump : Loaded live old m btcdRV64Sha256TrampolineBase btcdRV64Sha256Trampoline
+      (TextAccess permissions btcdRV64Sha256TrampolineBase btcdRV64Sha256Trampoline.size))
+    (code : Loaded live old m btcdRV64Sha256Base btcdRV64Sha256
+      (TextAccess permissions btcdRV64Sha256Base btcdRV64Sha256.size)) :
+    ∃ u, ShaAt m i sig h signature key u ∧
+      Scan.Framed t.mem u.mem (hashBase old) 296 := by
+  obtain ⟨u, call⟩ := run.toSha guard jump
+  have frame : Scan.Framed t.mem u.mem (hashBase old) 296 := by
+    rw [call.memory]
+    exact shaStores_framed _ _ _ _
+  have data := run.views.after frame
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, pos, bound, _⟩ := id run
+  refine ⟨u, ?_, frame⟩
+  refine ⟨⟨t, run, call⟩, data, code.after data.kept, pos, bound, call.len, ?_, ?_, ?_⟩
+  · rw [call.ptr]
+    exact (data.second.2.2 pos).access
+  · rw [call.stack]
+    exact writable (by decide) (by decide)
+  · rw [call.ptr]
+    exact data.second.2.1
+
 /-- The reached Hash160 call supplies the complete SHA-256 input and
 the checked call preserves the earlier payloads and the result object. -/
 theorem HashAt.sha (run : HashAt m i sig h signature key t)
@@ -48,18 +73,8 @@ theorem HashAt.sha (run : HashAt m i sig h signature key t)
     (code : Loaded live old m btcdRV64Sha256Base btcdRV64Sha256
       (TextAccess permissions btcdRV64Sha256Base btcdRV64Sha256.size)) :
     ∃ u, ShaAt m i sig h signature key u := by
-  obtain ⟨u, call⟩ := run.toSha guard jump
-  have data := run.views.after (next := u.mem) (by
-    rw [call.memory]
-    exact shaStores_framed _ _ _ _)
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, pos, bound, _⟩ := id run
-  refine ⟨u, ⟨t, run, call⟩, data, code.after data.kept, pos, bound, call.len, ?_, ?_, ?_⟩
-  · rw [call.ptr]
-    exact (data.second.2.2 pos).access
-  · rw [call.stack]
-    exact writable (by decide) (by decide)
-  · rw [call.ptr]
-    exact data.second.2.1
+  obtain ⟨u, sha, _⟩ := run.shaFramed guard jump code
+  exact ⟨u, sha⟩
 
 /-- The represented caller uses the same transaction, scripts and images
 from the constructor through the first cryptographic primitive. -/

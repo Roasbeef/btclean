@@ -526,6 +526,9 @@ Checked claims:
 * [RV64.EngineWitness.KeyHash.keyHashPushed](RV64/EngineWitnessKeyHashPushed.lean)
   checks the post-HASH160 stack limit and pushes the locking
   script's twenty bytes above the intact signature, key and digest.
+* [RV64.EngineWitness.KeyHash.hashStepHolding](RV64/EngineWitnessLockedHash.lean)
+  keeps the constructor's transaction words, both script headers and the
+  zero separator through the three hash replies and the return to Step.
 * [RV64.EngineWitness.KeyHash.hashStep](RV64/EngineWitnessHashStep.lean)
   checks all three returns from the digest publication to Step,
   with the original signature and key below the twenty-byte result.

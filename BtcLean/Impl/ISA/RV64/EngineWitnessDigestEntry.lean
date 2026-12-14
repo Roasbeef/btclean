@@ -56,15 +56,15 @@ def HashEntry (i count : Nat) (sig h : List UInt8) (signature key : Script.Token
   HashEntryIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
     i sig h signature key
 
-/-- For any two nonempty unlocking pushes, the actual RV64 hash call
-receives the second payload, retaining its original size and capacity. -/
-theorem hashIn {initial : Memory}
+/-- The concrete descriptor-checked allocation and call to Hash160
+retain the same transaction and both script headers. -/
+theorem hashHolding {initial : Memory}
     (valid : i < count) (fit : count ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
     (ok : Segment.Installed initial
       (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
-    HashEntryIn initial i sig h signature key := by
-  obtain ⟨s, w, run, req⟩ := reachDigestIn valid fit unlock size ok
+    ∃ t, HashAt initial i sig h signature key t ∧ FromConstructor initial i sig h t.mem := by
+  obtain ⟨s, w, run, req, held⟩ := reachDigestHolding valid fit unlock size ok
   obtain ⟨_, _, _, _, _, _, _, _, _, _, atCall, first, second, _, _, _, _, index, charged⟩ :=
     id run
   have before := AtRequest.keeps req atCall.kept
@@ -79,7 +79,16 @@ theorem hashIn {initial : Memory}
   have top := (second.keep slots (by decide) before).keep call.slots (by decide) kept
   have head := req.head separateHash atCall.header
   obtain ⟨pos, bound⟩ := unlock.bounds key (by simp)
-  refine ⟨t, ⟨s, w, run, req, typed, info, byte.2.1, call⟩, kept,
+  have fixed : FromConstructor initial i sig h t.mem := by
+    apply held.after
+    intro a n read
+    have prior : Span (prior 4) a n :=
+      read.held (priorSpan (by decide)) (priorSpan (by decide))
+    refine (call.keep prior (read.apart ?_ ?_)).trans
+      (req.keep (read.apart ?_ ?_) read.away.2.2.1)
+    all_goals exact separate (by decide) (by decide) (by decide)
+  refine ⟨t, ?_, fixed⟩
+  refine ⟨⟨s, w, run, req, typed, info, byte.2.1, call⟩, kept,
     (DigestLayout.codeIn ok 25 rfl (by decide +kernel)).after kept, call.saved, call.zeroed,
     (call.engine 376 (by decide)).trans ?_, (call.engine 160 (by decide)).trans ?_,
     ⟨(call.engine 288 (by decide)).trans head.1,
@@ -94,6 +103,17 @@ theorem hashIn {initial : Memory}
   intro j hj
   rw [call.ptr]
   exact top.2.1 j hj
+
+/-- For any two nonempty unlocking pushes, the actual RV64 hash call
+receives the second payload, retaining its original size and capacity. -/
+theorem hashIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    HashEntryIn initial i sig h signature key := by
+  obtain ⟨t, run, _⟩ := hashHolding valid fit unlock size ok
+  exact ⟨t, run⟩
 
 /-- The original caller specializes this path to its initial memory. -/
 theorem hash (valid : i < count) (fit : count ≤ 2 ^ 21)

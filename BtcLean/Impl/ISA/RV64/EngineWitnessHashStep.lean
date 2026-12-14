@@ -58,6 +58,27 @@ def HashStep (i count : Nat) (sig h : List UInt8) (signature key : Script.Token)
   HashStepIn (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
     i sig h signature key
 
+/-- Publication followed by all three returns resumes Step at the charged
+index, retaining the caller fields from the start of the hash handler. -/
+theorem PlacedHash.toStep {initial : Memory} (place : PlacedHash b c)
+    (start : HashRunAt initial i sig h signature key q)
+    (held : HashKept q.mem c.mem)
+    (stack : PublishedStack initial c.mem sig signature key) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    ∃ z, AfterPublication initial i sig h signature key c z := by
+  obtain ⟨z, finished⟩ := place.leave stack
+    (DigestLayout.codeIn ok 35 rfl (by decide +kernel))
+    (DigestLayout.reloadIn ok 37 rfl (text 30 rfl (by decide +kernel)))
+    (DigestLayout.reloadIn ok 26 rfl (text 24 rfl (by decide +kernel))) (held.step start)
+  have ctx := Split.parsed (data := 0x9000) (by decide) (by decide)
+    (SplitFixture.lockingIn ok) (keyHashParses size) ((keyHashLength size).le.trans (by decide))
+  rw [keyHashLength size] at ctx
+  have resume := finished.after start held stack (DigestLayout.setupIn ok).1
+    (DigestLayout.imageIn ok) ctx
+  have same := finished.2.2.2.2.2.2
+  exact ⟨z, finished, same.symm ▸ stack, resume, q, start, same.symm ▸ held⟩
+
 /-- After computing and publishing HASH160 of the selected second
 unlocking item, the three real returns reach Step +214 with nil error. -/
 theorem hashStepIn {initial : Memory}
@@ -78,18 +99,8 @@ theorem hashStepIn {initial : Memory}
   obtain ⟨out, a, b, c, answer, sum, left, right, place, stack, _⟩ := again third
   obtain ⟨q, start, kept⟩ := run.origin
   have held := kept.trans (place.higher prev after enter sum left right)
-  obtain ⟨z, finished⟩ := place.leave stack
-    (DigestLayout.codeIn ok 35 rfl (by decide +kernel))
-    (DigestLayout.reloadIn ok 37 rfl (text 30 rfl (by decide +kernel)))
-    (DigestLayout.reloadIn ok 26 rfl (text 24 rfl (by decide +kernel))) (held.step start)
-  have ctx := Split.parsed (data := 0x9000) (by decide) (by decide)
-    (SplitFixture.lockingIn ok) (keyHashParses size) ((keyHashLength size).le.trans (by decide))
-  rw [keyHashLength size] at ctx
-  have resume := finished.after start held stack (DigestLayout.setupIn ok).1
-    (DigestLayout.imageIn ok) ctx
-  have same := finished.2.2.2.2.2.2
-  exact ⟨out, a, b, c, answer, sum, left, right, place, stack, z, finished,
-    same.symm ▸ stack, resume, q, start, same.symm ▸ held⟩
+  exact ⟨out, a, b, c, answer, sum, left, right, place, stack,
+    place.toStep start held stack size ok⟩
 
 /-- The original caller specializes this path to its initial memory. -/
 theorem hashStep (valid : i < count) (fit : count ≤ 2 ^ 21)

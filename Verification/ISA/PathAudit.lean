@@ -695,6 +695,8 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessEqualCompared
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualLoaded
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualDispatch
 import BtcLean.Impl.ISA.RV64.EngineWitnessKeyHashPushed
+import BtcLean.Impl.ISA.RV64.EngineWitnessLock
+import BtcLean.Impl.ISA.RV64.EngineWitnessLockedHash
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashStep
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashPublished
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashResult
@@ -3299,6 +3301,7 @@ private def forEachCheckedPath
     ``ISA.RV64.EngineWitness.KeyHash.equalLoaded,
     ``ISA.RV64.EngineWitness.KeyHash.equalDispatch,
     ``ISA.RV64.EngineWitness.KeyHash.keyHashPushed,
+    ``ISA.RV64.EngineWitness.KeyHash.hashStepHolding,
     ``ISA.RV64.EngineWitness.KeyHash.hashStep,
     ``ISA.RV64.EngineWitness.KeyHash.hashPublished,
     ``ISA.RV64.EngineWitness.KeyHash.hashReturned,
@@ -4847,7 +4850,7 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDup,
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDupHolding,
           ``ISA.RV64.Execute.PushReady.hash, ``ISA.RV64.Execute.PushReady.pushEffects,
           ``ISA.RV64.Execute.readStepOfRead, ``ISA.RV64.Execute.dispatchEntry,
           ``ISA.SpendImages.btcdRV64OpcodeEqualVerifyBase, ``ISA.RV64.checked_of_decodeAt,
@@ -4885,7 +4888,7 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDup,
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDupHolding,
           ``ISA.RV64.Execute.invokeRipemd, ``ISA.RV64.Execute.invokeWrite,
             ``ISA.RV64.Execute.invokeSum, ``ISA.ShaReply.digest,
           ``ISA.Ripemd.Buffered.digest, ``ISA.RV64.Execute.storeHash,
@@ -4893,6 +4896,41 @@ private def forEachCheckedPath
           ``ISA.RV64.Execute.stackLimitPush, ``ISA.RV64.Execute.storePush,
             ``ISA.RV64.checked_of_decodeAt,
           ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.KeyHash.hashStepHolding then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.EngineWitness.KeyHash.shaHolding,
+            ``ISA.RV64.EngineWitness.KeyHash.ShaRequest.serve, ``ISA.RV64.EngineWitness.KeyHash.ShaAt.finish,
+            ``ISA.RV64.EngineWitness.KeyHash.AfterSha.arrive, ``ISA.RV64.EngineWitness.KeyHash.RipemdAt.toWrite,
+            ``ISA.RV64.EngineWitness.KeyHash.WriteAt.finish, ``ISA.RV64.EngineWitness.KeyHash.AfterWrite.toSum,
+            ``ISA.RV64.EngineWitness.KeyHash.SumAt.finish, ``ISA.RV64.EngineWitness.KeyHash.AfterSum.leave,
+            ``ISA.RV64.EngineWitness.KeyHash.AfterRipemd.leave, ``ISA.RV64.EngineWitness.KeyHash.AfterHash.place,
+            ``ISA.RV64.EngineWitness.KeyHash.PlacedHash.higher, ``ISA.RV64.EngineWitness.KeyHash.PlacedHash.toStep,
+            ``ISA.RV64.EngineWitness.KeyHash.FromConstructor.throughHash]),
+          (``ISA.RV64.EngineWitness.KeyHash.shaHolding,
+            [``ISA.RV64.EngineWitness.KeyHash.hashHolding, ``ISA.RV64.EngineWitness.KeyHash.HashAt.shaFramed,
+            ``ISA.RV64.EngineWitness.KeyHash.FromConstructor.throughHash]),
+          (``ISA.RV64.EngineWitness.KeyHash.hashHolding,
+            [``ISA.RV64.EngineWitness.KeyHash.FromConstructor.after, ``ISA.RV64.EngineWitness.KeyHash.DigestCall.keep,
+            ``ISA.RV64.Execute.HashRequest.keep]),
+          (``ISA.RV64.EngineWitness.KeyHash.reachDigestHolding,
+            [``ISA.RV64.EngineWitness.KeyHash.FromConstructor.hash, ``ISA.RV64.EngineWitness.KeyHash.reachOnHolding, ``ISA.RV64.EngineWitness.KeyHash.toHashAt]),
+          (``ISA.RV64.EngineWitness.KeyHash.FromConstructor.hash,
+            [``ISA.RV64.Execute.hashMemory_read, ``ISA.RV64.Execute.ReadEffects.keep,
+            ``ISA.RV64.Execute.FixedRead.away, ``ISA.RV64.EngineWitness.KeyHash.FromConstructor.after]),
+          (``ISA.RV64.EngineWitness.KeyHash.FromConstructor.throughHash,
+            [``ISA.RV64.EngineWitness.KeyHash.FromConstructor.after, ``ISA.RV64.EngineWitness.KeyHash.fixedSpan,
+            ``ISA.RV64.Execute.FixedRead.away, ``ISA.RV64.Execute.FixedRead.apart]),
+          (``ISA.RV64.EngineWitness.KeyHash.FromConstructor.after, [``ISA.RV64.Execute.Locked.after])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash,
+          ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
+          ``ISA.RV64.Execute.invokeSha, ``ISA.RV64.Execute.invokeRipemd,
+          ``ISA.RV64.Execute.invokeWrite, ``ISA.RV64.Execute.invokeSum,
+          ``ISA.ShaReply.digest, ``ISA.Ripemd.Buffered.digest, ``BtcLean.Hash160.hash160,
+          ``ISA.RV64.Execute.storeHash, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.hashStep then
       for (caller, parts) in [
@@ -4902,6 +4940,8 @@ private def forEachCheckedPath
             [``ISA.RV64.EngineWitness.KeyHash.hashPublishedIn,
             ``ISA.RV64.EngineWitness.KeyHash.ShaAt.origin,
             ``ISA.RV64.EngineWitness.KeyHash.PlacedHash.higher,
+            ``ISA.RV64.EngineWitness.KeyHash.PlacedHash.toStep]),
+          (``ISA.RV64.EngineWitness.KeyHash.PlacedHash.toStep, [
             ``ISA.RV64.EngineWitness.KeyHash.PlacedHash.leave,
             ``ISA.RV64.EngineWitness.KeyHash.HashKept.step,
             ``ISA.RV64.EngineWitness.KeyHash.HashReturns.after,
@@ -4928,7 +4968,7 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDup,
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDupHolding,
           ``ISA.RV64.Execute.invokeRipemd, ``ISA.RV64.Execute.invokeWrite,
             ``ISA.RV64.Execute.invokeSum, ``ISA.ShaReply.digest,
           ``ISA.Ripemd.Buffered.digest, ``ISA.RV64.Execute.storeHash,
@@ -4965,7 +5005,7 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       unless (deps ``ISA.RV64.Execute.fillHashObject).contains ``ISA.RV64.Execute.transferByte do
         throwError "{n} omits the linked digest transfer"
-      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDup,
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDupHolding,
           ``ISA.RV64.Execute.invokeRipemd, ``ISA.RV64.Execute.invokeWrite,
             ``ISA.RV64.Execute.invokeSum, ``ISA.ShaReply.digest,
           ``ISA.Ripemd.Buffered.digest, ``ISA.SpendImages.btcdRV64OpcodeHash160,
@@ -5009,7 +5049,7 @@ private def forEachCheckedPath
           ``ISA.RV64.Execute.hashLocalCopy, ``ISA.RV64.Execute.hashReturnCopy] do
         unless (deps copy).contains ``ISA.RV64.Execute.transferByte do
           throwError "{copy} omits the checked byte transfer"
-      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDup,
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDupHolding,
           ``ISA.RV64.Execute.invokeRipemd, ``ISA.RV64.Execute.invokeWrite,
           ``ISA.RV64.Execute.invokeSum, ``ISA.ShaReply.digest, ``ISA.Ripemd.Buffered.digest,
           ``ISA.RV64.checked_of_decodeAt, ``BtcLean.Hash160.hash160] do
@@ -5053,7 +5093,7 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDup,
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDupHolding,
           ``ISA.RV64.Execute.invokeRipemd, ``ISA.RV64.Execute.invokeWrite,
           ``ISA.ShaReply.digest, ``ISA.SpendImages.btcdRV64RipemdSum,
           ``ISA.RV64.checked_of_decodeAt, ``BtcLean.Ripemd160.ripemd160] do
@@ -5092,7 +5132,7 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDup,
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDupHolding,
           ``ISA.RV64.Execute.invokeRipemd, ``ISA.RV64.Execute.invokeWrite,
           ``ISA.ShaReply.digest, ``ISA.SpendImages.btcdRV64RipemdWrite,
           ``ISA.RV64.checked_of_decodeAt] do
@@ -5118,7 +5158,7 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDup,
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDupHolding,
           ``ISA.RV64.Execute.invokeRipemd, ``ISA.ShaReply.digest, ``ISA.RV64.Execute.ripemdStore,
           ``ISA.RV64.Execute.ripemdSpills_framed, ``ISA.RV64.Execute.clearReceiver_framed,
           ``ISA.RV64.Execute.ripemdInit_framed, ``ISA.SpendImages.btcdRV64Ripemd160,
@@ -5147,7 +5187,7 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDup,
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDupHolding,
           ``ISA.RV64.Execute.invokeSha, ``ISA.ShaReply.digest, ``ISA.RV64.Execute.signedStore,
           ``ISA.Core.Copy.Prefix.advance, ``ISA.SpendImages.btcdRV64Hash160,
           ``ISA.SpendImages.btcdRV64Ripemd160, ``ISA.SpendImages.btcdRV64RipemdWrite,
@@ -5195,6 +5235,8 @@ private def forEachCheckedPath
             ``ISA.RV64.EngineWitness.DigestLayout.guardIn,
             ``ISA.RV64.EngineWitness.DigestLayout.codeIn]),
           (``ISA.RV64.EngineWitness.KeyHash.HashAt.sha,
+            [``ISA.RV64.EngineWitness.KeyHash.HashAt.shaFramed]),
+          (``ISA.RV64.EngineWitness.KeyHash.HashAt.shaFramed,
             [``ISA.RV64.EngineWitness.KeyHash.HashAt.toSha,
               ``ISA.RV64.EngineWitness.KeyHash.HashAt.views,
               ``ISA.RV64.EngineWitness.KeyHash.HashLive.after, ``ISA.RV64.Execute.shaStores_framed,
@@ -5214,7 +5256,7 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDup,
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDupHolding,
           ``ISA.RV64.Execute.hashPop, ``ISA.RV64.Execute.hashAllocate, ``ISA.DigestInfo.rv64,
           ``ISA.RV64.EngineWitness.KeyHash.digestReply, ``ISA.RV64.Execute.hashInvoke,
           ``ISA.SpendImages.btcdRV64Hash160, ``ISA.SpendImages.btcdRV64Sha256,
@@ -5232,7 +5274,9 @@ private def forEachCheckedPath
             [``ISA.RV64.EngineWitness.DigestLayout.fits]),
           (``ISA.RV64.EngineWitness.DigestLayout.entryIn, [``ISA.Spend.SplitFixture.entryIn]),
           (``ISA.RV64.EngineWitness.KeyHash.hashIn,
-            [``ISA.RV64.EngineWitness.KeyHash.reachDigestIn,
+            [``ISA.RV64.EngineWitness.KeyHash.hashHolding]),
+          (``ISA.RV64.EngineWitness.KeyHash.hashHolding,
+            [``ISA.RV64.EngineWitness.KeyHash.reachDigestHolding,
             ``ISA.RV64.EngineWitness.DigestLayout.digestIn,
             ``ISA.RV64.EngineWitness.DigestLayout.codeIn,
             ``ISA.RV64.EngineWitness.KeyHash.AtRequest.typed,
@@ -5246,9 +5290,11 @@ private def forEachCheckedPath
             ``ISA.RV64.EngineWitness.KeyHash.DigestCall.engine,
             ``ISA.RV64.Execute.HashRequest.head, ``ISA.RV64.Execute.PushItem.keep]),
           (``ISA.RV64.EngineWitness.KeyHash.reachDigestIn,
+            [``ISA.RV64.EngineWitness.KeyHash.reachDigestHolding]),
+          (``ISA.RV64.EngineWitness.KeyHash.reachDigestHolding,
             [``ISA.RV64.EngineWitness.DigestLayout.entryIn,
               ``ISA.RV64.EngineWitness.DigestLayout.setupIn,
-              ``ISA.RV64.EngineWitness.KeyHash.reachOn, ``ISA.RV64.EngineWitness.KeyHash.toHash,
+              ``ISA.RV64.EngineWitness.KeyHash.reachOnHolding, ``ISA.RV64.EngineWitness.KeyHash.toHashAt,
               ``ISA.RV64.EngineWitness.KeyHash.HashRunAt.request]),
           (``ISA.RV64.EngineWitness.KeyHash.AtRequest.typed, [``ISA.DigestInfo.rv64]),
           (``ISA.RV64.EngineWitness.KeyHash.AtRequest.invokeHash,
@@ -5264,7 +5310,7 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.Spend.SplitFixture.entryIn, ``ISA.Spend.SplitFixture.unlockingIn,
           ``ISA.Spend.SplitFixture.lockingIn, ``ISA.RV64.NewEngine.returns_unlessHash,
-          ``ISA.RV64.Execute.executePairDup, ``ISA.RV64.Execute.PushReady.hash,
+          ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
           ``ISA.RV64.Execute.hashEnter, ``ISA.RV64.Execute.nipTop, ``ISA.RV64.Execute.hashAllocate,
           ``ISA.RV64.EngineWitness.KeyHash.digestReply, ``ISA.RV64.EngineWitness.KeyHash.zeroDigest,
           ``ISA.SpendImages.btcdRV64DigestType, ``ISA.SpendImages.btcdRV64ByteType,
@@ -5299,7 +5345,7 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDup,
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDupHolding,
           ``ISA.RV64.Execute.PushReady.hash, ``ISA.RV64.Execute.selectHash,
           ``ISA.SpendImages.btcdRV64OpcodeHash160, ``ISA.SpendImages.btcdRV64NipN,
           ``ISA.SpendImages.btcdRV64NewObjectTrampoline, ``ISA.SpendImages.btcdRV64NewObject,
@@ -5325,7 +5371,7 @@ private def forEachCheckedPath
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.Spend.SplitFixture.entry, ``ISA.RV64.NewEngine.returns_unlessHash,
-          ``ISA.RV64.Execute.executePairDup, ``ISA.RV64.Execute.PushReady.hash,
+          ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
           ``ISA.RV64.Next.checked_readSlice, ``ISA.RV64.Execute.upperOpcode,
           ``ISA.RV64.Execute.selectHash, ``ISA.SpendImages.btcdRV64OpcodeHash160,
           ``ISA.RV64.checked_of_decodeAt] do
@@ -5338,7 +5384,9 @@ private def forEachCheckedPath
           (n, [``ISA.RV64.EngineWitness.KeyHash.reach, ``ISA.RV64.EngineWitness.KeyHash.toHash,
             ``ISA.RV64.EngineWitness.DupLayout.setup, ``ISA.RV64.EngineWitness.DupLayout.image,
             ``ISA.RV64.EngineWitness.DupLayout.reload, ``ISA.Spend.SplitFixture.locking]),
-          (``ISA.RV64.EngineWitness.KeyHash.toHash, [``ISA.RV64.Execute.PushReady.hash,
+          (``ISA.RV64.EngineWitness.KeyHash.toHash,
+            [``ISA.RV64.EngineWitness.KeyHash.toHashAt]),
+          (``ISA.RV64.EngineWitness.KeyHash.toHashAt, [``ISA.RV64.Execute.PushReady.hash,
             ``ISA.RV64.Execute.PushItem.keep, ``ISA.RV64.Execute.PushControl.trans]),
           (``ISA.RV64.Execute.PushReady.readHandler, [``ISA.RV64.Execute.readStepOfRead]),
           (``ISA.RV64.Execute.PushReady.hash, [``ISA.RV64.Execute.PushReady.readHandler,
@@ -5357,7 +5405,7 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDup,
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDupHolding,
           ``ISA.RV64.Execute.dupOne, ``ISA.RV64.Next.checked_readSlice,
           ``ISA.RV64.Execute.ReadCall.countedInRange, ``ISA.RV64.Execute.upperOpcode,
           ``ISA.RV64.Execute.chargeAt, ``ISA.SpendImages.btcdRV64OpcodeHash160Base,
@@ -5373,9 +5421,11 @@ private def forEachCheckedPath
             ``ISA.RV64.EngineWitness.DupLayout.entry, ``ISA.RV64.EngineWitness.DupLayout.setup,
             ``ISA.RV64.EngineWitness.DupLayout.image, ``ISA.RV64.EngineWitness.DupLayout.helper,
             ``ISA.RV64.EngineWitness.Split.parsed, ``ISA.RV64.EngineWitness.KeyHash.reachOn]),
-          (``ISA.RV64.EngineWitness.KeyHash.reachOn, [``ISA.RV64.EngineWitness.returnedPtrs,
+          (``ISA.RV64.EngineWitness.KeyHash.reachOn,
+            [``ISA.RV64.EngineWitness.KeyHash.reachOnHolding]),
+          (``ISA.RV64.EngineWitness.KeyHash.reachOnHolding, [``ISA.RV64.EngineWitness.returnedPtrs,
             ``ISA.RV64.EngineWitness.conversion, ``ISA.RV64.NewEngine.returns_unlessHash,
-            ``ISA.RV64.Execute.executePairDup])] do
+            ``ISA.RV64.Execute.executePairDupHolding])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
@@ -6774,7 +6824,7 @@ private def forEachCheckedPath
       for part in [``ISA.RV64.EngineWitness.KeyHash.selected, ``ISA.X86.EngineWitness.KeyHash.selected,
           ``ISA.RV64.VerifySplitFixture.KeyHash.reach, ``ISA.X86.Verify.SequencePool.KeyHash.reach] do
         unless direct.contains part do throwError "{n} missing direct edge to {part}"
-      for part in [``ISA.RV64.Execute.executePairDup, ``ISA.X86.Execute.executePairDup,
+      for part in [``ISA.RV64.Execute.executePairDupHolding, ``ISA.X86.Execute.executePairDup,
           ``ISA.RV64.Verify.MainStack.enterDup, ``ISA.X86.Verify.reachKeyHashDup,
           ``ISA.RV64.EngineWitness.KeyHash.selectedBytes, ``ISA.X86.EngineWitness.KeyHash.selectedBytes,
           ``ISA.Spend.keyHashParses, ``ISA.Spend.PushSequence.pairLength,

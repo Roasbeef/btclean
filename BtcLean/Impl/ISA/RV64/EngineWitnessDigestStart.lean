@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.EngineWitnessDigestLayout
+import BtcLean.Impl.ISA.RV64.EngineWitnessLock
 
 /-!
   # RV64 OP_HASH160 on the digest layout
@@ -32,15 +33,16 @@ theorem stock (valid : i < count) (fit : count ≤ 2 ^ 21)
   .stock (DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide))
     ((keyHashLength size).le.trans (by decide)))
 
-/-- The larger layout reaches the allocation entry with the same engine
-and first two scripts as the earlier caller. -/
-theorem reachDigestIn {initial : Memory}
+/-- The actual request follows the constructor, DUP and charged OP_HASH160.
+The reached handler retains its original transaction and both script headers. -/
+theorem reachDigestHolding {initial : Memory}
     (valid : i < count) (fit : count ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
     (ok : Segment.Installed initial
       (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
     ∃ s w, HashRunAt initial
-      i sig h signature key s ∧ AtRequest sig signature key s w := by
+      i sig h signature key s ∧ AtRequest sig signature key s w ∧
+      FromConstructor initial i sig h s.mem := by
   let pk := Script.payToPubKeyHashScript h
   let m := initial
   have sigSmall := unlock.pairLength.trans (by decide : 1050 ≤ 10000)
@@ -70,20 +72,33 @@ theorem reachDigestIn {initial : Memory}
   have jump : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
       (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size) :=
     DigestLayout.reloadIn ok 37 rfl (text 30 rfl (by decide +kernel))
-  obtain ⟨s, u, ret, via, step, before, t, trace, ready, original, top, copy, control, _⟩ :=
-    reachOn (i := i) (count := count) (pk := pk) (rest := 20 :: (h ++ [136, 172]))
+  obtain ⟨s, u, ret, via, step, before, t, trace, ready, original, top, copy, ctrl, _⟩ :=
+    reachOnHolding (i := i) (count := count) (pk := pk) (rest := 20 :: (h ++ [136, 172]))
       unlock sigSmall start pkSize e rfl rfl env support (DigestLayout.guardIn ok)
       image first second
       images drop code jump
       (DigestLayout.reloadIn ok 43 rfl (DupLayout.helper prior))
   rw [pkSize] at second
-  obtain ⟨w, run⟩ := toHash (h := h) ret via step before trace ready original top copy
-    control env images image second code jump size
+  obtain ⟨w, run, post⟩ := toHashAt (h := h) ret via step before trace ready original top copy
+    ctrl.1 env images image second code jump size
   have handler := run.handler (DigestLayout.codeIn ok 35 rfl (by decide +kernel))
   obtain ⟨out, req⟩ := run.request handler
     (DigestLayout.reloadIn ok 41 rfl (text 34 rfl (by decide +kernel)))
     env.jump (DigestLayout.guardIn ok)
-  exact ⟨w, out, run, req⟩
+  have held : FromConstructor initial i sig h t.mem := ⟨s, ret, ctrl.2⟩
+  exact ⟨w, out, run, req, held.hash post⟩
+
+/-- The larger layout reaches the allocation entry with the same engine
+and first two scripts as the earlier caller. -/
+theorem reachDigestIn {initial : Memory}
+    (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    ∃ s w, HashRunAt initial
+      i sig h signature key s ∧ AtRequest sig signature key s w := by
+  obtain ⟨s, w, run, req, _⟩ := reachDigestHolding valid fit unlock size ok
+  exact ⟨s, w, run, req⟩
 
 /-- The original caller specializes this path to its initial memory. -/
 theorem reachDigest (valid : i < count) (fit : count ≤ 2 ^ 21)
