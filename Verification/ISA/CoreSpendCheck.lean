@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.TokenizerImages
 import BtcLean.Impl.ISA.RV64.Tactic
 import BtcLean.Impl.ISA.RV64.VerifyWitnessMemory
+import BtcLean.Impl.ISA.RV64.VerifySavedWitness
 import BtcLean.Impl.ISA.X86.Tactic
 import BtcLean.Impl.ISA.X86.VerifySavedWitness
 
@@ -101,8 +102,10 @@ private def runRVSteps (target : Word) (linkedNew spill : Bool) (current : RV64.
     let r := s.regs
     if s.pc == coreRV64OperatorNewBase then
       let .alloc size ptr link :: rest := requests | throw "Unexpected operator new."
-      let frame : Word := if size == 1 then 144 else 112
-      unless r 10 == size && r 1 == link && r 2 == 0x8000 - 720 - 1744 - frame do
+      -- The deep copy allocates in VerifyScript after the first EvalScript returns.
+      let frame : Word := if link == coreRV64VerifyScriptBase + 748 ||
+          link == coreRV64VerifyScriptBase + 772 then 0 else 1744 + (if size == 1 then 144 else 112)
+      unless r 10 == size && r 1 == link && r 2 == 0x8000 - 720 - frame do
         throw "Incorrect allocation size, link or stack pointer."
       let t ← if linkedNew then runNew s ptr s 16
         else pure ⟨r 1, fun i => if i == 10 then ptr else r i, s.mem⟩
@@ -389,6 +392,28 @@ private def rvFixture (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
     op pkIndirect witness flags err (coreRV64StackCopyBase + 446)
     (coreRV64ScriptNumBase + 192) (coreRV64StackMoveBase + 314)
   (r, m, fills, heap, expected, verdict)
+
+-- Replay the closed RV64 P2SH example with the unmodified OP_1 memory.
+private def checkSavedRV : IO Unit := do
+  let base := coreRV64VerifyScriptBase
+  let (r, m, fills, heap, expected, verdict) := rvFixture (some 1) false false 1 0 0x4000
+  let args := fun i => if i == 10 then r 11 else if i == 11 then r 10 else r i
+  checkWitness "RV64 saved" 32 args RV64.VerifySavedWitness.regs m RV64.VerifyWitness.parts
+  let copy := [Request.alloc 24 0x5700 (base + 748), .alloc 1 0x5800 (base + 772)]
+  let releases := [Request.free 0x5800 1 (some 1) true, .free 0x5700 24 none true] ++ heap.drop 2
+  let (s, calls) ← IO.ofExcept (runRVTo coreRV64EvalScriptBase false false
+    ⟨base, args, m⟩ 0 (fills.take 2 ++ heap.take 2 ++ copy ++ fills.drop 2) 2200)
+  let sp : Word := 0x8000 - 720
+  let header := fun (a ptr size : Word) => readLE s.mem a 8 == ptr &&
+    readLE s.mem (a + 8) 8 == ptr + size && readLE s.mem (a + 16) 8 == ptr + size
+  unless calls == 2 && s.regs 2 == sp && header (sp + 56) 0x5600 24 &&
+      header (sp + 80) 0x5700 24 && header 0x5600 0x5500 1 && header 0x5700 0x5800 1 &&
+      readLE s.mem 0x5500 1 == 1 && readLE s.mem 0x5800 2 == 1 do
+    throw (IO.userError "Wrong RV64 saved example stack copy.")
+  let (t, visits) ← IO.ofExcept (runRV false false s calls releases 1800)
+  unless visits == 2 && t.regs 10 == verdict && readLE t.mem 0x4000 4 == expected &&
+      [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => t.regs i == args i) do
+    throw (IO.userError "Unexpected RV64 saved example status or caller registers.")
 
 private def checkRV (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
     (flags witness err : Word) : IO Unit := do
@@ -1081,6 +1106,7 @@ def main : IO Unit := do
       CoreSpendCheck.checkSavedX 1 true 0x801 witness err empty
   IO.println "x86-64 passed 22 saved stack copies and returns with four deletes each."
   CoreSpendCheck.checkSavedExample
+  CoreSpendCheck.checkSavedRV
 
   for count in [1, 28, 29, 201] do
     for (flags, witness, err) in [(0, 0, 0), (0x20e15, 0x4500, 0x4000)] do

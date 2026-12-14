@@ -197,6 +197,9 @@ import BtcLean.Impl.ISA.RV64.VerifySavedDestroy
 import BtcLean.Impl.ISA.RV64.VerifySavedRelease
 import BtcLean.Impl.ISA.RV64.VerifyReturnBoth
 import BtcLean.Impl.ISA.RV64.VerifySavedSpend
+import BtcLean.Impl.ISA.RV64.VerifySavedEmpty
+import BtcLean.Impl.ISA.RV64.VerifySavedWitnessResponder
+import BtcLean.Impl.ISA.RV64.VerifySavedWitness
 import BtcLean.Impl.ISA.RV64.VerifyWitness
 import BtcLean.Impl.ISA.RV64.VerifyDecision
 import BtcLean.Impl.ISA.RV64.VerifyTemplates

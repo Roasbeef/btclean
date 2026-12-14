@@ -98,6 +98,42 @@ theorem WitnessView.preserved {empty : Bool} (view : WitnessView p m a empty)
   erw [keep _ _ head, keep _ _ (safe.field 8 8 (by decide))]
   exact view.2.2
 
+/-- The readable size field and a failed template match suffice to
+prepare both linked checks after the verifier prefix. -/
+theorem Suffix.testsOfSize {extra : Word → Nat → Prop}
+    (h : Suffix p live remaining m bias sp low guard r flags witness)
+    (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
+    (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (pk : DataAccess p.readable (r 11 + 28) 4)
+    (keep : Preserved sp (r 15) m heap)
+    (input : Nonmatching p heap (r 11) (Slots (templateLow sp) sp extra)) :
+    TemplateEnv p heap (bias + coreRV64VerifyScriptBase) sp (templateLow sp)
+        guard (selected bias r) r flags.witness witness.isEmpty extra ∧
+      Reserved live (bias + coreRV64VerifyScriptBase) sp low (selected bias r) r flags.witness ∧
+      ClearSafe (bias + coreRV64VerifyScriptBase) sp (selected bias r) r flags.witness := by
+  have first := h.p2sh
+  have second := h.program
+  obtain ⟨p2sh, program, _⟩ := shapeLocations bias
+  rw [← p2sh] at first
+  rw [← program] at second
+  obtain ⟨text, clear⟩ := loaded.templates keep
+  have cell := (env.after keep).ptr
+  have protect := h.cell
+  rw [← same_cell] at cell protect
+  have size := h.length
+  have pointer := h.vector
+  refine ⟨⟨text, first.after keep, second.after keep, templateTop sp, frames.templates.1,
+    ⟨frames.1, frames.2.1⟩, frames.templates.2,
+    ⟨cell.1, cell.2.2.templates, cell.2.1⟩,
+    ⟨env.value.1, env.value.2.2.templates⟩,
+    ⟨pk, size.2.2.templates, input⟩, ?_⟩,
+    ⟨h.verifier.mono h.subset, first.2.2.2, second.2.2.2, protect, size,
+      fun on => (pointer on).1⟩,
+    clear, size.2.2.clear, cell.2.2.clear, fun on => (pointer on).1.2.2.clear⟩
+  intro on
+  have safe := (pointer on).1.2.2
+  exact ⟨safe.templates, (pointer on).2.preserved keep safe⟩
+
 /-- Both template checks see the represented inputs preserved by
 the verifier prefix along with the loaded symbols and witness view. -/
 theorem Suffix.testsFor {bytes : List UInt8} {extra : Word → Nat → Prop}
@@ -111,29 +147,7 @@ theorem Suffix.testsFor {bytes : List UInt8} {extra : Word → Nat → Prop}
         guard (selected bias r) r flags.witness witness.isEmpty extra ∧
       Reserved live (bias + coreRV64VerifyScriptBase) sp low (selected bias r) r flags.witness ∧
       ClearSafe (bias + coreRV64VerifyScriptBase) sp (selected bias r) r flags.witness := by
-  have first := h.p2sh
-  have second := h.program
-  obtain ⟨p2sh, program, _⟩ := shapeLocations bias
-  rw [← p2sh] at first
-  rw [← program] at second
-  obtain ⟨text, clear⟩ := loaded.templates keep
-  have current := pk.after env keep
-  have cell := (env.after keep).ptr
-  have protect := h.cell
-  rw [← same_cell] at cell protect
-  have size := h.length
-  have pointer := h.vector
-  refine ⟨⟨text, first.after keep, second.after keep, templateTop sp, frames.templates.1,
-    ⟨frames.1, frames.2.1⟩, frames.templates.2,
-    ⟨cell.1, cell.2.2.templates, cell.2.1⟩,
-    ⟨env.value.1, env.value.2.2.templates⟩,
-    ⟨current.size, size.2.2.templates, input⟩, ?_⟩,
-    ⟨h.verifier.mono h.subset, first.2.2.2, second.2.2.2, protect, size,
-      fun on => (pointer on).1⟩,
-    clear, size.2.2.clear, cell.2.2.clear, fun on => (pointer on).1.2.2.clear⟩
-  intro on
-  have safe := (pointer on).1.2.2
-  exact ⟨safe.templates, (pointer on).2.preserved keep safe⟩
+  exact h.testsOfSize loaded frames env pk.size keep input
 
 /-- The selected coin's represented byte yields a short script in
 both layouts. All other template inputs follow from the original

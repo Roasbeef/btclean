@@ -1292,6 +1292,10 @@ Checked claims:
   write and computes the saved vector capacity.
   [Verify.releaseSaved](RV64/VerifySavedRelease.lean) checks both
   sized delete requests and the return to the main stack destructor.
+* [Verify.returns_savedEmpty](RV64/VerifySavedEmpty.lean) allows
+  an empty locking script after a positive numeric push with P2SH
+  enabled. [VerifySavedWitness.savedRun](RV64/VerifySavedWitness.lean)
+  supplies the caller and runtime for the same OP_1 spend as x86-64.
 * [Verify.returns_savedNops](RV64/VerifySavedSpend.lean) proves
   the RV64 return from entry for a positive numeric input followed
   by a locking script of OP_NOPs with P2SH enabled. Core returns

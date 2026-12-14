@@ -2221,6 +2221,15 @@ caller registers and protected reads through the final return.
 
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySavedSpend`.
 
+The [empty locking case](../../BtcLean/Impl/ISA/RV64/VerifySavedEmpty.lean)
+shares the template tests with the OP_NOP case. Only the prevector
+size is needed for an empty script. The
+[closed OP_1 example](../../BtcLean/Impl/ISA/RV64/VerifySavedWitness.lean)
+uses the same transaction as x86-64. The RV64 replay swaps the
+script arguments, enables P2SH and checks four fills, the two pairs
+of allocations, both stacks and the four deletes through RET.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySavedWitness`.
+
 [Verify.returns_opcodeFailure](../../BtcLean/Impl/ISA/RV64/VerifyOpcodeFailure.lean)
 checks the first nonempty script with SIGPUSHONLY off. It covers
 0 through 201 OP_NOPs followed by any of 140
