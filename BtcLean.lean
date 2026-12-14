@@ -424,6 +424,10 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashCaller
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCallerEntry
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCallerReads
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashDecisionFrame
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashFailureReport
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashReaderEpilogue
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashFailureFields
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashFailureEval
 import BtcLean.Impl.ISA.RV64.VerifySplitPreserve
 import BtcLean.Impl.ISA.RV64.VerifySplitReady
 import BtcLean.Impl.ISA.RV64.VerifySplitLibrary

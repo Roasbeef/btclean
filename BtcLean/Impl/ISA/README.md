@@ -1939,6 +1939,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.failComparison](RV64/VerifyKeyHashFailureEval.lean)
+  checks RV64 Core status 11, reader destruction and the false return to
+  VerifyScript on every mismatch.
 * [RV64.VerifySplitFixture.KeyHash.branchCaller](RV64/VerifyKeyHashDecisionFrame.lean)
   retains the original RV64 locking call, the verifier’s empty backup,
   both sets of saved registers and the linked canary across both branches.

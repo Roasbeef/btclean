@@ -3636,6 +3636,13 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 mismatch return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashFailureEval.lean)
+resumes at the checked error block, reloads the empty alternate stack and
+stores error 11. A sized delete releases the twenty-byte reader buffer.
+The epilogue verifies the canary, restores the registers and returns zero
+to `VerifyScript+328` with the status intact.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashFailureEval`.
+
 The [RV64 return frames](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashDecisionFrame.lean)
 start at the locking call with return offset 328 in `VerifyScript`.
 The hash scratch region, current stack and heap are disjoint from both
