@@ -12,6 +12,7 @@ import BtcLean.Impl.ISA.TokenizerImages
   in the interpreter frame.
 
   Checked claims:
+  * The four saved signature arguments survive loop initialization.
   * The first iteration stores the references, clears conditional depth
     and initializes both counters and the disabled-opcode mask.
   * Inline and external storage reach the same linked reader with the
@@ -50,17 +51,18 @@ def ReaderCall (base : Word) (r : Nat → Word) (m : Memory) (t : State) : Prop 
 set_option maxHeartbeats 1200000 in
 -- Initialize the frame slots through the last store preceding the loop.
 /-- The first iteration installs the three references, marks execution
-active, installs the enabled bits and clears the depth and counters. -/
+active, installs the enabled bits and clears the depth and counters. The
+signature arguments are unchanged. -/
 theorem beginLoop (mapped : Text.Mapped base body m)
     (safe : DisjointRead sp 1744 base body.size)
     (write : Span p.writable sp 1744) (aligned : sp.toNat % 8 = 0) (top : r 2 = sp)
-    (ex : TextAccess p base body.size) :
+    (ex : TextAccess p base body.size) (carry : Bool := false) :
     CheckedArrives p ⟨base + 342, r, m⟩ (fun t =>
       t.pc = base + 372 ∧ t.regs 23 = 0 ∧ t.regs 24 = -1 ∧
       (∀ j, j ≠ 15 → j ≠ 23 → j ≠ 24 → t.regs j = r j) ∧
       References t.mem sp ∧ readLE t.mem (sp + 96) 8 = 0 ∧
       readLE t.mem (sp + 72) 8 = 0 ∧ readLE t.mem (sp + 64) 8 = enabledMask ∧
-      Scan.Framed m t.mem sp 104) := by
+      WithInputs carry (Scan.Framed m t.mem sp 104) (SigKept sp m t.mem)) := by
   have area : DisjointRead sp 104 base body.size := by
     simpa using safe.storeField 0 104 (by decide)
   have initial : Scan.Framed m m sp 104 := fun _ _ _ => rfl
@@ -69,13 +71,14 @@ theorem beginLoop (mapped : Text.Mapped base body m)
   rename_i final kept
   rw [top]
   refine ⟨Spend.rvSlot write aligned (by decide) (by decide) (by decide), ?_⟩
-  refine ⟨_, .refl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, Scan.Framed.write (by decide) kept⟩
+  refine ⟨_, .refl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_,
+    WithInputs.intro (Scan.Framed.write (by decide) kept) ?_⟩
   · intro j a b c
     simp [put_apply, a, b, c]
   all_goals
     dsimp only
-    simp (disch := decide) only [References, store64, DisjointRead.read_field, Scan.read_eight,
-      true_and, enabledMask] <;> decide
+    simp (disch := decide) only [References, SigKept, store64, DisjointRead.read_field,
+      Scan.read_eight, true_and, enabledMask] <;> decide
 
 set_option maxHeartbeats 1200000 in
 -- Both size paths reach the three loads immediately before the linked call.

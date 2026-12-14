@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupLoop
   the next iteration of the opcode loop.
 
   Checked claims:
+  * The allocation and return preserve s5 and the four signature inputs.
   * The next iteration has the old items followed by a fresh
     copy, an advanced cursor and one charged operation.
   * The unread suffix is unchanged, including its first byte.
@@ -79,7 +80,7 @@ def Services (p : Permissions) (live : Word → Prop) (response : State → Opti
 /-- With an occupied full array below the depth limit and another
 opcode to read, OP_DUP reaches the loop with an independent copy,
 the original items, the entire remaining script, position one and
-all the reader fields for the next iteration. -/
+the reader fields and the same inputs for the signature check. -/
 theorem Prefix.step
     (prefixRun : Prefix p m r (bias + coreRV64EvalScriptBase) sp guard canary data stop s)
     (ctx : Context p live m r bias fn sp guard canary data stop (0x76 :: op :: tail))
@@ -90,7 +91,7 @@ theorem Prefix.step
     (path : CheckedTrace p ⟨bias + coreRV64EvalScriptBase, r, m⟩ s)
     (lib : Payload.AppendLibrary p live bias fn sp r m bytes.length)
     (runtime : Services p live response (bias + coreRV64EvalScriptBase) fn sp (r 10)
-      array buf items bytes s) :
+      array buf items bytes s) (carry : Bool := false) :
     let base := bias + coreRV64EvalScriptBase
     ∃ dest addr w, Step p live response base fn sp array buf dest addr items bytes s w ∧
       w.pc = base + 372 ∧ Live r sp w.regs ∧ w.regs 22 = 0 ∧ w.regs 23 = word 1 ∧
@@ -100,7 +101,8 @@ theorem Prefix.step
       (∃ saved, ExitFrame p saved w.mem base sp guard canary r) ∧
       Payload.CopiedReads live r sp m w.mem ∧
       Waiting base sp (data + 1) stop 1 1 r w ∧ readLE w.mem (sp + 64) 8 = enabledMask ∧
-      Payload.Sequence.Images p live m w.mem := by
+      WithInputs carry (Payload.Sequence.Images p live m w.mem)
+        (w.regs 21 = s.regs 21 ∧ SigKept sp s.mem w.mem) := by
   obtain ⟨alloc, move, grow⟩ := runtime
   rw [size] at alloc move
   obtain ⟨ptr, t, run, call, saved, counted, _, kept⟩ :=
@@ -122,6 +124,9 @@ theorem Prefix.step
       readLE w.mem (sp + off) 8 = readLE s.mem (sp + off) 8 :=
     (Eval.Copy.slot stay ctx.copy.reserved off (by omega)).trans
       (slotRead prior ctx.env.caller off (by omega) (.inl small))
+  have args : w.regs 21 = s.regs 21 ∧ SigKept sp s.mem w.mem :=
+    ⟨(fixed 21 (by decide)).trans (saved 21 (by decide)), field 48 (by decide),
+      field 56 (by decide), field 80 (by decide), field 88 (by decide)⟩
   obtain ⟨_, _, _, depth, _, minimal, mask, ⟨a, b, c⟩, ⟨start, finish, limit⟩⟩ := prefixRun
   obtain ⟨origin, frame⟩ := exit
   refine ⟨dest, addr, w, ⟨ptr, t, u, back, run, calls, freed, trace.trans loop⟩, atLoop,
@@ -130,7 +135,7 @@ theorem Prefix.step
       ⟨(field _ (by decide)).trans a, (field _ (by decide)).trans b, (field _ (by decide)).trans c⟩,
       (field _ (by decide)).trans depth, count, (field _ (by decide)).trans minimal, cursor,
       ⟨(field _ (by decide)).trans start, ?_, ?_⟩, frame.alt, frame.last⟩,
-    (field _ (by decide)).trans mask, ?_⟩
+    (field _ (by decide)).trans mask, WithInputs.intro ?_ args⟩
   · intro a k span low high away
     exact (stay a k span low away).trans (call.prior a k span low high away)
   · rw [BitVec.add_assoc] at finish ⊢

@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.EvalOverCount
   OP_CODESEPARATOR here because it checks a separate policy bit.
 
   Checked claims:
+  * Dispatch retains the base version in s5.
   * At any active one-byte read other than OP_CODESEPARATOR the
     linked dispatch preserves the index, caller and cleanup frame.
   * Every first byte above OP_PUSHDATA4 other than OP_CODESEPARATOR
@@ -49,7 +50,7 @@ theorem AtHandler.withRoom {pos count : Nat} {t : State}
       using h
   simpa only [AtHandler, opcodeOffset, CopiesOpcode, low, ite_true, true_or] using h
 
-/-- Dispatch retains the cursor and condition depth. The only
+/-- Dispatch retains the cursor, condition depth and s5. The only
 memory change is the operation count store for a counted opcode. -/
 theorem handlerAtWithState {pos count : Nat} {start : Word} {bytes : List UInt8} {t : State}
     {saved : Memory} (prog : Program p m base sp guard canary r start stop bytes)
@@ -61,9 +62,11 @@ theorem handlerAtWithState {pos count : Nat} {start : Word} {bytes : List UInt8}
     (apart : Numeric.SeparateData r sp (base + 1318 + 0x365c6e#64) coreRV64EvalDispatch.size)
     (reader : DisjointRead (sp + -112) 112 (base + 1318 + 0x365c6e#64) coreRV64EvalDispatch.size)
     (read : 78 < op.toNat → CopiesOpcode op count → op.toNat - 79 ≤ 107 → DataAccess p.readable
-      (base + 1318 + 0x365c6e#64 + word (4 * (op.toNat - 79))) 4) :
+      (base + 1318 + 0x365c6e#64 + word (4 * (op.toNat - 79))) 4)
+    (carry : Bool := false) :
     CheckedArrives p t (fun u =>
-      AtHandler p m r base sp guard canary stop pos count op u ∧
+      WithInputs carry (AtHandler p m r base sp guard canary stop pos count op u)
+        (u.regs 21 = t.regs 21) ∧
         readLE u.mem (sp + 208) 8 = data + 1 ∧ readLE u.mem (sp + 96) 8 = 0 ∧
         u.mem = if 96 < op.toNat then charged t.mem sp count else t.mem) := by
   obtain ⟨pc, rs, heap⟩ := t
@@ -94,11 +97,12 @@ theorem handlerAtWithState {pos count : Nat} {start : Word} {bytes : List UInt8}
     split
     · exact exit.charge prog.ready.safe count
     · exact exit
-  refine ⟨_, path, ⟨rfl, ⟨(same 2 (by decide)).trans top,
+  refine ⟨_, path, WithInputs.intro ⟨rfl, ⟨(same 2 (by decide)).trans top,
     (same 3 (by decide)).trans gp, (same 4 (by decide)).trans tp, (same 9 (by decide)).trans stk,
     (same 18 (by decide)).trans scr, (same 19 (by decide)).trans err⟩, op1, op2,
     (same 22 (by decide)).trans ver, (same 23 (by decide)).trans index,
-    (same 24 (by decide)).trans active, (same 27 (by decide)).trans endPtr, ?_, _, cur⟩, ?_⟩
+    (same 24 (by decide)).trans active, (same 27 (by decide)).trans endPtr, ?_, _, cur⟩
+    (same 21 (by decide)), ?_⟩
   · split
     · exact frame.charge count
     · exact frame

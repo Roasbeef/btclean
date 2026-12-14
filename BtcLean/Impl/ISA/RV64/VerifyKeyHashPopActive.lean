@@ -64,11 +64,13 @@ theorem Decided.controls (run : Decided hash signature key ptr address array s t
     all_goals exact (show DisjointRead _ _ (child sp) 120 from away (by decide)).field i 8 hi
   obtain ⟨first, last, _⟩ := run.fields pair
   have state := pair.2.2.2.2.2
-  obtain ⟨⟨a, b, c⟩, mask, cost, depth, policy, _⟩ := state.control
+  obtain ⟨⟨a, b, c⟩, mask, cost, depth, policy, _, _, slots⟩ := state.control
   refine ⟨⟨⟨(low 24 (by decide)).trans a, (low 32 (by decide)).trans b,
     (low 40 (by decide)).trans c⟩, (low 64 (by decide)).trans mask,
     (low 72 (by decide)).trans cost, (low 96 (by decide)).trans depth,
-    (low 112 (by decide)).trans policy, first, last⟩, ?_⟩
+    (low 112 (by decide)).trans policy, first, last,
+    slots.after ⟨low 48 (by decide), low 56 (by decide), low 80 (by decide),
+      low 88 (by decide)⟩⟩, ?_⟩
   exact (run.read (away (by decide)) (away (by decide)) (away (by decide))
     (away (by decide))).trans state.current
 
@@ -106,7 +108,7 @@ theorem Decided.active (run : Decided hash signature key ptr address array s t)
     intro a fit before gap
     apply run.read <;> exact callerAway fit before gap (by decide)
   refine ⟨dropped.image image, control.after (fun i hi _ => low i 8 (by omega)),
-    ⟨r, dst, obj, (caller.change first).change same, loop⟩,
+    prior.baseVersion, ⟨r, dst, obj, (caller.change first).change same, loop⟩,
     (low 208 8 (by decide)).trans cursor, ⟨_, vec.after ?_⟩,
     run.stackAfterPop pair origin sa kb written⟩
   intro i hi

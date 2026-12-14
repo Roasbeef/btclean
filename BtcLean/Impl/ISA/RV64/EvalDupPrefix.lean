@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupEntry
   # RV64 OP_DUP at the start of a longer script
 
   Checked claims:
+  * Dispatch retains the four saved signature arguments and s5.
   * The linked dispatch advances by one byte and charges the
     operation while retaining the original script limit.
   * The reader is empty and ready to read the next token.
@@ -51,24 +52,31 @@ theorem Prefix.suffix
 
 /-- The first OP_DUP reaches its live table entry with one charged
 operation, an empty push-data vector and the cursor one byte into
-the actual locking program, independently of its suffix. -/
+the actual locking program. The signature arguments survive dispatch. -/
 theorem enterPrefix
     (prog : Program p m base sp guard canary r data stop (0x76 :: tail))
     (small : (0x76 :: tail).length ≤ 10000)
     (table : Text.Mapped (base + 1318 + 0x365c6e#64) coreRV64EvalDispatch m)
     (apart : Numeric.SeparateData r sp (base + 1318 + 0x365c6e#64) coreRV64EvalDispatch.size)
     (reader : DisjointRead (sp + -112) 112 (base + 1318 + 0x365c6e#64) coreRV64EvalDispatch.size)
-    (read : DataAccess p.readable (base + 1318 + 0x365c6e#64 + 156) 4) :
-    CheckedArrives p ⟨base, r, m⟩ (Prefix p m r base sp guard canary data stop) := by
-  obtain ⟨t, path, decoded, frame, mask, saved, exit⟩ :=
-    firstTokenWithMask prog small (by decide)
-  obtain ⟨u, route, active, next, balanced, same⟩ :=
+    (read : DataAccess p.readable (base + 1318 + 0x365c6e#64 + 156) 4)
+    (carry : Bool := false) :
+    CheckedArrives p ⟨base, r, m⟩ (fun u =>
+      WithInputs carry (Prefix p m r base sp guard canary data stop u)
+        (SigInputs r sp data u)) := by
+  obtain ⟨t, path, decoded, frame, ⟨mask, s5, slots⟩, saved, exit⟩ :=
+    firstTokenWithMask prog small (by decide) true
+  obtain ⟨u, route, ⟨active, ver⟩, next, balanced, same⟩ :=
     handlerAtWithState prog decoded frame mask exit (by decide) (by decide)
-      table apart reader (fun _ _ _ => read)
+      table apart reader (fun _ _ _ => read) true
   have target := active.1
   rw [show opcodeOffset 0x76 0 = 4600 by decide +kernel] at target
   obtain ⟨_, _, _, _, _, _, _, refs, _, _, minimal, _, _, vector⟩ := decoded
-  refine ⟨u, path.trans route, active, target, next, balanced, ?_⟩
+  have args : SigInputs r sp data u := by
+    refine ⟨ver.trans s5, ?_⟩
+    rw [same, ite_eq_left (by decide)]
+    simpa (disch := decide) only [SigSlots, charged, DisjointRead.read_field] using slots
+  refine ⟨u, path.trans route, WithInputs.intro ⟨active, target, next, balanced, ?_⟩ args⟩
   rw [same, ite_eq_left (by decide)]
   refine ⟨readLE_store64 .., ?_, ?_, ?_, ?_⟩
   · simpa (disch := decide) only [charged, DisjointRead.read_field] using minimal

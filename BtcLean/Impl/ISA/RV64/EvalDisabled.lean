@@ -61,6 +61,7 @@ theorem returns_disabled (prog : Program p m base sp guard canary r data stop (o
   have now := code.afterStore 8 (word (0 + 1)) (safe.storeField 72 8 (by decide))
   have stack := (keep 2 (by decide)).trans top
   have bits : readLE (charged heap sp 0) (sp + 64) 8 = enabledMask := by
+    change readLE heap (sp + 64) 8 = enabledMask at mask
     simp (disch := decide) only [charged, DisjointRead.read_field, mask]
   obtain ⟨⟨pc, live, out⟩, branch, addr, same, kept⟩ :=
     disabledBranch (r := regs) now ex (stack.symm ▸ prog.access) (stack.symm ▸ prog.aligned)

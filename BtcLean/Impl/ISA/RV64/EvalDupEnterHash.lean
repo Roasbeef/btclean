@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupHashStorage
   and both key buffers live.
 
   Checked claims:
+  * The second read and dispatch preserve the base version and saved arguments.
   * Execution reaches the linked OP_HASH160 handler with two
     charged operations and the original suffix intact.
   * The fields needed by the next reader remain initialized.
@@ -61,21 +62,28 @@ theorem enterHashKeeping
     (gap : DisjointRead (r 10) 24 (bias + coreRV64EvalScriptBase + 1318 + 0x365c6e#64)
       coreRV64EvalDispatch.size)
     (read : DataAccess p.readable
-      (bias + coreRV64EvalScriptBase + 1318 + 0x365c6e#64 + 360) 4) :
+      (bias + coreRV64EvalScriptBase + 1318 + 0x365c6e#64 + 360) 4)
+    (carry : Bool := false) :
     let base := bias + coreRV64EvalScriptBase
     CheckedArrives p s (fun u =>
-      u.pc = base + 1630 ∧ u.regs 11 = 169 ∧ u.regs 12 = 169 ∧
+      WithInputs carry (u.pc = base + 1630)
+        (u.regs 21 = s.regs 21 ∧ SigKept sp s.mem u.mem) ∧
+      u.regs 11 = 169 ∧ u.regs 12 = 169 ∧
       Payload.Sequence.Registers r sp stop 1 u.regs ∧
       readLE u.mem (sp + 208) 8 = data + 2 ∧ readLE u.mem (sp + 72) 8 = 2 ∧
       readLE u.mem (sp + 204) 4 = 169 ∧ ExitFrame p saved u.mem base sp guard canary r ∧
       Inherited p live u.mem r items array count ∧ ScriptRange u.mem (data + 2) stop tail ∧
       Payload.CopiedReads live r sp m u.mem ∧ ReaderFields u.mem sp (r 12 &&& 64)) := by
-  obtain ⟨t, path, decoded, outside, enabled, frame⟩ :=
-    readHash ctx obj low away loop exit keep images mask
+  obtain ⟨t, path, decoded, outside, ⟨enabled, s5, slots⟩, frame⟩ :=
+    readHash ctx obj low away loop exit keep images mask true
   have mapped := tableAfterRead table span child safe gap keep outside
-  obtain ⟨u, route, target, mem, arg, op, regs, cursor, charge, opcode, done⟩ :=
-    dispatchHash ctx.prog decoded enabled frame mapped safe read
-  refine ⟨u, path.trans route, target, arg, op, regs, cursor, charge, opcode, done, ?_⟩
+  obtain ⟨u, route, ⟨target, ver⟩, mem, arg, op, regs, cursor, charge, opcode, done⟩ :=
+    dispatchHash ctx.prog decoded enabled frame mapped safe read true
+  have args : SigKept sp s.mem u.mem := by
+    rw [mem]
+    simpa (disch := decide) only [SigKept, charged, DisjointRead.read_field] using slots
+  refine ⟨u, path.trans route, WithInputs.intro target ⟨ver.trans s5, args⟩,
+    arg, op, regs, cursor, charge, opcode, done, ?_⟩
   rw [mem]
   obtain ⟨items', suffix⟩ := hashStorage ctx stack rest outside
   obtain ⟨_, _, _, _, _, _, _, refs, depth, _, minimal, _, _, empty⟩ := decoded

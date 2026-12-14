@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupPrefix
   # A nonempty RV64 stack at a locking OP_DUP
 
   Checked claims:
+  * The saved locking arguments and s5 survive the first dispatch.
   * The live dispatch entry leads to OP_DUP with the inherited
     array, every payload and the whole unread suffix intact.
 -/
@@ -50,7 +51,8 @@ theorem MainStack.inherited
 
 /-- For any represented locking suffix the second call reaches
 the charged OP_DUP handler with all inherited payloads intact.
-The remaining bytes start exactly at the advanced cursor. -/
+The remaining bytes start at the advanced cursor. The caller can
+also recover the saved signature arguments. -/
 theorem MainStack.enterDup
     (view : MainStack p live s.mem sp array capacity items)
     (call : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 328 (r 11) 344 s)
@@ -71,10 +73,11 @@ theorem MainStack.enterDup
     (gaps : SplitGaps p bias low)
     (dispatch : DupTable p live m bias sp low (r 15))
     (key : DisjointRead low 144 guard 8)
-    (cell : Protected live sp low (r 15) (bias + coreRV64EvalScriptBase + 0x6bba48#64) 8) :
+    (cell : Protected live sp low (r 15) (bias + coreRV64EvalScriptBase + 0x6bba48#64) 8)
+    (carry : Bool := false) :
     CheckedArrives p s (fun t =>
-      Eval.Dup.Prefix p s.mem s.regs (bias + coreRV64EvalScriptBase) (child sp)
-        guard canary data stop t ∧
+      WithInputs carry (Eval.Dup.Prefix p s.mem s.regs (bias + coreRV64EvalScriptBase)
+        (child sp) guard canary data stop t) (Eval.SigInputs s.regs (child sp) data t) ∧
       Eval.Payload.Sequence.Inherited p live t.mem s.regs items array capacity ∧
       ScriptRange t.mem (data + 1) stop tail) := by
   have now := legacy.loaded loaded frames gaps.write keep
@@ -88,12 +91,13 @@ theorem MainStack.enterDup
     ⟨.inr call.2.2.2.2.2.2.2.1, call.2.2.2.2.2.2.2.2.1⟩
   have site := help.siteAt (s := s) init call.2.2.1 fields same
   obtain ⟨table, gap, reader, read⟩ := dispatch.after space call keep
-  obtain ⟨t, trace, state⟩ := Eval.Dup.enterPrefix prog small table gap reader read
+  obtain ⟨t, trace, state, args⟩ := Eval.Dup.enterPrefix prog small table gap reader read true
   have target := call.1
   rw [eval_location] at target
   rw [← target] at trace
   have prior := view.inherited call (copy.frame.1.mono copy.subset)
   obtain ⟨_, _, _, _, _, _, _, _, frame, _⟩ := state.1
-  exact ⟨t, trace, state, prior.afterRead site frame (fun _ _ _ => rfl), state.suffix prog⟩
+  exact ⟨t, trace, WithInputs.intro state args,
+    prior.afterRead site frame (fun _ _ _ => rfl), state.suffix prog⟩
 
 end BtcLean.Impl.ISA.RV64.Verify

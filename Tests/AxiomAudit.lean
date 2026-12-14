@@ -4855,6 +4855,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Entered.invoke
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.AtSigCall.operands
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.reachSigCall
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.SigSlots.after
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.extend
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Pending.firstAt
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Active.regs

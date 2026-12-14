@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupRead
   OP_HASH160 uses a different word in the same loaded table.
 
   Checked claims:
+  * Dispatch preserves the version register s5.
   * The table survives growth, temporary deletion and the second
     reader call.
   * The linked dispatch charges operation two and reaches the
@@ -54,9 +55,11 @@ theorem dispatchHash
     (exit : ExitFrame p saved t.mem base sp guard canary r)
     (table : Text.Mapped (base + 1318 + 0x365c6e#64) coreRV64EvalDispatch t.mem)
     (apart : Numeric.SeparateData r sp (base + 1318 + 0x365c6e#64) coreRV64EvalDispatch.size)
-    (read : DataAccess p.readable (base + 1318 + 0x365c6e#64 + 360) 4) :
+    (read : DataAccess p.readable (base + 1318 + 0x365c6e#64 + 360) 4)
+    (carry : Bool := false) :
     CheckedArrives p t (fun u =>
-      u.pc = base + 1630 ∧ u.mem = charged t.mem sp 1 ∧
+      WithInputs carry (u.pc = base + 1630) (u.regs 21 = t.regs 21) ∧
+      u.mem = charged t.mem sp 1 ∧
       u.regs 11 = 169 ∧ u.regs 12 = 169 ∧
       Payload.Sequence.Registers r sp stop 1 u.regs ∧
       readLE u.mem (sp + 208) 8 = data + 2 ∧ readLE u.mem (sp + 72) 8 = 2 ∧
@@ -82,7 +85,8 @@ theorem dispatchHash
   have same : ∀ j, j ∉ [8, 11, 12, 13, 14, 15] → u.regs j = rs j :=
     fun j hj => keep j hj (fun h => absurd h (by decide))
   rw [show opcodeOffset 169 1 = 1630 from by decide +kernel] at target
-  refine ⟨u, path, target, mem, op1, op2 (by unfold CopiesOpcode; decide),
+  refine ⟨u, path, WithInputs.intro target (same 21 (by decide)), mem, op1,
+    op2 (by unfold CopiesOpcode; decide),
     ⟨⟨(same 2 (by decide)).trans top,
     (same 3 (by decide)).trans gp, (same 4 (by decide)).trans tp, (same 9 (by decide)).trans stk,
     (same 18 (by decide)).trans scr, (same 19 (by decide)).trans err⟩,

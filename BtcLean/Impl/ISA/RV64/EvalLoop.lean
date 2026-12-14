@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.EvalCursor
   Both branches enter the same loop if the cursor precedes the end.
 
   Checked claims:
+  * Neither path changes the saved signature inputs or s5.
   * Both error pointer paths save the minimal-push flag and test the cursor.
   * The base-version interpreter skips the loop for both empty sizes.
   * The execution data records an initialized code separator position
@@ -105,8 +106,10 @@ private theorem supplied {start : Word} (mapped : Text.Mapped base body m)
     (aligned : sp.toNat % 8 = 0) (live : Live r sp regs)
     (ver : regs 22 = 0) (one : regs 14 = 1) (len : (regs 15).toNat ≤ 10029)
     (ready : Ready r sp start m) (outs : Outputs p sp r)
-    (present : r 16 ≠ 0) (ex : TextAccess p base body.size) :
-    CheckedArrives p ⟨base + 302, regs, m⟩ (CursorTested base sp start r regs m) := by
+    (present : r 16 ≠ 0) (ex : TextAccess p base body.size) (carry : Bool := false) :
+    CheckedArrives p ⟨base + 302, regs, m⟩ (fun t =>
+      WithInputs carry (CursorTested base sp start r regs m t)
+        (t.regs 21 = regs 21 ∧ SigKept sp m t.mem)) := by
   obtain ⟨stack, gp, tp, vec, script, err⟩ := live
   obtain ⟨cursor, flags, data, _⟩ := ready
   obtain ⟨pos, init, canWrite⟩ := outs
@@ -134,7 +137,8 @@ private theorem supplied {start : Word} (mapped : Text.Mapped base body m)
   commitStore ex (stackAccess write aligned)
   rw [one]
   commitStore ex init.1
-  refine ⟨_, .refl, ?_, ⟨stack, gp, tp, vec, script, err⟩, ver, rfl, ?_, ?_⟩
+  refine ⟨_, .refl, WithInputs.intro
+    ⟨?_, ⟨stack, gp, tp, vec, script, err⟩, ver, rfl, ?_, ?_⟩ ⟨rfl, ?_⟩⟩
   · simp only [ite_eq_right present, decide_eq_true_eq]
     rfl
   · dsimp only
@@ -145,6 +149,9 @@ private theorem supplied {start : Word} (mapped : Text.Mapped base body m)
     apply Framed.write (by decide)
     apply Framed.write (by decide)
     exact fun _ _ _ => rfl
+  · dsimp only
+    simp (disch := decide) only [SigKept, DisjointRead.read_field, stackRead init,
+      stackRead pos, stackRead status, true_and]
 
 set_option maxHeartbeats 2100000 in
 -- The null error branch performs its own size check and stores in a different order.
@@ -153,8 +160,10 @@ private theorem omitted {start : Word} (mapped : Text.Mapped base body m)
     (aligned : sp.toNat % 8 = 0) (live : Live r sp regs)
     (ver : regs 22 = 0) (one : regs 14 = 1) (len : (regs 15).toNat ≤ 10029)
     (ready : Ready r sp start m) (outs : Outputs p sp r)
-    (absent : r 16 = 0) (ex : TextAccess p base body.size) :
-    CheckedArrives p ⟨base + 302, regs, m⟩ (CursorTested base sp start r regs m) := by
+    (absent : r 16 = 0) (ex : TextAccess p base body.size) (carry : Bool := false) :
+    CheckedArrives p ⟨base + 302, regs, m⟩ (fun t =>
+      WithInputs carry (CursorTested base sp start r regs m t)
+        (t.regs 21 = regs 21 ∧ SigKept sp m t.mem)) := by
   obtain ⟨stack, gp, tp, vec, script, err⟩ := live
   obtain ⟨cursor, flags, data, _⟩ := ready
   obtain ⟨pos, init, _⟩ := outs
@@ -176,7 +185,8 @@ private theorem omitted {start : Word} (mapped : Text.Mapped base body m)
   simp (disch := decide) only [store64, DisjointRead.read_field, stackRead init,
     stackRead pos, cursor]
   commitStore ex (stackAccess write aligned)
-  refine ⟨_, .refl, ?_, ⟨stack, gp, tp, vec, script, err⟩, ver, rfl, ?_, ?_⟩
+  refine ⟨_, .refl, WithInputs.intro
+    ⟨?_, ⟨stack, gp, tp, vec, script, err⟩, ver, rfl, ?_, ?_⟩ ⟨rfl, ?_⟩⟩
   · simp only [ite_eq_left absent, decide_eq_true_eq]
     rfl
   · dsimp only
@@ -186,20 +196,26 @@ private theorem omitted {start : Word} (mapped : Text.Mapped base body m)
     apply Framed.write (by decide)
     apply Framed.write (by decide)
     exact fun _ _ _ => rfl
+  · dsimp only
+    simp (disch := decide) only [SigKept, DisjointRead.read_field, stackRead init,
+      stackRead pos, true_and]
 
 /-- For any base script with a raw size up to 10,029 the interpreter
 initializes the execution data, saves the minimal-push bit and selects
-the loop entry exactly when the first cursor precedes the end. -/
+the loop entry exactly when the first cursor precedes the end.
+Both paths retain the base version and signature inputs. -/
 theorem testCursor {start : Word} (mapped : Text.Mapped base body m)
     (access : Span p.readable sp 1744) (write : Span p.writable sp 1744)
     (aligned : sp.toNat % 8 = 0) (live : Live r sp regs)
     (ver : regs 22 = 0) (one : regs 14 = 1) (len : (regs 15).toNat ≤ 10029)
     (ready : Ready r sp start m) (outs : Outputs p sp r)
-    (ex : TextAccess p base body.size) :
-    CheckedArrives p ⟨base + 302, regs, m⟩ (CursorTested base sp start r regs m) := by
+    (ex : TextAccess p base body.size) (carry : Bool := false) :
+    CheckedArrives p ⟨base + 302, regs, m⟩ (fun t =>
+      WithInputs carry (CursorTested base sp start r regs m t)
+        (t.regs 21 = regs 21 ∧ SigKept sp m t.mem)) := by
   by_cases h : r 16 = 0
-  · exact omitted mapped access write aligned live ver one len ready outs h ex
-  · exact supplied mapped access write aligned live ver one len ready outs h ex
+  · exact omitted mapped access write aligned live ver one len ready outs h ex carry
+  · exact supplied mapped access write aligned live ver one len ready outs h ex carry
 
 /-- A disjoint frame still describes the memory difference after applying
 the same external interpreter writes on both sides. -/

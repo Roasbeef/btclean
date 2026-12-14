@@ -1,5 +1,7 @@
 import BtcLean.Impl.ISA.Core.Storage
 import BtcLean.Impl.ISA.RV64.EvalGuards
+import BtcLean.Impl.ISA.RV64.EvalSignatureSlots
+import BtcLean.Impl.ISA.WithInputs
 
 /-!
   # Base-version script cursors in the RV64 interpreter
@@ -10,6 +12,7 @@ import BtcLean.Impl.ISA.RV64.EvalGuards
   Checked claims:
   * Up to 10,000 bytes, both representations recover the first byte and
     the one-past-end address. These coincide for empty programs.
+  * The base version reaches s5 and the checker slot survives initialization.
   * Empty work vectors are installed within the permitted stack frame.
 -/
 
@@ -39,7 +42,7 @@ theorem inlineLength {n : Nat} (small : n ≤ 28) :
   interval_cases n <;> decide
 
 /-- Core recovers the first byte pointer and one-past-end pointer
-for either storage mode, including short external scripts. -/
+for either storage mode and can expose the base version in s5. -/
 theorem bounds {data : Word} {n : Nat} (mapped : Text.Mapped base body m)
     (safe : DisjointRead sp 1744 base body.size)
     (access : Span p.readable sp 1744) (write : Span p.writable sp 1744)
@@ -48,9 +51,10 @@ theorem bounds {data : Word} {n : Nat} (mapped : Text.Mapped base body m)
     (size : DataAccess p.readable (r 11 + 28) 4) (bound : n ≤ 10000)
     (repr : (readLE m (r 11 + 28) 4 = word n ∧ n ≤ 28 ∧ r 11 = data) ∨
       (readLE m (r 11 + 28) 4 = word (n + 29) ∧ readLE m (r 11) 8 = data ∧
-        DataAccess p.readable (r 11) 8)) (ex : TextAccess p base body.size) :
+        DataAccess p.readable (r 11) 8)) (ex : TextAccess p base body.size)
+    (carry : Bool := false) :
     CheckedArrives p ⟨base + 236, regs, m⟩ (fun t =>
-      t.pc = base + 284 ∧ Live r sp t.regs ∧ t.regs 22 = 0 ∧
+      WithInputs carry (t.pc = base + 284) (t.regs 21 = 0) ∧ Live r sp t.regs ∧ t.regs 22 = 0 ∧
       (t.regs 15 = word n ∨ t.regs 15 = word (n + 29)) ∧ t.regs 27 = data + word n ∧
       t.mem = storeLE 8 m (sp + 48) data) := by
   obtain ⟨stack, gp, tp, vec, script, err⟩ := live
@@ -73,7 +77,8 @@ theorem bounds {data : Word} {n : Nat} (mapped : Text.Mapped base body m)
     refine ⟨Spend.rvSlot write aligned (by decide) (by decide) (by decide), ?_⟩
     have now := mapped.afterStore 8 (regs 18) slot
     rv_block now
-    refine ⟨_, .refl, rfl, ⟨stack, gp, tp, vec, script, err⟩, rfl, .inl rfl, ?_, ?_⟩
+    refine ⟨_, .refl, WithInputs.intro rfl rfl, ⟨stack, gp, tp, vec, script, err⟩, rfl,
+      .inl rfl, ?_, ?_⟩
     all_goals
       simp (config := { decide := true }) only [put_apply, ↓reduceIte, shift, script, eq]
     rfl
@@ -85,7 +90,7 @@ theorem bounds {data : Word} {n : Nat} (mapped : Text.Mapped base body m)
     refine ⟨ptr, Spend.rvSlot write aligned (by decide) (by decide) (by decide), ?_⟩
     have now := mapped.afterStore 8 (readLE m (r 11) 8) slot
     rv_block now 284
-    refine ⟨_, .refl, rfl, ⟨stack, gp, tp, vec, script, err⟩, rfl,
+    refine ⟨_, .refl, WithInputs.intro rfl rfl, ⟨stack, gp, tp, vec, script, err⟩, rfl,
       .inr (extend_small (by omega)), ?_, ?_⟩
     all_goals
       simp (config := { decide := true }) only [put_apply, ↓reduceIte, start, recover]
@@ -155,17 +160,19 @@ def DataSlots (sp data : Word) (heap : Memory) : Prop :=
 set_option maxHeartbeats 1400000 in
 -- Check seven consecutive stores and simplify their combined memory effect.
 /-- The work vector headers and cursor are initialized for both storage modes.
-Only the low part of the interpreter frame changes. -/
+The checker and s5 survive the writes to the low part of the frame. -/
 theorem vectors {data : Word} (mapped : Text.Mapped base body m)
     (safe : DisjointRead sp 1744 base body.size)
     (access : Span p.readable sp 1744) (write : Span p.writable sp 1744)
     (aligned : sp.toNat % 8 = 0) (kept : Live r sp regs)
-    (saved : Saved m sp canary r) (ex : TextAccess p base body.size) :
+    (saved : Saved m sp canary r) (ex : TextAccess p base body.size) (carry : Bool := false) :
     CheckedArrives p ⟨base + 284, regs, storeLE 8 m (sp + 48) data⟩ (fun t =>
-      t.pc = base + 302 ∧ Live r sp t.regs ∧ t.regs 22 = regs 22 ∧ t.regs 14 = 1 ∧
+      WithInputs carry (t.pc = base + 302)
+        (t.regs 21 = regs 21 ∧ readLE t.mem (sp + 88) 8 = r 13) ∧
+      Live r sp t.regs ∧ t.regs 22 = regs 22 ∧ t.regs 14 = 1 ∧
       t.regs 15 = regs 15 ∧ t.regs 27 = regs 27 ∧ Framed m t.mem sp 1624 ∧
       Ready r sp data t.mem ∧ DataSlots sp data t.mem) := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, execData, flags, _⟩ := saved
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, execData, flags, checker⟩ := saved
   have stack := kept.1
   have initial : Framed m m sp 1624 := fun _ _ _ => rfl
   apply resume mapped safe
@@ -177,7 +184,10 @@ theorem vectors {data : Word} (mapped : Text.Mapped base body m)
   rw [Scan.read_eight]
   iterate 7 spill mapped safe stack write aligned
   rename_i last done
-  refine ⟨_, .refl, rfl, ?_, rfl, rfl, rfl, rfl, done, ?_⟩
+  refine ⟨_, .refl, WithInputs.intro rfl ⟨rfl, ?_⟩, ?_, rfl, rfl, rfl, rfl, done, ?_⟩
+  · dsimp only
+    simp (disch := decide) only [DisjointRead.read_field]
+    exact checker
   · simpa (config := { decide := true }) only [Live, put_apply, ↓reduceIte] using kept
   · dsimp only
     simp (config := { decide := true }) (disch := decide) only [Ready, DataSlots,

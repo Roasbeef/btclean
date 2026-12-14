@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.EvalFirst
 
   Checked claims:
   * The initial external writes preserve a separate prevector and script.
+  * The reader preserves s5 and all four saved signature arguments.
   * Every first call sees the original bytes and end pointer.
   * Reading a one-byte token preserves the interpreter's exit frame.
   * The reader preserves the position, operation count and mask at SP + 64.
@@ -154,7 +155,7 @@ def Decoded (base sp data stop : Word) (op : UInt8) (r : Nat → Word) (t : Stat
   DecodedAt base sp data stop 0 0 op r t
 
 /-- An active iteration reads a one-byte token, preserves every
-range outside the reader writes and retains its exit frame. -/
+range outside the reader writes and retains its exit frame and signature arguments. -/
 theorem readTokenFrame {pos count : Nat} {t : State} {saved : Memory}
     (waiting : Waiting base sp data stop pos count r t)
     (exit : ExitFrame p saved t.mem base sp guard canary r)
@@ -163,10 +164,11 @@ theorem readTokenFrame {pos count : Nat} {t : State} {saved : Memory}
     (reader : Reader p t.mem base sp guard data (op :: tail).length)
     (atEnd : EndAt t.mem (r 11) stop)
     (view : ScriptRange t.mem data stop (op :: tail))
-    (kind : op = 0 ∨ 78 < op.toNat) :
+    (kind : op = 0 ∨ 78 < op.toNat) (carry : Bool := false) :
     CheckedArrives p t (fun u =>
       DecodedAt base sp data stop pos count op r u ∧ (slots sp).Preserved 112 t.mem u.mem ∧
-      readLE u.mem (sp + 64) 8 = readLE t.mem (sp + 64) 8 ∧
+      WithInputs carry (readLE u.mem (sp + 64) 8 = readLE t.mem (sp + 64) 8)
+        (u.regs 21 = t.regs 21 ∧ SigKept sp t.mem u.mem) ∧
       ExitFrame p saved u.mem base sp guard canary r) := by
   obtain ⟨pc, rs, mem⟩ := t
   obtain ⟨atLoop, live, ver, position, active, last, refs, depth, countReg,
@@ -189,15 +191,18 @@ theorem readTokenFrame {pos count : Nat} {t : State} {saved : Memory}
   rw [stack] at keep next opcode vec
   have same := readerSlot keep
   simp (config := { decide := true }) only [GetOp.Restored, put_apply, ↓reduceIte] at restored
-  obtain ⟨_, top, gp, tp, _, stk, obj, err, _, _, version, index, flag, _, _, endReg⟩ := restored
+  obtain ⟨_, top, gp, tp, _, stk, obj, err, _, s5, version, index, flag, _, _, endReg⟩ := restored
   obtain ⟨_, gp0, tp0, stk0, _, err0⟩ := live
   refine ⟨t, run, ⟨addr, ⟨top.trans stack, gp.trans gp0, tp.trans tp0, stk.trans stk0,
     obj.trans script, err.trans err0⟩, ok, version.trans ver, index.trans position,
     flag.trans active, endReg.trans last, ?_, (same _ (by decide) (by decide)).trans depth,
     (same _ (by decide) (by decide)).trans countReg, (same _ (by decide) (by decide)).trans minimal,
-    next, opcode, vec⟩, keep, same 64 (by decide) (by decide), ?_⟩
+    next, opcode, vec⟩, keep,
+    WithInputs.intro (same 64 (by decide) (by decide)) ⟨s5, ?_⟩, ?_⟩
   · simp (disch := decide) only [References, same]
     exact refs
+  · exact ⟨same 48 (by decide) (by decide), same 56 (by decide) (by decide),
+      same 80 (by decide) (by decide), same 88 (by decide) (by decide)⟩
   · exact exit.afterReader keep reader.cell.2.2 reader.key.2 (run.mapped exit.image exit.exec.2)
 
 /-- At any loop position, reading OP_0 or a byte above OP_PUSHDATA4
@@ -211,13 +216,14 @@ theorem readTokenKeeping {pos count : Nat} {t : State} {saved : Memory}
     (reader : Reader p t.mem base sp guard data (op :: tail).length)
     (atEnd : EndAt t.mem (r 11) stop)
     (view : ScriptRange t.mem data stop (op :: tail))
-    (kind : op = 0 ∨ 78 < op.toNat) :
+    (kind : op = 0 ∨ 78 < op.toNat) (carry : Bool := false) :
     CheckedArrives p t (fun u =>
       DecodedAt base sp data stop pos count op r u ∧ AfterRead r m u.mem sp ∧
-      readLE u.mem (sp + 64) 8 = readLE t.mem (sp + 64) 8 ∧
+      WithInputs carry (readLE u.mem (sp + 64) 8 = readLE t.mem (sp + 64) 8)
+        (u.regs 21 = t.regs 21 ∧ SigKept sp t.mem u.mem) ∧
       ExitFrame p saved u.mem base sp guard canary r) := by
   obtain ⟨u, path, parsed, keep, mask, ready⟩ :=
-    readTokenFrame waiting exit write size ptr reader atEnd view kind
+    readTokenFrame waiting exit write size ptr reader atEnd view kind carry
   exact ⟨u, path, parsed, fun a n child parent =>
     (keep _ _ (clearSlots child parent)).trans (frame a n child parent), mask, ready⟩
 
@@ -243,16 +249,17 @@ theorem readToken {pos count : Nat} {t : State} {saved : Memory}
 /-- The first call sees the original script and prevector end, a safe
 reader frame and the interpreter's initialized execution fields. -/
 theorem firstReader (prog : Program p m base sp guard canary r data stop (op :: tail))
-    (small : (op :: tail).length ≤ 10000) :
+    (small : (op :: tail).length ≤ 10000) (carry : Bool := false) :
     CheckedArrives p ⟨base, r, m⟩ (fun t =>
-      First base sp data stop r t ∧ AfterRead r m t.mem sp ∧
+      WithInputs carry (First base sp data stop r t) (SigInputs r sp data t) ∧
+      AfterRead r m t.mem sp ∧
       Reader p t.mem base sp guard data (op :: tail).length ∧
       EndAt t.mem (r 11) stop ∧ ScriptRange t.mem data stop (op :: tail) ∧
       ∃ saved, ExitFrame p saved t.mem base sp guard canary r) := by
   obtain ⟨t, init, waiting, frame, saved, exit⟩ :=
     firstIteration prog.ready prog.access prog.write prog.aligned prog.stack prog.link
       prog.version prog.check prog.outputs prog.size prog.ptr prog.object.1 prog.storage
-      prog.view small
+      prog.view small carry
   have view := prog.view.after (scriptAfter frame prog.script.1 prog.script.2)
   have layout := storageAfter frame prog.object.1 prog.object.2 prog.storage
   have atEnd := layout.endAt view
@@ -264,17 +271,20 @@ theorem firstReader (prog : Program p m base sp guard canary r data stop (op :: 
 
 /-- For a base program within the size limit, the linked interpreter
 executes through the first reader return on OP_0 and any byte above
-OP_PUSHDATA4. The mask installed at entry survives the call. -/
+OP_PUSHDATA4. The mask and signature arguments survive the call. -/
 theorem firstTokenWithMask (prog : Program p m base sp guard canary r data stop (op :: tail))
-    (small : (op :: tail).length ≤ 10000) (kind : op = 0 ∨ 78 < op.toNat) :
+    (small : (op :: tail).length ≤ 10000) (kind : op = 0 ∨ 78 < op.toNat)
+    (carry : Bool := false) :
     CheckedArrives p ⟨base, r, m⟩ (fun t =>
       Decoded base sp data stop op r t ∧ AfterRead r m t.mem sp ∧
-      readLE t.mem (sp + 64) 8 = enabledMask ∧
+      WithInputs carry (readLE t.mem (sp + 64) 8 = enabledMask) (SigInputs r sp data t) ∧
       ∃ saved, ExitFrame p saved t.mem base sp guard canary r) := by
-  obtain ⟨t, init, waiting, frame, reader, atEnd, view, saved, exit⟩ := firstReader prog small
-  obtain ⟨u, run, next, safe, same, out⟩ := readTokenKeeping waiting.1 frame
-    exit prog.write prog.size prog.ptr reader atEnd view kind
-  exact ⟨u, init.trans run, next, safe, same.trans waiting.2, saved, out⟩
+  obtain ⟨t, init, ⟨waiting, s5, args⟩, frame, reader, atEnd, view, saved, exit⟩ :=
+    firstReader prog small true
+  obtain ⟨u, run, next, safe, ⟨same, ver, keep⟩, out⟩ :=
+    readTokenKeeping waiting.1 frame exit prog.write prog.size prog.ptr reader atEnd view kind true
+  exact ⟨u, init.trans run, next, safe,
+    WithInputs.intro (same.trans waiting.2) ⟨ver.trans s5, args.after keep⟩, saved, out⟩
 
 /-- For a base program within the size limit, the linked interpreter
 executes through the first reader return on OP_0 and any byte above

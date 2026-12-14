@@ -83,7 +83,7 @@ theorem Active.afterPop
       v.pc = coreRV64EvalScriptBase + 508 ∧
       Active hash [(ptr, signature), (address, key)] array 3 3 (0x10000 + 24) v) := by
   obtain ⟨_, dst, _, regs⟩ := state.regs
-  obtain ⟨_, _, _, _, _, first, last⟩ := state.control
+  obtain ⟨_, _, _, _, _, first, last, _⟩ := state.control
   obtain ⟨mapped, ex⟩ := state.image.interpreter size
   obtain ⟨v, steps, loc, keep, mem⟩ :=
     checkPair mapped ex regs.1.1 (regs.1.2.2.2.1.trans dst) inv state.store.header first last

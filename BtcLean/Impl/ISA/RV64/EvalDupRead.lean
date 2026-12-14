@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupStep
 
   Checked claims:
   * The next iteration reads OP_HASH160 at the advanced cursor.
-  * The reader preserves the exit frame, mask and all ranges
+  * The reader preserves the exit frame, signature inputs, mask and all ranges
     outside its writes.
 -/
 
@@ -29,7 +29,7 @@ variable {p : Permissions} {live : Word → Prop}
 
 /-- The live script object, suffix and reader fields suffice to
 read OP_HASH160 from the second byte and return to dispatch with
-one operation charged. -/
+one operation charged and the same signature arguments. -/
 theorem readHash
     (ctx : Context p live m r bias fn sp guard canary data stop (118 :: 169 :: tail))
     (obj : Span live (r 11) 32) (low : DisjointRead (sp + -112) 112 (r 11) 32)
@@ -37,11 +37,14 @@ theorem readHash
     (loop : Waiting (bias + coreRV64EvalScriptBase) sp (data + 1) stop 1 1 r s)
     (exit : ExitFrame p saved s.mem (bias + coreRV64EvalScriptBase) sp guard canary r)
     (keep : Payload.CopiedReads live r sp m s.mem)
-    (images : Images p live m s.mem) (mask : readLE s.mem (sp + 64) 8 = enabledMask) :
+    (images : Images p live m s.mem) (mask : readLE s.mem (sp + 64) 8 = enabledMask)
+    (carry : Bool := false) :
     let base := bias + coreRV64EvalScriptBase
     CheckedArrives p s (fun t =>
       DecodedAt base sp (data + 1) stop 1 1 169 r t ∧ (slots sp).Preserved 112 s.mem t.mem ∧
-      readLE t.mem (sp + 64) 8 = enabledMask ∧ ExitFrame p saved t.mem base sp guard canary r) := by
+      WithInputs carry (readLE t.mem (sp + 64) 8 = enabledMask)
+        (t.regs 21 = s.regs 21 ∧ SigKept sp s.mem t.mem) ∧
+      ExitFrame p saved t.mem base sp guard canary r) := by
   have prog := ctx.prog
   have rd := prog.reader
   have same := keep.field obj low prog.object away
@@ -61,9 +64,9 @@ theorem readHash
       clearSlots (src.low.field _ _ fits) (src.safe.1.field _ _ fits),
       ⟨by omega, src.read.field 1 1 (by simp)⟩, rd.read, rd.write,
       ⟨exit.check.1, exit.check.2.1, rd.cell.2.2⟩, rd.key⟩
-  obtain ⟨t, path, state, outside, kept, frame⟩ :=
+  obtain ⟨t, path, state, outside, ⟨kept, inputs⟩, frame⟩ :=
     readTokenFrame loop exit prog.write prog.size prog.ptr here (storage.endAt bytes)
-      (bytes.drop (k := 1) (by simp)) (by decide)
-  exact ⟨t, path, state, outside, kept.trans mask, frame⟩
+      (bytes.drop (k := 1) (by simp)) (by decide) true
+  exact ⟨t, path, state, outside, WithInputs.intro (kept.trans mask) inputs, frame⟩
 
 end BtcLean.Impl.ISA.RV64.Eval.Dup
