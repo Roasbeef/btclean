@@ -50,7 +50,7 @@ var btcdSymbols = []string{
 	script + "checkScriptParses", script + "(*Engine).CheckErrorCondition",
 	script + "(*stack).PushInt", script + "(*stack).PopBool",
 	script + "(*stack).DropN", script + "(*stack).nipN", script + "(*stack).DupN",
-	script + "opcodeHash160", hash160,
+	script + "opcodeHash160", hash160, "crypto/sha256.Sum256",
 	"runtime.newobject", "runtime.makeslice",
 	script + "opcodeArray", script + "successOpcodes", script + "opcodeArrayRef",
 	"runtime.writeBarrier", "runtime.gcWriteBarrier2", "runtime.gcWriteBarrier3",
@@ -59,8 +59,9 @@ var btcdSymbols = []string{
 	"runtime.morestack_noctxt.abi0", "runtime.morestack.abi0",
 }
 
-// The Go entry points reach these RV64 linker trampolines on runtime calls.
-var runtimeTrampolines = []string{
+// The Go entry points reach these RV64 trampolines on runtime and hash calls.
+var rv64Trampolines = []string{
+	"crypto/sha256.Sum256-tramp0",
 	"runtime.gcWriteBarrier2-tramp1", "runtime.gcWriteBarrier3-tramp1",
 	"runtime.concatstring4-tramp1", "runtime.convT-tramp1",
 	"runtime.morestack_noctxt-tramp1",
@@ -430,6 +431,10 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, m
 		dst, suffix = stack, "OpcodeHash160"
 	case hash160:
 		dst, suffix = stack, "Hash160"
+	case "crypto/sha256.Sum256":
+		dst, suffix = stack, "Sha256"
+	case "crypto/sha256.Sum256-tramp0":
+		dst, suffix = stack, "Sha256Trampoline"
 	case "DigestType":
 		dst, suffix = stack, symbol
 	case script + "(*stack).nipN":
@@ -615,7 +620,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			names = append(names, verify+".cold", eval+".cold")
 		}
 	} else if t.machine == elf.EM_RISCV {
-		names = append(names, runtimeTrampolines...)
+		names = append(names, rv64Trampolines...)
 	}
 	table := must(symbols.Symbols())
 	var constants []elf.Symbol
@@ -756,8 +761,9 @@ namespace BtcLean.Impl.ISA.SpendImages
 	stack.WriteString(`/-!
   # Linked btcd stack helpers
 
-  Verification/ISA extracts DupN, opcodeHash160 and scriptcrypto.Hash160
-  from executable load segments and the digest allocation type from .rodata.
+  Verification/ISA extracts DupN, opcodeHash160, scriptcrypto.Hash160,
+  crypto/sha256.Sum256 and the RV64 SHA-256 trampoline from executable
+  load segments and the digest allocation type from .rodata.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages
