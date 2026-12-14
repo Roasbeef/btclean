@@ -68,6 +68,7 @@ import BtcLean.Impl.ISA.RV64.VerifyMalformedNops
 import BtcLean.Impl.ISA.RV64.VerifyOpcodeFailure
 import BtcLean.Impl.ISA.RV64.VerifyNopsEmpty
 import BtcLean.Impl.ISA.RV64.VerifyBothNops
+import BtcLean.Impl.ISA.RV64.VerifyNumericUnlock
 import BtcLean.Impl.ISA.RV64.EvalPayloadCall
 import BtcLean.Impl.ISA.RV64.EvalPayloadPush
 import BtcLean.Impl.ISA.RV64.EvalPayloadReturn
@@ -618,6 +619,7 @@ run_cmd do
     ``ISA.RV64.Verify.returns_positive,
     ``ISA.RV64.Verify.returns_positiveNops,
     ``ISA.RV64.Verify.fromNopPk, ``ISA.RV64.Verify.returns_bothNops,
+    ``ISA.RV64.Verify.unlock_numeric,
     ``ISA.RV64.Verify.Nonmatching.p2sh, ``ISA.RV64.Verify.Nonmatching.witness,
     ``ISA.RV64.Verify.failedPk, ``ISA.RV64.Verify.returns_failedPk,
     ``ISA.RV64.Verify.failedSig, ``ISA.RV64.Verify.returns_failedSig,
@@ -1158,6 +1160,13 @@ run_cmd do
           ``ISA.RV64.Verify.testZero, ``ISA.RV64.Verify.singleItem,
           ``ISA.RV64.Verify.returnFalse, ``ISA.RV64.Verify.rejectItem,
           ``ISA.RV64.Verify.finishOne, ``ISA.RV64.Verify.retire, ``ISA.Spend.scriptCheck_zero,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.unlock_numeric then
+      for part in [``ISA.RV64.Verify.reachSigWithWitness, ``ISA.RV64.Verify.Locking.programAt,
+          ``ISA.RV64.Verify.Numeric.positiveAt, ``ISA.RV64.Eval.Numeric.returns_positiveNops,
+          ``ISA.RV64.Verify.unlocked_numeric, ``ISA.RV64.Verify.frameAfterCall,
+          ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Memset.arrives, ``ISA.Spend.eval_positiveNops,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.returns_bothNops then

@@ -1573,6 +1573,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.numericTargets
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Numeric.serializer
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Numeric.insertion
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Numeric.positiveAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Numeric.positive
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.FromPk.returned
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.FromPk.returnedProtected
@@ -1616,6 +1617,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Suffix.reader
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Numeric.reader
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_bothNops
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.unlocked_numeric
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.unlock_numeric
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_overCount
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.testZero
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.rejectItem
@@ -1642,6 +1645,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.discardFrame
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_oversize
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returnFalseItem
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.frameAfterCall
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.frameAfterEval
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.TemplateEnv.afterEval
 #assert_axioms BtcLean.Impl.ISA.region_size

@@ -1153,6 +1153,11 @@ Checked claims:
   returns true unless the witness rule rejects an unexpected witness.
   [VerifyReaderInputs](RV64/VerifyReaderInputs.lean) shows why
   the second call can reuse the first token reader's frame.
+* [Verify.unlock_numeric](RV64/VerifyNumericUnlock.lean) proves
+  that up to 201 OP_NOPs and a positive small integer in scriptSig
+  leave the encoded number in the actual main stack. The interpreter
+  returns to the P2SH decision with the selected witness and an
+  empty copy vector. The locking script still has to execute.
 * [Eval.handlerAt](RV64/EvalFirstHandler.lean) checks dispatch
   from a decoded one-byte token at any active position with the
   mask and empty work vectors intact, excluding OP_CODESEPARATOR.

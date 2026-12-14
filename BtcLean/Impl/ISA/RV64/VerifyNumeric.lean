@@ -3,14 +3,14 @@ import BtcLean.Impl.ISA.RV64.VerifySuffix
 /-!
   # The RV64 numeric push helpers at verifier entry
 
-  The second interpreter invocation writes a one-byte encoding and
+  The numeric interpreter path writes a one-byte encoding and
   allocates one stack element. Both helpers use the same guard cell
   as the verifier. The prefix changes neither their code nor constants.
 
   Checked claims:
   * The guard cell and operator new targets coincide for both calls.
   * The verifier prefix preserves the inputs of both numeric helpers.
-  * The empty main vector needed by the push comes from the first call.
+  * Either interpreter can use the empty main vector for its first push.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Verify
@@ -114,22 +114,25 @@ theorem Numeric.insertion (h : Numeric p live m eval sp low guard canary r n)
     old.stackVec, old.source, old.key.1, old.key.2.1, cur.value.2.1, old.key.2.2.2⟩
 
 private theorem mainOutside (env : Environment p m eval sp (r 15) guard canary)
-    (data : regs 15 = sp + 344) (status : regs 16 = r 15) :
+    (fields : Fields sp (r 15) regs) :
     Eval.Outside regs (sp + 56) 24 := by
   unfold Eval.Outside
-  rw [data, status, BitVec.add_assoc, BitVec.add_assoc]
-  exact ⟨DisjointRead.atOffsets _ (by decide), DisjointRead.atOffsets _ (by decide),
-    fun nz => (env.status nz).2.1.field 56 24 (by decide)⟩
+  obtain ⟨data, status⟩ := fields
+  rw [status]
+  refine ⟨?_, ?_, fun nz => (env.status nz).2.1.field 56 24 (by decide)⟩ <;>
+    rcases data with eq | eq <;> rw [eq, BitVec.add_assoc] <;>
+      exact DisjointRead.atOffsets _ (by decide)
 
 /-- The initial inputs, actual interpreter arguments and cleared stack
-establish all preconditions for the positive numeric push. -/
-theorem Numeric.positive (h : Numeric p live m eval sp low guard canary r n)
+support a numeric push at either interpreter call. -/
+theorem Numeric.positiveAt {link script record : Word}
+    (h : Numeric p live m eval sp low guard canary r n)
     (env : Environment p m eval sp (r 15) guard canary)
-    (call : EvalCall base sp guard r 328 (r 11) 344 s) (intact : Intact r sp canary m s.mem) :
+    (call : EvalCall base sp guard r link script record s)
+    (fields : Fields sp (r 15) s.regs) (intact : Intact r sp canary m s.mem) :
     Positive p live s.mem s.regs eval (child sp) low guard canary n := by
   obtain ⟨_, _, dst, _, _, _, _, data, status, _⟩ := call
   obtain ⟨keep, headers, _⟩ := intact
-  have fields : Fields sp (r 15) s.regs := ⟨.inr data, status⟩
   refine ⟨?_, keep.mapped h.tableSafe h.table, h.read,
     ⟨⟨h.tableSafe.2.1, fields.outside h.tableSafe⟩, h.readerSafe⟩,
     h.serializer env keep, ?_, ?_, ?_, ?_, ⟨h.inv.2.1, fields.outside h.inv⟩,
@@ -143,6 +146,15 @@ theorem Numeric.positive (h : Numeric p live m eval sp low guard canary r n)
   · rw [dst, Output.Header, BitVec.add_assoc, BitVec.add_assoc]
     exact ⟨headers.1, headers.2.1, headers.2.2.1⟩
   · rw [dst]
-    exact mainOutside env data status
+    exact mainOutside env fields
+
+/-- The initial inputs, actual interpreter arguments and cleared stack
+establish all preconditions for the positive numeric push. -/
+theorem Numeric.positive (h : Numeric p live m eval sp low guard canary r n)
+    (env : Environment p m eval sp (r 15) guard canary)
+    (call : EvalCall base sp guard r 328 (r 11) 344 s) (intact : Intact r sp canary m s.mem) :
+    Positive p live s.mem s.regs eval (child sp) low guard canary n := by
+  have ⟨_, _, _, _, _, _, _, data, status, _⟩ := call
+  exact h.positiveAt env call ⟨.inr data, status⟩ intact
 
 end BtcLean.Impl.ISA.RV64.Verify

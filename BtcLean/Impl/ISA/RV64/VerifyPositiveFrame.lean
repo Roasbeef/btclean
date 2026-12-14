@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.RV64.VerifyShort
 import BtcLean.Impl.ISA.RV64.VerifyPositive
 
 /-!
-  # The RV64 verifier frame across a positive locking script
+  # The RV64 verifier frame after either numeric script
 
   The interpreter changes the main vector header when it pushes a
   number. The verifier still needs the P2SH bit, the unused copy and
@@ -92,6 +92,23 @@ private theorem retainedWord (env : Environment p m eval sp (r 15) guard canary)
 
 /-- Any interpreter with the stated external effects preserves the saved P2SH bit,
 the empty copy header and the full save area, including the canary. -/
+theorem frameAfterCall {link script record : Word}
+    (env : Environment p s.mem eval sp (r 15) guard canary)
+    (call : EvalCall base sp guard r link script record s)
+    (fields : Fields sp (r 15) s.regs)
+    (stack : child sp = low + 144) (protectedFrame : Span live sp 720)
+    (effects : Effects live s.regs low (child sp) s.mem t.mem)
+    (copy : EmptyCopy s.mem sp) (saved : Saved s.mem sp canary r) :
+    readLE t.mem (sp + 8) 8 = readLE s.mem (sp + 8) 8 ∧
+    EmptyCopy t.mem sp ∧ Saved t.mem sp canary r := by
+  obtain ⟨_, _, dst, _, _, _, _, data, err, _⟩ := call
+  have keep := retainedWord env fields dst stack protectedFrame effects
+  refine ⟨keep 8 (by decide) (by decide), ?_, saved.after ?_⟩
+  · simpa (disch := decide) only [EmptyCopy, keep] using copy
+  · exact fun k lo hi => keep k hi (.inr (.inr lo))
+
+/-- Any interpreter with the stated external effects preserves the saved P2SH bit,
+the empty copy header and the full save area, including the canary. -/
 theorem frameAfterEval (env : Environment p s.mem eval sp (r 15) guard canary)
     (call : EvalCall base sp guard r 328 (r 11) 344 s)
     (stack : child sp = low + 144) (protectedFrame : Span live sp 720)
@@ -99,12 +116,8 @@ theorem frameAfterEval (env : Environment p s.mem eval sp (r 15) guard canary)
     (copy : EmptyCopy s.mem sp) (saved : Saved s.mem sp canary r) :
     readLE t.mem (sp + 8) 8 = readLE s.mem (sp + 8) 8 ∧
     EmptyCopy t.mem sp ∧ Saved t.mem sp canary r := by
-  obtain ⟨_, _, dst, _, _, _, _, data, err, _⟩ := call
-  have fields : Fields sp (r 15) s.regs := ⟨.inr data, err⟩
-  have keep := retainedWord env fields dst stack protectedFrame effects
-  refine ⟨keep 8 (by decide) (by decide), ?_, saved.after ?_⟩
-  · simpa (disch := decide) only [EmptyCopy, keep] using copy
-  · exact fun k lo hi => keep k hi (.inr (.inr lo))
+  have ⟨_, _, _, _, _, _, _, data, err, _⟩ := call
+  exact frameAfterCall env call ⟨.inr data, err⟩ stack protectedFrame effects copy saved
 
 /-- The positive interpreter return preserves the saved P2SH bit,
 the empty copy header and the full save area, including the canary. -/

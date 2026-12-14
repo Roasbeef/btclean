@@ -1774,6 +1774,21 @@ Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyBothNops` and
 16 paired cases include 201 OP_NOPs on each side. The synthetic
 runtime lets the replay inspect each count just after its call.
 
+[Verify.unlock_numeric](../../BtcLean/Impl/ISA/RV64/VerifyNumericUnlock.lean)
+places OP_1 through OP_16 in scriptSig after 0 through 201 OP_NOPs
+with SIGPUSHONLY off. Two zero fills and two allocations lead to
+the first interpreter return at VerifyScript offset 224. The stack
+contains one 24-byte vector holding a one-byte number. Its contents
+agree with the independent base evaluator for every checker. The
+witness selection, saved registers, empty copy and protected reads
+are still available before the verifier inspects the P2SH flag.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyNumericUnlock`.
+[CoreSpendCheck](CoreSpendCheck.lean) checks 16 cases through this
+return. It reads the stack header, item pointers, encoded byte,
+operation count and optional status. These checks stop before the
+second interpreter and the final spend decision.
+
 [Verify.returns_opcodeFailure](../../BtcLean/Impl/ISA/RV64/VerifyOpcodeFailure.lean)
 checks the first nonempty script with SIGPUSHONLY off. It covers
 0 through 201 OP_NOPs followed by any of 140
