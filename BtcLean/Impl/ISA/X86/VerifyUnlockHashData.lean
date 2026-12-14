@@ -73,8 +73,8 @@ theorem ShaCall.constants
     (size : hash.length = 20) :
     Mapped coreAMD64Sha256IVBase coreAMD64Sha256IV ctor.mem ∧
       Mapped coreAMD64Ripemd160IVBase coreAMD64Ripemd160IV ctor.mem := by
-  refine ⟨valuesAt h size (idx := 29) rfl (by decide) (by decide) ?_,
-    valuesAt h size (idx := 28) rfl (by decide) (by decide) ?_⟩
+  refine ⟨valuesAt h size (idx := 30) rfl (by decide) (by decide) ?_,
+    valuesAt h size (idx := 29) rfl (by decide) (by decide) ?_⟩
   all_goals refine ⟨held (by decide), ?_, ?_, fun _ => ?_⟩
   all_goals exact separate (by decide) (by decide) (by decide)
 

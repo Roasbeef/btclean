@@ -53,12 +53,12 @@ theorem HashText.initial (sig : List UInt8) (small : pk.length ≤ 10000) :
     HashText (Split.memory sig pk) := by
   have ok := ordered small
   have same := Core.SplitScript.frame (memory pk) sig
-  refine ⟨same.mapped ?_ (Segment.mapped (i := 22) ok rfl),
-    same.mapped ?_ (Segment.mapped (i := 23) ok rfl),
+  refine ⟨same.mapped ?_ (Segment.mapped (i := 23) ok rfl),
     same.mapped ?_ (Segment.mapped (i := 24) ok rfl),
-    same.mapped ?_ (Segment.mapped (i := 19) ok rfl),
+    same.mapped ?_ (Segment.mapped (i := 25) ok rfl),
     same.mapped ?_ (Segment.mapped (i := 20) ok rfl),
-    same.mapped ?_ (Segment.mapped (i := 21) ok rfl)⟩
+    same.mapped ?_ (Segment.mapped (i := 21) ok rfl),
+    same.mapped ?_ (Segment.mapped (i := 22) ok rfl)⟩
   all_goals exact Core.SplitScript.apart (by decide +kernel)
 
 /-- A path protecting live executable ranges preserves the methods. -/

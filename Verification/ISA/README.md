@@ -5748,6 +5748,16 @@ byte in R13B. The reader still owns its 20-byte allocation and the
 caller has yet to select a Boolean vector.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockAfterOperands`.
 
+[The Boolean selector](../../BtcLean/Impl/ISA/X86/VerifyUnlockBoolean.lean)
+uses the low comparison byte to choose the correct linked global and
+reaches +17910 with a free third slot. The P2PKH fixture models
+post-initialization memory. It stores the true header at 0xfcfe90
+with byte 1 at 0x1000000 and the empty false header at 0xfcfeb0.
+The proof reads them back and checks that the linked popstack body
+is mapped. Global initialization and execution of that helper are
+outside this claim.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockBoolean`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

@@ -112,7 +112,7 @@ theorem EqualAt.loaded (h : EqualAt hash array items next entry v)
   have info := h.read.frame.source.after kept
   have ok := ordered ((Spend.keyHashLength size).le.trans (by decide))
   refine ⟨info, externalCode kept h.read.frame.image (executable (by decide) (by decide +kernel))
-    (held (by decide +kernel)), info.loaded (Segment.mapped (i := 25) ok rfl)
+    (held (by decide +kernel)), info.loaded (Segment.mapped (i := 26) ok rfl)
       (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide), ?_⟩
   have away : DisjointRead (sp + 100#64) 4 (sp + 160#64) 8 :=
     separate (by decide) (by decide) (by decide)

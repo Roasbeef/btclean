@@ -1594,6 +1594,10 @@ Checked claims:
   follows both linked sized-delete calls through EvalScript +17868.
   These remove the literal and computed digest while preserving R13B,
   the signature, the key, and the unread OP_CHECKSIG.
+* [X86.Verify.SequencePool.KeyHash.selectBoolean](X86/VerifyUnlockBoolean.lean)
+  follows CMOVE into the spare slot path at EvalScript +17910.
+  The fixture supplies the initialized Boolean vectors at their
+  linked addresses, with a separate byte for the true value.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

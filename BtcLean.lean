@@ -1024,6 +1024,9 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockCompareControl
 import BtcLean.Impl.ISA.X86.VerifyUnlockOperandPair
 import BtcLean.Impl.ISA.X86.VerifyUnlockOperands
 import BtcLean.Impl.ISA.X86.VerifyUnlockAfterOperands
+import BtcLean.Impl.ISA.X86.EvalEqualSelect
+import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanData
+import BtcLean.Impl.ISA.X86.VerifyUnlockBoolean
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack

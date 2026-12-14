@@ -38,7 +38,7 @@ include small
 
 /-- The entire linked VerifyScript symbol is mapped at bias zero. -/
 theorem verifier : Mapped coreAMD64VerifyScriptBase coreAMD64VerifyScript (memory bytes) :=
-  Segment.mapped (i := 15) (ordered small) rfl
+  Segment.mapped (i := 16) (ordered small) rfl
 
 private theorem guard {i : Nat} (idx : (parts bytes)[i]? = some (.field a 1))
     (start : 0x9000 ≤ a.toNat) (stop : a.toNat + 1 ≤ 0x1000000) :
@@ -69,17 +69,17 @@ theorem context : Verify.Context permissions (memory bytes) 0 sp 0x6000 (registe
   away := ⟨separate (by decide) (by decide) (by decide),
     fun _ => separate (by decide) (by decide) (by decide)⟩
   value := (caller small).1
-  interp := Segment.mapped (i := 14) (ordered small) rfl
+  interp := Segment.mapped (i := 15) (ordered small) rfl
   fetch := executable (by decide) (by decide +kernel)
   apart := separate (by decide) (by decide +kernel) (by decide +kernel)
-  zero := guard small (i := 37) rfl (by decide) (by decide)
-  one := guard small (i := 36) rfl (by decide) (by decide)
-  no := guard small (i := 35) rfl (by decide) (by decide)
-  yes := guard small (i := 34) rfl (by decide) (by decide)
+  zero := guard small (i := 44) rfl (by decide) (by decide)
+  one := guard small (i := 43) rfl (by decide) (by decide)
+  no := guard small (i := 39) rfl (by decide) (by decide)
+  yes := guard small (i := 35) rfl (by decide) (by decide)
 
 /-- The empty witness static is initialized and outside the stack. -/
 theorem ready : Verify.WitnessReady permissions (memory bytes) 0 sp := by
-  have h := guard small (a := coreAMD64WitnessGuard) (i := 33) rfl (by decide) (by decide)
+  have h := guard small (a := coreAMD64WitnessGuard) (i := 34) rfl (by decide) (by decide)
   exact ⟨h.1, h.2.2, h.2.1.1⟩
 
 /-- The verifier can return to its canonical caller link. -/
@@ -105,7 +105,7 @@ private theorem clear (fit : a.toNat + n ≤ 2 ^ 64)
 
 private theorem readerInput : Eval.Reader permissions (memory bytes) coreAMD64EvalScriptBase
     sp 0x6000 data bytes.length where
-  code := Segment.mapped (i := 17) (ordered small) rfl
+  code := Segment.mapped (i := 18) (ordered small) rfl
   exec := executable (by decide) (by decide +kernel)
   safe := clear (by decide +kernel) (by decide +kernel)
   script := clear (by change 0x10000 + bytes.length ≤ 2 ^ 64; omega) (.inr (by decide))

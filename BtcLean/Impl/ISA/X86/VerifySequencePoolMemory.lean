@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.CoreHashImages
+import BtcLean.Impl.ISA.CoreStackImages
 import BtcLean.Impl.ISA.Core.SequenceScript
 import BtcLean.Impl.ISA.X86.VerifySequencePoolSupply
 
@@ -46,8 +47,14 @@ def registers (i : Nat) : Word := if i = 2 then 0x4900 else regs i
 /-- The comparison import has its own synthetic resolved address. -/
 def comparePC : Word := 0x5400
 
+/-- The fixture gives Core's initialized true vector one byte
+outside the mapped ELF and the interpreter's heap. -/
+def truthByte : Word := 0x1000000
+
 private def images : List Segment :=
-  (VerifyWitness.parts.drop 7).take 8 ++
+  (VerifyWitness.parts.drop 7).take 2 ++
+    [.image coreAMD64PopStackBase coreAMD64PopStack] ++
+    (VerifyWitness.parts.drop 9).take 6 ++
     [.image coreAMD64Ripemd160CtorBase coreAMD64Ripemd160Ctor,
      .image coreAMD64Ripemd160WriteBase coreAMD64Ripemd160Write,
      .image coreAMD64Ripemd160FinalizeBase coreAMD64Ripemd160Finalize,
@@ -59,7 +66,12 @@ private def images : List Segment :=
      .image coreAMD64Sha256IVBase coreAMD64Sha256IV] ++
     (VerifyWitness.parts.drop 18).take 1 ++
     [.field coreAMD64MemcmpSlot comparePC, .field coreAMD64MemmoveSlot move] ++
-    VerifyWitness.parts.drop 19 ++ [.field tag 0]
+    (VerifyWitness.parts.drop 19).take 2 ++
+    [.field coreAMD64TrueVector truthByte, .field (coreAMD64TrueVector + 8) (truthByte + 1),
+     .field (coreAMD64TrueVector + 16) (truthByte + 1), .field coreAMD64FalseGuard 1,
+     .field coreAMD64FalseVector 0, .field (coreAMD64FalseVector + 8) 0,
+     .field (coreAMD64FalseVector + 16) 0] ++
+    VerifyWitness.parts.drop 22 ++ [.image truthByte #[1], .field tag 0]
 
 /-- The original stack, canary and status are loaded along with the
 two script objects, external data, code, loader and private counter. -/
@@ -121,9 +133,9 @@ theorem caller (small : bytes.length ≤ 10000) :
 and a readable, resolved jump slot. -/
 theorem supply (small : bytes.length ≤ 10000) : Supply (memory bytes) 0 := by
   have ok := ordered small
-  have init : readLE (memory bytes) tag 8 = 0 := Segment.readField (i := 38) ok rfl
+  have init : readLE (memory bytes) tag 8 = 0 := Segment.readField (i := 46) ok rfl
   refine ⟨?_, Segment.mapped (i := 10) ok rfl, executable (by decide) (by decide +kernel),
-    readable (by decide), Segment.readField (i := 32) ok rfl, by decide⟩
+    readable (by decide), Segment.readField (i := 33) ok rfl, by decide⟩
   exact congrArg BitVec.toNat init
 
 /-- The linked memcmp stub and resolved jump slot come from the
@@ -132,6 +144,6 @@ theorem comparison (small : bytes.length ≤ 10000) :
     Mapped coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT (memory bytes) ∧
     readLE (memory bytes) coreAMD64MemcmpSlot 8 = comparePC :=
   ⟨Segment.mapped (i := 9) (ordered small) rfl,
-    Segment.readField (i := 31) (ordered small) rfl⟩
+    Segment.readField (i := 32) (ordered small) rfl⟩
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool
