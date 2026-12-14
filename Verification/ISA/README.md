@@ -3050,6 +3050,19 @@ RSP. Protected reads retain their original values.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyZeroSpend` and
 `lake env lean Verification/ISA/PathAudit.lean`.
 
+[X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
+allows zero through 201 trailing OP_NOPs. The initial stack
+copy preserves the script object, script bytes, reader and
+dispatch table. Each [iteration](../../BtcLean/Impl/ISA/X86/EvalNopLoop.lean)
+calls the linked GetScriptOp, increments the operation count
+and uses the signed displacement in entry 18 to reach the
+OP_NOP branch. The empty item remains on the stack. The verifier
+releases the 24-byte allocation and returns false with status 2
+if requested. The proof uses the same flag restrictions as OP_0
+and checks the extra live reads through
+[ZeroNopInputs](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean).
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyZeroNops`.
+
 [X86.Verify.retire](../../BtcLean/Impl/ISA/X86/VerifyReturn.lean)
 checks the final canary and RET at the common epilogue starting
 at offset 836. It returns the low 32 bits of R12, restores the

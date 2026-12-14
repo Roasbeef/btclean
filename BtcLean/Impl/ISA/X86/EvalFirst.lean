@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.X86.EvalReader
 
   Checked claims:
   * The first iteration starts with empty work vectors, no pending
-    conditionals and the minimal-push bit from the supplied flags.
+    conditionals, count zero and the supplied minimal-push bit.
   * Both storage layouts retain the stack argument and saved status slot.
 -/
 
@@ -49,10 +49,7 @@ private theorem entered (outs : Outputs p sp err data)
   rw [writes _ _ (DisjointRead.atOffsets sp later)]
   exact initialRead outs spill off n fits early
 
-/-- With a byte remaining and base version selected, the interpreter
-sets the initial execution data and reaches the reader loop with its
-saved fields, script pointers and empty work vectors. -/
-theorem startLoop (mapped : Mapped base body m)
+private theorem countedStart (mapped : Mapped base body m)
     (safe : DisjointRead sp 1848 base body.size)
     (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
     (live : Live sp (r 6) regs)
@@ -63,7 +60,8 @@ theorem startLoop (mapped : Mapped base body m)
     (outs : Outputs p sp err (r 9)) (exec : UserSpan p.executable base coreAMD64EvalScript.size)
     (ex : UserSpan p.executable base body.size) :
     CheckedArrives p ⟨if err = 0 then base + 886 else base + 335, regs, f, m, fs⟩ (fun t =>
-      First base sp fs err first last r t ∧ Framed (pending err (r 9) m) t.mem sp 1784) := by
+      First base sp fs err first last r t ∧ (readLE t.mem (sp + 100#64) 4).truncate 32 = 0 ∧
+      Framed (pending err (r 9) m) t.mem sp 1784) := by
   obtain ⟨fields, start, stop, cursor, empty, alt, endAlt, ptr, version, saved⟩ := args
   obtain ⟨valid, ⟨pc, rs, fl, mem, seg⟩, test, dest, active, thread, spill, minimal⟩ :=
     testLoop (fs := fs) (f := f) mapped access write live fields
@@ -71,11 +69,11 @@ theorem startLoop (mapped : Mapped base body m)
   dsimp only at dest active thread spill minimal
   rw [start, stop, ite_eq_left more] at dest
   subst pc seg
-  obtain ⟨_, t, run, target, tls, keep, refs, enabled, depth, _, _, writes⟩ :=
+  obtain ⟨_, t, run, target, tls, keep, refs, enabled, depth, count, _, writes⟩ :=
     beginLoop (f := fl) (fs := fs) (preserve test mapped ex) safe write active.2.1 ex
   have old := entered outs spill writes
   refine ⟨valid, t, test.trans run, ⟨target, tls, ?_, refs, depth, enabled, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, count, ?_⟩
   · simpa (disch := decide) only [Live, keep] using active
   · rw [writes _ _ (DisjointRead.atOffsets sp (by decide)), minimal, saved, flags]
   · exact (old _ _ (by decide) (by decide) (by decide)).trans cursor
@@ -94,6 +92,26 @@ theorem startLoop (mapped : Mapped base body m)
   · intro a n gap
     exact (writes _ _ (gap.storeField 96 48 (by decide))).trans
       (spill _ _ (gap.storeField 67 5 (by decide)))
+
+/-- With a byte remaining and base version selected, the interpreter
+sets the initial execution data and reaches the reader loop with its
+saved fields, script pointers and empty work vectors. -/
+theorem startLoop (mapped : Mapped base body m)
+    (safe : DisjointRead sp 1848 base body.size)
+    (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
+    (live : Live sp (r 6) regs)
+    (args : Prepared heap m sp err (r 9) first last) (more : first.toNat < last.toNat)
+    (stack : readLE heap (sp + 160#64) 8 = r 7)
+    (ver : (readLE heap (sp + 168#64) 4).truncate 32 = 0)
+    (flags : (readLE heap (sp + 104#64) 4).truncate 32 = (r 2).truncate 32)
+    (outs : Outputs p sp err (r 9)) (exec : UserSpan p.executable base coreAMD64EvalScript.size)
+    (ex : UserSpan p.executable base body.size) :
+    CheckedArrives p ⟨if err = 0 then base + 886 else base + 335, regs, f, m, fs⟩ (fun t =>
+      First base sp fs err first last r t ∧ Framed (pending err (r 9) m) t.mem sp 1784) := by
+  obtain ⟨initial, t, path, ready, _, frame⟩ :=
+    countedStart (f := f) (fs := fs) mapped safe access write live args more stack ver flags
+      outs exec ex
+  exact ⟨initial, t, path, ready, frame⟩
 
 private theorem retainedAt {out : Memory}
     (caller : Caller p m sp fs err (r 9) canary ret)
@@ -123,11 +141,9 @@ private theorem retainedAt {out : Memory}
       BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
 
-/-- A nonempty base script through 10,000 bytes reaches the first
-length load from the linked entry. The caller's register saves and
-link are intact. The only writes outside the frame initialize execution
-data and the optional error slot. -/
-theorem firstIteration (ready : Warm p m base sp)
+/-- The initialized loop reaches its first length load with a zero
+operation count, saved registers, and the caller's live fields intact. -/
+theorem firstIterationCount (ready : Warm p m base sp)
     (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
     (aligned : sp.toNat % 16 = 0) (stack : r 4 = sp + 1848)
     (baseVer : (r 8).truncate 32 = 0)
@@ -138,7 +154,8 @@ theorem firstIteration (ready : Warm p m base sp)
     (storage : Core.Storage m (r 6) first n) (apart : DisjointRead sp 1848 (r 6) 32)
     (bound : n ≤ 10000) (endPtr : first + word n = last) (more : first.toNat < last.toNat) :
     CheckedArrives p ⟨base, r, f, m, fs⟩ (fun t =>
-      First base sp fs err first last r t ∧ Retained p t.mem sp fs ret r ∧
+      First base sp fs err first last r t ∧ (readLE t.mem (sp + 100#64) 4).truncate 32 = 0 ∧
+      Retained p t.mem sp fs ret r ∧
       Framed (pending err (r 9) m) t.mem sp 1848) := by
   have fits : 0 + 2048 ≤ coreAMD64EvalScript.size := by decide +kernel
   have image := region_mapped ready.text 0 2048
@@ -168,16 +185,39 @@ theorem firstIteration (ready : Warm p m base sp)
   rw [endPtr] at fields
   subst pc seg
   have prefixRun := before.trans setup
-  obtain ⟨_, t, steps, result, fresh⟩ :=
-    startLoop (fs := fs) (f := fl') (r := r) (preserve prefixRun image fetch) safe access write
+  obtain ⟨_, t, steps, result, count, fresh⟩ :=
+    countedStart (fs := fs) (f := fl') (r := r) (preserve prefixRun image fetch) safe access write
       active fields more (vec.trans stk) zero ((congrArg (BitVec.truncate 32) old).trans bits)
       out ready.exec fetch
   have loop : Framed (pending err (r 9) heap) t.mem sp 1784 := fun a j gap =>
     (fresh _ _ gap).trans (pending_frame err (r 9) (fun a j h =>
       (writes _ _ h).trans (changes _ _ h)) a j gap)
-  refine ⟨valid, t, prefixRun.trans steps, result, retainedAt caller out saved frame loop, ?_⟩
+  refine ⟨valid, t, prefixRun.trans steps, result, count,
+    retainedAt caller out saved frame loop, ?_⟩
   intro a j gap
   exact (loop a j (fun i hi => le_trans (by decide : 1784 ≤ 1848) (gap i hi))).trans
     (pending_frame err (r 9) frame _ _ gap)
+
+/-- A nonempty base script through 10,000 bytes reaches the first
+length load from the linked entry. The caller's register saves and
+link are intact. The only writes outside the frame initialize execution
+data and the optional error slot. -/
+theorem firstIteration (ready : Warm p m base sp)
+    (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
+    (aligned : sp.toNat % 16 = 0) (stack : r 4 = sp + 1848)
+    (baseVer : (r 8).truncate 32 = 0)
+    (arg : UserSpan p.readable (sp + 1856#64) 8)
+    (slot : readLE m (sp + 1856#64) 8 = err)
+    (caller : Caller p m sp fs err (r 9) canary ret) (out : Outputs p sp err (r 9))
+    (size : UserSpan p.readable (r 6 + 28) 4) (ptr : UserSpan p.readable (r 6) 8)
+    (storage : Core.Storage m (r 6) first n) (apart : DisjointRead sp 1848 (r 6) 32)
+    (bound : n ≤ 10000) (endPtr : first + word n = last) (more : first.toNat < last.toNat) :
+    CheckedArrives p ⟨base, r, f, m, fs⟩ (fun t =>
+      First base sp fs err first last r t ∧ Retained p t.mem sp fs ret r ∧
+      Framed (pending err (r 9) m) t.mem sp 1848) := by
+  obtain ⟨initial, t, path, ready, _, saved, frame⟩ :=
+    firstIterationCount (f := f) ready access write aligned stack baseVer arg slot caller out
+      size ptr storage apart bound endPtr more
+  exact ⟨initial, t, path, ready, saved, frame⟩
 
 end BtcLean.Impl.ISA.X86.Eval

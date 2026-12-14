@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.X86.StackCopy
   Checked claims:
   * The call targets the pinned copy helper and pushes the actual link.
   * The return continuation computes one main item and no alternate items.
+  * Both stages retain the script pointer in R12.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Eval.Copy
@@ -33,6 +34,40 @@ theorem copyLocation (bias : Word) :
   rw [BitVec.add_assoc, BitVec.add_assoc]
   rfl
 
+/-- The empty insertion reaches its copy helper with the script
+pointer retained in R12 for the next iteration. -/
+theorem callCopyWithScript (mapped : Mapped base handler m)
+    (top : r 4 = sp) (bp : r 5 = sp + 1840) (depth : sp = low + 136)
+    (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable (sp - 8) 8)
+    (minimal : (readLE m (sp + 68#64) 4).truncate 32 = 0)
+    (ptr : readLE m (sp + 160#64) 8 = stack)
+    (src : readLE m (sp + 136#64) 8 = sp + 288#64)
+    (read : UserSpan p.readable stack 24) (empty : Output.Header m stack 0 0 0)
+    (target : (base + -0x677e6).toNat < 2 ^ 47)
+    (ex : UserSpan p.executable base handler.size) :
+    CheckedArrives p ⟨base + 627, r, f, m, fs⟩ (fun t =>
+      t.pc = base + -0x677e6 ∧ t.fsBase = fs ∧ t.regs 4 = low + 128#64 ∧
+      t.regs 5 = sp + 1840 ∧ t.regs 3 = stack ∧ t.regs 7 = stack ∧ t.regs 6 = 0 ∧
+      t.regs 2 = sp + 288#64 ∧ t.regs 12 = r 12 ∧
+      t.mem = pushLink m low (base + 1017)) := by
+  x86_block mapped
+  simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
+  refine ⟨Spend.xSlot access (by decide), ?_⟩
+  rw [minimal, ite_eq_left (by decide)]
+  x86_block mapped
+  simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd, ptr]
+  refine ⟨Spend.xSlot access (by decide), Spend.xSlot read (by decide),
+    Spend.xSlot read (by decide), ?_⟩
+  rw [empty.2.1, empty.2.2, ite_eq_left (by decide)]
+  x86_block mapped
+  simp only [bp, top, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd, ptr, src]
+  refine ⟨Spend.xSlot access (by decide), Spend.xSlot access (by decide), write,
+    target, _, .refl, rfl, rfl, ?_, bp, rfl, rfl, rfl, rfl, rfl, ?_⟩
+  · simp [put_apply, depth, BitVec.sub_eq_add_neg, BitVec.add_assoc,
+      BitVec.reduceNeg, BitVec.reduceAdd]
+  · simp only [pushLink, depth, BitVec.sub_eq_add_neg, BitVec.add_assoc]
+    rfl
+
 /-- An empty data push with no capacity follows the reallocation branch
 and reaches the copy helper with its three concrete arguments. -/
 theorem callCopy (mapped : Mapped base handler m)
@@ -48,23 +83,10 @@ theorem callCopy (mapped : Mapped base handler m)
       t.pc = base + -0x677e6 ∧ t.fsBase = fs ∧ t.regs 4 = low + 128#64 ∧
       t.regs 5 = sp + 1840 ∧ t.regs 3 = stack ∧ t.regs 7 = stack ∧ t.regs 6 = 0 ∧
       t.regs 2 = sp + 288#64 ∧ t.mem = pushLink m low (base + 1017)) := by
-  x86_block mapped
-  simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
-  refine ⟨Spend.xSlot access (by decide), ?_⟩
-  rw [minimal, ite_eq_left (by decide)]
-  x86_block mapped
-  simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd, ptr]
-  refine ⟨Spend.xSlot access (by decide), Spend.xSlot read (by decide),
-    Spend.xSlot read (by decide), ?_⟩
-  rw [empty.2.1, empty.2.2, ite_eq_left (by decide)]
-  x86_block mapped
-  simp only [bp, top, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd, ptr, src]
-  refine ⟨Spend.xSlot access (by decide), Spend.xSlot access (by decide), write,
-    target, _, .refl, rfl, rfl, ?_, bp, rfl, rfl, rfl, rfl, ?_⟩
-  · simp [put_apply, depth, BitVec.sub_eq_add_neg, BitVec.add_assoc,
-      BitVec.reduceNeg, BitVec.reduceAdd]
-  · simp only [pushLink, depth, BitVec.sub_eq_add_neg, BitVec.add_assoc]
-    rfl
+  obtain ⟨initial, t, path, addr, seg, cur, fp, saved, dst, pos, source, _, out⟩ :=
+    callCopyWithScript (fs := fs) (f := f) mapped top bp depth access write minimal ptr src
+      read empty target ex
+  exact ⟨initial, t, path, addr, seg, cur, fp, saved, dst, pos, source, out⟩
 
 /-- The fast path reasserts that no conditional is inactive. The write
 leaves all four bytes unchanged. -/
@@ -86,6 +108,37 @@ theorem restoreActive (m : Memory) (a : Word) (active : (readLE m a 4).truncate 
     interval_cases k <;> interval_cases j <;> simp [readLE, BitVec.getElem_signExtend]
   · simp only [storeLE, ite_eq_right small]
 
+/-- The copy continuation sees a single element and two null
+alternate iterators. It keeps R12 and the active marker intact. -/
+theorem copiedWithScript (mapped : Mapped base handler m)
+    (top : r 4 = sp) (bp : r 5 = sp + 1840) (saved : r 3 = stack)
+    (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
+    (active : (readLE m (sp + 112#64) 4).truncate 32 = -1)
+    (alt : readLE m (sp + 320#64) 8 = 0)
+    (last : readLE m (sp + 328#64) 8 = 0)
+    (read : UserSpan p.readable stack 24)
+    (header : Output.Header m stack fresh (fresh + 24) (fresh + 24))
+    (target : (base + -410).toNat < 2 ^ 47)
+    (ex : UserSpan p.executable base handler.size) :
+    CheckedArrives p ⟨base + 1017, r, f, m, fs⟩ (fun t =>
+      t.pc = base + -410 ∧ t.fsBase = fs ∧ t.mem = m ∧
+      t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧ t.regs 2 = 1 ∧
+      t.regs 13 = 0 ∧ t.regs 15 = 0 ∧ t.regs 12 = r 12) := by
+  x86_block mapped
+  simp only [bp, saved, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd, alt, last]
+  refine ⟨Spend.xSlot access (by decide), Spend.xSlot access (by decide),
+    Spend.xSlot read (by decide), ?_⟩
+  rw [header.2.1]
+  x86_block mapped
+  simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
+  refine ⟨Spend.xSlot write (by decide), ?_⟩
+  rw [restoreActive _ _ active]
+  x86_block mapped
+  simp only [addZero, zeroAdd]
+  refine ⟨by simpa using read.field 0 8 (by decide), ?_⟩
+  rw [header.1, BitVec.add_comm fresh, BitVec.add_sub_cancel]
+  exact ⟨target, _, .refl, rfl, rfl, rfl, top, bp, rfl, rfl, rfl, rfl⟩
+
 /-- The copy continuation sees a single element and two null alternate
 stack iterators. It leaves the active conditional marker intact. -/
 theorem copied (mapped : Mapped base handler m)
@@ -102,20 +155,23 @@ theorem copied (mapped : Mapped base handler m)
       t.pc = base + -410 ∧ t.fsBase = fs ∧ t.mem = m ∧
       t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧ t.regs 2 = 1 ∧
       t.regs 13 = 0 ∧ t.regs 15 = 0) := by
+  obtain ⟨initial, t, path, addr, seg, out, cur, fp, count, first, last, _⟩ :=
+    copiedWithScript (fs := fs) (f := f) mapped top bp saved access write active alt last
+      read header target ex
+  exact ⟨initial, t, path, addr, seg, out, cur, fp, count, first, last⟩
+
+/-- One main item and an empty alternate stack pass the limit
+test without changing the script pointer. -/
+theorem copyLimitWithScript (mapped : Mapped base body m)
+    (top : r 4 = sp) (bp : r 5 = sp + 1840) (count : r 2 = 1)
+    (last : r 13 = 0) (first : r 15 = 0)
+    (ex : UserSpan p.executable base body.size) :
+    CheckedArrives p ⟨base + 684, r, f, m, fs⟩ (fun t =>
+      t.pc = base + 723 ∧ t.fsBase = fs ∧ t.mem = m ∧
+      t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧ t.regs 12 = r 12) := by
   x86_block mapped
-  simp only [bp, saved, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd, alt, last]
-  refine ⟨Spend.xSlot access (by decide), Spend.xSlot access (by decide),
-    Spend.xSlot read (by decide), ?_⟩
-  rw [header.2.1]
-  x86_block mapped
-  simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
-  refine ⟨Spend.xSlot write (by decide), ?_⟩
-  rw [restoreActive _ _ active]
-  x86_block mapped
-  simp only [addZero, zeroAdd]
-  refine ⟨by simpa using read.field 0 8 (by decide), ?_⟩
-  rw [header.1, BitVec.add_comm fresh, BitVec.add_sub_cancel]
-  exact ⟨target, _, .refl, rfl, rfl, rfl, top, bp, rfl, rfl, rfl⟩
+  rw [last, first, count, ite_eq_right (by decide)]
+  exact ⟨(ex.2 723 (by decide +kernel)).1, _, .refl, rfl, rfl, rfl, top, bp, rfl⟩
 
 /-- A single main item and an empty alternate stack fall within the
 combined limit. The linked comparison reaches the position increment. -/
@@ -126,8 +182,8 @@ theorem copyLimit (mapped : Mapped base body m)
     CheckedArrives p ⟨base + 684, r, f, m, fs⟩ (fun t =>
       t.pc = base + 723 ∧ t.fsBase = fs ∧ t.mem = m ∧
       t.regs 4 = sp ∧ t.regs 5 = sp + 1840) := by
-  x86_block mapped
-  rw [last, first, count, ite_eq_right (by decide)]
-  exact ⟨(ex.2 723 (by decide +kernel)).1, _, .refl, rfl, rfl, rfl, top, bp⟩
+  obtain ⟨initial, t, path, addr, seg, out, cur, fp, _⟩ :=
+    copyLimitWithScript (fs := fs) (f := f) mapped top bp count last first ex
+  exact ⟨initial, t, path, addr, seg, out, cur, fp⟩
 
 end BtcLean.Impl.ISA.X86.Eval.Copy

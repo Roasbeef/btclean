@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.X86.EvalPositiveReturn
   stack slot and leaves no temporary allocation to release.
 
   Checked claims:
+  * The OP_0 dispatch preserves the original script pointer.
   * The copy path joins the stack limit check with one main item.
   * EvalScript returns success with one empty element and the caller
     registers restored. The only external request allocates 24 bytes.
@@ -92,9 +93,9 @@ def Success (p : Permissions) (live : Word → Prop) (r : Nat → Word)
   Output.Header t.mem (r 7) fresh (fresh + 24) (fresh + 24) ∧
   Output.Holds t.mem fresh 0 0 [] ∧ Effects live r low sp err m t.mem
 
-/-- The active OP_0 branch reaches the copy path without changing
-memory. This only requires a successful read of the first byte. -/
-theorem dispatch (frame : ExitFrame p m base sp fs ret err r)
+/-- An active OP_0 reaches the copy branch while retaining the
+script object for any further reader calls. -/
+theorem dispatchWithScript (frame : ExitFrame p m base sp fs ret err r)
     (top : regs 4 = sp) (bp : regs 5 = sp + 1840) (success : regs 0 = 1)
     (version : (readLE m (sp + 168#64) 4).truncate 32 = 0)
     (active : (readLE m (sp + 112#64) 4).truncate 32 = -1)
@@ -102,7 +103,7 @@ theorem dispatch (frame : ExitFrame p m base sp fs ret err r)
     (item : Output.Header m (sp + 288#64) 0 0 0) :
     CheckedArrives p ⟨base + 533, regs, f, m, fs⟩ (fun t =>
       t.pc = base + 1094 + 627 ∧ t.fsBase = fs ∧ t.mem = m ∧
-      t.regs 4 = sp ∧ t.regs 5 = sp + 1840) := by
+      t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧ t.regs 12 = regs 12) := by
   have fits : 0 + 2048 ≤ coreAMD64EvalScript.size := by decide +kernel
   have code := region_mapped frame.image 0 2048
   have ex := region_span frame.exec fits
@@ -116,9 +117,25 @@ theorem dispatch (frame : ExitFrame p m base sp fs ret err r)
     afterRead (n := 0) (fs := fs) (f := f) code bp frame.access success version active
       size op (by decide) ex
   refine ⟨valid, t, path, ?_, tls, same, (keep 4 (by decide) (by decide) (by decide)).trans top,
-    (keep 5 (by decide) (by decide) (by decide)).trans bp⟩
+    (keep 5 (by decide) (by decide) (by decide)).trans bp, keep 12 (by decide) (by decide)
+      (by decide)⟩
   rw [dest, BitVec.add_assoc]
   rfl
+
+/-- The active OP_0 branch reaches the copy path without changing
+memory. This only requires a successful read of the first byte. -/
+theorem dispatch (frame : ExitFrame p m base sp fs ret err r)
+    (top : regs 4 = sp) (bp : regs 5 = sp + 1840) (success : regs 0 = 1)
+    (version : (readLE m (sp + 168#64) 4).truncate 32 = 0)
+    (active : (readLE m (sp + 112#64) 4).truncate 32 = -1)
+    (op : readLE m (sp + 180#64) 4 = 0)
+    (item : Output.Header m (sp + 288#64) 0 0 0) :
+    CheckedArrives p ⟨base + 533, regs, f, m, fs⟩ (fun t =>
+      t.pc = base + 1094 + 627 ∧ t.fsBase = fs ∧ t.mem = m ∧
+      t.regs 4 = sp ∧ t.regs 5 = sp + 1840) := by
+  obtain ⟨initial, t, path, addr, seg, out, cur, fp, _⟩ :=
+    dispatchWithScript (f := f) frame top bp success version active op item
+  exact ⟨initial, t, path, addr, seg, out, cur, fp⟩
 
 /-- One OP_0 succeeds in the base interpreter, leaving an empty item.
 All call arguments and both return addresses follow from the entry

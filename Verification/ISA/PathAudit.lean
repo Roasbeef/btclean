@@ -277,6 +277,7 @@ import BtcLean.Impl.ISA.X86.EvalCopy
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
+import BtcLean.Impl.ISA.X86.VerifyZeroNops
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.Spend.ZeroAgreement
 import BtcLean.Impl.ISA.Spend.PositiveAgreement
@@ -1079,6 +1080,10 @@ run_cmd do
     ``ISA.X86.Eval.Copy.returns_zero,
     ``ISA.X86.Verify.testZero, ``ISA.X86.Verify.routeFalse, ``ISA.X86.Verify.finishZero,
     ``ISA.X86.Verify.Zero.evaluate, ``ISA.X86.Verify.returns_zero,
+    ``ISA.X86.Eval.countNop, ``ISA.X86.Eval.jumpNop, ``ISA.X86.Eval.dispatchNop,
+    ``ISA.X86.Eval.Copy.NopSite.readNop, ``ISA.X86.Eval.Copy.NopSite.next,
+    ``ISA.X86.Eval.Copy.NopSite.loop, ``ISA.X86.Eval.Copy.returns_zeroNops,
+    ``ISA.X86.Verify.Zero.evaluateNops, ``ISA.X86.Verify.returns_zeroNops,
     ``ISA.X86.Verify.retire,
     ``ISA.X86.Verify.both, ``ISA.X86.Verify.test, ``ISA.X86.Verify.setError,
     ``ISA.X86.Verify.reject, ``ISA.X86.Verify.cleanup, ``ISA.X86.Verify.finish,
@@ -1956,6 +1961,25 @@ run_cmd do
           ``ISA.RV64.StackMove.inverse, ``ISA.RV64.StackMove.maximum,
           ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.headers,
           ``ISA.RV64.StackMove.cleanup, ``ISA.RV64.returnsC_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.returns_zeroNops then
+      for part in [``ISA.X86.Verify.reachPk, ``ISA.X86.Verify.Locking.program,
+          ``ISA.X86.Verify.Zero.arguments, ``ISA.X86.Verify.Zero.evaluateNops,
+          ``ISA.X86.Eval.Copy.returns_zeroNops, ``ISA.X86.Eval.firstIterationCount,
+          ``ISA.X86.Eval.firstTokenCount, ``ISA.X86.Eval.beginLoop, ``ISA.X86.Eval.readOne,
+          ``ISA.X86.GetOp.returns_one, ``ISA.X86.Eval.Copy.dispatchWithScript,
+          ``ISA.X86.Eval.afterRead, ``ISA.X86.Eval.Copy.insertWithScript,
+          ``ISA.X86.Eval.Copy.callCopyWithScript, ``ISA.X86.StackCopy.returns_first,
+          ``ISA.X86.Eval.Copy.copiedWithScript, ``ISA.X86.Eval.Copy.copyLimitWithScript,
+          ``ISA.X86.Eval.Copy.copiedToLoop, ``ISA.X86.Eval.Copy.startNops,
+          ``ISA.X86.Eval.Copy.NopSite.readNop, ``ISA.X86.Eval.Copy.NopSite.next,
+          ``ISA.X86.Eval.Copy.NopSite.loop, ``ISA.X86.Eval.advance, ``ISA.X86.Eval.countNop,
+          ``ISA.X86.Eval.jumpNop, ``ISA.X86.Eval.dispatchNop, ``ISA.X86.Eval.limit,
+          ``ISA.X86.Eval.returns_balanced, ``ISA.X86.Eval.Copy.clearStack,
+          ``ISA.X86.Verify.Zero.finish, ``ISA.X86.Verify.Cleanup.locking,
+          ``ISA.X86.Verify.finishZero, ``ISA.X86.Verify.lockingRead, ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.Spend.scriptCheck_zeroNops,
+          ``ISA.Spend.eval_zeroNops] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Verify.returns_zero then
       for part in [``ISA.X86.Verify.reachPk, ``ISA.X86.Verify.Locking.program,

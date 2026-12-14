@@ -10,7 +10,8 @@ import BtcLean.Impl.ISA.X86.EvalCopyCall
   Checked claims:
   * Checked execution preserves the helper images and a retained guard.
   * The helper receives the concrete caller link, stack and source.
-  * One allocation gives a singleton stack and preserves live reads.
+  * One allocation gives a singleton stack, preserves live reads
+    and restores the script pointer.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Eval.Copy
@@ -116,6 +117,47 @@ private theorem canonical {a : Word} {n : Nat} {permit : Word → Prop}
     (span : UserSpan permit a n) (pos : 0 < n) : a.toNat < 2 ^ 47 := by
   simpa using (span.2 0 pos).1
 
+private theorem insertReturn {image : Word} {rs : Nat → Word} {flags : Flags}
+    (ex : UserSpan p.executable base handler.size)
+    (h : Resources p live m base sp low stack fs canary)
+    (reserved : LiveExit live image sp stack err)
+    (access : UserSpan p.readable sp 1848)
+    (empty : Output.Header m stack 0 0 0)
+    (item : Output.Header m (sp + 288#64) 0 0 0)
+    (runtime : StackCopy.Runtime p live response (base + -0x677e6) (low + 16)
+      ⟨base + 627, r, f, m, fs⟩)
+    (run : CheckedTrace p ⟨base + 627, r, f, m, fs⟩
+      ⟨base + -0x677e6, rs, flags, pushLink m low (base + 1017), fs⟩)
+    (cur : rs 4 = low + 128#64) (saved : rs 5 = sp + 1840)
+    (header : rs 3 = stack) (dst : rs 7 = stack) (pos : rs 6 = 0)
+    (source : rs 2 = sp + 288#64) :
+    ∃ t fresh, Via p live response base low fresh ⟨base + 627, r, f, m, fs⟩ t ∧
+      t.pc = base + 1017 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧
+      t.regs 3 = stack ∧ t.regs 12 = rs 12 ∧ StackMove.Allocation live p fresh ∧
+      Output.Header t.mem fresh 0 0 0 ∧ Output.Header t.mem stack fresh (fresh + 24) (fresh + 24) ∧
+      Preserved live low sp stack m t.mem := by
+  have env := layout h reserved access ex cur dst pos source
+  have nulls : Output.Header (pushLink m low (base + 1017)) (rs 7) 0 0 0 := by
+    rw [dst]
+    exact empty.after fun i hi => pushLink_read (h.output.2.2.2.field i 8 hi) m
+  have data : Output.Header (pushLink m low (base + 1017)) (rs 2) 0 0 0 := by
+    rw [source]
+    exact item.after fun i hi => pushLink_read ((gap h.depth).field i 8 hi) m
+  obtain ⟨call, back, steps, location, code, valid, rsp, link, size, reply, resume,
+      before, t, after, _, step, addr, seg, regs, alloc, _, vec, full, keep⟩ :=
+    StackCopy.returns_first (f := flags) env nulls data
+      (fun s path => runtime s (run.trans path))
+  rw [dst] at full keep
+  refine ⟨t, back.regs 0, ⟨call, back, run.trans steps, location, code, valid, rsp, link,
+    size, reply, resume, rfl, after.tail step⟩, ?_, seg, ?_, regs.2.2.1.trans saved,
+    regs.2.1.trans header, regs.2.2.2.1, alloc, vec, full, ?_⟩
+  · rw [addr, cur, pushLink, Scan.read_eight]
+  · rw [regs.1, cur, h.depth, BitVec.add_assoc]
+    rfl
+  · intro a j region away
+    exact (keep a j region.1 (region.2.1.storeField 16 112 (by decide)) away).trans
+      (pushLink_read region.2.1 m)
+
 /-- The interpreter calls the copy helper with the empty reader vector.
 The checked return reloads the original stack pointer, frame pointer
 and stack object. The new element has three null pointers. -/
@@ -150,26 +192,45 @@ theorem insert {image : Word} (mapped : Mapped base handler m)
       h.output.2.1 empty target ex
   dsimp only at dest tls cur saved header dst pos source stored
   subst pc thread mem
-  have env := layout h reserved access ex cur dst pos source
-  have nulls : Output.Header (pushLink m low (base + 1017)) (rs 7) 0 0 0 := by
-    rw [dst]
-    exact empty.after fun i hi => pushLink_read (h.output.2.2.2.field i 8 hi) m
-  have data : Output.Header (pushLink m low (base + 1017)) (rs 2) 0 0 0 := by
-    rw [source]
-    exact item.after fun i hi => pushLink_read ((gap h.depth).field i 8 hi) m
-  obtain ⟨call, back, steps, location, code, valid, rsp, link, size, reply, resume,
-      before, t, after, _, step, addr, seg, regs, alloc, _, vec, full, keep⟩ :=
-    StackCopy.returns_first (f := flags) env nulls data
-      (fun s path => runtime s (run.trans path))
-  rw [dst] at full keep
-  refine ⟨t, back.regs 0, ⟨call, back, run.trans steps, location, code, valid, rsp, link,
-    size, reply, resume, rfl, after.tail step⟩, ?_, seg, ?_, regs.2.2.1.trans saved,
-    regs.2.1.trans header, alloc, vec, full, ?_⟩
-  · rw [addr, cur, pushLink, Scan.read_eight]
-  · rw [regs.1, cur, h.depth, BitVec.add_assoc]
-    rfl
-  · intro a j region away
-    exact (keep a j region.1 (region.2.1.storeField 16 112 (by decide)) away).trans
-      (pushLink_read region.2.1 m)
+  obtain ⟨t, fresh, via, addr, seg, rsp, bp, saved, _, alloc, vec, head, keep⟩ :=
+    insertReturn ex h reserved access empty item runtime run cur saved header dst pos source
+  exact ⟨t, fresh, via, addr, seg, rsp, bp, saved, alloc, vec, head, keep⟩
+
+/-- The first empty-stack insertion leaves the script pointer
+in R12 and returns a singleton stack through one allocation. -/
+theorem insertWithScript {image : Word} (mapped : Mapped base handler m)
+    (ex : UserSpan p.executable base handler.size)
+    (h : Resources p live m base sp low stack fs canary)
+    (reserved : LiveExit live image sp stack err)
+    (top : r 4 = sp) (bp : r 5 = sp + 1840)
+    (access : UserSpan p.readable sp 1848)
+    (minimal : (readLE m (sp + 68#64) 4).truncate 32 = 0)
+    (ptr : readLE m (sp + 160#64) 8 = stack)
+    (src : readLE m (sp + 136#64) 8 = sp + 288#64)
+    (empty : Output.Header m stack 0 0 0)
+    (item : Output.Header m (sp + 288#64) 0 0 0)
+    (runtime : StackCopy.Runtime p live response (base + -0x677e6) (low + 16)
+      ⟨base + 627, r, f, m, fs⟩) :
+    ∃ t fresh, Via p live response base low fresh ⟨base + 627, r, f, m, fs⟩ t ∧
+      t.pc = base + 1017 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧
+      t.regs 3 = stack ∧ t.regs 12 = r 12 ∧ StackMove.Allocation live p fresh ∧
+      Output.Header t.mem fresh 0 0 0 ∧ Output.Header t.mem stack fresh (fresh + 24) (fresh + 24) ∧
+      Preserved live low sp stack m t.mem := by
+  have write : UserSpan p.writable (sp - 8) 8 := by
+    rw [h.depth, BitVec.sub_eq_add_neg, BitVec.add_assoc]
+    have w := h.write.field 112 8 (by decide)
+    rw [BitVec.add_assoc] at w
+    exact w
+  have target : (base + -0x677e6).toNat < 2 ^ 47 := by
+    exact canonical h.exec (by decide +kernel)
+  obtain ⟨_, ⟨pc, rs, flags, mem, thread⟩, run, dest, tls, cur, saved, header, dst, pos,
+      source, script, stored⟩ :=
+    callCopyWithScript (f := f) (fs := fs) mapped top bp h.depth access write minimal ptr src
+      h.output.2.1 empty target ex
+  dsimp only at dest tls cur saved header dst pos source script stored
+  subst pc thread mem
+  obtain ⟨t, fresh, via, addr, seg, rsp, bp, saved, obj, alloc, vec, head, keep⟩ :=
+    insertReturn ex h reserved access empty item runtime run cur saved header dst pos source
+  exact ⟨t, fresh, via, addr, seg, rsp, bp, saved, obj.trans script, alloc, vec, head, keep⟩
 
 end BtcLean.Impl.ISA.X86.Eval.Copy

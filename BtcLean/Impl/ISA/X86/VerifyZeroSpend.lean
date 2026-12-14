@@ -11,6 +11,8 @@ import BtcLean.Impl.ISA.X86.VerifyZero
   * The locking interpreter call checks the actual byte from the
     selected coin's script, with SIGPUSHONLY and MINIMALDATA off.
   * The heap responses cover one allocation and its sized release.
+  * The same cleanup applies to any locking call returning one
+    empty item through this allocation.
   * The verifier returns the selected input's scriptCheck verdict,
     restores its caller and reports code two when requested.
 -/
@@ -78,19 +80,27 @@ theorem Zero.cleanup (h : Zero p live remaining s.mem bias sp low fs canary r)
     ctx.read, ctx.write, h.active, align, stack, link.after start.2.1,
     start.2.2.1, ctx.tls, ctx.away, h.key, now.value⟩
 
-/-- The caller's actual arguments supply the interpreter flags and
-empty main stack. OP_0 returns one empty item through the second link. -/
-theorem Zero.evaluate (h : Zero p live remaining s.mem bias sp low fs canary r)
+/-- When MINIMALDATA is off, the locking call has the flags, frame
+and empty stack required by the OP_0 copy path. -/
+theorem Zero.arguments {bytes : List UInt8}
+    (h : Zero p live remaining s.mem bias sp low fs canary r)
     (ctx : Context p s.mem bias sp fs (r 9) canary)
     (minimal : (r 1).truncate 32 &&& 64 = 0)
-    (locking : Locking p s.mem (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 6) data stop [0])
+    (locking : Locking p s.mem (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 6) data stop bytes)
     (path : CheckedTrace p s t)
     (start : LockingCall (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem t)
     (alloc : StackCopy.Runtime p live response (bias + coreAMD64EvalScriptBase + 1094 + -0x677e6)
       (low + 16) t) :
-    ∃ u fresh, Via p live response (bias + coreAMD64EvalScriptBase + 1094) low fresh t u ∧
-      Success p live t.regs t.mem low sp fs (r 9) (bias + coreAMD64VerifyScriptBase + 523)
-        fresh u := by
+    Eval.Program p t.mem (bias + coreAMD64EvalScriptBase) sp fs (r 9) canary
+      (bias + coreAMD64VerifyScriptBase + 523) t.regs data stop bytes ∧
+    (t.regs 2).truncate 32 &&& 64 = 0 ∧
+    Eval.Numeric.LiveExit live (bias + coreAMD64EvalScriptBase) sp (t.regs 7) (r 9) ∧
+    Resources p live t.mem (bias + coreAMD64EvalScriptBase + 1094) sp low (t.regs 7) fs canary ∧
+    Core.Output.Header t.mem (t.regs 7) 0 0 0 ∧
+    Eval.Outside (r 9) (t.regs 9) (t.regs 7) 24 ∧
+    StackCopy.Runtime p live response (bias + coreAMD64EvalScriptBase + 1094 + -0x677e6)
+      (low + 16) ⟨bias + coreAMD64EvalScriptBase, t.regs, t.flags, t.mem, fs⟩ ∧
+    (⟨bias + coreAMD64EvalScriptBase, t.regs, t.flags, t.mem, fs⟩ : State) = t := by
   have prog := locking.program ctx path start
   obtain ⟨⟨pc, tls, _, _, _, dst, _, flag, _, _, output, _⟩, keep, _, _, vectors, _⟩ := start
   have reserved := liveExit h.image h.frame ctx.status (fun nz => (h.status nz).mono h.subset)
@@ -105,10 +115,26 @@ theorem Zero.evaluate (h : Zero p live remaining s.mem bias sp low fs canary r)
       rw [BitVec.add_assoc]
       apply DisjointRead.atOffsets
       decide
-  have result := Eval.Copy.returns_zero (f := t.flags) (response := response) prog
-    (by rw [flag, minimal]) (by rw [dst]; exact reserved)
-    (low := low) (by rw [dst]; exact copy) (by rw [dst]; exact vectors.empty)
-    separate (by rw [entry]; exact alloc)
+  exact ⟨prog, by rw [flag, minimal], by rw [dst]; exact reserved,
+    by rw [dst]; exact copy, by rw [dst]; exact vectors.empty, separate,
+    by rw [entry]; exact alloc, entry⟩
+
+/-- The caller's actual arguments supply the interpreter flags and
+empty main stack. OP_0 returns one empty item through the second link. -/
+theorem Zero.evaluate (h : Zero p live remaining s.mem bias sp low fs canary r)
+    (ctx : Context p s.mem bias sp fs (r 9) canary)
+    (minimal : (r 1).truncate 32 &&& 64 = 0)
+    (locking : Locking p s.mem (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 6) data stop [0])
+    (path : CheckedTrace p s t)
+    (start : LockingCall (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem t)
+    (alloc : StackCopy.Runtime p live response (bias + coreAMD64EvalScriptBase + 1094 + -0x677e6)
+      (low + 16) t) :
+    ∃ u fresh, Via p live response (bias + coreAMD64EvalScriptBase + 1094) low fresh t u ∧
+      Success p live t.regs t.mem low sp fs (r 9) (bias + coreAMD64VerifyScriptBase + 523)
+        fresh u := by
+  obtain ⟨prog, off, reserved, copy, empty, separate, runtime, entry⟩ :=
+    h.arguments ctx minimal locking path start alloc
+  have result := Eval.Copy.returns_zero prog off reserved copy empty separate runtime
   rw [entry] at result
   obtain ⟨before, u, ptr, via, _, step, done⟩ := result
   exact ⟨u, ptr, via.append (.tail .refl step), done⟩
@@ -127,22 +153,11 @@ def ZeroHeap (p : Permissions) (live remaining : Word → Prop)
       ∀ call, Request p (bias + coreAMD64VerifyScriptBase) sp 836 fresh 24 mid call →
         ∃ back, response call = some back ∧ GetOp.Resumes remaining call back
 
-/-- The linked verifier rejects an empty scriptSig followed by OP_0
-for any witness. It agrees with scriptCheck on that input and returns
-to the caller with code two when an error slot is present. -/
-theorem returns_zero {flags : BtcLean.Script.Flags} {coins : List Coin} {tx : Tx}
-    {input : TxIn} {coin : Coin} {i : Nat}
-    (ordered : coins.length = tx.body.inputs.val.length)
-    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
-    (sig : input.scriptSig.code.val = []) (pk : coin.output.scriptPubKey.code.val = [0])
-    (ctx : Context p m bias sp fs (r 9) canary)
-    (warm : WitnessReady p m bias sp) (stack : r 4 = sp + 2632)
-    (link : Link p m sp (r 9) ret) (off : r 1 &&& 32 = 0)
-    (minimal : (r 1).truncate 32 &&& 64 = 0)
-    (unlock : EmptyScript p m sp (r 9) (r 7))
-    (locking : Locking p m (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 6) data stop [0])
-    (zero : Zero p live remaining m bias sp low fs canary r)
-    (heap : ZeroHeap p live remaining response bias sp low fs r f m) :
+/-- The caller reaches the locking interpreter, allocates one stack
+slot, releases it, and returns with false and status two. -/
+def ZeroResult (p : Permissions) (live remaining : Word → Prop)
+    (response : State → Option State) (bias sp low fs ret : Word)
+    (r : Nat → Word) (f : Flags) (m : Memory) (verdict : Bool) : Prop :=
     ∃ s t mid back fresh,
       CheckedTrace p ⟨bias + coreAMD64VerifyScriptBase, r, f, m, fs⟩ s ∧
       Via p live response (bias + coreAMD64EvalScriptBase + 1094) low fresh s t ∧
@@ -151,14 +166,21 @@ theorem returns_zero {flags : BtcLean.Script.Flags} {coins : List Coin} {tx : Tx
       CheckedTrace p t mid ∧
       ViaDelete p remaining response (bias + coreAMD64VerifyScriptBase) sp 836 fresh 24 mid back ∧
       Returns p back (fun out => out.regs 0 = 0 ∧
-        Returned r remaining m sp low fs ret (BtcLean.Script.scriptCheck flags coins i tx) 2
-          out) := by
-  rw [Spend.scriptCheck_zero flags ordered selected spent sig pk]
-  obtain ⟨_, s, path, start⟩ := reachPk (f := f) ctx warm stack off unlock
-  obtain ⟨alloc, release⟩ := heap s path start.1
-  obtain ⟨t, fresh, via, done⟩ :=
-    zero.evaluate (s := ⟨bias + coreAMD64VerifyScriptBase, r, f, m, fs⟩)
-      ctx minimal locking path start alloc
+        Returned r remaining m sp low fs ret verdict 2 out)
+
+/-- A successful locking call with one empty item triggers the
+false-result test, one sized release and the verifier return. -/
+theorem Zero.finish (zero : Zero p live remaining m bias sp low fs canary r)
+    (ctx : Context p m bias sp fs (r 9) canary) (stack : r 4 = sp + 2632)
+    (link : Link p m sp (r 9) ret)
+    (heap : ZeroHeap p live remaining response bias sp low fs r f m)
+    (path : CheckedTrace p ⟨bias + coreAMD64VerifyScriptBase, r, f, m, fs⟩ s)
+    (start : LockingCall (bias + coreAMD64VerifyScriptBase) sp fs canary r m s)
+    (via : Via p live response (bias + coreAMD64EvalScriptBase + 1094) low fresh s t)
+    (done : Success p live s.regs s.mem low sp fs (r 9)
+      (bias + coreAMD64VerifyScriptBase + 523) fresh t) :
+    ZeroResult p live remaining response bias sp low fs ret r f m false := by
+  have release := (heap s path start.1).2
   have old := zero.cleanup (s := ⟨bias + coreAMD64VerifyScriptBase, r, f, m, fs⟩)
     ctx stack link path start
   have ⟨_, _, _, _, element, _, _, effects⟩ := done
@@ -190,5 +212,39 @@ theorem returns_zero {flags : BtcLean.Script.Flags} {coins : List Coin} {tx : Tx
   have prior := lockingRead start.1 effects (a := a) (j := k)
     ⟨safe.1.mono zero.subset, safe.2⟩
   exact (kept a k safe.1 safe.2.2).trans (prior.trans (start.2.1 a k safe.2.2))
+
+/-- The linked verifier rejects an empty scriptSig followed by OP_0
+for any witness. It agrees with scriptCheck on that input and returns
+to the caller with code two when an error slot is present. -/
+theorem returns_zero {flags : BtcLean.Script.Flags} {coins : List Coin} {tx : Tx}
+    {input : TxIn} {coin : Coin} {i : Nat}
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (sig : input.scriptSig.code.val = []) (pk : coin.output.scriptPubKey.code.val = [0])
+    (ctx : Context p m bias sp fs (r 9) canary)
+    (warm : WitnessReady p m bias sp) (stack : r 4 = sp + 2632)
+    (link : Link p m sp (r 9) ret) (off : r 1 &&& 32 = 0)
+    (minimal : (r 1).truncate 32 &&& 64 = 0)
+    (unlock : EmptyScript p m sp (r 9) (r 7))
+    (locking : Locking p m (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 6) data stop [0])
+    (zero : Zero p live remaining m bias sp low fs canary r)
+    (heap : ZeroHeap p live remaining response bias sp low fs r f m) :
+    ∃ s t mid back fresh,
+      CheckedTrace p ⟨bias + coreAMD64VerifyScriptBase, r, f, m, fs⟩ s ∧
+      Via p live response (bias + coreAMD64EvalScriptBase + 1094) low fresh s t ∧
+      Success p live s.regs s.mem low sp fs (r 9) (bias + coreAMD64VerifyScriptBase + 523)
+        fresh t ∧
+      CheckedTrace p t mid ∧
+      ViaDelete p remaining response (bias + coreAMD64VerifyScriptBase) sp 836 fresh 24 mid back ∧
+      Returns p back (fun out => out.regs 0 = 0 ∧
+        Returned r remaining m sp low fs ret (BtcLean.Script.scriptCheck flags coins i tx) 2
+          out) := by
+  rw [Spend.scriptCheck_zero flags ordered selected spent sig pk]
+  obtain ⟨_, s, path, start⟩ := reachPk (f := f) ctx warm stack off unlock
+  have alloc := (heap s path start.1).1
+  obtain ⟨t, fresh, via, done⟩ :=
+    zero.evaluate (s := ⟨bias + coreAMD64VerifyScriptBase, r, f, m, fs⟩)
+      ctx minimal locking path start alloc
+  exact zero.finish ctx stack link heap path start via done
 
 end BtcLean.Impl.ISA.X86.Verify

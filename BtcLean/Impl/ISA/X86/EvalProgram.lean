@@ -10,8 +10,8 @@ import BtcLean.Impl.ISA.X86.EvalFirst
   Checked claims:
   * The initial external writes preserve a separate prevector and script.
   * Reading a one-byte token preserves the interpreter's exit frame.
-  * The opcode, cursor, empty vector and active execution state at the
-    dispatch test follow from the script at entry.
+  * The opcode, cursor, empty vector, zero count and active state
+    at the dispatch test follow from the script at entry.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Eval
@@ -150,20 +150,19 @@ def Decoded (base sp fs data stop : Word) (op : UInt8) (r : Nat → Word) (t : S
   readLE t.mem (sp + 144#64) 8 = stop ∧ readLE t.mem (sp + 160#64) 8 = r 7 ∧
   (readLE t.mem (sp + 168#64) 4).truncate 32 = 0 ∧ References t.mem sp
 
-/-- The linked interpreter returns from its first reader call with the
-exact opcode and cursor on OP_0 or any opcode above OP_PUSHDATA4.
-The rest of the script can be arbitrary within the base size limit. -/
-theorem firstToken (prog : Program p m base sp fs err canary ret r data stop (op :: tail))
-    (small : (op :: tail).length ≤ 10000) (kind : op = 0 ∨ 78 < op.toNat) :
-    CheckedArrives p ⟨base, r, f, m, fs⟩ (fun t =>
+private theorem readInitial {u : State}
+    (prog : Program p m base sp fs err canary ret r data stop (op :: tail))
+    (kind : op = 0 ∨ 78 < op.toNat)
+    (init : CheckedTrace p ⟨base, r, f, m, fs⟩ u)
+    (first : First base sp fs err data stop r u)
+    (saved : Retained p u.mem sp fs ret r)
+    (frame : Framed (pending err (r 9) m) u.mem sp 1848) :
+    ∃ t, CheckedTrace p ⟨base, r, f, m, fs⟩ t ∧
       Decoded base sp fs data stop op r t ∧ AfterRead r m t.mem sp err ∧
-      ExitFrame p t.mem base sp fs ret err r) := by
-  obtain ⟨valid, ⟨pc, rs, flags, mem, seg⟩, init,
-      ⟨atLoop, thread, live, refs, depth, active, minimal, cursor, last, slot, stack, ver, yes,
-        empty, alt, endAlt⟩, saved, frame⟩ :=
-    firstIteration (f := f) prog.ready prog.access prog.write prog.aligned prog.stack prog.version
-      prog.arg prog.slot prog.caller prog.outputs prog.size prog.ptr prog.storage prog.object.1
-      small (by rw [← prog.view.distance, BitVec.add_comm, BitVec.sub_add_cancel]) prog.view.live
+      ExitFrame p t.mem base sp fs ret err r ∧ (slots sp).Preserved 96 u.mem t.mem := by
+  obtain ⟨pc, rs, flags, mem, seg⟩ := u
+  obtain ⟨atLoop, thread, live, refs, depth, active, minimal, cursor, last, slot, stack, ver, yes,
+    empty, alt, endAlt⟩ := first
   dsimp only at atLoop thread live refs depth active minimal cursor last slot stack ver yes empty
   dsimp only at alt endAlt saved frame
   subst pc seg
@@ -188,9 +187,9 @@ theorem firstToken (prog : Program p m base sp fs err canary ret r data stop (op
   have exit : ExitFrame p mem base sp fs ret err r :=
     ⟨image, prog.ready.exec, prog.access, prog.write, prog.stack, saved, safe, prog.outputs.2.2,
       fun nz => ⟨key.2.2 nz, link.2.2 nz⟩, slot, yes, empty.1, alt, endAlt⟩
-  refine ⟨valid, t, init.trans run, ⟨addr, tls, restored, ok, next, opcode, vec, ?_, ?_, ?_,
+  refine ⟨t, init.trans run, ⟨addr, tls, restored, ok, next, opcode, vec, ?_, ?_, ?_,
     (same _ _ (by decide) (by decide)).trans last, (same _ _ (by decide) (by decide)).trans stack,
-    ?_, ?_⟩, ?_, exit.afterReader keep h.key.2 (preserve run image prog.ready.exec)⟩
+    ?_, ?_⟩, ?_, exit.afterReader keep h.key.2 (preserve run image prog.ready.exec), keep⟩
   · rw [same _ _ (by decide) (by decide), depth]
   · rw [same _ _ (by decide) (by decide), active]
   · rw [same _ _ (by decide) (by decide), minimal]
@@ -199,5 +198,37 @@ theorem firstToken (prog : Program p m base sp fs err canary ret r data stop (op
     exact refs
   · intro a n child parent
     exact (keep _ _ (clearSlots child parent)).trans (frame a n parent)
+
+/-- The linked interpreter returns from its first reader call with the
+exact opcode and cursor on OP_0 or any opcode above OP_PUSHDATA4.
+The rest of the script can be arbitrary within the base size limit. -/
+theorem firstToken (prog : Program p m base sp fs err canary ret r data stop (op :: tail))
+    (small : (op :: tail).length ≤ 10000) (kind : op = 0 ∨ 78 < op.toNat) :
+    CheckedArrives p ⟨base, r, f, m, fs⟩ (fun t =>
+      Decoded base sp fs data stop op r t ∧ AfterRead r m t.mem sp err ∧
+      ExitFrame p t.mem base sp fs ret err r) := by
+  obtain ⟨valid, u, init, first, saved, frame⟩ :=
+    firstIteration (f := f) prog.ready prog.access prog.write prog.aligned prog.stack prog.version
+      prog.arg prog.slot prog.caller prog.outputs prog.size prog.ptr prog.storage prog.object.1
+      small (by rw [← prog.view.distance, BitVec.add_comm, BitVec.sub_add_cancel]) prog.view.live
+  obtain ⟨t, path, decoded, after, exit, _⟩ := readInitial prog kind init first saved frame
+  exact ⟨valid, t, path, decoded, after, exit⟩
+
+/-- The initial width-one read leaves the operation count at zero.
+The original program and caller data outside the two frames survive. -/
+theorem firstTokenCount
+    (prog : Program p m base sp fs err canary ret r data stop (op :: tail))
+    (small : (op :: tail).length ≤ 10000) (kind : op = 0 ∨ 78 < op.toNat) :
+    CheckedArrives p ⟨base, r, f, m, fs⟩ (fun t =>
+      Decoded base sp fs data stop op r t ∧ AfterRead r m t.mem sp err ∧
+      ExitFrame p t.mem base sp fs ret err r ∧ (readLE t.mem (sp + 100#64) 4).truncate 32 = 0) := by
+  obtain ⟨valid, u, init, first, count, saved, frame⟩ :=
+    firstIterationCount (f := f) prog.ready prog.access prog.write prog.aligned prog.stack
+      prog.version prog.arg prog.slot prog.caller prog.outputs prog.size prog.ptr prog.storage
+      prog.object.1
+      small (by rw [← prog.view.distance, BitVec.add_comm, BitVec.sub_add_cancel]) prog.view.live
+  obtain ⟨t, path, decoded, after, exit, keep⟩ := readInitial prog kind init first saved frame
+  refine ⟨valid, t, path, decoded, after, exit, ?_⟩
+  rw [readerSlot keep _ _ (by decide) (by decide), count]
 
 end BtcLean.Impl.ISA.X86.Eval

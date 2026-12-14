@@ -506,6 +506,15 @@ import BtcLean.Impl.ISA.X86.EvalCopy
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
+import BtcLean.Impl.ISA.X86.EvalNopCount
+import BtcLean.Impl.ISA.X86.EvalNopDispatch
+import BtcLean.Impl.ISA.X86.EvalNopFrame
+import BtcLean.Impl.ISA.X86.EvalNopInputs
+import BtcLean.Impl.ISA.X86.EvalNopRead
+import BtcLean.Impl.ISA.X86.EvalNopLoop
+import BtcLean.Impl.ISA.X86.EvalNopStart
+import BtcLean.Impl.ISA.X86.EvalNopReturn
+import BtcLean.Impl.ISA.X86.VerifyZeroNops
 import BtcLean.Impl.ISA.X86.VerifyReturn
 import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.Spend.Empty
