@@ -761,6 +761,10 @@ import BtcLean.Impl.ISA.RV64.ExecuteSecondPush
 import BtcLean.Impl.ISA.RV64.ExecutePushItems
 import BtcLean.Impl.ISA.RV64.ExecutePushLoop
 import BtcLean.Impl.ISA.RV64.ExecutePushSequence
+import BtcLean.Impl.ISA.RV64.ExecutePushControl
+import BtcLean.Impl.ISA.RV64.ExecutePushData
+import BtcLean.Impl.ISA.RV64.ExecutePushDrop
+import BtcLean.Impl.ISA.RV64.ExecutePushFinish
 import BtcLean.Impl.ISA.RV64.ExecuteReadPayload
 import BtcLean.Impl.ISA.RV64.ExecuteInvoke
 import BtcLean.Impl.ISA.RV64.ExecuteNext

@@ -143,6 +143,7 @@ import BtcLean.Impl.ISA.RV64.ExecutePushPath
 import BtcLean.Impl.ISA.RV64.ExecutePushEntry
 import BtcLean.Impl.ISA.RV64.ExecuteSecondPush
 import BtcLean.Impl.ISA.RV64.ExecutePushSequence
+import BtcLean.Impl.ISA.RV64.ExecutePushFinish
 import BtcLean.Impl.ISA.RV64.ExecuteReadPayload
 import BtcLean.Impl.ISA.RV64.ExecuteInvoke
 import BtcLean.Impl.ISA.RV64.ExecuteNext
@@ -693,6 +694,8 @@ run_cmd do
     ``ISA.RV64.Execute.FirstPush.secondPush,
     ``ISA.RV64.Execute.PushAfter.loop, ``ISA.RV64.Execute.FirstPush.sequence,
     ``ISA.RV64.Execute.executePushSequence,
+    ``ISA.RV64.Execute.executePushSequenceControl, ``ISA.RV64.Execute.PushAfter.condition,
+    ``ISA.RV64.Execute.PushAfter.loopControl, ``ISA.RV64.Execute.FirstPush.sequenceControl,
     ``ISA.RV64.Execute.callNext, ``ISA.RV64.Execute.AtStep.toNext,
     ``ISA.RV64.Execute.firstNext,
     ``ISA.RV64.Execute.ToNext.run, ``ISA.RV64.Execute.FirstToken.call,
@@ -2978,16 +2981,50 @@ run_cmd do
         throwError "{n} omits the Script Boolean"
       if used.contains ``ISA.RV64.Execute.leavePopEmpty then
         throwError "{n} unexpectedly uses the empty pop"
+    if n == ``ISA.RV64.Execute.FirstPush.sequence then
+      unless (env.find? n).get!.getUsedConstantsAsSet.contains
+          ``ISA.RV64.Execute.FirstPush.sequenceControl do
+        throwError "{n} bypasses the checked implementation"
+    if n == ``ISA.RV64.Execute.PushAfter.loop then
+      unless (env.find? n).get!.getUsedConstantsAsSet.contains
+          ``ISA.RV64.Execute.PushAfter.loopControl do
+        throwError "{n} bypasses the checked implementation"
+    if n == ``ISA.RV64.Execute.PushReady.push then
+      unless (env.find? n).get!.getUsedConstantsAsSet.contains
+          ``ISA.RV64.Execute.PushReady.pushControl do
+        throwError "{n} bypasses the checked implementation"
+    if n == ``ISA.RV64.Execute.PushAfter.condition then
+      for part in [``ISA.RV64.Execute.PushAfter.pushData, ``ISA.RV64.Execute.PushAfter.drop,
+          ``ISA.RV64.Execute.terminalDone, ``ISA.RV64.Execute.stackLimitPush,
+          ``ISA.RV64.Execute.DropAt.run, ``ISA.RV64.Execute.PushData.dropped,
+          ``ISA.RV64.Execute.PushData.finish, ``ISA.RV64.Execute.PushData.finished,
+          ``ISA.RV64.Execute.PushDone.check, ``ISA.RV64.Execute.resumeStep,
+          ``ISA.RV64.Execute.PushItems.keep, ``ISA.RV64.Execute.convert,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Execute.executePushSequence then
-      for part in [``ISA.RV64.Execute.firstPush, ``ISA.RV64.Execute.FirstPush.sequence,
-          ``ISA.RV64.Execute.PushAfter.loop, ``ISA.RV64.Execute.PushItems.keep,
+      unless (env.find? n).get!.getUsedConstantsAsSet.contains
+          ``ISA.RV64.Execute.executePushSequenceControl do
+        throwError "{n} bypasses the checked implementation"
+      for part in [``ISA.RV64.Execute.firstPush, ``ISA.RV64.Execute.FirstPush.sequenceControl,
+          ``ISA.RV64.Execute.PushAfter.loopControl, ``ISA.RV64.Execute.PushItems.keep,
           ``ISA.RV64.Execute.PushItems.append, ``ISA.RV64.Execute.PushItem.singleton,
-          ``ISA.RV64.Execute.pushFits, ``ISA.RV64.Execute.PushReady.push,
+          ``ISA.RV64.Execute.pushFits, ``ISA.RV64.Execute.PushReady.pushControl,
           ``ISA.RV64.Execute.PushAfter.nextStep, ``ISA.RV64.Execute.stackLimitPush,
           ``ISA.RV64.Execute.ReadPath.push, ``ISA.RV64.Execute.readStepOfRead,
           ``ISA.RV64.Execute.leaveMore, ``ISA.RV64.Execute.again, ``ISA.StackPush.previous,
           ``ISA.Spend.PushSequence.read, ``ISA.Spend.PushSequence.nil_iff,
           ``ISA.Spend.pushBounds, ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.RV64.Execute.PushAfter.resumeControl,
+          ``ISA.RV64.Execute.PushPath.afterControl, ``ISA.RV64.Execute.FirstPush.afterControl,
+          ``ISA.RV64.Execute.PushControl.trans, ``ISA.RV64.Execute.AfterPush.control,
+          ``ISA.RV64.Execute.AtStep.control, ``ISA.RV64.Execute.ReadEffects.pushFields,
+          ``ISA.RV64.Execute.ReadEffects.refreshCalls,
+          ``ISA.RV64.Execute.ReadEffects.refreshLive, ``ISA.RV64.Execute.dispatchPush,
+          ``ISA.RV64.Execute.PushStack.atDepth, ``ISA.RV64.Execute.ReadEffects.priorSlots,
+          ``ISA.RV64.Execute.priorSlots_index, ``ISA.RV64.Execute.PushItem.keep,
+          ``ISA.RV64.Execute.moreBytes, ``ISA.RV64.Execute.readFirst] do
         unless used.contains part do throwError "{n} does not include {part}"
       if used.contains ``ISA.RV64.Execute.FirstPush.secondPush then
         throwError "{n} depends on a fixed pair of pushes"

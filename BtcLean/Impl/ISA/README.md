@@ -436,6 +436,9 @@ Checked claims:
   checks Step and the final PopBool on an entire pushed slice.
   [The scan](RV64/ExecuteCastScan.lean) reads the original bytes
   and returns false for zero and negative zero.
+* [RV64.Execute.PushAfter.condition](RV64/ExecutePushFinish.lean)
+  checks the final stack depth, clears the empty alternate
+  stack and enters CheckErrorCondition with the last push intact.
 * [RV64.Execute.executePushSequence](RV64/ExecutePushSequence.lean)
   checks every dispatch in the first selected script when it
   consists of up to 1,000 nonempty pushes. All prior stack

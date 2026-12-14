@@ -33,6 +33,26 @@ variable {p : Permissions} {m heap : Memory} {r : Nat → Word}
   {capacity len sigCap index : Word} {step u w : State}
 
 /-- A nonterminal data push leads to the next call to Step, with
+every earlier stack slot and script control field intact. -/
+theorem PushAfter.resumeControl
+    (h : PushAfter live m old vm main ra g data index bytes pos capacity.toNat d ordinal count t)
+    (ctx : ParseInput p live m old g data capacity bytes)
+    (env : Setup p live old m) (images : Images p live old m)
+    (image : ParserImage p live m old g)
+    (engine : Allocated p live old vm 440) (clear : Clear old vm 440)
+    (separate : DisjointRead vm 440 main (24 * 1003))
+    (size : bytes.length ≤ 10000) (inside : pos < bytes.length) (bound : d ≤ 1000) :
+    CheckedArrives p t (fun u =>
+      PushReady live m old vm main ra g data index bytes pos capacity.toNat d
+        (ordinal + 1) count u ∧
+      PriorSlots main d t.mem u.mem ∧ PushControl vm t.mem u.mem) := by
+  obtain ⟨_, _, path, _, last, _, _, _, _, _, _, stored, u, run, mem, ready⟩ :=
+    h.nextStep ctx env images image engine clear size inside bound
+  refine ⟨u, (path.tail last).trans run, ready, ?_⟩
+  rw [mem, stored]
+  exact ⟨priorSlots_index separate (by omega) _ _, PushControl.ordinalStore ..⟩
+
+/-- A nonterminal data push leads to the next call to Step, with
 every earlier stack slot intact across the checked return. -/
 theorem PushAfter.resumeLoop
     (h : PushAfter live m old vm main ra g data index bytes pos capacity.toNat d ordinal count t)
@@ -46,11 +66,9 @@ theorem PushAfter.resumeLoop
       PushReady live m old vm main ra g data index bytes pos capacity.toNat d
         (ordinal + 1) count u ∧
       PriorSlots main d t.mem u.mem) := by
-  obtain ⟨_, _, path, _, last, _, _, _, _, _, _, stored, u, run, mem, ready⟩ :=
-    h.nextStep ctx env images image engine clear size inside bound
-  refine ⟨u, (path.tail last).trans run, ready, ?_⟩
-  rw [mem, stored]
-  exact priorSlots_index separate (by omega) _ _
+  obtain ⟨u, trace, ready, prev, _⟩ :=
+    h.resumeControl ctx env images image engine clear separate size inside bound
+  exact ⟨u, trace, ready, prev⟩
 
 /-- If the first data push leaves a nonempty suffix, the linked
 Execute entry reaches Step again. This holds for either script

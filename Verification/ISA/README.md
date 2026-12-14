@@ -1346,6 +1346,14 @@ the same bytes as Script.castToBool, including a final 0x80 after
 zeroes. The preceding ignored DropN error conversion is explicit.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecutePayloadObserve`.
 
+[RV64.Execute.PushAfter.condition](../../BtcLean/Impl/ISA/RV64/ExecutePushFinish.lean)
+follows the last push of the locking script through the depth
+check, DropN on the empty alternate stack, Step return and call
+to CheckErrorCondition. The conversion contract preserves
+all occupied stack slots. The loop also carries the engine
+flags and script selection through the intervening dispatches.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecutePushFinish`.
+
 [RV64.Execute.executePushSequence](../../BtcLean/Impl/ISA/RV64/ExecutePushSequence.lean)
 starts Execute with a returned engine. The first selected script
 can be the unlocking or the locking script. It must contain one

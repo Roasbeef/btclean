@@ -56,6 +56,55 @@ theorem PushItems.last (items : PushItems p live m old main data n tokens heap)
 
 /-- The checked first read and the independent sequence agree on
 the suffix. Running it leaves every item on the stack at the final
+stack-limit check and preserves the constructor's control fields. -/
+theorem FirstPush.sequenceControl
+    (req : FirstPush p live m old vm main ra (r 27) data bytes capacity.toNat token rest s t)
+    (success : Success p live old vm pair m r script len sigCap main alt s)
+    (env : Setup p live old m) (images : Images p live old m)
+    (image : ParserImage p live m old (r 27))
+    (ctx : ParseInput p live m old (r 27) data capacity bytes)
+    (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess p btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess p btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (table : Span p.readable btcdRV64OpcodesBase (256 * 32))
+    (clear : Clear old vm 440) (free : StackClear live old)
+    (frame : DispatchStack p live old vm main)
+    (array : DisjointRead (dispatchBase old) 472 main (24 * 1003))
+    (size : bytes.length ≤ 10000) (seq : Spend.PushSequence bytes (token :: tokens))
+    (count : tokens.length + 1 ≤ 1000) :
+    CheckedArrives p (invoke s ra) (fun w =>
+      PushAfter live m old vm main ra (r 27) data (if len = 0 then 1 else 0) bytes
+        bytes.length capacity.toNat (tokens.length + 1) tokens.length 0 w ∧
+      PushItems p live m old main data capacity.toNat (token :: tokens) w.mem ∧
+      PushControl vm s.mem w.mem) := by
+  have nonempty : 0 < bytes.length := List.length_pos_of_ne_nil fun empty =>
+    absurd (seq.nil_iff.mp empty) (by simp)
+  have full : Spend.PushSequence (bytes[0] :: bytes.drop 1) (token :: tokens) := by
+    rw [← List.drop_eq_getElem_cons nonempty, List.drop_zero]
+    exact seq
+  obtain ⟨_, tail, _, eq, parsed, _, _, more⟩ := full.read
+  cases eq
+  have same : rest = tail := by
+    obtain ⟨_, _, _, path, _⟩ := req
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, post⟩ := path
+    have suffix := post.2.1.2.1
+    rw [post.1, Nat.zero_add] at suffix
+    have tailEq := (Script.Token.read_consumes parsed).2.2.1
+    rw [← List.drop_eq_getElem_cons nonempty, List.drop_zero] at tailEq
+    exact suffix.trans tailEq.symm
+  subst tail
+  obtain ⟨suffix, _, u, start, done, slot, first⟩ :=
+    req.afterControl success env image ctx clear free frame array nonempty parsed
+  rw [suffix] at more
+  obtain ⟨w, run, result, allItems, next⟩ :=
+    done.loopControl slot.singleton (by split <;> simp) success env images image ctx code dispatch
+      table clear free frame array size (by simp) (by simpa using pushFits nonempty parsed)
+      (by simp) more (by simp; omega)
+  exact ⟨w, start.trans run, by simpa using result, allItems, first.trans next⟩
+
+/-- The checked first read and the independent sequence agree on
+the suffix. Running it leaves every item on the stack at the final
 stack-limit check, with the cursor exactly at the end. -/
 theorem FirstPush.sequence
     (req : FirstPush p live m old vm main ra (r 27) data bytes capacity.toNat token rest s t)
@@ -77,31 +126,51 @@ theorem FirstPush.sequence
       PushAfter live m old vm main ra (r 27) data (if len = 0 then 1 else 0) bytes
         bytes.length capacity.toNat (tokens.length + 1) tokens.length 0 w ∧
       PushItems p live m old main data capacity.toNat (token :: tokens) w.mem) := by
-  have nonempty : 0 < bytes.length := List.length_pos_of_ne_nil fun empty =>
-    absurd (seq.nil_iff.mp empty) (by simp)
-  have full : Spend.PushSequence (bytes[0] :: bytes.drop 1) (token :: tokens) := by
+  obtain ⟨w, run, state, items, _⟩ :=
+    req.sequenceControl success env images image ctx code dispatch table clear free frame array
+      size seq count
+  exact ⟨w, run, state, items⟩
+
+/-- Execute on the returned engine checks every push of the
+selected nonempty script through the last linked dispatcher
+return. The final stack depth and opcode index count tokens,
+and the script control fields remain unchanged. -/
+theorem executePushSequenceControl
+    (ret : Returned p live respond old vm pair main alt r m script len sigCap s)
+    (env : Setup p live old m) (images : Images p live old m)
+    (image : ParserImage p live m old (r 27))
+    (ctx : ParseInput p live m old (r 27) data capacity bytes)
+    (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess p btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess p btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (table : Span p.readable btcdRV64OpcodesBase (256 * 32))
+    (stack : r 2 = old + 200) (free : StackClear live old)
+    (apart : ∀ vm pair t, ViaPair p live respond old vm pair r m t →
+      Clear old vm 440 ∧ Clear old pair 48)
+    (frame : DispatchStack p live old vm main)
+    (array : DisjointRead (dispatchBase old) 472 main (24 * 1003))
+    (ptr : (if len = 0 then r 10 else script) = data)
+    (size : (if len = 0 then r 11 else len) = word bytes.length)
+    (space : (if len = 0 then r 12 else sigCap) = capacity)
+    (nonempty : 0 < bytes.length) (bound : bytes.length ≤ 10000)
+    (seq : Spend.PushSequence bytes tokens) (count : tokens.length ≤ 1000) (ra : Word) :
+    CheckedArrives p (invoke s ra) (fun w =>
+      PushAfter live m old vm main ra (r 27) data (if len = 0 then 1 else 0) bytes
+        bytes.length capacity.toNat tokens.length (tokens.length - 1) 0 w ∧
+      PushItems p live m old main data capacity.toNat tokens w.mem ∧
+      PushControl vm s.mem w.mem) := by
+  have full : Spend.PushSequence (bytes[0] :: bytes.drop 1) tokens := by
     rw [← List.drop_eq_getElem_cons nonempty, List.drop_zero]
     exact seq
-  obtain ⟨_, tail, _, eq, parsed, _, _, more⟩ := full.read
-  cases eq
-  have same : rest = tail := by
-    obtain ⟨_, _, _, path, _⟩ := req
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, post⟩ := path
-    have suffix := post.2.1.2.1
-    rw [post.1, Nat.zero_add] at suffix
-    have tailEq := (Script.Token.read_consumes parsed).2.2.1
-    rw [← List.drop_eq_getElem_cons nonempty, List.drop_zero] at tailEq
-    exact suffix.trans tailEq.symm
-  subst tail
-  obtain ⟨suffix, _, u, start, done, slot⟩ :=
-    req.after success env image ctx clear free frame array nonempty parsed
-  rw [suffix] at more
-  obtain ⟨w, run, result⟩ :=
-    done.loop slot.singleton (by split <;> simp) success env images image ctx code dispatch table
-      clear free frame array size (by simp) (by simpa using pushFits nonempty parsed)
-      (by simp) more (by simp; omega)
-  exact ⟨w, start.trans run, by simpa using result⟩
-
+  obtain ⟨_, _, _, rfl, parsed, pos, limit, _⟩ := full.read
+  obtain ⟨lo, hi⟩ := Spend.pushBounds parsed pos
+  obtain ⟨_, _, _, req⟩ := firstPush ret env images image ctx code dispatch table stack free apart
+    frame array ptr size space nonempty bound parsed lo hi limit ra
+  have clear := (objectsClear ret apart).1
+  obtain ⟨_, _, _, _, success⟩ := ret
+  simpa using req.sequenceControl success env images image ctx code dispatch table clear free frame
+    array bound seq count
 /-- Execute on the returned engine checks every push of the
 selected nonempty script through the last linked dispatcher
 return. The final stack depth and opcode index count tokens,
@@ -130,16 +199,9 @@ theorem executePushSequence
       PushAfter live m old vm main ra (r 27) data (if len = 0 then 1 else 0) bytes
         bytes.length capacity.toNat tokens.length (tokens.length - 1) 0 w ∧
       PushItems p live m old main data capacity.toNat tokens w.mem) := by
-  have full : Spend.PushSequence (bytes[0] :: bytes.drop 1) tokens := by
-    rw [← List.drop_eq_getElem_cons nonempty, List.drop_zero]
-    exact seq
-  obtain ⟨_, _, _, rfl, parsed, pos, limit, _⟩ := full.read
-  obtain ⟨lo, hi⟩ := Spend.pushBounds parsed pos
-  obtain ⟨_, _, _, req⟩ := firstPush ret env images image ctx code dispatch table stack free apart
-    frame array ptr size space nonempty bound parsed lo hi limit ra
-  have clear := (objectsClear ret apart).1
-  obtain ⟨_, _, _, _, success⟩ := ret
-  simpa using req.sequence success env images image ctx code dispatch table clear free frame
-    array bound seq count
+  obtain ⟨w, run, state, items, _⟩ :=
+    executePushSequenceControl ret env images image ctx code dispatch table stack free apart frame
+      array ptr size space nonempty bound seq count ra
+  exact ⟨w, run, state, items⟩
 
 end BtcLean.Impl.ISA.RV64.Execute
