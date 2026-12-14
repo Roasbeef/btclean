@@ -18,7 +18,6 @@ namespace BtcLean.Impl.ISA.RV64.Eval.Dup
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open Payload.Spare (Held)
 
 set_option maxRecDepth 65536
 
@@ -57,7 +56,7 @@ theorem Call.loop
     (store : Store p live u.mem (r 10) (items ++ [(addr, bytes)]) dest (2 * items.length)
       ptr bytes.length)
     (keep : Eval.Copy.Kept live sp (r 10) t.mem u.mem)
-    (held : Held t.regs v.regs)
+    (held : LoopRegs t.regs v.regs)
     (intact : Keeps (retained live sp (items ++ [(addr, bytes)]) dest (2 * items.length))
       u.mem v.mem)
     (image : Text.Mapped (bias + coreRV64EvalScriptBase) coreRV64EvalScript v.mem) :
@@ -69,7 +68,7 @@ theorem Call.loop
       Inherited p live w.mem r (items ++ [(addr, bytes)]) dest (2 * items.length) ∧
       (∃ saved, ExitFrame p saved w.mem base sp guard canary r) ∧
       Eval.Copy.Kept live sp (r 10) t.mem w.mem ∧
-      ∀ j, j ∈ [2, 3, 4, 9, 18, 19, 21, 22, 27] → w.regs j = t.regs j) := by
+      ∀ j, j ∈ [2, 3, 4, 9, 18, 19, 21, 22, 24, 27] → w.regs j = t.regs j) := by
   obtain ⟨stack, last, cursor, count, unread, ⟨saved, exit⟩, inv, read, stay⟩ :=
     h.placed ctx counted store keep held intact image
   let base := bias + coreRV64EvalScriptBase
@@ -95,10 +94,10 @@ theorem Call.loop
   change v.pc = bias + coreRV64EvalScriptBase + 460#64 at pc
   rw [← pc] at trace
   rw [BitVec.add_assoc] at atLoop
-  have preserved : ∀ j, j ∈ [2, 3, 4, 9, 18, 19, 21, 22, 27] → w.regs j = t.regs j := by
+  have preserved : ∀ j, j ∈ [2, 3, 4, 9, 18, 19, 21, 22, 24, 27] → w.regs j = t.regs j := by
     intro j hj
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
-    rcases hj with (rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl) <;>
+    rcases hj with (rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl) <;>
       exact (fixed _ (by decide)).trans (held _ (by decide))
   obtain ⟨spEq, gp, tp, stackEq, scr, err⟩ := h.regs
   refine ⟨w, trace, atLoop, same, ⟨(preserved _ (by decide)).trans spEq,

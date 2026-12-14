@@ -15,7 +15,6 @@ namespace BtcLean.Impl.ISA.RV64.Eval.Dup
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open Payload.Spare (Held)
 
 set_option maxRecDepth 65536
 
@@ -49,7 +48,7 @@ theorem Call.finish
     (store : Store p live u.mem (r 10) [(buf, bytes), (addr, bytes)] dest 2 ptr bytes.length)
     (keep : Eval.Copy.Kept live sp (r 10) t.mem u.mem)
     (pc : v.pc = bias + coreRV64EvalScriptBase + 460)
-    (held : Held t.regs v.regs)
+    (held : LoopRegs t.regs v.regs)
     (intact : Keeps (retained live sp [(buf, bytes), (addr, bytes)] dest 2) u.mem v.mem)
     (image : Text.Mapped (bias + coreRV64EvalScriptBase) coreRV64EvalScript v.mem) :
     Returns p v (Payload.Sequence.Success p live r sp dest 2

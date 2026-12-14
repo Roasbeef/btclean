@@ -17,7 +17,7 @@ namespace BtcLean.Impl.ISA.RV64.Eval.Dup
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open Payload.Spare (Held writeWord)
+open Payload.Spare (writeWord)
 
 set_option maxRecDepth 65536
 
@@ -54,10 +54,10 @@ reloading the top slot to choose a copy method. -/
 theorem install (mapped : Text.Mapped base coreRV64EvalScript m)
     (ex : TextAccess p base coreRV64EvalScript.size)
     (write : Span p.writable (r 2) 1744) (aligned : (r 2).toNat % 8 = 0)
-    (held : Held r regs) (cursor : regs 8 = slot) (len : regs 20 = word n)
+    (held : LoopRegs r regs) (cursor : regs 8 = slot) (len : regs 20 = word n)
     (dest : regs 10 = ptr) :
     CheckedArrives p ⟨base + 4672, regs, m⟩ (fun t =>
-      t.pc = base + 4688 ∧ Held r t.regs ∧ t.regs 8 = slot ∧ t.regs 15 = ptr ∧
+      t.pc = base + 4688 ∧ LoopRegs r t.regs ∧ t.regs 8 = slot ∧ t.regs 15 = ptr ∧
       t.mem = prepare m (r 2) ptr n) := by
   rv_window mapped ex
   rw [dest, held 2 (by decide)]

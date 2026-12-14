@@ -19,7 +19,6 @@ namespace BtcLean.Impl.ISA.RV64.Eval.Dup
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open Payload.Spare (Held)
 
 set_option maxRecDepth 65536
 
@@ -59,7 +58,7 @@ theorem Prefix.growth
     ∃ ptr t, ToGrowth p all response base fn sp buf ptr bytes.length s t ∧
       t.pc = base + -0x4b752 ∧ t.regs 1 = base + 4752 ∧ t.regs 10 = r 10 ∧
       t.regs 11 = array + word (24 * (i + 1)) ∧ t.regs 12 = sp + 648 ∧
-      Held s.regs t.regs ∧ t.regs 27 = stop ∧
+      LoopRegs s.regs t.regs ∧ t.regs 27 = stop ∧
       readLE t.mem (sp + 208) 8 = data + 1 ∧ readLE t.mem (sp + 72) 8 = 1 ∧
       ScriptRange t.mem (data + 1) stop tail ∧
       Inherited p live t.mem r items array (i + 1) ∧

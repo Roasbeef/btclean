@@ -3785,6 +3785,13 @@ the [two slots](../../BtcLean/Impl/ISA/RV64/EvalDupGrown.lean)
 contain equal bytes. The handler still owns the temporary.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EvalDupGrown`.
 
+The [RV64 second opcode read](../../BtcLean/Impl/ISA/RV64/EvalDupRead.lean)
+uses the post-growth heap. OP_DUP preserves the active condition
+in `x24` and the three reader references across both copies and
+the release. The linked reader consumes OP_HASH160 and returns
+with the original mask, exit frame and count of one. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EvalDupRead`.
+
 The [full RV64 OP_DUP step](../../BtcLean/Impl/ISA/RV64/EvalDupStep.lean)
 starts at the handler with a full array of 1 to 999 items. With
 an unread suffix and the stated runtime responses, it doubles

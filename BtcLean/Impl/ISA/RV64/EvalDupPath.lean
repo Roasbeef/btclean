@@ -17,7 +17,6 @@ namespace BtcLean.Impl.ISA.RV64.Eval.Dup
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open Payload.Spare (Held)
 
 set_option maxRecDepth 65536
 
@@ -75,7 +74,7 @@ theorem Temporary.reachGrowth
         ⟨base + 4600, r, m⟩ t ∧
       Heap.Fresh live p.readable p.writable 0 0 ptr bytes.length ∧
       t.pc = base + -0x4b752 ∧ t.regs 1 = base + 4752 ∧ t.regs 10 = r 9 ∧
-      t.regs 11 = slot + 24 ∧ t.regs 12 = r 2 + 648 ∧ Held r t.regs ∧
+      t.regs 11 = slot + 24 ∧ t.regs 12 = r 2 + 648 ∧ LoopRegs r t.regs ∧
       Heap.Preserved live (r 2 + 648) 24 m t.mem ∧
       Output.Holds t.mem (r 2 + 648) ptr (ptr + word bytes.length) bytes := by
   obtain ⟨ptr, s, alloc, fresh, pc, held, cursor, dest, keep, header⟩ :=

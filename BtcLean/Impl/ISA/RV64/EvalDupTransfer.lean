@@ -18,7 +18,7 @@ namespace BtcLean.Impl.ISA.RV64.Eval.Dup
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open Payload.Spare (Held writeWord)
+open Payload.Spare (writeWord)
 
 set_option maxRecDepth 65536
 
@@ -29,7 +29,7 @@ variable {p : Permissions} {base sp array slot buf ptr : Word}
 bulk case carries the three memmove arguments and its return link. -/
 def Transfer (base buf ptr finish limit : Word) (n : Nat)
     (r : Nat → Word) (m : Memory) (t : State) : Prop :=
-  Held r t.regs ∧ t.regs 20 = word n ∧
+  LoopRegs r t.regs ∧ t.regs 20 = word n ∧
     if n = 1 then
       t.pc = base + 4726 ∧ t.regs 15 = ptr ∧ t.regs 26 = finish ∧ t.regs 13 = limit ∧
         Core.Copy.Prefix m t.mem buf ptr n n
@@ -49,7 +49,7 @@ theorem transfer {finish limit : Word} (mapped : Text.Mapped base coreRV64EvalSc
     (start : readLE m slot 8 = buf) (input : readLE m (slot + 8) 8 = buf + word n)
     (pos : 0 < n) (bound : n ≤ 520)
     (read : Span p.readable buf n) (write : Span p.writable ptr n)
-    (apart : DisjointRead ptr n buf n) (held : Held r regs)
+    (apart : DisjointRead ptr n buf n) (held : LoopRegs r regs)
     (cursor : regs 8 = slot) (dest : regs 15 = ptr) :
     CheckedArrives p ⟨base + 4688, regs, m⟩ (Transfer base buf ptr finish limit n r m) := by
   rv_window mapped ex

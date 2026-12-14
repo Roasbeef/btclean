@@ -17,7 +17,6 @@ namespace BtcLean.Impl.ISA.RV64.Eval.Dup
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open Payload.Spare (Held)
 
 set_option maxRecDepth 65536
 
@@ -100,7 +99,7 @@ theorem Temporary.allocate (env : Temporary p live base r m slot buf bytes array
     ∃ ptr t, Numeric.ViaNew p live response (base + 0x20f6be) (base + 4672) (r 2)
         (word bytes.length) ptr ⟨base + 4600, r, m⟩ t ∧
       Heap.Fresh live p.readable p.writable 0 0 ptr bytes.length ∧
-      t.pc = base + 4688 ∧ Held r t.regs ∧ t.regs 8 = slot ∧ t.regs 15 = ptr ∧
+      t.pc = base + 4688 ∧ LoopRegs r t.regs ∧ t.regs 8 = slot ∧ t.regs 15 = ptr ∧
       Heap.Preserved live (r 2 + 648) 24 m t.mem ∧
       Output.Header t.mem (r 2 + 648) ptr ptr (ptr + word bytes.length) := by
   have align : (r 2).toNat % 8 = 0 := by have := env.aligned; omega

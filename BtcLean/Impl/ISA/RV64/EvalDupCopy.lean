@@ -32,6 +32,14 @@ open BtcLean.Impl.ISA.TokenizerImages BtcLean.Impl.ISA.SpendImages
 variable {live : Word → Prop} {response : State → Option State}
   {bias fn finish limit : Word} {s t u : State} {bytes : List UInt8}
 
+/-- A returning runtime call preserves every OP_DUP loop register. -/
+theorem LoopRegs.resume {live : Word → Prop} {s t : State}
+    (h : LoopRegs r s.regs) (back : GetOp.Resumes live s t) : LoopRegs r t.regs := by
+  intro j hj
+  refine (back.2.1 j ?_).trans (h j hj)
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hj ⊢
+  omega
+
 /-- Only the bulk path needs a library call before the end store. -/
 def ViaCopy (p : Permissions) (live : Word → Prop) (response : State → Option State)
     (base fn sp buf ptr : Word) (n : Nat) (s u : State) : Prop :=

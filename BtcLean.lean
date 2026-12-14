@@ -603,6 +603,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupFull
 import BtcLean.Impl.ISA.RV64.EvalDupPlaced
 import BtcLean.Impl.ISA.RV64.EvalDupLoop
 import BtcLean.Impl.ISA.RV64.EvalDupStep
+import BtcLean.Impl.ISA.RV64.EvalDupRead
 import BtcLean.Impl.ISA.RV64.EvalDupFrame
 import BtcLean.Impl.ISA.RV64.EvalDupInvoke
 import BtcLean.Impl.ISA.RV64.EvalDupGrowth

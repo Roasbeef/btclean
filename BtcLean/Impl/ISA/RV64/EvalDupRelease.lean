@@ -18,7 +18,7 @@ namespace BtcLean.Impl.ISA.RV64.Eval.Dup
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open Payload.Spare (Held writeWord)
+open Payload.Spare (writeWord)
 
 set_option maxRecDepth 65536
 
@@ -30,11 +30,11 @@ its release at the pinned sized delete entry. -/
 theorem release (mapped : Text.Mapped base coreRV64EvalScript m)
     (ex : TextAccess p base coreRV64EvalScript.size)
     (access : Span p.readable (r 2) 1744) (aligned : (r 2).toNat % 8 = 0)
-    (held : Held r regs) (head : Output.Header m (r 2 + 648) ptr (ptr + word n) (ptr + word n))
+    (held : LoopRegs r regs) (head : Output.Header m (r 2 + 648) ptr (ptr + word n) (ptr + word n))
     (nonzero : ptr ≠ 0) :
     CheckedArrives p ⟨base + 4752, regs, m⟩ (fun t =>
       t.pc = base + 0x20e1ae ∧ t.regs 1 = base + 4782 ∧ t.regs 10 = ptr ∧
-      t.regs 11 = word n ∧ Held r t.regs ∧ t.mem = m) := by
+      t.regs 11 = word n ∧ LoopRegs r t.regs ∧ t.mem = m) := by
   rv_window mapped ex
   rw [held 2 (by decide)]
   refine ⟨Spend.rvSlot access aligned (by decide) (by decide) (by decide), ?_⟩
@@ -56,9 +56,9 @@ theorem release (mapped : Text.Mapped base coreRV64EvalScript m)
 /-- The linked return site jumps directly to the depth check
 with the main stack and the interpreter registers intact. -/
 theorem resume (mapped : Text.Mapped base coreRV64EvalScript m)
-    (ex : TextAccess p base coreRV64EvalScript.size) (held : Held r regs) :
+    (ex : TextAccess p base coreRV64EvalScript.size) (held : LoopRegs r regs) :
     CheckedArrives p ⟨base + 4782, regs, m⟩ (fun t =>
-      t.pc = base + 460 ∧ Held r t.regs ∧ t.mem = m) := by
+      t.pc = base + 460 ∧ LoopRegs r t.regs ∧ t.mem = m) := by
   rv_window mapped ex
   refine ⟨_, .refl, rfl, ?_, rfl⟩
   intro j hj

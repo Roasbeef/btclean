@@ -1759,6 +1759,8 @@ Checked claims:
   helper through its return. [Call.stored](RV64/EvalDupGrown.lean)
   proves that both new slots contain the original bytes and the
   temporary is still available for deletion.
+* [Dup.readHash](RV64/EvalDupRead.lean) reads the next opcode
+  from the advanced cursor with one operation already charged.
 * [Dup.Prefix.step](RV64/EvalDupStep.lean) follows OP_DUP through
   array growth, temporary deletion and the next iteration with
   the byte cursor, position and charge advanced once.

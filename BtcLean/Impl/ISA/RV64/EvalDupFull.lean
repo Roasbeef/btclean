@@ -18,7 +18,6 @@ namespace BtcLean.Impl.ISA.RV64.Eval.Dup
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open Payload.Spare (Held)
 
 set_option maxRecDepth 65536
 
@@ -58,7 +57,7 @@ theorem Prefix.call
     ∃ ptr t, ToGrowth p (protect live items array items.length) response base fn sp buf
         ptr bytes.length s t ∧
       Call p live base sp guard canary stop array buf ptr bytes r m t items (data + 1) ∧
-      Held s.regs t.regs ∧ readLE t.mem (sp + 72) 8 = 1 ∧
+      LoopRegs s.regs t.regs ∧ readLE t.mem (sp + 72) 8 = 1 ∧
       ScriptRange t.mem (data + 1) stop tail ∧
       Heap.Preserved (protect live items array items.length) (sp + 648) 24 s.mem t.mem := by
   obtain ⟨ptr, t, run, here, link, stack, endPtr, src, held, stopEq, cursor, count,

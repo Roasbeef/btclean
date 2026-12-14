@@ -17,7 +17,7 @@ namespace BtcLean.Impl.ISA.RV64.Eval.Dup
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open Payload.Spare (Held writeWord)
+open Payload.Spare (writeWord)
 
 set_option maxRecDepth 65536
 
@@ -28,7 +28,7 @@ variable {p : Permissions} {base sp array slot buf ptr : Word}
 in s10 and a3. Only the temporary's end has advanced. -/
 def Published (base ptr finish limit : Word) (n : Nat)
     (r : Nat → Word) (m : Memory) (t : State) : Prop :=
-  t.pc = base + 4732 ∧ Held r t.regs ∧ t.regs 26 = finish ∧ t.regs 13 = limit ∧
+  t.pc = base + 4732 ∧ LoopRegs r t.regs ∧ t.regs 26 = finish ∧ t.regs 13 = limit ∧
     t.mem = store64 m (r 2 + 656) (ptr + word n)
 
 variable {finish limit : Word}
@@ -38,7 +38,7 @@ stack pointers and advances the temporary's end. -/
 theorem inlineEnd (mapped : Text.Mapped base coreRV64EvalScript m)
     (ex : TextAccess p base coreRV64EvalScript.size)
     (write : Span p.writable (r 2) 1744) (aligned : (r 2).toNat % 8 = 0)
-    (held : Held r regs) (dst : regs 15 = ptr) (len : regs 20 = word n)
+    (held : LoopRegs r regs) (dst : regs 15 = ptr) (len : regs 20 = word n)
     (endPtr : regs 26 = finish) (capacity : regs 13 = limit) :
     CheckedArrives p ⟨base + 4726, regs, m⟩ (Published base ptr finish limit n r m) := by
   rv_window mapped ex
@@ -57,7 +57,7 @@ theorem bulkEnd (mapped : Text.Mapped base coreRV64EvalScript m)
     (write : Span p.writable (r 2) 1744) (aligned : (r 2).toNat % 8 = 0)
     (stack : Span p.readable (r 9) 24) (sa : (r 9).toNat % 8 = 0)
     (endPtr : readLE m (r 9 + 8) 8 = finish) (capacity : readLE m (r 9 + 16) 8 = limit)
-    (held : Held r regs) (dst : regs 10 = ptr) (len : regs 20 = word n) :
+    (held : LoopRegs r regs) (dst : regs 10 = ptr) (len : regs 20 = word n) :
     CheckedArrives p ⟨base + 4718, regs, m⟩ (Published base ptr finish limit n r m) := by
   rv_window mapped ex
   rw [held 9 (by decide), held 2 (by decide), dst, len, endPtr, capacity]
@@ -74,10 +74,10 @@ theorem bulkEnd (mapped : Text.Mapped base coreRV64EvalScript m)
 push, this time with the OP_DUP temporary as the source. -/
 theorem growCall (mapped : Text.Mapped base coreRV64EvalScript m)
     (ex : TextAccess p base coreRV64EvalScript.size)
-    (held : Held r regs) (endPtr : regs 26 = finish) (capacity : regs 13 = finish) :
+    (held : LoopRegs r regs) (endPtr : regs 26 = finish) (capacity : regs 13 = finish) :
     CheckedArrives p ⟨base + 4732, regs, m⟩ (fun t =>
       t.pc = base + -0x4b752 ∧ t.regs 1 = base + 4752 ∧ t.regs 10 = r 9 ∧
-      t.regs 11 = finish ∧ t.regs 12 = r 2 + 648 ∧ Held r t.regs ∧ t.mem = m) := by
+      t.regs 11 = finish ∧ t.regs 12 = r 2 + 648 ∧ LoopRegs r t.regs ∧ t.mem = m) := by
   rv_window mapped ex
   rw [endPtr, capacity, ite_eq_left (by simp)]
   rv_window mapped ex

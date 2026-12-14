@@ -19,7 +19,6 @@ namespace BtcLean.Impl.ISA.RV64.Eval.Dup
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open Payload.Spare (Held)
 
 set_option maxRecDepth 65536
 
@@ -82,7 +81,7 @@ theorem Call.discard
     let base := bias + coreRV64EvalScriptBase
     let active := retained live sp (items ++ [(addr, bytes)]) dest (2 * items.length)
     ∃ back v, ViaDelete p active response base sp ptr bytes.length u back ∧
-      CheckedTrace p back v ∧ v.pc = base + 460 ∧ Held t.regs v.regs ∧
+      CheckedTrace p back v ∧ v.pc = base + 460 ∧ LoopRegs t.regs v.regs ∧
       Keeps active u.mem v.mem ∧ Text.Mapped base coreRV64EvalScript v.mem := by
   let base := bias + coreRV64EvalScriptBase
   have prog := ctx.prog.ready
@@ -92,11 +91,11 @@ theorem Call.discard
   have del := ctx.env.release
   rw [Payload.deleteAt] at del
   have mapped := calls.mapped (h.images del.2.1 del.2.2 del.1) del.2.2 (retainedSpan del.1)
-  have held : Held t.regs u.regs := by
+  have held : LoopRegs t.regs u.regs := by
     intro j hj
-    obtain ⟨_, top, gp, tp, _, stack, obj, err, _, st, ver, index, _, _, _, stop⟩ := grown.2.1
+    obtain ⟨_, top, gp, tp, _, stack, obj, err, _, st, ver, index, flag, _, _, stop⟩ := grown.2.1
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
-    rcases hj with (rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl) <;> assumption
+    rcases hj with (rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl) <;> assumption
   have stack := h.regs.1
   rw [← stack] at head
   obtain ⟨call, trace, pc, link, arg, size, saved, same⟩ :=

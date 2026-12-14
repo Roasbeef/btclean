@@ -18,12 +18,17 @@ namespace BtcLean.Impl.ISA.RV64.Eval.Dup
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open Payload.Spare (Held writeWord)
+open Payload.Spare (writeWord)
 
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {base sp array slot buf ptr : Word}
   {r regs : Nat → Word} {m : Memory} {n : Nat}
+
+/-- OP_DUP retains the caller registers and the active condition
+sentinel in x24 across both copies and the release. -/
+def LoopRegs (r regs : Nat → Word) : Prop :=
+  ∀ j, j ∈ [2, 3, 4, 9, 18, 19, 21, 22, 23, 24, 27] → regs j = r j
 
 set_option maxHeartbeats 2100000 in
 -- Decode the stack loads and three stores before resolving the call.
@@ -39,7 +44,7 @@ theorem request (mapped : Text.Mapped base coreRV64EvalScript m)
     (pos : 0 < n) (bound : n ≤ 520) :
     CheckedArrives p ⟨base + 4600, r, m⟩ (fun t =>
       t.pc = base + 0x20f6be ∧ t.regs 1 = base + 4672 ∧ t.regs 10 = word n ∧
-      Held r t.regs ∧ t.regs 8 = slot ∧ t.regs 20 = word n ∧
+      LoopRegs r t.regs ∧ t.regs 8 = slot ∧ t.regs 20 = word n ∧
       t.mem = StackCopy.clearHeader m (r 2 + 648)) := by
   rv_window mapped ex
   refine ⟨Spend.rvSlot stack sa (by decide) (by decide) (by decide),

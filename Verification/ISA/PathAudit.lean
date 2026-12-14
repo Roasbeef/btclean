@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupEntry
 import BtcLean.Impl.ISA.RV64.EvalDupPath
 import BtcLean.Impl.ISA.RV64.EvalDupTop
 import BtcLean.Impl.ISA.RV64.EvalDupStep
+import BtcLean.Impl.ISA.RV64.EvalDupRead
 import BtcLean.Impl.ISA.RV64.EvalDupGrown
 import BtcLean.Impl.ISA.RV64.EvalDupReturn
 import BtcLean.Impl.ISA.RV64.EvalSeparatorStep
@@ -1818,6 +1819,7 @@ run_cmd do
     ``ISA.RV64.Eval.Dup.Temporary.reachGrowth,
     ``ISA.RV64.Eval.Dup.Prefix.growth,
     ``ISA.RV64.Eval.Dup.Prefix.step,
+    ``ISA.RV64.Eval.Dup.readHash, ``ISA.RV64.Eval.readTokenFrame,
     ``ISA.RV64.Eval.handlerAtWithCursor, ``ISA.RV64.Eval.Dup.enter,
     ``ISA.RV64.Eval.handlerAt, ``ISA.RV64.Eval.handlerAfterNops,
     ``ISA.RV64.Eval.AtHandler.returns_invalid,
@@ -4616,6 +4618,19 @@ run_cmd do
           ``ISA.RV64.Eval.Payload.Sequence.Context.growthAt, ``ISA.RV64.StackCopy.returns_growth,
           ``ISA.RV64.Eval.copyTarget] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Eval.Dup.readHash then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.Eval.readTokenFrame, ``ISA.RV64.Eval.Payload.CopiedReads.field,
+            ``ISA.RV64.Eval.Payload.Sequence.Source.after, ``ISA.Core.ScriptRange.drop]),
+          (``ISA.RV64.Eval.readTokenKeeping, [``ISA.RV64.Eval.readTokenFrame]),
+          (``ISA.RV64.Eval.readTokenFrame, [``ISA.RV64.Eval.readOne]),
+          (``ISA.RV64.Eval.Dup.Prefix.step,
+            [``ISA.RV64.Eval.Dup.slotRead, ``ISA.RV64.Eval.Copy.slot,
+             ``ISA.RV64.Eval.Payload.Full.Calls.mapped]),
+          (``ISA.RV64.Eval.Dup.Call.discard, [``ISA.RV64.Eval.Dup.LoopRegs.resume])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
     if n == ``ISA.RV64.Eval.Dup.Prefix.step then
       for (caller, parts) in [
           (n, [``ISA.RV64.Eval.Dup.Prefix.call, ``ISA.RV64.Eval.Dup.Call.insert,

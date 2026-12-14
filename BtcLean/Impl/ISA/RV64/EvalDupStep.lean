@@ -12,6 +12,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupLoop
   * The next iteration has the old items followed by a fresh
     copy, an advanced cursor and one charged operation.
   * The unread suffix is unchanged, including its first byte.
+  * The active condition, mask and reader are ready for the next opcode.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Eval.Dup
@@ -19,7 +20,6 @@ namespace BtcLean.Impl.ISA.RV64.Eval.Dup
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open Payload.Spare (Held)
 
 set_option maxRecDepth 65536
 
@@ -78,7 +78,8 @@ def Services (p : Permissions) (live : Word → Prop) (response : State → Opti
 
 /-- With an occupied full array below the depth limit and another
 opcode to read, OP_DUP reaches the loop with an independent copy,
-the original items, the entire remaining script and position one. -/
+the original items, the entire remaining script, position one and
+all the reader fields for the next iteration. -/
 theorem Prefix.step
     (prefixRun : Prefix p m r (bias + coreRV64EvalScriptBase) sp guard canary data stop s)
     (ctx : Context p live m r bias fn sp guard canary data stop (0x76 :: op :: tail))
@@ -97,24 +98,50 @@ theorem Prefix.step
       readLE w.mem (sp + 72) 8 = 1 ∧ ScriptRange w.mem (data + 1) stop (op :: tail) ∧
       Inherited p live w.mem r (items ++ [(addr, bytes)]) dest (2 * items.length) ∧
       (∃ saved, ExitFrame p saved w.mem base sp guard canary r) ∧
-      Payload.CopiedReads live r sp m w.mem := by
+      Payload.CopiedReads live r sp m w.mem ∧
+      Waiting base sp (data + 1) stop 1 1 r w ∧ readLE w.mem (sp + 64) 8 = enabledMask ∧
+      Payload.Sequence.Images p live m w.mem := by
   obtain ⟨alloc, move, grow⟩ := runtime
   rw [size] at alloc move
-  obtain ⟨ptr, t, run, call, saved, counted, _, _⟩ :=
+  obtain ⟨ptr, t, run, call, saved, counted, _, kept⟩ :=
     prefixRun.call ctx entries size room.le last pos bound path lib alloc move
   obtain ⟨insert, free⟩ := grow ptr t run
   obtain ⟨dest, addr, u, calls, slots, fresh, grown⟩ := call.insert ctx pos bound lib insert
   obtain ⟨store, head, keep⟩ := call.stored ctx pos slots fresh grown
   obtain ⟨back, v, freed, trace, pc, held, intact, image⟩ :=
     call.discard ctx calls grown head (free dest addr u calls store)
-  obtain ⟨_, _, _, _, version, index, _⟩ := prefixRun.1
-  obtain ⟨w, loop, atLoop, _, regs, advanced, endPtr, cursor, count, suffix,
+  obtain ⟨_, _, _, _, version, index, active, _⟩ := prefixRun.1
+  obtain ⟨w, loop, atLoop, same, regs, advanced, endPtr, cursor, count, suffix,
       stack, exit, stay, fixed⟩ :=
     call.loop ctx room ((saved 23 (by decide)).trans index) pc counted store keep held intact image
+  have ver := (fixed 22 (by decide)).trans ((saved 22 (by decide)).trans version)
+  have flag := (fixed 24 (by decide)).trans ((saved 24 (by decide)).trans active)
+  have prior : Heap.Preserved live (sp + 648) 24 s.mem t.mem :=
+    fun _ _ span => kept _ _ (protectSpan span)
+  have field (off : Word) (small : off.toNat + 8 ≤ 648) :
+      readLE w.mem (sp + off) 8 = readLE s.mem (sp + off) 8 :=
+    (Eval.Copy.slot stay ctx.copy.reserved off (by omega)).trans
+      (slotRead prior ctx.env.caller off (by omega) (.inl small))
+  obtain ⟨_, _, _, depth, _, minimal, mask, ⟨a, b, c⟩, ⟨start, finish, limit⟩⟩ := prefixRun
+  obtain ⟨origin, frame⟩ := exit
   refine ⟨dest, addr, w, ⟨ptr, t, u, back, run, calls, freed, trace.trans loop⟩, atLoop,
-    regs, (fixed 22 (by decide)).trans ((saved 22 (by decide)).trans version), advanced,
-    endPtr, cursor, count, suffix, stack, exit, ?_⟩
-  intro a k span low high away
-  exact (stay a k span low away).trans (call.prior a k span low high away)
+    regs, ver, advanced, endPtr, cursor, count, suffix, stack, ⟨origin, frame⟩, ?_,
+    ⟨atLoop, regs, ver, advanced, flag, endPtr,
+      ⟨(field _ (by decide)).trans a, (field _ (by decide)).trans b, (field _ (by decide)).trans c⟩,
+      (field _ (by decide)).trans depth, count, (field _ (by decide)).trans minimal, cursor,
+      ⟨(field _ (by decide)).trans start, ?_, ?_⟩, frame.alt, frame.last⟩,
+    (field _ (by decide)).trans mask, ?_⟩
+  · intro a k span low high away
+    exact (stay a k span low away).trans (call.prior a k span low high away)
+  · rw [BitVec.add_assoc] at finish ⊢
+    exact (field _ (by decide)).trans finish
+  · rw [BitVec.add_assoc] at limit ⊢
+    exact (field _ (by decide)).trans limit
+  intro loc code old exec span
+  rw [same]
+  have previous := calls.mapped (call.images old exec span) exec
+    (Payload.Sequence.retainedSpan span)
+  exact intact.mapped (retainedCaller _ _ _ span (writableApart ctx.copy.copy.write exec.2))
+    previous
 
 end BtcLean.Impl.ISA.RV64.Eval.Dup

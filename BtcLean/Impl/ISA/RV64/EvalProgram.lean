@@ -153,11 +153,10 @@ is active and its work vectors and depth are still empty. -/
 def Decoded (base sp data stop : Word) (op : UInt8) (r : Nat → Word) (t : State) : Prop :=
   DecodedAt base sp data stop 0 0 op r t
 
-/-- At any loop position, reading OP_0 or a byte above OP_PUSHDATA4
-advances the cursor and leaves the counts, caller, mask and external state intact. -/
-theorem readTokenKeeping {pos count : Nat} {t : State} {saved : Memory}
+/-- An active iteration reads a one-byte token, preserves every
+range outside the reader writes and retains its exit frame. -/
+theorem readTokenFrame {pos count : Nat} {t : State} {saved : Memory}
     (waiting : Waiting base sp data stop pos count r t)
-    (frame : AfterRead r m t.mem sp)
     (exit : ExitFrame p saved t.mem base sp guard canary r)
     (write : Span p.writable sp 1744)
     (size : DataAccess p.readable (r 11 + 28) 4) (ptr : DataAccess p.readable (r 11) 8)
@@ -166,14 +165,14 @@ theorem readTokenKeeping {pos count : Nat} {t : State} {saved : Memory}
     (view : ScriptRange t.mem data stop (op :: tail))
     (kind : op = 0 ∨ 78 < op.toNat) :
     CheckedArrives p t (fun u =>
-      DecodedAt base sp data stop pos count op r u ∧ AfterRead r m u.mem sp ∧
+      DecodedAt base sp data stop pos count op r u ∧ (slots sp).Preserved 112 t.mem u.mem ∧
       readLE u.mem (sp + 64) 8 = readLE t.mem (sp + 64) 8 ∧
       ExitFrame p saved u.mem base sp guard canary r) := by
   obtain ⟨pc, rs, mem⟩ := t
   obtain ⟨atLoop, live, ver, position, active, last, refs, depth, countReg,
     minimal, cursor, empty, _, _⟩ := waiting
   dsimp only at atLoop live ver position active last refs depth countReg minimal cursor empty
-  dsimp only at frame exit
+  dsimp only at exit
   subst pc
   have stack := live.1
   have script := live.2.2.2.2.1
@@ -196,12 +195,31 @@ theorem readTokenKeeping {pos count : Nat} {t : State} {saved : Memory}
     obj.trans script, err.trans err0⟩, ok, version.trans ver, index.trans position,
     flag.trans active, endReg.trans last, ?_, (same _ (by decide) (by decide)).trans depth,
     (same _ (by decide) (by decide)).trans countReg, (same _ (by decide) (by decide)).trans minimal,
-    next, opcode, vec⟩, ?_, same 64 (by decide) (by decide), ?_⟩
+    next, opcode, vec⟩, keep, same 64 (by decide) (by decide), ?_⟩
   · simp (disch := decide) only [References, same]
     exact refs
-  · intro a n child parent
-    exact (keep _ _ (clearSlots child parent)).trans (frame a n child parent)
   · exact exit.afterReader keep reader.cell.2.2 reader.key.2 (run.mapped exit.image exit.exec.2)
+
+/-- At any loop position, reading OP_0 or a byte above OP_PUSHDATA4
+advances the cursor and leaves the counts, caller, mask and external state intact. -/
+theorem readTokenKeeping {pos count : Nat} {t : State} {saved : Memory}
+    (waiting : Waiting base sp data stop pos count r t)
+    (frame : AfterRead r m t.mem sp)
+    (exit : ExitFrame p saved t.mem base sp guard canary r)
+    (write : Span p.writable sp 1744)
+    (size : DataAccess p.readable (r 11 + 28) 4) (ptr : DataAccess p.readable (r 11) 8)
+    (reader : Reader p t.mem base sp guard data (op :: tail).length)
+    (atEnd : EndAt t.mem (r 11) stop)
+    (view : ScriptRange t.mem data stop (op :: tail))
+    (kind : op = 0 ∨ 78 < op.toNat) :
+    CheckedArrives p t (fun u =>
+      DecodedAt base sp data stop pos count op r u ∧ AfterRead r m u.mem sp ∧
+      readLE u.mem (sp + 64) 8 = readLE t.mem (sp + 64) 8 ∧
+      ExitFrame p saved u.mem base sp guard canary r) := by
+  obtain ⟨u, path, parsed, keep, mask, ready⟩ :=
+    readTokenFrame waiting exit write size ptr reader atEnd view kind
+  exact ⟨u, path, parsed, fun a n child parent =>
+    (keep _ _ (clearSlots child parent)).trans (frame a n child parent), mask, ready⟩
 
 /-- At any loop position, reading OP_0 or a byte above OP_PUSHDATA4
 advances the cursor and leaves the counts, caller and external state intact. -/
