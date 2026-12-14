@@ -976,6 +976,13 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockLiteralStored
 import BtcLean.Impl.ISA.X86.VerifyUnlockLiteralEffects
 import BtcLean.Impl.ISA.X86.VerifyUnlockLiteralDepth
 import BtcLean.Impl.ISA.X86.VerifyUnlockPushCommitment
+import BtcLean.Impl.ISA.X86.VerifyUnlockEqualLoop
+import BtcLean.Impl.ISA.X86.VerifyUnlockEqualRead
+import BtcLean.Impl.ISA.X86.VerifyUnlockEqualReady
+import BtcLean.Impl.ISA.X86.EvalEqualMask
+import BtcLean.Impl.ISA.X86.EvalEqualDispatch
+import BtcLean.Impl.ISA.X86.VerifyUnlockEqualAt
+import BtcLean.Impl.ISA.X86.VerifyUnlockEqualEntry
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack

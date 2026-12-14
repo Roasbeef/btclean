@@ -5595,6 +5595,14 @@ buffers. EvalScript reaches +723 with OP_EQUALVERIFY and OP_CHECKSIG
 unread. Equality of the two operands is still open.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockPushCommitment`.
 
+[SequencePool.KeyHash.reachEqualVerify](../../BtcLean/Impl/ISA/X86/VerifyUnlockEqualEntry.lean)
+checks the one-byte OP_EQUALVERIFY read into a reusable vector and
+the signed jump via table entry 57. The linked BT and SETB admit
+opcode 136. At +3342 the stack still owns both 20-byte operands,
+the operation count is three and the cursor points at OP_CHECKSIG.
+The comparison runs after this boundary.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockEqualEntry`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

@@ -1543,6 +1543,9 @@ Checked claims:
   copies the selected 20-byte commitment into slot four of the same
   stack. The depth test continues at +723 with the computed digest
   and the selected bytes in separate allocations.
+* [X86.Verify.SequencePool.KeyHash.reachEqualVerify](X86/VerifyUnlockEqualEntry.lean)
+  follows OP_EQUALVERIFY through the reader, third charge and opcode
+  mask to EvalScript +3342. Both operands remain live on the stack.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
