@@ -1705,6 +1705,9 @@ Checked claims:
   for any remaining bytes, including a malformed suffix.
 * [Verify.pairTest](RV64/VerifyPairStart.lean) follows the second call
   to EvalScript through its return and scans the second stack entry.
+* [Verify.returns_pair](RV64/VerifyPairSpend.lean) proves the RV64
+  verdict for two complete nonempty locking pushes and an empty
+  scriptSig. It checks both payload releases and the array release.
 * [Verify.returns_payload](RV64/VerifyPushSpend.lean) checks the
   RV64 verdict for an empty scriptSig and one nonempty push of
   1 to 520 bytes. The [entry facts](RV64/VerifyPushEntry.lean)

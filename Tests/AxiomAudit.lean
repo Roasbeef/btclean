@@ -2885,6 +2885,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.PushLibrary.after
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Locking.payload
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_payload
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Continuation.afterPush
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.externalAfterPush
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.PairPushed.finish
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_pair
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.outsideText
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.readerInputs
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.discardMapped

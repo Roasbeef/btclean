@@ -4167,6 +4167,12 @@ checks the locking interpreter call and the truth scan of the second
 entry at offset 24. Both payloads and the relocated array remain
 allocated. Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyPairStart`.
 
+[Verify.returns_pair](../../BtcLean/Impl/ISA/RV64/VerifyPairSpend.lean)
+returns status 2 for a false second payload. A true top yields
+status 0 on success or 42 for an unexpected witness. `PairResources`
+supplies the runtime responses at the calls the verifier reaches.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyPairSpend`.
+
 [Verify.returns_payload](../../BtcLean/Impl/ISA/RV64/VerifyPushSpend.lean)
 starts at the pinned verifier with an empty unlocking script. The
 selected coin has one data push of 1 to 520 bytes. This includes

@@ -310,6 +310,8 @@ import BtcLean.Impl.ISA.RV64.VerifyPairStart
 import BtcLean.Impl.ISA.RV64.VerifyPushReturn
 import BtcLean.Impl.ISA.RV64.VerifyPushEntry
 import BtcLean.Impl.ISA.RV64.VerifyPushSpend
+import BtcLean.Impl.ISA.RV64.VerifyPairReturn
+import BtcLean.Impl.ISA.RV64.VerifyPairSpend
 import BtcLean.Impl.ISA.RV64.VerifyDiscardFrame
 import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend
 import BtcLean.Impl.ISA.RV64.EvalEntry
