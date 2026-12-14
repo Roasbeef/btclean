@@ -34,9 +34,10 @@ open BtcLean.Impl.Btcd.RiscV (State)
 open BtcLean.Impl.ISA.RV64.NewEngine
 open BtcLean.Impl.ISA.TokenizerImages (btcdRV64OpcodesBase)
 
-/-- The RV64 constructor and execution conditions for an empty
-unlocking script and an OP_0 locking script at the selected input. -/
-def ZeroEntry (p : Permissions) (live : Word → Prop) (respond : State → Option State)
+/-- The RV64 btcd entry conditions bind the empty unlocking script
+and OP_0 followed by n OP_NOPs to the selected transaction input. -/
+def ZeroNopsEntry (n : Nat) (p : Permissions) (live : Word → Prop)
+    (respond : State → Option State)
     (m : Memory) (r : Nat → Word) (old ra : Word) {i count : Nat}
     (e : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count 0) : Prop :=
   Setup p live old m ∧
@@ -49,7 +50,8 @@ def ZeroEntry (p : Permissions) (live : Word → Prop) (respond : State → Opti
   (∀ vm pair t, ViaPair p live respond old vm pair r m t →
     Clear old vm 440 ∧ Clear old pair 48) ∧
   StackClear live old ∧ Parsing p live m old (r 27) e.script [] ∧
-  Parsing p live m old (r 27) (r 10) [0] ∧ r 11 = 1 ∧
+  Parsing p live m old (r 27) (r 10) (0 :: List.replicate n 97) ∧
+  r 11 = Tokenizer.word (n + 1) ∧
   StackSetup p live old m ∧ StackAllocations p live respond old r m ∧
   Transaction p live old (r 13) ∧ r 1 &&& ~~~1 = r 1 ∧ Images p live old m ∧
   Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
@@ -62,15 +64,23 @@ def ZeroEntry (p : Permissions) (live : Word → Prop) (respond : State → Opti
     ∃ during finalLive, ZeroCalls p live during finalLive respond m old vm main ra
       (r 27) (invoke s ra)
 
+/-- The RV64 constructor and execution conditions for an empty
+unlocking script and an OP_0 locking script at the selected input. -/
+def ZeroEntry (p : Permissions) (live : Word → Prop) (respond : State → Option State)
+    (m : Memory) (r : Nat → Word) (old ra : Word) {i count : Nat}
+    (e : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count 0) : Prop :=
+  ZeroNopsEntry 0 p live respond m r old ra e
+
 end RV64.Execute
 
 namespace X86.Execute
 
 open BtcLean.Impl.ISA.X86.NewEngine
 
-/-- The x86-64 constructor and execution conditions include the
-two canonical return links and the zero XMM15 register. -/
-def ZeroEntry (p : Permissions) (live : Word → Prop) (respond : State → Option State)
+/-- The x86-64 btcd entry conditions bind the empty unlocking script
+and OP_0 followed by n OP_NOPs to the selected transaction input. -/
+def ZeroNopsEntry (n : Nat) (p : Permissions) (live : Word → Prop)
+    (respond : State → Option State)
     (m : Memory) (r : Nat → Word) (f : Flags) (old fs ra : Word) {i count : Nat}
     (e : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count 0) : Prop :=
   Setup p live old m ∧
@@ -83,7 +93,8 @@ def ZeroEntry (p : Permissions) (live : Word → Prop) (respond : State → Opti
   (∀ vm pair t, ViaPair p live respond old fs vm pair r f m t →
     Clear old vm 440 ∧ Clear old pair 48) ∧
   StackClear live old ∧ Parsing p live m old (r 14) e.script [] ∧
-  Parsing p live m old (r 14) (r 0) [0] ∧ r 3 = 1 ∧
+  Parsing p live m old (r 14) (r 0) (0 :: List.replicate n 97) ∧
+  r 3 = Tokenizer.word (n + 1) ∧
   StackSetup p live old m ∧ StackAllocations p live respond old fs r f m ∧
   Transaction p live old (r 7) ∧ (readLE m (r 4) 8).toNat < 2 ^ 47 ∧ Images p live old m ∧
   DispatchImages p live old m ∧ DropImages p live old m ∧ CheckImages p live old m ∧
@@ -91,6 +102,13 @@ def ZeroEntry (p : Permissions) (live : Word → Prop) (respond : State → Opti
   ∀ vm pair main alt s, Returned p live respond old fs vm pair main alt r f m e.script 0 e.cap s →
     ∃ during finalLive, ZeroCalls p live during finalLive respond m old fs vm main
       (r 5) ra (r 14) (invoke s ra)
+
+/-- The x86-64 constructor and execution conditions include the
+two canonical return links and the zero XMM15 register. -/
+def ZeroEntry (p : Permissions) (live : Word → Prop) (respond : State → Option State)
+    (m : Memory) (r : Nat → Word) (f : Flags) (old fs ra : Word) {i count : Nat}
+    (e : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count 0) : Prop :=
+  ZeroNopsEntry 0 p live respond m r f old fs ra e
 
 end X86.Execute
 

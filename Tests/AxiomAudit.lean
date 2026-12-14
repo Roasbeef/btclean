@@ -711,6 +711,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_one
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_empty
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_zero
+#assert_axioms BtcLean.Impl.ISA.Spend.agree_zeroNops
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_positive
 #assert_axioms BtcLean.Impl.ISA.Spend.PositiveExample.agree
 #assert_axioms BtcLean.Impl.ISA.Spend.Field.read

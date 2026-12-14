@@ -32,6 +32,22 @@ Each binary still has its own machine flag restrictions. The theorem
 does not establish that every spend has a machine representation.
 Replay with `lake build BtcLean.Impl.ISA.Spend.ZeroAgreement`.
 
+[Spend.agree_zeroNops](../../BtcLean/Impl/ISA/Spend/ZeroNopsAgreement.lean)
+proves the same four returns for OP_0 followed by one through 201
+OP_NOPs. The scriptSig stays empty. The btcd proofs check the loop
+in [RV64](../../BtcLean/Impl/ISA/RV64/ExecuteNops.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/ExecuteNops.lean) Execute.
+Both require CLEANSTACK, SIGPUSHONLY, MINIMALDATA and WITNESS off
+and a disabled write barrier. The Core proofs on
+[RV64](../../BtcLean/Impl/ISA/RV64/VerifyZeroNops.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean) require
+SIGPUSHONLY and MINIMALDATA off. Both preserve the script, reader
+and dispatch table across the first allocation. The result retains
+all four checked runs for a single transaction, ordered coins,
+index and set of specification flags. It assumes the individual
+machine entries and runtime contracts. The proof ends at 201 NOPs.
+Replay with `lake build BtcLean.Impl.ISA.Spend.ZeroNopsAgreement`.
+
 For OP_1 through OP_16 the selected input again has an empty
 scriptSig. The specification accepts if witness checking is off
 or the witness is empty. Under this condition the two Go Execute

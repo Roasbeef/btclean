@@ -936,6 +936,10 @@ Checked claims:
   unlocking script is empty and the coin is locked with OP_0.
   Both btcd constructors succeed and Execute returns error 10.
   Both Core calls return false with status two when requested.
+* [Spend.agree_zeroNops](Spend/ZeroNopsAgreement.lean) proves
+  rejection on all four targets when the same OP_0 is followed
+  by one through 201 OP_NOPs. Each checked loop consumes every
+  token before testing the false item.
 * [Spend.agree_positive](Spend/PositiveAgreement.lean) proves that all
   four linked runs accept the same selected input with empty scriptSig
   and a single OP_1 through OP_16 when witness checking is off or the

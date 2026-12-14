@@ -540,6 +540,7 @@ import BtcLean.Impl.ISA.Spend.Oversize
 import BtcLean.Impl.ISA.Spend.PositiveNops
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.Spend.ZeroAgreement
+import BtcLean.Impl.ISA.Spend.ZeroNopsAgreement
 import BtcLean.Impl.ISA.Spend.PositiveAgreement
 import BtcLean.Impl.ISA.Spend.PositiveWitness
 import BtcLean.Impl.ISA.Spend.Entry

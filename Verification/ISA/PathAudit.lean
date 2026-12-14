@@ -281,6 +281,7 @@ import BtcLean.Impl.ISA.X86.VerifyZeroSpend
 import BtcLean.Impl.ISA.X86.VerifyZeroNops
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.Spend.ZeroAgreement
+import BtcLean.Impl.ISA.Spend.ZeroNopsAgreement
 import BtcLean.Impl.ISA.Spend.PositiveAgreement
 import BtcLean.Impl.ISA.Spend.PositiveWitness
 import BtcLean.Impl.ISA.RV64.CoreFinality
@@ -1095,7 +1096,8 @@ run_cmd do
   let agreement := ``ISA.Spend.agree_empty
   let zeroAgreement := ``ISA.Spend.agree_zero
   let positiveAgreement := ``ISA.Spend.agree_positive
-  let agreements := [agreement, zeroAgreement, positiveAgreement, ``ISA.Spend.PositiveExample.agree]
+  let agreements := [agreement, zeroAgreement, ``ISA.Spend.agree_zeroNops,
+    positiveAgreement, ``ISA.Spend.PositiveExample.agree]
   let spend := constructors ++ checkedRet ++ interpreter ++ xInterpreter ++ agreements
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ spend do
     let used := deps n
@@ -1206,6 +1208,14 @@ run_cmd do
       for part in [``ISA.RV64.Execute.returns_positive, ``ISA.X86.Execute.returns_positive,
           ``ISA.RV64.Verify.returns_positive, ``ISA.X86.Verify.returns_positive,
           ``ISA.Spend.scriptCheck_positive] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.Spend.agree_zeroNops then
+      for part in [``ISA.RV64.Execute.returns_zeroNops, ``ISA.X86.Execute.returns_zeroNops,
+          ``ISA.RV64.Verify.returns_zeroNops, ``ISA.X86.Verify.returns_zeroNops,
+          ``ISA.Spend.scriptCheck_zeroNops, ``ISA.RV64.Execute.NopReady.loop,
+          ``ISA.X86.Execute.NopToken.loop, ``ISA.RV64.Eval.Copy.Suffix.loop,
+          ``ISA.X86.Eval.Copy.NopSite.loop, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == zeroAgreement then
       for part in [``ISA.RV64.Execute.returns_zero, ``ISA.X86.Execute.returns_zero,
