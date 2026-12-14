@@ -48,9 +48,9 @@ theorem RipemdCode.after {heap : Memory} (code : RipemdCode m)
 theorem ripemdCode {pk : List UInt8}
     (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true) :
     RipemdCode (DigestLayout.memory i count sig pk) :=
-  ⟨DigestLayout.code ok 16 rfl (by decide +kernel),
-    DigestLayout.code ok 14 rfl (by decide +kernel),
-    DigestLayout.code ok 15 rfl (by decide +kernel)⟩
+  ⟨DigestLayout.code ok 19 rfl (by decide +kernel),
+    DigestLayout.code ok 17 rfl (by decide +kernel),
+    DigestLayout.code ok 18 rfl (by decide +kernel)⟩
 
 /-- The reached Ripemd160 entry retains both scriptSig items, every
 input digest byte, the loaded routines and the active stack guard. -/

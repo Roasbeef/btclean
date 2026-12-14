@@ -43,7 +43,7 @@ theorem hashStep (valid : i < count) (fit : count ≤ 2 ^ 21)
     ((keyHashLength size).le.trans (by decide))
   apply HashThrough.continueWith (hashPublished valid fit unlock size)
   intro ret post placed stack _
-  exact placed.leave stack (DigestLayout.code ok 24 rfl (by decide +kernel))
+  exact placed.leave stack (DigestLayout.code ok 30 rfl (by decide +kernel))
     (DigestLayout.dispatchCode ok)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

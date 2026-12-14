@@ -1153,6 +1153,16 @@ by four bytes. The proof checks RET, the result in AL and
 preservation of all memory. The caller supplies both arguments.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteMemEqual`.
 
+[X86.EngineWitness.KeyHash.equalReady](../../BtcLean/Impl/ISA/X86/EngineWitnessEqual.lean)
+checks the depth after the direct push. Step resumes with four
+items at the EQUALVERIFY byte, with ordinal three and count two.
+The extended digest fixture installs the comparison helpers, the
+enabled-opcode table and both the success and failure data in the
+same initial memory as the hash routines. Each modeled primitive
+keeps its own independent scratch contents. This step precedes
+the comparison.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqual`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

@@ -976,6 +976,9 @@ Checked claims:
 * [X86.Execute.memEqual](X86/ExecuteMemEqual.lean)
   checks the linked runtime comparison of two 20-byte slices. The
   returned low byte is one exactly when all twenty byte pairs match.
+* [X86.EngineWitness.KeyHash.equalReady](X86/EngineWitnessEqual.lean)
+  checks the four-item depth and enters Step at byte 23 on the same
+  signature, key, digest and locking hash with EQUALVERIFY mapped.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

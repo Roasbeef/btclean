@@ -1360,6 +1360,9 @@ import BtcLean.Impl.ISA.X86.ExecuteEnabledTable
 import BtcLean.Impl.ISA.X86.ExecuteEqualCheck
 import BtcLean.Impl.ISA.X86.ExecuteEqualWords
 import BtcLean.Impl.ISA.X86.ExecuteMemEqual
+import BtcLean.Impl.ISA.X86.EngineWitnessEqualCode
+import BtcLean.Impl.ISA.X86.EngineWitnessEqualReady
+import BtcLean.Impl.ISA.X86.EngineWitnessEqual
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

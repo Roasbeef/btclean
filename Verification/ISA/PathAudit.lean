@@ -625,6 +625,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessHashReady
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHashPushed
 import BtcLean.Impl.ISA.X86.ExecuteEqualCheck
 import BtcLean.Impl.ISA.X86.ExecuteMemEqual
+import BtcLean.Impl.ISA.X86.EngineWitnessEqual
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -2635,6 +2636,7 @@ private def forEachCheckedPath
     ``ISA.X86.EngineWitness.KeyHash.keyHashPushed,
     ``ISA.X86.Execute.PushReady.enterEqualVerify,
     ``ISA.X86.Execute.memEqual,
+    ``ISA.X86.EngineWitness.KeyHash.equalReady,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -4246,6 +4248,31 @@ private def forEachCheckedPath
       for part in [``ISA.SpendImages.btcdAMD64MemEqual, ``ISA.SpendImages.btcdAMD64MemEqualBody,
           ``ISA.X86.Execute.equalWords, ``ISA.X86.Execute.byteOfWord,
           ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.KeyHash.equalReady then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.keyHashPushed,
+            ``ISA.X86.EngineWitness.KeyHash.HashThrough.continueWith,
+            ``ISA.X86.EngineWitness.KeyHash.HashOrigin.equalReady,
+            ``ISA.X86.EngineWitness.KeyHash.EqualCode.after,
+            ``ISA.X86.EngineWitness.KeyHash.equalCode,
+            ``ISA.X86.EngineWitness.DigestLayout.ordered]),
+          (``ISA.X86.EngineWitness.KeyHash.equalCode, [``ISA.X86.EngineWitness.DigestLayout.code,
+            ``ISA.RV64.EngineWitness.Segment.mapped]),
+          (``ISA.X86.EngineWitness.KeyHash.HashOrigin.equalReady, [
+            ``ISA.X86.Execute.PushedSlice.nextStepFramed,
+            ``ISA.X86.EngineWitness.KeyHash.afterPushParses,
+            ``ISA.X86.EngineWitness.KeyHash.HashItems.keep,
+            ``ISA.X86.EngineWitness.KeyHash.HashItems.operands, ``ISA.X86.Execute.PushItem.keep,
+            ``ISA.X86.Execute.PushFrame.again])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.Execute.repeatAfter, ``ISA.DigestEqual.agrees,
+          ``ISA.SpendImages.btcdAMD64OpcodeEqualVerify, ``ISA.SpendImages.btcdAMD64MemEqual,
+          ``ISA.SpendImages.btcdAMD64MemEqualBody, ``ISA.SpendImages.btcdAMD64ExecuteTargets,
+          ``ISA.SpendImages.btcdAMD64TrueType, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [

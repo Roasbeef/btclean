@@ -27,17 +27,29 @@ set_option maxRecDepth 32768
 
 variable {i count : Nat} {sig pk : List UInt8}
 
-/-- The hash routines fit between makeslice and executeOpcode.
-The array descriptor follows the byte descriptor. -/
+/-- The digest caller also installs the comparison routine, its data
+and the switch table for OP_EQUALVERIFY. The slices below keep each
+previous group of images at its original virtual addresses. -/
 def images : List Segment :=
-  HashLayout.images.take 3 ++
+  let prior := HashLayout.images
+  [.image btcdAMD64MemEqualBodyBase btcdAMD64MemEqualBody,
+    .image btcdAMD64MemEqualBase btcdAMD64MemEqual] ++ prior.take 2 ++
+    [.image btcdAMD64ConcatString2Base btcdAMD64ConcatString2] ++ (prior.drop 2).take 1 ++
     [.image btcdAMD64Sha256Base btcdAMD64Sha256,
       .image btcdAMD64RipemdWriteBase btcdAMD64RipemdWrite,
       .image btcdAMD64RipemdSumBase btcdAMD64RipemdSum,
       .image btcdAMD64Ripemd160Base btcdAMD64Ripemd160,
-      .image btcdAMD64Hash160Base btcdAMD64Hash160] ++
-    (HashLayout.images.drop 3).take 17 ++
-    .image btcdAMD64DigestTypeBase btcdAMD64DigestType :: HashLayout.images.drop 20
+      .image btcdAMD64Hash160Base btcdAMD64Hash160] ++ (prior.drop 3).take 6 ++
+    [.image btcdAMD64AbstractVerifyBase btcdAMD64AbstractVerify,
+      .image btcdAMD64OpcodeEqualBase btcdAMD64OpcodeEqual,
+      .image btcdAMD64OpcodeEqualVerifyBase btcdAMD64OpcodeEqualVerify] ++
+    (prior.drop 9).take 11 ++
+    [.image btcdAMD64DigestTypeBase btcdAMD64DigestType,
+      .image btcdAMD64TrueTypeBase btcdAMD64TrueType] ++ (prior.drop 20).take 3 ++
+    [.image btcdAMD64VerifyFailedBase btcdAMD64VerifyFailed,
+      .image btcdAMD64EqualVerifyNameBase btcdAMD64EqualVerifyName] ++
+    (prior.drop 23).take 2 ++
+    .image btcdAMD64ExecuteTargetsBase btcdAMD64ExecuteTargets :: prior.drop 25
 
 /-- The caller's selected input and both scripts precede the images. -/
 def parts (i count : Nat) (sig pk : List UInt8) : List Segment :=
@@ -91,10 +103,10 @@ theorem types (ok : Segment.ordered 0 (parts i count sig pk) = true) :
       (UserSpan permissions.readable btcdAMD64DigestTypeBase btcdAMD64DigestType.size) ∧
     Loaded live old (memory i count sig pk) btcdAMD64ByteTypeBase btcdAMD64ByteType
       (UserSpan permissions.readable btcdAMD64ByteTypeBase btcdAMD64ByteType.size) :=
-  ⟨⟨Segment.mapped (i := 35) ok rfl, readable (by decide +kernel),
+  ⟨⟨Segment.mapped (i := 41) ok rfl, readable (by decide +kernel),
     high (by decide) (by decide +kernel),
     separate (by decide) (by decide +kernel) (.inl (by decide))⟩,
-    reload ok 34 rfl (descriptor 35 rfl (by decide +kernel))⟩
+    reload ok 40 rfl (descriptor 35 rfl (by decide +kernel))⟩
 
 /-- Both hash functions are installed before the constructor starts. -/
 theorem hashes (ok : Segment.ordered 0 (parts i count sig pk) = true) :
@@ -102,6 +114,6 @@ theorem hashes (ok : Segment.ordered 0 (parts i count sig pk) = true) :
       (UserSpan permissions.executable btcdAMD64Hash160Base btcdAMD64Hash160.size) ∧
     Loaded live old (memory i count sig pk) btcdAMD64Sha256Base btcdAMD64Sha256
       (UserSpan permissions.executable btcdAMD64Sha256Base btcdAMD64Sha256.size) :=
-  ⟨code ok 17 rfl (by decide +kernel), code ok 13 rfl (by decide +kernel)⟩
+  ⟨code ok 20 rfl (by decide +kernel), code ok 16 rfl (by decide +kernel)⟩
 
 end BtcLean.Impl.ISA.X86.EngineWitness.DigestLayout
