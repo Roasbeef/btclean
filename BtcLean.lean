@@ -303,6 +303,10 @@ import BtcLean.Impl.ISA.RV64.EvalSuffixOverLimit
 import BtcLean.Impl.ISA.RV64.VerifyOverItem
 import BtcLean.Impl.ISA.RV64.VerifyZeroOverLimit
 import BtcLean.Impl.ISA.RV64.VerifyPushTest
+import BtcLean.Impl.ISA.RV64.VerifyPairPushed
+import BtcLean.Impl.ISA.RV64.VerifyPairTest
+import BtcLean.Impl.ISA.RV64.VerifyPairEntry
+import BtcLean.Impl.ISA.RV64.VerifyPairStart
 import BtcLean.Impl.ISA.RV64.VerifyPushReturn
 import BtcLean.Impl.ISA.RV64.VerifyPushEntry
 import BtcLean.Impl.ISA.RV64.VerifyPushSpend

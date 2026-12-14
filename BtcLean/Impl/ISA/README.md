@@ -1703,6 +1703,8 @@ Checked claims:
   [preserves the verifier frame](RV64/VerifyDiscardFrame.lean).
   The verdict agrees with [scriptCheck](Spend/Oversize.lean)
   for any remaining bytes, including a malformed suffix.
+* [Verify.pairTest](RV64/VerifyPairStart.lean) follows the second call
+  to EvalScript through its return and scans the second stack entry.
 * [Verify.returns_payload](RV64/VerifyPushSpend.lean) checks the
   RV64 verdict for an empty scriptSig and one nonempty push of
   1 to 520 bytes. The [entry facts](RV64/VerifyPushEntry.lean)

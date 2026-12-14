@@ -4162,6 +4162,11 @@ old link and payload during release.
 
 ### A single nonempty data push on RV64
 
+[Verify.pairTest](../../BtcLean/Impl/ISA/RV64/VerifyPairStart.lean)
+checks the locking interpreter call and the truth scan of the second
+entry at offset 24. Both payloads and the relocated array remain
+allocated. Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyPairStart`.
+
 [Verify.returns_payload](../../BtcLean/Impl/ISA/RV64/VerifyPushSpend.lean)
 starts at the pinned verifier with an empty unlocking script. The
 selected coin has one data push of 1 to 520 bytes. This includes

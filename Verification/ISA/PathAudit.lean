@@ -101,6 +101,7 @@ import BtcLean.Impl.ISA.RV64.VerifyNumberSuffix
 import BtcLean.Impl.ISA.RV64.VerifyNumberOverLimit
 import BtcLean.Impl.ISA.RV64.VerifyZeroOverLimit
 import BtcLean.Impl.ISA.RV64.VerifyPushSpend
+import BtcLean.Impl.ISA.RV64.VerifyPairStart
 import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.RV64.EngineWitnessAgreement
@@ -926,6 +927,8 @@ run_cmd do
     ``ISA.RV64.Eval.Numeric.returns_numberOverLimit, ``ISA.RV64.Verify.returns_numberOverLimit,
     ``ISA.RV64.Eval.Copy.returns_zeroOverLimit, ``ISA.RV64.Verify.returns_zeroOverLimit,
     ``ISA.RV64.Verify.returnFalseItem, ``ISA.RV64.Verify.Pushed.test,
+    ``ISA.RV64.Verify.secondItem, ``ISA.RV64.Verify.PairPushed.test,
+    ``ISA.RV64.Verify.startPair, ``ISA.RV64.Verify.pairTest,
     ``ISA.RV64.Verify.Pushed.finish, ``ISA.RV64.Verify.returns_payload,
     ``ISA.RV64.Verify.positiveItem, ``ISA.RV64.Verify.testPositive, ``ISA.RV64.Verify.runPositive,
     ``ISA.RV64.Memset.arrives, ``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized,
@@ -1971,6 +1974,27 @@ run_cmd do
           ``ISA.RV64.Verify.retire, ``ISA.Spend.scriptCheck_overCount, ``ISA.Spend.eval_overCount,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.pairTest then
+      for part in [``ISA.RV64.Verify.startPair, ``ISA.RV64.Verify.PairPushed.mapped,
+          ``ISA.RV64.Verify.PairPushed.test, ``ISA.RV64.Verify.truthPrefix,
+          ``ISA.RV64.Verify.PairPushed.allocations, ``ISA.RV64.Verify.secondItem,
+          ``ISA.RV64.Verify.topItem, ``ISA.RV64.Verify.scanItem, ``ISA.RV64.Verify.pairLength,
+          ``ISA.RV64.Verify.PushLibrary.after, ``ISA.RV64.Verify.PairLibrary.after,
+          ``ISA.RV64.Verify.PairTables.after, ``ISA.RV64.Verify.Locking.program,
+          ``ISA.RV64.Verify.Zero.reader, ``ISA.RV64.Verify.Zero.inputs,
+          ``ISA.RV64.Eval.Payload.returns_pair, ``ISA.RV64.Eval.Payload.secondGrowth,
+          ``ISA.RV64.Eval.Payload.secondCopy, ``ISA.RV64.Eval.Payload.finishPair,
+          ``ISA.RV64.Eval.Payload.returns_boundedPush, ``ISA.RV64.Eval.Payload.returns_released,
+          ``ISA.RV64.Eval.Payload.release, ``ISA.RV64.StackCopy.returns_growth,
+          ``ISA.RV64.StackCopy.moveExisting, ``ISA.RV64.StackCopy.releaseSpans,
+          ``ISA.RV64.StackCopy.returns_moved, ``ISA.RV64.StackCopy.releaseOld,
+          ``ISA.RV64.StackCopy.installMoved, ``ISA.RV64.Eval.retireAfter,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.Spend.eval_pushSequence] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.RV64.Verify.Pushed.test, ``ISA.RV64.Verify.singleItem,
+          ``ISA.RV64.Eval.Payload.returns_single, ``ISA.RV64.Eval.Payload.returns_push] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.Verify.returns_payload then
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.Locking.program,
           ``ISA.RV64.Verify.Zero.reader, ``ISA.RV64.Verify.Zero.inputs,
