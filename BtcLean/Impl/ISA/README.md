@@ -2071,6 +2071,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachSignatureInsert](RV64/VerifyKeyHashInsertReach.lean)
+  checks the first RV64 insertion against the independently encoded
+  signature, including both transitions between header widths.
 * [RV64.VerifySplitFixture.KeyHash.reachSignatureBuilder](RV64/VerifyKeyHashBuilderReach.lean)
   checks the linked RV64 signature helper through the call that builds
   the push for deletion. The full script and both input vectors survive.

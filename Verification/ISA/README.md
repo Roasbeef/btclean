@@ -3940,6 +3940,16 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 signature marker](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashInsertReach.lean)
+comes from the actual vector bounds, including the hash-type byte.
+The three lengths select the byte at builder stack offsets 27, 28 or 30
+and the matching continuation at +82, +250 or +380. The first byte
+passed to the linked insertion at `0x3b96ac` equals the head of
+`Script.pushEncoding` even when the original unlocking push used a
+longer form. All writes so far lie in the builder frame. The adjacent
+locking script and the input vectors survive. The check stops at the
+insertion entry. Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashInsertReach`.
+
 The [RV64 signature builder](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBuilderReach.lean)
 receives the original signature vector and an empty 32-byte `CScript`
 at `0x3d2604` with link `EvalChecksig+388`. The adjacent object contains

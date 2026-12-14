@@ -5025,6 +5025,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.AtSigCall.afterFrame
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.AtSigCall.builder
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.reachSignatureBuilder
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.builderSave_words
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.builderSave_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.saveBuilder
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.MarkArgs.head
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.placeMarker
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.MarkArgs.scratch
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.BuilderSaved.scratch
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.BlankPush.beforeInsert
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.AtBuilder.insert
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.reachSignatureInsert
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.existsSignatureInsert
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.existsSignatureBuilder
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.witness
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.existsBoundSigCall

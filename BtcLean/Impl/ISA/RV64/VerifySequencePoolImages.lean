@@ -19,6 +19,10 @@ open BtcLean.Impl.ISA.TokenizerImages BtcLean.Impl.ISA.EvalImages BtcLean.Impl.I
 /-- Each constructor binds a linked entry to the corresponding code bytes. -/
 inductive Images : Word → Array (BitVec 8) → Prop where
   | memcmp : Images coreRV64MemcmpPLTBase coreRV64MemcmpPLT
+  | prevectorInsert : Images coreRV64PrevectorInsertBase coreRV64PrevectorInsert
+  | prevectorChange : Images coreRV64PrevectorChangeBase coreRV64PrevectorChange
+  | malloc : Images coreRV64MallocPLTBase coreRV64MallocPLT
+  | free : Images coreRV64FreePLTBase coreRV64FreePLT
   | buildSignature : Images coreRV64BuildSignatureScriptBase coreRV64BuildSignatureScript
   | findAndDelete : Images coreRV64FindAndDeleteBase coreRV64FindAndDelete
   | signatureEncoding : Images coreRV64CheckSignatureEncodingBase coreRV64CheckSignatureEncoding

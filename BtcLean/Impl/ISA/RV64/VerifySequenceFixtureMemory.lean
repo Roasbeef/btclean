@@ -6,7 +6,8 @@ import BtcLean.Impl.ISA.RV64.VerifySequencePoolService
 
   The caller stores the complete locking script at 0x10000 and
   points the prevector at it, even for short scripts. The loader
-  binds memset, memmove and memcmp. The VM cannot write the script,
+  binds the memory helpers and the malloc and free slots used by
+  prevector. The VM cannot write the script,
   linked code, constants or the private allocator index.
 
   Checked claims:
@@ -33,14 +34,18 @@ set_option maxRecDepth 16384
 bit clear the verifier never reads its contents on this path. -/
 def regs (i : Nat) : Word := if i = 12 then 0x4900 else VerifyPairExample.regs i
 
-/-- The loader installs three resolved library stubs. The initialized
+/-- The loader installs five resolved library stubs. The initialized
 true vector owns the byte 1 at 0x13000 and the false vector is empty.
 Their header addresses come from the pinned zero-fill symbols. -/
 def images : List Segment :=
   [.image 0x13000 #[1],
+   .image coreRV64FreePLTBase coreRV64FreePLT,
    .image coreRV64MemcmpPLTBase coreRV64MemcmpPLT,
    .image coreRV64MemsetPLTBase coreRV64MemsetPLT,
    .image coreRV64MemmovePLTBase coreRV64MemmovePLT,
+   .image coreRV64MallocPLTBase coreRV64MallocPLT,
+   .image coreRV64PrevectorChangeBase coreRV64PrevectorChange,
+   .image coreRV64PrevectorInsertBase coreRV64PrevectorInsert,
    .image coreRV64BuildSignatureScriptBase coreRV64BuildSignatureScript,
    .image coreRV64StackCopyBase coreRV64StackCopy,
    .image coreRV64CheckPubKeyEncodingBase coreRV64CheckPubKeyEncoding,
@@ -59,8 +64,9 @@ def images : List Segment :=
    .image coreRV64Sha256WriteBase coreRV64Sha256Write,
    .image coreRV64Sha256FinalizeBase coreRV64Sha256Finalize] ++
   (VerifyWitness.parts.drop 16).take 7 ++
-  [.field coreRV64MemcmpSlot 0x5200, .field coreRV64MemsetSlot fill,
-   .field coreRV64MemmoveSlot 0x5300, .field 0xd04a98 0x6028,
+  [.field coreRV64FreeSlot 0x5600, .field coreRV64MemcmpSlot 0x5200,
+   .field coreRV64MemsetSlot fill, .field coreRV64MemmoveSlot 0x5300,
+   .field coreRV64MallocSlot 0x5500, .field 0xd04a98 0x6028,
    .field coreRV64TrueVector 0x13000, .field (coreRV64TrueVector + 8) 0x13001,
    .field (coreRV64TrueVector + 16) 0x13001,
    .field coreRV64FalseVector 0, .field (coreRV64FalseVector + 8) 0,
