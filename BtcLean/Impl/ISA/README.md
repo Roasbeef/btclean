@@ -1643,6 +1643,9 @@ Checked claims:
 * [X86.Verify.SequencePool.KeyHash.reject](X86/VerifyUnlockReject.lean)
   proves that a mismatching key hash rejects the same selected spend in
   scriptCheck and the linked Core verifier, with zero flags and status 11.
+* [X86.Verify.SequencePool.KeyHash.passComparison](X86/VerifyUnlockPopMatch.lean)
+  proves that a matching key hash leaves the original signature and key
+  at +723 after popstack, with only OP_CHECKSIG left to read.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

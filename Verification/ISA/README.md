@@ -5986,6 +5986,13 @@ script yield false in scriptCheck with flags clear. No signature check
 runs on this mismatch path.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockReject`.
 
+[The x86-64 matching path](../../BtcLean/Impl/ISA/X86/VerifyUnlockPopMatch.lean)
+loads the main object and runs the pinned popstack helper. It checks
+the guard, passes the matching one-byte allocation to sized delete
+and resumes the interpreter at +12725. The two original payloads and
+the reader survive the depth check at +723. OP_CHECKSIG remains unread.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockPopMatch`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
