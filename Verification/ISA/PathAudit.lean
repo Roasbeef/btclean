@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.RV64.Guard
 import BtcLean.Impl.ISA.RV64.EvalEmpty
 import BtcLean.Impl.ISA.RV64.EvalDispatch
 import BtcLean.Impl.ISA.RV64.EvalUncounted
+import BtcLean.Impl.ISA.RV64.EvalOpcode
 import BtcLean.Impl.ISA.RV64.NumberEntry
 import BtcLean.Impl.ISA.RV64.NumberPayload
 import BtcLean.Impl.ISA.RV64.Number
@@ -640,6 +641,7 @@ run_cmd do
     ``ISA.RV64.Eval.Numeric.returns_push,
     ``ISA.RV64.Eval.afterRead, ``ISA.RV64.Eval.Numeric.returns_afterRead,
     ``ISA.RV64.Eval.charge, ``ISA.RV64.Eval.jumpNop, ``ISA.RV64.Eval.routeNop,
+    ``ISA.RV64.Eval.routeEnabled, ``ISA.RV64.Eval.separator, ``ISA.RV64.Eval.dispatchOpcode,
     ``ISA.RV64.Eval.nopToLimit, ``ISA.RV64.Eval.continueLoop, ``ISA.RV64.Eval.nopNext,
     ``ISA.RV64.Eval.beginLoop, ``ISA.RV64.Eval.callReader,
     ``ISA.RV64.Eval.readOne,
@@ -1198,6 +1200,12 @@ run_cmd do
           ``ISA.RV64.Eval.Numeric.finishPositive, ``ISA.RV64.Eval.Numeric.returns_afterRead,
           ``ISA.RV64.Number.returns_small, ``ISA.RV64.StackMove.returns_first,
           ``ISA.RV64.Eval.retireStatus, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.dispatchOpcode then
+      for part in [``ISA.RV64.Eval.afterRead, ``ISA.RV64.Eval.charge,
+          ``ISA.RV64.Eval.disabledBranch, ``ISA.RV64.Eval.separator,
+          ``ISA.RV64.Eval.routeEnabled, ``ISA.RV64.Eval.tableTarget,
+          ``ISA.RV64.Eval.handlerInside, ``ISA.dispatch_offset, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.returns_afterReport then
       for part in [``ISA.RV64.Eval.retireStatus, ``ISA.RV64.Eval.retire,

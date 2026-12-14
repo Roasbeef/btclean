@@ -1523,6 +1523,33 @@ the opcode takes through OP_16.
 uses this to reach 1322 and return through the positive number path.
 The reader's output is still a hypothesis at this boundary.
 
+[Eval.dispatchOpcode](../../BtcLean/Impl/ISA/RV64/EvalOpcode.lean)
+checks all 256 bytes from the return of GetScriptOp at offset 400.
+The reader must have succeeded with at most 520 data bytes. The
+base-version branch is active, the incoming count is at most 201 and
+SCRIPT_VERIFY_CONST_SCRIPTCODE is off for OP_CODESEPARATOR.
+
+| Condition, in test order | Next offset | Count change |
+| --- | --- | --- |
+| Byte 0 through 78 | 1146, data path | None |
+| Byte 79 through 96 | Table target | None |
+| Count already 201 | 742, operation limit | Add one |
+| Disabled byte | 858, disabled opcode | Add one |
+| OP_CODESEPARATOR | 5192, direct handler | Add one |
+| Remaining bytes | Table target or default at 840 | Add one |
+
+The only possible memory change is the count at SP + 72. Every path
+retains the opcode in a1. On the data and [selector paths](../../BtcLean/Impl/ISA/RV64/EvalNopRoute.lean)
+a2 holds the same byte. Only the [separator path](../../BtcLean/Impl/ISA/RV64/EvalSeparator.lean)
+may change s9 and s10. The proof stops before the selected branch
+executes. It assumes the interpreter frame at reader success.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalOpcode` and
+`lake env lean Verification/ISA/PathAudit.lean`. [CoreSpendCheck](CoreSpendCheck.lean)
+sets up the return state directly. It checks every opcode at counts
+0, 200 and 201, including the destinations, opcode registers and
+preservation of the remaining registers outside the scratch set.
+
 [Eval.tableTarget](../../BtcLean/Impl/ISA/RV64/EvalTable.lean)
 starts at offset 1322 with a byte from 79 to 255 in a1. For the first
 108 values the interpreter loads a signed displacement from the

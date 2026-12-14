@@ -299,6 +299,8 @@ import BtcLean.Impl.ISA.RV64.EvalNopJump
 import BtcLean.Impl.ISA.RV64.EvalTable
 import BtcLean.Impl.ISA.RV64.EvalUncounted
 import BtcLean.Impl.ISA.RV64.EvalNopRoute
+import BtcLean.Impl.ISA.RV64.EvalSeparator
+import BtcLean.Impl.ISA.RV64.EvalOpcode
 import BtcLean.Impl.ISA.RV64.EvalNopToLimit
 import BtcLean.Impl.ISA.RV64.EvalLimitNext
 import BtcLean.Impl.ISA.RV64.EvalNopNext

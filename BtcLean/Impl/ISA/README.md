@@ -921,6 +921,12 @@ Checked claims:
   [Eval.Numeric.returns_afterRead](RV64/EvalReadReturn.lean) joins
   this path to the second dispatch entry and returns to the caller
   after a final OP_1 through OP_16.
+* [Eval.dispatchOpcode](RV64/EvalOpcode.lean) checks all 256 bytes
+  from reader success to the next branch in active RV64 base Script
+  with at most 520 data bytes and constant-script-code policy off.
+  It proves the count update, error priority, [ordinary routes](RV64/EvalNopRoute.lean)
+  and [separate OP_CODESEPARATOR path](RV64/EvalSeparator.lean).
+  The opcode remains in a1 and the regular handlers also receive it in a2.
 * [Eval.tableTarget](RV64/EvalTable.lean) follows the linked RV64
   selector for bytes 79 through 255. All 108 signed displacements
   and the default branch lead to aligned, executable addresses

@@ -1799,6 +1799,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.uncountedTarget
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.activeCode_eq
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.routeNop
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.routeEnabled
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.separator
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.dispatchOpcode
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.nopToLimit
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.continueLoop
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.nopNext

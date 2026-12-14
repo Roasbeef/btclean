@@ -21,6 +21,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   Check nonempty stack copies and overwrite the released reader storage.
   With a suffix, check the next GetScriptOp return and the original stack item.
   For larger second reads, overwrite the freed buffer and check the replacement.
+  Test every opcode at counts 0, 200 and 201 after a successful reader return.
   Replay every table selector and decode its destination at two load addresses.
   Check single-push spends through both final releases and the verifier return.
 -/
@@ -697,10 +698,56 @@ private def checkDispatch (bias : Word) (i : Nat) : IO Unit := do
     unless [13, 14, 15].contains j || s.regs j == r j do
       throw (IO.userError s!"Register {j} changed dispatching {opcode}.")
 
+private def checkAfterRead (n count : Nat) : IO Unit := do
+  let base := coreRV64EvalScriptBase
+  let table := coreRV64EvalDispatchBase
+  let sp : Word := 0x200000
+  let opcode := BitVec.ofNat 64 n
+  let code := overlay (fun _ => 0) base coreRV64EvalScript
+  let m := overlay code table coreRV64EvalDispatch
+  let m := storeLE 4 m (sp + 204) opcode
+  let m := store64 m (sp + 56) 0x20e15
+  let m := store64 m (sp + 64) 0xfffffffff07e7e10
+  let m := store64 m (sp + 72) (BitVec.ofNat 64 count)
+  let r : Nat → Word := fun j =>
+    match j with
+    | 2 => sp
+    | 10 => 1
+    | 21 | 22 => 0
+    | 24 => -1
+    | _ => BitVec.ofNat 64 (j * 11)
+  let charge := if n > 96 then 1 else 0
+  let disabled := [126, 127, 128, 129, 131, 132, 133, 134, 141, 142, 149, 150, 151, 152, 153]
+  let target := if n ≤ 78 then base + 1146
+    else if count + charge > 201 then base + 742
+    else if disabled.contains n then base + 858
+    else if n == 171 then base + 5192
+    else if n > 186 then base + 840
+    else table + ((readLE m (table + BitVec.ofNat 64 (4 * (n - 79))) 4).truncate 32).signExtend 64
+  let mut s : State := ⟨base + 400, r, m⟩
+  for _ in [:60] do
+    let some t := step s | throw (IO.userError s!"Failed at {s.pc} for opcode {n}.")
+    s := t
+    if s.pc == target then break
+  unless s.pc == target && readLE s.mem (sp + 72) 8 == BitVec.ofNat 64 (count + charge) do
+    throw (IO.userError s!"Opcode {n} with count {count} reached {s.pc}, expected {target}.")
+  let copied := n ≤ 96 || (count < 201 && !disabled.contains n && n != 171)
+  unless s.regs 11 == opcode && (!copied || s.regs 12 == opcode) do
+    throw (IO.userError s!"Opcode {n} was lost at count {count}.")
+  let changed := if n == 171 && count < 201 then [8, 11, 12, 13, 14, 15, 25, 26]
+    else [8, 11, 12, 13, 14, 15]
+  for j in [:32] do
+    unless changed.contains j || s.regs j == r j do
+      throw (IO.userError s!"Register {j} changed for opcode {n}, count {count}.")
+
 end CoreSpendCheck
 
 /-- Vary each storage choice independently, both pointer arguments and three flag masks. -/
 def main : IO Unit := do
+  for count in [0, 200, 201] do
+    for n in [:256] do
+      CoreSpendCheck.checkAfterRead n count
+  IO.println "RV64 passed 768 checks from a successful reader return across the operation limit."
   for bias in [0, 0x10000] do
     for i in [:177] do
       CoreSpendCheck.checkDispatch bias i
