@@ -16,6 +16,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   On RV64 also model operator new directly and exercise delete stack reuse.
   Check both sides of the 201-operation limit with OP_NOP before OP_1.
   Exercise both witness layouts, malformed pushes and version boundaries.
+  Check first-token failures in both scriptSig and scriptPubKey.
   Check empty stack failures for 48 opcodes in both layouts.
   Check all 75 invalid or VERIF bytes on the active base path.
   Check all fifteen disabled opcodes with and without an error pointer.
@@ -341,21 +342,26 @@ private def checkNops (count : Nat) : IO Unit := do
     throw (IO.userError s!"Unexpected RV64 result or frame with {count} OP_NOPs before OP_1.")
 
 -- Neither a truncated length field nor a short payload reaches allocation.
-private def checkFirstError (bytes : List UInt8) (indirect : Bool) (err status : Word) :
-    IO Unit := do
-  let (r, m, fills, _, _, _) := rvFixture (some 1) false indirect 0 0 err
-  let start : Word := if indirect then 0x3400 else 0x3000
+private def checkFirstError (unlock : Bool) (bytes : List UInt8) (indirect : Bool)
+    (err status : Word) : IO Unit := do
+  let (r, m, fills, _, _, _) := if unlock then
+      rvFixture (some 1) indirect true 0x20e15 0x4400 err
+    else rvFixture (some 1) false indirect 0 0 err
+  let obj : Word := if unlock then 0x2000 else 0x3000
+  let start := if indirect then obj + 0x400 else obj
   let data : Memory := fun a =>
     match bytes[(a - start).toNat]? with
     | some byte => BitVec.ofNat 8 byte.toNat
     | none => m a
-  let m := storeLE 4 data 0x301c (BitVec.ofNat 64 (bytes.length + if indirect then 29 else 0))
+  let m := storeLE 4 data (obj + 28) (BitVec.ofNat 64 (bytes.length + if indirect then 29 else 0))
   let expected : Word := if err == 0 then 0xffffffff else status
+  let expectedCalls := if unlock then 1 else 2
+  let requests := if unlock then fills.take 2 else fills
   let (b, calls) ← IO.ofExcept
-    (runRV true false ⟨coreRV64VerifyScriptBase, r, m⟩ 0 fills 1800)
-  unless calls == 2 && b.regs 10 == 0 && readLE b.mem 0x4000 4 == expected &&
+    (runRV true false ⟨coreRV64VerifyScriptBase, r, m⟩ 0 requests 1800)
+  unless calls == expectedCalls && b.regs 10 == 0 && readLE b.mem 0x4000 4 == expected &&
       [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => b.regs i == r i) do
-    throw (IO.userError s!"Unexpected RV64 result or frame on {bytes}, {indirect}, {err}.")
+    throw (IO.userError s!"Unexpected RV64 failure on {(unlock, bytes, indirect, err)}.")
 
 -- Stop at the reader return or copy entry while the source vector is live.
 private def readerSteps (target n : Word) (allocated : Bool) (s : State) : Nat → Except String State
@@ -850,30 +856,32 @@ def main : IO Unit := do
     [105, 107, 109, 110, 111, 112, 113, 114, 115, 117, 118, 119, 120, 121, 122, 123,
       124, 125, 130, 135, 136, 139, 140, 143, 144, 145, 146, 147, 148, 154, 155, 156,
       157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 172, 173]
-  for op in stackUsers do
-    for indirect in [false, true] do
-      for err in [0, 0x4000] do
-        let bytes := if indirect then [op, 81, 0, 78] else [op]
-        CoreSpendCheck.checkFirstError bytes indirect err 17
-  IO.println "RV64 rejected all 192 empty stack cases with the expected status and frame."
-  for op in [80, 98, 101, 102, 137, 138] ++ List.range' 187 69 do
-    for indirect in [false, true] do
-      for err in [0, 0x4000] do
-        let bytes := if indirect then [UInt8.ofNat op, 81, 0, 78] else [UInt8.ofNat op]
-        CoreSpendCheck.checkFirstError bytes indirect err 15
-  IO.println "RV64 rejected all 300 invalid first opcode cases with the expected status and frame."
-  for op in [126, 127, 128, 129, 131, 132, 133, 134, 141, 142, 149, 150, 151, 152, 153] do
-    for indirect in [false, true] do
-      for err in [0, 0x4000] do
-        let bytes := if indirect then [op, 81, 0, 78] else [op]
-        CoreSpendCheck.checkFirstError bytes indirect err 16
-  IO.println "RV64 rejected all 60 disabled first opcode cases with the expected status and frame."
-  for bytes in [[1], [75, 0], [76], [76, 2, 1], [77, 1], [77, 1, 0],
-      [78, 1, 0, 0], [78, 255, 255, 255, 255]] do
-    for indirect in [false, true] do
-      for err in [0, 0x4000] do
-        CoreSpendCheck.checkFirstError bytes indirect err 15
-  IO.println "RV64 rejected all 32 malformed first pushes with the expected status and frame."
+  for unlock in [true, false] do
+    let name := if unlock then "scriptSig" else "scriptPubKey"
+    for op in stackUsers do
+      for indirect in [false, true] do
+        for err in [0, 0x4000] do
+          let bytes := if indirect then [op, 81, 0, 78] else [op]
+          CoreSpendCheck.checkFirstError unlock bytes indirect err 17
+    IO.println s!"RV64 passed 192 {name} stack underflow cases."
+    for op in [80, 98, 101, 102, 137, 138] ++ List.range' 187 69 do
+      for indirect in [false, true] do
+        for err in [0, 0x4000] do
+          let bytes := if indirect then [UInt8.ofNat op, 81, 0, 78] else [UInt8.ofNat op]
+          CoreSpendCheck.checkFirstError unlock bytes indirect err 15
+    IO.println s!"RV64 passed 300 {name} invalid opcode cases."
+    for op in [126, 127, 128, 129, 131, 132, 133, 134, 141, 142, 149, 150, 151, 152, 153] do
+      for indirect in [false, true] do
+        for err in [0, 0x4000] do
+          let bytes := if indirect then [op, 81, 0, 78] else [op]
+          CoreSpendCheck.checkFirstError unlock bytes indirect err 16
+    IO.println s!"RV64 passed 60 {name} disabled opcode cases."
+    for bytes in [[1], [75, 0], [76], [76, 2, 1], [77, 1], [77, 1, 0],
+        [78, 1, 0, 0], [78, 255, 255, 255, 255]] do
+      for indirect in [false, true] do
+        for err in [0, 0x4000] do
+          CoreSpendCheck.checkFirstError unlock bytes indirect err 15
+    IO.println s!"RV64 passed 32 {name} malformed first pushes."
   for v in [0, 1, 16, 17] do
     for n in [1, 2, 20, 26, 27, 32, 40, 41] do
       CoreSpendCheck.checkProgram v n true

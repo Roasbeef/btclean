@@ -1136,6 +1136,13 @@ Checked claims:
   OP_NOPs and one OP_1 through OP_16. The original locking script
   survives both allocations. The [template calls](RV64/VerifyNonmatchingCalls.lean)
   return false and the verifier checks for an unexpected witness.
+* [Verify.returns_badUnlock](RV64/VerifyBadUnlock.lean) checks a
+  nonempty unlocking script with an initial [Script failure](Spend/BadUnlock.lean).
+  With SIGPUSHONLY off and at most 10,000 bytes, a malformed first
+  push, a disabled or invalid opcode, either VERIF byte or one of
+  48 operations requiring a stack item rejects the selected input.
+  [The first interpreter return](RV64/VerifyFailedSig.lean) skips the
+  locking script and preserves the error code through cleanup.
 * [Verify.returns_underflow](RV64/VerifyStackSpend.lean) proves that
   an empty unlocking script and any of these 48 initial operations
   reject the selected input, in agreement with [scriptCheck](Spend/Underflow.lean).

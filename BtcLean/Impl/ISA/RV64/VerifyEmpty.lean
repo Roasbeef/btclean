@@ -11,6 +11,8 @@ import BtcLean.Impl.ISA.Spend.Empty
   transitions are four zero fills through the resolved memset import.
 
   Checked claims:
+  * For any unlocking script the first two zero fills lead to the
+    first EvalScript call with the original script object.
   * With an empty unlocking script, the saved P2SH flag and selected
     witness reach the locking script call unchanged.
   * The linked call retires its return with preserved caller registers
@@ -88,6 +90,22 @@ theorem readyForSig (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p s
   have separate := fun h => (env.status h).2.1
   exact enter image exec safe.1 ctx.write ctx.words stack cell.1 cell.2.1 cell.2.2.1
     env.value.1 env.value.2.1 env.value.2.2.1 text fetch read set apart off status separate
+
+/-- With SIGPUSHONLY off, the verifier calls the unlocking interpreter
+with the original script object and empty stacks after exactly two
+resolved zero fills. -/
+theorem reachSig (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
+    (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (runtime : Memset.Runtime p fn response) (witness : WitnessReady p m bias sp)
+    (stack : r 2 = sp + 720) (off : r 13 &&& 32 = 0) :
+    ∃ s, Memset.Via p fn response [sp + 217, sp + 258]
+        ⟨bias + coreRV64VerifyScriptBase, r, m⟩ s ∧
+      EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 224 (r 10) 216 s ∧
+      Intact r sp canary m s.mem := by
+  obtain ⟨u, path, request, _, saved, frame⟩ := readyForSig loaded frames env witness stack off
+  obtain ⟨s, calls, args, _, _, written, headers, kept⟩ :=
+    prepareSig ((context loaded frames).after frame) runtime request saved
+  exact ⟨s, Memset.Via.prepend path calls, args, frame.trans written, headers, kept⟩
 
 /-- With an empty unlocking script the checked verifier reaches the
 locking script interpreter entry with the selected witness, saved P2SH

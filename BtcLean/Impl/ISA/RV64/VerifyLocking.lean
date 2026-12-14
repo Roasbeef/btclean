@@ -2,17 +2,16 @@ import BtcLean.Impl.ISA.RV64.VerifyEmpty
 import BtcLean.Impl.ISA.RV64.EvalProgram
 
 /-!
-  # Passing the represented locking script into RV64 EvalScript
+  # Passing either represented script into RV64 EvalScript
 
-  The verifier initializes two local execution records and runs
-  the empty unlocking script before reaching the locking script.
-  The selected coin's script and its object occupy separate storage
-  from the two frames and any supplied error output.
+  The verifier uses distinct execution records for the unlocking
+  and locking scripts. For each call the script object and bytes
+  lie outside both frames and the optional error output.
 
   Checked claims:
   * Both prevector layouts and all script bytes survive the prefix.
   * The linked reader and initialized interpreter remain available.
-  * The second call receives the original script as a base program.
+  * Each call receives the original script as a base program.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Verify
@@ -26,13 +25,13 @@ set_option maxRecDepth 65536
 variable {m heap : Memory} {p : Permissions} {s : State} {r : Nat → Word}
   {bias fn sp base guard canary err data stop obj a : Word} {n : Nat} {bytes : List UInt8}
 
-/-- The caller supplies a represented locking script and its linked
+/-- The caller supplies a represented script and its linked
 reader before initializing either execution record. -/
 structure Locking (p : Permissions) (m : Memory) (eval sp err guard obj data stop : Word)
     (bytes : List UInt8) : Prop where
   /-- The prevector has the correct size and data pointer. -/
   storage : Storage m obj data bytes.length
-  /-- The actual bytes are those of the selected coin. -/
+  /-- The actual bytes are those of the corresponding script. -/
   view : ScriptRange m data stop bytes
   /-- The raw size field is readable. -/
   size : DataAccess p.readable (obj + 28) 4
@@ -74,18 +73,19 @@ theorem Locking.after (pk : Locking p m base sp err guard obj data stop bytes)
       cell := ⟨pk.reader.cell.1, (keep _ _ env.ptr.2.2).trans pk.reader.cell.2.1,
         pk.reader.cell.2.2⟩ }
 
-/-- The checked call supplies the base version, stack, link, guard,
-execution data and original locking script at interpreter entry. -/
-theorem Locking.program (pk : Locking p m (bias + coreRV64EvalScriptBase) sp (r 15) guard
-      (r 11) data stop bytes)
+/-- At either base script call the verified execution record and
+the original script object supply the interpreter entry conditions. -/
+theorem Locking.programAt {retPC object record : Word}
+    (pk : Locking p m (bias + coreRV64EvalScriptBase) sp (r 15) guard
+      object data stop bytes)
     (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
     (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
-    (call : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 328 (r 11) 344 s)
+    (call : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r retPC object record s)
+    (even : retPC &&& ~~~1 = retPC) (fields : Fields sp (r 15) s.regs)
     (keep : Preserved sp (r 15) m s.mem) :
     Eval.Program p s.mem (bias + coreRV64EvalScriptBase) (child sp) guard canary
       s.regs data stop bytes := by
-  obtain ⟨_, ret, _, script, _, _, ver, output, status, _, args⟩ := call
-  have fields : Fields sp (r 15) s.regs := ⟨.inr output, status⟩
+  obtain ⟨_, ret, _, script, _, _, ver, _, _, _, args⟩ := call
   have cur := pk.after env keep
   have now := env.after keep
   obtain ⟨_, write, align, read, store⟩ := frames
@@ -101,8 +101,21 @@ theorem Locking.program (pk : Locking p m (bias + coreRV64EvalScriptBase) sp (r 
   · rw [args.1, child, BitVec.add_assoc, show (-1744 : Word) + 1744 = 0#64 by decide,
       BitVec.add_zero]
   · rw [ret]
-    exact Guard.aligned_add loaded.2.1.1 (by decide)
+    exact Guard.aligned_add loaded.2.1.1 even
   · rw [ver]
     rfl
+
+/-- The checked call supplies the base version, stack, link, guard,
+execution data and original locking script at interpreter entry. -/
+theorem Locking.program (pk : Locking p m (bias + coreRV64EvalScriptBase) sp (r 15) guard
+      (r 11) data stop bytes)
+    (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
+    (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (call : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 328 (r 11) 344 s)
+    (keep : Preserved sp (r 15) m s.mem) :
+    Eval.Program p s.mem (bias + coreRV64EvalScriptBase) (child sp) guard canary
+      s.regs data stop bytes := by
+  have ⟨_, _, _, _, _, _, _, output, status, _⟩ := call
+  exact pk.programAt loaded frames env call (by decide) ⟨.inr output, status⟩ keep
 
 end BtcLean.Impl.ISA.RV64.Verify

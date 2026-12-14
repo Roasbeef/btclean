@@ -1722,6 +1722,34 @@ selected scripts, entry memory and access assumptions. It does not
 require a representation of witness contents or a signature checker.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyCountSpend`.
 
+[Verify.returns_badUnlock](../../BtcLean/Impl/ISA/RV64/VerifyBadUnlock.lean)
+starts at the Core RV64 verifier with a nonempty unlocking script of
+at most 10,000 bytes and SIGPUSHONLY off. The [first interpreter call](../../BtcLean/Impl/ISA/RV64/VerifyEmpty.lean)
+uses the scriptSig object after two resolved memset calls. It returns
+false for any of these [initial failures](../../BtcLean/Impl/ISA/Spend/BadUnlock.lean).
+
+| First token in scriptSig | Status if requested |
+| --- | --- |
+| A truncated push | 15 |
+| One of 15 disabled opcodes | 16 |
+| One of 75 invalid or VERIF bytes | 15 |
+| One of 48 operations that need a main stack item | 17 |
+
+The [first return](../../BtcLean/Impl/ISA/RV64/VerifyFailedSig.lean)
+resumes at offset 224 and branches past the locking script. The
+verifier restores its caller without a second EvalScript call. The
+spent script and witness are arbitrary in the selected input's
+Script verdict. The first script's data must be readable. The proof
+also requires the linked table, read access to the selected entry
+when in range above OP_PUSHDATA4 and a readable depth multiplier.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyBadUnlock` and
+`lake env lean Verification/ISA/PathAudit.lean`.
+[CoreSpendCheck](CoreSpendCheck.lean) runs 584 failures in each of
+scriptSig and scriptPubKey. It varies storage layout and the status
+pointer, checks the saved registers, and distinguishes one interpreter
+call and two fills from two calls and four fills.
+
 [Verify.returns_underflow](../../BtcLean/Impl/ISA/RV64/VerifyStackSpend.lean)
 checks a family of Core RV64 failures from VerifyScript entry. The
 unlocking script is empty, SIGPUSHONLY is off and the locking script

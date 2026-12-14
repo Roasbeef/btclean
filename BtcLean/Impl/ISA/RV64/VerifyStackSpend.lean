@@ -68,26 +68,10 @@ theorem returns_underflow {flags : BtcLean.Script.Flags} {coins : List Coin} {tx
   have entry : (⟨bias + coreRV64EvalScriptBase, s.regs, s.mem⟩ : State) = s := by rw [← target]
   have ⟨_, _, dst, _, _, _, _, dataField, status, _⟩ := call
   have fields : Fields sp (r 15) s.regs := ⟨.inr dataField, status⟩
-  have run : Returns p ⟨bias + coreRV64EvalScriptBase, s.regs, s.mem⟩
-      (Eval.Failed 17 s.regs s.mem (child sp)) := by
-    refine Eval.returns_underflow prog size bad (intact.1.mapped safe table)
-      ⟨safe.2.1, fields.outside safe⟩ reader read ?_ ?_ ?_ ?_ ?_ load
-    · rw [dst]
-      exact frames.1.field 56 24 (by decide)
-    · rw [dst, BitVec.toNat_add]
-      have := frames.2.2.1
-      change (sp.toNat + 56) % 2 ^ 64 % 8 = 0
-      omega
-    · rw [dst]
-      refine ⟨(child_apart sp).field 56 24 (by decide), ?_⟩
-      unfold Eval.Outside
-      rw [dataField, status, BitVec.add_assoc, BitVec.add_assoc]
-      exact ⟨DisjointRead.atOffsets _ (by decide), DisjointRead.atOffsets _ (by decide),
-        fun nz => (env.status nz).2.1.field 56 24 (by decide)⟩
-    · rw [dst]
-      exact (readerApart sp).field 56 24 (by decide)
-    · rw [dst, BitVec.add_assoc]
-      exact intact.2.1.2.1.trans intact.2.1.1.symm
+  obtain ⟨header, aligned, separate, lower, empty⟩ :=
+    emptyMainStack frames env dst fields intact.2.1
+  have run := Eval.returns_underflow prog size bad (intact.1.mapped safe table)
+    ⟨safe.2.1, fields.outside safe⟩ reader read header aligned separate lower empty load
   rw [entry] at run
   obtain ⟨before, t, body, _, step, failed⟩ := run
   have trace := body.tail step
