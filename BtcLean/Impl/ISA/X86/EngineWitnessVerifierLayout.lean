@@ -48,10 +48,18 @@ def verifierImages : List Segment :=
    .image btcdAMD64ParseBaseSigVerifierBase btcdAMD64ParseBaseSigVerifier,
    .image btcdAMD64BaseSigVerifierVerifyBase btcdAMD64BaseSigVerifierVerify]
 
+/-- The file-backed key-parse error variable, interface table, object
+header and message, listed here in ascending address order. -/
+def verifierData : List Segment :=
+  [.image btcdAMD64ECDSAParseTextBase btcdAMD64ECDSAParseText,
+   .image btcdAMD64ErrorStringITabBase btcdAMD64ErrorStringITab,
+   .image btcdAMD64ErrECDSAParseBase btcdAMD64ErrECDSAParse,
+   .image btcdAMD64ECDSAParseErrorBase btcdAMD64ECDSAParseError]
+
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
   List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
-    (DigestLayout.images ++ verifierImages)
+    (DigestLayout.images ++ (verifierImages ++ verifierData))
 
 /-- The linked segments are disjoint between the script storage and the input table. -/
 theorem verifierFits :
@@ -85,7 +93,7 @@ theorem verifierInstalled (valid : i < body.inputs.val.length)
     intro seg mem
     have seen : seg ∈ verifierSegments := by
       rw [verifierSegments, List.mem_insertionSort, List.mem_append]
-      exact Or.inr mem
+      exact Or.inr (List.mem_append.mpr (.inl mem))
     exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
 
 /-- Each additional linked method is mapped, executable and protected from caller writes. -/

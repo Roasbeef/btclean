@@ -1126,6 +1126,10 @@ Checked claims:
   follows the matching legacy call through the modeled key parser and
   the checked branch. The signature parser receives just the prefix
   on key success. Each external call has independent private scratch.
+* [X86.EngineWitness.KeyHash.verifierReturned_of_weight](X86/EngineWitnessVerifierReturned.lean)
+  checks the x86-64 value parser's return to the caller. Two successful
+  parse replies give the saved hash method. Either failure gives the
+  linked `errECDSAParse` interface and its original 44-byte message.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

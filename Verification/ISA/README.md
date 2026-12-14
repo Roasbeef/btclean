@@ -1500,6 +1500,19 @@ for every digest. The proof stops before the caller returns, without
 executing either crypto primitive or assuming an ECDSA verdict.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierParsed`.
 
+[X86.EngineWitness.KeyHash.verifierReturned_of_weight](../../BtcLean/Impl/ISA/X86/EngineWitnessVerifierReturned.lean)
+follows both key and signature failure paths and the successful
+signature branch through the checked RET to `parseBaseSigVerifier`
+at +118. The transaction fixture maps the file-backed Go interface,
+interface table, string header and text, preserving their bytes
+through the modeled services and checked callers. On success the
+return carries the original hash method with a nil interface.
+A non-nil interface precludes independent ECDSA verification for
+any digest, even if the original method byte was zero. The two
+crypto parse primitives remain modeled. The parser's return
+does not establish that the key signed the transaction.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierReturned`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
