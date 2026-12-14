@@ -242,6 +242,8 @@ descriptors for the engine, script pair, stack items and bytes.
 [SignatureImages](SignatureImages.lean) binds the signature and public
 key checks, parsing helpers, base verifier constructor and verification
 methods on both btcd targets to the pinned executable segments.
+It includes the parse error data and the linked `errors.As` code and
+type descriptors used by the CHECKSIG caller.
 
 [StackImages](StackImages.lean) binds both btcd DupN and OP_HASH160
 handlers, the digest allocation descriptors, the Hash160 and

@@ -648,7 +648,10 @@ helpers, and both `(*sigVerifier).Verify` and `(*baseSigVerifier).Verify`.
 The generator also follows the two words of `errECDSAParse` to the
 `*errors.errorString` interface table, string header and 44-byte literal.
 The writable headers record their file contents before any Go runtime
-writes. A signature verdict requires additional execution proofs.
+writes. The linked `errors.As` code and its RV64 trampoline accompany the
+`txscript.Error` and `*txscript.Error` descriptors. The concrete type word
+in the interface table and the pointer's element word must both refer to
+the same descriptor. A signature verdict requires additional execution proofs.
 
 [CoreSignatureImages](../../BtcLean/Impl/ISA/CoreSignatureImages.lean)
 binds the linked EvalChecksig helpers at 0x648b40 on RV64 (772 bytes)

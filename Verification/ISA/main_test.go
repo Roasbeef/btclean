@@ -267,6 +267,12 @@ func TestAllocationTypes(t *testing.T) {
 				binary.LittleEndian.PutUint64(body[48:], byteType.address(machine))
 				binary.LittleEndian.PutUint64(body[64:], typ.size)
 				fields = append(fields, 48, 64)
+			}
+			if typ.name == "ScriptErrorPointerType" {
+				binary.LittleEndian.PutUint64(body[48:], scriptErrorType.address(machine))
+				fields = append(fields, 48)
+			}
+			if typ.byteArray() || typ.name == "ScriptErrorPointerType" {
 				other := elf.EM_RISCV
 				if machine == elf.EM_RISCV {
 					other = elf.EM_X86_64

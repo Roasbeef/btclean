@@ -60,7 +60,7 @@ var btcdSymbols = []string{
 	scriptCrypto + "ECDSAPubKeyParses",
 	scriptCrypto + "ECDSASignatureParses",
 	script + "(*baseSigVerifier).Verify",
-	errECDSAParse, errorStringITab,
+	errECDSAParse, errorStringITab, "errors.As",
 	"runtime.memequal", "runtime.concatstring2",
 	script + "opcodeHash160", scriptCrypto + "Hash160", scriptCrypto + "Ripemd160",
 	"crypto/sha256.Sum256", ripemdDigest + "Write", ripemdDigest + "Sum",
@@ -74,7 +74,8 @@ var btcdSymbols = []string{
 
 // The Go entry points reach these RV64 trampolines on runtime and hash calls.
 var rv64Trampolines = []string{
-	"crypto/sha256.Sum256-tramp0", "runtime.memequal-tramp1", "runtime.concatstring2-tramp1",
+	"crypto/sha256.Sum256-tramp0", "errors.As-tramp0",
+	"runtime.memequal-tramp1", "runtime.concatstring2-tramp1",
 	"runtime.gcWriteBarrier2-tramp1", "runtime.gcWriteBarrier3-tramp1",
 	"runtime.concatstring4-tramp1", "runtime.convT-tramp1",
 	"runtime.morestack_noctxt-tramp1",
@@ -172,9 +173,12 @@ func (typ allocation) byteArray() bool {
 	return typ.name == "DigestType" || typ.name == "TrueType"
 }
 
-// Byte arrays also need the array element and length, at
-// offsets 48 and 64 in the pinned 64-bit Go ABI.
+// In this Go ABI pointer and array descriptors store their element
+// at offset 48. Arrays also store their length at offset 64.
 func (typ allocation) descriptorSize() uint64 {
+	if typ.name == "ScriptErrorPointerType" {
+		return 56
+	}
 	if typ.byteArray() {
 		return 72
 	}
@@ -183,6 +187,8 @@ func (typ allocation) descriptorSize() uint64 {
 
 var byteType = allocation{"ByteType", 0x4a1a40, 0x9c8d00, 1, 0, 1, 8}
 
+var scriptErrorType = allocation{"ScriptErrorType", 0x51b880, 0xa42ec0, 24, 16, 8, 25}
+
 var allocationTypes = []allocation{
 	{"EngineType", 0x5728c0, 0xa99fa0, 440, 440, 8, 25},
 	{"ScriptPairType", 0x4b1f00, 0x9d9380, 48, 32, 8, 17},
@@ -190,6 +196,8 @@ var allocationTypes = []allocation{
 	byteType,
 	{"TrueType", 0x4acb00, 0x9d3e00, 1, 0, 1, 17},
 	{"DigestType", 0x4a8940, 0x9cfc40, 20, 0, 1, 17},
+	scriptErrorType,
+	{"ScriptErrorPointerType", 0x4c1600, 0x9e8a20, 8, 8, 8, 22},
 }
 
 func allocationType(name string) bool {
@@ -212,6 +220,11 @@ func checkAllocationType(machine elf.Machine, name string, body []byte) error {
 			body[21] != typ.align || body[23]&31 != typ.kind {
 
 			return fmt.Errorf("%s: unexpected Go allocation descriptor", name)
+		}
+		if name == "ScriptErrorPointerType" &&
+			binary.LittleEndian.Uint64(body[48:]) != scriptErrorType.address(machine) {
+
+			return fmt.Errorf("%s: expected *txscript.Error", name)
 		}
 		if typ.byteArray() &&
 			(binary.LittleEndian.Uint64(body[48:]) != byteType.address(machine) ||
@@ -463,7 +476,11 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = signature, "ErrECDSAParse"
 	case errorStringITab:
 		dst, suffix = signature, "ErrorStringITab"
-	case "ECDSAParseError", "ECDSAParseText":
+	case "errors.As":
+		dst, suffix = signature, "ErrorsAs"
+	case "errors.As-tramp0":
+		dst, suffix = signature, "ErrorsAsTrampoline"
+	case "ECDSAParseError", "ECDSAParseText", "ScriptErrorType", "ScriptErrorPointerType":
 		dst, suffix = signature, symbol
 	case script + "opcodeArrayRef":
 		fmt.Fprintf(dst, "\n/-- Address of the %s opcode table pointer after initialization. -/\n", t.name)
@@ -843,6 +860,9 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 	for i, name := range names {
 		s := t.symbol(table, name)
 		body := must(extract(f, raw, s))
+		if name == errorITab && binary.LittleEndian.Uint64(body[8:]) != scriptErrorType.address(t.machine) {
+			log.Fatalf("%s: unexpected concrete error type in txscript.Error table", path)
+		}
 		if name == transactionCheckerVTable {
 			t.checkerRelocations(f, coreSignature, s, t.symbol(table, checkECDSASignature))
 		}
@@ -947,6 +967,8 @@ namespace BtcLean.Impl.ISA.SpendImages
   the executable segments of the two pinned btcd binaries.
   The error interface, its string header and table, and the message
   come from file-backed data before any runtime writes.
+  The two txscript.Error type descriptors identify the destination
+  of the linked errors.As call and the concrete type it tests.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages
