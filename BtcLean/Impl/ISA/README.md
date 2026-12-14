@@ -522,6 +522,9 @@ Checked claims:
   follows a direct or length-prefixed push through both opcode
   returns. The stack gains the same slice and retains all prior
   items when it has spare capacity and the barrier is off.
+* [DigestInfo.rv64 and DigestInfo.amd64](Digest.lean) read the
+  pinned array and byte descriptors from memory. Both arrays have
+  20 one-byte elements and no pointer fields.
 * [StackPush.fields](StackPush.lean) describes the same four stores
   on both targets. The new item keeps the source pointer, length
   and capacity. The preceding headers stay unchanged.

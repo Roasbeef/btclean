@@ -1093,6 +1093,16 @@ The entire allocated main stack must lie outside the execution
 frame. The depth check and spend verdict come later.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushEntry`.
 
+[DigestInfo](../../BtcLean/Impl/ISA/Digest.lean) reads the allocation
+descriptors used by the hash handler on each btcd pin. The
+[array images](../../BtcLean/Impl/ISA/StackImages.lean)
+and [byte images](../../BtcLean/Impl/ISA/SpendImages.lean)
+come from file-backed `.rodata`. The 72-byte array descriptor
+names the matching byte descriptor at offset 48 and records 20
+elements at offset 64. Both proofs check the size, pointer prefix,
+alignment and kind on both types.
+Replay with `lake build BtcLean.Impl.ISA.Digest`.
+
 [StackPush](../../BtcLean/Impl/ISA/StackPush.lean) models the
 stores made by both btcd dispatchers when the stack has room.
 The depth increases first, then the length, capacity and pointer
