@@ -88,6 +88,8 @@ const (
 	oneGuard     = "_ZGVZ" + evalStem + "E5bnOne"
 	falseGuard   = "_ZGVZ" + evalStem + "E8vchFalse"
 	trueGuard    = "_ZGVZ" + evalStem + "E7vchTrue"
+	falseVector  = "_ZZ" + evalStem + "E8vchFalse"
+	trueVector   = "_ZZ" + evalStem + "E7vchTrue"
 )
 
 const getScriptOp = "_Z11GetScriptOpRN9prevectorILj28EhjiE14const_iteratorES1_R10opcodetypePSt6vectorIhSaIhEE"
@@ -97,6 +99,7 @@ const sizedDelete = "_ZdlPvm"
 const scriptNum = "_ZN10CScriptNum9serializeERKl.isra.0"
 const isWitnessProgram = "_ZNK7CScript16IsWitnessProgramERiRSt6vectorIhSaIhEE"
 const isPayToScriptHash = "_ZNK7CScript17IsPayToScriptHashEv"
+const popStack = "_ZL8popstackRSt6vectorIS_IhSaIhEESaIS1_EE"
 const stackMove = "_ZNSt6vectorIS_IhSaIhEESaIS1_EE12emplace_backIJS1_EEERS1_DpOT_.isra.0"
 const stackCopy = "_ZNSt6vectorIS_IhSaIhEESaIS1_EE17_M_realloc_insertIJRKS1_EEEvN9__gnu_cxx17__normal_iteratorIPS1_S3_EEDpOT_"
 
@@ -239,6 +242,7 @@ var coreSymbols = []string{
 	"_Z9IsFinalTxRK12CTransactionil", getScriptOp, getSigOpCount, verify, eval,
 	operatorNew, sizedDelete, acquire, release, emptyWitness, witnessGuard,
 	zeroGuard, oneGuard, falseGuard, trueGuard,
+	popStack, falseVector, trueVector,
 	coreShaCtor, coreShaWrite, coreShaFinalize,
 	coreRipemdCtor, coreRipemdWrite, coreRipemdFinalize,
 }
@@ -317,7 +321,7 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 	kind, flags := elf.STT_FUNC, elf.PF_R|elf.PF_X
 	var zeroSize uint64
 	switch s.Name {
-	case emptyWitness:
+	case emptyWitness, falseVector, trueVector:
 		zeroSize = 24
 	case script + "opcodeArrayRef", witnessGuard, zeroGuard, oneGuard, falseGuard, trueGuard:
 		zeroSize = 8
@@ -412,7 +416,7 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 
 // symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, move, coreHash *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, move, coreHash, coreStack *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -548,6 +552,16 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = interpreter, "IsWitnessProgram"
 	case isPayToScriptHash:
 		dst, suffix = interpreter, "IsPayToScriptHash"
+	case popStack:
+		dst, suffix = coreStack, "PopStack"
+	case falseVector, trueVector:
+		suffix := "FalseVector"
+		if symbol == trueVector {
+			suffix = "TrueVector"
+		}
+		fmt.Fprintf(coreStack, "\n/-- Linked address of the %d-byte %s in BSS. -/\n", s.Size, symbol)
+		fmt.Fprintf(coreStack, "def %s%s : BitVec 64 := %#x\n", t.name, suffix, s.Value)
+		return
 	case stackMove:
 		dst, suffix = interpreter, "StackMove"
 	case stackCopy:
@@ -697,7 +711,7 @@ func (t target) libraryStub(f *elf.File, dst *bytes.Buffer, name, suffix string)
 	}
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, move, coreHash *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, move, coreHash, coreStack *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -795,7 +809,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, move, coreHash, s, body)
+			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, move, coreHash, coreStack, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -808,7 +822,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, move, hash bytes.Buffer
+	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, move, hash, coreStack bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -882,6 +896,17 @@ namespace BtcLean.Impl.ISA.SpendImages
 
 namespace BtcLean.Impl.ISA.SpendImages
 `)
+	coreStack.WriteString(`/-!
+  # Linked Core stack removal and Boolean vectors
+
+  Verification/ISA extracts popstack from executable bytes on both pins.
+  It checks the two vector symbols against the writable zero-fill region.
+  The loader adds the image bias. The addresses say nothing about the
+  vectors' contents after initialization.
+-/
+
+namespace BtcLean.Impl.ISA.EvalImages
+`)
 	hash.WriteString(`/-!
   # Linked Bitcoin Core hash functions
 
@@ -916,7 +941,7 @@ namespace BtcLean.Impl.ISA.EvalImages
 set_option maxRecDepth 65536
 `)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &move, &hash)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &move, &hash, &coreStack)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
@@ -927,8 +952,10 @@ set_option maxRecDepth 65536
 	move.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	witness.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	hash.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
+	coreStack.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	interpreter.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	for path, data := range map[string][]byte{
+		"../../BtcLean/Impl/ISA/CoreStackImages.lean": coreStack.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreHashImages.lean":  hash.Bytes(),
 		"../../BtcLean/Impl/ISA/EvalImages.lean":      interpreter.Bytes(),
 		"../../BtcLean/Impl/ISA/PushOnlyImages.lean":  pushOnly.Bytes(),

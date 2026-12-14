@@ -1189,6 +1189,10 @@ the empty item. The two paths require different proofs.
 
 ## Core interpreter entry
 
+[CoreStackImages](CoreStackImages.lean) records the Core stack removal
+helper and the addresses of both 24-byte Boolean vectors in BSS. The
+caller supplies the initialized contents.
+
 [EvalImages](EvalImages.lean) contains both linked EvalScript bodies
 and the separate x86-64 cold section. [SpendImages](SpendImages.lean)
 also identifies the static objects, guard words and runtime helpers.

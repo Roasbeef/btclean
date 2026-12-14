@@ -522,7 +522,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 197
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 203
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -560,6 +560,13 @@ switch table.
 `(*sigVerifier).Verify` from both pinned btcd executables. These
 entries bind each linked address and body. Proving the outcome of a
 signature check requires additional execution proofs.
+
+[CoreStackImages](../../BtcLean/Impl/ISA/CoreStackImages.lean) binds
+the `popstack` helper in both Core executables. The debug symbols for
+`vchTrue` and `vchFalse` identify two 24-byte objects wholly inside
+the writable zero-fill region on each target. Their linked addresses
+require the loader bias. The caller must establish the initialized
+contents before reading a Boolean vector.
 
 [CoreHashImages](../../BtcLean/Impl/ISA/CoreHashImages.lean) binds
 the SHA-256 and RIPEMD-160 constructors, `Write` and `Finalize`.

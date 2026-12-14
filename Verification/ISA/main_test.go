@@ -135,6 +135,24 @@ func TestExtract(t *testing.T) {
 	}
 	p.Filesz++
 	invalid("file-backed byte in the barrier state")
+
+	p.Filesz--
+	p.Memsz, section.Size = 28, 24
+	for _, name := range []string{falseVector, trueVector} {
+		fn.Name, fn.Size = name, 24
+		if body, err := extract(f, raw, fn); err != nil || body != nil {
+			t.Fatalf("zero-filled vector %s returned %x, %v", name, body, err)
+		}
+		fn.Size--
+		invalid("short vector")
+		fn.Size++
+		p.Filesz++
+		invalid("file-backed byte in vector")
+		p.Filesz--
+		fn.Value++
+		invalid("vector outside zero-fill range")
+		fn.Value--
+	}
 }
 
 func TestErrorITab(t *testing.T) {
