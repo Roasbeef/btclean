@@ -38,23 +38,19 @@ def Failed (code : Word) (r : Nat → Word) (m : Memory) (sp : Word) (t : State)
 def OverCount (r : Nat → Word) (m : Memory) (sp : Word) (t : State) : Prop :=
   Failed 6 r m sp t
 
-/-- Any opcode above OP_16 after 201 OP_NOPs in a base script within
-the size limit causes the linked interpreter to return false with
-SCRIPT_ERR_OP_COUNT. No external calls are needed. -/
-theorem returns_overCount
-    (prog : Program p m base sp guard canary r data stop (List.replicate 201 97 ++ op :: tail))
-    (env : NopInputs p m r base sp)
-    (apart : DisjointRead (sp + -112) 112 (r 11) 32)
-    (readable : Span p.readable data (202 + tail.length))
-    (size : 202 + tail.length ≤ 10000) (high : 96 < op.toNat) :
-    Returns p ⟨base, r, m⟩ (OverCount r m sp) := by
-  have len : (List.replicate 201 (97 : UInt8) ++ op :: tail).length = 202 + tail.length := by
-    rw [List.length_append, List.length_replicate, List.length_cons]
-    omega
-  obtain ⟨⟨pc, rs, heap⟩, run, ⟨site, ⟨top, gp, tp, _, _, err⟩, ok, ver, _, _, _, _, _, old,
-    _, _, opcode, vec⟩, frame, saved, exit⟩ :=
-    afterNops (count := 201) (op := op) (tail := tail) prog env apart
-      (by rw [len]; exact readable) (by rw [len]; exact size) rfl (by decide) (.inr (by omega))
+/-- An active reader with 201 operations already counted and an
+opcode above OP_16 takes the count failure branch before dispatch.
+The current opcode position may include earlier pushes. -/
+theorem failCount {bytes : List UInt8} {t : State} {pos : Nat} {atByte : Word}
+    {initial saved : Memory}
+    (prog : Program p m base sp guard canary r data stop bytes)
+    (decoded : DecodedAt base sp atByte stop pos 201 op r t)
+    (frame : AfterRead r initial t.mem sp)
+    (exit : ExitFrame p saved t.mem base sp guard canary r) (high : 96 < op.toNat) :
+    Returns p t (OverCount r initial sp) := by
+  obtain ⟨pc, rs, heap⟩ := t
+  obtain ⟨site, ⟨top, gp, tp, _, _, err⟩, ok, ver, _, _, _, _, _, old,
+    _, _, opcode, vec⟩ := decoded
   dsimp only at site top gp tp err ok ver old opcode vec frame exit
   subst pc
   have fits : 0 + 1408 ≤ coreRV64EvalScript.size := by decide +kernel
@@ -77,12 +73,30 @@ theorem returns_overCount
   rw [ite_eq_right (by decide)] at dest
   rw [top] at mem
   subst pc out
-  apply Returns.prepend (run.trans over)
+  apply Returns.prepend over
   obtain ⟨before, after, path, ret, step, addr, restored, failed, status⟩ :=
     returns_countError (regs := regs) (exit.charge prog.ready.safe 201)
       ((keep 2 (by decide)).trans top) ((keep 3 (by decide)).trans gp)
       ((keep 4 (by decide)).trans tp) ((keep 19 (by decide)).trans err)
   exact ⟨before, after, path, ret, step, addr, restored, failed, _, frame.charge 201, status⟩
+
+/-- Any opcode above OP_16 after 201 OP_NOPs in a base script within
+the size limit causes the linked interpreter to return false with
+SCRIPT_ERR_OP_COUNT. No external calls are needed. -/
+theorem returns_overCount
+    (prog : Program p m base sp guard canary r data stop (List.replicate 201 97 ++ op :: tail))
+    (env : NopInputs p m r base sp)
+    (apart : DisjointRead (sp + -112) 112 (r 11) 32)
+    (readable : Span p.readable data (202 + tail.length))
+    (size : 202 + tail.length ≤ 10000) (high : 96 < op.toNat) :
+    Returns p ⟨base, r, m⟩ (OverCount r m sp) := by
+  have len : (List.replicate 201 (97 : UInt8) ++ op :: tail).length = 202 + tail.length := by
+    rw [List.length_append, List.length_replicate, List.length_cons]
+    omega
+  obtain ⟨t, run, decoded, frame, saved, exit⟩ :=
+    afterNops (count := 201) (op := op) (tail := tail) prog env apart
+      (by rw [len]; exact readable) (by rw [len]; exact size) rfl (by decide) (.inr (by omega))
+  exact Returns.prepend run (failCount prog decoded frame exit high)
 
 /-- The checked zero return agrees with the independent count error
 for every represented initial stack depth within the limit. -/

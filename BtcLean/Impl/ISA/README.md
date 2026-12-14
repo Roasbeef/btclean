@@ -1475,6 +1475,9 @@ Checked claims:
   [returns_numberSuffix](RV64/VerifyNumberSuffix.lean) checks the
   one-byte numeric item after zero through 201 OP_NOPs, including
   both template calls and the unexpected witness decision.
+  [returns_zeroOverLimit](RV64/VerifyZeroOverLimit.lean) checks
+  that the 202nd OP_NOP after OP_0 fails before the truth check.
+  The verifier releases the copied item and returns false.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

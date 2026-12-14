@@ -5,9 +5,11 @@ import BtcLean.Impl.ISA.RV64.EvalCopyReader
 
   The first token consumed a byte without charging an operation.
   Before NOP k the interpreter has consumed k + 1 bytes and charged
-  k operations. The last NOP checks the depth before returning.
+  k operations. If the last NOP is within the limit, it checks
+  the depth before returning.
 
   Checked claims:
+  * The reader reaches the last NOP after up to 201 earlier NOPs.
   * One through 201 following NOPs return true through the saved link
     and preserve the post-push stack outside the private frames.
 -/
@@ -25,10 +27,9 @@ variable {p : Permissions} {live : Word → Prop} {m heap out saved : Memory}
   {r : Nat → Word} {base sp guard canary data stop fresh : Word}
   {s t : State} {response : State → Option State} {n : Nat}
 
-/-- With one through 201 NOPs after a one-byte push, the reader consumes each
-byte and the handler passes both limits. The linked return restores
-the saved registers and clears the optional error. -/
-theorem Suffix.loopWith {op : UInt8}
+/-- With at most 201 NOPs before the last one, the reader reaches
+the last opcode with count n, position n + 1 and the frame intact. -/
+theorem Suffix.beforeLast {op : UInt8}
     (prog : Program p m base sp guard canary r data stop (op :: List.replicate (n + 1) 97))
     (inputs : NopInputs p s.mem r base sp)
     (start : AfterRead r s.mem s.mem sp)
@@ -41,7 +42,10 @@ theorem Suffix.loopWith {op : UInt8}
         AfterRead r s.mem u.mem sp ∧ ExitFrame p saved u.mem base sp guard canary r))
     (waiting : Waiting base sp (data + 1) stop 1 0 r s)
     (exit : ExitFrame p saved s.mem base sp guard canary r)
-    (bound : n < 201) : Returns p s (Unchanged r s.mem sp) := by
+    (bound : n ≤ 201) :
+    CheckedArrives p s (fun u =>
+      DecodedAt base sp (data + word (n + 1)) stop (n + 1) n 97 r u ∧
+      AfterRead r s.mem u.mem sp ∧ ExitFrame p saved u.mem base sp guard canary r) := by
   have rest (k : Nat) (le : k ≤ n) :
       (List.replicate (n + 1) (97 : UInt8)).drop k = 97 :: List.replicate (n - k) 97 := by
     rw [List.drop_replicate, show n + 1 - k = n - k + 1 by omega, List.replicate_succ]
@@ -70,12 +74,33 @@ theorem Suffix.loopWith {op : UInt8}
   obtain ⟨u, read, decoded, after, keep⟩ :=
     readAt path atByte frame savedAt
       (rest n le_rfl)
+  exact ⟨u, path.trans read, decoded, after, keep⟩
+
+/-- With one through 201 NOPs after a one-byte push, the reader consumes each
+byte and the handler passes both limits. The linked return restores
+the saved registers and clears the optional error. -/
+theorem Suffix.loopWith {op : UInt8}
+    (prog : Program p m base sp guard canary r data stop (op :: List.replicate (n + 1) 97))
+    (inputs : NopInputs p s.mem r base sp)
+    (start : AfterRead r s.mem s.mem sp)
+    (readAt : ∀ {t : State} {k : Nat} {rest : List UInt8}, CheckedTrace p s t →
+      Waiting base sp (data + word (k + 1)) stop (k + 1) k r t →
+      AfterRead r s.mem t.mem sp → ExitFrame p saved t.mem base sp guard canary r →
+      (List.replicate (n + 1) (97 : UInt8)).drop k = 97 :: rest →
+      CheckedArrives p t (fun u =>
+        DecodedAt base sp (data + word (k + 1)) stop (k + 1) k 97 r u ∧
+        AfterRead r s.mem u.mem sp ∧ ExitFrame p saved u.mem base sp guard canary r))
+    (waiting : Waiting base sp (data + 1) stop 1 0 r s)
+    (exit : ExitFrame p saved s.mem base sp guard canary r)
+    (bound : n < 201) : Returns p s (Unchanged r s.mem sp) := by
+  obtain ⟨u, path, decoded, after, keep⟩ :=
+    beforeLast prog inputs start readAt waiting exit (by omega)
   have endPtr : data + word (n + 1) + 1 = stop := by
     have distance := prog.view.distance
     rw [List.length_cons, List.length_replicate, word, BitVec.ofNat_add (n + 1) 1] at distance
     rw [BitVec.add_assoc, show word (n + 1) + 1 = stop - data from distance.symm,
       BitVec.add_comm, BitVec.sub_add_cancel]
-  exact Returns.prepend (path.trans read)
+  exact Returns.prepend path
     (finishNop inputs prog.ready.safe prog.write decoded after keep bound endPtr)
 
 /-- With one through 201 NOPs after OP_0, the reader consumes each

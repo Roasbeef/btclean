@@ -91,6 +91,7 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadBoth
 import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
 import BtcLean.Impl.ISA.RV64.VerifyZeroNops
 import BtcLean.Impl.ISA.RV64.VerifyNumberSuffix
+import BtcLean.Impl.ISA.RV64.VerifyZeroOverLimit
 import BtcLean.Impl.ISA.RV64.VerifyPushSpend
 import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
@@ -805,6 +806,7 @@ run_cmd do
     ``ISA.RV64.Verify.returns_zeroNops,
     ``ISA.RV64.Eval.Numeric.beginSuffix, ``ISA.RV64.Eval.Copy.Suffix.loopWith,
     ``ISA.RV64.Eval.Numeric.returns_numberSuffix, ``ISA.RV64.Verify.returns_numberSuffix,
+    ``ISA.RV64.Eval.Copy.returns_zeroOverLimit, ``ISA.RV64.Verify.returns_zeroOverLimit,
     ``ISA.RV64.Verify.returnFalseItem, ``ISA.RV64.Verify.Pushed.test,
     ``ISA.RV64.Verify.Pushed.finish, ``ISA.RV64.Verify.returns_payload,
     ``ISA.RV64.Verify.positiveItem, ``ISA.RV64.Verify.testPositive, ``ISA.RV64.Verify.runPositive,
@@ -1572,6 +1574,20 @@ run_cmd do
           ``ISA.RV64.Verify.finishShort, ``ISA.RV64.Verify.finishOne, ``ISA.RV64.Verify.retire,
           ``ISA.Spend.pushNoTemplates, ``ISA.Spend.scriptCheck_payload,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.returns_zeroOverLimit then
+      for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.Locking.program,
+          ``ISA.RV64.Verify.Zero.inputs, ``ISA.RV64.Verify.Zero.suffix,
+          ``ISA.RV64.Verify.CountData.inputs, ``ISA.RV64.Eval.Copy.returns_zeroOverLimit,
+          ``ISA.RV64.Eval.Copy.Suffix.beforeLast, ``ISA.RV64.Eval.Copy.Suffix.preserved,
+          ``ISA.RV64.Eval.overSuffix, ``ISA.RV64.Eval.overItem, ``ISA.RV64.Eval.repeatNop,
+          ``ISA.RV64.Eval.readToken, ``ISA.RV64.Eval.failCount, ``ISA.RV64.Eval.recordCount,
+          ``ISA.RV64.Eval.returns_countError, ``ISA.RV64.Verify.readAfterItem,
+          ``ISA.RV64.Verify.frameAfterItem, ``ISA.RV64.Verify.Zero.cleanupWith,
+          ``ISA.RV64.Verify.failedItem, ``ISA.RV64.Verify.overReady,
+          ``ISA.RV64.Verify.finishOverItem, ``ISA.RV64.Verify.finishOne,
+          ``ISA.RV64.Verify.retire, ``ISA.Spend.eval_zeroOverLimit,
+          ``ISA.Spend.verifyScript_zeroOverLimit, ``ISA.Spend.scriptCheck_zeroOverLimit] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.returns_numberSuffix then
       for part in [``ISA.RV64.Eval.firstToken, ``ISA.RV64.Eval.afterRead,

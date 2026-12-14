@@ -28,17 +28,16 @@ variable {p : Permissions} {live : Word → Prop} {m heap out saved : Memory}
   {r : Nat → Word} {base sp guard canary data stop fresh : Word}
   {s t : State} {response : State → Option State} {n : Nat}
 
-/-- The NOP loop keeps both stack headers and preserves the original
-execution-data effects on the live bytes outside those headers and
-the two private frames. -/
-theorem Suffix.result (extra : Suffix p live m r base sp data n)
+/-- Before reporting status the loop preserves the main header,
+its single empty item and every protected external read. -/
+theorem Suffix.preserved (extra : Suffix p live m r base sp data n)
     (env : Inputs p live m r base sp guard canary)
     (alloc : StackMove.Allocation live p fresh)
     (item : Output.Header heap fresh 0 0 0)
     (header : Output.Header heap (r 10) fresh (fresh + 24) (fresh + 24))
-    (prior : CopiedReads live r sp m heap) (finish : Unchanged r heap sp t) :
-    Success p live r m sp fresh t := by
-  obtain ⟨pc, restored, ok, out, frame, done⟩ := finish
+    (prior : CopiedReads live r sp m heap) (frame : AfterRead r heap out sp) :
+    Output.Header out (r 10) fresh (fresh + 24) (fresh + 24) ∧
+      Output.Holds out fresh 0 0 [] ∧ CopiedReads live r sp m out := by
   have start := extra.restart env prior
   have kept (a : Word) (k : Nat) (low : DisjointRead (sp + -112) 112 a k)
       (high : DisjointRead sp 1744 a k) : readLE out a k = readLE heap a k :=
@@ -51,6 +50,21 @@ theorem Suffix.result (extra : Suffix p live m r base sp data n)
   have empty : Output.Holds out fresh 0 0 [] :=
     ⟨same item (alloc.1.apart env.copy.frame) (alloc.1.apart env.reserved.frame),
       fun i hi => by simp at hi⟩
+  exact ⟨stack, empty, fun a k span low high gap =>
+    (kept a k low high).trans (prior a k span low high gap)⟩
+
+/-- The NOP loop keeps both stack headers and preserves the original
+execution-data effects on the live bytes outside those headers and
+the two private frames. -/
+theorem Suffix.result (extra : Suffix p live m r base sp data n)
+    (env : Inputs p live m r base sp guard canary)
+    (alloc : StackMove.Allocation live p fresh)
+    (item : Output.Header heap fresh 0 0 0)
+    (header : Output.Header heap (r 10) fresh (fresh + 24) (fresh + 24))
+    (prior : CopiedReads live r sp m heap) (finish : Unchanged r heap sp t) :
+    Success p live r m sp fresh t := by
+  obtain ⟨pc, restored, ok, out, frame, done⟩ := finish
+  obtain ⟨stack, empty, same⟩ := extra.preserved env alloc item header prior frame
   have clear := Numeric.clearStack (err := r 16) stack empty (by
     intro nz
     obtain ⟨span, gap⟩ := env.reserved.status nz
@@ -62,9 +76,9 @@ theorem Suffix.result (extra : Suffix p live m r base sp data n)
   apply Numeric.sameClear
   intro i hi
   have fits : i + 1 ≤ k := by omega
-  have val := prior _ _ (span.field i 1 fits) (low.field i 1 fits) (high.field i 1 fits)
+  have val := same _ _ (span.field i 1 fits) (low.field i 1 fits) (high.field i 1 fits)
     (gap.field i 1 fits)
-  rw [← kept _ _ (low.field i 1 fits) (high.field i 1 fits), readByte, readByte] at val
+  rw [readByte, readByte] at val
   simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) val
 
 /-- The linked interpreter executes OP_0 and one through 201 following

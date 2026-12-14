@@ -3447,6 +3447,14 @@ input and flags. The proof keeps the memset, allocation and release
 responses explicit and checks the two sized releases and return.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyNumberSuffix`.
 
+[Verify.returns_zeroOverLimit](../../BtcLean/Impl/ISA/RV64/VerifyZeroOverLimit.lean)
+follows the four zero fills, the 24-byte allocation for the empty
+item and the loop over the first 201 OP_NOPs. The next token takes
+the count to 202. EvalScript reports error six when requested and
+returns false. VerifyScript skips the truth check, releases the
+item and returns false for the same selected input as `scriptCheck`.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyZeroOverLimit`.
+
 The result is zero and agrees with `scriptCheck` for any witness.
 The runtime supplies four fills, one allocation and one matching
 release. The caller recovers all live reads outside the 720-byte

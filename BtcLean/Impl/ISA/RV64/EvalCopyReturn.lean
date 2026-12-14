@@ -31,6 +31,18 @@ def Effects (live : Word → Prop) (r : Nat → Word) (sp : Word) (m out : Memor
   ∀ a k, Span live a k → DisjointRead (sp + -112) 112 a k → DisjointRead sp 1744 a k →
     DisjointRead (r 10) 24 a k → readLE out a k = readLE (result r m) a k
 
+/-- The external reads of a push and any suffix, away from the
+optional status word, agree with the interpreter's data writes. -/
+def OutsideReads (live : Word → Prop) (r : Nat → Word) (sp : Word) (m out : Memory) : Prop :=
+  ∀ a k, Span live a k → DisjointRead (sp + -112) 112 a k → DisjointRead sp 1744 a k →
+    DisjointRead (r 10) 24 a k → (r 16 ≠ 0 → DisjointRead (r 16) 4 a k) →
+    readLE out a k = readLE (result r m) a k
+
+/-- The success effects also hold with the status word excluded
+from the preserved regions. -/
+theorem Effects.outside (h : Effects live r sp m out) : OutsideReads live r sp m out :=
+  fun a k span low high gap _ => h a k span low high gap
+
 /-- The copy helper and the final status write preserve the external
 effects of the reader on every live range outside both frames. -/
 theorem effects (prefixRun : ∀ a n, Span live a n → DisjointRead (sp + -112) 112 a n →
