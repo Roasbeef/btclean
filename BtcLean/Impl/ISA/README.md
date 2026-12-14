@@ -1634,6 +1634,9 @@ Checked claims:
 * [X86.Verify.SequencePool.KeyHash.failComparison](X86/VerifyUnlockBooleanExit.lean)
   takes a mismatching key hash through the EQUALVERIFY status
   store, reader release and false return to VerifyScript +523.
+* [X86.Verify.SequencePool.KeyHash.reject](X86/VerifyUnlockReject.lean)
+  proves that a mismatching key hash rejects the same selected spend in
+  scriptCheck and the linked Core verifier, with zero flags and status 11.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

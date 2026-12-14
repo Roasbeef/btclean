@@ -29,7 +29,9 @@ variable {p : Permissions} {r : Nat → Word} {m heap out : Memory} {f : Flags}
 
 open Eval.Payload (withBuffer)
 
-private theorem releaseAt {item stop : Word} {protect : Word → Prop}
+/-- The checked load of a nonnull payload leads through its
+sized delete, preserving the current cursor, end, and verdict. -/
+theorem releaseAt {item stop : Word} {protect : Word → Prop}
     (env : Cleanup p live base sp s.fsBase canary ret r s.mem)
     (sub : ∀ a, live a → protect a)
     (read : UserSpan p.readable item 24)

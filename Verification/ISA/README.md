@@ -5946,6 +5946,15 @@ the canary and return link. EvalScript returns false to VerifyScript
 +523. The verifier still has to destroy the main stack.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockBooleanExit`.
 
+[The x86-64 rejection proof](../../BtcLean/Impl/ISA/X86/VerifyUnlockReject.lean)
+continues from VerifyScript +523. It releases the signature and key,
+skips the empty third vector and frees the four-slot allocation. Every
+admitted hash scratch and comparison response leads to a checked return
+with false and error 11. The same two nonempty pushes and spent P2PKH
+script yield false in scriptCheck with flags clear. No signature check
+runs on this mismatch path.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockReject`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

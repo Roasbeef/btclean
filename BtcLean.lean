@@ -1083,6 +1083,13 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanBranch
 import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanRelease
 import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanFailure
 import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanExit
+import BtcLean.Impl.ISA.X86.VerifyStackNull
+import BtcLean.Impl.ISA.X86.VerifyStackBeforeNull
+import BtcLean.Impl.ISA.X86.VerifyStackPairNull
+import BtcLean.Impl.ISA.X86.VerifyStackReturnNull
+import BtcLean.Impl.ISA.X86.VerifyUnlockFailureCleanup
+import BtcLean.Impl.ISA.X86.VerifyUnlockFailureReturn
+import BtcLean.Impl.ISA.X86.VerifyUnlockReject
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack
