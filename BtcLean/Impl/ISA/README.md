@@ -1068,6 +1068,11 @@ Checked claims:
   and a single OP_1 through OP_16 when witness checking is off or the
   witness is empty. Each entry retains its own machine flag, memory
   and runtime requirements.
+* [Spend.scriptCheck_pushSequence](Spend/PushSequence.lean)
+  proves the independent verdict for an empty scriptSig and a
+  sequence of nonempty data pushes within the byte, element and
+  stack limits. The final stack has the payloads in reverse order.
+  An empty sequence or a false top item rejects.
 * [Spend.agree_payload](Spend/PayloadAgreement.lean) proves the
   four verdicts equal scriptCheck for an empty scriptSig and one
   complete data push of one to 520 bytes. A false item or an

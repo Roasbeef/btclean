@@ -713,6 +713,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_payload
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_payload
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_payload
+#assert_axioms BtcLean.Impl.ISA.Spend.pushBounds
+#assert_axioms BtcLean.Impl.ISA.Spend.PushSequence.parses
+#assert_axioms BtcLean.Impl.ISA.Spend.PushSequence.readAll
+#assert_axioms BtcLean.Impl.ISA.Spend.PushSequence.read
+#assert_axioms BtcLean.Impl.ISA.Spend.PushSequence.tail
+#assert_axioms BtcLean.Impl.ISA.Spend.PushSequence.noTemplates
+#assert_axioms BtcLean.Impl.ISA.Spend.PushSequence.run
+#assert_axioms BtcLean.Impl.ISA.Spend.eval_pushSequence
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_pushSequence
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_pushSequence
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_one
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_empty
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_zero

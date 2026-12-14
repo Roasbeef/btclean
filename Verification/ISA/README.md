@@ -48,6 +48,15 @@ index and set of specification flags. It assumes the individual
 machine entries and runtime contracts. The proof ends at 201 NOPs.
 Replay with `lake build BtcLean.Impl.ISA.Spend.ZeroNopsAgreement`.
 
+[Spend.PushSequence](../../BtcLean/Impl/ISA/Spend/PushSequence.lean)
+describes a script by successive reads of one to 520 bytes of
+data. With at most 10,000 script bytes and 1,000 pushes, the
+independent evaluator places the last item on top. For an empty
+scriptSig, acceptance requires a true top item and no unexpected
+witness. The empty sequence rejects. This specification supplies
+the target for longer machine runs. Replay with
+`lake build BtcLean.Impl.ISA.Spend.PushSequence`.
+
 [Spend.agree_payload](../../BtcLean/Impl/ISA/Spend/PayloadAgreement.lean)
 proves agreement for an empty scriptSig and one locking push of one
 to 520 bytes. The script may encode the length directly or use

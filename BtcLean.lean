@@ -597,6 +597,7 @@ import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.Spend.Empty
 import BtcLean.Impl.ISA.Spend.Constants
 import BtcLean.Impl.ISA.Spend.Payload
+import BtcLean.Impl.ISA.Spend.PushSequence
 import BtcLean.Impl.ISA.Spend.OpcodeFailure
 import BtcLean.Impl.ISA.Spend.Nops
 import BtcLean.Impl.ISA.Spend.Run
