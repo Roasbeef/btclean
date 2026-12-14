@@ -381,6 +381,9 @@ Checked claims:
   23-byte candidate against the independent P2SH rule. For complete
   scripts, [returns_unlessHash](RV64/EngineParseComplete.lean)
   permits that length when P2SH is off or the template fails.
+* [RV64.BuildWitness.run](RV64/BuildWitness.lean) checks the
+  unexpected-witness error from the linked constructor helper.
+  The conversion copies the error and preserves both return links.
 * [RV64.NewEngine.requestScriptsHash](RV64/EnginePushPair.lean)
   checks the enabled P2SH match, calls the linked push-only helper,
   marks the engine and reaches the 48-byte pair

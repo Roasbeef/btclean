@@ -1025,6 +1025,15 @@ differs from 23. CLEANSTACK, SIGPUSHONLY, MINIMALDATA, WITNESS and the
 write barrier are off. The proof ends at the constructor's return.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineParseComplete`.
 
+[BuildWitness.run](../../BtcLean/Impl/ISA/RV64/BuildWitness.lean)
+checks the linked RV64 witness recognizer for any represented
+locking script outside the witness template. With the P2SH marker
+clear and a witness present, the helper prepares error 63 and calls
+convT through its trampoline. The contract must preserve both return
+links. The proof checks the copied descriptor, including address
+0x5aa906 and length 40. It makes no claim about the message bytes.
+Replay with `lake build BtcLean.Impl.ISA.RV64.BuildWitness`.
+
 [RV64 IsPushOnlyScript](../../BtcLean/Impl/ISA/RV64/PushOnly.lean)
 checks the call to Next and the return at offset 112. An opcode
 above OP_16 stops the scan. At exhaustion the helper tests the nil

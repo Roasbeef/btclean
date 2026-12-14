@@ -126,6 +126,7 @@ import BtcLean.Impl.ISA.RV64.EngineTransaction
 import BtcLean.Impl.ISA.RV64.EngineSuccess
 import BtcLean.Impl.ISA.RV64.EngineWidthOne
 import BtcLean.Impl.ISA.RV64.EngineParseComplete
+import BtcLean.Impl.ISA.RV64.BuildWitness
 import BtcLean.Impl.ISA.RV64.EnginePushPair
 import BtcLean.Impl.ISA.RV64.EnginePushParsed
 import BtcLean.Impl.ISA.RV64.EnginePushComplete
@@ -621,6 +622,8 @@ run_cmd do
     ``ISA.RV64.NewEngine.inspectHash, ``ISA.RV64.NewEngine.hashPointer,
     ``ISA.RV64.NewEngine.requestPairUnlessHash, ``ISA.RV64.NewEngine.requestScriptsUnlessHash,
     ``ISA.RV64.NewEngine.returns_unlessHash,
+    ``ISA.RV64.BuildWitness.callTest, ``ISA.RV64.BuildWitness.test_none,
+    ``ISA.RV64.BuildWitness.requestBox, ``ISA.RV64.BuildWitness.reject, ``ISA.RV64.BuildWitness.run,
     ``ISA.RV64.PushOnly.returns_preserving,
     ``ISA.RV64.NewEngine.prepareChecks, ``ISA.RV64.NewEngine.reachHash,
     ``ISA.RV64.NewEngine.callPushOnly, ``ISA.RV64.NewEngine.BeforeChecks.toPush,
@@ -2817,6 +2820,20 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.hashPointer then
       for part in [``ISA.RV64.NewEngine.inspectHash, ``ISA.RV64.Verify.P2SH.matches_of_bytes] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.BuildWitness.run then
+      for part in [``ISA.RV64.BuildWitness.test_none, ``ISA.RV64.BuildWitness.callTest,
+          ``ISA.RV64.BuildWitness.returns_none, ``ISA.RV64.BuildWitness.Saved.afterTest,
+          ``ISA.RV64.BuildWitness.reject, ``ISA.RV64.BuildWitness.ViaTest.trace,
+          ``ISA.RV64.BuildWitness.unexpected, ``ISA.RV64.BuildWitness.requestBox,
+          ``ISA.RV64.BuildWitness.leave, ``ISA.Spend.Copies.fields,
+          ``ISA.RV64.BuildWitness.boxOutside, ``ISA.RV64.BuildWitness.Image.after,
+          ``ISA.RV64.BuildWitness.caller, ``ISA.RV64.BuildWitness.region,
+          ``ISA.RV64.BuildWitness.separate, ``ISA.SpendImages.btcdRV64BuildWitnessProgram,
+          ``ISA.SpendImages.btcdRV64IsWitnessProgram, ``ISA.TokenizerImages.btcdRV64ConvT,
+          ``ISA.TokenizerImages.btcdRV64ConvTTrampoline,
+          ``ISA.TokenizerImages.btcdRV64ErrorITab, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.returns_unlessHash then
       for part in [``ISA.RV64.NewEngine.inspectHash, ``ISA.RV64.Verify.P2SH.matches_of_bytes,
