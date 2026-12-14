@@ -1896,6 +1896,15 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.EngineWitness.KeyHash.ripemdWriteEntry](../../BtcLean/Impl/ISA/RV64/EngineWitnessRipemdEntry.lean)
+checks the RV64 Ripemd160 prologue, twenty output byte clears and
+thirteen doubleword stores across the 104-byte receiver. The wrapper
+installs all five RIPEMD-160 initial words and clears both counters.
+The call to Write at `0x2b3970` sets the link to Ripemd160 +254.
+The method receives the 32-byte SHA-256 digest of the selected key.
+This proof stops at Write entry.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessRipemdEntry`.
+
 [RV64.EngineWitness.KeyHash.ripemd](../../BtcLean/Impl/ISA/RV64/EngineWitnessRipemd.lean)
 The linked RV64 Hash160 loop copies the 32-byte SHA-256 result in
 four iterations. Each checked load and store preserves the original
