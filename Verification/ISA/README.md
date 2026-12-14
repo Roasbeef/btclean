@@ -3961,6 +3961,17 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 insertion return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashMarkerReach.lean)
+resumes at the observed builder link with a one-byte script. Its byte
+equals the first byte of `Script.pushEncoding` on the original signature.
+The caller still owns both input vectors, the complete locking program
+and its saved frame. At count zero the checked stub reads the linked
+memmove slot and the same copy service preserves the entire memory.
+The insertion itself stores the new size, writes one byte, checks its
+guard and retires the compressed return. The proof also covers adding a
+second byte to a one-byte vector. The remaining header and payload
+writes still need to be connected. Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashMarkerReach`.
+
 The [RV64 signature marker](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashInsertReach.lean)
 comes from the actual vector bounds, including the hash-type byte.
 The three lengths select the byte at builder stack offsets 27, 28 or 30
