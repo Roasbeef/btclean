@@ -1011,6 +1011,9 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.equalTested](X86/EngineWitnessEqualTested.lean)
   checks the x86-64 PopBool call inside abstractVerify and returns
   the actual hash comparison with both unlocking entries intact.
+* [X86.EngineWitness.KeyHash.equalDecision](X86/EngineWitnessEqualDecision.lean)
+  checks the two returns to dispatch on a match and the linked
+  string helper call on a mismatch.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

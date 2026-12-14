@@ -1193,6 +1193,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CheckedBit.stack
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.EqualityResult.test
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.equalTested
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.verifyMatch
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.leaveVerify
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.verifyMismatch
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.verifyFields
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.VerifyFields.after
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.TestedEqual.concat
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.verifyExit
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.TestedEqual.success
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.TestedEqual.branch
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.EqualThrough.continueWith
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.equalDecision
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes

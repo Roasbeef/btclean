@@ -1216,6 +1216,15 @@ in AL at abstractVerify +42. The remaining two slots still point to the
 original signature and public key.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqualTested`.
 
+[X86.EngineWitness.KeyHash.equalDecision](../../BtcLean/Impl/ISA/X86/EngineWitnessEqualDecision.lean)
+checks both outcomes of the popped Boolean. A match returns nil through
+two checked returns to dispatch +1541. A mismatch calls concatstring2
+with both pinned fragments of `OP_EQUALVERIFY failed`. The name and
+interface table come from the linked image. The error descriptor's
+24-byte size is a fixture word. This result ends before the string
+response and error conversion.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqualDecision`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

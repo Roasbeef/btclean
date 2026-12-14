@@ -644,6 +644,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessEqualDispatch
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualCompared
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualPlaced
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualTested
+import BtcLean.Impl.ISA.X86.EngineWitnessEqualDecision
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -2902,6 +2903,7 @@ private def forEachCheckedPath
     ``ISA.X86.EngineWitness.KeyHash.equalCompared,
     ``ISA.X86.EngineWitness.KeyHash.equalPlaced,
     ``ISA.X86.EngineWitness.KeyHash.equalTested,
+    ``ISA.X86.EngineWitness.KeyHash.equalDecision,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -4827,6 +4829,33 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.nipWith,
           ``ISA.SpendImages.btcdAMD64AbstractVerify, ``ISA.SpendImages.btcdAMD64PopBool,
+          ``ISA.DigestEqual.agrees, ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block,
+          ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.KeyHash.equalDecision then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.equalTested,
+            ``ISA.X86.EngineWitness.KeyHash.HashThrough.continueWith,
+            ``ISA.X86.EngineWitness.KeyHash.TestedEqual.branch,
+            ``ISA.X86.EngineWitness.KeyHash.verifyFields,
+            ``ISA.X86.EngineWitness.KeyHash.equalCode]),
+          (``ISA.X86.EngineWitness.KeyHash.TestedEqual.branch, [
+            ``ISA.X86.EngineWitness.KeyHash.TestedEqual.success,
+            ``ISA.X86.EngineWitness.KeyHash.TestedEqual.concat,
+            ``ISA.X86.EngineWitness.KeyHash.VerifyFields.after]),
+          (``ISA.X86.EngineWitness.KeyHash.TestedEqual.success, [``ISA.X86.Execute.verifyMatch,
+            ``ISA.X86.EngineWitness.KeyHash.verifyExit]),
+          (``ISA.X86.EngineWitness.KeyHash.verifyExit, [``ISA.X86.Execute.leaveVerify]),
+          (``ISA.X86.EngineWitness.KeyHash.TestedEqual.concat, [``ISA.X86.Execute.verifyMismatch,
+            ``ISA.VerifyMessage.amd64]),
+          (``ISA.X86.EngineWitness.KeyHash.verifyFields, [``ISA.Tokenizer.RecordsMapped.read,
+            ``ISA.RV64.EngineWitness.Segment.records])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.nipAt,
+          ``ISA.SpendImages.btcdAMD64AbstractVerify, ``ISA.SpendImages.btcdAMD64ConcatString2,
+          ``ISA.SpendImages.btcdAMD64VerifyFailed, ``ISA.SpendImages.btcdAMD64EqualVerifyName,
           ``ISA.DigestEqual.agrees, ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block,
           ``BtcLean.Hash160.hash160] do
         unless used.contains part do throwError "{n} omits {part}"
