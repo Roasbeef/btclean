@@ -122,11 +122,13 @@ private theorem publishDirect (r : Nat → Word) (m : Memory) (data : Word)
   · exact (read_push slot m (r 5) data (pos + 1) n cap).trans saved
   · exact aligned
 
-private theorem directBounds (h : PushAccess p r m data bytes pos cap lt)
-    (lo : 1 ≤ bytes[pos].toNat) (small : bytes[pos].toNat ≤ 75)
-    (full : bytes[pos].toNat ≤ bytes.length - (pos + 1)) :
+/-- A direct push reaches the cursor store exactly when its payload
+fits. A truncated push takes the linked error path. -/
+theorem checked_direct_bounds (h : PushAccess p r m data bytes pos cap lt)
+    (lo : 1 ≤ bytes[pos].toNat) (small : bytes[pos].toNat ≤ 75) :
     CheckedArrives p ⟨btcdRV64NextBase, r, m⟩ (fun t =>
-      t.pc = btcdRV64NextBase + 236 ∧ t.mem = spilled r m ∧
+      t.pc = (if bytes[pos].toNat ≤ bytes.length - (pos + 1) then
+        btcdRV64NextBase + 236 else btcdRV64NextBase + 350) ∧ t.mem = spilled r m ∧
       t.regs 5 = record btcdRV64OpcodesBase bytes[pos] ∧ t.regs 6 = word pos ∧
       t.regs 18 = data + word pos ∧ t.regs 19 = word (bytes[pos].toNat + 1) ∧
       t.regs 20 = word (cap - pos) ∧ t.regs 2 = frame (r 2) ∧
@@ -154,8 +156,12 @@ private theorem directBounds (h : PushAccess p r m data bytes pos cap lt)
   rw [word_signed (by omega : bytes.length - pos < 2 ^ 63),
     word_signed (by omega : bytes[pos].toNat + 1 < 2 ^ 63)]
   simp only [decide_eq_true_eq, Int.ofNat_lt]
-  rw [ite_eq_right (by omega : ¬bytes.length - pos < bytes[pos].toNat + 1)]
-  exact ⟨_, .refl, rfl, rfl, ptr, index, rfl, width.trans (direct_width small), rfl, sp, tok, g⟩
+  refine ⟨_, .refl, ?_, rfl, ptr, index, rfl, width.trans (direct_width small), rfl, sp, tok, g⟩
+  by_cases full : bytes[pos].toNat ≤ bytes.length - (pos + 1)
+  · rw [ite_eq_left full, ite_eq_right (by omega : ¬bytes.length - pos < bytes[pos].toNat + 1)]
+    rfl
+  · rw [ite_eq_right full, ite_eq_left (by omega : bytes.length - pos < bytes[pos].toNat + 1)]
+    rfl
 
 /-- Each complete direct push returns true with the slice selected by
 Token.read. The trace checks both reads of the width, both flag tests,
@@ -172,8 +178,9 @@ theorem checked_direct (h : PushAccess p r m data bytes pos cap lt)
         btcdRV64Barrier bytes pos cap (pos + 1) op.toNat op) := by
   dsimp only
   obtain ⟨⟨pc, cur, heap⟩, path, dest, mem, ptr, index, base, width, space,
-    sp, tok, g⟩ := directBounds h lo small full
+    sp, tok, g⟩ := checked_direct_bounds h lo small
   dsimp only at dest mem ptr index base width space sp tok g
+  rw [ite_eq_left full] at dest
   subst pc heap
   have ex := h.entry.text
   have image : Text.Mapped btcdRV64NextBase btcdRV64Next (spilled r m) :=

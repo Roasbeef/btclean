@@ -673,6 +673,18 @@ below 2³¹ and at most the slice capacity, which is below 2⁶³.
 Malformed-input rejection and execution require separate proofs.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ParseComplete`.
 
+[Parse.returns_malformed](../../BtcLean/Impl/ISA/RV64/ParseRejected.lean)
+follows the valid prefix of a malformed script to the first failed
+`Token.read` under the same slice and barrier conditions. The
+[linked tokenizer](../../BtcLean/Impl/ISA/RV64/NextFailureAccess.lean)
+distinguishes a short direct push, a missing length field and a
+short payload. It calls `concatstring4` for the message and `convT`
+for the boxed error. The runtime contracts cover the reached calls,
+the returned storage and preservation of live memory. The checked
+instructions build error 27 and return the non-nil error interface
+to the caller of `checkScriptParses`. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ParseRejected`.
+
 [advanceParse](../../BtcLean/Impl/ISA/RV64/EngineAdvance.lean) reloads
 the index and array cursor after a nil parser return. It advances the
 cursor by 24 bytes and the index by one. At index two `exitParse`

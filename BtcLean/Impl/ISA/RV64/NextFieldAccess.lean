@@ -96,12 +96,16 @@ private theorem loadField (r : Nat → Word) (m : Memory) (op : UInt8) (k : Nat)
     · intro i h8 h21 h23 _
       simp [put_apply, h8, h21, h23]
 
-private theorem checkedHeader (h : PushAccess p r m data bytes pos cap lt)
-    (pref : Prefix bytes[pos] k) (full : k ≤ bytes.length - (pos + 1)) :
+/-- The linked width test reaches the first field load on a complete
+header and branches to the short-header error otherwise. -/
+theorem checked_header (h : PushAccess p r m data bytes pos cap lt)
+    (pref : Prefix bytes[pos] k) :
     CheckedArrives p ⟨btcdRV64NextBase, r, m⟩ (fun t =>
-      t.pc = btcdRV64NextBase + 520 ∧ t.mem = spilled r m ∧
+      t.pc = (if k ≤ bytes.length - (pos + 1) then btcdRV64NextBase + 520 else
+        btcdRV64NextBase + 988) ∧ t.mem = spilled r m ∧
       t.regs 5 = record btcdRV64OpcodesBase bytes[pos] ∧ t.regs 6 = word pos ∧
-      t.regs 7 = word (bytes.length - pos) ∧ t.regs 9 = data + word (pos + 1) ∧
+      t.regs 7 = word (bytes.length - pos) ∧
+      t.regs 9 = data + (if cap - (pos + 1) = 0 then 0 else word (pos + 1)) ∧
       t.regs 18 = word (bytes.length - (pos + 1)) ∧ t.regs 19 = -word k ∧
       t.regs 20 = word (cap - pos) ∧ t.regs 21 = word (cap - (pos + 1)) ∧ t.regs 22 = word k ∧
       t.regs 2 = frame (r 2) ∧ t.regs 10 = r 10 ∧ t.regs 27 = r 27) := by
@@ -131,16 +135,18 @@ private theorem checkedHeader (h : PushAccess p r m data bytes pos cap lt)
     word_sub (by omega : pos ≤ bytes.length), remainder lt, remainder (by omega : pos < cap)]
   have sub (v : Word) : 0 - v = -v := BitVec.zero_sub v
   have step : word pos + 1 = word (pos + 1) := BitVec.ofNat_add_ofNat pos 1
-  have min := pref.width.2.2.2.1
   have max := pref.width.2.2.2.2
-  have nonzero : cap - (pos + 1) ≠ 0 := by omega
-  simp only [sub, BitVec.neg_neg, step, guarded_offset _ (by omega : cap - (pos + 1) < 2 ^ 63),
-    ite_eq_right nonzero]
+  simp only [sub, BitVec.neg_neg, step, guarded_offset _ (by omega : cap - (pos + 1) < 2 ^ 63)]
   rw [word_signed (by omega : bytes.length - (pos + 1) < 2 ^ 63),
     word_signed (by omega : k < 2 ^ 63)]
-  simp only [decide_eq_true_eq, Int.ofNat_lt, ite_eq_right (Nat.not_lt.mpr full)]
-  exact ⟨_, .refl, rfl, rfl, ptr, index, rfl, BitVec.add_comm _ _, rfl, width.trans pref.width.1,
+  simp only [decide_eq_true_eq, Int.ofNat_lt]
+  refine ⟨_, .refl, ?_, rfl, ptr, index, rfl, BitVec.add_comm _ _, rfl, width.trans pref.width.1,
     rfl, rfl, rfl, sp, tok, g⟩
+  by_cases full : k ≤ bytes.length - (pos + 1)
+  · rw [ite_eq_left full, ite_eq_right (Nat.not_lt.mpr full)]
+    rfl
+  · rw [ite_eq_right full, ite_eq_left (Nat.lt_of_not_ge full)]
+    rfl
 
 /-- On any complete PUSHDATA header, Next reads the field from the
 represented script, computes its payload address and remaining bounds,
@@ -150,13 +156,16 @@ theorem checked_length (h : PushAccess p r m data bytes pos cap lt)
     CheckedArrives p ⟨btcdRV64NextBase, r, m⟩
       (AtLength (put r 2 (frame (r 2))) (advanced r m) data pos bytes.length cap k bytes[pos]) := by
   obtain ⟨⟨pc, cur, heap⟩, start, dest, mem, ptr, index, size', address, len, width, cap',
-    room, stride, sp, tok, g⟩ := checkedHeader h pref full
+    room, stride, sp, tok, g⟩ := checked_header h pref
   dsimp only at dest mem ptr index size' address len width cap' room stride sp tok g
+  have min := pref.width.2.2.2.1
+  have fits := h.fits
+  rw [ite_eq_left full] at dest
+  rw [ite_eq_right (by omega : cap - (pos + 1) ≠ 0)] at address
   subst pc heap
   have ex := h.entry.text
   have mapped : Text.Mapped btcdRV64NextBase btcdRV64Next (spilled r m) :=
     CheckedTrace.mapped start h.mapped ex.2
-  have fits := h.fits
   have bound := h.limit
   have read : Span p.readable (cur 9) k := by
     rw [address]
@@ -195,6 +204,34 @@ theorem checked_length (h : PushAccess p r m data bytes pos cap lt)
   · exact (keep 10 (by decide) (by decide) (by decide) (by decide)).trans tok
   · exact (keep 27 (by decide) (by decide) (by decide) (by decide)).trans g
 
+/-- The signed RV64 branches reach the publication block exactly for a
+length no greater than the remaining bytes. -/
+theorem checked_payload_bounds (cur : Nat → Word) (m : Memory) {n remaining : Nat}
+    (field : cur 21 = word n) (avail : cur 7 = word remaining)
+    (fits : n < 2 ^ 32) (short : remaining < 2 ^ 31)
+    (ex : TextAccess p btcdRV64NextBase btcdRV64Next.size)
+    (mapped : Text.Mapped btcdRV64NextBase btcdRV64Next m) :
+    CheckedArrives p ⟨btcdRV64NextBase + 656, cur, m⟩ (fun t =>
+      t.pc = (if n ≤ remaining then btcdRV64NextBase + 796 else btcdRV64NextBase + 670) ∧
+      t.mem = m ∧ ∀ i, i ≠ 7 → i ≠ 20 → t.regs i = cur i) := by
+  have iff := signed_payload fits short
+  unfold signed32 at iff
+  rv_block mapped
+  simp only [field, avail, decide_eq_true_eq, BitVec.toInt_signExtend_of_le (by decide : 32 ≤ 64)]
+  by_cases oversize : ((word remaining).truncate 32).toInt < ((word n).truncate 32).toInt
+  · rw [ite_eq_left oversize, ite_eq_right (fun h => (not_le.mpr oversize) (iff.mpr h).1)]
+    exact ⟨_, .refl, rfl, rfl, fun i h j => by
+      simp only [put_apply, ite_eq_right h, ite_eq_right j, ite_self]⟩
+  rw [ite_eq_right oversize]
+  rv_block mapped
+  have take : 0 ≤ ((word n).truncate 32).toInt ↔ n ≤ remaining :=
+    (and_iff_right (le_of_not_gt oversize)).symm.trans iff
+  simp only [decide_eq_true_eq, BitVec.toInt_signExtend_of_le (by decide : 32 ≤ 64),
+    show (0 : Word).toInt = 0 from rfl, take]
+  refine ⟨_, .refl, ?_, rfl, fun i h j => by
+    simp only [put_apply, ite_eq_right h, ite_eq_right j, ite_self]⟩
+  split <;> rfl
+
 /-- The signed length comparisons pass when the declared unsigned
 length fits the remaining bytes of a representable script. -/
 theorem checked_payload (cur : Nat → Word) (m : Memory) {n remaining : Nat}
@@ -204,15 +241,9 @@ theorem checked_payload (cur : Nat → Word) (m : Memory) {n remaining : Nat}
     (mapped : Text.Mapped btcdRV64NextBase btcdRV64Next m) :
     CheckedArrives p ⟨btcdRV64NextBase + 656, cur, m⟩ (fun t =>
       t.pc = btcdRV64NextBase + 796 ∧ t.mem = m ∧ ∀ i, i ≠ 7 → i ≠ 20 → t.regs i = cur i) := by
-  have pass := (signed_payload (by omega : n < 2 ^ 32) short).mpr full
-  unfold signed32 at pass
-  rv_block mapped
-  simp only [field, avail, decide_eq_true_eq, BitVec.toInt_signExtend_of_le (by decide : 32 ≤ 64),
-    ite_eq_right (not_lt.mpr pass.1)]
-  rv_block mapped
-  simp only [decide_eq_true_eq, BitVec.toInt_signExtend_of_le (by decide : 32 ≤ 64),
-    show (0 : Word).toInt = 0 from rfl, ite_eq_left pass.2]
-  exact ⟨_, .refl, rfl, rfl, fun i h j => by
-    simp only [put_apply, ite_eq_right h, ite_eq_right j, ite_self]⟩
+  obtain ⟨t, path, branch, kept⟩ :=
+    checked_payload_bounds cur m field avail (by omega) short ex mapped
+  rw [ite_eq_left full] at branch
+  exact ⟨t, path, branch, kept⟩
 
 end BtcLean.Impl.ISA.RV64.Next

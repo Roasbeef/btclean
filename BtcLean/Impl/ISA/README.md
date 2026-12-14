@@ -279,6 +279,9 @@ Checked claims:
   script whose tokens consume the entire byte list. The parser returns
   a nil error and keeps the saved link and reads outside the 248-byte
   parser area and nested link slot.
+* [RV64.Parse.returns_malformed](RV64/ParseRejected.lean) follows
+  the valid prefix to a failed read, checks the calls that build
+  the error, then returns its non-nil interface and payload.
 * [RV64.NewEngine.advanceParse](RV64/EngineAdvance.lean) checks the
   nil-error branch and advances the saved array cursor by one header.
   `exitParse` leaves the loop at index two. `AfterParse` records which

@@ -65,21 +65,19 @@ theorem loop_complete (access : Readable p sp g data bytes) (bound : bytes.lengt
 termination_by bytes.length - pos
 decreasing_by omega
 
-/-- With sufficient stack and the barrier disabled, the linked version-zero
-parser accepts every complete script shorter than 2³¹ bytes in a valid Go
-slice. It restores the caller and returns through the original link. -/
-theorem returns_complete (access : Readable p sp (r 27) (r 11) bytes)
+/-- The linked parser prepares a clean tokenizer and passes the
+original script capacity to the first call of Next. -/
+theorem startLoop (access : Readable p sp (r 27) (r 11) bytes)
     (parser : Mapped btcdRV64CheckScriptParsesBase btcdRV64CheckScriptParses m)
     (next : Mapped btcdRV64NextBase btcdRV64Next m)
     (stack : r 2 = sp + 224) (version : r 10 = 0) (size : r 12 = word bytes.length)
-    (even : r 1 &&& ~~~1 = r 1) (room : (readLE m (r 27 + 16) 8).toNat < sp.toNat)
+    (room : (readLE m (r 27 + 16) 8).toNat < sp.toNat)
     (disabled : readLE m btcdRV64Barrier 4 = 0)
     (contents : ∀ (i : Nat) (hi : i < bytes.length), m (r 11 + word i) = bytes[i].toBitVec)
-    (live : LiveTables m btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)
-    (bound : bytes.length < 2 ^ 31) (fits : bytes.length ≤ (r 13).toNat)
-    (limit : (r 13).toNat < 2 ^ 63) (valid : Spend.Parses bytes) :
-    Returns p ⟨btcdRV64CheckScriptParsesBase, r, m⟩
-      (fun t => Success sp (r 1) (r 27) t ∧ Preserved sp m t.mem) := by
+    (live : LiveTables m btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase) :
+    CheckedArrives p ⟨btcdRV64CheckScriptParsesBase, r, m⟩ (fun t =>
+      AtNext sp (r 1) (r 27) (r 11) bytes 0 t ∧
+      readLE t.mem (sp + 128) 8 = word (r 13).toNat ∧ Preserved sp m t.mem) := by
   have layout := access.layout
   have space : (readLE m (r 27 + 16) 8).toNat < (sp + 128).toNat := by
     have limit := layout.write.1
@@ -114,6 +112,25 @@ theorem returns_complete (access : Readable p sp (r 27) (r 11) bytes)
     simpa [BitVec.add_assoc] using input.capacity
   have started : Preserved sp m (initialized m sp r) := ⟨(links m sp r).2,
     fun a n outside _ => frame a n outside⟩
+  exact ⟨_, path, first, capacity, started⟩
+
+/-- With sufficient stack and the barrier disabled, the linked version-zero
+parser accepts every complete script shorter than 2³¹ bytes in a valid Go
+slice. It restores the caller and returns through the original link. -/
+theorem returns_complete (access : Readable p sp (r 27) (r 11) bytes)
+    (parser : Mapped btcdRV64CheckScriptParsesBase btcdRV64CheckScriptParses m)
+    (next : Mapped btcdRV64NextBase btcdRV64Next m)
+    (stack : r 2 = sp + 224) (version : r 10 = 0) (size : r 12 = word bytes.length)
+    (even : r 1 &&& ~~~1 = r 1) (room : (readLE m (r 27 + 16) 8).toNat < sp.toNat)
+    (disabled : readLE m btcdRV64Barrier 4 = 0)
+    (contents : ∀ (i : Nat) (hi : i < bytes.length), m (r 11 + word i) = bytes[i].toBitVec)
+    (live : LiveTables m btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)
+    (bound : bytes.length < 2 ^ 31) (fits : bytes.length ≤ (r 13).toNat)
+    (limit : (r 13).toNat < 2 ^ 63) (valid : Spend.Parses bytes) :
+    Returns p ⟨btcdRV64CheckScriptParsesBase, r, m⟩
+      (fun t => Success sp (r 1) (r 27) t ∧ Preserved sp m t.mem) := by
+  obtain ⟨s, path, first, capacity, started⟩ :=
+    startLoop access parser next stack version size room disabled contents live
   obtain ⟨before, t, run, ret, last, ok, kept⟩ :=
     loop_complete access bound fits limit even 0 _ first capacity (by simpa using valid)
   exact ⟨before, t, path.trans run, ret, last, ok, started.trans kept⟩

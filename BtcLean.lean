@@ -495,6 +495,12 @@ import BtcLean.Impl.ISA.RV64.NextPrefixAccess
 import BtcLean.Impl.ISA.RV64.NextSuccessAccess
 import BtcLean.Impl.ISA.RV64.ParseRead
 import BtcLean.Impl.ISA.RV64.ParseComplete
+import BtcLean.Impl.ISA.RV64.NextMalformedAccess
+import BtcLean.Impl.ISA.RV64.NextBoxAccess
+import BtcLean.Impl.ISA.RV64.NextPublishAccess
+import BtcLean.Impl.ISA.RV64.NextFailureAccess
+import BtcLean.Impl.ISA.RV64.ParseFailure
+import BtcLean.Impl.ISA.RV64.ParseRejected
 import BtcLean.Impl.ISA.RV64.EngineAdvance
 import BtcLean.Impl.ISA.RV64.EngineParsing
 import BtcLean.Impl.ISA.RV64.EngineParsed

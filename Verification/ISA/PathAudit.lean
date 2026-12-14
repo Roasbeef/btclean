@@ -113,6 +113,7 @@ import BtcLean.Impl.ISA.RV64.EngineTransaction
 import BtcLean.Impl.ISA.RV64.EngineSuccess
 import BtcLean.Impl.ISA.RV64.EngineWidthOne
 import BtcLean.Impl.ISA.RV64.EngineParseComplete
+import BtcLean.Impl.ISA.RV64.ParseRejected
 import BtcLean.Impl.ISA.RV64.ExecuteEntry
 import BtcLean.Impl.ISA.RV64.ExecuteStep
 import BtcLean.Impl.ISA.RV64.ExecuteInvoke
@@ -520,6 +521,12 @@ run_cmd do
     ``ISA.RV64.Next.checked_length, ``ISA.RV64.Next.checked_payload,
     ``ISA.RV64.Next.checked_prefixed, ``ISA.RV64.Next.checked_of_read,
     ``ISA.RV64.Parse.consume_read, ``ISA.RV64.Parse.loop_complete, ``ISA.RV64.Parse.returns_complete,
+    ``ISA.RV64.Next.checked_direct_bounds, ``ISA.RV64.Next.checked_header,
+    ``ISA.RV64.Next.checked_payload_bounds, ``ISA.RV64.Next.checked_error,
+    ``ISA.RV64.Next.checked_concat, ``ISA.RV64.Next.checked_box,
+    ``ISA.RV64.Next.checked_box_of_concat, ``ISA.RV64.Next.checked_publish_error,
+    ``ISA.RV64.Next.checked_failed_read, ``ISA.RV64.Parse.startLoop,
+    ``ISA.RV64.Parse.reach_failure, ``ISA.RV64.Parse.returnError, ``ISA.RV64.Parse.returns_malformed,
     ``ISA.RV64.NewEngine.advanceParse, ``ISA.RV64.NewEngine.exitParse,
     ``ISA.RV64.NewEngine.Parsing.run, ``ISA.RV64.NewEngine.Parsing.step,
     ``ISA.RV64.NewEngine.AtLoop.parseBoth, ``ISA.RV64.NewEngine.parseScripts,
@@ -917,6 +924,7 @@ run_cmd do
       else if n == ``ISA.RV64.Execute.ZeroDispatched.resume then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leaveZero || n == ``ISA.RV64.Execute.leaveOpcode then
         ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Parse.returnError then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Parse.finish then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.NewEngine.leaveSuccess || n == ``ISA.RV64.NewEngine.Ready.finish then
         ``ISA.RV64.returns_block
@@ -1889,6 +1897,18 @@ run_cmd do
       for part in [``ISA.RV64.Parse.firstNext, ``ISA.RV64.Parse.receiver, ``ISA.RV64.Parse.loop,
           ``ISA.RV64.Parse.consume, ``ISA.RV64.Next.checked_one,
           ``ISA.RV64.Parse.exhausted, ``ISA.RV64.Next.checked_stopped] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Next.checked_failed_read then
+      for part in [``ISA.RV64.Next.checked_direct_bounds, ``ISA.RV64.Next.checked_header,
+          ``ISA.RV64.Next.checked_length, ``ISA.RV64.Next.checked_payload_bounds,
+          ``ISA.RV64.Next.checked_error, ``ISA.RV64.Next.checked_concat,
+          ``ISA.RV64.Next.checked_box, ``ISA.RV64.Next.checked_box_of_concat,
+          ``ISA.RV64.Next.checked_publish_error, ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Parse.returns_malformed then
+      for part in [``ISA.RV64.Parse.startLoop, ``ISA.RV64.Parse.reach_failure,
+          ``ISA.RV64.Parse.consume_read, ``ISA.RV64.Parse.ErrorSupport.after,
+          ``ISA.RV64.Next.checked_failed_read, ``ISA.RV64.Parse.returnError] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Next.checked_of_read then
       for part in [``ISA.RV64.Next.checked_one, ``ISA.RV64.Next.PushAccess.branch,
