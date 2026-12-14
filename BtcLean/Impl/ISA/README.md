@@ -933,6 +933,10 @@ Checked claims:
   checks a positive constant and up to 201 following OP_NOPs. The
   verifier tests the original byte, checks the templates and returns
   success or the unexpected witness error after two releases.
+* [Verify.returns_zeroOverLimit](X86/VerifyOverZero.lean) and
+  [returns_numberOverLimit](X86/VerifyOverNumber.lean) check that
+  the 202nd OP_NOP fails before the truth test for both stack
+  items. Cleanup preserves status 6 when requested.
 * [X86.Verify.retire](X86/VerifyReturn.lean) checks the canary,
   restores the six saved registers and returns the low 32 bits of R12.
 * [Verify.reject](X86/VerifyReject.lean) checks the empty stack

@@ -535,6 +535,16 @@ import BtcLean.Impl.ISA.X86.VerifyNumberCalls
 import BtcLean.Impl.ISA.X86.VerifyNumberFinish
 import BtcLean.Impl.ISA.X86.VerifyNumberReads
 import BtcLean.Impl.ISA.X86.VerifyNumberSuffix
+import BtcLean.Impl.ISA.X86.EvalOverFailure
+import BtcLean.Impl.ISA.X86.EvalOverLoop
+import BtcLean.Impl.ISA.X86.EvalOverNumber
+import BtcLean.Impl.ISA.X86.EvalOverReturn
+import BtcLean.Impl.ISA.X86.EvalOverZero
+import BtcLean.Impl.ISA.X86.VerifyOverBranch
+import BtcLean.Impl.ISA.X86.VerifyOverFields
+import BtcLean.Impl.ISA.X86.VerifyOverFinish
+import BtcLean.Impl.ISA.X86.VerifyOverNumber
+import BtcLean.Impl.ISA.X86.VerifyOverZero
 import BtcLean.Impl.ISA.X86.VerifyTemplateReady
 import BtcLean.Impl.ISA.X86.VerifyReturn
 import BtcLean.Impl.ISA.X86.VerifyEmpty

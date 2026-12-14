@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.X86.GetOp
   Checked claims:
   * All six saved registers and the stack pointer are restored.
   * The canary check passes and a decoded RET transfers control to
-    the supplied caller with success in EAX.
+    the supplied caller with the selected Boolean in EAX.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Eval
@@ -103,14 +103,17 @@ theorem Retained.after (h : Retained p m sp fs ret r)
 
 set_option maxHeartbeats 1500000 in
 -- Follow the three vector tests, the canary and all six pops through RET.
-/-- With both temporary vectors empty and the success byte set, the
-interpreter checks the stack canary, restores its caller and returns true. -/
-theorem retire (mapped : Mapped base body heap) (access : UserSpan p.readable sp 1848)
+/-- With empty auxiliary vectors, the interpreter checks the canary,
+restores the caller and returns its selected Boolean. -/
+theorem retireWith (ok : Bool) (mapped : Mapped base body heap)
+    (access : UserSpan p.readable sp 1848)
     (stack : r 4 = sp + 1848) (ready : Retained p heap sp fs ret r)
-    (bp : regs 5 = sp + 1840) (cur : regs 13 = 0) (last : regs 15 = 0) (yes : regs 14 = 1)
+    (bp : regs 5 = sp + 1840) (cur : regs 13 = 0) (last : regs 15 = 0)
+    (answer : regs 14 = if ok then 1 else 0)
     (vec : readLE heap (sp + 288#64) 8 = 0) (ex : UserSpan p.executable base body.size) :
     Returns p ⟨base + 1344, regs, f, heap, fs⟩ (fun t =>
-      t.pc = ret ∧ t.fsBase = fs ∧ GetOp.Restored r t.regs ∧ t.regs 0 = 1 ∧ t.mem = heap) := by
+      t.pc = ret ∧ t.fsBase = fs ∧ GetOp.Restored r t.regs ∧
+      t.regs 0 = (if ok then 1 else 0) ∧ t.mem = heap) := by
   obtain ⟨s5, s15, s14, s13, s12, s3, tls, same, arg, slot, valid⟩ := ready
   change RunToRet (some p) _ _
   have exec : Need (some p) (fun p => UserSpan p.executable base body.size) := Need.some.mpr ex
@@ -131,10 +134,20 @@ theorem retire (mapped : Mapped base body heap) (access : UserSpan p.readable sp
   iterate 6 refine ⟨Spend.xSlot access (by decide), ?_⟩
   refine ⟨arg, ?_⟩
   rw [slot]
-  simp (config := { decide := true }) (disch := decide) only [GetOp.Restored, put_apply,
-    ↓reduceIte, stack, yes, BitVec.add_assoc, BitVec.reduceAdd,
+  cases ok <;> simp (config := { decide := true }) (disch := decide) only
+    [GetOp.Restored, put_apply, ↓reduceIte, stack, answer, BitVec.add_assoc, BitVec.reduceAdd,
     s3, s5, s12, s13, s14, s15, and_true]
-  exact valid
+  all_goals exact valid
+
+/-- With both temporary vectors empty and the success byte set, the
+interpreter checks the stack canary, restores its caller and returns true. -/
+theorem retire (mapped : Mapped base body heap) (access : UserSpan p.readable sp 1848)
+    (stack : r 4 = sp + 1848) (ready : Retained p heap sp fs ret r)
+    (bp : regs 5 = sp + 1840) (cur : regs 13 = 0) (last : regs 15 = 0) (yes : regs 14 = 1)
+    (vec : readLE heap (sp + 288#64) 8 = 0) (ex : UserSpan p.executable base body.size) :
+    Returns p ⟨base + 1344, regs, f, heap, fs⟩ (fun t =>
+      t.pc = ret ∧ t.fsBase = fs ∧ GetOp.Restored r t.regs ∧ t.regs 0 = 1 ∧ t.mem = heap) :=
+  retireWith true mapped access stack ready bp cur last yes vec ex
 
 /-- Both empty vectors skip deallocation. The saved canary matches
 the TLS word and the interpreter restores the caller before returning true. -/

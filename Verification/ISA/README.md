@@ -3157,6 +3157,15 @@ the selected input supplies an unexpected witness. Both releases
 occur before RET. Requested status is zero or 42 respectively.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyNumberSuffix`.
 
+[VerifyOverZero](../../BtcLean/Impl/ISA/X86/VerifyOverZero.lean)
+and [VerifyOverNumber](../../BtcLean/Impl/ISA/X86/VerifyOverNumber.lean)
+follow the operation-limit branch after OP_0 or OP_1 through OP_16
+and exactly 202 OP_NOPs. EvalScript stores 202 before dispatch
+and returns false. VerifyScript takes the failure branch and
+frees the stack vector, also releasing the payload for positive
+constants. The requested status stays 6. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyOverZero BtcLean.Impl.ISA.X86.VerifyOverNumber`.
+
 [X86.Verify.retire](../../BtcLean/Impl/ISA/X86/VerifyReturn.lean)
 checks the final canary and RET at the common epilogue starting
 at offset 836. It returns the low 32 bits of R12, restores the

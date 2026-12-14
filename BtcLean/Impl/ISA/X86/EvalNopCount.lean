@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.X86.EvalCopyReturn
   * The successful read of OP_NOP with an empty data vector charges
     one operation and permits dispatch when fewer than 201 operations
     have already been charged.
+  * The 202nd charge takes the operation count error branch.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Eval
@@ -39,19 +40,19 @@ private theorem readCharge (m : Memory) (sp : Word)
 
 set_option maxHeartbeats 1400000 in
 -- Follow the linked size, version, count and branch checks.
-/-- OP_NOP with fewer than 201 preceding counted operations reaches
-the table lookup, preserving the frame and script registers. -/
-theorem countNop (mapped : Mapped base body m) (bp : r 5 = sp + 1840)
+/-- The checked opcode count increment selects the error path when
+the 202nd OP_NOP is reached. Earlier OP_NOPs continue at offset 589. -/
+theorem chargeNop (mapped : Mapped base body m) (bp : r 5 = sp + 1840)
     (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
     (success : r 0 = 1)
     (version : (readLE m (sp + 168#64) 4).truncate 32 = 0)
-    (active : (readLE m (sp + 112#64) 4).truncate 32 = -1)
     (size : (readLE m (sp + 296#64) 8 - readLE m (sp + 288#64) 8).toNat ≤ 520)
     (op : readLE m (sp + 180#64) 4 = 97)
     (count : (readLE m (sp + 100#64) 4).truncate 32 = BitVec.ofNat 32 n)
-    (bound : n < 201) (ex : UserSpan p.executable base body.size) :
+    (bound : n ≤ 201) (ex : UserSpan p.executable base body.size) :
     CheckedArrives p ⟨base + 533, r, f, m, fs⟩ (fun t =>
-      t.pc = base + 1094 ∧ t.regs 6 = 97 ∧ t.fsBase = fs ∧ t.mem = charge m sp ∧
+      t.pc = (if n < 201 then base + 589 else base + 1025) ∧
+      t.regs 6 = 97 ∧ t.fsBase = fs ∧ t.mem = charge m sp ∧
       (readLE t.mem (sp + 100#64) 4).truncate 32 = BitVec.ofNat 32 (n + 1) ∧
       t.regs 4 = r 4 ∧ t.regs 5 = r 5 ∧ t.regs 12 = r 12) := by
   x86_block mapped
@@ -75,18 +76,62 @@ theorem countNop (mapped : Mapped base body m) (bp : r 5 = sp + 1840)
   simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
   refine ⟨Spend.xSlot access (by decide), ?_⟩
   unfold charge at charged
-  rw [charged, ite_eq_left (by
-    simp [← BitVec.toNat_inj]
-    omega)]
-  x86_block cur
-  x86_block cur
-  x86_block cur
-  simp (disch := decide) only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg,
-    BitVec.reduceAdd, DisjointRead.read_field, active]
+  rw [charged]
+  by_cases room : n < 201
+  · rw [ite_eq_left (by simp [← BitVec.toNat_inj]; omega), ite_eq_left room]
+    exact ⟨(ex.2 589 (by decide +kernel)).1, _, .refl, rfl, rfl, rfl, rfl, charged, rfl, bp, rfl⟩
+  have eq : n = 201 := by omega
+  subst n
+  rw [ite_eq_right (by decide), ite_eq_right (by decide)]
+  exact ⟨(ex.2 1025 (by decide +kernel)).1, _, .refl, rfl, rfl, rfl, rfl, charged, rfl, bp, rfl⟩
+
+private theorem continueAt {s t : State} {post : State → Prop}
+    (valid : s.pc.toNat < 2 ^ 47) (path : CheckedTrace p s t) (next : CheckedArrives p t post) :
+    CheckedArrives p s post := by
+  obtain ⟨_, u, more, done⟩ := next
+  exact ⟨valid, u, path.trans more, done⟩
+
+/-- OP_NOP with fewer than 201 preceding counted operations reaches
+the table lookup, preserving the frame and script registers. -/
+theorem countNop (mapped : Mapped base body m) (bp : r 5 = sp + 1840)
+    (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
+    (success : r 0 = 1)
+    (version : (readLE m (sp + 168#64) 4).truncate 32 = 0)
+    (active : (readLE m (sp + 112#64) 4).truncate 32 = -1)
+    (size : (readLE m (sp + 296#64) 8 - readLE m (sp + 288#64) 8).toNat ≤ 520)
+    (op : readLE m (sp + 180#64) 4 = 97)
+    (count : (readLE m (sp + 100#64) 4).truncate 32 = BitVec.ofNat 32 n)
+    (bound : n < 201) (ex : UserSpan p.executable base body.size) :
+    CheckedArrives p ⟨base + 533, r, f, m, fs⟩ (fun t =>
+      t.pc = base + 1094 ∧ t.regs 6 = 97 ∧ t.fsBase = fs ∧ t.mem = charge m sp ∧
+      (readLE t.mem (sp + 100#64) 4).truncate 32 = BitVec.ofNat 32 (n + 1) ∧
+      t.regs 4 = r 4 ∧ t.regs 5 = r 5 ∧ t.regs 12 = r 12) := by
+  obtain ⟨valid, ⟨pc, rs, flags, mem, seg⟩, path, dest, opcode, tls, same, charged, cur, fp,
+      script⟩ := chargeNop (f := f) (fs := fs) mapped bp access write success version size op count
+        (by omega) ex
+  dsimp only at dest opcode tls same charged cur fp script
+  rw [ite_eq_left bound] at dest
+  subst pc mem seg
+  have image := preserve path mapped ex
+  have bp' := fp.trans bp
+  have current : (readLE (charge m sp) (sp + 112#64) 4).truncate 32 = -1 := by
+    simp (disch := decide) only [charge, DisjointRead.read_field, active]
+  apply continueAt valid path
+  x86_block image
+  simp only [opcode, zeroAdd]
+  rw [ite_eq_left (by decide)]
+  x86_block image
+  rw [opcode, ite_eq_left (by decide)]
+  x86_block image
+  simp (disch := decide) only [bp', zeroAdd, BitVec.add_assoc, BitVec.reduceNeg,
+    BitVec.reduceAdd, current]
   refine ⟨Spend.xSlot access (by decide), ?_⟩
   rw [ite_eq_left (by decide)]
-  x86_block cur
-  x86_block cur
-  exact ⟨(ex.2 1094 (by decide +kernel)).1, _, .refl, rfl, rfl, rfl, rfl, charged, rfl, bp, rfl⟩
+  x86_block image
+  rw [opcode, ite_eq_left (by decide)]
+  x86_block image
+  rw [opcode, ite_eq_left (by decide)]
+  exact ⟨(ex.2 1094 (by decide +kernel)).1, _, .refl, rfl, opcode, rfl, rfl, charged, cur, fp,
+    script⟩
 
 end BtcLean.Impl.ISA.X86.Eval
