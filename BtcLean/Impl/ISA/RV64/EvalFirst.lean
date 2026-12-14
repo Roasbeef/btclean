@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.RV64.EvalSuccess
     bytes, the loop starts with the original data pointer and end.
   * Both work vectors are empty. The conditional depth and opcode
     position are zero and the minimal-push bit comes from the caller.
+  * The loop prelude writes the disabled-opcode mask at SP + 64.
   * The saved registers and stack guard remain available for return.
 -/
 
@@ -39,9 +40,9 @@ def Waiting (base sp data stop : Word) (pos count : Nat) (r : Nat → Word) (t :
   readLE t.mem (sp + 336) 8 = 0 ∧ readLE t.mem (sp + 344) 8 = 0
 
 /-- The live arguments and initialized interpreter fields before the
-first reader call, relative to the entry registers. -/
+first reader call, including the disabled-opcode mask. -/
 def First (base sp data stop : Word) (r : Nat → Word) (t : State) : Prop :=
-  Waiting base sp data stop 0 0 r t
+  Waiting base sp data stop 0 0 r t ∧ readLE t.mem (sp + 64) 8 = enabledMask
 
 private theorem rawBound {size : Word} (small : n ≤ 10000)
     (len : size = word n ∨ size = word (n + 29)) : size.toNat ≤ 10029 := by
@@ -83,14 +84,15 @@ theorem startLoop (mapped : Text.Mapped base body m)
   rw [endPtr, ite_eq_left more] at whereTo
   subst pc
   apply afterTrace tested
-  obtain ⟨t, begin, addr, position, active, held, refs, depth, count, writes⟩ :=
+  obtain ⟨t, begin, addr, position, active, held, refs, depth, count, mask, writes⟩ :=
     beginLoop (tested.mapped here ex.2) safe write aligned readyRegs.1 ex
   have keep := pending_slot out spills
   have low := abovePrefix writes
   obtain ⟨_, _, _, start, alt, top⟩ := ready
-  refine ⟨t, begin, ⟨addr, ?_, (held 22 (by decide) (by decide) (by decide)).trans v,
+  refine ⟨t, begin, ⟨⟨addr, ?_, (held 22 (by decide) (by decide) (by decide)).trans v,
     position, active, (held 27 (by decide) (by decide) (by decide)).trans (endReg.trans endPtr),
-    refs, depth, count, (low _ (by decide) (by decide)).trans minimal, ?_, ?_, ?_, ?_⟩, ?_⟩
+    refs, depth, count, (low _ (by decide) (by decide)).trans minimal, ?_, ?_, ?_, ?_⟩,
+    mask⟩, ?_⟩
   · simpa (disch := decide) only [Live, held] using readyRegs
   · rw [low, keep, cursor] <;> decide
   · simp (disch := decide) only [Core.Output.Header, BitVec.add_assoc, BitVec.reduceAdd,
@@ -144,7 +146,7 @@ theorem firstIteration (ready : Warm p m base sp)
     · rw [all _ _ guardSafe, pending_read m guardGap, value]
   have mapping := path.mapped (init.mapped ready.text ready.exec.2) ready.exec.2
   refine ⟨t, init.trans path, first, all, mem, ?_⟩
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, header, alt, top⟩ := first
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, header, alt, top⟩ := first.1
   refine ⟨mapping, ready.exec, access, aligned, stack, link, current, saved, ?_,
     out.2.2, alt, top, header.1⟩
   exact pending_slot out writes

@@ -927,6 +927,12 @@ Checked claims:
   inside EvalScript. [Eval.uncountedTarget](RV64/EvalUncounted.lean)
   starts at the reader return and distinguishes OP_RESERVED from
   OP_1NEGATE and OP_1 through OP_16 in an active base branch.
+* [Eval.disabled_iff](RV64/EvalMask.lean) identifies the 15 disabled
+  opcodes from Core's mask. [Eval.firstTokenWithMask](RV64/EvalProgram.lean)
+  carries the mask from initialization through the linked reader.
+  [Eval.returns_disabled](RV64/EvalDisabled.lean) follows the count
+  and mask tests through the [status 16 return](RV64/EvalDisabledError.lean)
+  and [shared cleanup](RV64/EvalCountError.lean).
 * [Eval.charge](RV64/EvalCharge.lean) increments the base Script
   operation count for opcodes above OP_16 and branches to the error
   path on the 202nd. [Eval.nopNext](RV64/EvalNopNext.lean) follows
@@ -1103,6 +1109,11 @@ Checked claims:
   OP_NOPs and one OP_1 through OP_16. The original locking script
   survives both allocations. The [template calls](RV64/VerifyNonmatchingCalls.lean)
   return false and the verifier checks for an unexpected witness.
+* [Verify.returns_disabled](RV64/VerifyDisabledSpend.lean) proves
+  rejection on RV64 when the unlocking script is empty and the
+  locking script starts with any disabled opcode. With SIGPUSHONLY
+  off, every suffix within the script size limit gives the selected
+  input's [scriptCheck](Spend/Disabled.lean) verdict.
 * [Verify.returns_malformed](RV64/VerifyMalformedSpend.lean) checks
   the RV64 rejection of an empty unlocking script and any locking
   script of at most 10,000 bytes whose first token is truncated.

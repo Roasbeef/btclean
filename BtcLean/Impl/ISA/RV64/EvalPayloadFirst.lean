@@ -58,7 +58,7 @@ theorem first (prog : Program p m base sp guard canary r data stop (op :: tail))
   obtain ⟨⟨pc, rs, mem⟩, init, waiting, frame, reader, atEnd, view, saved, exit⟩ :=
     firstReader prog small
   obtain ⟨atLoop, liveRegs, ver, position, active, last, refs, depth, countReg, minimal,
-    cursor, empty, _, _⟩ := waiting
+    cursor, empty, _, _⟩ := waiting.1
   dsimp only at atLoop liveRegs ver position active last refs depth countReg minimal cursor
   dsimp only at empty frame reader atEnd view exit
   subst pc

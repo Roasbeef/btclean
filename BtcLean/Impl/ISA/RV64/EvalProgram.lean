@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.RV64.EvalFirst
   * The initial external writes preserve a separate prevector and script.
   * Every first call sees the original bytes and end pointer.
   * Reading a one-byte token preserves the interpreter's exit frame.
-  * Reading a one-byte token preserves the position and operation count.
+  * The reader preserves the position, operation count and mask at SP + 64.
   * The opcode, cursor, empty vector and active execution state at the
     dispatch test follow from the script at entry.
 -/
@@ -154,8 +154,8 @@ def Decoded (base sp data stop : Word) (op : UInt8) (r : Nat → Word) (t : Stat
   DecodedAt base sp data stop 0 0 op r t
 
 /-- At any loop position, reading OP_0 or a byte above OP_PUSHDATA4
-advances the cursor and leaves the counts, caller and external state intact. -/
-theorem readToken {pos count : Nat} {t : State} {saved : Memory}
+advances the cursor and leaves the counts, caller, mask and external state intact. -/
+theorem readTokenKeeping {pos count : Nat} {t : State} {saved : Memory}
     (waiting : Waiting base sp data stop pos count r t)
     (frame : AfterRead r m t.mem sp)
     (exit : ExitFrame p saved t.mem base sp guard canary r)
@@ -167,6 +167,7 @@ theorem readToken {pos count : Nat} {t : State} {saved : Memory}
     (kind : op = 0 ∨ 78 < op.toNat) :
     CheckedArrives p t (fun u =>
       DecodedAt base sp data stop pos count op r u ∧ AfterRead r m u.mem sp ∧
+      readLE u.mem (sp + 64) 8 = readLE t.mem (sp + 64) 8 ∧
       ExitFrame p saved u.mem base sp guard canary r) := by
   obtain ⟨pc, rs, mem⟩ := t
   obtain ⟨atLoop, live, ver, position, active, last, refs, depth, countReg,
@@ -195,12 +196,31 @@ theorem readToken {pos count : Nat} {t : State} {saved : Memory}
     obj.trans script, err.trans err0⟩, ok, version.trans ver, index.trans position,
     flag.trans active, endReg.trans last, ?_, (same _ (by decide) (by decide)).trans depth,
     (same _ (by decide) (by decide)).trans countReg, (same _ (by decide) (by decide)).trans minimal,
-    next, opcode, vec⟩, ?_, ?_⟩
+    next, opcode, vec⟩, ?_, same 64 (by decide) (by decide), ?_⟩
   · simp (disch := decide) only [References, same]
     exact refs
   · intro a n child parent
     exact (keep _ _ (clearSlots child parent)).trans (frame a n child parent)
   · exact exit.afterReader keep reader.cell.2.2 reader.key.2 (run.mapped exit.image exit.exec.2)
+
+/-- At any loop position, reading OP_0 or a byte above OP_PUSHDATA4
+advances the cursor and leaves the counts, caller and external state intact. -/
+theorem readToken {pos count : Nat} {t : State} {saved : Memory}
+    (waiting : Waiting base sp data stop pos count r t)
+    (frame : AfterRead r m t.mem sp)
+    (exit : ExitFrame p saved t.mem base sp guard canary r)
+    (write : Span p.writable sp 1744)
+    (size : DataAccess p.readable (r 11 + 28) 4) (ptr : DataAccess p.readable (r 11) 8)
+    (reader : Reader p t.mem base sp guard data (op :: tail).length)
+    (atEnd : EndAt t.mem (r 11) stop)
+    (view : ScriptRange t.mem data stop (op :: tail))
+    (kind : op = 0 ∨ 78 < op.toNat) :
+    CheckedArrives p t (fun u =>
+      DecodedAt base sp data stop pos count op r u ∧ AfterRead r m u.mem sp ∧
+      ExitFrame p saved u.mem base sp guard canary r) := by
+  obtain ⟨u, path, decoded, kept, _, out⟩ :=
+    readTokenKeeping waiting frame exit write size ptr reader atEnd view kind
+  exact ⟨u, path, decoded, kept, out⟩
 
 /-- The first call sees the original script and prevector end, a safe
 reader frame and the interpreter's initialized execution fields. -/
@@ -226,15 +246,27 @@ theorem firstReader (prog : Program p m base sp guard canary r data stop (op :: 
 
 /-- For a base program within the size limit, the linked interpreter
 executes through the first reader return on OP_0 and any byte above
+OP_PUSHDATA4. The mask installed at entry survives the call. -/
+theorem firstTokenWithMask (prog : Program p m base sp guard canary r data stop (op :: tail))
+    (small : (op :: tail).length ≤ 10000) (kind : op = 0 ∨ 78 < op.toNat) :
+    CheckedArrives p ⟨base, r, m⟩ (fun t =>
+      Decoded base sp data stop op r t ∧ AfterRead r m t.mem sp ∧
+      readLE t.mem (sp + 64) 8 = enabledMask ∧
+      ∃ saved, ExitFrame p saved t.mem base sp guard canary r) := by
+  obtain ⟨t, init, waiting, frame, reader, atEnd, view, saved, exit⟩ := firstReader prog small
+  obtain ⟨u, run, next, safe, same, out⟩ := readTokenKeeping waiting.1 frame
+    exit prog.write prog.size prog.ptr reader atEnd view kind
+  exact ⟨u, init.trans run, next, safe, same.trans waiting.2, saved, out⟩
+
+/-- For a base program within the size limit, the linked interpreter
+executes through the first reader return on OP_0 and any byte above
 OP_PUSHDATA4. The remaining script can be arbitrary. -/
 theorem firstToken (prog : Program p m base sp guard canary r data stop (op :: tail))
     (small : (op :: tail).length ≤ 10000) (kind : op = 0 ∨ 78 < op.toNat) :
     CheckedArrives p ⟨base, r, m⟩ (fun t =>
       Decoded base sp data stop op r t ∧ AfterRead r m t.mem sp ∧
       ∃ saved, ExitFrame p saved t.mem base sp guard canary r) := by
-  obtain ⟨t, init, waiting, frame, reader, atEnd, view, saved, exit⟩ := firstReader prog small
-  obtain ⟨u, run, next, safe, out⟩ := readToken waiting frame
-    exit prog.write prog.size prog.ptr reader atEnd view kind
-  exact ⟨u, init.trans run, next, safe, saved, out⟩
+  obtain ⟨u, path, decoded, frame, _, out⟩ := firstTokenWithMask prog small kind
+  exact ⟨u, path, decoded, frame, out⟩
 
 end BtcLean.Impl.ISA.RV64.Eval

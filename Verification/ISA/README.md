@@ -1673,6 +1673,27 @@ selected scripts, entry memory and access assumptions. It does not
 require a representation of witness contents or a signature checker.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyCountSpend`.
 
+[Verify.returns_disabled](../../BtcLean/Impl/ISA/RV64/VerifyDisabledSpend.lean)
+starts at VerifyScript with an empty scriptSig, SIGPUSHONLY off and a
+locking script of at most 10,000 bytes. When the first opcode is disabled,
+Core returns false with status 16 if requested. No witness or signature
+check can change that result. The [independent proof](../../BtcLean/Impl/ISA/Spend/Disabled.lean)
+uses the selected transaction input and its ordered spent coin.
+
+The [loop prelude](../../BtcLean/Impl/ISA/RV64/EvalReaderCall.lean)
+builds the mask at SP + 64. The [reader](../../BtcLean/Impl/ISA/RV64/EvalProgram.lean)
+leaves it intact. After charging one operation, the [range and bit tests](../../BtcLean/Impl/ISA/RV64/EvalMask.lean)
+select exactly the 15 bytes that Lean disables. The bit test precedes
+the conditional check. The [interpreter](../../BtcLean/Impl/ISA/RV64/EvalDisabled.lean)
+reports the error and returns through the same cleanup as an operation
+count failure. The verifier needs responses only at four resolved memset calls.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyDisabledSpend` and
+`lake env lean Verification/ISA/PathAudit.lean`. [CoreSpendCheck](CoreSpendCheck.lean)
+runs 60 cases. For each byte it varies the error pointer and tests
+both an inline script with no suffix and external storage with a
+truncated push later in the script.
+
 [Verify.returns_malformed](../../BtcLean/Impl/ISA/RV64/VerifyMalformedSpend.lean)
 also starts at VerifyScript with an empty scriptSig and SIGPUSHONLY
 off. The locking script is at most 10,000 bytes and the first

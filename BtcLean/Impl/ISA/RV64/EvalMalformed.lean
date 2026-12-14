@@ -33,7 +33,7 @@ theorem returns_malformed (prog : Program p m base sp guard canary r data stop (
     Returns p ⟨base, r, m⟩ (Failed 15 r m sp) := by
   obtain ⟨⟨pc, rs, mem⟩, init, waiting, frame, reader, atEnd, view, saved, exit⟩ :=
     firstReader prog small
-  obtain ⟨atLoop, live, _, _, _, last, refs, _, _, _, cursor, empty, _, _⟩ := waiting
+  obtain ⟨atLoop, live, _, _, _, last, refs, _, _, _, cursor, empty, _, _⟩ := waiting.1
   dsimp only at atLoop live last refs cursor empty frame reader atEnd view exit
   subst pc
   have stack := live.1

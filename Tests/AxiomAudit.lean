@@ -656,6 +656,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_malformed
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_malformed
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_malformed
+#assert_axioms BtcLean.Impl.ISA.Spend.disabled_counted
+#assert_axioms BtcLean.Impl.ISA.Spend.eval_disabled
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_disabled
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_disabled
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_oversize
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_oversize
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_oversize
@@ -1553,6 +1557,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returnAfterFailure
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishFailed
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_malformed
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_disabled
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_overCount
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.testZero
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.rejectItem
@@ -1814,6 +1819,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.recordFailedRead
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_failedRead
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_malformed
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.disabled_iff
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.disabledBranch
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_afterReport
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.recordDisabled
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_disabledError
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_disabled
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.readTokenKeeping
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.firstTokenWithMask
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.startLoop
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.firstIteration
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.ExitFrame.afterReader

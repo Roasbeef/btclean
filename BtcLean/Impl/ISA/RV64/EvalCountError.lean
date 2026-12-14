@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.VerifyPolicy
 
   Checked claims:
   * The only memory change on this branch is the optional status.
+  * The shared cleanup restores the caller after a checked status write.
   * Both choices of error pointer reach the shared cleanup code
     and return false to the original caller.
 -/
@@ -50,12 +51,21 @@ theorem recordCount (mapped : Text.Mapped base body m)
     rv_block now
     exact ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, alt, last, rfl⟩
 
-/-- The over-limit branch returns false to the original caller,
-restores all saved registers and reports SCRIPT_ERR_OP_COUNT. -/
-theorem returns_countError (frame : ExitFrame p m heap base sp guard canary r)
-    (top : regs 2 = sp) (gp : regs 3 = r 3) (tp : regs 4 = r 4) (error : regs 19 = r 16) :
-    Returns p ⟨base + 742, regs, heap⟩ (fun t =>
-      t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = 0 ∧ t.mem = report heap (r 16) 6) := by
+/-- A checked error path that records false and the optional status
+at the common cleanup site returns that status with the caller restored. -/
+theorem returns_afterReport {off status : Word}
+    (frame : ExitFrame p m heap base sp guard canary r)
+    (top : regs 2 = sp) (gp : regs 3 = r 3) (tp : regs 4 = r 4) (error : regs 19 = r 16)
+    (take : Text.Mapped base body heap →
+      Span p.readable (regs 2) 1744 → (regs 2).toNat % 8 = 0 →
+      readLE heap (regs 2 + 336) 8 = 0 → readLE heap (regs 2 + 344) 8 = 0 →
+      (regs 19 ≠ 0 → DataAccess p.writable (regs 19) 4) → TextAccess p base body.size →
+      CheckedArrives p ⟨base + off, regs, heap⟩ (fun t =>
+        t.pc = base + 538 ∧ t.regs 2 = regs 2 ∧ t.regs 3 = regs 3 ∧ t.regs 4 = regs 4 ∧
+        t.regs 8 = 0 ∧ t.regs 26 = 0 ∧ t.regs 25 = 0 ∧ t.mem = report heap (regs 19) status)) :
+    Returns p ⟨base + off, regs, heap⟩ (fun t =>
+      t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = 0 ∧
+      t.mem = report heap (r 16) status) := by
   have image := frame.image
   have ex := frame.exec
   have fits : 0 + 1408 ≤ coreRV64EvalScript.size := by decide +kernel
@@ -67,15 +77,23 @@ theorem returns_countError (frame : ExitFrame p m heap base sp guard canary r)
     rw [error]
     exact fun h => (frame.out h).1
   obtain ⟨⟨pc, rs, mem⟩, run, addr, held, gp', tp', no, cur, endAlt, same⟩ :=
-    recordCount mapped (top.symm ▸ frame.access) (top.symm ▸ frame.aligned)
+    take mapped (top.symm ▸ frame.access) (top.symm ▸ frame.aligned)
       (top.symm ▸ frame.alt) (top.symm ▸ frame.last) write bodyEx
   dsimp only at addr held gp' tp' no cur endAlt same
   rw [error] at same
   subst pc mem
   apply Returns.prepend run
-  have result := retireStatus (code := 6) frame (run.mapped mapped bodyEx.2) bodyEx
+  have result := retireStatus (code := status) frame (run.mapped mapped bodyEx.2) bodyEx
     (held.trans top) (gp'.trans gp) (tp'.trans tp) cur endAlt
   rw [no] at result
   exact result
+
+/-- The over-limit branch returns false to the original caller,
+restores all saved registers and reports SCRIPT_ERR_OP_COUNT. -/
+theorem returns_countError (frame : ExitFrame p m heap base sp guard canary r)
+    (top : regs 2 = sp) (gp : regs 3 = r 3) (tp : regs 4 = r 4) (error : regs 19 = r 16) :
+    Returns p ⟨base + 742, regs, heap⟩ (fun t =>
+      t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = 0 ∧ t.mem = report heap (r 16) 6) :=
+  returns_afterReport frame top gp tp error recordCount
 
 end BtcLean.Impl.ISA.RV64.Eval
