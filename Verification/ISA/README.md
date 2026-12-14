@@ -2567,6 +2567,13 @@ sets the verifier flags to `0x801`. The witness header
 preserves the script, guard, loader slots and heap.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitness`.
 
+The [RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifySplitFixture.lean)
+places the two selected scripts at `0x2100` and `0x10000`.
+Its concrete services allocate the first item, relocate it
+when the array grows, and release both payloads and the array.
+The result requires no caller layout or service hypotheses.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitFixture`.
+
 The [RV64 two-script return](../../BtcLean/Impl/ISA/RV64/VerifySplitSpend.lean)
 uses the stack recovered at the second call, including the
 original data allocation. The top-item test and release loop

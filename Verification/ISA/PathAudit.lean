@@ -498,6 +498,7 @@ import BtcLean.Impl.ISA.X86.VerifySplitPoolRuntime
 import BtcLean.Impl.ISA.X86.VerifySplitPool
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
+import BtcLean.Impl.ISA.RV64.VerifySplitFixture
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack
 import BtcLean.Impl.ISA.X86.VerifySplitPrior
 import BtcLean.Impl.ISA.X86.VerifySplitEntry
@@ -1314,6 +1315,7 @@ run_cmd do
     ``ISA.RV64.Verify.returns_positive,
     ``ISA.RV64.VerifyWitness.agrees, ``ISA.RV64.VerifyWitness.positiveRun,
     ``ISA.RV64.VerifyPairExample.agrees, ``ISA.RV64.VerifyPairExample.accepted,
+    ``ISA.RV64.VerifySplitFixture.agrees,
     ``ISA.RV64.Verify.returns_splitPush,
     ``ISA.RV64.Verify.reachSplitPush,
     ``ISA.RV64.VerifySequenceExample.agrees,
@@ -2973,6 +2975,20 @@ run_cmd do
           ``ISA.Spend.PositiveExample.spent, ``ISA.Spend.PositiveExample.sig,
           ``ISA.Spend.PositiveExample.pk] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.agrees then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Verify.returns_splitPush, ``ISA.RV64.VerifySplitFixture.gaps,
+          ``ISA.RV64.VerifySplitFixture.loaded, ``ISA.RV64.VerifySplitFixture.environment,
+          ``ISA.RV64.VerifySplitFixture.unlocking, ``ISA.RV64.VerifySplitFixture.locking,
+          ``ISA.RV64.VerifySplitFixture.suffix, ``ISA.RV64.VerifySplitFixture.legacy,
+          ``ISA.RV64.VerifySplitFixture.pushLibrary, ``ISA.RV64.VerifySplitFixture.library,
+          ``ISA.RV64.VerifySequencePool.unlockHeap, ``ISA.RV64.VerifySequencePool.splitRuntime,
+          ``ISA.RV64.VerifySequenceFixture.releases] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.Core.SplitScript.scripts, ``ISA.Core.SplitScript.single,
+          ``ISA.RV64.VerifySequencePool.inherited, ``ISA.RV64.VerifySequencePool.insertionAt,
+          ``ISA.RV64.Verify.lockingPush, ``ISA.RV64.Verify.SplitPushed.finish] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.Verify.returns_splitPush then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.Spend.scriptCheck_splitPush,
