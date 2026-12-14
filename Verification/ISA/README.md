@@ -4058,6 +4058,13 @@ link and the reader, array and payloads remain live. The caller
 still supplies fresh storage. Replay with
 `lake build BtcLean.Impl.ISA.X86.EvalPayloadSequenceAllocator`.
 
+[The x86-64 locking push](../../BtcLean/Impl/ISA/X86/EvalSplitReturn.lean)
+starts at opcode zero with 1 to 999 inherited slots in a full array.
+The checked growth branch moves the headers, copies the new payload
+and retires the old array. The interpreter releases the reader at
+its actual size before returning both the earlier and new items.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifySplitPrior`.
+
 [X86.Eval.Payload.returns_sequence](../../BtcLean/Impl/ISA/X86/EvalPayloadSequence.lean)
 follows every push through the x86-64 interpreter. At exhaustion
 the interpreter releases the reader at its capacity and returns

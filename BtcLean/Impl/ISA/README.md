@@ -1337,6 +1337,9 @@ Checked claims:
 * [X86.Verify.SequencePool.Witness.entry](X86/VerifySequencePoolWitness.lean)
   checks the x86-64 verifier with witness and P2SH enforcement.
   [entryLimit](X86/VerifySequencePoolWitness.lean) covers the first excess push.
+* [X86.Verify.SplitReady.push](X86/VerifySplitPrior.lean)
+  returns from the second interpreter with the unlocking item
+  and locking payload in the same two-slot allocation.
 * [X86.Verify.reachSplitPush](X86/VerifySplitEntry.lean)
   starts the locking interpreter with the copied unlocking bytes,
   the saved caller and a readable locking script when flags are off.

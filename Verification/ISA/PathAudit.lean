@@ -454,6 +454,12 @@ import BtcLean.Impl.ISA.X86.VerifySplitCall
 import BtcLean.Impl.ISA.X86.VerifySplitPath
 import BtcLean.Impl.ISA.X86.VerifySplitContext
 import BtcLean.Impl.ISA.X86.VerifySplitReady
+import BtcLean.Impl.ISA.X86.EvalSplitRead
+import BtcLean.Impl.ISA.X86.EvalSplitPoint
+import BtcLean.Impl.ISA.X86.EvalSplitGrow
+import BtcLean.Impl.ISA.X86.EvalSplitRuntime
+import BtcLean.Impl.ISA.X86.EvalSplitReturn
+import BtcLean.Impl.ISA.X86.VerifySplitPrior
 import BtcLean.Impl.ISA.X86.VerifySplitEntry
 import BtcLean.Impl.ISA.X86.VerifySequencePool
 import BtcLean.Impl.ISA.Core.SequenceWitness
@@ -1626,6 +1632,7 @@ run_cmd do
     ``ISA.X86.Verify.returns_positive,
     ``ISA.X86.VerifyWitness.agrees, ``ISA.X86.VerifyWitness.positiveRun,
     ``ISA.X86.VerifyPairExample.agrees, ``ISA.X86.VerifyPairExample.accepted,
+    ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
     ``ISA.X86.VerifySequenceExample.accepted,
@@ -4299,6 +4306,14 @@ run_cmd do
           ``ISA.X86.Eval.Numeric.returns_positive, ``ISA.X86.checked_arrives_block,
           ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.SplitReady.push then
+      for part in [``ISA.X86.Verify.SplitReady.prior, ``ISA.X86.Eval.Payload.Split.returns_full,
+          ``ISA.X86.Eval.Payload.Split.read, ``ISA.X86.Eval.Payload.Split.readStack,
+          ``ISA.X86.Eval.Payload.Split.readFrame, ``ISA.X86.Eval.Payload.Split.grow,
+          ``ISA.X86.Eval.Payload.fullPush, ``ISA.X86.Eval.Payload.firstWithCounters,
+          ``ISA.X86.Eval.Payload.Sequence.finish, ``ISA.X86.Eval.Payload.SpareReady.check,
+          ``ISA.X86.Eval.Payload.Sequence.Point.updated, ``ISA.X86.StackCopy.returns_growth] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.reachSplitPush then
       for part in [``ISA.X86.Verify.reachUnlocking, ``ISA.X86.Verify.skipBackup,
           ``ISA.X86.Verify.secondWithHeaders, ``ISA.X86.Verify.firstSaved,
