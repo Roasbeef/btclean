@@ -1377,6 +1377,13 @@ separation of the receiver and destination. These are method
 contracts. Replay the proofs about their effects with
 `lake build BtcLean.Impl.ISA.Core.RipemdFinalize`.
 
+The shared [Core memcmp contract](../../BtcLean/Impl/ISA/Core/Memcmp.lean)
+reads both operands from the incoming memory. The signed low 32 bits
+have the sign of the first unsigned byte difference or are zero for
+equal operands. The architecture-specific caller must justify the
+linked import, permissions, return registers and scratch.
+Replay with `lake build BtcLean.Impl.ISA.Core.Memcmp`.
+
 The [Core SHA-256 receiver](../../BtcLean/Impl/ISA/Core/ShaState.lean)
 starts with eight 32-bit words in little-endian order and a zero
 64-bit byte count at offset 96. The unused block needs no initial

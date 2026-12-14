@@ -594,6 +594,9 @@ Checked claims:
   SHA-256 bytes remain pending in Core's RIPEMD-160 receiver.
   [Buffered.digest](Core/RipemdFinalize.lean) proves that the
   20-byte output matches RIPEMD-160 of those bytes.
+* [Core.Memcmp.Response.zero](Core/Memcmp.lean) checks that the
+  C result is zero exactly when the two represented ranges agree.
+  A mismatch determines the sign from the first unequal byte.
 * [Core.Sha.Initial.after](Core/ShaState.lean) preserves the eight
   initial SHA-256 words and the zero byte count across writes
   outside the 104-byte receiver.

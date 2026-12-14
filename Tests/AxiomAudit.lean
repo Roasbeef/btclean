@@ -1594,6 +1594,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Ripemd.sum_framed
 #assert_axioms BtcLean.Impl.ISA.Ripemd.Buffered.digest
 #assert_axioms BtcLean.Impl.ISA.DigestEqual.agrees
+#assert_axioms BtcLean.Impl.ISA.Core.Memcmp.reads
+#assert_axioms BtcLean.Impl.ISA.Core.Memcmp.Result.prefix
+#assert_axioms BtcLean.Impl.ISA.Core.Memcmp.Result.first
+#assert_axioms BtcLean.Impl.ISA.Core.Memcmp.Result.zero
+#assert_axioms BtcLean.Impl.ISA.Core.Memcmp.Response.canonical
+#assert_axioms BtcLean.Impl.ISA.Core.Memcmp.Response.possible
+#assert_axioms BtcLean.Impl.ISA.Core.Memcmp.Response.zero
 #assert_axioms BtcLean.Impl.ISA.Core.Sha.Initial.after
 #assert_axioms BtcLean.Impl.ISA.Core.Ripemd.StateAt.after
 #assert_axioms BtcLean.Impl.ISA.Core.Ripemd.Initial.after

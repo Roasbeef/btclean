@@ -678,6 +678,7 @@ import BtcLean.Impl.ISA.Spend.DupFour
 import BtcLean.Impl.ISA.Spend.DupBoundary
 import BtcLean.Impl.ISA.RipemdReply
 import BtcLean.Impl.ISA.DigestEqual
+import BtcLean.Impl.ISA.Core.Memcmp
 import BtcLean.Impl.ISA.Core.ShaState
 import BtcLean.Impl.ISA.Core.RipemdFinalize
 import BtcLean.Impl.ISA.ShaReply
@@ -1113,6 +1114,19 @@ run_cmd do
       (``ISA.Core.Sha.rounds_pad, ``ISA.Core.Sha.rounds),
       (``ISA.Core.Sha.resume, ``ISA.Core.Sha.rounds_append),
       (``ISA.Core.Sha.resume, ``ISA.Core.Sha.rounds_pad),
+      (``ISA.Core.Memcmp.Result, ``BitVec.toInt),
+      (``ISA.Core.Memcmp.Result, ``BitVec.truncate),
+      (``ISA.Core.Memcmp.Response, ``ISA.Core.Memcmp.bytes),
+      (``ISA.Core.Memcmp.Response, ``ISA.Core.Memcmp.Result),
+      (``ISA.Core.Memcmp.Result.prefix, ``List.compare_cons_cons),
+      (``ISA.Core.Memcmp.Result.first, ``List.compare_cons_cons),
+      (``ISA.Core.Memcmp.Result.first, ``UInt8.toNat),
+      (``ISA.Core.Memcmp.Result.first, ``Nat.compare_eq_ite_lt),
+      (``ISA.Core.Memcmp.Result.zero, ``BitVec.toInt_inj),
+      (``ISA.Core.Memcmp.Response.possible, ``ISA.Core.Memcmp.Response.canonical),
+      (``ISA.Core.Memcmp.Response.zero, ``ISA.Core.Memcmp.reads),
+      (``ISA.Core.Memcmp.Response.zero, ``ISA.Core.Memcmp.Result.zero),
+      (``ISA.Core.Memcmp.Response.canonical, ``ISA.Core.Memcmp.Response),
       (``ISA.Core.Sha.write, ``ISA.Core.Sha.chaining),
       (``ISA.Core.Sha.write, ``ISA.Core.Sha.complete),
       (``ISA.Core.Sha.write, ``ISA.Core.Sha.pending),

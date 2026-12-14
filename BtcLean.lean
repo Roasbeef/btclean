@@ -1678,6 +1678,7 @@ import BtcLean.Impl.ISA.TokenSlice
 import BtcLean.Impl.ISA.RipemdState
 import BtcLean.Impl.ISA.RipemdReply
 import BtcLean.Impl.ISA.DigestEqual
+import BtcLean.Impl.ISA.Core.Memcmp
 import BtcLean.Impl.ISA.Core.ShaState
 import BtcLean.Impl.ISA.Core.RipemdState
 import BtcLean.Impl.ISA.Core.RipemdWrite
