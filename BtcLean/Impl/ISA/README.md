@@ -1524,6 +1524,10 @@ Checked claims:
   follows the next GetScriptOp call at the selected commitment. The
   reader holds the expected 20 bytes and the third stack slot still
   holds the independently computed digest.
+* [X86.Verify.SequencePool.KeyHash.pushCommitment](X86/VerifyUnlockPushCommitment.lean)
+  copies the selected 20-byte commitment into slot four of the same
+  stack. The depth test continues at +723 with the computed digest
+  and the selected bytes in separate allocations.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

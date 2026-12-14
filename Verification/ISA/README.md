@@ -5539,6 +5539,14 @@ Its exact bytes come from the locking script. The stack still owns three
 items and the next byte is OP_EQUALVERIFY. No comparison has run.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockReadCommitment`.
 
+[SequencePool.KeyHash.pushCommitment](../../BtcLean/Impl/ISA/X86/VerifyUnlockPushCommitment.lean)
+checks the in-place insertion of the commitment after the hash calls.
+The modeled allocator and memmove replies preserve the first three
+items and the reader. The comparison operands occupy separate 20-byte
+buffers. EvalScript reaches +723 with OP_EQUALVERIFY and OP_CHECKSIG
+unread. Equality of the two operands is still open.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockPushCommitment`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

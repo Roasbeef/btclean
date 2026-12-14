@@ -102,7 +102,9 @@ private theorem kept {a : Word}
     Span (spareKept (inserting live buf cap items) sp) a n :=
   ⟨(held fit).1, fun i hi => ⟨insertingLive ((held fit).2 i hi), away i hi⟩⟩
 
-private theorem inplace (ready : Supply s.mem items.length)
+/-- The same concrete allocator serves an in-place insertion with the
+active reader, earlier payloads and entire header array still live. -/
+theorem inplace (ready : Supply s.mem items.length)
     (earlier : Earlier live items) (depth : items.length ≤ 1000)
     (small : cap ≤ 520) (size : n ≤ 520) (bound : count ≤ 2000) :
     SpillRuntime permissions (inserting live (reader cap) cap items) respond

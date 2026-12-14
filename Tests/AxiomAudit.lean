@@ -5685,6 +5685,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCommitment.read
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LiteralRead.state
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.readCommitment
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.inplace
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LiteralReady.space
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LiteralReady.room
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LiteralReady.push
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LiteralPush.kept
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LiteralPush.stored
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LiteralPush.main
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LiteralPush.updated
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LiteralPush.check
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PushedCommitment.pair
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.pushCommitment
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.body
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.stub
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.loaded
