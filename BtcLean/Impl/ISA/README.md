@@ -1511,6 +1511,10 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.Verify.MainStack.enterDup](RV64/VerifyUnlockDup.lean)
+  dispatches a leading OP_DUP with an occupied stack. At the
+  handler entry the count is one and the cursor points to the
+  exact remaining bytes of the locking program.
 * [RV64.Verify.reachUnlockSequence](RV64/VerifyUnlockSequence.lean)
   carries a nonempty scriptSig of up to 1,000 nonempty pushes into
   the locking interpreter. The main stack retains all occupied

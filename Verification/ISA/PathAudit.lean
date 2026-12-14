@@ -162,6 +162,7 @@ import BtcLean.Impl.ISA.RV64.VerifySplitResources
 import BtcLean.Impl.ISA.RV64.VerifySplitSpend
 import BtcLean.Impl.ISA.RV64.VerifySplitEntry
 import BtcLean.Impl.ISA.RV64.VerifyUnlockSequence
+import BtcLean.Impl.ISA.RV64.VerifyUnlockDup
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
@@ -719,6 +720,7 @@ run_cmd do
   for (entry, general) in [
       (``ISA.RV64.Eval.Payload.Sequence.Inherited.read, ``ISA.RV64.Eval.Payload.Sequence.Inherited.afterRead),
       (``ISA.RV64.Eval.Payload.Sequence.Position.growth, ``ISA.RV64.Eval.Payload.Sequence.Context.growthAt),
+      (``ISA.RV64.Eval.handlerAtWithCursor, ``ISA.RV64.Eval.handlerAtWithState),
       (``ISA.RV64.Eval.handlerAt, ``ISA.RV64.Eval.handlerAtWithCursor),
       (``ISA.RV64.Eval.Dup.enter, ``ISA.RV64.Eval.handlerAtWithCursor),
       (``ISA.RV64.Eval.Payload.Sequence.Current.insert,
@@ -1516,6 +1518,8 @@ run_cmd do
     ``ISA.RV64.Verify.returns_dup, ``ISA.RV64.VerifyDupFixture.agrees,
     ``ISA.RV64.VerifySplitFixture.agrees,
     ``ISA.RV64.Verify.returns_splitPush,
+    ``ISA.RV64.Verify.MainStack.enterDup, ``ISA.RV64.Eval.Dup.enterPrefix,
+    ``ISA.RV64.Eval.handlerAtWithState,
     ``ISA.RV64.Verify.reachUnlockSequence,
     ``ISA.RV64.Verify.reachSplitPush,
     ``ISA.RV64.VerifySequenceExample.agrees,
@@ -3412,6 +3416,16 @@ run_cmd do
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.returns_sequence] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Verify.MainStack.enterDup then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Verify.MainStack.inherited, ``ISA.RV64.Verify.DupTable.after,
+          ``ISA.RV64.Verify.Legacy.restore, ``ISA.RV64.Verify.Locking.protectedReads,
+          ``ISA.RV64.Verify.Zero.protectedReads, ``ISA.RV64.Eval.Dup.enterPrefix,
+          ``ISA.RV64.Eval.Dup.Prefix.suffix, ``ISA.RV64.Eval.Payload.Sequence.Inherited.afterRead] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Eval.firstTokenWithMask, ``ISA.RV64.Eval.handlerAtWithState,
+          ``ISA.RV64.Eval.dispatchOpcode, ``ISA.RV64.Eval.charge, ``ISA.Core.ScriptRange.drop] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.Verify.reachUnlockSequence then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.RV64.Verify.reachSigWithWitness, ``ISA.RV64.Verify.setupSequenceAt,

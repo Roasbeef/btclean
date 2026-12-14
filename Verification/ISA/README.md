@@ -2717,6 +2717,14 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+For a locking program beginning with OP_DUP, the
+[RV64 prefix](../../BtcLean/Impl/ISA/RV64/EvalDupPrefix.lean)
+leaves the reader empty and the original script end intact.
+The [handler entry](../../BtcLean/Impl/ISA/RV64/VerifyUnlockDup.lean)
+at `EvalScript + 4600` retains the occupied stack and its entire
+unread script suffix. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyUnlockDup`.
+
 The [RV64 unlocking loop](../../BtcLean/Impl/ISA/RV64/VerifyUnlockSequence.lean)
 uses the same reader and stack-growth proofs as the locking loop.
 It starts with an empty stack. After the first call returns to

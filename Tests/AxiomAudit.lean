@@ -3248,6 +3248,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.sequenceStackAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.unlockFrame
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.reachUnlockSequence
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.handlerAtWithState
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.Prefix.suffix
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.enterPrefix
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.MainStack.inherited
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.MainStack.enterDup
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Suffix.continuationWithStack
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Zero.siteAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.restore

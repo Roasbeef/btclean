@@ -49,9 +49,9 @@ theorem AtHandler.withRoom {pos count : Nat} {t : State}
       using h
   simpa only [AtHandler, opcodeOffset, CopiesOpcode, low, ite_true, true_or] using h
 
-/-- Dispatch retains the reader's next byte and balanced condition
-stack, including when it charges a counted operation. -/
-theorem handlerAtWithCursor {pos count : Nat} {start : Word} {bytes : List UInt8} {t : State}
+/-- Dispatch retains the cursor and condition depth. The only
+memory change is the operation count store for a counted opcode. -/
+theorem handlerAtWithState {pos count : Nat} {start : Word} {bytes : List UInt8} {t : State}
     {saved : Memory} (prog : Program p m base sp guard canary r start stop bytes)
     (decoded : DecodedAt base sp data stop pos count op r t)
     (frame : AfterRead r m t.mem sp) (mask : readLE t.mem (sp + 64) 8 = enabledMask)
@@ -64,7 +64,8 @@ theorem handlerAtWithCursor {pos count : Nat} {start : Word} {bytes : List UInt8
       (base + 1318 + 0x365c6e#64 + word (4 * (op.toNat - 79))) 4) :
     CheckedArrives p t (fun u =>
       AtHandler p m r base sp guard canary stop pos count op u ∧
-        readLE u.mem (sp + 208) 8 = data + 1 ∧ readLE u.mem (sp + 96) 8 = 0) := by
+        readLE u.mem (sp + 208) 8 = data + 1 ∧ readLE u.mem (sp + 96) 8 = 0 ∧
+        u.mem = if 96 < op.toNat then charged t.mem sp count else t.mem) := by
   obtain ⟨pc, rs, heap⟩ := t
   obtain ⟨site, ⟨top, gp, tp, stk, scr, err⟩, ok, ver,
     index, active, endPtr, _, depth, old, _, cursor, opcode, vec⟩ := decoded
@@ -103,8 +104,28 @@ theorem handlerAtWithCursor {pos count : Nat} {start : Word} {bytes : List UInt8
     · exact frame
   split
   · simp (disch := decide) only [charged, DisjointRead.read_field]
-    exact ⟨cursor, depth⟩
-  exact ⟨cursor, depth⟩
+    exact ⟨cursor, depth, trivial⟩
+  exact ⟨cursor, depth, rfl⟩
+
+/-- Dispatch retains the reader's next byte and balanced condition
+stack, including when it charges a counted operation. -/
+theorem handlerAtWithCursor {pos count : Nat} {start : Word} {bytes : List UInt8} {t : State}
+    {saved : Memory} (prog : Program p m base sp guard canary r start stop bytes)
+    (decoded : DecodedAt base sp data stop pos count op r t)
+    (frame : AfterRead r m t.mem sp) (mask : readLE t.mem (sp + 64) 8 = enabledMask)
+    (exit : ExitFrame p saved t.mem base sp guard canary r)
+    (limit : count ≤ 201) (ordinary : op.toNat ≠ 171)
+    (table : Text.Mapped (base + 1318 + 0x365c6e#64) coreRV64EvalDispatch m)
+    (apart : Numeric.SeparateData r sp (base + 1318 + 0x365c6e#64) coreRV64EvalDispatch.size)
+    (reader : DisjointRead (sp + -112) 112 (base + 1318 + 0x365c6e#64) coreRV64EvalDispatch.size)
+    (read : 78 < op.toNat → CopiesOpcode op count → op.toNat - 79 ≤ 107 → DataAccess p.readable
+      (base + 1318 + 0x365c6e#64 + word (4 * (op.toNat - 79))) 4) :
+    CheckedArrives p t (fun u =>
+      AtHandler p m r base sp guard canary stop pos count op u ∧
+        readLE u.mem (sp + 208) 8 = data + 1 ∧ readLE u.mem (sp + 96) 8 = 0) := by
+  obtain ⟨u, trace, state, cursor, depth, _⟩ :=
+    handlerAtWithState prog decoded frame mask exit limit ordinary table apart reader read
+  exact ⟨u, trace, state, cursor, depth⟩
 
 /-- After a successful token read with an empty data vector, the
 linked dispatch reaches the handler for the current operation count.
