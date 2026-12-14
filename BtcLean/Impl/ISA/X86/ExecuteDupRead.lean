@@ -2,11 +2,11 @@ import BtcLean.Impl.ISA.X86.ExecuteDupCharge
 import BtcLean.Impl.ISA.X86.ExecuteSplitSpend
 
 /-!
-  # The x86-64 Step read for OP_DUP
+  # The x86-64 Step read for a one-byte opcode
 
   Next selects the opcode from the current byte of the active
-  script. The operand of OP_DUP is on the main stack, so all
-  three data arguments to executeOpcode are zero.
+  script. Opcodes of width one, including OP_DUP, pass three
+  zero words for the executeOpcode data argument.
 
   Checked claims:
   * The selected byte and actual suffix determine the checked
@@ -43,17 +43,18 @@ variable {u w : State} {bytes sig rest : List UInt8} {pos start cap count : Nat}
 /-- OP_DUP has no immediate data bytes. -/
 def dupToken : Script.Token := ⟨118, []⟩
 
-/-- The tokenizer consumes exactly the current OP_DUP and reaches
+/-- The tokenizer consumes exactly one opcode byte and reaches
 the opcode call with the specified index and preceding count. -/
-theorem PushReady.readDup
+theorem PushReady.readOne {byte : UInt8}
     (ready : PushReady live m old fs vm main bp ra g data index bytes pos capacity.toNat
       d ordinal (word count) s)
     (images : Images p live old m) (image : ParserImage p live m old g)
     (ctx : ParseInput p live m old g data capacity bytes)
     (access : StepAccess p (child old) vm g data bytes)
-    (bound : bytes.length ≤ 10000) (op : bytes[pos]'ready.remaining.1 = 118) :
+    (bound : bytes.length ≤ 10000) (op : bytes[pos]'ready.remaining.1 = byte)
+    (single : BtcLean.Impl.Btcd.RiscV.OpcodeTable.width byte = 1) :
     Spend.Parses (bytes.drop (pos + 1)) ∧
-    ∃ u, ReadOpcode p s (child old) vm data bytes pos capacity.toNat dupToken
+    ∃ u, ReadOpcode p s (child old) vm data bytes pos capacity.toNat ⟨byte, []⟩
       (bytes.drop (pos + 1)) ordinal (word count) u := by
   obtain ⟨pc, regs, flags, out, tls⟩ := s
   obtain ⟨addr, top, base, receiver, thread, _, lo, hi⟩ := ready.entry
@@ -67,26 +68,27 @@ theorem PushReady.readDup
       (by rw [thread, ready.kept _ _ image.guard image.apart]; exact image.room)
       idx scripts valid ready.input ready.remaining.1 (by omega) ctx.fits ctx.limit
       ready.remaining.2 ready.position ready.prior ready.charged
-  rw [op] at read
-  change some (dupToken, bytes.drop (pos + 1)) = some (tok, tail) at read
+  rw [op, BtcLean.Impl.Btcd.RiscV.OpcodeTable.read_of_width_one _ _ single] at read
   cases Option.some.inj read
   exact ⟨parsed, u, run⟩
 
 /-- The call has a nil immediate slice. The pushed continuation is
 already in memory, so storing the same link again leaves it unchanged. -/
-theorem ReadOpcode.dupCall
-    (read : ReadOpcode p s sp vm data bytes pos cap dupToken rest ordinal (word count) u) :
-    OpcodeCall u.mem sp s.fsBase vm (s.regs 14) 118 u := by
+theorem ReadOpcode.oneCall {byte : UInt8}
+    (read : ReadOpcode p s sp vm data bytes pos cap ⟨byte, []⟩ rest ordinal (word count) u)
+    (single : BtcLean.Impl.Btcd.RiscV.OpcodeTable.width byte = 1) :
+    OpcodeCall u.mem sp s.fsBase vm (s.regs 14) byte u := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, call, _⟩ := read
   obtain ⟨pc, rsp, base, thread, tls, lo, hi, receiver, op, ptr, len, room, link⟩ := call
+  simp only [sliceBase, sliceCapacity, single, ↓reduceIte] at ptr room
   refine ⟨pc, rsp, base, thread, tls, lo, hi, receiver, op, ptr, len, room, ?_⟩
   rw [link]
   exact (BtcLean.Impl.Btcd.RiscV.store64_twice ..).symm
 
 /-- The token reader updates only the tokenizer and frame. It
 preserves the flags, active script and old stack depth. -/
-theorem ReadOpcode.dupContext
-    (read : ReadOpcode p s sp vm data bytes pos cap dupToken rest ordinal (word count) u)
+theorem ReadOpcode.readContext
+    (read : ReadOpcode p s sp vm data bytes pos cap token rest ordinal (word count) u)
     (gap : DisjointRead sp 440 vm 440) (context : PushContext s.mem vm index)
     (head : SliceAt s.mem (vm + 288) main (word d) (word 1003)) :
     PushContext u.mem vm index ∧ PushControl vm s.mem u.mem ∧
@@ -103,5 +105,37 @@ theorem ReadOpcode.dupContext
   · simp (disch := decide) only [PushControl, field, and_self]
   simp (disch := decide) only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd, field] at head ⊢
   exact head
+
+/-- The tokenizer consumes exactly the current OP_DUP and reaches
+the opcode call with the specified index and preceding count. -/
+theorem PushReady.readDup
+    (ready : PushReady live m old fs vm main bp ra g data index bytes pos capacity.toNat
+      d ordinal (word count) s)
+    (images : Images p live old m) (image : ParserImage p live m old g)
+    (ctx : ParseInput p live m old g data capacity bytes)
+    (access : StepAccess p (child old) vm g data bytes)
+    (bound : bytes.length ≤ 10000) (op : bytes[pos]'ready.remaining.1 = 118) :
+    Spend.Parses (bytes.drop (pos + 1)) ∧
+    ∃ u, ReadOpcode p s (child old) vm data bytes pos capacity.toNat dupToken
+      (bytes.drop (pos + 1)) ordinal (word count) u :=
+  ready.readOne images image ctx access bound op (by decide)
+
+/-- The call has a nil immediate slice. The pushed continuation is
+already in memory, so storing the same link again leaves it unchanged. -/
+theorem ReadOpcode.dupCall
+    (read : ReadOpcode p s sp vm data bytes pos cap dupToken rest ordinal (word count) u) :
+    OpcodeCall u.mem sp s.fsBase vm (s.regs 14) 118 u :=
+  read.oneCall (by decide)
+
+/-- The token reader updates only the tokenizer and frame. It
+preserves the flags, active script and old stack depth. -/
+theorem ReadOpcode.dupContext
+    (read : ReadOpcode p s sp vm data bytes pos cap dupToken rest ordinal (word count) u)
+    (gap : DisjointRead sp 440 vm 440) (context : PushContext s.mem vm index)
+    (head : SliceAt s.mem (vm + 288) main (word d) (word 1003)) :
+    PushContext u.mem vm index ∧ PushControl vm s.mem u.mem ∧
+    SliceAt u.mem (vm + 288) main (word d) (word 1003) ∧
+    readLE u.mem (vm + 376) 8 = word count :=
+  read.readContext gap context head
 
 end BtcLean.Impl.ISA.X86.Execute

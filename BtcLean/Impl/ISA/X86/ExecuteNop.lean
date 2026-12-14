@@ -3,13 +3,14 @@ import BtcLean.Impl.ISA.X86.ExecuteSecondToken
 /-!
   # Counting opcodes on x86-64
 
-  OP_NOP and OP_DUP are above OP_16. The method increments the operation count
+  OP_NOP, OP_DUP and OP_HASH160 are above OP_16. The method increments the operation count
   before looking up the handler. The linked jump table selects
   the shared NOP handler, which returns nil for OP_NOP.
 
   Checked claims:
-  * Eligible bytes from OP_NOP through OP_TUCK reach dispatch and
-    increment the count with fewer than 201 preceding operations.
+  * Eligible opcodes in 97..125 and 154..255, except 101, 102 and
+    171, reach dispatch with a single added charge when the prior
+    count is below 201.
   * The OP_NOP handler restores the opcode frame with both error
     words zero.
 -/
@@ -63,17 +64,20 @@ def Counted (p : Permissions) (op : UInt8) (n : Nat) : Prop :=
 /-- The counter path for OP_NOP. -/
 def CountNop (p : Permissions) (n : Nat) : Prop := Counted p 97 n
 
-/-- With fewer than 201 preceding operations, any eligible byte
-from OP_NOP through OP_TUCK reaches dispatchOpcode. -/
-theorem countedAt {op : UInt8} {n : Nat} (bound : n < 201)
-    (lo : 96 < op.toNat) (hi : op.toNat ≤ 125)
-    (legal : op.toNat ≠ 101 ∧ op.toNat ≠ 102) : Counted p op n := by
+/-- A counted opcode outside the disabled arithmetic range, other
+than VERIF, VERNOTIF and CODESEPARATOR, takes the common dispatch
+path on a plain active script. -/
+theorem countedRange {op : UInt8} {n : Nat} (bound : n < 201)
+    (lo : 96 < op.toNat) (range : op.toNat ≤ 125 ∨ 154 ≤ op.toNat)
+    (legal : op.toNat ≠ 101 ∧ op.toNat ≠ 102) (ordinary : op.toNat ≠ 171) :
+    Counted p op n := by
   intro m r f sp fs vm mapped ex read byte engine writable safe record count tap depth minimal
     ptr pos write
   x86_block mapped
   simp only [zeroAdd, addZero, byte]
   refine ⟨read, ?_⟩
-  have low : (op.toBitVec.zeroExtend 64).toNat ≤ 125 := by simpa using hi
+  have eq : (op.toBitVec.zeroExtend 64).toNat = op.toNat := by simp
+  have byteBound := op.toNat_lt
   have high : (27 : Word).toNat < (op.toBitVec.zeroExtend 64 + -126).toNat := by
     rw [BitVec.toNat_add]
     change 27 < ((op.toBitVec.zeroExtend 64).toNat + 18446744073709551490) % 2 ^ 64
@@ -81,7 +85,7 @@ theorem countedAt {op : UInt8} {n : Nat} (bound : n < 201)
   rw [ite_eq_left (by rw [Bool.not_eq_true']; exact Bool.eq_false_iff.mpr (above high))]
   have scaled : (op.toBitVec.zeroExtend 64 <<< 56).toNat = op.toNat * 2 ^ 56 := by
     rw [BitVec.toNat_shiftLeft]
-    rw [show (op.toBitVec.zeroExtend 64).toNat = op.toNat by simp]
+    rw [eq]
     omega
   x86_block mapped
   rw [ite_eq_right (by rw [beq_iff_eq]; intro h; rw [h] at scaled; simp at scaled; omega)]
@@ -140,6 +144,13 @@ theorem countedAt {op : UInt8} {n : Nat} (bound : n < 201)
     ptr, rfl, rfl, rfl, rfl, rfl⟩
   dsimp only
   decide
+
+/-- With fewer than 201 preceding operations, any eligible byte
+from OP_NOP through OP_TUCK reaches dispatchOpcode. -/
+theorem countedAt {op : UInt8} {n : Nat} (bound : n < 201)
+    (lo : 96 < op.toNat) (hi : op.toNat ≤ 125)
+    (legal : op.toNat ≠ 101 ∧ op.toNat ≠ 102) : Counted p op n :=
+  countedRange bound lo (.inl hi) legal (by omega)
 
 /-- With fewer than 201 preceding operations, the linked count
 check passes and OP_NOP reaches dispatchOpcode. -/

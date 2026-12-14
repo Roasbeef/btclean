@@ -964,6 +964,16 @@ The operation count advances once. The two top headers refer to
 the same bytes, including when the source is the unlocking script.
 The new depth can be 1,001 before Step checks the limit.
 
+[X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
+continues the P2PKH caller from the Step after OP_DUP. The
+[checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
+charge the second operation and follow slot 169 to the branch at
+dispatchOpcode +2411. The CALL saves +2437 and enters the linked
+opcodeHash160 with the original receiver, opcode record and nil
+data slice. The signature and both key headers still reference
+their original bytes. This stops before the callee's first fetch.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessHashCall`.
+
 [X86.EngineWitness.KeyHash.selected](../../BtcLean/Impl/ISA/X86/EngineWitnessKeyHash.lean)
 loads two complete unlocking pushes and the corresponding spent
 output's P2PKH script into the indexed caller with zero flags.
