@@ -608,6 +608,12 @@ then follows the checked call to executeOpcode with the live record,
 data pointer, length, capacity and readable payload bytes.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteReadFirst`.
 
+[StackPush](../../BtcLean/Impl/ISA/StackPush.lean) models the
+stores made by both btcd dispatchers when the stack has room.
+The depth increases first, then the length, capacity and pointer
+fill the next 24-byte slot. The proof protects all earlier slots
+and reads outside the two written regions.
+
 [ExecuteNext](../../BtcLean/Impl/ISA/X86/ExecuteNext.lean) uses the
 checked tokenizer return for the first byte of a nonempty locking
 script when the unlocking script is empty. The cursor advances to

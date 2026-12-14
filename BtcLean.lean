@@ -679,6 +679,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteEntry
 import BtcLean.Impl.ISA.RV64.ExecuteStep
 import BtcLean.Impl.ISA.RV64.ExecuteFrame
 import BtcLean.Impl.ISA.TokenSlice
+import BtcLean.Impl.ISA.StackPush
 import BtcLean.Impl.ISA.RV64.ExecuteReadAccess
 import BtcLean.Impl.ISA.RV64.ExecuteReadReturn
 import BtcLean.Impl.ISA.RV64.ExecuteReadCall

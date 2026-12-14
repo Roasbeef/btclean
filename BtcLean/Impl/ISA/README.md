@@ -423,6 +423,9 @@ Checked claims:
   [readStep](RV64/ExecuteReadStep.lean) accepts an arbitrary live
   byte offset with a complete suffix and separate opcode and
   operation counters. The call passes the [exact data slice](TokenSlice.lean).
+* [StackPush.fields](StackPush.lean) describes the same four stores
+  on both targets. The new item keeps the source pointer, length
+  and capacity. The preceding headers stay unchanged.
 * [RV64.Execute.ToNext.run](RV64/ExecuteNext.lean) checks the first
   tokenizer return for an empty unlocking script. Step reloads the live
   record and empty payload for the call to executeOpcode.
