@@ -956,6 +956,9 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.hashReady](X86/EngineWitnessHashReady.lean)
   checks the depth after HASH160 and reaches the next Step at
   byte two with the signature, key and computed digest intact.
+* [X86.EngineWitness.KeyHash.keyHashPushed](X86/EngineWitnessKeyHashPushed.lean)
+  checks the direct push of the locking hash above the original
+  signature, key and computed digest. Step resumes at byte 23.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

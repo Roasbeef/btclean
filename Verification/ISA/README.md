@@ -1120,6 +1120,15 @@ The first three stack entries retain all their bytes, including
 the computed digest for each choice of primitive scratch.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessHashReady`.
 
+[X86.EngineWitness.KeyHash.keyHashPushed](../../BtcLean/Impl/ISA/X86/EngineWitnessKeyHashPushed.lean)
+checks the direct 20-byte push in the locking script. The fourth
+slot points three bytes into that script and has capacity 22.
+The two top slices agree byte for byte exactly when the second
+unlocking item hashes to the locking commitment. The push returns
+to Step +331 at cursor 23 with depth four, opcode index two and
+charge two. OP_EQUALVERIFY and OP_CHECKSIG have yet to run.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessKeyHashPushed`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
