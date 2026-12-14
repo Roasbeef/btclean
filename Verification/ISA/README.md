@@ -1731,6 +1731,31 @@ selected scripts, entry memory and access assumptions. It does not
 require a representation of witness contents or a signature checker.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyCountSpend`.
 
+[Verify.returns_opcodeFailure](../../BtcLean/Impl/ISA/RV64/VerifyOpcodeFailure.lean)
+checks the first nonempty script with SIGPUSHONLY off. It covers
+0 through 201 OP_NOPs followed by any of 140
+[failing opcodes](../../BtcLean/Impl/ISA/Spend/OpcodeFailure.lean)
+and an arbitrary suffix within 10,000 bytes. It needs readable
+script storage, the original dispatch and depth constants, and
+read permission for the selected table entry if dispatch uses it.
+
+[Eval.handlerAfterNops](../../BtcLean/Impl/ISA/RV64/EvalNopHandler.lean)
+uses the actual count and position. After 201 OP_NOPs a counted
+opcode fails with status 6 before the disabled test or table load.
+OP_RESERVED is uncounted and still reports 15. With room to
+execute, the [handlers](../../BtcLean/Impl/ISA/RV64/EvalOpcodeFailure.lean)
+report 16 for the 15 disabled bytes, 15 for the 75 invalid or
+VERIF bytes, 17 for 48 empty stack operations, 3 for OP_RETURN
+and 15 for base OP_CHECKSIGADD. In each case the
+[independent evaluator](../../BtcLean/Impl/ISA/Spend/Nops.lean)
+rejects the same selected input.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyOpcodeFailure`
+and `lake env lean Verification/ISA/PathAudit.lean`.
+[CoreSpendCheck](CoreSpendCheck.lean) exercises each opcode after
+one OP_NOP and four additional cases at counts 200 and 201 in
+both script positions.
+
 [Eval.readerAfterNops](../../BtcLean/Impl/ISA/RV64/EvalNopCursor.lean)
 checks a loop through up to 201 OP_NOPs in base mode. It reaches
 the reader with the remaining bytes, original end pointer, saved

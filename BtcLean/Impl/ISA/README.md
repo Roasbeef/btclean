@@ -1141,6 +1141,13 @@ Checked claims:
   OP_NOPs and one OP_1 through OP_16. The original locking script
   survives both allocations. The [template calls](RV64/VerifyNonmatchingCalls.lean)
   return false and the verifier checks for an unexpected witness.
+* [Eval.handlerAt](RV64/EvalFirstHandler.lean) checks dispatch
+  from a decoded one-byte token at any active position with the
+  mask and empty work vectors intact, excluding OP_CODESEPARATOR.
+  [Verify.returns_opcodeFailure](RV64/VerifyOpcodeFailure.lean)
+  uses this result for 140 failing opcode values following up to
+  201 OP_NOPs in either script. It checks which status takes
+  priority and proves agreement with the selected input's verdict.
 * [Eval.readerAfterNops](RV64/EvalNopCursor.lean) reaches the
   reader with the original remaining bytes and mask after up to
   201 OP_NOPs. [Verify.returns_malformedNops](RV64/VerifyMalformedNops.lean)

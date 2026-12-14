@@ -33,6 +33,21 @@ theorem invalidOffset (bad : Spend.InvalidOrVerIf op) : opcodeOffset op 0 = 840 
       opcodeOffset (UInt8.ofNat i) 0 = 840 := by decide +kernel
   simpa only [UInt8.ofNat_toNat] using all op.toNat op.toNat_lt bad
 
+/-- Invalid and VERIF bytes report a bad opcode at every active
+position where the operation limit allows execution. -/
+theorem AtHandler.returns_invalid {pos : Nat} {t : State}
+    (h : AtHandler p m r base sp guard canary stop pos 0 op t)
+    (bad : Spend.InvalidOrVerIf op) :
+    Returns p t (Failed 15 r m sp) := by
+  obtain ⟨pc, regs, heap⟩ := t
+  obtain ⟨target, ⟨top, gp, tp, _, _, err⟩, _, _, _, _, _, _, frame, saved, exit⟩ := h
+  dsimp only at target top gp tp err frame exit
+  rw [invalidOffset bad] at target
+  subst pc
+  obtain ⟨before, after, steps, ret, step, addr, restored, failed, status⟩ :=
+    returns_invalidError exit top gp tp err
+  exact ⟨before, after, steps, ret, step, addr, restored, failed, _, frame, status⟩
+
 /-- When the first byte is invalid or VERIF, base EvalScript
 reports SCRIPT_ERR_BAD_OPCODE and returns false for any suffix. -/
 theorem returns_invalid (prog : Program p m base sp guard canary r data stop (op :: tail))
@@ -43,15 +58,9 @@ theorem returns_invalid (prog : Program p m base sp guard canary r data stop (op
     (read : op.toNat - 79 ≤ 107 → DataAccess p.readable
       (base + 1318 + 0x365c6e#64 + word (4 * (op.toNat - 79))) 4) :
     Returns p ⟨base, r, m⟩ (Failed 15 r m sp) := by
-  obtain ⟨⟨pc, regs, heap⟩, run, target, ⟨top, gp, tp, _, _, err⟩, _, _, _, _, _, _,
-    frame, saved, exit⟩ :=
+  obtain ⟨t, run, selected⟩ :=
     firstHandler prog size bad.decode.1 bad.decode.2.1 table apart reader read
-  dsimp only at target top gp tp err frame exit
-  rw [invalidOffset bad] at target
-  subst pc
-  apply Returns.prepend run
-  obtain ⟨before, after, steps, ret, step, addr, restored, failed, status⟩ :=
-    returns_invalidError exit top gp tp err
-  exact ⟨before, after, steps, ret, step, addr, restored, failed, _, frame, status⟩
+  have h : AtHandler p m r base sp guard canary stop 0 0 op t := selected
+  exact Returns.prepend run (h.returns_invalid bad)
 
 end BtcLean.Impl.ISA.RV64.Eval

@@ -21,6 +21,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   Check first-token failures in both scriptSig and scriptPubKey.
   Check OP_RETURN and base OP_CHECKSIGADD with arbitrary bytes after them.
   Check malformed pushes and the count limit after a prefix of OP_NOPs.
+  Check 140 failing opcodes after OP_NOP and operation count priority.
   Check empty stack failures for 48 opcodes in both layouts.
   Check all 75 invalid or VERIF bytes on the active base path.
   Check all fifteen disabled opcodes with and without an error pointer.
@@ -868,6 +869,18 @@ def main : IO Unit := do
       157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 172, 173]
   for unlock in [true, false] do
     let name := if unlock then "scriptSig" else "scriptPubKey"
+    let disabled : List UInt8 :=
+      [126, 127, 128, 129, 131, 132, 133, 134, 141, 142, 149, 150, 151, 152, 153]
+    let invalid := [80, 98, 101, 102, 137, 138] ++ (List.range' 187 69).map UInt8.ofNat
+    -- If the failing opcode is skipped, OP_1 requests an unexpected allocation.
+    for (status, ops) in [(17, stackUsers), (16, disabled), (15, 186 :: invalid), (3, [106])] do
+      for op in ops do
+        CoreSpendCheck.checkFirstError unlock [97, op, 81] false 0x4000 status
+    for (count, op, status) in [(200, (106 : UInt8), 3), (201, 106, 6),
+        (201, 80, 15), (201, 126, 6)] do
+      let bytes := List.replicate count (97 : UInt8) ++ [op, 81]
+      CoreSpendCheck.checkFirstError unlock bytes true 0x4000 status (1800 + 220 * count)
+    IO.println s!"RV64 passed 144 {name} opcode failures after OP_NOPs."
     for (count, suffix, err) in [(1, [(1 : UInt8)], 0), (2, [76, 2, 1], 0x4000),
         (201, [77, 1], 0x4000), (202, [78], 0x4000)] do
       let bytes := List.replicate count (97 : UInt8) ++ suffix

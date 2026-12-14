@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.EvalHandlerReport
 import BtcLean.Impl.ISA.RV64.EvalStackHandlers
 
 /-!
@@ -24,6 +25,29 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {r : Nat → Word} {m : Memory}
   {base sp guard canary data stop : Word} {op : UInt8} {tail : List UInt8}
 
+/-- The selected stack operation reports underflow at any active
+position when the empty stack pointers still agree. -/
+theorem AtHandler.returns_underflow {pos : Nat} {t : State}
+    (h : AtHandler p m r base sp guard canary stop pos 0 op t)
+    (bad : op ∈ Spend.stackUsers)
+    (stack : Span p.readable (r 10) 24) (sa : (r 10).toNat % 8 = 0)
+    (safe : Numeric.SeparateData r sp (r 10) 24)
+    (child : DisjointRead (sp + -112) 112 (r 10) 24)
+    (empty : readLE m (r 10 + 8) 8 = readLE m (r 10) 8)
+    (load : DataAccess p.readable (base + 0x2ab478#64) 8) :
+    Returns p t (Failed 17 r m sp) := by
+  have ⟨_, ⟨_, _, _, stk, _, _⟩, _, _, _, _, _, _, frame, _⟩ := h
+  have field := Numeric.fieldAfterRead frame child safe
+  have still : readLE t.mem (t.regs 9 + 8) 8 = readLE t.mem (t.regs 9) 8 := by
+    rw [stk, show readLE t.mem (r 10 + 8) 8 = readLE m (r 10 + 8) 8 from
+      field 8 8 (by decide), empty]
+    exact (show readLE t.mem (r 10) 8 = readLE m (r 10) 8 by
+      simpa using field 0 8 (by decide)).symm
+  apply h.returns_report
+  intro mapped access align alt last out ex
+  exact underflow (r := t.regs) bad mapped access align alt last out (stk.symm ▸ stack)
+    (stk.symm ▸ sa) still load ex
+
 /-- The first instruction needs a main stack item. Starting with an
 empty vector, the linked interpreter returns SCRIPT_ERR_INVALID_STACK_OPERATION. -/
 theorem returns_underflow (prog : Program p m base sp guard canary r data stop (op :: tail))
@@ -39,38 +63,10 @@ theorem returns_underflow (prog : Program p m base sp guard canary r data stop (
     (empty : readLE m (r 10 + 8) 8 = readLE m (r 10) 8)
     (load : DataAccess p.readable (base + 0x2ab478#64) 8) :
     Returns p ⟨base, r, m⟩ (Failed 17 r m sp) := by
-  obtain ⟨⟨pc, regs, heap⟩, run, target, ⟨top, gp, tp, stk, _, err⟩, _, _, _, _, _, _,
-    frame, saved, exit⟩ :=
+  obtain ⟨t, run, selected⟩ :=
     firstHandler prog size (Spend.stackUser_range bad).1 (Spend.stackUser_range bad).2
       table apart reader read
-  dsimp only at target top gp tp stk err frame exit
-  subst pc
-  have field := Numeric.fieldAfterRead frame child safe
-  have still : readLE heap (regs 9 + 8) 8 = readLE heap (regs 9) 8 := by
-    rw [stk, show readLE heap (r 10 + 8) 8 = readLE m (r 10 + 8) 8 from
-      field 8 8 (by decide), empty]
-    exact (show readLE heap (r 10) 8 = readLE m (r 10) 8 by
-      simpa using field 0 8 (by decide)).symm
-  have out : regs 19 ≠ 0 → DataAccess p.writable (regs 19) 4 := by
-    rw [err]
-    exact fun nz => (exit.out nz).1
-  obtain ⟨⟨pc, live, mem⟩, bodyRun, addr, sp', gp', tp', no, cur, last, same⟩ :=
-    underflow (r := regs) bad exit.image (top.symm ▸ exit.access) (top.symm ▸ exit.aligned)
-      (top.symm ▸ exit.alt) (top.symm ▸ exit.last) out (stk.symm ▸ stack) (stk.symm ▸ sa)
-      still load exit.exec
-  dsimp only at addr sp' gp' tp' no cur last same
-  rw [err] at same
-  subst pc mem
-  apply Returns.prepend (run.trans bodyRun)
-  have fits : 0 + 1408 ≤ coreRV64EvalScript.size := by decide +kernel
-  have code := region_mapped exit.image 0 1408
-  have fetch := region_span exit.exec.2 fits
-  rw [BitVec.add_zero] at code fetch
-  have ex : TextAccess p base body.size := ⟨exit.exec.1, fetch⟩
-  have done := retireStatus (code := 17) exit (bodyRun.mapped code ex.2) ex
-    (sp'.trans top) (gp'.trans gp) (tp'.trans tp) cur last
-  rw [no] at done
-  obtain ⟨before, after, steps, ret, step, dest, restored, failed, status⟩ := done
-  exact ⟨before, after, steps, ret, step, dest, restored, failed, _, frame, status⟩
+  have h : AtHandler p m r base sp guard canary stop 0 0 op t := selected
+  exact Returns.prepend run (h.returns_underflow bad stack sa safe child empty load)
 
 end BtcLean.Impl.ISA.RV64.Eval

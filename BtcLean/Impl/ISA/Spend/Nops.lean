@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Spend.Constants
+import BtcLean.Impl.ISA.Spend.OpcodeFailure
 
 /-!
   # OP_NOP prefixes in the independent base Script evaluator
@@ -10,6 +11,8 @@ import BtcLean.Impl.ISA.Spend.Constants
   * Any legal prefix advances both counters by its length.
   * An incomplete push after a legal prefix reports the bad opcode error
     and rejects the first nonempty script.
+  * A failing opcode after up to 201 OP_NOPs rejects the selected input
+    at either script position.
   * Any 202nd counted opcode fails before processing the rest of the script.
   * Up to 201 OP_NOPs before an integer from 1 to 16 produce the
     same stack as the integer alone.
@@ -115,6 +118,53 @@ theorem scriptCheck_malformedNops (flags : Flags) {coins : List Coin} {i : Nat} 
   rw [scriptCheck_eq flags ordered selected spent]
   have fail := fun checker => eval_malformedNops flags checker (stack := []) (by decide)
     shape limit size bad
+  rcases place with sig | ⟨sig, pk⟩
+  · simp only [sig, verifyScript, verifyLegacyStacks, fail]
+    rfl
+  simp only [sig, pk, verifyScript, verifyLegacyStacks, eval_nil, fail]
+  rfl
+
+/-- A failing opcode following a legal prefix of OP_NOPs rejects
+the script. The operation count may reject it before dispatch. -/
+theorem eval_opcodeFailure (flags : Flags) (checker : SignatureChecker)
+    {op : UInt8} {tail bytes : List UInt8} {code : Nat}
+    (shape : bytes = List.replicate count 97 ++ op :: tail) (limit : count ≤ 201)
+    (size : bytes.length ≤ 10000) (bad : OpcodeFailure op code) :
+    ∃ err, eval flags .base checker 0 bytes [] = .error err := by
+  subst bytes
+  by_cases full : count = 201 ∧ 96 < op.toNat
+  · obtain ⟨rfl, high⟩ := full
+    rw [List.length_append, List.length_replicate, List.length_cons] at size
+    exact ⟨_, eval_overCount flags checker tail high (by decide) (by omega)⟩
+  have fits := Nat.not_lt_of_le size
+  rw [eval, evalState, ite_eq_right (by simp only [SigVersion.isPreTapscript,
+    fits, decide_false, Bool.and_false, Bool.false_eq_true, not_false_eq_true]),
+    runNops flags checker _ _ (by decide) limit,
+    run_cons_of_read _ (Token.read_of_lt (op := op) bad.bounds.1 tail)]
+  let script := List.replicate count 97 ++ op :: tail
+  obtain ⟨err, fail⟩ := bad.step_error flags checker script (script.length - tail.length)
+    count count (by omega)
+  refine ⟨err, ?_⟩
+  unfold counted
+  rw [fail]
+  rfl
+
+/-- In the first nonempty script a failing opcode after up to 201
+OP_NOPs rejects the selected input independently of the witness. -/
+theorem scriptCheck_opcodeFailure (flags : Flags) {coins : List Coin} {i : Nat} {tx : Tx}
+    {input : TxIn} {coin : Coin} {op : UInt8} {tail bytes : List UInt8} {code : Nat}
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (place : input.scriptSig.code.val = bytes ∨
+      (input.scriptSig.code.val = [] ∧ coin.output.scriptPubKey.code.val = bytes))
+    (shape : bytes = List.replicate count 97 ++ op :: tail) (limit : count ≤ 201)
+    (size : bytes.length ≤ 10000) (bad : OpcodeFailure op code) :
+    scriptCheck flags coins i tx = false := by
+  rw [scriptCheck_eq flags ordered selected spent]
+  let ctx : SpendContext := ⟨coins.map Coin.output, i, tx⟩
+  obtain ⟨_, fail⟩ := eval_opcodeFailure flags (ctx.signatureChecker none none)
+    shape limit size bad
+  unfold ctx at fail
   rcases place with sig | ⟨sig, pk⟩
   · simp only [sig, verifyScript, verifyLegacyStacks, fail]
     rfl
