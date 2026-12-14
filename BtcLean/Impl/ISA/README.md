@@ -1200,6 +1200,9 @@ Checked claims:
   sequence of nonempty data pushes within the byte, element and
   stack limits. The final stack has the payloads in reverse order.
   An empty sequence or a false top item rejects.
+* [Spend.PushExample.agree_four_sequence](Spend/SequenceWitness.lean)
+  instantiates the general four-way sequence theorem on input zero.
+  The checked programs push zero and then one. All four accept.
 * [Spend.PushExample.agree_four](Spend/PairWitness.lean) supplies
   every machine entry and runtime response for a two-push spend.
   Both clients on both architectures accept input zero.

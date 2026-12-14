@@ -57,6 +57,13 @@ witness. The empty sequence rejects. This specification supplies
 the target for longer machine runs. Replay with
 `lake build BtcLean.Impl.ISA.Spend.PushSequence`.
 
+[Spend.PushExample.agree_four_sequence](../../BtcLean/Impl/ISA/Spend/SequenceWitness.lean)
+supplies the four machine entries and all runtime responses for
+`01 00 4c 01 01`. The second item reuses the reader and forces
+the header array to grow from one slot to two. This example
+requires neither a bulk move nor an insertion into a spare slot.
+Replay with `lake build BtcLean.Impl.ISA.Spend.SequenceWitness`.
+
 [Spend.PushExample.agree_four](../../BtcLean/Impl/ISA/Spend/PairWitness.lean)
 instantiates `Spend.agree_pair` for all four pins on the input below.
 The two Core allocators keep the last header size in a private byte at
