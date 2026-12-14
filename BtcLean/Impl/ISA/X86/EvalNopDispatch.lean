@@ -44,16 +44,16 @@ private theorem scaled (i : Nat) (limit : i ≤ 107) :
   simp [word, ← BitVec.toNat_inj, BitVec.toNat_shiftLeft]
   omega
 
-/-- An in-bounds opcode selects its pinned table offset while
-preserving the stack, frame and script registers. -/
-theorem jumpIndexed {i : Nat} (limit : i ≤ 107) (code : Mapped base dispatch m)
+/-- The switch preserves the original opcode register, including
+when several opcodes share the same handler body. -/
+theorem jumpWithOpcode {i : Nat} (limit : i ≤ 107) (code : Mapped base dispatch m)
     (table : Mapped (base + 0x45e312#64) coreAMD64EvalDispatch m)
     (read : UserSpan p.readable (base + 0x45e312#64 + word (4 * i)) 4)
     (op : r 6 = word (79 + i)) (target : (base + jumpOffset i).toNat < 2 ^ 47)
     (ex : UserSpan p.executable base dispatch.size) :
     CheckedArrives p ⟨base + 0, r, f, m, fs⟩ (fun t =>
       t.pc = base + jumpOffset i ∧ t.mem = m ∧ t.fsBase = fs ∧
-      t.regs 4 = r 4 ∧ t.regs 5 = r 5 ∧ t.regs 12 = r 12) := by
+      t.regs 4 = r 4 ∧ t.regs 5 = r 5 ∧ t.regs 12 = r 12 ∧ t.regs 6 = r 6) := by
   x86_block code
   rw [op]
   simp only [zeroAdd]
@@ -65,7 +65,21 @@ theorem jumpIndexed {i : Nat} (limit : i ≤ 107) (code : Mapped base dispatch m
   refine ⟨read, ?_⟩
   rw [dispatch_offset (i := i) table (by decide +kernel) (by change 4 * i + 4 ≤ 432; omega)]
   rw [BitVec.add_comm _ base, BitVec.add_assoc]
-  exact ⟨target, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  exact ⟨target, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl, op⟩
+
+/-- An in-bounds opcode selects its pinned table offset while
+preserving the stack, frame and script registers. -/
+theorem jumpIndexed {i : Nat} (limit : i ≤ 107) (code : Mapped base dispatch m)
+    (table : Mapped (base + 0x45e312#64) coreAMD64EvalDispatch m)
+    (read : UserSpan p.readable (base + 0x45e312#64 + word (4 * i)) 4)
+    (op : r 6 = word (79 + i)) (target : (base + jumpOffset i).toNat < 2 ^ 47)
+    (ex : UserSpan p.executable base dispatch.size) :
+    CheckedArrives p ⟨base + 0, r, f, m, fs⟩ (fun t =>
+      t.pc = base + jumpOffset i ∧ t.mem = m ∧ t.fsBase = fs ∧
+      t.regs 4 = r 4 ∧ t.regs 5 = r 5 ∧ t.regs 12 = r 12) := by
+  obtain ⟨ok, t, run, pc, same, tls, rsp, bp, script, _⟩ :=
+    jumpWithOpcode (f := f) (fs := fs) limit code table read op target ex
+  exact ⟨ok, t, run, pc, same, tls, rsp, bp, script⟩
 
 /-- The linked table takes the active OP_NOP to the stack limit test. -/
 theorem jumpNop (code : Mapped base dispatch m)

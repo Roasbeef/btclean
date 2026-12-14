@@ -527,6 +527,7 @@ import BtcLean.Impl.ISA.X86.VerifyDupPool
 import BtcLean.Impl.ISA.X86.VerifyUnlockKeyHash
 import BtcLean.Impl.ISA.X86.VerifyUnlockPoolKeyHash
 import BtcLean.Impl.ISA.X86.VerifyUnlockPoolCopy
+import BtcLean.Impl.ISA.X86.VerifyUnlockPoolHash
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -998,11 +999,35 @@ run_cmd do
       (``ISA.X86.Eval.countNop, ``ISA.X86.Eval.countActive),
       (``ISA.X86.Eval.countActive, ``ISA.X86.Eval.chargeCounted),
       (``ISA.X86.Eval.jumpNop, ``ISA.X86.Eval.jumpIndexed),
-      (``ISA.X86.Eval.jumpIndexed, ``ISA.dispatch_offset),
       (``ISA.X86.Eval.dispatchNop, ``ISA.X86.Eval.countNop),
       (``ISA.X86.Eval.dispatchNop, ``ISA.X86.Eval.jumpNop),
-      (``ISA.X86.Eval.Dup.route, ``ISA.X86.Eval.countActive),
-      (``ISA.X86.Eval.Dup.route, ``ISA.X86.Eval.jumpIndexed),
+      (``ISA.X86.Eval.Dup.route, ``ISA.X86.Eval.Dup.routeBy),
+      (``ISA.X86.Eval.Dup.routeBy, ``ISA.X86.Eval.countActive),
+      (``ISA.X86.Eval.Dup.routeBy, ``ISA.X86.Eval.jumpWithOpcode),
+      (``ISA.X86.Eval.Dup.Done.readNext, ``ISA.X86.Eval.advance),
+      (``ISA.X86.Eval.Dup.Done.readNext, ``ISA.X86.Eval.readOne),
+      (``ISA.X86.Eval.Dup.Done.readNext, ``ISA.Core.EndAt.after),
+      (``ISA.X86.Eval.Hash.enter, ``ISA.X86.Eval.Dup.routeBy),
+      (``ISA.X86.Eval.Hash.enter, ``ISA.X86.Eval.Copy.NopWrites.exit),
+      (``ISA.X86.Eval.Hash.enter, ``ISA.X86.Eval.Copy.NopWrites.trans),
+      (``ISA.X86.Eval.Hash.enter, ``ISA.X86.Eval.Copy.NopWrites.byte),
+      (``ISA.X86.Verify.LockStack.readsAfterDup, ``ISA.X86.Eval.pending_read),
+      (``ISA.X86.Verify.LockStack.readsAfterDup, ``ISA.X86.Verify.outside_outputs),
+      (``ISA.X86.Verify.LockStack.hashInputs, ``ISA.X86.Eval.preserve),
+      (``ISA.X86.Verify.LockStack.hashInputs, ``ISA.X86.Eval.Dup.Effects.byte),
+      (``ISA.X86.Verify.CopiedKey.hashEntry, ``ISA.X86.Verify.LockStack.readsAfterDup),
+      (``ISA.X86.Verify.CopiedKey.hashEntry, ``ISA.X86.Verify.LockStack.hashInputs),
+      (``ISA.X86.Verify.CopiedKey.hashEntry, ``ISA.X86.Eval.Dup.Done.readNext),
+      (``ISA.X86.Verify.CopiedKey.hashEntry, ``ISA.X86.Eval.Hash.enter),
+      (``ISA.X86.Verify.CopiedKey.hashEntry, ``ISA.X86.Verify.DupTable.atCall),
+      (``ISA.X86.Verify.CopiedKey.hashEntry, ``ISA.Core.ScriptRange.drop),
+      (``ISA.X86.Verify.SequencePool.KeyHash.enterHash,
+        ``ISA.X86.Verify.SequencePool.KeyHash.duplicate),
+      (``ISA.X86.Verify.SequencePool.KeyHash.enterHash, ``ISA.X86.Verify.SequencePool.Dup.tableFor),
+      (``ISA.X86.Verify.SequencePool.KeyHash.enterHash, ``ISA.X86.Verify.CopiedKey.hashEntry),
+      (``ISA.X86.Verify.SequencePool.KeyHash.enterHash, ``ISA.Core.StackItems.Contents.tail),
+      (``ISA.X86.Eval.jumpIndexed, ``ISA.X86.Eval.jumpWithOpcode),
+      (``ISA.X86.Eval.jumpWithOpcode, ``ISA.dispatch_offset),
       (``ISA.X86.Eval.Dup.acquire, ``ISA.X86.Eval.Dup.request),
       (``ISA.X86.Eval.Dup.acquire, ``ISA.Core.StackItems.extendFresh),
       (``ISA.X86.Eval.Dup.temporary, ``ISA.X86.Eval.Dup.acquire),
@@ -2175,6 +2200,7 @@ run_cmd do
     ``ISA.X86.Verify.reachDupPrefix, ``ISA.X86.Verify.reachKeyHashDup,
     ``ISA.X86.Verify.SequencePool.KeyHash.reach,
     ``ISA.X86.Verify.SequencePool.KeyHash.duplicate,
+    ``ISA.X86.Verify.SequencePool.KeyHash.enterHash,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -4846,7 +4872,8 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Eval.Dup.enter || n == ``ISA.X86.Eval.Dup.enterPrefix then
       for part in [``ISA.X86.Eval.readOne, ``ISA.X86.GetOp.returns_one,
-          ``ISA.X86.Eval.countActive, ``ISA.X86.Eval.chargeCounted, ``ISA.X86.Eval.jumpIndexed,
+          ``ISA.X86.Eval.countActive, ``ISA.X86.Eval.chargeCounted,
+          ``ISA.X86.Eval.jumpWithOpcode, ``ISA.dispatch_offset,
           ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Eval.Copy.returns_zeroRun then
@@ -5596,6 +5623,23 @@ run_cmd do
           ``ISA.X86.Verify.SequencePool.Dup.growthAt,
           ``ISA.X86.Verify.SequencePool.Dup.prepared, ``ISA.X86.Verify.SequencePool.fullAt] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.Dup.route then
+      for part in [``ISA.X86.Eval.countActive, ``ISA.X86.Eval.jumpWithOpcode,
+          ``ISA.dispatch_offset] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.enterHash then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.reach,
+          ``ISA.X86.Verify.SequencePool.KeyHash.runtime, ``ISA.X86.Eval.Dup.enterPrefix,
+          ``ISA.X86.Eval.Dup.handlerItems, ``ISA.X86.StackCopy.returns_growth,
+          ``ISA.X86.Eval.Dup.retire, ``ISA.X86.Eval.Dup.depthAt, ``ISA.X86.Eval.limit,
+          ``ISA.X86.Eval.advance, ``ISA.X86.Eval.readOne, ``ISA.X86.GetOp.returns_one,
+          ``ISA.X86.Eval.countActive, ``ISA.X86.Eval.jumpWithOpcode,
+          ``ISA.X86.Verify.MainStack.after, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block, ``ISA.dispatch_offset] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.jumpIndexed then
+      for part in [``ISA.dispatch_offset, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.duplicate then
       for part in [``ISA.Spend.keyHashEncoding, ``ISA.Spend.eval_pushSequence,
           ``ISA.X86.Verify.reachDupPrefix, ``ISA.X86.Verify.unlock_sequence,
@@ -5641,7 +5685,8 @@ run_cmd do
           ``ISA.X86.Verify.Unlocked.passHeaders, ``ISA.X86.Verify.skipBackup,
           ``ISA.X86.Verify.secondWithHeaders, ``ISA.X86.Verify.DupTable.atCall,
           ``ISA.X86.Eval.Dup.enterPrefix, ``ISA.X86.Eval.firstTokenCount,
-          ``ISA.X86.Eval.Dup.route, ``ISA.X86.Eval.countActive, ``ISA.X86.Eval.jumpIndexed,
+          ``ISA.X86.Eval.Dup.route, ``ISA.X86.Eval.countActive,
+          ``ISA.X86.Eval.jumpWithOpcode, ``ISA.dispatch_offset,
           ``ISA.X86.Verify.MainStack.after, ``ISA.X86.Verify.LockStack.afterRead,
           ``ISA.X86.Verify.LockStack.dup, ``ISA.X86.checked_arrives_block,
           ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do

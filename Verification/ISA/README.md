@@ -4790,6 +4790,17 @@ allocation. The checked result exposes all three slots and proves
 the two key ranges disjoint. It ends at the same +723 continuation.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockPoolCopy`.
 
+[SequencePool.KeyHash.enterHash](../../BtcLean/Impl/ISA/X86/VerifyUnlockPoolHash.lean)
+continues the same caller through the position increment, the next
+linked GetScriptOp call and the charge for OP_HASH160. Entry 90 of
+the mapped dispatch table selects EvalScript+2564. Register 6
+retains opcode 169 for the shared handler. The signature
+and two independently allocated copies of the key survive, along
+with the remaining 23 bytes starting at the digest push. The result
+tracks the position increment relative to its prior value and the
+absolute operation count of two. It stops before hashing the key.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockPoolHash`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

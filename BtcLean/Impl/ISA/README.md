@@ -1312,6 +1312,10 @@ Checked claims:
   [SequencePool.KeyHash.duplicate](X86/VerifyUnlockPoolCopy.lean)
   supplies these responses on the same concrete input. It checks
   all three slots and proves the two key ranges are disjoint.
+* [X86.Verify.SequencePool.KeyHash.enterHash](X86/VerifyUnlockPoolHash.lean)
+  follows the next checked read and dispatch to EvalScript+2564.
+  Both operations are charged. The three stack payloads and 23
+  unread bytes survive to the start of OP_HASH160.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
