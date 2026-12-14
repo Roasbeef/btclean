@@ -211,6 +211,15 @@ the copy raises the depth to 1,001. For depths 1 through 999,
 the original top decides, subject to the unexpected witness rule.
 Replay with `lake build BtcLean.Impl.ISA.Spend.Dup`.
 
+The [four operand pairs](../../BtcLean/Impl/ISA/Spend/KeyHashResults.lean)
+come from the same input and ordered coin list. Each btcd stack holds
+both operands. Each Core caller holds the computed digest in a local
+vector and the commitment begins one byte past its script cursor.
+All four paths permit independent scratch contents at each hash call.
+The readbacks give the equality condition before the EQUALVERIFY
+branches. Replay `lake build BtcLean.Impl.ISA.Spend.KeyHashBoundary`
+for a matching commitment and two maximum-size PUSHDATA4 items.
+
 The [four hash calls](../../BtcLean/Impl/ISA/Spend/KeyHashDigest.lean)
 use the same selected input and ordered coins. Each btcd caller
 resumes after three explicit crypto responses. Independent scratch

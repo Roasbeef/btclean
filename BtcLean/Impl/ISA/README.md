@@ -1605,6 +1605,11 @@ Checked claims:
 * [Spend.agree_pushSequenceOverLimit](Spend/PushLimitAgreement.lean)
   proves rejection by both clients on both targets at the first
   excess push, including a potential earlier constructor error.
+* [KeyHashFixture.hashPairs_four_of_weight](Spend/KeyHashResults.lean)
+  reads HASH160 of the selected public key and the committed bytes
+  from all four machine states. Comparing the 20 bytes on any path
+  gives the same equality test. Both Core callers still need to move
+  the digest from the local vector onto the stack.
 * [KeyHashFixture.hashCalls_four_of_weight](Spend/KeyHashDigest.lean)
   reads both btcd Sum result slices as the same HASH160 and reaches
   both Core SHA-256 constructors with the copied key.
