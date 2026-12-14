@@ -900,6 +900,16 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockShaFinalize
 import BtcLean.Impl.ISA.X86.VerifyUnlockShaFinalized
 import BtcLean.Impl.ISA.X86.VerifyUnlockRipemdAt
 import BtcLean.Impl.ISA.X86.VerifyUnlockShaThrough
+import BtcLean.Impl.ISA.X86.EvalRipemdInitial
+import BtcLean.Impl.ISA.X86.EvalRipemdConstructor
+import BtcLean.Impl.ISA.X86.EvalRipemdCalls
+import BtcLean.Impl.ISA.X86.VerifyUnlockRipemdEffects
+import BtcLean.Impl.ISA.X86.VerifyUnlockRipemdReturn
+import BtcLean.Impl.ISA.X86.VerifyUnlockRipemdWriter
+import BtcLean.Impl.ISA.X86.VerifyUnlockRipemdWritten
+import BtcLean.Impl.ISA.X86.VerifyUnlockRipemdFinalize
+import BtcLean.Impl.ISA.X86.VerifyUnlockRipemdFinished
+import BtcLean.Impl.ISA.X86.VerifyUnlockHashReturned
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack

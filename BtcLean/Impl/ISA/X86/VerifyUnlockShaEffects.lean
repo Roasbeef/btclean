@@ -68,7 +68,8 @@ theorem ShaEffects.byte {a : Word} {n i : Nat} (effects : ShaEffects m heap)
   rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at eq
   simpa [word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
 
-private theorem outside {a p : Word} {n : Nat} (span : UserSpan permissions.writable p n)
+/-- A writable range cannot contain a nonwritable byte. -/
+theorem writableOutside {a p : Word} {n : Nat} (span : UserSpan permissions.writable p n)
     (out : ¬permissions.writable a) : DisjointRead p n a 1 := by
   intro i hi
   have : i = 0 := by omega
@@ -84,9 +85,9 @@ private theorem outside {a p : Word} {n : Nat} (span : UserSpan permissions.writ
 theorem ShaEffects.keeps (effects : ShaEffects m heap) :
     Tokenizer.Keeps (fun a => ¬permissions.writable a) m heap := by
   intro a out
-  have eq := effects.byte (outside (writable (by decide) (by decide)) out)
-    (outside (writable (by decide) (by decide)) out)
-    (outside (writable (by decide) (by decide)) out) (i := 0) (by decide)
+  have eq := effects.byte (writableOutside (writable (by decide) (by decide)) out)
+    (writableOutside (writable (by decide) (by decide)) out)
+    (writableOutside (writable (by decide) (by decide)) out) (i := 0) (by decide)
   simpa [word] using eq
 
 /-- The caller still holds both complete hash images. -/

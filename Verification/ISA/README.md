@@ -5297,6 +5297,19 @@ R14 selects SHA-256 of the copied public key. Both original items,
 the copy, the unread script and the zeroed 20-byte vector survive.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockShaThrough`.
 
+[SequencePool.KeyHash.hashReturned](../../BtcLean/Impl/ISA/X86/VerifyUnlockHashReturned.lean)
+checks the linked RIPEMD-160 constructor through its RET to
+EvalScript+9631. A vector load supplies four initial words and a
+scalar immediate supplies the fifth. The interpreter passes all
+32 bytes of the SHA-256 output to [Write](../../BtcLean/Impl/ISA/Core/RipemdWrite.lean).
+Its return value in RAX selects the receiver for
+[Finalize](../../BtcLean/Impl/ISA/Core/RipemdFinalize.lean).
+Each modeled method can leave independent contents in 4 KiB of
+stack below the saved link. At EvalScript+9658 the local vector at
+`RSP + 960` holds exactly `HASH160(key)`. The caller still owns the
+signature, key and copied key. Replacing the copy comes later.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockHashReturned`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

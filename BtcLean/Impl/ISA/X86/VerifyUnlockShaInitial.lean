@@ -19,7 +19,8 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {m : Memory} {ctx : Word}
 
-private theorem halves :
+/-- A 64-bit little-endian read recovers two consecutive 32-bit words. -/
+theorem readHalves :
     (readLE m ctx 4).truncate 32 = (readLE m ctx 8).truncate 32 ∧
     (readLE m (ctx + 4#64) 4).truncate 32 = (readLE m ctx 8 >>> 32).truncate 32 := by
   simp only [readLE, BitVec.add_assoc, BitVec.reduceAdd]
@@ -31,7 +32,7 @@ private theorem halves :
 private theorem pair {n : Nat} (h : readLE m (ctx + word n) 8 = ivPair (n / 8)) :
     (readLE m (ctx + word n) 4).truncate 32 = (ivPair (n / 8)).truncate 32 ∧
     (readLE m (ctx + word (n + 4)) 4).truncate 32 = (ivPair (n / 8) >>> 32).truncate 32 := by
-  have p := halves (m := m) (ctx := ctx + word n)
+  have p := readHalves (m := m) (ctx := ctx + word n)
   rw [h, BitVec.add_assoc] at p
   simpa only [word, BitVec.ofNat_add] using p
 
