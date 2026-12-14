@@ -1216,6 +1216,13 @@ Checked claims:
   [Dup.request](X86/EvalDupRequest.lean) reads a single stack item
   of 1 to 520 bytes, clears the temporary vector and calls operator
   new for its exact length. This proof stops at the allocation request.
+* [X86.Eval.Dup.enter](X86/EvalDupEntry.lean) checks the single
+  OP_DUP from interpreter entry to its handler with the cursor at
+  the script end. Separate proofs check [temporary setup](X86/EvalDupPrepare.lean),
+  the [byte store or memmove request](X86/EvalDupTransfer.lean),
+  publication and the [growth call](X86/EvalDupGrowCall.lean)
+  for a full stack. The [sized delete and continuation](X86/EvalDupRelease.lean)
+  use the temporary's exact capacity and rejoin the depth test.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

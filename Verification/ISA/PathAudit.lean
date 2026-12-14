@@ -456,6 +456,8 @@ import BtcLean.Impl.ISA.X86.EvalPayloadSequenceAllocator
 import BtcLean.Impl.ISA.X86.EvalPayloadExcess
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.EvalDupRequest
+import BtcLean.Impl.ISA.X86.EvalDupEntry
+import BtcLean.Impl.ISA.X86.EvalDupRelease
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
 import BtcLean.Impl.ISA.X86.VerifyPushSpend
@@ -889,6 +891,14 @@ run_cmd do
       (``ISA.X86.Eval.dispatchNop, ``ISA.X86.Eval.jumpNop),
       (``ISA.X86.Eval.Dup.route, ``ISA.X86.Eval.countActive),
       (``ISA.X86.Eval.Dup.route, ``ISA.X86.Eval.jumpIndexed),
+      (``ISA.X86.Eval.Dup.enter, ``ISA.X86.Eval.firstTokenCount),
+      (``ISA.X86.Eval.Dup.enter, ``ISA.X86.Eval.Dup.route),
+      (``ISA.X86.Eval.Dup.enter, ``ISA.X86.Eval.Numeric.mappedAfterRead),
+      (``ISA.X86.Eval.Dup.enter, ``ISA.X86.Eval.Copy.NopWrites.exit),
+      (``ISA.X86.Eval.Dup.prepare, ``ISA.X86.Eval.Payload.sparePrepared_frame),
+      (``ISA.X86.Eval.Dup.prepare, ``ISA.X86.Eval.Dup.alignedTemp),
+      (``ISA.X86.Eval.Dup.inlineCopy, ``ISA.Core.Copy.Prefix.advance),
+      (``ISA.X86.Eval.Dup.inlineCopy, ``ISA.Core.Copy.start),
       (``ISA.Core.StackItems.Contents.append, ``ISA.Core.StackItems.Contents.after),
       (``ISA.Core.StackItems.Owned.framed, ``ISA.Core.StackItems.Owned.protectedReads),
       (``ISA.Core.StackItems.Owned.release, ``ISA.Core.StackItems.Owned.extended),
@@ -1914,6 +1924,9 @@ run_cmd do
     ``ISA.X86.Verify.returns_pair,
     ``ISA.X86.Eval.chargeCounted, ``ISA.X86.Eval.countActive, ``ISA.X86.Eval.jumpIndexed,
     ``ISA.X86.Eval.Dup.route, ``ISA.X86.Eval.Dup.request,
+    ``ISA.X86.Eval.Dup.enter, ``ISA.X86.Eval.Dup.prepare,
+    ``ISA.X86.Eval.Dup.inlineCopy, ``ISA.X86.Eval.Dup.call, ``ISA.X86.Eval.Dup.reload,
+    ``ISA.X86.Eval.Dup.growCall, ``ISA.X86.Eval.Dup.release, ``ISA.X86.Eval.Dup.resume,
     ``ISA.X86.Eval.countNop, ``ISA.X86.Eval.jumpNop, ``ISA.X86.Eval.dispatchNop,
     ``ISA.X86.Eval.Copy.NopSite.readNop, ``ISA.X86.Eval.Copy.NopSite.next,
     ``ISA.X86.Eval.Copy.NopSite.loop, ``ISA.X86.Eval.Copy.returns_zeroNops,
@@ -3915,6 +3928,11 @@ run_cmd do
           ``ISA.RV64.StackMove.inverse, ``ISA.RV64.StackMove.maximum,
           ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.headers,
           ``ISA.RV64.StackMove.cleanup, ``ISA.RV64.returnsC_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Eval.Dup.enter then
+      for part in [``ISA.X86.Eval.readOne, ``ISA.X86.GetOp.returns_one,
+          ``ISA.X86.Eval.countActive, ``ISA.X86.Eval.chargeCounted, ``ISA.X86.Eval.jumpIndexed,
+          ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Eval.Copy.returns_zeroRun then
       for part in [``ISA.X86.Eval.Copy.startNops, ``ISA.X86.Eval.Copy.itemLoop,

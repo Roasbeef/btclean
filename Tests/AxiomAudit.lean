@@ -4833,6 +4833,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.handler_eq
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.alignedTemp
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.request
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.enter
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.prepare
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.cold_eq
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.inlineCopy
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.call
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.reload
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.growCall
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.published
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.release
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.resume
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.countNop
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.jumpNop
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.dispatchNop

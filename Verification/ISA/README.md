@@ -4396,6 +4396,21 @@ and table proofs and that the lookup reads the pinned entry.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalDupRequest` and
 `lake env lean Verification/ISA/PathAudit.lean`.
 
+[Dup.enter](../../BtcLean/Impl/ISA/X86/EvalDupEntry.lean) starts
+at the linked x86-64 interpreter for the one-byte script `0x76`. GetScriptOp leaves a null data vector and advances the cursor
+to the end. Dispatch reaches OP_DUP with one operation charged.
+After allocation, the [setup](../../BtcLean/Impl/ISA/X86/EvalDupPrepare.lean)
+sets the temporary cursors and limit at RSP + 736.
+The [copy branches](../../BtcLean/Impl/ISA/X86/EvalDupTransfer.lean)
+write a single byte inline or pass the source, destination and length
+to memmove. Separate proofs check the reload at its return site and
+the [growth call](../../BtcLean/Impl/ISA/X86/EvalDupGrowCall.lean)
+with a full one-item stack. The [release](../../BtcLean/Impl/ISA/X86/EvalDupRelease.lean)
+reloads the temporary and its allocation size. The sized delete
+returns to offset 6909, which jumps to the depth test at 638.
+These local checks start from the stated call and return states.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalDupEntry BtcLean.Impl.ISA.X86.EvalDupRelease`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

@@ -910,6 +910,11 @@ import BtcLean.Impl.ISA.X86.EvalNopCount
 import BtcLean.Impl.ISA.X86.EvalNopDispatch
 import BtcLean.Impl.ISA.X86.EvalDupDispatch
 import BtcLean.Impl.ISA.X86.EvalDupRequest
+import BtcLean.Impl.ISA.X86.EvalDupEntry
+import BtcLean.Impl.ISA.X86.EvalDupPrepare
+import BtcLean.Impl.ISA.X86.EvalDupTransfer
+import BtcLean.Impl.ISA.X86.EvalDupGrowCall
+import BtcLean.Impl.ISA.X86.EvalDupRelease
 import BtcLean.Impl.ISA.X86.EvalNopFrame
 import BtcLean.Impl.ISA.X86.EvalNopInputs
 import BtcLean.Impl.ISA.X86.EvalNopRead
