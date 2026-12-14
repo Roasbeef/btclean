@@ -172,6 +172,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteToPop
 import BtcLean.Impl.ISA.RV64.ExecuteObserve
 import BtcLean.Impl.ISA.RV64.ExecutePayloadObserve
 import BtcLean.Impl.ISA.RV64.ExecutePayloadSpend
+import BtcLean.Impl.ISA.RV64.ExecutePushSpend
 import BtcLean.Impl.ISA.RV64.ExecutePayloadAbsent
 import BtcLean.Impl.ISA.RV64.ExecutePayloadUnexpected
 import BtcLean.Impl.ISA.RV64.ExecuteFalse
@@ -771,6 +772,10 @@ run_cmd do
     ``ISA.RV64.Execute.FirstPush.payloadDrop, ``ISA.RV64.Execute.PayloadDone.check,
     ``ISA.RV64.Execute.PayloadCondition.observe, ``ISA.RV64.Execute.FirstPush.observed,
     ``ISA.RV64.Execute.returns_payloadAbsent, ``ISA.RV64.Execute.returns_payloadUnexpected,
+    ``ISA.RV64.Execute.PushCondition.observe, ``ISA.RV64.Execute.toPopTop,
+    ``ISA.RV64.Execute.popFromStack, ``ISA.RV64.Execute.popTop,
+    ``ISA.RV64.Execute.nipTop, ``ISA.RV64.Execute.PoppedStack.finish,
+    ``ISA.RV64.Execute.executePushVerdict, ``ISA.RV64.Execute.returns_pushSequence,
     ``ISA.RV64.Execute.FirstPush.finish, ``ISA.RV64.Execute.returns_payload,
     ``ISA.RV64.Execute.PoppedTrue.finish,
     ``ISA.RV64.Execute.executePositive, ``ISA.RV64.Execute.returns_positive,
@@ -3009,6 +3014,33 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
       for part in [``ISA.RV64.Execute.firstPush, ``ISA.RV64.Execute.FirstPush.finish] do
         if used.contains part then throwError "{n} unexpectedly enters Execute"
+    if n == ``ISA.RV64.Execute.returns_pushSequence then
+      for part in [``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block,
+          ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.executePushSequenceControl,
+          ``ISA.RV64.Execute.FirstPush.sequenceControl,
+          ``ISA.RV64.Execute.PushAfter.loopControl, ``ISA.RV64.Execute.PushAfter.condition,
+          ``ISA.RV64.Execute.PushCondition.observe, ``ISA.RV64.Execute.PushItems.last,
+          ``ISA.RV64.Execute.toPopTop, ``ISA.RV64.Execute.conditionEntry,
+          ``ISA.RV64.Execute.conditionPlain, ``ISA.RV64.Execute.cleanDisabled,
+          ``ISA.RV64.Execute.checkPopTop, ``ISA.RV64.Execute.AtPop.stackTop,
+          ``ISA.RV64.Execute.popFromStack, ``ISA.RV64.Execute.popTop,
+          ``ISA.RV64.Execute.popEntry, ``ISA.RV64.Execute.callNip, ``ISA.RV64.Execute.nipTop,
+          ``ISA.RV64.Execute.nipEntry, ``ISA.RV64.Execute.nipIndexAt,
+          ``ISA.RV64.Execute.nipLoadAt, ``ISA.RV64.Execute.slotAddress,
+          ``ISA.RV64.Execute.leaveNip, ``ISA.RV64.Execute.leavePopPayload,
+          ``ISA.RV64.Execute.PoppedStack.finish, ``ISA.RV64.Execute.PoppedStack.accept,
+          ``ISA.RV64.Execute.PoppedStack.reject, ``ISA.RV64.Execute.pushSaved,
+          ``ISA.RV64.Execute.PushSaved.stores, ``ISA.RV64.Execute.PushSaved.converted,
+          ``ISA.RV64.Execute.requestFalse, ``ISA.RV64.Execute.convert,
+          ``ISA.RV64.Execute.leaveFalse, ``ISA.RV64.Execute.leaveTrue,
+          ``ISA.RV64.Execute.PushChecked.finish, ``ISA.RV64.Execute.leaveLoop,
+          ``ISA.RV64.Execute.leaveWrapper, ``ISA.RV64.Execute.executePushVerdict,
+          ``ISA.Spend.PushSequence.noTemplates, ``ISA.Spend.scriptCheck_pushSequence,
+          ``ISA.RV64.Execute.castScan, ``ISA.RV64.NewEngine.returns_unlessHash,
+          ``ISA.Spend.verifyScript_pushSequence, ``ISA.Spend.eval_pushSequence] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.RV64.Execute.FirstPush.finish then
+        throwError "{n} unexpectedly uses the singleton verdict"
     if n == ``ISA.RV64.Execute.returns_payload then
       for part in [``ISA.RV64.Execute.newEngineFirstPush,
           ``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.firstPush,

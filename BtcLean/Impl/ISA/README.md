@@ -428,6 +428,9 @@ Checked claims:
   runs the push for an empty selected witness.
   [RV64.Execute.returns_payloadUnexpected](RV64/ExecutePayloadUnexpected.lean)
   returns constructor error 63 for a nonempty witness.
+* [RV64.Execute.returns_pushSequence](RV64/ExecutePushSpend.lean)
+  follows a nonempty sequence of data pushes from NewEngine
+  through the final pop, Boolean conversion and Execute return.
 * [RV64.Execute.returns_payload](RV64/ExecutePayloadSpend.lean)
   returns scriptCheck through NewEngine and Execute for an empty
   unlocking script and one nonempty push with no unexpected witness.

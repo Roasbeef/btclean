@@ -828,6 +828,16 @@ import BtcLean.Impl.ISA.RV64.ExecutePayloadFinish
 import BtcLean.Impl.ISA.RV64.ExecutePayloadObserve
 import BtcLean.Impl.ISA.RV64.ExecutePayloadReturn
 import BtcLean.Impl.ISA.RV64.ExecutePayloadSpend
+import BtcLean.Impl.ISA.RV64.ExecuteNipSlot
+import BtcLean.Impl.ISA.RV64.ExecutePopTop
+import BtcLean.Impl.ISA.RV64.ExecutePopStack
+import BtcLean.Impl.ISA.RV64.ExecuteToPopTop
+import BtcLean.Impl.ISA.RV64.ExecutePushObserve
+import BtcLean.Impl.ISA.RV64.ExecutePushSaved
+import BtcLean.Impl.ISA.RV64.ExecutePushReply
+import BtcLean.Impl.ISA.RV64.ExecutePushVerdict
+import BtcLean.Impl.ISA.RV64.ExecutePushRun
+import BtcLean.Impl.ISA.RV64.ExecutePushSpend
 import BtcLean.Impl.ISA.RV64.ExecutePayloadAbsent
 import BtcLean.Impl.ISA.RV64.ExecutePayloadUnexpected
 import BtcLean.Impl.ISA.RV64.ExecuteFalse

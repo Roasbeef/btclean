@@ -1338,6 +1338,15 @@ including when the payload would itself cast to false. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ExecutePayloadAbsent` and
 `lake build BtcLean.Impl.ISA.RV64.ExecutePayloadUnexpected`.
 
+[RV64.Execute.returns_pushSequence](../../BtcLean/Impl/ISA/RV64/ExecutePushSpend.lean)
+binds the linked constructor and Execute to the independent Script
+verdict. With WITNESS off and an empty unlocking script, the final
+pop selects the last item, checks its bytes for zero or negative
+zero and leaves one fewer item. A false top returns ErrEvalFalse.
+The proof assumes the represented engine layout and the explicit
+allocation and error conversion contracts.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecutePushSpend`.
+
 [RV64.Execute.returns_payload](../../BtcLean/Impl/ISA/RV64/ExecutePayloadSpend.lean)
 proves both btcd returns for the selected empty scriptSig and a
 single locking push of one to 520 bytes. The proof takes the same
