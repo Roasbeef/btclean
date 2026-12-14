@@ -1321,6 +1321,9 @@ Checked claims:
 * [Spend.agree_pushSequenceOverLimit](Spend/PushLimitAgreement.lean)
   proves rejection by both clients on both targets at the first
   excess push, including a potential earlier constructor error.
+* [Spend.scriptCheck_dup](Spend/Dup.lean) checks OP_DUP after
+  a sequence of unlocking pushes. A true top needs one more
+  slot and no unexpected witness.
 * [Spend.scriptCheck_splitPushes](Spend/SplitPush.lean) proves that
   the main stack crosses from scriptSig to scriptPubKey in the
   independent interpreter. The byte limits apply separately.

@@ -195,6 +195,14 @@ after one-byte and two-byte payloads. These are instances of
 the indexed theorem with no remaining hypotheses.
 Replay with `lake build BtcLean.Impl.ISA.Spend.SequenceBoundary`.
 
+The [OP_DUP rule](../../BtcLean/Impl/ISA/Spend/Dup.lean) uses the
+independent evaluator for a one-byte locking script. Given up to
+1,000 complete nonempty unlocking pushes in at most 10,000 bytes,
+the empty stack fails for lack of an item. A full stack fails when
+the copy raises the depth to 1,001. For depths 1 through 999,
+the original top decides, subject to the unexpected witness rule.
+Replay with `lake build BtcLean.Impl.ISA.Spend.Dup`.
+
 The [two-script rule](../../BtcLean/Impl/ISA/Spend/SplitPush.lean)
 describes the independent evaluator with complete data pushes
 in each script. The locking evaluation starts with the unlocking
