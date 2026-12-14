@@ -1426,6 +1426,16 @@ The other two are one byte long. The opcode pointer is initialized
 and the write barrier is disabled. This is a finite replay. The
 general constructor and Execute proofs remain open.
 
+Two more cases per target select input one with P2SH enabled
+and put 22 or 201 OP_NOPs after OP_0. The first script has the
+template length and the second reaches the operation limit.
+After every opcode and before Step advances the engine index,
+EngineCheck reads that index, the operation count, the tokenizer
+cursor, ordinal, opcode pointer and error slot. The checks include
+the six one-NOP cases. The [RV64](../../BtcLean/Impl/ISA/RV64/Replay.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/Replay.lean) write maps
+restart from the full memory at each runtime response.
+
 For each input and both P2SH settings, the constructor also sees
 a matching template and three nonmatches. Each nonmatch changes
 one of the three bytes compared by the linked test. The length-19
