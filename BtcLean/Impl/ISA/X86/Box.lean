@@ -28,7 +28,8 @@ def afterBox : PushFailure → Word
 
 private theorem zeroAdd (w : Word) : 0 + w = w := BitVec.zero_add w
 
-private theorem saved_fields (m : Memory) (sp ptr len ra : Word) :
+/-- The link pushed for convT leaves the three-word error value intact. -/
+theorem saved_fields (m : Memory) (sp ptr len ra : Word) :
     ErrorValueAt (store64 (errorValue m sp ptr len) (sp - 8) ra) (sp + 80) ptr len := by
   have slots : DisjointRead (sp - 8) 8 (sp + 80) 24 := by
     rw [BitVec.sub_eq_add_neg]

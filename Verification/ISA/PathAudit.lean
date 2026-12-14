@@ -183,6 +183,7 @@ import BtcLean.Impl.ISA.X86.EngineStacks
 import BtcLean.Impl.ISA.X86.EngineTokenizer
 import BtcLean.Impl.ISA.X86.EngineWidthOne
 import BtcLean.Impl.ISA.X86.EngineParseComplete
+import BtcLean.Impl.ISA.X86.EngineParseRejected
 import BtcLean.Impl.ISA.X86.ExecuteInvoke
 import BtcLean.Impl.ISA.X86.ExecuteOpcode
 import BtcLean.Impl.ISA.X86.ExecuteDispatch
@@ -811,6 +812,13 @@ run_cmd do
     ``ISA.X86.NewEngine.stepOfReturn, ``ISA.X86.NewEngine.AtLoop.parsePair,
     ``ISA.X86.NewEngine.ParseInput.run, ``ISA.X86.NewEngine.ParseInput.step,
     ``ISA.X86.NewEngine.returns_complete,
+    ``ISA.X86.Next.checked_error, ``ISA.X86.Next.checked_concat,
+    ``ISA.X86.Next.checked_box, ``ISA.X86.Next.checked_box_of_concat,
+    ``ISA.X86.Next.checked_publish_error, ``ISA.X86.Next.checked_failed_read,
+    ``ISA.X86.Parse.startLoop, ``ISA.X86.Parse.reach_failure,
+    ``ISA.X86.Parse.returnError, ``ISA.X86.Parse.returns_malformed,
+    ``ISA.X86.NewEngine.rejectParse, ``ISA.X86.NewEngine.InvalidInput.run,
+    ``ISA.X86.NewEngine.returns_malformed_sig, ``ISA.X86.NewEngine.returns_malformed_pk,
     ``ISA.X86.Execute.enter, ``ISA.X86.Execute.firstStep, ``ISA.X86.Execute.toStep,
     ``ISA.X86.Execute.callNext, ``ISA.X86.Execute.AtStep.toNext, ``ISA.X86.Execute.firstNext,
     ``ISA.X86.Execute.ToNext.run, ``ISA.X86.Execute.FirstToken.call, ``ISA.X86.Execute.firstOpcode,
@@ -979,6 +987,8 @@ run_cmd do
       else if n == ``ISA.X86.Execute.leaveZero || n == ``ISA.X86.Execute.leaveOpcode then
         ``ISA.X86.returns_block
       else if n == ``ISA.X86.NewEngine.leaveSuccess || n == ``ISA.X86.NewEngine.Ready.finish then
+        ``ISA.X86.returns_block
+      else if n == ``ISA.X86.NewEngine.rejectParse || n == ``ISA.X86.Parse.returnError then
         ``ISA.X86.returns_block
       else if n == ``ISA.X86.Next.checked_finishOne then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Parse.finish || n == ``ISA.X86.Eval.cleanup ||
@@ -2355,6 +2365,33 @@ run_cmd do
           ``ISA.X86.Parse.exhausted, ``ISA.X86.Next.checked_stopped,
           ``ISA.X86.Parse.finish, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Next.checked_failed_read then
+      for part in [``ISA.X86.Next.checkedDirectBounds, ``ISA.X86.Next.checkedPrefixBounds,
+          ``ISA.X86.Next.checked_length, ``ISA.X86.Next.checked_payload,
+          ``ISA.X86.Next.checked_error, ``ISA.X86.Next.checked_concat,
+          ``ISA.X86.Next.checked_box, ``ISA.X86.Next.checked_box_of_concat,
+          ``ISA.X86.Next.checked_publish_error, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Parse.returns_malformed then
+      for part in [``ISA.X86.Parse.startLoop, ``ISA.X86.Parse.reach_failure,
+          ``ISA.X86.Parse.consume_read, ``ISA.X86.Parse.ErrorSupport.after,
+          ``ISA.X86.Next.checked_failed_read, ``ISA.X86.Parse.returnError] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.NewEngine.returns_malformed_sig ||
+        n == ``ISA.X86.NewEngine.returns_malformed_pk then
+      for part in [``ISA.X86.NewEngine.InvalidInput.run, ``ISA.X86.NewEngine.ErrorImage.after,
+          ``ISA.X86.Parse.returns_malformed, ``ISA.X86.NewEngine.childAway,
+          ``ISA.X86.NewEngine.rejectParse, ``ISA.X86.Next.checked_failed_read,
+          ``ISA.Spend.scriptCheck_parseFailure, ``ISA.Spend.verifyScript_parseFailure,
+          ``ISA.Spend.parses_of_eval_base, ``ISA.Spend.parses_of_run] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if n == ``ISA.X86.NewEngine.returns_malformed_sig then
+        unless used.contains ``ISA.X86.NewEngine.enterParser do
+          throwError "{n} omits the first constructor parser call"
+      else
+        for part in [``ISA.X86.NewEngine.enterLoop, ``ISA.X86.NewEngine.ParseInput.step,
+            ``ISA.X86.NewEngine.requestParse] do
+          unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.NewEngine.returns_complete then
       for part in [``ISA.X86.NewEngine.enterLoop, ``ISA.X86.NewEngine.AtLoop.parsePair,
           ``ISA.X86.NewEngine.ParseInput.step, ``ISA.X86.NewEngine.requestParse,

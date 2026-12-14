@@ -69,24 +69,20 @@ theorem loop_complete (access : CompleteAccess p sp g data bytes)
 termination_by bytes.length - pos
 decreasing_by omega
 
-/-- With enough stack and a disabled barrier, the linked version-zero
-parser accepts a represented Go slice of any complete script shorter
-than 2³¹ bytes. It restores the caller and preserves disjoint reads. -/
-theorem returns_complete (access : CompleteAccess p sp (r 14) (r 3) bytes)
+/-- The linked parser entry initializes the tokenizer, preserves the
+slice capacity and reaches the first nested call with cursor zero. -/
+theorem startLoop (access : CompleteAccess p sp (r 14) (r 3) bytes)
     (parser : Mapped btcdAMD64CheckScriptParsesBase btcdAMD64CheckScriptParses m)
     (next : Mapped btcdAMD64NextBase btcdAMD64Next m)
     (stack : r 4 = sp + 232) (version : r 0 = 0) (size : r 1 = word bytes.length)
     (lo : r 46 = 0) (hi : r 47 = 0)
-    (canonical : (readLE m (sp + 232) 8).toNat < 2 ^ 47)
     (room : (readLE m (r 14 + 16) 8).toNat < sp.toNat)
     (disabled : readLE m btcdAMD64Barrier 4 = 0)
     (contents : ∀ (i : Nat) (hi : i < bytes.length), m (r 3 + word i) = bytes[i].toBitVec)
-    (live : LiveTables m btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase)
-    (bound : bytes.length < 2 ^ 31) (fits : bytes.length ≤ (r 7).toNat)
-    (limit : (r 7).toNat < 2 ^ 63) (valid : Spend.Parses bytes) :
-    Returns p ⟨btcdAMD64CheckScriptParsesBase, r, f, m, fs⟩
-      (fun t => Success sp (readLE m (sp + 232) 8) (r 5) (r 14) fs t ∧
-        CompleteFrame sp m t.mem) := by
+    (live : LiveTables m btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase) :
+    ∃ t, CheckedTrace p ⟨btcdAMD64CheckScriptParsesBase, r, f, m, fs⟩ t ∧
+      AtNext sp (readLE m (sp + 232) 8) (r 5) (r 14) fs (r 3) bytes 0 t ∧
+      readLE t.mem (sp + 128) 8 = word (r 7).toNat ∧ CompleteFrame sp m t.mem := by
   have layout := access.layout
   have space : (readLE m (r 14 + 16) 8).toNat < (sp + 136).toNat := by
     have limit := layout.write.1
@@ -121,8 +117,31 @@ theorem returns_complete (access : CompleteAccess p sp (r 14) (r 3) bytes)
     simpa [BitVec.add_assoc] using input.capacity
   have started : CompleteFrame sp m (initialized m sp r) := ⟨(links m sp r).2.2,
     fun a n outside _ _ => frame a n outside⟩
+  exact ⟨_, path, first, capacity, started⟩
+
+/-- With enough stack and a disabled barrier, the linked version-zero
+parser accepts a represented Go slice of any complete script shorter
+than 2³¹ bytes. It restores the caller and preserves disjoint reads. -/
+theorem returns_complete (access : CompleteAccess p sp (r 14) (r 3) bytes)
+    (parser : Mapped btcdAMD64CheckScriptParsesBase btcdAMD64CheckScriptParses m)
+    (next : Mapped btcdAMD64NextBase btcdAMD64Next m)
+    (stack : r 4 = sp + 232) (version : r 0 = 0) (size : r 1 = word bytes.length)
+    (lo : r 46 = 0) (hi : r 47 = 0)
+    (canonical : (readLE m (sp + 232) 8).toNat < 2 ^ 47)
+    (room : (readLE m (r 14 + 16) 8).toNat < sp.toNat)
+    (disabled : readLE m btcdAMD64Barrier 4 = 0)
+    (contents : ∀ (i : Nat) (hi : i < bytes.length), m (r 3 + word i) = bytes[i].toBitVec)
+    (live : LiveTables m btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase)
+    (bound : bytes.length < 2 ^ 31) (fits : bytes.length ≤ (r 7).toNat)
+    (limit : (r 7).toNat < 2 ^ 63) (valid : Spend.Parses bytes) :
+    Returns p ⟨btcdAMD64CheckScriptParsesBase, r, f, m, fs⟩
+      (fun t => Success sp (readLE m (sp + 232) 8) (r 5) (r 14) fs t ∧
+        CompleteFrame sp m t.mem) := by
+  obtain ⟨initial, path, first, capacity, started⟩ :=
+    startLoop (f := f) (fs := fs) access parser next stack version size lo hi room disabled
+      contents live
   obtain ⟨before, t, run, ret, last, ok, kept⟩ :=
-    loop_complete access bound fits limit canonical 0 _ first capacity (by simpa using valid)
+    loop_complete access bound fits limit canonical 0 initial first capacity (by simpa using valid)
   exact ⟨before, t, path.trans run, ret, last, ok, started.trans kept⟩
 
 end BtcLean.Impl.ISA.X86.Parse

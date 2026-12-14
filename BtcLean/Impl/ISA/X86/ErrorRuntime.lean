@@ -59,7 +59,8 @@ def ErrorRuntime (respond : State → Option State) (protect readable : Word →
       ∃ t, respond s = some t ∧ Resumes protect s t ∧
         Boxed protect readable s.mem t.mem (t.regs 0) ptr len)
 
-private theorem saved_frame (m : Memory) (sp ptr len ra : Word) :
+/-- The error copy and pushed link preserve reads outside the scratch area. -/
+theorem saved_frame (m : Memory) (sp ptr len ra : Word) :
     Framed m (store64 (errorValue m sp ptr len) (sp - 8) ra) (sp - 8) 112 := by
   intro a n safe
   have copy : DisjointRead (sp + 80) 24 a n := by

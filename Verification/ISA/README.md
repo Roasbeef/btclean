@@ -318,6 +318,24 @@ XMM15 and a canonical return address. The returned engine still
 needs to run Execute. Replay with
 `lake build BtcLean.Impl.ISA.X86.EngineParseComplete`.
 
+The [x86-64 rejection proofs](../../BtcLean/Impl/ISA/X86/EngineParseRejected.lean)
+use two typed object allocations and the `concatstring4` and `convT`
+contracts. The constructor returns a nil engine and the packed code 27
+error before allocating either execution stack. Both helper calls
+use the readable and writable slot 120 bytes below the incoming Next
+stack pointer. The conversion reads three saved words in the same
+frame. The returned message and box must occupy readable user memory.
+
+CLEANSTACK, SIGPUSHONLY and the write barrier are off, and the locking
+length differs from 23. The malformed scriptSig case reads only the
+locking length. The malformed scriptPubKey case first checks a
+complete scriptSig. Each parsed slice fits its capacity and the
+10,000-byte bound. Both proofs select the input and coin at the same
+index and use [the independent parse result](../../BtcLean/Impl/ISA/Spend/ParseFailure.lean)
+to prove `scriptCheck` rejects for every specification flag set and
+witness. Replay with
+`lake build BtcLean.Impl.ISA.X86.EngineParseRejected`.
+
 [EngineParsed](../../BtcLean/Impl/ISA/X86/EngineParsed.lean) follows
 NewEngine from entry through two successful allocations, both parser
 calls and the exit to the script assignment at offset 1316. The selected

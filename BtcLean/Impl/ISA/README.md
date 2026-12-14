@@ -584,6 +584,10 @@ Checked claims:
   consume the entire script. [X86.NewEngine.returns_complete](X86/EngineParseComplete.lean)
   connects both parser calls to the constructor return under the
   stated bounds, flag restrictions and allocation contracts.
+* [X86.NewEngine.returns_malformed_sig and returns_malformed_pk](X86/EngineParseRejected.lean)
+  check a failing [parser call](X86/ParseRejected.lean) and the nil
+  engine return. The boxed code 27 matches the malformed push, and
+  [scriptCheck](Spend/ParseFailure.lean) rejects that input.
 * [X86.Execute.firstNext](X86/ExecuteInvoke.lean) joins the
   [wrapper and loop](X86/ExecuteEntry.lean) to the first
   [Step](X86/ExecuteStep.lean). [ExecuteFrame](X86/ExecuteFrame.lean)

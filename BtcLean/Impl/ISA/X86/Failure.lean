@@ -176,6 +176,58 @@ private theorem before_link (sp : Word) :
   rw [BitVec.add_zero, bpAt] at h
   exact h
 
+/-- The entry to the string helper preserves the opcode names,
+the live images and the separation needed to box the error. -/
+theorem ErrorLayout.atConcat {r : Nat → Word} {m : Memory} {fs : Word} {op : UInt8}
+    {protect readable : Word → Prop} {why : PushFailure} {err s : State}
+    (layout : ErrorLayout protect readable m (r 4) (r 0))
+    (atErr : AtError r m fs op why err)
+    (mem : s.mem = store64 err.mem (frame (r 4) - 8) (afterConcat why))
+    (spill : Apart (frame (r 4) + 120) btcdAMD64OpcodesBase (256 * 32))
+    (safe : DisjointRead (r 0) 88 btcdAMD64OpcodesBase (256 * 32)) :
+    (writes (r 4) (r 0)).Preserves protect m s.mem ∧
+    Names err.mem btcdAMD64OpcodesBase amdData ∧
+    DisjointRead (frame (r 4)) 104 btcdAMD64NextBase btcdAMD64Next.size ∧
+    DisjointRead (frame (r 4) - 8) 112 btcdAMD64ConvTBase btcdAMD64ConvT.size := by
+  have early : (writes (r 4) (r 0)).Preserves protect m err.mem := preserves_to_error atErr
+  refine ⟨?_, early.names layout.names layout.table ⟨layout.records, spill, safe⟩,
+    atStack layout.code.2.2.1, ?_⟩
+  · rw [mem]
+    exact early.write (fun _ _ away => atCall away.1)
+  · exact fun j hj => le_trans (by decide : 112 ≤ 120) (layout.box.2.2.1 j hj)
+
+/-- The protected reads at the conversion return include the saved
+receiver, its fields after the ordinal change and the caller frame. -/
+theorem ErrorLayout.afterConversion {r : Nat → Word} {m heap : Memory} {fs : Word} {op : UInt8}
+    {protect readable : Word → Prop} {why : PushFailure} {err : State}
+    (layout : ErrorLayout protect readable m (r 4) (r 0))
+    (atErr : AtError r m fs op why err)
+    (keep : Outside protect (frame (r 4) - 8) 112
+      (store64 err.mem (frame (r 4) - 8) (afterConcat why)) heap)
+    (link : Apart (r 4 - 8) (r 0) 88)
+    (spill : Apart (frame (r 4) + 120) (r 0) 88)
+    (recordSlot : Apart (frame (r 4) + 72) (r 0) 88) :
+    SameReceiver (r 0) (advanced r m) heap ∧
+    (writes (r 4) (r 0)).Preserves protect m heap ∧
+    readLE heap (r 4 - 8) 8 = r 5 ∧ readLE heap (frame (r 4) + 120) 8 = r 0 := by
+  have sub {p : Word} {n : Nat} (h : DisjointRead (frame (r 4) - 8) 120 p n) :
+      DisjointRead (frame (r 4) - 8) 112 p n :=
+    fun i hi => le_trans (by decide : 112 ≤ 120) (h i hi)
+  have early : (writes (r 4) (r 0)).Preserves protect m err.mem := preserves_to_error atErr
+  have kept := across_call keep
+  have same : SameReceiver (r 0) (advanced r m) err.mem := by
+    intro off width fits'
+    exact (before_concat atErr _ _ (recordSlot.field off width fits')).trans
+      ((spill.field off width fits').read_store _ _)
+  have old := same.across kept layout.receiver (sub layout.separate)
+  have all : (writes (r 4) (r 0)).Preserves protect m heap := by
+    intro a n stable away
+    exact (kept a n stable (sub away.1)).trans (early a n stable away)
+  obtain ⟨bp, saved⟩ := caller_fields atErr link
+  have back := (kept _ _ layout.link (before_link _)).trans bp
+  have ptr := (kept _ _ layout.saved (before_spill _)).trans saved
+  exact ⟨old, all, back, ptr⟩
+
 /-- A failed read from an active cursor reaches the return from
 runtime.convT with the boxed error, original receiver fields after the
 ordinal increment and the saved caller words. This path is independent
@@ -214,40 +266,24 @@ theorem box_of_failed_read (r : Nat → Word) (f : Flags) (m : Memory) (fs data 
       readLE heap (r 4 - 8) 8 = r 5 ∧
       readLE heap (frame (r 4) + 120) 8 = r 0 ∧
       PackedError protect readable heap (cur 0) (message s.mem (strings s.regs)) := by
-  have sub {p : Word} {n : Nat} (h : DisjointRead (frame (r 4) - 8) 120 p n) :
-      DisjointRead (frame (r 4) - 8) 112 p n :=
-    fun i hi => le_trans (by decide : 112 ≤ 120) (h i hi)
   have code := layout.code.2.2
   obtain ⟨s, path, why, err, reason, atErr, _, pc, seg, mem, args⟩ :=
     concat_of_failed_read r f m fs data bytes pos cap lt bound fits limit layout.code.1 stack
       view capacity clear tables link spill safe (atBP code.1) code.2.2
       code.2.1 recordSlot (atRecord code.1) bad
   rw [low, high] at args
-  have early : (writes (r 4) (r 0)).Preserves protect m err.mem := preserves_to_error atErr
-  have first : (writes (r 4) (r 0)).Preserves protect m s.mem := by
-    rw [mem]
-    exact early.write (fun _ _ away => atCall away.1)
-  have names := early.names layout.names layout.table ⟨layout.records, spill.2.1.2.2.1, safe.2.2.1⟩
+  obtain ⟨first, names, text, boxSafe⟩ :=
+    layout.atConcat atErr mem spill.2.1.2.2.1 safe.2.2.1
   obtain ⟨⟨q, cur, cc, heap, segment⟩, prefixPath, dest, sp, _, thread, segEq, l, h, keep, value⟩ :=
     box_of_concat runtime (Through.native path) pc seg mem args names layout.data
       (layout.concat.after first) (layout.code.after first) (layout.box.after first)
       layout.code.2.1 layout.box.2.1 layout.localArea layout.access layout.nested
-      (atStack code.1) (sub layout.box.2.2.1)
+      text boxSafe
   dsimp only at dest sp thread segEq l h keep value
   subst q segment
   rw [mem] at keep
-  have kept := across_call keep
-  have same : SameReceiver (r 0) (advanced r m) err.mem := by
-    intro off width fits'
-    exact (before_concat atErr _ _ (recordSlot.1.field off width fits')).trans
-      ((spill.1.field off width fits').read_store _ _)
-  have old := same.across kept layout.receiver (sub layout.separate)
-  have all : (writes (r 4) (r 0)).Preserves protect m heap := by
-    intro a n stable away
-    exact (kept a n stable (sub away.1)).trans (early a n stable away)
-  obtain ⟨bp, saved⟩ := caller_fields atErr link.1
-  have back := (kept _ _ layout.link (before_link _)).trans bp
-  have ptr := (kept _ _ layout.saved (before_spill _)).trans saved
+  obtain ⟨old, all, back, ptr⟩ :=
+    layout.afterConversion atErr keep link.1 spill.1 recordSlot.1
   exact ⟨why, s, err.mem, cur, cc, heap, reason, path, pc, mem, args,
     prefixPath, sp, thread, l, h,
     old, all, back, ptr, value⟩
