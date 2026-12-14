@@ -1381,6 +1381,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashReject
 import BtcLean.Impl.ISA.Spend.KeyHashRejectRV64
 import BtcLean.Impl.ISA.RV64.ExecuteCheckSigSelect
 import BtcLean.Impl.ISA.RV64.ExecuteCheckSigStep
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigLoaded
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigDispatch
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualFinished
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualVerified

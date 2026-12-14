@@ -51,26 +51,26 @@ theorem reachDigest (valid : i < count) (fit : count ≤ 2 ^ 21)
       DigestLayout.reload ok 30 rfl (text 28 rfl (by decide +kernel)),
       DigestLayout.reload ok 28 rfl (text 26 rfl (by decide +kernel))⟩
   have drop : DropImages permissions live old m :=
-    ⟨DigestLayout.reload ok 41 rfl (text 35 rfl (by decide +kernel)),
+    ⟨DigestLayout.reload ok 42 rfl (text 35 rfl (by decide +kernel)),
       DigestLayout.reload ok 18 rfl (text 22 rfl (by decide +kernel)),
       DigestLayout.reload ok 11 rfl (text 18 rfl (by decide +kernel)),
-      DigestLayout.reload ok 54 rfl (descriptor 43 rfl (by decide +kernel))⟩
+      DigestLayout.reload ok 55 rfl (descriptor 43 rfl (by decide +kernel))⟩
   have code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
       (TextAccess permissions btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size) :=
     DigestLayout.reload ok 26 rfl (text 24 rfl (by decide +kernel))
   have jump : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
       (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size) :=
-    DigestLayout.reload ok 36 rfl (text 30 rfl (by decide +kernel))
+    DigestLayout.reload ok 37 rfl (text 30 rfl (by decide +kernel))
   obtain ⟨s, u, ret, via, step, before, t, trace, ready, original, top, copy, control, _⟩ :=
     reachOn (i := i) (count := count) (pk := pk) (rest := 20 :: (h ++ [136, 172]))
       unlock sigSmall start pkSize e rfl rfl env support (DigestLayout.guard ok) image first second
-      images drop code jump (DigestLayout.reload ok 42 rfl (DupLayout.helper prior))
+      images drop code jump (DigestLayout.reload ok 43 rfl (DupLayout.helper prior))
   rw [pkSize] at second
   obtain ⟨w, run⟩ := toHash (h := h) ret via step before trace ready original top copy
     control env images image second code jump size
   have handler := run.handler (DigestLayout.code ok 35 rfl (by decide +kernel))
   obtain ⟨out, req⟩ := run.request handler
-    (DigestLayout.reload ok 40 rfl (text 34 rfl (by decide +kernel)))
+    (DigestLayout.reload ok 41 rfl (text 34 rfl (by decide +kernel)))
     env.jump (DigestLayout.guard ok)
   exact ⟨w, out, run, req⟩
 

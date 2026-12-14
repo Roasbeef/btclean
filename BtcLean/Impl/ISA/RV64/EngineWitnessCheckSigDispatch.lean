@@ -119,7 +119,7 @@ theorem checkSigDispatch (valid : i < count) (fit : count ≤ 2 ^ 21)
   obtain ⟨z, check, last⟩ := endpoint
   obtain ⟨a, call⟩ := check.dispatch last (DigestLayout.setup ok).1 images (DigestLayout.image ok)
     ctx (DigestLayout.reload ok 26 rfl (text 24 rfl (by decide +kernel)))
-    (DigestLayout.reload ok 36 rfl (text 30 rfl (by decide +kernel))) size
+    (DigestLayout.reload ok 37 rfl (text 30 rfl (by decide +kernel))) size
   exact ⟨y, result, z, a, done, ret, check, call⟩
 
 

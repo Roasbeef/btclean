@@ -87,12 +87,12 @@ theorem equalCode (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = 
     DigestLayout.code ok 32 rfl (by decide +kernel),
     DigestLayout.code ok 33 rfl (by decide +kernel),
     DigestLayout.code ok 34 rfl (by decide +kernel),
-    DigestLayout.code ok 39 rfl (by decide +kernel),
     DigestLayout.code ok 40 rfl (by decide +kernel),
-    data 45 rfl (by decide +kernel),
-    data 47 rfl (by decide +kernel),
-    data 51 rfl (by decide +kernel),
-    data 52 rfl (by decide +kernel)⟩
+    DigestLayout.code ok 41 rfl (by decide +kernel),
+    data 46 rfl (by decide +kernel),
+    data 48 rfl (by decide +kernel),
+    data 52 rfl (by decide +kernel),
+    data 53 rfl (by decide +kernel)⟩
 
 /-- A transfer preserving live reads keeps the checked set of images. -/
 theorem EqualCode.after (images : EqualCode m)

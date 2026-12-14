@@ -63,7 +63,7 @@ theorem hash (valid : i < count) (fit : count ≤ 2 ^ 21)
     id run
   have before := AtRequest.keeps req atCall.kept
   have byte := (DigestLayout.reload (a := btcdRV64ByteTypeBase) (code := btcdRV64ByteType)
-    ok 45 rfl (descriptor 38 rfl (by decide +kernel))).after before
+    ok 46 rfl (descriptor 38 rfl (by decide +kernel))).after before
   obtain ⟨typed, info⟩ := AtRequest.typed req ((DigestLayout.setup ok).1.allocator.after before)
     ((DigestLayout.digest ok).after before) byte.1
   obtain ⟨t, call⟩ := AtRequest.invokeHash req typed

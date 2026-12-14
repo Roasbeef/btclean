@@ -74,7 +74,7 @@ theorem hashStep (valid : i < count) (fit : count ≤ 2 ^ 21)
   have held := kept.trans (place.higher prev after enter sum left right)
   obtain ⟨z, finished⟩ := place.leave stack
     (DigestLayout.code ok 35 rfl (by decide +kernel))
-    (DigestLayout.reload ok 36 rfl (text 30 rfl (by decide +kernel)))
+    (DigestLayout.reload ok 37 rfl (text 30 rfl (by decide +kernel)))
     (DigestLayout.reload ok 26 rfl (text 24 rfl (by decide +kernel))) (held.step start)
   have ctx := Split.parsed (data := 0x9000) (by decide) (by decide)
     (SplitFixture.locking ok) (keyHashParses size) ((keyHashLength size).le.trans (by decide))

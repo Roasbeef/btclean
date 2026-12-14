@@ -52,13 +52,13 @@ theorem verifyFields {pk : List UInt8}
     (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true) :
     VerifyFields (DigestLayout.memory i count sig pk) := by
   have records : RecordsMapped btcdRV64OpcodesBase btcdRV64Opcodes
-      (DigestLayout.memory i count sig pk) := Segment.records (i := 56) ok rfl
+      (DigestLayout.memory i count sig pk) := Segment.records (i := 57) ok rfl
   have table : Text.Mapped btcdRV64ErrorITabBase btcdRV64ErrorITab
-      (DigestLayout.memory i count sig pk) := Segment.mapped (i := 54) ok rfl
+      (DigestLayout.memory i count sig pk) := Segment.mapped (i := 55) ok rfl
   exact ⟨(records.read 136 (by decide +kernel) 8 (by decide)).trans (by decide +kernel),
     (records.read 136 (by decide +kernel) 16 (by decide)).trans (by decide +kernel),
     Text.readText (by decide +kernel) table 8 8 (by decide +kernel),
-    Segment.readField (i := 49) ok rfl⟩
+    Segment.readField (i := 50) ok rfl⟩
 
 /-- Each required word lies in the protected region above the caller. -/
 theorem VerifyFields.after (fields : VerifyFields m)

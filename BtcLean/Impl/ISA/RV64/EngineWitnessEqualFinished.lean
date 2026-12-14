@@ -100,9 +100,9 @@ theorem equalFinished (valid : i < count) (fit : count ≤ 2 ^ 21)
   refine ⟨s, out, u, fun left right => ?_⟩
   obtain ⟨y, done⟩ := post left right
   obtain ⟨result, run⟩ := done.leave call
-    (DigestLayout.reload ok 36 rfl (text 30 rfl (by decide +kernel)))
+    (DigestLayout.reload ok 37 rfl (text 30 rfl (by decide +kernel)))
     (DigestLayout.reload ok 26 rfl (text 24 rfl (by decide +kernel)))
   exact ⟨y, result, done, run, run.endpoint done call (DigestLayout.setup ok).1 images
-    (DigestLayout.image ok) ctx size (Segment.mapped (i := 54) ok rfl)⟩
+    (DigestLayout.image ok) ctx size (Segment.mapped (i := 55) ok rfl)⟩
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

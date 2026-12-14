@@ -601,6 +601,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
 import BtcLean.Impl.ISA.RV64.ExecuteMemEqual
 import BtcLean.Impl.ISA.Spend.KeyHashRejectRV64
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigLoaded
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigDispatch
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualFinished
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualVerified
@@ -2716,6 +2717,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
     ``ISA.RV64.Execute.memEqual,
     ``ISA.Spend.KeyHashFixture.rvReject_of_weight,
+    ``ISA.RV64.EngineWitness.KeyHash.checkSigLoaded,
     ``ISA.RV64.EngineWitness.KeyHash.checkSigDispatch,
     ``ISA.RV64.EngineWitness.KeyHash.equalFinished,
     ``ISA.RV64.EngineWitness.KeyHash.equalVerified,
@@ -3793,6 +3795,25 @@ private def forEachCheckedPath
           ``ISA.RV64.Execute.leaveWrapper, ``ISA.RV64.Execute.memEqual,
           ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.reject, ``ISA.DigestEqual.agrees,
           ``BtcLean.Script.Interpreter.equal, ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.KeyHash.checkSigLoaded then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.EngineWitness.KeyHash.checkSigDispatch,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualThrough.continueWith,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.loaded]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.loaded,
+            [``ISA.RV64.EngineWitness.DigestLayout.code,
+            ``ISA.RV64.EngineWitness.KeyHash.equalCode,
+            ``ISA.RV64.EngineWitness.DigestLayout.guard, ``ISA.RV64.NewEngine.Loaded.after]),
+          (``ISA.RV64.EngineWitness.DigestLayout.parts,
+            [``ISA.SpendImages.btcdRV64OpcodeCheckSigBase,
+            ``ISA.SpendImages.btcdRV64OpcodeCheckSig])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.Execute.selectCheckSig,
+          ``ISA.RV64.EngineWitness.KeyHash.equalFinished, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.SpendImages.btcdRV64NipN, ``ISA.SpendImages.btcdRV64OpcodeCheckSig] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.checkSigDispatch then
       for (caller, parts) in [

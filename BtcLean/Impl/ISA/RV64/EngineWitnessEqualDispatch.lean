@@ -116,7 +116,7 @@ theorem equalDispatch (valid : i < count) (fit : count ≤ 2 ^ 21)
   rintro _ _ _ _ ⟨t, z, w, post, ready, pushed⟩
   obtain ⟨v, called⟩ := pushed.dispatch (DigestLayout.setup ok).1 images (DigestLayout.image ok)
     ctx (DigestLayout.reload ok 26 rfl (text 24 rfl (by decide +kernel)))
-    (DigestLayout.reload ok 36 rfl (text 30 rfl (by decide +kernel))) size
+    (DigestLayout.reload ok 37 rfl (text 30 rfl (by decide +kernel))) size
   exact ⟨t, z, w, v, post, ready, pushed, called⟩
 
 
