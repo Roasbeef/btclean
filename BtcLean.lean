@@ -1070,6 +1070,13 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
 import BtcLean.Impl.ISA.RV64.EngineWitnessDupMemory
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashLayout
+import BtcLean.Impl.ISA.RV64.ExecuteHashEnter
+import BtcLean.Impl.ISA.RV64.ExecuteHashPop
+import BtcLean.Impl.ISA.RV64.ExecuteHashAllocate
+import BtcLean.Impl.ISA.RV64.ExecuteHashRequest
+import BtcLean.Impl.ISA.RV64.ExecuteHashSaved
+import BtcLean.Impl.ISA.RV64.EngineWitnessHashPop
+import BtcLean.Impl.ISA.RV64.EngineWitnessHashRequest
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashMapped
 import BtcLean.Impl.ISA.RV64.EngineWitnessKeyHashDispatch
 import BtcLean.Impl.ISA.RV64.EngineWitnessKeyHash

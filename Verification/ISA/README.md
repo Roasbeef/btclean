@@ -1789,6 +1789,18 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.EngineWitness.KeyHash.request](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashRequest.lean)
+continues the mapped caller through [nipN](../../BtcLean/Impl/ISA/RV64/ExecuteHashPop.lean)
+and the [allocation call](../../BtcLean/Impl/ISA/RV64/ExecuteHashAllocate.lean).
+The pop returns to opcodeHash160 +60. The main stack now holds the
+signature and the original key. The handler saves the duplicate's
+pointer, length and capacity, and reading the saved pointer recovers
+each key byte. The linked trampoline reaches runtime.newobject at
+`0x29c90` with link opcodeHash160 +82 and argument `0x4a8940`.
+The proof stops before the descriptor is read, the runtime replies
+or the client computes a digest.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessHashRequest`.
+
 [RV64.EngineWitness.KeyHash.mapped](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashMapped.lean)
 uses a [separate layout](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashLayout.lean)
 that inserts the linked opcodeHash160 text between NewEngine and

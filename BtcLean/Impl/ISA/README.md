@@ -467,6 +467,9 @@ Checked claims:
 * [RV64.Execute.returns_dup](RV64/ExecuteDupSpend.lean) checks the
   constructor and Execute for one nonempty scriptSig push and a
   locking OP_DUP. PopBool reads the duplicate and leaves depth one.
+* [RV64.EngineWitness.KeyHash.request](RV64/EngineWitnessHashRequest.lean)
+  pops the key duplicate and reaches runtime.newobject. The saved
+  pointer and length still identify the selected key bytes.
 * [RV64.EngineWitness.KeyHash.mapped](RV64/EngineWitnessHashMapped.lean)
   retains all 418 executable bytes of opcodeHash160 from the
   constructor entry to the reached call.
