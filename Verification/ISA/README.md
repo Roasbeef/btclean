@@ -60,6 +60,19 @@ unexpected witness return. This theorem assumes each entry. It does
 not construct memory and permissions for every such spend.
 Replay with `lake build BtcLean.Impl.ISA.Spend.NumberSuffixAgreement`.
 
+[ZeroOverLimitAgreement](../../BtcLean/Impl/ISA/Spend/ZeroOverLimitAgreement.lean)
+and [NumberOverLimitAgreement](../../BtcLean/Impl/ISA/Spend/NumberOverLimitAgreement.lean)
+prove rejection for all 17 initial constants followed by exactly
+202 OP_NOPs. The selected input has an empty scriptSig. Both Go
+constructors succeed and Execute returns error 15. Both Core
+verifiers return false and report six when requested. The audit
+requires each agreement to use all four linked theorems and the
+independent verdict directly. Entry conditions remain explicit.
+In particular the positive x86-64 Core proof reuses the witness and
+template resources from the shorter case even though the count
+error occurs first.
+Replay with `lake build BtcLean.Impl.ISA.Spend.NumberOverLimitAgreement`.
+
 For OP_1 through OP_16 the selected input again has an empty
 scriptSig. The specification accepts if witness checking is off
 or the witness is empty. Under this condition the two Go Execute

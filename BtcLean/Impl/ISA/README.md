@@ -971,6 +971,10 @@ Checked claims:
 * [Spend.agree_numberSuffix](Spend/NumberSuffixAgreement.lean)
   proves the same four-way acceptance with up to 201 following
   OP_NOPs. All four entries use the same positive opcode and count.
+* [Spend.agree_zeroOverLimit](Spend/ZeroOverLimitAgreement.lean)
+  and [Spend.agree_numberOverLimit](Spend/NumberOverLimitAgreement.lean)
+  prove four-way rejection for an empty scriptSig and OP_0 or
+  OP_1 through OP_16 followed by exactly 202 OP_NOPs.
 * [Spend.scriptCheck_zeroOverLimit and scriptCheck_numberOverLimit](Spend/ZeroNops.lean)
   prove that the independent evaluator rejects OP_0 through OP_16
   followed by 202 OP_NOPs. The operation count fails before the

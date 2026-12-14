@@ -295,6 +295,8 @@ import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.Spend.ZeroAgreement
 import BtcLean.Impl.ISA.Spend.ZeroNopsAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixAgreement
+import BtcLean.Impl.ISA.Spend.ZeroOverLimitAgreement
+import BtcLean.Impl.ISA.Spend.NumberOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.PositiveAgreement
 import BtcLean.Impl.ISA.Spend.PositiveWitness
 import BtcLean.Impl.ISA.RV64.CoreFinality
@@ -1137,6 +1139,7 @@ run_cmd do
   let positiveAgreement := ``ISA.Spend.agree_positive
   let agreements := [agreement, zeroAgreement, ``ISA.Spend.agree_zeroNops,
     ``ISA.Spend.agree_numberSuffix,
+    ``ISA.Spend.agree_zeroOverLimit, ``ISA.Spend.agree_numberOverLimit,
     positiveAgreement, ``ISA.Spend.PositiveExample.agree]
   let spend := constructors ++ checkedRet ++ interpreter ++ xInterpreter ++ agreements
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ spend do
@@ -1250,6 +1253,31 @@ run_cmd do
           ``ISA.RV64.Verify.returns_positive, ``ISA.X86.Verify.returns_positive,
           ``ISA.Spend.scriptCheck_positive] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.Spend.agree_zeroOverLimit then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.scriptCheck_zeroOverLimit,
+          ``ISA.RV64.Execute.returns_zeroOverLimit, ``ISA.X86.Execute.returns_zeroOverLimit,
+          ``ISA.RV64.Verify.returns_zeroOverLimit, ``ISA.X86.Verify.returns_zeroOverLimit] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Execute.countOverLimit, ``ISA.X86.Execute.requestCountError,
+          ``ISA.RV64.Eval.Copy.returns_zeroOverLimit, ``ISA.X86.Eval.Copy.returns_zeroOverLimit,
+          ``ISA.X86.Execute.zeroOverPrefix, ``ISA.RV64.Execute.executeZeroOverLimit,
+          ``ISA.X86.Verify.finishCount, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.Spend.agree_numberOverLimit then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.scriptCheck_numberOverLimit,
+          ``ISA.RV64.Execute.returns_numberOverLimit, ``ISA.X86.Execute.returns_numberOverLimit,
+          ``ISA.RV64.Verify.returns_numberOverLimit, ``ISA.X86.Verify.returns_numberOverLimit] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Execute.countOverLimit, ``ISA.X86.Execute.requestCountError,
+          ``ISA.RV64.Eval.Numeric.returns_numberOverLimit,
+          ``ISA.X86.Eval.Numeric.returns_numberOverLimit,
+          ``ISA.X86.Execute.numberOverPrefix, ``ISA.RV64.Execute.executeNumberOverLimit,
+          ``ISA.X86.Verify.finishCount, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
     if n == ``ISA.Spend.agree_numberSuffix then
       for part in [``ISA.RV64.Execute.returns_numberSuffix,
           ``ISA.X86.Execute.returns_numberSuffix, ``ISA.RV64.Verify.returns_numberSuffix,
