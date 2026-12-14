@@ -1300,6 +1300,10 @@ Checked claims:
   constructs the Core entry for that input and proves the checked
   return agrees with the same specification. The proof models two
   allocations and checks the corresponding sized deletes.
+* [Core.SequencePool.Earlier.growth](Core/SequencePoolSpace.lean)
+  keeps every previous payload and the old header array separate
+  from the new allocation. [reader_fresh](Core/SequencePoolReader.lean)
+  places the temporary reader outside those regions.
 * [RV64.VerifySequenceExample.readbacks](RV64/VerifySequenceExample.lean)
   checks both copied bytes and the 48-byte array through the
   general verifier loop. The caller sees a0 equal to one and

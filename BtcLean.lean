@@ -260,6 +260,9 @@ import BtcLean.Impl.ISA.RV64.VerifySequenceExampleHistory
 import BtcLean.Impl.ISA.RV64.VerifySequenceExampleRuntime
 import BtcLean.Impl.ISA.RV64.VerifySequenceExampleEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceExample
+import BtcLean.Impl.ISA.Core.SequencePoolLayout
+import BtcLean.Impl.ISA.Core.SequencePoolReader
+import BtcLean.Impl.ISA.Core.SequencePoolSpace
 import BtcLean.Impl.ISA.RV64.VerifyNopSpend
 import BtcLean.Impl.ISA.RV64.VerifyFailedPk
 import BtcLean.Impl.ISA.RV64.VerifyFailedSig

@@ -117,6 +117,9 @@ import BtcLean.Impl.ISA.RV64.VerifyStackFinish
 import BtcLean.Impl.ISA.RV64.VerifyStackReturn
 import BtcLean.Impl.ISA.RV64.VerifySequencePushed
 import BtcLean.Impl.ISA.RV64.VerifySequenceSpend
+import BtcLean.Impl.ISA.Core.SequencePoolLayout
+import BtcLean.Impl.ISA.Core.SequencePoolReader
+import BtcLean.Impl.ISA.Core.SequencePoolSpace
 import BtcLean.Impl.ISA.RV64.VerifySequenceExample
 import BtcLean.Impl.ISA.RV64.VerifyStackExcessSpend
 import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend

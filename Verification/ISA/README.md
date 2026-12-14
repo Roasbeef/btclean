@@ -2367,6 +2367,17 @@ checks that the two spill ranges written by that body are outside
 the bytes required at the respective calls.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyWitnessAgreement`.
 
+[SequencePool](../../BtcLean/Impl/ISA/Core/SequencePoolLayout.lean)
+assigns each payload a 1,024-byte slot starting at `0x4000000`.
+The [header array](../../BtcLean/Impl/ISA/Core/SequencePoolSpace.lean)
+starts at `0x4200000 + 32 * capacity`. Doubling its capacity
+leaves room for the old array's 24-byte headers. The
+[reader](../../BtcLean/Impl/ISA/Core/SequencePoolReader.lean)
+uses a separate interval indexed by capacity. The virtual
+fallback for larger reader requests satisfies the library
+contract. The supported scripts use only the first 520 sizes.
+Replay with `lake build BtcLean.Impl.ISA.Core.SequencePoolSpace`.
+
 [RV64.VerifySequenceExample.readbacks](../../BtcLean/Impl/ISA/RV64/VerifySequenceExample.lean)
 uses the general loop on the same five locking bytes. The reached
 allocation calls fix both one-byte payload addresses.
