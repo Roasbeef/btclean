@@ -1103,6 +1103,9 @@ Checked claims:
 * [X86.Execute.enterValueParser](X86/ExecuteBasePath.lean)
   follows both linked x86-64 verifier calls to the signature and public-key
   parser, preserving both input slices and the engine.
+* [X86.EngineWitness.KeyHash.verifierParser_of_weight](X86/EngineWitnessVerifierParser.lean)
+  brings both selected script payloads and the stripped transaction to
+  the actual x86-64 signature and key parser.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

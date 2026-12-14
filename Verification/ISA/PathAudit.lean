@@ -772,6 +772,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessInstalledEqual
 import BtcLean.Impl.ISA.X86.EngineWitnessBaseVerifier
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifierTransaction
 import BtcLean.Impl.ISA.X86.ExecuteBasePath
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierParser
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -3934,6 +3935,7 @@ private def forEachCheckedPath
     ``ISA.X86.EngineWitness.KeyHash.baseVerifier,
     ``ISA.X86.EngineWitness.KeyHash.verifierTransaction_of_weight,
     ``ISA.X86.Execute.enterValueParser,
+    ``ISA.X86.EngineWitness.KeyHash.verifierParser_of_weight,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -6942,6 +6944,46 @@ private def forEachCheckedPath
           ``ISA.SpendImages.btcdAMD64ParseBaseSigVerifier,
           ``ISA.SpendImages.btcdAMD64ParseBaseSigAndPubkeyBase, ``ISA.X86.checked_of_decodeAt,
           ``ISA.X86.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.KeyHash.verifierParser_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.verifierParser, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.X86.EngineWitness.KeyHash.verifierParser, [
+            ``ISA.X86.EngineWitness.KeyHash.verifierTransaction,
+            ``ISA.X86.EngineWitness.KeyHash.CheckSigThroughIn.continueWith,
+            ``ISA.X86.EngineWitness.KeyHash.VerifierContext.invoke,
+            ``ISA.X86.EngineWitness.KeyHash.ParserPath.inputs,
+            ``ISA.X86.EngineWitness.KeyHash.ParserPath.kept,
+            ``ISA.X86.EngineWitness.KeyHash.ParserPath.fixed,
+            ``ISA.X86.EngineWitness.KeyHash.transactionKept, ``ISA.Spend.TxFixture.bodyAt,
+            ``ISA.X86.EngineWitness.KeyHash.FromConstructor.moved,
+            ``ISA.X86.EngineWitness.KeyHash.FromConstructor.legacy]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierContext.invoke, [
+            ``ISA.X86.Execute.enterValueParser, ``ISA.X86.EngineWitness.KeyHash.CheckSigCode.base,
+            ``ISA.X86.EngineWitness.KeyHash.CheckSigCode.guard,
+            ``ISA.X86.EngineWitness.KeyHash.VerifierContext.code]),
+          (``ISA.X86.EngineWitness.KeyHash.ParserPath.inputs, [``ISA.X86.Execute.PushItem.source,
+            ``ISA.X86.Execute.PushItem.readable, ``ISA.Spend.PushSequence.bounds,
+            ``ISA.Spend.PushSequence.pairLength, ``ISA.Scan.Framed.byte]),
+          (``ISA.X86.EngineWitness.KeyHash.ParserPath.fixed, [
+            ``ISA.X86.EngineWitness.KeyHash.FromConstructor.after,
+            ``ISA.X86.EngineWitness.KeyHash.FixedRead.apart]),
+          (``ISA.X86.EngineWitness.KeyHash.ParserPath.links, [``ISA.Scan.read_eight,
+            ``ISA.X86.Execute.baseSaved, ``ISA.X86.Execute.parserSaved]),
+          (``ISA.X86.EngineWitness.KeyHash.ParserPath.saved, [``ISA.Scan.read_eight,
+            ``ISA.X86.Execute.parserSaved])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
+          ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.checkFirst,
+          ``ISA.X86.Execute.checkSecond, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.prepareBase, ``ISA.X86.Execute.callBaseParser,
+          ``ISA.X86.Execute.callValueParser, ``ISA.X86.Execute.clearRecord,
+          ``ISA.X86.Execute.clearVerifierGroup, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.Spend.TxRecord.inputsAt,
+          ``ISA.Spend.TxRecord.outputsAt] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [

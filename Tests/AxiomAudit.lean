@@ -1416,6 +1416,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.BaseParserCall.frame
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.ValueParserCall.frame
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.enterValueParser
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.VerifierContext.invoke
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ParserPath.links
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ParserPath.saved
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ParserPath.inputs
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ParserPath.kept
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ParserPath.fixed
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.verifierParser
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.verifierParser_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes

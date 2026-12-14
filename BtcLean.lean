@@ -1770,6 +1770,10 @@ import BtcLean.Impl.ISA.X86.ExecuteBasePrepare
 import BtcLean.Impl.ISA.X86.ExecuteBaseEnter
 import BtcLean.Impl.ISA.X86.ExecuteBaseValues
 import BtcLean.Impl.ISA.X86.ExecuteBasePath
+import BtcLean.Impl.ISA.X86.EngineWitnessParserPath
+import BtcLean.Impl.ISA.X86.EngineWitnessParserInputs
+import BtcLean.Impl.ISA.X86.EngineWitnessParserEntry
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierParser
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

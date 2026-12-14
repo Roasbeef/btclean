@@ -1428,6 +1428,15 @@ forward all six slice words to `parseBaseSigAndPubkey`. This path stops at
 its entry before inspecting either value.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteBasePath`.
 
+[X86.EngineWitness.KeyHash.verifierParser_of_weight](../../BtcLean/Impl/ISA/X86/EngineWitnessVerifierParser.lean)
+applies the two checked parser calls to a matching key hash. The same
+engine carries the stripped transaction, clear flags and active script
+index one. Both original slices remain readable, the seven argument
+words are spilled and all three live links are retained. The claim
+ends at `parseBaseSigAndPubkey`, before interpreting the hash type
+or inspecting the signature and key.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierParser`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
