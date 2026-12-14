@@ -1574,6 +1574,9 @@ Checked claims:
   successful RV64 IsWitnessProgram call from entry through the return
   with an initially unallocated vector. It publishes the parsed version
   and program under one [operator new contract](RV64/WitnessInputs.lean).
+* [Verify.returns_sequence](RV64/VerifySequenceSpend.lean) proves
+  the RV64 verdict for an empty scriptSig and a nonempty sequence
+  of locking pushes within the size, payload and stack limits.
 * [Verify.finishSequence](RV64/VerifySequenceFinish.lean) uses the
   ordered interpreter result to check the top item and complete
   both verdict paths. [SequencePushed.agrees](RV64/VerifySequencePushed.lean)

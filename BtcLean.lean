@@ -208,6 +208,7 @@ import BtcLean.Impl.ISA.RV64.VerifyStackReturn
 import BtcLean.Impl.ISA.RV64.VerifySequenceSetup
 import BtcLean.Impl.ISA.RV64.VerifySequenceFinish
 import BtcLean.Impl.ISA.RV64.VerifySequencePushed
+import BtcLean.Impl.ISA.RV64.VerifySequenceSpend
 import BtcLean.Impl.ISA.RV64.VerifyPairDecision
 import BtcLean.Impl.ISA.RV64.VerifyPairOutcome
 import BtcLean.Impl.ISA.RV64.VerifyVerdict

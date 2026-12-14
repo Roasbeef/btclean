@@ -4088,6 +4088,15 @@ Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyWitness`.
 
 ### Returning with one stack element
 
+[Verify.returns_sequence](../../BtcLean/Impl/ISA/RV64/VerifySequenceSpend.lean)
+checks both interpreter calls, the last item, witness handling
+and the verifier return. The scriptSig is empty. The locking script
+has one to 1,000 complete pushes of 1 to 520 bytes each, up to
+10,000 bytes in total. The caller provides the loaded images,
+ABI state, live ranges and runtime responses at reached calls.
+The independent evaluator supplies the expected verdict. Replay
+with `lake build BtcLean.Impl.ISA.RV64.VerifySequenceSpend`.
+
 [Verify.finishSequence](../../BtcLean/Impl/ISA/RV64/VerifySequenceFinish.lean)
 starts at a successful locking interpreter return. It derives the
 occupied slots from the ordered result, tests the last payload and
