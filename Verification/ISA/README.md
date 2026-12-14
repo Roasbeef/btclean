@@ -2446,6 +2446,14 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[RV64.EngineWitness.KeyHash.verifierKey_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierKey.lean)
+checks both RV64 encoding helpers against the original engine's zero
+flags. Their nil returns at +222 and +238 let the value parser reload
+the key from its saved slice header. The call to `ECDSAPubKeyParses`
+sets the return link to +252 and preserves the hash type, signature and
+selected transaction. This proof stops before the parser reads the key.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessVerifierKey`.
+
 [RV64.EngineWitness.KeyHash.verifierEncoding_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierEncoding.lean)
 checks the RV64 parser's final-byte load from the selected nonempty
 signature. The byte is saved at SP + 44. With flags clear the linked

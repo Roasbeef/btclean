@@ -2483,6 +2483,34 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParserSlice.kept
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParserSlice.checkedPrefix
 
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.signaturePolicyCode
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.keyPolicyCode
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.policyGuard
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.policySpill
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.signatureMasks
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.keyMasks
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PolicySite.regions
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PolicySite.returns
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.policyNext
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.policyParse
+
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.PolicyFrame.trans
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.policyFrame_spills
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.PolicyFrame.kept
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.CheckedPolicy.frame
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.checkedPolicy
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EncodingEntry.state
+
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EncodingState.after
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EncodingState.check
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKey
+
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParserSlice.afterPolicy
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierKey
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierKey_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierEncoding
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierEncoding_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierParser

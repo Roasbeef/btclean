@@ -1581,6 +1581,14 @@ import BtcLean.Impl.ISA.RV64.ExecuteEncodingLink
 import BtcLean.Impl.ISA.RV64.ExecuteEncodingCall
 import BtcLean.Impl.ISA.RV64.ExecuteEncodingFrame
 import BtcLean.Impl.ISA.RV64.EngineWitnessEncodingRead
+import BtcLean.Impl.ISA.RV64.ExecutePolicyStart
+import BtcLean.Impl.ISA.RV64.ExecutePolicyMasks
+import BtcLean.Impl.ISA.RV64.ExecutePolicyReturn
+import BtcLean.Impl.ISA.RV64.ExecutePolicyLinks
+import BtcLean.Impl.ISA.RV64.EngineWitnessPolicyFrame
+import BtcLean.Impl.ISA.RV64.EngineWitnessPolicyState
+import BtcLean.Impl.ISA.RV64.EngineWitnessPolicyPath
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierKey
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierEncoding
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierParser
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierReceiver
