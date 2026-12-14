@@ -468,6 +468,10 @@ Checked claims:
 * [RV64.Execute.returns_dup](RV64/ExecuteDupSpend.lean) checks the
   constructor and Execute for one nonempty scriptSig push and a
   locking OP_DUP. PopBool reads the duplicate and leaves depth one.
+* [RV64.EngineWitness.KeyHash.sha256Reply](RV64/EngineWitnessShaResult.lean)
+  models the return of SHA-256 at its real entry. The actual
+  slice determines all 32 bytes. Both original items survive
+  arbitrary changes in the reserved lower stack.
 * [RV64.EngineWitness.KeyHash.sha256](RV64/EngineWitnessShaEntry.lean)
   checks every byte clear in Hash160 and follows its trampoline
   to SHA-256 with the selected public key and both original slots.

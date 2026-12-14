@@ -55,29 +55,39 @@ theorem HashAt.views (run : HashAt m i sig h signature key t) :
   obtain ⟨_, kept, caller, _, clear, charge, index, head, first, second, _⟩ := run
   exact ⟨kept, caller, charge, index, head, first, second, clear⟩
 
-/-- Spills and output stores in the nested frame preserve the engine,
+/-- Any writes in the reserved stack interval preserve the engine,
 code, original items, script data and heap result. -/
-theorem HashLive.after (data : HashLive m heap sig signature key)
-    (writes : Framed heap next (hashBase old) 296) :
+theorem HashLive.afterStack {base : Word} {n : Nat} (data : HashLive m heap sig signature key)
+    (lo : 0x7000 ≤ base.toNat) (hi : base.toNat + n ≤ old.toNat + 296)
+    (writes : Framed heap next base n) :
     HashLive m next sig signature key := by
   have step : Core.Heap.Preserved live old 296 heap next :=
-    fun _ _ held gap => writes _ _ (outside (by decide) (by decide) held gap)
+    fun _ _ held gap => writes _ _ (outside lo hi held gap)
   have kept : Core.Heap.Preserved live old 296 m next :=
     fun a n held gap => (step a n held gap).trans (data.kept a n held gap)
   have slots : PriorSlots (window 2) 2 heap next := by
-    have cover : DisjointRead (hashBase old) 296 (window 2) 48 :=
-      separate (by decide) (by decide) (by decide)
+    have cover : DisjointRead base n (window 2) 48 :=
+      separate (hi.trans (by decide)) (by decide) (.inl (hi.trans (by decide)))
     intro j hj off fit
     exact writes _ _ (by simpa [StackPush.slot, word] using
       (cover.field (24 * j) 24 (by omega)).field off.toNat 8 fit)
-  have engine (off : Nat) (fit : off + 8 ≤ 440) := writes _ _ (separateHash.field off 8 fit)
-  have digest : DisjointRead (hashBase old) 296 (window 4) 20 :=
-    separate (by decide) (by decide) (by decide)
+  have region : DisjointRead base n (window 0) 440 :=
+    separate (hi.trans (by decide)) (by decide) (.inl (hi.trans (by decide)))
+  have engine (off : Nat) (fit : off + 8 ≤ 440) := writes _ _ (region.field off 8 fit)
+  have digest : DisjointRead base n (window 4) 20 :=
+    separate (hi.trans (by decide)) (by decide) (.inl (hi.trans (by decide)))
   exact ⟨kept, data.caller.after step, (engine 376 (by decide)).trans data.charge,
     (engine 160 (by decide)).trans data.index,
     ⟨(engine 288 (by decide)).trans data.head.1, (engine 296 (by decide)).trans data.head.2.1,
       (engine 304 (by decide)).trans data.head.2.2⟩,
     data.first.keep slots (by decide) kept, data.second.keep slots (by decide) kept,
     fun j hj => (writes.byte digest hj).trans (data.clear j hj)⟩
+
+/-- Spills and output stores in the nested frame preserve the engine,
+code, original items, script data and heap result. -/
+theorem HashLive.after (data : HashLive m heap sig signature key)
+    (writes : Framed heap next (hashBase old) 296) :
+    HashLive m next sig signature key :=
+  data.afterStack (by decide) (by decide) writes
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

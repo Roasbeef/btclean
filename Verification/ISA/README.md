@@ -1861,6 +1861,19 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.EngineWitness.KeyHash.sha256Reply](../../BtcLean/Impl/ISA/RV64/EngineWitnessShaResult.lean)
+uses the [primitive model](../../BtcLean/Impl/ISA/ShaReply.lean)
+on the slice received by crypto/sha256.Sum256. The result fills
+SP +8 through +39. The pointer, length and capacity occupy the
+words at +40, +48 and +56. The reply may overwrite all stack bytes
+from `0x7000` up to SP. The saved link at SP stays intact. For
+every permitted response the caller resumes at Hash160 +128 with
+the original two stack items and the exact SHA-256 digest of the
+key. The concrete service also clobbers volatile registers. This
+proof assumes the primitive's behavior at its entry and leaves
+the linked SHA-256 implementation outside its scope.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessShaResult`.
+
 [RV64.EngineWitness.KeyHash.sha256](../../BtcLean/Impl/ISA/RV64/EngineWitnessShaEntry.lean)
 follows the linked Hash160 guard and 120-byte frame allocation.
 Twenty checked stores clear the caller's stack return area before
