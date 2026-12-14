@@ -1722,6 +1722,36 @@ selected scripts, entry memory and access assumptions. It does not
 require a representation of witness contents or a signature checker.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyCountSpend`.
 
+[Verify.returns_underflow](../../BtcLean/Impl/ISA/RV64/VerifyStackSpend.lean)
+checks a family of Core RV64 failures from VerifyScript entry. The
+unlocking script is empty, SIGPUSHONLY is off and the locking script
+has at most 10,000 bytes. Its first opcode is one of the 48
+[listed operations](../../BtcLean/Impl/ISA/Spend/Underflow.lean).
+The selected input fails for every suffix and witness. The verifier
+restores the caller and records status 17 if requested. Only the four
+resolved memset calls need external responses. In particular, the
+OP_CHECKSIG and OP_CHECKSIGVERIFY cases fail before checking a signature.
+
+The [interpreter](../../BtcLean/Impl/ISA/RV64/EvalStackError.lean)
+preserves the empty stack header from the call through dispatch.
+The [24 linked handlers](../../BtcLean/Impl/ISA/RV64/EvalStackHandlers.lean)
+compare the two vector pointers or check their byte distance against
+a minimum. Some also load the depth multiplier. Its address must be
+readable. The loaded value has no effect on this failure.
+
+The handlers use [rv_window](../../BtcLean/Impl/ISA/RV64/BlockWindow.lean)
+to take up to 64 bytes from the current PC. Lean verifies the slice
+against the loaded symbol, then checks that the decoder finds a
+complete block within those bytes. The block rule still checks
+permissions and stops at stores. A longer block needs a larger
+region or the full symbol rule.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyStackSpend`
+and `lake env lean Verification/ISA/PathAudit.lean`.
+[CoreSpendCheck](CoreSpendCheck.lean) runs 192 cases with optional
+status output, inline one-byte scripts and indirect scripts whose
+suffix ends in a truncated push.
+
 [Verify.returns_invalid](../../BtcLean/Impl/ISA/RV64/VerifyInvalidSpend.lean)
 checks the selected input from Core RV64 VerifyScript entry to return.
 With an empty scriptSig and SIGPUSHONLY off, a locking script of at
@@ -2784,7 +2814,9 @@ instruction before, 242/50 = 4.84 for the first block proof and
 covers both layouts in 17 block invocations. Fetch, Block, Path and
 Tactic now add 527 reusable RV64 lines including compressed returns
 and permission checks for intermediate states.
-BlockTactic and Need add 65 and 37 lines shared with x86-64.
+BlockTactic and Need add 75 and 37 lines shared with x86-64.
+BlockWindow adds 87 reusable RV64 lines for large symbols.
+The finality proof uses the original full symbol rule.
 FinalityDecode adds 44 lines of image checks. Access and Call add 237 lines
 of separate permission rules. The generated images, Sail comparison and
 existing machine are separate from this comparison. The new proof imports

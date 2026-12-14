@@ -221,6 +221,7 @@ import BtcLean.Impl.ISA.RV64.VerifyCountSpend
 import BtcLean.Impl.ISA.RV64.VerifyMalformedSpend
 import BtcLean.Impl.ISA.RV64.VerifyDisabledSpend
 import BtcLean.Impl.ISA.RV64.VerifyInvalidSpend
+import BtcLean.Impl.ISA.RV64.VerifyStackSpend
 import BtcLean.Impl.ISA.RV64.VerifyFalse
 import BtcLean.Impl.ISA.RV64.VerifyZeroEntry
 import BtcLean.Impl.ISA.RV64.VerifyZeroFrame
@@ -335,6 +336,8 @@ import BtcLean.Impl.ISA.RV64.EvalDisabled
 import BtcLean.Impl.ISA.RV64.EvalFirstHandler
 import BtcLean.Impl.ISA.RV64.EvalInvalidError
 import BtcLean.Impl.ISA.RV64.EvalInvalid
+import BtcLean.Impl.ISA.RV64.EvalStackHandlers
+import BtcLean.Impl.ISA.RV64.EvalStackError
 import BtcLean.Impl.ISA.RV64.EvalEmpty
 import BtcLean.Impl.ISA.X86.SpendDecode
 import BtcLean.Impl.ISA.X86.Opcode
@@ -412,6 +415,7 @@ import BtcLean.Impl.ISA.Spend.OverCount
 import BtcLean.Impl.ISA.Spend.Malformed
 import BtcLean.Impl.ISA.Spend.Disabled
 import BtcLean.Impl.ISA.Spend.Invalid
+import BtcLean.Impl.ISA.Spend.Underflow
 import BtcLean.Impl.ISA.Spend.Oversize
 import BtcLean.Impl.ISA.Spend.PositiveNops
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
@@ -647,6 +651,7 @@ import BtcLean.Impl.ISA.RV64.TokenizerDecode
 import BtcLean.Impl.ISA.RV64.Block
 import BtcLean.Impl.ISA.RV64.Path
 import BtcLean.Impl.ISA.RV64.Tactic
+import BtcLean.Impl.ISA.RV64.BlockWindow
 import BtcLean.Impl.ISA.RV64.Trampoline
 import BtcLean.Impl.ISA.RV64.Finality
 import BtcLean.Impl.ISA.RV64.CoreFinality

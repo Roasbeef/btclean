@@ -16,6 +16,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   On RV64 also model operator new directly and exercise delete stack reuse.
   Check both sides of the 201-operation limit with OP_NOP before OP_1.
   Exercise both witness layouts, malformed pushes and version boundaries.
+  Check empty stack failures for 48 opcodes in both layouts.
   Check all 75 invalid or VERIF bytes on the active base path.
   Check all fifteen disabled opcodes with and without an error pointer.
   Check both sides of the 520-byte limit through the verifier return.
@@ -845,6 +846,16 @@ def main : IO Unit := do
   CoreSpendCheck.checkPayload [77, 8, 2] 520 true false 0
     ([77, 8, 2] ++ List.replicate 520 7) (some (List.replicate 520 7))
   IO.println "RV64 passed 17 second reader returns while preserving the original stack item."
+  let stackUsers : List UInt8 :=
+    [105, 107, 109, 110, 111, 112, 113, 114, 115, 117, 118, 119, 120, 121, 122, 123,
+      124, 125, 130, 135, 136, 139, 140, 143, 144, 145, 146, 147, 148, 154, 155, 156,
+      157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 172, 173]
+  for op in stackUsers do
+    for indirect in [false, true] do
+      for err in [0, 0x4000] do
+        let bytes := if indirect then [op, 81, 0, 78] else [op]
+        CoreSpendCheck.checkFirstError bytes indirect err 17
+  IO.println "RV64 rejected all 192 empty stack cases with the expected status and frame."
   for op in [80, 98, 101, 102, 137, 138] ++ List.range' 187 69 do
     for indirect in [false, true] do
       for err in [0, 0x4000] do

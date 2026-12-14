@@ -29,6 +29,10 @@ Checked claims:
   Both rules check that the selected return decodes as JALR x0,x1,0.
   `checked_arrives_block` also checks the fetch and data permissions up
   to an intermediate state such as the entry to a runtime function.
+* [BlockWindow](RV64/BlockWindow.lean) proves in `checkedWindow`
+  that a complete block decoded from up to 64 bytes at the current
+  PC has a checked trace in the original symbol. The kernel checks
+  the slice and decode. The tactic `rv_window` supplies both.
 * [Path](RV64/Path.lean) proves `arrivesWith_block` for intermediate
   paths with or without a permission map. The same decoded blocks
   establish both forms of [capacity selection](RV64/GetOpCapacity.lean)
@@ -928,6 +932,11 @@ Checked claims:
   [Script step](Spend/Separator.lean) on the operation count, opcode
   number and start of the suffix. [Eval.separatorChecked](RV64/EvalSeparatorChecked.lean)
   also identifies the stack error branch above 1,000 items.
+* [Eval.underflow](RV64/EvalStackHandlers.lean) checks 24 handlers
+  for 48 operations that need a main stack item. On an empty vector
+  they reach cleanup with false and optional status 17.
+  [Eval.returns_underflow](RV64/EvalStackError.lean) checks the first
+  read, dispatch, error branch and caller return together.
 * [Eval.firstHandler](RV64/EvalFirstHandler.lean) reaches the linked
   handler from the start of the RV64 interpreter for any first byte
   above OP_PUSHDATA4 except OP_CODESEPARATOR. [Eval.returns_invalid](RV64/EvalInvalid.lean)
@@ -1127,6 +1136,10 @@ Checked claims:
   OP_NOPs and one OP_1 through OP_16. The original locking script
   survives both allocations. The [template calls](RV64/VerifyNonmatchingCalls.lean)
   return false and the verifier checks for an unexpected witness.
+* [Verify.returns_underflow](RV64/VerifyStackSpend.lean) proves that
+  an empty unlocking script and any of these 48 initial operations
+  reject the selected input, in agreement with [scriptCheck](Spend/Underflow.lean).
+  SIGPUSHONLY is off and the locking script fits within 10,000 bytes.
 * [Verify.returns_invalid](RV64/VerifyInvalidSpend.lean) proves that
   an invalid or VERIF first byte rejects the selected input on RV64,
   in agreement with [scriptCheck](Spend/Invalid.lean). The unlocking
