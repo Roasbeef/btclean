@@ -3461,6 +3461,19 @@ result of operator new. The final instruction is a checked return.
 Run `lake build BtcLean.Impl.ISA.RV64.GetOpCheckedResult` and
 `lake env lean Verification/ISA/PathAudit.lean`.
 
+The [x86-64 checked vector return](../../BtcLean/Impl/ISA/X86/GetOpCheckedResult.lean)
+checks the same result from entry through RET. On growth, the path
+records the exact allocation size and return link at offset 409.
+After copying the payload it calls sized delete for a non-null old
+buffer, with return link at offset 479. The final header contains
+the allocation response pointer. The reader's permission map covers
+the header, the input, the call stack including the pushed return
+address, and the linked entries. The runtime supplies fresh readable
+and writable storage in user space and preserves the live reads.
+The runtime obligation applies only when the payload exceeds
+capacity. Replay with
+`lake build BtcLean.Impl.ISA.X86.GetOpCheckedResult`.
+
 On both machines `SigOps.increment` starts just after the successful
 reader result test and ends where the loop reloads the script length.
 It checks the single signature and multisignature branches, including

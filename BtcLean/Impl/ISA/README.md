@@ -1320,6 +1320,12 @@ non-null vector with room for the result. The reader clears the
 vector, parses the suffix, copies the payload into existing storage
 and sets the finish pointer. A failed read leaves the vector empty.
 
+[X86.GetOp.checked_vector](X86/GetOpCheckedResult.lean) also handles
+growth. The reader requests exactly the payload length, copies the
+data, releases a non-null old buffer and returns with the allocated
+pointer in the vector. The two linked calls have explicit runtime
+contracts.
+
 [GetOp.returns_one](RV64/GetOpChecked.lean) also checks instruction
 and data permissions from entry through return on Core RV64 for OP_0
 and all opcodes above OP_PUSHDATA4. The caller can omit the vector

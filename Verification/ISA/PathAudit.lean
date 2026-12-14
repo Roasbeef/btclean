@@ -289,6 +289,7 @@ import BtcLean.Impl.ISA.X86.GetOpRelease
 import BtcLean.Impl.ISA.X86.GetOpGrowth
 import BtcLean.Impl.ISA.X86.GetOpExpand
 import BtcLean.Impl.ISA.X86.GetOpResult
+import BtcLean.Impl.ISA.X86.GetOpCheckedResult
 import BtcLean.Impl.ISA.RV64.Tokenizer
 import BtcLean.Impl.ISA.RV64.OneByte
 import BtcLean.Impl.ISA.X86.OneByte
@@ -853,6 +854,12 @@ run_cmd do
     ``ISA.X86.GetOp.copyReuseWithAccess, ``ISA.X86.GetOp.reuseWithAccess,
     ``ISA.X86.GetOp.writeResultWithAccess, ``ISA.X86.GetOp.bodyWithAccessAndRoom,
     ``ISA.X86.GetOp.checked_withRoom,
+    ``ISA.X86.GetOp.allocWithAccess, ``ISA.X86.GetOp.releaseWithAccess,
+    ``ISA.X86.GetOp.copyGrowthWithAccess, ``ISA.X86.GetOp.afterAllocWithAccess,
+    ``ISA.X86.GetOp.skipReleaseWithAccess, ``ISA.X86.GetOp.afterReleaseWithAccess,
+    ``ISA.X86.GetOp.installWithAccess, ``ISA.X86.GetOp.checkedGrow,
+    ``ISA.X86.GetOp.checkedReleaseOld, ``ISA.X86.GetOp.checkedGrowth,
+    ``ISA.X86.GetOp.checkedExpand, ``ISA.X86.GetOp.checked_vector,
     ``ISA.X86.Eval.beginLoop, ``ISA.X86.Eval.callReader, ``ISA.X86.Eval.readOne,
     ``ISA.X86.Eval.versionSlots, ``ISA.X86.Eval.position,
     ``ISA.X86.Eval.testLoop, ``ISA.X86.Eval.startLoop, ``ISA.X86.Eval.firstIteration,
@@ -1784,6 +1791,16 @@ run_cmd do
           ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Core.ReadResult.empty, ``ISA.Core.ReadResult.short, ``ISA.Core.ReadResult.single,
           ``ISA.Core.Payload.complete, ``ISA.Core.Payload.short] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.GetOp.checked_vector then
+      for part in [``ISA.X86.GetOp.checked_withRoom, ``ISA.X86.GetOp.checkedExpand,
+          ``ISA.X86.GetOp.checkedGrowth, ``ISA.X86.GetOp.checkedGrow,
+          ``ISA.X86.GetOp.allocWithAccess, ``ISA.X86.GetOp.afterAllocWithAccess,
+          ``ISA.X86.GetOp.copyGrowthWithAccess, ``ISA.X86.GetOp.checkedReleaseOld,
+          ``ISA.X86.GetOp.skipReleaseWithAccess, ``ISA.X86.GetOp.releaseWithAccess,
+          ``ISA.X86.GetOp.afterReleaseWithAccess, ``ISA.X86.GetOp.installWithAccess,
+          ``ISA.X86.GetOp.writeResultWithAccess, ``ISA.X86.GetOp.leaveWithAccess,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.GetOp.checked_withRoom then
       for part in [``ISA.X86.GetOp.checkedEnter, ``ISA.X86.GetOp.bodyWithAccessAndRoom,
