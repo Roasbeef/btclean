@@ -583,6 +583,7 @@ import BtcLean.Impl.ISA.Spend.ZeroOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.PositiveWitness
 import BtcLean.Impl.ISA.Spend.Entry
+import BtcLean.Impl.ISA.Spend.WitnessFields
 import BtcLean.Impl.ISA.Spend.Box
 import BtcLean.Impl.ISA.RV64.NewEngine
 import BtcLean.Impl.ISA.RV64.EngineClear

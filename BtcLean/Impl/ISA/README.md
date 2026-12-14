@@ -246,6 +246,9 @@ Checked claims:
 * [Entry](Spend/Entry.lean) relates the argument index to the input
   slice and the selected script header. The signed checks succeed
   for every valid represented index. The spills preserve those reads.
+* [Entry.WitnessFields](Spend/WitnessFields.lean) keeps the input
+  count, pointer array, selected pointer and witness length live
+  across allocation on both Go targets.
 * [RV64.NewEngine.selectInput](RV64/NewEngine.lean) proves that the
   constructor saves the caller arguments and selected script header
   for an arbitrary represented length. If either length is nonzero,

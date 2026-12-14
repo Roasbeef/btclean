@@ -725,6 +725,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.Field.read
 #assert_axioms BtcLean.Impl.ISA.Spend.Entry.nonneg
 #assert_axioms BtcLean.Impl.ISA.Spend.Entry.lt
+#assert_axioms BtcLean.Impl.ISA.Spend.Entry.WitnessFields.after
+#assert_axioms BtcLean.Impl.ISA.Spend.Entry.WitnessFields.nonzero
 #assert_axioms BtcLean.Impl.ISA.Spend.rvSlot
 #assert_axioms BtcLean.Impl.ISA.Spend.xSlot
 #assert_axioms BtcLean.Impl.ISA.Spend.Copies.fields

@@ -188,6 +188,13 @@ x86-64. The inventory checks each symbol against its executable
 load segment. A symbol alone does not establish which calls the
 compiler inlined or what the helper returns.
 
+[WitnessFields](../../BtcLean/Impl/ISA/Spend/WitnessFields.lean)
+extends the same selected entry with the witness length at input
+offset 72. Both constructors reload the transaction size and pointer
+array after allocating the stacks. They test only the selected length
+to decide whether a witness is present. The four fields must be live
+outside the constructor frame across those allocations.
+
 [PushOnlyImages](../../BtcLean/Impl/ISA/PushOnlyImages.lean) binds
 both copies of `IsPushOnlyScript`. The RV64 function has 162 bytes
 at 0x2d0e10 and the x86-64 function has 169 bytes at 0x795ee0.
