@@ -1250,6 +1250,10 @@ Checked claims:
   [linked stores](RV64/StackMoveData.lean) transfer the pointers,
   clear the source and publish one element. `Returned.holds` shows
   that the element retains the source's disjoint live payload.
+* [StackCopy.returns_growth](RV64/StackCopyGrowth.lean) checks
+  a nonempty push onto a full array through the linked return.
+  All earlier headers move in order. The release can overwrite
+  the old allocation without changing the new stack.
 * [StackCopy.moveExisting](RV64/StackCopyRelocate.lean) moves each
   old header in order and keeps the inserted element intact.
   [Relocated.advance](Core/Relocated.lean) proves the common frame

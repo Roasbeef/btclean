@@ -319,6 +319,14 @@ import BtcLean.Impl.ISA.RV64.StackCopy
 import BtcLean.Impl.ISA.RV64.StackCopyMove
 import BtcLean.Impl.ISA.Core.Relocated
 import BtcLean.Impl.ISA.RV64.StackCopyRelocate
+import BtcLean.Impl.ISA.RV64.StackCopyRelease
+import BtcLean.Impl.ISA.RV64.StackCopyResume
+import BtcLean.Impl.ISA.RV64.StackCopyGrow
+import BtcLean.Impl.ISA.RV64.StackCopyGrowData
+import BtcLean.Impl.ISA.RV64.StackCopyGrowCopy
+import BtcLean.Impl.ISA.RV64.StackCopyRearrange
+import BtcLean.Impl.ISA.RV64.StackCopyGrown
+import BtcLean.Impl.ISA.RV64.StackCopyGrowth
 import BtcLean.Impl.ISA.RV64.StackCopyPayload
 import BtcLean.Impl.ISA.RV64.StackCopyPublish
 import BtcLean.Impl.ISA.RV64.StackCopyAlloc

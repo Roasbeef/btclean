@@ -14,6 +14,7 @@ import BtcLean.Impl.ISA.RV64.StackMove
 import BtcLean.Impl.ISA.RV64.StackCopy
 import BtcLean.Impl.ISA.RV64.StackCopyReturn
 import BtcLean.Impl.ISA.RV64.StackCopyRelocate
+import BtcLean.Impl.ISA.RV64.StackCopyGrowth
 import BtcLean.Impl.ISA.RV64.EvalSerialize
 import BtcLean.Impl.ISA.RV64.EvalInsert
 import BtcLean.Impl.ISA.RV64.EvalNumeric
@@ -917,6 +918,11 @@ run_cmd do
     ``ISA.RV64.StackCopy.transferAt,
     ``ISA.RV64.StackCopy.beginMove, ``ISA.RV64.StackCopy.moveOne,
     ``ISA.RV64.StackCopy.relocate, ``ISA.RV64.StackCopy.moveExisting,
+    ``ISA.RV64.StackCopy.releaseOld, ``ISA.RV64.StackCopy.installMoved,
+    ``ISA.RV64.StackCopy.returns_moved, ``ISA.RV64.StackCopy.reserveArray,
+    ``ISA.RV64.StackCopy.allocateLarger, ``ISA.RV64.StackCopy.copyLarger,
+    ``ISA.RV64.StackCopy.moveLarger, ``ISA.RV64.StackCopy.returns_rearranged,
+    ``ISA.RV64.StackCopy.returns_growth,
     ``ISA.RV64.StackCopy.returns_copied, ``ISA.RV64.StackCopy.allocate,
     ``ISA.RV64.StackCopy.returns_payload,
     ``ISA.RV64.Eval.Numeric.serialize, ``ISA.RV64.Eval.Numeric.insert,
@@ -2361,6 +2367,22 @@ run_cmd do
     if n == ``ISA.RV64.StackCopy.requestFull then
       unless used.contains ``ISA.RV64.checked_of_decodeAt do
         throwError "{n} does not check the linked call"
+    if n == ``ISA.RV64.StackCopy.returns_growth then
+      for part in [``ISA.RV64.StackCopy.allocateLarger, ``ISA.RV64.StackCopy.reserveArray,
+          ``ISA.RV64.StackCopy.startFull, ``ISA.RV64.StackCopy.requestFull,
+          ``ISA.RV64.StackCopy.requestDataAt, ``ISA.RV64.StackCopy.growthSlot,
+          ``ISA.RV64.StackCopy.copyLarger, ``ISA.RV64.StackCopy.copyDataAt,
+          ``ISA.RV64.StackCopy.transferAt, ``ISA.RV64.Memmove.invoke,
+          ``ISA.RV64.StackCopy.moveLarger, ``ISA.RV64.StackCopy.moveExisting,
+          ``ISA.RV64.StackCopy.relocate, ``ISA.RV64.StackCopy.moveOne,
+          ``ISA.Core.Relocated.advance, ``ISA.RV64.StackCopy.releaseSpans,
+          ``ISA.RV64.StackCopy.returns_rearranged, ``ISA.RV64.StackCopy.returns_moved,
+          ``ISA.RV64.StackCopy.releaseOld, ``ISA.RV64.StackCopy.installMoved,
+          ``ISA.RV64.StackCopy.cleanup, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returnsC_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.RV64.StackCopy.returns_payload then
+        throwError "{n} unexpectedly uses the first insertion"
     if n == ``ISA.RV64.StackCopy.moveExisting then
       for part in [``ISA.RV64.StackCopy.beginMove, ``ISA.RV64.StackCopy.relocate,
           ``ISA.RV64.StackCopy.moveOne, ``ISA.Core.Relocated.advance,

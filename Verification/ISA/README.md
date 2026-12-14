@@ -2411,6 +2411,18 @@ three pointers, clear the old header and install the new stack bounds.
 The guard and caller saves survive the 112-byte frame. `Returned.holds`
 preserves any live payload outside the frame and both input headers.
 
+[StackCopy.returns_growth](../../BtcLean/Impl/ISA/RV64/StackCopyGrowth.lean)
+checks the RV64 helper from a full stack of one to 1,000 items.
+It allocates 48 bytes per existing item, then the exact new payload
+length. It copies one byte inline or uses the resolved memmove.
+After relocation the linked delete receives the old base and
+24 bytes per old item. The checked return publishes the doubled
+capacity and one additional item. The old headers still point to
+their original payloads. The caller protects those payloads across
+the runtime calls. This helper can append item 1,001. The interpreter
+checks the consensus depth limit after insertion.
+Replay with `lake build BtcLean.Impl.ISA.RV64.StackCopyGrowth`.
+
 [StackCopy.moveExisting](../../BtcLean/Impl/ISA/RV64/StackCopyRelocate.lean)
 checks the RV64 loop for one to 1,000 existing stack items.
 The new element receives its end pointer first. Each iteration
