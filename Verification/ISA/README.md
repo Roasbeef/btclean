@@ -2053,6 +2053,18 @@ Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySavedReturn` and
 additional P2SH cases check the two stacks before and after locking
 scripts of 1, 28, 29 and 201 bytes.
 
+[Verify.decideSavedNumber](../../BtcLean/Impl/ISA/RV64/VerifySavedDecision.lean)
+checks the truth test and the P2SH call. The locking OP_NOPs fail
+the template check even at length 23. When witness enforcement is
+on, the linked witness predicate also fails, so a nonempty witness
+selects the unexpected-witness error. Otherwise the verifier takes
+the success branch. [The independent proof](../../BtcLean/Impl/ISA/Spend/SavedNops.lean)
+derives the same result from the selected coin, input and witness.
+The two vector headers and both serialized numbers survive the
+template calls. The decision precedes the status write, sized
+deletes and final return.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySavedDecision`.
+
 [Verify.returns_opcodeFailure](../../BtcLean/Impl/ISA/RV64/VerifyOpcodeFailure.lean)
 checks the first nonempty script with SIGPUSHONLY off. It covers
 0 through 201 OP_NOPs followed by any of 140

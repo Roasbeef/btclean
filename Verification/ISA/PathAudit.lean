@@ -77,6 +77,7 @@ import BtcLean.Impl.ISA.RV64.VerifyCopyNumber
 import BtcLean.Impl.ISA.RV64.VerifyCopyPair
 import BtcLean.Impl.ISA.RV64.VerifyCopyNumberSaved
 import BtcLean.Impl.ISA.RV64.VerifySavedReturn
+import BtcLean.Impl.ISA.RV64.VerifySavedDecision
 import BtcLean.Impl.ISA.RV64.EvalPayloadCall
 import BtcLean.Impl.ISA.RV64.EvalPayloadPush
 import BtcLean.Impl.ISA.RV64.EvalPayloadReturn
@@ -637,6 +638,7 @@ run_cmd do
     ``ISA.RV64.Verify.saveNumber,
     ``ISA.RV64.Verify.passSavedNumber, ``ISA.RV64.Verify.evaluateSavedNops,
     ``ISA.RV64.Verify.returnSavedNumber,
+    ``ISA.RV64.Verify.testSavedNumber, ``ISA.RV64.Verify.decideSavedNumber,
     ``ISA.RV64.Verify.evaluate, ``ISA.RV64.Verify.runSig, ``ISA.RV64.Verify.runPk,
     ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Verify.both, ``ISA.RV64.Verify.reject,
     ``ISA.RV64.Verify.readyForSig, ``ISA.RV64.Verify.reachPk,
@@ -1040,6 +1042,18 @@ run_cmd do
           ``ISA.RV64.Verify.runPk, ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Eval.returns_empty,
           ``ISA.RV64.Memset.arrives, ``ISA.RV64.Verify.reject, ``ISA.RV64.Verify.cleanup,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt, ``ISA.Spend.scriptCheck_empty] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.testSavedNumber then
+      for part in [``ISA.RV64.Verify.positiveItem, ``ISA.RV64.Verify.Suffix.savedTests,
+          ``ISA.RV64.Verify.routeShort, ``ISA.RV64.Verify.chooseP2SH,
+          ``ISA.RV64.Verify.callP2SH, ``ISA.RV64.Verify.callWitness,
+          ``ISA.RV64.Verify.SavedNumber.routed, ``ISA.Spend.noNopTemplates] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.decideSavedNumber then
+      for part in [``ISA.RV64.Verify.returnSavedNumber, ``ISA.RV64.Verify.testSavedNumber,
+          ``ISA.RV64.Verify.saveNumber, ``ISA.RV64.Verify.evaluateSavedNops,
+          ``ISA.Spend.scriptCheck_savedNops, ``ISA.Spend.noNopTemplates,
+          ``ISA.Spend.eval_positiveNops, ``ISA.Spend.eval_nops] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.returnSavedNumber then
       for part in [``ISA.RV64.Verify.saveNumber, ``ISA.RV64.Verify.passSavedNumber,

@@ -1238,6 +1238,10 @@ Checked claims:
   both interpreter returns with P2SH enabled. One through 201
   locking OP_NOPs preserve both numbers, the selected witness,
   the P2SH bit and the caller's register saves.
+* [Verify.decideSavedNumber](RV64/VerifySavedDecision.lean) follows
+  the true stack test through the P2SH and optional witness checks.
+  The status branch agrees with [scriptCheck](Spend/SavedNops.lean)
+  for the selected input. Both stacks remain live at the branch.
 * [Eval.handlerAt](RV64/EvalFirstHandler.lean) checks dispatch
   from a decoded one-byte token at any active position with the
   mask and empty work vectors intact, excluding OP_CODESEPARATOR.
