@@ -1464,6 +1464,15 @@ Execute returns a nil error interface. The single-number machine
 and witness restrictions above still apply. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ExecuteNumberSuffix`.
 
+[RV64.Execute.returns_zeroOverLimit](../../BtcLean/Impl/ISA/RV64/ExecuteOverLimit.lean)
+checks an empty scriptSig and OP_0 followed by 202 OP_NOPs.
+The last Next consumes byte 203. The engine counts operation 202
+and prepares error 15 before dispatch. A single convT response
+copies the three-word error. The checked returns preserve the
+stack depth of one and the original caller frame. There is no
+DropN or final Boolean test on this path. Replay with
+`lake build BtcLean.Impl.ISA.RV64.ExecuteOverLimit`.
+
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 and OP_1 through OP_16 on RV64 and x86-64.
 It selects each of three inputs with P2SH off and on, for 102 cases

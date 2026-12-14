@@ -37,10 +37,10 @@ theorem SavedCalls.refreshed {sp : Word} (calls : SavedCalls heap sp vm ra) :
   exact ⟨trivial, calls.2.1, trivial, calls.2.2.2.1, calls.2.2.2.2⟩
 
 /-- Each slot Step and its callers read is outside both opcode
-method writes, the dispatcher, the count update and Next's writes. -/
-theorem afterNopAt_slot (k : Nat) {off : Word} (clear : Clear old vm 440)
+method writes, the count update and Next's writes. -/
+theorem nopCountedAt_slot (k : Nat) {off : Word} (clear : Clear old vm 440)
     (used : off = 0 ∨ off = 256 ∨ off = 264 ∨ off = 280 ∨ off = 288) (heap : Memory) :
-    readLE (afterNopAt k heap old vm) (base old + off) 8 =
+    readLE (nopCountedAt k heap old vm) (base old + off) 8 =
       readLE (stepStores heap (base old) vm) (base old + off) 8 := by
   have fits : off.toNat + 8 ≤ 296 := by
     rcases used with rfl | rfl | rfl | rfl | rfl <;> decide
@@ -56,17 +56,24 @@ theorem afterNopAt_slot (k : Nat) {off : Word} (clear : Clear old vm 440)
     rw [BitVec.add_assoc, BitVec.add_assoc]
     apply DisjointRead.atOffsets
     rcases used with rfl | rfl | rfl | rfl | rfl <;> decide
+  have slot : Apart (Next.frame (base old)) (base old + off) 8 := by
+    simpa using (below (base old)).field off.toNat 8 fits
+  exact ((outside.storeField 376 8 (by decide)).read_store _ _).trans
+      ((spill.read_store _ _).trans ((caller.read_store _ _).trans
+        (tokenStores_read slot (outside.storeField 176 88 (by decide)) _ _ _ _)))
+
+/-- Each slot Step and its callers read is outside both opcode
+method writes, the dispatcher, the count update and Next's writes. -/
+theorem afterNopAt_slot (k : Nat) {off : Word} (clear : Clear old vm 440)
+    (used : off = 0 ∨ off = 256 ∨ off = 264 ∨ off = 280 ∨ off = 288) (heap : Memory) :
+    readLE (afterNopAt k heap old vm) (base old + off) 8 =
+      readLE (stepStores heap (base old) vm) (base old + off) 8 := by
   have args : DisjointRead (dispatchBase old) 136 (base old + off) 8 := by
     unfold dispatchBase base
     rw [BitVec.add_assoc]
     apply DisjointRead.atOffsets
     rcases used with rfl | rfl | rfl | rfl | rfl <;> decide
-  have slot : Apart (Next.frame (base old)) (base old + off) 8 := by
-    simpa using (below (base old)).field off.toNat 8 fits
-  exact (dispatchStores_framed _ _ _ _ _ _ args).trans
-    (((outside.storeField 376 8 (by decide)).read_store _ _).trans
-      ((spill.read_store _ _).trans ((caller.read_store _ _).trans
-        (tokenStores_read slot (outside.storeField 176 88 (by decide)) _ _ _ _))))
+  exact (dispatchStores_framed _ _ _ _ _ _ args).trans (nopCountedAt_slot k clear used heap)
 
 /-- The first stack item and the listed engine fields are disjoint
 from every OP_NOP store. The protected inputs remain available. -/

@@ -178,6 +178,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteObservePositive
 import BtcLean.Impl.ISA.RV64.ExecutePositiveReturn
 import BtcLean.Impl.ISA.RV64.ExecutePositiveSpend
 import BtcLean.Impl.ISA.RV64.ExecuteNumberSuffix
+import BtcLean.Impl.ISA.RV64.ExecuteOverLimit
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.EngineWitnessPositive
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroReadback
@@ -701,6 +702,8 @@ run_cmd do
     ``ISA.RV64.Execute.SingletonChecked.advance, ``ISA.RV64.Execute.SingletonChecked.loop,
     ``ISA.RV64.Execute.AfterPositive.numberDropped, ``ISA.RV64.Execute.executeNumberSuffix,
     ``ISA.RV64.Execute.returns_numberSuffix,
+    ``ISA.RV64.Execute.SingletonReady.boxOver, ``ISA.RV64.Execute.OverCopy.finish,
+    ``ISA.RV64.Execute.executeZeroOverLimit, ``ISA.RV64.Execute.returns_zeroOverLimit,
     ``ISA.RV64.EngineWitness.positiveRun, ``ISA.RV64.EngineWitness.dropReadbacks,
     ``ISA.RV64.EngineWitness.agrees,
     ``ISA.RV64.EngineWitness.ZeroNop.agrees, ``ISA.RV64.EngineWitness.ZeroNop.readbacks,
@@ -1134,6 +1137,7 @@ run_cmd do
       else if n == ``ISA.RV64.Execute.leaveFalse || n == ``ISA.RV64.Execute.leaveLoop ||
           n == ``ISA.RV64.Execute.leaveWrapper then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.FalseCopy.finish then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Execute.OverCopy.finish then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leavePositive then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leavePushInt then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.Pushed.resume then ``ISA.RV64.returns_block
@@ -2904,6 +2908,29 @@ run_cmd do
           ``ISA.RV64.Execute.PositiveCondition.observe,
           ``ISA.RV64.Execute.PoppedTrue.finish] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.returns_zeroOverLimit then
+      for part in [``ISA.RV64.Execute.nopCountedAt_slot, ``ISA.RV64.Execute.OpcodeCall.nopTest,
+          ``ISA.RV64.Execute.NopReady.through, ``ISA.RV64.Execute.overStores_framed,
+          ``ISA.RV64.Execute.overStores_fields, ``ISA.RV64.Execute.countOverLimit,
+          ``ISA.RV64.Execute.leaveOver, ``ISA.RV64.Execute.leaveStepError,
+          ``ISA.RV64.Execute.leaveLoopError, ``ISA.RV64.Execute.overLinks,
+          ``ISA.RV64.Execute.SingletonReady.overFields, ``ISA.RV64.Execute.OverLive.kept,
+          ``ISA.RV64.Execute.SingletonReady.boxOver, ``ISA.RV64.Execute.OverCopy.finish,
+          ``ISA.RV64.Execute.firstNop, ``ISA.RV64.Execute.firstZero,
+          ``ISA.RV64.Execute.NopChecked.advance, ``ISA.RV64.Execute.NopReady.check,
+          ``ISA.RV64.Execute.countNopAt, ``ISA.RV64.Execute.nopOpcode,
+          ``ISA.RV64.Execute.moreBytes, ``ISA.RV64.Execute.leaveMore, ``ISA.RV64.Execute.again,
+          ``ISA.RV64.Execute.SingletonReady.token, ``ISA.RV64.Execute.TokenAt.call,
+          ``ISA.RV64.Execute.convert, ``ISA.RV64.Execute.leaveWrapper,
+          ``ISA.RV64.Next.checked_one, ``ISA.RV64.Execute.executeZeroOverLimit,
+          ``ISA.RV64.NewEngine.returns_widthOneUnlessHash,
+          ``ISA.RV64.NewEngine.AtLoop.parseBoth, ``ISA.Spend.eval_zeroOverLimit,
+          ``ISA.Spend.verifyScript_zeroOverLimit, ``ISA.Spend.scriptCheck_zeroOverLimit] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.RV64.Execute.requestDrop, ``ISA.RV64.Execute.DropAt.run,
+          ``ISA.RV64.Execute.Observed.box, ``ISA.RV64.Execute.FalseCopy.finish,
+          ``ISA.RV64.Execute.leaveLoop, ``ISA.RV64.Execute.requestFalse] do
+        if used.contains part then throwError "{n} unexpectedly follows {part}"
     if n == ``ISA.RV64.Execute.returns_numberSuffix then
       for part in [``ISA.RV64.Execute.repeatSingleton,
           ``ISA.RV64.Execute.SingletonData.throughNopAt,

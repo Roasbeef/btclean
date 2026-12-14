@@ -711,6 +711,12 @@ import BtcLean.Impl.ISA.RV64.ExecuteNumberCheck
 import BtcLean.Impl.ISA.RV64.ExecuteNumberDrop
 import BtcLean.Impl.ISA.RV64.ExecuteNumberFirst
 import BtcLean.Impl.ISA.RV64.ExecuteNumberSuffix
+import BtcLean.Impl.ISA.RV64.ExecuteOverBox
+import BtcLean.Impl.ISA.RV64.ExecuteOverCount
+import BtcLean.Impl.ISA.RV64.ExecuteOverFinish
+import BtcLean.Impl.ISA.RV64.ExecuteOverFrame
+import BtcLean.Impl.ISA.RV64.ExecuteOverLimit
+import BtcLean.Impl.ISA.RV64.ExecuteOverReturn
 import BtcLean.Impl.ISA.RV64.ExecuteSingletonLoop
 import BtcLean.Impl.ISA.X86.NewEngine
 import BtcLean.Impl.ISA.X86.EngineClear

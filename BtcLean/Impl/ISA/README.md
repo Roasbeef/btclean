@@ -575,6 +575,9 @@ Checked claims:
 * [RV64.Execute.returns_numberSuffix](RV64/ExecuteNumberSuffix.lean)
   extends this acceptance proof through zero to 201 OP_NOPs. Each
   step preserves the live number until PopBool reads it.
+* [RV64.Execute.returns_zeroOverLimit](RV64/ExecuteOverLimit.lean)
+  proves that OP_0 followed by 202 OP_NOPs returns error 15 before
+  the final truth check. The engine still holds one stack item.
 * [X86.NewEngine.selectInput](X86/NewEngine.lean) checks the signed
   index, reads the scriptSig and saves both headers and the incoming
   arguments. For either script length nonzero, `requestEngine` reaches
