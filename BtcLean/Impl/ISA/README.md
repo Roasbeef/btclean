@@ -1449,6 +1449,9 @@ Checked claims:
   checks the stack limit, clears the optional status and follows
   [sized delete](RV64/EvalPayloadRelease.lean) through the interpreter
   return.
+* [Eval.Payload.fullPush](RV64/EvalPayloadFull.lean) checks
+  relocation at a full stack. [advancePush](RV64/EvalPayloadFullLoop.lean)
+  follows the next opcode or the balanced exit.
 * [Eval.Payload.sparePush](RV64/EvalPayloadSpare.lean) inserts
   into the next free slot. `spareLimit` follows the linked
   depth check, including the first excess item.

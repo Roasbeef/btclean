@@ -3328,6 +3328,13 @@ The delete response overwrites the reader buffer and spills its link
 at `sp - 8`, replacing the copy helper's saved link. Each case checks
 that spill, the retained stack bytes and both headers after return.
 
+[Payload.fullPush](../../BtcLean/Impl/ISA/RV64/EvalPayloadFull.lean)
+uses the growth helper at a full stack and rejoins the depth check.
+Both insertion paths preserve the chronological list of payloads.
+With a nonempty suffix, `advancePush` increments the opcode position
+and returns to +372. Exhaustion with balanced conditionals reaches
++11122. Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadFullLoop`.
+
 [Payload.sparePush](../../BtcLean/Impl/ISA/RV64/EvalPayloadSpare.lean)
 starts after the reader with a nonempty stack and a spare header.
 The proof checks the allocation and either an inline byte copy or
