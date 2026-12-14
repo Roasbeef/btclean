@@ -6,6 +6,7 @@ import BtcLean.Impl.ISA.RV64.EvalUncounted
 import BtcLean.Impl.ISA.RV64.EvalOpcode
 import BtcLean.Impl.ISA.RV64.EvalDupRelease
 import BtcLean.Impl.ISA.RV64.EvalDupEntry
+import BtcLean.Impl.ISA.RV64.EvalDupPath
 import BtcLean.Impl.ISA.RV64.EvalSeparatorStep
 import BtcLean.Impl.ISA.RV64.NumberEntry
 import BtcLean.Impl.ISA.RV64.NumberPayload
@@ -1442,6 +1443,8 @@ run_cmd do
     ``ISA.RV64.Eval.Dup.release, ``ISA.RV64.Eval.Dup.resume,
     ``ISA.RV64.checkedWindow, ``ISA.RV64.Eval.underflow, ``ISA.RV64.Eval.returns_underflow,
     ``ISA.RV64.Eval.opReturn, ``ISA.RV64.Eval.checkSigAdd, ``ISA.RV64.Eval.returns_direct,
+    ``ISA.RV64.Eval.Dup.copy, ``ISA.RV64.Eval.Dup.Temporary.allocate,
+    ``ISA.RV64.Eval.Dup.Temporary.reachGrowth,
     ``ISA.RV64.Eval.handlerAtWithCursor, ``ISA.RV64.Eval.Dup.enter,
     ``ISA.RV64.Eval.handlerAt, ``ISA.RV64.Eval.handlerAfterNops,
     ``ISA.RV64.Eval.AtHandler.returns_invalid,
@@ -3743,6 +3746,13 @@ run_cmd do
           ``ISA.RV64.Eval.Numeric.fieldAfterRead, ``ISA.RV64.Eval.retireStatus,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Dup.Temporary.reachGrowth then
+      for part in [``ISA.RV64.Eval.Dup.Temporary.allocate, ``ISA.RV64.Eval.Dup.request,
+          ``ISA.RV64.Eval.Dup.install, ``ISA.RV64.Eval.Dup.transfer, ``ISA.RV64.Eval.Dup.copy,
+          ``ISA.RV64.Eval.Dup.inlineEnd, ``ISA.RV64.Eval.Dup.bulkEnd, ``ISA.RV64.Memmove.invoke,
+          ``ISA.RV64.Eval.Dup.filled, ``ISA.RV64.Eval.Dup.growCall,
+          ``ISA.Core.Copy.Prefix.advance, ``ISA.RV64.checkedWindow, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.Eval.Dup.enter then
       for part in [``ISA.RV64.Eval.firstTokenWithMask, ``ISA.RV64.Eval.handlerAtWithCursor,
           ``ISA.RV64.Eval.dispatchOpcode, ``ISA.RV64.Eval.tableTarget,

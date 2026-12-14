@@ -1618,6 +1618,10 @@ Checked claims:
   [Script step](Spend/Separator.lean) on the operation count, opcode
   number and start of the suffix. [Eval.separatorChecked](RV64/EvalSeparatorChecked.lean)
   also identifies the stack error branch above 1,000 items.
+* [Dup.Temporary.reachGrowth](RV64/EvalDupPath.lean) follows a
+  single inherited item through the [allocation](RV64/EvalDupTemporary.lean)
+  and [copy](RV64/EvalDupCopy.lean). The [temporary](RV64/EvalDupFilled.lean)
+  holds the entire original payload at the linked helper entry.
 * [Dup.enter](RV64/EvalDupEntry.lean) reaches the linked OP_DUP
   handler from interpreter entry, with a balanced condition stack
   and the cursor at the end of the single-byte script.
