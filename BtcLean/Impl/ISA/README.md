@@ -484,6 +484,10 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [RV64.EngineWitness.KeyHash.verifierTransaction](RV64/EngineWitnessVerifierTransaction.lean)
+  reaches the linked base verifier constructor with the selected
+  key and signature. At this call all nine signature methods are
+  executable and the original stripped transaction remains readable.
 * [RV64.EngineWitness.KeyHash.baseVerifier](RV64/EngineWitnessBaseVerifier.lean)
   follows both clear loops and the call to `newBaseSigVerifier`.
   Both arguments refer to the selected scriptSig bytes, with the

@@ -2310,6 +2310,17 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[RV64.EngineWitness.KeyHash.verifierTransaction](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierTransaction.lean)
+loads the nine signature methods alongside the earlier symbols.
+After the two stack pops, both object clears and the checked call,
+the original header at `0x2000`, pointer tables, nested records and
+all script bytes still represent the selected stripped transaction.
+The key and signature arguments match the two pushes and the
+locking script is present at `0x9000`. This result stops at
+`newBaseSigVerifier`. It does not yet identify the copy of the
+transaction inside the engine or prove signature verification.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessVerifierTransaction`.
+
 [RV64.EngineWitness.KeyHash.baseVerifier](../../BtcLean/Impl/ISA/RV64/EngineWitnessBaseVerifier.lean)
 continues the matched path using the reached engine's zero flags
 and absent witness state. The two 56-byte loops at +330 and +1656

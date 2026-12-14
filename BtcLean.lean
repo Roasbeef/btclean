@@ -1488,6 +1488,8 @@ import BtcLean.Impl.ISA.RV64.ExecuteCheckSigBase
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigLegacy
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigPrepare
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigBase
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierLayout
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierTransaction
 import BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigPopped
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigLoaded
