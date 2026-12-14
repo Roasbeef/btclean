@@ -1087,6 +1087,13 @@ Checked claims:
   false, retains status 6 if requested and agrees with the selected
   input's [scriptCheck](Spend/OverCount.lean) for any remaining bytes
   within the script size limit.
+* [Verify.returns_payload](RV64/VerifyPushSpend.lean) checks the
+  RV64 verdict for an empty scriptSig and one nonempty push of
+  1 to 520 bytes. The [entry facts](RV64/VerifyPushEntry.lean)
+  supply the actual reader and copy inputs. The [truth scan](RV64/VerifyPushTest.lean)
+  recognizes negative zero. Both [return paths](RV64/VerifyPushReturn.lean)
+  release the payload and its header. The verdict agrees with
+  [scriptCheck](Spend/Payload.lean), including an unexpected witness.
 * [Verify.returns_zero](RV64/VerifyZeroSpend.lean) proves the RV64
   verifier rejects an empty scriptSig and OP_0 with SIGPUSHONLY
   and MINIMALDATA off. [Zero.inputs](RV64/VerifyZeroEntry.lean)

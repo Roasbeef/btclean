@@ -17,6 +17,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   Check both sides of the 201-operation limit with OP_NOP before OP_1.
   Exercise both witness layouts, malformed pushes and version boundaries.
   Check nonempty stack copies and overwrite the released reader storage.
+  Check single-push spends through both final releases and the verifier return.
 -/
 
 namespace CoreSpendCheck
@@ -68,7 +69,11 @@ private def runNew (entry : State) (ptr : Word) (s : State) : Nat → Except Str
       return t
     runNew entry ptr t fuel
 
-private def runRV (linkedNew spill : Bool) (s : State) (calls : Nat) (requests : List Request) :
+-- Keep the fill entry outside the 520-byte reader allocation at 0x5000.
+private def fillTarget : Word := 0x5400
+
+private def runRVTo (target : Word) (linkedNew spill : Bool) (s : State) (calls : Nat)
+    (requests : List Request) :
     Nat → Except String (State × Nat)
   | 0 => .error "fuel"
   | fuel + 1 => do
@@ -80,7 +85,7 @@ private def runRV (linkedNew spill : Bool) (s : State) (calls : Nat) (requests :
         throw "Incorrect allocation size, link or stack pointer."
       let t ← if linkedNew then runNew s ptr s 16
         else pure ⟨r 1, fun i => if i == 10 then ptr else r i, s.mem⟩
-      return ← runRV linkedNew spill t calls rest fuel
+      return ← runRVTo target linkedNew spill t calls rest fuel
     if s.pc == coreRV64SizedDeleteBase then
       let .free ptr size byte :: rest := requests | throw "Unexpected delete."
       for i in [:coreRV64SizedDelete.size] do
@@ -89,28 +94,35 @@ private def runRV (linkedNew spill : Bool) (s : State) (calls : Nat) (requests :
       unless r 10 == ptr && r 11 == size do throw "Incorrect sized delete."
       if let some value := byte then
         unless readLE s.mem ptr 1 == value do throw "Incorrect serialized number."
-      let link := coreRV64VerifyScriptBase + (if size == 1 then 448 else 472)
+      -- Only payload requests include the expected first byte. Either size may be 24.
+      let link := coreRV64VerifyScriptBase + (if byte.isSome then 448 else 472)
       unless r 2 == 0x8000 - 720 && r 1 == link do throw "Incorrect delete frame or link."
       -- The earlier P2SH return link is dead when the payload is released.
       if spill && size == 1 then
         unless readLE s.mem (r 2 - 8) 8 == coreRV64VerifyScriptBase + 888 do
           throw "Missing P2SH link in the retired frame."
       let out := if spill then store64 s.mem (r 2 - 8) link else s.mem
-      return ← runRV linkedNew spill ⟨r 1, r, out⟩ calls rest fuel
-    if s.pc == 0x5200 then
-      unless r 28 == 0x5200 && r 6 == coreRV64MemsetPLTBase + 12 do
+      return ← runRVTo target linkedNew spill ⟨r 1, r, out⟩ calls rest fuel
+    if s.pc == fillTarget then
+      unless r 28 == fillTarget && r 6 == coreRV64MemsetPLTBase + 12 do
         throw "Unexpected memset stub state."
       let .fill dest :: rest := requests | throw "Unexpected additional memset call."
       unless r 10 == dest && r 11 == 0 && r 12 == 32 do throw "Unexpected memset arguments."
       let out : Memory := fun p => if (p - r 10).toNat < 32 then 0 else s.mem p
-      return ← runRV linkedNew spill ⟨r 1, r, out⟩ calls rest fuel
+      return ← runRVTo target linkedNew spill ⟨r 1, r, out⟩ calls rest fuel
     let some t := step s | throw s!"RV64 unsupported {s.pc} after {calls} calls"
-    if t.pc == 0x5000 then
+    if t.pc == coreRV64EvalScriptBase && target == t.pc && calls == 1 then
+      unless requests.isEmpty && t.regs 1 == coreRV64VerifyScriptBase + 328 do
+        throw "Missing fill or wrong second interpreter link."
+      return (t, calls + 1)
+    if t.pc == target && target != coreRV64EvalScriptBase then
       unless requests.isEmpty do throw "Missing runtime call."
       unless readLE s.mem s.pc 2 == 0x8082 do throw "unexpected RV64 return"
       return (t, calls)
-    runRV linkedNew spill t (if t.pc == coreRV64EvalScriptBase then calls + 1 else calls)
+    runRVTo target linkedNew spill t (if t.pc == coreRV64EvalScriptBase then calls + 1 else calls)
       requests fuel
+
+private def runRV := runRVTo 0x5000
 
 private def overlay (m : Memory) (base : Word) (bytes : Array (BitVec 8)) : Memory :=
   fun p => if h : (p - base).toNat < bytes.size then bytes[(p - base).toNat] else m p
@@ -271,7 +283,7 @@ private def rvFixture (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
     else if h : (p - coreRV64MemsetPLTBase).toNat < coreRV64MemsetPLT.size then
       coreRV64MemsetPLT[(p - coreRV64MemsetPLTBase).toNat]
     else rm p
-  let rm := store64 rm coreRV64MemsetSlot 0x5200
+  let rm := store64 rm coreRV64MemsetSlot fillTarget
   let fills : List Request := [0x7e09, 0x7e32, 0x7e89, 0x7eb2].map Request.fill
   let (m, heap, expected, verdict) := fixture (if op.isSome then extra rm else rm)
     op pkIndirect witness flags err (coreRV64StackCopyBase + 446)
@@ -471,6 +483,42 @@ private def checkPayload (encoding : List UInt8) (n : Nat) (indirect : Bool)
       unless out.mem (0x5000 + off) == 0xa5 && out.mem (0x5800 + off) == byte.toBitVec do
         throw (IO.userError s!"Incorrect freed or retained byte {i} on interpreter return.")
 
+-- Execute the outer verifier on the same stack through the truth scan
+-- and both final releases. The payload can have the same size as its header.
+private def checkSpend (encoding bytes : List UInt8) (truth : Bool)
+    (flags witness err : Word) : IO Unit := do
+  let script := encoding ++ bytes
+  let indirect := decide (script.length > 28)
+  let (r, mem, fills, _, _, _) := rvFixture (some 1) false indirect flags witness err
+  let start : Word := if indirect then 0x3400 else 0x3000
+  let m := overlay mem coreRV64MemmovePLTBase coreRV64MemmovePLT
+  let m := store64 m coreRV64MemmoveSlot 0x5300
+  let data := overlay m start (script.map UInt8.toBitVec).toArray
+  let m := storeLE 4 data 0x301c (BitVec.ofNat 64 (script.length + if indirect then 29 else 0))
+  let r := fun i => if i == 1 then 0x6200 else r i
+  let n := bytes.length
+  let size := BitVec.ofNat 64 n
+  let (entry, calls) ← IO.ofExcept
+    (runRVTo coreRV64EvalScriptBase true false ⟨coreRV64VerifyScriptBase, r, m⟩ 0 fills 700)
+  let invoke ← IO.ofExcept (toCopy size false entry (600 + 24 * n))
+  let copied ← IO.ofExcept (copySteps n invoke 0 240)
+  let sp := r 2 - 720 - 1744
+  let done ← IO.ofExcept (releaseSteps n (entry.regs 1) sp false copied 160)
+  for byte in bytes, i in [:n] do
+    let off := BitVec.ofNat 64 i
+    unless done.mem (0x5800 + off) == byte.toBitVec && done.mem (0x5000 + off) == 0xa5 do
+      throw (IO.userError s!"Incorrect interpreter payload at byte {i}.")
+  let requests : List Request :=
+    [.free 0x5800 size (some (BitVec.ofNat 64 (bytes.headD 0).toNat)), .free 0x5600 24 none]
+  let (out, visits) ← IO.ofExcept (runRVTo (r 1) true false done calls requests (800 + 16 * n))
+  let unexpected := witness == 0x4500 && (flags &&& 0x800) != 0
+  let status : Word := if !truth then 2 else if unexpected then 42 else 0
+  unless visits == 2 && done.regs 10 == 1 && out.regs 10 == (if status == 0 then 1 else 0) &&
+      readLE out.mem 0x4000 4 == (if err == 0 then 0xffffffff else status) &&
+      [1, 2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all
+        (fun j => out.regs j == r j) do
+    throw (IO.userError s!"Unexpected spend return for {encoding}, {n}, {flags}, {witness}.")
+
 -- Run the linked predicate and operator new with only malloc supplied.
 private def witnessSteps (n : Nat) (allocated : Bool) (s : State) :
     Nat → Except String (State × Bool)
@@ -521,6 +569,16 @@ end CoreSpendCheck
 
 /-- Vary each storage choice independently, both pointer arguments and three flag masks. -/
 def main : IO Unit := do
+  let pushes : List (List UInt8 × List UInt8 × Bool) :=
+    [([1], [0], false), ([1], [128], false), ([1], [1], true), ([2], [128, 0], true),
+      ([2], [0, 128], false), ([76, 2], [0, 3], true), ([24], List.replicate 24 1, true),
+      ([77, 20, 0], List.replicate 20 0, false), ([78, 3, 0, 0, 0], [0, 4, 128], true),
+      ([78, 8, 2, 0, 0], List.replicate 519 0 ++ [128], false)]
+  for (encoding, bytes, truth) in pushes do
+    for (flags, witness, err) in
+        [(0, 0, 0), (0x20e15, 0x4400, 0x4000), (0x20e15, 0x4500, 0x4000)] do
+      CoreSpendCheck.checkSpend encoding bytes truth flags witness err
+  IO.println "RV64 passed 30 single-push verifier returns including negative zero."
   for (encoding, n) in [([1], 1), ([26], 26), ([75], 75), ([76, 1], 1), ([76, 255], 255),
       ([77, 2, 0], 2), ([77, 0, 1], 256), ([78, 3, 0, 0, 0], 3), ([78, 8, 2, 0, 0], 520)] do
     CoreSpendCheck.checkPayload encoding n true

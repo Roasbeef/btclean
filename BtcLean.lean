@@ -223,6 +223,10 @@ import BtcLean.Impl.ISA.RV64.VerifyFalse
 import BtcLean.Impl.ISA.RV64.VerifyZeroEntry
 import BtcLean.Impl.ISA.RV64.VerifyZeroFrame
 import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
+import BtcLean.Impl.ISA.RV64.VerifyPushTest
+import BtcLean.Impl.ISA.RV64.VerifyPushReturn
+import BtcLean.Impl.ISA.RV64.VerifyPushEntry
+import BtcLean.Impl.ISA.RV64.VerifyPushSpend
 import BtcLean.Impl.ISA.RV64.EvalEntry
 import BtcLean.Impl.ISA.RV64.EvalGuards
 import BtcLean.Impl.ISA.RV64.EvalCursor
@@ -364,6 +368,7 @@ import BtcLean.Impl.ISA.X86.VerifyReturn
 import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.Spend.Empty
 import BtcLean.Impl.ISA.Spend.Constants
+import BtcLean.Impl.ISA.Spend.Payload
 import BtcLean.Impl.ISA.Spend.Nops
 import BtcLean.Impl.ISA.Spend.OverCount
 import BtcLean.Impl.ISA.Spend.Malformed

@@ -79,6 +79,44 @@ theorem rejectItem (mapped : Text.Mapped base part m)
   rv_block changed 380
   exact ⟨_, .refl, rfl, ⟨⟨top, gp, tp, canary, rfl⟩, rfl, rfl⟩, rfl⟩
 
+/-- A false top item selects error two and verdict zero. The verifier
+also releases any non-null backing buffer before releasing the element. -/
+theorem returnFalseItem {buf cap : Word} {args : Nat → Word}
+    (env : Cleanup p live base sp guard canary r m)
+    (choice : TopChoice base sp guard r args m false s)
+    (copy : EmptyCopy m sp) (item : OneItem p m sp fresh buf cap)
+    (slot : StatusSlot p live sp guard fresh (r 15))
+    (runtime : ∀ start, CheckedTrace p s start → start.pc = base + 380 →
+      Releases p live response base sp fresh buf cap start) :
+    ThroughCleanup p live response base sp fresh buf cap s (fun out =>
+      out.pc = r 1 ∧ GetOp.Restored r out.regs ∧ out.regs 10 = 0 ∧
+      (r 15 ≠ 0 → (readLE out.mem (r 15) 4).truncate 32 = 2) ∧
+      Tokenizer.Keeps live (report m (r 15) 2) out.mem) := by
+  obtain ⟨addr, rs, heap⟩ := s
+  obtain ⟨pc, same, args, _⟩ := choice
+  dsimp only at pc same args
+  subst addr heap
+  have aligned : sp.toNat % 8 = 0 := by have := env.aligned; omega
+  obtain ⟨start, path, dest, ready, written⟩ :=
+    rejectItem env.code.1 env.frame.1 aligned args copy (fun nz => (slot nz).1) env.code.2.1
+  have after : Cleanup p live base sp guard canary r start.mem := by
+    rw [written]
+    exact env.reported slot
+  have one : OneItem p start.mem sp fresh buf cap := by
+    rw [written]
+    exact item.reported slot
+  obtain ⟨stack, nz, read, align, ptr, limit⟩ := one
+  obtain ⟨mid, back, payload, release, before, out, trace, ret, step, link, restored, result,
+      kept⟩ :=
+    finishOne after dest ready.1 ready.2.1 ready.2.2 stack nz read align ptr limit
+      (runtime start path dest)
+  rw [written] at kept
+  refine ⟨start, mid, back, path, dest, payload, release, before, out, trace, ret, step,
+    link, restored, result, ?_, kept⟩
+  intro present
+  rw [kept.read (slot present).2.1, report, ite_eq_right present, readLE_store32]
+  rfl
+
 /-- The caller sees the eval-false code and verdict zero. The only
 external response releases the 24-byte stack allocation. -/
 theorem returnFalse {args : Nat → Word} (env : Cleanup p live base sp guard canary r m)
@@ -91,30 +129,9 @@ theorem returnFalse {args : Nat → Word} (env : Cleanup p live base sp guard ca
       Returns p back (fun out => out.pc = r 1 ∧ GetOp.Restored r out.regs ∧ out.regs 10 = 0 ∧
         (r 15 ≠ 0 → (readLE out.mem (r 15) 4).truncate 32 = 2) ∧
         Tokenizer.Keeps live (report m (r 15) 2) out.mem) := by
-  obtain ⟨addr, rs, heap⟩ := s
-  obtain ⟨pc, same, args, _⟩ := choice
-  dsimp only at pc same args
-  subst addr heap
-  have aligned : sp.toNat % 8 = 0 := by have := env.aligned; omega
-  obtain ⟨start, path, dest, ready, written⟩ :=
-    rejectItem env.code.1 env.frame.1 aligned args copy (fun nz => (slot nz).1) env.code.2.1
-  have after : Cleanup p live base sp guard canary r start.mem := by
-    rw [written]
-    exact env.reported slot
-  have one : OneItem p start.mem sp fresh 0 0 := by
-    rw [written]
-    exact item.reported slot
-  obtain ⟨stack, nz, read, align, ptr, limit⟩ := one
-  obtain ⟨mid, back, payload, release, before, out, trace, ret, step, link, restored, result,
-      kept⟩ :=
-    finishOne after dest ready.1 ready.2.1 ready.2.2 stack nz read align ptr limit
-      (runtime start path dest)
-  rw [written] at kept
+  obtain ⟨start, mid, back, path, _, payload, release, done⟩ :=
+    returnFalseItem env choice copy item slot runtime
   rw [Payload, ite_eq_left rfl] at payload
-  refine ⟨mid, back, path.trans payload, release, before, out, trace, ret, step,
-    link, restored, result, ?_, kept⟩
-  intro present
-  rw [kept.read (slot present).2.1, report, ite_eq_right present, readLE_store32]
-  rfl
+  exact ⟨mid, back, path.trans payload, release, done⟩
 
 end BtcLean.Impl.ISA.RV64.Verify

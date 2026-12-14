@@ -2278,6 +2278,39 @@ and optional error word. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyZeroSpend` and
 `lake env lean Verification/ISA/PathAudit.lean`.
 
+### A single nonempty data push on RV64
+
+[Verify.returns_payload](../../BtcLean/Impl/ISA/RV64/VerifyPushSpend.lean)
+starts at the pinned verifier with an empty unlocking script. The
+selected coin has one data push of 1 to 520 bytes. This includes
+direct pushes and all three explicit length encodings. SIGPUSHONLY,
+MINIMALDATA and CLEANSTACK are off. The witness and P2SH bits match
+the input flags and witness enforcement requires P2SH.
+
+The [first opcode](../../BtcLean/Impl/ISA/Spend/Payload.lean) excludes
+both templates. The [linked truth scan](../../BtcLean/Impl/ISA/RV64/VerifyPushTest.lean)
+checks the stack copy after the reader allocation has been released.
+An all-zero vector or negative zero selects status 2 even if the
+witness is unexpected. On true data the verifier checks the original
+script when a template rule is enabled. A forbidden nonempty witness
+selects status 42. Otherwise the verifier accepts with status 0.
+
+The [entry conditions](../../BtcLean/Impl/ISA/RV64/VerifyPushEntry.lean)
+cover the loaded images, resolved slots, initialized guards, memory
+permissions and live ranges for the represented calls. The four fills,
+three allocations, optional memmove and three releases share a response
+function. The [last two releases](../../BtcLean/Impl/ISA/RV64/VerifyPushReturn.lean)
+free the payload and its 24-byte header in order. The return preserves
+the saved registers and caller-protected reads outside the verifier,
+interpreter, 144-byte helper area and optional status field.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyPushSpend` and
+`lake env lean Verification/ISA/PathAudit.lean`. The [finite replay](CoreSpendCheck.lean)
+adds 30 verifier returns, including a 24-byte payload, a 520-byte
+negative zero, both storage layouts and unexpected witnesses.
+The theorem uses the local checked RV64 semantics. Agreement with
+Sail for the full verifier trace remains open.
+
 ### Agreement on the empty pair
 
 [Spend.agree_empty](../../BtcLean/Impl/ISA/Spend/EmptyAgreement.lean)

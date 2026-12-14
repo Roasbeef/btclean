@@ -88,6 +88,36 @@ theorem TemplateText.positive {image : Array (BitVec 8)}
 
 /-- The second interpreter return establishes the same guard pointer,
 template inputs, witness view and code mappings as at its entry. -/
+theorem TemplateEnv.afterEval
+    (env : TemplateEnv p s.mem base sp tmp guard witness r enabled empty
+      (Protected live sp low (r 15)))
+    (mapped : ∀ {a : Word} {image : Array (BitVec 8)}, Text.Mapped a image s.mem →
+      TextAccess p a image.size → Span live a image.size → Text.Mapped a image t.mem)
+    (read : ∀ {a : Word} {n : Nat}, Protected live sp low (r 15) a n →
+      readLE t.mem a n = readLE s.mem a n)
+    (keep : Reserved live base sp low witness r enabled) :
+    TemplateEnv p t.mem base sp tmp guard witness r enabled empty := by
+  have text {a : Word} {image : Array (BitVec 8)} (before : TemplateText p s.mem tmp a image)
+      (span : Span live a image.size) : TemplateText p t.mem tmp a image :=
+    ⟨mapped before.1 before.2.1 span, before.2⟩
+  refine ⟨text env.code keep.verifier, text env.p2sh keep.p2sh,
+    text env.program keep.program, env.top, env.aligned, env.frame, env.localStack,
+    ⟨env.cell.1, env.cell.2.1, (read keep.cell).trans env.cell.2.2⟩,
+    env.key, ⟨env.length.1, env.length.2.1, ?_⟩, ?_⟩
+  · exact env.length.2.2.after (read keep.length)
+      (fun _ _ h => ⟨h.1, h.2.1, trivial⟩)
+      (fun _ _ h i k fit => read (h.2.2.field i k fit))
+  · intro on
+    obtain ⟨away, view⟩ := env.vector on
+    have safe := keep.cursors on
+    have first : Protected live sp low (r 15) witness 8 := by
+      simpa using safe.field 0 8 (by decide)
+    refine ⟨away, view.1, view.2.1, ?_⟩
+    erw [read first, read (safe.field 8 8 (by decide))]
+    exact view.2.2
+
+/-- The second interpreter return establishes the same guard pointer,
+template inputs, witness view and code mappings as at its entry. -/
 theorem TemplateEnv.positive
     (env : TemplateEnv p s.mem base sp tmp guard witness r enabled empty
       (Protected live sp low (r 15)))
@@ -96,15 +126,7 @@ theorem TemplateEnv.positive
     (run : Both p live response code low buf fresh s t)
     (keep : Reserved live base sp low witness r enabled) :
     TemplateEnv p t.mem base sp tmp guard witness r enabled empty := by
-  refine ⟨env.code.positive run keep.verifier, env.p2sh.positive run keep.p2sh,
-    env.program.positive run keep.program, env.top, env.aligned, env.frame, env.localStack,
-    ⟨env.cell.1, env.cell.2.1, (positiveRead call done keep.cell).trans env.cell.2.2⟩,
-    env.key, ⟨env.length.1, env.length.2.1, ?_⟩, ?_⟩
-  · exact env.length.2.2.after (positiveRead call done keep.length)
-      (fun _ _ h => ⟨h.1, h.2.1, trivial⟩)
-      (fun _ _ h i k fit => positiveRead call done (h.2.2.field i k fit))
-  · intro on
-    obtain ⟨away, view⟩ := env.vector on
-    exact ⟨away, view.positive call done (keep.cursors on)⟩
+  exact env.afterEval (s := s) (t := t) (fun image ex span => run.mapped image ex span)
+    (fun safe => positiveRead call done safe) keep
 
 end BtcLean.Impl.ISA.RV64.Verify

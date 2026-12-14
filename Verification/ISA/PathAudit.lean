@@ -60,6 +60,7 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadCall
 import BtcLean.Impl.ISA.RV64.EvalPayloadPush
 import BtcLean.Impl.ISA.RV64.EvalPayloadReturn
 import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
+import BtcLean.Impl.ISA.RV64.VerifyPushSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.RV64.EngineClear
 import BtcLean.Impl.ISA.RV64.EngineFields
@@ -317,6 +318,8 @@ private partial def visit (env : Environment) (n : Name) : StateM NameSet Unit :
   if let some c := env.find? n then
     for child in c.getUsedConstantsAsSet do visit env child
 
+-- The dependency checks share one elaborated loop over both architectures.
+set_option maxRecDepth 2048 in
 run_cmd do
   let env ← getEnv
   let deps := fun n => ((visit env n).run {}).2
@@ -601,6 +604,8 @@ run_cmd do
     ``ISA.RV64.Verify.finishFailed, ``ISA.RV64.Verify.returns_malformed,
     ``ISA.RV64.Verify.testZero, ``ISA.RV64.Verify.rejectItem,
     ``ISA.RV64.Verify.returnFalse, ``ISA.RV64.Verify.returns_zero,
+    ``ISA.RV64.Verify.returnFalseItem, ``ISA.RV64.Verify.Pushed.test,
+    ``ISA.RV64.Verify.Pushed.finish, ``ISA.RV64.Verify.returns_payload,
     ``ISA.RV64.Verify.positiveItem, ``ISA.RV64.Verify.testPositive, ``ISA.RV64.Verify.runPositive,
     ``ISA.RV64.Memset.arrives, ``ISA.RV64.Eval.start, ``ISA.RV64.Eval.initialized,
     ``ISA.RV64.Eval.jumpNumber, ``ISA.RV64.Eval.callNumber, ``ISA.RV64.Eval.callMove,
@@ -981,6 +986,18 @@ run_cmd do
           ``ISA.RV64.Verify.countFrame, ``ISA.RV64.Verify.finishCount,
           ``ISA.RV64.Verify.failedPk, ``ISA.RV64.Verify.returns_failedPk,
           ``ISA.RV64.Verify.retire, ``ISA.Spend.scriptCheck_overCount, ``ISA.Spend.eval_overCount,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.returns_payload then
+      for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.Locking.program,
+          ``ISA.RV64.Verify.Zero.reader, ``ISA.RV64.Verify.Zero.inputs,
+          ``ISA.RV64.Verify.PushLibrary.after, ``ISA.RV64.Eval.Payload.returns_single,
+          ``ISA.RV64.Verify.Pushed.test, ``ISA.RV64.Verify.singleItem, ``ISA.RV64.Verify.scanItem,
+          ``ISA.RV64.Verify.Pushed.finish, ``ISA.RV64.Verify.returnFalseItem,
+          ``ISA.RV64.Verify.rejectItem, ``ISA.RV64.Verify.TemplateEnv.afterEval,
+          ``ISA.RV64.Verify.P2SH.returns_matches, ``ISA.RV64.Verify.Witness.returns_none,
+          ``ISA.RV64.Verify.finishShort, ``ISA.RV64.Verify.finishOne, ``ISA.RV64.Verify.retire,
+          ``ISA.Spend.pushNoTemplates, ``ISA.Spend.scriptCheck_payload,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.returns_zero then
