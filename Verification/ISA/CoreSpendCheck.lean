@@ -21,6 +21,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   Check nonempty stack copies and overwrite the released reader storage.
   With a suffix, check the next GetScriptOp return and the original stack item.
   For larger second reads, overwrite the freed buffer and check the replacement.
+  Vary separator positions independently of operation counts and byte offsets.
   Test every opcode at counts 0, 200 and 201 after a successful reader return.
   Replay every table selector and decode its destination at two load addresses.
   Check single-push spends through both final releases and the verifier return.
@@ -740,10 +741,60 @@ private def checkAfterRead (n count : Nat) : IO Unit := do
     unless changed.contains j || s.regs j == r j do
       throw (IO.userError s!"Register {j} changed for opcode {n}, count {count}.")
 
+private def checkSeparator (count pos nextByte n k : Nat) : IO Unit := do
+  let base := coreRV64EvalScriptBase
+  let sp : Word := 0x200000
+  let stack : Word := 0x300000
+  let data : Word := 0x400000
+  let cursor := 0x500000 + BitVec.ofNat 64 nextByte
+  let code := overlay (fun _ => 0) base coreRV64EvalScript
+  let m := overlay code coreRV64InverseThreeBase coreRV64InverseThree
+  let m := store64 m (sp + 48) 0x500000
+  let m := store64 m (sp + 56) 0x20e15
+  let m := store64 m (sp + 72) (BitVec.ofNat 64 count)
+  let m := store64 m (sp + 80) data
+  let m := storeLE 4 m (sp + 204) 171
+  let m := store64 m (sp + 208) cursor
+  let m := store64 (store64 m stack 0x600000) (stack + 8) (0x600000 + BitVec.ofNat 64 (24 * n))
+  let m := store64 (store64 m (sp + 336) 0x700000) (sp + 344)
+    (0x700000 + BitVec.ofNat 64 (24 * k))
+  let m := store64 m (data + 32) 0xffffffff12345678
+  let m := store64 m (data + 40) 0xdecafbad
+  let r : Nat → Word := fun j =>
+    match j with
+    | 2 => sp
+    | 9 => stack
+    | 10 => 1
+    | 21 | 22 => 0
+    | 23 => BitVec.ofNat 64 pos
+    | 24 => -1
+    | 27 => cursor + 1
+    | _ => BitVec.ofNat 64 (11 * j)
+  let over := decide (n + k > 1000)
+  let target := base + if over then 5608 else 372
+  let mut s : State := ⟨base + 400, r, m⟩
+  for _ in [:80] do
+    let some t := step s | throw (IO.userError s!"Failed separator instruction at {s.pc}.")
+    s := t
+    if s.pc == target then break
+  unless s.pc == target && s.regs 23 == BitVec.ofNat 64 (if over then pos else pos + 1) &&
+      readLE s.mem (sp + 48) 8 == cursor && readLE s.mem (sp + 208) 8 == cursor &&
+      readLE s.mem (sp + 72) 8 == BitVec.ofNat 64 (count + 1) &&
+      readLE s.mem (data + 36) 4 == BitVec.ofNat 64 pos &&
+      readLE s.mem (data + 32) 4 == 0x12345678 && readLE s.mem (data + 40) 8 == 0xdecafbad do
+    throw (IO.userError s!"Bad separator result for {(count, pos, nextByte, n, k)} at {s.pc}.")
+  for j in [:32] do
+    unless [8, 11, 12, 13, 14, 15, 20, 23, 25, 26].contains j || s.regs j == r j do
+      throw (IO.userError s!"Register {j} changed while recording a separator.")
+
 end CoreSpendCheck
 
 /-- Vary each storage choice independently, both pointer arguments and three flag masks. -/
 def main : IO Unit := do
+  for (count, pos, nextByte) in [(0, 0, 1), (2, 4, 17), (200, 9998, 9999)] do
+    for (n, k) in [(0, 0), (1, 2), (1000, 0), (0, 1000), (501, 499), (501, 500)] do
+      CoreSpendCheck.checkSeparator count pos nextByte n k
+  IO.println "RV64 passed 18 separator position, stack limit and cursor checks."
   for count in [0, 200, 201] do
     for n in [:256] do
       CoreSpendCheck.checkAfterRead n count

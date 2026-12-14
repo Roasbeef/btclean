@@ -1523,6 +1523,28 @@ the opcode takes through OP_16.
 uses this to reach 1322 and return through the positive number path.
 The reader's output is still a hypothesis at this boundary.
 
+[Eval.stepSeparator](../../BtcLean/Impl/ISA/RV64/EvalSeparatorStep.lean)
+starts at offset 400 after a successful OP_CODESEPARATOR read with
+empty payload. Base Script is active, constant-script-code policy is
+off, the operation count is below 201 and the opcode number is below
+10,000. The two stack depths sum to at most 1,000. The next byte
+address fits in a word and precedes the end of the script.
+
+The machine increments the count at sp + 72, saves the cursor at
+sp + 48 and writes the four-byte opcode number at execution data + 36.
+Those are the only writes. At offset 372, the next opcode number,
+count and suffix pointer agree with the [independent step](../../BtcLean/Impl/ISA/Spend/Separator.lean).
+The byte offset can exceed the opcode number after a push.
+[Eval.separatorChecked](../../BtcLean/Impl/ISA/RV64/EvalSeparatorChecked.lean)
+also proves that the charged handler reaches offset 5608 above the
+combined stack limit. These results assume the reader state and stack
+depths. Proving the full stack representation and using the saved
+suffix in a signature hash remain open.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalSeparatorStep`.
+[CoreSpendCheck](CoreSpendCheck.lean) checks 18 combinations of
+counts, positions and depths, including 1,000 and 1,001 items.
+
 [Eval.dispatchOpcode](../../BtcLean/Impl/ISA/RV64/EvalOpcode.lean)
 checks all 256 bytes from the return of GetScriptOp at offset 400.
 The reader must have succeeded with at most 520 data bytes. The

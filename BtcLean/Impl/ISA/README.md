@@ -921,6 +921,13 @@ Checked claims:
   [Eval.Numeric.returns_afterRead](RV64/EvalReadReturn.lean) joins
   this path to the second dispatch entry and returns to the caller
   after a final OP_1 through OP_16.
+* [Eval.stepSeparator](RV64/EvalSeparatorStep.lean) follows an active
+  base OP_CODESEPARATOR from reader success to the next iteration.
+  The [stores](RV64/EvalSeparatorStore.lean), [combined stack test](RV64/EvalSeparatorLimit.lean)
+  and [loop advance](RV64/EvalSeparatorNext.lean) agree with the
+  [Script step](Spend/Separator.lean) on the operation count, opcode
+  number and start of the suffix. [Eval.separatorChecked](RV64/EvalSeparatorChecked.lean)
+  also identifies the stack error branch above 1,000 items.
 * [Eval.dispatchOpcode](RV64/EvalOpcode.lean) checks all 256 bytes
   from reader success to the next branch in active RV64 base Script
   with at most 520 data bytes and constant-script-code policy off.
