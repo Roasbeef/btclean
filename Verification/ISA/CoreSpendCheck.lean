@@ -613,31 +613,33 @@ private def checkNopUnlock (count : Nat) (pkIndirect : Bool) (flags witness err 
     throw (IO.userError s!"Incorrect return with {count} and {prefixCount} OP_NOPs.")
 
 -- Verify that the interpreter consumed the suffix on both targets.
--- At count 202 the operation limit takes precedence over the false item.
-private def checkZeroNops (n : Nat) : IO Unit := do
+-- At count 202 the operation limit takes precedence over the stack value.
+private def checkNumberNops (value : Fin 17) (n : Nat) : IO Unit := do
   let indirect := decide (n + 1 > 28)
   let start : Word := if indirect then 0x3400 else 0x3000
   let extend := fun (m : Memory) =>
     let bytes : Memory := fun a => if (a - (start + 1)).toNat < n then 0x61 else m a
     storeLE 4 bytes 0x301c (BitVec.ofNat 64 (n + 1 + if indirect then 29 else 0))
   let count := BitVec.ofNat 64 n
-  let expected : Word := if n > 201 then 6 else 2
+  let expected : Word := if n > 201 then 6 else if value == 0 then 2 else 0
+  let verdict : Word := if expected == 0 then 1 else 0
+  let flags : Word := if value == 0 then 1 else 0x20e15
   let fuel := 1800 + n * 300
-  let (r, m, fills, heap, _, _) := rvFixture (some 0) false indirect 1 0 0x4000
+  let (r, m, fills, heap, _, _) := rvFixture (some value) false indirect flags 0 0x4000
   let (b, calls) ← IO.ofExcept
     (runRV true false ⟨coreRV64VerifyScriptBase, r, extend m⟩ 0 (fills ++ heap) fuel)
-  unless calls == 2 && b.regs 10 == 0 && readLE b.mem 0x4000 4 == expected &&
+  unless calls == 2 && b.regs 10 == verdict && readLE b.mem 0x4000 4 == expected &&
       readLE b.mem (0x8000 - 720 - 1744 + 72) 8 == count &&
       [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => b.regs i == r i) do
-    throw (IO.userError s!"Unexpected RV64 return after OP_0 and {n} NOPs.")
-  let (x, xm, allocations, _, _) := xFixture (some 0) false indirect 1 0 0x4000
+    throw (IO.userError s!"Unexpected RV64 return after OP_{value} and {n} NOPs.")
+  let (x, xm, allocations, _, _) := xFixture (some value) false indirect flags 0 0x4000
   let (a, visits) ← IO.ofExcept (runXTo 0x5000
     ⟨coreAMD64VerifyScriptBase, x, .unknown, extend xm, 0x6000⟩ 0 allocations fuel)
-  unless visits == 2 && a.regs 0 == 0 && readLE a.mem 0x4000 4 == expected &&
+  unless visits == 2 && a.regs 0 == verdict && readLE a.mem 0x4000 4 == expected &&
       readLE a.mem (0x8008 - 2632 + 100) 4 == count &&
       a.regs 4 == 0x8010 && a.fsBase == 0x6000 &&
       [3, 5, 12, 13, 14, 15].all (fun i => a.regs i == x i) do
-    throw (IO.userError s!"Unexpected x86-64 return after OP_0 and {n} NOPs.")
+    throw (IO.userError s!"Unexpected x86-64 return after OP_{value} and {n} NOPs.")
 
 -- A 28-byte prevector still fits inline. Larger scripts use the external buffer.
 private def checkNops (count : Nat) : IO Unit := do
@@ -1115,8 +1117,12 @@ end CoreSpendCheck
 /-- Vary each storage choice independently, both pointer arguments and three flag masks. -/
 def main : IO Unit := do
   for n in [1, 22, 27, 28, 201, 202] do
-    CoreSpendCheck.checkZeroNops n
+    CoreSpendCheck.checkNumberNops 0 n
   IO.println "Both Core targets checked OP_0 with 1, 22, 27, 28, 201 and 202 NOPs."
+  for (value, n) in [((1 : Fin 17), 3), (9, 22), (16, 27), (1, 28), (9, 41), (16, 201),
+      (16, 202)] do
+    CoreSpendCheck.checkNumberNops value n
+  IO.println "Both Core targets checked positive constants through 201 NOPs and rejection at 202."
   for count in [0, 27, 28, 201] do
     for (flags, witness, err, value) in
         [(0, 0, 0x4000, 1), (0, 0x4500, 0, 16), (1, 0x4500, 0, 16), (0x20e15, 0, 0x4000, 9),

@@ -1486,6 +1486,11 @@ the six one-NOP cases. The [RV64](../../BtcLean/Impl/ISA/RV64/Replay.lean)
 and [x86-64](../../BtcLean/Impl/ISA/X86/Replay.lean) write maps
 restart from the full memory at each runtime response.
 
+The same Step checks run on OP_1, OP_9 and OP_16 followed by
+3, 22 and 201 OP_NOPs respectively. EngineCheck checks the main
+stack entry and the byte it points to at each step. Both targets
+return a nil error interface after consuming the last byte.
+
 For each input and both P2SH settings, the constructor also sees
 a matching template and three nonmatches. Each nonmatch changes
 one of the three bytes compared by the linked test. The length-19
@@ -1616,6 +1621,13 @@ Both targets report status 2 through 201 operations and status 6
 at 202. The 202 case is a finite check outside the agreement
 theorem. The two main loops use the verified replay maps and
 restart from the returned state after each runtime call.
+
+Both Core targets also run positive constants with 3, 22, 27,
+28, 41, 201 and 202 OP_NOPs. These counts exercise both ends
+of the witness size range, the P2SH length and both storage
+layouts. OP_16 with 201 OP_NOPs succeeds. With one more OP_NOP
+the verifier returns false with status 6. Each case checks
+the count, saved registers and the original byte at release.
 
 The RV64 executable imports `memset@GLIBC_2.27`. The checker finds
 its jump slot in `.rela.plt` and extracts the corresponding 16-byte

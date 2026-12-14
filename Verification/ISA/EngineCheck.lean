@@ -14,6 +14,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessZeroMemory
   The linked caller chooses the allocation type and the boxing payload.
   Both the ignored DropN error and any final rejection are checked.
   OP_0 with trailing OP_NOPs must reject after consuming every token.
+  OP_1 through OP_16 must retain their one-byte payload through the same loop.
   The OP_1 and OP_0 OP_NOP fixtures are compared with both initialized ELF replays.
   Additional runs check pushed data, the P2SH marker and early rejection.
 -/
@@ -89,17 +90,17 @@ private def truncated : String :=
 -- The other trials continue into Execute with the returned engine.
 private inductive Trial where
   | single (op : Word)
-  | zeroNops (count : Nat)
+  | numberNops (op : Word) (count : Nat)
   | pushes (bytes : List UInt8)
   | decline (reason : Decline)
 
 private def Trial.first : Trial → Word
-  | .single op => op
+  | .single op | .numberNops op _ => op
   | _ => 0
 
 private def Trial.size : Trial → Word
   | .single _ => 1
-  | .zeroNops n => word (n + 1)
+  | .numberNops _ n => word (n + 1)
   | .pushes bytes => word bytes.length
   | .decline _ => 23
 
@@ -223,15 +224,16 @@ private def constructed (m : Memory) (a b c flags index len : Word) : Bool :=
     header m (vm + 320) altStack 0 1000
 
 -- Observe Step after the stack check and before the index update.
--- After OP_0 there are zero counted operations and one consumed byte.
-private def advanced (i : Image) (m : Memory) (k : Nat) : Bool :=
-  let op := if k == 0 then 0 else 0x61
+-- The first byte pushes a number without incrementing the operation count.
+private def advanced (i : Image) (m : Memory) (first : Word) (k : Nat) : Bool :=
+  let op := if k == 0 then first.toNat.toUInt8 else 0x61
   readLE m (vm + 376) 8 == word k && readLE m (vm + 160) 8 == word k &&
     readLE m (vm + 204) 4 == word (k + 1) && readLE m (vm + 208) 4 == word k &&
-    readLE m (vm + 216) 8 == record i.opcodes op && readLE m (vm + 248) 8 == 0
+    readLE m (vm + 216) 8 == record i.opcodes op && readLE m (vm + 248) 8 == 0 &&
+    (first == 0 || (header m mainStack payload 1 9 && readLE m payload 1 == first - 80))
 
 private def Trial.fuel : Trial → Nat
-  | .zeroNops n => 1500 + 450 * n
+  | .numberNops _ n => 1500 + 450 * n
   | _ => 1500
 
 private def finished (i : Image) (m : Memory) (a b op len : Word) : Bool :=
@@ -310,7 +312,7 @@ private def prepare (file : ByteArray) (index flags : Word) (trial : Trial) : St
   let regs := fun j => if j == 11 then trial.size else if j == 12 then cap else r j
   let mem := match trial with
     | .single _ => s.mem
-    | .zeroNops n => fun p => if (p - 0x1001).toNat < n then 0x61 else s.mem p
+    | .numberNops _ n => fun p => if (p - 0x1001).toNat < n then 0x61 else s.mem p
     | .pushes locking => withPushes s.mem index locking unlocking
     | .decline why => withPushes s.mem index (template 0xa9 20 0x87) why.script
   { s with regs, mem }
@@ -319,7 +321,7 @@ private def checkFixtures (file : ByteArray) (arch : String) : IO Unit := do
   let pos := prepare file 0 0 (.single 81)
   checkWitness arch "OP_1" 32 pos.regs BtcLean.Impl.ISA.RV64.EngineWitness.regs pos.mem
     BtcLean.Impl.ISA.RV64.EngineWitness.parts
-  let neg := prepare file 0 0 (.zeroNops 1)
+  let neg := prepare file 0 0 (.numberNops 0 1)
   checkWitness arch "OP_0 OP_NOP" 32 neg.regs BtcLean.Impl.ISA.RV64.EngineWitness.ZeroNop.regs
     neg.mem BtcLean.Impl.ISA.RV64.EngineWitness.ZeroNop.parts
 
@@ -331,9 +333,9 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
   let mut steps := 0
   for _ in [:trial.fuel] do
     let s := current.state
-    if let .zeroNops _ := trial then
+    if let .numberNops _ _ := trial then
       if s.pc == btcdRV64EngineStepBase + 240 then
-        unless advanced image s.mem steps do
+        unless advanced image s.mem op steps do
           throw (IO.userError s!"Incorrect counters after {steps} NOPs.")
         steps := steps + 1
     if s.pc == btcdRV64ConcatString4Base then
@@ -369,7 +371,7 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
           throw (IO.userError s!"Unexpected parsed scripts for {index}, {flags}, {locking}.")
         return
       if execute then
-        if let .zeroNops n := trial then
+        if let .numberNops _ n := trial then
           unless steps == n + 1 do throw (IO.userError s!"Observed {steps} of {n + 1} tokens.")
         unless calls == 6 &&
             finished image next.mem (next.regs 10) (next.regs 11) op trial.size do
@@ -435,7 +437,7 @@ private def prepare (file : ByteArray) (index flags : Word) (trial : Trial) : St
   let regs := fun j => if j == 3 then trial.size else if j == 1 then cap else r j
   let mem := match trial with
     | .single _ => s.mem
-    | .zeroNops n => fun p => if (p - 0x1001).toNat < n then 0x61 else s.mem p
+    | .numberNops _ n => fun p => if (p - 0x1001).toNat < n then 0x61 else s.mem p
     | .pushes locking => withPushes s.mem index locking unlocking
     | .decline why => withPushes s.mem index (template 0xa9 20 0x87) why.script
   { s with regs, mem }
@@ -444,7 +446,7 @@ private def checkFixtures (file : ByteArray) (arch : String) : IO Unit := do
   let pos := prepare file 0 0 (.single 81)
   checkWitness arch "OP_1" 48 pos.regs BtcLean.Impl.ISA.X86.EngineWitness.regs pos.mem
     BtcLean.Impl.ISA.X86.EngineWitness.parts
-  let neg := prepare file 0 0 (.zeroNops 1)
+  let neg := prepare file 0 0 (.numberNops 0 1)
   checkWitness arch "OP_0 OP_NOP" 48 neg.regs BtcLean.Impl.ISA.X86.EngineWitness.ZeroNop.regs
     neg.mem BtcLean.Impl.ISA.X86.EngineWitness.ZeroNop.parts
 
@@ -456,9 +458,9 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
   let mut steps := 0
   for _ in [:trial.fuel] do
     let s := current.state
-    if let .zeroNops _ := trial then
+    if let .numberNops _ _ := trial then
       if s.pc == btcdAMD64EngineStepBase + 376 then
-        unless advanced image s.mem steps do
+        unless advanced image s.mem op steps do
           throw (IO.userError s!"Incorrect counters after {steps} NOPs.")
         steps := steps + 1
     if s.pc == btcdAMD64ConcatString4Base then
@@ -495,7 +497,7 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
           throw (IO.userError s!"Unexpected parsed scripts for {index}, {flags}, {locking}.")
         return
       if execute then
-        if let .zeroNops n := trial then
+        if let .numberNops _ n := trial then
           unless steps == n + 1 do throw (IO.userError s!"Observed {steps} of {n + 1} tokens.")
         unless calls == 6 &&
             finished image next.mem (next.regs 0) (next.regs 3) op trial.size do
@@ -532,11 +534,14 @@ def main (args : List String) : IO Unit := do
     IO.println s!"{arch} btcd matched 102 NewEngine and Execute pairs with six runtime calls each."
     for index in [0, 1, 2] do
       for flags in [0, 1] do
-        run file index flags (.zeroNops 1)
+        run file index flags (.numberNops 0 1)
     IO.println s!"{arch} btcd rejected OP_0 OP_NOP in six NewEngine and Execute pairs."
     for n in [22, 201] do
-      run file 1 1 (.zeroNops n)
+      run file 1 1 (.numberNops 0 n)
     IO.println s!"{arch} btcd checked every Step after OP_0 with 22 and 201 NOPs."
+    for (value, count) in [(1, 3), (9, 22), (16, 201)] do
+      run file 1 1 (.numberNops (BitVec.ofNat 64 (80 + value)) count)
+    IO.println s!"{arch} btcd retained OP_1, OP_9 and OP_16 through 3, 22 and 201 NOPs."
     for index in [0, 1, 2] do
       run file index 0 (.pushes EngineCheck.locking)
     IO.println s!"{arch} btcd constructed three engines with direct and prefixed pushes."
