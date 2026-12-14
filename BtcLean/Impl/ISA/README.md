@@ -585,6 +585,9 @@ Checked claims:
 * [DigestInfo.rv64 and DigestInfo.amd64](Digest.lean) read the
   pinned array and byte descriptors from memory. Both arrays have
   20 one-byte elements and no pointer fields.
+* [TrueInfo.rv64 and TrueInfo.amd64](TrueInfo.lean) read the array
+  descriptors for a true result. Both name a single byte and the
+  matching executable's byte type.
 * [StackPush.fields](StackPush.lean) describes the same four stores
   on both targets. The new item keeps the source pointer, length
   and capacity. The preceding headers stay unchanged.

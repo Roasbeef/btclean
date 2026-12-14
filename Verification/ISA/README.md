@@ -1312,6 +1312,13 @@ elements at offset 64. Both proofs check the size, pointer prefix,
 alignment and kind on both types.
 Replay with `lake build BtcLean.Impl.ISA.Digest`.
 
+[TrueInfo](../../BtcLean/Impl/ISA/TrueInfo.lean) checks the distinct
+`[1]byte` type for equality's true result. The mapped array and
+element descriptors give the size, alignment, pointer count and
+element type on both architectures.
+
+Replay with `lake build BtcLean.Impl.ISA.TrueInfo`.
+
 [StackPush](../../BtcLean/Impl/ISA/StackPush.lean) models the
 stores made by both btcd dispatchers when the stack has room.
 The depth increases first, then the length, capacity and pointer

@@ -647,6 +647,7 @@ import BtcLean.Impl.ISA.Core.RipemdFinalize
 import BtcLean.Impl.ISA.ShaReply
 import BtcLean.Impl.ISA.Core.ShaFinalize
 import BtcLean.Impl.ISA.Digest
+import BtcLean.Impl.ISA.TrueInfo
 import BtcLean.Impl.ISA.Spend.KeyHashBoundary
 import BtcLean.Impl.ISA.Spend.KeyHashDigest
 import BtcLean.Impl.ISA.Spend.SplitSpends
@@ -1115,6 +1116,8 @@ run_cmd do
       (``ISA.ShaReply.write, ``BtcLean.Sha256.sha256),
       (``ISA.DigestInfo.rv64, ``Text.readText),
       (``ISA.DigestInfo.amd64, ``Text.readText),
+      (``ISA.TrueInfo.rv64, ``Text.readText),
+      (``ISA.TrueInfo.amd64, ``Text.readText),
       (``ISA.X86.Eval.chargeNop, ``ISA.X86.Eval.chargeCounted),
       (``ISA.X86.Eval.countNop, ``ISA.X86.Eval.countActive),
       (``ISA.X86.Eval.countActive, ``ISA.X86.Eval.chargeCounted),
