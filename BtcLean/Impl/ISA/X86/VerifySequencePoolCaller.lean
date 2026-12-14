@@ -48,7 +48,7 @@ theorem resources : Eval.Copy.Resources permissions live (memory bytes)
     Segment.mapped (i := 10) (ordered small) rfl⟩
   alloc := ⟨held (by decide +kernel),
     separate (by decide) (by decide +kernel) (by decide +kernel),
-    Segment.mapped (i := 19) (ordered small) rfl⟩
+    Segment.mapped (i := 25) (ordered small) rfl⟩
   exec := executable (by decide) (by decide +kernel)
   entry := executable (by decide) (by decide +kernel)
   key := ⟨held (by decide), readable (by decide), (caller small).1,
@@ -77,7 +77,7 @@ theorem suffix (witness : List (List UInt8)) :
     executable (by decide) (by decide +kernel),
     separate (by decide) (by decide +kernel) (by decide +kernel)⟩,
     held (by decide +kernel)⟩
-  release := ⟨Segment.mapped (i := 18) (ordered small) rfl,
+  release := ⟨Segment.mapped (i := 24) (ordered small) rfl,
     executable (by decide) (by decide +kernel),
     held (by decide +kernel)⟩
   frame := held (by decide)

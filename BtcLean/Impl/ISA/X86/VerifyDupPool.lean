@@ -38,7 +38,7 @@ and its selected entry in the protected live region. -/
 theorem tableFor (size : bytes.length ≤ 10000) :
     DupTable permissions live (Split.memory sig bytes) 0 sp low (registers 9) := by
   have loaded : Mapped coreAMD64EvalDispatchBase coreAMD64EvalDispatch (memory bytes) :=
-    Segment.mapped (i := 20) (ordered size) rfl
+    Segment.mapped (i := 26) (ordered size) rfl
   have same := Core.SplitScript.frame (memory bytes) sig
   refine ⟨same.mapped (apart (by decide +kernel)) loaded, ⟨held (by decide +kernel), ?_,
     ?_, fun _ => ?_⟩, readable (by decide)⟩

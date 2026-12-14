@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.CoreHashImages
 import BtcLean.Impl.ISA.Core.SequenceScript
 import BtcLean.Impl.ISA.X86.VerifySequencePoolSupply
 
@@ -43,7 +44,17 @@ witness argument. The verifier need not inspect its contents. -/
 def registers (i : Nat) : Word := if i = 2 then 0x4900 else regs i
 
 private def images : List Segment :=
-  (VerifyWitness.parts.drop 7).take 12 ++
+  (VerifyWitness.parts.drop 7).take 8 ++
+    [.image coreAMD64Ripemd160CtorBase coreAMD64Ripemd160Ctor,
+     .image coreAMD64Ripemd160WriteBase coreAMD64Ripemd160Write,
+     .image coreAMD64Ripemd160FinalizeBase coreAMD64Ripemd160Finalize,
+     .image coreAMD64Sha256CtorBase coreAMD64Sha256Ctor,
+     .image coreAMD64Sha256WriteBase coreAMD64Sha256Write,
+     .image coreAMD64Sha256FinalizeBase coreAMD64Sha256Finalize] ++
+    (VerifyWitness.parts.drop 15).take 3 ++
+    [.image coreAMD64Ripemd160IVBase coreAMD64Ripemd160IV,
+     .image coreAMD64Sha256IVBase coreAMD64Sha256IV] ++
+    (VerifyWitness.parts.drop 18).take 1 ++
     [.field coreAMD64MemmoveSlot move] ++ VerifyWitness.parts.drop 19 ++ [.field tag 0]
 
 /-- The original stack, canary and status are loaded along with the
@@ -103,9 +114,9 @@ theorem caller (small : bytes.length ≤ 10000) :
 and a readable, resolved jump slot. -/
 theorem supply (small : bytes.length ≤ 10000) : Supply (memory bytes) 0 := by
   have ok := ordered small
-  have init : readLE (memory bytes) tag 8 = 0 := Segment.readField (i := 28) ok rfl
+  have init : readLE (memory bytes) tag 8 = 0 := Segment.readField (i := 36) ok rfl
   refine ⟨?_, Segment.mapped (i := 9) ok rfl, executable (by decide) (by decide +kernel),
-    readable (by decide), Segment.readField (i := 22) ok rfl, by decide⟩
+    readable (by decide), Segment.readField (i := 30) ok rfl, by decide⟩
   exact congrArg BitVec.toNat init
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool

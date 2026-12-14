@@ -53,29 +53,35 @@ private theorem suffix {buf : Word} {s t : State}
 
 /-- The original verifier reaches the SHA workspace with a live
 copied key and the zero-filled 20-byte result allocation. -/
-def AtSha (sig hash signature key : List UInt8) : Prop :=
+def ShaPrefix (sig hash signature key : List UInt8)
+    (old ptr address : Word) (v : State) (array fresh : Word) (t u call out last : State) :
+    Prop :=
   let m := Split.memory sig (Script.payToPubKeyHashScript hash)
   let rest := 20 :: (hash ++ [136, 172])
+  let items := [(ptr, signature), (address, key), (fresh, key)]
+  let keep := withRegion (withItems live items) array 96
+  DupPrefix permissions live respond 0 move sp low 0x6000 0xc0ffee src
+    (src + word sig.length) data (data + 25) registers .unknown m sig (169 :: rest) old 2
+      [(ptr, signature), (address, key)] v ∧
+  CopiedKey permissions live respond 0 move sp low 0x6000 0xc0ffee data (data + 25)
+    registers m (169 :: rest) signature key old ptr address array fresh v t ∧
+  CheckedTrace permissions t u ∧
+  HashEntry permissions live 0 sp low 0x6000 0xc0ffee data (data + 25)
+    registers m rest signature key old ptr address array fresh v t u ∧
+  Eval.Hash.Requested permissions 0 sp 0x6000 array u call ∧
+  respond call = some out ∧ GetOp.Resumes keep call out ∧ out.mem = call.mem ∧
+  StackCopy.DataAllocation keep permissions (reader 20) 20 ∧
+  Eval.Hash.Ready permissions coreAMD64EvalScriptBase sp (reader 20) out last ∧
+  last.regs 4 = sp ∧ last.regs 13 = array + 48 ∧ last.fsBase = 0x6000 ∧
+  UserSpan permissions.writable (last.regs 7) 104 ∧
+  MainStack permissions live last.mem sp array 4 items ∧
+  ShaInput permissions sp (reader 20) fresh key last ∧
+  Core.ScriptRange last.mem (data + 2) (data + 25) rest ∧ Supply last.mem 3
+
+/-- The checked path reaches the start of the SHA clear. -/
+def AtSha (sig hash signature key : List UInt8) : Prop :=
   ∃ old ptr address v array fresh t u call out last,
-    let items := [(ptr, signature), (address, key), (fresh, key)]
-    let keep := withRegion (withItems live items) array 96
-    DupPrefix permissions live respond 0 move sp low 0x6000 0xc0ffee src
-      (src + word sig.length) data (data + 25) registers .unknown m sig (169 :: rest) old 2
-        [(ptr, signature), (address, key)] v ∧
-    CopiedKey permissions live respond 0 move sp low 0x6000 0xc0ffee data (data + 25)
-      registers m (169 :: rest) signature key old ptr address array fresh v t ∧
-    CheckedTrace permissions t u ∧
-    HashEntry permissions live 0 sp low 0x6000 0xc0ffee data (data + 25)
-      registers m rest signature key old ptr address array fresh v t u ∧
-    Eval.Hash.Requested permissions 0 sp 0x6000 array u call ∧
-    respond call = some out ∧ GetOp.Resumes keep call out ∧ out.mem = call.mem ∧
-    StackCopy.DataAllocation keep permissions (reader 20) 20 ∧
-    Eval.Hash.Ready permissions coreAMD64EvalScriptBase sp (reader 20) out last ∧
-    last.regs 4 = sp ∧ last.regs 13 = array + 48 ∧ last.fsBase = 0x6000 ∧
-    UserSpan permissions.writable (last.regs 7) 104 ∧
-    MainStack permissions live last.mem sp array 4 items ∧
-    ShaInput permissions sp (reader 20) fresh key last ∧
-    Core.ScriptRange last.mem (data + 2) (data + 25) rest ∧ Supply last.mem 3
+    ShaPrefix sig hash signature key old ptr address v array fresh t u call out last
 
 /-- For every pair of nonempty unlocking pushes and the exact
 P2PKH locking program, execution arrives at the SHA clear with

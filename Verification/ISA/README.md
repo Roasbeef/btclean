@@ -4994,6 +4994,16 @@ the result and the caller frame. RDI points at 104 writable bytes
 in that frame. This proof ends before clearing the SHA context.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSha`.
 
+[SequencePool.KeyHash.callSha](../../BtcLean/Impl/ISA/X86/VerifyUnlockShaConstructor.lean)
+follows the same two unlocking pushes through `REP STOSQ` and the
+linked SHA-256 constructor call. The direction flag is clear on
+the allocator's actual return. The handler zeros 104 bytes and
+pushes the return link to EvalScript+9555. R13 still selects the
+copied public key in a separate readable allocation. All
+three stack entries, the result vector and the rest of the script
+survive. This proof stops at the first constructor instruction.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockShaConstructor`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

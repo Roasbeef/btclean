@@ -72,14 +72,14 @@ theorem context : Verify.Context permissions (memory bytes) 0 sp 0x6000 (registe
   interp := Segment.mapped (i := 13) (ordered small) rfl
   fetch := executable (by decide) (by decide +kernel)
   apart := separate (by decide) (by decide +kernel) (by decide +kernel)
-  zero := guard small (i := 27) rfl (by decide) (by decide)
-  one := guard small (i := 26) rfl (by decide) (by decide)
-  no := guard small (i := 25) rfl (by decide) (by decide)
-  yes := guard small (i := 24) rfl (by decide) (by decide)
+  zero := guard small (i := 35) rfl (by decide) (by decide)
+  one := guard small (i := 34) rfl (by decide) (by decide)
+  no := guard small (i := 33) rfl (by decide) (by decide)
+  yes := guard small (i := 32) rfl (by decide) (by decide)
 
 /-- The empty witness static is initialized and outside the stack. -/
 theorem ready : Verify.WitnessReady permissions (memory bytes) 0 sp := by
-  have h := guard small (a := coreAMD64WitnessGuard) (i := 23) rfl (by decide) (by decide)
+  have h := guard small (a := coreAMD64WitnessGuard) (i := 31) rfl (by decide) (by decide)
   exact ⟨h.1, h.2.2, h.2.1.1⟩
 
 /-- The verifier can return to its canonical caller link. -/

@@ -1364,6 +1364,10 @@ Checked claims:
   checks the overlapping stores that zero all 20 result bytes.
   The OP_HASH160 branch reaches EvalScript+9537 with the copied
   key readable and the 104-byte SHA workspace ready for clearing.
+* [X86.Verify.SequencePool.KeyHash.callSha](X86/VerifyUnlockShaConstructor.lean)
+  follows the allocator's clear direction flag through the forward
+  store. The linked SHA-256 constructor receives thirteen zero
+  words and the copied key remains readable in its own allocation.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
