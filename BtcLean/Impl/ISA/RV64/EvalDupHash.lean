@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupRead
   * The table survives growth, temporary deletion and the second
     reader call.
   * The linked dispatch charges operation two and reaches the
-    handler at EvalScript + 1630.
+    handler at EvalScript + 1630 with the opcode in its spill slot.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Eval.Dup
@@ -60,7 +60,7 @@ theorem dispatchHash
       u.regs 11 = 169 ∧ u.regs 12 = 169 ∧
       Payload.Sequence.Registers r sp stop 1 u.regs ∧
       readLE u.mem (sp + 208) 8 = data + 2 ∧ readLE u.mem (sp + 72) 8 = 2 ∧
-      ExitFrame p saved u.mem base sp guard canary r) := by
+      readLE u.mem (sp + 204) 4 = 169 ∧ ExitFrame p saved u.mem base sp guard canary r) := by
   obtain ⟨pc, rs, heap⟩ := t
   obtain ⟨site, ⟨top, gp, tp, stk, scr, err⟩, ok, ver,
     index, active, endPtr, _, _, old, _, cursor, opcode, vec⟩ := decoded
@@ -87,11 +87,13 @@ theorem dispatchHash
     (same 3 (by decide)).trans gp, (same 4 (by decide)).trans tp, (same 9 (by decide)).trans stk,
     (same 18 (by decide)).trans scr, (same 19 (by decide)).trans err⟩,
     (same 22 (by decide)).trans ver, (same 23 (by decide)).trans index,
-    (same 24 (by decide)).trans active, (same 27 (by decide)).trans endPtr⟩, ?_, ?_, ?_⟩
+    (same 24 (by decide)).trans active, (same 27 (by decide)).trans endPtr⟩, ?_, ?_, ?_, ?_⟩
   · rw [mem, charged, DisjointRead.read_field _ _ _ _ _ _ _ (by decide), cursor, BitVec.add_assoc]
     rfl
   · rw [mem]
     exact readLE_store64 ..
+  · rw [mem, charged, DisjointRead.read_field _ _ _ _ _ _ _ (by decide)]
+    exact opcode
   rw [mem]
   exact exit.charge prog.ready.safe 1
 

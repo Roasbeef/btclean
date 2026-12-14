@@ -56,14 +56,14 @@ theorem enterHash
       u.pc = base + 1630 ∧ u.regs 11 = 169 ∧ u.regs 12 = 169 ∧
       Payload.Sequence.Registers r sp stop 1 u.regs ∧
       readLE u.mem (sp + 208) 8 = data + 2 ∧ readLE u.mem (sp + 72) 8 = 2 ∧
-      ExitFrame p saved u.mem base sp guard canary r ∧
+      readLE u.mem (sp + 204) 4 = 169 ∧ ExitFrame p saved u.mem base sp guard canary r ∧
       Inherited p live u.mem r items array count ∧ ScriptRange u.mem (data + 2) stop tail) := by
   obtain ⟨t, path, decoded, outside, enabled, frame⟩ :=
     readHash ctx obj low away loop exit keep images mask
   have mapped := tableAfterRead table span child safe gap keep outside
-  obtain ⟨u, route, target, mem, arg, op, regs, cursor, charge, done⟩ :=
+  obtain ⟨u, route, target, mem, arg, op, regs, cursor, charge, opcode, done⟩ :=
     dispatchHash ctx.prog decoded enabled frame mapped safe read
-  refine ⟨u, path.trans route, target, arg, op, regs, cursor, charge, done, ?_⟩
+  refine ⟨u, path.trans route, target, arg, op, regs, cursor, charge, opcode, done, ?_⟩
   rw [mem]
   exact hashStorage ctx stack rest outside
 

@@ -1625,6 +1625,10 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.beginSha](RV64/VerifyKeyHashSha.lean)
+  reaches SHA-256 setup after the first byte store and the 19-byte
+  memset. All 20 bytes are zero, with three live stack entries and
+  the unread locking script intact.
 * [RV64.VerifySplitFixture.KeyHash.acquire](RV64/VerifyKeyHashDigest.lean)
   reaches operator new from OP_HASH160 and obtains 20 bytes
   disjoint from all three payloads and their stack array.

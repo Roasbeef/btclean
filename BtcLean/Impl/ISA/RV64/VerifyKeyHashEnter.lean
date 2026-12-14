@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCopy
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashImport
 import BtcLean.Impl.ISA.RV64.EvalDupEnterHash
 
 /-!
@@ -11,6 +12,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupEnterHash
   Checked claims:
   * The verifier reaches EvalScript + 1630 with the original
     signature and two disjoint copies of the key.
+  * The saved opcode and resolved memset target are intact.
   * The unread suffix is precisely the 20-byte push followed by
     OP_EQUALVERIFY and OP_CHECKSIG.
 -/
@@ -50,6 +52,8 @@ def AtHashAt (sig hash signature key : List UInt8) (ptr address array fresh : Wo
     DisjointRead address key.length fresh key.length ∧
     Text.Mapped coreRV64OperatorNewBase coreRV64OperatorNew t.mem ∧
     TextAccess permissions coreRV64OperatorNewBase coreRV64OperatorNew.size ∧
+    readLE t.mem (child sp + 204) 4 = 169 ∧
+    Import permissions t.mem 0 sp (regs 15) VerifyWitness.fill ∧
     ∃ r saved, r 10 = sp + 56 ∧
       Eval.Payload.Sequence.Registers r (child sp) (0x10000 + 25) 1 t.regs ∧
       Eval.ExitFrame permissions saved t.mem coreRV64EvalScriptBase (child sp)
@@ -81,7 +85,7 @@ theorem enterHash {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
   rw [length] at ctx
   have dst := call.2.2.1
   have obj := call.2.2.2.1
-  obtain ⟨t, trace, pc, first, second, state, cursor, charge, frame, current, suffix⟩ :=
+  obtain ⟨t, trace, pc, first, second, state, cursor, charge, opcode, frame, current, suffix⟩ :=
     Eval.Dup.enterHash ctx (by rw [obj]; exact kept (by decide))
       (by rw [obj]; exact away (by decide))
       (by rw [dst, obj]; exact away (by decide)) loop exit prior images mask stack rest
@@ -94,8 +98,9 @@ theorem enterHash {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
   rw [dst] at header
   obtain ⟨span, code, exec⟩ := ctx.env.alloc
   have loaded := trace.mapped (images code exec span) exec.2
+  have lib := afterTrace (afterCopy small call keep prior images) trace
   exact ⟨ptr, address, array, fresh, t, old, v, w, path, run, trace, pc, first, second,
     state.2.2.1, cursor, charge, suffix, header, slots.head, slots.tail.head, third, gap,
-    loaded, exec, u.regs, saved, dst, state, frame, current⟩
+    loaded, exec, opcode, lib, u.regs, saved, dst, state, frame, current⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

@@ -14,7 +14,8 @@ import BtcLean.Impl.ISA.RV64.VerifyPairExampleAllocate
   * The private depth survives every checked client instruction.
   * Allocation responses preserve every required register and
     cannot change any byte in the reserved live ranges.
-  * The original external zero fill and the bulk move are concrete.
+  * Both the 32-byte verifier fill and the 19-byte tail fill
+    have concrete memory effects, as does the bulk move.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.VerifySequencePool
@@ -98,8 +99,8 @@ def move (s : State) : State :=
 allocation and sized-delete entries. -/
 def respond (s : State) : Option State :=
   if s.pc = 0x5300 then some (move s)
-  else if s.pc = fill ∧ s.regs 11 = 0 ∧ s.regs 12 = 32 then
-    some ⟨s.regs 1, s.regs, storeLE 32 s.mem (s.regs 10) 0⟩
+  else if s.pc = fill ∧ s.regs 11 = 0 ∧ (s.regs 12 = 32 ∨ s.regs 12 = 19) then
+    some ⟨s.regs 1, s.regs, storeLE (s.regs 12).toNat s.mem (s.regs 10) 0⟩
   else if s.pc = coreRV64OperatorNewBase then allocation s
   else if s.pc = coreRV64SizedDeleteBase then some ⟨s.regs 1, s.regs, s.mem⟩
   else none
@@ -130,7 +131,15 @@ theorem fills : Memset.Runtime permissions fill respond := by
   obtain ⟨pc, _, _, zero, size, _⟩ := req
   refine ⟨⟨s.regs 1, s.regs, storeLE 32 s.mem (s.regs 10) 0⟩, ?_, rfl, rfl,
     fun _ _ => rfl, fun _ _ _ => rfl⟩
-  rw [respond, pc, ite_eq_right (by decide), ite_eq_left ⟨rfl, zero, size⟩]
+  rw [respond, pc, ite_eq_right (by decide), ite_eq_left ⟨rfl, zero, Or.inl size⟩, size]
+  rfl
+
+/-- At the resolved fill entry, a 19-byte zero request writes
+exactly that range from the destination in x10 and returns to x1. -/
+theorem fillTail {s : State} (pc : s.pc = fill) (zero : s.regs 11 = 0) (size : s.regs 12 = 19) :
+    respond s = some ⟨s.regs 1, s.regs, storeLE 19 s.mem (s.regs 10) 0⟩ := by
+  rw [respond, pc, ite_eq_right (by decide), ite_eq_left ⟨rfl, zero, Or.inr size⟩, size]
+  rfl
 
 /-- Bulk copies work for every valid service request, including any
 of the live sets used during array growth and spare insertion. -/

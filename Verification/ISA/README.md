@@ -2976,6 +2976,14 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 digest fill](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashSha.lean)
+starts with a single byte store. The PLT reads the resolved memset
+target from the protected jump slot. The same service that fills
+the verifier's 32-byte ranges clears the remaining 19 bytes. After
+the return the saved opcode selects `EvalScript + 12938`. The top
+slot still holds the copied key, and the SHA-256 setup has yet to
+run. Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashSha`.
+
 The [RV64 digest allocation](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashDigest.lean)
 follows the linked OP_HASH160 code to operator new. The allocation
 service returns a free 20-byte slot at `EvalScript + 1714`. The
