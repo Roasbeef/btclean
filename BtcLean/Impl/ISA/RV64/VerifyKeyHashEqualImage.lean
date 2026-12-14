@@ -98,7 +98,8 @@ theorem Active.preserved {items : Items} {position count : Nat} {cursor : Word}
     Active hash items array position count cursor t := by
   obtain ⟨r, dst, obj, caller, ⟨top, gp, tp, stk, script, err⟩, ver, idx, active, last⟩ :=
     h.caller
-  refine ⟨mem.symm ▸ h.image, mem.symm ▸ h.control, ⟨r, dst, obj, mem.symm ▸ caller,
+  refine ⟨mem.symm ▸ h.image, mem.symm ▸ h.control,
+    (keep 21 (by decide)).trans h.baseVersion, ⟨r, dst, obj, mem.symm ▸ caller,
       ⟨?_, ?_, ?_, ?_, ?_, ?_⟩,
     ?_, ?_, ?_, ?_⟩, mem.symm ▸ h.current, mem.symm ▸ h.vector, mem.symm ▸ h.store⟩
   · exact (keep 2 (by decide)).trans top

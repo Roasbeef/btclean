@@ -2006,6 +2006,10 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachBoundSigCall](RV64/VerifyKeyHashBound.lean)
+  recovers the full script range, clear flags, base version, execution
+  record and checker pointer from the RV64 verifier. The comparison
+  and hash contracts also admit a concrete call.
 * [RV64.VerifySplitFixture.KeyHash.reachSigCall](RV64/VerifyKeyHashSignature.lean)
   checks the RV64 Core EvalChecksig call, including both vector
   readbacks, the register and stack arguments and return link.

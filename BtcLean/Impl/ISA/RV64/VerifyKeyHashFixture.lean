@@ -56,7 +56,7 @@ theorem reach {input : TxIn} {coin : Coin} {signature key : Script.Token} {hash 
   refine ⟨array, ptr, address, v, ?_, ?_⟩
   · rw [seq.readAll]
     exact path
-  obtain ⟨_, _, _, _, _, _, _, eval, _, _, _, _, _, _, _, _, _, state, stack, unread⟩ := path
+  obtain ⟨_, _, _, _, _, _, _, eval, _, _, _, _, _, _, _, _, _, state, stack, unread, _⟩ := path
   rw [length] at unread
   exact ⟨state.2.1, unread, stack.contents.1.head, stack.contents.1.tail.head, eval⟩
 

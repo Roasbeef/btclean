@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashControls
   for the two non-push opcodes.
 
   Checked claims:
+  * The four locking inputs and base version survive the commitment push.
   * The charged count stays at two through the twenty-byte push.
   * Four items and an independent reader remain at byte 23.
 -/
@@ -60,6 +61,8 @@ structure Active (hash : List UInt8) (items : Items) (array : Word)
   image : ImageAt hash s.mem
   /-- The control fields have the specified charge. -/
   control : Controls s.mem count
+  /-- The interpreter keeps the base version in s5. -/
+  baseVersion : s.regs 21 = 0
   /-- The caller passes the same stack and script objects to each iteration. -/
   caller : ∃ r, r 10 = sp + 56 ∧ r 11 = 0x3000 ∧ Caller r s.mem ∧
     Registers r (child sp) (0x10000 + 25) position s.regs
@@ -93,14 +96,15 @@ theorem PushedCommitment.active
     Active hash (hashItems ptr address signature key hash) array 2 2 (0x10000 + 23) z := by
   obtain ⟨u, read, placed⟩ := run.1
   obtain ⟨_, w, _, cont, _, literal⟩ := read.1
-  obtain ⟨_, _, _, ctrl, _, r, dst, obj, regs, _, caller⟩ := cont
-  obtain ⟨count, _, ⟨refs, mask, depth, policy, _⟩, first, last⟩ := ctrl
-  have before : Controls w.mem 2 := ⟨refs, mask, count, depth, policy, first, last⟩
+  obtain ⟨_, _, _, ctrl, _, r, dst, obj, regs, _, caller, baseVer⟩ := cont
+  obtain ⟨count, _, ⟨refs, mask, depth, policy, _⟩, first, last, slots⟩ := ctrl
+  have before : Controls w.mem 2 := ⟨refs, mask, count, depth, policy, first, last, slots⟩
   have keptRead := literal.2.2.2.1
   rw [regs.1.1] at keptRead
   have middle := before.read (protectSpan (kept (by decide))) keptRead
   have liveRegs := literal.registers regs
   obtain ⟨_, _, hold, flag, result⟩ := placed
+  obtain ⟨_, _, _, _, _, _, _, _, _, s5, _⟩ := literal.2.2.1
   have frame := result.frame
   have vec := result.reader.1
   rw [liveRegs.1.1] at frame vec
@@ -113,6 +117,7 @@ theorem PushedCommitment.active
     exact cell a 8 (duringSpan (retainedSpan span) (callerAway fit low gap (by decide)))
       (callerAway fit low gap (by decide))
   exact ⟨run.image origin, middle.after fun i hi _ => frame i 8 (by omega),
+    (hold 21 (by decide)).trans (s5.trans baseVer),
     ⟨r, dst, obj, middleCaller.change preserved, liveRegs.held hold flag⟩,
     (frame 208 8 (by decide)).trans read.2.2.2.2.1, ⟨_, vec⟩, run.2.2⟩
 

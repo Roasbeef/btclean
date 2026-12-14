@@ -3809,6 +3809,16 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 locking arguments](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBound.lean)
+reach the helper from the second call to `EvalScript`. The reader,
+stack growth, four hash responses, selection and deletion preserve
+s5 and the four argument slots. `AtSigCall.bind` fixes the script
+range at `[0x10000, 0x10019)`, the flags and version at zero, the
+execution record at verifier SP + 344 and the checker pointer at
+`0x4800`. `existsBoundSigCall` supplies a run for every matching
+input. The pointer still needs a checker object and a transaction.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashBound`.
+
 The [RV64 signature call](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashSignature.lean)
 reaches `EvalChecksig` at `0x648b40` with link `EvalScript+7352`.
 The reached registers and memory contain the ten arguments. Memory

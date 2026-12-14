@@ -12,6 +12,7 @@ import BtcLean.Impl.ISA.RV64.EvalDupEnterHash
   Checked claims:
   * The verifier reaches EvalScript + 1630 with the original
     signature and two disjoint copies of the key.
+  * The base version and four signature arguments come from the locking call.
   * The saved opcode and resolved memset target are intact.
   * The unread suffix is precisely the 20-byte push followed by
     OP_EQUALVERIFY and OP_CHECKSIG.
@@ -28,6 +29,26 @@ open VerifySequencePool (permissions respond)
 open VerifySequenceFixture (regs live kept access)
 
 set_option maxRecDepth 65536
+
+/-- The interpreter holds the full script start, clear flags, locking execution
+record and checker pointer passed by the original verifier. -/
+def LockSlots (m : Memory) : Prop :=
+  readLE m (child sp + 48) 8 = 0x10000 ∧ readLE m (child sp + 56) 8 = 0 ∧
+  readLE m (child sp + 80) 8 = sp + 344 ∧ readLE m (child sp + 88) 8 = 0x4800
+
+/-- The base-version interpreter loads all four arguments from the locking call. -/
+theorem lockSlots_of_call {s : State} {m : Memory}
+    (call : EvalCall coreRV64VerifyScriptBase sp 0x6028 regs 328 (regs 11) 344 s)
+    (args : Eval.SigSlots s.regs (child sp) 0x10000 m) : LockSlots m := by
+  obtain ⟨_, _, _, _, flags, checker, _, record, _⟩ := call
+  exact ⟨args.1, args.2.1.trans flags, args.2.2.1.trans record, args.2.2.2.trans checker⟩
+
+/-- A memory update outside the four argument slots preserves the locking inputs. -/
+theorem LockSlots.after {m heap : Memory} (h : LockSlots m)
+    (kept : Eval.SigKept (child sp) m heap) :
+    LockSlots heap :=
+  ⟨kept.1.trans h.1, kept.2.1.trans h.2.1, kept.2.2.1.trans h.2.2.1,
+    kept.2.2.2.trans h.2.2.2⟩
 
 /-- The original two-push verifier reaches OP_HASH160, preserving
 the three occupied slots, the rest of the program and the saved
@@ -61,7 +82,8 @@ def AtHashAt (sig hash signature key : List UInt8) (ptr address array fresh : Wo
         0x6028 0xc0ffee r ∧
       Eval.Payload.Sequence.Inherited permissions live t.mem r
         [(ptr, signature), (address, key), (fresh, key)] array 4 ∧
-      r 11 = 0x3000 ∧ Eval.Dup.ReaderFields t.mem (child sp) 0 ∧
+      r 11 = 0x3000 ∧
+      (Eval.Dup.ReaderFields t.mem (child sp) 0 ∧ t.regs 21 = 0 ∧ LockSlots t.mem) ∧
       Caller r t.mem ∧
       ∀ {a code}, LoadedText permissions live
         (VerifySequenceFixture.memory (118 :: 169 :: tail)) sp (regs 15) a code →
@@ -73,7 +95,8 @@ def AtHash (sig hash signature key : List UInt8) : Prop :=
   ∃ ptr address array fresh t, AtHashAt sig hash signature key ptr address array fresh t
 
 /-- Two nonempty pushes and the selected P2PKH program reach the
-hash handler with the exact signature and key from scriptSig. -/
+hash handler with the exact signature and key from scriptSig and
+the signature inputs of the original locking call. -/
 theorem enterHash {input : TxIn} {coin : Coin} {signature key : Script.Token} {hash : List UInt8}
     (seq : Spend.PushSequence input.scriptSig.code.val [signature, key])
     (pk : coin.output.scriptPubKey.code.val = Script.payToPubKeyHashScript hash)
@@ -81,7 +104,7 @@ theorem enterHash {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
     AtHash input.scriptSig.code.val hash signature.data key.data := by
   obtain ⟨old, ptr, address, v, array, fresh, w, path, run, _, _, _, _, rest,
       _, _, _, _, gap,
-      ⟨u, saved, call, keep, outer, copy, loop, exit, prior, images, mask, stack⟩, _⟩ :=
+      ⟨u, saved, call, keep, outer, copy, loop, exit, prior, images, mask, stack, s5, args⟩, _⟩ :=
     duplicate seq pk size
   have length := Spend.keyHashLength size
   rw [Spend.keyHashEncoding size] at length
@@ -92,13 +115,13 @@ theorem enterHash {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
   rw [length] at ctx
   have dst := call.2.2.1
   have obj := call.2.2.2.1
-  obtain ⟨t, trace, pc, first, second, state, cursor, charge, opcode, frame, current, suffix,
-    reads, fields⟩ :=
+  obtain ⟨t, trace, ⟨pc, ver, keptArgs⟩, first, second, state, cursor, charge,
+    opcode, frame, current, suffix, reads, fields⟩ :=
     Eval.Dup.enterHashKeeping ctx (by rw [obj]; exact kept (by decide))
       (by rw [obj]; exact away (by decide))
       (by rw [dst, obj]; exact away (by decide)) loop exit prior images mask stack rest
       mapped table.2.1.1 childGap safe (by rw [dst]; exact away (by decide +kernel))
-      (access (by decide))
+      (access (by decide)) true
   have slots := current.contents.1
   have third := slots.tail.tail.head
   rw [BitVec.add_assoc, show (24 : Word) + 24 = 48 from rfl] at third
@@ -112,7 +135,7 @@ theorem enterHash {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
     loaded, exec, opcode, lib, u.regs, saved, dst, state, frame, current, obj, ?_,
     callerAtHash call outer copy reads frame, ?_⟩
   · rw [call.2.2.2.2.1] at fields
-    exact fields
+    exact ⟨fields, ver.trans s5, lockSlots_of_call call (args.after keptArgs)⟩
   intro a code text clear
   obtain ⟨orig, ex, outside, span⟩ := text
   have safe := Protected.ofText gaps.write ex span outside

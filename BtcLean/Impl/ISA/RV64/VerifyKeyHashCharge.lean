@@ -76,7 +76,7 @@ theorem Active.charged (state : Active hash items array position count cursor s)
     exact (callerAway (p := child sp + 72) (n := 8) fit low gap (by decide)).read_store ..
   obtain ⟨finish, vec⟩ := state.vector
   refine ⟨state.image.trace path, mem.symm ▸ state.control.charge,
-    ⟨r, dst, obj, mem.symm ▸ saved,
+    (keep 21 (by decide)).trans state.baseVersion, ⟨r, dst, obj, mem.symm ▸ saved,
       ⟨(keep 2 (by decide)).trans top, (keep 3 (by decide)).trans gp,
       (keep 4 (by decide)).trans tp, (keep 9 (by decide)).trans stk,
       (keep 18 (by decide)).trans script, (keep 19 (by decide)).trans err⟩,

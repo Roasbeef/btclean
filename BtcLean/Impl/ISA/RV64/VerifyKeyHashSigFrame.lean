@@ -90,14 +90,16 @@ theorem Active.sigFrame {items : Items} {pos count : Nat} {cursor : Word}
     rw [written]
     apply sigMemory_read
     all_goals exact (show DisjointRead _ _ (child sp + 208) 144 from away (by decide)).field i 8 hi
-  obtain ⟨⟨a, b, c⟩, mask, cost, depth, policy, first, last⟩ := state.control
+  obtain ⟨⟨a, b, c⟩, mask, cost, depth, policy, first, last, slots⟩ := state.control
   obtain ⟨endAt, header⟩ := state.vector
   have old := state.store
   refine ⟨state.image.trace trace, ⟨⟨(low 0 (by decide)).trans a, (low 8 (by decide)).trans b,
     (low 16 (by decide)).trans c⟩, (low 40 (by decide)).trans mask,
     (low 48 (by decide)).trans cost, (low 72 (by decide)).trans depth,
     (low 88 (by decide)).trans policy, (high 128 (by decide)).trans first,
-    (high 136 (by decide)).trans last⟩, ⟨r, dst, obj, caller.change same, values⟩,
+    (high 136 (by decide)).trans last, slots.after ⟨low 24 (by decide), low 32 (by decide),
+      low 56 (by decide), low 64 (by decide)⟩⟩,
+    prior.baseVersion, ⟨r, dst, obj, caller.change same, values⟩,
     (high 0 (by decide)).trans state.current, ⟨_, header.after ?_⟩,
     old.pos, old.fits, old.header.after ?_, old.afterReads ?_, old.reader⟩
   · intro i hi

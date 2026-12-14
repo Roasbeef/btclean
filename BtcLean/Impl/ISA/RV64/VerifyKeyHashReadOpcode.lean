@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashReaderStack
   the same checked link for either remaining opcode.
 
   Checked claims:
+  * The linked reader restores the base version in s5.
   * The reader consumes one opcode and leaves the stack and capacity intact.
 -/
 
@@ -100,9 +101,12 @@ theorem Active.read (state : Active hash items array position count cursor s)
       (reader 20 + 20) := by
     simpa only [List.length_nil, show reader 20 + word 0 = reader 20 from rfl,
       show word 20 = 20 from rfl] using vec.1
+  have after := regs.afterRead args restored
+  obtain ⟨_, _, _, _, _, _, _, _, _, s5, _⟩ := restored
+  have ver := s5.trans ((args.2.2.2.2.2.2.2 21 (by decide) (by decide)).trans state.baseVersion)
   exact ⟨before, u, run.trans path, ret, step, site, ok, code, empty,
-    state.image.trace pass, state.control.read frame keep,
-    ⟨r, dst, obj, caller.read (fun _ h => .inl (.inl h)) keep, regs.afterRead args restored⟩,
+    state.image.trace pass, state.control.read frame keep, ver,
+    ⟨r, dst, obj, caller.read (fun _ h => .inl (.inl h)) keep, after⟩,
     advance, ⟨_, empty⟩, state.stackAfterRead keep⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

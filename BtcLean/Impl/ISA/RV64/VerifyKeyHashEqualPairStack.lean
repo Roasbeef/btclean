@@ -82,7 +82,7 @@ theorem PairRemoved.after (run : PairRemoved array s t)
   refine ⟨pc, bit.trans matchBit, regs.2.trans inv,
     (frame _ _ (gap.field 204 4 (by decide))).trans code, ready,
     image, state.control.after (fun i hi _ => frame _ _ (gap.field i 8 (by omega))),
-    ⟨r, dst, obj, caller.change same, loop⟩,
+    preserved.baseVersion, ⟨r, dst, obj, caller.change same, loop⟩,
     (frame _ _ (gap.field 208 8 (by decide))).trans state.current,
     ⟨_, ready⟩, ?_⟩
   let rest := [(payload 2, Hash160.hash160 key), (payload 3, hash)]

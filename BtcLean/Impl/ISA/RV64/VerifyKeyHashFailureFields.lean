@@ -77,7 +77,7 @@ theorem Decided.fields (run : Decided hash signature key ptr address array s t)
     readLE t.mem (child sp + 336) 8 = 0 ∧ readLE t.mem (child sp + 344) 8 = 0 ∧
     Core.Output.Header t.mem (child sp + 312) (reader 20) (reader 20) (reader 20 + 20) := by
   obtain ⟨_, _, _, _, vec, state⟩ := pair
-  obtain ⟨_, _, _, _, _, first, last⟩ := state.control
+  obtain ⟨_, _, _, _, _, first, last, _⟩ := state.control
   have stored : ∀ i n : Nat, i + n ≤ 40 →
       readLE t.mem (child sp + 312 + word i) n =
         readLE s.mem (child sp + 312 + word i) n := by

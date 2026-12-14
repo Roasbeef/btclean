@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashStacked
   separately to preserve the words between them and that stack.
 
   Checked claims:
+  * The four locking arguments survive all hash and vector calls.
   * Both constructors, all four responses and stack replacement retain the cursor and charge.
   * The alternate stack and push vector remain empty.
 -/
@@ -49,20 +50,22 @@ stack are still live before the next opcode. -/
 def LoopData (m : Memory) : Prop :=
   readLE m (child sp + 72) 8 = 2 ∧ readLE m (child sp + 208) 8 = 0x10000 + 2 ∧
   Eval.Dup.ReaderFields m (child sp) 0 ∧ readLE m (child sp + 336) 8 = 0 ∧
-  readLE m (child sp + 344) 8 = 0
+  readLE m (child sp + 344) 8 = 0 ∧ LockSlots m
 
 /-- The first 352 bytes of the interpreter frame contain all
-the references, counters and vectors needed for the next read. -/
+the references, counters, signature arguments and vectors for the next read. -/
 theorem LoopData.after {heap : Memory} (h : LoopData m)
     (same : ∀ i : Nat, i + 8 ≤ 352 →
       readLE heap (child sp + word i) 8 = readLE m (child sp + word i) 8) :
     LoopData heap := by
-  obtain ⟨count, cursor, ⟨⟨a, b, c⟩, mask, depth, policy, empty⟩, alt, last⟩ := h
+  obtain ⟨count, cursor, ⟨⟨a, b, c⟩, mask, depth, policy, empty⟩, alt, last, slots⟩ := h
   refine ⟨(same 72 (by decide)).trans count, (same 208 (by decide)).trans cursor,
     ⟨⟨(same 24 (by decide)).trans a, (same 32 (by decide)).trans b,
       (same 40 (by decide)).trans c⟩, (same 64 (by decide)).trans mask,
       (same 96 (by decide)).trans depth, (same 112 (by decide)).trans policy, ?_⟩,
-    (same 336 (by decide)).trans alt, (same 344 (by decide)).trans last⟩
+    (same 336 (by decide)).trans alt, (same 344 (by decide)).trans last,
+    slots.after ⟨same 48 (by decide), same 56 (by decide), same 80 (by decide),
+      same 88 (by decide)⟩⟩
   apply empty.after
   intro i hi
   rw [BitVec.add_assoc]
@@ -84,8 +87,8 @@ theorem Writing.control (entry : Writing sig hash signature key ptr address arra
   obtain ⟨_, _, _, _, _, _, _, _, _, writes, _⟩ := enter
   obtain ⟨_, _, _, _, _, _, effect, _⟩ := init
   obtain ⟨_, _, _, _, _, _, _, _, _, _, cursor, count, _, _, _, _, _, _, _, _, _, _,
-    _, _, _, _, frame, _, _, fields, _⟩ := prior
-  have ctrl : LoopData s.mem := ⟨count, cursor, fields, frame.alt, frame.last⟩
+    _, _, _, _, frame, _, _, ⟨fields, _, slots⟩, _⟩ := prior
+  have ctrl : LoopData s.mem := ⟨count, cursor, fields, frame.alt, frame.last, slots⟩
   apply ctrl.after
   intro i hi
   have callee : DisjointRead (child sp + -32) 32 (child sp) 352 := away (by decide)

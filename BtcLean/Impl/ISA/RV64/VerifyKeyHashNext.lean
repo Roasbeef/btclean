@@ -71,7 +71,7 @@ theorem Active.advance (state : Active hash items array position count cursor s)
       (by rw [top, state.current, last]; exact view)
   rw [← pc] at path
   refine ⟨⟨coreRV64EvalScriptBase + 372, regs, s.mem⟩, path, rfl, rfl, state.image,
-    state.control, ⟨r, dst, obj, caller,
+    state.control, (keep 21 (by decide)).trans state.baseVersion, ⟨r, dst, obj, caller,
       ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, pos, flag, ?_⟩,
     state.current, state.vector, state.store⟩
   all_goals

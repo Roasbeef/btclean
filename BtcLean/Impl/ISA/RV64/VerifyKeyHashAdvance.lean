@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashCallerReads
   stack and the empty alternate stack give a total of three.
 
   Checked claims:
+  * The resumed iteration still holds the base version and saved signature inputs.
   * The linked code advances to position two with the same two charges.
   * The next opcode is the direct push of the original commitment.
 -/
@@ -70,11 +71,11 @@ def Continued (ptr address array : Word) (hash signature key : List UInt8) (t w 
       (0x10000 + 25) 2 w.regs ∧
       Eval.Payload.Sequence.Inherited permissions live w.mem r
         [(ptr, signature), (address, key), (payload 2, Hash160.hash160 key)] array 4 ∧
-      Caller r w.mem
+      Caller r w.mem ∧ w.regs 21 = 0
 
 /-- The real stack-depth check counts three items and an empty
 alternate stack. It advances the position and retains the cursor
-and the entire pending script. -/
+the pending script, s5 and the signature inputs. -/
 theorem Stacked.advance (run : Stacked ptr address array fresh signature key out t)
     (origin : FromHandler sig hash signature key ptr address array fresh out)
     (done : Hashed signature key ptr address array fresh out)
@@ -88,7 +89,7 @@ theorem Stacked.advance (run : Stacked ptr address array fresh signature key out
     (away (by decide +kernel)) done.2.2.2.2.1
   obtain ⟨_, prior, saved, frame⟩ := origin
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
-    r, _, dst, state, exit, stack, scriptPtr, _, caller, _⟩ := prior
+    r, _, dst, state, exit, stack, scriptPtr, ⟨_, baseVer, _⟩, caller, _⟩ := prior
   have returned := (caller.change frame.caller).change run.caller
   obtain ⟨_, pc, loops, current, items⟩ := run
   have same := fun j hj => (loops j hj).trans (saved j hj)
@@ -103,7 +104,7 @@ theorem Stacked.advance (run : Stacked ptr address array fresh signature key out
       window (top.symm ▸ exit.access) (top.symm ▸ exit.aligned)
       (by rw [head]; exact readable (by decide)) (by rw [head]; decide) inv
       (access (by decide)) (by rw [head]; exact current.1) (by rw [head]; exact current.2.1)
-      (by rw [top]; exact data.2.2.2.1) (by rw [top]; exact data.2.2.2.2)
+      (by rw [top]; exact data.2.2.2.1) (by rw [top]; exact data.2.2.2.2.1)
       (by decide) (by rw [top, data.2.1, stop]; exact rest.live)
       ((same 23 (by decide)).trans idx) (by decide) ex
   change CheckedTrace permissions ⟨coreRV64EvalScriptBase + 460, t.regs, t.mem⟩ w at path
@@ -121,6 +122,7 @@ theorem Stacked.advance (run : Stacked ptr address array fresh signature key out
   · exact (fixed 27 (by decide)).trans stop
   rw [mem]
   exact ⟨⟨by simp, by simp, dst.symm ▸ current, items,
-    stack.position, stack.marker⟩, returned⟩
+    stack.position, stack.marker⟩, returned,
+    (fixed 21 (by decide)).trans ((same 21 (by decide)).trans baseVer)⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

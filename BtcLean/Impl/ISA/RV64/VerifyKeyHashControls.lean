@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashStatic
   needed across repeated charged opcodes.
 
   Checked claims:
+  * The locking signature inputs survive reads and the opcode charge.
   * A reader leaves the control words intact.
   * The dispatch store advances only the opcode count.
 -/
@@ -55,19 +56,21 @@ def Controls (m : Memory) (count : Nat) : Prop :=
   Eval.References m (child sp) ∧ readLE m (child sp + 64) 8 = Eval.enabledMask ∧
     readLE m (child sp + 72) 8 = word count ∧ readLE m (child sp + 96) 8 = 0 ∧
     readLE m (child sp + 112) 8 = 0 ∧ readLE m (child sp + 336) 8 = 0 ∧
-    readLE m (child sp + 344) 8 = 0
+    readLE m (child sp + 344) 8 = 0 ∧ LockSlots m
 
 /-- All control fields lie outside the three reader results. -/
 theorem Controls.after (h : Controls m count)
     (same : ∀ i : Nat, i + 8 ≤ 352 → i + 8 ≤ 204 ∨ 336 ≤ i →
       readLE heap (child sp + word i) 8 = readLE m (child sp + word i) 8) :
     Controls heap count := by
-  obtain ⟨⟨a, b, c⟩, mask, cost, depth, policy, first, last⟩ := h
+  obtain ⟨⟨a, b, c⟩, mask, cost, depth, policy, first, last, slots⟩ := h
   exact ⟨⟨(same 24 (by decide) (by decide)).trans a, (same 32 (by decide) (by decide)).trans b,
       (same 40 (by decide) (by decide)).trans c⟩, (same 64 (by decide) (by decide)).trans mask,
     (same 72 (by decide) (by decide)).trans cost, (same 96 (by decide) (by decide)).trans depth,
     (same 112 (by decide) (by decide)).trans policy,
-    (same 336 (by decide) (by decide)).trans first, (same 344 (by decide) (by decide)).trans last⟩
+    (same 336 (by decide) (by decide)).trans first, (same 344 (by decide) (by decide)).trans last,
+    slots.after ⟨same 48 (by decide) (by decide), same 56 (by decide) (by decide),
+      same 80 (by decide) (by decide), same 88 (by decide) (by decide)⟩⟩
 
 /-- Reading another token keeps all control fields intact. -/
 theorem Controls.read {keep : Word → Prop} (h : Controls m count)
@@ -83,8 +86,10 @@ theorem Controls.read {keep : Word → Prop} (h : Controls m count)
 the control fields. -/
 theorem Controls.charge (h : Controls m count) :
     Controls (Eval.charged m (child sp) count) (count + 1) := by
-  obtain ⟨refs, mask, _, depth, policy, first, last⟩ := h
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  obtain ⟨refs, mask, _, depth, policy, first, last, slots⟩ := h
+  have keep : Eval.SigKept (child sp) m (Eval.charged m (child sp) count) := by
+    simp (disch := decide) only [Eval.SigKept, Eval.charged, DisjointRead.read_field, true_and]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, slots.after keep⟩
   · simp (disch := decide) only [Eval.charged, Eval.References, DisjointRead.read_field]
     exact refs
   · rw [Eval.charged, DisjointRead.read_field _ _ _ _ _ _ _ (by decide)]

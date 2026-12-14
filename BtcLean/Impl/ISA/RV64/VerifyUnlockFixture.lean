@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.VerifyDupTableFixture
   through to the first operation of the locking script.
 
   Checked claims:
+  * The signature inputs belong to the second interpreter invocation.
   * The dispatch table stays mapped for any represented locking script.
   * For pushes fitting on the unlocking page and within the stack
     limit, the interpreter reaches OP_DUP with the entire stack and
@@ -63,10 +64,12 @@ def DupPrefix (sig rest : List UInt8) (tokens : List Script.Token)
     Eval.Dup.Prefix permissions u.mem u.regs coreRV64EvalScriptBase (child sp)
       0x6028 0xc0ffee 0x10000 stop v ∧
     Eval.Payload.Sequence.Inherited permissions live v.mem u.regs items array capacity ∧
-    Core.ScriptRange v.mem (0x10000 + 1) stop rest
+    Core.ScriptRange v.mem (0x10000 + 1) stop rest ∧
+    Eval.SigInputs u.regs (child sp) 0x10000 v
 
 /-- A nonempty scriptSig of pushes fitting on the page reaches
-the locking OP_DUP with the original payloads in program order. -/
+the locking OP_DUP with the original payloads in program order and
+the saved inputs of the locking interpreter. -/
 theorem reachDupPrefix {input : TxIn} {op : UInt8} {tail rest : List UInt8}
     {tokens : List Script.Token}
     (sig : input.scriptSig.code.val = op :: tail)
@@ -89,13 +92,13 @@ theorem reachDupPrefix {input : TxIn} {op : UInt8} {tail rest : List UInt8}
       (kept (by decide +kernel)) zero (tables small) (fun _ _ => library small _)
       body stub leg.slot (by decide)
       (fun _ _ _ => VerifySequencePool.runtime bounded _ _ seq (by omega))
-  obtain ⟨v, trace, state, after, unread⟩ :=
+  obtain ⟨v, trace, ⟨state, args⟩, after, unread⟩ :=
     view.enterDup call rfl keep (loaded small) frames (environment small)
       (locking small) small (kept (by decide)) held (away (by decide)) apart
       (kept (by decide +kernel)) (kept (by decide +kernel)) zero leg gaps
-      (dispatch small) suf.key.2 suf.cell
+      (dispatch small) suf.key.2 suf.cell true
   rw [sig] at eval
   exact ⟨items, array, v, ⟨s, t, u, capacity, entry, start, run, eval, path, call,
-    chosen, mask, backup, saved, view, keep, trace, state, after, unread⟩, run.2.1⟩
+    chosen, mask, backup, saved, view, keep, trace, state, after, unread, args⟩, run.2.1⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture

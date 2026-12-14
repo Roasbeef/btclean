@@ -110,7 +110,7 @@ theorem LiteralRead.layout (run : LiteralRead ptr address array hash signature k
   · decide
   · exact (Kept.slot keep frame 112 (by decide) (by decide) (by decide)).trans ctrl.2.2.1.2.2.2.1
   · exact (Kept.slot keep frame 336 (by decide) (by decide) (by decide)).trans ctrl.2.2.2.1
-  · exact (Kept.slot keep frame 344 (by decide) (by decide) (by decide)).trans ctrl.2.2.2.2
+  · exact (Kept.slot keep frame 344 (by decide) (by decide) (by decide)).trans ctrl.2.2.2.2.1
   · exact duringSpan (retainedSpan (kept (by decide))) (away (by decide))
   · exact readable (by decide)
   · exact writable (by decide) (by decide)
