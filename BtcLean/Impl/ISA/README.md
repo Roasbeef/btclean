@@ -486,6 +486,10 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [RV64.EngineWitness.KeyHash.verifierCopied_of_weight](RV64/EngineWitnessVerifierCopied.lean)
+  checks both 288-byte copies in CHECKSIG. The real interface test
+  selects the verifier or the parse error. The saved receiver still
+  carries the selected transaction and its scripts.
 * [RV64.EngineWitness.KeyHash.verifierConstructed_of_weight](RV64/EngineWitnessVerifierConstructed.lean)
   returns to the linked CHECKSIG caller. Success places the base tag
   and the complete verifier in its result. Failure returns the original

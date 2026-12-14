@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.ExecuteRecordReturn
 
 /-!
-  # Copying the fourteen words of the RV64 verifier
+  # Copying the RV64 verifier and its embedded record
 
   Checked claims:
   * The copy reads and writes a full word at a time.
@@ -34,9 +34,10 @@ def copyVerifier (m : Memory) (src dst : Word) : Nat → Memory
     let next := copyVerifier m src dst n
     storeLE 8 next (dst + word (8 * n)) (readLE next (src + word (8 * n)) 8)
 
-/-- Any prefix of the copy leaves reads outside the result unchanged. -/
-theorem copyVerifier_framed (m : Memory) (src dst : Word) (n : Nat) (le : n ≤ 14) :
-    Framed m (copyVerifier m src dst n) dst 112 := by
+/-- A prefix of either the record or object copy preserves every outside read. -/
+theorem copyVerifier_span (m : Memory) (src dst : Word) (n k : Nat)
+    (le : n ≤ k) (fit : k ≤ 36) :
+    Framed m (copyVerifier m src dst n) dst (8 * k) := by
   induction n with
   | zero => exact fun _ _ _ => rfl
   | succ n ih =>
@@ -45,13 +46,20 @@ theorem copyVerifier_framed (m : Memory) (src dst : Word) (n : Nat) (le : n ≤ 
     simp only [word, BitVec.toNat_ofNat]
     omega
 
-/-- Each copied slot contains the corresponding original source word. -/
-theorem copyVerifier_word (m : Memory) (gap : DisjointRead dst 112 src 112)
-    (i : Nat) (hi : i < 14) :
-    readLE (copyVerifier m src dst 14) (dst + word (8 * i)) 8 =
+/-- Any prefix of the copy leaves reads outside the result unchanged. -/
+theorem copyVerifier_framed (m : Memory) (src dst : Word) (n : Nat) (le : n ≤ 14) :
+    Framed m (copyVerifier m src dst n) dst 112 :=
+  copyVerifier_span _ _ _ n 14 le (by decide)
+
+/-- The whole object and the embedded record both reproduce each
+source slot when the two ranges are disjoint. -/
+theorem copyVerifier_slot (m : Memory) (k : Nat) (fit : k ≤ 36)
+    (gap : DisjointRead dst (8 * k) src (8 * k))
+    (i : Nat) (hi : i < k) :
+    readLE (copyVerifier m src dst k) (dst + word (8 * i)) 8 =
       readLE m (src + word (8 * i)) 8 := by
-  suffices ∀ n, i < n → n ≤ 14 → readLE (copyVerifier m src dst n) (dst + word (8 * i)) 8 =
-      readLE m (src + word (8 * i)) 8 from this 14 hi le_rfl
+  suffices ∀ n, i < n → n ≤ k → readLE (copyVerifier m src dst n) (dst + word (8 * i)) 8 =
+      readLE m (src + word (8 * i)) 8 from this k hi le_rfl
   intro n
   induction n with
   | zero => omega
@@ -60,7 +68,7 @@ theorem copyVerifier_word (m : Memory) (gap : DisjointRead dst 112 src 112)
     rw [copyVerifier]
     by_cases last : i = n
     · rw [last, Scan.read_eight]
-      exact copyVerifier_framed _ _ _ n (by omega) _ _
+      exact copyVerifier_span _ _ _ n k (by omega) fit _ _
         (gap.flip.storeField (8 * n) 8 (by omega)).flip
     have away : DisjointRead (dst + word (8 * n)) 8 (dst + word (8 * i)) 8 := by
       apply DisjointRead.atOffsets
@@ -68,6 +76,13 @@ theorem copyVerifier_word (m : Memory) (gap : DisjointRead dst 112 src 112)
       simp only [word, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
     rw [away.read_store, ih (by omega) (by omega)]
+
+/-- Each copied slot contains the corresponding original source word. -/
+theorem copyVerifier_word (m : Memory) (gap : DisjointRead dst 112 src 112)
+    (i : Nat) (hi : i < 14) :
+    readLE (copyVerifier m src dst 14) (dst + word (8 * i)) 8 =
+      readLE m (src + word (8 * i)) 8 :=
+  copyVerifier_slot m 14 (by decide) gap i hi
 
 private theorem lowHalf (m : Memory) (a : Word) :
     (readLE m a 4).truncate 32 = (readLE m a 8).truncate 32 := by

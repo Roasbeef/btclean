@@ -806,6 +806,15 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierBack
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierOutput
 import BtcLean.Impl.ISA.RV64.EngineWitnessConstructedFrame
 import BtcLean.Impl.ISA.RV64.EngineWitnessConstructedFields
+import BtcLean.Impl.ISA.RV64.ExecuteVerifierMove
+import BtcLean.Impl.ISA.RV64.ExecuteVerifierLoop
+import BtcLean.Impl.ISA.RV64.ExecuteVerifierResume
+import BtcLean.Impl.ISA.RV64.EngineWitnessCopiedCaller
+import BtcLean.Impl.ISA.RV64.EngineWitnessCopiedMemory
+import BtcLean.Impl.ISA.RV64.EngineWitnessCopied
+import BtcLean.Impl.ISA.RV64.EngineWitnessCopiedFields
+import BtcLean.Impl.ISA.RV64.EngineWitnessCopiedInputs
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierCopied
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierConstructed
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierRecord
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierSelected
@@ -3961,6 +3970,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
     ``ISA.RV64.Execute.memEqual,
     ``ISA.Spend.KeyHashFixture.rvReject_of_weight,
+    ``ISA.RV64.EngineWitness.KeyHash.verifierCopied_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.verifierConstructed_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.verifierRecord_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.verifierSelected_of_weight,
@@ -5119,6 +5129,59 @@ private def forEachCheckedPath
           ``ISA.RV64.Execute.leaveWrapper, ``ISA.RV64.Execute.memEqual,
           ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.reject, ``ISA.DigestEqual.agrees,
           ``BtcLean.Script.Interpreter.equal, ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.KeyHash.verifierCopied_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.EngineWitness.KeyHash.verifierCopied, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.RV64.EngineWitness.KeyHash.verifierCopied, [
+            ``ISA.RV64.EngineWitness.KeyHash.verifierConstructed, ``ISA.RV64.EngineWitness.KeyHash.CheckSigThroughIn.continueWith, ``ISA.RV64.EngineWitness.KeyHash.Parsed.continueWith,
+            ``ISA.RV64.EngineWitness.KeyHash.Constructed.resume]),
+          (``ISA.RV64.EngineWitness.KeyHash.Constructed.resume, [``ISA.RV64.EngineWitness.KeyHash.Constructed.savedCaller, ``ISA.RV64.EngineWitness.KeyHash.Constructed.handler,
+            ``ISA.RV64.EngineWitness.KeyHash.verifierMoves_saved, ``ISA.RV64.Execute.moveVerifier, ``ISA.RV64.Execute.inspectInterface]),
+          (``ISA.RV64.EngineWitness.KeyHash.Constructed.savedCaller, [``ISA.RV64.EngineWitness.KeyHash.Constructed.through, ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.savedCaller]),
+          (``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.savedCaller, [
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.result, ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.saved, ``ISA.RV64.Execute.signatureSaved_framed]),
+          (``ISA.RV64.EngineWitness.KeyHash.Constructed.handler, [``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.read, ``ISA.RV64.EngineWitness.KeyHash.ParserPath.kept, ``ISA.RV64.EngineWitness.KeyHash.Constructed.kept]),
+          (``ISA.RV64.Execute.moveVerifier, [``ISA.RV64.Execute.pointMove, ``ISA.RV64.Execute.moveLoop, ``ISA.RV64.Execute.moveSite]),
+          (``ISA.RV64.Execute.moveSite, [``ISA.RV64.Execute.moveCode_eq, ``ISA.region_mapped]),
+          (``ISA.RV64.Execute.moveLoop, [
+            ``ISA.Core.Copy.run, ``ISA.RV64.Execute.moveGroup, ``ISA.RV64.Execute.moveEnd, ``ISA.RV64.Execute.copyVerifier_append, ``ISA.RV64.Execute.copyVerifier_span]),
+          (``ISA.RV64.Execute.moveGroup, [``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.moveEnd, [``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.pointMove, [``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.inspectInterface, [``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.copyVerifier_word, [``ISA.RV64.Execute.copyVerifier_slot]),
+          (``ISA.RV64.Execute.copyVerifier_framed, [``ISA.RV64.Execute.copyVerifier_span]),
+          (``ISA.RV64.EngineWitness.KeyHash.verifierMoves_slot, [``ISA.RV64.Execute.copyVerifier_slot]),
+          (``ISA.RV64.EngineWitness.KeyHash.verifierMoves_read, [``ISA.RV64.Execute.copyVerifier_span]),
+          (``ISA.RV64.EngineWitness.KeyHash.verifierMoves_framed, [``ISA.RV64.EngineWitness.KeyHash.verifierMoves_read]),
+          (``ISA.RV64.EngineWitness.KeyHash.Copied.frame, [``ISA.RV64.EngineWitness.KeyHash.verifierMoves_framed]),
+          (``ISA.RV64.EngineWitness.KeyHash.Copied.links, [``ISA.RV64.EngineWitness.KeyHash.Constructed.links, ``ISA.RV64.EngineWitness.KeyHash.Constructed.savedCaller, ``ISA.RV64.EngineWitness.KeyHash.verifierMoves_saved]),
+          (``ISA.RV64.EngineWitness.KeyHash.Copied.accepted, [``ISA.RV64.EngineWitness.KeyHash.Constructed.accepted]),
+          (``ISA.RV64.EngineWitness.KeyHash.Copied.rejected, [``ISA.RV64.EngineWitness.KeyHash.Constructed.rejected, ``ISA.RV64.EngineWitness.KeyHash.Constructed.empty, ``ISA.RV64.EngineWitness.KeyHash.verifierMoves_slot]),
+          (``ISA.RV64.EngineWitness.KeyHash.Copied.fields, [``ISA.RV64.EngineWitness.KeyHash.Constructed.fields, ``ISA.RV64.EngineWitness.KeyHash.Constructed.filled, ``ISA.RV64.EngineWitness.KeyHash.verifierMoves_slot,
+            ``ISA.RV64.EngineWitness.KeyHash.verifierMoves_parts]),
+          (``ISA.RV64.EngineWitness.KeyHash.Copied.program, [``ISA.RV64.EngineWitness.KeyHash.Copied.fields, ``ISA.RV64.EngineWitness.KeyHash.Constructed.program, ``ISA.RV64.EngineWitness.KeyHash.Copied.kept]),
+          (``ISA.RV64.EngineWitness.KeyHash.Copied.fixed, [``ISA.RV64.EngineWitness.KeyHash.Copied.frame, ``ISA.RV64.EngineWitness.KeyHash.Constructed.fixed]),
+          (``ISA.RV64.EngineWitness.KeyHash.Copied.slices, [``ISA.RV64.EngineWitness.KeyHash.Copied.kept, ``ISA.RV64.EngineWitness.KeyHash.Constructed.slices]),
+          (``ISA.RV64.EngineWitness.KeyHash.Copied.transaction, [``ISA.RV64.EngineWitness.KeyHash.Copied.fixed, ``ISA.RV64.EngineWitness.KeyHash.Copied.kept, ``ISA.Spend.TxFixture.bodyAt]),
+          (``ISA.RV64.EngineWitness.KeyHash.Copied.issue, [``ISA.RV64.EngineWitness.KeyHash.Copied.kept, ``ISA.RV64.EngineWitness.KeyHash.parseIssue])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash,
+          ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
+          ``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.checkSig,
+          ``ISA.RV64.Execute.callBaseVerifier, ``ISA.RV64.Execute.callParser, ``ISA.RV64.Execute.callValueParser, ``ISA.RV64.Execute.callEncoding,
+          ``ISA.RV64.Execute.signatureMasks, ``ISA.RV64.Execute.keyMasks, ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
+          ``ISA.Spend.keyParses, ``ISA.Spend.signatureParses, ``ISA.ShaReply.reads,
+          ``ISA.RV64.Execute.branchKey, ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.parseError, ``ISA.RV64.Execute.parseResult,
+          ``ISA.RV64.Execute.selectScript, ``ISA.RV64.Execute.recordStore, ``ISA.RV64.Execute.recordStore_words, ``ISA.RV64.Execute.clearReceiver,
+          ``ISA.RV64.Execute.recordError, ``ISA.RV64.Execute.recordReturn, ``ISA.RV64.Execute.copyVerifier, ``ISA.RV64.Execute.verifierBlank, ``ISA.RV64.Execute.verifierExit,
+          ``ISA.RV64.Execute.pointMove, ``ISA.RV64.Execute.moveCode_eq, ``ISA.RV64.Execute.moveGroup, ``ISA.RV64.Execute.moveEnd, ``ISA.RV64.Execute.inspectInterface,
+          ``ISA.Spend.PushSequence.signatureSpace, ``ISA.Tokenizer.sliceCapacity,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.Spend.TxFixture.Loader.inputAt,
+          ``ISA.Spend.TxFixture.Loader.outputAt, ``ISA.RV64.NewEngine.txCopy] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.verifierConstructed_of_weight then
       for (caller, parts) in [

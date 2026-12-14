@@ -2552,6 +2552,17 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[RV64.EngineWitness.KeyHash.verifierCopied_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierCopied.lean)
+continues the RV64 handler through two copies of the returned object.
+Both loops use the same 108 bytes at +1738 and +1856. Four passes
+plus the tail copy 36 words. The real interface test reaches +2032 on
+success with a tagged verifier at SP+432 or +1978 on failure with a
+cleared object and the parse error. `Copied.fields` and `.program`
+recover the inputs and the active locking script. The handler reloads
+the original receiver and signature length. This branch precedes
+verification and the error classification call.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessVerifierCopied`.
+
 [RV64.EngineWitness.KeyHash.verifierConstructed_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierConstructed.lean)
 traces both constructor exits back to `opcodeCheckSig` +1728.
 Each clears 288 bytes. The success path writes tag one and copies the
