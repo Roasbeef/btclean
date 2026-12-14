@@ -468,6 +468,10 @@ Checked claims:
 * [RV64.Execute.returns_dup](RV64/ExecuteDupSpend.lean) checks the
   constructor and Execute for one nonempty scriptSig push and a
   locking OP_DUP. PopBool reads the duplicate and leaves depth one.
+* [RV64.EngineWitness.KeyHash.ripemd](RV64/EngineWitnessRipemd.lean)
+  checks all four iterations of the digest copy. The linked RIPEMD-160
+  wrapper receives the exact 32 bytes of the SHA-256 result on the
+  selected key while both original unlocking items remain live.
 * [RV64.EngineWitness.KeyHash.sha256Reply](RV64/EngineWitnessShaResult.lean)
   models the return of SHA-256 at its real entry. The actual
   slice determines all 32 bytes. Both original items survive

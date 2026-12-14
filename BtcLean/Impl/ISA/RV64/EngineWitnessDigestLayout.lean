@@ -4,8 +4,9 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessHashRequest
   # Linked digest helpers for the RV64 btcd caller
 
   The selected transaction and script layout are unchanged.
-  The executable images now include the Hash160 helper and
-  its SHA-256 target. The allocation descriptor is read-only.
+  The executable images include the Hash160 helper, its SHA-256
+  and RIPEMD-160 targets and both RIPEMD methods. The allocation
+  descriptor is read-only.
 
   Checked claims:
   * The segment list is ordered and contains the selected input.
@@ -31,6 +32,9 @@ def parts (i count : Nat) (sig pk : List UInt8) : List Segment :=
      .image btcdRV64ConvTTrampolineBase btcdRV64ConvTTrampoline,
      .image btcdRV64Sha256TrampolineBase btcdRV64Sha256Trampoline,
      .image btcdRV64MakeSliceTrampolineBase btcdRV64MakeSliceTrampoline,
+     .image btcdRV64RipemdWriteBase btcdRV64RipemdWrite,
+     .image btcdRV64RipemdSumBase btcdRV64RipemdSum,
+     .image btcdRV64Ripemd160Base btcdRV64Ripemd160,
      .image btcdRV64Hash160Base btcdRV64Hash160] ++
     (images.drop 6).take 6 ++ [.image btcdRV64OpcodeHash160Base btcdRV64OpcodeHash160] ++
     (images.drop 12).take 6 ++ [.image btcdRV64DupNBase btcdRV64DupN] ++
@@ -71,14 +75,14 @@ theorem setup : Setup permissions live old (memory i count sig pk) ∧
     StackSetup permissions live old (memory i count sig pk) := by
   have h := EngineWitness.setup
   have s := EngineWitness.stackSetup
-  refine ⟨⟨reload ok 24 rfl h.engine, reload ok 14 rfl h.jump, reload ok 11 rfl h.allocator,
-    reload ok 39 rfl h.engineType, reload ok 37 rfl h.pairType, h.flag, h.protectedFlag,
+  refine ⟨⟨reload ok 27 rfl h.engine, reload ok 14 rfl h.jump, reload ok 11 rfl h.allocator,
+    reload ok 42 rfl h.engineType, reload ok 40 rfl h.pairType, h.flag, h.protectedFlag,
     h.separate, ?_, h.frame, h.read, h.write, h.aligned⟩,
-    reload ok 17 rfl s.jump, reload ok 12 rfl s.allocator, reload ok 34 rfl s.element⟩
+    reload ok 17 rfl s.jump, reload ok 12 rfl s.allocator, reload ok 37 rfl s.element⟩
   have zero : ∀ j : Nat, j < 8 →
       memory i count sig pk (btcdRV64Barrier + BitVec.ofNat 64 j) =
       ((0 : Word) >>> (8 * j)).truncate 8 :=
-    Segment.installed (seg := .field btcdRV64Barrier 0) ok (Segment.listed (i := 45) rfl)
+    Segment.installed (seg := .field btcdRV64Barrier 0) ok (Segment.listed (i := 48) rfl)
   simp (disch := decide) only [readLE, zero]
   rfl
 
@@ -90,10 +94,10 @@ theorem guard : readLE (memory i count sig pk) (Split.regs i pk 27 + 16) 8 = 0x7
 theorem image : ParserImage permissions live (memory i count sig pk) old
     (Split.regs i pk 27) := by
   have h := EngineWitness.unlocking.image
-  refine ⟨reload ok 27 rfl h.parser, reload ok 33 rfl h.next, h.guard, h.apart,
+  refine ⟨reload ok 30 rfl h.parser, reload ok 36 rfl h.next, h.guard, h.apart,
     by rw [guard ok]; decide, h.pointer, h.records, h.hits, ?_⟩
-  exact live_rv64 (Segment.readField (i := 44) ok rfl)
-    (Segment.records (i := 43) ok rfl) (Segment.mapped (i := 42) ok rfl)
+  exact live_rv64 (Segment.readField (i := 47) ok rfl)
+    (Segment.records (i := 46) ok rfl) (Segment.mapped (i := 45) ok rfl)
 
 /-- An installed text segment in the executable interval is available for checked steps. -/
 theorem code {a : Word} {bytes : Array (BitVec 8)}
@@ -110,7 +114,7 @@ theorem code {a : Word} {bytes : Array (BitVec 8)}
 theorem digest : Loaded live old (memory i count sig pk) btcdRV64DigestTypeBase
     btcdRV64DigestType (Span permissions.readable btcdRV64DigestTypeBase
       btcdRV64DigestType.size) :=
-  ⟨Segment.mapped (i := 36) ok rfl, readable (by decide +kernel),
+  ⟨Segment.mapped (i := 39) ok rfl, readable (by decide +kernel),
     high (by decide) (by decide +kernel), separate (by decide) (by decide +kernel) (by decide)⟩
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.DigestLayout
