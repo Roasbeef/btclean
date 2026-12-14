@@ -74,6 +74,16 @@ interval starting at `0x1000000` covers larger requests quantified by
 the reader contracts. Neither machine uses it on this input.
 Replay with `lake build BtcLean.Impl.ISA.Spend.PairWitness`.
 
+[SequenceFixture.entry](../../BtcLean/Impl/ISA/Spend/SequenceFixture.lean)
+places the locking bytes at `0x9000` above the caller stack. A
+16 MiB pointer array starts at `0x1000000`. The selected slot
+points to the input with a nil scriptSig. Other slots remain
+unpopulated because neither constructor reads them on this path.
+The [input count proof](../../BtcLean/Impl/ISA/Spend/SequenceBound.lean)
+derives the layout bound from either the stripped transaction size
+or membership in a block within the weight limit. Replay with
+`lake build BtcLean.Impl.ISA.Spend.SequenceFixture BtcLean.Impl.ISA.Spend.SequenceBound`.
+
 [Spend.PushExample.agree](../../BtcLean/Impl/ISA/Spend/PushWitness.lean)
 instantiates the two btcd runs on input zero of a three-input transaction.
 With flags clear and an empty scriptSig, `01 00 4c 01 01` pushes a zero

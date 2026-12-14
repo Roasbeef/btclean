@@ -399,6 +399,8 @@ import BtcLean.Impl.ISA.Spend.PushSequenceBtcd
 import BtcLean.Impl.ISA.Spend.PushLimitBtcd
 import BtcLean.Impl.ISA.RV64.EngineWitnessPushReadback
 import BtcLean.Impl.ISA.X86.EngineWitnessPushReadback
+import BtcLean.Impl.ISA.Spend.SequenceFixture
+import BtcLean.Impl.ISA.Spend.SequenceBound
 import BtcLean.Impl.ISA.Spend.PushWitness
 import BtcLean.Impl.ISA.Spend.PairWitness
 import BtcLean.Impl.ISA.Spend.SequenceWitness

@@ -1213,6 +1213,10 @@ Checked claims:
 * [Spend.PushExample.agree_four](Spend/PairWitness.lean) supplies
   every machine entry and runtime response for a two-push spend.
   Both clients on both architectures accept input zero.
+* [SequenceFixture.entry](Spend/SequenceFixture.lean) constructs
+  the selected input fields for any index within a 16 MiB array.
+  [count_of_weight](Spend/SequenceBound.lean) shows the array fits
+  every transaction in a block within the weight limit.
 * [Spend.PushExample.agree](Spend/PushWitness.lean) supplies both btcd
   machine states and proves that pushing zero then one accepts input zero.
   The two `EngineWitness.Push.slots` theorems read both stack entries.

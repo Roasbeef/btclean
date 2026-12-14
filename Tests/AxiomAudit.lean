@@ -743,6 +743,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.PushExample.selected
 #assert_axioms BtcLean.Impl.ISA.Spend.PushExample.pk
 #assert_axioms BtcLean.Impl.ISA.Spend.PushExample.seq
+#assert_axioms BtcLean.Impl.ISA.Spend.SequenceFixture.slot
+#assert_axioms BtcLean.Impl.ISA.Spend.SequenceFixture.ordered
+#assert_axioms BtcLean.Impl.ISA.Spend.SequenceFixture.script
+#assert_axioms BtcLean.Impl.ISA.Spend.SequenceFixture.count_of_stripped
+#assert_axioms BtcLean.Impl.ISA.Spend.SequenceFixture.count_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.PushExample.accepted
 #assert_axioms BtcLean.Impl.ISA.Spend.PushExample.script
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Push.ordered
