@@ -3355,6 +3355,16 @@ readable range and preserves write and execute permissions. The
 two parser runs and their nested calls retire in Sail. The caller
 uses the local checked machine and the fixture's allocator responses.
 
+On a malformed read, [SailError](SailError.lean) checks the call
+and return instructions around `concatstring4` and `convT`, including
+the two linker trampolines. A positive gap between executable
+images suffices because any fetch crossing that gap would lack
+permission for at least one byte. The two runtime responses remain
+explicit. [SailScanError](SailScanError.lean) and
+[SailParseError](SailParseError.lean) keep the actual tokenizer
+cursor and return the scanner's false result and the parser's
+error, respectively. The same `sail.sh` run checks these results.
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.

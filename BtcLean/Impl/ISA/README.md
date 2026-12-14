@@ -1682,6 +1682,9 @@ Checked claims:
   failure path through both error helpers. The scanner returns
   false. The [parser](RV64/ParseRejected.lean) returns the error.
   Each theorem binds the failure index to the live tokenizer.
+  The [Sail check](../../../Verification/ISA/SailScanError.lean)
+  covers the reached error calls and returns, leaving the two
+  external Go responses explicit.
 * [ScanMemory](ScanMemory.lean) proves that protected reads outside the
   combined frame survive initialization, a pushed return address and
   each call. `Outside.records` recovers the 256 linked opcode records.

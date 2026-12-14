@@ -14,7 +14,7 @@ import SailCheck
   * On ordinary user RAM, each authorized step retires in Sail with
     the same PC, registers and memory, given an aligned successor.
   * The pairing extends to the final return instruction, including
-    calls between images separated by at least three bytes.
+    calls between images separated by at least one byte.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.SailCheck
@@ -249,7 +249,14 @@ theorem member_access {base : Word} {code : Array (BitVec 8)}
     TextAccess (withinImages p images) base code.size :=
   ⟨ex.1, (restricted ex).2.mono (fun _ x => ⟨base, code, mem, x⟩)⟩
 
-private theorem singleImage (sep : Separated images)
+/-- Distinct images have at least one byte between them. The gap
+between Next and the concatstring4 trampoline is two bytes. -/
+def Gapped (images : Word → Array (BitVec 8) → Prop) : Prop :=
+  ∀ a left b right, images a left → images b right →
+    (a = b ∧ left = right) ∨ a.toNat + left.size < b.toNat ∨
+      b.toNat + right.size < a.toNat
+
+private theorem singleImage (gap : Gapped images)
     (h : CheckedStep (withinImages p images) s t) :
     ∃ base code, images base code ∧ CheckedStep (withinText p base code.size) s t := by
   obtain ⟨align, op, n, dec, span, allowed, done⟩ := h
@@ -257,17 +264,63 @@ private theorem singleImage (sep : Separated images)
   have first := span.2 0 (by omega)
   rw [show s.pc + BitVec.ofNat 64 0 = s.pc from BitVec.add_zero _] at first
   obtain ⟨base, code, mem, _, start, stop⟩ := first
+  have nowrap := span.1
+  have last : s.pc.toNat + n ≤ base.toNat + code.size := by
+    by_contra bad
+    obtain ⟨addr, bytes, src, _, lo, high⟩ :=
+      span.2 (base.toNat + code.size - s.pc.toNat) (by omega)
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat] at lo high
+    rcases gap base code addr bytes mem src with ⟨rfl, rfl⟩ | sep | sep <;> omega
   refine ⟨base, code, mem, align, op, n, dec, ⟨span.1, ?_⟩, ?_, done⟩
   · intro i hi
-    obtain ⟨addr, bytes, src, exec, lo, high⟩ := span.2 i hi
+    obtain ⟨_, _, _, exec, _⟩ := span.2 i hi
     refine ⟨exec, ?_⟩
-    rcases sep base code addr bytes mem src with ⟨rfl, rfl⟩ | gap | gap
-    · exact ⟨lo, high⟩
-    all_goals
-      have nowrap := span.1
-      rw [BitVec.toNat_add, BitVec.toNat_ofNat] at lo high
-      omega
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+    omega
   · cases op <;> exact allowed
+
+/-- Each member is executable, mapped and certified on every halfword
+at the start of a checked segment. -/
+def Loaded (p : Permissions) (images : Word → Array (BitVec 8) → Prop) (m : Memory) : Prop :=
+  ∀ a code, images a code → TextAccess p a code.size ∧
+    Text.Mapped a code m ∧ ∃ fuel, everyHalfword code 0 fuel = true
+
+/-- The mapped instruction bytes survive every checked prefix. -/
+theorem Loaded.after (loaded : Loaded p images s.mem)
+    (path : CheckedTrace (withinImages p images) s t) : Loaded p images t.mem := by
+  intro a code mem
+  obtain ⟨ex, mapped, cert⟩ := loaded a code mem
+  exact ⟨ex, path.mapped mapped (member_access mem ex).2, cert⟩
+
+private theorem paired_one (ramOK : UserRAM p) (gap : Gapped images)
+    (loaded : Loaded p images s.mem) (one : CheckedStep (withinImages p images) s t)
+    (even : t.pc.toNat % 2 = 0) : PairedIn p images s t := by
+  obtain ⟨base, code, mem, localStep⟩ := singleImage gap one
+  obtain ⟨ex, mapped, fuel, cert⟩ := loaded base code mem
+  exact ⟨base, code, mem, paired cert ramOK ex mapped localStep even⟩
+
+/-- The checked segment up to an aligned endpoint retires with the
+same machine states in Sail. The endpoint may be a runtime entry. -/
+theorem paired_segment (ramOK : UserRAM p) (gap : Gapped images)
+    (loaded : Loaded p images s.mem) (path : CheckedTrace (withinImages p images) s t)
+    (even : t.pc.toNat % 2 = 0) : Relation.ReflTransGen (PairedIn p images) s t := by
+  induction path with
+  | refl => exact .refl
+  | tail path last ih =>
+    exact (ih last.1).tail (paired_one ramOK gap (loaded.after path) last even)
+
+/-- The final segment includes the paired return even when execution
+jumps between images separated by a single byte. -/
+theorem paired_end {post : State → Prop} (ramOK : UserRAM p) (gap : Gapped images)
+    (loaded : Loaded p images s.mem) (h : Returns (withinImages p images) s post) :
+    PairedReturnIn p images s post := by
+  obtain ⟨before, after, path, ⟨width, ret⟩, last, result⟩ := h
+  refine ⟨before, after, paired_segment ramOK gap loaded path last.1, ⟨width, ret⟩,
+    paired_one ramOK gap (loaded.after path) last ?_, result⟩
+  obtain ⟨_, op, n, stepDec, _, _, rfl⟩ := last
+  rw [ret] at stepDec
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj stepDec)
+  exact mask_even _
 
 /-- The paired return theorem also holds across a family of separate
 images. Each retained mapping follows from the checked trace prefix. -/
@@ -275,25 +328,14 @@ theorem paired_images {post : State → Prop} (ramOK : UserRAM p) (sep : Separat
     (loaded : ∀ a code, images a code → TextAccess p a code.size ∧
       Text.Mapped a code s.mem ∧ ∃ fuel, everyHalfword code 0 fuel = true)
     (h : Returns (withinImages p images) s post) : PairedReturnIn p images s post := by
-  have step {u v : State} (run : CheckedTrace (withinImages p images) s u)
-      (one : CheckedStep (withinImages p images) u v) (even : v.pc.toNat % 2 = 0) :
-      PairedIn p images u v := by
-    obtain ⟨base, code, mem, localStep⟩ := singleImage sep one
-    obtain ⟨ex, mapped, fuel, cert⟩ := loaded base code mem
-    have saved := run.mapped mapped (member_access mem ex).2
-    exact ⟨base, code, mem, paired cert ramOK ex saved localStep even⟩
-  have trace {u : State} (run : CheckedTrace (withinImages p images) s u)
-      (even : u.pc.toNat % 2 = 0) : Relation.ReflTransGen (PairedIn p images) s u := by
-    induction run with
-    | refl => exact .refl
-    | tail path last ih => exact (ih last.1).tail (step path last even)
-  obtain ⟨before, after, path, ⟨width, ret⟩, last, result⟩ := h
-  refine ⟨before, after, trace path last.1, ⟨width, ret⟩, step path last ?_, result⟩
-  obtain ⟨_, op, n, stepDec, _, _, rfl⟩ := last
-  rw [ret] at stepDec
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj stepDec)
-  exact mask_even _
+  apply paired_end ramOK _ loaded h
+  intro a left b right ha hb
+  rcases sep a left b right ha hb with same | before | after
+  · exact .inl same
+  all_goals exact .inr (by omega)
 
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.paired_segment
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.paired_end
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.paired_images
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.paired_return
 
