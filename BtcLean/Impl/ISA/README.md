@@ -1929,6 +1929,11 @@ Checked claims:
 * [Spend.keyHashParses](Spend/KeyHash.lean) checks the 25-byte
   P2PKH program for any 20-byte hash. Two unlocking pushes of
   1 to 520 bytes each fit in 1,050 bytes under every push encoding.
+* [Spend.PushSequence.signaturePush](Spend/SignaturePush.lean)
+  splits the new signature push used by legacy FindAndDelete into
+  a one-, two- or three-byte header and the entire original payload.
+  The reader gets one token in 2 to 523 bytes even if the unlocking
+  script used a longer encoding.
 * [Spend.scriptCheck_dup](Spend/Dup.lean) checks OP_DUP after
   a sequence of unlocking pushes. A true top needs one more
   slot and no unexpected witness.

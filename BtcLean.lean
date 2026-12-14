@@ -1422,6 +1422,7 @@ import BtcLean.Impl.ISA.Spend.TxLimits
 import BtcLean.Impl.ISA.Spend.SplitPush
 import BtcLean.Impl.ISA.Spend.SignatureSpace
 import BtcLean.Impl.ISA.Spend.KeyHash
+import BtcLean.Impl.ISA.Spend.SignaturePush
 import BtcLean.Impl.ISA.Spend.Dup
 import BtcLean.Impl.ISA.Spend.OpcodeFailure
 import BtcLean.Impl.ISA.Spend.Nops

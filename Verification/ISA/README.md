@@ -239,6 +239,14 @@ bytes including both length fields. These bounds require no
 assumption about signature or key validity.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHash`.
 
+[Spend.signatureHeader_eq](../../BtcLean/Impl/ISA/Spend/SignaturePush.lean)
+gives both architectures the same header for `Script.pushEncoding`.
+The length alone selects a direct push through 75 bytes, PUSHDATA1
+through 255, or PUSHDATA2 with a little-endian length through 520.
+The parser recovers the full signature including its hash type.
+This is a property of the independent Script encoding.
+Replay with `lake build BtcLean.Impl.ISA.Spend.SignaturePush`.
+
 The [OP_DUP rule](../../BtcLean/Impl/ISA/Spend/Dup.lean) uses the
 independent evaluator for a one-byte locking script. Given up to
 1,000 complete nonempty unlocking pushes in at most 10,000 bytes,
