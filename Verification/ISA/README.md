@@ -4653,6 +4653,15 @@ occupy slot one. This proves the stack at OP_DUP entry. Neither
 payload has been validated and the hash comparison has yet to run.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockKeyHash`.
 
+[SequencePool.KeyHash.reach](../../BtcLean/Impl/ISA/X86/VerifyUnlockPoolKeyHash.lean)
+supplies the concrete initial memory and runtime for this prefix.
+The scriptSig data starts at `0x2100`. Even two maximal payloads
+with four-byte length fields end before the locking object at
+`0x3000`. The responder uses the same resolved memory copy and
+allocation rules for both interpreter execution records. The first
+locking read advances from `0x10000` to `0x10001`, leaving 24 bytes.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockPoolKeyHash`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

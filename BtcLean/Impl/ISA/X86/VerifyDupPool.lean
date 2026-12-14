@@ -33,15 +33,22 @@ variable {s t u : State} {m : Memory} {buf old ptr : Word} {n : Nat}
 
 open Core.SplitScript (src apart)
 
-/-- The two-script layout includes the linked dispatch table and
-the OP_DUP entry is readable through both interpreter calls. -/
-theorem table : DupTable permissions live (Split.memory sig [118]) 0 sp low (registers 9) := by
-  have loaded : Mapped coreAMD64EvalDispatchBase coreAMD64EvalDispatch (memory [118]) :=
-    Segment.mapped (i := 20) (ordered (bytes := [118]) (by decide)) rfl
-  have same := Core.SplitScript.frame (memory [118]) sig
+/-- Installing either script leaves the OP_DUP dispatch table
+and its selected entry in the protected live region. -/
+theorem tableFor (size : bytes.length ≤ 10000) :
+    DupTable permissions live (Split.memory sig bytes) 0 sp low (registers 9) := by
+  have loaded : Mapped coreAMD64EvalDispatchBase coreAMD64EvalDispatch (memory bytes) :=
+    Segment.mapped (i := 20) (ordered size) rfl
+  have same := Core.SplitScript.frame (memory bytes) sig
   refine ⟨same.mapped (apart (by decide +kernel)) loaded, ⟨held (by decide +kernel), ?_,
     ?_, fun _ => ?_⟩, readable (by decide)⟩
   all_goals exact separate (by decide) (by decide +kernel) (by decide +kernel)
+
+/-- The two-script layout includes the linked dispatch table and
+the OP_DUP entry is readable through both interpreter calls. -/
+theorem table :
+    DupTable permissions live (Split.memory sig [118]) 0 sp low (registers 9) :=
+  tableFor (by decide)
 
 /-- The selected unlocking item and the spent OP_DUP supply every
 caller and service premise for the linked zero-flag x86-64 return.

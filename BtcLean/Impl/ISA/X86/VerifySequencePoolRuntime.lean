@@ -37,20 +37,21 @@ variable {s t : State} {data stop stack : Word} {h next : Mark}
 
 variable {r : Nat → Word} {m : Memory}
 
-/-- From a zero counter and resolved import, every call along the
-checked sequence has an explicit response up to depth 1,001. -/
-theorem interpreter (supply : Supply s.mem 0)
-    (call : EvalCall (0 + coreAMD64VerifyScriptBase) sp 0x6000 r 523 (r 6) 2304 s)
+/-- A zero counter and resolved import suffice for either
+interpreter invocation on an initially empty stack. -/
+theorem interpreterAt {link script record : Word} (supply : Supply s.mem 0)
+    (call : EvalCall (0 + coreAMD64VerifyScriptBase) sp 0x6000 r link script record s)
+    (site : record = 2176 ∨ record = 2304)
     (err : r 9 = 0x4000) (seq : Spend.PushSequence bytes tokens) (limit : tokens.length ≤ 1001) :
     Eval.Payload.Sequence.Runtime permissions live respond 0 move sp low 0x6000 (r 9)
-      0xc0ffee (0 + coreAMD64VerifyScriptBase + 523) data stop s.regs s.flags s.mem
+      0xc0ffee (0 + coreAMD64VerifyScriptBase + link) data stop s.regs s.flags s.mem
       bytes tokens := by
   have start : Supply (⟨0 + coreAMD64EvalScriptBase, s.regs, s.flags, s.mem, 0x6000⟩ :
       State).mem 0 := supply
   refine ⟨firstRead _, ?_, ?_, ?_, ?_⟩
   · intro token more eq
     have size := (seq.bounds token (by simp [eq])).2
-    exact ⟨start.allocations size, supply.firstLibrary call.2.2.2.2.2.2.2.2.2.2.1 err⟩
+    exact ⟨start.allocations size, supply.firstLibraryAt call.2.2.2.2.2.2.2.2.2.2.1 site err⟩
   · intro h _ path _ _ larger
     exact (history start seq limit path).growth larger _
   · intro h op tail token rest buf loaded path input parse read _ _
@@ -60,6 +61,16 @@ theorem interpreter (supply : Supply s.mem 0)
     exact layout.insert depth size ready (max_le layout.small size)
   intro h _ _ _ _ _
   exact readerRelease _ _
+
+/-- From a zero counter and resolved import, every call along the
+checked sequence has an explicit response up to depth 1,001. -/
+theorem interpreter (supply : Supply s.mem 0)
+    (call : EvalCall (0 + coreAMD64VerifyScriptBase) sp 0x6000 r 523 (r 6) 2304 s)
+    (err : r 9 = 0x4000) (seq : Spend.PushSequence bytes tokens) (limit : tokens.length ≤ 1001) :
+    Eval.Payload.Sequence.Runtime permissions live respond 0 move sp low 0x6000 (r 9)
+      0xc0ffee (0 + coreAMD64VerifyScriptBase + 523) data stop s.regs s.flags s.mem
+      bytes tokens :=
+  interpreterAt supply call (.inr rfl) err seq limit
 
 /-- The same entry and responder satisfy the ordinary and excess
 contracts. Each applies to its own reached interpreter and stack releases. -/

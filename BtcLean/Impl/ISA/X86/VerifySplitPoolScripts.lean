@@ -47,12 +47,12 @@ theorem locking : Locking permissions (memory sig pk) coreAMD64EvalScriptBase sp
     view := h.view.after fun _ hi => same.byte (apart (n := pk.length) (by omega)) hi
     reader := { h.reader with code := same.mapped (apart (by decide +kernel)) h.reader.code } }
 
-/-- The first argument represents the complete scriptSig. The same
-reader and frame are available with this separate input. -/
-theorem unlocking (bound : sig.length ≤ 525) :
+private theorem unlockLayout (bound : sig.length ≤ 3840)
+    (layout : Core.Storage (memory sig pk) 0x2000 src sig.length ∧
+      Core.ScriptRange (memory sig pk) src (src + word sig.length) sig) :
     Locking permissions (memory sig pk) coreAMD64EvalScriptBase sp
       (registers 9) 0x6000 (registers 7) src (src + word sig.length) sig := by
-  obtain ⟨storage, view⟩ := Core.SplitScript.scripts (SequencePool.memory pk) bound
+  obtain ⟨storage, view⟩ := layout
   have h := (locking (sig := sig) small).reader
   have loc : src.toNat = 0x2100 := rfl
   have endAt : src.toNat + sig.length ≤ 0x3000 := by omega
@@ -64,6 +64,21 @@ theorem unlocking (bound : sig.length ≤ 525) :
       fun _ => separate (by decide) (by decide) (by decide)⟩,
     ⟨?_, fun _ => ?_⟩, { h with script := clear, byte := readable (by decide) }⟩
   all_goals exact separate (by decide) (by omega) (.inr (endAt.trans (by decide)))
+
+/-- The first argument represents the complete scriptSig. The same
+reader and frame are available with this separate input. -/
+theorem unlocking (bound : sig.length ≤ 525) :
+    Locking permissions (memory sig pk) coreAMD64EvalScriptBase sp
+      (registers 9) 0x6000 (registers 7) src (src + word sig.length) sig :=
+  unlockLayout small (bound.trans (by decide))
+    (Core.SplitScript.scripts (SequencePool.memory pk) bound)
+
+/-- The whole scriptSig page is usable for a longer sequence,
+including two maximal pushes with four-byte length fields. -/
+theorem unlockingInPage (bound : sig.length ≤ 3840) :
+    Locking permissions (memory sig pk) coreAMD64EvalScriptBase sp
+      (registers 9) 0x6000 (registers 7) src (src + word sig.length) sig :=
+  unlockLayout small bound (Core.SplitScript.scriptsInPage (SequencePool.memory pk) bound)
 
 /-- The allocation helper, verifier prefix and live return frame
 meet both interpreters' requirements. -/

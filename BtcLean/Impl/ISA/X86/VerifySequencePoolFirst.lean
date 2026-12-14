@@ -68,17 +68,26 @@ theorem Supply.allocations (h : Supply s.mem 0) (size : n ≤ 520) :
   obtain ⟨rfl, after⟩ := ready.headers (count := 1) (by decide) before
   exact (after.path trace).payloadCall (firstSpace size) (by decide) size pc top ret (.inl rfl)
 
+/-- Either interpreter's execution record is disjoint from the
+resolved slot used by the first multi-byte insertion. -/
+theorem Supply.firstLibraryAt {r : Nat → Word} {record : Word} (h : Supply s.mem 0)
+    (area : s.regs 9 = sp + record) (site : record = 2176 ∨ record = 2304)
+    (err : r 9 = 0x4000) :
+    Library permissions live respond 0 move sp low (r 9) s.regs s.mem n := by
+  intro _
+  refine ⟨h.2, held (by decide +kernel), held (by decide),
+      separate (by decide) (by decide) (by decide), ?_, fun _ _ _ _ => library _⟩
+  rw [Eval.Numeric.SeparateData, Eval.Outside, area, err]
+  rcases site with rfl | rfl <;>
+    exact ⟨separate (by decide) (by decide) (by decide),
+      separate (by decide) (by decide) (by decide), separate (by decide) (by decide) (by decide),
+      fun _ => separate (by decide) (by decide) (by decide)⟩
+
 /-- The verifier's locking call places execution data away from the
 resolved slot. The first multi-byte insertion therefore has its import. -/
 theorem Supply.firstLibrary {r : Nat → Word} (h : Supply s.mem 0)
     (area : s.regs 9 = sp + 2304) (err : r 9 = 0x4000) :
-    Library permissions live respond 0 move sp low (r 9) s.regs s.mem n := by
-  intro _
-  refine ⟨h.2, held (by decide +kernel), held (by decide),
-    separate (by decide) (by decide) (by decide), ?_, fun _ _ _ _ => library _⟩
-  rw [Eval.Numeric.SeparateData, Eval.Outside, area, err]
-  exact ⟨separate (by decide) (by decide) (by decide),
-    separate (by decide) (by decide) (by decide), separate (by decide) (by decide) (by decide),
-    fun _ => separate (by decide) (by decide) (by decide)⟩
+    Library permissions live respond 0 move sp low (r 9) s.regs s.mem n :=
+  h.firstLibraryAt area (.inr rfl) err
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool

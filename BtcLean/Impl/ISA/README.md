@@ -1279,6 +1279,9 @@ Checked claims:
   the locking OP_DUP with the signature and public key bytes in
   separate slots. The suffix starts at OP_HASH160. This claim stops
   before the duplication, hash comparison and signature check.
+  [The concrete caller](X86/VerifyUnlockPoolKeyHash.lean) supplies
+  both prevector objects, the linked dispatch table and every
+  service response for these two pushes.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
