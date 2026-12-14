@@ -1908,6 +1908,9 @@ Checked claims:
 * [DupFixture.agree_of_weight](Spend/DupSpends.lean) supplies both
   checked btcd returns when the selected input pushes 1 to 520 bytes
   and the spent script is OP_DUP. The machine and Script flags are zero.
+* [Spend.PushSequence.signatureSpace](Spend/SignatureSpace.lean)
+  proves that the first slice of a two-push script holds the signature.
+  Removing its final hash-type byte stays within the same capacity.
 * [Spend.keyHashParses](Spend/KeyHash.lean) checks the 25-byte
   P2PKH program for any 20-byte hash. Two unlocking pushes of
   1 to 520 bytes each fit in 1,050 bytes under every push encoding.

@@ -226,6 +226,11 @@ after one-byte and two-byte payloads. These are instances of
 the indexed theorem with no remaining hypotheses.
 Replay with `lake build BtcLean.Impl.ISA.Spend.SequenceBoundary`.
 
+[Spend.PushSequence.signaturePrefix](../../BtcLean/Impl/ISA/Spend/SignatureSpace.lean)
+bounds the shortened signature by the capacity of the first data
+slice. This follows from the encoded sizes of the two pushes, even
+when the first push contains only the hash-type byte.
+
 [Spend.keyHashParses](../../BtcLean/Impl/ISA/Spend/KeyHash.lean)
 checks the standard P2PKH script with the independent tokenizer.
 The 20-byte hash is one payload even if its bytes look like opcodes.
