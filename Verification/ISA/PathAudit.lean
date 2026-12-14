@@ -93,6 +93,7 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadTwo
 import BtcLean.Impl.ISA.RV64.EvalPayloadBoth
 import BtcLean.Impl.ISA.RV64.EvalPayloadSecondCopy
 import BtcLean.Impl.ISA.RV64.EvalPayloadSecondGrowth
+import BtcLean.Impl.ISA.RV64.EvalPayloadPairReturn
 import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
 import BtcLean.Impl.ISA.RV64.VerifyZeroNops
 import BtcLean.Impl.ISA.RV64.VerifyNumberSuffix
@@ -993,6 +994,8 @@ run_cmd do
     ``ISA.RV64.Eval.copyDone, ``ISA.RV64.Eval.successReady,
     ``ISA.RV64.Eval.Payload.release, ``ISA.RV64.Eval.Payload.returns_released,
     ``ISA.RV64.Eval.Payload.returns_push,
+    ``ISA.RV64.Eval.Payload.returns_boundedPush, ``ISA.RV64.Eval.Payload.finishPair,
+    ``ISA.RV64.Eval.Payload.returns_pair,
     ``ISA.RV64.Eval.Payload.insert, ``ISA.RV64.Eval.Payload.resume,
     ``ISA.RV64.Eval.Payload.returns_single,
     ``ISA.RV64.Eval.Payload.readyWithRefs, ``ISA.RV64.Eval.copyNext,
@@ -2294,7 +2297,24 @@ run_cmd do
           ``ISA.RV64.Eval.Payload.resultAfter, ``ISA.RV64.Eval.Copy.effects,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Payload.returns_pair then
+      for part in [``ISA.RV64.Eval.Payload.secondGrowth, ``ISA.RV64.Eval.Payload.append,
+          ``ISA.RV64.Eval.Payload.pairStorage, ``ISA.RV64.Eval.Payload.pairFreeFrame,
+          ``ISA.RV64.Eval.Payload.pairResultAfter, ``ISA.RV64.Eval.Payload.finishPair,
+          ``ISA.RV64.Eval.Payload.returns_boundedPush, ``ISA.RV64.Eval.copyDone,
+          ``ISA.RV64.Eval.copyLimit, ``ISA.RV64.Eval.successReady,
+          ``ISA.RV64.Eval.Payload.returns_released, ``ISA.RV64.Eval.Payload.release,
+          ``ISA.RV64.Eval.retireAfter, ``ISA.RV64.StackCopy.returns_growth,
+          ``ISA.RV64.Eval.Payload.Following.grow, ``ISA.RV64.Eval.Payload.Following.readFits,
+          ``ISA.Spend.eval_pushSequence, ``ISA.Spend.PushSequence.cons,
+          ``ISA.RV64.checked_arrives_block, ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.RV64.Eval.Payload.returns_single then
+        throwError "{n} depends on the single-push return"
     if n == ``ISA.RV64.Eval.Payload.returns_push then
+      unless used.contains ``ISA.RV64.Eval.Payload.returns_boundedPush do
+        throwError "{n} must use the shared depth check"
       for part in [``ISA.RV64.Eval.copyDone, ``ISA.RV64.Eval.copyLimit,
           ``ISA.RV64.Eval.advance, ``ISA.RV64.Eval.successReady, ``ISA.RV64.Eval.chooseSuccess,
           ``ISA.RV64.Eval.recordSuccess, ``ISA.RV64.Eval.Payload.release,

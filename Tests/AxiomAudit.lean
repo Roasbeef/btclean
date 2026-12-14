@@ -3047,6 +3047,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.pair
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.afterAppend
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.secondGrowth
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.returns_boundedPush
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.pairPrior
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.pairFreeFrame
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.pairStorage
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.pairResultAfter
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.finishPair
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.returns_pair
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.oversizeCode_eq
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.tooLarge
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.recordOversize

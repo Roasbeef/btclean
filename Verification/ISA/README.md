@@ -3283,6 +3283,15 @@ The delete response overwrites the reader buffer and spills its link
 at `sp - 8`, replacing the copy helper's saved link. Each case checks
 that spill, the retained stack bytes and both headers after return.
 
+[Payload.returns_pair](../../BtcLean/Impl/ISA/RV64/EvalPayloadPairReturn.lean)
+checks two complete nonempty pushes of 1 to 520 bytes with minimal
+data policy off. Both stack entries survive the reader release.
+The checked call frees the larger of the two lengths in bytes.
+The returned array lists the first push first. The independent
+evaluator lists the last push first, at the top. EvalScript returns
+success even for a false top item. VerifyScript tests its truth later.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadPairReturn`.
+
 [Payload.returns_single](../../BtcLean/Impl/ISA/RV64/EvalPayloadReturn.lean)
 connects those paths from the linked interpreter entry through its
 return. The represented base script must consist of exactly one
