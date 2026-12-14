@@ -366,6 +366,13 @@ ends with a request for the two script headers at return link 824.
 So far only the first allocation needs a runtime response.
 Replay with `lake build BtcLean.Impl.ISA.X86.EnginePushPair`.
 
+[parseScriptsHash](../../BtcLean/Impl/ISA/X86/EnginePushParsed.lean)
+consumes the response to that request, writes both headers and
+executes the two parser calls. The marker at offset 82 is still
+one when the constructor reaches offset 1316. The parser and
+scanner frames must miss both objects while they are live.
+Replay with `lake build BtcLean.Impl.ISA.X86.EnginePushParsed`.
+
 The [x86-64 rejection proofs](../../BtcLean/Impl/ISA/X86/EngineParseRejected.lean)
 use two typed object allocations and the `concatstring4` and `convT`
 contracts. The constructor returns a nil engine and the packed code 27

@@ -677,6 +677,8 @@ import BtcLean.Impl.ISA.X86.EnginePushReach
 import BtcLean.Impl.ISA.X86.EnginePushReturn
 import BtcLean.Impl.ISA.X86.EnginePushMark
 import BtcLean.Impl.ISA.X86.EnginePushPair
+import BtcLean.Impl.ISA.X86.EnginePushLoop
+import BtcLean.Impl.ISA.X86.EnginePushParsed
 import BtcLean.Impl.ISA.X86.EngineHash
 import BtcLean.Impl.ISA.X86.NextMalformedAccess
 import BtcLean.Impl.ISA.X86.NextBoxAccess

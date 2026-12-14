@@ -633,6 +633,8 @@ Checked claims:
 * [X86.NewEngine.requestScriptsHash](X86/EnginePushPair.lean)
   checks the enabled P2SH match, calls the linked push-only helper,
   marks the engine and reaches the 48-byte pair allocation request.
+  [parseScriptsHash](X86/EnginePushParsed.lean) follows both parser
+  calls and shows the P2SH marker is still one at loop exit.
 * [X86.NewEngine.returns_malformed_sig and returns_malformed_pk](X86/EngineParseRejected.lean)
   check a failing [parser call](X86/ParseRejected.lean) and the nil
   engine return. The boxed code 27 matches the malformed push, and

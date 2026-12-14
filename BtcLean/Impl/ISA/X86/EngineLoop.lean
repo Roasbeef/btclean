@@ -9,6 +9,8 @@ import BtcLean.Impl.ISA.X86.EngineLive
 
   Checked claims:
   * The second allocation reaches the parser loop with both headers.
+  * Any engine model retained by the response and header stores
+    holds at the first loop test.
   * Two explicit allocations suffice from entry to this loop.
 -/
 
@@ -18,7 +20,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt withObject kept_before)
 open BtcLean.Impl.ISA.SpendImages
-open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.Tokenizer (word Keeps)
 open BtcLean.Impl.ISA.Core.Heap (Preserved)
 
 set_option maxRecDepth 32768
@@ -67,17 +69,40 @@ structure AtLoop (p : Permissions) (live : Word → Prop) (sp fs vm pair : Word)
   /-- Live reads beyond the frame are unchanged since entry. -/
   kept : Preserved live sp 296 m t.mem
 
-/-- A response to the actual second request supplies a fresh array.
-The linked stores yield both slice headers, and the initialized engine
-is preserved through the loop entry. -/
-theorem AtPair.toLoop (env : Setup p live sp m)
-    (atCall : AtPair p live sp fs vm m r script len cap s)
+/-- The engine, two written headers and constructor frame carry
+the indicated engine model from loop entry through loop exit. -/
+def PairData (model : Memory → Prop) (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
+    (m : Memory) (r : Nat → Word) (script len cap : Word) (heap : Memory) : Prop :=
+  Allocated p live sp vm 440 ∧ Allocated p (withObject live vm 440) sp pair 48 ∧ model heap ∧
+  SliceAt heap pair script len cap ∧ SliceAt heap (pair + 24) (r 0) (r 3) (r 1) ∧
+  readLE heap (sp + 176) 8 = pair ∧ readLE heap (sp + 184) 8 = vm ∧
+  Spills m heap sp r script len cap ∧ Preserved live sp 296 m heap
+
+/-- The machine starts the loop at index zero with both headers and
+the engine model specified by the caller. -/
+def AtLoopWith (model : Memory → Prop) (p : Permissions) (live : Word → Prop)
+    (sp fs vm pair : Word) (m : Memory) (r : Nat → Word) (script len cap : Word) (t : State) :
+    Prop :=
+  t.pc = btcdAMD64NewEngineBase + 1159 ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = sp + 192 ∧
+  t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
+  t.regs 0 = pair ∧ t.regs 3 = 0 ∧ PairData model p live sp vm pair m r script len cap t.mem
+
+/-- A successful response to the pair request reaches loop entry
+with both slice headers and any engine property preserved by the
+allocation and header writes. -/
+theorem ObjectCall.toLoopWith {model : Memory → Prop} (env : Setup p live sp m)
+    (call : ObjectCall p sp (r 14) fs (btcdAMD64NewEngineBase + 824) btcdAMD64ScriptPairTypeBase
+      btcdAMD64ScriptPairType 48 s)
+    (engine : Allocated p live sp vm 440) (slot : readLE s.mem (sp + 184) 8 = vm)
+    (saved : Spills m s.mem sp r script len cap) (prior : Preserved live sp 296 m s.mem)
+    (retain : ∀ {pair heap}, Allocated p (withObject live vm 440) sp pair 48 →
+      Keeps (withObject live vm 440) s.mem heap →
+      model (writeHeaders heap sp pair script len cap r))
     (runtime : ObjectRuntime p (withObject live vm 440) respond s sp (r 14) fs
       (btcdAMD64NewEngineBase + 824) btcdAMD64ScriptPairTypeBase btcdAMD64ScriptPairType 48) :
     ∃ pair t, ViaObject p (withObject live vm 440) respond sp (r 14) fs
       (btcdAMD64NewEngineBase + 824) btcdAMD64ScriptPairTypeBase btcdAMD64ScriptPairType 48
-        pair s t ∧ AtLoop p live sp fs vm pair m r script len cap t := by
-  obtain ⟨call, engine, init, slot, saved, prior⟩ := atCall
+        pair s t ∧ AtLoopWith model p live sp fs vm pair m r script len cap t := by
   obtain ⟨⟨pc, rs, flags, out, tls⟩, answer, resumeCall, array⟩ := runtime s .refl call
   have ⟨_, rsp, bp, tg, segment, low, high, _, link, _⟩ := call
   have dest : pc = btcdAMD64NewEngineBase + 824 :=
@@ -91,7 +116,6 @@ theorem AtPair.toLoop (env : Setup p live sp m)
   have ready := env.after prev
   have image := ready.engine
   have args := saved.afterCall env.frame keep
-  have now := init.afterCall engine retained
   have localPtr : readLE out (sp + 184) 8 = vm := by
     have liveSlot : Span live (sp + 184) 8 := by
       simpa [BitVec.add_assoc] using env.frame.field 112 8 (by decide)
@@ -108,13 +132,32 @@ theorem AtPair.toLoop (env : Setup p live sp m)
     lo.trans (low'.trans low), hi.trans (high'.trans high), cursor, idx, engine, array,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals rw [mem]
-  · exact now.afterHeaders engine array script len cap
+  · exact retain array retained
   · exact first
   · exact second
   · exact localArray
   · exact engine_slot localPtr array.2.2.2 script len cap r
   · exact args.afterHeaders array.2.2.2
   · exact preserved_headers prev array script len cap r
+
+/-- A response to the actual second request supplies a fresh array.
+The linked stores yield both slice headers, and the initialized engine
+is preserved through the loop entry. -/
+theorem AtPair.toLoop (env : Setup p live sp m)
+    (atCall : AtPair p live sp fs vm m r script len cap s)
+    (runtime : ObjectRuntime p (withObject live vm 440) respond s sp (r 14) fs
+      (btcdAMD64NewEngineBase + 824) btcdAMD64ScriptPairTypeBase btcdAMD64ScriptPairType 48) :
+    ∃ pair t, ViaObject p (withObject live vm 440) respond sp (r 14) fs
+      (btcdAMD64NewEngineBase + 824) btcdAMD64ScriptPairTypeBase btcdAMD64ScriptPairType 48
+        pair s t ∧ AtLoop p live sp fs vm pair m r script len cap t := by
+  obtain ⟨call, engine, init, slot, saved, prior⟩ := atCall
+  obtain ⟨pair, t, path, addr, top, base, g, seg, low, high, ptr, idx, fresh, alloc, initialized,
+    unlock, lock, pairSlot, vmSlot, args, kept⟩ :=
+    call.toLoopWith (model := fun heap => Initialized heap vm r) env engine slot saved prior
+      (fun array keep => (init.afterCall engine keep).afterHeaders engine array script len cap)
+      runtime
+  exact ⟨pair, t, path, addr, top, base, g, seg, low, high, ptr, idx, fresh, alloc, initialized,
+    unlock, lock, pairSlot, vmSlot, args, kept⟩
 
 /-- A finite path from entry through both typed allocations, with
 the engine added to the live set for the second one. -/

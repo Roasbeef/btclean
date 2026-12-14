@@ -1340,6 +1340,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.markHash
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.AfterPush.requestPair
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.requestScriptsHash
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.ObjectCall.toLoopWith
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.AtLoopWith.parsePair
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.Marked.after
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.AtMarkedPair.toLoop
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.AtLoopWith.parseMarked
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.parseScriptsHash
 #assert_axioms BtcLean.Impl.ISA.X86.Next.saved_fields
 #assert_axioms BtcLean.Impl.ISA.X86.Next.saved_frame
 #assert_axioms BtcLean.Impl.ISA.X86.Next.ErrorLayout.atConcat

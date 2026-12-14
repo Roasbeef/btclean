@@ -9,7 +9,8 @@ import BtcLean.Impl.ISA.X86.EngineParsing
   constructor frame.
 
   Checked claims:
-  * The two parser calls retain both array elements and the engine.
+  * The two parser calls retain both array elements and any engine
+    property that survives the parser frames.
   * With the stated script lengths and widths, the constructor reaches
     the script assignment after exactly two allocation responses.
 -/
@@ -72,16 +73,31 @@ structure Parsed (p : Permissions) (live : Word → Prop) (sp fs vm pair : Word)
   /-- Live reads beyond the frame are unchanged since entry. -/
   kept : Preserved live sp 296 m t.mem
 
-/-- Each linked parser call preserves both headers and the engine.
-The constructor reaches the assignment after reading the two slices. -/
-theorem AtLoop.parsePair {s : State} {record : Bool} (env : Setup p live sp m)
+/-- Both scripts have parsed and the constructor has reloaded the
+array base, unlocking length and engine data for assignment. -/
+def ParsedWith (model : Memory → Prop) (p : Permissions) (live : Word → Prop)
+    (sp fs vm pair : Word) (m : Memory) (r : Nat → Word) (script len cap : Word) (t : State) :
+    Prop :=
+  t.pc = btcdAMD64NewEngineBase + 1316 ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = sp + 192 ∧
+  t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
+  t.regs 1 = len ∧ t.regs 3 = 2 ∧ t.regs 11 = pair ∧
+  PairData model p live sp vm pair m r script len cap t.mem
+
+/-- The two linked parser calls preserve both headers and every
+engine property retained across each call. The constructor then
+reaches the script assignment with that property intact. -/
+theorem AtLoopWith.parsePair {s : State} {record : Bool} {model : Memory → Prop}
+    (env : Setup p live sp m)
     (free : StackClearAt record live sp)
-    (engine : ClearAt record sp vm 440) (array : ClearAt record sp pair 48)
+    (retain : ∀ {cursor i heap out}, AfterParseAt record sp cursor i heap out →
+      model heap → model out)
+    (array : ClearAt record sp pair 48)
     (first : ParseStep record p live m sp r script cap sig)
     (second : ParseStep record p live m sp r (r 0) (r 1) pk)
     (size : r 3 = word pk.length) (sigOk : sig.length ≤ 10000) (pkOk : pk.length ≤ 10000)
-    (start : AtLoop p live sp fs vm pair m r script (word sig.length) cap s) :
-    CheckedArrives p s (Parsed p live sp fs vm pair m r script (word sig.length) cap) := by
+    (start : AtLoopWith model p live sp fs vm pair m r script (word sig.length) cap s) :
+    CheckedArrives p s
+      (ParsedWith model p live sp fs vm pair m r script (word sig.length) cap) := by
   obtain ⟨pc, rs, flags, heap, tls⟩ := s
   obtain ⟨addr, top, rbp, g, seg, low, high, ptr, idx, fresh, alloc, init, unlock, lock,
     pairSlot, vmSlot, saved, kept⟩ := start
@@ -119,8 +135,29 @@ theorem AtLoop.parsePair {s : State} {record : Bool} (env : Setup p live sp m)
     ?_, ?_, fresh, alloc, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals first | rw [regs] | rw [mem]
   exacts [stack', bp', thread', lo', hi', length, done, base,
-    j.engine engine (h.engine engine init), j.slice left (h.slice left unlock),
+    retain j (retain h init), j.slice left (h.slice left unlock),
     j.slice right header, addresses.1, addresses.2, j.spills args, final]
+
+/-- Each linked parser call preserves both headers and the engine.
+The constructor reaches the assignment after reading the two slices. -/
+theorem AtLoop.parsePair {s : State} {record : Bool} (env : Setup p live sp m)
+    (free : StackClearAt record live sp)
+    (engine : ClearAt record sp vm 440) (array : ClearAt record sp pair 48)
+    (first : ParseStep record p live m sp r script cap sig)
+    (second : ParseStep record p live m sp r (r 0) (r 1) pk)
+    (size : r 3 = word pk.length) (sigOk : sig.length ≤ 10000) (pkOk : pk.length ≤ 10000)
+    (start : AtLoop p live sp fs vm pair m r script (word sig.length) cap s) :
+    CheckedArrives p s (Parsed p live sp fs vm pair m r script (word sig.length) cap) := by
+  obtain ⟨addr, top, base, tg, seg, low, high, ptr, idx, fresh, alloc, init, unlock, lock,
+    pairSlot, vmSlot, args, kept⟩ := start
+  obtain ⟨user, t, path, dest, stack, bp, thread, segment, lo, hi, length, done, pairPtr,
+    engine', array', init', unlock', lock', pairSlot', vmSlot', args', kept'⟩ :=
+    AtLoopWith.parsePair (model := fun heap => Initialized heap vm r) env free
+      (fun step h => step.engine engine h) array first second size sigOk pkOk
+      (s := s) ⟨addr, top, base, tg, seg, low, high, ptr, idx, fresh, alloc, init,
+        unlock, lock, pairSlot, vmSlot, args, kept⟩
+  exact ⟨user, t, path, dest, stack, bp, thread, segment, lo, hi, length, done, pairPtr,
+    engine', array', init', unlock', lock', pairSlot', vmSlot', args', kept'⟩
 
 /-- If both scripts consist of width-one opcodes and fit the size
 limit, the two parser calls reach the script assignment with the engine,
