@@ -1530,6 +1530,15 @@ crypto parse primitives remain modeled. The parser's return
 does not establish that the key signed the transaction.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierReturned`.
 
+[X86.EngineWitness.KeyHash.verifierSelected_of_weight](../../BtcLean/Impl/ISA/X86/EngineWitnessVerifierSelected.lean)
+tests the returned Go interface tag at `parseBaseSigVerifier` +118.
+A non-nil error reaches +423 with the original object. A nil result
+selects script one of two at the measured engine, checks the zero
+separator and the actual signature capacity, and reaches +252.
+The signature prefix may be empty. No digest or signature verdict
+is assumed. Both paths stop before the caller writes its record.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierSelected`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

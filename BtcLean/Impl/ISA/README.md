@@ -1147,6 +1147,11 @@ Checked claims:
   checks the x86-64 value parser's return to the caller. Two successful
   parse replies give the saved hash method. Either failure gives the
   linked `errECDSAParse` interface and its original 44-byte message.
+* [X86.EngineWitness.KeyHash.verifierSelected_of_weight](X86/EngineWitnessVerifierSelected.lean)
+  uses the actual error tag to select the x86-64 result path. Success
+  keeps all 25 bytes of the active locking script and removes the
+  last signature byte from the prefix length. Failure retains both
+  words of the linked error.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

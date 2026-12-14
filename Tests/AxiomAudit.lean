@@ -1495,6 +1495,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.verifierReturned_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ParseReturned.accepted
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ParseReturned.rejected
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.selectRecord
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.getCurrent
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.selectScript
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.selectPrefix
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.checkPrefix
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.selectFields
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ParserEntry.prefixFits
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ParseReturned.header
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ParseReturned.choose
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.verifierSelected
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.verifierSelected_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes
