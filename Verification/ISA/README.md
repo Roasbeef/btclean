@@ -1207,6 +1207,11 @@ The entire allocated main stack must lie outside the execution
 frame. The depth check and spend verdict come later.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushEntry`.
 
+The [Core SHA-256 receiver](../../BtcLean/Impl/ISA/Core/ShaState.lean)
+starts with eight 32-bit words in little-endian order and a zero
+64-bit byte count at offset 96. The unused block needs no initial
+value. Replay with `lake build BtcLean.Impl.ISA.Core.ShaState`.
+
 [RipemdState](../../BtcLean/Impl/ISA/RipemdState.lean) describes
 the 104-byte Go digest with the five initial chaining words and
 two byte counts at offsets 88 and 96. [RipemdReply](../../BtcLean/Impl/ISA/RipemdReply.lean)

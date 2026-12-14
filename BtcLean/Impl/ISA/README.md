@@ -547,6 +547,9 @@ Checked claims:
   follows a direct or length-prefixed push through both opcode
   returns. The stack gains the same slice and retains all prior
   items when it has spare capacity and the barrier is off.
+* [Core.Sha.Initial.after](Core/ShaState.lean) preserves the eight
+  initial SHA-256 words and the zero byte count across writes
+  outside the 104-byte receiver.
 * [Ripemd.StateAt.words](RipemdState.lean) checks the five
   initial RIPEMD-160 words. [Ripemd.Initial.write and
   Ripemd.Buffered.digest](RipemdReply.lean) model the two methods

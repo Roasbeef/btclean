@@ -1374,6 +1374,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteFrame
 import BtcLean.Impl.ISA.TokenSlice
 import BtcLean.Impl.ISA.RipemdState
 import BtcLean.Impl.ISA.RipemdReply
+import BtcLean.Impl.ISA.Core.ShaState
 import BtcLean.Impl.ISA.ShaReply
 import BtcLean.Impl.ISA.Digest
 import BtcLean.Impl.ISA.StackPush
