@@ -1,0 +1,77 @@
+import BtcLean.Impl.ISA.RV64.EngineWitnessDigestLayout
+
+/-!
+  # RV64 OP_HASH160 on the digest layout
+
+  The larger caller has the same transaction slots, stack
+  boundaries and runtime. The proof reuses the two-push
+  transition to the same charged handler entry.
+
+  Checked claims:
+  * The selected caller reaches the checked hash pop and allocation.
+  * The received request carries the original key and descriptor argument.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
+
+open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer
+open BtcLean.Impl.ISA.RV64.NewEngine BtcLean.Impl.ISA.RV64.Execute
+open BtcLean.Impl.ISA.Spend
+
+set_option maxRecDepth 32768
+
+variable {i count : Nat} {sig h : List UInt8} {signature key : Script.Token}
+
+/-- The larger layout reaches the allocation entry with the same engine
+and first two scripts as the earlier caller. -/
+theorem reachDigest (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.ordered 0
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)) = true) :
+    ∃ s w, HashRunAt (DigestLayout.memory i count sig (Script.payToPubKeyHashScript h))
+      i sig h signature key s ∧ AtRequest sig signature key s w := by
+  let pk := Script.payToPubKeyHashScript h
+  let m := DigestLayout.memory i count sig pk
+  have sigSmall := unlock.pairLength.trans (by decide : 1050 ≤ 10000)
+  have start : pk = 118 :: 169 :: 20 :: (h ++ [136, 172]) := keyHashEncoding size
+  have pkSize : pk.length = 25 := keyHashLength size
+  have pkSmall : pk.length ≤ 10000 := by omega
+  have prior := DupLayout.ordered valid fit sigSmall pkSmall
+  let e := DigestLayout.entry ok valid fit
+  obtain ⟨env, support⟩ := DigestLayout.setup ok
+  have image := DigestLayout.image ok
+  have first := Split.parsed (data := 0xc000) (by decide) (by decide)
+    (SplitFixture.unlocking ok) unlock.parses sigSmall
+  have second := Split.parsed (data := 0x9000) (by decide) (by decide)
+    (SplitFixture.locking ok) (keyHashParses size) pkSmall
+  have images : Images permissions live old m :=
+    ⟨DigestLayout.reload ok 22 rfl (text 27 rfl (by decide +kernel)),
+      DigestLayout.reload ok 23 rfl (text 28 rfl (by decide +kernel)),
+      DigestLayout.reload ok 21 rfl (text 26 rfl (by decide +kernel))⟩
+  have drop : DropImages permissions live old m :=
+    ⟨DigestLayout.reload ok 31 rfl (text 35 rfl (by decide +kernel)),
+      DigestLayout.reload ok 15 rfl (text 22 rfl (by decide +kernel)),
+      DigestLayout.reload ok 10 rfl (text 18 rfl (by decide +kernel)),
+      DigestLayout.reload ok 41 rfl (descriptor 43 rfl (by decide +kernel))⟩
+  have code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess permissions btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size) :=
+    DigestLayout.reload ok 19 rfl (text 24 rfl (by decide +kernel))
+  have jump : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size) :=
+    DigestLayout.reload ok 26 rfl (text 30 rfl (by decide +kernel))
+  obtain ⟨s, u, ret, via, step, before, t, trace, ready, original, top, copy, control, _⟩ :=
+    reachOn (i := i) (count := count) (pk := pk) (rest := 20 :: (h ++ [136, 172]))
+      unlock sigSmall start pkSize e rfl rfl env support (DigestLayout.guard ok) image first second
+      images drop code jump (DigestLayout.reload ok 32 rfl (DupLayout.helper prior))
+  rw [pkSize] at second
+  obtain ⟨w, run⟩ := toHash (h := h) ret via step before trace ready original top copy
+    control env images image second code jump size
+  have handler := run.handler (DigestLayout.code ok 25 rfl (by decide +kernel))
+  obtain ⟨out, req⟩ := run.request handler
+    (DigestLayout.reload ok 30 rfl (text 34 rfl (by decide +kernel)))
+    env.jump (DigestLayout.guard ok)
+  exact ⟨w, out, run, req⟩
+
+end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

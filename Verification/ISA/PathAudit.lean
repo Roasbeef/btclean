@@ -569,6 +569,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
+import BtcLean.Impl.ISA.RV64.EngineWitnessDigestEntry
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashRequest
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashMapped
 import BtcLean.Impl.ISA.RV64.EngineWitnessKeyHashDispatch
@@ -1632,6 +1633,7 @@ run_cmd do
     ``ISA.RV64.Execute.nipTop, ``ISA.RV64.Execute.PoppedStack.finish,
     ``ISA.RV64.Execute.returns_splitPush,
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
+    ``ISA.RV64.EngineWitness.KeyHash.hash,
     ``ISA.RV64.EngineWitness.KeyHash.request,
     ``ISA.RV64.EngineWitness.KeyHash.mapped,
     ``ISA.RV64.EngineWitness.KeyHash.dispatch,
@@ -2599,6 +2601,50 @@ run_cmd do
       for part in [``ISA.RV64.Execute.returns_pushLimitAbsent,
           ``ISA.RV64.Execute.returns_pushLimitUnexpected] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.KeyHash.hash then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.EngineWitness.KeyHash.reachDigest,
+            ``ISA.RV64.EngineWitness.DigestLayout.ordered,
+            ``ISA.RV64.EngineWitness.DigestLayout.digest,
+            ``ISA.RV64.EngineWitness.DigestLayout.code,
+            ``ISA.RV64.EngineWitness.KeyHash.AtRequest.typed,
+            ``ISA.RV64.EngineWitness.KeyHash.AtRequest.invokeHash,
+            ``ISA.RV64.EngineWitness.KeyHash.AtRequest.keeps,
+            ``ISA.RV64.EngineWitness.KeyHash.AtRequest.priorSlots,
+            ``ISA.RV64.EngineWitness.KeyHash.DigestCall.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.DigestCall.slots,
+            ``ISA.RV64.EngineWitness.KeyHash.DigestCall.saved,
+            ``ISA.RV64.EngineWitness.KeyHash.DigestCall.zeroed,
+            ``ISA.RV64.EngineWitness.KeyHash.DigestCall.engine,
+            ``ISA.RV64.Execute.HashRequest.head, ``ISA.RV64.Execute.PushItem.keep]),
+          (``ISA.RV64.EngineWitness.KeyHash.reachDigest,
+            [``ISA.RV64.EngineWitness.DigestLayout.entry,
+              ``ISA.RV64.EngineWitness.DigestLayout.setup,
+              ``ISA.RV64.EngineWitness.KeyHash.reachOn, ``ISA.RV64.EngineWitness.KeyHash.toHash,
+              ``ISA.RV64.EngineWitness.KeyHash.HashRunAt.request]),
+          (``ISA.RV64.EngineWitness.KeyHash.AtRequest.typed, [``ISA.DigestInfo.rv64]),
+          (``ISA.RV64.EngineWitness.KeyHash.AtRequest.invokeHash,
+            [``ISA.RV64.EngineWitness.KeyHash.digestRuntime, ``ISA.RV64.Execute.HashRequest.saved,
+              ``ISA.RV64.Execute.hashInvoke]),
+          (``ISA.RV64.EngineWitness.KeyHash.digestRuntime,
+            [``ISA.RV64.EngineWitness.KeyHash.digestResumes,
+              ``ISA.RV64.EngineWitness.KeyHash.digestSpace]),
+          (``ISA.RV64.EngineWitness.KeyHash.DigestCall.zeroed,
+            [``ISA.RV64.EngineWitness.KeyHash.zeroDigest_at])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Spend.SplitFixture.entry, ``ISA.Spend.SplitFixture.unlocking,
+          ``ISA.Spend.SplitFixture.locking, ``ISA.RV64.NewEngine.returns_unlessHash,
+          ``ISA.RV64.Execute.executePairDup, ``ISA.RV64.Execute.PushReady.hash,
+          ``ISA.RV64.Execute.hashEnter, ``ISA.RV64.Execute.nipTop, ``ISA.RV64.Execute.hashAllocate,
+          ``ISA.RV64.EngineWitness.KeyHash.digestReply, ``ISA.RV64.EngineWitness.KeyHash.zeroDigest,
+          ``ISA.SpendImages.btcdRV64DigestType, ``ISA.SpendImages.btcdRV64ByteType,
+          ``ISA.SpendImages.btcdRV64Hash160, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.RV64.EngineWitness.KeyHash.request,
+          ``ISA.RV64.EngineWitness.KeyHash.mapped] do
+        if used.contains part then throwError "{n} reused the caller without the hash helper"
     if n == ``ISA.RV64.EngineWitness.KeyHash.request then
       for (caller, parts) in [
           (n, [``ISA.RV64.EngineWitness.KeyHash.mapped,

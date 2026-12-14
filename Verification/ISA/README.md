@@ -1828,6 +1828,18 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.EngineWitness.KeyHash.hash](../../BtcLean/Impl/ISA/RV64/EngineWitnessDigestEntry.lean)
+starts with the selected transaction and both hash images installed.
+The [pinned type](../../BtcLean/Impl/ISA/Digest.lean) names a 20-byte
+array with the mapped byte element type. At the reached newobject PC
+the deterministic reply checks the +82 link and type argument, zeroes
+twenty fresh bytes and returns their address. The caller saves that
+pointer and reaches scriptcrypto.Hash160 at `0x2c0088` with link
+opcodeHash160 +94. The incoming slice still reads every byte of the
+second push and both original stack items survive. The proof ends
+before the first hash instruction.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessDigestEntry`.
+
 [RV64.EngineWitness.KeyHash.request](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashRequest.lean)
 continues the mapped caller through [nipN](../../BtcLean/Impl/ISA/RV64/ExecuteHashPop.lean)
 and the [allocation call](../../BtcLean/Impl/ISA/RV64/ExecuteHashAllocate.lean).
