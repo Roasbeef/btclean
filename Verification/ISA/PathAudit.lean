@@ -335,6 +335,7 @@ import BtcLean.Impl.ISA.RV64.ScanResult
 import BtcLean.Impl.ISA.RV64.ScanChecked
 import BtcLean.Impl.ISA.RV64.ScanRejected
 import BtcLean.Impl.ISA.RV64.PushOnly
+import BtcLean.Impl.ISA.RV64.PushOnlyFailed
 import BtcLean.Impl.ISA.X86.ScanResult
 import BtcLean.Impl.ISA.RV64.Reserve
 import BtcLean.Impl.ISA.X86.Reserve
@@ -562,6 +563,8 @@ run_cmd do
     ``ISA.RV64.Scan.reach_malformed, ``ISA.RV64.Scan.returns_malformed,
     ``ISA.RV64.PushOnly.start, ``ISA.RV64.PushOnly.callNext, ``ISA.RV64.PushOnly.testOpcode,
     ``ISA.RV64.PushOnly.returnTrue, ``ISA.RV64.PushOnly.returns_complete, ``ISA.RV64.PushOnly.returns_pushOnly,
+    ``ISA.RV64.PushOnly.advance, ``ISA.RV64.PushOnly.returnError, ``ISA.RV64.PushOnly.reachOrReturn,
+    ``ISA.RV64.PushOnly.failed, ``ISA.RV64.PushOnly.returns_all,
     ``ISA.RV64.Parse.returns_malformed_at,
     ``ISA.RV64.Parse.consume_read, ``ISA.RV64.Parse.loop_complete, ``ISA.RV64.Parse.returns_complete,
     ``ISA.RV64.Next.checked_direct_bounds, ``ISA.RV64.Next.checked_header,
@@ -1087,6 +1090,7 @@ run_cmd do
         ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.NewEngine.rejectParse then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Parse.returnError then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.PushOnly.returnError then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.PushOnly.returnTrue || n == ``ISA.RV64.PushOnly.testOpcode then
         ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Scan.returnFalse || n == ``ISA.RV64.Scan.testSuccess then
@@ -2272,6 +2276,19 @@ run_cmd do
       for part in [``ISA.RV64.Parse.startLoop, ``ISA.RV64.Parse.reach_failure,
           ``ISA.RV64.Parse.consume_read, ``ISA.RV64.Parse.ErrorSupport.after,
           ``ISA.RV64.Next.checked_failed_read, ``ISA.RV64.Parse.returnError] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.PushOnly.returns_all then
+      for part in [``ISA.RV64.PushOnly.reachOrReturn, ``ISA.RV64.PushOnly.start,
+          ``ISA.RV64.PushOnly.advance, ``ISA.RV64.PushOnly.testOpcode,
+          ``ISA.RV64.PushOnly.returnTrue, ``ISA.RV64.PushOnly.returnError,
+          ``ISA.RV64.PushOnly.failed, ``ISA.RV64.PushOnly.ErrorSupport.after,
+          ``ISA.RV64.PushOnly.incomingAway, ``ISA.RV64.Scan.incomingLink,
+          ``ISA.RV64.Next.checked_stopped, ``ISA.RV64.Next.checked_of_read,
+          ``ISA.RV64.Next.checked_failed_read, ``ISA.RV64.Next.checked_concat,
+          ``ISA.RV64.Next.checked_box_of_concat, ``ISA.RV64.Next.checked_publish_error,
+          ``ISA.Spend.isPushOnly_read, ``ISA.Spend.parses_of_isPushOnly,
+          ``ISA.RV64.checked_arrives_block, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.PushOnly.returns_complete then
       for part in [``ISA.RV64.PushOnly.start, ``ISA.RV64.PushOnly.callNext,

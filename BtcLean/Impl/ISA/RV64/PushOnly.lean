@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.PushOnlyIteration
+import BtcLean.Impl.ISA.RV64.PushOnlyBranch
 import BtcLean.Impl.ISA.Spend.PushOnly
 
 /-!
@@ -12,6 +12,8 @@ import BtcLean.Impl.ISA.Spend.PushOnly
   * With the write barrier disabled and adequate stack space, the
     linked helper returns the independent push-only bit for any
     complete script. It preserves the script and external reads.
+  * With arbitrary bytes, execution returns directly or reaches
+    the first failed Next call with its exact cursor and receiver.
   * A true push-only predicate supplies the complete parse.
 -/
 
@@ -46,6 +48,19 @@ private theorem keepIncoming {args : Nat → Word} {heap out : Memory}
   · rw [addr]
     exact DisjointRead.atOffsets _ (by decide)
 
+/-- Entry to the linked Next call on the first unparseable token,
+with both caller words and the input slice intact. -/
+def AtFailure (sp ra g data : Word) (bytes : List UInt8) (cap : Nat) (m : Memory)
+    (t : State) : Prop :=
+  t.pc = btcdRV64NextBase ∧ t.regs 1 = btcdRV64PushOnlyBase + 112 ∧
+  t.regs 2 = sp ∧ t.regs 10 = sp + 16 ∧ t.regs 27 = g ∧
+  Framed m t.mem (Next.frame sp) 224 ∧ readLE t.mem sp 8 = ra ∧
+  readLE t.mem (sp + 104) 8 = readLE m (sp + 104) 8 ∧
+  ∃ (pos : Nat) (lt : pos < bytes.length),
+    Input t.mem (sp + 16) data btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
+      btcdRV64Barrier bytes pos cap ∧
+    Token.read bytes[pos] (bytes.drop (pos + 1)) = none
+
 private theorem loop (access : Access p sp g data bytes)
     (bound : bytes.length < 2 ^ 31) (fits : bytes.length ≤ cap) (limit : cap < 2 ^ 63)
     (room : (readLE m (g + 16) 8).toNat < sp.toNat) (even : ra &&& ~~~1 = ra)
@@ -56,16 +71,17 @@ private theorem loop (access : Access p sp g data bytes)
     (frame : Framed m heap (Next.frame sp) 224) (saved : readLE heap sp 8 = ra)
     (atEntry : readLE heap (sp + 104) 8 = readLE m (sp + 104) 8)
     (input : Input heap (sp + 16) data btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
-      btcdRV64Barrier bytes pos cap) (valid : Spend.Parses (bytes.drop pos)) :
+      btcdRV64Barrier bytes pos cap) :
     Returns p ⟨btcdRV64PushOnlyBase + 106, r, heap⟩
       (Returned sp ra g (fun out => Framed m out (Next.frame sp) 224 ∧
         readLE out (sp + 104) 8 = readLE m (sp + 104) 8)
-        (isPushOnly (bytes.drop pos))) := by
+        (isPushOnly (bytes.drop pos))) ∨
+    ¬ Spend.Parses (bytes.drop pos) ∧ CheckedArrives p ⟨btcdRV64PushOnlyBase + 106, r, heap⟩
+      (AtFailure sp ra g data bytes cap m) := by
   obtain ⟨⟨pc, args, cur⟩, start, dest, link, top, tok, goroutine, mem⟩ :=
     callNext access.scan scan arg
   dsimp only at dest link top tok goroutine mem
   subst pc cur
-  apply Returns.prepend start
   have spEq := top.trans stack
   have gEq := goroutine.trans thread
   have h : Access p sp (args 27) data bytes := by rwa [gEq]
@@ -73,35 +89,64 @@ private theorem loop (access : Access p sp g data bytes)
     rw [gEq, frame _ _ access.safe]
     exact room
   by_cases lt : pos < bytes.length
-  · obtain ⟨token, rest, parsed, more⟩ := valid.read lt
-    have outcome := Spend.isPushOnly_read lt parsed
-    rw [← (Token.read_consumes parsed).1] at outcome
-    have push := h.toNextAccess.push (by rw [link]; decide +kernel) spEq tok next space
-      input lt bound fits limit
-    obtain ⟨_, ⟨pc, rs, out⟩, path, _, ret, addr, _, rsp, tg, yes, kept, _, report⟩ :=
-      Next.checked_of_read push parsed
-    dsimp only at addr rsp tg yes kept report
-    rw [link] at addr
-    subst pc
-    have trace := path.tail ret
-    have mapped := CheckedTrace.mapped trace scan access.scan.2
-    have again := CheckedTrace.mapped trace next access.next.2
-    apply Returns.prepend trace
-    obtain ⟨stable, caller⟩ := savedAfter spEq tok frame saved kept
-    rw [tok] at report
-    obtain ⟨progress, suffix, ready, _, ptr, _⟩ := report
-    rw [BitVec.add_assoc] at ptr
-    apply testOpcode access mapped (rsp.trans spEq) caller even yes token.opcode ptr ready.live
-    · intro reject t done
-      rw [outcome, decide_eq_false reject, Bool.false_and]
-      obtain ⟨ret, sp', link', g', value, final⟩ := done
-      exact ⟨ret, sp', link', g'.trans (tg.trans gEq), value,
-        by rw [final]; exact ⟨stable, keepIncoming spEq tok atEntry kept⟩⟩
-    · intro accept cur s a g'
-      rw [outcome, decide_eq_true accept, Bool.true_and, suffix]
-      exact loop access bound fits limit room even (bytes.length - rest.length)
-        cur out mapped again s a (g'.trans (tg.trans gEq)) stable caller
-        (keepIncoming spEq tok atEntry kept) ready (by rwa [← suffix])
+  · cases parsed : Token.read bytes[pos] (bytes.drop (pos + 1)) with
+    | none =>
+      right
+      refine ⟨?_, _, start, rfl, link, spEq, tok, gEq, frame, saved, atEntry, pos, lt, input,
+        parsed⟩
+      intro valid
+      obtain ⟨_, _, ok, _⟩ := valid.read lt
+      rw [parsed] at ok
+      contradiction
+    | some pair =>
+      obtain ⟨token, rest⟩ := pair
+      have outcome := Spend.isPushOnly_read lt parsed
+      rw [← (Token.read_consumes parsed).1] at outcome
+      have push := h.toNextAccess.push (by rw [link]; decide +kernel) spEq tok next space
+        input lt bound fits limit
+      obtain ⟨_, ⟨pc, rs, out⟩, path, _, ret, addr, _, rsp, tg, yes, kept, _, report⟩ :=
+        Next.checked_of_read push parsed
+      dsimp only at addr rsp tg yes kept report
+      rw [link] at addr
+      subst pc
+      have trace := path.tail ret
+      have mapped := CheckedTrace.mapped trace scan access.scan.2
+      have again := CheckedTrace.mapped trace next access.next.2
+      obtain ⟨stable, caller⟩ := savedAfter spEq tok frame saved kept
+      rw [tok] at report
+      obtain ⟨progress, suffix, ready, _, ptr, _⟩ := report
+      rw [BitVec.add_assoc] at ptr
+      by_cases accept : token.opcode.toNat ≤ 0x60
+      · obtain ⟨⟨pc, cur, heap'⟩, path', addr', s, a, g', same⟩ :=
+          advance access mapped (rsp.trans spEq) yes token.opcode ptr ready.live accept
+        dsimp only at addr' s a g' same
+        subst pc heap'
+        have prefixPath := (start.trans trace).trans path'
+        rcases loop access bound fits limit room even (bytes.length - rest.length)
+            cur out mapped again s a (g'.trans (tg.trans gEq)) stable caller
+            (keepIncoming spEq tok atEntry kept) ready with done | ⟨bad, t, restPath, stop⟩
+        · left
+          rw [outcome, decide_eq_true accept, Bool.true_and, suffix]
+          exact Returns.prepend prefixPath done
+        · right
+          refine ⟨?_, t, prefixPath.trans restPath, stop⟩
+          intro valid
+          obtain ⟨_, _, ok, more⟩ := valid.read lt
+          rw [parsed] at ok
+          cases ok
+          exact bad (by rwa [← suffix])
+      left
+      apply Returns.prepend (start.trans trace)
+      apply testOpcode access mapped (rsp.trans spEq) caller even yes token.opcode ptr ready.live
+      · intro reject t done
+        rw [outcome, decide_eq_false reject, Bool.false_and]
+        obtain ⟨ret, sp', link', g', value, final⟩ := done
+        exact ⟨ret, sp', link', g'.trans (tg.trans gEq), value,
+          by rw [final]; exact ⟨stable, keepIncoming spEq tok atEntry kept⟩⟩
+      · intro le
+        exact (accept le).elim
+  left
+  apply Returns.prepend start
   have stop := stopped_at_end input.view bound (Nat.le_of_not_lt lt)
   obtain ⟨_, ⟨pc, rs, out⟩, path, _, ret, addr, _, rsp, tg, zero, result⟩ :=
     Next.checked_stopped args heap (h.entry spEq tok) next (by rwa [spEq])
@@ -146,10 +191,10 @@ def CheckedResult (sp : Word) (r : Nat → Word) (m : Memory) (bytes : List UInt
   Framed m t.mem (Next.frame sp) 224 ∧
   ∀ i, ∀ hi : i < bytes.length, t.mem (r 10 + word i) = bytes[i].toBitVec
 
-/-- On every complete script the checked helper returns the
-independent push-only bit with the write barrier disabled. The
-caller's saved link at the incoming stack pointer is unchanged. -/
-theorem returns_preserving (access : Access p sp (r 27) (r 10) bytes)
+/-- On an arbitrary represented script, the scanner either returns
+the independent verdict directly or reaches a failed read. In particular,
+a non-push before a malformed suffix requires no error allocation. -/
+theorem reachOrReturn (access : Access p sp (r 27) (r 10) bytes)
     (scan : Mapped btcdRV64PushOnlyBase btcdRV64PushOnly m)
     (next : Mapped btcdRV64NextBase btcdRV64Next m)
     (stack : r 2 = sp + 104) (size : r 11 = word bytes.length) (even : r 1 &&& ~~~1 = r 1)
@@ -158,9 +203,11 @@ theorem returns_preserving (access : Access p sp (r 27) (r 10) bytes)
     (contents : ∀ (i : Nat) (hi : i < bytes.length), m (r 10 + word i) = bytes[i].toBitVec)
     (live : LiveTables m btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)
     (bound : bytes.length < 2 ^ 31) (fits : bytes.length ≤ (r 12).toNat)
-    (limit : (r 12).toNat < 2 ^ 63) (valid : Spend.Parses bytes) :
+    (limit : (r 12).toNat < 2 ^ 63) :
     Returns p ⟨btcdRV64PushOnlyBase, r, m⟩ (fun t =>
-      CheckedResult sp r m bytes t ∧ readLE t.mem (r 2) 8 = readLE m (r 2) 8) := by
+      CheckedResult sp r m bytes t ∧ readLE t.mem (r 2) 8 = readLE m (r 2) 8) ∨
+    ¬ Spend.Parses bytes ∧ CheckedArrives p ⟨btcdRV64PushOnlyBase, r, m⟩
+      (AtFailure sp (r 1) (r 27) (r 10) bytes (r 12).toNat m) := by
   have space : (readLE m (r 27 + 16) 8).toNat < (r 2).toNat := by
     have safe := access.write.1
     rw [stack, BitVec.toNat_add]
@@ -179,15 +226,38 @@ theorem returns_preserving (access : Access p sp (r 27) (r 10) bytes)
     fun a n safe => framed sp r m a n (Clear.outer safe)
   have mapped := CheckedTrace.mapped path scan access.scan.2
   have loaded := CheckedTrace.mapped path next access.next.2
-  obtain ⟨before, t, run, ret, step, dest, rsp, link, g', value, frame, incoming⟩ :=
-    loop access bound fits limit room even 0 cur _ mapped loaded top arg thread stable
-      (saved_caller sp r m) (Scan.incomingLink sp r m) init (by simpa using valid)
-  rw [List.drop_zero] at value
-  refine ⟨before, t, path.trans run, ret, step, ?_, by rwa [stack]⟩
-  refine ⟨dest, link, rsp.trans stack.symm, g', value, ?_, frame,
-    fun i hi => (Framed.byte frame access.tables.1 hi).trans (contents i hi)⟩
-  rw [value]
-  by_cases push : isPushOnly bytes = true <;> simp [push]
+  have either := loop access bound fits limit room even 0 cur _ mapped loaded top arg
+    thread stable (saved_caller sp r m) (Scan.incomingLink sp r m) init
+  rw [List.drop_zero] at either
+  rcases either with done | ⟨bad, t, run, stop⟩
+  · left
+    obtain ⟨before, t, run, ret, step, dest, rsp, link, g', value, frame, incoming⟩ := done
+    refine ⟨before, t, path.trans run, ret, step, ?_, by rwa [stack]⟩
+    refine ⟨dest, link, rsp.trans stack.symm, g', value, ?_, frame,
+      fun i hi => (Framed.byte frame access.tables.1 hi).trans (contents i hi)⟩
+    rw [value]
+    by_cases push : isPushOnly bytes = true <;> simp [push]
+  exact .inr ⟨bad, t, path.trans run, stop⟩
+
+/-- On every complete script the checked helper returns the
+independent push-only bit with the write barrier disabled. The
+caller's saved link at the incoming stack pointer is unchanged. -/
+theorem returns_preserving (access : Access p sp (r 27) (r 10) bytes)
+    (scan : Mapped btcdRV64PushOnlyBase btcdRV64PushOnly m)
+    (next : Mapped btcdRV64NextBase btcdRV64Next m)
+    (stack : r 2 = sp + 104) (size : r 11 = word bytes.length) (even : r 1 &&& ~~~1 = r 1)
+    (room : (readLE m (r 27 + 16) 8).toNat < sp.toNat)
+    (disabled : readLE m btcdRV64Barrier 4 = 0)
+    (contents : ∀ (i : Nat) (hi : i < bytes.length), m (r 10 + word i) = bytes[i].toBitVec)
+    (live : LiveTables m btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)
+    (bound : bytes.length < 2 ^ 31) (fits : bytes.length ≤ (r 12).toNat)
+    (limit : (r 12).toNat < 2 ^ 63) (valid : Spend.Parses bytes) :
+    Returns p ⟨btcdRV64PushOnlyBase, r, m⟩ (fun t =>
+      CheckedResult sp r m bytes t ∧ readLE t.mem (r 2) 8 = readLE m (r 2) 8) := by
+  rcases reachOrReturn access scan next stack size even room disabled contents live bound fits
+      limit with ok | ⟨bad, _⟩
+  · exact ok
+  exact (bad valid).elim
 
 /-- On every complete script the checked helper returns the
 independent push-only bit with the write barrier disabled. -/

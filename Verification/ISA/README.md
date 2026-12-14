@@ -931,8 +931,17 @@ above OP_16 stops the scan. At exhaustion the helper tests the nil
 error field. The proof requires a complete parse, the initialized
 tables, a disabled barrier and enough stack. It preserves the original
 bytes and reads outside the 224-byte frame. A true push-only result
-implies the parse assumption. Malformed reads remain separate.
+implies the parse assumption.
 Replay with `lake build BtcLean.Impl.ISA.RV64.PushOnly`.
+
+[returns_all](../../BtcLean/Impl/ISA/RV64/PushOnlyFailed.lean)
+also covers arbitrary suffixes. The scanner stops at a non-push
+without reading the tail. On a failed push, the live receiver
+and cursor identify the failing byte. Next constructs the message
+and boxes the error. A nonzero error interface leads to a false
+return. The scanner preserves protected reads outside both frames
+and the constructor's link at the incoming stack pointer.
+Replay with `lake build BtcLean.Impl.ISA.RV64.PushOnlyFailed`.
 
 The [matching constructor path](../../BtcLean/Impl/ISA/RV64/EnginePushPair.lean)
 checks the call to the push-only helper with CLEANSTACK and

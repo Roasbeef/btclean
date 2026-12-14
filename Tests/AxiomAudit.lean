@@ -3230,6 +3230,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.testOpcode
 #assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.returns_complete
 #assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.returns_pushOnly
+#assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.advance
+#assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.returnError
+#assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.reachOrReturn
+#assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.ErrorSupport.after
+#assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.incomingAway
+#assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.failed
+#assert_axioms BtcLean.Impl.ISA.RV64.PushOnly.returns_all
 #assert_axioms BtcLean.Impl.ISA.RV64.Parse.returns_malformed_at
 #assert_axioms BtcLean.Impl.ISA.X86.Scan.Layout.live
 #assert_axioms BtcLean.Impl.ISA.X86.Scan.Layout.current

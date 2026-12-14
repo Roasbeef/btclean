@@ -364,6 +364,9 @@ Checked claims:
   opcode after each successful read, skips payloads and returns
   true on exhaustion with a nil error. A true independent result
   suffices for [returns_pushOnly](RV64/PushOnly.lean).
+  [returns_all](RV64/PushOnlyFailed.lean) covers a non-push before
+  an arbitrary suffix and the two runtime calls on a failed read.
+  Both exits retain the caller's saved link.
 * [RV64.NewEngine.hashPointer](RV64/EngineHash.lean) tests a
   23-byte candidate against the independent P2SH rule. For complete
   scripts, [returns_unlessHash](RV64/EngineParseComplete.lean)

@@ -1048,6 +1048,9 @@ import BtcLean.Impl.ISA.RV64.ScanRejected
 import BtcLean.Impl.ISA.RV64.ScanNextAccess
 import BtcLean.Impl.ISA.RV64.PushOnlyEntry
 import BtcLean.Impl.ISA.RV64.PushOnlyIteration
+import BtcLean.Impl.ISA.RV64.PushOnlyBranch
+import BtcLean.Impl.ISA.RV64.PushOnlySupport
+import BtcLean.Impl.ISA.RV64.PushOnlyFailed
 import BtcLean.Impl.ISA.RV64.PushOnly
 import BtcLean.Impl.ISA.X86.ScanResult
 import BtcLean.Impl.ISA.X86.ScanEntryAccess
