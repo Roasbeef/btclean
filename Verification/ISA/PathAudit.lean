@@ -165,6 +165,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteNip
 import BtcLean.Impl.ISA.RV64.ExecutePop
 import BtcLean.Impl.ISA.RV64.ExecuteToPop
 import BtcLean.Impl.ISA.RV64.ExecuteObserve
+import BtcLean.Impl.ISA.RV64.ExecutePayloadObserve
 import BtcLean.Impl.ISA.RV64.ExecuteFalse
 import BtcLean.Impl.ISA.RV64.ExecuteFalseBox
 import BtcLean.Impl.ISA.RV64.ExecuteFalseReturn
@@ -738,6 +739,10 @@ run_cmd do
     ``ISA.RV64.Execute.leavePopPositive, ``ISA.RV64.Execute.leaveTrue,
     ``ISA.RV64.Execute.popPositive,
     ``ISA.RV64.Execute.AtPop.positive, ``ISA.RV64.Execute.PositiveCondition.observe,
+    ``ISA.RV64.Execute.castScan, ``ISA.RV64.Execute.leavePopPayload,
+    ``ISA.RV64.Execute.popPayload, ``ISA.RV64.Execute.AtPop.payload,
+    ``ISA.RV64.Execute.FirstPush.payloadDrop, ``ISA.RV64.Execute.PayloadDone.check,
+    ``ISA.RV64.Execute.PayloadCondition.observe, ``ISA.RV64.Execute.FirstPush.observed,
     ``ISA.RV64.Execute.PoppedTrue.finish,
     ``ISA.RV64.Execute.executePositive, ``ISA.RV64.Execute.returns_positive,
     ``ISA.RV64.Execute.firstNumber, ``ISA.RV64.Execute.SingletonReady.run,
@@ -1224,6 +1229,8 @@ run_cmd do
       else if n == ``ISA.RV64.Execute.leavePositive then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leavePushInt then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.Pushed.resume then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Execute.castScan || n == ``ISA.RV64.Execute.leavePopPayload then
+        ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leavePopPositive || n == ``ISA.RV64.Execute.leaveTrue
          then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.PoppedTrue.finish then ``ISA.RV64.returns_block
@@ -2774,6 +2781,23 @@ run_cmd do
           ``ISA.RV64.Scan.returnFalse, ``ISA.RV64.Next.checked_of_read,
           ``ISA.RV64.Next.checked_stopped, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.FirstPush.observed then
+      for part in [``ISA.RV64.Execute.ReadPath.payloadView,
+          ``ISA.RV64.Execute.AfterPush.singleton, ``ISA.RV64.Execute.AfterPush.toDrop,
+          ``ISA.RV64.Execute.FirstPush.payloadDrop, ``ISA.RV64.Execute.stackLimit,
+          ``ISA.RV64.Execute.terminalDone, ``ISA.RV64.Execute.DropAt.run,
+          ``ISA.RV64.Execute.SingletonData.finishPayload, ``ISA.RV64.Execute.resumeStep,
+          ``ISA.RV64.Execute.PayloadDone.check, ``ISA.RV64.Execute.PayloadCondition.observe,
+          ``ISA.RV64.Execute.toPop, ``ISA.RV64.Execute.AtPop.payload,
+          ``ISA.RV64.Execute.popPayload, ``ISA.RV64.Execute.nipOne,
+          ``ISA.RV64.Execute.leavePopPayload, ``ISA.RV64.Execute.castScan,
+          ``ISA.RV64.Execute.ViaConversion, ``ISA.RV64.returns_block,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      unless used.contains ``BtcLean.Script.castToBool do
+        throwError "{n} omits the Script Boolean"
+      if used.contains ``ISA.RV64.Execute.leavePopEmpty then
+        throwError "{n} unexpectedly uses the empty pop"
     if n == ``ISA.RV64.Execute.newEngineFirstPush then
       for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.firstPush,
           ``ISA.RV64.Execute.readFirst, ``ISA.RV64.Execute.readStep,

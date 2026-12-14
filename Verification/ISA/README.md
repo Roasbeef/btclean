@@ -1258,6 +1258,14 @@ and the write barrier off. Stack growth and the rest of Step
 remain separate obligations.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecutePushPath`.
 
+[RV64.Execute.FirstPush.observed](../../BtcLean/Impl/ISA/RV64/ExecutePayloadObserve.lean)
+checks the stack depth, script boundary and DropN after one data
+push. The ordinal is one even for a multibyte push. The byte cursor
+reaches the script length. After nipN the linked PopBool loop tests
+the same bytes as Script.castToBool, including a final 0x80 after
+zeroes. The preceding ignored DropN error conversion is explicit.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecutePayloadObserve`.
+
 [RV64.Execute.newEngineFirstPush](../../BtcLean/Impl/ISA/RV64/ExecutePushEntry.lean)
 starts before NewEngine parses either script. With WITNESS off
 and P2SH disabled or the template absent, the constructor makes
