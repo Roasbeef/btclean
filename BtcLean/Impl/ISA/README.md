@@ -1290,6 +1290,10 @@ Checked claims:
   reads the selected witness count in the common btcd layout.
   [count_of_weight](Spend/SequenceWitnessBound.lean) derives its
   signed word bound from the encoded transaction size.
+* [SplitFixture.agree_four_of_weight](Spend/SplitFour.lean)
+  checks all four returns with one push per script. The
+  [two closed spends](Spend/SplitBoundary.lean) select the final
+  input of three and give the two payloads opposite truth values.
 * [SplitFixture.agree_of_weight](Spend/SplitSpends.lean) supplies
   both btcd callers for one complete push of 1 to 520 bytes in each
   script. The [selected input](Spend/SplitFixture.lean) supplies

@@ -104,6 +104,17 @@ script at byte zero. Execute pops the locking item and returns nil
 or requests the separate `ErrEvalFalse` conversion before returning
 the error.
 
+[SplitFixture.agree_four_of_weight](../../BtcLean/Impl/ISA/Spend/SplitFour.lean)
+derives all four linked returns from the selected input and its
+spent coin. Each script contains a single nonempty data push
+of 1 to 520 bytes. Flags are clear. The locking item determines
+the verdict. The input count bound follows from block weight.
+The [closed examples](../../BtcLean/Impl/ISA/Spend/SplitBoundary.lean)
+exercise all four length encodings. A false unlocking item followed
+by one accepts. One followed by 520-byte negative zero rejects.
+Both select input two of three, counting from zero.
+Replay with `lake build BtcLean.Impl.ISA.Spend.SplitBoundary`.
+
 [SplitFixture.agree](../../BtcLean/Impl/ISA/Spend/SplitSpends.lean)
 proves both returns agree with `scriptCheck` for any selected input
 among at most `2^21` inputs. Only the locking payload determines the
@@ -6040,11 +6051,12 @@ contracts. These are incremental replay measurements.
 
 ### Open obligations
 
-The four finality paths have permission-checked returns. The Script
-helpers still use the successful-access model. Open obligations include
-their access permissions, Sail effects on the actual paths,
-stack growth on the fork, and the interpreter
-paths that consume the result of Core's `GetScriptOp`.
+The four finality paths and the four-way push proofs have
+permission-checked returns. The [joint Sail proof](SailVerifySequenceJoint.lean)
+covers both RV64 returns for the zero-flag push sequence with an
+empty unlocking script. Other paths still need their own access,
+runtime and Sail proofs. Open cases include stack growth on the
+fork and the full set of interpreter paths after `GetScriptOp`.
 For the final spend theorem each client must handle success and failure,
 including construction errors, with audited runtime and crypto contracts.
 No contract may supply a Script verdict. A cross-client agreement theorem

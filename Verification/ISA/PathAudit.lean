@@ -554,6 +554,8 @@ import BtcLean.Impl.ISA.Spend.SequenceWitnessFour
 import BtcLean.Impl.ISA.Spend.SplitPush
 import BtcLean.Impl.ISA.Spend.SequenceFour
 import BtcLean.Impl.ISA.Spend.SequenceSpends
+import BtcLean.Impl.ISA.Spend.SplitFour
+import BtcLean.Impl.ISA.Spend.SplitBoundary
 import BtcLean.Impl.ISA.Spend.SplitSpends
 import BtcLean.Impl.ISA.Spend.PairWitness
 import BtcLean.Impl.ISA.Spend.SequenceWitness
@@ -1913,6 +1915,8 @@ run_cmd do
     ``ISA.Spend.agree_pushSequenceOverLimit,
     ``ISA.Spend.agree_btcdPushSequence,
     ``ISA.Spend.agree_btcdPushLimit,
+    ``ISA.Spend.SplitFixture.agree_four, ``ISA.Spend.SplitFixture.agree_four_of_weight,
+    ``ISA.Spend.SplitBoundary.accepted, ``ISA.Spend.SplitBoundary.negativeZero,
     ``ISA.Spend.SplitFixture.agree, ``ISA.Spend.SplitFixture.agree_of_weight,
     ``ISA.Spend.SequenceFixture.agree,
     ``ISA.Spend.SequenceBoundary.capacity,
@@ -2260,6 +2264,27 @@ run_cmd do
           ``ISA.Spend.scriptCheck_splitPush, ``ISA.RV64.EngineWitness.Split.agrees,
           ``ISA.X86.EngineWitness.Split.agrees] do
         unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Spend.SplitFixture.agree_four then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.SplitFixture.agree, ``ISA.RV64.VerifySplitFixture.agrees,
+          ``ISA.X86.Verify.SequencePool.Split.agrees] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Spend.SplitFixture.agree_four_of_weight then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.SplitFixture.agree_four, ``ISA.Spend.SequenceFixture.count_of_weight] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Spend.SplitFixture.agree_four || n == ``ISA.Spend.SplitFixture.agree_four_of_weight ||
+        n == ``ISA.Spend.SplitBoundary.accepted || n == ``ISA.Spend.SplitBoundary.negativeZero then
+      for part in [``ISA.Spend.scriptCheck_splitPush, ``ISA.Spend.SplitFixture.agree,
+          ``ISA.RV64.Execute.returns_splitPush, ``ISA.X86.Execute.returns_splitPush,
+          ``ISA.RV64.Execute.FirstPush.switch, ``ISA.X86.Execute.FirstPush.switch,
+          ``ISA.RV64.Verify.returns_splitPush, ``ISA.X86.Verify.returns_splitPush,
+          ``ISA.RV64.Verify.reachSplitPush, ``ISA.X86.Verify.reachSplitPush,
+          ``ISA.RV64.VerifySplitFixture.agrees, ``ISA.X86.Verify.SequencePool.Split.agrees,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.Spend.SequenceFixture.agree_four, ``ISA.Spend.agree_pushSequence] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.SplitFixture.agree_of_weight then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.Spend.SplitFixture.agree, ``ISA.Spend.SequenceFixture.count_of_weight] do

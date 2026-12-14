@@ -1003,6 +1003,8 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWit
 import BtcLean.Impl.ISA.Spend.PushWitness
 import BtcLean.Impl.ISA.Spend.SequenceSpends
 import BtcLean.Impl.ISA.Spend.SplitSpends
+import BtcLean.Impl.ISA.Spend.SplitFour
+import BtcLean.Impl.ISA.Spend.SplitBoundary
 import BtcLean.Impl.ISA.Spend.SequenceFour
 import BtcLean.Impl.ISA.Spend.SequenceWitnessFour
 import BtcLean.Impl.ISA.Spend.SequenceBoundary

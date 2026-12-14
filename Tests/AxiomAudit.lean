@@ -898,6 +898,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.SequenceFixture.agree_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.agree
 #assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.agree_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.agree_four
+#assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.agree_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.SplitBoundary.accepted
+#assert_axioms BtcLean.Impl.ISA.Spend.SplitBoundary.negativeZero
 #assert_axioms BtcLean.Impl.ISA.Spend.SequenceFixture.agree_four
 #assert_axioms BtcLean.Impl.ISA.Spend.SequenceFixture.agree_four_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.SequenceWitnessFields.agree_four
