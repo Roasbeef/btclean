@@ -1158,6 +1158,10 @@ Checked claims:
   leave the encoded number in the actual main stack. The interpreter
   returns to the P2SH decision with the selected witness and an
   empty copy vector. The locking script still has to execute.
+* [Verify.passStack](RV64/VerifyPassStack.lean) checks the path
+  from the first successful interpreter return to the second
+  call when P2SH is off. Both zero fills preserve all six stack
+  pointers, the selected witness and the caller's saved registers.
 * [Eval.handlerAt](RV64/EvalFirstHandler.lean) checks dispatch
   from a decoded one-byte token at any active position with the
   mask and empty work vectors intact, excluding OP_CODESEPARATOR.

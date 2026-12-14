@@ -234,6 +234,7 @@ import BtcLean.Impl.ISA.RV64.VerifyReaderFrame
 import BtcLean.Impl.ISA.RV64.VerifyReaderInputs
 import BtcLean.Impl.ISA.RV64.VerifyBothNops
 import BtcLean.Impl.ISA.RV64.VerifyNumericUnlock
+import BtcLean.Impl.ISA.RV64.VerifyPassStack
 import BtcLean.Impl.ISA.RV64.VerifyFalse
 import BtcLean.Impl.ISA.RV64.VerifyZeroEntry
 import BtcLean.Impl.ISA.RV64.VerifyZeroFrame

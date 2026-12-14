@@ -1784,10 +1784,23 @@ witness selection, saved registers, empty copy and protected reads
 are still available before the verifier inspects the P2SH flag.
 
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyNumericUnlock`.
-[CoreSpendCheck](CoreSpendCheck.lean) checks 16 cases through this
+[CoreSpendCheck](CoreSpendCheck.lean) checks 20 cases through this
 return. It reads the stack header, item pointers, encoded byte,
-operation count and optional status. These checks stop before the
-second interpreter and the final spend decision.
+operation count and optional status.
+
+[Verify.passStack](../../BtcLean/Impl/ISA/RV64/VerifyPassStack.lean)
+starts at that return address with P2SH off, the live verifier
+arguments, saved frame and loaded stub. It reaches the second
+interpreter with the same two vector headers, witness selection
+and protected memory. This works for any stack contents. The
+two resolved zero fills may overwrite the child frame. The
+entry conditions must be established again after allocation.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyPassStack`.
+Eight of the numeric unlocking cases also check both headers and
+the encoded item at the second call. They run the empty locking
+script through both releases and final acceptance. That last
+part is a finite comparison. The theorem ends at the second call.
 
 [Verify.returns_opcodeFailure](../../BtcLean/Impl/ISA/RV64/VerifyOpcodeFailure.lean)
 checks the first nonempty script with SIGPUSHONLY off. It covers

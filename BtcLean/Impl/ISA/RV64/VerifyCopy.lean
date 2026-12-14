@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.VerifyEval
+import BtcLean.Impl.ISA.RV64.VerifyPassStack
 
 /-!
   # The empty P2SH stack copy on RV64
@@ -32,20 +33,10 @@ private theorem third (mapped : Text.Mapped base part m)
       Fill base sp guard r 276 345 t ∧ t.regs 26 = sp + 56 ∧ t.regs 18 = regs 18 ∧
       readLE t.mem (sp + 8) 8 = readLE m (sp + 8) 8 ∧ Preserved sp (r 15) m t.mem ∧
       Saved t.mem sp canary r) := by
-  have stack := live.1
-  have fresh : Framed m m sp 600 := fun _ _ _ => rfl
-  rv_block mapped
-  rv_spill mapped safe stack write aligned
-  rename_i current changed
-  refine ⟨_, .refl, ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩, ptr, rfl, ?_, ?_,
-    saved.after (keeps_upper changed)⟩
-  · simpa (config := { decide := true }) only [Live, put_apply, ↓reduceIte] using live
-  · dsimp only
-    simpa (disch := decide) only [Stacks, DisjointRead.read_field] using headers
-  · dsimp only
-    simp (disch := decide) only [DisjointRead.read_field]
-  · intro a n away
-    exact changed _ _ (fun i hi => le_trans (by decide : 600 ≤ 720) (away.1 i hi))
+  obtain ⟨t, path, ⟨pc, ret, dest, zero, count, live'⟩, vec, witness, bit, keep, words, saves⟩ :=
+    requestPk mapped safe write aligned live saved ptr ex
+  exact ⟨t, path, ⟨pc, ret, dest, zero, count, live', headers.after words⟩, vec, witness,
+    bit, keep, saves⟩
 
 private theorem atBase (m : Memory) (sp v : Word) :
     store64 m sp v = storeLE 8 m (sp + 0#64) v := by rw [BitVec.add_zero]

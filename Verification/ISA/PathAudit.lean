@@ -69,6 +69,7 @@ import BtcLean.Impl.ISA.RV64.VerifyOpcodeFailure
 import BtcLean.Impl.ISA.RV64.VerifyNopsEmpty
 import BtcLean.Impl.ISA.RV64.VerifyBothNops
 import BtcLean.Impl.ISA.RV64.VerifyNumericUnlock
+import BtcLean.Impl.ISA.RV64.VerifyPassStack
 import BtcLean.Impl.ISA.RV64.EvalPayloadCall
 import BtcLean.Impl.ISA.RV64.EvalPayloadPush
 import BtcLean.Impl.ISA.RV64.EvalPayloadReturn
@@ -581,6 +582,9 @@ run_cmd do
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
     ``ISA.RV64.Verify.prepareSig, ``ISA.RV64.Verify.preparePk,
+    ``ISA.RV64.Verify.invokeKeeping, ``ISA.RV64.Verify.fourthFillKeeping,
+    ``ISA.RV64.Verify.secondEvalKeeping, ``ISA.RV64.Verify.preparePkKeeping,
+    ``ISA.RV64.Verify.requestPk, ``ISA.RV64.Verify.passStack,
     ``ISA.RV64.Verify.evaluate, ``ISA.RV64.Verify.runSig, ``ISA.RV64.Verify.runPk,
     ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Verify.both, ``ISA.RV64.Verify.reject,
     ``ISA.RV64.Verify.readyForSig, ``ISA.RV64.Verify.reachPk,
@@ -945,6 +949,13 @@ run_cmd do
           ``ISA.RV64.Verify.runPk, ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Eval.returns_empty,
           ``ISA.RV64.Memset.arrives, ``ISA.RV64.Verify.reject, ``ISA.RV64.Verify.cleanup,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt, ``ISA.Spend.scriptCheck_empty] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.passStack then
+      for part in [``ISA.RV64.Verify.requestPk, ``ISA.RV64.Verify.preparePkKeeping,
+          ``ISA.RV64.Verify.invokeKeeping, ``ISA.RV64.Verify.preservedWords,
+          ``ISA.RV64.Verify.fourthFillKeeping, ``ISA.RV64.Verify.secondEvalKeeping,
+          ``ISA.RV64.Memset.arrives, ``ISA.RV64.Memset.Via.append,
+          ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.prepareSig || n == ``ISA.RV64.Verify.preparePk then
       let setup := if n == ``ISA.RV64.Verify.prepareSig then

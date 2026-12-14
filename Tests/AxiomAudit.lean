@@ -1619,6 +1619,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_bothNops
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.unlocked_numeric
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.unlock_numeric
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.requestPk
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.passStack
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.preservedWords
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.invokeKeeping
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.fourthFillKeeping
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.secondEvalKeeping
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.preparePkKeeping
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_overCount
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.testZero
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.rejectItem

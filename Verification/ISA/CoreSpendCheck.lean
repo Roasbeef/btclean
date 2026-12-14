@@ -361,6 +361,21 @@ private def checkNumericUnlock (count : Nat) (n : Fin 17) (flags witness err : W
       readLE s.mem 0x5500 1 == BitVec.ofNat 64 n.val &&
       [80, 88, 96].all (fun off => readLE s.mem (sp + off) 8 == 0) do
     throw (IO.userError s!"Incorrect first stack after {count} OP_NOPs and OP_{n.val}.")
+  if flags &&& 1 == 0 then
+    let (t, visits) ← IO.ofExcept (runRVTo coreRV64EvalScriptBase true false
+      s calls (fills.drop 2) 300)
+    unless visits == 2 && t.regs 11 == r 11 && t.regs 10 == sp + 56 &&
+        t.regs 12 == flags && t.regs 18 == chosen && readLE t.mem (sp + 8) 8 == 0 &&
+        [56, 64, 72, 80, 88, 96].all
+          (fun off => readLE t.mem (sp + off) 8 == readLE s.mem (sp + off) 8) &&
+        [0x5600, 0x5608, 0x5610].all (fun a => readLE t.mem a 8 == readLE s.mem a 8) &&
+        readLE t.mem 0x5500 1 == BitVec.ofNat 64 n.val do
+      throw (IO.userError "The locking script received the wrong stack or witness.")
+    let (u, total) ← IO.ofExcept (runRV true false t visits (heap.drop 2) 1600)
+    unless total == 2 && u.regs 10 == 1 &&
+        readLE u.mem 0x4000 4 == (if err == 0 then 0xffffffff else 0) &&
+        [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => u.regs i == r i) do
+      throw (IO.userError "The empty locking script did not preserve the true stack item.")
 
 -- Both calls succeed. The verifier tests the final stack and any unexpected witness.
 private def checkNopUnlock (count : Nat) (pkIndirect : Bool) (flags witness err : Word)
@@ -876,10 +891,10 @@ end CoreSpendCheck
 def main : IO Unit := do
   for count in [0, 27, 28, 201] do
     for (flags, witness, err, value) in
-        [(0, 0, 0x4000, 1), (1, 0x4500, 0, 16), (0x20e15, 0, 0x4000, 9),
+        [(0, 0, 0x4000, 1), (0, 0x4500, 0, 16), (1, 0x4500, 0, 16), (0x20e15, 0, 0x4000, 9),
           (0x20e15, 0x4500, 0x4000, 16)] do
       CoreSpendCheck.checkNumericUnlock count value flags witness err
-  IO.println "RV64 passed 16 nonempty unlocking stack returns with two allocations."
+  IO.println "RV64 passed 20 first stack returns and 8 handoffs through final acceptance."
   for count in [1, 28, 29, 201] do
     for (flags, witness, err) in [(0, 0, 0), (0x20e15, 0x4500, 0x4000)] do
       CoreSpendCheck.checkNopUnlock count (flags != 0) flags witness err
