@@ -6333,6 +6333,15 @@ Both input vectors remain readable. The result stops at builder entry and
 assumes no implementation for the checker at `0x4800`.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigBuilder`.
 
+[X86.Verify.SequencePool.KeyHash.reachSignatureInsert](../../BtcLean/Impl/ISA/X86/VerifyUnlockSigFirst.lean)
+checks the builder's comparisons with 75, 255 and 65535. The three
+reachable calls pass the first signature push byte to the local copy of
+`prevector::insert` at `0x517d80` with link +90, +317 or +429. The
+fixture maps the growth helper and both C allocation stubs, with
+`malloc` and `free` resolved to `0x5500` and `0x5600`. The trace stops
+at the first insertion, before either allocation or signature checking.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigFirst`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

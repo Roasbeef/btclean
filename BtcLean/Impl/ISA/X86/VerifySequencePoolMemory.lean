@@ -48,12 +48,23 @@ def registers (i : Nat) : Word := if i = 2 then 0x4900 else regs i
 /-- The comparison import has its own synthetic resolved address. -/
 def comparePC : Word := 0x5400
 
+/-- The C allocator import has a separate synthetic address. -/
+def mallocPC : Word := 0x5500
+
+/-- The C deallocator import has a separate synthetic address. -/
+def freePC : Word := 0x5600
+
 /-- The fixture gives Core's initialized true vector one byte
 outside the mapped ELF and the interpreter's heap. -/
 def truthByte : Word := 0x1000000
 
 private def images : List Segment :=
-  [.image coreAMD64BuildSignatureScriptBase coreAMD64BuildSignatureScript] ++
+  [.image coreAMD64FreePLTBase coreAMD64FreePLT,
+   .image coreAMD64MemmovePLTBase coreAMD64MemmovePLT,
+   .image coreAMD64MallocPLTBase coreAMD64MallocPLT,
+   .image coreAMD64PrevectorChangeBase coreAMD64PrevectorChange,
+   .image coreAMD64PrevectorInsertBase coreAMD64PrevectorInsert,
+   .image coreAMD64BuildSignatureScriptBase coreAMD64BuildSignatureScript] ++
     (VerifyWitness.parts.drop 7).take 1 ++
     [.image coreAMD64CheckPubKeyEncodingBase coreAMD64CheckPubKeyEncoding] ++
     (VerifyWitness.parts.drop 8).take 1 ++
@@ -74,7 +85,8 @@ private def images : List Segment :=
     [.image coreAMD64Ripemd160IVBase coreAMD64Ripemd160IV,
      .image coreAMD64Sha256IVBase coreAMD64Sha256IV] ++
     (VerifyWitness.parts.drop 18).take 1 ++
-    [.field coreAMD64MemcmpSlot comparePC, .field coreAMD64MemmoveSlot move] ++
+    [.field coreAMD64MemcmpSlot comparePC, .field coreAMD64FreeSlot freePC,
+     .field coreAMD64MemmoveSlot move, .field coreAMD64MallocSlot mallocPC] ++
     (VerifyWitness.parts.drop 19).take 2 ++
     [.field coreAMD64TrueVector truthByte, .field (coreAMD64TrueVector + 8) (truthByte + 1),
      .field (coreAMD64TrueVector + 16) (truthByte + 1), .field coreAMD64FalseGuard 1,
@@ -89,8 +101,7 @@ def parts (bytes : List UInt8) : List Segment :=
    .field 0x301c (word (bytes.length + 29))] ++
     ((VerifyWitness.parts.drop 3).take 4 ++
       [.image data (bytes.map UInt8.toBitVec).toArray,
-       .image coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT,
-       .image coreAMD64MemmovePLTBase coreAMD64MemmovePLT] ++ images)
+       .image coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT] ++ images)
 
 /-- A static address selects a segment index. Each use checks the
 complete segment at that position in the actual script layout. -/
@@ -101,7 +112,7 @@ def imageIndex (a : Word) : Nat :=
 def memory (bytes : List UInt8) : Memory := Segment.load (parts bytes)
 
 private theorem orderedImages :
-    Segment.ordered (coreAMD64MemmovePLTBase.toNat + coreAMD64MemmovePLT.size) images = true := by
+    Segment.ordered (coreAMD64MemcmpPLTBase.toNat + coreAMD64MemcmpPLT.size) images = true := by
   decide +kernel
 
 /-- Every permitted locking script ends below the stub. All caller,
@@ -112,13 +123,12 @@ theorem ordered (small : bytes.length ≤ 10000) : Segment.ordered 0 (parts byte
      .field 0x301c (word (bytes.length + 29)) :: .field 0x4000 0xffffffff ::
      .field 0x6028 0xc0ffee :: ⟨0x7000, 4096, fun _ => 0x5a⟩ :: .field 0x8008 0x5000 ::
      .image data (bytes.map UInt8.toBitVec).toArray ::
-     .image coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT ::
-     .image coreAMD64MemmovePLTBase coreAMD64MemmovePLT :: images) = true
+     .image coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT :: images) = true
   simp only [Segment.ordered, Segment.field, Segment.image, List.size_toArray, List.length_map,
     Bool.and_eq_true, decide_eq_true_eq]
   refine ⟨by decide, by decide, rfl, rfl,
     rfl, by decide, by decide, by decide, ⟨by decide, ?_⟩, ⟨?_, by decide +kernel⟩,
-    by decide +kernel, orderedImages⟩
+    orderedImages⟩
   · change 0x10000 + bytes.length ≤ 2 ^ 64
     omega
   change 0x10000 + bytes.length ≤ 0x59470

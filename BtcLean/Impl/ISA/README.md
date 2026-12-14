@@ -1735,6 +1735,12 @@ Checked claims:
   passes the blank script at offset 80 and the original signature vector to
   the builder. The public key and checker pointer survive those writes.
   `existsSignatureBuilder` exhibits a run through that call.
+* [X86.Verify.SequencePool.KeyHash.reachSignatureInsert](X86/VerifyUnlockSigFirst.lean)
+  follows the signature vector's two bounds through the checked builder.
+  The selected byte at the first linked insertion is the head of
+  `Script.pushEncoding signature`. The inline destination is empty and
+  both original vectors remain live. `existsSignatureInsert` exhibits
+  a reached call on every matching input in scope.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
