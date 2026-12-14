@@ -3695,6 +3695,13 @@ outside its 112-byte frame and the main stack header. Replay with
 [X86.Eval.Copy.callCopy](../../BtcLean/Impl/ISA/X86/EvalCopyCall.lean)
 checks the MINIMALDATA test and linked call after the first read.
 The copy helper takes the reader's three null pointers as its source.
+[X86.Eval.Payload.sparePush](../../BtcLean/Impl/ISA/X86/EvalPayloadSpare.lean)
+follows the branch at +533 to the free slot, the new allocation and
+the inline or resolved library copy. The previous headers and reader
+remain live when the end pointer advances by 24 bytes. `spareLimit`
+reaches +723 within the limit or +8016 on the first excess item.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadSpare`.
+
 [X86.Eval.Payload.returns_pair](../../BtcLean/Impl/ISA/X86/EvalPayloadPairRun.lean)
 checks the interpreter from entry to RET for exactly two nonempty
 pushes with minimal data policy off. The reader release uses the larger

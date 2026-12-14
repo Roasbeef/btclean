@@ -347,6 +347,7 @@ import BtcLean.Impl.ISA.X86.EvalPayloadAppend
 import BtcLean.Impl.ISA.X86.EvalPayloadTwo
 import BtcLean.Impl.ISA.X86.EvalPayloadTwoReturn
 import BtcLean.Impl.ISA.X86.EvalPayloadPairRun
+import BtcLean.Impl.ISA.X86.EvalPayloadSpare
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
@@ -482,9 +483,9 @@ private partial def visit (env : Environment) (n : Name) : StateM NameSet Unit :
     for child in c.getUsedConstantsAsSet do visit env child
 
 -- The dependency checks share one elaborated loop over both architectures.
--- Compiling this command for over 1,500 paths exceeds 400,000
+-- Compiling this command for over 1,700 paths exceeds 600,000
 -- heartbeats. This budget applies only to the audit driver.
-set_option maxHeartbeats 600000 in
+set_option maxHeartbeats 800000 in
 set_option maxRecDepth 2048 in
 run_cmd do
   let env ← getEnv
@@ -1368,6 +1369,21 @@ run_cmd do
     ``ISA.X86.Eval.Payload.AtAppend.retire,
     ``ISA.X86.Eval.Payload.secondReturned,
     ``ISA.X86.Eval.Payload.Installed.finish, ``ISA.X86.Eval.Payload.returns_pair,
+    ``ISA.X86.Eval.Payload.spareRequest,
+    ``ISA.X86.Eval.Payload.sparePrepare,
+    ``ISA.X86.Eval.Payload.spareInline,
+    ``ISA.X86.Eval.Payload.spareCall,
+    ``ISA.X86.Eval.Payload.spareResume,
+    ``ISA.X86.Eval.Payload.sparePublish,
+    ``ISA.X86.Eval.Payload.spareBulk,
+    ``ISA.X86.Eval.Payload.spareAcquire,
+    ``ISA.X86.Eval.Payload.spareMove,
+    ``ISA.X86.Eval.Payload.spareFill,
+    ``ISA.X86.Eval.Payload.sparePlace,
+    ``ISA.X86.Eval.Payload.SpareInputs.dispatch,
+    ``ISA.X86.Eval.Payload.sparePush,
+    ``ISA.X86.Eval.Payload.SpareReady.check,
+    ``ISA.X86.Eval.Payload.spareLimit,
     ``ISA.X86.Eval.Payload.secondInsertion,
     ``ISA.X86.Eval.Payload.callDelete, ``ISA.X86.Eval.Payload.release,
     ``ISA.X86.Eval.Payload.finish, ``ISA.X86.Eval.Payload.resume,
@@ -3112,6 +3128,30 @@ run_cmd do
           ``ISA.X86.StackCopy.installMoved, ``ISA.X86.StackCopy.cleanup,
           ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Eval.Payload.sparePush then
+      for part in [``ISA.X86.Eval.Payload.SpareInputs.dispatch, ``ISA.X86.Eval.afterRead,
+          ``ISA.X86.Eval.Payload.push, ``ISA.X86.Eval.Payload.lengthAt,
+          ``ISA.X86.Eval.Payload.spareFill, ``ISA.X86.Eval.Payload.sparePlace,
+          ``ISA.X86.Eval.Payload.SpareCalls.append, ``ISA.X86.Eval.Payload.spareAcquire,
+          ``ISA.X86.Eval.Payload.sparePrepare, ``ISA.X86.Eval.Payload.spareMove,
+          ``ISA.X86.Eval.Payload.spareByte_eq, ``ISA.X86.Eval.Payload.spareInitial,
+          ``ISA.X86.Eval.Payload.spareRequest, ``ISA.X86.Eval.Payload.SpareInputs.handler,
+          ``ISA.X86.Eval.Payload.spareBulk, ``ISA.X86.Eval.Payload.spareInline,
+          ``ISA.X86.Eval.Payload.spareCall, ``ISA.X86.Eval.Payload.spareResume,
+          ``ISA.X86.Eval.Payload.sparePublish, ``ISA.X86.Memmove.invoke,
+          ``ISA.X86.Memmove.arrives, ``ISA.RV64.Eval.count, ``ISA.X86.Eval.Payload.spareResult,
+          ``ISA.X86.Eval.Payload.spareOuter, ``ISA.X86.Eval.Payload.spareInner,
+          ``ISA.X86.Eval.Payload.SpareEffects.reader, ``ISA.X86.Eval.Payload.SpareEffects.prior,
+          ``ISA.X86.Eval.Payload.SpareKept.published, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.StackCopy.returns_growth, ``ISA.X86.Eval.Copy.callCopyFull,
+          ``ISA.X86.Eval.Payload.returns_pair, ``ISA.X86.Eval.Payload.secondInsertion] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Eval.Payload.spareLimit then
+      for part in [``ISA.X86.Eval.Payload.SpareReady.check,
+          ``ISA.X86.Eval.Payload.SpareCalls.mapped, ``ISA.X86.Eval.Copy.copyLimitBounded,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Eval.Payload.returns_pair then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.X86.Eval.Payload.secondReturned,

@@ -1055,6 +1055,9 @@ Checked claims:
 * [X86.StackCopy.returns_first](X86/StackCopy.lean) returns through
   the caller's link with a single empty item, an unchanged source
   header and the saved registers restored.
+* [X86.Eval.Payload.sparePush](X86/EvalPayloadSpare.lean) writes
+  one new slot without relocating the existing stack. `spareLimit`
+  checks the depth comparison at the following branch.
 * [X86.Eval.Payload.returns_pair](X86/EvalPayloadPairRun.lean) proves
   the interpreter returns with two payloads matching the independent
   evaluator after releasing the active reader buffer.
