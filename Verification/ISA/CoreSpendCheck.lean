@@ -60,7 +60,7 @@ private def initial (verify eval : Array (BitVec 8)) (base entry : Word)
 private inductive Request where
   | fill (dest : Word)
   | alloc (size ptr link : Word)
-  | free (ptr size : Word) (byte : Option Word)
+  | free (ptr size : Word) (byte : Option Word) (saved : Bool := false)
 
 -- Also execute the linked operator new on the successful path, with a
 -- synthetic response only at its malloc PLT target. In the second call
@@ -107,7 +107,7 @@ private def runRVSteps (target : Word) (linkedNew spill : Bool) (current : RV64.
         else pure ⟨r 1, fun i => if i == 10 then ptr else r i, s.mem⟩
       return ← runRVSteps target linkedNew spill (.start t) calls rest fuel
     if s.pc == coreRV64SizedDeleteBase then
-      let .free ptr size byte :: rest := requests | throw "Unexpected delete."
+      let .free ptr size byte saved :: rest := requests | throw "Unexpected delete."
       for i in [:coreRV64SizedDelete.size] do
         unless s.mem (s.pc + BitVec.ofNat 64 i) == coreRV64SizedDelete[i]! do
           throw "Missing or changed sized delete entry."
@@ -115,7 +115,9 @@ private def runRVSteps (target : Word) (linkedNew spill : Bool) (current : RV64.
       if let some value := byte then
         unless readLE s.mem ptr 1 == value do throw "Incorrect serialized number."
       -- Only payload requests include the expected first byte. Either size may be 24.
-      let link := coreRV64VerifyScriptBase + (if byte.isSome then 448 else 472)
+      let offset : Word := if saved then (if byte.isSome then 402 else 424)
+        else if byte.isSome then 448 else 472
+      let link := coreRV64VerifyScriptBase + offset
       unless r 2 == 0x8000 - 720 && r 1 == link do throw "Incorrect delete frame or link."
       -- The earlier P2SH return link is dead when the payload is released.
       if spill && size == 1 then
@@ -227,7 +229,7 @@ private def runX (s : X86.State) (calls : Nat) (requests : List Request) :
       let t ← runNewX s ptr link s 20
       return ← runX t calls rest fuel
     if s.pc == coreAMD64SizedDeleteBase then
-      let .free ptr size byte :: rest := requests | throw "Unexpected x86-64 delete."
+      let .free ptr size byte false :: rest := requests | throw "Unexpected x86-64 delete."
       for i in [:coreAMD64SizedDelete.size] do
         unless s.mem (s.pc + BitVec.ofNat 64 i) == coreAMD64SizedDelete[i]! do
           throw "Missing or changed x86-64 sized delete entry."
@@ -369,7 +371,8 @@ private def checkNumericUnlock (count : Nat) (n : Fin 17) (flags witness err : W
     (locking : Nat := 0) : IO Unit := do
   let indirect := decide (count + 1 > 28)
   let external := decide (locking > 28)
-  let (r, m, fills, heap, _, _) := rvFixture (some n) indirect external flags witness err
+  let (r, m, fills, heap, expected, verdict) :=
+    rvFixture (some n) indirect external flags witness err
   let start : Word := if indirect then 0x2400 else 0x2000
   let bytes : Memory := fun a =>
     let i := (a - start).toNat
@@ -472,6 +475,13 @@ private def checkNumericUnlock (count : Nat) (n : Fin 17) (flags witness err : W
         (locking == 0 || readLE back.mem (sp - 1744 + 72) 8 == BitVec.ofNat 64 locking) &&
         intact back do
       throw (IO.userError s!"Wrong P2SH stack after {locking} locking OP_NOPs.")
+    -- Delete the saved payload and vector before the source allocations.
+    let requests := [Request.free 0x5800 1 (some (BitVec.ofNat 64 n.val)) true,
+      .free 0x5700 24 none true] ++ heap.drop 2
+    let (u, total) ← IO.ofExcept (runRV true false back returned requests 1600)
+    unless total == 2 && u.regs 10 == verdict && readLE u.mem 0x4000 4 == expected &&
+        [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => u.regs i == r i) do
+      throw (IO.userError "Incorrect P2SH verdict, status or caller registers after four deletes.")
 
 -- Both calls succeed. The verifier tests the final stack and any unexpected witness.
 private def checkNopUnlock (count : Nat) (pkIndirect : Bool) (flags witness err : Word)
@@ -1001,7 +1011,10 @@ def main : IO Unit := do
 
   for (count, locking) in [(0, 1), (27, 28), (28, 29), (201, 201)] do
     CoreSpendCheck.checkNumericUnlock count 16 1 0x4500 0x4000 locking
-  IO.println "RV64 passed four saved stack cases with nonempty locking scripts."
+  for (flags, witness, err) in [(0x801, 0x4400, 0x4000), (0x801, 0x4500, 0x4000),
+      (0x801, 0x4500, 0), (1, 0, 0x4000)] do
+    CoreSpendCheck.checkNumericUnlock 1 1 flags witness err 23
+  IO.println "RV64 passed eight saved stack returns with nonempty locking scripts."
   for count in [1, 28, 29, 201] do
     for (flags, witness, err) in [(0, 0, 0), (0x20e15, 0x4500, 0x4000)] do
       CoreSpendCheck.checkNopUnlock count (flags != 0) flags witness err

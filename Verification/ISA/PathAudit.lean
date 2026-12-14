@@ -46,6 +46,7 @@ import BtcLean.Impl.ISA.RV64.WitnessProgram
 import BtcLean.Impl.ISA.RV64.VerifyDestroy
 import BtcLean.Impl.ISA.RV64.VerifyRelease
 import BtcLean.Impl.ISA.RV64.VerifyVerdict
+import BtcLean.Impl.ISA.RV64.VerifySavedRelease
 import BtcLean.Impl.ISA.RV64.VerifyWitness
 import BtcLean.Impl.ISA.RV64.VerifyDecision
 import BtcLean.Impl.ISA.RV64.VerifyTemplates
@@ -649,9 +650,14 @@ run_cmd do
     ``ISA.RV64.Verify.finish, ``ISA.RV64.Verify.rejects_empty, ``ISA.RV64.Verify.returns_empty,
     ``ISA.RV64.Verify.scanItem, ``ISA.RV64.Verify.topItem, ``ISA.RV64.Verify.singleItem,
     ``ISA.RV64.Verify.destroyOne, ``ISA.RV64.Verify.dropPayload, ``ISA.RV64.Verify.dropHeader,
+    ``ISA.RV64.Verify.destroyMain, ``ISA.RV64.Verify.releaseAtMain, ``ISA.RV64.Verify.finishAtMain,
+    ``ISA.RV64.Verify.dropSavedPayload, ``ISA.RV64.Verify.dropSavedHeader,
+    ``ISA.RV64.Verify.releaseSaved,
     ``ISA.RV64.Verify.releasePayload, ``ISA.RV64.Verify.finishOne,
     ``ISA.RV64.Verify.noProgram, ``ISA.RV64.Verify.accept, ``ISA.RV64.Verify.unexpected,
     ``ISA.RV64.Verify.publish,
+    ``ISA.RV64.Verify.acceptWithCopy, ``ISA.RV64.Verify.unexpectedWithCopy,
+    ``ISA.RV64.Verify.noProgramWithCopy, ``ISA.RV64.Verify.publishSaved,
     ``ISA.RV64.Verify.inspectWitness, ``ISA.RV64.Verify.plain, ``ISA.RV64.Verify.afterP2SH,
     ``ISA.RV64.Verify.returnDecision,
     ``ISA.RV64.Verify.clearProgram, ``ISA.RV64.Verify.selectP2SH, ``ISA.RV64.Verify.invokeWitness,
@@ -1456,6 +1462,15 @@ run_cmd do
       for part in [``ISA.RV64.Verify.publish, ``ISA.RV64.Verify.finishOne,
           ``ISA.RV64.Verify.OneItem.reported, ``ISA.RV64.Verify.Cleanup.reported,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.publishSaved then
+      for part in [``ISA.RV64.Verify.acceptWithCopy, ``ISA.RV64.Verify.unexpectedWithCopy,
+          ``ISA.RV64.Verify.noProgramWithCopy, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.releaseSaved then
+      for part in [``ISA.RV64.Verify.dropSavedPayload, ``ISA.RV64.Verify.dropSavedHeader,
+          ``ISA.RV64.Verify.Cleanup.request, ``ISA.RV64.Verify.Cursors.resumed,
+          ``ISA.RV64.Verify.Leaving.resumed, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.publish then
       for part in [``ISA.RV64.Verify.accept, ``ISA.RV64.Verify.unexpected,

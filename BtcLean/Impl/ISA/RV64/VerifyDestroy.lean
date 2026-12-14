@@ -48,6 +48,27 @@ theorem singleHeader (h : Output.Header m (sp + 56) fresh (fresh + 24) (fresh + 
   rw [BitVec.add_assoc] at b c
   exact ⟨a, b, c⟩
 
+/-- At the main stack destructor the verifier reads the first
+element and branches on its payload pointer. -/
+theorem destroyMain (mapped : Text.Mapped base part m)
+    (access : Span p.readable sp 720) (aligned : sp.toNat % 8 = 0)
+    (state : Leaving r sp guard verdict regs)
+    (stack : Single m sp fresh) (read : DataAccess p.readable fresh 8)
+    (value : readLE m fresh 8 = buf) (ex : TextAccess p base part.size) :
+    CheckedArrives p ⟨base + 424, regs, m⟩ (fun t =>
+      t.pc = (if buf = 0 then base + 448 else base + 436) ∧ t.mem = m ∧
+      Leaving r sp guard verdict t.regs ∧ t.regs 8 = fresh ∧ t.regs 9 = fresh + 24 ∧
+      t.regs 10 = buf) := by
+  obtain ⟨top, gp, tp, key, result⟩ := state
+  rv_block mapped
+  rw [top, stack.1, stack.2.1, ite_eq_right (by simp)]
+  iterate 2 refine ⟨Spend.rvSlot access aligned (by decide) (by decide) (by decide), ?_⟩
+  rv_block mapped
+  rw [value]
+  refine ⟨read, _, .refl, ?_, rfl, ⟨top, gp, tp, key, result⟩, rfl, rfl, rfl⟩
+  simp only [beq_iff_eq]
+  rfl
+
 /-- The verifier skips the empty copy and reads the buffer pointer
 from the single allocated element of the main stack. -/
 theorem destroyOne (mapped : Text.Mapped base part m)
@@ -59,19 +80,19 @@ theorem destroyOne (mapped : Text.Mapped base part m)
       t.pc = (if buf = 0 then base + 448 else base + 436) ∧ t.mem = m ∧
       Leaving r sp guard verdict t.regs ∧ t.regs 8 = fresh ∧ t.regs 9 = fresh + 24 ∧
       t.regs 10 = buf) := by
-  obtain ⟨top, gp, tp, key, result⟩ := state
-  rv_block mapped
-  rw [finish, empty, ite_eq_left (by decide)]
-  rv_block mapped
-  rw [empty, ite_eq_left (by decide)]
-  rv_block mapped
-  rw [top, stack.1, stack.2.1, ite_eq_right (by simp)]
-  iterate 2 refine ⟨Spend.rvSlot access aligned (by decide) (by decide) (by decide), ?_⟩
-  rv_block mapped
-  rw [value]
-  refine ⟨read, _, .refl, ?_, rfl, ⟨top, gp, tp, key, result⟩, rfl, rfl, rfl⟩
-  simp only [beq_iff_eq]
-  rfl
+  have skip : CheckedArrives p ⟨base + 380, regs, m⟩ (fun t =>
+      t.pc = base + 424 ∧ t.mem = m ∧ Leaving r sp guard verdict t.regs) := by
+    rv_block mapped
+    rw [finish, empty, ite_eq_left (by decide)]
+    rv_block mapped
+    rw [empty, ite_eq_left (by decide)]
+    exact ⟨_, .refl, rfl, rfl, state⟩
+  obtain ⟨⟨pc, rs, heap⟩, first, dest, same, leaving⟩ := skip
+  dsimp only at dest same leaving
+  subst pc heap
+  obtain ⟨t, path, result⟩ :=
+    destroyMain mapped access aligned leaving stack read value ex
+  exact ⟨t, first.trans path, result⟩
 
 /-- The sized delete call carries its allocation address, byte count
 and distinct return link. No stores precede the transfer. -/

@@ -1252,6 +1252,10 @@ Checked claims:
   the true stack test through the P2SH and optional witness checks.
   The status branch agrees with [scriptCheck](Spend/SavedNops.lean)
   for the selected input. Both stacks remain live at the branch.
+* [Verify.publishSaved](RV64/VerifyVerdict.lean) checks the status
+  write and computes the saved vector capacity.
+  [Verify.releaseSaved](RV64/VerifySavedRelease.lean) checks both
+  sized delete requests and the return to the main stack destructor.
 * [Eval.handlerAt](RV64/EvalFirstHandler.lean) checks dispatch
   from a decoded one-byte token at any active position with the
   mask and empty work vectors intact, excluding OP_CODESEPARATOR.

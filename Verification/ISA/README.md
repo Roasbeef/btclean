@@ -2101,6 +2101,22 @@ template calls. The decision precedes the status write, sized
 deletes and final return.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySavedDecision`.
 
+[Verify.publishSaved](../../BtcLean/Impl/ISA/RV64/VerifyVerdict.lean)
+writes status zero or 42 when an error slot is supplied. With a
+single saved element and an empty temporary witness program, the
+destructor receives the two cursors and a byte capacity of 24.
+[Verify.releaseSaved](../../BtcLean/Impl/ISA/RV64/VerifySavedRelease.lean)
+checks the two calls to sized delete with links at offsets 402 and
+424. The responses must preserve the source bytes specified by the
+caller. The main destructor starts at offset 424.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySavedRelease`.
+[CoreSpendCheck](CoreSpendCheck.lean) checks all four delete
+arguments and links in order, then checks the status, verdict and
+caller registers. Four additional 23-byte locking scripts exercise
+the P2SH length test with both witness outcomes and an omitted
+error output.
+
 [Verify.returns_opcodeFailure](../../BtcLean/Impl/ISA/RV64/VerifyOpcodeFailure.lean)
 checks the first nonempty script with SIGPUSHONLY off. It covers
 0 through 201 OP_NOPs followed by any of 140

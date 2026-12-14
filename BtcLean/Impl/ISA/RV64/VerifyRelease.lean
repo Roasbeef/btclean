@@ -95,7 +95,8 @@ theorem Cleanup.after (env : Cleanup p live base sp guard canary r m)
     env.frame, env.aligned, env.caller, env.saved.after (stackKept keep env.frame.2),
     env.key.1, env.key.2.1, (keep.read env.key.2.1).trans env.key.2.2⟩
 
-private theorem request (env : Cleanup p live base sp guard canary r s.mem)
+/-- A reached delete at the loaded entry has a valid calling frame. -/
+theorem Cleanup.request (env : Cleanup p live base sp guard canary r s.mem)
     (path : CheckedTrace p s t) (args : DeleteAt base link ptr size s.mem t)
     (top : t.regs 2 = sp) (nz : ptr ≠ 0) : Request p base sp link ptr size s t := by
   refine ⟨path, args, ?_, ?_, top, env.aligned, nz⟩
@@ -104,18 +105,24 @@ private theorem request (env : Cleanup p live base sp guard canary r s.mem)
   · rw [args.1]
     exact env.release.2.1
 
-private theorem resume (state : Leaving r sp guard verdict s.regs)
+/-- A delete response preserves the verdict and verifier registers. -/
+theorem Leaving.resumed (state : Leaving r sp guard verdict s.regs)
     (back : GetOp.Resumes live s t) : Leaving r sp guard verdict t.regs := by
   rcases state with ⟨top, gp, tp, key, result⟩
   exact ⟨(back.2.1 2 (by decide)).trans top, (back.2.1 3 (by decide)).trans gp,
     (back.2.1 4 (by decide)).trans tp, (back.2.1 24 (by decide)).trans key,
     (back.2.1 21 (by decide)).trans result⟩
 
+/-- The two ways to enter the main stack destructor are the empty
+copy branch and the return from releasing the saved vector. -/
+def MainEntry (base : Word) (s : State) : Prop :=
+  (s.pc = base + 380 ∧ s.regs 23 = 0 ∧ s.regs 22 = 0) ∨ s.pc = base + 424
+
 /-- The first release is present exactly when the top element owns
 storage. Either way the cursor advances to the allocation's last slot. -/
-theorem releasePayload (env : Cleanup p live base sp guard canary r s.mem)
-    (entry : s.pc = base + 380) (state : Leaving r sp guard verdict s.regs)
-    (empty : s.regs 23 = 0) (finish : s.regs 22 = 0) (stack : Single s.mem sp fresh)
+theorem releaseAtMain (env : Cleanup p live base sp guard canary r s.mem)
+    (entry : MainEntry base s) (state : Leaving r sp guard verdict s.regs)
+    (stack : Single s.mem sp fresh)
     (read : Span p.readable fresh 24) (aligned : fresh.toNat % 8 = 0)
     (value : readLE s.mem fresh 8 = buf) (limit : readLE s.mem (fresh + 16) 8 = buf + cap)
     (runtime : Releases p live response base sp fresh buf cap s) :
@@ -123,13 +130,19 @@ theorem releasePayload (env : Cleanup p live base sp guard canary r s.mem)
       Leaving r sp guard verdict t.regs ∧ t.regs 8 = fresh ∧ t.regs 9 = fresh + 24 ∧
       Tokenizer.Keeps live s.mem t.mem := by
   obtain ⟨pc, rs, mem⟩ := s
-  dsimp only at entry env state empty finish stack value limit
-  subst pc
+  dsimp only [MainEntry] at entry
+  dsimp only at env state stack value limit
   have top : sp.toNat % 8 = 0 := by have := env.aligned; omega
   have start : DataAccess p.readable fresh 8 :=
     ⟨aligned, by simpa using read.field 0 8 (by decide)⟩
-  obtain ⟨⟨site, mid, out⟩, path, dest, same, leaving, cursor, end', data⟩ :=
-    destroyOne env.code.1 env.frame.1 top state empty finish stack start value env.code.2.1
+  have select : CheckedArrives p ⟨pc, rs, mem⟩ (fun t =>
+      t.pc = (if buf = 0 then base + 448 else base + 436) ∧ t.mem = mem ∧
+      Leaving r sp guard verdict t.regs ∧ t.regs 8 = fresh ∧ t.regs 9 = fresh + 24 ∧
+      t.regs 10 = buf) := by
+    rcases entry with ⟨h, empty, finish⟩ | h <;> subst pc
+    · exact destroyOne env.code.1 env.frame.1 top state empty finish stack start value env.code.2.1
+    exact destroyMain env.code.1 env.frame.1 top state stack start value env.code.2.1
+  obtain ⟨⟨site, mid, out⟩, path, dest, same, leaving, cursor, end', data⟩ := select
   dsimp only at dest same leaving cursor end' data
   subst site out
   by_cases nz : buf = 0
@@ -140,20 +153,33 @@ theorem releasePayload (env : Cleanup p live base sp guard canary r s.mem)
   obtain ⟨call, more, args, intact, idx, stop⟩ :=
     dropPayload env.code.1 leaving cursor end' data
       (Spend.rvSlot read aligned (by decide) (by decide) (by decide)) limit env.code.2.1
-  have ask := request env (path.trans more) args intact.1 nz
+  have ask := env.request (path.trans more) args intact.1 nz
   obtain ⟨back, reply, kept⟩ := runtime.1 call ask
-  refine ⟨back, ?_, kept.1.trans args.2.1, resume intact kept,
+  refine ⟨back, ?_, kept.1.trans args.2.1, Leaving.resumed intact kept,
     (kept.2.1 8 (by decide)).trans idx, (kept.2.1 9 (by decide)).trans stop,
     fun a h => (kept.2.2 a (.inl h)).trans (congrFun args.2.2.2.2 a)⟩
   rw [Payload, ite_eq_right nz]
   exact ⟨call, ask, reply, kept⟩
 
+/-- When the copy is empty, the verifier reaches the end of the
+payload release with the stack cursors and verdict preserved. -/
+theorem releasePayload (env : Cleanup p live base sp guard canary r s.mem)
+    (entry : s.pc = base + 380) (state : Leaving r sp guard verdict s.regs)
+    (empty : s.regs 23 = 0) (finish : s.regs 22 = 0) (stack : Single s.mem sp fresh)
+    (read : Span p.readable fresh 24) (aligned : fresh.toNat % 8 = 0)
+    (value : readLE s.mem fresh 8 = buf) (limit : readLE s.mem (fresh + 16) 8 = buf + cap)
+    (runtime : Releases p live response base sp fresh buf cap s) :
+    ∃ t, Payload p live response base sp fresh buf cap s t ∧ t.pc = base + 448 ∧
+      Leaving r sp guard verdict t.regs ∧ t.regs 8 = fresh ∧ t.regs 9 = fresh + 24 ∧
+      Tokenizer.Keeps live s.mem t.mem := by
+  exact releaseAtMain env (.inl ⟨entry, empty, finish⟩) state stack read aligned value limit runtime
+
 /-- The main stack allocation is released once, after the optional
 payload. The actual return restores the caller and preserves all live
 bytes. The error output survives when its four bytes are live. -/
-theorem finishOne (env : Cleanup p live base sp guard canary r s.mem)
-    (entry : s.pc = base + 380) (state : Leaving r sp guard verdict s.regs)
-    (empty : s.regs 23 = 0) (finish : s.regs 22 = 0) (stack : Single s.mem sp fresh)
+theorem finishAtMain (env : Cleanup p live base sp guard canary r s.mem)
+    (entry : MainEntry base s) (state : Leaving r sp guard verdict s.regs)
+    (stack : Single s.mem sp fresh)
     (nz : fresh ≠ 0) (read : Span p.readable fresh 24) (aligned : fresh.toNat % 8 = 0)
     (value : readLE s.mem fresh 8 = buf) (limit : readLE s.mem (fresh + 16) 8 = buf + cap)
     (runtime : Releases p live response base sp fresh buf cap s) :
@@ -162,7 +188,7 @@ theorem finishOne (env : Cleanup p live base sp guard canary r s.mem)
       Returns p back (fun t => t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = verdict ∧
         Tokenizer.Keeps live s.mem t.mem) := by
   obtain ⟨⟨pc, rs, mem⟩, first, dest, leaving, cursor, stop, same⟩ :=
-    releasePayload env entry state empty finish stack read aligned value limit runtime
+    releaseAtMain env entry state stack read aligned value limit runtime
   dsimp only at dest leaving cursor stop same
   subst pc
   have next := env.after same
@@ -173,7 +199,7 @@ theorem finishOne (env : Cleanup p live base sp guard canary r s.mem)
     simpa (disch := decide) only [Single, kept] using stack
   obtain ⟨call, path, args, intact⟩ :=
     dropHeader next.code.1 next.frame.1 top leaving slots cursor stop nz next.code.2.1
-  have ask := request next path args intact.1 nz
+  have ask := next.request path args intact.1 nz
   obtain ⟨⟨addr, out, final⟩, reply, kept⟩ := runtime.2 _ first rfl call ask
   have loc := kept.1.trans args.2.1
   dsimp only at loc
@@ -182,10 +208,25 @@ theorem finishOne (env : Cleanup p live base sp guard canary r s.mem)
   have stable : Tokenizer.Keeps live s.mem final := fun a h =>
     (kept.2.2 a h).trans ((congrFun args.2.2.2.2 a).trans (same a h))
   have last := env.after stable
-  obtain ⟨here, gp, tp, key, result⟩ := resume intact kept
+  obtain ⟨here, gp, tp, key, result⟩ := Leaving.resumed intact kept
   obtain ⟨before, after, trace, ret, step, link, restored, val, eq⟩ :=
     retire last.code.1 last.frame.1 top last.caller.1 last.caller.2 here gp tp key last.saved
       last.key.1 last.key.2.2 last.code.2.1
   exact ⟨before, after, trace, ret, step, link, restored, val.trans result, eq.symm ▸ stable⟩
+
+/-- With an empty copy the main stack destructor returns the
+original verdict and restores the caller's registers. -/
+theorem finishOne (env : Cleanup p live base sp guard canary r s.mem)
+    (entry : s.pc = base + 380) (state : Leaving r sp guard verdict s.regs)
+    (empty : s.regs 23 = 0) (finish : s.regs 22 = 0) (stack : Single s.mem sp fresh)
+    (nz : fresh ≠ 0) (read : Span p.readable fresh 24) (aligned : fresh.toNat % 8 = 0)
+    (value : readLE s.mem fresh 8 = buf) (limit : readLE s.mem (fresh + 16) 8 = buf + cap)
+    (runtime : Releases p live response base sp fresh buf cap s) :
+    ∃ mid back, Payload p live response base sp fresh buf cap s mid ∧
+      ViaDelete p live response base sp 472 fresh 24 mid back ∧
+      Returns p back (fun t => t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = verdict ∧
+        Tokenizer.Keeps live s.mem t.mem) := by
+  exact finishAtMain env (.inl ⟨entry, empty, finish⟩) state stack nz read aligned value limit
+    runtime
 
 end BtcLean.Impl.ISA.RV64.Verify
