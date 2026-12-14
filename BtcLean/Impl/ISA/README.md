@@ -1312,6 +1312,10 @@ Checked claims:
   recovers the next free slot from the checked history.
   [runtime and excess](RV64/VerifySequencePoolRuntime.lean)
   supply every required service on both branches.
+* [RV64.VerifySequenceFixture.entry and entryLimit](RV64/VerifySequenceFixtureEntry.lean)
+  supply the complete verifier entry from the push script and
+  its size bounds. The [release loop](RV64/VerifySequenceFixtureRelease.lean)
+  uses the full capacity for its final delete.
 * [RV64.VerifySequenceExample.readbacks](RV64/VerifySequenceExample.lean)
   checks both copied bytes and the 48-byte array through the
   general verifier loop. The caller sees a0 equal to one and

@@ -1,0 +1,159 @@
+import BtcLean.Impl.ISA.Core.SequenceScript
+import BtcLean.Impl.ISA.RV64.VerifySequencePoolService
+
+/-!
+  # The RV64 Core verifier with external script storage
+
+  The caller stores the complete locking script at 0x10000 and
+  points the prevector at it, even for short scripts. The loader
+  binds both memset and memmove. The VM cannot write the script,
+  linked code, constants or the private allocator index.
+
+  Checked claims:
+  * All segments are disjoint for scripts up to 10,000 bytes.
+  * The verifier sees the linked symbols, initialized witness
+    guard and the caller's canary under the pool permissions.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.VerifySequenceFixture
+
+open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.Spend
+open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open EngineWitness (interval separate Segment)
+open Verify
+open VerifyWitness (sp low fill away)
+open VerifySequencePool (Images permissions respond fills atDelete)
+open Tokenizer (word)
+
+set_option maxRecDepth 16384
+
+/-- The caller provides a nonnull witness argument. With the witness
+bit clear the verifier never reads its contents on this path. -/
+def regs (i : Nat) : Word := if i = 12 then 0x4900 else VerifyPairExample.regs i
+
+/-- The linked images include both library stubs and their resolved
+slots along with the original canary and guards. -/
+def images : List Segment :=
+  [.image coreRV64MemsetPLTBase coreRV64MemsetPLT,
+   .image coreRV64MemmovePLTBase coreRV64MemmovePLT] ++
+  (VerifyWitness.parts.drop 8).take 16 ++
+  [.field coreRV64MemmoveSlot 0x5300] ++ VerifyWitness.parts.drop 24
+
+/-- The empty scriptSig, external locking script, caller stack and
+linked symbols occupy ordered intervals below the heap. -/
+def parts (bytes : List UInt8) : List Segment :=
+  [.field 0x201c 0, .field 0x3000 0x10000, .field 0x3008 (word bytes.length),
+   .field 0x301c (word (bytes.length + 29)), .field 0x4000 0xffffffff,
+   .field 0x6028 0xc0ffee, ⟨0x7000, 4096, fun _ => 0x5a⟩, .field 0x8008 0x5000,
+   .image 0x10000 (bytes.map UInt8.toBitVec).toArray] ++ images
+
+/-- The caller loads the prescribed bytes in zero-initialized memory. -/
+def memory (bytes : List UInt8) : Memory := Segment.load (parts bytes)
+
+/-- The runtime must preserve all caller storage below the heap. -/
+def live (a : Word) : Prop := a.toNat < 0x1000000
+
+/-- All protected storage lies below the first possible allocation. -/
+theorem bounded : SequencePool.Low live := fun _ h => Nat.lt_trans h (by decide)
+
+variable {bytes : List UInt8} (small : bytes.length ≤ 10000)
+
+private theorem placed : Segment.ordered 0x13000 images = true := by decide +kernel
+
+include small in
+/-- The full locking script fits before the first linked instruction. -/
+theorem ordered : Segment.ordered 0 (parts bytes) = true := by
+  simp only [parts, List.cons_append, List.nil_append, Segment.ordered, Segment.field,
+    Segment.image, List.size_toArray, List.length_map, Bool.and_eq_true, decide_eq_true_eq]
+  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide,
+    by decide, ⟨by decide, ?_⟩, ?_⟩
+  · rw [show (0x10000 : Word).toNat = 0x10000 by decide]
+    omega
+  · have step := placed
+    change Segment.ordered (0x10000 + bytes.length) (_ :: _) = true
+    rw [Segment.ordered, Bool.and_eq_true, decide_eq_true_eq]
+    change Segment.ordered 0x13000 (_ :: _) = true at step
+    rw [Segment.ordered, Bool.and_eq_true, decide_eq_true_eq] at step
+    exact ⟨⟨by omega, step.1.2⟩, step.2⟩
+
+variable {a : Word} {n : Nat} {code : Array (BitVec 8)}
+
+/-- The low region preserves the static data through every allocation. -/
+theorem kept (fit : a.toNat + n ≤ 0x1000000) : Span live a n :=
+  interval (by omega) fun _ _ hi => hi.trans_le fit
+
+/-- The entire low region is readable by the interpreter. -/
+theorem readable (fit : a.toNat + n ≤ 0x1000000) : Span permissions.readable a n :=
+  interval (by omega) fun _ _ hi => .inl (hi.trans_le fit)
+
+/-- The call stack admits local stores, including the nested reader frame. -/
+theorem writable (lo : 0x7000 ≤ a.toNat) (hi : a.toNat + n ≤ 0x8000) :
+    Span permissions.writable a n :=
+  interval (by omega) fun _ start stop => .inr (.inl ⟨lo.trans start, stop.trans_le hi⟩)
+
+/-- The preceding writes miss ranges outside the stack and status word. -/
+theorem outside (ok : a.toNat + n ≤ 2 ^ 64 ∧
+    (a.toNat + n ≤ 0x7000 ∨ 0x8000 ≤ a.toNat) ∧
+    (a.toNat + n ≤ 0x4000 ∨ 0x4004 ≤ a.toNat)) : Outside sp (regs 15) a n :=
+  VerifyWitness.outside ok
+
+/-- Aligned data reads below the fixture bound are permitted. -/
+theorem access (ok : a.toNat % n = 0 ∧ a.toNat + n ≤ 0x1000000) :
+    DataAccess permissions.readable a n :=
+  ⟨ok.1, readable ok.2⟩
+
+/-- Halfword-aligned instructions in the linked text region may execute. -/
+theorem executable (part : Images a code)
+    (ok : a.toNat % 2 = 0 ∧ 0x60000 ≤ a.toNat ∧ a.toNat + code.size ≤ 0x900000) :
+    TextAccess permissions a code.size :=
+  ⟨ok.1, interval (by omega) fun _ lo hi => ⟨ok.2.1.trans lo, hi.trans_le ok.2.2,
+    a, code, part, lo, hi⟩⟩
+
+include small in
+/-- Each listed text image in the code interval is executable, protected
+and disjoint from the verifier's writes. -/
+theorem text (part : Images a code) (i : Nat)
+    (idx : (parts bytes)[i]? = some (.image a code))
+    (ok : a.toNat % 2 = 0 ∧ 0x60000 ≤ a.toNat ∧ a.toNat + code.size ≤ 0x900000) :
+    LoadedText permissions live (memory bytes) sp (regs 15) a code :=
+  ⟨Segment.mapped (ordered small) idx, executable part ok, outside (by omega), kept (by omega)⟩
+
+include small in
+/-- The verifier has a mapped stub and a resolved target at the stated slot. -/
+theorem loaded : Loaded permissions (memory bytes) 0 sp (regs 15) fill := by
+  obtain ⟨verify, ex, safe, _⟩ := text small .verify 15 rfl (by decide +kernel)
+  obtain ⟨stub, exec, apart, _⟩ := text small .memset 9 rfl (by decide +kernel)
+  exact ⟨verify, ex, safe, stub, exec, apart, access (by decide),
+    Segment.readField (i := 26) (ordered small) rfl, outside (by decide), by decide⟩
+
+/-- The aligned verifier and interpreter frames lie inside the supplied stack. -/
+theorem frames : Frames permissions sp :=
+  ⟨readable (by decide), writable (by decide) (by decide), by decide,
+    readable (by decide), writable (by decide) (by decide)⟩
+
+include small in
+/-- Every listed guard byte is one. -/
+theorem initialized (i : Nat) (idx : (parts bytes)[i]? = some (.image a #[1])) :
+    readLE (memory bytes) a 1 ≠ 0 := by
+  have first := Segment.mapped (ordered small) idx 0 (by decide)
+  rw [BitVec.add_zero] at first
+  rw [readByte, show (memory bytes) a = 1 from first]
+  decide
+
+include small in
+/-- The static empty witness has already been initialized. -/
+theorem ready : WitnessReady permissions (memory bytes) 0 sp :=
+  ⟨access (by decide), initialized small 33 rfl, away (by decide)⟩
+
+include small in
+/-- The linked cell points to the caller's canary. -/
+theorem cell : readLE (memory bytes) (coreRV64EvalScriptBase + 0x6bba48) 8 = 0x6028 :=
+  Segment.readField (i := 28) (ordered small) rfl
+
+include small in
+/-- Every helper sees the same initial canary. -/
+theorem canary : readLE (memory bytes) 0x6028 8 = 0xc0ffee :=
+  Segment.readField (i := 5) (ordered small) rfl
+
+end BtcLean.Impl.ISA.RV64.VerifySequenceFixture

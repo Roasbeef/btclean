@@ -2396,6 +2396,15 @@ the first excess insertion as well as ordinary returns. This
 does not verify the host allocator or C++ object lifetimes.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySequencePoolRuntime`.
 
+[The caller](../../BtcLean/Impl/ISA/RV64/VerifySequenceFixtureMemory.lean)
+installs the full locking script at `0x10000` and a pointer
+in the prevector. The [four-byte length](../../BtcLean/Impl/ISA/Core/SequenceScript.lean)
+includes the external storage bias of 29. At zero flags the
+nonnull witness argument does not require a read of the
+witness data. [Both entries](../../BtcLean/Impl/ISA/RV64/VerifySequenceFixtureEntry.lean)
+use the same images, guard bytes and release responder.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry`.
+
 [RV64.VerifySequenceExample.readbacks](../../BtcLean/Impl/ISA/RV64/VerifySequenceExample.lean)
 uses the general loop on the same five locking bytes. The reached
 allocation calls fix both one-byte payload addresses.

@@ -130,6 +130,12 @@ import BtcLean.Impl.ISA.RV64.VerifySequencePoolIndex
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolAddresses
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolHistory
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolRuntime
+import BtcLean.Impl.ISA.Core.SequenceScript
+import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureMemory
+import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureScripts
+import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureStack
+import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureRelease
+import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceExample
 import BtcLean.Impl.ISA.RV64.VerifyStackExcessSpend
 import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend
@@ -558,6 +564,14 @@ run_cmd do
       ``ISA.Core.SequencePool.Earlier.growth, ``ISA.Core.SequencePool.reader_fresh,
       ``ISA.Core.SequencePool.Reserved.payloadFresh, ``ISA.Core.SequencePool.space] do
     unless poolDeps.contains part do throwError "The RV64 pool proof omits {part}"
+  let entryDeps := deps ``ISA.RV64.VerifySequenceFixture.entryLimit
+  for part in [``ISA.Core.SequenceScript.readSize, ``ISA.Core.SequenceScript.script,
+      ``ISA.RV64.VerifySequenceFixture.entry, ``ISA.RV64.VerifySequenceFixture.releases,
+      ``ISA.RV64.VerifySequenceFixture.loaded, ``ISA.RV64.VerifySequenceFixture.locking,
+      ``ISA.RV64.VerifySequenceFixture.tables, ``ISA.RV64.VerifySequenceFixture.library,
+      ``ISA.RV64.VerifySequencePool.excess, ``ISA.RV64.VerifySequencePool.runtime,
+      ``ISA.RV64.VerifySequencePool.fills, ``ISA.RV64.VerifySequencePool.atDelete] do
+    unless entryDeps.contains part do throwError "The RV64 entry proof omits {part}"
   for (n, required) in [
       (``ISA.Core.StackItems.Owned.withReader, ``ISA.Core.StackItems.Owned.extended),
       (``ISA.Core.StackItems.Owned.afterInsert, ``ISA.Core.StackItems.Owned.fresh)] do
