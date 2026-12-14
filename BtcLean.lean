@@ -1288,6 +1288,8 @@ import BtcLean.Impl.ISA.Spend.PushSequenceBtcd
 import BtcLean.Impl.ISA.Spend.PushLimitBtcd
 import BtcLean.Impl.ISA.Spend.PushExample
 import BtcLean.Impl.ISA.Spend.SequenceFixture
+import BtcLean.Impl.ISA.Spend.TxOverlay
+import BtcLean.Impl.ISA.Spend.TxFixture
 import BtcLean.Impl.ISA.Spend.SplitFixture
 import BtcLean.Impl.ISA.Spend.SequenceBound
 import BtcLean.Impl.ISA.Spend.SequenceWitnessFields

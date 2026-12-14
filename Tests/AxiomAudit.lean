@@ -756,6 +756,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.SequenceFixture.slot
 #assert_axioms BtcLean.Impl.ISA.Spend.SequenceFixture.ordered
 #assert_axioms BtcLean.Impl.ISA.Spend.SequenceFixture.script
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.loadWith_zero
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.overlay
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.outsideWith
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.outsideReadWith
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.installedWith
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.mappedWith
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.readFieldWith
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.recordsWith
+#assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.lockingWith
+#assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.unlockingWith
+#assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.entryWith
 #assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.ordered
 #assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.locking
 #assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.unlocking

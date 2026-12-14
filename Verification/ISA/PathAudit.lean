@@ -689,6 +689,8 @@ import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
 import BtcLean.Impl.ISA.X86.EngineWitnessSplit
 import BtcLean.Impl.ISA.Spend.SequenceFixture
+import BtcLean.Impl.ISA.Spend.TxOverlay
+import BtcLean.Impl.ISA.Spend.TxFixture
 import BtcLean.Impl.ISA.Spend.SplitFixture
 import BtcLean.Impl.ISA.Spend.SequenceWitnessFields
 import BtcLean.Impl.ISA.Spend.SequenceWitnessBound
@@ -2486,6 +2488,40 @@ private def forEachCheckedPath
     (``Tokenizer.returns_one_of_barrier_room, ``Text.decodedStep)]
   for (n, rule) in original do
     unless (deps n).contains rule do throwError "control {n} did not reach {rule}"
+  -- Layout proofs establish the bytes consumed by the execution proofs.
+  -- They must be independent of stepping and of either block executor.
+  let layouts : List Name := [
+    ``ISA.Spend.SplitFixture.entryWith]
+  for n in layouts do
+    let used := deps n
+    for (proof, rule) in original do
+      if used.contains proof || used.contains rule then
+        throwError "{n} depends on a manual proof or step rule"
+    for rule in [``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt,
+        ``ISA.RV64.finishes_block, ``ISA.RV64.finishesC_block, ``ISA.X86.finishes_block,
+        ``ISA.RV64.arrives_block, ``ISA.X86.arrives_block,
+        ``ISA.RV64.checked_arrives_block, ``ISA.X86.checked_arrives_block,
+        ``ISA.RV64.returns_block, ``ISA.RV64.returnsC_block, ``ISA.X86.returns_block] do
+      if used.contains rule then throwError "{n} depends on execution via {rule}"
+    if n == ``ISA.Spend.SplitFixture.entryWith then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.SplitFixture.entry, ``ISA.RV64.EngineWitness.Segment.loadWith]),
+          (``ISA.Spend.SplitFixture.lockingWith,
+            [``ISA.Spend.SplitFixture.locking, ``ISA.RV64.EngineWitness.Segment.overlay]),
+          (``ISA.Spend.SplitFixture.unlockingWith,
+            [``ISA.Spend.SplitFixture.unlocking, ``ISA.RV64.EngineWitness.Segment.overlay]),
+          (``ISA.RV64.EngineWitness.Segment.readFieldWith,
+            [``ISA.RV64.EngineWitness.Segment.readField, ``ISA.RV64.EngineWitness.Segment.overlay]),
+          (``ISA.RV64.EngineWitness.Segment.installedWith,
+            [``ISA.RV64.EngineWitness.Segment.installed, ``ISA.RV64.EngineWitness.Segment.overlay]),
+          (``ISA.RV64.EngineWitness.Segment.outsideReadWith,
+            [``ISA.RV64.EngineWitness.Segment.outsideWith])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      unless used.contains ``ISA.RV64.EngineWitness.Segment.readFieldWith do
+        throwError "{n} omits the represented transaction read"
+    logInfo m!"{n} checks the transaction layout independently of execution"
   let rv := [``ISA.RV64.both_layouts, ``ISA.RV64.checked_both_layouts,
     ``ISA.RV64.Tokenizer.returns_one_of_barrier_disabled,
     ``ISA.RV64.Barrier.reserve,

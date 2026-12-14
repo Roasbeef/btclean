@@ -84,6 +84,14 @@ derives the layout bound from either the stripped transaction size
 or membership in a block within the weight limit. Replay with
 `lake build BtcLean.Impl.ISA.Spend.SequenceFixture BtcLean.Impl.ISA.Spend.SequenceBound`.
 
+[SplitFixture.entryWith](../../BtcLean/Impl/ISA/Spend/TxFixture.lean)
+preserves the selected fields and both script slices over arbitrary
+caller memory. The [loader](../../BtcLean/Impl/ISA/Spend/TxOverlay.lean)
+uses the supplied memory only in gaps between the listed segments.
+A zero fallback recovers every byte of the earlier layouts. These
+lemmas do not yet relate the other fields to a transaction.
+Replay with `lake build BtcLean.Impl.ISA.Spend.TxFixture`.
+
 [SplitFixture.entry](../../BtcLean/Impl/ISA/Spend/SplitFixture.lean)
 uses the same pointer array for a nonempty scriptSig. The selected
 input holds a Go slice pointing to `0xc000`. The locking script at

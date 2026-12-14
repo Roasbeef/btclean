@@ -1705,6 +1705,9 @@ Checked claims:
   checks all four returns with one push per script. The
   [two closed spends](Spend/SplitBoundary.lean) select the final
   input of three and give the two payloads opposite truth values.
+* [SplitFixture.entryWith](Spend/TxFixture.lean) lets callers supply
+  transaction memory outside the [listed segments](Spend/TxOverlay.lean).
+  Both scripts and the selected input header retain their original bytes.
 * [SplitFixture.agree_of_weight](Spend/SplitSpends.lean) supplies
   both btcd callers for one complete push of 1 to 520 bytes in each
   script. The [selected input](Spend/SplitFixture.lean) supplies
