@@ -1488,6 +1488,10 @@ Checked claims:
   checks the stack limit, clears the optional status and follows
   [sized delete](RV64/EvalPayloadRelease.lean) through the interpreter
   return.
+* [Eval.Payload.returns_excess](RV64/EvalPayloadExcess.lean)
+  checks the depth error after publication of the 1,001st item.
+  The interpreter releases the reader and returns false with the
+  occupied headers still available for destruction.
 * [Eval.Payload.returns_sequence](RV64/EvalPayloadSequence.lean)
   returns the complete ordered main stack after one to 1,000
   pushes and releases the temporary reader at its full capacity.

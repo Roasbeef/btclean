@@ -450,6 +450,15 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceLoop
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceResult
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceFinish
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequence
+import BtcLean.Impl.ISA.RV64.EvalPayloadExcessPath
+import BtcLean.Impl.ISA.RV64.EvalPayloadExcessReport
+import BtcLean.Impl.ISA.RV64.EvalPayloadExcessResult
+import BtcLean.Impl.ISA.RV64.EvalPayloadExcessCapacity
+import BtcLean.Impl.ISA.RV64.EvalPayloadExcessInsert
+import BtcLean.Impl.ISA.RV64.EvalPayloadExcessLoop
+import BtcLean.Impl.ISA.RV64.EvalPayloadExcessEntry
+import BtcLean.Impl.ISA.RV64.EvalPayloadExcessFinish
+import BtcLean.Impl.ISA.RV64.EvalPayloadExcess
 import BtcLean.Impl.ISA.RV64.EvalOversize
 import BtcLean.Impl.ISA.RV64.EvalRejectSize
 import BtcLean.Impl.ISA.RV64.EvalDiscard
