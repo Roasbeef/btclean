@@ -1557,6 +1557,17 @@ reads the fields back. The claim is local to the selected branch,
 its arguments and stack access.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteVerifierReturn`.
 
+[X86.EngineWitness.KeyHash.verifierRecord_of_weight](../../BtcLean/Impl/ISA/X86/EngineWitnessVerifierRecord.lean)
+reaches the checked return to `newBaseSigVerifier` +143. The successful
+record stores the engine, full signature, shortened signature, key,
+25-byte script and method. The error branch returns a cleared record
+and both error words. The tag distinguishes these paths even when the
+method is zero. `VerifierRecord.transaction`, `.program` and `.slices`
+recover the selected body and input bytes after the return.
+`VerifierRecord.rejected` excludes verification for every digest when
+parsing fails. The two crypto parsing replies remain modeled.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierRecord`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

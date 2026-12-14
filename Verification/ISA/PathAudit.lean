@@ -867,6 +867,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessVerifierParsed
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifierReturned
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifierSelected
 import BtcLean.Impl.ISA.X86.ExecuteVerifierReturn
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierRecord
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -4379,6 +4380,7 @@ private def forEachCheckedPath
     ``ISA.X86.EngineWitness.KeyHash.verifierReturned_of_weight,
     ``ISA.X86.EngineWitness.KeyHash.verifierSelected_of_weight,
     ``ISA.X86.Execute.parseBaseResult,
+    ``ISA.X86.EngineWitness.KeyHash.verifierRecord_of_weight,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -7961,6 +7963,77 @@ private def forEachCheckedPath
           ``ISA.X86.Execute.returnParser, ``ISA.X86.Execute.recordFramed,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.SpendImages.btcdAMD64ParseBaseSigVerifier,
+          ``ISA.SpendImages.btcdAMD64NewBaseSigVerifierBase] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.KeyHash.verifierRecord_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.verifierRecord, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.X86.EngineWitness.KeyHash.verifierRecord, [
+            ``ISA.X86.EngineWitness.KeyHash.verifierSelected,
+            ``ISA.X86.EngineWitness.KeyHash.CheckSigThroughIn.continueWith,
+            ``ISA.X86.EngineWitness.KeyHash.Parsed.continueWith,
+            ``ISA.X86.EngineWitness.KeyHash.VerifierSelected.returns]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierSelected.returns, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifierSelected.resume,
+            ``ISA.X86.EngineWitness.KeyHash.VerifierSelected.fields]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierSelected.resume, [``ISA.X86.Execute.parseBaseResult,
+            ``ISA.X86.EngineWitness.KeyHash.VerifierSelected.location,
+            ``ISA.X86.EngineWitness.KeyHash.resultAccess,
+            ``ISA.X86.EngineWitness.KeyHash.VerifierSelected.loaded,
+            ``ISA.X86.EngineWitness.KeyHash.VerifierSelected.caller]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierSelected.loaded, [
+            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.code,
+            ``ISA.X86.EngineWitness.KeyHash.ParseHeld.kept]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierSelected.fields, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifierSelected.saved,
+            ``ISA.X86.Execute.recordWords]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierSelected.saved, [
+            ``ISA.X86.EngineWitness.KeyHash.ParserPath.saved]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierSelected.caller, [
+            ``ISA.X86.EngineWitness.KeyHash.ParserPath.links]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierRecord.frame, [
+            ``ISA.X86.Execute.recordFramed]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierRecord.through, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifierRecord.frame]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierRecord.kept, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifierRecord.through]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierRecord.fixed, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifierRecord.through,
+            ``ISA.X86.EngineWitness.KeyHash.FromConstructor.after]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierRecord.slices, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifierRecord.through,
+            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.separatedAt]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierRecord.transaction, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifierRecord.kept,
+            ``ISA.X86.EngineWitness.KeyHash.VerifierRecord.fixed, ``ISA.Spend.TxFixture.bodyAt,
+            ``ISA.X86.EngineWitness.KeyHash.FromConstructor.moved]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierRecord.program, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifierSelected.program,
+            ``ISA.X86.EngineWitness.KeyHash.VerifierRecord.frame,
+            ``ISA.X86.EngineWitness.KeyHash.VerifierRecord.fields]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierRecord.accepted, [
+            ``ISA.X86.EngineWitness.KeyHash.ParseReturned.accepted]),
+          (``ISA.X86.EngineWitness.KeyHash.VerifierRecord.rejected, [
+            ``ISA.X86.EngineWitness.KeyHash.ParseReturned.rejected,
+            ``ISA.X86.EngineWitness.KeyHash.VerifierRecord.accepted])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
+          ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
+          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
+          ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
+          ``ISA.Spend.keyParses, ``ISA.Spend.signatureParses, ``ISA.ShaReply.reads,
+          ``ISA.X86.Execute.prepareResult, ``ISA.X86.Execute.blankResult,
+          ``ISA.X86.Execute.writeKeyFields, ``ISA.X86.Execute.writePrefix,
+          ``ISA.X86.Execute.writeLast, ``ISA.X86.Execute.fillRecord,
+          ``ISA.X86.Execute.returnParser, ``ISA.X86.Execute.recordFramed,
+          ``ISA.X86.Execute.selectFields, ``ISA.X86.Execute.recordWords,
+          ``ISA.Spend.PushSequence.signatureSpace, ``ISA.SpendImages.btcdAMD64ParseBaseSigVerifier,
           ``ISA.SpendImages.btcdAMD64NewBaseSigVerifierBase] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then

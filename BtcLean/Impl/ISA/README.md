@@ -1160,6 +1160,10 @@ Checked claims:
   checks both x86-64 parser returns through the saved +143 link.
   The caller's 112-byte record is zero on rejection. On success it
   holds the engine, both signature slices, key, script and method.
+* [X86.EngineWitness.KeyHash.verifierRecord_of_weight](X86/EngineWitnessVerifierRecord.lean)
+  follows the selected x86-64 parser back to the constructor. A
+  successful return retains the receiver and both argument slices in
+  the 112-byte verifier. A parse error excludes verification for any digest.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

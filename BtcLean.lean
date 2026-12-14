@@ -1940,6 +1940,14 @@ import BtcLean.Impl.ISA.X86.ExecuteVerifierRegion
 import BtcLean.Impl.ISA.X86.ExecuteVerifierView
 import BtcLean.Impl.ISA.X86.ExecuteVerifierOutput
 import BtcLean.Impl.ISA.X86.ExecuteVerifierReturn
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierPrior
+import BtcLean.Impl.ISA.X86.EngineWitnessRecordFields
+import BtcLean.Impl.ISA.X86.EngineWitnessRecordArm
+import BtcLean.Impl.ISA.X86.EngineWitnessRecordResume
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierExit
+import BtcLean.Impl.ISA.X86.EngineWitnessRecordFrame
+import BtcLean.Impl.ISA.X86.EngineWitnessRecordInputs
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierRecord
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
