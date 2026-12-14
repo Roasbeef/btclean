@@ -1898,6 +1898,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.afterOperands](RV64/VerifyKeyHashAfterOperands.lean)
+  releases the two 20-byte operands in order, leaving the actual
+  signature and key in the original array for either outcome.
 * [RV64.VerifySplitFixture.KeyHash.compareCommitment](RV64/VerifyKeyHashCompared.lean)
   follows both operand loads, the resolved memcmp call and the linked
   zero test. For each permitted reply the bit agrees with equality of

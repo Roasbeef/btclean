@@ -3546,6 +3546,13 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 operand releases](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashAfterOperands.lean)
+follow both sized deletes with the compared pointers and their exact
+capacities. Each call returns at its linked address. Core reloads the
+shorter stack after the first release. After the second, the original
+signature and key occupy two slots and `s0` still holds the comparison.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashAfterOperands`.
+
 The [RV64 comparison](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCompared.lean)
 reaches the resolved library with two readable, separate 20-byte ranges.
 The [RV64 contract](../../BtcLean/Impl/ISA/RV64/Memcmp.lean) preserves

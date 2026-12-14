@@ -396,6 +396,14 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashEqualImage
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashEqualPair
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashEqualCall
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCompared
+import BtcLean.Impl.ISA.Core.StackItemsPrefix
+import BtcLean.Impl.ISA.RV64.EvalPayloadSequencePop
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashEqualTop
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashEqualDigest
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteAt
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashEqualRemoved
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashEqualPairStack
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashAfterOperands
 import BtcLean.Impl.ISA.RV64.VerifySplitPreserve
 import BtcLean.Impl.ISA.RV64.VerifySplitReady
 import BtcLean.Impl.ISA.RV64.VerifySplitLibrary
