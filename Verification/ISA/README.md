@@ -1529,6 +1529,12 @@ The same Step checks run on OP_1, OP_9 and OP_16 followed by
 stack entry and the byte it points to at each step. Both targets
 return a nil error interface after consuming the last byte.
 
+EngineCheck also runs OP_0 and OP_16 followed by exactly 202 OP_NOPs.
+It checks the count, index and ordinal at 202, the cursor at 203,
+the original stack item and the error code and message on both
+sides of convT. The OP_0 case takes five runtime calls and OP_16
+takes six.
+
 For each input and both P2SH settings, the constructor also sees
 a matching template and three nonmatches. Each nonmatch changes
 one of the three bytes compared by the linked test. The length-19

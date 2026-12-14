@@ -15,6 +15,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessZeroMemory
   Both the ignored DropN error and any final rejection are checked.
   OP_0 with trailing OP_NOPs must reject after consuming every token.
   OP_1 through OP_16 must retain their one-byte payload through the same loop.
+  At the 202nd OP_NOP the engine keeps the item and returns ErrTooManyOperations.
   The OP_1 and OP_0 OP_NOP fixtures are compared with both initialized ELF replays.
   Additional runs check pushed data, the P2SH marker and early rejection.
 -/
@@ -116,6 +117,10 @@ private structure Image where
   byteSliceType : Word
   errorTable : Word
   errorType : Word
+  limitMessage : Word
+
+private def tooMany (i : Image) (m : Memory) (a : Word) : Bool :=
+  readLE m (a + 8) 8 == i.limitMessage && boxed m a 15 "exceeded max operation limit of 201"
 
 private def Image.isRuntime (i : Image) (pc : Word) : Bool :=
   pc == i.newObject || pc == i.makeSlice || pc == i.convT
@@ -146,8 +151,11 @@ private def runtime (i : Image) (m : Memory) (pc a b c : Word) (trial : Trial) (
   guard (pc == i.convT && a == i.errorType &&
     a == readLE m (i.errorTable + 8) 8 && size == 24)
   let src := b
-  let drop := count == (if op == 0 then 4 else 5)
+  let firstCopy := count == (if op == 0 then 4 else 5)
   let dest ← match trial with
+    | .numberNops _ 202 => do
+      guard (firstCopy && tooMany i m src)
+      pure failure
     | .decline reason => do
       if count == 2 then
         guard (reason.calls == 4 && readLE m (src + 8) 8 == payload && boxed m src 27 truncated)
@@ -156,8 +164,8 @@ private def runtime (i : Image) (m : Memory) (pc a b c : Word) (trial : Trial) (
         guard (count + 1 == reason.calls && notPushOnly m src)
         pure failure
     | _ => do
-      guard (if drop then dropped m src else op == 0 && count == 5 && rejected m src)
-      pure (if drop then discarded else failure)
+      guard (if firstCopy then dropped m src else op == 0 && count == 5 && rejected m src)
+      pure (if firstCopy then discarded else failure)
   let m := ([0, 8, 16] : List Word).foldl
     (fun heap i => store64 heap (dest + i) (readLE m (src + i) 8)) m
   return (dest, m)
@@ -247,6 +255,26 @@ private def finished (i : Image) (m : Memory) (a b op len : Word) : Bool :=
     else
       a == 0 && b == 0 && readLE m payload 1 == op - 80
 
+-- The last OP_NOP is read and counted but never passes the Step stack check.
+-- Its opcode index stays at 202 and the initial push remains on the stack.
+private def overLimit (i : Image) (m : Memory) (a b op : Word) : Bool :=
+  advanced i m op 202 && readLE m (vm + 152) 8 == 1 && header m (vm + 176) 0x1000 203 203 &&
+    header m (vm + 288) mainStack 1 1003 && header m (vm + 320) altStack 0 1000 &&
+    (op != 0 || header m mainStack 0 0 0) &&
+    a == i.errorTable && b == failure && tooMany i m failure
+
+private def checkExecute (i : Image) (m : Memory) (a b index flags : Word)
+    (trial : Trial) (calls steps : Nat) : IO Unit := do
+  let op := trial.first
+  if let .numberNops _ 202 := trial then
+    unless steps == 202 && calls == (if op == 0 then 5 else 6) && overLimit i m a b op do
+      throw (IO.userError s!"Bad operation limit error for {op} after {steps} successful steps.")
+    return
+  if let .numberNops _ n := trial then
+    unless steps == n + 1 do throw (IO.userError s!"Observed {steps} of {n + 1} tokens.")
+  unless calls == 6 && finished i m a b op trial.size do
+    throw (IO.userError s!"Bad Execute for {op}, len {trial.size}, {index}, {flags}.")
+
 -- Compare the populated intervals with the initialized replay. Other
 -- ELF bytes are unconstrained. Include the descriptor and message used
 -- by the ignored DropN conversion and the final false-stack error.
@@ -278,6 +306,7 @@ private def image : Image where
   byteSliceType := btcdRV64ByteSliceTypeBase
   errorTable := btcdRV64ErrorITabBase
   errorType := errorType btcdRV64ErrorITab
+  limitMessage := 0x5a5886
 
 private def entry (index flags : Word) : Nat → Word
   | 1 => 0x5000
@@ -371,11 +400,7 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
           throw (IO.userError s!"Unexpected parsed scripts for {index}, {flags}, {locking}.")
         return
       if execute then
-        if let .numberNops _ n := trial then
-          unless steps == n + 1 do throw (IO.userError s!"Observed {steps} of {n + 1} tokens.")
-        unless calls == 6 &&
-            finished image next.mem (next.regs 10) (next.regs 11) op trial.size do
-          throw (IO.userError s!"Bad Execute for {op}, len {trial.size}, {index}, {flags}.")
+        checkExecute image next.mem (next.regs 10) (next.regs 11) index flags trial calls steps
         return
       unless calls == 4 &&
           constructed next.mem (next.regs 10) (next.regs 11) (next.regs 12) flags index
@@ -403,6 +428,7 @@ private def image : Image where
   byteSliceType := btcdAMD64ByteSliceTypeBase
   errorTable := btcdAMD64ErrorITabBase
   errorType := errorType btcdAMD64ErrorITab
+  limitMessage := 0xacd11f
 
 private def entry (index flags : Word) : Nat → Word
   | 0 => 0x1000
@@ -497,11 +523,7 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
           throw (IO.userError s!"Unexpected parsed scripts for {index}, {flags}, {locking}.")
         return
       if execute then
-        if let .numberNops _ n := trial then
-          unless steps == n + 1 do throw (IO.userError s!"Observed {steps} of {n + 1} tokens.")
-        unless calls == 6 &&
-            finished image next.mem (next.regs 0) (next.regs 3) op trial.size do
-          throw (IO.userError s!"Bad Execute for {op}, len {trial.size}, {index}, {flags}.")
+        checkExecute image next.mem (next.regs 0) (next.regs 3) index flags trial calls steps
         return
       unless calls == 4 &&
           constructed next.mem (next.regs 0) (next.regs 3) (next.regs 1) flags index
@@ -542,6 +564,9 @@ def main (args : List String) : IO Unit := do
     for (value, count) in [(1, 3), (9, 22), (16, 201)] do
       run file 1 1 (.numberNops (BitVec.ofNat 64 (80 + value)) count)
     IO.println s!"{arch} btcd retained OP_1, OP_9 and OP_16 through 3, 22 and 201 NOPs."
+    for op in [0, 96] do
+      run file 1 1 (.numberNops op 202)
+    IO.println s!"{arch} btcd returned ErrTooManyOperations at NOP 202 after OP_0 and OP_16."
     for index in [0, 1, 2] do
       run file index 0 (.pushes EngineCheck.locking)
     IO.println s!"{arch} btcd constructed three engines with direct and prefixed pushes."
