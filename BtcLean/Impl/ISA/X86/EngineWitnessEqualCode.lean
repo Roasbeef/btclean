@@ -81,10 +81,10 @@ theorem equalCode {pk : List UInt8}
   exact ⟨DigestLayout.code ok 10 rfl (by decide +kernel),
     DigestLayout.code ok 11 rfl (by decide +kernel),
     DigestLayout.code ok 14 rfl (by decide +kernel),
-    DigestLayout.code ok 27 rfl (by decide +kernel),
     DigestLayout.code ok 28 rfl (by decide +kernel),
     DigestLayout.code ok 29 rfl (by decide +kernel),
-    data 42 rfl (by decide +kernel), data 46 rfl (by decide +kernel),
-    data 47 rfl (by decide +kernel), data 50 rfl (by decide +kernel)⟩
+    DigestLayout.code ok 30 rfl (by decide +kernel),
+    data 46 rfl (by decide +kernel), data 50 rfl (by decide +kernel),
+    data 51 rfl (by decide +kernel), data 54 rfl (by decide +kernel)⟩
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

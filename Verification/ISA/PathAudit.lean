@@ -662,6 +662,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessEqualDecision
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualVerified
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualFinished
 import BtcLean.Impl.ISA.X86.EngineWitnessCheckSigDispatch
+import BtcLean.Impl.ISA.X86.EngineWitnessCheckSigLoaded
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -3252,6 +3253,7 @@ private def forEachCheckedPath
     ``ISA.X86.EngineWitness.KeyHash.equalVerified,
     ``ISA.X86.EngineWitness.KeyHash.equalFinished,
     ``ISA.X86.EngineWitness.KeyHash.checkSigDispatch,
+    ``ISA.X86.EngineWitness.KeyHash.checkSigLoaded,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -5463,6 +5465,26 @@ private def forEachCheckedPath
           ``ISA.X86.EngineWitness.KeyHash.CheckReady.nextByte,
           ``ISA.SpendImages.btcdAMD64OpcodeCheckSigBase, ``ISA.X86.checked_of_decodeAt,
           ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.KeyHash.checkSigLoaded then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.checkSigDispatch,
+            ``ISA.X86.EngineWitness.KeyHash.EqualThrough.continueWith,
+            ``ISA.X86.EngineWitness.KeyHash.CheckSigCall.loaded]),
+          (``ISA.X86.EngineWitness.KeyHash.CheckSigCall.loaded, [
+            ``ISA.X86.EngineWitness.DigestLayout.code, ``ISA.X86.EngineWitness.DigestLayout.parser,
+            ``ISA.RV64.NewEngine.Loaded.after, ``ISA.RV64.EngineWitness.Segment.readField]),
+          (``ISA.X86.EngineWitness.DigestLayout.images, [
+            ``ISA.SpendImages.btcdAMD64OpcodeCheckSig,
+            ``ISA.SpendImages.btcdAMD64CheckPubKeyEncoding,
+            ``ISA.SpendImages.btcdAMD64NewBaseSigVerifier,
+            ``ISA.SpendImages.btcdAMD64SigVerifierVerify])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.Execute.callCheckSig, ``ISA.X86.Execute.PushReady.checkSig,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.SpendImages.btcdAMD64NipN,
+          ``ISA.SpendImages.btcdAMD64OpcodeCheckSig] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [

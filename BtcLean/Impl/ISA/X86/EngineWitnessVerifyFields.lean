@@ -49,13 +49,13 @@ theorem verifyFields {pk : List UInt8}
     (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true) :
     VerifyFields (DigestLayout.memory i count sig pk) := by
   have table : Mapped btcdAMD64ErrorITabBase btcdAMD64ErrorITab
-      (DigestLayout.memory i count sig pk) := Segment.mapped (i := 49) ok rfl
+      (DigestLayout.memory i count sig pk) := Segment.mapped (i := 53) ok rfl
   have record : RecordsMapped btcdAMD64OpcodesBase btcdAMD64Opcodes
-      (DigestLayout.memory i count sig pk) := Segment.records (i := 53) ok rfl
+      (DigestLayout.memory i count sig pk) := Segment.records (i := 57) ok rfl
   exact ⟨(record.read 136 (by decide +kernel) 8 (by decide)).trans (by decide +kernel),
     (record.read 136 (by decide +kernel) 16 (by decide)).trans (by decide +kernel),
     readText (by decide +kernel) table 8 8 (by decide +kernel),
-    Segment.readField (i := 44) ok rfl⟩
+    Segment.readField (i := 48) ok rfl⟩
 
 /-- Each opcode and type field is live outside the caller frame. -/
 theorem VerifyFields.after {heap : Memory} (fields : VerifyFields m)

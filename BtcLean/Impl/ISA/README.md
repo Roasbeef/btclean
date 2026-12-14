@@ -1047,6 +1047,9 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.checkSigDispatch](X86/EngineWitnessCheckSigDispatch.lean)
   checks the matching case through the linked call to opcodeCheckSig.
   The signature and key remain in their original scriptSig slots.
+* [X86.EngineWitness.KeyHash.checkSigLoaded](X86/EngineWitnessCheckSigLoaded.lean)
+  recovers the linked handler, stack helper, legacy verifier code
+  and guard at that same call.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

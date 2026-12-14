@@ -66,11 +66,11 @@ theorem EqualityResult.test {pk : List UInt8}
   have guard : readLE v.mem (0x6000 + 16) 8 = 0x7000 :=
     (stack.kept _ _ image.guard image.apart).trans (Segment.readField (i := 6) ok rfl)
   have pop := (DigestLayout.code (a := btcdAMD64PopBoolBase) (bytes := btcdAMD64PopBool)
-    ok 34 rfl (by decide +kernel)).after stack.kept
+    ok 38 rfl (by decide +kernel)).after stack.kept
   obtain ⟨_, check⟩ := back.check links ((equalCode ok).after stack.kept) guard
   obtain ⟨_, call, edge⟩ := check.nip pop guard
   obtain ⟨_, removed⟩ := check.remove call edge
-    ((DigestLayout.code ok 35 rfl (by decide +kernel)).after stack.kept) guard stack
+    ((DigestLayout.code ok 39 rfl (by decide +kernel)).after stack.kept) guard stack
   obtain ⟨out, bit⟩ := removed.scan pop stack.one
   obtain ⟨kept, main, first, second⟩ := bit.stack stack src
   exact ⟨out, done, bit, bit.saved links, kept, main, first, second⟩

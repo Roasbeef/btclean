@@ -1278,6 +1278,13 @@ at 25, opcode index four and both original scriptSig slices intact.
 This stops before executing the signature handler.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessCheckSigDispatch`.
 
+[X86.EngineWitness.KeyHash.checkSigLoaded](../../BtcLean/Impl/ISA/X86/EngineWitnessCheckSigLoaded.lean)
+adds opcodeCheckSig and three signature routines to the selected
+caller layout. Their pinned bytes, nipN and the stack guard survive
+to the same reached entry at 0x792360. This proof supplies the
+code required for continuing the checked trace.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessCheckSigLoaded`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

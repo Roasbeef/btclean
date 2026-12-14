@@ -1570,6 +1570,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessEqualFinished
 import BtcLean.Impl.ISA.X86.ExecuteCheckSigCall
 import BtcLean.Impl.ISA.X86.ExecuteCheckSigStep
 import BtcLean.Impl.ISA.X86.EngineWitnessCheckSigDispatch
+import BtcLean.Impl.ISA.X86.EngineWitnessCheckSigLoaded
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

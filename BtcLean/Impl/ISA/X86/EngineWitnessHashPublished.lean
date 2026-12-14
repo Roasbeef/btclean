@@ -88,7 +88,7 @@ theorem hashPublished (valid : i < count) (fit : count ≤ 2 ^ 21)
   obtain ⟨_, _, ready, held⟩ := prev.upper run
   have links := ready.links.afterHash (held.trans (returned.upper after enter done resumed))
   obtain ⟨post, placed⟩ := returned.place (DigestLayout.setup ok)
-    (DigestLayout.code ok 30 rfl (by decide +kernel)) links
+    (DigestLayout.code ok 31 rfl (by decide +kernel)) links
   refine ⟨out, mid, ret, post, sum, done, resumed, returned, placed, ?_, trivial⟩
   rw [placed.memory]
   exact returned.held.data.publish src links returned.digest

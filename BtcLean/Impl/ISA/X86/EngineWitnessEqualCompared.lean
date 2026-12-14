@@ -62,7 +62,7 @@ theorem equalCompared (valid : i < count) (fit : count ≤ 2 ^ 21)
   apply HashThrough.continueWith (equalDispatch valid fit unlock size)
   rintro _ _ _ _ ⟨origin, t, v, out, z, back, kept, path, ready, items,
     pushed, trace, again, operands, code, s, call⟩
-  obtain ⟨second, both⟩ := call.both (DigestLayout.code ok 35 rfl (by decide +kernel))
+  obtain ⟨second, both⟩ := call.both (DigestLayout.code ok 39 rfl (by decide +kernel))
   obtain ⟨result, test⟩ := both.compare call.2.2.2.2.2.2.2.1
   exact ⟨origin, t, v, out, z, back, kept, path, ready, items, pushed, trace, again,
     operands, code, s, result, call, test, test.main call.2.2.2.2.2.1,
