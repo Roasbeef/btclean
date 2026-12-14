@@ -18,7 +18,7 @@ namespace BtcLean.Impl.ISA.RV64.SailCheck
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
-open NewEngine (StackSetup ObjectCall StackCall Allocated withObject roots)
+open NewEngine (Returned StackSetup ObjectCall StackCall Allocated withObject roots)
 
 set_option maxRecDepth 65536
 
@@ -84,21 +84,22 @@ def PairedConstructor (p : Permissions) (live : Word → Prop) (respond : State 
       data other ∧
     PairedReturnIn p ExecuteImages other (· = s)
 
-/-- The same checked engine state that supplies Execute is reached
-by the paired constructor, using the original loaded stack helpers. -/
-theorem ExecuteStart.constructor
-    (start : ExecuteStart p live respond old vm pair main alt m r script cap bytes s)
-    (ramOK : UserRAM p) (support : StackSetup p live old m) :
+/-- The four client calls and the final return retire in Sail for
+any represented scriptSig length. The responder keeps all linked
+images live across each allocation. -/
+theorem paired_newEngine {len : Word}
+    (ret : Returned (executeOnly p) live respond old vm pair main alt r m script len cap s)
+    (ramOK : UserRAM p)
+    (text : ∀ a code, ExecuteImages a code → Span live a code.size)
+    (loaded : Loaded p ExecuteImages m) :
     PairedConstructor p live respond old vm pair main alt m r s := by
-  have text : LiveText live := execute_safe start.env (execute_stacks support)
-    start.parser start.images start.opcode start.dispatch (fun _ _ keep _ => keep)
-  obtain ⟨before, ⟨_, _, ⟨_, first, second⟩, third, fourth⟩, ret, last, _⟩ := start.ret
+  obtain ⟨before, ⟨_, _, ⟨_, first, second⟩, third, fourth⟩, ret, last, _⟩ := ret
   obtain ⟨_, engine, a, req₁, reply₁, regs₁, ptr₁, fresh₁, b⟩ := first
   obtain ⟨_, scripts, c, req₂, reply₂, regs₂, ptr₂, fresh₂, d⟩ := second
   obtain ⟨_, data, e, req₃, reply₃, regs₃, ptr₃, fresh₃, f⟩ := third
   obtain ⟨_, other, g, req₄, reply₄, regs₄, ptr₄, fresh₄, h⟩ := fourth
   obtain ⟨engineRun, code₁⟩ := allocation ramOK text (fun _ hx => hx)
-    (initialText start support) a (by rw [req₁.1]; decide) req₁ reply₁ regs₁ ptr₁ fresh₁
+    loaded a (by rw [req₁.1]; decide) req₁ reply₁ regs₁ ptr₁ fresh₁
   obtain ⟨pairRun, code₂⟩ := allocation ramOK text (fun _ hx => .inl hx)
     code₁ (b.trans c) (by rw [req₂.1]; decide) req₂ reply₂ regs₂ ptr₂ fresh₂
   obtain ⟨mainRun, code₃⟩ := allocation ramOK text (fun _ hx => .inl (.inl hx))
@@ -107,6 +108,16 @@ theorem ExecuteStart.constructor
     code₃ (f.trans g) (by rw [req₄.1]; decide) req₄ reply₄ regs₄ ptr₄ fresh₄
   exact ⟨engine, scripts, data, other, engineRun, pairRun, mainRun, altRun,
     paired_end ramOK execute_gap code₄ ⟨before, s, h, ret, last, rfl⟩⟩
+
+/-- The same checked engine state that supplies Execute is reached
+by the paired constructor, using the original loaded stack helpers. -/
+theorem ExecuteStart.constructor
+    (start : ExecuteStart p live respond old vm pair main alt m r script cap bytes s)
+    (ramOK : UserRAM p) (support : StackSetup p live old m) :
+    PairedConstructor p live respond old vm pair main alt m r s := by
+  have text : LiveText live := execute_safe start.env (execute_stacks support)
+    start.parser start.images start.opcode start.dispatch (fun _ _ keep _ => keep)
+  exact paired_newEngine start.ret ramOK text (initialText start support)
 
 /-- The paired constructor returns the engine used by the paired push
 loop. The check under the original permissions holds for that same
@@ -133,6 +144,7 @@ theorem paired_constructorPushSequence (ramOK : UserRAM p) (seq : Spend.PushSequ
   exact ⟨vm, pair, main, alt, s, t, execute_returned start.ret,
     start.constructor ramOK support, result⟩
 
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.paired_newEngine
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.ExecuteStart.constructor
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.paired_constructorPushSequence
 

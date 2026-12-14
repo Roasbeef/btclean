@@ -1268,6 +1268,9 @@ Checked claims:
   constructs the x86-64 btcd run at any selected input in the
   shared layout. [agreesLimit](X86/EngineWitnessSequenceLimit.lean)
   follows the first excess item through the error return.
+* [SailCheck.agree_split_of_weight](../../../Verification/ISA/SailVerifySplitJoint.lean)
+  gives both RV64 Sail paths and all four returns when each script
+  pushes one nonempty item with flags clear. The locking item decides.
 * [SailCheck.agree_joint_of_weight](../../../Verification/ISA/SailVerifySequenceJoint.lean)
   supplies both RV64 Sail paths together with the four checked
   runs for the same zero-flag push spend, including the depth error.

@@ -39,19 +39,22 @@ def entry (valid : i < count) (fit : count ≤ 2 ^ 21) (small : bytes.length ≤
   Spend.SequenceFixture.entry valid fit (EngineWitness.Sequence.ordered valid fit small)
     (fun _ align hi => ⟨align, below hi⟩)
 
-private theorem setup (h : Setup permissions live old (memory i count bytes)) :
-    Setup ram live old (memory i count bytes) :=
+/-- The same constructor images and caller frame are available in
+ordinary RAM independently of the initial memory contents. -/
+theorem setupRAM {m : Memory} (h : Setup permissions live old m) :
+    Setup ram live old m :=
   ⟨h.engine, h.jump, h.allocator,
     ⟨h.engineType.1, below (by decide +kernel), h.engineType.2.2⟩,
     ⟨h.pairType.1, below (by decide +kernel), h.pairType.2.2⟩,
     ⟨h.flag.1, below (by decide)⟩, h.protectedFlag, h.separate, h.disabled, h.frame,
     below (by decide), h.write, h.aligned⟩
 
-private theorem parse {data cap : Word} {script : List UInt8}
-    (h : ParseInput permissions live (memory i count bytes) old (regs i bytes 27)
-      data cap script)
+/-- Parser access transfers to ordinary RAM when the byte-dependent
+lookups and the original goroutine guard are available there. -/
+theorem parseRAM {m : Memory} {data cap : Word} {script : List UInt8}
+    (h : ParseInput permissions live m old 0x6000 data cap script)
     (access : ∀ j (hj : j < script.length), Next.LookupAccess ram data script.length script[j]) :
-    ParseInput ram live (memory i count bytes) old (regs i bytes 27) data cap script := by
+    ParseInput ram live m old 0x6000 data cap script := by
   have a := h.access
   have l := a.layout
   exact ⟨⟨⟨l.parser, l.separate, below (by decide), l.write, l.aligned, l.next,
@@ -60,15 +63,18 @@ private theorem parse {data cap : Word} {script : List UInt8}
     a.separate, ⟨a.barrier.1, below (by decide)⟩, a.flag, a.flagSpill, access⟩,
     h.outside, h.backing, h.contents, h.fits, h.limit, h.valid⟩
 
-private theorem lookup (small : bytes.length ≤ 10000) (b : UInt8) :
-    Next.LookupAccess ram 0x9000 bytes.length b := by
+/-- An arbitrary script slice below the controller has the same
+readable opcode record for every possible byte. -/
+theorem lookupRAM {data : Word} {n : Nat} (small : n ≤ 10000)
+    (bound : data.toNat + n ≤ 0x2000000) (b : UInt8) :
+    Next.LookupAccess ram data n b := by
   have h := EngineWitness.Sequence.lookup small b
   have table : Span ram.readable btcdRV64OpcodesBase (256 * 32) := below (by decide)
   have same : b.toBitVec.zeroExtend 64 = BitVec.ofNat 64 b.toNat := by
     apply BitVec.eq_of_toNat_eq
     simp [BitVec.zeroExtend, BitVec.toNat_ofNat]
   refine ⟨⟨h.1.1, below (by decide)⟩, ⟨h.2.1.1, below (by decide)⟩,
-    below ((Nat.add_le_add_left small _).trans (by decide)), h.2.2.2.1, ?_⟩
+    below bound, h.2.2.2.1, ?_⟩
   have bound := b.toNat_lt
   rw [Tokenizer.record, same, show (32 : Word) = BitVec.ofNat 64 32 by rfl, ← BitVec.ofNat_mul]
   exact (table.field (b.toNat * 32) 32 (by omega)).field 24 8 (by decide)
@@ -83,10 +89,12 @@ theorem machine (valid : i < count) (fit : count ≤ 2 ^ 21)
   obtain ⟨env, clean, sig, minimal, witness, stack, _, _, free, parser, first, second,
     size, support, _, tx, even, images, opcode, dispatch, _, drop, checks, link, _⟩ :=
     EngineWitness.Sequence.machine valid fit seq small depth
-  refine ⟨setup env, clean, sig, minimal, witness, stack, PushFixture.objects, ?_, free,
+  refine ⟨setupRAM env, clean, sig, minimal, witness, stack, PushFixture.objects, ?_, free,
     ⟨parser.parser, parser.next, parser.guard, parser.apart, parser.room,
       parser.pointer, parser.records, parser.hits, parser.tables⟩,
-    parse first (by simp), parse second (fun _ _ => lookup small _), size,
+    parseRAM first (by simp),
+    parseRAM second (fun _ _ => lookupRAM (data := 0x9000) small
+      ((Nat.add_le_add_left small _).trans (by decide)) _), size,
     ⟨support.jump, support.allocator,
       ⟨support.element.1, below (by decide +kernel), support.element.2.2⟩⟩,
     PushFixture.stackAllocations, ⟨below (a := 0x2000) (by decide), tx.2⟩, even,
@@ -106,6 +114,9 @@ theorem machine (valid : i < count) (fit : count ≤ 2 ^ 21)
     conversion _,
     fun _ t _ _ _ _ => ⟨prior 5, EngineWitness.ZeroNop.rejectLive, conversion t⟩⟩
 
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.SequenceFixture.setupRAM
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.SequenceFixture.parseRAM
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.SequenceFixture.lookupRAM
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushSequenceEntry.toLimit
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.SequenceFixture.machine
 

@@ -5163,6 +5163,20 @@ boundaries. The [dependency audit](SailVerifySequenceAudit.lean)
 checks the interpreter and paired returns. Use the same
 `sail.sh` command above to replay the joint result.
 
+With one nonempty push per script, the [two-script theorem](SailVerifySplitJoint.lean)
+uses the same selected input and spent coin for all four returns
+and both RV64 Sail paths. Each payload has 1 to 520 bytes. With
+flags clear, the locking item decides even if the unlocking item
+has the opposite truth value.
+
+[btcd](SailExecuteSplit.lean) pairs the constructor and execution
+through the script switch. [Core](SailVerifySplit.lean) pairs the
+two interpreter calls, including growth of the stack from one slot
+to two, and the final verifier return. The paths keep allocation,
+copying and other runtime calls explicit. The same `sail.sh` command
+checks the [btcd](SailExecuteSplitAudit.lean) and [joint](SailVerifySplitAudit.lean)
+dependencies.
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.
@@ -6054,7 +6068,9 @@ contracts. These are incremental replay measurements.
 The four finality paths and the four-way push proofs have
 permission-checked returns. The [joint Sail proof](SailVerifySequenceJoint.lean)
 covers both RV64 returns for the zero-flag push sequence with an
-empty unlocking script. Other paths still need their own access,
+empty unlocking script. The [two-script proof](SailVerifySplitJoint.lean)
+covers one nonempty push on each side with flags clear.
+Other paths still need their own access,
 runtime and Sail proofs. Open cases include stack growth on the
 fork and the full set of interpreter paths after `GetScriptOp`.
 For the final spend theorem each client must handle success and failure,

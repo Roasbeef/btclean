@@ -64,7 +64,9 @@ private theorem full
   have released := release req.1 req.2.1 reply
   exact ((through.trans copied).trans released).trans (checked ((path.tail last).trans more))
 
-private theorem place
+/-- Placing a payload in an occupied stack follows the checked instructions
+and explicit service replies of the selected growth or spare-slot path. -/
+theorem place
     (run : Sequence.Place permissions live respond coreRV64EvalScriptBase 0x5300
       old array buf ptr d count capacity n s t) : Across s t := by
   obtain ⟨_, branch, tail⟩ := run
@@ -91,6 +93,7 @@ theorem reached {items : Items}
   obtain ⟨_, _, _, _, _, _, _, first, inserted, again, rest⟩ := run
   exact (((allocate first).trans (insertion inserted)).trans (checked again)).trans (loop rest)
 
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.CoreSequence.place
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.CoreSequence.reached
 
 end BtcLean.Impl.ISA.RV64.SailCheck.CoreSequence
