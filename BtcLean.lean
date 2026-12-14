@@ -449,6 +449,12 @@ import BtcLean.Impl.ISA.X86.VerifyLocking
 import BtcLean.Impl.ISA.X86.VerifySuffix
 import BtcLean.Impl.ISA.X86.VerifyNumeric
 import BtcLean.Impl.ISA.X86.VerifyPositiveSpend
+import BtcLean.Impl.ISA.X86.VerifyResponderRegions
+import BtcLean.Impl.ISA.X86.VerifyResponder
+import BtcLean.Impl.ISA.X86.VerifyWitnessMemory
+import BtcLean.Impl.ISA.X86.VerifyWitnessSetup
+import BtcLean.Impl.ISA.X86.VerifyWitnessNumeric
+import BtcLean.Impl.ISA.X86.VerifyWitnessAgreement
 import BtcLean.Impl.ISA.X86.StackCopyEntry
 import BtcLean.Impl.ISA.X86.StackCopyData
 import BtcLean.Impl.ISA.X86.StackCopy

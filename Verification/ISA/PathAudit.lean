@@ -241,6 +241,7 @@ import BtcLean.Impl.ISA.X86.VerifyContinuation
 import BtcLean.Impl.ISA.X86.VerifyFromPk
 import BtcLean.Impl.ISA.X86.VerifyReachPk
 import BtcLean.Impl.ISA.X86.VerifyPositiveSpend
+import BtcLean.Impl.ISA.X86.VerifyWitnessAgreement
 import BtcLean.Impl.ISA.X86.StackCopyEntry
 import BtcLean.Impl.ISA.X86.StackCopyData
 import BtcLean.Impl.ISA.X86.StackCopy
@@ -926,6 +927,7 @@ run_cmd do
     ``ISA.X86.Verify.fromPositivePk,
     ``ISA.X86.Verify.unlock, ``ISA.X86.Verify.reachPk,
     ``ISA.X86.Verify.returns_positive,
+    ``ISA.X86.VerifyWitness.agrees, ``ISA.X86.VerifyWitness.positiveRun,
     ``ISA.X86.StackCopy.start, ``ISA.X86.StackCopy.request,
     ``ISA.X86.StackCopy.insert,
     ``ISA.X86.StackCopy.cleanup, ``ISA.X86.StackCopy.returns_first,
@@ -1749,6 +1751,22 @@ run_cmd do
       for part in [``ISA.X86.StackCopy.start, ``ISA.X86.StackCopy.request,
           ``ISA.X86.StackCopy.insert, ``ISA.X86.StackCopy.cleanup,
           ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.VerifyWitness.agrees then
+      for part in [``ISA.X86.VerifyWitness.positiveEntry, ``ISA.X86.VerifyWitness.ordered,
+          ``ISA.X86.VerifyWitness.context, ``ISA.X86.VerifyWitness.locking,
+          ``ISA.X86.VerifyWitness.push, ``ISA.X86.VerifyWitness.suffix,
+          ``ISA.X86.VerifyWitness.allocations, ``ISA.X86.VerifyWitness.releases,
+          ``ISA.X86.VerifyWitness.pointers, ``ISA.X86.VerifyWitness.buffer,
+          ``ISA.X86.VerifyWitness.header, ``ISA.X86.VerifyWitness.heap,
+          ``ISA.RV64.EngineWitness.Segment.mapped, ``ISA.RV64.EngineWitness.Segment.installed,
+          ``ISA.Spend.PositiveExample.selected, ``ISA.Spend.PositiveExample.spent,
+          ``ISA.Spend.PositiveExample.ordered, ``ISA.X86.Verify.returns_positive,
+          ``ISA.X86.Eval.Numeric.returns_positive, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.VerifyWitness.positiveRun then
+      for part in [``ISA.X86.VerifyWitness.agrees, ``ISA.Spend.PositiveExample.accepted] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Verify.returns_positive then
       for part in [``ISA.X86.Verify.reachPk, ``ISA.X86.Verify.Locking.program,

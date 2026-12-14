@@ -1426,6 +1426,18 @@ SIGPUSHONLY is off. No external transition is needed.
 
 ### One-byte locking scripts on both Core targets
 
+[X86.VerifyWitness.agrees](../../BtcLean/Impl/ISA/X86/VerifyWitnessAgreement.lean)
+checks Core on the same OP_1 input with all flags off, inline
+scripts and a non-null error output. The executable responder
+supplies a one-byte allocation at `0x5500` and a vector at `0x5600`.
+It checks the caller's links and delete arguments. The proof treats
+`operator new` as a call to the model. The finite replay executes
+its linked body up to the allocator call.
+[scratch](../../BtcLean/Impl/ISA/X86/VerifyResponderRegions.lean)
+checks that the two spill ranges written by that body are outside
+the bytes required at the respective calls.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyWitnessAgreement`.
+
 [CoreSpendCheck](CoreSpendCheck.lean) also runs 1,224 cases per ISA with an empty
 scriptSig and OP_0 through OP_16 as the scriptPubKey. The cases vary both
 storage modes, three flag masks, the error pointer and the witness.

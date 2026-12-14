@@ -854,6 +854,10 @@ Checked claims:
   the x86-64 constructor and Execute proof to that same input. The
   concrete responder honors both return links and the Go calling
   convention. The reached conversion sees the same error message.
+* [X86.VerifyWitness.agrees](X86/VerifyWitnessAgreement.lean)
+  constructs the Core entry for that input and proves the checked
+  return agrees with the same specification. The proof models two
+  allocations and checks the corresponding sized deletes.
 * [Spend.scriptCheck_zero and Spend.scriptCheck_positive](Spend/Constants.lean)
   give the independent verdicts for constants with an empty scriptSig.
   OP_0 always fails. OP_1 through OP_16 fail exactly when witness
