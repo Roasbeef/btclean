@@ -93,6 +93,20 @@ rejection. Otherwise both checked Execute runs return the verdict.
 Both entry representations and runtime responses are hypotheses.
 Replay with `lake build BtcLean.Impl.ISA.Spend.PushSequenceBtcd`.
 
+[Spend.agree_pushSequence](../../BtcLean/Impl/ISA/Spend/SequenceAgreement.lean)
+uses the same ordered coins, input, flags and transaction for all
+four runs. The scriptSig is empty. The locking script has one to
+1,000 direct or length-prefixed pushes, each supplying 1 to 520
+bytes, with a 10,000-byte limit on the encoded script. Negative zero
+is false. With witness verification enabled, a nonempty witness
+also causes rejection. The clients can report different errors.
+
+The theorem assumes the documented ABI layouts, mapped images,
+entry conditions and runtime contracts. In particular, the Core
+proofs must keep the reader, all live payloads and the full header
+allocation separate. Constructing those entries for every spend
+remains open. Replay with `lake build BtcLean.Impl.ISA.Spend.SequenceAgreement`.
+
 [Spend.agree_pair](../../BtcLean/Impl/ISA/Spend/PairAgreement.lean)
 checks the same selected input on all four pins. The unlocking script
 is empty. Each locking push supplies 1 to 520 bytes and may use a

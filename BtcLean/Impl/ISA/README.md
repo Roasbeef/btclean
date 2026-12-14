@@ -1190,6 +1190,9 @@ Checked claims:
 * [Spend.agree_btcdPushSequence](Spend/PushSequenceBtcd.lean)
   proves that both btcd pins agree with Script on a sequence
   of nonempty data pushes and an empty unlocking script.
+* [Spend.agree_pushSequence](Spend/SequenceAgreement.lean) proves
+  all four verdicts agree with `scriptCheck` for an empty scriptSig
+  and one to 1,000 nonempty data pushes within the script size limit.
 * [Spend.agree_pair](Spend/PairAgreement.lean) proves all four
   verdicts equal `scriptCheck` for an empty scriptSig and two
   nonempty pushes. Only the second payload determines stack truth.
