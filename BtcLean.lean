@@ -507,6 +507,10 @@ import BtcLean.Impl.ISA.RV64.EngineParsed
 import BtcLean.Impl.ISA.RV64.EngineParserImage
 import BtcLean.Impl.ISA.RV64.EngineParseInput
 import BtcLean.Impl.ISA.RV64.EngineParseComplete
+import BtcLean.Impl.ISA.Spend.ParseFailure
+import BtcLean.Impl.ISA.RV64.EngineParseFailure
+import BtcLean.Impl.ISA.RV64.EngineParseInvalid
+import BtcLean.Impl.ISA.RV64.EngineParseRejected
 import BtcLean.Impl.ISA.RV64.EngineAssign
 import BtcLean.Impl.ISA.RV64.EngineStackCall
 import BtcLean.Impl.ISA.RV64.EngineStackStores

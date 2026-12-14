@@ -786,6 +786,25 @@ differs from 23. CLEANSTACK, SIGPUSHONLY, MINIMALDATA, WITNESS and the
 write barrier are off. The proof ends at the constructor's return.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineParseComplete`.
 
+For a malformed script, [the independent proof](../../BtcLean/Impl/ISA/Spend/ParseFailure.lean)
+shows that a successful base evaluation consumes only complete tokens.
+The selected spend therefore fails `scriptCheck` for any specification
+flags and witness. The [linked RV64 constructor](../../BtcLean/Impl/ISA/RV64/EngineParseRejected.lean)
+uses a narrower domain. CLEANSTACK, SIGPUSHONLY and the write barrier
+are off, and the locking script length differs from 23. Both the input
+and its spent coin are selected at the same valid index.
+
+* `returns_malformed_sig` checks a malformed input script of at most
+  10,000 bytes. Only the locking length is needed on this branch.
+* `returns_malformed_pk` checks both scripts' bytes and capacities.
+  The input parses completely and the locking script fails to parse.
+  Both scripts have at most 10,000 bytes.
+
+The runtime supplies the engine and script array, then constructs the
+message and boxes the error. The checked return delivers a nil engine
+and a non-nil error so the caller rejects before Execute. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EngineParseRejected`.
+
 [ExecuteEntry](../../BtcLean/Impl/ISA/RV64/ExecuteEntry.lean)
 models a caller invoking Execute with a fresh link on the engine returned
 by NewEngine. The constructor model supplies the zero script version and

@@ -113,6 +113,7 @@ import BtcLean.Impl.ISA.RV64.EngineTransaction
 import BtcLean.Impl.ISA.RV64.EngineSuccess
 import BtcLean.Impl.ISA.RV64.EngineWidthOne
 import BtcLean.Impl.ISA.RV64.EngineParseComplete
+import BtcLean.Impl.ISA.RV64.EngineParseRejected
 import BtcLean.Impl.ISA.RV64.ParseRejected
 import BtcLean.Impl.ISA.RV64.ExecuteEntry
 import BtcLean.Impl.ISA.RV64.ExecuteStep
@@ -545,6 +546,8 @@ run_cmd do
     ``ISA.RV64.NewEngine.stepOfReturn, ``ISA.RV64.NewEngine.AtLoop.parsePair,
     ``ISA.RV64.NewEngine.ParseInput.run, ``ISA.RV64.NewEngine.ParseInput.step,
     ``ISA.RV64.NewEngine.returns_complete,
+    ``ISA.RV64.NewEngine.rejectParse, ``ISA.RV64.NewEngine.InvalidInput.run,
+    ``ISA.RV64.NewEngine.returns_malformed_sig, ``ISA.RV64.NewEngine.returns_malformed_pk,
     ``ISA.RV64.Execute.enter, ``ISA.RV64.Execute.firstStep, ``ISA.RV64.Execute.toStep,
     ``ISA.RV64.Execute.callNext, ``ISA.RV64.Execute.AtStep.toNext,
     ``ISA.RV64.Execute.firstNext,
@@ -935,6 +938,7 @@ run_cmd do
       else if n == ``ISA.RV64.Execute.ZeroDispatched.resume then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leaveZero || n == ``ISA.RV64.Execute.leaveOpcode then
         ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.NewEngine.rejectParse then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Parse.returnError then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Parse.finish then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.NewEngine.leaveSuccess || n == ``ISA.RV64.NewEngine.Ready.finish then
@@ -1993,6 +1997,21 @@ run_cmd do
       for part in [``ISA.RV64.NewEngine.initStacks, ``ISA.RV64.NewEngine.AtTokenizer.initialize,
           ``ISA.RV64.NewEngine.AtCopy.finish, ``ISA.RV64.NewEngine.Ready.finish] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.returns_malformed_sig ||
+        n == ``ISA.RV64.NewEngine.returns_malformed_pk then
+      for part in [``ISA.RV64.NewEngine.InvalidInput.run, ``ISA.RV64.NewEngine.ErrorImage.after,
+          ``ISA.RV64.Parse.returns_malformed, ``ISA.RV64.NewEngine.childAway,
+          ``ISA.RV64.NewEngine.rejectParse, ``ISA.RV64.Next.checked_failed_read,
+          ``ISA.Spend.scriptCheck_parseFailure, ``ISA.Spend.verifyScript_parseFailure,
+          ``ISA.Spend.parses_of_eval_base, ``ISA.Spend.parses_of_run] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if n == ``ISA.RV64.NewEngine.returns_malformed_sig then
+        unless used.contains ``ISA.RV64.NewEngine.enterParser do
+          throwError "{n} omits the first constructor parser call"
+      else
+        for part in [``ISA.RV64.NewEngine.enterLoop, ``ISA.RV64.NewEngine.ParseInput.step,
+            ``ISA.RV64.NewEngine.requestParse] do
+          unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.returns_complete then
       for part in [``ISA.RV64.NewEngine.enterLoop, ``ISA.RV64.NewEngine.AtLoop.parsePair,
           ``ISA.RV64.NewEngine.ParseInput.step, ``ISA.RV64.NewEngine.stepOfReturn,

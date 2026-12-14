@@ -331,6 +331,11 @@ Checked claims:
   extends the successful constructor return to two bounded scripts
   that parse completely, including pushes. It keeps the same four
   runtime allocations and checks both slice capacities.
+* [RV64.NewEngine.returns_malformed_sig and returns_malformed_pk](RV64/EngineParseRejected.lean)
+  prove constructor rejection agrees with
+  [scriptCheck](Spend/ParseFailure.lean) for either malformed script
+  under the stated entry, flag and runtime conditions. The nil engine
+  and boxed error are observed at return before Execute.
 * [RV64.Execute.toStep](RV64/ExecuteEntry.lean) invokes the linked
   public method on the returned receiver. The ordinary loop saves the
   two links and receiver, then calls Step.
