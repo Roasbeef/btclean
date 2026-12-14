@@ -1674,6 +1674,9 @@ Checked claims:
 * [Spend.agree_pushSequenceOverLimit](Spend/PushLimitAgreement.lean)
   proves rejection by both clients on both targets at the first
   excess push, including a potential earlier constructor error.
+* [KeyHashFixture.xReject_of_weight](Spend/KeyHashRejectX86.lean)
+  binds a P2PKH mismatch on the selected input to the actual x86-64
+  btcd error return. The independent script check also rejects.
 * [KeyHashFixture.hashStacks_four_of_weight](Spend/KeyHashStacks.lean)
   checks all four reached stacks for the same selected input. Both
   Core callers retain HASH160 of the key and its pending commitment.

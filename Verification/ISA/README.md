@@ -211,6 +211,15 @@ the copy raises the depth to 1,001. For depths 1 through 999,
 the original top decides, subject to the unexpected witness rule.
 Replay with `lake build BtcLean.Impl.ISA.Spend.Dup`.
 
+[Spend.KeyHashFixture.xReject_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashRejectX86.lean)
+takes the same selected input, spent output and two complete pushes
+through the independent Script check and the linked x86-64 btcd run.
+For unequal hashes the checked Execute caller sees a non-nil interface,
+code 21 and the complete message. Weight supplies the input count
+bound. Both scripts and zero flags are read from the same concrete
+entry. The linked path uses explicit runtime and hash method replies.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashRejectX86`.
+
 The [four P2PKH stack results](../../BtcLean/Impl/ISA/Spend/KeyHashStacks.lean)
 use the same selected input and ordered spent coins. Both Core paths
 have released their temporary vectors and passed the depth check. Both

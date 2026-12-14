@@ -1566,6 +1566,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashOperands
 import BtcLean.Impl.ISA.Spend.KeyHashPairs
 import BtcLean.Impl.ISA.Spend.KeyHashResults
 import BtcLean.Impl.ISA.Spend.KeyHashBool
+import BtcLean.Impl.ISA.Spend.KeyHashRejectX86
 import BtcLean.Impl.ISA.Spend.KeyHashStacks
 import BtcLean.Impl.ISA.Spend.KeyHashBoundary
 import BtcLean.Impl.ISA.Spend.SplitSpends
