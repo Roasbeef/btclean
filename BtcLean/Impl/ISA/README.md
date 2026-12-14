@@ -1002,6 +1002,9 @@ Checked claims:
   checks the two stack removals and the linked comparison. The
   low byte of RAX is one exactly when HASH160 of the selected key
   matches the commitment.
+* [X86.EngineWitness.KeyHash.equalPlaced](X86/EngineWitnessEqualPlaced.lean)
+  returns the equality result to opcodeEqualVerify at +37 with the
+  signature and public key still in the first two slots.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

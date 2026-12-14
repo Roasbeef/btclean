@@ -1190,6 +1190,15 @@ matches the commitment. The stack still holds the signature and
 key. The Boolean push and verification branch come next.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqualCompared`.
 
+[X86.EngineWitness.KeyHash.equalPlaced](../../BtcLean/Impl/ISA/X86/EngineWitnessEqualPlaced.lean)
+follows the actual comparison bit in opcodeEqual. A mismatch pushes a nil
+slice. A match requests a one-byte array using the mapped descriptor.
+The modeled allocator supplies fresh zeroed storage, and the client writes
+one. Both paths check the spare slot and disabled write barrier, push the
+Boolean and return a nil error to opcodeEqualVerify +37. The wrapper
+still has to consume this result.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqualPlaced`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
