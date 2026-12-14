@@ -947,6 +947,9 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.hashStep](X86/EngineWitnessHashStep.lean)
   checks the three returns from OP_HASH160 to Step. Both words
   of the error are zero, and the three stack entries are unchanged.
+* [X86.EngineWitness.KeyHash.hashReady](X86/EngineWitnessHashReady.lean)
+  checks the depth after HASH160 and reaches the next Step at
+  byte two with the signature, key and computed digest intact.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

@@ -1303,6 +1303,11 @@ import BtcLean.Impl.ISA.X86.EngineWitnessHashPublished
 import BtcLean.Impl.ISA.X86.ExecuteHashExit
 import BtcLean.Impl.ISA.X86.EngineWitnessHashBack
 import BtcLean.Impl.ISA.X86.EngineWitnessHashStep
+import BtcLean.Impl.ISA.X86.EngineWitnessHashOrigin
+import BtcLean.Impl.ISA.X86.EngineWitnessHashContext
+import BtcLean.Impl.ISA.X86.EngineWitnessHashItems
+import BtcLean.Impl.ISA.X86.EngineWitnessHashAgain
+import BtcLean.Impl.ISA.X86.EngineWitnessHashReady
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

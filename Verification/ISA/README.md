@@ -1112,6 +1112,14 @@ and Step +331. The caller receives a nil error with the signature,
 key and computed digest intact. The stack depth check is next.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessHashStep`.
 
+[X86.EngineWitness.KeyHash.hashReady](../../BtcLean/Impl/ISA/X86/EngineWitnessHashReady.lean)
+checks the x86-64 stack depth after HASH160 and calls Step again.
+The live tokenizer now addresses the 20-byte push in the original
+locking script. The opcode index and operation count are both two.
+The first three stack entries retain all their bytes, including
+the computed digest for each choice of primitive scratch.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessHashReady`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

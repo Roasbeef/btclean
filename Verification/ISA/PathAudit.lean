@@ -615,6 +615,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSumResult
 import BtcLean.Impl.ISA.X86.EngineWitnessHashReturned
 import BtcLean.Impl.ISA.X86.EngineWitnessHashPublished
 import BtcLean.Impl.ISA.X86.EngineWitnessHashStep
+import BtcLean.Impl.ISA.X86.EngineWitnessHashReady
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -2400,6 +2401,7 @@ private def forEachCheckedPath
     ``ISA.X86.EngineWitness.KeyHash.hashReturned,
     ``ISA.X86.EngineWitness.KeyHash.hashPublished,
     ``ISA.X86.EngineWitness.KeyHash.hashStep,
+    ``ISA.X86.EngineWitness.KeyHash.hashReady,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -3863,6 +3865,40 @@ private def forEachCheckedPath
           ``ISA.X86.EngineWitness.KeyHash.DigestAt.published,
           ``ISA.SpendImages.btcdAMD64OpcodeHash160, ``ISA.X86.checked_of_decodeAt,
           ``ISA.X86.returns_block, ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.KeyHash.hashReady then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.hashStep,
+            ``ISA.X86.EngineWitness.KeyHash.HashThrough.origin,
+            ``ISA.X86.EngineWitness.KeyHash.HashOrigin.restore,
+            ``ISA.X86.EngineWitness.KeyHash.HashBack.again,
+            ``ISA.X86.EngineWitness.KeyHash.HashThrough.continueWith]),
+          (``ISA.X86.EngineWitness.KeyHash.HashThrough.origin, [
+            ``ISA.X86.EngineWitness.KeyHash.RequestAt.origin,
+            ``ISA.X86.EngineWitness.KeyHash.AfterHash.upper]),
+          (``ISA.X86.EngineWitness.KeyHash.RequestAt.origin, [
+            ``ISA.X86.EngineWitness.KeyHash.publishedRead]),
+          (``ISA.X86.EngineWitness.KeyHash.HashOrigin.restore, [
+            ``ISA.X86.Execute.StepAccess.ofParseInput, ``ISA.X86.Execute.PushSpace.ofReturned,
+            ``ISA.X86.Execute.AtCounted.next]),
+          (``ISA.X86.EngineWitness.KeyHash.HashBack.again, [``ISA.X86.Execute.repeatAfter,
+            ``ISA.X86.Execute.AtRepeat.restore,
+            ``ISA.X86.EngineWitness.KeyHash.PublishedStack.items,
+            ``ISA.X86.EngineWitness.KeyHash.HashItems.keep, ``ISA.X86.Execute.PushFrame.again,
+            ``ISA.X86.EngineWitness.KeyHash.afterHashParses]),
+          (``ISA.X86.EngineWitness.KeyHash.HashItems.keep, [``ISA.X86.Execute.PushItem.keep]),
+          (``ISA.X86.EngineWitness.KeyHash.afterHashParses, [
+            ``ISA.X86.EngineWitness.KeyHash.readHash]),
+          (``ISA.X86.EngineWitness.KeyHash.readHash, [
+            ``BtcLean.Script.Token.read_pushEncoding])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.Execute.executePairDup, ``ISA.X86.Execute.invokeSha,
+          ``ISA.X86.Execute.invokeRipemd, ``ISA.X86.Execute.invokeWrite,
+          ``ISA.X86.Execute.invokeSum, ``ISA.ShaReply.digest, ``ISA.Ripemd.Buffered.digest,
+          ``ISA.X86.Execute.hashStore, ``ISA.X86.EngineWitness.KeyHash.PlacedHash.leave,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block, ``BtcLean.Hash160.hash160] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [
