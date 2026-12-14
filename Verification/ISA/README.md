@@ -495,7 +495,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 167
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 187
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -518,7 +518,12 @@ handlers, their `[20]byte` type descriptors, the linked Hash160
 and RIPEMD-160 wrappers, SHA-256 and its RV64 trampoline. On both
 pins it includes the `Write` and `Sum` methods of Go's RIPEMD-160
 digest. These entries identify the linked methods and their bytes.
-They make no claim about the computed digest.
+They make no claim about the computed digest. Both pins include
+`opcodeEqualVerify`, `opcodeEqual`, `abstractVerify` and the
+`runtime.memequal` and `runtime.concatstring2` entries. They also supply
+the two failure strings and the `[1]byte` allocation type. RV64 pins the
+linker trampolines and x86-64 pins `memeqbody` and the `executeOpcode`
+switch table.
 
 [CoreHashImages](../../BtcLean/Impl/ISA/CoreHashImages.lean) binds
 the SHA-256 and RIPEMD-160 constructors, `Write` and `Finalize`.

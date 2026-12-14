@@ -200,7 +200,7 @@ func TestLocalCopies(t *testing.T) {
 }
 
 func TestEvalConstant(t *testing.T) {
-	for _, sym := range append([]elf.Symbol{evalConstants[0], goDispatch}, amd64Constants...) {
+	for _, sym := range append([]elf.Symbol{evalConstants[0], goDispatch, goExecute}, amd64Constants...) {
 		t.Run(sym.Name, func(t *testing.T) {
 			checkDispatchSection(t, sym)
 		})
@@ -245,9 +245,9 @@ func TestAllocationTypes(t *testing.T) {
 			binary.LittleEndian.PutUint64(body[8:], typ.ptrs)
 			body[21], body[23] = typ.align, typ.kind
 			fields := []int{0, 8, 21, 23}
-			if typ.name == "DigestType" {
+			if typ.byteArray() {
 				binary.LittleEndian.PutUint64(body[48:], byteType.address(machine))
-				binary.LittleEndian.PutUint64(body[64:], 20)
+				binary.LittleEndian.PutUint64(body[64:], typ.size)
 				fields = append(fields, 48, 64)
 				other := elf.EM_RISCV
 				if machine == elf.EM_RISCV {

@@ -51,6 +51,8 @@ var btcdSymbols = []string{
 	script + "checkScriptParses", script + "(*Engine).CheckErrorCondition",
 	script + "(*stack).PushInt", script + "(*stack).PopBool",
 	script + "(*stack).DropN", script + "(*stack).nipN", script + "(*stack).DupN",
+	script + "opcodeEqualVerify", script + "opcodeEqual", script + "abstractVerify",
+	"runtime.memequal", "runtime.concatstring2",
 	script + "opcodeHash160", scriptCrypto + "Hash160", scriptCrypto + "Ripemd160",
 	"crypto/sha256.Sum256", ripemdDigest + "Write", ripemdDigest + "Sum",
 	"runtime.newobject", "runtime.makeslice",
@@ -63,7 +65,7 @@ var btcdSymbols = []string{
 
 // The Go entry points reach these RV64 trampolines on runtime and hash calls.
 var rv64Trampolines = []string{
-	"crypto/sha256.Sum256-tramp0",
+	"crypto/sha256.Sum256-tramp0", "runtime.memequal-tramp1", "runtime.concatstring2-tramp1",
 	"runtime.gcWriteBarrier2-tramp1", "runtime.gcWriteBarrier3-tramp1",
 	"runtime.concatstring4-tramp1", "runtime.convT-tramp1",
 	"runtime.morestack_noctxt-tramp1",
@@ -119,6 +121,23 @@ var amd64Constants = []elf.Symbol{
 // opcode byte. Every entry holds an absolute eight-byte code address.
 var goDispatch = elf.Symbol{Name: "OpcodeTargets", Value: 0xb155e0, Size: 256 * 8}
 
+// The earlier executeOpcode switch uses 28 absolute targets for opcodes
+// 126 through 153 on x86-64.
+var goExecute = elf.Symbol{Name: "ExecuteTargets", Value: 0xb0ada0, Size: 28 * 8}
+
+// The failure message concatenates the name in the opcode record and
+// the static suffix addressed by abstractVerify.
+func verifyText(machine elf.Machine) []elf.Symbol {
+	name, suffix := uint64(0x58e458), uint64(0x587f22)
+	if machine == elf.EM_X86_64 {
+		name, suffix = 0xab5c9f, 0xaaf953
+	}
+	return []elf.Symbol{
+		{Name: "EqualVerifyName", Value: name, Size: 14},
+		{Name: "VerifyFailed", Value: suffix, Size: 7},
+	}
+}
+
 // The Go allocator takes a type pointer. The first 24 bytes of each
 // descriptor include the size, pointer prefix, alignment and kind.
 // These local labels identify addresses without individual ELF symbols.
@@ -136,10 +155,14 @@ func (typ allocation) address(machine elf.Machine) uint64 {
 	return typ.rv64
 }
 
-// The hash allocation also needs the array element and length, at
+func (typ allocation) byteArray() bool {
+	return typ.name == "DigestType" || typ.name == "TrueType"
+}
+
+// Byte arrays also need the array element and length, at
 // offsets 48 and 64 in the pinned 64-bit Go ABI.
 func (typ allocation) descriptorSize() uint64 {
-	if typ.name == "DigestType" {
+	if typ.byteArray() {
 		return 72
 	}
 	return 24
@@ -152,6 +175,7 @@ var allocationTypes = []allocation{
 	{"ScriptPairType", 0x4b1f00, 0x9d9380, 48, 32, 8, 17},
 	{"ByteSliceType", 0x498640, 0x9bf900, 24, 8, 8, 23},
 	byteType,
+	{"TrueType", 0x4acb00, 0x9d3e00, 1, 0, 1, 17},
 	{"DigestType", 0x4a8940, 0x9cfc40, 20, 0, 1, 17},
 }
 
@@ -176,11 +200,11 @@ func checkAllocationType(machine elf.Machine, name string, body []byte) error {
 
 			return fmt.Errorf("%s: unexpected Go allocation descriptor", name)
 		}
-		if name == "DigestType" &&
+		if typ.byteArray() &&
 			(binary.LittleEndian.Uint64(body[48:]) != byteType.address(machine) ||
 				binary.LittleEndian.Uint64(body[64:]) != typ.size) {
 
-			return fmt.Errorf("%s: expected [20]byte", name)
+			return fmt.Errorf("%s: expected [%d]byte", name, typ.size)
 		}
 		return nil
 	}
@@ -307,7 +331,9 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 		}
 		kind, flags = elf.STT_OBJECT, elf.PF_R
 	}
-	constant := evalConstant(s.Name) || allocationType(s.Name) || s.Name == goDispatch.Name
+	constant := evalConstant(s.Name) || allocationType(s.Name) ||
+		s.Name == goDispatch.Name || s.Name == goExecute.Name ||
+		s.Name == "EqualVerifyName" || s.Name == "VerifyFailed"
 	if constant {
 		kind, flags = elf.STT_OBJECT, elf.PF_R
 	}
@@ -450,6 +476,14 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, m
 		dst, suffix = spend, "DropN"
 	case script + "(*stack).DupN":
 		dst, suffix = stack, "DupN"
+	case script + "opcodeEqualVerify":
+		dst, suffix = stack, "OpcodeEqualVerify"
+	case script + "opcodeEqual":
+		dst, suffix = stack, "OpcodeEqual"
+	case script + "abstractVerify":
+		dst, suffix = stack, "AbstractVerify"
+	case "runtime.memequal":
+		dst, suffix = stack, "MemEqual"
 	case script + "opcodeHash160":
 		dst, suffix = stack, "OpcodeHash160"
 	case scriptCrypto + "Hash160":
@@ -464,7 +498,11 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, m
 		dst, suffix = stack, "Sha256"
 	case "crypto/sha256.Sum256-tramp0":
 		dst, suffix = stack, "Sha256Trampoline"
-	case "DigestType":
+	case "runtime.concatstring2":
+		dst, suffix = stack, "ConcatString2"
+	case "memeqbody":
+		dst, suffix = stack, "MemEqualBody"
+	case "DigestType", "TrueType", "EqualVerifyName", "VerifyFailed", goExecute.Name:
 		dst, suffix = stack, symbol
 	case script + "(*stack).nipN":
 		dst, suffix = spend, "NipN"
@@ -686,6 +724,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		names = append(names, scriptNum, stackMove, stackCopy)
 		names = append(names, isWitnessProgram, isPayToScriptHash)
 	} else {
+		constants = append(constants, verifyText(t.machine)...)
 		for _, typ := range allocationTypes {
 			constants = append(constants, elf.Symbol{
 				Name:  typ.name,
@@ -694,7 +733,8 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			})
 		}
 		if t.machine == elf.EM_X86_64 {
-			constants = append(constants, goDispatch)
+			names = append(names, "memeqbody")
+			constants = append(constants, goDispatch, goExecute)
 		}
 	}
 	var rodata elf.SectionIndex
@@ -808,7 +848,10 @@ namespace BtcLean.Impl.ISA.SpendImages
   scriptcrypto.Ripemd160, crypto/sha256.Sum256 and the RV64 SHA-256
   trampoline from executable load segments. It also binds the RIPEMD-160
   Write and Sum methods in executable memory and the allocation
-  type in .rodata.
+  type in .rodata. Both pins include opcodeEqualVerify, opcodeEqual,
+  abstractVerify, runtime.memequal and runtime.concatstring2.
+  The x86-64 pin includes memeqbody and the executeOpcode table.
+  Both include the two failure strings and the one-byte array type.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages
