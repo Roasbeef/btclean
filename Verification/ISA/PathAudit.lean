@@ -569,6 +569,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
+import BtcLean.Impl.ISA.RV64.EngineWitnessShaEntry
 import BtcLean.Impl.ISA.RV64.EngineWitnessDigestEntry
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashRequest
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashMapped
@@ -1639,6 +1640,7 @@ run_cmd do
     ``ISA.RV64.Execute.nipTop, ``ISA.RV64.Execute.PoppedStack.finish,
     ``ISA.RV64.Execute.returns_splitPush,
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
+    ``ISA.RV64.EngineWitness.KeyHash.sha256,
     ``ISA.RV64.EngineWitness.KeyHash.hash,
     ``ISA.RV64.EngineWitness.KeyHash.request,
     ``ISA.RV64.EngineWitness.KeyHash.mapped,
@@ -2607,6 +2609,35 @@ run_cmd do
     if n == ``ISA.RV64.EngineWitness.SequenceWit.agreesLimit then
       for part in [``ISA.RV64.Execute.returns_pushLimitAbsent,
           ``ISA.RV64.Execute.returns_pushLimitUnexpected] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.KeyHash.sha256 then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.EngineWitness.KeyHash.hash, ``ISA.RV64.EngineWitness.KeyHash.HashAt.sha,
+            ``ISA.RV64.EngineWitness.DigestLayout.guard, ``ISA.RV64.EngineWitness.DigestLayout.code]),
+          (``ISA.RV64.EngineWitness.KeyHash.HashAt.sha,
+            [``ISA.RV64.EngineWitness.KeyHash.HashAt.toSha,
+              ``ISA.RV64.EngineWitness.KeyHash.HashAt.views,
+              ``ISA.RV64.EngineWitness.KeyHash.HashLive.after, ``ISA.RV64.Execute.shaStores_framed,
+              ``ISA.RV64.NewEngine.Loaded.after]),
+          (``ISA.RV64.EngineWitness.KeyHash.HashAt.toSha,
+            [``ISA.RV64.Execute.invokeSha, ``ISA.RV64.Execute.shaStores_saved,
+              ``ISA.RV64.Execute.shaStores_zero]),
+          (``ISA.RV64.EngineWitness.KeyHash.HashLive.after,
+            [``ISA.RV64.Execute.PushItem.keep, ``ISA.RV64.NewEngine.Loaded.after]),
+          (``ISA.RV64.Execute.invokeSha, [``ISA.RV64.Execute.shaEnter,
+            ``ISA.RV64.Execute.shaClear, ``ISA.RV64.Execute.shaJump,
+            ``ISA.RV64.CheckedTrace.mapped]),
+          (``ISA.RV64.Execute.shaStores_framed,
+            [``ISA.RV64.Execute.shaSpills_framed, ``ISA.RV64.Execute.shaClearBytes_framed])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDup,
+          ``ISA.RV64.Execute.hashPop, ``ISA.RV64.Execute.hashAllocate, ``ISA.DigestInfo.rv64,
+          ``ISA.RV64.EngineWitness.KeyHash.digestReply, ``ISA.RV64.Execute.hashInvoke,
+          ``ISA.SpendImages.btcdRV64Hash160, ``ISA.SpendImages.btcdRV64Sha256,
+          ``ISA.SpendImages.btcdRV64Sha256Trampoline,
+          ``ISA.RV64.checked_arrives_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.hash then
       for (caller, parts) in [

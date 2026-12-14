@@ -1847,6 +1847,17 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.EngineWitness.KeyHash.sha256](../../BtcLean/Impl/ISA/RV64/EngineWitnessShaEntry.lean)
+follows the linked Hash160 guard and 120-byte frame allocation.
+Twenty checked stores clear the caller's stack return area before
+the call to the [SHA-256 trampoline](../../BtcLean/Impl/ISA/RV64/ExecuteShaCall.lean).
+It reaches crypto/sha256.Sum256 at `0x13ebd0` with the link back to
+Hash160 +128. The callee sees every input byte in the original key
+slice, with writable space for a 32-byte result at SP +8. Both
+original stack entries survive and the 20-byte heap object remains
+zero. This proof stops at the primitive's entry.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessShaEntry`.
+
 [RV64.EngineWitness.KeyHash.hash](../../BtcLean/Impl/ISA/RV64/EngineWitnessDigestEntry.lean)
 starts with the selected transaction and both hash images installed.
 The [pinned type](../../BtcLean/Impl/ISA/Digest.lean) names a 20-byte
