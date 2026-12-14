@@ -3888,6 +3888,24 @@ layout and service contracts, the final return agrees with
 0 for success or 2 for false.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifySplitSpend`.
 
+[The concrete x86-64 caller](../../BtcLean/Impl/ISA/X86/VerifySplitPool.lean)
+uses the selected input's `scriptSig` and the matching coin's
+`scriptPubKey`. The [pool service](../../BtcLean/Impl/ISA/X86/VerifySplitPoolRuntime.lean)
+tracks the first payload through the unlocking return. The locking
+call allocates its own reader and grows the one-slot stack to two.
+The final return to `0x5000` agrees with `scriptCheck .none` without
+an extra layout or runtime hypothesis.
+
+[Both Core callers](../../BtcLean/Impl/ISA/Core/SplitScript.lean)
+store the unlocking bytes at `0x2100`. Even with a five-byte push
+prefix, the 520-byte payload ends below the locking object at
+`0x3000`. The [RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifySplitFixtureScripts.lean)
+retains the locking bytes at `0x10000` and the
+[resolved copy and release targets](../../BtcLean/Impl/ISA/RV64/VerifySplitFixtureStack.lean).
+Replay the caller proofs with
+`lake build BtcLean.Impl.ISA.X86.VerifySplitPool BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack`
+and check the dependencies with `lake env lean Verification/ISA/PathAudit.lean`.
+
 [X86.Verify.returns_sequence](../../BtcLean/Impl/ISA/X86/VerifySequenceSpend.lean)
 checks the empty unlocking script and up to 1,000 nonempty pushes
 in the locking script. The last element determines legacy truth.

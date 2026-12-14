@@ -1027,6 +1027,16 @@ Checked claims:
 * [X86.Verify.returns_splitPush](X86/VerifySplitSpend.lean)
   checks both returns, the top item and cleanup for one push per
   script at zero flags. The verifier agrees with `scriptCheck`.
+* [X86.Verify.SequencePool.Split.agrees](X86/VerifySplitPool.lean)
+  constructs that caller and the service replies from the selected
+  input and coin. With one push of 1 to 520 bytes per script, the
+  linked verifier returns to `0x5000` after releasing both items.
+* [Core.SplitScript.scripts](Core/SplitScript.lean) installs the
+  selected `scriptSig` at `0x2100` for both Core callers.
+  [RV64.VerifySplitFixture.unlocking](RV64/VerifySplitFixtureScripts.lean)
+  identifies the unlocking bytes, and
+  [pushLibrary](RV64/VerifySplitFixtureStack.lean) supplies the
+  resolved copy service for multi-byte unlocking payloads.
 * [X86.Verify.returns_sequence](X86/VerifySequenceSpend.lean)
   checks both interpreter calls and the final verdict on the
   x86-64 verifier for up to 1,000 nonempty pushes.

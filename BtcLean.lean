@@ -744,6 +744,14 @@ import BtcLean.Impl.ISA.X86.VerifySplitResult
 import BtcLean.Impl.ISA.X86.VerifySplitFinish
 import BtcLean.Impl.ISA.X86.VerifySplitRuntime
 import BtcLean.Impl.ISA.X86.VerifySplitSpend
+import BtcLean.Impl.ISA.Core.SplitScript
+import BtcLean.Impl.ISA.X86.VerifySplitPoolMemory
+import BtcLean.Impl.ISA.X86.VerifySplitPoolScripts
+import BtcLean.Impl.ISA.X86.VerifySplitPoolRuntime
+import BtcLean.Impl.ISA.X86.VerifySplitPool
+import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
+import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
+import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack
 import BtcLean.Impl.ISA.Core.SequenceWitness
 import BtcLean.Impl.ISA.X86.VerifySequencePoolWitnessMemory
 import BtcLean.Impl.ISA.X86.VerifySequencePoolWitness

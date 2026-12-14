@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.VerifySequencePoolFirst
   cases the resolved copy import survives through the caller frame.
 
   Checked claims:
+  * A separate one-slot stack can grow under a new reader.
   * Growth always has a fresh doubled array and a separate data slot.
   * The spare branch excludes both allocator spill words from the slot.
   * The interpreter's runtime contract holds for the selected branch.
@@ -65,6 +66,15 @@ private theorem full (ready : Supply s.mem items.length)
     ?_, separate (by decide) (by decide) (by decide), fun _ _ => library _⟩
   · exact (held (by decide +kernel)).mono fun _ h => .inl (insertingLive h)
   exact (held (by decide)).mono fun _ h => .inl (insertingLive h)
+
+/-- A one-slot stack inherited from scriptSig grows to two slots.
+The old reader is gone. The current reader is sized for precisely
+the locking payload, independently of the unlocking payload. -/
+theorem secondPush {bytes : List UInt8} (ready : Supply s.mem 1)
+    (first : bytes.length ≤ 520) (size : n ≤ 520) :
+    FullRuntime permissions (inserting live (reader n) n [(payload 0, bytes)]) respond
+      0 move sp low 0x6000 stack (headers 1) (reader n) 1 n s :=
+  full ready (lower.empty.append (by decide) first) (by simp) size size
 
 private theorem spareSpace (earlier : Earlier live items) (small : cap ≤ 520)
     (bound : count ≤ 2000) :

@@ -491,6 +491,14 @@ import BtcLean.Impl.ISA.X86.VerifySplitResult
 import BtcLean.Impl.ISA.X86.VerifySplitFinish
 import BtcLean.Impl.ISA.X86.VerifySplitRuntime
 import BtcLean.Impl.ISA.X86.VerifySplitSpend
+import BtcLean.Impl.ISA.Core.SplitScript
+import BtcLean.Impl.ISA.X86.VerifySplitPoolMemory
+import BtcLean.Impl.ISA.X86.VerifySplitPoolScripts
+import BtcLean.Impl.ISA.X86.VerifySplitPoolRuntime
+import BtcLean.Impl.ISA.X86.VerifySplitPool
+import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
+import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
+import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack
 import BtcLean.Impl.ISA.X86.VerifySplitPrior
 import BtcLean.Impl.ISA.X86.VerifySplitEntry
 import BtcLean.Impl.ISA.X86.VerifySequencePool
@@ -759,6 +767,45 @@ run_cmd do
       ``ISA.RV64.VerifySequencePool.excess, ``ISA.RV64.VerifySequencePool.runtime,
       ``ISA.RV64.VerifySequencePool.fills, ``ISA.RV64.VerifySequencePool.atDelete] do
     unless entryDeps.contains part do throwError "The RV64 entry proof omits {part}"
+  for (root, required) in [
+      (``ISA.RV64.VerifySplitFixture.body,
+        [``ISA.RV64.VerifySequenceFixture.kept, ``ISA.RV64.VerifyWitness.away,
+         ``ISA.RV64.VerifySequenceFixture.outside]),
+      (``ISA.RV64.VerifySplitFixture.stub,
+        [``ISA.RV64.VerifySequenceFixture.kept, ``ISA.RV64.VerifyWitness.away,
+         ``ISA.RV64.VerifySequenceFixture.outside]),
+      (``ISA.RV64.VerifySplitFixture.loaded,
+        [``ISA.RV64.VerifySequenceFixture.loaded, ``ISA.Core.SplitScript.frame,
+         ``ISA.Core.SplitScript.apart]),
+      (``ISA.RV64.VerifySplitFixture.environment,
+        [``ISA.RV64.VerifySequenceFixture.environment, ``ISA.Core.SplitScript.frame]),
+      (``ISA.RV64.VerifySplitFixture.ready,
+        [``ISA.RV64.VerifySequenceFixture.ready, ``ISA.Core.SplitScript.frame]),
+      (``ISA.RV64.VerifySplitFixture.sigRange,
+        [``ISA.RV64.VerifySequenceFixture.kept, ``ISA.RV64.VerifySequenceFixture.readable,
+         ``ISA.RV64.VerifyWitness.away]),
+      (``ISA.RV64.VerifySplitFixture.locking,
+        [``ISA.RV64.VerifySequenceFixture.locking, ``ISA.Core.SplitScript.frame,
+         ``ISA.Core.Storage.after, ``ISA.Core.ScriptRange.after]),
+      (``ISA.RV64.VerifySplitFixture.unlocking,
+        [``ISA.Core.SplitScript.scripts, ``ISA.RV64.VerifySplitFixture.locking]),
+      (``ISA.RV64.VerifySplitFixture.suffix,
+        [``ISA.RV64.VerifySequenceFixture.suffix, ``ISA.Core.SplitScript.frame]),
+      (``ISA.RV64.VerifySplitFixture.legacy,
+        [``ISA.RV64.VerifySplitFixture.stub, ``ISA.RV64.VerifySplitFixture.suffix,
+         ``ISA.RV64.VerifyWitness.away]),
+      (``ISA.RV64.VerifySplitFixture.copy,
+        [``ISA.RV64.VerifySequenceFixture.copy, ``ISA.RV64.VerifySplitFixture.suffix,
+         ``ISA.Core.SplitScript.frame]),
+      (``ISA.RV64.VerifySplitFixture.tables,
+        [``ISA.RV64.VerifySequenceFixture.tables, ``ISA.Core.SplitScript.frame]),
+      (``ISA.RV64.VerifySplitFixture.library,
+        [``ISA.RV64.VerifySequenceFixture.library, ``ISA.Core.SplitScript.frame]),
+      (``ISA.RV64.VerifySplitFixture.pushLibrary,
+        [``ISA.RV64.VerifySplitFixture.library, ``ISA.RV64.VerifySequencePool.moves])] do
+    let direct := (env.find? root).get!.getUsedConstantsAsSet
+    for part in required do
+      unless direct.contains part do throwError "{root} missing direct edge to {part}"
   for root in [``ISA.X86.Verify.SequencePool.entry, ``ISA.X86.Verify.SequencePool.entryLimit] do
     let used := deps root
     for part in [``ISA.X86.Verify.SequencePool.runtime, ``ISA.X86.Verify.SequencePool.history,
@@ -1713,6 +1760,7 @@ run_cmd do
     ``ISA.X86.VerifyWitness.agrees, ``ISA.X86.VerifyWitness.positiveRun,
     ``ISA.X86.VerifyPairExample.agrees, ``ISA.X86.VerifyPairExample.accepted,
     ``ISA.X86.Verify.returns_splitPush,
+    ``ISA.X86.Verify.SequencePool.Split.agrees,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -4420,7 +4468,37 @@ run_cmd do
           ``ISA.X86.Eval.Numeric.returns_positive, ``ISA.X86.checked_arrives_block,
           ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
-    if n == ``ISA.X86.Verify.returns_splitPush then
+    if n == ``ISA.X86.Verify.SequencePool.Split.agrees then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Core.SplitScript.single, ``ISA.X86.Verify.SequencePool.Split.context,
+          ``ISA.X86.Verify.SequencePool.Split.original,
+          ``ISA.X86.Verify.SequencePool.Split.supply,
+          ``ISA.X86.Verify.SequencePool.Split.locking,
+          ``ISA.X86.Verify.SequencePool.Split.unlocking,
+          ``ISA.X86.Verify.SequencePool.Split.caller,
+          ``ISA.X86.Verify.SequencePool.Split.guards,
+          ``ISA.X86.Verify.SequencePool.Split.unlockLibrary,
+          ``ISA.X86.Verify.SequencePool.Split.unlockHeap,
+          ``ISA.X86.Verify.SequencePool.Split.runtime, ``ISA.X86.Verify.returns_splitPush] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.Core.SplitScript.frame, ``ISA.Core.SplitScript.apart,
+          ``ISA.Core.SplitScript.scripts, ``ISA.Core.SequenceScript.readSize,
+          ``ISA.Core.SequenceScript.script, ``ISA.X86.Verify.SequencePool.Split.resources,
+          ``ISA.X86.Verify.SequencePool.Split.inherited,
+          ``ISA.X86.Verify.SequencePool.secondPush,
+          ``ISA.X86.Verify.SequencePool.Supply.allocations,
+          ``ISA.X86.Verify.SequencePool.Supply.reader,
+          ``ISA.X86.Verify.SequencePool.Supply.first,
+          ``ISA.X86.Verify.SequencePool.Supply.give,
+          ``ISA.X86.Verify.SequencePool.Supply.delete, ``ISA.X86.Verify.SequencePool.firstRead,
+          ``ISA.X86.Verify.SequencePool.library, ``ISA.X86.Verify.SequencePool.readerRelease,
+          ``ISA.X86.Verify.SequencePool.arrayRelease,
+          ``ISA.X86.Verify.SequencePool.stackReleases, ``ISA.X86.Verify.SequencePool.payloadAt,
+          ``ISA.X86.Verify.SequencePool.readAt, ``ISA.X86.Verify.SequencePool.headerAt,
+          ``ISA.X86.Verify.SequencePool.deleteAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.returns_splitPush ||
+        n == ``ISA.X86.Verify.SequencePool.Split.agrees then
       for part in [``ISA.Spend.scriptCheck_splitPush, ``ISA.Spend.scriptCheck_splitPushes,
           ``ISA.X86.Verify.reachSplitPush, ``ISA.X86.Verify.skipBackup,
           ``ISA.X86.Verify.UnlockPushed.pass, ``ISA.X86.Eval.Payload.returns_single,
