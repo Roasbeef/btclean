@@ -555,6 +555,11 @@ import BtcLean.Impl.ISA.X86.EvalPayloadReturn
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
+import BtcLean.Impl.ISA.X86.VerifyPushTest
+import BtcLean.Impl.ISA.X86.VerifyPushTemplates
+import BtcLean.Impl.ISA.X86.VerifyPushFinish
+import BtcLean.Impl.ISA.X86.VerifyPushEntry
+import BtcLean.Impl.ISA.X86.VerifyPushSpend
 import BtcLean.Impl.ISA.X86.EvalNopCount
 import BtcLean.Impl.ISA.X86.EvalNopDispatch
 import BtcLean.Impl.ISA.X86.EvalNopFrame

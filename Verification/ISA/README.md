@@ -3428,6 +3428,15 @@ offset 750. It skips payload deletion, releases the 24-byte element
 and returns false. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyZero`.
 
+[X86.Verify.returns_payload](../../BtcLean/Impl/ISA/X86/VerifyPushSpend.lean)
+checks the final truth scan on the item produced by EvalScript.
+False items reach the error path before the witness check. True
+items reach the P2SH and witness tests when enabled. A complete
+data push cannot be either template, even at a length of 23 bytes.
+The proof uses the selected input's witness emptiness and follows
+both stack deallocations through the caller return.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyPushSpend`.
+
 [X86.Verify.returns_zero](../../BtcLean/Impl/ISA/X86/VerifyZeroSpend.lean)
 starts at VerifyScript for an empty scriptSig and a scriptPubKey
 containing just OP_0. SIGPUSHONLY and MINIMALDATA are off. The

@@ -81,6 +81,40 @@ theorem Zero.cleanup (h : Zero p live remaining s.mem bias sp low fs canary r)
     start.2.2.1, ctx.tls, ctx.away, h.key, now.value⟩
 
 /-- When MINIMALDATA is off, the locking call has the flags, frame
+and empty stack required by the stack copy path. -/
+theorem Zero.copyArguments {bytes : List UInt8}
+    (h : Zero p live remaining s.mem bias sp low fs canary r)
+    (ctx : Context p s.mem bias sp fs (r 9) canary)
+    (minimal : (r 1).truncate 32 &&& 64 = 0)
+    (locking : Locking p s.mem (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 6) data stop bytes)
+    (path : CheckedTrace p s t)
+    (start : LockingCall (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem t) :
+    Eval.Program p t.mem (bias + coreAMD64EvalScriptBase) sp fs (r 9) canary
+      (bias + coreAMD64VerifyScriptBase + 523) t.regs data stop bytes ∧
+    (t.regs 2).truncate 32 &&& 64 = 0 ∧
+    Eval.Numeric.LiveExit live (bias + coreAMD64EvalScriptBase) sp (t.regs 7) (r 9) ∧
+    Resources p live t.mem (bias + coreAMD64EvalScriptBase + 1094) sp low (t.regs 7) fs canary ∧
+    Core.Output.Header t.mem (t.regs 7) 0 0 0 ∧
+    Eval.Outside (r 9) (t.regs 9) (t.regs 7) 24 ∧
+    (⟨bias + coreAMD64EvalScriptBase, t.regs, t.flags, t.mem, fs⟩ : State) = t := by
+  have prog := locking.program ctx path start
+  obtain ⟨⟨pc, tls, _, _, _, dst, _, flag, _, _, output, _⟩, keep, _, _, vectors, _⟩ := start
+  have reserved := liveExit h.image h.frame ctx.status (fun nz => (h.status nz).mono h.subset)
+  have copy := h.copy.after path (keep _ _ ctx.away)
+  rw [eval_location] at pc
+  have entry : (⟨bias + coreAMD64EvalScriptBase, t.regs, t.flags, t.mem, fs⟩ : State) = t := by
+    rw [← pc, ← tls]
+  have separate : Eval.Outside (r 9) (t.regs 9) (t.regs 7) 24 := by
+    rw [dst, output]
+    refine ⟨?_, ?_, fun nz => (ctx.status nz).2.field 1984 24 (by decide)⟩
+    all_goals
+      rw [BitVec.add_assoc]
+      apply DisjointRead.atOffsets
+      decide
+  exact ⟨prog, by rw [flag, minimal], by rw [dst]; exact reserved,
+    by rw [dst]; exact copy, by rw [dst]; exact vectors.empty, separate, entry⟩
+
+/-- When MINIMALDATA is off, the locking call has the flags, frame
 and empty stack required by the OP_0 copy path. -/
 theorem Zero.arguments {bytes : List UInt8}
     (h : Zero p live remaining s.mem bias sp low fs canary r)
@@ -101,23 +135,9 @@ theorem Zero.arguments {bytes : List UInt8}
     StackCopy.Runtime p live response (bias + coreAMD64EvalScriptBase + 1094 + -0x677e6)
       (low + 16) ⟨bias + coreAMD64EvalScriptBase, t.regs, t.flags, t.mem, fs⟩ ∧
     (⟨bias + coreAMD64EvalScriptBase, t.regs, t.flags, t.mem, fs⟩ : State) = t := by
-  have prog := locking.program ctx path start
-  obtain ⟨⟨pc, tls, _, _, _, dst, _, flag, _, _, output, _⟩, keep, _, _, vectors, _⟩ := start
-  have reserved := liveExit h.image h.frame ctx.status (fun nz => (h.status nz).mono h.subset)
-  have copy := h.copy.after path (keep _ _ ctx.away)
-  rw [eval_location] at pc
-  have entry : (⟨bias + coreAMD64EvalScriptBase, t.regs, t.flags, t.mem, fs⟩ : State) = t := by
-    rw [← pc, ← tls]
-  have separate : Eval.Outside (r 9) (t.regs 9) (t.regs 7) 24 := by
-    rw [dst, output]
-    refine ⟨?_, ?_, fun nz => (ctx.status nz).2.field 1984 24 (by decide)⟩
-    all_goals
-      rw [BitVec.add_assoc]
-      apply DisjointRead.atOffsets
-      decide
-  exact ⟨prog, by rw [flag, minimal], by rw [dst]; exact reserved,
-    by rw [dst]; exact copy, by rw [dst]; exact vectors.empty, separate,
-    by rw [entry]; exact alloc, entry⟩
+  obtain ⟨prog, off, reserved, copy, header, separate, entry⟩ :=
+    h.copyArguments ctx minimal locking path start
+  exact ⟨prog, off, reserved, copy, header, separate, by rw [entry]; exact alloc, entry⟩
 
 /-- The caller's actual arguments supply the interpreter flags and
 empty main stack. OP_0 returns one empty item through the second link. -/

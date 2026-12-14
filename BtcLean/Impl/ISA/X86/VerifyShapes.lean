@@ -18,6 +18,7 @@ import BtcLean.Impl.ISA.SpendImages
   * Both return false on short scripts and restore the saved registers.
   * Both return false when a positive number precedes OP_NOP at
     each length that requires examining a candidate program.
+  * A push opcode from 1 through 78 also rules out both templates.
   * The canary and return address survive the private frame writes.
 -/
 
@@ -63,6 +64,20 @@ def NumberHead (p : Permissions) (m : Memory) (sp obj data : Word) (width len : 
   UserSpan p.readable data len ∧ DisjointRead sp width data len ∧
   81 ≤ (m data).toNat ∧ (m data).toNat ≤ 96 ∧ m (data + 1) = 97
 
+/-- A readable candidate starts with a data push or with a
+positive number and an OP_NOP in place of a valid program length. -/
+def OffTemplate (p : Permissions) (m : Memory) (sp obj data : Word) (width len : Nat) : Prop :=
+  UserSpan p.readable obj 8 ∧ DisjointRead sp width obj 32 ∧
+  UserSpan p.readable data len ∧ DisjointRead sp width data len ∧
+  1 ≤ (m data).toNat ∧ (m data).toNat ≤ 96 ∧
+  ((m data).toNat ≤ 78 ∨ 81 ≤ (m data).toNat ∧ m (data + 1) = 97)
+
+/-- A numeric head followed by OP_NOP cannot match a template. -/
+theorem NumberHead.offTemplate {width : Nat} {obj : Word}
+    (h : NumberHead p m sp obj data width n) : OffTemplate p m sp obj data width n := by
+  obtain ⟨ptr, obj, read, gap, first, last, second⟩ := h
+  exact ⟨ptr, obj, read, gap, by omega, last, .inr ⟨first, second⟩⟩
+
 private theorem above (x y : Word) :
     (!(decide (x.toNat < y.toNat) || (x == y))) = decide (y.toNat < x.toNat) := by
   apply Bool.eq_iff_iff.mpr
@@ -86,15 +101,15 @@ private theorem firstRead {heap : Memory} {width : Nat}
   rw [show data + BitVec.ofNat 64 0 = data from BitVec.add_zero data] at access
   exact ⟨access, by rw [BtcLean.Impl.Btcd.RiscV.readByte, first]⟩
 
-/-- With at most 202 bytes, a numeric head at candidate lengths
+/-- With at most 10000 bytes, a suitable head at candidate lengths
 ensures that the P2SH check returns false for either storage mode. -/
-theorem p2shMiss (mapped : Mapped base coreAMD64IsPayToScriptHash m)
+theorem p2shMissWith (mapped : Mapped base coreAMD64IsPayToScriptHash m)
     (safe : DisjointRead sp 24 base coreAMD64IsPayToScriptHash.size)
     (read : UserSpan p.readable sp 32) (write : UserSpan p.writable sp 24)
     (stack : r 4 = sp + 24) (link : (readLE m (r 4) 8).toNat < 2 ^ 47)
     (size : UserSpan p.readable (r 7 + 28) 4) (apart : DisjointRead sp 24 (r 7 + 28) 4)
-    (layout : Core.Storage m (r 7) data n) (bound : n ≤ 202)
-    (head : 4 ≤ n → n ≤ 42 → NumberHead p m sp (r 7) data 24 n)
+    (layout : Core.Storage m (r 7) data n) (bound : n ≤ 10000)
+    (head : 4 ≤ n → n ≤ 42 → OffTemplate p m sp (r 7) data 24 n)
     (tls : UserSpan p.readable (fs + 40) 8) (key : DisjointRead sp 24 (fs + 40) 8)
     (ex : UserSpan p.executable base coreAMD64IsPayToScriptHash.size) :
     Returns p ⟨base, r, f, m, fs⟩ (ShortReturn r m sp fs 24) := by
@@ -191,6 +206,21 @@ theorem p2shMiss (mapped : Mapped base coreAMD64IsPayToScriptHash m)
         intro j h0 h4 _
         simp [put_apply, h0, old j h0 h4])
 
+/-- With at most 202 bytes, a numeric head at candidate lengths
+ensures that the P2SH check returns false for either storage mode. -/
+theorem p2shMiss (mapped : Mapped base coreAMD64IsPayToScriptHash m)
+    (safe : DisjointRead sp 24 base coreAMD64IsPayToScriptHash.size)
+    (read : UserSpan p.readable sp 32) (write : UserSpan p.writable sp 24)
+    (stack : r 4 = sp + 24) (link : (readLE m (r 4) 8).toNat < 2 ^ 47)
+    (size : UserSpan p.readable (r 7 + 28) 4) (apart : DisjointRead sp 24 (r 7 + 28) 4)
+    (layout : Core.Storage m (r 7) data n) (bound : n ≤ 202)
+    (head : 4 ≤ n → n ≤ 42 → NumberHead p m sp (r 7) data 24 n)
+    (tls : UserSpan p.readable (fs + 40) 8) (key : DisjointRead sp 24 (fs + 40) 8)
+    (ex : UserSpan p.executable base coreAMD64IsPayToScriptHash.size) :
+    Returns p ⟨base, r, f, m, fs⟩ (ShortReturn r m sp fs 24) := by
+  exact p2shMissWith mapped safe read write stack link size apart layout (by omega)
+    (fun lo hi => (head lo hi).offTemplate) tls key ex
+
 /-- The linked IsPayToScriptHash returns false on zero through three
 script bytes. The only write is the canary spill in its private frame. -/
 theorem shortP2SH (mapped : Mapped base coreAMD64IsPayToScriptHash m)
@@ -245,7 +275,7 @@ private theorem belowEq (x y : Word) :
   simp only [Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq, ← BitVec.toNat_inj]
   omega
 
-private theorem inWindow (n : Nat) (bound : n ≤ 202) :
+private theorem inWindow (n : Nat) (bound : n ≤ 10000) :
     let x := BitVec.zeroExtend 64 (BitVec.truncate 32 (0 + (word (n + 29) + (0 + -33))))
     decide ((BitVec.zeroExtend 64 (BitVec.truncate 32 x)).toNat ≤
       (BitVec.zeroExtend 64 (BitVec.truncate 32 (38 : Word))).toNat) =
@@ -261,17 +291,17 @@ private theorem inWindow (n : Nat) (bound : n ≤ 202) :
     change _ ↔ 33 ≤ n + 29 ∧ n + 29 ≤ 71
     omega
   rw [limits]
-  have small : word (n + 29) ≤ 231 := by
+  have small : word (n + 29) ≤ 10029 := by
     rw [BitVec.le_def, exactSize]
-    change n + 29 ≤ 231
+    change n + 29 ≤ 10029
     omega
   generalize word (n + 29) = size at small ⊢
   bv_decide
 
-private theorem nonzero (b : BitVec 8) (lo : 81 ≤ b.toNat) :
+private theorem nonzero (b : BitVec 8) (lo : 1 ≤ b.toNat) :
     (BitVec.zeroExtend 64 (BitVec.truncate 32
       (BitVec.signExtend 64 (BitVec.truncate 8 (b.zeroExtend 64)))) == 0) ≠ true := by
-  have lower : 81 ≤ b := BitVec.le_def.mpr lo
+  have lower : 1 ≤ b := BitVec.le_def.mpr lo
   bv_decide
 
 private theorem version (b : BitVec 8) (lo : 81 ≤ b.toNat) (hi : b.toNat ≤ 96) :
@@ -283,6 +313,14 @@ private theorem version (b : BitVec 8) (lo : 81 ≤ b.toNat) (hi : b.toNat ≤ 9
   have upper : b ≤ 96 := BitVec.le_def.mpr hi
   bv_decide
 
+private theorem pushVersion (b : BitVec 8) (hi : b.toNat ≤ 78) :
+    decide (((15 : BitVec 8).zeroExtend 64 <<< 56).toNat <
+      (BitVec.zeroExtend 64 (BitVec.truncate 32 (0 + (b.zeroExtend 64 + (0 + -81)))) <<<
+        56).toNat) = true := by
+  rw [decide_eq_true_eq, ← BitVec.lt_def]
+  have upper : b ≤ 78 := BitVec.le_def.mpr hi
+  bv_decide
+
 private theorem badLength (n : Nat) (small : n ≤ 42) :
     (!((97 : BitVec 8).zeroExtend 64 + 2 == word n)) = true := by
   rw [Bool.not_eq_true', beq_eq_false_iff_ne, Ne, ← BitVec.toNat_inj]
@@ -291,16 +329,16 @@ private theorem badLength (n : Nat) (small : n ≤ 42) :
   omega
 
 set_option maxHeartbeats 450000 in
--- Each storage layout branches on size and checks two linked reads before the common return.
-/-- With at most 202 bytes, a numeric opcode followed by OP_NOP
-prevents the witness program length from matching any candidate. -/
-theorem witnessMiss (mapped : Mapped base coreAMD64IsWitnessProgram m)
+-- Each storage layout branches on size and checks the linked reads before the common return.
+/-- With at most 10000 bytes, a push or a numeric opcode followed by
+OP_NOP prevents any witness program from matching. -/
+theorem witnessMissWith (mapped : Mapped base coreAMD64IsWitnessProgram m)
     (safe : DisjointRead sp 72 base coreAMD64IsWitnessProgram.size)
     (read : UserSpan p.readable sp 80) (write : UserSpan p.writable sp 72)
     (stack : r 4 = sp + 72) (link : (readLE m (r 4) 8).toNat < 2 ^ 47)
     (size : UserSpan p.readable (r 7 + 28) 4) (apart : DisjointRead sp 72 (r 7 + 28) 4)
-    (layout : Core.Storage m (r 7) data n) (bound : n ≤ 202)
-    (head : 4 ≤ n → n ≤ 42 → NumberHead p m sp (r 7) data 72 n)
+    (layout : Core.Storage m (r 7) data n) (bound : n ≤ 10000)
+    (head : 4 ≤ n → n ≤ 42 → OffTemplate p m sp (r 7) data 72 n)
     (tls : UserSpan p.readable (fs + 40) 8) (key : DisjointRead sp 72 (fs + 40) 8)
     (ex : UserSpan p.executable base coreAMD64IsWitnessProgram.size) :
     Returns p ⟨base, r, f, m, fs⟩ (ShortReturn r m sp fs 72) := by
@@ -357,7 +395,10 @@ theorem witnessMiss (mapped : Mapped base coreAMD64IsWitnessProgram m)
     refine ⟨readFirst, ?_⟩
     rw [firstByte, ite_eq_right (nonzero _ first)]
     x86_block image
-    rw [above, ite_eq_right (version _ first last)]
+    rcases second with push | ⟨number, second⟩
+    · rw [above, ite_eq_left (pushVersion _ push)]
+      exact miss _ (by exact top) (by exact keep) (.inr ⟨rfl, rfl⟩)
+    rw [above, ite_eq_right (version _ number last)]
     x86_block image
     simp only [VectorFrame.zeroAdd, arg, ptr]
     have readNext := bytes.field 1 1 (by omega)
@@ -383,7 +424,10 @@ theorem witnessMiss (mapped : Mapped base coreAMD64IsWitnessProgram m)
       refine ⟨readFirst, ?_⟩
       rw [firstByte, ite_eq_right (nonzero _ first)]
       x86_block image
-      rw [above, ite_eq_right (version _ first last)]
+      rcases second with push | ⟨number, second⟩
+      · rw [above, ite_eq_left (pushVersion _ push)]
+        exact miss _ (by exact top) (by exact keep) (.inr ⟨rfl, rfl⟩)
+      rw [above, ite_eq_right (version _ number last)]
       x86_block image
       simp only [VectorFrame.zeroAdd]
       have unbias : word (n + 29) - 29 = word n := by
@@ -398,6 +442,21 @@ theorem witnessMiss (mapped : Mapped base coreAMD64IsWitnessProgram m)
       exact miss _ (by exact top) (by exact keep) (.inr ⟨rfl, rfl⟩)
     rw [ite_eq_right (by simp [ok])]
     exact miss _ top keep (.inl rfl)
+
+/-- With at most 202 bytes, a numeric opcode followed by OP_NOP
+prevents the witness program length from matching any candidate. -/
+theorem witnessMiss (mapped : Mapped base coreAMD64IsWitnessProgram m)
+    (safe : DisjointRead sp 72 base coreAMD64IsWitnessProgram.size)
+    (read : UserSpan p.readable sp 80) (write : UserSpan p.writable sp 72)
+    (stack : r 4 = sp + 72) (link : (readLE m (r 4) 8).toNat < 2 ^ 47)
+    (size : UserSpan p.readable (r 7 + 28) 4) (apart : DisjointRead sp 72 (r 7 + 28) 4)
+    (layout : Core.Storage m (r 7) data n) (bound : n ≤ 202)
+    (head : 4 ≤ n → n ≤ 42 → NumberHead p m sp (r 7) data 72 n)
+    (tls : UserSpan p.readable (fs + 40) 8) (key : DisjointRead sp 72 (fs + 40) 8)
+    (ex : UserSpan p.executable base coreAMD64IsWitnessProgram.size) :
+    Returns p ⟨base, r, f, m, fs⟩ (ShortReturn r m sp fs 72) := by
+  exact witnessMissWith mapped safe read write stack link size apart layout (by omega)
+    (fun lo hi => (head lo hi).offTemplate) tls key ex
 
 /-- The linked IsWitnessProgram returns false on zero through three
 bytes. Only the private 72-byte frame can change. -/
