@@ -53,21 +53,25 @@ for name in SailExecuteText SailExecuteLayout SailExecuteLoaded SailExecuteCalls
     SailExecuteReturnReply SailExecuteReturnTail SailExecuteReturn SailExecuteReturnExample \
     SailExecuteSequenceRAM SailExecuteSequence \
     SailExecuteSplitConstructor SailExecuteSplitReturn SailExecuteSplitRAM \
-    SailExecuteSplitPath SailExecuteSplit; do
+    SailExecuteSplitPath SailExecuteSplit SailExecuteDupText SailExecuteDupLoaded \
+    SailExecuteDupRAM SailExecuteDupPath SailExecuteDup; do
     lake env lean -j1 -M7650 -R Verification/ISA -o "$work/$name.olean" \
         "Verification/ISA/$name.lean"
 done
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteAudit.lean
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteSplitAudit.lean
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteDupAudit.lean
 for name in SailVerifySequenceText SailVerifySequenceReply SailVerifySequencePath \
     SailVerifySequenceCalls SailVerifySequenceLoop SailVerifySequenceReturn \
     SailVerifySequence SailVerifySequenceJoint SailVerifySplitCalls SailVerifySplit \
-    SailVerifySplitInitial SailVerifySplitJoint; do
+    SailVerifySplitInitial SailVerifySplitJoint SailVerifyDupCalls SailVerifyDup \
+    SailVerifyDupJoint; do
     lake env lean -j1 -M7650 -R Verification/ISA -o "$work/$name.olean" \
         "Verification/ISA/$name.lean"
 done
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifySequenceAudit.lean
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifySplitAudit.lean
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyDupAudit.lean
 lake env lean -R Verification/ISA Verification/ISA/SailFinality.lean
 lake env lean -R Verification/ISA -o "$work/SailScript.olean" Verification/ISA/SailScript.lean
 lake env lean -R Verification/ISA Verification/ISA/SailParserExample.lean
@@ -89,6 +93,7 @@ echo "Checked the paired constructor and public Execute returns at both depth br
 echo "Checked the selected input and paired btcd returns through the first excess push."
 echo "Checked all four push verdicts with both RV64 returns paired to Sail."
 echo "Checked both paired RV64 returns and all four verdicts for one push per script."
+echo "Checked both paired RV64 returns and all four verdicts for a push followed by OP_DUP."
 echo "Read both concrete stack entries and the nil Go error on the paired two-push return."
 echo "Checked paired RV64 GetScriptOp, GetSigOpCount and stopped or successful Next returns."
 echo "Checked paired RV64 complete parses, both concrete constructor calls and scanner hits or exhaustion."

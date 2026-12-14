@@ -31,19 +31,22 @@ set_option maxRecDepth 65536
 
 variable {i count : Nat} {sig pk : List UInt8} {first second : Script.Token}
 
-private theorem calls {m : Memory} {vm pair main ra g : Word} {s : State}
+/-- Restricting fetches to a larger certified family transfers all
+conversion responses along the reached script-switch path. -/
+theorem callsFor {family : Word → Array (BitVec 8) → Prop} (sub : ExecSubset family)
+    {m : Memory} {vm pair main ra g : Word} {s : State}
     (h : SplitPushCalls ram live respond m old vm pair main ra g s) :
-    SplitPushCalls (withinImages ram ReturnImages) live respond m old vm pair main ra g s := by
+    SplitPushCalls (withinImages ram family) live respond m old vm pair main ra g s := by
   obtain ⟨during, regions, headers, service, next⟩ := h
-  refine ⟨during, regions, headers, return_extends.runtime service, ?_⟩
+  refine ⟨during, regions, headers, sub.runtime service, ?_⟩
   intro u via pc index depth
   obtain ⟨keep, slot, both, copy, reject⟩ :=
-    next u (return_extends.viaConversion via) pc index depth
-  refine ⟨keep, slot, both, return_extends.runtime copy, ?_⟩
+    next u (sub.viaConversion via) pc index depth
+  refine ⟨keep, slot, both, sub.runtime copy, ?_⟩
   intro before t run saved kept result
   obtain ⟨last, safe, handler⟩ :=
-    reject before t (return_extends.viaConversion run) saved kept result
-  exact ⟨last, safe, return_extends.runtime handler⟩
+    reject before t (sub.viaConversion run) saved kept result
+  exact ⟨last, safe, sub.runtime handler⟩
 
 /-- The concrete linked constructor and Execute share the same engine
 and return link. Every client segment is paired with Sail, including
@@ -111,7 +114,7 @@ theorem run (valid : i < count) (fit : count ≤ 2 ^ 21)
       exact ⟨EngineWitness.clear (by decide) (by decide),
         EngineWitness.clear (by decide) (by decide)⟩)
     away (return_extends.dispatch frame) array (return_drop drop) (return_checks checks)
-    (off 32) link length unlock lock sigSmall pkSmall (calls responses)
+    (off 32) link length unlock lock sigSmall pkSmall (callsFor return_extends responses)
   refine ⟨s, broad, built, path, ?_⟩
   obtain ⟨_, _, _, _, success⟩ := broad
   have text := return_text env support parser images code dispatch drop checks
@@ -119,6 +122,7 @@ theorem run (valid : i < count) (fit : count ≤ 2 ^ 21)
   exact paired_return text.1
     (text.2 (prior 5) (fun _ _ span _ => span.mono EngineWitness.dropLive.original)) path
 
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.SplitFixture.callsFor
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.SplitFixture.run
 
 end BtcLean.Impl.ISA.RV64.SailCheck.SplitFixture

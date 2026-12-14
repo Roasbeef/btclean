@@ -5379,6 +5379,24 @@ copying and other runtime calls explicit. The same `sail.sh` command
 checks the [btcd](SailExecuteSplitAudit.lean) and [joint](SailVerifySplitAudit.lean)
 dependencies.
 
+### A nonempty unlocking push followed by OP_DUP
+
+[The joint theorem](SailVerifyDupJoint.lean) takes one selected
+transaction input and the spent coin at that index. Its scriptSig
+pushes 1 to 520 bytes, its scriptPubKey is `0x76`, and all flags
+are clear. The block weight bound supplies the input count bound
+for the Go layouts. All four linked returns agree with the truth
+of the original bytes.
+
+The [btcd path](SailExecuteDup.lean) copies the slice header.
+The [Core path](SailVerifyDup.lean) allocates a temporary, grows
+the one-slot array and gives the duplicate its own buffer. The
+paired paths agree with the checked machine states at the actual
+returns, including the verifier's return after stack destruction.
+Both use explicit runtime replies. The same `sail.sh` command
+checks the [btcd](SailExecuteDupAudit.lean) and
+[joint](SailVerifyDupAudit.lean) dependencies.
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.
@@ -6272,6 +6290,8 @@ permission-checked returns. The [joint Sail proof](SailVerifySequenceJoint.lean)
 covers both RV64 returns for the zero-flag push sequence with an
 empty unlocking script. The [two-script proof](SailVerifySplitJoint.lean)
 covers one nonempty push on each side with flags clear.
+The [OP_DUP proof](SailVerifyDupJoint.lean) pairs both RV64
+returns with one unlocking push and the single locking opcode.
 Other paths still need their own access,
 runtime and Sail proofs. Open cases include stack growth on the
 fork and the full set of interpreter paths after `GetScriptOp`.

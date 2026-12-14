@@ -46,7 +46,9 @@ theorem allocate
   obtain ⟨call, back, path, pc, _, _, _, _, _, reply, _, _, rest⟩ := run
   exact ((checked path).tail (.inr ⟨reply, .inl pc⟩)).trans (checked rest)
 
-private theorem bulk
+/-- The resolved memmove is one explicit response at the end of
+the checked path to the library entry. -/
+theorem bulk
     (run : Memmove.Via permissions live respond 0x5300 link sp src dst n s t) : Across s t := by
   obtain ⟨call, path, req, _, _, _, _, reply, _⟩ := run
   exact (checked path).tail (.inr ⟨reply, .inr (.inr (.inr ⟨_, _, req⟩))⟩)

@@ -52,17 +52,24 @@ private theorem read
   obtain ⟨_, _, go, pc, _, _, _, _, _, _, reply, _, _, back⟩ := free
   exact (release go pc reply).trans (checked back)
 
+/-- Growing a full stack pairs both allocations, the source copy,
+the relocation, the old array's release and the actual helper RET. -/
+theorem fullCalls
+    (calls : Full.Calls permissions live respond coreRV64EvalScriptBase 0x5300
+      sp old array buf ptr d n s t) : Across s t := by
+  obtain ⟨_, _, _, moved, free, path, _, last⟩ := calls
+  obtain ⟨_, _, ⟨_, headers, payload⟩, copy, tail, _⟩ := moved
+  obtain ⟨_, req, reply, _⟩ := free
+  have allocated := (allocate headers).trans (allocate payload)
+  have copied := (transfer copy).trans (checked tail)
+  have released := release req.1 req.2.1 reply
+  exact ((allocated.trans copied).trans released).trans (checked (path.tail last))
+
 private theorem full
     (run : Full.Via permissions live respond coreRV64EvalScriptBase 0x5300
       old array buf ptr d n s t) : Across s t := by
   obtain ⟨_, _, entry, _, calls, more⟩ := run
-  obtain ⟨_, _, _, moved, free, path, _, last⟩ := calls
-  obtain ⟨_, _, ⟨_, headers, payload⟩, copy, tail, _⟩ := moved
-  obtain ⟨_, req, reply, _⟩ := free
-  have through := (checked entry).trans (allocate headers) |>.trans (allocate payload)
-  have copied := (transfer copy).trans (checked tail)
-  have released := release req.1 req.2.1 reply
-  exact ((through.trans copied).trans released).trans (checked ((path.tail last).trans more))
+  exact ((checked entry).trans (fullCalls calls)).trans (checked more)
 
 /-- Placing a payload in an occupied stack follows the checked instructions
 and explicit service replies of the selected growth or spare-slot path. -/

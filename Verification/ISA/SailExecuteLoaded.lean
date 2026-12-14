@@ -31,7 +31,9 @@ variable {p : Permissions} {live : Word → Prop} {m heap : Memory} {r : Nat →
   {respond : State → Option State} {s t : State} {code : Array (BitVec 8)}
   {bytes : List UInt8} {tokens : List Script.Token} {n i : Nat}
 
-private theorem combined {head addr : Word} {left right : Array (BitVec 8)}
+/-- Two adjacent mapped symbols form one executable image, with the
+original byte order at every offset. -/
+theorem combined {head addr : Word} {left right : Array (BitVec 8)}
     (adjacent : head.toNat + left.size = addr.toNat)
     (first : TextAccess p head left.size) (second : TextAccess p addr right.size)
     (lo : Text.Mapped head left m) (hi : Text.Mapped addr right m) :
@@ -103,6 +105,7 @@ theorem execute_loaded (env : Setup p live old m) (support : StackSetup p live o
   · exact load support.jump .sliceJump
   · exact load support.allocator .slice
 
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.combined
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.execute_images
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.execute_loaded
 

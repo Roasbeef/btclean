@@ -28,7 +28,9 @@ open CoreSequence (allocate insertion place release)
 variable {s t u : State} {sp buf fresh ptr array addr : Word}
   {live : Word → Prop} {first second : List UInt8}
 
-private theorem call {targets : List Word} {back before : State}
+/-- The fills and client path reach the interpreter return in both
+machines, preserving the full set of loaded images. -/
+theorem call {targets : List Word} {back before : State}
     (loaded : Loaded permissions Images s.mem)
     (start : Memset.Via permissions fill respond targets s t)
     (run : Across t back) (trace : CheckedTrace permissions back before)
