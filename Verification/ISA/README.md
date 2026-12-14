@@ -3485,6 +3485,15 @@ outside its 112-byte frame and the main stack header. Replay with
 [X86.Eval.Copy.callCopy](../../BtcLean/Impl/ISA/X86/EvalCopyCall.lean)
 checks the MINIMALDATA test and linked call after the first read.
 The copy helper takes the reader's three null pointers as its source.
+[X86.Eval.Payload.second](../../BtcLean/Impl/ISA/X86/EvalPayloadBoth.lean)
+uses the remaining bytes after the first push. The second reader
+returns at offset 533 with the exact token result, including a
+parse failure. Only a larger payload requires a replacement buffer
+and a sized release of the old one. The first stack element and
+its bytes survive both paths. Position remains one and the operation
+count remains zero. Replay with
+`lake build BtcLean.Impl.ISA.X86.EvalPayloadBoth`.
+
 [X86.Eval.Payload.secondReader](../../BtcLean/Impl/ISA/X86/EvalPayloadSecond.lean)
 checks the nonterminal path after a first data push. The interpreter
 checks depth, advances the opcode position to one and reloads the
