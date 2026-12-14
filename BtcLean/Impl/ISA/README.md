@@ -1577,6 +1577,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.enterHash](RV64/VerifyKeyHashEnter.lean)
+  reaches OP_HASH160 with the signature, two independent keys,
+  two charged operations and the 23 remaining script bytes.
 * [RV64.VerifySplitFixture.KeyHash.duplicate](RV64/VerifyKeyHashCopy.lean)
   grows the two-slot array to four and reaches the next iteration
   with the signature and two keys in separate buffers.

@@ -2853,6 +2853,14 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 OP_HASH160 entry](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashEnter.lean)
+uses the word at offset 360 in the loaded dispatch table. It reaches
+`EvalScript + 1630` with opcode 169 in both argument registers. The
+counter has advanced to two, and the cursor points at the hash push.
+The three occupied slots and the remaining script survive the read
+and the count store. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashEnter`.
+
 The [RV64 OP_DUP caller](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCopy.lean)
 derives capacity two from the actual unlocking allocation history.
 The [pool](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashServices.lean)

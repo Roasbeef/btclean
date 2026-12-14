@@ -1,0 +1,70 @@
+import BtcLean.Impl.ISA.RV64.EvalDupHashStorage
+
+/-!
+  # The second handler on the RV64 Core key-hash path
+
+  The interpreter continues with the heap returned by OP_DUP.
+  The reader and the count store leave the original signature
+  and both key buffers live.
+
+  Checked claims:
+  * Execution reaches the linked OP_HASH160 handler with two
+    charged operations and the original suffix intact.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Eval.Dup
+
+open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.ISA.Tokenizer (word)
+open Payload.Sequence (Context Inherited Images)
+
+set_option maxRecDepth 65536
+
+variable {p : Permissions} {live : Word → Prop}
+  {bias base fn sp data stop guard canary array : Word} {r : Nat → Word}
+  {s t u : State} {m heap out saved : Memory} {tail : List UInt8}
+  {items : StackItems.Items} {count : Nat}
+
+/-- When the cursor denotes the second opcode of a key-hash
+script, the linked reader and dispatcher reach the hash handler
+without disturbing the occupied slots or the remaining bytes. -/
+theorem enterHash
+    (ctx : Context p live m r bias fn sp guard canary data stop (118 :: 169 :: tail))
+    (obj : Span live (r 11) 32) (low : DisjointRead (sp + -112) 112 (r 11) 32)
+    (away : DisjointRead (r 10) 24 (r 11) 32)
+    (loop : Waiting (bias + coreRV64EvalScriptBase) sp (data + 1) stop 1 1 r s)
+    (exit : ExitFrame p saved s.mem (bias + coreRV64EvalScriptBase) sp guard canary r)
+    (keep : Payload.CopiedReads live r sp m s.mem)
+    (images : Images p live m s.mem) (mask : readLE s.mem (sp + 64) 8 = enabledMask)
+    (stack : Inherited p live s.mem r items array count)
+    (rest : ScriptRange s.mem (data + 1) stop (169 :: tail))
+    (table : Text.Mapped (bias + coreRV64EvalScriptBase + 1318 + 0x365c6e#64)
+      coreRV64EvalDispatch m)
+    (span : Span live (bias + coreRV64EvalScriptBase + 1318 + 0x365c6e#64)
+      coreRV64EvalDispatch.size)
+    (child : DisjointRead (sp + -112) 112 (bias + coreRV64EvalScriptBase + 1318 + 0x365c6e#64)
+      coreRV64EvalDispatch.size)
+    (safe : Numeric.SeparateData r sp (bias + coreRV64EvalScriptBase + 1318 + 0x365c6e#64)
+      coreRV64EvalDispatch.size)
+    (gap : DisjointRead (r 10) 24 (bias + coreRV64EvalScriptBase + 1318 + 0x365c6e#64)
+      coreRV64EvalDispatch.size)
+    (read : DataAccess p.readable
+      (bias + coreRV64EvalScriptBase + 1318 + 0x365c6e#64 + 360) 4) :
+    let base := bias + coreRV64EvalScriptBase
+    CheckedArrives p s (fun u =>
+      u.pc = base + 1630 ∧ u.regs 11 = 169 ∧ u.regs 12 = 169 ∧
+      Payload.Sequence.Registers r sp stop 1 u.regs ∧
+      readLE u.mem (sp + 208) 8 = data + 2 ∧ readLE u.mem (sp + 72) 8 = 2 ∧
+      ExitFrame p saved u.mem base sp guard canary r ∧
+      Inherited p live u.mem r items array count ∧ ScriptRange u.mem (data + 2) stop tail) := by
+  obtain ⟨t, path, decoded, outside, enabled, frame⟩ :=
+    readHash ctx obj low away loop exit keep images mask
+  have mapped := tableAfterRead table span child safe gap keep outside
+  obtain ⟨u, route, target, mem, arg, op, regs, cursor, charge, done⟩ :=
+    dispatchHash ctx.prog decoded enabled frame mapped safe read
+  refine ⟨u, path.trans route, target, arg, op, regs, cursor, charge, done, ?_⟩
+  rw [mem]
+  exact hashStorage ctx stack rest outside
+
+end BtcLean.Impl.ISA.RV64.Eval.Dup

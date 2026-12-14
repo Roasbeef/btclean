@@ -25,6 +25,23 @@ open VerifySequenceFixture (regs live frames range kept bounded)
 
 set_option maxRecDepth 65536
 
+/-- The resumed iteration retains the verifier's second call,
+its protected inputs and the actual heap containing all slots. -/
+def Ready (sig hash : List UInt8) (items : Core.StackItems.Items)
+    (array : Word) (w : State) : Prop :=
+  let pk := 118 :: 169 :: 20 :: (hash ++ [136, 172])
+  ∃ u saved,
+    EvalCall coreRV64VerifyScriptBase sp 0x6028 regs 328 (regs 11) 344 u ∧
+    (∀ a k, Protected live sp low (regs 15) a k →
+      readLE u.mem a k = readLE (memory sig pk) a k) ∧
+    Eval.Waiting coreRV64EvalScriptBase (child sp) (0x10000 + 1) (0x10000 + 25) 1 1 u.regs w ∧
+    Eval.ExitFrame permissions saved w.mem coreRV64EvalScriptBase (child sp)
+      0x6028 0xc0ffee u.regs ∧
+    Eval.Payload.CopiedReads live u.regs (child sp) u.mem w.mem ∧
+    Eval.Payload.Sequence.Images permissions live u.mem w.mem ∧
+    readLE w.mem (child sp + 64) 8 = Eval.enabledMask ∧
+    Eval.Payload.Sequence.Inherited permissions live w.mem u.regs items array 4
+
 /-- The original verifier call reaches the second iteration with
 a new four-slot array. Its two keys occupy separate buffers. -/
 def Duplicated (sig hash signature key : List UInt8) : Prop :=
@@ -42,6 +59,7 @@ def Duplicated (sig hash signature key : List UInt8) : Prop :=
     Core.Output.Holds w.mem (array + 24) address (address + word key.length) key ∧
     Core.Output.Holds w.mem (array + 48) fresh (fresh + word key.length) key ∧
     DisjointRead address key.length fresh key.length ∧
+    Ready sig hash [(ptr, signature), (address, key), (fresh, key)] array w ∧
     ∀ flags checker, Script.eval flags .base checker 0 sig [] = .ok [key, signature]
 
 /-- The two original pushes and the P2PKH locking bytes suffice
@@ -66,12 +84,13 @@ theorem duplicate {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
   have pc : u.pc = 0 + coreRV64EvalScriptBase := call.1.trans (eval_location 0)
   have entry : (⟨0 + coreRV64EvalScriptBase, u.regs, u.mem⟩ : State) = u := by
     rw [← pc]
-  obtain ⟨array, fresh, w, run, next, _, _, index, _, cursor, count, suffix, stack, _, _⟩ :=
+  obtain ⟨array, fresh, w, run, next, _, _, index, _, cursor, count, suffix, stack,
+    ⟨saved, exit⟩, prior, loop, mask, images⟩ :=
     Eval.Dup.Prefix.step (bias := 0) (response := respond) (i := 1)
-       (buf := address) (bytes := key.data) state ctx entries
+      (buf := address) (bytes := key.data) state ctx entries
       rfl (by simp) rfl pos bound (by rw [entry]; exact trace) (lib _)
       (VerifySequencePool.pairServices early rfl slot pos bound)
-  rw [length] at suffix
+  rw [length] at suffix loop
   have header := stack.header
   rw [call.2.2.1] at header
   have slots := stack.contents.1
@@ -80,6 +99,7 @@ theorem duplicate {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
   have third := slots.tail.tail.head
   rw [BitVec.add_assoc, show (24 : Word) + 24 = 48 from rfl] at third
   exact ⟨old, ptr, address, v, array, fresh, w, before, run, next, index, cursor, count,
-    suffix, header, slots.head, slots.tail.head, third, gap, eval⟩
+    suffix, header, slots.head, slots.tail.head, third, gap,
+    ⟨u, saved, call, keep, loop, exit, prior, images, mask, stack⟩, eval⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

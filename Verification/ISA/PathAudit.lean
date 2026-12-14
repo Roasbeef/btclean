@@ -168,6 +168,7 @@ import BtcLean.Impl.ISA.RV64.VerifyUnlockSequence
 import BtcLean.Impl.ISA.RV64.VerifyUnlockDup
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashFixture
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCopy
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashEnter
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
@@ -1713,6 +1714,7 @@ run_cmd do
     ``ISA.RV64.Verify.returns_dup, ``ISA.RV64.VerifyDupFixture.agrees,
     ``ISA.RV64.VerifySplitFixture.agrees,
     ``ISA.RV64.Verify.returns_splitPush,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.enterHash,
     ``ISA.RV64.VerifySplitFixture.KeyHash.duplicate,
     ``ISA.RV64.VerifySplitFixture.reachDupPrefix, ``ISA.RV64.VerifySplitFixture.KeyHash.reach,
     ``ISA.RV64.Verify.MainStack.enterDup, ``ISA.RV64.Eval.Dup.enterPrefix,
@@ -3874,6 +3876,24 @@ run_cmd do
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.returns_sequence] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.enterHash then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.VerifySplitFixture.KeyHash.duplicate,
+            ``ISA.RV64.VerifySplitFixture.dispatch, ``ISA.RV64.Verify.DupTable.after,
+            ``ISA.RV64.Eval.Dup.enterHash, ``ISA.Core.StackItems.Contents.head]),
+          (``ISA.RV64.Eval.Dup.enterHash, [``ISA.RV64.Eval.Dup.readHash,
+            ``ISA.RV64.Eval.Dup.tableAfterRead, ``ISA.RV64.Eval.Dup.dispatchHash,
+            ``ISA.RV64.Eval.Dup.hashStorage]),
+          (``ISA.RV64.Eval.Dup.dispatchHash,
+            [``ISA.RV64.Eval.dispatchOpcode, ``ISA.RV64.Eval.ExitFrame.charge]),
+          (``ISA.RV64.Eval.Dup.hashStorage, [``ISA.Core.StackItems.Contents.after,
+            ``ISA.Core.StackItems.Owned.protectedReads, ``ISA.Core.ScriptRange.drop])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.Eval.readTokenFrame, ``ISA.RV64.Eval.Dup.Prefix.step,
+          ``ISA.RV64.Eval.charge, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.duplicate then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.RV64.VerifySplitFixture.KeyHash.reach,
