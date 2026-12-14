@@ -1427,6 +1427,14 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigPop
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigKey
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigSignature
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigKept
+import BtcLean.Impl.ISA.RV64.ExecuteCheckSigSave
+import BtcLean.Impl.ISA.RV64.ExecuteCheckSigClear
+import BtcLean.Impl.ISA.RV64.ExecuteCheckSigLoop
+import BtcLean.Impl.ISA.RV64.ExecuteCheckSigBase
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigLegacy
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigPrepare
+import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigBase
+import BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigPopped
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigLoaded
 import BtcLean.Impl.ISA.RV64.EngineWitnessCheckSigDispatch

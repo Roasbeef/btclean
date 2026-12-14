@@ -480,6 +480,10 @@ Checked claims:
   links the RV64 Execute rejection to the selected transaction and
   spent output under zero flags. A key-hash mismatch fails the
   [independent evaluator](Spend/KeyHashReject.lean) at OP_EQUALVERIFY.
+* [RV64.EngineWitness.KeyHash.baseVerifier](RV64/EngineWitnessBaseVerifier.lean)
+  follows both clear loops and the call to `newBaseSigVerifier`.
+  Both arguments refer to the selected scriptSig bytes, with the
+  public key first and the signature second.
 * [RV64.EngineWitness.KeyHash.checkSigPopped](RV64/EngineWitnessCheckSigPopped.lean)
   checks both linked stack pops. At opcodeCheckSig +94 the key
   header is saved, the signature is in registers and depth is zero.

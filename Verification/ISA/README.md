@@ -2248,6 +2248,16 @@ derives the OP_EQUALVERIFY error before any signature check, for
 every checker. No assumption about the signature is required.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashRejectRV64`.
 
+[RV64.EngineWitness.KeyHash.baseVerifier](../../BtcLean/Impl/ISA/RV64/EngineWitnessBaseVerifier.lean)
+continues the matched path using the reached engine's zero flags
+and absent witness state. The two 56-byte loops at +330 and +1656
+have identical pinned bytes. Each writes inside a separate
+288-byte object. The call reaches `newBaseSigVerifier` at 0x2d4530,
+with its link back to +1728. The key and signature in x10–x15
+retain their source bytes. This result stops at the call target
+before mapping or executing the callee.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
+
 [RV64.EngineWitness.KeyHash.checkSigPopped](../../BtcLean/Impl/ISA/RV64/EngineWitnessCheckSigPopped.lean)
 continues the same matched input through two calls to nipN.
 The first returns the key to +72. The second returns the signature
