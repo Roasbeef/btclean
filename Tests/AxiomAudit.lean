@@ -2638,6 +2638,62 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifierSelected.record
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifierRecord.accepted
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifierRecord.rejected
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.copyVerifier_framed
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.copyVerifier_word
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.VerifierSlots.copied
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.saveVerifier_framed
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.saveVerifier_slots
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.verifierSpill
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.transferStep
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.verifierTransfer
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.verifierPublish
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.verifierBlank_append
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.verifierBlank_framed
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.verifierBlank_word
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.ZeroRegs.trans
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.zeroVerifierGroup
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.zeroVerifierTail
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.zeroVerifierRegion
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.verifierTest
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.verifierTag
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.verifierExit
+
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ConstructorCode.safe
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierLocal_framed
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.saveLocal
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierEmpty_framed
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.emptyOutput
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierTagged_framed
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierResult_framed
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ConstructorCode.result
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Emptied.publish
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierResult_link
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Emptied.returns
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.VerifierRecord.construct
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Constructed.links
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Constructed.empty
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierTagged_slots
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Constructed.filled
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Constructed.through
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Constructed.kept
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Constructed.fixed
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Constructed.slices
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Constructed.transaction
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Constructed.accepted
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Constructed.fields
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Constructed.program
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Constructed.rejected
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Constructed.issue
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierConstructed
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierConstructed_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierRecord
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierRecord_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierSelected

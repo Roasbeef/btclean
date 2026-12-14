@@ -2533,6 +2533,17 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[RV64.EngineWitness.KeyHash.verifierConstructed_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierConstructed.lean)
+traces both constructor exits back to `opcodeCheckSig` +1728.
+Each clears 288 bytes. The success path writes tag one and copies the
+112-byte record. `Constructed.fields` covers the engine, signatures,
+key, script and hash type without constraining the padding above it.
+`Constructed.transaction` and `.program` recover the selected body
+and locking bytes. `Constructed.rejected` excludes independent ECDSA
+verification for every digest on failure. The key and signature parse
+services remain modeled. This return precedes verification on success.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessVerifierConstructed`.
+
 [RV64.EngineWitness.KeyHash.verifierRecord_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierRecord.lean)
 returns to `newBaseSigVerifier` +132 after the enclosing parser clears
 its 112-byte record. Success fills the record with the engine, the full

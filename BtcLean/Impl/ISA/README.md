@@ -486,6 +486,10 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [RV64.EngineWitness.KeyHash.verifierConstructed_of_weight](RV64/EngineWitnessVerifierConstructed.lean)
+  returns to the linked CHECKSIG caller. Success places the base tag
+  and the complete verifier in its result. Failure returns the original
+  error with a cleared object and rules out verification for every digest.
 * [RV64.EngineWitness.KeyHash.verifierRecord_of_weight](RV64/EngineWitnessVerifierRecord.lean)
   follows both checked parser returns to the verifier constructor.
   Success carries all fourteen fields. Failure returns an empty record
