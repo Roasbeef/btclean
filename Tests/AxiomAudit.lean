@@ -952,6 +952,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.DupFixture.agree_four_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.DupBoundary.accepted
 #assert_axioms BtcLean.Impl.ISA.Spend.DupBoundary.negativeZero
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.stack_after_dup
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.reach_four
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.reach_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.mixed
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.maximum
 #assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.agree
 #assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.agree_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.agree_four

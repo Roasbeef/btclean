@@ -1407,6 +1407,10 @@ Checked claims:
 * [Spend.agree_pushSequenceOverLimit](Spend/PushLimitAgreement.lean)
   proves rejection by both clients on both targets at the first
   excess push, including a potential earlier constructor error.
+* [KeyHashFixture.reach_four_of_weight](Spend/KeyHashFour.lean)
+  checks the two unlocking pushes and first locking dispatch for
+  the same P2PKH input on all four binaries. The [examples](Spend/KeyHashBoundary.lean)
+  include two maximum-size PUSHDATA4 pushes.
 * [DupFixture.agree_four_of_weight](Spend/DupFour.lean) proves
   all four verdicts for a selected unlocking push followed by
   OP_DUP with flags clear. The [closed cases](Spend/DupBoundary.lean)

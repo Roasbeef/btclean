@@ -211,6 +211,17 @@ the copy raises the depth to 1,001. For depths 1 through 999,
 the original top decides, subject to the unexpected witness rule.
 Replay with `lake build BtcLean.Impl.ISA.Spend.Dup`.
 
+The [four P2PKH prefixes](../../BtcLean/Impl/ISA/Spend/KeyHashFour.lean)
+start from the same selected input and spent coin with flags clear.
+Independent Script execution puts the key above the signature, then
+duplicates the key. Both btcd engines reach the next Step with three
+slots. Both Core interpreters enter OP_DUP with the original two slots.
+All four cursors point to OP_HASH160. These results stop before hashing,
+signature verification and the spend verdict. The
+[last input of three](../../BtcLean/Impl/ISA/Spend/KeyHashBoundary.lean)
+exercises a direct push followed by PUSHDATA1 and a 1,050-byte pair
+of PUSHDATA4 pushes. Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashBoundary`.
+
 [DupFixture.agree_four_of_weight](../../BtcLean/Impl/ISA/Spend/DupFour.lean)
 derives all four linked returns on the same selected input. The
 scriptSig is a single direct or prefixed push of 1 to 520 bytes.

@@ -590,6 +590,7 @@ import BtcLean.Impl.ISA.Spend.SplitBoundary
 import BtcLean.Impl.ISA.Spend.DupSpends
 import BtcLean.Impl.ISA.Spend.DupFour
 import BtcLean.Impl.ISA.Spend.DupBoundary
+import BtcLean.Impl.ISA.Spend.KeyHashBoundary
 import BtcLean.Impl.ISA.Spend.SplitSpends
 import BtcLean.Impl.ISA.Spend.PairWitness
 import BtcLean.Impl.ISA.Spend.SequenceWitness
@@ -2241,6 +2242,8 @@ run_cmd do
     ``ISA.Spend.SplitBoundary.accepted, ``ISA.Spend.SplitBoundary.negativeZero,
     ``ISA.Spend.DupFixture.agree_four, ``ISA.Spend.DupFixture.agree_four_of_weight,
     ``ISA.Spend.DupBoundary.accepted, ``ISA.Spend.DupBoundary.negativeZero,
+    ``ISA.Spend.KeyHashFixture.reach_four, ``ISA.Spend.KeyHashFixture.reach_four_of_weight,
+    ``ISA.Spend.KeyHashBoundary.mixed, ``ISA.Spend.KeyHashBoundary.maximum,
     ``ISA.Spend.DupFixture.agree, ``ISA.Spend.DupFixture.agree_of_weight,
     ``ISA.Spend.SplitFixture.agree, ``ISA.Spend.SplitFixture.agree_of_weight,
     ``ISA.Spend.SequenceFixture.agree,
@@ -2698,6 +2701,25 @@ run_cmd do
           ``ISA.RV64.Verify.returns_pair, ``ISA.X86.Verify.returns_pair,
           ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.Spend.KeyHashFixture.reach_four then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.EngineWitness.KeyHash.selected, ``ISA.X86.EngineWitness.KeyHash.selected,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.reach, ``ISA.X86.Verify.SequencePool.KeyHash.reach] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Execute.executePairDup, ``ISA.X86.Execute.executePairDup,
+          ``ISA.RV64.Verify.MainStack.enterDup, ``ISA.X86.Verify.reachKeyHashDup,
+          ``ISA.RV64.EngineWitness.KeyHash.selectedBytes, ``ISA.X86.EngineWitness.KeyHash.selectedBytes,
+          ``ISA.Spend.keyHashParses, ``ISA.Spend.PushSequence.pairLength,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.reach_four_of_weight then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.KeyHashFixture.reach_four, ``ISA.Spend.SequenceFixture.count_of_weight] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Spend.KeyHashBoundary.mixed || n == ``ISA.Spend.KeyHashBoundary.maximum then
+      for part in [``ISA.Spend.KeyHashFixture.reach_four, ``ISA.Spend.SplitBoundary.tx,
+          ``ISA.Spend.SplitBoundary.coins, ``BtcLean.Script.Token.read] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.DupFixture.agree_four then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.Spend.DupFixture.agree, ``ISA.RV64.VerifyDupFixture.agrees,
