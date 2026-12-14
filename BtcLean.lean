@@ -482,6 +482,7 @@ import BtcLean.Impl.ISA.X86.VerifyReject
 import BtcLean.Impl.ISA.X86.VerifyTruth
 import BtcLean.Impl.ISA.X86.VerifyPositive
 import BtcLean.Impl.ISA.X86.VerifyShapes
+import BtcLean.Impl.ISA.X86.VerifyNumberShapes
 import BtcLean.Impl.ISA.X86.VerifyTemplates
 import BtcLean.Impl.ISA.X86.VerifyTemplateCalls
 import BtcLean.Impl.ISA.X86.VerifyDecision

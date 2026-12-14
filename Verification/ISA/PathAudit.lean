@@ -258,6 +258,7 @@ import BtcLean.Impl.ISA.X86.VerifySavedWitness
 import BtcLean.Impl.ISA.X86.VerifyTruth
 import BtcLean.Impl.ISA.X86.VerifyPositive
 import BtcLean.Impl.ISA.X86.VerifyShapes
+import BtcLean.Impl.ISA.X86.VerifyNumberShapes
 import BtcLean.Impl.ISA.X86.VerifyTemplates
 import BtcLean.Impl.ISA.X86.VerifyTemplateCalls
 import BtcLean.Impl.ISA.X86.VerifyDecision
@@ -1070,6 +1071,8 @@ run_cmd do
     ``ISA.X86.Verify.scanItem, ``ISA.X86.Verify.topItem, ``ISA.X86.Verify.singleItem,
     ``ISA.X86.Verify.positiveItem, ``ISA.X86.Verify.testPositive, ``ISA.X86.Verify.runPositive,
     ``ISA.X86.Verify.shortP2SH, ``ISA.X86.Verify.shortWitness,
+    ``ISA.X86.Verify.p2shMiss, ``ISA.X86.Verify.witnessMiss,
+    ``ISA.X86.Verify.numberP2SH, ``ISA.X86.Verify.numberWitness,
     ``ISA.X86.Verify.clearProgram, ``ISA.X86.Verify.invokeWitness, ``ISA.X86.Verify.invokeP2SH,
     ``ISA.X86.Verify.selectP2SH, ``ISA.X86.Verify.noWitness, ``ISA.X86.Verify.missedWitness,
     ``ISA.X86.Verify.callP2SH, ``ISA.X86.Verify.callWitness,
@@ -2184,6 +2187,14 @@ run_cmd do
     if n == ``ISA.X86.Verify.clearProgram then
       unless used.contains ``ISA.X86.require_movaps do
         throwError "{n} does not include vector alignment"
+    if n == ``ISA.X86.Verify.numberP2SH then
+      for part in [``ISA.X86.Verify.p2shMiss, ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.numberWitness then
+      for part in [``ISA.X86.Verify.witnessMiss, ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Verify.shortP2SH || n == ``ISA.X86.Verify.shortWitness then
       for part in [``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"

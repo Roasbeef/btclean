@@ -3128,6 +3128,15 @@ to 24 bytes for IsPayToScriptHash and 72 bytes for IsWitnessProgram,
 below the pushed link. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyShapes`.
 
+[X86.Verify.numberP2SH and numberWitness](../../BtcLean/Impl/ISA/X86/VerifyNumberShapes.lean)
+derive the bytes each linked query reads from the caller's script
+range. At length 23 an opcode between 81 and 96 cannot be OP_HASH160.
+At lengths 4 through 42 it is a candidate witness version, but the
+following OP_NOP encodes 97 where the program needs a length of
+two through forty. Both queries return false and preserve the caller
+frame for both storage layouts. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyNumberShapes`.
+
 [Verify.shortP2SH and Verify.shortWitness](../../BtcLean/Impl/ISA/RV64/VerifyShapes.lean)
 prove that the linked IsPayToScriptHash and IsWitnessProgram helpers
 return false for zero through three bytes. These lengths have raw sizes

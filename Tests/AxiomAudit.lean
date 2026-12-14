@@ -2888,6 +2888,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.shapeLocations
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.shortP2SH
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.shortWitness
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.p2shMiss
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.witnessMiss
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.numberP2SH
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.numberWitness
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.verdictCode_eq
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.clearProgram
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.invokeWitness

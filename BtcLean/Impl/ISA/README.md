@@ -1236,6 +1236,10 @@ Checked claims:
 * [X86.Verify.shortP2SH and shortWitness](X86/VerifyShapes.lean)
   check both short-script helper returns through RET. Both reject
   lengths zero through three using only the size field.
+* [X86.Verify.numberP2SH and numberWitness](X86/VerifyNumberShapes.lean)
+  rule out both templates when OP_1 through OP_16 precedes zero to
+  201 NOPs. Both helpers inspect the original script at candidate
+  lengths, whether the bytes live inside or outside the object.
 * [Verify.shortP2SH and Verify.shortWitness](RV64/VerifyShapes.lean)
   check both linked template predicates for scripts of zero through
   three bytes. Both return false from the size alone on either storage
