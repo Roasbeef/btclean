@@ -1285,6 +1285,14 @@ to the same reached entry at 0x792360. This proof supplies the
 code required for continuing the checked trace.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessCheckSigLoaded`.
 
+[X86.EngineWitness.KeyHash.checkSigPopped](../../BtcLean/Impl/ISA/X86/EngineWitnessCheckSigPopped.lean)
+follows both linked `nipN` calls inside `opcodeCheckSig` on a matching
+commitment. The first returns the public key and the second returns the
+signature. The main stack is empty at +113. Both pointers, lengths and
+capacities match the original pushes, and all their bytes remain readable.
+This checkpoint precedes verifier selection and signature validation.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessCheckSigPopped`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

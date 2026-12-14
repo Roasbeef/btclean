@@ -1053,6 +1053,9 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.checkSigLoaded](X86/EngineWitnessCheckSigLoaded.lean)
   recovers the linked handler, stack helper, legacy verifier code
   and guard at that same call.
+* [X86.EngineWitness.KeyHash.checkSigPopped](X86/EngineWitnessCheckSigPopped.lean)
+  follows both stack calls inside CHECKSIG. The saved key and returned
+  signature still point to their exact bytes in the selected scriptSig.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.
