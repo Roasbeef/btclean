@@ -817,6 +817,12 @@ import BtcLean.Impl.ISA.X86.EngineParseInvalid
 import BtcLean.Impl.ISA.X86.EngineParseRejected
 import BtcLean.Impl.ISA.X86.ExecuteEntry
 import BtcLean.Impl.ISA.X86.ExecuteFrame
+import BtcLean.Impl.ISA.X86.ExecuteReadAccess
+import BtcLean.Impl.ISA.X86.ExecuteReadStep
+import BtcLean.Impl.ISA.X86.ExecuteReadCall
+import BtcLean.Impl.ISA.X86.ExecuteReadOpcode
+import BtcLean.Impl.ISA.X86.ExecuteReadInitial
+import BtcLean.Impl.ISA.X86.ExecuteReadFirst
 import BtcLean.Impl.ISA.X86.ExecuteStep
 import BtcLean.Impl.ISA.X86.ExecuteInvoke
 import BtcLean.Impl.ISA.X86.ExecuteNext

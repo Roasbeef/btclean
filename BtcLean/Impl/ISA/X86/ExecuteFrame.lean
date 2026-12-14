@@ -101,10 +101,11 @@ def invoke (s : State) (ra : Word) : State :=
   ⟨btcdAMD64ExecuteBase, put s.regs 4 (s.regs 4 - 8), s.flags,
     storeLE 8 s.mem (s.regs 4 - 8) ra, s.fsBase⟩
 
-/-- The returned receiver reaches the first Step through the ordinary
-wrapper and loop. The parser's frame and guard suffice for both calls. -/
-theorem toStep (h : Success p live old fs vm pair m r script len cap main alt s)
-    (env : Setup p live old m) (ctx : Parsing p live m old (r 14) (r 0) pk)
+/-- The wrapper and loop reach Step using only the parser image,
+guard and shared stack permissions, for any script width. -/
+theorem toStepWith {data : Word} (h : Success p live old fs vm pair m r script len cap main alt s)
+    (env : Setup p live old m) (ctx : NewEngine.ParserImage p live m old (r 14))
+    (access : Parse.Readable p (child old) (r 14) data pk)
     (outer : Loaded live old m btcdAMD64ExecuteBase btcdAMD64Execute
       (UserSpan p.executable btcdAMD64ExecuteBase btcdAMD64Execute.size))
     (inner : Loaded live old m btcdAMD64ExecuteLoopBase btcdAMD64ExecuteLoop
@@ -122,7 +123,7 @@ theorem toStep (h : Success p live old fs vm pair m r script len cap main alt s)
       incoming s.mem (child old) ra, fs⟩ := by
     simp only [invoke, rsp, seg, rs, incoming]
   rw [start]
-  have write : UserSpan p.writable (child old) 440 := region ctx.access.layout.write env.write
+  have write : UserSpan p.writable (child old) 440 := region access.layout.write env.write
   have apart := separate clear
   have safe := separate (free _ _ outer.2.2.1 outer.2.2.2)
   have loopSafe := separate (free _ _ inner.2.2.1 inner.2.2.2)
@@ -140,7 +141,7 @@ theorem toStep (h : Success p live old fs vm pair m r script len cap main alt s)
     enter (r := rs) (f := s.flags) (fs := fs) image outer.2.1 safe write data.engine.1.2.1
       apart ((framed _ _ (apart.field 80 2 (by decide))).trans version)
       ((framed _ _ (apart.field 432 8 (by decide))).trans callback) rfl ptr
-      (by rw [g]; exact ctx.access.guard) (by rw [g]; exact enough write room (by decide))
+      (by rw [g]; exact access.guard) (by rw [g]; exact enough write room (by decide))
   dsimp only at addr pos base engine tg segment l u mem
   have rbp : rs 5 = r 5 := bp
   rw [rbp] at mem
@@ -149,11 +150,25 @@ theorem toStep (h : Success p live old fs vm pair m r script len cap main alt s)
     8 (btcdAMD64ExecuteBase + 48) (loopSafe.storeField 408 8 (by decide))
   have guard := tg.trans g
   have run := firstStep (f := flags) (fs := fs) (m := incoming s.mem (child old) ra)
-    (bp := r 5) pushed inner.2.1 loopSafe write (by rw [guard]; exact ctx.access.guard)
+    (bp := r 5) pushed inner.2.1 loopSafe write (by rw [guard]; exact access.guard)
     (by rw [guard]; exact guardSafe) (by rw [guard]; exact enough write room (by decide))
     pos base engine (l.trans lo) (u.trans hi)
   rw [guard] at run
   obtain ⟨_, t, tail, ok⟩ := run
   exact ⟨initial, t, trace.trans tail, ok⟩
+
+/-- The returned receiver reaches the first Step through the ordinary
+wrapper and loop. The parser's frame and guard suffice for both calls. -/
+theorem toStep (h : Success p live old fs vm pair m r script len cap main alt s)
+    (env : Setup p live old m) (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (outer : Loaded live old m btcdAMD64ExecuteBase btcdAMD64Execute
+      (UserSpan p.executable btcdAMD64ExecuteBase btcdAMD64Execute.size))
+    (inner : Loaded live old m btcdAMD64ExecuteLoopBase btcdAMD64ExecuteLoop
+      (UserSpan p.executable btcdAMD64ExecuteLoopBase btcdAMD64ExecuteLoop.size))
+    (free : StackClear live old) (clear : Clear old vm 440)
+    (top : r 4 = old + 200) (ra : Word) :
+    CheckedArrives p (invoke s ra)
+      (AtStep (incoming s.mem (child old) ra) (child old) fs vm (r 5) (r 14)) :=
+  toStepWith h env ctx.image ctx.access outer inner free clear top ra
 
 end BtcLean.Impl.ISA.X86.Execute

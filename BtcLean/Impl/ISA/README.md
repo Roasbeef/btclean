@@ -693,6 +693,10 @@ Checked claims:
   [Step](X86/ExecuteStep.lean). [ExecuteFrame](X86/ExecuteFrame.lean)
   proves that the stack space available to NewEngine and its parser
   covers these calls and their saved links.
+* [X86.Execute.readFirst](X86/ExecuteReadFirst.lean) reaches
+  executeOpcode for a complete first token of any width after
+  construction. [readOpcode](X86/ExecuteReadOpcode.lean) also works
+  at later represented positions and checks the full payload slice.
 * [ExecuteNext](X86/ExecuteNext.lean) checks the first tokenizer
   return on a nonempty locking script of one-byte opcodes with an
   empty unlocking script. [firstOpcode](X86/ExecuteOpcode.lean)

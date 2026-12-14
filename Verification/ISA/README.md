@@ -541,6 +541,16 @@ and constructor frames cover all 440 bytes of this stack region.
 `firstNext` stops at the tokenizer entry. Replay with
 `lake build BtcLean.Impl.ISA.X86.ExecuteInvoke`.
 
+[ExecuteReadFirst](../../BtcLean/Impl/ISA/X86/ExecuteReadFirst.lean)
+uses the successful constructor return for either selected script.
+[ExecuteReadStep](../../BtcLean/Impl/ISA/X86/ExecuteReadStep.lean)
+checks the token at a represented byte cursor, independently of
+the opcode index and operation count. The Next return reaches
+Step at offset 165. [ExecuteReadOpcode](../../BtcLean/Impl/ISA/X86/ExecuteReadOpcode.lean)
+then follows the checked call to executeOpcode with the live record,
+data pointer, length, capacity and readable payload bytes.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteReadFirst`.
+
 [ExecuteNext](../../BtcLean/Impl/ISA/X86/ExecuteNext.lean) uses the
 checked tokenizer return for the first byte of a nonempty locking
 script when the unlocking script is empty. The cursor advances to

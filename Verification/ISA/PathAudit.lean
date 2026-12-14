@@ -216,6 +216,7 @@ import BtcLean.Impl.ISA.X86.EngineParseRejected
 import BtcLean.Impl.ISA.X86.ScanRejected
 import BtcLean.Impl.ISA.X86.PushOnly
 import BtcLean.Impl.ISA.X86.ExecuteInvoke
+import BtcLean.Impl.ISA.X86.ExecuteReadFirst
 import BtcLean.Impl.ISA.X86.ExecuteOpcode
 import BtcLean.Impl.ISA.X86.ExecuteDispatch
 import BtcLean.Impl.ISA.X86.ExecuteHandler
@@ -976,6 +977,8 @@ run_cmd do
     ``ISA.X86.NewEngine.rejectParse, ``ISA.X86.NewEngine.InvalidInput.run,
     ``ISA.X86.NewEngine.returns_malformed_sig, ``ISA.X86.NewEngine.returns_malformed_pk,
     ``ISA.X86.Execute.enter, ``ISA.X86.Execute.firstStep, ``ISA.X86.Execute.toStep,
+    ``ISA.X86.Next.checked_readSlice, ``ISA.X86.Execute.ToNext.readOfRead,
+    ``ISA.X86.Execute.readStep, ``ISA.X86.Execute.readOpcode, ``ISA.X86.Execute.readFirst,
     ``ISA.X86.Execute.callNext, ``ISA.X86.Execute.AtStep.toNext, ``ISA.X86.Execute.firstNext,
     ``ISA.X86.Execute.ToNext.run, ``ISA.X86.Execute.FirstToken.call, ``ISA.X86.Execute.firstOpcode,
     ``ISA.X86.Execute.opcodeEntry, ``ISA.X86.Execute.smallOpcode,
@@ -3474,7 +3477,27 @@ run_cmd do
     if n == ``ISA.X86.NewEngine.Ready.finish then
       for part in [``ISA.X86.NewEngine.completed_noWitness, ``ISA.X86.NewEngine.leaveSuccess] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.readFirst then
+      for part in [``ISA.X86.Execute.toStepWith, ``ISA.X86.Execute.enter,
+          ``ISA.X86.Execute.firstStep, ``ISA.X86.Execute.readOpcode, ``ISA.X86.Execute.readStep,
+          ``ISA.X86.Execute.StepAccess.ofParseInput, ``ISA.X86.Execute.initialCounters,
+          ``ISA.X86.Execute.firstInput, ``ISA.X86.Execute.ReadOpcode.saved,
+          ``ISA.X86.Execute.ReadOpcode.kept, ``ISA.X86.Execute.ReadOpcode.trace,
+          ``ISA.X86.Execute.StepToken.call, ``ISA.X86.Execute.SliceCall.payload,
+          ``ISA.X86.Execute.step_slots, ``ISA.X86.NewEngine.Success.headers,
+          ``ISA.X86.NewEngine.Success.fresh, ``ISA.Spend.Parses.read,
+          ``ISA.X86.Execute.callNext, ``ISA.X86.Execute.StepAccess.push,
+          ``ISA.X86.Execute.ReadFrame.kept, ``ISA.X86.Execute.ToNext.readOfRead,
+          ``ISA.X86.Next.checked_readSlice, ``ISA.X86.Next.checked_one,
+          ``ISA.X86.Next.PushAccess.branch, ``ISA.X86.Next.checked_direct,
+          ``ISA.X86.Next.checked_length, ``ISA.X86.Next.checked_payload,
+          ``ISA.X86.Next.checked_prefixed, ``ISA.Tokenizer.sliceHeader_one,
+          ``ISA.Tokenizer.sliceHeader_direct, ``ISA.Tokenizer.sliceHeader_prefixed,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Next.checked_of_read then
+      unless used.contains ``ISA.X86.Next.checked_readSlice do
+        throwError "{n} omits the exact slice header"
       for part in [``ISA.X86.Next.checked_one, ``ISA.X86.Next.checked_direct,
           ``ISA.X86.Next.checked_prefixed, ``ISA.X86.Next.checkedDirectBounds,
           ``ISA.X86.Next.checkedPrefixBounds, ``ISA.X86.Next.PushAccess.branch,
