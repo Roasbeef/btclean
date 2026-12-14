@@ -133,6 +133,9 @@ the selected input's `scriptCheck` result with both stacks live.
 [Verify.returns_savedEmpty](X86/VerifySavedSpend.lean) follows both
 branches through the optional status, all four delete requests
 and the return to the caller.
+[VerifySavedWitness.savedRun](X86/VerifySavedWitness.lean) supplies
+the full entry and runtime for one OP_1 unlocking script with only
+the P2SH flag enabled. The first of three inputs succeeds.
 
 The Go constructor's clearing loop uses the zero flag after a 32-bit
 decrement. The parser tests and stores 16-bit values and uses MOVUPS

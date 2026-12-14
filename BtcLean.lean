@@ -464,6 +464,10 @@ import BtcLean.Impl.ISA.X86.VerifySavedCleanup
 import BtcLean.Impl.ISA.X86.VerifySavedPublish
 import BtcLean.Impl.ISA.X86.VerifySavedReturn
 import BtcLean.Impl.ISA.X86.VerifySavedSpend
+import BtcLean.Impl.ISA.Spend.SavedExample
+import BtcLean.Impl.ISA.X86.VerifySavedWitnessRegions
+import BtcLean.Impl.ISA.X86.VerifySavedWitnessResponder
+import BtcLean.Impl.ISA.X86.VerifySavedWitness
 import BtcLean.Impl.ISA.X86.VerifyReject
 import BtcLean.Impl.ISA.X86.VerifyTruth
 import BtcLean.Impl.ISA.X86.VerifyPositive

@@ -1426,6 +1426,17 @@ last RET restores the caller's registers, stack and FS base and returns
 the independently computed verdict.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifySavedSpend`.
 
+[VerifySavedWitness.savedRun](../../BtcLean/Impl/ISA/X86/VerifySavedWitness.lean)
+has no hypotheses. The [concrete spend](../../BtcLean/Impl/ISA/Spend/SavedExample.lean)
+swaps the two scripts from the original OP_1 example. Input zero
+pushes one and spends an empty script with only P2SH enabled.
+The original memory image suffices when RDI and RSI are swapped.
+The four allocations use 0x5500 through 0x5800 in steps of 0x100.
+Core releases the saved payload and vector before the original pair.
+The replay compares all register arguments and populated memory
+intervals, checks the two copies and follows all eight calls to RET.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifySavedWitness`.
+
 The x86-64 [interpreter entry](../../BtcLean/Impl/ISA/X86/EvalGuards.lean)
 checks the prologue through offset 166. The error pointer is the seventh
 argument, eight bytes above the return address. The interpreter saves

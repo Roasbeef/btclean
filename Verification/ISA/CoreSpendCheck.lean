@@ -5,7 +5,7 @@ import BtcLean.Impl.ISA.TokenizerImages
 import BtcLean.Impl.ISA.RV64.Tactic
 import BtcLean.Impl.ISA.RV64.VerifyWitnessMemory
 import BtcLean.Impl.ISA.X86.Tactic
-import BtcLean.Impl.ISA.X86.VerifyWitnessMemory
+import BtcLean.Impl.ISA.X86.VerifySavedWitness
 
 /-!
   # Core's empty stack rejection, constants and RV64 operation limit
@@ -302,6 +302,31 @@ private def checkX (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
       [3, 5, 12, 13, 14, 15].all (fun i => a.regs i == x i) do
     throw (IO.userError s!"Unexpected x86-64 result or frame for {op}, {flags}, {witness}, {err}.")
 
+-- Check both copied headers and the byte adjacent to the saved payload.
+private def savedReturnX (r : Nat → Word) (m : Memory) (heap : List Request)
+    (value pair expected verdict : Word) : IO Unit := do
+  let base := coreAMD64VerifyScriptBase
+  let sp : Word := 0x8008 - 2632
+  let requests := heap.take 2 ++ [.alloc 24 0x5700 (base + 1302), .alloc 1 0x5800 (base + 1342)]
+  let (s, calls) ← IO.ofExcept (runXTo (base + 408)
+    ⟨base, r, .unknown, m, 0x6000⟩ 0 requests 1800)
+  let header := fun (at' ptr size : Word) => readLE s.mem at' 8 == ptr &&
+    readLE s.mem (at' + 8) 8 == ptr + size && readLE s.mem (at' + 16) 8 == ptr + size
+  unless calls == 1 && s.regs 4 == sp + 1872 && s.regs 5 == sp + 2624 && s.regs 15 == r 9 &&
+      s.fsBase == 0x6000 && readLE s.mem (sp + 1896) 4 == 1 &&
+      header (sp + 1984) 0x5600 24 && header (sp + 2016) 0x5700 24 &&
+      header 0x5600 0x5500 1 && header 0x5700 0x5800 1 &&
+      readLE s.mem 0x5500 1 == value && readLE s.mem 0x5800 1 == value &&
+      readLE s.mem 0x5800 2 == pair && s.mem 0x5801 == m 0x5801 do
+    throw (IO.userError s!"Wrong x86-64 stack copy for OP_{value.toNat}.")
+  let releases : List Request :=
+    [.free 0x5800 1 (some value) true, .free 0x5700 24 none true] ++ heap.drop 2
+  let (t, visits) ← IO.ofExcept (runXTo 0x5000 s calls releases 1500)
+  unless visits == 2 && t.regs 0 == verdict && readLE t.mem 0x4000 4 == expected &&
+      t.regs 4 == 0x8010 && t.fsBase == 0x6000 &&
+      [3, 5, 12, 13, 14, 15].all (fun i => t.regs i == r i) do
+    throw (IO.userError s!"Wrong x86-64 saved stack return for OP_{value.toNat}.")
+
 -- Save a numeric unlocking stack before evaluating the locking script.
 private def checkSavedX (n : Fin 17) (indirect : Bool) (flags witness err : Word)
     (empty : Bool := false) : IO Unit := do
@@ -311,26 +336,15 @@ private def checkSavedX (n : Fin 17) (indirect : Bool) (flags witness err : Word
   let m := storeLE 4 (storeLE 1 m data (80 + value)) 0x201c (if indirect then 30 else 1)
   let m := if empty then storeLE 4 m 0x301c 0 else storeLE 1 m 0x3000 97
   let m := store64 (store64 (store64 (store64 m 0x5700 1) 0x5708 2) 0x5710 3) 0x5800 0xabcd
-  let base := coreAMD64VerifyScriptBase
-  let sp : Word := 0x8008 - 2632
-  let requests := heap.take 2 ++ [.alloc 24 0x5700 (base + 1302), .alloc 1 0x5800 (base + 1342)]
-  let (s, calls) ← IO.ofExcept (runXTo (base + 408)
-    ⟨base, r, .unknown, m, 0x6000⟩ 0 requests 1800)
-  let header := fun (at' ptr size : Word) => readLE s.mem at' 8 == ptr &&
-    readLE s.mem (at' + 8) 8 == ptr + size && readLE s.mem (at' + 16) 8 == ptr + size
-  unless calls == 1 && s.regs 4 == sp + 1872 && s.regs 5 == sp + 2624 && s.regs 15 == err &&
-      s.fsBase == 0x6000 && readLE s.mem (sp + 1896) 4 == 1 &&
-      header (sp + 1984) 0x5600 24 && header (sp + 2016) 0x5700 24 &&
-      header 0x5600 0x5500 1 && header 0x5700 0x5800 1 &&
-      readLE s.mem 0x5500 1 == value && readLE s.mem 0x5800 2 == 0xab00 + value do
-    throw (IO.userError s!"Wrong x86-64 stack copy for OP_{n.val}.")
-  let releases : List Request :=
-    [.free 0x5800 1 (some value) true, .free 0x5700 24 none true] ++ heap.drop 2
-  let (t, visits) ← IO.ofExcept (runXTo 0x5000 s calls releases 1500)
-  unless visits == 2 && t.regs 0 == verdict && readLE t.mem 0x4000 4 == expected &&
-      t.regs 4 == 0x8010 && t.fsBase == 0x6000 &&
-      [3, 5, 12, 13, 14, 15].all (fun i => t.regs i == r i) do
-    throw (IO.userError s!"Wrong x86-64 saved stack return for OP_{n.val}.")
+  savedReturnX r m heap value (0xab00 + value) expected verdict
+
+-- Use the same initialized bytes as the first example and swap
+-- the script arguments so OP_1 runs in the first interpreter.
+private def checkSavedExample : IO Unit := do
+  let (r, m, heap, expected, verdict) := xFixture (some 1) false false 1 0 0x4000
+  let args := X86.put (X86.put r 7 (r 6)) 6 (r 7)
+  checkWitness "x86-64 saved" 48 args X86.VerifySavedWitness.regs m X86.VerifyWitness.parts
+  savedReturnX args m heap 1 1 expected verdict
 
 private def extra (m : Memory) : Memory :=
   let m := overlay m coreRV64SizedDeleteBase coreRV64SizedDelete
@@ -1066,6 +1080,7 @@ def main : IO Unit := do
     for (witness, err) in [(0x4400, 0x4000), (0x4500, 0), (0x4500, 0x4000)] do
       CoreSpendCheck.checkSavedX 1 true 0x801 witness err empty
   IO.println "x86-64 passed 22 saved stack copies and returns with four deletes each."
+  CoreSpendCheck.checkSavedExample
 
   for count in [1, 28, 29, 201] do
     for (flags, witness, err) in [(0, 0, 0), (0x20e15, 0x4500, 0x4000)] do

@@ -232,6 +232,7 @@ import BtcLean.Impl.ISA.X86.VerifyCopyReady
 import BtcLean.Impl.ISA.X86.VerifySavedCall
 import BtcLean.Impl.ISA.X86.VerifySavedDecision
 import BtcLean.Impl.ISA.X86.VerifySavedSpend
+import BtcLean.Impl.ISA.X86.VerifySavedWitness
 import BtcLean.Impl.ISA.X86.VerifyTruth
 import BtcLean.Impl.ISA.X86.VerifyPositive
 import BtcLean.Impl.ISA.X86.VerifyShapes
@@ -947,6 +948,7 @@ run_cmd do
     ``ISA.X86.Verify.releaseSavedPayload, ``ISA.X86.Verify.releaseSaved,
     ``ISA.X86.Verify.publishSavedNumber, ``ISA.X86.Verify.returnSavedNumber,
     ``ISA.X86.Verify.returns_savedEmpty,
+    ``ISA.X86.VerifySavedWitness.agrees, ``ISA.X86.VerifySavedWitness.savedRun,
     ``ISA.X86.Verify.scanItem, ``ISA.X86.Verify.topItem, ``ISA.X86.Verify.singleItem,
     ``ISA.X86.Verify.positiveItem, ``ISA.X86.Verify.testPositive, ``ISA.X86.Verify.runPositive,
     ``ISA.X86.Verify.shortP2SH, ``ISA.X86.Verify.shortWitness,
@@ -1887,6 +1889,17 @@ run_cmd do
       for part in [``ISA.X86.Verify.chooseShort, ``ISA.X86.Verify.publish,
           ``ISA.X86.Verify.returnDecision, ``ISA.X86.Verify.finishOne,
           ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.VerifySavedWitness.savedRun then
+      for part in [``ISA.X86.VerifySavedWitness.agrees, ``ISA.X86.VerifySavedWitness.allocations,
+          ``ISA.X86.VerifySavedWitness.copyHeap, ``ISA.X86.VerifySavedWitness.deletes,
+          ``ISA.X86.VerifySavedWitness.copied, ``ISA.Spend.SavedExample.accepted,
+          ``ISA.Spend.SavedExample.ordered, ``ISA.Spend.SavedExample.selected,
+          ``ISA.Spend.SavedExample.spent, ``ISA.Spend.SavedExample.sig, ``ISA.Spend.SavedExample.pk,
+          ``ISA.Spend.SavedExample.emptyWitness, ``ISA.X86.Verify.returns_savedEmpty,
+          ``ISA.X86.Verify.decideSavedNumber, ``ISA.X86.Verify.saveByte, ``ISA.X86.Verify.releaseSaved,
+          ``ISA.X86.Verify.retire, ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.RV64.EngineWitness.Segment.mapped, ``ISA.RV64.EngineWitness.Segment.installed] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Verify.returns_savedEmpty then
       for part in [``ISA.X86.Verify.decideSavedNumber, ``ISA.X86.Verify.returnSavedNumber,
