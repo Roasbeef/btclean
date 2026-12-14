@@ -45,18 +45,20 @@ theorem signedStore (m : Memory) (src dst : Word) :
     omega
   · rfl
 
-private theorem transfer {pc : Word} {post : State → Prop}
-    (text : Mapped btcdRV64Hash160Base btcdRV64Hash160 m)
-    (safe : DisjointRead dst 8 btcdRV64Hash160Base btcdRV64Hash160.size)
-    (read : Span p.readable src 8) (write : Span p.writable dst 8)
-    (gap : DisjointRead dst 8 src 8) (prior : Prefix m heap src dst 8 i)
-    (bound : i < 8)
-    (next : ∀ nextMem, Mapped btcdRV64Hash160Base btcdRV64Hash160 nextMem →
-      Prefix m nextMem src dst 8 (i + 1) → CheckedArrives p ⟨pc, r, nextMem⟩ post) :
+/-- A single signed byte load and byte store extend the exact copied
+prefix without changing any disjoint mapped text. -/
+theorem transferByte {base pc : Word} {code : Array (BitVec 8)} {post : State → Prop}
+    (text : Mapped base code m)
+    (safe : DisjointRead dst n base code.size)
+    (read : Span p.readable src n) (write : Span p.writable dst n)
+    (gap : DisjointRead dst n src n) (prior : Prefix m heap src dst n i)
+    (size : n < 2 ^ 31) (bound : i < n)
+    (next : ∀ nextMem, Mapped base code nextMem →
+      Prefix m nextMem src dst n (i + 1) → CheckedArrives p ⟨pc, r, nextMem⟩ post) :
     DataAccess p.readable (src + word i) 1 ∧ DataAccess p.writable (dst + word i) 1 ∧
     CheckedArrives p ⟨pc, r,
       storeLE 1 heap (dst + word i) ((heap (src + word i)).signExtend 64)⟩ post := by
-  have copied := prior.advance gap (by decide) bound
+  have copied := prior.advance gap size bound
   rw [signedStore]
   exact ⟨⟨Nat.mod_one _, read.field i 1 bound⟩, ⟨Nat.mod_one _, write.field i 1 bound⟩,
     next _ (copied.1.mapped safe text) copied⟩
@@ -74,12 +76,12 @@ theorem ripemdEight (mapped : Mapped btcdRV64Hash160Base btcdRV64Hash160 m)
   have initial : Prefix m m (r 7) (r 10) 8 0 := Core.Copy.start
   rv_block mapped
   rw [← BitVec.add_zero (r 7), ← BitVec.add_zero (r 10)]
-  apply transfer mapped safe read write gap initial (by decide)
+  apply transferByte mapped safe read write gap initial (by decide) (by decide)
   intro mem image copied
   simp only [BitVec.add_zero]
   iterate 7
     rv_block image
-    apply transfer mapped safe read write gap copied (by decide)
+    apply transferByte mapped safe read write gap copied (by decide) (by decide)
     intro mem image copied
   exact ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, rfl, copied⟩
 

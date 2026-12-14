@@ -1940,6 +1940,16 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.EngineWitness.KeyHash.hashReturned](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashResult.lean)
+checks the RV64 copies that follow the Sum service. Ripemd160
+returns to Hash160 +222, and Hash160 copies all twenty digest
+bytes twice before returning to opcodeHash160 +94. The result at
+SP +8 agrees with Lean HASH160 on the second unlocking push.
+The original engine, both saved caller links and both operands
+survive each of the three modeled primitive calls. This result
+ends before the handler copies those bytes to the allocated object.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessHashResult`.
+
 [RV64.EngineWitness.KeyHash.ripemdSumReply](../../BtcLean/Impl/ISA/RV64/EngineWitnessSumResult.lean)
 checks the linked RV64 caller from Ripemd160 +254 to Sum at
 `0x2b3ab8`. The modeled Sum response computes RIPEMD-160 from

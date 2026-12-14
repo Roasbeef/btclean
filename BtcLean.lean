@@ -1184,6 +1184,15 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessRipemdSum
 import BtcLean.Impl.ISA.RV64.EngineWitnessSumEntry
 import BtcLean.Impl.ISA.RV64.EngineWitnessSumReply
 import BtcLean.Impl.ISA.RV64.EngineWitnessSumEffect
+import BtcLean.Impl.ISA.RV64.ExecuteDigestCopy
+import BtcLean.Impl.ISA.RV64.ExecuteRipemdReturn
+import BtcLean.Impl.ISA.RV64.ExecuteHashCopies
+import BtcLean.Impl.ISA.RV64.ExecuteHashReturn
+import BtcLean.Impl.ISA.RV64.EngineWitnessHashLinks
+import BtcLean.Impl.ISA.RV64.EngineWitnessDigestLinks
+import BtcLean.Impl.ISA.RV64.EngineWitnessRipemdReturn
+import BtcLean.Impl.ISA.RV64.EngineWitnessHashReturn
+import BtcLean.Impl.ISA.RV64.EngineWitnessHashResult
 import BtcLean.Impl.ISA.RV64.EngineWitnessSumResult
 import BtcLean.Impl.ISA.RV64.EngineWitnessWriteResult
 import BtcLean.Impl.ISA.RV64.EngineWitnessRipemdEntry

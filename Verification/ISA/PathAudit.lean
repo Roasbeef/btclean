@@ -579,6 +579,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
+import BtcLean.Impl.ISA.RV64.EngineWitnessHashResult
 import BtcLean.Impl.ISA.RV64.EngineWitnessSumResult
 import BtcLean.Impl.ISA.RV64.EngineWitnessWriteResult
 import BtcLean.Impl.ISA.RV64.EngineWitnessRipemdEntry
@@ -1855,6 +1856,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Execute.nipTop, ``ISA.RV64.Execute.PoppedStack.finish,
     ``ISA.RV64.Execute.returns_splitPush,
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
+    ``ISA.RV64.EngineWitness.KeyHash.hashReturned,
     ``ISA.RV64.EngineWitness.KeyHash.ripemdSumReply,
     ``ISA.RV64.EngineWitness.KeyHash.ripemdWriteReply,
     ``ISA.RV64.EngineWitness.KeyHash.ripemdWriteEntry,
@@ -2844,6 +2846,46 @@ private def forEachCheckedPath
     if n == ``ISA.RV64.EngineWitness.SequenceWit.agreesLimit then
       for part in [``ISA.RV64.Execute.returns_pushLimitAbsent,
           ``ISA.RV64.Execute.returns_pushLimitUnexpected] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.KeyHash.hashReturned then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.EngineWitness.KeyHash.ripemdSumReply,
+            ``ISA.RV64.EngineWitness.KeyHash.AfterSum.links,
+            ``ISA.RV64.EngineWitness.KeyHash.AfterSum.leave,
+            ``ISA.RV64.EngineWitness.KeyHash.AfterRipemd.leave,
+            ``ISA.RV64.EngineWitness.DigestLayout.code]),
+          (``ISA.RV64.EngineWitness.KeyHash.AfterSum.links,
+            [``ISA.RV64.EngineWitness.KeyHash.ShaAt.links,
+            ``ISA.RV64.EngineWitness.KeyHash.HashLinks.below]),
+          (``ISA.RV64.EngineWitness.KeyHash.ShaAt.links,
+            [``ISA.RV64.EngineWitness.KeyHash.HashAt.links]),
+          (``ISA.RV64.EngineWitness.KeyHash.HashAt.links,
+            [``ISA.RV64.Execute.HashRequest.saved,
+            ``ISA.RV64.EngineWitness.KeyHash.zeroDigest_outside]),
+          (``ISA.RV64.EngineWitness.KeyHash.AfterSum.leave,
+            [``ISA.RV64.Execute.returnRipemd,
+            ``ISA.RV64.EngineWitness.KeyHash.HashLive.afterStack]),
+          (``ISA.RV64.EngineWitness.KeyHash.AfterRipemd.leave, [``ISA.RV64.Execute.returnHash,
+            ``ISA.RV64.EngineWitness.KeyHash.HashLinks.after, ``BtcLean.Hash160.hash160_length]),
+          (``ISA.RV64.Execute.returnRipemd, [``ISA.RV64.Execute.ripemdCopy,
+            ``ISA.RV64.Execute.ripemdLeave]),
+          (``ISA.RV64.Execute.returnHash, [``ISA.RV64.Execute.hashCopies,
+            ``ISA.RV64.Execute.hashLeave]),
+          (``ISA.RV64.Execute.hashCopies, [``ISA.RV64.Execute.hashLocalCopy,
+            ``ISA.RV64.Execute.hashReturnCopy]),
+          (``ISA.RV64.Execute.transferByte, [``ISA.RV64.Execute.signedStore,
+            ``ISA.Core.Copy.Prefix.advance])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for copy in [``ISA.RV64.Execute.ripemdEight, ``ISA.RV64.Execute.ripemdCopy,
+          ``ISA.RV64.Execute.hashLocalCopy, ``ISA.RV64.Execute.hashReturnCopy] do
+        unless (deps copy).contains ``ISA.RV64.Execute.transferByte do
+          throwError "{copy} omits the checked byte transfer"
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDup,
+          ``ISA.RV64.Execute.invokeRipemd, ``ISA.RV64.Execute.invokeWrite,
+          ``ISA.RV64.Execute.invokeSum, ``ISA.ShaReply.digest, ``ISA.Ripemd.Buffered.digest,
+          ``ISA.RV64.checked_of_decodeAt, ``BtcLean.Hash160.hash160] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.ripemdSumReply then
       for (caller, parts) in [
