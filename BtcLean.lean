@@ -195,6 +195,10 @@ import BtcLean.Impl.ISA.RV64.VerifyRelease
 import BtcLean.Impl.ISA.RV64.VerifyPairDrop
 import BtcLean.Impl.ISA.RV64.VerifyPairRelease
 import BtcLean.Impl.ISA.RV64.VerifyPairFinish
+import BtcLean.Impl.ISA.RV64.VerifyStackCursor
+import BtcLean.Impl.ISA.RV64.VerifyStackDelete
+import BtcLean.Impl.ISA.RV64.VerifyStackLoop
+import BtcLean.Impl.ISA.RV64.VerifyStackFinish
 import BtcLean.Impl.ISA.RV64.VerifyPairDecision
 import BtcLean.Impl.ISA.RV64.VerifyPairOutcome
 import BtcLean.Impl.ISA.RV64.VerifyVerdict

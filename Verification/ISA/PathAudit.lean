@@ -106,6 +106,7 @@ import BtcLean.Impl.ISA.RV64.VerifyZeroOverLimit
 import BtcLean.Impl.ISA.RV64.VerifyPushSpend
 import BtcLean.Impl.ISA.RV64.VerifyPairStart
 import BtcLean.Impl.ISA.RV64.VerifyPairSpend
+import BtcLean.Impl.ISA.RV64.VerifyStackFinish
 import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.RV64.EngineWitnessAgreement
@@ -881,6 +882,9 @@ run_cmd do
     ``ISA.RV64.Verify.releaseSelected, ``ISA.RV64.Verify.returnArray,
     ``ISA.RV64.Verify.TwoItems.start, ``ISA.RV64.Verify.TwoItems.next,
     ``ISA.RV64.Verify.finishTwo, ``ISA.RV64.Verify.returnReportedPair,
+    ``ISA.RV64.Verify.Pending.first, ``ISA.RV64.Verify.Pending.advance,
+    ``ISA.RV64.Verify.Pending.release, ``ISA.RV64.Verify.Pending.finish,
+    ``ISA.RV64.Verify.finishStack,
     ``ISA.RV64.Verify.returnFalsePair, ``ISA.RV64.Verify.returnPairDecision,
     ``ISA.RV64.Verify.finishPairShort,
     ``ISA.RV64.Verify.noProgram, ``ISA.RV64.Verify.accept, ``ISA.RV64.Verify.unexpected,
@@ -2353,6 +2357,20 @@ run_cmd do
     if n == ``ISA.RV64.Verify.afterP2SH then
       unless used.contains ``ISA.RV64.Verify.inspectWitness do
         throwError "{n} does not include the witness vector test"
+    if n == ``ISA.RV64.Verify.finishStack then
+      for part in [``ISA.RV64.Verify.Pending.first, ``ISA.RV64.Verify.Pending.finish,
+          ``ISA.RV64.Verify.Pending.advance, ``ISA.RV64.Verify.Pending.access,
+          ``ISA.RV64.Verify.Pending.release, ``ISA.RV64.Verify.Pending.after,
+          ``ISA.RV64.Verify.ArrayBounds.after, ``ISA.RV64.Verify.releaseSelected,
+          ``ISA.RV64.Verify.returnArray, ``ISA.RV64.Verify.destroyFirst,
+          ``ISA.RV64.Verify.destroyNext, ``ISA.RV64.Verify.dropPayloadAt,
+          ``ISA.RV64.Verify.dropArray, ``ISA.RV64.Verify.skipCopy, ``ISA.RV64.Verify.retire,
+          ``ISA.Core.StackItems.Owned.extended, ``ISA.Core.StackItems.Contents.head,
+          ``ISA.Core.StackItems.Contents.tail, ``ISA.Core.StackItems.Contents.kept,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.RV64.Verify.finishOne, ``ISA.RV64.Verify.finishTwo] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.Verify.finishTwo then
       for part in [``ISA.RV64.Verify.TwoItems.start, ``ISA.RV64.Verify.TwoItems.next,
           ``ISA.RV64.Verify.TwoItems.regions, ``ISA.RV64.Verify.destroyFirst,

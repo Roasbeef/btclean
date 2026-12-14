@@ -1548,6 +1548,9 @@ Checked claims:
   successful RV64 IsWitnessProgram call from entry through the return
   with an initially unallocated vector. It publishes the parsed version
   and program under one [operator new contract](RV64/WitnessInputs.lean).
+* [Verify.finishStack](RV64/VerifyStackFinish.lean) releases
+  any nonempty list of owned payloads and then the array at its
+  original capacity, preserving the caller and the saved verdict.
 * [Verify.finishTwo](RV64/VerifyPairFinish.lean) checks two payload
   releases followed by the 48-byte array release and guard check.
   [Both branches](RV64/VerifyPairOutcome.lean) preserve the verdict.

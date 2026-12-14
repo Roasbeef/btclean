@@ -4032,6 +4032,13 @@ Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyWitness`.
 
 ### Returning with one stack element
 
+[Verify.finishStack](../../BtcLean/Impl/ISA/RV64/VerifyStackFinish.lean)
+starts at +380 with the saved stack empty. Each checked call releases
+one payload while keeping the remaining headers and data live. The
+final delete uses the entire array capacity, including spare slots.
+The proof takes the verdict already in the registers as input.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyStackFinish`.
+
 [Verify.finishTwo](../../BtcLean/Impl/ISA/RV64/VerifyPairFinish.lean)
 checks both payload releases at the same return site, then releases
 the 48-byte array. The [live spans](../../BtcLean/Impl/ISA/RV64/VerifyPairRelease.lean)

@@ -2543,6 +2543,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.TwoItems.start
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.TwoItems.next
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishTwo
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.stackEnd_cons
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Pending.access
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Pending.advance
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Pending.after
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Pending.release
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.ArrayBounds.after
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Pending.finish
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Pending.first
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishStack
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.TwoItems.routed
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.TwoItems.reported
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returnReportedPair
