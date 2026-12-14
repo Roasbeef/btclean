@@ -57,6 +57,16 @@ witness. The empty sequence rejects. This specification supplies
 the target for longer machine runs. Replay with
 `lake build BtcLean.Impl.ISA.Spend.PushSequence`.
 
+[Spend.PushExample.agree_four](../../BtcLean/Impl/ISA/Spend/PairWitness.lean)
+instantiates `Spend.agree_pair` for all four pins on the input below.
+The two Core allocators keep the last header size in a private byte at
+`0x90000000` to distinguish two otherwise identical one-byte requests.
+The `allocatorWrites` proofs restrict the metadata update to header
+allocations. The client cannot read or change the byte. A virtual
+interval starting at `0x1000000` covers larger requests quantified by
+the reader contracts. Neither machine uses it on this input.
+Replay with `lake build BtcLean.Impl.ISA.Spend.PairWitness`.
+
 [Spend.PushExample.agree](../../BtcLean/Impl/ISA/Spend/PushWitness.lean)
 instantiates the two btcd runs on input zero of a three-input transaction.
 With flags clear and an empty scriptSig, `01 00 4c 01 01` pushes a zero

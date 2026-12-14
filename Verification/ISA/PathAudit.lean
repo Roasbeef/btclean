@@ -368,6 +368,7 @@ import BtcLean.Impl.ISA.Spend.PushLimitBtcd
 import BtcLean.Impl.ISA.RV64.EngineWitnessPushReadback
 import BtcLean.Impl.ISA.X86.EngineWitnessPushReadback
 import BtcLean.Impl.ISA.Spend.PushWitness
+import BtcLean.Impl.ISA.Spend.PairWitness
 import BtcLean.Impl.ISA.Spend.ZeroOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixUnexpected
@@ -1399,6 +1400,7 @@ run_cmd do
     ``ISA.Spend.agree_btcdPushSequence,
     ``ISA.Spend.agree_btcdPushLimit,
     ``ISA.Spend.PushExample.agree,
+    ``ISA.Spend.PushExample.agree_four,
     ``ISA.Spend.agree_zeroOverLimit, ``ISA.Spend.agree_numberOverLimit,
     ``ISA.Spend.agree_numberSuffixUnexpected,
     ``ISA.Spend.agree_numberSuffixAbsent,
@@ -1565,6 +1567,18 @@ run_cmd do
       for part in [``ISA.X86.EngineWitness.Push.accepted, ``ISA.X86.EngineWitness.errorSize,
           ``ISA.X86.EngineWitness.dropMessage, ``ISA.Spend.Copies.fields] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.Spend.PushExample.agree_four then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.agree_pair, ``ISA.Spend.PushExample.accepted,
+          ``ISA.RV64.EngineWitness.Push.machine, ``ISA.X86.EngineWitness.Push.machine,
+          ``ISA.RV64.VerifyPairExample.entry, ``ISA.X86.VerifyPairExample.entry] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.VerifyPairExample.resources, ``ISA.X86.VerifyPairExample.resourcesHeap,
+          ``ISA.RV64.VerifyPairExample.tagFrame, ``ISA.X86.VerifyPairExample.tagFrame,
+          ``ISA.RV64.Execute.returns_pushSequence, ``ISA.X86.Execute.returns_pushSequence,
+          ``ISA.RV64.Verify.returns_pair, ``ISA.X86.Verify.returns_pair,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
     if n == ``ISA.Spend.PushExample.agree then
       for part in [``ISA.Spend.PushExample.seq, ``ISA.Spend.PushExample.script,
           ``ISA.Spend.PushExample.entry, ``ISA.Spend.scriptCheck_pushSequence,

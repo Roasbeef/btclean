@@ -738,6 +738,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessPushSetup
 import BtcLean.Impl.ISA.X86.EngineWitnessPush
 import BtcLean.Impl.ISA.X86.EngineWitnessPushReadback
 import BtcLean.Impl.ISA.Spend.PushWitness
+import BtcLean.Impl.ISA.Spend.PairWitness
 import BtcLean.Impl.ISA.Spend.ZeroOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixUnexpected

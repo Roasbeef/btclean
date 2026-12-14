@@ -778,6 +778,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.Push.slots
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.Push.dropReadbacks
 #assert_axioms BtcLean.Impl.ISA.Spend.PushExample.agree
+#assert_axioms BtcLean.Impl.ISA.Spend.PushExample.agree_four
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_zeroOverLimit
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_numberOverLimit
 #assert_axioms BtcLean.Impl.ISA.Spend.agree_numberSuffixUnexpected

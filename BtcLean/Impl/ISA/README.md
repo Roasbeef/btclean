@@ -1154,6 +1154,9 @@ Checked claims:
   sequence of nonempty data pushes within the byte, element and
   stack limits. The final stack has the payloads in reverse order.
   An empty sequence or a false top item rejects.
+* [Spend.PushExample.agree_four](Spend/PairWitness.lean) supplies
+  every machine entry and runtime response for a two-push spend.
+  Both clients on both architectures accept input zero.
 * [Spend.PushExample.agree](Spend/PushWitness.lean) supplies both btcd
   machine states and proves that pushing zero then one accepts input zero.
   The two `EngineWitness.Push.slots` theorems read both stack entries.
