@@ -14,6 +14,7 @@ import BtcLean.Impl.ISA.TokenizerImages
   * The loop for an existing buffer copies the payload before updating
     the vector finish.
   * Both loops terminate and leave every disjoint read intact.
+  * For reuse, the permission map checks each source read and buffer write.
 -/
 
 namespace BtcLean.Impl.ISA.X86.GetOp
@@ -22,6 +23,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.RV64 (Permissions)
 
 set_option maxRecDepth 8192
 
@@ -91,14 +93,18 @@ private def atReuse (base src dst fs : Word) (n : Nat) (r : Nat → Word) (m : M
   s.regs 0 = word i ∧ s.fsBase = fs ∧
   (∀ j, j ≠ 0 → j ≠ 2 → s.regs j = r j)
 
-/-- The existing buffer receives every byte of a positive-length push.
-The reader reaches the end-pointer update with all disjoint reads intact. -/
-theorem copyReuse (f : Flags) (image : Mapped base coreAMD64GetOp m)
+/-- The reuse loop copies exactly the payload into the original buffer,
+checking every byte load and store against the supplied map. -/
+theorem copyReuseWithAccess {mode : Option Permissions}
+    (ex : Need mode (fun a => UserSpan a.executable base coreAMD64GetOp.size))
+    (readable : Need mode (fun a => UserSpan a.readable src n))
+    (writable : Need mode (fun a => UserSpan a.writable dst n))
+    (f : Flags) (image : Mapped base coreAMD64GetOp m)
     (safe : DisjointRead dst n base coreAMD64GetOp.size)
     (apart : DisjointRead dst n src n) (bound : n < 2 ^ 31) (pos : 0 < n)
     (source : r 8 = src) (dest : r 1 = dst) (zero : r 0 = 0)
     (limit : r 9 = word n) :
-    Arrives ⟨base + 640, r, f, m, fs⟩ fun t =>
+    ArrivesWith mode ⟨base + 640, r, f, m, fs⟩ fun t =>
       t.pc = base + 657 ∧ Copy.Prefix m t.mem src dst n n ∧
       t.regs 0 = word n ∧ t.fsBase = fs ∧
       ∀ j, j ≠ 0 → j ≠ 2 → t.regs j = r j := by
@@ -106,7 +112,7 @@ theorem copyReuse (f : Flags) (image : Mapped base coreAMD64GetOp m)
   have first : inv 0 ⟨base + 640, r, f, m, fs⟩ := by
     refine ⟨(ite_eq_right (by omega : n ≠ 0)).symm, Copy.start, source, dest, zero, rfl, ?_⟩
     intros; rfl
-  have next : ∀ i, i < n → ∀ t, inv i t → Arrives t (inv (i + 1)) := by
+  have next : ∀ i, i < n → ∀ t, inv i t → ArrivesWith mode t (inv (i + 1)) := by
     rintro i hi ⟨pc, a, flags, heap, seg⟩ state
     obtain ⟨whereAt, progress, read, write, idx, segment, regs⟩ := state
     dsimp only at whereAt progress read write idx segment regs
@@ -119,9 +125,16 @@ theorem copyReuse (f : Flags) (image : Mapped base coreAMD64GetOp m)
     have updated := after.1.mapped safe image
     x86_block hm
     simp only [zeroAdd, addZero, read, write, idx]
+    refine ⟨fun a h => (readable a h).field i 1 hi,
+      fun a h => (writable a h).field i 1 hi, ?_⟩
     x86_block updated
     rw [stop, idx, Copy.succWord]
-    refine ⟨_, .refl, ?_, after, read, write, rfl, rfl, ?_⟩
+    refine ArrivesWith.refl ?_ ⟨?_, after, read, write, rfl, rfl, ?_⟩
+    · intro p hp
+      dsimp only
+      split
+      · exact ((ex p hp).2 640 (by decide +kernel)).1
+      · exact ((ex p hp).2 657 (by decide +kernel)).1
     · dsimp only
       by_cases done : n = i + 1
       · rw [ite_eq_left done]
@@ -133,9 +146,29 @@ theorem copyReuse (f : Flags) (image : Mapped base coreAMD64GetOp m)
         rfl
     · intro j count value
       simp [put_apply, count, value, regs j count value]
-  obtain ⟨t, path, pc, copied, _, _, atEnd, seg, saved⟩ :=
-    Copy.run (n := n) (rel := fun s t => step s = some t) inv _ first next
+  have loop : ArrivesWith mode ⟨base + 640, r, f, m, fs⟩ (inv n) := by
+    cases mode with
+    | none => exact Copy.run (rel := fun s t => step s = some t) inv _ first next
+    | some p =>
+      exact ⟨((ex p rfl).2 640 (by decide +kernel)).1,
+        Copy.run (rel := CheckedStep p) inv _ first fun i hi t h => (next i hi t h).2⟩
+  apply loop.mono
+  rintro t ⟨pc, copied, _, _, atEnd, seg, saved⟩
   rw [ite_eq_left rfl] at pc
-  exact ⟨t, path, pc, copied, atEnd, seg, saved⟩
+  exact ⟨pc, copied, atEnd, seg, saved⟩
+
+/-- The existing buffer receives every byte of a positive-length push.
+The reader reaches the end-pointer update with all disjoint reads intact. -/
+theorem copyReuse (f : Flags) (image : Mapped base coreAMD64GetOp m)
+    (safe : DisjointRead dst n base coreAMD64GetOp.size)
+    (apart : DisjointRead dst n src n) (bound : n < 2 ^ 31) (pos : 0 < n)
+    (source : r 8 = src) (dest : r 1 = dst) (zero : r 0 = 0)
+    (limit : r 9 = word n) :
+    Arrives ⟨base + 640, r, f, m, fs⟩ fun t =>
+      t.pc = base + 657 ∧ Copy.Prefix m t.mem src dst n n ∧
+      t.regs 0 = word n ∧ t.fsBase = fs ∧
+      ∀ j, j ≠ 0 → j ≠ 2 → t.regs j = r j :=
+  copyReuseWithAccess (mode := none) (by simp [Need]) (by simp [Need]) (by simp [Need])
+    f image safe apart bound pos source dest zero limit
 
 end BtcLean.Impl.ISA.X86.GetOp

@@ -838,6 +838,10 @@ run_cmd do
     ``ISA.X86.GetOp.parsePayloadWithAccess, ``ISA.X86.GetOp.parsePrefixedWithAccess,
     ``ISA.X86.GetOp.parseWithAccess, ``ISA.X86.GetOp.bodyWithAccess,
     ``ISA.X86.GetOp.checked_getScriptOp,
+    ``ISA.X86.GetOp.parseVectorWithAccess, ``ISA.X86.GetOp.capacityWithAccess,
+    ``ISA.X86.GetOp.copyReuseWithAccess, ``ISA.X86.GetOp.reuseWithAccess,
+    ``ISA.X86.GetOp.writeResultWithAccess, ``ISA.X86.GetOp.bodyWithAccessAndRoom,
+    ``ISA.X86.GetOp.checked_withRoom,
     ``ISA.X86.Eval.beginLoop, ``ISA.X86.Eval.callReader, ``ISA.X86.Eval.readOne,
     ``ISA.X86.Eval.versionSlots, ``ISA.X86.Eval.position,
     ``ISA.X86.Eval.testLoop, ``ISA.X86.Eval.startLoop, ``ISA.X86.Eval.firstIteration,
@@ -1758,6 +1762,16 @@ run_cmd do
           ``ISA.X86.GetOp.leaveWithAccess, ``ISA.X86.arrivesWith_block,
           ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Core.ReadResult.empty, ``ISA.Core.ReadResult.short, ``ISA.Core.ReadResult.single,
+          ``ISA.Core.Payload.complete, ``ISA.Core.Payload.short] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.GetOp.checked_withRoom then
+      for part in [``ISA.X86.GetOp.checkedEnter, ``ISA.X86.GetOp.bodyWithAccessAndRoom,
+          ``ISA.X86.GetOp.parseVectorWithAccess, ``ISA.X86.GetOp.parseWithAccess,
+          ``ISA.X86.GetOp.capacityWithAccess, ``ISA.X86.GetOp.reuseWithAccess,
+          ``ISA.X86.GetOp.copyReuseWithAccess, ``ISA.X86.GetOp.writeResultWithAccess,
+          ``ISA.X86.GetOp.publishAtWithAccess, ``ISA.X86.GetOp.rejectAtWithAccess,
+          ``ISA.X86.GetOp.leaveWithAccess, ``ISA.X86.arrivesWith_block,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Core.Payload.complete, ``ISA.Core.Payload.short] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.GetOp.returns_one then

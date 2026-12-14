@@ -2801,6 +2801,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.parseWithAccess
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.bodyWithAccess
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.checked_getScriptOp
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.parseVectorWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.capacityWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.copyReuseWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.continueWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.reuseWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.writeResultWithAccess
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.bodyWithAccessAndRoom
+#assert_axioms BtcLean.Impl.ISA.X86.GetOp.checked_withRoom
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.savedFrame
 #assert_axioms BtcLean.Impl.ISA.RV64.GetOp.returns_withRoom
 #assert_axioms BtcLean.Impl.ISA.X86.GetOp.returns_withRoom

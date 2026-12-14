@@ -3226,6 +3226,16 @@ no allocation or external response. Replay with
 `lake build BtcLean.Impl.ISA.X86.GetOpNull` and
 `lake env lean Verification/ISA/PathAudit.lean`.
 
+[GetOp.checked_withRoom](../../BtcLean/Impl/ISA/X86/GetOpVector.lean)
+also checks the x86-64 reader when the caller supplies a vector with
+enough capacity for `Output.payload bytes`. The reader needs the
+24-byte header readable, its 8-byte finish field writable and write
+permission for exactly the payload length in the existing buffer.
+With those permissions and the reader's entry and separation
+conditions, it reaches RET with the parsed bytes, cursor, opcode and
+success bit. A malformed push clears the vector. This case requires
+no allocator. Replay with `lake build BtcLean.Impl.ISA.X86.GetOpVector`.
+
 [GetOp.returns_one](../../BtcLean/Impl/ISA/RV64/GetOpChecked.lean)
 adds checked permissions for a nonempty range beginning with OP_0
 or any of the 177 bytes above OP_PUSHDATA4. It accepts an omitted

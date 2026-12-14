@@ -1308,6 +1308,11 @@ reader handles unaligned length fields, exhaustion, truncation and
 all successful reads. It returns through RET with the original
 saved registers and uses no external calls.
 
+[X86.GetOp.checked_withRoom](X86/GetOpVector.lean) checks a
+non-null vector with room for the result. The reader clears the
+vector, parses the suffix, copies the payload into existing storage
+and sets the finish pointer. A failed read leaves the vector empty.
+
 [GetOp.returns_one](RV64/GetOpChecked.lean) also checks instruction
 and data permissions from entry through return on Core RV64 for OP_0
 and all opcodes above OP_PUSHDATA4. The caller can omit the vector
