@@ -12,6 +12,8 @@ import BtcLean.Impl.ISA.RV64.StackCopyEntry
   * For empty data, the allocation link leads to the canary check
     with one empty element and no further calls. Only the stack header
     and the fresh element change.
+  * At any insertion offset, the old range and new capacity survive
+    the request for the payload and the copy into the new slot.
   * For a nonempty push through 520 bytes, the linked constructor
     clears the new element and requests the exact payload length.
   * The constructor copies one byte inline and calls memmove at
@@ -158,6 +160,22 @@ theorem result_read {stack : Word} {n : Nat}
 def clearHeader (m : Memory) (fresh : Word) : Memory :=
   store64 (store64 (store64 m fresh 0) (fresh + 8) 0) (fresh + 16) 0
 
+/-- The old begin and end pointers, new capacity and byte offset of
+the inserted element survive the first allocation. -/
+def AcrossAt (sp guard beginPtr endPtr capacity offset : Word) (r regs : Nat → Word) : Prop :=
+  Kept sp guard r regs ∧ regs 8 = endPtr ∧ regs 9 = capacity ∧ regs 18 = beginPtr ∧
+    regs 19 = r 10 ∧ regs 22 = endPtr ∧ regs 23 = offset ∧ regs 24 = r 12
+
+/-- The second allocation keeps both the new base and insertion slot
+alongside the old range, source vector and requested length. -/
+def AcquiredAt (sp guard beginPtr endPtr capacity dest slot : Word) (n : Nat)
+    (r regs : Nat → Word) : Prop :=
+  Kept sp guard r regs ∧ regs 8 = endPtr ∧ regs 9 = capacity ∧ regs 18 = beginPtr ∧
+    regs 19 = r 10 ∧ regs 20 = dest ∧ regs 22 = endPtr ∧ regs 23 = slot ∧ regs 24 = r 12 ∧
+    regs 26 = BitVec.ofNat 64 n
+
+variable {beginPtr endPtr capacity dest offset : Word}
+
 /-- The second allocation saves the source vector, payload length,
 new element and all the fields needed to install the stack. -/
 def Acquired (sp guard fresh : Word) (n : Nat) (r regs : Nat → Word) : Prop :=
@@ -169,20 +187,22 @@ set_option maxHeartbeats 2200000 in
 -- The constructor checks the sign of the length after the three stores.
 /-- After the first allocation the helper clears the element header
 and requests exactly the nonempty payload length from operator new. -/
-theorem requestData {n : Nat} {buf : Word} (mapped : Text.Mapped base coreRV64StackCopy m)
+theorem requestDataAt {n : Nat} {buf : Word} (mapped : Text.Mapped base coreRV64StackCopy m)
     (source : Span p.readable (r 12) 24) (va : (r 12).toNat % 8 = 0)
     (space : Span p.writable fresh 24) (fa : fresh.toNat % 8 = 0)
     (input : readLE m (r 12 + 8) 8 = buf + BitVec.ofNat 64 n)
     (start : readLE m (r 12) 8 = buf) (pos : 0 < n) (bound : n ≤ 520)
-    (held : Across sp guard r regs) (ptr : regs 10 = fresh)
+    (held : AcrossAt sp guard beginPtr endPtr capacity offset r regs)
+    (ptr : regs 10 = dest) (slot : offset + dest = fresh)
     (ex : TextAccess p base coreRV64StackCopy.size) :
     CheckedArrives p ⟨base + 446, regs, m⟩ (fun t =>
       t.pc = base + 0x25ae10 ∧ t.regs 1 = base + 152 ∧ t.regs 10 = BitVec.ofNat 64 n ∧
-      Acquired sp guard fresh n r t.regs ∧ t.mem = clearHeader m fresh) := by
-  obtain ⟨keep, last, cap, old, dst, point, offset, src⟩ := held
+      AcquiredAt sp guard beginPtr endPtr capacity dest fresh n r t.regs ∧
+        t.mem = clearHeader m fresh) := by
+  obtain ⟨keep, last, cap, old, dst, point, delta, src⟩ := held
   rv_block mapped
   rv_block mapped
-  rw [src, offset, ptr, show 0 + fresh = fresh from BitVec.zero_add _]
+  rw [src, delta, ptr, slot]
   refine ⟨Spend.rvSlot source va (by decide) (by decide) (by decide), first source va, ?_⟩
   rw [input, start]
   iterate 3 fieldWrite ex space fa
@@ -207,10 +227,45 @@ theorem requestData {n : Nat} {buf : Word} (mapped : Text.Mapped base coreRV64St
   refine ⟨_, .refl, rfl, rfl, rfl, ?_, rfl⟩
   exact ⟨keep, last, cap, old, dst, rfl, point, rfl, src, rfl⟩
 
+/-- The first element of a new stack has offset zero. The linked
+request for its data uses the length of the source vector. -/
+theorem requestData {n : Nat} {buf : Word} (mapped : Text.Mapped base coreRV64StackCopy m)
+    (source : Span p.readable (r 12) 24) (va : (r 12).toNat % 8 = 0)
+    (space : Span p.writable fresh 24) (fa : fresh.toNat % 8 = 0)
+    (input : readLE m (r 12 + 8) 8 = buf + BitVec.ofNat 64 n)
+    (start : readLE m (r 12) 8 = buf) (pos : 0 < n) (bound : n ≤ 520)
+    (held : Across sp guard r regs) (ptr : regs 10 = fresh)
+    (ex : TextAccess p base coreRV64StackCopy.size) :
+    CheckedArrives p ⟨base + 446, regs, m⟩ (fun t =>
+      t.pc = base + 0x25ae10 ∧ t.regs 1 = base + 152 ∧ t.regs 10 = BitVec.ofNat 64 n ∧
+      Acquired sp guard fresh n r t.regs ∧ t.mem = clearHeader m fresh) :=
+  requestDataAt (beginPtr := 0) (endPtr := 0) (capacity := 1) (offset := 0)
+    mapped source va space fa input start pos bound held ptr (BitVec.zero_add _) ex
+
 /-- The first and last pointers describe the fresh allocation. The
 middle pointer stays at the start until the copy is complete. -/
 def prepared (m : Memory) (fresh ptr : Word) (n : Nat) : Memory :=
   store64 (store64 (store64 m fresh ptr) (fresh + 8) ptr) (fresh + 16) (ptr + BitVec.ofNat 64 n)
+
+/-- The element data copy retains the old range and insertion slot
+for moving the earlier headers after the call. -/
+def CopyingAt (sp guard beginPtr endPtr capacity dest slot ptr : Word) (n : Nat)
+    (r regs : Nat → Word) : Prop :=
+  Kept sp guard r regs ∧ regs 8 = endPtr ∧ regs 9 = capacity ∧ regs 18 = beginPtr ∧
+    regs 19 = r 10 ∧ regs 20 = dest ∧ regs 22 = endPtr ∧ regs 23 = slot ∧ regs 24 = ptr ∧
+    regs 25 = BitVec.ofNat 64 n ∧ regs 26 = ptr + BitVec.ofNat 64 n
+
+/-- A single byte is copied inline. A longer payload reaches the memmove
+stub with its destination, source and length in the argument registers. -/
+def CopySiteAt (base sp guard beginPtr endPtr capacity dest fresh buf ptr : Word)
+    (n : Nat) (r : Nat → Word) (m : Memory) (t : State) : Prop :=
+  CopyingAt sp guard beginPtr endPtr capacity dest fresh ptr n r t.regs ∧
+    if n = 1 then
+      t.pc = base + 196 ∧
+      Copy.Prefix (prepared m fresh ptr n) t.mem buf ptr n n
+    else
+      t.pc = base + -5882670 ∧ t.regs 1 = base + 196 ∧ t.regs 10 = ptr ∧
+      t.regs 11 = buf ∧ t.regs 12 = BitVec.ofNat 64 n ∧ t.mem = prepared m fresh ptr n
 
 /-- The copy continuation retains the element and byte allocations,
 their length, the stack object and the original caller registers. -/
@@ -223,20 +278,14 @@ def Copying (sp guard fresh ptr : Word) (n : Nat) (r regs : Nat → Word) : Prop
 stub with its destination, source and length in the argument registers. -/
 def CopySite (base sp guard fresh buf ptr : Word) (n : Nat)
     (r : Nat → Word) (m : Memory) (t : State) : Prop :=
-  Copying sp guard fresh ptr n r t.regs ∧
-    if n = 1 then
-      t.pc = base + 196 ∧
-      Copy.Prefix (prepared m fresh ptr n) t.mem buf ptr n n
-    else
-      t.pc = base + -5882670 ∧ t.regs 1 = base + 196 ∧ t.regs 10 = ptr ∧
-      t.regs 11 = buf ∧ t.regs 12 = BitVec.ofNat 64 n ∧ t.mem = prepared m fresh ptr n
+  CopySiteAt base sp guard 0 0 1 fresh fresh buf ptr n r m t
 
 set_option maxHeartbeats 1800000 in
 -- Check the three header writes and the two destinations of the size test.
 /-- After the second allocation the constructor initializes the header.
 It copies one byte inline or calls the linked memmove stub with the exact
 source, destination and length for a larger payload. -/
-theorem copyData {n : Nat} {buf dstPtr : Word}
+theorem copyDataAt {n : Nat} {buf dstPtr : Word}
     (mapped : Text.Mapped base coreRV64StackCopy m)
     (read : Span p.readable buf n) (write : Span p.writable dstPtr n)
     (apart : DisjointRead dstPtr n buf n)
@@ -244,9 +293,11 @@ theorem copyData {n : Nat} {buf dstPtr : Word}
     (space : Span p.writable fresh 24) (fa : fresh.toNat % 8 = 0)
     (input : readLE m (r 12 + 8) 8 = buf + BitVec.ofNat 64 n)
     (start : readLE m (r 12) 8 = buf) (pos : 0 < n) (bound : n ≤ 520)
-    (held : Acquired sp guard fresh n r regs) (ptr : regs 10 = dstPtr)
+    (held : AcquiredAt sp guard beginPtr endPtr capacity dest fresh n r regs)
+    (ptr : regs 10 = dstPtr)
     (ex : TextAccess p base coreRV64StackCopy.size) :
-    CheckedArrives p ⟨base + 152, regs, m⟩ (CopySite base sp guard fresh buf dstPtr n r m) := by
+    CheckedArrives p ⟨base + 152, regs, m⟩
+      (CopySiteAt base sp guard beginPtr endPtr capacity dest fresh buf dstPtr n r m) := by
   obtain ⟨keep, last, cap, old, dst, saved, point, dest, src, size⟩ := held
   rv_block mapped
   rw [src, dest, size, ptr, start, input, BitVec.add_comm (BitVec.ofNat 64 n)]
@@ -289,6 +340,22 @@ theorem copyData {n : Nat} {buf dstPtr : Word}
   refine ⟨_, .refl, ⟨keep, last, cap, old, dst, saved, point, dest, rfl, rfl, rfl⟩, ?_⟩
   rw [ite_eq_right (by omega)]
   exact ⟨rfl, rfl, ptr, rfl, rfl, rfl⟩
+
+/-- A first insertion copies the bytes into the element at the
+base of the new allocation. -/
+theorem copyData {n : Nat} {buf dstPtr : Word}
+    (mapped : Text.Mapped base coreRV64StackCopy m)
+    (read : Span p.readable buf n) (write : Span p.writable dstPtr n)
+    (apart : DisjointRead dstPtr n buf n)
+    (source : Span p.readable (r 12) 24) (va : (r 12).toNat % 8 = 0)
+    (space : Span p.writable fresh 24) (fa : fresh.toNat % 8 = 0)
+    (input : readLE m (r 12 + 8) 8 = buf + BitVec.ofNat 64 n)
+    (start : readLE m (r 12) 8 = buf) (pos : 0 < n) (bound : n ≤ 520)
+    (held : Acquired sp guard fresh n r regs) (ptr : regs 10 = dstPtr)
+    (ex : TextAccess p base coreRV64StackCopy.size) :
+    CheckedArrives p ⟨base + 152, regs, m⟩ (CopySite base sp guard fresh buf dstPtr n r m) :=
+  copyDataAt (beginPtr := 0) (endPtr := 0) (capacity := 1) (dest := fresh)
+    mapped read write apart source va space fa input start pos bound held ptr ex
 
 /-- The middle pointer advances by the copied length and the stack
 receives one initialized element. -/

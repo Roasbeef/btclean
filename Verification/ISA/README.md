@@ -2353,6 +2353,14 @@ three pointers, clear the old header and install the new stack bounds.
 The guard and caller saves survive the 112-byte frame. `Returned.holds`
 preserves any live payload outside the frame and both input headers.
 
+[StackCopy.transferAt](../../BtcLean/Impl/ISA/RV64/StackCopyMove.lean)
+joins the inline copy of one byte and the resolved memmove for a
+larger element. The preceding constructor places the new header at
+the saved offset from the allocation base. Both paths retain the old
+range for relocation at offset 196. The caller supplies the separation
+of the new header from the source bytes and old stack.
+Replay with `lake build BtcLean.Impl.ISA.RV64.StackCopyMove`.
+
 [StackCopy.requestFull](../../BtcLean/Impl/ISA/RV64/StackCopyEntry.lean)
 checks the RV64 allocation request when the previous vector is
 full. The prologue counts 24-byte headers with the linked reciprocal.

@@ -34,20 +34,38 @@ def ViaCopy (p : Permissions) (live : Word → Prop) (response : State → Optio
   if n = 1 then CheckedTrace p s t else
     Memmove.Via p live response fn (base + 196) sp buf ptr n s t
 
+variable {beginPtr endPtr capacity dest : Word}
+
 /-- The constructor resumes with the same preserved register values,
 every source byte at its destination and the live input memory intact. -/
-def Copied (live : Word → Prop) (base sp guard fresh buf ptr : Word) (n : Nat)
+def CopiedAt (live : Word → Prop) (base sp guard beginPtr endPtr capacity dest fresh buf ptr : Word)
+    (n : Nat)
     (r : Nat → Word) (m : Memory) (t : State) : Prop :=
-  t.pc = base + 196 ∧ Copying sp guard fresh ptr n r t.regs ∧
+  t.pc = base + 196 ∧ CopyingAt sp guard beginPtr endPtr capacity dest fresh ptr n r t.regs ∧
   Keeps live (prepared m fresh ptr n) t.mem ∧
     ∀ i, i < n → t.mem (ptr + word i) = (prepared m fresh ptr n) (buf + word i)
 
 /-- Preserving the ABI registers preserves every value that the
 constructor needs to publish the element. -/
-theorem Copying.after (held : Copying sp guard fresh ptr n r s.regs)
-    (resume : GetOp.Resumes live s t) : Copying sp guard fresh ptr n r t.regs := by
-  simp (disch := decide) only [Copying, Kept, resume.2.1]
+theorem CopyingAt.after
+    (held : CopyingAt sp guard beginPtr endPtr capacity dest fresh ptr n r s.regs)
+    (resume : GetOp.Resumes live s t) :
+    CopyingAt sp guard beginPtr endPtr capacity dest fresh ptr n r t.regs := by
+  simp (disch := decide) only [CopyingAt, Kept, resume.2.1]
   exact held
+
+/-- The first insertion resumes with no earlier range and the
+fresh item at the beginning of the new allocation. -/
+def Copied (live : Word → Prop) (base sp guard fresh buf ptr : Word) (n : Nat)
+    (r : Nat → Word) (m : Memory) (t : State) : Prop :=
+  CopiedAt live base sp guard 0 0 1 fresh fresh buf ptr n r m t
+
+/-- Preserving the ABI registers preserves every value that the
+constructor needs to publish the element. -/
+theorem Copying.after (held : Copying sp guard fresh ptr n r s.regs)
+    (resume : GetOp.Resumes live s t) : Copying sp guard fresh ptr n r t.regs :=
+  CopyingAt.after (beginPtr := 0) (endPtr := 0) (capacity := 1) (dest := fresh)
+    (fresh := fresh) (sp := sp) (guard := guard) (ptr := ptr) (n := n) (r := r) held resume
 
 private theorem single {out : Memory} (copy : Copy.Prefix m out buf ptr 1 1)
     (free : Span (fun a => ¬live a) ptr 1) : Keeps live m out := by
@@ -66,16 +84,18 @@ private theorem single {out : Memory} (copy : Copy.Prefix m out buf ptr 1 1)
 /-- The linked copy path reaches the publication code with all bytes
 copied and the saved state intact. The resolved import is needed only
 for the bulk case. -/
-theorem transfer
+theorem transferAt
     (path : CheckedTrace p s t)
-    (site : CopySite (bias + coreRV64StackCopyBase) sp guard fresh buf ptr n r m t)
+    (site : CopySiteAt (bias + coreRV64StackCopyBase) sp guard beginPtr endPtr capacity
+      dest fresh buf ptr n r m t)
     (align : (bias + coreRV64StackCopyBase).toNat % 2 = 0)
     (aligned : sp.toNat % 16 = 0) (pos : 0 < n) (bound : n ≤ 520)
     (read : Span p.readable buf n) (source : Span live buf n)
     (write : Span p.writable ptr n) (free : Span (fun a => ¬live a) ptr n)
     (bulk : 1 < n → Memmove.Resolved p bias fn t.mem ∧ Memmove.Runtime p live fn response) :
     ∃ u, ViaCopy p live response (bias + coreRV64StackCopyBase) fn sp buf ptr n s u ∧
-      Copied live (bias + coreRV64StackCopyBase) sp guard fresh buf ptr n r m u := by
+      CopiedAt live (bias + coreRV64StackCopyBase) sp guard beginPtr endPtr capacity dest
+        fresh buf ptr n r m u := by
   obtain ⟨held, branch⟩ := site
   unfold ViaCopy
   by_cases one : n = 1
@@ -105,5 +125,21 @@ theorem transfer
     exact run.prepend path
   · rw [← same]
     exact resume.2.2
+
+/-- For the first insertion the destination allocation begins at
+the first and only element. -/
+theorem transfer
+    (path : CheckedTrace p s t)
+    (site : CopySite (bias + coreRV64StackCopyBase) sp guard fresh buf ptr n r m t)
+    (align : (bias + coreRV64StackCopyBase).toNat % 2 = 0)
+    (aligned : sp.toNat % 16 = 0) (pos : 0 < n) (bound : n ≤ 520)
+    (read : Span p.readable buf n) (source : Span live buf n)
+    (write : Span p.writable ptr n) (free : Span (fun a => ¬live a) ptr n)
+    (bulk : 1 < n → Memmove.Resolved p bias fn t.mem ∧ Memmove.Runtime p live fn response) :
+    ∃ u, ViaCopy p live response (bias + coreRV64StackCopyBase) fn sp buf ptr n s u ∧
+      Copied live (bias + coreRV64StackCopyBase) sp guard fresh buf ptr n r m u :=
+  transferAt (beginPtr := 0) (endPtr := 0) (capacity := 1) (dest := fresh)
+    (fresh := fresh) (r := r) (m := m) (guard := guard) path site align aligned pos bound
+    read source write free bulk
 
 end BtcLean.Impl.ISA.RV64.StackCopy

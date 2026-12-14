@@ -1221,6 +1221,9 @@ Checked claims:
   [linked stores](RV64/StackMoveData.lean) transfer the pointers,
   clear the source and publish one element. `Returned.holds` shows
   that the element retains the source's disjoint live payload.
+* [StackCopy.requestDataAt and copyDataAt](RV64/StackCopyData.lean)
+  initialize a slot at a given insertion offset. [StackCopy.transferAt](RV64/StackCopyMove.lean)
+  copies the payload and preserves both old cursors and the new base.
 * [StackCopy.startFull and requestFull](RV64/StackCopyEntry.lean)
   compute the size of a full stack from its two cursors. For a
   depth of one to 1,000 the linked call requests twice as many
