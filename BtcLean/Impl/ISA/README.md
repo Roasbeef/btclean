@@ -1608,6 +1608,9 @@ Checked claims:
 * [X86.Verify.SequencePool.KeyHash.selectWithCaller](X86/VerifyUnlockCallerSelect.lean)
   preserves both register save areas, including the locking
   interpreter's +523 return link, through the same selection.
+* [X86.Verify.SequencePool.KeyHash.prepareBoolean](X86/VerifyUnlockBooleanAllocated.lean)
+  checks the empty route and the matching one-byte request through
+  +17955. Only a match reuses the released digest address.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

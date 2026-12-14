@@ -60,7 +60,8 @@ def respond (s : State) : Option State :=
       some (resume s (headers ((s.regs 7).toNat / 24)))
     else if link = coreAMD64StackCopyBase + 206 ∨ link = coreAMD64EvalScriptBase + 1824 then
       some (give s (issued s.mem))
-    else if link = coreAMD64EvalScriptBase + 2969 ∧ s.regs 7 = 20 then
+    else if (link = coreAMD64EvalScriptBase + 2969 ∧ s.regs 7 = 20) ∨
+        (link = coreAMD64EvalScriptBase + 17952 ∧ s.regs 7 = 1) then
       some (resume s (payload 2))
     else none
   else if s.pc = coreAMD64SizedDeleteBase then some (resume s 0)
@@ -119,7 +120,15 @@ theorem replacementAt (pc : s.pc = coreAMD64OperatorNewBase)
     (top : s.regs 4 = stack)
     (ret : readLE s.mem stack 8 = coreAMD64EvalScriptBase + 2969) (length : s.regs 7 = 20) :
     respond s = some (resume s (payload 2)) := by
-  simp only [respond, pc, top, ret, length, and_self, ↓reduceIte]
+  simp only [respond, pc, top, ret, length, and_self, true_or, ↓reduceIte]
+  rfl
+
+/-- The matching EQUALVERIFY path allocates one byte at the
+retired digest slot. The caller must establish its freshness. -/
+theorem booleanAt (pc : s.pc = coreAMD64OperatorNewBase) (top : s.regs 4 = stack)
+    (ret : readLE s.mem stack 8 = coreAMD64EvalScriptBase + 17952) (length : s.regs 7 = 1) :
+    respond s = some (resume s (payload 2)) := by
+  simp only [respond, pc, top, ret, length, and_self, or_true, ↓reduceIte]
   rfl
 
 /-- The runtime consumes a sized delete and preserves all memory. -/

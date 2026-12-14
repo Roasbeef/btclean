@@ -1039,6 +1039,11 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockCaller
 import BtcLean.Impl.ISA.X86.VerifyUnlockCallerStart
 import BtcLean.Impl.ISA.X86.VerifyUnlockCallerRead
 import BtcLean.Impl.ISA.X86.VerifyUnlockCallerSelect
+import BtcLean.Impl.ISA.X86.EvalEqualSize
+import BtcLean.Impl.ISA.X86.EvalEqualSlot
+import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanRequest
+import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanReady
+import BtcLean.Impl.ISA.X86.VerifyUnlockBooleanAllocated
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack

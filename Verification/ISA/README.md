@@ -5819,6 +5819,15 @@ This holds at +17910 for all four hash scratch choices and all allowed
 comparison responses. It covers the save areas before cleanup.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCallerSelect`.
 
+[The Boolean allocation](../../BtcLean/Impl/ISA/X86/VerifyUnlockBooleanAllocated.lean)
+reads the selected length and clears the free third slot. A match
+reaches operator new with size one and link +17952. The responder
+returns the retired digest address, now separate from the live array,
+reader and both unlocking items. A mismatch takes the empty branch
+without allocating. Both routes reach +17955 before writing the new
+vector, with OP_CHECKSIG still unread.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockBooleanAllocated`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
