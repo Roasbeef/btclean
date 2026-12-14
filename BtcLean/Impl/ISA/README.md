@@ -1175,6 +1175,10 @@ Checked claims:
 * [Eval.firstToken](RV64/EvalProgram.lean) derives those outputs
   from the script at interpreter entry. [Eval.Numeric.Positive.afterRead](RV64/EvalPositive.lean)
   carries the loaded helpers and constants across initialization.
+* [Spend.RunLoop](Spend/Run.lean) composes one-token proofs into
+  a finite return for the independent Script interpreter. It uses
+  the remaining byte count to prove termination. The final return
+  requires a decoded and checked step even when calls are admitted.
 * [Eval.readAt](RV64/EvalReadAt.lean) reads a later one-byte token
   from the original script. [Eval.afterNops](RV64/EvalNopPrefix.lean)
   starts at interpreter entry and reads OP_0 or any byte above

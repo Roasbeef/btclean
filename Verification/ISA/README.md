@@ -2333,6 +2333,18 @@ and an empty scriptPubKey. Both interpreter calls return true.
 The caller still gets false with optional status 2 because the
 final stack is empty. The selected input fails for every witness.
 
+[RunLoop.returns_run](../../BtcLean/Impl/ISA/Spend/Run.lean)
+proves termination by the decrease in remaining script bytes after
+each successful token read. Each instantiation supplies its loop
+invariant and proves the four cases of exhaustion, a malformed read,
+a failed opcode and a successful step. The final instruction must
+pass the supplied return decoder and checked step relation.
+The rule does not constrain which calls an instantiation permits.
+Proofs that count or order those calls still need separate evidence.
+[RunNop](../../BtcLean/Impl/ISA/Spend/RunNop.lean) supplies the
+independent base steps with separate position and operation counters.
+Replay with `lake build BtcLean.Impl.ISA.Spend.RunNop`.
+
 [Eval.returns_nops](../../BtcLean/Impl/ISA/RV64/EvalNops.lean)
 checks the last OP_NOP through the balanced exit and clears the
 optional error field. The [second call](../../BtcLean/Impl/ISA/RV64/VerifyNopUnlock.lean)

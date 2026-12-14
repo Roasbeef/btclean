@@ -664,6 +664,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_opcodeFailure
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_opcodeFailure
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_nops
+#assert_axioms BtcLean.Impl.ISA.Spend.RunReturn.prepend
+#assert_axioms BtcLean.Impl.ISA.Spend.RunLoop.returns_run
+#assert_axioms BtcLean.Impl.ISA.Spend.RunLoop.returns_evalState
+#assert_axioms BtcLean.Impl.ISA.Spend.stepNop
+#assert_axioms BtcLean.Impl.ISA.Spend.stepOverLimit
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_nopsEmpty
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_numericEmpty
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_numericNops

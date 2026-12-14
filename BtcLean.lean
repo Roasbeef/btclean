@@ -558,6 +558,8 @@ import BtcLean.Impl.ISA.Spend.Constants
 import BtcLean.Impl.ISA.Spend.Payload
 import BtcLean.Impl.ISA.Spend.OpcodeFailure
 import BtcLean.Impl.ISA.Spend.Nops
+import BtcLean.Impl.ISA.Spend.Run
+import BtcLean.Impl.ISA.Spend.RunNop
 import BtcLean.Impl.ISA.Spend.OverCount
 import BtcLean.Impl.ISA.Spend.Malformed
 import BtcLean.Impl.ISA.Spend.Disabled
