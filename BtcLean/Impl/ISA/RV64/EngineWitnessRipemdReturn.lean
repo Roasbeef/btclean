@@ -60,6 +60,8 @@ structure AfterRipemd (m : Memory) (sig : List UInt8) (signature key : Script.To
   links : HashLinks a.mem
   /-- Both original stack operands and the caller's text remain live. -/
   data : HashLive m a.mem sig signature key
+  /-- Only the output copy can change caller memory. -/
+  frame : Framed out.mem a.mem (hashBase old + 16 + 8) 20
 
 /-- The linked Ripemd160 return supplies the actual caller with all
 twenty digest bytes after any admitted Sum response. -/
@@ -74,7 +76,7 @@ theorem AfterSum.leave (sum : AfterSum m sig signature key u s out)
       sum.pc sum.top sum.held.saved (by decide) ⟨by decide, readable (by decide)⟩
   refine ⟨post, ⟨before, post, run, ret, jump, rfl⟩, pc, stack, g.trans sum.thread,
     ?_, ?_, ?_, links.below frame (by decide),
-    sum.held.data.afterStack (by decide) (by decide) frame⟩
+    sum.held.data.afterStack (by decide) (by decide) frame, frame⟩
   · intro j hj
     have digest := sum.digest j hj
     rw [ready.1.dest] at digest

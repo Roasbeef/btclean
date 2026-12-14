@@ -1970,6 +1970,15 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.EngineWitness.KeyHash.hashStep](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashStep.lean)
+checks three RV64 returns after the HASH160 stack stores.
+The handler returns to dispatchOpcode +2710, the dispatcher to
+executeOpcode +690 and the latter to Step +214. The error is
+nil. The cursor is two, the opcode index is still one and the
+charge is two. The active tokenizer, links and all three stack
+items survive. The proof stops before the next stack limit check.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessHashStep`.
+
 [RV64.EngineWitness.KeyHash.hashPublished](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashPublished.lean)
 checks the RV64 handler from +94 to +394. It copies the twenty
 HASH160 bytes to the allocated object, checks stack capacity and

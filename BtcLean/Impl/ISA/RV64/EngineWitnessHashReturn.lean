@@ -62,6 +62,8 @@ structure AfterHash (m : Memory) (sig : List UInt8) (signature key : Script.Toke
   /-- The reached opcode handler remains mapped. -/
   image : Loaded live old b.mem btcdRV64OpcodeHash160Base btcdRV64OpcodeHash160
     (TextAccess permissions btcdRV64OpcodeHash160Base btcdRV64OpcodeHash160.size)
+  /-- The two digest transfers remain inside the opcode scratch area. -/
+  frame : Framed a.mem b.mem (hashBase old) 296
 
 /-- The two linked copies carry the selected key hash into the original
 handler's return area without changing the allocation or stack items. -/
@@ -80,7 +82,7 @@ theorem AfterRipemd.leave (before : AfterRipemd m sig signature key out a)
   have held := temp.afterStack (by decide) (by decide) final.1
   have saved := before.links.below first.1 (by decide)
   refine ⟨post, ⟨last, post, run, ret, jump, rfl⟩, pc, stack, g.trans before.thread,
-    ?_, ?_, ?_, held, image.after held.kept⟩
+    ?_, ?_, ?_, held, image.after held.kept, ?_⟩
   · intro j hj
     have digest := before.digest j hj
     rw [before.top] at digest
@@ -89,7 +91,10 @@ theorem AfterRipemd.leave (before : AfterRipemd m sig signature key out a)
     exact (final.2 j bound).trans ((first.2 j bound).trans digest)
   · have keep := (first.1 _ _ (separate (by decide) (by decide) (by decide))).trans before.result
     exact (final.1 _ _ (separate (by decide) (by decide) (by decide))).trans keep
-  apply saved.after final.1
-  all_goals exact separate (by decide) (by decide) (by decide)
+  · apply saved.after final.1
+    all_goals exact separate (by decide) (by decide) (by decide)
+  intro x k gap
+  exact (final.1 _ _ (gap.storeField 144 20 (by decide))).trans
+    (first.1 _ _ (gap.storeField 116 20 (by decide)))
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
