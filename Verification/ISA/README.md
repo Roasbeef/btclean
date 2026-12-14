@@ -4741,6 +4741,15 @@ runtime calls. It stops before the position increment and the
 next opcode read.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCopy`.
 
+[SequencePool.KeyHash.duplicate](../../BtcLean/Impl/ISA/X86/VerifyUnlockPoolCopy.lean)
+supplies the handler responses from the two parsed unlocking pushes
+and the spent P2PKH bytes. The unlocking history fixes the allocator
+counter at two. After the unlocking interpreter releases its reader,
+the temporary can reuse that space. The third payload has its own
+allocation. The checked result exposes all three slots and proves
+the two key ranges disjoint. It ends at the same +723 continuation.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockPoolCopy`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

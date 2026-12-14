@@ -4691,6 +4691,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.Dup.tableFor
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.entry
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reach
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.Dup.allocatorAt
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.Dup.growthAt
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.inherited
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.runtime
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.duplicate
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.body
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.stub
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.loaded

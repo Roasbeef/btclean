@@ -30,21 +30,28 @@ set_option maxRecDepth 32768
 variable {s t u : State} {m : Memory} {buf old ptr : Word} {n : Nat}
   {keep : Word → Prop} {sig bytes : List UInt8}
 
+/-- The actual growth service doubles a full array and allocates
+the duplicate next to the earlier payload pool. -/
+theorem growthAt {items : Core.StackItems.Items} {stack : Word}
+    (ready : Supply s.mem items.length) (prior : Earlier live items)
+    (depth : items.length ≤ 1000) (bound : n ≤ 520) :
+    Eval.Dup.Grow permissions (withItems live items) respond 0 move sp low 0x6000
+      stack (headers items.length) buf n s items.length := by
+  intro ptr t path _ _
+  obtain ⟨rfl, state⟩ := prepared ready bound path
+  have grow := fullAt state prior depth bound bound
+  rw [show Eval.Payload.Sequence.inserting live (reader n) n items =
+      Eval.Payload.withBuffer (withItems live items) (reader n) n from
+      Core.StackItems.withItems_region] at grow
+  exact grow
+
 /-- The full growth service uses the protected temporary and the
 same one-slot layout inherited from the unlocking push. -/
 theorem growth {stack : Word} (h : Supply s.mem 1) (bound : bytes.length ≤ 520) :
     Eval.Dup.Grow permissions (withItems live [(payload 0, bytes)]) respond 0 move sp low 0x6000
       stack (headers 1) (payload 0) bytes.length s := by
-  intro ptr t path _ _
-  obtain ⟨rfl, state⟩ := prepared h bound path
   have prior : Earlier live [(payload 0, bytes)] := lower.empty.append (by decide) bound
-  have grow := fullAt state prior (by simp) bound bound
-  have same : Eval.Payload.Sequence.inserting live (reader bytes.length) bytes.length
-      [(payload 0, bytes)] =
-      Eval.Payload.withBuffer (withItems live [(payload 0, bytes)]) (reader bytes.length)
-        bytes.length := Core.StackItems.withItems_region
-  rw [same] at grow
-  exact grow
+  exact growthAt h prior (by simp) bound
 
 /-- Both copies, the temporary release and the caller's destructor
 run on the same deterministic service. The first script's reader

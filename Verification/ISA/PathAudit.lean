@@ -525,6 +525,7 @@ import BtcLean.Impl.ISA.X86.VerifySplitPool
 import BtcLean.Impl.ISA.X86.VerifyDupPool
 import BtcLean.Impl.ISA.X86.VerifyUnlockKeyHash
 import BtcLean.Impl.ISA.X86.VerifyUnlockPoolKeyHash
+import BtcLean.Impl.ISA.X86.VerifyUnlockPoolCopy
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -1092,10 +1093,35 @@ run_cmd do
       (``ISA.X86.Verify.returns_dup, ``ISA.X86.Verify.reachSplitPush),
       (``ISA.X86.Verify.returns_dup, ``ISA.X86.Verify.DupRuntime.returned),
       (``ISA.X86.Verify.returns_dup, ``ISA.Spend.scriptCheck_dup),
-      (``ISA.X86.Verify.SequencePool.Dup.allocator, ``ISA.Core.SequencePool.reader_fresh),
-      (``ISA.X86.Verify.SequencePool.Dup.allocator, ``ISA.X86.Verify.SequencePool.duplicateAt),
-      (``ISA.X86.Verify.SequencePool.Dup.growth, ``ISA.X86.Verify.SequencePool.Dup.prepared),
-      (``ISA.X86.Verify.SequencePool.Dup.growth, ``ISA.X86.Verify.SequencePool.fullAt),
+      (``ISA.X86.Verify.SequencePool.Dup.allocator, ``ISA.X86.Verify.SequencePool.Dup.allocatorAt),
+      (``ISA.X86.Verify.SequencePool.Dup.allocatorAt, ``ISA.Core.SequencePool.reader_fresh),
+      (``ISA.X86.Verify.SequencePool.Dup.allocatorAt, ``ISA.Core.SequencePool.Earlier.belowReader),
+      (``ISA.X86.Verify.SequencePool.Dup.allocatorAt, ``ISA.X86.Verify.SequencePool.duplicateAt),
+      (``ISA.X86.Verify.SequencePool.Dup.growth, ``ISA.X86.Verify.SequencePool.Dup.growthAt),
+      (``ISA.X86.Verify.SequencePool.Dup.growthAt, ``ISA.X86.Verify.SequencePool.Dup.prepared),
+      (``ISA.X86.Verify.SequencePool.Dup.growthAt, ``ISA.X86.Verify.SequencePool.fullAt),
+      (``ISA.X86.Verify.SequencePool.KeyHash.inherited, ``ISA.X86.Verify.SequencePool.Supply.frame),
+      (``ISA.X86.Verify.SequencePool.KeyHash.inherited, ``ISA.X86.Verify.SequencePool.history),
+      (``ISA.X86.Verify.SequencePool.KeyHash.inherited, ``ISA.X86.Verify.SequencePool.Supply.path),
+      (``ISA.X86.Verify.SequencePool.KeyHash.inherited,
+        ``ISA.X86.Verify.SequencePool.Supply.delete),
+      (``ISA.X86.Verify.SequencePool.KeyHash.runtime,
+        ``ISA.X86.Verify.SequencePool.KeyHash.inherited),
+      (``ISA.X86.Verify.SequencePool.KeyHash.runtime, ``ISA.X86.Verify.DupPrefix.capacity),
+      (``ISA.X86.Verify.SequencePool.KeyHash.runtime,
+        ``ISA.X86.Verify.SequencePool.Dup.allocatorAt),
+      (``ISA.X86.Verify.SequencePool.KeyHash.runtime, ``ISA.X86.Verify.SequencePool.Dup.growthAt),
+      (``ISA.X86.Verify.SequencePool.KeyHash.runtime, ``ISA.X86.Verify.SequencePool.library),
+      (``ISA.X86.Verify.SequencePool.KeyHash.runtime, ``ISA.X86.Verify.SequencePool.deleteAt),
+      (``ISA.X86.Verify.SequencePool.KeyHash.duplicate,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reach),
+      (``ISA.X86.Verify.SequencePool.KeyHash.duplicate, ``ISA.X86.Verify.DupPrefix.capacity),
+      (``ISA.X86.Verify.SequencePool.KeyHash.duplicate, ``ISA.X86.Verify.SequencePool.Split.supply),
+      (``ISA.X86.Verify.SequencePool.KeyHash.duplicate,
+        ``ISA.X86.Verify.SequencePool.KeyHash.runtime),
+      (``ISA.X86.Verify.SequencePool.KeyHash.duplicate, ``ISA.X86.Verify.DupPrefix.copyKey),
+      (``ISA.X86.Verify.SequencePool.KeyHash.duplicate, ``ISA.Core.StackItems.Owned.span),
+      (``ISA.X86.Verify.SequencePool.KeyHash.duplicate, ``ISA.Core.StackItems.Contents.tail),
       (``ISA.X86.Verify.SequencePool.Dup.runtime, ``ISA.X86.Verify.SequencePool.Split.inherited),
       (``ISA.X86.Verify.SequencePool.Dup.runtime, ``ISA.X86.Verify.SequencePool.Dup.allocator),
       (``ISA.X86.Verify.SequencePool.Dup.runtime, ``ISA.X86.Verify.SequencePool.Dup.growth),
@@ -2139,6 +2165,7 @@ run_cmd do
     ``ISA.X86.Verify.reachUnlockSequence, ``ISA.X86.Verify.LockStack.dup,
     ``ISA.X86.Verify.reachDupPrefix, ``ISA.X86.Verify.reachKeyHashDup,
     ``ISA.X86.Verify.SequencePool.KeyHash.reach,
+    ``ISA.X86.Verify.SequencePool.KeyHash.duplicate,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -5477,6 +5504,28 @@ run_cmd do
       for part in [``ISA.Spend.scriptCheck_splitPush, ``ISA.X86.Verify.returns_splitPush,
           ``ISA.X86.Eval.Payload.Split.returns_full] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.Dup.agrees then
+      for part in [``ISA.X86.Verify.SequencePool.Dup.allocatorAt,
+          ``ISA.Core.SequencePool.reader_fresh, ``ISA.X86.Verify.SequencePool.duplicateAt,
+          ``ISA.X86.Verify.SequencePool.Dup.growthAt,
+          ``ISA.X86.Verify.SequencePool.Dup.prepared, ``ISA.X86.Verify.SequencePool.fullAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.duplicate then
+      for part in [``ISA.Spend.keyHashEncoding, ``ISA.Spend.eval_pushSequence,
+          ``ISA.X86.Verify.reachDupPrefix, ``ISA.X86.Verify.unlock_sequence,
+          ``ISA.X86.Verify.LockStack.dup, ``ISA.X86.Eval.Payload.returns_sequence,
+          ``ISA.X86.Eval.Dup.enterPrefix, ``ISA.X86.Eval.Dup.route,
+          ``ISA.X86.Eval.Dup.handlerItems, ``ISA.X86.Eval.Dup.invoke, ``ISA.X86.Eval.Dup.grow,
+          ``ISA.X86.StackCopy.returns_growth, ``ISA.X86.Eval.Dup.retire,
+          ``ISA.X86.Eval.Dup.depthAt, ``ISA.X86.Eval.limit,
+          ``ISA.Core.StackItems.Owned.appendWithArray, ``ISA.Core.SequencePool.reader_fresh,
+          ``ISA.X86.Verify.SequencePool.duplicateAt,
+          ``ISA.X86.Verify.SequencePool.Dup.prepared, ``ISA.X86.Verify.SequencePool.fullAt,
+          ``ISA.X86.Verify.SequencePool.headerAt, ``ISA.X86.Verify.SequencePool.payloadAt,
+          ``ISA.X86.Verify.SequencePool.readerRelease, ``ISA.X86.Verify.SequencePool.deleteAt,
+          ``ISA.X86.Verify.SequencePool.library, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.reach then
       for part in [``ISA.Core.SplitScript.scriptsInPage, ``ISA.Core.SplitScript.frame,
           ``ISA.Core.SequenceScript.readSize, ``ISA.Core.SequenceScript.script,

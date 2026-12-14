@@ -1300,6 +1300,9 @@ Checked claims:
   doubles its capacity to four, keeps the signature and key, then
   appends an independent copy of the key. At EvalScript+723 the
   cursor still points to OP_HASH160 and the full suffix survives.
+  [SequencePool.KeyHash.duplicate](X86/VerifyUnlockPoolCopy.lean)
+  supplies these responses on the same concrete input. It checks
+  all three slots and proves the two key ranges are disjoint.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
