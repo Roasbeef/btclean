@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.CoreSignatureImages
 import BtcLean.Impl.ISA.CoreHashImages
 import BtcLean.Impl.ISA.CoreStackImages
 import BtcLean.Impl.ISA.Core.SequenceScript
@@ -53,7 +54,8 @@ def truthByte : Word := 0x1000000
 
 private def images : List Segment :=
   (VerifyWitness.parts.drop 7).take 2 ++
-    [.image coreAMD64PopStackBase coreAMD64PopStack] ++
+    [.image coreAMD64PopStackBase coreAMD64PopStack,
+     .image coreAMD64EvalCheckSigBase coreAMD64EvalCheckSig] ++
     (VerifyWitness.parts.drop 9).take 6 ++
     [.image coreAMD64Ripemd160CtorBase coreAMD64Ripemd160Ctor,
      .image coreAMD64Ripemd160WriteBase coreAMD64Ripemd160Write,
@@ -82,6 +84,11 @@ def parts (bytes : List UInt8) : List Segment :=
       [.image data (bytes.map UInt8.toBitVec).toArray,
        .image coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT,
        .image coreAMD64MemmovePLTBase coreAMD64MemmovePLT] ++ images)
+
+/-- A static address selects a segment index. Each use checks the
+complete segment at that position in the actual script layout. -/
+def imageIndex (a : Word) : Nat :=
+  (parts []).findIdx fun seg => seg.start == a
 
 /-- The represented script and original pinned images share one memory. -/
 def memory (bytes : List UInt8) : Memory := Segment.load (parts bytes)
@@ -133,9 +140,10 @@ theorem caller (small : bytes.length ≤ 10000) :
 and a readable, resolved jump slot. -/
 theorem supply (small : bytes.length ≤ 10000) : Supply (memory bytes) 0 := by
   have ok := ordered small
-  have init : readLE (memory bytes) tag 8 = 0 := Segment.readField (i := 46) ok rfl
-  refine ⟨?_, Segment.mapped (i := 10) ok rfl, executable (by decide) (by decide +kernel),
-    readable (by decide), Segment.readField (i := 33) ok rfl, by decide⟩
+  have init : readLE (memory bytes) tag 8 = 0 := Segment.readField (i := imageIndex tag) ok rfl
+  refine ⟨?_, Segment.mapped (i := imageIndex coreAMD64MemmovePLTBase) ok rfl,
+    executable (by decide) (by decide +kernel), readable (by decide),
+    Segment.readField (i := imageIndex coreAMD64MemmoveSlot) ok rfl, by decide⟩
   exact congrArg BitVec.toNat init
 
 /-- The linked memcmp stub and resolved jump slot come from the
@@ -143,7 +151,7 @@ same ordered segments as the two script objects. -/
 theorem comparison (small : bytes.length ≤ 10000) :
     Mapped coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT (memory bytes) ∧
     readLE (memory bytes) coreAMD64MemcmpSlot 8 = comparePC :=
-  ⟨Segment.mapped (i := 9) (ordered small) rfl,
-    Segment.readField (i := 32) (ordered small) rfl⟩
+  ⟨Segment.mapped (i := imageIndex coreAMD64MemcmpPLTBase) (ordered small) rfl,
+    Segment.readField (i := imageIndex coreAMD64MemcmpSlot) (ordered small) rfl⟩
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool

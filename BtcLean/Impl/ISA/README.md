@@ -1675,6 +1675,10 @@ Checked claims:
 * [X86.Verify.SequencePool.KeyHash.reachCheckSig](X86/VerifyUnlockCheckSig.lean)
   consumes the last byte, charges OP_CHECKSIG and reaches +3420 with the
   same two unlocking vectors and caller frame.
+* [X86.Verify.SequencePool.KeyHash.reachSigCall](X86/VerifyUnlockSignature.lean)
+  follows CHECKSIG to the linked EvalChecksig entry at 0x828f10. The
+  two readable vectors in RDI and RSI contain the unlocking signature and
+  public key. The checker argument comes from the interpreter frame.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

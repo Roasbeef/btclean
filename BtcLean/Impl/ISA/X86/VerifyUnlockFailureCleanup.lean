@@ -73,7 +73,9 @@ theorem Source.cleanup (source : Source hash m) (saved : Caller m)
       separate (by decide) (by decide) (by decide),
       fun _ => separate (by decide) (by decide) (by decide)⟩,
       separate (by decide) (by decide) (by decide)⟩
-  have del := source.loaded (RV64.EngineWitness.Segment.mapped (i := 26) (ordered small) rfl)
+  have del := source.loaded
+    (RV64.EngineWitness.Segment.mapped (i := imageIndex coreAMD64SizedDeleteBase)
+      (ordered small) rfl)
     (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide)
   exact ⟨⟨⟨prefixMap, executable (by decide) (by decide +kernel), held (by decide +kernel)⟩,
     ⟨del, executable (by decide) (by decide +kernel), held (by decide +kernel)⟩,

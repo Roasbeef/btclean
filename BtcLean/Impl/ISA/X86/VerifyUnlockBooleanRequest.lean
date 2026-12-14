@@ -95,7 +95,8 @@ theorem Selected.request (h : Selected yes array u w)
     executable (by decide) (by decide +kernel)
   have ok := ordered ((Spend.keyHashLength size).le.trans (by decide))
   have loaded := source.loaded (code := coreAMD64OperatorNew)
-    (Segment.mapped (i := 27) ok rfl) exec (held (by decide +kernel)) (by decide)
+    (Segment.mapped (i := imageIndex coreAMD64OperatorNewBase) ok rfl) exec
+    (held (by decide +kernel)) (by decide)
   refine ⟨Eval.preserve path loaded exec, exec, libraryEntry top (path.direction.trans h.direction)
     ?_ (by decide)⟩
   rw [mem]

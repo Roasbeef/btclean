@@ -6108,6 +6108,15 @@ opcodes and the cursor at script end. Both original vectors are intact.
 The proof stops before invoking the signature checker.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckSig`.
 
+[X86.Verify.SequencePool.KeyHash.reachSigCall](../../BtcLean/Impl/ISA/X86/VerifyUnlockSignature.lean)
+follows the two-item stack through CHECKSIG to the mapped EvalChecksig
+entry. The four words above the link back to +13704 carry the checker,
+base version, error pointer and Boolean result address. The checked caller
+initializes the result byte to one. The flags, script start, execution data
+and checker arguments refer to observed interpreter fields. This boundary
+does not bind a transaction checker object or claim a signature verdict.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSignature`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
