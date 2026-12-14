@@ -49,19 +49,16 @@ private theorem originalStorage (prog : Program p m base sp guard canary r data 
   erw [ptr, same 28 4 (by decide)]
   exact prog.storage
 
-/-- From the interpreter entry trace and a cursor at byte i, the next
-reader call loads the original script byte, updates the cursor and
-preserves the counts and the caller's frame. -/
-theorem readAt (prog : Program p m base sp guard canary r data stop bytes)
+/-- The remaining script at any nonempty cursor supplies the linked
+reader's bytes, end pointer, protected frame and saved guard. -/
+theorem readerAt (prog : Program p m base sp guard canary r data stop bytes)
     (apart : DisjointRead (sp + -112) 112 (r 11) 32)
     (readable : Span p.readable data bytes.length)
     (run : CheckedTrace p ⟨base, r, m⟩ t)
-    (waiting : Waiting base sp (data + word i) stop pos count r t)
     (frame : AfterRead r m t.mem sp) (exit : ExitFrame p saved t.mem base sp guard canary r)
-    (suffix : bytes.drop i = op :: tail) (kind : op = 0 ∨ 78 < op.toNat) :
-    CheckedArrives p t (fun u =>
-      DecodedAt base sp (data + word i) stop pos count op r u ∧
-      AfterRead r m u.mem sp ∧ ExitFrame p saved u.mem base sp guard canary r) := by
+    (suffix : bytes.drop i = op :: tail) :
+    Reader p t.mem base sp guard (data + word i) (op :: tail).length ∧
+      EndAt t.mem (r 11) stop ∧ ScriptRange t.mem (data + word i) stop (op :: tail) := by
   have len := congrArg List.length suffix
   rw [List.length_drop, List.length_cons] at len
   have fit : i + (op :: tail).length ≤ bytes.length := by simp only [List.length_cons]; omega
@@ -75,6 +72,22 @@ theorem readAt (prog : Program p m base sp guard canary r data stop bytes)
       clearSlots (h.script.1.field _ _ fit) (prog.script.1.field _ _ fit),
       ⟨Nat.mod_one _, readable.field i 1 (by omega)⟩, h.read, h.write,
       ⟨h.cell.1, exit.check.2.1, h.cell.2.2⟩, h.key⟩
+  exact ⟨reader, atEnd, rest⟩
+
+/-- From the interpreter entry trace and a cursor at byte i, the next
+reader call loads the original script byte, updates the cursor and
+preserves the counts and the caller's frame. -/
+theorem readAt (prog : Program p m base sp guard canary r data stop bytes)
+    (apart : DisjointRead (sp + -112) 112 (r 11) 32)
+    (readable : Span p.readable data bytes.length)
+    (run : CheckedTrace p ⟨base, r, m⟩ t)
+    (waiting : Waiting base sp (data + word i) stop pos count r t)
+    (frame : AfterRead r m t.mem sp) (exit : ExitFrame p saved t.mem base sp guard canary r)
+    (suffix : bytes.drop i = op :: tail) (kind : op = 0 ∨ 78 < op.toNat) :
+    CheckedArrives p t (fun u =>
+      DecodedAt base sp (data + word i) stop pos count op r u ∧
+      AfterRead r m u.mem sp ∧ ExitFrame p saved u.mem base sp guard canary r) := by
+  obtain ⟨reader, atEnd, rest⟩ := readerAt prog apart readable run frame exit suffix
   exact readToken waiting frame exit prog.write prog.size prog.ptr reader atEnd rest kind
 
 end BtcLean.Impl.ISA.RV64.Eval

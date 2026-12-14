@@ -1136,6 +1136,11 @@ Checked claims:
   OP_NOPs and one OP_1 through OP_16. The original locking script
   survives both allocations. The [template calls](RV64/VerifyNonmatchingCalls.lean)
   return false and the verifier checks for an unexpected witness.
+* [Eval.readerAfterNops](RV64/EvalNopCursor.lean) reaches the
+  reader with the original remaining bytes and mask after up to
+  201 OP_NOPs. [Verify.returns_malformedNops](RV64/VerifyMalformedNops.lean)
+  checks both script positions through the return to the caller
+  when the next token is truncated.
 * [Verify.returns_direct](RV64/VerifyDirect.lean) checks the
   [first nonempty script](RV64/VerifyFirst.lean) at either base
   interpreter call. An initial OP_RETURN or base OP_CHECKSIGADD

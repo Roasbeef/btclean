@@ -53,9 +53,9 @@ structure NopInputs (p : Permissions) (m : Memory) (r : Nat → Word) (base sp :
   /-- The byte distance represents a main stack of at most 1000 elements. -/
   depth : ∃ a n, n ≤ 1000 ∧ readLE m (r 10) 8 = a ∧ readLE m (r 10 + 8) 8 = a + word (24 * n)
 
-/-- At a successful OP_NOP read with room to charge and another byte
-remaining, the linked code establishes the invariant at the next cursor. -/
-theorem repeatNop (env : NopInputs p m r base sp)
+/-- The linked OP_NOP step advances both counters and preserves the
+mask for the next opcode. -/
+theorem repeatNopKeeping (env : NopInputs p m r base sp)
     (safe : DisjointRead sp 1744 base coreRV64EvalScript.size)
     (write : Span p.writable sp 1744)
     (decoded : DecodedAt base sp data stop pos count 97 r t)
@@ -63,7 +63,8 @@ theorem repeatNop (env : NopInputs p m r base sp)
     (room : count < 201) (small : pos < 10000) (more : (data + 1).toNat < stop.toNat) :
     CheckedArrives p t (fun u =>
       Waiting base sp (data + 1) stop (pos + 1) (count + 1) r u ∧
-      AfterRead r m u.mem sp ∧ ExitFrame p saved u.mem base sp guard canary r) := by
+      AfterRead r m u.mem sp ∧ readLE u.mem (sp + 64) 8 = readLE t.mem (sp + 64) 8 ∧
+      ExitFrame p saved u.mem base sp guard canary r) := by
   obtain ⟨pc, rs, heap⟩ := t
   have current := decoded
   obtain ⟨addr, live, ok, ver, index, active, last, _, _, old, _, cursor, op, vec⟩ := decoded
@@ -93,10 +94,26 @@ theorem repeatNop (env : NopInputs p m r base sp)
       (by rw [stack]; exact (field 8 8 (by decide)).trans finish)
       (top.symm ▸ exit.alt) (by rw [top]; exact exit.last) (by omega)
       (by rw [top, cursor, last]; exact more) index small
-  refine ⟨u, run, waitingAfterNop current exit next mem position kept, ?_, ?_⟩
+  refine ⟨u, run, waitingAfterNop current exit next mem position kept, ?_, ?_, ?_⟩
   · rw [mem, top]
     exact frame.charge count
+  · rw [mem, top, charged, DisjointRead.read_field _ _ _ _ _ _ _ (by decide)]
   · rw [mem, top]
     exact exit.charge safe count
+
+/-- At a successful OP_NOP read with room to charge and another byte
+remaining, the linked code establishes the invariant at the next cursor. -/
+theorem repeatNop (env : NopInputs p m r base sp)
+    (safe : DisjointRead sp 1744 base coreRV64EvalScript.size)
+    (write : Span p.writable sp 1744)
+    (decoded : DecodedAt base sp data stop pos count 97 r t)
+    (frame : AfterRead r m t.mem sp) (exit : ExitFrame p saved t.mem base sp guard canary r)
+    (room : count < 201) (small : pos < 10000) (more : (data + 1).toNat < stop.toNat) :
+    CheckedArrives p t (fun u =>
+      Waiting base sp (data + 1) stop (pos + 1) (count + 1) r u ∧
+      AfterRead r m u.mem sp ∧ ExitFrame p saved u.mem base sp guard canary r) := by
+  obtain ⟨u, run, waiting, after, _, out⟩ :=
+    repeatNopKeeping env safe write decoded frame exit room small more
+  exact ⟨u, run, waiting, after, out⟩
 
 end BtcLean.Impl.ISA.RV64.Eval

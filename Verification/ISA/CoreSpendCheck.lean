@@ -18,6 +18,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   Exercise both witness layouts, malformed pushes and version boundaries.
   Check first-token failures in both scriptSig and scriptPubKey.
   Check OP_RETURN and base OP_CHECKSIGADD with arbitrary bytes after them.
+  Check malformed pushes and the count limit after a prefix of OP_NOPs.
   Check empty stack failures for 48 opcodes in both layouts.
   Check all 75 invalid or VERIF bytes on the active base path.
   Check all fifteen disabled opcodes with and without an error pointer.
@@ -342,9 +343,9 @@ private def checkNops (count : Nat) : IO Unit := do
       [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => b.regs i == r i) do
     throw (IO.userError s!"Unexpected RV64 result or frame with {count} OP_NOPs before OP_1.")
 
--- A first-token error skips the rest of the script and needs no allocation.
+-- These failures skip the remaining instructions and need no allocation.
 private def checkFirstError (unlock : Bool) (bytes : List UInt8) (indirect : Bool)
-    (err status : Word) : IO Unit := do
+    (err status : Word) (fuel : Nat := 1800) : IO Unit := do
   let (r, m, fills, _, _, _) := if unlock then
       rvFixture (some 1) indirect true 0x20e15 0x4400 err
     else rvFixture (some 1) false indirect 0 0 err
@@ -359,7 +360,7 @@ private def checkFirstError (unlock : Bool) (bytes : List UInt8) (indirect : Boo
   let expectedCalls := if unlock then 1 else 2
   let requests := if unlock then fills.take 2 else fills
   let (b, calls) ← IO.ofExcept
-    (runRV true false ⟨coreRV64VerifyScriptBase, r, m⟩ 0 requests 1800)
+    (runRV true false ⟨coreRV64VerifyScriptBase, r, m⟩ 0 requests fuel)
   unless calls == expectedCalls && b.regs 10 == 0 && readLE b.mem 0x4000 4 == expected &&
       [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => b.regs i == r i) do
     throw (IO.userError s!"Unexpected RV64 failure on {(unlock, bytes, indirect, err)}.")
@@ -859,6 +860,12 @@ def main : IO Unit := do
       157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 172, 173]
   for unlock in [true, false] do
     let name := if unlock then "scriptSig" else "scriptPubKey"
+    for (count, suffix, err) in [(1, [(1 : UInt8)], 0), (2, [76, 2, 1], 0x4000),
+        (201, [77, 1], 0x4000), (202, [78], 0x4000)] do
+      let bytes := List.replicate count (97 : UInt8) ++ suffix
+      CoreSpendCheck.checkFirstError unlock bytes (decide (28 < bytes.length)) err
+        (if count > 201 then 6 else 15) (1800 + 220 * bytes.length)
+    IO.println s!"RV64 passed 4 {name} malformed pushes and count priority cases."
     for (op, status) in [(106, 3), (186, 15)] do
       for indirect in [false, true] do
         for err in [0, 0x4000] do

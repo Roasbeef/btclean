@@ -4,11 +4,11 @@ import BtcLean.Impl.ISA.RV64.VerifyCountFrame
   # The RV64 operation-count test from VerifyScript entry
 
   The verifier supplies the original dispatch table and inverse
-  of three. The empty unlocking script leaves the verifier's two
-  stacks unallocated at the second interpreter call.
+  of three. The first nonempty script runs with both stacks
+  unallocated, at either interpreter call.
 
   Checked claims:
-  * The actual locking interpreter arguments and the two original
+  * The actual base interpreter arguments and the two original
     constant regions suffice to run the OP_NOP loop.
 -/
 
@@ -40,6 +40,21 @@ structure CountData (p : Permissions) (m : Memory) (eval sp err : Word) : Prop w
   invSafe : Outside sp err (eval + 460 + 0x2ab2ac#64) coreRV64InverseThree.size ∧
     DisjointRead (child sp + -112) 112 (eval + 460 + 0x2ab2ac#64) coreRV64InverseThree.size
 
+/-- At either call, an empty stack and the two linked constant
+regions suffice for a prefix of OP_NOPs. -/
+theorem CountData.inputsAt (h : CountData p m eval sp (r 15))
+    (frames : Frames p sp) (env : Environment p m eval sp (r 15) guard canary)
+    (dst : s.regs 10 = sp + 56) (fields : Fields sp (r 15) s.regs)
+    (intact : Intact r sp canary m s.mem) :
+    Eval.NopInputs p s.mem s.regs eval (child sp) := by
+  obtain ⟨keep, headers, _⟩ := intact
+  obtain ⟨read, aligned, separate, lower, empty⟩ := emptyMainStack frames env dst fields headers
+  exact ⟨keep.mapped h.safe.1 h.table, h.read,
+    ⟨⟨h.safe.1.2.1, fields.outside h.safe.1⟩, h.safe.2⟩,
+    keep.mapped h.invSafe.1 h.inverse, h.invRead,
+    ⟨⟨h.invSafe.1.2.1, fields.outside h.invSafe.1⟩, h.invSafe.2⟩,
+    read, aligned, ⟨separate, lower⟩, _, 0, by decide, rfl, by simpa [Tokenizer.word] using empty⟩
+
 /-- The linked constant data and the cleared stack at offset 56 supply
 all loop inputs for the locking interpreter. -/
 theorem CountData.inputs (h : CountData p m eval sp (r 15))
@@ -47,26 +62,6 @@ theorem CountData.inputs (h : CountData p m eval sp (r 15))
     (call : EvalCall base sp guard r 328 (r 11) 344 s) (intact : Intact r sp canary m s.mem) :
     Eval.NopInputs p s.mem s.regs eval (child sp) := by
   obtain ⟨_, _, dst, _, _, _, _, data, status, _⟩ := call
-  obtain ⟨keep, headers, _⟩ := intact
-  have fields : Fields sp (r 15) s.regs := ⟨.inr data, status⟩
-  refine ⟨keep.mapped h.safe.1 h.table, h.read,
-    ⟨⟨h.safe.1.2.1, fields.outside h.safe.1⟩, h.safe.2⟩,
-    keep.mapped h.invSafe.1 h.inverse, h.invRead,
-    ⟨⟨h.invSafe.1.2.1, fields.outside h.invSafe.1⟩, h.invSafe.2⟩, ?_, ?_, ?_, ?_⟩
-  · rw [dst]
-    exact frames.1.field 56 24 (by decide)
-  · rw [dst, BitVec.toNat_add]
-    have := frames.2.2.1
-    change (sp.toNat + 56) % 2 ^ 64 % 8 = 0
-    omega
-  · rw [dst]
-    refine ⟨⟨(child_apart sp).field 56 24 (by decide), ?_⟩,
-      (readerApart sp).field 56 24 (by decide)⟩
-    unfold Eval.Outside
-    rw [data, status, BitVec.add_assoc, BitVec.add_assoc]
-    exact ⟨DisjointRead.atOffsets _ (by decide), DisjointRead.atOffsets _ (by decide),
-      fun nz => (env.status nz).2.1.field 56 24 (by decide)⟩
-  · rw [dst, BitVec.add_assoc]
-    exact ⟨0, 0, by decide, headers.1, headers.2.1⟩
+  exact h.inputsAt frames env dst ⟨.inr data, status⟩ intact
 
 end BtcLean.Impl.ISA.RV64.Verify

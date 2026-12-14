@@ -64,6 +64,7 @@ import BtcLean.Impl.ISA.RV64.VerifyInvalidSpend
 import BtcLean.Impl.ISA.RV64.VerifyStackSpend
 import BtcLean.Impl.ISA.RV64.VerifyBadUnlock
 import BtcLean.Impl.ISA.RV64.VerifyDirect
+import BtcLean.Impl.ISA.RV64.VerifyMalformedNops
 import BtcLean.Impl.ISA.RV64.EvalPayloadCall
 import BtcLean.Impl.ISA.RV64.EvalPayloadPush
 import BtcLean.Impl.ISA.RV64.EvalPayloadReturn
@@ -618,6 +619,7 @@ run_cmd do
     ``ISA.RV64.Verify.returnAfterFailureAt, ``ISA.RV64.Verify.finishFailedAt,
     ``ISA.RV64.Verify.returns_badUnlock,
     ``ISA.RV64.Verify.reachFirst, ``ISA.RV64.Verify.returns_direct,
+    ``ISA.RV64.Verify.returns_malformedNops,
     ``ISA.RV64.Verify.finishCount, ``ISA.RV64.Verify.returns_overCount,
     ``ISA.RV64.Verify.finishFailed, ``ISA.RV64.Verify.returns_malformed,
     ``ISA.RV64.Verify.returns_disabled,
@@ -662,6 +664,7 @@ run_cmd do
     ``ISA.RV64.Eval.firstReader, ``ISA.RV64.Eval.readFailed,
     ``ISA.RV64.Eval.recordFailedRead, ``ISA.RV64.Eval.returns_failedRead,
     ``ISA.RV64.Eval.returns_malformed,
+    ``ISA.RV64.Eval.returns_malformedAt, ``ISA.RV64.Eval.returns_malformedNops,
     ``ISA.RV64.Eval.disabledBranch,
     ``ISA.RV64.Eval.recordDisabled, ``ISA.RV64.Eval.returns_disabledError,
     ``ISA.RV64.Eval.returns_disabled, ``ISA.RV64.Eval.readTokenKeeping,
@@ -677,6 +680,7 @@ run_cmd do
     ``ISA.RV64.Eval.firstToken,
     ``ISA.RV64.Eval.readToken, ``ISA.RV64.Eval.readAt, ``ISA.RV64.Eval.repeatNop,
     ``ISA.RV64.Eval.afterNops,
+    ``ISA.RV64.Eval.repeatNopKeeping, ``ISA.RV64.Eval.readerAfterNops,
     ``ISA.RV64.Eval.Numeric.returns_positive,
     ``ISA.RV64.Eval.Numeric.finishPositive, ``ISA.RV64.Eval.Numeric.returns_positiveNops,
     ``ISA.RV64.Eval.recordCount, ``ISA.RV64.Eval.returns_countError,
@@ -1018,6 +1022,15 @@ run_cmd do
       for part in [``ISA.RV64.Verify.reachSig, ``ISA.RV64.Verify.reachPk,
           ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.returns_malformedNops then
+      for part in [``ISA.RV64.Verify.reachFirst, ``ISA.RV64.Verify.Locking.programAt,
+          ``ISA.RV64.Verify.CountData.inputsAt, ``ISA.RV64.Verify.emptyMainStack,
+          ``ISA.RV64.Eval.returns_malformedNops, ``ISA.RV64.Verify.failureFrameAt,
+          ``ISA.RV64.Verify.finishFailedAt, ``ISA.RV64.Verify.returns_failedSig,
+          ``ISA.RV64.Verify.returns_failedPk, ``ISA.RV64.Verify.retire,
+          ``ISA.Spend.scriptCheck_malformedNops, ``ISA.Spend.eval_malformedNops,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.returns_direct then
       for part in [``ISA.RV64.Verify.reachFirst, ``ISA.RV64.Verify.Locking.programAt,
           ``ISA.RV64.Eval.returns_direct, ``ISA.RV64.Verify.failureFrameAt,
@@ -1315,6 +1328,17 @@ run_cmd do
           ``ISA.RV64.Eval.disabledBranch, ``ISA.RV64.Eval.disabled_iff,
           ``ISA.RV64.Eval.recordDisabled, ``ISA.RV64.Eval.returns_disabledError,
           ``ISA.RV64.Eval.returns_afterReport, ``ISA.RV64.Eval.retireStatus,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.readerAfterNops then
+      for part in [``ISA.RV64.Eval.firstReader, ``ISA.RV64.Eval.readTokenKeeping,
+          ``ISA.RV64.Eval.readOne, ``ISA.RV64.Eval.readerAt, ``ISA.RV64.Eval.repeatNopKeeping,
+          ``ISA.RV64.Eval.nopNext, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.returns_malformedNops then
+      for part in [``ISA.RV64.Eval.readerAfterNops, ``ISA.RV64.Eval.returns_malformedAt,
+          ``ISA.RV64.Eval.readFailed, ``ISA.RV64.Eval.ExitFrame.afterReader,
+          ``ISA.RV64.Eval.returns_failedRead, ``ISA.RV64.Eval.retireStatus,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.returns_malformed then

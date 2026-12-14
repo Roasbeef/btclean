@@ -8,6 +8,8 @@ import BtcLean.Impl.ISA.Spend.Constants
 
   Checked claims:
   * Any legal prefix advances both counters by its length.
+  * An incomplete push after a legal prefix reports the bad opcode error
+    and rejects the first nonempty script.
   * Any 202nd counted opcode fails before processing the rest of the script.
   * Up to 201 OP_NOPs before an integer from 1 to 16 produce the
     same stack as the integer alone.
@@ -85,5 +87,38 @@ theorem eval_positiveNops (flags : Flags) (checker : SignatureChecker) {op : UIn
   simp [run_cons_of_read _ token, step, dispatch, countOpcode, SigVersion.isPreTapscript,
     kind, Opcode.isDisabled, execute, push, counted, ExecState.initial, bind, Except.bind,
     checkStackSize, run_nil, Except.map, show ¬ 96 < op.toNat by omega]
+
+/-- After a legal OP_NOP prefix a truncated length or payload
+rejects the script, even when the operation count has reached 201. -/
+theorem eval_malformedNops (flags : Flags) (checker : SignatureChecker)
+    {op : UInt8} {tail bytes : List UInt8} (depth : stack.length ≤ 1000)
+    (shape : bytes = List.replicate count 97 ++ op :: tail) (limit : count ≤ 201)
+    (size : bytes.length ≤ 10000) (bad : Token.read op tail = none) :
+    eval flags .base checker 0 bytes stack = .error .badOpcode := by
+  have fits := Nat.not_lt_of_le size
+  rw [eval, evalState, ite_eq_right (by simp only [SigVersion.isPreTapscript,
+    fits, decide_false, Bool.and_false, Bool.false_eq_true, not_false_eq_true]),
+    shape, runNops flags checker _ _ depth limit, run_cons_of_read_none _ bad]
+  rfl
+
+/-- A truncated push after a legal OP_NOP prefix in the first
+nonempty script rejects the selected input before witness processing. -/
+theorem scriptCheck_malformedNops (flags : Flags) {coins : List Coin} {i : Nat} {tx : Tx}
+    {input : TxIn} {coin : Coin} {op : UInt8} {tail bytes : List UInt8}
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (place : input.scriptSig.code.val = bytes ∨
+      (input.scriptSig.code.val = [] ∧ coin.output.scriptPubKey.code.val = bytes))
+    (shape : bytes = List.replicate count 97 ++ op :: tail) (limit : count ≤ 201)
+    (size : bytes.length ≤ 10000) (bad : Token.read op tail = none) :
+    scriptCheck flags coins i tx = false := by
+  rw [scriptCheck_eq flags ordered selected spent]
+  have fail := fun checker => eval_malformedNops flags checker (stack := []) (by decide)
+    shape limit size bad
+  rcases place with sig | ⟨sig, pk⟩
+  · simp only [sig, verifyScript, verifyLegacyStacks, fail]
+    rfl
+  simp only [sig, pk, verifyScript, verifyLegacyStacks, eval_nil, fail]
+  rfl
 
 end BtcLean.Impl.ISA.Spend

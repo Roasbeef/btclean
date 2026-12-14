@@ -1722,6 +1722,27 @@ selected scripts, entry memory and access assumptions. It does not
 require a representation of witness contents or a signature checker.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyCountSpend`.
 
+[Eval.readerAfterNops](../../BtcLean/Impl/ISA/RV64/EvalNopCursor.lean)
+checks a loop through up to 201 OP_NOPs in base mode. It reaches
+the reader with the remaining bytes, original end pointer, saved
+guard, counters and disabled opcode mask. The remaining script may
+start with any byte, including a truncated length or payload.
+
+[Verify.returns_malformedNops](../../BtcLean/Impl/ISA/RV64/VerifyMalformedNops.lean)
+uses that loop for the first nonempty script with SIGPUSHONLY off,
+at most 10,000 bytes, readable script storage and the original
+dispatch and stack depth constants. A failed token read after the
+prefix rejects the selected input and reports 15 when requested.
+Even after 201 OP_NOPs the interpreter reads the token before it
+can charge another operation. A 202nd OP_NOP instead reaches the
+count limit before any later malformed push.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyMalformedNops`
+and `lake env lean Verification/ISA/PathAudit.lean`.
+[CoreSpendCheck](CoreSpendCheck.lean) checks prefixes of 1, 2, 201
+and 202 OP_NOPs at both script positions. The last case is a
+control for the count error.
+
 [Verify.returns_direct](../../BtcLean/Impl/ISA/RV64/VerifyDirect.lean)
 checks OP_RETURN and OP_CHECKSIGADD at the start of the first
 nonempty script, with SIGPUSHONLY off and at most 10,000 bytes.
