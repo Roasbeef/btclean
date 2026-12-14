@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.EvalReader
   length and the loop compares the current pointer with the saved end.
 
   Checked claims:
+  * The checker, execution data, start and flags survive the prologue.
   * The first iteration starts with empty work vectors, no pending
     conditionals, count zero and the supplied minimal-push bit.
   * Both storage layouts retain the stack argument and saved status slot.
@@ -49,6 +50,12 @@ private theorem entered (outs : Outputs p sp err data)
   rw [writes _ _ (DisjointRead.atOffsets sp later)]
   exact initialRead outs spill off n fits early
 
+/-- The four CHECKSIG inputs that precede the mutable loop fields.
+The flags occupy a separate word between the two counters. -/
+def InputSlots (m : Memory) (sp first checker : Word) (r : Nat → Word) : Prop :=
+  readLE m (sp + 72#64) 8 = checker ∧ readLE m (sp + 80#64) 8 = r 9 ∧
+  readLE m (sp + 88#64) 8 = first ∧ (readLE m (sp + 104#64) 4).truncate 32 = (r 2).truncate 32
+
 private theorem countedStart (mapped : Mapped base body m)
     (safe : DisjointRead sp 1848 base body.size)
     (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
@@ -62,7 +69,8 @@ private theorem countedStart (mapped : Mapped base body m)
     CheckedArrives p ⟨if err = 0 then base + 886 else base + 335, regs, f, m, fs⟩ (fun t =>
       First base sp fs err first last r t ∧ (readLE t.mem (sp + 100#64) 4).truncate 32 = 0 ∧
       (readLE t.mem (sp + 108#64) 4).truncate 32 = 0 ∧
-      Framed (pending err (r 9) m) t.mem sp 1784) := by
+      Framed (pending err (r 9) m) t.mem sp 1784 ∧
+      InputSlots t.mem sp first (readLE m (sp + 72#64) 8) r) := by
   obtain ⟨fields, start, stop, cursor, empty, alt, endAlt, ptr, version, saved⟩ := args
   obtain ⟨valid, ⟨pc, rs, fl, mem, seg⟩, test, dest, active, thread, spill, minimal⟩ :=
     testLoop (fs := fs) (f := f) mapped access write live fields
@@ -70,11 +78,11 @@ private theorem countedStart (mapped : Mapped base body m)
   dsimp only at dest active thread spill minimal
   rw [start, stop, ite_eq_left more] at dest
   subst pc seg
-  obtain ⟨_, t, run, target, tls, keep, refs, enabled, depth, count, pos, writes⟩ :=
-    beginLoop (f := fl) (fs := fs) (preserve test mapped ex) safe write active.2.1 ex
+  obtain ⟨_, t, run, target, tls, keep, refs, enabled, depth, count, pos, writes, savedFlags⟩ :=
+    beginLoop (f := fl) (fs := fs) (preserve test mapped ex) safe write active.2.1 ex true
   have old := entered outs spill writes
   refine ⟨valid, t, test.trans run, ⟨target, tls, ?_, refs, depth, enabled, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, count, pos, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, count, pos, ?_, ?_⟩
   · simpa (disch := decide) only [Live, keep] using active
   · rw [writes _ _ (DisjointRead.atOffsets sp (by decide)), minimal, saved, flags]
   · exact (old _ _ (by decide) (by decide) (by decide)).trans cursor
@@ -93,6 +101,10 @@ private theorem countedStart (mapped : Mapped base body m)
   · intro a n gap
     exact (writes _ _ (gap.storeField 96 48 (by decide))).trans
       (spill _ _ (gap.storeField 67 5 (by decide)))
+  refine ⟨old _ _ (by decide) (by decide) (by decide),
+    (old _ _ (by decide) (by decide) (by decide)).trans fields.2.1,
+    (old _ _ (by decide) (by decide) (by decide)).trans start, ?_⟩
+  rw [savedFlags, initialRead outs spill _ _ (by decide) (by decide), saved, flags]
 
 /-- With a byte remaining and base version selected, the interpreter
 sets the initial execution data and reaches the reader loop with its
@@ -109,7 +121,7 @@ theorem startLoop (mapped : Mapped base body m)
     (ex : UserSpan p.executable base body.size) :
     CheckedArrives p ⟨if err = 0 then base + 886 else base + 335, regs, f, m, fs⟩ (fun t =>
       First base sp fs err first last r t ∧ Framed (pending err (r 9) m) t.mem sp 1784) := by
-  obtain ⟨initial, t, path, ready, _, _, frame⟩ :=
+  obtain ⟨initial, t, path, ready, _, _, frame, _⟩ :=
     countedStart (f := f) (fs := fs) mapped safe access write live args more stack ver flags
       outs exec ex
   exact ⟨initial, t, path, ready, frame⟩
@@ -143,7 +155,8 @@ private theorem retainedAt {out : Memory}
     omega
 
 /-- The initialized loop reaches its first length load with a zero
-operation count and opcode position, saved registers, and the caller's live fields intact. -/
+operation count and opcode position, saved registers, and the caller's live fields intact.
+The extended result includes the checker slots. -/
 theorem firstIterationCounters (ready : Warm p m base sp)
     (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
     (aligned : sp.toNat % 16 = 0) (stack : r 4 = sp + 1848)
@@ -153,12 +166,14 @@ theorem firstIterationCounters (ready : Warm p m base sp)
     (caller : Caller p m sp fs err (r 9) canary ret) (out : Outputs p sp err (r 9))
     (size : UserSpan p.readable (r 6 + 28) 4) (ptr : UserSpan p.readable (r 6) 8)
     (storage : Core.Storage m (r 6) first n) (apart : DisjointRead sp 1848 (r 6) 32)
-    (bound : n ≤ 10000) (endPtr : first + word n = last) (more : first.toNat < last.toNat) :
+    (bound : n ≤ 10000) (endPtr : first + word n = last) (more : first.toNat < last.toNat)
+    (carry : Bool := false) :
     CheckedArrives p ⟨base, r, f, m, fs⟩ (fun t =>
       First base sp fs err first last r t ∧ (readLE t.mem (sp + 100#64) 4).truncate 32 = 0 ∧
       (readLE t.mem (sp + 108#64) 4).truncate 32 = 0 ∧
       Retained p t.mem sp fs ret r ∧
-      Framed (pending err (r 9) m) t.mem sp 1848) := by
+      WithInputs carry (Framed (pending err (r 9) m) t.mem sp 1848)
+        (InputSlots t.mem sp first (r 1) r)) := by
   have fits : 0 + 2048 ≤ coreAMD64EvalScript.size := by decide +kernel
   have image := region_mapped ready.text 0 2048
   have fetch := region_span ready.exec fits
@@ -170,32 +185,34 @@ theorem firstIterationCounters (ready : Warm p m base sp)
   dsimp only at dest top bp script fsEq frame saved
   subst pc seg
   have live : Live sp (r 6) regs := ⟨top, bp, script⟩
-  have ⟨_, _, _, _, _, _, _, stk, bits, _, ver, execData, errSlot⟩ := saved
-  obtain ⟨_, ⟨pc, rs, fl, mem, seg⟩, test, dest, keep, thread, changes, zero, args, vec, old⟩ :=
+  have ⟨_, _, _, _, _, _, _, stk, bits, checker, ver, execData, errSlot⟩ := saved
+  obtain ⟨_, ⟨pc, rs, fl, mem, seg⟩, test, dest, keep, thread,
+    changes, zero, args, vec, old, unchanged⟩ :=
     versionSlots (fs := fs) (f := flags) (preserve init image fetch) access write live
-      errSlot execData (ver.trans baseVer) fetch
+      errSlot execData (ver.trans baseVer) fetch true
   dsimp only at dest keep thread changes zero args vec old
   subst pc seg
   have before := init.trans test
   have object := storage.after frame apart
   have next : Framed heap mem sp 1848 :=
     fun a j gap => changes a j (fun i h => le_trans (by decide : 1784 ≤ 1848) (gap i h))
-  obtain ⟨_, ⟨pc, rs', fl', mem', seg⟩, setup, dest, active, thread, writes, fields⟩ :=
+  obtain ⟨_, ⟨pc, rs', fl', mem', seg⟩, setup, dest, active, thread, writes, fields, prior⟩ :=
     position (fs := fs) (f := fl) (preserve before image fetch) safe access write aligned keep
       args (object.after next apart) bound size ptr zero fetch
-  dsimp only at dest active thread writes fields
+  dsimp only at dest active thread writes fields prior
   rw [endPtr] at fields
   subst pc seg
   have prefixRun := before.trans setup
-  obtain ⟨_, t, steps, result, count, pos, fresh⟩ :=
+  obtain ⟨_, t, steps, result, count, pos, fresh, inputs⟩ :=
     countedStart (fs := fs) (f := fl') (r := r) (preserve prefixRun image fetch) safe access write
       active fields more (vec.trans stk) zero ((congrArg (BitVec.truncate 32) old).trans bits)
       out ready.exec fetch
+  rw [prior, unchanged, checker] at inputs
   have loop : Framed (pending err (r 9) heap) t.mem sp 1784 := fun a j gap =>
     (fresh _ _ gap).trans (pending_frame err (r 9) (fun a j h =>
       (writes _ _ h).trans (changes _ _ h)) a j gap)
   refine ⟨valid, t, prefixRun.trans steps, result, count, pos,
-    retainedAt caller out saved frame loop, ?_⟩
+    retainedAt caller out saved frame loop, WithInputs.intro ?_ inputs⟩
   intro a j gap
   exact (loop a j (fun i hi => le_trans (by decide : 1784 ≤ 1848) (gap i hi))).trans
     (pending_frame err (r 9) frame _ _ gap)
@@ -211,14 +228,16 @@ theorem firstIterationCount (ready : Warm p m base sp)
     (caller : Caller p m sp fs err (r 9) canary ret) (out : Outputs p sp err (r 9))
     (size : UserSpan p.readable (r 6 + 28) 4) (ptr : UserSpan p.readable (r 6) 8)
     (storage : Core.Storage m (r 6) first n) (apart : DisjointRead sp 1848 (r 6) 32)
-    (bound : n ≤ 10000) (endPtr : first + word n = last) (more : first.toNat < last.toNat) :
+    (bound : n ≤ 10000) (endPtr : first + word n = last) (more : first.toNat < last.toNat)
+    (carry : Bool := false) :
     CheckedArrives p ⟨base, r, f, m, fs⟩ (fun t =>
       First base sp fs err first last r t ∧ (readLE t.mem (sp + 100#64) 4).truncate 32 = 0 ∧
       Retained p t.mem sp fs ret r ∧
-      Framed (pending err (r 9) m) t.mem sp 1848) := by
+      WithInputs carry (Framed (pending err (r 9) m) t.mem sp 1848)
+        (InputSlots t.mem sp first (r 1) r)) := by
   obtain ⟨valid, t, path, state, count, _, kept, frame⟩ :=
     firstIterationCounters (f := f) ready access write aligned stack baseVer arg slot caller out
-      size ptr storage apart bound endPtr more
+      size ptr storage apart bound endPtr more carry
   exact ⟨valid, t, path, state, count, kept, frame⟩
 
 /-- A nonempty base script through 10,000 bytes reaches the first

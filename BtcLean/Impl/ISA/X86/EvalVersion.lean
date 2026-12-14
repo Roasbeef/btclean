@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.X86.EvalGuards
   It stores the low byte for the result used on the empty return path.
 
   Checked claims:
+  * The checker word is disjoint from both version stores.
   * The base-version argument passes the check.
   * The copy of the version is zero and the saved Boolean is one.
 -/
@@ -57,20 +58,33 @@ def Fields (m : Memory) (sp err data : Word) : Prop :=
   readLE m (sp + 152#64) 8 = err ∧ readLE m (sp + 80#64) 8 = data ∧
   readLE m (sp + 66#64) 1 = 1
 
+/-- An existing postcondition can also expose the caller fields needed
+by a signature check. The default projections retain the earlier API. -/
+abbrev WithInputs (carry : Bool) (post extra : Prop) : Prop :=
+  if carry then post ∧ extra else post
+
+/-- The same execution supplies either projection. -/
+theorem WithInputs.intro {carry : Bool} {post extra : Prop} (h : post) (args : extra) :
+    WithInputs carry post extra := by
+  cases carry
+  · exact h
+  exact ⟨h, args⟩
+
 /-- The base version passes the combined version check and preserves
-the saved stack pointer and flags. The binary saves a success byte
+the saved stack pointer, flags and optional checker slot. The binary saves a success byte
 and a copy of the version for the next size check. -/
 theorem versionSlots {err data : Word} (mapped : Mapped base body m)
     (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
     (live : Live sp script r)
     (errorSlot : readLE m (sp + 152#64) 8 = err) (execution : readLE m (sp + 80#64) 8 = data)
     (ver : (readLE m (sp + 172#64) 4).truncate 32 = 0)
-    (ex : UserSpan p.executable base body.size) :
+    (ex : UserSpan p.executable base body.size) (carry : Bool := false) :
     CheckedArrives p ⟨base + 166, r, f, m, fs⟩ (fun t =>
       t.pc = base + 204 ∧ Live sp script t.regs ∧ t.fsBase = fs ∧
       Framed m t.mem sp 1784 ∧ (readLE t.mem (sp + 168#64) 4).truncate 32 = 0 ∧
       Fields t.mem sp err data ∧ readLE t.mem (sp + 160#64) 8 = readLE m (sp + 160#64) 8 ∧
-      readLE t.mem (sp + 104#64) 4 = readLE m (sp + 104#64) 4) := by
+      WithInputs carry (readLE t.mem (sp + 104#64) 4 = readLE m (sp + 104#64) 4)
+        (readLE t.mem (sp + 72#64) 8 = readLE m (sp + 72#64) 8)) := by
   have bp := live.2.1
   x86_block mapped
   simp only [bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
@@ -99,8 +113,8 @@ theorem versionSlots {err data : Word} (mapped : Mapped base body m)
     rw [DisjointRead.read_field _ _ _ _ _ _ _ (by decide), readLE_store32]
     rfl
   · dsimp only
-    unfold Fields
-    simp (disch := decide) only [DisjointRead.read_field, and_true]
+    refine ⟨?_, ?_, WithInputs.intro ?_ ?_⟩
+    all_goals simp (disch := decide) only [Fields, DisjointRead.read_field]
     exact ⟨errorSlot, execution, stored one _ _⟩
 
 /-- The base version passes the combined version check. The binary saves a

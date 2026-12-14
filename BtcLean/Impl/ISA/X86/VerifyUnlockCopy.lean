@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.X86.EvalDupDone
   header refers to the independently copied key. One spare slot remains.
 
   Checked claims:
+  * The duplicated stack still has the original CHECKSIG inputs.
   * After the checked call path from handler entry to +723 the
     three live items are the signature, key and a fresh key copy.
   * The remaining script bytes and interpreter frame are preserved.
@@ -48,7 +49,8 @@ def CopiedKey (p : Permissions) (live : Word → Prop) (response : State → Opt
     Effects (withItems live items) low sp (s.regs 7) v.mem t.mem ∧
     Done p (bias + coreAMD64EvalScriptBase) sp fs (r 9)
       (bias + coreAMD64VerifyScriptBase + 523) (data + 1) stop s.regs t ∧
-    readLE t.mem (sp + 108#64) 4 = readLE v.mem (sp + 108#64) 4 ∧
+    (readLE t.mem (sp + 108#64) 4 = readLE v.mem (sp + 108#64) 4 ∧
+      Eval.InputSlots t.mem sp data (s.regs 1) s.regs) ∧
     MainStack p live t.mem sp array 4 (items ++ [(fresh, key)]) ∧
     ScriptRange t.mem (data + 1) stop tail
 
@@ -65,7 +67,7 @@ theorem DupPrefix.copyKey {old : Word}
       tail signature key old ptr address array fresh v t := by
   have full := path.capacity rfl
   subst count
-  obtain ⟨_, s, _, _, lock, run, entry, fields, stack, view⟩ := path
+  obtain ⟨_, s, _, _, lock, run, entry, ⟨fields, inputs⟩, stack, view⟩ := path
   have env := lock.twoSource run entry stack bound
   have start : (⟨site bias, v.regs, v.flags, v.mem, fs⟩ : State) = v := by
     rw [site, ← entry.1, ← entry.2.1]
@@ -79,8 +81,11 @@ theorem DupPrefix.copyKey {old : Word}
       lock.inputs.copy.output.1 (by rw [start, obj]; exact runtime)
   rw [start] at via
   obtain ⟨done, pos⟩ := env.done entry fields effects pc tls regs
+  have recovered : Eval.InputSlots t.mem sp data (s.regs 1) s.regs := by
+    simp (disch := decide) only [Eval.InputSlots, env.slot effects]
+    exact inputs
   rw [obj] at head
-  refine ⟨array, fresh, t, s, lock, run, entry, via, effects, done, pos,
+  refine ⟨array, fresh, t, s, lock, run, entry, via, effects, done, ⟨pos, recovered⟩,
     ⟨by simp, by simp, head, stored⟩, view.after ?_⟩
   have fits : 1 + tail.length ≤ (118 :: tail).length := by simp [Nat.add_comm]
   obtain ⟨span, scratch, separate⟩ := lock.inputs.script

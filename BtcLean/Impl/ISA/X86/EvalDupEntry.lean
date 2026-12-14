@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.X86.EvalPositive
   frames and the interpreter's initial output writes.
 
   Checked claims:
+  * The OP_DUP charge leaves the saved CHECKSIG inputs intact.
   * The physical reader and dispatch reach the OP_DUP handler
     with the next cursor, one charge and no open conditionals.
   * Disjoint caller memory and the interpreter exit frame survive.
@@ -66,11 +67,13 @@ theorem enterPrefix {tail : List UInt8}
       coreAMD64EvalDispatch.size)
     (child : DisjointRead (sp - 96) 96 (base + 1094 + 0x45e312#64)
       coreAMD64EvalDispatch.size)
-    (read : UserSpan p.readable (base + 1094 + 0x45e312#64 + 156#64) 4) :
+    (read : UserSpan p.readable (base + 1094 + 0x45e312#64 + 156#64) 4)
+    (carry : Bool := false) :
     CheckedArrives p ⟨base, r, f, m, fs⟩ (fun t =>
-      AtCursor p m r base sp fs err ret (data + 1) stop t ∧ LoopData r t.mem sp) := by
-  obtain ⟨valid, ⟨pc, rs, flags, mem, seg⟩, path, decoded, after, exit, old⟩ :=
-    firstTokenCount (f := f) prog small (by decide)
+      AtCursor p m r base sp fs err ret (data + 1) stop t ∧
+      WithInputs carry (LoopData r t.mem sp) (InputSlots t.mem sp data (r 1) r)) := by
+  obtain ⟨valid, ⟨pc, rs, flags, mem, seg⟩, path, decoded, after, exit, old, inputs⟩ :=
+    firstTokenCount (f := f) prog small (by decide) true
   obtain ⟨site, tls, ⟨top, bp, script⟩, ok, next, op, empty, depth, active, minimal, last,
     stack, version, refs⟩ := decoded
   dsimp only at site tls top bp script ok next op empty depth active minimal last stack version refs
@@ -81,7 +84,7 @@ theorem enterPrefix {tail : List UInt8}
     route (n := 0) (f := flags) exit top bp ok version active op empty old
       (by decide) lookup apart.1 read
   refine ⟨valid, t, path.trans run, ⟨addr, thread, ⟨rsp, fp, saved.trans script⟩,
-    ?_, ?_, ?_, ?_, ?_, ?_, count, ?_⟩, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, count, ?_⟩, WithInputs.intro ?_ ?_⟩
   · have image := preserve run exit.image exit.exec
     rw [same] at image ⊢
     exact (Copy.NopWrites.count sp mem).exit exit prog.reader.key.2.1 image
@@ -97,6 +100,8 @@ theorem enterPrefix {tail : List UInt8}
     exact empty
   · simp (disch := decide) only [LoopData, References, same, charge, DisjointRead.read_field]
     exact ⟨refs, minimal, active, version⟩
+  simp (disch := decide) only [InputSlots, same, charge, DisjointRead.read_field]
+  exact inputs
 
 /-- The interpreter reads the only opcode from the supplied bytes
 and follows the linked table to OP_DUP, preserving the caller frame. -/

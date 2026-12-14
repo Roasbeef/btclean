@@ -6505,6 +6505,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCheckSig.invoke
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtSigCall.operands
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachSigCall
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.WithInputs.intro
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CheckerInputs.after
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Writing.inputs
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.HashComplete.inputs
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtEqualVerify.inputs
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCheckSig.inputs
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Source.program
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtSigCall.bind
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachBoundSigCall
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.witness
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsBoundSigCall
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.extend
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.body
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.stub

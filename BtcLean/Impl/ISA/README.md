@@ -1688,6 +1688,10 @@ Checked claims:
   follows CHECKSIG to the linked EvalChecksig entry at 0x828f10. The
   two readable vectors in RDI and RSI contain the unlocking signature and
   public key. The checker argument comes from the interpreter frame.
+* [X86.Verify.SequencePool.KeyHash.reachBoundSigCall](X86/VerifyUnlockSigReach.lean)
+  binds that call to the full 25-byte locking program, execution record,
+  zero flags and fixture checker pointer 0x4800. `existsBoundSigCall`
+  exhibits a helper entry with no assumptions about runtime replies.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

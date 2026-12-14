@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.EvalFirst
   frame and updates its two output references.
 
   Checked claims:
+  * The first reader preserves all four saved CHECKSIG inputs.
   * The initial external writes preserve a separate prevector and script.
   * Reading a one-byte token preserves the interpreter's exit frame.
   * The opcode, cursor, empty vector, zero count and active state
@@ -220,17 +221,23 @@ theorem firstToken (prog : Program p m base sp fs err canary ret r data stop (op
 The original program and caller data outside the two frames survive. -/
 theorem firstTokenCount
     (prog : Program p m base sp fs err canary ret r data stop (op :: tail))
-    (small : (op :: tail).length ≤ 10000) (kind : op = 0 ∨ 78 < op.toNat) :
+    (small : (op :: tail).length ≤ 10000) (kind : op = 0 ∨ 78 < op.toNat)
+    (carry : Bool := false) :
     CheckedArrives p ⟨base, r, f, m, fs⟩ (fun t =>
       Decoded base sp fs data stop op r t ∧ AfterRead r m t.mem sp err ∧
-      ExitFrame p t.mem base sp fs ret err r ∧ (readLE t.mem (sp + 100#64) 4).truncate 32 = 0) := by
-  obtain ⟨valid, u, init, first, count, saved, frame⟩ :=
+      ExitFrame p t.mem base sp fs ret err r ∧
+      WithInputs carry ((readLE t.mem (sp + 100#64) 4).truncate 32 = 0)
+        (InputSlots t.mem sp data (r 1) r)) := by
+  obtain ⟨valid, u, init, first, count, saved, frame, inputs⟩ :=
     firstIterationCount (f := f) prog.ready prog.access prog.write prog.aligned prog.stack
       prog.version prog.arg prog.slot prog.caller prog.outputs prog.size prog.ptr prog.storage
       prog.object.1
       small (by rw [← prog.view.distance, BitVec.add_comm, BitVec.sub_add_cancel]) prog.view.live
+      true
   obtain ⟨t, path, decoded, after, exit, keep⟩ := readInitial prog kind init first saved frame
-  refine ⟨valid, t, path, decoded, after, exit, ?_⟩
-  rw [readerSlot keep _ _ (by decide) (by decide), count]
+  refine ⟨valid, t, path, decoded, after, exit, WithInputs.intro ?_ ?_⟩
+  · rw [readerSlot keep _ _ (by decide) (by decide), count]
+  simp (disch := decide) only [InputSlots, readerSlot keep]
+  exact inputs
 
 end BtcLean.Impl.ISA.X86.Eval

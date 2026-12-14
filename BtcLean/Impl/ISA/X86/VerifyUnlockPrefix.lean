@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockDup
   its handler, before executing the duplication itself.
 
   Checked claims:
+  * The dispatched state retains the caller's CHECKSIG inputs.
   * Every stack item at +6656 matches scriptSig evaluation.
   * The unread tail starts one byte into scriptPubKey.
 -/
@@ -45,7 +46,8 @@ def DupPrefix (p : Permissions) (live : Word → Prop) (response : State → Opt
     CheckedTrace p s v ∧
     Eval.Dup.AtCursor p s.mem s.regs (bias + coreAMD64EvalScriptBase) sp fs (r 9)
       (bias + coreAMD64VerifyScriptBase + 523) (data + 1) stop v ∧
-    Eval.Dup.LoopData s.regs v.mem sp ∧ MainStack p live v.mem sp array count items ∧
+    (Eval.Dup.LoopData s.regs v.mem sp ∧ Eval.InputSlots v.mem sp data (s.regs 1) s.regs) ∧
+    MainStack p live v.mem sp array count items ∧
     ScriptRange v.mem (data + 1) stop tail
 
 /-- With a push-only scriptSig of nonempty data pushes and a locking
@@ -70,7 +72,7 @@ theorem reachDupPrefix {input : TxIn} {coin : Coin} {rest : List UInt8}
   obtain ⟨array, count, items, t, s, first, order, eval, run, lock⟩ :=
     reachUnlockSequence sig seq small limit entry
   obtain ⟨_, v, trace, post⟩ :=
-    lock.dup entry.res.frame entry.scratch entry.ctx.status size table
+    lock.dup entry.res.frame entry.scratch entry.ctx.status size table true
   exact ⟨array, count, items, v, ⟨t, s, first, run, lock, trace, post⟩, order, eval⟩
 
 end BtcLean.Impl.ISA.X86.Verify

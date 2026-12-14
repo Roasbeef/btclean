@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.Core.Storage
   pointer and pushes a new return address.
 
   Checked claims:
+  * The two counter initializations leave the flags between them intact.
   * The first iteration sets both counters to zero and starts active.
   * Both storage modes pass the represented end and three references
     to the pinned reader with the same return link.
@@ -53,16 +54,18 @@ private theorem writeLoop {heap : Memory} {off v : Word} {n : Nat}
 set_option maxHeartbeats 1000000 in
 -- Check all seven stores before the first length test.
 /-- Before the first read, the active loop initializes both counters,
-the conditional depth and the three references used by the call. -/
+the conditional depth and the three references. It preserves the flags. -/
 theorem beginLoop (mapped : Mapped base body m) (safe : DisjointRead sp 1848 base body.size)
     (write : UserSpan p.writable sp 1848) (bp : r 5 = sp + 1840)
-    (ex : UserSpan p.executable base body.size) :
+    (ex : UserSpan p.executable base body.size) (carry : Bool := false) :
     CheckedArrives p ⟨base + 408, r, f, m, fs⟩ (fun t =>
       t.pc = base + 490 ∧ t.fsBase = fs ∧ (∀ j, j ≠ 0 → t.regs j = r j) ∧
       References t.mem sp ∧ (readLE t.mem (sp + 112#64) 4).truncate 32 = -1 ∧
       (readLE t.mem (sp + 96#64) 4).truncate 32 = 0 ∧
       (readLE t.mem (sp + 100#64) 4).truncate 32 = 0 ∧
-      (readLE t.mem (sp + 108#64) 4).truncate 32 = 0 ∧ Framed m t.mem (sp + 96#64) 48) := by
+      (readLE t.mem (sp + 108#64) 4).truncate 32 = 0 ∧
+      WithInputs carry (Framed m t.mem (sp + 96#64) 48)
+        (readLE t.mem (sp + 104#64) 4 = readLE m (sp + 104#64) 4)) := by
   have area := safe.storeField 96 48 (by decide)
   have initial : Framed m m (sp + 96#64) 48 := fun _ _ _ => rfl
   x86_block mapped
@@ -76,7 +79,8 @@ theorem beginLoop (mapped : Mapped base body m) (safe : DisjointRead sp 1848 bas
     x86_block current
   x86_frame bp
   refine ⟨Spend.xSlot write (by decide), (ex.2 490 (by decide +kernel)).1, _, .refl, rfl,
-    rfl, ?_, ?_, ?_, ?_, ?_, ?_, by apply writeLoop (by decide); assumption⟩
+    rfl, ?_, ?_, ?_, ?_, ?_, ?_,
+    WithInputs.intro (by apply writeLoop (by decide); assumption) ?_⟩
   · intro j hj
     simp [put_apply, hj]
   all_goals

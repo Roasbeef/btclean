@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.X86.VerifyDupEntry
   arbitrary bytes up to the script length limit.
 
   Checked claims:
+  * The saved CHECKSIG inputs can travel with the locking stack.
   * The original payloads and locking bytes survive the first read.
   * Dispatch reaches +6656 with exactly the remaining suffix.
 -/
@@ -76,12 +77,15 @@ the next cursor, original script end and entire inherited stack. -/
 theorem LockStack.dup
     (h : LockStack p live bias sp low fs canary data stop r m (118 :: tail) array count items s)
     (frame : Span live sp 2640) (scratch : Span live low 136) (status : Status p sp (r 9))
-    (small : (118 :: tail).length ≤ 10000) (table : DupTable p live m bias sp low (r 9)) :
+    (small : (118 :: tail).length ≤ 10000) (table : DupTable p live m bias sp low (r 9))
+    (carry : Bool := false) :
     let eval := bias + coreAMD64EvalScriptBase
     let ret := bias + coreAMD64VerifyScriptBase + 523
     CheckedArrives p s (fun t =>
       Eval.Dup.AtCursor p s.mem s.regs eval sp fs (r 9) ret (data + 1) stop t ∧
-      Eval.Dup.LoopData s.regs t.mem sp ∧ MainStack p live t.mem sp array count items ∧
+      Eval.WithInputs carry (Eval.Dup.LoopData s.regs t.mem sp)
+        (Eval.InputSlots t.mem sp data (s.regs 1) s.regs) ∧
+      MainStack p live t.mem sp array count items ∧
       ScriptRange t.mem (data + 1) stop tail) := by
   obtain ⟨image, apart, gap, read⟩ := table.atCall h.frame.1 h.call
   have start : (⟨bias + coreAMD64EvalScriptBase, s.regs, s.flags, s.mem, fs⟩ : State) = s := by
@@ -89,7 +93,7 @@ theorem LockStack.dup
     rw [eval_location] at pc
     rw [← pc, ← h.call.2.1]
   have run := Eval.Dup.enterPrefix (f := s.flags) h.program small image apart
-    (Eval.Numeric.childGap h.inputs.copy.depth gap) read
+    (Eval.Numeric.childGap h.inputs.copy.depth gap) read carry
   rw [start] at run
   obtain ⟨ok, t, steps, entered, fields⟩ := run
   obtain ⟨stack, range⟩ := h.afterRead frame scratch status entered.2.2.2.2.1

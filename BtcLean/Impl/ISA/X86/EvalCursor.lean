@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.X86.GetOpPayload
   stores to clear the temporary vector headers.
 
   Checked claims:
+  * Both storage modes preserve the checker pointer.
   * Both representations bypass the size failure through 10,000 bytes.
   * The interpreter reaches the appropriate error pointer path with
     null work vector pointers and the saved version result intact.
@@ -99,10 +100,11 @@ def Prepared (m heap : Memory) (sp err data first last : Word) : Prop :=
   readLE heap (sp + 104#64) 4 = readLE m (sp + 104#64) 4
 
 /-- The error pointer selects the next branch with all three live registers
-and the initialized loop slots available. -/
+and the initialized loop slots and checker pointer available. -/
 def Positioned (base fs sp script err data first last : Word) (m : Memory) (t : State) : Prop :=
   t.pc = (if err = 0 then base + 886 else base + 335) ∧ Live sp script t.regs ∧
-  t.fsBase = fs ∧ Framed m t.mem sp 1784 ∧ Prepared m t.mem sp err data first last
+  t.fsBase = fs ∧ Framed m t.mem sp 1784 ∧ Prepared m t.mem sp err data first last ∧
+  readLE t.mem (sp + 72#64) 8 = readLE m (sp + 72#64) 8
 
 private theorem direct (mapped : Mapped base body m)
     (safe : DisjointRead sp 1848 base body.size)
@@ -149,7 +151,8 @@ private theorem direct (mapped : Mapped base body m)
 
 private theorem passed (mapped : Mapped base body heap)
     (live : Live sp script r) (al : (r 0).truncate 8 = 1)
-    (frame : Framed m heap sp 1784) (ready : Prepared m heap sp err data first last)
+    (frame : Framed m heap sp 1784) (ready : Prepared m heap sp err data first last ∧
+      readLE heap (sp + 72#64) 8 = readLE m (sp + 72#64) 8)
     (ex : UserSpan p.executable base body.size) :
     CheckedArrives p ⟨if err = 0 then base + 2040 else base + 327, r, f, heap, fs⟩
       (Positioned base fs sp script err data first last m) := by
@@ -247,7 +250,8 @@ private theorem emptyReady
       t.pc = (if err = 0 then base + 886 else base + 335) ∧ t.regs 4 = sp ∧
       t.regs 5 = sp + 1840 ∧ t.fsBase = fs ∧ Framed m t.mem sp 1784 ∧
       Ready t.mem sp err data) := by
-  obtain ⟨ok, t, run, dest, ⟨top, bp, _⟩, tls, frame, args, start, stop, _, vec, alt, last, _⟩ := h
+  obtain ⟨ok, t, run, dest, ⟨top, bp, _⟩, tls, frame,
+    ⟨args, start, stop, _, vec, alt, last, _⟩, _⟩ := h
   rw [show word 0 = 0 from rfl, addZero] at stop
   exact ⟨ok, t, run, dest, top, bp, tls, frame, args, start.trans stop.symm, vec.1, alt, last⟩
 

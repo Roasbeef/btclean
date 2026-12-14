@@ -6173,6 +6173,15 @@ and checker arguments refer to observed interpreter fields. This boundary
 does not bind a transaction checker object or claim a signature verdict.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSignature`.
 
+[X86.Verify.SequencePool.KeyHash.reachBoundSigCall](../../BtcLean/Impl/ISA/X86/VerifyUnlockSigReach.lean)
+recovers the four saved CHECKSIG arguments from the same checked path.
+RDX and RCX select the full 25 bytes at 0x10000. R8 points at the
+execution record and R9 carries zero flags. The first stack argument
+is 0x4800. `existsBoundSigCall` chooses permitted replies for an actual
+entry. The fixture supplies no checker object at that address and the
+proof stops before signature validation.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigReach`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

@@ -1154,6 +1154,10 @@ import BtcLean.Impl.ISA.X86.EvalCheckSigRequest
 import BtcLean.Impl.ISA.X86.VerifyUnlockSigMemory
 import BtcLean.Impl.ISA.X86.VerifyUnlockSigCall
 import BtcLean.Impl.ISA.X86.VerifyUnlockSignature
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigInputs
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigLiteral
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigBound
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigReach
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack
