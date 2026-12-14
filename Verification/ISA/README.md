@@ -1416,6 +1416,16 @@ an unexpected witness. The [independent verdict](../../BtcLean/Impl/ISA/Spend/Sa
 determines which branch it takes. Both stacks are still allocated.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifySavedDecision`.
 
+[Verify.returns_savedEmpty](../../BtcLean/Impl/ISA/X86/VerifySavedSpend.lean)
+proves the full x86-64 return for this family, with CLEANSTACK and
+SIGPUSHONLY disabled. The verifier reports status zero or 42 when
+the caller supplied an error pointer. The four calls to sized delete
+use links at 692, 725, 798 and 836. The allocator and delete contracts
+provide separate storage and preserve the required live bytes. The
+last RET restores the caller's registers, stack and FS base and returns
+the independently computed verdict.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifySavedSpend`.
+
 The x86-64 [interpreter entry](../../BtcLean/Impl/ISA/X86/EvalGuards.lean)
 checks the prologue through offset 166. The error pointer is the seventh
 argument, eight bytes above the return address. The interpreter saves

@@ -130,6 +130,9 @@ the interpreter with the original locking script pointer.
 [Verify.decideSavedNumber](X86/VerifySavedDecision.lean) checks
 the second return with an empty locking script. Core branches on
 the selected input's `scriptCheck` result with both stacks live.
+[Verify.returns_savedEmpty](X86/VerifySavedSpend.lean) follows both
+branches through the optional status, all four delete requests
+and the return to the caller.
 
 The Go constructor's clearing loop uses the zero flag after a 32-bit
 decrement. The parser tests and stores 16-bit values and uses MOVUPS

@@ -32,7 +32,9 @@ def Backup (m : Memory) (sp : Word) : Prop :=
   readLE m (sp + 2016#64) 8 = 0 ∧ readLE m (sp + 2024#64) 8 = 0 ∧
   readLE m (sp + 2032#64) 8 = 0
 
-private theorem slots (frame : TemplateFrame (cleared m sp enabled) heap sp)
+/-- The template calls leave the saved vector and the main
+capacity word intact. -/
+theorem TemplateFrame.slots (frame : TemplateFrame (cleared m sp enabled) heap sp)
     (off : Word) (lo : 2000 ≤ off.toNat) (hi : off.toNat + 8 ≤ 2048) :
     readLE heap (sp + off) 8 = readLE m (sp + off) 8 := by
   rw [frame.slot _ _ (by omega) (by omega)]
@@ -47,16 +49,18 @@ private theorem slots (frame : TemplateFrame (cleared m sp enabled) heap sp)
 theorem Backup.after (h : Backup m sp) (frame : TemplateFrame (cleared m sp enabled) heap sp) :
     EmptyCopy heap sp := by
   obtain ⟨a, b, c⟩ := h
-  exact ⟨(slots frame _ (by decide) (by decide)).trans a,
-    (slots frame _ (by decide) (by decide)).trans b,
-    (slots frame _ (by decide) (by decide)).trans c,
+  exact ⟨(frame.slots _ (by decide) (by decide)).trans a,
+    (frame.slots _ (by decide) (by decide)).trans b,
+    (frame.slots _ (by decide) (by decide)).trans c,
     (frame.slot _ _ (by decide) (by decide)).trans (cleared_fields m sp enabled).1⟩
 
-/-- The template checks and status writes fit the two groups of spills
-allowed by the common destructor proof. -/
-theorem TemplateFrame.routed (frame : TemplateFrame (cleared m sp enabled) heap sp)
-    (err code : Word) : Routed m (released (report heap err code) sp) sp err code := by
-  refine ⟨heap, ?_, slots frame _ (by decide) (by decide), ?_⟩
+/-- Template calls and a status report followed by the three
+backup spills satisfy the common destructor's frame contract. -/
+theorem TemplateFrame.routedBy {out : Memory}
+    (frame : TemplateFrame (cleared m sp enabled) heap sp)
+    (spill : Framed (report heap err code) out (sp + 1912#64) 48) :
+    Routed m out sp err code := by
+  refine ⟨heap, ?_, frame.slots _ (by decide) (by decide), ?_⟩
   · have zero : Framed m (cleared m sp enabled) sp 2568 := by
       unfold cleared
       iterate 4
@@ -65,7 +69,13 @@ theorem TemplateFrame.routed (frame : TemplateFrame (cleared m sp enabled) heap 
       exact fun _ _ _ => rfl
     exact fun a n gap =>
       (frame _ _ (gap.storeField 1792 104 (by decide))).trans (zero a n gap)
-  · exact fun a n gap => released_frame _ _ a n (gap.storeField 1912 48 (by decide))
+  · exact fun a n gap => spill a n (gap.storeField 1912 48 (by decide))
+
+/-- The template checks and status writes fit the two groups of spills
+allowed by the common destructor proof. -/
+theorem TemplateFrame.routed (frame : TemplateFrame (cleared m sp enabled) heap sp)
+    (err code : Word) : Routed m (released (report heap err code) sp) sp err code :=
+  frame.routedBy (released_frame _ _)
 
 /-- A true item on the main stack accepts a short script unless the
 enabled witness check sees a nonempty witness. Both outcomes reach

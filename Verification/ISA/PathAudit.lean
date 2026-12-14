@@ -231,6 +231,7 @@ import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.X86.VerifyCopyReady
 import BtcLean.Impl.ISA.X86.VerifySavedCall
 import BtcLean.Impl.ISA.X86.VerifySavedDecision
+import BtcLean.Impl.ISA.X86.VerifySavedSpend
 import BtcLean.Impl.ISA.X86.VerifyTruth
 import BtcLean.Impl.ISA.X86.VerifyPositive
 import BtcLean.Impl.ISA.X86.VerifyShapes
@@ -941,6 +942,11 @@ run_cmd do
     ``ISA.X86.Verify.evaluateEmpty, ``ISA.X86.Verify.evaluateSavedEmpty,
     ``ISA.X86.Verify.testSavedNumber, ``ISA.X86.Verify.runSavedEmpty,
     ``ISA.X86.Verify.chooseSavedNumber, ``ISA.X86.Verify.decideSavedNumber,
+    ``ISA.X86.Verify.publishStack, ``ISA.X86.Verify.dropSavedPayload,
+    ``ISA.X86.Verify.dropSavedHeader, ``ISA.X86.Verify.afterSavedHeader,
+    ``ISA.X86.Verify.releaseSavedPayload, ``ISA.X86.Verify.releaseSaved,
+    ``ISA.X86.Verify.publishSavedNumber, ``ISA.X86.Verify.returnSavedNumber,
+    ``ISA.X86.Verify.returns_savedEmpty,
     ``ISA.X86.Verify.scanItem, ``ISA.X86.Verify.topItem, ``ISA.X86.Verify.singleItem,
     ``ISA.X86.Verify.positiveItem, ``ISA.X86.Verify.testPositive, ``ISA.X86.Verify.runPositive,
     ``ISA.X86.Verify.shortP2SH, ``ISA.X86.Verify.shortWitness,
@@ -1881,6 +1887,17 @@ run_cmd do
       for part in [``ISA.X86.Verify.chooseShort, ``ISA.X86.Verify.publish,
           ``ISA.X86.Verify.returnDecision, ``ISA.X86.Verify.finishOne,
           ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.returns_savedEmpty then
+      for part in [``ISA.X86.Verify.decideSavedNumber, ``ISA.X86.Verify.returnSavedNumber,
+          ``ISA.X86.Verify.publishSavedNumber, ``ISA.X86.Verify.publishStack,
+          ``ISA.X86.Verify.TemplateFrame.routedBy, ``ISA.X86.Verify.Routed.savedItem,
+          ``ISA.X86.Verify.releaseSaved, ``ISA.X86.Verify.releaseSavedPayload,
+          ``ISA.X86.Verify.dropSavedHeader, ``ISA.X86.Verify.dropSavedPayload,
+          ``ISA.X86.Verify.afterSavedHeader, ``ISA.X86.Verify.Suffix.savedCleanup,
+          ``ISA.X86.Verify.Retained.mainItem, ``ISA.X86.Verify.finishOne,
+          ``ISA.X86.Verify.dropPayload, ``ISA.X86.Verify.dropHeader, ``ISA.X86.Verify.retire,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt, ``ISA.Spend.scriptCheck_savedEmpty] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Verify.decideSavedNumber then
       for part in [``ISA.X86.Verify.reachSavedNumber, ``ISA.X86.Verify.evaluateEmpty,

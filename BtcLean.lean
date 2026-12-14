@@ -458,6 +458,12 @@ import BtcLean.Impl.ISA.X86.VerifySavedEmpty
 import BtcLean.Impl.ISA.X86.VerifySavedTest
 import BtcLean.Impl.ISA.X86.VerifySavedTemplates
 import BtcLean.Impl.ISA.X86.VerifySavedDecision
+import BtcLean.Impl.ISA.X86.VerifySavedDestroy
+import BtcLean.Impl.ISA.X86.VerifySavedRelease
+import BtcLean.Impl.ISA.X86.VerifySavedCleanup
+import BtcLean.Impl.ISA.X86.VerifySavedPublish
+import BtcLean.Impl.ISA.X86.VerifySavedReturn
+import BtcLean.Impl.ISA.X86.VerifySavedSpend
 import BtcLean.Impl.ISA.X86.VerifyReject
 import BtcLean.Impl.ISA.X86.VerifyTruth
 import BtcLean.Impl.ISA.X86.VerifyPositive
