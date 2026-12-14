@@ -818,6 +818,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Split.agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Split.parsed
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Split.callsAt
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.DupLayout.ordered
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.DupLayout.reload
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.DupLayout.setup
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.DupLayout.guard
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.DupLayout.image
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.DupLayout.helper
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.reach
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.selectedBytes
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.selected
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Dup.ordered
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Dup.reload
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Dup.setup

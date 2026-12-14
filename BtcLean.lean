@@ -1045,6 +1045,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
 import BtcLean.Impl.ISA.RV64.EngineWitnessDupMemory
+import BtcLean.Impl.ISA.RV64.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.RV64.EngineWitnessDup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceWitMemory
 import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceWitSetup

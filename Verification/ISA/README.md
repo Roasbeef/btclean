@@ -1738,6 +1738,18 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.EngineWitness.KeyHash.selectedBytes](../../BtcLean/Impl/ISA/RV64/EngineWitnessKeyHash.lean)
+loads the two scripts of a selected input among at most 2²¹. The
+zero-flag caller starts NewEngine with the P2PKH locking program
+and a scriptSig containing two pushes of 1 to 520 bytes each.
+The existing allocation and conversion service supplies the replies.
+After OP_DUP, Execute calls Step at locking byte one. The two top
+headers reference the second unlocking payload and the lower slot
+retains the first. Both the opcode index and charge are one. The
+next byte is OP_HASH160. This claim stops before hashing and
+signature verification.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessKeyHash`.
+
 [RV64.EngineWitness.Dup.agrees](../../BtcLean/Impl/ISA/RV64/EngineWitnessDup.lean)
 instantiates the [complete OP_DUP return](../../BtcLean/Impl/ISA/RV64/ExecuteDupSpend.lean).
 The selected scriptSig pushes one nonempty payload of up to 520 bytes.

@@ -557,6 +557,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
+import BtcLean.Impl.ISA.RV64.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.RV64.EngineWitnessDup
 import BtcLean.Impl.ISA.X86.EngineWitnessPushReadback
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitMemory
@@ -1394,6 +1395,7 @@ run_cmd do
     ``ISA.RV64.Execute.nipTop, ``ISA.RV64.Execute.PoppedStack.finish,
     ``ISA.RV64.Execute.returns_splitPush,
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
+    ``ISA.RV64.EngineWitness.KeyHash.selected,
     ``ISA.RV64.Execute.SplitStack.returnsDup, ``ISA.RV64.EngineWitness.Dup.agrees,
     ``ISA.RV64.Execute.executeSplitPush,
     ``ISA.RV64.Execute.SplitStack.returns,
@@ -2334,6 +2336,33 @@ run_cmd do
       for part in [``ISA.RV64.Execute.returns_pushLimitAbsent,
           ``ISA.RV64.Execute.returns_pushLimitUnexpected] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.KeyHash.selected then
+      let selected := ``ISA.RV64.EngineWitness.KeyHash.selectedBytes
+      let reach := ``ISA.RV64.EngineWitness.KeyHash.reach
+      for (caller, parts) in [(n, [selected]),
+          (selected, [reach, ``ISA.Spend.SplitFixture.unlocking, ``ISA.Spend.SplitFixture.locking]),
+          (reach, [``ISA.Spend.PushSequence.pairLength, ``ISA.Spend.keyHashEncoding,
+            ``ISA.Spend.keyHashLength, ``ISA.Spend.keyHashParses,
+            ``ISA.RV64.EngineWitness.DupLayout.entry, ``ISA.RV64.EngineWitness.DupLayout.setup,
+            ``ISA.RV64.EngineWitness.DupLayout.image, ``ISA.RV64.EngineWitness.DupLayout.helper,
+            ``ISA.RV64.EngineWitness.Split.parsed, ``ISA.RV64.EngineWitness.returnedPtrs,
+            ``ISA.RV64.EngineWitness.conversion, ``ISA.RV64.NewEngine.returns_unlessHash,
+            ``ISA.RV64.Execute.executePairDup])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Spend.SplitFixture.entry, ``ISA.Spend.SplitFixture.ordered,
+          ``ISA.RV64.EngineWitness.objects, ``ISA.RV64.EngineWitness.stackAllocations,
+          ``ISA.RV64.Execute.executeSwitchSequence, ``ISA.RV64.Execute.executeSwitchDup,
+          ``ISA.RV64.Execute.convert, ``ISA.RV64.Execute.selectLocking,
+          ``ISA.RV64.Execute.PushReady.dup, ``ISA.RV64.Execute.dupOne,
+          ``ISA.SpendImages.btcdRV64DupN,
+          ``ISA.RV64.Execute.PushAfter.resumeControl, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.RV64.EngineWitness.Dup.agrees, ``ISA.RV64.Execute.returns_dup,
+          ``ISA.RV64.Execute.FirstPush.switch, ``ISA.RV64.Execute.toPopTop] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.EngineWitness.Dup.agrees then
       let machine := ``ISA.RV64.EngineWitness.Dup.machine
       let run := ``ISA.RV64.Execute.returns_dup
