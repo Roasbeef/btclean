@@ -65,7 +65,7 @@ theorem FullInputs.insert
   have src : Span live buf bytes.length := by
     simpa using env.source.2.1.field 0 bytes.length (by simpa using env.size.2.2)
   have gap : DisjointRead (low + 16) 112 buf bytes.length :=
-    (Output.narrow env.source.2.2.1.flip env.size.2.2).flip.storeField 16 112 (by decide)
+    Output.narrow (Output.narrow env.source.2.2.1.flip env.size.2.2).flip (by decide)
   obtain ⟨grow, release⟩ := runtime t path (same ▸ call)
   obtain ⟨pc, regs, flags, heap, seg⟩ := t
   have site := call.1

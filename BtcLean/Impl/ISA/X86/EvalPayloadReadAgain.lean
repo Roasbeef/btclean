@@ -41,8 +41,8 @@ variable {next : UInt8} {cursor old : Word} {cap : Nat}
 /-- The linked reader returns to the pushed address with its ABI
 and every protected field intact. The checked path names the published
 allocation and both requests if the caller's buffer was too small. -/
-theorem SecondCall.read
-    (args : SecondCall base sp fs cursor stop buf cap suffix loop call)
+theorem SecondCall.read {finish : Word}
+    (args : SecondCall base sp fs cursor stop buf cap suffix loop call finish)
     (path : CheckedTrace p loop call)
     (env : Inputs p live loop.mem r base sp low fs err canary cursor suffix.length)
     (reader : Reader p loop.mem base sp fs cursor suffix.length)
@@ -92,7 +92,7 @@ theorem SecondCall.read
       write.field 180 4 (by decide)⟩
   have canWrite : UserSpan p.writable buf cap := bufFresh.2.1
   have result := GetOp.checked_vector (perm := p) (base + 0xd3b0 - coreAMD64GetOpBase)
-    rs fs flags mem cursor buf (buf + word cap) cap suffix (readerLive live low) response
+    rs fs flags mem cursor buf finish cap suffix (readerLive live low) response
   rw [BitVec.sub_add_cancel] at result
   obtain ⟨before, t, route, ret, step, done⟩ :=
     result entry (by rw [area, vec]; exact env.space reader write script bufFresh)

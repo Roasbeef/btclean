@@ -72,7 +72,7 @@ structure FullInputs (p : Permissions) (live : Word → Prop) (m : Memory)
   size : 0 < bytes.length ∧ bytes.length ≤ 520 ∧ bytes.length ≤ cap
   /-- The reader's bytes stay live and separate from the helper's writes. -/
   source : UserSpan p.readable buf bytes.length ∧ Span live buf cap ∧
-    DisjointRead low 136 buf cap ∧ DisjointRead stack 24 buf cap
+    DisjointRead (low + 16) 120 buf cap ∧ DisjointRead stack 24 buf cap
 
 /-- Only a growth call reached from this dispatch requires its allocation,
 conditional copy and sized release contracts. -/

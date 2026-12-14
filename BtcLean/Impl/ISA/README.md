@@ -1062,6 +1062,9 @@ Checked claims:
 * [X86.StackCopy.returns_first](X86/StackCopy.lean) returns through
   the caller's link with a single empty item, an unchanged source
   header and the saved registers restored.
+* [SecondCall.read](X86/EvalPayloadReadAgain.lean) accepts a
+  partially filled vector. [finishAfterLimit](X86/EvalPayloadFinish.lean)
+  releases the reader at its capacity after the depth check.
 * [X86.Eval.Payload.fullPush](X86/EvalPayloadFull.lean) checks
   an insertion into a full stack and rejoins the depth test after
   moving all the earlier headers.

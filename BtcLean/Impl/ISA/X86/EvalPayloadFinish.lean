@@ -67,7 +67,9 @@ theorem ViaDelete.mapped {code : Array (BitVec 8)}
   obtain ⟨_, ask, _, reply⟩ := via
   exact reply.2.2.2.2.mapped span (preserve ask.1 mapped exec)
 
-private theorem finishAfterLimit {keep : Word → Prop}
+/-- Reaching the position increment with a balanced, exhausted script
+lets the interpreter report success, release the reader and return. -/
+theorem finishAfterLimit {site : Word} {keep : Word → Prop}
     (protect : ∀ a j, Span live a j → DisjointRead (low + 16) 112 a j → Span keep a j)
     (env : Inputs p live m r base sp low fs err canary data k)
     (frame : ExitFrame p heap base sp fs ret err r)
@@ -78,14 +80,12 @@ private theorem finishAfterLimit {keep : Word → Prop}
     (alt : readLE out (sp + 320#64) 8 = 0) (last : readLE out (sp + 328#64) 8 = 0)
     (balanced : (readLE out (sp + 96#64) 4).truncate 32 = 0)
     (final : readLE out (sp + 184#64) 8 = readLE out (sp + 144#64) 8)
-    (checked : ∃ t, CheckedTrace p ⟨base + 1094 + 1017, regs, f, out, fs⟩ t ∧
+    (checked : ∃ t, CheckedTrace p ⟨site, regs, f, out, fs⟩ t ∧
       t.pc = base + 723 ∧ t.fsBase = fs ∧ t.mem = out ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840)
     (start : readLE out (sp + 288#64) 8 = buf) (nonnull : buf ≠ 0)
     (cap : readLE out (sp + 304#64) 8 = buf + word n)
-    (runtime : Releases p keep response base sp buf n
-      ⟨base + 1094 + 1017, regs, f, out, fs⟩) :
-    ∃ back, ViaDelete p keep response base sp buf n
-        ⟨base + 1094 + 1017, regs, f, out, fs⟩ back ∧
+    (runtime : Releases p keep response base sp buf n ⟨site, regs, f, out, fs⟩) :
+    ∃ back, ViaDelete p keep response base sp buf n ⟨site, regs, f, out, fs⟩ back ∧
       Returns p back (fun t =>
         t.pc = ret ∧ t.fsBase = fs ∧ GetOp.Restored r t.regs ∧ t.regs 0 = 1 ∧
         Heap.Preserved keep (sp - 8) 8

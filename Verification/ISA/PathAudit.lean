@@ -1465,6 +1465,7 @@ run_cmd do
     ``ISA.X86.Eval.Payload.finish, ``ISA.X86.Eval.Payload.resume,
     ``ISA.X86.Eval.Copy.copiedDepth, ``ISA.X86.Eval.Copy.copyLimitBounded,
     ``ISA.X86.Eval.Copy.passBounded, ``ISA.X86.Eval.Payload.finishBounded,
+    ``ISA.X86.Eval.Payload.finishAfterLimit,
     ``ISA.X86.Eval.Payload.insert, ``ISA.X86.Eval.Payload.returns_single,
     ``ISA.X86.Verify.testZero, ``ISA.X86.Verify.routeFalse, ``ISA.X86.Verify.finishZero,
     ``ISA.X86.Verify.Zero.evaluate, ``ISA.X86.Verify.returns_zero,
@@ -3278,6 +3279,11 @@ run_cmd do
     if n == ``ISA.X86.Verify.finishZero then
       for part in [``ISA.X86.Verify.singleItem, ``ISA.X86.Verify.routeFalse, ``ISA.X86.Verify.setError,
           ``ISA.X86.Verify.returnDecision, ``ISA.X86.Verify.finishOne, ``ISA.X86.Verify.retire] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Eval.Payload.finishAfterLimit then
+      for part in [``ISA.X86.Eval.reportBalanced, ``ISA.X86.Eval.Payload.release,
+          ``ISA.X86.Eval.Payload.callDelete, ``ISA.X86.Eval.retireAfter,
+          ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Eval.Payload.finishBounded then
       for part in [``ISA.X86.Eval.Copy.passBounded, ``ISA.X86.Eval.Copy.copiedDepth,

@@ -3735,6 +3735,14 @@ outside its 112-byte frame and the main stack header. Replay with
 [X86.Eval.Copy.callCopy](../../BtcLean/Impl/ISA/X86/EvalCopyCall.lean)
 checks the MINIMALDATA test and linked call after the first read.
 The copy helper takes the reader's three null pointers as its source.
+[SecondCall.read](../../BtcLean/Impl/ISA/X86/EvalPayloadReadAgain.lean)
+keeps the vector end separate from its capacity on every later
+read. The full-array helper needs the new data clear of its own
+120 bytes of caller storage. [finishAfterLimit](../../BtcLean/Impl/ISA/X86/EvalPayloadFinish.lean)
+uses the capacity when releasing the reader at the final exit.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadReadAgain`
+and `lake build BtcLean.Impl.ISA.X86.EvalPayloadFinish`.
+
 [X86.Eval.Payload.fullPush](../../BtcLean/Impl/ISA/X86/EvalPayloadFull.lean)
 checks the call from the reader dispatch through both allocations,
 the release of the old array and the return to +2111. It reaches the

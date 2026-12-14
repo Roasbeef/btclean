@@ -70,10 +70,12 @@ theorem FullInputs.payload
       i 8 hi) _
   · intro i hi
     have fits : i + 1 ≤ cap := by have := env.size.2.2; omega
-    have eq := pushLink_read (link := spareBase bias + 1017) (env.source.2.2.1.field i 1 fits) m
+    have apart := env.source.2.2.1.storeField 112 8 (by decide)
+    rw [show low + 16 + word 112 = low + 128#64 by rw [BitVec.add_assoc]; rfl] at apart
+    have eq := (apart.field i 1 fits).read_store m (spareBase bias + 1017)
     rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at eq
     apply Eq.trans _ (env.reader.2 i hi)
-    simpa [spareBase, word, BitVec.zeroExtend, BitVec.truncate] using
+    simpa [pushLink, spareBase, word, BitVec.zeroExtend, BitVec.truncate] using
       congrArg (BitVec.truncate 8) eq
 
 end BtcLean.Impl.ISA.X86.Eval.Payload

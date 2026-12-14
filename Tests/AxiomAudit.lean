@@ -3998,6 +3998,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.copyLimitBounded
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.passBounded
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.finishBounded
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.finishAfterLimit
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.insert
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.returns_single
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Reader.enterWith

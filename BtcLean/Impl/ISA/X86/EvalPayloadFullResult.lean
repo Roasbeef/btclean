@@ -116,7 +116,7 @@ theorem FullInputs.result
     rw [BitVec.add_assoc, ← BitVec.ofNat_add]
     exact frame (288 + i) 8 (by omega)
   · intro i hi
-    exact (effects.byte env.source.2.1 (env.source.2.2.1.storeField 16 120 (by decide))
+    exact (effects.byte env.source.2.1 env.source.2.2.1
       env.source.2.2.2 (hi.trans_le env.size.2.2)).trans (env.reader.2 i hi)
 
 end BtcLean.Impl.ISA.X86.Eval.Payload

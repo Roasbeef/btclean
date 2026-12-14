@@ -78,13 +78,14 @@ theorem LoopFrame.suffix
   exact view.drop (by omega)
 
 /-- The reader executes at the linked address with the original end,
-live vector, three references, complete suffix and pushed link. -/
+live vector, three references, complete suffix and pushed link. The
+second call defaults to a full buffer. Later calls may reuse space. -/
 def SecondCall (base sp fs cursor stop buf : Word) (cap : Nat) (suffix : List UInt8)
-    (s t : State) : Prop :=
+    (s t : State) (finish : Word := buf + word cap) : Prop :=
   ReaderCall base sp stop fs s.regs s.mem t ∧ GetOp.area t.regs = slots sp ∧
   (GetOp.area t.regs).Entry 88 (base + 0xd3b0) coreAMD64GetOp t.mem cursor (t.regs 6) suffix ∧
   readLE t.mem (t.regs 4) 8 = base + 533 ∧ (slots sp).Clear 88 (sp - 8) 8 ∧
-  Output.Header t.mem (t.regs 1) buf (buf + word cap) (buf + word cap) ∧
+  Output.Header t.mem (t.regs 1) buf finish (buf + word cap) ∧
   Framed s.mem t.mem (sp - 8) 8
 
 /-- The checked call to GetScriptOp pushes a new link below the
@@ -95,7 +96,8 @@ theorem Following.invoke
     (image : Mapped base coreAMD64EvalScript s.mem)
     (endAt : EndAt s.mem (r 6) stop) (view : ScriptRange s.mem cursor stop (next :: rest))
     (reader : Reader p s.mem base sp fs cursor (next :: rest).length) :
-    CheckedArrives p s (SecondCall base sp fs cursor stop buf bytes.length (next :: rest) s) := by
+    CheckedArrives p s
+      (fun t => SecondCall base sp fs cursor stop buf bytes.length (next :: rest) s t) := by
   obtain ⟨pc, rs, fl, out, thread⟩ := s
   obtain ⟨site, tls, ⟨top, bp, obj⟩, frame, iter, vec⟩ := state
   dsimp only at site tls top bp obj frame iter vec image endAt view reader
