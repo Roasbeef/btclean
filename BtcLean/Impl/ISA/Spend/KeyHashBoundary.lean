@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashHandlers
 import BtcLean.Impl.ISA.Spend.KeyHashResults
 import BtcLean.Impl.ISA.Spend.KeyHashStacks
 import BtcLean.Impl.ISA.Spend.KeyHashComparisons
+import BtcLean.Impl.ISA.Spend.KeyHashRejections
 import BtcLean.Impl.ISA.Spend.SplitBoundary
 import BtcLean.Impl.ISA.Spend.PushExample
 
@@ -23,6 +24,7 @@ import BtcLean.Impl.ISA.Spend.PushExample
   * Changing the first commitment byte changes both btcd results
     from a one-byte true to an empty false. The two Core bits change too.
   * All four comparisons also agree at the maximum two-push length.
+  * Changing the commitment makes all four callers reject both examples.
 -/
 
 namespace BtcLean.Impl.ISA.Spend.KeyHashBoundary
@@ -31,7 +33,7 @@ open SplitBoundary (input tx coin coins)
 open KeyHashFixture (Prefixes reach_four Handlers handlers_four HashCalls hashCalls_four)
 open KeyHashFixture (HashPairs hashPairs_four HashStacks hashStacks_four)
 
-open KeyHashFixture (Comparisons comparisons_four)
+open KeyHashFixture (Comparisons comparisons_four Rejections reject_four)
 
 set_option maxRecDepth 65536
 
@@ -230,5 +232,33 @@ theorem maximum_comparisons :
   rw [decide_eq_true (show Hash160.hash160 (data 255) = Hash160.hash160 (data 255) from rfl)]
     at hit
   exact hit
+
+private theorem rejections {sig a b : List UInt8} {x y : UInt8}
+    (seq : PushSequence sig [⟨x, a⟩, ⟨y, b⟩]) :
+    Rejections 2 3 sig (changeFirst (Hash160.hash160 b)) ⟨x, a⟩ ⟨y, b⟩ false := by
+  obtain ⟨size, different⟩ := changeFirst_ne (Hash160.hash160_length b)
+  have a := seq.pairLength.trans (by decide : 1050 ≤ 10000)
+  have b := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
+  obtain ⟨check, rejected⟩ := reject_four (tx := tx _ a) (coins := coins _ b) (i := 2)
+    (input := input _ a) (coin := coin _ b) (show 3 ≤ 2 ^ 21 by decide)
+    rfl rfl rfl seq rfl size different
+  rw [check] at rejected
+  exact rejected
+
+/-- A single changed commitment byte makes both clients on both
+architectures return false for the mixed pushes on input two. -/
+theorem mixed_rejections :
+    Rejections 2 3 PushExample.bytes (changeFirst (Hash160.hash160 [1])) ⟨1, [0]⟩
+      ⟨76, [1]⟩ false :=
+  rejections (a := [0]) (b := [1]) (x := 1) (y := 76) PushExample.seq
+
+/-- The same mismatch rejects on all four targets when each
+unlocking push supplies the full 520 bytes via PUSHDATA4. -/
+theorem maximum_rejections :
+    let a := List.replicate 520 (76 : UInt8)
+    let b := List.replicate 520 (255 : UInt8)
+    let sig := ([78, 8, 2, 0, 0] ++ a) ++ ([78, 8, 2, 0, 0] ++ b)
+    Rejections 2 3 sig (changeFirst (Hash160.hash160 b)) ⟨78, a⟩ ⟨78, b⟩ false :=
+  rejections (a := data 76) (b := data 255) (x := 78) (y := 78) maximumSequence
 
 end BtcLean.Impl.ISA.Spend.KeyHashBoundary

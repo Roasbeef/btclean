@@ -251,6 +251,20 @@ bound. Both scripts and zero flags are read from the same concrete
 entry. The linked path uses explicit runtime and hash method replies.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashRejectX86`.
 
+The [four P2PKH rejections](../../BtcLean/Impl/ISA/Spend/KeyHashRejections.lean)
+use one valid input index, the ordered spent coins and two legal nonempty
+data pushes. With clear flags, a different twenty-byte commitment makes
+`scriptCheck` return false. Both btcd fixtures return a non-nil error from
+`Execute`. Both Core fixtures return false from `VerifyScript` with
+`SCRIPT_ERR_EQUALVERIFY` (11). Core frees both payloads and the array and
+skips the null Boolean. The fixtures use their existing layout, runtime
+and digest contracts. This branch terminates before signature parsing
+or a transaction sighash. It leaves the matching-key branch open.
+[Two examples](../../BtcLean/Impl/ISA/Spend/KeyHashBoundary.lean)
+change the first commitment byte on the last of three inputs, once with
+mixed push encodings and once with two 520-byte PUSHDATA4 operands.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashBoundary`.
+
 The [four P2PKH comparisons](../../BtcLean/Impl/ISA/Spend/KeyHashComparisons.lean)
 associate one Boolean with the selected input and spent coin. Both btcd
 stacks hold its Script encoding. Core records it in s0 on RV64 and R13B
