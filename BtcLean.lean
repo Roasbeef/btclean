@@ -704,6 +704,7 @@ import BtcLean.Impl.ISA.RV64.EvalEmpty
 import BtcLean.Impl.ISA.X86.SpendDecode
 import BtcLean.Impl.ISA.X86.RepStosq
 import BtcLean.Impl.ISA.X86.BtReg
+import BtcLean.Impl.ISA.X86.Cmove
 import BtcLean.Impl.ISA.X86.Movdqa
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEntry

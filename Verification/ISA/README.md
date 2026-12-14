@@ -3186,6 +3186,12 @@ ZF retains its previous value when known. Conditions that depend
 on undefined flags have no modeled result.
 Replay with `lake build BtcLean.Impl.ISA.X86.BtReg`.
 
+[Register CMOVE](../../BtcLean/Impl/ISA/X86/Cmove.lean)
+checks the selector at EvalScript +17889. The decoder accepts opcode
+0F 44 with REX.W and a register source. The existing conditional move
+semantics leave flags and memory intact and use the incoming ZF.
+Replay with `lake build BtcLean.Impl.ISA.X86.Cmove`.
+
 [MOVDQA](../../BtcLean/Impl/ISA/X86/Movdqa.lean) covers the aligned
 RIP-relative loads in Core's x86-64 hash constructors. The supported
 encoding is `66 0f 6f` followed by a RIP-relative ModRM byte and a

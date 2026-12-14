@@ -81,6 +81,11 @@ private def escape (rex : Nat) : Parser Instruction := do
   | 0x1f =>
     guard (group == 0)
     return .nop
+  | 0x44 =>
+    -- The equality handler uses a 64-bit register-to-register CMOVE.
+    guard (rex.testBit 3)
+    let .reg src := operand | failure
+    return .cmov 4 r (.reg src)
   | 0x42 | 0x45 | 0x46 | 0x47 | 0x48 | 0x4c =>
     guard (rex.testBit 3)
     return .cmov (code % 16) r operand

@@ -656,6 +656,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessEqualDispatch
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualCompared
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualPlaced
 import BtcLean.Impl.ISA.X86.BtReg
+import BtcLean.Impl.ISA.X86.Cmove
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualTested
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualDecision
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualVerified
@@ -1226,6 +1227,12 @@ run_cmd do
       (``ISA.X86.Verify.CopiedKey.allocator, ``ISA.X86.Eval.preserve),
       (``ISA.X86.Verify.CopiedKey.allocator, ``ISA.X86.Eval.Dup.Effects.byte),
       (``ISA.X86.Verify.CopiedKey.allocator, ``ISA.X86.Eval.Copy.copyLocation),
+      (``ISA.X86.cmove_decode, ``ISA.X86.decodeAt),
+      (``ISA.X86.cmove_decode, ``ISA.EvalImages.coreAMD64EvalScript),
+      (``ISA.X86.cmove_forms, ``ISA.X86.decodeExact),
+      (``ISA.X86.cmove_step, ``ISA.X86.execute),
+      (``ISA.X86.cmove_step, ``ISA.X86.Allowed),
+      (``ISA.X86.cmove_step, ``ISA.X86.Flags.zero),
       (``ISA.X86.btReg_decode, ``ISA.X86.decodeAt),
       (``ISA.X86.btReg_decode, ``ISA.EvalImages.coreAMD64EvalScript),
       (``ISA.X86.btReg_forms, ``ISA.X86.decodeExact),
