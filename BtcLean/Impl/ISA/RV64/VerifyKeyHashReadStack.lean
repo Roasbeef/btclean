@@ -65,7 +65,7 @@ theorem LiteralRead.store (run : LiteralRead ptr address array hash signature ke
     (size : hash.length = 20) :
     let items := [(ptr, signature), (address, key), (payload 2, Hash160.hash160 key)]
     Store permissions live u.mem (sp + 56) items array 4 (reader 20) 20 := by
-  obtain ⟨_, _, _, _, _, _, dst, _, regs, stack⟩ := cont
+  obtain ⟨_, _, _, _, _, _, dst, _, regs, stack, _⟩ := cont
   obtain ⟨_, _, keep, _, _, _, fresh, _⟩ := run.2
   rw [regs.1.1] at keep
   change Core.Heap.Fresh _ _ _ _ _ _ hash.length at fresh

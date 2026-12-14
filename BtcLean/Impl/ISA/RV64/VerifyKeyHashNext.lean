@@ -60,7 +60,8 @@ theorem Active.advance (state : Active hash items array position count cursor s)
     (view : Core.ScriptRange s.mem cursor (0x10000 + 25) (op :: tail)) :
     ∃ t, CheckedTrace permissions s t ∧ t.pc = coreRV64EvalScriptBase + 372 ∧
       t.mem = s.mem ∧ Active hash items array (position + 1) count cursor t := by
-  obtain ⟨r, dst, obj, ⟨top, gp, tp, stk, script, err⟩, ver, idx, active, last⟩ := state.regs
+  obtain ⟨r, dst, obj, caller, ⟨top, gp, tp, stk, script, err⟩, ver, idx, active, last⟩ :=
+    state.caller
   obtain ⟨mapped, ex⟩ := state.image.interpreter size
   obtain ⟨regs, path, pos, flag, keep⟩ :=
     Eval.Payload.advancePush (r := s.regs) (regs := s.regs) (suffix := op :: tail)
@@ -70,7 +71,8 @@ theorem Active.advance (state : Active hash items array position count cursor s)
       (by rw [top, state.current, last]; exact view)
   rw [← pc] at path
   refine ⟨⟨coreRV64EvalScriptBase + 372, regs, s.mem⟩, path, rfl, rfl, state.image,
-    state.control, ⟨r, dst, obj, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, pos, flag, ?_⟩,
+    state.control, ⟨r, dst, obj, caller,
+      ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, pos, flag, ?_⟩,
     state.current, state.vector, state.store⟩
   all_goals
     simp (disch := decide) only [keep, top, gp, tp, stk, script, err, ver, last]

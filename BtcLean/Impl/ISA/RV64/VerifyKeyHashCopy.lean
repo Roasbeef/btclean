@@ -34,6 +34,7 @@ def Ready (sig hash : List UInt8) (items : Core.StackItems.Items)
     EvalCall coreRV64VerifyScriptBase sp 0x6028 regs 328 (regs 11) 344 u ∧
     (∀ a k, Protected live sp low (regs 15) a k →
       readLE u.mem a k = readLE (memory sig pk) a k) ∧
+    Verify.Saved u.mem sp 0xc0ffee regs ∧ Verify.EmptyCopy u.mem sp ∧
     Eval.Waiting coreRV64EvalScriptBase (child sp) (0x10000 + 1) (0x10000 + 25) 1 1 u.regs w ∧
     Eval.ExitFrame permissions saved w.mem coreRV64EvalScriptBase (child sp)
       0x6028 0xc0ffee u.regs ∧
@@ -72,7 +73,7 @@ theorem duplicate {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
     Duplicated input.scriptSig.code.val hash signature.data key.data := by
   obtain ⟨old, ptr, address, v, path, _, _, _, _, eval⟩ := reach seq pk size
   have before := path
-  obtain ⟨s, t, u, capacity, _, _, pushed, _, _, call, _, _, _, _, _, keep,
+  obtain ⟨s, t, u, capacity, _, _, pushed, _, _, call, _, _, empty, caller, _, keep,
     trace, state, entries, _⟩ := path
   obtain ⟨pos, bound⟩ := seq.bounds key (by simp)
   have legal : ∀ b ∈ ([(ptr, signature.data), (address, key.data)] : Core.StackItems.Items).map
@@ -100,6 +101,6 @@ theorem duplicate {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
   rw [BitVec.add_assoc, show (24 : Word) + 24 = 48 from rfl] at third
   exact ⟨old, ptr, address, v, array, fresh, w, before, run, next, index, cursor, count,
     suffix, header, slots.head, slots.tail.head, third, gap,
-    ⟨u, saved, call, keep, loop, exit, prior, images, mask, stack⟩, eval⟩
+    ⟨u, saved, call, keep, caller, empty, loop, exit, prior, images, mask, stack⟩, eval⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

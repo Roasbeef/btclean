@@ -61,7 +61,7 @@ structure Active (hash : List UInt8) (items : Items) (array : Word)
   /-- The control fields have the specified charge. -/
   control : Controls s.mem count
   /-- The caller passes the same stack and script objects to each iteration. -/
-  regs : ∃ r, r 10 = sp + 56 ∧ r 11 = 0x3000 ∧
+  caller : ∃ r, r 10 = sp + 56 ∧ r 11 = 0x3000 ∧ Caller r s.mem ∧
     Registers r (child sp) (0x10000 + 25) position s.regs
   /-- The cursor names the first byte of the unread suffix. -/
   current : readLE s.mem (child sp + 208) 8 = cursor
@@ -70,6 +70,15 @@ structure Active (hash : List UInt8) (items : Items) (array : Word)
     (reader 20) finish (reader 20 + word 20)
   /-- The array, occupied slots and reader have independent backing storage. -/
   store : Store permissions live s.mem (sp + 56) items array 4 (reader 20) 20
+
+/-- The saved caller fixes the loop registers and both argument
+addresses at the current script position. -/
+theorem Active.regs {items : Items} {position count : Nat} {cursor : Word}
+    (state : Active hash items array position count cursor s) :
+    ∃ r, r 10 = sp + 56 ∧ r 11 = 0x3000 ∧
+      Registers r (child sp) (0x10000 + 25) position s.regs := by
+  obtain ⟨r, dst, obj, _, regs⟩ := state.caller
+  exact ⟨r, dst, obj, regs⟩
 
 /-- The four ordered items at EQUALVERIFY are the two unlocking
 items and the independently obtained digest and commitment. -/
@@ -84,7 +93,7 @@ theorem PushedCommitment.active
     Active hash (hashItems ptr address signature key hash) array 2 2 (0x10000 + 23) z := by
   obtain ⟨u, read, placed⟩ := run.1
   obtain ⟨_, w, _, cont, _, literal⟩ := read.1
-  obtain ⟨_, _, _, ctrl, _, r, dst, obj, regs, _⟩ := cont
+  obtain ⟨_, _, _, ctrl, _, r, dst, obj, regs, _, caller⟩ := cont
   obtain ⟨count, _, ⟨refs, mask, depth, policy, _⟩, first, last⟩ := ctrl
   have before : Controls w.mem 2 := ⟨refs, mask, count, depth, policy, first, last⟩
   have keptRead := literal.2.2.2.1
@@ -95,8 +104,16 @@ theorem PushedCommitment.active
   have frame := result.frame
   have vec := result.reader.1
   rw [liveRegs.1.1] at frame vec
+  have middleCaller := caller.read (fun _ h => .inl (.inl h)) keptRead
+  have preserved : PreservesCaller u.mem z.mem := by
+    intro a fit low gap
+    have span := kept fit
+    have cell := result.kept
+    rw [liveRegs.1.2.2.2.1, dst] at cell
+    exact cell a 8 (duringSpan (retainedSpan span) (callerAway fit low gap (by decide)))
+      (callerAway fit low gap (by decide))
   exact ⟨run.image origin, middle.after fun i hi _ => frame i 8 (by omega),
-    ⟨r, dst, obj, liveRegs.held hold flag⟩,
+    ⟨r, dst, obj, middleCaller.change preserved, liveRegs.held hold flag⟩,
     (frame 208 8 (by decide)).trans read.2.2.2.2.1, ⟨_, vec⟩, run.2.2⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

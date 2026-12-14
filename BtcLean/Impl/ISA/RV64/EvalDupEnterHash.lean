@@ -38,7 +38,8 @@ def ReaderFields (m : Memory) (sp policy : Word) : Prop :=
 /-- When the cursor denotes the second opcode of a key-hash
 script, the linked reader and dispatcher reach the hash handler
 without disturbing the occupied slots or the remaining bytes. The
-references, mask, policy and empty data vector survive as well. -/
+references, mask, policy, empty data vector and external reads
+survive as well. -/
 theorem enterHashKeeping
     (ctx : Context p live m r bias fn sp guard canary data stop (118 :: 169 :: tail))
     (obj : Span live (r 11) 32) (low : DisjointRead (sp + -112) 112 (r 11) 32)
@@ -68,7 +69,7 @@ theorem enterHashKeeping
       readLE u.mem (sp + 208) 8 = data + 2 ∧ readLE u.mem (sp + 72) 8 = 2 ∧
       readLE u.mem (sp + 204) 4 = 169 ∧ ExitFrame p saved u.mem base sp guard canary r ∧
       Inherited p live u.mem r items array count ∧ ScriptRange u.mem (data + 2) stop tail ∧
-      ReaderFields u.mem sp (r 12 &&& 64)) := by
+      Payload.CopiedReads live r sp m u.mem ∧ ReaderFields u.mem sp (r 12 &&& 64)) := by
   obtain ⟨t, path, decoded, outside, enabled, frame⟩ :=
     readHash ctx obj low away loop exit keep images mask
   have mapped := tableAfterRead table span child safe gap keep outside
@@ -78,7 +79,10 @@ theorem enterHashKeeping
   rw [mem]
   obtain ⟨items', suffix⟩ := hashStorage ctx stack rest outside
   obtain ⟨_, _, _, _, _, _, _, refs, depth, _, minimal, _, _, empty⟩ := decoded
-  refine ⟨items', suffix, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨items', suffix, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro a n held below above clear
+    exact ((above.storeField 72 8 (by decide)).read_store _ _).trans
+      ((outside _ _ (clearSlots below above)).trans (keep _ _ held below above clear))
   · simp (disch := decide) only [charged, References, DisjointRead.read_field]
     exact refs
   · rw [charged, DisjointRead.read_field _ _ _ _ _ _ _ (by decide)]

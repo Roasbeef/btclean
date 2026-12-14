@@ -76,10 +76,14 @@ theorem PairRemoved.after (run : PairRemoved array s t)
       (reader 20 + 20) :=
     empty.after fun i hi => frame _ _ (readerGap.field i 8 hi)
   have preserved := state.preserved (t := ⟨t.pc, t.regs, s.mem⟩) rfl regs.1
+  obtain ⟨r, dst, obj, caller, loop⟩ := preserved.caller
+  have same : PreservesCaller s.mem t.mem :=
+    fun a fit low apart => frame a 8 (callerAway fit low apart (by decide))
   refine ⟨pc, bit.trans matchBit, regs.2.trans inv,
     (frame _ _ (gap.field 204 4 (by decide))).trans code, ready,
     image, state.control.after (fun i hi _ => frame _ _ (gap.field i 8 (by omega))),
-    preserved.regs, (frame _ _ (gap.field 208 8 (by decide))).trans state.current,
+    ⟨r, dst, obj, caller.change same, loop⟩,
+    (frame _ _ (gap.field 208 8 (by decide))).trans state.current,
     ⟨_, ready⟩, ?_⟩
   let rest := [(payload 2, Hash160.hash160 key), (payload 3, hash)]
   refine Eval.Payload.Sequence.Store.pop (rest := rest) state.store (by simp) ?_ ?_

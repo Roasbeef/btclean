@@ -3627,6 +3627,13 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 return frames](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashDecisionFrame.lean)
+start at the locking call with return offset 328 in `VerifyScript`.
+The hash scratch region, current stack and heap are disjoint from both
+save areas. The checked token reads, comparison and Boolean publication
+preserve both frames and the two guard reads on either branch.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashDecisionFrame`.
+
 The [RV64 branch proof](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBooleanDecision.lean)
 checks the two end-pointer writes and the reload of opcode 136.
 The published result selects the linked popstack call on equality or the

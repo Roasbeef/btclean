@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.VerifyKeyHashInverse
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashCallerReads
 
 /-!
   # Advancing after OP_HASH160 on RV64
@@ -69,7 +69,8 @@ def Continued (ptr address array : Word) (hash signature key : List UInt8) (t w 
       Eval.Payload.Sequence.Registers r (child sp)
       (0x10000 + 25) 2 w.regs ∧
       Eval.Payload.Sequence.Inherited permissions live w.mem r
-        [(ptr, signature), (address, key), (payload 2, Hash160.hash160 key)] array 4
+        [(ptr, signature), (address, key), (payload 2, Hash160.hash160 key)] array 4 ∧
+      Caller r w.mem
 
 /-- The real stack-depth check counts three items and an empty
 alternate stack. It advances the position and retains the cursor
@@ -85,9 +86,10 @@ theorem Stacked.advance (run : Stacked ptr address array fresh signature key out
     (origin.inverse size)
   have image := run.mapped (kept (by decide +kernel)) (away (by decide +kernel))
     (away (by decide +kernel)) done.2.2.2.2.1
-  obtain ⟨_, prior, saved, _⟩ := origin
+  obtain ⟨_, prior, saved, frame⟩ := origin
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
-    r, _, dst, state, exit, stack, scriptPtr, _⟩ := prior
+    r, _, dst, state, exit, stack, scriptPtr, _, caller, _⟩ := prior
+  have returned := (caller.change frame.caller).change run.caller
   obtain ⟨_, pc, loops, current, items⟩ := run
   have same := fun j hj => (loops j hj).trans (saved j hj)
   obtain ⟨⟨spEq, gp, tp, obj, script, err⟩, ver, idx, active, last⟩ := state
@@ -118,7 +120,7 @@ theorem Stacked.advance (run : Stacked ptr address array fresh signature key out
   · exact (fixed 24 (by decide)).trans ((same 24 (by decide)).trans active)
   · exact (fixed 27 (by decide)).trans stop
   rw [mem]
-  exact ⟨by simp, by simp, dst.symm ▸ current, items,
-    stack.position, stack.marker⟩
+  exact ⟨⟨by simp, by simp, dst.symm ▸ current, items,
+    stack.position, stack.marker⟩, returned⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

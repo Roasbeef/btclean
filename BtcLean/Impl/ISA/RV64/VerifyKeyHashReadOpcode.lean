@@ -64,7 +64,7 @@ theorem Active.read (state : Active hash items array position count cursor s)
       readLE u.mem (child sp + 204) 4 = word op.toNat ∧
       Core.Output.Header u.mem (child sp + 312) (reader 20) (reader 20) (reader 20 + 20) ∧
       Active hash items array position count (cursor + 1) u) := by
-  obtain ⟨r, dst, obj, regs⟩ := state.regs
+  obtain ⟨r, dst, obj, caller, regs⟩ := state.caller
   obtain ⟨finish, header⟩ := state.vector
   obtain ⟨call, run, args⟩ := state.call pc size
   have endAt : cursor.toNat + (op :: tail).length ≤ 0x10000 + 25 := by
@@ -102,6 +102,7 @@ theorem Active.read (state : Active hash items array position count cursor s)
       show word 20 = 20 from rfl] using vec.1
   exact ⟨before, u, run.trans path, ret, step, site, ok, code, empty,
     state.image.trace pass, state.control.read frame keep,
-    ⟨r, dst, obj, regs.afterRead args restored⟩, advance, ⟨_, empty⟩, state.stackAfterRead keep⟩
+    ⟨r, dst, obj, caller.read (fun _ h => .inl (.inl h)) keep, regs.afterRead args restored⟩,
+    advance, ⟨_, empty⟩, state.stackAfterRead keep⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

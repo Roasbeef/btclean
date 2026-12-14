@@ -1936,6 +1936,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.branchCaller](RV64/VerifyKeyHashDecisionFrame.lean)
+  retains the original RV64 locking call, the verifier’s empty backup,
+  both sets of saved registers and the linked canary across both branches.
 * [RV64.VerifySplitFixture.KeyHash.branchBoolean](RV64/VerifyKeyHashBooleanDecision.lean)
   publishes the selected result, reloads the saved opcode and tests the
   comparison bit to reach popstack or the EQUALVERIFY error block.

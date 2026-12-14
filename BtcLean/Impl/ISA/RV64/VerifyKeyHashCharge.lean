@@ -68,10 +68,16 @@ theorem Active.charged (state : Active hash items array position count cursor s)
     (path : CheckedTrace permissions s t) (mem : t.mem = Eval.charged s.mem (child sp) count)
     (keep : ∀ j, j ∉ [8, 11, 12, 13, 14, 15] → t.regs j = s.regs j) :
     Active hash items array position (count + 1) cursor t := by
-  obtain ⟨r, dst, obj, ⟨top, gp, tp, stk, script, err⟩, ver, idx, active, last⟩ := state.regs
+  obtain ⟨r, dst, obj, caller, ⟨top, gp, tp, stk, script, err⟩, ver, idx, active, last⟩ :=
+    state.caller
+  have saved : Caller r (Eval.charged s.mem (child sp) count) := by
+    apply caller.change
+    intro a fit low gap
+    exact (callerAway (p := child sp + 72) (n := 8) fit low gap (by decide)).read_store ..
   obtain ⟨finish, vec⟩ := state.vector
   refine ⟨state.image.trace path, mem.symm ▸ state.control.charge,
-    ⟨r, dst, obj, ⟨(keep 2 (by decide)).trans top, (keep 3 (by decide)).trans gp,
+    ⟨r, dst, obj, mem.symm ▸ saved,
+      ⟨(keep 2 (by decide)).trans top, (keep 3 (by decide)).trans gp,
       (keep 4 (by decide)).trans tp, (keep 9 (by decide)).trans stk,
       (keep 18 (by decide)).trans script, (keep 19 (by decide)).trans err⟩,
       (keep 22 (by decide)).trans ver, (keep 23 (by decide)).trans idx,

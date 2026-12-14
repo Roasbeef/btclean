@@ -96,8 +96,10 @@ theorem Active.preserved {items : Items} {position count : Nat} {cursor : Word}
     (h : Active hash items array position count cursor s)
     (mem : t.mem = s.mem) (keep : LoopRegs s.regs t.regs) :
     Active hash items array position count cursor t := by
-  obtain ⟨r, dst, obj, ⟨top, gp, tp, stk, script, err⟩, ver, idx, active, last⟩ := h.regs
-  refine ⟨mem.symm ▸ h.image, mem.symm ▸ h.control, ⟨r, dst, obj, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩,
+  obtain ⟨r, dst, obj, caller, ⟨top, gp, tp, stk, script, err⟩, ver, idx, active, last⟩ :=
+    h.caller
+  refine ⟨mem.symm ▸ h.image, mem.symm ▸ h.control, ⟨r, dst, obj, mem.symm ▸ caller,
+      ⟨?_, ?_, ?_, ?_, ?_, ?_⟩,
     ?_, ?_, ?_, ?_⟩, mem.symm ▸ h.current, mem.symm ▸ h.vector, mem.symm ▸ h.store⟩
   · exact (keep 2 (by decide)).trans top
   · exact (keep 3 (by decide)).trans gp

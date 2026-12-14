@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.VerifyKeyHashCopy
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashCallerEntry
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashImport
 import BtcLean.Impl.ISA.RV64.EvalDupEnterHash
 
@@ -62,6 +62,7 @@ def AtHashAt (sig hash signature key : List UInt8) (ptr address array fresh : Wo
       Eval.Payload.Sequence.Inherited permissions live t.mem r
         [(ptr, signature), (address, key), (fresh, key)] array 4 ∧
       r 11 = 0x3000 ∧ Eval.Dup.ReaderFields t.mem (child sp) 0 ∧
+      Caller r t.mem ∧
       ∀ {a code}, LoadedText permissions live
         (VerifySequenceFixture.memory (118 :: 169 :: tail)) sp (regs 15) a code →
         DisjointRead 0x2000 4096 a code.size → Text.Mapped a code t.mem
@@ -79,7 +80,8 @@ theorem enterHash {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
     (size : hash.length = 20) :
     AtHash input.scriptSig.code.val hash signature.data key.data := by
   obtain ⟨old, ptr, address, v, array, fresh, w, path, run, _, _, _, _, rest,
-      _, _, _, _, gap, ⟨u, saved, call, keep, loop, exit, prior, images, mask, stack⟩, _⟩ :=
+      _, _, _, _, gap,
+      ⟨u, saved, call, keep, outer, copy, loop, exit, prior, images, mask, stack⟩, _⟩ :=
     duplicate seq pk size
   have length := Spend.keyHashLength size
   rw [Spend.keyHashEncoding size] at length
@@ -91,7 +93,7 @@ theorem enterHash {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
   have dst := call.2.2.1
   have obj := call.2.2.2.1
   obtain ⟨t, trace, pc, first, second, state, cursor, charge, opcode, frame, current, suffix,
-    fields⟩ :=
+    reads, fields⟩ :=
     Eval.Dup.enterHashKeeping ctx (by rw [obj]; exact kept (by decide))
       (by rw [obj]; exact away (by decide))
       (by rw [dst, obj]; exact away (by decide)) loop exit prior images mask stack rest
@@ -107,7 +109,8 @@ theorem enterHash {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
   have lib := afterTrace (afterCopy small call keep prior images) trace
   refine ⟨ptr, address, array, fresh, t, old, v, w, path, run, trace, pc, first, second,
     state.2.2.1, cursor, charge, suffix, header, slots.head, slots.tail.head, third, gap,
-    loaded, exec, opcode, lib, u.regs, saved, dst, state, frame, current, obj, ?_, ?_⟩
+    loaded, exec, opcode, lib, u.regs, saved, dst, state, frame, current, obj, ?_,
+    callerAtHash call outer copy reads frame, ?_⟩
   · rw [call.2.2.2.2.1] at fields
     exact fields
   intro a code text clear
