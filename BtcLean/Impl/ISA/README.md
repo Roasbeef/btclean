@@ -486,6 +486,10 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [RV64.EngineWitness.KeyHash.verifierReturned_of_weight](RV64/EngineWitnessVerifierReturned.lean)
+  checks both RV64 parser error returns and the successful return.
+  A non-nil interface excludes independent ECDSA verification for any
+  digest. A nil interface carries the original hash type.
 * [RV64.EngineWitness.KeyHash.verifierParsed_of_weight](RV64/EngineWitnessVerifierParsed.lean)
   tests the key parse result and reloads the signature prefix on success.
   The two modeled calls use the reached slice bytes and independent stack

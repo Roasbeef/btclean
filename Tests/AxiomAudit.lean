@@ -2538,6 +2538,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EncodingState.parseSignature
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.branch
 
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.parseError
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.parseResult
+
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierDataInstalled
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.parseIssue
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParseExit.returns
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParseReturned.accepted
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ParseReturned.rejected
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierReturned
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierReturned_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierParsed
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierParsed_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.verifierKey

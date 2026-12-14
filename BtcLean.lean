@@ -1616,6 +1616,11 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessParseReply
 import BtcLean.Impl.ISA.RV64.EngineWitnessParseAnswer
 import BtcLean.Impl.ISA.RV64.EngineWitnessParseRequest
 import BtcLean.Impl.ISA.RV64.EngineWitnessParsePath
+import BtcLean.Impl.ISA.RV64.ExecuteParseError
+import BtcLean.Impl.ISA.RV64.ExecuteParseResult
+import BtcLean.Impl.ISA.RV64.EngineWitnessParseData
+import BtcLean.Impl.ISA.RV64.EngineWitnessParseReturn
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierReturned
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierParsed
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierKey
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierEncoding

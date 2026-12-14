@@ -2480,6 +2480,16 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[RV64.EngineWitness.KeyHash.verifierReturned_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierReturned.lean)
+follows the RV64 value parser back to `parseBaseSigVerifier` at +134.
+Both failure blocks read the same linked `errECDSAParse` interface.
+The transaction fixture retains its interface table, error object and
+44-byte message. A non-nil error rules out independent verification for
+every digest. A nil error returns the original hash type, including zero.
+The two parser services remain explicit models. Their success leaves
+the signature check open.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessVerifierReturned`.
+
 [RV64.EngineWitness.KeyHash.verifierParsed_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierParsed.lean)
 checks the branch on the key parse result at +252. A failed key reaches
 +320 directly. Otherwise the caller loads the selected signature without
