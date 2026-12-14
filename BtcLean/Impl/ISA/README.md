@@ -1076,6 +1076,10 @@ Checked claims:
 * [SecondCall.read](X86/EvalPayloadReadAgain.lean) accepts a
   partially filled vector. [finishAfterLimit](X86/EvalPayloadFinish.lean)
   releases the reader at its capacity after the depth check.
+* [X86.Eval.Payload.returns_sequenceOverLimit](X86/EvalPayloadExcess.lean)
+  checks the depth error after publication of the 1,001st item.
+  The interpreter releases the reader and returns false with the
+  occupied headers still available for destruction.
 * [X86.Eval.Payload.returns_sequence](X86/EvalPayloadSequence.lean)
   returns the occupied stack in order and releases the reader
   for any nonempty sequence of pushes within the stated limits.

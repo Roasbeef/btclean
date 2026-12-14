@@ -3791,6 +3791,13 @@ uses the capacity when releasing the reader at the final exit.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadReadAgain`
 and `lake build BtcLean.Impl.ISA.X86.EvalPayloadFinish`.
 
+[X86.Eval.Payload.returns_sequenceOverLimit](../../BtcLean/Impl/ISA/X86/EvalPayloadExcess.lean)
+checks the first excess push on x86-64. `firstExcess` also permits
+more complete pushes after the error. The interpreter stops at
+depth 1,001 and keeps the published headers and payloads intact
+when it releases the reader. Replay with
+`lake build BtcLean.Impl.ISA.X86.EvalPayloadExcess`.
+
 [X86.Eval.Payload.returns_sequence](../../BtcLean/Impl/ISA/X86/EvalPayloadSequence.lean)
 follows every push through the x86-64 interpreter. At exhaustion
 the interpreter releases the reader at its capacity and returns

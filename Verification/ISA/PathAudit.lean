@@ -366,6 +366,7 @@ import BtcLean.Impl.ISA.X86.EvalPayloadFullItems
 import BtcLean.Impl.ISA.X86.EvalPayloadSequenceBegin
 import BtcLean.Impl.ISA.X86.EvalPayloadSequenceStep
 import BtcLean.Impl.ISA.X86.EvalPayloadSequence
+import BtcLean.Impl.ISA.X86.EvalPayloadExcess
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
@@ -1493,6 +1494,13 @@ run_cmd do
     ``ISA.X86.Eval.Payload.Sequence.Current.step,
     ``ISA.X86.Eval.Payload.Sequence.finish, ``ISA.X86.Eval.Payload.Sequence.runPrefix,
     ``ISA.X86.Eval.Payload.returns_sequence,
+    ``ISA.X86.Eval.Payload.SpareReady.excess,
+    ``ISA.X86.Eval.Payload.Excess.mark,
+    ``ISA.X86.Eval.Payload.Excess.release,
+    ``ISA.X86.Eval.Payload.Excess.finish,
+    ``ISA.X86.Eval.Payload.Excess.insert,
+    ``ISA.X86.Eval.Payload.firstExcess,
+    ``ISA.X86.Eval.Payload.returns_sequenceOverLimit,
     ``ISA.X86.Eval.Payload.FullInputs.call, ``ISA.X86.Eval.Payload.FullInputs.insert,
     ``ISA.X86.Eval.Payload.FullInputs.resume, ``ISA.X86.Eval.Payload.fullPush,
     ``ISA.X86.Eval.Payload.fullLimit,
@@ -3493,6 +3501,25 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
       for part in [``ISA.X86.StackCopy.returns_growth, ``ISA.X86.Eval.Copy.callCopyFull,
           ``ISA.X86.Eval.Payload.returns_pair, ``ISA.X86.Eval.Payload.secondInsertion] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Eval.Payload.returns_sequenceOverLimit then
+      for part in [``ISA.X86.Eval.Payload.firstExcess, ``ISA.X86.Eval.Payload.Excess.insert,
+          ``ISA.X86.Eval.Payload.Excess.limit, ``ISA.X86.Eval.Payload.Excess.finish,
+          ``ISA.X86.Eval.Payload.Excess.Cleanup, ``ISA.X86.Eval.Payload.Excess.Trigger,
+          ``ISA.X86.Eval.Payload.Excess.Reached, ``ISA.X86.Eval.Payload.Sequence.begin,
+          ``ISA.X86.Eval.Payload.Sequence.runPrefix,
+          ``ISA.X86.Eval.Payload.Sequence.Current.load,
+          ``ISA.X86.Eval.Payload.Sequence.Current.step, ``ISA.X86.Eval.Payload.Sequence.place,
+          ``ISA.X86.Eval.Payload.fullPush, ``ISA.X86.Eval.Payload.sparePush,
+          ``ISA.X86.Eval.Payload.Sequence.readToken, ``ISA.X86.Eval.Payload.Excess.mark,
+          ``ISA.X86.Eval.Payload.Excess.release, ``ISA.X86.Eval.Payload.Excess.Stable.stack,
+          ``ISA.X86.Eval.Payload.Excess.Stable.reported,
+          ``ISA.X86.Eval.Payload.Excess.Stable.effects,
+          ``ISA.X86.Eval.Payload.SpareReady.excess,
+          ``ISA.X86.Eval.Payload.Sequence.SpillRuntime.fresh, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.Eval.Payload.returns_sequence, ``ISA.X86.Eval.Payload.returns_pair,
+          ``ISA.X86.Eval.Payload.Sequence.finish] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Eval.Payload.returns_sequence then
       for part in [``ISA.X86.Eval.Payload.Sequence.begin,
