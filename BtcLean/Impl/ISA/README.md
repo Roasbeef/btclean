@@ -1590,6 +1590,10 @@ Checked claims:
   establishes the call ABI, including the direction flag, for that
   request. Every allowed reply reaches EvalScript +17771 with R13B
   set exactly for equality. Both operands and OP_CHECKSIG remain live.
+* [X86.Verify.SequencePool.KeyHash.afterOperands](X86/VerifyUnlockAfterOperands.lean)
+  follows both linked sized-delete calls through EvalScript +17868.
+  These remove the literal and computed digest while preserving R13B,
+  the signature, the key, and the unread OP_CHECKSIG.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

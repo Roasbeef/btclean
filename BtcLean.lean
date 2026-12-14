@@ -1016,6 +1016,14 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockCompareEntry
 import BtcLean.Impl.ISA.X86.VerifyUnlockCompareReply
 import BtcLean.Impl.ISA.X86.VerifyUnlockCompareTest
 import BtcLean.Impl.ISA.X86.VerifyUnlockCompared
+import BtcLean.Impl.ISA.X86.EvalEqualPopLiteral
+import BtcLean.Impl.ISA.X86.EvalEqualPopDigest
+import BtcLean.Impl.ISA.X86.VerifyUnlockCompareStack
+import BtcLean.Impl.ISA.X86.VerifyUnlockOperandRelease
+import BtcLean.Impl.ISA.X86.VerifyUnlockCompareControl
+import BtcLean.Impl.ISA.X86.VerifyUnlockOperandPair
+import BtcLean.Impl.ISA.X86.VerifyUnlockOperands
+import BtcLean.Impl.ISA.X86.VerifyUnlockAfterOperands
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack

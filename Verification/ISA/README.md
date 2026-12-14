@@ -5730,6 +5730,14 @@ record equality in R13B and reach +17771. The four live items and the
 last script byte are preserved. Both operand releases still follow.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCompared`.
 
+[Both operand releases](../../BtcLean/Impl/ISA/X86/VerifyUnlockAfterOperands.lean)
+use the actual 20-byte allocations in stack order and the modeled
+sized-delete responder. At EvalScript +17868 two of the four slots
+remain occupied. Every permitted memcmp response retains its equality
+byte in R13B. The reader still owns its 20-byte allocation and the
+caller has yet to select a Boolean vector.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockAfterOperands`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
