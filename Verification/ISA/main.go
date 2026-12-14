@@ -107,7 +107,13 @@ var evalConstants = []elf.Symbol{
 
 // On x86-64 the stack helpers embed the size constants as immediates.
 // The first dispatch table still contains 108 signed relative offsets.
-var amd64Dispatch = elf.Symbol{Name: "EvalDispatch", Value: 0xc87d58, Size: 108 * 4}
+// The hash constructors load eight SHA-256 words and the first
+// four RIPEMD-160 words from two aligned read-only ranges.
+var amd64Constants = []elf.Symbol{
+	{Name: "EvalDispatch", Value: 0xc87d58, Size: 108 * 4},
+	{Name: "Sha256IV", Value: 0xc8a600, Size: 32},
+	{Name: "Ripemd160IV", Value: 0xc89f60, Size: 16},
+}
 
 // The Go x86-64 dispatcher indexes this read-only table by an unsigned
 // opcode byte. Every entry holds an absolute eight-byte code address.
@@ -182,9 +188,11 @@ func checkAllocationType(machine elf.Machine, name string, body []byte) error {
 }
 
 func evalConstant(name string) bool {
-	for _, sym := range evalConstants {
-		if sym.Name == name {
-			return true
+	for _, ranges := range [][]elf.Symbol{evalConstants, amd64Constants} {
+		for _, sym := range ranges {
+			if sym.Name == name {
+				return true
+			}
 		}
 	}
 	return false
@@ -468,6 +476,8 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, m
 		dst, suffix = spend, "MoreStackNoCtxt"
 	case "runtime.morestack.abi0":
 		dst, suffix = spend, "MoreStack"
+	case "Sha256IV", "Ripemd160IV":
+		dst, suffix = coreHash, symbol
 	case coreShaCtor:
 		dst, suffix = coreHash, "Sha256Ctor"
 	case coreShaWrite:
@@ -668,7 +678,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 				table = append(table, stub)
 			}
 		} else {
-			constants = []elf.Symbol{amd64Dispatch}
+			constants = amd64Constants
 			stub := t.libraryStub(f, move, "memmove", "Memmove")
 			names = append(names, stub.Name)
 			table = append(table, stub)
@@ -808,6 +818,7 @@ namespace BtcLean.Impl.ISA.SpendImages
 
   Verification/ISA extracts the constructor, Write and Finalize
   bodies for SHA-256 and RIPEMD-160 from executable load segments.
+  The x86-64 constructors also load initial words from .rodata.
 -/
 
 namespace BtcLean.Impl.ISA.EvalImages

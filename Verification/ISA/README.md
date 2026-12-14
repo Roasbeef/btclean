@@ -485,7 +485,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 165
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 167
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -514,7 +514,10 @@ They make no claim about the computed digest.
 the SHA-256 and RIPEMD-160 constructors, `Write` and `Finalize`.
 Each constructor has two names at the same address. We select
 the complete-object constructor (`C1`) once. Each of the twelve
-entries identifies bytes from the original Core executable.
+function entries identifies bytes from the original Core executable.
+Two additional read-only ranges supply the eight SHA-256 initial
+words and the first four RIPEMD-160 words on x86-64. Its fifth
+RIPEMD-160 word is an immediate. RV64 embeds all the words.
 The extraction alone makes no claim about their return values.
 
 [WitnessImages](../../BtcLean/Impl/ISA/WitnessImages.lean) records

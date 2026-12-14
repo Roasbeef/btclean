@@ -200,7 +200,7 @@ func TestLocalCopies(t *testing.T) {
 }
 
 func TestEvalConstant(t *testing.T) {
-	for _, sym := range []elf.Symbol{evalConstants[0], amd64Dispatch, goDispatch} {
+	for _, sym := range append([]elf.Symbol{evalConstants[0], goDispatch}, amd64Constants...) {
 		t.Run(sym.Name, func(t *testing.T) {
 			checkDispatchSection(t, sym)
 		})
