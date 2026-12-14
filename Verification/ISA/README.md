@@ -2256,6 +2256,13 @@ SIGPUSHONLY is off. No external transition is needed.
 
 ### One-byte locking scripts on both Core targets
 
+[X86.VerifyPairExample.readbacks](../../BtcLean/Impl/ISA/X86/VerifyPairExample.lean)
+instantiates the x86-64 verifier on `01 00 4c 01 01`. The reader uses
+`0x4900`. The two payloads at `0x5800` and `0x9600` survive the
+move into the array at `0x9400`. The verifier releases both payloads
+and that array before returning to `0x5000` with status zero.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyPairExample`.
+
 [X86.VerifyWitness.agrees](../../BtcLean/Impl/ISA/X86/VerifyWitnessAgreement.lean)
 checks Core on the same OP_1 input with all flags off, inline
 scripts and a non-null error output. The executable responder
