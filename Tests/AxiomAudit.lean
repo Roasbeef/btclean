@@ -1640,6 +1640,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.prefix
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.environment
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.EmptyScript.protectedSize
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Loaded.verdictText
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.decision
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.throughPlain
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishNumericEmpty
@@ -1651,6 +1652,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.loaded
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishNumericNops
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_numericNops
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.requestStackCopy
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.copyNumber
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.reachCopyNumber
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.preservedWords
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.invokeKeeping
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.fourthFillKeeping

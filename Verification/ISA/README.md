@@ -1857,6 +1857,23 @@ The 16 additional cases cross both prevector storage layouts
 and include 201 OP_NOPs on each side. They inspect the first
 return, second entry and second return before checking cleanup.
 
+With P2SH enabled, Core saves the main stack before running the
+locking script. [Verify.requestStackCopy](../../BtcLean/Impl/ISA/RV64/VerifyCopyRequest.lean)
+checks the two spills and size test at the first interpreter
+return. For 1 through 1,000 items the request size is 24 times
+the depth. Those bytes hold the new vector headers.
+
+[Verify.reachCopyNumber](../../BtcLean/Impl/ISA/RV64/VerifyCopyNumber.lean)
+starts at VerifyScript with SIGPUSHONLY off and the same numeric
+scriptSig. It reaches the loaded operator new entry with a return
+link at offset 748 and size 24. The original byte, vector and
+selected witness survive. This result stops before the allocator
+responds. Copying the payload and releasing the saved stack remain
+open. Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyCopyNumber`
+and `lake env lean --run Verification/ISA/CoreSpendCheck.lean`.
+The 12 P2SH cases check the size, source, link, stack pointer,
+saved flag and both vector headers.
+
 [Verify.returns_opcodeFailure](../../BtcLean/Impl/ISA/RV64/VerifyOpcodeFailure.lean)
 checks the first nonempty script with SIGPUSHONLY off. It covers
 0 through 201 OP_NOPs followed by any of 140

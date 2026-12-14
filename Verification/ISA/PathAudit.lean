@@ -73,6 +73,7 @@ import BtcLean.Impl.ISA.RV64.VerifyPassStack
 import BtcLean.Impl.ISA.RV64.VerifyPassNumber
 import BtcLean.Impl.ISA.RV64.VerifyNumericSpend
 import BtcLean.Impl.ISA.RV64.VerifyInheritedSpend
+import BtcLean.Impl.ISA.RV64.VerifyCopyNumber
 import BtcLean.Impl.ISA.RV64.EvalPayloadCall
 import BtcLean.Impl.ISA.RV64.EvalPayloadPush
 import BtcLean.Impl.ISA.RV64.EvalPayloadReturn
@@ -594,6 +595,8 @@ run_cmd do
     ``ISA.RV64.Verify.finishNumericEmpty, ``ISA.RV64.Verify.returns_numericEmpty,
     ``ISA.RV64.Verify.evaluateNops, ``ISA.RV64.Verify.testInherited,
     ``ISA.RV64.Verify.finishNumericNops, ``ISA.RV64.Verify.returns_numericNops,
+    ``ISA.RV64.Verify.requestStackCopy, ``ISA.RV64.Verify.copyNumber,
+    ``ISA.RV64.Verify.reachCopyNumber,
     ``ISA.RV64.Verify.evaluate, ``ISA.RV64.Verify.runSig, ``ISA.RV64.Verify.runPk,
     ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Verify.both, ``ISA.RV64.Verify.reject,
     ``ISA.RV64.Verify.readyForSig, ``ISA.RV64.Verify.reachPk,
@@ -959,6 +962,15 @@ run_cmd do
           ``ISA.RV64.Memset.arrives, ``ISA.RV64.Verify.reject, ``ISA.RV64.Verify.cleanup,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt, ``ISA.Spend.scriptCheck_empty] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.reachCopyNumber then
+      for part in [``ISA.RV64.Verify.unlock_numeric, ``ISA.RV64.Verify.unlocked_numeric,
+          ``ISA.RV64.Eval.Numeric.returns_positiveNops, ``ISA.Spend.eval_positiveNops,
+          ``ISA.RV64.Verify.copyNumber, ``ISA.RV64.Verify.requestStackCopy,
+          ``ISA.RV64.Verify.Loaded.verdictText, ``ISA.RV64.Verify.Preserved.number,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.RV64.Verify.passStack then
+        throwError "{n} unexpectedly uses the P2SH-disabled branch"
     if n == ``ISA.RV64.Verify.returns_numericNops then
       for part in [``ISA.RV64.Verify.reachPkNumeric, ``ISA.RV64.Verify.finishNumericNops,
           ``ISA.RV64.Verify.Legacy.loaded, ``ISA.RV64.Verify.Legacy.environment,

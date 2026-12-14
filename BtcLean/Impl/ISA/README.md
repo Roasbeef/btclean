@@ -1179,6 +1179,11 @@ Checked claims:
   checks the same numeric input with 1 to 201 OP_NOPs in the
   locking script. The second call counts its operations separately
   and the verifier returns true after both releases.
+* [Verify.requestStackCopy](RV64/VerifyCopyRequest.lean) follows
+  the P2SH branch to a request for 24 bytes per stack element
+  at depths 1 through 1,000. [Verify.reachCopyNumber](RV64/VerifyCopyNumber.lean)
+  reaches that request from VerifyScript entry with the numeric
+  input's original vector and payload intact.
 * [Eval.handlerAt](RV64/EvalFirstHandler.lean) checks dispatch
   from a decoded one-byte token at any active position with the
   mask and empty work vectors intact, excluding OP_CODESEPARATOR.

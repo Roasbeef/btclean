@@ -336,6 +336,14 @@ private def checkRV (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
           [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => out.regs i == r i) do
         throw (IO.userError "Incorrect verdict or frame after delete reused the helper stack.")
 
+-- Stop before the first allocation used to save the P2SH stack.
+private def stackRequest (s : State) : Nat → Except String State
+  | 0 => .error "P2SH stack copy request fuel."
+  | fuel + 1 => do
+    if s.pc == coreRV64OperatorNewBase then return s
+    let some t := step s | throw s!"Unexpected instruction before stack copy at {s.pc}."
+    stackRequest t fuel
+
 -- The first interpreter allocates an encoded byte and its stack element.
 private def checkNumericUnlock (count : Nat) (n : Fin 17) (flags witness err : Word)
     (locking : Nat := 0) : IO Unit := do
@@ -388,6 +396,17 @@ private def checkNumericUnlock (count : Nat) (n : Fin 17) (flags witness err : W
         readLE u.mem 0x4000 4 == (if err == 0 then 0xffffffff else 0) &&
         [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => u.regs i == r i) do
       throw (IO.userError "The locking script did not preserve the true stack item.")
+  else
+    let call ← IO.ofExcept (stackRequest s 32)
+    unless call.regs 1 == coreRV64VerifyScriptBase + 748 && call.regs 2 == sp &&
+        call.regs 10 == 24 && call.regs 18 == chosen && call.regs 26 == sp + 56 &&
+        call.regs 22 == 0x5600 && call.regs 27 == 0x5618 &&
+        readLE call.mem sp 8 == 24 && readLE call.mem (sp + 8) 8 == 1 &&
+        [56, 64, 72, 80, 88, 96].all
+          (fun off => readLE call.mem (sp + off) 8 == readLE s.mem (sp + off) 8) &&
+        [0x5600, 0x5608, 0x5610].all (fun a => readLE call.mem a 8 == readLE s.mem a 8) &&
+        readLE call.mem 0x5500 1 == BitVec.ofNat 64 n.val do
+      throw (IO.userError "Wrong P2SH stack allocation or source.")
 
 -- Both calls succeed. The verifier tests the final stack and any unexpected witness.
 private def checkNopUnlock (count : Nat) (pkIndirect : Bool) (flags witness err : Word)
@@ -909,7 +928,7 @@ def main : IO Unit := do
   for n in List.finRange 17 do
     if 1 < n.val && n.val < 16 then
       CoreSpendCheck.checkNumericUnlock 0 n 0x20614 0 0x4000
-  IO.println "RV64 passed 34 first stack returns and 22 handoffs through final acceptance."
+  IO.println "RV64 passed 34 first returns, 22 final handoffs and 12 P2SH stack requests."
   for count in [0, 27, 28, 201] do
     for locking in [1, 28, 29, 201] do
       CoreSpendCheck.checkNumericUnlock count 16 0x20614 0 0x4000 locking

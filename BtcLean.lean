@@ -247,6 +247,8 @@ import BtcLean.Impl.ISA.RV64.VerifyStackNops
 import BtcLean.Impl.ISA.RV64.VerifyInheritedInputs
 import BtcLean.Impl.ISA.RV64.VerifyFinishNops
 import BtcLean.Impl.ISA.RV64.VerifyInheritedSpend
+import BtcLean.Impl.ISA.RV64.VerifyCopyRequest
+import BtcLean.Impl.ISA.RV64.VerifyCopyNumber
 import BtcLean.Impl.ISA.RV64.VerifyFalse
 import BtcLean.Impl.ISA.RV64.VerifyZeroEntry
 import BtcLean.Impl.ISA.RV64.VerifyZeroFrame

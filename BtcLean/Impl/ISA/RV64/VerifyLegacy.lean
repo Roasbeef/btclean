@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.RV64.VerifyReaderInputs
   Checked claims:
   * The guard helper and initialized interpreter are available
     again after any prefix that preserves the specified live reads.
-  * The loaded verifier and the resolved memset import survive.
+  * The loaded verifier prefix and the resolved memset import survive.
   * An empty locking script still has its original size field.
 -/
 
@@ -100,6 +100,21 @@ theorem EmptyScript.protectedSize (h : EmptyScript p m sp err a)
   rw [same]
   exact h.1.2.2
 
+/-- The verifier prefix through the two template calls is still
+executable and outside both frames and the optional status. -/
+theorem Loaded.verdictText (loaded : Loaded p m bias sp err fn) :
+    Text.Mapped (bias + coreRV64VerifyScriptBase) verdictCode m ∧
+    TextAccess p (bias + coreRV64VerifyScriptBase) verdictCode.size ∧
+    Outside sp err (bias + coreRV64VerifyScriptBase) verdictCode.size := by
+  have fits : 0 + 1116 ≤ coreRV64VerifyScript.size := by decide +kernel
+  have text := region_mapped loaded.1 0 1116
+  have fetch := region_span loaded.2.1.2 fits
+  have outside := loaded.2.2.1.field 0 1116 fits
+  rw [BitVec.add_zero] at text fetch outside
+  refine ⟨text, ⟨loaded.2.1.1, fetch⟩, ?_⟩
+  rw [verdictCode, region_size fits]
+  exact outside
+
 /-- The linked verifier and sized delete remain loaded at the
 decision point with the original caller registers and guard. -/
 theorem Legacy.decision (h : Legacy p live remaining m bias sp low guard r)
@@ -113,19 +128,13 @@ theorem Legacy.decision (h : Legacy p live remaining m bias sp low guard r)
     DisjointRead sp 128 (bias + coreRV64VerifyScriptBase) verdictCode.size ∧
     Span remaining (bias + coreRV64VerifyScriptBase) verdictCode.size ∧
     Cleanup p remaining (bias + coreRV64VerifyScriptBase) sp guard canary r heap := by
-  have span := Protected.ofText num.number.write loaded.2.1 (h.verifier.mono h.subset)
-    loaded.2.2.1
   have fits : 0 + 1116 ≤ coreRV64VerifyScript.size := by decide +kernel
-  have text := region_mapped (span.mapped keep loaded.1) 0 1116
-  have fetch := region_span loaded.2.1.2 fits
   have reserve := region_span h.verifier fits
-  have outside := loaded.2.2.1.field 0 1116 fits
-  rw [BitVec.add_zero] at text fetch reserve outside
-  have safe : Outside sp (r 15) (bias + coreRV64VerifyScriptBase) verdictCode.size := by
-    rw [verdictCode, region_size fits]
-    exact outside
+  rw [BitVec.add_zero] at reserve
+  obtain ⟨mapped, ex, safe⟩ := loaded.verdictText
+  have span := Protected.ofText num.number.write ex (reserve.mono h.subset) safe
   have code : TemplateText p heap (templateLow sp) (bias + coreRV64VerifyScriptBase)
-      verdictCode := ⟨text, ⟨loaded.2.1.1, fetch⟩, safe.templates⟩
+      verdictCode := ⟨span.mapped keep mapped, ex, safe.templates⟩
   have rel := h.release
   rw [← releaseLocation] at rel
   have delete := Protected.ofText num.number.write rel.2.1 (rel.2.2.2.mono h.subset) rel.2.2.1
