@@ -472,6 +472,9 @@ Checked claims:
   checks the linked RV64 runtime's twenty-byte comparison. Five
   groups suffice even for unaligned inputs, with an early return
   on the first mismatching group.
+* [RV64.EngineWitness.KeyHash.equalLoaded](RV64/EngineWitnessEqualLoaded.lean)
+  reaches the same EQUALVERIFY call with its handlers,
+  comparison, type information and error strings mapped.
 * [RV64.EngineWitness.KeyHash.equalDispatch](RV64/EngineWitnessEqualDispatch.lean)
   checks the next Step and reaches OP_EQUALVERIFY with all four
   items intact. The top two slices match precisely when the key

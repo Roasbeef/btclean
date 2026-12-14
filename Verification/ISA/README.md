@@ -2053,6 +2053,14 @@ or one accordingly, with unchanged memory. This helper does not
 yet connect the comparison to the spending opcode.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteMemEqual`.
 
+[RV64.EngineWitness.KeyHash.equalLoaded](../../BtcLean/Impl/ISA/RV64/EngineWitnessEqualLoaded.lean)
+installs the comparison, handlers, two static message fragments,
+one-byte array type and runtime entry points in the same ordered
+fixture as the hash routines. Each permitted sequence of primitive
+responses reaches OP_EQUALVERIFY with those mappings intact. This
+checks the layout and the handler entry, before the first pop.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessEqualLoaded`.
+
 [RV64.EngineWitness.KeyHash.equalDispatch](../../BtcLean/Impl/ISA/RV64/EngineWitnessEqualDispatch.lean)
 checks the depth-four return, reenters Step at cursor 23 and
 consumes OP_EQUALVERIFY. The charged opcode follows the enabled

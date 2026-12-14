@@ -101,9 +101,9 @@ theorem lockingContext (size : h.length = 20)
   let pk := Script.payToPubKeyHashScript h
   have small : pk.length ≤ 10000 := (keyHashLength size).le.trans (by decide)
   have images : Images permissions live old (DigestLayout.memory i count sig pk) :=
-    ⟨DigestLayout.reload ok 25 rfl (text 27 rfl (by decide +kernel)),
-      DigestLayout.reload ok 26 rfl (text 28 rfl (by decide +kernel)),
-      DigestLayout.reload ok 24 rfl (text 26 rfl (by decide +kernel))⟩
+    ⟨DigestLayout.reload ok 29 rfl (text 27 rfl (by decide +kernel)),
+      DigestLayout.reload ok 30 rfl (text 28 rfl (by decide +kernel)),
+      DigestLayout.reload ok 28 rfl (text 26 rfl (by decide +kernel))⟩
   have ctx := Split.parsed (data := 0x9000) (by decide) (by decide)
     (SplitFixture.locking ok) (keyHashParses size) small
   rw [keyHashLength size] at ctx

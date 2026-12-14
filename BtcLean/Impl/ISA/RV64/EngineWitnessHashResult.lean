@@ -65,7 +65,7 @@ theorem hashReturned (valid : i < count) (fit : count ≤ 2 ^ 21)
   intro third
   obtain ⟨out, answer, sum⟩ := again third
   obtain ⟨a, step⟩ := sum.leave enter (sum.links run prev after enter)
-  obtain ⟨b, done⟩ := step.leave (DigestLayout.code ok 28 rfl (by decide +kernel))
+  obtain ⟨b, done⟩ := step.leave (DigestLayout.code ok 35 rfl (by decide +kernel))
   exact ⟨out, a, b, answer, sum, step, done⟩
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

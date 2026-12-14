@@ -57,8 +57,8 @@ theorem keyHashPushed (valid : i < count) (fit : count ≤ 2 ^ 21)
   apply HashThrough.continueWith (hashReady valid fit unlock size)
   rintro _ _ _ _ ⟨t, z, post, ready⟩
   obtain ⟨w, pushed⟩ := ready.push (DigestLayout.setup ok).1 images (DigestLayout.image ok)
-    ctx (DigestLayout.reload ok 22 rfl (text 24 rfl (by decide +kernel)))
-    (DigestLayout.reload ok 29 rfl (text 30 rfl (by decide +kernel))) size
+    ctx (DigestLayout.reload ok 26 rfl (text 24 rfl (by decide +kernel)))
+    (DigestLayout.reload ok 36 rfl (text 30 rfl (by decide +kernel))) size
   exact ⟨t, z, w, post, ready, pushed⟩
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

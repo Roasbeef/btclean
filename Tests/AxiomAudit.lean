@@ -1781,6 +1781,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.DigestAt.enterEqual
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.PushedHash.operands
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.PushedHash.dispatch
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.equalCode
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EqualCode.after
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EqualThrough.continueWith
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.equalLoaded
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.equalDispatch
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.keyHashPushed
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.hashStep

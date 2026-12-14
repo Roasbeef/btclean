@@ -75,7 +75,7 @@ theorem sha256 (valid : i < count) (fit : count ≤ 2 ^ 21)
   have ok := DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide))
     ((keyHashLength size).le.trans (by decide))
   obtain ⟨t, run⟩ := hash valid fit unlock size
-  exact run.sha (DigestLayout.guard ok) (DigestLayout.code ok 16 rfl (by decide +kernel))
-    (DigestLayout.code ok 13 rfl (by decide +kernel))
+  exact run.sha (DigestLayout.guard ok) (DigestLayout.code ok 19 rfl (by decide +kernel))
+    (DigestLayout.code ok 15 rfl (by decide +kernel))
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

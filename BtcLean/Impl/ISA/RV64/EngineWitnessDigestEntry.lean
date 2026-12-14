@@ -63,18 +63,18 @@ theorem hash (valid : i < count) (fit : count ≤ 2 ^ 21)
     id run
   have before := AtRequest.keeps req atCall.kept
   have byte := (DigestLayout.reload (a := btcdRV64ByteTypeBase) (code := btcdRV64ByteType)
-    ok 38 rfl (descriptor 38 rfl (by decide +kernel))).after before
+    ok 45 rfl (descriptor 38 rfl (by decide +kernel))).after before
   obtain ⟨typed, info⟩ := AtRequest.typed req ((DigestLayout.setup ok).1.allocator.after before)
     ((DigestLayout.digest ok).after before) byte.1
   obtain ⟨t, call⟩ := AtRequest.invokeHash req typed
-    ((DigestLayout.code ok 28 rfl (by decide +kernel)).after before)
+    ((DigestLayout.code ok 35 rfl (by decide +kernel)).after before)
   have kept := call.kept before
   have slots := AtRequest.priorSlots req
   have top := (second.keep slots (by decide) before).keep call.slots (by decide) kept
   have head := req.head separateHash atCall.header
   obtain ⟨pos, bound⟩ := unlock.bounds key (by simp)
   refine ⟨t, ⟨s, w, run, req, typed, info, byte.2.1, call⟩, kept,
-    (DigestLayout.code ok 21 rfl (by decide +kernel)).after kept, call.saved, call.zeroed,
+    (DigestLayout.code ok 25 rfl (by decide +kernel)).after kept, call.saved, call.zeroed,
     (call.engine 376 (by decide)).trans ?_, (call.engine 160 (by decide)).trans ?_,
     ⟨(call.engine 288 (by decide)).trans head.1,
       (call.engine 296 (by decide)).trans head.2.1,

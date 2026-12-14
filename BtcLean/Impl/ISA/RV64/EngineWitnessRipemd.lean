@@ -47,9 +47,9 @@ theorem RipemdCode.after {heap : Memory} (code : RipemdCode m)
 theorem ripemdCode {pk : List UInt8}
     (ok : Segment.ordered 0 (DigestLayout.parts i count sig pk) = true) :
     RipemdCode (DigestLayout.memory i count sig pk) :=
-  ⟨DigestLayout.code ok 20 rfl (by decide +kernel),
-    DigestLayout.code ok 18 rfl (by decide +kernel),
-    DigestLayout.code ok 19 rfl (by decide +kernel)⟩
+  ⟨DigestLayout.code ok 24 rfl (by decide +kernel),
+    DigestLayout.code ok 22 rfl (by decide +kernel),
+    DigestLayout.code ok 23 rfl (by decide +kernel)⟩
 
 /-- Ripemd160 receives the live digest while the engine, both original
 payloads, the routines and the stack guard remain available. -/

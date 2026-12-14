@@ -1254,6 +1254,8 @@ import BtcLean.Impl.ISA.RV64.ExecuteHandlerFrame
 import BtcLean.Impl.ISA.RV64.ExecuteEqualSelect
 import BtcLean.Impl.ISA.RV64.ExecuteEqualStep
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashOperands
+import BtcLean.Impl.ISA.RV64.EngineWitnessEqualCode
+import BtcLean.Impl.ISA.RV64.EngineWitnessEqualLoaded
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualDispatch
 import BtcLean.Impl.ISA.RV64.EngineWitnessKeyHashPushed
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashStep
