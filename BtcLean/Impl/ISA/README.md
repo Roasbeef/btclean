@@ -1709,6 +1709,12 @@ Checked claims:
   binds that call to the full 25-byte locking program, execution record,
   zero flags and fixture checker pointer 0x4800. `existsBoundSigCall`
   exhibits a helper entry with no assumptions about runtime replies.
+* [X86.Verify.SequencePool.KeyHash.reachSignatureBuilder](X86/VerifyUnlockSigBuilder.lean)
+  follows the matched key into the base signature helper. The linked loop copies
+  all 25 locking bytes into the inline script at frame offset 48. The next call
+  passes the blank script at offset 80 and the original signature vector to
+  the builder. The public key and checker pointer survive those writes.
+  `existsSignatureBuilder` exhibits a run through that call.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

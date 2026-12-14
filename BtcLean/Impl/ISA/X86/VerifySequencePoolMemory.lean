@@ -53,10 +53,17 @@ outside the mapped ELF and the interpreter's heap. -/
 def truthByte : Word := 0x1000000
 
 private def images : List Segment :=
-  (VerifyWitness.parts.drop 7).take 2 ++
+  [.image coreAMD64BuildSignatureScriptBase coreAMD64BuildSignatureScript] ++
+    (VerifyWitness.parts.drop 7).take 1 ++
+    [.image coreAMD64CheckPubKeyEncodingBase coreAMD64CheckPubKeyEncoding] ++
+    (VerifyWitness.parts.drop 8).take 1 ++
     [.image coreAMD64PopStackBase coreAMD64PopStack,
+     .image coreAMD64FindAndDeleteBase coreAMD64FindAndDelete,
+     .image coreAMD64CheckSignatureEncodingBase coreAMD64CheckSignatureEncoding,
      .image coreAMD64EvalCheckSigBase coreAMD64EvalCheckSig] ++
-    (VerifyWitness.parts.drop 9).take 6 ++
+    (VerifyWitness.parts.drop 9).take 3 ++
+    [.image coreAMD64CheckECDSASignatureBase coreAMD64CheckECDSASignature] ++
+    (VerifyWitness.parts.drop 12).take 3 ++
     [.image coreAMD64Ripemd160CtorBase coreAMD64Ripemd160Ctor,
      .image coreAMD64Ripemd160WriteBase coreAMD64Ripemd160Write,
      .image coreAMD64Ripemd160FinalizeBase coreAMD64Ripemd160Finalize,

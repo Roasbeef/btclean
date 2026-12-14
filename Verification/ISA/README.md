@@ -6253,6 +6253,14 @@ entry. The fixture supplies no checker object at that address and the
 proof stops before signature validation.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigReach`.
 
+[X86.Verify.SequencePool.KeyHash.reachSignatureBuilder](../../BtcLean/Impl/ISA/X86/VerifyUnlockSigBuilder.lean)
+checks the six register saves, base-version branch and 25 iterations of the
+inline script copy under the same hash and comparison replies. It reaches
+`CScript::operator<<` at `0x5356d0` with `EvalChecksig +539` on the stack.
+Both input vectors remain readable. The result stops at builder entry and
+assumes no implementation for the checker at `0x4800`.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigBuilder`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
