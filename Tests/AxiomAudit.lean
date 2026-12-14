@@ -3796,6 +3796,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.underflow
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.AtHandler.returns_underflow
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_underflow
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.request
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.prepare_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.prepare_header
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.install
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.transfer
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.inlineEnd
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.bulkEnd
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.growCall
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.release
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.resume
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.opReturn
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.checkSigAdd
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.AtHandler.returns_direct

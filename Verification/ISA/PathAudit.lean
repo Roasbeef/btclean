@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.EvalEmpty
 import BtcLean.Impl.ISA.RV64.EvalDispatch
 import BtcLean.Impl.ISA.RV64.EvalUncounted
 import BtcLean.Impl.ISA.RV64.EvalOpcode
+import BtcLean.Impl.ISA.RV64.EvalDupRelease
 import BtcLean.Impl.ISA.RV64.EvalSeparatorStep
 import BtcLean.Impl.ISA.RV64.NumberEntry
 import BtcLean.Impl.ISA.RV64.NumberPayload
@@ -1408,6 +1409,9 @@ run_cmd do
     ``ISA.RV64.Eval.returns_disabled, ``ISA.RV64.Eval.readTokenKeeping,
     ``ISA.RV64.Eval.firstHandler, ``ISA.RV64.Eval.recordInvalid,
     ``ISA.RV64.Eval.returns_invalidError, ``ISA.RV64.Eval.returns_invalid,
+    ``ISA.RV64.Eval.Dup.request, ``ISA.RV64.Eval.Dup.install, ``ISA.RV64.Eval.Dup.transfer,
+    ``ISA.RV64.Eval.Dup.inlineEnd, ``ISA.RV64.Eval.Dup.bulkEnd, ``ISA.RV64.Eval.Dup.growCall,
+    ``ISA.RV64.Eval.Dup.release, ``ISA.RV64.Eval.Dup.resume,
     ``ISA.RV64.checkedWindow, ``ISA.RV64.Eval.underflow, ``ISA.RV64.Eval.returns_underflow,
     ``ISA.RV64.Eval.opReturn, ``ISA.RV64.Eval.checkSigAdd, ``ISA.RV64.Eval.returns_direct,
     ``ISA.RV64.Eval.handlerAt, ``ISA.RV64.Eval.handlerAfterNops,
@@ -3648,6 +3652,14 @@ run_cmd do
       for part in [``ISA.region_mapped, ``ISA.RV64.checked_arrives_block,
           ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Dup.transfer then
+      unless used.contains ``ISA.Core.Copy.Prefix.advance do
+        throwError "{n} omits the inline byte copy"
+    if n ∈ [``ISA.RV64.Eval.Dup.request, ``ISA.RV64.Eval.Dup.install, ``ISA.RV64.Eval.Dup.transfer,
+        ``ISA.RV64.Eval.Dup.inlineEnd, ``ISA.RV64.Eval.Dup.bulkEnd, ``ISA.RV64.Eval.Dup.growCall,
+        ``ISA.RV64.Eval.Dup.release, ``ISA.RV64.Eval.Dup.resume] then
+      for part in [``ISA.RV64.checkedWindow, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.Eval.underflow then
       for part in [``ISA.RV64.checkedWindow, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"

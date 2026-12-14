@@ -3496,6 +3496,18 @@ OP_CHECKSIG and OP_CHECKSIGVERIFY cases fail before checking a signature.
 
 The [interpreter](../../BtcLean/Impl/ISA/RV64/EvalStackError.lean)
 preserves the empty stack header from the call through dispatch.
+For a live top item, the [RV64 OP_DUP handler](../../BtcLean/Impl/ISA/RV64/EvalDupRequest.lean)
+reads the last slot and requests its exact payload length.
+The [temporary](../../BtcLean/Impl/ISA/RV64/EvalDupPrepare.lean)
+starts at frame offset 648. Core [copies one byte inline](../../BtcLean/Impl/ISA/RV64/EvalDupTransfer.lean)
+or calls memmove. Both continuations advance the temporary's
+end before the [growth call](../../BtcLean/Impl/ISA/RV64/EvalDupGrowCall.lean)
+when the stack is full. The [release](../../BtcLean/Impl/ISA/RV64/EvalDupRelease.lean)
+passes the temporary to sized delete. Its continuation jumps to
+the common depth check. These separate block proofs take each
+call's returned state as input.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalDupRelease`.
+
 The [24 linked handlers](../../BtcLean/Impl/ISA/RV64/EvalStackHandlers.lean)
 compare the two vector pointers or check their byte distance against
 a minimum. Some also load the depth multiplier. Its address must be

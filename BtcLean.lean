@@ -575,6 +575,11 @@ import BtcLean.Impl.ISA.RV64.EvalInvalidError
 import BtcLean.Impl.ISA.RV64.EvalInvalid
 import BtcLean.Impl.ISA.RV64.EvalStackHandlers
 import BtcLean.Impl.ISA.RV64.EvalStackError
+import BtcLean.Impl.ISA.RV64.EvalDupRequest
+import BtcLean.Impl.ISA.RV64.EvalDupPrepare
+import BtcLean.Impl.ISA.RV64.EvalDupTransfer
+import BtcLean.Impl.ISA.RV64.EvalDupGrowCall
+import BtcLean.Impl.ISA.RV64.EvalDupRelease
 import BtcLean.Impl.ISA.RV64.EvalDirectError
 import BtcLean.Impl.ISA.RV64.EvalDirect
 import BtcLean.Impl.ISA.RV64.EvalOpcodeFailure

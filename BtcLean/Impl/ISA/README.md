@@ -1591,6 +1591,12 @@ Checked claims:
   [Script step](Spend/Separator.lean) on the operation count, opcode
   number and start of the suffix. [Eval.separatorChecked](RV64/EvalSeparatorChecked.lean)
   also identifies the stack error branch above 1,000 items.
+* [Dup.request](RV64/EvalDupRequest.lean) reads the last slot
+  and requests its payload size. Core [prepares](RV64/EvalDupPrepare.lean)
+  a temporary and [copies](RV64/EvalDupTransfer.lean) one byte
+  or requests a longer copy. A full array selects the linked
+  [growth helper](RV64/EvalDupGrowCall.lean). The [delete request](RV64/EvalDupRelease.lean)
+  uses the temporary's address and capacity.
 * [Eval.underflow](RV64/EvalStackHandlers.lean) checks 24 handlers
   for 48 operations that need a main stack item. On an empty vector
   they reach cleanup with false and optional status 17.
