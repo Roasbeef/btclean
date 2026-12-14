@@ -1827,6 +1827,28 @@ pushes and 17 successful reads check the updated vector, both stack
 headers and every byte of the original stack item. The largest case
 replaces the reader's entire 520-byte payload.
 
+[Payload.second](../../BtcLean/Impl/ISA/RV64/EvalPayloadBoth.lean)
+covers every nonempty suffix after that first legal push. This
+includes a second push over the element limit, since the reader
+finishes before the interpreter checks the size. The new capacity
+is the maximum of the first and second payload lengths. Malformed
+tokens have zero payload length.
+
+The [growth path](../../BtcLean/Impl/ISA/RV64/EvalPayloadLarger.lean)
+reaches operator new with the second length and sized delete with
+the old pointer and capacity. Both calls use the same response
+function as the first push. The [protected bytes](../../BtcLean/Impl/ISA/RV64/EvalPayloadLive.lean)
+include the reader frame, stack element and its data. The old
+reader buffer may change on release. The [stack item](../../BtcLean/Impl/ISA/RV64/EvalPayloadRetained.lean)
+and [interpreter frame](../../BtcLean/Impl/ISA/RV64/EvalPayloadGrow.lean)
+survive. Both paths stop at the result test at offset 400.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadBoth` and
+`lake env lean Verification/ISA/PathAudit.lean`. The ten additional
+cases in [CoreSpendCheck.lean](CoreSpendCheck.lean) overwrite the
+old allocation and caller-saved registers during release. They
+include a change from 520 to 521 bytes.
+
 ### Testing the top stack item
 
 [X86.Verify.topItem](../../BtcLean/Impl/ISA/X86/VerifyTruth.lean)

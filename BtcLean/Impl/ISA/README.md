@@ -990,6 +990,14 @@ Checked claims:
   the new payload. The [stack copy](RV64/EvalPayloadPreserve.lean)
   retains every original byte. The [interpreter frame](RV64/EvalPayloadReadFits.lean)
   survives both a successful read and a malformed token.
+* [Eval.Payload.second](RV64/EvalPayloadBoth.lean) covers any
+  nonempty suffix after a legal first data push. For a larger second
+  payload, the [reader](RV64/EvalPayloadLarger.lean) allocates the
+  new length and releases the old buffer. The [live ranges](RV64/EvalPayloadLive.lean)
+  protect the [first stack item](RV64/EvalPayloadRetained.lean)
+  during both calls. The [return](RV64/EvalPayloadGrow.lean) reaches
+  the interpreter's result test with the larger of the two lengths
+  as the reader capacity.
 * [Eval.Copy.returns_zero](RV64/EvalCopyReturn.lean) checks the
   RV64 interpreter for OP_0 with MINIMALDATA off. [Copy.ready](RV64/EvalCopyReady.lean)
   supplies the empty source from the token read. [Copy.insert](RV64/EvalCopyInsert.lean)

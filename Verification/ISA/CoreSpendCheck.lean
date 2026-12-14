@@ -19,6 +19,7 @@ import BtcLean.Impl.ISA.X86.Tactic
   Check both sides of the 520-byte limit through the verifier return.
   Check nonempty stack copies and overwrite the released reader storage.
   With a suffix, check the next GetScriptOp return and the original stack item.
+  For larger second reads, overwrite the freed buffer and check the replacement.
   Check single-push spends through both final releases and the verifier return.
 -/
 
@@ -422,6 +423,34 @@ private def releaseSteps (n : Nat) (link sp previous : Word) (released : Bool) (
       return t
     releaseSteps n link sp previous released t fuel
 
+-- Growing the reader vector allocates before releasing the old buffer.
+-- The response may clobber all caller-saved registers and freed bytes.
+private def growSteps (old len sp : Word) (s : State) (calls : Nat) :
+    Nat → Except String State
+  | 0 => .error "Growing reader exhausted fuel."
+  | fuel + 1 => do
+    let r := s.regs
+    if s.pc == coreRV64OperatorNewBase then
+      unless calls == 0 && r 1 == coreRV64GetOpBase + 318 && r 2 == sp - 112 &&
+          r 10 == len && old.toNat < len.toNat do
+        throw "Unexpected replacement allocation."
+      let t ← runNew s 0x9000 s 16
+      return ← growSteps old len sp t 1 fuel
+    if s.pc == coreRV64SizedDeleteBase then
+      unless calls == 1 && r 1 == coreRV64GetOpBase + 370 && r 2 == sp - 112 &&
+          r 10 == 0x5000 && r 11 == old do
+        throw "Unexpected release of the previous reader buffer."
+      let cleared : Memory := fun a => if (a - r 10).toNat < old.toNat then 0xa5 else s.mem a
+      let volatile := [1, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 28, 29, 30, 31]
+      let resume := fun j => if volatile.contains j then 0xdead else r j
+      return ← growSteps old len sp ⟨r 1, resume, cleared⟩ 2 fuel
+    let some t := step s | throw s!"Unsupported reader growth instruction at {s.pc}."
+    if t.pc == coreRV64EvalScriptBase + 400 then
+      unless calls == 2 && readLE s.mem s.pc 2 == 0x8082 do
+        throw "Missing allocation, release or reader return."
+      return t
+    growSteps old len sp t calls fuel
+
 -- With a suffix the copy must stop at its first byte. With no suffix,
 -- check the final interpreter return with and without a status pointer.
 private def checkPayload (encoding : List UInt8) (n : Nat) (indirect : Bool)
@@ -507,16 +536,19 @@ private def checkPayload (encoding : List UInt8) (n : Nat) (indirect : Bool)
       let off := BitVec.ofNat 64 i
       unless next.mem (0x5000 + off) == byte.toBitVec && next.mem (0x5800 + off) == byte.toBitVec do
         throw (IO.userError s!"Lost source or destination byte {i} at second reader entry.")
-    -- There is no allocation when the new data fits the old capacity.
-    let second ← IO.ofExcept (readerSteps (coreRV64EvalScriptBase + 400) len true next
-      (350 + 24 * suffix.length))
     let payload := expected.getD []
+    let size := BitVec.ofNat 64 payload.length
+    let growth := decide (n < payload.length)
+    let dst : Word := if growth then 0x9000 else 0x5000
+    let fuel := 350 + 24 * suffix.length
+    let second ← IO.ofExcept (if growth then growSteps len size sp next 0 fuel
+      else readerSteps (coreRV64EvalScriptBase + 400) len true next fuel)
     let opcode : Word := if expected.isSome then BitVec.ofNat 64 op.toNat else 0xff
     unless second.regs 10 == (if expected.isSome then 1 else 0) &&
         readLE second.mem (sp + 204) 4 == opcode && readLE second.mem (sp + 208) 8 == stop &&
-        readLE second.mem vec 8 == 0x5000 &&
-        readLE second.mem (vec + 8) 8 == 0x5000 + BitVec.ofNat 64 payload.length &&
-        readLE second.mem (vec + 16) 8 == 0x5000 + len &&
+        readLE second.mem vec 8 == dst &&
+        readLE second.mem (vec + 8) 8 == dst + size &&
+        readLE second.mem (vec + 16) 8 == dst + (if growth then size else len) &&
         [1, 2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all
           (fun i => second.regs i == next.regs i) &&
         [0, 8, 16].all (fun i =>
@@ -524,10 +556,11 @@ private def checkPayload (encoding : List UInt8) (n : Nat) (indirect : Bool)
           readLE second.mem (0x5600 + i) 8 == readLE done.mem (0x5600 + i) 8) do
       throw (IO.userError s!"Incorrect second reader return for {encoding}, {n}, {op}.")
     for byte in payload, i in [:payload.length] do
-      unless second.mem (0x5000 + BitVec.ofNat 64 i) == byte.toBitVec do
-        throw (IO.userError s!"Incorrect byte {i} in the reused reader vector.")
+      unless second.mem (dst + BitVec.ofNat 64 i) == byte.toBitVec do
+        throw (IO.userError s!"Incorrect byte {i} in the second reader vector.")
     for byte in bytes, i in [:n] do
-      unless second.mem (0x5800 + BitVec.ofNat 64 i) == byte.toBitVec do
+      unless second.mem (0x5800 + BitVec.ofNat 64 i) == byte.toBitVec &&
+          (!growth || second.mem (0x5000 + BitVec.ofNat 64 i) == 0xa5) do
         throw (IO.userError s!"First stack item changed at byte {i} on the second read.")
 
 -- Execute the outer verifier on the same stack through the truth scan
@@ -642,6 +675,14 @@ end CoreSpendCheck
 
 /-- Vary each storage choice independently, both pointer arguments and three flag masks. -/
 def main : IO Unit := do
+  for indirect in [false, true] do
+    for suffix in [[2, 0, 128], [76, 2, 0, 128], [77, 2, 0, 0, 128], [78, 2, 0, 0, 0, 0, 128]] do
+      CoreSpendCheck.checkPayload [1] 1 indirect false 0x4000 suffix (some [0, 128])
+  CoreSpendCheck.checkPayload [24] 24 true false 0
+    ([77, 8, 2] ++ List.replicate 520 4) (some (List.replicate 520 4))
+  CoreSpendCheck.checkPayload [77, 8, 2] 520 true false 0x4000
+    ([77, 9, 2] ++ List.replicate 521 9) (some (List.replicate 521 9))
+  IO.println "RV64 passed 10 growing second reads with the old allocation overwritten."
   for (encoding, suffix, n) in
       [([77, 9, 2], [], 521), ([77, 10, 2], [81], 522),
        ([78, 9, 2, 0, 0], [76], 521), ([78, 0, 3, 0, 0], [106, 0], 768)] do
