@@ -1337,7 +1337,11 @@ Script agreement remain open. Replay with
 [EngineCheck](EngineCheck.lean) runs the linked NewEngine and Execute
 entry points on OP_0 and OP_1 through OP_16 on RV64 and x86-64.
 It selects each of three inputs with P2SH off and on, for 102 cases
-per binary. The selected scriptSig is empty.
+per binary. Six more cases per binary run OP_0 OP_NOP and check
+for the false-stack error after two tokens. Every Execute case
+checks the final byte offset, opcode ordinal and linked record
+pointer. This distinguishes OP_0 OP_NOP from an early return
+after OP_0 with the same error. The selected scriptSig is empty.
 The other two are one byte long. The opcode pointer is initialized
 and the write barrier is disabled. This is a finite replay. The
 general constructor and Execute proofs remain open.
