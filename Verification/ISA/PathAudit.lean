@@ -418,6 +418,15 @@ import BtcLean.Impl.ISA.X86.VerifySequencePoolRuntime
 import BtcLean.Impl.ISA.X86.VerifySequencePoolMemory
 import BtcLean.Impl.ISA.X86.VerifySequencePoolScripts
 import BtcLean.Impl.ISA.X86.VerifySequencePoolCaller
+import BtcLean.Impl.ISA.X86.VerifySplitBranch
+import BtcLean.Impl.ISA.X86.VerifySplitInputs
+import BtcLean.Impl.ISA.X86.VerifySplitUnlock
+import BtcLean.Impl.ISA.X86.VerifySplitStack
+import BtcLean.Impl.ISA.X86.VerifySplitCall
+import BtcLean.Impl.ISA.X86.VerifySplitPath
+import BtcLean.Impl.ISA.X86.VerifySplitContext
+import BtcLean.Impl.ISA.X86.VerifySplitReady
+import BtcLean.Impl.ISA.X86.VerifySplitEntry
 import BtcLean.Impl.ISA.X86.VerifySequencePool
 import BtcLean.Impl.ISA.Core.SequenceWitness
 import BtcLean.Impl.ISA.X86.VerifySequencePoolWitnessMemory
@@ -1566,6 +1575,7 @@ run_cmd do
     ``ISA.X86.Verify.returns_positive,
     ``ISA.X86.VerifyWitness.agrees, ``ISA.X86.VerifyWitness.positiveRun,
     ``ISA.X86.VerifyPairExample.agrees, ``ISA.X86.VerifyPairExample.accepted,
+    ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
     ``ISA.X86.VerifySequenceExample.accepted,
     ``ISA.X86.VerifySequenceExample.readbacks,
@@ -4230,6 +4240,21 @@ run_cmd do
           ``ISA.X86.Eval.Numeric.returns_positive, ``ISA.X86.checked_arrives_block,
           ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.reachSplitPush then
+      for part in [``ISA.X86.Verify.reachUnlocking, ``ISA.X86.Verify.skipBackup,
+          ``ISA.X86.Verify.secondWithHeaders, ``ISA.X86.Verify.firstSaved,
+          ``ISA.X86.Verify.Locking.forCall, ``ISA.X86.Verify.PushLibrary.unlocking,
+          ``ISA.X86.Verify.Zero.unlockInputs, ``ISA.X86.Verify.UnlockPushed.mapped,
+          ``ISA.X86.Verify.unlock_payload, ``ISA.X86.Verify.UnlockPushed.restored,
+          ``ISA.X86.Verify.UnlockPushed.holds, ``ISA.X86.Verify.UnlockPushed.pass,
+          ``ISA.X86.Verify.SplitPath.passed, ``ISA.X86.Verify.SplitPath.mapped,
+          ``ISA.X86.Verify.SplitPath.locking, ``ISA.X86.Verify.SplitCall.link,
+          ``ISA.X86.Verify.SplitPath.context, ``ISA.X86.Verify.SplitCall.program,
+          ``ISA.X86.Verify.SplitCall.outside, ``ISA.X86.Verify.SplitPath.inputs,
+          ``ISA.X86.Eval.Payload.returns_single, ``ISA.X86.Eval.Payload.ready,
+          ``ISA.X86.Eval.Payload.firstWithCounters, ``ISA.X86.StackCopy.returns_payload,
+          ``ISA.X86.Eval.Payload.resume] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.VerifySequenceExample.readbacks then
       for part in [``ISA.X86.VerifySequenceExample.agrees,
           ``ISA.X86.VerifySequenceExample.accepted, ``ISA.X86.VerifySequenceExample.entry,

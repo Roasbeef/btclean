@@ -2432,6 +2432,13 @@ sets the verifier flags to `0x801`. The witness header
 preserves the script, guard, loader slots and heap.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifySequencePoolWitness`.
 
+The [x86-64 script switch](../../BtcLean/Impl/ISA/X86/VerifySplitEntry.lean)
+executes the first push, skips the P2SH backup at zero flags and
+checks the second call against the original locking bytes. Its
+entry includes the saved frame, vector header and payload.
+The locking script still has to run.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifySplitEntry`.
+
 [X86.VerifySequenceExample.readbacks](../../BtcLean/Impl/ISA/X86/VerifySequenceExample.lean)
 uses the general loop on the same five locking bytes. The checked
 history fixes the second reader capacity and the new array.
