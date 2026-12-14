@@ -2361,6 +2361,8 @@ run_cmd do
     ``ISA.Spend.SplitBoundary.accepted, ``ISA.Spend.SplitBoundary.negativeZero,
     ``ISA.Spend.DupFixture.agree_four, ``ISA.Spend.DupFixture.agree_four_of_weight,
     ``ISA.Spend.DupBoundary.accepted, ``ISA.Spend.DupBoundary.negativeZero,
+    ``ISA.Spend.KeyHashFixture.handlers_four, ``ISA.Spend.KeyHashFixture.handlers_four_of_weight,
+    ``ISA.Spend.KeyHashBoundary.mixed_handlers, ``ISA.Spend.KeyHashBoundary.maximum_handlers,
     ``ISA.Spend.KeyHashFixture.reach_four, ``ISA.Spend.KeyHashFixture.reach_four_of_weight,
     ``ISA.Spend.KeyHashBoundary.mixed, ``ISA.Spend.KeyHashBoundary.maximum,
     ``ISA.Spend.DupFixture.agree, ``ISA.Spend.DupFixture.agree_of_weight,
@@ -2999,6 +3001,28 @@ run_cmd do
           ``ISA.RV64.EngineWitness.KeyHash.selectedBytes, ``ISA.X86.EngineWitness.KeyHash.selectedBytes,
           ``ISA.Spend.keyHashParses, ``ISA.Spend.PushSequence.pairLength,
           ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.handlers_four then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.EngineWitness.KeyHash.mapped, ``ISA.X86.EngineWitness.KeyHash.mapped,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.enterHash,
+          ``ISA.X86.Verify.SequencePool.KeyHash.enterHash,
+          ``ISA.Spend.KeyHashFixture.stack_after_dup] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.RV64.Eval.Dup.dispatchHash, ``ISA.RV64.Eval.Dup.hashStorage,
+          ``ISA.RV64.VerifySequencePool.pairServices, ``ISA.X86.Eval.jumpWithOpcode,
+          ``ISA.X86.Eval.Dup.handlerItems, ``ISA.Spend.keyHashParses] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.handlers_four_of_weight then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.KeyHashFixture.handlers_four,
+          ``ISA.Spend.SequenceFixture.count_of_weight] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Spend.KeyHashBoundary.mixed_handlers ||
+        n == ``ISA.Spend.KeyHashBoundary.maximum_handlers then
+      for part in [``ISA.Spend.KeyHashFixture.handlers_four, ``ISA.Spend.SplitBoundary.tx,
+          ``ISA.Spend.SplitBoundary.coins, ``BtcLean.Script.Token.read] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.reach_four_of_weight then
       let direct := (env.find? n).get!.getUsedConstantsAsSet

@@ -211,6 +211,15 @@ the copy raises the depth to 1,001. For depths 1 through 999,
 the original top decides, subject to the unexpected witness rule.
 Replay with `lake build BtcLean.Impl.ISA.Spend.Dup`.
 
+The [four hash handlers](../../BtcLean/Impl/ISA/Spend/KeyHashHandlers.lean)
+start with the key above the original key and signature. The two
+btcd headers refer to one slice. Core has two disjoint key buffers.
+`handlers_four_of_weight` uses the same input and spent coin for all
+four paths. The instruction traces end at handler entry. The separate
+`stack_after_hash` theorem gives the result the independent interpreter
+expects. Replay both the mixed push encodings and two 520-byte pushes
+with `lake build BtcLean.Impl.ISA.Spend.KeyHashBoundary`.
+
 The [four P2PKH prefixes](../../BtcLean/Impl/ISA/Spend/KeyHashFour.lean)
 start from the same selected input and spent coin with flags clear.
 Independent Script execution puts the key above the signature, then

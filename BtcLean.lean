@@ -1136,6 +1136,7 @@ import BtcLean.Impl.ISA.Spend.DupSpends
 import BtcLean.Impl.ISA.Spend.DupFour
 import BtcLean.Impl.ISA.Spend.DupBoundary
 import BtcLean.Impl.ISA.Spend.KeyHashFour
+import BtcLean.Impl.ISA.Spend.KeyHashHandlers
 import BtcLean.Impl.ISA.Spend.KeyHashBoundary
 import BtcLean.Impl.ISA.Spend.SplitSpends
 import BtcLean.Impl.ISA.Spend.SplitFour
