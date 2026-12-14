@@ -1498,6 +1498,10 @@ Checked claims:
   checks the allocation and linked bulk copy that put all 20 bytes
   of HASH160 at the retired key copy's address. The signature and
   original key stay live.
+* [X86.Verify.SequencePool.KeyHash.stackHash](X86/VerifyUnlockHashComplete.lean)
+  checks that the linked caller publishes the 20-byte digest,
+  releases the temporary and passes the depth test. The three owned
+  slots hold the signature, key and HASH160 of that same key.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

@@ -5441,6 +5441,16 @@ EvalScript+3032 its response has copied HASH160 to the new
 destination. The caller has yet to advance the occupied end.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockHashCopied`.
 
+[SequencePool.KeyHash.stackHash](../../BtcLean/Impl/ISA/X86/VerifyUnlockHashComplete.lean)
+follows the stores to the new payload's end and the stack's
+occupied end. The interpreter preserves its saved registers,
+reader, guard and two opcode charges. Sized delete takes the
+separate 20-byte temporary and resumes at EvalScript+3093.
+The linked depth test checks three items and an empty alternate
+stack. At EvalScript+723 the remaining 23 bytes still encode the
+expected hash push, EQUALVERIFY and CHECKSIG.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockHashComplete`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
