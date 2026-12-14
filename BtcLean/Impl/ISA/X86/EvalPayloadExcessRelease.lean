@@ -32,7 +32,10 @@ variable {p : Permissions} {live : Word → Prop} {r : Nat → Word} {m heap out
 
 namespace Excess
 
-private theorem call (mapped : Mapped base body m) (access : UserSpan p.readable sp 1848)
+/-- Any false return with a null alternate stack and a nonempty
+reader allocation reaches sized delete with its original capacity
+and the interpreter link at +1438. -/
+theorem call (mapped : Mapped base body m) (access : UserSpan p.readable sp 1848)
     (write : UserSpan p.writable (sp - 8) 8)
     (top : r 4 = sp) (bp : r 5 = sp + 1840) (cur : r 13 = 0) (endAlt : r 15 = 0)
     (no : r 14 = 0) (vec : readLE m (sp + 288#64) 8 = buf)

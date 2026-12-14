@@ -5904,6 +5904,13 @@ advance the main stack end to three occupied slots, check opcode
 unread CHECKSIG byte. The next instruction tests that bit.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockBooleanResult`.
 
+[The EQUALVERIFY branch](../../BtcLean/Impl/ISA/X86/VerifyUnlockBooleanExit.lean)
+tests R13B. A match jumps to the popstack caller at +12710.
+A mismatch reports error 11, releases the 20-byte reader and checks
+the canary and return link. EvalScript returns false to VerifyScript
++523. The verifier still has to destroy the main stack.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockBooleanExit`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
