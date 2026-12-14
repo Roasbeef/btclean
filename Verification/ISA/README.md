@@ -3490,6 +3490,13 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 equality entry](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashEqualEntry.lean)
+uses the current reader vector and stack after the fourth insertion.
+The next byte comes from the original locking script at offset 23.
+After the checked reader return, the linked dispatch table selects
+`EvalScript+1994`. This reaches the handler before either item is popped.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashEqualEntry`.
+
 The [RV64 commitment push](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPushCommitment.lean)
 uses the fourth slot without replacing the array. The linked depth
 check reaches EvalScript +508. The two operands occupy separate
