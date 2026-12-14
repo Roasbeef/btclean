@@ -1361,6 +1361,9 @@ Checked claims:
 * [RV64.VerifySequenceFixture.Witness.entry](RV64/VerifySequenceFixtureWitness.lean)
   checks the RV64 verifier with witness and P2SH enforcement.
   [entryLimit](RV64/VerifySequenceFixtureWitness.lean) covers the first excess push.
+* [RV64.Verify.reachSplitPush](RV64/VerifySplitEntry.lean)
+  carries a single nonempty unlocking push through the two fills
+  before the locking call and proves its stack header and bytes.
 * [RV64.VerifySequenceExample.readbacks](RV64/VerifySequenceExample.lean)
   checks both copied bytes and the 48-byte array through the
   general verifier loop. The caller sees a0 equal to one and

@@ -2997,6 +2997,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.range
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.entry
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.entryLimit
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Zero.inputsAt
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.PushLibrary.afterAt
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Pushed.unlock
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.unlock_payload
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.passPayload
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.reachSplitPush
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.Witness.loaded
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.Witness.environment
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.Witness.original

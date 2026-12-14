@@ -66,18 +66,25 @@ def PushLibrary (p : Permissions) (live : Word → Prop) (response : State → O
         Memmove.Runtime p (StackCopy.withHeader (Eval.Payload.withBuffer live buf n) header)
           fn response
 
+/-- The original bulk-copy binding remains valid at either interpreter
+entry when the verifier has preserved its slot and instructions. -/
+theorem PushLibrary.afterAt (lib : PushLibrary p live response bias fn sp (r 15) m k)
+    (fields : Fields sp (r 15) s.regs)
+    (keep : Preserved sp (r 15) m s.mem) :
+    Eval.Payload.Library p live response bias fn (child sp) s.regs s.mem k := by
+  intro many
+  obtain ⟨⟨mapped, exec, read, value, bit⟩, code, gap, slot, safe, away, runtime⟩ := lib many
+  exact ⟨⟨keep.mapped gap mapped, exec, read, (keep _ _ safe).trans value, bit⟩,
+    code, slot, away, ⟨safe.2.1, fields.outside safe⟩, runtime⟩
+
 /-- The two verifier initializations and first interpreter call preserve
 the original bulk-copy binding for the second interpreter call. -/
 theorem PushLibrary.after (lib : PushLibrary p live response bias fn sp (r 15) m k)
     (call : EvalCall base sp guard r 328 (r 11) 344 s)
     (keep : Preserved sp (r 15) m s.mem) :
     Eval.Payload.Library p live response bias fn (child sp) s.regs s.mem k := by
-  intro many
-  obtain ⟨⟨mapped, exec, read, value, bit⟩, code, gap, slot, safe, away, runtime⟩ := lib many
   obtain ⟨_, _, _, _, _, _, _, data, status, _⟩ := call
-  have fields : Fields sp (r 15) s.regs := ⟨.inr data, status⟩
-  exact ⟨⟨keep.mapped gap mapped, exec, read, (keep _ _ safe).trans value, bit⟩,
-    code, slot, away, ⟨safe.2.1, fields.outside safe⟩, runtime⟩
+  exact lib.afterAt ⟨.inr data, status⟩ keep
 
 /-- Both negative template tests follow from the actual locking script
 and its single nonempty token, for either prevector layout. -/

@@ -135,6 +135,9 @@ import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureStack
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureRelease
+import BtcLean.Impl.ISA.RV64.VerifySplitUnlock
+import BtcLean.Impl.ISA.RV64.VerifySplitPass
+import BtcLean.Impl.ISA.RV64.VerifySplitEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
@@ -1115,6 +1118,7 @@ run_cmd do
     ``ISA.RV64.Verify.returns_positive,
     ``ISA.RV64.VerifyWitness.agrees, ``ISA.RV64.VerifyWitness.positiveRun,
     ``ISA.RV64.VerifyPairExample.agrees, ``ISA.RV64.VerifyPairExample.accepted,
+    ``ISA.RV64.Verify.reachSplitPush,
     ``ISA.RV64.VerifySequenceExample.agrees,
     ``ISA.RV64.VerifySequenceExample.accepted,
     ``ISA.RV64.VerifySequenceExample.readbacks,
@@ -2697,6 +2701,13 @@ run_cmd do
           ``ISA.Spend.PositiveExample.spent, ``ISA.Spend.PositiveExample.sig,
           ``ISA.Spend.PositiveExample.pk] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.reachSplitPush then
+      for part in [``ISA.RV64.Verify.Zero.inputsAt, ``ISA.RV64.Verify.PushLibrary.afterAt,
+          ``ISA.RV64.Verify.Pushed.unlock, ``ISA.RV64.Verify.unlock_payload,
+          ``ISA.RV64.Verify.passPayload, ``ISA.RV64.Verify.reachSigWithWitness,
+          ``ISA.RV64.Verify.passStack, ``ISA.RV64.Verify.Locking.programAt,
+          ``ISA.RV64.Verify.Context.protectedReads, ``ISA.RV64.Eval.Payload.returns_single] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySequenceExample.readbacks then
       for part in [``ISA.RV64.VerifySequenceExample.agrees,
           ``ISA.RV64.VerifySequenceExample.accepted, ``ISA.RV64.VerifySequenceExample.entry,

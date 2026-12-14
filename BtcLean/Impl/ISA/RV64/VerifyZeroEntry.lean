@@ -58,16 +58,16 @@ structure Zero (p : Permissions) (live remaining : Word → Prop) (m : Memory)
   /-- The allocator preserves the reciprocal for the stack limit check. -/
   factor : Span live (bias + coreRV64InverseThreeBase) coreRV64InverseThree.size
 
-/-- The verifier's second call supplies the empty main stack, intact
-copy helper inputs and initialized guard required for OP_0. -/
-theorem Zero.inputs (h : Zero p live remaining m bias sp guard canary r)
+/-- The active stack, data record and status of either verifier call
+supply the helper inputs when the main stack starts empty. -/
+theorem Zero.inputsAt (h : Zero p live remaining m bias sp guard canary r)
     (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
-    (call : EvalCall base sp guard r 328 (r 11) 344 s) (intact : Intact r sp canary m s.mem) :
+    (dst : s.regs 10 = sp + 56) (fields : Fields sp (r 15) s.regs)
+    (intact : Intact r sp canary m s.mem) :
     Eval.Copy.Inputs p live s.mem s.regs (bias + coreRV64EvalScriptBase)
       (child sp) guard canary := by
-  obtain ⟨_, _, dst, _, _, _, _, data, status, _⟩ := call
   obtain ⟨keep, headers, _⟩ := intact
-  have fields : Fields sp (r 15) s.regs := ⟨.inr data, status⟩
+  have status := fields.2
   have cur := env.after keep
   obtain ⟨location, cell, factor⟩ := Eval.copyTarget bias
   obtain ⟨inv, max, alloc⟩ := StackCopy.addresses bias
@@ -98,14 +98,25 @@ theorem Zero.inputs (h : Zero p live remaining m bias sp guard canary r)
     exact ⟨headers.1, headers.2.1, headers.2.2.1⟩
   · rw [dst]
     unfold Eval.Outside
-    rw [data, status, BitVec.add_assoc, BitVec.add_assoc]
-    exact ⟨DisjointRead.atOffsets _ (by decide), DisjointRead.atOffsets _ (by decide),
-      fun nz => (env.status nz).2.1.field 56 24 (by decide)⟩
+    rcases fields.1 with data | data <;>
+      rw [data, status, BitVec.add_assoc, BitVec.add_assoc] <;>
+      exact ⟨DisjointRead.atOffsets _ (by decide), DisjointRead.atOffsets _ (by decide),
+        fun nz => (env.status nz).2.1.field 56 24 (by decide)⟩
   · rw [location, inverse]
     exact ⟨h.inv.2.1, fields.outside h.inv⟩
   · rw [location, maximum]
     exact ⟨h.maximum.2.1, fields.outside h.maximum⟩
   · rw [← factor, inverse]
     exact h.factor
+
+/-- The verifier's second call supplies the empty main stack, intact
+copy helper inputs and initialized guard required for OP_0. -/
+theorem Zero.inputs (h : Zero p live remaining m bias sp guard canary r)
+    (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (call : EvalCall base sp guard r 328 (r 11) 344 s) (intact : Intact r sp canary m s.mem) :
+    Eval.Copy.Inputs p live s.mem s.regs (bias + coreRV64EvalScriptBase)
+      (child sp) guard canary := by
+  obtain ⟨_, _, dst, _, _, _, _, data, status, _⟩ := call
+  exact h.inputsAt env dst ⟨.inr data, status⟩ intact
 
 end BtcLean.Impl.ISA.RV64.Verify

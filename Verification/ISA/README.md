@@ -2501,6 +2501,13 @@ sets the verifier flags to `0x801`. The witness header
 preserves the script, guard, loader slots and heap.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitness`.
 
+The [RV64 script switch](../../BtcLean/Impl/ISA/RV64/VerifySplitEntry.lean)
+returns from the first EvalScript with one pushed item. With
+P2SH off it reaches the second call with the same allocation,
+the selected witness pointer and the saved caller intact.
+The locking script still has to run.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitEntry`.
+
 [RV64.VerifySequenceExample.readbacks](../../BtcLean/Impl/ISA/RV64/VerifySequenceExample.lean)
 uses the general loop on the same five locking bytes. The reached
 allocation calls fix both one-byte payload addresses.
