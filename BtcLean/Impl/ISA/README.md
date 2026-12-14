@@ -1217,6 +1217,10 @@ Checked claims:
   the selected input fields for any index within a 16 MiB array.
   [count_of_weight](Spend/SequenceBound.lean) shows the array fits
   every transaction in a block within the weight limit.
+* [RV64.EngineWitness.SequenceWit.agrees](RV64/EngineWitnessSequenceWit.lean)
+  checks the RV64 constructor with P2SH and WITNESS enabled.
+  A nonempty witness rejects before execution, including at
+  the first excess depth in `agreesLimit`.
 * [RV64.EngineWitness.Sequence.agrees](RV64/EngineWitnessSequence.lean)
   constructs the RV64 btcd run at any selected input in the
   shared layout. [agreesLimit](RV64/EngineWitnessSequenceLimit.lean)
