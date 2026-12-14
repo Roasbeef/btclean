@@ -782,6 +782,8 @@ import BtcLean.Impl.ISA.RV64.ExecutePayloadView
 import BtcLean.Impl.ISA.RV64.ExecutePayloadDrop
 import BtcLean.Impl.ISA.RV64.ExecutePayloadFinish
 import BtcLean.Impl.ISA.RV64.ExecutePayloadObserve
+import BtcLean.Impl.ISA.RV64.ExecutePayloadReturn
+import BtcLean.Impl.ISA.RV64.ExecutePayloadSpend
 import BtcLean.Impl.ISA.RV64.ExecuteFalse
 import BtcLean.Impl.ISA.RV64.ExecuteFalseFrame
 import BtcLean.Impl.ISA.RV64.ExecuteFalseBox

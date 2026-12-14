@@ -78,8 +78,8 @@ def Accepted (live : Word → Prop) (m : Memory) (old vm ra g : Word)
 /-- A true pop followed by a nil error returns success through the
 condition, loop and Execute wrapper. The final checked step retires
 the public method's return to the original caller. -/
-theorem PoppedTrue.finish (req : PoppedTrue heap (base old) vm g t)
-    (data : PositiveData p live m old vm main ra buf n 2 heap)
+theorem PoppedTrue.finishSaved (req : PoppedTrue heap (base old) vm g t)
+    (calls : SavedCalls heap (base old) vm ra) (protectedData : Preserved live old 296 m heap)
     (engine : Allocated p live old vm 440) (clear : Clear old vm 440)
     (free : StackClear live old) (images : Images p live old m)
     (checks : CheckImages p live old m) (read : Span p.readable (base old) 296)
@@ -89,8 +89,8 @@ theorem PoppedTrue.finish (req : PoppedTrue heap (base old) vm g t)
   obtain ⟨addr, top, thread, yes, nil, _, mem⟩ := req
   dsimp only at addr top thread yes nil mem
   subst pc out
-  have links := popLinks data.calls (separate clear).1
-  have kept := popKept data.kept engine free
+  have links := popLinks calls (separate clear).1
+  have kept := popKept protectedData engine free
   have method := checks.check.after kept
   have loop := images.loop.after kept
   have wrapper := images.wrapper.after kept
@@ -117,5 +117,16 @@ theorem PoppedTrue.finish (req : PoppedTrue heap (base old) vm g t)
   rw [endMem]
   simp only [falseMemory, popped, nipped, BitVec.add_assoc, BitVec.reduceAdd,
     BitVec.ofNat_eq_ofNat, Scan.read_eight]
+
+/-- The positive-number case returns success through the condition,
+loop and Execute wrapper to the original caller. -/
+theorem PoppedTrue.finish (req : PoppedTrue heap (base old) vm g t)
+    (data : PositiveData p live m old vm main ra buf n 2 heap)
+    (engine : Allocated p live old vm 440) (clear : Clear old vm 440)
+    (free : StackClear live old) (images : Images p live old m)
+    (checks : CheckImages p live old m) (read : Span p.readable (base old) 296)
+    (aligned : (base old).toNat % 8 = 0) (even : ra &&& ~~~1 = ra) :
+    Returns p t (Accepted live m old vm ra g true) := by
+  exact req.finishSaved data.calls data.kept engine clear free images checks read aligned even
 
 end BtcLean.Impl.ISA.RV64.Execute

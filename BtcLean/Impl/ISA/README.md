@@ -423,6 +423,10 @@ Checked claims:
   [readStep](RV64/ExecuteReadStep.lean) accepts an arbitrary live
   byte offset with a complete suffix and separate opcode and
   operation counters. The call passes the [exact data slice](TokenSlice.lean).
+* [RV64.Execute.returns_payload](RV64/ExecutePayloadSpend.lean)
+  returns scriptCheck through NewEngine and Execute for an empty
+  unlocking script and one nonempty push with no unexpected witness.
+  The saved caller links support both success and ErrEvalFalse.
 * [RV64.Execute.FirstPush.observed](RV64/ExecutePayloadObserve.lean)
   checks Step and the final PopBool on an entire pushed slice.
   [The scan](RV64/ExecuteCastScan.lean) reads the original bytes

@@ -1267,6 +1267,14 @@ and the write barrier off. Stack growth and the rest of Step
 remain separate obligations.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecutePushPath`.
 
+[RV64.Execute.returns_payload](../../BtcLean/Impl/ISA/RV64/ExecutePayloadSpend.lean)
+proves both btcd returns for the selected empty scriptSig and a
+single locking push of one to 520 bytes. The proof takes the same
+machine flags and witness restriction as the x86-64 proof. It uses
+the checked Boolean to choose between success and ErrEvalFalse.
+Only the latter requests the second error conversion.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecutePayloadSpend`.
+
 [RV64.Execute.FirstPush.observed](../../BtcLean/Impl/ISA/RV64/ExecutePayloadObserve.lean)
 checks the stack depth, script boundary and DropN after one data
 push. The ordinal is one even for a multibyte push. The byte cursor

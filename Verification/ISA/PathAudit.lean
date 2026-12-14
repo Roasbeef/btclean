@@ -166,6 +166,7 @@ import BtcLean.Impl.ISA.RV64.ExecutePop
 import BtcLean.Impl.ISA.RV64.ExecuteToPop
 import BtcLean.Impl.ISA.RV64.ExecuteObserve
 import BtcLean.Impl.ISA.RV64.ExecutePayloadObserve
+import BtcLean.Impl.ISA.RV64.ExecutePayloadSpend
 import BtcLean.Impl.ISA.RV64.ExecuteFalse
 import BtcLean.Impl.ISA.RV64.ExecuteFalseBox
 import BtcLean.Impl.ISA.RV64.ExecuteFalseReturn
@@ -744,6 +745,7 @@ run_cmd do
     ``ISA.RV64.Execute.popPayload, ``ISA.RV64.Execute.AtPop.payload,
     ``ISA.RV64.Execute.FirstPush.payloadDrop, ``ISA.RV64.Execute.PayloadDone.check,
     ``ISA.RV64.Execute.PayloadCondition.observe, ``ISA.RV64.Execute.FirstPush.observed,
+    ``ISA.RV64.Execute.FirstPush.finish, ``ISA.RV64.Execute.returns_payload,
     ``ISA.RV64.Execute.PoppedTrue.finish,
     ``ISA.RV64.Execute.executePositive, ``ISA.RV64.Execute.returns_positive,
     ``ISA.RV64.Execute.firstNumber, ``ISA.RV64.Execute.SingletonReady.run,
@@ -2786,6 +2788,20 @@ run_cmd do
           ``ISA.RV64.Scan.returnFalse, ``ISA.RV64.Next.checked_of_read,
           ``ISA.RV64.Next.checked_stopped, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.returns_payload then
+      for part in [``ISA.RV64.Execute.newEngineFirstPush,
+          ``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.firstPush,
+          ``ISA.RV64.Execute.ReadPath.push, ``ISA.RV64.Execute.dispatchPush,
+          ``ISA.RV64.Execute.FirstPush.observed, ``ISA.RV64.Execute.castScan,
+          ``ISA.RV64.Execute.AtPop.payload, ``ISA.RV64.Execute.FirstPush.finish,
+          ``ISA.RV64.Execute.PoppedTrue.finishSaved, ``ISA.RV64.Execute.PoppedFalse.boxSaved,
+          ``ISA.RV64.Execute.FalseCopy.finish, ``ISA.RV64.Execute.requestFalse,
+          ``ISA.RV64.Execute.leaveTrue, ``ISA.RV64.Execute.leaveFalse,
+          ``ISA.RV64.Execute.leaveWrapper, ``ISA.Spend.scriptCheck_payload,
+          ``ISA.Spend.pushNoTemplates, ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.RV64.Execute.leavePopEmpty, ``ISA.RV64.Execute.leavePopPositive] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.Execute.FirstPush.observed then
       for part in [``ISA.RV64.Execute.ReadPath.payloadView,
           ``ISA.RV64.Execute.AfterPush.singleton, ``ISA.RV64.Execute.AfterPush.toDrop,

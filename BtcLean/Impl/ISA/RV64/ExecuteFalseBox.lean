@@ -66,9 +66,10 @@ theorem falseMemory_kept (keep : Preserved live old 296 m heap)
   exact (popped_read (stack.storeField 48 160 (by decide)) depth _ _).trans
     ((beforePop_framed _ _ _ _ stack).trans (keep a n alive outside))
 
-/-- The reached conversion copies the actual error 10. Its result
-leaves all three links, the empty stack depth and live inputs intact. -/
-theorem Observed.box (obs : Observed live m old vm main ra (r 27) t)
+/-- After any false pop with intact caller links and protected inputs,
+the reached conversion copies the linked ErrEvalFalse object. -/
+theorem PoppedFalse.boxSaved {prior : Memory} (obs : PoppedFalse prior (base old) vm (r 27) t)
+    (calls : SavedCalls prior (base old) vm ra) (kept : Preserved live old 296 m prior)
     (h : Success p live old vm pair m r script 0 cap main alt s)
     (env : Setup p live old m) (checks : CheckImages p live old m) (drop : DropImages p live old m)
     (ctx : Parsing p live m old (r 27) (r 10) pk)
@@ -77,7 +78,7 @@ theorem Observed.box (obs : Observed live m old vm main ra (r 27) t)
     ∃ u, ViaConversion p protect respond (btcdRV64CheckErrorConditionBase + 340)
       10 0x5ae763 44 t u ∧ FalseCopy live m old vm ra (r 27) u := by
   obtain ⟨pc, rs, out⟩ := t
-  obtain ⟨prior, ⟨calls, _, _, _, kept⟩, addr, top, thread, no, nil, _, mem⟩ := obs
+  obtain ⟨addr, top, thread, no, nil, _, mem⟩ := obs
   dsimp only at addr top thread no nil mem
   subst pc out
   have layout := ctx.access.layout
@@ -116,5 +117,18 @@ theorem Observed.box (obs : Observed live m old vm main ra (r 27) t)
     exact rejectMemory_depth _ (separate clear).1
   intro a n alive outside
   exact (keep.read (regions.outside a n alive outside)).trans (preservation a n alive outside)
+
+/-- The reached conversion copies the actual error 10. Its result
+leaves all three links, the empty stack depth and live inputs intact. -/
+theorem Observed.box (obs : Observed live m old vm main ra (r 27) t)
+    (h : Success p live old vm pair m r script 0 cap main alt s)
+    (env : Setup p live old m) (checks : CheckImages p live old m) (drop : DropImages p live old m)
+    (ctx : Parsing p live m old (r 27) (r 10) pk)
+    (free : StackClear live old) (clear : Clear old vm 440)
+    (regions : RejectLive live protect old vm) (runtime : Runtime p respond protect t) :
+    ∃ u, ViaConversion p protect respond (btcdRV64CheckErrorConditionBase + 340)
+      10 0x5ae763 44 t u ∧ FalseCopy live m old vm ra (r 27) u := by
+  obtain ⟨_, ⟨calls, _, _, _, kept⟩, popped⟩ := obs
+  exact popped.boxSaved calls kept h env checks drop ctx free clear regions runtime
 
 end BtcLean.Impl.ISA.RV64.Execute
