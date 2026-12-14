@@ -955,6 +955,9 @@ Checked claims:
   and a single OP_1 through OP_16 when witness checking is off or the
   witness is empty. Each entry retains its own machine flag, memory
   and runtime requirements.
+* [Spend.agree_numberSuffix](Spend/NumberSuffixAgreement.lean)
+  proves the same four-way acceptance with up to 201 following
+  OP_NOPs. All four entries use the same positive opcode and count.
 * [RV64.EngineWitness.agrees](RV64/EngineWitnessAgreement.lean) constructs
   one btcd entry for [the three-input OP_1 example](Spend/PositiveExample.lean).
   The checked constructor and Execute return the independent verdict

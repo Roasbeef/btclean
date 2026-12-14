@@ -48,6 +48,18 @@ index and set of specification flags. It assumes the individual
 machine entries and runtime contracts. The proof ends at 201 NOPs.
 Replay with `lake build BtcLean.Impl.ISA.Spend.ZeroNopsAgreement`.
 
+[Spend.agree_numberSuffix](../../BtcLean/Impl/ISA/Spend/NumberSuffixAgreement.lean)
+proves four-way acceptance for an empty scriptSig and a locking
+script containing OP_1 through OP_16 followed by zero through 201
+OP_NOPs. All four checked runs share the transaction, ordered coins,
+index, flags, opcode and count. Each has separate machine and runtime
+conditions. Both btcd entries disable witness verification, so the
+joint theorem requires witness checking off in the specification or
+an empty selected witness. Both Core proofs additionally cover the
+unexpected witness return. This theorem assumes each entry. It does
+not construct memory and permissions for every such spend.
+Replay with `lake build BtcLean.Impl.ISA.Spend.NumberSuffixAgreement`.
+
 For OP_1 through OP_16 the selected input again has an empty
 scriptSig. The specification accepts if witness checking is off
 or the witness is empty. Under this condition the two Go Execute
