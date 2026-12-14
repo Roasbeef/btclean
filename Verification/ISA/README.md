@@ -4145,6 +4145,13 @@ Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyWitness`.
 
 ### Returning with one stack element
 
+[Verify.returns_sequenceOverLimit](../../BtcLean/Impl/ISA/RV64/VerifyStackExcessSpend.lean)
+checks the failed locking return on RV64. VerifyScript releases
+every occupied item and the array before returning false. The
+optional status word lies outside the 112-byte helper area so
+the caller can read the stack size error after the releases.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyStackExcessSpend`.
+
 [Verify.returns_sequence](../../BtcLean/Impl/ISA/RV64/VerifySequenceSpend.lean)
 checks both interpreter calls, the last item, witness handling
 and the verifier return. The scriptSig is empty. The locking script

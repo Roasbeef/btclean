@@ -116,6 +116,7 @@ import BtcLean.Impl.ISA.RV64.VerifyStackFinish
 import BtcLean.Impl.ISA.RV64.VerifyStackReturn
 import BtcLean.Impl.ISA.RV64.VerifySequencePushed
 import BtcLean.Impl.ISA.RV64.VerifySequenceSpend
+import BtcLean.Impl.ISA.RV64.VerifyStackExcessSpend
 import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.RV64.EngineWitnessAgreement
@@ -941,6 +942,8 @@ run_cmd do
     ``ISA.RV64.Verify.MainStack.finish,
     ``ISA.RV64.Verify.finishSequence,
     ``ISA.RV64.Verify.returns_sequence,
+    ``ISA.RV64.Verify.MainStack.failed, ``ISA.RV64.Verify.finishExcess,
+    ``ISA.RV64.Verify.returns_sequenceOverLimit,
     ``ISA.RV64.Verify.returnFalsePair, ``ISA.RV64.Verify.returnPairDecision,
     ``ISA.RV64.Verify.finishPairShort,
     ``ISA.RV64.Verify.noProgram, ``ISA.RV64.Verify.accept, ``ISA.RV64.Verify.unexpected,
@@ -2479,6 +2482,15 @@ run_cmd do
       for part in [``ISA.RV64.Verify.MainStack.lastPush, ``ISA.RV64.Verify.MainStack.test,
           ``ISA.RV64.Verify.topItem, ``ISA.Spend.pushTruth] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.returns_sequenceOverLimit then
+      for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.setupSequence,
+          ``ISA.RV64.Verify.finishExcess, ``ISA.RV64.Verify.MainStack.failed,
+          ``ISA.RV64.Verify.failedItem, ``ISA.RV64.Verify.finishStack,
+          ``ISA.RV64.Eval.Payload.returns_excess, ``ISA.Spend.scriptCheck_pushSequenceOverLimit,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.RV64.Verify.returns_sequence, ``ISA.RV64.Verify.MainStack.test] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.Verify.returns_sequence then
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.Locking.pair,
           ``ISA.RV64.Verify.setupSequence, ``ISA.RV64.Verify.finishSequence,

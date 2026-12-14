@@ -1601,6 +1601,9 @@ Checked claims:
   successful RV64 IsWitnessProgram call from entry through the return
   with an initially unallocated vector. It publishes the parsed version
   and program under one [operator new contract](RV64/WitnessInputs.lean).
+* [Verify.returns_sequenceOverLimit](RV64/VerifyStackExcessSpend.lean)
+  preserves status seven through cleanup when the interpreter
+  rejects at depth 1,001. The verifier skips the truth scan.
 * [Verify.returns_sequence](RV64/VerifySequenceSpend.lean) proves
   the RV64 verdict for an empty scriptSig and a nonempty sequence
   of locking pushes within the size, payload and stack limits.
