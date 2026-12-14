@@ -33,9 +33,11 @@ variable {size : Nat}
 
 /-- For an eligible counted byte and a prior charge below 201,
 the live opcode record and counter feed the checked dispatch. -/
-theorem ReadPath.charge
+theorem ReadPath.chargePassing
     (path : ReadPath p (sp + 176) vm g data bytes pos size ordinal count token rest s t)
-    (lo : 96 < token.opcode.toNat) (range : token.opcode.toNat ≤ 125 ∨ 154 ≤ token.opcode.toNat)
+    (lo : 96 < token.opcode.toNat)
+    (range : (token.opcode.toNat ≤ 125 ∨ 154 ≤ token.opcode.toNat) ∨
+      135 ≤ token.opcode.toNat ∧ token.opcode.toNat ≤ 140)
     (legal : token.opcode.toNat ≠ 101 ∧ token.opcode.toNat ≠ 102)
     (plain : token.opcode.toNat ≠ 171) (limit : count < 201)
     (code : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode t.mem)
@@ -63,12 +65,39 @@ theorem ReadPath.charge
   have align := (Spend.rvSlot (off := 104) (n := 8) h.write h.align
     (by decide) (by decide) (by decide)).1
   obtain ⟨_, _, tap, cond, minimal, _⟩ := fields
-  exact call.countedInRange code method (pushCodeApart write method) write align
+  rcases range with outer | middle
+  · exact call.countedInRange code method (pushCodeApart write method) write align
       (by rw [BitVec.add_assoc]; rfl) guard high h.engine h.update h.aligned
       (h.clear.storeField 104 104 (by decide)) (recordAccess table token.opcode)
       (recordApart (records.storeField 104 104 (by decide)) token.opcode)
       (by rw [readByte, (input.live.2 token.opcode).1]) (recordApart apart token.opcode)
-      tap cond minimal charged limit lo range legal plain
+      tap cond minimal charged limit lo outer legal plain
+  exact call.countedPassing code method (pushCodeApart write method) write align
+      (by rw [BitVec.add_assoc]; rfl) guard high h.engine h.update h.aligned
+      (h.clear.storeField 104 104 (by decide)) (recordAccess table token.opcode)
+      (recordApart (records.storeField 104 104 (by decide)) token.opcode)
+      (by rw [readByte, (input.live.2 token.opcode).1]) (recordApart apart token.opcode)
+      tap cond minimal charged limit lo (.inr middle) legal plain
+
+/-- For an eligible counted byte and a prior charge below 201,
+the live opcode record and counter feed the checked dispatch. -/
+theorem ReadPath.charge
+    (path : ReadPath p (sp + 176) vm g data bytes pos size ordinal count token rest s t)
+    (lo : 96 < token.opcode.toNat) (range : token.opcode.toNat ≤ 125 ∨ 154 ≤ token.opcode.toNat)
+    (legal : token.opcode.toNat ≠ 101 ∧ token.opcode.toNat ≠ 102)
+    (plain : token.opcode.toNat ≠ 171) (limit : count < 201)
+    (code : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode t.mem)
+    (method : TextAccess p btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size)
+    (h : PushStack p sp vm main d n)
+    (guard : DataAccess p.readable (g + 16) 8)
+    (room : (readLE t.mem (g + 16) 8).toNat < (sp + 104).toNat)
+    (table : Span p.readable btcdRV64OpcodesBase (256 * 32))
+    (records : DisjointRead sp 208 btcdRV64OpcodesBase (256 * 32))
+    (apart : DisjointRead vm 440 btcdRV64OpcodesBase (256 * 32))
+    (fields : PushFields t.mem vm index) :
+    CheckedArrives p t (CountedDispatch t.mem (sp + 104) vm g data pos size count token) :=
+  path.chargePassing lo (.inl range) legal plain limit code method h guard room table records
+    apart fields
 
 /-- OP_DUP uses the linked opcode record from the original successful
 read and the independent stack header after that read. -/

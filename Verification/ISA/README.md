@@ -2053,6 +2053,16 @@ or one accordingly, with unchanged memory. This helper does not
 yet connect the comparison to the spending opcode.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteMemEqual`.
 
+[RV64.EngineWitness.KeyHash.equalDispatch](../../BtcLean/Impl/ISA/RV64/EngineWitnessEqualDispatch.lean)
+checks the depth-four return, reenters Step at cursor 23 and
+consumes OP_EQUALVERIFY. The charged opcode follows the enabled
+135 through 140 branch. The actual dispatcher call passes the
+record and receiver to opcodeEqualVerify with link +1632, charge
+three and both live twenty-byte operands. Their equality is
+equivalent to HASH160 of the selected key matching the locking
+hash. This result stops before any handler instruction.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessEqualDispatch`.
+
 [RV64.EngineWitness.KeyHash.keyHashPushed](../../BtcLean/Impl/ISA/RV64/EngineWitnessKeyHashPushed.lean)
 uses [hashReady](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashReady.lean)
 to check the stack limit and call Step at byte two. The actual direct

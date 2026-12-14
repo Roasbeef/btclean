@@ -1,0 +1,123 @@
+import BtcLean.Impl.ISA.RV64.EngineWitnessHashOperands
+
+/-!
+  # The RV64 key-hash caller through OP_EQUALVERIFY dispatch
+
+  Checked claims:
+  * The actual limit check passes at depth four. Step returns
+    false and nil, and the linked loop invokes it at byte 23.
+  * The next read consumes OP_EQUALVERIFY, charges the third
+    counted operation and enters opcodeEqualVerify. Both operands
+    and the original scriptSig items are present at that call.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
+
+open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer
+open BtcLean.Impl.ISA.RV64.NewEngine BtcLean.Impl.ISA.RV64.Execute
+open BtcLean.Impl.ISA.Spend
+
+set_option maxRecDepth 32768
+
+variable {i count : Nat} {sig h : List UInt8} {signature key : Script.Token}
+
+variable {m : Memory} {u back : State}
+
+open BtcLean.Impl.ISA.Scan (Framed)
+
+variable {t w : State}
+
+variable {v s out : State}
+
+variable {heap : Memory} {n : Nat}
+
+open BtcLean.Impl.ISA.Core.Copy (Prefix)
+
+variable {a b c q z : State} {x : Word}
+
+
+/-- The direct hash push returns to the execution loop, which calls
+Step again and reaches the selected handler with all four items. -/
+def EqualCall (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Script.Token)
+    (w v : State) : Prop :=
+  let pk := Script.payToPubKeyHashScript h
+  (∃ mid u, Returns permissions w (· = mid) ∧
+    mid.pc = btcdRV64ExecuteLoopBase + 40 ∧ mid.regs 10 = 0 ∧ mid.regs 11 = 0 ∧
+    mid.regs 12 = 0 ∧ CheckedTrace permissions mid u ∧
+    PushReady live m old (window 0) (window 2) 0x5000 0x6000 0x9000 1 pk 23 25 4 3 2 u ∧
+    CheckedTrace permissions u v ∧
+    AtEqualVerify permissions live m old (window 0) (window 2)
+      0x5000 0x6000 0x9000 1 pk 23 25 4 3 2 u v) ∧
+  v.pc = btcdRV64OpcodeEqualVerifyBase ∧ v.regs 1 = btcdRV64DispatchOpcodeBase + 1632 ∧
+  readLE v.mem (window 0 + 376) 8 = 3 ∧
+  HashOperands m v.mem sig h signature key ∧
+  ∃ start, Returned permissions live respond old (window 0) (window 1) (window 2) (window 3)
+      (Split.regs i pk) m 0xc000 (word sig.length) (word sig.length) start ∧
+    PushControl (window 0) start.mem v.mem
+
+/-- The actual post-push return is followed by Step and the
+dispatcher's checked JAL to opcodeEqualVerify. -/
+theorem PushedHash.dispatch (pushed : PushedHash m i sig h signature key z w)
+    (env : Setup permissions live old m) (images : Images permissions live old m)
+    (image : ParserImage permissions live m old 0x6000)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h))
+    (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess permissions btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (size : h.length = 20) :
+    ∃ v, EqualCall m i sig h signature key w v := by
+  obtain ⟨_, after, _, _, _, _, tail, start, ret, control⟩ := id pushed
+  have clear := (objectsClear ret apart).1
+  obtain ⟨_, frame, array, _⟩ := Split.callsAt _ _ _ _ _ ret
+  obtain ⟨_, _, _, _, success⟩ := id ret
+  have small := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
+  have inside : 23 < (Script.payToPubKeyHashScript h).length := by
+    rw [keyHashLength size]
+    decide
+  obtain ⟨before, mid, path, jump, last, pc, _, _, no, nil, val, stored,
+      u, run, same, ready⟩ :=
+    after.nextStep ctx env images image (returnedFrame success).engine clear
+      small inside (by decide)
+  have byte : (Script.payToPubKeyHashScript h)[23] = 136 := by
+    have got := congrArg List.head? tail
+    simpa [List.head?_drop, List.getElem?_eq_getElem inside] using got
+  obtain ⟨v, trace, call⟩ := PushReady.equalVerify (capacity := word 25) ready (.inr rfl)
+    success env images image ctx code dispatch (readable (by decide)) clear stackClear
+    frame array (by decide) (by decide) small inside byte
+  refine ⟨v, ⟨mid, u, ⟨before, mid, path, jump, last, rfl⟩, pc, no, nil, val, run,
+    ready, trace, call⟩, call.2.1.1, call.2.1.2.1, call.2.2.charged,
+    pushed.operands (same.trans stored) call size, start, ret,
+    (control.trans ?_).trans call.2.2.control⟩
+  rw [same, stored]
+  exact PushControl.ordinalStore ..
+
+/-- Every choice of primitive scratch reaches the same linked
+comparison call with the operands from its own checked path. -/
+def EqualDispatch (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  let m := DigestLayout.memory i count sig (Script.payToPubKeyHashScript h)
+  HashThrough i count sig h signature key fun c =>
+    ∃ t z w v, AfterPublication m i sig h signature key c t ∧
+      ReadyHash m i sig h signature key t z ∧ PushedHash m i sig h signature key z w ∧
+      EqualCall m i sig h signature key w v
+
+/-- The selected input reaches the first instruction of the linked
+EQUALVERIFY handler with charge three, before any comparison. -/
+theorem equalDispatch (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    EqualDispatch i count sig h signature key := by
+  have ok := DigestLayout.ordered valid fit (unlock.pairLength.trans (by decide))
+    ((keyHashLength size).le.trans (by decide))
+  obtain ⟨images, ctx⟩ := lockingContext size ok
+  apply HashThrough.continueWith (keyHashPushed valid fit unlock size)
+  rintro _ _ _ _ ⟨t, z, w, post, ready, pushed⟩
+  obtain ⟨v, called⟩ := pushed.dispatch (DigestLayout.setup ok).1 images (DigestLayout.image ok)
+    ctx (DigestLayout.reload ok 22 rfl (text 24 rfl (by decide +kernel)))
+    (DigestLayout.reload ok 29 rfl (text 30 rfl (by decide +kernel))) size
+  exact ⟨t, z, w, v, post, ready, pushed, called⟩
+
+
+end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

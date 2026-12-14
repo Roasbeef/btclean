@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.ExecuteHashFrame
+import BtcLean.Impl.ISA.RV64.ExecuteHandlerFrame
 
 /-!
   # The live OP_HASH160 entry on RV64
@@ -86,52 +86,10 @@ theorem ReadPath.atHash
     (array : DisjointRead (dispatchBase old) 472 main (24 * 1003)) :
     AtHash p live m old vm main ra g data index bytes pos capacity.toNat d
       ordinal count step w := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, post⟩ := id path
-  obtain ⟨size, published, _, current, opcode, _, _, _, _, _, effects⟩ := post
-  have previous := published.2.2.1
-  have view := previous.view
-  rw [size] at view
-  have field (off : Word) (k : Nat) (fits : off.toNat + k ≤ 440)
-      (miss : ∀ j : Fin k, 8 ≤ (off + word j.val - 376).toNat) :
-      readLE w.mem (vm + off) k = readLE t.mem (vm + off) k := by
-    rw [mem]
-    exact hashMemory_read (by simpa using h.clear.field off.toNat k fits)
-      (DisjointRead.atOffsets vm miss) _ _
-  have kept : Preserved live old 296 m w.mem := by
-    rw [mem]
-    exact hashMemory_live (effects.refreshLive ready.kept free engine) engine free frame _
-  refine ⟨⟨t, path, trace, mem⟩, call, ?_, ?_, ?_, (effects.keepControl clear).trans ?_,
-    ⟨⟨?_, ?_, ?_, ?_⟩, image.afterTables ctx.outside kept, ?_, ?_, (env.after kept).disabled⟩,
-    ?_, ?_, ?_, ?_, ?_, kept⟩
-  · rw [mem]
-    exact hashMemory_links h _ _
-  · have saved := (separate clear).1
-    have calls := effects.refreshCalls ready.calls saved
-    rw [← pushTop] at saved calls
-    rw [mem, ← pushTop]
-    exact hashMemory_saved saved calls _
-  · simp (disch := decide) only [PushFields, field]
-    exact effects.pushFields ready.fields clear
-  · simp (disch := decide) only [PushControl, field, and_self]
-  · exact (field 176 8 (by decide) (by decide)).trans view.basePtr
-  · rw [BitVec.add_assoc, field _ _ (by decide) (by decide)]
-    simpa [BitVec.add_assoc] using view.size
-  · rw [BitVec.add_assoc, field _ _ (by decide) (by decide)]
-    simpa [BitVec.add_assoc, hashToken, Script.Token.byteSize, Script.Token.lengthFieldSize]
-      using view.cursor
-  · exact fun j hj => (kept.byte ctx.backing ctx.outside.1 hj).trans (ctx.contents j hj)
-  · rw [BitVec.add_assoc, field _ _ (by decide) (by decide)]
-    simpa [BitVec.add_assoc] using previous.capacity
-  · rw [BitVec.add_assoc, field _ _ (by decide) (by decide)]
-    simpa [BitVec.add_assoc] using previous.clear
-  · rw [field _ _ (by decide) (by decide), current]
-  · rw [field _ _ (by decide) (by decide), opcode]
-  · rw [mem]
-    exact hashMemory_count h _ _
-  · simp (disch := decide) only [SliceAt, BitVec.add_assoc, field]
-    simpa [SliceAt, BitVec.add_assoc] using effects.header layout (slots := 1003) ready.header
-  rw [mem]
-  intro i hi off fits
-  exact (hashMemory_slots h _ count i hi off fits).trans (effects.keepSlots h array i hi off fits)
+  have reached := path.handlerFrame ready (by rfl) mem env image ctx layout engine clear free
+    frame h array
+  exact ⟨⟨t, path, trace, mem⟩, call, reached.links, reached.calls, reached.fields,
+    reached.control, reached.input, reached.current, reached.opcode, reached.charged,
+    reached.header, reached.previous, reached.kept⟩
 
 end BtcLean.Impl.ISA.RV64.Execute

@@ -472,6 +472,10 @@ Checked claims:
   checks the linked RV64 runtime's twenty-byte comparison. Five
   groups suffice even for unaligned inputs, with an early return
   on the first mismatching group.
+* [RV64.EngineWitness.KeyHash.equalDispatch](RV64/EngineWitnessEqualDispatch.lean)
+  checks the next Step and reaches OP_EQUALVERIFY with all four
+  items intact. The top two slices match precisely when the key
+  hashes to the locking commitment.
 * [RV64.EngineWitness.KeyHash.keyHashPushed](RV64/EngineWitnessKeyHashPushed.lean)
   checks the post-HASH160 stack limit and pushes the locking
   script's twenty bytes above the intact signature, key and digest.
