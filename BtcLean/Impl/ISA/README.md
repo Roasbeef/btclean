@@ -973,6 +973,9 @@ Checked claims:
 * [X86.Execute.PushReady.enterEqualVerify](X86/ExecuteEqualCheck.lean)
   checks the additional x86-64 switch for opcodes 126 through
   153 and charges OP_EQUALVERIFY before its dispatch branch.
+* [X86.Execute.memEqual](X86/ExecuteMemEqual.lean)
+  checks the linked runtime comparison of two 20-byte slices. The
+  returned low byte is one exactly when all twenty byte pairs match.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

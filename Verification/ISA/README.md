@@ -1144,6 +1144,15 @@ charges one operation and reaches the OP_EQUALVERIFY dispatch
 branch. No comparison has run.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteEqualCheck`.
 
+[X86.Execute.memEqual](../../BtcLean/Impl/ISA/X86/ExecuteMemEqual.lean)
+checks x86-64 `runtime.memequal` on distinct pointers to two
+20-byte ranges. The scalar path reads unaligned words at offsets
+zero, eight and twelve. A mismatch on either of the first
+two words returns early. The final load overlaps the previous one
+by four bytes. The proof checks RET, the result in AL and
+preservation of all memory. The caller supplies both arguments.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteMemEqual`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
