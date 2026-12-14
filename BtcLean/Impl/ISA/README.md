@@ -966,6 +966,9 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.keyHashPushed](X86/EngineWitnessKeyHashPushed.lean)
   checks the direct push of the locking hash above the original
   signature, key and computed digest. Step resumes at byte 23.
+* [X86.Execute.PushReady.enterEqualVerify](X86/ExecuteEqualCheck.lean)
+  checks the additional x86-64 switch for opcodes 126 through
+  153 and charges OP_EQUALVERIFY before its dispatch branch.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

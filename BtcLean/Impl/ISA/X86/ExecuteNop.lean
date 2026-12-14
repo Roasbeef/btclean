@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.ExecuteSecondToken
+import BtcLean.Impl.ISA.X86.ExecuteEnabled
 
 /-!
   # Counting opcodes on x86-64
@@ -45,8 +45,8 @@ def nopStores (m : Memory) (sp vm : Word) : Memory :=
 
 /-- The linked executeOpcode path checks the byte and the engine,
 increments the operation count and issues the dispatch call. -/
-def Counted (p : Permissions) (op : UInt8) (n : Nat) : Prop :=
-  ∀ {m : Memory} {r : Nat → Word} {f : Flags} {sp fs vm : Word},
+def CountedOn (p : Permissions) (op : UInt8) (n : Nat) (m : Memory) : Prop :=
+  ∀ {r : Nat → Word} {f : Flags} {sp fs vm : Word},
     Mapped btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode m →
     UserSpan p.executable btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode.size →
     UserSpan p.readable (r 3) 1 → readLE m (r 3) 1 = op.toBitVec.zeroExtend 64 →
@@ -61,35 +61,43 @@ def Counted (p : Permissions) (op : UInt8) (n : Nat) : Prop :=
       t.regs 0 = vm ∧ t.regs 3 = r 3 ∧ t.regs 1 = r 1 ∧ t.regs 7 = r 7 ∧ t.regs 6 = r 6 ∧
       t.mem = nopStoresAt m sp vm (n + 1))
 
+/-- The count path for opcodes that need no further table read. -/
+def Counted (p : Permissions) (op : UInt8) (n : Nat) : Prop :=
+  ∀ {m : Memory}, CountedOn p op n m
+
 /-- The counter path for OP_NOP. -/
 def CountNop (p : Permissions) (n : Nat) : Prop := Counted p 97 n
 
-/-- A counted opcode outside the disabled arithmetic range, other
-than VERIF, VERNOTIF and CODESEPARATOR, takes the common dispatch
-path on a plain active script. -/
-theorem countedRange {op : UInt8} {n : Nat} (bound : n < 201)
-    (lo : 96 < op.toNat) (range : op.toNat ≤ 125 ∨ 154 ≤ op.toNat)
-    (legal : op.toNat ≠ 101 ∧ op.toNat ≠ 102) (ordinary : op.toNat ≠ 171) :
-    Counted p op n := by
-  intro m r f sp fs vm mapped ex read byte engine writable safe record count tap depth minimal
+private theorem via {s t : State} {P : State → Prop}
+    (path : CheckedTrace p s t) (tail : CheckedArrives p t P) :
+    ∃ v, CheckedTrace p s v ∧ P v := by
+  obtain ⟨_, v, rest, ok⟩ := tail
+  exact ⟨v, path.trans rest, ok⟩
+
+/-- Once the disabled-opcode check reaches the reserved-byte test,
+a counted non-reserved opcode other than CODESEPARATOR follows
+the common dispatch path on a plain active script. -/
+theorem countEnabled {op : UInt8} {n : Nat} (bound : n < 201)
+    (lo : 96 < op.toNat) (legal : op.toNat ≠ 101 ∧ op.toNat ≠ 102)
+    (ordinary : op.toNat ≠ 171) (gate : EnabledAt p op m) : CountedOn p op n m := by
+  intro r f sp fs vm mapped ex read byte engine writable safe record count tap depth minimal
     ptr pos write
-  x86_block mapped
-  simp only [zeroAdd, addZero, byte]
-  refine ⟨read, ?_⟩
+  obtain ⟨initial, ⟨pc, a, fl, mem, tls⟩, path, start, same, seg, value, kept⟩ :=
+    gate (r := r) (f := f) (fs := fs) mapped ex read byte
+  dsimp only at start same seg value kept
+  subst pc mem tls
+  refine ⟨initial, via path ?_⟩
   have eq : (op.toBitVec.zeroExtend 64).toNat = op.toNat := by simp
   have byteBound := op.toNat_lt
-  have high : (27 : Word).toNat < (op.toBitVec.zeroExtend 64 + -126).toNat := by
-    rw [BitVec.toNat_add]
-    change 27 < ((op.toBitVec.zeroExtend 64).toNat + 18446744073709551490) % 2 ^ 64
-    omega
-  rw [ite_eq_left (by rw [Bool.not_eq_true']; exact Bool.eq_false_iff.mpr (above high))]
   have scaled : (op.toBitVec.zeroExtend 64 <<< 56).toNat = op.toNat * 2 ^ 56 := by
     rw [BitVec.toNat_shiftLeft]
     rw [eq]
     omega
   x86_block mapped
+  rw [value]
   rw [ite_eq_right (by rw [beq_iff_eq]; intro h; rw [h] at scaled; simp at scaled; omega)]
   x86_block mapped
+  rw [value]
   rw [ite_eq_left (by
     simp only [Bool.not_eq_true', beq_eq_false_iff_ne]
     intro h
@@ -97,10 +105,11 @@ theorem countedRange {op : UInt8} {n : Nat} (bound : n < 201)
     simp at scaled
     omega)]
   x86_block mapped
-  simp only [zeroAdd, ptr, tap]
+  simp (disch := decide) only [kept, zeroAdd, ptr, tap]
   refine ⟨Spend.xSlot engine (by decide), ?_⟩
   rw [ite_eq_right (by decide)]
   x86_block mapped
+  rw [value]
   rw [ite_eq_right (by
     simp only [Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq]
     rintro (h|h)
@@ -110,7 +119,7 @@ theorem countedRange {op : UInt8} {n : Nat} (bound : n < 201)
     simp at scaled
     omega)]
   x86_block mapped
-  simp only [zeroAdd, ptr, count]
+  simp (disch := decide) only [kept, zeroAdd, ptr, count]
   refine ⟨Spend.xSlot engine (by decide), Spend.xSlot writable (by decide), ?_⟩
   have next : word n + 1 = word (n + 1) := (BitVec.ofNat_add ..).symm
   have valid : (word (n + 1)).toInt ≤ (201 : Word).toInt := by
@@ -122,7 +131,8 @@ theorem countedRange {op : UInt8} {n : Nat} (bound : n < 201)
   x86_block image
   rw [ite_eq_left (decide_eq_true valid)]
   x86_block image
-  simp only [zeroAdd, addZero, (record.storeField 376 8 (by decide)).read_store, byte]
+  simp (disch := decide) only [kept, zeroAdd, addZero,
+    (record.storeField 376 8 (by decide)).read_store, byte]
   refine ⟨read, ?_⟩
   rw [ite_eq_left (by
     simp only [Bool.not_eq_true', beq_eq_false_iff_ne]
@@ -131,19 +141,32 @@ theorem countedRange {op : UInt8} {n : Nat} (bound : n < 201)
     simp at scaled
     omega)]
   x86_block image
-  simp (disch := decide) only [zeroAdd, ptr, DisjointRead.read_field, depth]
+  simp (disch := decide) only [kept, zeroAdd, ptr, DisjointRead.read_field, depth]
   iterate 2 refine ⟨Spend.xSlot engine (by decide), ?_⟩
   rw [ite_eq_left (by decide)]
   x86_block image
-  simp (disch := decide) only [zeroAdd, ptr, DisjointRead.read_field, minimal]
+  simp (disch := decide) only [kept, zeroAdd, ptr, DisjointRead.read_field, minimal]
   refine ⟨Spend.xSlot engine (by decide), ?_⟩
   rw [ite_eq_left (by decide)]
   x86_block image
-  simp only [pos, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
-  refine ⟨Spend.xSlot write (by decide), ?_, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-    ptr, rfl, rfl, rfl, rfl, rfl⟩
-  dsimp only
-  decide
+  simp (disch := decide) only [kept, pos, BitVec.sub_eq_add_neg, BitVec.add_assoc,
+    BitVec.reduceNeg, BitVec.reduceAdd]
+  refine ⟨Spend.xSlot write (by decide), ?_, _, .refl, rfl, rfl, ?_, ?_, rfl, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, rfl⟩
+  · dsimp only
+    decide
+  all_goals
+    simp (disch := decide) only [put_apply, ite_eq_right, kept, ptr]
+
+/-- A counted opcode outside the disabled arithmetic range, other
+than VERIF, VERNOTIF and CODESEPARATOR, takes the common dispatch
+path on a plain active script. -/
+theorem countedRange {op : UInt8} {n : Nat} (bound : n < 201)
+    (lo : 96 < op.toNat) (range : op.toNat ≤ 125 ∨ 154 ≤ op.toNat)
+    (legal : op.toNat ≠ 101 ∧ op.toNat ≠ 102) (ordinary : op.toNat ≠ 171) :
+    Counted p op n := by
+  intro m
+  exact countEnabled bound lo legal ordinary (enabledRange range)
 
 /-- With fewer than 201 preceding operations, any eligible byte
 from OP_NOP through OP_TUCK reaches dispatchOpcode. -/

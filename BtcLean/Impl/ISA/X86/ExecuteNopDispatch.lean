@@ -163,9 +163,10 @@ theorem OpcodeCall.inspectNop
       u.mem = nopInspect heap (child old) ∧ Preserved live old 296 m u.mem) :=
   call.inspectCounted env ctx code free keep
 
-/-- For an eligible counted byte, the dispatch stages read the same
-record and jump through its linked target with the original nil slice. -/
-theorem OpcodeCall.countedWith {op : UInt8} {n : Nat} (counter : Counted p op n)
+/-- The opcode check can read protected tables from the reached
+memory. The dispatcher then uses the same record and data slice. -/
+theorem OpcodeCall.countedUsing {op : UInt8} {n : Nat}
+    (counter : ∀ {out}, Preserved live old 296 m out → CountedOn p op n out)
     (call : OpcodeCall heap (child old) fs vm (r 14) op t)
     (engine : Allocated p live old vm 440) (env : Setup p live old m)
     (ctx : Parsing p live m old (r 14) (r 0) pk)
@@ -195,7 +196,7 @@ theorem OpcodeCall.countedWith {op : UInt8} {n : Nat} (counter : Counted p op n)
   obtain ⟨count, depth, _, minimal⟩ := context
   obtain ⟨_, ⟨pc, b, fl', out, tls⟩, check, start, pos, bp', tg, seg', l', u',
       obj, rec', pay, size, room, stored⟩ :=
-    counter (r := a) (f := fl) (fs := fs) (code.execute.after inspect).1 image.2.1
+    counter inspect (r := a) (f := fl) (fs := fs) (code.execute.after inspect).1 image.2.1
       (by rw [value]; exact recordAccess code.table op) (by rw [value]; exact recordByte)
       engine.1.2.1 engine.2.1 (engine.apart image.2.2.1) (by rw [value]; exact access)
       ((same _ _ (by decide)).trans count) ((same _ _ (by decide)).trans tap)
@@ -222,6 +223,22 @@ theorem OpcodeCall.countedWith {op : UInt8} {n : Nat} (counter : Counted p op n)
     jump.run (code.dispatch.after kept).1 dispatch.2.1 (code.targets.after kept).1
       code.targets.2.1 code.table ((ctx.afterTables kept).2 op).1
   exact ⟨initial, w, run.trans (check.trans (enter.trans trace)), result⟩
+
+/-- For an eligible counted byte, the dispatch stages read the same
+record and jump through its linked target with the original nil slice. -/
+theorem OpcodeCall.countedWith {op : UInt8} {n : Nat} (counter : Counted p op n)
+    (call : OpcodeCall heap (child old) fs vm (r 14) op t)
+    (engine : Allocated p live old vm 440) (env : Setup p live old m)
+    (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (code : DispatchImages p live old m) (free : StackClear live old)
+    (clear : Clear old vm 440) (keep : Preserved live old 296 m heap)
+    (tap : readLE heap (vm + 424) 8 = 0) (context : NopContextAt heap vm n) :
+    CheckedArrives p t
+      (Handler (nopStoresAt (nopInspect heap (child old)) (child old) vm (n + 1))
+        (child old) fs vm (r 14) op) := by
+  apply call.countedUsing (n := n) _ engine env ctx code free clear keep tap context
+  intro out _
+  exact @counter out
 
 /-- When the operation count is below 201, a call for OP_NOP
 reaches the linked handler with the incremented count. -/

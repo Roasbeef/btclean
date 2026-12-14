@@ -1134,6 +1134,16 @@ to Step +331 at cursor 23 with depth four, opcode index two and
 charge two. OP_EQUALVERIFY and OP_CHECKSIG have yet to run.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessKeyHashPushed`.
 
+[X86.Execute.PushReady.enterEqualVerify](../../BtcLean/Impl/ISA/X86/ExecuteEqualCheck.lean)
+checks the x86-64 executeOpcode switch on bytes 126 through 153.
+Its 28 absolute pointers send 130, 135 through 140 and 143 through
+148 to the reserved-opcode test, and all others to the disabled
+branch. Outside the range, the code skips the table. With byte
+136 at a live cursor and the table loaded, the linked caller
+charges one operation and reaches the OP_EQUALVERIFY dispatch
+branch. No comparison has run.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteEqualCheck`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

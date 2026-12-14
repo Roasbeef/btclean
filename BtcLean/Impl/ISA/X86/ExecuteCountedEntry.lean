@@ -35,9 +35,9 @@ variable {u w : State} {bytes sig rest : List UInt8} {pos start cap count : Nat}
 
 variable {byte : UInt8}
 
-/-- An enabled counted opcode in the indicated ranges, excluding
-OP_CODESEPARATOR, reaches its indexed handler with the stack intact. -/
-theorem PushReady.enterCounted {sigLen : Word}
+/-- A checked opcode test on any preserved input lets Step read
+and charge the active instruction before dispatch. -/
+theorem PushReady.enterCountedUsing {sigLen : Word}
     (ready : PushReady live m old fs vm main (r 5) ra (r 14) (r 0) index bytes pos capacity.toNat
       d ordinal (word count) t)
     (h : Success p live old fs vm pair m r script sigLen sigCap main alt s)
@@ -49,8 +49,8 @@ theorem PushReady.enterCounted {sigLen : Word}
     (outside : DisjointRead main (24 * 1003) (child old) 440)
     (bound : bytes.length ≤ 10000) (charge : count < 201) (depth : d ≤ 1000)
     (op : bytes[pos]'ready.remaining.1 = byte) (lo : 96 < byte.toNat)
-    (range : byte.toNat ≤ 125 ∨ 154 ≤ byte.toNat)
-    (legal : byte.toNat ≠ 101 ∧ byte.toNat ≠ 102) (ordinary : byte.toNat ≠ 171) :
+    (legal : byte.toNat ≠ 101 ∧ byte.toNat ≠ 102) (ordinary : byte.toNat ≠ 171)
+    (gate : ∀ {out}, Preserved live old 296 m out → EnabledAt p byte out) :
     Spend.Parses (bytes.drop (pos + 1)) ∧
     ∃ u, ReadOpcode p t (child old) vm (r 0) bytes pos capacity.toNat ⟨byte, []⟩
         (bytes.drop (pos + 1)) ordinal (word count) u ∧
@@ -77,9 +77,35 @@ theorem PushReady.enterCounted {sigLen : Word}
   have call := path.oneCall single
   rw [ready.entry.2.2.2.2.1, ready.entry.2.2.2.2.2.1] at call
   obtain ⟨initial, w, run, handler⟩ :=
-    call.countedWith (countedRange charge lo range legal ordinary) engine env
+    call.countedUsing (fun kept => countEnabled charge lo legal ordinary (gate kept)) engine env
       (frameAccess image ctx) code free clear keep tap ⟨cnt, cond, alt, minimal⟩
   exact ⟨parsed, u, path, initial, w, run,
     handler.countedFields ready path one engine env image ctx space free gap keep depth⟩
+
+/-- An enabled counted opcode in the indicated ranges, excluding
+OP_CODESEPARATOR, reaches its indexed handler with the stack intact. -/
+theorem PushReady.enterCounted {sigLen : Word}
+    (ready : PushReady live m old fs vm main (r 5) ra (r 14) (r 0) index bytes pos capacity.toNat
+      d ordinal (word count) t)
+    (h : Success p live old fs vm pair m r script sigLen sigCap main alt s)
+    (env : Setup p live old m) (images : Images p live old m)
+    (image : ParserImage p live m old (r 14))
+    (ctx : ParseInput p live m old (r 14) (r 0) capacity bytes)
+    (code : DispatchImages p live old m)
+    (free : StackClear live old) (clear : Clear old vm 440)
+    (outside : DisjointRead main (24 * 1003) (child old) 440)
+    (bound : bytes.length ≤ 10000) (charge : count < 201) (depth : d ≤ 1000)
+    (op : bytes[pos]'ready.remaining.1 = byte) (lo : 96 < byte.toNat)
+    (range : byte.toNat ≤ 125 ∨ 154 ≤ byte.toNat)
+    (legal : byte.toNat ≠ 101 ∧ byte.toNat ≠ 102) (ordinary : byte.toNat ≠ 171) :
+    Spend.Parses (bytes.drop (pos + 1)) ∧
+    ∃ u, ReadOpcode p t (child old) vm (r 0) bytes pos capacity.toNat ⟨byte, []⟩
+        (bytes.drop (pos + 1)) ordinal (word count) u ∧
+      CheckedArrives p u (AtCounted live m old fs vm main (r 5) ra (r 14) (r 0) index bytes
+        pos capacity.toNat d count ordinal byte t u) := by
+  apply ready.enterCountedUsing h env images image ctx code free clear outside bound charge
+    depth op lo legal ordinary
+  intro out _
+  exact enabledRange range
 
 end BtcLean.Impl.ISA.X86.Execute

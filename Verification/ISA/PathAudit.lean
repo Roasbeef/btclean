@@ -621,6 +621,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessHashPublished
 import BtcLean.Impl.ISA.X86.EngineWitnessHashStep
 import BtcLean.Impl.ISA.X86.EngineWitnessHashReady
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHashPushed
+import BtcLean.Impl.ISA.X86.ExecuteEqualCheck
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -2518,6 +2519,7 @@ private def forEachCheckedPath
     ``ISA.X86.EngineWitness.KeyHash.hashStep,
     ``ISA.X86.EngineWitness.KeyHash.hashReady,
     ``ISA.X86.EngineWitness.KeyHash.keyHashPushed,
+    ``ISA.X86.Execute.PushReady.enterEqualVerify,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -4079,6 +4081,33 @@ private def forEachCheckedPath
           ``ISA.X86.Execute.repeatAfter, ``ISA.X86.Execute.HandlerWith.push,
           ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block, ``BtcLean.Hash160.hash160] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Execute.PushReady.enterEqualVerify then
+      for (caller, parts) in [
+          (n, [``ISA.X86.Execute.PushReady.enterCountedUsing,
+            ``ISA.X86.Execute.enabledEqualVerify]),
+          (``ISA.X86.Execute.enabledEqualVerify, [``ISA.X86.Execute.switchEntry]),
+          (``ISA.X86.Execute.switchEntry, [``ISA.X86.Execute.switchRead,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.switchRead, [``ISA.X86.Execute.switchTargets,
+            ``Btcd.RiscV.Text.readText]),
+          (``ISA.X86.Execute.switchTarget, [``ISA.X86.Execute.passesSwitch]),
+          (``ISA.X86.Execute.PushReady.enterCountedUsing, [``ISA.X86.Execute.PushReady.readOne,
+            ``ISA.X86.Execute.ReadOpcode.oneCall, ``ISA.X86.Execute.ReadOpcode.readContext,
+            ``ISA.X86.Execute.countEnabled, ``ISA.X86.Execute.OpcodeCall.countedUsing,
+            ``ISA.X86.Execute.Handler.countedFields]),
+          (``ISA.X86.Execute.OpcodeCall.countedUsing, [
+            ``ISA.X86.Execute.OpcodeCall.inspectCounted, ``ISA.X86.Execute.dispatchEntry,
+            ``ISA.X86.Execute.AtJump.run]),
+          (``ISA.X86.Execute.AtJump.run, [``ISA.X86.Execute.AtJumpWith.run]),
+          (``ISA.X86.Execute.countEnabled, [``ISA.X86.checked_arrives_block])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.SpendImages.btcdAMD64ExecuteTargets,
+          ``ISA.SpendImages.btcdAMD64OpcodeTargets, ``ISA.X86.Execute.switchTarget,
+          ``ISA.X86.Execute.passesSwitch, ``ISA.X86.Opcode.jump, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [
           (n, [``ISA.X86.EngineWitness.KeyHash.reach, ``ISA.X86.EngineWitness.KeyHash.toHash,
@@ -4087,10 +4116,15 @@ private def forEachCheckedPath
             ``ISA.X86.Execute.Hash160Path.item]),
           (``ISA.X86.Execute.PushReady.hash160, [``ISA.X86.Execute.PushReady.enterCounted,
             ``ISA.X86.Execute.AtCounted.hash160]),
-          (``ISA.X86.Execute.PushReady.enterCounted, [``ISA.X86.Execute.PushReady.readOne,
+          (``ISA.X86.Execute.PushReady.enterCounted, [``ISA.X86.Execute.PushReady.enterCountedUsing,
+            ``ISA.X86.Execute.enabledRange]),
+          (``ISA.X86.Execute.PushReady.enterCountedUsing, [``ISA.X86.Execute.PushReady.readOne,
             ``ISA.X86.Execute.ReadOpcode.oneCall, ``ISA.X86.Execute.ReadOpcode.readContext,
-            ``ISA.X86.Execute.countedRange, ``ISA.X86.Execute.OpcodeCall.countedWith,
+            ``ISA.X86.Execute.countEnabled, ``ISA.X86.Execute.OpcodeCall.countedUsing,
             ``ISA.X86.Execute.Handler.countedFields]),
+          (``ISA.X86.Execute.countedRange, [``ISA.X86.Execute.enabledRange,
+            ``ISA.X86.Execute.countEnabled]),
+          (``ISA.X86.Execute.OpcodeCall.countedWith, [``ISA.X86.Execute.OpcodeCall.countedUsing]),
           (``ISA.X86.Execute.AtCounted.hash160, [``ISA.X86.Execute.hash160Target,
             ``ISA.X86.Execute.callHash160]),
           (``ISA.X86.Execute.countedAt, [``ISA.X86.Execute.countedRange]),
@@ -4102,6 +4136,7 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.Execute.executePairDup, ``ISA.X86.Execute.dupOne,
           ``ISA.X86.Execute.AtJumpWith.run, ``ISA.X86.Execute.Hash160Entry.item,
+          ``ISA.X86.Execute.countedRange, ``ISA.X86.Execute.OpcodeCall.countedWith,
           ``ISA.X86.Execute.PushItem.keep, ``ISA.SpendImages.btcdAMD64OpcodeHash160Base,
           ``ISA.SpendImages.btcdAMD64OpcodeTargets, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
