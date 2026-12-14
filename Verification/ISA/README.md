@@ -1722,6 +1722,29 @@ selected scripts, entry memory and access assumptions. It does not
 require a representation of witness contents or a signature checker.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyCountSpend`.
 
+[Verify.returns_invalid](../../BtcLean/Impl/ISA/RV64/VerifyInvalidSpend.lean)
+checks the selected input from Core RV64 VerifyScript entry to return.
+With an empty scriptSig and SIGPUSHONLY off, a locking script of at
+most 10,000 bytes fails with optional status 15 when its first byte
+is OP_RESERVED, OP_VER, OP_VERIF, OP_VERNOTIF, OP_RESERVED1, OP_RESERVED2
+or any byte from 187 to 255. The [base interpreter](../../BtcLean/Impl/ISA/Spend/Invalid.lean)
+rejects before examining the suffix or the witness.
+
+[Eval.firstHandler](../../BtcLean/Impl/ISA/RV64/EvalFirstHandler.lean)
+connects the first token read and the active selector from interpreter
+entry. It covers every byte above OP_PUSHDATA4 except OP_CODESEPARATOR.
+OP_RESERVED leaves the operation count unchanged. The other 74 bytes
+in the rejection proof cost one operation each. The six named bytes
+use the linked table. The default branch for undefined bytes needs
+no table read. Both reach the [same error code](../../BtcLean/Impl/ISA/RV64/EvalInvalidError.lean)
+at offset 840. Four resolved memset calls require responses.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyInvalidSpend`
+and `lake env lean Verification/ISA/PathAudit.lean`.
+[CoreSpendCheck](CoreSpendCheck.lean) runs 300 cases with inline and
+indirect storage, varying the error pointer and including a later
+truncated push in the indirect script.
+
 [Verify.returns_disabled](../../BtcLean/Impl/ISA/RV64/VerifyDisabledSpend.lean)
 starts at VerifyScript with an empty scriptSig, SIGPUSHONLY off and a
 locking script of at most 10,000 bytes. When the first opcode is disabled,

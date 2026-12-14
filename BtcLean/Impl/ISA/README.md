@@ -928,6 +928,11 @@ Checked claims:
   [Script step](Spend/Separator.lean) on the operation count, opcode
   number and start of the suffix. [Eval.separatorChecked](RV64/EvalSeparatorChecked.lean)
   also identifies the stack error branch above 1,000 items.
+* [Eval.firstHandler](RV64/EvalFirstHandler.lean) reaches the linked
+  handler from the start of the RV64 interpreter for any first byte
+  above OP_PUSHDATA4 except OP_CODESEPARATOR. [Eval.returns_invalid](RV64/EvalInvalid.lean)
+  uses that result for all six reserved or VERIF bytes and 69 undefined
+  bytes through the [status 15 return](RV64/EvalInvalidError.lean).
 * [Eval.dispatchOpcode](RV64/EvalOpcode.lean) checks all 256 bytes
   from reader success to the next branch in active RV64 base Script
   with at most 520 data bytes and constant-script-code policy off.
@@ -1122,6 +1127,11 @@ Checked claims:
   OP_NOPs and one OP_1 through OP_16. The original locking script
   survives both allocations. The [template calls](RV64/VerifyNonmatchingCalls.lean)
   return false and the verifier checks for an unexpected witness.
+* [Verify.returns_invalid](RV64/VerifyInvalidSpend.lean) proves that
+  an invalid or VERIF first byte rejects the selected input on RV64,
+  in agreement with [scriptCheck](Spend/Invalid.lean). The unlocking
+  script is empty, SIGPUSHONLY is off and the locking script fits
+  within 10,000 bytes.
 * [Verify.returns_disabled](RV64/VerifyDisabledSpend.lean) proves
   rejection on RV64 when the unlocking script is empty and the
   locking script starts with any disabled opcode. With SIGPUSHONLY
