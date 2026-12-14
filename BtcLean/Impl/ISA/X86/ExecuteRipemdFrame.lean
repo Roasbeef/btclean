@@ -41,7 +41,8 @@ theorem ripemdStores_saved (m : Memory) (sp : Word) :
     readLE heap (sp + 384#64) 8 = readLE m (sp + 384#64) 8 := by
   simp (disch := decide) only [ripemdStores, DisjointRead.read_field, Scan.read_eight, and_self]
 
-private theorem byteOfWord (m : Memory) (a : Word) (i : Fin 8) :
+/-- Extracting one byte from a loaded word returns the corresponding memory byte. -/
+theorem byteOfWord (m : Memory) (a : Word) (i : Fin 8) :
     ((readLE m a 8) >>> (8 * i.val)).truncate 8 = m (a + word i.val) := by
   obtain ⟨i, hi⟩ := i
   apply BitVec.eq_of_getLsbD_eq

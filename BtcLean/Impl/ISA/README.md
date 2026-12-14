@@ -919,6 +919,9 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.ripemdSumReply](X86/EngineWitnessSumResult.lean)
   checks the call to Sum and its modeled return at +187. The caller's
   twenty output bytes equal RIPEMD-160 of SHA-256 of the selected key.
+* [X86.EngineWitness.KeyHash.hashReturned](X86/EngineWitnessHashReturned.lean)
+  checks the linked returns of Ripemd160 and Hash160. At opcodeHash160
+  +103 the caller has the twenty HASH160 bytes of the selected key.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

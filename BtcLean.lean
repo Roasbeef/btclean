@@ -1242,6 +1242,13 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSumEntry
 import BtcLean.Impl.ISA.X86.EngineWitnessSumReply
 import BtcLean.Impl.ISA.X86.EngineWitnessSumEffect
 import BtcLean.Impl.ISA.X86.EngineWitnessSumResult
+import BtcLean.Impl.ISA.X86.ExecuteDigestTransfer
+import BtcLean.Impl.ISA.X86.ExecuteRipemdReturn
+import BtcLean.Impl.ISA.X86.ExecuteDigestReturn
+import BtcLean.Impl.ISA.X86.EngineWitnessDigestTransfer
+import BtcLean.Impl.ISA.X86.EngineWitnessRipemdReturn
+import BtcLean.Impl.ISA.X86.EngineWitnessDigestReturn
+import BtcLean.Impl.ISA.X86.EngineWitnessHashReturned
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

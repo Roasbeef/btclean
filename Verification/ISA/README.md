@@ -1077,6 +1077,15 @@ twenty-byte hash of the selected key. The proof covers the linked
 caller and uses an explicit model for the Sum method.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessSumResult`.
 
+[X86.EngineWitness.KeyHash.hashReturned](../../BtcLean/Impl/ISA/X86/EngineWitnessHashReturned.lean)
+checks the two linked returns after the modeled Sum response. Three
+pairs of overlapping vector stores copy the digest to the opcode
+handler's stack. The actual RETs resume Hash160 at +87 and
+opcodeHash160 at +103. All twenty returned bytes equal HASH160 of
+the second unlocking push. Both original script items survive and
+the allocated output object is still zero.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessHashReturned`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
