@@ -444,6 +444,9 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceRead
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceCurrent
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceLayout
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceHeap
+import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceSpill
+import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceSafe
+import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceAllocator
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceAdvance
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceInsert
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequencePath

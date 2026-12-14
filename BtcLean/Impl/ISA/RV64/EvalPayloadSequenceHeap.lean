@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceLayout
+import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceSafe
 
 /-!
   # Runtime contracts for RV64 interpreter pushes
@@ -28,7 +28,8 @@ open StackCopy (beforeMove bothArrays)
 
 /-- A full-stack insertion needs two allocation responses, an optional
 copy and one release. A push with room uses a single allocation and an
-optional copy. All actual requests share the interpreter's responder. -/
+optional copy, permitting two retired save slots. All requests
+share the interpreter's responder. -/
 def InsertHeap (p : Permissions) (live : Word → Prop) (response : State → Option State)
     (base fn array buf : Word) (d count n : Nat) (s : State) : Prop :=
   let sp := s.regs 2
@@ -43,8 +44,8 @@ def InsertHeap (p : Permissions) (live : Word → Prop) (response : State → Op
       StackCopy.GrowDataRuntime p live response entry (sp + -112) array d n call ∧
       StackCopy.GrowRelease p live response entry fn (sp + -112) array buf d n call
   else
-    Spare.Runtime p (withBuffer live array (24 * count)) response base sp n s ∧
-    (1 < n → Memmove.Runtime p (withBuffer live array (24 * count)) fn response)
+    SpareNew p live response base sp array count n s ∧
+    (1 < n → Memmove.Runtime p (withBuffer (during live sp) array (24 * count)) fn response)
 
 /-- The same copy target remains resolved after any number of pushes. -/
 theorem Current.resolved
@@ -96,14 +97,16 @@ theorem Current.spareHeap
     (member : token ∈ Script.Token.readAll program)
     (runtime : InsertHeap p (retain live items buf cap) response (bias + coreRV64EvalScriptBase)
       fn array buf items.length count token.data.length s) :
-    Spare.Runtime p (withBuffer (retain live items buf cap) array (24 * count)) response
-      (bias + coreRV64EvalScriptBase) (s.regs 2) token.data.length s ∧
-    Spare.Library p (retain live items buf cap) response bias fn array count token.data.length
-      s.mem := by
-  rw [InsertHeap, ite_eq_right room.ne] at runtime
+    SpareNew p (retain live items buf cap) response
+      (bias + coreRV64EvalScriptBase) sp array count token.data.length s ∧
+    Spare.Library p (during (retain live items buf cap) sp)
+      response bias fn array count token.data.length s.mem := by
+  rw [InsertHeap, ite_eq_right room.ne, h.regs.1.1] at runtime
   refine ⟨runtime.1, ?_⟩
   intro many
-  obtain ⟨target, code, slot, _⟩ := h.resolved setup member many
-  exact ⟨target, retainedSpan code, retainedSpan slot, runtime.2 many⟩
+  obtain ⟨target, code, slot, low⟩ := h.resolved setup member many
+  have away := writableApart setup.copy.copy.write target.2.1.2
+  exact ⟨target, duringSpan (retainedSpan code) away, duringSpan (retainedSpan slot) low,
+    runtime.2 many⟩
 
 end BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence

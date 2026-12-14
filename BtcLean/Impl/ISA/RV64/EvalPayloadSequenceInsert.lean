@@ -86,28 +86,36 @@ theorem Current.insert
     refine ⟨fresh, _, ptr, t, ⟨step, ?_, run.trans tailRun⟩, site, next⟩
     rw [ite_eq_left rfl]
     exact ⟨rfl, path⟩
-  have layout := h.spare setup small.le room vec fits
+  have layout := allowSpills setup.copy (h.spare setup small.le room vec fits) reader top stack
+  dsimp only at layout
   obtain ⟨alloc, bulk⟩ := h.spareHeap setup room member runtime
-  obtain ⟨ptr, step, path, dataAlloc, atCheck, result⟩ :=
-    sparePush layout ok version active (by simpa only [top] using opcode) parse pos bound alloc bulk
+  obtain ⟨ptr, step, path, _, atCheck, result⟩ :=
+    sparePush layout ok version active (by simpa only [top] using opcode) parse pos bound
+      (by rw [top]; exact alloc.request) bulk
   obtain ⟨u, run, loc, held, flag, _, result⟩ := spareLimit layout path atCheck result
   rw [ite_eq_right small.ne] at loc
-  have added := result.appendItems h.stack.contents.1 ready.1 root pos ready.2.1 dataAlloc
+  rw [top] at path
+  have frame := setup.copy.copy.frame
+  have fresh := alloc.fresh (callerAligned setup.env.aligned) path
+  have added := appendDuring result h.stack.contents.1 ready.1
+    (frame.mono fun _ h => .inl h) root (by rw [stack]; exact setup.copy.copy.stackVec.2.2.2.2)
+    pos ready.2.1 fresh
   have store := installed (by simp) (by simpa using room)
     (by simpa only [List.length_append, List.length_cons, List.length_nil, stack]
           using result.stack) added reader
   have keep : Eval.Copy.Kept live sp (r 10) heap u.mem := by
     rw [← stack]
-    exact fun _ _ span _ away => result.kept _ _ (retainedSpan span)
+    exact fun _ _ span low away => result.kept _ _ (duringSpan (retainedSpan span) low)
       (away.storeField 8 8 (by decide))
   obtain ⟨t, tailRun, site, next⟩ := advance setup loc (h.regs.held held flag) small
     (h.frame.afterInsert setup.copy keep) store (by simp)
     (by simpa only [top] using result.reader.1)
     ((Eval.Copy.slot keep setup.copy.reserved 208 (by decide)).trans h.cur) src
       (fun image ex span => run.mapped
-        (path.mapped (h.images image ex span) ex (retainedSpan span)) ex.2)
+        (path.mapped (h.images image ex span) ex
+          (duringSpan (retainedSpan span) (writableApart setup.copy.copy.write ex.2))) ex.2)
   refine ⟨array, _, ptr, t, ⟨step, ?_, run.trans tailRun⟩, site, next⟩
-  rw [ite_eq_right room.ne]
-  exact ⟨rfl, rfl, path⟩
+  simp only [ite_eq_right room.ne, top, true_and]
+  exact ⟨setup.copy.copy.write, path⟩
 
 end BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence

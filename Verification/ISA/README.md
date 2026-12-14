@@ -3382,6 +3382,14 @@ last iteration reaches the balanced exit and releases the reader.
 the independent base evaluator. Replay with
 `lake build BtcLean.Impl.ISA.RV64.EvalPayloadSequence`.
 
+[Sequence.linkedResponse](../../BtcLean/Impl/ISA/RV64/EvalPayloadSequenceAllocator.lean)
+checks the RV64 operator new call at a spare insertion. The linked
+wrapper saves s0 and ra in the sixteen bytes below sp. A modeled
+malloc supplies a fresh non-null pointer. The wrapper reloads both
+words and returns to the interpreter. The proof covers this call.
+It leaves the general allocator contract explicit. Replay with
+`lake build BtcLean.Impl.ISA.RV64.EvalPayloadSequenceAllocator`.
+
 [Sequence.Current.read](../../BtcLean/Impl/ISA/RV64/EvalPayloadSequenceCurrent.lean)
 reads another token at +372. The vector end tracks the new payload
 length even if the reader keeps a larger allocation.

@@ -75,7 +75,9 @@ def Place (p : Permissions) (live : Word → Prop) (response : State → Option 
       capacity = 2 * d ∧ Full.Via p live response base fn old array buf ptr d n s inserted
     else
       capacity = count ∧ array = old ∧
-      Spare.Via p live response base fn (s.regs 2) old buf ptr count n s inserted) ∧
+      Span p.writable (s.regs 2 + -112) 112 ∧
+      Spare.Via p (during live (s.regs 2)) response base fn (s.regs 2)
+        old buf ptr count n s inserted) ∧
     CheckedTrace p inserted t
 
 /-- Either checked insertion preserves all live executable bytes. -/
@@ -87,6 +89,6 @@ theorem Place.mapped {code : Array (BitVec 8)}
   apply trace.mapped _ ex.2
   split at run
   · exact run.2.mapped image ex span
-  exact run.2.2.mapped image ex span
+  exact run.2.2.2.mapped image ex (duringSpan span (writableApart run.2.2.1 ex.2))
 
 end BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence

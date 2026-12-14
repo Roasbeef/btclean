@@ -3274,6 +3274,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.readToken
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Current.read
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.retainedSpan
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.duringSpan
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.SpareNew.request
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.SpareNew.fresh
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.allowSpills
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.appendDuring
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.linkedResponse
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Current.growth
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Current.full
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence.Current.spare

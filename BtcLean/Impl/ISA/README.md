@@ -1505,6 +1505,11 @@ Checked claims:
 * [Eval.Payload.returns_sequence](RV64/EvalPayloadSequence.lean)
   returns the complete ordered main stack after one to 1,000
   pushes and releases the temporary reader at its full capacity.
+* [Sequence.linkedResponse](RV64/EvalPayloadSequenceAllocator.lean)
+  checks the two allocator saves and the return after a modeled
+  successful malloc. [SpareNew](RV64/EvalPayloadSequenceSpill.lean)
+  permits those saves while keeping the entire reader, array and
+  existing payloads separate from the new allocation.
 * [Sequence.Current.read](RV64/EvalPayloadSequenceCurrent.lean)
   consumes one push from the remaining bytes.
   [Current.insert](RV64/EvalPayloadSequenceInsert.lean) appends
