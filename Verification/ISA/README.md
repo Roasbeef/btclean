@@ -3308,6 +3308,13 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 depth check](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCommitment.lean)
+reads the linked multiplier for 24-byte vectors. It counts three items
+on the main stack and none on the alternate stack. All four hash
+responses preserve the cursor and the charge, so the reader resumes
+at the direct push with all 23 pending bytes unchanged. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashCommitment`.
+
 The [RV64 stack after OP_HASH160](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashStacked.lean)
 holds the original signature and key, followed by the new digest.
 Two checked stores advance the payload and stack ends. The linked

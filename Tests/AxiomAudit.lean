@@ -4053,6 +4053,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Copied.append
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Copied.stacked
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.stackResult
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LoopData.after
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Writing.control
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.RipemdFinalizing.control
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Stacked.control
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.readonlyInverse
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.FromHandler.inverse
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Stacked.read
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Stacked.mapped
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Stacked.rest
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Stacked.advance
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.reachCommitment
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Suffix.continuationWithStack
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Zero.siteAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.restore

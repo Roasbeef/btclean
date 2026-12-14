@@ -1777,6 +1777,10 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachCommitment](RV64/VerifyKeyHashCommitment.lean)
+  checks the depth test and advances to the commitment push with the
+  signature, key and digest on the main stack. The alternate stack
+  is empty and two operations have been charged.
 * [RV64.VerifySplitFixture.KeyHash.stackResult](RV64/VerifyKeyHashStacked.lean)
   returns to the depth check with the original signature, public key
   and HASH160 of that key in three owned slots. The caller has freed
