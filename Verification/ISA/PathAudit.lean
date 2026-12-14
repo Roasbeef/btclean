@@ -111,6 +111,7 @@ import BtcLean.Impl.ISA.RV64.EngineTokenizer
 import BtcLean.Impl.ISA.RV64.EngineTransaction
 import BtcLean.Impl.ISA.RV64.EngineSuccess
 import BtcLean.Impl.ISA.RV64.EngineWidthOne
+import BtcLean.Impl.ISA.RV64.EngineParseComplete
 import BtcLean.Impl.ISA.RV64.ExecuteEntry
 import BtcLean.Impl.ISA.RV64.ExecuteStep
 import BtcLean.Impl.ISA.RV64.ExecuteInvoke
@@ -514,6 +515,10 @@ run_cmd do
     ``ISA.RV64.Next.checked_one,
     ``ISA.RV64.Parse.repeatCall, ``ISA.RV64.Parse.consume,
     ``ISA.RV64.Parse.loop, ``ISA.RV64.Parse.returns_widthOne,
+    ``ISA.RV64.Next.PushAccess.branch, ``ISA.RV64.Next.checked_direct,
+    ``ISA.RV64.Next.checked_length, ``ISA.RV64.Next.checked_payload,
+    ``ISA.RV64.Next.checked_prefixed, ``ISA.RV64.Next.checked_of_read,
+    ``ISA.RV64.Parse.consume_read, ``ISA.RV64.Parse.loop_complete, ``ISA.RV64.Parse.returns_complete,
     ``ISA.RV64.NewEngine.advanceParse, ``ISA.RV64.NewEngine.exitParse,
     ``ISA.RV64.NewEngine.Parsing.run, ``ISA.RV64.NewEngine.Parsing.step,
     ``ISA.RV64.NewEngine.AtLoop.parseBoth, ``ISA.RV64.NewEngine.parseScripts,
@@ -528,6 +533,9 @@ run_cmd do
     ``ISA.RV64.NewEngine.copyTransaction, ``ISA.RV64.NewEngine.installIndex,
     ``ISA.RV64.NewEngine.leaveSuccess, ``ISA.RV64.NewEngine.AtCopy.finish, ``ISA.RV64.NewEngine.Ready.finish,
     ``ISA.RV64.NewEngine.returns_widthOne,
+    ``ISA.RV64.NewEngine.stepOfReturn, ``ISA.RV64.NewEngine.AtLoop.parsePair,
+    ``ISA.RV64.NewEngine.ParseInput.run, ``ISA.RV64.NewEngine.ParseInput.step,
+    ``ISA.RV64.NewEngine.returns_complete,
     ``ISA.RV64.Execute.enter, ``ISA.RV64.Execute.firstStep, ``ISA.RV64.Execute.toStep,
     ``ISA.RV64.Execute.callNext, ``ISA.RV64.Execute.AtStep.toNext,
     ``ISA.RV64.Execute.firstNext,
@@ -1855,6 +1863,18 @@ run_cmd do
           ``ISA.RV64.Parse.consume, ``ISA.RV64.Next.checked_one,
           ``ISA.RV64.Parse.exhausted, ``ISA.RV64.Next.checked_stopped] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Next.checked_of_read then
+      for part in [``ISA.RV64.Next.checked_one, ``ISA.RV64.Next.PushAccess.branch,
+          ``ISA.RV64.Next.checked_direct, ``ISA.RV64.Next.checked_length,
+          ``ISA.RV64.Next.checked_payload, ``ISA.RV64.Next.checked_prefixed,
+          ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Parse.returns_complete then
+      for part in [``ISA.RV64.Parse.firstNext, ``ISA.RV64.Parse.receiver, ``ISA.Spend.Parses.read,
+          ``ISA.RV64.Parse.loop_complete, ``ISA.RV64.Parse.consume_read,
+          ``ISA.RV64.Next.checked_of_read, ``ISA.RV64.Parse.repeatCall, ``ISA.RV64.Parse.exhausted,
+          ``ISA.RV64.Next.checked_stopped, ``ISA.RV64.Parse.finish] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.Parsing.step then
       for part in [``ISA.RV64.NewEngine.requestParse, ``ISA.RV64.NewEngine.Parsing.run,
           ``ISA.RV64.Parse.returns_widthOne, ``ISA.RV64.NewEngine.advanceParse] do
@@ -1903,6 +1923,14 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.returns_widthOne then
       for part in [``ISA.RV64.NewEngine.initStacks, ``ISA.RV64.NewEngine.AtTokenizer.initialize,
+          ``ISA.RV64.NewEngine.AtCopy.finish, ``ISA.RV64.NewEngine.Ready.finish] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.returns_complete then
+      for part in [``ISA.RV64.NewEngine.enterLoop, ``ISA.RV64.NewEngine.AtLoop.parsePair,
+          ``ISA.RV64.NewEngine.ParseInput.step, ``ISA.RV64.NewEngine.stepOfReturn,
+          ``ISA.RV64.NewEngine.ParseInput.run, ``ISA.RV64.Parse.returns_complete,
+          ``ISA.RV64.NewEngine.Parsed.toMain, ``ISA.RV64.NewEngine.AtMain.toAlt,
+          ``ISA.RV64.NewEngine.AtAlt.toTokenizer, ``ISA.RV64.NewEngine.AtTokenizer.initialize,
           ``ISA.RV64.NewEngine.AtCopy.finish, ``ISA.RV64.NewEngine.Ready.finish] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Execute.toStep then

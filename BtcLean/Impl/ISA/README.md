@@ -271,6 +271,14 @@ Checked claims:
   version-zero parsing of a sequence of width-one opcodes returns
   a nil error. The remaining length bounds the loop. It covers the
   constant scripts via `WidthOne.constant`.
+* [RV64.Next.checked_of_read](RV64/NextSuccessAccess.lean) checks
+  the successful token return for every width, including direct pushes
+  and PUSHDATA1, PUSHDATA2 and PUSHDATA4, with the barrier off.
+* [RV64.Parse.returns_complete](RV64/ParseComplete.lean) checks the
+  linked parser through return for every represented version-zero
+  script whose tokens consume the entire byte list. The parser returns
+  a nil error and keeps the saved link and reads outside the 248-byte
+  parser area and nested link slot.
 * [RV64.NewEngine.advanceParse](RV64/EngineAdvance.lean) checks the
   nil-error branch and advances the saved array cursor by one header.
   `exitParse` leaves the loop at index two. `AfterParse` records which
@@ -316,6 +324,10 @@ Checked claims:
   the linked constructor returns a nonnil engine and nil error from
   entry for a nonempty pair of bounded width-one scripts under the
   stated restrictions. The OP_0 proof below uses this engine.
+* [RV64.NewEngine.returns_complete](RV64/EngineParseComplete.lean)
+  extends the successful constructor return to two bounded scripts
+  that parse completely, including pushes. It keeps the same four
+  runtime allocations and checks both slice capacities.
 * [RV64.Execute.toStep](RV64/ExecuteEntry.lean) invokes the linked
   public method on the returned receiver. The ordinary loop saves the
   two links and receiver, then calls Step.

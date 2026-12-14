@@ -61,13 +61,12 @@ structure Parsed (p : Permissions) (live : Word → Prop) (sp vm pair : Word)
   /-- Live reads beyond the frame are unchanged since entry. -/
   kept : Preserved live sp 296 m t.mem
 
-/-- If both scripts consist of width-one opcodes and fit the size
-limit, the two parser calls reach the script assignment with the engine,
-the array, the argument slots and the caller's link intact. -/
-theorem AtLoop.parseBoth {s : State} (env : Setup p live sp m) (free : StackClear live sp)
+/-- Two checked iterations with the original slice capacities and the
+loop exit leave the engine, scripts and caller's live slots intact. -/
+theorem AtLoop.parsePair {s : State} (env : Setup p live sp m) (free : StackClear live sp)
     (engine : Clear sp vm 440) (array : Clear sp pair 48)
-    (first : Parsing p live m sp (r 27) script sig)
-    (second : Parsing p live m sp (r 27) (r 10) pk)
+    (first : ParseStep p live m sp r script cap sig)
+    (second : ParseStep p live m sp r (r 10) (r 12) pk)
     (size : r 11 = word pk.length) (sigOk : sig.length ≤ 10000) (pkOk : pk.length ≤ 10000)
     (start : AtLoop p live sp vm pair m r script (word sig.length) cap s) :
     CheckedArrives p s (Parsed p live sp vm pair m r script (word sig.length) cap) := by
@@ -82,7 +81,7 @@ theorem AtLoop.parseBoth {s : State} (env : Setup p live sp m) (free : StackClea
     simpa using h
   have right : Clear sp (pair + 24) 24 := array.field (by decide)
   obtain ⟨⟨pc, cur, mid⟩, run, dest, stack, thread, _, next, inc, _, h⟩ :=
-    first.step (i := 0) env kept sigOk (by simpa using read.field 0 24 (by decide))
+    first (i := 0) kept sigOk (by simpa using read.field 0 24 (by decide))
       alloc.2.2.1 left.1 unlock saved pairSlot top g ptr idx (by decide)
   dsimp only at dest stack thread next inc h
   subst pc
@@ -93,7 +92,7 @@ theorem AtLoop.parseBoth {s : State} (env : Setup p live sp m) (free : StackClea
   have slots := h.pointers pairSlot vmSlot
   have header := h.slice right lock
   obtain ⟨⟨pc, cur', out⟩, run', dest', stack', thread', length, _, done, base, j⟩ :=
-    second.step (i := 1) env keep pkOk (read.field 24 24 (by decide)) align right.1
+    second (i := 1) keep pkOk (read.field 24 24 (by decide)) align right.1
       (by rw [← size]; exact header) args slots.1 stack thread next inc (by decide)
   dsimp only at dest' stack' thread' length done base j
   subst pc
@@ -112,6 +111,22 @@ theorem AtLoop.parseBoth {s : State} (env : Setup p live sp m) (free : StackClea
   · exact addresses.2
   · exact j.spills args
   · exact final
+
+/-- If both scripts consist of width-one opcodes and fit the size
+limit, the two parser calls reach the script assignment with the engine,
+the array, the argument slots and the caller's link intact. -/
+theorem AtLoop.parseBoth {s : State} (env : Setup p live sp m) (free : StackClear live sp)
+    (engine : Clear sp vm 440) (array : Clear sp pair 48)
+    (first : Parsing p live m sp (r 27) script sig)
+    (second : Parsing p live m sp (r 27) (r 10) pk)
+    (size : r 11 = word pk.length) (sigOk : sig.length ≤ 10000) (pkOk : pk.length ≤ 10000)
+    (start : AtLoop p live sp vm pair m r script (word sig.length) cap s) :
+    CheckedArrives p s (Parsed p live sp vm pair m r script (word sig.length) cap) := by
+  apply start.parsePair env free engine array _ _ size sigOk pkOk
+  · intro heap cursor pair script sigLen sigCap i rs
+    exact first.step env
+  · intro heap cursor pair script sigLen sigCap i rs
+    exact second.step env
 
 /-- Extending the final checked segment leaves both external calls and
 their allocation evidence unchanged. -/

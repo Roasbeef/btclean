@@ -2,12 +2,13 @@ import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.X86.EngineResult
 
 /-!
-  # RV64 and x86-64 btcd execution of one-byte locking scripts
+  # RV64 and x86-64 btcd constructor and execution replays
 
   Use the pinned fork executables and run NewEngine followed by Execute.
   The only synthetic transitions are newobject, makeslice and convT.
   The linked caller chooses the allocation type and the boxing payload.
   Both the ignored DropN error and any final rejection are checked.
+  Additional constructor runs stop before executing pushed data.
 -/
 
 namespace EngineCheck
@@ -102,6 +103,32 @@ private def runtime (i : Image) (m : Memory) (pc a b c op : Word) (count : Nat) 
 private def header (m : Memory) (a data len cap : Word) : Bool :=
   readLE m a 8 == data && readLE m (a + 8) 8 == len && readLE m (a + 16) 8 == cap
 
+-- Put an empty PUSHDATA1 and a direct push in the unlocking script.
+-- Push two opcode bytes as data so the cursor must skip both of them.
+private def unlocking : List UInt8 := [0x4c, 0, 2, 0x4e, 0x4d]
+
+-- Both length fields start at odd addresses. The last direct push
+-- consumes all 75 bytes, each of which would fail as a lone opcode.
+private def locking : List UInt8 :=
+  [0x4d, 1, 0, 0xff, 0x4e, 0, 0, 0, 0, 75] ++ List.replicate 75 0x4e
+
+private def withPushes (m : Memory) (index : Word) : Memory :=
+  let a := 0x4028 + 256 * index
+  let m := store64 (store64 (store64 m a 0x1200) (a + 8) (word unlocking.length)) (a + 16) 8
+  fun p =>
+    if h : (p - 0x1000).toNat < locking.length then locking[(p - 0x1000).toNat].toBitVec
+    else if h : (p - 0x1200).toNat < unlocking.length then unlocking[(p - 0x1200).toNat].toBitVec
+    else m p
+
+private def parsed (m : Memory) (a b c index : Word) : Bool :=
+  a == vm && b == 0 && c == 0 && readLE m vm 4 == 0 &&
+    header m (vm + 16) 0x3000 3 3 && readLE m (vm + 72) 8 == index &&
+    header m (vm + 128) pair 2 2 && readLE m (vm + 152) 8 == 0 &&
+    header m pair 0x1200 (word unlocking.length) 8 &&
+    header m (pair + 24) 0x1000 (word locking.length) 96 &&
+    header m (vm + 176) 0x1200 (word unlocking.length) 8 &&
+    header m (vm + 288) mainStack 0 1003 && header m (vm + 320) altStack 0 1000
+
 private def constructed (m : Memory) (a b c flags index : Word) : Bool :=
   a == vm && b == 0 && c == 0 && readLE m vm 4 == flags &&
     header m (vm + 16) 0x3000 3 3 && readLE m (vm + 72) 8 == index &&
@@ -154,10 +181,14 @@ private def response (s : State) (ptr : Word) (heap : Memory) : State :=
     | _ => 0xdead
   ⟨s.regs 1, regs, heap⟩
 
-private def run (file : ByteArray) (index flags op : Word) : IO Unit := do
+private def run (file : ByteArray) (index flags op : Word) (pushes : Bool) : IO Unit := do
   let mut s : State :=
     ⟨btcdRV64NewEngineBase, entry index flags,
       initial file 0x10000 btcdRV64Slot btcdRV64OpcodesBase (0xa10000 + 420544) index op⟩
+  if pushes then
+    let r := s.regs
+    let regs := fun j => if j == 11 then word locking.length else if j == 12 then 96 else r j
+    s := { s with regs, mem := withPushes s.mem index }
   let mut execute := false
   let mut calls := 0
   for _ in [:1500] do
@@ -174,6 +205,11 @@ private def run (file : ByteArray) (index flags op : Word) : IO Unit := do
       unless readLE s.mem s.pc 4 == 0x8067 && next.regs 2 == 0x8000 &&
           readLE next.mem 0x8000 8 == 0x5000 && next.regs 27 == 0x6000 do
         throw (IO.userError s!"Bad return from {s.pc}.")
+      if pushes then
+        unless calls == 4 &&
+            parsed next.mem (next.regs 10) (next.regs 11) (next.regs 12) index do
+          throw (IO.userError s!"Unexpected parsed scripts for index {index}.")
+        return
       if execute then
         unless calls == 6 &&
             finished image next.mem (next.regs 10) (next.regs 11) op do
@@ -225,10 +261,14 @@ private def response (s : State) (ptr : Word) (heap : Memory) : State :=
     | _ => 0xdead
   ⟨readLE s.mem (s.regs 4) 8, regs, .unknown, heap, s.fsBase⟩
 
-private def run (file : ByteArray) (index flags op : Word) : IO Unit := do
+private def run (file : ByteArray) (index flags op : Word) (pushes : Bool) : IO Unit := do
   let mut s : State :=
     ⟨btcdAMD64NewEngineBase, entry index flags, .unknown,
       initial file 0x400000 btcdAMD64Slot btcdAMD64OpcodesBase (0xf4a000 + 420672) index op, 0⟩
+  if pushes then
+    let r := s.regs
+    let regs := fun j => if j == 3 then word locking.length else if j == 1 then 96 else r j
+    s := { s with regs, mem := withPushes s.mem index }
   let mut execute := false
   let mut calls := 0
   for _ in [:1500] do
@@ -246,6 +286,11 @@ private def run (file : ByteArray) (index flags op : Word) : IO Unit := do
           next.regs 5 == 0x7318 && next.regs 46 == 0 && next.regs 47 == 0 &&
           readLE next.mem 0x8000 8 == 0x5000 && next.regs 14 == 0x6000 do
         throw (IO.userError s!"Bad return from {s.pc}.")
+      if pushes then
+        unless calls == 4 &&
+            parsed next.mem (next.regs 0) (next.regs 3) (next.regs 1) index do
+          throw (IO.userError s!"Unexpected parsed scripts for index {index}.")
+        return
       if execute then
         unless calls == 6 &&
             finished image next.mem (next.regs 0) (next.regs 3) op do
@@ -273,5 +318,8 @@ def main (args : List String) : IO Unit := do
       for flags in [0, 1] do
         for n in [:17] do
           let op := if n == 0 then 0 else 80 + n
-          run file index flags (BitVec.ofNat 64 op)
+          run file index flags (BitVec.ofNat 64 op) false
     IO.println s!"{arch} btcd matched 102 NewEngine and Execute pairs with six runtime calls each."
+    for index in [0, 1, 2] do
+      run file index 0 0 true
+    IO.println s!"{arch} btcd constructed three engines with direct and prefixed pushes."

@@ -658,6 +658,21 @@ itself checks the 10000-byte limit before calling the parser.
 leaves the Script execution verdict open. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ParseWidthOne`.
 
+[Spend.Parses](../../BtcLean/Impl/ISA/Spend/Parse.lean) requires the
+sum of the token sizes from `Token.readAll` to equal the input length.
+This excludes a malformed tail even when the preceding tokens parse.
+[checked_of_read](../../BtcLean/Impl/ISA/RV64/NextSuccessAccess.lean)
+checks the linked tokenizer for each successful `Token.read`, including
+direct pushes, unaligned length fields and zero-length PUSHDATA pushes.
+[returns_complete](../../BtcLean/Impl/ISA/RV64/ParseComplete.lean)
+uses the shorter suffix to prove termination of `checkScriptParses`
+on those scripts. It checks the nil error and the caller's memory at
+return. The version is zero, the barrier is off and the stack and
+tables satisfy `Readable` and the entry conditions above. Length is
+below 2³¹ and at most the slice capacity, which is below 2⁶³.
+Malformed-input rejection and execution require separate proofs.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ParseComplete`.
+
 [advanceParse](../../BtcLean/Impl/ISA/RV64/EngineAdvance.lean) reloads
 the index and array cursor after a nil parser return. It advances the
 cursor by 24 bytes and the index by one. At index two `exitParse`
@@ -748,6 +763,16 @@ a live transaction header and an even link. `Success.headers`,
 `Success.input` and `Success.fresh` expose the returned machine state.
 This result proves construction only. A valid engine can reject when
 Execute runs. Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWidthOne`.
+
+[NewEngine.returns_complete](../../BtcLean/Impl/ISA/RV64/EngineParseComplete.lean)
+admits direct and prefixed pushes in either script. It checks both
+parser calls on the original slice headers with their respective
+capacity bounds, then uses the same four typed allocations and
+constructor return. Each script must parse completely and have at
+most 10,000 bytes. At least one is nonempty and the locking length
+differs from 23. CLEANSTACK, SIGPUSHONLY, MINIMALDATA, WITNESS and the
+write barrier are off. The proof ends at the constructor's return.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineParseComplete`.
 
 [ExecuteEntry](../../BtcLean/Impl/ISA/RV64/ExecuteEntry.lean)
 models a caller invoking Execute with a fresh link on the engine returned
@@ -1120,6 +1145,14 @@ per binary. The selected scriptSig is empty.
 The other two are one byte long. The opcode pointer is initialized
 and the write barrier is disabled. This is a finite replay. The
 general constructor and Execute proofs remain open.
+
+Three more cases per binary stop at the constructor return. Each
+selects a different input with a nonempty scriptSig and checks the
+original lengths and capacities in the two script headers and the
+active tokenizer. The scripts contain direct pushes of 2 and 75 bytes
+and all three PUSHDATA forms. Both multibyte lengths are unaligned.
+The two-byte push contains two opcodes that would be malformed if
+parsed as a separate script.
 
 The replay supplies successful responses only at `runtime.newobject`,
 `runtime.makeslice` and `runtime.convT`. It checks the types, lengths
