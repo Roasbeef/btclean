@@ -50,6 +50,56 @@ variable {i count : Nat} {sig h : List UInt8} {signature key : Script.Token}
 
 /-- A checked script switch and OP_DUP return continue through the
 next linked Step, keeping the signature and both key headers. -/
+theorem toHashFrom {s u w : State} {m : Memory}
+    (ret : Returned permissions live respond old 0 (window 0) (window 1) (window 2) (window 3)
+      (Split.regs i (Script.payToPubKeyHashScript h)) .unknown m 0xc000 (word sig.length)
+      (word sig.length) s)
+    (via : ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46
+      (invoke s 0x5000) u)
+    (path : CheckedTrace permissions u w)
+    (ready : PushReady live m old 0 (window 0) (window 2) 0x7318 0x5000 0x6000 0x9000 1
+      (Script.payToPubKeyHashScript h) 1 25 3 1 1 w)
+    (original : PushItem permissions w.mem (window 2) 0xc000 sig.length 0 sig.length 0 signature)
+    (top : PushItem permissions w.mem (window 2) 0xc000 sig.length
+      signature.byteSize sig.length 1 key)
+    (copy : PushItem permissions w.mem (window 2) 0xc000 sig.length
+      signature.byteSize sig.length 2 key)
+    (env : Setup permissions live old m) (images : Images permissions live old m)
+    (image : ParserImage permissions live m old 0x6000)
+    (first : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
+    (second : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h))
+    (code : DispatchImages permissions live old m)
+    (small : sig.length ≤ 10000) (size : h.length = 20) :
+    ∃ v, HashRunAt m i sig h signature key v ∧
+      Hash160Path permissions live m old 0 (window 0) (window 2) 0x7318 0x5000 0x6000
+        0x9000 1 (Script.payToPubKeyHashScript h) 1 25 3 1 1 w v := by
+  let r := Split.regs i (Script.payToPubKeyHashScript h)
+  have clear := (objectsClear ret apart).1
+  have outside := (Split.callsAt _ _ _ _ _ ret).1
+  obtain ⟨_, _, _, _, success⟩ := id ret
+  have bound := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
+  obtain ⟨_, v, run⟩ := PushReady.hash160 (r := r) (capacity := word 25)
+    (count := 1) ready success env images image second code stackClear clear outside bound
+      (by decide) (by decide) Dup.frame rfl
+  have raw : (word sig.length).toNat = sig.length := by
+    simp [word]
+    omega
+  have extend {offset j : Nat} {token : Script.Token}
+      (item : PushItem permissions w.mem (window 2) 0xc000 sig.length offset sig.length j token)
+      (bound : j < 3) :
+      PushItem permissions v.mem (window 2) 0xc000 sig.length offset sig.length j token := by
+    have extend' := fun x =>
+      run.item (start := offset) (token := token) (j := j) x first ready.kept bound
+    rw [raw] at extend'
+    exact extend' item
+  obtain ⟨_, _, _, _, selected, _, call⟩ := id run
+  exact ⟨v, ⟨s, u, w, ret, via, path, ready, run, call.pc,
+    (call.engine 376 8 (by decide)).trans selected.charged,
+    (call.engine 160 8 (by decide)).trans selected.position,
+    extend original (by decide), extend top (by decide), extend copy (by decide)⟩, run⟩
+
+/-- The original three-item stack survives through the same checked call. -/
 theorem toHash {s u w : State} {m : Memory}
     (ret : Returned permissions live respond old 0 (window 0) (window 1) (window 2) (window 3)
       (Split.regs i (Script.payToPubKeyHashScript h)) .unknown m 0xc000 (word sig.length)
@@ -72,30 +122,9 @@ theorem toHash {s u w : State} {m : Memory}
     (code : DispatchImages permissions live old m)
     (small : sig.length ≤ 10000) (size : h.length = 20) :
     ∃ v, HashRunAt m i sig h signature key v := by
-  let r := Split.regs i (Script.payToPubKeyHashScript h)
-  have clear := (objectsClear ret apart).1
-  have outside := (Split.callsAt _ _ _ _ _ ret).1
-  obtain ⟨_, _, _, _, success⟩ := id ret
-  have bound := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
-  obtain ⟨_, v, run⟩ := PushReady.hash160 (r := r) (capacity := word 25)
-    (count := 1) ready success env images image second code stackClear clear outside bound
-      (by decide) (by decide) Dup.frame rfl
-  have raw : (word sig.length).toNat = sig.length := by
-    simp [word]
-    omega
-  have extend {offset j : Nat} {token : Script.Token}
-      (item : PushItem permissions w.mem (window 2) 0xc000 sig.length offset sig.length j token)
-      (bound : j < 3) :
-      PushItem permissions v.mem (window 2) 0xc000 sig.length offset sig.length j token := by
-    have extend' := fun x =>
-      run.item (start := offset) (token := token) (j := j) x first ready.kept bound
-    rw [raw] at extend'
-    exact extend' item
-  obtain ⟨_, _, _, _, selected, _, call⟩ := id run
-  exact ⟨v, s, u, w, ret, via, path, ready, run, call.pc,
-    (call.engine 376 8 (by decide)).trans selected.charged,
-    (call.engine 160 8 (by decide)).trans selected.position,
-    extend original (by decide), extend top (by decide), extend copy (by decide)⟩
+  obtain ⟨v, run, _⟩ :=
+    toHashFrom ret via path ready original top copy env images image first second code small size
+  exact ⟨v, run⟩
 
 /-- The indexed caller reaches the OP_HASH160 entry with the original
 three-item stack and operation count two. -/

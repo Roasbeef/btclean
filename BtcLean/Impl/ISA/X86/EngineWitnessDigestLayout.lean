@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Spend.TxInstalled
 import BtcLean.Impl.ISA.SignatureImages
 import BtcLean.Impl.ISA.X86.EngineWitnessHashRequest
 
@@ -83,45 +84,82 @@ def entry (valid : i < count) (fit : count ≤ 2 ^ 21)
 
 /-- A previously installed symbol retains its permissions and
 protection at its new index in this layout. -/
+theorem reloadIn {m : Memory} {heap : Memory}
+    (ok : Segment.Installed heap (parts i count sig pk))
+    {a : Word} {text : Array (BitVec 8)} {access : Prop}
+    (j : Nat) (idx : (parts i count sig pk)[j]? = some (.image a text))
+    (prior : Loaded live old m a text access) :
+    Loaded live old heap a text access :=
+  ⟨ok.mapped idx, prior.2⟩
+
+/-- The original loader specializes `reloadIn` with the same installed segments. -/
 theorem reload {m : Memory} (ok : Segment.ordered 0 (parts i count sig pk) = true)
     {a : Word} {text : Array (BitVec 8)} {access : Prop}
     (j : Nat) (idx : (parts i count sig pk)[j]? = some (.image a text))
     (prior : Loaded live old m a text access) :
     Loaded live old (memory i count sig pk) a text access :=
-  ⟨Segment.mapped ok idx, prior.2⟩
+  reloadIn (.stock ok) j idx prior
 
 /-- The linked code at the supplied index is executable at user
 addresses and remains live through constructor and dispatcher calls. -/
+theorem codeIn {heap : Memory}
+    (ok : Segment.Installed heap (parts i count sig pk))
+    {a : Word} {bytes : Array (BitVec 8)}
+    (j : Nat) (idx : (parts i count sig pk)[j]? = some (.image a bytes))
+    (bounds : 0x400000 ≤ a.toNat ∧ a.toNat + bytes.size ≤ 0x800000) :
+    Loaded live old heap a bytes
+      (UserSpan permissions.executable a bytes.size) := by
+  have after : old.toNat + 296 ≤ a.toNat := le_trans (by decide) bounds.1
+  refine ⟨ok.mapped idx, interval (by omega) ?_, high (by omega) (by omega),
+    separate (by decide) (by omega) (.inl after)⟩
+  intro x start last
+  exact ⟨by omega, bounds.1.trans start, last.trans_le bounds.2⟩
+
+/-- The original loader specializes `codeIn` with the same installed segments. -/
 theorem code (ok : Segment.ordered 0 (parts i count sig pk) = true)
     {a : Word} {bytes : Array (BitVec 8)}
     (j : Nat) (idx : (parts i count sig pk)[j]? = some (.image a bytes))
     (bounds : 0x400000 ≤ a.toNat ∧ a.toNat + bytes.size ≤ 0x800000) :
     Loaded live old (memory i count sig pk) a bytes
-      (UserSpan permissions.executable a bytes.size) := by
-  have after : old.toNat + 296 ≤ a.toNat := le_trans (by decide) bounds.1
-  refine ⟨Segment.mapped ok idx, interval (by omega) ?_, high (by omega) (by omega),
-    separate (by decide) (by omega) (.inl after)⟩
-  intro x start last
-  exact ⟨by omega, bounds.1.trans start, last.trans_le bounds.2⟩
+      (UserSpan permissions.executable a bytes.size) :=
+  codeIn (.stock ok) j idx bounds
 
 /-- The complete array descriptor and its element type are readable
 and protected at the addresses in this pinned binary. -/
+theorem typesIn {heap : Memory}
+    (ok : Segment.Installed heap (parts i count sig pk)) :
+    Loaded live old heap btcdAMD64DigestTypeBase btcdAMD64DigestType
+      (UserSpan permissions.readable btcdAMD64DigestTypeBase btcdAMD64DigestType.size) ∧
+    Loaded live old heap btcdAMD64ByteTypeBase btcdAMD64ByteType
+      (UserSpan permissions.readable btcdAMD64ByteTypeBase btcdAMD64ByteType.size) :=
+  ⟨⟨ok.mapped (i := 45) rfl, readable (by decide +kernel),
+    high (by decide) (by decide +kernel),
+    separate (by decide) (by decide +kernel) (.inl (by decide))⟩,
+    reloadIn ok 44 rfl (descriptor 35 rfl (by decide +kernel))⟩
+
+/-- The original loader specializes `typesIn` with the same installed segments. -/
 theorem types (ok : Segment.ordered 0 (parts i count sig pk) = true) :
     Loaded live old (memory i count sig pk) btcdAMD64DigestTypeBase btcdAMD64DigestType
       (UserSpan permissions.readable btcdAMD64DigestTypeBase btcdAMD64DigestType.size) ∧
     Loaded live old (memory i count sig pk) btcdAMD64ByteTypeBase btcdAMD64ByteType
       (UserSpan permissions.readable btcdAMD64ByteTypeBase btcdAMD64ByteType.size) :=
-  ⟨⟨Segment.mapped (i := 45) ok rfl, readable (by decide +kernel),
-    high (by decide) (by decide +kernel),
-    separate (by decide) (by decide +kernel) (.inl (by decide))⟩,
-    reload ok 44 rfl (descriptor 35 rfl (by decide +kernel))⟩
+  typesIn (.stock ok)
 
 /-- Both hash functions are installed before the constructor starts. -/
+theorem hashesIn {heap : Memory}
+    (ok : Segment.Installed heap (parts i count sig pk)) :
+    Loaded live old heap btcdAMD64Hash160Base btcdAMD64Hash160
+      (UserSpan permissions.executable btcdAMD64Hash160Base btcdAMD64Hash160.size) ∧
+    Loaded live old heap btcdAMD64Sha256Base btcdAMD64Sha256
+      (UserSpan permissions.executable btcdAMD64Sha256Base btcdAMD64Sha256.size) :=
+  ⟨codeIn ok 20 rfl (by decide +kernel), codeIn ok 16 rfl (by decide +kernel)⟩
+
+/-- The original loader specializes `hashesIn` with the same installed segments. -/
 theorem hashes (ok : Segment.ordered 0 (parts i count sig pk) = true) :
     Loaded live old (memory i count sig pk) btcdAMD64Hash160Base btcdAMD64Hash160
       (UserSpan permissions.executable btcdAMD64Hash160Base btcdAMD64Hash160.size) ∧
     Loaded live old (memory i count sig pk) btcdAMD64Sha256Base btcdAMD64Sha256
       (UserSpan permissions.executable btcdAMD64Sha256Base btcdAMD64Sha256.size) :=
-  ⟨code ok 20 rfl (by decide +kernel), code ok 16 rfl (by decide +kernel)⟩
+  hashesIn (.stock ok)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.DigestLayout

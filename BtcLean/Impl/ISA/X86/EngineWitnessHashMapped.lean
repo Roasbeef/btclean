@@ -1,3 +1,5 @@
+import BtcLean.Impl.ISA.X86.EngineWitnessFixedRead
+import BtcLean.Impl.ISA.Spend.TxInstalled
 import BtcLean.Impl.ISA.X86.EngineWitnessHashLayout
 
 /-!
@@ -52,6 +54,82 @@ def MappedRun (i count : Nat) (sig h : List UInt8) (signature key : Script.Token
 
 /-- Every ordered layout supplying these images runs the same checked
 constructor, unlocking pushes, duplication and hash dispatch. -/
+theorem mappedOnIn {tail : List Segment} {m : Memory}
+    (ok : Segment.Installed m
+      (SplitFixture.parts i count sig (Script.payToPubKeyHashScript h) tail))
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (e : Spend.Entry (UserSpan permissions.readable) m old 0x2000 (word i) i count sig.length)
+    (script : e.script = 0xc000) (room : e.cap = word sig.length)
+    (env : Setup permissions live old m) (stackInfo : StackSetup permissions live old m)
+    (image : ParserImage permissions live m old 0x6000)
+    (execute : Images permissions live old m) (dispatch : DispatchImages permissions live old m)
+    (drop : DropImages permissions live old m)
+    (dup : Loaded live old m btcdAMD64DupNBase btcdAMD64DupN
+      (UserSpan permissions.executable btcdAMD64DupNBase btcdAMD64DupN.size))
+    (handler : Loaded live old m btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160
+      (UserSpan permissions.executable btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160.size)) :
+    ∃ v, HashRunAt m i sig h signature key v ∧
+      Loaded live old v.mem btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160
+        (UserSpan permissions.executable btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160.size) ∧
+      FromConstructor m i sig h v.mem := by
+  let pk := Script.payToPubKeyHashScript h
+  have enc : pk = 118 :: 169 :: 20 :: (h ++ [136, 172]) := keyHashEncoding size
+  let r := Split.regs i pk
+  have sigSmall := unlock.pairLength.trans (by decide : 1050 ≤ 10000)
+  have pkSize : pk.length = 25 := keyHashLength size
+  have pkSmall : pk.length ≤ 10000 := by omega
+  have first := Split.parsed (data := 0xc000) (by decide) (by decide)
+    (SplitFixture.unlockingIn ok) unlock.parses sigSmall
+  have parsed : Parses pk := keyHashParses size
+  have second := Split.parsed (data := 0x9000) (by decide) (by decide)
+    (SplitFixture.lockingIn ok) parsed pkSmall
+  have pos : 0 < sig.length :=
+    List.length_pos_of_ne_nil fun nil => absurd (unlock.nil_iff.mp nil) (by simp)
+  have link : readLE m (r 4) 8 = 0x5000 := ok.readField (i := 7) rfl
+  have guard : readLE m (r 14 + 16) 8 = 0x7000 := ok.readField (i := 6) rfl
+  have off (bit : Nat) : (((r 8).truncate 32).zeroExtend 64).getLsbD bit = false := by
+    rw [show r 8 = 0 from rfl]
+    simp
+  obtain ⟨vm, pair, main, alt, s, ret⟩ :=
+    returns_unlessHash (sig := sig) (r := r) (fs := 0) (f := .unknown) env e
+      (.inl (nonzeroScript pos sigSmall)) (off 5) (off 10) (.inl (off 0)) rfl rfl rfl
+      first.access.guard (by rw [guard]; decide) objects Split.clearAt Push.free image
+      (by rw [script, room]; exact first) second rfl sigSmall pkSmall stackInfo
+      stackAllocations (off 8) (off 12)
+      transaction (by rw [link]; decide)
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := returnedPtrs ret
+  rw [script, room] at ret
+  have second' : ParseInput permissions live m old (r 14) (r 0) (r 1)
+      (118 :: 169 :: 20 :: (h ++ [136, 172])) := by
+    rw [← enc]
+    exact second
+  obtain ⟨u, via, _, _, fields, reset, _, w, path, next, original, top, copy, _, holds⟩ :=
+    executePairDupHolding (ra := 0x5000) (pk := 169 :: 20 :: (h ++ [136, 172]))
+      ret env execute image first second' dispatch dup Dup.frame
+      (by rw [guard]; decide) rfl stackClear apart
+      (Split.callsAt _ _ _ _ _ ret).1 drop
+      ⟨dropLive, priorSpan (by decide), priorSpan (by decide)⟩ (priorSpan (by decide))
+      (conversion _) (off 5) pos sigSmall unlock (by simp) (by rw [← enc]; rfl)
+      (enc ▸ pkSmall) (enc ▸ parsed)
+  have cap : (r 1).toNat = 25 := by
+    change (word pk.length).toNat = 25
+    rw [pkSize]
+    decide
+  have raw : (word sig.length).toNat = sig.length := by
+    simp [word]
+    omega
+  rw [← enc, cap] at next
+  rw [raw] at original top copy
+  rw [pkSize] at second
+  obtain ⟨v, run, hash⟩ := toHashFrom (h := h) ret via path next original top copy env
+    execute image first second dispatch sigSmall size
+  have locked : FromConstructor m i sig h u.mem := ⟨s, ret, fields, reset⟩
+  have afterDup : FromConstructor m i sig h w.mem :=
+    locked.after fun a n read => holds a n read.dup
+  exact ⟨v, run, run.handler handler, afterDup.hash hash⟩
+
+/-- Loading the listed segments over empty memory gives the same checked
+entry to the mapped HASH160 handler. -/
 theorem mappedOn {tail : List Segment} {m : Memory}
     (ok : Segment.ordered 0
       (SplitFixture.parts i count sig (Script.payToPubKeyHashScript h) tail) = true)
@@ -70,59 +148,9 @@ theorem mappedOn {tail : List Segment} {m : Memory}
       (UserSpan permissions.executable btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160.size)) :
     MappedOn m i sig h signature key := by
   subst m
-  let pk := Script.payToPubKeyHashScript h
-  have enc : pk = 118 :: 169 :: 20 :: (h ++ [136, 172]) := keyHashEncoding size
-  let r := Split.regs i pk
-  let m := Segment.load (SplitFixture.parts i count sig pk tail)
-  have sigSmall := unlock.pairLength.trans (by decide : 1050 ≤ 10000)
-  have pkSize : pk.length = 25 := keyHashLength size
-  have pkSmall : pk.length ≤ 10000 := by omega
-  have first := Split.parsed (data := 0xc000) (by decide) (by decide)
-    (SplitFixture.unlocking ok) unlock.parses sigSmall
-  have parsed : Parses pk := keyHashParses size
-  have second := Split.parsed (data := 0x9000) (by decide) (by decide)
-    (SplitFixture.locking ok) parsed pkSmall
-  have pos : 0 < sig.length :=
-    List.length_pos_of_ne_nil fun nil => absurd (unlock.nil_iff.mp nil) (by simp)
-  have link : readLE m (r 4) 8 = 0x5000 := Segment.readField (i := 7) ok rfl
-  have guard : readLE m (r 14 + 16) 8 = 0x7000 := Segment.readField (i := 6) ok rfl
-  have off (bit : Nat) : (((r 8).truncate 32).zeroExtend 64).getLsbD bit = false := by
-    rw [show r 8 = 0 from rfl]
-    simp
-  obtain ⟨vm, pair, main, alt, s, ret⟩ :=
-    returns_unlessHash (sig := sig) (r := r) (fs := 0) (f := .unknown) env e
-      (.inl (nonzeroScript pos sigSmall)) (off 5) (off 10) (.inl (off 0)) rfl rfl rfl
-      first.access.guard (by rw [guard]; decide) objects Split.clearAt Push.free image
-      (by rw [script, room]; exact first) second rfl sigSmall pkSmall stackInfo
-      stackAllocations (off 8) (off 12)
-      transaction (by rw [link]; decide)
-  obtain ⟨rfl, rfl, rfl, rfl⟩ := returnedPtrs ret
-  rw [script, room] at ret
-  have second' : ParseInput permissions live m old (r 14) (r 0) (r 1)
-      (118 :: 169 :: 20 :: (h ++ [136, 172])) := by
-    rw [← enc]
-    exact second
-  obtain ⟨u, via, _, _, _, w, path, next, original, top, copy, _⟩ :=
-    executePairDup (ra := 0x5000) (pk := 169 :: 20 :: (h ++ [136, 172]))
-      ret env execute image first second' dispatch dup Dup.frame
-      (by rw [guard]; decide) rfl stackClear apart
-      (Split.callsAt _ _ _ _ _ ret).1 drop
-      ⟨dropLive, priorSpan (by decide), priorSpan (by decide)⟩ (priorSpan (by decide))
-      (conversion _) (off 5) pos sigSmall unlock (by simp) (by rw [← enc]; rfl)
-      (enc ▸ pkSmall) (enc ▸ parsed)
-  have cap : (r 1).toNat = 25 := by
-    change (word pk.length).toNat = 25
-    rw [pkSize]
-    decide
-  have raw : (word sig.length).toNat = sig.length := by
-    simp [word]
-    omega
-  rw [← enc, cap] at next
-  rw [raw] at original top copy
-  rw [pkSize] at second
-  obtain ⟨v, run⟩ := toHash (h := h) ret via path next original top copy env
-    execute image first second dispatch sigSmall size
-  exact ⟨v, run, run.handler handler⟩
+  obtain ⟨v, run, body, _⟩ := mappedOnIn (.stock ok) unlock size e script room env
+    stackInfo image execute dispatch drop dup handler
+  exact ⟨v, run, body⟩
 
 /-- The actual constructor, OP_DUP and next Step run on the extended
 layout and reach opcodeHash160 with its full executable image. -/

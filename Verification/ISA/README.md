@@ -1339,6 +1339,15 @@ capacities match the original pushes, and all their bytes remain readable.
 This checkpoint precedes verifier selection and signature validation.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessCheckSigPopped`.
 
+[X86.EngineWitness.KeyHash.installedRequest](../../BtcLean/Impl/ISA/X86/EngineWitnessInstalled.lean)
+reaches the first HASH160 allocation request on x86-64 from any
+memory containing the selected input, script bytes, linked text and
+data. It retains the original engine transaction fields and script
+headers at the HASH160 call. The script switch resets the code
+separator and the two counted dispatches preserve it. The original
+loader specializes this result's setup with zero-filled gaps.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessInstalled`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
