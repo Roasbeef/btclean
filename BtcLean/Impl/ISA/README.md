@@ -907,6 +907,9 @@ Checked claims:
   checks the wrapper's guard and all stores into the 104-byte digest.
   Write receives the five initial chaining words, zero counters and
   the 32-byte SHA-256 result of the selected public key.
+* [X86.EngineWitness.KeyHash.ripemdWriteReply](X86/EngineWitnessWriteResult.lean)
+  shows how the modeled Write method buffers the incoming 32 digest bytes,
+  returns a nil error and leaves the two original items intact.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

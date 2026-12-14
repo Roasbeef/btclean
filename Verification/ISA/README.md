@@ -1057,6 +1057,16 @@ contains the complete SHA-256 digest of the second unlocking item.
 This proof stops at Write entry.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessRipemdEntry`.
 
+[X86.EngineWitness.KeyHash.ripemdWriteReply](../../BtcLean/Impl/ISA/X86/EngineWitnessWriteResult.lean)
+models Write on the actual 32-byte slice. Its response updates the
+pending bytes and both counters in the initialized receiver and
+spills three words at RSP +8, +16 and +24. The lower stack may
+change arbitrarily. The method returns 32 and a nil error at
+Ripemd160 +156, with both original items and the caller's saved
+links intact. The linked implementation of Write is outside
+this proof.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessWriteResult`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

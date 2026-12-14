@@ -601,6 +601,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessShaResult
 import BtcLean.Impl.ISA.X86.EngineWitnessShaEntry
 import BtcLean.Impl.ISA.X86.EngineWitnessRipemd
 import BtcLean.Impl.ISA.X86.EngineWitnessRipemdEntry
+import BtcLean.Impl.ISA.X86.EngineWitnessWriteResult
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -2234,6 +2235,7 @@ run_cmd do
     ``ISA.X86.EngineWitness.KeyHash.sha256,
     ``ISA.X86.EngineWitness.KeyHash.ripemd,
     ``ISA.X86.EngineWitness.KeyHash.ripemdWriteEntry,
+    ``ISA.X86.EngineWitness.KeyHash.ripemdWriteReply,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -3320,6 +3322,44 @@ run_cmd do
           ``ISA.X86.Execute.ripemdClear_framed, ``ISA.X86.Execute.ripemdInit_framed,
           ``ISA.SpendImages.btcdAMD64Ripemd160, ``ISA.SpendImages.btcdAMD64RipemdWrite,
           ``ISA.Ripemd.Initial, ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.KeyHash.ripemdWriteReply then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.ripemdWriteEntry,
+            ``ISA.X86.EngineWitness.KeyHash.WriteAt.finish, ``ISA.Spend.SplitFixture.unlocking]),
+          (``ISA.X86.EngineWitness.KeyHash.WriteAt.finish, [
+            ``ISA.X86.EngineWitness.KeyHash.WriteAt.request,
+            ``ISA.X86.EngineWitness.KeyHash.WriteCall.reply,
+            ``ISA.X86.EngineWitness.KeyHash.WriteCall.frame,
+            ``ISA.X86.EngineWitness.KeyHash.WriteCall.linkAfter,
+            ``ISA.X86.EngineWitness.KeyHash.WriteCall.spills,
+            ``ISA.X86.EngineWitness.KeyHash.WriteCall.buffered,
+            ``ISA.X86.EngineWitness.KeyHash.WriteAt.savedState,
+            ``ISA.X86.EngineWitness.KeyHash.RipemdLive.after,
+            ``ISA.X86.EngineWitness.KeyHash.methodReturn_abi]),
+          (``ISA.X86.EngineWitness.KeyHash.WriteCall.buffered, [``ISA.Ripemd.Initial.write,
+            ``ISA.Ripemd.Buffered.after, ``ISA.X86.EngineWitness.KeyHash.methodHeap_frame]),
+          (``ISA.X86.EngineWitness.KeyHash.WriteCall.frame, [``ISA.Ripemd.write_framed,
+            ``ISA.X86.EngineWitness.KeyHash.methodHeap_frame]),
+          (``ISA.X86.EngineWitness.KeyHash.WriteCall.linkAfter, [
+            ``ISA.X86.EngineWitness.KeyHash.methodHeap_link]),
+          (``ISA.X86.EngineWitness.KeyHash.WriteCall.spills, [
+            ``ISA.X86.EngineWitness.KeyHash.methodHeap_spills]),
+          (``ISA.X86.EngineWitness.KeyHash.RipemdLive.after, [
+            ``ISA.X86.EngineWitness.KeyHash.HashLive.afterStack,
+            ``ISA.X86.EngineWitness.KeyHash.RipemdCode.after]),
+          (``ISA.X86.EngineWitness.KeyHash.writeReply, [
+            ``ISA.X86.EngineWitness.KeyHash.writeEffect,
+            ``ISA.X86.EngineWitness.KeyHash.methodReturn]),
+          (``ISA.X86.EngineWitness.KeyHash.writeEffect, [``ISA.Ripemd.write,
+            ``ISA.X86.EngineWitness.KeyHash.methodHeap])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.Execute.executePairDup, ``ISA.X86.Execute.invokeSha,
+          ``ISA.X86.Execute.invokeRipemd, ``ISA.X86.Execute.invokeWrite, ``ISA.ShaReply.digest,
+          ``ISA.SpendImages.btcdAMD64RipemdWrite, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [
