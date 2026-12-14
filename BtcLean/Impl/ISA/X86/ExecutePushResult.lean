@@ -8,8 +8,8 @@ import BtcLean.Impl.ISA.X86.ExecutePushStage
   this last push. No end-of-script processing has happened yet.
 
   Checked claims:
-  * A completed sequence has the exact final depth and items,
-    an exhausted cursor, zero charge and the last token on top.
+  * Through the first excess item, a completed sequence has the exact
+    depth and items, exhausted cursor, zero charge and last token on top.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Execute
@@ -76,13 +76,13 @@ structure PushResult (p : Permissions) (live : Word → Prop) (m : Memory)
     PushItem p s.mem main data bytes.length (bytes.length - token.byteSize) cap
       (tokens.length - 1) token
 
-/-- A final return on a complete sequence has an exhausted cursor,
-all slots intact and the last push at the top of the main stack. -/
-theorem PushStage.result
+/-- The complete stack, indices and cursor are available after
+dispatch, including when the last push just exceeded the limit. -/
+theorem PushStage.resultThrough
     (stage : PushStage p live m old fs vm main bp ra g data index bytes cap tokens [] w)
     (seq : Spend.PushSequence bytes tokens)
     (space : PushSpace p (child old) vm main data bytes.length 0 1003)
-    (apart : DisjointRead (child old) 440 vm 440) (depth : tokens.length ≤ 1000) :
+    (apart : DisjointRead (child old) 440 vm 440) (depth : tokens.length ≤ 1001) :
     PushResult p live m old fs vm main bp ra g data index bytes cap tokens w := by
   obtain ⟨items, prior, token, t, u, rfl, tls, thread, context, path, _, post⟩ := stage
   have width : pushWidth prior + token.byteSize = bytes.length := by
@@ -106,5 +106,15 @@ theorem PushStage.result
     exact header
   rw [len, Nat.add_sub_cancel, show bytes.length - token.byteSize = pushWidth prior by omega]
   exact post.item
+
+/-- A final return on a complete sequence has an exhausted cursor,
+all slots intact and the last push at the top of the main stack. -/
+theorem PushStage.result
+    (stage : PushStage p live m old fs vm main bp ra g data index bytes cap tokens [] w)
+    (seq : Spend.PushSequence bytes tokens)
+    (space : PushSpace p (child old) vm main data bytes.length 0 1003)
+    (apart : DisjointRead (child old) 440 vm 440) (depth : tokens.length ≤ 1000) :
+    PushResult p live m old fs vm main bp ra g data index bytes cap tokens w :=
+  stage.resultThrough seq space apart (depth.trans (by decide))
 
 end BtcLean.Impl.ISA.X86.Execute

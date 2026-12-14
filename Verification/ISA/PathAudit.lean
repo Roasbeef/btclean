@@ -262,6 +262,7 @@ import BtcLean.Impl.ISA.X86.ExecuteCondition
 import BtcLean.Impl.ISA.X86.ExecuteObserve
 import BtcLean.Impl.ISA.X86.ExecutePayloadSpend
 import BtcLean.Impl.ISA.X86.ExecutePushSpend
+import BtcLean.Impl.ISA.X86.ExecutePushOverLimit
 import BtcLean.Impl.ISA.X86.ExecutePushAbsent
 import BtcLean.Impl.ISA.X86.ExecutePushUnexpected
 import BtcLean.Impl.ISA.X86.ExecutePayloadAbsent
@@ -1155,6 +1156,11 @@ run_cmd do
     ``ISA.X86.Execute.PushCondition.toPop, ``ISA.X86.Execute.PushCondition.remove,
     ``ISA.X86.Execute.PushResult.observed, ``ISA.X86.Execute.PushResult.finish,
     ``ISA.X86.Execute.executePushVerdict, ``ISA.X86.Execute.returns_pushSequence,
+    ``ISA.X86.Execute.PushStage.appendThrough, ``ISA.X86.Execute.PushStage.runUntil,
+    ``ISA.X86.Execute.executePushLimit,
+    ``ISA.X86.Execute.stackExcess, ``ISA.X86.Execute.leaveDepthError,
+    ``ISA.X86.Execute.PushResult.boxDepth, ``ISA.X86.Execute.DepthCopy.finish,
+    ``ISA.X86.Execute.executePushOverLimit, ``ISA.X86.Execute.returns_pushSequenceOverLimit,
     ``ISA.X86.Execute.checkPopDepth, ``ISA.X86.Execute.nipEntryAt,
     ``ISA.X86.Execute.nipTopAt, ``ISA.X86.Execute.nipAt,
     ``ISA.X86.Execute.AtNip.removeAt, ``ISA.X86.Execute.RemovedAt.payload,
@@ -1403,6 +1409,8 @@ run_cmd do
       else if n == ``ISA.X86.Execute.leaveNip || n == ``ISA.X86.Execute.leavePopEmpty ||
           n == ``ISA.X86.Execute.Removed.empty then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.Handler.nop then ``ISA.X86.returns_block
+      else if n == ``ISA.X86.Execute.leaveDepthError ||
+          n == ``ISA.X86.Execute.DepthCopy.finish then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveMore then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveStep then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveDrop || n == ``ISA.X86.Execute.DropRequest.finish then
@@ -4441,7 +4449,42 @@ run_cmd do
       if used.contains ``ISA.X86.Execute.executePushVerdict ||
           used.contains ``ISA.X86.Execute.firstPush then
         throwError "{n} unexpectedly calls Execute"
+    if n == ``ISA.X86.Execute.executePushLimit then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Execute.PushStage.runUntil, ``ISA.X86.Execute.PushStage.appendThrough,
+          ``ISA.X86.Execute.PushStage.resultThrough] do
+        unless direct.contains part do throwError "{n} must directly use {part}"
+    if n == ``ISA.X86.Execute.returns_pushSequenceOverLimit then
+      for part in [``ISA.X86.Execute.executePushOverLimit, ``ISA.X86.Execute.executePushLimit,
+          ``ISA.X86.Execute.firstPush, ``ISA.X86.Execute.FirstPush.stage,
+          ``ISA.X86.Execute.PushStage.runUntil, ``ISA.X86.Execute.PushStage.appendThrough,
+          ``ISA.X86.Execute.PushStage.resultThrough, ``ISA.X86.Execute.PushedSlice.nextStepWith,
+          ``ISA.X86.Execute.PushReady.push, ``ISA.X86.Execute.ReadOpcode.push,
+          ``ISA.X86.Execute.readStep, ``ISA.X86.Execute.PushItems.keep,
+          ``ISA.X86.Execute.PushItems.append, ``ISA.X86.Execute.stackLimitWithin,
+          ``ISA.X86.Execute.leaveMore, ``ISA.X86.Execute.again,
+          ``ISA.X86.Execute.PushResult.boxDepth, ``ISA.X86.Execute.stackExcess,
+          ``ISA.X86.Execute.convert, ``ISA.X86.Execute.PushResult.depthKeep,
+          ``ISA.X86.Execute.PushResult.depthFrame, ``ISA.X86.Execute.DepthCopy.finish,
+          ``ISA.X86.Execute.leaveDepthError, ``ISA.X86.Execute.leaveFailedLoop,
+          ``ISA.X86.Execute.leaveWrapper, ``ISA.X86.NewEngine.returns_unlessHash,
+          ``ISA.X86.Parse.returns_complete, ``ISA.Spend.scriptCheck_pushSequenceOverLimit,
+          ``ISA.Spend.verifyScript_pushSequenceOverLimit,
+          ``ISA.Spend.eval_pushSequenceOverLimit, ``ISA.Spend.step_pushFull,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.Execute.PushResult.condition, ``ISA.X86.Execute.PushResult.finish,
+          ``ISA.X86.Execute.terminalDone, ``ISA.X86.Execute.DropAt.run,
+          ``ISA.X86.Execute.PushCondition.remove, ``ISA.X86.Execute.scanPop,
+          ``ISA.X86.Execute.leaveTrue, ``ISA.X86.Execute.leaveFalse] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Execute.returns_pushSequence then
+      for part in [``ISA.X86.Execute.PushStage.appendThrough, ``ISA.X86.Execute.PushStage.runUntil,
+          ``ISA.X86.Execute.PushStage.resultThrough] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.X86.Execute.stackExcess then
+        throwError "{n} depends on the excess branch"
       for part in [``ISA.X86.Execute.executePushVerdict,
           ``ISA.X86.Execute.executePushSequenceWith, ``ISA.X86.Execute.FirstPush.sequenceWith,
           ``ISA.X86.Execute.firstPush, ``ISA.X86.Execute.PushStage.runWith,

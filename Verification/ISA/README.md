@@ -681,6 +681,14 @@ witness count determines whether the constructor returns the engine
 or rejects the spend before Execute.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushAbsent BtcLean.Impl.ISA.X86.ExecutePushUnexpected`.
 
+[X86.Execute.returns_pushSequenceOverLimit](../../BtcLean/Impl/ISA/X86/ExecutePushOverLimit.lean)
+checks exactly 1,001 complete nonempty data pushes with WITNESS off.
+The same loop handles the first 1,000 items. The next dispatch grows
+the stack to 1,001. Step boxes error 16 and returns through Execute
+without a final pop or Boolean test. The independent evaluator rejects
+at the same depth. Replay with
+`lake build BtcLean.Impl.ISA.X86.ExecutePushOverLimit`.
+
 [X86.Execute.returns_pushSequence](../../BtcLean/Impl/ISA/X86/ExecutePushSpend.lean)
 binds the linked constructor and Execute to the independent Script
 verdict. With WITNESS off and an empty unlocking script, the final

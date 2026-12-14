@@ -773,6 +773,8 @@ Checked claims:
   returns the last item's truth with WITNESS and P2SH enabled.
   [X86.Execute.returns_pushSequenceUnexpected](X86/ExecutePushUnexpected.lean)
   rejects a nonempty selected witness in the constructor.
+* [X86.Execute.returns_pushSequenceOverLimit](X86/ExecutePushOverLimit.lean)
+  returns error 16 on the first excess item and checks all three returns.
 * [X86.Execute.returns_pushSequence](X86/ExecutePushSpend.lean)
   follows a nonempty sequence of data pushes from NewEngine
   through the final pop, Boolean conversion and Execute return.
