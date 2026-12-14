@@ -608,6 +608,11 @@ import BtcLean.Impl.ISA.RV64.ExecuteZeroPush
 import BtcLean.Impl.ISA.RV64.ExecuteZeroCall
 import BtcLean.Impl.ISA.RV64.ExecuteZeroFrame
 import BtcLean.Impl.ISA.RV64.ExecuteZero
+import BtcLean.Impl.ISA.RV64.ExecuteContinue
+import BtcLean.Impl.ISA.RV64.ExecuteRepeatData
+import BtcLean.Impl.ISA.RV64.ExecuteRepeat
+import BtcLean.Impl.ISA.RV64.ExecuteTokenAt
+import BtcLean.Impl.ISA.RV64.ExecuteSecondToken
 import BtcLean.Impl.ISA.RV64.ExecuteLimit
 import BtcLean.Impl.ISA.RV64.ExecuteDrop
 import BtcLean.Impl.ISA.RV64.ExecuteDropBox

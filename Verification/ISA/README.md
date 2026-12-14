@@ -1079,6 +1079,14 @@ result preserves the live inputs and leaves one nil slice on the
 main stack. Step still has to check its limits and finish the script.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteZero`.
 
+[secondOpcode](../../BtcLean/Impl/ISA/RV64/ExecuteSecondToken.lean)
+continues from the returned engine for 2 to 10,000 width-one bytes
+beginning with OP_0 and an empty unlocking script. Step checks
+the stack bound and returns to the loop. The second call to Next
+reaches the opcode dispatch with cursor two, ordinal one, a nil
+payload and the opcode record selected by the second byte.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSecondToken`.
+
 [ExecuteLimit](../../BtcLean/Impl/ISA/RV64/ExecuteLimit.lean)
 checks the combined stack limit and the opcode index update. On
 a one-byte script the cursor has reached the end. With a nil error

@@ -423,7 +423,9 @@ Checked claims:
   that link and live reads outside the constructor frame.
 * [RV64.Execute.firstZero](RV64/ExecuteZero.lean) follows Execute
   through the first OP_0 and both opcode returns. Step resumes with
-  one nil slice and a nil error. The final verdict is still open.
+  one nil slice and a nil error.
+  [secondOpcode](RV64/ExecuteSecondToken.lean) follows the loop
+  back to Step and reaches the dispatcher for the second byte.
 * [RV64.Execute.singleDone](RV64/ExecuteLimit.lean) checks the stack
   bound, opcode index update and end-of-script tests leading to
   DropN on the empty alternate stack.

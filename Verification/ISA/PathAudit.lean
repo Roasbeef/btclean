@@ -136,6 +136,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteZeroEntry
 import BtcLean.Impl.ISA.RV64.ExecuteZeroPush
 import BtcLean.Impl.ISA.RV64.ExecuteZeroCall
 import BtcLean.Impl.ISA.RV64.ExecuteZero
+import BtcLean.Impl.ISA.RV64.ExecuteSecondToken
 import BtcLean.Impl.ISA.RV64.ExecuteLimit
 import BtcLean.Impl.ISA.RV64.ExecuteDrop
 import BtcLean.Impl.ISA.RV64.ExecuteDropBox
@@ -619,6 +620,10 @@ run_cmd do
     ``ISA.RV64.Execute.dispatchZero,
     ``ISA.RV64.Execute.DispatchCall.zero, ``ISA.RV64.Execute.ZeroDispatched.resume,
     ``ISA.RV64.Execute.firstZero,
+    ``ISA.RV64.Execute.moreBytes, ``ISA.RV64.Execute.leaveMore, ``ISA.RV64.Execute.again,
+    ``ISA.RV64.Execute.AfterZero.more, ``ISA.RV64.Execute.repeatStep,
+    ``ISA.RV64.Execute.secondNext, ``ISA.RV64.Execute.ToNext.runAt,
+    ``ISA.RV64.Execute.TokenAt.call, ``ISA.RV64.Execute.secondOpcode,
     ``ISA.RV64.Execute.stackLimit, ``ISA.RV64.Execute.singleDone,
     ``ISA.RV64.Execute.AfterZero.drop, ``ISA.RV64.Execute.dropAfterZero,
     ``ISA.RV64.Execute.requestDrop, ``ISA.RV64.Execute.leaveDrop,
@@ -1074,6 +1079,7 @@ run_cmd do
       else if n == ``ISA.RV64.Execute.leavePopPositive || n == ``ISA.RV64.Execute.leaveTrue
          then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.PoppedTrue.finish then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.Execute.leaveMore then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leaveStep then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leaveDrop then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.ZeroDispatched.resume then ``ISA.RV64.returns_block
@@ -2461,6 +2467,16 @@ run_cmd do
     if n == ``ISA.RV64.Execute.dispatchZero then
       for part in [``ISA.RV64.Execute.dispatchEntry, ``ISA.RV64.Execute.selectZero,
           ``ISA.RV64.Execute.skipGrowth, ``ISA.RV64.Execute.pushZero, ``ISA.RV64.Execute.leaveZero] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.secondOpcode then
+      for part in [``ISA.RV64.Execute.secondNext, ``ISA.RV64.Execute.firstZero,
+          ``ISA.RV64.Execute.AfterZero.more, ``ISA.RV64.Execute.stackLimit,
+          ``ISA.RV64.Execute.moreBytes, ``ISA.RV64.Execute.repeatStep,
+          ``ISA.RV64.Execute.repeat_data, ``ISA.RV64.Execute.leaveMore,
+          ``ISA.RV64.Execute.again, ``ISA.RV64.Execute.callNext, ``ISA.RV64.Execute.second_view,
+          ``ISA.RV64.Execute.first_ordinal, ``ISA.RV64.Execute.ToNext.runAt,
+          ``ISA.RV64.Execute.TokenAt.call, ``ISA.RV64.Next.checked_one,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Execute.firstZero then
       for part in [``ISA.RV64.Execute.firstDispatch, ``ISA.RV64.Execute.DispatchCall.zero,
