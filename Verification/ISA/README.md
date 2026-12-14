@@ -84,6 +84,13 @@ derives the layout bound from either the stripped transaction size
 or membership in a block within the weight limit. Replay with
 `lake build BtcLean.Impl.ISA.Spend.SequenceFixture BtcLean.Impl.ISA.Spend.SequenceBound`.
 
+[RV64.EngineWitness.Sequence.agrees](../../BtcLean/Impl/ISA/RV64/EngineWitnessSequence.lean)
+constructs the entry and discharges the allocator and conversion
+requests on RV64 with verification flags off. The same stack has
+room to publish the first excess item before
+[returning error 16](../../BtcLean/Impl/ISA/RV64/EngineWitnessSequenceLimit.lean).
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessSequenceLimit`.
+
 [Spend.PushExample.agree](../../BtcLean/Impl/ISA/Spend/PushWitness.lean)
 instantiates the two btcd runs on input zero of a three-input transaction.
 With flags clear and an empty scriptSig, `01 00 4c 01 01` pushes a zero
