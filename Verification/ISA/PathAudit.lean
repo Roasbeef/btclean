@@ -546,11 +546,23 @@ import Lean
 open Lean BtcLean.Impl
 open BtcLean.Impl.Btcd.RiscV
 
-private partial def visit (env : Environment) (n : Name) : StateM NameSet Unit := do
-  if (← get).contains n then return
-  modify (·.insert n)
-  if let some c := env.find? n then
-    for child in c.getUsedConstantsAsSet do visit env child
+-- Each proof starts with an empty visited set. Only the direct children
+-- of a declaration are shared across proofs in this fixed environment.
+private abbrev Graph := Std.HashMap Name (Array Name)
+
+private partial def visit (env : Environment) (n : Name) :
+    StateM (Std.HashSet Name × Graph) Unit := do
+  if (← get).1.contains n then return
+  modify fun (seen, edges) => (seen.insert n, edges)
+  let children ← match (← get).2[n]? with
+    | some children => pure children
+    | none => do
+      let children := match env.find? n with
+        | some c => c.getUsedConstantsAsSet.toArray
+        | none => #[]
+      modify fun (seen, edges) => (seen, edges.insert n children)
+      pure children
+  for child in children do visit env child
 
 -- The dependency checks share one elaborated loop over both architectures.
 -- Compiling this command for over 1,700 paths exceeds 600,000
@@ -559,7 +571,7 @@ set_option maxHeartbeats 800000 in
 set_option maxRecDepth 2048 in
 run_cmd do
   let env ← getEnv
-  let deps := fun n => ((visit env n).run {}).2
+  let deps := fun n => ((visit env n).run ({}, {})).2.1
   let poolDeps := deps ``ISA.RV64.VerifySequencePool.excess
   for part in [``ISA.RV64.VerifySequencePool.runtime, ``ISA.RV64.VerifySequencePool.pending,
       ``ISA.RV64.VerifySequencePool.reached, ``ISA.RV64.VerifySequencePool.place,
@@ -1659,8 +1671,10 @@ run_cmd do
     ``ISA.Spend.agree_numberSuffixAbsent,
     positiveAgreement, ``ISA.Spend.PositiveExample.agree]
   let spend := constructors ++ checkedRet ++ interpreter ++ xInterpreter ++ agreements
+  let mut graph : Graph := {}
   for n in rv ++ compact ++ x86 ++ rvCalls ++ x86Calls ++ spend do
-    let used := deps n
+    let (used, next) := ((visit env n).run ({}, graph)).2
+    graph := next
     for (proof, rule) in original do
       if used.contains proof || used.contains rule then
         throwError "{n} depends on a manual proof or step rule"
