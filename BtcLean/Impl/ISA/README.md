@@ -1458,6 +1458,9 @@ Checked claims:
   [returns_zeroNops](RV64/VerifyZeroNops.lean) follows the
   interpreter through one to 201 trailing OP_NOPs before the
   verifier checks the same empty item.
+  [returns_numberSuffix](RV64/VerifyNumberSuffix.lean) checks the
+  one-byte numeric item after zero through 201 OP_NOPs, including
+  both template calls and the unexpected witness decision.
 
 Why it matters: EvalScript succeeds on an empty program. VerifyScript
 rejects the spend when the stack is still empty after both calls.

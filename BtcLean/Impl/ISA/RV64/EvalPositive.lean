@@ -87,16 +87,16 @@ structure Positive (p : Permissions) (live : Word → Prop) (m : Memory)
   /-- The maximum element count is separate from initialization writes. -/
   maximum : SeparateData r sp (base + 1318 + -0x1a28 + 0x2af80a#64) coreRV64VectorMax.size
 
-private theorem codeAfter {code : Array (BitVec 8)} {bottom : Word}
-    (run : CheckedTrace p ⟨base, r, m⟩ ⟨base + 400, regs, heap⟩)
+private theorem codeAfter {entry : Word} {code : Array (BitVec 8)} {bottom : Word}
+    (run : CheckedTrace p ⟨base, r, m⟩ ⟨entry, regs, heap⟩)
     (ex : TextAccess p a code.size) (old : Heap.Image live bottom k m a code) :
     Heap.Image live bottom k heap a code :=
   ⟨old.span, old.apart, run.mapped old.mapped ex.2⟩
 
 /-- The helper inputs follow from the original memory and arguments
-once the interpreter and reader have reached the opcode test. -/
-theorem Positive.afterRead (h : Positive p live m r base sp low guard canary n)
-    (run : CheckedTrace p ⟨base, r, m⟩ ⟨base + 400, regs, heap⟩)
+at any reached dispatch point with the reader effects intact. -/
+theorem Positive.afterReadAt {entry : Word} (h : Positive p live m r base sp low guard canary n)
+    (run : CheckedTrace p ⟨base, r, m⟩ ⟨entry, regs, heap⟩)
     (frame : AfterRead r m heap sp) (exit : ExitFrame p saved heap base sp guard canary r)
     (top : regs 2 = sp) (stack : regs 9 = r 10) :
     Text.Mapped (base + 1318 + 0x365c6e#64) coreRV64EvalDispatch heap ∧
@@ -131,5 +131,21 @@ theorem Positive.afterRead (h : Positive p live m r base sp low guard canary n)
   · have child : DisjointRead (low + 32) 112 (r 10) 24 := h.move.stackVec.2.2.2.2.1
     rw [← loc] at child
     exact h.empty.after (fun i => fieldAfterRead frame child ⟨h.reserved.away.flip, h.separate⟩ i 8)
+
+/-- The helper inputs follow from the original memory and arguments
+once the interpreter and reader have reached the opcode test. -/
+theorem Positive.afterRead (h : Positive p live m r base sp low guard canary n)
+    (run : CheckedTrace p ⟨base, r, m⟩ ⟨base + 400, regs, heap⟩)
+    (frame : AfterRead r m heap sp) (exit : ExitFrame p saved heap base sp guard canary r)
+    (top : regs 2 = sp) (stack : regs 9 = r 10) :
+    Text.Mapped (base + 1318 + 0x365c6e#64) coreRV64EvalDispatch heap ∧
+    Number.Inputs p (serializerLive live low) heap
+      (arguments regs (base + 1318 + 114) (regs 2 + 360) (BitVec.ofNat 64 n))
+      (base + 1318 + -0x732) low guard canary ∧
+    StackMove.Inputs p live heap
+      (arguments regs (base + 1318 + 122) (regs 9) (regs 2 + 360))
+      (base + 1318 + -0x1a28) (low + 32) guard canary ∧
+    Output.Header heap (regs 9) 0 0 0 :=
+  h.afterReadAt run frame exit top stack
 
 end BtcLean.Impl.ISA.RV64.Eval.Numeric

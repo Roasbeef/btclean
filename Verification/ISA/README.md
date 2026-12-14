@@ -3395,6 +3395,16 @@ and sized release as the single OP_0 path. It checks status 2
 when a status pointer is present.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyZeroNops`.
 
+[Verify.returns_numberSuffix](../../BtcLean/Impl/ISA/RV64/VerifyNumberSuffix.lean)
+preserves the allocated positive number across zero through 201
+OP_NOPs. The live reader, dispatch table and script remain outside
+the serializer's scratch frame. The same script supplies both
+template checks. With an empty scriptSig, the verifier returns
+success or reports an unexpected witness according to the selected
+input and flags. The proof keeps the memset, allocation and release
+responses explicit and checks the two sized releases and return.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyNumberSuffix`.
+
 The result is zero and agrees with `scriptCheck` for any witness.
 The runtime supplies four fills, one allocation and one matching
 release. The caller recovers all live reads outside the 720-byte

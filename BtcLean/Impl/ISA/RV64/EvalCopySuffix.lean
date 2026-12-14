@@ -2,9 +2,9 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadData
 import BtcLean.Impl.ISA.RV64.EvalNops
 
 /-!
-  # RV64 loop inputs following OP_0
+  # RV64 loop inputs following a push
 
-  The copy helper allocates one element and updates the stack header.
+  The first push allocates one element and updates the stack header.
   A subsequent OP_NOP loop uses that memory as its starting point.
 
   Checked claims:
@@ -26,7 +26,7 @@ variable {p : Permissions} {live : Word → Prop} {m heap out saved : Memory}
   {r : Nat → Word} {base sp guard canary data stop fresh : Word}
   {s t : State} {response : State → Option State} {n : Nat}
 
-/-- In addition to the copy helper inputs, the two execution-data
+/-- In addition to the push helper inputs, the two execution-data
 fields must stay live, as must the reader and its script and the
 displacement table used by OP_NOP. -/
 structure Suffix (p : Permissions) (live : Word → Prop) (m : Memory)
@@ -48,11 +48,12 @@ structure Suffix (p : Permissions) (live : Word → Prop) (m : Memory)
   table : Span live (base + 1318 + 0x365c6e#64) coreRV64EvalDispatch.size ∧
     DisjointRead (r 10) 24 (base + 1318 + 0x365c6e#64) coreRV64EvalDispatch.size
 
-/-- A copy that preserves live reads outside the stack header already
+/-- A push that preserves live reads outside the stack header already
 reflects the pending execution-data writes on every byte outside the
 two frames. It can serve as the reference memory for later reads. -/
-theorem Suffix.restart (extra : Suffix p live m r base sp data n)
-    (env : Inputs p live m r base sp guard canary)
+theorem Suffix.restartWith (extra : Suffix p live m r base sp data n)
+    (separate : Outside r (r 10) 24)
+    (status : r 16 ≠ 0 → Span live (r 16) 4 ∧ DisjointRead (r 16) 4 (r 10) 24)
     (prior : CopiedReads live r sp m heap) : AfterRead r heap heap sp := by
   intro a k low high
   induction k with
@@ -74,24 +75,33 @@ theorem Suffix.restart (extra : Suffix p live m r base sp data n)
       simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) value
     have stable : heap x = pending r heap x := by
       by_cases flag : (x - (r 15 + 33)).toNat < 1
-      · exact (byte extra.flag env.separate.2.1 flag).trans
+      · exact (byte extra.flag separate.2.1 flag).trans
           (by simp only [pending, storeLE, ↓reduceIte, flag])
       by_cases pos : (x - (r 15 + 36)).toNat < 4
-      · exact (byte extra.position env.separate.1 pos).trans
+      · exact (byte extra.position separate.1 pos).trans
           (by simp only [pending, storeLE, ↓reduceIte, flag, pos])
       by_cases absent : r 16 = 0
       · simp only [pending, storeLE, ↓reduceIte, flag, pos, absent]
       by_cases hit : (x - r 16).toNat < 4
-      · have h := env.reserved.status absent
+      · have h := status absent
         exact (byte h.1 h.2 hit).trans
           (by simp only [pending, storeLE, ↓reduceIte, flag, pos, absent, hit])
       simp only [pending, storeLE, ↓reduceIte, flag, pos, absent, hit]
     rw [show heap (a + BitVec.ofNat 64 k) = _ from stable]
 
-/-- Immediately after the first stack copy the linked constants are
-intact and the main stack contains exactly one item. -/
-theorem Suffix.nopInputs (extra : Suffix p live m r base sp data n)
+/-- A copy that preserves live reads outside the stack header already
+reflects the pending execution-data writes on every byte outside the
+two frames. It can serve as the reference memory for later reads. -/
+theorem Suffix.restart (extra : Suffix p live m r base sp data n)
     (env : Inputs p live m r base sp guard canary)
+    (prior : CopiedReads live r sp m heap) : AfterRead r heap heap sp :=
+  extra.restartWith env.separate env.reserved.status prior
+
+/-- Immediately after the first push the linked constants are
+intact and the main stack contains exactly one item. -/
+theorem Suffix.nopInputsWith (extra : Suffix p live m r base sp data n)
+    (factor : Span live (base + 0x2ab478#64) coreRV64InverseThree.size)
+    (apart : DisjointRead (r 10) 24 (base + 0x2ab478#64) coreRV64InverseThree.size)
     (prior : CopiedReads live r sp m heap)
     (header : Output.Header heap (r 10) fresh (fresh + 24) (fresh + 24)) :
     NopInputs p heap r base sp := by
@@ -112,8 +122,17 @@ theorem Suffix.nopInputs (extra : Suffix p live m r base sp data n)
     mapped ?_ ?_ h.invSafe h.inverse, h.invRead, h.invSafe, h.stack, h.aligned,
     h.stackSafe, fresh, 1, by decide, header.1, header.2.1⟩
   · rw [addr]
-    exact env.factor
+    exact factor
   · rw [addr]
-    exact env.reserved.factor
+    exact apart
+
+/-- Immediately after the first stack copy the linked constants are
+intact and the main stack contains exactly one item. -/
+theorem Suffix.nopInputs (extra : Suffix p live m r base sp data n)
+    (env : Inputs p live m r base sp guard canary)
+    (prior : CopiedReads live r sp m heap)
+    (header : Output.Header heap (r 10) fresh (fresh + 24) (fresh + 24)) :
+    NopInputs p heap r base sp :=
+  extra.nopInputsWith env.factor env.reserved.factor prior header
 
 end BtcLean.Impl.ISA.RV64.Eval.Copy

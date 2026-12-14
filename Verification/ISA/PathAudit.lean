@@ -90,6 +90,7 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadTwo
 import BtcLean.Impl.ISA.RV64.EvalPayloadBoth
 import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
 import BtcLean.Impl.ISA.RV64.VerifyZeroNops
+import BtcLean.Impl.ISA.RV64.VerifyNumberSuffix
 import BtcLean.Impl.ISA.RV64.VerifyPushSpend
 import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
@@ -796,6 +797,8 @@ run_cmd do
     ``ISA.RV64.Eval.Copy.beginSuffix, ``ISA.RV64.Eval.Copy.Suffix.read,
     ``ISA.RV64.Eval.Copy.Suffix.loop, ``ISA.RV64.Eval.Copy.returns_zeroNops,
     ``ISA.RV64.Verify.returns_zeroNops,
+    ``ISA.RV64.Eval.Numeric.beginSuffix, ``ISA.RV64.Eval.Copy.Suffix.loopWith,
+    ``ISA.RV64.Eval.Numeric.returns_numberSuffix, ``ISA.RV64.Verify.returns_numberSuffix,
     ``ISA.RV64.Verify.returnFalseItem, ``ISA.RV64.Verify.Pushed.test,
     ``ISA.RV64.Verify.Pushed.finish, ``ISA.RV64.Verify.returns_payload,
     ``ISA.RV64.Verify.positiveItem, ``ISA.RV64.Verify.testPositive, ``ISA.RV64.Verify.runPositive,
@@ -1550,6 +1553,33 @@ run_cmd do
           ``ISA.RV64.Verify.finishShort, ``ISA.RV64.Verify.finishOne, ``ISA.RV64.Verify.retire,
           ``ISA.Spend.pushNoTemplates, ``ISA.Spend.scriptCheck_payload,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.returns_numberSuffix then
+      for part in [``ISA.RV64.Eval.firstToken, ``ISA.RV64.Eval.afterRead,
+          ``ISA.RV64.Eval.Numeric.Positive.afterReadAt, ``ISA.RV64.Eval.Numeric.push,
+          ``ISA.RV64.Eval.Numeric.serialize, ``ISA.RV64.Eval.Numeric.insert,
+          ``ISA.RV64.Number.returns_small, ``ISA.RV64.StackMove.returns_first,
+          ``ISA.RV64.Eval.Numeric.transfer, ``ISA.RV64.Eval.Numeric.factor,
+          ``ISA.RV64.Eval.Numeric.retainedReads, ``ISA.RV64.Eval.continueLoop,
+          ``ISA.RV64.Eval.limit, ``ISA.RV64.Eval.advance,
+          ``ISA.RV64.Eval.Numeric.returns_positive, ``ISA.RV64.Eval.Numeric.beginSuffix,
+          ``ISA.RV64.Eval.Copy.Suffix.restartWith, ``ISA.RV64.Eval.Copy.Suffix.nopInputsWith,
+          ``ISA.RV64.Eval.Copy.Suffix.readWith, ``ISA.RV64.Eval.Copy.Suffix.loopWith,
+          ``ISA.RV64.Eval.Numeric.suffixResult, ``ISA.RV64.Eval.Numeric.clearNumber,
+          ``ISA.RV64.Eval.readToken, ``ISA.RV64.Eval.repeatNop, ``ISA.RV64.Eval.nopNext,
+          ``ISA.RV64.Eval.nopToLimit, ``ISA.RV64.Eval.finishNop, ``ISA.RV64.Eval.returns_last,
+          ``ISA.RV64.Eval.retireStatus, ``ISA.RV64.Verify.reachPk,
+          ``ISA.RV64.Verify.Locking.program, ``ISA.RV64.Verify.Numeric.positive,
+          ``ISA.RV64.Verify.Suffix.numberInputs, ``ISA.RV64.Eval.Numeric.Positive.nopInputs,
+          ``ISA.RV64.Verify.Suffix.continuationFor,
+          ``ISA.RV64.Eval.Numeric.returns_numberSuffix, ``ISA.RV64.Verify.testPositive,
+          ``ISA.RV64.Verify.Nonmatching.after, ``ISA.RV64.Verify.Nonmatching.p2sh,
+          ``ISA.RV64.Verify.Nonmatching.witness, ``ISA.RV64.Verify.P2SH.returns_matches,
+          ``ISA.RV64.Verify.Witness.returns_none, ``ISA.RV64.Verify.Continuation.finish,
+          ``ISA.RV64.Verify.FromPk.returned, ``ISA.RV64.Verify.retire,
+          ``ISA.Spend.noTemplates_numberSuffix, ``ISA.Spend.eval_numberSuffix,
+          ``ISA.Spend.verifyScript_numberSuffix, ``ISA.Spend.scriptCheck_numberSuffix,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.checked_arrives_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.returns_zeroNops then
       for part in [``ISA.RV64.Eval.Copy.readyAt, ``ISA.RV64.Eval.Copy.copied,
