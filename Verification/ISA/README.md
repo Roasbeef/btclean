@@ -1096,6 +1096,15 @@ the second unlocking push. Both original script items survive and
 the allocated output object is still zero.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessHashReturned`.
 
+[X86.EngineWitness.KeyHash.hashPublished](../../BtcLean/Impl/ISA/X86/EngineWitnessHashPublished.lean)
+checks the x86-64 handler from +103 to +312. The handler reads
+its saved allocation pointer, copies twenty bytes and checks
+capacity and the write barrier. Four stores leave both scriptSig
+items intact and publish the selected key's HASH160 in slot two.
+The three primitive responses remain explicit. This result stops
+before the opcode handler returns.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessHashPublished`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

@@ -1278,6 +1278,16 @@ import BtcLean.Impl.ISA.X86.EngineWitnessDigestTransfer
 import BtcLean.Impl.ISA.X86.EngineWitnessRipemdReturn
 import BtcLean.Impl.ISA.X86.EngineWitnessDigestReturn
 import BtcLean.Impl.ISA.X86.EngineWitnessHashReturned
+import BtcLean.Impl.ISA.X86.ExecuteHashInstall
+import BtcLean.Impl.ISA.X86.ExecuteHashRoom
+import BtcLean.Impl.ISA.X86.ExecuteHashStore
+import BtcLean.Impl.ISA.X86.EngineWitnessHashUpper
+import BtcLean.Impl.ISA.X86.EngineWitnessHashKept
+import BtcLean.Impl.ISA.X86.EngineWitnessHashLinks
+import BtcLean.Impl.ISA.X86.EngineWitnessHashWrites
+import BtcLean.Impl.ISA.X86.EngineWitnessHashStack
+import BtcLean.Impl.ISA.X86.EngineWitnessHashPlace
+import BtcLean.Impl.ISA.X86.EngineWitnessHashPublished
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
