@@ -50,6 +50,12 @@ import BtcLean.Crypto.Shrincs.AddressRange.Wots
 import BtcLean.Crypto.Shrincs.AddressRange.Trees
 import BtcLean.Crypto.Shrincs.AddressRange.Scheme
 import BtcLean.Crypto.Shrincs
+import BtcLean.Crypto.Shrincs.Layout.Layout
+import BtcLean.Crypto.Shrincs.Layout.Mode
+import BtcLean.Crypto.Shrincs.Layout.SignError
+import BtcLean.Crypto.Shrincs.Layout.Sign
+import BtcLean.Crypto.Shrincs.Layout.Key
+import BtcLean.Crypto.Shrincs.Layout.Correct
 import BtcLean.Script.Script
 import BtcLean.Script.Token
 import BtcLean.Script.Bool

@@ -163,6 +163,60 @@ Checked claims:
   `BTCLEAN_SHRINCS_BIP_VECTORS` runs the same checks on the official vectors
   regenerated at the BIP commit and checked against its fingerprints.
 
+## Layouts: `Join`, one-sided keys and their signer
+
+The reference prescribes two FXMSS layouts, a balanced tree and a
+left-leaning unbalanced one. btcd's `shrincs` package (`tree.go`, `mode.go`)
+adds a third constructor, `Join(l, r)`, whose root has two layouts as its
+subtrees, and keys with one path disabled (`ModeStatefulOnly`,
+`ModeStatelessOnly`). A Lightning channel uses `Join` to give its funding
+keys closing leaves beside the commitment leaves. `Layout/` transcribes
+btcd's signer for all of these:
+
+- `Layout/Layout`: `Layout`, btcd's `Tree`, with its depth, leaf count,
+  validity, encoding, shape byte and the leaf a state counter selects.
+- `Layout/Mode`: `Mode`, btcd's `Mode`, with its disabled root and one-sided
+  `sk_seed`.
+- `Layout/Sign`: the WOTS+C secrets of a joined layout (keyed by a leaf seed
+  btcd derives from the layout's encoding), and the roots and authentication
+  paths of any layout.
+- `Layout/Key`: `LayoutKey`, btcd's `PrivateKey`, with `generate` and `sign`.
+- `Layout/Correct`: the proofs below.
+
+The verifier is the reference's `shrincsVerify`, unchanged: it never sees
+the layout.
+
+Checked claims:
+
+- `leafAt_spec` (`Layout`): for a valid layout, the leaf a counter selects is
+  a leaf of the tree at a depth no deeper than the layout, with an index that
+  fits its depth.
+- `parse_serialize` (`Layout`): `ParseTree` reads back the encoding of every
+  valid layout.
+- `merkleAuthRoot_layoutAuthPath` (`Correct`): the authentication path of
+  that leaf climbs to the layout's root.
+- `shrincsVerify_sign` (`Correct`): for a key `LayoutKey.generate` returns,
+  every signature `LayoutKey.sign` returns verifies under the key's public
+  key by the reference's `shrincsVerify`, for every valid layout and every
+  mode. `sign` has no auxiliary randomness (btcd's `WithAuxRand`), so
+  hedged stateless signatures are not covered.
+- `sign_length_stateful`, `signStateless_length` (`Correct`): a stateful
+  signature by a leaf at depth `d` is `531 + ceil(min(d, 64) / 8) + 16 d`
+  bytes and a stateless one 5,777; `shrincsSign_length_stateful` and
+  `shrincsSign_length_stateless` give the same sizes for `shrincsSign`.
+- `sign_header` (`Correct`): a stateful signature starts with its leaf's
+  height, `R` and its leaf's index.
+
+Byte-for-byte agreement with btcd is tested outside this repository: the
+`pq-lightning-channels` package `PqChain` replays 43 signatures from 10 keys
+btcd's Go makes, for prescribed, joined and one-sided keys with leaves up to
+13 deep, through `LayoutKey.generate` and `LayoutKey.sign`.
+
+Why it matters: a protocol that builds on SHRINCS with its own layout, such
+as a channel that reserves leaves for its closing transaction, can state its
+facts about signatures over the same signer and verifier the base layer
+uses, rather than over a second model of the scheme.
+
 ## Comparison with btcd's Go implementation
 
 `Verification/Shrincs/gocorpus/` holds a deterministic generator that
