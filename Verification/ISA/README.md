@@ -3534,6 +3534,13 @@ is OP_RESERVED, OP_VER, OP_VERIF, OP_VERNOTIF, OP_RESERVED1, OP_RESERVED2
 or any byte from 187 to 255. The [base interpreter](../../BtcLean/Impl/ISA/Spend/Invalid.lean)
 rejects before examining the suffix or the witness.
 
+[Dup.enter](../../BtcLean/Impl/ISA/RV64/EvalDupEntry.lean) follows
+the one-byte script through the RV64 reader and dispatch table
+entry 39. [handlerAtWithCursor](../../BtcLean/Impl/ISA/RV64/EvalFirstHandler.lean)
+preserves the next byte and condition depth through the charge.
+The earlier handler theorem projects the same checked path.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalDupEntry`.
+
 [Eval.firstHandler](../../BtcLean/Impl/ISA/RV64/EvalFirstHandler.lean)
 connects the first token read and the active selector from interpreter
 entry. It covers every byte above OP_PUSHDATA4 except OP_CODESEPARATOR.

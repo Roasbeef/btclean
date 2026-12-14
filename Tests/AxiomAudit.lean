@@ -3785,6 +3785,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_disabled
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.AtHandler.withRoom
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.handlerAt
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.handlerAtWithCursor
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.Dup.enter
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.firstHandler
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.AtHandler.returns_report
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.handlerAfterNops

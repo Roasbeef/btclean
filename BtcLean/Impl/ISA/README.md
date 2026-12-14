@@ -1591,6 +1591,9 @@ Checked claims:
   [Script step](Spend/Separator.lean) on the operation count, opcode
   number and start of the suffix. [Eval.separatorChecked](RV64/EvalSeparatorChecked.lean)
   also identifies the stack error branch above 1,000 items.
+* [Dup.enter](RV64/EvalDupEntry.lean) reaches the linked OP_DUP
+  handler from interpreter entry, with a balanced condition stack
+  and the cursor at the end of the single-byte script.
 * [Dup.request](RV64/EvalDupRequest.lean) reads the last slot
   and requests its payload size. Core [prepares](RV64/EvalDupPrepare.lean)
   a temporary and [copies](RV64/EvalDupTransfer.lean) one byte

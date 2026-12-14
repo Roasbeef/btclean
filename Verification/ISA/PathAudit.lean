@@ -5,6 +5,7 @@ import BtcLean.Impl.ISA.RV64.EvalDispatch
 import BtcLean.Impl.ISA.RV64.EvalUncounted
 import BtcLean.Impl.ISA.RV64.EvalOpcode
 import BtcLean.Impl.ISA.RV64.EvalDupRelease
+import BtcLean.Impl.ISA.RV64.EvalDupEntry
 import BtcLean.Impl.ISA.RV64.EvalSeparatorStep
 import BtcLean.Impl.ISA.RV64.NumberEntry
 import BtcLean.Impl.ISA.RV64.NumberPayload
@@ -692,6 +693,8 @@ run_cmd do
   let env ← getEnv
   let deps := fun n => ((visit env n).run ({}, {})).2.1
   for (entry, general) in [
+      (``ISA.RV64.Eval.handlerAt, ``ISA.RV64.Eval.handlerAtWithCursor),
+      (``ISA.RV64.Eval.Dup.enter, ``ISA.RV64.Eval.handlerAtWithCursor),
       (``ISA.RV64.Eval.Payload.Sequence.Current.insert,
         ``ISA.RV64.Eval.Payload.Sequence.Position.insert),
       (``ISA.RV64.Eval.Payload.Sequence.Current.full,
@@ -1414,6 +1417,7 @@ run_cmd do
     ``ISA.RV64.Eval.Dup.release, ``ISA.RV64.Eval.Dup.resume,
     ``ISA.RV64.checkedWindow, ``ISA.RV64.Eval.underflow, ``ISA.RV64.Eval.returns_underflow,
     ``ISA.RV64.Eval.opReturn, ``ISA.RV64.Eval.checkSigAdd, ``ISA.RV64.Eval.returns_direct,
+    ``ISA.RV64.Eval.handlerAtWithCursor, ``ISA.RV64.Eval.Dup.enter,
     ``ISA.RV64.Eval.handlerAt, ``ISA.RV64.Eval.handlerAfterNops,
     ``ISA.RV64.Eval.AtHandler.returns_invalid,
     ``ISA.RV64.Eval.AtHandler.returns_underflow, ``ISA.RV64.Eval.AtHandler.returns_direct,
@@ -3707,6 +3711,11 @@ run_cmd do
       for part in [``ISA.RV64.Eval.firstHandler, ``ISA.RV64.Eval.underflow,
           ``ISA.RV64.Eval.Numeric.fieldAfterRead, ``ISA.RV64.Eval.retireStatus,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Dup.enter then
+      for part in [``ISA.RV64.Eval.firstTokenWithMask, ``ISA.RV64.Eval.handlerAtWithCursor,
+          ``ISA.RV64.Eval.dispatchOpcode, ``ISA.RV64.Eval.tableTarget,
+          ``ISA.RV64.Eval.charge, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.firstHandler then
       for part in [``ISA.RV64.Eval.firstTokenWithMask, ``ISA.RV64.Eval.beginLoop,
