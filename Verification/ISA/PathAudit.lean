@@ -1440,11 +1440,16 @@ run_cmd do
     unless (env.find? proof).get!.getUsedConstantsAsSet.contains part do
       throwError "{proof} missing direct edge to {part}"
 
--- Check the manual controls and classify every registered path. The
--- heartbeat budget is local to this audit command.
+private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
+
+-- Classify each path once and pass its exact dependency set to the
+-- per-client checks. Splitting the command keeps each part within
+-- the same compiler heartbeat limit.
 set_option maxHeartbeats 800000 in
 set_option maxRecDepth 2048 in
-run_cmd do
+private def forEachCheckedPath
+    (check : Environment → Name → Std.HashSet Name → Lean.Elab.Command.CommandElabM Unit) :
+    Lean.Elab.Command.CommandElabM Unit := do
   let env ← getEnv
   let deps := fun n => ((visit env n).run ({}, {})).2.1
   let original := [(``returns_isLockTimeSatisfied, ``decodedStep),
@@ -1563,7 +1568,6 @@ run_cmd do
     ``ISA.X86.GetOp.expand,
     ``ISA.X86.GetOp.body, ``ISA.X86.SigOps.increment, ``ISA.X86.SigOps.first,
     ``ISA.X86.SigOps.next, ``ISA.X86.SigOps.call, ``ISA.X86.SigOps.loop]
-  let constructors := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
   let checkedRet := [``ISA.RV64.Guard.returns_initialized, ``ISA.RV64.Eval.cleanup,
     ``ISA.RV64.Verify.shortP2SH, ``ISA.RV64.Verify.shortWitness,
     ``ISA.RV64.Verify.P2SH.finish,
@@ -4093,6 +4097,13 @@ run_cmd do
           ``ISA.RV64.Verify.returns_empty, ``ISA.X86.Verify.returns_empty,
           ``ISA.Spend.scriptCheck_empty] do
         unless used.contains part do throwError "{n} does not include {part}"
+    check env n used
+
+-- Check client-specific dependencies before reporting a path.
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd
+  forEachCheckedPath fun env n used => do
     if n == ``ISA.RV64.Verify.returns_empty then
       for part in [``ISA.RV64.Verify.enter, ``ISA.RV64.Verify.both, ``ISA.RV64.Verify.runSig,
           ``ISA.RV64.Verify.runPk, ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Eval.returns_empty,
