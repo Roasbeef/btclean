@@ -28,6 +28,71 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word}
   {bias sp low guard fn canary data stop : Word} {n : Nat} {op : UInt8}
   {live remaining : Word → Prop} {response : State → Option State}
 
+/-- With the empty work stacks ready at the second interpreter,
+a bounded OP_NOP prefix and a positive constant give the same
+framed return for every path to that call. -/
+theorem fromNopPk {count : Nat} {flags : BtcLean.Script.Flags}
+    {witness : List (List UInt8)} {s : State}
+    (limit : count ≤ 201)
+    (pos : 0 < n) (bound : n ≤ 16) (opcode : op.toNat = 80 + n)
+    (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
+    (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (stack : r 2 = sp + 720) (link : r 1 &&& ~~~1 = r 1)
+    (locking : Locking p m (bias + coreRV64EvalScriptBase) sp (r 15) guard
+      (r 11) data stop (List.replicate count 97 ++ [op]))
+    (reach : DisjointRead low 144 (r 11) 32)
+    (keep : DisjointRead low 144 data (count + 1))
+    (readable : Span p.readable data (count + 1))
+    (object : Span live (r 11) 32) (script : Span live data (count + 1))
+    (read : DataAccess p.readable
+      (bias + coreRV64EvalScriptBase + 1318 + 0x365c6e#64 + BitVec.ofNat 64 (4 * 18)) 4)
+    (num : Numeric p live m (bias + coreRV64EvalScriptBase) sp low guard canary r n)
+    (suffix : Suffix p live remaining m bias sp low guard r flags witness)
+    (call : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 328 (r 11) 344 s)
+    (ptr : s.regs 18 = selectedWitness (bias + coreRV64VerifyScriptBase) (r 12))
+    (bit : readLE s.mem (sp + 8) 8 = r 13 &&& 1)
+    (intact : Intact r sp canary m s.mem)
+    (alloc : Allocations p live response (bias + coreRV64EvalScriptBase) low s)
+    (release : ReleasePair p live remaining response (bias + coreRV64VerifyScriptBase)
+      (bias + coreRV64EvalScriptBase) sp low s) :
+    FromPk p live remaining response (bias + coreRV64VerifyScriptBase)
+      (bias + coreRV64EvalScriptBase) sp low (templateLow sp) guard r n s
+      (!(flags.witness && !witness.isEmpty)) := by
+  have prog := locking.program loaded frames env call intact.1
+  have helpers := num.positive env call intact
+  have apart : DisjointRead (child sp + -112) 112 (r 11) 32 := by
+    have top : child sp = low + 144 := helpers.number.stack
+    rw [top, BitVec.add_assoc]
+    exact reach.storeField 32 112 (by decide)
+  have input : Nonmatching p m (r 11)
+      (Slots (templateLow sp) sp (Protected live sp low (r 15))) := by
+    obtain ⟨no, miss⟩ := Spend.noTemplates count op
+    refine .inr ⟨data, stop, _, locking.storage, locking.view, locking.ptr, ?_,
+      ⟨locking.object.templates, locking.object.clear, object, reach, locking.object⟩,
+      ⟨locking.script.templates, locking.script.clear, ?_, ?_, locking.script⟩, no, miss⟩
+    · simpa using readable
+    · simpa using script
+    · simpa using keep
+  have resume := suffix.continuationFor loaded frames env locking input stack link ptr bit intact
+  have target := call.1
+  rw [eval_location] at target
+  have entry : (⟨bias + coreRV64EvalScriptBase, s.regs, s.mem⟩ : State) = s := by rw [← target]
+  have result := Eval.Numeric.returns_positiveNops prog (by rw [call.2.2.2.1]; exact apart)
+    readable read limit pos bound opcode helpers (by rw [entry]; exact alloc)
+  rw [entry] at result
+  obtain ⟨before, t, buf, fresh, body, _, step, done⟩ := result
+  have run := body.append (.single step)
+  obtain ⟨mapped, ex, reserve⟩ := truthPrefix resume.tests.code resume.keep.verifier
+  obtain ⟨u, scan, choice⟩ :=
+    testPositive call done pos bound resume.tests.frame.1 resume.tests.align
+      (run.mapped mapped ex reserve) ex
+  refine ⟨t, u, buf, fresh, run, done, scan, choice,
+    resume.finish call helpers.number.stack done run choice ?_⟩
+  intro start trace dest
+  obtain ⟨_, _, _, byte, stack, _⟩ := done
+  exact release buf fresh start (run.append (scan.trans trace)) byte stack dest
+
+
 /-- For up to 201 OP_NOPs followed by one OP_1 through OP_16,
 the verifier returns the selected Script verdict, with success or
 unexpected witness status when an error destination was supplied. -/

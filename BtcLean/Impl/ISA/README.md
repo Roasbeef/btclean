@@ -1147,6 +1147,12 @@ Checked claims:
   [Verify.returns_nopsEmpty](RV64/VerifyNopsEmpty.lean) proves
   that an empty locking script then leaves the selected input
   without a true stack item. The verifier returns false.
+* [Verify.returns_bothNops](RV64/VerifyBothNops.lean) allows 1 to
+  201 OP_NOPs in scriptSig and 0 to 201 more before OP_1 through
+  OP_16 in scriptPubKey. The counts are independent. The verifier
+  returns true unless the witness rule rejects an unexpected witness.
+  [VerifyReaderInputs](RV64/VerifyReaderInputs.lean) shows why
+  the second call can reuse the first token reader's frame.
 * [Eval.handlerAt](RV64/EvalFirstHandler.lean) checks dispatch
   from a decoded one-byte token at any active position with the
   mask and empty work vectors intact, excluding OP_CODESEPARATOR.

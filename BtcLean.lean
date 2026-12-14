@@ -230,6 +230,9 @@ import BtcLean.Impl.ISA.RV64.VerifyMalformedNops
 import BtcLean.Impl.ISA.RV64.VerifyOpcodeFailure
 import BtcLean.Impl.ISA.RV64.VerifyNopUnlock
 import BtcLean.Impl.ISA.RV64.VerifyNopsEmpty
+import BtcLean.Impl.ISA.RV64.VerifyReaderFrame
+import BtcLean.Impl.ISA.RV64.VerifyReaderInputs
+import BtcLean.Impl.ISA.RV64.VerifyBothNops
 import BtcLean.Impl.ISA.RV64.VerifyFalse
 import BtcLean.Impl.ISA.RV64.VerifyZeroEntry
 import BtcLean.Impl.ISA.RV64.VerifyZeroFrame

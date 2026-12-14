@@ -1753,6 +1753,27 @@ and both forms of the status pointer. The synthetic fills preserve
 the retired frame, so the replay checks the actual OP_NOP count
 there. The theorem allows that frame to be reused.
 
+[Verify.returns_bothNops](../../BtcLean/Impl/ISA/RV64/VerifyBothNops.lean)
+checks the same nonempty scriptSig with 0 through 201 OP_NOPs
+followed by OP_1 through OP_16 in scriptPubKey. Each interpreter
+starts its own count. With SIGPUSHONLY and CLEANSTACK off, the
+selected input passes unless witness enforcement rejects a nonempty
+witness. The optional error code is zero or 42. The runtime contracts
+cover four fills, two allocations and their matching releases.
+
+[Verify.splitReader](../../BtcLean/Impl/ISA/RV64/VerifyReaderFrame.lean)
+separates the reader's 112 scratch bytes from the other writes.
+The [entry proofs](../../BtcLean/Impl/ISA/RV64/VerifyReaderInputs.lean)
+recover the second call's inputs from permissions and disjointness.
+The numeric serializer reserves 144 bytes, including all 112 of
+those scratch bytes. The caller keeps its protected reads through
+the verifier's final return.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyBothNops` and
+`lake env lean --run Verification/ISA/CoreSpendCheck.lean`. The
+16 paired cases include 201 OP_NOPs on each side. The synthetic
+runtime lets the replay inspect each count just after its call.
+
 [Verify.returns_opcodeFailure](../../BtcLean/Impl/ISA/RV64/VerifyOpcodeFailure.lean)
 checks the first nonempty script with SIGPUSHONLY off. It covers
 0 through 201 OP_NOPs followed by any of 140

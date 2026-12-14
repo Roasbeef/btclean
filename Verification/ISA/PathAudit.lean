@@ -67,6 +67,7 @@ import BtcLean.Impl.ISA.RV64.VerifyDirect
 import BtcLean.Impl.ISA.RV64.VerifyMalformedNops
 import BtcLean.Impl.ISA.RV64.VerifyOpcodeFailure
 import BtcLean.Impl.ISA.RV64.VerifyNopsEmpty
+import BtcLean.Impl.ISA.RV64.VerifyBothNops
 import BtcLean.Impl.ISA.RV64.EvalPayloadCall
 import BtcLean.Impl.ISA.RV64.EvalPayloadPush
 import BtcLean.Impl.ISA.RV64.EvalPayloadReturn
@@ -616,6 +617,7 @@ run_cmd do
     ``ISA.RV64.Verify.fromPositivePk,
     ``ISA.RV64.Verify.returns_positive,
     ``ISA.RV64.Verify.returns_positiveNops,
+    ``ISA.RV64.Verify.fromNopPk, ``ISA.RV64.Verify.returns_bothNops,
     ``ISA.RV64.Verify.Nonmatching.p2sh, ``ISA.RV64.Verify.Nonmatching.witness,
     ``ISA.RV64.Verify.failedPk, ``ISA.RV64.Verify.returns_failedPk,
     ``ISA.RV64.Verify.failedSig, ``ISA.RV64.Verify.returns_failedSig,
@@ -1156,6 +1158,17 @@ run_cmd do
           ``ISA.RV64.Verify.testZero, ``ISA.RV64.Verify.singleItem,
           ``ISA.RV64.Verify.returnFalse, ``ISA.RV64.Verify.rejectItem,
           ``ISA.RV64.Verify.finishOne, ``ISA.RV64.Verify.retire, ``ISA.Spend.scriptCheck_zero,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.returns_bothNops then
+      for part in [``ISA.RV64.Verify.reachPkNops, ``ISA.RV64.Verify.splitReader,
+          ``ISA.RV64.Verify.Loaded.reader, ``ISA.RV64.Verify.Environment.reader,
+          ``ISA.RV64.Verify.Locking.readerFrame, ``ISA.RV64.Verify.Numeric.reader,
+          ``ISA.RV64.Verify.Suffix.reader, ``ISA.RV64.Verify.fromNopPk,
+          ``ISA.RV64.Eval.Numeric.returns_positiveNops, ``ISA.RV64.Verify.testPositive,
+          ``ISA.RV64.Verify.P2SH.returns_matches, ``ISA.RV64.Verify.Witness.returns_none,
+          ``ISA.RV64.Verify.Continuation.finish, ``ISA.RV64.Verify.FromPk.returnedProtected,
+          ``ISA.RV64.Verify.retire, ``ISA.Spend.scriptCheck_bothNops,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.returns_positiveNops then

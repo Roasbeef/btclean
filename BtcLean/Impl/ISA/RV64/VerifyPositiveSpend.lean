@@ -52,13 +52,14 @@ def Returned (r : Nat → Word) (remaining : Word → Prop) (m : Memory) (sp low
 
 /-- The verifier suffix and the memory preserved up to the second
 call give the original caller a framed result for the selected verdict. -/
-theorem FromPk.returned {s : State} {ok : Bool}
+theorem FromPk.returnedProtected {s : State} {ok : Bool}
     (runPk : FromPk p live remaining response (bias + coreRV64VerifyScriptBase)
       (bias + coreRV64EvalScriptBase) sp low (templateLow sp) guard r n s ok)
     (path : Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386]
       ⟨bias + coreRV64VerifyScriptBase, r, m⟩ s)
     (call : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 328 (r 11) 344 s)
-    (preserved : Preserved sp (r 15) m s.mem) (subset : ∀ a, remaining a → live a) :
+    (preserved : ∀ a k, Protected remaining sp low (r 15) a k → readLE s.mem a k = readLE m a k)
+    (subset : ∀ a, remaining a → live a) :
     ∃ s t u buf fresh,
       Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386]
         ⟨bias + coreRV64VerifyScriptBase, r, m⟩ s ∧
@@ -74,11 +75,30 @@ theorem FromPk.returned {s : State} {ok : Bool}
     free, before, out, tail, ret, step, pc, restored, value, status, ?_⟩
   intro a k safe
   have prior := positiveRead call done (a := a) (k := k) ⟨safe.1.mono subset, safe.2⟩
-  rw [kept.read safe.1, ← preserved _ _ safe.2.2, ← prior,
+  rw [kept.read safe.1, ← preserved _ _ safe, ← prior,
     ← routed.2.2.1 _ _ safe.2.2.clear safe.2.2.templates]
   by_cases absent : r 15 = 0
   · rw [report, ite_eq_left absent]
   rw [report, ite_eq_right absent, (safe.2.2.2.2 absent).read_store]
+
+/-- A prefix that preserves all reads outside the two main frames
+and the status word also preserves every protected caller read. -/
+theorem FromPk.returned {s : State} {ok : Bool}
+    (runPk : FromPk p live remaining response (bias + coreRV64VerifyScriptBase)
+      (bias + coreRV64EvalScriptBase) sp low (templateLow sp) guard r n s ok)
+    (path : Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386]
+      ⟨bias + coreRV64VerifyScriptBase, r, m⟩ s)
+    (call : EvalCall (bias + coreRV64VerifyScriptBase) sp guard r 328 (r 11) 344 s)
+    (preserved : Preserved sp (r 15) m s.mem) (subset : ∀ a, remaining a → live a) :
+    ∃ s t u buf fresh,
+      Memset.Via p fn response [sp + 217, sp + 258, sp + 345, sp + 386]
+        ⟨bias + coreRV64VerifyScriptBase, r, m⟩ s ∧
+      Both p live response (bias + coreRV64EvalScriptBase + 1318) low buf fresh s t ∧
+      Success p live s.regs s.mem low (child sp) n buf fresh t ∧
+      CheckedTrace p t u ∧
+      ThroughCleanup p remaining response (bias + coreRV64VerifyScriptBase) sp fresh buf 1 u
+        (Returned r remaining m sp low ok (finalCode ok)) := by
+  exact runPk.returnedProtected path call (fun a k safe => preserved a k safe.2.2) subset
 
 /-- On an empty unlocking script and one positive small-integer opcode,
 the linked verifier returns the selected input's Script verdict. It
