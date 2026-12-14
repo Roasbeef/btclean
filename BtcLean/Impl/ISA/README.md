@@ -1700,6 +1700,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.callRipemd](RV64/VerifyKeyHashRipemd.lean)
+  follows both SHA-256 responses to the RIPEMD-160 constructor.
+  Its next input is the SHA-256 digest of the selected key.
 * [RV64.VerifySplitFixture.KeyHash.callWrite](RV64/VerifyKeyHashWrite.lean)
   checks the SHA-256 constructor through its return and reaches
   Write with the copied key, eight initial words and zero count.

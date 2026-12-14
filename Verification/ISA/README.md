@@ -3153,6 +3153,18 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+After the [RV64 SHA-256 calls](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashRipemd.lean),
+the interpreter reaches the RIPEMD-160 constructor at `0x65f91c`.
+The proof checks the header reload, the size branch and both
+calls in EvalScript. It models Write and Finalize with the shared
+SHA-256 services. Each returns through the incoming link, with
+independent arbitrary scratch in `[0x7000, 0x7660)`, poisoned volatile
+registers and the specified method result. The contract assumes
+the methods return safely within that bound. Their machine bodies
+remain outside this proof. All 32 digest bytes, the original stack
+items and the guard are available at the next call. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashRipemd`.
+
 The [RV64 SHA-256 constructor return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWrite.lean)
 checks the guard, the eight low-word stores, the zero input
 count and the reloaded link. The caller obtains both key pointers
