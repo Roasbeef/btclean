@@ -38,31 +38,45 @@ theorem HashRunAt.handler {m : Memory} {v : State}
   obtain ⟨_, _, _, _, _, _, _, ⟨_, _, _, _, _, _, call⟩, _⟩ := run
   exact text.after call.kept
 
-/-- The same reached state provides both the checked call and the
-executable opcodeHash160 body. -/
-def MappedRun (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  ∃ v, HashRunAt (HashLayout.memory i count sig (Script.payToPubKeyHashScript h))
-      i sig h signature key v ∧
+/-- On the supplied caller memory the same state has both the checked
+call and all executable bytes of opcodeHash160. -/
+def MappedOn (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  ∃ v, HashRunAt m i sig h signature key v ∧
     Loaded live old v.mem btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160
       (UserSpan permissions.executable btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160.size)
 
-/-- The actual constructor, OP_DUP and next Step run on the extended
-layout and reach opcodeHash160 with its full executable image. -/
-theorem mapped (valid : i < count) (fit : count ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    MappedRun i count sig h signature key := by
+/-- The same reached state provides both the checked call and the
+executable opcodeHash160 body. -/
+def MappedRun (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  MappedOn (HashLayout.memory i count sig (Script.payToPubKeyHashScript h)) i sig h signature key
+
+/-- Every ordered layout supplying these images runs the same checked
+constructor, unlocking pushes, duplication and hash dispatch. -/
+theorem mappedOn {tail : List Segment} {m : Memory}
+    (ok : Segment.ordered 0
+      (SplitFixture.parts i count sig (Script.payToPubKeyHashScript h) tail) = true)
+    (installed : m = Segment.load
+      (SplitFixture.parts i count sig (Script.payToPubKeyHashScript h) tail))
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (e : Spend.Entry (UserSpan permissions.readable) m old 0x2000 (word i) i count sig.length)
+    (script : e.script = 0xc000) (room : e.cap = word sig.length)
+    (env : Setup permissions live old m) (stackInfo : StackSetup permissions live old m)
+    (image : ParserImage permissions live m old 0x6000)
+    (execute : Images permissions live old m) (dispatch : DispatchImages permissions live old m)
+    (drop : DropImages permissions live old m)
+    (dup : Loaded live old m btcdAMD64DupNBase btcdAMD64DupN
+      (UserSpan permissions.executable btcdAMD64DupNBase btcdAMD64DupN.size))
+    (handler : Loaded live old m btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160
+      (UserSpan permissions.executable btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160.size)) :
+    MappedOn m i sig h signature key := by
+  subst m
   let pk := Script.payToPubKeyHashScript h
   have enc : pk = 118 :: 169 :: 20 :: (h ++ [136, 172]) := keyHashEncoding size
   let r := Split.regs i pk
-  let m := HashLayout.memory i count sig pk
+  let m := Segment.load (SplitFixture.parts i count sig pk tail)
   have sigSmall := unlock.pairLength.trans (by decide : 1050 ≤ 10000)
   have pkSize : pk.length = 25 := keyHashLength size
   have pkSmall : pk.length ≤ 10000 := by omega
-  have ok := HashLayout.ordered valid fit sigSmall pkSmall
-  have prior := DupLayout.ordered valid fit sigSmall pkSmall
-  let e := HashLayout.entry valid fit sigSmall pkSmall
-  have env := HashLayout.setup ok
-  have image := HashLayout.parser ok
   have first := Split.parsed (data := 0xc000) (by decide) (by decide)
     (SplitFixture.unlocking ok) unlock.parses sigSmall
   have parsed : Parses pk := keyHashParses size
@@ -79,20 +93,20 @@ theorem mapped (valid : i < count) (fit : count ≤ 2 ^ 21)
     returns_unlessHash (sig := sig) (r := r) (fs := 0) (f := .unknown) env e
       (.inl (nonzeroScript pos sigSmall)) (off 5) (off 10) (.inl (off 0)) rfl rfl rfl
       first.access.guard (by rw [guard]; decide) objects Split.clearAt Push.free image
-      first second rfl sigSmall pkSmall (HashLayout.stackSetup ok) stackAllocations (off 8) (off 12)
+      (by rw [script, room]; exact first) second rfl sigSmall pkSmall stackInfo
+      stackAllocations (off 8) (off 12)
       transaction (by rw [link]; decide)
   obtain ⟨rfl, rfl, rfl, rfl⟩ := returnedPtrs ret
+  rw [script, room] at ret
   have second' : ParseInput permissions live m old (r 14) (r 0) (r 1)
       (118 :: 169 :: 20 :: (h ++ [136, 172])) := by
     rw [← enc]
     exact second
   obtain ⟨u, via, _, _, _, w, path, next, original, top, copy, _⟩ :=
     executePairDup (ra := 0x5000) (pk := 169 :: 20 :: (h ++ [136, 172]))
-      ret env
-      (HashLayout.executeCode ok) image first second' (HashLayout.dispatchCode ok)
-      (HashLayout.reload ok 26 rfl (DupLayout.helper prior)) Dup.frame
+      ret env execute image first second' dispatch dup Dup.frame
       (by rw [guard]; decide) rfl stackClear apart
-      (Split.callsAt _ _ _ _ _ ret).1 (HashLayout.dropCode ok)
+      (Split.callsAt _ _ _ _ _ ret).1 drop
       ⟨dropLive, priorSpan (by decide), priorSpan (by decide)⟩ (priorSpan (by decide))
       (conversion _) (off 5) pos sigSmall unlock (by simp) (by rw [← enc]; rfl)
       (enc ▸ pkSmall) (enc ▸ parsed)
@@ -100,15 +114,28 @@ theorem mapped (valid : i < count) (fit : count ≤ 2 ^ 21)
     change (word pk.length).toNat = 25
     rw [pkSize]
     decide
-  have raw : e.cap.toNat = sig.length := by
-    change (word sig.length).toNat = sig.length
+  have raw : (word sig.length).toNat = sig.length := by
     simp [word]
     omega
   rw [← enc, cap] at next
   rw [raw] at original top copy
   rw [pkSize] at second
   obtain ⟨v, run⟩ := toHash (h := h) ret via path next original top copy env
-    (HashLayout.executeCode ok) image first second (HashLayout.dispatchCode ok) sigSmall size
-  exact ⟨v, run, run.handler (HashLayout.handler ok)⟩
+    execute image first second dispatch sigSmall size
+  exact ⟨v, run, run.handler handler⟩
+
+/-- The actual constructor, OP_DUP and next Step run on the extended
+layout and reach opcodeHash160 with its full executable image. -/
+theorem mapped (valid : i < count) (fit : count ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    MappedRun i count sig h signature key := by
+  have small := unlock.pairLength.trans (by decide : 1050 ≤ 10000)
+  have pkSmall := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
+  have ok := HashLayout.ordered valid fit small pkSmall
+  have prior := DupLayout.ordered valid fit small pkSmall
+  exact mappedOn ok rfl unlock size (HashLayout.entry valid fit small pkSmall) rfl rfl
+    (HashLayout.setup ok) (HashLayout.stackSetup ok) (HashLayout.parser ok)
+    (HashLayout.executeCode ok) (HashLayout.dispatchCode ok) (HashLayout.dropCode ok)
+    (HashLayout.reload ok 26 rfl (DupLayout.helper prior)) (HashLayout.handler ok)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

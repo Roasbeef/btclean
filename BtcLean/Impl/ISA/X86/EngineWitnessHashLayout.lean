@@ -28,11 +28,15 @@ variable {i count : Nat} {sig pk : List UInt8}
 
 /-- Install the hash handler between its linked neighbors in the
 text list used by the checked OP_DUP caller. -/
-def parts (i count : Nat) (sig pk : List UInt8) : List Segment :=
+def images : List Segment :=
   let images := Sequence.images.take 15 ++
     .image btcdAMD64DupNBase btcdAMD64DupN :: Sequence.images.drop 15
-  SplitFixture.parts i count sig pk (images.take 9 ++
-    .image btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160 :: images.drop 9)
+  images.take 9 ++
+    .image btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160 :: images.drop 9
+
+/-- The caller's selected input and both scripts precede the images. -/
+def parts (i count : Nat) (sig pk : List UInt8) : List Segment :=
+  SplitFixture.parts i count sig pk images
 
 /-- The installed segments are disjoint, including the added text. -/
 theorem ordered (valid : i < count) (fit : count ≤ 2 ^ 21)

@@ -45,23 +45,23 @@ theorem frameApart : DisjointRead hashFrame 448 (window 0) 440 :=
 
 /-- The checked first call and the mapped handler reach the allocator
 with the original dispatcher link and the header now at depth two. -/
-theorem HashRunAt.allocate
-    (ok : Segment.ordered 0 (HashLayout.parts i count sig (Script.payToPubKeyHashScript h)) = true)
-    (run : HashRunAt (HashLayout.memory i count sig (Script.payToPubKeyHashScript h))
-      i sig h signature key v)
+theorem HashRunAt.allocateOn
+    (guardAt : readLE m (0x6000 + 16) 8 = 0x7000)
+    (image : ParserImage permissions live m old 0x6000)
+    (helper : Loaded live old m btcdAMD64NipNBase btcdAMD64NipN
+      (UserSpan permissions.executable btcdAMD64NipNBase btcdAMD64NipN.size))
+    (run : HashRunAt m i sig h signature key v)
     (code : Loaded live old v.mem btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160
       (UserSpan permissions.executable btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160.size)) :
     ∃ out, AtRequest sig signature key v out ∧
       SliceAt out.mem (window 0 + 288) (window 2) 2 1003 ∧
       readLE v.mem (hashFrame + 400) 8 = btcdAMD64DispatchOpcodeBase + 2437 ∧
-      Core.Heap.Preserved live old 296
-        (HashLayout.memory i count sig (Script.payToPubKeyHashScript h)) v.mem := by
+      Core.Heap.Preserved live old 296 m v.mem := by
   obtain ⟨_, _, _, _, _, _, _, ⟨_, _, _, _, fields, _, call⟩, _, _, _, _, _, copy⟩ := run
-  have image := HashLayout.parser ok
   have thread : v.regs 14 = 0x6000 := call.thread.1
   have guard : readLE v.mem (v.regs 14 + 16) 8 = 0x7000 := by
     rw [thread]
-    exact (call.kept _ _ image.guard image.apart).trans (Segment.readField (i := 6) ok rfl)
+    exact (call.kept _ _ image.guard image.apart).trans guardAt
   have head : SliceAt v.mem (window 0 + 288) (window 2) (word (2 + 1)) 1003 :=
     ⟨(call.engine 288 8 (by decide)).trans fields.header.1,
       (call.engine 296 8 (by decide)).trans fields.header.2.1,
@@ -69,8 +69,7 @@ theorem HashRunAt.allocate
   have space : UserSpan permissions.writable hashFrame 448 := writable (by decide) (by decide)
   have engine : Allocated permissions live old (window 0) 440 :=
     EngineWitness.allocate initial (by decide) (by decide)
-  have nip := (HashLayout.reload (a := btcdAMD64NipNBase) (text := btcdAMD64NipN)
-    ok 24 rfl (text 31 rfl (by decide +kernel))).after call.kept
+  have nip := helper.after call.kept
   obtain ⟨t, pop⟩ := hashPop code.1 code.2.1 nip.1 nip.2.1 space (readable (by decide))
     engine.1.2.1 engine.2.1 (readable (by decide)) frameApart
     (separate (by decide) (by decide) (by decide))
@@ -82,6 +81,22 @@ theorem HashRunAt.allocate
   have link := call.link
   rw [call.top] at link
   exact ⟨out, req, req.head frameApart head, link, call.kept⟩
+
+/-- The original mapped layout reaches the allocator with the
+same stack and guard checks as the extended layout. -/
+theorem HashRunAt.allocate
+    (ok : Segment.ordered 0 (HashLayout.parts i count sig (Script.payToPubKeyHashScript h)) = true)
+    (run : HashRunAt (HashLayout.memory i count sig (Script.payToPubKeyHashScript h))
+      i sig h signature key v)
+    (code : Loaded live old v.mem btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160
+      (UserSpan permissions.executable btcdAMD64OpcodeHash160Base btcdAMD64OpcodeHash160.size)) :
+    ∃ out, AtRequest sig signature key v out ∧
+      SliceAt out.mem (window 0 + 288) (window 2) 2 1003 ∧
+      readLE v.mem (hashFrame + 400) 8 = btcdAMD64DispatchOpcodeBase + 2437 ∧
+      Core.Heap.Preserved live old 296
+        (HashLayout.memory i count sig (Script.payToPubKeyHashScript h)) v.mem := by
+  exact run.allocateOn (Segment.readField (i := 6) ok rfl) (HashLayout.parser ok)
+    (HashLayout.reload ok 24 rfl (text 31 rfl (by decide +kernel))) code
 
 /-- The caller's original protected reads survive the depth write,
 the nested return and all handler spills. -/

@@ -1126,6 +1126,13 @@ import BtcLean.Impl.ISA.X86.ExecuteHashPop
 import BtcLean.Impl.ISA.X86.ExecuteHashRequest
 import BtcLean.Impl.ISA.X86.ExecuteHashSaved
 import BtcLean.Impl.ISA.X86.EngineWitnessHashFrame
+import BtcLean.Impl.ISA.X86.EngineWitnessDigestLayout
+import BtcLean.Impl.ISA.X86.EngineWitnessDigestCall
+import BtcLean.Impl.ISA.X86.ExecuteHashInvoke
+import BtcLean.Impl.ISA.X86.EngineWitnessDigestReply
+import BtcLean.Impl.ISA.X86.EngineWitnessDigestInvoke
+import BtcLean.Impl.ISA.X86.EngineWitnessDigestLive
+import BtcLean.Impl.ISA.X86.EngineWitnessDigestFinish
 import BtcLean.Impl.ISA.X86.EngineWitnessHashRequest
 import BtcLean.Impl.ISA.X86.EngineWitnessHashMapped
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall

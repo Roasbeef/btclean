@@ -858,6 +858,9 @@ Checked claims:
   public result for one unlocking push and the locking byte OP_DUP.
   [X86.EngineWitness.Dup.agrees](X86/EngineWitnessDup.lean) supplies
   that caller for any selected input in the 2²¹-slot layout.
+* [X86.EngineWitness.KeyHash.hash](X86/EngineWitnessDigestFinish.lean)
+  checks the 20-byte result allocation and the linked call to Hash160.
+  The callee receives the selected key slice and its original bytes.
 * [X86.EngineWitness.KeyHash.request](X86/EngineWitnessHashRequest.lean)
   checks the linked pop and the first allocation call in opcodeHash160.
   The saved slice still points to the selected key bytes.

@@ -982,6 +982,17 @@ The operation count advances once. The two top headers refer to
 the same bytes, including when the source is the unlocking script.
 The new depth can be 1,001 before Step checks the limit.
 
+[X86.EngineWitness.KeyHash.hash](../../BtcLean/Impl/ISA/X86/EngineWitnessDigestFinish.lean)
+starts from the same selected pair of pushes with the two hash images
+and the 20-byte array descriptor loaded. A deterministic newobject
+reply checks the caller's +78 link, descriptor and size, zeroes one
+fresh object and returns its address. The handler saves the pointer
+and calls scriptcrypto.Hash160 at `0x7820e0` with a +103 link. The
+slice passed to the callee reads exactly the second unlocking payload.
+Both original stack entries remain intact. The proof ends at entry
+before any digest is computed.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessDigestFinish`.
+
 [X86.EngineWitness.KeyHash.request](../../BtcLean/Impl/ISA/X86/EngineWitnessHashRequest.lean)
 continues the mapped caller through the linked nipN return to +42
 and the first call to runtime.newobject at `0x421c20`. The original
