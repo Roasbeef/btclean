@@ -619,6 +619,14 @@ and the write barrier off. Stack growth and the rest of Step
 remain separate obligations.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushPath`.
 
+With WITNESS and P2SH enabled, the x86-64 btcd constructor checks
+the selected witness length before the push. An empty witness
+[continues to Execute](../../BtcLean/Impl/ISA/X86/ExecutePayloadAbsent.lean).
+A nonempty one [returns error 63](../../BtcLean/Impl/ISA/X86/ExecutePayloadUnexpected.lean),
+including when the payload would itself cast to false. Replay with
+`lake build BtcLean.Impl.ISA.X86.ExecutePayloadAbsent` and
+`lake build BtcLean.Impl.ISA.X86.ExecutePayloadUnexpected`.
+
 [X86.Execute.returns_payload](../../BtcLean/Impl/ISA/X86/ExecutePayloadSpend.lean)
 follows the constructor and Execute for an empty scriptSig and one
 direct or prefixed push of one to 520 bytes. The checked PopBool

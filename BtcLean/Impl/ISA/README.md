@@ -743,6 +743,11 @@ Checked claims:
   executeOpcode for a complete first token of any width after
   construction. [readOpcode](X86/ExecuteReadOpcode.lean) also works
   at later represented positions and checks the full payload slice.
+* With WITNESS and P2SH enabled,
+  [X86.Execute.returns_payloadAbsent](X86/ExecutePayloadAbsent.lean)
+  runs the push for an empty selected witness.
+  [X86.Execute.returns_payloadUnexpected](X86/ExecutePayloadUnexpected.lean)
+  returns constructor error 63 for a nonempty witness.
 * [X86.Execute.returns_payload](X86/ExecutePayloadSpend.lean)
   checks both btcd returns for one nonempty data push. The
   [Boolean loop](X86/ExecutePopBytes.lean) distinguishes an early

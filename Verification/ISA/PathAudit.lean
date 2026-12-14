@@ -247,6 +247,8 @@ import BtcLean.Impl.ISA.X86.ExecuteFinish
 import BtcLean.Impl.ISA.X86.ExecuteCondition
 import BtcLean.Impl.ISA.X86.ExecuteObserve
 import BtcLean.Impl.ISA.X86.ExecutePayloadSpend
+import BtcLean.Impl.ISA.X86.ExecutePayloadAbsent
+import BtcLean.Impl.ISA.X86.ExecutePayloadUnexpected
 import BtcLean.Impl.ISA.X86.ExecuteZeroSpend
 import BtcLean.Impl.ISA.X86.ExecuteNumberStack
 import BtcLean.Impl.ISA.X86.ExecuteNumberResult
@@ -1079,6 +1081,7 @@ run_cmd do
     ``ISA.X86.Execute.scanPop, ``ISA.X86.Execute.leavePopBytes,
     ``ISA.X86.Execute.Removed.payload, ``ISA.X86.Execute.PushedSlice.drop,
     ``ISA.X86.Execute.FirstPush.observed, ``ISA.X86.Execute.FirstPush.finish,
+    ``ISA.X86.Execute.returns_payloadAbsent, ``ISA.X86.Execute.returns_payloadUnexpected,
     ``ISA.X86.Execute.returns_payload,
     ``ISA.X86.Execute.leaveTrue, ``ISA.X86.Execute.Observed.finish,
     ``ISA.X86.Execute.executePositive, ``ISA.X86.Execute.returns_positive,
@@ -3780,6 +3783,21 @@ run_cmd do
     if n == ``ISA.X86.NewEngine.Ready.finish then
       for part in [``ISA.X86.NewEngine.completed_noWitness, ``ISA.X86.NewEngine.leaveSuccess] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.returns_payloadAbsent then
+      for part in [``ISA.X86.NewEngine.returns_witnessAbsent, ``ISA.X86.Execute.firstPush,
+          ``ISA.X86.Execute.FirstPush.finish, ``ISA.Spend.pushNoTemplates,
+          ``ISA.Spend.scriptCheck_payload, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.X86.NewEngine.rejectWitness then
+        throwError "{n} unexpectedly uses the rejection path"
+    if n == ``ISA.X86.Execute.returns_payloadUnexpected then
+      for part in [``ISA.X86.NewEngine.returns_unexpected, ``ISA.X86.NewEngine.rejectWitness,
+          ``ISA.Spend.pushNoTemplates, ``ISA.Spend.scriptCheck_payload,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.Execute.firstPush, ``ISA.X86.Execute.FirstPush.finish] do
+        if used.contains part then throwError "{n} unexpectedly enters Execute"
     if n == ``ISA.X86.Execute.returns_payload then
       for part in [``ISA.X86.Execute.newEngineFirstPush,
           ``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Parse.returns_complete,
