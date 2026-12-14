@@ -102,11 +102,11 @@ private theorem canonical {a : Word} {n : Nat} {permit : Word → Prop}
     (span : UserSpan permit a n) (pos : 0 < n) : a.toNat < 2 ^ 47 := by
   simpa using (span.2 0 pos).1
 
-/-- From the first length load through the linked return, the interpreter
-reads OP_0 or any opcode above OP_PUSHDATA4, preserving the data vector
-and the rest of its frame outside the two output references. -/
-theorem readOne (mapped : Mapped base body m)
-    (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
+/-- From the first length load, the linked CALL sets up all three
+output fields, the represented script range, the saved return word
+and the two frame registers used after the reader returns. -/
+theorem Reader.enter (mapped : Mapped base body m)
+    (access : UserSpan p.readable sp 1848)
     (top : r 4 = sp) (bp : r 5 = sp + 1840)
     (refs : References m sp) (endAt : EndAt m (r 12) stop)
     (size : UserSpan p.readable (r 12 + 28) 4)
@@ -114,8 +114,15 @@ theorem readOne (mapped : Mapped base body m)
     (ex : UserSpan p.executable base body.size)
     (reader : Reader p m base sp fs data (op :: tail).length)
     (view : ScriptRange m data stop (op :: tail)) (cursor : readLE m (sp + 184#64) 8 = data)
-    (kind : op = 0 ∨ 78 < op.toNat) (empty : Core.Output.Header m (sp + 288#64) 0 0 0) :
-    CheckedArrives p ⟨base + 490, r, f, m, fs⟩ (ReadOne base sp fs (r 12) data op m) := by
+    (empty : Core.Output.Header m (sp + 288#64) 0 0 0) :
+    let pushed := storeLE 8 m (sp - 8) (base + 533)
+    (base + 490).toNat < 2 ^ 47 ∧ ∃ rs flags,
+      CheckedTrace p ⟨base + 490, r, f, m, fs⟩ ⟨base + 0xd3b0, rs, flags, pushed, fs⟩ ∧
+      rs 4 = sp - 8 ∧ rs 7 = sp + 184#64 ∧ rs 2 = sp + 180#64 ∧ rs 1 = sp + 288#64 ∧
+      rs 5 = sp + 1840 ∧ rs 12 = r 12 ∧ GetOp.area rs = slots sp ∧
+      (GetOp.area rs).Entry 88 (base + 0xd3b0) coreAMD64GetOp pushed data (rs 6) (op :: tail) ∧
+      readLE pushed (rs 4) 8 = base + 533 ∧ (slots sp).Clear 88 (sp - 8) 8 ∧
+      Core.Output.Header pushed (rs 1) 0 0 0 ∧ Framed m pushed (sp - 8) 8 := by
   have linkWrite : UserSpan p.writable (sp - 8) 8 := by
     rw [← linkPosition]
     exact reader.write.field 88 8 (by decide)
@@ -143,14 +150,33 @@ theorem readOne (mapped : Mapped base body m)
   have link : readLE pushed (rs 4) 8 = base + 533 := by
     rw [child]
     exact read_eight ..
+  refine ⟨canonicalPC, rs, flags, path, child, it, dst, vec, saved.trans bp, obj, area, entry,
+    link, linkClear sp, ?_, frame⟩
+  rw [vec]
+  exact VectorFrame.header frame ((afterLink (belowReader sp)).field 288 24 (by decide)) empty
+
+/-- From the first length load through the linked return, the interpreter
+reads OP_0 or any opcode above OP_PUSHDATA4, preserving the data vector
+and the rest of its frame outside the two output references. -/
+theorem readOne (mapped : Mapped base body m)
+    (access : UserSpan p.readable sp 1848) (write : UserSpan p.writable sp 1848)
+    (top : r 4 = sp) (bp : r 5 = sp + 1840)
+    (refs : References m sp) (endAt : EndAt m (r 12) stop)
+    (size : UserSpan p.readable (r 12 + 28) 4)
+    (ptr : UserSpan p.readable (r 12) 8)
+    (ex : UserSpan p.executable base body.size)
+    (reader : Reader p m base sp fs data (op :: tail).length)
+    (view : ScriptRange m data stop (op :: tail)) (cursor : readLE m (sp + 184#64) 8 = data)
+    (kind : op = 0 ∨ 78 < op.toNat) (empty : Core.Output.Header m (sp + 288#64) 0 0 0) :
+    CheckedArrives p ⟨base + 490, r, f, m, fs⟩ (ReadOne base sp fs (r 12) data op m) := by
+  obtain ⟨canonicalPC, rs, flags, path, child, it, dst, vec, saved, obj, area, entry,
+    link, clear, hdr, frame⟩ :=
+    Reader.enter (f := f) mapped access top bp refs endAt size ptr ex reader view cursor empty
   have run := GetOp.returns_one (f := flags) entry kind
     (by rw [area, vec]; exact readerAccess access write reader.byte)
-    (by
-      rw [vec]
-      exact fun _ => VectorFrame.header frame
-        ((afterLink (belowReader sp)).field 288 24 (by decide)) empty)
+    (fun _ => hdr)
     (by rw [area]; exact short reader.key.2)
-    (by rw [area, child]; exact linkClear sp) reader.key.1
+    (by rw [area, child]; exact clear) reader.key.1
     (by rw [area]; exact reader.read)
     (by rw [area]; simpa [slots] using reader.write.field 0 88 (by decide))
     (by rw [link]; exact (ex.2 533 (by decide +kernel)).1) reader.exec
@@ -162,7 +188,7 @@ theorem readOne (mapped : Mapped base body m)
   rw [vec] at header
   obtain ⟨rsp, _, rbp, script, _⟩ := restored
   refine ⟨canonicalPC, t, path.trans (steps.tail step), ret.trans link, thread,
-    ⟨?_, rbp.trans (saved.trans bp), script.trans obj⟩, ?_, next, code, ok, header ?_⟩
+    ⟨?_, rbp.trans saved, script.trans obj⟩, ?_, next, code, ok, header ?_⟩
   · rw [rsp, child, BitVec.sub_add_cancel]
   · intro a n gap
     exact (keep _ _ (short gap)).trans (frame _ _ (afterLink gap.1))

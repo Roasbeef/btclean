@@ -33,7 +33,8 @@ theorem Outside.field (h : Outside err data a n) (i k : Nat) (fits : i + k ≤ n
     Outside err data (a + word i) k :=
   ⟨h.1.field i k fits, h.2.1.field i k fits, fun nz => (h.2.2 nz).field i k fits⟩
 
-private theorem scriptAfter (frame : Framed (pending err (r 9) m) heap sp 1848)
+/-- The initial frame and output writes preserve disjoint script bytes. -/
+theorem scriptAfter (frame : Framed (pending err (r 9) m) heap sp 1848)
     (space : DisjointRead sp 1848 data n) (apart : Outside err (r 9) data n)
     (i : Nat) (hi : i < n) : heap (data + word i) = m (data + word i) := by
   have same := (frame _ _ (space.field i 1 (by omega))).trans
@@ -41,7 +42,8 @@ private theorem scriptAfter (frame : Framed (pending err (r 9) m) heap sp 1848)
   rw [readByte, readByte] at same
   simpa [word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) same
 
-private theorem storageAfter (frame : Framed (pending err (r 9) m) heap sp 1848)
+/-- The script header retains its represented inline or external storage mode. -/
+theorem storageAfter (frame : Framed (pending err (r 9) m) heap sp 1848)
     (space : DisjointRead sp 1848 (r 6) 32) (apart : Outside err (r 9) (r 6) 32)
     (layout : Storage m (r 6) data n) : Storage heap (r 6) data n := by
   have ptr : readLE (pending err (r 9) m) (r 6) 8 = readLE m (r 6) 8 := by

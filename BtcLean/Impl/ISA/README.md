@@ -968,6 +968,9 @@ Checked claims:
 * [X86.StackCopy.returns_first](X86/StackCopy.lean) returns through
   the caller's link with a single empty item, an unchanged source
   header and the saved registers restored.
+* [X86.Eval.Payload.ready](X86/EvalPayloadReady.lean) follows the
+  first nonempty push from EvalScript to the linked stack copy
+  with a null stack, the actual source bytes and the saved link.
 * [X86.Eval.Copy.insert](X86/EvalCopy.lean) checks the arguments,
   allocation request and return link of the first copy insertion.
 * [X86.Eval.Copy.returns_zero](X86/EvalCopyReturn.lean) proves that

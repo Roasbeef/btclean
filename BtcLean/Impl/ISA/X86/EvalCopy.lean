@@ -79,7 +79,8 @@ private theorem gap (depth : sp = low + 136) :
   change 136 ≤ (424 + i % 2 ^ 64) % 2 ^ 64
   omega
 
-private theorem layout {image : Word} (h : Resources p live m base sp low stack fs canary)
+/-- The incoming link and vector references supply the stack copy helper's ABI. -/
+theorem layout {image : Word} (h : Resources p live m base sp low stack fs canary)
     (reserved : LiveExit live image sp stack err)
     (access : UserSpan p.readable sp 1848) (ex : UserSpan p.executable base handler.size)
     (top : r 4 = low + 128#64) (dst : r 7 = stack) (pos : r 6 = 0) (src : r 2 = sp + 288#64) :

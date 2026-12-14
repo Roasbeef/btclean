@@ -3328,6 +3328,16 @@ outside its 112-byte frame and the main stack header. Replay with
 [X86.Eval.Copy.callCopy](../../BtcLean/Impl/ISA/X86/EvalCopyCall.lean)
 checks the MINIMALDATA test and linked call after the first read.
 The copy helper takes the reader's three null pointers as its source.
+For a first push of one to 520 bytes,
+[X86.Eval.Payload.ready](../../BtcLean/Impl/ISA/X86/EvalPayloadReady.lean)
+checks the call from EvalScript to the stack insertion helper.
+The reader allocates a buffer and copies the payload from the script.
+The proof follows the first dispatch and checks the helper entry,
+including the source vector, null stack, caller frame and return
+address. It allows a remaining suffix. The insertion and subsequent
+evaluation are separate obligations.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalPayloadReady`.
+
 [X86.Eval.Copy.insert](../../BtcLean/Impl/ISA/X86/EvalCopy.lean)
 checks the return to offset 2111 with a single empty element. The
 helper and its return address occupy 120 bytes of the 136 bytes

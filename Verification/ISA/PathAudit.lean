@@ -299,6 +299,7 @@ import BtcLean.Impl.ISA.X86.StackCopy
 import BtcLean.Impl.ISA.X86.MemmoveRuntime
 import BtcLean.Impl.ISA.X86.EvalCopyCall
 import BtcLean.Impl.ISA.X86.EvalCopy
+import BtcLean.Impl.ISA.X86.EvalPayloadReady
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
@@ -1160,6 +1161,8 @@ run_cmd do
     ``ISA.X86.Eval.Copy.insert,
     ``ISA.X86.Eval.Copy.dispatch, ``ISA.X86.Eval.Copy.finish,
     ``ISA.X86.Eval.Copy.returns_zero,
+    ``ISA.X86.Eval.Payload.read, ``ISA.X86.Eval.Payload.first,
+    ``ISA.X86.Eval.Payload.call, ``ISA.X86.Eval.Payload.ready,
     ``ISA.X86.Verify.testZero, ``ISA.X86.Verify.routeFalse, ``ISA.X86.Verify.finishZero,
     ``ISA.X86.Verify.Zero.evaluate, ``ISA.X86.Verify.returns_zero,
     ``ISA.X86.Eval.countNop, ``ISA.X86.Eval.jumpNop, ``ISA.X86.Eval.dispatchNop,
@@ -2340,6 +2343,15 @@ run_cmd do
       for part in [``ISA.X86.Verify.singleItem, ``ISA.X86.Verify.routeFalse, ``ISA.X86.Verify.setError,
           ``ISA.X86.Verify.returnDecision, ``ISA.X86.Verify.finishOne, ``ISA.X86.Verify.retire] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Eval.Payload.ready then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Eval.Payload.first, ``ISA.X86.Eval.Payload.call,
+          ``ISA.X86.Eval.Copy.layout] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.Eval.Reader.enter, ``ISA.X86.GetOp.checked_vector,
+          ``ISA.X86.Eval.firstIteration, ``ISA.X86.Eval.afterRead,
+          ``ISA.X86.Eval.Copy.callCopyWithScript, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
     if n == ``ISA.X86.Eval.Copy.returns_zero then
       for part in [``ISA.X86.Eval.firstToken, ``ISA.X86.Eval.afterRead,
           ``ISA.X86.Eval.Copy.insert, ``ISA.X86.Eval.Copy.copied, ``ISA.X86.Eval.Copy.copyLimit,
