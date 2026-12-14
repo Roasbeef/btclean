@@ -876,6 +876,10 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.mapped](X86/EngineWitnessHashMapped.lean)
   checks the same two-push prefix with the executable opcodeHash160
   bytes present from the start and retained at the call.
+* [X86.EngineWitness.KeyHash.sha256Reply](X86/EngineWitnessShaResult.lean)
+  models the SHA-256 return on the selected public-key bytes. The
+  digest and all three argument spill words survive arbitrary changes
+  to the lower callee stack.
 * [X86.EngineWitness.KeyHash.sha256](X86/EngineWitnessShaEntry.lean)
   checks Hash160's prologue and the direct CALL to Sum256 on the
   selected public-key bytes. Both caller links remain on the stack.

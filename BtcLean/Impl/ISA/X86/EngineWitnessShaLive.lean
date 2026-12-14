@@ -60,31 +60,36 @@ theorem HashAt.views (run : HashAt m i sig h signature key t) :
   obtain ⟨_, kept, caller, sha, charge, index, head, first, second, clear, _⟩ := run
   exact ⟨kept, caller, sha, charge, index, head, first, second, clear⟩
 
-/-- Any instructions confined to the hash frame keep the earlier script
+/-- Any instructions confined to the protected stack keep the earlier script
 and both live stack slots, even when the return areas overlap. -/
-theorem HashLive.after (data : HashLive m heap sig signature key)
+theorem HashLive.afterStack {low : Word} {size : Nat}
+    (data : HashLive m heap sig signature key)
     (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
-    (writes : Framed heap next hashFrame 448) :
+    (base : 0x7000 ≤ low.toNat) (limit : low.toNat + size ≤ old.toNat + 296)
+    (writes : Framed heap next low size) :
     HashLive m next sig signature key := by
+  have left := limit.trans (by decide : old.toNat + 296 ≤ 2 ^ 64)
   have preserved : Core.Heap.Preserved live old 296 m next := fun x n held gap =>
-    (writes _ _ (outside (by decide) (by decide) held gap)).trans (data.kept x n held gap)
+    (writes _ _ (outside base limit held gap)).trans (data.kept x n held gap)
   have raw : (word sig.length).toNat = sig.length := by
     have bound := lt_of_le_of_lt src.fits src.limit
     rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   have item {j pos : Nat} {token : Script.Token} (bound : j < 2)
       (before : PushItem permissions heap (window 2) 0xc000 sig.length pos sig.length j token) :
       PushItem permissions next (window 2) 0xc000 sig.length pos sig.length j token := by
-    have array : DisjointRead hashFrame 448 (window 2) 48 :=
-      separate (by decide) (by decide) (by decide)
+    have array : DisjointRead low size (window 2) 48 :=
+      separate left (by decide) (.inl (limit.trans (by decide)))
     have extend := fun h => PushItem.keep (token := token) (pos := pos) (d := j) h src
       data.kept preserved (fun off n fits => writes _ _ (array.field off n (by omega)))
     rw [raw] at extend
     exact extend before
-  have digest : DisjointRead hashFrame 448 (window 4) 20 :=
-    separate (by decide) (by decide) (by decide)
-  have engine (off : Nat) (fit : off + 8 ≤ 440) := writes _ _ (frameApart.field off 8 fit)
+  have digest : DisjointRead low size (window 4) 20 :=
+    separate left (by decide) (.inl (limit.trans (by decide)))
+  have apart : DisjointRead low size (window 0) 440 :=
+    separate left (by decide) (.inl (limit.trans (by decide)))
+  have engine (off : Nat) (fit : off + 8 ≤ 440) := writes _ _ (apart.field off 8 fit)
   have kept : Core.Heap.Preserved live old 296 heap next := fun _ _ held gap =>
-    writes _ _ (outside (by decide) (by decide) held gap)
+    writes _ _ (outside base limit held gap)
   exact ⟨preserved, data.caller.after kept, data.sha.after kept,
     (engine 376 (by decide)).trans data.charge, (engine 160 (by decide)).trans data.index,
     ⟨(engine 288 (by decide)).trans data.head.1,
@@ -92,5 +97,13 @@ theorem HashLive.after (data : HashLive m heap sig signature key)
       (engine 304 (by decide)).trans data.head.2.2⟩,
     item (j := 0) (by decide) data.first, item (j := 1) (by decide) data.second,
     fun j hj => (writes.byte digest hj).trans (data.clear j hj)⟩
+
+/-- Any instructions confined to the hash frame keep the earlier script
+and both live stack slots, even when the return areas overlap. -/
+theorem HashLive.after (data : HashLive m heap sig signature key)
+    (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
+    (writes : Framed heap next hashFrame 448) :
+    HashLive m next sig signature key :=
+  data.afterStack src (by decide) (by decide) writes
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

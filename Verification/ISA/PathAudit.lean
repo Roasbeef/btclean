@@ -588,6 +588,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.X86.EngineWitnessDigestFinish
 import BtcLean.Impl.ISA.X86.EngineWitnessHashRequest
 import BtcLean.Impl.ISA.X86.EngineWitnessHashMapped
+import BtcLean.Impl.ISA.X86.EngineWitnessShaResult
 import BtcLean.Impl.ISA.X86.EngineWitnessShaEntry
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
@@ -2113,6 +2114,7 @@ run_cmd do
     ``ISA.X86.EngineWitness.KeyHash.hash,
     ``ISA.X86.EngineWitness.KeyHash.request,
     ``ISA.X86.EngineWitness.KeyHash.mapped,
+    ``ISA.X86.EngineWitness.KeyHash.sha256Reply,
     ``ISA.X86.EngineWitness.KeyHash.sha256,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
@@ -3014,6 +3016,38 @@ run_cmd do
         unless used.contains part do throwError "{n} omits {part}"
       if used.contains ``ISA.X86.EngineWitness.KeyHash.dispatch then
         throwError "{n} reused the unextended caller"
+    if n == ``ISA.X86.EngineWitness.KeyHash.sha256Reply then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.sha256,
+            ``ISA.X86.EngineWitness.KeyHash.ShaAt.request,
+            ``ISA.X86.EngineWitness.KeyHash.ShaAt.accept,
+            ``ISA.X86.EngineWitness.KeyHash.ShaAt.finish]),
+          (``ISA.X86.EngineWitness.KeyHash.ShaAt.finish,
+            [``ISA.X86.EngineWitness.KeyHash.HashLive.afterStack,
+              ``ISA.X86.EngineWitness.KeyHash.ShaAt.answer]),
+          (``ISA.X86.EngineWitness.KeyHash.ShaAt.answer,
+            [``ISA.X86.EngineWitness.KeyHash.ShaCall.abi,
+            ``ISA.X86.EngineWitness.KeyHash.ShaCall.effect,
+            ``ISA.X86.EngineWitness.KeyHash.ShaCall.arguments,
+            ``ISA.X86.EngineWitness.KeyHash.ShaAt.digest]),
+          (``ISA.X86.EngineWitness.KeyHash.ShaCall.effect,
+            [``ISA.X86.EngineWitness.KeyHash.clobber_frame,
+            ``ISA.X86.Execute.shaResult_frame]),
+          (``ISA.X86.EngineWitness.KeyHash.ShaCall.arguments, [``ISA.X86.Execute.shaResult_spills]),
+          (``ISA.X86.EngineWitness.KeyHash.ShaAt.digest,
+            [``ISA.X86.EngineWitness.KeyHash.ShaCall.outside, ``ISA.X86.Execute.shaResult_digest]),
+          (``ISA.X86.Execute.shaResult_digest, [``ISA.ShaReply.digest]),
+          (``ISA.X86.Execute.shaResult_frame, [``ISA.ShaReply.framed])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.EngineWitness.KeyHash.shaReply,
+          ``ISA.X86.EngineWitness.KeyHash.shaEffect, ``ISA.X86.EngineWitness.KeyHash.clobber,
+          ``ISA.X86.Execute.shaWords, ``ISA.ShaReply.reads, ``ISA.ShaReply.write,
+          ``BtcLean.Sha256.sha256,
+          ``ISA.X86.Execute.invokeSha, ``ISA.X86.Execute.invokeHash,
+          ``ISA.SpendImages.btcdAMD64Sha256, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.sha256 then
       for (caller, parts) in [
           (n, [``ISA.X86.EngineWitness.KeyHash.hash, ``ISA.X86.EngineWitness.KeyHash.HashAt.toSha,
@@ -3023,11 +3057,14 @@ run_cmd do
           (``ISA.X86.EngineWitness.KeyHash.HashAt.toSha, [``ISA.X86.Execute.invokeSha,
             ``ISA.X86.Execute.shaStores_zero, ``ISA.X86.Execute.shaStores_saved]),
           (``ISA.X86.EngineWitness.KeyHash.HashLive.after,
+            [``ISA.X86.EngineWitness.KeyHash.HashLive.afterStack]),
+          (``ISA.X86.EngineWitness.KeyHash.HashLive.afterStack,
             [``ISA.X86.Execute.PushItem.keep, ``ISA.RV64.NewEngine.Loaded.after])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDup,
+      for part in [``ISA.X86.Execute.PushItem.keep, ``ISA.RV64.NewEngine.Loaded.after,
+          ``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDup,
           ``ISA.X86.Execute.hashPop, ``ISA.X86.Execute.hashAllocate, ``ISA.DigestInfo.amd64,
           ``ISA.X86.EngineWitness.KeyHash.digestReply, ``ISA.X86.Execute.invokeHash,
           ``ISA.SpendImages.btcdAMD64Hash160, ``ISA.SpendImages.btcdAMD64Sha256,

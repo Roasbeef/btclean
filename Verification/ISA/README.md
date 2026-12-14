@@ -1014,6 +1014,17 @@ The reached state retains the full executable image at `0x791fe0`
 before its first instruction.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessHashMapped`.
 
+[X86.EngineWitness.KeyHash.sha256Reply](../../BtcLean/Impl/ISA/X86/EngineWitnessShaResult.lean)
+uses [ShaReply](../../BtcLean/Impl/ISA/ShaReply.lean) at the checked
+Sum256 entry. The model hashes the actual slice, writes 32 bytes
+at incoming RSP+8 and saves the three argument words at +40, +48
+and +56. All reserved bytes from the stack guard up to the pushed
+link may change. For every choice of those bytes, the caller
+resumes at Hash160 +48 with the exact digest and both original
+stack entries. The SHA-256 computation is an explicit service.
+The linked SHA implementation is outside this proof.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessShaResult`.
+
 [X86.EngineWitness.KeyHash.sha256](../../BtcLean/Impl/ISA/X86/EngineWitnessShaEntry.lean)
 checks the stack guard and both overlapping MOVUPS stores in the
 Hash160 prologue, then reaches crypto/sha256.Sum256 at `0x587d20`.
