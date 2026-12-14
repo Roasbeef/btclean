@@ -112,6 +112,7 @@ import BtcLean.Impl.ISA.RV64.VerifyPairStart
 import BtcLean.Impl.ISA.RV64.VerifyPairSpend
 import BtcLean.Impl.ISA.RV64.VerifyStackFinish
 import BtcLean.Impl.ISA.RV64.VerifyStackReturn
+import BtcLean.Impl.ISA.RV64.VerifySequencePushed
 import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.RV64.EngineWitnessAgreement
@@ -927,6 +928,7 @@ run_cmd do
     ``ISA.RV64.Verify.returnReportedStack, ``ISA.RV64.Verify.returnFalseStack,
     ``ISA.RV64.Verify.finishStackShort, ``ISA.RV64.Verify.MainStack.choice,
     ``ISA.RV64.Verify.MainStack.finish,
+    ``ISA.RV64.Verify.finishSequence,
     ``ISA.RV64.Verify.returnFalsePair, ``ISA.RV64.Verify.returnPairDecision,
     ``ISA.RV64.Verify.finishPairShort,
     ``ISA.RV64.Verify.noProgram, ``ISA.RV64.Verify.accept, ``ISA.RV64.Verify.unexpected,
@@ -2426,6 +2428,11 @@ run_cmd do
     if n == ``ISA.RV64.Verify.MainStack.choice then
       for part in [``ISA.RV64.Verify.MainStack.lastPush, ``ISA.RV64.Verify.MainStack.test,
           ``ISA.RV64.Verify.topItem, ``ISA.Spend.pushTruth] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.finishSequence then
+      for part in [``ISA.RV64.Verify.sequenceStack, ``ISA.RV64.Verify.MainStack.choice,
+          ``ISA.RV64.Verify.MainStack.finish, ``ISA.RV64.Verify.finishStack,
+          ``ISA.RV64.Verify.truthPrefix] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.MainStack.finish then
       for part in [``ISA.RV64.Verify.Continuation.afterPush,

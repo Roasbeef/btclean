@@ -4072,6 +4072,12 @@ Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyWitness`.
 
 ### Returning with one stack element
 
+[Verify.finishSequence](../../BtcLean/Impl/ISA/RV64/VerifySequenceFinish.lean)
+starts at a successful locking interpreter return. It derives the
+occupied slots from the ordered result, tests the last payload and
+follows the selected branch to the caller. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifySequencePushed`.
+
 [Verify.MainStack.test](../../BtcLean/Impl/ISA/RV64/VerifyStackTest.lean)
 reads the final payload at the occupied end of the stack. A false
 value takes the direct status 2 path. A true value on the template

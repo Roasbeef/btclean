@@ -1568,6 +1568,10 @@ Checked claims:
   successful RV64 IsWitnessProgram call from entry through the return
   with an initially unallocated vector. It publishes the parsed version
   and program under one [operator new contract](RV64/WitnessInputs.lean).
+* [Verify.finishSequence](RV64/VerifySequenceFinish.lean) uses the
+  ordered interpreter result to check the top item and complete
+  both verdict paths. [SequencePushed.agrees](RV64/VerifySequencePushed.lean)
+  identifies the whole stack with the independent evaluation.
 * [Verify.MainStack.test](RV64/VerifyStackTest.lean) scans the
   last occupied slot even when the array has spare capacity.
   [MainStack.finish](RV64/VerifyStackReturn.lean) follows
