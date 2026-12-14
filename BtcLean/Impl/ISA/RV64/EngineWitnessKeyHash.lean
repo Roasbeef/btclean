@@ -31,10 +31,8 @@ set_option maxRecDepth 32768
 
 /-- The concrete engine returns from construction, processes the
 unlocking pushes, switches scripts and calls Step a second time
-on the P2PKH script with the duplicated key above the signature. -/
-def Run (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
-  let pk := Script.payToPubKeyHashScript h
-  let m := DupLayout.memory i count sig pk
+on the locking script with the duplicated key above the signature. -/
+def RunAt (m : Memory) (i : Nat) (sig pk : List UInt8) (signature key : Script.Token) : Prop :=
   let r := Split.regs i pk
   ∃ s u, Returned permissions live respond old (window 0) (window 1) (window 2) (window 3)
       r m 0xc000 (word sig.length) (word sig.length) s ∧
@@ -51,7 +49,81 @@ def Run (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Pr
       w.pc = btcdRV64EngineStepBase ∧ w.mem 0x9001 = 0xa9 ∧
       readLE w.mem (window 0 + 160) 8 = 1 ∧ readLE w.mem (window 0 + 376) 8 = 1)
 
+/-- The concrete key-hash caller stops at the Step after OP_DUP. -/
+def Run (i count : Nat) (sig h : List UInt8) (signature key : Script.Token) : Prop :=
+  let pk := Script.payToPubKeyHashScript h
+  RunAt (DupLayout.memory i count sig pk) i sig pk signature key
+
 variable {i count : Nat} {sig h : List UInt8} {signature key : Script.Token}
+
+/-- A represented input with two pushes, an OP_DUP OP_HASH160
+prefix and 25 locking bytes reaches the next Step. The layout of
+the surrounding code is independent of the script contents. -/
+theorem reachOn {m : Memory} {pk rest : List UInt8}
+    (unlock : PushSequence sig [signature, key]) (sigSmall : sig.length ≤ 10000)
+    (start : pk = 118 :: 169 :: rest) (pkSize : pk.length = 25)
+    (e : Spend.Entry (DataAccess permissions.readable) m old
+      (Split.regs i pk 13) (Split.regs i pk 14) i count sig.length)
+    (sigPtr : e.script = 0xc000) (sigCap : e.cap = word sig.length)
+    (env : Setup permissions live old m) (support : StackSetup permissions live old m)
+    (guard : readLE m (Split.regs i pk 27 + 16) 8 = 0x7000)
+    (image : ParserImage permissions live m old (Split.regs i pk 27))
+    (first : ParseInput permissions live m old (Split.regs i pk 27) e.script e.cap sig)
+    (second : ParseInput permissions live m old (Split.regs i pk 27) 0x9000 (word pk.length) pk)
+    (images : Images permissions live old m) (drop : DropImages permissions live old m)
+    (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess permissions btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (helper : Loaded live old m btcdRV64DupNBase btcdRV64DupN
+      (TextAccess permissions btcdRV64DupNBase btcdRV64DupN.size)) :
+    RunAt m i sig pk signature key := by
+  subst pk
+  let pk := 118 :: 169 :: rest
+  let r := Split.regs i pk
+  have pkSmall : pk.length ≤ 10000 := by rw [show pk.length = 25 from pkSize]; decide
+  have nonempty : 0 < sig.length :=
+    List.length_pos_of_ne_nil fun eq => absurd (unlock.nil_iff.mp eq) (by simp)
+  have nz : word sig.length ≠ 0 := by
+    intro eq
+    have len := congrArg BitVec.toNat eq
+    simp [word] at len
+    omega
+  have off (bit : Word) : ((r 15).truncate 32).zeroExtend 64 &&& bit = 0 := by
+    change (0 : Word) &&& bit = 0
+    simp
+  have room : (readLE m (r 27 + 16) 8).toNat < (old + 128).toNat := by
+    rw [guard]
+    decide
+  obtain ⟨vm, pair, main, alt, s, ret⟩ :=
+    returns_unlessHash (sig := sig) env e (.inl nz) (off 32) (off 1024) (.inl (off 1))
+      rfl first.access.guard room objects apart stackClear image first second rfl sigSmall
+      pkSmall support stackAllocations (off 256) (off 4096) transaction
+      (show (0x5000 : Word) &&& ~~~1 = 0x5000 by decide)
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := returnedPtrs ret
+  obtain ⟨away, frame, array, _⟩ := Split.callsAt _ _ _ _ _ ret
+  obtain ⟨u, via, ready, items, w, path, next, original, top, copy, control⟩ :=
+    executePairDup (ra := 0x5000) (pk := 169 :: rest)
+      ret env images image first second
+      code dispatch helper
+      (fun _ _ => outside (by decide) (by decide)) (by rw [guard]; decide)
+      Dup.frame (readable (by decide)) rfl stackClear apart away frame array drop dropLive
+      (priorSpan (by decide)) (priorSpan (by decide)) (conversion _) (off 32) nonempty sigSmall
+      unlock (by simp) rfl pkSmall
+  have cap : (r 12).toNat = 25 := by
+    change (word pk.length).toNat = 25
+    rw [pkSize]
+    decide
+  have bytes : e.cap.toNat = sig.length := by
+    rw [sigCap]
+    simp [word]
+    omega
+  rw [cap] at ready next
+  rw [bytes] at items original top copy
+  rw [sigPtr, sigCap] at ret
+  rw [sigPtr] at items original top copy
+  exact ⟨s, u, ret, via, ready, items, w, path, next, original, top, copy, control, next.pc,
+    next.input.view.contents 1 (by simp), next.opcode, next.charged⟩
 
 /-- For any represented input index, two unlocking pushes and any
 20-byte hash reach the start of the OP_HASH160 Step with all three
@@ -60,7 +132,6 @@ theorem reach (valid : i < count) (fit : count ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
     Run i count sig h signature key := by
   let pk := 118 :: 169 :: 20 :: (h ++ [136, 172])
-  let r := Split.regs i pk
   let m := DupLayout.memory i count sig pk
   have sigSmall := unlock.pairLength.trans (by decide : 1050 ≤ 10000)
   have encoding : Script.payToPubKeyHashScript h = pk := keyHashEncoding size
@@ -76,26 +147,6 @@ theorem reach (valid : i < count) (fit : count ≤ 2 ^ 21)
     (SplitFixture.unlocking ok) unlock.parses sigSmall
   have second := Split.parsed (data := 0x9000) (by decide) (by decide)
     (SplitFixture.locking ok) (encoding ▸ keyHashParses size) pkSmall
-  have nonempty : 0 < sig.length :=
-    List.length_pos_of_ne_nil fun eq => absurd (unlock.nil_iff.mp eq) (by simp)
-  have nz : word sig.length ≠ 0 := by
-    intro eq
-    have len := congrArg BitVec.toNat eq
-    simp [word] at len
-    omega
-  have off (bit : Word) : ((r 15).truncate 32).zeroExtend 64 &&& bit = 0 := by
-    change (0 : Word) &&& bit = 0
-    simp
-  have room : (readLE m (r 27 + 16) 8).toNat < (old + 128).toNat := by
-    rw [DupLayout.guard ok]
-    decide
-  obtain ⟨vm, pair, main, alt, s, ret⟩ :=
-    returns_unlessHash (sig := sig) env e (.inl nz) (off 32) (off 1024) (.inl (off 1))
-      rfl first.access.guard room objects apart stackClear image first second rfl sigSmall
-      pkSmall support stackAllocations (off 256) (off 4096) transaction
-      (show (0x5000 : Word) &&& ~~~1 = 0x5000 by decide)
-  obtain ⟨rfl, rfl, rfl, rfl⟩ := returnedPtrs ret
-  obtain ⟨away, frame, array, _⟩ := Split.callsAt _ _ _ _ _ ret
   have images : Images permissions live old m :=
     ⟨DupLayout.reload ok 19 rfl (text 27 rfl (by decide +kernel)),
       DupLayout.reload ok 20 rfl (text 28 rfl (by decide +kernel)),
@@ -105,27 +156,10 @@ theorem reach (valid : i < count) (fit : count ≤ 2 ^ 21)
       DupLayout.reload ok 14 rfl (text 22 rfl (by decide +kernel)),
       DupLayout.reload ok 10 rfl (text 18 rfl (by decide +kernel)),
       DupLayout.reload ok 36 rfl (descriptor 43 rfl (by decide +kernel))⟩
-  obtain ⟨u, via, ready, items, w, path, next, original, top, copy, control⟩ :=
-    executePairDup (ra := 0x5000) (pk := 169 :: 20 :: (h ++ [136, 172]))
-      ret env images image first second
-      (DupLayout.reload ok 16 rfl (text 24 rfl (by decide +kernel)))
-      (DupLayout.reload ok 22 rfl (text 30 rfl (by decide +kernel))) (DupLayout.helper ok)
-      (fun _ _ => outside (by decide) (by decide)) (by rw [DupLayout.guard ok]; decide)
-      Dup.frame (readable (by decide)) rfl stackClear apart away frame array drop dropLive
-      (priorSpan (by decide)) (priorSpan (by decide)) (conversion _) (off 32) nonempty sigSmall
-      unlock (by simp) rfl pkSmall
-  have cap : (r 12).toNat = 25 := by
-    change (word pk.length).toNat = 25
-    rw [pkSize]
-    decide
-  have bytes : e.cap.toNat = sig.length := by
-    change (word sig.length).toNat = sig.length
-    simp [word]
-    omega
-  rw [cap] at ready next
-  rw [bytes] at items original top copy
-  exact ⟨s, u, ret, via, ready, items, w, path, next, original, top, copy, control, next.pc,
-    next.input.view.contents 1 (by simp), next.opcode, next.charged⟩
+  exact reachOn (i := i) (count := count) (pk := pk) (rest := 20 :: (h ++ [136, 172]))
+    unlock sigSmall rfl pkSize e rfl rfl env support (DupLayout.guard ok) image first second
+    images drop (DupLayout.reload ok 16 rfl (text 24 rfl (by decide +kernel)))
+    (DupLayout.reload ok 22 rfl (text 30 rfl (by decide +kernel))) (DupLayout.helper ok)
 
 /-- Each byte of the selected input script and of the corresponding
 coin's locking script is present in the caller memory used by the run. -/

@@ -1779,6 +1779,15 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.EngineWitness.KeyHash.mapped](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashMapped.lean)
+uses a [separate layout](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashLayout.lean)
+that inserts the linked opcodeHash160 text between NewEngine and
+dispatchOpcode. Both layouts use `reachOn` for the constructor,
+script switch and OP_DUP. The extended layout preserves all 418
+executable bytes at `0x2cd460` and all three stack slots up to the
+call. The proof stops before the handler executes.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessHashMapped`.
+
 [RV64.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/RV64/EngineWitnessKeyHashDispatch.lean)
 takes the next [Step](../../BtcLean/Impl/ISA/RV64/ExecuteHashStep.lean)
 of the same two-push P2PKH caller. The dispatcher rereads opcode

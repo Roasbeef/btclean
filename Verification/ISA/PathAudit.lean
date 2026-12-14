@@ -561,6 +561,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceLimit
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
+import BtcLean.Impl.ISA.RV64.EngineWitnessHashMapped
 import BtcLean.Impl.ISA.RV64.EngineWitnessKeyHashDispatch
 import BtcLean.Impl.ISA.RV64.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.RV64.EngineWitnessDup
@@ -1484,6 +1485,7 @@ run_cmd do
     ``ISA.RV64.Execute.nipTop, ``ISA.RV64.Execute.PoppedStack.finish,
     ``ISA.RV64.Execute.returns_splitPush,
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
+    ``ISA.RV64.EngineWitness.KeyHash.mapped,
     ``ISA.RV64.EngineWitness.KeyHash.dispatch,
     ``ISA.RV64.EngineWitness.KeyHash.selected,
     ``ISA.RV64.Execute.SplitStack.returnsDup, ``ISA.RV64.EngineWitness.Dup.agrees,
@@ -2437,6 +2439,33 @@ run_cmd do
       for part in [``ISA.RV64.Execute.returns_pushLimitAbsent,
           ``ISA.RV64.Execute.returns_pushLimitUnexpected] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.KeyHash.mapped then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.EngineWitness.HashLayout.ordered,
+            ``ISA.RV64.EngineWitness.HashLayout.entry, ``ISA.RV64.EngineWitness.HashLayout.setup,
+            ``ISA.RV64.EngineWitness.HashLayout.guard, ``ISA.RV64.EngineWitness.HashLayout.image,
+            ``ISA.RV64.EngineWitness.HashLayout.reload, ``ISA.RV64.EngineWitness.HashLayout.handler,
+            ``ISA.RV64.EngineWitness.DupLayout.helper, ``ISA.RV64.EngineWitness.Split.parsed,
+            ``ISA.Spend.SplitFixture.unlocking, ``ISA.Spend.SplitFixture.locking,
+            ``ISA.Spend.PushSequence.pairLength, ``ISA.Spend.keyHashEncoding,
+            ``ISA.Spend.keyHashLength, ``ISA.Spend.keyHashParses,
+            ``ISA.RV64.EngineWitness.KeyHash.reachOn, ``ISA.RV64.EngineWitness.KeyHash.toHash,
+            ``ISA.RV64.EngineWitness.KeyHash.HashRunAt.handler]),
+          (``ISA.RV64.EngineWitness.HashLayout.handler, [``ISA.RV64.EngineWitness.Segment.mapped]),
+          (``ISA.RV64.EngineWitness.KeyHash.HashRunAt.handler,
+            [``ISA.RV64.NewEngine.Loaded.after])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Spend.SplitFixture.entry, ``ISA.RV64.NewEngine.returns_unlessHash,
+          ``ISA.RV64.Execute.executePairDup, ``ISA.RV64.Execute.PushReady.hash,
+          ``ISA.RV64.Next.checked_readSlice, ``ISA.RV64.Execute.upperOpcode,
+          ``ISA.RV64.Execute.selectHash, ``ISA.SpendImages.btcdRV64OpcodeHash160,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.RV64.EngineWitness.KeyHash.dispatch,
+          ``ISA.RV64.EngineWitness.KeyHash.reach] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [
           (n, [``ISA.RV64.EngineWitness.KeyHash.reach, ``ISA.RV64.EngineWitness.KeyHash.toHash,
@@ -2472,7 +2501,8 @@ run_cmd do
             ``ISA.Spend.keyHashLength, ``ISA.Spend.keyHashParses,
             ``ISA.RV64.EngineWitness.DupLayout.entry, ``ISA.RV64.EngineWitness.DupLayout.setup,
             ``ISA.RV64.EngineWitness.DupLayout.image, ``ISA.RV64.EngineWitness.DupLayout.helper,
-            ``ISA.RV64.EngineWitness.Split.parsed, ``ISA.RV64.EngineWitness.returnedPtrs,
+            ``ISA.RV64.EngineWitness.Split.parsed, ``ISA.RV64.EngineWitness.KeyHash.reachOn]),
+          (``ISA.RV64.EngineWitness.KeyHash.reachOn, [``ISA.RV64.EngineWitness.returnedPtrs,
             ``ISA.RV64.EngineWitness.conversion, ``ISA.RV64.NewEngine.returns_unlessHash,
             ``ISA.RV64.Execute.executePairDup])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet

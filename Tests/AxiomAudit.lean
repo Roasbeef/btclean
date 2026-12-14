@@ -1352,6 +1352,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.ReadPath.atHash
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushReady.hash
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.toHash
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.reachOn
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.HashLayout.ordered
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.HashLayout.reload
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.HashLayout.setup
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.HashLayout.guard
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.HashLayout.image
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.HashLayout.handler
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.HashRunAt.handler
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.mapped
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.ReadCall.counted
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.dupCharged_read
