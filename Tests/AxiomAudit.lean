@@ -775,6 +775,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.recordsWith
 #assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.lockingWith
 #assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.unlockingWith
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.Installed.overlay
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.Installed.stock
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.Installed.installed
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.Installed.mapped
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.Installed.readField
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.Segment.Installed.records
+#assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.lockingIn
+#assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.unlockingIn
+#assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.entryIn
 #assert_axioms BtcLean.Impl.ISA.Spend.TxFixture.slotAt
 #assert_axioms BtcLean.Impl.ISA.Spend.TxFixture.poolAt
 #assert_axioms BtcLean.Impl.ISA.Spend.TxFixture.ordered

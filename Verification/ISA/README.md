@@ -90,6 +90,13 @@ caller memory. The [loader](../../BtcLean/Impl/ISA/Spend/TxOverlay.lean)
 uses the supplied memory only in gaps between the listed segments.
 A zero fallback recovers every byte of the earlier layouts.
 
+[SplitFixture.entryIn](../../BtcLean/Impl/ISA/Spend/TxInstalled.lean)
+uses the same installed-byte condition for the original and extended
+callers. Installing the listed fields again leaves their memory
+unchanged. The selector, both scripts, opcode table and pinned images
+can therefore be read in either layout.
+Replay with `lake build BtcLean.Impl.ISA.Spend.TxInstalled`.
+
 [TxFixture.bodyAt](../../BtcLean/Impl/ISA/Spend/TxBodyAt.lean) adds
 a [stripped transaction](../../BtcLean/Impl/ISA/Spend/TxLayout.lean)
 in those gaps. The input table at `0x1000000` directs only the selected

@@ -709,6 +709,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessDup
 import BtcLean.Impl.ISA.X86.EngineWitnessSplit
 import BtcLean.Impl.ISA.Spend.SequenceFixture
 import BtcLean.Impl.ISA.Spend.TxOverlay
+import BtcLean.Impl.ISA.Spend.TxInstalled
 import BtcLean.Impl.ISA.Spend.TxStorage
 import BtcLean.Impl.ISA.Spend.TxLayout
 import BtcLean.Impl.ISA.Spend.TxGaps
@@ -2598,6 +2599,7 @@ private def forEachCheckedPath
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
     ``ISA.Spend.SplitFixture.entryWith,
+    ``ISA.Spend.SplitFixture.entryIn,
     ``ISA.Spend.TxFixture.bodyAt,
     ``ISA.Spend.TxLimits.of_weight,
     ``ISA.Spend.TxRecord.inputsAt,
@@ -2631,6 +2633,25 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       unless used.contains ``ISA.RV64.EngineWitness.Segment.readFieldWith do
         throwError "{n} omits the represented transaction read"
+    if n == ``ISA.Spend.SplitFixture.entryIn then
+      for (caller, part) in [
+          (n, ``ISA.Spend.SplitFixture.entryWith),
+          (``ISA.Spend.SplitFixture.lockingIn, ``ISA.Spend.SplitFixture.lockingWith),
+          (``ISA.Spend.SplitFixture.unlockingIn, ``ISA.Spend.SplitFixture.unlockingWith),
+          (``ISA.RV64.EngineWitness.Segment.Installed.stock,
+            ``ISA.RV64.EngineWitness.Segment.loadWith_zero),
+          (``ISA.RV64.EngineWitness.Segment.Installed.installed,
+            ``ISA.RV64.EngineWitness.Segment.installedWith),
+          (``ISA.RV64.EngineWitness.Segment.Installed.mapped,
+            ``ISA.RV64.EngineWitness.Segment.mappedWith),
+          (``ISA.RV64.EngineWitness.Segment.Installed.readField,
+            ``ISA.RV64.EngineWitness.Segment.readFieldWith),
+          (``ISA.RV64.EngineWitness.Segment.Installed.records,
+            ``ISA.RV64.EngineWitness.Segment.recordsWith)] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      unless used.contains ``ISA.RV64.EngineWitness.Segment.readFieldWith do
+        throwError "{n} omits the selected input fields"
     if n == ``ISA.Spend.TxFixture.bodyAt then
       for (caller, parts) in [
           (n, [``ISA.Spend.TxFixture.Loader.complete]),

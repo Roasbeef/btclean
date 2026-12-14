@@ -1715,6 +1715,9 @@ Checked claims:
   checks all four returns with one push per script. The
   [two closed spends](Spend/SplitBoundary.lean) select the final
   input of three and give the two payloads opposite truth values.
+* [SplitFixture.entryIn](Spend/TxInstalled.lean) recovers the selected
+  constructor fields in either the original memory or a caller with
+  additional transaction data between the installed segments.
 * [TxFixture.bodyAt](Spend/TxBodyAt.lean) recovers every record and
   script byte of a stripped transaction in either btcd caller layout.
   [BodyAt.moved](Spend/TxView.lean) transfers this view to a copy
