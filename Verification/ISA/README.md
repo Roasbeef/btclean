@@ -4465,6 +4465,19 @@ returns to offset 6909, which jumps to the depth test at 638.
 These local checks start from the stated call and return states.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalDupEntry BtcLean.Impl.ISA.X86.EvalDupRelease`.
 
+[Dup.handlerToDepth](../../BtcLean/Impl/ISA/X86/EvalDupHandler.lean)
+links those steps from handler entry at 6656 through the combined
+depth check. It assumes a full one-item array, a live nonempty
+payload of at most 520 bytes and the specified external responses.
+The [first allocation](../../BtcLean/Impl/ISA/X86/EvalDupAllocate.lean)
+allows two spill words below the link, outside the inherited data.
+The [growth helper](../../BtcLean/Impl/ISA/X86/EvalDupGrowth.lean)
+returns at 6875 with a 48-byte array and a second copy. After
+[deleting the temporary](../../BtcLean/Impl/ISA/X86/EvalDupDelete.lean)
+both items still hold the original bytes. The linked depth check
+continues to 723. Replay with
+`lake build BtcLean.Impl.ISA.X86.EvalDupHandler`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

@@ -1236,6 +1236,13 @@ Checked claims:
   publication and the [growth call](X86/EvalDupGrowCall.lean)
   for a full stack. The [sized delete and continuation](X86/EvalDupRelease.lean)
   use the temporary's exact capacity and rejoin the depth test.
+* [X86.Eval.Dup.handlerToDepth](X86/EvalDupHandler.lean) checks the
+  whole handler on a full one-item array, given the reached runtime
+  replies and a payload of 1 to 520 bytes. It retains that payload,
+  [copies it into a temporary](X86/EvalDupInvoke.lean), then
+  [grows the array](X86/EvalDupGrowth.lean) with a fresh second copy.
+  It releases the temporary and reaches offset 723 with two items
+  and an empty alternate stack.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
