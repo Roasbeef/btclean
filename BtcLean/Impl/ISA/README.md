@@ -356,6 +356,10 @@ Checked claims:
   extends the successful constructor return to two bounded scripts
   that parse completely, including pushes. It keeps the same four
   runtime allocations and checks both slice capacities.
+* [RV64.NewEngine.hashPointer](RV64/EngineHash.lean) tests a
+  23-byte candidate against the independent P2SH rule. For complete
+  scripts, [returns_unlessHash](RV64/EngineParseComplete.lean)
+  permits that length when P2SH is off or the template fails.
 * [RV64.NewEngine.returns_malformed_sig and returns_malformed_pk](RV64/EngineParseRejected.lean)
   prove constructor rejection agrees with
   [scriptCheck](Spend/ParseFailure.lean) for either malformed script

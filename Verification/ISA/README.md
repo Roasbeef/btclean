@@ -834,6 +834,14 @@ differs from 23. CLEANSTACK, SIGPUSHONLY, MINIMALDATA, WITNESS and the
 write barrier are off. The proof ends at the constructor's return.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineParseComplete`.
 
+[NewEngine.hashPointer](../../BtcLean/Impl/ISA/RV64/EngineHash.lean)
+checks the linked comparisons at byte offsets 0, 1 and 22. The
+pointer selects the 20-byte payload exactly for a P2SH template.
+Under the same parser, memory, allocation and flag restrictions,
+`returns_unlessHash` also returns a fresh engine for length 23
+when P2SH is off or the template fails. An enabled match still
+requires a push-only check on the unlocking script.
+
 For a malformed script, [the independent proof](../../BtcLean/Impl/ISA/Spend/ParseFailure.lean)
 shows that a successful base evaluation consumes only complete tokens.
 The selected spend therefore fails `scriptCheck` for any specification

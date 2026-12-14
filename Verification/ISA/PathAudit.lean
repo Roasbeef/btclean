@@ -571,6 +571,9 @@ run_cmd do
     ``ISA.RV64.NewEngine.returns_widthOne,
     ``ISA.RV64.NewEngine.stepOfReturn, ``ISA.RV64.NewEngine.AtLoop.parsePair,
     ``ISA.RV64.NewEngine.ParseInput.run, ``ISA.RV64.NewEngine.ParseInput.step,
+    ``ISA.RV64.NewEngine.inspectHash, ``ISA.RV64.NewEngine.hashPointer,
+    ``ISA.RV64.NewEngine.requestPairUnlessHash, ``ISA.RV64.NewEngine.requestScriptsUnlessHash,
+    ``ISA.RV64.NewEngine.returns_unlessHash,
     ``ISA.RV64.NewEngine.returns_complete,
     ``ISA.RV64.NewEngine.rejectParse, ``ISA.RV64.NewEngine.InvalidInput.run,
     ``ISA.RV64.NewEngine.returns_malformed_sig, ``ISA.RV64.NewEngine.returns_malformed_pk,
@@ -2253,7 +2256,19 @@ run_cmd do
         for part in [``ISA.RV64.NewEngine.enterLoop, ``ISA.RV64.NewEngine.ParseInput.step,
             ``ISA.RV64.NewEngine.requestParse] do
           unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.hashPointer then
+      for part in [``ISA.RV64.NewEngine.inspectHash, ``ISA.RV64.Verify.P2SH.matches_of_bytes] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.returns_unlessHash then
+      for part in [``ISA.RV64.NewEngine.inspectHash, ``ISA.RV64.Verify.P2SH.matches_of_bytes,
+          ``ISA.RV64.NewEngine.requestPairUnlessHash, ``ISA.RV64.NewEngine.OutsideHash.saved,
+          ``ISA.RV64.NewEngine.requestScriptsUnlessHash, ``ISA.RV64.NewEngine.ParseInput.outsideHash,
+          ``ISA.RV64.NewEngine.AtLoop.parsePair, ``ISA.RV64.Parse.returns_complete,
+          ``ISA.RV64.NewEngine.AtAlt.toTokenizer, ``ISA.RV64.NewEngine.Ready.finish] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.NewEngine.returns_complete then
+      unless used.contains ``ISA.RV64.NewEngine.returns_unlessHash do
+        throwError "{n} omits the template generalization"
       for part in [``ISA.RV64.NewEngine.enterLoop, ``ISA.RV64.NewEngine.AtLoop.parsePair,
           ``ISA.RV64.NewEngine.ParseInput.step, ``ISA.RV64.NewEngine.stepOfReturn,
           ``ISA.RV64.NewEngine.ParseInput.run, ``ISA.RV64.Parse.returns_complete,

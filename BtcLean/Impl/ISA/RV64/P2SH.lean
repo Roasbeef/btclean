@@ -30,11 +30,12 @@ set_option maxRecDepth 65536
 variable {base sp guard data stop : Word} {r regs : Nat → Word} {m heap : Memory}
   {p : Permissions} {bytes : List UInt8}
 
-private theorem byteEq (view : ScriptRange m data stop bytes)
+private theorem byteEq
+    (contents : ∀ i (hi : i < bytes.length), m (data + word i) = bytes[i].toBitVec)
     (i : Nat) (hi : i < bytes.length) (expected : UInt8) :
     decide (readLE m (data + word i) 1 = word expected.toNat) =
       (bytes[i]? == some expected) := by
-  rw [readByte, view.contents i hi, List.getElem?_eq_getElem hi, Bool.eq_iff_iff,
+  rw [readByte, contents i hi, List.getElem?_eq_getElem hi, Bool.eq_iff_iff,
     decide_eq_true_eq, beq_iff_eq, Option.some.injEq, ← UInt8.toNat_inj,
     ← BitVec.toNat_inj, BitVec.toNat_setWidth_of_le (by decide), word, BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt (by have := expected.toNat_lt; omega)]
@@ -42,13 +43,21 @@ private theorem byteEq (view : ScriptRange m data stop bytes)
 
 /-- The byte comparisons on a candidate are exactly the independent
 P2SH predicate on its original bytes. -/
-theorem matches_spec (view : ScriptRange m data stop bytes) (len : bytes.length = 23) :
+theorem matches_of_bytes
+    (contents : ∀ i (hi : i < bytes.length), m (data + word i) = bytes[i].toBitVec)
+    (len : bytes.length = 23) :
     matchesBytes m data = BtcLean.Script.isPayToScriptHash bytes := by
-  have first := byteEq view 0 (by omega) 169
+  have first := byteEq contents 0 (by omega) 169
   rw [show data + word 0 = data from BitVec.add_zero _] at first
   rw [BtcLean.Script.isPayToScriptHash, len, show (23 == 23) = true by decide, Bool.true_and]
-  exact congrArg₂ (· && ·) (congrArg₂ (· && ·) first (byteEq view 1 (by omega) 20))
-    (byteEq view 22 (by omega) 135)
+  exact congrArg₂ (· && ·) (congrArg₂ (· && ·) first (byteEq contents 1 (by omega) 20))
+    (byteEq contents 22 (by omega) 135)
+
+/-- A represented 23-byte range passes the linked comparisons
+exactly when it satisfies the P2SH predicate. -/
+theorem matches_spec (view : ScriptRange m data stop bytes) (len : bytes.length = 23) :
+    matchesBytes m data = BtcLean.Script.isPayToScriptHash bytes :=
+  matches_of_bytes view.contents len
 
 /-- On either representation of a Script byte range, the linked
 IsPayToScriptHash returns the independent predicate's Boolean and

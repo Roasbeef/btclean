@@ -9,9 +9,9 @@ import BtcLean.Impl.ISA.RV64.EngineObject
 
   Checked claims:
   * The recorded images, barrier flag and live reads survive initialization.
-  * With either length nonzero, the disabled barrier, CLEANSTACK and
-    SIGPUSHONLY off, and a locking script length other than 23, the
-    linked constructor reaches the mapped second allocation.
+  * With either length nonzero, the barrier disabled, CLEANSTACK
+    and SIGPUSHONLY off, the constructor reaches the second allocation
+    when P2SH is disabled or the locking script fails its template.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.NewEngine
@@ -118,11 +118,51 @@ private theorem atPair {before : Memory} {t : State}
   rw [← init]
   exact localWrite _ _ (by simpa using fresh.2.2.2.flip.field off.toNat n fits)
 
+/-- Entry bytes needed only when P2SH is enabled and the locking
+script has the candidate length. -/
+def OutsideHash (p : Permissions) (live : Word → Prop) (m : Memory) (sp : Word)
+    (r : Nat → Word) : Prop :=
+  ((r 15).truncate 32).zeroExtend 64 &&& 1 ≠ 0 → r 11 = 23 →
+    Span p.readable (r 10) 23 ∧ Span live (r 10) 23 ∧ DisjointRead sp 296 (r 10) 23 ∧
+    Verify.P2SH.matchesBytes m (r 10) = false
+
+/-- Installing the engine pointer preserves both the locking
+script and the initialized flags on the active test path. -/
+theorem OutsideHash.saved (h : OutsideHash p live m sp r)
+    (kept : Preserved live sp 296 m heap) (away : DisjointRead vm 440 sp 296)
+    (args : Spills heap sp r script len cap)
+    (flags : readLE heap vm 4 = ((r 15).truncate 32).zeroExtend 64) :
+    NoHash p (storeLE 8 heap (sp + 192) vm) sp vm := by
+  have frame : Framed heap (storeLE 8 heap (sp + 192) vm) sp 296 :=
+    Framed.write (by decide) (fun _ _ _ => rfl)
+  have current := kept.trans (Core.Heap.of_framed frame)
+  have flag : DisjointRead sp 296 vm 4 := by
+    simpa using away.flip.field 0 4 (by decide)
+  intro enabled length
+  rw [frame _ _ flag, flags] at enabled
+  rw [DisjointRead.read_field _ _ _ _ _ _ _ (by decide)] at length
+  have size : r 11 = 23 := args.pkLength.symm.trans length
+  obtain ⟨read, protectedBytes, apart, miss⟩ := h enabled size
+  dsimp only
+  have pk : readLE heap (sp + 208) 8 = r 10 := args.pk
+  rw [DisjointRead.read_field _ _ _ _ _ _ _ (by decide), pk]
+  refine ⟨read, ?_⟩
+  have first : readLE (storeLE 8 heap (sp + 192) vm) (r 10) 1 = readLE m (r 10) 1 :=
+    current _ _ (by simpa using protectedBytes.field 0 1 (by decide))
+      (by simpa using apart.field 0 1 (by decide))
+  have same (off : Word) (h : off.toNat + 1 ≤ 23) :
+      readLE (storeLE 8 heap (sp + 192) vm) (r 10 + off) 1 = readLE m (r 10 + off) 1 :=
+    current _ _ (by simpa using protectedBytes.field off.toNat 1 h)
+      (by simpa using apart.field off.toNat 1 h)
+  rw [Verify.P2SH.matchesBytes, first, same 1 (by decide), same 22 (by decide)]
+  exact miss
+
 private theorem afterAllocation (env : Setup p live sp m) (start : Preserved live sp 296 m heap)
     (fresh : Allocated p live sp (rs 10) 440)
     (saved : Spills heap sp r script len cap) (top : rs 2 = sp) (g : rs 27 = r 27)
     (clean : ((r 15).truncate 32).zeroExtend 64 &&& 32 = 0)
-    (push : ((r 15).truncate 32).zeroExtend 64 &&& 1024 = 0) (short : r 11 ≠ 23) :
+    (push : ((r 15).truncate 32).zeroExtend 64 &&& 1024 = 0)
+    (outside : OutsideHash p live m sp r) :
     CheckedArrives p ⟨btcdRV64NewEngineBase + 226, rs, heap⟩
       (AtPair p live sp (rs 10) m r script len cap) := by
   have loaded := env.after start
@@ -149,24 +189,33 @@ private theorem afterAllocation (env : Setup p live sp m) (start : Preserved liv
   have readable : DataAccess p.readable (rs 10) 4 := by
     simpa using Spend.rvSlot (off := 0) (n := 4) fresh.1.2.1 fresh.2.2.1
       (by decide) (by decide) (by decide)
-  have length : readLE (fields (storeLE 440 heap (rs 10) 0) (rs 10) r) (sp + 216) 8 ≠ 23 :=
-    fun eq => short (args.pkLength.symm.trans eq)
-  obtain ⟨t, tail, req⟩ :=
-    requestPair setup.engine.1 setup.engine.2.1 setup.engine.2.2.2
+  have pair : CheckedArrives p
+      ⟨btcdRV64NewEngineBase + 374, current, fields (storeLE 440 heap (rs 10) 0) (rs 10) r⟩
+      (PairRequest (fields (storeLE 440 heap (rs 10) 0) (rs 10) r) sp (rs 10) (current 27)) := by
+    by_cases len23 : r 11 = 23
+    · exact requestPairUnlessHash setup.engine.1 setup.engine.2.1 setup.engine.2.2.2
+        setup.jump.1 setup.jump.2.1 setup.jump.2.2.2 setup.read setup.write setup.aligned
+        readable (by rw [flags]; exact clean) (by rw [flags]; exact push)
+        (outside.saved next fresh.2.2.2 args (fields_flags ..)) rsp ptr
+    exact requestPair setup.engine.1 setup.engine.2.1 setup.engine.2.2.2
       setup.jump.1 setup.jump.2.1 setup.jump.2.2.2 setup.read setup.write setup.aligned
-      readable (by rw [flags]; exact clean) (by rw [flags]; exact push) length rsp ptr
+      readable (by rw [flags]; exact clean) (by rw [flags]; exact push)
+      (fun eq => len23 (args.pkLength.symm.trans eq)) rsp ptr
+  obtain ⟨t, tail, req⟩ := pair
   rw [tg, thread, g] at req
   exact ⟨t, path.trans (run.trans tail), atPair env fresh next rfl args req⟩
 
 /-- From NewEngine entry with an in-range input, nonempty script pair,
-CLEANSTACK and SIGPUSHONLY off, a disabled barrier and locking script
-length other than 23, one successful allocation reaches the second
-newobject call with an initialized engine and all saved arguments. -/
-theorem requestScripts {i count len : Nat} (env : Setup p live sp m)
+CLEANSTACK and SIGPUSHONLY off, a disabled barrier and a locking script
+outside the active P2SH template, one successful allocation reaches
+the second newobject call with an initialized engine and all saved
+arguments. -/
+theorem requestScriptsUnlessHash {i count len : Nat} (env : Setup p live sp m)
     (e : Spend.Entry (DataAccess p.readable) m sp (r 13) (r 14) i count len)
     (nonempty : word len ≠ 0 ∨ r 11 ≠ 0)
     (clean : ((r 15).truncate 32).zeroExtend 64 &&& 32 = 0)
-    (push : ((r 15).truncate 32).zeroExtend 64 &&& 1024 = 0) (short : r 11 ≠ 23)
+    (push : ((r 15).truncate 32).zeroExtend 64 &&& 1024 = 0)
+    (outside : OutsideHash p live m sp r)
     (stack : r 2 = sp + 200)
     (guard : DataAccess p.readable (r 27 + 16) 8)
     (room : (readLE m (r 27 + 16) 8).toNat < (sp + 128).toNat)
@@ -187,7 +236,27 @@ theorem requestScripts {i count len : Nat} (env : Setup p live sp m)
   have prior : Preserved live sp 296 m out := (Core.Heap.of_framed frame).respond keep
   obtain ⟨t, run, result⟩ :=
     afterAllocation (rs := rs) env prior fresh (saved.afterCall env.frame keep)
-      (top.trans rsp) (thread.trans tg) clean push short
+      (top.trans rsp) (thread.trans tg) clean push outside
   exact ⟨rs 10, t, ⟨s, _, path, call, answer, ⟨back, top, thread, keep⟩, rfl, fresh, run⟩, result⟩
+
+/-- From NewEngine entry with an in-range input, nonempty script pair,
+CLEANSTACK and SIGPUSHONLY off, a disabled barrier and locking script
+length other than 23, one successful allocation reaches the second
+newobject call with an initialized engine and all saved arguments. -/
+theorem requestScripts {i count len : Nat} (env : Setup p live sp m)
+    (e : Spend.Entry (DataAccess p.readable) m sp (r 13) (r 14) i count len)
+    (nonempty : word len ≠ 0 ∨ r 11 ≠ 0)
+    (clean : ((r 15).truncate 32).zeroExtend 64 &&& 32 = 0)
+    (push : ((r 15).truncate 32).zeroExtend 64 &&& 1024 = 0) (short : r 11 ≠ 23)
+    (stack : r 2 = sp + 200)
+    (guard : DataAccess p.readable (r 27 + 16) 8)
+    (room : (readLE m (r 27 + 16) 8).toNat < (sp + 128).toNat)
+    (runtime : ObjectRuntime p live respond ⟨btcdRV64NewEngineBase, r, m⟩ sp (r 27)
+      (btcdRV64NewEngineBase + 226) btcdRV64EngineTypeBase btcdRV64EngineType 440) :
+    ∃ vm t, ViaObject p live respond sp (r 27) (btcdRV64NewEngineBase + 226)
+      btcdRV64EngineTypeBase btcdRV64EngineType 440 vm ⟨btcdRV64NewEngineBase, r, m⟩ t ∧
+      AtPair p live sp vm m r e.script (word len) e.cap t := by
+  exact requestScriptsUnlessHash env e nonempty clean push (fun _ eq => (short eq).elim)
+    stack guard room runtime
 
 end BtcLean.Impl.ISA.RV64.NewEngine
