@@ -17,6 +17,7 @@ import BtcLean.Impl.ISA.X86.VerifyWitnessMemory
   the exact allocation requests, encoded numbers and sized deletes.
   Run the linked operator new with a response at its malloc PLT target.
   On RV64 also model operator new directly and exercise delete stack reuse.
+  Check nonempty P2SH stack copies and all four delete requests on both ISAs.
   Use the proved RV64 replay step between runtime calls.
   Check successful nonempty unlocking scripts through final empty stack rejection.
   Check both sides of the 201-operation limit with OP_NOP before OP_1.
@@ -215,38 +216,44 @@ private def runNewX (entry : X86.State) (ptr link : Word) (s : X86.State) :
       return t
     runNewX entry ptr link t fuel
 
-private def runX (s : X86.State) (calls : Nat) (requests : List Request) :
+private def runXTo (target : Word) (s : X86.State) (calls : Nat) (requests : List Request) :
     Nat → Except String (X86.State × Nat)
   | 0 => .error "x86-64 fuel"
   | fuel + 1 => do
+    if target != 0x5000 && s.pc == target then
+      unless requests.isEmpty do throw "Missing x86-64 runtime request."
+      return (s, calls)
     let sp := s.regs 4
     if s.pc == coreAMD64OperatorNewBase then
       let .alloc size ptr link :: rest := requests | throw "Unexpected x86-64 operator new."
-      let expected : Word := if size == 1 then 0x7538
+      let expected : Word := if link == coreAMD64VerifyScriptBase + 1302 ||
+          link == coreAMD64VerifyScriptBase + 1342 then 0x7d08
+        else if size == 1 then 0x7538
         else if link == coreAMD64StackMoveBase + 400 then 0x7558 else 0x7548
       unless s.regs 7 == size && sp == expected && readLE s.mem sp 8 == link do
         throw "Incorrect x86-64 allocation size, link or stack pointer."
       let t ← runNewX s ptr link s 20
-      return ← runX t calls rest fuel
+      return ← runXTo target t calls rest fuel
     if s.pc == coreAMD64SizedDeleteBase then
-      let .free ptr size byte false :: rest := requests | throw "Unexpected x86-64 delete."
+      let .free ptr size byte saved :: rest := requests | throw "Unexpected x86-64 delete."
       for i in [:coreAMD64SizedDelete.size] do
         unless s.mem (s.pc + BitVec.ofNat 64 i) == coreAMD64SizedDelete[i]! do
           throw "Missing or changed x86-64 sized delete entry."
-      let offset : Word := if size == 1 then 798 else 836
+      let offset : Word := if saved then (if size == 1 then 692 else 725)
+        else if size == 1 then 798 else 836
       unless s.regs 7 == ptr && s.regs 6 == size && sp == 0x7d08 &&
           readLE s.mem sp 8 == coreAMD64VerifyScriptBase + offset do
         throw "Incorrect x86-64 sized delete, link or stack pointer."
       if let some value := byte then
         unless readLE s.mem ptr 1 == value do throw "Incorrect x86-64 stack byte."
-      return ← runX (resumeX s 0) calls rest fuel
+      return ← runXTo target (resumeX s 0) calls rest fuel
     let some t := X86.step s | throw s!"x86-64 unsupported {s.pc} after {calls} calls"
     if t.pc == 0x5000 then
-      unless requests.isEmpty do throw "Missing x86-64 runtime call."
+      unless target == 0x5000 && requests.isEmpty do throw "Unexpected x86-64 return."
       unless X86.firstDecode (X86.parcels s.mem s.pc) 15 == some (.ret, 1) do
         throw "unexpected x86-64 return"
       return (t, calls)
-    runX t (if t.pc == coreAMD64EvalScriptBase then calls + 1 else calls) requests fuel
+    runXTo target t (if t.pc == coreAMD64EvalScriptBase then calls + 1 else calls) requests fuel
 
 -- Compare the exact arguments and all populated intervals of the
 -- closed OP_1 examples with the independent finite replay setup.
@@ -262,8 +269,9 @@ private def checkWitness (arch : String) (count : Nat) (entry regs : Nat → Wor
         throw (IO.userError s!"{arch} Core OP_1 fixture disagrees at {a}.")
   IO.println s!"{arch} Core OP_1 fixture matched the registers and all populated intervals."
 
-private def checkX (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
-    (flags witness err : Word) : IO Unit := do
+private def xFixture (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
+    (flags witness err : Word) :
+    (Nat → Word) × Memory × List Request × Word × Word :=
   let x : Nat → Word := fun i => match i with
     | 4 => 0x8008
     | 7 => 0x2000
@@ -279,14 +287,50 @@ private def checkX (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
   let (m, heap, expected, verdict) := fixture (if op.isSome then extraX xm else xm)
     op pkIndirect witness flags err (coreAMD64StackCopyBase + 540)
     (coreAMD64ScriptNumBase + 262) (coreAMD64StackMoveBase + 400)
+  (x, m, heap, expected, verdict)
+
+private def checkX (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
+    (flags witness err : Word) : IO Unit := do
+  let (x, m, heap, expected, verdict) := xFixture op sigIndirect pkIndirect flags witness err
   if op == some 1 && !sigIndirect && !pkIndirect && flags == 0 && witness == 0 && err == 0x4000 then
     checkWitness "x86-64" 48 x X86.VerifyWitness.regs m X86.VerifyWitness.parts
   let fuel := if op.isNone then 640 else 1800
-  let (a, ac) ← IO.ofExcept (runX ⟨coreAMD64VerifyScriptBase, x, .unknown, m, 0x6000⟩ 0 heap fuel)
+  let (a, ac) ← IO.ofExcept (runXTo 0x5000
+    ⟨coreAMD64VerifyScriptBase, x, .unknown, m, 0x6000⟩ 0 heap fuel)
   unless ac == 2 && a.regs 0 == verdict && readLE a.mem 0x4000 4 == expected &&
       a.regs 4 == 0x8010 && a.fsBase == 0x6000 &&
       [3, 5, 12, 13, 14, 15].all (fun i => a.regs i == x i) do
     throw (IO.userError s!"Unexpected x86-64 result or frame for {op}, {flags}, {witness}, {err}.")
+
+-- Save a numeric unlocking stack before evaluating the locking script.
+private def checkSavedX (n : Fin 17) (indirect : Bool) (flags witness err : Word)
+    (empty : Bool := false) : IO Unit := do
+  let (r, m, heap, expected, verdict) := xFixture (some n) indirect false flags witness err
+  let data : Word := if indirect then 0x2400 else 0x2000
+  let value := BitVec.ofNat 64 n.val
+  let m := storeLE 4 (storeLE 1 m data (80 + value)) 0x201c (if indirect then 30 else 1)
+  let m := if empty then storeLE 4 m 0x301c 0 else storeLE 1 m 0x3000 97
+  let m := store64 (store64 (store64 (store64 m 0x5700 1) 0x5708 2) 0x5710 3) 0x5800 0xabcd
+  let base := coreAMD64VerifyScriptBase
+  let sp : Word := 0x8008 - 2632
+  let requests := heap.take 2 ++ [.alloc 24 0x5700 (base + 1302), .alloc 1 0x5800 (base + 1342)]
+  let (s, calls) ← IO.ofExcept (runXTo (base + 408)
+    ⟨base, r, .unknown, m, 0x6000⟩ 0 requests 1800)
+  let header := fun (at' ptr size : Word) => readLE s.mem at' 8 == ptr &&
+    readLE s.mem (at' + 8) 8 == ptr + size && readLE s.mem (at' + 16) 8 == ptr + size
+  unless calls == 1 && s.regs 4 == sp + 1872 && s.regs 5 == sp + 2624 && s.regs 15 == err &&
+      s.fsBase == 0x6000 && readLE s.mem (sp + 1896) 4 == 1 &&
+      header (sp + 1984) 0x5600 24 && header (sp + 2016) 0x5700 24 &&
+      header 0x5600 0x5500 1 && header 0x5700 0x5800 1 &&
+      readLE s.mem 0x5500 1 == value && readLE s.mem 0x5800 2 == 0xab00 + value do
+    throw (IO.userError s!"Wrong x86-64 stack copy for OP_{n.val}.")
+  let releases : List Request :=
+    [.free 0x5800 1 (some value) true, .free 0x5700 24 none true] ++ heap.drop 2
+  let (t, visits) ← IO.ofExcept (runXTo 0x5000 s calls releases 1500)
+  unless visits == 2 && t.regs 0 == verdict && readLE t.mem 0x4000 4 == expected &&
+      t.regs 4 == 0x8010 && t.fsBase == 0x6000 &&
+      [3, 5, 12, 13, 14, 15].all (fun i => t.regs i == r i) do
+    throw (IO.userError s!"Wrong x86-64 saved stack return for OP_{n.val}.")
 
 private def extra (m : Memory) : Memory :=
   let m := overlay m coreRV64SizedDeleteBase coreRV64SizedDelete
@@ -1015,6 +1059,14 @@ def main : IO Unit := do
       (0x801, 0x4500, 0), (1, 0, 0x4000)] do
     CoreSpendCheck.checkNumericUnlock 1 1 flags witness err 23
   IO.println "RV64 passed eight saved stack returns with nonempty locking scripts."
+
+  for n in List.finRange 17 do
+    if n != 0 then CoreSpendCheck.checkSavedX n false 1 0 0x4000
+  for empty in [false, true] do
+    for (witness, err) in [(0x4400, 0x4000), (0x4500, 0), (0x4500, 0x4000)] do
+      CoreSpendCheck.checkSavedX 1 true 0x801 witness err empty
+  IO.println "x86-64 passed 22 saved stack copies and returns with four deletes each."
+
   for count in [1, 28, 29, 201] do
     for (flags, witness, err) in [(0, 0, 0), (0x20e15, 0x4500, 0x4000)] do
       CoreSpendCheck.checkNopUnlock count (flags != 0) flags witness err

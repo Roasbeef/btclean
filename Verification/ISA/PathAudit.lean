@@ -229,6 +229,7 @@ import BtcLean.Impl.ISA.X86.EvalProgram
 import BtcLean.Impl.ISA.X86.EvalPositiveReturn
 import BtcLean.Impl.ISA.X86.VerifyEmpty
 import BtcLean.Impl.ISA.X86.VerifyCopyReady
+import BtcLean.Impl.ISA.X86.VerifySavedCall
 import BtcLean.Impl.ISA.X86.VerifyTruth
 import BtcLean.Impl.ISA.X86.VerifyPositive
 import BtcLean.Impl.ISA.X86.VerifyShapes
@@ -930,6 +931,9 @@ run_cmd do
     ``ISA.X86.Verify.copySingle, ``ISA.X86.Verify.installCopy,
     ``ISA.X86.Verify.reachCopyPayload, ``ISA.X86.Verify.finishCopyByte,
     ``ISA.X86.Verify.publishCopy, ``ISA.X86.Verify.saveByte,
+    ``ISA.X86.Verify.secondWithHeaders, ``ISA.X86.Verify.reachUnlocking,
+    ``ISA.X86.Verify.unlock_numeric, ``ISA.X86.Verify.saveNumber,
+    ``ISA.X86.Verify.passSavedNumber, ``ISA.X86.Verify.reachSavedNumber,
     ``ISA.X86.Verify.scanItem, ``ISA.X86.Verify.topItem, ``ISA.X86.Verify.singleItem,
     ``ISA.X86.Verify.positiveItem, ``ISA.X86.Verify.testPositive, ``ISA.X86.Verify.runPositive,
     ``ISA.X86.Verify.shortP2SH, ``ISA.X86.Verify.shortWitness,
@@ -1870,6 +1874,16 @@ run_cmd do
       for part in [``ISA.X86.Verify.chooseShort, ``ISA.X86.Verify.publish,
           ``ISA.X86.Verify.returnDecision, ``ISA.X86.Verify.finishOne,
           ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.reachSavedNumber then
+      for part in [``ISA.X86.Verify.unlock_numeric, ``ISA.X86.Verify.reachUnlocking,
+          ``ISA.X86.Verify.saveNumber, ``ISA.X86.Verify.saveByte, ``ISA.X86.Verify.copyNumber,
+          ``ISA.X86.Verify.PushInputs.allocator, ``ISA.X86.Verify.PushInputs.forCall,
+          ``ISA.X86.Verify.Locking.forCall, ``ISA.X86.Verify.callRead, ``ISA.X86.Verify.callFixed,
+          ``ISA.X86.Verify.Copied.slot, ``ISA.X86.Verify.Copied.preserved,
+          ``ISA.X86.Verify.savedPayload, ``ISA.X86.Verify.passSavedNumber,
+          ``ISA.X86.Verify.secondWithHeaders, ``ISA.X86.Verify.firstSaved, ``ISA.X86.Verify.enter,
+          ``ISA.X86.Eval.Numeric.returns_positive, ``ISA.X86.checked_arrives_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Verify.saveByte then
       for part in [``ISA.X86.Verify.requestStackCopy, ``ISA.X86.Verify.requestCopyPayload,

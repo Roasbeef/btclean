@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.X86.EvalProgram
   Checked claims:
   * Both prevector layouts and all script bytes survive the prefix.
   * The linked reader and initialized interpreter remain available.
-  * The second call receives the original script as a base program.
+  * Either call receives the represented script as a base program.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Verify
@@ -74,6 +74,39 @@ theorem Locking.after (pk : Locking p s.mem base sp err fs obj data stop bytes)
     exact pk.storage
   · exact fun i hi => (keep.byte pk.script hi).trans (pk.view.contents i hi)
 
+/-- Either linked call supplies the base version, stack, link, guard,
+execution data and original represented script at interpreter entry. -/
+theorem Locking.forCall {link obj script : Word}
+    (pk : Locking p s.mem (bias + coreAMD64EvalScriptBase) sp (r 9) fs script data stop bytes)
+    (ctx : Context p s.mem bias sp fs (r 9) canary)
+    (path : CheckedTrace p s t) (keep : Preserved sp (r 9) s.mem t.mem)
+    (call : EvalCall (bias + coreAMD64VerifyScriptBase) sp fs r link script obj t)
+    (record : Object obj) (target : (bias + coreAMD64VerifyScriptBase + link).toNat < 2 ^ 47) :
+    Eval.Program p t.mem (bias + coreAMD64EvalScriptBase) sp fs (r 9) canary
+      (bias + coreAMD64VerifyScriptBase + link) t.regs data stop bytes := by
+  obtain ⟨_, _, stack, _, _, _, script, _, _, version, output, slot, ret⟩ := call
+  have now := ctx.after path keep
+  have current := pk.after path keep
+  refine ⟨now.warm, child_access ctx.read, child_access ctx.write, ctx.aligned,
+    stack, by rw [version]; rfl, Spend.xSlot ctx.read (by decide), slot,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, current.view, current.reader⟩
+  · rw [output]
+    exact ⟨ctx.tls, stackPrefix ctx.away.1 (by decide), outside_outputs ctx.away record, now.value,
+      Spend.xSlot ctx.read (by decide), outside_link ctx.status record, ret,
+      target⟩
+  · rw [output]
+    exact outputs ctx.write ctx.status record
+  · rw [script]
+    exact pk.size
+  · rw [script]
+    exact pk.ptr
+  · rw [script, output]
+    exact ⟨stackPrefix pk.object.1 (by decide), outside_outputs pk.object record⟩
+  · rw [output]
+    exact ⟨stackPrefix pk.script.1 (by decide), outside_outputs pk.script record⟩
+  · rw [script]
+    exact current.storage
+
 /-- The checked call supplies the base version, stack, link, guard,
 execution data and original locking script at interpreter entry. -/
 theorem Locking.program (pk : Locking p s.mem (bias + coreAMD64EvalScriptBase) sp (r 9) fs
@@ -82,29 +115,7 @@ theorem Locking.program (pk : Locking p s.mem (bias + coreAMD64EvalScriptBase) s
     (path : CheckedTrace p s t)
     (start : LockingCall (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem t) :
     Eval.Program p t.mem (bias + coreAMD64EvalScriptBase) sp fs (r 9) canary
-      (bias + coreAMD64VerifyScriptBase + 523) t.regs data stop bytes := by
-  obtain ⟨⟨_, _, stack, _, _, _, script, _, _, version, output, slot, ret⟩, keep, _⟩ := start
-  have now := ctx.after path keep
-  have current := pk.after path keep
-  have obj : Object 2304 := .inr rfl
-  refine ⟨now.warm, child_access ctx.read, child_access ctx.write, ctx.aligned,
-    stack, by rw [version]; rfl, Spend.xSlot ctx.read (by decide), slot,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, current.view, current.reader⟩
-  · rw [output]
-    exact ⟨ctx.tls, stackPrefix ctx.away.1 (by decide), outside_outputs ctx.away obj, now.value,
-      Spend.xSlot ctx.read (by decide), outside_link ctx.status obj, ret,
-      (ctx.exec.2 523 (by decide +kernel)).1⟩
-  · rw [output]
-    exact outputs ctx.write ctx.status obj
-  · rw [script]
-    exact pk.size
-  · rw [script]
-    exact pk.ptr
-  · rw [script, output]
-    exact ⟨stackPrefix pk.object.1 (by decide), outside_outputs pk.object obj⟩
-  · rw [output]
-    exact ⟨stackPrefix pk.script.1 (by decide), outside_outputs pk.script obj⟩
-  · rw [script]
-    exact current.storage
+      (bias + coreAMD64VerifyScriptBase + 523) t.regs data stop bytes :=
+  pk.forCall ctx path start.2.1 start.1 (.inr rfl) (ctx.exec.2 523 (by decide +kernel)).1
 
 end BtcLean.Impl.ISA.X86.Verify

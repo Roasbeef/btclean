@@ -119,6 +119,10 @@ decoder accepts register operands for these two forms.
 [Verify.saveByte](X86/VerifyCopyReady.lean) checks the two
 allocation requests and the copy of a one-byte stack element.
 The original and saved stacks have separate headers and buffers.
+[Verify.reachSavedNumber](X86/VerifySavedCall.lean) starts at the
+verifier entry. With P2SH enabled and a single OP_1 through OP_16
+in scriptSig, both stacks hold the encoded number when Core calls
+the interpreter with the original locking script pointer.
 
 The Go constructor's clearing loop uses the zero flag after a 32-bit
 decrement. The parser tests and stores 16-bit values and uses MOVUPS

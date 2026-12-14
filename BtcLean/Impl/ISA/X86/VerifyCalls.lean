@@ -3,9 +3,11 @@ import BtcLean.Impl.ISA.X86.VerifyWitness
 /-!
   # x86-64 VerifyScript calls to the linked interpreter
 
-  The first call allocates the two work vectors. The second reuses
-  these vectors. Each execution data object is initialized in place
-  by byte stores and four unaligned SSE stores.
+  The verifier initializes both stack headers before the first
+  call. It passes the main stack to each interpreter call and
+  keeps the saved stack in its own frame.
+  Each execution data object is initialized in place by byte stores
+  and four unaligned SSE stores.
 
   Checked claims:
   * Both calls use the pinned target and the expected stack layout.
@@ -22,6 +24,7 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Scan (Framed)
+open BtcLean.Impl.ISA.Core.Output (Header)
 
 set_option maxRecDepth 65536
 
@@ -103,8 +106,8 @@ private theorem low (w : Word) :
 
 set_option maxHeartbeats 2700000 in
 -- Include the linked initialization stores, the argument push and CALL.
-/-- The first call passes the input script with empty vectors and base
-version while preserving the selected witness pointer. -/
+/-- The first call passes the input script and empty main stack
+at base version. The verifier retains the selected witness. -/
 theorem firstSaved (mapped : Mapped base part m)
     (safe : DisjointRead sp 2632 base part.size)
     (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
@@ -134,7 +137,7 @@ theorem firstSaved (mapped : Mapped base part m)
       true_and]
     exact inputs
 
-/-- The first call passes the input script with two empty vectors and
+/-- The first call passes the input script and empty main stack at
 version zero. Its return word and error pointer occupy adjacent words. -/
 theorem first (mapped : Mapped base part m)
     (safe : DisjointRead sp 2632 base part.size)
@@ -152,6 +155,44 @@ theorem first (mapped : Mapped base part m)
 set_option maxHeartbeats 2100000 in
 -- Include the linked initialization stores, the argument push and CALL.
 /-- The locking script call receives the main stack, script and full
+flags. Both stack headers, witness and P2SH bit stay intact. -/
+theorem secondWithHeaders {src stop cap dst last limit : Word}
+    (mapped : Mapped base part m)
+    (safe : DisjointRead sp 2632 base part.size)
+    (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
+    (live : Live sp (r 9) regs) (inputs : Inputs m sp r)
+    (main : readLE m (sp + 1920#64) 8 = sp + 1984#64)
+    (orig : Header m (sp + 1984) src stop cap) (copy : Header m (sp + 2016) dst last limit)
+    (target : (base + -27984).toNat < 2 ^ 47)
+    (ex : UserSpan p.executable base part.size) :
+    CheckedArrives p ⟨base + 408, regs, f, m, fs⟩ (fun t =>
+      EvalCall base sp fs r 523 (r 6) 2304 t ∧ Framed m t.mem sp 2568 ∧
+      readLE t.mem (sp + 1952#64) 8 = readLE m (sp + 1952#64) 8 ∧
+      readLE t.mem (sp + 1896#64) 4 = readLE m (sp + 1896#64) 4 ∧
+      readLE t.mem (sp + 1920#64) 8 = sp + 1984#64 ∧
+      Header t.mem (sp + 1984) src stop cap ∧ Header t.mem (sp + 2016) dst last limit ∧
+      Inputs t.mem sp r) := by
+  have initial : Framed m m sp 2568 := fun _ _ _ => rfl
+  x86_block mapped
+  iterate 5 saveIn mapped safe live access write
+  iterate 4 storePair mapped safe live write
+  saveIn mapped safe live access write
+  rename_i image frame
+  normalize live
+  refine ⟨Spend.xSlot write (by decide), target, _, .refl, ?_, Framed.write (by decide) frame,
+    ?_⟩
+  · simp (config := { decide := true }) (disch := decide) only [EvalCall, put_apply,
+      ↓reduceIte, DisjointRead.read_field, Scan.read_eight, live.2.2,
+      inputs.2.1, inputs.2.2.1, main, true_and]
+    rw [low]
+    exact ⟨rfl, rfl, live.2.1, rfl, inputs.2.2.2.1, rfl, rfl⟩
+  · dsimp only
+    simp only [Header, BitVec.add_assoc, BitVec.reduceAdd] at orig copy
+    simp (disch := decide) only [Header, BitVec.add_assoc, BitVec.reduceAdd, Inputs,
+      DisjointRead.read_field, true_and]
+    exact ⟨main, orig, copy, inputs⟩
+
+/-- The locking script call receives the main stack, script and full
 flags. The verifier retains the empty backup, witness and P2SH bit. -/
 theorem secondSaved (mapped : Mapped base part m)
     (safe : DisjointRead sp 2632 base part.size)
@@ -164,26 +205,21 @@ theorem secondSaved (mapped : Mapped base part m)
       readLE t.mem (sp + 1952#64) 8 = readLE m (sp + 1952#64) 8 ∧
       readLE t.mem (sp + 1896#64) 4 = readLE m (sp + 1896#64) 4 ∧
       Stacks sp t.mem ∧ Inputs t.mem sp r) := by
-  have initial : Framed m m sp 2568 := fun _ _ _ => rfl
-  x86_block mapped
-  iterate 5 saveIn mapped safe live access write
-  iterate 4 storePair mapped safe live write
-  saveIn mapped safe live access write
-  rename_i image frame
-  normalize live
-  refine ⟨Spend.xSlot write (by decide), target, _, .refl, ?_, Framed.write (by decide) frame,
-    ?_⟩
-  · simp (config := { decide := true }) (disch := decide) only [EvalCall, put_apply,
-      ↓reduceIte, DisjointRead.read_field, Scan.read_eight, live.2.2,
-      inputs.2.1, inputs.2.2.1, headers.1, true_and]
-    rw [low]
-    exact ⟨rfl, rfl, live.2.1, rfl, inputs.2.2.2.1, rfl, rfl⟩
-  · dsimp only
-    simp (disch := decide) only [Stacks, Inputs, DisjointRead.read_field, true_and]
-    exact ⟨headers, inputs⟩
+  obtain ⟨main, a, b, c, d, e, g⟩ := headers
+  have orig : Header m (sp + 1984) 0 0 0 := by
+    rw [Header, BitVec.add_assoc, BitVec.add_assoc]
+    exact ⟨a, b, c⟩
+  have copy : Header m (sp + 2016) 0 0 0 := by
+    rw [Header, BitVec.add_assoc, BitVec.add_assoc]
+    exact ⟨d, e, g⟩
+  obtain ⟨valid, t, path, call, frame, ptr, bit, saved, item, backup, args⟩ :=
+    secondWithHeaders (f := f) (fs := fs) mapped safe access write live inputs main orig copy
+      target ex
+  rw [Header, BitVec.add_assoc, BitVec.add_assoc] at item backup
+  exact ⟨valid, t, path, call, frame, ptr, bit, ⟨saved, item.1, item.2.1, item.2.2, backup⟩, args⟩
 
-/-- The second call passes the spent output script with empty vectors and
-version zero. Its return word and error pointer occupy adjacent words. -/
+/-- The second call passes the spent output script and empty main stack
+at version zero. Its return word and error pointer occupy adjacent words. -/
 theorem second (mapped : Mapped base part m)
     (safe : DisjointRead sp 2632 base part.size)
     (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)

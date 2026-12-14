@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.X86.VerifyPositive
   flags and caller slots in place for the final decision.
 
   Checked claims:
-  * Protected reads and the saved slots survive a locking script call.
+  * Protected reads and the saved slots survive either interpreter call.
   * The positive interpreter result supplies one element, its capacity
     and a fresh vector disjoint from both the frame and status.
 -/
@@ -39,16 +39,24 @@ theorem Protected.field (safe : Protected live low sp err a n) (i j : Nat) (hi :
   ⟨safe.1.field i j hi, safe.2.1.field i j hi, safe.2.2.1.field i j hi,
     fun nz => (safe.2.2.2 nz).field i j hi⟩
 
-/-- In the locking call the stack object and the two execution data stores
+/-- At either call the stack object and the two execution data stores
 lie within the verifier's stack. All other live caller reads survive. -/
-theorem lockingRead (call : EvalCall base sp fs r 523 (r 6) 2304 s)
+theorem callRead {link script obj : Word} (call : EvalCall base sp fs r link script obj s)
+    (record : Object obj)
     (effects : Effects live s.regs low sp (r 9) s.mem heap)
     (safe : Protected live low sp (r 9) a j) : readLE heap a j = readLE s.mem a j := by
   obtain ⟨_, _, _, _, _, dst, _, _, _, _, data, _⟩ := call
   rw [effects _ _ safe.1 safe.2.1 (stackPrefix safe.2.2.1 (by decide)) (by
     rw [dst]
     exact safe.2.2.1.storeField 1984 24 (by decide)), data]
-  exact Eval.result_read _ (outside_outputs safe.2.2 (.inr rfl))
+  exact Eval.result_read _ (outside_outputs safe.2.2 record)
+
+/-- In the locking call the stack object and the two execution data stores
+lie within the verifier's stack. All other live caller reads survive. -/
+theorem lockingRead (call : EvalCall base sp fs r 523 (r 6) 2304 s)
+    (effects : Effects live s.regs low sp (r 9) s.mem heap)
+    (safe : Protected live low sp (r 9) a j) : readLE heap a j = readLE s.mem a j :=
+  callRead call (.inr rfl) effects safe
 
 /-- The locking call preserves the saved flags, witness and backup,
 and the six caller saves and canary above the execution data. -/
@@ -60,10 +68,15 @@ def Fixed (m heap : Memory) (sp : Word) : Prop :=
 
 /-- The protected part of the verifier frame is disjoint from the
 helper, interpreter, vector header and execution data writes. -/
-theorem lockingFixed (call : EvalCall base sp fs r 523 (r 6) 2304 s)
+theorem callFixed {link script record : Word}
+    (call : EvalCall base sp fs r link script record s) (used : Object record)
     (effects : Effects live s.regs low sp (r 9) s.mem heap)
     (status : Status p sp (r 9)) (depth : sp = low + 136)
-    (frame : Span live sp 2640) : Fixed s.mem heap sp := by
+    (frame : Span live sp 2640) :
+    ∀ (off : Word) (j : Nat), 1872 ≤ off.toNat → off.toNat + j ≤ 2632 →
+      (off.toNat + j ≤ 1984 ∨ 2008 ≤ off.toNat) →
+      (off.toNat + j ≤ record.toNat ∨ record.toNat + 40 ≤ off.toNat) →
+        readLE heap (sp + off) j = readLE s.mem (sp + off) j := by
   obtain ⟨_, _, _, _, _, dst, _, _, _, _, data, _⟩ := call
   intro off j lo hi obj outside
   have span : Span live (sp + off) j := by simpa using frame.field off.toNat j (by omega)
@@ -89,13 +102,22 @@ theorem lockingFixed (call : EvalCall base sp fs r 523 (r 6) 2304 s)
   apply Eval.result_read
   refine ⟨?_, ?_, fun nz => by simpa using (status nz).2.field off.toNat j hi⟩
   all_goals
+    have range : record.toNat + 40 ≤ 2632 := by rcases used with rfl | rfl <;> decide
     rw [BitVec.add_assoc]
     apply DisjointRead.atOffsets
     intro i
     simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat,
-      show (2304 : Word).toNat = 2304 by rfl, show (36 : Word).toNat = 36 by rfl,
+      show (36 : Word).toNat = 36 by rfl,
       show (33 : Word).toNat = 33 by rfl]
     omega
+
+/-- On the locking call the interpreter preserves live slots outside
+its stack, stack vector and second execution data record. -/
+theorem lockingFixed (call : EvalCall base sp fs r 523 (r 6) 2304 s)
+    (effects : Effects live s.regs low sp (r 9) s.mem heap)
+    (status : Status p sp (r 9)) (depth : sp = low + 136)
+    (frame : Span live sp 2640) : Fixed s.mem heap sp :=
+  callFixed call (.inr rfl) effects status depth frame
 
 /-- The caller's saved registers and canary are in fixed slots. -/
 theorem Fixed.saved (h : Fixed m heap sp) (old : Saved m sp canary r) :

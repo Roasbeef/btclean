@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.X86.VerifySuffix
   Checked claims:
   * The initialized empty stack provides the three null pointers.
   * The table, code and guard survive the unlocking script.
-  * The locking call has the concrete resources used by the push.
+  * Either call on an empty stack has the concrete resources used by the push.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Verify
@@ -80,16 +80,17 @@ theorem liveExit {base : Word} (image : Span live base coreAMD64EvalScript.size)
   change 1856 ≤ (1984 + i % 2 ^ 64) % 2 ^ 64
   omega
 
-/-- The interpreter receives the actual empty header, saved guard
+/-- At either call the interpreter receives the actual empty header, saved guard
 and helper inputs from the original verifier entry. -/
-theorem PushInputs.positive
+theorem PushInputs.forCall {link obj script : Word}
     (h : PushInputs p live s.mem (bias + coreAMD64EvalScriptBase) sp low fs canary r n)
     (ctx : Context p s.mem bias sp fs (r 9) canary)
     (frame : Span live sp 2640) (keep : r 9 ≠ 0 → Span live (r 9) 4)
-    (path : CheckedTrace p s t)
-    (start : LockingCall (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem t) :
+    (path : CheckedTrace p s t) (same : Preserved sp (r 9) s.mem t.mem)
+    (call : EvalCall (bias + coreAMD64VerifyScriptBase) sp fs r link script obj t)
+    (record : Object obj) (vectors : Stacks sp t.mem) :
     Positive p live t.mem t.regs (bias + coreAMD64EvalScriptBase) sp low fs (r 9) canary n := by
-  obtain ⟨⟨_, _, _, _, _, dst, _, _, _, _, data, _⟩, same, _, _, vectors, _⟩ := start
+  obtain ⟨_, _, _, _, _, dst, _, _, _, _, data, _⟩ := call
   have table := h.tableSafe.1
   obtain ⟨number, move⟩ :=
     helpersAfter path h.depth h.write h.safe.key.2.1 (same _ _ ctx.away) h.number h.move
@@ -98,7 +99,7 @@ theorem PushInputs.positive
   · rw [dst]
     exact liveExit h.image frame ctx.status keep
   · rw [data]
-    exact outside_outputs table (.inr rfl)
+    exact outside_outputs table record
   · rw [dst]
     exact h.safe
   · rw [dst]
@@ -107,9 +108,21 @@ theorem PushInputs.positive
     exact vectors.empty
   · rw [dst, data]
     refine ⟨?_, ?_, fun nz => (ctx.status nz).2.field 1984 24 (by decide)⟩
+    all_goals rcases record with rfl | rfl
     all_goals
       rw [BitVec.add_assoc]
       apply DisjointRead.atOffsets
       decide
+
+/-- The interpreter receives the actual empty header, saved guard
+and helper inputs from the original verifier entry. -/
+theorem PushInputs.positive
+    (h : PushInputs p live s.mem (bias + coreAMD64EvalScriptBase) sp low fs canary r n)
+    (ctx : Context p s.mem bias sp fs (r 9) canary)
+    (frame : Span live sp 2640) (keep : r 9 ≠ 0 → Span live (r 9) 4)
+    (path : CheckedTrace p s t)
+    (start : LockingCall (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem t) :
+    Positive p live t.mem t.regs (bias + coreAMD64EvalScriptBase) sp low fs (r 9) canary n :=
+  h.forCall ctx frame keep path start.2.1 start.1 (.inr rfl) start.2.2.2.2.1
 
 end BtcLean.Impl.ISA.X86.Verify

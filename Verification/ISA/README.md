@@ -1395,6 +1395,19 @@ to offsets 1302 and 1342. The proof checks the copy through offset
 408 and preserves the original header, payload and protected caller
 reads. Replay with `lake build BtcLean.Impl.ISA.X86.VerifyCopyReady`.
 
+[Verify.reachSavedNumber](../../BtcLean/Impl/ISA/X86/VerifySavedCall.lean)
+connects the linked x86-64 entry to the second EvalScript call.
+The unlocking script is OP_1 through OP_16, P2SH is enabled and
+SIGPUSHONLY is off. After the four allocations both copies hold
+the exact Script number encoding. The verifier passes the main
+stack to the interpreter and retains the copy. The proof establishes
+the locking script and witness pointers at the call.
+
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifySavedCall`.
+[CoreSpendCheck](CoreSpendCheck.lean) also replays 22 cases through
+all four deletes and the return. These exercise empty and OP_NOP
+locking scripts, optional status output and unexpected witnesses.
+
 The x86-64 [interpreter entry](../../BtcLean/Impl/ISA/X86/EvalGuards.lean)
 checks the prologue through offset 166. The error pointer is the seventh
 argument, eight bytes above the return address. The interpreter saves
