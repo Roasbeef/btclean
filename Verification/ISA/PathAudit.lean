@@ -134,6 +134,8 @@ import BtcLean.Impl.ISA.RV64.EngineParseRejected
 import BtcLean.Impl.ISA.RV64.ParseRejected
 import BtcLean.Impl.ISA.RV64.ExecuteEntry
 import BtcLean.Impl.ISA.RV64.ExecuteStep
+import BtcLean.Impl.ISA.RV64.ExecuteReadFirst
+import BtcLean.Impl.ISA.RV64.ExecuteReadPayload
 import BtcLean.Impl.ISA.RV64.ExecuteInvoke
 import BtcLean.Impl.ISA.RV64.ExecuteNext
 import BtcLean.Impl.ISA.RV64.ExecuteOpcode
@@ -640,6 +642,8 @@ run_cmd do
     ``ISA.RV64.NewEngine.rejectParse, ``ISA.RV64.NewEngine.InvalidInput.run,
     ``ISA.RV64.NewEngine.returns_malformed_sig, ``ISA.RV64.NewEngine.returns_malformed_pk,
     ``ISA.RV64.Execute.enter, ``ISA.RV64.Execute.firstStep, ``ISA.RV64.Execute.toStep,
+    ``ISA.RV64.Next.checked_readSlice, ``ISA.RV64.Execute.ToNext.readOfRead,
+    ``ISA.RV64.Execute.readStepOfRead, ``ISA.RV64.Execute.readStep, ``ISA.RV64.Execute.readFirst,
     ``ISA.RV64.Execute.callNext, ``ISA.RV64.Execute.AtStep.toNext,
     ``ISA.RV64.Execute.firstNext,
     ``ISA.RV64.Execute.ToNext.run, ``ISA.RV64.Execute.FirstToken.call,
@@ -2641,7 +2645,29 @@ run_cmd do
           ``ISA.RV64.Scan.returnFalse, ``ISA.RV64.Next.checked_of_read,
           ``ISA.RV64.Next.checked_stopped, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Execute.readFirst then
+      for part in [``ISA.RV64.Execute.toStep, ``ISA.RV64.Execute.enter,
+          ``ISA.RV64.Execute.firstStep, ``ISA.RV64.Execute.readStep,
+          ``ISA.RV64.Execute.readStepOfRead, ``ISA.RV64.Execute.ReadLayout.ofParser,
+          ``ISA.RV64.Execute.initialCounters, ``ISA.RV64.Execute.freshAtStep,
+          ``ISA.RV64.Execute.firstInput, ``ISA.RV64.Execute.ReadEffects.savedCalls,
+          ``ISA.RV64.Execute.ReadEffects.preserved,
+          ``ISA.RV64.NewEngine.ParserImage.afterTables, ``ISA.RV64.NewEngine.Success.fresh,
+          ``ISA.Spend.Parses.read, ``ISA.RV64.Execute.callNext,
+          ``ISA.RV64.Execute.ReadLayout.slot, ``ISA.RV64.Execute.ReadLayout.input,
+          ``ISA.RV64.Execute.ReadLayout.access, ``ISA.RV64.Execute.ToNext.readOfRead,
+          ``ISA.RV64.Execute.ReadReturn.call, ``ISA.RV64.Execute.ReadReturn.post,
+          ``ISA.RV64.Execute.ReadEffects.slots, ``ISA.RV64.Execute.ReadEffects.counters,
+          ``ISA.RV64.Next.checked_readSlice, ``ISA.RV64.Next.checked_one,
+          ``ISA.RV64.Next.PushAccess.branch, ``ISA.RV64.Next.checked_direct,
+          ``ISA.RV64.Next.checked_length, ``ISA.RV64.Next.checked_payload,
+          ``ISA.RV64.Next.checked_prefixed, ``ISA.Tokenizer.sliceHeader_one,
+          ``ISA.Tokenizer.sliceHeader_direct, ``ISA.Tokenizer.sliceHeader_prefixed,
+          ``ISA.RV64.returns_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Next.checked_of_read then
+      unless used.contains ``ISA.RV64.Next.checked_readSlice do
+        throwError "{n} omits the exact slice header"
       for part in [``ISA.RV64.Next.checked_one, ``ISA.RV64.Next.PushAccess.branch,
           ``ISA.RV64.Next.checked_direct, ``ISA.RV64.Next.checked_length,
           ``ISA.RV64.Next.checked_payload, ``ISA.RV64.Next.checked_prefixed,

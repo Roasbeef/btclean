@@ -405,6 +405,11 @@ Checked claims:
 * [RV64.Execute.firstNext](RV64/ExecuteInvoke.lean) connects the
   successful constructor return to the linked Execute, execution loop,
   Step and the first tokenizer call.
+* [RV64.Execute.readFirst](RV64/ExecuteReadFirst.lean) checks
+  the first call to executeOpcode after a successful constructor.
+  [readStep](RV64/ExecuteReadStep.lean) accepts an arbitrary live
+  byte offset with a complete suffix and separate opcode and
+  operation counters. The call passes the [exact data slice](TokenSlice.lean).
 * [RV64.Execute.ToNext.run](RV64/ExecuteNext.lean) checks the first
   tokenizer return for an empty unlocking script. Step reloads the live
   record and empty payload for the call to executeOpcode.

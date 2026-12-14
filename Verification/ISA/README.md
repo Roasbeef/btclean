@@ -1110,6 +1110,21 @@ frame. The saved Next link occupies offset 24 of the earlier parser
 frame. The parser's guard bound covers those entries. Replay with
 `lake build BtcLean.Impl.ISA.RV64.ExecuteFrame`.
 
+[ExecuteReadFirst](../../BtcLean/Impl/ISA/RV64/ExecuteReadFirst.lean)
+starts Execute with a returned engine. The first nonempty script
+may begin with any complete token. The proof stops at the linked
+executeOpcode entry after checking Step, the Next return, receiver,
+saved links and original live reads.
+[ExecuteReadStep](../../BtcLean/Impl/ISA/RV64/ExecuteReadStep.lean)
+also starts at a later Step entry. The byte cursor need not equal
+the opcode index or operation count. The
+[payload proof](../../BtcLean/Impl/ISA/RV64/ExecuteReadPayload.lean)
+shows a nonempty operand has a nonzero pointer, sufficient capacity
+and readable original bytes. A length-prefixed empty push at the
+end of capacity keeps the pointer to its length field.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteReadFirst
+BtcLean.Impl.ISA.RV64.ExecuteReadPayload`.
+
 [ExecuteInvoke](../../BtcLean/Impl/ISA/RV64/ExecuteInvoke.lean)
 reuses the caller stack and supplies a new link for Execute. The three
 execution symbols must be live at constructor entry. The proof reaches
