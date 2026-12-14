@@ -96,12 +96,12 @@ theorem Continuation.testsAfter : TemplateEnv p t.mem base sp fs (r 6) := by
 include call effects in
 /-- After a successful push the interpreter provides new stack bounds
 and preserves the original flags, witness cursors and script pointer. -/
-theorem TemplateInputs.afterEval
+theorem TemplateInputs.afterMain {stop limit : Word}
     (old : TemplateInputs p s.mem sp (r 6) ptr 0 0 p2sh enabled empty)
     (witness : enabled = true → Protected live low sp (r 9) ptr 16)
     (same : Fixed s.mem t.mem sp)
-    (header : Output.Header t.mem (s.regs 7) fresh (fresh + 24) (fresh + 24)) :
-    TemplateInputs p t.mem sp (r 6) ptr fresh (fresh + 24) p2sh enabled empty := by
+    (header : Output.Header t.mem (s.regs 7) fresh stop limit) :
+    TemplateInputs p t.mem sp (r 6) ptr fresh stop p2sh enabled empty := by
   have dst := call.2.2.2.2.2.1
   rw [dst] at header
   have endPtr := header.2.1
@@ -114,6 +114,17 @@ theorem TemplateInputs.afterEval
   · exact (same _ _ (by decide) (by decide) (by decide) (by decide)).trans old.witness
   · intro yes
     exact (old.view yes).after fun i hi => lockingRead call effects ((witness yes).field i 8 hi)
+
+include call effects in
+/-- A single push installs one full header and preserves the
+original flags, witness cursors and script pointer. -/
+theorem TemplateInputs.afterEval
+    (old : TemplateInputs p s.mem sp (r 6) ptr 0 0 p2sh enabled empty)
+    (witness : enabled = true → Protected live low sp (r 9) ptr 16)
+    (same : Fixed s.mem t.mem sp)
+    (header : Output.Header t.mem (s.regs 7) fresh (fresh + 24) (fresh + 24)) :
+    TemplateInputs p t.mem sp (r 6) ptr fresh (fresh + 24) p2sh enabled empty :=
+  old.afterMain call effects witness same header
 
 include h call effects in
 /-- The verifier uses the stack bounds just produced by the interpreter

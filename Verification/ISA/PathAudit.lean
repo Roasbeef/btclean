@@ -349,6 +349,7 @@ import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
 import BtcLean.Impl.ISA.X86.VerifyPushSpend
 import BtcLean.Impl.ISA.X86.VerifyPairChoice
+import BtcLean.Impl.ISA.X86.VerifyPairSpend
 import BtcLean.Impl.ISA.X86.VerifyZeroNops
 import BtcLean.Impl.ISA.X86.VerifyNumberSuffix
 import BtcLean.Impl.ISA.X86.VerifyOverZero
@@ -1359,6 +1360,12 @@ run_cmd do
     ``ISA.X86.Verify.PairPushed.test, ``ISA.X86.Verify.startPair, ``ISA.X86.Verify.pairTest,
     ``ISA.X86.Verify.finishFalsePush, ``ISA.X86.Verify.Suffix.finishPush,
     ``ISA.X86.Verify.returns_payload,
+    ``ISA.X86.Verify.Suffix.pushChecksFrom,
+    ``ISA.X86.Verify.finishFalsePair,
+    ``ISA.X86.Verify.finishTruePair,
+    ``ISA.X86.Verify.Suffix.pairChecks,
+    ``ISA.X86.Verify.Suffix.finishPair,
+    ``ISA.X86.Verify.returns_pair,
     ``ISA.X86.Eval.countNop, ``ISA.X86.Eval.jumpNop, ``ISA.X86.Eval.dispatchNop,
     ``ISA.X86.Eval.Copy.NopSite.readNop, ``ISA.X86.Eval.Copy.NopSite.next,
     ``ISA.X86.Eval.Copy.NopSite.loop, ``ISA.X86.Eval.Copy.returns_zeroNops,
@@ -2800,7 +2807,72 @@ run_cmd do
           ``ISA.X86.Eval.Payload.returns_single, ``ISA.X86.Eval.Copy.returns_zero,
           ``ISA.X86.Verify.Suffix.finishPush] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.Suffix.pushChecksFrom then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Verify.p2shMissWith, ``ISA.X86.Verify.witnessMissWith,
+          ``ISA.X86.Verify.Suffix.lockingBytes] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.Spend.pushBounds, ``ISA.X86.Verify.callP2SHWith,
+          ``ISA.X86.Verify.callWitnessWith] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Verify.finishFalsePair then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Verify.routeFalse, ``ISA.X86.Verify.returnPairDecision] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.Verify.finishPair, ``ISA.X86.Verify.retire,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Verify.finishTruePair then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Verify.chooseMiss, ``ISA.X86.Verify.publish,
+          ``ISA.X86.Verify.returnPairDecision] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.Verify.finishPair, ``ISA.X86.Verify.retire,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Verify.Suffix.pairChecks then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Verify.Suffix.pushChecksFrom, ``ISA.X86.Verify.PairPushed.mapped] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.Verify.p2shMissWith, ``ISA.X86.Verify.witnessMissWith] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Verify.Suffix.finishPair then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Verify.PairPushed.test, ``ISA.X86.Verify.TemplateInputs.afterMain,
+          ``ISA.X86.Verify.PairPushed.mapped, ``ISA.X86.Verify.finishFalsePair,
+          ``ISA.X86.Verify.finishTruePair] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.Verify.lockingRead, ``ISA.X86.Verify.routeFalse,
+          ``ISA.X86.Verify.chooseMiss, ``ISA.X86.Verify.publish,
+          ``ISA.X86.Verify.returnPairDecision, ``ISA.X86.Verify.finishPair,
+          ``ISA.X86.Verify.destroySecond, ``ISA.X86.Verify.dropArray, ``ISA.X86.Verify.retire,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Verify.returns_pair then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Verify.reachPk, ``ISA.X86.Verify.startPair,
+          ``ISA.X86.Verify.Suffix.pairChecks, ``ISA.X86.Verify.Suffix.finishPair,
+          ``ISA.Spend.PushSequence.cons, ``ISA.Spend.scriptCheck_pushSequence] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.Verify.Zero.pushInputs, ``ISA.X86.Verify.PushLibrary.after,
+          ``ISA.X86.Eval.Payload.returns_pair, ``ISA.X86.StackCopy.returns_payload,
+          ``ISA.X86.Eval.Payload.secondGrowth, ``ISA.X86.StackCopy.allocateGrowth,
+          ``ISA.X86.StackCopy.returns_relocated, ``ISA.X86.StackCopy.copyGrowth,
+          ``ISA.X86.StackCopy.relocateGrowth, ``ISA.X86.StackCopy.releaseOld,
+          ``ISA.X86.StackCopy.installMoved, ``ISA.X86.Eval.Payload.Installed.finish,
+          ``ISA.X86.Verify.PairPushed.test, ``ISA.X86.Verify.scanItem,
+          ``ISA.X86.Verify.p2shMissWith, ``ISA.X86.Verify.witnessMissWith,
+          ``ISA.X86.Verify.finishFalsePair, ``ISA.X86.Verify.finishTruePair,
+          ``ISA.X86.Verify.chooseMiss, ``ISA.X86.Verify.routeFalse,
+          ``ISA.X86.Verify.releaseBoth, ``ISA.X86.Verify.Cleanup.finishArray,
+          ``ISA.X86.Verify.dropPayloadAt, ``ISA.X86.Verify.dropArray, ``ISA.X86.Verify.retire,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+      for part in [``ISA.X86.Verify.returns_payload, ``ISA.X86.Verify.finishOne] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Verify.returns_payload then
+      unless used.contains ``ISA.X86.Verify.Suffix.pushChecksFrom do
+        throwError "{n} bypasses the common template checks"
       for part in [``ISA.X86.Verify.reachPk, ``ISA.X86.Verify.Zero.pushInputs,
           ``ISA.X86.Verify.PushLibrary.after, ``ISA.X86.Eval.Payload.returns_single,
           ``ISA.X86.StackCopy.returns_payload, ``ISA.X86.Verify.Pushed.test,

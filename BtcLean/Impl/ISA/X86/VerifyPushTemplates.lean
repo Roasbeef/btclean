@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Spend.Payload
+import BtcLean.Impl.ISA.Spend.PushSequence
 import BtcLean.Impl.ISA.X86.VerifyPushTest
 
 /-!
@@ -32,24 +33,24 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word} {f : Flags}
 
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-private theorem pushHead {width : Nat} {obj : Word}
+private theorem pushHead {rest : List UInt8} {width : Nat} {obj : Word}
     (view : ScriptRange m data stop (op :: tail))
     (ptr : UserSpan p.readable obj 8) (objGap : DisjointRead sp width obj 32)
     (bytes : UserSpan p.readable data (op :: tail).length)
     (gap : DisjointRead sp width data (op :: tail).length)
-    (parse : Script.Token.read op tail = some (token, [])) (pos : 0 < token.data.length) :
+    (parse : Script.Token.read op tail = some (token, rest)) (pos : 0 < token.data.length) :
     OffTemplate p m sp obj data width (op :: tail).length := by
-  obtain ⟨nz, hi⟩ := Spend.pushOpcode parse pos
+  have bounds := Spend.pushBounds parse pos
+  rw [(Script.Token.read_consumes parse).1] at bounds
   have first := view.contents 0 (by simp)
   change m (data + 0) = op.toBitVec at first
   rw [VectorFrame.addZero] at first
-  have lo : 0 < op.toNat := Nat.pos_of_ne_zero (fun eq => nz (UInt8.toNat_inj.mp eq))
   have eq : (m data).toNat = op.toNat := by rw [first]; rfl
   exact ⟨ptr, objGap, bytes, gap, by omega, by omega, .inl (by omega)⟩
 
-/-- Template checks on the original locking script return false
-after either the single-byte copy or the memmove path. -/
-theorem Suffix.pushChecks
+/-- A nonempty push at the start of a preserved script suffices
+for both linked misses, independently of the remaining script. -/
+theorem Suffix.pushChecksFrom {rest : List UInt8}
     (h : Suffix p live remaining s.mem bias sp low fs r flags items)
     (ctx : Context p s.mem bias sp fs (r 9) canary)
     (locking : Locking p s.mem (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 6) data stop
@@ -57,21 +58,20 @@ theorem Suffix.pushChecks
     (span : Span live data (op :: tail).length)
     (gap : DisjointRead low 136 data (op :: tail).length)
     (bytes : UserSpan p.readable data (op :: tail).length)
-    (parse : Script.Token.read op tail = some (token, []))
-    (pos : 0 < token.data.length) (bound : token.data.length ≤ 520)
+    (parse : Script.Token.read op tail = some (token, rest))
+    (pos : 0 < token.data.length) (limit : (op :: tail).length ≤ 10000)
     (path : CheckedTrace p s t)
     (start : LockingCall (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem t)
-    (run : Pushed p live response bias move sp low fs (r 9) buf fresh ptr token.data t u)
-    (write : UserSpan p.writable (low + 16) 120) :
+    (effects : Effects live t.regs low sp (r 9) t.mem u.mem)
+    (mapped : ∀ {a : Word} {code : Array (BitVec 8)}, Mapped a code t.mem →
+      UserSpan p.executable a code.size → Span live a code.size → Mapped a code u.mem) :
     TemplateReady p u.mem (bias + coreAMD64VerifyScriptBase) sp fs (r 6) := by
   have transport {a : Word} {code : Array (BitVec 8)} (old : TemplateText p s.mem sp a code)
       (keep : Span live a code.size) : TemplateText p u.mem sp a code :=
-    ⟨run.mapped write (old.preserved path).1 old.2.1 keep, old.2⟩
+    ⟨mapped (old.preserved path).1 old.2.1 keep, old.2⟩
   have text := transport h.text (h.image.mono h.subset)
   have p2sh := transport h.p2sh.1 h.p2sh.2
   have program := transport h.program.1 h.program.2
-  have ⟨_, _, _, _, _, _, effects⟩ := run.2.2.2
-  have limit := Spend.payloadLength parse bound
   have shapes := shapeLocations bias
   dsimp only at shapes
   rw [← shapes.1] at p2sh
@@ -111,5 +111,26 @@ theorem Suffix.pushChecks
   rw [script]
   exact pushHead view locking.ptr obj bytes (locking.script.1.storeField 1792 72 (by decide))
     parse pos
+
+/-- Template checks on the original locking script return false
+after either the single-byte copy or the memmove path. -/
+theorem Suffix.pushChecks
+    (h : Suffix p live remaining s.mem bias sp low fs r flags items)
+    (ctx : Context p s.mem bias sp fs (r 9) canary)
+    (locking : Locking p s.mem (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 6) data stop
+      (op :: tail))
+    (span : Span live data (op :: tail).length)
+    (gap : DisjointRead low 136 data (op :: tail).length)
+    (bytes : UserSpan p.readable data (op :: tail).length)
+    (parse : Script.Token.read op tail = some (token, []))
+    (pos : 0 < token.data.length) (bound : token.data.length ≤ 520)
+    (path : CheckedTrace p s t)
+    (start : LockingCall (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem t)
+    (run : Pushed p live response bias move sp low fs (r 9) buf fresh ptr token.data t u)
+    (write : UserSpan p.writable (low + 16) 120) :
+    TemplateReady p u.mem (bias + coreAMD64VerifyScriptBase) sp fs (r 6) := by
+  have ⟨_, _, _, _, _, _, effects⟩ := run.2.2.2
+  exact h.pushChecksFrom ctx locking span gap bytes parse pos (Spend.payloadLength parse bound)
+    path start effects (fun image exec held => run.mapped write image exec held)
 
 end BtcLean.Impl.ISA.X86.Verify

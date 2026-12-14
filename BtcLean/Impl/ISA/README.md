@@ -1099,6 +1099,8 @@ Checked claims:
   the single 24-byte stack allocation.
 * [X86.Verify.pairTest](X86/VerifyPairChoice.lean) checks both
   interpreter calls and reads the truth value from the second slot.
+* [X86.Verify.returns_pair](X86/VerifyPairSpend.lean) proves the
+  two-push verdict and the optional status after all three deletes.
 * [X86.Verify.returns_payload](X86/VerifyPushSpend.lean) checks
   VerifyScript for an empty scriptSig and one nonempty locking
   push. The checked return distinguishes false data, unexpected

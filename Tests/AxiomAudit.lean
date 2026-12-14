@@ -3838,6 +3838,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.pushDelete
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Zero.pushInputs
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.returns_payload
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.TemplateInputs.afterMain
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Suffix.pushChecksFrom
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.finishFalsePair
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.finishTruePair
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Suffix.pairChecks
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Suffix.finishPair
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.returns_pair
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.firstIterationCount
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.firstTokenCount
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.callCopyWithScript

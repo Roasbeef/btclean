@@ -3758,6 +3758,12 @@ truth test. The first bulk copy uses `PushLibrary`. The runtime provides
 the second copy binding and live spans at the reached append.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyPairChoice`.
 
+[X86.Verify.returns_pair](../../BtcLean/Impl/ISA/X86/VerifyPairSpend.lean)
+checks the precedence of a false second payload over an unexpected
+witness. `PairRuntime` supplies the responses for the interpreter call
+and the three releases that follow the decision.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyPairSpend`.
+
 [X86.Verify.returns_payload](../../BtcLean/Impl/ISA/X86/VerifyPushSpend.lean)
 checks the final truth scan on the item produced by EvalScript.
 False items reach the error path before the witness check. True
