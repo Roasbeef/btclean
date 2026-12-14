@@ -82,13 +82,14 @@ theorem selectHeader (env : Setup p live sp m)
       decide
     · simpa [put, Selected, SliceAt, BitVec.add_assoc, bp, lo, hi, ptr, stack] using slice
 
-/-- The engine starts with the locking script exactly when the
-selected unlocking script is empty. -/
-theorem AtTokenizer.select (h : AtTokenizer p live sp fs vm pair m r script len cap main alt s)
+/-- A model with the selected starting index supplies the corresponding
+script header for tokenizer initialization. -/
+theorem AtTokenizerWith.select {model : Memory}
+    (h : AtTokenizerWith model p live sp fs vm pair m r script len cap main alt s)
+    (index : readLE s.mem (vm + 152) 8 = (if len = 0 then 1 else 0))
     (env : Setup p live sp m) :
     CheckedArrives p s (Selected s.mem sp fs (r 14) vm (if len = 0 then r 0 else script)
       (if len = 0 then r 3 else len) (if len = 0 then r 1 else cap)) := by
-  have index := h.headers.2.1
   obtain ⟨pc, top, bp, thread, seg, lo, hi, ptr, _, _, data⟩ := h
   have bound : (if len = 0 then (1 : Word) else 0) = 0 ∨
       (if len = 0 then (1 : Word) else 0) = 1 := by split <;> simp
@@ -101,6 +102,14 @@ theorem AtTokenizer.select (h : AtTokenizer p live sp fs vm pair m r script len 
   split
   · simpa using data.locking
   simpa using data.unlocking
+
+/-- The engine starts with the locking script exactly when the
+selected unlocking script is empty. -/
+theorem AtTokenizer.select (h : AtTokenizer p live sp fs vm pair m r script len cap main alt s)
+    (env : Setup p live sp m) :
+    CheckedArrives p s (Selected s.mem sp fs (r 14) vm (if len = 0 then r 0 else script)
+      (if len = 0 then r 3 else len) (if len = 0 then r 1 else cap)) :=
+  AtTokenizerWith.select h h.headers.2.1 env
 
 private theorem clearFrame {n : Nat} (fits : n ≤ 88) :
     Framed m (storeLE n m a 0) a 88 :=

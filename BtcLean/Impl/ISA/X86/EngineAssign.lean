@@ -62,9 +62,10 @@ theorem assigned_fields (init : Initialized m vm args) (pair len : Word) :
     BitVec.ofNat_eq_ofNat, DisjointRead.read_field, Scan.read_eight]
   all_goals exact ⟨⟨trivial, trivial, trivial⟩, by first | trivial | exact init.index, flags⟩
 
-/-- With the write barrier off, the linked stores install the two
-scripts and advance past an empty unlocking script. -/
-theorem assign (mapped : Mapped btcdAMD64NewEngineBase btcdAMD64NewEngine m)
+/-- With the write barrier off, and the script index initially
+zero, the linked stores install both headers and advance past an
+empty unlocking script. -/
+theorem assignAtZero (mapped : Mapped btcdAMD64NewEngineBase btcdAMD64NewEngine m)
     (ex : UserSpan p.executable btcdAMD64NewEngineBase btcdAMD64NewEngine.size)
     (safe : DisjointRead vm 440 btcdAMD64NewEngineBase btcdAMD64NewEngine.size)
     (flag : DisjointRead vm 440 btcdAMD64Barrier 4)
@@ -73,7 +74,7 @@ theorem assign (mapped : Mapped btcdAMD64NewEngineBase btcdAMD64NewEngine m)
     (frame : UserSpan p.readable sp 296)
     (read : UserSpan p.readable vm 440) (write : UserSpan p.writable vm 440)
     (slot : readLE m (sp + 184) 8 = vm)
-    (init : Initialized m vm args) (rsp : r 4 = sp + 8) (sigLen : r 1 = len)
+    (index : readLE m (vm + 152) 8 = 0) (rsp : r 4 = sp + 8) (sigLen : r 1 = len)
     (base : r 11 = pair) :
     CheckedArrives p ⟨btcdAMD64NewEngineBase + 1316, r, f, m, fs⟩ (fun t =>
       t.pc = btcdAMD64NewEngineBase + 1404 ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = r 5 ∧
@@ -105,7 +106,7 @@ theorem assign (mapped : Mapped btcdAMD64NewEngineBase btcdAMD64NewEngine m)
     x86_block current
     simp only [zeroAdd]
     refine ⟨⟨Spend.xSlot read (by decide), Spend.xSlot write (by decide)⟩, ?_⟩
-    simp (disch := decide) only [DisjointRead.read_field, init.index]
+    simp (disch := decide) only [DisjointRead.read_field, index]
     refine ⟨?_, _, .refl, rfl, rsp, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
     · dsimp only
       decide
@@ -116,5 +117,24 @@ theorem assign (mapped : Mapped btcdAMD64NewEngineBase btcdAMD64NewEngine m)
       decide
     · unfold assigned
       rw [ite_eq_right empty]
+
+/-- With the write barrier off, the linked stores install the two
+scripts and advance past an empty unlocking script. -/
+theorem assign (mapped : Mapped btcdAMD64NewEngineBase btcdAMD64NewEngine m)
+    (ex : UserSpan p.executable btcdAMD64NewEngineBase btcdAMD64NewEngine.size)
+    (safe : DisjointRead vm 440 btcdAMD64NewEngineBase btcdAMD64NewEngine.size)
+    (flag : DisjointRead vm 440 btcdAMD64Barrier 4)
+    (barrier : UserSpan p.readable btcdAMD64Barrier 4)
+    (disabled : readLE m btcdAMD64Barrier 4 = 0)
+    (frame : UserSpan p.readable sp 296)
+    (read : UserSpan p.readable vm 440) (write : UserSpan p.writable vm 440)
+    (slot : readLE m (sp + 184) 8 = vm)
+    (init : Initialized m vm args) (rsp : r 4 = sp + 8) (sigLen : r 1 = len)
+    (base : r 11 = pair) :
+    CheckedArrives p ⟨btcdAMD64NewEngineBase + 1316, r, f, m, fs⟩ (fun t =>
+      t.pc = btcdAMD64NewEngineBase + 1404 ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = r 5 ∧
+      t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
+      t.regs 7 = vm ∧ t.mem = assigned m vm pair len) :=
+  assignAtZero mapped ex safe flag barrier disabled frame read write slot init.index rsp sigLen base
 
 end BtcLean.Impl.ISA.X86.NewEngine

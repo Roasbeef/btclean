@@ -373,6 +373,15 @@ one when the constructor reaches offset 1316. The parser and
 scanner frames must miss both objects while they are live.
 Replay with `lake build BtcLean.Impl.ISA.X86.EnginePushParsed`.
 
+[returns_hash](../../BtcLean/Impl/ISA/X86/EnginePushComplete.lean)
+follows the enabled match to the constructor return. With WITNESS
+and MINIMALDATA also off, the constructor allocates both stacks,
+selects the first nonempty script and copies the transaction and
+input index. The engine still has the marker at byte 82. The
+trace includes the two object and two stack responses. A nil
+constructor error leaves the script verdict to Execute.
+Replay with `lake build BtcLean.Impl.ISA.X86.EnginePushComplete`.
+
 The [x86-64 rejection proofs](../../BtcLean/Impl/ISA/X86/EngineParseRejected.lean)
 use two typed object allocations and the `concatstring4` and `convT`
 contracts. The constructor returns a nil engine and the packed code 27

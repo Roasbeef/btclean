@@ -193,6 +193,7 @@ import BtcLean.Impl.ISA.X86.EngineWidthOne
 import BtcLean.Impl.ISA.X86.EngineParseComplete
 import BtcLean.Impl.ISA.X86.EnginePushPair
 import BtcLean.Impl.ISA.X86.EnginePushParsed
+import BtcLean.Impl.ISA.X86.EnginePushComplete
 import BtcLean.Impl.ISA.X86.EngineParseRejected
 import BtcLean.Impl.ISA.X86.ScanRejected
 import BtcLean.Impl.ISA.X86.PushOnly
@@ -879,6 +880,12 @@ run_cmd do
     ``ISA.X86.NewEngine.ObjectCall.toLoopWith, ``ISA.X86.NewEngine.AtLoopWith.parsePair,
     ``ISA.X86.NewEngine.AtMarkedPair.toLoop, ``ISA.X86.NewEngine.AtLoopWith.parseMarked,
     ``ISA.X86.NewEngine.parseScriptsHash,
+    ``ISA.X86.NewEngine.assignAtZero, ``ISA.X86.NewEngine.FrameData.toMain,
+    ``ISA.X86.NewEngine.AtMainWith.toAlt, ``ISA.X86.NewEngine.AtAltWith.toTokenizer,
+    ``ISA.X86.NewEngine.AtTokenizerWith.select, ``ISA.X86.NewEngine.AtTokenizerWith.initialize,
+    ``ISA.X86.NewEngine.AtCopyWith.finish, ``ISA.X86.NewEngine.ReadyWith.finish,
+    ``ISA.X86.NewEngine.ParsedWith.toMarkedMain, ``ISA.X86.NewEngine.ParsedWith.markedStacks,
+    ``ISA.X86.NewEngine.AtTokenizerWith.finishHash, ``ISA.X86.NewEngine.returns_hash,
     ``ISA.X86.NewEngine.returns_complete,
     ``ISA.X86.Next.checked_error, ``ISA.X86.Next.checked_concat,
     ``ISA.X86.Next.checked_box, ``ISA.X86.Next.checked_box_of_concat,
@@ -1081,6 +1088,7 @@ run_cmd do
         ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveZero || n == ``ISA.X86.Execute.leaveOpcode then
         ``ISA.X86.returns_block
+      else if n == ``ISA.X86.NewEngine.ReadyWith.finish then ``ISA.X86.returns_block
       else if n == ``ISA.X86.NewEngine.leaveSuccess || n == ``ISA.X86.NewEngine.Ready.finish then
         ``ISA.X86.returns_block
       else if n == ``ISA.X86.PushOnly.returnTrue then
@@ -2782,6 +2790,28 @@ run_cmd do
         for part in [``ISA.X86.NewEngine.enterLoop, ``ISA.X86.NewEngine.ParseInput.step,
             ``ISA.X86.NewEngine.requestParse] do
           unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.NewEngine.returns_hash then
+      for part in [``ISA.X86.NewEngine.parseScriptsHash,
+          ``ISA.X86.NewEngine.requestScriptsHash, ``ISA.X86.NewEngine.ParsedWith.toMarkedMain,
+          ``ISA.X86.NewEngine.assignAtZero, ``ISA.X86.NewEngine.FrameData.toMain,
+          ``ISA.X86.NewEngine.Marked.bytes, ``ISA.X86.NewEngine.assigned_mark,
+          ``ISA.X86.NewEngine.requestMain, ``ISA.X86.NewEngine.ParsedWith.markedStacks,
+          ``ISA.X86.NewEngine.AtMainWith.toAlt, ``ISA.X86.NewEngine.installMain,
+          ``ISA.X86.NewEngine.requestAlt, ``ISA.X86.NewEngine.AtAltWith.toTokenizer,
+          ``ISA.X86.NewEngine.installAlt, ``ISA.X86.NewEngine.skipWitness,
+          ``ISA.X86.NewEngine.stacks_mark, ``ISA.X86.NewEngine.AtTokenizerWith.finishHash,
+          ``ISA.X86.NewEngine.AtTokenizerWith.initialize,
+          ``ISA.X86.NewEngine.AtTokenizerWith.select, ``ISA.X86.NewEngine.selectHeader,
+          ``ISA.X86.NewEngine.clearTokenizer, ``ISA.X86.NewEngine.fillTokenizer,
+          ``ISA.RV64.NewEngine.EngineBytes.token, ``ISA.X86.NewEngine.AtCopyWith.finish,
+          ``ISA.X86.NewEngine.copyTransaction, ``ISA.X86.NewEngine.installIndex,
+          ``ISA.RV64.NewEngine.EngineBytes.transaction, ``ISA.X86.NewEngine.completed_mark,
+          ``ISA.X86.NewEngine.ReadyWith.finish, ``ISA.X86.NewEngine.leaveSuccess,
+          ``ISA.X86.NewEngine.ViaStacks.append, ``ISA.X86.NewEngine.HashSuccess.marker,
+          ``ISA.X86.Parse.returns_complete, ``ISA.X86.PushOnly.returns_pushOnly,
+          ``ISA.X86.Next.checked_of_read, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.NewEngine.parseScriptsHash then
       for part in [``ISA.X86.NewEngine.requestScriptsHash,
           ``ISA.X86.NewEngine.AtMarkedPair.toLoop, ``ISA.X86.NewEngine.ObjectCall.toLoopWith,
