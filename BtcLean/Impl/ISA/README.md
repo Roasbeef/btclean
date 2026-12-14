@@ -841,6 +841,11 @@ Checked claims:
   and a single OP_1 through OP_16 when witness checking is off or the
   witness is empty. Each entry retains its own machine flag, memory
   and runtime requirements.
+* [RV64.EngineWitness.agrees](RV64/EngineWitnessAgreement.lean) constructs
+  one btcd entry for [the three-input OP_1 example](Spend/PositiveExample.lean).
+  The checked constructor and Execute return the independent verdict
+  at index zero with all flags off. [dropReadbacks](RV64/EngineWitnessPositive.lean)
+  checks the type size and message used by the ignored error conversion.
 * [Spend.scriptCheck_zero and Spend.scriptCheck_positive](Spend/Constants.lean)
   give the independent verdicts for constants with an empty scriptSig.
   OP_0 always fails. OP_1 through OP_16 fail exactly when witness

@@ -674,6 +674,16 @@ import BtcLean.Impl.ISA.X86.NextOneAccess
 import BtcLean.Impl.ISA.X86.ParseIteration
 import BtcLean.Impl.ISA.X86.ParseWidthOne
 import BtcLean.Impl.ISA.RV64.EngineResult
+import BtcLean.Impl.ISA.Spend.PositiveExample
+import BtcLean.Impl.ISA.RV64.EngineResponder
+import BtcLean.Impl.ISA.RV64.EngineResponderRegions
+import BtcLean.Impl.ISA.RV64.EngineResponderBox
+import BtcLean.Impl.ISA.RV64.EngineResponderPositive
+import BtcLean.Impl.ISA.RV64.EngineWitnessSegment
+import BtcLean.Impl.ISA.RV64.EngineWitnessMemory
+import BtcLean.Impl.ISA.RV64.EngineWitnessSetup
+import BtcLean.Impl.ISA.RV64.EngineWitnessPositive
+import BtcLean.Impl.ISA.RV64.EngineWitnessAgreement
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.InputAccess
 import BtcLean.Impl.ISA.CoreHeap

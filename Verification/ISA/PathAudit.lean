@@ -87,6 +87,7 @@ import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
 import BtcLean.Impl.ISA.RV64.VerifyPushSpend
 import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
+import BtcLean.Impl.ISA.RV64.EngineWitnessAgreement
 import BtcLean.Impl.ISA.RV64.EngineClear
 import BtcLean.Impl.ISA.RV64.EngineFields
 import BtcLean.Impl.ISA.RV64.EnginePair
@@ -609,6 +610,8 @@ run_cmd do
     ``ISA.RV64.Execute.AtPop.positive, ``ISA.RV64.Execute.PositiveCondition.observe,
     ``ISA.RV64.Execute.PoppedTrue.finish,
     ``ISA.RV64.Execute.executePositive, ``ISA.RV64.Execute.returns_positive,
+    ``ISA.RV64.EngineWitness.positiveRun, ``ISA.RV64.EngineWitness.dropReadbacks,
+    ``ISA.RV64.EngineWitness.agrees,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
     ``ISA.RV64.Verify.firstEval, ``ISA.RV64.Verify.secondEval,
@@ -2183,6 +2186,25 @@ run_cmd do
     if n == ``ISA.RV64.Execute.PoppedTrue.finish then
       for part in [``ISA.RV64.Execute.leaveTrue, ``ISA.RV64.Execute.leaveLoop,
           ``ISA.RV64.Execute.leaveWrapper, ``ISA.RV64.Execute.popLinks] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.EngineWitness.positiveRun then
+      for part in [``ISA.RV64.EngineWitness.positiveEntry, ``ISA.RV64.EngineWitness.setup,
+          ``ISA.RV64.EngineWitness.positiveCalls, ``ISA.RV64.EngineWitness.numberAllocation,
+          ``ISA.RV64.EngineWitness.conversion, ``ISA.RV64.EngineWitness.tables,
+          ``ISA.RV64.NewEngine.returns_widthOne, ``ISA.RV64.Execute.executePositive,
+          ``ISA.RV64.returns_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.EngineWitness.dropReadbacks then
+      for part in [``ISA.RV64.EngineWitness.positiveRun, ``ISA.RV64.EngineWitness.errorSize,
+          ``ISA.RV64.EngineWitness.dropMessage, ``ISA.RV64.EngineWitness.numberReply,
+          ``ISA.Spend.Copies.fields] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.EngineWitness.agrees then
+      for part in [``ISA.RV64.EngineWitness.positiveEntry, ``ISA.RV64.Execute.returns_positive,
+          ``ISA.Spend.scriptCheck_positive, ``ISA.Spend.PositiveExample.ordered,
+          ``ISA.Spend.PositiveExample.selected, ``ISA.Spend.PositiveExample.spent,
+          ``ISA.Spend.PositiveExample.sig, ``ISA.Spend.PositiveExample.pk,
+          ``ISA.Spend.PositiveExample.allowed] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Execute.executePositive then
       for part in [``ISA.RV64.Execute.positiveCondition,

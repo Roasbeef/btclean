@@ -1195,6 +1195,26 @@ The other two are one byte long. The opcode pointer is initialized
 and the write barrier is disabled. This is a finite replay. The
 general constructor and Execute proofs remain open.
 
+[RV64.EngineWitness.agrees](../../BtcLean/Impl/ISA/RV64/EngineWitnessAgreement.lean)
+gives one closed instance of the positive path. The first of
+[three inputs](../../BtcLean/Impl/ISA/Spend/PositiveExample.lean)
+has an empty scriptSig and spends OP_1. All flags are off. Lean
+constructs the initial memory, registers, permissions and runtime
+responses, then checks that the linked run and `scriptCheck` accept.
+The machine reads the count, index and selected scripts. This example
+does not encode the entire transaction into Go objects.
+
+The responder supplies disjoint zeroed storage and copies the three
+words passed to the conversion. It models these runtime calls.
+[dropReadbacks](../../BtcLean/Impl/ISA/RV64/EngineWitnessPositive.lean)
+checks the descriptor size and all 46 message bytes at the reached
+conversion. The fixture supplies those two intervals separately from
+the generated symbols. EngineCheck compares all populated intervals
+and the 32 initial registers with the replay initialized from the
+pinned ELF. Bytes outside these intervals need not match.
+Replay the proof with
+`lake build BtcLean.Impl.ISA.RV64.EngineWitnessAgreement`.
+
 Three more cases per binary stop at the constructor return. Each
 selects a different input with a nonempty scriptSig and checks the
 original lengths and capacities in the two script headers and the
