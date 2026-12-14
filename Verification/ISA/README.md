@@ -4926,6 +4926,15 @@ the copied key header. The digest buffer has no contents guarantee
 at this point. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyUnlockDigest`.
 
+[SequencePool.KeyHash.beginSha](../../BtcLean/Impl/ISA/X86/VerifyUnlockSha.lean)
+checks all four overlapping stores within the 20-byte allocation.
+The handler publishes the vector's end and capacity and tests
+the saved opcode. At EvalScript+9537 R13 selects the third slot,
+whose copied key occupies a readable range separate from both
+the result and the caller frame. RDI points at 104 writable bytes
+in that frame. This proof ends before clearing the SHA context.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSha`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

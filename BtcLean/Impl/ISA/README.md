@@ -1347,6 +1347,10 @@ Checked claims:
   deterministic service returns disjoint storage for the digest.
   At EvalScript+2675 the three stack items and locking bytes remain
   intact and the digest vector is still empty.
+* [X86.Verify.SequencePool.KeyHash.beginSha](X86/VerifyUnlockSha.lean)
+  checks the overlapping stores that zero all 20 result bytes.
+  The OP_HASH160 branch reaches EvalScript+9537 with the copied
+  key readable and the 104-byte SHA workspace ready for clearing.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
