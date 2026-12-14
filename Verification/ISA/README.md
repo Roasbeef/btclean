@@ -129,6 +129,16 @@ This covers the input fields read on these paths. It does not
 construct the full Go transaction or verify other spend forms.
 Replay with `lake build BtcLean.Impl.ISA.Spend.SequenceSpends`.
 
+[The witness-enabled four-way proof](../../BtcLean/Impl/ISA/Spend/SequenceWitnessFour.lean)
+uses the same locking pushes and empty scriptSig with WITNESS
+and P2SH enabled. Acceptance requires at most 1,000 pushes,
+a true top and an empty witness. A nonempty witness stops
+btcd in NewEngine. Core can first return a script error.
+The theorem equates the verdicts, allowing different errors.
+It covers unexpected witness data on a non-witness script.
+It does not execute a native or nested witness program.
+Replay with `lake build BtcLean.Impl.ISA.Spend.SequenceWitnessFour`.
+
 [SequenceFixture.agree_four_of_weight](../../BtcLean/Impl/ISA/Spend/SequenceFour.lean)
 supplies all four runs for this domain. The caller provides
 the ordered coins, selected input and locking script, a valid

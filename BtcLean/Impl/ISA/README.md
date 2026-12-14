@@ -1243,6 +1243,9 @@ Checked claims:
 * [SequenceBoundary.capacity, excess and negativeZero](Spend/SequenceBoundary.lean)
   instantiate all four binaries on input two of three, including
   the exact script and element size limits and the first depth error.
+* [SequenceWitnessFields.agree_four_of_weight](Spend/SequenceWitnessFour.lean)
+  checks the same push domain with P2SH and WITNESS enabled.
+  A nonempty witness rejects even when the top item is true.
 * [SequenceFixture.agree_four_of_weight](Spend/SequenceFour.lean)
   constructs all four checked runs from the selected spend.
   It covers 1 to 1,001 nonempty locking pushes with an empty

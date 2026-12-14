@@ -456,6 +456,7 @@ import BtcLean.Impl.ISA.Spend.SequenceWitnessBound
 import BtcLean.Impl.ISA.Spend.SequenceBound
 import BtcLean.Impl.ISA.Spend.PushWitness
 import BtcLean.Impl.ISA.Spend.SequenceBoundary
+import BtcLean.Impl.ISA.Spend.SequenceWitnessFour
 import BtcLean.Impl.ISA.Spend.SequenceFour
 import BtcLean.Impl.ISA.Spend.SequenceSpends
 import BtcLean.Impl.ISA.Spend.PairWitness
@@ -1702,6 +1703,8 @@ run_cmd do
     ``ISA.Spend.SequenceBoundary.capacity,
     ``ISA.Spend.SequenceBoundary.excess,
     ``ISA.Spend.SequenceBoundary.negativeZero,
+    ``ISA.Spend.SequenceWitnessFields.agree_four,
+    ``ISA.Spend.SequenceWitnessFields.agree_four_of_weight,
     ``ISA.Spend.SequenceFixture.agree_four,
     ``ISA.Spend.SequenceFixture.agree_four_of_weight,
     ``ISA.Spend.SequenceFixture.agree_of_weight,
@@ -1999,6 +2002,25 @@ run_cmd do
         n == ``ISA.Spend.SequenceBoundary.negativeZero then
       unless used.contains ``ISA.Spend.SequenceFixture.agree_four do
         throwError "{n} omits the indexed four-way theorem"
+    if n == ``ISA.Spend.SequenceWitnessFields.agree_four ||
+        n == ``ISA.Spend.SequenceWitnessFields.agree_four_of_weight then
+      for part in [``ISA.Spend.agree_pushSequence, ``ISA.Spend.agree_pushSequenceOverLimit,
+          ``ISA.RV64.EngineWitness.SequenceWit.machine, ``ISA.X86.EngineWitness.SequenceWit.machine,
+          ``ISA.RV64.EngineWitness.SequenceWit.limitMachine,
+          ``ISA.X86.EngineWitness.SequenceWit.limitMachine,
+          ``ISA.RV64.VerifySequenceFixture.Witness.entry,
+          ``ISA.X86.Verify.SequencePool.Witness.entry,
+          ``ISA.RV64.VerifySequenceFixture.Witness.entryLimit,
+          ``ISA.X86.Verify.SequencePool.Witness.entryLimit,
+          ``ISA.RV64.NewEngine.returns_unexpected, ``ISA.X86.NewEngine.returns_unexpected,
+          ``ISA.RV64.Verify.returns_sequence, ``ISA.X86.Verify.returns_sequence,
+          ``ISA.RV64.Verify.returns_sequenceOverLimit, ``ISA.X86.Verify.returns_sequenceOverLimit,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.SequenceWitnessFields.agree_four_of_weight then
+      for part in [``ISA.Spend.SequenceFixture.count_of_weight,
+          ``ISA.Spend.SequenceWitnessFields.count_of_weight] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.SequenceFixture.agree_four ||
         n == ``ISA.Spend.SequenceFixture.agree_four_of_weight then
       for part in [``ISA.Spend.agree_pushSequence, ``ISA.Spend.agree_pushSequenceOverLimit,
