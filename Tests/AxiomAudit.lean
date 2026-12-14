@@ -3687,6 +3687,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.PairOwned.spans
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.releaseBoth
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finishPair
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.stackEnd_cons
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Pending.access
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Pending.advance
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Pending.after
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Pending.release
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.finishStackArray
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Pending.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Pending.first
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.finishStack
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.pairHeaders
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Routed.pair
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.returnPairDecision

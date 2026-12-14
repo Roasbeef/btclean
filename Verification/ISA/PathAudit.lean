@@ -359,6 +359,7 @@ import BtcLean.Impl.ISA.X86.VerifyZeroSpend
 import BtcLean.Impl.ISA.X86.VerifyPushSpend
 import BtcLean.Impl.ISA.X86.VerifyPairChoice
 import BtcLean.Impl.ISA.X86.VerifyPairSpend
+import BtcLean.Impl.ISA.X86.VerifyStackFinish
 import BtcLean.Impl.ISA.X86.VerifyZeroNops
 import BtcLean.Impl.ISA.X86.VerifyNumberSuffix
 import BtcLean.Impl.ISA.X86.VerifyOverZero
@@ -1351,6 +1352,9 @@ run_cmd do
     ``ISA.X86.Verify.dropPair,
     ``ISA.X86.Verify.releaseBoth,
     ``ISA.X86.Verify.finishPair,
+    ``ISA.X86.Verify.Pending.first, ``ISA.X86.Verify.Pending.advance,
+    ``ISA.X86.Verify.Pending.release, ``ISA.X86.Verify.Pending.finish,
+    ``ISA.X86.Verify.finishStackArray, ``ISA.X86.Verify.finishStack,
     ``ISA.X86.Verify.returnPairDecision,
     ``ISA.X86.Verify.returnPairPublished,
     ``ISA.X86.Verify.returnDecision,
@@ -3140,6 +3144,24 @@ run_cmd do
           ``ISA.X86.Verify.destroySecond, ``ISA.X86.Verify.dropArray, ``ISA.X86.Verify.retire,
           ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Verify.finishStack then
+      for part in [``ISA.X86.Verify.Pending.first, ``ISA.X86.Verify.Pending.finish,
+          ``ISA.X86.Verify.Pending.advance, ``ISA.X86.Verify.Pending.access,
+          ``ISA.X86.Verify.Pending.after, ``ISA.X86.Verify.Pending.release,
+          ``ISA.X86.Verify.finishStackArray, ``ISA.X86.Verify.stackEnd_cons,
+          ``ISA.X86.Verify.StackDeleted, ``ISA.X86.Verify.StackReleases,
+          ``ISA.X86.Verify.Cleanup.releaseLive, ``ISA.X86.Verify.Cleanup.finishArray,
+          ``ISA.X86.Verify.destroyFirst, ``ISA.X86.Verify.dropPayloadAt,
+          ``ISA.X86.Verify.dropArray, ``ISA.X86.Verify.retire,
+          ``ISA.Core.StackItems.Owned.extended, ``ISA.Core.StackItems.Contents.after,
+          ``ISA.Core.StackItems.Contents.head, ``ISA.Core.StackItems.Contents.tail,
+          ``ISA.Core.StackItems.headersOfReads, ``ISA.Core.Heap.Preserved.byte,
+          ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.X86.Verify.finishOne, ``ISA.X86.Verify.finishPair,
+          ``ISA.X86.Verify.destroySecond, ``ISA.X86.Verify.releaseBoth,
+          ``ISA.X86.Verify.dropPair, ``ISA.X86.Verify.PairReleases] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Verify.returns_pair then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.X86.Verify.reachPk, ``ISA.X86.Verify.startPair,
