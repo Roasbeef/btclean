@@ -35,6 +35,7 @@ var targets = []target{
 }
 
 const script = "github.com/btcsuite/btcd/txscript/v2."
+const hash160 = "github.com/btcsuite/btcd/txscript/v2/internal/scriptcrypto.Hash160"
 const errorITab = "go:itab." + script + "Error,error"
 
 var btcdSymbols = []string{
@@ -49,7 +50,7 @@ var btcdSymbols = []string{
 	script + "checkScriptParses", script + "(*Engine).CheckErrorCondition",
 	script + "(*stack).PushInt", script + "(*stack).PopBool",
 	script + "(*stack).DropN", script + "(*stack).nipN", script + "(*stack).DupN",
-	script + "opcodeHash160",
+	script + "opcodeHash160", hash160,
 	"runtime.newobject", "runtime.makeslice",
 	script + "opcodeArray", script + "successOpcodes", script + "opcodeArrayRef",
 	"runtime.writeBarrier", "runtime.gcWriteBarrier2", "runtime.gcWriteBarrier3",
@@ -112,16 +113,37 @@ var goDispatch = elf.Symbol{Name: "OpcodeTargets", Value: 0xb155e0, Size: 256 * 
 // The Go allocator takes a type pointer. The first 24 bytes of each
 // descriptor include the size, pointer prefix, alignment and kind.
 // These local labels identify addresses without individual ELF symbols.
-var allocationTypes = []struct {
+type allocation struct {
 	name        string
 	rv64, amd64 uint64
 	size, ptrs  uint64
 	align, kind byte
-}{
+}
+
+func (typ allocation) address(machine elf.Machine) uint64 {
+	if machine == elf.EM_X86_64 {
+		return typ.amd64
+	}
+	return typ.rv64
+}
+
+// The hash allocation also needs the array element and length, at
+// offsets 48 and 64 in the pinned 64-bit Go ABI.
+func (typ allocation) descriptorSize() uint64 {
+	if typ.name == "DigestType" {
+		return 72
+	}
+	return 24
+}
+
+var byteType = allocation{"ByteType", 0x4a1a40, 0x9c8d00, 1, 0, 1, 8}
+
+var allocationTypes = []allocation{
 	{"EngineType", 0x5728c0, 0xa99fa0, 440, 440, 8, 25},
 	{"ScriptPairType", 0x4b1f00, 0x9d9380, 48, 32, 8, 17},
 	{"ByteSliceType", 0x498640, 0x9bf900, 24, 8, 8, 23},
-	{"ByteType", 0x4a1a40, 0x9c8d00, 1, 0, 1, 8},
+	byteType,
+	{"DigestType", 0x4a8940, 0x9cfc40, 20, 0, 1, 17},
 }
 
 func allocationType(name string) bool {
@@ -133,16 +155,23 @@ func allocationType(name string) bool {
 	return false
 }
 
-func checkAllocationType(name string, body []byte) error {
+func checkAllocationType(machine elf.Machine, name string, body []byte) error {
 	for _, typ := range allocationTypes {
 		if name != typ.name {
 			continue
 		}
-		if len(body) != 24 || binary.LittleEndian.Uint64(body) != typ.size ||
+		if uint64(len(body)) != typ.descriptorSize() ||
+			binary.LittleEndian.Uint64(body) != typ.size ||
 			binary.LittleEndian.Uint64(body[8:]) != typ.ptrs ||
 			body[21] != typ.align || body[23]&31 != typ.kind {
 
 			return fmt.Errorf("%s: unexpected Go allocation descriptor", name)
+		}
+		if name == "DigestType" &&
+			(binary.LittleEndian.Uint64(body[48:]) != byteType.address(machine) ||
+				binary.LittleEndian.Uint64(body[64:]) != typ.size) {
+
+			return fmt.Errorf("%s: expected [20]byte", name)
 		}
 		return nil
 	}
@@ -399,6 +428,10 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, m
 		dst, suffix = stack, "DupN"
 	case script + "opcodeHash160":
 		dst, suffix = stack, "OpcodeHash160"
+	case hash160:
+		dst, suffix = stack, "Hash160"
+	case "DigestType":
+		dst, suffix = stack, symbol
 	case script + "(*stack).nipN":
 		dst, suffix = spend, "NipN"
 	case "runtime.newobject":
@@ -606,11 +639,11 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		names = append(names, isWitnessProgram, isPayToScriptHash)
 	} else {
 		for _, typ := range allocationTypes {
-			addr := typ.rv64
-			if t.machine == elf.EM_X86_64 {
-				addr = typ.amd64
-			}
-			constants = append(constants, elf.Symbol{Name: typ.name, Value: addr, Size: 24})
+			constants = append(constants, elf.Symbol{
+				Name:  typ.name,
+				Value: typ.address(t.machine),
+				Size:  typ.descriptorSize(),
+			})
 		}
 		if t.machine == elf.EM_X86_64 {
 			constants = append(constants, goDispatch)
@@ -644,7 +677,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		s := found[0]
 		body := must(extract(f, raw, s))
 		if allocationType(name) {
-			if err := checkAllocationType(name, body); err != nil {
+			if err := checkAllocationType(t.machine, name, body); err != nil {
 				log.Fatalf("%s: %v", path, err)
 			}
 		}
@@ -723,7 +756,8 @@ namespace BtcLean.Impl.ISA.SpendImages
 	stack.WriteString(`/-!
   # Linked btcd stack helpers
 
-  Verification/ISA extracts DupN and opcodeHash160 from executable load segments.
+  Verification/ISA extracts DupN, opcodeHash160 and scriptcrypto.Hash160
+  from executable load segments and the digest allocation type from .rodata.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages

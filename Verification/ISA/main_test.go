@@ -238,23 +238,38 @@ func checkDispatchSection(t *testing.T, sym elf.Symbol) {
 }
 
 func TestAllocationTypes(t *testing.T) {
-	for _, typ := range allocationTypes {
-		body := make([]byte, 24)
-		binary.LittleEndian.PutUint64(body, typ.size)
-		binary.LittleEndian.PutUint64(body[8:], typ.ptrs)
-		body[21], body[23] = typ.align, typ.kind
-		if err := checkAllocationType(typ.name, body); err != nil {
-			t.Fatal(err)
-		}
-		if err := checkAllocationType(typ.name, body[:23]); err == nil {
-			t.Fatalf("%s: accepted a truncated descriptor", typ.name)
-		}
-		for _, off := range []int{0, 8, 21, 23} {
-			body[off] ^= 1
-			if err := checkAllocationType(typ.name, body); err == nil {
-				t.Fatalf("%s: accepted a change at offset %d", typ.name, off)
+	for _, machine := range []elf.Machine{elf.EM_RISCV, elf.EM_X86_64} {
+		for _, typ := range allocationTypes {
+			body := make([]byte, typ.descriptorSize())
+			binary.LittleEndian.PutUint64(body, typ.size)
+			binary.LittleEndian.PutUint64(body[8:], typ.ptrs)
+			body[21], body[23] = typ.align, typ.kind
+			fields := []int{0, 8, 21, 23}
+			if typ.name == "DigestType" {
+				binary.LittleEndian.PutUint64(body[48:], byteType.address(machine))
+				binary.LittleEndian.PutUint64(body[64:], 20)
+				fields = append(fields, 48, 64)
+				other := elf.EM_RISCV
+				if machine == elf.EM_RISCV {
+					other = elf.EM_X86_64
+				}
+				if err := checkAllocationType(other, typ.name, body); err == nil {
+					t.Fatalf("%s accepted the %s element pointer", other, machine)
+				}
 			}
-			body[off] ^= 1
+			if err := checkAllocationType(machine, typ.name, body); err != nil {
+				t.Fatal(err)
+			}
+			if err := checkAllocationType(machine, typ.name, body[:len(body)-1]); err == nil {
+				t.Fatalf("%s: accepted a truncated descriptor", typ.name)
+			}
+			for _, off := range fields {
+				body[off] ^= 1
+				if err := checkAllocationType(machine, typ.name, body); err == nil {
+					t.Fatalf("%s: accepted a change at offset %d", typ.name, off)
+				}
+				body[off] ^= 1
+			}
 		}
 	}
 }
