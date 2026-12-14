@@ -3273,6 +3273,14 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 digest allocation](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashAllocate.lean)
+follows the release of the duplicate. At `EvalScript + 1912`, the
+allocator returns the third payload slot for a twenty-byte request.
+The earlier growth calls identify the array and the retired pointer.
+The proof checks all twenty bytes against the two live items, the
+entire array and the separate source vector. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashAllocate`.
+
 After [RV64 Core computes HASH160](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashDrop.lean),
 the interpreter reads the existing stack header and pops only the
 duplicate key. The checked delete call passes the pointer and size

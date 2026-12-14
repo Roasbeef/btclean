@@ -75,7 +75,8 @@ theorem given_abi {live : Word → Prop} {d : Nat} (h : Reserved d live)
 /-- The allocation link selects the reader, array or payload service.
 OP_DUP reuses the reader pool after the first reader is released.
 OP_HASH160 reuses it after OP_DUP releases its temporary. A one-entry
-array resets the index to zero. -/
+array resets the index to zero. At the P2PKH copy site, the
+third payload slot is free after deleting the duplicate. -/
 def allocation (s : State) : Option State :=
   let n := (s.regs 10).toNat
   if s.regs 1 = coreRV64GetOpBase + 318 ∨
@@ -87,6 +88,8 @@ def allocation (s : State) : Option State :=
   else if s.regs 1 = coreRV64StackCopyBase + 152 ∨
       s.regs 1 = coreRV64EvalScriptBase + 1214 then
     some (give s (payload (index s.mem)) (index s.mem + 1))
+  else if s.regs 1 = coreRV64EvalScriptBase + 1912 ∧ s.regs 10 = 20 then
+    some (allocate s (payload 2))
   else none
 
 /-- Copy the requested bytes from the source snapshot into the destination. -/

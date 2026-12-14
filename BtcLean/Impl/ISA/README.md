@@ -1756,6 +1756,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.allocateResult](RV64/VerifyKeyHashAllocate.lean)
+  checks that the freed payload slot supplies twenty fresh bytes for
+  the digest, even when the original key occupied just one byte.
 * [RV64.VerifySplitFixture.KeyHash.dropCopy](RV64/VerifyKeyHashDrop.lean)
   checks that the interpreter pops the copied key and calls sized
   delete with its original allocation and exact capacity.
