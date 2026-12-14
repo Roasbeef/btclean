@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.WithInputs
 import BtcLean.Impl.ISA.X86.EvalGuards
 
 /-!
@@ -57,18 +58,6 @@ interpreter frame together with the saved version check result. -/
 def Fields (m : Memory) (sp err data : Word) : Prop :=
   readLE m (sp + 152#64) 8 = err ∧ readLE m (sp + 80#64) 8 = data ∧
   readLE m (sp + 66#64) 1 = 1
-
-/-- An existing postcondition can also expose the caller fields needed
-by a signature check. The default projections retain the earlier API. -/
-abbrev WithInputs (carry : Bool) (post extra : Prop) : Prop :=
-  if carry then post ∧ extra else post
-
-/-- The same execution supplies either projection. -/
-theorem WithInputs.intro {carry : Bool} {post extra : Prop} (h : post) (args : extra) :
-    WithInputs carry post extra := by
-  cases carry
-  · exact h
-  exact ⟨h, args⟩
 
 /-- The base version passes the combined version check and preserves
 the saved stack pointer, flags and optional checker slot. The binary saves a success byte

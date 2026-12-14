@@ -83,7 +83,7 @@ theorem LockStack.dup
     let ret := bias + coreAMD64VerifyScriptBase + 523
     CheckedArrives p s (fun t =>
       Eval.Dup.AtCursor p s.mem s.regs eval sp fs (r 9) ret (data + 1) stop t ∧
-      Eval.WithInputs carry (Eval.Dup.LoopData s.regs t.mem sp)
+      WithInputs carry (Eval.Dup.LoopData s.regs t.mem sp)
         (Eval.InputSlots t.mem sp data (s.regs 1) s.regs) ∧
       MainStack p live t.mem sp array count items ∧
       ScriptRange t.mem (data + 1) stop tail) := by

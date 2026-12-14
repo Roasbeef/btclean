@@ -6533,7 +6533,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCheckSig.invoke
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtSigCall.operands
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachSigCall
-#assert_axioms BtcLean.Impl.ISA.X86.Eval.WithInputs.intro
+#assert_axioms BtcLean.Impl.ISA.WithInputs.intro
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CheckerInputs.after
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Writing.inputs
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.HashComplete.inputs

@@ -2736,6 +2736,7 @@ import BtcLean.Impl.ISA.X86.Concat
 import BtcLean.Impl.ISA.X86.Box
 import BtcLean.Impl.ISA.X86.Publish
 import BtcLean.Impl.ISA.WithCalls
+import BtcLean.Impl.ISA.WithInputs
 import BtcLean.Impl.ISA.RuntimeData
 import BtcLean.Impl.ISA.PackedError
 import BtcLean.Impl.ISA.Footprint
