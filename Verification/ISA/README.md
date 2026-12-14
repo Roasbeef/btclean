@@ -1437,6 +1437,16 @@ ends at `parseBaseSigAndPubkey`, before interpreting the hash type
 or inspecting the signature and key.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierParser`.
 
+[X86.EngineWitness.KeyHash.verifierEncoding_of_weight](../../BtcLean/Impl/ISA/X86/EngineWitnessVerifierEncoding.lean)
+checks the x86-64 parser's guard and nonempty signature test, then reads the
+actual last byte and saves the hash type. With verification flags clear,
+the linked call to `checkSignatureEncoding` pushes the parser's +269
+return address and passes the original signature pointer and capacity.
+The length and all visible bytes match `signature.data.dropLast`, even
+when this prefix is empty. The engine still carries the selected stripped
+transaction. This result stops before the encoding check executes.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierEncoding`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

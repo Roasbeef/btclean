@@ -1109,6 +1109,9 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.verifierParser_of_weight](X86/EngineWitnessVerifierParser.lean)
   brings both selected script payloads and the stripped transaction to
   the actual x86-64 signature and key parser.
+* [X86.EngineWitness.KeyHash.verifierEncoding_of_weight](X86/EngineWitnessVerifierEncoding.lean)
+  follows the selected signature through its last-byte load and the
+  linked call with the unmodified pointer and one byte less in length.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.
