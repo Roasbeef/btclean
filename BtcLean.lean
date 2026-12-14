@@ -656,6 +656,15 @@ import BtcLean.Impl.ISA.Spend.PositiveAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixAgreement
 import BtcLean.Impl.ISA.Spend.PayloadAgreement
 import BtcLean.Impl.ISA.Spend.PushSequenceBtcd
+import BtcLean.Impl.ISA.Spend.PushExample
+import BtcLean.Impl.ISA.RV64.EngineWitnessPushMemory
+import BtcLean.Impl.ISA.RV64.EngineWitnessPush
+import BtcLean.Impl.ISA.RV64.EngineWitnessPushReadback
+import BtcLean.Impl.ISA.X86.EngineWitnessPushMemory
+import BtcLean.Impl.ISA.X86.EngineWitnessPushSetup
+import BtcLean.Impl.ISA.X86.EngineWitnessPush
+import BtcLean.Impl.ISA.X86.EngineWitnessPushReadback
+import BtcLean.Impl.ISA.Spend.PushWitness
 import BtcLean.Impl.ISA.Spend.ZeroOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixUnexpected

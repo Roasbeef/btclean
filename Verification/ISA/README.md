@@ -57,6 +57,15 @@ witness. The empty sequence rejects. This specification supplies
 the target for longer machine runs. Replay with
 `lake build BtcLean.Impl.ISA.Spend.PushSequence`.
 
+[Spend.PushExample.agree](../../BtcLean/Impl/ISA/Spend/PushWitness.lean)
+instantiates the two btcd runs on input zero of a three-input transaction.
+With flags clear and an empty scriptSig, `01 00 4c 01 01` pushes a zero
+byte and then a one byte using PUSHDATA1. Both engines return success
+at depth one. The `slots` proofs check the slice headers for both
+pushes. The `dropReadbacks` proofs check the ignored conversion of
+error 28, including the 24-byte value and its 46-byte message.
+Replay with `lake build BtcLean.Impl.ISA.Spend.PushWitness`.
+
 [Spend.agree_btcdPushSequence](../../BtcLean/Impl/ISA/Spend/PushSequenceBtcd.lean)
 checks both btcd pins against the selected spent coin. With an
 empty unlocking script and one to 1,000 nonempty pushes in at

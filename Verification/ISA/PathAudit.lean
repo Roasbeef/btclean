@@ -349,6 +349,9 @@ import BtcLean.Impl.ISA.Spend.ZeroNopsAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixAgreement
 import BtcLean.Impl.ISA.Spend.PayloadAgreement
 import BtcLean.Impl.ISA.Spend.PushSequenceBtcd
+import BtcLean.Impl.ISA.RV64.EngineWitnessPushReadback
+import BtcLean.Impl.ISA.X86.EngineWitnessPushReadback
+import BtcLean.Impl.ISA.Spend.PushWitness
 import BtcLean.Impl.ISA.Spend.ZeroOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberOverLimitAgreement
 import BtcLean.Impl.ISA.Spend.NumberSuffixUnexpected
@@ -805,6 +808,8 @@ run_cmd do
     ``ISA.RV64.Execute.executeZeroOverLimit, ``ISA.RV64.Execute.returns_zeroOverLimit,
     ``ISA.RV64.EngineWitness.positiveRun, ``ISA.RV64.EngineWitness.dropReadbacks,
     ``ISA.RV64.EngineWitness.agrees,
+    ``ISA.RV64.EngineWitness.Push.agrees, ``ISA.RV64.EngineWitness.Push.accepted,
+    ``ISA.RV64.EngineWitness.Push.slots, ``ISA.RV64.EngineWitness.Push.dropReadbacks,
     ``ISA.RV64.EngineWitness.ZeroNop.agrees, ``ISA.RV64.EngineWitness.ZeroNop.readbacks,
     ``ISA.RV64.Verify.policyOff, ``ISA.RV64.Verify.firstFill, ``ISA.RV64.Verify.enter,
     ``ISA.RV64.Verify.invoke, ``ISA.RV64.Verify.secondFill, ``ISA.RV64.Verify.fourthFill,
@@ -1166,6 +1171,8 @@ run_cmd do
     ``ISA.X86.EngineWitness.agrees, ``ISA.X86.EngineWitness.positiveRun,
     ``ISA.X86.EngineWitness.ZeroNop.agrees, ``ISA.X86.EngineWitness.ZeroNop.readbacks,
     ``ISA.X86.EngineWitness.dropReadbacks,
+    ``ISA.X86.EngineWitness.Push.agrees, ``ISA.X86.EngineWitness.Push.accepted,
+    ``ISA.X86.EngineWitness.Push.slots, ``ISA.X86.EngineWitness.Push.dropReadbacks,
     ``ISA.X86.Eval.jumpNumber, ``ISA.X86.Eval.callNumber, ``ISA.X86.Eval.callMove,
     ``ISA.X86.Number.start, ``ISA.X86.Number.request,
     ``ISA.X86.Number.payload, ``ISA.X86.Number.sign, ``ISA.X86.Number.install, ``ISA.X86.Number.encoded,
@@ -1323,6 +1330,7 @@ run_cmd do
     ``ISA.Spend.agree_numberSuffix,
     ``ISA.Spend.agree_payload,
     ``ISA.Spend.agree_btcdPushSequence,
+    ``ISA.Spend.PushExample.agree,
     ``ISA.Spend.agree_zeroOverLimit, ``ISA.Spend.agree_numberOverLimit,
     ``ISA.Spend.agree_numberSuffixUnexpected,
     ``ISA.Spend.agree_numberSuffixAbsent,
@@ -1470,6 +1478,35 @@ run_cmd do
           ``ISA.X86.Verify.finishCount, ``ISA.X86.checked_of_decodeAt,
           ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.RV64.EngineWitness.Push.slots then
+      for part in [``ISA.RV64.EngineWitness.Push.accepted,
+          ``ISA.RV64.Execute.executePushSequence] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.EngineWitness.Push.slots then
+      for part in [``ISA.X86.EngineWitness.Push.accepted,
+          ``ISA.X86.Execute.executePushSequence] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.EngineWitness.Push.dropReadbacks then
+      for part in [``ISA.RV64.EngineWitness.Push.accepted,
+          ``ISA.RV64.EngineWitness.Push.errorSize, ``ISA.RV64.EngineWitness.Push.dropMessage,
+          ``ISA.Spend.Copies.fields] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.EngineWitness.Push.dropReadbacks then
+      for part in [``ISA.X86.EngineWitness.Push.accepted, ``ISA.X86.EngineWitness.errorSize,
+          ``ISA.X86.EngineWitness.dropMessage, ``ISA.Spend.Copies.fields] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.Spend.PushExample.agree then
+      for part in [``ISA.Spend.PushExample.seq, ``ISA.Spend.PushExample.script,
+          ``ISA.Spend.PushExample.entry, ``ISA.Spend.scriptCheck_pushSequence,
+          ``ISA.RV64.EngineWitness.Push.calls, ``ISA.X86.EngineWitness.Push.calls,
+          ``ISA.RV64.EngineWitness.Push.locking, ``ISA.X86.EngineWitness.Push.locking,
+          ``ISA.RV64.Execute.returns_pushSequence, ``ISA.X86.Execute.returns_pushSequence,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.agree_btcdPushSequence, ``ISA.RV64.EngineWitness.Push.machine,
+          ``ISA.X86.EngineWitness.Push.machine, ``ISA.Spend.PushExample.accepted] do
+        unless direct.contains part do throwError "{n} must use {part} directly"
     if n == ``ISA.Spend.agree_btcdPushSequence then
       for part in [``ISA.Spend.PushSequence.last, ``ISA.Spend.PushSequence.nil_iff,
           ``ISA.Spend.PushSequence.noTemplates, ``ISA.Spend.scriptCheck_pushSequence,

@@ -1134,6 +1134,9 @@ Checked claims:
   sequence of nonempty data pushes within the byte, element and
   stack limits. The final stack has the payloads in reverse order.
   An empty sequence or a false top item rejects.
+* [Spend.PushExample.agree](Spend/PushWitness.lean) supplies both btcd
+  machine states and proves that pushing zero then one accepts input zero.
+  The two `EngineWitness.Push.slots` theorems read both stack entries.
 * [Spend.agree_btcdPushSequence](Spend/PushSequenceBtcd.lean)
   proves that both btcd pins agree with Script on a sequence
   of nonempty data pushes and an empty unlocking script.
