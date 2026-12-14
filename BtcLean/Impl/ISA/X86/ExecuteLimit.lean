@@ -8,7 +8,7 @@ import BtcLean.Impl.ISA.X86.ExecuteZero
   calls DropN on the alternate stack, even at depth zero.
 
   Checked claims:
-  * Main depth one and alternate depth zero pass the stack limit.
+  * Main depth at most 1000 and alternate depth zero pass the stack limit.
   * At equal cursor and length, a nil tokenizer error and zero
     conditional depth lead to DropN with the index advanced.
   * The one-byte script takes this path with the index set to one.
@@ -28,6 +28,38 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word} {sp fs vm : Word} {f 
 
 private theorem zeroAdd (x : Word) : 0 + x = x := BitVec.zero_add x
 
+/-- A nil error and an aggregate depth at most 1000 reach the opcode index update. -/
+theorem stackLimitWithin {d : Nat} (mapped : Mapped btcdAMD64EngineStepBase btcdAMD64EngineStep m)
+    (ex : UserSpan p.executable btcdAMD64EngineStepBase btcdAMD64EngineStep.size)
+    (frame : UserSpan p.readable sp 440)
+    (read : UserSpan p.readable vm 440)
+    (top : r 4 = sp + 128) (nil : r 0 = 0) (saved : readLE m (sp + 384#64) 8 = vm)
+    (main : readLE m (vm + 296) 8 = BitVec.ofNat 64 d) (limit : d ≤ 1000)
+    (empty : readLE m (vm + 328) 8 = 0) :
+    CheckedArrives p ⟨btcdAMD64EngineStepBase + 331, r, f, m, fs⟩ (fun t =>
+      t.pc = btcdAMD64EngineStepBase + 376 ∧ t.regs 4 = sp + 128 ∧ t.regs 5 = r 5 ∧
+      t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
+      t.regs 0 = vm ∧ t.mem = m) := by
+  x86_block mapped
+  rw [nil, ite_eq_right (by decide)]
+  x86_block mapped
+  simp only [zeroAdd, top, BitVec.add_assoc, BitVec.reduceAdd, saved, main, empty]
+  refine ⟨Spend.xSlot frame (by decide), ?_⟩
+  iterate 2 refine ⟨Spend.xSlot read (by decide), ?_⟩
+  have signed : ((BitVec.ofNat 64 d).truncate 32).toInt = d := by
+    rw [BitVec.truncate, BitVec.setWidth_ofNat_of_le (by decide), ← BitVec.ofInt_natCast,
+      BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)]
+  have low (x : BitVec 32) : ((x.zeroExtend 64).truncate 32) = x := by
+    simp [BitVec.zeroExtend, BitVec.truncate]
+  have add (x : Word) : x + 0 = x := BitVec.add_zero x
+  simp only [add, low, signed]
+  rw [ite_eq_right (by
+    rw [decide_eq_true_eq, show ((1000 : Word).truncate 32).toInt = 1000 by decide]
+    omega)]
+  refine ⟨?_, _, .refl, rfl, top, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  dsimp only
+  decide
+
 /-- A nil error and an aggregate depth of one reach the opcode index update. -/
 theorem stackLimit (mapped : Mapped btcdAMD64EngineStepBase btcdAMD64EngineStep m)
     (ex : UserSpan p.executable btcdAMD64EngineStepBase btcdAMD64EngineStep.size)
@@ -39,16 +71,7 @@ theorem stackLimit (mapped : Mapped btcdAMD64EngineStepBase btcdAMD64EngineStep 
       t.pc = btcdAMD64EngineStepBase + 376 ∧ t.regs 4 = sp + 128 ∧ t.regs 5 = r 5 ∧
       t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
       t.regs 0 = vm ∧ t.mem = m) := by
-  x86_block mapped
-  rw [nil, ite_eq_right (by decide)]
-  x86_block mapped
-  simp only [zeroAdd, top, BitVec.add_assoc, BitVec.reduceAdd, saved, one, empty]
-  refine ⟨Spend.xSlot frame (by decide), ?_⟩
-  iterate 2 refine ⟨Spend.xSlot read (by decide), ?_⟩
-  rw [ite_eq_right (by decide)]
-  refine ⟨?_, _, .refl, rfl, top, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  dsimp only
-  decide
+  exact stackLimitWithin (d := 1) mapped ex frame read top nil saved one (by decide) empty
 
 /-- On script completion the index updates before Step saves
 the return link for DropN. -/

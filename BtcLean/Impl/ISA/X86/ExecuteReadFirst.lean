@@ -37,9 +37,9 @@ variable {live : Word → Prop} {old pair script len sigCap capacity main alt ra
 
 /-- The call to executeOpcode retains the saved caller state and
 the tokenizer's original error data word. -/
-theorem ReadOpcode.saved {bp ordinal count : Word}
+theorem ReadOpcode.savedAfter {bp ordinal count : Word}
     (path : ReadOpcode p s sp vm data bytes pos cap token rest ordinal count t)
-    (mem : s.mem = saved (incoming m sp ra) sp vm bp)
+    (initial : SavedCalls (stepStores s.mem sp vm) sp vm bp ra)
     (apart : DisjointRead sp 440 vm 440) :
     SavedCalls t.mem sp vm bp ra ∧ readLE t.mem (vm + 256) 8 = readLE s.mem (vm + 256) 8 := by
   obtain ⟨_, _, _, _, _, _, _, _, published, _, call, _⟩ := path
@@ -47,10 +47,6 @@ theorem ReadOpcode.saved {bp ordinal count : Word}
   rw [pushed]
   refine ⟨?_, (((apart.storeField 120 8 (by decide)).field 256 8 (by decide)).read_store
     _ _).trans published.error⟩
-  have initial : SavedCalls (stepStores s.mem sp vm) sp vm bp ra := by
-    rw [mem]
-    obtain ⟨a, b, c, d, e, f, g, i, _⟩ := step_slots m sp vm bp ra
-    exact ⟨a, b, c, d, e, f, g, i⟩
   apply initial.keep
   intro off fits
   have gap : Apart (sp + 120) (sp + 368) 72 := DisjointRead.atOffsets _ (by decide)
@@ -61,6 +57,19 @@ theorem ReadOpcode.saved {bp ordinal count : Word}
     rfl
   rw [addr] at eq
   exact eq
+
+/-- The first call to executeOpcode retains the saved caller state and
+the tokenizer's original error data word. -/
+theorem ReadOpcode.saved {bp ordinal count : Word}
+    (path : ReadOpcode p s sp vm data bytes pos cap token rest ordinal count t)
+    (mem : s.mem = saved (incoming m sp ra) sp vm bp)
+    (apart : DisjointRead sp 440 vm 440) :
+    SavedCalls t.mem sp vm bp ra ∧ readLE t.mem (vm + 256) 8 = readLE s.mem (vm + 256) 8 := by
+  have initial : SavedCalls (stepStores s.mem sp vm) sp vm bp ra := by
+    rw [mem]
+    obtain ⟨a, b, c, d, e, f, g, i, _⟩ := step_slots m sp vm bp ra
+    exact ⟨a, b, c, d, e, f, g, i⟩
+  exact path.savedAfter initial apart
 
 /-- The first Step call consumes the first token of the selected
 script, retaining the caller's saved state and live inputs before

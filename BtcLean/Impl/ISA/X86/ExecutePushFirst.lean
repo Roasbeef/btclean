@@ -37,6 +37,48 @@ open BtcLean.Impl.ISA.Core.Heap (Preserved)
 variable {live : Word → Prop} {old pair script len sigCap capacity main alt ra : Word}
   {respond : State → Option State}
 
+/-- All saved links and protected reads survive a data push.
+The tokenizer error's data word is still zero. -/
+theorem PushedSlice.savedAt {outState : State} {d : Nat}
+    (done : PushedSlice p t (child old) vm main data bytes pos cap d 1003 token ordinal count u s)
+    (h : Success p live old fs vm pair m r script len sigCap main alt outState)
+    (clear : Clear old vm 440) (outside : DisjointRead main (24 * 1003) (child old) 440)
+    (free : StackClear live old) (room : d < 1003)
+    (saved : SavedCalls u.mem (child old) vm (r 5) ra)
+    (err : readLE u.mem (vm + 256) 8 = 0) (kept : Preserved live old 296 m u.mem) :
+    SavedCalls s.mem (child old) vm (r 5) ra ∧ readLE s.mem (vm + 256) 8 = 0 ∧
+      Preserved live old 296 m s.mem := by
+  have engine := (returnedFrame h).engine
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, items, _, _⟩ := h
+  obtain ⟨_, _, _, _, _, _, _, _, _, mem, _⟩ := done.back
+  have same {a : Word} {n : Nat} (fr : DisjointRead (child old) 152 a n)
+      (dep : DisjointRead (vm + 296) 8 a n)
+      (it : DisjointRead (StackPush.slot main d) 24 a n) : readLE s.mem a n = readLE u.mem a n := by
+    rw [mem]
+    exact pushMemory_read (d := d) (main := main) fr dep it _ _ _ _
+  have inside : 24 * d + 24 ≤ 24 * 1003 := by omega
+  have gap := separate clear
+  have low : DisjointRead (child old) 152 (child old + 368) 72 := by
+    simpa using (show DisjointRead (child old + 0#64) 152 (child old + 368) 72 from
+      DisjointRead.atOffsets _ (by decide))
+  have frame := (gap.flip.storeField 296 8 (by decide)).field 368 72 (by decide)
+  have stack := (outside.storeField (24 * d) 24 inside).field 368 72 (by decide)
+  refine ⟨saved.keep ?_, ?_, ?_⟩
+  · intro off fits
+    exact same (low.field off 8 fits) (frame.field off 8 fits)
+      (stack.field off 8 fits)
+  · have away := items.apart (engine.protectedSpan.mono fun _ ha => Or.inl ha)
+    exact (same
+      (fun i hi => le_trans (by decide) ((gap.field 256 8 (by decide)) i hi))
+      (DisjointRead.atOffsets _ (by decide))
+      ((away.storeField (24 * d) 24 inside).field 256 8 (by decide))).trans err
+  intro a n alive away
+  have fr := separate (free _ _ alive away)
+  have slot := items.apart (alive.mono fun _ ha => Or.inl (Or.inl ha))
+  exact (same (fun i hi => le_trans (by decide) (fr i hi))
+    ((engine.apart alive).storeField 296 8 (by decide))
+    (slot.storeField (24 * d) 24 inside)).trans (kept a n alive away)
+
 /-- All saved links and protected reads survive the first push.
 The tokenizer error's data word is still zero. -/
 theorem PushedSlice.saved {outState : State}
@@ -48,35 +90,7 @@ theorem PushedSlice.saved {outState : State}
     (err : readLE u.mem (vm + 256) 8 = 0) (kept : Preserved live old 296 m u.mem) :
     SavedCalls s.mem (child old) vm (r 5) ra ∧ readLE s.mem (vm + 256) 8 = 0 ∧
       Preserved live old 296 m s.mem := by
-  have engine := (returnedFrame h).engine
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, items, _, _⟩ := h
-  obtain ⟨_, _, _, _, _, _, _, _, _, mem, _⟩ := done.back
-  have same {a : Word} {n : Nat} (fr : DisjointRead (child old) 152 a n)
-      (dep : DisjointRead (vm + 296) 8 a n)
-      (it : DisjointRead (main + 0#64) 24 a n) : readLE s.mem a n = readLE u.mem a n := by
-    rw [mem]
-    exact pushMemory_read (d := 0) (main := main) fr dep it _ _ _ _
-  have gap := separate clear
-  have low : DisjointRead (child old) 152 (child old + 368) 72 := by
-    simpa using (show DisjointRead (child old + 0#64) 152 (child old + 368) 72 from
-      DisjointRead.atOffsets _ (by decide))
-  have frame := (gap.flip.storeField 296 8 (by decide)).field 368 72 (by decide)
-  have stack := (outside.storeField 0 24 (by decide)).field 368 72 (by decide)
-  refine ⟨saved.keep ?_, ?_, ?_⟩
-  · intro off fits
-    exact same (low.field off 8 fits) (frame.field off 8 fits)
-      (stack.field off 8 fits)
-  · have away := items.apart (engine.protectedSpan.mono fun _ ha => Or.inl ha)
-    exact (same
-      (fun i hi => le_trans (by decide) ((gap.field 256 8 (by decide)) i hi))
-      (DisjointRead.atOffsets _ (by decide))
-      ((away.storeField 0 24 (by decide)).field 256 8 (by decide))).trans err
-  intro a n alive away
-  have fr := separate (free _ _ alive away)
-  have slot := items.apart (alive.mono fun _ ha => Or.inl (Or.inl ha))
-  exact (same (fun i hi => le_trans (by decide) (fr i hi))
-    ((engine.apart alive).storeField 296 8 (by decide))
-    (slot.storeField 0 24 (by decide))).trans (kept a n alive away)
+  exact done.savedAt h clear outside free (by decide) saved err kept
 
 /-- Execute on the returned engine reaches Step with the exact
 first item, checked return and saved caller state. -/

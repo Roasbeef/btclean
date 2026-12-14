@@ -664,6 +664,15 @@ The machine disables CLEANSTACK, SIGPUSHONLY, MINIMALDATA and
 WITNESS. The selected input must have no witness if the specification
 checks it. Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePayloadSpend`.
 
+[X86.Execute.FirstPush.secondPush](../../BtcLean/Impl/ISA/X86/ExecuteSecondPush.lean)
+checks two pushes on the first script selected by the constructor.
+After the first push, Step checks the stack limit and returns
+with another token to read. Execute calls Step again with the
+saved cursor. The second push preserves the first stack slot and
+the script bytes it references. The proof ends at Step offset
+331 before the next depth check, allowing a remaining suffix.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteSecondPush`.
+
 [X86.Execute.newEngineFirstPush](../../BtcLean/Impl/ISA/X86/ExecutePushEntry.lean)
 starts before NewEngine parses either script. With WITNESS off
 and P2SH disabled or the template absent, the constructor makes
