@@ -1561,6 +1561,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.rejectWitness
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.WitnessCall.reject
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.returns_unexpected
+#assert_axioms BtcLean.Impl.ISA.X86.BuildWitness.callCheckWith
+#assert_axioms BtcLean.Impl.ISA.X86.BuildWitness.ToCheckWith.miss
+#assert_axioms BtcLean.Impl.ISA.X86.BuildWitness.leaveAbsent
+#assert_axioms BtcLean.Impl.ISA.X86.BuildWitness.returns_absent
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.FrameData.afterWitness
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.resumeWitness
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.WitnessCall.resume
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.returns_witnessAbsent
 #assert_axioms BtcLean.Impl.ISA.X86.BuildWitness.link
 #assert_axioms BtcLean.Impl.ISA.X86.BuildWitness.textAway
 #assert_axioms BtcLean.Impl.ISA.X86.BuildWitness.continueWrite

@@ -804,6 +804,11 @@ import BtcLean.Impl.ISA.X86.EngineWitnessReady
 import BtcLean.Impl.ISA.X86.EngineWitnessAccess
 import BtcLean.Impl.ISA.X86.EngineWitnessReject
 import BtcLean.Impl.ISA.X86.EngineWitnessUnexpected
+import BtcLean.Impl.ISA.X86.BuildWitnessMiss
+import BtcLean.Impl.ISA.X86.BuildWitnessAbsent
+import BtcLean.Impl.ISA.X86.EngineWitnessResume
+import BtcLean.Impl.ISA.X86.EngineWitnessRun
+import BtcLean.Impl.ISA.X86.EngineWitnessAbsent
 import BtcLean.Impl.ISA.X86.BuildWitnessLayout
 import BtcLean.Impl.ISA.X86.BuildWitnessCall
 import BtcLean.Impl.ISA.X86.BuildWitnessCheck

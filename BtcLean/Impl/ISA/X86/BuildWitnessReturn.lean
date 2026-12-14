@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.BuildWitnessCheck
+import BtcLean.Impl.ISA.X86.BuildWitnessMiss
 import BtcLean.Impl.ISA.X86.BuildWitnessBox
 
 /-!
@@ -46,25 +46,9 @@ theorem ToCheck.miss {start : State}
       t.regs 46 = start.regs 46 ∧ t.regs 47 = start.regs 47 ∧ t.regs 0 = 0 ∧
       Framed start.mem t.mem (frame sp) 161 ∧ readLE t.mem (frame sp + 88) 8 = start.regs 5 ∧
       readLE t.mem (frame sp + 96) 8 = readLE start.mem (frame sp + 96) 8 ∧
-      readLE t.mem (frame sp + 104) 8 = vm ∧ readLE t.mem (frame sp + 160) 1 = 1) := by
-  obtain ⟨pc, rs, flags, out, tls⟩ := s
-  obtain ⟨addr, top, _, thread, seg, lo, hi, arg, size, _, keep, dest, base, saved,
-    recv, witness⟩ := call
-  dsimp only at addr top thread seg lo hi arg size keep dest base saved recv witness
-  subst pc tls
-  have clear := textAway env.write env.test
-  obtain ⟨before, t, trace, ret, last, pc, rsp, _, g, fs, l, h, no, mem⟩ :=
-    returns_none (f := flags) (fs := start.fsBase) (keep.mapped clear env.check) env.test
-      (clear.storeField 8 8 (by decide)) (env.write.field 8 8 (by decide)) top
-      (by simpa using env.read.field 0 8 (by decide)) (by rw [dest]; decide)
-      (arg.trans ptr) (size.trans len) bound env.script (env.outside.storeField 8 8 (by decide))
-      (fun i hi => (keep.byte env.outside hi).trans (env.contents i hi)) absent
-  refine ⟨before, t, trace, ret, last, pc.trans dest, rsp, g.trans thread, fs,
-    l.trans lo, h.trans hi, no, ?_⟩
-  rw [mem]
-  refine ⟨Framed.write (by decide) keep, ?_⟩
-  simp (disch := decide) only [DisjointRead.read_field, base, saved, recv, engine, witness,
-    and_self]
+      readLE t.mem (frame sp + 104) 8 = vm ∧ readLE t.mem (frame sp + 160) 1 = 1) :=
+  ToCheckWith.miss (b := 1) call env.check env.test env.read env.write env.script env.outside
+    env.contents engine ptr len bound absent
 
 /-- A non-witness locking script, clear P2SH marker and nonempty
 witness return a boxed ErrWitnessUnexpected through the checked
