@@ -363,6 +363,14 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadGrow
 import BtcLean.Impl.ISA.RV64.EvalPayloadBoth
 import BtcLean.Impl.ISA.RV64.EvalPayloadRedispatch
 import BtcLean.Impl.ISA.RV64.EvalPayloadSecondCopy
+import BtcLean.Impl.ISA.RV64.EvalPayloadAppendLive
+import BtcLean.Impl.ISA.RV64.EvalPayloadAppendPath
+import BtcLean.Impl.ISA.RV64.EvalPayloadAppendInputs
+import BtcLean.Impl.ISA.RV64.EvalPayloadAppendRuntime
+import BtcLean.Impl.ISA.RV64.EvalPayloadAppend
+import BtcLean.Impl.ISA.RV64.EvalPayloadPair
+import BtcLean.Impl.ISA.RV64.EvalPayloadAfterAppend
+import BtcLean.Impl.ISA.RV64.EvalPayloadSecondGrowth
 import BtcLean.Impl.ISA.RV64.EvalOversize
 import BtcLean.Impl.ISA.RV64.EvalRejectSize
 import BtcLean.Impl.ISA.RV64.EvalDiscard

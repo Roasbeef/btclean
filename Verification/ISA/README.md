@@ -3353,6 +3353,13 @@ cases in [CoreSpendCheck.lean](CoreSpendCheck.lean) overwrite the
 old allocation and caller-saved registers during release. They
 include a change from 520 to 521 bytes.
 
+[Payload.secondGrowth](../../BtcLean/Impl/ISA/RV64/EvalPayloadSecondGrowth.lean)
+follows two complete pushes from the interpreter entry through the
+second insertion. The reader can reuse or grow its allocation. After
+the old array is freed, both stack slots point at their own payloads.
+The cursor advances by both encoded lengths. Any suffix is still unread.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadSecondGrowth`.
+
 [Payload.secondCopy](../../BtcLean/Impl/ISA/RV64/EvalPayloadSecondCopy.lean)
 checks dispatch when the second token is also a nonempty push of
 at most 520 bytes. The interpreter tests the length of the new

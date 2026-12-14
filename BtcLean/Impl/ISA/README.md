@@ -1434,6 +1434,9 @@ Checked claims:
   the new payload. The [stack copy](RV64/EvalPayloadPreserve.lean)
   retains every original byte. The [interpreter frame](RV64/EvalPayloadReadFits.lean)
   survives both a successful read and a malformed token.
+* [Eval.Payload.secondGrowth](RV64/EvalPayloadSecondGrowth.lean) checks
+  the second insertion through return, with both payloads, the reader
+  and the exact script suffix still available.
 * [Eval.Payload.secondCopy](RV64/EvalPayloadSecondCopy.lean)
   checks the RV64 call for the second insertion. The stack
   still holds the first payload. The second vector has the

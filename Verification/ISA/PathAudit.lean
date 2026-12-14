@@ -92,6 +92,7 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadSecond
 import BtcLean.Impl.ISA.RV64.EvalPayloadTwo
 import BtcLean.Impl.ISA.RV64.EvalPayloadBoth
 import BtcLean.Impl.ISA.RV64.EvalPayloadSecondCopy
+import BtcLean.Impl.ISA.RV64.EvalPayloadSecondGrowth
 import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
 import BtcLean.Impl.ISA.RV64.VerifyZeroNops
 import BtcLean.Impl.ISA.RV64.VerifyNumberSuffix
@@ -1000,6 +1001,7 @@ run_cmd do
     ``ISA.RV64.Eval.Payload.second,
     ``ISA.RV64.Eval.callCopyFull, ``ISA.RV64.Eval.Payload.ReadBack.dispatch,
     ``ISA.RV64.Eval.Payload.secondCopy,
+    ``ISA.RV64.Eval.Payload.append, ``ISA.RV64.Eval.Payload.secondGrowth,
     ``ISA.RV64.GetOp.checkedEnter, ``ISA.RV64.GetOp.readOne,
     ``ISA.RV64.GetOp.bodyOne, ``ISA.RV64.GetOp.returns_one,
     ``ISA.RV64.Eval.bounds, ``ISA.RV64.Eval.vectors, ``ISA.RV64.Eval.testCursor,
@@ -2176,6 +2178,38 @@ run_cmd do
           ``ISA.RV64.Eval.Payload.returns_released, ``ISA.RV64.Eval.retireAfter,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Payload.secondGrowth then
+      for part in [``ISA.RV64.Eval.Payload.appendPrior, ``ISA.RV64.Eval.Payload.appendStorage,
+          ``ISA.RV64.Eval.Payload.ReachedAppend.mapped,
+          ``ISA.RV64.Eval.Payload.CopiedReads.mapped, ``ISA.RV64.Eval.Payload.appendInputs,
+          ``ISA.RV64.Eval.Payload.AppendLibrary.after, ``ISA.RV64.Eval.Payload.ViaAppend.mapped,
+          ``ISA.RV64.Eval.Payload.append, ``ISA.RV64.Eval.Payload.pair,
+          ``ISA.RV64.Eval.Payload.afterAppend, ``ISA.RV64.Eval.Payload.secondCopy,
+          ``ISA.RV64.Eval.Payload.ReadBack.dispatch, ``ISA.RV64.Eval.Payload.second,
+          ``ISA.RV64.Eval.Payload.Following.grow, ``ISA.RV64.Eval.Payload.Following.readFits,
+          ``ISA.RV64.Eval.Payload.secondReader, ``ISA.RV64.Eval.Payload.insert,
+          ``ISA.RV64.Eval.Payload.following, ``ISA.RV64.Eval.Payload.CopiedReads.suffix,
+          ``ISA.RV64.Eval.Payload.SecondPath.buffer, ``ISA.RV64.Eval.callCopyFull,
+          ``ISA.RV64.StackCopy.returns_growth, ``ISA.RV64.StackCopy.allocateLarger,
+          ``ISA.RV64.StackCopy.reserveArray, ``ISA.RV64.StackCopy.requestDataAt,
+          ``ISA.RV64.StackCopy.copyLarger, ``ISA.RV64.StackCopy.transferAt,
+          ``ISA.RV64.StackCopy.moveLarger, ``ISA.RV64.StackCopy.moveExisting,
+          ``ISA.RV64.StackCopy.releaseSpans, ``ISA.RV64.StackCopy.returns_rearranged,
+          ``ISA.RV64.StackCopy.returns_moved, ``ISA.RV64.StackCopy.releaseOld,
+          ``ISA.RV64.StackCopy.installMoved, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.StackCopy.returns_payload, ``ISA.RV64.StackCopy.startFull,
+          ``ISA.RV64.StackCopy.requestFull, ``ISA.RV64.StackCopy.copyDataAt,
+          ``ISA.RV64.Memmove.invoke, ``ISA.RV64.StackCopy.relocate,
+          ``ISA.RV64.StackCopy.moveOne, ``ISA.Core.Relocated.advance,
+          ``ISA.RV64.StackCopy.cleanup, ``ISA.RV64.Eval.afterRead,
+          ``ISA.RV64.GetOp.checked_withRoom, ``ISA.RV64.GetOp.checked_vector,
+          ``ISA.RV64.GetOp.checkedGrowth, ``ISA.RV64.GetOp.checkedReleaseOld] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.RV64.Eval.Payload.returns_single, ``ISA.RV64.Eval.Payload.returns_push,
+          ``ISA.RV64.Eval.Payload.returns_released, ``ISA.RV64.Eval.copyDone,
+          ``ISA.RV64.Eval.successReady] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.Eval.Payload.secondCopy then
       for part in [``ISA.RV64.Eval.Payload.second, ``ISA.RV64.Eval.Payload.secondReader,
           ``ISA.RV64.Eval.Payload.Following.readFits, ``ISA.RV64.Eval.Payload.Following.grow,
