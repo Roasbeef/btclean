@@ -332,6 +332,7 @@ import BtcLean.Impl.ISA.X86.EvalPayloadSecond
 import BtcLean.Impl.ISA.X86.EvalPayloadBoth
 import BtcLean.Impl.ISA.X86.EvalPayloadReserve
 import BtcLean.Impl.ISA.X86.EvalPayloadAppend
+import BtcLean.Impl.ISA.X86.EvalPayloadTwo
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
@@ -1283,6 +1284,8 @@ run_cmd do
     ``ISA.X86.Eval.Payload.requestGrowth, ``ISA.X86.Eval.Payload.AtAppend.request,
     ``ISA.X86.Eval.Copy.callCopyFull, ``ISA.X86.Eval.Payload.dispatch,
     ``ISA.X86.Eval.Payload.ReadBack.appendCall,
+    ``ISA.X86.Eval.Payload.AtAppend.grow,
+    ``ISA.X86.Eval.Payload.secondGrowth,
     ``ISA.X86.Eval.Payload.secondInsertion,
     ``ISA.X86.Eval.Payload.callDelete, ``ISA.X86.Eval.Payload.release,
     ``ISA.X86.Eval.Payload.finish, ``ISA.X86.Eval.Payload.resume,
@@ -2602,6 +2605,25 @@ run_cmd do
       unless (env.find? n).get!.getUsedConstantsAsSet.contains
           ``ISA.X86.Eval.firstIterationCounters do
         throwError "{n} bypasses the linked counter initialization"
+    if n == ``ISA.X86.Eval.Payload.AtAppend.grow then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Eval.Payload.AtAppend.request, ``ISA.X86.StackCopy.fromRequest] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.StackCopy.requestFull, ``ISA.X86.StackCopy.requestDataAt,
+          ``ISA.X86.StackCopy.inlineByteAt, ``ISA.X86.StackCopy.bulkCopyAt,
+          ``ISA.X86.StackCopy.relocate] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.Eval.Payload.secondGrowth then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.Eval.Payload.secondInsertion,
+          ``ISA.X86.Eval.Payload.AtAppend.grow, ``ISA.X86.Eval.Payload.AtAppend.pair,
+          ``ISA.X86.Eval.Payload.LoopFrame.suffix] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.StackCopy.allocateGrowth, ``ISA.X86.StackCopy.copyGrowth,
+          ``ISA.X86.StackCopy.relocateGrowth, ``ISA.X86.StackCopy.moveOne,
+          ``ISA.X86.Memmove.invoke, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Core.Relocated.advance] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
     if n == ``ISA.X86.Eval.Payload.secondInsertion then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.X86.Eval.Payload.second, ``ISA.X86.Eval.Payload.ReadBack.restore,
