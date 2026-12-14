@@ -239,8 +239,9 @@ The caller supplies the loaded bytes and memory permissions at entry.
 [SpendImages](SpendImages.lean) contains the pinned entry bytes for
 both btcd and Core, plus the first 24 bytes of the Go allocation
 descriptors for the engine, script pair, stack items and bytes.
-[StackImages](StackImages.lean) binds the two btcd DupN helpers
-used by OP_DUP to the pinned executable bytes.
+[StackImages](StackImages.lean) binds both btcd DupN and OP_HASH160
+handlers, the digest allocation descriptors, the Hash160 and
+RIPEMD-160 wrappers, and both SHA-256 entry points.
 
 [WitnessImages](WitnessImages.lean) binds the linked btcd constructor
 helper and both witness program recognizers for each architecture.
@@ -1011,6 +1012,8 @@ the empty item. The two paths require different proofs.
 [EvalImages](EvalImages.lean) contains both linked EvalScript bodies
 and the separate x86-64 cold section. [SpendImages](SpendImages.lean)
 also identifies the static objects, guard words and runtime helpers.
+[CoreHashImages](CoreHashImages.lean) binds the constructor, Write
+and Finalize functions for SHA-256 and RIPEMD-160 on both targets.
 
 Checked claims:
 

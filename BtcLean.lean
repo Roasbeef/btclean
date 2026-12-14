@@ -136,6 +136,7 @@ import BtcLean.Impl.Btcd.RiscV.Proof
 import BtcLean.Impl.ISA.FinalityImages
 import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.EvalImages
+import BtcLean.Impl.ISA.CoreHashImages
 import BtcLean.Impl.ISA.Region
 import BtcLean.Impl.ISA.RegionLiteral
 import BtcLean.Impl.ISA.Dispatch

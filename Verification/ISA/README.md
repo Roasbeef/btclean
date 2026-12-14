@@ -476,7 +476,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 136
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 161
 code and data ranges, including the x86-64 cold sections of Core's two
 interpreters. To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
@@ -494,7 +494,16 @@ The first checked constructor return is described below.
 linked `(*stack).DupN` bodies on both btcd targets. The RV64 body
 occupies 430 bytes at 0x2d5cd8 and the x86-64 body occupies 532
 bytes at 0x79c420. The inventory checks both against the existing
-executable segments.
+executable segments. The same module contains both OP_HASH160
+handlers, their `[20]byte` type descriptors, the linked Hash160
+and RIPEMD-160 wrappers, SHA-256 and its RV64 trampoline.
+
+[CoreHashImages](../../BtcLean/Impl/ISA/CoreHashImages.lean) binds
+the SHA-256 and RIPEMD-160 constructors, `Write` and `Finalize`.
+Each constructor has two names at the same address. We select
+the complete-object constructor (`C1`) once. Each of the twelve
+entries identifies bytes from the original Core executable.
+The extraction alone makes no claim about their return values.
 
 [WitnessImages](../../BtcLean/Impl/ISA/WitnessImages.lean) records
 the bytes for `(*Engine).buildWitnessProgram`, `IsWitnessProgram`
