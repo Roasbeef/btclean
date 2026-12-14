@@ -3076,6 +3076,14 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 SHA-256 constructor return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWrite.lean)
+checks the guard, the eight low-word stores, the zero input
+count and the reloaded link. The caller obtains both key pointers
+from the third stack slot. It calls Write at `0x66eb84` with the
+copied key and their difference as the length. The proof stops
+at the method entry. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWrite`.
+
 The [RV64 SHA-256 constructor call](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashShaCall.lean)
 clears thirteen words at stack offset 1352 and calls `0x66eb06`
 with that address in x10 and a link to `EvalScript + 13000`.

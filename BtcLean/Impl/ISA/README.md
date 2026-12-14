@@ -1666,6 +1666,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.callWrite](RV64/VerifyKeyHashWrite.lean)
+  checks the SHA-256 constructor through its return and reaches
+  Write with the copied key, eight initial words and zero count.
 * [RV64.VerifySplitFixture.KeyHash.callSha](RV64/VerifyKeyHashShaCall.lean)
   reaches the linked SHA-256 constructor with 13 cleared words,
   a readable key, all six executable hash images and the original

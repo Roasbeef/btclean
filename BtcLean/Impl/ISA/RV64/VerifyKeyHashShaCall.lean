@@ -32,8 +32,8 @@ set_option maxRecDepth 65536
 /-- The reached constructor retains the interpreter's saved
 guard, both older stack items, the copied key and the complete
 unread suffix of the locking program. -/
-def Constructor (sig hash signature key : List UInt8) : Prop :=
-  ∃ ptr address array fresh t call out back u v,
+def ConstructorAt (sig hash signature key : List UInt8) (ptr address array fresh : Word)
+    (t call out back u v : State) : Prop :=
     let items := [(ptr, signature), (address, key), (fresh, key)]
     ShaAt sig hash signature key ptr address array fresh t call out back u ∧
     AtCtor u v ∧ v.regs 20 = array + 48 ∧
@@ -46,6 +46,11 @@ def Constructor (sig hash signature key : List UInt8) : Prop :=
     Core.Output.Holds v.mem (array + 48) fresh (fresh + word key.length) key ∧
     ∃ r, r 10 = sp + 56 ∧
       Eval.Payload.Sequence.Inherited permissions live v.mem r items array 4
+
+/-- The linked constructor is reachable with the indicated items. -/
+def Constructor (sig hash signature key : List UInt8) : Prop :=
+  ∃ ptr address array fresh t call out back u v,
+    ConstructorAt sig hash signature key ptr address array fresh t call out back u v
 
 /-- From the two pushes and the 20-byte locking hash the actual
 interpreter reaches the SHA-256 constructor with all live inputs. -/
