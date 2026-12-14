@@ -1363,6 +1363,15 @@ and stack depth keep their original values. This lets the caller
 recover the locking header when it finishes scriptSig.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteUnlockLoop`.
 
+[The x86-64 script switch](../../BtcLean/Impl/ISA/X86/ExecuteSwitchPreserved.lean)
+preserves reads in the original engine and script pair outside six
+mutable fields or ranges. The actual switch resets the code separator.
+[The next DUP](../../BtcLean/Impl/ISA/X86/ExecuteSwitchPair.lean)
+retains reads disjoint from its call frames, stack array and affected
+engine fields. The proof includes both checked Step calls and the
+modeled DropN conversion. Replay with
+`lake build BtcLean.Impl.ISA.X86.ExecuteSwitchPair`.
+
 [X86.Execute.executeSwitchSequence](../../BtcLean/Impl/ISA/X86/ExecuteSwitchSequence.lean)
 starts from a returned engine with 1 to 1,000 nonempty scriptSig
 pushes and a nonempty parsed locking script. The DropN conversion

@@ -3374,6 +3374,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.AtLock.fieldsAt
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.AtLock.readyAt
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.PushStage.destination
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.LockRead.apart
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.LockRead.held
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.AtLock.kept
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.AtLock.fieldsFrom
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.executeSwitchHolding
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.executeSwitchDupHolding
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.DupAfter.againWithMemory
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.executePairDupHolding
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.executeSwitchSequence
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.PushItems.lastSlot
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.executeSwitchDup

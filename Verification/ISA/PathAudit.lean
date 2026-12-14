@@ -5691,8 +5691,9 @@ private def forEachCheckedPath
         for part in parts do
           unless direct.contains part do throwError "{entry} missing direct edge to {part}"
       for part in [``ISA.Spend.SplitFixture.entry, ``ISA.Spend.SplitFixture.ordered,
-          ``ISA.X86.Execute.executeSwitchSequence, ``ISA.X86.Execute.executeSwitchDup,
-          ``ISA.X86.Execute.Handler.dup, ``ISA.X86.Execute.dupOne, ``ISA.X86.Execute.DupAfter.again,
+          ``ISA.X86.Execute.executeSwitchHolding, ``ISA.X86.Execute.executeSwitchDupHolding,
+          ``ISA.X86.Execute.Handler.dup, ``ISA.X86.Execute.dupOne,
+          ``ISA.X86.Execute.DupAfter.againWithMemory,
           ``ISA.X86.Execute.repeatAfter, ``ISA.X86.Execute.convert,
           ``ISA.SpendImages.btcdAMD64DupN, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
@@ -11269,18 +11270,27 @@ run_cmd
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Execute.executeSwitchSequence then
       for (entry, parts) in [
-          (n, [``ISA.X86.Execute.executePushSequenceFramed,
+          (n, [``ISA.X86.Execute.executeSwitchHolding]),
+          (``ISA.X86.Execute.executeSwitchDup, [``ISA.X86.Execute.executeSwitchDupHolding]),
+          (``ISA.X86.Execute.executePairDup, [``ISA.X86.Execute.executePairDupHolding]),
+          (``ISA.X86.Execute.DupAfter.again, [``ISA.X86.Execute.DupAfter.againWithMemory]),
+          (``ISA.X86.Execute.AtLock.fieldsFrom, [``ISA.X86.Execute.AtLock.kept,
+            ``ISA.X86.Execute.LockRead.apart, ``ISA.X86.Execute.LockRead.held]),
+          (``ISA.X86.Execute.executeSwitchHolding, [``ISA.X86.Execute.AtLock.fieldsFrom,
+            ``ISA.X86.Execute.executePushSequenceFramed,
             ``ISA.X86.Execute.PushStage.destination, ``ISA.X86.Execute.PushStage.result,
             ``ISA.X86.Execute.SwitchFields.ofFrame, ``ISA.X86.Execute.PushResult.dropAt,
             ``ISA.X86.Execute.DropAt.afterLive, ``ISA.X86.Execute.SwitchFields.droppedAt,
             ``ISA.X86.Execute.switchAt, ``ISA.X86.Execute.AtLock.readyAt,
             ``ISA.X86.Execute.PushItems.keep]),
-          (``ISA.X86.Execute.executeSwitchDup, [n, ``ISA.X86.Execute.PushReady.dup,
+          (``ISA.X86.Execute.executeSwitchDupHolding, [``ISA.X86.Execute.executeSwitchHolding,
+            ``ISA.X86.Execute.PushReady.dup,
             ``ISA.X86.Execute.PushItems.lastSlot, ``ISA.X86.Execute.PushItems.keep]),
-          (``ISA.X86.Execute.executePairDup, [``ISA.X86.Execute.executeSwitchDup,
-            ``ISA.X86.Execute.DupAfter.again, ``ISA.X86.Execute.PushItems.keep,
+          (``ISA.X86.Execute.executePairDupHolding, [``ISA.X86.Execute.executeSwitchDupHolding,
+            ``ISA.X86.Execute.ReadOpcode.kept, ``ISA.X86.Execute.DupBack.read,
+            ``ISA.X86.Execute.DupAfter.againWithMemory, ``ISA.X86.Execute.PushItems.keep,
             ``ISA.X86.Execute.PushItem.keep]),
-          (``ISA.X86.Execute.DupAfter.again, [``ISA.X86.Execute.repeatAfter,
+          (``ISA.X86.Execute.DupAfter.againWithMemory, [``ISA.X86.Execute.repeatAfter,
             ``ISA.X86.Execute.AtRepeat.restore]),
           (``ISA.X86.Execute.PushedSlice.again, [``ISA.X86.Execute.repeatAfter]),
           (``ISA.X86.Execute.AtRepeat.readyWith, [``ISA.X86.Execute.AtRepeat.restore])] do

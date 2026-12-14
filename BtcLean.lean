@@ -2112,6 +2112,7 @@ import BtcLean.Impl.ISA.X86.ExecuteHashEntry
 import BtcLean.Impl.ISA.X86.ExecuteHashStep
 import BtcLean.Impl.ISA.X86.ExecuteDupEffects
 import BtcLean.Impl.ISA.X86.ExecuteDupAfter
+import BtcLean.Impl.ISA.X86.ExecuteSwitchPreserved
 import BtcLean.Impl.ISA.X86.ExecuteSwitchSequence
 import BtcLean.Impl.ISA.X86.ExecuteSwitchDup
 import BtcLean.Impl.ISA.X86.ExecuteDupAgain

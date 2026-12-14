@@ -1083,6 +1083,9 @@ Checked claims:
 * [X86.Execute.executePushSequenceFramed](X86/ExecuteUnlockLoop.lean)
   also preserves the selected engine's script pointer, version and
   other reads outside the dispatch loop's write regions.
+* [X86.Execute.executePairDupHolding](X86/ExecuteSwitchPair.lean)
+  preserves the engine prefix and both script headers through the
+  script switch, then bounds all writes of the first locking DUP.
 * [X86.Execute.executeSwitchSequence](X86/ExecuteSwitchSequence.lean)
   preserves up to 1,000 unlocking pushes through the script switch.
   [OP_DUP](X86/ExecuteSwitchDup.lean) copies the last slice header.

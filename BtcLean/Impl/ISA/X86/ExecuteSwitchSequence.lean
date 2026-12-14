@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.ExecuteSwitch
+import BtcLean.Impl.ISA.X86.ExecuteSwitchPreserved
 import BtcLean.Impl.ISA.X86.ExecuteUnlockLoop
 import BtcLean.Impl.ISA.X86.ExecutePushDrop
 
@@ -54,10 +54,9 @@ theorem PushStage.destination
   simp only [List.length_append, List.length_singleton] at depth
   exact post.done.switchReceiver path (by omega) (separate clear) outside
 
-/-- Execute switches from an arbitrary nonempty unlocking push
-sequence to the supplied locking script. Step starts at byte zero
-with fresh counters and every original slice still on the stack. -/
-theorem executeSwitchSequence
+/-- Switching scripts retains all reads in the transaction, static
+engine fields and original script headers after the last Step. -/
+theorem executeSwitchHolding
     (ret : Returned p live respond old fs vm pair main alt r f m script (word bytes.length)
       sigCap s)
     (env : Setup p live old m) (images : Images p live old m)
@@ -81,7 +80,8 @@ theorem executeSwitchSequence
         (invoke s ra) v ∧
       PushReady live m old fs vm main (r 5) ra (r 14) (r 0) 1 pk 0 (r 1).toNat tokens.length 0 0 v ∧
       Plain v.mem vm 1 ∧ CleanOff v.mem vm ∧ readLE v.mem (vm + 168) 8 = 0 ∧
-      PushItems p v.mem main script bytes.length sigCap.toNat tokens := by
+      PushItems p v.mem main script bytes.length sigCap.toNat tokens ∧
+      LockFields vm pair s.mem v.mem := by
   have ne := nonzeroScript nonempty bound
   obtain ⟨_, w, trace, writes, stage⟩ := executePushSequenceFramed ret env images image first
     code stack free apart outside (ite_eq_right ne) (ite_eq_right ne) (ite_eq_right ne)
@@ -110,7 +110,42 @@ theorem executeSwitchSequence
   obtain ⟨ready, plain, policy, reset, after⟩ := lock.readyAt inputs obj.engine env image second
     retained depth free access outside space.away valid parsed
   have items := done.items.keep first done.kept retained same
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, array, _, _⟩ := id h
   exact ⟨v, via.append enter, ready, plain, policy, reset,
-    items.keep first retained ready.kept after⟩
+    items.keep first retained ready.kept after, lock.fieldsFrom writes regions keep clear headers
+      space.away (array.apart obj.array.protectedSpan)⟩
+
+/-- Execute switches from an arbitrary nonempty unlocking push
+sequence to the supplied locking script. Step starts at byte zero
+with fresh counters and every original slice still on the stack. -/
+theorem executeSwitchSequence
+    (ret : Returned p live respond old fs vm pair main alt r f m script (word bytes.length)
+      sigCap s)
+    (env : Setup p live old m) (images : Images p live old m)
+    (image : ParserImage p live m old (r 14))
+    (first : ParseInput p live m old (r 14) script sigCap bytes)
+    (second : ParseInput p live m old (r 14) (r 0) (r 1) pk)
+    (code : DispatchImages p live old m)
+    (stack : r 4 = old + 200) (free : StackClear live old)
+    (apart : ∀ vm pair t, ViaPair p live respond old fs vm pair r f m t →
+      Clear old vm 440 ∧ Clear old pair 48)
+    (outside : DisjointRead main (24 * 1003) (child old) 440)
+    (drop : DropImages p live old m) (regions : SwitchLive live protect old vm pair main)
+    (occupied : Span protect main (24 * tokens.length))
+    (runtime : Runtime p respond protect (invoke s ra))
+    (clean : (((r 8).truncate 32).zeroExtend 64).getLsbD 5 = false)
+    (nonempty : 0 < bytes.length) (bound : bytes.length ≤ 10000)
+    (seq : Spend.PushSequence bytes tokens) (depth : tokens.length ≤ 1000)
+    (length : r 3 = word pk.length) (nz : r 3 ≠ 0) (valid : 0 < pk.length)
+    (parsed : Spend.Parses pk) :
+    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46
+        (invoke s ra) v ∧
+      PushReady live m old fs vm main (r 5) ra (r 14) (r 0) 1 pk 0 (r 1).toNat tokens.length 0 0 v ∧
+      Plain v.mem vm 1 ∧ CleanOff v.mem vm ∧ readLE v.mem (vm + 168) 8 = 0 ∧
+      PushItems p v.mem main script bytes.length sigCap.toNat tokens := by
+  obtain ⟨v, run, ready, plain, policy, sep, items, _⟩ :=
+    executeSwitchHolding ret env images image first second code stack free apart outside drop
+      regions occupied runtime clean nonempty bound seq depth length nz valid parsed
+  exact ⟨v, run, ready, plain, policy, sep, items⟩
 
 end BtcLean.Impl.ISA.X86.Execute
