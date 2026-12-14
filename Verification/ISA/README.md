@@ -1929,6 +1929,21 @@ caller's stack pointer. The replay checks both saves and the
 clearing of three initially nonzero pointers before the second
 request. The two proofs stop before the payload allocation returns.
 
+[Verify.saveNumber](../../BtcLean/Impl/ISA/RV64/VerifyCopyNumberSaved.lean)
+follows the response through the inline copy and all three writes to
+the saved stack header. For up to 201 NOPs and OP_1 through OP_16 in
+the input script, the verifier reaches offset 254 with two stacks in
+separate allocations. Both hold the input number, the P2SH bit remains
+set and the chosen witness survives. This uses four allocation
+responses in all. The last one supplies one byte clear of both headers,
+the source byte and both frames. The checked execution ends before
+the locking script setup. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyCopyNumberSaved`.
+
+The 12 P2SH replays in `CoreSpendCheck.lean` continue to the second
+interpreter entry. They check both stacks, the copied byte and an
+adjacent marker to catch an over-wide store.
+
 [Verify.returns_opcodeFailure](../../BtcLean/Impl/ISA/RV64/VerifyOpcodeFailure.lean)
 checks the first nonempty script with SIGPUSHONLY off. It covers
 0 through 201 OP_NOPs followed by any of 140

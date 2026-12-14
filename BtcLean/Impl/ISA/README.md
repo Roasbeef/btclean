@@ -1203,6 +1203,10 @@ Checked claims:
   [Verify.reachCopyPayload](RV64/VerifyCopyPair.lean) reaches that
   call from the numeric input with its original byte intact and
   three cleared pointers in the new header.
+* [Verify.saveNumber](RV64/VerifyCopyNumberSaved.lean) checks
+  the next allocation and the inline one-byte copy. The original
+  stack and saved stack each hold the same positive number when
+  the verifier reaches the locking script setup.
 * [Eval.handlerAt](RV64/EvalFirstHandler.lean) checks dispatch
   from a decoded one-byte token at any active position with the
   mask and empty work vectors intact, excluding OP_CODESEPARATOR.

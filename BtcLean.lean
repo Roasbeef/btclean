@@ -254,6 +254,11 @@ import BtcLean.Impl.ISA.RV64.VerifyCopyStart
 import BtcLean.Impl.ISA.RV64.VerifyCopySource
 import BtcLean.Impl.ISA.RV64.VerifyCopyResponse
 import BtcLean.Impl.ISA.RV64.VerifyCopyPair
+import BtcLean.Impl.ISA.RV64.VerifyCopyByte
+import BtcLean.Impl.ISA.RV64.VerifyCopyInstall
+import BtcLean.Impl.ISA.RV64.VerifyCopyFinish
+import BtcLean.Impl.ISA.RV64.VerifyCopyReady
+import BtcLean.Impl.ISA.RV64.VerifyCopyNumberSaved
 import BtcLean.Impl.ISA.RV64.VerifyFalse
 import BtcLean.Impl.ISA.RV64.VerifyZeroEntry
 import BtcLean.Impl.ISA.RV64.VerifyZeroFrame
