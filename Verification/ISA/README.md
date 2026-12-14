@@ -1423,6 +1423,16 @@ both slice headers and payloads, both stacks and the P2SH marker at
 engine offset 82. Only the three enabled matches per binary set it.
 These 24 cases per target stop at the constructor return.
 
+Six more cases per target use active P2SH and select each of the
+three inputs twice. Both unlocking scripts push an OP_NOP byte as
+data. A second OP_NOP stops the first scan before a truncated
+PUSHDATA2. The second script omits that opcode, so the scanner
+reaches the malformed push. EngineCheck checks the four strings
+passed to concatstring4 and the error 27 copy on that path. Both
+cases return a nil engine and error 48 with the 35-byte message
+`pay to script hash is not push only`. The paths take two and four
+runtime calls respectively, including the engine allocation.
+
 [RV64.EngineWitness.agrees](../../BtcLean/Impl/ISA/RV64/EngineWitnessAgreement.lean)
 gives one closed instance of the positive path. The first of
 [three inputs](../../BtcLean/Impl/ISA/Spend/PositiveExample.lean)

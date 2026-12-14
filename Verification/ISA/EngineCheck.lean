@@ -8,18 +8,18 @@ import BtcLean.Impl.ISA.X86.EngineWitnessZeroMemory
   # RV64 and x86-64 btcd constructor and execution replays
 
   Use the pinned fork executables and run NewEngine followed by Execute.
-  The only synthetic transitions are newobject, makeslice and convT.
+  The modeled runtime calls are newobject, makeslice, convT and concatstring4.
   The linked caller chooses the allocation type and the boxing payload.
   Both the ignored DropN error and any final rejection are checked.
   OP_0 OP_NOP must reject after advancing the tokenizer twice.
   The OP_1 and OP_0 OP_NOP fixtures are compared with both initialized ELF replays.
-  Additional constructor runs check pushed data and the P2SH marker.
+  Additional runs check pushed data, the P2SH marker and early rejection.
 -/
 
 namespace EngineCheck
 
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
-open BtcLean.Impl.ISA.Tokenizer (word errorType record)
+open BtcLean.Impl.ISA.Tokenizer (word errorType record messageSize message)
 open BtcLean.Impl.Btcd.RiscV (Word Memory store64 storeLE readLE)
 
 private def vm : Word := 0x4000000
@@ -60,6 +60,47 @@ private def dropped (m : Memory) (a : Word) : Bool :=
 private def rejected (m : Memory) (a : Word) : Bool :=
   boxed m a 10 "false stack entry at end of script execution"
 
+-- Both scripts start with a push of OP_NOP as data. The first
+-- scanner must stop at the live OP_NOP before the truncated length.
+-- The second scanner must reach that length and report error 27.
+private inductive Decline where
+  | nonPush
+  | truncated
+
+private def Decline.script : Decline → List UInt8
+  | .nonPush => [0x4c, 1, 0x61, 0x61, 0x4d]
+  | .truncated => [0x4c, 1, 0x61, 0x4d]
+
+-- Count the engine allocation and constructor error copy on both paths.
+-- The malformed path also concatenates a message and boxes error 27.
+private def Decline.calls : Decline → Nat
+  | .nonPush => 2
+  | .truncated => 4
+
+private def notPushOnly (m : Memory) (a : Word) : Bool :=
+  boxed m a 48 "pay to script hash is not push only"
+
+private def truncated : String :=
+  "opcode OP_PUSHDATA2 requires more bytes than the script has remaining"
+
+-- The constructor-only trials use a nonempty unlocking script.
+-- The other trials continue into Execute with the returned engine.
+private inductive Trial where
+  | single (op : Word)
+  | zeroNop
+  | pushes (bytes : List UInt8)
+  | decline (reason : Decline)
+
+private def Trial.first : Trial → Word
+  | .single op => op
+  | _ => 0
+
+private def Trial.size : Trial → Word
+  | .single _ => 1
+  | .zeroNop => 2
+  | .pushes bytes => word bytes.length
+  | .decline _ => 23
+
 -- The two binaries use the same Go types and different linked addresses.
 private structure Image where
   opcodes : Word
@@ -76,8 +117,11 @@ private structure Image where
 private def Image.isRuntime (i : Image) (pc : Word) : Bool :=
   pc == i.newObject || pc == i.makeSlice || pc == i.convT
 
-private def runtime (i : Image) (m : Memory) (pc a b c op : Word) (count : Nat) :
+private def runtime (i : Image) (m : Memory) (pc a b c : Word) (trial : Trial) (count : Nat) :
     Option (Word × Memory) := do
+  if let .decline _ := trial then
+    guard (pc == (if count == 0 then i.newObject else i.convT))
+  let op := trial.first
   let size := readLE m a 8
   if pc == i.newObject then
     if count == 0 then
@@ -100,11 +144,35 @@ private def runtime (i : Image) (m : Memory) (pc a b c op : Word) (count : Nat) 
     a == readLE m (i.errorTable + 8) 8 && size == 24)
   let src := b
   let drop := count == (if op == 0 then 4 else 5)
-  guard (if drop then dropped m src else op == 0 && count == 5 && rejected m src)
-  let dest := if drop then discarded else failure
+  let dest ← match trial with
+    | .decline reason => do
+      if count == 2 then
+        guard (reason.calls == 4 && readLE m (src + 8) 8 == payload && boxed m src 27 truncated)
+        pure discarded
+      else
+        guard (count + 1 == reason.calls && notPushOnly m src)
+        pure failure
+    | _ => do
+      guard (if drop then dropped m src else op == 0 && count == 5 && rejected m src)
+      pure (if drop then discarded else failure)
   let m := ([0, 8, 16] : List Word).foldl
     (fun heap i => store64 heap (dest + i) (readLE m (src + i) 8)) m
   return (dest, m)
+
+-- Check the four argument strings before returning their concatenation.
+private def concat (trial : Trial) (count : Nat) (m : Memory) (buf : Word)
+    (parts : List (Word × Word)) : Option Memory := do
+  let .decline .truncated := trial | none
+  guard (count == 1 && buf == 0 && messageSize parts == truncated.toUTF8.size)
+  let bytes := message m parts
+  guard (bytes == truncated.toUTF8.data.toList.map UInt8.toBitVec)
+  return fun p => if h : (p - payload).toNat < bytes.length then
+    bytes[(p - payload).toNat] else m p
+
+private def declined (i : Image) (m : Memory) (reason : Decline) (calls : Nat)
+    (a b c : Word) : Bool :=
+  calls == reason.calls && a == 0 && b == i.errorTable && c == failure &&
+    notPushOnly m failure && (calls == 2 || boxed m discarded 27 truncated)
 
 private def header (m : Memory) (a data len cap : Word) : Bool :=
   readLE m a 8 == data && readLE m (a + 8) 8 == len && readLE m (a + 16) 8 == cap
@@ -123,7 +191,7 @@ private def locking : List UInt8 :=
 private def template (first size last : UInt8) : List UInt8 :=
   [first, size] ++ List.replicate 20 0 ++ [last]
 
-private def withPushes (m : Memory) (index : Word) (locking : List UInt8) : Memory :=
+private def withPushes (m : Memory) (index : Word) (locking unlocking : List UInt8) : Memory :=
   let a := 0x4028 + 256 * index
   let m := store64 (store64 (store64 m a 0x1200) (a + 8) (word unlocking.length)) (a + 16) 8
   fun p =>
@@ -178,22 +246,6 @@ private def checkWitness (arch script : String) (count : Nat) (entry regs : Nat 
         throw (IO.userError s!"{arch} {script} fixture disagrees at {a}.")
   IO.println s!"{arch} {script} fixture matched the replay registers and all populated intervals."
 
--- The constructor-only trials use a nonempty unlocking script.
--- The other trials continue into Execute with the returned engine.
-private inductive Trial where
-  | single (op : Word)
-  | zeroNop
-  | pushes (bytes : List UInt8)
-
-private def Trial.first : Trial → Word
-  | .single op => op
-  | _ => 0
-
-private def Trial.size : Trial → Word
-  | .single _ => 1
-  | .zeroNop => 2
-  | .pushes bytes => word bytes.length
-
 namespace RV64
 
 open BtcLean.Impl.Btcd.RiscV (State step)
@@ -238,13 +290,14 @@ private def prepare (file : ByteArray) (index flags : Word) (trial : Trial) : St
   let op := trial.first
   let s : State :=
     ⟨btcdRV64NewEngineBase, entry index flags, loaded file index op⟩
-  let cap := match trial with | .pushes _ => 96 | _ => trial.size
+  let cap := match trial with | .pushes _ | .decline _ => 96 | _ => trial.size
   let r := s.regs
   let regs := fun j => if j == 11 then trial.size else if j == 12 then cap else r j
   let mem := match trial with
     | .single _ => s.mem
     | .zeroNop => storeLE 1 s.mem 0x1001 0x61
-    | .pushes locking => withPushes s.mem index locking
+    | .pushes locking => withPushes s.mem index locking unlocking
+    | .decline why => withPushes s.mem index (template 0xa9 20 0x87) why.script
   { s with regs, mem }
 
 private def checkFixtures (file : ByteArray) (arch : String) : IO Unit := do
@@ -261,8 +314,17 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
   let mut execute := false
   let mut calls := 0
   for _ in [:1500] do
-    if image.isRuntime s.pc then
-      let some (ptr, heap) := runtime image s.mem s.pc (s.regs 10) (s.regs 11) (s.regs 12) op calls
+    if s.pc == btcdRV64ConcatString4Base then
+      let parts := BtcLean.Impl.ISA.RV64.Next.strings s.regs
+      let some heap := concat trial calls s.mem (s.regs 10) parts
+        | throw (IO.userError s!"Bad concatstring4 request at call {calls}.")
+      calls := calls + 1
+      let reply := response s payload heap
+      let regs := fun j => if j == 11 then word (messageSize parts) else reply.regs j
+      s := { reply with regs }
+    else if image.isRuntime s.pc then
+      let some (ptr, heap) :=
+          runtime image s.mem s.pc (s.regs 10) (s.regs 11) (s.regs 12) trial calls
         | throw (IO.userError s!"Unexpected call {calls} at {s.pc}, link {s.regs 1}.")
       calls := calls + 1
       s := response s ptr heap
@@ -274,6 +336,10 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
       unless readLE s.mem s.pc 4 == 0x8067 && next.regs 2 == 0x8000 &&
           readLE next.mem 0x8000 8 == 0x5000 && next.regs 27 == 0x6000 do
         throw (IO.userError s!"Bad return from {s.pc}.")
+      if let .decline why := trial then
+        unless declined image next.mem why calls (next.regs 10) (next.regs 11) (next.regs 12) do
+          throw (IO.userError s!"Unexpected P2SH rejection for {index}, {why.script}.")
+        return
       if let .pushes locking := trial then
         unless calls == 4 &&
             parsed next.mem (next.regs 10) (next.regs 11) (next.regs 12) index flags locking do
@@ -339,13 +405,14 @@ private def prepare (file : ByteArray) (index flags : Word) (trial : Trial) : St
   let op := trial.first
   let s : State :=
     ⟨btcdAMD64NewEngineBase, entry index flags, .unknown, loaded file index op, 0⟩
-  let cap := match trial with | .pushes _ => 96 | _ => trial.size
+  let cap := match trial with | .pushes _ | .decline _ => 96 | _ => trial.size
   let r := s.regs
   let regs := fun j => if j == 3 then trial.size else if j == 1 then cap else r j
   let mem := match trial with
     | .single _ => s.mem
     | .zeroNop => storeLE 1 s.mem 0x1001 0x61
-    | .pushes locking => withPushes s.mem index locking
+    | .pushes locking => withPushes s.mem index locking unlocking
+    | .decline why => withPushes s.mem index (template 0xa9 20 0x87) why.script
   { s with regs, mem }
 
 private def checkFixtures (file : ByteArray) (arch : String) : IO Unit := do
@@ -362,8 +429,17 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
   let mut execute := false
   let mut calls := 0
   for _ in [:1500] do
-    if image.isRuntime s.pc then
-      let some (ptr, heap) := runtime image s.mem s.pc (s.regs 0) (s.regs 3) (s.regs 1) op calls
+    if s.pc == btcdAMD64ConcatString4Base then
+      let parts := BtcLean.Impl.ISA.X86.Next.strings s.regs
+      let some heap := concat trial calls s.mem (s.regs 0) parts
+        | throw (IO.userError s!"Bad concatstring4 request at call {calls}.")
+      calls := calls + 1
+      let reply := response s payload heap
+      let regs := fun j => if j == 3 then word (messageSize parts) else reply.regs j
+      s := { reply with regs }
+    else if image.isRuntime s.pc then
+      let some (ptr, heap) :=
+          runtime image s.mem s.pc (s.regs 0) (s.regs 3) (s.regs 1) trial calls
         | throw (IO.userError s!"Unexpected call {calls} at {s.pc}, at SP {s.regs 4}.")
       calls := calls + 1
       s := response s ptr heap
@@ -376,6 +452,10 @@ private def run (file : ByteArray) (index flags : Word) (trial : Trial) : IO Uni
           next.regs 5 == 0x7318 && next.regs 46 == 0 && next.regs 47 == 0 &&
           readLE next.mem 0x8000 8 == 0x5000 && next.regs 14 == 0x6000 do
         throw (IO.userError s!"Bad return from {s.pc}.")
+      if let .decline why := trial then
+        unless declined image next.mem why calls (next.regs 0) (next.regs 3) (next.regs 1) do
+          throw (IO.userError s!"Unexpected P2SH rejection for {index}, {why.script}.")
+        return
       if let .pushes locking := trial then
         unless calls == 4 &&
             parsed next.mem (next.regs 0) (next.regs 3) (next.regs 1) index flags locking do
@@ -428,3 +508,7 @@ def main (args : List String) : IO Unit := do
             EngineCheck.template 0xa9 19 0x87, EngineCheck.template 0xa9 20 0x88] do
           run file index flags (.pushes candidate)
     IO.println s!"{arch} btcd checked 24 P2SH markers for matching and nonmatching scripts."
+    for index in [0, 1, 2] do
+      run file index 1 (.decline .nonPush)
+      run file index 1 (.decline .truncated)
+    IO.println s!"{arch} btcd rejected six P2SH inputs with the expected error copies."
