@@ -958,6 +958,10 @@ Checked claims:
 * [Spend.agree_numberSuffix](Spend/NumberSuffixAgreement.lean)
   proves the same four-way acceptance with up to 201 following
   OP_NOPs. All four entries use the same positive opcode and count.
+* [Spend.scriptCheck_zeroOverLimit and scriptCheck_numberOverLimit](Spend/ZeroNops.lean)
+  prove that the independent evaluator rejects OP_0 through OP_16
+  followed by 202 OP_NOPs. The operation count fails before the
+  truth or witness check.
 * [RV64.EngineWitness.agrees](RV64/EngineWitnessAgreement.lean) constructs
   one btcd entry for [the three-input OP_1 example](Spend/PositiveExample.lean).
   The checked constructor and Execute return the independent verdict

@@ -1645,6 +1645,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_zeroNops
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_zeroNops
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_zeroNops
+#assert_axioms BtcLean.Impl.ISA.Spend.eval_zeroOverLimit
+#assert_axioms BtcLean.Impl.ISA.Spend.eval_numberOverLimit
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_zeroOverLimit
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_zeroOverLimit
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_numberOverLimit
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_numberOverLimit
 #assert_axioms BtcLean.Impl.ISA.X86.NewEngine.returns_widthOneUnlessHash
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.countNopAt
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.nopOutputAt_framed
