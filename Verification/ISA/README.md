@@ -2348,6 +2348,14 @@ protects the private allocation count and the resolved memmove
 slot against writes from the linked instructions.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifySequencePoolInsert`.
 
+The x86-64 [history](../../BtcLean/Impl/ISA/X86/VerifySequencePoolHistory.lean)
+relates each reached reader and stack header to its allocation.
+The [runtime](../../BtcLean/Impl/ISA/X86/VerifySequencePoolRuntime.lean)
+uses that history to prove freshness, including when the reader
+grows and the stack doubles. Sized delete leaves the bytes in
+place and preserves the remaining objects.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifySequencePoolRuntime`.
+
 [X86.VerifySequenceExample.readbacks](../../BtcLean/Impl/ISA/X86/VerifySequenceExample.lean)
 uses the general loop on the same five locking bytes. The checked
 history fixes the second reader capacity and the new array.

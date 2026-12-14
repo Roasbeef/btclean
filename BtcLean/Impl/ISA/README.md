@@ -1292,6 +1292,9 @@ Checked claims:
 * [X86.Verify.SequencePool.Supply.added](X86/VerifySequencePoolInsert.lean)
   protects the next allocation index and resolved copy target
   across each insertion.
+* [X86.Verify.SequencePool.runtime](X86/VerifySequencePoolRuntime.lean)
+  supplies the allocation, copy and release replies for both
+  stack depth branches.
 * [X86.VerifySequenceExample.readbacks](X86/VerifySequenceExample.lean)
   checks both copied bytes and the 48-byte array through the
   general verifier loop. The caller sees RAX equal to one and
