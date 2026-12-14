@@ -1250,6 +1250,20 @@ machine proof. It does not establish correctness of a linked SHA-256
 implementation.
 Replay with `lake build BtcLean.Impl.ISA.ShaReply`.
 
+[Core.Sha.write](../../BtcLean/Impl/ISA/Core/ShaWrite.lean) models
+one Write on an initialized 104-byte Core receiver. It reads
+the input slice, compresses each full block and stores the
+remaining bytes at offset 32 and the total count at offset 96.
+[Core.Sha.finalize](../../BtcLean/Impl/ISA/Core/ShaFinalize.lean)
+uses the receiver's chaining words, count and pending bytes.
+[The split-block proof](../../BtcLean/Impl/ISA/Core/ShaBlocks.lean)
+connects the two compression stages to Lean SHA-256. Every byte
+of the 32-byte output agrees with the digest of the original
+input. Disjoint reads survive both services. The callers must check
+the ABI, memory permissions, scratch and actual entry points.
+The linked method bodies remain outside this model.
+Replay with `lake build BtcLean.Impl.ISA.Core.ShaFinalize`.
+
 [DigestInfo](../../BtcLean/Impl/ISA/Digest.lean) reads the allocation
 descriptors used by the hash handler on each btcd pin. The
 [array images](../../BtcLean/Impl/ISA/StackImages.lean)

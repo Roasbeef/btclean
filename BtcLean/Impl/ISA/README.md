@@ -564,6 +564,11 @@ Checked claims:
 * [ShaReply.digest](ShaReply.lean) reads the incoming slice
   from memory. Its modeled reply writes the 32 bytes of Lean's
   SHA-256 result and keeps every disjoint read unchanged.
+* [Core.Sha.written](Core/ShaWrite.lean) models one Write on
+  an initialized SHA-256 receiver. It compresses the complete
+  blocks and stores the pending bytes and total count.
+  [Buffered.digest](Core/ShaFinalize.lean) recovers the digest
+  of the original input using only that receiver.
 * [DigestInfo.rv64 and DigestInfo.amd64](Digest.lean) read the
   pinned array and byte descriptors from memory. Both arrays have
   20 one-byte elements and no pointer fields.

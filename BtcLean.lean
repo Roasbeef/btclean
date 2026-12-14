@@ -1425,6 +1425,12 @@ import BtcLean.Impl.ISA.RipemdState
 import BtcLean.Impl.ISA.RipemdReply
 import BtcLean.Impl.ISA.Core.ShaState
 import BtcLean.Impl.ISA.ShaReply
+import BtcLean.Impl.ISA.Core.ShaBlocks
+import BtcLean.Impl.ISA.Core.ShaPadding
+import BtcLean.Impl.ISA.Core.ShaChaining
+import BtcLean.Impl.ISA.Core.ShaBuffer
+import BtcLean.Impl.ISA.Core.ShaWrite
+import BtcLean.Impl.ISA.Core.ShaFinalize
 import BtcLean.Impl.ISA.Digest
 import BtcLean.Impl.ISA.StackPush
 import BtcLean.Impl.ISA.RV64.ExecuteReadAccess
