@@ -356,6 +356,16 @@ Under the same parser, memory, allocation and flag restrictions,
 when P2SH is off or the template fails. An enabled match still
 requires a push-only check on the unlocking script.
 
+On an enabled match with SIGPUSHONLY and CLEANSTACK off,
+[requestScriptsHash](../../BtcLean/Impl/ISA/X86/EnginePushPair.lean)
+follows the 23-byte test through the push-only call and sets
+the marker at engine offset 82. The unlocking script is push-only
+and has at most 10,000 bytes. The scanner uses 248 bytes of the
+parser reservation, which must miss the first allocation. The proof
+ends with a request for the two script headers at return link 824.
+So far only the first allocation needs a runtime response.
+Replay with `lake build BtcLean.Impl.ISA.X86.EnginePushPair`.
+
 The [x86-64 rejection proofs](../../BtcLean/Impl/ISA/X86/EngineParseRejected.lean)
 use two typed object allocations and the `concatstring4` and `convT`
 contracts. The constructor returns a nil engine and the packed code 27

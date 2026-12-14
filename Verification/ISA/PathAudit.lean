@@ -189,6 +189,7 @@ import BtcLean.Impl.ISA.X86.EngineStacks
 import BtcLean.Impl.ISA.X86.EngineTokenizer
 import BtcLean.Impl.ISA.X86.EngineWidthOne
 import BtcLean.Impl.ISA.X86.EngineParseComplete
+import BtcLean.Impl.ISA.X86.EnginePushPair
 import BtcLean.Impl.ISA.X86.EngineParseRejected
 import BtcLean.Impl.ISA.X86.ScanRejected
 import BtcLean.Impl.ISA.X86.PushOnly
@@ -858,6 +859,11 @@ run_cmd do
     ``ISA.X86.NewEngine.inspectHash, ``ISA.X86.NewEngine.hashPointer,
     ``ISA.X86.NewEngine.requestPairUnlessHash, ``ISA.X86.NewEngine.requestScriptsUnlessHash,
     ``ISA.X86.NewEngine.returns_unlessHash,
+    ``ISA.X86.NewEngine.prepareChecks, ``ISA.X86.NewEngine.reachHash,
+    ``ISA.X86.NewEngine.callPushOnly, ``ISA.X86.NewEngine.BeforeChecks.toPush,
+    ``ISA.X86.NewEngine.ParseInput.runPushOnly, ``ISA.X86.NewEngine.AtPush.run,
+    ``ISA.X86.NewEngine.markHash, ``ISA.X86.NewEngine.AfterPush.requestPair,
+    ``ISA.X86.NewEngine.requestScriptsHash,
     ``ISA.X86.NewEngine.returns_complete,
     ``ISA.X86.Next.checked_error, ``ISA.X86.Next.checked_concat,
     ``ISA.X86.Next.checked_box, ``ISA.X86.Next.checked_box_of_concat,
@@ -2735,6 +2741,18 @@ run_cmd do
         for part in [``ISA.X86.NewEngine.enterLoop, ``ISA.X86.NewEngine.ParseInput.step,
             ``ISA.X86.NewEngine.requestParse] do
           unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.NewEngine.requestScriptsHash then
+      for part in [``ISA.X86.NewEngine.ViaObject.append, ``ISA.X86.NewEngine.prepareChecks,
+          ``ISA.X86.NewEngine.pushBottom, ``ISA.X86.NewEngine.ParseInput.pushAccess,
+          ``ISA.X86.NewEngine.ParseInput.runPushOnly, ``ISA.X86.NewEngine.reachHash,
+          ``ISA.X86.NewEngine.callPushOnly, ``ISA.X86.NewEngine.Spills.afterLink,
+          ``ISA.X86.NewEngine.BeforeChecks.toPush, ``ISA.X86.NewEngine.AtPush.run,
+          ``ISA.X86.NewEngine.markHash, ``ISA.X86.NewEngine.AfterPush.requestPair,
+          ``ISA.X86.NewEngine.hashPointer, ``ISA.X86.NewEngine.inspectHash,
+          ``ISA.X86.PushOnly.returns_pushOnly, ``ISA.X86.Next.checked_stopped,
+          ``ISA.X86.Next.checked_of_read, ``ISA.X86.NewEngine.ParserImage.afterTables,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.NewEngine.hashPointer then
       for part in [``ISA.X86.NewEngine.inspectHash, ``ISA.RV64.Verify.P2SH.matches_of_bytes] do
         unless used.contains part do throwError "{n} does not include {part}"

@@ -630,6 +630,9 @@ Checked claims:
   23-byte candidate against the independent P2SH rule. For complete
   scripts, [returns_unlessHash](X86/EngineParseComplete.lean)
   permits that length when P2SH is off or the template fails.
+* [X86.NewEngine.requestScriptsHash](X86/EnginePushPair.lean)
+  checks the enabled P2SH match, calls the linked push-only helper,
+  marks the engine and reaches the 48-byte pair allocation request.
 * [X86.NewEngine.returns_malformed_sig and returns_malformed_pk](X86/EngineParseRejected.lean)
   check a failing [parser call](X86/ParseRejected.lean) and the nil
   engine return. The boxed code 27 matches the malformed push, and

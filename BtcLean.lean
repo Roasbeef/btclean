@@ -671,6 +671,12 @@ import BtcLean.Impl.ISA.X86.ParseComplete
 import BtcLean.Impl.ISA.X86.EngineParserImage
 import BtcLean.Impl.ISA.X86.EngineParseInput
 import BtcLean.Impl.ISA.X86.EngineParseComplete
+import BtcLean.Impl.ISA.X86.EnginePushAccess
+import BtcLean.Impl.ISA.X86.EnginePushCall
+import BtcLean.Impl.ISA.X86.EnginePushReach
+import BtcLean.Impl.ISA.X86.EnginePushReturn
+import BtcLean.Impl.ISA.X86.EnginePushMark
+import BtcLean.Impl.ISA.X86.EnginePushPair
 import BtcLean.Impl.ISA.X86.EngineHash
 import BtcLean.Impl.ISA.X86.NextMalformedAccess
 import BtcLean.Impl.ISA.X86.NextBoxAccess
