@@ -76,6 +76,7 @@ import BtcLean.Impl.ISA.RV64.VerifyInheritedSpend
 import BtcLean.Impl.ISA.RV64.VerifyCopyNumber
 import BtcLean.Impl.ISA.RV64.VerifyCopyPair
 import BtcLean.Impl.ISA.RV64.VerifyCopyNumberSaved
+import BtcLean.Impl.ISA.RV64.VerifySavedReturn
 import BtcLean.Impl.ISA.RV64.EvalPayloadCall
 import BtcLean.Impl.ISA.RV64.EvalPayloadPush
 import BtcLean.Impl.ISA.RV64.EvalPayloadReturn
@@ -349,6 +350,9 @@ private partial def visit (env : Environment) (n : Name) : StateM NameSet Unit :
     for child in c.getUsedConstantsAsSet do visit env child
 
 -- The dependency checks share one elaborated loop over both architectures.
+-- Compiling this command for over a thousand paths exceeds 200,000
+-- heartbeats. This budget applies only to the audit driver.
+set_option maxHeartbeats 400000 in
 set_option maxRecDepth 2048 in
 run_cmd do
   let env ← getEnv
@@ -626,6 +630,8 @@ run_cmd do
     ``ISA.RV64.Verify.copySingle, ``ISA.RV64.Verify.installCopy,
     ``ISA.RV64.Verify.finishCopyNumber, ``ISA.RV64.Verify.publishCopyNumber,
     ``ISA.RV64.Verify.saveNumber,
+    ``ISA.RV64.Verify.passSavedNumber, ``ISA.RV64.Verify.evaluateSavedNops,
+    ``ISA.RV64.Verify.returnSavedNumber,
     ``ISA.RV64.Verify.evaluate, ``ISA.RV64.Verify.runSig, ``ISA.RV64.Verify.runPk,
     ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Verify.both, ``ISA.RV64.Verify.reject,
     ``ISA.RV64.Verify.readyForSig, ``ISA.RV64.Verify.reachPk,
@@ -1019,6 +1025,15 @@ run_cmd do
           ``ISA.RV64.Memset.arrives, ``ISA.RV64.Verify.reject, ``ISA.RV64.Verify.cleanup,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt, ``ISA.Spend.scriptCheck_empty] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.returnSavedNumber then
+      for part in [``ISA.RV64.Verify.saveNumber, ``ISA.RV64.Verify.passSavedNumber,
+          ``ISA.RV64.Verify.requestPk, ``ISA.RV64.Verify.preparePkKeeping,
+          ``ISA.RV64.Verify.evaluateSavedNops, ``ISA.RV64.Verify.evaluateNops,
+          ``ISA.RV64.Eval.returns_nops, ``ISA.Spend.eval_positiveNops,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      if used.contains ``ISA.RV64.Verify.passStack then
+        throwError "{n} unexpectedly uses the P2SH-disabled branch"
     if n == ``ISA.RV64.Verify.saveNumber then
       for part in [``ISA.RV64.Verify.reachCopyPayload, ``ISA.RV64.Verify.finishCopyNumber,
           ``ISA.RV64.Verify.publishCopyNumber, ``ISA.RV64.Verify.copySingle,

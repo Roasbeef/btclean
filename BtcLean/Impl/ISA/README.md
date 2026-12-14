@@ -1221,6 +1221,10 @@ Checked claims:
   the next allocation and the inline one-byte copy. The original
   stack and saved stack each hold the same positive number when
   the verifier reaches the locking script setup.
+* [Verify.returnSavedNumber](RV64/VerifySavedReturn.lean) checks
+  both interpreter returns with P2SH enabled. One through 201
+  locking OP_NOPs preserve both numbers, the selected witness,
+  the P2SH bit and the caller's register saves.
 * [Eval.handlerAt](RV64/EvalFirstHandler.lean) checks dispatch
   from a decoded one-byte token at any active position with the
   mask and empty work vectors intact, excluding OP_CODESEPARATOR.

@@ -1993,6 +1993,19 @@ The 12 P2SH replays in `CoreSpendCheck.lean` continue to the second
 interpreter entry. They check both stacks, the copied byte and an
 adjacent marker to catch an over-wide store.
 
+[Verify.returnSavedNumber](../../BtcLean/Impl/ISA/RV64/VerifySavedReturn.lean)
+follows the next two zero fills and the second interpreter call.
+The locking script consists of one through 201 OP_NOPs. The linked
+interpreter returns success at offset 328, leaving the original and
+saved numbers intact. The source agrees with the independent input
+evaluation. The final stack test, P2SH template check and cleanup
+follow this return.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySavedReturn` and
+`lake env lean --run Verification/ISA/CoreSpendCheck.lean`. The four
+additional P2SH cases check the two stacks before and after locking
+scripts of 1, 28, 29 and 201 bytes.
+
 [Verify.returns_opcodeFailure](../../BtcLean/Impl/ISA/RV64/VerifyOpcodeFailure.lean)
 checks the first nonempty script with SIGPUSHONLY off. It covers
 0 through 201 OP_NOPs followed by any of 140

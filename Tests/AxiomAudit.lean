@@ -1749,6 +1749,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishCopyNumber
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.publishCopyNumber
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.saveNumber
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.numberOutside
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.passSavedNumber
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.evaluateSavedNops
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returnSavedNumber
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.preservedWords
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.invokeKeeping
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.fourthFillKeeping

@@ -434,16 +434,24 @@ private def checkNumericUnlock (count : Nat) (n : Fin 17) (flags witness err : W
       throw (IO.userError "Incorrect payload allocation saves or initial data.")
     let (t, visits) ← IO.ofExcept (runRVTo coreRV64EvalScriptBase true false
       copy calls (fills.drop 2) 300)
+    let intact := fun u : State =>
+      u.regs 18 == chosen && readLE u.mem (sp + 8) 8 == 1 &&
+        [56, 64, 72].all (fun off => readLE u.mem (sp + off) 8 == readLE s.mem (sp + off) 8) &&
+        readLE u.mem (sp + 80) 8 == 0x5700 && readLE u.mem (sp + 88) 8 == 0x5718 &&
+        readLE u.mem (sp + 96) 8 == 0x5718 && readLE u.mem 0x5700 8 == 0x5800 &&
+        readLE u.mem 0x5708 8 == 0x5801 && readLE u.mem 0x5710 8 == 0x5801 &&
+        [0x5600, 0x5608, 0x5610].all (fun a => readLE u.mem a 8 == readLE s.mem a 8) &&
+        readLE u.mem 0x5500 1 == BitVec.ofNat 64 n.val &&
+        readLE u.mem 0x5800 2 == 0xab00 + BitVec.ofNat 64 n.val
     unless visits == 2 && t.regs 11 == r 11 && t.regs 10 == sp + 56 &&
-        t.regs 12 == flags && t.regs 18 == chosen && readLE t.mem (sp + 8) 8 == 1 &&
-        [56, 64, 72].all (fun off => readLE t.mem (sp + off) 8 == readLE s.mem (sp + off) 8) &&
-        readLE t.mem (sp + 80) 8 == 0x5700 && readLE t.mem (sp + 88) 8 == 0x5718 &&
-        readLE t.mem (sp + 96) 8 == 0x5718 && readLE t.mem 0x5700 8 == 0x5800 &&
-        readLE t.mem 0x5708 8 == 0x5801 && readLE t.mem 0x5710 8 == 0x5801 &&
-        [0x5600, 0x5608, 0x5610].all (fun a => readLE t.mem a 8 == readLE s.mem a 8) &&
-        readLE t.mem 0x5500 1 == BitVec.ofNat 64 n.val &&
-        readLE t.mem 0x5800 2 == 0xab00 + BitVec.ofNat 64 n.val do
+        t.regs 12 == flags && intact t do
       throw (IO.userError "Wrong saved P2SH stack, source or copied byte.")
+    let (back, returned) ← IO.ofExcept (runRVTo (coreRV64VerifyScriptBase + 328) true false
+      t visits [] (1600 + 220 * locking))
+    unless returned == 2 && back.regs 10 == 1 && back.regs 26 == sp + 56 &&
+        (locking == 0 || readLE back.mem (sp - 1744 + 72) 8 == BitVec.ofNat 64 locking) &&
+        intact back do
+      throw (IO.userError s!"Wrong P2SH stack after {locking} locking OP_NOPs.")
 
 -- Both calls succeed. The verifier tests the final stack and any unexpected witness.
 private def checkNopUnlock (count : Nat) (pkIndirect : Bool) (flags witness err : Word)
@@ -970,6 +978,10 @@ def main : IO Unit := do
     for locking in [1, 28, 29, 201] do
       CoreSpendCheck.checkNumericUnlock count 16 0x20614 0 0x4000 locking
   IO.println "RV64 passed 16 inherited stack cases with independent OP_NOP counts."
+
+  for (count, locking) in [(0, 1), (27, 28), (28, 29), (201, 201)] do
+    CoreSpendCheck.checkNumericUnlock count 16 1 0x4500 0x4000 locking
+  IO.println "RV64 passed four saved stack cases with nonempty locking scripts."
   for count in [1, 28, 29, 201] do
     for (flags, witness, err) in [(0, 0, 0), (0x20e15, 0x4500, 0x4000)] do
       CoreSpendCheck.checkNopUnlock count (flags != 0) flags witness err
