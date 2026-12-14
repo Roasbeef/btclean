@@ -1196,6 +1196,13 @@ Checked claims:
   VerifyScript for an empty scriptSig and one nonempty locking
   push. The checked return distinguishes false data, unexpected
   witness and success and agrees with scriptCheck in every case.
+* [X86.Eval.Dup.route](X86/EvalDupDispatch.lean) charges an active
+  OP_DUP with room in the operation count. It shares the checked
+  [count](X86/EvalNopCount.lean) and [dispatch](X86/EvalNopDispatch.lean)
+  with OP_NOP. Entry 39 reaches EvalScript offset 6656.
+  [Dup.request](X86/EvalDupRequest.lean) reads a single stack item
+  of 1 to 520 bytes, clears the temporary vector and calls operator
+  new for its exact length. This proof stops at the allocation request.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

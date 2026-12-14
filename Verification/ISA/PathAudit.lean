@@ -453,6 +453,7 @@ import BtcLean.Impl.ISA.X86.EvalPayloadSequence
 import BtcLean.Impl.ISA.X86.EvalPayloadSequenceAllocator
 import BtcLean.Impl.ISA.X86.EvalPayloadExcess
 import BtcLean.Impl.ISA.X86.EvalCopyReturn
+import BtcLean.Impl.ISA.X86.EvalDupRequest
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
 import BtcLean.Impl.ISA.X86.VerifyPushSpend
@@ -877,6 +878,15 @@ run_cmd do
       for part in [``ISA.Core.StackItems.Owned.append] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
   for (proof, part) in [
+      (``ISA.X86.Eval.chargeNop, ``ISA.X86.Eval.chargeCounted),
+      (``ISA.X86.Eval.countNop, ``ISA.X86.Eval.countActive),
+      (``ISA.X86.Eval.countActive, ``ISA.X86.Eval.chargeCounted),
+      (``ISA.X86.Eval.jumpNop, ``ISA.X86.Eval.jumpIndexed),
+      (``ISA.X86.Eval.jumpIndexed, ``ISA.dispatch_offset),
+      (``ISA.X86.Eval.dispatchNop, ``ISA.X86.Eval.countNop),
+      (``ISA.X86.Eval.dispatchNop, ``ISA.X86.Eval.jumpNop),
+      (``ISA.X86.Eval.Dup.route, ``ISA.X86.Eval.countActive),
+      (``ISA.X86.Eval.Dup.route, ``ISA.X86.Eval.jumpIndexed),
       (``ISA.Core.StackItems.Contents.append, ``ISA.Core.StackItems.Contents.after),
       (``ISA.Core.StackItems.Owned.framed, ``ISA.Core.StackItems.Owned.protectedReads),
       (``ISA.Core.StackItems.Owned.release, ``ISA.Core.StackItems.Owned.extended),
@@ -1896,6 +1906,8 @@ run_cmd do
     ``ISA.X86.Verify.Suffix.pairChecks,
     ``ISA.X86.Verify.Suffix.finishPair,
     ``ISA.X86.Verify.returns_pair,
+    ``ISA.X86.Eval.chargeCounted, ``ISA.X86.Eval.countActive, ``ISA.X86.Eval.jumpIndexed,
+    ``ISA.X86.Eval.Dup.route, ``ISA.X86.Eval.Dup.request,
     ``ISA.X86.Eval.countNop, ``ISA.X86.Eval.jumpNop, ``ISA.X86.Eval.dispatchNop,
     ``ISA.X86.Eval.Copy.NopSite.readNop, ``ISA.X86.Eval.Copy.NopSite.next,
     ``ISA.X86.Eval.Copy.NopSite.loop, ``ISA.X86.Eval.Copy.returns_zeroNops,

@@ -4771,6 +4771,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Copy.dispatchWithScript
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Zero.arguments
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Zero.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.chargeCounted
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.countActive
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.jumpIndexed
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.route
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.handler_eq
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.alignedTemp
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Dup.request
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.countNop
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.jumpNop
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.dispatchNop

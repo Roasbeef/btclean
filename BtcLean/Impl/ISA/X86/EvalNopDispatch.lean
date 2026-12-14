@@ -7,13 +7,15 @@ import BtcLean.Impl.ISA.X86.EvalNopCount
   resolves to the combined stack limit test.
 
   Checked claims:
-  * Dispatch preserves the stack, frame and script registers.
+  * Each of the 108 entries supplies a signed displacement from the
+    pinned table and preserves the stack, frame and script registers.
   * The active OP_NOP reaches the same stack limit as a push, with
     only the operation count changed in memory.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Eval
 
+open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.EvalImages
@@ -27,10 +29,43 @@ variable {p : Permissions} {r regs : Nat → Word} {f : Flags} {m heap : Memory}
 
 private theorem addZero (x : Word) : x + 0 = x := BitVec.add_zero x
 
-private theorem nopOffset (table : Mapped base coreAMD64EvalDispatch m) :
-    readLE m (base + 72#64) 4 = 0xffba1b26 := by
-  rw [dispatch_offset (i := 18) table (by decide +kernel) (by decide +kernel)]
-  decide +kernel
+/-- The signed displacement in the linked table is relative to the table itself. -/
+def jumpOffset (i : Nat) : Word :=
+  let tab := BtcLean.Impl.Btcd.RiscV.Text.text 0#64 coreAMD64EvalDispatch
+  ((readLE tab (word (4 * i)) 4).truncate 32).signExtend 64 + 0x45e312
+
+private theorem unbiasIndex (i : Nat) : word (79 + i) + -79 = word i := by
+  rw [word, BitVec.ofNat_add, BitVec.add_comm, ← BitVec.add_assoc]
+  simp [word]
+
+private theorem scaled (i : Nat) (limit : i ≤ 107) :
+    ((word (79 + i) + -79).truncate 32).zeroExtend 64 <<< 2 = word (4 * i) := by
+  rw [unbiasIndex]
+  simp [word, ← BitVec.toNat_inj, BitVec.toNat_shiftLeft]
+  omega
+
+/-- An in-bounds opcode selects its pinned table offset while
+preserving the stack, frame and script registers. -/
+theorem jumpIndexed {i : Nat} (limit : i ≤ 107) (code : Mapped base dispatch m)
+    (table : Mapped (base + 0x45e312#64) coreAMD64EvalDispatch m)
+    (read : UserSpan p.readable (base + 0x45e312#64 + word (4 * i)) 4)
+    (op : r 6 = word (79 + i)) (target : (base + jumpOffset i).toNat < 2 ^ 47)
+    (ex : UserSpan p.executable base dispatch.size) :
+    CheckedArrives p ⟨base + 0, r, f, m, fs⟩ (fun t =>
+      t.pc = base + jumpOffset i ∧ t.mem = m ∧ t.fsBase = fs ∧
+      t.regs 4 = r 4 ∧ t.regs 5 = r 5 ∧ t.regs 12 = r 12) := by
+  x86_block code
+  rw [op]
+  simp only [zeroAdd]
+  rw [ite_eq_right (by rw [unbiasIndex]; simp [word, ← BitVec.toNat_inj]; omega)]
+  x86_block code
+  simp only [zeroAdd]
+  rw [scaled i limit]
+  simp only [addZero, ← BitVec.add_assoc, BitVec.reduceAdd]
+  refine ⟨read, ?_⟩
+  rw [dispatch_offset (i := i) table (by decide +kernel) (by change 4 * i + 4 ≤ 432; omega)]
+  rw [BitVec.add_comm _ base, BitVec.add_assoc]
+  exact ⟨target, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The linked table takes the active OP_NOP to the stack limit test. -/
 theorem jumpNop (code : Mapped base dispatch m)
@@ -41,21 +76,9 @@ theorem jumpNop (code : Mapped base dispatch m)
     CheckedArrives p ⟨base + 0, r, f, m, fs⟩ (fun t =>
       t.pc = base + -456 ∧ t.mem = m ∧ t.fsBase = fs ∧
       t.regs 4 = r 4 ∧ t.regs 5 = r 5 ∧ t.regs 12 = r 12) := by
-  x86_block code
-  rw [op]
-  simp only [zeroAdd]
-  rw [ite_eq_right (by decide)]
-  x86_block code
-  simp only [zeroAdd]
-  have idx : ((97 + -79 : Word).truncate 32).zeroExtend 64 <<< 2 = 72#64 := by decide
-  rw [idx]
-  simp only [addZero, ← BitVec.add_assoc, BitVec.reduceAdd]
-  have off := nopOffset table
-  simp only [BitVec.add_assoc, BitVec.reduceAdd] at read off
-  refine ⟨read, ?_⟩
-  rw [off]
-  rw [BitVec.add_comm _ base, BitVec.add_assoc]
-  exact ⟨target, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  have off : jumpOffset 18 = -456 := by decide +kernel
+  rw [← off] at target ⊢
+  exact jumpIndexed (i := 18) (by decide) code table read op target ex
 
 /-- An active OP_NOP with room in the count reaches the combined
 limit test with the updated count and the same frame and script. -/

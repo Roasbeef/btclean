@@ -4372,6 +4372,20 @@ RSP. Protected reads retain their original values.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyZeroSpend` and
 `lake env lean Verification/ISA/PathAudit.lean`.
 
+The [x86-64 OP_DUP dispatch](../../BtcLean/Impl/ISA/X86/EvalDupDispatch.lean)
+starts at EvalScript offset 533 after a successful read. The active
+base-script path charges one operation when the old count is below
+201 and reads the signed displacement at byte 156 of the linked
+table. The [handler](../../BtcLean/Impl/ISA/X86/EvalDupRequest.lean)
+starts at offset 6656 with one nonempty stack item of at most 520
+bytes. It computes the byte count from the two source cursors,
+clears the temporary vector and pushes the return address at
+offset 6749. The proof ends at operator new entry.
+The path audit checks that OP_NOP and OP_DUP use the shared count
+and table proofs and that the lookup reads the pinned entry.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalDupRequest` and
+`lake env lean Verification/ISA/PathAudit.lean`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
