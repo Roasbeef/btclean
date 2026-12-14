@@ -643,6 +643,7 @@ import BtcLean.Impl.ISA.Spend.DupBoundary
 import BtcLean.Impl.ISA.RipemdReply
 import BtcLean.Impl.ISA.DigestEqual
 import BtcLean.Impl.ISA.Core.ShaState
+import BtcLean.Impl.ISA.Core.RipemdFinalize
 import BtcLean.Impl.ISA.ShaReply
 import BtcLean.Impl.ISA.Core.ShaFinalize
 import BtcLean.Impl.ISA.Digest
@@ -1041,6 +1042,20 @@ run_cmd do
   for (proof, part) in [
       (``ISA.Ripemd.StateAt.words, ``BtcLean.Ripemd160.initialHash),
       (``ISA.Ripemd.Initial.write, ``ISA.Ripemd.write),
+      (``ISA.Core.Ripemd.StateAt, ``BtcLean.Ripemd160.initialHash),
+      (``ISA.Core.Ripemd.Initial.after, ``ISA.Core.Ripemd.StateAt.after),
+      (``ISA.Core.Ripemd.Buffered.after, ``ISA.Core.Ripemd.StateAt.after),
+      (``ISA.Core.Ripemd.written, ``ISA.ShaReply.reads),
+      (``ISA.Core.Ripemd.written, ``ISA.Core.Sha.installed),
+      (``ISA.Core.Ripemd.writeFramed, ``ISA.Core.Sha.installFramed),
+      (``ISA.Core.Ripemd.Buffered.input, ``ISA.ShaReply.reads),
+      (``ISA.Core.Ripemd.finalize, ``BtcLean.Ripemd160.ripemd160),
+      (``ISA.Core.Ripemd.finalize, ``BtcLean.Ripemd160.pad),
+      (``ISA.Core.Ripemd.finalizeRead, ``ISA.Core.Ripemd.finalizeFramed),
+      (``ISA.Core.Ripemd.Buffered.block, ``ISA.Core.Ripemd.Buffered.input),
+      (``ISA.Core.Ripemd.Buffered.digest, ``ISA.Core.Ripemd.Buffered.input),
+      (``ISA.Core.Ripemd.Buffered.digest, ``ISA.Core.Ripemd.finalizeFramed),
+      (``ISA.Core.Ripemd.Buffered.digest, ``ISA.Core.Sha.installed),
       (``ISA.Core.Sha.Initial, ``BtcLean.Sha256.initialHash),
       (``ISA.Core.Sha.Initial.after, ``DisjointRead.field),
       (``ISA.DigestEqual.agrees, ``BtcLean.Hash160.hash160_length),

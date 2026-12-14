@@ -1457,6 +1457,9 @@ import BtcLean.Impl.ISA.RipemdState
 import BtcLean.Impl.ISA.RipemdReply
 import BtcLean.Impl.ISA.DigestEqual
 import BtcLean.Impl.ISA.Core.ShaState
+import BtcLean.Impl.ISA.Core.RipemdState
+import BtcLean.Impl.ISA.Core.RipemdWrite
+import BtcLean.Impl.ISA.Core.RipemdFinalize
 import BtcLean.Impl.ISA.ShaReply
 import BtcLean.Impl.ISA.Core.ShaBlocks
 import BtcLean.Impl.ISA.Core.ShaPadding

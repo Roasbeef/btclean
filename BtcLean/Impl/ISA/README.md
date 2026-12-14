@@ -560,6 +560,10 @@ Checked claims:
   follows a direct or length-prefixed push through both opcode
   returns. The stack gains the same slice and retains all prior
   items when it has spare capacity and the barrier is off.
+* [Core.Ripemd.written](Core/RipemdWrite.lean) proves that the 32
+  SHA-256 bytes remain pending in Core's RIPEMD-160 receiver.
+  [Buffered.digest](Core/RipemdFinalize.lean) proves that the
+  20-byte output matches RIPEMD-160 of those bytes.
 * [Core.Sha.Initial.after](Core/ShaState.lean) preserves the eight
   initial SHA-256 words and the zero byte count across writes
   outside the 104-byte receiver.

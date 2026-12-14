@@ -1240,6 +1240,17 @@ The entire allocated main stack must lie outside the execution
 frame. The depth check and spend verdict come later.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushEntry`.
 
+The [Core RIPEMD-160 service](../../BtcLean/Impl/ISA/Core/RipemdFinalize.lean)
+specializes the two methods to HASH160. A new 96-byte receiver
+holds the five initial words and a zero count at offset 88.
+[Write](../../BtcLean/Impl/ISA/Core/RipemdWrite.lean) copies
+32 bytes into the buffer at offset 20. Finalize takes them back
+out using the count, pads a single block and writes the result.
+The caller must show the received IV, the input length and the
+separation of the receiver and destination. These are method
+contracts. Replay the proofs about their effects with
+`lake build BtcLean.Impl.ISA.Core.RipemdFinalize`.
+
 The [Core SHA-256 receiver](../../BtcLean/Impl/ISA/Core/ShaState.lean)
 starts with eight 32-bit words in little-endian order and a zero
 64-bit byte count at offset 96. The unused block needs no initial
