@@ -2136,6 +2136,17 @@ or one accordingly, with unchanged memory. This helper does not
 yet connect the comparison to the spending opcode.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteMemEqual`.
 
+[Spend.KeyHashFixture.rvReject_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashRejectRV64.lean)
+binds the zero-flag scriptCheck result to the actual RV64 Execute
+return on a mismatch. The selected transaction slot and both scripts
+come from the same layout that reaches the error. The final interface
+is non-nil and the object contains code 21 and the 21-byte message.
+Block weight supplies the input bound. The
+[independent proof](../../BtcLean/Impl/ISA/Spend/KeyHashReject.lean)
+derives the OP_EQUALVERIFY error before any signature check, for
+every checker. No assumption about the signature is required.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashRejectRV64`.
+
 [RV64.EngineWitness.KeyHash.equalFinished](../../BtcLean/Impl/ISA/RV64/EngineWitnessEqualFinished.lean)
 checks the dispatcher and executeOpcode returns to Step +214.
 If the digest differs, Step, the loop and Execute return the linked

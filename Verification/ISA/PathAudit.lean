@@ -596,6 +596,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSplitMemory
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
 import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
 import BtcLean.Impl.ISA.RV64.ExecuteMemEqual
+import BtcLean.Impl.ISA.Spend.KeyHashRejectRV64
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualFinished
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualVerified
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualDecision
@@ -2554,6 +2555,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Execute.returns_splitPush,
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
     ``ISA.RV64.Execute.memEqual,
+    ``ISA.Spend.KeyHashFixture.rvReject_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.equalFinished,
     ``ISA.RV64.EngineWitness.KeyHash.equalVerified,
     ``ISA.RV64.EngineWitness.KeyHash.equalDecision,
@@ -3598,6 +3600,32 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.SpendImages.btcdRV64MemEqual, ``ISA.RV64.returns_block,
           ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvReject_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.KeyHashFixture.rvReject, ``ISA.Spend.SequenceFixture.count_of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvReject,
+            [``ISA.Spend.scriptCheck_keyHashReject, ``ISA.Spend.KeyHashFixture.rvRejects]),
+          (``ISA.Spend.scriptCheck_keyHashReject,
+            [``BtcLean.Script.scriptCheck_eq, ``ISA.Spend.verifyScript_keyHashReject]),
+          (``ISA.Spend.verifyScript_keyHashReject,
+            [``ISA.Spend.eval_pushSequence, ``ISA.Spend.PushSequence.pairLength,
+            ``ISA.Spend.eval_keyHashReject]),
+          (``ISA.Spend.eval_keyHashReject,
+            [``BtcLean.Script.run_opcode, ``BtcLean.Script.run_pushEncoding_append,
+            ``ISA.Spend.keyHashLength]),
+          (``ISA.Spend.KeyHashFixture.rvRejects,
+            [``ISA.RV64.EngineWitness.KeyHash.equalFinished,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualThrough.continueWith,
+            ``ISA.RV64.EngineWitness.DigestLayout.entry, ``ISA.Spend.SplitFixture.unlocking,
+            ``ISA.Spend.SplitFixture.locking])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.Execute.leaveStepError, ``ISA.RV64.Execute.leaveLoopError,
+          ``ISA.RV64.Execute.leaveWrapper, ``ISA.RV64.Execute.memEqual,
+          ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.reject, ``ISA.DigestEqual.agrees,
+          ``BtcLean.Script.Interpreter.equal, ``BtcLean.Hash160.hash160] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.equalFinished then
       for (caller, parts) in [

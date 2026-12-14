@@ -2018,6 +2018,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EqualReturns.reject
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.CheckReady.nextByte
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EqualReturns.endpoint
+#assert_axioms BtcLean.Impl.ISA.Spend.eval_keyHashReject
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_keyHashReject
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_keyHashReject
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvRejects
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvReject
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvReject_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.equalFinished
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.equalVerified
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.equalDecision
