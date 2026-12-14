@@ -626,6 +626,13 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockPopFrame
 import BtcLean.Impl.ISA.X86.VerifyUnlockPopStorage
 import BtcLean.Impl.ISA.X86.VerifyUnlockPopDepth
 import BtcLean.Impl.ISA.X86.VerifyUnlockPopMatch
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigReads
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigFields
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigLoop
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigRead
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigReady
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigAt
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckSig
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -1303,8 +1310,10 @@ run_cmd do
       (``ISA.X86.Eval.dispatchNop, ``ISA.X86.Eval.countNop),
       (``ISA.X86.Eval.dispatchNop, ``ISA.X86.Eval.jumpNop),
       (``ISA.X86.Eval.Dup.route, ``ISA.X86.Eval.Dup.routeBy),
-      (``ISA.X86.Eval.Dup.routeBy, ``ISA.X86.Eval.countActive),
-      (``ISA.X86.Eval.Dup.routeBy, ``ISA.X86.Eval.jumpWithOpcode),
+      (``ISA.X86.Eval.Dup.routeBy, ``ISA.X86.Eval.Dup.routeWithReader),
+      (``ISA.X86.Eval.Dup.routeWithReader, ``ISA.X86.Eval.countActive),
+      (``ISA.X86.Eval.Dup.routeWithReader, ``ISA.X86.Eval.jumpWithOpcode),
+      (``ISA.X86.Eval.Dup.routeWithReader, ``ISA.X86.Eval.preserve),
       (``ISA.X86.Eval.Dup.Done.readNext, ``ISA.X86.Eval.advance),
       (``ISA.X86.Eval.Dup.Done.readNext, ``ISA.X86.Eval.readOne),
       (``ISA.X86.Eval.Dup.Done.readNext, ``ISA.Core.EndAt.after),
@@ -2110,6 +2119,74 @@ run_cmd do
       (``ISA.X86.Verify.SequencePool.KeyHash.AtCompare.test, ``ISA.X86.Verify.MainStack.after),
       (``ISA.X86.Verify.SequencePool.KeyHash.AtCompare.test, ``ISA.Core.ScriptRange.after),
       (``ISA.X86.Verify.SequencePool.KeyHash.AtCompare.test, ``ISA.X86.CheckedTrace.direction),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig,
+        ``ISA.X86.Verify.SequencePool.KeyHash.passComparison),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.extend),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig,
+        ``ISA.X86.Verify.SequencePool.KeyHash.PassedEqual.advance),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigLoop.read),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigRead.preserved),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigReady.dispatch),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigAt.carry),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigReads.caller),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigReads.source),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigFields.after),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig, ``ISA.X86.CheckedTrace.direction),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig, ``ISA.X86.Eval.preserve),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigAt.carry,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigReads.trans),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigAt.carry,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigReads.increment),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigAt.carry,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigReads.reader),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigAt.carry,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigReads.charged),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigReady.dispatch,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Source.equalTable),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigReady.dispatch, ``ISA.X86.Eval.Dup.routeWithReader),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigReady.dispatch, ``ISA.X86.Verify.MainStack.after),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigRead.preserved,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigReads.reader),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigRead.preserved,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigReads.source),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigRead.preserved,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigFields.after),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigRead.preserved,
+        ``ISA.X86.Eval.Payload.Sequence.Stack.after),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigRead.preserved, ``ISA.X86.Eval.preserve),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigLoop.read,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigLoop.invoke),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigLoop.read,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Source.inputs),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigLoop.read,
+        ``ISA.X86.Eval.Payload.Sequence.readToken),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigLoop.invoke,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Source.inputs),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigLoop.invoke, ``ISA.X86.Eval.Reader.enterWith),
+      (``ISA.X86.Verify.SequencePool.KeyHash.PassedEqual.advance,
+        ``ISA.X86.Verify.SequencePool.KeyHash.PassedEqual.fields),
+      (``ISA.X86.Verify.SequencePool.KeyHash.PassedEqual.advance,
+        ``ISA.X86.Verify.SequencePool.KeyHash.EqualAt.loaded),
+      (``ISA.X86.Verify.SequencePool.KeyHash.PassedEqual.advance,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigReads.source),
+      (``ISA.X86.Verify.SequencePool.KeyHash.PassedEqual.advance,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigFields.after),
+      (``ISA.X86.Verify.SequencePool.KeyHash.PassedEqual.advance, ``ISA.X86.Eval.advance),
+      (``ISA.X86.Verify.SequencePool.KeyHash.PassedEqual.advance, ``ISA.X86.Verify.MainStack.after),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigFields.after,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SigReads.slot),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigReads.caller,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Caller.after),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SigReads.source,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Source.after),
       (``ISA.X86.Verify.SequencePool.KeyHash.passComparison,
         ``ISA.X86.Verify.SequencePool.KeyHash.placeBoolean),
       (``ISA.X86.Verify.SequencePool.KeyHash.passComparison,
@@ -4007,6 +4084,7 @@ private def forEachCheckedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.failComparison,
     ``ISA.X86.Verify.SequencePool.KeyHash.reject,
     ``ISA.X86.Verify.SequencePool.KeyHash.passComparison,
+    ``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -10224,6 +10302,18 @@ run_cmd
     if n == ``ISA.X86.Eval.Dup.route then
       for part in [``ISA.X86.Eval.countActive, ``ISA.X86.Eval.jumpWithOpcode,
           ``ISA.dispatch_offset] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.passComparison,
+          ``ISA.X86.Verify.SequencePool.KeyHash.placeBoolean,
+          ``ISA.X86.Verify.SequencePool.KeyHash.afterOperands,
+          ``ISA.X86.Verify.SequencePool.KeyHash.compareCommitment,
+          ``ISA.X86.Verify.SequencePool.KeyHash.SigReady.dispatch, ``ISA.X86.Eval.Equal.popStack,
+          ``ISA.X86.Eval.Equal.popLimit, ``ISA.X86.Eval.Reader.enterWith,
+          ``ISA.X86.Eval.Payload.SecondCall.read, ``ISA.X86.GetOp.checked_vector,
+          ``ISA.X86.Eval.Dup.routeWithReader, ``ISA.X86.Eval.countActive,
+          ``ISA.X86.Eval.jumpWithOpcode, ``ISA.Core.Memcmp.Response.zero,
+          ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.passComparison then
       for part in [``ISA.X86.Verify.SequencePool.KeyHash.placeBoolean,

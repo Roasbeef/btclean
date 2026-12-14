@@ -1113,6 +1113,13 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockPopFrame
 import BtcLean.Impl.ISA.X86.VerifyUnlockPopStorage
 import BtcLean.Impl.ISA.X86.VerifyUnlockPopDepth
 import BtcLean.Impl.ISA.X86.VerifyUnlockPopMatch
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigReads
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigFields
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigLoop
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigRead
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigReady
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigAt
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckSig
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack
