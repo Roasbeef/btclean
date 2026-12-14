@@ -1920,6 +1920,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.VerifyMessage.made
 #assert_axioms BtcLean.Impl.ISA.VerifyMessage.rv64
 #assert_axioms BtcLean.Impl.ISA.VerifyMessage.amd64
+#assert_axioms BtcLean.Impl.ISA.ScriptErrorInfo.rv64
+#assert_axioms BtcLean.Impl.ISA.ScriptErrorInfo.amd64
 #assert_axioms BtcLean.Impl.ISA.TrueInfo.rv64
 #assert_axioms BtcLean.Impl.ISA.TrueInfo.amd64
 #assert_axioms BtcLean.Impl.ISA.StackPush.framed

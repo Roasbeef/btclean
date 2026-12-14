@@ -671,6 +671,9 @@ Checked claims:
 * [VerifyMessage.made](VerifyMessage.lean) copies the incoming Go
   strings into fresh storage. Both binaries supply the same name
   and suffix for `OP_EQUALVERIFY failed`.
+* [ScriptErrorInfo.rv64 and ScriptErrorInfo.amd64](ScriptErrorInfo.lean)
+  read both Go interface tables. The pointer target is a 24-byte script
+  error, and the parse error has a different concrete type.
 * [TrueInfo.rv64 and TrueInfo.amd64](TrueInfo.lean) read the array
   descriptors for a true result. Both name a single byte and the
   matching executable's byte type.

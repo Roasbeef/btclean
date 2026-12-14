@@ -1719,6 +1719,15 @@ data effect. The caller must still supply the actual arguments.
 
 Replay with `lake build BtcLean.Impl.ISA.VerifyMessage`.
 
+[ScriptErrorInfo](../../BtcLean/Impl/ISA/ScriptErrorInfo.lean) reads
+the type descriptors and error tables on both btcd targets. The element
+of the pointer passed to `errors.As` is the same 24-byte type as the
+script-error conversion uses. The parse error implements the same
+interface with a different concrete type. This checks the type data.
+It does not execute reflection or determine the call result.
+
+Replay with `lake build BtcLean.Impl.ISA.ScriptErrorInfo`.
+
 [TrueInfo](../../BtcLean/Impl/ISA/TrueInfo.lean) checks the distinct
 `[1]byte` type for equality's true result. The mapped array and
 element descriptors give the size, alignment, pointer count and

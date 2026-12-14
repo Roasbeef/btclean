@@ -875,6 +875,7 @@ import BtcLean.Impl.ISA.ShaReply
 import BtcLean.Impl.ISA.Core.ShaFinalize
 import BtcLean.Impl.ISA.Digest
 import BtcLean.Impl.ISA.VerifyMessage
+import BtcLean.Impl.ISA.ScriptErrorInfo
 import BtcLean.Impl.ISA.TrueInfo
 import BtcLean.Impl.ISA.Spend.KeyHashComparisons
 import BtcLean.Impl.ISA.Spend.KeyHashRejections
@@ -1373,6 +1374,16 @@ run_cmd do
       (``ISA.VerifyMessage.rv64, ``ISA.SpendImages.btcdRV64VerifyFailed),
       (``ISA.VerifyMessage.amd64, ``ISA.SpendImages.btcdAMD64EqualVerifyName),
       (``ISA.VerifyMessage.amd64, ``ISA.SpendImages.btcdAMD64VerifyFailed),
+      (``ISA.ScriptErrorInfo.rv64, ``Text.readText),
+      (``ISA.ScriptErrorInfo.rv64, ``ISA.SpendImages.btcdRV64ScriptErrorType),
+      (``ISA.ScriptErrorInfo.rv64, ``ISA.SpendImages.btcdRV64ScriptErrorPointerType),
+      (``ISA.ScriptErrorInfo.rv64, ``ISA.SpendImages.btcdRV64ErrorStringITab),
+      (``ISA.ScriptErrorInfo.rv64, ``ISA.TokenizerImages.btcdRV64ErrorITab),
+      (``ISA.ScriptErrorInfo.amd64, ``Text.readText),
+      (``ISA.ScriptErrorInfo.amd64, ``ISA.SpendImages.btcdAMD64ScriptErrorType),
+      (``ISA.ScriptErrorInfo.amd64, ``ISA.SpendImages.btcdAMD64ScriptErrorPointerType),
+      (``ISA.ScriptErrorInfo.amd64, ``ISA.SpendImages.btcdAMD64ErrorStringITab),
+      (``ISA.ScriptErrorInfo.amd64, ``ISA.TokenizerImages.btcdAMD64ErrorITab),
       (``ISA.TrueInfo.rv64, ``Text.readText),
       (``ISA.TrueInfo.amd64, ``Text.readText),
       (``ISA.X86.Eval.chargeNop, ``ISA.X86.Eval.chargeCounted),
