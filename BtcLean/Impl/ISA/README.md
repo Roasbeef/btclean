@@ -1675,6 +1675,10 @@ Checked claims:
   with the barrier disabled. The scanner can stop at OP_SUCCESS
   even when the remaining bytes contain an incomplete push. It
   checks all nested reads and restores the caller on both exits.
+* [Scan.returns_malformed](RV64/ScanRejected.lean) checks the
+  failure path through both error helpers. The scanner returns
+  false. The [parser](RV64/ParseRejected.lean) returns the error.
+  Each theorem binds the failure index to the live tokenizer.
 * [ScanMemory](ScanMemory.lean) proves that protected reads outside the
   combined frame survive initialization, a pushed return address and
   each call. `Outside.records` recovers the 256 linked opcode records.

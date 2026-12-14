@@ -318,6 +318,7 @@ import BtcLean.Impl.ISA.RV64.ScanEntry
 import BtcLean.Impl.ISA.X86.ScanEntry
 import BtcLean.Impl.ISA.RV64.ScanResult
 import BtcLean.Impl.ISA.RV64.ScanChecked
+import BtcLean.Impl.ISA.RV64.ScanRejected
 import BtcLean.Impl.ISA.X86.ScanResult
 import BtcLean.Impl.ISA.RV64.Reserve
 import BtcLean.Impl.ISA.X86.Reserve
@@ -542,6 +543,8 @@ run_cmd do
     ``ISA.RV64.Next.checked_prefixed, ``ISA.RV64.Next.checked_of_read,
     ``ISA.RV64.Scan.start, ``ISA.RV64.Scan.callNext, ``ISA.RV64.Scan.testSuccess,
     ``ISA.RV64.Scan.returnFalse, ``ISA.RV64.Scan.returns_checked,
+    ``ISA.RV64.Scan.reach_malformed, ``ISA.RV64.Scan.returns_malformed,
+    ``ISA.RV64.Parse.returns_malformed_at,
     ``ISA.RV64.Parse.consume_read, ``ISA.RV64.Parse.loop_complete, ``ISA.RV64.Parse.returns_complete,
     ``ISA.RV64.Next.checked_direct_bounds, ``ISA.RV64.Next.checked_header,
     ``ISA.RV64.Next.checked_payload_bounds, ``ISA.RV64.Next.checked_error,
@@ -2113,7 +2116,21 @@ run_cmd do
           ``ISA.RV64.Next.checked_box, ``ISA.RV64.Next.checked_box_of_concat,
           ``ISA.RV64.Next.checked_publish_error, ``ISA.RV64.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Scan.returns_malformed then
+      for part in [``ISA.RV64.Scan.reach_malformed, ``ISA.RV64.Scan.start,
+          ``ISA.RV64.Scan.callNext, ``ISA.RV64.Next.checked_of_read,
+          ``ISA.RV64.Next.checked_failed_read, ``ISA.RV64.Scan.returnFalse,
+          ``ISA.RV64.checked_of_decodeAt, ``BtcLean.Impl.Btcd.RiscV.Tokenizer.ScriptView] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Parse.returns_malformed_at then
+      for part in [``ISA.RV64.Parse.startLoop, ``ISA.RV64.Parse.reach_failure,
+          ``ISA.RV64.Parse.AtNext, ``ISA.RV64.Parse.consume_read,
+          ``ISA.RV64.Parse.ErrorSupport.after, ``ISA.RV64.Next.checked_failed_read,
+          ``ISA.RV64.Parse.returnError, ``BtcLean.Impl.Btcd.RiscV.Tokenizer.ScriptView] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Parse.returns_malformed then
+      unless used.contains ``ISA.RV64.Parse.returns_malformed_at do
+        throwError "{n} omits the cursor at failure"
       for part in [``ISA.RV64.Parse.startLoop, ``ISA.RV64.Parse.reach_failure,
           ``ISA.RV64.Parse.consume_read, ``ISA.RV64.Parse.ErrorSupport.after,
           ``ISA.RV64.Next.checked_failed_read, ``ISA.RV64.Parse.returnError] do

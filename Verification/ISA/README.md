@@ -3309,6 +3309,15 @@ disabled these paths require no runtime calls. An incomplete push
 before a hit takes the error path, which needs separate contracts.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ScanChecked`.
 
+[Scan.returns_malformed](../../BtcLean/Impl/ISA/RV64/ScanRejected.lean)
+and [Parse.returns_malformed_at](../../BtcLean/Impl/ISA/RV64/ParseRejected.lean)
+bind a failed read to the tokenizer at its actual cursor. For
+`[1, 2, 2]` the first push consumes the middle byte and the
+truncated push starts at offset two. The scanner returns false
+and the parser returns a boxed error. Both paths require the two
+Go error helper contracts and a disabled write barrier.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ScanRejected BtcLean.Impl.ISA.RV64.ParseRejected`.
+
 [SailSigOps](SailSigOps.lean) pairs both accuracy modes of
 `GetSigOpCount` and every nested reader call. The reader occupies
 the 548 bytes immediately before the counter, so the relocated

@@ -2994,6 +2994,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Scan.returnFalse
 #assert_axioms BtcLean.Impl.ISA.RV64.Scan.testSuccess
 #assert_axioms BtcLean.Impl.ISA.RV64.Scan.returns_checked
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.reach_malformed
+#assert_axioms BtcLean.Impl.ISA.RV64.Scan.returns_malformed
+#assert_axioms BtcLean.Impl.ISA.RV64.Parse.returns_malformed_at
 #assert_axioms BtcLean.Impl.ISA.X86.Scan.Layout.live
 #assert_axioms BtcLean.Impl.ISA.X86.Scan.Layout.current
 #assert_axioms BtcLean.Impl.ISA.X86.Scan.next_returns
