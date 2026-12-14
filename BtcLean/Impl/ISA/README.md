@@ -1688,6 +1688,12 @@ Checked claims:
   The [Sail check](../../../Verification/ISA/SailScanError.lean)
   covers the reached error calls and returns, leaving the two
   external Go responses explicit.
+* On x86-64, [Scan.returns_checked](X86/ScanChecked.lean)
+  checks reads and writes through early success or exhaustion.
+  [Scan.returns_malformed](X86/ScanRejected.lean) and
+  [Parse.returns_malformed_at](X86/ParseRejected.lean) identify the
+  failing cursor in the live receiver. Both check the stack slots
+  through the two Go error calls with the write barrier disabled.
 * [ScanMemory](ScanMemory.lean) proves that protected reads outside the
   combined frame survive initialization, a pushed return address and
   each call. `Outside.records` recovers the 256 linked opcode records.

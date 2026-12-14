@@ -8,7 +8,8 @@ import BtcLean.Impl.ISA.X86.ParseFailure
   returns that pair of words through the caller's link.
 
   Checked claims:
-  * The parser reaches a failed read after a checked prefix.
+  * The parser reaches a failed read after a checked prefix. The live
+    receiver binds the failing index to the signed machine cursor.
   * The linked parser and tokenizer return the boxed error selected
     by that failure with their saved caller state intact.
 -/
@@ -73,9 +74,10 @@ theorem returnError (mapped : Mapped btcdAMD64CheckScriptParsesBase btcdAMD64Che
   have target : (readLE m (sp + 232) 8).toNat < 2 ^ 47 := by rwa [link]
   exact ⟨target, link, rfl, saved, itab, payload⟩
 
-/-- The linked parser reaches a malformed token, takes exactly the two
-specified runtime responses and returns the resulting boxed error. -/
-theorem returns_malformed (access : CompleteAccess p sp (r 14) (r 3) bytes)
+/-- The failed cursor identifies the linked tokenizer, its script view
+and both mapped images. The parser returns the boxed error after the
+actual string and conversion calls. -/
+theorem returns_malformed_at (access : CompleteAccess p sp (r 14) (r 3) bytes)
     (support : ErrorSupport p protect m sp)
     (stack : r 4 = sp + 232) (version : r 0 = 0) (size : r 1 = word bytes.length)
     (lo : r 46 = 0) (hi : r 47 = 0)
@@ -91,6 +93,7 @@ theorem returns_malformed (access : CompleteAccess p sp (r 14) (r 3) bytes)
     ∃ (i : Nat) (_hi : i < bytes.length) (why : PushFailure) (active s u : State) (entry : Memory),
       Script.Token.read bytes[i] (bytes.drop (i + 1)) = none ∧
       CheckedTrace p ⟨btcdAMD64CheckScriptParsesBase, r, f, m, fs⟩ active ∧
+      AtNext sp (readLE m (sp + 232) 8) (r 5) (r 14) fs (r 3) bytes i active ∧
       CompleteFrame sp m active.mem ∧ FailedAt active.mem (r 3) bytes[i] i bytes.length why ∧
       CheckedTrace p active s ∧
       s.mem = store64 entry (Next.frame sp - 8) (Next.afterConcat why) ∧
@@ -112,6 +115,7 @@ theorem returns_malformed (access : CompleteAccess p sp (r 14) (r 3) bytes)
   subst pc tls
   have run := path.trans prefixPath
   have h := pushAccess access ready cap index bound fits limit
+  have active := ready
   obtain ⟨_, link, top, _, thread, _, low, high, tok, parser, _, _, caller, saved, _⟩ := ready
   dsimp only at link top thread low high tok parser caller saved
   have layout : Next.ErrorLayout protect (Next.ErrorReadable p) heap (args 4) (args 0) := by
@@ -143,7 +147,7 @@ theorem returns_malformed (access : CompleteAccess p sp (r 14) (r 3) bytes)
   have raEq := (preserved _ _ raRead (callerAway sp (by decide) (by decide))).trans saved
   obtain ⟨pre, t, finish, dec, last, addr, stack', bp', tg, base, ll, uu, itab, value, mem⟩ :=
     returnError (f := fl) (fs := fs) code access.layout rsp no bpEq raEq canonical err
-  refine ⟨i, index, why, _, s, _, entry, failed, run, started.trans kept, reason, trace,
+  refine ⟨i, index, why, _, s, _, entry, failed, run, active, started.trans kept, reason, trace,
     pushed, actual, calls, pre, t, (tail.tail ret).trans finish, dec, last, addr, stack', bp',
     tg.trans (g.trans thread), base, ll.trans (l.trans low), uu.trans (u.trans high),
     itab, by rw [itab]; exact err.2.1, ?_, ?_⟩
@@ -151,5 +155,39 @@ theorem returns_malformed (access : CompleteAccess p sp (r 14) (r 3) bytes)
     exact preserved
   · rw [mem, value]
     exact boxed
+
+/-- The linked parser reaches a malformed token, takes exactly the two
+specified runtime responses and returns the resulting boxed error. -/
+theorem returns_malformed (access : CompleteAccess p sp (r 14) (r 3) bytes)
+    (support : ErrorSupport p protect m sp)
+    (stack : r 4 = sp + 232) (version : r 0 = 0) (size : r 1 = word bytes.length)
+    (lo : r 46 = 0) (hi : r 47 = 0)
+    (canonical : (readLE m (sp + 232) 8).toNat < 2 ^ 47)
+    (room : (readLE m (r 14 + 16) 8).toNat < sp.toNat)
+    (disabled : readLE m btcdAMD64Barrier 4 = 0)
+    (contents : ∀ (i : Nat) (hi : i < bytes.length), m (r 3 + word i) = bytes[i].toBitVec)
+    (live : LiveTables m btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase)
+    (bound : bytes.length < 2 ^ 31) (fits : bytes.length ≤ (r 7).toNat)
+    (limit : (r 7).toNat < 2 ^ 63) (invalid : ¬Spend.Parses bytes)
+    (runtime : Next.ErrorRuntime respond protect (Next.ErrorReadable p)
+      ⟨btcdAMD64CheckScriptParsesBase, r, f, m, fs⟩ (Next.frame sp) (sp - 8) (r 14) fs) :
+    ∃ (i : Nat) (_hi : i < bytes.length) (why : PushFailure) (active s u : State) (entry : Memory),
+      Script.Token.read bytes[i] (bytes.drop (i + 1)) = none ∧
+      CheckedTrace p ⟨btcdAMD64CheckScriptParsesBase, r, f, m, fs⟩ active ∧
+      CompleteFrame sp m active.mem ∧ FailedAt active.mem (r 3) bytes[i] i bytes.length why ∧
+      CheckedTrace p active s ∧
+      s.mem = store64 entry (Next.frame sp - 8) (Next.afterConcat why) ∧
+      Next.ConcatArgs entry (Next.frame sp) (sp - 8) (r 14) 0 0 bytes[i] why s.regs ∧
+      Next.ViaError p respond why s u ∧
+      Returns p u (fun t => t.pc = readLE m (sp + 232) 8 ∧ t.regs 4 = sp + 240 ∧
+        t.regs 5 = r 5 ∧ t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
+        t.regs 0 = btcdAMD64ErrorITabBase ∧ t.regs 0 ≠ 0 ∧
+        (Next.writes sp (sp + 112)).Preserves protect active.mem t.mem ∧
+        PackedError protect (Next.ErrorReadable p) t.mem (t.regs 3)
+          (message s.mem (Next.strings s.regs))) := by
+  obtain ⟨i, index, why, active, s, u, entry, bad, path, _, result⟩ :=
+    returns_malformed_at access support stack version size lo hi canonical room disabled
+      contents live bound fits limit invalid runtime
+  exact ⟨i, index, why, active, s, u, entry, bad, path, result⟩
 
 end BtcLean.Impl.ISA.X86.Parse

@@ -189,6 +189,7 @@ import BtcLean.Impl.ISA.X86.EngineTokenizer
 import BtcLean.Impl.ISA.X86.EngineWidthOne
 import BtcLean.Impl.ISA.X86.EngineParseComplete
 import BtcLean.Impl.ISA.X86.EngineParseRejected
+import BtcLean.Impl.ISA.X86.ScanRejected
 import BtcLean.Impl.ISA.X86.ExecuteInvoke
 import BtcLean.Impl.ISA.X86.ExecuteOpcode
 import BtcLean.Impl.ISA.X86.ExecuteDispatch
@@ -835,6 +836,9 @@ run_cmd do
     ``ISA.X86.Next.checked_direct, ``ISA.X86.Next.checked_length,
     ``ISA.X86.Next.checked_payload, ``ISA.X86.Next.checkedPrefixBounds,
     ``ISA.X86.Next.checked_prefixed, ``ISA.X86.Next.checked_of_read,
+    ``ISA.X86.Scan.start, ``ISA.X86.Scan.callNext, ``ISA.X86.Scan.testSuccess,
+    ``ISA.X86.Scan.returnFalse, ``ISA.X86.Scan.returns_checked, ``ISA.X86.Scan.returns_malformed,
+    ``ISA.X86.Parse.returns_malformed_at,
     ``ISA.X86.Parse.consume_read, ``ISA.X86.Parse.loop_complete, ``ISA.X86.Parse.returns_complete,
     ``ISA.X86.NewEngine.stepOfReturn, ``ISA.X86.NewEngine.AtLoop.parsePair,
     ``ISA.X86.NewEngine.ParseInput.run, ``ISA.X86.NewEngine.ParseInput.step,
@@ -1035,6 +1039,8 @@ run_cmd do
       else if n == ``ISA.X86.Execute.leaveZero || n == ``ISA.X86.Execute.leaveOpcode then
         ``ISA.X86.returns_block
       else if n == ``ISA.X86.NewEngine.leaveSuccess || n == ``ISA.X86.NewEngine.Ready.finish then
+        ``ISA.X86.returns_block
+      else if n == ``ISA.X86.Scan.returnFalse || n == ``ISA.X86.Scan.testSuccess then
         ``ISA.X86.returns_block
       else if n == ``ISA.X86.NewEngine.rejectParse || n == ``ISA.X86.Parse.returnError then
         ``ISA.X86.returns_block
@@ -2591,7 +2597,26 @@ run_cmd do
           ``ISA.X86.Next.checked_box, ``ISA.X86.Next.checked_box_of_concat,
           ``ISA.X86.Next.checked_publish_error, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Scan.returns_checked || n == ``ISA.X86.Scan.returns_malformed then
+      for part in [``ISA.X86.Scan.start, ``ISA.X86.Scan.callNext, ``ISA.X86.Scan.initial,
+          ``ISA.X86.Scan.reach_suffix, ``ISA.X86.Scan.consume, ``ISA.X86.Scan.testSuccess,
+          ``ISA.X86.Scan.returnFalse, ``ISA.X86.Scan.Access.push, ``ISA.X86.Next.checked_of_read,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block,
+          ``BtcLean.Script.OpSuccessScan.scan_eq_iff] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Scan.returns_checked then
+      for part in [``ISA.X86.Scan.exhausted, ``ISA.X86.Next.checked_stopped] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Scan.returns_malformed then
+      for part in [``ISA.X86.Next.checked_failed_read, ``ISA.X86.Scan.Access.error,
+          ``BtcLean.Impl.Btcd.RiscV.Tokenizer.ScriptView] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Parse.returns_malformed then
+      unless used.contains ``ISA.X86.Parse.returns_malformed_at do
+        throwError "{n} does not include the reached cursor"
+    if n == ``ISA.X86.Parse.returns_malformed_at || n == ``ISA.X86.Parse.returns_malformed then
+      for part in [``ISA.X86.Parse.AtNext, ``BtcLean.Impl.Btcd.RiscV.Tokenizer.ScriptView] do
+        unless used.contains part do throwError "{n} does not include {part}"
       for part in [``ISA.X86.Parse.startLoop, ``ISA.X86.Parse.reach_failure,
           ``ISA.X86.Parse.consume_read, ``ISA.X86.Parse.ErrorSupport.after,
           ``ISA.X86.Next.checked_failed_read, ``ISA.X86.Parse.returnError] do

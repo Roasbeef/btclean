@@ -3339,6 +3339,17 @@ and the parser returns a boxed error. Both paths require the two
 Go error helper contracts and a disabled write barrier.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ScanRejected BtcLean.Impl.ISA.RV64.ParseRejected`.
 
+On x86-64 the [scanner](../../BtcLean/Impl/ISA/X86/ScanChecked.lean)
+checks the return address pushed by each CALL as well as the two
+frames. OP_SUCCESS can return before a truncated push. A push that
+the scanner actually [reaches](../../BtcLean/Impl/ISA/X86/ScanRejected.lean)
+and cannot read produces zero after the two Go error calls. The
+[parser](../../BtcLean/Impl/ISA/X86/ParseRejected.lean) exposes the
+same live cursor and returns the boxed error. Both results assume
+the stated memory layout and permissions, a disabled barrier and
+the specified runtime responses on failure.
+Replay with `lake build BtcLean.Impl.ISA.X86.ScanRejected BtcLean.Impl.ISA.X86.ParseRejected`.
+
 [SailSigOps](SailSigOps.lean) pairs both accuracy modes of
 `GetSigOpCount` and every nested reader call. The reader occupies
 the 548 bytes immediately before the counter, so the relocated
