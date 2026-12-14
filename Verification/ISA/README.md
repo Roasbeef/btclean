@@ -726,6 +726,12 @@ witness count determines whether the constructor returns the engine
 or rejects the spend before Execute.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushAbsent BtcLean.Impl.ISA.X86.ExecutePushUnexpected`.
 
+[X86.Execute.returns_pushLimitAbsent](../../BtcLean/Impl/ISA/X86/ExecutePushLimitWitness.lean)
+checks 1,001 complete nonempty pushes with WITNESS and P2SH on.
+The empty selected witness reaches the depth error in Execute.
+With a nonempty witness, `returns_pushLimitUnexpected` rejects in
+NewEngine. Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePushLimitWitness`.
+
 [X86.Execute.returns_pushSequenceOverLimit](../../BtcLean/Impl/ISA/X86/ExecutePushOverLimit.lean)
 checks exactly 1,001 complete nonempty data pushes with WITNESS off.
 The same loop handles the first 1,000 items. The next dispatch grows

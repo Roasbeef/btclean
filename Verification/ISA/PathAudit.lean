@@ -280,6 +280,7 @@ import BtcLean.Impl.ISA.X86.ExecuteObserve
 import BtcLean.Impl.ISA.X86.ExecutePayloadSpend
 import BtcLean.Impl.ISA.X86.ExecutePushSpend
 import BtcLean.Impl.ISA.X86.ExecutePushOverLimit
+import BtcLean.Impl.ISA.X86.ExecutePushLimitWitness
 import BtcLean.Impl.ISA.X86.ExecutePushAbsent
 import BtcLean.Impl.ISA.X86.ExecutePushUnexpected
 import BtcLean.Impl.ISA.X86.ExecutePayloadAbsent
@@ -1283,6 +1284,7 @@ run_cmd do
     ``ISA.X86.Execute.stackExcess, ``ISA.X86.Execute.leaveDepthError,
     ``ISA.X86.Execute.PushResult.boxDepth, ``ISA.X86.Execute.DepthCopy.finish,
     ``ISA.X86.Execute.executePushOverLimit, ``ISA.X86.Execute.returns_pushSequenceOverLimit,
+    ``ISA.X86.Execute.returns_pushLimitAbsent, ``ISA.X86.Execute.returns_pushLimitUnexpected,
     ``ISA.X86.Execute.checkPopDepth, ``ISA.X86.Execute.nipEntryAt,
     ``ISA.X86.Execute.nipTopAt, ``ISA.X86.Execute.nipAt,
     ``ISA.X86.Execute.AtNip.removeAt, ``ISA.X86.Execute.RemovedAt.payload,
@@ -5342,6 +5344,15 @@ run_cmd do
       for part in [``ISA.X86.Execute.PushStage.runUntil, ``ISA.X86.Execute.PushStage.appendThrough,
           ``ISA.X86.Execute.PushStage.resultThrough] do
         unless direct.contains part do throwError "{n} must directly use {part}"
+    if n == ``ISA.X86.Execute.returns_pushLimitAbsent then
+      for part in [``ISA.X86.NewEngine.returns_witnessAbsent,
+          ``ISA.X86.Execute.executePushOverLimit, ``ISA.Spend.scriptCheck_pushSequenceOverLimit,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.returns_pushLimitUnexpected then
+      for part in [``ISA.X86.NewEngine.returns_unexpected,
+          ``ISA.Spend.scriptCheck_pushSequenceOverLimit, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Execute.returns_pushSequenceOverLimit then
       for part in [``ISA.X86.Execute.executePushOverLimit, ``ISA.X86.Execute.executePushLimit,
           ``ISA.X86.Execute.firstPush, ``ISA.X86.Execute.FirstPush.stage,
