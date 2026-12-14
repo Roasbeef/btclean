@@ -69,9 +69,9 @@ def PushedHash (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Scri
       (Split.regs i pk) m 0xc000 (word sig.length) (word sig.length) start ∧
     PushControl (window 0) start.mem w.mem
 
-/-- The checked push transfers the script slice through the real
-dispatcher and method returns without changing the earlier slots. -/
-theorem ReadyHash.push (before : ReadyHash m i sig h signature key t z)
+/-- The fourth stack slot receives the commitment. A caller's fixed
+fields before this Step are retained after the update. -/
+theorem ReadyHash.pushHolding (before : ReadyHash m i sig h signature key t z)
     (env : Setup permissions live old m) (images : Images permissions live old m)
     (image : ParserImage permissions live m old 0x6000)
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
@@ -81,7 +81,8 @@ theorem ReadyHash.push (before : ReadyHash m i sig h signature key t z)
     (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
       (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
     (size : h.length = 20) :
-    ∃ w, PushedHash m i sig h signature key z w := by
+    ∃ w, PushedHash m i sig h signature key z w ∧
+      (FromConstructor m i sig h z.mem → FromConstructor m i sig h w.mem) := by
   obtain ⟨_, ready, items, start, ret, control⟩ := before
   have clear := (objectsClear ret apart).1
   obtain ⟨_, frame, array, _⟩ := Split.callsAt _ _ _ _ _ ret
@@ -97,11 +98,28 @@ theorem ReadyHash.push (before : ReadyHash m i sig h signature key t z)
   have next : 2 + (Script.Token.mk 20 h).byteSize = 23 := by
     simp [Script.Token.byteSize, Script.Token.lengthFieldSize, size]
   rw [next] at done tail
-  refine ⟨w, trace, done, items.keep done.kept slots (items.digest.push effects after),
+  refine ⟨w, ?_, fun fixed => fixed.commitment effects after⟩
+  refine ⟨trace, done, items.keep done.kept slots (items.digest.push effects after),
     item, ?_, item.2.1, tail.symm, start, ret, control.trans preserved⟩
   have header := item.1
   change SliceAt _ _ _ (word h.length) _ at header
   rw [size] at header
   exact header
+
+/-- The checked push transfers the script slice through the real
+dispatcher and method returns without changing the earlier slots. -/
+theorem ReadyHash.push (before : ReadyHash m i sig h signature key t z)
+    (env : Setup permissions live old m) (images : Images permissions live old m)
+    (image : ParserImage permissions live m old 0x6000)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h))
+    (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess permissions btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (size : h.length = 20) :
+    ∃ w, PushedHash m i sig h signature key z w := by
+  obtain ⟨w, pushed, _⟩ := before.pushHolding env images image ctx code dispatch size
+  exact ⟨w, pushed⟩
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

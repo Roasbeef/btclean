@@ -51,14 +51,15 @@ def ReadyHash (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Scrip
       (Split.regs i pk) m 0xc000 (word sig.length) (word sig.length) start ∧
     PushControl (window 0) start.mem z.mem
 
-/-- Three main-stack items and an empty alternate stack pass the limit
-test and the unfinished script causes the real next Step call. -/
-theorem AfterPublication.advance (post : AfterPublication m i sig h signature key c t)
+/-- Resuming Step increments the locking opcode index without
+writing to any other memory. -/
+theorem AfterPublication.advanceStore (post : AfterPublication m i sig h signature key c t)
     (env : Setup permissions live old m) (images : Images permissions live old m)
     (image : ParserImage permissions live m old 0x6000)
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
       (Script.payToPubKeyHashScript h)) (size : h.length = 20) :
-    ∃ z, ReadyHash m i sig h signature key t z := by
+    ∃ z, ReadyHash m i sig h signature key t z ∧
+      z.mem = storeLE 8 t.mem (window 0 + 160) 2 := by
   obtain ⟨_, stack, after, q, origin, kept⟩ := post
   obtain ⟨start, _, _, ret, _, _, _, _, _, _, _, _, _, _, control, _⟩ := origin
   have clear := (objectsClear ret apart).1
@@ -72,7 +73,8 @@ theorem AfterPublication.advance (post : AfterPublication m i sig h signature ke
       (by decide)
   have sep : DisjointRead (window 0) 440 (window 2) (24 * 1003) :=
     separate (by decide) (by decide) (by decide)
-  refine ⟨z, ⟨mid, ⟨before, mid, path, jump, last, rfl⟩, pc, no, nil, val, run⟩,
+  refine ⟨z, ?_, same.trans stored⟩
+  refine ⟨⟨mid, ⟨before, mid, path, jump, last, rfl⟩, pc, no, nil, val, run⟩,
     ready, stack.items.keep ready.kept ?_ ?_, start, oldRet,
     (control.trans kept.control).trans ?_⟩
   · rw [same, stored]
@@ -81,6 +83,17 @@ theorem AfterPublication.advance (post : AfterPublication m i sig h signature ke
     exact stack.items.digest.advance _
   rw [same, stored]
   exact PushControl.ordinalStore ..
+
+/-- Three main-stack items and an empty alternate stack pass the limit
+test and the unfinished script causes the real next Step call. -/
+theorem AfterPublication.advance (post : AfterPublication m i sig h signature key c t)
+    (env : Setup permissions live old m) (images : Images permissions live old m)
+    (image : ParserImage permissions live m old 0x6000)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h)) (size : h.length = 20) :
+    ∃ z, ReadyHash m i sig h signature key t z := by
+  obtain ⟨z, ready, _⟩ := post.advanceStore env images image ctx size
+  exact ⟨z, ready⟩
 
 /-- For each admitted primitive response the handler returns and
 the interpreter calls Step at the expected-hash push. -/

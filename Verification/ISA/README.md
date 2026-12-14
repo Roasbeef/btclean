@@ -2474,6 +2474,14 @@ two and charge two. OP_EQUALVERIFY and OP_CHECKSIG remain. No equality
 or spend verdict is assumed or proved.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessKeyHashPushed`.
 
+[RV64.EngineWitness.KeyHash.baseVerifierHolding](../../BtcLean/Impl/ISA/RV64/EngineWitnessLockedVerifier.lean)
+follows the commitment push, both comparison pops and the checked
+EQUALVERIFY success return. The next Step charges CHECKSIG. The
+legacy constructor receives the same engine after the final two
+pops, with the original transaction fields, both script headers,
+locking index one and a zero separator. It stops before parsing.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessLockedVerifier`.
+
 [RV64.EngineWitness.KeyHash.hashStepHolding](../../BtcLean/Impl/ISA/RV64/EngineWitnessLockedHash.lean)
 uses the installed transaction and script segments. It follows the switch,
 DUP and the charged HASH160 dispatch to the checked return at Step+214.

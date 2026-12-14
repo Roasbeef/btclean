@@ -1540,6 +1540,9 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessEqualLoaded
 import BtcLean.Impl.ISA.RV64.EngineWitnessEqualDispatch
 import BtcLean.Impl.ISA.RV64.EngineWitnessKeyHashPushed
 import BtcLean.Impl.ISA.RV64.EngineWitnessLock
+import BtcLean.Impl.ISA.RV64.EngineWitnessLockedEqual
+import BtcLean.Impl.ISA.RV64.EngineWitnessLockedCheckSig
+import BtcLean.Impl.ISA.RV64.EngineWitnessLockedVerifier
 import BtcLean.Impl.ISA.RV64.EngineWitnessLockedHash
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashStep
 import BtcLean.Impl.ISA.RV64.EngineWitnessHashPublished

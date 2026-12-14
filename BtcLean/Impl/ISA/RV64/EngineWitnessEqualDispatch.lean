@@ -57,9 +57,9 @@ def EqualCall (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Scrip
       (Split.regs i pk) m 0xc000 (word sig.length) (word sig.length) start ∧
     PushControl (window 0) start.mem v.mem
 
-/-- The actual post-push return is followed by Step and the
-dispatcher's checked JAL to opcodeEqualVerify. -/
-theorem PushedHash.dispatch (pushed : PushedHash m i sig h signature key z w)
+/-- Dispatching EQUALVERIFY keeps the switched constructor's fixed
+fields from the end of the previous push until entry to the actual handler. -/
+theorem PushedHash.dispatchHolding (pushed : PushedHash m i sig h signature key z w)
     (env : Setup permissions live old m) (images : Images permissions live old m)
     (image : ParserImage permissions live m old 0x6000)
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
@@ -69,7 +69,8 @@ theorem PushedHash.dispatch (pushed : PushedHash m i sig h signature key z w)
     (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
       (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
     (size : h.length = 20) :
-    ∃ v, EqualCall m i sig h signature key w v := by
+    ∃ v, EqualCall m i sig h signature key w v ∧
+      (FromConstructor m i sig h w.mem → FromConstructor m i sig h v.mem) := by
   obtain ⟨_, after, _, _, _, _, tail, start, ret, control⟩ := id pushed
   have clear := (objectsClear ret apart).1
   obtain ⟨_, frame, array, _⟩ := Split.callsAt _ _ _ _ _ ret
@@ -88,12 +89,35 @@ theorem PushedHash.dispatch (pushed : PushedHash m i sig h signature key z w)
   obtain ⟨v, trace, call⟩ := PushReady.equalVerify (capacity := word 25) ready (.inr rfl)
     success env images image ctx code dispatch (readable (by decide)) clear stackClear
     frame array (by decide) (by decide) small inside byte
-  refine ⟨v, ⟨mid, u, ⟨before, mid, path, jump, last, rfl⟩, pc, no, nil, val, run,
+  have keep (start : FromConstructor m i sig h w.mem) : FromConstructor m i sig h v.mem := by
+    obtain ⟨_, read, _, mem⟩ := call.1
+    have fixed : FromConstructor m i sig h u.mem := by
+      rw [same, stored]
+      exact start.index _
+    exact fixed.charge read mem
+  refine ⟨v, ?_, keep⟩
+  refine ⟨⟨mid, u, ⟨before, mid, path, jump, last, rfl⟩, pc, no, nil, val, run,
     ready, trace, call⟩, call.2.1.1, call.2.1.2.1, call.2.2.charged,
     pushed.operands (same.trans stored) call size, start, ret,
     (control.trans ?_).trans call.2.2.control⟩
   rw [same, stored]
   exact PushControl.ordinalStore ..
+
+/-- The actual post-push return is followed by Step and the
+dispatcher's checked JAL to opcodeEqualVerify. -/
+theorem PushedHash.dispatch (pushed : PushedHash m i sig h signature key z w)
+    (env : Setup permissions live old m) (images : Images permissions live old m)
+    (image : ParserImage permissions live m old 0x6000)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h))
+    (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess permissions btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (size : h.length = 20) :
+    ∃ v, EqualCall m i sig h signature key w v := by
+  obtain ⟨v, call, _⟩ := pushed.dispatchHolding env images image ctx code dispatch size
+  exact ⟨v, call⟩
 
 /-- Every choice of primitive scratch reaches the same linked
 comparison call with the operands from its own checked path. -/
