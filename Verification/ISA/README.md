@@ -2345,6 +2345,18 @@ Proofs that count or order those calls still need separate evidence.
 independent base steps with separate position and operation counters.
 Replay with `lake build BtcLean.Impl.ISA.Spend.RunNop`.
 
+[Eval.returns_nopProgram](../../BtcLean/Impl/ISA/RV64/EvalRunNop.lean)
+starts at the linked RV64 EvalScript entry in base mode. With
+[NopProgram](../../BtcLean/Impl/ISA/RV64/EvalRunCursor.lean),
+a nonempty script can run to exhaustion on OP_NOPs or fail at a
+malformed push or the first excess counted opcode. At the limit
+a malformed push still fails before the count check. Every edge
+is a checked RV64 instruction. The abstract and machine stacks
+each satisfy the depth bound. The proof does not relate the
+individual stack elements. Its conclusion gives the return value,
+status writes, frame and unchanged abstract stack on success.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalRunNop`.
+
 [Eval.returns_nops](../../BtcLean/Impl/ISA/RV64/EvalNops.lean)
 checks the last OP_NOP through the balanced exit and clears the
 optional error field. The [second call](../../BtcLean/Impl/ISA/RV64/VerifyNopUnlock.lean)

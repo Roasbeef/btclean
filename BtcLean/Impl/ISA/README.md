@@ -1184,6 +1184,9 @@ Checked claims:
   starts at interpreter entry and reads OP_0 or any byte above
   OP_PUSHDATA4 after zero to 201 OP_NOPs. Both counters then equal
   the prefix length. The following bytes can be arbitrary.
+* [Eval.returns_nopProgram](RV64/EvalRunNop.lean) instantiates
+  the common loop on RV64. The same induction handles a successful
+  return, a malformed token and the first excess counted opcode.
 * [Eval.Numeric.returns_positive](RV64/EvalPositiveReturn.lean)
   proves the full RV64 interpreter call for a single OP_1 through
   OP_16 with a null stack header. Two successful allocations yield

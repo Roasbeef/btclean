@@ -400,6 +400,8 @@ import BtcLean.Impl.ISA.RV64.EvalNopData
 import BtcLean.Impl.ISA.RV64.EvalNopCursor
 import BtcLean.Impl.ISA.RV64.EvalNopPrefix
 import BtcLean.Impl.ISA.RV64.EvalNops
+import BtcLean.Impl.ISA.RV64.EvalRunCursor
+import BtcLean.Impl.ISA.RV64.EvalRunNop
 import BtcLean.Impl.ISA.RV64.EvalPositive
 import BtcLean.Impl.ISA.RV64.EvalPositiveReturn
 import BtcLean.Impl.ISA.RV64.EvalPositiveNops

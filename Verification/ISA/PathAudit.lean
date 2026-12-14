@@ -28,6 +28,7 @@ import BtcLean.Impl.ISA.RV64.EvalReader
 import BtcLean.Impl.ISA.RV64.EvalFirst
 import BtcLean.Impl.ISA.RV64.EvalProgram
 import BtcLean.Impl.ISA.RV64.EvalNopPrefix
+import BtcLean.Impl.ISA.RV64.EvalRunNop
 import BtcLean.Impl.ISA.RV64.EvalPositiveReturn
 import BtcLean.Impl.ISA.RV64.EvalPositiveNops
 import BtcLean.Impl.ISA.RV64.EvalOverCount
@@ -871,6 +872,8 @@ run_cmd do
     ``ISA.RV64.Eval.readToken, ``ISA.RV64.Eval.readAt, ``ISA.RV64.Eval.repeatNop,
     ``ISA.RV64.Eval.afterNops,
     ``ISA.RV64.Eval.returns_nops,
+    ``ISA.RV64.Eval.readNopCursor, ``ISA.RV64.Eval.advanceNopCursor,
+    ``ISA.RV64.Eval.checkedNopLoop, ``ISA.RV64.Eval.returns_nopProgram,
     ``ISA.RV64.Eval.repeatNopKeeping, ``ISA.RV64.Eval.readerAfterNops,
     ``ISA.RV64.Eval.Numeric.returns_positive,
     ``ISA.RV64.Eval.Numeric.finishPositive, ``ISA.RV64.Eval.Numeric.returns_positiveNops,
@@ -1956,6 +1959,18 @@ run_cmd do
     if n == ``ISA.RV64.Eval.AtHandler.returns_report then
       for part in [``ISA.RV64.Eval.retireStatus, ``ISA.RV64.Eval.retire,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.returns_nopProgram then
+      for part in [``ISA.RV64.Eval.checkedNopLoop, ``ISA.RV64.Eval.firstReader,
+          ``ISA.RV64.Eval.advanceNopCursor, ``ISA.RV64.Eval.NopProgram.action,
+          ``ISA.RV64.Eval.readNopCursor, ``ISA.RV64.Eval.readAt, ``ISA.RV64.Eval.readToken,
+          ``ISA.RV64.Eval.repeatNop, ``ISA.RV64.Eval.finishNop,
+          ``ISA.RV64.Eval.returns_malformedAt, ``ISA.RV64.Eval.failCount,
+          ``ISA.RV64.Eval.returns_countError, ``ISA.RV64.Eval.returns_last,
+          ``ISA.RV64.Eval.retireStatus, ``ISA.Spend.stepNop, ``ISA.Spend.stepOverLimit,
+          ``ISA.Spend.RunLoop.returns_evalState, ``ISA.Spend.RunLoop.returns_run,
+          ``ISA.Spend.RunReturn.prepend, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returnsC_block] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Eval.returns_nops then
       for part in [``ISA.RV64.Eval.afterNops, ``ISA.RV64.Eval.nopToLimit,

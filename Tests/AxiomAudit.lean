@@ -2717,6 +2717,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.readerAfterNops
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.afterNops
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_nops
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.nopProgram_of_prefix
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.NopProgram.action
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.readNopCursor
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.advanceNopCursor
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.checkedNopLoop
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.returns_nopProgram
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.fieldAfterRead
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.mappedAfterRead
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.Numeric.sameClear
