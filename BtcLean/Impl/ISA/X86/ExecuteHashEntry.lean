@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.ExecuteHandlerEntry
 import BtcLean.Impl.ISA.X86.ExecuteHashCall
 
 /-!
@@ -76,32 +77,12 @@ theorem AtCounted.hash160
     (code : DispatchImages p live old m) (deep : DupFrame p live old vm main 1003)
     (depth : d ≤ 1000) :
     CheckedArrives p w (Hash160Entry live m old fs vm main g d t w) := by
-  obtain ⟨pc, a, flags, out, tls⟩ := w
-  obtain ⟨addr, top, base, thread, seg, lo, hi, recv, recPtr, _, ptr, len, room, _⟩ :=
-    atJump.handler
-  have disp := code.dispatch.after atJump.kept
-  dsimp only at addr top base thread seg lo hi recv recPtr ptr len room disp
-  change pc = Opcode.target 169 at addr
-  rw [hash160Target] at addr
-  subst pc tls
-  obtain ⟨init, v, trace, start, rsp, bp', tg, fs', l, h, op, x, y, z, obj, mem⟩ :=
-    callHash160 (f := flags) (fs := fs) disp.1 disp.2.1 deep.write (top.trans (dupTop _).symm)
-  refine ⟨init, v, trace, start, rsp, bp'.trans base, ⟨tg.trans thread, fs'⟩,
-    ⟨l.trans lo, h.trans hi⟩, op.trans recPtr, ⟨x.trans ptr, y.trans len, z.trans room⟩,
-    obj.trans recv, ?_, mem, ?_, ?_, ?_⟩
-  · rw [rsp, mem]
-    exact BtcLean.Impl.Btcd.RiscV.readLE_store64 _ _ _
-  · intro off n fits
-    rw [mem]
-    exact ((deep.engine.storeField 128 8 (by decide)).field off n fits).read_store _ _
-  · intro off n fits
-    rw [mem]
-    exact (((deep.array.storeField 128 8 (by decide)).field off n (by omega)).read_store _ _).trans
-      (atJump.previous off n fits)
-  intro a k alive away
-  rw [mem]
-  exact (((deep.outside a k alive away).storeField 128 8 (by decide)).read_store _ _).trans
-    (atJump.kept a k alive away)
+  obtain ⟨user, v, trace, call⟩ := atJump.enterHandler (dest := btcdAMD64OpcodeHash160Base)
+    (linkPC := btcdAMD64DispatchOpcodeBase + 2437) code deep depth hash160Target
+    (by intro m r f fs sp; exact callHash160 (r := r) (f := f) (fs := fs))
+  exact ⟨user, v, trace, call.pc, call.top, call.bp, call.thread, call.zero,
+    call.op, call.empty, call.receiver, call.link, call.memory, call.engine,
+    call.previous, call.kept⟩
 
 /-- Any occupied item backed by another protected script retains the
 same header and payload bytes through the call to opcodeHash160. -/

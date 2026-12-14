@@ -1163,6 +1163,16 @@ keeps its own independent scratch contents. This step precedes
 the comparison.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqual`.
 
+[X86.EngineWitness.KeyHash.equalDispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessEqualDispatch.lean)
+checks the x86-64 dispatcher call to opcodeEqualVerify. The
+reader consumes opcode 136 at offset 23, and the linked switch
+and opcode table lead to the direct call with link +1541.
+The engine still holds both unlocking items and both comparison
+operands. The latter agree exactly when the key hashes to the
+commitment. The caller has charged three operations and the
+remaining script is OP_CHECKSIG. The handler has yet to run.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqualDispatch`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

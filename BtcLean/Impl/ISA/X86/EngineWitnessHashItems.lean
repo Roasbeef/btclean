@@ -47,13 +47,13 @@ theorem PublishedStack.items (view : PublishedStack m heap sig signature key) :
 
 /-- Preserving the first three headers, script and result allocation
 keeps the represented entries, including all their backing bytes. -/
-theorem HashItems.keep (items : HashItems heap sig signature key)
+theorem HashItems.transfer (items : HashItems heap sig signature key)
     (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
     (before : Core.Heap.Preserved live old 296 m heap)
     (after : Core.Heap.Preserved live old 296 m next)
     (prior : ∀ off n : Nat, off + n ≤ 72 →
       readLE next (window 2 + word off) n = readLE heap (window 2 + word off) n)
-    (frame : PushFrame (child old) (window 0) (window 2) heap next) :
+    (result : ∀ j : Nat, j < 20 → next (window 4 + word j) = heap (window 4 + word j)) :
     HashItems next sig signature key := by
   have raw : (word sig.length).toNat = sig.length := by
     have bound := lt_of_le_of_lt src.fits src.limit
@@ -65,6 +65,22 @@ theorem HashItems.keep (items : HashItems heap sig signature key)
       before after (fun off n fits => prior off n (by omega))
     rw [raw] at extend
     exact extend entry
+  exact ⟨item (by decide) items.first, item (by decide) items.second,
+    ⟨(prior 48 8 (by decide)).trans items.header.1,
+      (prior 56 8 (by decide)).trans items.header.2.1,
+      (prior 64 8 (by decide)).trans items.header.2.2⟩,
+    fun j hj => (result j (hj.trans_le (Hash160.hash160_length _).le)).trans (items.digest j hj)⟩
+
+/-- A push that preserves the first three headers keeps all three
+items, since its writes cannot change the digest allocation. -/
+theorem HashItems.keep (items : HashItems heap sig signature key)
+    (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
+    (before : Core.Heap.Preserved live old 296 m heap)
+    (after : Core.Heap.Preserved live old 296 m next)
+    (prior : ∀ off n : Nat, off + n ≤ 72 →
+      readLE next (window 2 + word off) n = readLE heap (window 2 + word off) n)
+    (frame : PushFrame (child old) (window 0) (window 2) heap next) :
+    HashItems next sig signature key := by
   have result (j : Nat) (hj : j < 20) : next (window 4 + word j) = heap (window 4 + word j) := by
     have miss (a : Word) (n : Nat) (bound : a.toNat + n ≤ (window 4).toNat) :
         DisjointRead a n (window 4 + word j) 1 :=
@@ -74,10 +90,6 @@ theorem HashItems.keep (items : HashItems heap sig signature key)
       (miss _ _ (by decide)) (miss _ _ (by decide)) (miss _ _ (by decide))
     rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at eq
     simpa [BitVec.zeroExtend, BitVec.truncate, word] using congrArg (BitVec.truncate 8) eq
-  exact ⟨item (by decide) items.first, item (by decide) items.second,
-    ⟨(prior 48 8 (by decide)).trans items.header.1,
-      (prior 56 8 (by decide)).trans items.header.2.1,
-      (prior 64 8 (by decide)).trans items.header.2.2⟩,
-    fun j hj => (result j (hj.trans_le (Hash160.hash160_length _).le)).trans (items.digest j hj)⟩
+  exact items.transfer src before after prior result
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

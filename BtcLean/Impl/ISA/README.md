@@ -986,6 +986,9 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.equalReady](X86/EngineWitnessEqual.lean)
   checks the four-item depth and enters Step at byte 23 on the same
   signature, key, digest and locking hash with EQUALVERIFY mapped.
+* [X86.EngineWitness.KeyHash.equalDispatch](X86/EngineWitnessEqualDispatch.lean)
+  follows the live operation through EQUALVERIFY dispatch at charge
+  three, with both 20-byte inputs tied to the selected scripts.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

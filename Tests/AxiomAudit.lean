@@ -1123,6 +1123,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.afterPushParses
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashOrigin.equalReady
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.equalReady
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.AtCounted.enterHandler
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.equalVerifyTarget
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.callEqualVerify
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushReady.equalVerify
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.EqualPath.keeps
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashItems.transfer
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashOperands.transfer
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.retainedDigest
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashOrigin.enterEqual
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.equalDispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes
