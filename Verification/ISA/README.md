@@ -1572,6 +1572,13 @@ It checks the temporary tokenizer and all eleven copied words.
 The next Step starts at depth one and opcode position zero.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSwitch`.
 
+The [RV64 btcd return](../../BtcLean/Impl/ISA/RV64/ExecuteSplitSpend.lean)
+checks both pushes and the final stack test at depth two. The
+machine flags are zero. The specification requires witness
+checking to be disabled or the selected witness to be empty.
+The caller supplies the entry layout and reached services.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSplitSpend`.
+
 [RV64.Execute.returns_pushSequence](../../BtcLean/Impl/ISA/RV64/ExecutePushSpend.lean)
 binds the linked constructor and Execute to the independent Script
 verdict. With WITNESS off and an empty unlocking script, the final

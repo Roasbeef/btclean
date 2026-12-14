@@ -1549,6 +1549,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.SwitchInputs.resume
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.FirstPush.beforeSwitch
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.FirstPush.switch
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushAfter.splitStack
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.SplitStack.dropped
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.SplitStack.finished
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.SplitStack.check
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.SplitCondition.observe
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.SplitStack.returns
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushReady.splitPush
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.executeSplitPush
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.returns_splitPush
 #assert_axioms BtcLean.Impl.ISA.Spend.step_pushFull
 #assert_axioms BtcLean.Impl.ISA.Spend.PushSequence.runOverLimit
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_pushSequenceOverLimit

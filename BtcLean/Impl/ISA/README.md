@@ -446,6 +446,9 @@ Checked claims:
 * [RV64.Execute.returns_pushSequenceOverLimit](RV64/ExecutePushOverLimit.lean)
   returns stack size error 16 after push 1,001. The independent
   [Script result](Spend/PushSequenceOverLimit.lean) rejects at the same depth.
+* [RV64.Execute.returns_splitPush](RV64/ExecuteSplitSpend.lean)
+  checks the constructor and both Steps with one push per script.
+  The final status follows the truth of the locking payload.
 * [RV64.Execute.FirstPush.switch](RV64/ExecuteSwitch.lean)
   follows the first push through the script switch. Step starts
   script one at offset zero with the unlocking item still present.

@@ -1120,6 +1120,14 @@ import BtcLean.Impl.ISA.RV64.ExecuteSwitchState
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchReady
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchFirst
 import BtcLean.Impl.ISA.RV64.ExecuteSwitch
+import BtcLean.Impl.ISA.RV64.ExecuteSplitStack
+import BtcLean.Impl.ISA.RV64.ExecuteSplitDrop
+import BtcLean.Impl.ISA.RV64.ExecuteSplitCondition
+import BtcLean.Impl.ISA.RV64.ExecuteSplitObserve
+import BtcLean.Impl.ISA.RV64.ExecuteSplitReturn
+import BtcLean.Impl.ISA.RV64.ExecuteSplitPush
+import BtcLean.Impl.ISA.RV64.ExecuteSplitRun
+import BtcLean.Impl.ISA.RV64.ExecuteSplitSpend
 import BtcLean.Impl.ISA.RV64.ExecutePushControl
 import BtcLean.Impl.ISA.RV64.ExecutePushData
 import BtcLean.Impl.ISA.RV64.ExecutePushDrop

@@ -204,6 +204,14 @@ import BtcLean.Impl.ISA.RV64.ExecuteSwitchStep
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchState
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchReady
 import BtcLean.Impl.ISA.RV64.ExecuteSwitchFirst
+import BtcLean.Impl.ISA.RV64.ExecuteSplitStack
+import BtcLean.Impl.ISA.RV64.ExecuteSplitDrop
+import BtcLean.Impl.ISA.RV64.ExecuteSplitCondition
+import BtcLean.Impl.ISA.RV64.ExecuteSplitObserve
+import BtcLean.Impl.ISA.RV64.ExecuteSplitReturn
+import BtcLean.Impl.ISA.RV64.ExecuteSplitPush
+import BtcLean.Impl.ISA.RV64.ExecuteSplitRun
+import BtcLean.Impl.ISA.RV64.ExecuteSplitSpend
 import BtcLean.Impl.ISA.RV64.ExecuteSwitch
 import BtcLean.Impl.ISA.RV64.ExecutePushSequence
 import BtcLean.Impl.ISA.RV64.ExecutePushFinish
@@ -1071,6 +1079,9 @@ run_cmd do
     ``ISA.RV64.Execute.PushCondition.observe, ``ISA.RV64.Execute.toPopTop,
     ``ISA.RV64.Execute.popFromStack, ``ISA.RV64.Execute.popTop,
     ``ISA.RV64.Execute.nipTop, ``ISA.RV64.Execute.PoppedStack.finish,
+    ``ISA.RV64.Execute.returns_splitPush,
+    ``ISA.RV64.Execute.executeSplitPush,
+    ``ISA.RV64.Execute.SplitStack.returns,
     ``ISA.RV64.Execute.FirstPush.switch,
     ``ISA.RV64.Execute.executePushVerdict, ``ISA.RV64.Execute.returns_pushSequence,
     ``ISA.RV64.Execute.PushAfter.loopUntil, ``ISA.RV64.Execute.executePushLimit,
@@ -4830,6 +4841,39 @@ run_cmd do
       for part in [``ISA.RV64.Execute.DropAt.run, ``ISA.RV64.Execute.castScan,
           ``ISA.RV64.Execute.executePushVerdict, ``ISA.RV64.Execute.countOverLimit,
           ``ISA.Spend.scriptCheck_pushSequence] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Execute.returns_splitPush then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.Spend.scriptCheck_splitPush,
+          ``ISA.RV64.Execute.executeSplitPush] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Execute.firstPush, ``ISA.RV64.Execute.FirstPush.switch,
+          ``ISA.RV64.Execute.PushReady.splitPush, ``ISA.RV64.Execute.SplitStack.returns,
+          ``ISA.RV64.Execute.SplitStack.check, ``ISA.RV64.Execute.SplitCondition.observe,
+          ``ISA.RV64.Execute.PoppedStack.finish, ``ISA.Spend.PushSequence.singleRead] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.RV64.Execute.returns_pushSequence, ``ISA.RV64.Execute.executePushVerdict] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Execute.executeSplitPush then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Execute.firstPush, ``ISA.RV64.Execute.FirstPush.switch,
+          ``ISA.RV64.Execute.PushReady.splitPush, ``ISA.RV64.Execute.SplitStack.returns] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Execute.PushReady.pushControl, ``ISA.RV64.Execute.PushAfter.drop,
+          ``ISA.RV64.Execute.SplitStack.dropped, ``ISA.RV64.Execute.SplitStack.finished,
+          ``ISA.RV64.Execute.resumeStep, ``ISA.RV64.Execute.toPopTop] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.RV64.Execute.PushAfter.condition] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Execute.SplitStack.returns then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Execute.PushAfter.drop, ``ISA.RV64.Execute.DropAt.run,
+          ``ISA.RV64.Execute.SplitStack.dropped, ``ISA.RV64.Execute.SplitStack.check,
+          ``ISA.RV64.Execute.SplitCondition.observe, ``ISA.RV64.Execute.PoppedStack.finish] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Execute.SplitStack.finished, ``ISA.RV64.Execute.resumeStep] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.RV64.Execute.PushCondition.observe] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.Execute.FirstPush.switch then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
