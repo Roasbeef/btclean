@@ -1385,6 +1385,10 @@ Checked claims:
 * [RV64.VerifySequenceFixture.Witness.entry](RV64/VerifySequenceFixtureWitness.lean)
   checks the RV64 verifier with witness and P2SH enforcement.
   [entryLimit](RV64/VerifySequenceFixtureWitness.lean) covers the first excess push.
+* [RV64.Verify.returns_splitPush](RV64/VerifySplitSpend.lean)
+  carries a nonempty unlocking item through the second interpreter
+  call and checks the locking payload, both releases and the return
+  with flags clear.
 * [RV64.Verify.reachSplitPush](RV64/VerifySplitEntry.lean)
   carries a single nonempty unlocking push through the two fills
   before the locking call and proves its stack header and bytes.

@@ -70,10 +70,12 @@ theorem Legacy.prefix (h : Legacy p live remaining m bias sp low guard r)
   exact ⟨.ofText write ctx.exec (span.mono h.subset) ctx.safe,
     .ofText write ctx.library.exec h.stub ctx.library.safe⟩
 
-/-- The linked interpreter retains its initialized guards, canary
-and permissions across the allocation and setup calls. -/
-theorem Legacy.environment (h : Legacy p live remaining m bias sp low guard r)
-    (num : Numeric p live m (bias + coreRV64EvalScriptBase) sp low guard canary r n)
+/-- A live interpreter image and protected guard restore the warmed
+interpreter after either kind of stack allocation. -/
+theorem Legacy.restore (h : Legacy p live remaining m bias sp low guard r)
+    (write : Span p.writable low 144)
+    (image : Span live (bias + coreRV64EvalScriptBase) coreRV64EvalScript.size)
+    (gap : DisjointRead low 144 guard 8)
     (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
     (keep : ∀ a k, Protected live sp low (r 15) a k → readLE heap a k = readLE m a k) :
     Environment p heap (bias + coreRV64EvalScriptBase) sp (r 15) guard canary := by
@@ -81,10 +83,10 @@ theorem Legacy.environment (h : Legacy p live remaining m bias sp low guard r)
       (old : Eval.Initialized p m (child sp) (bias + coreRV64EvalScriptBase + off)) :
       Eval.Initialized p heap (child sp) (bias + coreRV64EvalScriptBase + off) :=
     ⟨old.1, old.2.1, fun eq => old.2.2 ((keep _ _ (h.statics _ member)).symm.trans eq)⟩
-  have main := Protected.ofText num.number.write env.warm.exec num.reserved.image env.text
-  have helper := Protected.ofText num.number.write env.warm.guardEx h.helper env.helper
+  have main := Protected.ofText write env.warm.exec image env.text
+  have helper := Protected.ofText write env.warm.guardEx h.helper env.helper
   have key : Protected live sp low (r 15) guard 8 :=
-    ⟨h.key.mono h.subset, num.number.key.2.2.2.1, env.value.2.2⟩
+    ⟨h.key.mono h.subset, gap, env.value.2.2⟩
   refine ⟨?_, env.text, env.helper, env.statics,
     ⟨env.ptr.1, (keep _ _ h.cell).trans env.ptr.2.1, env.ptr.2.2⟩,
     ⟨env.value.1, (keep _ _ key).trans env.value.2.1, env.value.2.2⟩, env.status⟩
@@ -92,6 +94,15 @@ theorem Legacy.environment (h : Legacy p live remaining m bias sp low guard r)
     helper.mapped keep env.warm.guard, env.warm.guardEx, env.warm.guardSafe,
     init (by decide) env.warm.zero, init (by decide) env.warm.one,
     init (by decide) env.warm.no, init (by decide) env.warm.yes⟩
+
+/-- The linked interpreter retains its initialized guards, canary
+and permissions across the allocation and setup calls. -/
+theorem Legacy.environment (h : Legacy p live remaining m bias sp low guard r)
+    (num : Numeric p live m (bias + coreRV64EvalScriptBase) sp low guard canary r n)
+    (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (keep : ∀ a k, Protected live sp low (r 15) a k → readLE heap a k = readLE m a k) :
+    Environment p heap (bias + coreRV64EvalScriptBase) sp (r 15) guard canary :=
+  h.restore num.number.write num.reserved.image num.number.key.2.2.2.1 env keep
 
 /-- The length alone is read to evaluate an empty script. -/
 theorem EmptyScript.protectedSize (h : EmptyScript p m sp err a)

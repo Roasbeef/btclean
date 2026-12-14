@@ -164,6 +164,35 @@ theorem Suffix.tests (h : Suffix p live remaining m bias sp low guard r flags wi
   exact h.testsFor loaded frames env pk keep
     (.inl (shortSize (pk.after env keep).storage (by simp)))
 
+/-- The continuation needs the empty P2SH backup and the saved
+caller, independently of the main stack contents. -/
+theorem Suffix.continuationWithStack {bytes : List UInt8}
+    (h : Suffix p live remaining m bias sp low guard r flags witness)
+    (loaded : Loaded p m bias sp (r 15) fn) (frames : Frames p sp)
+    (env : Environment p m (bias + coreRV64EvalScriptBase) sp (r 15) guard canary)
+    (pk : Locking p m (bias + coreRV64EvalScriptBase) sp (r 15) guard (r 11) data stop bytes)
+    (input : Nonmatching p m (r 11) (Slots (templateLow sp) sp (Protected live sp low (r 15))))
+    (stack : r 2 = sp + 720) (link : r 1 &&& ~~~1 = r 1)
+    (ptr : s.regs 18 = selected bias r) (bit : readLE s.mem (sp + 8) 8 = r 13 &&& 1)
+    (keep : Preserved sp (r 15) m s.mem)
+    (backup : EmptyCopy s.mem sp) (saved : Saved s.mem sp canary r) :
+    Continuation p live remaining (bias + coreRV64VerifyScriptBase)
+      (bias + coreRV64EvalScriptBase) sp low (templateLow sp) guard canary
+      (selected bias r) r flags.witness witness.isEmpty flags.p2sh s := by
+  have same := keep _ _ h.length.2.2
+  have current := input.after same (fun _ _ h => h)
+    (fun _ _ h i k fit => keep _ _ (h.2.2.2.2.field i k fit))
+  obtain ⟨tests, reserve, clear⟩ := h.testsFor loaded frames env pk keep current
+  have release := h.release
+  rw [← releaseLocation] at release
+  have cur := env.after keep
+  refine ⟨h.subset, tests, reserve, clear, cur, ?_, h.key.2, h.slots,
+    backup, ptr, h.flag, bit.trans h.bit, h.valid, h.off, h.frame.2⟩
+  exact ⟨returnPrefix tests.code h.verifier,
+    ⟨keep.mapped release.2.2.1 release.1, release.2.1, release.2.2.2⟩,
+    ⟨frames.1, h.frame.1⟩, frames.2.2.1, ⟨stack, link⟩, saved,
+    cur.value.1, h.key.1, cur.value.2.1⟩
+
 /-- The saved verifier registers and empty copy after the first call
 supply the rest of the continuation. In particular the P2SH bit was
 stored by the verifier itself. -/
@@ -178,21 +207,9 @@ theorem Suffix.continuationFor {bytes : List UInt8}
     (intact : Intact r sp canary m s.mem) :
     Continuation p live remaining (bias + coreRV64VerifyScriptBase)
       (bias + coreRV64EvalScriptBase) sp low (templateLow sp) guard canary
-      (selected bias r) r flags.witness witness.isEmpty flags.p2sh s := by
-  obtain ⟨keep, headers, saved⟩ := intact
-  have same := keep _ _ h.length.2.2
-  have current := input.after same (fun _ _ h => h)
-    (fun _ _ h i k fit => keep _ _ (h.2.2.2.2.field i k fit))
-  obtain ⟨tests, reserve, clear⟩ := h.testsFor loaded frames env pk keep current
-  have release := h.release
-  rw [← releaseLocation] at release
-  have cur := env.after keep
-  refine ⟨h.subset, tests, reserve, clear, cur, ?_, h.key.2, h.slots,
-    headers.2.2.2, ptr, h.flag, bit.trans h.bit, h.valid, h.off, h.frame.2⟩
-  exact ⟨returnPrefix tests.code h.verifier,
-    ⟨keep.mapped release.2.2.1 release.1, release.2.1, release.2.2.2⟩,
-    ⟨frames.1, h.frame.1⟩, frames.2.2.1, ⟨stack, link⟩, saved,
-    cur.value.1, h.key.1, cur.value.2.1⟩
+      (selected bias r) r flags.witness witness.isEmpty flags.p2sh s :=
+  h.continuationWithStack loaded frames env pk input stack link ptr bit intact.1
+    intact.2.1.2.2.2 intact.2.2
 
 /-- A single locking opcode needs only the original length check
 to establish the verifier continuation. -/

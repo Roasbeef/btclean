@@ -2540,6 +2540,14 @@ sets the verifier flags to `0x801`. The witness header
 preserves the script, guard, loader slots and heap.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitness`.
 
+The [RV64 two-script return](../../BtcLean/Impl/ISA/RV64/VerifySplitSpend.lean)
+uses the stack recovered at the second call, including the
+original data allocation. The top-item test and release loop
+return the selected verdict and preserve the caller. Each
+script contains one complete nonempty data push. The proof
+requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
+
 The [RV64 script switch](../../BtcLean/Impl/ISA/RV64/VerifySplitEntry.lean)
 returns from the first EvalScript with one pushed item. With
 P2SH off it reaches the second call with the same allocation,

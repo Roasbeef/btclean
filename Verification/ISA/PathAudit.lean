@@ -145,6 +145,14 @@ import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureStack
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureRelease
 import BtcLean.Impl.ISA.RV64.VerifySplitUnlock
 import BtcLean.Impl.ISA.RV64.VerifySplitPass
+import BtcLean.Impl.ISA.RV64.VerifySplitPreserve
+import BtcLean.Impl.ISA.RV64.VerifySplitReady
+import BtcLean.Impl.ISA.RV64.VerifySplitLibrary
+import BtcLean.Impl.ISA.RV64.VerifySplitReturn
+import BtcLean.Impl.ISA.RV64.VerifySplitFinish
+import BtcLean.Impl.ISA.RV64.VerifySplitContext
+import BtcLean.Impl.ISA.RV64.VerifySplitResources
+import BtcLean.Impl.ISA.RV64.VerifySplitSpend
 import BtcLean.Impl.ISA.RV64.VerifySplitEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
@@ -1250,6 +1258,7 @@ run_cmd do
     ``ISA.RV64.Verify.returns_positive,
     ``ISA.RV64.VerifyWitness.agrees, ``ISA.RV64.VerifyWitness.positiveRun,
     ``ISA.RV64.VerifyPairExample.agrees, ``ISA.RV64.VerifyPairExample.accepted,
+    ``ISA.RV64.Verify.returns_splitPush,
     ``ISA.RV64.Verify.reachSplitPush,
     ``ISA.RV64.VerifySequenceExample.agrees,
     ``ISA.RV64.VerifySequenceExample.accepted,
@@ -2841,6 +2850,27 @@ run_cmd do
           ``ISA.Spend.PositiveExample.spent, ``ISA.Spend.PositiveExample.sig,
           ``ISA.Spend.PositiveExample.pk] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.returns_splitPush then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.scriptCheck_splitPush,
+          ``ISA.RV64.Verify.reachSplitPush, ``ISA.RV64.Verify.SplitGaps.resume,
+          ``ISA.RV64.Verify.Pushed.inherited, ``ISA.RV64.Verify.lockingPush,
+          ``ISA.RV64.Verify.SplitPushed.finish] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Verify.Suffix.continuationWithStack, ``ISA.RV64.Verify.Zero.siteAt,
+          ``ISA.RV64.Verify.Legacy.restore, ``ISA.RV64.Verify.Suffix.disabled,
+          ``ISA.RV64.Verify.Zero.protectedReads, ``ISA.RV64.Verify.Pushed.inherited,
+          ``ISA.RV64.Verify.setupLockingPush, ``ISA.RV64.Verify.PairTables.protectedReads,
+          ``ISA.RV64.Verify.PairLibrary.protectedReads, ``ISA.RV64.Verify.lockingPush,
+          ``ISA.RV64.Verify.ThroughStack.original, ``ISA.RV64.Verify.SplitPushed.finish,
+          ``ISA.RV64.Verify.SplitGaps.resume,
+          ``ISA.RV64.Verify.unlock_payload, ``ISA.RV64.Verify.passPayload,
+          ``ISA.RV64.Verify.MainStack.finish, ``ISA.RV64.Verify.finishSequence,
+          ``ISA.RV64.Eval.Payload.returns_single, ``ISA.RV64.Eval.Payload.Sequence.returns_splitPush,
+          ``ISA.RV64.Eval.Payload.Sequence.Position.insert, ``ISA.RV64.Eval.Payload.Sequence.finishAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.returns_sequence] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.Verify.reachSplitPush then
       for part in [``ISA.RV64.Verify.Zero.inputsAt, ``ISA.RV64.Verify.PushLibrary.afterAt,
           ``ISA.RV64.Verify.Pushed.unlock, ``ISA.RV64.Verify.unlock_payload,
