@@ -423,6 +423,10 @@ Checked claims:
   [readStep](RV64/ExecuteReadStep.lean) accepts an arbitrary live
   byte offset with a complete suffix and separate opcode and
   operation counters. The call passes the [exact data slice](TokenSlice.lean).
+* [RV64.Execute.ReadPath.push](RV64/ExecutePushPath.lean)
+  follows a direct or length-prefixed push through both opcode
+  returns. The stack gains the same slice and retains all prior
+  items when it has spare capacity and the barrier is off.
 * [StackPush.fields](StackPush.lean) describes the same four stores
   on both targets. The new item keeps the source pointer, length
   and capacity. The preceding headers stay unchanged.

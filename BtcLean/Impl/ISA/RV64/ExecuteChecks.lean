@@ -12,8 +12,8 @@ import BtcLean.Impl.ISA.RV64.ExecuteOpcode
   * With sufficient stack the callee reaches the record load after
     saving the link and the payload pointer.
   * The linked tests pass for any opcode byte from 0 through 96.
-  * With an empty payload and conditional stack, nil Taproot context
-    and minimal-data checks off, the call reaches dispatchOpcode.
+  * With a bounded payload, empty conditional stack, nil Taproot
+    context and minimal-data checks off, the call reaches dispatchOpcode.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Execute
@@ -99,6 +99,32 @@ theorem smallOpcode (mapped : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOp
   rw [ite_eq_left (by rw [bne_iff_ne]; exact different small (by decide))]
   exact ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
+/-- With no Taproot context, an opcode through OP_16 skips the operation
+counter. A payload at most 520 bytes long passes the element limit with
+all three data registers unchanged. -/
+theorem boundedElement (mapped : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode m)
+    (ex : TextAccess p btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size)
+    (read : Span p.readable vm 440) (align : vm.toNat % 8 = 0)
+    (recordRead : DataAccess p.readable (r 11) 1) (byte : readLE m (r 11) 1 = val)
+    (ptr : r 10 = vm) (limit : (r 13).toInt ≤ 520) (op : r 5 = val) (small : val.toNat ≤ 96)
+    (context : readLE m (vm + 424) 8 = 0) :
+    CheckedArrives p ⟨btcdRV64ExecuteOpcodeBase + 334, r, m⟩ (fun t =>
+      t.pc = btcdRV64ExecuteOpcodeBase + 532 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧
+      t.regs 10 = vm ∧ t.regs 11 = r 11 ∧ t.regs 12 = r 12 ∧
+      t.regs 13 = r 13 ∧ t.regs 14 = r 14 ∧ t.mem = m) := by
+  rv_block mapped
+  rw [ptr]
+  refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide), ?_⟩
+  rw [context, ite_eq_right (by decide)]
+  rv_block mapped
+  rw [op, ite_eq_left (by exact decide_eq_true small)]
+  rv_block mapped
+  rw [ite_eq_right (by exact fun lt => (not_lt_of_ge limit) (of_decide_eq_true lt))]
+  rv_block mapped
+  refine ⟨recordRead, ?_⟩
+  rw [byte, ite_eq_left (by rw [bne_iff_ne]; exact different small (by decide))]
+  exact ⟨_, .refl, rfl, rfl, rfl, ptr, rfl, rfl, rfl, rfl, rfl⟩
+
 /-- With no Taproot context and an empty payload, an opcode through
 OP_16 skips the operation counter and passes the 520-byte element
 limit. Its live record is read again before the conditional check. -/
@@ -112,18 +138,9 @@ theorem smallElement (mapped : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteO
       t.pc = btcdRV64ExecuteOpcodeBase + 532 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧
       t.regs 10 = vm ∧ t.regs 11 = r 11 ∧ t.regs 12 = r 12 ∧
       t.regs 13 = 0 ∧ t.regs 14 = r 14 ∧ t.mem = m) := by
-  rv_block mapped
-  rw [ptr]
-  refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide), ?_⟩
-  rw [context, ite_eq_right (by decide)]
-  rv_block mapped
-  rw [op, ite_eq_left (by exact decide_eq_true small)]
-  rv_block mapped
-  rw [empty, ite_eq_right (by decide)]
-  rv_block mapped
-  refine ⟨recordRead, ?_⟩
-  rw [byte, ite_eq_left (by rw [bne_iff_ne]; exact different small (by decide))]
-  exact ⟨_, .refl, rfl, rfl, rfl, ptr, rfl, rfl, empty, rfl, rfl⟩
+  obtain ⟨t, run, check, stack, thread, engine, recPtr, data, len, cap, mem⟩ :=
+    boundedElement mapped ex read align recordRead byte ptr (by rw [empty]; decide) op small context
+  exact ⟨t, run, check, stack, thread, engine, recPtr, data, len.trans empty, cap, mem⟩
 
 /-- An empty conditional stack with minimal-data checks disabled
 reaches the linked dispatcher with the same receiver and payload. -/

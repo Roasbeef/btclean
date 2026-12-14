@@ -1226,6 +1226,17 @@ end of capacity keeps the pointer to its length field.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteReadFirst
 BtcLean.Impl.ISA.RV64.ExecuteReadPayload`.
 
+[RV64.Execute.ReadPath.push](../../BtcLean/Impl/ISA/RV64/ExecutePushPath.lean)
+checks the RV64 call to executeOpcode for opcodes 1 through 78
+and payloads of at most 520 bytes. The dispatcher writes the
+new depth and all three slice fields, then both opcode calls
+return nil to Step. The theorem tracks the byte cursor, ordinal
+and operation count separately. It requires spare stack capacity,
+a nil Taproot context, an empty conditional stack, MINIMALDATA off
+and the write barrier off. Stack growth and the rest of Step
+remain separate obligations.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecutePushPath`.
+
 [ExecuteInvoke](../../BtcLean/Impl/ISA/RV64/ExecuteInvoke.lean)
 reuses the caller stack and supplies a new link for Execute. The three
 execution symbols must be live at constructor entry. The proof reaches
