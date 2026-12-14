@@ -75,7 +75,7 @@ theorem FromHandler.code {base : Word} {image : Array (BitVec 8)}
     Text.Mapped base image out.mem ∧ TextAccess permissions base image.size := by
   obtain ⟨s, origin, _, frame⟩ := run
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
-    _, _, _, _, _, _, maps⟩ := origin
+    _, _, _, _, _, _, _, _, maps⟩ := origin
   have small : (118 :: 169 :: 20 :: (hash ++ [136, 172])).length ≤ 10000 := by simp [size]
   have loaded := text small part i atIndex ok
   have source := maps loaded (away (by simp; omega))

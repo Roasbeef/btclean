@@ -72,7 +72,7 @@ theorem BufferAt.helpers {u : State} (size : hash.length = 20)
   obtain ⟨entry, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, space,
     _, _, frame, _⟩ := buffer
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
-    _, _, _, _, _, _, maps⟩ := entry
+    _, _, _, _, _, _, _, _, maps⟩ := entry
   have small : (118 :: 169 :: 20 :: (hash ++ [136, 172])).length ≤ 10000 := by simp [size]
   have same {a image} (part : LoadedText permissions live
       (VerifySequenceFixture.memory (118 :: 169 :: 20 :: (hash ++ [136, 172])))

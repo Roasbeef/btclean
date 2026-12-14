@@ -48,18 +48,29 @@ open Core.StackItems (regionSpan)
 stack are still live before the next opcode. -/
 def LoopData (m : Memory) : Prop :=
   readLE m (child sp + 72) 8 = 2 ∧ readLE m (child sp + 208) 8 = 0x10000 + 2 ∧
-  readLE m (child sp + 312) 8 = 0 ∧ readLE m (child sp + 336) 8 = 0 ∧
+  Eval.Dup.ReaderFields m (child sp) 0 ∧ readLE m (child sp + 336) 8 = 0 ∧
   readLE m (child sp + 344) 8 = 0
 
 /-- The first 352 bytes of the interpreter frame contain all
-five words required for the live cursor and the empty vectors. -/
+the references, counters and vectors needed for the next read. -/
 theorem LoopData.after {heap : Memory} (h : LoopData m)
     (same : ∀ i : Nat, i + 8 ≤ 352 →
       readLE heap (child sp + word i) 8 = readLE m (child sp + word i) 8) :
-    LoopData heap :=
-  ⟨(same 72 (by decide)).trans h.1, (same 208 (by decide)).trans h.2.1,
-    (same 312 (by decide)).trans h.2.2.1, (same 336 (by decide)).trans h.2.2.2.1,
-    (same 344 (by decide)).trans h.2.2.2.2⟩
+    LoopData heap := by
+  obtain ⟨count, cursor, ⟨⟨a, b, c⟩, mask, depth, policy, empty⟩, alt, last⟩ := h
+  refine ⟨(same 72 (by decide)).trans count, (same 208 (by decide)).trans cursor,
+    ⟨⟨(same 24 (by decide)).trans a, (same 32 (by decide)).trans b,
+      (same 40 (by decide)).trans c⟩, (same 64 (by decide)).trans mask,
+      (same 96 (by decide)).trans depth, (same 112 (by decide)).trans policy, ?_⟩,
+    (same 336 (by decide)).trans alt, (same 344 (by decide)).trans last⟩
+  apply empty.after
+  intro i hi
+  rw [BitVec.add_assoc]
+  have offset : (312 : Word) + word i = word (312 + i) := by
+    rw [word, word, BitVec.ofNat_add]
+    rfl
+  rw [offset]
+  exact same _ (by omega)
 
 /-- The SHA constructor only needs the stack below the caller,
 the destination and the receiver, leaving all control words intact. -/
@@ -73,8 +84,8 @@ theorem Writing.control (entry : Writing sig hash signature key ptr address arra
   obtain ⟨_, _, _, _, _, _, _, _, _, writes, _⟩ := enter
   obtain ⟨_, _, _, _, _, _, effect, _⟩ := init
   obtain ⟨_, _, _, _, _, _, _, _, _, _, cursor, count, _, _, _, _, _, _, _, _, _, _,
-    _, _, _, _, frame, _⟩ := prior
-  have ctrl : LoopData s.mem := ⟨count, cursor, frame.empty, frame.alt, frame.last⟩
+    _, _, _, _, frame, _, _, fields, _⟩ := prior
+  have ctrl : LoopData s.mem := ⟨count, cursor, fields, frame.alt, frame.last⟩
   apply ctrl.after
   intro i hi
   have callee : DisjointRead (child sp + -32) 32 (child sp) 352 := away (by decide)
@@ -101,7 +112,7 @@ theorem RipemdFinalizing.control (run : RipemdFinalizing sig hash signature key 
   exact run.read fourth (low.field i 8 hi) (sha.field i 8 hi) (temp.field i 8 hi)
     (ri.field i 8 hi) (dst.field i 8 hi)
 
-/-- The caller's five live control words also survive the pop,
+/-- The caller's live control words also survive the pop,
 reallocation, memmove and release of the local vector. -/
 theorem Stacked.control (run : Stacked ptr address array fresh signature key out t)
     (ctrl : LoopData out.mem) : LoopData t.mem := by

@@ -65,7 +65,8 @@ def Continued (ptr address array : Word) (hash signature key : List UInt8) (t w 
   CheckedTrace permissions t w ∧ w.pc = coreRV64EvalScriptBase + 372 ∧
     w.mem = t.mem ∧ LoopData w.mem ∧
     Core.ScriptRange w.mem (0x10000 + 2) (0x10000 + 25) (20 :: (hash ++ [136, 172])) ∧
-    ∃ r, r 10 = sp + 56 ∧ Eval.Payload.Sequence.Registers r (child sp)
+    ∃ r, r 10 = sp + 56 ∧ r 11 = 0x3000 ∧
+      Eval.Payload.Sequence.Registers r (child sp)
       (0x10000 + 25) 2 w.regs ∧
       Eval.Payload.Sequence.Inherited permissions live w.mem r
         [(ptr, signature), (address, key), (payload 2, Hash160.hash160 key)] array 4
@@ -86,7 +87,7 @@ theorem Stacked.advance (run : Stacked ptr address array fresh signature key out
     (away (by decide +kernel)) done.2.2.2.2.1
   obtain ⟨_, prior, saved, _⟩ := origin
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
-    r, _, dst, state, exit, stack, _⟩ := prior
+    r, _, dst, state, exit, stack, scriptPtr, _⟩ := prior
   obtain ⟨_, pc, loops, current, items⟩ := run
   have same := fun j hj => (loops j hj).trans (saved j hj)
   obtain ⟨⟨spEq, gp, tp, obj, script, err⟩, ver, idx, active, last⟩ := state
@@ -106,7 +107,7 @@ theorem Stacked.advance (run : Stacked ptr address array fresh signature key out
   change CheckedTrace permissions ⟨coreRV64EvalScriptBase + 460, t.regs, t.mem⟩ w at path
   rw [← pc] at path
   refine ⟨w, path, next, mem, mem.symm ▸ data, mem.symm ▸ rest,
-    r, dst, ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, pos, ?_, ?_⟩, ?_⟩
+    r, dst, scriptPtr, ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, pos, ?_, ?_⟩, ?_⟩
   · exact (fixed 2 (by decide)).trans top
   · exact (fixed 3 (by decide)).trans ((same 3 (by decide)).trans gp)
   · exact (fixed 4 (by decide)).trans ((same 4 (by decide)).trans tp)

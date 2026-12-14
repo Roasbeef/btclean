@@ -31,7 +31,8 @@ set_option maxRecDepth 65536
 
 /-- The original two-push verifier reaches OP_HASH160, preserving
 the three occupied slots, the rest of the program and the saved
-interpreter frame. -/
+interpreter frame. The script pointer and the next reader fields
+remain available for the commitment push. -/
 def AtHashAt (sig hash signature key : List UInt8) (ptr address array fresh : Word)
     (t : State) : Prop :=
   let tail := 20 :: (hash ++ [136, 172])
@@ -60,6 +61,7 @@ def AtHashAt (sig hash signature key : List UInt8) (ptr address array fresh : Wo
         0x6028 0xc0ffee r ∧
       Eval.Payload.Sequence.Inherited permissions live t.mem r
         [(ptr, signature), (address, key), (fresh, key)] array 4 ∧
+      r 11 = 0x3000 ∧ Eval.Dup.ReaderFields t.mem (child sp) 0 ∧
       ∀ {a code}, LoadedText permissions live
         (VerifySequenceFixture.memory (118 :: 169 :: tail)) sp (regs 15) a code →
         DisjointRead 0x2000 4096 a code.size → Text.Mapped a code t.mem
@@ -88,8 +90,9 @@ theorem enterHash {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
   rw [length] at ctx
   have dst := call.2.2.1
   have obj := call.2.2.2.1
-  obtain ⟨t, trace, pc, first, second, state, cursor, charge, opcode, frame, current, suffix⟩ :=
-    Eval.Dup.enterHash ctx (by rw [obj]; exact kept (by decide))
+  obtain ⟨t, trace, pc, first, second, state, cursor, charge, opcode, frame, current, suffix,
+    fields⟩ :=
+    Eval.Dup.enterHashKeeping ctx (by rw [obj]; exact kept (by decide))
       (by rw [obj]; exact away (by decide))
       (by rw [dst, obj]; exact away (by decide)) loop exit prior images mask stack rest
       mapped table.2.1.1 childGap safe (by rw [dst]; exact away (by decide +kernel))
@@ -104,7 +107,9 @@ theorem enterHash {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
   have lib := afterTrace (afterCopy small call keep prior images) trace
   refine ⟨ptr, address, array, fresh, t, old, v, w, path, run, trace, pc, first, second,
     state.2.2.1, cursor, charge, suffix, header, slots.head, slots.tail.head, third, gap,
-    loaded, exec, opcode, lib, u.regs, saved, dst, state, frame, current, ?_⟩
+    loaded, exec, opcode, lib, u.regs, saved, dst, state, frame, current, obj, ?_, ?_⟩
+  · rw [call.2.2.2.2.1] at fields
+    exact fields
   intro a code text clear
   obtain ⟨orig, ex, outside, span⟩ := text
   have safe := Protected.ofText gaps.write ex span outside

@@ -3378,6 +3378,14 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 commitment read](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashReadCommitment.lean)
+uses the reader references and empty vector established before
+HASH160. The pointer and biased length come from the original
+prevector. GetScriptOp returns to EvalScript +400 with the exact
+twenty bytes in the reader vector and the cursor at byte 23.
+The bytes can differ from the digest on the stack. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashReadCommitment`.
+
 The [RV64 commitment allocator](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashSpare.lean)
 tracks the next unused slot through duplication, hashing and both
 releases. At the next opcode the private index is three. Reading
