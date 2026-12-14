@@ -887,6 +887,7 @@ run_cmd do
     ``ISA.RV64.StackMove.start, ``ISA.RV64.StackMove.request,
     ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.returns_first,
     ``ISA.RV64.StackCopy.start, ``ISA.RV64.StackCopy.request,
+    ``ISA.RV64.StackCopy.startFull, ``ISA.RV64.StackCopy.requestFull,
     ``ISA.RV64.StackCopy.insert, ``ISA.RV64.StackCopy.returns_first,
     ``ISA.RV64.Memmove.arrives, ``ISA.RV64.Memmove.invoke,
     ``ISA.RV64.StackCopy.reserve, ``ISA.RV64.StackCopy.requestData,
@@ -2290,6 +2291,13 @@ run_cmd do
           ``ISA.RV64.Number.returns_small, ``ISA.RV64.StackMove.returns_first,
           ``ISA.RV64.StackMove.Returned.holds, ``ISA.RV64.returnsC_block] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.StackCopy.startFull then
+      for part in [``ISA.RV64.Eval.count, ``ISA.RV64.StackMove.inverse,
+          ``ISA.RV64.StackMove.maximum, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.StackCopy.requestFull then
+      unless used.contains ``ISA.RV64.checked_of_decodeAt do
+        throwError "{n} does not check the linked call"
     if n == ``ISA.RV64.StackCopy.returns_payload then
       for part in [``ISA.RV64.StackCopy.start, ``ISA.RV64.StackCopy.request,
           ``ISA.RV64.StackCopy.reserve, ``ISA.RV64.StackCopy.requestData,

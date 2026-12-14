@@ -2353,6 +2353,14 @@ three pointers, clear the old header and install the new stack bounds.
 The guard and caller saves survive the 112-byte frame. `Returned.holds`
 preserves any live payload outside the frame and both input headers.
 
+[StackCopy.requestFull](../../BtcLean/Impl/ISA/RV64/StackCopyEntry.lean)
+checks the RV64 allocation request when the previous vector is
+full. The prologue counts 24-byte headers with the linked reciprocal.
+For a depth of one to 1,000 the allocator receives 48 bytes per
+existing item. The proof stops at the allocation call and retains
+the old cursors. Replay with
+`lake build BtcLean.Impl.ISA.RV64.StackCopyEntry`.
+
 [StackCopy.returns_first](../../BtcLean/Impl/ISA/RV64/StackCopy.lean)
 checks the separate insertion helper used by OP_0. The stack starts
 with three null pointers. The insertion position is null. The helper

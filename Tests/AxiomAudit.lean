@@ -2751,6 +2751,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.StackMove.returns_first
 #assert_axioms BtcLean.Impl.ISA.RV64.StackMove.Returned.holds
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.start
+#assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.startFull
+#assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.requestFull
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.cleanup
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.addresses
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.request

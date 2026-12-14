@@ -1218,6 +1218,10 @@ Checked claims:
   [linked stores](RV64/StackMoveData.lean) transfer the pointers,
   clear the source and publish one element. `Returned.holds` shows
   that the element retains the source's disjoint live payload.
+* [StackCopy.startFull and requestFull](RV64/StackCopyEntry.lean)
+  compute the size of a full stack from its two cursors. For a
+  depth of one to 1,000 the linked call requests twice as many
+  24-byte vector headers.
 * [StackCopy.returns_first](RV64/StackCopy.lean) checks insertion
   of an empty byte vector into an unallocated stack. [Entry](RV64/StackCopyEntry.lean)
   checks the size calculation, allocation request and return.
