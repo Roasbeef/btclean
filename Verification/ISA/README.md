@@ -3703,6 +3703,17 @@ explicit. [SailScanError](SailScanError.lean) and
 cursor and return the scanner's false result and the parser's
 error, respectively. The same `sail.sh` run checks these results.
 
+[SailPushOnly](SailPushOnly.lean) pairs the linked RV64
+IsPushOnlyScript return with Sail for every represented script
+under the scanner's stack, table and ordinary user RAM conditions
+with the write barrier off. A non-push stops the scan even if the
+remaining bytes contain a malformed push. When the scan reaches a
+failed read, the proof retains the actual cursor and opcode and
+pairs the instructions before, between and after the two modeled
+Go responses. Both paths return the independent push-only verdict
+and restore the caller's links. The helper code is mapped and
+protected. Its effects still come from the runtime contracts.
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.

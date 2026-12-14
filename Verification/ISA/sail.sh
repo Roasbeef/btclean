@@ -51,6 +51,7 @@ lake env lean -R Verification/ISA Verification/ISA/SailScan.lean
 lake env lean -R Verification/ISA -o "$work/SailError.olean" Verification/ISA/SailError.lean
 lake env lean -R Verification/ISA Verification/ISA/SailScanError.lean
 lake env lean -R Verification/ISA Verification/ISA/SailParseError.lean
+lake env lean -R Verification/ISA Verification/ISA/SailPushOnly.lean
 lake env lean -R Verification/ISA Verification/ISA/SailSigOps.lean
 echo "Sail $rev matched 835 RV64 decodes and all four linker trampoline executions."
 echo "Checked effects for 495 register/control and 340 ordinary memory instructions."
@@ -62,3 +63,4 @@ echo "Checked paired RV64 finality returns for both Go layouts and Core."
 echo "Checked paired RV64 GetScriptOp, GetSigOpCount and stopped or successful Next returns."
 echo "Checked paired RV64 complete parses, both concrete constructor calls and scanner hits or exhaustion."
 echo "Checked paired RV64 malformed Next, scanner and parser returns around both Go error responses."
+echo "Checked paired RV64 IsPushOnlyScript returns on direct and failed reads."
