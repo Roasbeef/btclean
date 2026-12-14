@@ -468,6 +468,10 @@ Checked claims:
 * [RV64.Execute.returns_dup](RV64/ExecuteDupSpend.lean) checks the
   constructor and Execute for one nonempty scriptSig push and a
   locking OP_DUP. PopBool reads the duplicate and leaves depth one.
+* [RV64.Execute.memEqual](RV64/ExecuteMemEqual.lean)
+  checks the linked RV64 runtime's twenty-byte comparison. Five
+  groups suffice even for unaligned inputs, with an early return
+  on the first mismatching group.
 * [RV64.EngineWitness.KeyHash.keyHashPushed](RV64/EngineWitnessKeyHashPushed.lean)
   checks the post-HASH160 stack limit and pushes the locking
   script's twenty bytes above the intact signature, key and digest.

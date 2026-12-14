@@ -2025,6 +2025,15 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.Execute.memEqual](../../BtcLean/Impl/ISA/RV64/ExecuteMemEqual.lean)
+checks the linked runtime.memequal at distinct pointers to two
+twenty-byte ranges. Five four-byte groups use only byte loads.
+On the first difference the remaining counter stays positive.
+A complete match leaves it zero. The checked return gives zero
+or one accordingly, with unchanged memory. This helper does not
+yet connect the comparison to the spending opcode.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteMemEqual`.
+
 [RV64.EngineWitness.KeyHash.keyHashPushed](../../BtcLean/Impl/ISA/RV64/EngineWitnessKeyHashPushed.lean)
 uses [hashReady](../../BtcLean/Impl/ISA/RV64/EngineWitnessHashReady.lean)
 to check the stack limit and call Step at byte two. The actual direct
