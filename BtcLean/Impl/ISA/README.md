@@ -2029,6 +2029,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachSignatureBuilder](RV64/VerifyKeyHashBuilderReach.lean)
+  checks the linked RV64 signature helper through the call that builds
+  the push for deletion. The full script and both input vectors survive.
 * [RV64.VerifySplitFixture.KeyHash.reachBoundSigCall](RV64/VerifyKeyHashBound.lean)
   recovers the full script range, clear flags, base version, execution
   record and checker pointer from the RV64 verifier. The comparison

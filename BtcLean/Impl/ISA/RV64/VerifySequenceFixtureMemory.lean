@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.VerifySequencePoolService
   linked code, constants or the private allocator index.
 
   Checked claims:
+  * The signature helpers share the same mapped image as the locking interpreter.
   * All segments are disjoint for scripts up to 10,000 bytes.
   * The verifier sees the linked symbols, initialized witness
     guard and the caller's canary under the pool permissions.
@@ -39,11 +40,18 @@ def images : List Segment :=
   [.image 0x13000 #[1],
    .image coreRV64MemcmpPLTBase coreRV64MemcmpPLT,
    .image coreRV64MemsetPLTBase coreRV64MemsetPLT,
-   .image coreRV64MemmovePLTBase coreRV64MemmovePLT] ++
-  (VerifyWitness.parts.drop 8).take 2 ++
-  [.image coreRV64PopStackBase coreRV64PopStack,
+   .image coreRV64MemmovePLTBase coreRV64MemmovePLT,
+   .image coreRV64BuildSignatureScriptBase coreRV64BuildSignatureScript,
+   .image coreRV64StackCopyBase coreRV64StackCopy,
+   .image coreRV64CheckPubKeyEncodingBase coreRV64CheckPubKeyEncoding,
+   .image coreRV64StackMoveBase coreRV64StackMove,
+   .image coreRV64PopStackBase coreRV64PopStack,
+   .image coreRV64FindAndDeleteBase coreRV64FindAndDelete,
+   .image coreRV64CheckSignatureEncodingBase coreRV64CheckSignatureEncoding,
    .image coreRV64EvalCheckSigBase coreRV64EvalCheckSig] ++
-  (VerifyWitness.parts.drop 10).take 6 ++
+  (VerifyWitness.parts.drop 10).take 3 ++
+  [.image coreRV64CheckECDSASignatureBase coreRV64CheckECDSASignature] ++
+  (VerifyWitness.parts.drop 13).take 3 ++
   [.image coreRV64Ripemd160CtorBase coreRV64Ripemd160Ctor,
    .image coreRV64Ripemd160WriteBase coreRV64Ripemd160Write,
    .image coreRV64Ripemd160FinalizeBase coreRV64Ripemd160Finalize,

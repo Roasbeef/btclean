@@ -3861,6 +3861,17 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 signature builder](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBuilderReach.lean)
+receives the original signature vector and an empty 32-byte `CScript`
+at `0x3d2604` with link `EvalChecksig+388`. The adjacent object contains
+the complete 25-byte locking script. `ForwardCopy.run` checks the loop
+by induction. `rv_copy_step` decodes the linked blocks and checks the
+read, write, cursor advances, branch and unchanged registers. Every
+other read retains its original value across the copy. The caller
+retains both input vectors and all saved registers. The builder and
+`FindAndDelete` still need their own return proofs. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashBuilderReach`.
+
 The [RV64 locking arguments](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBound.lean)
 reach the helper from the second call to `EvalScript`. The reader,
 stack growth, four hash responses, selection and deletion preserve

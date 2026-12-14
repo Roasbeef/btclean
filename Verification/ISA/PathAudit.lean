@@ -195,6 +195,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashReject
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCheckSig
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashSignature
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashBound
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBuilderReach
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
@@ -3874,6 +3875,7 @@ private def forEachCheckedPath
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachCheckSig,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachSigCall,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachBoundSigCall,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.reachSignatureBuilder,
     ``ISA.RV64.VerifySplitFixture.KeyHash.readCommitment,
     ``ISA.RV64.VerifySplitFixture.KeyHash.commitmentSupply,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachCommitment,
@@ -8959,6 +8961,48 @@ run_cmd
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.returns_sequence] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reachSignatureBuilder then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.VerifySplitFixture.KeyHash.reachBoundSigCall,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.extend,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtSigCall.builder]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.existsSignatureBuilder, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.reachSignatureBuilder,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.witness]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.AtSigCall.builder, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.saveCheck,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.startCheckCopy,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.copyCheckScript,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.jumpToBuilder,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtSigCall.bind,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.checkLower,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSaved.after,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckLengths.after,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.inlineLock,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtSigCall.afterFrame,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.mapped,
+            ``ISA.RV64.VerifySequenceFixture.executable]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.saveCheck, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.checkSave_frame,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.checkSave_words]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.copyCheckScript, [``ISA.RV64.ForwardCopy.run,
+            ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.ForwardCopy.run, [``ISA.Core.Copy.run, ``ISA.Core.Copy.Prefix.advance,
+            ``ISA.Core.Copy.ptr_eq, ``ISA.RV64.Eval.writableApart]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.inlineLock, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.lockingProgram, ``ISA.Scan.Framed.byte]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.AtSigCall.afterFrame, [
+            ``ISA.RV64.Eval.Payload.Sequence.Store.afterReads])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.Memcmp.Reply.zero,
+            ``ISA.RV64.VerifySequencePool.respond,
+            ``ISA.RV64.VerifySequencePool.Images.buildSignature,
+            ``ISA.EvalImages.coreRV64EvalCheckSig, ``ISA.EvalImages.coreRV64BuildSignatureScript,
+            ``ISA.EvalImages.coreRV64BuildSignatureScriptBase,
+            ``ISA.RV64.VerifySequenceFixture.imageIndex] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reachBoundSigCall then
       for (caller, parts) in [
           (n, [``ISA.RV64.VerifySplitFixture.KeyHash.reachSigCall,
