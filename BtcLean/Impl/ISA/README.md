@@ -1066,6 +1066,9 @@ Checked claims:
 * [X86.EngineWitness.KeyHash.installedHash](X86/EngineWitnessInstalledHash.lean)
   checks HASH160 publication while preserving the constructor's
   transaction header and script headers over an installed image.
+* [X86.Execute.enterBase](X86/ExecuteCheckSigEnter.lean)
+  checks verifier selection and both clear loops from the second
+  CHECKSIG pop, reaching newBaseSigVerifier with both slices.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

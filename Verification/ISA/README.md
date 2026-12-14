@@ -1357,6 +1357,16 @@ independent scratch choice. The upper engine fields are recovered
 from the same checked allocation request and stack update.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessInstalledHash`.
 
+[X86.Execute.enterBase](../../BtcLean/Impl/ISA/X86/ExecuteCheckSigEnter.lean)
+starts at opcodeCheckSig +113 with the two slice headers in the
+return registers and saved slots. Given a nonempty signature, zero
+flags and the nil program and Taproot fields, the linked code takes
+the legacy path. Two copies of the same 37-byte loop and tail write
+within separate 288-byte objects. The call reloads the key, forwards
+the signature and saves the +2010 return link. This path ends at
+the constructor entry before running its body.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteCheckSigEnter`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
