@@ -695,9 +695,8 @@ private partial def visit (env : Environment) (n : Name) :
       pure children
   for child in children do visit env child
 
--- The dependency checks share one elaborated loop over both architectures.
--- Compiling this command for over 1,700 paths exceeds 600,000
--- heartbeats. This budget applies only to the audit driver.
+-- Compile the service and helper checks separately from the path loop.
+-- Neither pass shares a visited set between roots.
 set_option maxHeartbeats 800000 in
 set_option maxRecDepth 2048 in
 run_cmd do
@@ -942,6 +941,14 @@ run_cmd do
       (``ISA.Core.StackItems.Contents.released, ``ISA.Core.StackItems.Contents.kept)] do
     unless (env.find? proof).get!.getUsedConstantsAsSet.contains part do
       throwError "{proof} missing direct edge to {part}"
+
+-- Check the manual controls and classify every registered path. The
+-- heartbeat budget is local to this audit command.
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd do
+  let env ← getEnv
+  let deps := fun n => ((visit env n).run ({}, {})).2.1
   let original := [(``returns_isLockTimeSatisfied, ``decodedStep),
     (``Tokenizer.returns_one_of_barrier_disabled, ``Text.decodedStep),
     (``Tokenizer.returns_one_of_barrier_room, ``Text.decodedStep)]
