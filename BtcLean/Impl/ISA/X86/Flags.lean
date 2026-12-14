@@ -4,7 +4,9 @@ import BtcLean.Impl.ISA.X86.Instruction
   # Condition codes read by the linked functions
 
   Record the operands of CMP or SUB and interpret only the observed predicates.
-  ADD and BT provide carry alone. SHR and DEC track only the zero flag.
+  ADD and immediate BT provide carry alone. Register-indexed BT
+  retains any known ZF as well as the selected carry bit.
+  SHR and DEC track only the zero flag.
   DEC preserves carry on the processor. We discard it conservatively
   because the clearing loop needs only ZF. Untracked reads stop execution.
 -/
@@ -18,6 +20,7 @@ inductive Flags where
   | logic (wide : Bool) (value : BitVec 64)
   | bit (carry : Bool)
   | shift (value : BitVec 64)
+  | tested (carry : Bool) (priorZero : Option Bool)
 
 /-- A 32-bit register write clears the upper half. A 64-bit write retains all bits. -/
 def resize (wide : Bool) (x : BitVec 64) : BitVec 64 :=
@@ -32,7 +35,7 @@ zero after a logical operation. Other carry values are untracked. -/
 def Flags.below : Flags → Option Bool
   | .compare wide a b => some (decide ((resize wide a).toNat < (resize wide b).toNat))
   | .logic .. => some false
-  | .bit c => some c
+  | .bit c | .tested c _ => some c
   | .unknown | .shift .. => none
 
 /-- The zero flag is determined by the result at the encoded operand width. -/
@@ -40,6 +43,7 @@ def Flags.zero : Flags → Option Bool
   | .compare wide a b => some (resize wide a == resize wide b)
   | .logic wide x => some (resize wide x == 0)
   | .shift x => some (x == 0)
+  | .tested _ z => z
   | _ => none
 
 /-- JS reads the sign bit of the width-limited result even on overflow. -/

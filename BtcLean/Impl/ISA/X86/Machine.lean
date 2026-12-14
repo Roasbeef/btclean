@@ -197,6 +197,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .test w a b => some { fall with flags := .logic w (source fall w a &&& source fall w b) }
   | .cmp w a b => some { fall with flags := .compare w (source fall w a) (source fall w b) }
   | .bt r bit => some { fall with flags := .bit ((s.regs r).getLsbD bit) }
+  | .btReg base index =>
+    let bit := (s.regs index).toNat % 64
+    some { fall with flags := .tested ((s.regs base).getLsbD bit) s.flags.zero }
   | .cmov cc d a => do
     if ← s.flags.test cc then write fall true (.reg d) (source fall true a) else some fall
   | .add w d a =>

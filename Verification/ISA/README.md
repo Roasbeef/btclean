@@ -3111,6 +3111,13 @@ DF set. A checked step requires all eight bytes per word to be
 writable. Replay collects those same bytes from the successor.
 Replay with `lake build BtcLean.Impl.ISA.X86.RepStosq`.
 
+[Register-indexed BT](../../BtcLean/Impl/ISA/X86/BtReg.lean)
+checks the 64-bit RDX and RAX form at EvalScript +608 and the
+following SETB. Both registers are read before updating CF.
+ZF retains its previous value when known. Conditions that depend
+on undefined flags have no modeled result.
+Replay with `lake build BtcLean.Impl.ISA.X86.BtReg`.
+
 [MOVDQA](../../BtcLean/Impl/ISA/X86/Movdqa.lean) covers the aligned
 RIP-relative loads in Core's x86-64 hash constructors. The supported
 encoding is `66 0f 6f` followed by a RIP-relative ModRM byte and a

@@ -88,6 +88,10 @@ private def escape (rex : Nat) : Parser Instruction := do
     guard (rex.testBit 3)
     let .reg src := operand | failure
     return .imul r src
+  | 0xa3 =>
+    guard (rex.testBit 3)
+    let .reg base := operand | failure
+    return .btReg base r
   | 0xba =>
     guard (group == 4)
     let .reg r := operand | failure

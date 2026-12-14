@@ -1223,6 +1223,10 @@ Checked claims:
   starts. Six other targets lie beyond the prefix.
 * [movaps_unaligned](X86/SpendDecode.lean) shows that a misaligned
   MOVAPS store cannot retire.
+* [btReg_step](X86/BtReg.lean) checks the register-indexed BT
+  used by EvalScript at +608. The low six bits select CF from
+  the 64-bit base. Any known ZF survives. Memory operands and
+  shorter widths for this form fail to decode.
 * [movdqa_load](X86/Movdqa.lean) checks the two words loaded
   by a RIP-relative MOVDQA. The source must be 16-byte aligned
   and all 16 bytes must be readable. The three linked loads
