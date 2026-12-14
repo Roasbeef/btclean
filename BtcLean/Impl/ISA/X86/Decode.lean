@@ -194,6 +194,10 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
 
 private def parse : Parser Instruction := do
   let first ← byte
+  -- The pinned caller uses PUSH r/m64 with RBP and a signed disp32.
+  if first == 0xff && (← get).head? == some 0xb5 then
+    let _ ← byte
+    return .pushFrame (← signed 4)
   if first == 0x3e then
     -- The linked dispatch uses NOTRACK JMP to a register with CET off.
     guard ((← byte) == 0xff)

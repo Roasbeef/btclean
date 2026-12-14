@@ -73,6 +73,8 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   | .movdqaRip _ disp =>
     (fall.pc + disp).toNat % 16 = 0 ∧ UserSpan p.readable (fall.pc + disp) 16
   | .movups d _ | .movaps d _ => d.permitted p.writable fall 16
+  | .pushFrame disp =>
+    UserSpan p.readable (s.regs 5 + disp) 8 ∧ UserSpan p.writable (s.regs 4 - 8) 8
   | .push _ | .call _ => UserSpan p.writable (s.regs 4 - 8) 8
   | .pop _ | .ret => UserSpan p.readable (s.regs 4) 8
   | .movzx k _ a => a.permitted p.readable fall k
@@ -197,6 +199,10 @@ private theorem execute_frame {op : Instruction} {n : Nat}
       rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at h
       exact out h
     contradiction
+  case pushFrame =>
+    simp only [execute, Option.some.injEq] at done
+    subst t
+    exact allowed.2.store out _ _
   case push | call =>
     simp only [execute, Option.some.injEq] at done
     subst t

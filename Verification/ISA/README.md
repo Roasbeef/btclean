@@ -3416,6 +3416,13 @@ checks the selector at EvalScript +17889. The decoder accepts opcode
 semantics leave flags and memory intact and use the incoming ZF.
 Replay with `lake build BtcLean.Impl.ISA.X86.Cmove`.
 
+[Frame pushes](../../BtcLean/Impl/ISA/X86/PushFrame.lean) cover FF B5
+at EvalScript +13679 and +13693. The checked decoder accepts the unprefixed
+RBP-relative form with a signed 32-bit displacement. Each push reads the
+old source and writes the eight bytes below RSP, preserving flags even
+when the ranges overlap.
+Replay with `lake build BtcLean.Impl.ISA.X86.PushFrame`.
+
 [MOVDQA](../../BtcLean/Impl/ISA/X86/Movdqa.lean) covers the aligned
 RIP-relative loads in Core's x86-64 hash constructors. The supported
 encoding is `66 0f 6f` followed by a RIP-relative ModRM byte and a

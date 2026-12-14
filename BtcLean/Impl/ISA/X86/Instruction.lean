@@ -66,6 +66,7 @@ inductive Instruction where
   | repStosq
   | movdqaRip (dst : Nat) (disp : BitVec 64)
   | btReg (base index : Nat)
+  | pushFrame (disp : BitVec 64)
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86

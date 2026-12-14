@@ -1309,6 +1309,9 @@ Checked claims:
 * [cmove_step](X86/Cmove.lean) checks that the linked 64-bit
   register CMOVE uses ZF to select the matching source and stops
   if ZF is unavailable. This form rejects memory operands.
+* [pushFrame_execute](X86/PushFrame.lean) checks the eight-byte source
+  and destination of an RBP-relative push with a signed 32-bit displacement.
+  The two linked instructions pass the error pointer and checker to EvalChecksig.
 * [movdqa_load](X86/Movdqa.lean) checks the two words loaded
   by a RIP-relative MOVDQA. The source must be 16-byte aligned
   and all 16 bytes must be readable. The three linked loads
