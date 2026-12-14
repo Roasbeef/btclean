@@ -1240,6 +1240,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.EqualReturns.advance
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.EqualReturns.endpoint
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.equalFinished
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.checkSigTarget
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.callCheckSig
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushReady.checkSig
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CheckReady.dispatch
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.checkSigDispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes

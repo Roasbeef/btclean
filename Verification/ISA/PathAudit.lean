@@ -661,6 +661,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessEqualTested
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualDecision
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualVerified
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualFinished
+import BtcLean.Impl.ISA.X86.EngineWitnessCheckSigDispatch
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -3250,6 +3251,7 @@ private def forEachCheckedPath
     ``ISA.X86.EngineWitness.KeyHash.equalDecision,
     ``ISA.X86.EngineWitness.KeyHash.equalVerified,
     ``ISA.X86.EngineWitness.KeyHash.equalFinished,
+    ``ISA.X86.EngineWitness.KeyHash.checkSigDispatch,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -5441,6 +5443,26 @@ private def forEachCheckedPath
           ``ISA.X86.Execute.verifyMatch, ``ISA.X86.Execute.leaveVerify, ``ISA.DigestEqual.agrees,
           ``ISA.X86.returns_block, ``ISA.X86.checked_of_decodeAt, ``BtcLean.Hash160.hash160,
           ``ISA.Spend.keyHashEncoding, ``ISA.VerifyMessage.amd64] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.KeyHash.checkSigDispatch then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.equalFinished,
+            ``ISA.X86.EngineWitness.KeyHash.HashThrough.continueWith,
+            ``ISA.X86.EngineWitness.KeyHash.CheckReady.dispatch]),
+          (``ISA.X86.EngineWitness.KeyHash.CheckReady.dispatch, [
+            ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.PushItem.keep]),
+          (``ISA.X86.Execute.PushReady.checkSig, [``ISA.X86.Execute.PushReady.enterCounted,
+            ``ISA.X86.Execute.AtCounted.enterHandler, ``ISA.X86.Execute.checkSigTarget,
+            ``ISA.X86.Execute.callCheckSig]),
+          (``ISA.X86.Execute.callCheckSig, [``ISA.X86.checked_arrives_block])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyMatch,
+          ``ISA.X86.EngineWitness.KeyHash.EqualReturns.advance,
+          ``ISA.X86.EngineWitness.KeyHash.CheckReady.nextByte,
+          ``ISA.SpendImages.btcdAMD64OpcodeCheckSigBase, ``ISA.X86.checked_of_decodeAt,
+          ``BtcLean.Hash160.hash160] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [

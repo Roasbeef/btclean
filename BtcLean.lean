@@ -1567,6 +1567,9 @@ import BtcLean.Impl.ISA.X86.EngineWitnessEqualReject
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualInput
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualPass
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualFinished
+import BtcLean.Impl.ISA.X86.ExecuteCheckSigCall
+import BtcLean.Impl.ISA.X86.ExecuteCheckSigStep
+import BtcLean.Impl.ISA.X86.EngineWitnessCheckSigDispatch
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

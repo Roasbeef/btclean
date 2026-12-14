@@ -1271,6 +1271,13 @@ unlocking items remain and the actual next byte is OP_CHECKSIG.
 The proof stops before signature checking.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessEqualFinished`.
 
+[X86.EngineWitness.KeyHash.checkSigDispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessCheckSigDispatch.lean)
+reads the last opcode and charges the fourth operation. The dispatcher
+calls 0x792360 and pushes dispatchOpcode +2543 with the script cursor
+at 25, opcode index four and both original scriptSig slices intact.
+This stops before executing the signature handler.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessCheckSigDispatch`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
