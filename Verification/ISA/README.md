@@ -1834,6 +1834,29 @@ caller reads. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyNumericSpend` and
 `lake env lean --run Verification/ISA/CoreSpendCheck.lean`.
 
+[Verify.evaluateNops](../../BtcLean/Impl/ISA/RV64/VerifyStackNops.lean)
+accepts a main stack with 0 to 1,000 elements at either interpreter
+call. The proof uses the distance between the two vector cursors
+to count the elements. One through 201 OP_NOPs leave the headers
+and all reads outside the frames and status slot unchanged.
+
+[Verify.returns_numericNops](../../BtcLean/Impl/ISA/RV64/VerifyInheritedSpend.lean)
+uses this result with the number left by scriptSig. Under the same
+flag restrictions as `returns_numericEmpty`, scriptPubKey now
+contains 1 to 201 OP_NOPs. Its [object, bytes, reader and dispatch
+data](../../BtcLean/Impl/ISA/RV64/VerifyInheritedInputs.lean)
+stay live through the first call. The second token reader reuses
+the insertion helper's 112-byte frame. The allocator has already
+kept that frame separate from both allocations. After the second
+call the verifier tests the original byte, releases both objects
+and returns the [selected verdict](../../BtcLean/Impl/ISA/Spend/NumericNops.lean).
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyInheritedSpend`
+and `lake env lean --run Verification/ISA/CoreSpendCheck.lean`.
+The 16 additional cases cross both prevector storage layouts
+and include 201 OP_NOPs on each side. They inspect the first
+return, second entry and second return before checking cleanup.
+
 [Verify.returns_opcodeFailure](../../BtcLean/Impl/ISA/RV64/VerifyOpcodeFailure.lean)
 checks the first nonempty script with SIGPUSHONLY off. It covers
 0 through 201 OP_NOPs followed by any of 140

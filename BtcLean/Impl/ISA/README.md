@@ -1172,6 +1172,13 @@ Checked claims:
   by scriptSig after up to 201 OP_NOPs with P2SH, WITNESS,
   SIGPUSHONLY and CLEANSTACK off. The verifier releases both
   allocations and returns the selected input's Script verdict.
+* [Verify.evaluateNops](RV64/VerifyStackNops.lean) checks either
+  interpreter call with up to 1,000 inherited items. The reader
+  leaves both vector headers and all disjoint reads intact.
+* [Verify.returns_numericNops](RV64/VerifyInheritedSpend.lean)
+  checks the same numeric input with 1 to 201 OP_NOPs in the
+  locking script. The second call counts its operations separately
+  and the verifier returns true after both releases.
 * [Eval.handlerAt](RV64/EvalFirstHandler.lean) checks dispatch
   from a decoded one-byte token at any active position with the
   mask and empty work vectors intact, excluding OP_CODESEPARATOR.

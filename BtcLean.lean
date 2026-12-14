@@ -242,6 +242,11 @@ import BtcLean.Impl.ISA.RV64.VerifyNumericEmpty
 import BtcLean.Impl.ISA.RV64.VerifyLegacy
 import BtcLean.Impl.ISA.RV64.VerifyFinishNumber
 import BtcLean.Impl.ISA.RV64.VerifyNumericSpend
+import BtcLean.Impl.ISA.Spend.NumericNops
+import BtcLean.Impl.ISA.RV64.VerifyStackNops
+import BtcLean.Impl.ISA.RV64.VerifyInheritedInputs
+import BtcLean.Impl.ISA.RV64.VerifyFinishNops
+import BtcLean.Impl.ISA.RV64.VerifyInheritedSpend
 import BtcLean.Impl.ISA.RV64.VerifyFalse
 import BtcLean.Impl.ISA.RV64.VerifyZeroEntry
 import BtcLean.Impl.ISA.RV64.VerifyZeroFrame

@@ -72,6 +72,7 @@ import BtcLean.Impl.ISA.RV64.VerifyNumericUnlock
 import BtcLean.Impl.ISA.RV64.VerifyPassStack
 import BtcLean.Impl.ISA.RV64.VerifyPassNumber
 import BtcLean.Impl.ISA.RV64.VerifyNumericSpend
+import BtcLean.Impl.ISA.RV64.VerifyInheritedSpend
 import BtcLean.Impl.ISA.RV64.EvalPayloadCall
 import BtcLean.Impl.ISA.RV64.EvalPayloadPush
 import BtcLean.Impl.ISA.RV64.EvalPayloadReturn
@@ -591,6 +592,8 @@ run_cmd do
     ``ISA.RV64.Verify.evaluateKeeping, ``ISA.RV64.Verify.numericAfterEmpty,
     ``ISA.RV64.Verify.routePlain, ``ISA.RV64.Verify.finishPlain,
     ``ISA.RV64.Verify.finishNumericEmpty, ``ISA.RV64.Verify.returns_numericEmpty,
+    ``ISA.RV64.Verify.evaluateNops, ``ISA.RV64.Verify.testInherited,
+    ``ISA.RV64.Verify.finishNumericNops, ``ISA.RV64.Verify.returns_numericNops,
     ``ISA.RV64.Verify.evaluate, ``ISA.RV64.Verify.runSig, ``ISA.RV64.Verify.runPk,
     ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Verify.both, ``ISA.RV64.Verify.reject,
     ``ISA.RV64.Verify.readyForSig, ``ISA.RV64.Verify.reachPk,
@@ -956,10 +959,27 @@ run_cmd do
           ``ISA.RV64.Memset.arrives, ``ISA.RV64.Verify.reject, ``ISA.RV64.Verify.cleanup,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt, ``ISA.Spend.scriptCheck_empty] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.returns_numericNops then
+      for part in [``ISA.RV64.Verify.reachPkNumeric, ``ISA.RV64.Verify.finishNumericNops,
+          ``ISA.RV64.Verify.Legacy.loaded, ``ISA.RV64.Verify.Legacy.environment,
+          ``ISA.RV64.Verify.Locking.protectedReads, ``ISA.RV64.Verify.Numeric.countData,
+          ``ISA.RV64.Verify.CountData.withDepth, ``ISA.RV64.Verify.mainStackAccess,
+          ``ISA.RV64.Verify.evaluateNops, ``ISA.RV64.Eval.returns_nops,
+          ``ISA.RV64.Verify.readerWrites, ``ISA.RV64.Verify.splitReader,
+          ``ISA.RV64.Verify.testInherited, ``ISA.RV64.Verify.positiveItem,
+          ``ISA.RV64.Verify.Legacy.decision, ``ISA.RV64.Verify.finishPlain,
+          ``ISA.RV64.Verify.throughPlain, ``ISA.RV64.Verify.retire,
+          ``ISA.Spend.scriptCheck_numericNops, ``ISA.Spend.eval_nops,
+          ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for skipped in [``ISA.RV64.Verify.invokeWitness, ``ISA.RV64.Verify.invokeP2SH,
+          ``ISA.RV64.Eval.returns_empty] do
+        if used.contains skipped then throwError "{n} unexpectedly includes {skipped}"
     if n == ``ISA.RV64.Verify.returns_numericEmpty then
       for part in [``ISA.RV64.Verify.reachPkNumeric, ``ISA.RV64.Verify.finishNumericEmpty,
           ``ISA.RV64.Verify.Legacy.environment, ``ISA.RV64.Verify.Legacy.decision,
           ``ISA.RV64.Verify.numericAfterEmpty, ``ISA.RV64.Verify.evaluateKeeping,
+          ``ISA.RV64.Verify.testInherited,
           ``ISA.RV64.Eval.returns_empty, ``ISA.RV64.Verify.positiveItem,
           ``ISA.RV64.Verify.routePlain, ``ISA.RV64.Verify.clearProgram,
           ``ISA.RV64.Verify.selectP2SH, ``ISA.RV64.Verify.plain, ``ISA.RV64.Verify.finishPlain,

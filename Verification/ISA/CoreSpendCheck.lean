@@ -337,16 +337,19 @@ private def checkRV (op : Option (Fin 17)) (sigIndirect pkIndirect : Bool)
         throw (IO.userError "Incorrect verdict or frame after delete reused the helper stack.")
 
 -- The first interpreter allocates an encoded byte and its stack element.
-private def checkNumericUnlock (count : Nat) (n : Fin 17) (flags witness err : Word) :
-    IO Unit := do
+private def checkNumericUnlock (count : Nat) (n : Fin 17) (flags witness err : Word)
+    (locking : Nat := 0) : IO Unit := do
   let indirect := decide (count + 1 > 28)
-  let (r, m, fills, heap, _, _) := rvFixture (some n) indirect false flags witness err
+  let external := decide (locking > 28)
+  let (r, m, fills, heap, _, _) := rvFixture (some n) indirect external flags witness err
   let start : Word := if indirect then 0x2400 else 0x2000
   let bytes : Memory := fun a =>
     let i := (a - start).toNat
     if i < count then 97 else if i == count then 80 + BitVec.ofNat 8 n.val else m a
   let m := storeLE 4 bytes 0x201c (BitVec.ofNat 64 (count + 1 + if indirect then 29 else 0))
-  let m := storeLE 4 m 0x301c 0
+  let dst : Word := if external then 0x3400 else 0x3000
+  let script : Memory := fun a => if (a - dst).toNat < locking then 97 else m a
+  let m := storeLE 4 script 0x301c (BitVec.ofNat 64 (locking + if external then 29 else 0))
   let (s, calls) ← IO.ofExcept (runRVTo (coreRV64VerifyScriptBase + 224) true false
     ⟨coreRV64VerifyScriptBase, r, m⟩ 0 (fills.take 2 ++ heap.take 2) (1800 + 220 * count))
   let sp : Word := 0x8000 - 720
@@ -371,11 +374,20 @@ private def checkNumericUnlock (count : Nat) (n : Fin 17) (flags witness err : W
         [0x5600, 0x5608, 0x5610].all (fun a => readLE t.mem a 8 == readLE s.mem a 8) &&
         readLE t.mem 0x5500 1 == BitVec.ofNat 64 n.val do
       throw (IO.userError "The locking script received the wrong stack or witness.")
-    let (u, total) ← IO.ofExcept (runRV true false t visits (heap.drop 2) 1600)
+    let (back, returned) ← IO.ofExcept (runRVTo (coreRV64VerifyScriptBase + 328) true false
+      t visits [] (1600 + 220 * locking))
+    unless returned == 2 && back.regs 10 == 1 &&
+        (locking == 0 || readLE back.mem (sp - 1744 + 72) 8 == BitVec.ofNat 64 locking) &&
+        [56, 64, 72, 80, 88, 96].all
+          (fun off => readLE back.mem (sp + off) 8 == readLE s.mem (sp + off) 8) &&
+        [0x5600, 0x5608, 0x5610].all (fun a => readLE back.mem a 8 == readLE s.mem a 8) &&
+        readLE back.mem 0x5500 1 == BitVec.ofNat 64 n.val do
+      throw (IO.userError s!"Incorrect stack after {locking} locking OP_NOPs.")
+    let (u, total) ← IO.ofExcept (runRV true false back returned (heap.drop 2) 1600)
     unless total == 2 && u.regs 10 == 1 &&
         readLE u.mem 0x4000 4 == (if err == 0 then 0xffffffff else 0) &&
         [2, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].all (fun i => u.regs i == r i) do
-      throw (IO.userError "The empty locking script did not preserve the true stack item.")
+      throw (IO.userError "The locking script did not preserve the true stack item.")
 
 -- Both calls succeed. The verifier tests the final stack and any unexpected witness.
 private def checkNopUnlock (count : Nat) (pkIndirect : Bool) (flags witness err : Word)
@@ -898,6 +910,10 @@ def main : IO Unit := do
     if 1 < n.val && n.val < 16 then
       CoreSpendCheck.checkNumericUnlock 0 n 0x20614 0 0x4000
   IO.println "RV64 passed 34 first stack returns and 22 handoffs through final acceptance."
+  for count in [0, 27, 28, 201] do
+    for locking in [1, 28, 29, 201] do
+      CoreSpendCheck.checkNumericUnlock count 16 0x20614 0 0x4000 locking
+  IO.println "RV64 passed 16 inherited stack cases with independent OP_NOP counts."
   for count in [1, 28, 29, 201] do
     for (flags, witness, err) in [(0, 0, 0), (0x20e15, 0x4500, 0x4000)] do
       CoreSpendCheck.checkNopUnlock count (flags != 0) flags witness err

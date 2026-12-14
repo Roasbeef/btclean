@@ -664,6 +664,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_nops
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_nopsEmpty
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_numericEmpty
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_numericNops
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_overCount
 #assert_axioms BtcLean.Impl.ISA.Spend.eval_malformed
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_malformed
@@ -1589,11 +1590,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.failedSig
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_failedSig
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.readerApart
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.mainStackAccess
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.emptyMainStack
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.countFrame
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.CountData.inputsAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.CountData.inputs
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishCount
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.readerWrites
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.readerFrameAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.failureFrameAt
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.failureFrame
@@ -1632,6 +1635,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.reachPkNumeric
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.routePlain
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishPlain
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.testInherited
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.numericAfterEmpty
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.prefix
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.environment
@@ -1640,6 +1644,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.throughPlain
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishNumericEmpty
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_numericEmpty
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.CountData.withDepth
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.evaluateNops
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Locking.protectedReads
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Numeric.countData
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Legacy.loaded
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishNumericNops
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_numericNops
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.preservedWords
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.invokeKeeping
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.fourthFillKeeping
