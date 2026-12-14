@@ -2656,6 +2656,15 @@ sets the verifier flags to `0x801`. The witness header
 preserves the script, guard, loader slots and heap.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitness`.
 
+For OP_DUP, [RV64 Core](../../BtcLean/Impl/ISA/RV64/VerifyDupFixture.lean)
+uses the same two script regions. The first call pushes 1 to
+520 bytes. The second runs the single byte `0x76`. The
+[truth scan](../../BtcLean/Impl/ISA/RV64/VerifyDupFinish.lean)
+sees the two equal stack items after that call. It reads the
+copied bytes, including the sign bit of a negative zero.
+With flags clear the verifier returns the selected input's
+verdict. Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyDupFixture`.
+
 The [RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifySplitFixture.lean)
 places the two selected scripts at `0x2100` and `0x10000`.
 Its concrete services allocate the first item, relocate it

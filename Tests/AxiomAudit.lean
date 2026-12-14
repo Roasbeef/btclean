@@ -4528,6 +4528,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.pushLibrary
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.gaps
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.agrees
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.SplitGaps.resumeToken
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.lockingDup
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.DupPushed.finish
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.returns_dup
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifyDupFixture.agrees
 #assert_axioms BtcLean.Impl.ISA.Core.SequenceWitness.frame
 #assert_axioms BtcLean.Impl.ISA.Core.SequenceWitness.cursors
 #assert_axioms BtcLean.Impl.ISA.Core.SequenceWitness.apart

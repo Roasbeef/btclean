@@ -512,6 +512,7 @@ import BtcLean.Impl.ISA.X86.VerifySplitPool
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
+import BtcLean.Impl.ISA.RV64.VerifyDupFixture
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack
 import BtcLean.Impl.ISA.X86.VerifySplitPrior
 import BtcLean.Impl.ISA.X86.VerifySplitEntry
@@ -726,6 +727,7 @@ run_cmd do
         ``ISA.RV64.Eval.Payload.Sequence.finishAt),
       (``ISA.RV64.Eval.Payload.Sequence.Position.returned,
         ``ISA.RV64.Eval.Payload.Sequence.Store.success),
+      (``ISA.RV64.Verify.SplitGaps.resume, ``ISA.RV64.Verify.SplitGaps.resumeToken),
       (``ISA.RV64.Eval.Payload.Sequence.Current.returned,
         ``ISA.RV64.Eval.Payload.Sequence.Position.returned)] do
     unless (env.find? entry).get!.getUsedConstantsAsSet.contains general do
@@ -1449,6 +1451,8 @@ run_cmd do
     ``ISA.RV64.Verify.returns_positive,
     ``ISA.RV64.VerifyWitness.agrees, ``ISA.RV64.VerifyWitness.positiveRun,
     ``ISA.RV64.VerifyPairExample.agrees, ``ISA.RV64.VerifyPairExample.accepted,
+    ``ISA.RV64.Verify.lockingDup, ``ISA.RV64.Verify.DupPushed.finish,
+    ``ISA.RV64.Verify.returns_dup, ``ISA.RV64.VerifyDupFixture.agrees,
     ``ISA.RV64.VerifySplitFixture.agrees,
     ``ISA.RV64.Verify.returns_splitPush,
     ``ISA.RV64.Verify.reachSplitPush,
@@ -3234,6 +3238,45 @@ run_cmd do
           ``ISA.Spend.PositiveExample.spent, ``ISA.Spend.PositiveExample.sig,
           ``ISA.Spend.PositiveExample.pk] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.VerifyDupFixture.agrees then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Verify.returns_dup, ``ISA.RV64.VerifySplitFixture.gaps,
+          ``ISA.RV64.VerifySplitFixture.dupTable,
+          ``ISA.RV64.VerifySplitFixture.loaded, ``ISA.RV64.VerifySplitFixture.environment,
+          ``ISA.RV64.VerifySplitFixture.unlocking, ``ISA.RV64.VerifySplitFixture.locking,
+          ``ISA.RV64.VerifySplitFixture.suffix, ``ISA.RV64.VerifySplitFixture.legacy,
+          ``ISA.RV64.VerifySplitFixture.pushLibrary, ``ISA.RV64.VerifySplitFixture.library,
+          ``ISA.RV64.VerifySequencePool.unlockHeap, ``ISA.RV64.VerifySequencePool.dupRuntime,
+          ``ISA.RV64.VerifySequenceFixture.releases] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.Core.SplitScript.scripts, ``ISA.Core.SplitScript.single,
+          ``ISA.RV64.VerifySequencePool.inherited, ``ISA.RV64.VerifySequencePool.growAt,
+          ``ISA.RV64.VerifySequencePool.dupAddress, ``ISA.RV64.VerifySequencePool.dupReleases,
+          ``ISA.RV64.Verify.lockingDup, ``ISA.RV64.Verify.DupPushed.finish] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Verify.returns_dup then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.scriptCheck_dup,
+          ``ISA.RV64.Verify.reachSplitPush, ``ISA.RV64.Verify.SplitGaps.resumeToken,
+          ``ISA.RV64.Verify.Pushed.inherited, ``ISA.RV64.Verify.lockingDup,
+          ``ISA.RV64.Verify.DupPushed.finish] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Verify.Suffix.continuationWithStack, ``ISA.RV64.Verify.Zero.siteAt,
+          ``ISA.RV64.Verify.DupTable.after,
+          ``ISA.RV64.Verify.Legacy.restore, ``ISA.RV64.Verify.Suffix.disabled,
+          ``ISA.RV64.Verify.Zero.protectedReads, ``ISA.RV64.Verify.Pushed.inherited,
+          ``ISA.RV64.Verify.setupLockingPush, ``ISA.RV64.Verify.PairTables.protectedReads,
+          ``ISA.RV64.Verify.PairLibrary.protectedReads, ``ISA.RV64.Verify.lockingDup,
+          ``ISA.RV64.Verify.ThroughStack.original, ``ISA.RV64.Verify.DupPushed.finish,
+          ``ISA.RV64.Verify.SplitGaps.resumeToken,
+          ``ISA.RV64.Verify.unlock_payload, ``ISA.RV64.Verify.passPayload,
+          ``ISA.RV64.Verify.MainStack.finish, ``ISA.RV64.Verify.finishSequence,
+          ``ISA.RV64.Eval.Payload.returns_single, ``ISA.RV64.Eval.Dup.returns_dup,
+          ``ISA.RV64.Eval.Dup.Run.mapped, ``ISA.RV64.Eval.Dup.Call.discard] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.RV64.Verify.lockingPush, ``ISA.RV64.Verify.returns_splitPush,
+          ``ISA.RV64.Eval.Payload.Sequence.returns_splitPush] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.VerifySplitFixture.agrees then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.RV64.Verify.returns_splitPush, ``ISA.RV64.VerifySplitFixture.gaps,

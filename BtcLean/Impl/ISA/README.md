@@ -1477,6 +1477,11 @@ Checked claims:
 * [RV64.VerifySequenceFixture.Witness.entry](RV64/VerifySequenceFixtureWitness.lean)
   checks the RV64 verifier with witness and P2SH enforcement.
   [entryLimit](RV64/VerifySequenceFixtureWitness.lean) covers the first excess push.
+* [RV64.VerifyDupFixture.agrees](RV64/VerifyDupFixture.lean)
+  supplies both interpreter calls, the live dispatch table and
+  the pool for one unlocking push followed by OP_DUP. The
+  [verifier](RV64/VerifyDupSpend.lean) tests the duplicate and
+  returns the per-input Script verdict after freeing both items.
 * [RV64.VerifySplitFixture.agrees](RV64/VerifySplitFixture.lean)
   supplies both scripts, the saved caller, dispatch tables and
   deterministic service calls for one nonempty push per script.
