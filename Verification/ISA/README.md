@@ -2393,6 +2393,15 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[RV64.EngineWitness.KeyHash.verifierEncoding_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierEncoding.lean)
+checks the RV64 parser's final-byte load from the selected nonempty
+signature. The byte is saved at SP + 44. With flags clear the linked
+`checkSignatureEncoding` call passes the original pointer and capacity,
+the length and bytes of `signature.data.dropLast`, and the engine
+containing the same stripped transaction. A one-byte signature gives
+an empty prefix. The link is +222 and the checker itself has yet to run.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessVerifierEncoding`.
+
 [RV64.EngineWitness.KeyHash.verifierParser_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierParser.lean)
 checks the RV64 constructor and parser calls for the same matching key
 hash. The constructor uses the same 56-byte clear loop as CHECKSIG.

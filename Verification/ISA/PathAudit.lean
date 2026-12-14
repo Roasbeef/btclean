@@ -710,6 +710,13 @@ import BtcLean.Impl.ISA.RV64.ExecuteParserCall
 import BtcLean.Impl.ISA.RV64.ExecuteParserSaved
 import BtcLean.Impl.ISA.RV64.EngineWitnessParserPath
 import BtcLean.Impl.ISA.RV64.EngineWitnessParserInputs
+import BtcLean.Impl.ISA.RV64.ExecuteEncodingSave
+import BtcLean.Impl.ISA.RV64.ExecuteEncodingSpills
+import BtcLean.Impl.ISA.RV64.ExecuteEncodingLink
+import BtcLean.Impl.ISA.RV64.ExecuteEncodingCall
+import BtcLean.Impl.ISA.RV64.ExecuteEncodingFrame
+import BtcLean.Impl.ISA.RV64.EngineWitnessEncodingRead
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierEncoding
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierParser
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierReceiver
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierTransaction
@@ -3456,6 +3463,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
     ``ISA.RV64.Execute.memEqual,
     ``ISA.Spend.KeyHashFixture.rvReject_of_weight,
+    ``ISA.RV64.EngineWitness.KeyHash.verifierEncoding_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.verifierParser_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.verifierTransaction_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.verifierTransaction,
@@ -4584,6 +4592,49 @@ private def forEachCheckedPath
           ``ISA.RV64.Execute.leaveWrapper, ``ISA.RV64.Execute.memEqual,
           ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.reject, ``ISA.DigestEqual.agrees,
           ``BtcLean.Script.Interpreter.equal, ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.KeyHash.verifierEncoding_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.EngineWitness.KeyHash.verifierEncoding, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.RV64.EngineWitness.KeyHash.verifierEncoding, [
+            ``ISA.RV64.EngineWitness.KeyHash.verifierParser,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigThroughIn.continueWith,
+            ``ISA.RV64.EngineWitness.KeyHash.ParserEntry.encoding,
+            ``ISA.RV64.EngineWitness.KeyHash.encodingKept,
+            ``ISA.RV64.EngineWitness.KeyHash.ParserSlice.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.ParserSlice.checkedPrefix,
+            ``ISA.RV64.Execute.EncodingCall.methodWord,
+            ``ISA.RV64.EngineWitness.KeyHash.FromConstructor.moved, ``ISA.Spend.TxFixture.bodyAt]),
+          (``ISA.RV64.EngineWitness.KeyHash.ParserEntry.encoding, [
+            ``ISA.RV64.EngineWitness.KeyHash.ParserSlice.method,
+            ``ISA.RV64.EngineWitness.KeyHash.ParserSlice.lastOffset, ``ISA.RV64.Execute.callEncoding]),
+          (``ISA.RV64.EngineWitness.KeyHash.ParserSlice.method, [
+            ``ISA.RV64.EngineWitness.KeyHash.ParserSlice.lastOffset,
+            ``BtcLean.Impl.Btcd.RiscV.readByte, ``List.getLast?_eq_getElem?]),
+          (``ISA.RV64.EngineWitness.KeyHash.ParserSlice.checkedPrefix, [
+            ``ISA.RV64.EngineWitness.KeyHash.ParserSlice.lastOffset, ``List.getElem_dropLast]),
+          (``ISA.RV64.Execute.callEncoding, [``ISA.RV64.Execute.encodingEnter,
+            ``ISA.RV64.Execute.encodingBegin_framed, ``ISA.RV64.Execute.encodingSpill,
+            ``ISA.RV64.Execute.encodingWords_framed, ``ISA.RV64.Execute.encodingLink]),
+          (``ISA.RV64.Execute.encodingEnter, [``ISA.RV64.Execute.frameStore,
+            ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.encodingSpill, [``ISA.RV64.Execute.frameStore,
+            ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.encodingLink, [``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.EncodingCall.frame, [``ISA.RV64.Execute.encodingWords_framed]),
+          (``ISA.RV64.Execute.EncodingCall.methodWord,
+            [``BtcLean.Impl.Btcd.RiscV.readLE_store32]),
+          (``ISA.RV64.Execute.EncodingCall.saved,
+            [``ISA.Scan.read_eight, ``ISA.RV64.Execute.EncodingCall.memory])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.NewEngine.returns_unlessHash,
+          ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
+          ``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.checkSig,
+          ``ISA.RV64.Execute.callBaseVerifier, ``ISA.RV64.Execute.callParser, ``ISA.RV64.Execute.callValueParser,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.Spend.TxFixture.Loader.inputAt,
+          ``ISA.Spend.TxFixture.Loader.outputAt, ``ISA.RV64.NewEngine.txCopy] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.verifierParser_of_weight then
       for (caller, parts) in [

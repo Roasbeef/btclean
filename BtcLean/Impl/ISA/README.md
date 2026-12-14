@@ -484,6 +484,9 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [RV64.EngineWitness.KeyHash.verifierEncoding_of_weight](RV64/EngineWitnessVerifierEncoding.lean)
+  separates the selected signature's final byte and passes the remaining
+  bytes to the encoding checker with the same pointer and capacity.
 * [RV64.EngineWitness.KeyHash.verifierParser_of_weight](RV64/EngineWitnessVerifierParser.lean)
   carries both selected payloads, the engine and the stripped transaction
   through two calls to the linked signature and key parser.
