@@ -163,6 +163,7 @@ import BtcLean.Impl.ISA.RV64.VerifySplitSpend
 import BtcLean.Impl.ISA.RV64.VerifySplitEntry
 import BtcLean.Impl.ISA.RV64.VerifyUnlockSequence
 import BtcLean.Impl.ISA.RV64.VerifyUnlockDup
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashFixture
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
@@ -813,6 +814,9 @@ run_cmd do
          ``ISA.RV64.VerifySequencePool.moves]),
       (``ISA.RV64.VerifySequencePool.dupReleases,
         [``ISA.RV64.VerifySequencePool.atDelete]),
+      (``ISA.RV64.VerifySplitFixture.dispatch,
+        [``ISA.RV64.EngineWitness.Segment.mapped, ``ISA.Core.SplitScript.frame,
+         ``ISA.RV64.VerifySplitFixture.dupTable]),
       (``ISA.RV64.VerifySplitFixture.dupTable,
         [``ISA.RV64.EngineWitness.Segment.mapped,
          ``ISA.Core.SplitScript.frame]),
@@ -888,6 +892,11 @@ run_cmd do
         [``ISA.RV64.VerifySequenceFixture.environment, ``ISA.Core.SplitScript.frame]),
       (``ISA.RV64.VerifySplitFixture.ready,
         [``ISA.RV64.VerifySequenceFixture.ready, ``ISA.Core.SplitScript.frame]),
+      (``ISA.RV64.VerifySplitFixture.sigRangeInPage,
+        [``ISA.RV64.VerifySequenceFixture.kept, ``ISA.RV64.VerifySequenceFixture.readable,
+         ``ISA.RV64.VerifyWitness.away]),
+      (``ISA.RV64.VerifySplitFixture.unlockingInPage,
+        [``ISA.Core.SplitScript.scriptsInPage, ``ISA.RV64.VerifySplitFixture.locking]),
       (``ISA.RV64.VerifySplitFixture.sigRange,
         [``ISA.RV64.VerifySequenceFixture.kept, ``ISA.RV64.VerifySequenceFixture.readable,
          ``ISA.RV64.VerifyWitness.away]),
@@ -1565,6 +1574,7 @@ run_cmd do
     ``ISA.RV64.Verify.returns_dup, ``ISA.RV64.VerifyDupFixture.agrees,
     ``ISA.RV64.VerifySplitFixture.agrees,
     ``ISA.RV64.Verify.returns_splitPush,
+    ``ISA.RV64.VerifySplitFixture.reachDupPrefix, ``ISA.RV64.VerifySplitFixture.KeyHash.reach,
     ``ISA.RV64.Verify.MainStack.enterDup, ``ISA.RV64.Eval.Dup.enterPrefix,
     ``ISA.RV64.Eval.handlerAtWithState,
     ``ISA.RV64.Verify.reachUnlockSequence,
@@ -3524,6 +3534,24 @@ run_cmd do
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.returns_sequence] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reach then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.VerifySplitFixture.reachDupPrefix, ``ISA.Spend.PushSequence.pairLength,
+          ``ISA.Spend.keyHashEncoding, ``ISA.Spend.keyHashLength, ``ISA.Core.StackItems.Contents.head,
+          ``ISA.Core.StackItems.Contents.tail] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.Core.SplitScript.scriptsInPage, ``ISA.Core.SequenceScript.readSize,
+          ``ISA.Core.SequenceScript.script, ``ISA.RV64.Eval.Dup.enterPrefix,
+          ``ISA.RV64.Eval.dispatchOpcode, ``ISA.RV64.Eval.charge, ``ISA.Core.ScriptRange.drop] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.reachDupPrefix then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Verify.reachUnlockSequence, ``ISA.RV64.Verify.MainStack.enterDup,
+          ``ISA.RV64.VerifySplitFixture.loaded, ``ISA.RV64.VerifySplitFixture.dispatch,
+          ``ISA.RV64.VerifySplitFixture.sigRangeInPage, ``ISA.RV64.VerifySplitFixture.unlockingInPage,
+          ``ISA.RV64.VerifySplitFixture.locking, ``ISA.RV64.VerifySequencePool.fills,
+          ``ISA.RV64.VerifySequencePool.runtime] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
     if n == ``ISA.RV64.Verify.MainStack.enterDup then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.RV64.Verify.MainStack.inherited, ``ISA.RV64.Verify.DupTable.after,

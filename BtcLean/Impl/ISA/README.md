@@ -1533,6 +1533,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reach](RV64/VerifyKeyHashFixture.lean)
+  reaches the P2PKH OP_DUP handler with the two unlocking payloads
+  in their original slots and all 24 remaining bytes intact.
 * [RV64.Verify.MainStack.enterDup](RV64/VerifyUnlockDup.lean)
   dispatches a leading OP_DUP with an occupied stack. At the
   handler entry the count is one and the cursor points to the

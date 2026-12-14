@@ -2763,6 +2763,15 @@ script contains one complete nonempty data push. The proof
 requires the linked layout and [services](../../BtcLean/Impl/ISA/RV64/VerifySplitResources.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySplitSpend`.
 
+The [RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifyUnlockFixture.lean)
+places scriptSig at `0x2100`. The page ends at `0x3000`, so its
+3,840 available bytes hold two pushes of up to 525 bytes each.
+For [P2PKH](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashFixture.lean),
+the first two vector slots hold the signature and public key at
+the entry to OP_DUP. The cursor at `0x10001` points to OP_HASH160.
+This checks the two byte strings before any cryptographic operation.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashFixture`.
+
 For a locking program beginning with OP_DUP, the
 [RV64 prefix](../../BtcLean/Impl/ISA/RV64/EvalDupPrefix.lean)
 leaves the reader empty and the original script end intact.

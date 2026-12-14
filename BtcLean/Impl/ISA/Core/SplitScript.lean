@@ -5,8 +5,8 @@ import BtcLean.Script.Token
   # A shared scriptSig prevector for the two Core callers
 
   The unlocking script has its own external storage below the
-  locking object at 0x3000. Five prefix bytes and the maximum
-  payload fit there for every supported encoding.
+  locking object at 0x3000. The remaining 3,840 bytes of its page
+  hold two maximum-size pushes with room for all length fields.
 
   Checked claims:
   * The observed size and external bytes are those of the original script.
@@ -64,9 +64,9 @@ private theorem field (m : Memory) (bytes : List UInt8)
     rw [readLE, readLE, ih (fun j hj => fit j (by omega))]
     rw [install, ite_eq_left (fit n (by omega))]
 
-/-- The biased prevector size selects the script's external pointer and
-the represented range contains the selected bytes up to its exact end. -/
-theorem scripts (m : Memory) (small : bytes.length ≤ 525) :
+/-- Any script that fits in the page after the 256-byte object
+region is stored at the advertised external address. -/
+theorem scriptsInPage (m : Memory) (small : bytes.length ≤ 3840) :
     Storage (install m bytes) 0x2000 src bytes.length ∧
     ScriptRange (install m bytes) src (src + word bytes.length) bytes := by
   have ok : Segment.ordered 0 (parts bytes) = true := by
@@ -88,5 +88,12 @@ theorem scripts (m : Memory) (small : bytes.length ≤ 525) :
     have page : (0x2000 : Word).toNat = 0x2000 := rfl
     omega
   exact ite_eq_left fit
+
+/-- The biased prevector size selects the script's external pointer and
+the represented range contains the selected bytes up to its exact end. -/
+theorem scripts (m : Memory) (small : bytes.length ≤ 525) :
+    Storage (install m bytes) 0x2000 src bytes.length ∧
+    ScriptRange (install m bytes) src (src + word bytes.length) bytes :=
+  scriptsInPage m (small.trans (by decide))
 
 end BtcLean.Impl.ISA.Core.SplitScript

@@ -28,6 +28,15 @@ set_option maxRecDepth 32768
 
 variable {sig pk : List UInt8}
 
+/-- The whole external part of the unlocking page is readable,
+live and disjoint from the verifier's reusable scratch area. -/
+theorem sigRangeInPage (bound : sig.length ≤ 3840) :
+    DisjointRead low 144 src sig.length ∧
+      Span permissions.readable src sig.length ∧ Span live src sig.length := by
+  have start : src.toNat = 0x2100 := rfl
+  exact ⟨away ⟨by decide, by omega, .inr (le_trans (by omega : src.toNat + sig.length ≤ 0x3000)
+    (by decide))⟩, readable (by omega), kept (by omega)⟩
+
 /-- Every supplied unlocking byte is readable and retained outside
 the helper frame, including for the longest single push encoding. -/
 theorem sigRange (bound : sig.length ≤ 525) :
@@ -56,13 +65,14 @@ theorem locking : Locking permissions (memory sig pk) coreRV64EvalScriptBase sp 
       cell := ⟨h.reader.cell.1, (same _ _ (apart (by decide))).trans h.reader.cell.2.1,
         h.reader.cell.2.2⟩ } }
 
-/-- The first interpreter receives the distinct unlocking object
-and script range, using the same linked token reader. -/
-theorem unlocking (bound : sig.length ≤ 525) :
+omit small in
+private theorem unlockingFrom (storage : Core.Storage (memory sig pk) 0x2000 src sig.length)
+    (view : Core.ScriptRange (memory sig pk) src (src + word sig.length) sig)
+    (bound : sig.length ≤ 3840)
+    (h : Locking permissions (memory sig pk) coreRV64EvalScriptBase sp (regs 15)
+      0x6028 (regs 11) 0x10000 (0x10000 + word pk.length) pk) :
     Locking permissions (memory sig pk) coreRV64EvalScriptBase sp (regs 15)
       0x6028 (regs 10) src (src + word sig.length) sig := by
-  obtain ⟨storage, view⟩ := Core.SplitScript.scripts (VerifySequenceFixture.memory pk) bound
-  have h := locking (sig := sig) small
   have loc : src.toNat = 0x2100 := rfl
   have clear : (Eval.slots (child sp)).Clear 112 src sig.length := by
     have t : (child sp).toNat = 0x7660 := by decide
@@ -71,5 +81,21 @@ theorem unlocking (bound : sig.length ≤ 525) :
   exact ⟨storage, view, access (by decide), access (by decide),
     outside (by decide), outside (by omega),
     { h.reader with script := clear, byte := access (by decide) }, h.text⟩
+
+/-- Every unlocking script that fits on its page has the represented
+external bytes and a linked reader for the first interpreter call. -/
+theorem unlockingInPage (bound : sig.length ≤ 3840) :
+    Locking permissions (memory sig pk) coreRV64EvalScriptBase sp (regs 15)
+      0x6028 (regs 10) src (src + word sig.length) sig := by
+  obtain ⟨storage, view⟩ := Core.SplitScript.scriptsInPage (VerifySequenceFixture.memory pk) bound
+  exact unlockingFrom storage view bound (locking small)
+
+/-- The first interpreter receives the distinct unlocking object
+and script range, using the same linked token reader. -/
+theorem unlocking (bound : sig.length ≤ 525) :
+    Locking permissions (memory sig pk) coreRV64EvalScriptBase sp (regs 15)
+      0x6028 (regs 10) src (src + word sig.length) sig := by
+  obtain ⟨storage, view⟩ := Core.SplitScript.scripts (VerifySequenceFixture.memory pk) bound
+  exact unlockingFrom storage view (bound.trans (by decide)) (locking small)
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture
