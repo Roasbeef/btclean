@@ -1233,6 +1233,10 @@ Checked claims:
   [linked stores](RV64/StackMoveData.lean) transfer the pointers,
   clear the source and publish one element. `Returned.holds` shows
   that the element retains the source's disjoint live payload.
+* [StackCopy.moveExisting](RV64/StackCopyRelocate.lean) moves each
+  old header in order and keeps the inserted element intact.
+  [Relocated.advance](Core/Relocated.lean) proves the common frame
+  and pointer facts after each destination write.
 * [StackCopy.requestDataAt and copyDataAt](RV64/StackCopyData.lean)
   initialize a slot at a given insertion offset. [StackCopy.transferAt](RV64/StackCopyMove.lean)
   copies the payload and preserves both old cursors and the new base.

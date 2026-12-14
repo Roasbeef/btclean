@@ -2808,6 +2808,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.copyDataAt
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.CopyingAt.after
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.transferAt
+#assert_axioms BtcLean.Impl.ISA.Core.Relocated.advance
+#assert_axioms BtcLean.Impl.ISA.Core.Relocated.advanceSlot
+#assert_axioms BtcLean.Impl.ISA.Core.Relocated.sameSlot
+#assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.beginMove
+#assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.moveOne
+#assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.relocate
+#assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.moveExisting
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.copyPayload
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.Copied.bytes
 #assert_axioms BtcLean.Impl.ISA.RV64.StackCopy.Copied.read
