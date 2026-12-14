@@ -575,6 +575,8 @@ import BtcLean.Impl.ISA.Spend.SequenceSpends
 import BtcLean.Impl.ISA.Spend.SplitFour
 import BtcLean.Impl.ISA.Spend.SplitBoundary
 import BtcLean.Impl.ISA.Spend.DupSpends
+import BtcLean.Impl.ISA.Spend.DupFour
+import BtcLean.Impl.ISA.Spend.DupBoundary
 import BtcLean.Impl.ISA.Spend.SplitSpends
 import BtcLean.Impl.ISA.Spend.PairWitness
 import BtcLean.Impl.ISA.Spend.SequenceWitness
@@ -2122,6 +2124,8 @@ run_cmd do
     ``ISA.Spend.agree_btcdPushLimit,
     ``ISA.Spend.SplitFixture.agree_four, ``ISA.Spend.SplitFixture.agree_four_of_weight,
     ``ISA.Spend.SplitBoundary.accepted, ``ISA.Spend.SplitBoundary.negativeZero,
+    ``ISA.Spend.DupFixture.agree_four, ``ISA.Spend.DupFixture.agree_four_of_weight,
+    ``ISA.Spend.DupBoundary.accepted, ``ISA.Spend.DupBoundary.negativeZero,
     ``ISA.Spend.DupFixture.agree, ``ISA.Spend.DupFixture.agree_of_weight,
     ``ISA.Spend.SplitFixture.agree, ``ISA.Spend.SplitFixture.agree_of_weight,
     ``ISA.Spend.SequenceFixture.agree,
@@ -2525,6 +2529,38 @@ run_cmd do
           ``ISA.RV64.Verify.returns_pair, ``ISA.X86.Verify.returns_pair,
           ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.Spend.DupFixture.agree_four then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.DupFixture.agree, ``ISA.RV64.VerifyDupFixture.agrees,
+          ``ISA.X86.Verify.SequencePool.Dup.agrees] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Spend.DupFixture.agree_four_of_weight then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.DupFixture.agree_four,
+          ``ISA.Spend.SequenceFixture.count_of_weight] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Spend.DupFixture.agree_four || n == ``ISA.Spend.DupFixture.agree_four_of_weight ||
+        n == ``ISA.Spend.DupBoundary.accepted || n == ``ISA.Spend.DupBoundary.negativeZero then
+      for part in [``ISA.Spend.DupFixture.agree, ``ISA.Spend.scriptCheck_dup,
+          ``ISA.RV64.EngineWitness.Dup.agrees, ``ISA.X86.EngineWitness.Dup.agrees,
+          ``ISA.RV64.Execute.returns_dup, ``ISA.X86.Execute.returns_dup,
+          ``ISA.RV64.Execute.dupOne, ``ISA.X86.Execute.dupOne,
+          ``ISA.RV64.VerifyDupFixture.agrees, ``ISA.X86.Verify.SequencePool.Dup.agrees,
+          ``ISA.RV64.Verify.returns_dup, ``ISA.X86.Verify.returns_dup,
+          ``ISA.RV64.Eval.Dup.returns_dup, ``ISA.X86.Eval.Dup.returns_dup,
+          ``ISA.RV64.StackCopy.returns_growth, ``ISA.X86.StackCopy.returns_growth,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.Spend.SplitFixture.agree_four, ``ISA.Spend.scriptCheck_splitPush,
+          ``ISA.RV64.Execute.returns_splitPush, ``ISA.X86.Execute.returns_splitPush] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.DupBoundary.accepted || n == ``ISA.Spend.DupBoundary.negativeZero then
+      for part in [``ISA.Spend.DupFixture.agree_four, ``ISA.Spend.SplitBoundary.tx,
+          ``ISA.Spend.SplitBoundary.coins, ``BtcLean.Script.Token.read] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.DupBoundary.negativeZero then
+      unless used.contains ``BtcLean.Script.castToBool_negative_zero do
+        throwError "{n} omits the negative zero rule"
     if n == ``ISA.Spend.DupFixture.agree then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.Spend.PushSequence.cons, ``ISA.Spend.payloadLength,

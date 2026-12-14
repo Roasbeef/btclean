@@ -203,6 +203,21 @@ the copy raises the depth to 1,001. For depths 1 through 999,
 the original top decides, subject to the unexpected witness rule.
 Replay with `lake build BtcLean.Impl.ISA.Spend.Dup`.
 
+[DupFixture.agree_four_of_weight](../../BtcLean/Impl/ISA/Spend/DupFour.lean)
+derives all four linked returns on the same selected input. The
+scriptSig is a single direct or prefixed push of 1 to 520 bytes.
+The spent script consists of OP_DUP and all flags are clear. Core
+makes an independent copy of the item while btcd shares its source.
+The independent Script verdict is the truth of the original payload.
+The block weight bound supplies the input count bound. Each caller
+uses the explicit modeled runtime responses for its binary.
+
+The [closed examples](../../BtcLean/Impl/ISA/Spend/DupBoundary.lean)
+select the last of three inputs with an empty witness. A direct push
+of the byte one accepts. A PUSHDATA4 carrying 519 zero bytes followed
+by 0x80 rejects as negative zero.
+Replay with `lake build BtcLean.Impl.ISA.Spend.DupBoundary`.
+
 [DupFixture.agree](../../BtcLean/Impl/ISA/Spend/DupSpends.lean)
 specializes both btcd callers to one selected scriptSig push of 1 to
 520 bytes and a scriptPubKey containing only OP_DUP. With all flags
