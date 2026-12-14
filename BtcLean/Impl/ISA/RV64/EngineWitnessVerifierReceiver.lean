@@ -4,7 +4,6 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierTransaction
 /-!
   # The actual RV64 legacy verifier receiver
 
-  Checked claims:
   The constructor receives the Engine in x16. The transaction embedded
   in this object is a shallow copy. Its slice headers still refer to the
   same represented input and output records in the caller's memory.
