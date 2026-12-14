@@ -4052,6 +4052,13 @@ Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyWitness`.
 
 ### Returning with one stack element
 
+[Verify.MainStack.test](../../BtcLean/Impl/ISA/RV64/VerifyStackTest.lean)
+reads the final payload at the occupied end of the stack. A false
+value takes the direct status 2 path. A true value on the template
+miss path gives status 42 for an unexpected witness and 0 otherwise.
+The verifier releases every payload and the full array on both paths.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyStackReturn`.
+
 [Verify.finishStack](../../BtcLean/Impl/ISA/RV64/VerifyStackFinish.lean)
 starts at +380 with the saved stack empty. Each checked call releases
 one payload while keeping the remaining headers and data live. The

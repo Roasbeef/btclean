@@ -109,6 +109,7 @@ import BtcLean.Impl.ISA.RV64.VerifyPushSpend
 import BtcLean.Impl.ISA.RV64.VerifyPairStart
 import BtcLean.Impl.ISA.RV64.VerifyPairSpend
 import BtcLean.Impl.ISA.RV64.VerifyStackFinish
+import BtcLean.Impl.ISA.RV64.VerifyStackReturn
 import BtcLean.Impl.ISA.RV64.VerifyOversizeSpend
 import BtcLean.Impl.ISA.RV64.EngineResult
 import BtcLean.Impl.ISA.RV64.EngineWitnessAgreement
@@ -914,6 +915,10 @@ run_cmd do
     ``ISA.RV64.Verify.Pending.first, ``ISA.RV64.Verify.Pending.advance,
     ``ISA.RV64.Verify.Pending.release, ``ISA.RV64.Verify.Pending.finish,
     ``ISA.RV64.Verify.finishStack,
+    ``ISA.RV64.Verify.MainStack.test, ``ISA.RV64.Verify.returnStackDecision,
+    ``ISA.RV64.Verify.returnReportedStack, ``ISA.RV64.Verify.returnFalseStack,
+    ``ISA.RV64.Verify.finishStackShort, ``ISA.RV64.Verify.MainStack.choice,
+    ``ISA.RV64.Verify.MainStack.finish,
     ``ISA.RV64.Verify.returnFalsePair, ``ISA.RV64.Verify.returnPairDecision,
     ``ISA.RV64.Verify.finishPairShort,
     ``ISA.RV64.Verify.noProgram, ``ISA.RV64.Verify.accept, ``ISA.RV64.Verify.unexpected,
@@ -2399,6 +2404,22 @@ run_cmd do
     if n == ``ISA.RV64.Verify.afterP2SH then
       unless used.contains ``ISA.RV64.Verify.inspectWitness do
         throwError "{n} does not include the witness vector test"
+    if n == ``ISA.RV64.Verify.MainStack.test then
+      for part in [``ISA.RV64.Verify.MainStack.last, ``ISA.RV64.Verify.topItem,
+          ``ISA.Core.StackItems.Owned.fresh] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.MainStack.choice then
+      for part in [``ISA.RV64.Verify.MainStack.lastPush, ``ISA.RV64.Verify.MainStack.test,
+          ``ISA.RV64.Verify.topItem, ``ISA.Spend.pushTruth] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Verify.MainStack.finish then
+      for part in [``ISA.RV64.Verify.Continuation.afterPush,
+          ``ISA.RV64.Verify.returnFalseStack, ``ISA.RV64.Verify.finishStackShort,
+          ``ISA.RV64.Verify.MainStack.routed, ``ISA.RV64.Verify.MainStack.reported,
+          ``ISA.RV64.Verify.routeShort, ``ISA.RV64.Verify.returnStackDecision,
+          ``ISA.RV64.Verify.returnReportedStack, ``ISA.RV64.Verify.externalAfterPush,
+          ``ISA.RV64.Verify.finishStack] do
+        unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.RV64.Verify.finishStack then
       for part in [``ISA.RV64.Verify.Pending.first, ``ISA.RV64.Verify.Pending.finish,
           ``ISA.RV64.Verify.Pending.advance, ``ISA.RV64.Verify.Pending.access,

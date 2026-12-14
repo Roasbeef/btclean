@@ -1557,6 +1557,10 @@ Checked claims:
   successful RV64 IsWitnessProgram call from entry through the return
   with an initially unallocated vector. It publishes the parsed version
   and program under one [operator new contract](RV64/WitnessInputs.lean).
+* [Verify.MainStack.test](RV64/VerifyStackTest.lean) scans the
+  last occupied slot even when the array has spare capacity.
+  [MainStack.finish](RV64/VerifyStackReturn.lean) follows
+  the selected branch through the status write and all releases.
 * [Verify.finishStack](RV64/VerifyStackFinish.lean) releases
   any nonempty list of owned payloads and then the array at its
   original capacity, preserving the caller and the saved verdict.

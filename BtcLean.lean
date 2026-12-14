@@ -199,6 +199,12 @@ import BtcLean.Impl.ISA.RV64.VerifyStackCursor
 import BtcLean.Impl.ISA.RV64.VerifyStackDelete
 import BtcLean.Impl.ISA.RV64.VerifyStackLoop
 import BtcLean.Impl.ISA.RV64.VerifyStackFinish
+import BtcLean.Impl.ISA.RV64.VerifyStackView
+import BtcLean.Impl.ISA.RV64.VerifyStackTest
+import BtcLean.Impl.ISA.RV64.VerifyStackDecision
+import BtcLean.Impl.ISA.RV64.VerifyStackOutcome
+import BtcLean.Impl.ISA.RV64.VerifyStackChoice
+import BtcLean.Impl.ISA.RV64.VerifyStackReturn
 import BtcLean.Impl.ISA.RV64.VerifyPairDecision
 import BtcLean.Impl.ISA.RV64.VerifyPairOutcome
 import BtcLean.Impl.ISA.RV64.VerifyVerdict
