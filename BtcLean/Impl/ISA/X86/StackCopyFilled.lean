@@ -30,7 +30,9 @@ variable {p : Permissions} {r regs : Nat → Word} {f : Flags} {m heap out : Mem
   {live : Word → Prop} {response : State → Option State}
 
 
-private theorem initialHeader (m : Memory) (fresh ptr : Word) (n : Nat) :
+/-- Before copying any bytes, the new element is empty and has
+room for precisely the requested length. -/
+theorem initialHeader (m : Memory) (fresh ptr : Word) (n : Nat) :
     Output.Header (prepared m fresh ptr n) fresh ptr ptr (ptr + word n) := by
   unfold Output.Header prepared
   refine ⟨?_, ?_, Scan.read_eight ..⟩

@@ -321,6 +321,7 @@ import BtcLean.Impl.ISA.X86.StackCopyEntry
 import BtcLean.Impl.ISA.X86.StackCopyData
 import BtcLean.Impl.ISA.X86.StackCopy
 import BtcLean.Impl.ISA.X86.StackCopyReturn
+import BtcLean.Impl.ISA.X86.StackCopyGrowth
 import BtcLean.Impl.ISA.X86.StackCopyGrowCopy
 import BtcLean.Impl.ISA.X86.MemmoveRuntime
 import BtcLean.Impl.ISA.X86.EvalCopyCall
@@ -1250,6 +1251,11 @@ run_cmd do
     ``ISA.X86.StackCopy.bulkCopy, ``ISA.X86.StackCopy.copyPayload,
     ``ISA.X86.StackCopy.publish, ``ISA.X86.StackCopy.returns_copied,
     ``ISA.X86.StackCopy.returns_payload,
+    ``ISA.X86.StackCopy.beginMove,
+    ``ISA.X86.StackCopy.moveOne,
+    ``ISA.X86.StackCopy.relocate,
+    ``ISA.X86.StackCopy.relocateGrowth,
+    ``ISA.X86.StackCopy.fromRequest,
     ``ISA.X86.StackCopy.requestDataAt,
     ``ISA.X86.StackCopy.prepareDataAt,
     ``ISA.X86.StackCopy.inlineByteAt,
@@ -2726,6 +2732,25 @@ run_cmd do
         unless direct.contains part do throwError "{n} missing direct edge to {part}"
       for part in [``ISA.X86.StackCopy.callCopyAt, ``ISA.X86.StackCopy.resumeCopyAt,
           ``ISA.X86.Memmove.invoke, ``ISA.X86.Memmove.arrives, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.StackCopy.relocate then
+      for part in [``ISA.X86.StackCopy.moveOne, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Core.Relocated.advance] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.X86.StackCopy.relocateGrowth then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.StackCopy.filledGrowth, ``ISA.X86.StackCopy.beginMove,
+          ``ISA.X86.StackCopy.relocate] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.X86.StackCopy.fromRequest then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.StackCopy.allocateGrowth, ``ISA.X86.StackCopy.copyGrowth,
+          ``ISA.X86.StackCopy.relocateGrowth] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.X86.StackCopy.requestDataAt, ``ISA.X86.StackCopy.inlineByteAt,
+          ``ISA.X86.StackCopy.bulkCopyAt, ``ISA.X86.StackCopy.beginMove,
+          ``ISA.X86.StackCopy.moveOne, ``ISA.X86.Memmove.invoke, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Core.Relocated.advance] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
     if n == ``ISA.X86.StackCopy.returns_payload then
       for part in [``ISA.X86.StackCopy.start, ``ISA.X86.StackCopy.request,

@@ -3555,6 +3555,12 @@ helper copies one byte itself and uses the resolved memmove for
 longer inputs. The earlier elements stay live through the copy.
 Replay with `lake build BtcLean.Impl.ISA.X86.StackCopyGrowCopy`.
 
+[X86.StackCopy.fromRequest](../../BtcLean/Impl/ISA/X86/StackCopyGrowth.lean)
+follows the x86-64 helper through both allocations, the payload
+copy and the relocation loop. The shared header invariant covers
+all earlier items. The trace stops at offset 333 before release.
+Replay with `lake build BtcLean.Impl.ISA.X86.StackCopyGrowth`.
+
 [X86.StackCopy.returns_payload](../../BtcLean/Impl/ISA/X86/StackCopyReturn.lean)
 checks insertion of a nonempty item into a null stack. The linked
 helper requests a 24-byte header and a buffer of the parsed length.

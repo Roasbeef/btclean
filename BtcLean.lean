@@ -542,6 +542,9 @@ import BtcLean.Impl.ISA.X86.StackCopyMove
 import BtcLean.Impl.ISA.X86.StackCopyPayload
 import BtcLean.Impl.ISA.X86.StackCopyFilled
 import BtcLean.Impl.ISA.X86.StackCopyReturn
+import BtcLean.Impl.ISA.X86.StackCopyMoveLoop
+import BtcLean.Impl.ISA.X86.StackCopyRelocate
+import BtcLean.Impl.ISA.X86.StackCopyGrowth
 import BtcLean.Impl.ISA.X86.StackCopyArray
 import BtcLean.Impl.ISA.X86.StackCopyGrow
 import BtcLean.Impl.ISA.X86.StackCopyGrowCopy
