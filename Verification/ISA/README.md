@@ -1587,6 +1587,16 @@ words. The local theorem takes the actual parser's +143 return state,
 mapped constructor and stack premises.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteConstructorReturn`.
 
+[X86.EngineWitness.KeyHash.verifierConstructed_of_weight](../../BtcLean/Impl/ISA/X86/EngineWitnessVerifierConstructed.lean)
+reaches the actual x86-64 CHECKSIG +2010 return link on both parse
+outcomes for a selected input of a weight-bounded block. The caller
+reads a zeroed object on failure or a tagged record with the selected
+script, measured slices and original method on success. The nil test
+distinguishes success even with method zero. The two explicit parsing
+services remain modeled, with arbitrary stack scratch. This stops before
+the caller chooses a verification path or computes a signature hash.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierConstructed`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

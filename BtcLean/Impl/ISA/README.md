@@ -1176,6 +1176,11 @@ Checked claims:
   checks both exits to the x86-64 CHECKSIG caller. Both paths clear
   the entire 288-byte output. Success writes tag one and copies the
   complete base verifier, while failure forwards the parse error.
+* [X86.EngineWitness.KeyHash.verifierConstructed_of_weight](X86/EngineWitnessVerifierConstructed.lean)
+  returns from the x86-64 constructor at the selected input. A nil
+  interface selects the actual base verifier and its hash-type byte.
+  Failure forwards the original error and excludes independent ECDSA
+  verification for every digest.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

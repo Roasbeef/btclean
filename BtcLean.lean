@@ -2011,6 +2011,12 @@ import BtcLean.Impl.ISA.X86.ExecuteConstructorRet
 import BtcLean.Impl.ISA.X86.ExecuteConstructorFields
 import BtcLean.Impl.ISA.X86.ExecuteConstructorBuild
 import BtcLean.Impl.ISA.X86.ExecuteConstructorReturn
+import BtcLean.Impl.ISA.X86.EngineWitnessConstructedReturn
+import BtcLean.Impl.ISA.X86.EngineWitnessConstructedFrame
+import BtcLean.Impl.ISA.X86.EngineWitnessConstructedFields
+import BtcLean.Impl.ISA.X86.EngineWitnessConstructedResult
+import BtcLean.Impl.ISA.X86.EngineWitnessConstructedInputs
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierConstructed
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
