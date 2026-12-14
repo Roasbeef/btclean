@@ -762,6 +762,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessInstalledHash
 import BtcLean.Impl.ISA.X86.ExecuteCheckSigEnter
 import BtcLean.Impl.ISA.X86.EngineWitnessInstalledEqual
 import BtcLean.Impl.ISA.X86.EngineWitnessBaseVerifier
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierTransaction
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -3912,6 +3913,7 @@ private def forEachCheckedPath
     ``ISA.X86.Execute.enterBase,
     ``ISA.X86.EngineWitness.KeyHash.installedEqual,
     ``ISA.X86.EngineWitness.KeyHash.baseVerifier,
+    ``ISA.X86.EngineWitness.KeyHash.verifierTransaction_of_weight,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -6723,6 +6725,53 @@ private def forEachCheckedPath
           ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.checkFirst,
           ``ISA.X86.Execute.checkSecond, ``ISA.X86.Execute.selectLegacy,
           ``ISA.X86.Execute.prepareObjects, ``ISA.X86.Execute.callBaseVerifier,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.KeyHash.verifierTransaction_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.X86.EngineWitness.KeyHash.verifierTransaction,
+            ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.X86.EngineWitness.KeyHash.verifierTransaction, [
+            ``ISA.X86.EngineWitness.KeyHash.baseVerifierIn,
+            ``ISA.X86.EngineWitness.KeyHash.CheckSigThroughIn.continueWith,
+            ``ISA.X86.EngineWitness.KeyHash.verifierInstalled,
+            ``ISA.X86.EngineWitness.KeyHash.verifierCode,
+            ``ISA.X86.EngineWitness.KeyHash.transactionKept, ``ISA.Spend.TxFixture.bodyAt,
+            ``ISA.Spend.SplitFixture.lockingIn,
+            ``ISA.X86.EngineWitness.KeyHash.FromConstructor.moved,
+            ``ISA.X86.EngineWitness.KeyHash.FromConstructor.transaction,
+            ``ISA.X86.EngineWitness.KeyHash.BaseVerifier.index,
+            ``ISA.X86.EngineWitness.KeyHash.FromConstructor.scripts,
+            ``ISA.X86.EngineWitness.KeyHash.FromConstructor.caches]),
+          (``ISA.X86.EngineWitness.KeyHash.verifierInstalled, [
+            ``ISA.X86.EngineWitness.KeyHash.verifierFits,
+            ``ISA.RV64.EngineWitness.Segment.Installed.overlay,
+            ``ISA.RV64.EngineWitness.Segment.Installed.subset,
+            ``ISA.Spend.SplitFixture.parts_subset]),
+          (``ISA.X86.EngineWitness.KeyHash.FromConstructor.moved, [
+            ``ISA.X86.EngineWitness.KeyHash.FromConstructor.transaction,
+            ``ISA.Spend.TxFixture.BodyAt.moved, ``ISA.Spend.TxFixture.Kept.read]),
+          (``ISA.X86.EngineWitness.KeyHash.FromConstructor.transaction, [
+            ``ISA.X86.EngineWitness.KeyHash.FromConstructor.prefix,
+            ``ISA.X86.NewEngine.completed_input, ``ISA.X86.EngineWitness.KeyHash.completedWord]),
+          (``ISA.X86.EngineWitness.KeyHash.FromConstructor.prefix, [
+            ``ISA.X86.EngineWitness.KeyHash.FromConstructor.engine]),
+          (``ISA.X86.EngineWitness.KeyHash.BaseVerifier.index, [
+            ``ISA.X86.EngineWitness.KeyHash.baseFrame,
+            ``ISA.X86.EngineWitness.KeyHash.CheckTaken.keep]),
+          (``ISA.X86.EngineWitness.KeyHash.FromConstructor.scripts, [
+            ``ISA.X86.Execute.returnedFrame, ``ISA.X86.NewEngine.Success.headers]),
+          (``ISA.X86.EngineWitness.KeyHash.verifierCode, [
+            ``ISA.RV64.EngineWitness.Segment.Installed.mapped])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
+          ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.checkFirst,
+          ``ISA.X86.Execute.checkSecond, ``ISA.X86.Execute.selectLegacy,
+          ``ISA.X86.Execute.prepareObjects, ``ISA.X86.Execute.callBaseVerifier,
+          ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt,
           ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then

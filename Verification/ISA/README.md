@@ -1395,6 +1395,16 @@ The theorem also applies over an installed background memory. It stops
 at the mapped verifier constructor before parsing either argument.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessBaseVerifier`.
 
+[X86.EngineWitness.KeyHash.verifierTransaction_of_weight](../../BtcLean/Impl/ISA/X86/EngineWitnessVerifierTransaction.lean)
+uses the block weight bound to fit the transaction's records and script
+arenas. The x86-64 btcd run preserves the nested inputs and outputs and
+all eight header words copied into the engine. Its selector, locking
+script, zero separator and nil caches reach the constructor with the
+signature and key. Six additional methods are mapped for the next calls.
+The fixture represents the stripped transaction with nil witness slices.
+This result stops before signature parsing.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierTransaction`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

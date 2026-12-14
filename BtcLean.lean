@@ -1743,6 +1743,10 @@ import BtcLean.Impl.ISA.X86.EngineWitnessInstalledCheckSig
 import BtcLean.Impl.ISA.X86.EngineWitnessCheckSigLegacy
 import BtcLean.Impl.ISA.X86.EngineWitnessCheckSigBase
 import BtcLean.Impl.ISA.X86.EngineWitnessBaseVerifier
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierLayout
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierWords
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierScripts
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierTransaction
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

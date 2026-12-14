@@ -1090,6 +1090,9 @@ Checked claims:
   passes the selected signature and key to the legacy verifier constructor
   after a matching P2PKH hash. The zero flags and absent witness and taproot
   pointers come from the checked engine construction.
+* [X86.EngineWitness.KeyHash.verifierTransaction_of_weight](X86/EngineWitnessVerifierTransaction.lean)
+  takes a matching P2PKH spend to the x86-64 btcd verifier constructor with
+  the selected input, stripped transaction and locking script in its actual receiver.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

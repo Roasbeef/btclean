@@ -1,0 +1,107 @@
+import BtcLean.Impl.ISA.X86.EngineWitnessBaseVerifier
+import BtcLean.Impl.ISA.Spend.TxBodyAt
+import BtcLean.Impl.ISA.Spend.TxSubset
+import BtcLean.Impl.ISA.SignatureImages
+
+/-!
+  # Adding the x86-64 verifier images to the selected transaction
+
+  Checked claims:
+  * All linked segments are disjoint and preserve the digest caller's exact addresses.
+  * The six additional parser and verification routines are executable and mapped
+    alongside the transaction and both original script slices.
+-/
+
+namespace BtcLean.Impl.ISA.X86.EngineWitness.KeyHash
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer
+open BtcLean.Impl.ISA.RV64.EngineWitness (Segment old live window separate outside initial)
+open BtcLean.Impl.ISA.X86.NewEngine BtcLean.Impl.ISA.X86.Execute
+open BtcLean.Impl.ISA.Spend
+
+set_option maxRecDepth 32768
+
+open BtcLean.Impl.ISA.RV64.NewEngine (Loaded SliceAt)
+
+variable {i count : Nat} {sig h : List UInt8} {signature key : Script.Token}
+
+variable {v out : State} {m : Memory}
+
+open BtcLean.Impl.Btcd.RiscV (storeLE readLE_store64)
+open BtcLean.Impl.ISA.Scan (Framed)
+
+open BtcLean.Impl.ISA.RV64.EngineWitness (prior priorSpan)
+
+variable {z s t u w y result : State} {left right heap : Memory}
+
+open BtcLean.Impl.ISA.RV64.EngineWitness (high low interval)
+variable {body : TxBody} {input : TxIn}
+
+/-- The additional linked methods in ascending address order. -/
+def verifierImages : List Segment :=
+  [.image btcdAMD64ECDSASignatureParsesBase btcdAMD64ECDSASignatureParses,
+   .image btcdAMD64ECDSAPubKeyParsesBase btcdAMD64ECDSAPubKeyParses,
+   .image btcdAMD64CheckSignatureEncodingBase btcdAMD64CheckSignatureEncoding,
+   .image btcdAMD64ParseBaseSigAndPubkeyBase btcdAMD64ParseBaseSigAndPubkey,
+   .image btcdAMD64ParseBaseSigVerifierBase btcdAMD64ParseBaseSigVerifier,
+   .image btcdAMD64BaseSigVerifierVerifyBase btcdAMD64BaseSigVerifierVerify]
+
+/-- Merge the new images into the existing mapping without moving any symbol. -/
+def verifierSegments : List Segment :=
+  List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
+    (DigestLayout.images ++ verifierImages)
+
+/-- The linked segments are disjoint between the script storage and the input table. -/
+theorem verifierFits :
+    Segment.ordered 0xf000 (verifierSegments ++ [.field 0x1000000 0x4000]) = true := by
+  decide +kernel
+
+/-- This caller installs both the signature text and the nested transaction records. -/
+def verifierMemory (body : TxBody) (i : Nat) (input : TxIn) (sig h : List UInt8) : Memory :=
+  TxFixture.memory body i input sig (Script.payToPubKeyHashScript h) verifierSegments
+
+/-- Both the original digest layout and the extra methods are installed in the same memory. -/
+theorem verifierInstalled (valid : i < body.inputs.val.length)
+    (fit : body.inputs.val.length ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) (input : TxIn) :
+    Segment.Installed (verifierMemory body i input sig h)
+      (DigestLayout.parts i body.inputs.val.length sig (Script.payToPubKeyHashScript h)) ∧
+    Segment.Installed (verifierMemory body i input sig h) verifierImages := by
+  have small := unlock.pairLength.trans (by decide : 1050 ≤ 10000)
+  have bound := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
+  have all : Segment.Installed (verifierMemory body i input sig h)
+      (SplitFixture.parts i body.inputs.val.length sig (Script.payToPubKeyHashScript h)
+        verifierSegments) :=
+    .overlay (SplitFixture.ordered valid fit small bound verifierFits)
+  constructor
+  · apply all.subset (DigestLayout.ordered valid fit small bound)
+    apply SplitFixture.parts_subset
+    intro seg mem
+    rw [verifierSegments, List.mem_insertionSort, List.mem_append]
+    exact Or.inl mem
+  · apply all.subset (by decide +kernel)
+    intro seg mem
+    have seen : seg ∈ verifierSegments := by
+      rw [verifierSegments, List.mem_insertionSort, List.mem_append]
+      exact Or.inr mem
+    exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+
+/-- Each additional linked method is mapped, executable and protected from caller writes. -/
+theorem verifierCode {a : Word} {bytes : Array (BitVec 8)}
+    (ok : Segment.Installed m verifierImages)
+    (j : Nat) (idx : verifierImages[j]? = some (.image a bytes)) :
+    Loaded live old m a bytes (UserSpan permissions.executable a bytes.size) := by
+  have all : verifierImages.all (fun s => decide (0x400000 ≤ s.start.toNat ∧
+      s.start.toNat + s.size ≤ 0x800000)) = true := by
+    decide +kernel
+  have fit : 0x400000 ≤ a.toNat ∧ a.toNat + bytes.size ≤ 0x800000 :=
+    of_decide_eq_true (List.all_eq_true.mp all _ (List.mem_iff_getElem?.mpr ⟨j, idx⟩))
+  have after : old.toNat + 296 ≤ a.toNat := le_trans (by decide) fit.1
+  refine ⟨ok.mapped idx, interval (by omega) ?_, high (by omega) (by omega),
+    separate (by decide) (by omega) (.inl after)⟩
+  intro x start last
+  exact ⟨by omega, fit.1.trans start, last.trans_le fit.2⟩
+
+end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash
