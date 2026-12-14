@@ -3321,6 +3321,14 @@ The delete response overwrites the reader buffer and spills its link
 at `sp - 8`, replacing the copy helper's saved link. Each case checks
 that spill, the retained stack bytes and both headers after return.
 
+[Payload.sparePush](../../BtcLean/Impl/ISA/RV64/EvalPayloadSpare.lean)
+starts after the reader with a nonempty stack and a spare header.
+The proof checks the allocation and either an inline byte copy or
+the resolved memmove. Earlier headers and live payloads survive.
+With MINIMALDATA off and an empty alternate stack, `spareLimit`
+reaches +508 when the depth fits and +5608 at depth 1,001.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EvalPayloadSpare`.
+
 [Payload.returns_pair](../../BtcLean/Impl/ISA/RV64/EvalPayloadPairReturn.lean)
 checks two complete nonempty pushes of 1 to 520 bytes with minimal
 data policy off. Both stack entries survive the reader release.

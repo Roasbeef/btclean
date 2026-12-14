@@ -1443,6 +1443,9 @@ Checked claims:
   checks the stack limit, clears the optional status and follows
   [sized delete](RV64/EvalPayloadRelease.lean) through the interpreter
   return.
+* [Eval.Payload.sparePush](RV64/EvalPayloadSpare.lean) inserts
+  into the next free slot. `spareLimit` follows the linked
+  depth check, including the first excess item.
 * [Eval.Payload.returns_pair](RV64/EvalPayloadPairReturn.lean) proves
   the RV64 base interpreter returns both pushes in the evaluator's
   stack order, including when the second payload is shorter.

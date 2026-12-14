@@ -96,6 +96,7 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadBoth
 import BtcLean.Impl.ISA.RV64.EvalPayloadSecondCopy
 import BtcLean.Impl.ISA.RV64.EvalPayloadSecondGrowth
 import BtcLean.Impl.ISA.RV64.EvalPayloadPairReturn
+import BtcLean.Impl.ISA.RV64.EvalPayloadSpare
 import BtcLean.Impl.ISA.RV64.VerifyZeroSpend
 import BtcLean.Impl.ISA.RV64.VerifyZeroNops
 import BtcLean.Impl.ISA.RV64.VerifyNumberSuffix
@@ -1020,6 +1021,17 @@ run_cmd do
     ``ISA.RV64.Eval.Payload.returns_push,
     ``ISA.RV64.Eval.Payload.returns_boundedPush, ``ISA.RV64.Eval.Payload.finishPair,
     ``ISA.RV64.Eval.Payload.returns_pair,
+    ``ISA.RV64.Eval.Payload.Spare.request,
+    ``ISA.RV64.Eval.Payload.Spare.transfer,
+    ``ISA.RV64.Eval.Payload.Spare.copy,
+    ``ISA.RV64.Eval.Payload.Spare.publish,
+    ``ISA.RV64.Eval.Payload.Spare.Ready.check,
+    ``ISA.RV64.Eval.Payload.Spare.Layout.allocate,
+    ``ISA.RV64.Eval.Payload.Spare.Layout.move,
+    ``ISA.RV64.Eval.Payload.Spare.Layout.place,
+    ``ISA.RV64.Eval.Payload.Spare.Layout.dispatch,
+    ``ISA.RV64.Eval.Payload.sparePush,
+    ``ISA.RV64.Eval.Payload.spareLimit,
     ``ISA.RV64.Eval.Payload.insert, ``ISA.RV64.Eval.Payload.resume,
     ``ISA.RV64.Eval.Payload.returns_single,
     ``ISA.RV64.Eval.Payload.readyWithRefs, ``ISA.RV64.Eval.copyNext,
@@ -2455,6 +2467,92 @@ run_cmd do
           ``ISA.RV64.Eval.Payload.resultAfter, ``ISA.RV64.Eval.Copy.effects,
           ``ISA.RV64.returnsC_block, ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.Eval.Payload.Spare.request then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.checkedWindow, ``ISA.RV64.Eval.Payload.Spare.writeWord] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_arrives_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.RV64.Eval.Payload.Spare.transfer then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.checkedWindow, ``ISA.RV64.Eval.Payload.Spare.writeWord,
+          ``ISA.Core.Copy.Prefix.advance] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_arrives_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.RV64.Eval.Payload.Spare.copy then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Memmove.invoke] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Memmove.arrives, ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.RV64.Eval.Payload.Spare.publish then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.checkedWindow, ``ISA.RV64.Eval.Payload.Spare.writeWord,
+          ``ISA.RV64.Eval.count, ``ISA.RV64.StackMove.inverse,
+          ``ISA.Core.Relocated.advanceSlot] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_arrives_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.RV64.Eval.Payload.Spare.Ready.check then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.checkedWindow] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_arrives_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.RV64.Eval.Payload.Spare.Layout.allocate then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Eval.Payload.Spare.request,
+          ``ISA.RV64.Eval.Payload.Spare.blank_frame,
+          ``ISA.RV64.Eval.Payload.Spare.Layout.unused,
+          ``ISA.RV64.Eval.Payload.Spare.Layout.different] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.RV64.Eval.Payload.Spare.Layout.move then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Eval.Payload.Spare.transfer, ``ISA.RV64.Eval.Payload.Spare.copy,
+          ``ISA.RV64.Eval.Payload.Spare.Library.after] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Memmove.invoke, ``ISA.RV64.Memmove.arrives,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.RV64.Eval.Payload.Spare.Layout.place then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Eval.Payload.Spare.publish,
+          ``ISA.RV64.Eval.Payload.Spare.Layout.result] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.Eval.count] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.RV64.Eval.Payload.Spare.Layout.dispatch then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Eval.afterRead, ``ISA.RV64.Eval.Payload.push] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.RV64.Eval.Payload.sparePush then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Eval.Payload.Spare.Layout.dispatch,
+          ``ISA.RV64.Eval.Payload.Spare.Layout.allocate,
+          ``ISA.RV64.Eval.Payload.Spare.Layout.move,
+          ``ISA.RV64.Eval.Payload.Spare.Layout.place] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Eval.afterRead, ``ISA.RV64.Eval.Payload.Spare.request,
+          ``ISA.RV64.Eval.Payload.Spare.transfer, ``ISA.RV64.Eval.Payload.Spare.copy,
+          ``ISA.RV64.Eval.Payload.Spare.publish, ``ISA.RV64.Eval.Payload.Spare.Layout.result,
+          ``ISA.RV64.Eval.count, ``ISA.RV64.Memmove.invoke, ``ISA.RV64.Memmove.arrives,
+          ``ISA.Core.Copy.Prefix.advance, ``ISA.RV64.checkedWindow,
+          ``ISA.RV64.checked_arrives_block, ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.RV64.Eval.Payload.spareLimit then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.Eval.Payload.Spare.Ready.check,
+          ``ISA.RV64.Eval.Payload.Spare.Via.mapped] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.checkedWindow, ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} missing transitive edge to {part}"
     if n == ``ISA.RV64.Eval.Payload.returns_pair then
       for part in [``ISA.RV64.Eval.Payload.secondGrowth, ``ISA.RV64.Eval.Payload.append,
           ``ISA.RV64.Eval.Payload.pairStorage, ``ISA.RV64.Eval.Payload.pairFreeFrame,
