@@ -62,7 +62,7 @@ structure Suffix (p : Permissions) (live remaining : Word → Prop) (m : Memory)
   key : Span remaining (fs + 40) 8 ∧ DisjointRead low 136 (fs + 40) 8
   /-- A supplied error slot survives both releases. -/
   status : r 9 ≠ 0 → Span remaining (r 9) 4
-  /-- The short script object remains live outside the helper frame. -/
+  /-- The script object remains live outside the helper frame. -/
   script : Span live (r 6) 32 ∧ DisjointRead low 136 (r 6) 32
   /-- A null argument represents an empty witness. -/
   omitted : r 2 = 0 → items = []
@@ -108,6 +108,27 @@ theorem livePrefix {base : Word} (image : Span remaining base verdictCode.size) 
   have fits : 0 + part.size ≤ verdictCode.size := by decide +kernel
   simpa only [BitVec.ofNat_eq_ofNat, BitVec.add_zero] using image.field 0 part.size fits
 
+/-- The verifier prefix preserves the delete target, guard and caller
+link and supplies the saved fields used by both releases. -/
+theorem Suffix.cleanup (h : Suffix p live remaining s.mem bias sp low fs r flags items)
+    (ctx : Context p s.mem bias sp fs (r 9) canary) (stack : r 4 = sp + 2632)
+    (link : Link p s.mem sp (r 9) ret)
+    (path : CheckedTrace p s t)
+    (start : LockingCall (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem t) :
+    Cleanup p remaining (bias + coreAMD64VerifyScriptBase) sp fs canary ret r t.mem := by
+  have now := ctx.after path start.2.1
+  have release := h.release
+  rw [← releaseLocation bias] at release
+  have saved := start.2.2.1
+  have align : (sp + 1864#64).toNat % 16 = 8 := by
+    have := ctx.aligned
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+    omega
+  exact ⟨⟨now.text, now.exec, livePrefix h.image⟩,
+    ⟨Eval.preserve path release.1 release.2.1, release.2⟩,
+    ctx.read, ctx.write, h.active, align, stack, link.after start.2.1,
+    saved, ctx.tls, ctx.away, h.key.1, now.value⟩
+
 /-- With the original link and initialized guard, the verifier's
 checked prefix establishes every saved field needed at the locking
 call, including the active slots required for the two sized deletes. -/
@@ -119,31 +140,20 @@ theorem Suffix.continuation (h : Suffix p live remaining s.mem bias sp low fs r 
     (start : LockingCall (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem t) :
     Continuation p live remaining (bias + coreAMD64VerifyScriptBase)
       sp low fs canary ret (selected bias r) r flags.p2sh flags.witness items.isEmpty t.mem := by
-  have now := ctx.after path start.2.1
   have current := pk.after path start.2.1
   have shapes := shapeLocations bias
   dsimp only at shapes
   have p2sh := h.p2sh
   have program := h.program
-  have release := h.release
   rw [← shapes.1] at p2sh
   rw [← shapes.2] at program
-  rw [← releaseLocation bias] at release
-  have saved := start.2.2.1
   have copy : Backup t.mem sp := start.2.2.2.2.1.2.2.2.2
-  have align : (sp + 1864#64).toNat % 16 = 8 := by
-    have := ctx.aligned
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat]
-    omega
   refine ⟨h.subset, h.frame, ?_, h.inputs start, copy, h.valid, h.image.mono h.subset,
     p2sh.2, program.2, ⟨h.script.1, h.script.2, pk.object⟩,
     fun yes => (h.vector yes).1, ?_, h.key.2, ctx.status, h.status⟩
   · exact ⟨h.text.preserved path, p2sh.1.preserved path, program.1.preserved path,
       ctx.read, ctx.write, ctx.aligned, ctx.tls, ctx.away.1, pk.size, pk.object.1,
       data, 1, current.storage, by decide⟩
-  · exact ⟨⟨now.text, now.exec, livePrefix h.image⟩,
-      ⟨Eval.preserve path release.1 release.2.1, release.2⟩,
-      ctx.read, ctx.write, h.active, align, stack, link.after start.2.1,
-      saved, ctx.tls, ctx.away, h.key.1, now.value⟩
+  · exact h.cleanup ctx stack link path start
 
 end BtcLean.Impl.ISA.X86.Verify

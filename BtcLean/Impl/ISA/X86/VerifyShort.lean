@@ -3,7 +3,7 @@ import BtcLean.Impl.ISA.X86.VerifyOutcome
 /-!
   # Returning from the true stack branch on x86-64
 
-  Short scripts miss both templates. The saved flags and witness
+  After both templates miss, the saved flags and witness
   cursors determine whether the verifier reports success or an
   unexpected witness. The backup vector stays empty through both
   calls and the main vector contains one item with an optional payload.
@@ -77,6 +77,37 @@ theorem TemplateFrame.routed (frame : TemplateFrame (cleared m sp enabled) heap 
     (err code : Word) : Routed m (released (report heap err code) sp) sp err code :=
   frame.routedBy (released_frame _ _)
 
+/-- A checked path through the template misses returns the chosen
+verdict and status after releasing the singleton stack. -/
+theorem finishMiss (text : TemplateText p m sp base verdictCode)
+    (read : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
+    (checks : ∀ {rs f}, TemplateArgs sp (r 9) rs →
+      CheckedArrives p ⟨base + 950, rs, f, m, fs⟩
+        (Chosen base sp fs (r 9) fresh (fresh + 24) (cleared m sp enabled) (!enabled || empty)))
+    (choice : TopChoice base sp fs (r 9) fresh (fresh + 24) m true s)
+    (cleanup : Cleanup p live base sp fs canary ret r m)
+    (slot : Status p sp (r 9)) (keep : r 9 ≠ 0 → Span live (r 9) 4)
+    (item : OneItem p m sp fresh buf cap) (away : Outside sp (r 9) fresh 24)
+    (copy : Backup m sp)
+    (runtime : ∀ start, CheckedTrace p s start → start.pc = base + 750 →
+      Releases p live response base sp fresh buf cap start) :
+    ThroughCleanup p live response base sp fresh buf cap s
+      (Decided r live m sp fs ret (finalCode (!enabled || empty)) (!enabled || empty)) := by
+  obtain ⟨pc, regs, f, mem, tls⟩ := s
+  obtain ⟨loc, same, thread, args, _, _, yes⟩ := choice
+  dsimp only at loc same thread args yes
+  subst pc mem tls
+  obtain ⟨_, mid, checks, heap, frame, chosen⟩ :=
+    checks (f := f) ⟨args, yes⟩
+  have text := (text.after (cleared_frame m sp enabled)).after frame.whole
+  obtain ⟨_, start, final, entry, tls, leave, ready⟩ :=
+    publish text.1 read write slot (copy.after frame) chosen text.2.1
+  have path := checks.trans final
+  refine returnDecision cleanup slot keep item away path entry tls leave ?_
+    (runtime start path entry)
+  rw [ready]
+  exact frame.routed _ _
+
 /-- A true item on the main stack accepts a short script unless the
 enabled witness check sees a nonempty witness. Both outcomes reach
 RET with the corresponding optional status and restored caller. -/
@@ -92,19 +123,7 @@ theorem finishShort (env : TemplateEnv p m base sp fs pk)
       Releases p live response base sp fresh buf cap start) :
     ThroughCleanup p live response base sp fresh buf cap s
       (Decided r live m sp fs ret (finalCode (!enabled || empty)) (!enabled || empty)) := by
-  obtain ⟨pc, regs, f, mem, tls⟩ := s
-  obtain ⟨loc, same, thread, args, _, _, yes⟩ := choice
-  dsimp only at loc same thread args yes
-  subst pc mem tls
-  obtain ⟨_, mid, checks, heap, frame, chosen⟩ :=
-    chooseShort (f := f) env inputs ⟨args, yes⟩ validFlags
-  have text := (env.text.after (cleared_frame m sp enabled)).after frame.whole
-  obtain ⟨_, start, final, entry, tls, leave, ready⟩ :=
-    publish text.1 env.read env.write slot (copy.after frame) chosen text.2.1
-  have path := checks.trans final
-  refine returnDecision cleanup slot keep item away path entry tls leave ?_
-    (runtime start path entry)
-  rw [ready]
-  exact frame.routed _ _
+  apply finishMiss env.text env.read env.write _ choice cleanup slot keep item away copy runtime
+  exact fun args => chooseShort env inputs args validFlags
 
 end BtcLean.Impl.ISA.X86.Verify

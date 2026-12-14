@@ -33,7 +33,7 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word} {f : Flags}
 variable {n : Nat}
 
 /-- Repeated OP_NOPs need the original reader, storage, script and
-dispatch table through the OP_0 allocation. -/
+dispatch table through the initial stack allocation. -/
 structure ZeroNopInputs (p : Permissions) (live : Word → Prop) (m : Memory)
     (base sp low err obj data : Word) (len : Nat) : Prop where
   /-- The reader survives the allocation. -/
@@ -54,7 +54,9 @@ structure ZeroNopInputs (p : Permissions) (live : Word → Prop) (m : Memory)
   /-- The two interpreter calls and any status writes miss the table. -/
   safe : Outside sp err (base + 1094 + 0x45e312#64) coreAMD64EvalDispatch.size
 
-private theorem ZeroNopInputs.forCall {bytes : List UInt8}
+/-- The verifier prefix supplies the reader, represented script and
+dispatch table to the shared singleton loop at the locking call. -/
+theorem ZeroNopInputs.forCall {bytes : List UInt8}
     (h : ZeroNopInputs p live m (bias + coreAMD64EvalScriptBase) sp low (r 9) (r 6) data
       bytes.length)
     (locking : Locking p m (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 6) data stop bytes)

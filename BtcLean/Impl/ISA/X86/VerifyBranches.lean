@@ -1,7 +1,8 @@
 import BtcLean.Impl.ISA.X86.VerifyDecision
+import BtcLean.Impl.ISA.X86.VerifyTemplateReady
 
 /-!
-  # Short script decisions after the x86-64 Boolean test
+  # Template miss decisions after the x86-64 Boolean test
 
   A true stack item reaches one of three paths. The verifier can
   bypass both calls, test P2SH alone or test witness and then P2SH.
@@ -9,7 +10,7 @@ import BtcLean.Impl.ISA.X86.VerifyDecision
 
   Checked claims:
   * The saved P2SH and witness bits select the reached template calls.
-  * For short scripts with CLEANSTACK off, a nonempty unexpected
+  * After template misses with CLEANSTACK off, a nonempty unexpected
     witness selects the error branch. Other cases select success.
   * The final decision preserves the main stack bounds, saved caller
     fields and null program vector.
@@ -99,9 +100,9 @@ supplied memory. Both stack cursors have been reloaded. -/
 def Chosen (base sp fs err first last : Word) (m : Memory) (ok : Bool) (t : State) : Prop :=
   ∃ out, TemplateFrame m out sp ∧ Decision base sp fs err first last out ok t
 
-/-- The P2SH return reaches the status branch selected by the saved
-witness mask and the emptiness of the witness. -/
-theorem chooseP2SH (env : TemplateEnv p m base sp fs pk)
+/-- A checked P2SH miss leads to the status branch selected by the
+saved witness mask and the emptiness of the witness. -/
+theorem chooseP2SHMiss (env : TemplateReady p m base sp fs pk)
     (h : TemplateInputs p m sp pk ptr first last p2sh enabled empty)
     (args : TemplateArgs sp err r)
     (mask : (readLE m (sp + 1904#64) 4).truncate 32 = witnessMask enabled)
@@ -109,7 +110,7 @@ theorem chooseP2SH (env : TemplateEnv p m base sp fs pk)
     CheckedArrives p ⟨base + 1465, r, f, m, fs⟩
       (Chosen base sp fs err first last m (!enabled || empty)) := by
   obtain ⟨valid, ⟨pc, rs, fl, mem, seg⟩, start, dest, thread, live, no, zero, frame⟩ :=
-    callP2SH (f := f) env args h.script miss
+    env.p2sh (f := f) (fun _ _ _ => rfl) args h.script miss
   dsimp only at dest thread live no zero frame
   subst pc seg
   have now := env.after frame.whole
@@ -122,7 +123,7 @@ theorem chooseP2SH (env : TemplateEnv p m base sp fs pk)
   exact ⟨valid, t, start.trans path, mem, frame, done⟩
 
 private theorem fromMiss {s : State}
-    (env : TemplateEnv p m base sp fs pk)
+    (env : TemplateReady p m base sp fs pk)
     (h : TemplateInputs p m sp pk ptr first last p2sh enabled empty)
     (mask : (readLE m (sp + 1904#64) 4).truncate 32 = witnessMask enabled)
     (entry : CheckedArrives p s (fun t =>
@@ -135,13 +136,13 @@ private theorem fromMiss {s : State}
   have flag : (readLE mem (sp + 1904#64) 4).truncate 32 = witnessMask enabled := by
     rw [frame.slot _ _ (by decide) (by decide), mask]
   obtain ⟨_, t, path, out, more, done⟩ :=
-    chooseP2SH (f := fl) (env.after frame.whole) (h.after frame) live flag zero
+    chooseP2SHMiss (f := fl) (env.after frame.whole) (h.after frame) live flag zero
   exact ⟨valid, t, start.trans path, out, frame.trans more, done⟩
 
-/-- The template checks on a short locking script select success
+/-- The template checks on a script missing both templates select success
 exactly when the witness is disabled or empty. The flags require P2SH
 when witness verification is enabled and exclude CLEANSTACK. -/
-theorem chooseShort (env : TemplateEnv p m base sp fs pk)
+theorem chooseMiss (env : TemplateReady p m base sp fs pk)
     (h : TemplateInputs p m sp pk ptr first last p2sh enabled empty)
     (args : TemplateArgs sp err r) (validFlags : enabled = true → p2sh = true) :
     CheckedArrives p ⟨base + 950, r, f, m, fs⟩
@@ -178,8 +179,29 @@ theorem chooseShort (env : TemplateEnv p m base sp fs pk)
     subst pc
     have slot := inputs.slot
     rw [ite_eq_left (validFlags rfl)] at slot
-    have miss := callWitness (f := fl) now live inputs.script slot
+    have miss := now.witness (f := fl) (fun _ _ _ => rfl) live inputs.script slot
     obtain ⟨_, t, path, done⟩ := fromMiss now inputs mask miss
     exact ⟨valid, t, start.trans path, done⟩
+
+/-- The P2SH return reaches the status branch selected by the saved
+witness mask and the emptiness of the witness. -/
+theorem chooseP2SH (env : TemplateEnv p m base sp fs pk)
+    (h : TemplateInputs p m sp pk ptr first last p2sh enabled empty)
+    (args : TemplateArgs sp err r)
+    (mask : (readLE m (sp + 1904#64) 4).truncate 32 = witnessMask enabled)
+    (miss : readLE m (sp + 1880#64) 1 = 0) :
+    CheckedArrives p ⟨base + 1465, r, f, m, fs⟩
+      (Chosen base sp fs err first last m (!enabled || empty)) :=
+  chooseP2SHMiss env.ready h args mask miss
+
+/-- The template checks on a short locking script select success
+exactly when the witness is disabled or empty. The flags require P2SH
+when witness verification is enabled and exclude CLEANSTACK. -/
+theorem chooseShort (env : TemplateEnv p m base sp fs pk)
+    (h : TemplateInputs p m sp pk ptr first last p2sh enabled empty)
+    (args : TemplateArgs sp err r) (validFlags : enabled = true → p2sh = true) :
+    CheckedArrives p ⟨base + 950, r, f, m, fs⟩
+      (Chosen base sp fs err first last (cleared m sp enabled) (!enabled || empty)) :=
+  chooseMiss env.ready h args validFlags
 
 end BtcLean.Impl.ISA.X86.Verify

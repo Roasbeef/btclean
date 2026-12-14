@@ -50,14 +50,16 @@ structure NopInputs (p : Permissions) (live : Word → Prop) (m : Memory) (r : N
   /-- The execution record and optional status writes miss the table. -/
   safe : Numeric.SeparateData r sp err (base + 1094 + 0x45e312#64) coreAMD64EvalDispatch.size
 
-private theorem field (frame : NopFrame p live r m base low sp fs err ret stop fresh heap)
+variable {holds : Memory → Prop}
+
+private theorem field (frame : ItemFrame holds p live r m base low sp fs err ret stop fresh heap)
     (region : Numeric.Outside live low (r 7) a n)
     (safe : Numeric.SeparateData r sp err a n) (i j : Nat) (fits : i + j ≤ n) :
     readLE heap (a + word i) j = readLE m (a + word i) j :=
   (frame.prior _ _ (region.field i j fits) (safe.1.field i j fits)).trans
     (pending_read m (safe.2.field i j fits))
 
-private theorem byte (frame : NopFrame p live r m base low sp fs err ret stop fresh heap)
+private theorem byte (frame : ItemFrame holds p live r m base low sp fs err ret stop fresh heap)
     (region : Numeric.Outside live low (r 7) a n)
     (safe : Numeric.SeparateData r sp err a n) (i : Nat) (hi : i < n) :
     heap (a + word i) = m (a + word i) := by
@@ -66,14 +68,16 @@ private theorem byte (frame : NopFrame p live r m base low sp fs err ret stop fr
   simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
 
 /-- The linked jump table is unchanged at each OP_NOP dispatch. -/
-theorem NopFrame.table (frame : NopFrame p live r m base low sp fs err ret stop fresh heap)
+theorem ItemFrame.table
+    (frame : ItemFrame holds p live r m base low sp fs err ret stop fresh heap)
     (inputs : NopInputs p live m r base low sp err data n) :
     Mapped (base + 1094 + 0x45e312#64) coreAMD64EvalDispatch heap :=
   fun i hi => (byte frame inputs.alive inputs.safe i hi).trans (inputs.table i hi)
 
 /-- The original prevector still computes the same script end and
 the unread suffix matches the bytes after the current cursor. -/
-theorem NopFrame.inputs (frame : NopFrame p live r m base low sp fs err ret stop fresh heap)
+theorem ItemFrame.inputs
+    (frame : ItemFrame holds p live r m base low sp fs err ret stop fresh heap)
     (prog : Program p m base sp fs err canary ret r data stop bytes)
     (inputs : NopInputs p live m r base low sp err data bytes.length)
     (more : k < bytes.length) :
@@ -91,5 +95,21 @@ theorem NopFrame.inputs (frame : NopFrame p live r m base low sp fs err ret stop
   exact ⟨storage.endAt view, view.drop (by omega),
     ⟨frame.reader, h.exec, h.safe, ⟨h.script.1.field k _ len, h.script.2.1.field k _ len,
       h.script.2.2.field k _ len⟩, inputs.bytes.field k 1 more, h.read, h.write, h.key⟩⟩
+
+/-- The linked jump table is unchanged at each OP_NOP dispatch. -/
+theorem NopFrame.table (frame : NopFrame p live r m base low sp fs err ret stop fresh heap)
+    (inputs : NopInputs p live m r base low sp err data n) :
+    Mapped (base + 1094 + 0x45e312#64) coreAMD64EvalDispatch heap :=
+  frame.toItem.table inputs
+
+/-- The original prevector still computes the same script end and
+the unread suffix matches the bytes after the current cursor. -/
+theorem NopFrame.inputs (frame : NopFrame p live r m base low sp fs err ret stop fresh heap)
+    (prog : Program p m base sp fs err canary ret r data stop bytes)
+    (inputs : NopInputs p live m r base low sp err data bytes.length)
+    (more : k < bytes.length) :
+    EndAt heap (r 6) stop ∧ ScriptRange heap (data + word k) stop (bytes.drop k) ∧
+      Reader p heap base sp fs (data + word k) (bytes.drop k).length := by
+  exact frame.toItem.inputs prog inputs more
 
 end BtcLean.Impl.ISA.X86.Eval.Copy

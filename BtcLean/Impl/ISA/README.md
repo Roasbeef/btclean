@@ -926,6 +926,10 @@ Checked claims:
   [returns_zeroNops](X86/VerifyZeroNops.lean) permits up to 201
   OP_NOPs after OP_0. The verifier releases the single allocated
   item and returns false with status 2 if requested.
+* [X86.Verify.returns_numberSuffix](X86/VerifyNumberSuffix.lean)
+  checks a positive constant and up to 201 following OP_NOPs. The
+  verifier tests the original byte, checks the templates and returns
+  success or the unexpected witness error after two releases.
 * [X86.Verify.retire](X86/VerifyReturn.lean) checks the canary,
   restores the six saved registers and returns the low 32 bits of R12.
 * [Verify.reject](X86/VerifyReject.lean) checks the empty stack

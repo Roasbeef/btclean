@@ -29,8 +29,10 @@ variable {p : Permissions} {r regs : Nat → Word} {f : Flags} {m heap : Memory}
 
 open Numeric (LiveExit Effects sameClear)
 
-private theorem NopFrame.effects
-    (frame : NopFrame p live r m base low sp fs err ret stop fresh out) :
+/-- A position increment followed by the success report preserves
+all other caller reads in a singleton loop. -/
+theorem ItemFrame.effects {holds : Memory → Prop}
+    (frame : ItemFrame holds p live r m base low sp fs err ret stop fresh out) :
     Effects live r low sp err m (reportSuccess (increment out sp) err) := by
   intro a k region below parent header
   apply sameClear
@@ -78,7 +80,7 @@ theorem returns_zeroNops (bound : n ≤ 201)
   refine ⟨before, after, fresh, via.append (run.trans path), dec, step, addr, thread,
     restored, success, alloc, ?_⟩
   rw [done]
-  exact ⟨main, emptyItem, frame.effects⟩
+  exact ⟨main, emptyItem, frame.toItem.effects⟩
 
 /-- The returned singleton stack agrees with the base evaluator
 on OP_0 and at most 201 OP_NOPs for any flags and checker. -/

@@ -282,6 +282,7 @@ import BtcLean.Impl.ISA.X86.EvalCopyReturn
 import BtcLean.Impl.ISA.X86.VerifyZero
 import BtcLean.Impl.ISA.X86.VerifyZeroSpend
 import BtcLean.Impl.ISA.X86.VerifyZeroNops
+import BtcLean.Impl.ISA.X86.VerifyNumberSuffix
 import BtcLean.Impl.ISA.Spend.EmptyAgreement
 import BtcLean.Impl.ISA.Spend.ZeroAgreement
 import BtcLean.Impl.ISA.Spend.ZeroNopsAgreement
@@ -1102,6 +1103,9 @@ run_cmd do
     ``ISA.X86.Eval.Copy.NopSite.readNop, ``ISA.X86.Eval.Copy.NopSite.next,
     ``ISA.X86.Eval.Copy.NopSite.loop, ``ISA.X86.Eval.Copy.returns_zeroNops,
     ``ISA.X86.Verify.Zero.evaluateNops, ``ISA.X86.Verify.returns_zeroNops,
+    ``ISA.X86.Eval.Numeric.startNumber, ``ISA.X86.Eval.Copy.ItemSite.loop,
+    ``ISA.X86.Eval.Numeric.returns_numberSuffix, ``ISA.X86.Verify.chooseMiss,
+    ``ISA.X86.Verify.Suffix.finishNumber, ``ISA.X86.Verify.returns_numberSuffix,
     ``ISA.X86.Verify.retire,
     ``ISA.X86.Verify.both, ``ISA.X86.Verify.test, ``ISA.X86.Verify.setError,
     ``ISA.X86.Verify.reject, ``ISA.X86.Verify.cleanup, ``ISA.X86.Verify.finish,
@@ -2011,6 +2015,38 @@ run_cmd do
           ``ISA.RV64.StackMove.inverse, ``ISA.RV64.StackMove.maximum,
           ``ISA.RV64.StackMove.insert, ``ISA.RV64.StackMove.headers,
           ``ISA.RV64.StackMove.cleanup, ``ISA.RV64.returnsC_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Verify.returns_numberSuffix then
+      for part in [``ISA.X86.Verify.reachPk, ``ISA.X86.Verify.Locking.program,
+          ``ISA.X86.Verify.PushInputs.positive, ``ISA.X86.Eval.Numeric.helpersAfter,
+          ``ISA.X86.Verify.ZeroNopInputs.forCall, ``ISA.X86.Eval.Numeric.returns_numberSuffix,
+          ``ISA.X86.Eval.firstTokenCount, ``ISA.X86.Eval.firstIterationCount,
+          ``ISA.X86.Eval.readOne, ``ISA.X86.GetOp.returns_one,
+          ``ISA.X86.Eval.Numeric.startNumber, ``ISA.X86.Eval.Numeric.dispatchNumber,
+          ``ISA.X86.Eval.afterRead, ``ISA.X86.Eval.Numeric.pushAtLimit,
+          ``ISA.X86.Eval.Numeric.push, ``ISA.X86.Number.returns_small,
+          ``ISA.X86.StackMove.returns_first, ``ISA.X86.Eval.Numeric.numberFrame,
+          ``ISA.X86.Eval.Numeric.Positive.loopAccess, ``ISA.X86.Eval.Copy.ItemSite.loop,
+          ``ISA.X86.Eval.Copy.ItemSite.next, ``ISA.X86.Eval.Copy.ItemSite.readNop,
+          ``ISA.X86.Eval.dispatchNop, ``ISA.X86.Eval.jumpNop, ``ISA.X86.Eval.countNop,
+          ``ISA.X86.Eval.limit, ``ISA.X86.Eval.Copy.ItemFrame.effects,
+          ``ISA.X86.Eval.returns_balanced, ``ISA.X86.Eval.Numeric.clearNumber,
+          ``ISA.X86.Verify.Suffix.numberChecks, ``ISA.X86.Verify.Suffix.lockingBytes,
+          ``ISA.X86.Verify.numberP2SH, ``ISA.X86.Verify.numberWitness,
+          ``ISA.X86.Verify.callP2SHWith, ``ISA.X86.Verify.callWitnessWith,
+          ``ISA.X86.Verify.invokeP2SH, ``ISA.X86.Verify.invokeWitness,
+          ``ISA.X86.Verify.Suffix.finishNumber, ``ISA.X86.Verify.testPositive,
+          ``ISA.X86.Verify.positiveItem, ``ISA.X86.Verify.positiveElement,
+          ``ISA.X86.Verify.lockingRead, ``ISA.X86.Verify.Suffix.cleanup,
+          ``ISA.X86.Verify.TemplateInputs.afterEval, ``ISA.X86.Verify.finishMiss,
+          ``ISA.X86.Verify.chooseMiss, ``ISA.X86.Verify.chooseP2SHMiss,
+          ``ISA.X86.Verify.afterP2SH, ``ISA.X86.Verify.inspectWitness,
+          ``ISA.X86.Verify.missedWitness, ``ISA.X86.Verify.publish,
+          ``ISA.X86.Verify.returnDecision, ``ISA.X86.Verify.finishOne,
+          ``ISA.X86.Verify.dropPayload, ``ISA.X86.Verify.dropHeader, ``ISA.X86.Verify.retire,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block,
+          ``ISA.Spend.scriptCheck_numberSuffix, ``ISA.Spend.eval_numberSuffix,
+          ``ISA.Spend.noTemplates_numberSuffix, ``ISA.Spend.verifyScript_numberSuffix] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Verify.returns_zeroNops then
       for part in [``ISA.X86.Verify.reachPk, ``ISA.X86.Verify.Locking.program,

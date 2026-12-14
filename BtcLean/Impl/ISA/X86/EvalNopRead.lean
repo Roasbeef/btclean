@@ -3,7 +3,7 @@ import BtcLean.Impl.ISA.X86.EvalNopInputs
 /-!
   # The x86-64 position increment and repeated GetScriptOp call
 
-  At the stack-limit join, the cursor points after OP_0 and all
+  At the stack-limit join, the cursor points after a constant and all
   counted OP_NOPs so far. A live suffix takes the checked back edge
   and supplies the original prevector to the next reader call.
 
@@ -28,6 +28,16 @@ variable {p : Permissions} {r regs : Nat → Word} {f : Flags} {m heap : Memory}
 
 /-- At the position update the script, count, cursor and the
 original singleton stack agree on k completed OP_NOPs. -/
+def ItemSite (holds : Memory → Prop) (p : Permissions) (live : Word → Prop)
+    (r : Nat → Word) (m : Memory)
+    (base low sp fs err ret data stop fresh : Word) (k : Nat) (t : State) : Prop :=
+  t.pc = base + 723 ∧ t.fsBase = fs ∧ Live sp (r 6) t.regs ∧
+    ItemFrame holds p live r m base low sp fs err ret stop fresh t.mem ∧
+    readLE t.mem (sp + 184#64) 8 = data + word (k + 1) ∧
+    (readLE t.mem (sp + 100#64) 4).truncate 32 = BitVec.ofNat 32 k
+
+/-- At the position update the script, count, cursor and the
+original empty item agree on k completed OP_NOPs. -/
 def NopSite (p : Permissions) (live : Word → Prop) (r : Nat → Word) (m : Memory)
     (base low sp fs err ret data stop fresh : Word) (k : Nat) (t : State) : Prop :=
   t.pc = base + 723 ∧ t.fsBase = fs ∧ Live sp (r 6) t.regs ∧
@@ -35,19 +45,21 @@ def NopSite (p : Permissions) (live : Word → Prop) (r : Nat → Word) (m : Mem
     readLE t.mem (sp + 184#64) 8 = data + word (k + 1) ∧
     (readLE t.mem (sp + 100#64) 4).truncate 32 = BitVec.ofNat 32 k
 
+variable {holds : Memory → Prop}
+
 /-- A following OP_NOP takes the checked back edge and returns
 from GetScriptOp at the next byte with the old count. -/
-theorem NopSite.readNop {tail : List UInt8}
-    (site : NopSite p live r m base low sp fs err ret data stop fresh k s)
+theorem ItemSite.readNop {tail : List UInt8}
+    (site : ItemSite holds p live r m base low sp fs err ret data stop fresh k s)
     (prog : Program p m base sp fs err canary ret r data stop bytes)
     (reserved : Numeric.LiveExit live base sp (r 7) err)
-    (env : Resources p live m (base + 1094) sp low (r 7) fs canary)
+    (env : LoopAccess p holds low sp (r 7) fs)
     (inputs : NopInputs p live m r base low sp err data bytes.length)
-    (alloc : StackMove.Allocation live p fresh) (more : k + 1 < bytes.length)
+    (more : k + 1 < bytes.length)
     (suffix : bytes.drop (k + 1) = 97 :: tail) :
     CheckedArrives p s (fun t =>
       t.pc = base + 533 ∧ t.fsBase = fs ∧ Live sp (r 6) t.regs ∧ t.regs 0 = 1 ∧
-      NopFrame p live r m base low sp fs err ret stop fresh t.mem ∧
+      ItemFrame holds p live r m base low sp fs err ret stop fresh t.mem ∧
       readLE t.mem (sp + 184#64) 8 = data + word (k + 2) ∧
       readLE t.mem (sp + 180#64) 4 = 97 ∧
       (readLE t.mem (sp + 100#64) 4).truncate 32 = BitVec.ofNat 32 k) := by
@@ -69,7 +81,7 @@ theorem NopSite.readNop {tail : List UInt8}
   dsimp only at next same thread keep
   rw [ite_eq_left continuing] at next
   subst pc heap seg
-  have now := frame.after reserved env alloc prog.reader.exec step (NopWrites.position sp out)
+  have now := frame.after reserved env prog.reader.exec step (NopWrites.position sp out)
   obtain ⟨last, view, reader⟩ := now.inputs prog inputs more
   rw [suffix] at view reader
   have obj := (keep 12 (by decide)).trans script
@@ -82,7 +94,7 @@ theorem NopSite.readNop {tail : List UInt8}
       ex reader view pos (.inr (by decide)) now.empty
   rw [obj] at restored
   refine ⟨initial, t, step.trans path, dest, tls, restored, success,
-    now.after reserved env alloc prog.reader.exec path (NopWrites.reader saved), ?_, op, ?_⟩
+    now.after reserved env prog.reader.exec path (NopWrites.reader saved), ?_, op, ?_⟩
   · rw [cur, BitVec.add_assoc]
     exact congrArg (data + ·) (BitVec.ofNat_add ..).symm
   have gap : (slots sp).Clear 96 (sp + 100#64) 4 :=
@@ -90,5 +102,27 @@ theorem NopSite.readNop {tail : List UInt8}
       DisjointRead.atOffsets _ (by decide)⟩
   rw [saved _ _ gap]
   simp (disch := decide) only [increment, DisjointRead.read_field, count]
+
+/-- A following OP_NOP takes the checked back edge and returns
+from GetScriptOp at the next byte with the old count. -/
+theorem NopSite.readNop {tail : List UInt8}
+    (site : NopSite p live r m base low sp fs err ret data stop fresh k s)
+    (prog : Program p m base sp fs err canary ret r data stop bytes)
+    (reserved : Numeric.LiveExit live base sp (r 7) err)
+    (env : Resources p live m (base + 1094) sp low (r 7) fs canary)
+    (inputs : NopInputs p live m r base low sp err data bytes.length)
+    (alloc : StackMove.Allocation live p fresh) (more : k + 1 < bytes.length)
+    (suffix : bytes.drop (k + 1) = 97 :: tail) :
+    CheckedArrives p s (fun t =>
+      t.pc = base + 533 ∧ t.fsBase = fs ∧ Live sp (r 6) t.regs ∧ t.regs 0 = 1 ∧
+      NopFrame p live r m base low sp fs err ret stop fresh t.mem ∧
+      readLE t.mem (sp + 184#64) 8 = data + word (k + 2) ∧
+      readLE t.mem (sp + 180#64) 4 = 97 ∧
+      (readLE t.mem (sp + 100#64) 4).truncate 32 = BitVec.ofNat 32 k) := by
+  obtain ⟨addr, thread, regs, frame, cursor, count⟩ := site
+  obtain ⟨initial, t, path, pc, tls, live, ok, now, next, op, cnt⟩ :=
+    ItemSite.readNop (s := s) ⟨addr, thread, regs, frame.toItem, cursor, count⟩
+      prog reserved (env.loopAccess reserved alloc) inputs more suffix
+  exact ⟨initial, t, path, pc, tls, live, ok, NopFrame.ofItem now, next, op, cnt⟩
 
 end BtcLean.Impl.ISA.X86.Eval.Copy

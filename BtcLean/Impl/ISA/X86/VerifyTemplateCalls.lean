@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.X86.VerifyTemplates
   # Returning from both x86-64 template calls
 
   The calls share a return slot and use overlapping frames below it.
-  Both return before reading the payload of a short locking script.
+  Their callers use only the false return, register and frame facts.
 
   Checked claims:
   * The checked calls reach the predicates at the same load bias.
@@ -107,6 +107,36 @@ private theorem preserved {off : Word} {width : Nat} (frame : Framed m heap (sp 
   rw [addr] at safe
   exact frame _ _ safe
 
+/-- If the linked P2SH predicate returns false after the call, the
+verifier resumes at offset 1491 with the witness match still false. -/
+theorem callP2SHWith (text : TemplateText p m sp base verdictCode)
+    (read : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
+    (ex : UserSpan p.executable (base + 0x65a0) coreAMD64IsPayToScriptHash.size)
+    (check : ∀ {mem} {rs : Nat → Word} {fl}, Framed m mem sp 2632 →
+      rs 4 = sp + 1840#64 + 24 → (readLE mem (rs 4) 8).toNat < 2 ^ 47 → rs 7 = pk →
+      Returns p ⟨base + 0x65a0, rs, fl, mem, fs⟩ (ShortReturn rs mem (sp + 1840#64) fs 24))
+    (args : TemplateArgs sp err r) (ptr : readLE m (sp + 1928#64) 8 = pk)
+    (miss : readLE m (sp + 1880#64) 1 = 0) :
+    CheckedArrives p ⟨base + 1465, r, f, m, fs⟩ (fun t =>
+      t.pc = base + 1491 ∧ t.fsBase = fs ∧ TemplateArgs sp err t.regs ∧
+      t.regs 0 = 0 ∧ readLE t.mem (sp + 1880#64) 1 = 0 ∧ TemplateFrame m t.mem sp) := by
+  obtain ⟨valid, ⟨pc, rs, fl, mem, seg⟩, start, dest, thread, top, bp, status, yes, script,
+      link, same, frame⟩ :=
+    invokeP2SH (f := f) (fs := fs) text.1 text.2.2 read write args ptr
+      (canonical ex (by decide +kernel)) text.2.1
+  dsimp only at dest thread top bp status yes script link same frame
+  subst pc seg
+  have localFrame : TemplateFrame m mem sp := frame
+  have site : readLE mem (rs 4) 8 = base + 1491 := by rw [top]; exact link
+  have rsp : rs 4 = sp + 1840#64 + 24 := by rw [top, BitVec.add_assoc]; rfl
+  obtain ⟨before, t, path, _, ret, addr, tls, restore, no, writes⟩ :=
+    check localFrame.whole rsp (by rw [site]; exact (text.2.1.2 1491 (by decide +kernel)).1)
+      script
+  refine ⟨valid, t, start.trans (path.tail ret), addr.trans site, tls,
+    TemplateArgs.restored top bp status yes restore, no, ?_,
+    localFrame.trans (preserved writes (by decide) (by decide))⟩
+  exact (writes _ _ (DisjointRead.atOffsets sp (by decide))).trans (same.trans miss)
+
 /-- IsPayToScriptHash runs to RET, preserving the false witness match
 byte and returning to offset 1491 with a false result. -/
 theorem callP2SH (env : TemplateEnv p m base sp fs pk)
@@ -115,29 +145,57 @@ theorem callP2SH (env : TemplateEnv p m base sp fs pk)
     CheckedArrives p ⟨base + 1465, r, f, m, fs⟩ (fun t =>
       t.pc = base + 1491 ∧ t.fsBase = fs ∧ TemplateArgs sp err t.regs ∧
       t.regs 0 = 0 ∧ readLE t.mem (sp + 1880#64) 1 = 0 ∧ TemplateFrame m t.mem sp) := by
+  apply callP2SHWith env.text env.read env.write env.p2sh.2.1 _ args ptr miss
+  intro mem rs fl frame rsp link script
+  have image := env.p2sh.after frame
+  obtain ⟨data, len, layout, bound⟩ := env.short
+  exact
+    shortP2SH (f := fl) image.1 (image.2.2.storeField 1840 24 (by decide))
+      (Spend.xSlot env.read (by decide)) (Spend.xSlot env.write (by decide))
+      rsp link
+      (by rw [script]; exact env.size)
+      (by rw [script]; exact (env.safe.field 28 4 (by decide)).storeField 1840 24 (by decide))
+      (by rw [script]; exact layout.after frame env.safe) bound env.tls
+      (env.key.storeField 1840 24 (by decide))
+      image.2.1
+
+/-- If the linked witness predicate returns false after the call,
+the verifier records the miss and reaches the enabled P2SH check. -/
+theorem callWitnessWith (text : TemplateText p m sp base verdictCode)
+    (read : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
+    (ex : UserSpan p.executable (base + 0x6c60) coreAMD64IsWitnessProgram.size)
+    (check : ∀ {mem} {rs : Nat → Word} {fl}, Framed m mem sp 2632 →
+      rs 4 = sp + 1792#64 + 72 → (readLE mem (rs 4) 8).toNat < 2 ^ 47 → rs 7 = pk →
+      Returns p ⟨base + 0x6c60, rs, fl, mem, fs⟩ (ShortReturn rs mem (sp + 1792#64) fs 72))
+    (args : TemplateArgs sp err r) (ptr : readLE m (sp + 1928#64) 8 = pk)
+    (slot : (readLE m (sp + 1896#64) 4).truncate 32 = 1) :
+    CheckedArrives p ⟨base + 1791, r, f, m, fs⟩ (fun t =>
+      t.pc = base + 1465 ∧ t.fsBase = fs ∧ TemplateArgs sp err t.regs ∧
+      readLE t.mem (sp + 1880#64) 1 = 0 ∧ TemplateFrame m t.mem sp) := by
   obtain ⟨valid, ⟨pc, rs, fl, mem, seg⟩, start, dest, thread, top, bp, status, yes, script,
-      link, same, frame⟩ :=
-    invokeP2SH (f := f) (fs := fs) env.text.1 env.text.2.2 env.read env.write args ptr
-      (canonical env.p2sh.2.1 (by decide +kernel)) env.text.2.1
-  dsimp only at dest thread top bp status yes script link same frame
+      _, _, link, frame⟩ :=
+    invokeWitness (f := f) (fs := fs) text.1 text.2.2 read write args ptr
+      (canonical ex (by decide +kernel)) text.2.1
+  dsimp only at dest thread top bp status yes script link frame
   subst pc seg
   have localFrame : TemplateFrame m mem sp := frame
-  have next := env.after localFrame.whole
-  obtain ⟨data, len, layout, bound⟩ := next.short
-  have site : readLE mem (rs 4) 8 = base + 1491 := by rw [top]; exact link
-  have rsp : rs 4 = sp + 1840#64 + 24 := by rw [top, BitVec.add_assoc]; rfl
-  obtain ⟨before, t, path, _, ret, addr, tls, restore, no, writes⟩ :=
-    shortP2SH (f := fl) next.p2sh.1 (next.p2sh.2.2.storeField 1840 24 (by decide))
-      (Spend.xSlot next.read (by decide)) (Spend.xSlot next.write (by decide))
-      rsp (by rw [site]; exact (env.text.2.1.2 1491 (by decide +kernel)).1)
-      (by rw [script]; exact next.size)
-      (by rw [script]; exact (next.safe.field 28 4 (by decide)).storeField 1840 24 (by decide))
-      (by rw [script]; exact layout) bound next.tls (next.key.storeField 1840 24 (by decide))
-      next.p2sh.2.1
-  refine ⟨valid, t, start.trans (path.tail ret), addr.trans site, tls,
-    TemplateArgs.restored top bp status yes restore, no, ?_,
-    localFrame.trans (preserved writes (by decide) (by decide))⟩
-  exact (writes _ _ (DisjointRead.atOffsets sp (by decide))).trans (same.trans miss)
+  have site : readLE mem (rs 4) 8 = base + 1827 := by rw [top]; exact link
+  have rsp : rs 4 = sp + 1792#64 + 72 := by rw [top, BitVec.add_assoc]; rfl
+  obtain ⟨before, ⟨pc, regs, flags, out, seg⟩, path, _, ret, addr, tls, restore, no, writes⟩ :=
+    check localFrame.whole rsp (by rw [site]; exact (text.2.1.2 1827 (by decide +kernel)).1)
+      script
+  dsimp only at addr tls restore no writes
+  rw [site] at addr
+  subst pc seg
+  have beforeMiss := localFrame.trans (preserved writes (by decide) (by decide))
+  have current := text.after beforeMiss.whole
+  have found : (readLE out (sp + 1896#64) 4).truncate 32 = 1 := by
+    rw [beforeMiss.slot _ _ (by decide) (by decide), slot]
+  obtain ⟨_, t, skip, dest, thread, keep, miss, final⟩ :=
+    missedWitness (fs := fs) (f := flags) current.1 current.2.2 read
+      write (TemplateArgs.restored top bp status yes restore) no found current.2.1
+  exact ⟨valid, t, (start.trans (path.tail ret)).trans skip, dest, thread, keep, miss,
+    beforeMiss.trans final⟩
 
 /-- IsWitnessProgram returns false through offset 1827. With P2SH
 enabled the caller records the miss and reaches the P2SH call site. -/
@@ -147,36 +205,18 @@ theorem callWitness (env : TemplateEnv p m base sp fs pk)
     CheckedArrives p ⟨base + 1791, r, f, m, fs⟩ (fun t =>
       t.pc = base + 1465 ∧ t.fsBase = fs ∧ TemplateArgs sp err t.regs ∧
       readLE t.mem (sp + 1880#64) 1 = 0 ∧ TemplateFrame m t.mem sp) := by
-  obtain ⟨valid, ⟨pc, rs, fl, mem, seg⟩, start, dest, thread, top, bp, status, yes, script,
-      _, _, link, frame⟩ :=
-    invokeWitness (f := f) (fs := fs) env.text.1 env.text.2.2 env.read env.write args ptr
-      (canonical env.witness.2.1 (by decide +kernel)) env.text.2.1
-  dsimp only at dest thread top bp status yes script link frame
-  subst pc seg
-  have localFrame : TemplateFrame m mem sp := frame
-  have next := env.after localFrame.whole
-  obtain ⟨data, len, layout, bound⟩ := next.short
-  have site : readLE mem (rs 4) 8 = base + 1827 := by rw [top]; exact link
-  have rsp : rs 4 = sp + 1792#64 + 72 := by rw [top, BitVec.add_assoc]; rfl
-  obtain ⟨before, ⟨pc, regs, flags, out, seg⟩, path, _, ret, addr, tls, restore, no, writes⟩ :=
-    shortWitness (f := fl) next.witness.1 (next.witness.2.2.storeField 1792 72 (by decide))
-      (Spend.xSlot next.read (by decide)) (Spend.xSlot next.write (by decide))
-      rsp (by rw [site]; exact (env.text.2.1.2 1827 (by decide +kernel)).1)
-      (by rw [script]; exact next.size)
-      (by rw [script]; exact (next.safe.field 28 4 (by decide)).storeField 1792 72 (by decide))
-      (by rw [script]; exact layout) bound next.tls (next.key.storeField 1792 72 (by decide))
-      next.witness.2.1
-  dsimp only at addr tls restore no writes
-  rw [site] at addr
-  subst pc seg
-  have beforeMiss := localFrame.trans (preserved writes (by decide) (by decide))
-  have current := env.after beforeMiss.whole
-  have found : (readLE out (sp + 1896#64) 4).truncate 32 = 1 := by
-    rw [beforeMiss.slot _ _ (by decide) (by decide), slot]
-  obtain ⟨_, t, skip, dest, thread, keep, miss, final⟩ :=
-    missedWitness (fs := fs) (f := flags) current.text.1 current.text.2.2 current.read
-      current.write (TemplateArgs.restored top bp status yes restore) no found current.text.2.1
-  exact ⟨valid, t, (start.trans (path.tail ret)).trans skip, dest, thread, keep, miss,
-    beforeMiss.trans final⟩
+  apply callWitnessWith env.text env.read env.write env.witness.2.1 _ args ptr slot
+  intro mem rs fl frame rsp link script
+  have image := env.witness.after frame
+  obtain ⟨data, len, layout, bound⟩ := env.short
+  exact
+    shortWitness (f := fl) image.1 (image.2.2.storeField 1792 72 (by decide))
+      (Spend.xSlot env.read (by decide)) (Spend.xSlot env.write (by decide))
+      rsp link
+      (by rw [script]; exact env.size)
+      (by rw [script]; exact (env.safe.field 28 4 (by decide)).storeField 1792 72 (by decide))
+      (by rw [script]; exact layout.after frame env.safe) bound env.tls
+      (env.key.storeField 1792 72 (by decide))
+      image.2.1
 
 end BtcLean.Impl.ISA.X86.Verify

@@ -97,6 +97,34 @@ theorem Both.prepend (via : Both p live response base low buf fresh t u)
   obtain ⟨mid, first, second⟩ := via
   exact ⟨mid, first.prepend run, second⟩
 
+/-- For opcode 80 + n with n at most 16, the active path reaches
+the dispatch table at offset 1094 without changing memory or the
+live stack, frame and script registers. -/
+theorem dispatchNumber {regs : Nat → Word}
+    (bound : n ≤ 16)
+    (frame : ExitFrame p m base sp fs ret err r)
+    (bp : regs 5 = sp + 1840)
+    (success : regs 0 = 1) (version : (readLE m (sp + 168#64) 4).truncate 32 = 0)
+    (active : (readLE m (sp + 112#64) 4).truncate 32 = -1)
+    (op : readLE m (sp + 180#64) 4 = BitVec.ofNat 64 (80 + n))
+    (noData : readLE m (sp + 296#64) 8 = 0) :
+    ∃ rs flags, CheckedTrace p ⟨base + 533, regs, f, m, fs⟩ ⟨base + 1094, rs, flags, m, fs⟩ ∧
+      rs 6 = BitVec.ofNat 64 (80 + n) ∧ rs 4 = regs 4 ∧ rs 5 = regs 5 ∧ rs 12 = regs 12 := by
+  have fits : 0 + 2048 ≤ coreAMD64EvalScript.size := by decide +kernel
+  have code := region_mapped frame.image 0 2048
+  have ex := region_span frame.exec fits
+  rw [BitVec.add_zero, ← body_eq] at code ex
+  have size : (readLE m (sp + 296#64) 8 - readLE m (sp + 288#64) 8).toNat ≤ 520 := by
+    rw [frame.empty, noData]
+    decide
+  obtain ⟨_, ⟨pc, rs, flags, mem, seg⟩, path, dest, opcode, tls, same, keep⟩ :=
+    afterRead (fs := fs) (f := f) code bp frame.access success version active size op (by omega) ex
+  dsimp only at dest opcode tls same keep
+  rw [ite_eq_left (by omega)] at dest
+  subst pc mem seg
+  exact ⟨rs, flags, path, opcode, keep 4 (by decide) (by decide) (by decide),
+    keep 5 (by decide) (by decide) (by decide), keep 12 (by decide) (by decide) (by decide)⟩
+
 /-- A successful read of the last positive constant in an active base
 script leads to a checked return with the encoded value on the stack. -/
 theorem returns_afterRead {regs : Nat → Word} {canary : Word}
@@ -128,23 +156,12 @@ theorem returns_afterRead {regs : Nat → Word} {canary : Word}
       firstDecode (parcels before.mem before.pc) 15 = some (.ret, 1) ∧
       CheckedStep p before after ∧
       Returned p live low sp stack fs ret err r m n buf fresh after := by
-  have fits : 0 + 2048 ≤ coreAMD64EvalScript.size := by decide +kernel
-  have code := region_mapped frame.image 0 2048
-  have ex := region_span frame.exec fits
-  rw [BitVec.add_zero, ← body_eq] at code ex
-  have size : (readLE m (sp + 296#64) 8 - readLE m (sp + 288#64) 8).toNat ≤ 520 := by
-    rw [frame.empty, noData]
-    decide
-  obtain ⟨_, ⟨pc, rs, flags, mem, seg⟩, path, dest, opcode, tls, same, keep⟩ :=
-    afterRead (fs := fs) (f := f) code bp frame.access success version active size op (by omega) ex
-  dsimp only at dest opcode tls same keep
-  rw [ite_eq_left (by omega)] at dest
-  subst pc mem seg
-  have top' := (keep 4 (by decide) (by decide) (by decide)).trans top
-  have bp' := (keep 5 (by decide) (by decide) (by decide)).trans bp
+  obtain ⟨rs, flags, path, opcode, stackReg, frameReg, _⟩ :=
+    dispatchNumber (f := f) bound frame bp success version active op noData
   obtain ⟨before, after, buf, fresh, via, dec, step, done⟩ :=
     returns_push (response := response) (f := flags) (canary := canary)
-      pos bound frame reserved top' bp' final balanced opcode tab read depth write
+      pos bound frame reserved (stackReg.trans top) (frameReg.trans bp) final balanced opcode tab
+      read depth write
       ⟨number.code, number.alloc, number.exec, number.entry, number.stack, number.aligned,
        number.frame, number.read, number.write, number.link, number.key, number.output⟩ safe
       ⟨move.code, move.alloc, move.exec, move.entry, move.stack, move.aligned, move.frame,

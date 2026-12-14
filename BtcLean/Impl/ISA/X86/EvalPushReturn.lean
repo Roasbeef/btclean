@@ -130,6 +130,65 @@ def Returned (p : Permissions) (live : Word → Prop) (low sp stack fs ret err :
   Output.Holds t.mem fresh buf (buf + 1) (Script.ScriptNum.encode n) ∧
   ∃ out, Preserved live low sp stack m out ∧ t.mem = reportSuccess (increment out sp) err
 
+/-- Positive dispatch reaches the stack limit check with a singleton
+and all other live fields outside the helper frames preserved. -/
+theorem pushAtLimit {regs : Nat → Word} {f : Flags} {canary : Word}
+    {response : State → Option State} (pos : 0 < n) (bound : n ≤ 16)
+    (frame : ExitFrame p m base sp fs ret err r)
+    (reserved : LiveExit live base sp stack err)
+    (top : regs 4 = sp) (bp : regs 5 = sp + 1840)
+    (op : regs 6 = BitVec.ofNat 64 (80 + n))
+    (tab : Mapped (base + 1094 + 0x45e312#64) coreAMD64EvalDispatch m)
+    (read : UserSpan p.readable
+      (base + 1094 + 0x45e312#64 + BitVec.ofNat 64 (4 * (n + 1))) 4)
+    (depth : sp = low + 136) (write : UserSpan p.writable (sp - 8) 8)
+    (number : Number.Inputs p (serializerLive live low) (pushLink m low (base + 1094 + 1159))
+      (arguments regs low (sp + 352#64) (BitVec.ofNat 64 n)) (base + 1094 + -0x726) low fs canary)
+    (safe : Stable live (base + 1094) low (sp + 352#64) stack fs (sp + 160#64))
+    (move : StackMove.Inputs p live (pushLink m low (base + 1094 + 1174))
+      (arguments regs low stack (sp + 352#64)) (base + 1094 + -0x1f76) (low + 32) fs canary)
+    (empty : Output.Header m stack 0 0 0) (ptr : readLE m (sp + 160#64) 8 = stack)
+    (first : Number.Runtime p (serializerLive live low) response (base + 1094 + -0x726) low
+      ⟨base + 1094, regs, f, m, fs⟩)
+    (second : SecondRuntime p live response (base + 1094) low ⟨base + 1094, regs, f, m, fs⟩) :
+    ∃ rs flags out buf fresh,
+      Both p live response (base + 1094) low buf fresh ⟨base + 1094, regs, f, m, fs⟩
+        ⟨base + 638, rs, flags, out, fs⟩ ∧
+      Registers regs rs ∧ Number.Allocation live p buf ∧
+      StackMove.Allocation (owned live buf) p fresh ∧
+      Output.Header out stack fresh (fresh + 24) (fresh + 24) ∧
+      Output.Holds out fresh buf (buf + 1) (Script.ScriptNum.encode n) ∧
+      Preserved live low sp stack m out ∧ ExitFrame p out base sp fs ret err r := by
+  have fits : 1094 + 1190 ≤ coreAMD64EvalScript.size := by decide +kernel
+  have code := region_mapped frame.image 1094 1190
+  have ex := region_span frame.exec fits
+  have span := region_span reserved.image fits
+  rw [← handler_eq] at code ex span
+  have tmp : regs 5 + -1488 = sp + 352#64 := by rw [bp, BitVec.add_assoc]; rfl
+  have arg : regs 5 + -1680 = sp + 160#64 := by rw [bp, BitVec.add_assoc]; rfl
+  have atLimit : base + BitVec.ofNat 64 1094 + -456 = base + 638 := by
+    rw [BitVec.add_assoc]
+    rfl
+  have target := (frame.exec.2 638 (by decide +kernel)).1
+  have access : UserSpan p.readable (sp + 160#64) 8 := Spend.xSlot frame.access (by decide)
+  obtain ⟨⟨pc, rs, flags, out, seg⟩, buf, fresh, path, placed, _⟩ :=
+    push (f := f) (response := response) pos bound op code ex tab read (top.trans depth)
+      (by rw [top]; exact write)
+      (by rw [tmp]; exact number) span (by rw [tmp, arg]; exact safe)
+      (by rw [tmp]; exact move) empty (by rw [arg]; exact access) (by rw [arg]; exact ptr)
+      (by rw [atLimit]; exact target) (by rw [VectorFrame.addZero]; exact first)
+      (by rw [VectorFrame.addZero]; exact second)
+  obtain ⟨dest, same, saved, byte, element, _, header, item, kept⟩ := placed
+  dsimp only at dest same saved header item kept
+  rw [tmp] at kept
+  rw [atLimit] at dest
+  subst pc seg
+  rw [VectorFrame.addZero] at path
+  have keep : Preserved live low sp stack m out := kept
+  have exit := transfer frame reserved depth safe.key move.key.2.2.2.2.1
+    (path.mapped frame.image frame.exec reserved.image) keep
+  exact ⟨rs, flags, out, buf, fresh, path, saved, byte, element, header, item, keep, exit⟩
+
 /-- Starting at the final positive constant's dispatch, an empty stack
 receives the encoded number. Both helpers and the interpreter execute
 their linked returns with a balanced conditional stack. -/
@@ -159,34 +218,9 @@ theorem returns_push {regs : Nat → Word} {f : Flags} {canary : Word}
       firstDecode (parcels before.mem before.pc) 15 = some (.ret, 1) ∧
       CheckedStep p before after ∧
       Returned p live low sp stack fs ret err r m n buf fresh after := by
-  have fits : 1094 + 1190 ≤ coreAMD64EvalScript.size := by decide +kernel
-  have code := region_mapped frame.image 1094 1190
-  have ex := region_span frame.exec fits
-  have span := region_span reserved.image fits
-  rw [← handler_eq] at code ex span
-  have tmp : regs 5 + -1488 = sp + 352#64 := by rw [bp, BitVec.add_assoc]; rfl
-  have arg : regs 5 + -1680 = sp + 160#64 := by rw [bp, BitVec.add_assoc]; rfl
-  have atLimit : base + BitVec.ofNat 64 1094 + -456 = base + 638 := by
-    rw [BitVec.add_assoc]
-    rfl
-  have target := (frame.exec.2 638 (by decide +kernel)).1
-  have access : UserSpan p.readable (sp + 160#64) 8 := Spend.xSlot frame.access (by decide)
-  obtain ⟨⟨pc, rs, flags, out, seg⟩, buf, fresh, path, placed, _⟩ :=
-    push (f := f) (response := response) pos bound op code ex tab read (top.trans depth)
-      (by rw [top]; exact write)
-      (by rw [tmp]; exact number) span (by rw [tmp, arg]; exact safe)
-      (by rw [tmp]; exact move) empty (by rw [arg]; exact access) (by rw [arg]; exact ptr)
-      (by rw [atLimit]; exact target) (by rw [VectorFrame.addZero]; exact first)
-      (by rw [VectorFrame.addZero]; exact second)
-  obtain ⟨dest, same, saved, byte, element, _, header, item, kept⟩ := placed
-  dsimp only at dest same saved header item kept
-  rw [tmp] at kept
-  rw [atLimit] at dest
-  subst pc seg
-  rw [VectorFrame.addZero] at path
-  have keep : Preserved live low sp stack m out := kept
-  have exit := transfer frame reserved depth safe.key move.key.2.2.2.2.1
-    (path.mapped frame.image frame.exec reserved.image) keep
+  obtain ⟨rs, flags, out, buf, fresh, path, saved, byte, element, header, item, keep, exit⟩ :=
+    pushAtLimit pos bound frame reserved top bp op tab read depth write number safe move
+      empty ptr first second
   have slot := keep.slot reserved depth
   have done := (slot 184#64 8 (by decide) (by decide)).trans
     (final.trans (slot 144#64 8 (by decide) (by decide)).symm)

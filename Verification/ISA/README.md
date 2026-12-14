@@ -3113,6 +3113,17 @@ and checks the extra live reads through
 [ZeroNopInputs](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean).
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyZeroNops`.
 
+[X86.Verify.returns_numberSuffix](../../BtcLean/Impl/ISA/X86/VerifyNumberSuffix.lean)
+joins the numeric push to a loop over zero through 201 OP_NOPs.
+GetScriptOp reads the next byte on each iteration. The operation
+count advances while the original one-byte payload stays live.
+VerifyScript reads the same locking script for the P2SH and witness
+checks. With an empty scriptSig, SIGPUSHONLY and CLEANSTACK off,
+and witness verification implying P2SH, it returns success unless
+the selected input supplies an unexpected witness. Both releases
+occur before RET. Requested status is zero or 42 respectively.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyNumberSuffix`.
+
 [X86.Verify.retire](../../BtcLean/Impl/ISA/X86/VerifyReturn.lean)
 checks the final canary and RET at the common epilogue starting
 at offset 836. It returns the low 32 bits of R12, restores the
