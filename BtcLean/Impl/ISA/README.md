@@ -379,6 +379,8 @@ Checked claims:
   calls and shows the P2SH marker is still one at loop exit.
   [returns_hash](RV64/EnginePushComplete.lean) follows the stack
   allocations and returns the marked engine with a nil error.
+  [returns_notPushOnly](RV64/EnginePushRejected.lean) checks the
+  early constructor rejection and relates it to the spend verdict.
 * [RV64.NewEngine.returns_malformed_sig and returns_malformed_pk](RV64/EngineParseRejected.lean)
   prove constructor rejection agrees with
   [scriptCheck](Spend/ParseFailure.lean) for either malformed script

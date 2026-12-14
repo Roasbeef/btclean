@@ -984,6 +984,17 @@ trace includes the two object and two stack responses. A nil
 constructor error leaves the script verdict to Execute.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EnginePushComplete`.
 
+With P2SH enabled and a matching output, [returns_notPushOnly](../../BtcLean/Impl/ISA/RV64/EnginePushRejected.lean)
+follows the scanner back to NewEngine at offset 582 when the
+unlocking script fails the push-only check. A malformed push
+first takes the two tokenizer error calls. NewEngine copies
+error 48 with a 35-byte message descriptor and returns a nil
+engine before the script pair allocation. The proof checks the
+descriptor and leaves the pointed-to bytes unspecified. With
+CLEANSTACK, SIGPUSHONLY and the barrier off, this rejection
+agrees with [scriptCheck_notPushOnly](../../BtcLean/Impl/ISA/Spend/PushOnlyFailure.lean).
+Replay with `lake build BtcLean.Impl.ISA.RV64.EnginePushRejected`.
+
 [NewEngine.hashPointer](../../BtcLean/Impl/ISA/RV64/EngineHash.lean)
 checks the linked comparisons at byte offsets 0, 1 and 22. The
 pointer selects the 20-byte payload exactly for a P2SH template.

@@ -124,6 +124,7 @@ import BtcLean.Impl.ISA.RV64.EngineParseComplete
 import BtcLean.Impl.ISA.RV64.EnginePushPair
 import BtcLean.Impl.ISA.RV64.EnginePushParsed
 import BtcLean.Impl.ISA.RV64.EnginePushComplete
+import BtcLean.Impl.ISA.RV64.EnginePushRejected
 import BtcLean.Impl.ISA.RV64.EngineParseRejected
 import BtcLean.Impl.ISA.RV64.ParseRejected
 import BtcLean.Impl.ISA.RV64.ExecuteEntry
@@ -611,6 +612,9 @@ run_cmd do
     ``ISA.RV64.NewEngine.AtCopyWith.finish, ``ISA.RV64.NewEngine.ReadyWith.finish,
     ``ISA.RV64.NewEngine.ParsedWith.toMarkedMain, ``ISA.RV64.NewEngine.ParsedWith.markedStacks,
     ``ISA.RV64.NewEngine.AtTokenizerWith.finishHash, ``ISA.RV64.NewEngine.returns_hash,
+    ``ISA.RV64.NewEngine.requestPushError, ``ISA.RV64.NewEngine.leavePushError,
+    ``ISA.RV64.NewEngine.AtPush.decline, ``ISA.RV64.NewEngine.Declined.reject,
+    ``ISA.RV64.NewEngine.returns_notPushOnly,
     ``ISA.RV64.NewEngine.returns_complete,
     ``ISA.RV64.NewEngine.rejectParse, ``ISA.RV64.NewEngine.InvalidInput.run,
     ``ISA.RV64.NewEngine.returns_malformed_sig, ``ISA.RV64.NewEngine.returns_malformed_pk,
@@ -1111,6 +1115,7 @@ run_cmd do
       else if n == ``ISA.RV64.Scan.returnFalse || n == ``ISA.RV64.Scan.testSuccess then
         ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Parse.finish then ``ISA.RV64.returns_block
+      else if n == ``ISA.RV64.NewEngine.leavePushError then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.NewEngine.ReadyWith.finish then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.NewEngine.leaveSuccess || n == ``ISA.RV64.NewEngine.Ready.finish then
         ``ISA.RV64.returns_block
@@ -2399,6 +2404,26 @@ run_cmd do
         for part in [``ISA.RV64.NewEngine.enterLoop, ``ISA.RV64.NewEngine.ParseInput.step,
             ``ISA.RV64.NewEngine.requestParse] do
           unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.RV64.NewEngine.returns_notPushOnly then
+      for part in [``ISA.RV64.NewEngine.prepareChecks, ``ISA.RV64.NewEngine.requestEngine,
+          ``ISA.RV64.NewEngine.ViaObject.append, ``ISA.RV64.NewEngine.BeforeChecks.toPush,
+          ``ISA.RV64.NewEngine.reachHash, ``ISA.RV64.NewEngine.hashPointer,
+          ``ISA.RV64.NewEngine.callPushOnly, ``ISA.RV64.NewEngine.AtPush.decline,
+          ``ISA.RV64.NewEngine.PushErrorImage.after, ``ISA.RV64.NewEngine.ParserImage.afterTables,
+          ``ISA.RV64.NewEngine.viaPush_of_false, ``ISA.RV64.NewEngine.Declined.reject,
+          ``ISA.RV64.NewEngine.requestPushError, ``ISA.RV64.NewEngine.leavePushError,
+          ``ISA.Spend.Copies.fields, ``ISA.Spend.scriptCheck_notPushOnly,
+          ``ISA.RV64.PushOnly.returns_all, ``ISA.RV64.PushOnly.start,
+          ``ISA.RV64.PushOnly.reachOrReturn,
+          ``ISA.RV64.PushOnly.advance, ``ISA.RV64.PushOnly.testOpcode,
+          ``ISA.RV64.PushOnly.returnError, ``ISA.RV64.PushOnly.failed,
+          ``ISA.RV64.Next.checked_of_read, ``ISA.RV64.Next.checked_failed_read,
+          ``ISA.RV64.Next.checked_concat, ``ISA.RV64.Next.checked_box_of_concat,
+          ``ISA.RV64.Next.checked_publish_error, ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} does not include {part}"
+      for part in [``ISA.RV64.NewEngine.installHeaders, ``ISA.RV64.Parse.returns_complete] do
+        if used.contains part then throwError "{n} unexpectedly parses after rejection via {part}"
     if n == ``ISA.RV64.NewEngine.returns_hash then
       for part in [``ISA.RV64.NewEngine.parseScriptsHash,
           ``ISA.RV64.NewEngine.requestScriptsHash, ``ISA.RV64.NewEngine.ParsedWith.toMarkedMain,
