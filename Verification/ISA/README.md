@@ -84,6 +84,33 @@ derives the layout bound from either the stripped transaction size
 or membership in a block within the weight limit. Replay with
 `lake build BtcLean.Impl.ISA.Spend.SequenceFixture BtcLean.Impl.ISA.Spend.SequenceBound`.
 
+[SplitFixture.entry](../../BtcLean/Impl/ISA/Spend/SplitFixture.lean)
+uses the same pointer array for a nonempty scriptSig. The selected
+input holds a Go slice pointing to `0xc000`. The locking script at
+`0x9000` comes from the spent output. Each slice contains one
+complete push of 1 to 520 bytes, with its own length and capacity.
+Only the selected input slot is populated. The fixture represents
+what the constructor reads from that input.
+
+The [RV64 caller](../../BtcLean/Impl/ISA/RV64/EngineWitnessSplit.lean)
+and [x86-64 caller](../../BtcLean/Impl/ISA/X86/EngineWitnessSplit.lean)
+pass zero flags and use their existing deterministic Go responders.
+Each responder allocates the engine, the script pair and both stacks.
+At the end of each script, `DropN` requests an error conversion for
+the empty alternate stack. Step ignores both errors.
+
+The switch preserves the unlocking item and starts the locking
+script at byte zero. Execute pops the locking item and returns nil
+or requests the separate `ErrEvalFalse` conversion before returning
+the error.
+
+[SplitFixture.agree](../../BtcLean/Impl/ISA/Spend/SplitSpends.lean)
+proves both returns agree with `scriptCheck` for any selected input
+among at most `2^21` inputs. Only the locking payload determines the
+verdict, including for negative zero. `agree_of_weight` derives the
+count bound from membership in a block within the weight limit.
+Replay with `lake build BtcLean.Impl.ISA.Spend.SplitSpends`.
+
 [RV64.EngineWitness.Sequence.agrees](../../BtcLean/Impl/ISA/RV64/EngineWitnessSequence.lean)
 constructs the entry and discharges the allocator and conversion
 requests on RV64 with verification flags off. The same stack has

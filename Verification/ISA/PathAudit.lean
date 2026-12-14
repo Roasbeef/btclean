@@ -529,6 +529,9 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceWitCalls
 import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceWitEntry
 import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceWit
 import BtcLean.Impl.ISA.RV64.EngineWitnessSequenceLimit
+import BtcLean.Impl.ISA.RV64.EngineWitnessSplitMemory
+import BtcLean.Impl.ISA.RV64.EngineWitnessSplitSetup
+import BtcLean.Impl.ISA.RV64.EngineWitnessSplit
 import BtcLean.Impl.ISA.X86.EngineWitnessPushReadback
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitMemory
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitSetup
@@ -536,7 +539,11 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitCalls
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWitEntry
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceWit
 import BtcLean.Impl.ISA.X86.EngineWitnessSequenceLimit
+import BtcLean.Impl.ISA.X86.EngineWitnessSplitMemory
+import BtcLean.Impl.ISA.X86.EngineWitnessSplitSetup
+import BtcLean.Impl.ISA.X86.EngineWitnessSplit
 import BtcLean.Impl.ISA.Spend.SequenceFixture
+import BtcLean.Impl.ISA.Spend.SplitFixture
 import BtcLean.Impl.ISA.Spend.SequenceWitnessFields
 import BtcLean.Impl.ISA.Spend.SequenceWitnessBound
 import BtcLean.Impl.ISA.Spend.SequenceBound
@@ -546,6 +553,7 @@ import BtcLean.Impl.ISA.Spend.SequenceWitnessFour
 import BtcLean.Impl.ISA.Spend.SplitPush
 import BtcLean.Impl.ISA.Spend.SequenceFour
 import BtcLean.Impl.ISA.Spend.SequenceSpends
+import BtcLean.Impl.ISA.Spend.SplitSpends
 import BtcLean.Impl.ISA.Spend.PairWitness
 import BtcLean.Impl.ISA.Spend.SequenceWitness
 import BtcLean.Impl.ISA.Spend.ZeroOverLimitAgreement
@@ -1212,6 +1220,7 @@ run_cmd do
     ``ISA.RV64.EngineWitness.agrees,
     ``ISA.RV64.EngineWitness.SequenceWit.agrees,
     ``ISA.RV64.EngineWitness.SequenceWit.agreesLimit,
+    ``ISA.RV64.EngineWitness.Split.agrees,
     ``ISA.RV64.EngineWitness.Sequence.agrees,
     ``ISA.RV64.EngineWitness.Sequence.agreesLimit,
     ``ISA.RV64.EngineWitness.Push.agrees, ``ISA.RV64.EngineWitness.Push.accepted,
@@ -1655,6 +1664,7 @@ run_cmd do
     ``ISA.X86.EngineWitness.dropReadbacks,
     ``ISA.X86.EngineWitness.SequenceWit.agrees,
     ``ISA.X86.EngineWitness.SequenceWit.agreesLimit,
+    ``ISA.X86.EngineWitness.Split.agrees,
     ``ISA.X86.EngineWitness.Sequence.agrees,
     ``ISA.X86.EngineWitness.Sequence.agreesLimit,
     ``ISA.X86.EngineWitness.Push.agrees, ``ISA.X86.EngineWitness.Push.accepted,
@@ -1901,6 +1911,7 @@ run_cmd do
     ``ISA.Spend.agree_pushSequenceOverLimit,
     ``ISA.Spend.agree_btcdPushSequence,
     ``ISA.Spend.agree_btcdPushLimit,
+    ``ISA.Spend.SplitFixture.agree, ``ISA.Spend.SplitFixture.agree_of_weight,
     ``ISA.Spend.SequenceFixture.agree,
     ``ISA.Spend.SequenceBoundary.capacity,
     ``ISA.Spend.SequenceBoundary.excess,
@@ -2084,6 +2095,31 @@ run_cmd do
       for part in [``ISA.RV64.Execute.returns_pushLimitAbsent,
           ``ISA.RV64.Execute.returns_pushLimitUnexpected] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.Split.agrees then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      let machine := ``ISA.RV64.EngineWitness.Split.machine
+      for part in [machine, ``ISA.RV64.Execute.returns_splitPush] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      let setup := (env.find? machine).get!.getUsedConstantsAsSet
+      for part in [``ISA.RV64.EngineWitness.Split.calls, ``ISA.RV64.EngineWitness.Split.setup,
+          ``ISA.RV64.EngineWitness.Split.image, ``ISA.RV64.EngineWitness.Split.unlocking,
+          ``ISA.RV64.EngineWitness.Split.locking] do
+        unless setup.contains part do throwError "{machine} missing direct edge to {part}"
+      let supplied := deps machine
+      for part in [``ISA.Spend.SplitFixture.entry, ``ISA.Spend.SplitFixture.unlocking,
+          ``ISA.Spend.SplitFixture.locking, ``ISA.Spend.SplitFixture.ordered,
+          ``ISA.RV64.EngineWitness.objects, ``ISA.RV64.EngineWitness.stackAllocations,
+          ``ISA.RV64.EngineWitness.conversion, ``ISA.RV64.EngineWitness.returnedPtrs] do
+        unless supplied.contains part do throwError "{machine} omits {part}"
+      for part in [``ISA.Spend.scriptCheck_splitPush, ``ISA.Spend.PushSequence.singleRead,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.Execute.firstPush,
+          ``ISA.RV64.Execute.FirstPush.switch, ``ISA.RV64.Execute.PushReady.splitPush,
+          ``ISA.RV64.Execute.SplitStack.returns, ``ISA.RV64.Execute.SplitStack.check,
+          ``ISA.RV64.Execute.SplitCondition.observe, ``ISA.RV64.Execute.PoppedStack.finish] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.RV64.Execute.returns_pushSequence,
+          ``ISA.RV64.EngineWitness.Sequence.agrees] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.RV64.EngineWitness.Sequence.agrees then
       for part in [``ISA.RV64.EngineWitness.Sequence.machine,
           ``ISA.RV64.EngineWitness.Sequence.ordered, ``ISA.RV64.EngineWitness.Sequence.locking,
@@ -2130,6 +2166,31 @@ run_cmd do
       for part in [``ISA.X86.Execute.returns_pushLimitAbsent,
           ``ISA.X86.Execute.returns_pushLimitUnexpected] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.Split.agrees then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      let machine := ``ISA.X86.EngineWitness.Split.machine
+      for part in [machine, ``ISA.X86.Execute.returns_splitPush] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      let setup := (env.find? machine).get!.getUsedConstantsAsSet
+      for part in [``ISA.X86.EngineWitness.Split.calls, ``ISA.X86.EngineWitness.Split.setup,
+          ``ISA.X86.EngineWitness.Split.parser, ``ISA.X86.EngineWitness.Split.unlocking,
+          ``ISA.X86.EngineWitness.Split.locking] do
+        unless setup.contains part do throwError "{machine} missing direct edge to {part}"
+      let supplied := deps machine
+      for part in [``ISA.Spend.SplitFixture.entry, ``ISA.Spend.SplitFixture.unlocking,
+          ``ISA.Spend.SplitFixture.locking, ``ISA.Spend.SplitFixture.ordered,
+          ``ISA.X86.EngineWitness.objects, ``ISA.X86.EngineWitness.stackAllocations,
+          ``ISA.X86.EngineWitness.conversion, ``ISA.X86.EngineWitness.returnedPtrs] do
+        unless supplied.contains part do throwError "{machine} omits {part}"
+      for part in [``ISA.Spend.scriptCheck_splitPush, ``ISA.Spend.PushSequence.singleRead,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.Execute.firstPush,
+          ``ISA.X86.Execute.FirstPush.switch, ``ISA.X86.Execute.PushReady.splitStack,
+          ``ISA.X86.Execute.SplitStack.condition, ``ISA.X86.Execute.SplitStack.observed,
+          ``ISA.X86.Execute.SplitStack.finish] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [``ISA.X86.Execute.returns_pushSequence,
+          ``ISA.X86.EngineWitness.Sequence.agrees] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.EngineWitness.Sequence.agrees then
       for part in [``ISA.X86.EngineWitness.Sequence.machine,
           ``ISA.X86.EngineWitness.Sequence.ordered, ``ISA.X86.EngineWitness.Sequence.locking,
@@ -2191,6 +2252,20 @@ run_cmd do
           ``ISA.RV64.Verify.returns_pair, ``ISA.X86.Verify.returns_pair,
           ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
+    if n == ``ISA.Spend.SplitFixture.agree then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.PushSequence.cons, ``ISA.Spend.payloadLength,
+          ``ISA.Spend.scriptCheck_splitPush, ``ISA.RV64.EngineWitness.Split.agrees,
+          ``ISA.X86.EngineWitness.Split.agrees] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Spend.SplitFixture.agree_of_weight then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.SplitFixture.agree, ``ISA.Spend.SequenceFixture.count_of_weight] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.Execute.returns_splitPush, ``ISA.X86.Execute.returns_splitPush,
+          ``ISA.RV64.EngineWitness.conversion, ``ISA.X86.EngineWitness.conversion,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.SequenceFixture.agree then
       for part in [``ISA.RV64.EngineWitness.Sequence.agrees,
           ``ISA.X86.EngineWitness.Sequence.agrees,

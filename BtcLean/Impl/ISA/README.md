@@ -446,6 +446,11 @@ Checked claims:
 * [RV64.Execute.returns_pushSequenceOverLimit](RV64/ExecutePushOverLimit.lean)
   returns stack size error 16 after push 1,001. The independent
   [Script result](Spend/PushSequenceOverLimit.lean) rejects at the same depth.
+* [RV64.EngineWitness.Split.agrees](RV64/EngineWitnessSplit.lean)
+  supplies the [constructor fields](RV64/EngineWitnessSplitMemory.lean)
+  and [parser inputs](RV64/EngineWitnessSplitSetup.lean) for one
+  nonempty push in each script. The same responder handles all four
+  allocations, both DropN conversions and the error on a false top.
 * [RV64.Execute.returns_splitPush](RV64/ExecuteSplitSpend.lean)
   checks the constructor and both Steps with one push per script.
   The final status follows the truth of the locking payload.
@@ -796,6 +801,11 @@ Checked claims:
   for a nonempty witness before Execute can run.
 * [X86.Execute.returns_pushSequenceOverLimit](X86/ExecutePushOverLimit.lean)
   returns error 16 on the first excess item and checks all three returns.
+* [X86.EngineWitness.Split.agrees](X86/EngineWitnessSplit.lean)
+  supplies the [constructor fields](X86/EngineWitnessSplitMemory.lean)
+  and [parser inputs](X86/EngineWitnessSplitSetup.lean) for one
+  nonempty push in each script. The same responder handles all four
+  allocations, both DropN conversions and the error on a false top.
 * [X86.Execute.returns_splitPush](X86/ExecuteSplitSpend.lean)
   checks the constructor and both Steps with one push per script.
   The final status follows the truth of the locking payload.
@@ -1280,6 +1290,11 @@ Checked claims:
   reads the selected witness count in the common btcd layout.
   [count_of_weight](Spend/SequenceWitnessBound.lean) derives its
   signed word bound from the encoded transaction size.
+* [SplitFixture.agree_of_weight](Spend/SplitSpends.lean) supplies
+  both btcd callers for one complete push of 1 to 520 bytes in each
+  script. The [selected input](Spend/SplitFixture.lean) supplies
+  the scriptSig bytes. With all flags off, both returns agree with
+  `scriptCheck` on the truth of the spent output's locking payload.
 * [SequenceFixture.agree_of_weight](Spend/SequenceSpends.lean)
   supplies both btcd entries for any selected input of a transaction
   in a block within the weight limit. With all verification flags off,
