@@ -795,6 +795,12 @@ import BtcLean.Impl.ISA.X86.ParseComplete
 import BtcLean.Impl.ISA.X86.EngineParserImage
 import BtcLean.Impl.ISA.X86.EngineParseInput
 import BtcLean.Impl.ISA.X86.EngineParseComplete
+import BtcLean.Impl.ISA.X86.BuildWitnessLayout
+import BtcLean.Impl.ISA.X86.BuildWitnessCall
+import BtcLean.Impl.ISA.X86.BuildWitnessCheck
+import BtcLean.Impl.ISA.X86.BuildWitnessRequest
+import BtcLean.Impl.ISA.X86.BuildWitnessBox
+import BtcLean.Impl.ISA.X86.BuildWitnessReturn
 import BtcLean.Impl.ISA.X86.EnginePushAccess
 import BtcLean.Impl.ISA.X86.EnginePushCall
 import BtcLean.Impl.ISA.X86.EnginePushReach

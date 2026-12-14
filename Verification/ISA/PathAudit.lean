@@ -209,6 +209,7 @@ import BtcLean.Impl.ISA.X86.EngineStacks
 import BtcLean.Impl.ISA.X86.EngineTokenizer
 import BtcLean.Impl.ISA.X86.EngineWidthOne
 import BtcLean.Impl.ISA.X86.EngineParseComplete
+import BtcLean.Impl.ISA.X86.BuildWitnessReturn
 import BtcLean.Impl.ISA.X86.EnginePushPair
 import BtcLean.Impl.ISA.X86.EnginePushParsed
 import BtcLean.Impl.ISA.X86.EnginePushComplete
@@ -954,6 +955,7 @@ run_cmd do
     ``ISA.X86.NewEngine.inspectHash, ``ISA.X86.NewEngine.hashPointer,
     ``ISA.X86.NewEngine.requestPairUnlessHash, ``ISA.X86.NewEngine.requestScriptsUnlessHash,
     ``ISA.X86.NewEngine.returns_unlessHash,
+    ``ISA.X86.BuildWitness.callCheck, ``ISA.X86.BuildWitness.returns_unexpected,
     ``ISA.X86.NewEngine.prepareChecks, ``ISA.X86.NewEngine.reachHash,
     ``ISA.X86.NewEngine.callPushOnly, ``ISA.X86.NewEngine.BeforeChecks.toPush,
     ``ISA.X86.NewEngine.ParseInput.runPushOnly, ``ISA.X86.NewEngine.AtPush.run,
@@ -3671,6 +3673,15 @@ run_cmd do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.NewEngine.hashPointer then
       for part in [``ISA.X86.NewEngine.inspectHash, ``ISA.RV64.Verify.P2SH.matches_of_bytes] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.BuildWitness.returns_unexpected then
+      for part in [``ISA.X86.BuildWitness.callCheck, ``ISA.X86.BuildWitness.returns_none,
+          ``ISA.X86.BuildWitness.ToCheck.miss, ``ISA.X86.BuildWitness.request,
+          ``ISA.X86.BuildWitness.Request.finish, ``ISA.X86.BuildWitness.leave,
+          ``ISA.X86.Execute.ViaConversion.append, ``ISA.Spend.Copies.fields,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block,
+          ``ISA.SpendImages.btcdAMD64BuildWitnessProgram,
+          ``ISA.SpendImages.btcdAMD64IsWitnessProgram] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.NewEngine.returns_unlessHash then
       for part in [``ISA.X86.NewEngine.inspectHash, ``ISA.RV64.Verify.P2SH.matches_of_bytes,

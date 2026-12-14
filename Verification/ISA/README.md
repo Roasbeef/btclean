@@ -395,6 +395,14 @@ XMM15 and a canonical return address. The returned engine still
 needs to run Execute. Replay with
 `lake build BtcLean.Impl.ISA.X86.EngineParseComplete`.
 
+[BuildWitness.returns_unexpected](../../BtcLean/Impl/ISA/X86/BuildWitnessReturn.lean)
+follows the x86-64 helper when the engine has no P2SH marker,
+the locking bytes are outside the witness template and the selected
+input has a witness. IsWitnessProgram returns to offset 84.
+The checked conversion path uses error 63, address 0xad21c8
+and length 40. The contract preserves both saved words.
+Replay with `lake build BtcLean.Impl.ISA.X86.BuildWitnessReturn`.
+
 [x86-64 IsPushOnlyScript](../../BtcLean/Impl/ISA/X86/PushOnly.lean)
 checks the call to Next and the return at offset 91. An opcode
 above OP_16 stops the scan. At exhaustion the helper tests the nil
