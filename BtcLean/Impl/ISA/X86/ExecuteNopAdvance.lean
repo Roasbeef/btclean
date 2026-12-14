@@ -10,7 +10,8 @@ import BtcLean.Impl.ISA.X86.ExecuteNopStep
   Checked claims:
   * If the next byte is another OP_NOP, the checked trace reaches
     its tokenizer return with the updated operation count, original
-    nil slice and preserved caller state.
+    slice and preserved caller state. Reads outside the stack
+    and engine see the same bytes.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Execute
@@ -30,9 +31,12 @@ variable {p : Permissions} {live protect : Word → Prop} {m heap : Memory}
   {s t : State} {f : Flags} {pk : List UInt8} {respond : State → Option State}
   {n k : Nat}
 
+variable {buf len capacity : Word}
+
 /-- With another byte to consume, Step returns false and nil.
 The execution loop enters the tokenizer again at the next cursor. -/
-theorem NopChecked.next (req : NopChecked live m old fs vm main (r 5) ra (r 14) (r 0) pk k t)
+theorem NopCheckedFor.next
+    (req : NopCheckedFor buf len capacity live m old fs vm main (r 5) ra (r 14) (r 0) pk k t)
     (engine : Allocated p live old vm 440)
     (env : Setup p live old m) (images : Images p live old m)
     (ctx : Parsing p live m old (r 14) (r 0) pk)
@@ -62,22 +66,39 @@ theorem NopChecked.next (req : NopChecked live m old fs vm main (r 5) ra (r 14) 
     (by rw [thread]; exact engine.apart ctx.guard)
     (by rw [thread, keep _ _ ctx.guard ctx.apart]; exact enough frame ctx.room (by decide))
 
-/-- The next OP_NOP returns from the linked tokenizer with the
-updated opcode index and all data for the next counted step. -/
-theorem NopChecked.advance (req : NopChecked live m old fs vm main (r 5) ra (r 14) (r 0) pk k t)
-    (h : Success p live old fs vm pair m r script 0 cap main alt s)
+/-- With another byte to consume, Step returns false and nil.
+The execution loop enters the tokenizer again at the next cursor. -/
+theorem NopChecked.next (req : NopChecked live m old fs vm main (r 5) ra (r 14) (r 0) pk k t)
+    (engine : Allocated p live old vm 440)
     (env : Setup p live old m) (images : Images p live old m)
     (ctx : Parsing p live m old (r 14) (r 0) pk)
     (free : StackClear live old) (clear : Clear old vm 440)
+    (more : k + 1 < pk.length) (limit : pk.length ≤ 10000) :
+    CheckedArrives p t
+      (ToNext (repeatCall t.mem (child old) vm (word k)) (child old) fs vm (r 14)) := by
+  exact NopCheckedFor.next req engine env images ctx free clear more limit
+
+/-- The next OP_NOP returns from the linked tokenizer with the
+updated opcode index and all data for the next counted step. -/
+theorem NopCheckedFor.advance
+    (req : NopCheckedFor buf len capacity live m old fs vm main (r 5) ra (r 14) (r 0) pk k t)
+    (h : Success p live old fs vm pair m r script 0 cap main alt s)
+    (env : Setup p live old m)
+    (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (free : StackClear live old) (clear : Clear old vm 440)
     (item : DisjointRead main 24 (child old) 440)
-    (more : k + 1 < pk.length) (limit : pk.length ≤ 10000) (op : pk[k + 1] = 97) :
-    CheckedArrives p t (NopToken live m old fs vm main (r 5) ra (r 14) (r 0) pk k) := by
+    (more : k + 1 < pk.length) (limit : pk.length ≤ 10000) (op : pk[k + 1] = 97)
+    (next : CheckedArrives p t
+      (ToNext (repeatCall t.mem (child old) vm (word k)) (child old) fs vm (r 14))) :
+    CheckedArrives p t (fun u =>
+      NopTokenFor buf len capacity live m old fs vm main (r 5) ra (r 14) (r 0) pk k u ∧
+        NopPreserved old vm t.mem u.mem) := by
   have engine := (returnedFrame h).engine
-  obtain ⟨initial, u, run, call⟩ := req.next engine env images ctx free clear more limit
+  obtain ⟨initial, u, run, call⟩ := next
   obtain ⟨_, _, _, _, _, _, _, _, data, _, context, nil, view⟩ := req
   have apart := separate clear
   have ⟨_, _, _, _, _, _, _, _, before⟩ := call
-  have after : StepData live m old vm main (r 5) ra 0 0 0 1 u.mem := by
+  have after : StepData live m old vm main (r 5) ra buf len capacity 1 u.mem := by
     rw [before]
     exact data.repeated free clear item (itemEngine h) (fun _ _ span => engine.apart span) _
   have same (off : Word) (n : Nat) (fits : off.toNat + n ≤ 440)
@@ -96,8 +117,13 @@ theorem NopChecked.advance (req : NopChecked live m old fs vm main (r 5) ra (r 1
     call.readToken h env ctx free clear after.2.2.2.2 current
       ((same _ _ (by decide) (by decide)).trans nil) more limit
   rw [op] at token
-  refine ⟨initial, v, run.trans (path.tail last), ⟨_, token⟩, ?_⟩
-  obtain ⟨_, _, _, _, _, _, _, _, out, _⟩ := token
+  have ⟨_, _, _, _, _, _, _, _, out, _⟩ := token
+  refine ⟨initial, v, run.trans (path.tail last), ⟨⟨_, token⟩, ?_⟩, ?_⟩
+  case refine_2 =>
+    rw [out, before]
+    intro a n stack obj
+    exact (tokenStores_read (stack.storeField 112 8 (by decide))
+      (obj.storeField 176 88 (by decide)) _ _ _).trans (repeatRead stack obj _ _)
   have kept (off : Word) (n : Nat) (fits : off.toNat + n ≤ 440)
       (tok : ∀ j : Fin n, 88 ≤ (off + BitVec.ofNat 64 j.val - 176).toNat) :
       readLE v.mem (vm + off) n = readLE u.mem (vm + off) n := by
@@ -112,5 +138,20 @@ theorem NopChecked.advance (req : NopChecked live m old fs vm main (r 5) ra (r 1
     exact (BitVec.ofNat_add ..).symm
   simp (disch := decide) only [NopContextAt, kept, same]
   exact context
+
+/-- The next OP_NOP returns from the linked tokenizer with the
+updated opcode index and all data for the next counted step. -/
+theorem NopChecked.advance (req : NopChecked live m old fs vm main (r 5) ra (r 14) (r 0) pk k t)
+    (h : Success p live old fs vm pair m r script 0 cap main alt s)
+    (env : Setup p live old m) (images : Images p live old m)
+    (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (free : StackClear live old) (clear : Clear old vm 440)
+    (item : DisjointRead main 24 (child old) 440)
+    (more : k + 1 < pk.length) (limit : pk.length ≤ 10000) (op : pk[k + 1] = 97) :
+    CheckedArrives p t (NopToken live m old fs vm main (r 5) ra (r 14) (r 0) pk k) := by
+  have next := req.next (returnedFrame h).engine env images ctx free clear more limit
+  obtain ⟨initial, v, run, token, _⟩ :=
+    NopCheckedFor.advance req h env ctx free clear item more limit op next
+  exact ⟨initial, v, run, token⟩
 
 end BtcLean.Impl.ISA.X86.Execute

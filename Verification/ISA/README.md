@@ -702,6 +702,18 @@ enough stack, no stack relocation and CLEANSTACK, SIGPUSHONLY,
 MINIMALDATA and WITNESS off in the Go flags.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecutePositiveSpend`.
 
+[returns_numberSuffix](../../BtcLean/Impl/ISA/X86/ExecuteNumberSuffix.lean)
+allows zero through 201 OP_NOPs after OP_1 through OP_16. Each
+iteration preserves the one-byte number and the stack entry that
+points to it. The final PopBool reads that byte. Both error words
+are nil. The machine assumptions stay the same. The independent
+[Script theorem](../../BtcLean/Impl/ISA/Spend/NumberSuffix.lean)
+requires witness checking off or an empty witness on the selected
+input. At the P2SH template length the leading opcode rules out a
+match. A second byte of OP_NOP cannot encode a witness length
+between two and forty.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteNumberSuffix`.
+
 ### RV64 btcd on one-byte locking scripts
 
 [RV64.NewEngine.selectInput](../../BtcLean/Impl/ISA/RV64/NewEngine.lean)

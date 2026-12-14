@@ -1,14 +1,16 @@
 import BtcLean.Impl.ISA.X86.ExecuteNopReturn
 
 /-!
-  # The OP_0 OP_NOP script boundary on x86-64
+  # The script boundary after OP_NOP on x86-64
 
-  The second Step increments the opcode index to two and calls DropN
-  with count zero. The checked continuation receives the boxed error
-  from the specified conversion helper.
+  Step increments the opcode index and calls DropN with count zero.
+  The checked continuation receives the boxed error from the
+  specified conversion helper.
 
   Checked claims:
-  * Step reaches the second index write and the DropN call.
+  * OP_0 OP_NOP reaches the second index write and the DropN call.
+  * For any final index the conversion preserves live reads outside
+    the updated index and the call frame.
   * After the conversion of error 28 the nil item and caller slots
     remain available for the script completion and truth test.
 -/
@@ -70,6 +72,34 @@ def NopDropped (p : Permissions) (live protect : Word → Prop) (respond : State
       Dropped protect heap (child old) fs g u ∧
       StepData live m old vm main bp ra 0 0 0 1 u.mem
 
+/-- At a terminal opcode index, DropN converts error 28 and keeps
+all protected reads outside the call frame and index unchanged. -/
+theorem DropAt.afterItem {buf len capacity : Word} {v : State} {next : Word} {current : Memory}
+    (call : DropAt current (child old) fs vm (r 14) next v)
+    (path : CheckedTrace p start v)
+    (data : StepData live m old vm main (r 5) ra buf len capacity 1 current)
+    (success : Success p live old fs vm pair m r script 0 cap main alt s)
+    (env : Setup p live old m) (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (drop : DropImages p live old m) (regions : DropLive live protect old vm main)
+    (free : StackClear live old) (runtime : Runtime p respond protect start) :
+    ∃ u, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 start u ∧
+      Dropped protect (beforeDropAt current (child old) vm next) (child old) fs (r 14) u ∧
+      ∀ a n, Span protect a n → DisjointRead (child old) 152 a n →
+        DisjointRead (vm + 160) 8 a n → readLE u.mem a n = readLE current a n := by
+  have engine := (returnedFrame success).engine
+  have kept : Preserved live old 296 m (beforeDropAt current (child old) vm next) := by
+    intro a k span gap
+    have slot := (separate (free a k span gap)).storeField 120 8 (by decide)
+    have idx := (engine.apart span).storeField 160 8 (by decide)
+    exact (slot.read_store _ _).trans ((idx.read_store _ _).trans (data.2.2.2.2 _ _ span gap))
+  obtain ⟨u, via, dropped⟩ := call.run path kept env drop ctx free regions.original
+    regions.link runtime
+  refine ⟨u, via, dropped, ?_⟩
+  intro a n alive gap idx
+  have low : DisjointRead (child old) 120 a n := fun i hi => le_trans (by decide) (gap i hi)
+  exact (dropped.preserved _ _ alive low).trans
+    (((gap.storeField 120 8 (by decide)).read_store _ _).trans (idx.read_store _ _))
+
 /-- The DropN call after a counted OP_NOP converts error 28 and
 leaves the data needed by the condition check intact. -/
 theorem DropAt.afterNops {v : State} {next : Word} {current : Memory}
@@ -81,20 +111,11 @@ theorem DropAt.afterNops {v : State} {next : Word} {current : Memory}
     (free : StackClear live old) (clear : Clear old vm 440)
     (item : DisjointRead main 24 (child old) 440) (runtime : Runtime p respond protect start) :
     NopDropped p live protect respond m old fs vm main (r 5) ra (r 14) start := by
-  have engine := (returnedFrame success).engine
-  have kept : Preserved live old 296 m (beforeDropAt current (child old) vm next) := by
-    intro a k span gap
-    have slot := (separate (free a k span gap)).storeField 120 8 (by decide)
-    have idx := (engine.apart span).storeField 160 8 (by decide)
-    exact (slot.read_store _ _).trans ((idx.read_store _ _).trans (data.2.2.2.2 _ _ span gap))
-  obtain ⟨u, via, dropped⟩ := call.run path kept env drop ctx free regions.original
-    regions.link runtime
-  refine ⟨u, _, via, dropped, data.throughNop regions free clear item (itemEngine success)
-    (fun _ _ alive => engine.apart alive) ?_⟩
-  intro a n alive gap idx _
-  have low : DisjointRead (child old) 120 a n := fun i hi => le_trans (by decide) (gap i hi)
-  exact (dropped.preserved _ _ alive low).trans
-    (((gap.storeField 120 8 (by decide)).read_store _ _).trans (idx.read_store _ _))
+  obtain ⟨u, via, dropped, keep⟩ :=
+    call.afterItem path data success env ctx drop regions free runtime
+  exact ⟨u, _, via, dropped, data.throughNop regions free clear item (itemEngine success)
+    (fun _ _ alive => (returnedFrame success).engine.apart alive)
+    (fun a k alive gap idx _ => keep a k alive gap idx)⟩
 
 /-- The first external helper during Execute boxes error 28. The
 nil stack item and the saved caller chain survive the call. -/

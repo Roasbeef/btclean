@@ -226,6 +226,7 @@ import BtcLean.Impl.ISA.X86.ExecuteNumberStack
 import BtcLean.Impl.ISA.X86.ExecuteNumberResult
 import BtcLean.Impl.ISA.X86.ExecuteObservePositive
 import BtcLean.Impl.ISA.X86.ExecutePositiveSpend
+import BtcLean.Impl.ISA.X86.ExecuteNumberSuffix
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEmpty
 import BtcLean.Impl.ISA.X86.EvalDispatch
@@ -993,6 +994,10 @@ run_cmd do
     ``ISA.X86.Execute.Removed.positive, ``ISA.X86.Execute.positiveObserved,
     ``ISA.X86.Execute.leaveTrue, ``ISA.X86.Execute.Observed.finish,
     ``ISA.X86.Execute.executePositive, ``ISA.X86.Execute.returns_positive,
+    ``ISA.X86.Execute.firstNumberHead, ``ISA.X86.Execute.NopTokenFor.run,
+    ``ISA.X86.Execute.NopCheckedFor.advance, ``ISA.X86.Execute.NopCheckedFor.loop,
+    ``ISA.X86.Execute.AfterPositive.nops, ``ISA.X86.Execute.executeNumberSuffix,
+    ``ISA.X86.Execute.returns_numberSuffix,
     ``ISA.X86.EngineWitness.agrees, ``ISA.X86.EngineWitness.positiveRun,
     ``ISA.X86.EngineWitness.ZeroNop.agrees, ``ISA.X86.EngineWitness.ZeroNop.readbacks,
     ``ISA.X86.EngineWitness.dropReadbacks,
@@ -2881,6 +2886,42 @@ run_cmd do
       for part in [``ISA.X86.Execute.positiveObserved, ``ISA.X86.Execute.Observed.finish,
           ``ISA.X86.Execute.leaveTrue, ``ISA.X86.Execute.leaveLoop,
           ``ISA.X86.Execute.leaveWrapper] do
+        unless used.contains part do throwError "{n} does not include {part}"
+    if n == ``ISA.X86.Execute.returns_numberSuffix then
+      for part in [``ISA.X86.Execute.firstHandler, ``ISA.X86.Execute.Handler.numberAt,
+          ``ISA.X86.Execute.selectPositive, ``ISA.X86.Execute.requestNumber,
+          ``ISA.X86.Execute.firstNumberHead, ``ISA.X86.Execute.returnNumber,
+          ``ISA.X86.Execute.finishNumber, ``ISA.X86.Execute.encodeFirst,
+          ``ISA.X86.Execute.encodeNumber, ``ISA.X86.Execute.numberSlice,
+          ``ISA.X86.Execute.numberRoom, ``ISA.X86.Execute.pushNumber,
+          ``ISA.X86.Execute.leavePushInt, ``ISA.X86.Execute.Pushed.resume,
+          ``ISA.X86.Execute.leavePositive, ``ISA.X86.Execute.leaveOpcode,
+          ``ISA.X86.Execute.AfterPositive.ready, ``ISA.X86.Execute.tokenMemory_first,
+          ``ISA.X86.Execute.tokenMemory_token, ``ISA.X86.Execute.Numbered.counts,
+          ``ISA.X86.Execute.Numbered.saved, ``ISA.X86.Execute.AfterPositive.nops,
+          ``ISA.X86.Execute.NopCheckedFor.loop, ``ISA.X86.Execute.NopCheckedFor.next,
+          ``ISA.X86.Execute.NopCheckedFor.advance, ``ISA.X86.Execute.NopTokenFor.run,
+          ``ISA.X86.Execute.NopCheckedFor.drop, ``ISA.X86.Execute.StepData.throughNopItem,
+          ``ISA.X86.Execute.StepData.repeated, ``ISA.X86.Execute.StepData.token,
+          ``ISA.X86.Execute.repeatNext, ``ISA.X86.Execute.repeatRead,
+          ``ISA.X86.Execute.tokenStores_read, ``ISA.X86.Execute.ToNext.readToken,
+          ``ISA.X86.Execute.TokenAt.call, ``ISA.X86.Execute.OpcodeCall.nopAt,
+          ``ISA.X86.Execute.Handler.nopAt, ``ISA.X86.Execute.countNopAt,
+          ``ISA.X86.Execute.nopTarget, ``ISA.X86.Execute.leaveNop,
+          ``ISA.X86.Execute.nopOutputAt_read, ``ISA.X86.Execute.stackLimit,
+          ``ISA.X86.Execute.terminalDone, ``ISA.X86.Execute.DropAt.afterItem,
+          ``ISA.X86.Execute.DropAt.run, ``ISA.X86.Execute.DropRequest.finish,
+          ``ISA.X86.Execute.convert, ``ISA.X86.Execute.Dropped.finish,
+          ``ISA.X86.Execute.StepDone.check, ``ISA.X86.Execute.Payload.check,
+          ``ISA.X86.Execute.AtCondition.remove, ``ISA.X86.Execute.Removed.number,
+          ``ISA.X86.Execute.Payload.pop, ``ISA.X86.Execute.leavePopPositive,
+          ``ISA.X86.Execute.Observed.finish, ``ISA.X86.Execute.leaveTrue,
+          ``ISA.X86.Execute.leaveLoop, ``ISA.X86.Execute.leaveWrapper,
+          ``ISA.X86.Execute.executeNumberSuffix, ``ISA.X86.NewEngine.returns_widthOneUnlessHash,
+          ``ISA.X86.NewEngine.inspectHash, ``ISA.X86.Next.checked_one, ``ISA.X86.Opcode.jump,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block,
+          ``ISA.Spend.noTemplates_numberSuffix, ``ISA.Spend.eval_numberSuffix,
+          ``ISA.Spend.verifyScript_numberSuffix, ``ISA.Spend.scriptCheck_numberSuffix] do
         unless used.contains part do throwError "{n} does not include {part}"
     if n == ``ISA.X86.Execute.returns_positive then
       for part in [``ISA.X86.NewEngine.returns_widthOne, ``ISA.X86.Execute.executePositive,

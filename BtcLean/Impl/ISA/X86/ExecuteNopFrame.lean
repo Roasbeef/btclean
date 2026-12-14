@@ -4,8 +4,9 @@ import BtcLean.Impl.ISA.X86.ExecuteNop
   # Live data through OP_NOP and DropN
 
   The opcode method records one operation and saves the dispatch
-  link. The dispatcher saves the receiver. The completion path updates the opcode index before
-  calling DropN. Both paths leave the nil slice and caller slots alone.
+  link. The dispatcher saves the receiver. The completion path
+  updates the opcode index before calling DropN. Both paths
+  preserve the singleton slice and the caller slots.
 
   Checked claims:
   * The two method prologues save their frame pointers and links.
@@ -115,8 +116,9 @@ theorem nopOutput_links (gap : DisjointRead sp 440 vm 440) (heap : Memory) :
   nopOutputAt_links 1 gap heap
 
 /-- Separation from both counters and from the low 152 bytes of
-scratch suffices to transport the saved calls and the nil item. -/
-theorem StepData.throughNop (data : StepData live m old vm main bp ra 0 0 0 1 heap)
+scratch suffices to transport the saved calls and the single stack item. -/
+theorem StepData.throughNopItem {buf len capacity : Word}
+    (data : StepData live m old vm main bp ra buf len capacity 1 heap)
     (regions : DropLive live protect old vm main) (free : StackClear live old)
     (clear : Clear old vm 440) (item : DisjointRead main 24 (child old) 440)
     (obj : DisjointRead main 24 vm 440)
@@ -124,7 +126,7 @@ theorem StepData.throughNop (data : StepData live m old vm main bp ra 0 0 0 1 he
     (keep : ∀ a n, Span protect a n → DisjointRead (child old) 152 a n →
       DisjointRead (vm + 160) 8 a n → DisjointRead (vm + 376) 8 a n →
       readLE out a n = readLE heap a n) :
-    StepData live m old vm main bp ra 0 0 0 1 out := by
+    StepData live m old vm main bp ra buf len capacity 1 out := by
   obtain ⟨saved, plain, head, elem, prior⟩ := data
   have apart := separate clear
   have lower {a : Word} {n : Nat} (gap : DisjointRead (child old) 440 a n) :
@@ -162,5 +164,18 @@ theorem StepData.throughNop (data : StepData live m old vm main bp ra 0 0 0 1 he
   exact (keep _ _ (alive.mono regions.original) (lower (separate (free _ _ alive gap)))
     (eng.storeField 160 8 (by decide)) (eng.storeField 376 8 (by decide))).trans
       (prior _ _ alive gap)
+
+/-- Separation from both counters and from the low 152 bytes of
+scratch suffices to transport the saved calls and the nil item. -/
+theorem StepData.throughNop (data : StepData live m old vm main bp ra 0 0 0 1 heap)
+    (regions : DropLive live protect old vm main) (free : StackClear live old)
+    (clear : Clear old vm 440) (item : DisjointRead main 24 (child old) 440)
+    (obj : DisjointRead main 24 vm 440)
+    (engine : ∀ a n, Span live a n → DisjointRead vm 440 a n)
+    (keep : ∀ a n, Span protect a n → DisjointRead (child old) 152 a n →
+      DisjointRead (vm + 160) 8 a n → DisjointRead (vm + 376) 8 a n →
+      readLE out a n = readLE heap a n) :
+    StepData live m old vm main bp ra 0 0 0 1 out := by
+  exact data.throughNopItem regions free clear item obj engine keep
 
 end BtcLean.Impl.ISA.X86.Execute

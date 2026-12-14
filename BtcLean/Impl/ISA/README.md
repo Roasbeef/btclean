@@ -749,6 +749,9 @@ Checked claims:
   connects NewEngine and Execute to the selected input and spent coin.
   The [final check and two callers](X86/ExecutePositiveReturn.lean)
   return both nil error words through the checked links.
+  [returns_numberSuffix](X86/ExecuteNumberSuffix.lean) permits up to
+  201 trailing OP_NOPs. The final Boolean check reads the original
+  encoded number after the loop and ignored error conversion.
 * [RV64](RV64/NewEngine.lean) and [x86-64](X86/NewEngine.lean) each
   prove `enter` from the linked constructor to the conversion helper
   with code 10 and a 16-byte string header for the 44-byte message.

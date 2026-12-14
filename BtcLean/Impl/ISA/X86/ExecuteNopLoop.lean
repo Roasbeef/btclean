@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.X86.ExecuteNopAdvance
   Checked claims:
   * Any nonempty suffix of OP_NOPs within the remaining budget of
     201 counted operations reaches the final stack check.
+  * The stack item and bytes outside the stack and engine survive.
   * At the end of the script the next call is DropN with a zero
     count, after Step advances the opcode index to the script length.
 -/
@@ -58,6 +59,41 @@ theorem NopToken.loop (req : NopToken live m old fs vm main (r 5) ra (r 14) (r 0
         (by omega) rfl
     exact ⟨initial, w, run.trans (next.trans path), done⟩
 
+variable {buf len capacity : Word}
+
+/-- Starting just after the depth check, all remaining OP_NOPs are
+counted without changing the stack slice or any external bytes. -/
+theorem NopCheckedFor.loop
+    (req : NopCheckedFor buf len capacity live m old fs vm main (r 5) ra (r 14) (r 0) pk 0 t)
+    (h : Success p live old fs vm pair m r script 0 cap main alt s)
+    (env : Setup p live old m) (images : Images p live old m)
+    (ctx : Parsing p live m old (r 14) (r 0) pk) (code : DispatchImages p live old m)
+    (free : StackClear live old) (clear : Clear old vm 440)
+    (item : DisjointRead main 24 (child old) 440)
+    (regions : DropLive live protect old vm main)
+    (suffix : ∀ i (_lo : 0 < i) (hi : i < pk.length), pk[i] = 97)
+    (length : pk.length = n + 1) (bound : n ≤ 201) :
+    ∃ u, CheckedTrace p t u ∧
+      NopCheckedFor buf len capacity live m old fs vm main (r 5) ra (r 14) (r 0) pk n u ∧
+      NopPreserved old vm t.mem u.mem := by
+  suffices run : ∀ k, k ≤ n → ∃ u, CheckedTrace p t u ∧
+      NopCheckedFor buf len capacity live m old fs vm main (r 5) ra (r 14) (r 0) pk k u ∧
+      NopPreserved old vm t.mem u.mem from run n le_rfl
+  intro k le
+  induction k with
+  | zero => exact ⟨t, .refl, req, fun _ _ _ _ => rfl⟩
+  | succ k ih =>
+    obtain ⟨u, prefixRun, ready, kept⟩ := ih (by omega)
+    have next := ready.next (returnedFrame h).engine env images ctx free clear (by omega) (by omega)
+    obtain ⟨_, v, back, token, same⟩ :=
+      ready.advance h env ctx free clear item (by omega) (by omega)
+        (suffix _ (by omega) (by omega)) next
+    obtain ⟨_, w, step, checked, keep⟩ :=
+      token.run h env images ctx code free clear item regions (by omega)
+    refine ⟨w, prefixRun.trans (back.trans step), checked, ?_⟩
+    intro a j stk obj
+    exact (keep a j stk obj).trans ((same a j stk obj).trans (kept a j stk obj))
+
 private theorem cursorWord {ptr : Word} (view : ScriptView heap (vm + 176) ptr pk n)
     (limit : n ≤ 10000) : readLE heap (vm + 204) 4 = word n := by
   have pos := congrArg (BitVec.ofInt 32) view.cursor
@@ -70,7 +106,8 @@ private theorem cursorWord {ptr : Word} (view : ScriptView heap (vm + 176) ptr p
 
 /-- Once all bytes are consumed, Step advances the opcode index
 and calls DropN on the empty alternate stack. -/
-theorem NopChecked.drop (req : NopChecked live m old fs vm main (r 5) ra (r 14) (r 0) pk n t)
+theorem NopCheckedFor.drop
+    (req : NopCheckedFor buf len capacity live m old fs vm main (r 5) ra (r 14) (r 0) pk n t)
     (engine : Allocated p live old vm 440)
     (env : Setup p live old m) (images : Images p live old m)
     (ctx : Parsing p live m old (r 14) (r 0) pk)
@@ -87,5 +124,15 @@ theorem NopChecked.drop (req : NopChecked live m old fs vm main (r 5) ra (r 14) 
   exact terminalDone method.1 method.2.1 (engine.apart method.2.2.1)
     engine.1.2.1 engine.2.1 (region ctx.access.layout.write env.write)
     top bp lo hi ptr idx nil (cursorWord view (by omega)) size context.2.1 context.2.2.1
+
+/-- Once all bytes are consumed, Step advances the opcode index
+and calls DropN on the empty alternate stack. -/
+theorem NopChecked.drop (req : NopChecked live m old fs vm main (r 5) ra (r 14) (r 0) pk n t)
+    (engine : Allocated p live old vm 440)
+    (env : Setup p live old m) (images : Images p live old m)
+    (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (length : pk.length = n + 1) (limit : pk.length ≤ 10000) :
+    CheckedArrives p t (DropAt t.mem (child old) fs vm (r 14) (word (n + 1))) := by
+  exact NopCheckedFor.drop req engine env images ctx length limit
 
 end BtcLean.Impl.ISA.X86.Execute

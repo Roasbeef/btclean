@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.X86.ExecuteNumberEntry
 
   Checked claims:
   * PushInt uses 192 additional stack bytes below the parser frame.
+  * The number handler accepts any suffix after its first opcode.
   * The public Execute call reaches the linked allocation request
     with zero length, capacity nine and the original spilled number.
 -/
@@ -93,12 +94,13 @@ def NumberCall (p : Permissions) (sp fs g : Word) (s : State) : Prop :=
   UserSpan p.readable btcdAMD64ByteTypeBase btcdAMD64ByteType.size ∧
   readLE s.mem (s.regs 0) 8 = 1
 
-/-- The positive opcode selects the linked PushInt call. Its prologue
-saves the integer and reaches makeslice with the byte descriptor. -/
-theorem Handler.number (req : Handler (dispatchMemory s.mem (child old) vm (r 5) ra op)
+/-- Given the first positive opcode, the allocation request
+does not depend on the remaining script bytes. -/
+theorem Handler.numberAt {pk : List UInt8}
+    (req : Handler (dispatchMemory s.mem (child old) vm (r 5) ra op)
       (child old) fs vm (r 14) op t)
     (h : Success p live old fs vm pair m r script 0 cap main alt s)
-    (ctx : Parsing p live m old (r 14) (r 0) [op])
+    (ctx : Parsing p live m old (r 14) (r 0) pk)
     (code : DispatchImages p live old m)
     (push : Loaded live old m btcdAMD64PushIntBase btcdAMD64PushInt
       (UserSpan p.executable btcdAMD64PushIntBase btcdAMD64PushInt.size))
@@ -155,6 +157,25 @@ theorem Handler.number (req : Handler (dispatchMemory s.mem (child old) vm (r 5)
     exact link
   rw [ty, stride]
   decide +kernel
+
+/-- The positive opcode selects the linked PushInt call. Its prologue
+saves the integer and reaches makeslice with the byte descriptor. -/
+theorem Handler.number (req : Handler (dispatchMemory s.mem (child old) vm (r 5) ra op)
+      (child old) fs vm (r 14) op t)
+    (h : Success p live old fs vm pair m r script 0 cap main alt s)
+    (ctx : Parsing p live m old (r 14) (r 0) [op])
+    (code : DispatchImages p live old m)
+    (push : Loaded live old m btcdAMD64PushIntBase btcdAMD64PushInt
+      (UserSpan p.executable btcdAMD64PushIntBase btcdAMD64PushInt.size))
+    (support : StackSetup p live old m)
+    (elem : Loaded live old m btcdAMD64ByteTypeBase btcdAMD64ByteType
+      (UserSpan p.readable btcdAMD64ByteTypeBase btcdAMD64ByteType.size))
+    (free : StackClear live old) (frame : NumberStack p live old vm main)
+    (room : (readLE m (r 14 + 16) 8).toNat < (numberBase old + 120).toNat)
+    (lo : 0 < n) (hi : n ≤ 16) (opcode : op.toNat = 80 + n) :
+    CheckedArrives p t (fun u => NumberCall p (numberBase old) fs (r 14) u ∧
+      u.mem = numberHeap s.mem old vm (r 5) ra op n) := by
+  exact req.numberAt h ctx code push support elem free frame room lo hi opcode
 
 /-- For OP_1 through OP_16, Execute enters makeslice with the
 decoded number and caller links saved in the checked frame. -/

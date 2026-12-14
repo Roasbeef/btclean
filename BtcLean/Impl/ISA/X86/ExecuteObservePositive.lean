@@ -8,7 +8,8 @@ import BtcLean.Impl.ISA.X86.ExecutePopPositive
   error and the main stack is now empty.
 
   Checked claims:
-  * The pop consumes the same number that the opcode produced.
+  * The pop consumes the same number that the opcode produced,
+    regardless of the script length.
   * From public Execute, the positive test uses one allocation and
     one conversion of the ignored alternate stack error.
 -/
@@ -31,12 +32,13 @@ variable {p : Permissions} {live protect : Word → Prop} {m heap : Memory} {r :
   {old sp fs vm pair script cap main alt bp ra g buf : Word} {s t start : State}
   {respond : State → Option State} {f : Flags} {op : UInt8} {n : Nat}
 
-/-- The one-byte number survives the pop, and the Boolean test
-returns true to the final condition with a nil error. -/
-theorem Removed.positive (req : Removed live m heap old fs vm bp ra (r 14) buf 1 9 t)
+/-- The final condition reads the encoded number and sees
+a nonzero byte for any script that supplied the singleton item. -/
+theorem Removed.number {pk : List UInt8}
+    (req : Removed live m heap old fs vm bp ra (r 14) buf 1 9 t)
     (byte : Payload p old vm buf n heap) (pos : 0 < n) (bound : n ≤ 16)
     (env : Setup p live old m) (images : CheckImages p live old m)
-    (ctx : Parsing p live m old (r 14) (r 0) [op]) :
+    (ctx : Parsing p live m old (r 14) (r 0) pk) :
     Returns p t (Observed live m old fs vm bp ra (r 14) 1) := by
   obtain ⟨pc, rs, flags, out, tls⟩ := t
   obtain ⟨addr, top, _, thread, seg, lo, hi, ptr, size, _, nil, _, mem, depth, base,
@@ -55,6 +57,15 @@ theorem Removed.positive (req : Removed live m heap old fs vm bp ra (r 14) buf 1
     l.trans lo, h.trans hi, value, err, obj, ?_⟩
   rw [same]
   exact ⟨depth, caller, outer, kept⟩
+
+/-- The one-byte number survives the pop, and the Boolean test
+returns true to the final condition with a nil error. -/
+theorem Removed.positive (req : Removed live m heap old fs vm bp ra (r 14) buf 1 9 t)
+    (byte : Payload p old vm buf n heap) (pos : 0 < n) (bound : n ≤ 16)
+    (env : Setup p live old m) (images : CheckImages p live old m)
+    (ctx : Parsing p live m old (r 14) (r 0) [op]) :
+    Returns p t (Observed live m old fs vm bp ra (r 14) 1) := by
+  exact req.number byte pos bound env images ctx
 
 /-- A single OP_1 through OP_16 after an empty unlocking script
 returns a true Boolean to the final condition check in Execute. -/
