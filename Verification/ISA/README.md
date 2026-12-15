@@ -1675,6 +1675,14 @@ error 10 and depth zero. Successful parsing still stops at the linked
 verification call.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierRejected`.
 
+[Spend.KeyHashFixture.xParseReject_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashFailedParseX86.lean)
+checks the x86-64 btcd rejection for a matching key hash with clear
+flags and a failed key or signature parse. The same selected transaction
+input and spent script determine both calls. The modeled Go, hash and
+parser services lead to a checked public return with error 10. The
+observed RAX nil test agrees with the independent Script result.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashFailedParseX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

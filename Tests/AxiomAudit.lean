@@ -1711,6 +1711,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigStep.reject
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.verifierRejected
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.verifierRejected_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xParseRejects
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xParseReject
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xParseReject_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes

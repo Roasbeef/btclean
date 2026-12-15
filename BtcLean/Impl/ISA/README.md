@@ -1230,6 +1230,10 @@ Checked claims:
   proves either parser failure reaches the public Execute return
   with ErrEvalFalse and no items left. The successful parse path
   still reaches the linked signature verification method.
+* [Spend.KeyHashFixture.xParseReject_of_weight](Spend/KeyHashFailedParseX86.lean)
+  proves that a failed key or signature parse under a matching key hash
+  gives the same false result in Script and in the checked x86-64 btcd
+  return. The final RAX holds the non-nil error table for error 10.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.
