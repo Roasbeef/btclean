@@ -29,6 +29,35 @@ variable {src dst : Word}
 
 /-- A pair load reads two unchanged inputs. The vector store extends
 the checked destination without altering the code image. -/
+theorem copyRangeStep {site : Word} {text : Array (BitVec 8)}
+    {k : Nat} {pc off hi : Word} {n : Nat} {post : State → Prop}
+    (code : Mapped site text
+      (copyFields m src dst n))
+    (safe : DisjointRead dst (8 * k) site text.size)
+    (apart : DisjointRead dst (8 * k) src (8 * k))
+    (read : UserSpan p.readable src (8 * k)) (write : UserSpan p.writable dst (8 * k))
+    (index : off = word (8 * n)) (high : hi = word (8 * (n + 1))) (fit : n + 2 ≤ k)
+    (frame : Framed m (copyFields m src dst n) dst (8 * k))
+    (go : Mapped site text
+      (copyFields m src dst (n + 2)) →
+      CheckedArrives p ⟨pc, r, f, copyFields m src dst (n + 2), fs⟩ post) :
+    UserSpan p.readable (src + off) 16 ∧ UserSpan p.writable (dst + off) 16 ∧
+      CheckedArrives p ⟨pc, r, f,
+        storeLE 8 (storeLE 8 (copyFields m src dst n) (dst + off)
+          (readLE (copyFields m src dst n) (src + off) 8)) (dst + hi)
+          (readLE (copyFields m src dst n) (src + hi) 8), fs⟩ post := by
+  subst off hi
+  have room : 8 * n + 16 ≤ (8 * k) := by omega
+  have first := frame _ _ (apart.flip.storeField (8 * n) 8 (by omega)).flip
+  have second := frame _ _ (apart.flip.storeField (8 * (n + 1)) 8 (by omega)).flip
+  refine ⟨read.field _ _ room, write.field _ _ room, ?_⟩
+  rw [first, second]
+  apply go
+  rw [show n + 2 = n + 1 + 1 by omega, copyFields, copyFields]
+  exact (code.afterStore 8 _ (safe.storeField (8 * n) 8 (by omega))).afterStore 8 _
+    (safe.storeField (8 * (n + 1)) 8 (by omega))
+
+/-- The constructor's seven pairs fill the original fourteen-word record. -/
 theorem copyStep {pc off hi : Word} {n : Nat} {post : State → Prop}
     (code : Mapped btcdAMD64NewBaseSigVerifierBase btcdAMD64NewBaseSigVerifier
       (copyFields m src dst n))
@@ -43,17 +72,8 @@ theorem copyStep {pc off hi : Word} {n : Nat} {post : State → Prop}
       CheckedArrives p ⟨pc, r, f,
         storeLE 8 (storeLE 8 (copyFields m src dst n) (dst + off)
           (readLE (copyFields m src dst n) (src + off) 8)) (dst + hi)
-          (readLE (copyFields m src dst n) (src + hi) 8), fs⟩ post := by
-  subst off hi
-  have room : 8 * n + 16 ≤ 112 := by omega
-  have frame := copyFields_framed m src dst n (by omega)
-  have first := frame _ _ (apart.flip.storeField (8 * n) 8 (by omega)).flip
-  have second := frame _ _ (apart.flip.storeField (8 * (n + 1)) 8 (by omega)).flip
-  refine ⟨read.field _ _ room, write.field _ _ room, ?_⟩
-  rw [first, second]
-  apply go
-  rw [show n + 2 = n + 1 + 1 by omega, copyFields, copyFields]
-  exact (code.afterStore 8 _ (safe.storeField (8 * n) 8 (by omega))).afterStore 8 _
-    (safe.storeField (8 * (n + 1)) 8 (by omega))
+          (readLE (copyFields m src dst n) (src + hi) 8), fs⟩ post :=
+  copyRangeStep (k := 14) code safe apart read write index high fit
+    (copyFields_framed _ _ _ n (by omega)) go
 
 end BtcLean.Impl.ISA.X86.Execute

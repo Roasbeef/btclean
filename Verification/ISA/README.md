@@ -1597,6 +1597,15 @@ services remain modeled, with arbitrary stack scratch. This stops before
 the caller chooses a verification path or computes a signature hash.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierConstructed`.
 
+[X86.Execute.copiedResult](../../BtcLean/Impl/ISA/X86/ExecuteObjectMove.lean)
+checks the x86-64 handler from the constructor return at +2010.
+Two linked 69-byte regions each copy 36 words, first from the caller's
+result area to SP+728, then to the active verifier at SP+424. The
+original interface selects +2318 for verification setup or +2214 for
+error handling. This local result requires a mapped handler and caller
+frame and ends before either subsequent call.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteObjectMove`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

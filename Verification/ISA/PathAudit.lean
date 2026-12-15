@@ -916,6 +916,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessVerifierRecord
 import BtcLean.Impl.ISA.X86.ExecuteConstructorSame
 import BtcLean.Impl.ISA.X86.ExecuteConstructorReturn
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifierConstructed
+import BtcLean.Impl.ISA.X86.ExecuteObjectMove
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -4550,6 +4551,7 @@ private def forEachCheckedPath
     ``ISA.X86.Execute.selectedResult,
     ``ISA.X86.Execute.constructorReturn,
     ``ISA.X86.EngineWitness.KeyHash.verifierConstructed_of_weight,
+    ``ISA.X86.Execute.copiedResult,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -8460,6 +8462,35 @@ private def forEachCheckedPath
           ``ISA.X86.Execute.zeroResultGroup, ``ISA.X86.Execute.zeroOutput,
           ``ISA.X86.Execute.publishRecord, ``ISA.X86.Execute.returnConstructor,
           ``ISA.X86.Execute.constructorResult] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Execute.copiedResult then
+      for (caller, parts) in [
+          (n, [``ISA.X86.Execute.moveObject, ``ISA.X86.Execute.objectBranch,
+            ``ISA.X86.Execute.verifierMoves_framed, ``ISA.X86.Eval.preserve]),
+          (``ISA.X86.Execute.moveObject, [``ISA.X86.Execute.pointObject,
+            ``ISA.X86.Execute.objectLoop, ``ISA.X86.Execute.objectCode_eq, ``ISA.region_mapped]),
+          (``ISA.X86.Execute.pointObject, [``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.objectBranch, [``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.objectLoop, [``ISA.Core.Copy.run, ``ISA.X86.Execute.copyFields_append,
+            ``ISA.X86.Execute.objectEnd, ``ISA.X86.Execute.copyFields_span]),
+          (``ISA.X86.Execute.objectGroup, [``ISA.X86.checked_arrives_block,
+            ``ISA.X86.Execute.copyRangeStep, ``ISA.X86.Execute.copyFields_span]),
+          (``ISA.X86.Execute.objectEnd, [``ISA.X86.checked_arrives_block,
+            ``ISA.X86.Execute.copyRangeStep, ``ISA.X86.Execute.copyFields_span]),
+          (``ISA.X86.Execute.copyFields_append, [``ISA.X86.Execute.copyFields_span]),
+          (``ISA.X86.Execute.verifierMoves_framed, [``ISA.X86.Execute.copyFields_span]),
+          (``ISA.X86.Execute.copyStep, [``ISA.X86.Execute.copyFields_framed,
+            ``ISA.X86.Execute.copyRangeStep]),
+          (``ISA.X86.Execute.copyFields_framed, [``ISA.X86.Execute.copyFields_span]),
+          (``ISA.X86.Execute.copyFields_word, [``ISA.X86.Execute.copyFields_slot])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.X86.Execute.copyFields, ``ISA.X86.Execute.copyRangeStep,
+          ``ISA.X86.Execute.objectCode_eq, ``ISA.X86.Execute.objectGroup,
+          ``ISA.X86.Execute.objectEnd, ``ISA.X86.Execute.objectBranch,
+          ``ISA.X86.Execute.verifierMoves, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt, ``ISA.SpendImages.btcdAMD64OpcodeCheckSig] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [

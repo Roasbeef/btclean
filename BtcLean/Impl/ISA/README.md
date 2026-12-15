@@ -1185,6 +1185,10 @@ Checked claims:
   interface selects the actual base verifier and its hash-type byte.
   Failure forwards the original error and excludes independent ECDSA
   verification for every digest.
+* [X86.Execute.copiedResult](X86/ExecuteObjectMove.lean)
+  checks both x86-64 CHECKSIG copies of the 288-byte result.
+  The handler reloads its engine and signature length and tests
+  the interface returned by the constructor.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

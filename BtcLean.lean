@@ -2035,6 +2035,12 @@ import BtcLean.Impl.ISA.X86.EngineWitnessConstructedFields
 import BtcLean.Impl.ISA.X86.EngineWitnessConstructedResult
 import BtcLean.Impl.ISA.X86.EngineWitnessConstructedInputs
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifierConstructed
+import BtcLean.Impl.ISA.X86.ExecuteObjectGroup
+import BtcLean.Impl.ISA.X86.ExecuteObjectEnd
+import BtcLean.Impl.ISA.X86.ExecuteObjectLoop
+import BtcLean.Impl.ISA.X86.ExecuteObjectSite
+import BtcLean.Impl.ISA.X86.ExecuteObjectTest
+import BtcLean.Impl.ISA.X86.ExecuteObjectMove
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
