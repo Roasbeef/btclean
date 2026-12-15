@@ -7412,6 +7412,14 @@ the pushed link. At +13830, all four slots are free and the reader
 retains its full capacity. The Boolean has yet to be pushed.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerEmpty`.
 
+For a matching public key with an invalid tag or length, the
+interpreter reads its zero result byte and selects the initialized
+false vector. Both zero-length branches skip allocating and copying
+payload bytes. The checked opcode test reaches the ordinary depth
+check. At +723 the stack contains one empty vector in four slots.
+The final interpreter and verifier returns remain separate steps.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerStack`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

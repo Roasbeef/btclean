@@ -2117,6 +2117,10 @@ Checked claims:
   checks the two sized deletes after the signature helper returns,
   leaving four available slots in the original array, both caller
   frames and the false result at EvalScript +13830.
+* [X86.Verify.SequencePool.KeyHash.rejectKeyStack](X86/VerifyUnlockCheckerStack.lean)
+  checks that the linked CHECKSIG publishes one empty stack item
+  for a matching public key with a bad tag or length. The measured
+  depth, final cursor and reader survive at EvalScript +723.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
