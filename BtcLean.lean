@@ -3597,6 +3597,12 @@ import BtcLean.Impl.ISA.Core.LegacyBody
 import BtcLean.Impl.ISA.Core.LegacyImage
 import BtcLean.Impl.ISA.Core.LegacyFinality
 import BtcLean.Impl.ISA.Core.LegacyExample
+import BtcLean.Impl.ISA.Core.LegacyReadbackRecord
+import BtcLean.Impl.ISA.Core.LegacyReadback
+import BtcLean.Impl.ISA.Core.LegacyEncoded
+import BtcLean.Impl.ISA.Core.LegacyEncodedKeyHash
+import BtcLean.Impl.ISA.Core.LegacyEncodedAgreement
+import BtcLean.Impl.ISA.Core.LegacyReadbackExample
 import BtcLean.Impl.ISA.Core.Storage
 import BtcLean.Impl.ISA.Core.CounterFrame
 import BtcLean.Impl.ISA.Core.CounterContext

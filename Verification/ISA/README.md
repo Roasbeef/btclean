@@ -514,6 +514,31 @@ verdict. Each machine must still preserve the caller bytes and check
 its own accesses.
 Replay with `lake build BtcLean.Impl.ISA.Core.LegacyExample BtcLean.Impl.ISA.Core.LegacyFinality`.
 
+[Core's transaction reader](../../BtcLean/Impl/ISA/Core/LegacyReadback.lean)
+takes only memory and a header address. It counts the records from the
+vector endpoints and reads each script from its prevector. For any
+bounded body satisfying `Legacy.BodyAt`, this reconstructs every field
+and determines the body uniquely. The
+[signing reader](../../BtcLean/Impl/ISA/Core/LegacyEncoded.lean) reads
+the checker index and transaction pointer. For a valid input it returns
+the independent preimage when the supplied script code uses its ordinary
+wire encoding. Missing-output SINGLE gives no preimage and the constant
+one regardless of the script object.
+
+[Both P2PKH script forms](../../BtcLean/Impl/ISA/Core/LegacyEncodedKeyHash.lean)
+meet the encoding condition. For a transaction in a block within the
+weight limit, two pushes and a matching key hash, `agrees_of_weight`
+relates the functional signature test to `scriptCheck .none`. It requires
+the ordered spent outputs, preserved caller bytes, the two stack vectors
+and the processed script. [The btcd comparison](../../BtcLean/Impl/ISA/Core/LegacyEncodedAgreement.lean)
+identifies the same digest and ECDSA test on a separate verifier image.
+[Examples](../../BtcLean/Impl/ISA/Core/LegacyReadbackExample.lean)
+cover empty vectors, a one-MiB script after an empty output script and
+SINGLE with ANYONECANPAY on each side of the output count. Linked
+execution, access safety and the implementation of the cryptographic
+calls remain separate obligations.
+Replay with `lake build BtcLean.Impl.ISA.Core.LegacyReadbackExample BtcLean.Impl.ISA.Core.LegacyEncodedAgreement`.
+
 The [legacy btcd records](../../BtcLean/Impl/ISA/Spend/TxRecord.lean)
 keep each outpoint, sequence, amount and script slice header. The
 [record arrays](../../BtcLean/Impl/ISA/Spend/TxRecordArray.lean) use

@@ -1304,6 +1304,12 @@ import BtcLean.Impl.ISA.Core.LegacyBody
 import BtcLean.Impl.ISA.Core.LegacyImage
 import BtcLean.Impl.ISA.Core.LegacyFinality
 import BtcLean.Impl.ISA.Core.LegacyExample
+import BtcLean.Impl.ISA.Core.LegacyReadbackRecord
+import BtcLean.Impl.ISA.Core.LegacyReadback
+import BtcLean.Impl.ISA.Core.LegacyEncoded
+import BtcLean.Impl.ISA.Core.LegacyEncodedKeyHash
+import BtcLean.Impl.ISA.Core.LegacyEncodedAgreement
+import BtcLean.Impl.ISA.Core.LegacyReadbackExample
 import BtcLean.Impl.ISA.Spend.TxLimits
 import BtcLean.Impl.ISA.Spend.SplitPush
 import BtcLean.Impl.ISA.Spend.SequenceFour
@@ -6056,6 +6062,14 @@ private def forEachCheckedPath
     ``ISA.Spend.LegacyVerifier.At.agrees,
     ``ISA.Spend.TxFixture.bodyAt,
     ``ISA.RV64.EngineWitness.Segment.Installed.subset,
+    ``ISA.Core.Legacy.Readback.unique,
+    ``ISA.Core.Legacy.Readback.agrees_of_weight,
+    ``ISA.Core.Legacy.Readback.sameInputs,
+    ``ISA.Core.Legacy.Readback.sameSignatureTest,
+    ``ISA.Core.Legacy.Readback.Example.emptyVectors,
+    ``ISA.Core.Legacy.Readback.Example.maximumOutput,
+    ``ISA.Core.Legacy.Readback.Example.missingSingle,
+    ``ISA.Core.Legacy.Readback.Example.presentSingle,
     ``ISA.Core.Legacy.fields_of_weight,
     ``ISA.Core.Legacy.Example.selected,
     ``ISA.Core.Legacy.Example.secondOutput,
@@ -6192,6 +6206,63 @@ private def forEachCheckedPath
           throwError "{n} omits the common listed bytes of {part}"
       unless used.contains ``ISA.RV64.EngineWitness.Segment.installedWith do
         throwError "{n} omits the overlaid memory readback"
+    if n == ``ISA.Core.Legacy.Readback.unique then
+      for (caller, parts) in [
+          (n, [``ISA.Core.Legacy.Readback.readBody]),
+          (``ISA.Core.Legacy.Readback.readBody, [``ISA.Core.Legacy.HeaderAt.sizes,
+            ``ISA.Core.Legacy.Readback.readVector, ``ISA.Core.Legacy.Readback.readInput,
+            ``ISA.Core.Legacy.Readback.readOutput]),
+          (``ISA.Core.Legacy.Readback.readInput, [``ISA.Core.Legacy.Readback.readScript,
+            ``ISA.ShaReply.reads]),
+          (``ISA.Core.Legacy.Readback.readOutput, [``ISA.Core.Legacy.Readback.readScript]),
+          (``ISA.Core.Legacy.Readback.readScript, [``ISA.Core.Legacy.Readback.readLocation,
+            ``ISA.ShaReply.reads])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Core.Legacy.Readback.agrees_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.Core.Legacy.fields, ``ISA.Spend.TxLimits.of_weight,
+            ``ISA.Core.Legacy.Readback.readItem, ``ISA.Core.Legacy.Readback.keyHashDigest,
+            ``ISA.Spend.scriptCheck_keyHashCode]),
+          (``ISA.Core.Legacy.Readback.keyHashDigest, [``ISA.Core.Legacy.Readback.hash_eq,
+            ``ISA.Spend.LegacyInputs.keyHash_encoded]),
+          (``ISA.Core.Legacy.Readback.hash_eq, [``ISA.Core.Legacy.Readback.singleMissing,
+            ``ISA.Core.Legacy.Readback.encoded, ``BtcLean.Script.Sighash.legacy_single_bug,
+            ``BtcLean.Script.Sighash.legacy_eq_digest]),
+          (``ISA.Core.Legacy.Readback.encoded, [``ISA.Core.Legacy.Readback.readChecker,
+            ``ISA.Core.Legacy.Readback.readScript, ``ISA.Spend.LegacySigning.preimage]),
+          (``ISA.Core.Legacy.Readback.singleMissing, [``ISA.Core.Legacy.Readback.readChecker]),
+          (``ISA.Core.Legacy.Readback.readChecker, [``ISA.Core.Legacy.Readback.readBody])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Core.Legacy.Readback.signingBytes, ``ISA.Core.Legacy.Readback.item,
+          ``ISA.Core.Legacy.kept, ``ISA.Spend.LegacyInputs.encode_signing,
+          ``ISA.Spend.LegacyOutputs.encode_signing, ``ISA.Spend.scriptCheck_keyHash] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.Readback.sameInputs ||
+        n == ``ISA.Core.Legacy.Readback.sameSignatureTest then
+      for part in [``ISA.Spend.TxRead.readBody, ``ISA.Core.Legacy.Readback.readBody,
+          ``ISA.Spend.LegacyVerifier.At.code, ``ISA.Core.Legacy.Readback.readScript] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.Readback.sameSignatureTest then
+      for part in [``ISA.Core.Legacy.Readback.sameDigest, ``ISA.Spend.LegacyVerifier.At.digest,
+          ``ISA.Core.Legacy.Readback.keyHashDigest, ``ISA.Core.Legacy.Readback.readItem] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.Readback.Example.emptyVectors ||
+        n == ``ISA.Core.Legacy.Readback.Example.maximumOutput ||
+        n == ``ISA.Core.Legacy.Readback.Example.missingSingle ||
+        n == ``ISA.Core.Legacy.Readback.Example.presentSingle then
+      for part in [``ISA.Core.Legacy.image, ``ISA.Core.Legacy.bodyAt,
+          ``ISA.Core.Legacy.Readback.readBody] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.Readback.Example.missingSingle then
+      unless used.contains ``ISA.Core.Legacy.Readback.singleMissing do
+        throwError "{n} omits the exceptional SINGLE case"
+    if n == ``ISA.Core.Legacy.Readback.Example.presentSingle then
+      unless used.contains ``ISA.Core.Legacy.Readback.encoded do
+        throwError "{n} omits the ordinary SINGLE preimage"
     if n == ``ISA.Core.Legacy.fields_of_weight then
       for (caller, parts) in [
           (n, [``ISA.Spend.TxLimits.of_weight, ``ISA.Core.Legacy.fields]),

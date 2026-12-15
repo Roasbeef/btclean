@@ -2327,6 +2327,11 @@ Checked claims:
 * [Core.Legacy.fields_of_weight](Core/LegacyImage.lean)
   recovers the checker arguments and the transaction's legacy fields
   from preserved caller bytes. Both targets use the same layout.
+* [Core.Legacy.Readback.readBody](Core/LegacyReadback.lean) reconstructs
+  the complete stripped transaction from Core's two vector headers and
+  records. The [two functional readers](Core/LegacyEncodedAgreement.lean)
+  give the same legacy P2PKH signature test when they represent the
+  same input, operands and processed program.
 * [TxFixture.bodyAt](Spend/TxBodyAt.lean) recovers every record and
   script byte of a stripped transaction in either btcd caller layout.
   [BodyAt.moved](Spend/TxView.lean) transfers this view to a copy

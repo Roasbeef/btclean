@@ -18,6 +18,20 @@ Checked claims:
   [Legacy.BodyAt.finality](LegacyFinality.lean) recovers the heap
   used by both finality proofs. The same caller bytes can therefore
   supply the input sequence to finality and legacy signature hashing.
+* [Legacy.Readback.readBody](LegacyReadback.lean) recovers the original
+  stripped transaction from memory and its header address. The
+  [record reader](LegacyReadbackRecord.lean) handles both inline and
+  external scripts. `unique` proves that two bounded bodies represented
+  at that address in the same memory coincide.
+* [Legacy.Readback.encoded](LegacyEncoded.lean) recovers the legacy
+  preimage when the processed script uses its ordinary wire encoding.
+  `singleMissing` gives the constant one without reading that script.
+  [Legacy.Readback.agrees_of_weight](LegacyEncodedKeyHash.lean) proves
+  the matching P2PKH verdict with flags clear from a preserved checker,
+  two represented pushes and the script after signature deletion.
+  [Legacy.Readback.sameSignatureTest](LegacyEncodedAgreement.lean)
+  equates the signature tests computed on Core and btcd memory. The
+  linked paths still have to establish those views and return the result.
 * [StackItems](StackItems.lean) records the address and bytes of
   each nonempty payload in push order. [Owned.append](StackItemsOwned.lean)
   and [Contents.append](StackItemsAppend.lean) extend the stack after
