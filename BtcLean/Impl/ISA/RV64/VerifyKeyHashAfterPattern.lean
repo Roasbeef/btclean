@@ -44,6 +44,8 @@ structure Cleaned (array data : Word) (n : Nat) (s t : State) : Prop where
   pc : t.pc = coreRV64EvalCheckSigBase + 484
   /-- Both vector arguments, checker and clear flags are available. -/
   live : CheckLive array t.regs
+  /-- Both fixed registers are preserved across cleanup. -/
+  globals : GlobalRegs s.regs t.regs
   /-- The visible client memory is unchanged by the scoped release. -/
   mem : t.mem = s.mem
 
@@ -56,7 +58,7 @@ theorem Deleted.cleanup (h : Deleted hash signature s t) (call : AtDelete array 
   have code := h.image.mapped size (imageIndex coreRV64EvalCheckSigBase) rfl (by decide +kernel)
   have ex := executable .checkSig (by decide +kernel)
   have pattern := h.pattern pat
-  obtain ⟨a, start, pc, live, count, mem⟩ :=
+  obtain ⟨a, start, pc, live, count, fixed, mem⟩ :=
     releaseTest code ex (call.live.restored h.restored) h.count pattern
   rw [← h.pc] at start
   obtain ⟨_, _, _, addr, ptr⟩ := pattern
@@ -64,9 +66,10 @@ theorem Deleted.cleanup (h : Deleted hash signature s t) (call : AtDelete array 
   unfold patternData at addr
   by_cases short : (Script.pushEncoding signature).length ≤ 28
   · rw [ite_eq_left short] at pc addr
-    obtain ⟨u, path, last, regs, same⟩ := inlineNext (start.mapped code ex.2) ex live count small
+    obtain ⟨u, path, last, regs, kept, same⟩ :=
+      inlineNext (start.mapped code ex.2) ex live count small
     rw [← pc] at path
-    refine ⟨u, ?_, last, regs, same.trans mem⟩
+    refine ⟨u, ?_, last, regs, fixed.trans kept, same.trans mem⟩
     rw [ite_eq_left short]
     exact ⟨addr, start.trans path⟩
   rw [ite_eq_right short] at pc addr
@@ -75,9 +78,9 @@ theorem Deleted.cleanup (h : Deleted hash signature s t) (call : AtDelete array 
     rw [patternSame size] at short
     contradiction
   rw [num, ite_eq_right ne] at count
-  obtain ⟨u, released, last, regs, same⟩ := freePattern pc live count
+  obtain ⟨u, released, last, regs, kept, same⟩ := freePattern pc live count
     (mem.symm ▸ ptr (by omega)) (h.image.trace start) size
-  refine ⟨u, ?_, last, regs, same.trans mem⟩
+  refine ⟨u, ?_, last, regs, fixed.trans kept, same.trans mem⟩
   rw [ite_eq_right short]
   exact ⟨addr, a, start, released⟩
 

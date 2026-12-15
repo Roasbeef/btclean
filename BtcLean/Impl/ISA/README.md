@@ -2401,6 +2401,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachChecker](RV64/VerifyKeyHashCheckerEntry.lean)
+  checks both RV64 encoding returns and the indirect transaction checker
+  call with the original signature, key and script code.
 * [RV64.VerifySplitFixture.KeyHash.reachEncodingSite](RV64/VerifyKeyHashEncodingSite.lean)
   checks cleanup of the signature object on RV64 and recovers both
   relocated methods at the first encoding call.

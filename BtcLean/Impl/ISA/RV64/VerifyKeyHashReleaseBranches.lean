@@ -40,17 +40,18 @@ theorem inlineNext
     (ex : TextAccess permissions coreRV64EvalCheckSigBase coreRV64EvalCheckSig.size)
     (live : CheckLive array q) (count : q 24 = word removed) (bound : removed ≤ 1) :
     CheckedArrives permissions ⟨coreRV64EvalCheckSigBase + 406, q, m⟩ (fun t =>
-      t.pc = coreRV64EvalCheckSigBase + 484 ∧ CheckLive array t.regs ∧ t.mem = m) := by
+      t.pc = coreRV64EvalCheckSigBase + 484 ∧ CheckLive array t.regs ∧
+      GlobalRegs q t.regs ∧ t.mem = m) := by
   rv_window mapped ex
   rw [count]
   interval_cases removed
   · rw [ite_eq_left (by decide)]
-    exact ⟨_, .refl, rfl, live, rfl⟩
+    exact ⟨_, .refl, rfl, live, ⟨rfl, rfl⟩, rfl⟩
   rw [ite_eq_right (by decide)]
   rv_window mapped ex
   obtain ⟨top, version, flags, sig, key, guard, err, dst, checker⟩ := live
   rw [flags]
-  exact ⟨_, .refl, rfl, ⟨top, version, flags, sig, key, guard, err, dst, checker⟩, rfl⟩
+  exact ⟨_, .refl, rfl, ⟨top, version, flags, sig, key, guard, err, dst, checker⟩, ⟨rfl, rfl⟩, rfl⟩
 
 /-- The release loads the pattern pointer from the second object.
 The call preserves the scan count and the interpreter arguments. -/
@@ -61,13 +62,14 @@ theorem callFree
     (ptr : readLE m pushObject 8 = signatureBuffer) :
     CheckedArrives permissions ⟨coreRV64EvalCheckSigBase + 594, q, m⟩ (fun t =>
       t.pc = coreRV64FreePLTBase ∧ t.regs 1 = coreRV64EvalCheckSigBase + 604 ∧
-      CheckLive array t.regs ∧ t.regs 24 = 0 ∧ t.regs 10 = signatureBuffer ∧ t.mem = m) := by
+      CheckLive array t.regs ∧ t.regs 24 = 0 ∧ t.regs 10 = signatureBuffer ∧
+      GlobalRegs q t.regs ∧ t.mem = m) := by
   obtain ⟨top, version, flags, sig, key, guard, err, dst, checker⟩ := live
   rv_window mapped ex
   rw [top]
   erw [ptr]
   exact ⟨access (by decide), _, .refl, rfl, rfl,
-    ⟨top, version, flags, sig, key, guard, err, dst, checker⟩, count, rfl, rfl⟩
+    ⟨top, version, flags, sig, key, guard, err, dst, checker⟩, count, rfl, ⟨rfl, rfl⟩, rfl⟩
 
 /-- The zero count after a release skips the flag check and joins
 the same encoding site as the inline branch. -/
@@ -76,10 +78,11 @@ theorem freedNext
     (ex : TextAccess permissions coreRV64EvalCheckSigBase coreRV64EvalCheckSig.size)
     (live : CheckLive array q) (count : q 24 = 0) :
     CheckedArrives permissions ⟨coreRV64EvalCheckSigBase + 604, q, m⟩ (fun t =>
-      t.pc = coreRV64EvalCheckSigBase + 484 ∧ CheckLive array t.regs ∧ t.mem = m) := by
+      t.pc = coreRV64EvalCheckSigBase + 484 ∧ CheckLive array t.regs ∧
+      GlobalRegs q t.regs ∧ t.mem = m) := by
   rv_window mapped ex
   rw [count, ite_eq_right (by decide)]
   rv_window mapped ex
-  exact ⟨_, .refl, rfl, live, rfl⟩
+  exact ⟨_, .refl, rfl, live, ⟨rfl, rfl⟩, rfl⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

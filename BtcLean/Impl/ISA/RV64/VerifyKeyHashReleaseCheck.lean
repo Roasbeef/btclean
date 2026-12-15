@@ -32,6 +32,19 @@ open Core.SequencePool (signatureBuffer)
 variable {data : Word} {back out : State} {idx len removed : Nat}
   {kept : List UInt8}
 
+/-- The global pointer and thread pointer have their original values. -/
+def GlobalRegs (r q : Nat → Word) : Prop :=
+  q 3 = r 3 ∧ q 4 = r 4
+
+/-- Two segments that preserve both fixed registers compose. -/
+theorem GlobalRegs.trans {p : Nat → Word} (first : GlobalRegs r q) (last : GlobalRegs q p) :
+    GlobalRegs r p :=
+  ⟨last.1.trans first.1, last.2.trans first.2⟩
+
+/-- A full ABI restoration preserves both fixed registers. -/
+theorem GlobalRegs.of_restored (keep : GetOp.Restored r q) : GlobalRegs r q :=
+  ⟨keep.2.2.1, keep.2.2.2.1⟩
+
 /-- The locking-script publication leaves the adjacent signature
 object's size word and any external data pointer unchanged. -/
 theorem Deleted.pattern (h : Deleted hash signature s t)
@@ -49,7 +62,8 @@ theorem releaseTest
     (pat : PatternAt m data n) :
     CheckedArrives permissions ⟨coreRV64EvalCheckSigBase + 396, q, m⟩ (fun t =>
       t.pc = coreRV64EvalCheckSigBase + (if n ≤ 28 then 406 else 594) ∧
-      CheckLive array t.regs ∧ t.regs 24 = word removed ∧ t.mem = m) := by
+      CheckLive array t.regs ∧ t.regs 24 = word removed ∧
+      GlobalRegs q t.regs ∧ t.mem = m) := by
   obtain ⟨_, bound, len, _⟩ := pat
   obtain ⟨top, version, flags, sig, key, guard, err, dst, checker⟩ := live
   have limit := patternCount_small bound
@@ -60,7 +74,7 @@ theorem releaseTest
   erw [len]
   rw [Tokenizer.extend_small (by omega), value]
   refine ⟨access (by decide), _, .refl, ?_,
-    ⟨top, version, flags, sig, key, guard, err, dst, checker⟩, count, rfl⟩
+    ⟨top, version, flags, sig, key, guard, err, dst, checker⟩, count, ⟨rfl, rfl⟩, rfl⟩
   dsimp only
   simp only [patternCount, show (28 : Word).toNat = 28 from rfl, decide_eq_true_eq]
   split_ifs <;> first | rfl | omega

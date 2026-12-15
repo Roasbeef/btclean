@@ -4427,6 +4427,15 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 transaction checker entry](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCheckerEntry.lean)
+binds the two encoding loads and both real RETs before the checked
+indirect call. With flags clear, these two encoding routines return
+one. The loaded checker and its first virtual slot select
+`CheckECDSASignature` at the pinned address, with the original vectors
+and independently derived script code. The method's signature decision
+and transaction binding remain open. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashCheckerEntry`.
+
 The [RV64 encoding site](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashEncodingSite.lean)
 retains both input vectors and the independent script in the caller.
 Only a signature push larger than 28 bytes reaches the resolved free
