@@ -36,9 +36,9 @@ structure TxTypeInfo (m : Memory) (typ ptr width prefixSize : Word) : Prop where
   pointerPrefix : readLE m (ptr + 8) 8 = 8
   /-- The table entry has eight-byte alignment. -/
   pointerAlign : readLE m (ptr + 21) 1 = 8
-  /-- The table entry kind is pointer. -/
+  /-- The table elements have pointer type. -/
   pointerKind : readLE m (ptr + 23) 1 = 22
-  /-- The table entry points to the same record type. -/
+  /-- The pointer descriptor names this record type as its element. -/
   element : readLE m (ptr + 48) 8 = typ
 
 variable {m : Memory}

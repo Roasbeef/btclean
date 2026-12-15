@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.Core.CheckerFields
   Checked claims:
   * The checked path consumes the last byte and reaches SignatureHash.
   * A disjoint checker retains all fields, including the referenced
-    amount, while the two argument words and link remain readable.
+    amount. The stack holds the two arguments and the link.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Eval.Checker

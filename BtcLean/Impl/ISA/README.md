@@ -809,8 +809,9 @@ Checked claims:
   the 32-byte array type for legacy SINGLE without a corresponding
   output. Each array points to the byte type from its own executable.
 * [TxTypeInfo](TxTypeInfo.lean) checks the input and output record sizes
-  and both pointer types for the Go transaction copy. Each table entry
-  points to the corresponding record type in the same executable.
+  and both pointer types for the Go transaction copy. The element field
+  of each pointer descriptor names the record type in that executable.
+  The live table entries hold pointers to record instances.
 * [TrueInfo.rv64 and TrueInfo.amd64](TrueInfo.lean) read the array
   descriptors for a true result. Both name a single byte and the
   matching executable's byte type.
@@ -2155,7 +2156,7 @@ Checked claims:
 * [X86.Verify.SequencePool.KeyHash.reachCopiedKey](X86/VerifyUnlockCheckerKey.lean)
   follows the matching shape through the word copy, final byte
   and second tag test. At +167 every byte in the local key comes
-  from the second input. The original signature remains in slot zero.
+  from the second unlocking push. The signature stays in slot zero.
 * [X86.Eval.Checker.signatureRequest](X86/EvalCheckerSigRequest.lean)
   uses the measured signature length to call operator new. A one-byte
   copy uses a direct store. Longer copies call the linked memmove stub.

@@ -28,8 +28,8 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m : Memory} {f : Flags} {r : Nat → Word}
   {base sp fs obj : Word}
 
-/-- A single byte is loaded from the signature and stored in its own
-allocation. The checker then reaches the endpoint update at +299. -/
+/-- A signature byte is stored at the writable destination. The
+checker then reaches the endpoint update at +299. -/
 theorem signatureByte
     (code : Mapped base coreAMD64CheckECDSASignature m)
     (ex : UserSpan p.executable base coreAMD64CheckECDSASignature.size)

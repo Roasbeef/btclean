@@ -7679,9 +7679,9 @@ starts at +299 with a nonempty copy. R8 receives its last byte.
 The checker reads the transaction and input index at offsets 8
 and 20, puts the address of offset 24 into R9 and pushes the cache
 word from offset 32. Version zero skips the witness amount test.
-With a represented checker, the callee can read the amount through
-R9 and a null cache above the link to +393. The callee's digest
-and the signature verdict remain open.
+For a disjoint checker and 32-bit index the memory at R9 holds the
+spent amount. The stack holds a null cache and a link to +393. The
+callee's access, return, digest and signature verdict remain open.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalCheckerHashEntry`.
 
 The [x86-64 checker rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerReject.lean)

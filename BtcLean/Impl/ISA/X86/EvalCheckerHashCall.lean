@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.X86.EvalCheckerShape
   Two stack arguments precede the link written by CALL.
 
   Checked claims:
-  * The linked call targets SignatureHash and returns to +393.
+  * The call enters SignatureHash and saves +393 as its return address.
   * The call passes the observed fields, hash type and script code.
   * The stack contains the link, version zero and original cache word.
 -/

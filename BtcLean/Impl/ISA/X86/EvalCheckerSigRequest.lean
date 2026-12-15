@@ -39,7 +39,7 @@ def requestSaves (m : Memory) (sp : Word) (n : Nat) : Memory :=
   storeLE 8 c (sp - 8) (coreAMD64CheckECDSASignatureBase + 229)
 
 /-- The signature-copy request reaches the linked allocator with its
-actual size, link, base mode and all callee-saved fields intact. -/
+actual size, link, R13 and all callee-saved fields intact. -/
 theorem signatureRequest {n : Nat}
     (code : Mapped coreAMD64CheckECDSASignatureBase coreAMD64CheckECDSASignature m)
     (ex : UserSpan p.executable coreAMD64CheckECDSASignatureBase coreAMD64CheckECDSASignature.size)

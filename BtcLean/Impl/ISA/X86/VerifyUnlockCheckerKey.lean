@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerReject
 /-!
   # The original key in the x86-64 checker frame
 
-  A matching shape permits the checker to copy the second input.
+  A matching shape permits a copy of the second unlocking push.
   The live allocation supplies the readable key span and puts it
   above the local frame. The checked call supplies a clear DF.
 
