@@ -306,6 +306,16 @@ compares each of the eight original header words, including both slice
 capacities, across two memories representing the same transaction.
 Replay with `lake build BtcLean.Impl.ISA.Spend.TxCopyHeader`.
 
+[TxCopy.OutputPass.encode](../../BtcLean/Impl/ISA/Spend/TxCopyOutputSigning.lean)
+reads an edited output vector from actual table slots and script
+bytes. Each [framed blank](../../BtcLean/Impl/ISA/Spend/TxCopyOutputs.lean)
+sets one record to minus one with a nil script. SINGLE retains the
+selected output after that prefix. NONE needs only a zero length.
+All other modes retain the complete original vector. This memory
+lemma requires the client proofs to supply the edits and the slice
+length. Missing-output SINGLE takes the earlier exceptional path.
+Replay with `lake build BtcLean.Impl.ISA.Spend.TxCopyOutputSigning`.
+
 [Spend.signatureHeader_eq](../../BtcLean/Impl/ISA/Spend/SignaturePush.lean)
 gives both architectures the same header for `Script.pushEncoding`.
 The length alone selects a direct push through 75 bytes, PUSHDATA1

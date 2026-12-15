@@ -2432,6 +2432,9 @@ Checked claims:
   and its script header in the corresponding slot.
 * [TxFixture.BodyAt.sameHeader](Spend/TxCopyHeader.lean)
   identifies every header word in two views of the same transaction.
+* [TxCopy.OutputPass.next](Spend/TxCopyOutputs.lean) checks the effect
+  of each blanked SINGLE output. The [output readback](Spend/TxCopyOutputSigning.lean)
+  gives the exact signing bytes in every ordinary mode.
 * [Spend.PushSequence.signaturePush](Spend/SignaturePush.lean)
   splits the new signature push used by legacy FindAndDelete into
   a one-, two- or three-byte header and the entire original payload.
