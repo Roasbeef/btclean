@@ -4475,6 +4475,16 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 public key test](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBadKey.lean)
+loads both vector pointers and the first data byte at the linked checker.
+The compressed, uncompressed and hybrid tag comparisons agree with
+`Spend.keySize` for every leading byte. If the tag is unsupported or
+the length differs, the method checks its guard and returns zero to
+EvalChecksig at +530. A correct size reaches the key copy at +146.
+Neither branch assumes the signature verdict. Publishing the result
+and returning from VerifyScript are separate obligations.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashBadKey`.
+
 The [RV64 transaction checker entry](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCheckerEntry.lean)
 binds the two encoding loads and both real RETs before the checked
 indirect call. With flags clear, these two encoding routines return

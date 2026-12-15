@@ -209,6 +209,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteScanReach
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteReturned
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashEncodingSite
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCheckerEntry
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBadKey
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
@@ -6100,6 +6101,7 @@ private def forEachCheckedPath
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachDeleted,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachEncodingSite,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachChecker,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.reachBadKey,
     ``ISA.RV64.VerifySplitFixture.KeyHash.readCommitment,
     ``ISA.RV64.VerifySplitFixture.KeyHash.commitmentSupply,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachCommitment,
@@ -14125,6 +14127,45 @@ run_cmd
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.returns_sequence] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reachBadKey then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.VerifySplitFixture.KeyHash.reachChecker,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.extend,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtChecker.reject]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.existsBadKey, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.reachBadKey,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.witness]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.AtChecker.reject, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtChecker.inspect,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.returnBadKey,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckLive.restored]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.AtChecker.inspect, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CodeMemory.keyHeader,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CodeMemory.keyTag,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.checkerStart,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.checkerSpills_frame,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.checkerInside,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CodeMemory.after,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.checkerShape,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.checkerSpills_words]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.checkerShape, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.checkerTag,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.checkerLength]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.checkerStart, [``ISA.RV64.checkedWindow,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.payloadDistinct]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.checkerTag, [``ISA.RV64.checkedWindow,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.tagTests]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.checkerLength, [``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.returnBadKey, [``ISA.RV64.returnsC_block])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_of_decodeAt, ``ISA.Spend.HasKeyShape, ``ISA.Spend.keySize,
+            ``ISA.RV64.VerifySequencePool.respond, ``ISA.RV64.GetOp.checked_getScriptOp,
+            ``ISA.EvalImages.coreRV64CheckECDSASignature,
+            ``ISA.EvalImages.coreRV64TransactionCheckerRelocations,
+            ``ISA.EvalImages.coreRV64EvalCheckSig] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reachChecker then
       for (caller, parts) in [
           (n, [``ISA.RV64.VerifySplitFixture.KeyHash.reachEncodingSite,

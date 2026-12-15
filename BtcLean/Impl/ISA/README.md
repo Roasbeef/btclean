@@ -2428,6 +2428,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachBadKey](RV64/VerifyKeyHashBadKey.lean)
+  follows CheckECDSASignature through its actual false return for
+  any matching key with an unsupported tag or inconsistent length.
 * [RV64.VerifySplitFixture.KeyHash.reachChecker](RV64/VerifyKeyHashCheckerEntry.lean)
   checks both RV64 encoding returns and the indirect transaction checker
   call with the original signature, key and script code.
