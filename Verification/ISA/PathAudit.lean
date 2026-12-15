@@ -1089,6 +1089,13 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSigContinue
 import BtcLean.Impl.ISA.RV64.ExecuteNilData
 import BtcLean.Impl.ISA.RV64.ExecuteNilObserve
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigRejected
+import BtcLean.Impl.ISA.RV64.ExecuteCloneOutput
+import BtcLean.Impl.ISA.RV64.ExecuteCloneClear
+import BtcLean.Impl.ISA.RV64.ExecuteCloneInputs
+import BtcLean.Impl.ISA.RV64.ExecuteCloneRows
+import BtcLean.Impl.ISA.RV64.ExecuteCloneLoop
+import BtcLean.Impl.ISA.RV64.ExecuteCloneAfter
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyCloneRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyStrippedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyStripRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySingleRV64
@@ -6323,6 +6330,7 @@ private def forEachCheckedPath
     ``ISA.RV64.EngineWitness.KeyHash.FindAt.scan,
     ``ISA.RV64.Execute.memEqual,
     ``ISA.Spend.KeyHashFixture.rvReject_of_weight,
+    ``ISA.Spend.KeyHashFixture.rvLegacyClone_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyStripped_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyStrip_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacySingle_of_weight,
@@ -7653,6 +7661,116 @@ private def forEachCheckedPath
           ``ISA.RV64.Execute.leaveWrapper, ``ISA.RV64.Execute.memEqual,
           ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.reject, ``ISA.DigestEqual.agrees,
           ``BtcLean.Script.Interpreter.equal, ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvLegacyClone_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyClone, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvLegacyClone, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyStripped,
+            ``ISA.Spend.KeyHashFixture.RVHashThrough.advance,
+            ``ISA.RV64.EngineWitness.KeyHash.StripReturned.enterClone,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneAt.reserve,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneReserve.saved]),
+          (``ISA.RV64.EngineWitness.KeyHash.StripReturned.enterClone, [
+            ``ISA.RV64.EngineWitness.KeyHash.StripReturned.clone,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneCall.slots,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneCall.bodyAt,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneCall.frame,
+            ``ISA.RV64.EngineWitness.KeyHash.verifierInstalled]),
+          (``ISA.RV64.EngineWitness.KeyHash.CloneCall.slots, [
+            ``ISA.RV64.EngineWitness.KeyHash.StripReturned.saved,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneCall.frame,
+            ``ISA.RV64.EngineWitness.KeyHash.StripReturned.args,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningCut.mem]),
+          (``ISA.RV64.EngineWitness.KeyHash.CloneCall.bodyAt, [
+            ``ISA.Spend.TxFixture.BodyAt.sameHeader, ``ISA.Spend.TxFixture.BodyAt.moved,
+            ``ISA.Spend.TxFixture.bodyAt, ``ISA.RV64.EngineWitness.KeyHash.CloneCall.kept]),
+          (``ISA.RV64.EngineWitness.KeyHash.StripReturned.clone, [
+            ``ISA.RV64.Execute.signingCopy, ``ISA.RV64.EngineWitness.KeyHash.SigningCut.mem,
+            ``ISA.RV64.EngineWitness.KeyHash.StripReturned.frame]),
+          (``ISA.RV64.EngineWitness.KeyHash.CloneAt.reserve, [
+            ``ISA.RV64.Execute.cloneStart, ``ISA.RV64.Execute.cloneReserve,
+            ``ISA.RV64.Execute.cloneJump, ``ISA.RV64.EngineWitness.KeyHash.CloneAt.tx,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneAt.guard]),
+          (``ISA.RV64.EngineWitness.KeyHash.CloneReserve.saved, [
+            ``ISA.RV64.EngineWitness.KeyHash.CloneReserve.mem,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneCall.arg,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneCall.link]),
+          (``ISA.RV64.Execute.signingCopy, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64CalcSignatureHash,
+            ``ISA.SpendImages.btcdRV64ShallowCopyTxBase]),
+          (``ISA.RV64.Execute.cloneStart, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64ShallowCopyTx]),
+          (``ISA.RV64.Execute.cloneReserve, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64ShallowCopyTx,
+            ``ISA.SpendImages.btcdRV64MakeSliceTrampolineBase]),
+          (``ISA.RV64.Execute.cloneJump, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64MakeSliceTrampoline,
+            ``ISA.SpendImages.btcdRV64MakeSliceBase]),
+          (``ISA.RV64.Execute.cloneOutput, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64ShallowCopyTx,
+            ``ISA.SpendImages.btcdRV64MakeSliceTrampolineBase]),
+          (``ISA.RV64.Execute.cloneClear, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64ShallowCopyTx]),
+          (``ISA.RV64.Execute.cloneInputs, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64ShallowCopyTx]),
+          (``ISA.RV64.Execute.cloneRows, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64ShallowCopyTx,
+            ``ISA.SpendImages.btcdRV64MakeSliceTrampolineBase]),
+          (``ISA.RV64.Execute.cloneLoop, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64ShallowCopyTx]),
+          (``ISA.RV64.Execute.cloneAfter, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64ShallowCopyTx,
+            ``ISA.SpendImages.btcdRV64MakeSliceTrampolineBase])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.RV64.EngineWitness.KeyHash.FindAt.finish,
+          ``ISA.RV64.EngineWitness.KeyHash.FindAt.returned,
+          ``ISA.RV64.EngineWitness.KeyHash.FindReturned.back, ``ISA.RV64.Execute.findReturn,
+          ``ISA.RV64.Execute.removalReturn,
+          ``ISA.RV64.EngineWitness.KeyHash.FindTesting.advance,
+          ``ISA.RV64.EngineWitness.KeyHash.FindView.opEnd,
+          ``ISA.RV64.EngineWitness.KeyHash.FindAt.emit, ``ISA.RV64.Execute.smallMemEqual,
+          ``ISA.SpendImages.btcdRV64ScriptOpEnd, ``ISA.SpendImages.btcdRV64FindAndDelete,
+          ``ISA.SpendImages.btcdRV64Memmove, ``ISA.SpendImages.btcdRV64MakeSlice,
+          ``ISA.SpendImages.btcdRV64RemoveSignature, ``ISA.SpendImages.btcdRV64PushEncoding,
+          ``ISA.LegacyBuffer.move, ``ISA.LegacyBuffer.clear, ``ISA.Spend.keyHashPatternAt,
+          ``ISA.RV64.Execute.callSigVerifier, ``ISA.RV64.NewEngine.returns_unlessHash,
+          ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.checkSig,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.EngineWitness.KeyHash.LegacyMethod.inputs,
+          ``ISA.RV64.EngineWitness.KeyHash.Routed.legacy,
+          ``ISA.RV64.EngineWitness.KeyHash.verifierParsed, ``ISA.Spend.TxRead.readBody,
+          ``ISA.Spend.findAndDelete_keyHashCode, ``BtcLean.Script.Sighash.legacyBody,
+          ``BtcLean.Secp256k1.Ecdsa.verifyEncoded,
+          ``ISA.RV64.EngineWitness.KeyHash.signingImages, ``ISA.SpendImages.btcdRV64SingleType,
+          ``ISA.SpendImages.btcdRV64RemoveOpcodeRaw, ``ISA.SpendImages.btcdRV64ShallowCopyTx,
+          ``ISA.SpendImages.btcdRV64CalcSignatureHash, ``ISA.RV64.Execute.callLegacyDigest,
+          ``ISA.RV64.EngineWitness.KeyHash.LegacySite.bodyAt, ``ISA.RV64.Execute.signingSelect,
+          ``ISA.RV64.Execute.signingSave, ``ISA.RV64.Execute.callStrip,
+          ``ISA.RV64.Execute.stripSave, ``ISA.RV64.Execute.stripClear,
+          ``ISA.RV64.Execute.stripSetup, ``ISA.RV64.Execute.stripInvoke,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningCut.source,
+          ``ISA.RV64.EngineWitness.KeyHash.StripAt.invoke,
+          ``ISA.TokenizerImages.btcdRV64NextBase, ``ISA.RV64.NewEngine.tokenizer_fresh,
+          ``ISA.RV64.Execute.stripContinue, ``ISA.RV64.Execute.stripExit,
+          ``ISA.RV64.EngineWitness.KeyHash.StripWalk.returned,
+          ``ISA.RV64.EngineWitness.KeyHash.StripReply.finish,
+          ``ISA.RV64.EngineWitness.KeyHash.StripReply.resume,
+          ``ISA.RV64.Next.checked_readSlice, ``ISA.RV64.Next.checked_stopped,
+          ``ISA.TokenizerImages.btcdRV64Next, ``ISA.Spend.tokenCursor,
+          ``ISA.Spend.keyHashCode_tokens, ``BtcLean.Script.Token.read_progress,
+          ``BtcLean.Script.Sighash.removeCodeSeparators, ``ISA.RV64.Execute.signingCopy,
+          ``ISA.RV64.Execute.cloneStart, ``ISA.RV64.Execute.cloneReserve,
+          ``ISA.RV64.Execute.cloneJump, ``ISA.SpendImages.btcdRV64MakeSliceTrampoline,
+          ``ISA.RV64.EngineWitness.KeyHash.CloneCall.slots,
+          ``ISA.RV64.EngineWitness.KeyHash.CloneCall.bodyAt,
+          ``ISA.RV64.EngineWitness.KeyHash.CloneReserve.saved,
+          ``ISA.Spend.TxFixture.BodyAt.sameHeader] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyStripped_of_weight then
       for (caller, parts) in [

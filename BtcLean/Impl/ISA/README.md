@@ -498,6 +498,10 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [KeyHashFixture.rvLegacyClone_of_weight](Spend/KeyHashLegacyCloneRV64.lean)
+  checks the RV64 transaction copy call, the original transaction
+  and the first pointer-table allocation request. The saved input
+  count agrees with both length arguments at makeslice.
 * [KeyHashFixture.rvLegacyStripped_of_weight](Spend/KeyHashLegacyStrippedRV64.lean)
   checks each legacy separator-filter token on RV64 btcd and returns
   the unchanged slice, including any 0xab inside the pushed hash.

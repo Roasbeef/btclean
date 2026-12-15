@@ -2985,6 +2985,19 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[KeyHashFixture.rvLegacyClone_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCloneRV64.lean)
+After the separator filter returns, the RV64 signing routine saves
+all three script words and passes the original transaction to
+shallowCopyTx. The call uses the +136 link and the original permissions.
+The prologue saves that link, clears its 64-byte local and reads the
+input count from the engine's transaction. The checked trampoline
+reaches makeslice with the +90 link, 0x4c1240 type argument and
+that count as length and capacity. The result stops at this request,
+before a descriptor interpretation, allocator reply or record copy.
+Separate instruction proofs identify the other three request sites,
+the copied header fields and the input loop's initial cursor.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCloneRV64`.
+
 [KeyHashFixture.rvLegacyStripped_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyStrippedRV64.lean)
 For the ordinary signing branch, the RV64 proof follows each
 checked Next return and each published opcode through removeOpcodeRaw.
