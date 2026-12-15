@@ -1336,6 +1336,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyRemoved_of_weight](Spend/KeyHashLegacyRemovedX86.lean)
   returns the selected script code and change flag on x86-64 btcd,
   keeping the caller's saved receiver and links under both allocation replies.
+* [Spend.KeyHashFixture.xLegacyHash_of_weight](Spend/KeyHashLegacyHashX86.lean)
+  checks the x86-64 btcd call to the legacy signature hasher with
+  the selected transaction, method, input index and returned script code.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

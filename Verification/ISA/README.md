@@ -1834,6 +1834,16 @@ and protected transaction memory survive at +69. This proof ends before
 the client computes the digest or verifies the signature.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyRemovedX86`.
 
+[Spend.KeyHashFixture.xLegacyHash_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyHashX86.lean)
+The measured x86-64 btcd removal result reaches calcSignatureHash.
+The base verifier reloads the parsed method and the engine containing
+the original transaction, then pushes its +101 link. At entry, all
+eight transaction words and both tables match the selected transaction.
+The script argument retains the exact deletion result. This includes
+the two earlier allocator responses under independent scratch choices.
+The claim stops before digest computation.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyHashX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
