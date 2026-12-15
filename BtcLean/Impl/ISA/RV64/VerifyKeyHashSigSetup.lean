@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashSigSelect
   from four earlier spills before writing the caller's error pointer.
 
   Checked claims:
+  * The inverse of three used for stack depth survives this step.
   * The first two registers name the original signature and public key headers.
   * The other four loads observe the original words at offsets 48, 56, 80 and 88.
 -/
@@ -68,13 +69,14 @@ def SigWords (m : Memory) (array : Word) (r : Nat → Word) : Prop :=
   r 15 = readLE m (child sp + 56) 8 ∧ r 16 = readLE m (child sp + 88) 8
 
 /-- The linked setup computes both argument headers and loads all
-four spills before the CALL. The first store leaves those loads intact. -/
+four spills before the CALL. The depth factor stays in s4. The first
+store leaves those loads intact. -/
 theorem sigSetup (mapped : Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript m)
     (ex : TextAccess permissions coreRV64EvalScriptBase coreRV64EvalScript.size)
     (top : r 2 = child sp) (head : r 6 = array) (length : r 15 = 48) (err : r 19 = 0x4000) :
     CheckedArrives permissions ⟨coreRV64EvalScriptBase + 7310, r, m⟩ (fun t =>
       t.pc = coreRV64EvalScriptBase + 7338 ∧ SigWords m array t.regs ∧
-      LoopRegs r t.regs ∧ t.mem = sigStack m) := by
+      DepthRegs r t.regs ∧ t.mem = sigStack m) := by
   rv_window mapped ex
   rv_stores mapped ex as placed with [top, length]
   rw [top, head]
@@ -83,7 +85,7 @@ theorem sigSetup (mapped : Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript
     ← BitVec.add_assoc, BitVec.reduceAdd, BitVec.zero_add]
   refine resumeStore ex (writableAt (by decide)) placed ?_
   intro code
-  refine ⟨_, .refl, rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, rfl⟩
+  refine ⟨_, .refl, rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, rfl⟩, rfl⟩
   · rfl
   · exact BitVec.add_comm ..
   · rfl

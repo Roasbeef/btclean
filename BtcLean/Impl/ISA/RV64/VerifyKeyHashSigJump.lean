@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashSigSetup
   Boolean output. The four spill values are still observations here.
 
   Checked claims:
+  * The inverse of three used for stack depth survives this step.
   * The JAL reaches the pinned helper and records EvalScript+7352 as its return link.
   * The error and Boolean pointers occupy the outgoing stack slots.
 -/
@@ -86,13 +87,13 @@ theorem sigJump {before : Memory}
     (top : r 2 = child sp) (endAt : r 27 = 0x10000 + 25)
     (inputs : SigWords before array r) :
     CheckedArrives permissions ⟨coreRV64EvalScriptBase + 7338, r, sigStack before⟩ (fun t =>
-      SigArgs before array (r 21) t ∧ LoopRegs r t.regs ∧ t.mem = sigMemory before) := by
+      SigArgs before array (r 21) t ∧ DepthRegs r t.regs ∧ t.mem = sigMemory before) := by
   rv_window mapped ex
   rv_stores mapped ex as ready with [top]
   obtain ⟨a, b, c, d, e, f⟩ := inputs
   obtain ⟨err, ptr, value⟩ := sigMemory_slots before
   refine ⟨_, .refl, ⟨rfl, rfl, top, by decide, ⟨a, b, c, d, e, f⟩,
-    endAt, rfl, ?_, ?_, value⟩, ?_, rfl⟩
+    endAt, rfl, ?_, ?_, value⟩, ⟨?_, rfl⟩, rfl⟩
   · change readLE (sigMemory before) (r 2) 8 = 0x4000
     rw [top, err]
   · change readLE (sigMemory before) (r 2 + 8) 8 = child sp + 202

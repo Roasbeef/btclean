@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashSigFrame
   checker value is still a word in the frame at this boundary.
 
   Checked claims:
+  * The inverse of three used for stack depth survives this step.
   * Both vectors, the script range end and the live arguments reach the pinned helper.
   * The checked stores preserve the interpreter and verifier frames.
 -/
@@ -72,6 +73,8 @@ structure AtSigCall (hash signature key : List UInt8) (ptr address array : Word)
   mem : t.mem = sigMemory s.mem
   /-- The active interpreter registers remain available across setup. -/
   preserved : LoopRegs s.regs t.regs
+  /-- The caller keeps the inverse of three loaded by the selector. -/
+  inverse : t.regs 20 = 0xaaaaaaaaaaaaaaab
 
 /-- The checked selector and call setup take the two original
 operands to EvalChecksig with the observed caller arguments. -/
@@ -79,7 +82,7 @@ theorem Entered.invoke
     (h : Entered hash [(ptr, signature), (address, key)] array 4 4 (0x10000 + 25) 172 2240 s)
     (size : hash.length = 20) :
     ∃ t, AtSigCall hash signature key ptr address array s t := by
-  obtain ⟨u, path, pc, head, length, _, kept, mem⟩ := h.selectSig size
+  obtain ⟨u, path, pc, head, length, inv, kept, mem⟩ := h.selectSig size
   have old := h.2.2.2.2.2
   have state := old.preserved mem kept
   obtain ⟨r, _, _, caller, regs⟩ := state.caller
@@ -92,16 +95,17 @@ theorem Entered.invoke
   have mapped := ((state.image.trace steps).interpreter size).1
   rw [written] at mapped
   obtain ⟨t, jump, args, hold, same⟩ :=
-    sigJump mapped ex ((save 2 (by decide)).trans regs.1.1)
-      ((save 27 (by decide)).trans regs.2.2.2.2) values
+    sigJump mapped ex ((save.1 2 (by decide)).trans regs.1.1)
+      ((save.1 27 (by decide)).trans regs.2.2.2.2) values
   rw [← written, ← site] at jump
   have all := (path.trans steps).trans jump
   have intact : LoopRegs s.regs t.regs :=
-    fun j hj => (hold j hj).trans ((save j hj).trans (kept j hj))
+    fun j hj => (hold.1 j hj).trans ((save.1 j hj).trans (kept j hj))
   rw [mem] at same
-  rw [mem, save 21 (by decide), kept 21 (by decide)] at args
+  rw [mem, save.1 21 (by decide), kept 21 (by decide)] at args
   have active := old.sigFrame all intact same
-  refine ⟨t, h, all, args, ?_, ?_, active, same, intact⟩
+  refine ⟨t, h, all, args, ?_, ?_, active, same, intact,
+    hold.2.trans (save.2.trans inv)⟩
   · rw [args.1]
     exact active.image.mapped size (imageIndex coreRV64EvalCheckSigBase) rfl (by decide +kernel)
   rw [args.1]

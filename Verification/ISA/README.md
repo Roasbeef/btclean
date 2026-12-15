@@ -4499,6 +4499,15 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 EvalChecksig return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashFalseResult.lean)
+separates the status in a0 from the signature decision at offset 202
+in the caller's frame. With NULLFAIL clear a malformed matching key
+leaves a zero byte and returns one. Both script lengths fit inline.
+The guard check and the 13 saved words restore the caller at +7352,
+with the original inputs, cursor and opcode available. The stack
+update and the final VerifyScript return are separate obligations.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashFalseResult`.
+
 The [RV64 public key test](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBadKey.lean)
 loads both vector pointers and the first data byte at the linked checker.
 The compressed, uncompressed and hybrid tag comparisons agree with
