@@ -2061,6 +2061,14 @@ It does not execute reflection or determine the call result.
 
 Replay with `lake build BtcLean.Impl.ISA.ScriptErrorInfo`.
 
+[SingleInfo](../../BtcLean/Impl/ISA/SingleInfo.lean) checks the type
+used by btcd for legacy SINGLE without a matching output. Both
+mapped arrays have 32 one-byte elements and no pointers. The
+descriptor at offset 48 of each array names the same executable's
+byte type. This establishes the allocation layout. The caller
+must still establish the requested type and resulting bytes.
+Replay with `lake build BtcLean.Impl.ISA.SingleInfo`.
+
 [TrueInfo](../../BtcLean/Impl/ISA/TrueInfo.lean) checks the distinct
 `[1]byte` type for equality's true result. The mapped array and
 element descriptors give the size, alignment, pointer count and

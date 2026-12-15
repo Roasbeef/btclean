@@ -2706,6 +2706,7 @@ import BtcLean.Impl.ISA.Spend.LegacyMatch
 import BtcLean.Impl.ISA.LegacyBuffer
 import BtcLean.Impl.ISA.VerifyMessage
 import BtcLean.Impl.ISA.ScriptErrorInfo
+import BtcLean.Impl.ISA.SingleInfo
 import BtcLean.Impl.ISA.TrueInfo
 import BtcLean.Impl.ISA.StackPush
 import BtcLean.Impl.ISA.RV64.ExecuteReadAccess

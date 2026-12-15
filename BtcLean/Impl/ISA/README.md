@@ -768,6 +768,9 @@ Checked claims:
 * [ScriptErrorInfo.rv64 and ScriptErrorInfo.amd64](ScriptErrorInfo.lean)
   read both Go interface tables. The pointer target is a 24-byte script
   error, and the parse error has a different concrete type.
+* [SingleInfo.rv64 and SingleInfo.amd64](SingleInfo.lean) read
+  the 32-byte array type for legacy SINGLE without a corresponding
+  output. Each array points to the byte type from its own executable.
 * [TrueInfo.rv64 and TrueInfo.amd64](TrueInfo.lean) read the array
   descriptors for a true result. Both name a single byte and the
   matching executable's byte type.
