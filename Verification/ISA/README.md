@@ -103,6 +103,11 @@ nonoverlapping helpers retains the selected input, scripts and earlier
 linked bytes at their original addresses.
 Replay with `lake build BtcLean.Impl.ISA.Spend.TxSubset`.
 
+[LegacyVerifier.At.after](../../BtcLean/Impl/ISA/Spend/LegacyVerifierFrame.lean)
+retains the selected index, method and all four verifier slices across
+a disjoint call frame. The caller supplies the transaction view in
+the resulting memory, including both nested tables.
+
 [TxRead.readBody](../../BtcLean/Impl/ISA/Spend/TxRead.lean)
 decodes the stripped transaction in memory, including every input
 and output script. [LegacyVerifier.At.agrees](../../BtcLean/Impl/ISA/Spend/LegacyVerifier.lean)

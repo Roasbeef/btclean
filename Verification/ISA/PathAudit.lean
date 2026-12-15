@@ -1039,6 +1039,7 @@ import BtcLean.Impl.ISA.Spend.SequenceBound
 import BtcLean.Impl.ISA.Spend.PushWitness
 import BtcLean.Impl.ISA.Spend.SequenceBoundary
 import BtcLean.Impl.ISA.Spend.SequenceWitnessFour
+import BtcLean.Impl.ISA.Spend.LegacyVerifierFrame
 import BtcLean.Impl.ISA.Spend.LegacyVerifier
 import BtcLean.Impl.ISA.Spend.TxRecord
 import BtcLean.Impl.ISA.Spend.TxRecordArray
@@ -4191,6 +4192,7 @@ private def forEachCheckedPath
     ``ISA.Spend.SplitFixture.entryWith,
     ``ISA.Spend.SplitFixture.entryIn,
     ``ISA.Spend.TxRead.readBody,
+    ``ISA.Spend.LegacyVerifier.At.after,
     ``ISA.Spend.LegacyVerifier.At.agrees,
     ``ISA.Spend.TxFixture.bodyAt,
     ``ISA.RV64.EngineWitness.Segment.Installed.subset,
@@ -4247,6 +4249,11 @@ private def forEachCheckedPath
         throwError "{n} omits the selected input fields"
     if n == ``ISA.Spend.TxRead.readBody then
       for part in [``ISA.Spend.TxRead.input, ``ISA.Spend.TxRead.output, ``ISA.Spend.TxRead.table, ``ISA.Spend.TxRead.script, ``ISA.Spend.TxRead.readSlice, ``ISA.ShaReply.reads] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyVerifier.At.after then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      unless direct.contains ``ISA.Spend.LegacyVerifier.framedSlice do throwError "{n} omits the slice contents"
+      for part in [``ISA.Scan.Framed.byte, ``ISA.Spend.TxRead.slice] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.LegacyVerifier.At.agrees then
       for (caller, parts) in [

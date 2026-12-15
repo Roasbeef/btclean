@@ -1990,6 +1990,9 @@ Checked claims:
   additional transaction data between the installed segments.
 * [Segment.Installed.subset](Spend/TxSubset.lean) keeps the same
   selected fields and scripts when the fixture adds linked images.
+* [LegacyVerifier.At.after](Spend/LegacyVerifierFrame.lean) preserves
+  the legacy signing arguments across a disjoint frame when the engine
+  retains the same transaction and nested data.
 * [TxRead.readBody](Spend/TxRead.lean) reads the stripped transaction
   from the Go header and both pointer tables.
   [LegacyVerifier.At.agrees](Spend/LegacyVerifier.lean) relates the
