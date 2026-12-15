@@ -1880,6 +1880,15 @@ and calls ScriptTokenizer.Next with its link to +198. This proof stops
 at that first tokenizer entry, before the separator test.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyStripX86`.
 
+[Spend.KeyHashFixture.xLegacyStripped_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyStrippedX86.lean)
+checks each call of ScriptTokenizer.Next and each opcode comparison.
+The payload of a direct push is skipped as a unit. Thus byte 171
+inside the hash never triggers separator removal. After the stopped call
+the nil output makes the filter reload its saved input header and RET
+to calcSignatureHash +117. The returned slice agrees byte for byte
+with removeCodeSeparators for either signature deletion outcome.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyStrippedX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

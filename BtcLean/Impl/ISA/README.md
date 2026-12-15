@@ -1367,6 +1367,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyStrip_of_weight](Spend/KeyHashLegacyStripX86.lean)
   reaches the first tokenizer call in removeOpcodeRaw with the actual
   result of signature deletion for every ordinary signing mode.
+* [Spend.KeyHashFixture.xLegacyStripped_of_weight](Spend/KeyHashLegacyStrippedX86.lean)
+  checks every token and the filter RET. Both possible signing programs
+  are unchanged, including a pushed hash containing byte 171.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.
