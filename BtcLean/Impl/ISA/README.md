@@ -498,6 +498,12 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [CloneAt.beginInputs](RV64/EngineWitnessCloneInput.lean) starts the RV64
+  copy loop at index zero given the four type sizes in caller memory.
+  [CloneInput.publish](RV64/EngineWitnessClonePublish.lean) extends the
+  ordered prefix from a complete row copy and pointer store.
+  [CloneInput.finish](RV64/EngineWitnessClonePublish.lean) separately
+  proves that an exhausted input prefix survives the output allocation.
 * [KeyHashFixture.rvLegacyClone_of_weight](Spend/KeyHashLegacyCloneRV64.lean)
   checks the RV64 transaction copy call, the original transaction
   and the first pointer-table allocation request. The saved input

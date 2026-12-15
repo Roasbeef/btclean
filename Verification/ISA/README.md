@@ -2996,6 +2996,25 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[CloneAt.beginInputs](../../BtcLean/Impl/ISA/RV64/EngineWitnessCloneInput.lean)
+
+The RV64 transaction copy uses the original source for both counts.
+Given its entry and four type-size readbacks, the three linked requests
+allocate the two pointer tables and the input rows. Each modeled
+makeslice reply reads the type size, checks both count operands, clears
+the requested extent and permits independent private stack contents.
+The fresh grants retain the old permissions and add no executable bytes.
+A zero count grants no bytes. The local header and both saved links
+survive to the input loop test at +234.
+
+[CloneInput.publish](../../BtcLean/Impl/ISA/RV64/EngineWitnessClonePublish.lean)
+extends a copied prefix when the row copy and pointer write are supplied.
+At an exhausted prefix, CloneInput.finish checks the fourth call and
+retains all input records for the script and sequence passes. These
+claims leave the initial type-size mapping and the loop body separate.
+They establish neither a complete transaction copy nor a signing digest.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish`.
+
 [KeyHashFixture.rvLegacyClone_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCloneRV64.lean)
 After the separator filter returns, the RV64 signing routine saves
 all three script words and passes the original transaction to
