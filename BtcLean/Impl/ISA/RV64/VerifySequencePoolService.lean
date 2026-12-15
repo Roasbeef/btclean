@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.Spend.SignatureCapacity
   The guest cannot read or change this metadata. Sized delete
   returns without writing to the retired allocation. The signature
   builder has a separate malloc region for its single growth call.
+  The checker may reuse that region after the builder releases it.
 
   Checked claims:
   * The private depth survives every checked client instruction.
@@ -94,6 +95,8 @@ def allocation (s : State) : Option State :=
   else if (s.regs 1 = coreRV64EvalScriptBase + 1912 ∧ s.regs 10 = 20) ∨
       (s.regs 1 = coreRV64EvalScriptBase + 6354 ∧ s.regs 10 = 1) then
     some (allocate s (payload 2))
+  else if s.regs 1 = coreRV64CheckECDSASignatureBase + 224 ∧ 1 ≤ n ∧ n ≤ 520 then
+    some (allocate s signatureBuffer)
   else none
 
 /-- Copy the requested bytes from the source snapshot into the destination. -/
@@ -103,7 +106,8 @@ def move (s : State) : State :=
     if off.toNat < (s.regs 12).toNat then s.mem (s.regs 11 + off) else s.mem a⟩
 
 /-- The linked allocation and sized-delete entries share a service
-with the resolved fill, move, signature growth, header copy and signature release calls. -/
+with the resolved fill, move, signature growth, header copy, signature release
+and checker key copy calls. -/
 def respond (s : State) : Option State :=
   if s.pc = 0x5300 then some (move s)
   else if s.pc = fill ∧ s.regs 11 = 0 ∧ (s.regs 12 = 32 ∨ s.regs 12 = 19) then
@@ -119,6 +123,9 @@ def respond (s : State) : Option State :=
   else if s.pc = 0x5600 ∧ s.regs 1 = coreRV64EvalCheckSigBase + 604 ∧
       s.regs 10 = signatureBuffer then
     some ⟨s.regs 1, s.regs, s.mem⟩
+  else if s.pc = 0x5700 ∧ s.regs 1 = coreRV64CheckECDSASignatureBase + 162 ∧
+      s.regs 10 = s.regs 2 + 64 ∧ (s.regs 12 = 33 ∨ s.regs 12 = 65) then
+    some (move s)
   else none
 
 /-- Operator new reaches the allocator at the exact linked entry. -/

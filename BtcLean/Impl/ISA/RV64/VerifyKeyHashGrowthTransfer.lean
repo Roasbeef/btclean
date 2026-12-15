@@ -34,7 +34,7 @@ variable {cap : Nat}
 
 /-- The memcpy response uses the original source snapshot and
 leaves every disjoint read unchanged. -/
-theorem copyRegion (call : State) (count : call.regs 12 = word width) (few : width ≤ 3) :
+theorem movePrefix (call : State) (count : call.regs 12 = word width) (bound : width < 2 ^ 64) :
     Core.Copy.Prefix call.mem (move call).mem (call.regs 11) (call.regs 10) width width := by
   have bytes : (call.regs 12).toNat = width := by
     rw [count, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
@@ -51,6 +51,11 @@ theorem copyRegion (call : State) (count : call.regs 12 = word width) (few : wid
   simp only [move, BitVec.add_comm (call.regs 10), BitVec.add_sub_cancel, bytes]
   have size : (word i).toNat = i := by rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   rw [size, ite_eq_left hi]
+
+/-- The signature builder copies the complete short header. -/
+theorem copyRegion (call : State) (count : call.regs 12 = word width) (few : width ≤ 3) :
+    Core.Copy.Prefix call.mem (move call).mem (call.regs 11) (call.regs 10) width width :=
+  movePrefix call count (by omega)
 
 /-- A copy on the resolved header site has a real link, aligned frame,
 disjoint accessible ranges and a response preserving all reads outside the copy. -/

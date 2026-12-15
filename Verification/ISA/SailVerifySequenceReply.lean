@@ -65,11 +65,7 @@ theorem External.keeps (service : External s t) :
   obtain ⟨reply, request⟩ := service
   rcases request with pc | pc | fill | ⟨live, n, moveReq⟩
   · rw [atNew pc, allocation] at reply
-    split_ifs at reply <;> cases reply
-    · exact fun _ _ => rfl
-    · exact kept
-    · exact kept
-    exact fun _ _ => rfl
+    split_ifs at reply <;> cases reply <;> first | exact kept | exact fun _ _ => rfl
   · rw [atDelete pc] at reply
     cases reply
     exact fun _ _ => rfl

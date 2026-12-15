@@ -4849,6 +4849,19 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 signature allocation](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCheckerReach.lean)
+starts with the two original nonempty pushes and a matching HASH160.
+The checked method loads the second vector and calls the linked
+memcpy stub with 33 or 65 bytes. The proof establishes accessible,
+disjoint source and destination ranges. The scoped response copies
+the full snapshot into the local array and preserves every other
+byte. The checker reads the local tag again, then subtracts the
+signature vector pointers. Operator new receives that exact size,
+including the trailing hash mode. The allocator can reuse the
+builder's region after cleanup. Every live object ends before that
+region. The claim ends at the reload of the original signature.
+The signature copy, digest and verification result remain open.
+
 For a [matching malformed key on RV64](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBadShape.lean),
 the public verifier reads the empty top item, writes error two and
 skips both the empty saved copy and the null payload. Its only
