@@ -1249,6 +1249,11 @@ Checked claims:
   [x86-64 receiver](X86/EngineWitnessLegacyCall.lean). When both
   parsers accept and the key hash matches, these fields give the
   legacy signing digest and the ECDSA arguments for Script.
+* [Spend.KeyHashFixture.xLegacyBase_of_weight](Spend/KeyHashLegacyBaseX86.lean)
+  checks the x86-64 legacy wrapper's tag branch. Its
+  [linked call](X86/EngineWitnessLegacyMethod.lean) supplies the
+  embedded receiver with the same transaction, signing arguments
+  and legacy digest.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

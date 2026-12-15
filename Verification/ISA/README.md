@@ -1697,6 +1697,15 @@ key and legacy digest determine the Script verdict with clear flags.
 The checked path ends at the call, before the verifier executes.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyX86`.
 
+[Spend.KeyHashFixture.xLegacyBase_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBaseX86.lean)
+checks the x86-64 btcd verifier wrapper through the linked call to
+`baseSigVerifier.Verify`. Tag one selects the embedded receiver at
+the original pointer plus eight. The checked call pushes the +61
+link, retaining BP and the two outer links. The four slices and
+selected transaction still determine the legacy digest used by
+Script. The proof stops at the first instruction of the base method.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBaseX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

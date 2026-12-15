@@ -2219,6 +2219,10 @@ import BtcLean.Impl.ISA.X86.EngineWitnessVerifierRejected
 import BtcLean.Impl.ISA.Spend.KeyHashFailedParseX86
 import BtcLean.Impl.ISA.X86.EngineWitnessLegacyCall
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyX86
+import BtcLean.Impl.ISA.X86.ExecuteLegacyCall
+import BtcLean.Impl.ISA.X86.EngineWitnessLegacyMethod
+import BtcLean.Impl.ISA.X86.EngineWitnessLegacyInputs
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyBaseX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
