@@ -32,6 +32,14 @@ Checked claims:
   [Legacy.Readback.sameSignatureTest](LegacyEncodedAgreement.lean)
   equates the signature tests computed on Core and btcd memory. The
   linked paths still have to establish those views and return the result.
+* [Legacy.Loader.keeps](LegacyLoader.lean) preserves the checker
+  arguments and transaction arena when the split caller loads its
+  own segments and scriptSig page. A zero fallback gives the original
+  memory. [Legacy.Loader.Entry.reads](LegacyLoaderEntry.lean) recovers
+  the two scripts, selected index, amount, cache and full stripped body
+  through the actual argument registers. The virtual table pointer
+  remains in the first eight bytes of the checker, alongside those
+  arguments in the same memory.
 * [StackItems](StackItems.lean) records the address and bytes of
   each nonempty payload in push order. [Owned.append](StackItemsOwned.lean)
   and [Contents.append](StackItemsAppend.lean) extend the stack after

@@ -1312,6 +1312,12 @@ import BtcLean.Impl.ISA.Core.LegacyEncoded
 import BtcLean.Impl.ISA.Core.LegacyEncodedKeyHash
 import BtcLean.Impl.ISA.Core.LegacyEncodedAgreement
 import BtcLean.Impl.ISA.Core.LegacyReadbackExample
+import BtcLean.Impl.ISA.Core.LegacyLoader
+import BtcLean.Impl.ISA.Core.LegacyLoaderEntry
+import BtcLean.Impl.ISA.RV64.VerifyLegacyLoader
+import BtcLean.Impl.ISA.X86.VerifyLegacyLoader
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyCallers
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyCallerExample
 import BtcLean.Impl.ISA.Spend.TxLimits
 import BtcLean.Impl.ISA.Spend.SplitPush
 import BtcLean.Impl.ISA.Spend.SequenceFour
@@ -6072,6 +6078,12 @@ private def forEachCheckedPath
     ``ISA.Core.Legacy.Readback.Example.maximumOutput,
     ``ISA.Core.Legacy.Readback.Example.missingSingle,
     ``ISA.Core.Legacy.Readback.Example.presentSingle,
+    ``ISA.RV64.VerifySplitFixture.memoryWith_zero,
+    ``ISA.X86.Verify.SequencePool.Split.memoryWith_zero,
+    ``ISA.Spend.KeyHashLegacyCallers.both_of_weight,
+    ``ISA.Spend.KeyHashLegacyCallers.Example.adjacent,
+    ``ISA.Spend.KeyHashLegacyCallers.Example.lastInput,
+    ``ISA.Spend.KeyHashLegacyCallers.Example.fullBuffers,
     ``ISA.Core.Legacy.fields_of_weight,
     ``ISA.Core.Legacy.Example.selected,
     ``ISA.Core.Legacy.Example.secondOutput,
@@ -6265,6 +6277,42 @@ private def forEachCheckedPath
     if n == ``ISA.Core.Legacy.Readback.Example.presentSingle then
       unless used.contains ``ISA.Core.Legacy.Readback.encoded do
         throwError "{n} omits the ordinary SINGLE preimage"
+    if n == ``ISA.RV64.VerifySplitFixture.memoryWith_zero ||
+        n == ``ISA.X86.Verify.SequencePool.Split.memoryWith_zero then
+      unless used.contains ``ISA.RV64.EngineWitness.Segment.loadWith_zero do
+        throwError "{n} omits the original zero-filled image"
+    if n == ``ISA.Spend.KeyHashLegacyCallers.both_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.KeyHashLegacyCallers.both, ``ISA.Spend.TxLimits.of_weight,
+            ``ISA.Spend.PushSequence.pairLength, ``ISA.Spend.keyHashLength]),
+          (``ISA.Spend.KeyHashLegacyCallers.both, [``ISA.RV64.VerifySplitFixture.legacyEntry,
+            ``ISA.X86.Verify.SequencePool.Split.legacyEntry, ``ISA.Core.Legacy.Loader.Entry.reads]),
+          (``ISA.RV64.VerifySplitFixture.legacyEntry, [``ISA.RV64.VerifySequenceFixture.ordered,
+            ``ISA.RV64.VerifySplitFixture.legacySpace, ``ISA.Core.Legacy.Loader.entry]),
+          (``ISA.X86.Verify.SequencePool.Split.legacyEntry, [``ISA.X86.Verify.SequencePool.ordered,
+            ``ISA.X86.Verify.SequencePool.Split.legacySpace, ``ISA.Core.Legacy.Loader.entry]),
+          (``ISA.Core.Legacy.Loader.entry, [``ISA.Core.Legacy.Loader.keeps,
+            ``ISA.Core.SplitScript.scriptsInPage, ``ISA.Core.Legacy.Loader.readSize,
+            ``ISA.Core.Legacy.Loader.locking, ``ISA.Core.Legacy.Loader.readField,
+            ``ISA.Core.Legacy.Loader.mapped]),
+          (``ISA.Core.Legacy.Loader.keeps, [``ISA.RV64.EngineWitness.Segment.outsideWith]),
+          (``ISA.Core.Legacy.Loader.Entry.reads, [``ISA.Core.Legacy.fields,
+            ``ISA.Core.Legacy.Readback.readChecker, ``ISA.Core.Legacy.Readback.readScript])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Core.Legacy.image, ``ISA.Core.Legacy.Loader.clear_of_script,
+          ``ISA.RV64.EngineWitness.Segment.mappedWith,
+          ``ISA.RV64.EngineWitness.Segment.readFieldWith, ``ISA.Core.Legacy.Readback.readBody,
+          ``ISA.RV64.VerifySequenceFixture.regs, ``ISA.X86.Verify.SequencePool.registers] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashLegacyCallers.Example.lastInput ||
+        n == ``ISA.Spend.KeyHashLegacyCallers.Example.fullBuffers then
+      unless used.contains ``ISA.Spend.KeyHashLegacyCallers.both do
+        throwError "{n} omits the two initialized callers"
+    if n == ``ISA.Spend.KeyHashLegacyCallers.Example.adjacent then
+      unless used.contains ``ISA.Core.Legacy.Loader.clear do
+        throwError "{n} omits the disjointness test"
     if n == ``ISA.Core.Legacy.fields_of_weight then
       for (caller, parts) in [
           (n, [``ISA.Spend.TxLimits.of_weight, ``ISA.Core.Legacy.fields]),

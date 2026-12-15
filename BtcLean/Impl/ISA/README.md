@@ -2339,6 +2339,11 @@ Checked claims:
   records. The [two functional readers](Core/LegacyEncodedAgreement.lean)
   give the same legacy P2PKH signature test when they represent the
   same input, operands and processed program.
+* [KeyHashLegacyCallers.both_of_weight](Spend/KeyHashLegacyCallers.lean)
+  loads a selected two-push input and P2PKH spent output on both Core
+  targets. The [RV64](RV64/VerifyLegacyLoader.lean) and
+  [x86-64](X86/VerifyLegacyLoader.lean) registers read the same legacy
+  transaction and their respective ECDSA method addresses at entry.
 * [TxFixture.bodyAt](Spend/TxBodyAt.lean) recovers every record and
   script byte of a stripped transaction in either btcd caller layout.
   [BodyAt.moved](Spend/TxView.lean) transfers this view to a copy

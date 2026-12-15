@@ -539,6 +539,26 @@ execution, access safety and the implementation of the cryptographic
 calls remain separate obligations.
 Replay with `lake build BtcLean.Impl.ISA.Core.LegacyReadbackExample BtcLean.Impl.ISA.Core.LegacyEncodedAgreement`.
 
+The [RV64](../../BtcLean/Impl/ISA/RV64/VerifyLegacyLoader.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/VerifyLegacyLoader.lean) split callers
+load their original segment tables over an explicit fallback before
+installing the scriptSig page. A zero fallback gives each prior caller.
+The loader owns the first eight bytes at `0x4800`. Every segment and
+the scriptSig page miss both legacy intervals. The
+[entry proof](../../BtcLean/Impl/ISA/Core/LegacyLoaderEntry.lean)
+checks the two table slots and method text together with the two
+script objects and the preserved transaction.
+
+[Both callers](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCallers.lean)
+can use the same transaction and supplied spent coin for a selected
+two-push input and P2PKH output in a block within the weight limit.
+[Boundary examples](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCallerExample.lean)
+check one-byte overlaps, the third input, a spent amount wider than 32
+bits and both buffers filled to their limits. These checks concern entry
+memory. The execution proofs still have to carry those bytes through
+the interpreter and establish access permissions for the method.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallerExample`.
+
 The [legacy btcd records](../../BtcLean/Impl/ISA/Spend/TxRecord.lean)
 keep each outpoint, sequence, amount and script slice header. The
 [record arrays](../../BtcLean/Impl/ISA/Spend/TxRecordArray.lean) use
