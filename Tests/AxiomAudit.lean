@@ -6206,6 +6206,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.HelperReturned.store
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.HelperReturned.resume
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.reachFalseResult
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.releaseKey
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.emptyItems_signatureOnly
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.releaseSignature
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.AtResult.consume
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.selectResult
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.OperandsReleased.select
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.reachFalseSelected
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.existsFalseSelected
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.existsFalseResult
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.existsBadKey
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.existsChecker

@@ -4510,6 +4510,14 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 CHECKSIG operands](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashFalseSelected.lean)
+are released in order, first the public key and then the signature.
+The calls pass their original pointers and exact allocation lengths.
+The two updates leave an empty four-slot stack. EvalScript reads
+its local result byte and, for the malformed matching key, selects
+the linked false vector at +7474. Filling the slot is still ahead.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashFalseSelected`.
+
 The [RV64 EvalChecksig return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashFalseResult.lean)
 separates the status in a0 from the signature decision at offset 202
 in the caller's frame. With NULLFAIL clear a malformed matching key
