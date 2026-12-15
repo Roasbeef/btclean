@@ -1351,6 +1351,10 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyBranch_of_weight](Spend/KeyHashLegacyBranchX86.lean)
   checks the x86-64 btcd signing branch. The method byte and actual output count
   select the missing-output SINGLE path or the ordinary signing path.
+* [Spend.KeyHashFixture.xLegacySingle_of_weight](Spend/KeyHashLegacySingleX86.lean)
+  proves that missing-output SINGLE on x86-64 btcd returns the
+  specified digest after the modeled zeroed allocation and the
+  linked first-byte store and return.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

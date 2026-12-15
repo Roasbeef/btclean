@@ -1854,6 +1854,17 @@ Both ordinary signing helpers and the 32-byte array descriptor
 are mapped at these points. The allocation and digest are still ahead.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBranchX86`.
 
+[Spend.KeyHashFixture.xLegacySingle_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySingleX86.lean)
+The x86-64 branch for SINGLE without a paired output calls
+runtime.newobject with the linked 32-byte array descriptor.
+The explicit service returns fresh zeroed storage, with an
+independent choice of private stack below the caller's link.
+At +87 the client writes one byte, sets length and capacity
+to 32 and returns through the saved +101 link. Reading the
+actual result gives the independent legacy signing digest.
+This proves neither the allocator internals nor an ECDSA verdict.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacySingleX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
