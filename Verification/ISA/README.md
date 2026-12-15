@@ -707,7 +707,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 274
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 292
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -775,6 +775,17 @@ checks the nine relative relocation addends against the dynamic tables.
 The first method slot at offset 16 targets 0x651a6a on RV64 and 0x834570
 on x86-64, plus the load bias. Establishing a live receiver and the
 loader's writes remains a caller obligation.
+
+The virtual slot 48 bytes after the first method names
+`VerifyECDSASignature` for the same transaction class, at 0x64ed34 on
+RV64 and 0x831710 on x86-64. Both pins include the matching
+`SignatureHash<CTransaction>`, `CPubKey::Verify`, the lax DER parser
+and the secp256k1 key parse, normalization and verification functions.
+The generator checks that the static context pointer has one relative
+relocation to the 208-byte object. The emitted data bytes precede
+relocation, including the context's internal callback fields. These
+bindings establish the targets. They supply no signing digest,
+parser result or signature verdict.
 
 The push operator calls local copies of `prevector::insert` at 0x3b96ac
 on RV64 and 0x517d80 on x86-64. The generator binds those copies,

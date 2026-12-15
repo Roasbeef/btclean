@@ -271,6 +271,9 @@ var coreSymbols = []string{
 	popStack, falseVector, trueVector, evalCheckSig,
 	buildSignatureScript, findAndDelete, checkSignatureEncoding, checkPubKeyEncoding,
 	checkECDSASignature, transactionCheckerVTable, prevectorInsert, prevectorChange,
+	coreSignatureHash, coreVerifyECDSASignature, corePubKeyVerify, coreParseDerLax,
+	coreSecpPubKeyParse, coreSecpSignatureNormalize, coreSecpVerify,
+	coreSecpContextSlot, coreSecpContext,
 	coreShaCtor, coreShaWrite, coreShaFinalize,
 	coreRipemdCtor, coreRipemdWrite, coreRipemdFinalize,
 }
@@ -366,6 +369,15 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 	case errECDSAParse, "ECDSAParseError":
 		if s.Size != 16 {
 			return nil, fmt.Errorf("%s: expected two error words", s.Name)
+		}
+		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
+	case coreSecpContextSlot, coreSecpContext:
+		want := uint64(8)
+		if s.Name == coreSecpContext {
+			want = 208
+		}
+		if s.Size != want {
+			return nil, fmt.Errorf("%s: expected %d bytes", s.Name, want)
 		}
 		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
 	case transactionCheckerVTable:
@@ -660,6 +672,24 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = coreSignature, "CheckPubKeyEncoding"
 	case checkECDSASignature:
 		dst, suffix = coreSignature, "CheckECDSASignature"
+	case coreSignatureHash:
+		dst, suffix = coreSignature, "SignatureHash"
+	case coreVerifyECDSASignature:
+		dst, suffix = coreSignature, "VerifyECDSASignature"
+	case corePubKeyVerify:
+		dst, suffix = coreSignature, "PubKeyVerify"
+	case coreParseDerLax:
+		dst, suffix = coreSignature, "ParseDerLax"
+	case coreSecpPubKeyParse:
+		dst, suffix = coreSignature, "SecpPubKeyParse"
+	case coreSecpSignatureNormalize:
+		dst, suffix = coreSignature, "SecpSignatureNormalize"
+	case coreSecpVerify:
+		dst, suffix = coreSignature, "SecpVerify"
+	case coreSecpContextSlot:
+		dst, suffix = coreSignature, "SecpContextSlot"
+	case coreSecpContext:
+		dst, suffix = coreSignature, "SecpContext"
 	case transactionCheckerVTable:
 		dst, suffix = coreSignature, "TransactionCheckerVTable"
 	case popStack:
@@ -914,7 +944,13 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			log.Fatalf("%s: unexpected concrete error type in txscript.Error table", path)
 		}
 		if name == transactionCheckerVTable {
-			t.checkerRelocations(relocs, coreSignature, s, t.symbol(table, checkECDSASignature))
+			t.checkerRelocations(relocs, coreSignature, s, t.symbol(table, checkECDSASignature),
+				t.symbol(table, coreVerifyECDSASignature))
+		}
+		if name == coreSecpContextSlot {
+			addr := must(contextTarget(t.machine, s.Value, t.symbol(table, coreSecpContext).Value, relocs))
+			fmt.Fprintln(coreSignature, "\n/-- The static secp256k1 context pointer before adding the image bias. -/")
+			fmt.Fprintf(coreSignature, "def %sSecpContextTarget : BitVec 64 := %#x\n", t.name, addr)
 		}
 		if allocationType(name) {
 			if err := checkAllocationType(t.machine, name, body); err != nil {

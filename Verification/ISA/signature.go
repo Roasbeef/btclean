@@ -14,13 +14,22 @@ const (
 	errorStringITab = "go:itab.*errors.errorString,error"
 	parseErrorText  = "ecdsa public key or signature does not parse"
 
-	buildSignatureScript     = "_ZN7CScriptlsERKSt6vectorIhSaIhEE"
-	findAndDelete            = "_Z13FindAndDeleteR7CScriptRKS_"
-	checkSignatureEncoding   = "_Z22CheckSignatureEncodingRKSt6vectorIhSaIhEEjP13ScriptError_t"
-	checkPubKeyEncoding      = "_ZL19CheckPubKeyEncodingRKSt6vectorIhSaIhEEjRK10SigVersionP13ScriptError_t"
-	transactionChecker       = "34GenericTransactionSignatureCheckerI12CTransactionE"
-	transactionCheckerVTable = "_ZTV" + transactionChecker
-	checkECDSASignature      = "_ZNK" + transactionChecker + "19CheckECDSASignatureERKSt6vectorIhSaIhEES6_RK7CScript10SigVersion"
+	buildSignatureScript       = "_ZN7CScriptlsERKSt6vectorIhSaIhEE"
+	findAndDelete              = "_Z13FindAndDeleteR7CScriptRKS_"
+	checkSignatureEncoding     = "_Z22CheckSignatureEncodingRKSt6vectorIhSaIhEEjP13ScriptError_t"
+	checkPubKeyEncoding        = "_ZL19CheckPubKeyEncodingRKSt6vectorIhSaIhEEjRK10SigVersionP13ScriptError_t"
+	transactionChecker         = "34GenericTransactionSignatureCheckerI12CTransactionE"
+	transactionCheckerVTable   = "_ZTV" + transactionChecker
+	checkECDSASignature        = "_ZNK" + transactionChecker + "19CheckECDSASignatureERKSt6vectorIhSaIhEES6_RK7CScript10SigVersion"
+	coreSignatureHash          = "_Z13SignatureHashI12CTransactionE7uint256RK7CScriptRKT_jiRKl10SigVersionPK26PrecomputedTransactionData"
+	coreVerifyECDSASignature   = "_ZNK" + transactionChecker + "20VerifyECDSASignatureERKSt6vectorIhSaIhEERK7CPubKeyRK7uint256"
+	corePubKeyVerify           = "_ZNK7CPubKey6VerifyERK7uint256RKSt6vectorIhSaIhEE"
+	coreParseDerLax            = "_Z29ecdsa_signature_parse_der_laxP25secp256k1_ecdsa_signaturePKhm"
+	coreSecpPubKeyParse        = "secp256k1_ec_pubkey_parse"
+	coreSecpSignatureNormalize = "secp256k1_ecdsa_signature_normalize"
+	coreSecpVerify             = "secp256k1_ecdsa_verify"
+	coreSecpContextSlot        = "secp256k1_context_static"
+	coreSecpContext            = "secp256k1_context_static_"
 )
 
 func (t target) symbol(table []elf.Symbol, name string) elf.Symbol {
@@ -61,18 +70,12 @@ func (t target) parseErrorData(f *elf.File, raw []byte, table []elf.Symbol, roda
 
 // The first word is the offset to the complete object. The next nine
 // words are the type information pointer followed by eight method pointers.
-func checkerAddends(machine elf.Machine, base, method uint64, relocs []elf.Rela64) ([9]uint64, error) {
+func checkerAddends(machine elf.Machine, base, method, verifyMethod uint64, relocs []elf.Rela64) ([9]uint64, error) {
 	var addends [9]uint64
-	var kind uint64
-	switch machine {
-	case elf.EM_RISCV:
-		kind = uint64(elf.R_RISCV_RELATIVE)
-	case elf.EM_X86_64:
-		kind = uint64(elf.R_X86_64_RELATIVE)
-	default:
-		return addends, fmt.Errorf("unsupported checker target %v", machine)
+	kind, err := relativeKind(machine)
+	if err != nil {
+		return addends, err
 	}
-
 	for _, r := range relocs {
 		if r.Off < base && base-r.Off < 8 {
 			return addends, fmt.Errorf("checker overlap at %#x", r.Off)
@@ -97,6 +100,9 @@ func checkerAddends(machine elf.Machine, base, method uint64, relocs []elf.Rela6
 	}
 	if addends[1] != method {
 		return addends, fmt.Errorf("wrong CheckECDSASignature target %#x", addends[1])
+	}
+	if addends[7] != verifyMethod {
+		return addends, fmt.Errorf("wrong VerifyECDSASignature target %#x", addends[7])
 	}
 	return addends, nil
 }
@@ -136,8 +142,8 @@ func (t target) dynamicRelocations(f *elf.File) []elf.Rela64 {
 
 // Only the active dynamic RELA entries supply the target of a virtual call.
 // In particular, the file-backed RV64 table alone contains zeroes.
-func (t target) checkerRelocations(relocs []elf.Rela64, dst *bytes.Buffer, table, method elf.Symbol) {
-	adds := must(checkerAddends(t.machine, table.Value, method.Value, relocs))
+func (t target) checkerRelocations(relocs []elf.Rela64, dst *bytes.Buffer, table, method, verifyMethod elf.Symbol) {
+	adds := must(checkerAddends(t.machine, table.Value, method.Value, verifyMethod.Value, relocs))
 	fmt.Fprintf(dst, "\n/-- RELA addends for the type information and eight methods starting at table + 8. -/\n")
 	fmt.Fprintf(dst, "def %sTransactionCheckerRelocations : Array (BitVec 64) := #[", t.name)
 	for i, a := range adds {
@@ -151,4 +157,38 @@ func (t target) checkerRelocations(relocs []elf.Rela64, dst *bytes.Buffer, table
 	fmt.Fprintf(dst, "def %sTransactionCheckerSlot : BitVec 64 := %#x\n", t.name, table.Value+16)
 	fmt.Fprintf(dst, "\n/-- The first method's relative relocation addend, before adding the image bias. -/\n")
 	fmt.Fprintf(dst, "def %sTransactionCheckerTarget : BitVec 64 := %#x\n", t.name, adds[1])
+}
+
+// Both the virtual table and the secp256k1 context use symbol-free relative relocations.
+func relativeKind(machine elf.Machine) (uint64, error) {
+	switch machine {
+	case elf.EM_RISCV:
+		return uint64(elf.R_RISCV_RELATIVE), nil
+	case elf.EM_X86_64:
+		return uint64(elf.R_X86_64_RELATIVE), nil
+	default:
+		return 0, fmt.Errorf("unsupported checker target %v", machine)
+	}
+}
+
+// The public pointer names the internal context via one full-word relocation.
+func contextTarget(machine elf.Machine, slot, object uint64, relocs []elf.Rela64) (uint64, error) {
+	kind, err := relativeKind(machine)
+	if err != nil {
+		return 0, err
+	}
+	var addr uint64
+	for _, r := range relocs {
+		if r.Off < slot && slot-r.Off >= 8 || r.Off > slot && r.Off-slot >= 8 {
+			continue
+		}
+		if addr != 0 || r.Off != slot || r.Info != kind || r.Addend <= 0 || uint64(r.Addend) != object {
+			return 0, fmt.Errorf("invalid secp256k1 context relocation at %#x", r.Off)
+		}
+		addr = object
+	}
+	if addr == 0 {
+		return 0, fmt.Errorf("missing secp256k1 context relocation at %#x", slot)
+	}
+	return addr, nil
 }

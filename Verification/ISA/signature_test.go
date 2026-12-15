@@ -18,13 +18,13 @@ func TestCheckerAddends(t *testing.T) {
 				Off: base + 8*uint64(i+1), Info: kind, Addend: method + int64(i-1)*8,
 			}
 		}
-		got, err := checkerAddends(machine, base, method, rows[:])
+		got, err := checkerAddends(machine, base, method, method+48, rows[:])
 		if err != nil || got[0] != method-8 || got[1] != method || got[8] != method+56 {
 			t.Fatalf("%s: wrong checker addends %x, %v", machine, got, err)
 		}
 		invalid := func(reason string, relocs []elf.Rela64) {
 			t.Helper()
-			if _, err := checkerAddends(machine, base, method, relocs); err == nil {
+			if _, err := checkerAddends(machine, base, method, method+48, relocs); err == nil {
 				t.Errorf("%s: accepted %s", machine, reason)
 			}
 		}
@@ -41,20 +41,24 @@ func TestCheckerAddends(t *testing.T) {
 		bad = rows
 		bad[1].Addend++
 		invalid("wrong checker implementation", bad[:])
+		bad = rows
+		bad[7].Addend++
+		invalid("wrong verification method", bad[:])
 	}
 }
 
 func TestSignatureDataExtent(t *testing.T) {
-	raw := make([]byte, 80)
+	raw := make([]byte, 208)
 	p := &elf.Prog{ProgHeader: elf.ProgHeader{
-		Type: elf.PT_LOAD, Flags: elf.PF_R | elf.PF_W, Vaddr: 0x1000, Filesz: 80, Memsz: 80,
+		Type: elf.PT_LOAD, Flags: elf.PF_R | elf.PF_W, Vaddr: 0x1000, Filesz: 208, Memsz: 208,
 	}}
 	sec := &elf.Section{SectionHeader: elf.SectionHeader{
-		Type: elf.SHT_PROGBITS, Flags: elf.SHF_ALLOC | elf.SHF_WRITE, Addr: 0x1000, Size: 80,
+		Type: elf.SHT_PROGBITS, Flags: elf.SHF_ALLOC | elf.SHF_WRITE, Addr: 0x1000, Size: 208,
 	}}
 	f := &elf.File{Progs: []*elf.Prog{p}, Sections: []*elf.Section{nil, sec}}
 	for name, size := range map[string]uint64{
 		errECDSAParse: 16, "ECDSAParseError": 16, transactionCheckerVTable: 80, errorStringITab: 32,
+		coreSecpContextSlot: 8, coreSecpContext: 208,
 	} {
 		if name == errorStringITab {
 			p.Flags = elf.PF_R
@@ -77,6 +81,31 @@ func TestSignatureDataExtent(t *testing.T) {
 		if _, err := extract(f, raw, object); err == nil {
 			t.Errorf("%s: missing file bytes", name)
 		}
-		p.Filesz = 80
+		p.Filesz = 208
+	}
+}
+
+func TestContextTarget(t *testing.T) {
+	const slot, object = 0x2000, 0x1000
+	for machine, kind := range map[elf.Machine]uint64{
+		elf.EM_RISCV: uint64(elf.R_RISCV_RELATIVE), elf.EM_X86_64: uint64(elf.R_X86_64_RELATIVE),
+	} {
+		row := elf.Rela64{Off: slot, Info: kind, Addend: object}
+		if got, err := contextTarget(machine, slot, object, []elf.Rela64{row}); err != nil || got != object {
+			t.Fatalf("%s: context target %#x, %v", machine, got, err)
+		}
+		for name, rows := range map[string][]elf.Rela64{
+			"missing":          nil,
+			"duplicate":        {row, row},
+			"earlier overlap":  {{Off: slot - 1}, row},
+			"later overlap":    {row, {Off: slot + 7}},
+			"wrong object":     {{Off: slot, Info: kind, Addend: object + 8}},
+			"symbol dependent": {{Off: slot, Info: kind | (1 << 32), Addend: object}},
+			"wrong type":       {{Off: slot, Info: kind + 1, Addend: object}},
+		} {
+			if _, err := contextTarget(machine, slot, object, rows); err == nil {
+				t.Errorf("%s: accepted %s context relocation", machine, name)
+			}
+		}
 	}
 }
