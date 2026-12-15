@@ -6837,6 +6837,14 @@ The checks cover the boundary counts 27, 28 and 29, both outcomes,
 and the unchanged destination of the false 64-bit form.
 Replay with `lake build BtcLean.Impl.ISA.X86.Cmova32`.
 
+The [stack load](../../BtcLean/Impl/ISA/X86/MovdqaStack.lean)
+at +1030 in `FindAndDelete` reads XMM1 at RSP + 80. The added
+MOVDQA form uses a stack base with no index. All sixteen bytes must
+be readable and the address must be 16-byte aligned. This checks
+the load itself. A deletion path still needs to establish the
+source contents and access conditions.
+Replay with `lake build BtcLean.Impl.ISA.X86.MovdqaStack`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

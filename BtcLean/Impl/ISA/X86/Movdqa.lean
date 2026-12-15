@@ -6,12 +6,12 @@ import BtcLean.Impl.ISA.X86.Access
 
   The two hash constructors load initial state words from read-only
   memory. Their legacy SSE form has a signed four-byte displacement
-  measured from the end of the instruction. Limit this fragment to
+  measured from the end of the instruction. These claims cover
   RIP-relative loads without REX.
 
   Checked claims:
   * The three linked instructions address the pinned initial words.
-  * Other addressing modes, prefixes and truncated loads fail.
+  * Register and RAX sources, extra prefixes and truncated loads fail.
   * An aligned source with sixteen readable bytes supplies both XMM
     words. An unaligned load has no modeled successor.
 -/
@@ -35,7 +35,7 @@ theorem movdqa_decode :
   by decide +kernel
 
 /-- A negative displacement and destination XMM7 are supported.
-Register, base, duplicate-prefix, CS, REX and truncated forms fail. -/
+Register, RAX-base, duplicate-prefix, CS, REX and truncated forms fail. -/
 theorem movdqa_forms :
     decodeExact [0x66, 0x0f, 0x6f, 0x3d, 0xf0, 0xff, 0xff, 0xff] =
       some (.movdqaRip 7 (-16)) ∧

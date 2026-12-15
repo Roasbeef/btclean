@@ -238,8 +238,10 @@ private def parse : Parser Instruction := do
     if rex == 0 && opcode == 0x1f && group == 0 then return .nop
     guard (!cs)
     if rex == 0 && opcode == 0x6f then
-      let .rip disp := a | failure
-      return .movdqaRip group disp
+      match a with
+      | .rip disp => return .movdqaRip group disp
+      | .mem false (some 4) none 0 disp => return .movdqaStack group disp
+      | _ => failure
     let .reg src := a | failure
     let dst := extend group (rex.testBit 2)
     if opcode == 0x6e && rex.testBit 3 then return .movq dst src

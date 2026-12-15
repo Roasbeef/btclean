@@ -69,6 +69,7 @@ inductive Instruction where
   | pushFrame (disp : BitVec 64)
   | shrOne32 (dst : Nat)
   | cmova32 (dst src : Nat)
+  | movdqaStack (dst : Nat) (disp : BitVec 64)
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86

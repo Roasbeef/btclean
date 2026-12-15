@@ -768,6 +768,7 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockFindObjects
 import BtcLean.Impl.ISA.X86.VerifyUnlockFindSaved
 import BtcLean.Impl.ISA.X86.VerifyUnlockFindReach
 import BtcLean.Impl.ISA.X86.Cmova32
+import BtcLean.Impl.ISA.X86.MovdqaStack
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -2904,6 +2905,14 @@ run_cmd do
       (``ISA.X86.Verify.SequencePool.KeyHash.reachFindMeasure,
         ``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.saved),
       (``ISA.X86.Verify.SequencePool.KeyHash.reachFindMeasure, ``ISA.Spend.PushSequence.bounds),
+      (``ISA.X86.movdqaStack_decode, ``ISA.X86.decodeAt),
+      (``ISA.X86.movdqaStack_decode, ``ISA.EvalImages.coreAMD64FindAndDelete),
+      (``ISA.X86.movdqaStack_forms, ``ISA.X86.decodeExact),
+      (``ISA.X86.movdqaStack_access, ``ISA.X86.Allowed),
+      (``ISA.X86.movdqaStack_access, ``ISA.X86.UserSpan),
+      (``ISA.X86.movdqaStack_step, ``ISA.X86.execute),
+      (``ISA.X86.movdqaStack_step, ``ISA.X86.put),
+      (``ISA.X86.movdqaStack_step, ``BtcLean.Impl.Btcd.RiscV.readLE),
       (``ISA.X86.cmova32_decode, ``ISA.X86.decodeAt),
       (``ISA.X86.cmova32_decode, ``ISA.EvalImages.coreAMD64FindAndDelete),
       (``ISA.X86.cmova32_forms, ``ISA.X86.decodeExact),

@@ -1924,6 +1924,9 @@ Checked claims:
   CMOVA at +49 in `FindAndDelete`. When the stored length is above
   28 the instruction selects EDX. Otherwise it keeps EAX. Both
   results clear the upper 32 bits of RAX.
+* [X86.movdqaStack_step](X86/MovdqaStack.lean) checks the 16-byte
+  stack load at +1030. The access and instruction both require
+  alignment. The neighboring load at +1036 uses MOVDQU.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
