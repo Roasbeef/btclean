@@ -27,8 +27,8 @@ theorem cmpByteReg_decode :
   by decide +kernel
 
 /-- A low register byte may be compared against memory. The decoder
-rejects high bytes, truncation, unsupported addressing and
-prefixes, and preserves the earlier immediate comparison. -/
+rejects high bytes, truncation, unsupported addressing and the
+listed prefixes, and preserves the earlier immediate comparison. -/
 theorem cmpByteReg_forms :
     decodeExact [0x38, 0x00] = some (.cmpByteReg (.mem false (some 0) none 0 0) 0) ∧
     decodeExact [0x38, 0x5b, 0xff] = some (.cmpByteReg (.mem false (some 3) none 0 (-1)) 3) ∧

@@ -210,6 +210,12 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
 
 private def parse : Parser Instruction := do
   let first ← byte
+  -- The separator comparison reads one byte at RDX and tests it against R8B.
+  if first == 0x44 then
+    if (← get).take 2 == [0x38, 0x02] then
+      let _ ← byte
+      let _ ← byte
+      return .cmpByteReg (.mem false (some 2) none 0 0) 8
   -- The virtual call reads the target from the slot addressed by RAX.
   if first == 0xff && (← get).head? == some 0x10 then
     let _ ← byte

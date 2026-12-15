@@ -782,6 +782,7 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockFindLocals
 import BtcLean.Impl.ISA.X86.VerifyUnlockFindLoop
 import BtcLean.Impl.ISA.X86.VerifyUnlockFindScan
 import BtcLean.Impl.ISA.X86.ShiftCl
+import BtcLean.Impl.ISA.X86.CmpSeparator
 import BtcLean.Impl.ISA.X86.CmpByteReg
 import BtcLean.Impl.ISA.X86.EvalDeletionRetain
 import BtcLean.Impl.ISA.X86.EvalDeletionShift
@@ -3151,6 +3152,14 @@ run_cmd checkDirectEdges [
       (``ISA.X86.shlCl_step, ``ISA.X86.put),
       (``ISA.X86.shlCl_step, ``ISA.X86.Flags.test),
       (``ISA.X86.shlCl_zero, ``ISA.X86.execute),
+      (``ISA.X86.cmpSeparator_decode, ``ISA.X86.decodeAt),
+      (``ISA.X86.cmpSeparator_decode, ``ISA.SpendImages.btcdAMD64RemoveOpcodeRaw),
+      (``ISA.X86.cmpSeparator_forms, ``ISA.X86.decodeExact),
+      (``ISA.X86.cmpSeparator_step, ``ISA.X86.Allowed),
+      (``ISA.X86.cmpSeparator_step, ``ISA.X86.execute),
+      (``ISA.X86.cmpSeparator_step, ``ISA.X86.cmpByteReg_flags),
+      (``ISA.X86.cmpSeparator_step, ``ISA.X86.Flags.test),
+      (``ISA.X86.cmpSeparator_forms, ``ISA.X86.Instruction.cmpByteReg),
       (``ISA.X86.cmpByteReg_decode, ``ISA.X86.decodeAt),
       (``ISA.X86.cmpByteReg_decode, ``ISA.EvalImages.coreAMD64FindAndDelete),
       (``ISA.X86.cmpByteReg_forms, ``ISA.X86.decodeExact),

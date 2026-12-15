@@ -7998,6 +7998,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.shlCl_forms
 #assert_axioms BtcLean.Impl.ISA.X86.shlCl_step
 #assert_axioms BtcLean.Impl.ISA.X86.shlCl_zero
+#assert_axioms BtcLean.Impl.ISA.X86.cmpSeparator_decode
+#assert_axioms BtcLean.Impl.ISA.X86.cmpSeparator_forms
+#assert_axioms BtcLean.Impl.ISA.X86.cmpSeparator_step
 #assert_axioms BtcLean.Impl.ISA.X86.cmpByteReg_decode
 #assert_axioms BtcLean.Impl.ISA.X86.cmpByteReg_forms
 #assert_axioms BtcLean.Impl.ISA.X86.cmpByteReg_agrees

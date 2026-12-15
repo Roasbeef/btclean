@@ -1420,6 +1420,7 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockFindLocals
 import BtcLean.Impl.ISA.X86.VerifyUnlockFindLoop
 import BtcLean.Impl.ISA.X86.VerifyUnlockFindScan
 import BtcLean.Impl.ISA.X86.ShiftCl
+import BtcLean.Impl.ISA.X86.CmpSeparator
 import BtcLean.Impl.ISA.X86.CmpByteReg
 import BtcLean.Impl.ISA.X86.EvalDeletionRetain
 import BtcLean.Impl.ISA.X86.EvalDeletionShift

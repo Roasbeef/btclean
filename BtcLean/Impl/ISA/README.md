@@ -2026,6 +2026,9 @@ Checked claims:
 * [X86.shlCl_step](X86/ShiftCl.lean) checks the register shift
   used for short Go byte comparisons. The masked count selects
   whether to keep the incoming flags or compute a new zero flag.
+* [X86.cmpSeparator_step](X86/CmpSeparator.lean) checks the R8B
+  comparison at +224 of removeOpcodeRaw. The linked instruction
+  needs just one readable byte and preserves registers and memory.
 * [X86.cmpByteReg_agrees](X86/CmpByteReg.lean) connects the memory
   comparison at +373 to the earlier immediate-byte flag rule. The
   linked CMP reads one byte through RAX and compares it with CL.

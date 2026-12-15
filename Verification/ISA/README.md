@@ -7178,6 +7178,13 @@ A zero masked count preserves every register and flag. Otherwise
 the model tracks the zero flag for the following equality test.
 Replay with `lake build BtcLean.Impl.ISA.X86.ShiftCl`.
 
+The [separator comparison](../../BtcLean/Impl/ISA/X86/CmpSeparator.lean)
+at +224 in the x86-64 removeOpcodeRaw helper compares R8B with the
+opcode byte at RDX. Only the exact encoding `44 38 02` extends the
+unprefixed comparisons. A readable byte suffices, and the zero
+flag records equality independently of the other register bits.
+Replay with `lake build BtcLean.Impl.ISA.X86.CmpSeparator`.
+
 The [byte comparison](../../BtcLean/Impl/ISA/X86/CmpByteReg.lean)
 in the x86-64 deletion loop reads only the current pattern byte
 and compares it with the low byte of RCX. The new 38 /r form
