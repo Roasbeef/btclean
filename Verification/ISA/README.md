@@ -2875,6 +2875,16 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[KeyHashFixture.rvLegacyBranch_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBranchRV64.lean)
+The RV64 client saves the complete method before testing its
+low five bits. Only SINGLE executes the signed comparison between
+the selected input index and the transaction's output count. When
+the input has no paired output, SINGLE reaches +84. Every other
+case reaches +116, still holding the original measured script.
+Both branches preserve the two helper images and the array type.
+This proof stops before the allocation or script processing.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBranchRV64`.
+
 [KeyHashFixture.rvLegacyHash_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyHashRV64.lean)
 After signature removal, the RV64 base verifier reads the parsed
 method and engine from the saved receiver. The linked call sets

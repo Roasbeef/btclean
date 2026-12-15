@@ -3245,6 +3245,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.callLegacyMethod
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.removalSetup_frame
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.callRemoval
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingSaved_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingSave
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingSingle
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingSelect
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SigningCut.kept
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.LegacyHashAt.branch
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVHashThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyBranch
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyBranch_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.callLegacyDigest
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.RemovalCall.site
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SigningImages.after

@@ -498,6 +498,9 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [KeyHashFixture.rvLegacyBranch_of_weight](Spend/KeyHashLegacyBranchRV64.lean)
+  checks the RV64 signing mode against the last signature byte and the
+  output count read from the selected transaction.
 * [KeyHashFixture.rvLegacyHash_of_weight](Spend/KeyHashLegacyHashRV64.lean)
   checks the RV64 btcd call to calcSignatureHash with the selected
   transaction, input index, final signature byte and returned script code.

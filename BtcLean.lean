@@ -2083,6 +2083,10 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessLegacySite
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningImages
 import BtcLean.Impl.ISA.RV64.EngineWitnessLegacyHash
 import BtcLean.Impl.ISA.RV64.EngineWitnessLegacyHashEntry
+import BtcLean.Impl.ISA.RV64.ExecuteSigningSave
+import BtcLean.Impl.ISA.RV64.ExecuteSigningSelect
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningCut
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyBranchRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyHashRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyRemovedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyScanRV64
