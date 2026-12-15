@@ -51,7 +51,7 @@ variable {link src : Word}
 
 open BtcLean.Impl.ISA.RV64.EngineWitness (high)
 
-/-- The two signing helpers and the actual allocation descriptor
+/-- The two signing helpers and the five allocation descriptors
 are installed alongside all earlier verifier inputs. -/
 theorem signingInstalled (valid : i < body.inputs.val.length)
     (fit : body.inputs.val.length ≤ 2 ^ 21)
@@ -116,7 +116,7 @@ theorem signingCode (base : Segment.Installed m
     exact ⟨by omega, fit.1.trans start, last.trans_le fit.2⟩
   exact ⟨exec 0 rfl (by decide +kernel), exec 1 rfl (by decide +kernel),
     DigestLayout.codeIn base 13 rfl (by decide +kernel),
-    ⟨extra.mapped (i := 2) rfl, readable (by decide +kernel), high (by decide) (by decide),
+    ⟨extra.mapped (i := 4) rfl, readable (by decide +kernel), high (by decide) (by decide),
       separate (by decide) (by decide) (by decide)⟩, (DigestLayout.typesIn base).2⟩
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

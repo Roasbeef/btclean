@@ -1998,6 +1998,16 @@ loop cursor and the source table. These local results leave the
 allocation replies and the record copy loop open.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteCloneLoop`.
 
+[Spend.KeyHashFixture.xLegacyTyped_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTypedX86.lean)
+reads both transaction types and both pointer types in the selected
+x86-64 fixture. The first makeslice request carries the original input
+count in both length registers. Its modeled response uses the actual
+descriptor size, checks the pointer prefix and clears the requested
+bytes. Only that data range gets fresh permissions. The response may
+change private stack bytes below the saved link. This endpoint precedes
+the second table request.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyTypedX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

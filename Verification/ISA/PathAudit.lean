@@ -1244,6 +1244,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyStripX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyStrippedX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCloneX86
 import BtcLean.Impl.ISA.X86.ExecuteCloneLoop
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyTypedX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -7012,6 +7013,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacyStripped_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyClone_of_weight,
     ``ISA.X86.Execute.cloneRequest,
+    ``ISA.Spend.KeyHashFixture.xLegacyTyped_of_weight,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -14167,6 +14169,48 @@ private def forEachCheckedPath
           ``ISA.X86.Execute.cloneInputs, ``ISA.X86.Execute.cloneOutputs,
           ``ISA.X86.checked_arrives_block, ``ISA.SpendImages.btcdAMD64ShallowCopyTx,
           ``ISA.SpendImages.btcdAMD64MakeSliceBase] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xLegacyTyped_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.KeyHashFixture.xLegacyTyped, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.xLegacyTyped, [``ISA.Spend.KeyHashFixture.xLegacyClone,
+            ``ISA.Spend.KeyHashFixture.XHashThrough.advance,
+            ``ISA.X86.EngineWitness.KeyHash.CloneTypes.installed,
+            ``ISA.X86.EngineWitness.KeyHash.signingInstalled,
+            ``ISA.X86.EngineWitness.KeyHash.CloneTypes.after,
+            ``ISA.X86.EngineWitness.KeyHash.CloneCall.kept,
+            ``ISA.X86.EngineWitness.KeyHash.CloneRequest.answer]),
+          (``ISA.X86.EngineWitness.KeyHash.CloneTypes.installed, [``ISA.TxTypeInfo.amd64Input,
+            ``ISA.TxTypeInfo.amd64Output, ``ISA.RV64.EngineWitness.Segment.Installed.mapped]),
+          (``ISA.X86.EngineWitness.KeyHash.CloneRequest.answer, [
+            ``ISA.X86.EngineWitness.KeyHash.answerClone,
+            ``ISA.X86.EngineWitness.KeyHash.CloneRequest.ask,
+            ``ISA.X86.EngineWitness.KeyHash.CloneTypes.after,
+            ``ISA.X86.EngineWitness.KeyHash.CloneRequest.guard,
+            ``ISA.X86.EngineWitness.KeyHash.CloneRequest.kept]),
+          (``ISA.X86.EngineWitness.KeyHash.answerClone, [
+            ``ISA.X86.EngineWitness.KeyHash.cloneReply,
+            ``ISA.X86.EngineWitness.KeyHash.CloneArray.keeps,
+            ``ISA.X86.EngineWitness.KeyHash.CloneArray.returned,
+            ``ISA.X86.EngineWitness.KeyHash.CloneArray.size, ``ISA.LegacyBuffer.clear_byte]),
+          (``ISA.X86.EngineWitness.KeyHash.CloneArray.returned, [
+            ``ISA.X86.EngineWitness.KeyHash.CloneArray.storage]),
+          (``ISA.X86.EngineWitness.KeyHash.CloneArray.storage, [
+            ``ISA.X86.EngineWitness.KeyHash.CloneArray.user, ``ISA.Spend.TxCopy.Allocation.read,
+            ``ISA.Spend.TxCopy.Allocation.write])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Spend.KeyHashFixture.xLegacyClone,
+          ``ISA.Spend.KeyHashFixture.xLegacyStripped, ``ISA.X86.Execute.cloneReserve,
+          ``ISA.X86.Execute.cloneStart, ``ISA.X86.EngineWitness.KeyHash.CloneRequest.answer,
+          ``ISA.X86.EngineWitness.KeyHash.signingImages, ``ISA.SpendImages.btcdAMD64TxInType,
+          ``ISA.SpendImages.btcdAMD64TxOutType, ``ISA.SpendImages.btcdAMD64TxInPointerType,
+          ``ISA.SpendImages.btcdAMD64TxOutPointerType, ``ISA.TxTypeInfo.amd64Input,
+          ``ISA.TxTypeInfo.amd64Output, ``ISA.Spend.TxCopy.Buffers.inputPointers,
+          ``ISA.Spend.TxCopy.Allocation.grant, ``ISA.LegacyBuffer.clear,
+          ``ISA.X86.EngineWitness.KeyHash.cloneReply,
+          ``ISA.X86.EngineWitness.KeyHash.CloneArray.keeps, ``ISA.X86.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [

@@ -1389,6 +1389,9 @@ Checked claims:
 * [X86.Execute.cloneRequest](X86/ExecuteCloneRequest.lean)
   checks all eight local transaction fields through the input-record
   allocation request, given the output-table response state.
+* [Spend.KeyHashFixture.xLegacyTyped_of_weight](Spend/KeyHashLegacyTypedX86.lean)
+  derives all four allocation strides from the linked descriptors
+  and models the first x86-64 pointer-table response.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

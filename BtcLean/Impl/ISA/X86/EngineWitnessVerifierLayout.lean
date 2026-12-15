@@ -75,11 +75,16 @@ def legacyImages : List Segment :=
    .image btcdAMD64CalcSignatureHashBase btcdAMD64CalcSignatureHash,
    .image btcdAMD64CheckSignatureBase btcdAMD64CheckSignature]
 
-/-- The two ordinary signing helpers and the missing-output array descriptor. -/
+/-- The two ordinary signing helpers, four transaction types and the
+missing-output array descriptor are listed in address order. -/
 def signingImages : List Segment :=
   [.image btcdAMD64RemoveOpcodeRawBase btcdAMD64RemoveOpcodeRaw,
    .image btcdAMD64ShallowCopyTxBase btcdAMD64ShallowCopyTx,
-   .image btcdAMD64SingleTypeBase btcdAMD64SingleType]
+   .image btcdAMD64TxInPointerTypeBase btcdAMD64TxInPointerType,
+   .image btcdAMD64TxOutPointerTypeBase btcdAMD64TxOutPointerType,
+   .image btcdAMD64SingleTypeBase btcdAMD64SingleType,
+   .image btcdAMD64TxOutTypeBase btcdAMD64TxOutType,
+   .image btcdAMD64TxInTypeBase btcdAMD64TxInType]
 
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
