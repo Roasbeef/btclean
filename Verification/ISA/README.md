@@ -363,6 +363,23 @@ include keys of length one and 520 on the third input. Both hash correctly
 and have invalid SEC1 lengths.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashBoundary`.
 
+The [four malformed-key rejections](../../BtcLean/Impl/ISA/Spend/KeyHashBadShape.lean)
+start with a matching HASH160 commitment, two nonempty unlocking
+pushes, ordered coins and clear flags. The selected input belongs to
+a transaction in a block within the weight limit. A key must have 33
+bytes for tag 2 or 3, or 65 for tag 4, 6 or 7. Every other combination
+makes `scriptCheck` false. Both btcd executions return a non-nil error
+from `Execute`. Both Core executions leave an empty item after CHECKSIG
+and return false from `VerifyScript` with `SCRIPT_ERR_EVAL_FALSE` (2).
+The theorem uses the existing runtime and cryptographic contracts.
+It leaves keys with the expected length and tag open, including
+invalid curve points and invalid signatures.
+
+[Four examples](../../BtcLean/Impl/ISA/Spend/KeyHashBoundary.lean)
+select input two of three. They cover a one-byte key, two maximum
+PUSHDATA4 pushes, a 33-byte key with tag 4 and a 65-byte key with
+tag 2. Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashBoundary`.
+
 The [four P2PKH rejections](../../BtcLean/Impl/ISA/Spend/KeyHashRejections.lean)
 use one valid input index, the ordered spent coins and two legal nonempty
 data pushes. With clear flags, a different twenty-byte commitment makes
@@ -371,7 +388,7 @@ data pushes. With clear flags, a different twenty-byte commitment makes
 `SCRIPT_ERR_EQUALVERIFY` (11). Core frees both payloads and the array and
 skips the null Boolean. The fixtures use their existing layout, runtime
 and digest contracts. This branch terminates before signature parsing
-or a transaction sighash. It leaves the matching-key branch open.
+or a transaction sighash.
 [Two examples](../../BtcLean/Impl/ISA/Spend/KeyHashBoundary.lean)
 change the first commitment byte on the last of three inputs, once with
 mixed push encodings and once with two 520-byte PUSHDATA4 operands.

@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashStacks
 import BtcLean.Impl.ISA.Spend.KeyHashComparisons
 import BtcLean.Impl.ISA.Spend.KeyHashRejections
 import BtcLean.Impl.ISA.Spend.KeyHashSignatures
+import BtcLean.Impl.ISA.Spend.KeyHashBadShape
 import BtcLean.Impl.ISA.Spend.SplitBoundary
 import BtcLean.Impl.ISA.Spend.PushExample
 
@@ -27,6 +28,8 @@ import BtcLean.Impl.ISA.Spend.PushExample
   * All four comparisons also agree at the maximum two-push length.
   * Changing the commitment makes all four callers reject both examples.
   * A matching but malformed key reaches all four signature sites.
+  * Both examples and two keys with swapped length tags yield false
+    for the selected input and all four public returns.
 -/
 
 namespace BtcLean.Impl.ISA.Spend.KeyHashBoundary
@@ -266,23 +269,25 @@ theorem maximum_rejections :
 open KeyHashFixture (SignatureSites signatures_four_invalid)
 open BtcLean.Secp256k1
 
+private theorem layout {sig : List UInt8} (small : sig.length ≤ 10000) :
+    TxLimits (tx sig small).body := by
+  refine ⟨show 3 ≤ 2 ^ 15 by decide, show 1 ≤ 2 ^ 17 by decide, ?_,
+    show 1 ≤ 2 ^ 20 by decide⟩
+  change 1 + (1 + (sig.length + 0)) ≤ 2 ^ 20
+  omega
+
 private theorem malformed {sig a b : List UInt8} {x y : UInt8}
     (seq : PushSequence sig [⟨x, a⟩, ⟨y, b⟩])
     (small : sig.length ≤ 10000) (bad : b.length ≠ 33 ∧ b.length ≠ 65) :
     SignatureSites (tx sig small) 2 (input sig small) (Hash160.hash160 b) ⟨x, a⟩ ⟨y, b⟩ := by
   have size := Hash160.hash160_length b
   have fits := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
-  have limits : TxLimits (tx sig small).body := by
-    refine ⟨show 3 ≤ 2 ^ 15 by decide, show 1 ≤ 2 ^ 17 by decide, ?_,
-      show 1 ≤ 2 ^ 20 by decide⟩
-    change 1 + (1 + (sig.length + 0)) ≤ 2 ^ 20
-    omega
   have none : parseSec1 b = none := by
     cases h : parseSec1 b with
     | none => rfl
     | some p => have := Script.parseSec1_length h; omega
   exact (signatures_four_invalid (tx := tx _ small) (coins := coins _ fits) (i := 2)
-    (input := input _ small) (coin := coin _ fits) limits rfl rfl rfl seq rfl size rfl
+    (input := input _ small) (coin := coin _ fits) (layout small) rfl rfl rfl seq rfl size rfl
     (Or.inl none)).2
 
 /-- A matched one-byte key passes the comparison and reaches all
@@ -303,5 +308,77 @@ theorem maximum_signatures :
       (Hash160.hash160 b) ⟨78, a⟩ ⟨78, b⟩ :=
   malformed (a := data 76) (b := data 255) (x := 78) (y := 78) maximumSequence
     (by decide +kernel) (by simp [data])
+
+open KeyHashFixture (BadShapeRejections reject_bad_shape_four)
+
+/-- On the third input the reference check and all four public
+returns reject despite a matching public-key hash. -/
+def MalformedReturns (sig : List UInt8) (signature key : Script.Token) : Prop :=
+  let h := Hash160.hash160 key.data
+  ∃ (small : sig.length ≤ 10000) (fits : (Script.payToPubKeyHashScript h).length ≤ 10000),
+    Script.scriptCheck .none (coins _ fits) 2 (tx sig small) = false ∧
+      BadShapeRejections (tx sig small) 2 (input sig small) h signature key false
+
+private theorem rejected {sig : List UInt8} {a b : Script.Token}
+    (seq : PushSequence sig [a, b]) (bad : ¬ HasKeyShape b.data) :
+    MalformedReturns sig a b := by
+  have small := seq.pairLength.trans (by decide : 1050 ≤ 10000)
+  have size := Hash160.hash160_length b.data
+  have fits := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
+  obtain ⟨verdict, runs⟩ := reject_bad_shape_four (tx := tx _ small) (coins := coins _ fits)
+    (i := 2) (input := input _ small) (coin := coin _ fits) (layout small)
+    rfl rfl rfl seq rfl size rfl bad
+  rw [verdict] at runs
+  exact ⟨small, fits, verdict, runs⟩
+
+/-- All four callers reject a matching one-byte key on the last input. -/
+theorem mixed_bad_shape :
+    MalformedReturns PushExample.bytes ⟨1, [0]⟩ ⟨76, [1]⟩ := by
+  apply rejected PushExample.seq
+  change ¬ HasKeyShape [1]
+  rw [HasKeyShape]
+  decide
+
+/-- All four callers reject a matching 520-byte key after two
+maximum PUSHDATA4 pushes. -/
+theorem maximum_bad_shape :
+    let a := List.replicate 520 (76 : UInt8)
+    let b := List.replicate 520 (255 : UInt8)
+    let sig := ([78, 8, 2, 0, 0] ++ a) ++ ([78, 8, 2, 0, 0] ++ b)
+    MalformedReturns sig ⟨78, a⟩ ⟨78, b⟩ := by
+  apply rejected maximumSequence
+  change ¬ HasKeyShape (255 :: List.replicate 519 255)
+  rw [HasKeyShape]
+  decide +kernel
+
+/-- All four callers reject a matching 33-byte key with an
+uncompressed tag. -/
+theorem short_uncompressed :
+    let key : List UInt8 := 4 :: List.replicate 32 0
+    MalformedReturns (1 :: 0 :: 33 :: key) ⟨1, [0]⟩ ⟨33, key⟩ := by
+  let key : List UInt8 := 4 :: List.replicate 32 0
+  apply rejected
+  · refine PushSequence.cons (op := 1) (suffix := 0 :: 33 :: key)
+      (token := ⟨1, [0]⟩) (rest := 33 :: key) (by decide +kernel) (by decide) (by decide) ?_
+    exact PushSequence.cons (op := 33) (suffix := key) (token := ⟨33, key⟩) (rest := [])
+      (by decide +kernel) (by simp [key]) (by simp [key]) .nil
+  · change ¬ HasKeyShape (4 :: List.replicate 32 0)
+    rw [HasKeyShape]
+    decide +kernel
+
+/-- All four callers reject a matching 65-byte key with a
+compressed tag. -/
+theorem long_compressed :
+    let key : List UInt8 := 2 :: List.replicate 64 0
+    MalformedReturns (1 :: 0 :: 65 :: key) ⟨1, [0]⟩ ⟨65, key⟩ := by
+  let key : List UInt8 := 2 :: List.replicate 64 0
+  apply rejected
+  · refine PushSequence.cons (op := 1) (suffix := 0 :: 65 :: key)
+      (token := ⟨1, [0]⟩) (rest := 65 :: key) (by decide +kernel) (by decide) (by decide) ?_
+    exact PushSequence.cons (op := 65) (suffix := key) (token := ⟨65, key⟩) (rest := [])
+      (by decide +kernel) (by simp [key]) (by simp [key]) .nil
+  · change ¬ HasKeyShape (2 :: List.replicate 64 0)
+    rw [HasKeyShape]
+    decide +kernel
 
 end BtcLean.Impl.ISA.Spend.KeyHashBoundary

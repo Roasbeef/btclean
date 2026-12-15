@@ -2328,6 +2328,10 @@ Checked claims:
 * [KeyHashFixture.signatures_four_of_weight](Spend/KeyHashSignatures.lean)
   reaches both btcd signature parsers and both Core EvalChecksig calls
   on a matching key, and identifies the required legacy ECDSA verdict.
+* [KeyHashFixture.reject_bad_shape_four_of_weight](Spend/KeyHashBadShape.lean)
+  proves that all four callers and `scriptCheck` reject a matching
+  P2PKH key whose length disagrees with its tag. It assumes clear
+  flags, two nonempty pushes and a block within the weight limit.
 * [KeyHashFixture.reject_four_of_weight](Spend/KeyHashRejections.lean)
   proves all four public rejections and agreement with `scriptCheck`
   for two nonempty unlocking pushes and a mismatching P2PKH key.

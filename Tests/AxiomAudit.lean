@@ -2144,6 +2144,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.maximum_comparisons
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.reject_four
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.reject_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.reject_bad_shape_four
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.reject_bad_shape_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.mixed_bad_shape
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.maximum_bad_shape
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.short_uncompressed
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.long_compressed
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.mixed_rejections
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.maximum_rejections
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.signatures_four

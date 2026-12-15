@@ -1299,6 +1299,7 @@ import BtcLean.Impl.ISA.TxTypeInfo
 import BtcLean.Impl.ISA.TrueInfo
 import BtcLean.Impl.ISA.Spend.KeyHashComparisons
 import BtcLean.Impl.ISA.Spend.KeyHashRejections
+import BtcLean.Impl.ISA.Spend.KeyHashBadShape
 import BtcLean.Impl.ISA.Spend.KeyHashVerdict
 import BtcLean.Impl.ISA.Spend.KeyHashSignatures
 import BtcLean.Impl.ISA.Spend.KeyHashBoundary
@@ -7386,6 +7387,12 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashBoundary.maximum_comparisons,
     ``ISA.Spend.KeyHashFixture.reject_four,
     ``ISA.Spend.KeyHashFixture.reject_four_of_weight,
+    ``ISA.Spend.KeyHashFixture.reject_bad_shape_four,
+    ``ISA.Spend.KeyHashFixture.reject_bad_shape_four_of_weight,
+    ``ISA.Spend.KeyHashBoundary.mixed_bad_shape,
+    ``ISA.Spend.KeyHashBoundary.maximum_bad_shape,
+    ``ISA.Spend.KeyHashBoundary.short_uncompressed,
+    ``ISA.Spend.KeyHashBoundary.long_compressed,
     ``ISA.Spend.KeyHashBoundary.mixed_rejections,
     ``ISA.Spend.KeyHashBoundary.maximum_rejections,
     ``ISA.Spend.KeyHashFixture.signatures_four,
@@ -14401,6 +14408,34 @@ private def forEachCheckedPath
       for part in [``ISA.Spend.KeyHashFixture.signatures_four_invalid,
           ``ISA.Spend.SplitBoundary.tx, ``ISA.Spend.SplitBoundary.coins,
           ``BtcLean.Script.parseSec1_length, ``BtcLean.Script.Token.read] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.reject_bad_shape_four then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.keyParses_of_bad_shape,
+          ``ISA.Spend.KeyHashFixture.rvParseReject, ``ISA.Spend.KeyHashFixture.xParseReject,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.rejectBadShape,
+          ``ISA.X86.Verify.SequencePool.KeyHash.rejectBadShape] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.RV64.EngineWitness.KeyHash.verifierRejected,
+          ``ISA.X86.EngineWitness.KeyHash.verifierRejected,
+          ``ISA.RV64.Execute.leaveWrapper, ``ISA.X86.Execute.leaveWrapper,
+          ``ISA.RV64.Verify.finishNullItem, ``ISA.X86.Verify.SequencePool.KeyHash.finishOnlyNull,
+          ``ISA.Spend.scriptCheck_failedParse, ``ISA.Spend.scriptCheck_keyHash,
+          ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.reject_bad_shape_four_of_weight then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.KeyHashFixture.reject_bad_shape_four,
+          ``ISA.Spend.TxLimits.of_weight] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Spend.KeyHashBoundary.mixed_bad_shape ||
+        n == ``ISA.Spend.KeyHashBoundary.maximum_bad_shape ||
+        n == ``ISA.Spend.KeyHashBoundary.short_uncompressed ||
+        n == ``ISA.Spend.KeyHashBoundary.long_compressed then
+      for part in [``ISA.Spend.KeyHashFixture.reject_bad_shape_four,
+          ``ISA.Spend.SplitBoundary.tx, ``ISA.Spend.SplitBoundary.coins,
+          ``ISA.Spend.keyParses_of_bad_shape, ``BtcLean.Script.Token.read] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.reject_four then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
