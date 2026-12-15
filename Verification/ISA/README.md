@@ -645,7 +645,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 253
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 268
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -691,6 +691,14 @@ writes. The linked `errors.As` code and its RV64 trampoline accompany the
 `txscript.Error` and `*txscript.Error` descriptors. The concrete type word
 in the interface table and the pointer's element word must both refer to
 the same descriptor. A signature verdict requires additional execution proofs.
+
+[LegacyImages](../../BtcLean/Impl/ISA/LegacyImages.lean) binds
+`removeSignature`, `pushEncoding`, `findAndDelete`, `scriptOpEnd`,
+`calcSignatureHash` and `checkSignature` in both btcd executables. It
+also records both `runtime.memmove` entries and the RV64 trampoline.
+The existing `SpendImages` supplies the `runtime.makeslice` entries.
+These bytes identify call targets. Execution proofs must still establish
+which bytes the caller reads and the result of each call.
 
 [CoreSignatureImages](../../BtcLean/Impl/ISA/CoreSignatureImages.lean)
 binds the linked EvalChecksig helpers at 0x648b40 on RV64 (772 bytes)

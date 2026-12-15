@@ -2298,6 +2298,7 @@ import BtcLean.Impl.ISA.PushOnlyImages
 import BtcLean.Impl.ISA.WitnessImages
 import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.SignatureImages
+import BtcLean.Impl.ISA.LegacyImages
 import BtcLean.Impl.ISA.Spend.PushOnly
 import BtcLean.Impl.ISA.RV64.NextPushAccess
 import BtcLean.Impl.ISA.RV64.NextDirectAccess
