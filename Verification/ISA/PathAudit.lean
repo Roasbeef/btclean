@@ -864,6 +864,12 @@ import BtcLean.Impl.ISA.X86.EvalCheckerCall
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerCall
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerMemory
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerEntry
+import BtcLean.Impl.ISA.X86.EvalCheckerSave
+import BtcLean.Impl.ISA.X86.EvalCheckerBounds
+import BtcLean.Impl.ISA.X86.EvalCheckerTag
+import BtcLean.Impl.ISA.X86.EvalCheckerSize
+import BtcLean.Impl.ISA.X86.EvalCheckerShape
+import BtcLean.Impl.ISA.X86.EvalCheckerReturn
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -3824,6 +3830,28 @@ run_cmd checkDirectEdges [
       (``ISA.X86.Verify.SequencePool.KeyHash.reachChecker,
         ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.extend),
       (``ISA.X86.Verify.SequencePool.KeyHash.reachChecker, ``ISA.Spend.PushSequence.bounds),
+      (``ISA.X86.Eval.Checker.save, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.save, ``ISA.X86.Eval.Checker.spills),
+      (``ISA.X86.Eval.Checker.save, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.Eval.Checker.bounds, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.bounds, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.Eval.Checker.select, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.select, ``ISA.X86.Eval.Checker.keyRoute),
+      (``ISA.X86.Eval.Checker.select, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.Eval.Checker.keyRoute, ``ISA.Spend.keySize),
+      (``ISA.X86.Eval.Checker.expectedSize, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.expectedSize, ``ISA.X86.Eval.Checker.keyRoute),
+      (``ISA.X86.Eval.Checker.expectedSize, ``ISA.Spend.keySize),
+      (``ISA.X86.Eval.Checker.measure, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.measure, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.Eval.Checker.shape, ``ISA.X86.Eval.Checker.select),
+      (``ISA.X86.Eval.Checker.shape, ``ISA.X86.Eval.Checker.expectedSize),
+      (``ISA.X86.Eval.Checker.shape, ``ISA.X86.Eval.Checker.measure),
+      (``ISA.X86.Eval.Checker.shape, ``ISA.Spend.keySize),
+      (``ISA.X86.Eval.Checker.failure, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.failure, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.Eval.Checker.finish, ``ISA.X86.returns_block),
+      (``ISA.X86.Eval.Checker.finish, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsChecker,
         ``ISA.X86.Verify.SequencePool.KeyHash.reachChecker),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsChecker,
@@ -6686,6 +6714,7 @@ private def forEachCheckedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.existsCheckedEncodings,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsCheckerImage,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsChecker,
+    ``ISA.X86.Eval.Checker.shape,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -17262,6 +17291,11 @@ run_cmd
           ``ISA.X86.Verify.SequencePool.KeyHash.FindReady.readAt,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.X86.Eval.Deletion.readerAgain] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.Checker.shape then
+      for part in [``ISA.X86.Eval.Checker.select, ``ISA.X86.Eval.Checker.keyRoute,
+          ``ISA.X86.Eval.Checker.expectedSize, ``ISA.X86.Eval.Checker.measure,
+          ``ISA.Spend.keySize, ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsChecker then
       for part in [``ISA.X86.Verify.SequencePool.KeyHash.reachCheckedEncodings,

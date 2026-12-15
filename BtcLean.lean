@@ -1502,6 +1502,12 @@ import BtcLean.Impl.ISA.X86.EvalCheckerCall
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerCall
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerMemory
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerEntry
+import BtcLean.Impl.ISA.X86.EvalCheckerSave
+import BtcLean.Impl.ISA.X86.EvalCheckerBounds
+import BtcLean.Impl.ISA.X86.EvalCheckerTag
+import BtcLean.Impl.ISA.X86.EvalCheckerSize
+import BtcLean.Impl.ISA.X86.EvalCheckerShape
+import BtcLean.Impl.ISA.X86.EvalCheckerReturn
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack

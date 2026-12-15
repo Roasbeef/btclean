@@ -2089,6 +2089,10 @@ Checked claims:
   reaches the linked ECDSA method through the loaded first slot,
   with both input vectors and the script after FindAndDelete.
   The return address is EvalChecksig +716.
+* [X86.Eval.Checker.shape](X86/EvalCheckerShape.lean) checks the
+  public key tag and length in the linked ECDSA method. Unsupported
+  tags and mismatched lengths reach +91. A possible key reaches
+  +122 with its measured size.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

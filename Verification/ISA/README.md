@@ -7311,6 +7311,15 @@ all earlier admissible comparison replies. The transaction fields
 and the signature decision remain outside this result.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerEntry`.
 
+The [x86-64 shape test](../../BtcLean/Impl/ISA/X86/EvalCheckerShape.lean)
+takes the observed first byte and pointer difference for a nonempty
+key. The two byte ranges and the separate comparison against 4
+select 33, 65 or the failure block. A matching length only permits
+a key copy. Separate checked blocks establish the prologue and
+the [guarded RET](../../BtcLean/Impl/ISA/X86/EvalCheckerReturn.lean).
+The caller must supply the measured vector and restore the saved words.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalCheckerReturn`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
