@@ -621,6 +621,8 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = coreSignature, "PrevectorChange"
 	case "malloc@plt":
 		dst, suffix = coreSignature, "MallocPLT"
+	case "memcpy@plt":
+		dst, suffix = coreSignature, "MemcpyPLT"
 	case "free@plt":
 		dst, suffix = coreSignature, "FreePLT"
 	case findAndDelete:
@@ -826,6 +828,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		if t.machine == elf.EM_RISCV {
 			for _, stub := range []elf.Symbol{
 				t.libraryStub(f, spend, "memset", "Memset"),
+				t.libraryStub(f, coreSignature, "memcpy", "Memcpy"),
 				t.libraryStub(f, spend, "memmove", "Memmove"),
 			} {
 				names = append(names, stub.Name)

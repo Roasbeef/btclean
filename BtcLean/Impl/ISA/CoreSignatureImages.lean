@@ -14,6 +14,9 @@ def coreRV64MallocSlot : BitVec 64 := 0xd04180
 /-- Linked address of the dynamic free jump slot. -/
 def coreRV64FreeSlot : BitVec 64 := 0xd03c90
 
+/-- Linked address of the dynamic memcpy jump slot. -/
+def coreRV64MemcpySlot : BitVec 64 := 0xd03cd0
+
 /-- Linked address of _ZL12EvalChecksigRKSt6vectorIhSaIhEES3_N9prevectorILj28EhjiE14const_iteratorES6_R19ScriptExecutionDatajRK20BaseSignatureChecker10SigVersionP13ScriptError_tRb.constprop.0. -/
 def coreRV64EvalCheckSigBase : BitVec 64 := 0x648b40
 
@@ -472,6 +475,14 @@ def coreRV64FreePLTBase : BitVec 64 := 0x60ce0
 /-- File-backed bytes of free@plt in increasing address order. -/
 def coreRV64FreePLT : Array (BitVec 8) := #[
     0x17, 0x3e, 0xca, 0x00, 0x03, 0x3e, 0x0e, 0xfb, 0x67, 0x03, 0x0e, 0x00,
+    0x13, 0x00, 0x00, 0x00]
+
+/-- Linked address of memcpy@plt. -/
+def coreRV64MemcpyPLTBase : BitVec 64 := 0x60d60
+
+/-- File-backed bytes of memcpy@plt in increasing address order. -/
+def coreRV64MemcpyPLT : Array (BitVec 8) := #[
+    0x17, 0x3e, 0xca, 0x00, 0x03, 0x3e, 0x0e, 0xf7, 0x67, 0x03, 0x0e, 0x00,
     0x13, 0x00, 0x00, 0x00]
 
 /-- Linked address of the dynamic malloc GOT slot. -/

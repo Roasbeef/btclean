@@ -47,5 +47,6 @@ inductive Images : Word → Array (BitVec 8) → Prop where
   | delete : Images coreRV64SizedDeleteBase coreRV64SizedDelete
   | guard : Images coreRV64GuardAcquireBase coreRV64GuardAcquire
   | allocate : Images coreRV64OperatorNewBase coreRV64OperatorNew
+  | memcpy : Images coreRV64MemcpyPLTBase coreRV64MemcpyPLT
 
 end BtcLean.Impl.ISA.RV64.VerifySequencePool

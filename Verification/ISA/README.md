@@ -620,9 +620,10 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 252
-code and data ranges, including the x86-64 cold sections of Core's two
-interpreters. To regenerate both files and the Lean byte arrays after checking
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 253
+code and data ranges, including the RV64 memcpy stub used for signature
+growth and the x86-64 cold sections of Core's two interpreters.
+To regenerate both files and the Lean byte arrays after checking
 the pins, use `go -C Verification/ISA run . -write "$cache"`. Normal replay
 compares files and never rewrites them.
 

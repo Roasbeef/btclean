@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolLayout
 import BtcLean.Impl.ISA.RV64.VerifyPairExampleAllocate
+import BtcLean.Impl.ISA.Spend.SignatureCapacity
 
 /-!
   # A sequence allocator and library service for RV64 Core
@@ -8,7 +9,8 @@ import BtcLean.Impl.ISA.RV64.VerifyPairExampleAllocate
   records the original depth in a private word. The two payload
   allocation sites consume that depth and advance it by one.
   The guest cannot read or change this metadata. Sized delete
-  returns without writing to the retired allocation.
+  returns without writing to the retired allocation. The signature
+  builder has a separate malloc region for its single growth call.
 
   Checked claims:
   * The private depth survives every checked client instruction.
@@ -100,14 +102,20 @@ def move (s : State) : State :=
     let off := a - s.regs 10
     if off.toNat < (s.regs 12).toNat then s.mem (s.regs 11 + off) else s.mem a⟩
 
-/-- Respond at the two resolved library entries and the linked
-allocation and sized-delete entries. -/
+/-- The linked allocation and sized-delete entries share a service
+with the resolved fill, move, signature growth and header copy calls. -/
 def respond (s : State) : Option State :=
   if s.pc = 0x5300 then some (move s)
   else if s.pc = fill ∧ s.regs 11 = 0 ∧ (s.regs 12 = 32 ∨ s.regs 12 = 19) then
     some ⟨s.regs 1, s.regs, storeLE (s.regs 12).toNat s.mem (s.regs 10) 0⟩
   else if s.pc = coreRV64OperatorNewBase then allocation s
   else if s.pc = coreRV64SizedDeleteBase then some ⟨s.regs 1, s.regs, s.mem⟩
+  else if s.pc = 0x5500 ∧ s.regs 1 = coreRV64PrevectorChangeBase + 112 ∧
+      43 ≤ (s.regs 10).toNat ∧ (s.regs 10).toNat ≤ 784 then
+    some (allocate s signatureBuffer)
+  else if s.pc = 0x5700 ∧ s.regs 1 = coreRV64PrevectorChangeBase + 134 ∧
+      s.regs 10 = signatureBuffer ∧ 1 ≤ (s.regs 12).toNat ∧ (s.regs 12).toNat ≤ 3 then
+    some (move s)
   else none
 
 /-- Operator new reaches the allocator at the exact linked entry. -/
