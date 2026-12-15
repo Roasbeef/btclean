@@ -7142,6 +7142,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsSignatureMarker
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsSignatureHeader
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsSignatureCapacity
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.SignatureHeader.saved
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.BuilderSaved.after
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.BuilderSaved.close
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.countPayload
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.payloadByte
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.copyPayload
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.encoded
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.payloadVectors
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.returnPayload
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.fillPayload
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PayloadCall.savedLink
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.direct

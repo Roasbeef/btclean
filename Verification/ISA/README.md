@@ -6580,6 +6580,18 @@ growth call saves +494 and requests 43 to 784 bytes of capacity.
 The proof ends at the selected callee, before the payload copy.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigSize`.
 
+The [x86-64 payload proof](../../BtcLean/Impl/ISA/X86/EvalSignatureFill.lean)
+starts at +150 with a readable signature, a canonical header and
+a separate writable payload range. The count update and byte loop
+reach +194. The proof joins every copied byte to the existing header
+to recover `Script.pushEncoding`. The [eight regression vectors](../../BtcLean/Impl/ISA/X86/EvalSignatureLoop.lean)
+cover 1, 27, 28, 75, 76, 255, 256 and 520 bytes, retaining a final
+hash-type byte in each case. A separate checked epilogue restores
+six saved registers and returns to EvalChecksig +539 when the
+builder frame is intact. These lemmas leave the connection from
+the preceding capacity and shift calls to +150 open.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigExit`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

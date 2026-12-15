@@ -1822,6 +1822,12 @@ Checked claims:
   Larger pushes call the prevector helper with the complete push length
   plus half that length, rounded down. `existsSignatureCapacity`
   exhibits the selected call for every matching pair.
+* [X86.Eval.Signature.fillPayload](X86/EvalSignatureFill.lean) starts
+  at +150 with a canonical header and room for the original signature.
+  For 1 to 520 bytes, the checked count update and loop leave exactly
+  `Script.pushEncoding` in the destination, including the hash type.
+  [BuilderSaved.close](X86/VerifyUnlockSigExit.lean) checks the return
+  to EvalChecksig +539 given the intact spills, canary and link.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
