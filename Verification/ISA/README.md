@@ -3193,6 +3193,17 @@ claims leave the initial type-size mapping and the loop body separate.
 They establish neither a complete transaction copy nor a signing digest.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish`.
 
+[KeyHashFixture.rvLegacyMode_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyModeRV64.lean)
+The RV64 caller reloads the low five bits at +360. NONE sets the
+working output count to zero and reaches the sequence loop at +754.
+For in-range SINGLE the selected index plus one fits the original
+output capacity. The caller writes that count and starts the output
+loop at +614. All other base types keep the original count and reach
+the input-slice test at +414. Each nonempty output slice points to
+the copied table, and all three paths retain the completed scripts.
+This claim precedes the mode-specific record edits.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyModeRV64`.
+
 [KeyHashFixture.rvLegacyScripts_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyScriptsRV64.lean)
 After the checked RV64 copy returns at +136, eight fields pass
 through the temporary transaction into the working header. The saved
