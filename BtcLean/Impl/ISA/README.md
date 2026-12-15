@@ -2302,6 +2302,9 @@ Checked claims:
   receiver's script, signature, key and hash type to the legacy
   signature digest and the independent Script verdict for a matching
   key hash under clear flags.
+* [Core.Legacy.fields_of_weight](Core/LegacyImage.lean)
+  recovers the checker arguments and the transaction's legacy fields
+  from preserved caller bytes. Both targets use the same layout.
 * [TxFixture.bodyAt](Spend/TxBodyAt.lean) recovers every record and
   script byte of a stripped transaction in either btcd caller layout.
   [BodyAt.moved](Spend/TxView.lean) transfers this view to a copy

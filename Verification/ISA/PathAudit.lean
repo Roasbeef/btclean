@@ -1279,6 +1279,18 @@ import BtcLean.Impl.ISA.Spend.LegacyVerifierFrame
 import BtcLean.Impl.ISA.Spend.LegacyVerifier
 import BtcLean.Impl.ISA.Spend.TxRecord
 import BtcLean.Impl.ISA.Spend.TxRecordArray
+import BtcLean.Impl.ISA.Core.CheckerFields
+import BtcLean.Impl.ISA.Core.LegacyField
+import BtcLean.Impl.ISA.Core.LegacyChecker
+import BtcLean.Impl.ISA.Core.LegacyScripts
+import BtcLean.Impl.ISA.Core.LegacyRecords
+import BtcLean.Impl.ISA.Core.LegacyRead
+import BtcLean.Impl.ISA.Core.LegacyLayout
+import BtcLean.Impl.ISA.Core.LegacyHeader
+import BtcLean.Impl.ISA.Core.LegacyBody
+import BtcLean.Impl.ISA.Core.LegacyImage
+import BtcLean.Impl.ISA.Core.LegacyFinality
+import BtcLean.Impl.ISA.Core.LegacyExample
 import BtcLean.Impl.ISA.Spend.TxLimits
 import BtcLean.Impl.ISA.Spend.SplitPush
 import BtcLean.Impl.ISA.Spend.SequenceFour
@@ -5901,6 +5913,13 @@ private def forEachCheckedPath
     ``ISA.Spend.LegacyVerifier.At.agrees,
     ``ISA.Spend.TxFixture.bodyAt,
     ``ISA.RV64.EngineWitness.Segment.Installed.subset,
+    ``ISA.Core.Legacy.fields_of_weight,
+    ``ISA.Core.Legacy.Example.selected,
+    ``ISA.Core.Legacy.Example.secondOutput,
+    ``ISA.Core.Legacy.BodyAt.finality,
+    ``ISA.Core.Legacy.HeaderAt.sizes,
+    ``ISA.Core.Legacy.aligned,
+    ``ISA.Core.Legacy.separated,
     ``ISA.Spend.TxLimits.of_weight,
     ``ISA.Spend.TxRecord.inputsAt,
     ``ISA.Spend.TxRecord.outputsAt]
@@ -6030,6 +6049,48 @@ private def forEachCheckedPath
           throwError "{n} omits the common listed bytes of {part}"
       unless used.contains ``ISA.RV64.EngineWitness.Segment.installedWith do
         throwError "{n} omits the overlaid memory readback"
+    if n == ``ISA.Core.Legacy.fields_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.TxLimits.of_weight, ``ISA.Core.Legacy.fields]),
+          (``ISA.Core.Legacy.fields, [``ISA.Core.Legacy.kept, ``ISA.Core.Legacy.indexFits,
+            ``ISA.Core.Legacy.checkerFields, ``ISA.Core.Legacy.bodyAt]),
+          (``ISA.Core.Legacy.kept, [``ISA.Core.Legacy.inRegion, ``ISA.Core.Legacy.ordered,
+            ``ISA.RV64.EngineWitness.Segment.installed]),
+          (``ISA.Core.Legacy.checkerFields, [``ISA.Core.Legacy.Installed.wordAt,
+            ``ISA.Core.Legacy.Field.readNat]),
+          (``ISA.Core.Legacy.bodyAt, [``ISA.Core.Legacy.headerAt, ``ISA.Core.Legacy.inputAt,
+            ``ISA.Core.Legacy.outputAt, ``ISA.Core.Legacy.Installed.entryAt,
+            ``ISA.Core.Legacy.dataRange]),
+          (``ISA.Core.Legacy.headerAt, [``ISA.Core.Legacy.Installed.wordAt,
+            ``ISA.Core.Legacy.Installed.fourAt]),
+          (``ISA.Core.Legacy.inputAt, [``ISA.Core.Legacy.objectAt]),
+          (``ISA.Core.Legacy.outputAt, [``ISA.Core.Legacy.objectAt]),
+          (``ISA.Core.Legacy.dataRange, [``ISA.Spend.TxFixture.poolAt]),
+          (``ISA.Core.Legacy.ordered, [``ISA.Core.Legacy.unlockingFits,
+            ``ISA.Core.Legacy.lockingFits])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Core.Legacy.reserve_spec, ``ISA.Core.Legacy.buffers_length,
+          ``ISA.Core.Legacy.Field.read4, ``ISA.Core.Legacy.Field.read8,
+          ``ISA.Core.Legacy.arguments, ``ISA.Core.Legacy.transaction,
+          ``ISA.Core.Legacy.inputByte, ``ISA.Core.Legacy.outputByte] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.Example.selected || n == ``ISA.Core.Legacy.Example.secondOutput then
+      for part in [``ISA.Core.Legacy.fields, ``ISA.Core.Legacy.dataRange,
+          ``ISA.Core.Legacy.objectAt, ``ISA.Core.Legacy.image] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.BodyAt.finality then
+      for part in [``ISA.Core.Legacy.BodyAt.sequences, ``ISA.Core.Legacy.HeaderAt.sizes,
+          ``ISA.Core.Heap, ``ISA.Core.Inputs] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.HeaderAt.sizes then
+      for part in [``ISA.Core.Legacy.HeaderAt.inputEnd, ``ISA.Core.Legacy.HeaderAt.outputEnd] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.aligned || n == ``ISA.Core.Legacy.separated then
+      for part in [``ISA.Core.Legacy.reserve_spec, ``ISA.Core.Legacy.dataAt,
+          ``ISA.Core.Legacy.buffers] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.TxLimits.of_weight then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.Spend.TxLimits.of_strippedSize,

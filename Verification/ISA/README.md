@@ -482,6 +482,28 @@ block weight in `DupFixture.agree_of_weight`. Each run uses its own
 linked images and the deterministic Go runtime responses.
 Replay with `lake build BtcLean.Impl.ISA.Spend.DupSpends`.
 
+The [Core checker](../../BtcLean/Impl/ISA/Core/CheckerFields.lean)
+uses a common layout on RV64 and x86-64. The loader supplies its
+virtual table pointer. Offsets 8, 20, 24 and 32 give the transaction,
+selected input number, spent amount and a null cache. For a transaction
+in a block within the weight limit, [the caller image](../../BtcLean/Impl/ISA/Core/LegacyImage.lean)
+uses the coin at the same index. Keeping bytes in `[0x4808,0x4828)`
+and `[0x2400000,0x3500000)` recovers that checker, both vector headers,
+version, lock time, every input outpoint and sequence, every output
+amount and the original unlocking and locking scripts. The
+[104-byte inputs and 40-byte outputs](../../BtcLean/Impl/ISA/Core/LegacyLayout.lean)
+use separate pools. Each script gets at least 32 bytes, rounded up
+to a multiple of 16. The capacity and the external size bias of 29
+are separate fields.
+
+[Two examples](../../BtcLean/Impl/ISA/Core/LegacyExample.lean) read
+the third input and second output after empty and nonempty scripts.
+This layout describes read-only legacy fields. It gives no allocator
+provenance, witness data, live execution to the checker, or signature
+verdict. Each machine must still preserve the caller bytes and check
+its own accesses.
+Replay with `lake build BtcLean.Impl.ISA.Core.LegacyExample BtcLean.Impl.ISA.Core.LegacyFinality`.
+
 The [legacy btcd records](../../BtcLean/Impl/ISA/Spend/TxRecord.lean)
 keep each outpoint, sequence, amount and script slice header. The
 [record arrays](../../BtcLean/Impl/ISA/Spend/TxRecordArray.lean) use

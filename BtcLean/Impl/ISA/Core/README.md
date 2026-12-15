@@ -6,6 +6,18 @@ output starts at OP_INVALIDOPCODE and changes only on success.
 
 Checked claims:
 
+* [CheckerFields](CheckerFields.lean) identifies the transaction
+  pointer, selected input, amount and null cache in both Linux builds.
+  Its `framed` theorem preserves those reads across disjoint writes.
+* [Legacy.fields_of_weight](LegacyImage.lean) obtains the selected
+  coin from the ordered list. Keeping the checker fields and reserved
+  transaction area gives the original [header](LegacyHeader.lean)
+  and [all input and output records](LegacyBody.lean).
+  The [script ranges](LegacyScripts.lean) are disjoint and aligned
+  to 16 bytes. Even empty scripts have their own space.
+  [Legacy.BodyAt.finality](LegacyFinality.lean) recovers the heap
+  used by both finality proofs. The same caller bytes can therefore
+  supply the input sequence to finality and legacy signature hashing.
 * [StackItems](StackItems.lean) records the address and bytes of
   each nonempty payload in push order. [Owned.append](StackItemsOwned.lean)
   and [Contents.append](StackItemsAppend.lean) extend the stack after
