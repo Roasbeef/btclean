@@ -1484,6 +1484,8 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockEncodingKey
 import BtcLean.Impl.ISA.X86.VerifyUnlockEncodingBoth
 import BtcLean.Impl.ISA.X86.VerifyUnlockEncodingData
 import BtcLean.Impl.ISA.X86.VerifyUnlockEncodingPath
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerImage
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerSite
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack

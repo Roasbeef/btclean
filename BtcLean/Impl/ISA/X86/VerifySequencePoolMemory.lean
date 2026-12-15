@@ -11,7 +11,9 @@ import BtcLean.Impl.ISA.X86.VerifySequencePoolSupply
   scripts. Its biased size, data pointer and contents are installed
   before the linked symbols. RDX is non-null but the disabled witness
   flag means no witness bytes are consumed. The setup initializes
-  the memory imports and the allocator counter as well.
+  the memory imports and the allocator counter as well. At zero
+  image bias, the checker at 0x4800 has a vptr and two method
+  slots initialized from the linked relative relocations.
 
   Checked claims:
   * All segments, including the allocator's private word, are disjoint.
@@ -85,7 +87,9 @@ private def images : List Segment :=
     [.image coreAMD64Ripemd160IVBase coreAMD64Ripemd160IV,
      .image coreAMD64Sha256IVBase coreAMD64Sha256IV] ++
     (VerifyWitness.parts.drop 18).take 1 ++
-    [.field coreAMD64MemcmpSlot comparePC, .field coreAMD64FreeSlot freePC,
+    [.field coreAMD64TransactionCheckerSlot coreAMD64TransactionCheckerRelocations[1],
+     .field (coreAMD64TransactionCheckerSlot + 48) coreAMD64TransactionCheckerRelocations[7],
+     .field coreAMD64MemcmpSlot comparePC, .field coreAMD64FreeSlot freePC,
      .field coreAMD64MemmoveSlot move, .field coreAMD64MallocSlot mallocPC] ++
     (VerifyWitness.parts.drop 19).take 2 ++
     [.field coreAMD64TrueVector truthByte, .field (coreAMD64TrueVector + 8) (truthByte + 1),
@@ -99,7 +103,8 @@ two script objects, external data, code, loader and private counter. -/
 def parts (bytes : List UInt8) : List Segment :=
   [.field 0x201c 0, .field 0x3000 data, .field 0x3008 (word bytes.length),
    .field 0x301c (word (bytes.length + 29))] ++
-    ((VerifyWitness.parts.drop 3).take 4 ++
+    ([.field 0x4000 0xffffffff, .field 0x4800 coreAMD64TransactionCheckerSlot] ++
+      (VerifyWitness.parts.drop 4).take 3 ++
       [.image data (bytes.map UInt8.toBitVec).toArray,
        .image coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT] ++ images)
 
@@ -121,13 +126,14 @@ theorem ordered (small : bytes.length ≤ 10000) : Segment.ordered 0 (parts byte
   change Segment.ordered 0
     (.field 0x201c 0 :: .field 0x3000 data :: .field 0x3008 (word bytes.length) ::
      .field 0x301c (word (bytes.length + 29)) :: .field 0x4000 0xffffffff ::
+     .field 0x4800 coreAMD64TransactionCheckerSlot ::
      .field 0x6028 0xc0ffee :: ⟨0x7000, 4096, fun _ => 0x5a⟩ :: .field 0x8008 0x5000 ::
      .image data (bytes.map UInt8.toBitVec).toArray ::
      .image coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT :: images) = true
   simp only [Segment.ordered, Segment.field, Segment.image, List.size_toArray, List.length_map,
     Bool.and_eq_true, decide_eq_true_eq]
   refine ⟨by decide, by decide, rfl, rfl,
-    rfl, by decide, by decide, by decide, ⟨by decide, ?_⟩, ⟨?_, by decide +kernel⟩,
+    rfl, by decide, by decide, by decide, by decide, ⟨by decide, ?_⟩, ⟨?_, by decide +kernel⟩,
     orderedImages⟩
   · change 0x10000 + bytes.length ≤ 2 ^ 64
     omega
@@ -144,14 +150,14 @@ theorem scripts (small : bytes.length ≤ 10000) :
   exact ⟨Core.SequenceScript.readSize (i := 0) (n := 0) ok rfl (by decide),
     .inr ⟨Core.SequenceScript.readSize (i := 3) ok rfl (by omega),
       Segment.readField (i := 1) ok rfl⟩,
-    Core.SequenceScript.script (i := 8) ok rfl small (by decide)⟩
+    Core.SequenceScript.script (i := 9) ok rfl small (by decide)⟩
 
 /-- The canary and original caller return word match the replay frame. -/
 theorem caller (small : bytes.length ≤ 10000) :
     readLE (memory bytes) (0x6000 + 40) 8 = 0xc0ffee ∧
       readLE (memory bytes) (sp + 2632) 8 = 0x5000 :=
-  ⟨Segment.readField (i := 5) (ordered small) rfl,
-    Segment.readField (i := 7) (ordered small) rfl⟩
+  ⟨Segment.readField (i := 6) (ordered small) rfl,
+    Segment.readField (i := 8) (ordered small) rfl⟩
 
 /-- The first call starts with zero issued payloads, a mapped stub
 and a readable, resolved jump slot. -/

@@ -8033,6 +8033,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.BothChecks.inputs
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachCheckedEncodings
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsCheckedEncodings
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.checkerTargets
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Source.checkerField
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Source.checker
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.checker
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachCheckerImage
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsCheckerImage
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PayloadCall.savedLink
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.direct

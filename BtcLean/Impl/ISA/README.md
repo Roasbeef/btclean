@@ -2055,6 +2055,10 @@ Checked claims:
   one. At EvalChecksig +685 the two original vectors and the inline
   FindAndDelete result remain live. This prefix establishes the
   saved checker address only.
+* [X86.Verify.SequencePool.KeyHash.reachCheckerImage](X86/VerifyUnlockCheckerSite.lean)
+  binds the saved checker address at +685 to its loaded table
+  pointer. The first and offset-48 slots retain the linked
+  transaction checker addends. The ECDSA method is mapped.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

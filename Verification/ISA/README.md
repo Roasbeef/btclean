@@ -7207,6 +7207,16 @@ a witness. It proves the saved checker address, leaving the
 checker object and signature verification outside this prefix.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockEncodingPath`.
 
+The [checker projection](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerSite.lean)
+stores the zero-bias table pointer at 0x4800. The address point
+lies 16 bytes after the vtable base. Relative relocation
+addends 1 and 7 of the pinned table give the ECDSA and verification
+method slots. The linked ECDSA image and these words survive
+the two calls that test the encodings. The fixture makes no claim
+about the transaction fields of the checker. The endpoint remains
+the public-key encoding return at +685.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerSite`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
