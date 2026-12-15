@@ -486,6 +486,11 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [KeyHashFixture.rvParseReject_of_weight](Spend/KeyHashFailedParseRV64.lean)
+  proves RV64 btcd and Script both reject the selected two-push P2PKH
+  spend with flags clear when the commitment matches but the public key
+  or signature fails to parse. The final nil test reads x10 after
+  Execute returns error 10, for every modeled scratch choice.
 * [RV64.EngineWitness.KeyHash.verifierRejected_of_weight](RV64/EngineWitnessVerifierRejected.lean)
   proves that either parse failure reaches the public RV64 Execute
   return with ErrEvalFalse and no items left. The check uses the

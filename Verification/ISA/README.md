@@ -2606,6 +2606,13 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[KeyHashFixture.rvParseReject_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashFailedParseRV64.lean)
+ties the independent false Script result to the RV64 Execute return
+for a matching key hash and either failed parse. The transaction,
+selected input and spent script supply both callers. The proof reads
+back both scripts and the final x10 value, using the modeled Go,
+hash and parsing services with flags clear.
+
 [RV64.EngineWitness.KeyHash.verifierRejected_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierRejected.lean)
 continues after CHECKSIG on either failed parse. The depth and
 cursor tests lead to DropN and the linked final condition check.

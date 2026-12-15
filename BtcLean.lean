@@ -1792,6 +1792,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSigContinue
 import BtcLean.Impl.ISA.RV64.ExecuteNilData
 import BtcLean.Impl.ISA.RV64.ExecuteNilObserve
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigRejected
+import BtcLean.Impl.ISA.Spend.KeyHashFailedParseRV64
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierRejected
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierStored
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierClassified

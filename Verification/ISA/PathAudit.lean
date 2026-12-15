@@ -885,6 +885,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSigContinue
 import BtcLean.Impl.ISA.RV64.ExecuteNilData
 import BtcLean.Impl.ISA.RV64.ExecuteNilObserve
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigRejected
+import BtcLean.Impl.ISA.Spend.KeyHashFailedParseRV64
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierRejected
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierStored
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierClassified
@@ -4489,6 +4490,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Execute.returns_dup, ``ISA.RV64.Execute.executeDup,
     ``ISA.RV64.Execute.memEqual,
     ``ISA.Spend.KeyHashFixture.rvReject_of_weight,
+    ``ISA.Spend.KeyHashFixture.rvParseReject_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.verifierRejected_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.verifierStored_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.verifierClassified_of_weight,
@@ -5668,6 +5670,29 @@ private def forEachCheckedPath
           ``ISA.RV64.Execute.leaveWrapper, ``ISA.RV64.Execute.memEqual,
           ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.reject, ``ISA.DigestEqual.agrees,
           ``BtcLean.Script.Interpreter.equal, ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvParseReject_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.KeyHashFixture.rvParseReject, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvParseReject,
+            [``ISA.Spend.scriptCheck_failedParse, ``ISA.Spend.KeyHashFixture.rvParseRejects]),
+          (``ISA.Spend.scriptCheck_failedParse, [``ISA.Spend.scriptCheck_keyHash,
+            ``ISA.Spend.keyHashSignature_failedParse]),
+          (``ISA.Spend.keyHashSignature_failedParse, [``ISA.Spend.verifyEncoded_of_failed_parse]),
+          (``ISA.Spend.KeyHashFixture.rvParseRejects, [``ISA.RV64.EngineWitness.KeyHash.verifierRejected,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigThroughIn.continueWith, ``ISA.RV64.EngineWitness.KeyHash.Parsed.continueWith,
+            ``ISA.RV64.EngineWitness.KeyHash.verifierInstalled, ``ISA.RV64.EngineWitness.DigestLayout.entryIn,
+            ``ISA.Spend.SplitFixture.unlockingIn, ``ISA.Spend.SplitFixture.lockingIn])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.EngineWitness.KeyHash.verifierStored, ``ISA.RV64.EngineWitness.KeyHash.verifierClassified, ``ISA.RV64.EngineWitness.KeyHash.Routed.failure,
+          ``ISA.RV64.EngineWitness.KeyHash.SigStep.reject, ``ISA.RV64.NewEngine.returns_unlessHash, ``ISA.RV64.Execute.executePairDupHolding,
+          ``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.checkSig, ``ISA.Spend.keyParses, ``ISA.Spend.signatureParses,
+          ``ISA.RV64.Execute.callSigVerifier, ``ISA.RV64.Execute.skipSigVerifier, ``ISA.RV64.Execute.storeSig, ``ISA.RV64.Execute.leaveCheckSig,
+          ``ISA.RV64.Execute.PushAfter.nilDrop, ``ISA.RV64.Execute.AtPop.empty, ``ISA.RV64.Execute.PoppedStack.reject, ``ISA.RV64.Execute.leaveWrapper,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.returns_block,
+          ``ISA.Spend.verifyScript_keyHashMatch, ``BtcLean.Secp256k1.Ecdsa.verifyEncoded] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.verifierRejected_of_weight then
       for (caller, parts) in [
