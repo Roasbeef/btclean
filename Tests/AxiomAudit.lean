@@ -7553,6 +7553,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.cmpByteReg_agrees
 #assert_axioms BtcLean.Impl.ISA.X86.cmpByteReg_step
 #assert_axioms BtcLean.Impl.ISA.X86.cmpByteReg_flags
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Deletion.directCount
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Deletion.retainSize
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Deletion.retainMove
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Deletion.retainCount
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Deletion.retainByte
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Deletion.retainCopy
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Deletion.retainRange
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Deletion.retainRefresh
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PayloadCall.savedLink
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.direct

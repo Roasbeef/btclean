@@ -6891,6 +6891,16 @@ value. These checks cover the instruction, including its memory
 permission, independently of how often the loop visits it.
 Replay with `lake build BtcLean.Impl.ISA.X86.CmpByteReg`.
 
+The [retained-fragment loop](../../BtcLean/Impl/ISA/X86/EvalDeletionCopy.lean)
+in x86-64 `FindAndDelete` copies the bytes between the saved input
+pointer and the advanced cursor. Its checked blocks derive the
++209 link and zero-count memmove arguments. The caller must supply
+the reached return from the copy service. The following blocks
+check the two size stores and copy exactly the intervening bytes.
+Only the nonempty path refreshes the size spill before +265. That
+store preserves memory because both counts already agree.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalDeletionRefresh`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

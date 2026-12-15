@@ -778,6 +778,13 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockFindLocals
 import BtcLean.Impl.ISA.X86.VerifyUnlockFindLoop
 import BtcLean.Impl.ISA.X86.VerifyUnlockFindScan
 import BtcLean.Impl.ISA.X86.CmpByteReg
+import BtcLean.Impl.ISA.X86.EvalDeletionRetain
+import BtcLean.Impl.ISA.X86.EvalDeletionShift
+import BtcLean.Impl.ISA.X86.EvalDeletionCount
+import BtcLean.Impl.ISA.X86.EvalDeletionByte
+import BtcLean.Impl.ISA.X86.EvalDeletionCopy
+import BtcLean.Impl.ISA.X86.EvalDeletionRange
+import BtcLean.Impl.ISA.X86.EvalDeletionRefresh
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -2992,6 +2999,32 @@ run_cmd do
       (``ISA.X86.cmpByteReg_flags, ``ISA.X86.Flags.test),
       (``ISA.X86.cmpByteReg_flags, ``ISA.X86.Flags.zero),
       (``ISA.X86.cmpByteReg_flags, ``ISA.X86.Flags.below),
+      (``ISA.X86.Eval.Deletion.directCount, ``BtcLean.Impl.ISA.Tokenizer.word),
+      (``ISA.X86.Eval.Deletion.retainSize, ``ISA.X86.Eval.Deletion.directCount),
+      (``ISA.X86.Eval.Deletion.retainSize, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Deletion.retainSize, ``ISA.EvalImages.coreAMD64FindAndDelete),
+      (``ISA.X86.Eval.Deletion.retainSize, ``ISA.Spend.signatureWord),
+      (``ISA.X86.Eval.Deletion.retainMove, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Deletion.retainMove, ``ISA.EvalImages.coreAMD64FindAndDelete),
+      (``ISA.X86.Eval.Deletion.retainMove, ``ISA.Spend.signatureWord),
+      (``ISA.X86.Eval.Deletion.retainMove, ``ISA.X86.Eval.Payload.textAway),
+      (``ISA.X86.Eval.Deletion.retainCount, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Deletion.retainCount, ``ISA.EvalImages.coreAMD64FindAndDelete),
+      (``ISA.X86.Eval.Deletion.retainCount, ``ISA.Spend.signatureWord),
+      (``ISA.X86.Eval.Deletion.retainCount, ``ISA.X86.Eval.Payload.textAway),
+      (``ISA.X86.Eval.Deletion.retainByte, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Deletion.retainByte, ``ISA.EvalImages.coreAMD64FindAndDelete),
+      (``ISA.X86.Eval.Deletion.retainByte, ``ISA.Core.Copy.succWord),
+      (``ISA.X86.Eval.Deletion.retainByte, ``ISA.Core.Copy.word_eq),
+      (``ISA.X86.Eval.Deletion.retainCopy, ``ISA.X86.Eval.Deletion.retainByte),
+      (``ISA.X86.Eval.Deletion.retainCopy, ``ISA.Core.Copy.start),
+      (``ISA.X86.Eval.Deletion.retainCopy, ``ISA.Core.Copy.Prefix.advance),
+      (``ISA.X86.Eval.Deletion.retainRange, ``ISA.X86.Eval.Deletion.retainCopy),
+      (``ISA.X86.Eval.Deletion.retainRange, ``ISA.Core.Copy.ptr_eq),
+      (``ISA.X86.Eval.Deletion.retainRange, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Deletion.retainRefresh, ``ISA.Spend.signatureWord),
+      (``ISA.X86.Eval.Deletion.retainRefresh, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Deletion.retainRefresh, ``ISA.EvalImages.coreAMD64FindAndDelete),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsFindLoop,
         ``ISA.X86.Verify.SequencePool.KeyHash.reachFindLoop),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsFindLoop,
@@ -5742,6 +5775,7 @@ private def forEachCheckedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.existsSignaturePush,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsFindMeasure,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsFindLoop,
+    ``ISA.X86.Eval.Deletion.retainRange,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -14800,6 +14834,11 @@ run_cmd
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.SignatureMarker.shift then
       for part in [``ISA.X86.Memmove.arrives, ``ISA.X86.Verify.SequencePool.KeyHash.zeroCopy] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.Deletion.retainRange then
+      for part in [``ISA.X86.Eval.Deletion.retainCopy, ``ISA.X86.Eval.Deletion.retainByte,
+          ``ISA.Core.Copy.Prefix.advance, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsFindLoop then
       for part in [``ISA.X86.Eval.Deletion.callFind, ``ISA.X86.Eval.Deletion.measure,

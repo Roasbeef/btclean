@@ -1942,6 +1942,11 @@ Checked claims:
 * [X86.cmpByteReg_agrees](X86/CmpByteReg.lean) connects the memory
   comparison at +373 to the earlier immediate-byte flag rule. The
   linked CMP reads one byte through RAX and compares it with CL.
+* [X86.Eval.Deletion.retainRange](X86/EvalDeletionRange.lean)
+  checks the empty skip and indexed copy for an inline result
+  of at most 25 bytes. The surrounding blocks measure the input
+  interval, prepare the zero-count move, update both counts and
+  rejoin the pattern check at +265.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
