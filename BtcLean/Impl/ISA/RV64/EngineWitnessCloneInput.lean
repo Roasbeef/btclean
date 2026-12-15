@@ -27,14 +27,17 @@ variable {m heap scratch : Memory} {t c a b u v : State}
 variable {first second third : Memory} {s x y z : State}
 
 /-- An input test retains the original message and its two new tables.
-The completed pointer and record prefixes refer to the original source. -/
-structure CloneInput (body : TxBody) (i : Nat) (source : Memory) (n : Nat) (z : State) : Prop where
+The completed pointer and record prefixes refer to the original source.
+The source address may be indexed from the beginning (offset n) or
+already advanced to the current entry (offset zero). -/
+structure CloneInput (body : TxBody) (i : Nat) (source : Memory) (n : Nat) (z : State)
+    (offset : Nat := n) : Prop where
   /-- Execution is at the condition for another input. -/
   pc : z.pc = btcdRV64ShallowCopyTxBase + 234
   /-- The caller stack and goroutine are live. -/
   caller : z.regs 2 = cloneSP ∧ z.regs 27 = 0x6000
   /-- The message and input slice registers still identify the source. -/
-  origin : z.regs 5 = window 0 + 8 ∧ z.regs 6 = 0x1000000
+  origin : z.regs 5 = window 0 + 8 ∧ z.regs 6 + word (8 * offset) = 0x1000000 + word (8 * n)
   /-- The source and destination have the same number of records. -/
   counts : z.regs 7 = word body.inputs.val.length ∧ z.regs 8 = word body.inputs.val.length
   /-- The cursor is exactly the number of published records. -/
@@ -71,7 +74,7 @@ theorem CloneCursor.beginInputs (entry : CloneAt body i method ptr code t c)
     (run : CloneLaunch body entry.space first second third c a b u v s x y)
     (step : CloneCursor body y z) : CloneInput body i c.mem 0 z := by
   obtain ⟨tx, n, back⟩ := run.saved entry
-  refine ⟨step.pc, step.caller, ⟨step.tx, step.source⟩, ⟨step.count, step.length⟩,
+  refine ⟨step.pc, step.caller, ⟨step.tx, by rw [step.source]⟩, ⟨step.count, step.length⟩,
     step.zero, step.dest, Nat.zero_le _, TxCopy.Prefix.empty, ?_, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_,
     run.kept.trans step.kept⟩
   all_goals rw [step.mem]

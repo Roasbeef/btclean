@@ -47,7 +47,8 @@ theorem CloneInput.prior (space : TxCopy.Buffers permissions body) :
 transaction's own output count, including the empty case. -/
 theorem CloneInput.outputs (entry : CloneAt body i method ptr code t c)
     (sizes : CloneTypes c.mem)
-    (done : CloneInput body i c.mem body.inputs.val.length z) (scratch : Memory) :
+    {offset : Nat} (done : CloneInput body i c.mem body.inputs.val.length z offset)
+    (scratch : Memory) :
     ∃ a b, CloneOutputs body entry.space scratch z a b := by
   have image := entry.clone.after done.kept.kept
   have count : readLE z.mem (z.regs 5 + 40) 8 = word body.outputs.val.length := by

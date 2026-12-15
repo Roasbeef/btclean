@@ -1097,6 +1097,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteCloneRows
 import BtcLean.Impl.ISA.RV64.ExecuteCloneLoop
 import BtcLean.Impl.ISA.RV64.ExecuteCloneAfter
 import BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputsRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyTypedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCloneRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyStrippedRV64
@@ -6376,6 +6377,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.rvReject_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.CloneAt.beginInputs,
     ``ISA.RV64.EngineWitness.KeyHash.CloneInput.finish,
+    ``ISA.Spend.KeyHashFixture.rvLegacyInputs_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyTyped_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyClone_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyStripped_of_weight,
@@ -7818,6 +7820,73 @@ private def forEachCheckedPath
           ``ISA.RV64.EngineWitness.KeyHash.CloneArray.returned,
           ``ISA.RV64.EngineWitness.KeyHash.CloneReply.localFields,
           ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvLegacyInputs_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyInputs, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvLegacyInputs, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyTyped,
+            ``ISA.Spend.KeyHashFixture.RVCloneThrough.advance,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneInput.complete,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneInput.finish,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneInfo.sizes]),
+          (``ISA.RV64.EngineWitness.KeyHash.CloneInput.step, [
+            ``ISA.RV64.EngineWitness.KeyHash.CloneInput.transfer,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneTransfer.put,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneTransfer.bytes,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneTransfer.frame,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneInput.publish,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneSpan.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneSpan.localFields]),
+          (``ISA.RV64.EngineWitness.KeyHash.CloneInput.transfer, [
+            ``ISA.RV64.Execute.cloneActive, ``ISA.RV64.Execute.cloneRecord,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneInput.access,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneInput.slot,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneInput.fresh,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneFrame.disabled]),
+          (``ISA.RV64.EngineWitness.KeyHash.CloneTransfer.bytes, [
+            ``ISA.RV64.Execute.copiedByte, ``ISA.RV64.EngineWitness.KeyHash.CloneInput.slot,
+            ``ISA.RV64.EngineWitness.KeyHash.inputReadable,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneSpan.avoid]),
+          (``ISA.RV64.EngineWitness.KeyHash.CloneTransfer.put, [
+            ``ISA.RV64.Execute.clonePut, ``ISA.RV64.EngineWitness.KeyHash.cloneNext,
+            ``ISA.RV64.EngineWitness.KeyHash.cloneAddress,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneFrame.disabled,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneInput.access,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneInput.prior]),
+          (``ISA.RV64.Execute.cloneActive, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64ShallowCopyTx]),
+          (``ISA.RV64.Execute.cloneRecord, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.cloneWord,
+            ``ISA.SpendImages.btcdRV64ShallowCopyTx]),
+          (``ISA.RV64.Execute.clonePut, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64ShallowCopyTx]),
+          (``ISA.RV64.Execute.copiedByte, [
+            ``ISA.RV64.Execute.copyVerifier_slot]),
+          (``ISA.RV64.EngineWitness.KeyHash.CloneTransfer.frame, [
+            ``ISA.RV64.Execute.copyVerifier_span])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.rvLegacyTyped, ``ISA.Spend.KeyHashFixture.rvLegacyClone,
+          ``ISA.RV64.EngineWitness.KeyHash.CloneInput.complete,
+          ``ISA.RV64.EngineWitness.KeyHash.CloneInput.step,
+          ``ISA.RV64.EngineWitness.KeyHash.CloneInput.slot,
+          ``ISA.RV64.EngineWitness.KeyHash.CloneInput.source,
+          ``ISA.RV64.EngineWitness.KeyHash.CloneInput.publish,
+          ``ISA.RV64.EngineWitness.KeyHash.CloneInput.finish, ``ISA.RV64.Execute.cloneActive,
+          ``ISA.RV64.Execute.cloneRecord, ``ISA.RV64.Execute.clonePut,
+          ``ISA.RV64.Execute.cloneAfter, ``ISA.RV64.Execute.cloneJump,
+          ``ISA.RV64.EngineWitness.KeyHash.answerClone,
+          ``ISA.RV64.EngineWitness.KeyHash.cloneReply,
+          ``ISA.RV64.EngineWitness.KeyHash.CloneOutputs.beginSigning,
+          ``ISA.RV64.Execute.copiedByte, ``ISA.RV64.EngineWitness.KeyHash.cloneInfo,
+          ``ISA.TxTypeInfo.rv64Input, ``ISA.TxTypeInfo.rv64Output,
+          ``ISA.Spend.TxCopy.Prefix.next, ``ISA.Spend.TxCopy.Prefix.after,
+          ``ISA.Spend.TxCopy.Buffers.outputs, ``ISA.RV64.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyTyped_of_weight then
       for (caller, parts) in [

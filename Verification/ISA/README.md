@@ -3056,6 +3056,16 @@ claims leave the initial type-size mapping and the loop body separate.
 They establish neither a complete transaction copy nor a signing digest.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish`.
 
+[KeyHashFixture.rvLegacyInputs_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputsRV64.lean)
+The RV64 copy loop advances the source pointer eight bytes at a time.
+At each checked +234 test it either transfers the next input with twelve
+word loads and stores or branches to the output allocation. The checked
+pointer publication extends the copied prefix by exactly one 96-byte row.
+Both lengths bound the cursor. The output request and fourth modeled
+response preserve the completed input table, including the case of no
+outputs. The result stops at +476 before the output loop.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputsRV64`.
+
 [KeyHashFixture.rvLegacyTyped_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTypedRV64.lean)
 The selected RV64 caller reads the input and output record layouts
 and their pointer types from the same mapped memory. The modeled

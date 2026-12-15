@@ -45,8 +45,9 @@ private theorem recordNat (i : Nat) (small : n < 2 ^ 15) :
 /-- Reading an active slot from the loop's own source pointer names
 the original record for exactly that index. -/
 theorem CloneInput.slot (entry : CloneAt body i method ptr code t c)
-    (loop : CloneInput body i c.mem n z) (active : n < body.inputs.val.length) :
-    readLE z.mem (z.regs 6 + word (8 * n)) 8 = TxFixture.inputPtr i n := by
+    {offset : Nat} (loop : CloneInput body i c.mem n z offset)
+    (active : n < body.inputs.val.length) :
+    readLE z.mem (z.regs 6 + word (8 * offset)) 8 = TxFixture.inputPtr i n := by
   have small := active.trans_le entry.tx.limits.inputs
   rw [loop.origin.2]
   refine ((transactionKept loop.kept.kept).read ?_).trans (entry.tx.input n active).1
@@ -57,7 +58,8 @@ theorem CloneInput.slot (entry : CloneAt body i method ptr code t c)
 /-- The 96 bytes at the reloaded pointer come from this original input,
 with the selected input's distinct address treated separately. -/
 theorem CloneInput.source (entry : CloneAt body i method ptr code t c)
-    (loop : CloneInput body i c.mem n z) (active : n < body.inputs.val.length)
+    {offset : Nat} (loop : CloneInput body i c.mem n z offset)
+    (active : n < body.inputs.val.length)
     {k : Nat} (lt : k < 96) :
     z.mem (TxFixture.inputPtr i n + word k) = c.mem (TxFixture.inputPtr i n + word k) := by
   have small := active.trans_le entry.tx.limits.inputs

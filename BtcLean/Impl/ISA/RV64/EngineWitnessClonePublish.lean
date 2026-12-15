@@ -30,10 +30,11 @@ variable {z : State} {n : Nat}
 /-- A copy from the actual table entry followed by publication of its
 new address retains every previous row and adds the original next record. -/
 theorem CloneInput.publish (entry : CloneAt body i method ptr code t c)
-    (loop : CloneInput body i c.mem n z) (active : n < body.inputs.val.length)
+    {offset : Nat} (loop : CloneInput body i c.mem n z offset)
+    (active : n < body.inputs.val.length)
     (copy : Framed z.mem m (TxCopy.inputRows + word (96 * n)) 96)
     (bytes : ∀ k, k < 96 → m (TxCopy.inputRows + word (96 * n) + word k) =
-      z.mem (readLE z.mem (z.regs 6 + word (8 * n)) 8 + word k))
+      z.mem (readLE z.mem (z.regs 6 + word (8 * offset)) 8 + word k))
     (publish : Framed m heap (TxCopy.inputTable + word (8 * n)) 8)
     (slot : readLE heap (TxCopy.inputTable + word (8 * n)) 8 =
       TxCopy.inputRows + word (96 * n)) :
@@ -58,7 +59,8 @@ fourth allocation. The hypothesis explicitly requires the completed
 input loop, separately from the initialization at index zero. -/
 theorem CloneInput.finish (entry : CloneAt body i method ptr code t c)
     (sizes : CloneTypes c.mem)
-    (loop : CloneInput body i c.mem body.inputs.val.length z) (scratch : Memory) :
+    {offset : Nat} (loop : CloneInput body i c.mem body.inputs.val.length z offset)
+    (scratch : Memory) :
     ∃ a b, CloneOutputs body entry.space scratch z a b ∧
       CloneFrame c.mem b.mem ∧ CloneLocal body b.mem ∧
       TxCopy.Prefix c.mem (TxFixture.inputPtr i) TxCopy.inputTable TxCopy.inputRows 96

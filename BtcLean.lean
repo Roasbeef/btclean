@@ -2233,6 +2233,17 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessCloneRetained
 import BtcLean.Impl.ISA.RV64.EngineWitnessCloneSource
 import BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish
 import BtcLean.Impl.ISA.RV64.EngineWitnessCloneInfo
+import BtcLean.Impl.ISA.RV64.ExecuteCloneActive
+import BtcLean.Impl.ISA.RV64.ExecuteCloneWords
+import BtcLean.Impl.ISA.RV64.ExecuteCloneRecord
+import BtcLean.Impl.ISA.RV64.ExecuteClonePut
+import BtcLean.Impl.ISA.RV64.ExecuteCloneByte
+import BtcLean.Impl.ISA.RV64.EngineWitnessCloneSpan
+import BtcLean.Impl.ISA.RV64.EngineWitnessCloneAddress
+import BtcLean.Impl.ISA.RV64.EngineWitnessCloneTransfer
+import BtcLean.Impl.ISA.RV64.EngineWitnessCloneBack
+import BtcLean.Impl.ISA.RV64.EngineWitnessCloneProgress
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputsRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyTypedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCloneRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyStrippedRV64

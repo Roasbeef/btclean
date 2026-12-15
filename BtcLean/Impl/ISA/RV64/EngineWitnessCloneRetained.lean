@@ -45,7 +45,7 @@ theorem CloneOutputs.fields (reply : CloneOutputs body space scratch z a b)
 /-- Every copied input byte and each published pointer lies below the
 new output storage, regardless of the output count. -/
 theorem CloneOutputs.prefix (reply : CloneOutputs body space scratch z a b)
-    (done : CloneInput body i m body.inputs.val.length z) :
+    {offset : Nat} (done : CloneInput body i m body.inputs.val.length z offset) :
     TxCopy.Prefix m (TxFixture.inputPtr i) TxCopy.inputTable TxCopy.inputRows 96
       body.inputs.val.length b.mem := by
   have small := space.bounds.inputs
@@ -73,7 +73,7 @@ theorem CloneOutputs.prefix (reply : CloneOutputs body space scratch z a b)
 /-- A full prefix before the last allocation still has its exact original
 outpoints and sequences, in order, before either signing pass. -/
 theorem CloneOutputs.beginSigning (entry : CloneAt body i method ptr code t c)
-    (done : CloneInput body i c.mem body.inputs.val.length z)
+    {offset : Nat} (done : CloneInput body i c.mem body.inputs.val.length z offset)
     (reply : CloneOutputs body entry.space scratch z a b) :
     TxCopy.InputPass b.mem body i ptr code.length 0 0 :=
   (reply.prefix done).beginInputs entry.tx ptr code.length
