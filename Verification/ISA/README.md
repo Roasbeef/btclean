@@ -2008,6 +2008,14 @@ change private stack bytes below the saved link. This endpoint precedes
 the second table request.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyTypedX86`.
 
+[Spend.KeyHashFixture.xLegacyInputs_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputsX86.lean)
+follows the two pointer-table grants through the checked local header
+stores and the input-record grant. Each modeled allocator reply allows
+its own arbitrary private scratch. The live version, lock time, lengths
+and capacities refer to the original transaction, including zero outputs.
+The checked +320 loop test has index zero and no published pointers.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputsX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

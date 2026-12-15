@@ -1392,6 +1392,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyTyped_of_weight](Spend/KeyHashLegacyTypedX86.lean)
   derives all four allocation strides from the linked descriptors
   and models the first x86-64 pointer-table response.
+* [Spend.KeyHashFixture.xLegacyInputs_of_weight](Spend/KeyHashLegacyInputsX86.lean)
+  reaches the first x86-64 input test after two fresh pointer tables
+  and the typed input-record allocation.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

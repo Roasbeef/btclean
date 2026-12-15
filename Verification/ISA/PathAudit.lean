@@ -1245,6 +1245,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyStrippedX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCloneX86
 import BtcLean.Impl.ISA.X86.ExecuteCloneLoop
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyTypedX86
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputsX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -7014,6 +7015,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacyClone_of_weight,
     ``ISA.X86.Execute.cloneRequest,
     ``ISA.Spend.KeyHashFixture.xLegacyTyped_of_weight,
+    ``ISA.Spend.KeyHashFixture.xLegacyInputs_of_weight,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -14211,6 +14213,66 @@ private def forEachCheckedPath
           ``ISA.Spend.TxCopy.Allocation.grant, ``ISA.LegacyBuffer.clear,
           ``ISA.X86.EngineWitness.KeyHash.cloneReply,
           ``ISA.X86.EngineWitness.KeyHash.CloneArray.keeps, ``ISA.X86.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xLegacyInputs_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.KeyHashFixture.xLegacyInputs, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.xLegacyInputs, [``ISA.Spend.KeyHashFixture.xLegacyTyped,
+            ``ISA.Spend.KeyHashFixture.XCloneThrough.advance,
+            ``ISA.X86.EngineWitness.KeyHash.CloneReply.pair,
+            ``ISA.X86.EngineWitness.KeyHash.ClonePair.launch,
+            ``ISA.X86.EngineWitness.KeyHash.CloneLaunch.cursor,
+            ``ISA.X86.EngineWitness.KeyHash.CloneCursor.beginInputs]),
+          (``ISA.X86.EngineWitness.KeyHash.CloneReply.pair, [
+            ``ISA.X86.EngineWitness.KeyHash.CloneReply.output,
+            ``ISA.X86.EngineWitness.KeyHash.answerClone,
+            ``ISA.X86.EngineWitness.KeyHash.CloneTypes.after,
+            ``ISA.X86.EngineWitness.KeyHash.CloneRequest.guard]),
+          (``ISA.X86.EngineWitness.KeyHash.CloneReply.output, [``ISA.X86.Execute.cloneOutput,
+            ``ISA.X86.EngineWitness.KeyHash.CloneRequest.high,
+            ``ISA.X86.EngineWitness.KeyHash.CloneRequest.original,
+            ``ISA.X86.EngineWitness.KeyHash.CloneRequest.kept]),
+          (``ISA.X86.EngineWitness.KeyHash.ClonePair.launch, [
+            ``ISA.X86.EngineWitness.KeyHash.ClonePair.rows,
+            ``ISA.X86.EngineWitness.KeyHash.answerClone,
+            ``ISA.X86.EngineWitness.KeyHash.ClonePair.before,
+            ``ISA.X86.EngineWitness.KeyHash.CloneTypes.after,
+            ``ISA.X86.EngineWitness.KeyHash.CloneRequest.guard]),
+          (``ISA.X86.EngineWitness.KeyHash.ClonePair.rows, [``ISA.X86.Execute.cloneRequest,
+            ``ISA.X86.EngineWitness.KeyHash.ClonePair.fields,
+            ``ISA.X86.EngineWitness.KeyHash.cloneRequest_frame,
+            ``ISA.X86.EngineWitness.KeyHash.CloneRequest.high,
+            ``ISA.X86.EngineWitness.KeyHash.CloneRequest.source]),
+          (``ISA.X86.EngineWitness.KeyHash.ClonePair.fields, [
+            ``ISA.X86.EngineWitness.KeyHash.ClonePair.saved,
+            ``ISA.X86.EngineWitness.KeyHash.CloneRequest.original]),
+          (``ISA.X86.EngineWitness.KeyHash.CloneLaunch.cursor, [``ISA.X86.Execute.cloneLoop,
+            ``ISA.X86.EngineWitness.KeyHash.CloneRequest.source,
+            ``ISA.X86.EngineWitness.KeyHash.CloneLaunch.localFields,
+            ``ISA.X86.EngineWitness.KeyHash.CloneRequest.high]),
+          (``ISA.X86.EngineWitness.KeyHash.CloneCursor.beginInputs, [
+            ``ISA.X86.EngineWitness.KeyHash.CloneLocal.save,
+            ``ISA.X86.EngineWitness.KeyHash.CloneCursor.frame,
+            ``ISA.X86.EngineWitness.KeyHash.CloneLaunch.kept, ``ISA.Spend.TxCopy.Prefix.empty])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Spend.KeyHashFixture.xLegacyTyped,
+          ``ISA.Spend.KeyHashFixture.xLegacyClone,
+          ``ISA.X86.EngineWitness.KeyHash.CloneTypes.installed, ``ISA.X86.Execute.cloneReserve,
+          ``ISA.X86.Execute.cloneOutput, ``ISA.X86.Execute.cloneRequest,
+          ``ISA.X86.Execute.cloneBuild, ``ISA.X86.Execute.cloneFields, ``ISA.X86.Execute.cloneRows,
+          ``ISA.X86.Execute.cloneLoop, ``ISA.X86.EngineWitness.KeyHash.CloneReply.returns,
+          ``ISA.X86.EngineWitness.KeyHash.CloneReply.localFields,
+          ``ISA.X86.EngineWitness.KeyHash.CloneReply.read,
+          ``ISA.X86.EngineWitness.KeyHash.ClonePair.saved,
+          ``ISA.X86.EngineWitness.KeyHash.CloneRequest.original,
+          ``ISA.X86.EngineWitness.KeyHash.CloneReply.kept,
+          ``ISA.X86.EngineWitness.KeyHash.CloneLaunch.cursor,
+          ``ISA.X86.EngineWitness.KeyHash.CloneCursor.beginInputs,
+          ``ISA.Spend.TxCopy.Buffers.outputPointers, ``ISA.Spend.TxCopy.Buffers.inputs,
+          ``ISA.Spend.TxCopy.Allocation.grant, ``ISA.LegacyBuffer.clear,
+          ``ISA.X86.EngineWitness.KeyHash.cloneReply, ``ISA.X86.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [
