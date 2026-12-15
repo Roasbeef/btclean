@@ -141,6 +141,11 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
   | 0x85 => return .test wide operand (.reg r)
   | 0x3b => return .cmp wide (.reg r) operand
   | 0x39 => return .cmp wide operand (.reg r)
+  | 0x38 =>
+    -- Without REX, only AL, CL, DL and BL name low register bytes.
+    guard (rex == 0 && r < 4)
+    let .mem .. := operand | failure
+    return .cmpByteReg operand r
   | 0x21 => return .band wide operand (.reg r)
   | 0x29 => return .sub wide operand (.reg r)
   | 0x31 => return .xor wide operand (.reg r)

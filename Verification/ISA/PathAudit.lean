@@ -777,6 +777,7 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockFindReads
 import BtcLean.Impl.ISA.X86.VerifyUnlockFindLocals
 import BtcLean.Impl.ISA.X86.VerifyUnlockFindLoop
 import BtcLean.Impl.ISA.X86.VerifyUnlockFindScan
+import BtcLean.Impl.ISA.X86.CmpByteReg
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -2978,6 +2979,18 @@ run_cmd do
         ``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.kept),
       (``ISA.X86.Verify.SequencePool.KeyHash.reachFindLoop,
         ``ISA.X86.Verify.SequencePool.KeyHash.FindCall.trace),
+      (``ISA.X86.cmpByteReg_decode, ``ISA.X86.decodeAt),
+      (``ISA.X86.cmpByteReg_decode, ``ISA.EvalImages.coreAMD64FindAndDelete),
+      (``ISA.X86.cmpByteReg_forms, ``ISA.X86.decodeExact),
+      (``ISA.X86.cmpByteReg_agrees, ``ISA.X86.execute),
+      (``ISA.X86.cmpByteReg_step, ``ISA.X86.Allowed),
+      (``ISA.X86.cmpByteReg_step, ``ISA.X86.UserSpan),
+      (``ISA.X86.cmpByteReg_step, ``ISA.X86.execute),
+      (``ISA.X86.cmpByteReg_step, ``ISA.X86.byteSource),
+      (``ISA.X86.cmpByteReg_step, ``BtcLean.Impl.Btcd.RiscV.readLE),
+      (``ISA.X86.cmpByteReg_flags, ``ISA.X86.Flags.test),
+      (``ISA.X86.cmpByteReg_flags, ``ISA.X86.Flags.zero),
+      (``ISA.X86.cmpByteReg_flags, ``ISA.X86.Flags.below),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsFindLoop,
         ``ISA.X86.Verify.SequencePool.KeyHash.reachFindLoop),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsFindLoop,

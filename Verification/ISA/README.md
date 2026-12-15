@@ -6872,6 +6872,15 @@ the first opcode and the original caller saves remain live.
 The loop itself has yet to compare or remove any bytes.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockFindScan`.
 
+The [byte comparison](../../BtcLean/Impl/ISA/X86/CmpByteReg.lean)
+in the x86-64 deletion loop reads only the current pattern byte
+and compares it with the low byte of RCX. The new 38 /r form
+takes an unprefixed memory operand and AL, CL, DL or BL. Flags
+agree with the existing immediate comparison for every register
+value. These checks cover the instruction, including its memory
+permission, independently of how often the loop visits it.
+Replay with `lake build BtcLean.Impl.ISA.X86.CmpByteReg`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

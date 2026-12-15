@@ -174,6 +174,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
     let byte := byteSource fall a
     -- Align both bytes at bit 63 to preserve signed, unsigned and wrapped comparisons.
     some { fall with flags := .compare true (byte <<< 56) (imm.zeroExtend 64 <<< 56) }
+  | .cmpByteReg a r =>
+    let byte := byteSource fall a
+    some { fall with flags := .compare true (byte <<< 56) (s.regs r <<< 56) }
   | .testRegMask r high mask =>
     let v := if high then s.regs r >>> 8 else s.regs r
     let bits := v.truncate 8 &&& mask

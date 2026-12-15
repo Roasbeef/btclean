@@ -1372,6 +1372,7 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockFindReads
 import BtcLean.Impl.ISA.X86.VerifyUnlockFindLocals
 import BtcLean.Impl.ISA.X86.VerifyUnlockFindLoop
 import BtcLean.Impl.ISA.X86.VerifyUnlockFindScan
+import BtcLean.Impl.ISA.X86.CmpByteReg
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack

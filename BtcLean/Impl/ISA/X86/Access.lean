@@ -81,7 +81,8 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   | .pop _ | .ret => UserSpan p.readable (s.regs 4) 8
   | .movzx k _ a => a.permitted p.readable fall k
   | .movsxd _ a => a.permitted p.readable fall 4
-  | .cmpByte a _ | .testByte a _ | .testMask a _ => a.permitted p.readable fall 1
+  | .cmpByte a _ | .cmpByteReg a _ | .testByte a _ | .testMask a _ =>
+    a.permitted p.readable fall 1
   | .cmov _ _ a => a.permitted p.readable fall 8
   | .test w a b | .cmp w a b =>
     a.permitted p.readable fall (width w) ∧ b.permitted p.readable fall (width w)

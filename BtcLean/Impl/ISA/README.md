@@ -1935,6 +1935,9 @@ Checked claims:
   follows the size check through both aligned clears to the first
   copy iteration. The checked routine enters +149 with both input
   objects intact, zero deletions and two empty result counts.
+* [X86.cmpByteReg_agrees](X86/CmpByteReg.lean) connects the memory
+  comparison at +373 to the earlier immediate-byte flag rule. The
+  linked CMP reads one byte through RAX and compares it with CL.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
