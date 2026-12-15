@@ -72,6 +72,7 @@ inductive Instruction where
   | movdqaStack (dst : Nat) (disp : BitVec 64)
   | cmpByteReg (left : Operand) (right : Nat)
   | shlCl (dst : Nat)
+  | callTable
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86

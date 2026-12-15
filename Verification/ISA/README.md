@@ -7227,6 +7227,14 @@ about the transaction fields of the checker. The endpoint remains
 the public-key encoding return at +685.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerSite`.
 
+The [indirect-call check](../../BtcLean/Impl/ISA/X86/CallTable.lean)
+decodes the two pinned bytes at +714 of EvalChecksig. It tests
+truncation, prefixes and other operands and proves that the
+call through RAX preserves the flags and all registers except RSP.
+The stack write uses the next instruction address. Even if the
+read and the push overlap, the target comes from the original memory.
+Replay with `lake build BtcLean.Impl.ISA.X86.CallTable`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

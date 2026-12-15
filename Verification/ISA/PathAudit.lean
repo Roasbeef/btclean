@@ -858,6 +858,7 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockEncodingData
 import BtcLean.Impl.ISA.X86.VerifyUnlockEncodingPath
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerImage
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerSite
+import BtcLean.Impl.ISA.X86.CallTable
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -3748,6 +3749,18 @@ run_cmd checkDirectEdges [
         ``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.checker),
       (``ISA.X86.Verify.SequencePool.KeyHash.reachCheckerImage,
         ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.extend),
+      (``ISA.X86.callTable_decode, ``ISA.X86.decodeAt),
+      (``ISA.X86.callTable_decode, ``ISA.EvalImages.coreAMD64EvalCheckSig),
+      (``ISA.X86.callTable_decode, ``ISA.X86.Instruction.callTable),
+      (``ISA.X86.callTable_forms, ``ISA.X86.decodeExact),
+      (``ISA.X86.callTable_forms, ``ISA.X86.Instruction.callTable),
+      (``ISA.X86.callTable_allowed, ``ISA.X86.Allowed),
+      (``ISA.X86.callTable_allowed, ``ISA.X86.Instruction.callTable),
+      (``ISA.X86.callTable_allowed, ``ISA.X86.UserSpan),
+      (``ISA.X86.callTable_execute, ``ISA.X86.execute),
+      (``ISA.X86.callTable_execute, ``ISA.X86.Instruction.callTable),
+      (``ISA.X86.callTable_execute, ``ISA.X86.State.directionFlag),
+      (``ISA.X86.callTable_execute, ``BtcLean.Impl.Btcd.RiscV.readLE_store64),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsCheckerImage,
         ``ISA.X86.Verify.SequencePool.KeyHash.reachCheckerImage),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsCheckerImage,

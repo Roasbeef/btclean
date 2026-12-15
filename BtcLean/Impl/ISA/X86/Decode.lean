@@ -210,6 +210,10 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
 
 private def parse : Parser Instruction := do
   let first ← byte
+  -- The virtual call reads the target from the slot addressed by RAX.
+  if first == 0xff && (← get).head? == some 0x10 then
+    let _ ← byte
+    return .callTable
   -- The pinned caller uses PUSH r/m64 with RBP and a signed disp32.
   if first == 0xff && (← get).head? == some 0xb5 then
     let _ ← byte

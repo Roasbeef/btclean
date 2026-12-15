@@ -8052,6 +8052,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.checker
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachCheckerImage
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsCheckerImage
+#assert_axioms BtcLean.Impl.ISA.X86.callTable_decode
+#assert_axioms BtcLean.Impl.ISA.X86.callTable_forms
+#assert_axioms BtcLean.Impl.ISA.X86.callTable_allowed
+#assert_axioms BtcLean.Impl.ISA.X86.callTable_execute
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PayloadCall.savedLink
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.direct

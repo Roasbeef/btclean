@@ -2062,6 +2062,10 @@ Checked claims:
   binds the saved checker address at +685 to its loaded table
   pointer. The first and offset-48 slots retain the linked
   transaction checker addends. The ECDSA method is mapped.
+* [X86.callTable_execute](X86/CallTable.lean) proves that the
+  unprefixed FF 10 at +714 in EvalChecksig reads the target word
+  at RAX before pushing the continuation. The checked step requires
+  the read and the eight-byte write below RSP.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
