@@ -746,6 +746,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.keyHashEncoding
 #assert_axioms BtcLean.Impl.ISA.Spend.keyHashLength
 #assert_axioms BtcLean.Impl.ISA.Spend.keyHashParses
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyOutputs.selected_eq
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyOutputs.encode_signing
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacySigning.preimage
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacySigning.digest
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacySigning.keyHash_digest
 #assert_axioms BtcLean.Impl.ISA.Spend.signatureHeader_eq
 #assert_axioms BtcLean.Impl.ISA.Spend.signatureHeader_length
 #assert_axioms BtcLean.Impl.ISA.Spend.signaturePush

@@ -263,6 +263,16 @@ bytes including both length fields. These bounds require no
 assumption about signature or key validity.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHash`.
 
+[LegacySigning.preimage](../../BtcLean/Impl/ISA/Spend/LegacySigning.lean)
+encodes the modified transaction and appends the complete four-byte
+hash type. NONE has no outputs. In-range SINGLE blanks every earlier
+output and retains the selected one. Other modes preserve the full
+output list. The digest agrees with the independent legacy signing
+definition for either key-hash script. This is a theorem about the
+data transformation. The checked client paths must still construct
+these records and serialize them.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacySigning`.
+
 [Spend.signatureHeader_eq](../../BtcLean/Impl/ISA/Spend/SignaturePush.lean)
 gives both architectures the same header for `Script.pushEncoding`.
 The length alone selects a direct push through 75 bytes, PUSHDATA1

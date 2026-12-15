@@ -2336,6 +2336,11 @@ Checked claims:
 * [Spend.keyHashParses](Spend/KeyHash.lean) checks the 25-byte
   P2PKH program for any 20-byte hash. Two unlocking pushes of
   1 to 520 bytes each fit in 1,050 bytes under every push encoding.
+* [LegacySigning.keyHash_digest](Spend/LegacySigning.lean)
+  uses the transaction codec to prove the exact legacy signing
+  preimage and digest outside missing-output SINGLE. The
+  [output projection](Spend/LegacyOutputs.lean) blanks only
+  the prefix before the selected SINGLE output.
 * [Spend.PushSequence.signaturePush](Spend/SignaturePush.lean)
   splits the new signature push used by legacy FindAndDelete into
   a one-, two- or three-byte header and the entire original payload.
