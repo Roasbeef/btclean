@@ -2048,6 +2048,13 @@ elements at offset 64. Both proofs check the size, pointer prefix,
 alignment and kind on both types.
 Replay with `lake build BtcLean.Impl.ISA.Digest`.
 
+[Spend.keyParses_of_bad_shape](../../BtcLean/Impl/ISA/Spend/KeyShape.lean)
+relates the first tag and the total length of the vector to the independent
+SEC1 parser. Tags 2 and 3 require 33 bytes. Tags 4, 6 and 7 require 65.
+Every other tag fails on a nonempty vector. A matching size still leaves
+the actual point and any hybrid parity check to the parser.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyShape`.
+
 [Spend.keyHashPatternAt](../../BtcLean/Impl/ISA/Spend/LegacyMatch.lean)
 relates the length test and pointwise equality at a candidate address
 to the independent Script prefix comparison. Given the program and

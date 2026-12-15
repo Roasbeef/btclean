@@ -757,6 +757,9 @@ Checked claims:
 * [DigestInfo.rv64 and DigestInfo.amd64](Digest.lean) read the
   pinned array and byte descriptors from memory. Both arrays have
   20 one-byte elements and no pointer fields.
+* [Spend.keyParses_of_bad_shape](Spend/KeyShape.lean) proves that a key
+  with the wrong length for its SEC1 tag cannot parse. Both Core targets
+  can use this fact before computing a signature digest.
 * [Spend.keyHashPatternAt](Spend/LegacyMatch.lean) proves that
   the guarded memory comparison can match only at offset two in
   the locking program, and only when the full signature equals

@@ -2366,6 +2366,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.DigestInfo.rv64
 #assert_axioms BtcLean.Impl.ISA.DigestInfo.amd64
 #assert_axioms BtcLean.Impl.ISA.Spend.patternAt_take
+#assert_axioms BtcLean.Impl.ISA.Spend.keyShape_of_parse
+#assert_axioms BtcLean.Impl.ISA.Spend.keyParses_of_bad_shape
+#assert_axioms BtcLean.Impl.ISA.Spend.badShape_of_length
 #assert_axioms BtcLean.Impl.ISA.Spend.keyHashPatternAt
 #assert_axioms BtcLean.Impl.ISA.LegacyBuffer.replace_byte
 #assert_axioms BtcLean.Impl.ISA.LegacyBuffer.replace_frame

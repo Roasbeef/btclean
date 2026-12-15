@@ -2740,6 +2740,7 @@ import BtcLean.Impl.ISA.Core.ShaBuffer
 import BtcLean.Impl.ISA.Core.ShaWrite
 import BtcLean.Impl.ISA.Core.ShaFinalize
 import BtcLean.Impl.ISA.Digest
+import BtcLean.Impl.ISA.Spend.KeyShape
 import BtcLean.Impl.ISA.Spend.LegacyMatch
 import BtcLean.Impl.ISA.LegacyBuffer
 import BtcLean.Impl.ISA.VerifyMessage
