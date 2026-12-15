@@ -1734,6 +1734,17 @@ the selected return link survive in the reached frame. This proof
 stops before the allocator reply.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyPatternX86`.
 
+[Spend.KeyHashFixture.xLegacyHeader_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyHeaderX86.lean)
+models `runtime.makeslice` for the reached byte descriptor, zero
+length, measured capacity and corresponding link. The response
+clears that capacity in fresh storage and permits arbitrary lower
+stack contents. From the actual return site the linked stores
+write the direct length, PUSHDATA1 with its length, or PUSHDATA2
+with a little-endian length. The independent header agrees at
+every byte. At +247 the caller has reloaded the full signature
+length and capacity, before appending the signature itself.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyHeaderX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

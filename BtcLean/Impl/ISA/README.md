@@ -1274,6 +1274,10 @@ Checked claims:
   checks `removeSignature` calling `pushEncoding` with the complete
   signature. The selected width determines a request for the exact
   number of bytes in the independent signature push.
+* [Spend.KeyHashFixture.xLegacyHeader_of_weight](Spend/KeyHashLegacyHeaderX86.lean)
+  follows a modeled byte allocation through all three checked
+  `pushEncoding` header writers. At +247 the live bytes agree
+  with the independent signature push header.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

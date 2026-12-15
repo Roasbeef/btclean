@@ -2330,6 +2330,16 @@ import BtcLean.Impl.ISA.X86.EngineWitnessPatternAllocate
 import BtcLean.Impl.ISA.X86.EngineWitnessPatternFrame
 import BtcLean.Impl.ISA.X86.EngineWitnessPatternCode
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPatternX86
+import BtcLean.Impl.ISA.X86.EngineWitnessBufferSpace
+import BtcLean.Impl.ISA.X86.EngineWitnessBufferReply
+import BtcLean.Impl.ISA.X86.EngineWitnessPatternReply
+import BtcLean.Impl.ISA.X86.ExecutePatternShort
+import BtcLean.Impl.ISA.X86.ExecutePatternMedium
+import BtcLean.Impl.ISA.X86.ExecutePatternWide
+import BtcLean.Impl.ISA.X86.ExecutePatternBytes
+import BtcLean.Impl.ISA.X86.ExecutePatternHeader
+import BtcLean.Impl.ISA.X86.EngineWitnessPatternHeader
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyHeaderX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
