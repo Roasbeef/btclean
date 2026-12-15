@@ -7370,6 +7370,13 @@ This decision precedes transaction access. The caller still has
 to consume the returned byte.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerReject`.
 
+For the same key shape failure, EvalChecksig stores a zero in its
+output byte. Both possible script lengths select inline storage.
+The checked epilogue restores the saved registers and returns one
+to EvalScript +13704. The opcode still has to consume both inputs
+and put the false value on the stack.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerDone`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

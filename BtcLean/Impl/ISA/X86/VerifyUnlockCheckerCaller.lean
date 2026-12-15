@@ -1,0 +1,105 @@
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerReject
+import BtcLean.Impl.ISA.X86.EvalCheckerExit
+
+/-!
+  # Recover the interpreter frame after checker rejection
+
+  The caller still needs the saved words from before it constructed
+  the signature push. All later calls fit into the retired scanner
+  interval and the first 80 bytes of the helper's own frame.
+
+  Checked claims:
+  * The same earlier builder and helper entry determine the saved registers.
+  * All interpreter locals outside the end spill and Boolean slot survive.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
+open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.ISA.Tokenizer (word)
+open VerifyWitness (sp)
+open Eval.Checker
+open BtcLean.Impl.Btcd.RiscV (storeLE)
+open BtcLean.Impl.ISA.RV64 (Span)
+
+set_option maxRecDepth 65536
+
+variable {hash signature key : List UInt8} {m : Memory} {ptr address array : Word}
+  {v u entry s t z stub back done out : State}
+
+open Eval.InlineInsert
+
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+variable {y x : State} {n : Nat} {link slot src dst : Word}
+
+open Core.SequencePool (signatureBuffer)
+variable {buffer : Word} {last first middle : State}
+
+variable {heap heap' : Memory} {r : Nat → Word} {cursor : Word} {bytes : List UInt8}
+
+variable {frag : List UInt8} {h deleted : Nat}
+
+variable {i : Nat}
+
+variable {start signed sigEntry keyEntry result : State} {target : Word}
+
+/-- The helper can change its own scratch region, the short-lived
+signature storage, the occupied-end spill and the Boolean slot. -/
+def CheckerReads (m heap : Memory) : Prop :=
+  ∀ a k, DisjointRead (scratchAt (sp - 8)) 4104 a k →
+    DisjointRead signatureBuffer 784 a k →
+    DisjointRead (sp + 56) 8 a k → DisjointRead (sp + 178) 1 a k →
+    readLE heap a k = readLE m a k
+
+/-- The stores after the signature builder fit below the caller's
+saved guard and all six callee-save words. -/
+theorem KeyReturned.progress
+    (h : KeyReturned hash signature key ptr address array v u entry back) :
+    ∃ buffer s t done last, BuiltPush hash signature key ptr address array buffer
+      v u s t done last ∧ Scan.Framed last.mem back.mem findScratch 368 := by
+  obtain ⟨result, enc, call⟩ := h.start.path
+  obtain ⟨_, _, _, _, checks⟩ := enc.1
+  obtain ⟨_, _, _, prior⟩ := checks.prior
+  obtain ⟨_, _, _, built⟩ := prior.returned.scan.start.1
+  refine ⟨_, _, _, _, _, built, ?_⟩
+  intro a k away
+  have low := away.storeField 0 288 (by decide)
+  have spill := away.storeField 296 4 (by decide)
+  rw [h.mem]
+  exact (checkerGuardFrame entry _ _ (away.storeField 64 216 (by decide))).trans
+    ((call.reads _ _ low spill).trans ((checks.reads _ _ low spill).trans
+      (prior.returned.writes _ _ low (away.storeField 336 32 (by decide)))))
+
+/-- The actual interpreter entry and its call determine the saved
+words and TLS guard, original caller link and surviving frame reads. -/
+theorem KeyReturned.caller
+    (h : KeyReturned hash signature key ptr address array v u entry back) :
+    ∃ target s, BoundSigCall hash signature key array ptr address v u target s ∧
+      HelperSaved back.mem s.regs ∧ Caller back.mem ∧
+      readLE back.mem (helperSP + 120) 8 = readLE back.mem (0x6000 + 40) 8 ∧
+      readLE back.mem (helperSP + 184) 8 = coreAMD64EvalScriptBase + 13704 ∧
+      CheckerReads target.mem back.mem := by
+  obtain ⟨_, _, _, _, _, built, frame⟩ := h.progress
+  obtain ⟨_, _, _, _, _, _, _, header, _⟩ := built.path
+  have start := header.marker.start.start
+  refine ⟨_, _, start.start, ?_, built.pushed.caller.after ?_, ?_, ?_, ?_⟩
+  · unfold Scan.Framed at frame
+    simp (disch := first | apply separate <;> decide | fail) only [HelperSaved, frame]
+    exact built.pushed.saved
+  · intro a n _ gap _ _ _
+    exact frame a n (gap.storeField 3592 368 (by decide))
+  · rw [frame _ _ (separate (by decide) (by decide) (by decide)),
+      frame _ _ (separate (by decide) (by decide) (by decide))]
+    exact built.pushed.guard
+  · rw [frame _ _ (separate (by decide) (by decide) (by decide))]
+    exact built.pushed.link
+  intro a n gap buf endPtr ok
+  rw [frame a n (gap.storeField 3592 368 (by decide)),
+    built.pushed.returned.reads a n (gap.storeField 3728 152 (by decide))
+      (gap.storeField 3960 32 (by decide)) buf,
+    start.path.frame a n (gap.storeField 3872 192 (by decide)), start.start.mem]
+  exact Eval.CheckSig.atCallRead _ _ (gap.storeField 4064 40 (by decide)) endPtr ok
+
+end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

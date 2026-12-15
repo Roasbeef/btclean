@@ -2106,6 +2106,10 @@ Checked claims:
   proves that a matching key hash with an inconsistent key
   tag or length gives an independent parse failure and an
   actual false return to EvalChecksig +716.
+* [X86.Verify.SequencePool.KeyHash.rejectKeyShapeOutput](X86/VerifyUnlockCheckerDone.lean)
+  follows the false result through EvalChecksig and proves the
+  checked return to EvalScript +13704 with a zero signature byte,
+  both original input vectors and a successful helper status.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

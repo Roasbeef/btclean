@@ -1523,6 +1523,13 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerBounds
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerShape
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerReturn
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerReject
+import BtcLean.Impl.ISA.X86.EvalCheckerOutput
+import BtcLean.Impl.ISA.X86.EvalCheckerExit
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerCaller
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerBoolean
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerOutput
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerExit
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerDone
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack
