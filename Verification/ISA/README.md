@@ -6531,6 +6531,14 @@ proof keeps the two input vectors, the locking bytes and the exact
 inline count. The signature payload and signature check remain open.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigHeader`.
 
+The [x86-64 capacity branch](../../BtcLean/Impl/ISA/X86/VerifyUnlockSigSize.lean)
+reloads the source bounds and the completed header size. The linked
+comparison selects +133 for at most 27 signature bytes and +480
+otherwise. The direct call saves +150 before the empty shift. The
+growth call saves +494 and requests 43 to 784 bytes of capacity.
+The proof ends at the selected callee, before the payload copy.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigSize`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

@@ -707,6 +707,12 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockSigTwo
 import BtcLean.Impl.ISA.X86.VerifyUnlockSigMedium
 import BtcLean.Impl.ISA.X86.VerifyUnlockSigCompleted
 import BtcLean.Impl.ISA.X86.VerifyUnlockSigHeader
+import BtcLean.Impl.ISA.X86.EvalSignatureSpace
+import BtcLean.Impl.ISA.X86.EvalSignatureGrow
+import BtcLean.Impl.ISA.X86.EvalSignatureShift
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigCapacity
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigPrepare
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigSize
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -2339,6 +2345,59 @@ run_cmd do
       (``ISA.X86.Verify.SequencePool.KeyHash.AtCompare.test, ``ISA.X86.Verify.MainStack.after),
       (``ISA.X86.Verify.SequencePool.KeyHash.AtCompare.test, ``ISA.Core.ScriptRange.after),
       (``ISA.X86.Verify.SequencePool.KeyHash.AtCompare.test, ``ISA.X86.CheckedTrace.direction),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureCapacity,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureCapacity,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.witness),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureHeader),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.extend),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SignatureHeader.capacity),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.direct),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.grow),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity,
+        ``ISA.Spend.PushSequence.bounds),
+      (``ISA.X86.Verify.SequencePool.KeyHash.PayloadCall.savedLink,
+        ``ISA.X86.CheckedTrace.direction),
+      (``ISA.X86.Verify.SequencePool.KeyHash.PayloadCall.savedLink,
+        ``ISA.X86.Verify.SequencePool.KeyHash.bodyLink),
+      (``ISA.X86.Verify.SequencePool.KeyHash.PayloadCall.savedLink, ``ISA.Scan.read_eight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.direct, ``ISA.X86.Eval.Signature.inlineEnd),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.direct,
+        ``ISA.X86.Eval.Signature.shiftPayload),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.direct,
+        ``ISA.X86.Verify.SequencePool.KeyHash.bodyLink),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.grow, ``ISA.X86.Eval.Signature.growCall),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.grow, ``ISA.Spend.signatureGrowth),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.grow, ``ISA.Spend.signatureTotal),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.grow,
+        ``ISA.X86.Verify.SequencePool.KeyHash.bodyLink),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SignatureHeader.capacity,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SignatureHeader.payload),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SignatureHeader.capacity,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SignatureMarker.bounds),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SignatureHeader.capacity,
+        ``ISA.Spend.signatureHeader_length),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SignatureHeader.capacity, ``ISA.Spend.signatureGrowth),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SignatureHeader.capacity, ``ISA.Spend.signaturePush),
+      (``ISA.X86.Verify.SequencePool.KeyHash.SignatureHeader.capacity,
+        ``ISA.X86.Eval.Signature.payloadSpace),
+      (``ISA.X86.Eval.Signature.payloadSpace, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Signature.payloadSpace, ``ISA.Core.Count.zeroWord),
+      (``ISA.X86.Eval.Signature.payloadSpace, ``ISA.EvalImages.coreAMD64BuildSignatureScript),
+      (``ISA.X86.Eval.Signature.inlineEnd, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Signature.inlineEnd, ``ISA.EvalImages.coreAMD64BuildSignatureScript),
+      (``ISA.X86.Eval.Signature.shiftPayload, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Signature.shiftPayload, ``ISA.SpendImages.coreAMD64MemmovePLTBase),
+      (``ISA.X86.Eval.Signature.growCall, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Signature.growCall, ``ISA.Spend.signatureWord),
+      (``ISA.X86.Eval.Signature.growCall, ``ISA.Spend.signatureCapacity_word),
+      (``ISA.X86.Eval.Signature.growCall, ``ISA.Spend.signatureCapacity_bounds),
+      (``ISA.X86.Eval.Signature.growCall, ``ISA.EvalImages.coreAMD64PrevectorChangeBase),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureHeader,
         ``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureHeader),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureHeader,
@@ -4924,6 +4983,7 @@ private def forEachCheckedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureInsert,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureMarker,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureHeader,
+    ``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureCapacity,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -12806,6 +12866,20 @@ run_cmd
     if n == ``ISA.X86.Eval.Dup.route then
       for part in [``ISA.X86.Eval.countActive, ``ISA.X86.Eval.jumpWithOpcode,
           ``ISA.dispatch_offset] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureCapacity then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureHeader,
+          ``ISA.X86.Verify.SequencePool.KeyHash.SignatureMarker.complete,
+          ``ISA.X86.Verify.SequencePool.KeyHash.SignatureHeader.payload,
+          ``ISA.X86.Verify.SequencePool.KeyHash.SignatureHeader.capacity,
+          ``ISA.X86.Eval.Signature.payloadSpace, ``ISA.X86.Eval.Signature.inlineEnd,
+          ``ISA.X86.Eval.Signature.shiftPayload, ``ISA.X86.Eval.Signature.growCall,
+          ``ISA.Spend.signatureGrowth, ``ISA.Spend.signatureTotal,
+          ``ISA.Spend.signatureCapacity_word, ``ISA.Spend.signatureHalf,
+          ``ISA.EvalImages.coreAMD64BuildSignatureScript,
+          ``ISA.EvalImages.coreAMD64PrevectorChangeBase,
+          ``ISA.SpendImages.coreAMD64MemmovePLTBase, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureHeader then
       for part in [``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureHeader,

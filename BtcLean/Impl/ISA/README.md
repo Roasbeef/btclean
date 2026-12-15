@@ -1804,6 +1804,12 @@ Checked claims:
   address agree with `Spend.signatureHeader`. Both original vectors
   and the 25-byte locking program survive the checked branches.
   `existsSignatureHeader` gives a concrete path for every matching pair.
+* [X86.Verify.SequencePool.KeyHash.reachSignatureCapacity](X86/VerifyUnlockSigSize.lean)
+  follows Core’s signature builder to the first payload call. Through
+  27 signature bytes it reaches the memmove stub with a zero count.
+  Larger pushes call the prevector helper with the complete push length
+  plus half that length, rounded down. `existsSignatureCapacity`
+  exhibits the selected call for every matching pair.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

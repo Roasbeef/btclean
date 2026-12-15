@@ -7054,6 +7054,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsSignatureInsert
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsSignatureMarker
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsSignatureHeader
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsSignatureCapacity
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PayloadCall.savedLink
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.direct
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.grow
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.SignatureHeader.capacity
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.payloadSpace
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.inlineEnd
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.shiftPayload
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.growCall
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachSignatureHeader
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.SignatureHeader.payload
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.SignatureMarker.complete
