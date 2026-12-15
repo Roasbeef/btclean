@@ -2858,6 +2858,16 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[KeyHashFixture.rvLegacyHash_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyHashRV64.lean)
+After signature removal, the RV64 base verifier reads the parsed
+method and engine from the saved receiver. The linked call sets
+the return address to +76 and passes the selected input index,
+the engine's stripped transaction and the returned script slice.
+Both allocator scratch choices remain independent. The helper's
+code and SINGLE descriptor are installed in this same caller.
+This claim stops at entry to calcSignatureHash.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyHashRV64`.
+
 [KeyHashFixture.rvLegacyRemoved_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyRemovedRV64.lean)
 checks both RV64 returns on the same selected key-hash input.
 The deletion routine returns either the original 25-byte script

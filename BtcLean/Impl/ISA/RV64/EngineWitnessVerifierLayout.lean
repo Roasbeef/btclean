@@ -12,7 +12,8 @@ import BtcLean.Impl.ISA.LegacyImages
   * Interleaving them preserves every image used through the CHECKSIG call.
   * The interleaved layout retains all nine methods, errors.As and its
     trampoline, and the remaining bytes of the two target descriptors.
-  * The same mapping also installs the eight legacy helper ranges.
+  * The same mapping installs both the legacy signing callees
+    and the 32-byte array descriptor for the SINGLE response.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
@@ -71,10 +72,17 @@ def legacyImages : List Segment :=
    .image btcdRV64CalcSignatureHashBase btcdRV64CalcSignatureHash,
    .image btcdRV64CheckSignatureBase btcdRV64CheckSignature]
 
+/-- The digest helper uses the first two targets on the normal
+branch and the array descriptor on the exceptional SINGLE branch. -/
+def signingImages : List Segment :=
+  [.image btcdRV64RemoveOpcodeRawBase btcdRV64RemoveOpcodeRaw,
+   .image btcdRV64ShallowCopyTxBase btcdRV64ShallowCopyTx,
+   .image btcdRV64SingleTypeBase btcdRV64SingleType]
+
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
   List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
-    (((legacyImages ++ DigestLayout.segments) ++ verifierExtras) ++
+    (((legacyImages ++ (signingImages ++ DigestLayout.segments)) ++ verifierExtras) ++
       (verifierImages ++ verifierData))
 
 /-- The linked segments are disjoint between the script storage and the input table. -/
@@ -104,7 +112,8 @@ theorem verifierInstalled (valid : i < body.inputs.val.length)
     apply SplitFixture.parts_subset
     intro seg mem
     rw [verifierSegments, List.mem_insertionSort, List.mem_append]
-    exact Or.inl (List.mem_append.mpr (.inl (List.mem_append_right _ mem)))
+    exact Or.inl (List.mem_append.mpr
+      (.inl (List.mem_append_right _ (List.mem_append_right _ mem))))
   · apply all.subset (by decide +kernel)
     intro seg mem
     have seen : seg ∈ verifierSegments := by

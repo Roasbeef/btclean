@@ -3226,6 +3226,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.callLegacyMethod
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.removalSetup_frame
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.callRemoval
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.callLegacyDigest
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.RemovalCall.site
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SigningImages.after
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.signingInstalled
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.LegacySite.bodyAt
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.RemovalResult.enterHash
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVLegacyThrough.withSite
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyHash
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyHash_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.findDone
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.findTail
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.findPublish
