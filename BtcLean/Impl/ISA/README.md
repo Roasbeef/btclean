@@ -2384,6 +2384,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachDeleted](RV64/VerifyKeyHashDeleteReturned.lean)
+  returns from RV64 Core signature deletion with the exact count,
+  updated script and restored caller registers at the real link.
 * [RV64.VerifySplitFixture.KeyHash.reachDeleteScan](RV64/VerifyKeyHashDeleteScanReach.lean)
   computes the independent deletion bytes and count in the temporary
   RV64 result for every matching key and either signature representation.

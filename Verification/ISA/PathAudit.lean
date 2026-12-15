@@ -206,6 +206,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashPushReach
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteReach
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteTestReach
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteScanReach
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteReturned
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
@@ -5926,6 +5927,7 @@ private def forEachCheckedPath
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachDeleteLoop,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachDeleteTest,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachDeleteScan,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.reachDeleted,
     ``ISA.RV64.VerifySplitFixture.KeyHash.readCommitment,
     ``ISA.RV64.VerifySplitFixture.KeyHash.commitmentSupply,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachCommitment,
@@ -13415,6 +13417,49 @@ run_cmd
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.returns_sequence] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reachDeleted then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.VerifySplitFixture.KeyHash.reachDeleteScan,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.extend,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.DeleteScan.ready,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.DeleteReady.returned,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.BuiltPush.inputs]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.existsDeleted, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.reachDeleted,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.witness]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.DeleteScan.ready, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.DeleteScan.keepOriginal,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.DeleteScan.publish,
+            ``ISA.Spend.findAndDelete_keyHashCode, ``ISA.Spend.keyHashDeletion_count]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.DeleteScan.keepOriginal, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.deleteUnchanged]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.DeleteScan.publish, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.DeleteScan.terminal,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.deleteRecount,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.deletePublish,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.DeleteSaved.publish,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.DeleteOutput.shortened]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.DeleteScan.terminal, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.deleteTail,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.zeroMove,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.move]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.DeleteOutput.shortened, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.publishInline_frame,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.publishInline_count,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.publishInline_bytes]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.DeleteReady.returned, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.deleteReturn,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.field,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.DeleteOutput.guard]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.deleteReturn, [``ISA.RV64.returnsC_block])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.checkedWindow, ``ISA.RV64.checked_of_decodeAt,
+            ``ISA.RV64.VerifySequencePool.respond, ``ISA.RV64.GetOp.checked_getScriptOp,
+            ``ISA.EvalImages.coreRV64FindAndDelete, ``ISA.Spend.keyHashCursor_take,
+            ``ISA.RV64.VerifySequenceFixture.imageIndex] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reachDeleteScan then
       for (caller, parts) in [
           (n, [``ISA.RV64.VerifySplitFixture.KeyHash.reachDeleteTest,

@@ -4396,6 +4396,15 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 deletion return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashDeleteReturned.lean)
+checks the branch after the final opcode read, the last zero-length
+move on a match, the inline assignment, guard and return. `reachDeleted`
+preserves the original 25-byte script or assigns four bytes to the same
+object. The count in `a0` equals the number of matching pushes and the
+caller resumes at +396 with both outputs tied to the independent model.
+The signature decision remains open. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteReturned`.
+
 The [RV64 deletion scan](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashDeleteScanReach.lean)
 checks every comparison, call to the linked null-output reader and
 retained range. `reachDeleteScan` reaches the branch at +536 with the
