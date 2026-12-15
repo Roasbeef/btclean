@@ -6813,6 +6813,15 @@ exhibits a path. The caller still has to run `FindAndDelete` and
 check the signature.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigPushReach`.
 
+The [x86-64 deletion entry](../../BtcLean/Impl/ISA/X86/VerifyUnlockFindReach.lean)
+starts from the same matching key hash and two unlocking pushes.
+The signature helper pushes +552 and passes the copied program
+and the encoded signature to `FindAndDelete`. At +49 the routine
+has compared the stored pattern count with 28, with both byte
+ranges intact. The two representations follow from the observed
+first bytes and storage bounds. The proof stops before the scan.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockFindReach`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

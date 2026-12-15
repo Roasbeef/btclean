@@ -758,6 +758,15 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockSigExternalReads
 import BtcLean.Impl.ISA.X86.VerifyUnlockSigExternalFill
 import BtcLean.Impl.ISA.X86.VerifyUnlockSigExternalReturn
 import BtcLean.Impl.ISA.X86.VerifyUnlockSigPushReach
+import BtcLean.Impl.ISA.X86.EvalDeletionCall
+import BtcLean.Impl.ISA.X86.EvalDeletionSave
+import BtcLean.Impl.ISA.X86.EvalDeletionMeasure
+import BtcLean.Impl.ISA.X86.VerifyUnlockFindInputs
+import BtcLean.Impl.ISA.X86.VerifyUnlockFindCall
+import BtcLean.Impl.ISA.X86.VerifyUnlockFindMeasure
+import BtcLean.Impl.ISA.X86.VerifyUnlockFindObjects
+import BtcLean.Impl.ISA.X86.VerifyUnlockFindSaved
+import BtcLean.Impl.ISA.X86.VerifyUnlockFindReach
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -2809,6 +2818,86 @@ run_cmd do
       (``ISA.X86.Verify.SequencePool.KeyHash.reachSignaturePush,
         ``ISA.X86.Verify.SequencePool.KeyHash.GrownPath.returned),
       (``ISA.X86.Verify.SequencePool.KeyHash.reachSignaturePush, ``ISA.Spend.PushSequence.bounds),
+      (``ISA.X86.Eval.Deletion.callFind, ``ISA.EvalImages.coreAMD64EvalCheckSig),
+      (``ISA.X86.Eval.Deletion.callFind, ``ISA.EvalImages.coreAMD64FindAndDeleteBase),
+      (``ISA.X86.Eval.Deletion.callFind, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Deletion.save, ``ISA.EvalImages.coreAMD64FindAndDelete),
+      (``ISA.X86.Eval.Deletion.save, ``ISA.X86.Eval.CheckSig.prologue),
+      (``ISA.X86.Eval.Deletion.save, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Deletion.measure, ``ISA.EvalImages.coreAMD64FindAndDelete),
+      (``ISA.X86.Eval.Deletion.measure, ``ISA.Spend.signatureWord),
+      (``ISA.X86.Eval.Deletion.measure, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Verify.SequencePool.KeyHash.Source.findCode,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Source.loaded),
+      (``ISA.X86.Verify.SequencePool.KeyHash.Source.findCode,
+        ``ISA.EvalImages.coreAMD64FindAndDelete),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtPush.inlineCode,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AtPush.locking),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.count, ``ISA.Spend.signatureGrowth),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.count, ``ISA.Spend.signaturePush),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.count, ``ISA.Spend.signatureHeader_eq),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.count,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.path),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtPush.callFind,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Source.checkSigCode),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtPush.callFind,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Source.findCode),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtPush.callFind, ``ISA.X86.Eval.Deletion.callFind),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtPush.callFind, ``ISA.X86.Eval.preserve),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtPush.callFind, ``ISA.X86.CheckedTrace.direction),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FindCall.savedFrame,
+        ``ISA.X86.Eval.CheckSig.saveFrame),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FindCall.savedFrame,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FindCall.mem),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.measure,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AtPush.callFind),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.measure,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FindCall.savedFrame),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.measure,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.count),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.measure, ``ISA.X86.Eval.Deletion.save),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.measure, ``ISA.X86.Eval.Deletion.measure),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.measure, ``ISA.Spend.signatureTotal),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.kept,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.mem),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.kept, ``ISA.Scan.Framed.write),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.objects,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.count),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.objects,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AtPush.inlineCode),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.objects, ``ISA.Spend.signatureTotal),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FindObjects.afterFrame,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Source.after),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FindObjects.afterFrame, ``ISA.Core.ScriptRange.after),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FindObjects.afterFrame, ``ISA.Scan.Framed.byte),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.inputs,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FindObjects.afterFrame),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.inputs,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.kept),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.saved,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.kept),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.saved,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FindCall.held),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.saved,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FindCall.mem),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.saved, ``ISA.Scan.read_eight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFindMeasure,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachSignaturePush),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFindMeasure,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.extend),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFindMeasure,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.measure),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFindMeasure,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.objects),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFindMeasure,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.inputs),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFindMeasure,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.saved),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFindMeasure, ``ISA.Spend.PushSequence.bounds),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsFindMeasure,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachFindMeasure),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsFindMeasure,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.witness),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsSignaturePush,
         ``ISA.X86.Verify.SequencePool.KeyHash.reachSignaturePush),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsSignaturePush,
@@ -5546,6 +5635,7 @@ private def forEachCheckedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureGrowth,
     ``ISA.X86.Verify.SequencePool.KeyHash.SignatureMarker.shift,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsSignaturePush,
+    ``ISA.X86.Verify.SequencePool.KeyHash.existsFindMeasure,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -14453,6 +14543,14 @@ run_cmd
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.SignatureMarker.shift then
       for part in [``ISA.X86.Memmove.arrives, ``ISA.X86.Verify.SequencePool.KeyHash.zeroCopy] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsFindMeasure then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.reachSignaturePush,
+          ``ISA.X86.Verify.SequencePool.KeyHash.BuiltPush.count,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.saved,
+          ``ISA.X86.Eval.Deletion.callFind, ``ISA.X86.Eval.Deletion.save,
+          ``ISA.X86.Eval.Deletion.measure, ``ISA.EvalImages.coreAMD64FindAndDelete,
+          ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsSignaturePush then
       for part in [``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureInline,

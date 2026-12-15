@@ -1910,6 +1910,12 @@ Checked claims:
   header and the same zero-count move contract. Both paths preserve
   the original signature and public key and return the complete
   `Script.pushEncoding` alongside the copied locking program.
+* [X86.Verify.SequencePool.KeyHash.reachFindMeasure](X86/VerifyUnlockFindReach.lean)
+  follows the signature helper's call into `FindAndDelete` and its
+  first comparison at +49. Both the inline locking script and the
+  complete signature push survive the six register saves and guard
+  spill. The physical pattern count includes the storage bias exactly
+  when the encoding exceeds 28 bytes.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

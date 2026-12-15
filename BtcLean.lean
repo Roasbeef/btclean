@@ -1343,6 +1343,15 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockSigExternalReads
 import BtcLean.Impl.ISA.X86.VerifyUnlockSigExternalFill
 import BtcLean.Impl.ISA.X86.VerifyUnlockSigExternalReturn
 import BtcLean.Impl.ISA.X86.VerifyUnlockSigPushReach
+import BtcLean.Impl.ISA.X86.EvalDeletionCall
+import BtcLean.Impl.ISA.X86.EvalDeletionSave
+import BtcLean.Impl.ISA.X86.EvalDeletionMeasure
+import BtcLean.Impl.ISA.X86.VerifyUnlockFindInputs
+import BtcLean.Impl.ISA.X86.VerifyUnlockFindCall
+import BtcLean.Impl.ISA.X86.VerifyUnlockFindMeasure
+import BtcLean.Impl.ISA.X86.VerifyUnlockFindObjects
+import BtcLean.Impl.ISA.X86.VerifyUnlockFindSaved
+import BtcLean.Impl.ISA.X86.VerifyUnlockFindReach
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack
