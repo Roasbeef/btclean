@@ -4016,6 +4016,14 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 storage decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCapacityReach.lean)
+uses the length of the whole signature push. With a one-byte header,
+27 bytes fill the inline object and 28 already require growth. The
+shared size lemmas bound every larger request from 43 to 784 bytes
+and prove freshness when the live bytes lie below the reserved area.
+This step ends before allocation or payload writes. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashCapacityReach`.
+
 The [complete RV64 header](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashHeaderReach.lean)
 contains exactly `Spend.signatureHeader` in the inline object at offset
 88 of the signature helper. A direct push needs no further change.
