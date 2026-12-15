@@ -63,6 +63,7 @@ var btcdSymbols = []string{
 	script + "removeSignature", script + "pushEncoding",
 	script + "findAndDelete", script + "scriptOpEnd",
 	script + "calcSignatureHash", script + "checkSignature", "runtime.memmove",
+	script + "removeOpcodeRaw", script + "shallowCopyTx",
 	errECDSAParse, errorStringITab, "errors.As",
 	"runtime.memequal", "runtime.concatstring2",
 	script + "opcodeHash160", scriptCrypto + "Hash160", scriptCrypto + "Ripemd160",
@@ -173,7 +174,7 @@ func (typ allocation) address(machine elf.Machine) uint64 {
 }
 
 func (typ allocation) byteArray() bool {
-	return typ.name == "DigestType" || typ.name == "TrueType"
+	return typ.name == "DigestType" || typ.name == "TrueType" || typ.name == "SingleType"
 }
 
 // In this Go ABI pointer and array descriptors store their element
@@ -199,6 +200,7 @@ var allocationTypes = []allocation{
 	byteType,
 	{"TrueType", 0x4acb00, 0x9d3e00, 1, 0, 1, 17},
 	{"DigestType", 0x4a8940, 0x9cfc40, 20, 0, 1, 17},
+	{"SingleType", 0x4e33c0, 0xa0a820, 32, 0, 1, 17},
 	scriptErrorType,
 	{"ScriptErrorPointerType", 0x4c1600, 0x9e8a20, 8, 8, 8, 22},
 }
@@ -566,6 +568,12 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = legacy, "FindAndDelete"
 	case script + "scriptOpEnd":
 		dst, suffix = legacy, "ScriptOpEnd"
+	case script + "removeOpcodeRaw":
+		dst, suffix = legacy, "RemoveOpcodeRaw"
+	case script + "shallowCopyTx":
+		dst, suffix = legacy, "ShallowCopyTx"
+	case "SingleType":
+		dst, suffix = legacy, symbol
 	case script + "calcSignatureHash":
 		dst, suffix = legacy, "CalcSignatureHash"
 	case script + "checkSignature":
@@ -1019,8 +1027,9 @@ namespace BtcLean.Impl.ISA.SpendImages
   # Linked btcd legacy verification helpers
 
   Verification/ISA extracts the signature removal and script operations,
-  legacy digest and signature check, and the memmove entry points from
-  the executable segments of both pinned btcd binaries.
+  legacy digest and signature check, transaction copy, and memmove
+  entries from both pinned executables. It also binds the 32-byte
+  array type used for SINGLE without a corresponding output.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages

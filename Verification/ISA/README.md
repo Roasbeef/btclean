@@ -645,7 +645,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 268
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 274
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -696,6 +696,9 @@ the same descriptor. A signature verdict requires additional execution proofs.
 `removeSignature`, `pushEncoding`, `findAndDelete`, `scriptOpEnd`,
 `calcSignatureHash` and `checkSignature` in both btcd executables. It
 also records both `runtime.memmove` entries and the RV64 trampoline.
+The signing helpers include `removeOpcodeRaw`, `shallowCopyTx` and the
+32-byte array descriptor for SINGLE without a corresponding output.
+The generator checks its element against each executable's byte type.
 The existing `SpendImages` supplies the `runtime.makeslice` entries.
 These bytes identify call targets. Execution proofs must still establish
 which bytes the caller reads and the result of each call.
