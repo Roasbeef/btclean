@@ -13,7 +13,7 @@ import BtcLean.Impl.ISA.LegacyImages
   * The interleaved layout retains all nine methods, errors.As and its
     trampoline, and the remaining bytes of the two target descriptors.
   * The same mapping installs both the legacy signing callees
-    and the 32-byte array descriptor for the SINGLE response.
+    and the SINGLE and transaction copy descriptors.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
@@ -73,11 +73,16 @@ def legacyImages : List Segment :=
    .image btcdRV64CheckSignatureBase btcdRV64CheckSignature]
 
 /-- The digest helper uses the first two targets on the normal
-branch and the array descriptor on the exceptional SINGLE branch. -/
+branch and the array descriptor on the exceptional SINGLE branch.
+The other four images describe the pointer tables and copied records. -/
 def signingImages : List Segment :=
   [.image btcdRV64RemoveOpcodeRawBase btcdRV64RemoveOpcodeRaw,
    .image btcdRV64ShallowCopyTxBase btcdRV64ShallowCopyTx,
-   .image btcdRV64SingleTypeBase btcdRV64SingleType]
+   .image btcdRV64TxInPointerTypeBase btcdRV64TxInPointerType,
+   .image btcdRV64TxOutPointerTypeBase btcdRV64TxOutPointerType,
+   .image btcdRV64SingleTypeBase btcdRV64SingleType,
+   .image btcdRV64TxOutTypeBase btcdRV64TxOutType,
+   .image btcdRV64TxInTypeBase btcdRV64TxInType]
 
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=

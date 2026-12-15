@@ -40,26 +40,33 @@ theorem SigningImages.after (code : SigningImages m)
     (keep : Core.Heap.Preserved live old 296 m heap) : SigningImages heap :=
   ⟨code.strip.after keep, code.clone.after keep, code.single.after keep⟩
 
+/-- The installed signing data includes the transaction pointer and record types. -/
+theorem signingPlaced (valid : i < body.inputs.val.length)
+    (fit : body.inputs.val.length ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) (input : TxIn)
+    (fits : Segment.ordered 0xf000 (verifierSegments ++ [.field 0x1000000 0x4000]) = true) :
+    Segment.Installed (verifierMemory body i input sig h) signingImages := by
+  have small := unlock.pairLength.trans (by decide : 1050 ≤ 10000)
+  have bound := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
+  have all : Segment.Installed (verifierMemory body i input sig h)
+      (SplitFixture.parts i body.inputs.val.length sig (Script.payToPubKeyHashScript h)
+        verifierSegments) :=
+    .overlay (SplitFixture.ordered valid fit small bound fits)
+  apply all.subset (by decide +kernel)
+  intro seg mem
+  have seen : seg ∈ verifierSegments := by
+    rw [verifierSegments, List.mem_insertionSort]
+    exact List.mem_append_left _ (List.mem_append_left _
+      (List.mem_append_right _ (List.mem_append_left _ mem)))
+  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+
 /-- The sorted caller layout supplies the actual signing helper
 instructions and its separate read-only 32-byte array descriptor. -/
 theorem signingInstalled (valid : i < body.inputs.val.length)
     (fit : body.inputs.val.length ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) (input : TxIn) :
     SigningImages (verifierMemory body i input sig h) := by
-  have small := unlock.pairLength.trans (by decide : 1050 ≤ 10000)
-  have bound := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
-  have all : Segment.Installed (verifierMemory body i input sig h)
-      (SplitFixture.parts i body.inputs.val.length sig (Script.payToPubKeyHashScript h)
-        verifierSegments) :=
-    .overlay (SplitFixture.ordered valid fit small bound verifierFits)
-  have placed : Segment.Installed (verifierMemory body i input sig h) signingImages := by
-    apply all.subset (by decide +kernel)
-    intro seg mem
-    have seen : seg ∈ verifierSegments := by
-      rw [verifierSegments, List.mem_insertionSort]
-      exact List.mem_append_left _ (List.mem_append_left _
-        (List.mem_append_right _ (List.mem_append_left _ mem)))
-    exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+  have placed := signingPlaced valid fit unlock size input verifierFits
   have exec {a : Word} {bytes : Array (BitVec 8)} (k : Nat)
       (idx : signingImages[k]? = some (.image a bytes))
       (fit : a.toNat % 2 = 0 ∧ 0x10000 ≤ a.toNat ∧ a.toNat + bytes.size ≤ 0x400000) :
@@ -70,7 +77,7 @@ theorem signingInstalled (valid : i < body.inputs.val.length)
       ⟨fit.2.1.trans lo, hi.trans_le fit.2.2⟩)⟩,
       high (by omega) (by omega), separate (by decide) (by omega) (.inl after)⟩
   exact ⟨exec 0 rfl (by decide +kernel), exec 1 rfl (by decide +kernel),
-    placed.mapped (i := 2) rfl, readable (by decide), high (by decide) (by decide),
+    placed.mapped (i := 4) rfl, readable (by decide), high (by decide) (by decide),
     separate (by decide) (by decide) (by decide)⟩
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

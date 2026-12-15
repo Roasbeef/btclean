@@ -3437,6 +3437,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.removalSetup_frame
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.callRemoval
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingScript_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.signingPlaced
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.CloneInfo.sizes
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.cloneInfo
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVCloneThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyTyped
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyTyped_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingCopy
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.cloneSaved_frame
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.cloneStart

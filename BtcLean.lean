@@ -2232,6 +2232,8 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessCloneOutputs
 import BtcLean.Impl.ISA.RV64.EngineWitnessCloneRetained
 import BtcLean.Impl.ISA.RV64.EngineWitnessCloneSource
 import BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish
+import BtcLean.Impl.ISA.RV64.EngineWitnessCloneInfo
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyTypedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCloneRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyStrippedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyStripRV64

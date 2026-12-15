@@ -3056,6 +3056,15 @@ claims leave the initial type-size mapping and the loop body separate.
 They establish neither a complete transaction copy nor a signing digest.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish`.
 
+[KeyHashFixture.rvLegacyTyped_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTypedRV64.lean)
+The selected RV64 caller reads the input and output record layouts
+and their pointer types from the same mapped memory. The modeled
+makeslice responses use the measured sizes to grant and clear the two
+pointer tables and the input rows. Each response has an independent
+private stack. The checked path stops at the input test with index zero,
+the original transaction and the newly constructed local header.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyTypedRV64`.
+
 [KeyHashFixture.rvLegacyClone_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCloneRV64.lean)
 After the separator filter returns, the RV64 signing routine saves
 all three script words and passes the original transaction to
