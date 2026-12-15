@@ -1508,7 +1508,18 @@ run_cmd do
         unless direct.contains part do throwError "{n} missing direct edge to {part}"
       for part in [``ISA.Core.StackItems.Owned.append] do
         unless used.contains part do throwError "{n} missing transitive edge to {part}"
-  for (proof, part) in [
+
+-- Check each group independently to bound the compiler depth of the list literal.
+private def checkDirectEdges (pairs : List (Name × Name)) :
+    Lean.Elab.Command.CommandElabM Unit := do
+  let env ← getEnv
+  for (proof, part) in pairs do
+    unless (env.find? proof).get!.getUsedConstantsAsSet.contains part do
+      throwError "{proof} missing direct edge to {part}"
+
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
       (``ISA.Ripemd.StateAt.words, ``BtcLean.Ripemd160.initialHash),
       (``ISA.Ripemd.Initial.write, ``ISA.Ripemd.write),
       (``ISA.Core.Ripemd.StateAt, ``BtcLean.Ripemd160.initialHash),
@@ -2674,7 +2685,11 @@ run_cmd do
       (``ISA.X86.Eval.Signature.resizePublish, ``ISA.X86.checked_arrives_block),
       (``ISA.X86.Eval.Signature.resizePublish, ``ISA.X86.Eval.Signature.published),
       (``ISA.X86.Eval.Signature.resizePublish, ``ISA.Spend.signatureBiased),
-      (``ISA.X86.Eval.Signature.resizeReturn, ``ISA.EvalImages.coreAMD64PrevectorChange),
+      (``ISA.X86.Eval.Signature.resizeReturn, ``ISA.EvalImages.coreAMD64PrevectorChange)]
+
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
       (``ISA.X86.Verify.SequencePool.KeyHash.Allocated.frame,
         ``ISA.X86.Verify.SequencePool.KeyHash.Allocated.mem),
       (``ISA.X86.Verify.SequencePool.KeyHash.Allocated.frame,
@@ -3265,7 +3280,11 @@ run_cmd do
       (``ISA.X86.Verify.SequencePool.KeyHash.secondField_saved,
         ``ISA.X86.Verify.SequencePool.KeyHash.inserted_saved),
       (``ISA.X86.Verify.SequencePool.KeyHash.secondField_saved,
-        ``ISA.X86.Verify.SequencePool.KeyHash.placedFrame),
+        ``ISA.X86.Verify.SequencePool.KeyHash.placedFrame)]
+
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
       (``ISA.X86.Verify.SequencePool.KeyHash.SignatureMarker.shift,
         ``ISA.X86.Verify.SequencePool.KeyHash.Source.memmove),
       (``ISA.X86.Verify.SequencePool.KeyHash.SignatureMarker.shift,
@@ -4500,9 +4519,7 @@ run_cmd do
       (``ISA.Core.StackItems.Contents.append, ``ISA.Core.StackItems.Contents.after),
       (``ISA.Core.StackItems.Owned.framed, ``ISA.Core.StackItems.Owned.protectedReads),
       (``ISA.Core.StackItems.Owned.release, ``ISA.Core.StackItems.Owned.extended),
-      (``ISA.Core.StackItems.Contents.released, ``ISA.Core.StackItems.Contents.kept)] do
-    unless (env.find? proof).get!.getUsedConstantsAsSet.contains part do
-      throwError "{proof} missing direct edge to {part}"
+      (``ISA.Core.StackItems.Contents.released, ``ISA.Core.StackItems.Contents.kept)]
 
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
