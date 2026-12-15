@@ -727,6 +727,10 @@ Checked claims:
 * [DigestInfo.rv64 and DigestInfo.amd64](Digest.lean) read the
   pinned array and byte descriptors from memory. Both arrays have
   20 one-byte elements and no pointer fields.
+* [LegacyBuffer.move_append](LegacyBuffer.lean) proves that
+  appending an incoming slice after a prefix gives their exact
+  concatenation. The allocation and move models preserve all
+  disjoint reads, including when the source and destination overlap.
 * [VerifyMessage.made](VerifyMessage.lean) copies the incoming Go
   strings into fresh storage. Both binaries supply the same name
   and suffix for `OP_EQUALVERIFY failed`.

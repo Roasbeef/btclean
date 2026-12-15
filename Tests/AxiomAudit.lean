@@ -2176,6 +2176,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Core.Sha.finalizeRead
 #assert_axioms BtcLean.Impl.ISA.DigestInfo.rv64
 #assert_axioms BtcLean.Impl.ISA.DigestInfo.amd64
+#assert_axioms BtcLean.Impl.ISA.LegacyBuffer.replace_byte
+#assert_axioms BtcLean.Impl.ISA.LegacyBuffer.replace_frame
+#assert_axioms BtcLean.Impl.ISA.LegacyBuffer.clear_byte
+#assert_axioms BtcLean.Impl.ISA.LegacyBuffer.move_byte
+#assert_axioms BtcLean.Impl.ISA.LegacyBuffer.clear_frame
+#assert_axioms BtcLean.Impl.ISA.LegacyBuffer.move_frame
+#assert_axioms BtcLean.Impl.ISA.LegacyBuffer.move_append
 #assert_axioms BtcLean.Impl.ISA.VerifyMessage.length
 #assert_axioms BtcLean.Impl.ISA.VerifyMessage.framed
 #assert_axioms BtcLean.Impl.ISA.VerifyMessage.made

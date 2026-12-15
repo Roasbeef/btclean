@@ -1918,6 +1918,14 @@ elements at offset 64. Both proofs check the size, pointer prefix,
 alignment and kind on both types.
 Replay with `lake build BtcLean.Impl.ISA.Digest`.
 
+[LegacyBuffer](../../BtcLean/Impl/ISA/LegacyBuffer.lean) models
+two Go memory effects. A fresh byte slice starts with its capacity
+cleared. A move copies the requested number of bytes from the incoming
+memory, including for overlapping ranges. The proofs preserve all
+disjoint reads and establish the bytes of a move after a prefix.
+Each caller must supply the actual request, permissions, available
+capacity, address, scratch space and return convention.
+
 [VerifyMessage](../../BtcLean/Impl/ISA/VerifyMessage.lean) models
 the concatenation of strings from the incoming Go memory. It proves
 the exact output and retention of disjoint reads. The two linked

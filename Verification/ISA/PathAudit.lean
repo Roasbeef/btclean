@@ -1083,6 +1083,7 @@ import BtcLean.Impl.ISA.Core.RipemdFinalize
 import BtcLean.Impl.ISA.ShaReply
 import BtcLean.Impl.ISA.Core.ShaFinalize
 import BtcLean.Impl.ISA.Digest
+import BtcLean.Impl.ISA.LegacyBuffer
 import BtcLean.Impl.ISA.VerifyMessage
 import BtcLean.Impl.ISA.ScriptErrorInfo
 import BtcLean.Impl.ISA.TrueInfo
@@ -1579,6 +1580,14 @@ run_cmd do
       (``ISA.ShaReply.write, ``BtcLean.Sha256.sha256),
       (``ISA.DigestInfo.rv64, ``Text.readText),
       (``ISA.DigestInfo.amd64, ``Text.readText),
+      (``ISA.LegacyBuffer.clear, ``ISA.LegacyBuffer.replace),
+      (``ISA.LegacyBuffer.move, ``ISA.LegacyBuffer.replace),
+      (``ISA.LegacyBuffer.clear_byte, ``ISA.LegacyBuffer.replace_byte),
+      (``ISA.LegacyBuffer.move_byte, ``ISA.LegacyBuffer.replace_byte),
+      (``ISA.LegacyBuffer.clear_frame, ``ISA.LegacyBuffer.replace_frame),
+      (``ISA.LegacyBuffer.move_frame, ``ISA.LegacyBuffer.replace_frame),
+      (``ISA.LegacyBuffer.move_append, ``ISA.LegacyBuffer.move_byte),
+      (``ISA.LegacyBuffer.move_append, ``ISA.LegacyBuffer.move_frame),
       (``ISA.VerifyMessage.write, ``ISA.Tokenizer.message),
       (``ISA.VerifyMessage.write, ``ISA.Tokenizer.messageSize),
       (``ISA.VerifyMessage.framed, ``ISA.VerifyMessage.write),
