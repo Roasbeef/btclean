@@ -1358,6 +1358,9 @@ Checked claims:
   proves that missing-output SINGLE on x86-64 btcd returns the
   specified digest after the modeled zeroed allocation and the
   linked first-byte store and return.
+* [Spend.KeyHashFixture.xLegacyStrip_of_weight](Spend/KeyHashLegacyStripX86.lean)
+  reaches the first tokenizer call in removeOpcodeRaw with the actual
+  result of signature deletion for every ordinary signing mode.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

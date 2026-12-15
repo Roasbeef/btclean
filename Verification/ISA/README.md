@@ -1872,6 +1872,14 @@ actual result gives the independent legacy signing digest.
 This proves neither the allocator internals nor an ECDSA verdict.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacySingleX86`.
 
+[Spend.KeyHashFixture.xLegacyStrip_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyStripX86.lean)
+covers every case except SINGLE without a corresponding output.
+The checked +117 call passes the signature deletion result and opcode
+171. The filter saves the original slice, clears its 88-byte receiver
+and calls ScriptTokenizer.Next with its link to +198. This proof stops
+at that first tokenizer entry, before the separator test.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyStripX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
