@@ -4177,6 +4177,15 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 deletion entry](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashDeleteReach.lean)
+passes the two real scripts to `FindAndDelete`. The checked prologue
+loads the actual count from the second object, subtracts the bias only
+for the allocated case, initializes the iterator to the first byte of
+the locking script and clears the temporary object. `reachDeleteLoop`
+stops at +114 before the first comparison. The comparisons, the deletion
+result and the signature verdict remain open. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteReach`.
+
 The [RV64 builder return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPushReach.lean)
 starts with the same two pushes and matching key. `reachSignaturePush`
 proves the builder returns to the helper at +388 with exactly

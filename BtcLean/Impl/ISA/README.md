@@ -2234,6 +2234,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachDeleteLoop](RV64/VerifyKeyHashDeleteReach.lean)
+  enters RV64 Core's signature deletion loop with both scripts, the first
+  uncopied byte and the next token boundary at offset zero.
 * [RV64.VerifySplitFixture.KeyHash.reachSignaturePush](RV64/VerifyKeyHashPushReach.lean)
   constructs the canonical signature push on RV64 Core for every matching
   pair and every signature length from 1 to 520.
