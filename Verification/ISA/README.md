@@ -103,6 +103,16 @@ nonoverlapping helpers retains the selected input, scripts and earlier
 linked bytes at their original addresses.
 Replay with `lake build BtcLean.Impl.ISA.Spend.TxSubset`.
 
+[LegacyInputs.encode_signing](../../BtcLean/Impl/ISA/Spend/LegacyInputBytes.lean)
+compares the transaction codec with the independent legacy input
+serializer. The [copy model](../../BtcLean/Impl/ISA/Spend/LegacyInputs.lean)
+updates by position even when input records coincide. For NONE and
+SINGLE the unsigned positions get sequence zero. ANYONECANPAY keeps
+the selected record alone. Both key-hash programs satisfy the script
+premise. This proves the data transformation separately from its
+execution in either client.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyInputBytes`.
+
 [LegacyVerifier.At.after](../../BtcLean/Impl/ISA/Spend/LegacyVerifierFrame.lean)
 retains the selected index, method and all four verifier slices across
 a disjoint call frame. The caller supplies the transaction view in

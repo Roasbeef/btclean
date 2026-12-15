@@ -2233,6 +2233,10 @@ Checked claims:
   additional transaction data between the installed segments.
 * [Segment.Installed.subset](Spend/TxSubset.lean) keeps the same
   selected fields and scripts when the fixture adds linked images.
+* [LegacyInputs.keyHash_inputs](Spend/LegacyInputBytes.lean)
+  encodes the selected script, the empty scripts at all other positions
+  and the sequence updates in the original input order. The result
+  agrees with the legacy digest's input bytes in every hash mode.
 * [LegacyVerifier.At.after](Spend/LegacyVerifierFrame.lean) preserves
   the legacy signing arguments across a disjoint frame when the engine
   retains the same transaction and nested data.
