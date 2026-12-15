@@ -2591,6 +2591,15 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[RV64.EngineWitness.KeyHash.verifierRejected_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierRejected.lean)
+continues after CHECKSIG on either failed parse. The depth and
+cursor tests lead to DropN and the linked final condition check.
+PopBool removes the nil slice and returns false. The two conversions
+use the existing responder. Execute returns error 10 through the
+public link with zero remaining items and a non-nil interface.
+A successful parse still stops at the real verifier entry.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessVerifierRejected`.
+
 [RV64.EngineWitness.KeyHash.verifierStored_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierStored.lean)
 follows the parse-error branch from CHECKSIG+2054. The handler
 checks the legacy receiver, flags, capacity and write barrier,

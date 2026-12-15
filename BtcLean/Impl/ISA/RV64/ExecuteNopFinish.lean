@@ -51,6 +51,31 @@ theorem StepData.complete (data : StepData live m old vm main ra heap)
   simp (disch := decide) only [SliceAt, kept]
   exact nil
 
+/-- Any ordinary script with the single nil stack item and intact
+links reports done and nil from the final Step continuation. -/
+theorem StepData.finishFrom (req : StepData live m old vm main ra t.mem)
+    (addr : t.pc = btcdRV64EngineStepBase + 292) (top : t.regs 2 = base old)
+    (thread : t.regs 27 = r 27)
+    (engine : Allocated p live old vm 440) (apart : DisjointRead main 24 vm 440)
+    (env : Setup p live old m) (images : Images p live old m)
+    (ctx : Parsing p live m old (r 27) (r 10) pk) (clear : Clear old vm 440) :
+    Returns p t (StepDone live m old vm main ra (r 27)) := by
+  obtain ⟨pc, rs, out⟩ := t
+  have result := req.complete engine clear apart
+  obtain ⟨calls, plain, _, _, _, _, _, kept⟩ := req
+  dsimp only at addr top thread kept calls plain result
+  subst pc
+  have image := images.method.after kept
+  have layout := ctx.access.layout
+  obtain ⟨before, u, path, ret, last, dest, stack, tg, same, done, nil, zero⟩ :=
+    resumeStep image.1 image.2.1 (engine.apart image.2.2.1)
+      (region layout.read env.read) (aligned layout.read layout.aligned)
+      engine.1.2.1 engine.2.1 engine.2.2.1 (separate clear).1
+      top calls.2.2.1 plain.1 plain.2.1 plain.2.2.1 plain.2.2.2.1
+      (by simpa using calls.1)
+  exact ⟨before, u, path, ret, last, dest, stack, tg.trans thread, done, nil, zero,
+    same.symm ▸ result⟩
+
 /-- After DropN on a completed ordinary locking script with a
 single nil item, Step returns done and nil to the execution loop. -/
 theorem StepData.finish (req : StepData live m old vm main ra t.mem)
@@ -59,23 +84,8 @@ theorem StepData.finish (req : StepData live m old vm main ra t.mem)
     (h : Success p live old vm pair m r script 0 cap main alt s)
     (env : Setup p live old m) (images : Images p live old m)
     (ctx : Parsing p live m old (r 27) (r 10) pk) (clear : Clear old vm 440) :
-    Returns p t (StepDone live m old vm main ra (r 27)) := by
-  obtain ⟨pc, rs, out⟩ := t
-  have result := req.complete (returnedFrame h).engine clear (itemEngine h)
-  obtain ⟨calls, plain, _, _, _, _, _, kept⟩ := req
-  dsimp only at addr top thread kept calls plain result
-  subst pc
-  have image := images.method.after kept
-  have data := returnedFrame h
-  have layout := ctx.access.layout
-  obtain ⟨before, u, path, ret, last, dest, stack, tg, same, done, nil, zero⟩ :=
-    resumeStep image.1 image.2.1 (data.engine.apart image.2.2.1)
-      (region layout.read env.read) (aligned layout.read layout.aligned)
-      data.engine.1.2.1 data.engine.2.1 data.engine.2.2.1 (separate clear).1
-      top calls.2.2.1 plain.1 plain.2.1 plain.2.2.1 plain.2.2.2.1
-      (by simpa using calls.1)
-  exact ⟨before, u, path, ret, last, dest, stack, tg.trans thread, done, nil, zero,
-    same.symm ▸ result⟩
+    Returns p t (StepDone live m old vm main ra (r 27)) :=
+  req.finishFrom addr top thread (returnedFrame h).engine (itemEngine h) env images ctx clear
 
 /-- The linked condition check reads and removes the sole nil
 item after the two opcodes and observes a false value. -/

@@ -94,10 +94,11 @@ theorem AtPop.empty (req : AtPop m sp vm g t)
   exact ⟨before, u, path, ret, last, back.trans dest, stack.trans top, tg.trans thread,
     no, ok, err, mem⟩
 
-/-- The real final check on a one-item nil stack reaches the false
-Boolean result. The only stores are the three saved links and depth. -/
-theorem AtCondition.observe (req : AtCondition live m old vm main ra (r 27) t)
-    (h : Success p live old vm pair m r script 0 cap main alt s)
+/-- A single nil slice and the real engine and slot accesses suffice
+for the final condition to observe a false Boolean with no pop error. -/
+theorem AtCondition.observeFrom (req : AtCondition live m old vm main ra (r 27) t)
+    (engine : Allocated p live old vm 440)
+    (slot : Span p.readable main 24) (alignedItem : main.toNat % 8 = 0)
     (env : Setup p live old m) (images : CheckImages p live old m)
     (ctx : Parsing p live m old (r 27) (r 10) pk)
     (clear : Clear old vm 440) (item : Clear old main 24) (free : StackClear live old) :
@@ -107,8 +108,6 @@ theorem AtCondition.observe (req : AtCondition live m old vm main ra (r 27) t)
   dsimp only at addr dest top thread receiver last data
   subst pc
   obtain ⟨_, plain, head, nil, kept⟩ := data
-  have engine := (returnedFrame h).engine
-  have items := h.2.2.2.2.2.2.2.1
   have check := reuse free (images.check.after kept)
   have pop := reuse free (images.pop.after kept)
   have nip := reuse free (images.nip.after kept)
@@ -129,9 +128,21 @@ theorem AtCondition.observe (req : AtCondition live m old vm main ra (r 27) t)
     arg.empty pop.1 pop.2.1 pop.2.2.2 nip.1 nip.2.1 nip.2.2.2 write read align
       ctx.access.guard (separate (free _ _ ctx.guard ctx.apart)).1 room
       engine.1.2.1 engine.2.2.1 engine.2.1
-      (by simpa using items.1.2.1.field 0 24 (by decide)) items.2.2.1
+      slot alignedItem
       (separate clear).1 (separate item).1 head nil
   exact ⟨v, path.trans (run.tail ret), result⟩
+
+/-- The real final check on a one-item nil stack reaches the false
+Boolean result. The only stores are the three saved links and depth. -/
+theorem AtCondition.observe (req : AtCondition live m old vm main ra (r 27) t)
+    (h : Success p live old vm pair m r script 0 cap main alt s)
+    (env : Setup p live old m) (images : CheckImages p live old m)
+    (ctx : Parsing p live m old (r 27) (r 10) pk)
+    (clear : Clear old vm 440) (item : Clear old main 24) (free : StackClear live old) :
+    CheckedArrives p t (PoppedFalse t.mem (base old) vm (r 27)) := by
+  have items := h.2.2.2.2.2.2.2.1
+  exact req.observeFrom (returnedFrame h).engine
+    (by simpa using items.1.2.1.field 0 24 (by decide)) items.2.2.1 env images ctx clear item free
 
 /-- The final check sees false from the real stack pop and has
 the completed engine from before the three nested calls. -/

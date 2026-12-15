@@ -486,6 +486,10 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [RV64.EngineWitness.KeyHash.verifierRejected_of_weight](RV64/EngineWitnessVerifierRejected.lean)
+  proves that either parse failure reaches the public RV64 Execute
+  return with ErrEvalFalse and no items left. The check uses the
+  original engine and linked nil pop for the two-script input.
 * [RV64.EngineWitness.KeyHash.verifierStored_of_weight](RV64/EngineWitnessVerifierStored.lean)
   proves the RV64 parse-error path writes a single empty stack item
   and returns to Step with the locking script fully consumed. Successful
