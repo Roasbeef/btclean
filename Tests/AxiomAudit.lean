@@ -9811,6 +9811,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.Btcd.RiscV.SuccessScan.RuntimeTypedCopy.returns_after_memmove
 #assert_axioms BtcLean.Impl.Btcd.RiscV.SuccessScan.RuntimeTypedCopy.copies_one_byte_and_returns
 #assert_axioms BtcLean.Impl.Btcd.RiscV.decode16_direct_push_alu
+#assert_axioms BtcLean.Impl.Btcd.RiscV.decode16_jump_group
 #assert_axioms BtcLean.Impl.Btcd.RiscV.decode16_word_group
 #assert_axioms BtcLean.Impl.Btcd.RiscV.decode32_word_shifts
 #assert_axioms BtcLean.Impl.Btcd.RiscV.decode_mask_tests

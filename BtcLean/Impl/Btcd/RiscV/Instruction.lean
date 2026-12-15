@@ -207,8 +207,8 @@ def decode16 (w : Nat) : Option Instruction := Id.run do
     let offset := bits w 2 3 * 64 + bits w 12 1 * 32 + bits w 5 2 * 8
     return if rd = 0 then none else some (.load rd 2 8 (BitVec.ofNat 64 offset))
   | 2, 4 =>
-    if rd ≠ 0 ∧ rs = 0 ∧ bits w 12 1 = 0 then return some (.jalr 0 rd 0)
-    if rd = 0 ∨ rs = 0 then return none
+    if rd = 0 then return none
+    if rs = 0 then return some (.jalr (bits w 12 1) rd 0)
     return some (.add rd (if bits w 12 1 = 0 then 0 else rd) rs)
   | 2, 6 => return some (.sw 2 rs (BitVec.ofNat 64 (bits w 7 2 * 64 + bits w 9 4 * 4)))
   | 2, 7 => return some (.sd 2 rs (BitVec.ofNat 64 (bits w 7 3 * 64 + bits w 10 3 * 8)))
@@ -227,6 +227,19 @@ theorem decode16_direct_push_alu :
     decode16 0x977d = some (.srai 14 14 63) ∧
     decode16 0x8f61 = some (.band 14 14 8) ∧
     decode16 0x8e81 = some (.sub 13 13 8) := by decide
+
+/-- For each nonzero source the compressed indirect jump uses link
+register zero or one according to bit 12. Neither the reserved parcel
+nor the breakpoint is a jump. Nonzero second sources remain arithmetic. -/
+theorem decode16_jump_group :
+    decode16 0x8002 = none ∧ decode16 0x9002 = none ∧
+    ∀ src : Fin 31,
+      let r := src.val + 1
+      let w := 0x8002 + 128 * r
+      decode16 w = some (.jalr 0 r 0) ∧
+      decode16 (w + 0x1000) = some (.jalr 1 r 0) ∧
+      decode16 (w + 4) = some (.add r 0 1) ∧
+      decode16 (w + 0x1004) = some (.add r r 1) := by decide +kernel
 
 /-- The compressed word group decodes ADDW and SUBW for all 64
 compact register pairs and keeps the other two selectors reserved. -/

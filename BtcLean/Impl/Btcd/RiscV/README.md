@@ -10,6 +10,11 @@ Checked claims:
   logical register shifts and checks the signed compressed AND
   immediate. [execute](Machine.lean) uses the low six bits of the
   shift register to select a bit in Core's disabled-opcode mask.
+- [decode16_jump_group](Instruction.lean) checks the return and linking
+  forms of compressed register jumps for every nonzero source. Core
+  calls the ECDSA checker through the loaded virtual method.
+  [checker_dispatch_agrees](../../../../Verification/ISA/SailCheck.lean)
+  compares the ten instructions through this indirect call with Sail.
 - [decode16_word_group](Instruction.lean) checks all 64 compact register
   pairs for ADDW and SUBW and rejects both reserved selectors. Core
   uses the compressed ADDW to add half the signature push size to
