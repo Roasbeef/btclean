@@ -8103,6 +8103,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.callTable_forms
 #assert_axioms BtcLean.Impl.ISA.X86.callTable_allowed
 #assert_axioms BtcLean.Impl.ISA.X86.callTable_execute
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.success
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.invoke
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.call
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CheckerCall.reads
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CheckerCall.words
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.data
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CheckerData.after
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.enter
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachChecker
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsChecker
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PayloadCall.savedLink
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.direct

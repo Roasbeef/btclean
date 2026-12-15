@@ -860,6 +860,10 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockEncodingPath
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerImage
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerSite
 import BtcLean.Impl.ISA.X86.CallTable
+import BtcLean.Impl.ISA.X86.EvalCheckerCall
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerCall
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerMemory
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerEntry
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -3764,6 +3768,59 @@ run_cmd checkDirectEdges [
       (``ISA.X86.callTable_execute, ``ISA.X86.Instruction.callTable),
       (``ISA.X86.callTable_execute, ``ISA.X86.State.directionFlag),
       (``ISA.X86.callTable_execute, ``BtcLean.Impl.Btcd.RiscV.readLE_store64),
+      (``ISA.X86.Eval.Checker.success, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.success, ``ISA.EvalImages.coreAMD64EvalCheckSig),
+      (``ISA.X86.Eval.Checker.invoke, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.invoke, ``ISA.EvalImages.coreAMD64EvalCheckSig),
+      (``ISA.X86.Eval.Checker.invoke, ``ISA.EvalImages.coreAMD64CheckECDSASignatureBase),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.call,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.checker),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.call,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Source.checkSigCode),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.call,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Source.checker),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.call, ``ISA.X86.Eval.Checker.success),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.call, ``ISA.X86.Eval.Checker.invoke),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.call,
+        ``ISA.X86.CheckedTrace.direction),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckerCall.reads,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CheckerCall.mem),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckerCall.words,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CheckerCall.mem),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckerCall.words,
+        ``BtcLean.Impl.Btcd.RiscV.readLE_store64),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.data,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.checker),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckerData.after,
+        ``ISA.X86.Verify.SequencePool.KeyHash.EncodingReads.source),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckerData.after,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CheckerData.stack),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckerData.after,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CheckerData.script),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckerData.after, ``ISA.Spend.keyHashDeletion_length),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.enter,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.call),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.enter,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CheckerCall.reads),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.enter,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.data),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.enter,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CheckerData.after),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.enter,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BothChecks.state),
+      (``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.enter,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Source.checker),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachChecker,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachCheckedEncodings),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachChecker,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.enter),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachChecker,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.extend),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachChecker, ``ISA.Spend.PushSequence.bounds),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsChecker,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachChecker),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsChecker,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.witness),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsCheckerImage,
         ``ISA.X86.Verify.SequencePool.KeyHash.reachCheckerImage),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsCheckerImage,
@@ -6618,6 +6675,7 @@ private def forEachCheckedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.existsEncoding,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsCheckedEncodings,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsCheckerImage,
+    ``ISA.X86.Verify.SequencePool.KeyHash.existsChecker,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -16938,6 +16996,15 @@ run_cmd
           ``ISA.X86.Verify.SequencePool.KeyHash.FindReady.readAt,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.X86.Eval.Deletion.readerAgain] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsChecker then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.reachCheckedEncodings,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.checker,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Source.checkerField,
+          ``ISA.EvalImages.coreAMD64TransactionCheckerRelocations,
+          ``ISA.EvalImages.coreAMD64CheckECDSASignatureBase, ``ISA.X86.Eval.Checker.success,
+          ``ISA.X86.Eval.Checker.invoke, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsCheckerImage then
       for part in [``ISA.X86.Verify.SequencePool.KeyHash.reachEncoding,

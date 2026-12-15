@@ -2072,6 +2072,10 @@ Checked claims:
   unprefixed FF 10 at +714 in EvalChecksig reads the target word
   at RAX before pushing the continuation. The checked step requires
   the read and the eight-byte write below RSP.
+* [X86.Verify.SequencePool.KeyHash.reachChecker](X86/VerifyUnlockCheckerEntry.lean)
+  reaches the linked ECDSA method through the loaded first slot,
+  with both input vectors and the script after FindAndDelete.
+  The return address is EvalChecksig +716.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

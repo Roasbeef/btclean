@@ -7264,6 +7264,15 @@ The stack write uses the next instruction address. Even if the
 read and the push overlap, the target comes from the original memory.
 Replay with `lake build BtcLean.Impl.ISA.X86.CallTable`.
 
+The [x86-64 checker entry](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerEntry.lean)
+uses the saved receiver, the initialized table pointer and the
+relocated first slot. The checked CALL pushes EvalChecksig +716.
+It passes the original two vectors, the active script code and
+version zero. Both possible deletion results are covered, as are
+all earlier admissible comparison replies. The transaction fields
+and the signature decision remain outside this result.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerEntry`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
