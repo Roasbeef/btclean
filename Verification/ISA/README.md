@@ -2901,6 +2901,15 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[KeyHashFixture.rvLegacyStrip_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyStripRV64.lean)
+Except for missing-output SINGLE, the RV64 signing routine passes
+the measured script and byte 171 to removeOpcodeRaw. The filter saves
+its +124 link, clears the local tokenizer and initializes its slice
+and ordinal. Its first Next call receives the same bytes at offset
+zero and a +172 link back to the filter. This result stops at Next
+entry, before any token test.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyStripRV64`.
+
 [KeyHashFixture.rvLegacySingle_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySingleRV64.lean)
 For SINGLE without a matching output, the RV64 client passes the
 pinned 32-byte type to newobject. The explicit allocation service
