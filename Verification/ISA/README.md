@@ -2697,6 +2697,16 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[KeyHashFixture.rvLegacyPattern_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyPatternRV64.lean)
+follows the RV64 removal helper through its +68 call to the push
+encoder. The measured signature length selects one header byte up
+to 75 payload bytes, two through 255 and three through 520. The
+trampoline into `runtime.makeslice` preserves the byte descriptor,
+zero initial length and matching capacity, with the selected return
+link at +244, +202 or +86. The original signature, locking script
+and both caller links remain available. The proof stops before the
+allocation reply.
+
 [KeyHashFixture.rvLegacyRemoval_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyRemovalRV64.lean)
 checks the RV64 base verifier's stack guard, two link stores, receiver
 spill and both header loads through the call to `removeSignature` with
