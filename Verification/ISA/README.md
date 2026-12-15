@@ -273,6 +273,15 @@ data transformation. The checked client paths must still construct
 these records and serialize them.
 Replay with `lake build BtcLean.Impl.ISA.Spend.LegacySigning`.
 
+[TxCopy.Prefix.next](../../BtcLean/Impl/ISA/Spend/TxCopyPrefix.lean)
+checks how a byte-for-byte record copy and publication of its
+address extend the destination vector. Earlier slots and records
+survive both writes. The [record reads](../../BtcLean/Impl/ISA/Spend/TxCopyFields.lean)
+recover all transaction fields, including the original script pointer
+and length. These facts relate two memories. The client proofs still
+have to supply the actual writes and preserve the script bytes.
+Replay with `lake build BtcLean.Impl.ISA.Spend.TxCopyView`.
+
 [Spend.signatureHeader_eq](../../BtcLean/Impl/ISA/Spend/SignaturePush.lean)
 gives both architectures the same header for `Script.pushEncoding`.
 The length alone selects a direct push through 75 bytes, PUSHDATA1

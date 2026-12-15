@@ -2350,6 +2350,10 @@ Checked claims:
   preimage and digest outside missing-output SINGLE. The
   [output projection](Spend/LegacyOutputs.lean) blanks only
   the prefix before the selected SINGLE output.
+* [TxCopy.Prefix.next](Spend/TxCopyPrefix.lean) extends an ordered
+  vector after a record copy and pointer store. The
+  [typed reads](Spend/TxCopyView.lean) recover each original record
+  and its script header in the corresponding slot.
 * [Spend.PushSequence.signaturePush](Spend/SignaturePush.lean)
   splits the new signature push used by legacy FindAndDelete into
   a one-, two- or three-byte header and the entire original payload.

@@ -751,6 +751,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacySigning.preimage
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacySigning.digest
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacySigning.keyHash_digest
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Prefix.empty
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Prefix.after
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.earlier
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Prefix.next
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Record.read
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Record.input
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Record.output
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Prefix.record
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Prefix.input
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Prefix.output
 #assert_axioms BtcLean.Impl.ISA.Spend.signatureHeader_eq
 #assert_axioms BtcLean.Impl.ISA.Spend.signatureHeader_length
 #assert_axioms BtcLean.Impl.ISA.Spend.signaturePush
