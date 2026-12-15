@@ -3260,6 +3260,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.callLegacyMethod
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.removalSetup_frame
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.callRemoval
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingRequest
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingReturn
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SigningCut.request
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SingleRequest.grant
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SingleGrant.kept
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SingleGrant.digest
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.singleKeeps
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SigningCut.upper
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SingleGrant.returned
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacySingle
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacySingle_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingSaved_frame
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingSave
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingSingle

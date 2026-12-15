@@ -1040,6 +1040,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSigContinue
 import BtcLean.Impl.ISA.RV64.ExecuteNilData
 import BtcLean.Impl.ISA.RV64.ExecuteNilObserve
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigRejected
+import BtcLean.Impl.ISA.Spend.KeyHashLegacySingleRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBranchRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyHashRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyRemovedRV64
@@ -5855,6 +5856,7 @@ private def forEachCheckedPath
     ``ISA.RV64.EngineWitness.KeyHash.FindAt.scan,
     ``ISA.RV64.Execute.memEqual,
     ``ISA.Spend.KeyHashFixture.rvReject_of_weight,
+    ``ISA.Spend.KeyHashFixture.rvLegacySingle_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyBranch_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyHash_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyRemoved_of_weight,
@@ -7167,6 +7169,79 @@ private def forEachCheckedPath
           ``ISA.RV64.Execute.leaveWrapper, ``ISA.RV64.Execute.memEqual,
           ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.reject, ``ISA.DigestEqual.agrees,
           ``BtcLean.Script.Interpreter.equal, ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvLegacySingle_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvLegacySingle, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvLegacySingle, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyBranch,
+            ``ISA.Spend.KeyHashFixture.RVHashThrough.advance,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningCut.request,
+            ``ISA.RV64.EngineWitness.KeyHash.SingleRequest.grant,
+            ``ISA.RV64.EngineWitness.KeyHash.SingleGrant.returned,
+            ``BtcLean.Script.Sighash.legacy_single_bug]),
+          (``ISA.RV64.EngineWitness.KeyHash.SigningCut.request, [
+            ``ISA.RV64.Execute.signingRequest, ``ISA.SingleInfo.rv64,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningCut.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.LegacyHashAt.link]),
+          (``ISA.RV64.EngineWitness.KeyHash.SingleRequest.grant, [
+            ``ISA.RV64.EngineWitness.KeyHash.singleReply,
+            ``ISA.RV64.EngineWitness.KeyHash.bufferSpace,
+            ``ISA.RV64.EngineWitness.KeyHash.bufferKeeps, ``ISA.LegacyBuffer.clear_byte,
+            ``ISA.SingleInfo.size, ``ISA.SingleInfo.ptrs]),
+          (``ISA.RV64.EngineWitness.KeyHash.singleReply, [
+            ``ISA.SpendImages.btcdRV64NewObjectBase, ``ISA.SpendImages.btcdRV64SingleTypeBase,
+            ``ISA.RV64.EngineWitness.KeyHash.bufferHeap]),
+          (``ISA.RV64.EngineWitness.KeyHash.SingleGrant.digest, [
+            ``ISA.ShaReply.reads, ``BtcLean.Script.Sighash.one_bytes,
+            ``ISA.RV64.EngineWitness.KeyHash.SingleGrant.clear]),
+          (``ISA.RV64.EngineWitness.KeyHash.SingleGrant.returned, [
+            ``ISA.RV64.EngineWitness.KeyHash.SigningCut.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningCut.upper,
+            ``ISA.RV64.EngineWitness.KeyHash.SingleGrant.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.singleKeeps,
+            ``ISA.RV64.EngineWitness.KeyHash.SingleGrant.digest,
+            ``ISA.RV64.Execute.signingReturn]),
+          (``ISA.RV64.Execute.signingRequest, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64CalcSignatureHash,
+            ``ISA.SpendImages.btcdRV64NewObjectTrampoline]),
+          (``ISA.RV64.Execute.signingReturn, [
+            ``ISA.SpendImages.btcdRV64CalcSignatureHash])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.RV64.EngineWitness.KeyHash.FindAt.finish,
+          ``ISA.RV64.EngineWitness.KeyHash.FindAt.returned,
+          ``ISA.RV64.EngineWitness.KeyHash.FindReturned.back, ``ISA.RV64.Execute.findReturn,
+          ``ISA.RV64.Execute.removalReturn,
+          ``ISA.RV64.EngineWitness.KeyHash.FindTesting.advance,
+          ``ISA.RV64.EngineWitness.KeyHash.FindView.opEnd,
+          ``ISA.RV64.EngineWitness.KeyHash.FindAt.emit, ``ISA.RV64.Execute.smallMemEqual,
+          ``ISA.SpendImages.btcdRV64ScriptOpEnd, ``ISA.SpendImages.btcdRV64FindAndDelete,
+          ``ISA.SpendImages.btcdRV64Memmove, ``ISA.SpendImages.btcdRV64MakeSlice,
+          ``ISA.SpendImages.btcdRV64RemoveSignature, ``ISA.SpendImages.btcdRV64PushEncoding,
+          ``ISA.LegacyBuffer.move, ``ISA.LegacyBuffer.clear, ``ISA.Spend.keyHashPatternAt,
+          ``ISA.RV64.Execute.callSigVerifier, ``ISA.RV64.NewEngine.returns_unlessHash,
+          ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.checkSig,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.EngineWitness.KeyHash.LegacyMethod.inputs,
+          ``ISA.RV64.EngineWitness.KeyHash.Routed.legacy,
+          ``ISA.RV64.EngineWitness.KeyHash.verifierParsed, ``ISA.Spend.TxRead.readBody,
+          ``ISA.Spend.findAndDelete_keyHashCode, ``BtcLean.Script.Sighash.legacyBody,
+          ``BtcLean.Secp256k1.Ecdsa.verifyEncoded,
+          ``ISA.RV64.EngineWitness.KeyHash.signingImages, ``ISA.SpendImages.btcdRV64SingleType,
+          ``ISA.SpendImages.btcdRV64RemoveOpcodeRaw, ``ISA.SpendImages.btcdRV64ShallowCopyTx,
+          ``ISA.SpendImages.btcdRV64CalcSignatureHash, ``ISA.RV64.Execute.callLegacyDigest,
+          ``ISA.RV64.EngineWitness.KeyHash.LegacySite.bodyAt, ``ISA.RV64.Execute.signingSelect,
+          ``ISA.RV64.Execute.signingSave, ``ISA.RV64.Execute.signingRequest,
+          ``ISA.RV64.Execute.signingReturn, ``ISA.RV64.EngineWitness.KeyHash.singleReply,
+          ``ISA.RV64.EngineWitness.KeyHash.SingleGrant.digest,
+          ``ISA.SpendImages.btcdRV64NewObject, ``ISA.SpendImages.btcdRV64NewObjectTrampoline,
+          ``ISA.SingleInfo.rv64, ``BtcLean.Script.Sighash.legacy_single_bug,
+          ``BtcLean.Script.Sighash.one_bytes] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyBranch_of_weight then
       for (caller, parts) in [

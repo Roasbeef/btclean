@@ -2886,6 +2886,16 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[KeyHashFixture.rvLegacySingle_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySingleRV64.lean)
+For SINGLE without a matching output, the RV64 client passes the
+pinned 32-byte type to newobject. The explicit allocation service
+returns fresh zeroed storage with independent private stack bytes.
+The client writes one to byte zero and returns the slice to the base
+verifier at +76. Reading the 32 bytes yields the independent legacy
+digest for the same method, selected transaction and script code.
+This covers the exceptional digest, leaving ECDSA verification open.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacySingleRV64`.
+
 [KeyHashFixture.rvLegacyBranch_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBranchRV64.lean)
 The RV64 client saves the complete method before testing its
 low five bits. Only SINGLE executes the signed comparison between

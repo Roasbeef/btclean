@@ -498,6 +498,9 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [KeyHashFixture.rvLegacySingle_of_weight](Spend/KeyHashLegacySingleRV64.lean)
+  proves the RV64 btcd missing-output SINGLE digest at the actual
+  return to the base verifier, for each fresh allocator stack choice.
 * [KeyHashFixture.rvLegacyBranch_of_weight](Spend/KeyHashLegacyBranchRV64.lean)
   checks the RV64 signing mode against the last signature byte and the
   output count read from the selected transaction.
