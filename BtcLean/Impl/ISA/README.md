@@ -2204,6 +2204,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachSignaturePush](RV64/VerifyKeyHashPushReach.lean)
+  constructs the canonical signature push on RV64 Core for every matching
+  pair and every signature length from 1 to 520.
 * [RV64.VerifySplitFixture.KeyHash.reachSignatureGrowth](RV64/VerifyKeyHashGrowthReach.lean)
   returns from RV64 Core's storage growth for signatures of 28 to 520 bytes,
   with the header copied into the new allocation.

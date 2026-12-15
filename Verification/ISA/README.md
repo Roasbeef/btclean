@@ -4139,6 +4139,16 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 builder return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPushReach.lean)
+starts with the same two pushes and matching key. `reachSignaturePush`
+proves the builder returns to the helper at +388 with exactly
+`Script.pushEncoding` of the signature, including the hash type. Up to
+27 bytes the push stays inline. For 28 to 520 bytes the copied header
+and payload occupy the fresh buffer with its measured capacity. Both
+paths preserve the locking script and both unlocking vectors. The caller
+still has to run `FindAndDelete` and verify the signature. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashPushReach`.
+
 The [RV64 growth return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashGrowthReach.lean)
 covers 28 to 520 signature bytes. The builder computes the capacity
 from the encoded push size and calls `change_capacity`. Its linked stubs

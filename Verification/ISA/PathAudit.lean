@@ -202,6 +202,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashHeaderReach
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCapacityReach
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashInlineReach
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashGrowthReach
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashPushReach
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
@@ -4738,6 +4739,7 @@ private def forEachCheckedPath
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachSignatureCapacity,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachSignatureInline,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachSignatureGrowth,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.reachSignaturePush,
     ``ISA.RV64.VerifySplitFixture.KeyHash.readCommitment,
     ``ISA.RV64.VerifySplitFixture.KeyHash.commitmentSupply,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachCommitment,
@@ -11093,6 +11095,56 @@ run_cmd
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.returns_sequence] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reachSignaturePush then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.VerifySplitFixture.KeyHash.reachSignatureInline,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.reachSignatureGrowth,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtGrowth.write,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ExternalPayload.returned,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.extend]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.existsSignaturePush, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.reachSignaturePush,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.witness]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.AtGrowth.write, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Grew.move,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Grew.reads,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.GrowthReads.saved,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.GrowthReads.store,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.bufferSeparate,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.PayloadReady.write]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Grew.move, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Grew.fields,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.GrowthArgs.restored,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.growthShift,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.movePayload]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Grew.fields, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.growthObject_fields]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.ExternalPayload.returned, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ExternalPayload.object,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ExternalPayload.script,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Grew.header,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.GrowthReads.written,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.GrowthReads.caller,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.GrowthReads.locking,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.GrowthReads.store]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Grew.header, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AfterMemcpy.header,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.growthObject_frame]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.ExternalPayload.object, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.PayloadWritten.same,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.PayloadWritten.count]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.ExternalPayload.script, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.PayloadWritten.range]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.GrowthReads.store, [
+            ``ISA.RV64.Eval.Payload.Sequence.Store.afterReads, ``ISA.Core.Heap.Fresh.apart])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.checkedWindow, ``ISA.RV64.VerifySequencePool.respond,
+            ``ISA.RV64.ForwardCopy.run, ``ISA.Core.Copy.Prefix.appendRange,
+            ``ISA.Spend.signaturePush, ``ISA.EvalImages.coreRV64BuildSignatureScript,
+            ``ISA.RV64.VerifySequenceFixture.imageIndex] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reachSignatureGrowth then
       for (caller, parts) in [
           (n, [``ISA.RV64.VerifySplitFixture.KeyHash.reachSignatureCapacity,

@@ -519,6 +519,14 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashGrowthReturn
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashGrowthPreserve
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashGrew
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashGrowthReach
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashGrowthShift
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashGrowthMove
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashGrowthReads
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashGrowthStack
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashExternalPayload
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashExternalObject
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashExternalReturn
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashPushReach
 import BtcLean.Impl.ISA.RV64.VerifySplitPreserve
 import BtcLean.Impl.ISA.RV64.VerifySplitReady
 import BtcLean.Impl.ISA.RV64.VerifySplitLibrary
