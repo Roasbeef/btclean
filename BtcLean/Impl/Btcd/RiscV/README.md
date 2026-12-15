@@ -10,6 +10,11 @@ Checked claims:
   logical register shifts and checks the signed compressed AND
   immediate. [execute](Machine.lean) uses the low six bits of the
   shift register to select a bit in Core's disabled-opcode mask.
+- [decode16_word_group](Instruction.lean) checks all 64 compact register
+  pairs for ADDW and SUBW and rejects both reserved selectors. Core
+  uses the compressed ADDW to add half the signature push size to
+  itself. [signature_growth_agrees](../../../../Verification/ISA/SailCheck.lean)
+  compares all five instructions through the call with Sail.
 - [decode32_word_shifts](Instruction.lean) checks the shifts used by
   Core's Script number serializer and rejects the reserved high bit in
   all three immediate word shifts. [execute](Machine.lean) shifts the

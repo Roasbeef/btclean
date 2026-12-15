@@ -178,8 +178,11 @@ def decode16 (w : Nat) : Option Instruction := Id.run do
     if bits w 10 2 = 0 then return some (.srli dst dst ci)
     if bits w 10 2 = 1 then return some (.srai dst dst ci)
     if bits w 10 2 = 2 then return some (.andi dst dst (sx 6 ci))
-    if bits w 10 3 = 7 ∧ bits w 5 2 = 0 then
-      return some (.subw dst dst (8 + bits w 2 3))
+    if bits w 10 3 = 7 then
+      let src := 8 + bits w 2 3
+      if bits w 5 2 = 0 then return some (.subw dst dst src)
+      if bits w 5 2 = 1 then return some (.addw dst dst src)
+      return none
     if bits w 10 3 = 3 then
       let src := 8 + bits w 2 3
       if bits w 5 2 = 0 then return some (.sub dst dst src)
@@ -224,6 +227,17 @@ theorem decode16_direct_push_alu :
     decode16 0x977d = some (.srai 14 14 63) ∧
     decode16 0x8f61 = some (.band 14 14 8) ∧
     decode16 0x8e81 = some (.sub 13 13 8) := by decide
+
+/-- The compressed word group decodes ADDW and SUBW for all 64
+compact register pairs and keeps the other two selectors reserved. -/
+theorem decode16_word_group :
+    ∀ (a b : Fin 8),
+      let w := 0x9c01 + 128 * a.val + 4 * b.val
+      let dst := 8 + a.val
+      let src := 8 + b.val
+      decode16 w = some (.subw dst dst src) ∧
+      decode16 (w + 32) = some (.addw dst dst src) ∧
+      decode16 (w + 64) = none ∧ decode16 (w + 96) = none := by decide +kernel
 
 /-- Core's Script number serializer shifts left then arithmetically right by
 24 bits. Immediate word shifts accept 31 and reject the reserved high bit. -/

@@ -11,6 +11,7 @@ import LeanRV64D
   Checked claims:
   * At each linear boundary in the fourteen symbols the normalized instruction
     and width agree.
+  * Core's growth call includes the compressed ADDW in its five instructions.
   * On the four linker trampolines the PC and register effects agree at
     both boundaries.
   * Every register and control operation agrees with Sail for arbitrary
@@ -188,6 +189,13 @@ set_option maxRecDepth 8192 in
 /-- Sail agrees on the pair of word shifts that test the serialized sign byte. -/
 theorem word_shifts_agree :
     agrees (EvalImages.coreRV64ScriptNum.extract 236 244) 0 2 = true := by decide +kernel
+
+set_option maxRecDepth 8192 in
+/-- Sail agrees on the five instructions computing the signature
+capacity and calling the growth helper, including the compressed ADDW. -/
+theorem signature_growth_agrees :
+    agrees (region EvalImages.coreRV64BuildSignatureScript 474 16) 0 5 = true := by
+  decide +kernel
 
 set_option maxRecDepth 65536 in
 /-- Sail matches the mask setup, disabled-opcode test and both blocks
@@ -1639,6 +1647,7 @@ theorem register_counts :
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.guard_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.memset_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.word_shifts_agree
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.signature_growth_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.eval_dispatch_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.ram_programmable
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.execute_effects
