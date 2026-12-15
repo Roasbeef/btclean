@@ -1268,6 +1268,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputsX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCopiedX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCursorX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyScriptsX86
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyModeX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -7359,6 +7360,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacyCopied_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCursor_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyScripts_of_weight,
+    ``ISA.Spend.KeyHashFixture.xLegacyMode_of_weight,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -15295,6 +15297,42 @@ private def forEachCheckedPath
           ``ISA.X86.Execute.signingOmit, ``ISA.X86.Execute.signingInc,
           ``ISA.Spend.TxCopy.InputPass.setScript, ``ISA.Spend.TxCopy.OutputPass.after,
           ``ISA.X86.EngineWitness.KeyHash.cloneReply, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xLegacyMode_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.KeyHashFixture.xLegacyMode, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.xLegacyMode, [
+            ``ISA.Spend.KeyHashFixture.XScriptsThrough.advance,
+            ``ISA.Spend.KeyHashFixture.xLegacyScripts,
+            ``ISA.X86.EngineWitness.KeyHash.SigningCursor.mode]),
+          (``ISA.Spend.KeyHashFixture.XScriptsThrough.advance, [
+            ``ISA.Spend.KeyHashFixture.XOutputThrough.advance]),
+          (``ISA.X86.EngineWitness.KeyHash.SigningCursor.mode, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningCursor.split, ``ISA.X86.Execute.signingNone,
+            ``ISA.X86.Execute.signingLimit]),
+          (``ISA.X86.EngineWitness.KeyHash.SigningCursor.split, [``ISA.X86.Execute.signingSplit,
+            ``ISA.X86.EngineWitness.KeyHash.signingTarget_eq,
+            ``ISA.X86.EngineWitness.KeyHash.SigningFrame.slots]),
+          (``ISA.X86.Execute.signingSplit, [``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.signingNone, [``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.signingLimit, [``ISA.X86.checked_arrives_block])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Spend.KeyHashFixture.xLegacyScripts,
+          ``ISA.Spend.KeyHashFixture.xLegacyCursor, ``ISA.Spend.KeyHashFixture.xLegacyCopied,
+          ``ISA.Spend.KeyHashFixture.xLegacyOutputs,
+          ``ISA.X86.EngineWitness.KeyHash.SigningCursor.complete,
+          ``ISA.X86.EngineWitness.KeyHash.SigningCursor.exit,
+          ``ISA.X86.EngineWitness.KeyHash.SigningCursor.mode,
+          ``ISA.X86.EngineWitness.KeyHash.SigningCursor.split, ``ISA.X86.Execute.signingSplit,
+          ``ISA.X86.Execute.signingNone, ``ISA.X86.Execute.signingLimit,
+          ``ISA.X86.EngineWitness.KeyHash.SigningBody.limit,
+          ``ISA.X86.EngineWitness.KeyHash.SigningData.stack,
+          ``ISA.X86.EngineWitness.KeyHash.SigningFrame.trans,
+          ``ISA.X86.EngineWitness.KeyHash.signingLimit_frame, ``ISA.X86.Execute.signingSingle,
+          ``ISA.X86.Execute.signingTest, ``ISA.X86.checked_arrives_block,
           ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then

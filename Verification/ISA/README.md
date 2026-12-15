@@ -2145,6 +2145,14 @@ other row receives a nil slice. At +443 the copied sequences and
 outputs still have their original values.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyScriptsX86`.
 
+[Spend.KeyHashFixture.xLegacyMode_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyModeX86.lean)
+The x86-64 signing caller reloads the masked method at +443. NONE
+writes zero outputs and starts the sequence loop at +897. SINGLE
+checks the actual output capacity, retains the selected index plus
+one and reaches +736. Other modes keep the full output count and
+reach +521. No sequence or output record has changed at these points.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyModeX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

@@ -2938,6 +2938,12 @@ import BtcLean.Impl.ISA.X86.ExecuteSigningStep
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningAccess
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningProgress
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyScriptsX86
+import BtcLean.Impl.ISA.X86.ExecuteSigningSplit
+import BtcLean.Impl.ISA.X86.ExecuteSigningLimit
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWork
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningSplit
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningMode
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyModeX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

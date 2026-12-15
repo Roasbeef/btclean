@@ -1427,6 +1427,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyScripts_of_weight](Spend/KeyHashLegacyScriptsX86.lean)
   checks x86-64 script replacement on the entire input array. The
   selected index keeps the signing script and all other slices become nil.
+* [Spend.KeyHashFixture.xLegacyMode_of_weight](Spend/KeyHashLegacyModeX86.lean)
+  checks all three x86-64 output counts after input script replacement.
+  The selected transaction and script remain available.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

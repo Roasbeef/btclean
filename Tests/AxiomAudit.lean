@@ -2238,6 +2238,20 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningCursor.complete
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyScripts
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyScripts_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingSplit
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingNone
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingLimit
+
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.signingLimit_frame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningBody.limit
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.signingSeparate
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.signingTarget_eq
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningCursor.split
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningCursor.mode
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XScriptsThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyMode
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyMode_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes
