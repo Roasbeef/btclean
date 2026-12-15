@@ -1787,6 +1787,12 @@ Checked claims:
   the head of the independent push of the entire signature. Both
   original vectors and the 25-byte scriptCode remain intact.
   `existsSignatureMarker` gives a concrete return on each matching input.
+* [X86.Verify.SequencePool.KeyHash.reachSignatureHeader](X86/VerifyUnlockSigHeader.lean)
+  reaches signature payload setup with the complete canonical header.
+  The direct count and the one, two or three bytes at the inline data
+  address agree with `Spend.signatureHeader`. Both original vectors
+  and the 25-byte locking program survive the checked branches.
+  `existsSignatureHeader` gives a concrete path for every matching pair.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

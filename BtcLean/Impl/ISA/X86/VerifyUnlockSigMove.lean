@@ -61,7 +61,9 @@ structure EmptyShift (stub back : State) : Prop where
   /-- The direction flag is clear after the service. -/
   direction : back.directionFlag = false
 
-private theorem zeroCopy (call : State) (pc : call.pc = move) (len : call.regs 2 = 0) :
+/-- The resolved concrete copy service leaves memory unchanged when
+the measured byte count is zero. -/
+theorem zeroCopy (call : State) (pc : call.pc = move) (len : call.regs 2 = 0) :
     respond call = some (copy call) ∧ Memmove.Moved (fun _ => True) 0 call (copy call) ∧
       (copy call).mem = call.mem ∧ (copy call).directionFlag = false := by
   have same : (copy call).mem = call.mem := by

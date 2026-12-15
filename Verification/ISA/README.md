@@ -6488,6 +6488,16 @@ The remaining header bytes, payload and signature check are still
 ahead of this point.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigMarker`.
 
+The [x86-64 signature header](../../BtcLean/Impl/ISA/X86/VerifyUnlockSigHeader.lean)
+proof reaches the builder's common +90 payload setup. A direct push
+through 75 bytes needs only the marker. Lengths 76 through 255 make a
+second checked insertion, then return to +363. At 256 through 520 bytes
+the builder uses an empty shift and a little-endian word store at +681.
+Both shifts follow the linked stub to the existing copy service. The
+proof keeps the two input vectors, the locking bytes and the exact
+inline count. The signature payload and signature check remain open.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigHeader`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

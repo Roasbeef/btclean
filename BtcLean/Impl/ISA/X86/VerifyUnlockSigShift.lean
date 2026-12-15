@@ -60,7 +60,7 @@ theorem Source.memmove (source : Source hash m) (size : hash.length = 20) :
 
 /-- The reached prevector helper keeps its writes below the incoming
 return link and the caller's marker. -/
-theorem AtShift.frame (h : AtShift insertSP 0 z stub) :
+theorem AtShift.frame {n : Nat} (h : AtShift insertSP n z stub) :
     Scan.Framed z.mem stub.mem (insertSP - 8) 64 := by
   rw [h.mem]
   intro a n gap
