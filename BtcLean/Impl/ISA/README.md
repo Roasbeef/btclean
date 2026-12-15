@@ -504,6 +504,9 @@ Checked claims:
   ordered prefix from a complete row copy and pointer store.
   [CloneInput.finish](RV64/EngineWitnessClonePublish.lean) separately
   proves that an exhausted input prefix survives the output allocation.
+* [KeyHashFixture.rvLegacyOutputs_of_weight](Spend/KeyHashLegacyOutputsRV64.lean)
+  copies the original RV64 output records in order, preserves all
+  inputs and reaches the common exit with the complete local header.
 * [KeyHashFixture.rvLegacyInputs_of_weight](Spend/KeyHashLegacyInputsRV64.lean)
   copies all RV64 input rows in order, publishes their table entries
   and retains both arrays through the output allocation.

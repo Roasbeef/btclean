@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Spend.TxCopyOutputMemory
 import BtcLean.Impl.ISA.RV64.ExecuteCloneWords
 
 /-!
@@ -20,23 +21,10 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {m heap : Memory} {r : Nat → Word} {sp : Word}
 
-private theorem lane (m : Memory) (a : Word) (i : Fin 8) :
-    ((readLE m a 8) >>> (8 * i.val)).truncate 8 = m (a + word i.val) := by
-  obtain ⟨i, hi⟩ := i
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  interval_cases i <;> interval_cases j <;> simp [readLE, word]
-
 /-- Each byte in the copied record comes from the same offset of the original record. -/
 theorem copiedByte {src dst : Word} {n j : Nat} (fit : n ≤ 36)
     (away : DisjointRead dst (8 * n) src (8 * n)) (lt : j < 8 * n) :
-    copyVerifier m src dst n (dst + word j) = m (src + word j) := by
-  let b : Fin 8 := ⟨j % 8, by omega⟩
-  have addr : word (8 * (j / 8)) + word b.val = word j := by
-    rw [word, word, ← BitVec.ofNat_add, show 8 * (j / 8) + b.val = j by dsimp [b]; omega]
-  have eq := congrArg (fun v : Word => (v >>> (8 * b.val)).truncate 8)
-    (copyVerifier_slot m n fit away (j / 8) (by omega))
-  rw [lane _ _ b, lane _ _ b, BitVec.add_assoc, BitVec.add_assoc src, addr] at eq
-  exact eq
+    copyVerifier m src dst n (dst + word j) = m (src + word j) :=
+  Spend.TxCopy.cloneBytes (copyVerifier_slot m n fit away) lt
 
 end BtcLean.Impl.ISA.RV64.Execute
