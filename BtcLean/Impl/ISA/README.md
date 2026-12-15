@@ -1417,6 +1417,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCopied_of_weight](Spend/KeyHashLegacyCopiedX86.lean)
   checks the x86-64 transaction copy through its return to the signing
   caller with both complete arrays and the same signing inputs.
+* [Spend.KeyHashFixture.xLegacyCursor_of_weight](Spend/KeyHashLegacyCursorX86.lean)
+  checks the x86-64 signing caller through the first input index
+  test with both copied arrays and the selected script intact.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

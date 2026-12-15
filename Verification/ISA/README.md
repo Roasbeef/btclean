@@ -2107,6 +2107,15 @@ selected program, method and index survive all four allocator replies.
 The caller has yet to edit the copied inputs or hash the message.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCopiedX86`.
 
+[Spend.KeyHashFixture.xLegacyCursor_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCursorX86.lean)
+At x86-64 +148 the caller writes its eight returned fields into a
+temporary header. Four vector transfers form the working header. The
+intervening word at +136 retains the program pointer. Five loads
+recover the input count, three script words and original selected
+index. The first +300 test sees cursor zero and both unedited arrays.
+The separate exhausted-count branch reaches +443.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCursorX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

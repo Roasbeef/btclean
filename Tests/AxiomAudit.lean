@@ -2190,6 +2190,33 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XOutputThrough.advance
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyCopied
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyCopied_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingStore
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingCopyStart
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingCopy
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingCursor
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingDone
+
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CloneReturn.localBody
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningBody.copy
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningFrame.trans
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningFrame.high
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningFrame.kept
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningFrame.read
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningFrame.slots
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.signingLocal_frame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.signingWorking_frame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.signingWorking_kept
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CloneReturn.prepare
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningData.stack
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CloneCopied.working
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningBody.after
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CloneReturn.cursor
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningCursor.exit
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyCursor
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyCursor_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes
