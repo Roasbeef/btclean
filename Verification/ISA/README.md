@@ -7658,6 +7658,15 @@ the [guarded RET](../../BtcLean/Impl/ISA/X86/EvalCheckerReturn.lean).
 The caller must supply the measured vector and restore the saved words.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalCheckerReturn`.
 
+The [checked key copy](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerKey.lean)
+starts with the same two pushes and matching key hash. A matching
+shape selects four or eight words. The checker copies the last
+byte separately, reads the tag from its local buffer and reaches
+the first signature load at +167. The caller supplies the clear
+direction flag. The second allocation lies above the frame.
+The proof covers tags 2, 3, 4, 6 and 7 without assuming a curve point.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerKey`.
+
 The [x86-64 checker rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerReject.lean)
 uses the key at the second vector position. Every matched input
 pair reaches the tag and length decision. A key with the wrong

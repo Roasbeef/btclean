@@ -866,6 +866,10 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockEncodingPath
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerImage
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerSite
 import BtcLean.Impl.ISA.X86.CheckerInstructions
+import BtcLean.Impl.ISA.X86.EvalCheckerKeyBytes
+import BtcLean.Impl.ISA.X86.EvalCheckerKeyCopy
+import BtcLean.Impl.ISA.X86.EvalCheckerKeyTag
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerKey
 import BtcLean.Impl.ISA.X86.CallTable
 import BtcLean.Impl.ISA.X86.EvalCheckerCall
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerCall
@@ -3903,6 +3907,58 @@ run_cmd checkDirectEdges [
       (``ISA.X86.pushRbx_execute, ``ISA.X86.Instruction.pushRbx),
       (``ISA.X86.pushRbx_execute, ``BtcLean.Impl.Btcd.RiscV.readLE_store64),
       (``ISA.X86.pushRbx_execute, ``ISA.X86.State.directionFlag),
+      (``ISA.X86.Eval.Checker.wordsFrame, ``ISA.X86.copyWords),
+      (``ISA.X86.Eval.Checker.wordsFrame, ``ISA.X86.copyWords_outside),
+      (``ISA.X86.Eval.Checker.wordsFrame, ``ISA.Scan.Framed),
+      (``ISA.X86.Eval.Checker.keyBytes_frame, ``ISA.X86.Eval.Checker.wordsFrame),
+      (``ISA.X86.Eval.Checker.keyBytes_frame, ``ISA.Scan.Framed.write),
+      (``ISA.X86.Eval.Checker.keyBytes_frame, ``ISA.X86.Eval.Checker.keyBytes),
+      (``ISA.X86.Eval.Checker.keyBytes_read, ``ISA.X86.copyWords_byte),
+      (``ISA.X86.Eval.Checker.keyBytes_read, ``ISA.X86.Eval.Checker.keyBytes),
+      (``ISA.X86.Eval.Checker.keyLayout, ``ISA.Spend.HasKeyShape),
+      (``ISA.X86.Eval.Checker.keyLayout, ``ISA.Spend.keySize),
+      (``ISA.X86.Eval.Checker.keyCount, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.keyCount, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.Eval.Checker.copyKey, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.copyKey, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.Eval.Checker.copiedTag, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.copiedTag, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.Eval.Checker.copyKey, ``ISA.X86.SeparateWords),
+      (``ISA.X86.Eval.Checker.copyKey, ``ISA.X86.Eval.Checker.wordsFrame),
+      (``ISA.X86.Eval.Checker.copyKey, ``ISA.X86.Eval.Checker.keyBytes),
+      (``ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copyBytes, ``ISA.X86.Eval.Checker.keyCount),
+      (``ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copyBytes, ``ISA.X86.Eval.Checker.copyKey),
+      (``ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copyBytes,
+        ``ISA.X86.Eval.Checker.copiedTag),
+      (``ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copyBytes,
+        ``ISA.X86.Eval.Checker.keyLayout),
+      (``ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copyBytes,
+        ``ISA.X86.Eval.Checker.keyBytes_frame),
+      (``ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copyBytes,
+        ``ISA.X86.Eval.Checker.keyBytes_read),
+      (``ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copyBytes,
+        ``ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copy),
+      (``ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copyBytes,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CheckerData.retain),
+      (``ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copyBytes,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Source.checker),
+      (``ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copyBytes,
+        ``ISA.Core.StackItems.Owned.fresh),
+      (``ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copyBytes,
+        ``ISA.X86.CheckedTrace.direction),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCopiedKey,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachKeyShape),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCopiedKey,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.extend),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCopiedKey,
+        ``ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copyBytes),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachCopiedKey, ``ISA.Spend.PushSequence.bounds),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsCopiedKey,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachCopiedKey),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsCopiedKey,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.witness),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsCopiedKey,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CopiedKey.pc),
       (``ISA.X86.callTable_decode, ``ISA.X86.decodeAt),
       (``ISA.X86.callTable_decode, ``ISA.EvalImages.coreAMD64EvalCheckSig),
       (``ISA.X86.callTable_decode, ``ISA.X86.Instruction.callTable),
@@ -7325,6 +7381,7 @@ private def forEachCheckedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.existsCheckerImage,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsChecker,
     ``ISA.X86.Eval.Checker.shape,
+    ``ISA.X86.Verify.SequencePool.KeyHash.existsCopiedKey,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsRejectedKey,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsRejectedOutput,
     ``ISA.X86.Verify.SequencePool.KeyHash.CheckerExit.consume,
@@ -19453,6 +19510,19 @@ run_cmd
           ``ISA.Spend.keyParses_of_bad_shape, ``ISA.X86.Eval.Checker.negative,
           ``ISA.X86.Eval.Checker.localCode, ``ISA.X86.Eval.Checker.leave,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsCopiedKey then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.reachCopiedKey,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtChecker.test,
+          ``ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copyBytes,
+          ``ISA.X86.Eval.Checker.shape,
+          ``ISA.X86.Eval.Checker.keyCount,
+          ``ISA.X86.Eval.Checker.copyKey,
+          ``ISA.X86.Eval.Checker.copiedTag,
+          ``ISA.X86.Eval.Checker.keyBytes_read,
+          ``ISA.X86.copyWords_byte,
+          ``ISA.X86.checked_arrives_block,
           ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsRejectedKey then

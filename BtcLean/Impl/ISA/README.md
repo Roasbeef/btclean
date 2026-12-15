@@ -2152,6 +2152,10 @@ Checked claims:
   public key tag and length in the linked ECDSA method. Unsupported
   tags and mismatched lengths reach +91. A possible key reaches
   +122 with its measured size.
+* [X86.Verify.SequencePool.KeyHash.reachCopiedKey](X86/VerifyUnlockCheckerKey.lean)
+  follows the matching shape through the word copy, final byte
+  and second tag test. At +167 every byte in the local key comes
+  from the second input. The original signature remains in slot zero.
 * [X86.Verify.SequencePool.KeyHash.rejectKeyShape](X86/VerifyUnlockCheckerReject.lean)
   proves that a matching key hash with an inconsistent key
   tag or length gives an independent parse failure and an

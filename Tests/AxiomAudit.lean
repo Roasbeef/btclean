@@ -8620,6 +8620,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.repMovsq_forward
 #assert_axioms BtcLean.Impl.ISA.X86.pushRbx_allowed
 #assert_axioms BtcLean.Impl.ISA.X86.pushRbx_execute
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.wordsFrame
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.keyBytes_frame
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.keyBytes_read
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.keyCount
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.copyKey
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.keyLayout
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.copiedTag
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copyBytes
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachCopiedKey
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsCopiedKey
 #assert_axioms BtcLean.Impl.ISA.X86.callTable_decode
 #assert_axioms BtcLean.Impl.ISA.X86.callTable_forms
 #assert_axioms BtcLean.Impl.ISA.X86.callTable_allowed

@@ -1536,6 +1536,10 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockEncodingPath
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerImage
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerSite
 import BtcLean.Impl.ISA.X86.CheckerInstructions
+import BtcLean.Impl.ISA.X86.EvalCheckerKeyBytes
+import BtcLean.Impl.ISA.X86.EvalCheckerKeyCopy
+import BtcLean.Impl.ISA.X86.EvalCheckerKeyTag
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerKey
 import BtcLean.Impl.ISA.X86.CallTable
 import BtcLean.Impl.ISA.X86.EvalCheckerCall
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerCall
