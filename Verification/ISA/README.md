@@ -7449,6 +7449,15 @@ check. At +723 the stack contains one empty vector in four slots.
 The final interpreter and verifier returns remain separate steps.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerStack`.
 
+For a matching public key with an unsupported tag or length,
+`X86.Verify.SequencePool.KeyHash.rejectKeyEval` follows the checked
+end of the locking script, the modeled release of the full 20-byte
+reader, the guard check and the linked RET to VerifyScript +523.
+The status word is zero and RAX is one. The only item in the
+four-slot main stack is empty. The verifier still has to test it.
+`existsRejectedEval` exhibits a run with those same observations.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerEval`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

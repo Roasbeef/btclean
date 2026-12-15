@@ -2124,6 +2124,10 @@ Checked claims:
   checks that the linked CHECKSIG publishes one empty stack item
   for a matching public key with a bad tag or length. The measured
   depth, final cursor and reader survive at EvalScript +723.
+* [X86.Verify.SequencePool.KeyHash.rejectKeyEval](X86/VerifyUnlockCheckerEval.lean)
+  follows the matching malformed key through release of the reader
+  and the locking interpreter RET. VerifyScript receives a successful
+  execution status and a single false item at +523.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
