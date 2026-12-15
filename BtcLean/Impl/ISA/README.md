@@ -486,6 +486,12 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [KeyHashFixture.rvLegacyDigest_of_weight](Spend/KeyHashLegacyRV64.lean)
+  proves the selected RV64 btcd signature method receives the legacy
+  signing inputs when both parsers accept and the key hash matches.
+  [Routed.legacy](RV64/EngineWitnessLegacyCall.lean) reads the four
+  slices and transaction through x10. The Script verdict equals ECDSA
+  verification over these inputs with clear flags.
 * [KeyHashFixture.rvParseReject_of_weight](Spend/KeyHashFailedParseRV64.lean)
   proves RV64 btcd and Script both reject the selected two-push P2PKH
   spend with flags clear when the commitment matches but the public key

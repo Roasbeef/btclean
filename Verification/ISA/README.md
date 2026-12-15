@@ -2638,6 +2638,14 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[KeyHashFixture.rvLegacyDigest_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyRV64.lean)
+uses the reached RV64 signature verifier entry after both modeled
+parsers succeed for a matching key hash. The receiver in x10 supplies
+the full signature for deletion, the DER prefix, key, locking script,
+transaction and selected index. Reading these fields gives the exact
+legacy digest used by Script with clear flags. The checked client
+path ends before the verifier executes.
+
 [KeyHashFixture.rvParseReject_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashFailedParseRV64.lean)
 ties the independent false Script result to the RV64 Execute return
 for a matching key hash and either failed parse. The transaction,
