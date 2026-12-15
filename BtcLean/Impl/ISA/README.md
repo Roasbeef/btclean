@@ -1401,6 +1401,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyInputs_of_weight](Spend/KeyHashLegacyInputsX86.lean)
   reaches the first x86-64 input test after two fresh pointer tables
   and the typed input-record allocation.
+* [Spend.KeyHashFixture.xLegacyInputRows_of_weight](Spend/KeyHashLegacyInputRowsX86.lean)
+  copies and publishes all x86-64 input rows in order and preserves
+  them through the typed output allocation.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

@@ -2023,6 +2023,15 @@ and capacities refer to the original transaction, including zero outputs.
 The checked +320 loop test has index zero and no published pointers.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputsX86`.
 
+[Spend.KeyHashFixture.xLegacyInputRows_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputRowsX86.lean)
+uses the live x86-64 input cursor to load each original pointer. Six
+vector moves copy the 96-byte record before a separate table bound
+and barrier check permit publication. The actual +320 test ends the
+loop at the original count. The fourth modeled response preserves all
+input pointers and row bytes, including the case of zero outputs. This
+result stops at +598 before the first output test.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputRowsX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
