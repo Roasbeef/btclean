@@ -4557,6 +4557,14 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+For a [malformed matching key on RV64](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashFalseEval.lean),
+CHECKSIG consumes the signature and key and writes one empty item.
+The constructor skips both allocation and copying. The depth check
+sees one item, the reader is released and EvalScript returns one to
+VerifyScript at +328 with zero in the error word. The final verdict
+still depends on the caller testing the top element.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashFalseEval`.
+
 The [RV64 CHECKSIG operands](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashFalseSelected.lean)
 are released in order, first the public key and then the signature.
 The calls pass their original pointers and exact allocation lengths.

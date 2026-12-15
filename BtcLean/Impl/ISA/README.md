@@ -2484,6 +2484,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.rejectKeyEval](RV64/VerifyKeyHashFalseEval.lean)
+  checks publication of a null item after key rejection and the
+  successful RV64 locking interpreter return with status zero.
 * [RV64.VerifySplitFixture.KeyHash.reachFalseSelected](RV64/VerifyKeyHashFalseSelected.lean)
   checks both RV64 sized deletes with their original capacities
   and loads the linked false vector from the stored decision.
