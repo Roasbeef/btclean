@@ -486,6 +486,10 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [RV64.EngineWitness.KeyHash.verifierStored_of_weight](RV64/EngineWitnessVerifierStored.lean)
+  proves the RV64 parse-error path writes a single empty stack item
+  and returns to Step with the locking script fully consumed. Successful
+  parsing reaches the signature verification method.
 * [RV64.EngineWitness.KeyHash.verifierClassified_of_weight](RV64/EngineWitnessVerifierClassified.lean)
   follows a parse error through allocation, classification and the
   actual RV64 branch to a false CHECKSIG result. Successful parsing

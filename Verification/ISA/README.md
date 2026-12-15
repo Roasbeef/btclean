@@ -2591,6 +2591,16 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[RV64.EngineWitness.KeyHash.verifierStored_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierStored.lean)
+follows the parse-error branch from CHECKSIG+2054. The handler
+checks the legacy receiver, flags, capacity and write barrier,
+then writes depth one and the nil slice into the allocated stack.
+Its own return and both enclosing returns reach Step+214 with
+cursor 25, opcode index four and four charged operations. The
+depth test and final stack evaluation remain outside this claim.
+Successful parsing still reaches the linked verification method.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessVerifierStored`.
+
 [RV64.EngineWitness.KeyHash.verifierClassified_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierClassified.lean)
 continues the RV64 parse-error arm to CHECKSIG+2054. The modeled
 allocator returns a fresh zeroed 24-byte target. The external
