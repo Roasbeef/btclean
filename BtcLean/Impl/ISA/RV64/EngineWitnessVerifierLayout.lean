@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier
 import BtcLean.Impl.ISA.Spend.TxBodyAt
 import BtcLean.Impl.ISA.Spend.TxSubset
 import BtcLean.Impl.ISA.SignatureImages
+import BtcLean.Impl.ISA.LegacyImages
 
 /-!
   # Executable signature callees in the RV64 transaction fixture
@@ -11,6 +12,7 @@ import BtcLean.Impl.ISA.SignatureImages
   * Interleaving them preserves every image used through the CHECKSIG call.
   * The interleaved layout retains all nine methods, errors.As and its
     trampoline, and the remaining bytes of the two target descriptors.
+  * The same mapping also installs the eight legacy helper ranges.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
@@ -57,10 +59,23 @@ def verifierExtras : List Segment :=
    .image btcdRV64ScriptErrorPointerTypeBase btcdRV64ScriptErrorPointerType,
    .image (btcdRV64ScriptErrorTypeBase + 8) (btcdRV64ScriptErrorType.extract 8 24)]
 
+/-- The legacy signing callees and the memmove trampoline occupy
+distinct addresses in the original executable range. -/
+def legacyImages : List Segment :=
+  [.image btcdRV64MemmoveBase btcdRV64Memmove,
+   .image btcdRV64MemmoveTrampolineBase btcdRV64MemmoveTrampoline,
+   .image btcdRV64PushEncodingBase btcdRV64PushEncoding,
+   .image btcdRV64ScriptOpEndBase btcdRV64ScriptOpEnd,
+   .image btcdRV64FindAndDeleteBase btcdRV64FindAndDelete,
+   .image btcdRV64RemoveSignatureBase btcdRV64RemoveSignature,
+   .image btcdRV64CalcSignatureHashBase btcdRV64CalcSignatureHash,
+   .image btcdRV64CheckSignatureBase btcdRV64CheckSignature]
+
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
   List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
-    ((DigestLayout.segments ++ verifierExtras) ++ (verifierImages ++ verifierData))
+    (((legacyImages ++ DigestLayout.segments) ++ verifierExtras) ++
+      (verifierImages ++ verifierData))
 
 /-- The linked segments are disjoint between the script storage and the input table. -/
 theorem verifierFits :
@@ -89,7 +104,7 @@ theorem verifierInstalled (valid : i < body.inputs.val.length)
     apply SplitFixture.parts_subset
     intro seg mem
     rw [verifierSegments, List.mem_insertionSort, List.mem_append]
-    exact Or.inl (List.mem_append.mpr (.inl mem))
+    exact Or.inl (List.mem_append.mpr (.inl (List.mem_append_right _ mem)))
   · apply all.subset (by decide +kernel)
     intro seg mem
     have seen : seg ∈ verifierSegments := by

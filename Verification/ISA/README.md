@@ -2669,6 +2669,14 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[KeyHashFixture.rvLegacyRemoval_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyRemovalRV64.lean)
+checks the RV64 base verifier's stack guard, two link stores, receiver
+spill and both header loads through the call to `removeSignature` with
+link +54. The caller maps the eight legacy helper ranges alongside the
+previous images. The full signature and 25-byte script at this call
+determine the same independent script code. The proof stops at entry
+to the removal helper.
+
 [KeyHashFixture.rvLegacyBase_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBaseRV64.lean)
 checks the RV64 wrapper's stack guard, link stores and tag branch.
 It passes the embedded receiver in x10 at the actual base verifier
