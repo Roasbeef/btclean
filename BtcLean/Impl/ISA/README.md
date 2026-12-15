@@ -1895,6 +1895,13 @@ Checked claims:
   exact biased count and both restored source bounds. The same
   [return path](X86/VerifyUnlockSigResizeReturn.lean) retains the caller's
   live reads outside the helper frame, script and reservation.
+* [X86.Verify.SequencePool.KeyHash.reachSignaturePush](X86/VerifyUnlockSigPushReach.lean)
+  takes both storage paths back to the signature helper at +539.
+  A signature of 1 to 27 bytes stays inline. For 28 to 520 bytes,
+  [the builder](X86/VerifyUnlockSigExternalMove.lean) uses the relocated
+  header and the same zero-count move contract. Both paths preserve
+  the original signature and public key and return the complete
+  `Script.pushEncoding` alongside the copied locking program.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

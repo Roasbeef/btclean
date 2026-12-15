@@ -6766,6 +6766,18 @@ bounds and the fresh allocation's pointer and measured capacity.
 The payload copy follows this point.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigGrew`.
 
+The [x86-64 signature push](../../BtcLean/Impl/ISA/X86/VerifyUnlockSigPushReach.lean)
+starts with the two unlocking pushes and a matching key hash.
+The checked instructions read the biased count after growth and
+move the empty suffix from the current end to the future end.
+The same linked copy service handles both representations. The
+payload loop and RET leave the helper at +539 with the signature,
+including its hash type, encoded by `Script.pushEncoding`. This holds
+for every admitted earlier response, and `existsSignaturePush`
+exhibits a path. The caller still has to run `FindAndDelete` and
+check the signature.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigPushReach`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

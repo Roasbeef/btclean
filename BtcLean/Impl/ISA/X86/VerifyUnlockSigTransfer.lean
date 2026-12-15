@@ -64,6 +64,27 @@ structure BuilderShift (slot link src dst : Word) (stub back : State) : Prop whe
   /-- The direction flag stays clear. -/
   direction : back.directionFlag = false
 
+/-- The resolved import and a zero count yield the existing concrete
+memmove reply with all original memory intact. -/
+theorem BuilderShift.ofResolved
+    (load : Memmove.Resolved permissions 0 move stub.mem) (df : stub.directionFlag = false)
+    (pc : stub.pc = coreAMD64MemmovePLTBase)
+    (top : stub.regs 4 = slot) (align : slot.toNat % 16 = 8)
+    (access : UserSpan permissions.readable slot 8)
+    (saved : readLE stub.mem slot 8 = link) (low : link.toNat < 2 ^ 47)
+    (source : stub.regs 6 = src) (target : stub.regs 7 = dst)
+    (read : UserSpan permissions.readable src 1)
+    (write : UserSpan permissions.writable dst 1) (len : stub.regs 2 = 0) :
+    ∃ back, BuilderShift slot link src dst stub back := by
+  obtain ⟨image, ex, addr, value, ok⟩ := load
+  have jump := Memmove.arrives (r := stub.regs) (fs := stub.fsBase) (f := stub.flags)
+    image ex addr value ok
+  rw [VectorFrame.zeroAdd, ← pc] at jump
+  obtain ⟨reply, moved, same, clear⟩ := zeroCopy { stub with pc := move } rfl len
+  exact ⟨_, ⟨image, ex, addr, value, ok⟩, jump, ⟨access, low⟩, ⟨top, align⟩,
+    ⟨source, target, read, write⟩, len, saved, df,
+    reply, moved, same, clear⟩
+
 /-- The checked route starting at the first marker preserves the resolved
 slot and reaches the exact zero-count response at the given link. -/
 theorem SignatureMarker.shift
@@ -79,14 +100,8 @@ theorem SignatureMarker.shift
     ∃ back, BuilderShift slot link src dst stub back := by
   have supply : Supply out.mem (issued out.mem) := ⟨rfl, h.source.memmove size⟩
   have load := (supply.path path).2
-  obtain ⟨image, ex, addr, value, ok⟩ := load
-  have jump := Memmove.arrives (r := stub.regs) (fs := stub.fsBase) (f := stub.flags)
-    image ex addr value ok
-  rw [VectorFrame.zeroAdd, ← pc] at jump
-  obtain ⟨reply, moved, same, df⟩ := zeroCopy { stub with pc := move } rfl len
-  exact ⟨_, (supply.path path).2, jump, ⟨access, low⟩, ⟨top, align⟩,
-    ⟨source, target, read, write⟩, len, saved, path.direction.trans h.returned.direction,
-    reply, moved, same, df⟩
+  exact BuilderShift.ofResolved load (path.direction.trans h.returned.direction)
+    pc top align access saved low source target read write len
 
 /-- The response resumes at the original continuation with the
 stack pointer restored and all required registers intact. -/

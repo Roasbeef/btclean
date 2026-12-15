@@ -1,0 +1,99 @@
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigExternalReads
+
+/-!
+  # Completing the external signature push
+
+    After relocation the common payload loop adds the full signature
+  length to the biased count and writes just beyond the existing header.
+  Only the count and those new bytes can change during the loop.
+
+  Checked claims:
+  * The signature loop reaches the epilogue with the canonical push.
+  * The external pointer, capacity and other live reads are preserved.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
+open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.ISA.Tokenizer (word)
+open VerifyWitness (sp)
+open Eval.Signature
+open BtcLean.Impl.Btcd.RiscV (storeLE)
+open BtcLean.Impl.ISA.RV64 (Span)
+
+set_option maxRecDepth 65536
+
+variable {hash signature key : List UInt8} {m : Memory} {ptr address array : Word}
+  {v u entry s t z stub back done out : State}
+
+open Eval.InlineInsert
+
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+variable {y x : State} {n : Nat} {link slot src dst : Word}
+
+open Core.SequencePool (signatureBuffer Earlier headers reader)
+open Core.StackItems (withRegion withItems)
+open GetOp (UserPermit)
+variable {atPLT returned last : State}
+
+variable {after : State}
+
+/-- The checked loop appends every signature byte, including the hash
+type, and preserves the allocation fields and the rest of the frame. -/
+theorem ExternalMove.fill (move : ExternalMove signature ptr back stub after)
+    (g : Grew signature ptr y returned back)
+    (h : SignatureHeader hash signature key array ptr address v u entry s t z out y)
+    (earlier : Earlier live [(ptr, signature), (address, key)])
+    (fresh : Core.Heap.Fresh (signatureLive array ptr address signature key)
+      (UserPermit permissions.readable) (UserPermit permissions.writable)
+      0 0 signatureBuffer (Spend.signatureCapacity (Script.pushEncoding signature).length))
+    (large : 27 < signature.length) (limit : signature.length ≤ 520) :
+    ∃ done, AtPayloadEnd signature signatureBuffer after done ∧ BodyReads y.mem done.mem ∧
+      readLE done.mem (pushObject + 8) 4 =
+        word (Spend.signatureCapacity (Script.pushEncoding signature).length) := by
+  have few : (Spend.signatureHeader signature).length ≤ 3 := by
+    rw [Spend.signatureHeader_length limit]
+    split_ifs <;> decide
+  have room := externalRoom large limit
+  have fits : signatureBuffer.toNat + (Script.pushEncoding signature).length < 2 ^ 64 := by
+    have := Spend.signatureTotal limit
+    rw [show signatureBuffer.toNat = 0x4600000 from rfl]
+    omega
+  obtain ⟨read, _, away⟩ := h.input limit
+  obtain ⟨source, gap⟩ := (move.reads g).payload h earlier limit
+  have obj := away pushObject 32 (held (by decide))
+  have writer := move.writer
+  have ex := h.marker.start.start.exec
+  have code := Eval.preserve move.trace g.image ex
+  rw [← move.shift.mem] at code
+  obtain ⟨old, base, cap, head⟩ := move.storage g limit
+  have separateObj : DisjointRead signatureBuffer 784 pushObject 32 :=
+    separate (by decide) (by decide) (by decide)
+  have portion := separateObj.storeField (Spend.signatureHeader signature).length
+    signature.length (by omega)
+  obtain ⟨done, path, pc, tls, rsp, dst, count, bytes, keep⟩ :=
+    fillPayload code ex writer.pc writer.target.1 writer.target.2
+      writer.source.1 writer.source.2.1 writer.source.2.2 (by omega) limit old
+      (by omega) head source fits (readable (by decide)) (writable (by decide) (by decide)) read
+      (by rw [writer.target.2]; exact fresh.2.1.field _ _ room.le)
+      ((separateObj.field 28 4 (by decide)).flip.field 0 _ (by omega))
+      (obj.storeField 28 4 (by decide))
+      (by rw [writer.target.2]; exact portion.field 28 4 (by decide))
+      (by rw [writer.target.2]; exact gap.storeField _ _ (by omega))
+  rw [writer.target.2] at keep
+  refine ⟨done, ⟨path, pc, ⟨rsp.trans writer.frame.1, tls.trans writer.frame.2⟩,
+    dst, path.direction.trans writer.direction, .inr ⟨?_, ?_⟩, bytes⟩, ?_, ?_⟩
+  · rw [count, Spend.signaturePush limit, List.length_append]
+    congr 1
+    omega
+  · rw [keep _ _ (separate (by decide) (by decide) (by decide))
+      (by simpa using portion.field 0 8 (by decide)), base]
+  · intro a k spill script buf
+    exact (keep _ _ (script.storeField 28 4 (by decide))
+      (buf.storeField _ _ (by omega))).trans (move.reads g a k spill script buf)
+  exact (keep _ _ (separate (by decide) (by decide) (by decide))
+    (portion.field 8 4 (by decide))).trans cap
+
+end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
