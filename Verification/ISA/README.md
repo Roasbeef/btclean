@@ -4105,6 +4105,16 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 growth return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashGrowthReach.lean)
+covers 28 to 520 signature bytes. The builder computes the capacity
+from the encoded push size and calls `change_capacity`. Its linked stubs
+reach the allocator and `memcpy` contracts. The original push history
+places every retained byte below the fresh allocation. The routine
+copies one to three header bytes, stores the pointer, capacity and
+biased size, checks the guard and returns to the builder at +490.
+The payload and signature check still follow this return. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashGrowthReach`.
+
 The [RV64 inline return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashInlineReach.lean)
 covers every matching key and signature length from 1 to 27, including
 an object filled exactly to its 28-byte limit. The helper resumes at
