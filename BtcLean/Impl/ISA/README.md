@@ -486,6 +486,10 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [KeyHashFixture.rvLegacyBase_of_weight](Spend/KeyHashLegacyBaseRV64.lean)
+  proves the RV64 btcd verifier reads tag one and calls the linked
+  base method on the embedded receiver. Both outer links survive,
+  and the selected signing digest still follows from the live memory.
 * [KeyHashFixture.rvLegacyDigest_of_weight](Spend/KeyHashLegacyRV64.lean)
   proves the selected RV64 btcd signature method receives the legacy
   signing inputs when both parsers accept and the key hash matches.

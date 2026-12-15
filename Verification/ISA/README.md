@@ -2643,6 +2643,13 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[KeyHashFixture.rvLegacyBase_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBaseRV64.lean)
+checks the RV64 wrapper's stack guard, link stores and tag branch.
+It passes the embedded receiver in x10 at the actual base verifier
+entry with link +68. The transaction, script and two signature lengths
+still yield the independent legacy check. The proof stops before the
+first instruction of the base method.
+
 [KeyHashFixture.rvLegacyDigest_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyRV64.lean)
 uses the reached RV64 signature verifier entry after both modeled
 parsers succeed for a matching key hash. The receiver in x10 supplies
