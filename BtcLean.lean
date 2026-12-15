@@ -2246,6 +2246,14 @@ import BtcLean.Impl.ISA.X86.ExecuteLegacyCall
 import BtcLean.Impl.ISA.X86.EngineWitnessLegacyMethod
 import BtcLean.Impl.ISA.X86.EngineWitnessLegacyInputs
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBaseX86
+import BtcLean.Impl.ISA.X86.EngineWitnessLegacyLayout
+import BtcLean.Impl.ISA.X86.ExecuteRemovalStart
+import BtcLean.Impl.ISA.X86.ExecuteRemovalCall
+import BtcLean.Impl.ISA.X86.ExecuteRemovalInvoke
+import BtcLean.Impl.ISA.X86.EngineWitnessRemovalCall
+import BtcLean.Impl.ISA.X86.EngineWitnessRemovalInputs
+import BtcLean.Impl.ISA.X86.EngineWitnessRemovalFrame
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyRemovalX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

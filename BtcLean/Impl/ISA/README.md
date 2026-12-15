@@ -1258,6 +1258,10 @@ Checked claims:
   [linked call](X86/EngineWitnessLegacyMethod.lean) supplies the
   embedded receiver with the same transaction, signing arguments
   and legacy digest.
+* [Spend.KeyHashFixture.xLegacyRemoval_of_weight](Spend/KeyHashLegacyRemovalX86.lean)
+  reaches `removeSignature` in the linked x86-64 base verifier. The call
+  supplies the selected program and full signature, including the method
+  byte. Their contents determine the independent Script deletion result.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

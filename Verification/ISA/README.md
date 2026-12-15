@@ -1714,6 +1714,16 @@ selected transaction still determine the legacy digest used by
 Script. The proof stops at the first instruction of the base method.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBaseX86`.
 
+[Spend.KeyHashFixture.xLegacyRemoval_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyRemovalX86.lean)
+checks the linked base method through its +69 call to
+`removeSignature`. The reached six argument registers hold the exact
+25-byte script and the original signature, including its method byte.
+The receiver and the represented transaction survive both prologue
+stores and the pushed link. Script's deletion function computes the
+expected signing code from those arguments. The proof stops at the
+first instruction of the removal helper.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyRemovalX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

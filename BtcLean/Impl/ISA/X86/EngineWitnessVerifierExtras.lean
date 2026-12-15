@@ -55,7 +55,8 @@ theorem verifierExtrasInstalled (valid : i < body.inputs.val.length)
   intro seg mem
   have seen : seg ∈ verifierSegments := by
     rw [verifierSegments, List.mem_insertionSort, List.mem_append]
-    exact Or.inr (List.mem_append.mpr (.inl (List.mem_append.mpr (.inr mem))))
+    exact Or.inr (List.mem_append.mpr (.inl (List.mem_append.mpr (.inr
+      (List.mem_append.mpr (.inl mem))))))
   exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
 
 variable {pk : List UInt8}

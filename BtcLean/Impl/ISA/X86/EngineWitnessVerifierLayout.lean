@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessBaseVerifier
 import BtcLean.Impl.ISA.Spend.TxBodyAt
 import BtcLean.Impl.ISA.Spend.TxSubset
 import BtcLean.Impl.ISA.SignatureImages
+import BtcLean.Impl.ISA.LegacyImages
 
 /-!
   # Adding the x86-64 verifier images to the selected transaction
@@ -63,10 +64,21 @@ def verifierExtras : List Segment :=
    .image btcdAMD64ScriptErrorPointerTypeBase btcdAMD64ScriptErrorPointerType,
    .image (btcdAMD64ScriptErrorTypeBase + 8) (btcdAMD64ScriptErrorType.extract 8 24)]
 
+/-- These helpers follow the call from the embedded verifier through
+signature deletion, legacy digest construction and verification. -/
+def legacyImages : List Segment :=
+  [.image btcdAMD64MemmoveBase btcdAMD64Memmove,
+   .image btcdAMD64PushEncodingBase btcdAMD64PushEncoding,
+   .image btcdAMD64ScriptOpEndBase btcdAMD64ScriptOpEnd,
+   .image btcdAMD64FindAndDeleteBase btcdAMD64FindAndDelete,
+   .image btcdAMD64RemoveSignatureBase btcdAMD64RemoveSignature,
+   .image btcdAMD64CalcSignatureHashBase btcdAMD64CalcSignatureHash,
+   .image btcdAMD64CheckSignatureBase btcdAMD64CheckSignature]
+
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
   List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
-    (DigestLayout.images ++ ((verifierImages ++ verifierExtras) ++ verifierData))
+    (DigestLayout.images ++ ((verifierImages ++ (verifierExtras ++ legacyImages)) ++ verifierData))
 
 /-- The linked segments are disjoint between the script storage and the input table. -/
 theorem verifierFits :
