@@ -1981,6 +1981,9 @@ Checked claims:
 * [KeyHashFixture.xReject_of_weight](Spend/KeyHashRejectX86.lean)
   binds a P2PKH mismatch on the selected input to the actual x86-64
   btcd error return. The independent script check also rejects.
+* [Spend.scriptCheck_failedParse](Spend/KeyHashFailedParse.lean) proves
+  rejection for a failed SEC1 or signature parse under clear flags.
+  This includes zero and out-of-range scalars accepted by lax DER.
 * [Spend.scriptCheck_keyHashCode](Spend/KeyHashCode.lean) proves which
   legacy script code the selected signature uses. An exact match of
   the entire signature with the key hash removes its 21-byte push.

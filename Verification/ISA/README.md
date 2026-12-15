@@ -275,6 +275,11 @@ commitment. It uses the last byte as the hash type and passes the remaining
 bytes to the lax DER parser. The signed and malformed cases prove true and
 false respectively for `scriptCheck`. The machine proofs reach the four
 calls. They leave the signature results and subsequent returns open.
+[A failed parse](../../BtcLean/Impl/ISA/Spend/KeyHashFailedParse.lean)
+rules out the independent signature check for any digest. This includes
+a key that cannot be decoded and a DER body whose decoded scalars
+lie outside the valid range. The selected spend fails even when the
+key hash matches.
 The [script code](../../BtcLean/Impl/ISA/Spend/KeyHashCode.lean)
 loses the hash push exactly when the full signature equals the 20-byte
 commitment. Longer signatures leave all 25 bytes intact.

@@ -1767,6 +1767,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.maximum_signatures
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_keyHash
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_keyHashMatch
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashSignature_failedParse
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_failedParse
 #assert_axioms BtcLean.Impl.ISA.Spend.keyHashSignature_invalid
 #assert_axioms BtcLean.Impl.ISA.Spend.keyHashSignature_signed
 #assert_axioms BtcLean.Impl.ISA.Spend.findAndDelete_keyHashCode_long
