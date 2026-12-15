@@ -305,6 +305,13 @@ two opcodes to the final two. The examples check an embedded push,
 an exact match and a signature that differs only in its last byte.
 [Legacy serialization](../../BtcLean/Impl/ISA/Spend/KeyHashCodeBytes.lean)
 keeps any `0xab` bytes inside a retained commitment as data.
+The [cursor proof](../../BtcLean/Impl/ISA/Spend/KeyHashTokens.lean)
+checks that after deletion the reader starts at offsets 0, 1, 2 and 3.
+With the push intact it starts at offsets 0, 1, 2, 23 and 24.
+`SeparatorFree.unchanged` proves the legacy separator filter copies
+the entire traversed suffix. Each step requires a successful read,
+so a malformed push cannot count as the end of the script.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashTokens`.
 The [boundary cases](../../BtcLean/Impl/ISA/Spend/KeyHashBoundary.lean)
 include keys of length one and 520 on the third input. Both hash correctly
 and have invalid SEC1 lengths.

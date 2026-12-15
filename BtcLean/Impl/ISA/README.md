@@ -2253,6 +2253,9 @@ Checked claims:
   the entire signature with the key hash removes its 21-byte push.
   [The serialized field](Spend/KeyHashCodeBytes.lean) prefixes the
   remaining four bytes or the original 25 bytes with their length.
+* [Spend.keyHashCode_tokens](Spend/KeyHashTokens.lean) follows each
+  complete token to the end of either script code. The cursor crosses
+  the whole hash push even when its payload contains `0xab`.
 * [Spend.keyHashCursor_take](Spend/KeyHashDeletion.lean) checks the
   comparison at each token start, including both sides of the hash
   push. Only offset 2 can match. `keyHashDeletion_bytes` identifies the
