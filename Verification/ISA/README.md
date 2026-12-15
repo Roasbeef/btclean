@@ -7667,6 +7667,23 @@ direction flag. The second allocation lies above the frame.
 The proof covers tags 2, 3, 4, 6 and 7 without assuming a curve point.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerKey`.
 
+The [signature request](../../BtcLean/Impl/ISA/X86/EvalCheckerSigRequest.lean)
+uses the first vector's endpoints. The checker requests the full
+signature length and saves a link to +229. The
+[transfer blocks](../../BtcLean/Impl/ISA/X86/EvalCheckerSigTransfer.lean)
+separate the one-byte store from the longer memmove call.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalCheckerSigTransfer`.
+
+The [SignatureHash call](../../BtcLean/Impl/ISA/X86/EvalCheckerHashEntry.lean)
+starts at +299 with a nonempty copy. R8 receives its last byte.
+The checker reads the transaction and input index at offsets 8
+and 20, puts the address of offset 24 into R9 and pushes the cache
+word from offset 32. Version zero skips the witness amount test.
+With a represented checker, the callee can read the amount through
+R9 and a null cache above the link to +393. The callee's digest
+and the signature verdict remain open.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalCheckerHashEntry`.
+
 The [x86-64 checker rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerReject.lean)
 uses the key at the second vector position. Every matched input
 pair reaches the tag and length decision. A key with the wrong

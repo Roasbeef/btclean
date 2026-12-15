@@ -870,6 +870,12 @@ import BtcLean.Impl.ISA.X86.EvalCheckerKeyBytes
 import BtcLean.Impl.ISA.X86.EvalCheckerKeyCopy
 import BtcLean.Impl.ISA.X86.EvalCheckerKeyTag
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerKey
+import BtcLean.Impl.ISA.X86.EvalCheckerSigRequest
+import BtcLean.Impl.ISA.X86.EvalCheckerSigHeader
+import BtcLean.Impl.ISA.X86.EvalCheckerSigTransfer
+import BtcLean.Impl.ISA.X86.EvalCheckerHashCall
+import BtcLean.Impl.ISA.X86.EvalCheckerHashType
+import BtcLean.Impl.ISA.X86.EvalCheckerHashEntry
 import BtcLean.Impl.ISA.X86.CallTable
 import BtcLean.Impl.ISA.X86.EvalCheckerCall
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerCall
@@ -3959,6 +3965,51 @@ run_cmd checkDirectEdges [
         ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.witness),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsCopiedKey,
         ``ISA.X86.Verify.SequencePool.KeyHash.CopiedKey.pc),
+      (``ISA.X86.Eval.Checker.signatureRequest, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.signatureRequest, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.Eval.Checker.signatureHeader, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.signatureHeader, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.Eval.Checker.signatureByte, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.signatureByte, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.Eval.Checker.signatureMove, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.signatureMove, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.Eval.Checker.signatureMoved, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.signatureMoved, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.Eval.Checker.hashType, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.hashType, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.Eval.Checker.hashCall, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Checker.hashCall, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.Eval.Checker.signatureRequest, ``ISA.X86.Eval.Checker.requestSaves),
+      (``ISA.X86.Eval.Checker.signatureRequest, ``ISA.TokenizerImages.coreAMD64OperatorNewBase),
+      (``ISA.X86.Eval.Checker.signatureHeader, ``ISA.X86.Eval.Checker.signatureSlots),
+      (``ISA.X86.Eval.Checker.signatureByte, ``BtcLean.Impl.Btcd.RiscV.storeLE),
+      (``ISA.X86.Eval.Checker.signatureMove, ``ISA.SpendImages.coreAMD64MemmovePLTBase),
+      (``ISA.X86.Eval.Checker.hashType, ``ISA.X86.Eval.Checker.shortened),
+      (``ISA.X86.Eval.Checker.hashType, ``BtcLean.Impl.Btcd.RiscV.DisjointRead.read_store),
+      (``ISA.X86.Eval.Checker.hashCall, ``ISA.X86.Eval.Checker.hashSaves),
+      (``ISA.X86.Eval.Checker.hashCall, ``ISA.EvalImages.coreAMD64SignatureHashBase),
+      (``ISA.X86.Eval.Checker.hashCall, ``ISA.X86.Instruction.pushRbx),
+      (``ISA.X86.Eval.Checker.hashSaves_read, ``ISA.X86.Eval.Checker.hashSaves),
+      (``ISA.X86.Eval.Checker.hashSaves_read, ``BtcLean.Impl.Btcd.RiscV.readLE_store64),
+      (``ISA.X86.Eval.Checker.hashSaves_frame, ``ISA.X86.Eval.Checker.hashSaves),
+      (``ISA.X86.Eval.Checker.hashSaves_frame, ``ISA.Scan.Framed),
+      (``ISA.X86.Eval.Checker.shortened_frame, ``ISA.X86.Eval.Checker.shortened),
+      (``ISA.X86.Eval.Checker.shortened_frame, ``ISA.Scan.Framed),
+      (``ISA.X86.Eval.Checker.enterHash, ``ISA.X86.Eval.Checker.hashType),
+      (``ISA.X86.Eval.Checker.enterHash, ``ISA.X86.Eval.Checker.hashCall),
+      (``ISA.X86.Eval.Checker.enterHash, ``ISA.X86.Eval.Checker.hashSaves_read),
+      (``ISA.X86.Eval.Checker.enterHash, ``ISA.X86.Eval.Checker.shortened_frame),
+      (``ISA.X86.Eval.Checker.enterHash, ``ISA.X86.Eval.Checker.AtHash),
+      (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.Core.CheckerFields.framed),
+      (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.Core.CheckerFields.txPtr),
+      (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.Core.CheckerFields.index),
+      (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.Core.CheckerFields.amountValue),
+      (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.Core.CheckerFields.cache),
+      (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.X86.Eval.Checker.hashSaves_frame),
+      (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.X86.Eval.Checker.shortened_frame),
+      (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.X86.Eval.Checker.AtHash.selected),
+      (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.X86.Eval.Checker.AtHash.args),
+      (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.X86.Eval.Checker.AtHash.stack),
       (``ISA.X86.callTable_decode, ``ISA.X86.decodeAt),
       (``ISA.X86.callTable_decode, ``ISA.EvalImages.coreAMD64EvalCheckSig),
       (``ISA.X86.callTable_decode, ``ISA.X86.Instruction.callTable),
@@ -7382,6 +7433,7 @@ private def forEachCheckedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.existsChecker,
     ``ISA.X86.Eval.Checker.shape,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsCopiedKey,
+    ``ISA.X86.Eval.Checker.enterHash,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsRejectedKey,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsRejectedOutput,
     ``ISA.X86.Verify.SequencePool.KeyHash.CheckerExit.consume,
@@ -19522,6 +19574,15 @@ run_cmd
           ``ISA.X86.Eval.Checker.copiedTag,
           ``ISA.X86.Eval.Checker.keyBytes_read,
           ``ISA.X86.copyWords_byte,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.Checker.enterHash then
+      for part in [``ISA.X86.Eval.Checker.hashType,
+          ``ISA.X86.Eval.Checker.hashCall,
+          ``ISA.X86.Eval.Checker.hashSaves_read,
+          ``ISA.EvalImages.coreAMD64SignatureHashBase,
+          ``ISA.X86.Instruction.pushRbx,
           ``ISA.X86.checked_arrives_block,
           ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"

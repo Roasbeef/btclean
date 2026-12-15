@@ -2156,6 +2156,13 @@ Checked claims:
   follows the matching shape through the word copy, final byte
   and second tag test. At +167 every byte in the local key comes
   from the second input. The original signature remains in slot zero.
+* [X86.Eval.Checker.signatureRequest](X86/EvalCheckerSigRequest.lean)
+  uses the measured signature length to call operator new. A one-byte
+  copy uses a direct store. Longer copies call the linked memmove stub.
+* [X86.Eval.Checker.enterHash](X86/EvalCheckerHashEntry.lean)
+  reads the last signature byte at +315, shortens the vector and
+  reaches SignatureHash with the checker fields. A represented
+  checker supplies the selected transaction, input and amount.
 * [X86.Verify.SequencePool.KeyHash.rejectKeyShape](X86/VerifyUnlockCheckerReject.lean)
   proves that a matching key hash with an inconsistent key
   tag or length gives an independent parse failure and an
