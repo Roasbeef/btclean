@@ -9,7 +9,8 @@ import BtcLean.Impl.ISA.SignatureImages
   Checked claims:
   * The constructor, parser and verification targets all fit the original code region.
   * Interleaving them preserves every image used through the CHECKSIG call.
-  * The interleaved layout also retains the nine new executable images.
+  * The interleaved layout retains all nine methods, errors.As and its
+    trampoline, and the remaining bytes of the two target descriptors.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
@@ -47,10 +48,19 @@ def verifierData : List Segment :=
    .image btcdRV64ErrECDSAParseBase btcdRV64ErrECDSAParse,
    .image btcdRV64ECDSAParseErrorBase btcdRV64ECDSAParseError]
 
+/-- The existing digest layout supplies the first size word of the
+error type. The new segments supply its remaining descriptor fields,
+the pointer type, and the checked error-classification targets. -/
+def verifierExtras : List Segment :=
+  [.image btcdRV64ErrorsAsBase btcdRV64ErrorsAs,
+   .image btcdRV64ErrorsAsTrampolineBase btcdRV64ErrorsAsTrampoline,
+   .image btcdRV64ScriptErrorPointerTypeBase btcdRV64ScriptErrorPointerType,
+   .image (btcdRV64ScriptErrorTypeBase + 8) (btcdRV64ScriptErrorType.extract 8 24)]
+
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
   List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
-    (DigestLayout.segments ++ (verifierImages ++ verifierData))
+    ((DigestLayout.segments ++ verifierExtras) ++ (verifierImages ++ verifierData))
 
 /-- The linked segments are disjoint between the script storage and the input table. -/
 theorem verifierFits :
@@ -79,7 +89,7 @@ theorem verifierInstalled (valid : i < body.inputs.val.length)
     apply SplitFixture.parts_subset
     intro seg mem
     rw [verifierSegments, List.mem_insertionSort, List.mem_append]
-    exact Or.inl mem
+    exact Or.inl (List.mem_append.mpr (.inl mem))
   · apply all.subset (by decide +kernel)
     intro seg mem
     have seen : seg ∈ verifierSegments := by

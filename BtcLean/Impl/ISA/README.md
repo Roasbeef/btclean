@@ -486,6 +486,10 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [RV64.EngineWitness.KeyHash.verifierRouted_of_weight](RV64/EngineWitnessVerifierRouted.lean)
+  reaches the linked verifier with the selected transaction, scripts
+  and local receiver. Parse failure reaches a 24-byte allocator request
+  with the original error and a distinct target type.
 * [RV64.EngineWitness.KeyHash.verifierCopied_of_weight](RV64/EngineWitnessVerifierCopied.lean)
   checks both 288-byte copies in CHECKSIG. The real interface test
   selects the verifier or the parse error. The saved receiver still

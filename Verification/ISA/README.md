@@ -2561,6 +2561,16 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[RV64.EngineWitness.KeyHash.verifierRouted_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierRouted.lean)
+reaches `sigVerifier.Verify` with the actual receiver at SP+432
+and return link +2048 on success. On parse failure CHECKSIG saves
+both error words and enters `runtime.newobject` with link +1996.
+The original size word and sixteen additional bytes agree with the
+linked script-error type header. The pointer and interface tables
+identify the requested type as distinct from the incoming parse
+error. This result stops at call entry on both paths.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessVerifierRouted`.
+
 [RV64.EngineWitness.KeyHash.verifierCopied_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierCopied.lean)
 continues the RV64 handler through two copies of the returned object.
 Both loops use the same 108 bytes at +1738 and +1856. Four passes
