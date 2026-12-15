@@ -7344,6 +7344,15 @@ the [guarded RET](../../BtcLean/Impl/ISA/X86/EvalCheckerReturn.lean).
 The caller must supply the measured vector and restore the saved words.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalCheckerReturn`.
 
+The [x86-64 checker rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerReject.lean)
+uses the key at the second vector position. Every matched input
+pair reaches the tag and length decision. A key with the wrong
+shape fails the independent SEC1 parser, and the method restores
+the saved registers and returns zero to EvalChecksig +716.
+This decision precedes transaction access. The caller still has
+to consume the returned byte.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerReject`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

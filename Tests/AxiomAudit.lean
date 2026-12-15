@@ -8182,6 +8182,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.shape
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.failure
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.checkerFrame
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.checkerGuardFrame
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CheckerData.retain
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CheckerCall.savedWords
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.checkerSaved
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtChecker.load
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtChecker.test
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.rejected
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachKeyShape
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.rejectKeyShape
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsRejectedKey
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PayloadCall.savedLink
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.direct
