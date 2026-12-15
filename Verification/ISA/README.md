@@ -4203,6 +4203,15 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 deletion insertion](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashDeleteTestReach.lean)
+proves the temporary result receives exactly the next retained range.
+`DeleteLoop.append` covers both the first empty range and later ranges
+of up to 25 bytes. The linked code moves an empty suffix, updates the
+length and uses the same `ForwardCopy.run` rule as the signature builder.
+`reachDeleteTest` takes the concrete first iteration to +198. The
+comparison and signature verdict remain open. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteTestReach`.
+
 The [RV64 deletion entry](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashDeleteReach.lean)
 passes the two real scripts to `FindAndDelete`. The checked prologue
 loads the actual count from the second object, subtracts the bias only

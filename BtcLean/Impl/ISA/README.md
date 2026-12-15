@@ -2259,6 +2259,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachDeleteTest](RV64/VerifyKeyHashDeleteTestReach.lean)
+  reaches the first pattern test in RV64 signature deletion and checks
+  copying any retained interval within the 25-byte locking program.
 * [RV64.VerifySplitFixture.KeyHash.reachDeleteLoop](RV64/VerifyKeyHashDeleteReach.lean)
   enters RV64 Core's signature deletion loop with both scripts, the first
   uncopied byte and the next token boundary at offset zero.
