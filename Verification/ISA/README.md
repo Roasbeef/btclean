@@ -7377,6 +7377,13 @@ to EvalScript +13704. The opcode still has to consume both inputs
 and put the false value on the stack.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerDone`.
 
+From the successful helper return with a false signature result,
+EvalScript releases the key before the signature. Each checked call
+reads the original allocation size. The modeled delete resumes at
+the pushed link. At +13830, all four slots are free and the reader
+retains its full capacity. The Boolean has yet to be pushed.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerEmpty`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

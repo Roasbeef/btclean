@@ -2110,6 +2110,10 @@ Checked claims:
   follows the false result through EvalChecksig and proves the
   checked return to EvalScript +13704 with a zero signature byte,
   both original input vectors and a successful helper status.
+* [X86.Verify.SequencePool.KeyHash.CheckerExit.consume](X86/VerifyUnlockCheckerEmpty.lean)
+  checks the two sized deletes after the signature helper returns,
+  leaving four available slots in the original array, both caller
+  frames and the false result at EvalScript +13830.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
