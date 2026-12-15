@@ -2063,6 +2063,15 @@ table bound and second barrier guard publication. All original input
 records remain in order at +807 before the final header copy.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputsX86`.
 
+[Spend.KeyHashFixture.xLegacyCopied_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCopiedX86.lean)
+The x86-64 copy helper transfers its eight local words from +136 to
+the adjacent result area at +72. The checked loads zero-extend the
+version and lock time, and carry both new tables with their lengths
+and capacities through the return to +148. The original transaction,
+selected program, method and index survive all four allocator replies.
+The caller has yet to edit the copied inputs or hash the message.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCopiedX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

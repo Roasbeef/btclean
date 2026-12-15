@@ -2886,6 +2886,14 @@ import BtcLean.Impl.ISA.X86.EngineWitnessCloneOutputMove
 import BtcLean.Impl.ISA.X86.EngineWitnessCloneOutputPrefix
 import BtcLean.Impl.ISA.X86.EngineWitnessCloneOutputProgress
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputsX86
+import BtcLean.Impl.ISA.X86.ExecuteCloneResult
+import BtcLean.Impl.ISA.X86.ExecuteCloneRet
+import BtcLean.Impl.ISA.X86.EngineWitnessCloneResult
+import BtcLean.Impl.ISA.X86.EngineWitnessCloneReturn
+import BtcLean.Impl.ISA.X86.EngineWitnessCloneHeld
+import BtcLean.Impl.ISA.X86.EngineWitnessCloneCopied
+import BtcLean.Impl.ISA.X86.EngineWitnessCloneOrigin
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyCopiedX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

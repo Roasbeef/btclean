@@ -2168,6 +2168,21 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XInputThrough.advance
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyOutputs
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyOutputs_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.cloneResultStart
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.cloneResult
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.cloneRet
+
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CloneLocal.result
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.cloneResult_frame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CloneOutput.deliver
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CloneRequest.slots
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CloneRequest.program
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CloneReturn.copied
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CloneCopied.bodyAt
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XOutputThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyCopied
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyCopied_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes
