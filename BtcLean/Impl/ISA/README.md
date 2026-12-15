@@ -1920,6 +1920,10 @@ Checked claims:
   complete signature push survive the six register saves and guard
   spill. The physical pattern count includes the storage bias exactly
   when the encoding exceeds 28 bytes.
+* [X86.cmova32_step](X86/Cmova32.lean) checks the 32-bit register
+  CMOVA at +49 in `FindAndDelete`. When the stored length is above
+  28 the instruction selects EDX. Otherwise it keeps EAX. Both
+  results clear the upper 32 bits of RAX.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

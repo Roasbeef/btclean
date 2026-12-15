@@ -6830,6 +6830,13 @@ ranges intact. The two representations follow from the observed
 first bytes and storage bounds. The proof stops before the scan.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockFindReach`.
 
+The [CMOVA checks](../../BtcLean/Impl/ISA/X86/Cmova32.lean) cover the
+actual count selection in the deletion routine. The 32-bit form
+requires two unprefixed register operands and rejects missing bytes.
+The checks cover the boundary counts 27, 28 and 29, both outcomes,
+and the unchanged destination of the false 64-bit form.
+Replay with `lake build BtcLean.Impl.ISA.X86.Cmova32`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

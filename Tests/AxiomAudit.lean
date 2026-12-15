@@ -7457,6 +7457,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.saved
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachFindMeasure
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsFindMeasure
+#assert_axioms BtcLean.Impl.ISA.X86.cmova32_decode
+#assert_axioms BtcLean.Impl.ISA.X86.cmova32_forms
+#assert_axioms BtcLean.Impl.ISA.X86.cmova32_flags
+#assert_axioms BtcLean.Impl.ISA.X86.cmova32_step
+#assert_axioms BtcLean.Impl.ISA.X86.cmova64_skip
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PayloadCall.savedLink
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.direct

@@ -87,6 +87,9 @@ private def escape (rex : Nat) : Parser Instruction := do
     let .reg src := operand | failure
     return .cmov 4 r (.reg src)
   | 0x42 | 0x45 | 0x46 | 0x47 | 0x48 | 0x4c =>
+    if rex == 0 && code == 0x47 then
+      let .reg src := operand | failure
+      return .cmova32 r src
     guard (rex.testBit 3)
     return .cmov (code % 16) r operand
   | 0xaf =>

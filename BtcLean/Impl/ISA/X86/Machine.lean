@@ -203,6 +203,10 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .btReg base index =>
     let bit := (s.regs index).toNat % 64
     some { fall with flags := .tested ((s.regs base).getLsbD bit) s.flags.zero }
+  | .cmova32 d r => do
+    -- A false 32-bit CMOV keeps the low 32 bits and clears the upper half.
+    let val := if ← s.flags.test 7 then s.regs r else s.regs d
+    write fall false (.reg d) val
   | .cmov cc d a => do
     if ← s.flags.test cc then write fall true (.reg d) (source fall true a) else some fall
   | .add w d a =>
