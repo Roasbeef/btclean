@@ -474,6 +474,18 @@ Checked claims:
 * [RV64.Execute.returns_dup](RV64/ExecuteDupSpend.lean) checks the
   constructor and Execute for one nonempty scriptSig push and a
   locking OP_DUP. PopBool reads the duplicate and leaves depth one.
+* [RV64.Execute.smallMemEqual](RV64/ExecuteMemEqual.lean)
+  compares one to 31 bytes at distinct addresses. The checked
+  return reports equality exactly when every pair matches.
+* [RV64.KeyHash.FindMarked.resume](RV64/EngineWitnessFindResume.lean)
+  checks the RV64 opcode reader at all five valid starts in a
+  standard key-hash script and the exhausted cursor at 25.
+* [RV64.KeyHash.FindTesting.advance](RV64/EngineWitnessFindAdvance.lean)
+  checks the RV64 deletion test at all token boundaries and
+  resumes the opcode reader after the last comparison.
+* [RV64.KeyHash.FindAt.scan](RV64/EngineWitnessFindScan.lean)
+  carries the RV64 scan from its initial cursor through the terminal
+  test with the exact retained bytes and change bit.
 * [RV64.Execute.memEqual](RV64/ExecuteMemEqual.lean)
   checks the linked RV64 runtime's twenty-byte comparison. Five
   groups suffice even for unaligned inputs, with an early return
@@ -486,6 +498,17 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [KeyHashFixture.rvLegacyRemoved_of_weight](Spend/KeyHashLegacyRemovedRV64.lean)
+  returns the independent scriptCode and deletion bit through both
+  RV64 helpers, preserving the selected caller and its links.
+* [KeyHashFixture.rvLegacyScan_of_weight](Spend/KeyHashLegacyScanRV64.lean)
+  reaches the first RV64 deletion cursor with the original script,
+  complete pattern and a fresh 25-byte output allocation.
+* [KeyHashFixture.rvLegacyFind_of_weight](Spend/KeyHashLegacyFindRV64.lean)
+  follows the encoder through the checked length stores and actual
+  return. The caller passes the full push and the original locking
+  program to the deletion routine. The runtime services model a
+  fresh allocation and a byte copy from the measured arguments.
 * [KeyHashFixture.rvLegacyPattern_of_weight](Spend/KeyHashLegacyPatternRV64.lean)
   follows the complete signature into the push encoder. The allocator
   receives the mapped byte type, zero length and the exact capacity
@@ -731,6 +754,10 @@ Checked claims:
 * [DigestInfo.rv64 and DigestInfo.amd64](Digest.lean) read the
   pinned array and byte descriptors from memory. Both arrays have
   20 one-byte elements and no pointer fields.
+* [Spend.keyHashPatternAt](Spend/LegacyMatch.lean) proves that
+  the guarded memory comparison can match only at offset two in
+  the locking program, and only when the full signature equals
+  the committed hash.
 * [LegacyBuffer.move_append](LegacyBuffer.lean) proves that
   appending an incoming slice after a prefix gives their exact
   concatenation. The allocation and move models preserve all

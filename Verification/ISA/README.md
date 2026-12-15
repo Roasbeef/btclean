@@ -1939,6 +1939,13 @@ elements at offset 64. Both proofs check the size, pointer prefix,
 alignment and kind on both types.
 Replay with `lake build BtcLean.Impl.ISA.Digest`.
 
+[Spend.keyHashPatternAt](../../BtcLean/Impl/ISA/Spend/LegacyMatch.lean)
+relates the length test and pointwise equality at a candidate address
+to the independent Script prefix comparison. Given the program and
+encoded signature bytes in memory, the five opcode starts and the end
+cursor can match only at offset two, exactly when the full signature
+equals the hash. Each target must still prove its loop and byte reads.
+
 [LegacyBuffer](../../BtcLean/Impl/ISA/LegacyBuffer.lean) models
 two Go memory effects. A fresh byte slice starts with its capacity
 cleared. A move copies the requested number of bytes from the incoming
@@ -2677,6 +2684,42 @@ top slots refer to the original bytes. The checked path stops at
 Step+214 before testing the new depth, which can be 1,001.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteDupStep`.
 
+[RV64.Execute.smallMemEqual](../../BtcLean/Impl/ISA/RV64/ExecuteMemEqual.lean)
+checks the linked RV64 Go comparison for one to 31 readable bytes
+at distinct addresses. The four-byte loop feeds the final zero to
+three bytes to the byte loop. The first mismatch leaves a nonzero
+count. The actual return reports equality exactly when all input
+bytes agree and preserves memory.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteMemEqual`.
+
+[RV64.KeyHash.FindMarked.resume](../../BtcLean/Impl/ISA/RV64/EngineWitnessFindResume.lean)
+checks the call to `scriptOpEnd` from +312 in `findAndDelete`.
+Offset two advances to 23 without treating hash bytes as opcodes.
+The four other in-bounds starts advance by one. Offset 25 returns
+minus one without a script read. The return to +324 reloads the
+saved loop state or selects +328 for the final deletion test.
+The comparison and copy steps precede this conditional claim.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessFindResume`.
+
+[RV64.KeyHash.FindTesting.advance](../../BtcLean/Impl/ISA/RV64/EngineWitnessFindAdvance.lean)
+checks the RV64 comparison loop from +230 in `findAndDelete`.
+The remaining length guards the call to `runtime.memequal`.
+The complete signature push matches only at offset two, when
+the full signature including its final byte equals the commitment.
+The immediate repeat at 23 then fails the length test. The
+checked opcode reader resumes from the first unmatched byte,
+preserving the retained output prefix and deletion flag.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessFindAdvance`.
+
+[RV64.KeyHash.FindAt.scan](../../BtcLean/Impl/ISA/RV64/EngineWitnessFindScan.lean)
+checks the RV64 `findAndDelete` loop from +122 to the final
+flag test at +328. Each retained interval fits the measured
+capacity of 25. The checked trampoline invokes the bounded
+`runtime.memmove` model on the actual readable and writable slices.
+A match skips exactly the encoded 20-byte commitment. Otherwise
+the output contains all 25 bytes. The final return follows this test.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessFindScan`.
+
 [RV64.Execute.memEqual](../../BtcLean/Impl/ISA/RV64/ExecuteMemEqual.lean)
 checks the linked runtime.memequal at distinct pointers to two
 twenty-byte ranges. Five four-byte groups use only byte loads.
@@ -2707,6 +2750,39 @@ run. The original entry theorems select the zero-filled memory via
 in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
+
+[KeyHashFixture.rvLegacyRemoved_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyRemovedRV64.lean)
+checks both RV64 returns on the same selected key-hash input.
+The deletion routine returns either the original 25-byte script
+or the separate four-byte result after an empty final move.
+At +84, `removeSignature` compares the result with the original
+saved length. Its return to the base verifier at +54 carries the
+exact independent scriptCode and deletion flag. Both allocator
+scratch choices remain independent. The proof checks the existing
+runtime contracts and preserves the original receiver and links.
+It ends before the base method computes the signing digest.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyRemovedRV64`.
+
+[KeyHashFixture.rvLegacyScan_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyScanRV64.lean)
+continues through the first allocation in `findAndDelete`. The
+checked prologue saves the original link and five argument words
+and calls the byte allocator for a distinct 25-byte buffer. Each
+of the two allocator responses may use its own private scratch.
+The return to +84 reaches +122 with both cursors, the output
+length and the deletion bit zero. The comparison loop follows.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyScanRV64`.
+
+[KeyHashFixture.rvLegacyFind_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyFindRV64.lean)
+models the RV64 byte allocation with arbitrary private stack bytes
+below the caller link. The three header paths meet at +284 with
+capacity equal to the encoded length. The checked caller saves the
+result and reaches the linked `runtime.memmove` trampoline. Its
+modeled copy uses the actual destination, source and length. The
+checked encoder returns to +68 in `removeSignature`. The call to
+`findAndDelete` with link +84 receives the original 25-byte script
+and the complete encoded signature, including the final hash type.
+Reading these operands gives the independent Script deletion inputs.
+The claim ends at entry to the deletion loop.
 
 [KeyHashFixture.rvLegacyPattern_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyPatternRV64.lean)
 follows the RV64 removal helper through its +68 call to the push
