@@ -7626,7 +7626,12 @@ private def forEachCheckedPath
       for (caller, parts) in [
           (n, [``ISA.RV64.EngineWitness.KeyHash.FindTesting.mark, ``ISA.RV64.EngineWitness.KeyHash.FindMarked.resume]),
           (``ISA.RV64.EngineWitness.KeyHash.FindTesting.mark, [``ISA.RV64.EngineWitness.KeyHash.FindTesting.once]),
-          (``ISA.RV64.EngineWitness.KeyHash.FindTesting.once, [``ISA.RV64.Execute.findTest, ``ISA.RV64.EngineWitness.KeyHash.FindView.decision, ``ISA.RV64.EngineWitness.KeyHash.FindHeader.test, ``ISA.RV64.EngineWitness.KeyHash.findTestFrame]),
+          (``ISA.RV64.EngineWitness.KeyHash.FindTesting.once, [
+            ``ISA.RV64.Execute.findTest,
+            ``ISA.RV64.EngineWitness.KeyHash.FindView.decision,
+            ``ISA.RV64.EngineWitness.KeyHash.FindHeader.test,
+            ``ISA.RV64.EngineWitness.KeyHash.findTestFrame,
+            ``ISA.RV64.EngineWitness.KeyHash.FindLocals.header]),
           (``ISA.RV64.EngineWitness.KeyHash.FindView.decision, [``ISA.RV64.EngineWitness.KeyHash.FindView.compare, ``ISA.RV64.Execute.findCompared, ``ISA.RV64.EngineWitness.KeyHash.FindView.matchesAt]),
           (``ISA.RV64.EngineWitness.KeyHash.FindView.compare, [``ISA.RV64.Execute.findCompare, ``ISA.RV64.Execute.smallMemEqual, ``ISA.RV64.EngineWitness.KeyHash.FindView.matchesAt]),
           (``ISA.RV64.Execute.findCompare, [``ISA.RV64.Execute.findOffset, ``ISA.RV64.checked_arrives_block]),
@@ -8281,6 +8286,7 @@ private def forEachCheckedPath
           (``ISA.RV64.EngineWitness.KeyHash.FindReturned.back, [``ISA.RV64.Execute.removalReturn, ``ISA.ShaReply.reads]),
           (``ISA.RV64.EngineWitness.KeyHash.PatternOutput.upper, [``ISA.RV64.EngineWitness.KeyHash.RemovalUpper.buffer, ``ISA.RV64.EngineWitness.KeyHash.PatternCall.upper,
             ``ISA.RV64.EngineWitness.KeyHash.patternMemory_frame, ``ISA.RV64.EngineWitness.KeyHash.PatternCopy.bounded]),
+          (``ISA.RV64.EngineWitness.KeyHash.FindRequest.frame, [``ISA.RV64.Execute.findSaved_frame]),
           (``ISA.RV64.EngineWitness.KeyHash.Removed.upper, [``ISA.RV64.EngineWitness.KeyHash.RemovalUpper.buffer, ``ISA.RV64.EngineWitness.KeyHash.FindRequest.frame]),
           (``ISA.RV64.EngineWitness.KeyHash.FindAllocation.original, [``ISA.RV64.EngineWitness.KeyHash.bufferCaller, ``ISA.RV64.EngineWitness.KeyHash.FindRequest.frame]),
           (``ISA.RV64.Execute.findDone, [``ISA.RV64.checked_arrives_block]),
@@ -13183,7 +13189,11 @@ private def forEachCheckedPath
             ``ISA.X86.EngineWitness.KeyHash.FindAt.suffix,
             ``ISA.X86.EngineWitness.KeyHash.findChunk_join, ``ISA.Spend.keyHashTail,
             ``ISA.Spend.keyHashCode]),
+          (``ISA.X86.EngineWitness.KeyHash.FindAt.suffix, [
+            ``ISA.X86.EngineWitness.KeyHash.FindAt.step,
+            ``ISA.X86.EngineWitness.KeyHash.findChunk_join]),
           (``ISA.X86.EngineWitness.KeyHash.FindAt.step, [
+            ``ISA.X86.EngineWitness.KeyHash.FindTrace.checked,
             ``ISA.X86.EngineWitness.KeyHash.FindAt.emit,
             ``ISA.X86.EngineWitness.KeyHash.FindTesting.advance]),
           (``ISA.X86.EngineWitness.KeyHash.FindAt.emit, [
