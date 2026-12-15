@@ -1407,6 +1407,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyInputRows_of_weight](Spend/KeyHashLegacyInputRowsX86.lean)
   copies and publishes all x86-64 input rows in order and preserves
   them through the typed output allocation.
+* [Spend.KeyHashFixture.xLegacyOutputs_of_weight](Spend/KeyHashLegacyOutputsX86.lean)
+  copies all x86-64 output records in order and reaches the epilogue
+  with both input and output tables intact.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

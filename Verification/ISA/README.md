@@ -2032,6 +2032,15 @@ input pointers and row bytes, including the case of zero outputs. This
 result stops at +598 before the first output test.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputRowsX86`.
 
+[Spend.KeyHashFixture.xLegacyOutputs_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutputsX86.lean)
+reads the original output table and length at x86-64 +598. The
+checked +640 test exits immediately for an empty table. Otherwise
+the helper reads four words, stores the amount and both slice bounds,
+then checks the barrier before storing the script pointer. The local
+table bound and second barrier guard publication. All original input
+records remain in order at +807 before the final header copy.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputsX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
