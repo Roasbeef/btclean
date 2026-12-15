@@ -61,7 +61,7 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   let width := fun w : Bool => if w then 8 else 4
   match op with
   | .nop | .endbr64 | .clearXmm .. | .movq .. | .punpcklqdq ..
-  | .orByte .. | .bor .. | .lea .. | .btReg .. | .shrOne32 .. | .cmova32 ..
+  | .orByte .. | .bor .. | .lea .. | .btReg .. | .shrOne32 .. | .shlCl .. | .cmova32 ..
   | .testWord .. | .bt .. | .jcc .. | .jmp .. | .jmpReg .. | .imul .. | .testRegMask .. => True
   | .repStosq => UserSpan p.writable (s.regs 7) (8 * (s.regs 1).toNat)
   | .mov w d a => a.permitted p.readable fall (width w) ∧ d.permitted p.writable fall (width w)

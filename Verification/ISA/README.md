@@ -1745,6 +1745,92 @@ every byte. At +247 the caller has reloaded the full signature
 length and capacity, before appending the signature itself.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyHeaderX86`.
 
+[Spend.KeyHashFixture.xLegacyFind_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyFindX86.lean)
+checks the no-growth branch at +247 and the linked call to
+`runtime.memmove`. The modeled move takes its source, destination
+and count from the measured registers, leaves the rest of memory
+unchanged and uses the +325 link. The checked encoder returns
+to +48 in `removeSignature`, which passes the original locking
+script and complete signature push to `findAndDelete` with link
++77. The independent deletion rule on those two argument slices
+gives the signing code. The machine proof ends at the deletion
+routine's entry.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyFindX86`.
+
+[X86.Execute.smallMemEqual](../../BtcLean/Impl/ISA/X86/ExecuteSmallEqual.lean)
+checks the scalar Go byte comparison on distinct addresses.
+For one to seven bytes, each low address byte must be at most 248
+and each eight-byte load must be readable. The checked shift
+discards the extra bytes. For eight to 63 bytes, the final word
+can overlap the preceding read. In both cases AL reports exactly
+whether the requested bytes agree, and memory is unchanged.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteSmallEqual`.
+
+[Spend.KeyHashFixture.xLegacyScan_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyScanX86.lean)
+checks the x86-64 btcd `findAndDelete` entry, its saved arguments
+and the call to `runtime.makeslice` with length zero and capacity 25.
+The same bounded allocation model supplies fresh storage, with a
+separate private stack choice for each allocation. The linked return
+at +101 clears both cursors, the output length and the change flag.
+At +153 the original script, complete signature push, goroutine
+guard, code and earlier links remain readable. The subsequent
+comparison and token scan follow this entry point.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyScanX86`.
+
+[X86.EngineWitness.KeyHash.FindMarked.resume](../../BtcLean/Impl/ISA/X86/EngineWitnessFindResume.lean)
+checks the x86-64 btcd call to `scriptOpEnd` at +506 from
+`findAndDelete`. The reached cursor and the original program
+determine the next position. At offset two the helper checks that
+the 20-byte push fits and returns 23. The other four starts advance
+by one. At 25 the helper returns minus one without reading another
+script byte. The return at +527 either reloads the saved output,
+cut and deletion flag for +153 or reaches the final test at +536.
+This local proof starts after the comparison at the current cursor.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessFindResume`.
+
+[X86.EngineWitness.KeyHash.FindTesting.advance](../../BtcLean/Impl/ISA/X86/EngineWitnessFindAdvance.lean)
+checks the length guard and both slice checks in the x86-64 btcd
+`findAndDelete` prefix test. Fitting patterns reach the linked
+`runtime.memequal`, including the checked eight-byte loads for
+patterns shorter than a word. Its returned low byte selects a new
+test only when the complete signature equals the hash at byte two.
+This 21-byte match leaves two bytes at 23, so the repeated test
+fails the length check. The opcode reader then advances to the
+next boundary or selects the final branch. The proof starts
+with the output prefix saved by the preceding copy.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessFindAdvance`.
+
+[X86.EngineWitness.KeyHash.FindAt.scan](../../BtcLean/Impl/ISA/X86/EngineWitnessFindScan.lean)
+The x86-64 btcd deletion loop starts at +153 and scans the five token starts
+of the 25-byte key hash script. Each append uses the checked cursor difference
+and a bounded runtime.memmove reply over the two real buffers. Deleting the
+push at offset two requires the entire signature, including its hash method,
+to equal the commitment. At +536 the output contains the four retained bytes
+in this case and the original 25 otherwise. Both caller returns remain ahead.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessFindScan`.
+
+[X86.EngineWitness.KeyHash.FindAt.removed](../../BtcLean/Impl/ISA/X86/EngineWitnessRemoved.lean)
+The flag test selects the original script or the separate four-byte
+result. On a hit, the final runtime.memmove reply appends an empty
+suffix at the measured destination, with the real +703 link.
+The checked findAndDelete epilogues return to removeSignature +77.
+The saved original length and the returned length determine DIL before
+the second RET reaches the legacy base verifier at +69. The claim starts
+at the initialized scan, with the original call and allocator evidence.
+It ends before the signing digest is computed.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessRemoved`.
+
+[Spend.KeyHashFixture.xLegacyRemoved_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyRemovedX86.lean)
+The selected x86-64 btcd transaction reaches the legacy base verifier
+after the linked signature-removal and deletion returns. For a matching
+key hash and successful parser replies, the slice contains exactly the
+script code from deleting the canonical push of the full signature.
+Both allocator scratch choices remain independent. The modeled byte moves
+operate on measured ranges. The low flag byte, original receiver, links
+and protected transaction memory survive at +69. This proof ends before
+the client computes the digest or verifies the signature.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyRemovedX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
@@ -6977,6 +7063,13 @@ pattern test. The local result is empty, the input cursor starts at
 the first opcode and the original caller saves remain live.
 The loop itself has yet to compare or remove any bytes.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockFindScan`.
+
+The [variable shift](../../BtcLean/Impl/ISA/X86/ShiftCl.lean)
+decodes the linked `SHLQ CL, DI` and `SETE AL` in the Go comparison.
+The decoder accepts only register operands with `48 D3 /4`.
+A zero masked count preserves every register and flag. Otherwise
+the model tracks the zero flag for the following equality test.
+Replay with `lake build BtcLean.Impl.ISA.X86.ShiftCl`.
 
 The [byte comparison](../../BtcLean/Impl/ISA/X86/CmpByteReg.lean)
 in the x86-64 deletion loop reads only the current pattern byte

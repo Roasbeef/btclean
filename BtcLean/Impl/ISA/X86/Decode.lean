@@ -164,6 +164,10 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     | 5 => return .sub wide operand imm
     | 7 => return .cmp wide operand imm
     | _ => failure
+  | 0xd3 =>
+    guard (rex == 0x48 && group == 4)
+    let .reg d := operand | failure
+    return .shlCl d
   | 0xd1 =>
     guard (rex == 0 && group == 5)
     let .reg d := operand | failure

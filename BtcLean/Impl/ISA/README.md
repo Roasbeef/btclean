@@ -1305,6 +1305,34 @@ Checked claims:
   follows a modeled byte allocation through all three checked
   `pushEncoding` header writers. At +247 the live bytes agree
   with the independent signature push header.
+* [Spend.KeyHashFixture.xLegacyFind_of_weight](Spend/KeyHashLegacyFindX86.lean)
+  follows the linked capacity check, modeled byte move and actual
+  encoder return to the deletion call. Its two arguments are the
+  selected program and the entire encoded signature.
+* [X86.Execute.smallMemEqual](X86/ExecuteSmallEqual.lean)
+  checks the linked scalar comparison on one to 63 bytes.
+  Inputs shorter than eight bytes require permission to read both
+  full words and the address tests for forward loads.
+* [Spend.KeyHashFixture.xLegacyScan_of_weight](Spend/KeyHashLegacyScanX86.lean)
+  reaches the first x86-64 btcd deletion test with the selected
+  program, canonical signature push and separate empty output buffer.
+* [X86.EngineWitness.KeyHash.FindMarked.resume](X86/EngineWitnessFindResume.lean)
+  checks the x86-64 opcode reader at all five token boundaries
+  and the exhausted cursor, then reloads the deletion loop state
+  or selects the final branch.
+* [X86.EngineWitness.KeyHash.FindTesting.advance](X86/EngineWitnessFindAdvance.lean)
+  checks both x86-64 comparison paths and the opcode call.
+  Only a full signature push matching the 20-byte commitment
+  advances the cut to 23 and sets the deletion flag.
+* [X86.EngineWitness.KeyHash.FindAt.scan](X86/EngineWitnessFindScan.lean)
+  The x86-64 btcd deletion loop copies each retained interval, yielding the exact
+  selected script code and change flag at the terminal test.
+* [X86.EngineWitness.KeyHash.FindAt.removed](X86/EngineWitnessRemoved.lean)
+  returns the x86-64 btcd script code and low deletion bit through both
+  linked epilogues to the legacy base verifier.
+* [Spend.KeyHashFixture.xLegacyRemoved_of_weight](Spend/KeyHashLegacyRemovedX86.lean)
+  returns the selected script code and change flag on x86-64 btcd,
+  keeping the caller's saved receiver and links under both allocation replies.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.
@@ -1970,6 +1998,9 @@ Checked claims:
   follows the size check through both aligned clears to the first
   copy iteration. The checked routine enters +149 with both input
   objects intact, zero deletions and two empty result counts.
+* [X86.shlCl_step](X86/ShiftCl.lean) checks the register shift
+  used for short Go byte comparisons. The masked count selects
+  whether to keep the incoming flags or compute a new zero flag.
 * [X86.cmpByteReg_agrees](X86/CmpByteReg.lean) connects the memory
   comparison at +373 to the earlier immediate-byte flag rule. The
   linked CMP reads one byte through RAX and compares it with CL.
