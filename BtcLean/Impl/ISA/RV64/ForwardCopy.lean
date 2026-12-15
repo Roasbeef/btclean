@@ -97,7 +97,7 @@ scoped macro "rv_copy_step " ex:ident : tactic =>
      refine ⟨_, .refl, ?_, rfl, rfl, rfl, ?_⟩
      · dsimp only
        simp only [bne_iff_ne, ne_eq, ite_not]
-       split <;> split <;> first | rfl | grind
+       split <;> first | rfl | (split <;> first | rfl | grind)
      · intro j hj
        simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
        simp (disch := omega) only [put_apply, ite_eq_right]))

@@ -2137,6 +2137,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachSignatureInline](RV64/VerifyKeyHashInlineReach.lean)
+  returns from the RV64 builder for all 1 to 27 byte signatures with the
+  canonical push, both inputs and the original locking script.
 * [RV64.VerifySplitFixture.KeyHash.reachSignatureCapacity](RV64/VerifyKeyHashCapacityReach.lean)
   derives the RV64 storage decision from the canonical push length.
   Payloads through 27 bytes fit inline, and longer ones need growth.

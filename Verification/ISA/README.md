@@ -4057,6 +4057,15 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 inline return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashInlineReach.lean)
+covers every matching key and signature length from 1 to 27, including
+an object filled exactly to its 28-byte limit. The helper resumes at
++388 after a zero-byte suffix move, count update, finite byte loop and
+guard check. The returned object holds `Script.pushEncoding` of the
+original signature. It retains both input vectors and the original
+locking script. Checking the signature and returning a verdict still
+remain open. Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashInlineReach`.
+
 The [RV64 storage decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCapacityReach.lean)
 uses the length of the whole signature push. With a one-byte header,
 27 bytes fill the inline object and 28 already require growth. The
