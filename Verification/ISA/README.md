@@ -7090,6 +7090,93 @@ Only the nonempty path refreshes the size spill before +265. That
 store preserves memory because both counts already agree.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalDeletionRefresh`.
 
+The [deletion caller](../../BtcLean/Impl/ISA/X86/VerifyUnlockFindFirst.lean)
+now follows the actual import slot and zero-count copy response.
+The loop appends an in-bounds fragment directly from the 25-byte
+program. On the first iteration both pointers address OP_DUP,
+so the result and the deletion count remain zero. Both earlier
+response quantifiers and the concrete execution witness reach
++265 before the first pattern test.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockFindFirst`.
+
+The [pattern comparison](../../BtcLean/Impl/ISA/X86/EvalDeletionCompared.lean)
+checks the byte loop at +369 against equality of two nonempty ranges.
+The length branches use the direct size or remove the allocation bias.
+An allocated pattern cannot fit in the original 25 bytes. With a
+21-byte match and two remaining bytes, the checked +528 branch saves
+the new cursor and counts one deletion before returning to +377.
+These local proofs stop before the next token read.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalDeletionConsume`.
+
+The [cursor decision](../../BtcLean/Impl/ISA/X86/VerifyUnlockFindDecision.lean)
+uses both actual objects and the saved program cursor. Whenever
+the encoding fits, the checked byte loop tests the corresponding
+interval. The direct length byte and all signature bytes must match.
+The exceptional case skips the hash push, sets the count to one,
+and retries the length test with two bytes remaining. All outcomes
+arrive at +377 with the retained bytes intact before GetScriptOp.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockFindDecision`.
+
+The [deletion reader](../../BtcLean/Impl/ISA/X86/VerifyUnlockFindInvoke.lean)
+uses GetOp.checked_getScriptOp with the original inline locking
+bytes and no payload vector. The child frame and link occupy 96
+bytes below the parent. Its two output fields occupy the 12 bytes
+immediately before the retained result. A successful read returns
+to +149 with the full token interval. The empty suffix reaches
++895 with the deletion count unchanged.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockFindAgain`.
+
+The [exhausted scan](../../BtcLean/Impl/ISA/X86/VerifyUnlockFindScanned.lean)
+includes both the earlier response quantifiers and a concrete
+response witness. Each iteration composes the checked comparison,
+reader and copy with the resolved empty shift. The temporary
+contains 25 bytes and zero removals for a different signature,
+or four bytes and one removal for an equal signature. These
+claims stop at +895 before publication and the caller return.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockFindScanned`.
+
+The [count branch](../../BtcLean/Impl/ISA/X86/EvalDeletionResult.lean)
+leaves a 25-byte original unchanged on a miss. On a hit the
+checked caller prepares a zero-count move with link +968. The
+publication blocks after that call read the two overlapping
+vectors before writing the original object, set its size to
+four and restore the saved registers at the checked RET.
+These local claims rely on the stated entry registers and
+memory for each block.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalDeletionReadback`.
+
+The [linked deletion return](../../BtcLean/Impl/ISA/X86/VerifyUnlockFindReturned.lean)
+takes two unlocking pushes, the supplied P2PKH coin and a matching
+key hash. It retains the earlier response quantifiers and a
+concrete witness. The shortened case uses the measured final
+memmove request, the existing resolved reply and the checked
+publication. On a miss the original script survives intact.
+The linked RET reaches EvalChecksig +552 with the independent
+deletion bytes and count. Signature validation has yet to run.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockFindReturned`.
+
+The [signature temporary release](../../BtcLean/Impl/ISA/X86/VerifyUnlockEncoding.lean)
+branches on the physical size of the completed signature push.
+A signature of at most 27 bytes stays inline. The longer case
+takes the checked free PLT and the fixture's resolved service.
+The deterministic reply preserves memory and returns to +846.
+The caller reloads the spilled count. With flags clear, either
+deletion count reaches +648 with the same script, register
+arguments and earlier response choices. The encoding checks
+and transaction signature checker still have to run.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockEncoding`.
+
+The [linked encoding tests](../../BtcLean/Impl/ISA/X86/VerifyUnlockEncodingPath.lean)
+use the nonempty signature from the first vector, the key slot
+from the second and flags zero. The actual branch tests bypass
+the encoding policies. Both helpers check their saved guards
+and return one, reaching EvalChecksig +662 and +685. The original
+input vectors, base version and computed script code survive.
+The statement retains the earlier response choices and supplies
+a witness. It proves the saved checker address, leaving the
+checker object and signature verification outside this prefix.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockEncodingPath`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

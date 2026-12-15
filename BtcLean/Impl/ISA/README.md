@@ -2009,6 +2009,49 @@ Checked claims:
   of at most 25 bytes. The surrounding blocks measure the input
   interval, prepare the zero-count move, update both counts and
   rejoin the pattern check at +265.
+* [X86.Verify.SequencePool.KeyHash.FindLoop.interval](X86/VerifyUnlockFindInterval.lean)
+  appends the exact input interval to the temporary result. The
+  [first iteration](X86/VerifyUnlockFindFirst.lean) calls the
+  resolved memmove service on an empty interval and reaches the
+  comparison at +265 with both input objects intact.
+* [X86.Eval.Deletion.compareBytes](X86/EvalDeletionCompared.lean)
+  follows the two byte cursors to the first mismatch or full equality.
+  The [length tests](X86/EvalDeletionLimit.lean) skip oversized patterns.
+  The [match branch](X86/EvalDeletionConsume.lean) counts a 21-byte
+  deletion and leaves the final two instructions for the reader.
+* [X86.Verify.SequencePool.KeyHash.FindTest.decideAt](X86/VerifyUnlockFindDecision.lean)
+  tests the canonical push at any of the five P2PKH token starts
+  or at exhaustion. Only a signature equal to the 20-byte key hash
+  at offset two advances the cursor and increments the count.
+* [X86.Verify.SequencePool.KeyHash.FindReady.invoke](X86/VerifyUnlockFindInvoke.lean)
+  calls the linked null-vector reader and checks its RET to +425.
+  The [Boolean test](X86/VerifyUnlockFindAgain.lean) selects the
+  next copy interval on success or the publication test at exhaustion.
+* [X86.Verify.SequencePool.KeyHash.reachFindScan](X86/VerifyUnlockFindScanned.lean)
+  takes the matching caller through the whole token scan to +895.
+  The [temporary result](X86/VerifyUnlockFindComplete.lean) contains
+  the independent deletion bytes. The live count is one exactly
+  when the complete signature equals the pushed key hash.
+* [X86.Eval.Deletion.publish](X86/EvalDeletionPublish.lean)
+  writes the shortened inline script with two overlapping vectors.
+  The [readback](X86/EvalDeletionReadback.lean) gives its four live
+  bytes and direct count. The [epilogue](X86/EvalDeletionReturn.lean)
+  checks the saved guard and returns the actual deletion count.
+* [X86.Verify.SequencePool.KeyHash.reachFindReturn](X86/VerifyUnlockFindReturned.lean)
+  returns to EvalChecksig at +552 with the actual deletion count
+  and the inline bytes of Script.findAndDelete. The matching case
+  includes the final zero-count memmove. The caller's six saved
+  registers and all reads outside the frame and result survive.
+* [X86.Verify.SequencePool.KeyHash.reachEncoding](X86/VerifyUnlockEncoding.lean)
+  retires the temporary signature push after FindAndDelete. Only
+  signatures longer than 27 bytes call free. The pointer and
+  capacity match the earlier allocation. With flags clear, both
+  deletion counts reach EvalChecksig +648 with the script intact.
+* [X86.Verify.SequencePool.KeyHash.reachCheckedEncodings](X86/VerifyUnlockEncodingPath.lean)
+  checks both linked encoding calls with flags clear. Each returns
+  one. At EvalChecksig +685 the two original vectors and the inline
+  FindAndDelete result remain live. This prefix establishes the
+  saved checker address only.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
