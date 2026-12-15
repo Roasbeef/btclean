@@ -1816,6 +1816,7 @@ import BtcLean.Impl.ISA.Spend.LegacySigning
 import BtcLean.Impl.ISA.Spend.TxCopyPrefix
 import BtcLean.Impl.ISA.Spend.TxCopyFields
 import BtcLean.Impl.ISA.Spend.TxCopyView
+import BtcLean.Impl.ISA.Spend.TxCopyHeader
 import BtcLean.Impl.ISA.Spend.SignaturePush
 import BtcLean.Impl.ISA.Spend.Dup
 import BtcLean.Impl.ISA.Spend.OpcodeFailure

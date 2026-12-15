@@ -282,6 +282,11 @@ and length. These facts relate two memories. The client proofs still
 have to supply the actual writes and preserve the script bytes.
 Replay with `lake build BtcLean.Impl.ISA.Spend.TxCopyView`.
 
+[BodyAt.sameHeader](../../BtcLean/Impl/ISA/Spend/TxCopyHeader.lean)
+compares each of the eight original header words, including both slice
+capacities, across two memories representing the same transaction.
+Replay with `lake build BtcLean.Impl.ISA.Spend.TxCopyHeader`.
+
 [Spend.signatureHeader_eq](../../BtcLean/Impl/ISA/Spend/SignaturePush.lean)
 gives both architectures the same header for `Script.pushEncoding`.
 The length alone selects a direct push through 75 bytes, PUSHDATA1

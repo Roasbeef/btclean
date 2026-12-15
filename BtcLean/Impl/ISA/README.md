@@ -2354,6 +2354,8 @@ Checked claims:
   vector after a record copy and pointer store. The
   [typed reads](Spend/TxCopyView.lean) recover each original record
   and its script header in the corresponding slot.
+* [TxFixture.BodyAt.sameHeader](Spend/TxCopyHeader.lean)
+  identifies every header word in two views of the same transaction.
 * [Spend.PushSequence.signaturePush](Spend/SignaturePush.lean)
   splits the new signature push used by legacy FindAndDelete into
   a one-, two- or three-byte header and the entire original payload.

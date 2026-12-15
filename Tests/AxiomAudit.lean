@@ -770,6 +770,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Prefix.record
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Prefix.input
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Prefix.output
+#assert_axioms BtcLean.Impl.ISA.Spend.TxFixture.BodyAt.sameHeader
 #assert_axioms BtcLean.Impl.ISA.Spend.signatureHeader_eq
 #assert_axioms BtcLean.Impl.ISA.Spend.signatureHeader_length
 #assert_axioms BtcLean.Impl.ISA.Spend.signaturePush
