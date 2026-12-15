@@ -799,6 +799,9 @@ Checked claims:
 * [SingleInfo.rv64 and SingleInfo.amd64](SingleInfo.lean) read
   the 32-byte array type for legacy SINGLE without a corresponding
   output. Each array points to the byte type from its own executable.
+* [TxTypeInfo](TxTypeInfo.lean) checks the input and output record sizes
+  and both pointer types for the Go transaction copy. Each table entry
+  points to the corresponding record type in the same executable.
 * [TrueInfo.rv64 and TrueInfo.amd64](TrueInfo.lean) read the array
   descriptors for a true result. Both name a single byte and the
   matching executable's byte type.

@@ -268,11 +268,25 @@ func TestAllocationTypes(t *testing.T) {
 				binary.LittleEndian.PutUint64(body[64:], typ.size)
 				fields = append(fields, 48, 64)
 			}
-			if typ.name == "ScriptErrorPointerType" {
-				binary.LittleEndian.PutUint64(body[48:], scriptErrorType.address(machine))
+			if typ.kind == 22 {
+				var elem allocation
+				switch typ.name {
+				case "ScriptErrorPointerType":
+					elem = scriptErrorType
+				case "TxInPointerType":
+					elem = txInType
+				case "TxOutPointerType":
+					elem = txOutType
+				default:
+					t.Fatalf("missing test for %s", typ.name)
+				}
+				if len(body) != 56 {
+					t.Fatalf("%s: incomplete pointer descriptor", typ.name)
+				}
+				binary.LittleEndian.PutUint64(body[48:], elem.address(machine))
 				fields = append(fields, 48)
 			}
-			if typ.byteArray() || typ.name == "ScriptErrorPointerType" {
+			if typ.byteArray() || typ.kind == 22 {
 				other := elf.EM_RISCV
 				if machine == elf.EM_RISCV {
 					other = elf.EM_X86_64

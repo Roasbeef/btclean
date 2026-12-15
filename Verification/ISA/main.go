@@ -180,7 +180,7 @@ func (typ allocation) byteArray() bool {
 // In this Go ABI pointer and array descriptors store their element
 // at offset 48. Arrays also store their length at offset 64.
 func (typ allocation) descriptorSize() uint64 {
-	if typ.name == "ScriptErrorPointerType" {
+	if _, ok := pointerElements[typ.name]; ok {
 		return 56
 	}
 	if typ.byteArray() {
@@ -193,6 +193,15 @@ var byteType = allocation{"ByteType", 0x4a1a40, 0x9c8d00, 1, 0, 1, 8}
 
 var scriptErrorType = allocation{"ScriptErrorType", 0x51b880, 0xa42ec0, 24, 16, 8, 25}
 
+var txInType = allocation{"TxInType", 0x532940, 0xa59f80, 96, 72, 8, 25}
+var txOutType = allocation{"TxOutType", 0x509b40, 0xa31220, 32, 16, 8, 25}
+
+var pointerElements = map[string]allocation{
+	"ScriptErrorPointerType": scriptErrorType,
+	"TxInPointerType":        txInType,
+	"TxOutPointerType":       txOutType,
+}
+
 var allocationTypes = []allocation{
 	{"EngineType", 0x5728c0, 0xa99fa0, 440, 440, 8, 25},
 	{"ScriptPairType", 0x4b1f00, 0x9d9380, 48, 32, 8, 17},
@@ -201,6 +210,10 @@ var allocationTypes = []allocation{
 	{"TrueType", 0x4acb00, 0x9d3e00, 1, 0, 1, 17},
 	{"DigestType", 0x4a8940, 0x9cfc40, 20, 0, 1, 17},
 	{"SingleType", 0x4e33c0, 0xa0a820, 32, 0, 1, 17},
+	txInType,
+	txOutType,
+	{"TxInPointerType", 0x4c1240, 0x9e8660, 8, 8, 8, 22},
+	{"TxOutPointerType", 0x4c12a0, 0x9e86c0, 8, 8, 8, 22},
 	scriptErrorType,
 	{"ScriptErrorPointerType", 0x4c1600, 0x9e8a20, 8, 8, 8, 22},
 }
@@ -226,10 +239,10 @@ func checkAllocationType(machine elf.Machine, name string, body []byte) error {
 
 			return fmt.Errorf("%s: unexpected Go allocation descriptor", name)
 		}
-		if name == "ScriptErrorPointerType" &&
-			binary.LittleEndian.Uint64(body[48:]) != scriptErrorType.address(machine) {
+		if elem, ok := pointerElements[name]; ok &&
+			binary.LittleEndian.Uint64(body[48:]) != elem.address(machine) {
 
-			return fmt.Errorf("%s: expected *txscript.Error", name)
+			return fmt.Errorf("%s: expected a pointer to %s", name, elem.name)
 		}
 		if typ.byteArray() &&
 			(binary.LittleEndian.Uint64(body[48:]) != byteType.address(machine) ||
@@ -584,7 +597,7 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = legacy, "RemoveOpcodeRaw"
 	case script + "shallowCopyTx":
 		dst, suffix = legacy, "ShallowCopyTx"
-	case "SingleType":
+	case "SingleType", "TxInType", "TxOutType", "TxInPointerType", "TxOutPointerType":
 		dst, suffix = legacy, symbol
 	case script + "calcSignatureHash":
 		dst, suffix = legacy, "CalcSignatureHash"
@@ -1065,7 +1078,8 @@ namespace BtcLean.Impl.ISA.SpendImages
   Verification/ISA extracts the signature removal and script operations,
   legacy digest and signature check, transaction copy, and memmove
   entries from both pinned executables. It also binds the 32-byte
-  array type used for SINGLE without a corresponding output.
+  array type used for SINGLE without a corresponding output and the
+  four element descriptors used to copy the transaction.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages

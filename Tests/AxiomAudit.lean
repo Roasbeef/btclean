@@ -2520,6 +2520,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.ScriptErrorInfo.amd64
 #assert_axioms BtcLean.Impl.ISA.SingleInfo.rv64
 #assert_axioms BtcLean.Impl.ISA.SingleInfo.amd64
+#assert_axioms BtcLean.Impl.ISA.TxTypeInfo.of_mapped
+#assert_axioms BtcLean.Impl.ISA.TxTypeInfo.rv64Input
+#assert_axioms BtcLean.Impl.ISA.TxTypeInfo.rv64Output
+#assert_axioms BtcLean.Impl.ISA.TxTypeInfo.amd64Input
+#assert_axioms BtcLean.Impl.ISA.TxTypeInfo.amd64Output
 #assert_axioms BtcLean.Impl.ISA.TrueInfo.rv64
 #assert_axioms BtcLean.Impl.ISA.TrueInfo.amd64
 #assert_axioms BtcLean.Impl.ISA.StackPush.framed

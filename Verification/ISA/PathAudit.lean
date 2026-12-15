@@ -1294,6 +1294,7 @@ import BtcLean.Impl.ISA.LegacyBuffer
 import BtcLean.Impl.ISA.VerifyMessage
 import BtcLean.Impl.ISA.ScriptErrorInfo
 import BtcLean.Impl.ISA.SingleInfo
+import BtcLean.Impl.ISA.TxTypeInfo
 import BtcLean.Impl.ISA.TrueInfo
 import BtcLean.Impl.ISA.Spend.KeyHashComparisons
 import BtcLean.Impl.ISA.Spend.KeyHashRejections
@@ -1836,6 +1837,19 @@ run_cmd checkDirectEdges [
       (``ISA.ScriptErrorInfo.amd64, ``ISA.TokenizerImages.btcdAMD64ErrorITab),
       (``ISA.SingleInfo.rv64, ``Text.readText),
       (``ISA.SingleInfo.amd64, ``Text.readText),
+      (``ISA.TxTypeInfo.of_mapped, ``Text.readText),
+      (``ISA.TxTypeInfo.rv64Input, ``ISA.TxTypeInfo.of_mapped),
+      (``ISA.TxTypeInfo.rv64Input, ``ISA.SpendImages.btcdRV64TxInType),
+      (``ISA.TxTypeInfo.rv64Input, ``ISA.SpendImages.btcdRV64TxInPointerType),
+      (``ISA.TxTypeInfo.rv64Output, ``ISA.TxTypeInfo.of_mapped),
+      (``ISA.TxTypeInfo.rv64Output, ``ISA.SpendImages.btcdRV64TxOutType),
+      (``ISA.TxTypeInfo.rv64Output, ``ISA.SpendImages.btcdRV64TxOutPointerType),
+      (``ISA.TxTypeInfo.amd64Input, ``ISA.TxTypeInfo.of_mapped),
+      (``ISA.TxTypeInfo.amd64Input, ``ISA.SpendImages.btcdAMD64TxInType),
+      (``ISA.TxTypeInfo.amd64Input, ``ISA.SpendImages.btcdAMD64TxInPointerType),
+      (``ISA.TxTypeInfo.amd64Output, ``ISA.TxTypeInfo.of_mapped),
+      (``ISA.TxTypeInfo.amd64Output, ``ISA.SpendImages.btcdAMD64TxOutType),
+      (``ISA.TxTypeInfo.amd64Output, ``ISA.SpendImages.btcdAMD64TxOutPointerType),
       (``ISA.TrueInfo.rv64, ``Text.readText),
       (``ISA.TrueInfo.amd64, ``Text.readText),
       (``ISA.X86.Eval.chargeNop, ``ISA.X86.Eval.chargeCounted),

@@ -707,7 +707,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 292
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 300
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -761,6 +761,12 @@ also records both `runtime.memmove` entries and the RV64 trampoline.
 The signing helpers include `removeOpcodeRaw`, `shallowCopyTx` and the
 32-byte array descriptor for SINGLE without a corresponding output.
 The generator checks its element against each executable's byte type.
+For the transaction copy it checks that both pointer descriptors name
+their own record type. Each pointer occupies eight bytes. An input
+occupies 96 bytes and an output occupies 32. The corresponding pointer
+prefixes span 72 and 16 bytes. The [Lean checks](../../BtcLean/Impl/ISA/TxTypeInfo.lean)
+derive these fields from the mapped bytes. The caller must establish
+those mappings before the corresponding allocation requests.
 The existing `SpendImages` supplies the `runtime.makeslice` entries.
 These bytes identify call targets. Execution proofs must still establish
 which bytes the caller reads and the result of each call.
