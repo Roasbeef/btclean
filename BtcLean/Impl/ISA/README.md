@@ -1931,6 +1931,10 @@ Checked claims:
 * [X86.movdqaStack_step](X86/MovdqaStack.lean) checks the 16-byte
   stack load at +1030. The access and instruction both require
   alignment. The neighboring load at +1036 uses MOVDQU.
+* [X86.Verify.SequencePool.KeyHash.reachFindLoop](X86/VerifyUnlockFindScan.lean)
+  follows the size check through both aligned clears to the first
+  copy iteration. The checked routine enters +149 with both input
+  objects intact, zero deletions and two empty result counts.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

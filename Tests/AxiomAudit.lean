@@ -7520,6 +7520,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.movdqaStack_forms
 #assert_axioms BtcLean.Impl.ISA.X86.movdqaStack_access
 #assert_axioms BtcLean.Impl.ISA.X86.movdqaStack_step
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Deletion.nonempty
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Deletion.clear
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Deletion.loopEntry
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.FindReads.trans
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.FindReads.inputs
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.FindReads.saved
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.FindReads.start
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.FindLocals.start
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.scan
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachFindLoop
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsFindLoop
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PayloadCall.savedLink
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.direct

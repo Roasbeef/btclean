@@ -6864,6 +6864,14 @@ the load itself. A deletion path still needs to establish the
 source contents and access conditions.
 Replay with `lake build BtcLean.Impl.ISA.X86.MovdqaStack`.
 
+At [the first copy iteration](../../BtcLean/Impl/ISA/X86/VerifyUnlockFindScan.lean)
+the 25-byte locking program is inline. The same checked call handles
+both storage forms of the signature push and passes the nonempty
+pattern test. The local result is empty, the input cursor starts at
+the first opcode and the original caller saves remain live.
+The loop itself has yet to compare or remove any bytes.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockFindScan`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
