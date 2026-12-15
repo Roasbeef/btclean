@@ -75,10 +75,17 @@ def legacyImages : List Segment :=
    .image btcdAMD64CalcSignatureHashBase btcdAMD64CalcSignatureHash,
    .image btcdAMD64CheckSignatureBase btcdAMD64CheckSignature]
 
+/-- The two ordinary signing helpers and the missing-output array descriptor. -/
+def signingImages : List Segment :=
+  [.image btcdAMD64RemoveOpcodeRawBase btcdAMD64RemoveOpcodeRaw,
+   .image btcdAMD64ShallowCopyTxBase btcdAMD64ShallowCopyTx,
+   .image btcdAMD64SingleTypeBase btcdAMD64SingleType]
+
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
   List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
-    (DigestLayout.images ++ ((verifierImages ++ (verifierExtras ++ legacyImages)) ++ verifierData))
+    (DigestLayout.images ++ ((verifierImages ++
+      (verifierExtras ++ (legacyImages ++ signingImages))) ++ verifierData))
 
 /-- The linked segments are disjoint between the script storage and the input table. -/
 theorem verifierFits :

@@ -1342,6 +1342,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyHash_of_weight](Spend/KeyHashLegacyHashX86.lean)
   checks the x86-64 btcd call to the legacy signature hasher with
   the selected transaction, method, input index and returned script code.
+* [Spend.KeyHashFixture.xLegacyBranch_of_weight](Spend/KeyHashLegacyBranchX86.lean)
+  checks the x86-64 btcd signing branch. The method byte and actual output count
+  select the missing-output SINGLE path or the ordinary signing path.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

@@ -59,7 +59,7 @@ theorem legacyInstalled (valid : i < body.inputs.val.length)
   have seen : seg ∈ verifierSegments := by
     rw [verifierSegments, List.mem_insertionSort, List.mem_append]
     exact Or.inr (List.mem_append.mpr (.inl (List.mem_append.mpr (.inr
-      (List.mem_append.mpr (.inr mem))))))
+      (List.mem_append.mpr (.inr (List.mem_append.mpr (.inl mem))))))))
   exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
 
 /-- Each additional linked method is mapped, executable and protected from caller writes. -/

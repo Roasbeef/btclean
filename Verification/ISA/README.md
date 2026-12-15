@@ -1844,6 +1844,16 @@ the two earlier allocator responses under independent scratch choices.
 The claim stops before digest computation.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyHashX86`.
 
+[Spend.KeyHashFixture.xLegacyBranch_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBranchX86.lean)
+The linked x86-64 signing prologue saves the original hash method
+and tests its five low bits. For SINGLE it compares the selected
+index with the output count in the engine's transaction. If the
+index is at least that count, execution reaches +75. Every other
+case reaches +107 with the returned script and transaction intact.
+Both ordinary signing helpers and the 32-byte array descriptor
+are mapped at these points. The allocation and digest are still ahead.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBranchX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
