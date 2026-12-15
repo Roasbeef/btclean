@@ -1606,6 +1606,15 @@ error handling. This local result requires a mapped handler and caller
 frame and ends before either subsequent call.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteObjectMove`.
 
+[X86.EngineWitness.KeyHash.verifierCopied_of_weight](../../BtcLean/Impl/ISA/X86/EngineWitnessVerifierCopied.lean)
+checks both copies and the interface test at the selected x86-64
+CHECKSIG. The receiver and signature length come from the original
+saved slots. The active object at SP+424 contains the engine and
+the actual signature, key and locking script headers on parse success.
+A parse error leaves it entirely zero and rules out independent ECDSA
+verification for every digest. Both branches stop before the next call.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierCopied`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

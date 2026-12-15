@@ -1193,6 +1193,10 @@ Checked claims:
   checks both x86-64 CHECKSIG copies of the 288-byte result.
   The handler reloads its engine and signature length and tests
   the interface returned by the constructor.
+* [X86.EngineWitness.KeyHash.verifierCopied_of_weight](X86/EngineWitnessVerifierCopied.lean)
+  recovers the active x86-64 verifier after both copies. The
+  original engine, signature length and dispatcher link survive
+  all earlier parser outcomes.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.
