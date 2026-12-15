@@ -841,6 +841,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyVerifier.At.code
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyVerifier.At.digest
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyVerifier.framedSlice
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.cloneBytes
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.outputWrites_frame
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.outputWrites_byte
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Prefix.beginInputs
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.SigningHeader.after
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.InputPass.after

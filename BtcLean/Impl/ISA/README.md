@@ -2273,6 +2273,9 @@ Checked claims:
   additional transaction data between the installed segments.
 * [Segment.Installed.subset](Spend/TxSubset.lean) keeps the same
   selected fields and scripts when the fixture adds linked images.
+* [TxCopy.outputWrites_byte](Spend/TxCopyOutputMemory.lean) proves
+  that writing amount, length, capacity and then the script pointer
+  reproduces every byte of a transaction output record.
 * [TxCopy.InputPass.keyHash](Spend/TxCopySigning.lean) recovers the
   counted signing inputs from the copied table after the script and
   sequence writes. Each slot keeps its outpoint, including when

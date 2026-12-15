@@ -103,6 +103,13 @@ nonoverlapping helpers retains the selected input, scripts and earlier
 linked bytes at their original addresses.
 Replay with `lake build BtcLean.Impl.ISA.Spend.TxSubset`.
 
+[TxCopy.outputWrites_byte](../../BtcLean/Impl/ISA/Spend/TxCopyOutputMemory.lean)
+recovers all 32 bytes of a copied output record from four original words.
+The script pointer is the last store. Reads outside the record stay
+unchanged. Each machine proof supplies the original loads and later
+stores and separately checks the pointer-table publication.
+Replay with `lake build BtcLean.Impl.ISA.Spend.TxCopyOutputMemory`.
+
 [TxCopy.InputPass.keyHash](../../BtcLean/Impl/ISA/Spend/TxCopySigning.lean)
 reads the input table after script and sequence replacement. The
 [initial view](../../BtcLean/Impl/ISA/Spend/TxCopyScripts.lean) comes
