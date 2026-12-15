@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.X86.ExecuteSplitStack
   # The final condition call from two x86-64 pushes
 
   Checked claims:
+  * The last opcode may leave any legal depth with at least one item.
   * Step checks aggregate depth two, increments the locking script's
     opcode index to one and takes the actual second DropN path.
   * At the linked condition call, the top header still points at the
@@ -42,6 +43,37 @@ open BtcLean.Impl.Btcd.RiscV.Tokenizer (signed32)
 
 variable {protect : Word → Prop} {heap : Memory} {buf : Word} {pk : List UInt8}
 
+/-- After the final depth test, the reached DropN call preserves
+the top item at any legal depth and the condition check follows. -/
+theorem PushData.lockingConditionAt (bound : d < 1000)
+    (data : PushData live m old vm main buf len capacity 1 d w.mem)
+    (saved : SavedCalls w.mem (child old) vm (r 5) ra)
+    (trace : CheckedTrace p t w)
+    (arrival : CheckedArrives p w (DropAt w.mem (child old) fs vm (r 14) ordinal))
+    (h : Success p live old fs vm pair m r script (word sig.length) sigCap main alt s)
+    (env : Setup p live old m) (images : Images p live old m)
+    (image : ParserImage p live m old (r 14))
+    (ctx : ParseInput p live m old (r 14) (r 0) (r 1) pk)
+    (clear : Clear old vm 440) (free : StackClear live old)
+    (outside : DisjointRead main (24 * 1003) (child old) 440)
+    (drop : DropImages p live old m)
+    (regions : DropLive live protect old vm (StackPush.slot main d))
+    (runtime : Runtime p respond protect t) :
+    ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t v ∧
+      PushCondition live m old fs vm main (r 5) ra (r 14) buf len capacity d v := by
+  have obj := (returnedFrame h).engine
+  have space := PushSpace.ofReturned h env image ctx outside
+  have support := frameAccess image ctx
+  obtain ⟨_, _, run, call⟩ := arrival
+  obtain ⟨v, via, dropped, keep⟩ :=
+    call.afterLive (trace.trans run) data.kept obj env support drop regions free runtime
+  have slot := outside.storeField (24 * d) 24 (by omega)
+  have away := space.away.storeField (24 * d) 24 (by omega)
+  obtain ⟨saved, retained⟩ := data.dropped saved regions free clear slot away obj keep
+  obtain ⟨_, x, tail, final⟩ :=
+    retained.finish saved dropped obj env images support clear free slot away
+  exact ⟨x, via.append tail, final⟩
+
 /-- At a terminal DropN with depth two, the checked error conversion
 and Step return preserve the top slice and the caller's saved links. -/
 theorem PushData.lockingCondition
@@ -59,19 +91,9 @@ theorem PushData.lockingCondition
     (regions : DropLive live protect old vm (StackPush.slot main 1))
     (runtime : Runtime p respond protect t) :
     ∃ v, ViaConversion p protect respond (btcdAMD64DropNBase + 76) 28 0xad7d6f 46 t v ∧
-      PushCondition live m old fs vm main (r 5) ra (r 14) buf len capacity 1 v := by
-  have obj := (returnedFrame h).engine
-  have space := PushSpace.ofReturned h env image ctx outside
-  have support := frameAccess image ctx
-  obtain ⟨_, _, run, call⟩ := arrival
-  obtain ⟨v, via, dropped, keep⟩ :=
-    call.afterLive (trace.trans run) data.kept obj env support drop regions free runtime
-  have slot := outside.storeField 24 24 (by decide)
-  have away := space.away.storeField 24 24 (by decide)
-  obtain ⟨saved, retained⟩ := data.dropped saved regions free clear slot away obj keep
-  obtain ⟨_, x, tail, final⟩ :=
-    retained.finish saved dropped obj env images support clear free slot away
-  exact ⟨x, via.append tail, final⟩
+      PushCondition live m old fs vm main (r 5) ra (r 14) buf len capacity 1 v :=
+  data.lockingConditionAt (ordinal := 1) (by decide) saved trace arrival h env images image ctx
+    clear free outside drop regions runtime
 
 /-- At the end of the locking script, Step ignores the alternate
 stack error and calls the final condition method on the original engine. -/

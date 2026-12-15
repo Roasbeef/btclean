@@ -1657,6 +1657,15 @@ The proof covers all earlier admitted scratch choices. Successful
 parsing remains at the verification call.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierStored`.
 
+[X86.EngineWitness.KeyHash.verifierRejected_of_weight](../../BtcLean/Impl/ISA/X86/EngineWitnessVerifierRejected.lean)
+follows the x86-64 CHECKSIG parse-error path through the depth test,
+the terminal DropN call and the condition check. The nil item pops
+false without a data read. Both conversions use the same explicit Go
+responder. The public Execute RET restores the original caller with
+error 10 and depth zero. Successful parsing still stops at the linked
+verification call.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierRejected`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

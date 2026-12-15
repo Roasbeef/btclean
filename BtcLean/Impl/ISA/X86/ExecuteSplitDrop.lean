@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.X86.ExecuteSwitchStep
   can already contain the preceding script's item.
 
   Checked claims:
+  * At any terminal ordinal the depth test advances the opcode index.
   * At aggregate depth at most 1,000, Step calls DropN with ordinal one.
 -/
 
@@ -67,14 +68,14 @@ private theorem terminal
     omega
   simpa [BitVec.add_assoc, word] using view.size
 
-/-- After a successful one-token opcode, Step checks the actual
-combined depth, advances the ordinal and calls DropN at exhaustion. -/
-theorem terminalDepth
+/-- Step checks the combined depth and calls DropN with the
+successor of the current ordinal when the script is exhausted. -/
+theorem terminalDepthAt
     (back : w.pc = btcdAMD64EngineStepBase + 331 ∧ w.regs 4 = child old + 128 ∧
       w.regs 5 = child old + 368 ∧ w.regs 14 = g ∧ w.fsBase = fs ∧
       w.regs 46 = 0 ∧ w.regs 47 = 0 ∧ w.regs 0 = 0)
     (receiver : readLE w.mem (child old + 384) 8 = vm)
-    (idx : readLE w.mem (vm + 160) 8 = 0)
+    (idx : readLE w.mem (vm + 160) 8 = ordinal)
     (err : readLE w.mem (vm + 248) 8 = 0)
     (cursor : readLE w.mem (vm + 204) 4 = len)
     (size : readLE w.mem (vm + 184) 8 = len)
@@ -85,7 +86,7 @@ theorem terminalDepth
     (ctx : ParseInput p live m old g data capacity bytes)
     (allowed : d + 1 ≤ 1000)
     (depth : readLE w.mem (vm + 360) 8 = 0) (alt : readLE w.mem (vm + 328) 8 = 0) :
-    CheckedArrives p w (DropAt w.mem (child old) fs vm g 1) := by
+    CheckedArrives p w (DropAt w.mem (child old) fs vm g (ordinal + 1)) := by
   have method := images.method.after kept
   have layout := ctx.access.layout
   obtain ⟨pc, rs, flags, out, thread⟩ := w
@@ -104,6 +105,28 @@ theorem terminalDepth
       (l.trans lo) (u'.trans hi) ptr idx err cursor size depth alt
   rw [reg, g'] at call
   exact ⟨initial, v, run.trans route, call⟩
+
+/-- After a successful one-token opcode, Step checks the actual
+combined depth, advances the ordinal and calls DropN at exhaustion. -/
+theorem terminalDepth
+    (back : w.pc = btcdAMD64EngineStepBase + 331 ∧ w.regs 4 = child old + 128 ∧
+      w.regs 5 = child old + 368 ∧ w.regs 14 = g ∧ w.fsBase = fs ∧
+      w.regs 46 = 0 ∧ w.regs 47 = 0 ∧ w.regs 0 = 0)
+    (receiver : readLE w.mem (child old + 384) 8 = vm)
+    (idx : readLE w.mem (vm + 160) 8 = 0)
+    (err : readLE w.mem (vm + 248) 8 = 0)
+    (cursor : readLE w.mem (vm + 204) 4 = len)
+    (size : readLE w.mem (vm + 184) 8 = len)
+    (one : readLE w.mem (vm + 296) 8 = word (d + 1))
+    (kept : Preserved live old 296 m w.mem)
+    (engine : Allocated p live old vm 440)
+    (env : Setup p live old m) (images : Images p live old m)
+    (ctx : ParseInput p live m old g data capacity bytes)
+    (allowed : d + 1 ≤ 1000)
+    (depth : readLE w.mem (vm + 360) 8 = 0) (alt : readLE w.mem (vm + 328) 8 = 0) :
+    CheckedArrives p w (DropAt w.mem (child old) fs vm g 1) :=
+  terminalDepthAt (ordinal := 0) back receiver idx err cursor size one kept engine env images ctx
+    allowed depth alt
 
 /-- At either script boundary a terminal push with no pending
 conditionals reaches DropN after incrementing the opcode ordinal. -/

@@ -1226,6 +1226,10 @@ Checked claims:
   proves that either failed parse returns to the depth check
   with one empty slice. The same checked returns retain the
   original engine, opcode index four and cursor 25.
+* [X86.EngineWitness.KeyHash.verifierRejected_of_weight](X86/EngineWitnessVerifierRejected.lean)
+  proves either parser failure reaches the public Execute return
+  with ErrEvalFalse and no items left. The successful parse path
+  still reaches the linked signature verification method.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

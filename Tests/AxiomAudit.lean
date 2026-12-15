@@ -1695,6 +1695,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ClassifiedThrough.continueWith
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.verifierStored
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.verifierStored_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.terminalDepthAt
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushData.lockingConditionAt
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.FromConstructor.unmarked
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigStep.nilData
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigStep.drop
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.terminalImages
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigStep.observe
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigStep.reject
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.verifierRejected
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.verifierRejected_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes
