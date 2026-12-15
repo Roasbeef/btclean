@@ -1023,6 +1023,7 @@ import BtcLean.Impl.ISA.Spend.SequenceBound
 import BtcLean.Impl.ISA.Spend.PushWitness
 import BtcLean.Impl.ISA.Spend.SequenceBoundary
 import BtcLean.Impl.ISA.Spend.SequenceWitnessFour
+import BtcLean.Impl.ISA.Spend.LegacyVerifier
 import BtcLean.Impl.ISA.Spend.TxRecord
 import BtcLean.Impl.ISA.Spend.TxRecordArray
 import BtcLean.Impl.ISA.Spend.TxLimits
@@ -4061,6 +4062,8 @@ private def forEachCheckedPath
   let layouts : List Name := [
     ``ISA.Spend.SplitFixture.entryWith,
     ``ISA.Spend.SplitFixture.entryIn,
+    ``ISA.Spend.TxRead.readBody,
+    ``ISA.Spend.LegacyVerifier.At.agrees,
     ``ISA.Spend.TxFixture.bodyAt,
     ``ISA.RV64.EngineWitness.Segment.Installed.subset,
     ``ISA.Spend.TxLimits.of_weight,
@@ -4114,6 +4117,22 @@ private def forEachCheckedPath
         unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       unless used.contains ``ISA.RV64.EngineWitness.Segment.readFieldWith do
         throwError "{n} omits the selected input fields"
+    if n == ``ISA.Spend.TxRead.readBody then
+      for part in [``ISA.Spend.TxRead.input, ``ISA.Spend.TxRead.output, ``ISA.Spend.TxRead.table, ``ISA.Spend.TxRead.script, ``ISA.Spend.TxRead.readSlice, ``ISA.ShaReply.reads] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyVerifier.At.agrees then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.scriptCheck_keyHash, ``ISA.Spend.keyHashSignature_code,
+            ``ISA.Spend.LegacyVerifier.At.digest, ``ISA.Spend.LegacyVerifier.At.encoding, ``ISA.Spend.LegacyVerifier.At.key, ``ISA.Spend.LegacyVerifier.At.last]),
+          (``ISA.Spend.LegacyVerifier.At.digest, [``ISA.Spend.LegacyVerifier.At.code, ``ISA.Spend.TxRead.readBody, ``ISA.Spend.LegacyVerifier.At.transaction, ``ISA.Spend.LegacyVerifier.At.selected, ``ISA.Spend.LegacyVerifier.At.hashType]),
+          (``ISA.Spend.LegacyVerifier.At.code, [``ISA.Spend.LegacyVerifier.At.signature, ``ISA.Spend.LegacyVerifier.At.program, ``ISA.Spend.findAndDelete_keyHashCode]),
+          (``ISA.Spend.LegacyVerifier.readPrefix, [``ISA.Spend.TxRead.readSlice]),
+          (``ISA.Spend.LegacyVerifier.digest, [``ISA.Spend.TxRead.body, ``ISA.Spend.LegacyVerifier.scriptCode, ``BtcLean.Script.Sighash.legacyBody]),
+          (``ISA.Spend.LegacyVerifier.scriptCode, [``ISA.Spend.TxRead.slice, ``BtcLean.Script.findAndDelete,
+            ``BtcLean.Script.pushEncoding])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
     if n == ``ISA.Spend.TxFixture.bodyAt then
       for (caller, parts) in [
           (n, [``ISA.Spend.TxFixture.Loader.complete]),

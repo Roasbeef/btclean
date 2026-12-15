@@ -1969,6 +1969,12 @@ Checked claims:
   additional transaction data between the installed segments.
 * [Segment.Installed.subset](Spend/TxSubset.lean) keeps the same
   selected fields and scripts when the fixture adds linked images.
+* [TxRead.readBody](Spend/TxRead.lean) reads the stripped transaction
+  from the Go header and both pointer tables.
+  [LegacyVerifier.At.agrees](Spend/LegacyVerifier.lean) relates the
+  receiver's script, signature, key and hash type to the legacy
+  signature digest and the independent Script verdict for a matching
+  key hash under clear flags.
 * [TxFixture.bodyAt](Spend/TxBodyAt.lean) recovers every record and
   script byte of a stripped transaction in either btcd caller layout.
   [BodyAt.moved](Spend/TxView.lean) transfers this view to a copy

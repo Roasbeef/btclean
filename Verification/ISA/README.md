@@ -103,6 +103,15 @@ nonoverlapping helpers retains the selected input, scripts and earlier
 linked bytes at their original addresses.
 Replay with `lake build BtcLean.Impl.ISA.Spend.TxSubset`.
 
+[TxRead.readBody](../../BtcLean/Impl/ISA/Spend/TxRead.lean)
+decodes the stripped transaction in memory, including every input
+and output script. [LegacyVerifier.At.agrees](../../BtcLean/Impl/ISA/Spend/LegacyVerifier.lean)
+uses the full signature for FindAndDelete, its shorter prefix for DER
+and the stored hash type for the legacy digest. For a matching P2PKH
+commitment and clear flags the Script result equals ECDSA verification
+over these arguments. This is a statement about the data in the
+receiver. It does not execute a client signature verifier.
+
 [TxFixture.bodyAt](../../BtcLean/Impl/ISA/Spend/TxBodyAt.lean) adds
 a [stripped transaction](../../BtcLean/Impl/ISA/Spend/TxLayout.lean)
 in those gaps. The input table at `0x1000000` directs only the selected
