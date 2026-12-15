@@ -1641,6 +1641,16 @@ contents. The checked caller reloads the receiver and signature length
 and skips the verifier. Successful parsing stops at the verifier entry.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierClassified`.
 
+[X86.EngineWitness.KeyHash.verifierStored_of_weight](../../BtcLean/Impl/ISA/X86/EngineWitnessVerifierStored.lean)
+extends the x86-64 CHECKSIG parse-error path through the nil push.
+The linked handler checks the witness field, flags, main stack
+capacity and barrier before publishing the empty slice. Its RET
+uses dispatch+2543, and both enclosing returns reach Step+331
+with cursor 25, opcode index four and four charged operations.
+The proof covers all earlier admitted scratch choices. Successful
+parsing remains at the verification call.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierStored`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

@@ -1217,6 +1217,10 @@ Checked claims:
   follows the x86-64 parse-error branch through the allocation and
   classification services to a zero CHECKSIG result. Matching parses
   still stop at the linked verifier entry.
+* [X86.EngineWitness.KeyHash.verifierStored_of_weight](X86/EngineWitnessVerifierStored.lean)
+  proves that either failed parse returns to the depth check
+  with one empty slice. The same checked returns retain the
+  original engine, opcode index four and cursor 25.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.
