@@ -2217,6 +2217,27 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningCursor.exit
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyCursor
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyCursor_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingChoose
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingInc
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingRow
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingSelect
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingOmit
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingSet
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingWrite_frame
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingWrite_fields
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingStep
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.signingAccess
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.signingIndex
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningFrame.disabled
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.outputsAfterInput
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningCursor.next
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningCursor.complete
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyScripts
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyScripts_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes

@@ -1424,6 +1424,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCursor_of_weight](Spend/KeyHashLegacyCursorX86.lean)
   checks the x86-64 signing caller through the first input index
   test with both copied arrays and the selected script intact.
+* [Spend.KeyHashFixture.xLegacyScripts_of_weight](Spend/KeyHashLegacyScriptsX86.lean)
+  checks x86-64 script replacement on the entire input array. The
+  selected index keeps the signing script and all other slices become nil.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

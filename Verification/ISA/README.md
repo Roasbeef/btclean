@@ -2136,6 +2136,15 @@ index. The first +300 test sees cursor zero and both unedited arrays.
 The separate exhausted-count branch reaches +443.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCursorX86`.
 
+[Spend.KeyHashFixture.xLegacyScripts_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyScriptsX86.lean)
+The x86-64 caller visits each copied input at +300. It compares the
+index with the selected position, checks the table bound and edits
+the script header under the four existing grants. The saved program
+pointer, actual length and capacity go to the selected input. Every
+other row receives a nil slice. At +443 the copied sequences and
+outputs still have their original values.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyScriptsX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
