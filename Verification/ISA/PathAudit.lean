@@ -736,6 +736,13 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockSigMalloc
 import BtcLean.Impl.ISA.X86.VerifyUnlockSigRequest
 import BtcLean.Impl.ISA.X86.VerifyUnlockSigAllocation
 import BtcLean.Impl.ISA.X86.VerifyUnlockSigAllocated
+import BtcLean.Impl.ISA.X86.EvalSignatureSmall
+import BtcLean.Impl.ISA.X86.EvalSignatureFirst
+import BtcLean.Impl.ISA.X86.EvalSignatureWord
+import BtcLean.Impl.ISA.X86.EvalSignatureRelocated
+import BtcLean.Impl.ISA.X86.EvalSignatureRelocate
+import BtcLean.Impl.ISA.X86.EvalSignaturePublish
+import BtcLean.Impl.ISA.X86.EvalSignatureResized
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -2580,6 +2587,33 @@ run_cmd do
         ``ISA.X86.Verify.SequencePool.KeyHash.ReleasedOperands.earlier),
       (``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureAllocated,
         ``ISA.Spend.PushSequence.bounds),
+      (``ISA.X86.Eval.Signature.resizeSmall, ``ISA.EvalImages.coreAMD64PrevectorChange),
+      (``ISA.X86.Eval.Signature.resizeSmall, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Signature.resizeFirst, ``ISA.EvalImages.coreAMD64PrevectorChange),
+      (``ISA.X86.Eval.Signature.resizeFirst, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Signature.resizeFirst, ``ISA.X86.Eval.Signature.firstAt),
+      (``ISA.X86.Eval.Signature.resizeWord, ``ISA.EvalImages.coreAMD64PrevectorChange),
+      (``ISA.X86.Eval.Signature.resizeWord, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Signature.resizeWord, ``ISA.X86.Eval.Signature.lastAt),
+      (``ISA.X86.Eval.Signature.resizeWord, ``ISA.Spend.signatureWord),
+      (``ISA.X86.Eval.Signature.relocated_prefix, ``ISA.X86.Eval.Signature.relocated),
+      (``ISA.X86.Eval.Signature.relocated_prefix, ``ISA.Core.Copy.Prefix.advance),
+      (``ISA.X86.Eval.Signature.relocated_prefix, ``ISA.Core.Copy.start),
+      (``ISA.X86.Eval.Signature.relocated_prefix, ``ISA.Scan.Framed.write),
+      (``ISA.X86.Eval.Signature.resizeTransfer, ``ISA.X86.Eval.Signature.resizeSmall),
+      (``ISA.X86.Eval.Signature.resizeTransfer, ``ISA.X86.Eval.Signature.resizeFirst),
+      (``ISA.X86.Eval.Signature.resizeTransfer, ``ISA.X86.Eval.Signature.resizeWord),
+      (``ISA.X86.Eval.Signature.resizeTransfer, ``ISA.X86.Eval.Signature.relocated_prefix),
+      (``ISA.X86.Eval.Signature.resizeTransfer, ``ISA.X86.Eval.preserve),
+      (``ISA.X86.Eval.Signature.published_frame, ``ISA.X86.Eval.Signature.published),
+      (``ISA.X86.Eval.Signature.published_frame, ``ISA.Scan.Framed.write),
+      (``ISA.X86.Eval.Signature.resizePublish, ``ISA.EvalImages.coreAMD64PrevectorChange),
+      (``ISA.X86.Eval.Signature.resizePublish, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Signature.resizePublish, ``ISA.X86.Eval.Signature.published),
+      (``ISA.X86.Eval.Signature.resizePublish, ``ISA.Spend.signatureBiased),
+      (``ISA.X86.Eval.Signature.resizeReturn, ``ISA.EvalImages.coreAMD64PrevectorChange),
+      (``ISA.X86.Eval.Signature.resizeReturn, ``ISA.X86.returns_block),
+      (``ISA.X86.Eval.Signature.resizeReturn, ``ISA.X86.RunToRet),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureAllocated,
         ``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureAllocated),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureAllocated,
@@ -5288,6 +5322,8 @@ private def forEachCheckedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.BuilderSaved.close,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureInline,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureAllocated,
+    ``ISA.X86.Eval.Signature.resizeTransfer,
+    ``ISA.X86.Eval.Signature.resizeReturn,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -5551,7 +5587,8 @@ private def forEachCheckedPath
       else if n == ``ISA.X86.Execute.leaveDepthError ||
           n == ``ISA.X86.Execute.DepthCopy.finish then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveMore then ``ISA.X86.returns_block
-      else if n == ``ISA.X86.Verify.SequencePool.KeyHash.BuilderSaved.close then
+      else if n == ``ISA.X86.Verify.SequencePool.KeyHash.BuilderSaved.close ||
+          n == ``ISA.X86.Eval.Signature.resizeReturn then
         ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveStep then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveDrop || n == ``ISA.X86.Execute.DropRequest.finish then
@@ -13778,6 +13815,16 @@ run_cmd
           ``ISA.Spend.signaturePush, ``BtcLean.Script.pushEncoding,
           ``ISA.EvalImages.coreAMD64BuildSignatureScript, ``ISA.X86.checked_arrives_block,
           ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.Signature.resizeTransfer then
+      for part in [``ISA.X86.Eval.Signature.resizeSmall, ``ISA.X86.Eval.Signature.resizeFirst,
+          ``ISA.X86.Eval.Signature.resizeWord, ``ISA.X86.Eval.Signature.relocated_prefix,
+          ``ISA.Core.Copy.Prefix.advance, ``ISA.EvalImages.coreAMD64PrevectorChange,
+          ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.Signature.resizeReturn then
+      for part in [``ISA.EvalImages.coreAMD64PrevectorChange, ``ISA.X86.returns_block,
+          ``ISA.X86.RunToRet, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsSignatureAllocated then
       for part in [``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity,

@@ -6691,6 +6691,16 @@ reader and bookkeeping word. This result ends before copying the
 header into that region.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigAllocated`.
 
+The [x86-64 transfer proof](../../BtcLean/Impl/ISA/X86/EvalSignatureRelocate.lean)
+starts with a nonzero allocation result and disjoint, accessible
+header ranges. A one-byte header goes directly to publication.
+For a two-byte header the final word overwrites byte zero with the
+same value. For a three-byte header it supplies bytes one and two.
+Separate checked blocks publish the pointer, capacity and old count
+plus 29, then check the guard and return through the saved link
+when the frame is intact.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalSignatureResized`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

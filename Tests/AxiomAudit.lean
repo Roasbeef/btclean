@@ -7308,6 +7308,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ResizeEntry.allocate
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachSignatureAllocated
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsSignatureAllocated
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.resizeSmall
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.resizeFirst
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.resizeWord
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.relocated_prefix
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.resizeTransfer
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.published_frame
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.resizePublish
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.resizeReturn
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachSignatureCapacity
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PayloadCall.savedLink
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCapacity.direct

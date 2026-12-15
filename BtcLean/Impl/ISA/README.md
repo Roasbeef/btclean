@@ -1860,6 +1860,11 @@ Checked claims:
   response reserves 43 to 784 fresh bytes above the live reader,
   stack slots and both payloads. `existsSignatureAllocated` gives an
   execution through this response.
+* [X86.Eval.Signature.resizeTransfer](X86/EvalSignatureRelocate.lean)
+  proves that the first byte and the optional final two-byte store
+  relocate a one to three-byte header. [Publication](X86/EvalSignaturePublish.lean)
+  records the pointer, capacity and biased size. The [epilogue](X86/EvalSignatureResized.lean)
+  checks its saved guard and returns to the loaded link.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
