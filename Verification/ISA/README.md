@@ -1615,6 +1615,15 @@ A parse error leaves it entirely zero and rules out independent ECDSA
 verification for every digest. Both branches stop before the next call.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierCopied`.
 
+[X86.EngineWitness.KeyHash.verifierRouted_of_weight](../../BtcLean/Impl/ISA/X86/EngineWitnessVerifierRouted.lean)
+checks the x86-64 CALL at each target of the parser error test.
+Successful parsing supplies the copied verifier, including the full
+25-byte program, and saves +2331. The other arm saves the parse error
+and requests a 24-byte script error, pushing +2245. Both calls retain
+the original transaction. The classifier and descriptors are loaded.
+The proof stops before either callee executes.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierRouted`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

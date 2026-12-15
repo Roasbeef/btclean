@@ -2088,6 +2088,13 @@ import BtcLean.Impl.ISA.X86.EngineWitnessCopiedFields
 import BtcLean.Impl.ISA.X86.EngineWitnessCopiedInputs
 import BtcLean.Impl.ISA.X86.EngineWitnessCopiedReceiver
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifierCopied
+import BtcLean.Impl.ISA.X86.ExecuteVerifierRoute
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierExtras
+import BtcLean.Impl.ISA.X86.EngineWitnessRouteCode
+import BtcLean.Impl.ISA.X86.EngineWitnessRouted
+import BtcLean.Impl.ISA.X86.EngineWitnessRouteInputs
+import BtcLean.Impl.ISA.X86.EngineWitnessRouteReceiver
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierRouted
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

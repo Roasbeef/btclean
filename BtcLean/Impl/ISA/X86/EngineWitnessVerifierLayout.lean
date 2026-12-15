@@ -56,10 +56,17 @@ def verifierData : List Segment :=
    .image btcdAMD64ErrECDSAParseBase btcdAMD64ErrECDSAParse,
    .image btcdAMD64ECDSAParseErrorBase btcdAMD64ECDSAParseError]
 
+/-- Classification uses the linked method, target pointer type and
+the 16-byte suffix following the already installed word giving the struct size of 24. -/
+def verifierExtras : List Segment :=
+  [.image btcdAMD64ErrorsAsBase btcdAMD64ErrorsAs,
+   .image btcdAMD64ScriptErrorPointerTypeBase btcdAMD64ScriptErrorPointerType,
+   .image (btcdAMD64ScriptErrorTypeBase + 8) (btcdAMD64ScriptErrorType.extract 8 24)]
+
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
   List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
-    (DigestLayout.images ++ (verifierImages ++ verifierData))
+    (DigestLayout.images ++ ((verifierImages ++ verifierExtras) ++ verifierData))
 
 /-- The linked segments are disjoint between the script storage and the input table. -/
 theorem verifierFits :
@@ -93,7 +100,7 @@ theorem verifierInstalled (valid : i < body.inputs.val.length)
     intro seg mem
     have seen : seg ∈ verifierSegments := by
       rw [verifierSegments, List.mem_insertionSort, List.mem_append]
-      exact Or.inr (List.mem_append.mpr (.inl mem))
+      exact Or.inr (List.mem_append.mpr (.inl (List.mem_append.mpr (.inl mem))))
     exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
 
 /-- Each additional linked method is mapped, executable and protected from caller writes. -/

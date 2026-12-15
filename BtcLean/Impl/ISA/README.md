@@ -1201,6 +1201,10 @@ Checked claims:
   recovers the active x86-64 verifier after both copies. The
   original engine, signature length and dispatcher link survive
   all earlier parser outcomes.
+* [X86.EngineWitness.KeyHash.verifierRouted_of_weight](X86/EngineWitnessVerifierRouted.lean)
+  follows the actual CHECKSIG interface test to sigVerifier.Verify
+  with the local receiver or runtime.newobject with the linked script
+  error type. Both paths retain the original transaction and operands.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.
