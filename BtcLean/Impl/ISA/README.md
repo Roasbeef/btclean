@@ -486,6 +486,10 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [RV64.EngineWitness.KeyHash.verifierClassified_of_weight](RV64/EngineWitnessVerifierClassified.lean)
+  follows a parse error through allocation, classification and the
+  actual RV64 branch to a false CHECKSIG result. Successful parsing
+  still stops at the linked verification call.
 * [RV64.EngineWitness.KeyHash.verifierRouted_of_weight](RV64/EngineWitnessVerifierRouted.lean)
   reaches the linked verifier with the selected transaction, scripts
   and local receiver. Parse failure reaches a 24-byte allocator request

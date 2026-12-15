@@ -2570,6 +2570,17 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[RV64.EngineWitness.KeyHash.verifierClassified_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierClassified.lean)
+continues the RV64 parse-error arm to CHECKSIG+2054. The modeled
+allocator returns a fresh zeroed 24-byte target. The external
+`errors.As` model covers only the linked leaf `*errors.errorString`
+and a `txscript.Error` destination. Its type comparison reads the
+actual descriptors. Both services allow independent lower-stack
+contents, and the classifier spills all four argument words. The
+checked branch bypasses signature verification and supplies zero.
+A successful parse stops at the real verifier entry.
+Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessVerifierClassified`.
+
 [RV64.EngineWitness.KeyHash.verifierRouted_of_weight](../../BtcLean/Impl/ISA/RV64/EngineWitnessVerifierRouted.lean)
 reaches `sigVerifier.Verify` with the actual receiver at SP+432
 and return link +2048 on success. On parse failure CHECKSIG saves

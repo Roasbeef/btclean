@@ -1736,6 +1736,15 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierExtras
 import BtcLean.Impl.ISA.RV64.EngineWitnessRouteCode
 import BtcLean.Impl.ISA.RV64.EngineWitnessRouted
 import BtcLean.Impl.ISA.RV64.EngineWitnessRouteInputs
+import BtcLean.Impl.ISA.RV64.ExecuteClassifyCall
+import BtcLean.Impl.ISA.RV64.EngineWitnessIssueSpace
+import BtcLean.Impl.ISA.RV64.EngineWitnessIssueReply
+import BtcLean.Impl.ISA.RV64.EngineWitnessClassifyRequest
+import BtcLean.Impl.ISA.RV64.EngineWitnessClassifyReply
+import BtcLean.Impl.ISA.RV64.EngineWitnessClassifyEffect
+import BtcLean.Impl.ISA.RV64.EngineWitnessClassifyResume
+import BtcLean.Impl.ISA.RV64.EngineWitnessClassified
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierClassified
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierRouted
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierCopied
 import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierConstructed
