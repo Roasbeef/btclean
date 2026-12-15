@@ -1724,6 +1724,16 @@ expected signing code from those arguments. The proof stops at the
 first instruction of the removal helper.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyRemovalX86`.
 
+[Spend.KeyHashFixture.xLegacyPattern_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyPatternX86.lean)
+follows the checked +48 call to `pushEncoding` and its three signed
+length tests. Payloads of 1 through 75 bytes need one header byte,
+76 through 255 need two, and 256 through 520 need three. The linked
+`runtime.makeslice` call receives the mapped byte type, zero length
+and the exact encoded capacity. Both original slice arguments and
+the selected return link survive in the reached frame. This proof
+stops before the allocator reply.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyPatternX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

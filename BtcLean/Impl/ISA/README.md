@@ -1266,6 +1266,10 @@ Checked claims:
   reaches `removeSignature` in the linked x86-64 base verifier. The call
   supplies the selected program and full signature, including the method
   byte. Their contents determine the independent Script deletion result.
+* [Spend.KeyHashFixture.xLegacyPattern_of_weight](Spend/KeyHashLegacyPatternX86.lean)
+  checks `removeSignature` calling `pushEncoding` with the complete
+  signature. The selected width determines a request for the exact
+  number of bytes in the independent signature push.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.
