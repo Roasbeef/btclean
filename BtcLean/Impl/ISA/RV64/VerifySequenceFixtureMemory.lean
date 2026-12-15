@@ -6,8 +6,9 @@ import BtcLean.Impl.ISA.RV64.VerifySequencePoolService
 
   The caller stores the complete locking script at 0x10000 and
   points the prevector at it, even for short scripts. The loader
-  binds the memory helpers and the malloc and free slots used by
-  prevector. The VM cannot write the script,
+  binds the memory helpers, the malloc and free slots used by
+  prevector and the two virtual calls of the legacy checker.
+  The VM cannot write the script,
   linked code, constants or the private allocator index.
 
   Checked claims:
@@ -65,7 +66,9 @@ def images : List Segment :=
    .image coreRV64Sha256WriteBase coreRV64Sha256Write,
    .image coreRV64Sha256FinalizeBase coreRV64Sha256Finalize] ++
   (VerifyWitness.parts.drop 16).take 7 ++
-  [.field coreRV64FreeSlot 0x5600, .field coreRV64MemcpySlot 0x5700,
+  [.field (coreRV64TransactionCheckerVTableBase + 16) coreRV64TransactionCheckerRelocations[1],
+   .field (coreRV64TransactionCheckerVTableBase + 64) coreRV64TransactionCheckerRelocations[7],
+   .field coreRV64FreeSlot 0x5600, .field coreRV64MemcpySlot 0x5700,
    .field coreRV64MemcmpSlot 0x5200,
    .field coreRV64MemsetSlot fill, .field coreRV64MemmoveSlot 0x5300,
    .field coreRV64MallocSlot 0x5500, .field 0xd04a98 0x6028,
@@ -79,6 +82,7 @@ linked symbols occupy ordered intervals below the heap. -/
 def parts (bytes : List UInt8) : List Segment :=
   [.field 0x201c 0, .field 0x3000 0x10000, .field 0x3008 (word bytes.length),
    .field 0x301c (word (bytes.length + 29)), .field 0x4000 0xffffffff,
+   .field 0x4800 (coreRV64TransactionCheckerVTableBase + 16),
    .field 0x6028 0xc0ffee, ⟨0x7000, 4096, fun _ => 0x5a⟩, .field 0x8008 0x5000,
    .image 0x10000 (bytes.map UInt8.toBitVec).toArray] ++ images
 
@@ -106,7 +110,7 @@ theorem ordered : Segment.ordered 0 (parts bytes) = true := by
   simp only [parts, List.cons_append, List.nil_append, Segment.ordered, Segment.field,
     Segment.image, List.size_toArray, List.length_map, Bool.and_eq_true, decide_eq_true_eq]
   refine ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide,
-    by decide, ⟨by decide, ?_⟩, ?_⟩
+    by decide, by decide, ⟨by decide, ?_⟩, ?_⟩
   · rw [show (0x10000 : Word).toNat = 0x10000 by decide]
     omega
   · have step := placed
@@ -196,6 +200,6 @@ theorem cell : readLE (memory bytes) (coreRV64EvalScriptBase + 0x6bba48) 8 = 0x6
 include small in
 /-- Every helper sees the same initial canary. -/
 theorem canary : readLE (memory bytes) 0x6028 8 = 0xc0ffee :=
-  Segment.readField (i := 5) (ordered small) rfl
+  Segment.readField (i := imageIndex 0x6028) (ordered small) rfl
 
 end BtcLean.Impl.ISA.RV64.VerifySequenceFixture

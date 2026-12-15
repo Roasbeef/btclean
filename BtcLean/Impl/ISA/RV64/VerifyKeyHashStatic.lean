@@ -50,11 +50,11 @@ open Eval.Payload.Sequence (during duringSpan)
 
 open Tokenizer (Keeps)
 
-/-- The script object, program and read-only images lie outside
+/-- The script, checker and read-only images lie outside
 the unlocking page, result word, caller frames and allocator. -/
 def staticByte (p : Word) : Prop :=
   0x3000 ≤ p.toNat ∧ p.toNat < 0x1000000 ∧
-    (p.toNat < 0x4000 ∨ 0x8000 ≤ p.toNat)
+    (p.toNat < 0x4000 ∨ (0x4800 ≤ p.toNat ∧ p.toNat < 0x4900) ∨ 0x8000 ≤ p.toNat)
 
 /-- Every byte in a nonwrapping interval wholly inside the static
 part of the fixture belongs to the protected set. -/
@@ -102,13 +102,14 @@ theorem PushedCommitment.image
   intro p loc
   unfold staticByte at loc
   have span : Span live p 1 := kept (by omega)
-  have gap {q : Word} {k : Nat} (h : 0x4000 ≤ q.toNat ∧ q.toNat + k ≤ 0x8000) :
+  have gap {q : Word} {k : Nat} (h : 0x4000 ≤ q.toNat ∧ q.toNat + k ≤ 0x4800 ∨
+      0x4900 ≤ q.toNat ∧ q.toNat + k ≤ 0x8000) :
       DisjointRead q k p 1 := away (by omega)
   have same := result.kept p 1 (duringSpan (retainedSpan span) (gap (by decide)))
     (by rw [head]; exact gap (by decide))
   have old := Kept.external keep (protectSpan span) (gap (by decide)) (gap (by decide))
   rw [mem] at old
-  have eq := same.trans (old.trans (stack.constant origin (by omega)))
+  have eq := same.trans (old.trans (stack.readOnly origin (by omega)))
   rw [readByte, readByte] at eq
   simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
 

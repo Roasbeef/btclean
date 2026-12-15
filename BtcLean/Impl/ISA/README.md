@@ -2384,6 +2384,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachEncodingSite](RV64/VerifyKeyHashEncodingSite.lean)
+  checks cleanup of the signature object on RV64 and recovers both
+  relocated methods at the first encoding call.
 * [RV64.VerifySplitFixture.KeyHash.reachDeleted](RV64/VerifyKeyHashDeleteReturned.lean)
   returns from RV64 Core signature deletion with the exact count,
   updated script and restored caller registers at the real link.

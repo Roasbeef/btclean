@@ -4396,6 +4396,16 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 encoding site](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashEncodingSite.lean)
+retains both input vectors and the independent script in the caller.
+Only a signature push larger than 28 bytes reaches the resolved free
+stub. The scoped release responds at 0x5600 for the allocated buffer
+and the return link at +604. It preserves modeled client memory.
+The fixture loads the checker address point at 0x4800 and binds its
+two method slots to the ELF relative relocations. No transaction data
+or signature result is inferred from these addresses. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashEncodingSite`.
+
 The [RV64 deletion return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashDeleteReturned.lean)
 checks the branch after the final opcode read, the last zero-length
 move on a match, the inline assignment, guard and return. `reachDeleted`

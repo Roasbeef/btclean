@@ -61,8 +61,8 @@ theorem ImageAt.lockingProgram (h : ImageAt hash m) (size : hash.length = 20) :
   let pk := 118 :: 169 :: 20 :: (hash ++ [136, 172])
   have length : pk.length = 25 := by simp [pk, size]
   have small : pk.length ≤ 10000 := by omega
-  have view := Core.SequenceScript.script (base := 0x10000) (i := 8) (ordered small)
-    rfl small (by decide)
+  have view := Core.SequenceScript.script (base := 0x10000)
+    (i := imageIndex 0x10000) (ordered small) rfl small (by decide)
   rw [length] at view
   have span : Span staticByte 0x10000 25 := staticSpan (by decide)
   exact view.after fun i hi => h _ (span.2 i (by omega))

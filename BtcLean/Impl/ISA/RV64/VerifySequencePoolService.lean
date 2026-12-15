@@ -103,7 +103,7 @@ def move (s : State) : State :=
     if off.toNat < (s.regs 12).toNat then s.mem (s.regs 11 + off) else s.mem a⟩
 
 /-- The linked allocation and sized-delete entries share a service
-with the resolved fill, move, signature growth and header copy calls. -/
+with the resolved fill, move, signature growth, header copy and signature release calls. -/
 def respond (s : State) : Option State :=
   if s.pc = 0x5300 then some (move s)
   else if s.pc = fill ∧ s.regs 11 = 0 ∧ (s.regs 12 = 32 ∨ s.regs 12 = 19) then
@@ -116,6 +116,9 @@ def respond (s : State) : Option State :=
   else if s.pc = 0x5700 ∧ s.regs 1 = coreRV64PrevectorChangeBase + 134 ∧
       s.regs 10 = signatureBuffer ∧ 1 ≤ (s.regs 12).toNat ∧ (s.regs 12).toNat ≤ 3 then
     some (move s)
+  else if s.pc = 0x5600 ∧ s.regs 1 = coreRV64EvalCheckSigBase + 604 ∧
+      s.regs 10 = signatureBuffer then
+    some ⟨s.regs 1, s.regs, s.mem⟩
   else none
 
 /-- Operator new reaches the allocator at the exact linked entry. -/

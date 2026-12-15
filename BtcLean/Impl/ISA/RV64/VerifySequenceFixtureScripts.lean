@@ -95,7 +95,8 @@ theorem locking : Locking permissions (memory bytes) coreRV64EvalScriptBase sp (
     0x6028 (regs 11) 0x10000 (0x10000 + word bytes.length) bytes := by
   have ok := ordered small
   refine ⟨.inr ⟨SequenceScript.readSize (i := 3) ok rfl (by omega),
-    Segment.readField (i := 1) ok rfl⟩, SequenceScript.script (i := 8) ok rfl small (by decide),
+    Segment.readField (i := 1) ok rfl⟩,
+    SequenceScript.script (i := imageIndex 0x10000) ok rfl small (by decide),
     access (by decide), access (by decide), outside (by decide), outside ?_,
     reader small, outside (by decide +kernel)⟩
   rw [show (0x10000 : Word).toNat = 0x10000 by decide]
