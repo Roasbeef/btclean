@@ -1942,6 +1942,16 @@ and their descriptor constants. The composed path stops before the
 first allocation reply.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCloneX86`.
 
+[X86.Execute.cloneRequest](../../BtcLean/Impl/ISA/X86/ExecuteCloneRequest.lean)
+starts at shallowCopyTx +122 with an output table pointer, a saved
+input table pointer and the two saved counts. The checked stores
+copy version and locktime, then the +266 call preserves both tables
+and bounds in the local header. Its length and capacity come from
+the original transaction. A separate block at +266 checks the first
+loop cursor and the source table. These local results leave the
+allocation replies and the record copy loop open.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteCloneLoop`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

@@ -2038,6 +2038,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XCloneThrough.advance
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyClone
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyClone_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.cloneBlank
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.cloneInputs
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.cloneOutputs
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.cloneBlank_frame
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.cloneInput_frame
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.cloneHeader_frame
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.cloneBuild
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.cloneFields
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.cloneRequest_fields
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.cloneRequest
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.cloneLoop
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes
