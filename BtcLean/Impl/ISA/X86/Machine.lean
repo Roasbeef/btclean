@@ -228,6 +228,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
     write { fall with flags := .shift result } w d result
   | .shl d k => write discarded true d (source fall true d <<< k)
   | .sar d k => write discarded true d ((source fall true d).sshiftRight k)
+  | .shrOne32 d =>
+    let result := resize false (s.regs d) >>> 1
+    some { fall with regs := put s.regs d result, flags := .shift result }
   | .shr d k =>
     let result := source fall true d >>> k
     let flags := if k = 0 then s.flags else Flags.shift result

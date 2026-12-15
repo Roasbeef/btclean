@@ -3735,6 +3735,12 @@ REX-extended 16-bit memory destination only with REX.W clear.
 The checked write uses R12 and preserves flags.
 Replay with `lake build BtcLean.Impl.ISA.X86.StoreWord`.
 
+The [x86-64 register shift](../../BtcLean/Impl/ISA/X86/ShiftOne.lean)
+at +485 halves ESI in the signature builder. Only unprefixed D1 /5
+register operands decode here. The shift tracks the zero flag.
+At +487 the linked ADD overwrites the flags before any branch.
+Replay with `lake build BtcLean.Impl.ISA.X86.ShiftOne`.
+
 [MOVDQA](../../BtcLean/Impl/ISA/X86/Movdqa.lean) covers the aligned
 RIP-relative loads in Core's x86-64 hash constructors. The supported
 encoding is `66 0f 6f` followed by a RIP-relative ModRM byte and a

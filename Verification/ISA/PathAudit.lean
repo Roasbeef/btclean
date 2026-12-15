@@ -911,6 +911,7 @@ import BtcLean.Impl.ISA.X86.BtReg
 import BtcLean.Impl.ISA.X86.Cmove
 import BtcLean.Impl.ISA.X86.PushFrame
 import BtcLean.Impl.ISA.X86.StoreWord
+import BtcLean.Impl.ISA.X86.ShiftOne
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualTested
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualDecision
 import BtcLean.Impl.ISA.X86.EngineWitnessEqualVerified
@@ -1541,6 +1542,16 @@ run_cmd do
       (``ISA.X86.Verify.CopiedKey.allocator, ``ISA.X86.Eval.preserve),
       (``ISA.X86.Verify.CopiedKey.allocator, ``ISA.X86.Eval.Dup.Effects.byte),
       (``ISA.X86.Verify.CopiedKey.allocator, ``ISA.X86.Eval.Copy.copyLocation),
+      (``ISA.X86.shrOne32_decode, ``ISA.X86.decodeAt),
+      (``ISA.X86.shrOne32_decode, ``ISA.EvalImages.coreAMD64BuildSignatureScript),
+      (``ISA.X86.shrOne32_forms, ``ISA.X86.decodeExact),
+      (``ISA.X86.shrOne32_step, ``ISA.X86.Allowed),
+      (``ISA.X86.shrOne32_step, ``ISA.X86.execute),
+      (``ISA.X86.shrOne32_step, ``ISA.X86.Flags.test),
+      (``ISA.X86.shrOne32_step, ``ISA.X86.put),
+      (``ISA.X86.shrOne32_add, ``ISA.X86.execute),
+      (``ISA.X86.shrOne32_add, ``ISA.X86.resize),
+      (``ISA.X86.shrOne32_add, ``ISA.X86.put),
       (``ISA.X86.storeWord_decode, ``ISA.X86.decodeAt),
       (``ISA.X86.storeWord_decode, ``ISA.EvalImages.coreAMD64BuildSignatureScript),
       (``ISA.X86.storeWord_forms, ``ISA.X86.decodeExact),

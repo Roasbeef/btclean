@@ -1412,6 +1412,9 @@ Checked claims:
 * [storeWord_step](X86/StoreWord.lean) checks the PUSHDATA2 length store.
   The linked builder writes R13W to the two bytes at R12.
   A REX.W override or a missing SIB byte fails to decode.
+* [shrOne32_step](X86/ShiftOne.lean) checks the signature builder’s
+  32-bit right shift by one. The linked ADD replaces the flags without
+  consulting them.
 * [movdqa_load](X86/Movdqa.lean) checks the two words loaded
   by a RIP-relative MOVDQA. The source must be 16-byte aligned
   and all 16 bytes must be readable. The three linked loads

@@ -815,6 +815,7 @@ import BtcLean.Impl.ISA.X86.BtReg
 import BtcLean.Impl.ISA.X86.Cmove
 import BtcLean.Impl.ISA.X86.PushFrame
 import BtcLean.Impl.ISA.X86.StoreWord
+import BtcLean.Impl.ISA.X86.ShiftOne
 import BtcLean.Impl.ISA.X86.Movdqa
 import BtcLean.Impl.ISA.X86.Opcode
 import BtcLean.Impl.ISA.X86.EvalEntry
