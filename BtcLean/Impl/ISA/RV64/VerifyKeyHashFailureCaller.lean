@@ -3,7 +3,7 @@ import BtcLean.Impl.ISA.RV64.VerifyStackNullFinish
 import BtcLean.Impl.ISA.RV64.VerifyOverItem
 
 /-!
-  # Restore the verifier after a mismatching key hash
+  # Restore the verifier after locking script evaluation
 
   The interpreter returns with the verifier's callee-saved registers intact.
   These registers select the original empty copy and the real cleanup path.
@@ -55,16 +55,17 @@ open Tokenizer (Keeps)
 
 open VerifySequenceFixture (regs)
 
-/-- Returning zero after the comparison failure reaches the main stack
-destructor with the saved verifier frame and the same memory. -/
-theorem EqualFailure.start (fail : EqualFailure hash t out) (size : hash.length = 20) :
+/-- The locking return restores the verifier's live registers, saved
+frame and release code for either interpreter result. -/
+theorem Caller.verifier (caller : Caller r out.mem) (restored : GetOp.Restored r out.regs)
+    (image : ImageAt hash out.mem) (size : hash.length = 20)
+    (mapped : Text.Mapped coreRV64VerifyScriptBase coreRV64VerifyScript out.mem) :
     Verify.Cleanup permissions live coreRV64VerifyScriptBase sp 0x6028 0xc0ffee regs out.mem ∧
-    CheckedArrives permissions out (fun a => a.pc = coreRV64VerifyScriptBase + 380 ∧
-      Verify.Ready regs sp 0x6028 0 a.regs ∧ a.mem = out.mem) := by
-  obtain ⟨_, pc, no, ⟨r, caller, restored⟩, image, _⟩ := fail
+    Text.Mapped coreRV64VerifyScriptBase Verify.truthCode out.mem ∧
+    TextAccess permissions coreRV64VerifyScriptBase Verify.truthCode.size ∧
+    Verify.Live regs sp 0x6028 out.regs := by
   obtain ⟨u, args, rfl⟩ := caller.call
   obtain ⟨_, _, _, _, _, _, _, _, _, _, liveArgs⟩ := args
-  have mapped := image.mapped size (imageIndex coreRV64VerifyScriptBase) rfl (by decide +kernel)
   have ex := executable .verify (by decide +kernel)
   have truth := region_mapped mapped 0 876
   have code := region_mapped mapped 0 612
@@ -80,11 +81,21 @@ theorem EqualFailure.start (fail : EqualFailure hash t out) (size : hash.length 
     exact ⟨image.mapped size (imageIndex coreRV64SizedDeleteBase) rfl (by decide),
       executable .delete (by decide), kept (by decide)⟩
   obtain ⟨_, top, gp, tp, s0, s1, _, s3, s4, _, _, s7, s8, _⟩ := restored
-  have current : Verify.Live regs sp 0x6028 out.regs := by
-    simpa only [Verify.Live, top, gp, tp, s0, s1, s3, s4, s7, s8] using liveArgs
+  refine ⟨truth, test, ?_⟩
+  simpa only [Verify.Live, top, gp, tp, s0, s1, s3, s4, s7, s8] using liveArgs
+
+/-- Returning zero after the comparison failure reaches the main stack
+destructor with the saved verifier frame and the same memory. -/
+theorem EqualFailure.start (fail : EqualFailure hash t out) (size : hash.length = 20) :
+    Verify.Cleanup permissions live coreRV64VerifyScriptBase sp 0x6028 0xc0ffee regs out.mem ∧
+    CheckedArrives permissions out (fun a => a.pc = coreRV64VerifyScriptBase + 380 ∧
+      Verify.Ready regs sp 0x6028 0 a.regs ∧ a.mem = out.mem) := by
+  obtain ⟨_, pc, no, ⟨r, caller, restored⟩, image, _⟩ := fail
+  obtain ⟨env, truth, test, current⟩ := caller.verifier restored image size
+    (image.mapped size (imageIndex coreRV64VerifyScriptBase) rfl (by decide +kernel))
   have path :=
     Verify.failedItem truth (readable (by decide)) (by decide) current no caller.copy test
   rw [← pc] at path
-  exact path
+  exact ⟨env, path⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

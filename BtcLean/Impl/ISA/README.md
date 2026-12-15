@@ -2509,6 +2509,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.rejectBadShape](RV64/VerifyKeyHashBadShape.lean)
+  checks the empty top item after a malformed matching key,
+  releases the four-slot array and returns zero with error two.
 * [RV64.VerifySplitFixture.KeyHash.rejectKeyEval](RV64/VerifyKeyHashFalseEval.lean)
   checks publication of a null item after key rejection and the
   successful RV64 locking interpreter return with status zero.

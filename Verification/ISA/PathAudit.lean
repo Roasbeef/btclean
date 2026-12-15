@@ -213,6 +213,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashBadKey
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashFalseResult
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashFalseSelected
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashFalseEval
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBadShape
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureEntry
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessMemory
 import BtcLean.Impl.ISA.RV64.VerifySequenceFixtureWitnessStack
@@ -6585,6 +6586,7 @@ private def forEachCheckedPath
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachFalseResult,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachFalseSelected,
     ``ISA.RV64.VerifySplitFixture.KeyHash.rejectKeyEval,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.rejectBadShape,
     ``ISA.RV64.VerifySplitFixture.KeyHash.readCommitment,
     ``ISA.RV64.VerifySplitFixture.KeyHash.commitmentSupply,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachCommitment,
@@ -15445,6 +15447,43 @@ run_cmd
         unless used.contains part do throwError "{n} omits {part}"
       for part in [``ISA.RV64.Verify.reachPk, ``ISA.RV64.Verify.returns_sequence] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.rejectBadShape then
+      for (caller, parts) in [
+          (n, [``ISA.RV64.VerifySplitFixture.KeyHash.rejectKeyEval,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.extend,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.FalseEval.finish,
+            ``ISA.Spend.keyParses_of_bad_shape, ``ISA.Spend.scriptCheck_failedParse]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.BadShapeRejects.witness, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.witness]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.FalseEval.finish, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.FalseEval.test,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.FalseEval.headersAt,
+            ``ISA.RV64.Verify.Cleanup.reported, ``ISA.RV64.Verify.finishNullItem,
+            ``ISA.RV64.VerifySequenceFixture.releases]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.FalseEval.test, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.FalseEval.headersAt,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Caller.verifier, ``ISA.RV64.Verify.topItem,
+            ``ISA.RV64.Verify.rejectItem, ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.mapped]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.FalseEval.headersAt, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.falseStack_header,
+            ``ISA.RV64.Eval.Payload.freshPrior]),
+          (``ISA.RV64.Verify.finishNullItem, [``ISA.RV64.Verify.skipCopy,
+            ``ISA.RV64.Verify.destroyFirst, ``ISA.RV64.Verify.returnArray]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Caller.verifier, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.mapped]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.EqualFailure.start, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Caller.verifier, ``ISA.RV64.Verify.failedItem,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.mapped])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.VerifySequencePool.respond,
+            ``ISA.RV64.VerifySequencePool.atDelete, ``ISA.RV64.Eval.retireAfter,
+            ``ISA.RV64.Eval.Payload.release, ``ISA.TokenizerImages.coreRV64SizedDelete,
+            ``ISA.SpendImages.coreRV64VerifyScript, ``ISA.EvalImages.coreRV64EvalScript,
+            ``ISA.EvalImages.coreRV64CheckECDSASignature, ``ISA.EvalImages.coreRV64EvalCheckSig,
+            ``ISA.Spend.HasKeyShape, ``ISA.Spend.scriptCheck_keyHash] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.rejectKeyEval then
       for (caller, parts) in [
           (n, [``ISA.RV64.VerifySplitFixture.KeyHash.reachFalseSelected,

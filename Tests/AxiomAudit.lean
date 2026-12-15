@@ -6415,6 +6415,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Caller.normalExit
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.FalseDepth.exit
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.rejectKeyEval
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.finishNullItem
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.FalseEval.headersAt
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.FalseEval.test
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.FalseEval.finish
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.rejectBadShape
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.BadShapeRejects.witness
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Caller.verifier
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.existsFalseEval
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.existsFalseSelected
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.existsFalseResult

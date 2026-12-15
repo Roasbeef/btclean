@@ -4643,6 +4643,15 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+For a [matching malformed key on RV64](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBadShape.lean),
+the public verifier reads the empty top item, writes error two and
+skips both the empty saved copy and the null payload. Its only
+remaining delete is the 96-byte header array. The guard check and
+return restore the caller with zero in a0. The theorem uses two
+nonempty unlocking pushes, an exact 20-byte commitment and clear
+flags. It does not cover a well-shaped key that fails point parsing.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashBadShape`.
+
 For a [malformed matching key on RV64](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashFalseEval.lean),
 CHECKSIG consumes the signature and key and writes one empty item.
 The constructor skips both allocation and copying. The depth check
