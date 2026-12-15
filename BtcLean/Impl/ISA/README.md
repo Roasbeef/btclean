@@ -1832,6 +1832,11 @@ Checked claims:
   `Script.pushEncoding` in the destination, including the hash type.
   [BuilderSaved.close](X86/VerifyUnlockSigExit.lean) checks the return
   to EvalChecksig +539 given the intact spills, canary and link.
+* [X86.Verify.SequencePool.KeyHash.reachSignatureInline](X86/VerifyUnlockSigInlineReach.lean)
+  reaches EvalChecksig +539 on a matching key and a 1 to 27-byte
+  signature. The builder returns the full `Script.pushEncoding`
+  inline with the original stack and 25-byte locking copy intact.
+  `existsSignatureInline` supplies a concrete execution.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

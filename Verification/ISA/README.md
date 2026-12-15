@@ -6603,6 +6603,17 @@ builder frame is intact. These lemmas leave the connection from
 the preceding capacity and shift calls to +150 open.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigExit`.
 
+The [x86-64 inline caller](../../BtcLean/Impl/ISA/X86/VerifyUnlockSigInlineReach.lean)
+connects the matching key-hash spend to this loop and return for
+signatures of 1 through 27 bytes. The linked stub and resolved
+`memmove` response move a suffix of length zero. The actual
+count update, byte loop and checked return reach EvalChecksig +539
+with the encoded signature in the inline object and both original
+input vectors intact. At 27 bytes the header and signature occupy
+all 28 inline bytes. The theorem covers all earlier admitted responses
+and exhibits an execution. The checker has yet to run.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigInlineReach`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
