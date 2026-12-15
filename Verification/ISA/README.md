@@ -3156,6 +3156,18 @@ claims leave the initial type-size mapping and the loop body separate.
 They establish neither a complete transaction copy nor a signing digest.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish`.
 
+[KeyHashFixture.rvLegacyScripts_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyScriptsRV64.lean)
+After the checked RV64 copy returns at +136, eight fields pass
+through the temporary transaction into the working header. The saved
+script pointer between the headers is unchanged. Each +242 test reads
+the original count from a register. The selected position receives
+the script, its measured length and capacity 25. Every other header
+receives three zero words. The pointer table and row accesses use only
+the existing typed grants. The exhausted test reaches +360 with all
+outpoints, sequences and output records unchanged. Mode-specific
+sequence and output edits follow this test.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyScriptsRV64`.
+
 [KeyHashFixture.rvLegacyCopied_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCopiedRV64.lean)
 After both RV64 copy loops finish, the helper transfers eight words
 from its local transaction at SP + 136 to the adjacent return area at
