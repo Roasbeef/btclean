@@ -39,7 +39,8 @@ run_cmd do
     let used := ((visit env root).run {}).2
     for part in [``CoreSequence.fills, ``CoreSequence.transfer, ``CoreSequence.finish,
         ``CoreSequence.paired, ``CoreSequence.gap, ``CoreSequence.External.keeps,
-        ``VerifySequencePool.ordinary, ``paired_segment, ``paired_end, ``sailStep_agrees] do
+        ``VerifySequencePool.ordinary, ``ClosedImages, ``paired_segment_closed, ``paired_end_closed,
+        ``sailStep_agrees] do
       unless used.contains part do throwError "{root} omits {part}"
     logInfo m!"{root} pairs the checked client instructions around explicit service calls."
   let root := ``agree_split_of_weight

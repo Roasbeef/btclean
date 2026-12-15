@@ -65,7 +65,7 @@ theorem paired (loaded : Loaded permissions Images s.mem) (run : Across s t) :
     · have step := CheckedTrace.mono (Relation.ReflTransGen.single one) within
       refine ⟨ih.1.after step, fun aligned => (ih.2 one.1).trans ?_⟩
       exact Relation.ReflTransGen.mono (fun _ _ => Or.inl) _ _
-        (paired_segment VerifySequencePool.ordinary gap ih.1 step aligned)
+        (paired_segment_closed VerifySequencePool.ordinary gap ih.1 step aligned)
     refine ⟨?_, fun _ => (ih.2 service.even).tail (.inr service)⟩
     intro a code mem
     obtain ⟨ex, mapped, cert⟩ := ih.1 a code mem
@@ -78,7 +78,7 @@ theorem finish {post : State → Prop} (loaded : Loaded permissions Images s.mem
   obtain ⟨before, after, path, ret, last, result⟩ := done
   have even := aligned (checked path) last.1
   obtain ⟨images, trace⟩ := paired loaded run
-  refine ⟨t, trace even, paired_end VerifySequencePool.ordinary gap images
+  refine ⟨t, trace even, paired_end_closed VerifySequencePool.ordinary gap images
     ⟨before, after, path.mono within, ret, ?_, result⟩⟩
   obtain ⟨pc, op, n, dec, span, ok, step⟩ := last
   exact ⟨pc, op, n, dec, span.mono within.1, ok.mono within, step⟩

@@ -68,12 +68,14 @@ theorem External.keeps (service : External s t) :
     split_ifs at reply <;> cases reply
     · exact fun _ _ => rfl
     · exact kept
-    exact kept
+    · exact kept
+    exact fun _ _ => rfl
   · rw [atDelete pc] at reply
     cases reply
     exact fun _ _ => rfl
   · obtain ⟨pc, _, _, zero, size, _, write, _⟩ := fill
-    rw [respond, pc, ite_eq_right (by decide), ite_eq_left ⟨rfl, zero, size⟩] at reply
+    rw [respond, pc, ite_eq_right (by decide), ite_eq_left ⟨rfl, zero, Or.inl size⟩,
+      size] at reply
     cases reply
     exact fun _ ex => ite_eq_right (outside write ex)
   obtain ⟨pc, _, _, _, _, bound, arg, _, _, write, _⟩ := moveReq

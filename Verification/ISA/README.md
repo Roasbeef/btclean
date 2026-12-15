@@ -3999,7 +3999,8 @@ return address. It implements successful allocation, copying,
 zero fill and sized delete as byte-memory transitions.
 [Permissions](../../BtcLean/Impl/ISA/RV64/VerifySequencePoolLayout.lean)
 protect its private index at `0x90000000` from client access
-and limit instruction fetches to eleven linked images.
+and limit instruction fetches to the thirty linked images in the
+[allowlist](../../BtcLean/Impl/ISA/RV64/VerifySequencePoolImages.lean).
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifySequencePoolSpace`.
 
 The [history proof](../../BtcLean/Impl/ISA/RV64/VerifySequencePoolHistory.lean)
@@ -7401,11 +7402,18 @@ The [joint theorem](SailVerifySequenceJoint.lean) derives
 all four linked returns and both RV64 Sail paths from the
 same selection and weight bound under these zero flags.
 [Core's fetch permissions](SailVerifySequenceText.lean)
-cover eleven images. For the large verifier and interpreter
+cover all thirty images. For the large verifier and interpreter
 symbols, [halfword_join](SailTrace.lean) joins checks on
 successive ranges. Each range can inspect a four-byte
 instruction across its boundary. The last range must account
 for the end of the image.
+
+The loader locates each image by linked address and checks its bytes.
+Some images are adjacent, including the signature encoding check and
+the signature helper. [ClosedImages](SailTrace.lean) requires either
+an inaccessible byte at the end or an even size with a two-byte fetch
+at the last halfword. In both cases the whole instruction belongs to
+one image. The Go paths still use the gap between their images.
 
 [Core's path](SailVerifySequence.lean) pairs each instruction
 through the [interpreter loop](SailVerifySequenceLoop.lean)

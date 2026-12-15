@@ -19,8 +19,8 @@ open VerifySplitFixture (memory)
 
 set_option maxRecDepth 65536
 
-/-- Installing the unlocking bytes leaves the same eleven certified
-executable images at their original addresses. -/
+/-- Installing the unlocking bytes leaves the same certified executable
+images at their original addresses. -/
 theorem initial {sig pk : List UInt8} (small : pk.length ≤ 10000) :
     Loaded permissions Images (memory sig pk) := by
   intro a code image

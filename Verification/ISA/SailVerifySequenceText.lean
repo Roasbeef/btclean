@@ -6,7 +6,9 @@ import BtcLean.Impl.ISA.RV64.VerifySequencePoolImages
 
   Split the large interpreter and verifier checks into 512-byte runs.
   Each run still has the full source image for four-byte fetches.
-  The final run checks that it exhausts the actual symbol.
+  The final run checks that it exhausts the actual symbol. Some
+  symbols touch. At a shared endpoint the last halfword starts
+  a short instruction, so it cannot borrow the next two bytes.
 
   Checked claims:
   * Every locally decoded halfword in the allowed images agrees with Sail.
@@ -63,12 +65,17 @@ theorem fetches {a : Word} {code : Array (BitVec 8)} (part : Images a code) :
     decide +kernel
 
 set_option maxHeartbeats 3000000 in
--- Compare every pair of image endpoints.
-/-- Each pair of distinct allowed symbols has a gap between its ranges. -/
-theorem gap : Gapped Images := by
-  intro a left b right ha hb
-  cases ha <;> cases hb
-  all_goals first | exact .inl ⟨rfl, rfl⟩ | exact .inr (by decide +kernel)
+-- Only two symbols require a comparison against the other image ranges.
+/-- An executable end has a short final halfword. For the two remaining
+symbols the very next byte is outside the authorized text. -/
+theorem gap : ClosedImages Images := by
+  intro a code part
+  cases part
+  case guard | allocate =>
+    left
+    intro b bytes other
+    cases other <;> decide +kernel
+  all_goals right; decide +kernel
 
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.CoreSequence.fetches
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.CoreSequence.gap

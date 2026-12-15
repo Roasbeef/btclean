@@ -37,7 +37,8 @@ run_cmd do
   let used := ((visit env root).run {}).2
   for part in [``CoreSequence.fills, ``CoreSequence.transfer, ``CoreSequence.finish,
       ``CoreSequence.paired, ``CoreSequence.gap, ``CoreSequence.External.keeps,
-      ``VerifySequencePool.ordinary, ``paired_segment, ``paired_end, ``sailStep_agrees] do
+      ``VerifySequencePool.ordinary, ``ClosedImages, ``paired_segment_closed, ``paired_end_closed,
+        ``sailStep_agrees] do
     unless used.contains part do throwError "{root} omits {part}"
   for part in [``CoreSplit.locking, ``CoreSequence.insertion, ``CoreSequence.place] do
     if used.contains part then throwError "{root} unexpectedly uses {part}"

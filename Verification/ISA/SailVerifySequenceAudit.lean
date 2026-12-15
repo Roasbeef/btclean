@@ -29,7 +29,8 @@ run_cmd do
     ``CoreSequence.fills, ``CoreSequence.allocate, ``CoreSequence.insertion,
     ``CoreSequence.transfer, ``CoreSequence.spareCopy, ``CoreSequence.release,
     ``CoreSequence.reached, ``CoreSequence.interpreter, ``CoreSequence.cleanup,
-    ``CoreSequence.finish, ``paired_segment, ``paired_end, ``sailStep_agrees]
+    ``CoreSequence.finish, ``ClosedImages, ``paired_segment_closed, ``paired_end_closed,
+        ``sailStep_agrees]
   let caller := [``CoreSequence.liftRun, ``Spend.SequenceFixture.agree_four_of_weight,
     ``Spend.SequenceFixture.agree_four, ``Spend.SequenceFixture.count_of_weight,
     ``VerifySequenceFixture.entry, ``VerifySequenceFixture.entryLimit,

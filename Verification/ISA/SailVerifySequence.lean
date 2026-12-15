@@ -40,18 +40,8 @@ theorem initial (small : bytes.length ≤ 10000) : Loaded permissions Images (me
   refine ⟨VerifySequenceFixture.executable part ?_, ?_, fetches part⟩
   · cases part <;> decide +kernel
   have ok := VerifySequenceFixture.ordered small
-  cases part
-  · exact EngineWitness.Segment.mapped (i := 9) ok rfl
-  · exact EngineWitness.Segment.mapped (i := 10) ok rfl
-  · exact EngineWitness.Segment.mapped (i := 11) ok rfl
-  · exact EngineWitness.Segment.mapped (i := 14) ok rfl
-  · exact EngineWitness.Segment.mapped (i := 15) ok rfl
-  · exact EngineWitness.Segment.mapped (i := 16) ok rfl
-  · exact EngineWitness.Segment.mapped (i := 17) ok rfl
-  · exact EngineWitness.Segment.mapped (i := 18) ok rfl
-  · exact EngineWitness.Segment.mapped (i := 19) ok rfl
-  · exact EngineWitness.Segment.mapped (i := 20) ok rfl
-  · exact EngineWitness.Segment.mapped (i := 21) ok rfl
+  apply EngineWitness.Segment.mapped (i := VerifySequenceFixture.imageIndex a) ok
+  cases part <;> rfl
 
 /-- The same two boundaries connect the verifier prefix, locking
 interpreter return and verifier return. The checked interpreter
