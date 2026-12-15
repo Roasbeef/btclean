@@ -6628,6 +6628,18 @@ all 28 inline bytes. The theorem covers all earlier admitted responses
 and exhibits an execution. The checker has yet to run.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigInlineReach`.
 
+For [longer x86-64 signatures](../../BtcLean/Impl/ISA/X86/VerifyUnlockSigAllocated.lean),
+the old inline count selects the first allocation path. The helper
+calls malloc through its mapped stub with the canonical push length
+plus half that length rounded down. The explicit one-call service
+recognizes the resolved target, +128 link and 43 to 784-byte request
+range. It returns `0x4600000` with the memory unchanged. The proof
+establishes a fresh aligned region of the requested size, separate
+from the caller, original signature and key, all four stack slots,
+reader and bookkeeping word. This result ends before copying the
+header into that region.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigAllocated`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

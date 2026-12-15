@@ -1841,6 +1841,12 @@ Checked claims:
   signature. The builder returns the full `Script.pushEncoding`
   inline with the original stack and 25-byte locking copy intact.
   `existsSignatureInline` supplies a concrete execution.
+* [X86.Verify.SequencePool.KeyHash.reachSignatureAllocated](X86/VerifyUnlockSigAllocated.lean)
+  follows a matching key and a 28 to 520-byte signature through the
+  linked capacity helper and malloc stub. The fixed successful
+  response reserves 43 to 784 fresh bytes above the live reader,
+  stack slots and both payloads. `existsSignatureAllocated` gives an
+  execution through this response.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
