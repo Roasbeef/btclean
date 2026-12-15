@@ -2142,6 +2142,13 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessStripSource
 import BtcLean.Impl.ISA.RV64.EngineWitnessStripSlots
 import BtcLean.Impl.ISA.RV64.EngineWitnessStripAt
 import BtcLean.Impl.ISA.RV64.EngineWitnessStripEnter
+import BtcLean.Impl.ISA.RV64.ExecuteStripTest
+import BtcLean.Impl.ISA.RV64.EngineWitnessStripAccess
+import BtcLean.Impl.ISA.RV64.EngineWitnessStripReply
+import BtcLean.Impl.ISA.RV64.EngineWitnessStripResume
+import BtcLean.Impl.ISA.RV64.EngineWitnessStripWalk
+import BtcLean.Impl.ISA.RV64.EngineWitnessStripResult
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyStrippedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyStripRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySingleRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBranchRV64

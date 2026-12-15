@@ -2901,6 +2901,17 @@ in the gaps. This result ends at the linked entry, before parsing
 either cryptographic operand.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessBaseVerifier`.
 
+[KeyHashFixture.rvLegacyStripped_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyStrippedRV64.lean)
+For the ordinary signing branch, the RV64 proof follows each
+checked Next return and each published opcode through removeOpcodeRaw.
+The cursor advances by a whole token, so a separator byte within the
+20-byte commitment remains data. At exhaustion the filter reloads the
+same pointer, length and capacity and returns to +124 with the outer
+signing link intact. The returned bytes equal the independent legacy
+separator filter on both the four-byte and 25-byte scripts. This
+result stops before the transaction copy and ordinary digest.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyStrippedRV64`.
+
 [KeyHashFixture.rvLegacyStrip_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyStripRV64.lean)
 Except for missing-output SINGLE, the RV64 signing routine passes
 the measured script and byte 171 to removeOpcodeRaw. The filter saves

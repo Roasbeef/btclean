@@ -498,6 +498,9 @@ Checked claims:
   checks the same caller in any memory retaining the installed scripts,
   fields, linked code and data. The original caller supplies the zero-filled
   instance of this layout.
+* [KeyHashFixture.rvLegacyStripped_of_weight](Spend/KeyHashLegacyStrippedRV64.lean)
+  checks each legacy separator-filter token on RV64 btcd and returns
+  the unchanged slice, including any 0xab inside the pushed hash.
 * [KeyHashFixture.rvLegacyStrip_of_weight](Spend/KeyHashLegacyStripRV64.lean)
   follows the ordinary RV64 signing branch to the first tokenizer
   call with the original four-byte or 25-byte script at offset zero.
