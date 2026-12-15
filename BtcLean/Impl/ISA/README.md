@@ -1370,6 +1370,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyStripped_of_weight](Spend/KeyHashLegacyStrippedX86.lean)
   checks every token and the filter RET. Both possible signing programs
   are unchanged, including a pushed hash containing byte 171.
+* [Spend.KeyHashFixture.xLegacyClone_of_weight](Spend/KeyHashLegacyCloneX86.lean)
+  checks the call into shallowCopyTx and the first allocation request
+  with the actual input count and selected transaction.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

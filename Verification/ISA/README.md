@@ -1932,6 +1932,16 @@ to calcSignatureHash +117. The returned slice agrees byte for byte
 with removeCodeSeparators for either signature deletion outcome.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyStrippedX86`.
 
+[Spend.KeyHashFixture.xLegacyClone_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCloneX86.lean)
+continues the returned filter slice to the linked shallowCopyTx call.
+The saved header, transaction and input index remain in the signing
+frame. The helper checks its stack, clears 64 bytes and reaches
+runtime.makeslice with the selected transaction’s input count and
+link +82. Separate checked blocks identify the other three call sites
+and their descriptor constants. The composed path stops before the
+first allocation reply.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCloneX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
