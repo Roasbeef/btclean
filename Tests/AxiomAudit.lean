@@ -1800,6 +1800,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.keyHashCode_length
 #assert_axioms BtcLean.Impl.ISA.Spend.keyHashSignature_code
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_keyHashCode
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashCursors_eq
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashCursor_room
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashTail
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashCursor_prefix
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashCursor_take
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashMatches_eq
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashDeletion_count
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashDeletion_bytes
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashDeletion_length
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashDeletion_unchanged
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHashDeletion_vectors
 #assert_axioms BtcLean.Impl.ISA.Spend.keyHashCode_separators
 #assert_axioms BtcLean.Impl.ISA.Spend.serializeLegacyScriptCode_keyHashCode
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.matching_stacks

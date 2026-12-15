@@ -2194,6 +2194,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashRejections
 import BtcLean.Impl.ISA.Spend.KeyHashFailedParse
 import BtcLean.Impl.ISA.Spend.KeyHashVerdict
 import BtcLean.Impl.ISA.Spend.KeyHashCode
+import BtcLean.Impl.ISA.Spend.KeyHashDeletion
 import BtcLean.Impl.ISA.Spend.KeyHashCodeBytes
 import BtcLean.Impl.ISA.Spend.KeyHashSignatures
 import BtcLean.Impl.ISA.Spend.KeyHashBoundary

@@ -283,6 +283,12 @@ key hash matches.
 The [script code](../../BtcLean/Impl/ISA/Spend/KeyHashCode.lean)
 loses the hash push exactly when the full signature equals the 20-byte
 commitment. Longer signatures leave all 25 bytes intact.
+The [token comparison proof](../../BtcLean/Impl/ISA/Spend/KeyHashDeletion.lean)
+derives offsets 0, 1, 2, 23 and 24 from the independent reader.
+A push inside the 20-byte commitment can never start a match.
+At offset 2 an exact match removes 21 bytes and joins the first
+two opcodes to the final two. The examples check an embedded push,
+an exact match and a signature that differs only in its last byte.
 [Legacy serialization](../../BtcLean/Impl/ISA/Spend/KeyHashCodeBytes.lean)
 keeps any `0xab` bytes inside a retained commitment as data.
 The [boundary cases](../../BtcLean/Impl/ISA/Spend/KeyHashBoundary.lean)

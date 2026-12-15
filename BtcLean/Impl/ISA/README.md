@@ -2004,6 +2004,11 @@ Checked claims:
   the entire signature with the key hash removes its 21-byte push.
   [The serialized field](Spend/KeyHashCodeBytes.lean) prefixes the
   remaining four bytes or the original 25 bytes with their length.
+* [Spend.keyHashCursor_take](Spend/KeyHashDeletion.lean) checks the
+  comparison at each token start, including both sides of the hash
+  push. Only offset 2 can match. `keyHashDeletion_bytes` identifies the
+  two retained fragments and `keyHashDeletion_length` accounts for
+  the removed bytes using the exact match count.
 * [KeyHashFixture.signatures_four_of_weight](Spend/KeyHashSignatures.lean)
   reaches both btcd signature parsers and both Core EvalChecksig calls
   on a matching key, and identifies the required legacy ECDSA verdict.
