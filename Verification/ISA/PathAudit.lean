@@ -908,6 +908,10 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerReader
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerReleased
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerInterpreter
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerEval
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerTruth
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerNull
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerFinish
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerVerdict
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixture
@@ -4207,6 +4211,38 @@ run_cmd checkDirectEdges [
         ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.extend),
       (``ISA.X86.Verify.SequencePool.KeyHash.rejectKeyEval,
         ``ISA.X86.Verify.SequencePool.KeyHash.AtFalse.exit),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.test, ``ISA.X86.Verify.topItem),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.test, ``ISA.X86.Verify.truthCode_eq),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.test,
+        ``ISA.X86.Verify.SequencePool.verifier),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.route,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.test),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.route,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Source.cleanup),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.route, ``ISA.X86.Verify.routeFalse),
+      (``ISA.X86.Verify.SequencePool.KeyHash.finishOnlyNull, ``ISA.X86.Verify.destroyFirst),
+      (``ISA.X86.Verify.SequencePool.KeyHash.finishOnlyNull, ``ISA.X86.Verify.finishStackArray),
+      (``ISA.X86.Verify.SequencePool.KeyHash.finishOnlyNull,
+        ``ISA.X86.Verify.SequencePool.stackReleases),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.finish,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Source.cleanup),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.finish,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.route),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.finish,
+        ``ISA.X86.Verify.SequencePool.KeyHash.finishOnlyNull),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.finish, ``ISA.X86.Verify.Cleanup.routed),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.finish, ``ISA.X86.Verify.Routed.status),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.finish, ``ISA.X86.Verify.Routed.preserved),
+      (``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.finish, ``ISA.X86.Verify.report_read),
+      (``ISA.X86.Verify.SequencePool.KeyHash.rejectBadShape, ``ISA.Spend.scriptCheck_failedParse),
+      (``ISA.X86.Verify.SequencePool.KeyHash.rejectBadShape,
+        ``ISA.X86.Verify.SequencePool.KeyHash.rejectKeyEval),
+      (``ISA.X86.Verify.SequencePool.KeyHash.rejectBadShape,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.extend),
+      (``ISA.X86.Verify.SequencePool.KeyHash.rejectBadShape,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.finish),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BadShapeRejects.witness,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.witness),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsRejectedEval,
         ``ISA.X86.Verify.SequencePool.KeyHash.rejectKeyEval),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsRejectedEval,
@@ -7127,6 +7163,7 @@ private def forEachCheckedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.CheckerExit.consume,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsRejectedStack,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsRejectedEval,
+    ``ISA.X86.Verify.SequencePool.KeyHash.rejectBadShape,
     ``ISA.X86.Verify.SplitReady.push,
     ``ISA.X86.Verify.reachSplitPush,
     ``ISA.X86.VerifySequenceExample.agrees,
@@ -18256,6 +18293,20 @@ run_cmd
           ``ISA.X86.Verify.SequencePool.KeyHash.FindReady.readAt,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.X86.Eval.Deletion.readerAgain] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.rejectBadShape then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.rejectKeyShape,
+          ``ISA.X86.Verify.SequencePool.KeyHash.rejectKeyShapeOutput,
+          ``ISA.X86.Verify.SequencePool.KeyHash.rejectKeyStack,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtFalse.exit,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtFalse.released, ``ISA.X86.Eval.retireAfter,
+          ``ISA.X86.Eval.Payload.release, ``ISA.X86.Eval.Checker.popSignature,
+          ``ISA.X86.Eval.Checker.popKey, ``ISA.X86.Eval.Checker.publishFalse,
+          ``ISA.X86.Verify.destroyFirst, ``ISA.X86.Verify.finishStackArray,
+          ``ISA.X86.Verify.topItem, ``ISA.X86.Verify.routeFalse,
+          ``ISA.Spend.keyParses_of_bad_shape, ``ISA.Spend.scriptCheck_keyHash,
+          ``ISA.X86.checked_arrives_block, ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsRejectedEval then
       for part in [``ISA.X86.Verify.SequencePool.KeyHash.rejectKeyStack,

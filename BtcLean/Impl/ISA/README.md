@@ -2128,6 +2128,11 @@ Checked claims:
   follows the matching malformed key through release of the reader
   and the locking interpreter RET. VerifyScript receives a successful
   execution status and a single false item at +523.
+* [X86.Verify.SequencePool.KeyHash.rejectBadShape](X86/VerifyUnlockCheckerVerdict.lean)
+  proves that Script and the checked x86-64 Core verifier both
+  reject the same flags-clear P2PKH spend when the pushed key
+  matches the commitment but has a bad tag or length. The verifier
+  releases all four slots and returns false with error 2.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The

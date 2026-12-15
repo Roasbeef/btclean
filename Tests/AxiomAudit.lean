@@ -8355,6 +8355,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtFalse.exit
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.rejectKeyEval
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsRejectedEval
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.FalseEval.test
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.FalseEval.route
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.finishOnlyNull
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.FalseEval.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.rejectBadShape
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.BadShapeRejects.witness
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.select_eq
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.reserve_eq
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.fill_eq

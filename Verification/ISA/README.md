@@ -7458,6 +7458,19 @@ four-slot main stack is empty. The verifier still has to test it.
 `existsRejectedEval` exhibits a run with those same observations.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerEval`.
 
+[The x86-64 verifier return](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerVerdict.lean)
+pairs `scriptCheck` on the selected input and coin with the linked
+return for an unlocking script of two nonempty pushes, flags clear
+and a matching public-key hash. A key outside the accepted tag and
+length combinations fails before the checker reads transaction data.
+The verifier reads the empty header, records SCRIPT_ERR_EVAL_FALSE,
+skips the null payload and issues the 96-byte array release to the
+modeled service. The checked RET restores the saved registers and
+returns zero in RAX with status 2. `BadShapeRejects.witness` supplies
+a reached return. Keys of the accepted shapes remain outside this
+claim.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerVerdict`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and
