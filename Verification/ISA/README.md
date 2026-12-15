@@ -451,6 +451,15 @@ header and leaves the script storage to the caller. The
 the record counts and both script areas. Replay with
 `lake build BtcLean.Impl.ISA.Spend.TxRecordArray BtcLean.Impl.ISA.Spend.TxLimits`.
 
+[TxCopy.Buffers](../../BtcLean/Impl/ISA/Spend/TxBuffers.lean)
+bounds the two pointer tables and the copied transaction records by
+the same stripped transaction limits. [An allocation](../../BtcLean/Impl/ISA/Spend/TxAllocation.lean)
+adds access only to its returned data bytes and never adds executable
+memory. Even the maximum requests fit without overlap. An empty request
+adds no access. The checked callers must still supply the actual calls
+and sizes before using these permissions.
+Replay with `lake build BtcLean.Impl.ISA.Spend.TxBuffers`.
+
 The [two-script rule](../../BtcLean/Impl/ISA/Spend/SplitPush.lean)
 describes the independent evaluator with complete data pushes
 in each script. The locking evaluation starts with the unlocking

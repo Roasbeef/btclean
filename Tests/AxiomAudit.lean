@@ -735,6 +735,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.TxRecord.selectedFrom
 #assert_axioms BtcLean.Impl.ISA.Spend.TxRecord.inputsAt
 #assert_axioms BtcLean.Impl.ISA.Spend.TxRecord.outputsAt
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Allocation.above
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Allocation.prior
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Allocation.read
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Allocation.write
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Allocation.below
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Buffers.inputPointers
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Buffers.outputPointers
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Buffers.inputs
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Buffers.outputs
 #assert_axioms BtcLean.Impl.ISA.Spend.TxLimits.of_strippedSize
 #assert_axioms BtcLean.Impl.ISA.Spend.TxLimits.of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_splitPushes

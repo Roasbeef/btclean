@@ -1795,6 +1795,8 @@ import BtcLean.Impl.ISA.Spend.Payload
 import BtcLean.Impl.ISA.Spend.PushSequence
 import BtcLean.Impl.ISA.Spend.TxRecord
 import BtcLean.Impl.ISA.Spend.TxRecordArray
+import BtcLean.Impl.ISA.Spend.TxAllocation
+import BtcLean.Impl.ISA.Spend.TxBuffers
 import BtcLean.Impl.ISA.Spend.TxLimits
 import BtcLean.Impl.ISA.Spend.SplitPush
 import BtcLean.Impl.ISA.Spend.SignatureSpace

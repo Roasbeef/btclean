@@ -2362,6 +2362,9 @@ Checked claims:
 * [Spend.scriptCheck_dup](Spend/Dup.lean) checks OP_DUP after
   a sequence of unlocking pushes. A true top needs one more
   slot and no unexpected witness.
+* [TxCopy.Buffers](Spend/TxBuffers.lean) separates the two pointer
+  tables and two record arrays from one another and prior permissions.
+  [Each grant](Spend/TxAllocation.lean) adds only the requested data bytes.
 * [TxRecord.inputsAt and outputsAt](Spend/TxRecordArray.lean)
   recover the stripped transaction fields from installed btcd records.
   [TxLimits.of_weight](Spend/TxLimits.lean) bounds both record counts
