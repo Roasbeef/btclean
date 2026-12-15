@@ -4223,6 +4223,15 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 deletion scan](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashDeleteScanReach.lean)
+checks every comparison, call to the linked null-output reader and
+retained range. `reachDeleteScan` reaches the branch at +536 with the
+independent `findAndDelete` result in the temporary script. The count
+is one precisely when the full signature equals the hash. No start
+inside the hash is considered. Publication to the caller and the
+signature verdict remain open. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteScanReach`.
+
 The [RV64 deletion insertion](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashDeleteTestReach.lean)
 proves the temporary result receives exactly the next retained range.
 `DeleteLoop.append` covers both the first empty range and later ranges
