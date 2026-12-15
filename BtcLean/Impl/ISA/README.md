@@ -2248,6 +2248,10 @@ Checked claims:
   additional transaction data between the installed segments.
 * [Segment.Installed.subset](Spend/TxSubset.lean) keeps the same
   selected fields and scripts when the fixture adds linked images.
+* [TxCopy.InputPass.keyHash](Spend/TxCopySigning.lean) recovers the
+  counted signing inputs from the copied table after the script and
+  sequence writes. Each slot keeps its outpoint, including when
+  multiple source records are identical.
 * [LegacyInputs.keyHash_inputs](Spend/LegacyInputBytes.lean)
   encodes the selected script, the empty scripts at all other positions
   and the sequence updates in the original input order. The result

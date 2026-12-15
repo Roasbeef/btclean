@@ -1856,6 +1856,9 @@ import BtcLean.Impl.ISA.Spend.TxSelected
 import BtcLean.Impl.ISA.Spend.TxView
 import BtcLean.Impl.ISA.Spend.TxEntries
 import BtcLean.Impl.ISA.Spend.TxRead
+import BtcLean.Impl.ISA.Spend.TxCopyScripts
+import BtcLean.Impl.ISA.Spend.TxCopyEdit
+import BtcLean.Impl.ISA.Spend.TxCopySigning
 import BtcLean.Impl.ISA.Spend.LegacyInputs
 import BtcLean.Impl.ISA.Spend.LegacyInputBytes
 import BtcLean.Impl.ISA.Spend.LegacyVerifierFrame

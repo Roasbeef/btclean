@@ -841,6 +841,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyVerifier.At.code
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyVerifier.At.digest
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyVerifier.framedSlice
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.Prefix.beginInputs
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.SigningHeader.after
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.InputPass.after
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.InputPass.setScript
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.InputPass.zeroSequence
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.InputPass.skipSelected
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.SigningHeader.read
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.InputPass.record
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.InputPass.signing
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.InputPass.keyHash
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyInputs.setScripts_length
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyInputs.setScripts_get
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyInputs.patched_eq

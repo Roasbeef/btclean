@@ -103,6 +103,18 @@ nonoverlapping helpers retains the selected input, scripts and earlier
 linked bytes at their original addresses.
 Replay with `lake build BtcLean.Impl.ISA.Spend.TxSubset`.
 
+[TxCopy.InputPass.keyHash](../../BtcLean/Impl/ISA/Spend/TxCopySigning.lean)
+reads the input table after script and sequence replacement. The
+[initial view](../../BtcLean/Impl/ISA/Spend/TxCopyScripts.lean) comes
+from the original transaction and its copied records. Each
+[update](../../BtcLean/Impl/ISA/Spend/TxCopyEdit.lean) requires the
+written fields and a frame proof for that row. A four-byte script
+retains capacity 25. The selected sequence survives NONE and SINGLE,
+and ANYONECANPAY reads just the selected slot. The transaction codec
+then gives the exact input portion of the legacy preimage. The machine
+proofs must supply the writes, selected script bytes and final header.
+Replay with `lake build BtcLean.Impl.ISA.Spend.TxCopySigning`.
+
 [LegacyInputs.encode_signing](../../BtcLean/Impl/ISA/Spend/LegacyInputBytes.lean)
 compares the transaction codec with the independent legacy input
 serializer. The [copy model](../../BtcLean/Impl/ISA/Spend/LegacyInputs.lean)
