@@ -88,9 +88,9 @@ private def region (s : State) (n : Nat) (op : Instruction) : Word × Nat :=
   | .shl d _ | .sar d _ | .shr d _ => dest fall 8 d
   | .storeByte d _ | .storeImmByte d _ | .setcc _ d => dest fall 1 d
   | .storeWord d _ => dest fall 2 d
-  | .repStosq => (s.regs 7, 8 * (s.regs 1).toNat)
+  | .repStosq | .repMovsq => (s.regs 7, 8 * (s.regs 1).toNat)
   | .movups d _ | .movaps d _ => dest fall 16 d
-  | .push _ | .pushFrame _ | .call _ | .callTable => (s.regs 4 - 8, 8)
+  | .push _ | .pushFrame _ | .pushRbx _ | .call _ | .callTable => (s.regs 4 - 8, 8)
   | _ => (0, 0)
 
 private theorem store_out {x a : Word} {n : Nat} (m : Memory) (v : Word)
@@ -138,13 +138,13 @@ private theorem execute_out {op : Instruction} {n : Nat}
     cases d <;> simp only [execute, Option.some.injEq] at done
     all_goals first | contradiction | subst t | (split at done <;> cases done)
     exact pair_out _ _ _ out
-  case repStosq =>
+  case repStosq | repMovsq =>
     simp only [execute] at done
     split at done
     · cases done
       exact ite_eq_right (Nat.not_lt.mpr out)
     contradiction
-  case push | pushFrame | call | callTable =>
+  case push | pushFrame | pushRbx | call | callTable =>
     simp only [execute, Option.some.injEq] at done
     subst t
     exact store_out _ _ out

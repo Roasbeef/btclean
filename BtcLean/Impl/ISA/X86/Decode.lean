@@ -210,6 +210,18 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
 
 private def parse : Parser Instruction := do
   let first ← byte
+  -- The checker divides the key length by eight before copying whole words.
+  if first == 0xc1 then
+    if (← get).take 2 == [0xe9, 0x03] then
+      let _ ← byte
+      let _ ← byte
+      return .shrEcx3
+  -- The uncompressed tag check compares AL with a byte immediate.
+  if first == 0x3c then return .cmpByte (.reg 0) (BitVec.ofNat 8 (← byte))
+  -- The checker pushes its cache pointer using RBX and a signed disp8.
+  if first == 0xff && (← get).head? == some 0x73 then
+    let _ ← byte
+    return .pushRbx (← signed 1)
   -- The separator comparison reads one byte at RDX and tests it against R8B.
   if first == 0x44 then
     if (← get).take 2 == [0x38, 0x02] then
@@ -272,6 +284,7 @@ private def parse : Parser Instruction := do
     let rex := if b / 16 == 4 then b else 0
     let lead ← if rex == 0 then pure b else byte
     if rex == 0x48 && lead == 0xab then return .repStosq
+    if rex == 0x48 && lead == 0xa5 then return .repMovsq
     guard (lead == 0x0f)
     let op ← byte
     if op == 0x1e && rex == 0 then

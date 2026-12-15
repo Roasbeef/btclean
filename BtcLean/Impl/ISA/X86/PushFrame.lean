@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.EvalImages
 
   Checked claims:
   * Both linked encodings have six bytes and signed displacements.
-  * The decoder rejects other FF /6 operands and prefixes.
+  * The decoder rejects the tested unsupported FF /6 operands and prefixes.
   * The two access checks and the memory update use the original
     addresses. Registers other than RSP and all flags survive.
 -/
@@ -28,8 +28,8 @@ theorem pushFrame_decode :
     decodeAt coreAMD64EvalScript 13693 = some (.pushFrame (-0x6e8), 6) :=
   by decide +kernel
 
-/-- The supported disp32 is signed. No prefix, different base register,
-disp8, direct register, SIB, RIP-relative or truncated form is admitted. -/
+/-- The RBP disp32 is signed. The tested prefixes, RAX base, RBP disp8,
+register, SIB, RIP-relative and truncated forms fail to decode. -/
 theorem pushFrame_forms :
     decodeExact [0xff, 0xb5, 0, 0, 0, 0x80] = some (.pushFrame 0xffffffff80000000) ∧
     decodeExact [0xff, 0xb5, 0xff, 0xff, 0xff, 0x7f] = some (.pushFrame 0x7fffffff) ∧

@@ -73,6 +73,9 @@ inductive Instruction where
   | cmpByteReg (left : Operand) (right : Nat)
   | shlCl (dst : Nat)
   | callTable
+  | shrEcx3
+  | repMovsq
+  | pushRbx (disp : BitVec 64)
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86

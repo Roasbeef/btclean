@@ -2136,6 +2136,10 @@ Checked claims:
   binds the saved checker address at +685 to its loaded table
   pointer. The first and offset-48 slots retain the linked
   transaction checker addends. The ECDSA method is mapped.
+* [X86.checkerInstructions_decode](X86/CheckerInstructions.lean)
+  checks the ECX shift, forward word copy, cache push and comparison
+  against tag 4 in the ECDSA method. The copy checks both spans and
+  preserves every byte outside its destination.
 * [X86.callTable_execute](X86/CallTable.lean) proves that the
   unprefixed FF 10 at +714 in EvalChecksig reads the target word
   at RAX before pushing the continuation. The checked step requires

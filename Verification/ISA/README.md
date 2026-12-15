@@ -7624,6 +7624,14 @@ about the transaction fields of the checker. The endpoint remains
 the public-key encoding return at +685.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCheckerSite`.
 
+The [x86-64 checker instructions](../../BtcLean/Impl/ISA/X86/CheckerInstructions.lean)
+cover the shift and word copy at +130 and +139, the cache push at
++356 and the comparison against tag 4 at +670. REP MOVSQ requires
+a clear direction flag and disjoint ranges that fit in memory.
+The cache push reads the original word at RBX +32 before writing
+below RSP.
+Replay with `lake build BtcLean.Impl.ISA.X86.CheckerInstructions`.
+
 The [indirect-call check](../../BtcLean/Impl/ISA/X86/CallTable.lean)
 decodes the two pinned bytes at +714 of EvalChecksig. It tests
 truncation, prefixes and other operands and proves that the

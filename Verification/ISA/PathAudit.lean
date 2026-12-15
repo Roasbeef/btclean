@@ -865,6 +865,7 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockEncodingData
 import BtcLean.Impl.ISA.X86.VerifyUnlockEncodingPath
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerImage
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerSite
+import BtcLean.Impl.ISA.X86.CheckerInstructions
 import BtcLean.Impl.ISA.X86.CallTable
 import BtcLean.Impl.ISA.X86.EvalCheckerCall
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerCall
@@ -3869,6 +3870,39 @@ run_cmd checkDirectEdges [
         ``ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.checker),
       (``ISA.X86.Verify.SequencePool.KeyHash.reachCheckerImage,
         ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.extend),
+      (``ISA.X86.checkerInstructions_decode, ``ISA.X86.decodeAt),
+      (``ISA.X86.checkerInstructions_decode, ``ISA.EvalImages.coreAMD64CheckECDSASignature),
+      (``ISA.X86.checkerInstructions_decode, ``ISA.X86.Instruction.shrEcx3),
+      (``ISA.X86.checkerInstructions_decode, ``ISA.X86.Instruction.repMovsq),
+      (``ISA.X86.checkerInstructions_decode, ``ISA.X86.Instruction.pushRbx),
+      (``ISA.X86.checkerInstructions_decode, ``ISA.X86.Instruction.cmpByte),
+      (``ISA.X86.checkerInstructions_forms, ``ISA.X86.decodeExact),
+      (``ISA.X86.checkerInstructions_forms, ``ISA.X86.Instruction.pushRbx),
+      (``ISA.X86.shrEcx3_execute, ``ISA.X86.execute),
+      (``ISA.X86.shrEcx3_execute, ``ISA.X86.Instruction.shrEcx3),
+      (``ISA.X86.shrEcx3_execute, ``ISA.X86.Flags.shift),
+      (``ISA.X86.copyWords_byte, ``ISA.X86.copyWords),
+      (``ISA.X86.copyWords_byte, ``ISA.X86.SeparateWords),
+      (``ISA.X86.copyWords_outside, ``ISA.X86.copyWords),
+      (``ISA.X86.repMovsq_allowed, ``ISA.X86.Allowed),
+      (``ISA.X86.repMovsq_allowed, ``ISA.X86.Instruction.repMovsq),
+      (``ISA.X86.repMovsq_allowed, ``ISA.X86.UserSpan),
+      (``ISA.X86.repMovsq_stop, ``ISA.X86.execute),
+      (``ISA.X86.repMovsq_stop, ``ISA.X86.Instruction.repMovsq),
+      (``ISA.X86.repMovsq_stop, ``ISA.X86.SeparateWords),
+      (``ISA.X86.repMovsq_stop, ``ISA.X86.State.directionFlag),
+      (``ISA.X86.repMovsq_forward, ``ISA.X86.execute),
+      (``ISA.X86.repMovsq_forward, ``ISA.X86.Instruction.repMovsq),
+      (``ISA.X86.repMovsq_forward, ``ISA.X86.SeparateWords),
+      (``ISA.X86.repMovsq_forward, ``ISA.X86.State.directionFlag),
+      (``ISA.X86.repMovsq_forward, ``ISA.X86.copyWords),
+      (``ISA.X86.pushRbx_allowed, ``ISA.X86.Allowed),
+      (``ISA.X86.pushRbx_allowed, ``ISA.X86.Instruction.pushRbx),
+      (``ISA.X86.pushRbx_allowed, ``ISA.X86.UserSpan),
+      (``ISA.X86.pushRbx_execute, ``ISA.X86.execute),
+      (``ISA.X86.pushRbx_execute, ``ISA.X86.Instruction.pushRbx),
+      (``ISA.X86.pushRbx_execute, ``BtcLean.Impl.Btcd.RiscV.readLE_store64),
+      (``ISA.X86.pushRbx_execute, ``ISA.X86.State.directionFlag),
       (``ISA.X86.callTable_decode, ``ISA.X86.decodeAt),
       (``ISA.X86.callTable_decode, ``ISA.EvalImages.coreAMD64EvalCheckSig),
       (``ISA.X86.callTable_decode, ``ISA.X86.Instruction.callTable),

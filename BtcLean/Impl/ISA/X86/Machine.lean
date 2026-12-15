@@ -85,9 +85,20 @@ def repeatWord (m : Memory) (addr : Word) (count : Nat) (value : Word) : Memory 
     let i := (x - addr).toNat
     if i < 8 * count then (value >>> (8 * (i % 8))).truncate 8 else m x
 
+/-- The forward REP MOVSQ model covers disjoint, nonwrapping ranges.
+Each source word therefore still has its initial contents at its load. -/
+abbrev SeparateWords (src dst : Word) (count : Nat) : Prop :=
+  src.toNat + 8 * count ≤ 2 ^ 64 ∧ dst.toNat + 8 * count ≤ 2 ^ 64 ∧
+    (src.toNat + 8 * count ≤ dst.toNat ∨ dst.toNat + 8 * count ≤ src.toNat)
+
+/-- Disjoint forward word copies preserve byte order across both endpoints. -/
+def copyWords (m : Memory) (src dst : Word) (count : Nat) : Memory :=
+  fun x => if (x - dst).toNat < 8 * count then m (src + (x - dst)) else m x
+
 /-- Execute one decoded instruction. A branch using an untracked flag
 cannot produce a successor. SSE transfers use two consecutive words.
-REP STOSQ requires DF clear and a nonwrapping destination. -/
+REP STOSQ and REP MOVSQ require DF clear and a nonwrapping destination.
+REP MOVSQ also requires a separate nonwrapping source. -/
 def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   let next := s.pc + BitVec.ofNat 64 n
   let fall := { s with pc := next }
@@ -95,6 +106,19 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   let sp := s.regs 4
   match op with
   | .nop | .endbr64 => some fall
+  | .shrEcx3 =>
+    let result := resize false (s.regs 1) >>> 3
+    some { fall with regs := put s.regs 1 result, flags := .shift result }
+  | .repMovsq =>
+    let count := (s.regs 1).toNat
+    let src := s.regs 6
+    let dst := s.regs 7
+    let advance := BitVec.ofNat 64 (8 * count)
+    if s.directionFlag = false ∧ SeparateWords src dst count then
+      some { fall with
+        regs := put (put (put s.regs 1 0) 6 (src + advance)) 7 (dst + advance)
+        mem := copyWords s.mem src dst count }
+    else none
   | .repStosq =>
     let count := (s.regs 1).toNat
     let dst := s.regs 7
@@ -112,6 +136,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .storeImmByte (.mem f b i k v) val =>
     some { fall with mem := storeLE 1 s.mem (addressOf s f b i k v) (val.zeroExtend 64) }
   | .storeByte .. | .storeImmByte .. => none
+  | .pushRbx disp =>
+    let value := readLE s.mem (s.regs 3 + disp) 8
+    some { fall with regs := put s.regs 4 (sp - 8), mem := storeLE 8 s.mem (sp - 8) value }
   | .pushFrame disp =>
     let value := readLE s.mem (s.regs 5 + disp) 8
     some { fall with regs := put s.regs 4 (sp - 8), mem := storeLE 8 s.mem (sp - 8) value }

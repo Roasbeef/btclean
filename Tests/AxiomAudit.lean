@@ -8610,6 +8610,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CheckedEncodings.checker
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachCheckerImage
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsCheckerImage
+#assert_axioms BtcLean.Impl.ISA.X86.checkerInstructions_decode
+#assert_axioms BtcLean.Impl.ISA.X86.checkerInstructions_forms
+#assert_axioms BtcLean.Impl.ISA.X86.shrEcx3_execute
+#assert_axioms BtcLean.Impl.ISA.X86.copyWords_byte
+#assert_axioms BtcLean.Impl.ISA.X86.copyWords_outside
+#assert_axioms BtcLean.Impl.ISA.X86.repMovsq_allowed
+#assert_axioms BtcLean.Impl.ISA.X86.repMovsq_stop
+#assert_axioms BtcLean.Impl.ISA.X86.repMovsq_forward
+#assert_axioms BtcLean.Impl.ISA.X86.pushRbx_allowed
+#assert_axioms BtcLean.Impl.ISA.X86.pushRbx_execute
 #assert_axioms BtcLean.Impl.ISA.X86.callTable_decode
 #assert_axioms BtcLean.Impl.ISA.X86.callTable_forms
 #assert_axioms BtcLean.Impl.ISA.X86.callTable_allowed

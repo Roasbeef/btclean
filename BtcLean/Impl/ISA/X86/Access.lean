@@ -63,6 +63,9 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   | .nop | .endbr64 | .clearXmm .. | .movq .. | .punpcklqdq ..
   | .orByte .. | .bor .. | .lea .. | .btReg .. | .shrOne32 .. | .shlCl .. | .cmova32 ..
   | .testWord .. | .bt .. | .jcc .. | .jmp .. | .jmpReg .. | .imul .. | .testRegMask .. => True
+  | .shrEcx3 => True
+  | .repMovsq => UserSpan p.readable (s.regs 6) (8 * (s.regs 1).toNat) ∧
+      UserSpan p.writable (s.regs 7) (8 * (s.regs 1).toNat)
   | .repStosq => UserSpan p.writable (s.regs 7) (8 * (s.regs 1).toNat)
   | .mov w d a => a.permitted p.readable fall (width w) ∧ d.permitted p.writable fall (width w)
   | .jmpMem a => a.permitted p.readable fall 8
@@ -77,6 +80,8 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   | .movups d _ | .movaps d _ => d.permitted p.writable fall 16
   | .callTable =>
     UserSpan p.readable (s.regs 0) 8 ∧ UserSpan p.writable (s.regs 4 - 8) 8
+  | .pushRbx disp =>
+    UserSpan p.readable (s.regs 3 + disp) 8 ∧ UserSpan p.writable (s.regs 4 - 8) 8
   | .pushFrame disp =>
     UserSpan p.readable (s.regs 5 + disp) 8 ∧ UserSpan p.writable (s.regs 4 - 8) 8
   | .push _ | .call _ => UserSpan p.writable (s.regs 4 - 8) 8
@@ -193,6 +198,16 @@ private theorem execute_frame {op : Instruction} {n : Nat}
     change UserSpan _ (_ + (0 : Word)) 8 at lo
     rw [show ∀ w : Word, w + 0 = w from fun _ => BitVec.add_zero _] at lo
     exact ((allowed.field 8 8 (by decide)).store out _ _).trans (lo.store out _ _)
+  case repMovsq =>
+    simp only [execute] at done
+    split at done
+    · cases done
+      apply ite_eq_right
+      intro inside
+      have h := (allowed.2.2 _ inside).2
+      rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at h
+      exact out h
+    contradiction
   case repStosq =>
     simp only [execute] at done
     split at done
@@ -204,7 +219,7 @@ private theorem execute_frame {op : Instruction} {n : Nat}
       rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at h
       exact out h
     contradiction
-  case pushFrame | callTable =>
+  case pushFrame | pushRbx | callTable =>
     simp only [execute, Option.some.injEq] at done
     subst t
     exact allowed.2.store out _ _
