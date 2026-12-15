@@ -1205,6 +1205,10 @@ Checked claims:
   follows the actual CHECKSIG interface test to sigVerifier.Verify
   with the local receiver or runtime.newobject with the linked script
   error type. Both paths retain the original transaction and operands.
+* [X86.EngineWitness.KeyHash.verifierClassified_of_weight](X86/EngineWitnessVerifierClassified.lean)
+  follows the x86-64 parse-error branch through the allocation and
+  classification services to a zero CHECKSIG result. Matching parses
+  still stop at the linked verifier entry.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

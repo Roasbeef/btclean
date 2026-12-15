@@ -2095,6 +2095,15 @@ import BtcLean.Impl.ISA.X86.EngineWitnessRouted
 import BtcLean.Impl.ISA.X86.EngineWitnessRouteInputs
 import BtcLean.Impl.ISA.X86.EngineWitnessRouteReceiver
 import BtcLean.Impl.ISA.X86.EngineWitnessVerifierRouted
+import BtcLean.Impl.ISA.X86.ExecuteClassifyCall
+import BtcLean.Impl.ISA.X86.EngineWitnessIssueSpace
+import BtcLean.Impl.ISA.X86.EngineWitnessIssueReply
+import BtcLean.Impl.ISA.X86.EngineWitnessClassifyRequest
+import BtcLean.Impl.ISA.X86.EngineWitnessClassifyReply
+import BtcLean.Impl.ISA.X86.EngineWitnessClassifyEffect
+import BtcLean.Impl.ISA.X86.EngineWitnessClassifyResume
+import BtcLean.Impl.ISA.X86.EngineWitnessClassified
+import BtcLean.Impl.ISA.X86.EngineWitnessVerifierClassified
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

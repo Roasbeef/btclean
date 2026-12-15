@@ -1625,6 +1625,17 @@ the original transaction. The classifier and descriptors are loaded.
 The proof stops before either callee executes.
 Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierRouted`.
 
+[X86.EngineWitness.KeyHash.verifierClassified_of_weight](../../BtcLean/Impl/ISA/X86/EngineWitnessVerifierClassified.lean)
+reaches the x86-64 CHECKSIG result test at +2347 with zero on a
+parse error. The modeled allocator supplies a fresh zeroed 24-byte
+object. The external `errors.As` response covers only the linked
+`*errors.errorString` and the concrete `txscript.Error` target. It
+compares their actual type words, spills the four arguments and
+preserves the link. The two services have independent lower-stack
+contents. The checked caller reloads the receiver and signature length
+and skips the verifier. Successful parsing stops at the verifier entry.
+Replay with `lake build BtcLean.Impl.ISA.X86.EngineWitnessVerifierClassified`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
