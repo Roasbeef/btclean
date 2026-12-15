@@ -1688,6 +1688,15 @@ parser services lead to a checked public return with error 10. The
 observed RAX nil test agrees with the independent Script result.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashFailedParseX86`.
 
+[Spend.KeyHashFixture.xLegacyDigest_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyX86.lean)
+reaches the x86-64 btcd verifier after both modeled parsers accept
+and the key hash matches. RAX points to the receiver that supplies
+the engine, transaction, selected input and four byte slices. The
+full signature supplies the deletion pattern. The shorter prefix,
+key and legacy digest determine the Script verdict with clear flags.
+The checked path ends at the call, before the verifier executes.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

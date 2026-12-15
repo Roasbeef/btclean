@@ -1244,6 +1244,11 @@ Checked claims:
   proves that a failed key or signature parse under a matching key hash
   gives the same false result in Script and in the checked x86-64 btcd
   return. The final RAX holds the non-nil error table for error 10.
+* [Spend.KeyHashFixture.xLegacyDigest_of_weight](Spend/KeyHashLegacyX86.lean)
+  reads the transaction, four slices and hash type from the
+  [x86-64 receiver](X86/EngineWitnessLegacyCall.lean). When both
+  parsers accept and the key hash matches, these fields give the
+  legacy signing digest and the ECDSA arguments for Script.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.
