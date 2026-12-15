@@ -1320,6 +1320,12 @@ import BtcLean.Impl.ISA.X86.EvalSignatureRelocated
 import BtcLean.Impl.ISA.X86.EvalSignatureRelocate
 import BtcLean.Impl.ISA.X86.EvalSignaturePublish
 import BtcLean.Impl.ISA.X86.EvalSignatureResized
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigResizeFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigResizeInputs
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigResizePath
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigResizeStorage
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigResizeReturn
+import BtcLean.Impl.ISA.X86.VerifyUnlockSigGrew
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureMemory
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureScripts
 import BtcLean.Impl.ISA.RV64.VerifySplitFixtureStack

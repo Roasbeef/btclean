@@ -6727,6 +6727,15 @@ plus 29, then check the guard and return through the saved link
 when the frame is intact.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalSignatureResized`.
 
+For a matching key and a signature of 28 to 520 bytes, the
+[x86-64 growth return](../../BtcLean/Impl/ISA/X86/VerifyUnlockSigGrew.lean)
+uses the reached malloc request, the successful response and the
+same transferred header. Its checked RET reaches the builder at +494
+with both copies of the header width, the original source vector
+bounds and the fresh allocation's pointer and measured capacity.
+The payload copy follows this point.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSigGrew`.
+
 [X86.Verify.returns_zeroNops](../../BtcLean/Impl/ISA/X86/VerifyZeroNops.lean)
 allows zero through 201 trailing OP_NOPs. The initial stack
 copy preserves the script object, script bytes, reader and

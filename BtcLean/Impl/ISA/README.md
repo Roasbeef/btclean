@@ -1875,6 +1875,12 @@ Checked claims:
   relocate a one to three-byte header. [Publication](X86/EvalSignaturePublish.lean)
   records the pointer, capacity and biased size. The [epilogue](X86/EvalSignatureResized.lean)
   checks its saved guard and returns to the loaded link.
+* [X86.Verify.SequencePool.KeyHash.reachSignatureGrowth](X86/VerifyUnlockSigGrew.lean)
+  connects that transfer to the selected signature. The capacity
+  helper returns the original header in the new allocation, the
+  exact biased count and both restored source bounds. The same
+  [return path](X86/VerifyUnlockSigResizeReturn.lean) retains the caller's
+  live reads outside the helper frame, script and reservation.
 * [X86.Verify.returns_zero](X86/VerifyZeroSpend.lean) proves the
   selected input's rejection from verifier entry with an empty
   scriptSig and OP_0. SIGPUSHONLY and MINIMALDATA are off. The
