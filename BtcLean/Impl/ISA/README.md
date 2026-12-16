@@ -2691,6 +2691,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.CheckerResumed.dispatch](RV64/VerifyKeyHashPubDispatch.lean)
+  follows the post-hash checker to the RV64 public key verifier.
+  Its three argument pointers give the same expected test.
 * [RV64.VerifySplitFixture.KeyHash.reachSingle_of_weight](RV64/VerifyKeyHashLegacyReached.lean)
   follows RV64 Core through the linked missing-output SINGLE return.
   The three returned operands give the expected clear-flags test.

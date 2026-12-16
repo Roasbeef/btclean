@@ -51,6 +51,8 @@ def images : List Segment :=
    .image coreRV64PrevectorInsertBase coreRV64PrevectorInsert,
    .image coreRV64BuildSignatureScriptBase coreRV64BuildSignatureScript,
    .image coreRV64StackCopyBase coreRV64StackCopy,
+   .image coreRV64ParseDerLaxBase coreRV64ParseDerLax,
+   .image coreRV64PubKeyVerifyBase coreRV64PubKeyVerify,
    .image coreRV64CheckPubKeyEncodingBase coreRV64CheckPubKeyEncoding,
    .image coreRV64StackMoveBase coreRV64StackMove,
    .image coreRV64PopStackBase coreRV64PopStack,
@@ -67,19 +69,26 @@ def images : List Segment :=
    .image coreRV64Sha256CtorBase coreRV64Sha256Ctor,
    .image coreRV64Sha256WriteBase coreRV64Sha256Write,
    .image coreRV64Sha256FinalizeBase coreRV64Sha256Finalize] ++
+  [.image coreRV64SecpPubKeyParseBase coreRV64SecpPubKeyParse,
+   .image coreRV64SecpParseCompactBase coreRV64SecpParseCompact,
+   .image coreRV64SecpSignatureNormalizeBase coreRV64SecpSignatureNormalize,
+   .image coreRV64SecpVerifyBase coreRV64SecpVerify] ++
   (VerifyWitness.parts.drop 16).take 3 ++
   [.image coreRV64InverseFiveBase coreRV64InverseFive] ++
   (VerifyWitness.parts.drop 19).take 3 ++
   [.image coreRV64InverseThirteenBase coreRV64InverseThirteen,
    .image coreRV64EvalDispatchBase coreRV64EvalDispatch,
    .image coreRV64LegacyOneBase coreRV64LegacyOne] ++
+  [.image coreRV64SecpContextBase coreRV64SecpContextLoaded] ++
   [.field (coreRV64TransactionCheckerVTableBase + 16) coreRV64TransactionCheckerRelocations[1],
    .field (coreRV64TransactionCheckerVTableBase + 64) coreRV64TransactionCheckerRelocations[7],
+   .field coreRV64SecpContextSlotBase coreRV64SecpContextTarget,
    .field coreRV64FreeSlot 0x5600, .field coreRV64MemcpySlot 0x5700,
    .field coreRV64MemcmpSlot 0x5200,
    .field coreRV64MemsetSlot fill, .field coreRV64MemmoveSlot 0x5300,
    .field coreRV64MallocSlot 0x5500, .field 0xd04a98 0x6028,
    .field coreRV64LegacyOneSlotBase coreRV64LegacyOneTarget,
+   .field coreRV64SecpContextGOTBase coreRV64SecpContextGOTTarget,
    .field coreRV64TrueVector 0x13000, .field (coreRV64TrueVector + 8) 0x13001,
    .field (coreRV64TrueVector + 16) 0x13001,
    .field coreRV64FalseVector 0, .field (coreRV64FalseVector + 8) 0,

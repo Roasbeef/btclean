@@ -7116,6 +7116,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.CheckerResumed.test
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Example.singleton_returns
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.reachSingle_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.context
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.crypto
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.checkerVerifyCall
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.pubKey
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.CheckerResumed.dispatch
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.existsSingle_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.existsSelected_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.keptRegion

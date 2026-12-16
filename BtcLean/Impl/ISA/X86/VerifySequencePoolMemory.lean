@@ -14,7 +14,8 @@ import BtcLean.Impl.ISA.X86.VerifySequencePoolSupply
   flag means no witness bytes are consumed. The setup initializes
   the memory imports and the allocator counter as well. At zero
   image bias, the checker at 0x4800 has a vptr and two method
-  slots initialized from the linked relative relocations.
+  slots initialized from the linked relative relocations. The
+  static secp256k1 context includes both relocated callback words.
 
   Checked claims:
   * All segments, including the allocator's private word, are disjoint.
@@ -70,7 +71,9 @@ private def images : List Segment :=
    .image coreAMD64PrevectorInsertBase coreAMD64PrevectorInsert,
    .image coreAMD64BuildSignatureScriptBase coreAMD64BuildSignatureScript] ++
     (VerifyWitness.parts.drop 7).take 1 ++
-    [.image coreAMD64CheckPubKeyEncodingBase coreAMD64CheckPubKeyEncoding] ++
+    [.image coreAMD64ParseDerLaxBase coreAMD64ParseDerLax,
+     .image coreAMD64PubKeyVerifyBase coreAMD64PubKeyVerify,
+     .image coreAMD64CheckPubKeyEncodingBase coreAMD64CheckPubKeyEncoding] ++
     (VerifyWitness.parts.drop 8).take 1 ++
     [.image coreAMD64PopStackBase coreAMD64PopStack,
      .image coreAMD64FindAndDeleteBase coreAMD64FindAndDelete,
@@ -85,16 +88,20 @@ private def images : List Segment :=
      .image coreAMD64Ripemd160FinalizeBase coreAMD64Ripemd160Finalize,
      .image coreAMD64Sha256CtorBase coreAMD64Sha256Ctor,
      .image coreAMD64Sha256WriteBase coreAMD64Sha256Write,
-     .image coreAMD64Sha256FinalizeBase coreAMD64Sha256Finalize] ++
+     .image coreAMD64Sha256FinalizeBase coreAMD64Sha256Finalize,
+     .image coreAMD64SecpPubKeyParseBase coreAMD64SecpPubKeyParse,
+     .image coreAMD64SecpParseCompactBase coreAMD64SecpParseCompact] ++
     (VerifyWitness.parts.drop 15).take 3 ++
     [.image coreAMD64LegacyOneBase coreAMD64LegacyOne,
      .image coreAMD64Ripemd160IVBase coreAMD64Ripemd160IV,
      .image coreAMD64Sha256IVBase coreAMD64Sha256IV] ++
     (VerifyWitness.parts.drop 18).take 1 ++
-    [.field coreAMD64TransactionCheckerSlot coreAMD64TransactionCheckerRelocations[1],
+    [.image coreAMD64SecpContextBase coreAMD64SecpContextLoaded,
+     .field coreAMD64TransactionCheckerSlot coreAMD64TransactionCheckerRelocations[1],
      .field (coreAMD64TransactionCheckerSlot + 48) coreAMD64TransactionCheckerRelocations[7],
      .field coreAMD64MemcmpSlot comparePC, .field coreAMD64FreeSlot freePC,
-     .field coreAMD64MemmoveSlot move, .field coreAMD64MallocSlot mallocPC] ++
+     .field coreAMD64MemmoveSlot move, .field coreAMD64MallocSlot mallocPC,
+     .field coreAMD64SecpContextSlotBase coreAMD64SecpContextTarget] ++
     (VerifyWitness.parts.drop 19).take 2 ++
     [.field coreAMD64TrueVector truthByte, .field (coreAMD64TrueVector + 8) (truthByte + 1),
      .field (coreAMD64TrueVector + 16) (truthByte + 1), .field coreAMD64FalseGuard 1,

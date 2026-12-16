@@ -5102,6 +5102,20 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+At the [RV64 checker continuation](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubDispatch.lean)
+the instruction sequence at +316 reads the object and vtable slot
+at offset 48. The installed method matches the comparison, so the
+direct call enters CPubKey::Verify with the local key, digest and
+shortened signature. Reading the three arguments there gives the same
+test as reading the checker registers before dispatch. The saved link
+is +342.
+
+The [loaded image](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubImage.lean)
+includes both client functions, all four secp256k1 service entries
+and the 208-byte static context after relocation. The pointer chain
+and permissions are checked separately from the service contracts.
+The mapping alone establishes no result of a crypto routine.
+
 The [RV64 missing-output return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyReached.lean)
 uses the selected checker state all the way through SignatureHash.
 The branch at +1278 reads the checked relocation for uint256::ONE.
