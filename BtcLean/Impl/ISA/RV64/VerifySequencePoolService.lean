@@ -106,8 +106,8 @@ def move (s : State) : State :=
     if off.toNat < (s.regs 12).toNat then s.mem (s.regs 11 + off) else s.mem a⟩
 
 /-- The linked allocation and sized-delete entries share a service
-with the resolved fill, move, signature growth, header copy, signature release
-checker key copy and the missing-output digest copy calls. -/
+with the resolved fill, move, signature growth, header copy, signature release,
+checker key copy, missing-output digest copy and two DER scalar copies. -/
 def respond (s : State) : Option State :=
   if s.pc = 0x5300 then some (move s)
   else if s.pc = fill ∧ s.regs 11 = 0 ∧ (s.regs 12 = 32 ∨ s.regs 12 = 19) then
@@ -128,6 +128,12 @@ def respond (s : State) : Option State :=
     some (move s)
   else if s.pc = 0x5700 ∧ s.regs 1 = coreRV64SignatureHashBase + 1298 ∧
       s.regs 10 = s.regs 2 + 864 ∧ s.regs 11 = coreRV64LegacyOneBase ∧ s.regs 12 = 32 then
+    some (move s)
+  else if s.pc = 0x5700 ∧ s.regs 1 = coreRV64ParseDerLaxBase + 316 ∧
+      s.regs 10 = s.regs 2 + 8 ∧ s.regs 11 = signatureBuffer + 4 ∧ s.regs 12 = 32 then
+    some (move s)
+  else if s.pc = 0x5700 ∧ s.regs 1 = coreRV64ParseDerLaxBase + 550 ∧
+      s.regs 10 = s.regs 2 + 40 ∧ s.regs 11 = signatureBuffer + 38 ∧ s.regs 12 = 32 then
     some (move s)
   else none
 
