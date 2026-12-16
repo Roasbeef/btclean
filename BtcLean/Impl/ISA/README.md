@@ -2509,6 +2509,11 @@ Checked claims:
   outpoint, one zero byte and the original four-byte sequence.
   [Both examples](X86/VerifyUnlockInputSelectedExamples.lean)
   reach input two with 123 bytes buffered.
+* [X86.Verify.SequencePool.KeyHash.existsInputs_of_weight](X86/VerifyUnlockInputsWitness.lean)
+  follows both checked passes over the selected script and all
+  remaining unselected inputs. At the first output branch,
+  [both examples](X86/VerifyUnlockInputsExamples.lean) have the
+  same 153 bytes of their signing preimage buffered.
 * [X86.Verify.SequencePool.KeyHash.existsLegacySingle_of_weight](X86/VerifyUnlockLegacySingleReach.lean)
   follows the missing-output SINGLE through the linked constant
   loads, stores, guard comparison, register restores and return.

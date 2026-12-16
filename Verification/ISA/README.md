@@ -9279,6 +9279,33 @@ takes 36. The selected script scan and later writes, digest and
 returned verdict remain beyond this prefix.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockInputSelectedExamples`.
 
+The [selected script](../../BtcLean/Impl/ISA/X86/VerifyUnlockScanCode.lean)
+uses inline storage. Its initial OP_DUP byte distinguishes the
+actual data from a pointer back to the object. The processed script
+has 25 bytes, or four when FindAndDelete removes the hash push.
+
+[Both passes](../../BtcLean/Impl/ISA/X86/VerifyUnlockScanWalk.lean)
+execute the linked GetScriptOp call at every token and once more
+at the empty suffix. The first counts zero separators, so the
+length call receives the script's original size. The second
+advances the iterator to the actual end, even when the hash payload
+contains an opcode byte. The [payload call](../../BtcLean/Impl/ISA/X86/VerifyUnlockScanPayload.lean)
+uses the saved start and the final iterator to submit the exact bytes.
+
+After the selected sequence and any later records, the
+[full input loop](../../BtcLean/Impl/ISA/X86/VerifyUnlockInputsWitness.lean)
+reaches `SignatureHash +960`. Every input has four independent
+scratch choices. The selected script payload has an additional one.
+Each call retains the 4 KiB scratch allowance. The checked frame
+preserves the caller's saved registers and data outside the 4896-byte
+nested scratch and local area.
+
+[Both examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockInputsExamples.lean)
+reach the same first 153 bytes of the 172-byte signing preimage.
+The output records, lock time, method, digest and returned verdict
+lie beyond this exit.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockInputsExamples`.
+
 For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
 the two pinned loads and stores copy all thirty-two special digest
 bytes. A matching guard permits the shared epilogue to restore the

@@ -39,7 +39,7 @@ length and returns to the supplied link in that caller. -/
 def InputLength (s call out : State) (link : Word) (n : Nat) (bytes : List UInt8)
     (first second : Memory) : Prop :=
   CheckedTrace permissions s call ∧ readLE call.mem writerLink 8 = link ∧
-    CompactRun call out n bytes first second
+    CompactRun call out n bytes first second ∧ InputFrame s.mem call.mem
 
 /-- The linked length write keeps the selection and cursor. The saved
 return address and all other disjoint caller bytes survive the helper. -/
@@ -67,7 +67,7 @@ theorem InputCursor.compact (h : InputCursor body i coin hash signature j bytes 
   obtain ⟨last, exit⟩ := run.exit
   obtain ⟨a, b, c, d⟩ := regs
   obtain ⟨bx, _, _, r13, r14, r15⟩ := exit.kept
-  exact ⟨out, ⟨path, back, run⟩, exit.caller.1.trans back, exit.frame,
+  exact ⟨out, ⟨path, back, run, frame⟩, exit.caller.1.trans back, exit.frame,
     h.after (frame.trans (InputFrame.compact exit.frame))
       ⟨exit.caller.2, r15.trans a, r14.trans b, bx.trans c, r13.trans d, exit.thread⟩
       exit.data⟩
