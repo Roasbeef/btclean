@@ -853,6 +853,14 @@ read every token and check the empty suffix. The earlier caller uses
 the equal-index special case. This result starts at the scanner head.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
 
+[The x86-64 output amount](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeOutputFirst.lean)
+uses the measured count, selected index and SINGLE flag. Earlier
+SINGLE positions build a 40-byte local blank with an all-ones amount
+and a zero inline length. Other positions use the original output
+row. The active call retains the appropriate +2031 or +2089 link and
+submits the eight measured bytes before processing the script.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockModeOutputFirst`.
+
 [The x86-64 effective output count](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeOutputCountReach.lean)
 comes from the saved mode and either the selected input index or the
 original vector length. NONE returns to +981 with a zero count. Other

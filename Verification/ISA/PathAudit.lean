@@ -1174,6 +1174,18 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyPreserved
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionTest
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionReach
 import BtcLean.Impl.ISA.X86.EvalLegacyAllCall
+import BtcLean.Impl.ISA.X86.EvalLegacyModeOutputChoice
+import BtcLean.Impl.ISA.X86.EvalLegacyModeBlank
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeOutputPosition
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeOutputCall
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeOutputLocal
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeOutputSlots
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeOutputLive
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeOutputSave
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeOutputWrite
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeOutputAmount
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeOutputSubmit
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeOutputFirst
 import BtcLean.Impl.ISA.X86.EvalLegacyModeOutput
 import BtcLean.Impl.ISA.X86.EvalLegacyModeOutputCount
 import BtcLean.Impl.ISA.X86.VerifyUnlockModeOutputSource
@@ -14393,6 +14405,7 @@ private def forEachClassifiedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.existsTrailer_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.trailerExamples,
     ``ISA.X86.Verify.SequencePool.KeyHash.IndexedScan.complete,
+    ``ISA.X86.Verify.SequencePool.KeyHash.reachModeAmount_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.reachModeOutputCount_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsModeOutputCount_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.noneOutputCount,
@@ -42825,6 +42838,103 @@ run_cmd
           ``ISA.X86.Eval.LegacyHash.scanCall,
           ``ISA.X86.Eval.LegacyHash.scanAgain,
           ``ISA.X86.Eval.LegacyHash.endScan] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.reachModeAmount_of_weight then
+      for (caller, parts) in [
+          (``ISA.X86.Verify.SequencePool.KeyHash.reachModeAmount_of_weight, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.reachModeOutputCount,
+            ``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.agrees,
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputCount.position,
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputPosition.submit]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputCount.position, [
+            ``ISA.X86.Eval.LegacyHash.outputTest,
+            ``ISA.X86.Eval.LegacyHash.modeOutputStart,
+            ``ISA.X86.Eval.LegacyHash.outputResume,
+            ``ISA.Core.Legacy.outputCount_valid]),
+          (``ISA.X86.Eval.LegacyHash.modeOutputStart, [
+            ``ISA.X86.Eval.LegacyHash.outputModes,
+            ``ISA.X86.Eval.LegacyHash.singleFlag]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputPosition.enter, [
+            ``ISA.X86.Eval.LegacyHash.modeOutputChoice,
+            ``ISA.X86.Eval.LegacyHash.blankOutputCall,
+            ``ISA.X86.Eval.LegacyHash.outputCall,
+            ``ISA.X86.Verify.SequencePool.KeyHash.substitutes,
+            ``ISA.X86.Verify.SequencePool.KeyHash.rowReadable,
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputSource.fields]),
+          (``ISA.X86.Eval.LegacyHash.modeOutputChoice, [
+            ``ISA.X86.Eval.LegacyHash.outputChoice,
+            ``ISA.X86.Eval.LegacyHash.singleFlag,
+            ``ISA.X86.Eval.LegacyHash.lowCount]),
+          (``ISA.X86.Eval.LegacyHash.blankOutputCall, [
+            ``ISA.X86.Eval.LegacyHash.blankObject,
+            ``ISA.X86.Eval.Payload.textAway]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputSource.install, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.rowHeap_local,
+            ``ISA.X86.Verify.SequencePool.KeyHash.CompactImages.after,
+            ``ISA.X86.Verify.SequencePool.KeyHash.OutputImages.after]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputPosition.save, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputPosition.enter,
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeRowCall.slots,
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputSource.install,
+            ``ISA.X86.Eval.RowWriter.save,
+            ``ISA.X86.Verify.SequencePool.KeyHash.rowSavedFrame,
+            ``ISA.X86.Verify.SequencePool.KeyHash.blankObject_fields,
+            ``ISA.X86.Verify.SequencePool.KeyHash.rowHeap_local,
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputSource.after]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.ModeRowCall.slots, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.rowSavedFrame,
+            ``ISA.X86.Verify.SequencePool.KeyHash.rowAmount,
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeRowSlots]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputPosition.submit, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputPosition.save,
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputSource.amount,
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeRowLive.amount,
+            ``ISA.Spend.SerializerOutputs.bound]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputSource.amount, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputSource.fields,
+            ``ISA.X86.Verify.SequencePool.KeyHash.rowAmount,
+            ``ISA.X86.Verify.SequencePool.KeyHash.substitutes,
+            ``ISA.Core.Legacy.outputValue]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.ModeRowLive.amount, [
+            ``ISA.X86.Eval.RowWriter.amount,
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeRowLive.write,
+            ``ISA.SerializerWord.read64]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.ModeRowLive.write, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeRowLive.push,
+            ``ISA.X86.Verify.SequencePool.KeyHash.writerEntry,
+            ``ISA.X86.Verify.SequencePool.KeyHash.WriterEntry.extend,
+            ``ISA.X86.Verify.SequencePool.KeyHash.WriterReceipt.rowFrame,
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeRowLive.after]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.ModeRowLive.after, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputSource.after,
+            ``ISA.X86.Verify.SequencePool.KeyHash.ModeRowSlots.after,
+            ``ISA.X86.Verify.SequencePool.KeyHash.RowFrame.push])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.GetOp.checked_getScriptOp,
+          ``ISA.X86.Verify.SequencePool.KeyHash.ModeCursor.walk,
+          ``ISA.X86.Verify.SequencePool.KeyHash.ModeCursor.writeScript,
+          ``ISA.X86.Verify.SequencePool.KeyHash.ModeCursor.other,
+          ``ISA.X86.Eval.LegacyHash.modeOutputCount,
+          ``ISA.X86.Eval.LegacyHash.singleCount,
+          ``ISA.X86.Eval.LegacyHash.lowOutputCount,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CompactEntry.run,
+          ``ISA.X86.Eval.LegacyHash.modeOutputChoice,
+          ``ISA.X86.Eval.LegacyHash.blankOutputCall,
+          ``ISA.X86.Eval.LegacyHash.outputCall,
+          ``ISA.X86.Verify.SequencePool.KeyHash.ModeOutputPosition.submit,
+          ``ISA.X86.Verify.SequencePool.KeyHash.WriterEntry.extend,
+          ``ISA.X86.Verify.SequencePool.KeyHash.writerReply,
+          ``ISA.X86.Verify.SequencePool.KeyHash.writeReply,
+          ``ISA.Core.Legacy.record_step,
+          ``ISA.Core.Legacy.outputCount_eq,
+          ``ISA.Core.Legacy.output_start,
+          ``ISA.Core.Legacy.outputValue,
+          ``BtcLean.Script.Sighash.legacyPreimage] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.reachModeOutputCount_of_weight then
       for (caller, parts) in [
