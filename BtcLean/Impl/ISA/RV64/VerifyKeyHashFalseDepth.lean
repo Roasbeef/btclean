@@ -52,22 +52,26 @@ structure FalseDepth (hash signature key : List UInt8) (ptr address : Word)
   /-- The next instruction advances the opcode position. -/
   pc : z.pc = coreRV64EvalScriptBase + 508
 
-/-- Publishing the empty vector leaves the main stack at depth one
-and the alternate stack empty, so the interpreter resumes its loop. -/
-theorem FalseSelected.depth
-    (h : FalseSelected hash signature key ptr address (headers 4) s w)
-    (size : hash.length = 20) :
-    ∃ z, FalseDepth hash signature key ptr address s z := by
-  obtain ⟨t, u, v, x, failed, ret, result, released, steps, keep, same⟩ := h.path
+/-- After selecting the empty result in an available slot, publishing
+it and checking both stack depths brings the interpreter to its loop. -/
+theorem AtResult.falseDepth
+    (result : AtResult hash signature key ptr address (headers 4) false v)
+    (size : hash.length = 20)
+    (released : OperandsReleased signature key ptr address (headers 4) v x)
+    (steps : CheckedTrace permissions x w) (keep : DepthRegs x.regs w.regs) (same : w.mem = x.mem)
+    (here : w.pc = coreRV64EvalScriptBase + 7474)
+    (slot : w.regs 25 = headers 4) (source : w.regs 26 = booleanVector false) :
+    ∃ z, CheckedTrace permissions x z ∧ LoopRegs v.regs z.regs ∧
+      z.mem = falseStack v.mem ∧ z.pc = coreRV64EvalScriptBase + 508 := by
   obtain ⟨_, first, last⟩ := released.path
   have image := (last.image (first.image result.active.image)).trace steps
   obtain ⟨_, dst, _, regs⟩ := result.active.regs
   have top := regs.1.1
   have head := regs.1.2.2.2.1.trans dst
   have before := released.regs.trans keep
-  obtain ⟨y, push, pc, pub, mem⟩ := publishFalse image size h.pc
+  obtain ⟨y, push, pc, pub, mem⟩ := publishFalse image size here
     ((before.1 2 (by decide)).trans top) ((before.1 9 (by decide)).trans head)
-    h.slot h.source (same.trans released.mem) result.op
+    slot source (same.trans released.mem) result.op
   have live := before.trans pub
   obtain ⟨_, _, _, _, _, alt, stop, _⟩ := result.active.control
   obtain ⟨mapped, ex⟩ := (image.trace push).interpreter size
@@ -81,7 +85,18 @@ theorem FalseSelected.depth
       (by rw [mem, falseStack_read _ (away (by decide)) (away (by decide))
         (away (by decide)), stop])
   rw [← pc] at check
-  exact ⟨z, ⟨t, u, v, x, failed, ret, result, released, (steps.trans push).trans check,
-    fun i hi => (kept i hi).trans (live.1 i hi), after.trans mem⟩, loc⟩
+  exact ⟨z, (steps.trans push).trans check, fun i hi => (kept i hi).trans (live.1 i hi),
+    after.trans mem, loc⟩
+
+/-- Publishing the empty vector leaves the main stack at depth one
+and the alternate stack empty, so the interpreter resumes its loop. -/
+theorem FalseSelected.depth
+    (h : FalseSelected hash signature key ptr address (headers 4) s w)
+    (size : hash.length = 20) :
+    ∃ z, FalseDepth hash signature key ptr address s z := by
+  obtain ⟨t, u, v, x, failed, ret, result, released, steps, keep, same⟩ := h.path
+  obtain ⟨z, path, regs, mem, pc⟩ :=
+    result.falseDepth size released steps keep same h.pc h.slot h.source
+  exact ⟨z, ⟨t, u, v, x, failed, ret, result, released, path, regs, mem⟩, pc⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

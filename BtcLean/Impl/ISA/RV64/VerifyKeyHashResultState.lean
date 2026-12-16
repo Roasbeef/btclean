@@ -61,9 +61,13 @@ structure AtResult (hash signature key : List UInt8) (ptr address array : Word)
 
 /-- The interpreter resumes with its original control fields, both
 vectors, empty reader, cursor and the one new signature result. -/
-theorem HelperReturned.resume (h : HelperReturned result t u v)
+theorem HelperReturned.resumeWith (h : HelperReturned result t u v)
     (call : AtSigCall hash signature key ptr address array s t)
-    (before : HelperReads t.mem u.mem)
+    (read : ∀ {a : Word} {k : Nat},
+      DisjointRead 0x7000 1632 a k → DisjointRead (child sp) 16 a k →
+      DisjointRead (child sp + 202) 1 a k → DisjointRead Core.SequencePool.signatureBuffer 784 a k →
+      readLE v.mem a k = readLE s.mem a k)
+    (callerFrame : PreservesCaller s.mem v.mem)
     (memory : CodeMemory hash signature key ptr address array t.regs u.mem) :
     AtResult hash signature key ptr address array result v := by
   obtain ⟨_, _, _, op, header, entry⟩ := call.entry
@@ -75,19 +79,19 @@ theorem HelperReturned.resume (h : HelperReturned result t u v)
       readLE v.mem (child sp + 24 + word i) 8 =
       readLE s.mem (child sp + 24 + word i) 8 := by
     intro i hi
-    apply h.read call before
+    apply read
     all_goals exact (show DisjointRead _ _ (child sp + 24) 96 from away (by decide)).field i 8 hi
   have high : ∀ i : Nat, i + 8 ≤ 144 →
       readLE v.mem (child sp + 208 + word i) 8 =
       readLE s.mem (child sp + 208 + word i) 8 := by
     intro i hi
-    apply h.read call before
+    apply read
     all_goals exact (show DisjointRead _ _ (child sp + 208) 144 from away (by decide)).field i 8 hi
   have readerOk : Core.Output.Header v.mem (child sp + 312)
       (reader 20) (reader 20) (reader 20 + 20) := by
     apply header.after
     intro i hi
-    apply h.read call before
+    apply read
     all_goals exact (show DisjointRead _ _ (child sp + 312) 24 from away (by decide)).field i 8 hi
   have code : ImageAt hash v.mem := by
     obtain ⟨pre, out, trace, _, last, rfl⟩ := h.path
@@ -101,9 +105,19 @@ theorem HelperReturned.resume (h : HelperReturned result t u v)
       (low 88 (by decide)).trans policy, (high 128 (by decide)).trans first,
       (high 136 (by decide)).trans last, slots.after ⟨low 24 (by decide), low 32 (by decide),
         low 56 (by decide), low 64 (by decide)⟩⟩,
-    prior.baseVersion, ⟨r, dst, obj, caller.change (h.caller (s := s) call before), values⟩,
+    prior.baseVersion, ⟨r, dst, obj, caller.change callerFrame, values⟩,
     (high 0 (by decide)).trans entry.current, ⟨_, readerOk⟩, h.store memory⟩
-  exact (h.read call before (away (by decide)) (away (by decide))
+  exact (read (away (by decide)) (away (by decide))
     (away (by decide)) (away (by decide))).trans op
+
+/-- A helper using only the retired scanner frame and temporary
+allocation can resume the same interpreter with its decision. -/
+theorem HelperReturned.resume (h : HelperReturned result t u v)
+    (call : AtSigCall hash signature key ptr address array s t)
+    (before : HelperReads t.mem u.mem)
+    (memory : CodeMemory hash signature key ptr address array t.regs u.mem) :
+    AtResult hash signature key ptr address array result v := by
+  apply h.resumeWith call _ (h.caller call before) memory
+  exact fun gap => h.read call before (gap.storeField 1056 576 (by decide))
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

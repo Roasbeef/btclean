@@ -5361,6 +5361,24 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 public parser-failure return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubWitness.lean)
+starts from the same selected transaction and two pushes. A matching
+key with recognized shape reaches the legacy hash return when the
+SINGLE index has no matching output. After either a failed SEC1 parse
+or an empty signature body, the checker releases the signature copy
+with its original allocation size. Its result survives that call.
+
+The helper stores a false byte and returns one to EvalScript. The
+interpreter releases both operands, publishes one empty item and
+finishes normally. VerifyScript tests the empty item, releases the
+array and returns zero with error two. The early bad-shape proof
+and this path use the same interpreter proof after the decision byte.
+`RejectsSingle.witness` exhibits the public return after instantiating
+the parser calls. The theorem covers clear flags and a selected
+input in a block within the weight limit.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashPubWitness`.
+
 The [RV64 verifier rejection](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubReject.lean)
 starts at the same post-hash checker state. A failed SEC1 result returns
 zero directly. A successful parse followed by a signature containing

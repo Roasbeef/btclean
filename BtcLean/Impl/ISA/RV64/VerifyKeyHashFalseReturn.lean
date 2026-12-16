@@ -48,7 +48,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- After the verifier reads the null item, it reports error two,
 releases the original array and returns zero to its caller. -/
-theorem FalseEval.finish (h : FalseEval hash signature key ptr address array s out)
+theorem FalseOutput.finish (h : FalseOutput hash signature key ptr address array v out)
     (size : hash.length = 20) :
     Verify.ThroughStack permissions live respond coreRV64VerifyScriptBase sp array 4 [] out
       (fun w => w.pc = regs 1 ∧ GetOp.Restored regs w.regs ∧ w.regs 10 = 0 ∧
@@ -86,5 +86,16 @@ theorem FalseEval.finish (h : FalseEval hash signature key ptr address array s o
   have err : Span live 0x4000 4 := kept (by decide)
   rw [same.read err, readLE_store32]
   rfl
+
+/-- After an early key failure, the verifier releases the original
+array and returns false with error two. -/
+theorem FalseEval.finish (h : FalseEval hash signature key ptr address array s out)
+    (size : hash.length = 20) :
+    Verify.ThroughStack permissions live respond coreRV64VerifyScriptBase sp array 4 [] out
+      (fun w => w.pc = regs 1 ∧ GetOp.Restored regs w.regs ∧ w.regs 10 = 0 ∧
+        (readLE w.mem 0x4000 4).truncate 32 = 2 ∧
+        Keeps live (storeLE 4 out.mem 0x4000 2) w.mem) := by
+  obtain ⟨_, result⟩ := h.output
+  exact result.finish size
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

@@ -49,12 +49,12 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The returned stack has one null item and the original four-slot
 array, disjoint from the verifier's live memory. -/
-theorem FalseEval.headersAt (h : FalseEval hash signature key ptr address array s out) :
+theorem FalseOutput.headersAt (h : FalseOutput hash signature key ptr address array v out) :
     Core.Output.Header out.mem (sp + 56) array (array + 24) (array + 96) ∧
     Core.Output.Header out.mem array 0 0 0 ∧
     Core.Heap.Fresh live permissions.readable permissions.writable 0 0 array 96 := by
   obtain ⟨rfl, z, depth, _, _, _, _, _, _, mem⟩ := h
-  obtain ⟨_, _, v, _, _, _, result, _, _, _, stack⟩ := depth.path
+  obtain ⟨_, result, _, _, _, stack, _⟩ := depth
   obtain ⟨head, slot⟩ := falseStack_header result.active.store.header
   have frame : DisjointRead 0x4000 4 (sp + 56) 24 := away (by decide)
   have buffer : DisjointRead 0x4000 4 (headers 4) 24 := away (by decide)
@@ -62,5 +62,14 @@ theorem FalseEval.headersAt (h : FalseEval hash signature key ptr address array 
   exact ⟨head.after fun i hi => (frame.field i 8 hi).read_store ..,
     slot.after fun i hi => (buffer.field i 8 hi).read_store ..,
     Eval.Payload.freshPrior result.active.store.contents.2.2 fun _ old => .inl old⟩
+
+/-- After a bad key shape, the caller has one null item in the
+original four-slot allocation. -/
+theorem FalseEval.headersAt (h : FalseEval hash signature key ptr address array s out) :
+    Core.Output.Header out.mem (sp + 56) array (array + 24) (array + 96) ∧
+    Core.Output.Header out.mem array 0 0 0 ∧
+    Core.Heap.Fresh live permissions.readable permissions.writable 0 0 array 96 := by
+  obtain ⟨_, result⟩ := h.output
+  exact result.headersAt
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

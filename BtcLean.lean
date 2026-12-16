@@ -696,6 +696,14 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubDerLeave
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubDerAfter
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubDerEmpty
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubReject
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubDispose
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubPreserved
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubRelease
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubReads
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubResult
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubAfter
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubSingle
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubWitness
 import BtcLean.Impl.ISA.RV64.VerifySplitPreserve
 import BtcLean.Impl.ISA.RV64.VerifySplitReady
 import BtcLean.Impl.ISA.RV64.VerifySplitLibrary

@@ -50,7 +50,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The verifier tests the empty top item and writes the false-result
 error before starting destruction of the four-slot array. -/
-theorem FalseEval.test (h : FalseEval hash signature key ptr address array s out)
+theorem FalseOutput.test (h : FalseOutput hash signature key ptr address array v out)
     (size : hash.length = 20) :
     Verify.Cleanup permissions live coreRV64VerifyScriptBase sp 0x6028 0xc0ffee regs out.mem ∧
     CheckedArrives permissions out (fun a => a.pc = coreRV64VerifyScriptBase + 380 ∧
@@ -78,5 +78,15 @@ theorem FalseEval.test (h : FalseEval hash signature key ptr address array s out
       (fun _ => status) env.code.2.1
   rw [← loc, ← mem] at path
   exact ⟨env, start, steps.trans path, dest, ready, written⟩
+
+/-- The failed key shape leads to the same checked empty-item
+test and error report. -/
+theorem FalseEval.test (h : FalseEval hash signature key ptr address array s out)
+    (size : hash.length = 20) :
+    Verify.Cleanup permissions live coreRV64VerifyScriptBase sp 0x6028 0xc0ffee regs out.mem ∧
+    CheckedArrives permissions out (fun a => a.pc = coreRV64VerifyScriptBase + 380 ∧
+      Verify.Ready regs sp 0x6028 0 a.regs ∧ a.mem = storeLE 4 out.mem 0x4000 2) := by
+  obtain ⟨_, result⟩ := h.output
+  exact result.test size
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashFalseExit
   EvalScript. The public verifier will inspect the result separately.
 
   Checked claims:
+  * Either cause of a false decision uses the same interpreter suffix.
   * The malformed matching key reaches the original verifier with
     a null top item, the status cleared and the reader released.
 -/
@@ -46,15 +47,37 @@ def FalseEval (hash signature key : List UInt8) (ptr address array : Word)
   array = headers 4 ∧
     ∃ z, FalseDepth hash signature key ptr address s z ∧ NormalExit hash z out
 
-/-- The depth check leads to a normal return with the empty result
-still in the first slot. -/
-theorem FalseDepth.exit (h : FalseDepth hash signature key ptr address s z)
-    (size : hash.length = 20) :
-    ∃ out, FalseEval hash signature key ptr address (headers 4) s out := by
-  obtain ⟨_, _, v, _, _, _, result, released, steps, keep, mem⟩ := h.path
+/-- The interpreter releases both operands after a false byte,
+publishes an empty vector, checks the depth and returns normally. -/
+def FalseOutput (hash signature key : List UInt8) (ptr address array : Word)
+    (v out : State) : Prop :=
+  array = headers 4 ∧ ∃ z,
+    (∃ x, AtResult hash signature key ptr address (headers 4) false v ∧
+      OperandsReleased signature key ptr address (headers 4) v x ∧
+      CheckedTrace permissions x z ∧ Eval.Dup.LoopRegs v.regs z.regs ∧
+      z.mem = falseStack v.mem ∧ z.pc = coreRV64EvalScriptBase + 508) ∧
+    NormalExit hash z out
+
+/-- The earlier key-shape failure uses the same interpreter suffix
+from the actual false decision byte onward. -/
+theorem FalseEval.output {out : State} (h : FalseEval hash signature key ptr address array s out) :
+    ∃ v, FalseOutput hash signature key ptr address array v out := by
+  obtain ⟨arr, z, depth, exit⟩ := h
+  obtain ⟨_, _, v, x, _, _, result, released, steps, keep, mem⟩ := depth.path
+  exact ⟨v, arr, z, ⟨x, result, released, steps, keep, mem, depth.pc⟩, exit⟩
+
+/-- A false decision at the loop head leads to the normal EvalScript
+return with the original caller and the cleared error word. -/
+theorem AtResult.falseExit
+    (result : AtResult hash signature key ptr address (headers 4) false v)
+    (size : hash.length = 20)
+    (released : OperandsReleased signature key ptr address (headers 4) v x)
+    (steps : CheckedTrace permissions x z) (keep : Eval.Dup.LoopRegs v.regs z.regs)
+    (mem : z.mem = falseStack v.mem) (pc : z.pc = coreRV64EvalScriptBase + 508) :
+    ∃ out, NormalExit hash z out := by
   obtain ⟨_, first, last⟩ := released.path
   have image := (last.image (first.image result.active.image)).trace steps
-  obtain ⟨r, caller, next⟩ := result.advanceFalse image size h.pc keep mem
+  obtain ⟨r, caller, next⟩ := result.advanceFalse image size pc keep mem
   obtain ⟨_, _, _, _, _, alt, stop, _⟩ := result.active.control
   obtain ⟨out, ok⟩ := caller.normalExit image size next
     (by rw [mem, falseStack_read _ (away (by decide)) (away (by decide))
@@ -62,6 +85,27 @@ theorem FalseDepth.exit (h : FalseDepth hash signature key ptr address s z)
     (by rw [mem, falseStack_read _ (away (by decide)) (away (by decide))
       (away (by decide)), stop])
     (by rw [mem]; exact falseStack_reader result.readerHeader)
+  exact ⟨out, ok⟩
+
+/-- With four slots, the interpreter takes the empty-vector branch
+from any actual false decision and returns with one empty item. -/
+theorem AtResult.reject (result : AtResult hash signature key ptr address (headers 4) false v)
+    (size : hash.length = 20) :
+    ∃ out, FalseOutput hash signature key ptr address (headers 4) v out := by
+  obtain ⟨x, released⟩ := result.consume size
+  obtain ⟨w, steps, pc, slot, source, _, keep, same⟩ := released.select result size
+  obtain ⟨z, path, regs, mem, here⟩ :=
+    result.falseDepth size released steps keep same pc slot source
+  obtain ⟨out, exit⟩ := result.falseExit size released path regs mem here
+  exact ⟨out, rfl, z, ⟨x, result, released, path, regs, mem, here⟩, exit⟩
+
+/-- The depth check leads to a normal return with the empty result
+still in the first slot. -/
+theorem FalseDepth.exit (h : FalseDepth hash signature key ptr address s z)
+    (size : hash.length = 20) :
+    ∃ out, FalseEval hash signature key ptr address (headers 4) s out := by
+  obtain ⟨_, _, v, _, _, _, result, released, steps, keep, mem⟩ := h.path
+  obtain ⟨out, ok⟩ := result.falseExit size released steps keep mem h.pc
   exact ⟨out, rfl, z, h, ok⟩
 
 /-- For two legal pushes with a matching malformed key, every
