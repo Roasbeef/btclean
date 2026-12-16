@@ -4062,6 +4062,19 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyDriver_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyDriverRV64.lean)
+The RV64 driver copies the one-shot SHA result to a temporary
+at SP+64, then to its caller at SP+112. Both copies run four
+iterations of the same measured 72-byte loop. Each iteration
+uses eight checked byte loads and stores and compares the new
+source pointer with the end. The driver reloads the original
+link and restores 104 stack bytes. At +502 in the signing
+routine, the actual SP+8 contains the selected legacy digest.
+The original result pointer and verifier link are still present.
+The signer's own transfer and epilogue are checked separately
+as local instruction blocks.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyDriverRV64`.
+
 [KeyHashFixture.rvLegacySecond_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySecondRV64.lean)
 The RV64 one-shot SHA service reuses the original HASH160
 primitive's output and three argument stores. The actual +192
