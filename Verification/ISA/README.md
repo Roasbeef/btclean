@@ -2547,6 +2547,17 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyTagBuffer_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagBufferX86.lean)
+follows the actual uint32 hash through the shift, mask
+and loaded size table entry. Cell 91 reaches the +588 descriptor check
+and the size helper returns four and a nil slice to +85. The caller
+requests exactly four bytes with the loaded byte descriptor. For each
+private allocator stack the scoped response clears those bytes and
+resumes at +124. The callback links, writer arguments, full method and
+the transaction stream survive. Method encoding and its later SHA
+write remain separate.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyTagBufferX86`.
+
 [Spend.KeyHashFixture.xLegacyTagCall_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagCallX86.lean)
 follows the actual nil callback arm through the uint32
 argument copy. The two interface pairs and the uint32 type and
