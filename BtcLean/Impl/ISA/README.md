@@ -537,6 +537,9 @@ Checked claims:
   follows the exceptional digest and the original verifier through
   the nil-cache branch to the RV64 ECDSA verification primitive.
   Its three measured operands give the independent Script verdict.
+* [KeyHashFixture.rvLegacyInputWriter_of_weight](Spend/KeyHashLegacyInputWriterRV64.lean)
+  reaches the first input writer with the original outpoint and
+  edited script, including the selected row under ANYONECANPAY.
 * [KeyHashFixture.rvLegacyCountWritten_of_weight](Spend/KeyHashLegacyCountWrittenRV64.lean)
   writes the CompactSize length of the edited input list after
   the version, then checks the nil return to the serializer.

@@ -3784,6 +3784,17 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyInputWriter_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputWriterRV64.lean)
+On RV64, the ordinary signing encoder follows the nil count result
+to the actual +316 test, then calls the linked input writer with
+a +350 continuation. Its measured table slot identifies the edited
+record for the first effective input. The hash, index, counted script
+and sequence all come from that row. The same slot argument works
+at any active cursor. Separate back-edge and exhaustion lemmas
+require a completed input and prefix, respectively. This result
+stops on entry to the first input writer.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputWriterRV64`.
+
 [KeyHashFixture.rvLegacyCountWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCountWrittenRV64.lean)
 On RV64, the ordinary btcd encoder reaches the +258 continuation
 of the transaction body method. The version and CompactSize count of

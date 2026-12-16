@@ -1,0 +1,68 @@
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningInputsTest
+
+/-!
+  # The RV64 encoder locals held for an active input
+
+  Checked claims:
+  * All three cursor words are separate from the outgoing calls.
+  * The upper word interval and saved caller link retain these fields.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
+
+open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer
+open BtcLean.Impl.ISA.RV64.NewEngine BtcLean.Impl.ISA.RV64.Execute
+open BtcLean.Impl.ISA.Spend
+open BtcLean.Impl.ISA.Scan (Framed)
+
+set_option maxRecDepth 32768
+
+variable {m heap scratch : Memory} {t c a b u v : State}
+  {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
+
+open BtcLean.Script.Sighash
+
+variable {y z j s w x : State} {h sig : List UInt8} {input : TxIn}
+  {signature key : Script.Token} {tx : Tx}
+
+variable {d e f g k : State}
+
+open BtcLean.Impl.ISA.SerializerChannel (buffer)
+open BtcLean.Serialize
+
+variable {prior : List UInt8} {n : Nat}
+
+/-- The count and two saved cursors remain live during the input call. -/
+structure InputHeld (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+    (ptr : Word) (n : Nat) (m : Memory) : Prop where
+  /-- All caller data and edited inputs remain available. -/
+  ctx : WireBody tx i h sig method ptr m
+  /-- The original cursor points to a real input. -/
+  active : n < ctx.effective.inputs.val.length
+  /-- The lowest local holds the index before the call. -/
+  index : readLE m (bodySP + 80) 8 = word n
+  /-- The next word holds the effective count. -/
+  count : readLE m (bodySP + 88) 8 = word (inputCount tx.body method)
+  /-- The saved slot pointer is relative to the actual vector header. -/
+  address : readLE m (bodySP + 104) 8 = readLE m (signingSP + 80) 8 + word (8 * n)
+
+/-- Each nested call may change the outgoing argument area beneath the
+three words, provided it preserves the actual caller link and edited data. -/
+theorem InputHeld.after (held : InputHeld tx i h sig method ptr n m)
+    (above : WireAbove m heap (bodySP + 80).toNat)
+    (saved : readLE heap bodySP 8 = readLE m bodySP 8)
+    (data : SerializerData tx.body i method ptr
+      (LegacyInputs.keyHashScript h sig held.ctx.size) heap) :
+    InputHeld tx i h sig method ptr n heap := by
+  have upper : WireAbove m heap serializerSP.toNat := by
+    intro a k lo hi
+    exact above ((by decide : (bodySP + 80).toNat ≤ serializerSP.toNat).trans lo) hi
+  have ctx := held.ctx.restore upper saved (above (by decide) (by decide)) data
+  refine ⟨ctx, ?_, ?_, ?_, ?_⟩
+  · exact held.active
+  all_goals simp (disch := decide) only [above.read]
+  exacts [held.index, held.count, held.address]
+
+end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
