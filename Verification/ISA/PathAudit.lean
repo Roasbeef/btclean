@@ -909,6 +909,7 @@ import BtcLean.Impl.ISA.X86.EvalCheckerSigTransfer
 import BtcLean.Impl.ISA.X86.EvalCheckerHashCall
 import BtcLean.Impl.ISA.X86.EvalCheckerHashType
 import BtcLean.Impl.ISA.X86.EvalCheckerHashEntry
+import BtcLean.Impl.ISA.X86.CallRcx
 import BtcLean.Impl.ISA.X86.CallTable
 import BtcLean.Impl.ISA.X86.EvalCheckerCall
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerCall
@@ -4343,6 +4344,19 @@ run_cmd checkDirectEdges [
       (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.X86.Eval.Checker.AtHash.selected),
       (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.X86.Eval.Checker.AtHash.args),
       (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.X86.Eval.Checker.AtHash.stack),
+      (``ISA.X86.callRcx_decode, ``ISA.X86.decodeAt),
+      (``ISA.X86.callRcx_decode, ``ISA.SpendImages.btcdAMD64DoubleHashRaw),
+      (``ISA.X86.callRcx_decode, ``ISA.X86.Instruction.callRcx),
+      (``ISA.X86.callRcx_exit, ``ISA.X86.decodeBlock),
+      (``ISA.X86.callRcx_exit, ``ISA.X86.callRcx_decode),
+      (``ISA.X86.callRcx_forms, ``ISA.X86.decodeExact),
+      (``ISA.X86.callRcx_forms, ``ISA.X86.Instruction.callRcx),
+      (``ISA.X86.callRcx_allowed, ``ISA.X86.Allowed),
+      (``ISA.X86.callRcx_allowed, ``ISA.X86.UserSpan),
+      (``ISA.X86.callRcx_execute, ``ISA.X86.execute),
+      (``ISA.X86.callRcx_execute, ``ISA.X86.Instruction.callRcx),
+      (``ISA.X86.callRcx_execute, ``Btcd.RiscV.storeLE),
+      (``ISA.X86.callRcx_execute, ``Btcd.RiscV.readLE_store64),
       (``ISA.X86.callTable_decode, ``ISA.X86.decodeAt),
       (``ISA.X86.callTable_decode, ``ISA.EvalImages.coreAMD64EvalCheckSig),
       (``ISA.X86.callTable_decode, ``ISA.X86.Instruction.callTable),

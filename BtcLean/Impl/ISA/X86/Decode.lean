@@ -228,6 +228,10 @@ private def parse : Parser Instruction := do
       let _ ← byte
       let _ ← byte
       return .cmpByteReg (.mem false (some 2) none 0 0) 8
+  -- DoubleHashRaw calls the loaded closure entry in RCX.
+  if first == 0xff && (← get).head? == some 0xd1 then
+    let _ ← byte
+    return .callRcx
   -- The virtual call reads the target from the slot addressed by RAX.
   if first == 0xff && (← get).head? == some 0x10 then
     let _ ← byte

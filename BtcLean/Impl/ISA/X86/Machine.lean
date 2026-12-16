@@ -288,6 +288,11 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .jmpMem .. => none
   | .jmpReg target => some { s with pc := s.regs target }
   | .jmp disp => some { s with pc := next + BitVec.ofInt 64 disp }
+  | .callRcx =>
+    some { s with
+      pc := s.regs 1
+      regs := put s.regs 4 (sp - 8)
+      mem := storeLE 8 s.mem (sp - 8) next }
   | .callTable =>
     some { s with
       pc := readLE s.mem (s.regs 0) 8

@@ -1601,6 +1601,7 @@ import BtcLean.Impl.ISA.X86.EvalCheckerSigTransfer
 import BtcLean.Impl.ISA.X86.EvalCheckerHashCall
 import BtcLean.Impl.ISA.X86.EvalCheckerHashType
 import BtcLean.Impl.ISA.X86.EvalCheckerHashEntry
+import BtcLean.Impl.ISA.X86.CallRcx
 import BtcLean.Impl.ISA.X86.CallTable
 import BtcLean.Impl.ISA.X86.EvalCheckerCall
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerCall

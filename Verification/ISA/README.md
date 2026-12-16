@@ -7974,6 +7974,15 @@ The cache push reads the original word at RBX +32 before writing
 below RSP.
 Replay with `lake build BtcLean.Impl.ISA.X86.CheckerInstructions`.
 
+The [register call](../../BtcLean/Impl/ISA/X86/CallRcx.lean)
+at +163 of DoubleHashRaw ends the block, pushes the +165 link and
+transfers to RCX. The only required data access is a writable slot
+below RSP. The decoder accepts the exact pair `FF D1` and rejects
+the tested prefixes and adjacent register calls. This proves the
+instruction's behavior for any register contents. A caller proof
+must still identify the entry in RCX.
+Replay with `lake build BtcLean.Impl.ISA.X86.CallRcx`.
+
 The [indirect-call check](../../BtcLean/Impl/ISA/X86/CallTable.lean)
 decodes the two pinned bytes at +714 of EvalChecksig. It tests
 truncation, prefixes and other operands and proves that the

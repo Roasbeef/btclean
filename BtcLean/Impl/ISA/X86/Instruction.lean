@@ -76,6 +76,7 @@ inductive Instruction where
   | shrEcx3
   | repMovsq
   | pushRbx (disp : BitVec 64)
+  | callRcx
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86

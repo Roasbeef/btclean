@@ -49,7 +49,7 @@ inductive Block where
   deriving Lean.ToExpr
 
 private def boundary : Instruction → Bool
-  | .jcc .. | .jmp .. | .jmpReg .. | .jmpMem .. | .call .. | .callTable | .ret => true
+  | .jcc .. | .jmp .. | .jmpReg .. | .jmpMem .. | .call .. | .callTable | .callRcx | .ret => true
   | .repStosq | .repMovsq | .pushFrame .. | .pushRbx .. => true
   | .push .. | .movups .. | .movaps .. | .storeWord .. | .storeByte .. | .storeImmByte .. => true
   | .setcc _ d | .mov _ d _ | .add _ d _ | .sub _ d _ | .xor _ d _ | .band _ d _

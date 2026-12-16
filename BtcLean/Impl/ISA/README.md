@@ -2208,6 +2208,9 @@ Checked claims:
   checks the ECX shift, forward word copy, cache push and comparison
   against tag 4 in the ECDSA method. The copy checks both spans and
   preserves every byte outside its destination.
+* [X86.callRcx_execute](X86/CallRcx.lean) checks the two-byte
+  register call at +163 in DoubleHashRaw. It transfers to RCX and
+  pushes +165 while preserving flags and all registers except RSP.
 * [X86.callTable_execute](X86/CallTable.lean) proves that the
   unprefixed FF 10 at +714 in EvalChecksig reads the target word
   at RAX before pushing the continuation. The checked step requires

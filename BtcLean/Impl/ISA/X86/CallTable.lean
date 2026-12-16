@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.CoreSignatureImages
 
   Checked claims:
   * The two bytes at EvalChecksig +714 select this exact form.
-  * Prefixes, incomplete operands and other FF /2 modes remain unsupported.
+  * The decoder rejects the tested prefixes, incomplete operands and nearby modes.
   * Both memory permissions are required and only RSP and the link change
     in addition to the control transfer.
 -/
@@ -26,9 +26,9 @@ set_option maxRecDepth 65536 in
 theorem callTable_decode :
     decodeAt coreAMD64EvalCheckSig 714 = some (.callTable, 2) := by decide +kernel
 
-/-- Only the unprefixed memory operand at RAX is accepted here. Truncated
-and extended encodings, other bases, register, SIB, displacement and
-RIP-relative operands are excluded. The old indirect jump remains distinct. -/
+/-- The unprefixed memory operand at RAX decodes. The tested truncated and
+extended encodings, alternate base, CALL RAX, SIB, displacement and RIP-relative
+forms are excluded. The old indirect jump remains distinct. -/
 theorem callTable_forms :
     decodeExact [0xff, 0x10] = some .callTable ∧
     decodeExact [0xff] = none ∧ decodeExact [0xff, 0x10, 0] = none ∧
