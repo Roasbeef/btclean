@@ -2036,6 +2036,7 @@ import BtcLean.Impl.ISA.Spend.TxCopySigning
 import BtcLean.Impl.ISA.Spend.LegacyInputs
 import BtcLean.Impl.ISA.Spend.LegacyInputBytes
 import BtcLean.Impl.ISA.Spend.LegacyVerifierFrame
+import BtcLean.Impl.ISA.Spend.ScriptCrypto
 import BtcLean.Impl.ISA.Spend.LegacyVerifier
 import BtcLean.Impl.ISA.Spend.TxBodyAt
 import BtcLean.Impl.ISA.Spend.TxFixture

@@ -141,6 +141,11 @@ premise. This proves the data transformation separately from its
 execution in either client.
 Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyInputBytes`.
 
+[ScriptCrypto.verify](../../BtcLean/Impl/ISA/Spend/ScriptCrypto.lean)
+models clear-flags ECDSA verification over the key, DER prefix and
+digest in the received slices. The caller must establish each read,
+the linked entry and the effects of the return separately.
+
 [LegacyVerifier.At.after](../../BtcLean/Impl/ISA/Spend/LegacyVerifierFrame.lean)
 retains the selected index, method and all four verifier slices across
 a disjoint call frame. The caller supplies the transaction view in

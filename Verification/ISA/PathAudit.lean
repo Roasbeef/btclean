@@ -1494,6 +1494,7 @@ import BtcLean.Impl.ISA.Spend.PushWitness
 import BtcLean.Impl.ISA.Spend.SequenceBoundary
 import BtcLean.Impl.ISA.Spend.SequenceWitnessFour
 import BtcLean.Impl.ISA.Spend.LegacyVerifierFrame
+import BtcLean.Impl.ISA.Spend.ScriptCrypto
 import BtcLean.Impl.ISA.Spend.LegacyVerifier
 import BtcLean.Impl.ISA.Spend.TxRecord
 import BtcLean.Impl.ISA.Spend.TxRecordArray
@@ -7423,6 +7424,12 @@ private def forEachCheckedPath
             ``ISA.Spend.LegacyVerifier.At.digest, ``ISA.Spend.LegacyVerifier.At.encoding, ``ISA.Spend.LegacyVerifier.At.key, ``ISA.Spend.LegacyVerifier.At.last]),
           (``ISA.Spend.LegacyVerifier.At.digest, [``ISA.Spend.LegacyVerifier.At.code, ``ISA.Spend.TxRead.readBody, ``ISA.Spend.LegacyVerifier.At.transaction, ``ISA.Spend.LegacyVerifier.At.selected, ``ISA.Spend.LegacyVerifier.At.hashType]),
           (``ISA.Spend.LegacyVerifier.At.code, [``ISA.Spend.LegacyVerifier.At.signature, ``ISA.Spend.LegacyVerifier.At.program, ``ISA.Spend.findAndDelete_keyHashCode]),
+          (``ISA.Spend.ScriptCrypto.verify, [``ISA.ShaReply.argument,
+            ``BtcLean.Secp256k1.Ecdsa.verifyEncoded]),
+          (``ISA.Spend.ScriptCrypto.verify_reads, [``ISA.Spend.ScriptCrypto.verify,
+            ``ISA.ShaReply.argument, ``BtcLean.Secp256k1.Ecdsa.verifyEncoded]),
+          (``ISA.Spend.ScriptCrypto.verify_agrees, [``ISA.Spend.ScriptCrypto.verify_reads,
+            ``ISA.Spend.TxRead.slice, ``ISA.Spend.LegacyVerifier.digest]),
           (``ISA.Spend.LegacyVerifier.readPrefix, [``ISA.Spend.TxRead.readSlice]),
           (``ISA.Spend.LegacyVerifier.digest, [``ISA.Spend.TxRead.body, ``ISA.Spend.LegacyVerifier.scriptCode, ``BtcLean.Script.Sighash.legacyBody]),
           (``ISA.Spend.LegacyVerifier.scriptCode, [``ISA.Spend.TxRead.slice, ``BtcLean.Script.findAndDelete,

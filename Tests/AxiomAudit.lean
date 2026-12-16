@@ -855,6 +855,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.TxFixture.Loader.selectedData
 #assert_axioms BtcLean.Impl.ISA.Spend.TxRead.readSlice
 #assert_axioms BtcLean.Impl.ISA.Spend.TxRead.readBody
+#assert_axioms BtcLean.Impl.ISA.Spend.ScriptCrypto.verify_reads
+#assert_axioms BtcLean.Impl.ISA.Spend.ScriptCrypto.verify_agrees
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyVerifier.readPrefix
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyVerifier.At.code
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyVerifier.At.digest

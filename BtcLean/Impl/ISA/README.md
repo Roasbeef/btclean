@@ -2521,6 +2521,8 @@ Checked claims:
   encodes the selected script, the empty scripts at all other positions
   and the sequence updates in the original input order. The result
   agrees with the legacy digest's input bytes in every hash mode.
+* [ScriptCrypto.verify_agrees](Spend/ScriptCrypto.lean) relates three
+  received slices to the verifier's independent ECDSA check.
 * [LegacyVerifier.At.after](Spend/LegacyVerifierFrame.lean) preserves
   the legacy signing arguments across a disjoint frame when the engine
   retains the same transaction and nested data.
