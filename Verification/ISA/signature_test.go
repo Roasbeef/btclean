@@ -59,7 +59,8 @@ func TestSignatureDataExtent(t *testing.T) {
 	for name, size := range map[string]uint64{
 		errECDSAParse: 16, "ECDSAParseError": 16, transactionCheckerVTable: 80, errorStringITab: 32,
 		coreSecpContextSlot: 8, coreSecpContext: 208, coreLegacyOneSlot: 8, coreLegacyOne: 32,
-		writerAssert: 24, writerITab: 32, hashITab: 64,
+		coreContextGOT: 8,
+		writerAssert:   24, writerITab: 32, hashITab: 64,
 	} {
 		sec.Name = ""
 		if name == coreLegacyOne {
@@ -110,6 +111,39 @@ func TestContextTarget(t *testing.T) {
 		} {
 			if _, err := relativeTarget(machine, slot, object, rows); err == nil {
 				t.Errorf("%s: accepted %s context relocation", machine, name)
+			}
+		}
+	}
+}
+
+func TestLoadedContext(t *testing.T) {
+	const base = 0x1000
+	for machine, kind := range map[elf.Machine]uint64{
+		elf.EM_RISCV:  uint64(elf.R_RISCV_RELATIVE),
+		elf.EM_X86_64: uint64(elf.R_X86_64_RELATIVE),
+	} {
+		body := bytes.Repeat([]byte{0x5a}, 208)
+		a := elf.Rela64{Off: base + 168, Info: kind, Addend: 0x1234}
+		b := elf.Rela64{Off: base + 184, Info: kind, Addend: 0x5678}
+		call := func(rows []elf.Rela64) ([]byte, error) {
+			return loadedContext(machine, base, body, 0x1234, 0x5678, rows)
+		}
+		got, err := call([]elf.Rela64{{Off: base - 8}, b, a, {Off: base + 208}})
+		want := bytes.Repeat([]byte{0x5a}, 208)
+		copy(want[168:], []byte{0x34, 0x12, 0, 0, 0, 0, 0, 0})
+		copy(want[184:], []byte{0x78, 0x56, 0, 0, 0, 0, 0, 0})
+		if err != nil || !bytes.Equal(got, want) || !bytes.Equal(body, bytes.Repeat([]byte{0x5a}, 208)) {
+			t.Fatalf("%s: wrong context or changed source bytes: %v", machine, err)
+		}
+		for name, bad := range map[string][]elf.Rela64{
+			"missing": {a}, "duplicate": {a, b, a},
+			"wrong callback":    {a, {Off: b.Off, Info: kind, Addend: a.Addend}},
+			"overlapping start": {{Off: base - 7}, a, b},
+			"extra pointer":     {a, b, {Off: base + 32}},
+			"overlapping end":   {a, b, {Off: base + 207}},
+		} {
+			if _, err := call(bad); err == nil {
+				t.Errorf("%s: accepted %s", machine, name)
 			}
 		}
 	}

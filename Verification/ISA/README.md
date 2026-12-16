@@ -822,7 +822,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 354
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 357
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -936,12 +936,16 @@ The virtual slot 48 bytes after the first method names
 `VerifyECDSASignature` for the same transaction class, at 0x64ed34 on
 RV64 and 0x831710 on x86-64. Both pins include the matching
 `SignatureHash<CTransaction>`, `CPubKey::Verify`, the lax DER parser
-and the secp256k1 key parse, normalization and verification functions.
+and the secp256k1 public key parser, compact signature parser, signature
+normalization and verification functions. The lax DER parser calls the
+compact parser on a zeroed input before checking the signature length.
 The generator checks that the static context pointer has one relative
-relocation to the 208-byte object. The emitted data bytes precede
-relocation, including the context's internal callback fields. These
-bindings establish the targets. They supply no signing digest,
-parser result or signature verdict.
+relocation to the 208-byte object. The inventory hashes the original
+file bytes. The loaded context applies the two relative relocations
+at offsets 168 and 184 with zero load bias. They must name the default
+illegal-argument and error callbacks respectively. No other relocation
+can overlap this object. These bindings establish the targets. They
+supply no signing digest, parser result or signature verdict.
 
 The push operator calls local copies of `prevector::insert` at 0x3b96ac
 on RV64 and 0x517d80 on x86-64. The generator binds those copies,
@@ -975,6 +979,12 @@ checks that a single relative relocation at that word names the
 constant. For the input and output counts, the RV64 hash routine loads
 the inverses of 13 and 5 modulo 2^64. It first shifts the byte distances
 by three to account for the factor of eight in both record widths.
+
+The RV64 public key verifier reads a second GOT entry at 0xd071f8.
+Its relative relocation points to the static context slot at 0xd004a0.
+That slot in turn points to the context at 0xce7230. The extractor
+checks each relocation against its own ELF object and rejects any
+overlapping relocation. x86-64 addresses its context slot directly.
 
 [WitnessImages](../../BtcLean/Impl/ISA/WitnessImages.lean) records
 the bytes for `(*Engine).buildWitnessProgram`, `IsWitnessProgram`

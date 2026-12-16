@@ -123,6 +123,7 @@ const (
 
 const coreLegacyOne = "_ZN7uint2563ONEE"
 const coreLegacyOneSlot = "LegacyOneSlot"
+const coreContextGOT = "SecpContextGOT"
 const getScriptOp = "_Z11GetScriptOpRN9prevectorILj28EhjiE14const_iteratorES1_R10opcodetypePSt6vectorIhSaIhEE"
 const getSigOpCount = "_ZNK7CScript13GetSigOpCountEb"
 const operatorNew = "_Znwm"
@@ -312,7 +313,7 @@ var coreSymbols = []string{
 	buildSignatureScript, findAndDelete, checkSignatureEncoding, checkPubKeyEncoding,
 	checkECDSASignature, transactionCheckerVTable, prevectorInsert, prevectorChange,
 	coreSignatureHash, coreVerifyECDSASignature, corePubKeyVerify, coreParseDerLax,
-	coreSecpPubKeyParse, coreSecpSignatureNormalize, coreSecpVerify,
+	coreSecpPubKeyParse, coreSecpParseCompact, coreSecpSignatureNormalize, coreSecpVerify,
 	coreSecpContextSlot, coreSecpContext, coreLegacyOne,
 	coreShaCtor, coreShaWrite, coreShaFinalize,
 	coreRipemdCtor, coreRipemdWrite, coreRipemdFinalize,
@@ -425,7 +426,7 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 		if s.Size != 32 {
 			return nil, fmt.Errorf("%s: expected a 32-byte legacy digest", s.Name)
 		}
-	case coreSecpContextSlot, coreSecpContext, coreLegacyOneSlot:
+	case coreSecpContextSlot, coreSecpContext, coreLegacyOneSlot, coreContextGOT:
 		want := uint64(8)
 		if s.Name == coreSecpContext {
 			want = 208
@@ -728,7 +729,7 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = spend, "MoreStack"
 	case coreLegacyOne:
 		dst, suffix = coreHash, "LegacyOne"
-	case coreLegacyOneSlot, "InverseFive", "InverseThirteen", "Sha256IV", "Ripemd160IV":
+	case coreLegacyOneSlot, coreContextGOT, "InverseFive", "InverseThirteen", "Sha256IV", "Ripemd160IV":
 		dst, suffix = coreHash, symbol
 	case coreShaCtor:
 		dst, suffix = coreHash, "Sha256Ctor"
@@ -784,6 +785,8 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = coreSignature, "ParseDerLax"
 	case coreSecpPubKeyParse:
 		dst, suffix = coreSignature, "SecpPubKeyParse"
+	case coreSecpParseCompact:
+		dst, suffix = coreSignature, "SecpParseCompact"
 	case coreSecpSignatureNormalize:
 		dst, suffix = coreSignature, "SecpSignatureNormalize"
 	case coreSecpVerify:
@@ -985,22 +988,31 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		}
 		constants = evalConstants
 		if t.machine == elf.EM_RISCV {
-			// The RV64 SINGLE path reads uint256::ONE through a relocated GOT word.
-			slot := elf.Symbol{Name: coreLegacyOneSlot, Value: 0xd04f38, Size: 8, Info: byte(elf.STT_OBJECT)}
+			// Each RV64 GOT load has a unique relative relocation to its named object.
+			var got elf.SectionIndex
 			for i, section := range f.Sections {
 				if section.Name == ".got" {
-					slot.Section = elf.SectionIndex(i)
+					got = elf.SectionIndex(i)
 					break
 				}
 			}
-			if slot.Section == elf.SHN_UNDEF {
+			if got == elf.SHN_UNDEF {
 				log.Fatalf("%s: missing .got section", path)
 			}
-			addr := must(relativeTarget(t.machine, slot.Value, t.symbol(table, coreLegacyOne).Value, relocs))
-			fmt.Fprintln(coreHash, "\n/-- The relative relocation names the legacy constant before load bias. -/")
-			fmt.Fprintf(coreHash, "def %sLegacyOneTarget : BitVec 64 := %#x\n", t.name, addr)
-			names = append(names, slot.Name)
-			table = append(table, slot)
+			for _, ref := range []struct {
+				slot, target, name string
+				address            uint64
+			}{
+				{coreLegacyOneSlot, coreLegacyOne, "LegacyOne", 0xd04f38},
+				{coreContextGOT, coreSecpContextSlot, "SecpContextGOT", 0xd071f8},
+			} {
+				slot := elf.Symbol{Name: ref.slot, Value: ref.address, Size: 8, Info: byte(elf.STT_OBJECT), Section: got}
+				addr := must(relativeTarget(t.machine, slot.Value, t.symbol(table, ref.target).Value, relocs))
+				fmt.Fprintf(coreHash, "\n/-- The relative relocation for %s names this address before load bias. -/\n", ref.name)
+				fmt.Fprintf(coreHash, "def %s%sTarget : BitVec 64 := %#x\n", t.name, ref.name, addr)
+				names = append(names, slot.Name)
+				table = append(table, slot)
+			}
 		}
 		if t.machine == elf.EM_RISCV {
 			for _, stub := range []elf.Symbol{
@@ -1085,6 +1097,13 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		if name == transactionCheckerVTable {
 			t.checkerRelocations(relocs, coreSignature, s, t.symbol(table, checkECDSASignature),
 				t.symbol(table, coreVerifyECDSASignature))
+		}
+		if name == coreSecpContext {
+			illegal := t.symbol(table, "secp256k1_default_illegal_callback_fn")
+			failure := t.symbol(table, "secp256k1_default_error_callback_fn")
+			loaded := must(loadedContext(t.machine, s.Value, body, illegal.Value, failure.Value, relocs))
+			fmt.Fprintln(coreSignature, "\n/-- The static context after both callback relocations at zero image bias. -/")
+			emitBytes(coreSignature, t.name+"SecpContextLoaded", loaded)
 		}
 		if name == coreSecpContextSlot {
 			addr := must(relativeTarget(t.machine, s.Value, t.symbol(table, coreSecpContext).Value, relocs))

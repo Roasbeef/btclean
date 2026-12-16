@@ -26,6 +26,7 @@ const (
 	corePubKeyVerify           = "_ZNK7CPubKey6VerifyERK7uint256RKSt6vectorIhSaIhEE"
 	coreParseDerLax            = "_Z29ecdsa_signature_parse_der_laxP25secp256k1_ecdsa_signaturePKhm"
 	coreSecpPubKeyParse        = "secp256k1_ec_pubkey_parse"
+	coreSecpParseCompact       = "secp256k1_ecdsa_signature_parse_compact"
 	coreSecpSignatureNormalize = "secp256k1_ecdsa_signature_normalize"
 	coreSecpVerify             = "secp256k1_ecdsa_verify"
 	coreSecpContextSlot        = "secp256k1_context_static"
@@ -191,4 +192,29 @@ func relativeTarget(machine elf.Machine, slot, object uint64, relocs []elf.Rela6
 		return 0, fmt.Errorf("missing relative pointer relocation at %#x", slot)
 	}
 	return addr, nil
+}
+
+// loadedContext applies the two callback relocations at image bias zero.
+// The public context slot and each callback are distinct pointers.
+func loadedContext(machine elf.Machine, base uint64, body []byte, illegal, failure uint64, relocs []elf.Rela64) ([]byte, error) {
+	if len(body) != 208 || base > ^uint64(0)-208 {
+		return nil, fmt.Errorf("invalid static context at %#x", base)
+	}
+	for _, r := range relocs {
+		if r.Off < base && base-r.Off >= 8 || r.Off >= base && r.Off-base >= 208 {
+			continue
+		}
+		if r.Off != base+168 && r.Off != base+184 {
+			return nil, fmt.Errorf("unexpected static context relocation at %#x", r.Off)
+		}
+	}
+	out := bytes.Clone(body)
+	for _, entry := range []struct{ off, target uint64 }{{168, illegal}, {184, failure}} {
+		addr, err := relativeTarget(machine, base+entry.off, entry.target, relocs)
+		if err != nil {
+			return nil, err
+		}
+		binary.LittleEndian.PutUint64(out[entry.off:], addr)
+	}
+	return out, nil
 }

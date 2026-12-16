@@ -13,8 +13,11 @@ namespace BtcLean.Impl.ISA.EvalImages
 
 set_option maxRecDepth 4096
 
-/-- The relative relocation names the legacy constant before load bias. -/
+/-- The relative relocation for LegacyOne names this address before load bias. -/
 def coreRV64LegacyOneTarget : BitVec 64 := 0x9b0f18
+
+/-- The relative relocation for SecpContextGOT names this address before load bias. -/
+def coreRV64SecpContextGOTTarget : BitVec 64 := 0xd004a0
 
 /-- Linked address of _ZN7uint2563ONEE. -/
 def coreRV64LegacyOneBase : BitVec 64 := 0x9b0f18
@@ -188,6 +191,13 @@ def coreRV64LegacyOneSlotBase : BitVec 64 := 0xd04f38
 
 /-- File-backed bytes of LegacyOneSlot in increasing address order. -/
 def coreRV64LegacyOneSlot : Array (BitVec 8) := #[
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+
+/-- Linked address of SecpContextGOT. -/
+def coreRV64SecpContextGOTBase : BitVec 64 := 0xd071f8
+
+/-- File-backed bytes of SecpContextGOT in increasing address order. -/
+def coreRV64SecpContextGOT : Array (BitVec 8) := #[
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
 
 /-- Linked address of InverseFive. -/
