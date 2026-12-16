@@ -3087,6 +3087,16 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XMessageThrough.linked
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XDriverThrough.linked
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacySigner
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XSignerThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.submitOrdinary
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XLegacySigner.reply
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xOrdinaryExecute
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xOrdinaryExecute_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XInputSliceThrough.witness
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XBodyThrough.witness
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XBodyWrittenThrough.witness
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XSignerThrough.witness
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XOrdinaryExecute.witness
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacySigner_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyDriver_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacySecond_of_weight

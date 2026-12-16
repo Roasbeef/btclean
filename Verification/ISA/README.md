@@ -2596,6 +2596,17 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xOrdinaryExecute_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashOrdinaryPublicX86.lean)
+uses the actual ordinary x86-64
+signing return to recover the verifier's key, signature prefix
+and transaction digest. The modeled ECDSA primitive uses those three
+slices. Four checked returns deliver its verdict to CHECKSIG under
+each earlier scratch choice. The two public outcomes agree with Script
+for parsed operands with a matching key hash in regular signing modes.
+A zero private stack at each service gives a concrete return,
+including the depth-zero test and either a nil interface or error ten.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashOrdinaryPublicX86`.
+
 [Spend.KeyHashFixture.xLegacySigner_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySignerX86.lean)
 checks the x86-64 signing routine's
 result copy and return through the saved +101 link. Under each

@@ -4379,6 +4379,12 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyOriginBodyX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyOriginWrittenX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyOriginMessageX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyOriginDriverX86
+import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryDispatchX86
+import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryVerdictX86
+import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryExecuteX86
+import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryWitnessX86
+import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryPathX86
+import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryPublicX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySignerX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyDriverX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySecondX86

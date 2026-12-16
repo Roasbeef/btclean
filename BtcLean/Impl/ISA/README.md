@@ -1658,6 +1658,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xOrdinaryExecute_of_weight](Spend/KeyHashOrdinaryPublicX86.lean)
+  relates both x86-64 public outcomes to Script for matched,
+  parsed key-hash spends with an ordinary legacy digest.
 * [Spend.KeyHashFixture.xLegacySigner_of_weight](Spend/KeyHashLegacySignerX86.lean)
   follows the x86-64 signer to the original verifier with
   the independently computed legacy digest.

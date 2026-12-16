@@ -2145,6 +2145,12 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyOriginBodyX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyOriginWrittenX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyOriginMessageX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyOriginDriverX86
+import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryDispatchX86
+import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryVerdictX86
+import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryExecuteX86
+import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryWitnessX86
+import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryPathX86
+import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryPublicX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySignerX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyDriverX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySecondX86
@@ -12723,6 +12729,7 @@ private def forEachClassifiedPath
     ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyTable_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight,
+    ``ISA.Spend.KeyHashFixture.xOrdinaryExecute_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacySigner_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyDriver_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacySecond_of_weight,
@@ -25173,6 +25180,145 @@ private def forEachSpendPath
           ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
           ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
           ``ISA.SpendImages.btcdAMD64ShaWrite] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xOrdinaryExecute_of_weight then
+      for (caller, parts) in [
+          (``ISA.Spend.KeyHashFixture.xOrdinaryExecute_of_weight, [
+            ``ISA.Spend.KeyHashFixture.xOrdinaryExecute,
+            ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.xOrdinaryExecute, [
+            ``ISA.Spend.KeyHashFixture.xLegacySigner,
+            ``ISA.Spend.scriptCheck_keyHash,
+            ``ISA.Spend.keyHashSignature_code,
+            ``ISA.X86.EngineWitness.KeyHash.verifierInstalled,
+            ``ISA.Spend.KeyHashFixture.XLegacySigner.reply,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchHandler.finish]),
+          (``ISA.Spend.KeyHashFixture.XLegacySigner.reply, [
+            ``ISA.Spend.KeyHashFixture.XSignerThrough.advance,
+            ``ISA.X86.EngineWitness.KeyHash.RemovalEntry.site,
+            ``ISA.X86.EngineWitness.KeyHash.RemovalEntry.noCache,
+            ``ISA.Spend.KeyHashFixture.submitOrdinary,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchAt.route,
+            ``ISA.X86.EngineWitness.KeyHash.SelectorAt.invoke,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchAt.operandsFor,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchAt.payloads,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchCall.packet,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchCall.digestSlice,
+            ``ISA.X86.EngineWitness.KeyHash.SignerFrame.fs,
+            ``ISA.X86.EngineWitness.KeyHash.SignerFrame.kept,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoAt.requestFields,
+            ``ISA.Spend.ScriptCrypto.verify_reads,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoRequest.grant,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoGrant.returns,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoReturned.handler,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoReturned.value,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoGrant.value]),
+          (``ISA.Spend.KeyHashFixture.XSignerThrough.advance, [
+            ``ISA.Spend.KeyHashFixture.XDriverThrough.linked]),
+          (``ISA.Spend.KeyHashFixture.submitOrdinary, [
+            ``ISA.X86.EngineWitness.KeyHash.DispatchCall.resume,
+            ``ISA.X86.EngineWitness.KeyHash.SignerFrame.upper,
+            ``ISA.X86.EngineWitness.KeyHash.SignerFrame.kept,
+            ``ISA.X86.EngineWitness.KeyHash.dispatchImages,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchCall.pushed]),
+          (``ISA.Spend.KeyHashFixture.OrdinaryInputs, [
+            ``ISA.ShaReply.argument,
+            ``BtcLean.Script.Sighash.legacy]),
+          (``ISA.Spend.KeyHashFixture.XOrdinaryVerdictThrough, [
+            ``ISA.Spend.KeyHashFixture.XSignerThrough,
+            ``ISA.Spend.KeyHashFixture.OrdinaryInputs,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchAt,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoAccess,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoReadback,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoRequest,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoGrant,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoReturned,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchHandler,
+            ``ISA.Spend.ScriptCrypto.verify]),
+          (``ISA.Spend.KeyHashFixture.XOrdinaryExecute, [
+            ``ISA.Spend.KeyHashFixture.XOrdinaryVerdictThrough,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchPublished,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchOutcome]),
+          (``ISA.Spend.KeyHashFixture.XOrdinaryExecute.witness, [
+            ``ISA.Spend.KeyHashFixture.XSignerThrough.witness,
+            ``ISA.Spend.KeyHashFixture.XOrdinaryPath]),
+          (``ISA.Spend.KeyHashFixture.XSignerThrough.witness, [
+            ``ISA.Spend.KeyHashFixture.XBodyWrittenThrough.witness,
+            ``ISA.Spend.KeyHashFixture.XSignerPath]),
+          (``ISA.Spend.KeyHashFixture.XBodyWrittenThrough.witness, [
+            ``ISA.Spend.KeyHashFixture.XBodyThrough.witness]),
+          (``ISA.Spend.KeyHashFixture.XBodyThrough.witness, [
+            ``ISA.Spend.KeyHashFixture.XInputSliceThrough.witness]),
+          (``ISA.Spend.KeyHashFixture.XInputSliceThrough.witness, [
+            ``ISA.Spend.KeyHashFixture.XHashThrough.witness]),
+          (``ISA.Spend.KeyHashFixture.XOrdinaryPath, [
+            ``ISA.Spend.KeyHashFixture.XSignerPath,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchAt,
+            ``ISA.X86.EngineWitness.KeyHash.SelectorAt,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoAt,
+            ``ISA.Spend.KeyHashFixture.OrdinaryInputs,
+            ``ISA.Spend.ScriptCrypto.verify,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoRequest,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoGrant,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoReturned,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchHandler,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchPublished,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchOutcome]),
+          (``ISA.Spend.KeyHashFixture.XSignerPath, [
+            ``ISA.Spend.KeyHashFixture.SignerOrigin,
+            ``ISA.X86.EngineWitness.KeyHash.LegacyHashAt,
+            ``ISA.X86.EngineWitness.KeyHash.DriverReturned,
+            ``ISA.X86.EngineWitness.KeyHash.SignerReturned,
+            ``ISA.X86.CheckedTrace,
+            ``ISA.X86.Returns]),
+          (``ISA.X86.EngineWitness.KeyHash.DispatchHandler.finish, [
+            ``ISA.X86.EngineWitness.KeyHash.DispatchHandler.negative,
+            ``ISA.X86.EngineWitness.KeyHash.SigStep.reject,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchHandler.request,
+            ``ISA.X86.EngineWitness.KeyHash.TrueRequest.grant,
+            ``ISA.X86.EngineWitness.KeyHash.TrueGrant.ready,
+            ``ISA.X86.EngineWitness.KeyHash.TrueReady.publish,
+            ``ISA.X86.EngineWitness.KeyHash.TrueStep.accept])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.xLegacySigner,
+          ``ISA.Spend.KeyHashFixture.XHashThrough.linked,
+          ``ISA.Spend.KeyHashFixture.XDriverThrough.linked,
+          ``ISA.Spend.KeyHashFixture.XSignerThrough.advance,
+          ``ISA.Spend.KeyHashFixture.submitOrdinary,
+          ``ISA.X86.EngineWitness.KeyHash.SigningWriter.signer,
+          ``ISA.X86.EngineWitness.KeyHash.WireSumGrant.signer,
+          ``ISA.X86.EngineWitness.KeyHash.DriverReturned.finish,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchCall.resume,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchCall.digestSlice,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchAt.operandsFor,
+          ``ISA.X86.EngineWitness.KeyHash.RemovalEntry.noCache,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchAt.payloads,
+          ``ISA.X86.EngineWitness.KeyHash.CryptoAt.requestFields,
+          ``ISA.Spend.ScriptCrypto.verify_reads,
+          ``ISA.Spend.ScriptCrypto.verify,
+          ``ISA.X86.EngineWitness.KeyHash.CryptoRequest.grant,
+          ``ISA.X86.EngineWitness.KeyHash.CryptoGrant.returns,
+          ``ISA.X86.EngineWitness.KeyHash.CryptoReturned.handler,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchHandler.finish,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchHandler.negative,
+          ``ISA.X86.EngineWitness.KeyHash.SigStep.reject,
+          ``ISA.X86.EngineWitness.KeyHash.TrueRequest.grant,
+          ``ISA.X86.EngineWitness.KeyHash.TrueGrant.ready,
+          ``ISA.X86.EngineWitness.KeyHash.TrueReady.publish,
+          ``ISA.X86.EngineWitness.KeyHash.TrueStep.accept,
+          ``ISA.X86.Execute.dispatchReload,
+          ``ISA.X86.Execute.wireSignerExit,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.ShaStream.At.finish,
+          ``ISA.Spend.LegacySigning.preimage,
+          ``BtcLean.Script.Sighash.legacy_eq_digest,
+          ``ISA.SpendImages.btcdAMD64CalcSignatureHash,
+          ``ISA.SpendImages.btcdAMD64VerifySigCheck,
+          ``ISA.SpendImages.btcdAMD64ECDSAVerify] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.xLegacySigner_of_weight then
       for (caller, parts) in [
