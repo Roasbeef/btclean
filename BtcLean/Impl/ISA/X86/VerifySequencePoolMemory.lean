@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Core.CallerMemory
+import BtcLean.Impl.ISA.CoreCompactImages
 import BtcLean.Impl.ISA.CoreSignatureImages
 import BtcLean.Impl.ISA.CoreHashImages
 import BtcLean.Impl.ISA.CoreStackImages
@@ -67,6 +68,7 @@ private def images : List Segment :=
   [.image coreAMD64FreePLTBase coreAMD64FreePLT,
    .image coreAMD64MemmovePLTBase coreAMD64MemmovePLT,
    .image coreAMD64MallocPLTBase coreAMD64MallocPLT,
+   .image coreAMD64WriteCompactSizeBase coreAMD64WriteCompactSize,
    .image coreAMD64PrevectorChangeBase coreAMD64PrevectorChange,
    .image coreAMD64PrevectorInsertBase coreAMD64PrevectorInsert,
    .image coreAMD64BuildSignatureScriptBase coreAMD64BuildSignatureScript] ++
