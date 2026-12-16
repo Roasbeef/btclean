@@ -554,6 +554,24 @@ interface, caller stack and final depth. Both nil tests agree with
 the selected Script result, including rejection before a digest
 request. Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashMatchedGo`.
 
+[The four method-one results](../../BtcLean/Impl/ISA/Spend/KeyHashEncodedAllAgreement.lean)
+and [the four missing-output SINGLE results](../../BtcLean/Impl/ISA/Spend/KeyHashEncodedSingleAgreement.lean)
+now take strict DER alone for the signature body. They still require
+a matching parsed key, two nonempty pushes, clear flags, ordered
+spent coins, a selected input in a weight-bounded block and the
+explicit runtime and crypto contracts. Each measured prefix,
+payload and scalar comes from the original bytes.
+
+Both btcd callers can reject before requesting a digest. The
+two Core callers process the same strict fields through
+normalization and verification. [Six fixtures](../../BtcLean/Impl/ISA/Spend/LegacyHashEncodedFour.lean)
+share a signing digest and distinguish the parser test from the
+public verdict. The high-S signature passes and two one-byte ones
+fail after parsing. Both zeros, a value equal to the group order,
+and excessive width in either position give four parser rejections
+in btcd and the same four public rejections in Core. Replay with
+`lake build BtcLean.Impl.ISA.Spend.LegacyHashEncodedFour`.
+
 The [ordinary Core agreement](../../BtcLean/Impl/ISA/Spend/KeyHashAllCoreAgreement.lean)
 uses the same selected input, ordered coins and signature on both
 architectures. It covers a weighted transaction, clear flags, two

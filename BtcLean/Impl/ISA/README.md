@@ -3045,6 +3045,11 @@ Checked claims:
   covers both btcd targets for a matching P2PKH hash and two
   nonempty pushes with flags clear, for every final signature byte
   and either parser outcome.
+* [KeyHashFixture.agree_all_encoded_four_of_weight](Spend/KeyHashEncodedAllAgreement.lean)
+  and [the missing-output SINGLE theorem](Spend/KeyHashEncodedSingleAgreement.lean)
+  cover a matching parsed key and every strict DER encoding,
+  including zero and overflowing scalars. [Six examples](Spend/LegacyHashEncodedFour.lean)
+  distinguish the btcd parser result from the four public verdicts.
 * [KeyHashFixture.agree_all_pair_core_of_weight](Spend/KeyHashAllCoreAgreement.lean)
   proves that both Core binaries return the independent Script
   verdict on the same parsed SIGHASH_ALL input with flags clear.
