@@ -42,6 +42,16 @@ Checked claims:
   scalars, a successful return and an all-zero output object. These
   are functional contracts. The caller must check the linked entry,
   context, input, output, permissions and return frame separately.
+* [SecpParse.Faithful.composed](SecpReadback.lean) connects the parser
+  outputs to normalization and ECDSA. The two [32-byte fields](SecpPair.lean)
+  give the compact input. With a [faithful object representation](SecpObjects.lean),
+  both subsequent calls read the same point and scalars, even if the
+  service replies use different witnesses. Verification gives the
+  independent result for the original key, DER body and digest.
+  `Faithful.responses` supplies replies for every parsed key, in-range
+  pair and 32-byte digest. The big-endian example shows that the
+  representation laws are consistent. It makes no claim about the
+  internal byte order of the pinned library.
 * [Legacy.Readback.resultTest_eq](LegacyResult.lean) reads the key,
   shortened signature and 32 bytes at the returned digest pointer
   from one memory. Given the exact legacy digest bytes, the functional

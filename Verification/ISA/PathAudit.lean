@@ -1469,6 +1469,11 @@ import BtcLean.Impl.ISA.Core.LegacyEncodedKeyHash
 import BtcLean.Impl.ISA.Core.LegacyLocal
 import BtcLean.Impl.ISA.Core.LegacyResult
 import BtcLean.Impl.ISA.Core.SecpParse
+import BtcLean.Impl.ISA.Core.SecpPair
+import BtcLean.Impl.ISA.Core.SecpCompact
+import BtcLean.Impl.ISA.Core.SecpVerify
+import BtcLean.Impl.ISA.Core.SecpObjects
+import BtcLean.Impl.ISA.Core.SecpReadback
 import BtcLean.Impl.ISA.Core.LegacyEncodedAgreement
 import BtcLean.Impl.ISA.Core.LegacyReadbackExample
 import BtcLean.Impl.ISA.Core.LegacyLoader
@@ -1517,6 +1522,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyWitnessX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyWitnessRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySingleFour
 import BtcLean.Impl.ISA.Spend.LegacyHashParsedSignature
+import BtcLean.Impl.ISA.Spend.LegacyHashSignedPair
 import BtcLean.Impl.ISA.Spend.KeyHashVerdict
 import BtcLean.Impl.ISA.Spend.KeyHashSignatures
 import BtcLean.Impl.ISA.Spend.KeyHashBoundary
@@ -7176,6 +7182,28 @@ private def forEachCheckedPath
     ``ISA.Core.SecpParse.KeyResult.zero_iff,
     ``ISA.Core.SecpParse.zeroResult,
     ``ISA.Core.SecpParse.ZeroResult.scalars,
+    ``ISA.Core.SecpParse.Pair32.parse,
+    ``ISA.Core.SecpParse.Pair32.split,
+    ``ISA.Core.SecpParse.Pair32.scalars,
+    ``ISA.Core.SecpParse.Pair32.overflow,
+    ``ISA.Core.SecpParse.compactResult,
+    ``ISA.Core.SecpParse.Pair32.compact,
+    ``ISA.Core.SecpParse.compact_zero,
+    ``ISA.Core.SecpParse.Pair32.compact_overflow,
+    ``ISA.Core.SecpParse.normalizeResult,
+    ``ISA.Core.SecpParse.NormalizeResult.low,
+    ``ISA.Core.SecpParse.verifyResult,
+    ``ISA.Core.SecpParse.VerifyResult.agrees,
+    ``ISA.Core.SecpParse.faithful_example,
+    ``ISA.Core.SecpParse.Faithful.normalize,
+    ``ISA.Core.SecpParse.Faithful.verify,
+    ``ISA.Core.SecpParse.Pair32.inRange,
+    ``ISA.Core.SecpParse.Faithful.composed,
+    ``ISA.Core.SecpParse.Faithful.responses,
+    ``ISA.Spend.LegacyHashExample.signedSingle_fields32,
+    ``ISA.Spend.LegacyHashExample.signedSingle_paired,
+    ``ISA.Spend.LegacyHashExample.signedSingle_verified,
+    ``ISA.Spend.LegacyHashExample.signedSingle_responses,
     ``ISA.Core.Legacy.Readback.sameInputs,
     ``ISA.Core.Legacy.Readback.sameSignatureTest,
     ``ISA.Core.Legacy.Readback.Example.emptyVectors,
@@ -7359,6 +7387,81 @@ private def forEachCheckedPath
       for part in [``ISA.Core.SecpParse.ZeroResult, ``BtcLean.Secp256k1.natOfBytes] do
         unless direct.contains part do throwError "{n} missing direct edge to {part}"
       unless used.contains ``ISA.Core.SecpParse.zero do throwError "{n} omits the zero object"
+    if n == ``ISA.Core.SecpParse.Faithful.responses then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Core.SecpParse.Faithful.composed,
+            ``ISA.Core.SecpParse.Pair32.compact,
+            ``ISA.Core.SecpParse.parsed,
+            ``ISA.Core.SecpParse.normalizeResult,
+            ``ISA.Core.SecpParse.verifyResult]),
+          (``ISA.Core.SecpParse.Faithful.composed, [
+            ``ISA.Core.SecpParse.Pair32.inRange,
+            ``ISA.Core.SecpParse.Pair32.scalars,
+            ``ISA.Core.SecpParse.Faithful.normalize,
+            ``ISA.Core.SecpParse.Faithful.verify,
+            ``ISA.Core.SecpParse.VerifyResult.agrees,
+            ``ISA.Core.SecpParse.KeyResult.zero_iff]),
+          (``ISA.Core.SecpParse.Pair32.inRange, [
+            ``ISA.Core.SecpParse.Pair32.compact_overflow]),
+          (``ISA.Core.SecpParse.Pair32.scalars, [
+            ``ISA.Core.SecpParse.Pair32.parse,
+            ``BtcLean.Secp256k1.Der.parseLax]),
+          (``ISA.Core.SecpParse.Pair32.compact, [
+            ``ISA.Core.SecpParse.Pair32.split,
+            ``ISA.Core.SecpParse.CompactResult]),
+          (``ISA.Core.SecpParse.CompactResult, [
+            ``ISA.Core.SecpParse.compactCode,
+            ``ISA.Core.SecpParse.compactOutput]),
+          (``ISA.Core.SecpParse.compactCode, [
+            ``BtcLean.Secp256k1.natOfBytes,
+            ``BtcLean.Secp256k1.groupOrder]),
+          (``ISA.Core.SecpParse.compactOutput, [
+            ``ISA.Core.SecpParse.compactCode,
+            ``ISA.Core.SecpParse.zero]),
+          (``ISA.Core.SecpParse.NormalizeResult, [
+            ``ISA.Core.SecpParse.normalizeCode,
+            ``BtcLean.Secp256k1.Ecdsa.normalizeS]),
+          (``ISA.Core.SecpParse.VerifyResult, [
+            ``ISA.Core.SecpParse.verifyCode,
+            ``BtcLean.Secp256k1.parseSec1]),
+          (``ISA.Core.SecpParse.verifyCode, [
+            ``BtcLean.Secp256k1.Ecdsa.verify,
+            ``BtcLean.Secp256k1.natOfBytes]),
+          (``ISA.Core.SecpParse.VerifyResult.agrees, [
+            ``BtcLean.Secp256k1.Ecdsa.verifyEncoded_eq_verifyLowS,
+            ``ISA.Core.SecpParse.VerifyResult]),
+          (``ISA.Core.SecpParse.Faithful.verify, [
+            ``ISA.Core.SecpParse.Faithful,
+            ``ISA.Core.SecpParse.VerifyResult]),
+          (``ISA.Core.SecpParse.Faithful.normalize, [
+            ``ISA.Core.SecpParse.Faithful,
+            ``ISA.Core.SecpParse.NormalizeResult]),
+          (``ISA.Core.SecpParse.faithful_example, [
+            ``ISA.Core.SecpParse.Faithful,
+            ``ISA.Core.SecpParse.pairBytes,
+            ``ISA.Core.SecpParse.pointBytes])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.LegacyHashExample.signedSingle_responses then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.LegacyHashExample.signedSingle_fields32,
+            ``ISA.Spend.LegacyHashExample.signedSingle_verified,
+            ``ISA.Core.SecpParse.Faithful.responses,
+            ``ISA.Spend.LegacyHashExample.signedSingle_fields]),
+          (``ISA.Spend.LegacyHashExample.signedSingle_verified, [
+            ``ISA.Spend.LegacyHashExample.signedSingle_accepts,
+            ``ISA.Spend.keyHashSignature_code,
+            ``BtcLean.Secp256k1.Ecdsa.verifyEncoded]),
+          (``ISA.Spend.LegacyHashExample.signedSingle_fields32, [
+            ``ISA.Core.SecpParse.Pair32,
+            ``ISA.Spend.LegacyHashExample.signedSingle,
+            ``BtcLean.Secp256k1.natOfBytes])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
     if n == ``ISA.Core.Legacy.Readback.resultTest_eq then
       for (caller, parts) in [
           (n, [``ISA.Core.Legacy.Readback.resultTest, ``ISA.Core.Legacy.Readback.readItem,

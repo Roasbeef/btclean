@@ -402,6 +402,16 @@ The [signed example](../../BtcLean/Impl/ISA/Spend/LegacyHashParsedSignature.lean
 uses the third input of a transaction with one output, the public test
 scalar and nonce one, and hash type `0x83`. The block supplies the weight
 bound only. The independent signing rule proves that `scriptCheck` accepts.
+The [signature readback](../../BtcLean/Impl/ISA/Spend/LegacyHashSignedPair.lean)
+exposes two 32-byte integers without leading zeros. For this input the
+SEC1 parser, compact parser, normalization and ECDSA contracts admit
+matching replies with verification code one. For any such parsed key
+and in-range pair, [the composition proof](../../BtcLean/Impl/ISA/Core/SecpReadback.lean)
+forces the independent ECDSA result from the two objects and 32-byte
+digest at verification. The representation must distinguish points on
+the curve and in-range scalar pairs, and encode the zero pair as zeros.
+The contracts concern the crypto calls only. Callers must still prove
+the object bytes, digest, permissions and control flow at those calls.
 The linked proofs stop at the digest returns, before either client gives
 its final signature result. Replay with
 `lake build BtcLean.Impl.ISA.Spend.LegacyHashParsedSignature`.

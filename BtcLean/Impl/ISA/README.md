@@ -2584,6 +2584,9 @@ Checked claims:
   [A signed third input](Spend/LegacyHashParsedSignature.lean) passes
   `scriptCheck` and reaches four returns with the digest one. The
   linked signature checks and public success returns remain open.
+  [The signature fields](Spend/LegacyHashSignedPair.lean) both fit
+  the compact parser. The four Core crypto contracts admit replies
+  with verification code one for the same signed input.
 * [KeyHashFixture.reject_bad_shape_four_of_weight](Spend/KeyHashBadShape.lean)
   proves that all four callers and `scriptCheck` reject a matching
   P2PKH key whose length disagrees with its tag. It assumes clear

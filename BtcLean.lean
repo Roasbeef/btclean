@@ -3329,6 +3329,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyWitnessX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyWitnessRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySingleFour
 import BtcLean.Impl.ISA.Spend.LegacyHashParsedSignature
+import BtcLean.Impl.ISA.Spend.LegacyHashSignedPair
 import BtcLean.Impl.ISA.Spend.KeyHashFailedParse
 import BtcLean.Impl.ISA.Spend.KeyHashVerdict
 import BtcLean.Impl.ISA.Spend.KeyHashCode
@@ -4021,6 +4022,11 @@ import BtcLean.Impl.ISA.Core.LegacyEncodedKeyHash
 import BtcLean.Impl.ISA.Core.LegacyLocal
 import BtcLean.Impl.ISA.Core.LegacyResult
 import BtcLean.Impl.ISA.Core.SecpParse
+import BtcLean.Impl.ISA.Core.SecpPair
+import BtcLean.Impl.ISA.Core.SecpCompact
+import BtcLean.Impl.ISA.Core.SecpVerify
+import BtcLean.Impl.ISA.Core.SecpObjects
+import BtcLean.Impl.ISA.Core.SecpReadback
 import BtcLean.Impl.ISA.Core.LegacyEncodedAgreement
 import BtcLean.Impl.ISA.Core.LegacyReadbackExample
 import BtcLean.Impl.ISA.Core.LegacyLoader
