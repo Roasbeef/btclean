@@ -102,11 +102,29 @@ def serializerImages : List Segment :=
    .image btcdAMD64WriteTxOutBufBase btcdAMD64WriteTxOutBuf,
    .image btcdAMD64CalcSignatureHashFuncBase btcdAMD64CalcSignatureHashFunc]
 
+/-- The linked SHA methods, type descriptors and interface records
+precede the three original zero words of the type assertion cache. -/
+def driverImages : List Segment :=
+  [.image btcdAMD64TypeAssertBase btcdAMD64TypeAssert,
+   .image btcdAMD64ShaResetBase btcdAMD64ShaReset,
+   .image btcdAMD64ShaWriteBase btcdAMD64ShaWrite,
+   .image btcdAMD64ShaSumBase btcdAMD64ShaSum,
+   .image btcdAMD64WriterTypeBase btcdAMD64WriterType,
+   .image btcdAMD64ShaDigestTypeBase btcdAMD64ShaDigestType,
+   .image btcdAMD64ShaDigestPointerTypeBase btcdAMD64ShaDigestPointerType,
+   .image btcdAMD64WriterITabBase btcdAMD64WriterITab,
+   .image btcdAMD64HashITabBase btcdAMD64HashITab,
+   .image btcdAMD64WriterAssertBase btcdAMD64WriterAssert,
+   .field btcdAMD64EmptyAssertCache 0,
+   .field (btcdAMD64EmptyAssertCache + 8) 0,
+   .field (btcdAMD64EmptyAssertCache + 16) 0]
+
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
   List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
     (DigestLayout.images ++ ((verifierImages ++
-      (verifierExtras ++ (legacyImages ++ (signingImages ++ serializerImages)))) ++ verifierData))
+      (verifierExtras ++ (legacyImages ++ (signingImages ++
+        (serializerImages ++ driverImages))))) ++ verifierData))
 
 /-- The linked segments are disjoint between the script storage and the input table. -/
 theorem verifierFits :

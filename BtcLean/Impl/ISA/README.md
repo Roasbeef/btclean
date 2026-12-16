@@ -1473,6 +1473,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyWriter_of_weight](Spend/KeyHashLegacyWriterX86.lean)
   checks the x86-64 DoubleHashRaw call. The closure captures
   the working transaction and saved four-byte method.
+* [Spend.KeyHashFixture.xLegacyHashState_of_weight](Spend/KeyHashLegacyHashStateX86.lean)
+  checks the x86-64 DoubleHashRaw prologue, the 120-byte digest
+  allocation and the mapped Reset method at the resumed caller.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

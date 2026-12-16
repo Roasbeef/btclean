@@ -48,7 +48,7 @@ theorem serializerInstalled (valid : i < body.inputs.val.length)
     rw [verifierSegments, List.mem_insertionSort, List.mem_append]
     exact Or.inr (List.mem_append.mpr (.inl (List.mem_append.mpr (.inr
       (List.mem_append.mpr (.inr (List.mem_append.mpr (.inr
-        (List.mem_append.mpr (.inr mem))))))))))
+        (List.mem_append.mpr (.inr (List.mem_append.mpr (.inl mem))))))))))))
   exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
 
 /-- Every linked method in the serialization group remains mapped

@@ -2254,6 +2254,18 @@ and nine wire routines are mapped and executable. Execution of
 the driver and callback remains a separate obligation.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyWriterX86`.
 
+[Spend.KeyHashFixture.xLegacyHashState_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyHashStateX86.lean)
+The x86-64 driver saves the closure and old BP around the +668
+link and clears its 32-byte result. Its call to newobject supplies
+the linked digest type. A scoped successful runtime response zeroes
+120 fresh bytes, allows independent stack scratch and returns at
++54. The executable mapping adds only Reset, Sum and Write. All
+three are readable and remain outside every transaction grant.
+Earlier checked traces lift without changing data permissions.
+The linked assertion points at three initial zero cache words.
+This claim stops before Reset executes.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyHashStateX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
