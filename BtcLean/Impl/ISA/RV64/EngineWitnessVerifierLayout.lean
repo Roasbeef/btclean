@@ -15,7 +15,7 @@ import BtcLean.Impl.ISA.LegacySerializerImages
     trampoline, and the remaining bytes of the two target descriptors.
   * The same mapping installs both the legacy signing callees
     and the SINGLE and transaction copy descriptors.
-  * The serialization methods and both trampolines fit that mapping.
+  * All serializer and driver methods, descriptors and initial cache words fit.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
@@ -103,10 +103,31 @@ def serializerImages : List Segment :=
    .image btcdRV64DoubleHashRawTrampolineBase btcdRV64DoubleHashRawTrampoline,
    .image btcdRV64TxEncodeTrampolineBase btcdRV64TxEncodeTrampoline]
 
+/-- The driver installs the linked methods, their jump stubs, the type
+records and the initial empty writer cache. -/
+def driverImages : List Segment :=
+  [.image btcdRV64TypeAssertBase btcdRV64TypeAssert,
+   .image btcdRV64TypeAssertTrampolineBase btcdRV64TypeAssertTrampoline,
+   .image btcdRV64ShaResetTrampolineBase btcdRV64ShaResetTrampoline,
+   .image btcdRV64ShaSumTrampolineBase btcdRV64ShaSumTrampoline,
+   .image btcdRV64ShaResetBase btcdRV64ShaReset,
+   .image btcdRV64ShaWriteBase btcdRV64ShaWrite,
+   .image btcdRV64ShaSumBase btcdRV64ShaSum,
+   .image btcdRV64WriterTypeBase btcdRV64WriterType,
+   .image btcdRV64ShaDigestTypeBase btcdRV64ShaDigestType,
+   .image btcdRV64ShaDigestPointerTypeBase btcdRV64ShaDigestPointerType,
+   .image btcdRV64WriterITabBase btcdRV64WriterITab,
+   .image btcdRV64HashITabBase btcdRV64HashITab,
+   .image btcdRV64WriterAssertBase btcdRV64WriterAssert,
+   .field btcdRV64EmptyAssertCache 0,
+   .field (btcdRV64EmptyAssertCache + 8) 0,
+   .field (btcdRV64EmptyAssertCache + 16) 0]
+
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
   List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
-    (((legacyImages ++ (signingImages ++ (serializerImages ++ DigestLayout.segments))) ++
+    (((legacyImages ++ (signingImages ++ (serializerImages ++
+      (driverImages ++ DigestLayout.segments)))) ++
       verifierExtras) ++
       (verifierImages ++ verifierData))
 
@@ -138,7 +159,8 @@ theorem verifierInstalled (valid : i < body.inputs.val.length)
     intro seg mem
     rw [verifierSegments, List.mem_insertionSort, List.mem_append]
     exact Or.inl (List.mem_append.mpr
-      (.inl (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _ mem)))))
+      (.inl (List.mem_append_right _ (List.mem_append_right _
+        (List.mem_append_right _ (List.mem_append_right _ mem))))))
   · apply all.subset (by decide +kernel)
     intro seg mem
     have seen : seg ∈ verifierSegments := by

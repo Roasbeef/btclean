@@ -509,6 +509,9 @@ Checked claims:
   ordered prefix from a complete row copy and pointer store.
   [CloneInput.finish](RV64/EngineWitnessClonePublish.lean) separately
   proves that an exhausted input prefix survives the output allocation.
+* [KeyHashFixture.rvLegacyHashState_of_weight](Spend/KeyHashLegacyHashStateRV64.lean)
+  checks the RV64 hash driver's caller-result clear and linked
+  allocation of a fresh 120-byte SHA-256 digest.
 * [KeyHashFixture.rvLegacyWriter_of_weight](Spend/KeyHashLegacyWriterRV64.lean)
   checks the direct RV64 call to DoubleHashRaw and recovers the
   transaction and hash method from its serialization closure.
