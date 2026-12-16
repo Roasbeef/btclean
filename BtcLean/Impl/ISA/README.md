@@ -2144,6 +2144,10 @@ Checked claims:
   CMOVA at +49 in `FindAndDelete`. When the stored length is above
   28 the instruction selects EDX. Otherwise it keeps EAX. Both
   results clear the upper 32 bits of RAX.
+* [X86.movdquRip_step](X86/MovdquRip.lean) reads both 64-bit
+  halves of an unaligned vector relative to the next instruction.
+  The loads at SignatureHash +2148 and +2156 address the two halves
+  of the pinned integer one.
 * [X86.movdqaStack_step](X86/MovdqaStack.lean) checks the 16-byte
   stack load at +1030. The access and instruction both require
   alignment. The neighboring load at +1036 uses MOVDQU.

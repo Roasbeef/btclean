@@ -87,7 +87,8 @@ private def images : List Segment :=
      .image coreAMD64Sha256WriteBase coreAMD64Sha256Write,
      .image coreAMD64Sha256FinalizeBase coreAMD64Sha256Finalize] ++
     (VerifyWitness.parts.drop 15).take 3 ++
-    [.image coreAMD64Ripemd160IVBase coreAMD64Ripemd160IV,
+    [.image coreAMD64LegacyOneBase coreAMD64LegacyOne,
+     .image coreAMD64Ripemd160IVBase coreAMD64Ripemd160IV,
      .image coreAMD64Sha256IVBase coreAMD64Sha256IV] ++
     (VerifyWitness.parts.drop 18).take 1 ++
     [.field coreAMD64TransactionCheckerSlot coreAMD64TransactionCheckerRelocations[1],

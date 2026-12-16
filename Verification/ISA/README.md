@@ -7829,6 +7829,14 @@ The checks cover the boundary counts 27, 28 and 29, both outcomes,
 and the unchanged destination of the false 64-bit form.
 Replay with `lake build BtcLean.Impl.ISA.X86.Cmova32`.
 
+The [RIP-relative vector loads](../../BtcLean/Impl/ISA/X86/MovdquRip.lean)
+at +2148 and +2156 of the x86-64 SignatureHash read consecutive halves
+of the linked integer one. Both use the end of the decoded instruction
+as the base for a signed displacement. The checker requires all sixteen
+bytes of each read. The existing aligned opcode keeps its alignment test.
+The same ordered loader installs the data constant above the stack.
+Replay with `lake build BtcLean.Impl.ISA.X86.MovdquRip`.
+
 The [stack load](../../BtcLean/Impl/ISA/X86/MovdqaStack.lean)
 at +1030 in `FindAndDelete` reads XMM1 at RSP + 80. The added
 MOVDQA form uses a stack base with no index. All sixteen bytes must

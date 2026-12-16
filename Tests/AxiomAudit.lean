@@ -8899,6 +8899,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.movdqaStack_forms
 #assert_axioms BtcLean.Impl.ISA.X86.movdqaStack_access
 #assert_axioms BtcLean.Impl.ISA.X86.movdqaStack_step
+#assert_axioms BtcLean.Impl.ISA.X86.movdquRip_decode
+#assert_axioms BtcLean.Impl.ISA.X86.movdquRip_targets
+#assert_axioms BtcLean.Impl.ISA.X86.movdquRip_forms
+#assert_axioms BtcLean.Impl.ISA.X86.movdquRip_allowed
+#assert_axioms BtcLean.Impl.ISA.X86.movdquRip_step
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Deletion.nonempty
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Deletion.clear
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Deletion.loopEntry

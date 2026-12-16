@@ -1475,6 +1475,7 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockFindSaved
 import BtcLean.Impl.ISA.X86.VerifyUnlockFindReach
 import BtcLean.Impl.ISA.X86.Cmova32
 import BtcLean.Impl.ISA.X86.MovdqaStack
+import BtcLean.Impl.ISA.X86.MovdquRip
 import BtcLean.Impl.ISA.X86.EvalDeletionSize
 import BtcLean.Impl.ISA.X86.EvalDeletionClear
 import BtcLean.Impl.ISA.X86.EvalDeletionEntry

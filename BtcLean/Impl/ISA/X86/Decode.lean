@@ -296,8 +296,9 @@ private def parse : Parser Instruction := do
       return .endbr64
     guard (op == 0x6f)
     let (group, a) ← modRM false rex
-    let .mem .. := a | failure
-    return .movdqu (extend group (rex.testBit 2)) a
+    match a with
+    | .mem .. | .rip .. => return .movdqu (extend group (rex.testBit 2)) a
+    | _ => failure
   let fs := first == 0x64
   let b ← if fs then byte else pure first
   let rex := if b / 16 == 4 then b else 0
