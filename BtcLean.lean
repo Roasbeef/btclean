@@ -2430,6 +2430,12 @@ import BtcLean.Impl.ISA.RV64.ExecuteSigningResetInitial
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningResetAt
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningResetReturn
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningResetReady
+import BtcLean.Impl.ISA.RV64.ExecuteSigningCache
+import BtcLean.Impl.ISA.RV64.ExecuteSigningProbe
+import BtcLean.Impl.ISA.RV64.ExecuteSigningLookup
+import BtcLean.Impl.ISA.RV64.ExecuteSigningAssert
+import BtcLean.Impl.ISA.RV64.ExecuteSigningRequest
+import BtcLean.Impl.ISA.RV64.ExecuteSigningCallback
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyResetRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyHashStateRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyWriterRV64

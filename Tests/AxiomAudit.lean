@@ -3803,6 +3803,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.removalSetup_frame
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.callRemoval
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingScript_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.driverAssertion
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.driverAcquire
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.driverMask
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.driverProbe
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.WriterMiss.trace
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.driverLookup
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.driverAssert
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.WriterRequest.trace
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.driverRequest
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.driverCallback
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.enterReset
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.reset256
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.resetStore

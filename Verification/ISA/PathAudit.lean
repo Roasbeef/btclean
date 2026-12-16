@@ -1159,6 +1159,12 @@ import BtcLean.Impl.ISA.RV64.ExecuteCloneRows
 import BtcLean.Impl.ISA.RV64.ExecuteCloneLoop
 import BtcLean.Impl.ISA.RV64.ExecuteCloneAfter
 import BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish
+import BtcLean.Impl.ISA.RV64.ExecuteSigningCache
+import BtcLean.Impl.ISA.RV64.ExecuteSigningProbe
+import BtcLean.Impl.ISA.RV64.ExecuteSigningLookup
+import BtcLean.Impl.ISA.RV64.ExecuteSigningAssert
+import BtcLean.Impl.ISA.RV64.ExecuteSigningRequest
+import BtcLean.Impl.ISA.RV64.ExecuteSigningCallback
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyResetRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyHashStateRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyWriterRV64
@@ -7248,6 +7254,8 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.rvReject_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.CloneAt.beginInputs,
     ``ISA.RV64.EngineWitness.KeyHash.CloneInput.finish,
+    ``ISA.RV64.Execute.driverRequest,
+    ``ISA.RV64.Execute.driverCallback,
     ``ISA.Spend.KeyHashFixture.rvLegacyReset_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyHashState_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyWriter_of_weight,
@@ -8737,6 +8745,56 @@ private def forEachCheckedPath
           ``ISA.RV64.EngineWitness.KeyHash.CloneArray.returned,
           ``ISA.RV64.EngineWitness.KeyHash.CloneReply.localFields,
           ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Execute.driverRequest then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.RV64.Execute.driverLookup, ``ISA.RV64.Execute.driverAssert,
+            ``ISA.RV64.Execute.WriterRequest.trace, ``ISA.WriterInfo.hash,
+            ``ISA.WriterInfo.cache]),
+          (``ISA.RV64.Execute.WriterRequest.trace, [
+            ``ISA.RV64.Execute.WriterMiss.trace, ``ISA.RV64.Execute.WriterRequest.miss]),
+          (``ISA.RV64.Execute.driverLookup, [
+            ``ISA.RV64.Execute.driverAssertion, ``ISA.RV64.Execute.driverAcquire,
+            ``ISA.RV64.Execute.driverMask, ``ISA.RV64.Execute.driverProbe]),
+          (``ISA.RV64.Execute.driverAcquire, [
+            ``ISA.RV64.writer_acquire, ``ISA.RV64.acquire_effect,
+            ``ISA.RV64.checked_of_decodeAt, ``Btcd.RiscV.Instruction.lrDaq]),
+          (``ISA.RV64.Execute.driverAssertion, [
+            ``ISA.SpendImages.btcdRV64DoubleHashRaw,
+            ``ISA.SpendImages.btcdRV64WriterAssertBase, ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.driverMask, [
+            ``ISA.SpendImages.btcdRV64DoubleHashRaw, ``ISA.SpendImages.btcdRV64HashITabBase,
+            ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.driverProbe, [
+            ``ISA.SpendImages.btcdRV64DoubleHashRaw,
+            ``ISA.SpendImages.btcdRV64ShaDigestPointerTypeBase,
+            ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.driverAssert, [
+            ``ISA.SpendImages.btcdRV64DoubleHashRaw,
+            ``ISA.SpendImages.btcdRV64TypeAssertTrampoline,
+            ``ISA.SpendImages.btcdRV64TypeAssertBase, ``ISA.RV64.checked_arrives_block])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.RV64.writer_acquire, ``ISA.RV64.acquire_effect, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.checked_arrives_block, ``Btcd.RiscV.Instruction.lrDaq,
+          ``ISA.SpendImages.btcdRV64TypeAssertTrampoline] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Execute.driverCallback then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.SpendImages.btcdRV64DoubleHashRaw,
+            ``ISA.SpendImages.btcdRV64CalcSignatureHashFuncBase,
+            ``ISA.RV64.checked_arrives_block])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyReset_of_weight then
       for (caller, parts) in [

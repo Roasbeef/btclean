@@ -3380,6 +3380,15 @@ claims leave the initial type-size mapping and the loop body separate.
 They establish neither a complete transaction copy nor a signing digest.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish`.
 
+[RV64.Execute.driverRequest](../../BtcLean/Impl/ISA/RV64/ExecuteSigningRequest.lean)
+checks the exact LR.D.AQ at +108 on a single-hart memory snapshot.
+The separate Sail interpretation requires aligned, reservable RAM.
+The initial zero mask and empty key lead to runtime.typeAssert with
+link +158. From that continuation, [driverCallback](../../BtcLean/Impl/ISA/RV64/ExecuteSigningCallback.lean)
+checks the indirect callback and +176 link given the loaded closure.
+These blocks do not provide a type assertion response.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSigningRequest BtcLean.Impl.ISA.RV64.ExecuteSigningCallback`.
+
 [KeyHashFixture.rvLegacyReset_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyResetRV64.lean)
 The RV64 signing driver spills the allocated digest address and
 calls Reset through the linked trampoline. The fresh selector byte
