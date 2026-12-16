@@ -6,7 +6,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessPatternFrame
   Checked claims:
   * The original executable allocator and readable byte descriptor
     survive all preceding parser, verifier and removal calls.
-  * Each remaining helper is loaded on the same call path.
+  * The original SHA-256 code stays loaded along the same call path.
 -/
 
 namespace BtcLean.Impl.ISA.X86.EngineWitness.KeyHash
@@ -56,6 +56,9 @@ structure PatternCode (m : Memory) : Prop where
   code : ∀ {addr : Word} {bytes : Array (BitVec 8)} (index : Nat),
     legacyImages[index]? = some (.image addr bytes) →
     Loaded live old m addr bytes (UserSpan permissions.executable addr bytes.size)
+  /-- The one-shot SHA-256 entry is the same image used by the earlier key hash. -/
+  sha256 : Loaded live old m btcdAMD64Sha256Base btcdAMD64Sha256
+    (UserSpan permissions.executable btcdAMD64Sha256Base btcdAMD64Sha256.size)
 
 /-- The two actual nested calls preserve the allocation method, byte
 descriptor and remaining helper code from the original image. -/
@@ -71,7 +74,7 @@ theorem PatternAllocation.code (request : PatternAllocation signature l k)
       (UserSpan permissions.executable btcdAMD64MakeSliceBase btcdAMD64MakeSlice.size) :=
     DigestLayout.codeIn base 15 rfl (by decide +kernel)
   exact ⟨alloc.after all, elem.after all, DigestInfo.amd64 (typ.after all).1 (elem.after all).1,
-    fun idx loc => (invoke.code idx loc).after hold⟩
+    (fun idx loc => (invoke.code idx loc).after hold), (DigestLayout.hashesIn base).2.after all⟩
 
 /-- The two verifier frames preserve all live static resources below
 and above the protected stack interval. -/

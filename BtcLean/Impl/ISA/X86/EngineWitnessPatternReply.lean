@@ -77,7 +77,7 @@ byte descriptor and the remaining legacy helper images. -/
 theorem PatternCode.after (code : PatternCode m)
     (keep : Core.Heap.Preserved live old 296 m heap) : PatternCode heap := by
   refine ⟨code.allocator.after keep, code.element.after keep, ?_,
-    fun index loc => (code.code index loc).after keep⟩
+    (fun index loc => (code.code index loc).after keep), code.sha256.after keep⟩
   obtain ⟨sz, zero, al, kind, elem, len, byte, ptrs, align, index⟩ := code.info
   constructor <;> rw [keep _ _ (high (by decide) (by decide))
     (separate (by decide) (by decide) (by decide))] <;> assumption

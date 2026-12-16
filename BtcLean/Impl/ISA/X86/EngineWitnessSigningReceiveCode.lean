@@ -61,6 +61,7 @@ theorem ReceiveCall.code (call : ReceiveCall y k)
       (UserSpan permissions.executable btcdAMD64MakeSliceBase btcdAMD64MakeSlice.size) :=
     DigestLayout.codeIn images 15 rfl (by decide +kernel)
   exact ⟨alloc.after keep, elem.after keep, DigestInfo.amd64 (typ.after keep).1 (elem.after keep).1,
-    fun idx loc => (legacyCode legacy idx loc).after keep⟩
+    (fun idx loc => (legacyCode legacy idx loc).after keep),
+    (DigestLayout.hashesIn images).2.after keep⟩
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

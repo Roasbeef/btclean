@@ -2560,7 +2560,9 @@ The full body and the actual method word have now reached the
 receiver at the saved RSP+88 slot. At +165 the driver sees a
 nil error. Finishing this stream and hashing its result again
 gives the independent legacy digest. This is a mathematical
-equality before either remaining hash call executes.
+equality before either remaining hash call executes. The original
+key-hash image supplies the one-shot SHA-256 entry through the
+same allocation, receive and writer frames.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyMessageX86`.
 
 [Spend.KeyHashFixture.xLegacyTagWriter_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagWriterX86.lean)

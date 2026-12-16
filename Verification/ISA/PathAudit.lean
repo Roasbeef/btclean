@@ -24450,6 +24450,12 @@ private def forEachSpendPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.xLegacyMessage_of_weight then
       for (caller, parts) in [
+          (``ISA.X86.EngineWitness.KeyHash.PatternAllocation.code, [
+            ``ISA.X86.EngineWitness.DigestLayout.hashesIn]),
+          (``ISA.X86.EngineWitness.KeyHash.ReceiveCall.code, [
+            ``ISA.X86.EngineWitness.DigestLayout.hashesIn]),
+          (``ISA.X86.EngineWitness.KeyHash.PatternCode.after, [
+            ``ISA.X86.EngineWitness.KeyHash.PatternCode.sha256]),
           (``ISA.Spend.KeyHashFixture.xLegacyMessage, [
             ``ISA.Spend.KeyHashFixture.xLegacyTagWriter,
             ``ISA.Spend.KeyHashFixture.XTagWriterThrough.advance,
@@ -24502,6 +24508,11 @@ private def forEachSpendPath
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [
+          ``ISA.X86.EngineWitness.KeyHash.PatternAllocation.code,
+          ``ISA.X86.EngineWitness.KeyHash.ReceiveCall.code,
+          ``ISA.X86.EngineWitness.KeyHash.PatternCode.after,
+          ``ISA.X86.EngineWitness.KeyHash.PatternCode.sha256,
+          ``ISA.X86.EngineWitness.DigestLayout.hashesIn,
           ``ISA.Spend.KeyHashFixture.xLegacyTagWriter,
           ``ISA.Spend.KeyHashFixture.XTagWriterThrough.advance,
           ``ISA.X86.EngineWitness.KeyHash.TagMethod.write,
