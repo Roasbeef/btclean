@@ -8579,6 +8579,22 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.inputs_prefix
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsInputs_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.inputsExamples
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.outputCountCall
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.outputBytes_start
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.advance
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.InputCursor.outputSite
+#assert_axioms
+  BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.countReturned
+#assert_axioms
+  BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachOutputCount_of_weight
+#assert_axioms
+  BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputCountThrough.extend
+#assert_axioms
+  BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputCountThrough.witness
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.outputCount_length
+#assert_axioms
+  BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsOutputCount_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.outputCountExamples
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.reachSingle_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.context
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.crypto

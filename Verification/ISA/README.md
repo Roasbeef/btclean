@@ -6241,6 +6241,16 @@ have three inputs and 153 bytes in the stream. The decision here
 still describes the checker operands. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterInputsExamples`.
 
+The [RV64 output count](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterOutputCount.lean)
+comes from the transaction's two output pointers. After shifting
+their distance by three, MULW recovers the number of 40-byte
+records. The weight bound puts this count below the sign bit.
+The [count return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterOutputWitness.lean)
+at +1126 preserves the transaction and carries the original count
+in x18 and the complete prefix in the SHA receiver. Both examples
+have written 154 of 172 bytes here. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterOutputExamples`.
+
 The [RV64 hash decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyChoice.lean)
 starts at the selected checker call. The input vector has a 104-byte
 stride and the output vector has a 40-byte stride. The proof recovers
