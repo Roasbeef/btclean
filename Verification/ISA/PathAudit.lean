@@ -2239,6 +2239,8 @@ import BtcLean.Impl.ISA.Core.LegacyHeader
 import BtcLean.Impl.ISA.Core.LegacyCount
 import BtcLean.Impl.ISA.Core.LegacyOutputBytes
 import BtcLean.Impl.ISA.Core.LegacyOutpoint
+import BtcLean.Impl.ISA.Core.LegacyInputModes
+import BtcLean.Impl.ISA.Core.LegacyInputProgress
 import BtcLean.Impl.ISA.Core.LegacyRecordPoint
 import BtcLean.Impl.ISA.Core.LegacyRecordLength
 import BtcLean.Impl.ISA.Core.LegacyOutputStream
@@ -10898,6 +10900,9 @@ private def forEachClassifiedPath
     ``ISA.Core.Legacy.recordPoint_step,
     ``ISA.Core.Legacy.recordPoint_take,
     ``ISA.Core.Legacy.recordTxid_take,
+    ``ISA.Core.Legacy.record_step,
+    ``ISA.Core.Legacy.record_length,
+    ``ISA.Core.Legacy.sourceOutpoint_take,
     ``ISA.Core.Legacy.records_length,
     ``ISA.Core.Legacy.outputs_start,
     ``ISA.Core.Legacy.outputs_step,
@@ -11493,6 +11498,59 @@ private def forEachClassifiedPath
     if n == ``ISA.Core.Legacy.BodyAt.finality then
       for part in [``ISA.Core.Legacy.BodyAt.sequences, ``ISA.Core.Legacy.HeaderAt.sizes,
           ``ISA.Core.Heap, ``ISA.Core.Inputs] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.record_step then
+      for (caller, parts) in [
+          (``ISA.Core.Legacy.record_step, [
+            ``ISA.Core.Legacy.inputSource_valid,
+            ``ISA.Core.Legacy.inputSequence,
+            ``ISA.Core.Legacy.inputCount_eq,
+            ``ISA.Spend.LegacyInputs.signing_single,
+            ``ISA.Spend.SerializerInputs.fields,
+            ``ISA.Spend.SerializerInputs.step]),
+          (``ISA.Core.Legacy.inputSource_selected, [
+            ``ISA.Core.Legacy.selectedInput,
+            ``ISA.Core.Legacy.inputSource,
+            ``ISA.Core.Legacy.inputCount]),
+          (``ISA.Core.Legacy.selectedInput_valid, [
+            ``ISA.Core.Legacy.selectedInput,
+            ``ISA.Core.Legacy.inputCount]),
+          (``ISA.Core.Legacy.inputSource_valid, [
+            ``ISA.Core.Legacy.inputCount,
+            ``ISA.Core.Legacy.inputSource])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.LegacyInputs.replace,
+          ``BtcLean.Script.Sighash.anyoneCanPay,
+          ``BtcLean.Script.Sighash.isSingle,
+          ``BtcLean.Script.Sighash.isNone] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.record_length then
+      for (caller, parts) in [
+          (``ISA.Core.Legacy.record_length, [
+            ``ISA.Core.Legacy.record_step,
+            ``ISA.Core.Legacy.inputPrefix_eq,
+            ``ISA.Spend.keyHashCode_length])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.SerializerInputs.fields,
+          ``BtcLean.CompactSize.encode] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.sourceOutpoint_take then
+      for (caller, parts) in [
+          (``ISA.Core.Legacy.sourceOutpoint_take, [
+            ``ISA.Core.Legacy.records_take,
+            ``ISA.Core.Legacy.record_step])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.LegacySigning.preimage,
+          ``ISA.Spend.SerializerInputs.step] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Core.Legacy.records_length then
       let direct := (env.find? n).get!.getUsedConstantsAsSet

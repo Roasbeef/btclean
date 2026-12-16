@@ -718,6 +718,14 @@ number and sequence give their wire encodings. The linked callers must
 establish the pointer, actual copies and buffer updates separately.
 Replay with `lake build BtcLean.Impl.ISA.Core.LegacyOutpoint BtcLean.Impl.ISA.Core.LegacyRecordPoint`.
 
+The [effective input position](../../BtcLean/Impl/ISA/Core/LegacyInputModes.lean)
+selects the original transaction index for ANYONECANPAY. Only that
+position carries the signing script. NONE and SINGLE clear other
+sequences. The [measured prefix](../../BtcLean/Impl/ISA/Core/LegacyInputProgress.lean)
+contains 41 fixed bytes per completed input plus the selected script
+once its position has passed. These are codec facts for either target.
+Replay with `lake build BtcLean.Impl.ISA.Core.LegacyInputProgress`.
+
 The [method-one prefix length](../../BtcLean/Impl/ISA/Core/LegacyRecordLength.lean)
 includes 41 bytes per complete input after the version and count.
 The processed P2PKH script adds four or 25 bytes once its own

@@ -2880,6 +2880,10 @@ Checked claims:
   the signing prefixes after each transaction ID and output number in
   method one. [InputAt.txid](Core/LegacyOutpoint.lean) and the scalar
   copy lemmas give the corresponding bytes from each Core record.
+* [Core.Legacy.record_step](Core/LegacyInputModes.lean) selects the
+  original outpoint, script and sequence at each effective input.
+  [The prefix length](Core/LegacyInputProgress.lean) counts the
+  selected script once under every regular signing mode.
 * [Core.Legacy.records_length](Core/LegacyRecordLength.lean)
   counts the method-one input bytes. Every record contributes
   41 bytes. The selected record adds the processed script length.

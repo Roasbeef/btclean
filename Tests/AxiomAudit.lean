@@ -12766,6 +12766,12 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.InputAt.txid
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.InputAt.vout_copy
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.InputAt.sequence_copy
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.inputSource_valid
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.selectedInput_valid
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.inputSource_selected
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.record_step
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.record_length
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.sourceOutpoint_take
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.recordPoint_step
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.recordPoint_take
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.recordTxid_take
