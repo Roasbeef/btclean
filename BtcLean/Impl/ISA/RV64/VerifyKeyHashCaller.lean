@@ -71,13 +71,16 @@ structure Caller (r : Nat → Word) (m : Memory) : Prop where
   cell : readLE m (coreRV64EvalScriptBase + 0x6bba48) 8 = 0x6028
   /-- The guard equals both saved canaries. -/
   key : readLE m 0x6028 8 = 0xc0ffee
+  /-- The verifier saved the disabled P2SH branch before the locking call. -/
+  plain : readLE m (sp + 8) 8 = 0
 
 variable {heap : Memory}
 
-/-- It suffices to preserve the interpreter save area and external
-reads below the scratch space or above the active stack header. -/
+/-- The save area, the routing bit and the external words suffice to
+retain the verifier and interpreter frames. -/
 theorem Caller.after (h : Caller r m)
     (inner : Verify.Keeps (child sp) 1624 1744 m heap)
+    (bit : readLE heap (sp + 8) 8 = readLE m (sp + 8) 8)
     (ext : ∀ a : Word, a.toNat + 8 ≤ 0x1000000 →
       a.toNat + 8 ≤ 0x7000 ∨ 0x7d80 ≤ a.toNat → readLE heap a 8 = readLE m a 8) :
     Caller r heap := by
@@ -89,7 +92,8 @@ theorem Caller.after (h : Caller r m)
     ⟨(hi 80 (by decide) (by decide)).trans h.copy.1,
       (hi 88 (by decide) (by decide)).trans h.copy.2.1,
       (hi 96 (by decide) (by decide)).trans h.copy.2.2⟩,
-    (ext _ (by decide) (by decide)).trans h.cell, (ext _ (by decide) (by decide)).trans h.key⟩
+    (ext _ (by decide) (by decide)).trans h.cell, (ext _ (by decide) (by decide)).trans h.key,
+    bit.trans h.plain⟩
 
 /-- A common frame for both returns excludes the entire scratch
 region and the current stack header. -/
@@ -103,6 +107,7 @@ theorem Caller.change (h : Caller r m) (same : PreservesCaller m heap) : Caller 
   apply h.after
   · intro i lo hi
     apply same <;> rw [BitVec.toNat_add, show (child sp).toNat = 0x7660 from rfl] <;> omega
+  · exact same _ (by decide) (by decide) (by decide)
   intro a bound safe
   exact same _ bound (by omega) (by omega)
 
@@ -113,6 +118,7 @@ theorem Caller.read {keep : Word → Prop} (h : Caller r m)
   apply h.after
   · intro i lo hi
     exact run.slot ((kept (by decide)).mono sub) i hi (by omega) (by omega)
+  · exact run.external ((kept (by decide)).mono sub) (away (by decide)) (away (by decide))
   intro a fit outside
   exact run.external ((kept fit).mono sub)
     (away (by change 0x75f0 + 112 ≤ _ ∧ _ ∧ (0x75f0 + 112 ≤ _ ∨ _ ≤ 0x75f0); omega))

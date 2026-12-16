@@ -5912,6 +5912,10 @@ start at the locking call with return offset 328 in `VerifyScript`.
 The hash scratch region, current stack and heap are disjoint from both
 save areas. The checked token reads, comparison and Boolean publication
 preserve both frames and the two guard reads on either branch.
+The [selector proof](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCallerEntry.lean)
+starts with the zero P2SH selector saved at offset eight before the
+locking call. The two interpreter frames, the stack header and the
+error word leave that selector intact for the public success path.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashDecisionFrame`.
 
 The [RV64 branch proof](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBooleanDecision.lean)

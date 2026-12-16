@@ -2979,7 +2979,7 @@ Checked claims:
   checks RV64 Core status 11, reader destruction and the false return to
   VerifyScript on every mismatch.
 * [RV64.VerifySplitFixture.KeyHash.branchCaller](RV64/VerifyKeyHashDecisionFrame.lean)
-  retains the original RV64 locking call, the verifier’s empty backup,
+  retains the RV64 locking call, the saved P2SH selector, the empty backup,
   both sets of saved registers and the linked canary across both branches.
 * [RV64.VerifySplitFixture.KeyHash.branchBoolean](RV64/VerifyKeyHashBooleanDecision.lean)
   publishes the selected result, reloads the saved opcode and tests the

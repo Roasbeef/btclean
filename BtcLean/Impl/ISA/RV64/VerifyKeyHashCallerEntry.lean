@@ -88,11 +88,26 @@ theorem callWord {a : Word}
   erw [(flag.storeField 0 1 (by decide)).read_store,
     (flag.storeField 3 4 (by decide)).read_store, status.read_store]
 
+/-- The locking setup and duplication leave the
+verifier's P2SH selector at its original value. -/
+theorem callSelector
+    (call : Verify.EvalCall coreRV64VerifyScriptBase sp 0x6028 regs 328 (regs 11) 344 s)
+    (prior : Eval.Payload.CopiedReads live s.regs (child sp) s.mem t.mem) :
+    readLE t.mem (sp + 8) 8 = readLE s.mem (sp + 8) 8 := by
+  obtain ⟨_, _, slot, _, _, _, _, data, err, _⟩ := call
+  change s.regs 16 = 0x4000 at err
+  change s.regs 15 = 0x7e88 at data
+  rw [prior _ _ (kept (by decide)) (away (by decide)) (away (by decide))
+    (by rw [slot]; exact away (by decide)), Eval.pending, data, err, ite_eq_right (by decide)]
+  erw [DisjointRead.read_store (away (by decide)), DisjointRead.read_store (away (by decide)),
+    DisjointRead.read_store (away (by decide))]
+
 /-- The saved return state and both canaries still belong to
 the locking call when dispatch enters the hash handler. -/
 theorem callerAtHash {saved : Memory}
     (call : Verify.EvalCall coreRV64VerifyScriptBase sp 0x6028 regs 328 (regs 11) 344 s)
     (outer : Verify.Saved s.mem sp 0xc0ffee regs) (copy : Verify.EmptyCopy s.mem sp)
+    (bit : readLE s.mem (sp + 8) 8 = 0)
     (prior : Eval.Payload.CopiedReads live s.regs (child sp) s.mem t.mem)
     (frame : Eval.ExitFrame permissions saved t.mem coreRV64EvalScriptBase (child sp)
       0x6028 0xc0ffee s.regs) : Caller s.regs t.mem := by
@@ -101,7 +116,7 @@ theorem callerAtHash {saved : Memory}
     intro off lo hi
     apply callWord call prior <;> rw [BitVec.toNat_add, show sp.toNat = 0x7d30 from rfl] <;> omega
   refine ⟨⟨s, call, rfl⟩, ⟨saved, frame.saved, frame.kept⟩, outer.after same, ?_,
-    frame.check.2.1, frame.check.2.2.2.2.2.1⟩
+    frame.check.2.1, frame.check.2.2.2.2.2.1, (callSelector call prior).trans bit⟩
   exact ⟨(step _ (by decide) (by decide)).trans copy.1,
     (step _ (by decide) (by decide)).trans copy.2.1,
     (step _ (by decide) (by decide)).trans copy.2.2⟩

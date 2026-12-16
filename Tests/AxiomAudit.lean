@@ -7198,6 +7198,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Caller.change
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Caller.read
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.callWord
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.callSelector
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.callerAtHash
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.callerAway
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.HashFrame.caller

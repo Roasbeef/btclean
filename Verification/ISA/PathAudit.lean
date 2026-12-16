@@ -24321,6 +24321,15 @@ run_cmd
             ``ISA.RV64.VerifySplitFixture.KeyHash.filledBoolean_read]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.Caller.change, [
             ``ISA.RV64.VerifySplitFixture.KeyHash.Caller.after]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.callerAtHash, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.callSelector,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.callWord]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Caller.after, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Caller.plain]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Caller.read, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Caller.after]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Caller.status, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Caller.plain]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.enterHash, [
             ``ISA.RV64.VerifySplitFixture.KeyHash.callerAtHash,
             ``ISA.RV64.Eval.Dup.enterHashKeeping, ``ISA.RV64.VerifySplitFixture.KeyHash.duplicate]),

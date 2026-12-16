@@ -106,7 +106,8 @@ theorem enterHash {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
     AtHash input.scriptSig.code.val hash signature.data key.data := by
   obtain ⟨old, ptr, address, v, array, fresh, w, path, run, _, _, _, _, rest,
       _, _, _, _, gap,
-      ⟨u, saved, call, keep, outer, copy, loop, exit, prior, images, mask, stack, s5, args⟩, _⟩ :=
+      ⟨u, saved, call, keep, outer, copy, bit, loop, exit, prior, images, mask, stack,
+        s5, args⟩, _⟩ :=
     duplicate seq pk size
   have length := Spend.keyHashLength size
   rw [Spend.keyHashEncoding size] at length
@@ -135,7 +136,7 @@ theorem enterHash {input : TxIn} {coin : Coin} {signature key : Script.Token} {h
   refine ⟨ptr, address, array, fresh, t, old, v, w, path, run, trace, pc, first, second,
     state.2.2.1, cursor, charge, suffix, header, slots.head, slots.tail.head, third, gap,
     loaded, exec, opcode, lib, u.regs, saved, dst, state, frame, current, obj, ?_,
-    callerAtHash call outer copy reads frame, ?_⟩
+    callerAtHash call outer copy bit reads frame, ?_⟩
   · rw [call.2.2.2.2.1] at fields
     exact ⟨fields, ver.trans s5, lockSlots_of_call call (args.after keptArgs)⟩
   intro a code text clear

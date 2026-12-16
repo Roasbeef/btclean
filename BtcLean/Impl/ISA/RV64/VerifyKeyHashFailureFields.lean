@@ -61,7 +61,8 @@ theorem Caller.status (caller : Caller r m) (code : Word) :
   have cell : DisjointRead 0x4000 4 (coreRV64EvalScriptBase + 0x6bba48) 8 := away (by decide)
   obtain ⟨saved, entered, same⟩ := caller.inner
   refine ⟨caller.call, ⟨saved, entered, same.trans ?_⟩, caller.outer.after ?_, ?_,
-    (cell.read_store _ _).trans caller.cell, (guard.read_store _ _).trans caller.key⟩
+    (cell.read_store _ _).trans caller.cell, (guard.read_store _ _).trans caller.key,
+    ((outer.field 8 8 (by decide)).read_store _ _).trans caller.plain⟩
   · intro off _ hi
     simpa using (inner.field off.toNat 8 hi).read_store m code
   · intro off _ hi
