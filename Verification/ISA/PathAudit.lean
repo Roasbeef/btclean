@@ -1290,6 +1290,7 @@ import BtcLean.Impl.ISA.X86.EvalPubKeyTinyCopy
 import BtcLean.Impl.ISA.X86.VerifyUnlockTinyPublic
 import BtcLean.Impl.ISA.X86.VerifyUnlockTinyStrict
 import BtcLean.Impl.ISA.X86.VerifyUnlockTinyExamples
+import BtcLean.Impl.ISA.X86.VerifyUnlockTinyWitness
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionExample
 import BtcLean.Impl.ISA.X86.EvalLegacyOne
 import BtcLean.Impl.ISA.X86.EvalLegacyConstant
@@ -7375,6 +7376,54 @@ run_cmd checkDirectEdges [
         ``ISA.Spend.LegacyHashExample.tinyAll_shape),
       (``ISA.X86.Verify.SequencePool.KeyHash.tinyAll_public,
         ``ISA.Spend.LegacyHashExample.tinyAll_rejects),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachPublicShortAll_of_weight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.PublicAll.witness),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AllPairResult.restored),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AllPairResult),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortAll_of_weight,
+        ``BtcLean.Script.scriptCheck),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortAll_of_weight,
+        ``ISA.Core.SecpParse.compactField),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsStrictAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachStrictAll_of_weight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsStrictAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.PublicAll.witness),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsStrictAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AllPairResult.restored),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsStrictAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AllPairResult),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsStrictAll_of_weight,
+        ``BtcLean.Script.scriptCheck),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsStrictAll_of_weight,
+        ``ISA.Core.SecpParse.compactField),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachPublicShortSingle_of_weight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.PublicSingle.witness),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SinglePairResult.restored),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SinglePairResult),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortSingle_of_weight,
+        ``BtcLean.Script.scriptCheck),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortSingle_of_weight,
+        ``ISA.Core.SecpParse.compactField),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsStrictSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachStrictSingle_of_weight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsStrictSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.PublicSingle.witness),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsStrictSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SinglePairResult.restored),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsStrictSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SinglePairResult),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsStrictSingle_of_weight,
+        ``BtcLean.Script.scriptCheck),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsStrictSingle_of_weight,
+        ``ISA.Core.SecpParse.compactField),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsSelectedPoint_of_weight,
         ``ISA.X86.Verify.SequencePool.KeyHash.reachSelectedPoint_of_weight),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsSelectedPoint_of_weight,
@@ -13614,6 +13663,10 @@ private def forEachClassifiedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.reachStrictSingle_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.paddedAll_public,
     ``ISA.X86.Verify.SequencePool.KeyHash.tinyAll_public,
+    ``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortAll_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortSingle_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.existsStrictAll_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.existsStrictSingle_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.singleton_branch,
     ``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.bulk_branch,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsLegacySingle_of_weight,
@@ -39648,6 +39701,114 @@ run_cmd
           ``ISA.X86.Verify.SequencePool.KeyHash.AllPairResult.restored,
           ``ISA.Core.SecpParse.faithful_example,
           ``ISA.Spend.LegacyHashExample.short_preimages] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortAll_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortSingle_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.existsStrictAll_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.existsStrictSingle_of_weight then
+      for part in [``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.publicParser,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.enterDer,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.parseShort,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtDerEntry.compact,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CompactRequest.initial,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CompactRequest.padding,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtDerEntry.shortFields,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtCompact.shortPair,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtPair.shortSuccess,
+          ``ISA.X86.Verify.SequencePool.KeyHash.ParserReply.frame,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.afterShort,
+          ``ISA.X86.Verify.SequencePool.KeyHash.VerifyRequest.shortVerdict,
+          ``ISA.X86.Verify.SequencePool.KeyHash.PairChecked.verified,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtParserTest.verified,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.publicAfter,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.resultExit,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CheckerExit.publicResult,
+          ``ISA.X86.Verify.SequencePool.KeyHash.TrueEval.finish,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.finish,
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.Core.SecpParse.ShortPair.parse,
+          ``ISA.Core.SecpParse.ShortPair.compactPair,
+          ``ISA.Core.SecpParse.Faithful.composedShort,
+          ``ISA.Core.SecpParse.compactField_value,
+          ``ISA.Scan.Framed.write,
+          ``ISA.EvalImages.coreAMD64ParseDerLax,
+          ``ISA.EvalImages.coreAMD64SecpParseCompactBase,
+          ``ISA.X86.Eval.PubKey.shortSequence,
+          ``ISA.X86.Eval.PubKey.shortSecond,
+          ``ISA.X86.Eval.PubKey.shortSigned,
+          ``ISA.X86.Eval.PubKey.startFirst,
+          ``ISA.X86.Eval.PubKey.startSecond,
+          ``ISA.X86.Eval.PubKey.scanZero,
+          ``ISA.X86.Eval.PubKey.scanEnd,
+          ``ISA.X86.Eval.PubKey.scanPadded,
+          ``ISA.X86.Eval.PubKey.FieldAt.short,
+          ``ISA.X86.Eval.PubKey.ShortInput.headers,
+          ``ISA.X86.Eval.PubKey.wideFirst,
+          ``ISA.X86.Eval.PubKey.wideSecond,
+          ``ISA.X86.Eval.PubKey.alignWideFirst,
+          ``ISA.X86.Eval.PubKey.alignWideSecond,
+          ``ISA.X86.Eval.PubKey.SlotLoop.step,
+          ``ISA.X86.Eval.PubKey.SlotLoop.run,
+          ``ISA.X86.Eval.PubKey.SlotLoop.finish,
+          ``ISA.X86.Eval.PubKey.lane_hit,
+          ``ISA.X86.Eval.PubKey.lane_miss,
+          ``ISA.X86.Eval.PubKey.PartialField.store,
+          ``ISA.X86.Eval.PubKey.PartialField.complete,
+          ``ISA.X86.Eval.PubKey.outerWords_prefix,
+          ``ISA.X86.Eval.PubKey.CopiesSlot.largeLeft,
+          ``ISA.X86.Eval.PubKey.CopiesSlot.largeRight,
+          ``ISA.X86.Eval.PubKey.fillRight,
+          ``ISA.X86.Eval.PubKey.ShortInput.fill,
+          ``ISA.X86.Eval.PubKey.callShort,
+          ``ISA.X86.Eval.PubKey.leaveParsed,
+          ``ISA.X86.Eval.PubKey.CopiesSlot.all,
+          ``ISA.X86.Eval.PubKey.CopiesSlot.narrow,
+          ``ISA.X86.Eval.PubKey.narrowStart,
+          ``ISA.X86.Eval.PubKey.narrowAt,
+          ``ISA.X86.Eval.PubKey.fourCopy,
+          ``ISA.X86.Eval.PubKey.byteCopy,
+          ``ISA.X86.Eval.PubKey.tinyWords_fill,
+          ``ISA.X86.Eval.PubKey.tinyBytes_fill,
+          ``ISA.X86.Eval.PubKey.tinyWords,
+          ``ISA.X86.Eval.PubKey.tinyBytes] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.parsePair,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.afterPair,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtCompact.fill,
+          ``ISA.X86.Eval.PubKey.PairInput.fill] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortAll_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.existsStrictAll_of_weight then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.reachShortCopyAll_of_weight,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachLegacyAll_of_weight,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyAllReturn.resume,
+          ``ISA.X86.Verify.SequencePool.KeyHash.TrailerWritten.doubleHash,
+          ``ISA.X86.Verify.SequencePool.KeyHash.OutputPosition.walk,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyAllReturn] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortSingle_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.existsStrictSingle_of_weight then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.reachShortCopySingle_of_weight,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachLegacySingle_of_weight] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsStrictAll_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.existsStrictSingle_of_weight then
+      for part in [``ISA.Spend.KeyHashFixture.shortPair_of_strict,
+          ``ISA.Spend.signatureParses] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortAll_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.existsStrictAll_of_weight then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.PublicAll.witness,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AllPairResult.restored] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortSingle_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.existsStrictSingle_of_weight then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.PublicSingle.witness,
+          ``ISA.X86.Verify.SequencePool.KeyHash.SinglePairResult.restored] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.reachWideAll_of_weight ||
         n == ``ISA.X86.Verify.SequencePool.KeyHash.reachWideSingle_of_weight then

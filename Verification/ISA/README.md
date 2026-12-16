@@ -10086,6 +10086,13 @@ caller registers and the public status for every admitted SHA scratch
 choice. The runtime and crypto services remain explicit.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockTinyStrict BtcLean.Impl.ISA.X86.VerifyUnlockTinyExamples`.
 
+[Four witness theorems](../../BtcLean/Impl/ISA/X86/VerifyUnlockTinyWitness.lean)
+exhibit the reached public state, restored registers and status
+for the short-form and strict signatures on both routes. On the
+method-one route the significant fields are fixed before any
+writer scratch choices.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockTinyWitness`.
+
 For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
 the two pinned loads and stores copy all thirty-two special digest
 bytes. A matching guard permits the shared epilogue to restore the

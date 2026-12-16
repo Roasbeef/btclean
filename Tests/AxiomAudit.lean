@@ -11715,6 +11715,11 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.shortAllExample
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.paddedAll_public
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.tinyAll_public
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.SinglePairResult.restored
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortAll_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortSingle_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsStrictAll_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsStrictSingle_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachPublicShortAll_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachPublicShortSingle_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachStrictAll_of_weight

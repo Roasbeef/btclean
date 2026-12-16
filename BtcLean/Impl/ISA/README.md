@@ -2637,6 +2637,9 @@ Checked claims:
 * [X86.Verify.SequencePool.KeyHash.existsTrailer_of_weight](X86/VerifyUnlockTrailerWitness.lean)
   follows the lock-time and method calls to `SignatureHash +1045`.
   The receiver contains the complete independent signing preimage.
+* [Restored x86-64 returns](X86/VerifyUnlockTinyWitness.lean)
+  give concrete status and register witnesses for short-form and
+  strict signatures on each supported hash route.
 * [All fitting x86-64 DER fields](X86/VerifyUnlockTinyPublic.lean)
   give the public Script verdict for one to 32 significant bytes per
   integer on both hash paths. [Strict DER](X86/VerifyUnlockTinyStrict.lean)
