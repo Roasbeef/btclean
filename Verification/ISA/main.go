@@ -168,6 +168,10 @@ var amd64Constants = []elf.Symbol{
 
 // The Go x86-64 dispatcher indexes this read-only table by an unsigned
 // opcode byte. Every entry holds an absolute eight-byte code address.
+// The uint32 type hash selects entry 91 in both x86-64 encoder switches.
+var goFastUint32 = elf.Symbol{Name: "BinaryFastUint32", Value: 0xb11f20 + 91*8, Size: 8}
+var goSizeUint32 = elf.Symbol{Name: "BinarySizeUint32", Value: 0xb12320 + 91*8, Size: 8}
+
 var goDispatch = elf.Symbol{Name: "OpcodeTargets", Value: 0xb155e0, Size: 256 * 8}
 
 // The earlier executeOpcode switch uses 28 absolute targets for opcodes
@@ -467,6 +471,7 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 	}
 	constant := evalConstant(s.Name) || allocationType(s.Name) || s.Name == coreLegacyOne ||
 		s.Name == goDispatch.Name || s.Name == goExecute.Name ||
+		s.Name == goFastUint32.Name || s.Name == goSizeUint32.Name ||
 		s.Name == "EqualVerifyName" || s.Name == "VerifyFailed" || s.Name == "ECDSAParseText"
 	if constant {
 		kind, flags = elf.STT_OBJECT, elf.PF_R
@@ -672,6 +677,8 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		return
 	case littleEndianITab:
 		dst, suffix = serializer, "LittleEndianITab"
+	case goFastUint32.Name, goSizeUint32.Name:
+		dst, suffix = binaryWriter, symbol
 	case "encoding/binary.intDataSize":
 		dst, suffix = binaryWriter, "BinaryDataSize"
 	case "encoding/binary.encodeFast":
@@ -1102,7 +1109,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		}
 		if t.machine == elf.EM_X86_64 {
 			names = append(names, "memeqbody")
-			constants = append(constants, goDispatch, goExecute)
+			constants = append(constants, goDispatch, goExecute, goFastUint32, goSizeUint32)
 		}
 	}
 	var rodata elf.SectionIndex
@@ -1290,6 +1297,7 @@ namespace BtcLean.Impl.ISA.SpendImages
   The callback writes the signature hash type after the modified
   transaction. These helpers measure the value, encode it and
   dispatch the little-endian uint32 store through the method table.
+  On x86-64 both switch entries come from the read-only segment.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages

@@ -1042,6 +1042,10 @@ binds the size check, fast encoder and little-endian uint32 method
 used to write the signing type. Both loaded method tables point to
 the matching helper at byte offset 32. The slot proof reads those
 eight bytes separately from the helper's execute permission.
+On x86-64 the descriptor supplies the type hash `0x16d806e3`.
+Bits 19 through 25 select slot 91. The loaded entries in the
+size and fast encoding tables point to offsets 588 and 1145
+inside their respective linked functions.
 Replay with `lake build BtcLean.Impl.ISA.BinaryWriterImages`.
 
 [LegacySerializerImages](../../BtcLean/Impl/ISA/LegacySerializerImages.lean)

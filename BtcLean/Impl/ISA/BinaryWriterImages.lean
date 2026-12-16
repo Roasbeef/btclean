@@ -4,6 +4,7 @@
   The callback writes the signature hash type after the modified
   transaction. These helpers measure the value, encode it and
   dispatch the little-endian uint32 store through the method table.
+  On x86-64 both switch entries come from the read-only segment.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages
@@ -699,5 +700,19 @@ def btcdAMD64PutUint32 : Array (BitVec 8) := #[
     0x74, 0x12, 0x48, 0x83, 0xf9, 0x03, 0x76, 0x04, 0x89, 0x33, 0x5d, 0xc3,
     0xe8, 0x83, 0xcb, 0xec, 0xff, 0x0f, 0x1f, 0x00, 0xe8, 0xfb, 0x7f, 0xe5,
     0xff, 0x90]
+
+/-- Linked address of BinaryFastUint32. -/
+def btcdAMD64BinaryFastUint32Base : BitVec 64 := 0xb121f8
+
+/-- File-backed bytes of BinaryFastUint32 in increasing address order. -/
+def btcdAMD64BinaryFastUint32 : Array (BitVec 8) := #[
+    0xf9, 0x12, 0x5c, 0x00, 0x00, 0x00, 0x00, 0x00]
+
+/-- Linked address of BinarySizeUint32. -/
+def btcdAMD64BinarySizeUint32Base : BitVec 64 := 0xb125f8
+
+/-- File-backed bytes of BinarySizeUint32 in increasing address order. -/
+def btcdAMD64BinarySizeUint32 : Array (BitVec 8) := #[
+    0xcc, 0x36, 0x5c, 0x00, 0x00, 0x00, 0x00, 0x00]
 
 end BtcLean.Impl.ISA.SpendImages

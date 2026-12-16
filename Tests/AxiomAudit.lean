@@ -2492,6 +2492,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.PoolImages.binaryFast
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.PoolImages.putUint32
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.PoolImages.putUint32Slot
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.PoolImages.uint32Hash
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.PoolImages.fastUint32Slot
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.PoolImages.sizeUint32Slot
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningEncoder.images
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.serializerStart
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.serializerSave

@@ -133,6 +133,8 @@ def channelImages : List Segment :=
    .image btcdAMD64PutUint32Base btcdAMD64PutUint32,
    .image btcdAMD64Uint32TypeBase btcdAMD64Uint32Type,
    .image btcdAMD64LittleEndianITabBase btcdAMD64LittleEndianITab,
+   .image btcdAMD64BinaryFastUint32Base btcdAMD64BinaryFastUint32,
+   .image btcdAMD64BinarySizeUint32Base btcdAMD64BinarySizeUint32,
    .field btcdAMD64BinarySerializer SerializerChannel.channel]
 
 /-- The clear-cache dispatcher and the ECDSA verification primitive

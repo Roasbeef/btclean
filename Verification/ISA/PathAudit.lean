@@ -26045,6 +26045,8 @@ private def forEachCheckedPath
             ``ISA.SpendImages.btcdAMD64BinaryDataSize,
             ``ISA.SpendImages.btcdAMD64BinaryFast,
             ``ISA.SpendImages.btcdAMD64PutUint32,
+            ``ISA.SpendImages.btcdAMD64BinaryFastUint32,
+            ``ISA.SpendImages.btcdAMD64BinarySizeUint32,
             ``ISA.SpendImages.btcdAMD64Uint32Type,
             ``ISA.SpendImages.btcdAMD64LittleEndianITab,
             ``ISA.SpendImages.btcdAMD64BinarySerializer,

@@ -7,6 +7,7 @@ import Batteries.Tactic.OpenPrivate
 
   Checked claims:
   * All six routines retain their original execution permissions.
+  * The uint32 hash and both selected switch targets come from mapped bytes.
   * The selected caller supplies the handle after all earlier edits.
 -/
 
@@ -106,10 +107,42 @@ theorem PoolImages.putUint32Slot (images : PoolImages m) :
     table 38 (by decide), table 39 (by decide)]
   decide +kernel
 
+/-- The uint32 descriptor supplies the hash for both switch indices. -/
+theorem PoolImages.uint32Hash (images : PoolImages m) :
+    readLE m (btcdAMD64Uint32TypeBase + 16) 4 = 0x16d806e3 := by
+  have mapped := (images.symbol (base := btcdAMD64Uint32TypeBase)
+    (data := btcdAMD64Uint32Type) 6 rfl).1
+  simp only [readLE]
+  erw [mapped 16 (by decide), mapped 17 (by decide), mapped 18 (by decide),
+    mapped 19 (by decide)]
+  decide +kernel
+
+/-- Entry 91 of the fast encoder switch selects its uint32 case. -/
+theorem PoolImages.fastUint32Slot (images : PoolImages m) :
+    readLE m btcdAMD64BinaryFastUint32Base 8 = btcdAMD64BinaryFastBase + 1145 := by
+  have mapped := (images.symbol (base := btcdAMD64BinaryFastUint32Base)
+    (data := btcdAMD64BinaryFastUint32) 8 rfl).1
+  simp only [readLE]
+  erw [mapped 0 (by decide), mapped 1 (by decide), mapped 2 (by decide),
+    mapped 3 (by decide), mapped 4 (by decide), mapped 5 (by decide),
+    mapped 6 (by decide), mapped 7 (by decide)]
+  decide +kernel
+
+/-- Entry 91 of the size switch selects its uint32 case. -/
+theorem PoolImages.sizeUint32Slot (images : PoolImages m) :
+    readLE m btcdAMD64BinarySizeUint32Base 8 = btcdAMD64BinaryDataSizeBase + 588 := by
+  have mapped := (images.symbol (base := btcdAMD64BinarySizeUint32Base)
+    (data := btcdAMD64BinarySizeUint32) 9 rfl).1
+  simp only [readLE]
+  erw [mapped 0 (by decide), mapped 1 (by decide), mapped 2 (by decide),
+    mapped 3 (by decide), mapped 4 (by decide), mapped 5 (by decide),
+    mapped 6 (by decide), mapped 7 (by decide)]
+  decide +kernel
+
 variable {tx : Tx} {w : State} {input : TxIn}
 
 /-- The actual transaction edits and driver leave the original channel
-and all eight symbols readable at the checked serializer entry. -/
+and all ten images readable at the checked serializer entry. -/
 theorem SigningEncoder.images
     (enc : SigningEncoder tx i hash signature.data method x c y)
     (writer : SigningWriter tx i hash signature.data method w g x)
