@@ -4455,6 +4455,7 @@ import BtcLean.Impl.ISA.SerializerCompact
 import BtcLean.Impl.ISA.SerializerWord
 import BtcLean.Impl.ISA.ShaStream
 import BtcLean.Impl.ISA.ShaStreamStore
+import BtcLean.Impl.ISA.ShaStreamSum
 import BtcLean.Impl.ISA.ShaStreamWrite
 import BtcLean.Impl.ISA.SerializerChannel
 import BtcLean.Impl.ISA.TxTypeInfo

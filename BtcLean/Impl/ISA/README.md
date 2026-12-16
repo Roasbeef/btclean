@@ -981,6 +981,8 @@ Checked claims:
   its pointer type. [WriterInfo](WriterInfo.lean) recovers the linked
   hash methods and writer assertion on each target. The
   [modeled writer table](WriterTable.lean) changes only its four words.
+* [ShaStream.At.sum_read](ShaStreamSum.lean) reads back the finalized
+  SHA-256 digest from the 32-byte result of an empty-prefix Sum call.
 * [ShaStream.At.write](ShaStreamWrite.lean) extends the input represented
   by a [SHA-256 receiver](ShaStream.lean) using its real count and source
   bytes. [ShaStream.publish_frame](ShaStreamStore.lean) confines the model's

@@ -1089,6 +1089,12 @@ proof recovers both type pointers, a zero word and the Write address.
 The caller must establish the cache contents and reach the lookup.
 Replay with `lake build BtcLean.Impl.ISA.ShaTypeInfo BtcLean.Impl.ISA.WriterInfo BtcLean.Impl.ISA.WriterTable`.
 
+[ShaStream.At.sum_read](../../BtcLean/Impl/ISA/ShaStreamSum.lean)
+connects the modeled Sum operation on a recorded SHA stream to the
+second hash's measured input. With an empty prefix it writes exactly
+32 bytes. The caller supplies the actual guard, arguments, fresh
+destination and read and write permissions.
+
 The [streaming SHA model](../../BtcLean/Impl/ISA/ShaStreamWrite.lean)
 reads the incoming slice, eight chaining words, pending prefix and total
 byte count. The 120-byte Go receiver uses little-endian words and a zero

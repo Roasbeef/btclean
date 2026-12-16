@@ -3620,6 +3620,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.ShaStream.publish_frame
 #assert_axioms BtcLean.Impl.ISA.ShaStream.publish_at
 #assert_axioms BtcLean.Impl.ISA.ShaStream.write_frame
+#assert_axioms BtcLean.Impl.ISA.ShaStream.sum_frame
+#assert_axioms BtcLean.Impl.ISA.ShaStream.At.sum_byte
+#assert_axioms BtcLean.Impl.ISA.ShaStream.At.sum_read
+#assert_axioms BtcLean.Impl.ISA.ShaStream.At.sum_twice
 #assert_axioms BtcLean.Impl.ISA.ShaStream.At.write
 #assert_axioms BtcLean.Impl.ISA.ShaStream.At.finish_write
 #assert_axioms BtcLean.Impl.ISA.SerializerChannel.addresses
