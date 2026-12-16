@@ -2649,11 +2649,15 @@ Checked claims:
   gives the same legacy digest on all four paths for matching P2PKH
   inputs with parseable operands and no output at the SINGLE index.
   [A signed third input](Spend/LegacyHashParsedSignature.lean) passes
-  `scriptCheck` and reaches four returns with the digest one. The
-  linked signature checks and public success returns remain open.
+  `scriptCheck` and reaches four returns with the digest one.
+  Public success on all four targets remains open.
   [The signature fields](Spend/LegacyHashSignedPair.lean) both fit
   the compact parser. The four Core crypto contracts admit replies
   with verification code one for the same signed input.
+  [A second example](Spend/LegacyHashInvalidPair.lean) uses
+  the same key commitment and hash type. Both parsers succeed on
+  the key and strict DER signature. The ECDSA equation fails and
+  `invalidSingle_rejects` proves that `scriptCheck` rejects.
 * [KeyHashFixture.reject_single_four_of_weight](Spend/KeyHashSingleRejections.lean)
   proves four public rejections for a matching key of recognized
   shape and a missing SINGLE output. The key fails SEC1 parsing or

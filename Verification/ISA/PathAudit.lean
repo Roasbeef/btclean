@@ -1669,6 +1669,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyWitnessRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySingleFour
 import BtcLean.Impl.ISA.Spend.LegacyHashParsedSignature
 import BtcLean.Impl.ISA.Spend.LegacyHashSignedPair
+import BtcLean.Impl.ISA.Spend.LegacyHashInvalidPair
 import BtcLean.Impl.ISA.Spend.KeyHashVerdict
 import BtcLean.Impl.ISA.Spend.KeyHashSignatures
 import BtcLean.Impl.ISA.Spend.KeyHashBoundary
@@ -7961,6 +7962,11 @@ private def forEachCheckedPath
     ``ISA.Spend.LegacyHashExample.signedSingle_paired,
     ``ISA.Spend.LegacyHashExample.signedSingle_verified,
     ``ISA.Spend.LegacyHashExample.signedSingle_responses,
+    ``ISA.Spend.LegacyHashExample.invalidSingle_member,
+    ``ISA.Spend.LegacyHashExample.invalidSingle_fields,
+    ``ISA.Spend.LegacyHashExample.invalidSingle_fields32,
+    ``ISA.Spend.LegacyHashExample.invalidSingle_verify,
+    ``ISA.Spend.LegacyHashExample.invalidSingle_rejects,
     ``ISA.Core.Legacy.Readback.sameInputs,
     ``ISA.Core.Legacy.Readback.sameSignatureTest,
     ``ISA.Core.Legacy.Readback.Example.emptyVectors,
@@ -8204,6 +8210,27 @@ private def forEachCheckedPath
             ``ISA.Core.SecpParse.Faithful,
             ``ISA.Core.SecpParse.pairBytes,
             ``ISA.Core.SecpParse.pointBytes])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.LegacyHashExample.invalidSingle_rejects then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.LegacyHashExample.invalidSingle_verify,
+            ``ISA.Spend.LegacyHashExample.invalidSingle_fields,
+            ``ISA.Spend.scriptCheck_keyHash, ``ISA.Spend.keyHashSignature_code,
+            ``BtcLean.Script.Sighash.legacy_single_bug]),
+          (``ISA.Spend.LegacyHashExample.invalidSingle_fields, [
+            ``ISA.Spend.LegacyHashExample.invalidSingle,
+            ``ISA.Spend.LegacyHashExample.signedSingle,
+            ``BtcLean.Secp256k1.Der.isStrict]),
+          (``ISA.Spend.LegacyHashExample.invalidSingle_verify, [
+            ``ISA.Spend.LegacyHashExample.invalidSingle,
+            ``BtcLean.Secp256k1.Ecdsa.verifyEncoded, ``BtcLean.Script.Sighash.one]),
+          (``ISA.Spend.LegacyHashExample.invalidSingle_fields32, [
+            ``ISA.Core.SecpParse.Pair32,
+            ``ISA.Spend.LegacyHashExample.invalidSingle,
+            ``BtcLean.Secp256k1.natOfBytes])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"

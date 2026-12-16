@@ -3558,6 +3558,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyWitnessRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySingleFour
 import BtcLean.Impl.ISA.Spend.LegacyHashParsedSignature
 import BtcLean.Impl.ISA.Spend.LegacyHashSignedPair
+import BtcLean.Impl.ISA.Spend.LegacyHashInvalidPair
 import BtcLean.Impl.ISA.Spend.KeyHashFailedParse
 import BtcLean.Impl.ISA.Spend.KeyHashVerdict
 import BtcLean.Impl.ISA.Spend.KeyHashCode

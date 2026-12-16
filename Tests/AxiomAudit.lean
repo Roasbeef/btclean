@@ -2785,6 +2785,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_paired
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_verified
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_responses
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_member
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_fields
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_fields32
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_verify
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_rejects
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.mixed_bad_shape
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.maximum_bad_shape
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.short_uncompressed

@@ -423,9 +423,12 @@ digest at verification. The representation must distinguish points on
 the curve and in-range scalar pairs, and encode the zero pair as zeros.
 The contracts concern the crypto calls only. Callers must still prove
 the object bytes, digest, permissions and control flow at those calls.
-The linked proofs stop at the digest returns, before either client gives
-its final signature result. Replay with
-`lake build BtcLean.Impl.ISA.Spend.LegacyHashParsedSignature`.
+The [rejection example](../../BtcLean/Impl/ISA/Spend/LegacyHashInvalidPair.lean)
+keeps the same key and hash type. Both DER integers equal the digest
+as a big-endian integer. Both parses succeed, but the signature fails
+verification. These two independent Script results give the expected
+verdicts for the linked proofs. Replay both with
+`lake build BtcLean.Impl.ISA.Spend.LegacyHashInvalidPair`.
 
 The [four parser-failure returns](../../BtcLean/Impl/ISA/Spend/KeyHashSingleRejections.lean)
 use a key of recognized shape that matches the locking commitment. The
