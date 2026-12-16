@@ -13756,6 +13756,16 @@ private def forEachClassifiedPath
           ``ISA.SerializerCompact.medium, ``ISA.SerializerCompact.short,
           ``ISA.ShaStream.At.write, ``ISA.RV64.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
+    check env n used
+
+-- Pass the same root and visited declarations to the remaining RV64 checks.
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+private def forEachRV64Path
+    (check : Environment → Name → Std.HashSet Name → Lean.Elab.Command.CommandElabM Unit) :
+    Lean.Elab.Command.CommandElabM Unit :=
+  forEachClassifiedPath fun env n used => do
+    let deps := fun n => ((visit env n).run ({}, {})).2.1
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyInputsWritten_of_weight then
       for (caller, parts) in [
           (n, [
@@ -18543,8 +18553,7 @@ set_option maxRecDepth 2048 in
 private def forEachCheckedPath
     (check : Environment → Name → Std.HashSet Name → Lean.Elab.Command.CommandElabM Unit) :
     Lean.Elab.Command.CommandElabM Unit :=
-  forEachClassifiedPath fun env n used => do
-    let deps := fun n => ((visit env n).run ({}, {})).2.1
+  forEachRV64Path fun env n used => do
     if n == ``ISA.X86.EngineWitness.SequenceWit.agrees ||
         n == ``ISA.X86.EngineWitness.SequenceWit.agreesLimit then
       for part in [``ISA.X86.EngineWitness.SequenceWit.machineAbsent,
@@ -22742,6 +22751,16 @@ private def forEachCheckedPath
           ``ISA.X86.EngineWitness.KeyHash.cloneReply, ``ISA.X86.checked_arrives_block,
           ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
+    check env n used
+
+-- Continue with the transaction edits, signing calls and common spend proofs.
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+private def forEachSpendPath
+    (check : Environment → Name → Std.HashSet Name → Lean.Elab.Command.CommandElabM Unit) :
+    Lean.Elab.Command.CommandElabM Unit :=
+  forEachCheckedPath fun env n used => do
+    let deps := fun n => ((visit env n).run ({}, {})).2.1
     if n == ``ISA.Spend.KeyHashFixture.xLegacyScripts_of_weight then
       for (caller, parts) in [
           (n, [``ISA.Spend.KeyHashFixture.xLegacyScripts, ``ISA.Spend.TxLimits.of_weight]),
@@ -27266,8 +27285,10 @@ private def forEachCheckedPath
 -- Check client-specific dependencies before reporting a path.
 set_option maxHeartbeats 800000 in
 set_option maxRecDepth 2048 in
-run_cmd
-  forEachCheckedPath fun env n used => do
+private def forEachVerifierPath
+    (check : Environment → Name → Std.HashSet Name → Lean.Elab.Command.CommandElabM Unit) :
+    Lean.Elab.Command.CommandElabM Unit :=
+  forEachSpendPath fun env n used => do
     if n == ``ISA.RV64.Verify.returns_empty then
       for part in [``ISA.RV64.Verify.enter, ``ISA.RV64.Verify.both, ``ISA.RV64.Verify.runSig,
           ``ISA.RV64.Verify.runPk, ``ISA.RV64.Verify.thirdFill, ``ISA.RV64.Eval.returns_empty,
@@ -31773,6 +31794,13 @@ run_cmd
       for part in [``ISA.RV64.Verify.topItem, ``ISA.RV64.Verify.scanItem,
           ``ISA.RV64.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
+    check env n used
+
+-- Check the interpreter and tokenizer paths before logging a successful root.
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd
+  forEachVerifierPath fun env n used => do
     if n == ``ISA.RV64.Eval.Payload.read then
       for part in [``ISA.RV64.Eval.callReader, ``ISA.RV64.Eval.vectorAccess,
           ``ISA.RV64.Eval.Payload.Inputs.links, ``ISA.RV64.GetOp.checked_vector,
