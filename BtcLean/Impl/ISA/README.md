@@ -504,6 +504,9 @@ Checked claims:
   ordered prefix from a complete row copy and pointer store.
   [CloneInput.finish](RV64/EngineWitnessClonePublish.lean) separately
   proves that an exhausted input prefix survives the output allocation.
+* [KeyHashFixture.rvLegacyBuffer_of_weight](Spend/KeyHashLegacyBufferRV64.lean)
+  proves the RV64 ordinary signing caller receives a fresh zero array
+  and retains the measured preimage through that allocation.
 * [KeyHashFixture.rvLegacyPreimage_of_weight](Spend/KeyHashLegacyPreimageRV64.lean)
   derives the ordinary legacy preimage and digest by applying the
   Lean codec to the edited RV64 transaction and its method word.

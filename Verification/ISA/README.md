@@ -3265,6 +3265,15 @@ claims leave the initial type-size mapping and the loop body separate.
 They establish neither a complete transaction copy nor a signing digest.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish`.
 
+[KeyHashFixture.rvLegacyBuffer_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBufferRV64.lean)
+The checked RV64 allocation passes the mapped 32-byte array type
+and sets the ordinary +472 link. An explicit no-growth allocator
+response checks the guard, type and actual link, clears precisely
+32 bytes and allows arbitrary private stack contents. All four
+copy arrays, the working header, selected script and method survive
+that response. The result stops before writer setup.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBufferRV64`.
+
 [KeyHashFixture.rvLegacyPreimage_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyPreimageRV64.lean)
 At +460 both RV64 signing slices refer to the measured script
 bytes. The independent codec reads the working transaction at
