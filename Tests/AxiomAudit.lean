@@ -9999,6 +9999,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.agrees_of_weight
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.readLocalKey
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.checkLocal_eq
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.resultTest_eq
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.sameInputs
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.sameDigest
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.sameSignatureTest

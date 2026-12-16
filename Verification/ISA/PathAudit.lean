@@ -1364,6 +1364,7 @@ import BtcLean.Impl.ISA.Core.LegacyReadback
 import BtcLean.Impl.ISA.Core.LegacyEncoded
 import BtcLean.Impl.ISA.Core.LegacyEncodedKeyHash
 import BtcLean.Impl.ISA.Core.LegacyLocal
+import BtcLean.Impl.ISA.Core.LegacyResult
 import BtcLean.Impl.ISA.Core.LegacyEncodedAgreement
 import BtcLean.Impl.ISA.Core.LegacyReadbackExample
 import BtcLean.Impl.ISA.Core.LegacyLoader
@@ -6432,6 +6433,7 @@ private def forEachCheckedPath
     ``ISA.Core.Legacy.Readback.unique,
     ``ISA.Core.Legacy.Readback.agrees_of_weight,
     ``ISA.Core.Legacy.Readback.checkLocal_eq,
+    ``ISA.Core.Legacy.Readback.resultTest_eq,
     ``ISA.Core.Legacy.Readback.sameInputs,
     ``ISA.Core.Legacy.Readback.sameSignatureTest,
     ``ISA.Core.Legacy.Readback.Example.emptyVectors,
@@ -6594,6 +6596,17 @@ private def forEachCheckedPath
           (``ISA.Core.Legacy.Readback.readOutput, [``ISA.Core.Legacy.Readback.readScript]),
           (``ISA.Core.Legacy.Readback.readScript, [``ISA.Core.Legacy.Readback.readLocation,
             ``ISA.ShaReply.reads])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Core.Legacy.Readback.resultTest_eq then
+      for (caller, parts) in [
+          (n, [``ISA.Core.Legacy.Readback.resultTest, ``ISA.Core.Legacy.Readback.readItem,
+            ``ISA.Core.Legacy.Readback.readLocalKey, ``ISA.Spend.scriptCheck_keyHashCode,
+            ``ISA.Spend.PushSequence.bounds, ``BtcLean.Script.Sighash.legacy]),
+          (``ISA.Core.Legacy.Readback.resultTest, [``ISA.Core.Legacy.Readback.localKey,
+            ``ISA.Core.Legacy.Readback.item, ``ISA.ShaReply.argument,
+            ``BtcLean.Secp256k1.Ecdsa.verifyEncoded])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
