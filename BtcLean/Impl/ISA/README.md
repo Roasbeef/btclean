@@ -1498,6 +1498,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyTable_of_weight](Spend/KeyHashLegacyTableX86.lean)
   models the x86-64 writer lookup response, retaining the digest
   and linked Write slot under arbitrary private stack use.
+* [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
+  checks the x86-64 signing callback call with the captured message,
+  initialized digest and linked writer method.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

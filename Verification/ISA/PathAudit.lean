@@ -1338,6 +1338,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyHashStateX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyResetX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyAssertionX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyTableX86
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -7923,6 +7924,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacyReset_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyTable_of_weight,
+    ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -17182,6 +17184,73 @@ private def forEachCheckedPath
           ``ISA.X86.EngineWitness.KeyHash.WriterRequest.frame, ``ISA.WriterTable.write,
           ``ISA.WriterTable.fields, ``ISA.X86.Execute.resetStore, ``ISA.X86.Execute.resetReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.KeyHashFixture.xLegacyCallback, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.xLegacyCallback, [``ISA.Spend.KeyHashFixture.xLegacyTable,
+            ``ISA.Spend.KeyHashFixture.XHashStateThrough.advance,
+            ``ISA.X86.EngineWitness.KeyHash.WriterGrant.invoke,
+            ``ISA.X86.EngineWitness.KeyHash.SigningCallback.call,
+            ``ISA.X86.EngineWitness.KeyHash.SigningCallback.message,
+            ``ISA.X86.EngineWitness.KeyHash.SigningCallback.initial,
+            ``ISA.X86.EngineWitness.KeyHash.SigningCallback.table,
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.callback,
+            ``ISA.X86.EngineWitness.KeyHash.DriverImages.shaWrite]),
+          (``ISA.X86.EngineWitness.KeyHash.WriterGrant.invoke, [
+            ``ISA.X86.EngineWitness.KeyHash.WriterGrant.callback,
+            ``ISA.X86.EngineWitness.KeyHash.CallbackCall.push,
+            ``ISA.X86.EngineWitness.KeyHash.CallbackCall.message,
+            ``ISA.X86.EngineWitness.KeyHash.CallbackCall.buffer,
+            ``ISA.X86.EngineWitness.KeyHash.CallbackCall.capture,
+            ``ISA.X86.EngineWitness.KeyHash.CallbackCall.table,
+            ``ISA.X86.EngineWitness.KeyHash.CallbackCall.links,
+            ``ISA.X86.EngineWitness.KeyHash.WriterFrame.digest,
+            ``ISA.X86.EngineWitness.KeyHash.DriverImages.after,
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.after]),
+          (``ISA.X86.EngineWitness.KeyHash.WriterGrant.callback, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.driver,
+            ``ISA.X86.EngineWitness.KeyHash.SigningWriter.capture,
+            ``ISA.X86.EngineWitness.KeyHash.TableState.args,
+            ``ISA.X86.EngineWitness.KeyHash.WriterGrant.result, ``ISA.X86.Execute.driverCallback,
+            ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace]),
+          (``ISA.X86.Execute.driverCallback, [``ISA.SpendImages.btcdAMD64DoubleHashRaw,
+            ``ISA.SpendImages.btcdAMD64CalcSignatureHashFuncBase, ``ISA.X86.checked_arrives_block,
+            ``ISA.X86.Instruction.callRcx]),
+          (``ISA.X86.EngineWitness.KeyHash.CallbackCall.message, [
+            ``ISA.X86.EngineWitness.KeyHash.CallbackCall.capture,
+            ``ISA.X86.EngineWitness.KeyHash.HashFrame.signingBody,
+            ``ISA.Spend.TxCopy.body_preimage, ``ISA.Spend.TxCopy.body_digest]),
+          (``ISA.X86.EngineWitness.KeyHash.HashFrame.signingBody, [
+            ``ISA.X86.EngineWitness.KeyHash.HashFrame.header,
+            ``ISA.X86.EngineWitness.KeyHash.HashFrame.arrays,
+            ``ISA.X86.EngineWitness.KeyHash.HashFrame.program, ``ISA.Spend.TxFixture.bodyAt,
+            ``ISA.Spend.TxCopy.body_signing]),
+          (``ISA.X86.EngineWitness.KeyHash.CallbackCall.capture, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningWriter.capture,
+            ``ISA.X86.EngineWitness.KeyHash.HashFrame.read]),
+          (``ISA.X86.EngineWitness.KeyHash.CallbackCall.table, [
+            ``ISA.X86.EngineWitness.KeyHash.WriterGrant.fields,
+            ``ISA.X86.EngineWitness.KeyHash.CallbackCall.args]),
+          (``ISA.X86.EngineWitness.KeyHash.CallbackCall.links, [
+            ``ISA.X86.EngineWitness.KeyHash.CallbackCall.mem,
+            ``ISA.X86.EngineWitness.KeyHash.TableState.saved]),
+          (``ISA.X86.EngineWitness.KeyHash.CallbackCall.buffer, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningWriter.capture,
+            ``ISA.X86.EngineWitness.KeyHash.SigningInvocation.caller])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Spend.KeyHashFixture.xLegacyTable,
+          ``ISA.Spend.KeyHashFixture.xLegacyAssertion, ``ISA.Spend.KeyHashFixture.xLegacyReset,
+          ``ISA.X86.EngineWitness.KeyHash.writerReply,
+          ``ISA.X86.EngineWitness.KeyHash.WriterGrant.state,
+          ``ISA.X86.EngineWitness.KeyHash.WriterGrant.invoke, ``ISA.X86.Execute.driverCallback,
+          ``ISA.X86.Instruction.callRcx, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace, ``ISA.HashInitial.of_pairs,
+          ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
+          ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
+          ``ISA.SpendImages.btcdAMD64ShaWrite] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [

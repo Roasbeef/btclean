@@ -2312,6 +2312,16 @@ initial digest and code for Write. No hash or Script result comes
 from the service. The callback has yet to run.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyTableX86`.
 
+[Spend.KeyHashFixture.xLegacyCallback_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCallbackX86.lean)
+The x86-64 driver reloads its saved closure and digest. CALL RCX
+uses the address from the closure and stores the +165 continuation.
+The callback receives the edited transaction and four-byte hash
+type through DX. The AX and BX pair references the linked Write
+method and the initialized digest. Reading those captures gives
+the independent signing preimage. The claim stops before the first
+callback instruction and does not establish machine serialization.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

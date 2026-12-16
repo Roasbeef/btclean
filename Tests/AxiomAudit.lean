@@ -2426,6 +2426,24 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.WriterGrant.state
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyTable
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyTable_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.driverCallback
+
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.WriterGrant.callback
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CallbackCall.push
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CallbackCall.frame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CallbackCall.capture
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CallbackCall.table
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CallbackCall.links
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashFrame.low
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashFrame.arrays
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashFrame.header
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashFrame.program
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashFrame.signingBody
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CallbackCall.message
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CallbackCall.buffer
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.WriterGrant.invoke
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyCallback
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes
