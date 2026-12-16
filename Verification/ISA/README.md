@@ -2282,6 +2282,15 @@ RET reaches +69 with the old BP, closure argument, header and
 linked methods intact. The claim stops before the writer lookup.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyResetX86`.
 
+[Spend.KeyHashFixture.xLegacyAssertion_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyAssertionX86.lean)
+At +69 the x86-64 driver reads the initial cache pointer and its
+zero mask. The observed hash from the hash table agrees with the
+concrete digest pointer type. Every such index selects the empty
+first slot. Its nil type field causes the checked call to the
+linked runtime.typeAssert. Both actual arguments and the +140
+link are read back at entry, before any runtime response.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyAssertionX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

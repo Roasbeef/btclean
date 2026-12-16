@@ -1320,6 +1320,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyBufferX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyWriterX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyHashStateX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyResetX86
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyAssertionX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -7778,6 +7779,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacyWriter_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyHashState_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyReset_of_weight,
+    ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -16739,6 +16741,52 @@ private def forEachCheckedPath
           ``ISA.X86.Execute.resetSHA256, ``ISA.X86.Execute.resetStore,
           ``ISA.X86.Execute.resetCounters, ``ISA.X86.Execute.resetReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.KeyHashFixture.xLegacyAssertion, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.xLegacyAssertion, [``ISA.Spend.KeyHashFixture.xLegacyReset,
+            ``ISA.Spend.KeyHashFixture.XHashStateThrough.advance,
+            ``ISA.X86.EngineWitness.KeyHash.ResetReturn.assertion,
+            ``ISA.X86.EngineWitness.KeyHash.WriterRequest.trace,
+            ``ISA.X86.EngineWitness.KeyHash.DriverImages.typeAssert,
+            ``ISA.X86.EngineWitness.KeyHash.DriverImages.writer, ``ISA.WriterInfo.target,
+            ``ISA.WriterInfo.concrete]),
+          (``ISA.X86.EngineWitness.KeyHash.ResetReturn.assertion, [
+            ``ISA.X86.EngineWitness.KeyHash.ResetReturn.lookup,
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.driver, ``ISA.X86.Execute.driverAssert,
+            ``ISA.X86.EngineWitness.KeyHash.WriterMiss.slot,
+            ``ISA.X86.EngineWitness.KeyHash.WriterMiss.typ,
+            ``ISA.X86.EngineWitness.KeyHash.DriverImages.after,
+            ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace]),
+          (``ISA.X86.EngineWitness.KeyHash.ResetReturn.lookup, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.driver,
+            ``ISA.X86.EngineWitness.KeyHash.DriverImages.writer,
+            ``ISA.X86.EngineWitness.KeyHash.DriverImages.cache, ``ISA.WriterInfo.hash,
+            ``ISA.WriterInfo.cache, ``ISA.X86.Execute.driverCache, ``ISA.X86.Execute.driverProbe,
+            ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace]),
+          (``ISA.X86.EngineWitness.KeyHash.WriterRequest.trace, [
+            ``ISA.X86.EngineWitness.KeyHash.WriterRequest.miss,
+            ``ISA.X86.EngineWitness.KeyHash.WriterMiss.lookup]),
+          (``ISA.X86.Execute.driverCache, [``ISA.SpendImages.btcdAMD64DoubleHashRaw,
+            ``ISA.SpendImages.btcdAMD64HashITabBase, ``ISA.SpendImages.btcdAMD64WriterAssertBase,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.driverProbe, [``ISA.SpendImages.btcdAMD64DoubleHashRaw,
+            ``ISA.SpendImages.btcdAMD64ShaDigestPointerTypeBase,
+            ``ISA.SpendImages.btcdAMD64EmptyAssertCache, ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.driverAssert, [``ISA.SpendImages.btcdAMD64DoubleHashRaw,
+            ``ISA.SpendImages.btcdAMD64WriterAssertBase, ``ISA.SpendImages.btcdAMD64TypeAssertBase,
+            ``ISA.X86.checked_arrives_block])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Spend.KeyHashFixture.xLegacyReset,
+          ``ISA.Spend.KeyHashFixture.xLegacyHashState, ``ISA.X86.Execute.driverCache,
+          ``ISA.X86.Execute.driverProbe, ``ISA.X86.Execute.driverAssert, ``ISA.WriterInfo.amd64,
+          ``ISA.WriterInfo.of_mapped, ``ISA.HashInitial.of_pairs, ``ISA.Spend.TxCopy.body_signing,
+          ``ISA.Spend.TxCopy.body_digest, ``ISA.X86.Execute.resetStore,
+          ``ISA.X86.Execute.resetReturn, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [

@@ -1486,6 +1486,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyReset_of_weight](Spend/KeyHashLegacyResetX86.lean)
   checks the x86-64 driver's nested Reset and reads back all eight
   SHA-256 initial words through its saved digest pointer.
+* [Spend.KeyHashFixture.xLegacyAssertion_of_weight](Spend/KeyHashLegacyAssertionX86.lean)
+  checks the x86-64 driver's empty writer-cache lookup and the
+  linked runtime.typeAssert call with both argument descriptors.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

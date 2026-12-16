@@ -2401,6 +2401,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XHashStateThrough.advance
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyReset
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyReset_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.driverCache
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.driverProbe
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.driverAssert
+
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ResetReturn.lookup
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ResetReturn.assertion
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.WriterRequest.trace
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyAssertion
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes
