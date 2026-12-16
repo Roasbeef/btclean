@@ -2992,6 +2992,14 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireAmountCall
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireAmountRequest
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireAmountResponse
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireAmountWritten
+import BtcLean.Impl.ISA.RV64.ExecuteWireOutputScript
+import BtcLean.Impl.ISA.RV64.ExecuteWireOutputReturn
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireOutputScript
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireOutputSlots
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireOutputVariable
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireOutputPrefix
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireOutputCounted
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputLengthRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputAmountRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputWriterRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputCountRV64

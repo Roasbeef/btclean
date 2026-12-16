@@ -3884,6 +3884,16 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyOutputLength_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutputLengthRV64.lean)
+The nil result at WriteTxOutBuf +168 leads to a reload of the
+original output slot and its script header. The linked counted-byte
+call uses the measured pointer, length and capacity, and a separate
+stack choice for the CompactSize write. The SHA prefix at
+WriteVarBytesBuf +86 includes the amount and script length, including
+a zero length for blank SINGLE outputs. The +216 return block is
+checked separately. This result stops before sending the payload.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputLengthRV64`.
+
 [KeyHashFixture.rvLegacyOutputAmount_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutputAmountRV64.lean)
 The RV64 output helper reads the active row's amount and
 writes all eight bytes in little-endian order. The loaded writer

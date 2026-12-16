@@ -537,6 +537,9 @@ Checked claims:
   follows the exceptional digest and the original verifier through
   the nil-cache branch to the RV64 ECDSA verification primitive.
   Its three measured operands give the independent Script verdict.
+* [KeyHashFixture.rvLegacyOutputLength_of_weight](Spend/KeyHashLegacyOutputLengthRV64.lean)
+  sends the measured script length of the same output
+  immediately after its amount on RV64.
 * [KeyHashFixture.rvLegacyOutputAmount_of_weight](Spend/KeyHashLegacyOutputAmountRV64.lean)
   checks the eight bytes of the first RV64 output amount
   and their SHA update, retaining the empty-vector exit.
