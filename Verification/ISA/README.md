@@ -459,6 +459,24 @@ verification. These two independent Script results give the expected
 verdicts for the linked proofs. Replay both with
 `lake build BtcLean.Impl.ISA.Spend.LegacyHashInvalidPair`.
 
+The [ordinary Core agreement](../../BtcLean/Impl/ISA/Spend/KeyHashAllCoreAgreement.lean)
+uses the same selected input, ordered coins and signature on both
+architectures. It covers a weighted transaction, clear flags, two
+unlocking pushes, a matching parsed key, method one, and two 32-byte
+signature fields with nonzero initial bytes below the group order.
+Both linked paths compute the digest and return the independent
+Script result under the same faithful crypto representation.
+
+The [joint witnesses](../../BtcLean/Impl/ISA/Spend/KeyHashAllCore.lean)
+read x10 and RAX after the checked returns. They also recover the
+saved registers and read both 32-bit status words. The x86-64 path
+allows every measured family of private scratch responses. The
+[two examples](../../BtcLean/Impl/ISA/Spend/LegacyHashAllCore.lean)
+use one concrete object representation and the same 172-byte
+message. The signed input returns one and status zero. The changed
+signature returns zero and status two. Replay the examples with
+`lake build BtcLean.Impl.ISA.Spend.LegacyHashAllCore`.
+
 The [four parsed returns](../../BtcLean/Impl/ISA/Spend/KeyHashPairAgreement.lean)
 share the same selected input, ordered spent coins, two unlocking
 pushes and matching P2PKH key. The block meets the weight limit, the
