@@ -127,6 +127,18 @@ func TestExtract(t *testing.T) {
 	invalid("file-backed pointer in a zero-fill slot")
 
 	p.Filesz--
+	for _, name := range []string{binarySerializer, zeroBase} {
+		fn.Name = name
+		if body, err := extract(f, raw, fn); err != nil || body != nil {
+			t.Fatalf("zero-filled word %s returned %x, %v", name, body, err)
+		}
+		fn.Size--
+		invalid("short runtime word")
+		fn.Size++
+		p.Filesz++
+		invalid("file-backed byte in runtime word")
+		p.Filesz--
+	}
 	fn.Name = "runtime.writeBarrier"
 	invalid("truncated write barrier state")
 	p.Memsz, section.Size, fn.Size = 20, 16, 16
@@ -181,6 +193,21 @@ func TestErrorITab(t *testing.T) {
 	p.Flags |= elf.PF_W
 	if _, err := extract(f, raw, tab); err == nil {
 		t.Fatal("accepted a writable interface table")
+	}
+
+	raw = make([]byte, 80)
+	tab.Name, tab.Size = littleEndianITab, 80
+	p.Filesz, p.Memsz, section.Size = 80, 80, 80
+	if _, err := extract(f, raw, tab); err == nil {
+		t.Fatal("accepted a writable byte order table")
+	}
+	p.Flags = elf.PF_R
+	if body, err := extract(f, raw, tab); err != nil || !bytes.Equal(body, raw) {
+		t.Fatalf("byte order table returned %x, %v", body, err)
+	}
+	tab.Size = 72
+	if _, err := extract(f, raw, tab); err == nil {
+		t.Fatal("accepted a byte order table missing the last method")
 	}
 }
 

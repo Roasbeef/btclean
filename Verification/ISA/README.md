@@ -822,7 +822,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 357
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 374
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -894,6 +894,14 @@ for outpoints, inputs, outputs, CompactSize counts and byte strings.
 The RV64 image includes the linker trampolines for `DoubleHashRaw` and
 `BtcEncode`. Proving which bytes reach the digest requires execution
 of the callback and the writers.
+
+The encoder borrows and returns its scratch buffer through Go's
+nonblocking channel operations. Both entry points and the RV64
+trampolines are pinned. The serializer slot starts as eight zero
+bytes in the ELF image. An initialized channel at that address
+requires a separate runtime condition. The callback writes the
+hash type through `encoding/binary.Write` with the linked little-endian
+table and a four-byte, pointer-free `uint32` type descriptor.
 
 The hash driver also brings in the SHA-256 digest and pointer
 descriptors, the `hash.Hash` method table and the assertion to

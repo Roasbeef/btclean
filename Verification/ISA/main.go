@@ -41,6 +41,9 @@ const shaDigest = "crypto/internal/fips140/sha256."
 const hashITab = "go:itab.*" + shaDigest + "Digest,hash.Hash"
 const writerITab = "go:itab.*bytes.Buffer,io.Writer"
 const writerAssert = "github.com/btcsuite/btcd/chainhash/v2..typeAssert.0"
+const littleEndianITab = "go:itab.encoding/binary.littleEndian,encoding/binary.ByteOrder"
+const binarySerializer = wire + "binarySerializer"
+const zeroBase = "runtime.zerobase"
 const emptyAssertCache = "runtime.emptyTypeAssertCache"
 const scriptCrypto = "github.com/btcsuite/btcd/txscript/v2/internal/scriptcrypto."
 const ripemdDigest = "golang.org/x/crypto/ripemd160.(*digest)."
@@ -76,6 +79,8 @@ var btcdSymbols = []string{
 	"runtime.typeAssert", hashITab, writerITab, writerAssert, emptyAssertCache,
 	wire + "(*MsgTx).BtcEncode", wire + "(*MsgTx).BtcEncode.deferwrap1",
 	wire + "(*MsgTx).btcEncode", wire + "binaryFreeList.Return",
+	"runtime.selectnbrecv", "runtime.selectnbsend", binarySerializer,
+	"encoding/binary.Write", littleEndianITab, zeroBase,
 	wire + "writeOutPointBuf", wire + "writeTxInBuf", wire + "WriteTxOutBuf",
 	wire + "WriteVarIntBuf", wire + "WriteVarBytesBuf",
 	errECDSAParse, errorStringITab, "errors.As",
@@ -96,6 +101,7 @@ var rv64Trampolines = []string{
 	doubleHashRaw + "-tramp0", wire + "(*MsgTx).BtcEncode-tramp0",
 	shaDigest + "(*Digest).Reset-tramp1", shaDigest + "(*Digest).Sum-tramp1",
 	"runtime.typeAssert-tramp1",
+	"runtime.selectnbrecv-tramp0", "runtime.selectnbsend-tramp0", "encoding/binary.Write-tramp0",
 	"runtime.memequal-tramp1", "runtime.concatstring2-tramp1",
 	"runtime.gcWriteBarrier2-tramp1", "runtime.gcWriteBarrier3-tramp1",
 	"runtime.concatstring4-tramp1", "runtime.convT-tramp1",
@@ -231,6 +237,7 @@ var pointerElements = map[string]allocation{
 
 var allocationTypes = []allocation{
 	shaDigestType, shaDigestPointerType, writerType,
+	{"Uint32Type", 0x4a1b40, 0x9c8e00, 4, 0, 4, 10},
 	{"EngineType", 0x5728c0, 0xa99fa0, 440, 440, 8, 25},
 	{"ScriptPairType", 0x4b1f00, 0x9d9380, 48, 32, 8, 17},
 	{"ByteSliceType", 0x498640, 0x9bf900, 24, 8, 8, 23},
@@ -398,7 +405,7 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 	switch s.Name {
 	case emptyWitness, falseVector, trueVector, emptyAssertCache:
 		zeroSize = 24
-	case script + "opcodeArrayRef", witnessGuard, zeroGuard, oneGuard, falseGuard, trueGuard:
+	case binarySerializer, zeroBase, script + "opcodeArrayRef", witnessGuard, zeroGuard, oneGuard, falseGuard, trueGuard:
 		zeroSize = 8
 	case "runtime.writeBarrier":
 		zeroSize = 16
@@ -407,6 +414,11 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
 	}
 	switch s.Name {
+	case littleEndianITab:
+		if s.Size != 80 {
+			return nil, fmt.Errorf("%s: expected a seven-method interface table", s.Name)
+		}
+		kind, flags = elf.STT_OBJECT, elf.PF_R
 	case writerAssert:
 		if s.Size != 24 {
 			return nil, fmt.Errorf("%s: expected three assertion words", s.Name)
@@ -643,7 +655,29 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = legacy, symbol
 	case script + "calcSignatureHash":
 		dst, suffix = legacy, "CalcSignatureHash"
-	case "ShaDigestType", "ShaDigestPointerType", "WriterType":
+	case binarySerializer:
+		fmt.Fprintln(serializer, "\n/-- Address of the buffer channel slot before runtime initialization. -/")
+		fmt.Fprintf(serializer, "def %sBinarySerializer : BitVec 64 := %#x\n", t.name, s.Value)
+		return
+	case zeroBase:
+		fmt.Fprintln(serializer, "\n/-- Address used for the zero-sized byte order receiver. -/")
+		fmt.Fprintf(serializer, "def %sZeroBase : BitVec 64 := %#x\n", t.name, s.Value)
+		return
+	case littleEndianITab:
+		dst, suffix = serializer, "LittleEndianITab"
+	case "encoding/binary.Write":
+		dst, suffix = serializer, "BinaryWrite"
+	case "encoding/binary.Write-tramp0":
+		dst, suffix = serializer, "BinaryWriteTrampoline"
+	case "runtime.selectnbrecv":
+		dst, suffix = serializer, "SelectRecv"
+	case "runtime.selectnbsend":
+		dst, suffix = serializer, "SelectSend"
+	case "runtime.selectnbrecv-tramp0":
+		dst, suffix = serializer, "SelectRecvTrampoline"
+	case "runtime.selectnbsend-tramp0":
+		dst, suffix = serializer, "SelectSendTrampoline"
+	case "ShaDigestType", "ShaDigestPointerType", "WriterType", "Uint32Type":
 		dst, suffix = serializer, symbol
 	case shaDigest + "(*Digest).Reset":
 		dst, suffix = serializer, "ShaReset"
@@ -1226,6 +1260,8 @@ namespace BtcLean.Impl.ISA.SpendImages
   the RV64 linker trampolines for DoubleHashRaw and BtcEncode.
   The method table and digest descriptors identify the concrete writer.
   The writable assertion records its initial bytes before Go updates it.
+  The pool slot starts at zero. Its initialized channel belongs to the
+  runtime state. The callback uses a uint32 and the little-endian table.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages
