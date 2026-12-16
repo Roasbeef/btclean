@@ -6183,6 +6183,23 @@ offset 208 and a 123-byte prefix. The check stops before reading
 the selected script. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterSelectedExamples`.
 
+The [two RV64 signing scans](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterScriptPass.lean)
+call the linked GetScriptOp on each remaining suffix and once at
+the end. A separator byte inside the commitment belongs to its
+push. The first scan subtracts zero separators from the processed
+length. After the CompactSize write the second scan supplies the
+end pointer for the [measured SHA payload](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterScriptPayload.lean).
+The four-byte result of a matching signature deletion and the
+usual 25-byte script both follow this path.
+
+The [input loop](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterInputsReach.lean)
+writes the selected sequence and every later unselected record.
+At +690 the saved row number equals the input count and the receiver
+contains the entire modified input prefix. Both ordinary examples
+have three inputs and 153 bytes in the stream. The decision here
+still describes the checker operands. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterInputsExamples`.
+
 The [RV64 hash decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyChoice.lean)
 starts at the selected checker call. The input vector has a 104-byte
 stride and the output vector has a 40-byte stride. The proof recovers

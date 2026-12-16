@@ -3115,6 +3115,10 @@ Checked claims:
   writes any interval of unselected inputs in RV64 Core.
   [Both examples](RV64/VerifyKeyHashWriterSelectedExamples.lean)
   reach the selected script after 123 bytes of the same preimage.
+* [LegacyWriter.reachInputs_of_weight](RV64/VerifyKeyHashWriterInputsReach.lean)
+  follows RV64 Core through both linked scans of the selected script
+  and every input of a method-one spend. [Both examples](RV64/VerifyKeyHashWriterInputsExamples.lean)
+  reach the output decision after 153 bytes of the same preimage.
 * [RV64.VerifySplitFixture.KeyHash.AtSignatureHash.choose](RV64/VerifyKeyHashLegacyChoice.lean)
   executes the RV64 Core hash prologue and selects the constant
   exactly for SINGLE without an output at the selected input index.
