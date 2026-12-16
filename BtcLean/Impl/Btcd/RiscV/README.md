@@ -23,6 +23,11 @@ Checked claims:
   uses the compressed ADDW to add half the signature push size to
   itself. [signature_growth_agrees](../../../../Verification/ISA/SailCheck.lean)
   compares all five instructions through the call with Sail.
+- [decode32_mulw](Instruction.lean) checks the word multiply in Core's
+  output count. [mulw_sign](Machine.lean) checks that the low word's
+  sign bit determines the high 32 bits of the result. The
+  [Sail comparison](../../../../Verification/ISA/SailCheck.lean)
+  covers the linked instruction and arbitrary register values.
 - [decode32_word_shifts](Instruction.lean) checks the shifts used by
   Core's Script number serializer and rejects the reserved high bit in
   all three immediate word shifts. [execute](Machine.lean) shifts the

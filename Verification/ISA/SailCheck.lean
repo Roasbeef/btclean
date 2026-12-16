@@ -13,6 +13,8 @@ import SailAcquireDecode
     and width agree.
   * The RV64 signature checker uses a compressed indirect call with a link.
   * Core's growth call includes the compressed ADDW in its five instructions.
+  * All fifteen instructions through the ordinary output count call agree,
+    including MULW with its sign-extended low word.
   * On the four linker trampolines the PC and register effects agree at
     both boundaries.
   * Every LR.D.AQ register pair has the exact pinned encoding and
@@ -59,6 +61,7 @@ private def normalize : instruction → Option Instruction
   | .RTYPE (b, a, d, .XOR) => some (.bxor (regNo d) (regNo a) (regNo b))
   | .MUL (b, a, d, ⟨.Low, .Signed, .Signed⟩) => some (.mul (regNo d) (regNo a) (regNo b))
   | .MUL (b, a, d, ⟨.High, .Unsigned, .Unsigned⟩) => some (.mulhu (regNo d) (regNo a) (regNo b))
+  | .MULW (b, a, d) => some (.mulw (regNo d) (regNo a) (regNo b))
   | .RTYPE (b, a, d, .SRL) => some (.srl (regNo d) (regNo a) (regNo b))
   | .RTYPE (b, a, d, .SRA) => some (.sra (regNo d) (regNo a) (regNo b))
   | .SHIFTIOP (n, a, d, .SLLI) => some (.slli (regNo d) (regNo a) n.toNat)
@@ -178,6 +181,22 @@ set_option maxRecDepth 8192 in
 /-- Sail agrees on the pair of word shifts that test the serialized sign byte. -/
 theorem word_shifts_agree :
     agrees (EvalImages.coreRV64ScriptNum.extract 236 244) 0 2 = true := by decide +kernel
+
+set_option maxRecDepth 16384 in
+/-- The fifteen instructions through the output count call agree with
+Sail. The multiply at byte 1106 reads x18 and x15 and updates x18. -/
+theorem output_count_agrees :
+    agrees (region EvalImages.coreRV64SignatureHash 1074 52) 0 15 = true ∧
+    sailAt EvalImages.coreRV64SignatureHash 1106 = some (.mulw 18 18 15, 4) := by
+  constructor <;> decide +kernel
+
+set_option maxRecDepth 8192 in
+/-- The tokenizer control encodes MULW. The linked instruction
+with the same registers at offset 62 is SUBW. -/
+theorem word_control_agrees :
+    sailAt #[0x3b, 0x87, 0xf5, 0x02] 0 = some (.mulw 14 11 15, 4) ∧
+    sailAt coreRV64GetOp 62 = some (.subw 14 11 15, 4) := by
+  constructor <;> decide +kernel
 
 set_option maxRecDepth 16384 in
 /-- Sail agrees on the ten instructions from the second encoding
@@ -745,6 +764,33 @@ private theorem productHigh (x y : Word) :
   rw [upper, BitVec.setWidth_setWidth_of_le _ (by decide),
     BitVec.setWidth_setWidth_of_le _ (by decide)]
 
+private theorem productWord (x y : Word) :
+    to_bits_truncate (l := 32) ((Sail.BitVec.extractLsb x 31 0).toInt *
+      (Sail.BitVec.extractLsb y 31 0).toInt) = (x * y).truncate 32 := by
+  change (BitVec.ofInt 33 ((x.extractLsb 31 0).toInt *
+    (y.extractLsb 31 0).toInt)).extractLsb' 0 32 = _
+  rw [BitVec.ofInt_mul]
+  have low (v : BitVec 33) : v.extractLsb' 0 32 = v.setWidth 32 := by
+    simp [BitVec.extractLsb']
+  have same (v : Word) : (BitVec.ofInt 33 (v.extractLsb 31 0).toInt).setWidth 32 =
+      v.setWidth 32 := by
+    change ((v.extractLsb 31 0).signExtend 33).setWidth 32 = _
+    bv_decide
+  rw [low, BitVec.setWidth_mul _ _ (by decide), same, same]
+  exact (BitVec.setWidth_mul _ _ (by decide)).symm
+
+private theorem mulw_effects (b a d : regidx) {decoded : Instruction}
+    (h : normalize (.MULW (b, a, d)) = some decoded) :
+    Effects (.MULW (b, a, d)) decoded := by
+  have run : LeanRV64D.Functions.execute (.MULW (b, a, d)) = execute_MULW b a d := rfl
+  simp only [normalize, Option.some.injEq] at h
+  subst decoded
+  intro n s
+  rw [run]
+  simp only [execute_MULW, walk_bind, walk_read, walk_write, walk_pure, Option.bind]
+  rw [productWord]
+  rfl
+
 private theorem mul_effects (b a d : regidx) (kind : mul_op)
     {decoded : Instruction} (h : normalize (.MUL (b, a, d, kind)) = some decoded) :
     Effects (.MUL (b, a, d, kind)) decoded := by
@@ -914,7 +960,7 @@ private theorem branch_effects (i : BitVec 13) (b a : regidx) (kind : bop)
 /-- These operations need no data memory interface. -/
 def registerOnly : Instruction → Bool
   | .addi .. | .andi .. | .xori .. | .addiw .. | .addw .. | .subw .. | .lui .. | .auipc ..
-  | .sltiu .. | .srl .. | .mul .. | .mulhu ..
+  | .sltiu .. | .srl .. | .mul .. | .mulhu .. | .mulw ..
   | .sltu .. | .fence | .add .. | .sub .. | .bor .. | .band .. | .bxor ..
   | .slli .. | .srli .. | .srai .. | .slliw .. | .srliw .. | .sraiw .. | .sra ..
   | .beq .. | .bne .. | .blt .. | .bge .. | .bltu .. | .bgeu ..
@@ -952,6 +998,7 @@ theorem register_effects (raw : instruction) (op : Instruction)
       | with_reducible apply addiw_effects
       | with_reducible apply rtypew_effects
       | with_reducible apply mul_effects
+      | with_reducible apply mulw_effects
       | with_reducible apply rtype_effects
       | with_reducible apply utype_effects
       | with_reducible apply shiftiop_effects
@@ -1863,6 +1910,8 @@ theorem register_counts :
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.guard_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.memset_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.word_shifts_agree
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.output_count_agrees
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.word_control_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.checker_dispatch_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.signature_growth_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.eval_dispatch_agrees

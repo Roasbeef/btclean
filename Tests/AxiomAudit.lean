@@ -13293,6 +13293,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.writer_acquire
 #assert_axioms BtcLean.Impl.ISA.RV64.acquire_effect
 #assert_axioms BtcLean.Impl.Btcd.RiscV.decode32_word_shifts
+#assert_axioms BtcLean.Impl.Btcd.RiscV.decode32_mulw
+#assert_axioms BtcLean.Impl.Btcd.RiscV.mulw_sign
 #assert_axioms BtcLean.Impl.Btcd.RiscV.decode_mask_tests
 #assert_axioms BtcLean.Impl.Btcd.RiscV.Tokenizer.directPushTwo_reaches_payload
 #assert_axioms BtcLean.Impl.Btcd.RiscV.Tokenizer.directPushTwo_reaches_cursor

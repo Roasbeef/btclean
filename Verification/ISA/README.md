@@ -10246,6 +10246,13 @@ word shifts in the Script number serializer. The Sail effects proof covers
 all three immediate word shifts for arbitrary input registers. They use
 five shift bits and sign-extend the 32-bit result.
 
+[output_count_agrees](SailCheck.lean) checks all fifteen instructions
+from the ordinary output selector through the CompactSize call. At
+offset 1106 in SignatureHash, MULW multiplies the shifted byte count
+by the inverse of five. For arbitrary register contents, the signed
+word product in Sail and the low 32 bits of the local product agree
+after sign extension.
+
 The [acquire decoder](SailAcquireDecode.lean) checks all 1,024 source
 and destination pairs against Sail. At opcode 0x2f the local decoder
 accepts only LR.D.AQ. The ordinary replay gate still rejects this form.

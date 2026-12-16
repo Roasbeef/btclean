@@ -57,6 +57,7 @@ inductive Instruction where
   | jal (rd : Nat) (disp : Word)
   | jalr (rd rs : Nat) (imm : Word)
   | lrDaq (rd rs : Nat)
+  | mulw (rd rs rt : Nat)
   deriving DecidableEq, Repr, Lean.ToExpr
 
 private def bits (w lo n : Nat) : Nat := (w / 2^lo) % 2^n
@@ -101,6 +102,7 @@ def decode32 (w : Nat) : Option Instruction := Id.run do
     match f, bits w 25 7 with
     | 0, 0 => return some (.addw rd a b)
     | 0, 32 => return some (.subw rd a b)
+    | 0, 1 => return some (.mulw rd a b)
     | _, _ => return none
   | 0x33 =>
     match f, bits w 25 7 with
@@ -274,6 +276,12 @@ theorem decode32_word_shifts :
     decode32 0x01f7571b = some (.srliw 14 14 31) ∧
     decode32 0x0387971b = none ∧ decode32 0x4387571b = none ∧
     decode32 0x03f7571b = none := by decide
+
+/-- Core multiplies the shifted output span by the inverse of five.
+The adjacent unsupported function codes stay outside the decoder. -/
+theorem decode32_mulw :
+    decode32 0x02f9093b = some (.mulw 18 18 15) ∧
+    decode32 0x02f9193b = none ∧ decode32 0x04f9093b = none := by decide
 
 /-- The disabled-opcode mask uses a register shift and a compressed
 AND with one. A negative compressed immediate sign-extends to 64 bits. -/

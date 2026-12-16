@@ -34,9 +34,11 @@ theorem sigOps_decode_counts : decodeCounts coreRV64SigOps 0 113 = some (86, 59)
   rw [← countSuffix_eq (by decide) _ _ (by decide)]
   decide +kernel
 
--- The two word operations differ in the high function field.
--- Reject an unsupported function and an incomplete instruction.
-example : decodeAt #[0x3b, 0x87, 0xf5, 0x02] 0 = none ∧
+-- The linked SUBW and the MULW control differ only in the high function field.
+-- The reserved neighbor and the incomplete instruction still fail to decode.
+example : decodeAt #[0x3b, 0x87, 0xf5, 0x02] 0 = some (.mulw 14 11 15, 4) ∧
+    decodeAt coreRV64GetOp 62 = some (.subw 14 11 15, 4) ∧
+    decodeAt #[0x3b, 0x87, 0xf5, 0x04] 0 = none ∧
     decodeAt (coreRV64GetOp.extract 0 65) 62 = none := by decide +kernel
 
 end BtcLean.Impl.ISA.RV64

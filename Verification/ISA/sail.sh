@@ -88,6 +88,7 @@ echo "Checked effects for 495 register/control and 340 ordinary memory instructi
 echo "Also matched the five instructions on the initialized C++ guard path."
 echo "Matched the three executed instructions of the RV64 memset stub."
 echo "Matched both word shifts in the RV64 Script number serializer."
+echo "Matched all 15 instructions through the RV64 output count call, including MULW."
 echo "Matched 34 RV64 instructions in mask setup, the disabled test and the selector."
 echo "Checked paired RV64 finality returns for both Go layouts and Core."
 echo "Checked the RV64 Execute loop through the last push and first excess push."

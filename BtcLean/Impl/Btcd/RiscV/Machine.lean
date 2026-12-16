@@ -95,6 +95,7 @@ def execute (op : Instruction) (width : Nat) (s : State) : State :=
   | .auipc d v => set d (s.pc + v)
   | .sub d a b => set d (r a - r b)
   | .mul d a b => set d (r a * r b)
+  | .mulw d a b => set d (((r a * r b).truncate 32).signExtend 64)
   | .mulhu d a b => set d ((((r a).zeroExtend 128 * (r b).zeroExtend 128) >>> 64).truncate 64)
   | .lb d a v => set d ((s.mem (r a + v)).signExtend 64)
   | .lui d v => set d v
@@ -133,6 +134,14 @@ def execute (op : Instruction) (width : Nat) (s : State) : State :=
   | .bgeu a b v => branch (decide ((r b).toNat ≤ (r a).toNat)) v
   | .jal d v => { s with pc := s.pc + v, regs := put s.regs d next }
   | .jalr d a v => { s with pc := (r a + v) &&& ~~~1, regs := put s.regs d next }
+
+/-- A product with bit 31 set writes a negative 64-bit result even
+when both 64-bit inputs are positive and their high words differ. -/
+theorem mulw_sign (s : State) (x : s.regs 18 = 0x140000000) (y : s.regs 15 = 2) :
+    (execute (.mulw 18 18 15) 4 s).regs 18 = 0xffffffff80000000 := by
+  change ((s.regs 18 * s.regs 15).truncate 32).signExtend 64 = _
+  rw [x, y]
+  decide
 
 /-- Fetch instruction parcels at the PC and take one architectural step. -/
 def step (s : State) : Option State :=
