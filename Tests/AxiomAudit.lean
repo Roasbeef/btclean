@@ -2854,6 +2854,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.WriterInfo.rv64
 #assert_axioms BtcLean.Impl.ISA.WriterTable.frame
 #assert_axioms BtcLean.Impl.ISA.WriterTable.fields
+#assert_axioms BtcLean.Impl.ISA.HashInitial.of_pairs
 #assert_axioms BtcLean.Impl.ISA.TxTypeInfo.of_mapped
 #assert_axioms BtcLean.Impl.ISA.TxTypeInfo.rv64Input
 #assert_axioms BtcLean.Impl.ISA.TxTypeInfo.rv64Output

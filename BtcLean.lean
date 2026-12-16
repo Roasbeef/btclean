@@ -3258,6 +3258,7 @@ import BtcLean.Impl.ISA.SingleInfo
 import BtcLean.Impl.ISA.ShaTypeInfo
 import BtcLean.Impl.ISA.WriterInfo
 import BtcLean.Impl.ISA.WriterTable
+import BtcLean.Impl.ISA.HashInitial
 import BtcLean.Impl.ISA.TxTypeInfo
 import BtcLean.Impl.ISA.TrueInfo
 import BtcLean.Impl.ISA.StackPush

@@ -914,6 +914,13 @@ proof recovers both type pointers, a zero word and the Write address.
 The caller must establish the cache contents and reach the lookup.
 Replay with `lake build BtcLean.Impl.ISA.ShaTypeInfo BtcLean.Impl.ISA.WriterInfo BtcLean.Impl.ISA.WriterTable`.
 
+The [digest-state check](../../BtcLean/Impl/ISA/HashInitial.lean)
+unpacks four little-endian words into the eight initial SHA-256
+values used by the Lean hash. The other 88 bytes must be zero.
+This identifies an initial state. It leaves compression and the
+message bytes to separate proofs.
+Replay with `lake build BtcLean.Impl.ISA.HashInitial`.
+
 [CoreSignatureImages](../../BtcLean/Impl/ISA/CoreSignatureImages.lean)
 binds the linked EvalChecksig helpers at 0x648b40 on RV64 (772 bytes)
 and 0x828f10 on x86-64 (1,029 bytes). The same pins cover the CScript

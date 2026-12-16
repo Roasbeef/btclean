@@ -1396,6 +1396,7 @@ import BtcLean.Impl.ISA.SingleInfo
 import BtcLean.Impl.ISA.ShaTypeInfo
 import BtcLean.Impl.ISA.WriterInfo
 import BtcLean.Impl.ISA.WriterTable
+import BtcLean.Impl.ISA.HashInitial
 import BtcLean.Impl.ISA.TxTypeInfo
 import BtcLean.Impl.ISA.TrueInfo
 import BtcLean.Impl.ISA.Spend.KeyHashComparisons
@@ -1972,6 +1973,9 @@ run_cmd checkDirectEdges [
       (``ISA.WriterTable.frame, ``Btcd.RiscV.DisjointRead.storeField),
       (``ISA.WriterTable.fields, ``ISA.WriterTable.write),
       (``ISA.WriterTable.fields, ``ISA.Scan.read_eight),
+      (``ISA.HashInitial.of_pairs, ``ISA.HashInitial),
+      (``ISA.HashInitial, ``BtcLean.Sha256.initialHash),
+      (``ISA.HashInitial, ``Btcd.RiscV.readLE),
       (``ISA.TxTypeInfo.of_mapped, ``Text.readText),
       (``ISA.TxTypeInfo.rv64Input, ``ISA.TxTypeInfo.of_mapped),
       (``ISA.TxTypeInfo.rv64Input, ``ISA.SpendImages.btcdRV64TxInType),

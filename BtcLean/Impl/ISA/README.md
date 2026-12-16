@@ -840,6 +840,8 @@ Checked claims:
   its pointer type. [WriterInfo](WriterInfo.lean) recovers the linked
   hash methods and writer assertion on each target. The
   [modeled writer table](WriterTable.lean) changes only its four words.
+* [HashInitial.of_pairs](HashInitial.lean) recovers all eight
+  SHA-256 initial words from the digest object's four packed reads.
 * [TxTypeInfo](TxTypeInfo.lean) checks the input and output record sizes
   and both pointer types for the Go transaction copy. The element field
   of each pointer descriptor names the record type in that executable.
