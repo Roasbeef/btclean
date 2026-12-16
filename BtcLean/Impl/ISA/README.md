@@ -3054,6 +3054,9 @@ Checked claims:
   cover a matching parsed key and every strict DER encoding,
   including zero and overflowing scalars. [Six examples](Spend/LegacyHashEncodedFour.lean)
   distinguish the btcd parser result from the four public verdicts.
+* [KeyHashFixture.agree_two_push_go_of_weight](Spend/KeyHashTwoPushGo.lean)
+  covers both btcd callers for every twenty-byte P2PKH commitment
+  and two nonempty data pushes, including mismatches at EQUALVERIFY.
 * [KeyHashFixture.agree_all_pair_core_of_weight](Spend/KeyHashAllCoreAgreement.lean)
   proves that both Core binaries return the independent Script
   verdict on the same parsed SIGHASH_ALL input with flags clear.

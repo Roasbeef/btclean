@@ -3286,6 +3286,9 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.ShortAllFields.encodedFour
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.BadScalarFields.encodedFour
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.encodedAll_examples
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVRejects.witness
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XRejects.witness
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.agree_two_push_go_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.agree_all_pair_core_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.AllFields.core
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.coreAll_examples

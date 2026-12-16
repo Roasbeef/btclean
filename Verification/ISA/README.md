@@ -572,6 +572,19 @@ and excessive width in either position give four parser rejections
 in btcd and the same four public rejections in Core. Replay with
 `lake build BtcLean.Impl.ISA.Spend.LegacyHashEncodedFour`.
 
+[The two-push btcd theorem](../../BtcLean/Impl/ISA/Spend/KeyHashTwoPushGo.lean)
+allows any twenty-byte P2PKH commitment. When the pushed key hashes
+to a different value, both callers return a non-nil error with code
+21 before CHECKSIG. The [RV64](../../BtcLean/Impl/ISA/Spend/KeyHashMismatchRV64.lean)
+and [x86-64](../../BtcLean/Impl/ISA/Spend/KeyHashMismatchX86.lean)
+witnesses retain the actual comparison and error returns. This case
+uses the script-only caller. The matching branch uses the verifier
+layout with the selected transaction. Neither branch assumes a key
+parse, a signature parse or a particular method byte. The theorem
+requires clear flags, two complete nonempty data pushes, an ordered
+coin list and membership in a block within the weight bound. Replay
+with `lake build BtcLean.Impl.ISA.Spend.KeyHashTwoPushGo`.
+
 The [ordinary Core agreement](../../BtcLean/Impl/ISA/Spend/KeyHashAllCoreAgreement.lean)
 uses the same selected input, ordered coins and signature on both
 architectures. It covers a weighted transaction, clear flags, two
