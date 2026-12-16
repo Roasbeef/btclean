@@ -2432,6 +2432,13 @@ Checked claims:
   [The response proof](X86/VerifyUnlockAllWritten.lean) covers all
   admitted first writes and exhibits one for any scratch contents.
   The count, the rest of the preimage and the digest are subsequent steps.
+* [X86.Verify.SequencePool.KeyHash.existsCount_of_weight](X86/VerifyUnlockCountWitness.lean)
+  follows that same caller to the input loop at `SignatureHash +2130`.
+  The [CompactSize helper](X86/VerifyUnlockCompactRun.lean) writes
+  one byte below 253. For larger counts through 32768 it writes FD
+  followed by two bytes in a separate call. The actual SHA state records
+  exactly the version and count. [Both fixtures](X86/VerifyUnlockCountExamples.lean)
+  reach this return with the same five-byte prefix.
 * [X86.Verify.SequencePool.KeyHash.existsLegacySingle_of_weight](X86/VerifyUnlockLegacySingleReach.lean)
   follows the missing-output SINGLE through the linked constant
   loads, stores, guard comparison, register restores and return.

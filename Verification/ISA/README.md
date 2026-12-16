@@ -8925,6 +8925,26 @@ here concerns the functional signing test. The machine has yet to write
 the input count, complete the hash or verify the signature.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockWriterWitness`.
 
+The [next checked call](../../BtcLean/Impl/ISA/X86/VerifyUnlockCountCall.lean)
+computes the input count from the reached transaction's two vector
+endpoints. [WriteCompactSize](../../BtcLean/Impl/ISA/X86/VerifyUnlockCompactRun.lean)
+uses one direct SHA write for 0 through 252. Counts from 253 through
+the caller bound of 32768 use one write for FD and another for the
+little-endian word. The second call consumes the registers and memory
+left by the first. Each write admits arbitrary contents in its own
+4 KiB scratch area. The helper checks its guard and returns to
+`SignatureHash +2130` with the count in RBP and in a four-byte local.
+
+[The reached receiver](../../BtcLean/Impl/ISA/X86/VerifyUnlockCountWitness.lean)
+buffers the exact prefix through the count. The checker, transaction,
+script and guard are still live.
+The [boundary checks](../../BtcLean/Impl/ISA/X86/VerifyUnlockCountExamples.lean)
+read the scalar slices for 252, 253 and 32768. Both signed and altered
+three-input fixtures reach the same five bytes, `01 00 00 00 03`.
+Their expected Script tests differ. The linked input loop, remaining
+preimage, digest and verdict lie beyond this return.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCountExamples`.
+
 For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
 the two pinned loads and stores copy all thirty-two special digest
 bytes. A matching guard permits the shared epilogue to restore the
