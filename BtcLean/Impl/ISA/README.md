@@ -2665,6 +2665,10 @@ Checked claims:
   transaction version and CompactSize input count at the head of the
   independent preimage. `records_take` extends that equality through
   every completed input of the ordinary P2PKH projection.
+* [Core.Legacy.recordPoint_take](Core/LegacyRecordPoint.lean) identifies
+  the signing prefixes after each transaction ID and output number in
+  method one. [InputAt.txid](Core/LegacyOutpoint.lean) and the scalar
+  copy lemmas give the corresponding bytes from each Core record.
 * [Core.Legacy.Readback.readBody](Core/LegacyReadback.lean) reconstructs
   the complete stripped transaction from Core's two vector headers and
   records. The [two functional readers](Core/LegacyEncodedAgreement.lean)

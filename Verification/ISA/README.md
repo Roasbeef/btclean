@@ -629,6 +629,16 @@ also covers each prefix through the last input serialized so far. The
 machine proofs must still show which bytes reach each writer call.
 Replay with `lake build BtcLean.Impl.ISA.Core.LegacyCount`.
 
+The [outpoint prefixes](../../BtcLean/Impl/ISA/Core/LegacyRecordPoint.lean)
+use the original input position in method one. The signing projection
+retains each outpoint and sequence, inserts the processed script at
+the selected index and clears the other scripts. A writer reading the
+[represented input](../../BtcLean/Impl/ISA/Core/LegacyOutpoint.lean)
+gets the 32-byte transaction ID directly. Four-byte copies of the output
+number and sequence give their wire encodings. The linked callers must
+establish the pointer, actual copies and buffer updates separately.
+Replay with `lake build BtcLean.Impl.ISA.Core.LegacyOutpoint BtcLean.Impl.ISA.Core.LegacyRecordPoint`.
+
 [Core's transaction reader](../../BtcLean/Impl/ISA/Core/LegacyReadback.lean)
 takes only memory and a header address. It counts the records from the
 vector endpoints and reads each script from its prevector. For any
