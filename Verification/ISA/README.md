@@ -5946,6 +5946,29 @@ returns the constant, retains an empty signature and gives a false
 local test. This establishes the expected test immediately before
 the checker dispatches to signature verification.
 
+The [RV64 input count](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterCountSite.lean)
+uses the mask and stride inverse retained at +254. ANYONECANPAY
+passes one. The other path reloads both input vector pointers,
+divides their difference by 104 and saves the full count. The
+selected input and weight bound give a count from 1 through 32768.
+
+The [linked count writer](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterCompactRun.lean)
+executes the helper itself for counts below 2^32. It writes a
+single byte through 252. For larger counts it submits FD and two
+bytes or FE and four bytes. Each call measures its own input before
+the service updates the receiver. Every admitted scratch choice
+leaves the link, guard and callee saves available for the epilogue.
+The [boundary checks](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterCountExamples.lean)
+read the stores for 252, 253, 32768, 65535 and 65536.
+
+The two paths [rejoin at +274](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterCountReady.lean).
+The effective length occupies the same stack slot on both paths.
+The SHA state represents the version and the CompactSize count from
+the independent signing preimage. Each SIGHASH_ALL example has
+`01 00 00 00 03` in the pending buffer. The first input record is
+the next write. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCountExamples`.
+
 The [RV64 hash decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyChoice.lean)
 starts at the selected checker call. The input vector has a 104-byte
 stride and the output vector has a 40-byte stride. The proof recovers

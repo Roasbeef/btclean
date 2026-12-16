@@ -235,6 +235,28 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPath
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterReach
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterWitness
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterExamples
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCountCall
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCompactEntry
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCountLive
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCountSite
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCompactFrame
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCompactStart
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCompactSites
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCompactFirst
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCompactPayload
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCompactReturn
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCompactBytes
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCompactLive
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCompactRequest
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCompactWrites
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCompactPost
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCompactThrough
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCompactRun
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCountBack
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCountReady
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCountReach
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCountWitness
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCountExamples
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashLegacyReached
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubDispatch
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubEnter
@@ -10252,6 +10274,10 @@ private def forEachCheckedPath
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.submitVersion,
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsVersion_of_weight,
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.versionExamples,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachCount_of_weight,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsCount_of_weight,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countExamples,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.run,
     ``ISA.RV64.VerifySplitFixture.KeyHash.AtSignatureHash.choose,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachSingle_of_weight,
     ``ISA.RV64.VerifySplitFixture.KeyHash.CheckerResumed.dispatch,
@@ -26018,6 +26044,185 @@ run_cmd
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.versionExamples then
       unless used.contains ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsVersion_of_weight do
         throwError "{n} does not run the selected signing path"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachCount_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachVersion_of_weight,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.VersionThrough.extend,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtCount.call,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.run,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactThrough.extend,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CountSite.resume]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtCount.call, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countCall,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countBounds,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Live.count,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countMem_frame,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countLink_access,
+            ``ISA.Core.Legacy.fields,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.keepsCaller]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countCall, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countMask,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.hashInputCount,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.transactionRead, ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countMask, [
+            ``BtcLean.Script.Sighash.anyoneCanPay]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.run, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.first,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.payload,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.finish,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactLive.returned,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.join_count]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.result, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.run,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactThrough.witness]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.first, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactStart,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactFirst,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactText,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.live,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactLive.store,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactLive.request,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.firstLink_access,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.firstSlot_frame,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.first_slice,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.first_argument]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.payload, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactPayload,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactText,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactLive.returned,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactLive.store,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactLive.request,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.payloadLink_access,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.payloadSlot_frame,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.payload_slice,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.payload_argument]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.finish, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactReturn,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactText,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.PubWrites.guard]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactText, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.mapped,
+            ``ISA.EvalImages.coreRV64WriteCompactSize]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactStart, [
+            ``ISA.RV64.checkedWindow, ``ISA.RV64.VerifySplitFixture.KeyHash.resumeStore]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactFirst, [
+            ``ISA.RV64.checkedWindow, ``ISA.RV64.VerifySplitFixture.KeyHash.resumeStore]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactPayload, [
+            ``ISA.RV64.checkedWindow, ``ISA.RV64.VerifySplitFixture.KeyHash.resumeStore]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactReturn, [
+            ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.live, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countSave_frame,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countSave_words,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.count_frame_changes,
+            ``ISA.Core.Sha.Buffered.after]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactLive.store, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CountSaved.after,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Changes.trans,
+            ``ISA.Core.Sha.Buffered.after]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactLive.request, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.writeText,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Changes.writes,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CountSlice]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactLive.returned, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Request.returned,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Request.changes,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Request.keeps,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Changes.trans]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.first_argument, [
+            ``ISA.SerializerCompact.short]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.payload_argument, [
+            ``ISA.SerializerCompact.read16, ``ISA.SerializerWord.read32,
+            ``BtcLean.Impl.Btcd.RiscV.readLE_store32]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactThrough.witness, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reply_exists]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CountSite.resume, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Live.advance,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Live.count,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countBack,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countBounds]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countBack, [
+            ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtInputs.prefix, [
+            ``ISA.Core.Legacy.inputPrefix_take]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CountThrough.extend, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.VersionThrough.extend,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactThrough.extend]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CountThrough.witness, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.VersionThrough.witness,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactThrough.witness]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsCount_of_weight, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachCount_of_weight,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CountThrough.witness,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtInputs.prefix]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countExamples, [
+            ``ISA.Spend.LegacyHashExample.signedAll_fields,
+            ``ISA.Spend.LegacyHashExample.invalidAll_fields,
+            ``ISA.Spend.LegacyHashExample.signedAll_accepts,
+            ``ISA.Spend.LegacyHashExample.invalidAll_rejects]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactBoundaryBytes, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.first_argument,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.payload_argument])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachCount_of_weight ||
+        n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsCount_of_weight ||
+        n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countExamples ||
+        n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.run then
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.first,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.payload,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.finish,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactFirst,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactPayload,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactStart,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactReturn,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Request,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Reply,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactPost,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactThrough,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactLive.returned,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.payload_argument,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.first_argument,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.join_count,
+          ``ISA.Core.Sha.Buffered.extend,
+          ``ISA.Core.Sha.extend,
+          ``ISA.EvalImages.coreRV64WriteCompactSize,
+          ``ISA.EvalImages.coreRV64Sha256Write,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachCount_of_weight ||
+        n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsCount_of_weight ||
+        n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countExamples then
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtCount.call,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countCall,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countBack,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.hashInputCount,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachVersion_of_weight,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.VersionThrough.extend,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CountSite.resume,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.run,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtInputs,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactThrough.extend,
+          ``ISA.Core.Legacy.inputCount,
+          ``ISA.Core.Legacy.inputPrefix] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsCount_of_weight ||
+        n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countExamples then
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CountThrough.witness,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reply_exists,
+          ``ISA.Core.Legacy.inputPrefix_take] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countExamples then
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsCount_of_weight,
+          ``ISA.Core.Sha.Buffered.pendingBytes] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reachSingle_of_weight then
       for (caller, parts) in [
           (n, [``ISA.RV64.VerifySplitFixture.KeyHash.reachSelected_of_weight,
