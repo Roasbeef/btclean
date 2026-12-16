@@ -938,6 +938,18 @@ read every token and check the empty suffix. The earlier caller uses
 the equal-index special case. This result starts at the scanner head.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
 
+[Regular signing with lax DER](../../BtcLean/Impl/ISA/X86/VerifyUnlockLaxRegular.lean)
+and [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLaxSingle.lean)
+reach the x86-64 public result for a matching parsed key under
+clear flags. The signature layout can include empty fields,
+arbitrary leading zeros, extended lengths and trailing bytes.
+The [regular witness](../../BtcLean/Impl/ISA/X86/VerifyUnlockLaxRegularWitness.lean)
+covers every writer scratch family. The
+[SINGLE witness](../../BtcLean/Impl/ISA/X86/VerifyUnlockLaxSingleWitness.lean)
+uses the special digest. Both preserve the actual caller, status
+and Boolean through the existing service contracts.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockLaxRegularWitness BtcLean.Impl.ISA.X86.VerifyUnlockLaxSingleWitness`.
+
 [The x86-64 lax parser](../../BtcLean/Impl/ISA/X86/VerifyUnlockLaxTrace.lean)
 reaches the two measured slots under every admitted initialization
 reply. An oversized field selects the reset branch. An out-of-range

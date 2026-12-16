@@ -11834,6 +11834,12 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.allCall
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachLaxRegular_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LaxRegularResult.restored
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PublicLaxRegular.witness
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachLaxSingle_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LaxSingleResult.restored
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PublicLaxSingle.witness
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCompact.laxChoice
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LaxChoice.direct
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LaxChoice.wide

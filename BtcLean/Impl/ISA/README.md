@@ -2913,6 +2913,11 @@ Checked claims:
 * [KeyHash.IndexedScan.complete](X86/VerifyUnlockScanWalk.lean)
   proves both x86-64 script traversals with distinct original and
   effective input indices. The earlier scan uses equal indices.
+* [Regular](X86/VerifyUnlockLaxRegular.lean) and
+  [missing-output SINGLE](X86/VerifyUnlockLaxSingle.lean)
+  connect x86-64 lax DER, a parsed matching key and the observed
+  digest to the selected Script result for every signing method.
+  Each return restores the caller and reports status zero or two.
 * [KeyHash.LegacyHashReturn.parseLaxFields](X86/VerifyUnlockLaxTrace.lean)
   checks the x86-64 compact calls on each valid lax layout.
   [The verifier](X86/VerifyUnlockLaxResult.lean) agrees with the
