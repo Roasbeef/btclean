@@ -2225,6 +2225,16 @@ working message, all four copy arrays, script stores and method
 remain intact. Execution stops before setting up the hash writer.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBufferX86`.
 
+[Spend.KeyHashFixture.xLegacyWriter_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyWriterX86.lean)
+The checked x86-64 caller stores the callback pointer, working
+transaction address and four-byte method after allocating its
+result buffer. The +668 link and the closure in AX reach the
+linked DoubleHashRaw entry. Reading through AX gives the expected
+legacy preimage and digest via the Lean codec. The driver, callback
+and nine wire routines are mapped and executable. Execution of
+the driver and callback remains a separate obligation.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyWriterX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

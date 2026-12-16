@@ -3026,6 +3026,14 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSigningHeldData
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningHeldBytes
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningStored
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBufferX86
+import BtcLean.Impl.ISA.X86.ExecuteSigningClosure
+import BtcLean.Impl.ISA.X86.ExecuteSigningDriver
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningSerializer
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningInvoke
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningCapture
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningMessage
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWriter
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyWriterX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup

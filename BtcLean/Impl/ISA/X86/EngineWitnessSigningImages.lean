@@ -68,7 +68,8 @@ theorem signingInstalled (valid : i < body.inputs.val.length)
   have seen : seg ∈ verifierSegments := by
     rw [verifierSegments, List.mem_insertionSort, List.mem_append]
     exact Or.inr (List.mem_append.mpr (.inl (List.mem_append.mpr (.inr
-      (List.mem_append.mpr (.inr (List.mem_append.mpr (.inr mem))))))))
+      (List.mem_append.mpr (.inr (List.mem_append.mpr (.inr
+        (List.mem_append.mpr (.inl mem))))))))))
   exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
 
 /-- Both signing paths have their own linked resources in the same memory. -/

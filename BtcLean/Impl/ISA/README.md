@@ -1463,6 +1463,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyBuffer_of_weight](Spend/KeyHashLegacyBufferX86.lean)
   binds the ordinary x86-64 signing allocation to its array
   descriptor and proves the preimage survives in the returned state.
+* [Spend.KeyHashFixture.xLegacyWriter_of_weight](Spend/KeyHashLegacyWriterX86.lean)
+  checks the x86-64 DoubleHashRaw call. The closure captures
+  the working transaction and saved four-byte method.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.Spend.TxBodyAt
 import BtcLean.Impl.ISA.Spend.TxSubset
 import BtcLean.Impl.ISA.SignatureImages
 import BtcLean.Impl.ISA.LegacyImages
+import BtcLean.Impl.ISA.LegacySerializerImages
 
 /-!
   # Adding the x86-64 verifier images to the selected transaction
@@ -86,11 +87,26 @@ def signingImages : List Segment :=
    .image btcdAMD64TxOutTypeBase btcdAMD64TxOutType,
    .image btcdAMD64TxInTypeBase btcdAMD64TxInType]
 
+/-- The digest callback, hash driver, legacy encoder and supporting
+wire writers form one address-ordered group. -/
+def serializerImages : List Segment :=
+  [.image btcdAMD64DoubleHashRawBase btcdAMD64DoubleHashRaw,
+   .image btcdAMD64ReturnBufferBase btcdAMD64ReturnBuffer,
+   .image btcdAMD64WriteVarIntBufBase btcdAMD64WriteVarIntBuf,
+   .image btcdAMD64WriteVarBytesBufBase btcdAMD64WriteVarBytesBuf,
+   .image btcdAMD64TxEncodeBase btcdAMD64TxEncode,
+   .image btcdAMD64TxEncodeDeferBase btcdAMD64TxEncodeDefer,
+   .image btcdAMD64TxEncodeBodyBase btcdAMD64TxEncodeBody,
+   .image btcdAMD64WriteOutPointBufBase btcdAMD64WriteOutPointBuf,
+   .image btcdAMD64WriteTxInBufBase btcdAMD64WriteTxInBuf,
+   .image btcdAMD64WriteTxOutBufBase btcdAMD64WriteTxOutBuf,
+   .image btcdAMD64CalcSignatureHashFuncBase btcdAMD64CalcSignatureHashFunc]
+
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
   List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
     (DigestLayout.images ++ ((verifierImages ++
-      (verifierExtras ++ (legacyImages ++ signingImages))) ++ verifierData))
+      (verifierExtras ++ (legacyImages ++ (signingImages ++ serializerImages)))) ++ verifierData))
 
 /-- The linked segments are disjoint between the script storage and the input table. -/
 theorem verifierFits :

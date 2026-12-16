@@ -2326,6 +2326,25 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningHeld.preimage
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyBuffer
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyBuffer_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingCapture
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingDriver
+
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.serializerInstalled
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.serializerCode
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.signingSerial
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningSerial.after
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningSerial.driver
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningSerial.callback
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningGrant.invoke
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningInvocation.held
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningInvocation.capture
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningCapture.message
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningHeld.resources
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningGrant.writer
+
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyWriter
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyWriter_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes
