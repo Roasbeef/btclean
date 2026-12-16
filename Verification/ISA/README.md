@@ -6743,6 +6743,17 @@ have three inputs and 153 bytes in the stream. The decision here
 still describes the checker operands. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterInputsExamples`.
 
+The [RV64 output selector](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeOutputCount.lean)
+reads the same saved method. NONE submits zero and returns directly
+to +710. In-range SINGLE submits the original input index plus one.
+The remaining methods measure the original output array. Both latter
+paths return to +1126 before testing the count. The
+[first position](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeOutputPosition.lean)
+is either the row test or the lock time. The
+[two examples](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeOutputExamples.lean)
+cover both links with the exact preimage prefix through the count.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterModeOutputExamples`.
+
 The [RV64 output count](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterOutputCount.lean)
 comes from the transaction's two output pointers. After shifting
 their distance by three, MULW recovers the number of 40-byte

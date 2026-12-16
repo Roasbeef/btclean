@@ -3325,6 +3325,10 @@ Checked claims:
   follows RV64 Core through both linked scans of the selected script
   and every input of a method-one spend. [Both examples](RV64/VerifyKeyHashWriterInputsExamples.lean)
   reach the output decision after 153 bytes of the same preimage.
+* [Modes.reachOutputCount_of_weight](RV64/VerifyKeyHashWriterModeOutputReach.lean)
+  writes the effective output count for each regular method.
+  The [examples](RV64/VerifyKeyHashWriterModeOutputExamples.lean)
+  reach lock time or the first row with 154 or 72 bytes.
 * [LegacyWriter.reachOutputCount_of_weight](RV64/VerifyKeyHashWriterOutputReach.lean)
   follows the loaded RV64 output addresses through the multiply
   and CompactSize call. [Both spends](RV64/VerifyKeyHashWriterOutputExamples.lean)
