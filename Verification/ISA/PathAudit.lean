@@ -1161,6 +1161,13 @@ import BtcLean.Impl.ISA.RV64.ExecuteCloneRows
 import BtcLean.Impl.ISA.RV64.ExecuteCloneLoop
 import BtcLean.Impl.ISA.RV64.ExecuteCloneAfter
 import BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish
+import BtcLean.Impl.ISA.RV64.ExecuteSigningTableReply
+import BtcLean.Impl.ISA.RV64.ExecuteSigningTableFrame
+import BtcLean.Impl.ISA.RV64.ExecuteSigningTableAnswer
+import BtcLean.Impl.ISA.RV64.ExecuteSigningEncodeSave
+import BtcLean.Impl.ISA.RV64.ExecuteSigningEncodeCall
+import BtcLean.Impl.ISA.RV64.ExecuteSigningEncodeFrame
+import BtcLean.Impl.ISA.RV64.ExecuteSigningEncodeEntry
 import BtcLean.Impl.ISA.RV64.ExecuteSigningCache
 import BtcLean.Impl.ISA.RV64.ExecuteSigningProbe
 import BtcLean.Impl.ISA.RV64.ExecuteSigningLookup
@@ -7295,6 +7302,8 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.rvReject_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.CloneAt.beginInputs,
     ``ISA.RV64.EngineWitness.KeyHash.CloneInput.finish,
+    ``ISA.RV64.Execute.writerAnswer,
+    ``ISA.RV64.Execute.enterEncoder,
     ``ISA.RV64.Execute.driverRequest,
     ``ISA.RV64.Execute.driverCallback,
     ``ISA.Spend.KeyHashFixture.rvLegacyReset_of_weight,
@@ -8786,6 +8795,62 @@ private def forEachCheckedPath
           ``ISA.RV64.EngineWitness.KeyHash.CloneArray.returned,
           ``ISA.RV64.EngineWitness.KeyHash.CloneReply.localFields,
           ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Execute.writerAnswer then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.RV64.Execute.driverRequest, ``ISA.RV64.Execute.WriterRequest.reply,
+            ``ISA.RV64.Execute.WriterRequest.fields, ``ISA.RV64.Execute.writerMemory_slots,
+            ``ISA.RV64.Execute.writerMemory_frame]),
+          (``ISA.RV64.Execute.WriterRequest.reply, [
+            ``ISA.RV64.Execute.writerReply, ``ISA.WriterInfo.write, ``ISA.WriterInfo.concrete,
+            ``ISA.WriterInfo.canFail, ``ISA.WriterInfo.target]),
+          (``ISA.RV64.Execute.writerReply, [
+            ``ISA.RV64.Execute.writerMemory, ``ISA.SpendImages.btcdRV64WriterAssertBase,
+            ``ISA.SpendImages.btcdRV64ShaWriteBase, ``ISA.SpendImages.btcdRV64WriterTypeBase,
+            ``ISA.SpendImages.btcdRV64TypeAssertBase]),
+          (``ISA.RV64.Execute.writerMemory, [
+            ``ISA.WriterTable.write, ``ISA.RV64.Execute.writerSpills,
+            ``ISA.SpendImages.btcdRV64HashITabBase]),
+          (``ISA.RV64.Execute.WriterRequest.fields, [
+            ``ISA.WriterTable.fields]),
+          (``ISA.RV64.Execute.writerMemory_frame, [
+            ``ISA.WriterTable.frame]),
+          (``ISA.RV64.Execute.writerMemory_slots, [
+            ``ISA.WriterTable.frame, ``Btcd.RiscV.readLE_store64])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.RV64.writer_acquire, ``ISA.RV64.acquire_effect, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.driverRequest,
+          ``ISA.WriterTable.write, ``ISA.WriterTable.fields, ``ISA.RV64.Execute.writerSpills] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Execute.enterEncoder then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.RV64.Execute.encodeSave, ``ISA.RV64.Execute.encodeCall,
+            ``ISA.RV64.Execute.encodeSaved_frame, ``ISA.RV64.Execute.encodeHeap_frame,
+            ``ISA.RV64.Execute.encodeHeap_fields]),
+          (``ISA.RV64.Execute.encodeSave, [
+            ``ISA.SpendImages.btcdRV64CalcSignatureHashFunc, ``Btcd.RiscV.store64_twice,
+            ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.encodeCall, [
+            ``ISA.SpendImages.btcdRV64CalcSignatureHashFunc,
+            ``ISA.SpendImages.btcdRV64TxEncodeBase, ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.encodeHeap_frame, [
+            ``ISA.RV64.Execute.encodeSaved_frame]),
+          (``ISA.RV64.Execute.encodeHeap_fields, [
+            ``Btcd.RiscV.readLE_store32, ``Btcd.RiscV.readLE_store64])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.Execute.encodeSaved, ``ISA.RV64.Execute.encodeHeap,
+          ``ISA.SpendImages.btcdRV64TxEncodeBase] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.Execute.driverRequest then
       for (caller, parts) in [

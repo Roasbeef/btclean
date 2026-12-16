@@ -3388,6 +3388,18 @@ claims leave the initial type-size mapping and the loop body separate.
 They establish neither a complete transaction copy nor a signing digest.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish`.
 
+[RV64.Execute.writerAnswer](../../BtcLean/Impl/ISA/RV64/ExecuteSigningTableAnswer.lean)
+checks the measured cache miss and models a successful type assertion
+with no cache publication. The two caller spills, arbitrary private stack
+and 32-byte table delimit the memory effect. The concrete caller must
+supply fresh storage and permissions.
+[RV64.Execute.enterEncoder](../../BtcLean/Impl/ISA/RV64/ExecuteSigningEncodeEntry.lean)
+starts separately at callback entry, checks the two closure loads and
+method spill, and reaches the protocol-zero base encoder with link +60.
+The two results leave the intervening runtime return and concrete
+selected transaction to the caller.
+Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSigningTableAnswer BtcLean.Impl.ISA.RV64.ExecuteSigningEncodeEntry`.
+
 [RV64.Execute.driverRequest](../../BtcLean/Impl/ISA/RV64/ExecuteSigningRequest.lean)
 checks the exact LR.D.AQ at +108 on a single-hart memory snapshot.
 The separate Sail interpretation requires aligned, reservable RAM.

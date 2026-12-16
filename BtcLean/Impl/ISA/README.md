@@ -509,6 +509,10 @@ Checked claims:
   ordered prefix from a complete row copy and pointer store.
   [CloneInput.finish](RV64/EngineWitnessClonePublish.lean) separately
   proves that an exhausted input prefix survives the output allocation.
+* [RV64.Execute.writerAnswer](RV64/ExecuteSigningTableAnswer.lean)
+  checks the loaded writer method and both argument spills under the
+  no-update assertion model. [RV64.Execute.enterEncoder](RV64/ExecuteSigningEncodeEntry.lean)
+  separately follows the captured body to the base encoder at protocol zero.
 * [RV64.Execute.driverRequest](RV64/ExecuteSigningRequest.lean)
   checks the RV64 driver's aligned LR.D.AQ, empty writer cache and
   type assertion call. The callback block starts from its return site.

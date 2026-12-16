@@ -3809,6 +3809,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.removalSetup_frame
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.callRemoval
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingScript_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.WriterRequest.reply
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.WriterRequest.fields
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.writerMemory_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.writerMemory_slots
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.writerAnswer
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.encodeSave
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.encodeCall
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.encodeSaved_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.encodeHeap_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.encodeHeap_fields
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.enterEncoder
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.driverAssertion
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.driverAcquire
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.driverMask
