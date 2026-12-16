@@ -12584,6 +12584,17 @@ through the release of both slots. The [signed example](SailVerifyKeyHashMatch.l
 reaches the equality bit in register x8 at EvalScript +6270.
 The [comparison audit](SailVerifyKeyHashCompareAudit.lean) covers
 the operand reads, hashes and actual release paths.
+
+For a [mismatching commitment](SailVerifyKeyHashReject.lean),
+all admitted hash and comparison responses reach error eleven
+and a zero verifier result. The paired trace executes the reader
+release, the locking interpreter return and stack cleanup through
+the public VerifyScript return. It restores the callee-saved registers.
+The [two examples](SailVerifyKeyHashRejectExample.lean) change the
+first commitment byte with one-byte pushes and with two 520-byte
+pushes. Each gives a connected return witness. The
+[return audit](SailVerifyKeyHashRejectAudit.lean) follows both
+examples and the selected clear-flags rejection rule.
 Other paths still need their own access,
 runtime and Sail proofs. Open cases include stack growth on the
 fork and the full set of interpreter paths after `GetScriptOp`.

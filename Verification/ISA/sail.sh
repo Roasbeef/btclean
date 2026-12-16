@@ -102,6 +102,13 @@ for name in SailVerifyKeyHashFrame SailVerifyKeyHashMethods SailVerifyKeyHashRet
 done
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashCompareAudit.lean
 echo "Paired the RV64 hash caller through both comparison releases."
+for name in SailVerifyKeyHashDecision SailVerifyKeyHashReturn SailVerifyKeyHashReject \
+    SailVerifyKeyHashRejectExample; do
+    lake env lean -j1 -M3500 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashRejectAudit.lean
+echo "Paired the RV64 EQUALVERIFY mismatch through both checked returns."
 lake env lean -R Verification/ISA Verification/ISA/SailFinality.lean
 lake env lean -R Verification/ISA -o "$work/SailScript.olean" Verification/ISA/SailScript.lean
 lake env lean -R Verification/ISA Verification/ISA/SailParserExample.lean
