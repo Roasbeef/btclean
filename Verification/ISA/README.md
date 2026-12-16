@@ -12548,6 +12548,18 @@ same live key. The [signed ALL example](SailVerifyKeyHash.lean)
 checks the key bytes through the actual SHA-256 pointer and length.
 The [dependency audit](SailVerifyKeyHashAudit.lean) follows these
 steps through the Write request, before any hash response.
+
+The [hash continuation](SailVerifyKeyHashReturned.lean) resumes
+from that same call for each independent choice of private scratch
+in the four SHA-256 and RIPEMD-160 services. Sail covers the client
+instructions between calls, including the RIPEMD-160 constructor.
+The services themselves use the existing memory-level hash models.
+The [comparison](SailVerifyKeyHashCompare.lean) reads the two actual
+20-byte operands, then follows every admitted comparison reply
+through the release of both slots. The [signed example](SailVerifyKeyHashMatch.lean)
+reaches the equality bit in register x8 at EvalScript +6270.
+The [comparison audit](SailVerifyKeyHashCompareAudit.lean) covers
+the operand reads, hashes and actual release paths.
 Other paths still need their own access,
 runtime and Sail proofs. Open cases include stack growth on the
 fork and the full set of interpreter paths after `GetScriptOp`.
