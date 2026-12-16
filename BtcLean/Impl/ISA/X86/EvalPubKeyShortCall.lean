@@ -1,0 +1,54 @@
+import BtcLean.Impl.ISA.X86.EvalPubKeyCompact
+
+/-!
+  # The common call site for aligned and shorter integer copies
+
+  The last word loop jumps to this block. An eight-byte integer
+  reaches it directly, without passing through the loop exit jump.
+
+  Checked claims:
+  * The second call receives a context, result and populated buffer.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Eval.PubKey
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+open BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.ISA.RV64 (Permissions)
+open VectorFrame (zeroAdd addZero)
+
+set_option maxRecDepth 65536
+
+variable {p : Permissions} {m : Memory} {f : Flags} {r : Nat → Word}
+  {sp fs obj : Word}
+
+/-- The second compact call uses the populated pair of 32-byte integers. -/
+theorem callShort (code : Mapped coreAMD64ParseDerLaxBase coreAMD64ParseDerLax m)
+    (ex : UserSpan p.executable coreAMD64ParseDerLaxBase coreAMD64ParseDerLax.size)
+    (top : r 4 = sp) (src : r 13 = sp) (dest : r 12 = obj)
+    (status : r 1 = 0)
+    (write : UserSpan p.writable (sp - 8) 8)
+    (read : UserSpan p.readable coreAMD64SecpContextSlotBase 8)
+    (slot : readLE m coreAMD64SecpContextSlotBase 8 = coreAMD64SecpContextBase) :
+    CheckedArrives p ⟨coreAMD64ParseDerLaxBase + 848, r, f, m, fs⟩ (fun t =>
+      t.pc = coreAMD64SecpParseCompactBase ∧ t.fsBase = fs ∧
+      t.mem = storeLE 8 m (sp - 8) (coreAMD64ParseDerLaxBase + 782) ∧
+      t.regs 4 = sp - 8 ∧ t.regs 7 = coreAMD64SecpContextBase ∧ t.regs 6 = obj ∧
+      t.regs 2 = sp ∧ t.regs 3 = r 3 ∧ t.regs 5 = r 5 ∧ t.regs 12 = obj ∧
+      t.regs 13 = sp ∧ t.regs 14 = r 14 ∧ t.regs 15 = r 15) := by
+  have fetch : Need (some p)
+      (fun p => UserSpan p.executable coreAMD64ParseDerLaxBase coreAMD64ParseDerLax.size) :=
+    Need.some.mpr ex
+  x86_block code
+  simp only [status, BitVec.reduceAdd]
+  rw [show coreAMD64ParseDerLaxBase + 7981280#64 = coreAMD64SecpContextSlotBase by decide]
+  refine ⟨read, ?_⟩
+  rw [slot, ite_eq_right (by decide)]
+  x86_block code
+  x86_block code
+  simp only [top, src, dest, BitVec.reduceAdd]
+  exact ⟨write, by dsimp only; decide, _, .refl, rfl, rfl, rfl, rfl, rfl,
+    rfl, rfl, rfl, rfl, dest, src, rfl, rfl⟩
+
+end BtcLean.Impl.ISA.X86.Eval.PubKey

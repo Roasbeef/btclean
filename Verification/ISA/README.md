@@ -10004,6 +10004,24 @@ retains the selected digest, restored caller and status two for any
 writer scratch family. Replay the matching-key examples with
 `lake build BtcLean.Impl.ISA.X86.VerifyUnlockAllRejectedExamples`.
 
+The [x86-64 short-form DER argument](../../BtcLean/Impl/ISA/X86/VerifyUnlockShortWide.lean)
+allows each significant integer to occupy eight through 32 bytes.
+The sequence length stays below 128. Each integer can have
+independent leading zeros. Both values must be below the group
+order. The same selected input, matching parsed key and two complete
+pushes supply the ordinary SIGHASH_ALL and missing-output SINGLE
+cases under their respective method and transaction conditions.
+
+Both [checked scans](../../BtcLean/Impl/ISA/X86/EvalPubKeyShortScan.lean)
+consume the measured zero prefixes. Eight-byte copies bypass the
+middle loop. Larger copies use one through three aligned words.
+The [second compact request](../../BtcLean/Impl/ISA/X86/VerifyUnlockShortPair.lean)
+contains the two right-aligned fields and the untouched leading
+zeros from initialization. The verifier compares the measured replies
+to ECDSA on the original signature and digest. The two public
+theorems retain the service contracts and caller restoration.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockShortWide`.
+
 For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
 the two pinned loads and stores copy all thirty-two special digest
 bytes. A matching guard permits the shared epilogue to restore the
