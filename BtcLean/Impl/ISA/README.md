@@ -3060,6 +3060,10 @@ Checked claims:
   reaches the first input with the version and effective count in the
   receiver. [Both examples](RV64/VerifyKeyHashWriterCountExamples.lean)
   read five bytes from the receiver and three inputs from the stack.
+* [LegacyWriter.InputCursor.writePoint](RV64/VerifyKeyHashWriterPointPath.lean)
+  writes the previous transaction ID and output number from one
+  RV64 Core input. [Both examples](RV64/VerifyKeyHashWriterPointExamples.lean)
+  reach the first script test with the same 41 signing bytes.
 * [RV64.VerifySplitFixture.KeyHash.AtSignatureHash.choose](RV64/VerifyKeyHashLegacyChoice.lean)
   executes the RV64 Core hash prologue and selects the constant
   exactly for SINGLE without an output at the selected input index.

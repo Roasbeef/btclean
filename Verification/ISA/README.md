@@ -6029,6 +6029,20 @@ the independent signing preimage. Each SIGHASH_ALL example has
 the next write. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCountExamples`.
 
+On SIGHASH_ALL, the [RV64 input loop](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterInputCursor.lean)
+keeps the selected index separate from the current position and
+its 104-byte stride. The [two outpoint writes](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterPointPath.lean)
+consume the transaction ID in place and then the output number from
+a stack copy. Each return must preserve the saved cursors, pointers
+and original caller. The resulting receiver matches the signing
+preimage through that output number for any active row.
+
+[Both ordinary spends](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterPointExamples.lean)
+reach the script test at +588 with input zero active and input two
+selected. The receiver holds 41 bytes of their common preimage. The
+two verdicts here come from the independent checker operands.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPointExamples`.
+
 The [RV64 hash decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyChoice.lean)
 starts at the selected checker call. The input vector has a 104-byte
 stride and the output vector has a 40-byte stride. The proof recovers
