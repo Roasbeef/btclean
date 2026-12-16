@@ -470,6 +470,23 @@ verification. These two independent Script results give the expected
 verdicts for the linked proofs. Replay both with
 `lake build BtcLean.Impl.ISA.Spend.LegacyHashInvalidPair`.
 
+The [four SIGHASH_ALL paths](../../BtcLean/Impl/ISA/Spend/KeyHashAllPairAgreement.lean)
+use one input and one ordered list of spent coins. The theorem assumes
+membership in a weight-bounded block, clear flags, two complete pushes,
+a matching parsed public key and two 32-byte signature fields with
+nonzero first bytes and values below the group order. Each linked
+signer computes the digest. The check uses the measured crypto and
+runtime contracts. The independent Script verdict fixes the result.
+
+The [return witnesses](../../BtcLean/Impl/ISA/Spend/KeyHashAllFour.lean)
+read both Go error interfaces and both Core Boolean registers. Both
+Go stacks return to depth zero. Core restores the saved registers
+and writes status zero on success or two on failure. The
+[examples](../../BtcLean/Impl/ISA/Spend/LegacyHashAllFour.lean) use
+the same 172-byte signing message. Increasing the second scalar by
+one changes the accepted spend to a parsed rejection. Replay with
+`lake build BtcLean.Impl.ISA.Spend.LegacyHashAllFour`.
+
 The [ordinary Core agreement](../../BtcLean/Impl/ISA/Spend/KeyHashAllCoreAgreement.lean)
 uses the same selected input, ordered coins and signature on both
 architectures. It covers a weighted transaction, clear flags, two

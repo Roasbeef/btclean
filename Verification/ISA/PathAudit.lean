@@ -2320,6 +2320,9 @@ import BtcLean.Impl.ISA.Spend.KeyHashParsedPair
 import BtcLean.Impl.ISA.Spend.KeyHashSinglePairFour
 import BtcLean.Impl.ISA.Spend.KeyHashPairReadbacks
 import BtcLean.Impl.ISA.Spend.KeyHashAllCore
+import BtcLean.Impl.ISA.Spend.KeyHashAllFour
+import BtcLean.Impl.ISA.Spend.KeyHashAllPairAgreement
+import BtcLean.Impl.ISA.Spend.LegacyHashAllFour
 import BtcLean.Impl.ISA.Spend.KeyHashAllCoreAgreement
 import BtcLean.Impl.ISA.Spend.LegacyHashAllCore
 import BtcLean.Impl.ISA.Spend.KeyHashPairAgreement
@@ -13217,6 +13220,8 @@ private def forEachClassifiedPath
     ``ISA.Spend.KeyHashFixture.reject_bad_shape_four,
     ``ISA.Spend.KeyHashFixture.reject_bad_shape_four_of_weight,
     ``ISA.Spend.KeyHashFixture.single_pair_four_of_weight,
+    ``ISA.Spend.KeyHashFixture.agree_all_pair_four_of_weight,
+    ``ISA.Spend.LegacyHashExample.parsedAll_examples,
     ``ISA.Spend.KeyHashFixture.agree_all_pair_core_of_weight,
     ``ISA.Spend.LegacyHashExample.coreAll_examples,
     ``ISA.Spend.KeyHashFixture.agree_single_pair_four_of_weight,
@@ -29672,6 +29677,72 @@ private def forEachSpendPath
           ``ISA.RV64.VerifySplitFixture.KeyHash.CheckerResumed,
           ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn,
           ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.agree_all_pair_four_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.agree_all_pair_core_of_weight,
+            ``ISA.Spend.KeyHashFixture.rvOrdinaryExecute_of_weight,
+            ``ISA.Spend.KeyHashFixture.xOrdinaryExecute_of_weight,
+            ``ISA.Spend.KeyHashFixture.parsedFields, ``ISA.Spend.KeyHashFixture.AllPairRuns,
+            ``ISA.Spend.KeyHashFixture.AllPairReadbacks,
+            ``ISA.Spend.KeyHashFixture.AllPairRuns.witness, ``BtcLean.Script.scriptCheck]),
+          (``ISA.Spend.KeyHashFixture.AllPairRuns, [
+            ``ISA.Spend.KeyHashFixture.RVOrdinaryExecute,
+            ``ISA.Spend.KeyHashFixture.XOrdinaryExecute,
+            ``ISA.Spend.KeyHashFixture.CoreAllRuns]),
+          (``ISA.Spend.KeyHashFixture.AllPairRuns.witness, [
+            ``ISA.Spend.KeyHashFixture.RVOrdinaryExecute.witness,
+            ``ISA.Spend.KeyHashFixture.XOrdinaryExecute.witness,
+            ``ISA.Spend.KeyHashFixture.CoreAllRuns.witness,
+            ``ISA.Spend.KeyHashFixture.CoreAllReturns.values]),
+          (``ISA.Spend.KeyHashFixture.AllPairReadbacks, [
+            ``ISA.Spend.KeyHashFixture.RVOrdinaryPath,
+            ``ISA.Spend.KeyHashFixture.XOrdinaryPath,
+            ``ISA.Spend.KeyHashFixture.CoreAllReturns, ``ISA.RV64.Execute.PushReturned,
+            ``ISA.X86.Execute.Accepted, ``ISA.X86.Execute.Rejected,
+            ``ISA.RV64.EngineWitness.KeyHash.verifierMemory,
+            ``ISA.X86.EngineWitness.KeyHash.verifierMemory]),
+          (``ISA.Spend.LegacyHashExample.AllFields.four, [
+            ``ISA.Spend.KeyHashFixture.agree_all_pair_four_of_weight,
+            ``ISA.Spend.LegacyHashExample.AllFields]),
+          (``ISA.Spend.LegacyHashExample.AllFour, [
+            ``ISA.Spend.KeyHashFixture.AllPairRuns,
+            ``ISA.Spend.KeyHashFixture.AllPairReadbacks, ``BtcLean.Script.scriptCheck,
+            ``ISA.Core.SecpParse.Pair32]),
+          (``ISA.Spend.LegacyHashExample.parsedAll_examples, [
+            ``ISA.Spend.LegacyHashExample.AllFields.four,
+            ``ISA.Spend.LegacyHashExample.signedAll_fields,
+            ``ISA.Spend.LegacyHashExample.invalidAll_fields,
+            ``ISA.Spend.LegacyHashExample.signedAll_accepts,
+            ``ISA.Spend.LegacyHashExample.invalidAll_rejects,
+            ``ISA.Spend.LegacyHashExample.all_preimages,
+            ``ISA.Core.SecpParse.faithful_example])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.KeyHashFixture.agree_all_pair_four_of_weight ||
+        n == ``ISA.Spend.LegacyHashExample.parsedAll_examples then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Spend.KeyHashFixture.RVOrdinaryExecute.witness,
+          ``ISA.Spend.KeyHashFixture.XOrdinaryExecute.witness,
+          ``ISA.Spend.KeyHashFixture.rvLegacySigner,
+          ``ISA.Spend.KeyHashFixture.xLegacySigner,
+          ``ISA.Spend.KeyHashFixture.CoreAllRuns.witness,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachPublicAll_of_weight,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachPublicAll_of_weight,
+          ``ISA.Core.SecpParse.Faithful,
+          ``BtcLean.Script.scriptCheck] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.parsedAll_examples then
+      for part in [
+          ``ISA.Spend.KeyHashFixture.agree_all_pair_four_of_weight,
+          ``ISA.Core.SecpParse.faithful_example,
+          ``ISA.Spend.LegacyHashExample.all_digest] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.agree_all_pair_core_of_weight then
       for (caller, parts) in [

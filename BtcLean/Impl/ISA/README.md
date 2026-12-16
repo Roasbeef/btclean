@@ -2971,6 +2971,10 @@ Checked claims:
   the same key commitment and hash type. Both parsers succeed on
   the key and strict DER signature. The ECDSA equation fails and
   `invalidSingle_rejects` proves that `scriptCheck` rejects.
+* [KeyHashFixture.agree_all_pair_four_of_weight](Spend/KeyHashAllPairAgreement.lean)
+  proves that both btcd and both Core returns agree with Script on
+  the same parsed SIGHASH_ALL spend. [Two examples](Spend/LegacyHashAllFour.lean)
+  share a signing message and give opposite public verdicts.
 * [KeyHashFixture.agree_all_pair_core_of_weight](Spend/KeyHashAllCoreAgreement.lean)
   proves that both Core binaries return the independent Script
   verdict on the same parsed SIGHASH_ALL input with flags clear.
