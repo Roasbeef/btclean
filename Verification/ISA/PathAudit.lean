@@ -1390,6 +1390,9 @@ import BtcLean.Impl.ISA.LegacyBuffer
 import BtcLean.Impl.ISA.VerifyMessage
 import BtcLean.Impl.ISA.ScriptErrorInfo
 import BtcLean.Impl.ISA.SingleInfo
+import BtcLean.Impl.ISA.ShaTypeInfo
+import BtcLean.Impl.ISA.WriterInfo
+import BtcLean.Impl.ISA.WriterTable
 import BtcLean.Impl.ISA.TxTypeInfo
 import BtcLean.Impl.ISA.TrueInfo
 import BtcLean.Impl.ISA.Spend.KeyHashComparisons
@@ -1934,6 +1937,38 @@ run_cmd checkDirectEdges [
       (``ISA.ScriptErrorInfo.amd64, ``ISA.TokenizerImages.btcdAMD64ErrorITab),
       (``ISA.SingleInfo.rv64, ``Text.readText),
       (``ISA.SingleInfo.amd64, ``Text.readText),
+      (``ISA.WriterInfo.of_mapped, ``Text.readText),
+      (``ISA.ShaTypeInfo.amd64, ``ISA.TxTypeInfo.of_mapped),
+      (``ISA.ShaTypeInfo.amd64, ``ISA.SpendImages.btcdAMD64ShaDigestType),
+      (``ISA.ShaTypeInfo.amd64, ``ISA.SpendImages.btcdAMD64ShaDigestPointerType),
+      (``ISA.WriterInfo.amd64, ``ISA.WriterInfo.of_mapped),
+      (``ISA.WriterInfo.amd64, ``ISA.SpendImages.btcdAMD64ShaDigestPointerType),
+      (``ISA.WriterInfo.amd64, ``ISA.SpendImages.btcdAMD64WriterType),
+      (``ISA.WriterInfo.amd64, ``ISA.SpendImages.btcdAMD64HashITab),
+      (``ISA.WriterInfo.amd64, ``ISA.SpendImages.btcdAMD64WriterITab),
+      (``ISA.WriterInfo.amd64, ``ISA.SpendImages.btcdAMD64WriterAssert),
+      (``ISA.WriterInfo.amd64, ``ISA.SpendImages.btcdAMD64EmptyAssertCache),
+      (``ISA.WriterInfo.amd64, ``ISA.SpendImages.btcdAMD64ShaResetBase),
+      (``ISA.WriterInfo.amd64, ``ISA.SpendImages.btcdAMD64ShaSumBase),
+      (``ISA.WriterInfo.amd64, ``ISA.SpendImages.btcdAMD64ShaWriteBase),
+      (``ISA.ShaTypeInfo.rv64, ``ISA.TxTypeInfo.of_mapped),
+      (``ISA.ShaTypeInfo.rv64, ``ISA.SpendImages.btcdRV64ShaDigestType),
+      (``ISA.ShaTypeInfo.rv64, ``ISA.SpendImages.btcdRV64ShaDigestPointerType),
+      (``ISA.WriterInfo.rv64, ``ISA.WriterInfo.of_mapped),
+      (``ISA.WriterInfo.rv64, ``ISA.SpendImages.btcdRV64ShaDigestPointerType),
+      (``ISA.WriterInfo.rv64, ``ISA.SpendImages.btcdRV64WriterType),
+      (``ISA.WriterInfo.rv64, ``ISA.SpendImages.btcdRV64HashITab),
+      (``ISA.WriterInfo.rv64, ``ISA.SpendImages.btcdRV64WriterITab),
+      (``ISA.WriterInfo.rv64, ``ISA.SpendImages.btcdRV64WriterAssert),
+      (``ISA.WriterInfo.rv64, ``ISA.SpendImages.btcdRV64EmptyAssertCache),
+      (``ISA.WriterInfo.rv64, ``ISA.SpendImages.btcdRV64ShaResetBase),
+      (``ISA.WriterInfo.rv64, ``ISA.SpendImages.btcdRV64ShaSumBase),
+      (``ISA.WriterInfo.rv64, ``ISA.SpendImages.btcdRV64ShaWriteBase),
+      (``ISA.WriterTable.write, ``Btcd.RiscV.storeLE),
+      (``ISA.WriterTable.frame, ``ISA.WriterTable.write),
+      (``ISA.WriterTable.frame, ``Btcd.RiscV.DisjointRead.storeField),
+      (``ISA.WriterTable.fields, ``ISA.WriterTable.write),
+      (``ISA.WriterTable.fields, ``ISA.Scan.read_eight),
       (``ISA.TxTypeInfo.of_mapped, ``Text.readText),
       (``ISA.TxTypeInfo.rv64Input, ``ISA.TxTypeInfo.of_mapped),
       (``ISA.TxTypeInfo.rv64Input, ``ISA.SpendImages.btcdRV64TxInType),

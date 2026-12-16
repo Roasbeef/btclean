@@ -836,6 +836,10 @@ Checked claims:
 * [SingleInfo.rv64 and SingleInfo.amd64](SingleInfo.lean) read
   the 32-byte array type for legacy SINGLE without a corresponding
   output. Each array points to the byte type from its own executable.
+* [ShaTypeInfo](ShaTypeInfo.lean) checks the 120-byte digest and
+  its pointer type. [WriterInfo](WriterInfo.lean) recovers the linked
+  hash methods and writer assertion on each target. The
+  [modeled writer table](WriterTable.lean) changes only its four words.
 * [TxTypeInfo](TxTypeInfo.lean) checks the input and output record sizes
   and both pointer types for the Go transaction copy. The element field
   of each pointer descriptor names the record type in that executable.

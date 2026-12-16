@@ -903,6 +903,17 @@ and Write methods, and the target interface against a second linked
 24-byte zero-filled cache. That initial value need not survive a Go
 runtime update. A proof using it must establish the live cache state.
 
+The [digest layout](../../BtcLean/Impl/ISA/ShaTypeInfo.lean) uses
+the linked 120-byte record without pointers. On both ISAs the
+[writer assertion](../../BtcLean/Impl/ISA/WriterInfo.lean) names the
+same interface as the separate writer table for bytes.Buffer.
+The digest's hash table gives the linked Reset, Sum and Write entries.
+The [dynamic table](../../BtcLean/Impl/ISA/WriterTable.lean) models
+the four words a successful runtime lookup can supply. Its memory
+proof recovers both type pointers, a zero word and the Write address.
+The caller must establish the cache contents and reach the lookup.
+Replay with `lake build BtcLean.Impl.ISA.ShaTypeInfo BtcLean.Impl.ISA.WriterInfo BtcLean.Impl.ISA.WriterTable`.
+
 [CoreSignatureImages](../../BtcLean/Impl/ISA/CoreSignatureImages.lean)
 binds the linked EvalChecksig helpers at 0x648b40 on RV64 (772 bytes)
 and 0x828f10 on x86-64 (1,029 bytes). The same pins cover the CScript
