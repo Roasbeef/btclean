@@ -2598,6 +2598,9 @@ Checked claims:
   signing transaction from both edited tables and the two four-byte
   fields. Encoding that transaction and the saved method gives the
   legacy preimage outside the SINGLE exception.
+* [TxCopy.InputPass.indexed](Spend/TxCopyIndexed.lean) identifies
+  the original row addressed by each effective signing input. The
+  hash, index, script length, payload and sequence come from that row.
 * [TxCopy.InputPass.keyHash](Spend/TxCopySigning.lean) recovers the
   counted signing inputs from the copied table after the script and
   sequence writes. Each slot keeps its outpoint, including when

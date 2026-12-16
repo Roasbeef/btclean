@@ -119,6 +119,13 @@ preimage and digest. These statements concern the Lean codec.
 Each client proof must supply the memory and check serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.TxCopyBody`.
 
+[TxCopy.InputPass.indexed](../../BtcLean/Impl/ISA/Spend/TxCopyIndexed.lean)
+ties a measured slot to its original transaction row and the edited
+input. The singleton ANYONECANPAY slice starts at the selected row.
+The full slice starts at row zero. In both cases, `TxCopy.Indexed.fields`
+reads the outpoint, script length, script bytes and sequence from
+the same record. This is a memory identity for use at serializer calls.
+
 [TxCopy.InputPass.keyHash](../../BtcLean/Impl/ISA/Spend/TxCopySigning.lean)
 reads the input table after script and sequence replacement. The
 [initial view](../../BtcLean/Impl/ISA/Spend/TxCopyScripts.lean) comes
