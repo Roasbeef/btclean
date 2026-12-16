@@ -8862,6 +8862,33 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.InputCursor.writePoint
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.point_prefix
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachPoint_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.beginLoop
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.setup_slots
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Slots.after
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.setup_saved
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.setup_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.advance
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.firstCursor
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.txid
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.vout
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.localStore
+#assert_axioms
+  BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.offsetStore
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.returned
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.request
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.writeId
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.writeIndex
+#assert_axioms
+  BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.PairThrough.extend
+#assert_axioms
+  BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.PairThrough.witness
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.writePoint
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.point_prefix
+#assert_axioms
+  BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reachPoint_of_weight
+#assert_axioms
+  BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.existsPoint_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.isolatedPoint
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsPoint_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.pointExamples
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.zeroScript_length

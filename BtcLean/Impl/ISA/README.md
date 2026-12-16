@@ -3272,6 +3272,10 @@ Checked claims:
   reaches the first input with the version and effective count in the
   receiver. [Both examples](RV64/VerifyKeyHashWriterCountExamples.lean)
   read five bytes from the receiver and three inputs from the stack.
+* [Modes.reachPoint_of_weight](RV64/VerifyKeyHashWriterModeReach.lean)
+  follows either RV64 Core outpoint path for every regular method.
+  The [isolated example](RV64/VerifyKeyHashWriterModeExample.lean)
+  writes input two at position zero and retains byte offset 208.
 * [LegacyWriter.InputCursor.writePoint](RV64/VerifyKeyHashWriterPointPath.lean)
   writes the previous transaction ID and output number from one
   RV64 Core input. [Both examples](RV64/VerifyKeyHashWriterPointExamples.lean)

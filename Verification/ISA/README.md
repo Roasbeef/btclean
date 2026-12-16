@@ -6590,6 +6590,18 @@ the independent signing preimage. Each SIGHASH_ALL example has
 the next write. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCountExamples`.
 
+The [RV64 effective position](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeCursor.lean)
+starts at zero. ANYONECANPAY loads the original selected offset
+from the stack. Otherwise the running offset supplies the input.
+[Both measured calls](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModePoint.lean)
+use that same row. For every regular method and every admitted SHA
+reply the [first outpoint](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeReach.lean)
+extends the independent count prefix by 36 bytes. Method 0x81 on
+the 520-byte fixture reaches +358 with 41 bytes in the receiver and
+208 in the saved offset. The full vector reaches +588. These claims
+end before the corresponding script writes.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterModeExample`.
+
 On SIGHASH_ALL, the [RV64 input loop](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterInputCursor.lean)
 keeps the selected index separate from the current position and
 its 104-byte stride. The [two outpoint writes](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterPointPath.lean)
