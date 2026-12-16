@@ -2566,6 +2566,10 @@ Checked claims:
   recovers the output count from the original 40-byte rows, follows
   the linked CompactSize call and returns to `SignatureHash +1929`.
   The receiver contains the exact signing prefix through this count.
+* [X86.Verify.SequencePool.KeyHash.existsOutputs_of_weight](X86/VerifyUnlockOutputsWritten.lean)
+  follows every original SIGHASH_ALL output to `SignatureHash +981`.
+  The checked writer has buffered the full preimage except for its
+  final eight bytes, the lock time and method.
 * [X86.Verify.SequencePool.KeyHash.existsLegacySingle_of_weight](X86/VerifyUnlockLegacySingleReach.lean)
   follows the missing-output SINGLE through the linked constant
   loads, stores, guard comparison, register restores and return.

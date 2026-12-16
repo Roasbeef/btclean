@@ -9522,9 +9522,22 @@ writes its CompactSize encoding for any count through 131072 and
 returns to +1929. The same selected checker and transaction supply
 the measured fields and the independent preimage.
 [Both signatures](../../BtcLean/Impl/ISA/X86/VerifyUnlockOutputCountExamples.lean)
-reach a count of one and a 154-byte prefix. The output writer and
-both final SHA passes are still to follow.
+reach a count of one and a 154-byte prefix.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockOutputCountExamples`.
+
+The [output loop](../../BtcLean/Impl/ISA/X86/VerifyUnlockOutputWalk.lean)
+walks the original 40-byte rows in order and skips the writer when
+the count is zero. For each row the
+[linked helper](../../BtcLean/Impl/ISA/X86/VerifyUnlockOutputRow.lean)
+writes the copied eight-byte amount, calls CompactSize on the measured
+script length and submits the external bytes only when nonempty.
+Each possible SHA Write has independent 4096-byte scratch. The guard,
+loop counters, selected caller and transaction survive the nested calls.
+After every row, the checked RET reaches `SignatureHash +2089`.
+[Both fixtures](../../BtcLean/Impl/ISA/X86/VerifyUnlockOutputsExamples.lean)
+arrive at +981 with the first 164 of 172 preimage bytes buffered.
+This result ends before the lock time, method and final SHA passes.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockOutputsExamples`.
 
 For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
 the two pinned loads and stores copy all thirty-two special digest
