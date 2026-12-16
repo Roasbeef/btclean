@@ -4,11 +4,26 @@
   Verification/ISA extracts the constructor, Write and Finalize
   bodies for SHA-256 and RIPEMD-160 from executable load segments.
   The x86-64 constructors also load initial words from .rodata.
+  Both executables contain the legacy SINGLE digest. RV64 loads its
+  address through a relocated word and reads the two size multipliers
+  from the same read-only segment as the digest.
 -/
 
 namespace BtcLean.Impl.ISA.EvalImages
 
 set_option maxRecDepth 4096
+
+/-- The relative relocation names the legacy constant before load bias. -/
+def coreRV64LegacyOneTarget : BitVec 64 := 0x9b0f18
+
+/-- Linked address of _ZN7uint2563ONEE. -/
+def coreRV64LegacyOneBase : BitVec 64 := 0x9b0f18
+
+/-- File-backed bytes of _ZN7uint2563ONEE in increasing address order. -/
+def coreRV64LegacyOne : Array (BitVec 8) := #[
+    0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
 
 /-- Linked address of _ZN7CSHA256C1Ev. -/
 def coreRV64Sha256CtorBase : BitVec 64 := 0x66eb06
@@ -167,6 +182,36 @@ def coreRV64Ripemd160Finalize : Array (BitVec 8) := #[
     0xe4, 0x00, 0x3e, 0xce, 0x62, 0x77, 0x83, 0x37, 0x09, 0x00, 0xb9, 0x8f,
     0x01, 0x47, 0x99, 0xe7, 0xe6, 0x60, 0x46, 0x64, 0xa6, 0x64, 0x06, 0x69,
     0x25, 0x61, 0x82, 0x80, 0x97, 0x10, 0xa0, 0xff, 0xe7, 0x80, 0xe0, 0x7c]
+
+/-- Linked address of LegacyOneSlot. -/
+def coreRV64LegacyOneSlotBase : BitVec 64 := 0xd04f38
+
+/-- File-backed bytes of LegacyOneSlot in increasing address order. -/
+def coreRV64LegacyOneSlot : Array (BitVec 8) := #[
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+
+/-- Linked address of InverseFive. -/
+def coreRV64InverseFiveBase : BitVec 64 := 0x8f44b8
+
+/-- File-backed bytes of InverseFive in increasing address order. -/
+def coreRV64InverseFive : Array (BitVec 8) := #[
+    0xcd, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc]
+
+/-- Linked address of InverseThirteen. -/
+def coreRV64InverseThirteenBase : BitVec 64 := 0x8fb430
+
+/-- File-backed bytes of InverseThirteen in increasing address order. -/
+def coreRV64InverseThirteen : Array (BitVec 8) := #[
+    0xc5, 0x4e, 0xec, 0xc4, 0x4e, 0xec, 0xc4, 0x4e]
+
+/-- Linked address of _ZN7uint2563ONEE. -/
+def coreAMD64LegacyOneBase : BitVec 64 := 0xc89520
+
+/-- File-backed bytes of _ZN7uint2563ONEE in increasing address order. -/
+def coreAMD64LegacyOne : Array (BitVec 8) := #[
+    0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
 
 /-- Linked address of _ZN7CSHA256C1Ev. -/
 def coreAMD64Sha256CtorBase : BitVec 64 := 0x84b9a0

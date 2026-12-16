@@ -822,7 +822,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 324
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 329
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -942,6 +942,13 @@ Two additional read-only ranges supply the eight SHA-256 initial
 words and the first four RIPEMD-160 words on x86-64. Its fifth
 RIPEMD-160 word is an immediate. RV64 embeds all the words.
 The extraction alone makes no claim about their return values.
+
+The same image binds the 32 bytes of `uint256::ONE` in both Core
+executables. RV64 obtains its address from a GOT entry. The extractor
+checks that a single relative relocation at that word names the
+constant. For the input and output counts, the RV64 hash routine loads
+the inverses of 13 and 5 modulo 2^64. It first shifts the byte distances
+by three to account for the factor of eight in both record widths.
 
 [WitnessImages](../../BtcLean/Impl/ISA/WitnessImages.lean) records
 the bytes for `(*Engine).buildWitnessProgram`, `IsWitnessProgram`

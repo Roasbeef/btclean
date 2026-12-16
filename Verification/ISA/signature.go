@@ -171,8 +171,8 @@ func relativeKind(machine elf.Machine) (uint64, error) {
 	}
 }
 
-// The public pointer names the internal context via one full-word relocation.
-func contextTarget(machine elf.Machine, slot, object uint64, relocs []elf.Rela64) (uint64, error) {
+// A single full-word relative relocation must point at the named object.
+func relativeTarget(machine elf.Machine, slot, object uint64, relocs []elf.Rela64) (uint64, error) {
 	kind, err := relativeKind(machine)
 	if err != nil {
 		return 0, err
@@ -183,12 +183,12 @@ func contextTarget(machine elf.Machine, slot, object uint64, relocs []elf.Rela64
 			continue
 		}
 		if addr != 0 || r.Off != slot || r.Info != kind || r.Addend <= 0 || uint64(r.Addend) != object {
-			return 0, fmt.Errorf("invalid secp256k1 context relocation at %#x", r.Off)
+			return 0, fmt.Errorf("invalid relative pointer relocation at %#x", r.Off)
 		}
 		addr = object
 	}
 	if addr == 0 {
-		return 0, fmt.Errorf("missing secp256k1 context relocation at %#x", slot)
+		return 0, fmt.Errorf("missing relative pointer relocation at %#x", slot)
 	}
 	return addr, nil
 }

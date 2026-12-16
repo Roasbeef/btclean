@@ -112,6 +112,8 @@ const (
 	trueVector   = "_ZZ" + evalStem + "E7vchTrue"
 )
 
+const coreLegacyOne = "_ZN7uint2563ONEE"
+const coreLegacyOneSlot = "LegacyOneSlot"
 const getScriptOp = "_Z11GetScriptOpRN9prevectorILj28EhjiE14const_iteratorES1_R10opcodetypePSt6vectorIhSaIhEE"
 const getSigOpCount = "_ZNK7CScript13GetSigOpCountEb"
 const operatorNew = "_Znwm"
@@ -129,6 +131,8 @@ const stackCopy = "_ZNSt6vectorIS_IhSaIhEESaIS1_EE17_M_realloc_insertIJRKS1_EEEv
 var evalConstants = []elf.Symbol{
 	{Name: "EvalDispatch", Value: 0x9af1e4, Size: 108 * 4},
 	{Name: "InverseThree", Value: 0x8f44c8, Size: 8},
+	{Name: "InverseFive", Value: 0x8f44b8, Size: 8},
+	{Name: "InverseThirteen", Value: 0x8fb430, Size: 8},
 	{Name: "VectorMax", Value: 0x8f7358, Size: 8},
 	{Name: "VectorOverflow", Value: 0x8f44d0, Size: 8},
 }
@@ -294,7 +298,7 @@ var coreSymbols = []string{
 	checkECDSASignature, transactionCheckerVTable, prevectorInsert, prevectorChange,
 	coreSignatureHash, coreVerifyECDSASignature, corePubKeyVerify, coreParseDerLax,
 	coreSecpPubKeyParse, coreSecpSignatureNormalize, coreSecpVerify,
-	coreSecpContextSlot, coreSecpContext,
+	coreSecpContextSlot, coreSecpContext, coreLegacyOne,
 	coreShaCtor, coreShaWrite, coreShaFinalize,
 	coreRipemdCtor, coreRipemdWrite, coreRipemdFinalize,
 }
@@ -392,7 +396,11 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 			return nil, fmt.Errorf("%s: expected two error words", s.Name)
 		}
 		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
-	case coreSecpContextSlot, coreSecpContext:
+	case coreLegacyOne:
+		if s.Size != 32 {
+			return nil, fmt.Errorf("%s: expected a 32-byte legacy digest", s.Name)
+		}
+	case coreSecpContextSlot, coreSecpContext, coreLegacyOneSlot:
 		want := uint64(8)
 		if s.Name == coreSecpContext {
 			want = 208
@@ -412,7 +420,7 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 		}
 		kind, flags = elf.STT_OBJECT, elf.PF_R
 	}
-	constant := evalConstant(s.Name) || allocationType(s.Name) ||
+	constant := evalConstant(s.Name) || allocationType(s.Name) || s.Name == coreLegacyOne ||
 		s.Name == goDispatch.Name || s.Name == goExecute.Name ||
 		s.Name == "EqualVerifyName" || s.Name == "VerifyFailed" || s.Name == "ECDSAParseText"
 	if constant {
@@ -673,7 +681,9 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = spend, "MoreStackNoCtxt"
 	case "runtime.morestack.abi0":
 		dst, suffix = spend, "MoreStack"
-	case "Sha256IV", "Ripemd160IV":
+	case coreLegacyOne:
+		dst, suffix = coreHash, "LegacyOne"
+	case coreLegacyOneSlot, "InverseFive", "InverseThirteen", "Sha256IV", "Ripemd160IV":
 		dst, suffix = coreHash, symbol
 	case coreShaCtor:
 		dst, suffix = coreHash, "Sha256Ctor"
@@ -930,6 +940,24 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		}
 		constants = evalConstants
 		if t.machine == elf.EM_RISCV {
+			// The RV64 SINGLE path reads uint256::ONE through a relocated GOT word.
+			slot := elf.Symbol{Name: coreLegacyOneSlot, Value: 0xd04f38, Size: 8, Info: byte(elf.STT_OBJECT)}
+			for i, section := range f.Sections {
+				if section.Name == ".got" {
+					slot.Section = elf.SectionIndex(i)
+					break
+				}
+			}
+			if slot.Section == elf.SHN_UNDEF {
+				log.Fatalf("%s: missing .got section", path)
+			}
+			addr := must(relativeTarget(t.machine, slot.Value, t.symbol(table, coreLegacyOne).Value, relocs))
+			fmt.Fprintln(coreHash, "\n/-- The relative relocation names the legacy constant before load bias. -/")
+			fmt.Fprintf(coreHash, "def %sLegacyOneTarget : BitVec 64 := %#x\n", t.name, addr)
+			names = append(names, slot.Name)
+			table = append(table, slot)
+		}
+		if t.machine == elf.EM_RISCV {
 			for _, stub := range []elf.Symbol{
 				t.libraryStub(f, spend, "memset", "Memset"),
 				t.libraryStub(f, coreSignature, "memcpy", "Memcpy"),
@@ -995,7 +1023,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 				t.symbol(table, coreVerifyECDSASignature))
 		}
 		if name == coreSecpContextSlot {
-			addr := must(contextTarget(t.machine, s.Value, t.symbol(table, coreSecpContext).Value, relocs))
+			addr := must(relativeTarget(t.machine, s.Value, t.symbol(table, coreSecpContext).Value, relocs))
 			fmt.Fprintln(coreSignature, "\n/-- The static secp256k1 context pointer before adding the image bias. -/")
 			fmt.Fprintf(coreSignature, "def %sSecpContextTarget : BitVec 64 := %#x\n", t.name, addr)
 		}
@@ -1156,6 +1184,9 @@ namespace BtcLean.Impl.ISA.EvalImages
   Verification/ISA extracts the constructor, Write and Finalize
   bodies for SHA-256 and RIPEMD-160 from executable load segments.
   The x86-64 constructors also load initial words from .rodata.
+  Both executables contain the legacy SINGLE digest. RV64 loads its
+  address through a relocated word and reads the two size multipliers
+  from the same read-only segment as the digest.
 -/
 
 namespace BtcLean.Impl.ISA.EvalImages

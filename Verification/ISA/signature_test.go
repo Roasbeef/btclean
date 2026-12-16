@@ -58,9 +58,13 @@ func TestSignatureDataExtent(t *testing.T) {
 	f := &elf.File{Progs: []*elf.Prog{p}, Sections: []*elf.Section{nil, sec}}
 	for name, size := range map[string]uint64{
 		errECDSAParse: 16, "ECDSAParseError": 16, transactionCheckerVTable: 80, errorStringITab: 32,
-		coreSecpContextSlot: 8, coreSecpContext: 208,
+		coreSecpContextSlot: 8, coreSecpContext: 208, coreLegacyOneSlot: 8, coreLegacyOne: 32,
 	} {
-		if name == errorStringITab {
+		sec.Name = ""
+		if name == coreLegacyOne {
+			sec.Name = ".rodata"
+		}
+		if name == errorStringITab || name == coreLegacyOne {
 			p.Flags = elf.PF_R
 			sec.Flags = elf.SHF_ALLOC
 		} else {
@@ -91,7 +95,7 @@ func TestContextTarget(t *testing.T) {
 		elf.EM_RISCV: uint64(elf.R_RISCV_RELATIVE), elf.EM_X86_64: uint64(elf.R_X86_64_RELATIVE),
 	} {
 		row := elf.Rela64{Off: slot, Info: kind, Addend: object}
-		if got, err := contextTarget(machine, slot, object, []elf.Rela64{row}); err != nil || got != object {
+		if got, err := relativeTarget(machine, slot, object, []elf.Rela64{row}); err != nil || got != object {
 			t.Fatalf("%s: context target %#x, %v", machine, got, err)
 		}
 		for name, rows := range map[string][]elf.Rela64{
@@ -103,7 +107,7 @@ func TestContextTarget(t *testing.T) {
 			"symbol dependent": {{Off: slot, Info: kind | (1 << 32), Addend: object}},
 			"wrong type":       {{Off: slot, Info: kind + 1, Addend: object}},
 		} {
-			if _, err := contextTarget(machine, slot, object, rows); err == nil {
+			if _, err := relativeTarget(machine, slot, object, rows); err == nil {
 				t.Errorf("%s: accepted %s context relocation", machine, name)
 			}
 		}
