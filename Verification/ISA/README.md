@@ -3549,6 +3549,17 @@ checks the indirect callback and +176 link given the loaded closure.
 These blocks do not provide a type assertion response.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSigningRequest BtcLean.Impl.ISA.RV64.ExecuteSigningCallback`.
 
+[KeyHashFixture.rvLegacyVersionWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyVersionWrittenRV64.lean)
+The first RV64 SHA write reads the actual version slice, prior
+state and receiver counts. The scoped SHA service appends just
+those four bytes and returns with a nil error. The two counters
+now read four. Finalizing here would give the independent hash of
+only those version bytes. The body still holds its eight arguments,
+the armed release and the original writer method after arbitrary
+private scratch and the modeled argument spills. At +136 the
+remaining transaction fields still await serialization.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyVersionWrittenRV64`.
+
 [KeyHashFixture.rvLegacyVersion_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyVersionRV64.lean)
 The RV64 transaction body saves its link, checks the scratch
 capacity and loads the low version word from the edited header.

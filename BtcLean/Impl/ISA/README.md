@@ -516,6 +516,10 @@ Checked claims:
 * [RV64.Execute.driverRequest](RV64/ExecuteSigningRequest.lean)
   checks the RV64 driver's aligned LR.D.AQ, empty writer cache and
   type assertion call. The callback block starts from its return site.
+* [KeyHashFixture.rvLegacyVersionWritten_of_weight](Spend/KeyHashLegacyVersionWrittenRV64.lean)
+  returns to the transaction encoder after the first modeled SHA
+  write. Its two counters agree with the four version bytes read
+  from the actual scratch buffer.
 * [KeyHashFixture.rvLegacyVersion_of_weight](Spend/KeyHashLegacyVersionRV64.lean)
   reaches the first RV64 SHA writer with the selected transaction's
   version in wire order, the original scratch capacity and the

@@ -2560,6 +2560,13 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSigningVersionBuffer
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningVersionEntry
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningVersionFrame
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningVersionAt
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningStreamRequest
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningStreamReply
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningStreamFrame
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningStreamGrant
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningStreamVersion
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningStreamWritten
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyVersionWrittenRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyVersionRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyScratchRV64
