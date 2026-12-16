@@ -106,6 +106,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   let sp := s.regs 4
   match op with
   | .nop | .endbr64 => some fall
+  | .shrEdx19 =>
+    let result := resize false (s.regs 2) >>> 19
+    some { fall with regs := put s.regs 2 result, flags := .shift result }
   | .shrEcx3 =>
     let result := resize false (s.regs 1) >>> 3
     some { fall with regs := put s.regs 1 result, flags := .shift result }

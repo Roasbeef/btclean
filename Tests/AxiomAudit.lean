@@ -11418,6 +11418,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.callRdx_exit
 #assert_axioms BtcLean.Impl.ISA.X86.callRdx_allowed
 #assert_axioms BtcLean.Impl.ISA.X86.callRdx_execute
+#assert_axioms BtcLean.Impl.ISA.X86.shrEdx19_decode
+#assert_axioms BtcLean.Impl.ISA.X86.shrEdx19_forms
+#assert_axioms BtcLean.Impl.ISA.X86.shrEdx19_execute
+#assert_axioms BtcLean.Impl.ISA.X86.callR8_decode
+#assert_axioms BtcLean.Impl.ISA.X86.callR8_forms
+#assert_axioms BtcLean.Impl.ISA.X86.callR8_allowed
+#assert_axioms BtcLean.Impl.ISA.X86.callR8_exit
+#assert_axioms BtcLean.Impl.ISA.X86.callR8_execute
 #assert_axioms BtcLean.Impl.ISA.X86.callR11_decode
 #assert_axioms BtcLean.Impl.ISA.X86.callR11_exit
 #assert_axioms BtcLean.Impl.ISA.X86.callR11_forms

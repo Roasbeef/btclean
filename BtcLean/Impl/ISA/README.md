@@ -2481,6 +2481,8 @@ Checked claims:
 * [X86.callRdx_execute](X86/CallRdx.lean) checks the writer call through
   RDX at fifteen linked offsets. [X86.decodeExact_preserved](X86/Decode.lean)
   retains the restricted answer on every other exact slice.
+* [X86.shrEdx19_decode and X86.callR8_execute](X86/BinaryDispatch.lean)
+  check both type hash shifts and the three-byte R8 method call.
 * [X86.movqStack_execute](X86/MovqStack.lean) and
   [X86.callR11_execute](X86/CallR11.lean) check the encoder's
   eight-byte XMM15 store and deferred call through R11.

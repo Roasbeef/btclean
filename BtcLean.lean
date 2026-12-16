@@ -2010,6 +2010,7 @@ import BtcLean.Impl.ISA.X86.EvalCheckerHashEntry
 import BtcLean.Impl.ISA.X86.MovqStack
 import BtcLean.Impl.ISA.X86.ImulR12d
 import BtcLean.Impl.ISA.X86.CallRdx
+import BtcLean.Impl.ISA.X86.BinaryDispatch
 import BtcLean.Impl.ISA.X86.CallR11
 import BtcLean.Impl.ISA.X86.CallRcx
 import BtcLean.Impl.ISA.X86.CallTable

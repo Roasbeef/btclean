@@ -9277,6 +9277,12 @@ unsupported FF D3. Caller proofs must establish reachability and
 the actual target.
 Replay with `lake build BtcLean.Impl.ISA.X86.CallRdx`.
 
+The [binary dispatch checks](../../BtcLean/Impl/ISA/X86/BinaryDispatch.lean)
+cover SHR EDX,19 at the linked size and fast writer offsets +22 and
++119. The R8 call at +1184 pushes +1187 without changing any other
+register. Separate caller proofs must establish the target and reachability.
+Replay with `lake build BtcLean.Impl.ISA.X86.BinaryDispatch`.
+
 The [MOVQ store](../../BtcLean/Impl/ISA/X86/MovqStack.lean) at
 BtcEncode +26 writes the low eight bytes of XMM15 to RSP+144.
 The [register call](../../BtcLean/Impl/ISA/X86/CallR11.lean) at

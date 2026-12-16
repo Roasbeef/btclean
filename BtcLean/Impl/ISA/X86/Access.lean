@@ -64,7 +64,7 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   | .orByte .. | .bor .. | .lea .. | .btReg .. | .shrOne32 .. | .shlCl .. | .cmova32 ..
   | .imulR12d ..
   | .testWord .. | .bt .. | .jcc .. | .jmp .. | .jmpReg .. | .imul .. | .testRegMask .. => True
-  | .shrEcx3 => True
+  | .shrEcx3 | .shrEdx19 => True
   | .repMovsq => UserSpan p.readable (s.regs 6) (8 * (s.regs 1).toNat) ∧
       UserSpan p.writable (s.regs 7) (8 * (s.regs 1).toNat)
   | .repStosq => UserSpan p.writable (s.regs 7) (8 * (s.regs 1).toNat)

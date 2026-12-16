@@ -299,6 +299,11 @@ private def parse : Parser Instruction := do
       return .imulR12d (BitVec.ofNat 32 (← little 4))
   -- The checker divides the key length by eight before copying whole words.
   if first == 0xc1 then
+    -- The two uint32 type switches extract bits 19 through 25.
+    if (← get).take 2 == [0xea, 0x13] then
+      let _ ← byte
+      let _ ← byte
+      return .shrEdx19
     if (← get).take 2 == [0xe9, 0x03] then
       let _ ← byte
       let _ ← byte
@@ -317,6 +322,11 @@ private def parse : Parser Instruction := do
       return .cmpByteReg (.mem false (some 2) none 0 0) 8
   -- The deferred buffer return in BtcEncode calls its closure through R11.
   if first == 0x41 then
+    -- The fast encoder calls PutUint32 through R8.
+    if (← get).take 2 == [0xff, 0xd0] then
+      let _ ← byte
+      let _ ← byte
+      return .callReg 8
     if (← get).take 2 == [0xff, 0xd3] then
       let _ ← byte
       let _ ← byte
