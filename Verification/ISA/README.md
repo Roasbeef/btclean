@@ -888,6 +888,14 @@ read every token and check the empty suffix. The earlier caller uses
 the equal-index special case. This result starts at the scanner head.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
 
+[The x86-64 strict regular verdict](../../BtcLean/Impl/ISA/X86/VerifyUnlockStrictRegularWitness.lean)
+passes the real digest at +393 to the two field scans and the
+existing compact and ECDSA services. The measured public return
+restores the caller and gives status zero or two according to the
+Script verdict. The theorem retains the weight bound, actual key
+parse, matching hash and faithful field representation.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockStrictRegularWitness`.
+
 [The x86-64 regular return](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeDigestReach.lean)
 uses the original result slot for Finalize, the linked Reset, a
 32-byte Write of the first digest and a second Finalize. Every

@@ -1946,6 +1946,8 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyPreserved
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionTest
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionReach
 import BtcLean.Impl.ISA.X86.EvalLegacyAllCall
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictRegular
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictRegularWitness
 import BtcLean.Impl.ISA.X86.VerifyUnlockModeDigestSource
 import BtcLean.Impl.ISA.X86.VerifyUnlockModeDigestTransfer
 import BtcLean.Impl.ISA.X86.VerifyUnlockModeDigestWritten

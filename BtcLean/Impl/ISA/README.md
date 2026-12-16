@@ -2910,6 +2910,11 @@ Checked claims:
 * [KeyHash.IndexedScan.complete](X86/VerifyUnlockScanWalk.lean)
   proves both x86-64 script traversals with distinct original and
   effective input indices. The earlier scan uses equal indices.
+* [KeyHash.reachFieldsRegular_of_weight](X86/VerifyUnlockStrictRegular.lean)
+  proves that every regular signing method and matching parsed key
+  with a strict DER pair returns the Script result on x86-64.
+  `existsEncodedRegular_of_weight` gives a public witness for each
+  scratch choice.
 * [KeyHash.reachLegacyRegular_of_weight](X86/VerifyUnlockModeDigestReach.lean)
   follows the two Finalize calls and the original x86-64 hash return.
   Each regular signing method gives the independent digest in the
