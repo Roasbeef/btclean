@@ -11769,6 +11769,22 @@ uses both its original coin and a coin with one changed commitment
 byte. The [dependency check](SailExecuteKeyLiteralAudit.lean)
 stops at handler entry before the comparison.
 
+[The paired memory comparison](SailExecuteKeyCompareThrough.lean)
+uses the two handler images, nipN, the trampoline and the linked
+comparison routine. The [fetch proof](SailExecuteKeyCompareText.lean)
+checks the final halfword where two opcode images meet. Both pops
+return the original slices, [first the commitment](SailExecuteKeyCompareFirst.lean)
+and [then the computed digest](SailExecuteKeyCompareSecond.lean).
+The [call and return](SailExecuteKeyCompareResult.lean) execute
+the comparison loop over twenty bytes.
+
+[The register readback](SailExecuteKeyCompareView.lean) follows
+x10 and x11 at the call. [The signed example](SailExecuteKeyCompareExamples.lean)
+returns one in x10 at opcodeEqual +108. Changing one commitment
+byte yields zero at the same site, for every choice of hash
+scratch. [The dependency check](SailExecuteKeyCompareAudit.lean)
+stops before publishing the result on the script stack.
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.
