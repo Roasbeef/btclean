@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.ExecutePushData
   execution loop calls the final stack check.
 
   Checked claims:
+  * The condition entry retains precisely the final engine update and call link.
   * The four engine stores and the link store leave the top item intact.
   * The final condition check receives the original engine with both
     scripts complete and the clean-stack policy disabled.
@@ -97,9 +98,8 @@ private theorem finishData
   have sep := (separate (free a n alive outside)).storeField 376 8 (by decide)
   exact (sep.read_store _ _).trans (engine.preserved data.kept stores a n alive outside)
 
-/-- On a plain second script, Step ignores the converted DropN
-error, returns done, and the loop calls CheckErrorCondition. -/
-theorem PushData.finish
+/-- The condition entry retains precisely the final engine update and call link. -/
+theorem PushData.finishExact
     (data : PushData live m old vm main buf len capacity 1 d t.mem)
     (saved : SavedCalls t.mem (child old) vm bp ra)
     (req : Dropped protect heap (child old) fs (r 14) t)
@@ -109,7 +109,9 @@ theorem PushData.finish
     (clear : Clear old vm 440) (free : StackClear live old)
     (item : DisjointRead (StackPush.slot main d) 24 (child old) 440)
     (obj : DisjointRead (StackPush.slot main d) 24 vm 440) :
-    CheckedArrives p t (PushCondition live m old fs vm main bp ra (r 14) buf len capacity d) := by
+    CheckedArrives p t (fun v =>
+      v.mem = checkCall (completedStep t.mem vm) (child old) ∧
+      PushCondition live m old fs vm main bp ra (r 14) buf len capacity d v) := by
   have final := finishData data saved engine clear item obj free
   obtain ⟨pc, rs, flags, out, tls⟩ := t
   obtain ⟨addr, top, _, thread, seg, lo, hi, _⟩ := req
@@ -130,8 +132,26 @@ theorem PushData.finish
   obtain ⟨_, v, run, target, rsp, base', tg', seg', l', u', ptr, flag, result⟩ :=
     conditionCall (fs := fs) (f := fl) loop.1 loop.2.1 frame
       (region ctx.access.layout.write env.write) stack receiver done nil
-  exact ⟨by dsimp only; decide, v, (path.tail last).trans run, target, rsp, base'.trans bp',
+  exact ⟨by dsimp only; decide, v, (path.tail last).trans run, result, target, rsp,
+    base'.trans bp',
     tg'.trans (tg.trans thread), seg', l'.trans (l.trans lo), u'.trans (u.trans hi), ptr, flag,
     result.symm ▸ final⟩
+
+/-- On a plain second script, Step ignores the converted DropN
+error, returns done, and the loop calls CheckErrorCondition. -/
+theorem PushData.finish
+    (data : PushData live m old vm main buf len capacity 1 d t.mem)
+    (saved : SavedCalls t.mem (child old) vm bp ra)
+    (req : Dropped protect heap (child old) fs (r 14) t)
+    (engine : Allocated p live old vm 440)
+    (env : Setup p live old m) (images : Images p live old m)
+    (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (clear : Clear old vm 440) (free : StackClear live old)
+    (item : DisjointRead (StackPush.slot main d) 24 (child old) 440)
+    (obj : DisjointRead (StackPush.slot main d) 24 vm 440) :
+    CheckedArrives p t (PushCondition live m old fs vm main bp ra (r 14) buf len capacity d) := by
+  obtain ⟨valid, v, run, _, cond⟩ :=
+    data.finishExact saved req engine env images ctx clear free item obj
+  exact ⟨valid, v, run, cond⟩
 
 end BtcLean.Impl.ISA.X86.Execute

@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.ExecuteFalseReturn
   checked returns carry the nil error interface to the caller.
 
   Checked claims:
+  * The real condition and caller returns preserve memory and yield the nil interface.
   * The final condition accepts without constructing an error.
   * The loop and public wrapper return through their saved links.
   * Execute restores the caller and preserves the post-pop depth.
@@ -74,13 +75,12 @@ def Accepted (live : Word → Prop) (m : Memory) (old fs vm bp ra g : Word)
     (verdict : Bool) (t : State) : Prop :=
   AcceptedAt live m old fs vm bp ra g verdict 0 t
 
-/-- The three returns deliver a nil error to the original caller
-and preserve the remaining stack depth. -/
-theorem ObservedAt.finish {d : Nat} (obs : ObservedAt live m old fs vm bp ra g 1 d t)
+/-- The real condition and caller returns preserve memory and yield the nil interface. -/
+theorem ObservedAt.finishExact {d : Nat} (obs : ObservedAt live m old fs vm bp ra g 1 d t)
     (images : Images p live old m)
     (checks : CheckImages p live old m) (read : UserSpan p.readable (child old) 440)
     (canonical : ra.toNat < 2 ^ 47) :
-    Returns p t (AcceptedAt live m old fs vm bp ra g true d) := by
+    Returns p t (fun u => u.mem = t.mem ∧ AcceptedAt live m old fs vm bp ra g true d u) := by
   obtain ⟨pc, rs, flags, out, tls⟩ := t
   obtain ⟨addr, top, _, thread, seg, lo, hi, yes, nil, _, depth, saved, links, kept⟩ := obs
   dsimp only at addr top thread seg lo hi yes nil depth saved links kept
@@ -105,10 +105,22 @@ theorem ObservedAt.finish {d : Nat} (obs : ObservedAt live m old fs vm bp ra g 1
   have result : u.regs 0 = 0 := typ.trans (tab.trans table)
   have ptr : u.regs 3 = 0 := data.trans (obj.trans value)
   refine ⟨before, u, (call.tail ret).trans ((run.tail last).trans tail), decoded, finalStep,
-    pc, rsp.trans (callerTop old), bp', goroutine.trans (g'.trans (tg.trans thread)), segment,
+    endMem, pc, rsp.trans (callerTop old), bp', goroutine.trans (g'.trans (tg.trans thread)),
+    segment,
     low.trans (l'.trans (l.trans lo)), high.trans (h'.trans (h.trans hi)), result, ptr, ?_⟩
   rw [endMem, result]
   exact ⟨depth, kept, rfl⟩
+
+/-- The three returns deliver a nil error to the original caller
+and preserve the remaining stack depth. -/
+theorem ObservedAt.finish {d : Nat} (obs : ObservedAt live m old fs vm bp ra g 1 d t)
+    (images : Images p live old m)
+    (checks : CheckImages p live old m) (read : UserSpan p.readable (child old) 440)
+    (canonical : ra.toNat < 2 ^ 47) :
+    Returns p t (AcceptedAt live m old fs vm bp ra g true d) := by
+  obtain ⟨before, u, run, decoded, last, _, result⟩ :=
+    obs.finishExact images checks read canonical
+  exact ⟨before, u, run, decoded, last, result⟩
 
 /-- Three checked returns deliver the nil error interface to the
 original caller, restoring its stack pointer and saved base pointer. -/

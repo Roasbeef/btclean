@@ -1569,6 +1569,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [LegacyHashExample.signedSingle_publicX86](Spend/LegacySignedPublicX86.lean)
+  witnesses the nil public return and empty stack on the
+  signed third input. Its checked pop preserves the verified byte.
 * [LegacyHashExample.signedSingle_placed](Spend/LegacySignedPlacedX86.lean)
   checks the one-byte item, its stack header and three
   returns to Step on the signed third input.

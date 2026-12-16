@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.ExecutePopPositive
   error and the main stack is now empty.
 
   Checked claims:
+  * Every buffer capacity admits the same positive pop and retains the read byte.
   * The pop consumes the same number that the opcode produced,
     regardless of the script length.
   * From public Execute, the positive test uses one allocation and
@@ -32,14 +33,14 @@ variable {p : Permissions} {live protect : Word → Prop} {m heap : Memory} {r :
   {old sp fs vm pair script cap main alt bp ra g buf : Word} {s t start : State}
   {respond : State → Option State} {f : Flags} {op : UInt8} {n : Nat}
 
-/-- The final condition reads the encoded number and sees
-a nonzero byte for any script that supplied the singleton item. -/
-theorem Removed.number {pk : List UInt8}
-    (req : Removed live m heap old fs vm bp ra (r 14) buf 1 9 t)
+/-- Every buffer capacity admits the same positive pop and retains the read byte. -/
+theorem Removed.numberAt {pk : List UInt8} {width : Word}
+    (req : Removed live m heap old fs vm bp ra (r 14) buf 1 width t)
     (byte : Payload p old vm buf n heap) (pos : 0 < n) (bound : n ≤ 16)
     (env : Setup p live old m) (images : CheckImages p live old m)
     (ctx : Parsing p live m old (r 14) (r 0) pk) :
-    Returns p t (Observed live m old fs vm bp ra (r 14) 1) := by
+    Returns p t (fun v => readLE v.mem buf 1 = BitVec.ofNat 64 n ∧
+      Observed live m old fs vm bp ra (r 14) 1 v) := by
   obtain ⟨pc, rs, flags, out, tls⟩ := t
   obtain ⟨addr, top, _, thread, seg, lo, hi, ptr, size, _, nil, _, mem, depth, base,
     link, caller, outer, kept⟩ := req
@@ -53,10 +54,23 @@ theorem Removed.number {pk : List UInt8}
     leavePopPositive (f := flags) (fs := fs) image.1 image.2.1
       (region ctx.access.layout.read env.read)
       top base link nil size ptr data.2.1 data.1 pos bound
-  refine ⟨before, u, run, decoded, last, dest, stack, base', tg.trans thread, segment,
+  refine ⟨before, u, run, decoded, last, ?_, dest, stack, base', tg.trans thread, segment,
     l.trans lo, h.trans hi, value, err, obj, ?_⟩
+  · rw [same]; exact data.1
   rw [same]
   exact ⟨depth, caller, outer, kept⟩
+
+/-- The final condition reads the encoded number and sees
+a nonzero byte for any script that supplied the singleton item. -/
+theorem Removed.number {pk : List UInt8}
+    (req : Removed live m heap old fs vm bp ra (r 14) buf 1 9 t)
+    (byte : Payload p old vm buf n heap) (pos : 0 < n) (bound : n ≤ 16)
+    (env : Setup p live old m) (images : CheckImages p live old m)
+    (ctx : Parsing p live m old (r 14) (r 0) pk) :
+    Returns p t (Observed live m old fs vm bp ra (r 14) 1) := by
+  obtain ⟨before, u, run, decoded, last, _, obs⟩ :=
+    req.numberAt byte pos bound env images ctx
+  exact ⟨before, u, run, decoded, last, obs⟩
 
 /-- The one-byte number survives the pop, and the Boolean test
 returns true to the final condition with a nil error. -/

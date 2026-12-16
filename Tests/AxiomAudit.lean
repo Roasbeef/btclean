@@ -2683,6 +2683,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigStoredAt.leave
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.EqualKept.controls
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.TrueReady.publish
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.PushData.finishExact
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.Removed.numberAt
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.ObservedAt.finishExact
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.TrueStep.data
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.TrueStep.drop
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.TrueStep.condition
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.TrueStep.observe
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.TrueStep.accept
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XDispatchThrough.witness
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_executeX86
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_publicX86
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_placed
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_handler
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_verdict

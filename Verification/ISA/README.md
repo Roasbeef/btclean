@@ -2429,6 +2429,15 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[LegacyHashExample.signedSingle_publicX86](../../BtcLean/Impl/ISA/Spend/LegacySignedPublicX86.lean)
+follows the checked conversion, true pop and nil returns to
+the original caller with depth zero and byte one. The
+`signedSingle_executeX86` theorem allows all earlier private
+stack choices. Its public witness chooses zeroed scratch and
+retains the reached digest, checker arguments, scoped ECDSA
+response and caller registers.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacySignedPublicX86`.
+
 [LegacyHashExample.signedSingle_placed](../../BtcLean/Impl/ISA/Spend/LegacySignedPlacedX86.lean)
 stores one in the fresh object and publishes its slice at depth one.
 The original constructor fields and the active byte survive CHECKSIG
