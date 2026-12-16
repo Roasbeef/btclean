@@ -1746,6 +1746,11 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockSecpVerdict
 import BtcLean.Impl.ISA.X86.VerifyUnlockSecpReturn
 import BtcLean.Impl.ISA.X86.VerifyUnlockSecpTrace
 import BtcLean.Impl.ISA.X86.VerifyUnlockSecpSigned
+import BtcLean.Impl.ISA.X86.EvalCheckerPositive
+import BtcLean.Impl.ISA.X86.EvalCheckerSavedResult
+import BtcLean.Impl.ISA.X86.VerifyUnlockResultDelete
+import BtcLean.Impl.ISA.X86.VerifyUnlockResultReturn
+import BtcLean.Impl.ISA.X86.VerifyUnlockResultSigned
 import BtcLean.Impl.ISA.X86.EvalCheckerSigRequest
 import BtcLean.Impl.ISA.X86.EvalCheckerSigHeader
 import BtcLean.Impl.ISA.X86.EvalCheckerSigTransfer

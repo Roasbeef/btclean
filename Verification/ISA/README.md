@@ -8704,6 +8704,22 @@ is true. This proof ends before checker cleanup and the public success
 return. It still requires the missing-output SINGLE branch.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSecpSigned`.
 
+The [x86-64 checker cleanup](../../BtcLean/Impl/ISA/X86/VerifyUnlockResultDelete.lean)
+saves just the low byte of the verifier result. It submits the original
+capacity, including the removed method byte, to the existing sized-delete
+service. The [checker epilogue](../../BtcLean/Impl/ISA/X86/VerifyUnlockResultReturn.lean)
+reloads this byte and returns zero or one to the helper at offset 716.
+The checker and helper return predicates carry the observed bit. They
+default to false for the earlier rejection and malformed-key proofs.
+
+The [signed example](../../BtcLean/Impl/ISA/X86/VerifyUnlockResultSigned.lean)
+reaches offset 13704 of EvalScript with one in EAX for execution success
+and one at the caller's signature result slot. The independent Script
+rule accepts the same input. Both original inputs are still on the
+stack. This result stops before the interpreter pops them and pushes
+the Boolean for the public return.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockResultSigned`.
+
 The [x86-64 checker rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerReject.lean)
 uses the key at the second vector position. Every matched input
 pair reaches the tag and length decision. A key with the wrong

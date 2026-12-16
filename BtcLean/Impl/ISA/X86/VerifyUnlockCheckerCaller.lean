@@ -76,10 +76,10 @@ theorem CheckerReadsAfter.read (h : CheckerReadsAfter copy m heap)
   | none => exact h a k scratch buf endPtr slot
   | some _ => exact h a k area scratch buf endPtr slot
 
-/-- Storing the false byte in the designated slot preserves the
+/-- Storing a result byte in the designated slot preserves the
 reads guaranteed by either path. -/
-theorem CheckerReadsAfter.output (h : CheckerReadsAfter copy m heap) :
-    CheckerReadsAfter copy m (storeLE 1 heap (sp + 178) 0) := by
+theorem CheckerReadsAfter.output (h : CheckerReadsAfter copy m heap) (ok : Bool := false) :
+    CheckerReadsAfter copy m (storeLE 1 heap (sp + 178) (if ok then 1 else 0)) := by
   cases copy with
   | none =>
     intro a k scratch buf endPtr slot
@@ -88,12 +88,12 @@ theorem CheckerReadsAfter.output (h : CheckerReadsAfter copy m heap) :
     intro a k area scratch buf endPtr slot
     exact (slot.read_store ..).trans (h a k area scratch buf endPtr slot)
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {ok : Bool}
 
 /-- After the builder, the stores to live memory stay below the
 caller's saved guard and all six callee-save words. -/
 theorem KeyReturned.progress
-    (h : KeyReturned hash signature key ptr address array v u entry back copy) :
+    (h : KeyReturned hash signature key ptr address array v u entry back copy ok) :
     ∃ buffer s t done last, BuiltPush hash signature key ptr address array buffer
       v u s t done last ∧ AfterBuilder copy last.mem back.mem := by
   obtain ⟨result, enc, call⟩ := h.start.path
@@ -120,7 +120,7 @@ theorem KeyReturned.progress
 /-- The actual interpreter entry and its call determine the saved
 words and TLS guard, original caller link and surviving frame reads. -/
 theorem KeyReturned.caller
-    (h : KeyReturned hash signature key ptr address array v u entry back copy) :
+    (h : KeyReturned hash signature key ptr address array v u entry back copy ok) :
     ∃ target s, BoundSigCall hash signature key array ptr address v u target s ∧
       HelperSaved back.mem s.regs ∧ Caller back.mem ∧
       readLE back.mem (helperSP + 120) 8 = readLE back.mem (0x6000 + 40) 8 ∧

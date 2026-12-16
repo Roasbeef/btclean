@@ -55,7 +55,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
 
 /-- The opcode field remains 172 through the dispatch, checker
 call and checked helper return. -/
-theorem CheckerExit.opcode (h : CheckerExit hash signature key ptr address array v u done copy) :
+theorem CheckerExit.opcode {ok : Bool}
+    (h : CheckerExit hash signature key ptr address array v u done copy ok) :
     readLE done.mem (sp + 180#64) 4 = 172 := by
   obtain ⟨_, _, bound, keep, _⟩ := h.preserved
   obtain ⟨_, _, _, _, _, dispatch⟩ := bound.start.via

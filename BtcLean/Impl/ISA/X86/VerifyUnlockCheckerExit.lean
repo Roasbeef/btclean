@@ -1,11 +1,11 @@
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerOutput
 
 /-!
-  # Returning from EvalChecksig with a false output
+  # Returning from EvalChecksig with the original signature result
 
   The original caller and guard survive the entire deletion,
   encoding and checker path. The helper consumes its own +13704
-  link with a true execution status and a false signature byte.
+  link with a true execution status and the signature result byte.
 
   Checked claims:
   * The checked RET restores the actual interpreter stack and registers.
@@ -47,12 +47,12 @@ variable {start signed sigEntry keyEntry result : State} {target : Word}
 
 variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
 
-/-- EvalChecksig has completed normally and stored a false Boolean
+/-- EvalChecksig has completed normally and stored its Boolean
 on the same matched-key path. The interpreter still owns both inputs. -/
 structure CheckerExit (hash signature key : List UInt8) (ptr address array : Word)
-    (v u done : State) (copy : CheckerCopy := none) : Prop where
-  /-- A zero method result leads to the actual helper RET. -/
-  path : ∃ entry back, KeyReturned hash signature key ptr address array v u entry back copy ∧
+    (v u done : State) (copy : CheckerCopy := none) (ok : Bool := false) : Prop where
+  /-- The method result leads to the actual helper RET. -/
+  path : ∃ entry back, KeyReturned hash signature key ptr address array v u entry back copy ok ∧
     Returns permissions back (· = done)
   /-- The saved registers and frame reads agree with the real caller. -/
   preserved : ∃ target s, BoundSigCall hash signature key array ptr address v u target s ∧
@@ -60,8 +60,8 @@ structure CheckerExit (hash signature key : List UInt8) (ptr address array : Wor
     ∀ j, j ∈ [3, 5, 12, 13, 14, 15] → done.regs j = s.regs j
   /-- The helper returned through the link pushed by the opcode. -/
   pc : done.pc = coreAMD64EvalScriptBase + 13704
-  /-- The helper reports success and the output byte is false. -/
-  result : done.regs 0 = 1 ∧ readLE done.mem (sp + 178) 1 = 0
+  /-- The helper reports success and the output byte holds the result. -/
+  result : done.regs 0 = 1 ∧ readLE done.mem (sp + 178) 1 = (if ok then 1 else 0)
   /-- The caller still needs to discard its four stack arguments. -/
   frame : done.regs 4 = sp - 32 ∧ done.fsBase = 0x6000 ∧ done.directionFlag = false ∧
     done.regs 5 = sp + 1840 ∧ done.regs 12 = registers 6
@@ -73,15 +73,15 @@ structure CheckerExit (hash signature key : List UInt8) (ptr address array : Wor
   source : Source hash done.mem
 
 /-- The checked helper restores its six caller registers and returns
-one in EAX with zero in the original signature result slot. -/
-theorem KeyReturned.leave
-    (h : KeyReturned hash signature key ptr address array v u entry back copy)
+one in EAX with the Boolean in the original signature result slot. -/
+theorem KeyReturned.leave {ok : Bool}
+    (h : KeyReturned hash signature key ptr address array v u entry back copy ok)
     (size : hash.length = 20) :
-    ∃ done, CheckerExit hash signature key ptr address array v u done copy := by
+    ∃ done, CheckerExit hash signature key ptr address array v u done copy ok := by
   obtain ⟨target, s, old, saved, caller, guard, link, reads⟩ := h.caller
   obtain ⟨t, trace, pc, mem, tls, top, one⟩ := h.output size
-  obtain ⟨restored, same, pushed⟩ := checkerOutputSaved saved guard link
-  obtain ⟨code, outer, stored, zero⟩ := h.memory.output caller
+  obtain ⟨restored, same, pushed⟩ := checkerOutputSaved saved guard link ok
+  obtain ⟨code, outer, stored, zero⟩ := h.memory.output caller ok
   rw [← mem] at restored same pushed code outer stored zero
   have ex : UserSpan permissions.executable coreAMD64EvalCheckSigBase
       coreAMD64EvalCheckSig.size := executable (by decide) (by decide +kernel)
@@ -108,6 +108,6 @@ theorem KeyReturned.leave
       (kept 5 (by decide)).trans old.frame.1, (kept 12 (by decide)).trans old.frame.2⟩,
     keep.symm ▸ stored, keep.symm ▸ outer, keep.symm ▸ code⟩
   rw [keep, mem]
-  exact reads.output
+  exact reads.output ok
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

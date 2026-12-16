@@ -2395,8 +2395,13 @@ Checked claims:
   follows the successful parse through in-place normalization and ECDSA
   verification. The checked verifier returns the same one-byte result
   as the independent Script rule to the checker. This includes a signed
-  example with a true result. The ordinary digest and public success
-  return remain open.
+  example with a true result.
+* [X86.Verify.SequencePool.KeyHash.signedChecker](X86/VerifyUnlockResultSigned.lean)
+  follows the true verifier byte through deletion of the signature copy,
+  the checker return and the CHECKSIG helper return. EvalScript resumes
+  with a successful helper status and a separate true result byte. The
+  interpreter still owns both stack items. The ordinary digest and public
+  success return remain open.
 * [X86.Verify.SequencePool.KeyHash.rejectKeyShape](X86/VerifyUnlockCheckerReject.lean)
   proves that a matching key hash with an inconsistent key
   tag or length gives an independent parse failure and an

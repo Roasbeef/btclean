@@ -9980,6 +9980,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.VerifyRequest.finish
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachVerifiedPair_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.signedVerified
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.positive
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.disposeSaves_status
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.disposedStatus
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.deleteResult
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.SignatureDelete.returns
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.resultReturn
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.resultExit
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.signedChecker
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.afterPair
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PairChecked.verified
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.VerifiedTrace.result

@@ -1,7 +1,8 @@
 import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerBoolean
+import BtcLean.Impl.ISA.X86.EvalCheckerPositive
 
 /-!
-  # Resume EvalChecksig on the false checker result
+  # Resume EvalChecksig with the actual checker result
 
   The measured result goes to the indexed Boolean slot. With flags
   clear, a false signature does not trigger the NULLFAIL error.
@@ -47,24 +48,34 @@ variable {start signed sigEntry keyEntry result : State} {target : Word}
 
 variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
 
-/-- After the checker returns false, the original output byte
-changes to zero and the helper reaches its ordinary success epilogue. -/
-theorem KeyReturned.output
-    (h : KeyReturned hash signature key ptr address array v u entry back copy)
+/-- The original output byte receives the returned Boolean and
+the helper reaches its ordinary success epilogue. -/
+theorem KeyReturned.output {ok : Bool}
+    (h : KeyReturned hash signature key ptr address array v u entry back copy ok)
     (size : hash.length = 20) :
     ∃ t, CheckedTrace permissions back t ∧ t.pc = coreAMD64EvalCheckSigBase + 605 ∧
-      t.mem = storeLE 1 back.mem (sp + 178) 0 ∧ t.fsBase = 0x6000 ∧
+      t.mem = storeLE 1 back.mem (sp + 178) (if ok then 1 else 0) ∧ t.fsBase = 0x6000 ∧
       t.regs 4 = helperSP ∧ t.regs 0 = 1 := by
   have code := h.memory.source.checkSigCode size
   have ex : UserSpan permissions.executable coreAMD64EvalCheckSigBase
       coreAMD64EvalCheckSig.size := executable (by decide) (by decide +kernel)
   have clear := (h.kept 13 (by decide)).trans h.start.kept.2.1
   have dst := (h.kept 15 (by decide)).trans h.start.kept.2.2.2.2.2
-  obtain ⟨_, z, path, pc, mem, tls, top, one⟩ := negative
-    (fs := back.fsBase) (f := back.flags) code ex h.frame.1 h.result.2 clear dst
-    (writable (by decide) (by decide)) (readable (by decide))
-    (separate (by decide) (by decide) (by decide)) h.success
-  rw [← h.result.1] at path
+  have result : CheckedArrives permissions back (fun z =>
+      z.pc = coreAMD64EvalCheckSigBase + 594 ∧
+      z.mem = storeLE 1 back.mem (sp + 178) (if ok then 1 else 0) ∧
+      z.fsBase = back.fsBase ∧ z.regs 4 = helperSP ∧ z.regs 0 = 1) := by
+    cases ok
+    · have path := negative (fs := back.fsBase) (f := back.flags) code ex h.frame.1
+        h.result.2 clear dst (writable (by decide) (by decide)) (readable (by decide))
+        (separate (by decide) (by decide) (by decide)) h.success
+      rw [← h.result.1] at path
+      exact path
+    have path := positive (fs := back.fsBase) (f := back.flags) code ex h.frame.1
+      h.result.2 dst (writable (by decide) (by decide))
+    rw [← h.result.1] at path
+    exact path
+  obtain ⟨_, z, path, pc, mem, tls, top, one⟩ := result
   have trace : CheckedTrace permissions back z := path
   obtain ⟨n, count, room⟩ := h.memory.direct size
   have measured : readLE z.mem (helperSP + 76) 4 = word n := by
@@ -83,8 +94,9 @@ omit supplied in
 the six registers and the original link at +13704. -/
 theorem checkerOutputSaved (saved : HelperSaved m r)
     (guard : readLE m (helperSP + 120) 8 = readLE m (0x6000 + 40) 8)
-    (link : readLE m (helperSP + 184) 8 = coreAMD64EvalScriptBase + 13704) :
-    let heap := storeLE 1 m (sp + 178) 0
+    (link : readLE m (helperSP + 184) 8 = coreAMD64EvalScriptBase + 13704)
+    (ok : Bool := false) :
+    let heap := storeLE 1 m (sp + 178) (if ok then 1 else 0)
     HelperSaved heap r ∧
     readLE heap (helperSP + 120) 8 = readLE heap (0x6000 + 40) 8 ∧
     readLE heap (helperSP + 184) 8 = coreAMD64EvalScriptBase + 13704 := by

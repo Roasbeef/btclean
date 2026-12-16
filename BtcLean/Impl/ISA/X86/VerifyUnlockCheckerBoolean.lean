@@ -69,11 +69,11 @@ theorem CheckerData.direct (h : CheckerData hash signature key array ptr address
 /-- The outgoing Boolean write changes no text and leaves the two
 original stack items and both saved outer frames intact. -/
 theorem CheckerData.output (h : CheckerData hash signature key array ptr address m)
-    (caller : Caller m) :
-    let heap := storeLE 1 m (sp + 178) 0
+    (caller : Caller m) (ok : Bool := false) :
+    let heap := storeLE 1 m (sp + 178) (if ok then 1 else 0)
     Source hash heap ∧ Caller heap ∧
     MainStack permissions live heap sp array 4 [(ptr, signature), (address, key)] ∧
-    readLE heap (sp + 178) 1 = 0 := by
+    readLE heap (sp + 178) 1 = (if ok then 1 else 0) := by
   refine ⟨h.source.after ?_, caller.after ?_, h.stack.after ?_ ?_, ?_⟩
   · intro a n safe
     exact (safe.1.2.2.1.storeField 178 1 (by decide)).read_store ..
@@ -86,6 +86,6 @@ theorem CheckerData.output (h : CheckerData hash signature key array ptr address
   · intro a n away
     exact (away _ _ (held (by decide))).read_store ..
   rw [Btcd.RiscV.readByte]
-  simp [storeLE]
+  cases ok <;> simp [storeLE]
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

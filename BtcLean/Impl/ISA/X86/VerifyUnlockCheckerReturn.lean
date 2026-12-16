@@ -47,17 +47,17 @@ variable {start signed sigEntry keyEntry result : State} {target : Word}
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- The ECDSA method has returned false along the measured key path. -/
+/-- The ECDSA method has returned the indicated Boolean along the measured key path. -/
 structure KeyReturned (hash signature key : List UInt8) (ptr address array : Word)
-    (v u entry back : State) (copy : CheckerCopy := none) : Prop where
+    (v u entry back : State) (copy : CheckerCopy := none) (ok : Bool := false) : Prop where
   /-- The virtual call on the original two input vectors is on this path. -/
   start : AtChecker hash signature key ptr address array v u entry
   /-- The early branch returns from the shape test. The copying
   branch records the intervening calls in its explicit relation. -/
   path : copy.getD (fun x y => ∃ t,
     KeyChecked hash signature key ptr address array x t ∧ Returns permissions t (· = y)) entry back
-  /-- The link belongs to the reached CALL and EAX is false. -/
-  result : back.pc = coreAMD64EvalCheckSigBase + 716 ∧ back.regs 0 = 0
+  /-- The link belongs to the reached CALL and RAX contains the result. -/
+  result : back.pc = coreAMD64EvalCheckSigBase + 716 ∧ back.regs 0 = if ok then 1 else 0
   /-- The early path only saves registers and TLS. A copy has a larger scratch area. -/
   mem : CheckerChanges copy entry back.mem
   /-- The helper's stack, TLS and direction are restored. -/
