@@ -647,6 +647,21 @@ the actual signing or parser path and deliver all four public
 returns for the same selected input. Replay with
 `lake build BtcLean.Impl.ISA.Spend.KeyHashTwoPushPaths`.
 
+[The four-caller theorem](../../BtcLean/Impl/ISA/Spend/KeyHashTwoPushFour.lean)
+uses the actual last signature byte. The method and input index
+select either the missing-output SINGLE rule or the regular
+signing path. The latter includes NONE, present SINGLE, default
+modes, ANYONECANPAY and combinations with unused bits. The proof
+covers both outcomes with clear flags, two nonempty pushes and
+a twenty-byte P2PKH commitment. It uses a transaction in a block
+within the weight limit, ordered coins, a selected input and coin,
+and faithful crypto objects. Only a matching parsed key and a
+nonempty signature body require strict DER. No assumption bounds
+the values of either scalar. The four public states witness the
+verdict and distinguish the two Core error statuses for every
+admitted x86-64 scratch assignment. Replay with
+`lake build BtcLean.Impl.ISA.Spend.KeyHashTwoPushFour`.
+
 [SIGHASH_ALL](../../BtcLean/Impl/ISA/Spend/KeyHashTwoPushAll.lean)
 and [missing-output SINGLE](../../BtcLean/Impl/ISA/Spend/KeyHashTwoPushSingle.lean)
 now instantiate the four public paths for every twenty-byte

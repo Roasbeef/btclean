@@ -3104,6 +3104,11 @@ Checked claims:
 * [KeyHashFixture.twoPushPaths_of_weight](Spend/KeyHashTwoPushPaths.lean)
   handles both early key failures for all four targets. A signing proof
   only needs to handle matching keys with a recognized tag and length.
+* [KeyHashFixture.agree_two_push_four_of_weight](Spend/KeyHashTwoPushFour.lean)
+  covers all legacy hash bytes on two nonempty pushes with clear
+  flags. A matching parsed key and nonempty signature body require
+  strict DER. Both btcd errors, both Core statuses and all four
+  verdicts come from the same selected transaction input.
 * [KeyHashFixture.agree_all_two_push_four_of_weight](Spend/KeyHashTwoPushAll.lean)
   and [the missing-output SINGLE theorem](Spend/KeyHashTwoPushSingle.lean)
   cover every key and commitment. Only a matching parsed key with

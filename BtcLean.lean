@@ -4821,6 +4821,11 @@ import BtcLean.Impl.ISA.Spend.KeyHashShapeFour
 import BtcLean.Impl.ISA.Spend.KeyHashTwoPushPaths
 import BtcLean.Impl.ISA.Spend.KeyHashFailedAll
 import BtcLean.Impl.ISA.Spend.KeyHashFailedSingle
+import BtcLean.Impl.ISA.Spend.KeyHashEncodedRegularFour
+import BtcLean.Impl.ISA.Spend.KeyHashEncodedRegularAgreement
+import BtcLean.Impl.ISA.Spend.KeyHashRegularRejections
+import BtcLean.Impl.ISA.Spend.KeyHashTwoPushRegular
+import BtcLean.Impl.ISA.Spend.KeyHashTwoPushFour
 import BtcLean.Impl.ISA.Spend.KeyHashTwoPushAll
 import BtcLean.Impl.ISA.Spend.KeyHashTwoPushSingle
 import BtcLean.Impl.ISA.Spend.KeyHashAllCoreAgreement
