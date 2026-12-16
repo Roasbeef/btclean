@@ -54,6 +54,8 @@ structure VersionWritten (method : UInt8) (v : UInt32) (t u : State) : Prop wher
   methods : DriverImages u.mem
   /-- The original channel and its linked helpers remain installed. -/
   pool : PoolImages u.mem
+  /-- The signing caller links and later allocation images survive. -/
+  support : WriterSupport u.mem
   /-- The goroutine guard remains intact. -/
   guard : readLE u.mem (0x6000 + 16) 8 = 0x7000
   /-- The method pointer is still installed. -/
@@ -78,7 +80,12 @@ theorem VersionAt.written {v : UInt32} (state : VersionAt method v d t) (scratch
   refine ⟨u, grant, grant.pc, ⟨grant.caller.1.trans sp, grant.caller.2.trans g⟩,
     ⟨grant.result.1.trans count, grant.result.2⟩, held, held.saved state.saved,
     held.slots state.slots, held.active state.active, SigningSerial.after state.linked kept,
-    state.methods.after kept, state.pool.after kept, ?_, ?_, ?_, ?_⟩
+    state.methods.after kept, state.pool.after kept, state.support.after ?_, ?_, ?_, ?_, ?_⟩
+  · intro x n lo hi
+    have bound := hi.trans hashPtr.isLt.le
+    exact held _ _ (separate (by decide) bound (.inl (le_trans (by decide) lo)))
+      (separate (by decide) bound (.inl (le_trans (by decide) lo)))
+      (separate (by decide) bound (.inr hi))
   · rw [held _ _ (separate (by decide) (by decide) (by decide))
       (separate (by decide) (by decide) (by decide)) (separate (by decide) (by decide) (by decide))]
     exact state.guard

@@ -41,6 +41,8 @@ structure Released (method : UInt8) (prior : List UInt8) (s : State) : Prop wher
   slots : DeferSlots method s.mem
   /-- The same written stream and installed methods remain available. -/
   ready : WireWriter s.mem prior
+  /-- The signing caller links and later allocation images survive. -/
+  support : WriterSupport s.mem
   /-- The indirect call returned through its actual link. -/
   pc : s.pc = btcdRV64TxEncodeBase + 220
   /-- The original serializer frame and thread have been restored. -/
@@ -64,6 +66,7 @@ theorem ReleaseRequest.back (req : ReleaseRequest method prior s) (sent : Sent s
           req.link]) (by decide)
   rw [← here] at run
   rw [caller.1] at stack
-  exact ⟨u, run, mem.symm ▸ slots, mem.symm ▸ ready, pc, stack, thread.trans caller.2⟩
+  exact ⟨u, run, mem.symm ▸ slots, mem.symm ▸ ready,
+    mem.symm ▸ req.support.stack sent.frame (by decide), pc, stack, thread.trans caller.2⟩
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

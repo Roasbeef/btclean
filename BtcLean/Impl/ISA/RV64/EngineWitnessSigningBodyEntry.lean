@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.EngineWitnessSigningBodyWriter
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWriterSupport
 
 /-!
   # The selected transaction at the RV64 body call
@@ -50,6 +50,8 @@ structure SerializerBody (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt
   methods : DriverImages d.mem
   /-- The explicit pool entry and its runtime methods remain installed. -/
   pool : PoolImages d.mem
+  /-- The signing caller links and later allocation images survive. -/
+  support : WriterSupport d.mem
   /-- The thread's stack guard remains available. -/
   guard : readLE d.mem (0x6000 + 16) 8 = 0x7000
   /-- The callback slots and actual method are available to the caller. -/
@@ -87,6 +89,7 @@ theorem ScratchAt.enter (state : ScratchAt method k b)
   have keep := ask.call.kept.trans (state.frame.kept.trans call.kept)
   exact ⟨d, call, SigningSerial.after state.linked call.kept,
     enc.state.methods.after keep, state.images.after call.kept,
+    call.support enc ask state,
     by rw [call.frame _ _ (separate (by decide) (by decide) (by decide)), state.guard],
     slots, call.active, call.zero state, enc.size, store, space, data,
     frame.writerWords enc call, frame.initial enc call, call.message slots data⟩

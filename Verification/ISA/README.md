@@ -3982,8 +3982,10 @@ eight-byte buffer on the private empty-channel path and may
 alter private stack bytes below the release link. The actual
 returns to +220 and then +60 reload the two saved nil words.
 The callback still has the four-byte signing method and the
-full edited body in its SHA stream. This result precedes the
-method write and hash finalization.
+full edited body in its SHA stream. It retains the two saved
+writer arguments, the original caller links, the receiver and
+result pointers, the linked allocator and its byte descriptor.
+This result precedes the method write and hash finalization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyReleasedRV64`.
 
 [KeyHashFixture.rvLegacyDefer_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyDeferRV64.lean)

@@ -43,6 +43,8 @@ structure ReleaseStack (method : UInt8) (prior : List UInt8) (s : State) : Prop 
   slots : DeferSlots method s.mem
   /-- The complete body stream remains available to the signing caller. -/
   ready : WireWriter s.mem prior
+  /-- The signing caller links and later allocation images survive. -/
+  support : WriterSupport s.mem
   /-- The release reached the first closure load. -/
   pc : s.pc = btcdRV64TxEncodeDeferBase + 24
   /-- The actual adjusted stack and thread are live. -/
@@ -69,7 +71,8 @@ theorem ReleaseEntry.enter (call : ReleaseEntry method prior s) :
   have frame : Framed s.mem t.mem releaseSP 8 := by
     rw [mem]; exact fun _ _ gap => gap.read_store _ _
   refine ⟨t, step, call.slots.keep frame (by decide), call.ready.stack frame (by decide)
-    (by decide), pc, ⟨sp, g.trans gor⟩, ?_, ptr.trans call.closure.1, ?_⟩
+    (by decide), call.support.stack frame (by decide), pc, ⟨sp, g.trans gor⟩,
+    ?_, ptr.trans call.closure.1, ?_⟩
   · rw [mem, readLE_store64]
   have data := call.closure.2
   rw [call.closure.1] at data

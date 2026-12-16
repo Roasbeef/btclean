@@ -12976,6 +12976,50 @@ private def forEachClassifiedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyReleased_of_weight then
       for (caller, parts) in [
+          (``ISA.RV64.EngineWitness.KeyHash.BodyCall.support, [
+            ``ISA.RV64.EngineWitness.KeyHash.BodyCall.fromEncoder,
+            ``ISA.RV64.EngineWitness.KeyHash.EncoderAt.output,
+            ``ISA.RV64.EngineWitness.KeyHash.EncoderCall.spills,
+            ``ISA.RV64.EngineWitness.KeyHash.EncoderState.ptr,
+            ``ISA.RV64.EngineWitness.KeyHash.EncoderState.saved,
+            ``ISA.RV64.EngineWitness.KeyHash.EncoderCall.saved,
+            ``ISA.RV64.EngineWitness.KeyHash.ReceiveAt.support,
+            ``ISA.RV64.EngineWitness.KeyHash.ReceiveAt.runtime]),
+          (``ISA.RV64.EngineWitness.KeyHash.WriterSupport.after, [
+            ``ISA.RV64.EngineWitness.KeyHash.CallerReads.loaded]),
+          (``ISA.RV64.EngineWitness.KeyHash.WriterSupport.stack, [
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.after]),
+          (``ISA.RV64.EngineWitness.KeyHash.ScratchAt.enter, [
+            ``ISA.RV64.EngineWitness.KeyHash.BodyCall.support]),
+          (``ISA.RV64.EngineWitness.KeyHash.CallbackAt.encoder, [
+            ``ISA.RV64.EngineWitness.KeyHash.CallbackAt.output,
+            ``ISA.RV64.EngineWitness.KeyHash.EncoderCall.frame]),
+          (``ISA.RV64.EngineWitness.KeyHash.SerializerBody.version, [
+            ``ISA.RV64.EngineWitness.KeyHash.SerializerBody.support,
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.after]),
+          (``ISA.RV64.EngineWitness.KeyHash.VersionAt.written, [
+            ``ISA.RV64.EngineWitness.KeyHash.VersionAt.support,
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.after]),
+          (``ISA.RV64.EngineWitness.KeyHash.InputCountCall.context, [
+            ``ISA.RV64.EngineWitness.KeyHash.VersionWritten.support,
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.stack]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireBody.restore, [
+            ``ISA.RV64.EngineWitness.KeyHash.WireBody.support,
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.after]),
+          (``ISA.RV64.EngineWitness.KeyHash.BodyReturned.release, [
+            ``ISA.RV64.EngineWitness.KeyHash.WireBody.support,
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.stack]),
+          (``ISA.RV64.EngineWitness.KeyHash.ReleaseEntry.enter, [
+            ``ISA.RV64.EngineWitness.KeyHash.ReleaseEntry.support,
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.stack]),
+          (``ISA.RV64.EngineWitness.KeyHash.ReleaseStack.request, [
+            ``ISA.RV64.EngineWitness.KeyHash.ReleaseStack.support,
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.stack]),
+          (``ISA.RV64.EngineWitness.KeyHash.ReleaseRequest.back, [
+            ``ISA.RV64.EngineWitness.KeyHash.ReleaseRequest.support,
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.stack]),
+          (``ISA.RV64.EngineWitness.KeyHash.Released.finish, [
+            ``ISA.RV64.EngineWitness.KeyHash.Released.support]),
           (n, [
             ``ISA.Spend.KeyHashFixture.rvLegacyReleased, ``ISA.Spend.TxLimits.of_weight]),
           (``ISA.Spend.KeyHashFixture.rvLegacyReleased, [
@@ -13009,6 +13053,24 @@ private def forEachClassifiedPath
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [
+          ``ISA.RV64.EngineWitness.KeyHash.WriterSupport,
+          ``ISA.RV64.EngineWitness.KeyHash.CallerReads,
+          ``ISA.RV64.EngineWitness.KeyHash.EncoderAt.output,
+          ``ISA.RV64.EngineWitness.KeyHash.BodyCall.support,
+          ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.after,
+          ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.stack,
+          ``ISA.RV64.EngineWitness.KeyHash.ScratchAt.enter,
+          ``ISA.RV64.EngineWitness.KeyHash.CallbackAt.encoder,
+          ``ISA.RV64.EngineWitness.KeyHash.SerializerBody.version,
+          ``ISA.RV64.EngineWitness.KeyHash.VersionAt.written,
+          ``ISA.RV64.EngineWitness.KeyHash.InputCountCall.context,
+          ``ISA.RV64.EngineWitness.KeyHash.WireBody.restore,
+          ``ISA.RV64.EngineWitness.KeyHash.BodyReturned.release,
+          ``ISA.RV64.EngineWitness.KeyHash.ReleaseEntry.enter,
+          ``ISA.RV64.EngineWitness.KeyHash.ReleaseStack.request,
+          ``ISA.RV64.EngineWitness.KeyHash.ReleaseRequest.back,
+          ``ISA.RV64.EngineWitness.KeyHash.Released.finish,
+          ``ISA.RV64.EngineWitness.KeyHash.CallerReads.loaded,
           ``ISA.Spend.KeyHashFixture.rvLegacyDefer,
           ``ISA.RV64.EngineWitness.KeyHash.InputCursor.walk,
           ``ISA.RV64.EngineWitness.KeyHash.OutputCursor.walk,

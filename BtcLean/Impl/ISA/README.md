@@ -537,6 +537,9 @@ Checked claims:
   follows the exceptional digest and the original verifier through
   the nil-cache branch to the RV64 ECDSA verification primitive.
   Its three measured operands give the independent Script verdict.
+* [WriterSupport.after](RV64/EngineWitnessSigningWriterSupport.lean)
+  retains the original RV64 caller words and allocation images
+  through stack, scratch and SHA updates.
 * [KeyHashFixture.rvLegacyReleased_of_weight](Spend/KeyHashLegacyReleasedRV64.lean)
   follows the scoped private-channel send through both RV64 returns.
   The callback retains the whole signing body and original signing method.

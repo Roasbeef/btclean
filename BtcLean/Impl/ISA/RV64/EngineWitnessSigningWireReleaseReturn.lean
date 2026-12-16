@@ -41,6 +41,8 @@ structure EncoderReturned (method : UInt8) (prior : List UInt8) (s : State) : Pr
   slots : SerializerSlots method s.mem
   /-- The receiver holds the entire serialized body. -/
   ready : WireWriter s.mem prior
+  /-- The signing caller links and later allocation images survive. -/
+  support : WriterSupport s.mem
   /-- The original callback reached its post-encoding error test. -/
   pc : s.pc = btcdRV64CalcSignatureHashFuncBase + 60
   /-- The callback stack and thread have been restored. -/
@@ -58,7 +60,8 @@ theorem Released.finish (state : Released method prior s) :
     wireDeferReturn (btcdRV64CalcSignatureHashFuncBase + 60) code.1 code.2.1
       (readable (by decide)) (by decide) state.caller.1 slots.link (by decide)
   rw [← state.pc] at run
-  exact ⟨t, run, mem.symm ▸ slots, mem.symm ▸ state.ready, pc, ⟨sp, gor.trans state.caller.2⟩,
+  exact ⟨t, run, mem.symm ▸ slots, mem.symm ▸ state.ready, mem.symm ▸ state.support,
+    pc, ⟨sp, gor.trans state.caller.2⟩,
     nil.trans ok, obj.trans err⟩
 
 /-- The release response uses independent lower stack contents before

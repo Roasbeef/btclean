@@ -49,7 +49,8 @@ theorem WireBody.restore (ctx : WireBody tx i h sig method ptr m)
     (data : SerializerData tx.body i method ptr
       (LegacyInputs.keyHashScript h sig ctx.size) heap) :
     WireBody tx i h sig method ptr heap := by
-  refine ⟨?_, ?_, ?_, flag.trans ctx.flag, ctx.size, ctx.source, ctx.space, data⟩
+  refine ⟨?_, ?_, ?_, flag.trans ctx.flag, ctx.size, ctx.source, ctx.space, data,
+    ctx.support.after (fun lo hi => above (le_trans (by decide) lo) hi)⟩
   · have slots := ctx.saved
     unfold BodySlots at slots ⊢
     simp only [show bodySP + 0 = bodySP from BitVec.add_zero _] at slots ⊢

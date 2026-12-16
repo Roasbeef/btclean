@@ -57,6 +57,8 @@ structure ReleaseRequest (method : UInt8) (prior : List UInt8) (s : State) : Pro
   slots : DeferSlots method s.mem
   /-- The SHA and channel resources come from the loaded transaction. -/
   ready : WireWriter s.mem prior
+  /-- The signing caller links and later allocation images survive. -/
+  support : WriterSupport s.mem
   /-- The linked nonblocking send is the actual target. -/
   pc : s.pc = btcdRV64SelectSendBase
   /-- The original release stack and thread survive. -/
@@ -88,7 +90,8 @@ theorem ReleaseStack.request (state : ReleaseStack method prior s) :
   have frame : Framed s.mem t.mem (releaseSP + 24) 24 :=
     mem.symm ▸ sendElement_frame _ _ _
   have ready := state.ready.stack frame (by decide) (by decide)
-  refine ⟨t, path, state.slots.keep frame (by decide), ready, pc,
+  refine ⟨t, path, state.slots.keep frame (by decide), ready,
+    state.support.stack frame (by decide), pc,
     ⟨sp, g.trans state.caller.2⟩, ret, ?_, ⟨elt, ?_⟩, ?_⟩
   · rw [frame _ _ (separate (by decide) (by decide) (by decide)), state.link]
   · rw [elt]; exact readable (by decide)

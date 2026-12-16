@@ -4974,6 +4974,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVBodyThrough.advance
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyVersion
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyVersion_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.CallerReads.loaded
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.WriterSupport.after
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.WriterSupport.stack
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.BodyCall.support
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ScratchAt.enter
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVScratchThrough.advance
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyBody

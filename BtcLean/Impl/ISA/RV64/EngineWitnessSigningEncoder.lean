@@ -60,6 +60,8 @@ structure EncoderAt (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
   initial : HashInitial g.mem (g.regs 12)
   /-- The actual argument and tag determine the independent legacy preimage. -/
   message : EncoderMessage tx i h sig method g
+  /-- The original signing caller still owns the allocated result. -/
+  output : readLE g.mem (signingSP + 232) 8 = singlePtr
 
 /-- The actual arguments and spill read back the independent preimage
 and its digest. This does not assume a client serialization result. -/
@@ -91,6 +93,8 @@ theorem CallbackAt.encoder (start : CallbackAt tx i h signature.data method (u.r
   have now := call.state start state
   have data := now.frame.transaction writer.held site cut exit entry copied ready selected script
     unlock size regular
-  exact ⟨g, call, now, size, data, call.writerWords start, call.initial start, call.message data⟩
+  refine ⟨g, call, now, size, data, call.writerWords start, call.initial start,
+    call.message data, ?_⟩
+  rw [call.frame _ _ (separate (by decide) (by decide) (by decide)), start.output]
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

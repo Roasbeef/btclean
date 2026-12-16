@@ -40,6 +40,8 @@ structure ReleaseEntry (method : UInt8) (prior : List UInt8) (s : State) : Prop 
   slots : DeferSlots method s.mem
   /-- The original digest and linked helpers survive. -/
   ready : WireWriter s.mem prior
+  /-- The signing caller links and later allocation images survive. -/
+  support : WriterSupport s.mem
   /-- Control enters the linked release method. -/
   pc : s.pc = btcdRV64TxEncodeDeferBase
   /-- The call links to the measured continuation. -/
@@ -61,10 +63,12 @@ theorem BodyReturned.release (done : BodyReturned tx i h sig method ptr v) :
       (writable (by decide) (by decide)) (readable (by decide)) (by decide) done.caller.1 slot fn
   rw [← done.pc] at path
   rw [done.result.1, done.result.2] at mem
-  refine ⟨s, path, mem.symm ▸ done.ctx.slots.disarm, ?_, pc, ret,
+  refine ⟨s, path, mem.symm ▸ done.ctx.slots.disarm, ?_, ?_, pc, ret,
     ⟨sp, gor.trans done.caller.2⟩, addr, ?_⟩
   · rw [mem]
     exact done.ready.caller (deferSaved_frame _ _ _ _) (by decide) (by decide)
+  · rw [mem]
+    exact done.ctx.support.stack (deferSaved_frame _ _ _ _) (by decide)
   rw [addr, mem]
   exact done.ctx.active.release
 
