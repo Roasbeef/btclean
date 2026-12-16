@@ -3820,6 +3820,17 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyInputWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputWrittenRV64.lean)
+For an active RV64 input the payload call reloads the same script
+words saved before its count. Its SHA request reads zero bytes from
+a nil slice or the exact measured length from the selected program,
+including a shortened program that still has capacity 25. The
+sequence transfer uses the four bytes at row offset 88. The five
+writer calls have independent private stacks and together advance
+the actual stream by exactly the next independently encoded input.
+The first row returns to +350 with both error words nil.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputWrittenRV64`.
+
 [KeyHashFixture.rvLegacyScriptLength_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyScriptLengthRV64.lean)
 The RV64 input writer passes the three measured script fields
 to WriteVarBytesBuf. It saves the full slice, sends the actual length
