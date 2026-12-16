@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.EngineWitnessSigLeave
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchControls
 
 /-!
   # The x86-64 Step test after CHECKSIG parse failure
@@ -75,32 +75,19 @@ theorem Skipped.step (skip : Skipped signature p e)
     (size : h.length = 20) (code : CheckSigCode s.mem) (fixed : FromConstructor m i sig h s.mem)
     (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
     ∃ f last, SigStep m i sig h s e f last := by
-  obtain ⟨_, before, _, _, charged, _, entry⟩ := call.1
+  obtain ⟨_, _, _, _, _, _, entry⟩ := call.1
   obtain ⟨t, placed⟩ := skip.store orig code ((DigestLayout.setupIn ok).after entry.kept)
   obtain ⟨f, stored⟩ := placed.leave skip orig code
   obtain ⟨last, leave⟩ := stored.leave orig call (DigestLayout.dispatchCodeIn ok)
   have held := stored.higher orig
-  have field := held.engine entry.engine
+  have after := held.controls call size fixed
   refine ⟨f, last, orig, stored, leave, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals rw [leave.memory]
   · exact stored.kept orig call
-  · apply fixed.after
-    intro a n read
-    refine held a n (read.held (priorSpan (by decide)) (priorSpan (by decide)))
-      (read.apart ?_ ?_) read.dup.2.2.2.2.2.1
-    all_goals exact separate (by decide) (by decide) (by decide)
-  · simpa (disch := decide) only [PushContext, field] using charged.context
+  · exact after.fixed
+  · exact after.context
   · exact stored.fields orig
-  · have input := charged.next
-    have cursor := congrArg (BitVec.ofInt 32) input.view.cursor
-    rw [BitVec.add_assoc, Btcd.RiscV.Tokenizer.signed32, BitVec.ofInt_toInt] at cursor
-    change (readLE before.mem (window 0 + 204) 4).truncate 32 = 25 at cursor
-    refine ⟨?_, ?_, ?_⟩ <;> rw [field _ _ (by decide) (by decide)]
-    · simpa [BitVec.add_assoc] using input.clear
-    · rw [← Next.readFour, cursor]
-      rfl
-    simpa [BitVec.add_assoc, word, keyHashLength size] using input.view.size
-  exact ⟨(field _ _ (by decide) (by decide)).trans charged.position,
-    (field _ _ (by decide) (by decide)).trans charged.charged⟩
+  · exact after.endAt
+  exact after.count
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

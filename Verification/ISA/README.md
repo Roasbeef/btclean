@@ -2429,6 +2429,14 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[LegacyHashExample.signedSingle_placed](../../BtcLean/Impl/ISA/Spend/LegacySignedPlacedX86.lean)
+stores one in the fresh object and publishes its slice at depth one.
+The original constructor fields and the active byte survive CHECKSIG
+and both enclosing returns to Step at +331. The earlier rejected
+parser still uses the same stack update with the nil slice.
+The public condition check follows separately.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacySignedPlacedX86`.
+
 [LegacyHashExample.signedSingle_handler](../../BtcLean/Impl/ISA/Spend/LegacySignedHandlerX86.lean)
 checks the preserved FS base and caller fields through the search,
 cache test and checker returns. Both nonzero tests select the

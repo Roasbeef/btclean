@@ -59,9 +59,11 @@ theorem EqualKept.afterCall {linkPC : Word} (kept : EqualKept s.mem y.mem)
   rw [kept _ _ (span.field off n fit) (clear.field off n fit) (depth.field off n fit), link]
   exact (push.field off n fit).read_store ..
 
+variable {addr width : Word}
+
 /-- The dispatcher and opcode helper can reload the original
 two saved callers and both actual links after CHECKSIG. -/
-theorem SigStored.links (stored : SigStored s e f) (orig : SigOrigin s e)
+theorem SigStoredAt.links (stored : SigStoredAt s e f addr width) (orig : SigOrigin s e)
     (call : CheckSigCall m sig h signature key z s) :
     readLE f.mem (child old + 32) 8 = child old + 112 ∧
     readLE f.mem (child old + 40) 8 = btcdAMD64ExecuteOpcodeBase + 624 ∧
@@ -78,20 +80,27 @@ theorem SigStored.links (stored : SigStored s e f) (orig : SigOrigin s e)
   simpa [word, BitVec.add_assoc, BitVec.ofNat_add] using eq (368 + off) 8 (by omega)
 
 /-- The same handler state preserves all caller-protected memory. -/
-theorem SigStored.kept (stored : SigStored s e f) (orig : SigOrigin s e)
+theorem SigStoredAt.kept (stored : SigStoredAt s e f addr width) (orig : SigOrigin s e)
     (call : CheckSigCall m sig h signature key z s) : Core.Heap.Preserved live old 296 m f.mem := by
   obtain ⟨⟨_, _, _, _, _, _, entry⟩, _⟩ := call
   exact entry.kept.trans (stored.higher orig).kept
 
 /-- Both enclosing checked RETs forward the actual nil result
 through +624 and finally to Step+331. -/
-theorem SigStored.leave (stored : SigStored s e f) (orig : SigOrigin s e)
-    (call : CheckSigCall m sig h signature key z s) (code : DispatchImages permissions live old m) :
+theorem SigStoredAt.leave (stored : SigStoredAt s e f addr width) (orig : SigOrigin s e)
+    (call : CheckSigCall m sig h signature key z s) (code : DispatchImages permissions live old m)
+    (kept : Core.Heap.Preserved live old 296 m f.mem := stored.kept orig call)
+    (links :
+    readLE f.mem (child old + 32) 8 = child old + 112 ∧
+    readLE f.mem (child old + 40) 8 = btcdAMD64ExecuteOpcodeBase + 624 ∧
+    readLE f.mem (child old + 112) 8 = child old + 368 ∧
+    readLE f.mem (child old + 120) 8 = btcdAMD64EngineStepBase + 331 ∧
+    SavedCalls f.mem (child old) (window 0) 0x7318 0x5000 ∧ f.fsBase = 0 :=
+      stored.links orig call) :
     ∃ result, EqualReturns f result := by
-  have kept := stored.kept orig call
   have dispatch := code.dispatch.after kept
   have execute := code.execute.after kept
-  obtain ⟨first, link, second, dest, saved, tls⟩ := stored.links orig call
+  obtain ⟨first, link, second, dest, saved, tls⟩ := links
   obtain ⟨_, pc, top, _, thread, _, lo, hi, _⟩ := id stored
   have read : UserSpan permissions.readable (child old) 440 := readable (by decide)
   obtain ⟨a, mid, path, op, jump, addr, rsp, _, g, fs, l, r, mem, tag, obj⟩ :=
@@ -109,5 +118,29 @@ theorem SigStored.leave (stored : SigStored s e f) (orig : SigOrigin s e)
     heap.trans mem, ?_⟩
   rw [heap, mem]
   exact saved
+
+/-- The dispatcher and opcode helper can reload the original
+two saved callers and both actual links after CHECKSIG. -/
+theorem SigStored.links (stored : SigStored s e f) (orig : SigOrigin s e)
+    (call : CheckSigCall m sig h signature key z s) :
+    readLE f.mem (child old + 32) 8 = child old + 112 ∧
+    readLE f.mem (child old + 40) 8 = btcdAMD64ExecuteOpcodeBase + 624 ∧
+    readLE f.mem (child old + 112) 8 = child old + 368 ∧
+    readLE f.mem (child old + 120) 8 = btcdAMD64EngineStepBase + 331 ∧
+    SavedCalls f.mem (child old) (window 0) 0x7318 0x5000 ∧ f.fsBase = 0 :=
+  SigStoredAt.links (addr := 0) (width := 0) stored orig call
+
+/-- The same handler state preserves all caller-protected memory. -/
+theorem SigStored.kept (stored : SigStored s e f) (orig : SigOrigin s e)
+    (call : CheckSigCall m sig h signature key z s) : Core.Heap.Preserved live old 296 m f.mem :=
+  SigStoredAt.kept (addr := 0) (width := 0) stored orig call
+
+/-- Both enclosing checked RETs forward the actual nil result
+through +624 and finally to Step+331. -/
+theorem SigStored.leave (stored : SigStored s e f) (orig : SigOrigin s e)
+    (call : CheckSigCall m sig h signature key z s) (code : DispatchImages permissions live old m) :
+    ∃ result, EqualReturns f result :=
+  SigStoredAt.leave (addr := 0) (width := 0) stored orig call code
+    (stored.kept orig call) (stored.links orig call)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

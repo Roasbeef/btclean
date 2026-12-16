@@ -1560,6 +1560,11 @@ import BtcLean.Impl.ISA.X86.EngineWitnessDispatchLocals
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchHandler
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchTruth
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchFresh
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchOccupied
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchReady
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchControls
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchPublished
+import BtcLean.Impl.ISA.Spend.LegacySignedPlacedX86
 import BtcLean.Impl.ISA.Spend.LegacySignedHandlerX86
 import BtcLean.Impl.ISA.Spend.LegacySignedVerdictX86
 import BtcLean.Impl.ISA.Spend.LegacySignedCryptoX86
@@ -9499,6 +9504,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyTable_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight,
+    ``ISA.Spend.LegacyHashExample.signedSingle_placed,
     ``ISA.Spend.LegacyHashExample.signedSingle_handler,
     ``ISA.Spend.LegacyHashExample.signedSingle_verdict,
     ``ISA.Spend.LegacyHashExample.signedSingle_crypto,
@@ -16319,7 +16325,8 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
+      for part in [``ISA.X86.EngineWitness.KeyHash.EqualKept.engine,
+          ``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
           ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
@@ -17025,18 +17032,39 @@ private def forEachCheckedPath
             ``ISA.X86.EngineWitness.KeyHash.SigStored.fields,
             ``ISA.X86.EngineWitness.KeyHash.SigStored.kept,
             ``ISA.X86.EngineWitness.KeyHash.SigStored.higher,
+            ``ISA.X86.EngineWitness.KeyHash.EqualKept.controls]),
+          (``ISA.X86.EngineWitness.KeyHash.EqualKept.controls, [
             ``ISA.X86.EngineWitness.KeyHash.EqualKept.engine]),
-          (``ISA.X86.EngineWitness.KeyHash.Skipped.store, [``ISA.X86.Execute.sigFalse,
-            ``ISA.X86.Execute.sigRoom, ``ISA.X86.Execute.storeSig,
+          (``ISA.X86.EngineWitness.KeyHash.Skipped.store, [
+            ``ISA.X86.Execute.sigFalse,
+            ``ISA.X86.EngineWitness.KeyHash.SigOrigin.place,
             ``ISA.X86.EngineWitness.KeyHash.EqualKept.kept]),
-          (``ISA.X86.EngineWitness.KeyHash.SigPlaced.leave, [``ISA.X86.Execute.leaveCheckSig,
+          (``ISA.X86.EngineWitness.KeyHash.SigOrigin.place, [
+            ``ISA.X86.Execute.sigRoom,
+            ``ISA.X86.Execute.storeSig,
+            ``ISA.X86.EngineWitness.KeyHash.EqualKept.kept]),
+          (``ISA.X86.EngineWitness.KeyHash.SigPlaced.leave, [
+            ``ISA.X86.EngineWitness.KeyHash.SigPlacedAt.exit]),
+          (``ISA.X86.EngineWitness.KeyHash.SigPlacedAt.exit, [
+            ``ISA.X86.Execute.leaveCheckSig,
             ``ISA.X86.Eval.preserve]),
+          (``ISA.X86.EngineWitness.KeyHash.SigStored.fields, [
+            ``ISA.X86.EngineWitness.KeyHash.SigStoredAt.fields]),
+          (``ISA.X86.EngineWitness.KeyHash.SigStored.higher, [
+            ``ISA.X86.EngineWitness.KeyHash.SigStoredAt.higher]),
+          (``ISA.X86.EngineWitness.KeyHash.SigStored.kept, [
+            ``ISA.X86.EngineWitness.KeyHash.SigStoredAt.kept]),
           (``ISA.X86.EngineWitness.KeyHash.SigStored.links, [
-            ``ISA.X86.EngineWitness.KeyHash.SigStored.higher,
+            ``ISA.X86.EngineWitness.KeyHash.SigStoredAt.links]),
+          (``ISA.X86.EngineWitness.KeyHash.SigStoredAt.links, [
+            ``ISA.X86.EngineWitness.KeyHash.SigStoredAt.higher,
             ``ISA.X86.EngineWitness.KeyHash.EqualKept.afterCall]),
           (``ISA.X86.EngineWitness.KeyHash.SigStored.leave, [
             ``ISA.X86.EngineWitness.KeyHash.SigStored.links,
-            ``ISA.X86.EngineWitness.KeyHash.SigStored.kept, ``ISA.X86.Execute.leaveSigDispatch,
+            ``ISA.X86.EngineWitness.KeyHash.SigStored.kept,
+            ``ISA.X86.EngineWitness.KeyHash.SigStoredAt.leave]),
+          (``ISA.X86.EngineWitness.KeyHash.SigStoredAt.leave, [
+            ``ISA.X86.Execute.leaveSigDispatch,
             ``ISA.X86.Execute.leaveOpcode]),
           (``ISA.X86.Execute.sigFalse, [``ISA.X86.checked_arrives_block]),
           (``ISA.X86.Execute.sigRoom, [``ISA.X86.checked_arrives_block]),
@@ -17046,7 +17074,13 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
-      for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
+      for part in [``ISA.X86.EngineWitness.KeyHash.EqualKept.engine,
+          ``ISA.X86.EngineWitness.KeyHash.SigOrigin.place,
+          ``ISA.X86.EngineWitness.KeyHash.SigPlacedAt.exit,
+          ``ISA.X86.EngineWitness.KeyHash.SigStored.links,
+          ``ISA.X86.EngineWitness.KeyHash.SigStoredAt.leave,
+          ``ISA.X86.EngineWitness.KeyHash.EqualKept.afterCall,
+          ``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
           ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
@@ -19921,6 +19955,67 @@ private def forEachCheckedPath
           ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
           ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
           ``ISA.SpendImages.btcdAMD64ShaWrite] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.signedSingle_placed then
+      for (caller, parts) in [
+          (``ISA.Spend.LegacyHashExample.signedSingle_placed, [
+            ``ISA.Spend.LegacyHashExample.signedSingle_handler,
+            ``ISA.Spend.LegacyHashExample.SignedVerdictThrough.advance,
+            ``ISA.X86.EngineWitness.KeyHash.verifierInstalled,
+            ``ISA.X86.EngineWitness.KeyHash.TrueGrant.ready,
+            ``ISA.X86.EngineWitness.KeyHash.TrueReady.publish]),
+          (``ISA.X86.EngineWitness.KeyHash.TrueGrant.ready, [
+            ``ISA.X86.Execute.dispatchByte,
+            ``ISA.X86.EngineWitness.KeyHash.TrueGrant.retained,
+            ``ISA.X86.EngineWitness.KeyHash.AcceptedKept.after,
+            ``ISA.X86.EngineWitness.KeyHash.AcceptedKept.read,
+            ``ISA.X86.EngineWitness.KeyHash.SigOrigin.afterTrue]),
+          (``ISA.X86.EngineWitness.KeyHash.TrueReady.publish, [
+            ``ISA.X86.EngineWitness.KeyHash.SigOrigin.place,
+            ``ISA.X86.EngineWitness.KeyHash.SigPlacedAt.exit,
+            ``ISA.X86.EngineWitness.KeyHash.SigStoredAt.leave,
+            ``ISA.X86.EngineWitness.KeyHash.SigStoredAt.links,
+            ``ISA.X86.EngineWitness.KeyHash.SigStoredAt.kept,
+            ``ISA.X86.EngineWitness.KeyHash.SigStoredAt.fields,
+            ``ISA.X86.EngineWitness.KeyHash.SigStoredAt.higher,
+            ``ISA.X86.EngineWitness.KeyHash.EqualKept.controls,
+            ``ISA.StackPush.read]),
+          (``ISA.X86.EngineWitness.KeyHash.SigOrigin.place, [
+            ``ISA.X86.Execute.sigRoom,
+            ``ISA.X86.Execute.storeSig,
+            ``ISA.X86.EngineWitness.KeyHash.EqualKept.kept]),
+          (``ISA.X86.EngineWitness.KeyHash.SigPlacedAt.exit, [
+            ``ISA.X86.Execute.leaveCheckSig,
+            ``ISA.X86.Eval.preserve]),
+          (``ISA.X86.EngineWitness.KeyHash.SigStoredAt.leave, [
+            ``ISA.X86.Execute.leaveSigDispatch,
+            ``ISA.X86.Execute.leaveOpcode]),
+          (``ISA.X86.EngineWitness.KeyHash.SigStoredAt.links, [
+            ``ISA.X86.EngineWitness.KeyHash.SigStoredAt.higher,
+            ``ISA.X86.EngineWitness.KeyHash.EqualKept.afterCall]),
+          (``ISA.X86.EngineWitness.KeyHash.SigStoredAt.kept, [
+            ``ISA.X86.EngineWitness.KeyHash.SigStoredAt.higher]),
+          (``ISA.X86.EngineWitness.KeyHash.EqualKept.controls, [
+            ``ISA.X86.EngineWitness.KeyHash.EqualKept.engine])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.LegacyHashExample.signedSingle_handler,
+          ``ISA.X86.EngineWitness.KeyHash.TrueGrant.retained,
+          ``ISA.X86.Execute.dispatchPositive,
+          ``ISA.X86.Execute.dispatchByte,
+          ``ISA.X86.EngineWitness.KeyHash.CryptoGrant.returns,
+          ``ISA.X86.EngineWitness.KeyHash.acceptedReply,
+          ``ISA.X86.Execute.sigRoom,
+          ``ISA.X86.Execute.storeSig,
+          ``ISA.X86.Execute.leaveCheckSig,
+          ``ISA.X86.Execute.leaveSigDispatch,
+          ``ISA.X86.Execute.leaveOpcode,
+          ``ISA.X86.EngineWitness.KeyHash.EqualKept.engine,
+          ``ISA.X86.EngineWitness.KeyHash.EqualKept.afterCall,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.LegacyHashExample.signedSingle_handler then
       for (caller, parts) in [
