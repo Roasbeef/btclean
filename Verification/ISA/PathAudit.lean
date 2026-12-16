@@ -1159,6 +1159,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteCloneRows
 import BtcLean.Impl.ISA.RV64.ExecuteCloneLoop
 import BtcLean.Impl.ISA.RV64.ExecuteCloneAfter
 import BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyResetRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyHashStateRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyWriterRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBufferRV64
@@ -7245,6 +7246,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.rvReject_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.CloneAt.beginInputs,
     ``ISA.RV64.EngineWitness.KeyHash.CloneInput.finish,
+    ``ISA.Spend.KeyHashFixture.rvLegacyReset_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyHashState_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyWriter_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyBuffer_of_weight,
@@ -8731,6 +8733,86 @@ private def forEachCheckedPath
           ``ISA.RV64.EngineWitness.KeyHash.CloneArray.returned,
           ``ISA.RV64.EngineWitness.KeyHash.CloneReply.localFields,
           ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvLegacyReset_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyReset, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvLegacyReset, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyHashState,
+            ``ISA.Spend.KeyHashFixture.RVHashStateThrough.advance,
+            ``ISA.RV64.EngineWitness.KeyHash.HashGrant.resetReturn,
+            ``ISA.RV64.EngineWitness.KeyHash.ResetReturn.slots,
+            ``ISA.RV64.EngineWitness.KeyHash.ResetReturn.ready,
+            ``ISA.RV64.EngineWitness.KeyHash.ResetReturn.initial]),
+          (``ISA.Spend.KeyHashFixture.RVHashStateThrough.advance, [
+            ``ISA.Spend.KeyHashFixture.RVInputSliceThrough.advance]),
+          (``ISA.RV64.EngineWitness.KeyHash.HashGrant.resetReturn, [
+            ``ISA.RV64.EngineWitness.KeyHash.HashGrant.resetAt,
+            ``ISA.RV64.EngineWitness.KeyHash.ResetAt.zero,
+            ``ISA.RV64.EngineWitness.KeyHash.DriverImages.shaReset,
+            ``ISA.RV64.Execute.reset256, ``ISA.RV64.Execute.resetStore,
+            ``ISA.RV64.Execute.resetWords_frame, ``ISA.RV64.Execute.resetReturn,
+            ``ISA.RV64.Execute.resetInitial]),
+          (``ISA.RV64.EngineWitness.KeyHash.HashGrant.resetAt, [
+            ``ISA.RV64.EngineWitness.KeyHash.SigningSerial.driver,
+            ``ISA.RV64.EngineWitness.KeyHash.DriverImages.shaResetTrampoline,
+            ``ISA.RV64.EngineWitness.KeyHash.DriverImages.shaReset,
+            ``ISA.RV64.Execute.enterReset, ``ISA.RV64.EngineWitness.KeyHash.HashGrant.clear,
+            ``ISA.RV64.EngineWitness.KeyHash.HashGrant.ptr]),
+          (``ISA.RV64.EngineWitness.KeyHash.ResetReturn.ready, [
+            ``ISA.RV64.EngineWitness.KeyHash.ResetReturn.frame,
+            ``ISA.RV64.EngineWitness.KeyHash.ResetReturn.slots,
+            ``ISA.RV64.EngineWitness.KeyHash.HashFrame.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningSerial.after,
+            ``ISA.RV64.EngineWitness.KeyHash.DriverImages.after]),
+          (``ISA.RV64.EngineWitness.KeyHash.ResetReturn.slots, [
+            ``ISA.RV64.Execute.resetMemory_frame,
+            ``ISA.RV64.EngineWitness.KeyHash.ResetReturn.mem]),
+          (``ISA.RV64.Execute.enterReset, [
+            ``ISA.SpendImages.btcdRV64DoubleHashRaw,
+            ``ISA.SpendImages.btcdRV64ShaResetTrampoline,
+            ``ISA.SpendImages.btcdRV64ShaResetBase, ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.reset256, [
+            ``ISA.SpendImages.btcdRV64ShaReset, ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.resetStore, [
+            ``ISA.SpendImages.btcdRV64ShaReset, ``ISA.RV64.Execute.resetWords,
+            ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.resetWords, [
+            ``ISA.RV64.Execute.resetLimb]),
+          (``ISA.RV64.Execute.resetReturn, [
+            ``ISA.SpendImages.btcdRV64ShaReset, ``ISA.RV64.Execute.shaResetCounters,
+            ``ISA.RV64.returns_block]),
+          (``ISA.RV64.Execute.resetMemory_frame, [
+            ``ISA.RV64.Execute.shaResetCounters_frame, ``ISA.RV64.Execute.resetWords_frame]),
+          (``ISA.RV64.Execute.resetInitial, [
+            ``ISA.RV64.Execute.resetMemory, ``ISA.HashInitial])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.rvLegacyHashState,
+          ``ISA.Spend.KeyHashFixture.rvLegacyWriter,
+          ``ISA.Spend.KeyHashFixture.rvLegacyPreimage, ``ISA.RV64.Execute.signingDriver,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningWriter.request,
+          ``ISA.RV64.EngineWitness.KeyHash.HashGrant.state,
+          ``ISA.RV64.EngineWitness.KeyHash.HashRequest.grant,
+          ``ISA.RV64.EngineWitness.KeyHash.hashReply,
+          ``ISA.RV64.EngineWitness.KeyHash.driverPlaced,
+          ``ISA.RV64.EngineWitness.KeyHash.driverImages,
+          ``ISA.RV64.EngineWitness.KeyHash.DriverImages.info, ``ISA.RV64.Execute.driverStart,
+          ``ISA.RV64.Execute.driverRound, ``ISA.RV64.Execute.driverAllocate,
+          ``ISA.SpendImages.btcdRV64DoubleHashRaw, ``ISA.SpendImages.btcdRV64ShaReset,
+          ``ISA.SpendImages.btcdRV64ShaResetTrampoline,
+          ``ISA.RV64.EngineWitness.KeyHash.HashGrant.resetAt,
+          ``ISA.RV64.EngineWitness.KeyHash.HashGrant.resetReturn,
+          ``ISA.RV64.Execute.enterReset, ``ISA.RV64.Execute.reset256,
+          ``ISA.RV64.Execute.resetStore, ``ISA.RV64.Execute.resetWords,
+          ``ISA.RV64.Execute.resetLimb, ``ISA.RV64.Execute.resetReturn,
+          ``ISA.RV64.Execute.resetInitial, ``ISA.HashInitial, ``BtcLean.Sha256.initialHash,
+          ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
+          ``ISA.RV64.checked_arrives_block, ``ISA.RV64.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyHashState_of_weight then
       for (caller, parts) in [

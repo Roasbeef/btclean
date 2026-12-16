@@ -3352,6 +3352,16 @@ claims leave the initial type-size mapping and the loop body separate.
 They establish neither a complete transaction copy nor a signing digest.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish`.
 
+[KeyHashFixture.rvLegacyReset_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyResetRV64.lean)
+The RV64 signing driver spills the allocated digest address and
+calls Reset through the linked trampoline. The fresh selector byte
+chooses SHA-256. The checked stores install eight initial words and
+clear both counters before the method returns through the +100
+link. Reloading the saved pointer yields the complete initial state.
+Both outer links and the closure remain live. The driver has yet
+to access the writer cache.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyResetRV64`.
+
 [KeyHashFixture.rvLegacyHashState_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyHashStateRV64.lean)
 The RV64 driver saves its link and serialization closure, clears
 the 32-byte caller result with four checked rounds and calls the
