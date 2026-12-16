@@ -2183,6 +2183,14 @@ each other row. The checked exits meet the unchanged path for
 other methods at +521, before testing ANYONECANPAY.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacySequencesX86`.
 
+[Spend.KeyHashFixture.xLegacyInputSlice_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputSliceX86.lean)
+The x86-64 bit test at +521 reads the full saved method. When
+ANYONECANPAY is set, both unsigned slice guards precede the
+three stores of the selected address, length one and remaining
+capacity. Both paths reach +593 with the same edited rows and
+output slice, before requesting a digest buffer.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputSliceX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

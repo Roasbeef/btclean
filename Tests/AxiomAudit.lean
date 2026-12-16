@@ -2283,6 +2283,21 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningWork.sequences
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacySequences
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacySequences_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingAnyone
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingAnyoneBounds
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingAnyoneStore
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingOne_frame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningHeader.inputSlice
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningHeader.outputSlice
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningBody.one
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.signingOne_kept
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningWork.slice
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningWork.ready
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XSequencesThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyInputSlice
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyInputSlice_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes

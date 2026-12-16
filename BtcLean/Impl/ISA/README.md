@@ -1445,6 +1445,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacySequences_of_weight](Spend/KeyHashLegacySequencesX86.lean)
   checks both x86-64 sequence loops. NONE and SINGLE clear only
   the other inputs. All modes reach the same input-slice test.
+* [Spend.KeyHashFixture.xLegacyInputSlice_of_weight](Spend/KeyHashLegacyInputSliceX86.lean)
+  checks the x86-64 ANYONECANPAY bit and both slice bounds.
+  The selected input or the full table and the edited outputs reach +593.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.
