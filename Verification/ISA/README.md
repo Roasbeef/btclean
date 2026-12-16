@@ -9133,6 +9133,28 @@ The input scripts and sequences, remaining preimage, digest and
 returned verdict lie beyond this comparison.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockPointExamples`.
 
+The [unselected record](../../BtcLean/Impl/ISA/X86/VerifyUnlockInputOther.lean)
+continues from the same comparison at +709. The empty script uses
+one CompactSize write for zero. The size test skips the payload.
+[The sequence call](../../BtcLean/Impl/ISA/X86/VerifyUnlockInputSequence.lean)
+uses the offset saved for the outpoint to read the same record's
+original sequence. R14 advances before that call. The next comparison
+returns to +324 below the count and exits to +960 at equality.
+
+[The finite traversal](../../BtcLean/Impl/ISA/X86/VerifyUnlockInputWalk.lean)
+covers any interval of unselected inputs, with four scratch choices
+per record. [From the count return](../../BtcLean/Impl/ISA/X86/VerifyUnlockInputSelected.lean)
+it runs up to the signing input. The selected outpoint adds 36 bytes.
+R14 now equals the saved index and the matching branch reaches
+`SignatureHash +397` with the checker and transaction still live.
+
+[Both fixtures](../../BtcLean/Impl/ISA/X86/VerifyUnlockInputSelectedExamples.lean)
+reach the same 123-byte preimage prefix. The version and count take
+five bytes, the first two records take 41 each and the third outpoint
+takes 36. The selected script scan and later writes, digest and
+returned verdict remain beyond this prefix.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockInputSelectedExamples`.
+
 For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
 the two pinned loads and stores copy all thirty-two special digest
 bytes. A matching guard permits the shared epilogue to restore the

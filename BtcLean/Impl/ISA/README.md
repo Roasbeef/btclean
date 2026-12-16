@@ -2475,6 +2475,12 @@ Checked claims:
   the transaction ID and output index from the same input.
   [Both fixtures](X86/VerifyUnlockPointExamples.lean) reach the
   script comparison with 41 bytes buffered and input two still selected.
+* [X86.Verify.SequencePool.KeyHash.existsSelectedPoint_of_weight](X86/VerifyUnlockInputSelectedWitness.lean)
+  reaches the selected input's script scan. Each
+  [earlier record](X86/VerifyUnlockInputOther.lean) contributes its
+  outpoint, one zero byte and the original four-byte sequence.
+  [Both examples](X86/VerifyUnlockInputSelectedExamples.lean)
+  reach input two with 123 bytes buffered.
 * [X86.Verify.SequencePool.KeyHash.existsLegacySingle_of_weight](X86/VerifyUnlockLegacySingleReach.lean)
   follows the missing-output SINGLE through the linked constant
   loads, stores, guard comparison, register restores and return.
