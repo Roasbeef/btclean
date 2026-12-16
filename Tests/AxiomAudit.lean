@@ -7238,6 +7238,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.BufferAt.canary
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.callSha
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.resumeStore
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.shaPrologueAt
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.shaStoresAt
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.shaReturnAt
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.shaPrologue
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.shaStores
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.shaWords_frame

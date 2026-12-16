@@ -3133,6 +3133,11 @@ Checked claims:
 * [RV64.VerifySplitFixture.KeyHash.callWrite](RV64/VerifyKeyHashWrite.lean)
   checks the SHA-256 constructor through its return and reaches
   Write with the copied key, eight initial words and zero count.
+* [RV64.VerifySplitFixture.KeyHash.shaPrologueAt](RV64/VerifyKeyHashShaPrologue.lean),
+  [shaStoresAt](RV64/VerifyKeyHashShaWords.lean) and
+  [shaReturnAt](RV64/VerifyKeyHashShaReturn.lean) execute the same
+  linked constructor for each accessible frame and receiver. The caller
+  supplies the canary equality and return address alignment.
 * [RV64.VerifySplitFixture.KeyHash.callSha](RV64/VerifyKeyHashShaCall.lean)
   reaches the linked SHA-256 constructor with 13 cleared words,
   a readable key, all six executable hash images and the original

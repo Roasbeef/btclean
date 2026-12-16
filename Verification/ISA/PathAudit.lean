@@ -26981,6 +26981,23 @@ run_cmd
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.callSha then
       for (caller, parts) in [
+          (``ISA.RV64.VerifySplitFixture.KeyHash.shaPrologue, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.shaPrologueAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.shaStores, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.shaStoresAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.shaReturn, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.shaReturnAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.shaPrologueAt, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.resumeStore]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.shaStoresAt, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.resumeStore]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.shaReturnAt, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.resumeStore])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.callSha then
+      for (caller, parts) in [
           (n, [``ISA.RV64.VerifySplitFixture.KeyHash.beginSha,
             ``ISA.RV64.VerifySplitFixture.KeyHash.BufferAt.helpers,
             ``ISA.RV64.VerifySplitFixture.KeyHash.Published.constructorEntry,

@@ -42,6 +42,29 @@ def shaWords (m : Memory) (ctx : Word) : Memory :=
   let g := storeLE 4 f (ctx + 24) (shaWord 6)
   storeLE 4 g (ctx + 28) (shaWord 7)
 
+/-- The constructor writes the eight initial words to any receiver
+with aligned writable slots. It preserves every register except x15. -/
+theorem shaStoresAt {ctx : Word}
+    (mapped : Text.Mapped coreRV64Sha256CtorBase coreRV64Sha256Ctor m)
+    (ex : TextAccess permissions coreRV64Sha256CtorBase coreRV64Sha256Ctor.size)
+    (receiver : r 10 = ctx)
+    (room : ∀ off : Word, off ∈ [0, 4, 8, 12, 16, 20, 24, 28] →
+      DataAccess permissions.writable (ctx + off) 4) :
+    CheckedArrives permissions ⟨coreRV64Sha256CtorBase + 14, r, m⟩ (fun t =>
+      t.pc = coreRV64Sha256CtorBase + 96 ∧
+      (∀ j, j ≠ 15 → t.regs j = r j) ∧ t.mem = shaWords m (r 10)) := by
+  iterate 8
+    rv_window mapped ex
+    refine resumeStore ex ?_ mapped ?_
+    · rw [receiver]
+      first | (apply room; decide) | simpa using room 0 (by decide)
+    clear mapped
+    intro mapped
+  refine ⟨_, .refl, rfl, ?_, ?_⟩
+  · intro j hj
+    simp (config := { decide := true }) only [put_apply, ↓reduceIte, ite_eq_right hj]
+  rfl
+
 /-- The constructor reaches the link save after writing all eight
 initial words, without changing the pointer in x14 or the link. -/
 theorem shaStores (mapped : Text.Mapped coreRV64Sha256CtorBase coreRV64Sha256Ctor m)
@@ -50,15 +73,10 @@ theorem shaStores (mapped : Text.Mapped coreRV64Sha256CtorBase coreRV64Sha256Cto
     CheckedArrives permissions ⟨coreRV64Sha256CtorBase + 14, r, m⟩ (fun t =>
       t.pc = coreRV64Sha256CtorBase + 96 ∧
       (∀ j, j ≠ 15 → t.regs j = r j) ∧ t.mem = shaWords m (r 10)) := by
-  iterate 8
-    rv_window mapped ex
-    refine resumeStore ex (by rw [receiver]; exact ⟨by decide, writable (by decide) (by decide)⟩)
-      mapped ?_
-    clear mapped
-    intro mapped
-  refine ⟨_, .refl, rfl, ?_, ?_⟩
-  · intro j hj
-    simp (config := { decide := true }) only [put_apply, ↓reduceIte, ite_eq_right hj]
-  rfl
+  apply shaStoresAt mapped ex receiver
+  intro off member
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+  rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    exact ⟨by decide, writable (by decide) (by decide)⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

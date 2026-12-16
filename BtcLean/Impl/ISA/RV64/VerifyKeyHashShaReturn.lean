@@ -30,6 +30,52 @@ and records zero input bytes in the receiver. -/
 def finishSha (m : Memory) (link : Word) : Memory :=
   store64 (store64 m (child sp + -8) link) (child sp + 1448) 0
 
+/-- The last constructor stores save the return link and clear the byte count. -/
+def shaClose (m : Memory) (base ctx link : Word) : Memory :=
+  store64 (store64 m (base + 24) link) (ctx + 96) 0
+
+/-- With the guard intact and disjoint stack and receiver fields,
+the constructor returns to its caller and clears the byte count. -/
+theorem shaReturnAt {base ctx : Word}
+    (mapped : Text.Mapped coreRV64Sha256CtorBase coreRV64Sha256Ctor m)
+    (ex : TextAccess permissions coreRV64Sha256CtorBase coreRV64Sha256Ctor.size)
+    (top : r 2 = base) (receiver : r 10 = ctx) (ptr : r 14 = 0x6028)
+    (even : r 1 &&& ~~~1 = r 1)
+    (guard : readLE m (base + 8) 8 = readLE m 0x6028 8)
+    (save : DataAccess permissions.writable (base + 24) 8)
+    (count : DataAccess permissions.writable (ctx + 96) 8)
+    (check : DataAccess permissions.readable (base + 8) 8)
+    (reload : DataAccess permissions.readable (base + 24) 8)
+    (localGuard : DisjointRead (ctx + 96) 8 (base + 8) 8)
+    (localLink : DisjointRead (ctx + 96) 8 (base + 24) 8)
+    (cellLink : DisjointRead (base + 24) 8 0x6028 8)
+    (cellCount : DisjointRead (ctx + 96) 8 0x6028 8) :
+    CheckedArrives permissions ⟨coreRV64Sha256CtorBase + 96, r, m⟩ (fun t =>
+      t.pc = r 1 ∧ t.regs 2 = base + 32 ∧
+      (∀ j, j ∉ [1, 2, 13, 15] → t.regs j = r j) ∧
+      t.mem = shaClose m base ctx (r 1)) := by
+  rv_window mapped ex
+  rw [top]
+  refine resumeStore ex save mapped ?_
+  intro spill
+  rv_window spill ex
+  rw [receiver]
+  refine resumeStore ex count spill ?_
+  intro cleared
+  rv_window cleared ex
+  rw [top, ptr]
+  refine ⟨check, access (by decide), ?_⟩
+  rw [localGuard.read_store, DisjointRead.read_field _ _ _ _ _ _ _ (by decide),
+    cellCount.read_store, cellLink.read_store, guard, ite_eq_right (by simp)]
+  rv_window cleared ex
+  rw [top]
+  refine ⟨reload, ?_⟩
+  rw [localLink.read_store, Scan.read_eight, even]
+  refine ⟨_, .refl, rfl, rfl, ?_, rfl⟩
+  intro j hj
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+  simp (disch := omega) only [put_apply, ite_eq_right, ite_true]
+
 /-- The constructor clears the byte count, checks the guard
 against the saved copy and returns through the reloaded link. -/
 theorem shaReturn (mapped : Text.Mapped coreRV64Sha256CtorBase coreRV64Sha256Ctor m)
@@ -40,36 +86,12 @@ theorem shaReturn (mapped : Text.Mapped coreRV64Sha256CtorBase coreRV64Sha256Cto
     CheckedArrives permissions ⟨coreRV64Sha256CtorBase + 96, r, m⟩ (fun t =>
       t.pc = coreRV64EvalScriptBase + 13000 ∧ t.regs 2 = child sp ∧
       (∀ j, j ∉ [1, 2, 13, 15] → t.regs j = r j) ∧ t.mem = finishSha m (r 1)) := by
-  iterate 2
-    rv_window mapped ex
-    refine resumeStore ex (by
-      first | rw [top] | rw [receiver]
-      exact ⟨by decide, writable (by decide) (by decide)⟩) mapped ?_
-    clear mapped
-    intro mapped
-  rv_window mapped ex
-  rw [top, ptr, receiver]
-  refine ⟨access (by decide), access (by decide), ?_⟩
-  rw [show storeLE 8 (storeLE 8 m (child sp + -32 + 24) (r 1))
-        (child sp + 1352 + 96) 0 = finishSha m (r 1) from rfl,
-    show child sp + -32 + 8 = child sp + -24 from rfl]
-  have saved : readLE (finishSha m (r 1)) (child sp + -24) 8 = readLE m (child sp + -24) 8 := by
-    simp (disch := decide) only [finishSha, store64, DisjointRead.read_field]
-  have value : readLE (finishSha m (r 1)) 0x6028 8 = readLE m 0x6028 8 := by
-    unfold finishSha
-    rw [DisjointRead.read_store (away (by decide)), DisjointRead.read_store (away (by decide))]
-  rw [saved, value, guard, ite_eq_right (by simp)]
-  rw [top, receiver] at mapped
-  change Text.Mapped _ _ (finishSha m (r 1)) at mapped
-  rv_window mapped ex
-  rw [top]
-  refine ⟨access (by decide), ?_⟩
-  have ra : readLE (finishSha m (r 1)) (child sp + -8) 8 = r 1 := by
-    rw [finishSha, store64, DisjointRead.read_field _ _ _ _ _ _ _ (by decide), readLE_store64]
-  rw [show child sp + -32 + 24 = child sp + -8 from rfl, ra, link]
-  refine ⟨_, .refl, rfl, rfl, ?_, rfl⟩
-  intro j hj
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
-  simp (disch := omega) only [put_apply, ite_eq_right, ite_true]
+  have even : r 1 &&& ~~~1 = r 1 := by rw [link]; decide
+  have result := shaReturnAt mapped ex top receiver ptr even guard
+    ⟨by decide, writable (by decide) (by decide)⟩
+    ⟨by decide, writable (by decide) (by decide)⟩ (access (by decide)) (access (by decide))
+    (away (by decide)) (away (by decide)) (away (by decide)) (away (by decide))
+  obtain ⟨out, path, pc, stack, kept, memory⟩ := result
+  exact ⟨out, path, pc.trans link, stack, kept, memory⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

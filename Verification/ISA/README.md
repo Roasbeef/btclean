@@ -6282,6 +6282,12 @@ copied key and their difference as the length. The proof stops
 at the method entry. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWrite`.
 
+The [RV64 constructor](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashShaPrologue.lean)
+uses the stack and destination from the caller. The proof checks the
+guard load, the eight initialization stores, the byte count and the
+return to the saved link. HASH160 and transaction signing allocate
+different receivers and use the same instruction proof.
+
 The [RV64 SHA-256 constructor call](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashShaCall.lean)
 clears thirteen words at stack offset 1352 and calls `0x66eb06`
 with that address in x10 and a link to `EvalScript + 13000`.
