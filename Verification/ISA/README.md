@@ -10069,6 +10069,23 @@ to ECDSA on the original signature and digest. The two public
 theorems retain the service contracts and caller restoration.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockShortWide`.
 
+[Both x86-64 copies](../../BtcLean/Impl/ISA/X86/EvalPubKeyTinyCopy.lean)
+also cover one to seven significant bytes. A single-byte field uses
+one store. Two or three bytes use a trailing halfword. Four through
+seven use two four-byte stores. Each overlapping store reads from
+the original disjoint source.
+
+[The public theorems](../../BtcLean/Impl/ISA/X86/VerifyUnlockTinyPublic.lean)
+therefore cover one through 32 significant bytes per short-form
+integer on the same two hash routes. For strict DER, the
+[independent successful parse](../../BtcLean/Impl/ISA/X86/VerifyUnlockTinyStrict.lean)
+supplies the bounds. The method-one [examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockTinyExamples.lean)
+use concrete object representations. A padded high scalar accepts,
+and two one-byte integers reject after parsing. Both give restored
+caller registers and the public status for every admitted SHA scratch
+choice. The runtime and crypto services remain explicit.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockTinyStrict BtcLean.Impl.ISA.X86.VerifyUnlockTinyExamples`.
+
 For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
 the two pinned loads and stores copy all thirty-two special digest
 bytes. A matching guard permits the shared epilogue to restore the

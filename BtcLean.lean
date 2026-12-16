@@ -2046,6 +2046,14 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockShortTrace
 import BtcLean.Impl.ISA.X86.VerifyUnlockShortResult
 import BtcLean.Impl.ISA.X86.VerifyUnlockShortPublic
 import BtcLean.Impl.ISA.X86.VerifyUnlockShortWide
+import BtcLean.Impl.ISA.X86.EvalPubKeyTinyStart
+import BtcLean.Impl.ISA.X86.EvalPubKeyTinyStores
+import BtcLean.Impl.ISA.X86.EvalPubKeyTinyFour
+import BtcLean.Impl.ISA.X86.EvalPubKeyTinyByte
+import BtcLean.Impl.ISA.X86.EvalPubKeyTinyCopy
+import BtcLean.Impl.ISA.X86.VerifyUnlockTinyPublic
+import BtcLean.Impl.ISA.X86.VerifyUnlockTinyStrict
+import BtcLean.Impl.ISA.X86.VerifyUnlockTinyExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionExample
 import BtcLean.Impl.ISA.X86.EvalLegacyOne
 import BtcLean.Impl.ISA.X86.EvalLegacyConstant
