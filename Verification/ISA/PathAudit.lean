@@ -1541,6 +1541,9 @@ import BtcLean.Impl.ISA.WriterInfo
 import BtcLean.Impl.ISA.WriterTable
 import BtcLean.Impl.ISA.HashInitial
 import BtcLean.Impl.ISA.SerializerWord
+import BtcLean.Impl.ISA.ShaStream
+import BtcLean.Impl.ISA.ShaStreamStore
+import BtcLean.Impl.ISA.ShaStreamWrite
 import BtcLean.Impl.ISA.SerializerChannel
 import BtcLean.Impl.ISA.TxTypeInfo
 import BtcLean.Impl.ISA.TrueInfo
@@ -2139,6 +2142,42 @@ run_cmd checkDirectEdges [
       (``ISA.SerializerWord.read32, ``Btcd.RiscV.readLE),
       (``ISA.SerializerWord.read32, ``BtcLean.Serialize.Codec.encode),
       (``ISA.SerializerWord.read32, ``BtcLean.Serialize.encodeBitVecLE),
+      (``ISA.ShaStream.words, ``Btcd.RiscV.readLE),
+      (``ISA.ShaStream.buffered, ``ISA.ShaReply.argument),
+      (``ISA.ShaStream.buffered, ``Btcd.RiscV.readLE),
+      (``ISA.ShaStream.finish, ``ISA.ShaStream.words),
+      (``ISA.ShaStream.finish, ``ISA.ShaStream.buffered),
+      (``ISA.ShaStream.finish, ``BtcLean.Sha256.absorb),
+      (``ISA.ShaStream.finish, ``BtcLean.Sha256.padding),
+      (``ISA.ShaStream.finish, ``BtcLean.Sha256.stateBytes),
+      (``ISA.ShaStream.finish, ``Btcd.RiscV.readLE),
+      (``ISA.ShaStream.At.of_initial, ``ISA.HashInitial),
+      (``ISA.ShaStream.At.of_initial, ``BtcLean.Sha256.running_nil),
+      (``ISA.ShaStream.At.finish, ``ISA.ShaStream.At.words),
+      (``ISA.ShaStream.At.finish, ``ISA.ShaStream.At.buffered),
+      (``ISA.ShaStream.At.finish, ``ISA.ShaStream.At.total),
+      (``ISA.ShaStream.At.finish, ``BtcLean.Sha256.sha256_eq_running),
+      (``ISA.ShaStream.publish, ``Btcd.RiscV.storeLE),
+      (``ISA.ShaStream.publish, ``ISA.LegacyBuffer.replace),
+      (``ISA.ShaStream.publish_frame, ``ISA.ShaStream.publish),
+      (``ISA.ShaStream.publish_frame, ``ISA.Scan.Framed),
+      (``ISA.ShaStream.write, ``ISA.ShaStream.words),
+      (``ISA.ShaStream.write, ``ISA.ShaStream.buffered),
+      (``ISA.ShaStream.write, ``ISA.ShaReply.argument),
+      (``ISA.ShaStream.write, ``BtcLean.Sha256.absorb),
+      (``ISA.ShaStream.write, ``BtcLean.Sha256.pending),
+      (``ISA.ShaStream.write, ``Btcd.RiscV.readLE),
+      (``ISA.ShaStream.write, ``ISA.ShaStream.publish),
+      (``ISA.ShaStream.write_frame, ``ISA.ShaStream.publish_frame),
+      (``ISA.ShaStream.At.write, ``ISA.ShaStream.publish_at),
+      (``ISA.ShaStream.At.write, ``ISA.ShaStream.At.buffered),
+      (``ISA.ShaStream.At.write, ``ISA.ShaStream.At.words),
+      (``ISA.ShaStream.At.write, ``ISA.ShaStream.At.total),
+      (``ISA.ShaStream.At.write, ``BtcLean.Sha256.running_append),
+      (``ISA.ShaStream.At.write, ``BtcLean.Sha256.pending_append),
+      (``ISA.ShaStream.At.finish_write, ``ISA.ShaStream.At.write),
+      (``ISA.ShaStream.At.finish_write, ``ISA.ShaStream.At.finish),
+      (``ISA.ShaStream.At.finish_write, ``BtcLean.Sha256.sha256),
       (``ISA.SerializerChannel.addresses, ``ISA.SerializerChannel.channel),
       (``ISA.SerializerChannel.addresses, ``ISA.SerializerChannel.buffer),
       (``ISA.SerializerChannel.uninitialized, ``ISA.SerializerChannel.addresses),

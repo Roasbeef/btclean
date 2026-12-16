@@ -49,6 +49,23 @@ concrete function buys instead is computation: a verified decoder plus a
 computable hash is what lets a real block's merkle root or a header's
 proof-of-work be checked, not just asserted.
 
+## Incremental SHA-256
+
+[Block processing](Sha256Blocks.lean) and [streaming](Sha256Stream.lean)
+factor the same SHA-256 computation at the boundary of any complete block.
+
+Checked claims:
+
+- `Sha256.absorb_append` resumes after a block-aligned prefix.
+- `Sha256.running_append` and `Sha256.pending_append` cover arbitrary
+  splits, including empty writes and writes that cross block boundaries.
+- `Sha256.sha256_eq_running` recovers the full digest from the eight
+  current words, pending bytes and total byte count.
+
+A transaction writer can supply fields one at a time. The digest then
+commits to the same bytes as the whole-message function, regardless of
+where the writer split the fields.
+
 ## `BtcLean.Merkle`
 
 Bitcoin's merkle tree, as a tree — the platonic spec, with the root computation

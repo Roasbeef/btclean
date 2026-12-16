@@ -10,6 +10,8 @@ import BtcLean.Serialize.CompactSize
 import BtcLean.Crypto.Collision
 import BtcLean.Crypto.Hash256
 import BtcLean.Crypto.Sha256
+import BtcLean.Crypto.Sha256Blocks
+import BtcLean.Crypto.Sha256Stream
 import BtcLean.Crypto.Sha1
 import BtcLean.Crypto.Ripemd160
 import BtcLean.Crypto.Hash160
@@ -3504,6 +3506,9 @@ import BtcLean.Impl.ISA.WriterInfo
 import BtcLean.Impl.ISA.WriterTable
 import BtcLean.Impl.ISA.HashInitial
 import BtcLean.Impl.ISA.SerializerWord
+import BtcLean.Impl.ISA.ShaStream
+import BtcLean.Impl.ISA.ShaStreamStore
+import BtcLean.Impl.ISA.ShaStreamWrite
 import BtcLean.Impl.ISA.SerializerChannel
 import BtcLean.Impl.ISA.TxTypeInfo
 import BtcLean.Impl.ISA.TrueInfo

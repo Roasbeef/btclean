@@ -880,6 +880,10 @@ Checked claims:
   its pointer type. [WriterInfo](WriterInfo.lean) recovers the linked
   hash methods and writer assertion on each target. The
   [modeled writer table](WriterTable.lean) changes only its four words.
+* [ShaStream.At.write](ShaStreamWrite.lean) extends the input represented
+  by a [SHA-256 receiver](ShaStream.lean) using its real count and source
+  bytes. [ShaStream.publish_frame](ShaStreamStore.lean) confines the model's
+  writes to that receiver. `ShaStream.At.finish` gives the hash of the stream.
 * [HashInitial.of_pairs](HashInitial.lean) recovers all eight
   SHA-256 initial words from the digest object's four packed reads.
 * [SerializerWord.read32](SerializerWord.lean) identifies the four

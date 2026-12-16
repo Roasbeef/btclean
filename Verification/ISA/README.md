@@ -949,6 +949,18 @@ proof recovers both type pointers, a zero word and the Write address.
 The caller must establish the cache contents and reach the lookup.
 Replay with `lake build BtcLean.Impl.ISA.ShaTypeInfo BtcLean.Impl.ISA.WriterInfo BtcLean.Impl.ISA.WriterTable`.
 
+The [streaming SHA model](../../BtcLean/Impl/ISA/ShaStreamWrite.lean)
+reads the incoming slice, eight chaining words, pending prefix and total
+byte count. The 120-byte Go receiver uses little-endian words and a zero
+SHA-224 selector. Only occupied buffer bytes affect the result. With the
+total byte count below 2^64, finalization agrees with hashing the full
+concatenation through [Lean SHA-256](../../BtcLean/Crypto/Sha256Stream.lean).
+The model preserves unused buffer bytes. Callers supply measured entry,
+permissions, ABI and frame conditions. The linked SHA implementation
+remains outside this primitive model.
+
+Replay with `lake build BtcLean.Impl.ISA.ShaStreamWrite`.
+
 The [digest-state check](../../BtcLean/Impl/ISA/HashInitial.lean)
 unpacks four little-endian words into the eight initial SHA-256
 values used by the Lean hash. The other 88 bytes must be zero.
