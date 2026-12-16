@@ -305,12 +305,13 @@ func evalConstant(name string) bool {
 // Use the complete-object constructor for each hash context. The
 // base-object constructor is an alias at the same linked address.
 const (
-	coreShaCtor        = "_ZN7CSHA256C1Ev"
-	coreShaWrite       = "_ZN7CSHA2565WriteEPKhm"
-	coreShaFinalize    = "_ZN7CSHA2568FinalizeEPh"
-	coreRipemdCtor     = "_ZN10CRIPEMD160C1Ev"
-	coreRipemdWrite    = "_ZN10CRIPEMD1605WriteEPKhm"
-	coreRipemdFinalize = "_ZN10CRIPEMD1608FinalizeEPh"
+	coreShaCtor          = "_ZN7CSHA256C1Ev"
+	coreWriteCompactSize = "_Z16WriteCompactSizeI10HashWriterEvRT_m"
+	coreShaWrite         = "_ZN7CSHA2565WriteEPKhm"
+	coreShaFinalize      = "_ZN7CSHA2568FinalizeEPh"
+	coreRipemdCtor       = "_ZN10CRIPEMD160C1Ev"
+	coreRipemdWrite      = "_ZN10CRIPEMD1605WriteEPKhm"
+	coreRipemdFinalize   = "_ZN10CRIPEMD1608FinalizeEPh"
 )
 
 var coreSymbols = []string{
@@ -323,7 +324,7 @@ var coreSymbols = []string{
 	coreSignatureHash, coreVerifyECDSASignature, corePubKeyVerify, coreParseDerLax,
 	coreSecpPubKeyParse, coreSecpParseCompact, coreSecpSignatureNormalize, coreSecpVerify,
 	coreSecpContextSlot, coreSecpContext, coreLegacyOne,
-	coreShaCtor, coreShaWrite, coreShaFinalize,
+	coreShaCtor, coreShaWrite, coreShaFinalize, coreWriteCompactSize,
 	coreRipemdCtor, coreRipemdWrite, coreRipemdFinalize,
 }
 
@@ -538,7 +539,7 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 
 // symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, move, coreHash, coreStack, coreSignature *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, move, coreHash, coreStack, coreSignature, coreCompact *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -814,6 +815,8 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = coreSignature, "CheckPubKeyEncoding"
 	case checkECDSASignature:
 		dst, suffix = coreSignature, "CheckECDSASignature"
+	case coreWriteCompactSize:
+		dst, suffix = coreCompact, "WriteCompactSize"
 	case coreSignatureHash:
 		dst, suffix = coreSignature, "SignatureHash"
 	case coreVerifyECDSASignature:
@@ -995,7 +998,7 @@ func (t target) libraryStub(f *elf.File, dst *bytes.Buffer, name, suffix string)
 	}
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, move, coreHash, coreStack, coreSignature *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, move, coreHash, coreStack, coreSignature, coreCompact *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -1165,7 +1168,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, move, coreHash, coreStack, coreSignature, s, body)
+			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, move, coreHash, coreStack, coreSignature, coreCompact, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -1178,7 +1181,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, move, hash, coreStack, coreSignature bytes.Buffer
+	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, move, hash, coreStack, coreSignature, coreCompact bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -1293,6 +1296,16 @@ namespace BtcLean.Impl.ISA.SpendImages
 
 namespace BtcLean.Impl.ISA.SpendImages
 `)
+	coreCompact.WriteString(`/-!
+  # Core's CompactSize writer for HashWriter
+
+  The legacy signature path writes transaction counts to a SHA-256
+  receiver. These functions bind the two linked implementations to
+  the executable bytes in the pinned Linux images.
+-/
+
+namespace BtcLean.Impl.ISA.EvalImages
+`)
 	coreSignature.WriteString(`/-!
   # Linked Bitcoin Core EvalChecksig helpers
 
@@ -1351,7 +1364,7 @@ namespace BtcLean.Impl.ISA.EvalImages
 set_option maxRecDepth 65536
 `)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &move, &hash, &coreStack, &coreSignature)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &move, &hash, &coreStack, &coreSignature, &coreCompact)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
@@ -1366,9 +1379,11 @@ set_option maxRecDepth 65536
 	witness.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	hash.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreStack.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
+	coreCompact.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreSignature.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	interpreter.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	for path, data := range map[string][]byte{
+		"../../BtcLean/Impl/ISA/CoreCompactImages.lean":      coreCompact.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreSignatureImages.lean":    coreSignature.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreStackImages.lean":        coreStack.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreHashImages.lean":         hash.Bytes(),

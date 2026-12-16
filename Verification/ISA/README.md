@@ -1049,6 +1049,13 @@ the zero BSS value. Runtime initialization, channel internals and
 the machine caller are separate obligations.
 Replay with `lake build BtcLean.Impl.ISA.SerializerChannel`.
 
+[CoreCompactImages](../../BtcLean/Impl/ISA/CoreCompactImages.lean)
+binds the CompactSize writer specialized for `HashWriter`. The two
+pinned functions start at 0x11d2da on RV64 (214 bytes) and 0x20d890
+on x86-64 (277 bytes). Each linked caller must reach that entry and
+supply the receiver and count.
+Replay with `lake build BtcLean.Impl.ISA.CoreCompactImages`.
+
 [CoreSignatureImages](../../BtcLean/Impl/ISA/CoreSignatureImages.lean)
 binds the linked EvalChecksig helpers at 0x648b40 on RV64 (772 bytes)
 and 0x828f10 on x86-64 (1,029 bytes). The same pins cover the CScript
