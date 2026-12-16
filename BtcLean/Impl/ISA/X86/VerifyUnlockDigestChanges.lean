@@ -66,9 +66,9 @@ theorem DigestChanges.byte {a : Word} (h : DigestChanges m heap)
 
 /-- The restored R13 still names the original shortened signature
 and R15 points at all bytes of the second push. -/
-theorem DigestChanges.operands
+theorem DigestChanges.operandsAt {method : UInt8}
     (h : DigestChanges d.mem out.mem)
-    (decision : LegacyDecision tx i coin hash signature key ptr address array 1 v u t d)
+    (decision : LegacyDecision tx i coin hash signature key ptr address array method v u t d)
     (ret : Restored permissions t r out)
     (bound : signature.length ≤ 520) (shape : Spend.HasKeyShape key) :
     Core.Output.Holds out.mem (out.regs 13) (payload 4)
@@ -99,5 +99,16 @@ theorem DigestChanges.operands
     ((decision.choice.frame.byte saved (hj.trans_le fit)).trans
       (decision.entry.reached.localKey j hj))
   all_goals rw [call.args.2.1]; exact separate (by decide) (by decide) (by decide)
+
+/-- The method-one caller retains the shortened signature and complete key. -/
+theorem DigestChanges.operands
+    (h : DigestChanges d.mem out.mem)
+    (decision : LegacyDecision tx i coin hash signature key ptr address array 1 v u t d)
+    (ret : Restored permissions t r out)
+    (bound : signature.length ≤ 520) (shape : Spend.HasKeyShape key) :
+    Core.Output.Holds out.mem (out.regs 13) (payload 4)
+      (payload 4 + word signature.length) signature.dropLast ∧
+      ∀ j, ∀ hj : j < key.length, out.mem (out.regs 15 + word j) = key[j].toBitVec :=
+  h.operandsAt decision ret bound shape
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

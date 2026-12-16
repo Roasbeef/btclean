@@ -43,9 +43,9 @@ variable {replies : Fin 3 → Memory}
 
 /-- The six saved register words and the return address come from
 the original hash entry, before serialization started. -/
-theorem DigestWritten.saved
-    (h : DigestWritten tx i coin hash signature s r replies)
-    (decision : LegacyDecision tx i coin hash signature key ptr address array 1 v u t d)
+theorem DigestWrites.saved {method : UInt8}
+    (h : DigestWrites s.mem r.mem)
+    (decision : LegacyDecision tx i coin hash signature key ptr address array method v u t d)
     (before : SerializerFrame d.mem s.mem) :
     readLE r.mem (hashSP + 744) 8 = t.regs 3 ∧ readLE r.mem (hashSP + 752) 8 = t.regs 5 ∧
       readLE r.mem (hashSP + 760) 8 = t.regs 12 ∧ readLE r.mem (hashSP + 768) 8 = t.regs 13 ∧
@@ -60,7 +60,7 @@ theorem DigestWritten.saved
   have e : DisjointRead digestBuffer 32 (hashSP + 744) 56 :=
     separate (by decide) (by decide) (by decide)
   have same (j : Nat) (bound : j + 8 ≤ 56) :=
-    (h.frame _ _ (b.field j 8 bound) (c.field j 8 bound) (e.field j 8 bound)).trans
+    (h _ _ (b.field j 8 bound) (c.field j 8 bound) (e.field j 8 bound)).trans
       (before _ _ (a.field j 8 bound))
   obtain ⟨bx, bp, s12, s13, s14, s15⟩ := decision.choice.saves
   exact ⟨(same 0 (by decide)).trans bx, (same 8 (by decide)).trans bp,
@@ -68,6 +68,17 @@ theorem DigestWritten.saved
     (same 32 (by decide)).trans s14, (same 40 (by decide)).trans s15,
     (same 48 (by decide)).trans (decision.choice.frame _ _
       (separate (by decide) (by decide) (by decide)))⟩
+
+/-- The method-one result retains the original saved registers and return word. -/
+theorem DigestWritten.saved
+    (h : DigestWritten tx i coin hash signature s r replies)
+    (decision : LegacyDecision tx i coin hash signature key ptr address array 1 v u t d)
+    (before : SerializerFrame d.mem s.mem) :
+    readLE r.mem (hashSP + 744) 8 = t.regs 3 ∧ readLE r.mem (hashSP + 752) 8 = t.regs 5 ∧
+      readLE r.mem (hashSP + 760) 8 = t.regs 12 ∧ readLE r.mem (hashSP + 768) 8 = t.regs 13 ∧
+      readLE r.mem (hashSP + 776) 8 = t.regs 14 ∧ readLE r.mem (hashSP + 784) 8 = t.regs 15 ∧
+      readLE r.mem (hashSP + 792) 8 = readLE t.mem (hashSP + 792) 8 :=
+  h.frame.saved decision before
 
 /-- The actual guard test, pops and RET at +1107 restore the entry
 ABI and return to the original signature checker with RAX pointing

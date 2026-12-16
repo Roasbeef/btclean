@@ -2664,6 +2664,9 @@ Checked claims:
   The measured return reports the independent clear-flags Script
   verdict for a parsed key and two in-range, full-width scalars
   with nonzero first bytes.
+* [DigestWrites.saved](X86/VerifyUnlockDigestLeave.lean) restores
+  the caller's saved words for every signing mode. The [same frame](X86/VerifyUnlockDigestChanges.lean)
+  preserves the key and shortened signature.
 * [DigestEntry.transfer](X86/VerifyUnlockDigestTransfer.lean)
   uses the checked Finalize call and the original receiver. The
   loaded writer and reset images supply the same service sequence

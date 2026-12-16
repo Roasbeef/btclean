@@ -12112,6 +12112,8 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.DigestWrites.caller
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.OutputSource.digested
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.DigestWrites.iv
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.DigestWrites.saved
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.DigestChanges.operandsAt
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.DigestWritten.saved
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.DigestWritten.leave
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.DigestAt.argument
