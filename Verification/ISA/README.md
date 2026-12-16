@@ -729,6 +729,16 @@ number and sequence give their wire encodings. The linked callers must
 establish the pointer, actual copies and buffer updates separately.
 Replay with `lake build BtcLean.Impl.ISA.Core.LegacyOutpoint BtcLean.Impl.ISA.Core.LegacyRecordPoint`.
 
+[The x86-64 first outpoint](../../BtcLean/Impl/ISA/X86/VerifyUnlockModePointReach.lean)
+uses the original table and the 104-byte stride on either branch. The
+[isolated 0x81 example](../../BtcLean/Impl/ISA/X86/VerifyUnlockModePointExample.lean)
+retains offset 208 for the original third input with cursor zero. Five
+independent scratch choices cover the version, count and two outpoint
+writes. The context contains the exact 37-byte and 41-byte signing
+prefixes at +364 and +392. The next offset store has a separate checked
+claim.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockModePointExample`.
+
 [Both x86-64 count arms](../../BtcLean/Impl/ISA/X86/EvalLegacyModeCount.lean)
 lead to the same CompactSize service. ANYONECANPAY reaches +283
 with RBP still holding the mask. The full-vector call reaches +2130

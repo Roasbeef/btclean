@@ -2894,6 +2894,10 @@ Checked claims:
   the signing prefixes after each transaction ID and output number in
   method one. [InputAt.txid](Core/LegacyOutpoint.lean) and the scalar
   copy lemmas give the corresponding bytes from each Core record.
+* [KeyHash.reachModePoint_of_weight](X86/VerifyUnlockModePointReach.lean)
+  writes the first effective outpoint for each regular signing method.
+  The [0x81 example](X86/VerifyUnlockModePointExample.lean) records
+  37 and 41 bytes from the original third input at effective position zero.
 * [KeyHash.reachModeCount_of_weight](X86/VerifyUnlockModeCountReach.lean)
   reaches the selected CompactSize return. The
   [witness](X86/VerifyUnlockModeCountWitness.lean) includes both
