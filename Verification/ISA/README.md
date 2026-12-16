@@ -3812,6 +3812,16 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyScriptLength_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyScriptLengthRV64.lean)
+The RV64 input writer passes the three measured script fields
+to WriteVarBytesBuf. It saves the full slice, sends the actual length
+through WriteVarIntBuf and checks both caller links after its SHA
+reply. The receiver at +86 contains the prior outpoint and the exact
+count, including zero on an omitted input. The separate payload call
+and return blocks are checked individually here. This prefix ends
+before invoking the payload writer.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyScriptLengthRV64`.
+
 [KeyHashFixture.rvLegacyOutpoint_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutpointRV64.lean)
 On RV64, the outpoint helper reads the 32-bit output index
 from the same copied row as the previous hash. Its checked stores
