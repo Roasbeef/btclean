@@ -2820,6 +2820,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.reject_bad_shape_four_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVParseRejects.witness
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XParseRejects.witness
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.parsedFields
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.parsedShape
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.SinglePairRuns.witness
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.single_pair_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.agree_single_pair_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_agree_four
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_agree_four
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.parsedPair_examples
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.reject_single_four_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.SingleRejections.witness
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.parsedSingleton_rejects_four

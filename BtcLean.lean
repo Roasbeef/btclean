@@ -3645,6 +3645,11 @@ import BtcLean.Impl.ISA.Spend.KeyHashRejections
 import BtcLean.Impl.ISA.Spend.KeyHashBadShape
 import BtcLean.Impl.ISA.Spend.KeyHashParseExitRV64
 import BtcLean.Impl.ISA.Spend.KeyHashParseExitX86
+import BtcLean.Impl.ISA.Spend.KeyHashParsedPair
+import BtcLean.Impl.ISA.Spend.KeyHashSinglePairFour
+import BtcLean.Impl.ISA.Spend.KeyHashPairReadbacks
+import BtcLean.Impl.ISA.Spend.KeyHashPairAgreement
+import BtcLean.Impl.ISA.Spend.LegacyHashPairFour
 import BtcLean.Impl.ISA.Spend.KeyHashSingleRejections
 import BtcLean.Impl.ISA.Spend.LegacyHashRejectedFour
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyWitnessX86

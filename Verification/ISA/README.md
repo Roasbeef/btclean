@@ -430,6 +430,27 @@ verification. These two independent Script results give the expected
 verdicts for the linked proofs. Replay both with
 `lake build BtcLean.Impl.ISA.Spend.LegacyHashInvalidPair`.
 
+The [four parsed returns](../../BtcLean/Impl/ISA/Spend/KeyHashPairAgreement.lean)
+share the same selected input, ordered spent coins, two unlocking
+pushes and matching P2PKH key. The block meets the weight limit, the
+flags are clear and SINGLE selects an absent output. Both 32-byte
+signature fields have nonzero leading bytes and values below the
+group order. [The field proof](../../BtcLean/Impl/ISA/Spend/KeyHashParsedPair.lean)
+supplies the common parser facts. The verdict stays unconstrained
+until the independent signature check.
+
+[All four paths](../../BtcLean/Impl/ISA/Spend/KeyHashSinglePairFour.lean)
+use the stated runtime and crypto contracts. Each Core path needs a
+faithful representation for points and signature objects. The
+[return witnesses](../../BtcLean/Impl/ISA/Spend/KeyHashPairReadbacks.lean)
+read the btcd nil-error tests and Core return bits. Core writes zero
+to the error slot on acceptance and two on rejection. In the
+[paired examples](../../BtcLean/Impl/ISA/Spend/LegacyHashPairFour.lean),
+both signatures parse and the key commitment matches. Only the first
+signature passes ECDSA. The concrete encoding witnesses the service
+laws and leaves the library internals outside this proof.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashPairFour`.
+
 The [four parser-failure returns](../../BtcLean/Impl/ISA/Spend/KeyHashSingleRejections.lean)
 use a key of recognized shape that matches the locking commitment. The
 selected SINGLE input has no corresponding output. Either the key

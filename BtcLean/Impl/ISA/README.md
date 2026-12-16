@@ -2695,6 +2695,14 @@ Checked claims:
   the same key commitment and hash type. Both parsers succeed on
   the key and strict DER signature. The ECDSA equation fails and
   `invalidSingle_rejects` proves that `scriptCheck` rejects.
+* [KeyHashFixture.agree_single_pair_four_of_weight](Spend/KeyHashPairAgreement.lean)
+  proves that both btcd and Core return `scriptCheck` on both targets.
+  The input has two unlocking pushes, a matching parsed key, two
+  full-width signature fields and no output at the SINGLE index.
+  With flags clear and faithful representations of parsed objects,
+  the [returned registers and errors](Spend/KeyHashPairReadbacks.lean)
+  agree for either verdict. [Two spends](Spend/LegacyHashPairFour.lean)
+  exhibit both outcomes with the same key hash.
 * [KeyHashFixture.reject_single_four_of_weight](Spend/KeyHashSingleRejections.lean)
   proves four public rejections for a matching key of recognized
   shape and a missing SINGLE output. The key fails SEC1 parsing or
