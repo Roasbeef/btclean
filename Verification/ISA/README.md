@@ -3876,6 +3876,16 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyOutputAmount_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutputAmountRV64.lean)
+The RV64 output helper reads the active row's amount and
+writes all eight bytes in little-endian order. The loaded writer
+method receives the full measured scratch slice. Each modeled
+SHA response appends those bytes after the counted vector prefix
+and returns to WriteTxOutBuf +168. The original script and caller
+link survive each private stack choice. An empty vector still
+exits the loop directly. This result stops before the script.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputAmountRV64`.
+
 [KeyHashFixture.rvLegacyOutputWriter_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutputWriterRV64.lean)
 The RV64 serializer saves the effective output count and checks
 the signed cursor at TxEncodeBody +430. At equality, the reached
