@@ -2200,6 +2200,15 @@ capacity. Both paths reach +593 with the same edited rows and
 output slice, before requesting a digest buffer.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputSliceX86`.
 
+[Spend.KeyHashFixture.xLegacyPreimage_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyPreimageX86.lean)
+At +593 the working transaction still refers to the measured script
+bytes. The version, lock time, edited inputs and outputs and saved
+four-byte method give exactly the legacy preimage and digest on the
+ordinary path when read through the Lean codec. This result describes
+the reached memory. Execution of the linked serializer and hash
+driver remains a separate obligation.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyPreimageX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

@@ -1451,6 +1451,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyInputSlice_of_weight](Spend/KeyHashLegacyInputSliceX86.lean)
   checks the x86-64 ANYONECANPAY bit and both slice bounds.
   The selected input or the full table and the edited outputs reach +593.
+* [Spend.KeyHashFixture.xLegacyPreimage_of_weight](Spend/KeyHashLegacyPreimageX86.lean)
+  recovers the complete signing preimage and digest from the
+  edited transaction and method at the x86-64 allocation site.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

@@ -2301,6 +2301,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XSequencesThrough.advance
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyInputSlice
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyInputSlice_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningFrame.byte
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningFrame.outputBytes
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningReady.preimage
+
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XInputSliceThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyPreimage
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyPreimage_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes
