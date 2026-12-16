@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterScriptScanned
   script cannot take the empty-payload path.
 
   Checked claims:
+  * Each scan block preserves the effective and original indices separately.
   * The branch selects one SHA write from the original inline script.
   * The subtraction returns the full processed length.
   * The receiver, caller scratch and script slice are disjoint.
@@ -62,16 +63,16 @@ theorem scanSlice (bound : n ≤ 25) : Slice (lockAt 0) n := by
 
 /-- The exhausted second reader supplies the exact pointer
 difference to the original SHA writer. -/
-theorem scanWrite
+theorem scanWriteAt
     (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
     (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
-    (regs : InputRegs q i i r) (live : ScanRegs r)
+    (regs : InputRegs q i j r) (live : ScanRegs r)
     (length : readLE m (checkFrame + 84) 4 = word n) (bound : 0 < n ∧ n ≤ 25)
     (iter : readLE m (hashFrame + 168) 8 = lockAt n) :
     CheckedArrives permissions ⟨scanExit true, r, m⟩ (fun t =>
       t.pc = coreRV64Sha256WriteBase ∧ t.regs 1 = coreRV64SignatureHashBase + 548 ∧
       t.regs 10 = context ∧ t.regs 11 = lockAt 0 ∧ t.regs 12 = word n ∧
-      InputRegs q i i t.regs ∧ t.mem = m) := by
+      InputRegs q i j t.regs ∧ t.mem = m) := by
   obtain ⟨top, gp, tp, script, localPtr, pointer, op, ctx, tx, index, offset, selected⟩ := regs
   obtain ⟨obj, cap, first, count⟩ := live
   have extent : (word n).toNat = n := Nat.mod_eq_of_lt (by omega)
@@ -91,14 +92,36 @@ theorem scanWrite
   exact ⟨_, .refl, rfl, rfl, ctx, rfl, rfl,
     ⟨top, gp, tp, script, localPtr, pointer, op, ctx, tx, index, offset, selected⟩, rfl⟩
 
+/-- The same block specializes to equal original and effective indices. -/
+theorem scanWrite
+    (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
+    (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
+    (regs : InputRegs q i i r) (live : ScanRegs r)
+    (length : readLE m (checkFrame + 84) 4 = word n) (bound : 0 < n ∧ n ≤ 25)
+    (iter : readLE m (hashFrame + 168) 8 = lockAt n) :
+    CheckedArrives permissions ⟨scanExit true, r, m⟩ (fun t =>
+      t.pc = coreRV64Sha256WriteBase ∧ t.regs 1 = coreRV64SignatureHashBase + 548 ∧
+      t.regs 10 = context ∧ t.regs 11 = lockAt 0 ∧ t.regs 12 = word n ∧
+      InputRegs q i i t.regs ∧ t.mem = m) :=
+  scanWriteAt mapped ex regs live length bound iter
+
 /-- The script write returns straight to the common sequence load. -/
+theorem scanReturnAt
+    (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
+    (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
+    (regs : InputRegs q i j r) :
+    CheckedArrives permissions ⟨coreRV64SignatureHashBase + 548, r, m⟩ (fun t =>
+      t.pc = coreRV64SignatureHashBase + 656 ∧ InputRegs q i j t.regs ∧ t.mem = m) := by
+  rv_window mapped ex
+  exact ⟨_, .refl, rfl, regs, rfl⟩
+
+/-- The same block specializes to equal original and effective indices. -/
 theorem scanReturn
     (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
     (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
     (regs : InputRegs q i i r) :
     CheckedArrives permissions ⟨coreRV64SignatureHashBase + 548, r, m⟩ (fun t =>
-      t.pc = coreRV64SignatureHashBase + 656 ∧ InputRegs q i i t.regs ∧ t.mem = m) := by
-  rv_window mapped ex
-  exact ⟨_, .refl, rfl, regs, rfl⟩
+      t.pc = coreRV64SignatureHashBase + 656 ∧ InputRegs q i i t.regs ∧ t.mem = m) :=
+  scanReturnAt mapped ex regs
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter

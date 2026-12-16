@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterScriptAt
   applies to a P2PKH script after signature deletion.
 
   Checked claims:
+  * Each scan block preserves the effective and original indices separately.
   * The selected branch saves the original 104-byte stride.
   * The first pass begins at the start of the inline object.
   * The first call receives the original length.
@@ -58,13 +59,13 @@ theorem selectRow
 
 /-- Both possible signing lengths enter the inline scan with a
 zero separator count, x25 at the script start and x15 at the size. -/
-theorem scanStart
+theorem scanStartAt
     (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
     (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
-    (regs : InputRegs q i i r) (obj : q 11 = checkFrame + 56)
+    (regs : InputRegs q i j r) (obj : q 11 = checkFrame + 56)
     (length : readLE m (checkFrame + 84) 4 = word n) (bound : n ≤ 25) :
     CheckedArrives permissions ⟨coreRV64SignatureHashBase + 358, r, m⟩ (fun t =>
-      t.pc = scanPC false ∧ t.regs 15 = word n ∧ InputRegs q i i t.regs ∧
+      t.pc = scanPC false ∧ t.regs 15 = word n ∧ InputRegs q i j t.regs ∧
       ScanRegs t.regs ∧ t.mem = store64 m (hashFrame + 168) (checkFrame + 56)) := by
   obtain ⟨top, gp, tp, script, localPtr, pointer, op, ctx, tx, index, offset, selected⟩ := regs
   have addr := script.trans obj
@@ -80,5 +81,16 @@ theorem scanStart
   exact ⟨_, .refl, rfl, rfl,
     ⟨top, gp, tp, script, localPtr, pointer, op, ctx, tx, index, offset, selected⟩,
     ⟨addr, rfl, rfl, rfl⟩, rfl⟩
+
+/-- The same block specializes to equal original and effective indices. -/
+theorem scanStart
+    (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
+    (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
+    (regs : InputRegs q i i r) (obj : q 11 = checkFrame + 56)
+    (length : readLE m (checkFrame + 84) 4 = word n) (bound : n ≤ 25) :
+    CheckedArrives permissions ⟨coreRV64SignatureHashBase + 358, r, m⟩ (fun t =>
+      t.pc = scanPC false ∧ t.regs 15 = word n ∧ InputRegs q i i t.regs ∧
+      ScanRegs t.regs ∧ t.mem = store64 m (hashFrame + 168) (checkFrame + 56)) :=
+  scanStartAt mapped ex regs obj length bound
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter

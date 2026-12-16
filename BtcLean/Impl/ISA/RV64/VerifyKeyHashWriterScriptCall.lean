@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterScriptLive
   and pass the same local iterator and opcode references.
 
   Checked claims:
+  * Each scan block preserves the effective and original indices separately.
   * The two calls set the correct links and a null data pointer.
   * Successful reads advance by the entire token width.
   * The loaded opcode word cannot equal the separator for these tokens.
@@ -45,14 +46,14 @@ def scanPC (second : Bool) : Word :=
 
 /-- Both inline caller blocks pass the end of the actual script and
 the two stack references to the loaded GetScriptOp helper. -/
-theorem scanCall
+theorem scanCallAt
     (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
     (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
-    (regs : InputRegs q i i r) (live : ScanRegs r)
+    (regs : InputRegs q i j r) (live : ScanRegs r)
     (length : r 15 = word n) (bound : n ≤ 25) (second : Bool) :
     CheckedArrives permissions ⟨scanPC second, r, m⟩ (fun t =>
       t.pc = coreRV64GetOpBase ∧ ScanCall second n t.regs ∧
-      InputRegs q i i t.regs ∧ ScanRegs t.regs ∧ t.mem = m) := by
+      InputRegs q i j t.regs ∧ ScanRegs t.regs ∧ t.mem = m) := by
   obtain ⟨top, gp, tp, script, localPtr, pointer, op, ctx, tx, index, offset, selected⟩ := regs
   obtain ⟨obj, cap, first, count⟩ := live
   cases second <;> simp only [scanPC, Bool.false_eq_true, ↓reduceIte] <;>
@@ -62,6 +63,17 @@ theorem scanCall
     exact ⟨_, .refl, rfl, ⟨rfl, top, pointer, rfl, localPtr, rfl⟩,
       ⟨top, gp, tp, script, localPtr, pointer, op, ctx, tx, index, offset, selected⟩,
       ⟨obj, cap, first, count⟩, rfl⟩
+
+/-- The same block specializes to equal original and effective indices. -/
+theorem scanCall
+    (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
+    (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
+    (regs : InputRegs q i i r) (live : ScanRegs r)
+    (length : r 15 = word n) (bound : n ≤ 25) (second : Bool) :
+    CheckedArrives permissions ⟨scanPC second, r, m⟩ (fun t =>
+      t.pc = coreRV64GetOpBase ∧ ScanCall second n t.regs ∧
+      InputRegs q i i t.regs ∧ ScanRegs t.regs ∧ t.mem = m) :=
+  scanCallAt mapped ex regs live length bound second
 
 /-- A complete nonseparator read advances the iterator by its full
 encoded width and writes a nonseparator opcode to the caller. -/

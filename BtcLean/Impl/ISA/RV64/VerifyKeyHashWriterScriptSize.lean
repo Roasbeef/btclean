@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterScriptStart
   as for the input count. Its return resets the iterator for pass two.
 
   Checked claims:
+  * Each scan block preserves the effective and original indices separately.
   * The count is the exact processed script length.
   * The real helper link returns to +460.
   * The second scan again starts at offset zero.
@@ -41,15 +42,15 @@ variable {code : List UInt8} {pos n : Nat} {second : Bool}
 
 /-- The first exhausted reader passes the full length minus its
 zero separator count to the linked CompactSize writer. -/
-theorem scanLength
+theorem scanLengthAt
     (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
     (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
-    (regs : InputRegs q i i r) (live : ScanRegs r)
+    (regs : InputRegs q i j r) (live : ScanRegs r)
     (length : readLE m (checkFrame + 84) 4 = word n) (bound : n ≤ 25) :
     CheckedArrives permissions ⟨scanExit false, r, m⟩ (fun t =>
       t.pc = coreRV64WriteCompactSizeBase ∧ t.regs 1 = coreRV64SignatureHashBase + 460 ∧
       t.regs 10 = context ∧ t.regs 11 = word n ∧
-      InputRegs q i i t.regs ∧ ScanRegs t.regs ∧ t.mem = m) := by
+      InputRegs q i j t.regs ∧ ScanRegs t.regs ∧ t.mem = m) := by
   obtain ⟨top, gp, tp, script, localPtr, pointer, op, ctx, tx, index, offset, selected⟩ := regs
   obtain ⟨obj, cap, first, count⟩ := live
   have extent : (word n).toNat = n := Nat.mod_eq_of_lt (by omega)
@@ -66,15 +67,27 @@ theorem scanLength
     ⟨top, gp, tp, script, localPtr, pointer, op, ctx, tx, index, offset, selected⟩,
     ⟨obj, cap, first, count⟩, rfl⟩
 
-/-- Returning from the count writer stores the original script
-start back into the iterator and rejoins the second inline pass. -/
-theorem scanRestart
+/-- The same block specializes to equal original and effective indices. -/
+theorem scanLength
     (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
     (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
     (regs : InputRegs q i i r) (live : ScanRegs r)
     (length : readLE m (checkFrame + 84) 4 = word n) (bound : n ≤ 25) :
+    CheckedArrives permissions ⟨scanExit false, r, m⟩ (fun t =>
+      t.pc = coreRV64WriteCompactSizeBase ∧ t.regs 1 = coreRV64SignatureHashBase + 460 ∧
+      t.regs 10 = context ∧ t.regs 11 = word n ∧
+      InputRegs q i i t.regs ∧ ScanRegs t.regs ∧ t.mem = m) :=
+  scanLengthAt mapped ex regs live length bound
+
+/-- Returning from the count writer stores the original script
+start back into the iterator and rejoins the second inline pass. -/
+theorem scanRestartAt
+    (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
+    (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
+    (regs : InputRegs q i j r) (live : ScanRegs r)
+    (length : readLE m (checkFrame + 84) 4 = word n) (bound : n ≤ 25) :
     CheckedArrives permissions ⟨coreRV64SignatureHashBase + 460, r, m⟩ (fun t =>
-      t.pc = scanPC true ∧ t.regs 15 = word n ∧ InputRegs q i i t.regs ∧
+      t.pc = scanPC true ∧ t.regs 15 = word n ∧ InputRegs q i j t.regs ∧
       ScanRegs t.regs ∧ t.mem = store64 m (hashFrame + 168) (checkFrame + 56)) := by
   obtain ⟨top, gp, tp, script, localPtr, pointer, op, ctx, tx, index, offset, selected⟩ := regs
   obtain ⟨obj, cap, first, count⟩ := live
@@ -90,5 +103,16 @@ theorem scanRestart
   exact ⟨_, .refl, rfl, rfl,
     ⟨top, gp, tp, script, localPtr, pointer, op, ctx, tx, index, offset, selected⟩,
     ⟨obj, rfl, first, count⟩, rfl⟩
+
+/-- The same block specializes to equal original and effective indices. -/
+theorem scanRestart
+    (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
+    (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
+    (regs : InputRegs q i i r) (live : ScanRegs r)
+    (length : readLE m (checkFrame + 84) 4 = word n) (bound : n ≤ 25) :
+    CheckedArrives permissions ⟨coreRV64SignatureHashBase + 460, r, m⟩ (fun t =>
+      t.pc = scanPC true ∧ t.regs 15 = word n ∧ InputRegs q i i t.regs ∧
+      ScanRegs t.regs ∧ t.mem = store64 m (hashFrame + 168) (checkFrame + 56)) :=
+  scanRestartAt mapped ex regs live length bound
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter

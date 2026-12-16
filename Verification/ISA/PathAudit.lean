@@ -33285,23 +33285,39 @@ private def forEachVerifierPath
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.InputCursor.returned,
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Request.keeps]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanWrite, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanWriteAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanWriteAt, [
             ``ISA.RV64.checkedWindow,
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanDistance]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.selectRow, [
             ``ISA.RV64.checkedWindow, ``ISA.RV64.VerifySplitFixture.KeyHash.resumeStore]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanStart, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanStartAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanStartAt, [
             ``ISA.RV64.checkedWindow, ``ISA.RV64.VerifySplitFixture.KeyHash.resumeStore]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanRestart, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanRestartAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanRestartAt, [
             ``ISA.RV64.checkedWindow, ``ISA.RV64.VerifySplitFixture.KeyHash.resumeStore]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanCall, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanCallAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanCallAt, [
             ``ISA.RV64.checkedWindow]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanAgain, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanAgainAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanAgainAt, [
             ``ISA.RV64.checkedWindow]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanStop, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanStopAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanStopAt, [
             ``ISA.RV64.checkedWindow]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanLength, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanLengthAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanLengthAt, [
             ``ISA.RV64.checkedWindow]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanReturn, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanReturnAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanReturnAt, [
             ``ISA.RV64.checkedWindow]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.InputsThrough.extend, [
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.SelectedThrough.extend,
@@ -33341,8 +33357,11 @@ private def forEachVerifierPath
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanNext,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.ScanAt.read,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanCall,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanCallAt,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanAgain,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanAgainAt,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanStop,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanStopAt,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanRead,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanChanges,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.ScanLive,
@@ -33375,10 +33394,15 @@ private def forEachVerifierPath
       for part in [
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.selectRow,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanStart,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanStartAt,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanRestart,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanRestartAt,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanLength,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanLengthAt,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanWrite,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanWriteAt,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanReturn,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scanReturnAt,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.InputCursor.firstScan,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.ScanLive.secondScan,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactEntry.run,

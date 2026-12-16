@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterScriptCall
   at the end of a well-formed script exits the appropriate pass.
 
   Checked claims:
+  * Each scan block preserves the effective and original indices separately.
   * Each nonseparator returns to the next inline reader call.
   * The final failed read reaches the length or payload block.
   * Both branches leave all signing memory unchanged.
@@ -45,15 +46,15 @@ def scanExit (second : Bool) : Word :=
 
 /-- A successful read of a nonseparator token leaves the count and
 script start unchanged and prepares the next call. -/
-theorem scanAgain
+theorem scanAgainAt
     (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
     (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
-    (regs : InputRegs q i i r) (live : ScanRegs r)
+    (regs : InputRegs q i j r) (live : ScanRegs r)
     (length : readLE m (checkFrame + 84) 4 = word n) (bound : n ≤ 25)
     (yes : r 10 = 1)
     (op : ((readLE m (hashFrame + 156) 4).truncate 32).signExtend 64 ≠ 171) (second : Bool) :
     CheckedArrives permissions ⟨scanLink second, r, m⟩ (fun t =>
-      t.pc = scanPC second ∧ t.regs 15 = word n ∧ InputRegs q i i t.regs ∧
+      t.pc = scanPC second ∧ t.regs 15 = word n ∧ InputRegs q i j t.regs ∧
       ScanRegs t.regs ∧ t.mem = m) := by
   obtain ⟨top, gp, tp, script, localPtr, pointer, op_held, ctx, tx, index, offset, selected⟩ := regs
   obtain ⟨obj, cap, first, count⟩ := live
@@ -75,15 +76,28 @@ theorem scanAgain
       ⟨top, gp, tp, script, localPtr, pointer, op_held, ctx, tx, index, offset, selected⟩,
       ⟨obj, cap, first, count⟩, rfl⟩
 
-/-- An empty suffix returns false. Neither exit reads the stale
-opcode or tries to load another script byte. -/
-theorem scanStop
+/-- The same block specializes to equal original and effective indices. -/
+theorem scanAgain
     (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
     (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
     (regs : InputRegs q i i r) (live : ScanRegs r)
+    (length : readLE m (checkFrame + 84) 4 = word n) (bound : n ≤ 25)
+    (yes : r 10 = 1)
+    (op : ((readLE m (hashFrame + 156) 4).truncate 32).signExtend 64 ≠ 171) (second : Bool) :
+    CheckedArrives permissions ⟨scanLink second, r, m⟩ (fun t =>
+      t.pc = scanPC second ∧ t.regs 15 = word n ∧ InputRegs q i i t.regs ∧
+      ScanRegs t.regs ∧ t.mem = m) :=
+  scanAgainAt mapped ex regs live length bound yes op second
+
+/-- An empty suffix returns false. Neither exit reads the stale
+opcode or tries to load another script byte. -/
+theorem scanStopAt
+    (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
+    (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
+    (regs : InputRegs q i j r) (live : ScanRegs r)
     (no : r 10 = 0) (second : Bool) :
     CheckedArrives permissions ⟨scanLink second, r, m⟩ (fun t =>
-      t.pc = scanExit second ∧ InputRegs q i i t.regs ∧
+      t.pc = scanExit second ∧ InputRegs q i j t.regs ∧
       ScanRegs t.regs ∧ t.mem = m) := by
   obtain ⟨top, gp, tp, script, localPtr, pointer, op, ctx, tx, index, offset, selected⟩ := regs
   obtain ⟨obj, cap, first, count⟩ := live
@@ -94,5 +108,16 @@ theorem scanStop
     exact ⟨_, .refl, rfl,
       ⟨top, gp, tp, script, localPtr, pointer, op, ctx, tx, index, offset, selected⟩,
       ⟨obj, cap, first, count⟩, rfl⟩
+
+/-- The same block specializes to equal original and effective indices. -/
+theorem scanStop
+    (mapped : Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m)
+    (ex : TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size)
+    (regs : InputRegs q i i r) (live : ScanRegs r)
+    (no : r 10 = 0) (second : Bool) :
+    CheckedArrives permissions ⟨scanLink second, r, m⟩ (fun t =>
+      t.pc = scanExit second ∧ InputRegs q i i t.regs ∧
+      ScanRegs t.regs ∧ t.mem = m) :=
+  scanStopAt mapped ex regs live no second
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter
