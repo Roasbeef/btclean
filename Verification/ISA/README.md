@@ -11605,6 +11605,21 @@ bytes at `0xc046`. The claim ends before execution of Hash160.
 The [dependency check](SailExecuteKeyHashAudit.lean) runs under
 the same `sail.sh` command.
 
+[The Hash160 caller and its trampoline](SailExecuteKeyShaCall.lean)
+reach SHA-256 with the original key. The existing SHA-256 service
+admits [a concrete response for each scratch choice](SailExecuteKeyShaReply.lean).
+Every allowed response supplies the [32-byte copy](SailExecuteKeyShaCopy.lean)
+used by the linked RIPEMD-160 wrapper. Both this copy and the
+[receiver initialization](SailExecuteKeyShaWrite.lean) stay inside
+their respective [certified images](SailOneImage.lean).
+
+[The selected spend](SailExecuteKeyShaThrough.lean) reaches Write
+with a fresh receiver. [Two examples](SailExecuteKeyShaExamples.lean)
+read the same 65-byte key at the SHA-256 request and the SHA-256
+of that measured key at Write. The [audit](SailExecuteKeyShaAudit.lean)
+follows the paired caller through that request. SHA-256 remains a
+service and no RIPEMD-160 response has occurred.
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.
