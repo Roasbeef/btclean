@@ -2273,6 +2273,15 @@ The linked assertion points at three initial zero cache words.
 This claim stops before Reset executes.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyHashStateX86`.
 
+[Spend.KeyHashFixture.xLegacyReset_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyResetX86.lean)
+The x86-64 driver saves the digest pointer and calls Reset. Its
+zero variant byte selects the SHA-256 arm. The four packed stores
+and two cleared counters produce the independent initial words
+and a zero tail through the end of the 120-byte record. The actual
+RET reaches +69 with the old BP, closure argument, header and
+linked methods intact. The claim stops before the writer lookup.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyResetX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

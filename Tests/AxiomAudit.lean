@@ -2378,6 +2378,29 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashGrant.state
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyHashState
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyHashState_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.enterReset
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.resetSHA256
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.resetStore
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.resetCounters
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.resetReturn
+
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.resetStack_frame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.resetWords_frame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.resetMemory_frame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashFrame.reset
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashGrant.blank
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashGrant.initial
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.resetMemory_link
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashGrant.resetAt
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.HashGrant.resetReturn
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ResetReturn.ready
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XHashStateThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyReset
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyReset_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes

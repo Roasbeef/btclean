@@ -3091,6 +3091,16 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSigningHashFrame
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningHashAsk
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningHashState
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyHashStateX86
+import BtcLean.Impl.ISA.X86.ExecuteSigningResetCall
+import BtcLean.Impl.ISA.X86.ExecuteSigningResetTest
+import BtcLean.Impl.ISA.X86.ExecuteSigningResetWords
+import BtcLean.Impl.ISA.X86.ExecuteSigningResetExit
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningResetFrame
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningResetBytes
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningResetAt
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningResetReturn
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningResetReady
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyResetX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
