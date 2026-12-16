@@ -3214,6 +3214,15 @@ claims leave the initial type-size mapping and the loop body separate.
 They establish neither a complete transaction copy nor a signing digest.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish`.
 
+[KeyHashFixture.rvLegacySequences_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySequencesRV64.lean)
+The RV64 tests at +702 and +754 visit the complete input table.
+The selected position skips the write. Each other position checks
+the current count again and clears precisely the four bytes at
+offset 88 of the referenced input. The copied output array and
+both script forms survive. Both checked loops and the unchanged
+path reach +414 before the ANYONECANPAY test.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacySequencesRV64`.
+
 [KeyHashFixture.rvLegacyBlanked_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBlankedRV64.lean)
 The RV64 SINGLE loop reads the output count and current slot
 twice. Both reads pick the same copied output. The four stores
