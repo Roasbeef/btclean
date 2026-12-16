@@ -1772,6 +1772,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputHashX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputWriterX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCountWrittenX86
 import BtcLean.Impl.ISA.X86.ExecuteCompactDispatch
+import BtcLean.Impl.ISA.Spend.SerializerOutputs
 import BtcLean.Impl.ISA.Spend.SerializerInputs
 import BtcLean.Impl.ISA.Spend.LegacyInvalidPublicX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyExecuteX86
@@ -9032,6 +9033,7 @@ private def forEachCheckedPath
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.Spend.SerializerOutputs.bound,
     ``ISA.Spend.SerializerInputs.bound,
     ``ISA.RV64.EngineWitness.KeyHash.CloneInput.publish,
     ``ISA.Spend.SplitFixture.entryWith,
@@ -9140,6 +9142,37 @@ private def forEachCheckedPath
         ``ISA.RV64.checked_arrives_block, ``ISA.X86.checked_arrives_block,
         ``ISA.RV64.returns_block, ``ISA.RV64.returnsC_block, ``ISA.X86.returns_block] do
       if used.contains rule then throwError "{n} depends on execution via {rule}"
+    if n == ``ISA.Spend.SerializerOutputs.bound then
+      for (caller, parts) in [
+          (``ISA.Spend.SerializerOutputs.record, [
+            ``ISA.Spend.SerializerOutputs.fields]),
+          (``ISA.Spend.SerializerOutputs.fields, [
+            ``BtcLean.Packed.encodeElems_uint8]),
+          (``ISA.Spend.SerializerOutputs.bound, [
+            ``ISA.Spend.SerializerOutputs.sizes,
+            ``ISA.Spend.SerializerInputs.bound]),
+          (``ISA.Spend.SerializerOutputs.sizes, [
+            ``ISA.Spend.LegacyOutputs.signing,
+            ``ISA.Spend.LegacyOutputs.selected]),
+          (``ISA.Spend.SerializerOutputs.script, [
+            ``ISA.Spend.SerializerOutputs.sizes]),
+          (``ISA.Spend.SerializerOutputs.start, [
+            ``ISA.Spend.SerializerOutputs.bytes]),
+          (``ISA.Spend.SerializerOutputs.step, [
+            ``ISA.Spend.SerializerOutputs.bytes]),
+          (``ISA.Spend.SerializerOutputs.complete, [
+            ``ISA.Spend.SerializerOutputs.bytes])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.SerializerOutputs.sizes,
+          ``ISA.Spend.SerializerOutputs.record,
+          ``ISA.Spend.SerializerOutputs.fields,
+          ``ISA.Spend.LegacySigning.modified,
+          ``ISA.Spend.LegacyOutputs.signing,
+          ``ISA.Spend.SerializerInputs.bound] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.SerializerInputs.bound then
       for (caller, parts) in [
           (``ISA.Spend.SerializerInputs.record, [

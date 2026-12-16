@@ -1614,6 +1614,9 @@ Checked claims:
   follows all three CompactSize arms below 2^32 to the writer
   read from the live interface. The count bytes and three error
   epilogues have separate readback and return proofs.
+* [SerializerOutputs.bound](Spend/SerializerOutputs.lean)
+  bounds every output prefix of the modified transaction by sixteen MiB.
+  `start`, `step`, `fields` and `complete` specify the amounts and counted scripts in order.
 * [SerializerInputs.bound](Spend/SerializerInputs.lean)
   bounds every input prefix of the modified transaction by four MiB.
   `start`, `step`, `fields` and `complete` specify its incremental encoding.

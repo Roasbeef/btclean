@@ -2544,6 +2544,15 @@ blocks require the stated slice, guard and table facts. The
 caller supplies the SHA response separately.
 Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteCompactDispatch`.
 
+[SerializerOutputs.bound](../../BtcLean/Impl/ISA/Spend/SerializerOutputs.lean)
+gives the byte and length equations for the output loop on both targets.
+The output count precedes all output records, including blanked rows.
+Each step adds exactly one amount and its counted script. The aggregate
+script bound stays within the original one MiB, and the version, effective
+inputs and every output prefix together fit sixteen MiB. The lock time
+completes the independent transaction encoding.
+Replay with `lake build BtcLean.Impl.ISA.Spend.SerializerOutputs`.
+
 [SerializerInputs.bound](../../BtcLean/Impl/ISA/Spend/SerializerInputs.lean)
 proves a four MiB bound for every prefix through the effective
 inputs. Each record contributes a hash, index, counted script

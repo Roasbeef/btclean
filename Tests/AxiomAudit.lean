@@ -2837,6 +2837,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.compactFits
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.compactBytes_frame
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.compactSaved_frame
+#assert_axioms BtcLean.Impl.ISA.Spend.SerializerOutputs.start
+#assert_axioms BtcLean.Impl.ISA.Spend.SerializerOutputs.step
+#assert_axioms BtcLean.Impl.ISA.Spend.SerializerOutputs.fields
+#assert_axioms BtcLean.Impl.ISA.Spend.SerializerOutputs.complete
+#assert_axioms BtcLean.Impl.ISA.Spend.SerializerOutputs.sizes
+#assert_axioms BtcLean.Impl.ISA.Spend.SerializerOutputs.script
+#assert_axioms BtcLean.Impl.ISA.Spend.SerializerOutputs.record
+#assert_axioms BtcLean.Impl.ISA.Spend.SerializerOutputs.bound
 #assert_axioms BtcLean.Impl.ISA.Spend.SerializerInputs.bound
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_publicX86
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyExecute

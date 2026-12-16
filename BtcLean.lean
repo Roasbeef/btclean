@@ -3858,6 +3858,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputHashX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputWriterX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCountWrittenX86
 import BtcLean.Impl.ISA.X86.ExecuteCompactDispatch
+import BtcLean.Impl.ISA.Spend.SerializerOutputs
 import BtcLean.Impl.ISA.Spend.SerializerInputs
 import BtcLean.Impl.ISA.Spend.LegacyInvalidPublicX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyExecuteX86
