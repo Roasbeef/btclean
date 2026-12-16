@@ -2919,6 +2919,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.OutputInvocation.transmitAmount
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XOutputWriterThrough.advance
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyOutputAmount
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.wireOutputScript
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.wireOutputReturn
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.AmountWritten.scriptCall
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.OutputHeld.scriptBound
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.OutputHeld.prefixRoom
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.AmountWritten.transmitLength
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XOutputAmountThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyOutputLength
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyOutputLength_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyOutputAmount_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyOutputWriter_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyOutputCount_of_weight

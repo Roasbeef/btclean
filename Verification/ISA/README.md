@@ -2515,6 +2515,15 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyOutputLength_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutputLengthX86.lean)
+recovers the three script words from the same active x86-64
+output after its amount write. The call saves the +183 return
+and sends the measured script length to the CompactSize writer.
+That writer returns with a nil error at +61 and appends the
+encoded length to SHA. The empty output case retains its +690
+exit. A separate lemma checks the output epilogue at +183.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputLengthX86`.
+
 [Spend.KeyHashFixture.xLegacyOutputAmount_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutputAmountX86.lean)
 follows the x86-64 output call from the measured row through
 the SHA response at +109. The amount contributes all eight
