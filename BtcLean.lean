@@ -3601,6 +3601,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyVerdictX86
 import BtcLean.Impl.ISA.X86.ExecuteDispatchReload
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchNegative
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchOutcome
+import BtcLean.Impl.ISA.Spend.SerializerInputs
 import BtcLean.Impl.ISA.Spend.LegacyInvalidPublicX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyExecuteX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPublicX86

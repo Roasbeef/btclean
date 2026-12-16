@@ -2702,6 +2702,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DispatchHandler.negative
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DispatchHandler.finish
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_executeX86
+#assert_axioms BtcLean.Impl.ISA.Spend.SerializerInputs.start
+#assert_axioms BtcLean.Impl.ISA.Spend.SerializerInputs.step
+#assert_axioms BtcLean.Impl.ISA.Spend.SerializerInputs.fields
+#assert_axioms BtcLean.Impl.ISA.Spend.SerializerInputs.complete
+#assert_axioms BtcLean.Impl.ISA.Spend.SerializerInputs.script
+#assert_axioms BtcLean.Impl.ISA.Spend.SerializerInputs.record
+#assert_axioms BtcLean.Impl.ISA.Spend.SerializerInputs.bound
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_publicX86
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyExecute
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyExecute_of_weight

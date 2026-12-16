@@ -2457,6 +2457,14 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[SerializerInputs.bound](../../BtcLean/Impl/ISA/Spend/SerializerInputs.lean)
+proves a four MiB bound for every prefix through the effective
+inputs. Each record contributes a hash, index, counted script
+of at most 25 bytes and sequence number. The complete prefix,
+counted outputs and lock time encode the independent body.
+These are codec identities and bounds for both targets.
+Replay with `lake build BtcLean.Impl.ISA.Spend.SerializerInputs`.
+
 [LegacyHashExample.invalidSingle_publicX86](../../BtcLean/Impl/ISA/Spend/LegacyInvalidPublicX86.lean)
 uses the same key commitment, method and missing output as
 the signed example. The key and DER prefix both parse. The

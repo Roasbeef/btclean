@@ -1603,6 +1603,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyVerdictX86
 import BtcLean.Impl.ISA.X86.ExecuteDispatchReload
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchNegative
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchOutcome
+import BtcLean.Impl.ISA.Spend.SerializerInputs
 import BtcLean.Impl.ISA.Spend.LegacyInvalidPublicX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyExecuteX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPublicX86
@@ -8328,6 +8329,7 @@ private def forEachCheckedPath
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.Spend.SerializerInputs.bound,
     ``ISA.RV64.EngineWitness.KeyHash.CloneInput.publish,
     ``ISA.Spend.SplitFixture.entryWith,
     ``ISA.Spend.SplitFixture.entryIn,
@@ -8412,6 +8414,34 @@ private def forEachCheckedPath
         ``ISA.RV64.checked_arrives_block, ``ISA.X86.checked_arrives_block,
         ``ISA.RV64.returns_block, ``ISA.RV64.returnsC_block, ``ISA.X86.returns_block] do
       if used.contains rule then throwError "{n} depends on execution via {rule}"
+    if n == ``ISA.Spend.SerializerInputs.bound then
+      for (caller, parts) in [
+          (``ISA.Spend.SerializerInputs.record, [
+            ``ISA.Spend.SerializerInputs.fields]),
+          (``ISA.Spend.SerializerInputs.fields, [
+            ``BtcLean.Packed.encodeElems_uint8]),
+          (``ISA.Spend.SerializerInputs.bound, [
+            ``ISA.Spend.SerializerInputs.script,
+            ``ISA.Spend.LegacyInputs.patched_eq]),
+          (``ISA.Spend.SerializerInputs.script, [
+            ``ISA.Spend.keyHashCode_length]),
+          (``ISA.Spend.SerializerInputs.start, [
+            ``ISA.Spend.SerializerInputs.bytes]),
+          (``ISA.Spend.SerializerInputs.step, [
+            ``ISA.Spend.SerializerInputs.bytes]),
+          (``ISA.Spend.SerializerInputs.complete, [
+            ``ISA.Spend.SerializerInputs.bytes])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.SerializerInputs.step,
+          ``ISA.Spend.SerializerInputs.record,
+          ``ISA.Spend.SerializerInputs.fields,
+          ``ISA.Spend.SerializerInputs.script,
+          ``ISA.Spend.LegacySigning.modified,
+          ``ISA.Spend.LegacyInputs.signing] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.EngineWitness.KeyHash.CloneInput.publish then
       for (caller, parts) in [
           (n, [

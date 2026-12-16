@@ -1577,6 +1577,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [SerializerInputs.bound](Spend/SerializerInputs.lean)
+  bounds every input prefix of the modified transaction by four MiB.
+  `start`, `step`, `fields` and `complete` specify its incremental encoding.
 * [LegacyHashExample.invalidSingle_publicX86](Spend/LegacyInvalidPublicX86.lean)
   witnesses the checked public error-ten return for a signature
   that parses correctly but fails its verification equation.
