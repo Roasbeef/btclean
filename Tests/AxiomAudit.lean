@@ -9392,6 +9392,10 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Lax.rejected
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Lax.rejectParse
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Lax.existsRejected
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Lax.rejectRegular_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Lax.rejectSingle_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Lax.existsRegularRejection_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Lax.existsSingleRejection_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Strict.PublicRegular.witness
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Strict.existsRegular_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Strict.isolatedRegular

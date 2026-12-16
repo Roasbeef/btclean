@@ -897,6 +897,8 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxLayout
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxEntry
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxReject
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxMalformed
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxRefusal
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxRejected
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictRegularReturn
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictRegularExamples
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicWitness

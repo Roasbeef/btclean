@@ -7139,6 +7139,17 @@ memory. The proof isolates the result update to reuse the existing
 caller lemmas. A separate frame proof transfers those reads back
 to the actual state, which can also contain private stack writes.
 
+A [failed key or signature parse](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLaxRefusal.lean)
+forces the independent clear-flags result to false for the selected
+two-push input with a matching key hash and a recognized key shape.
+The nonempty signature push supplies the actual method byte. Both
+the regular digest and the missing-output SINGLE path have
+[witnesses](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLaxRejected.lean)
+through the public RV64 return at 0x6200 with restored ABI registers,
+zero and status two. These paths retain the weight and transaction
+selection premises and require no scalar verification result.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxRejected`.
+
 The [RV64 lax reader](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLaxLayout.lean)
 checks the SEQUENCE header, both INTEGER tags and their extended
 lengths on the original shortened signature. Each loop skips only
