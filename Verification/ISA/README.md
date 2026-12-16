@@ -2384,6 +2384,19 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyVersionWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyVersionWrittenX86.lean)
+The SHA Write model accepts the first x86-64 dispatch under the
+checked pointer, method, link, slice, guard and memory permissions.
+It consumes the reached receiver and source, saves three arguments
+and spills capacity only for a nonempty pending block. Its chosen
+representation preserves unused block bytes. Every private stack
+choice yields the +139 continuation with a full count and nil error.
+The source stays intact. Both digest counters are four. Finalizing
+that stream gives the hash of the version prefix. The linked SHA
+implementation and the remaining transaction writes are outside
+this result.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyVersionWrittenX86`.
+
 [Spend.KeyHashFixture.xLegacyVersion_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyVersionX86.lean)
 The x86-64 body prologue saves the writer pair and checks the
 scratch capacity before copying the version. The first indirect

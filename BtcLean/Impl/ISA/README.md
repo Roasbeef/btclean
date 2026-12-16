@@ -1542,6 +1542,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacyVersionWritten_of_weight](Spend/KeyHashLegacyVersionWrittenX86.lean)
+  applies the scoped SHA writer to the measured version bytes.
+  The x86-64 caller resumes with a four-byte stream prefix.
 * [Spend.KeyHashFixture.xLegacyVersion_of_weight](Spend/KeyHashLegacyVersionX86.lean)
   follows the first x86-64 writer dispatch with the actual four
   bytes of the transaction version and the initialized SHA receiver.

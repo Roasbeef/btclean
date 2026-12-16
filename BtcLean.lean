@@ -3335,6 +3335,13 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSigningVersionEntry
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningVersionSlots
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningVersionFrame
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningVersionAt
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningStreamRequest
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningStreamReply
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningStreamFrame
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningStreamGrant
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningStreamVersion
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningStreamWritten
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyVersionWrittenX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyVersionX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyScratchX86
