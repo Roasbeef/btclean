@@ -4841,6 +4841,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyReleased
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyReleased_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.tagSaved_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.signingMethodRoom
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.TagWriter.request
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.TagWriter.kept
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.TagWriter.finish
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.TagWriter.message
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.MessageReady.digest
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVTagWriterThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyMessage
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyMessage_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.wireTagBytes
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.wireTagBack
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.wireTagRestore

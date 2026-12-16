@@ -4013,6 +4013,18 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyMessage_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyMessageRV64.lean)
+The final RV64 SHA write appends the measured four signing bytes
+to the serialized body. The same explicit SHA service consumes
+the checked slice and keeps the two return links for every
+private stack choice. The binary writer and callback return
+nil through +104 to the double-hash driver at +176. The receiver
+read through the driver's saved word now holds the independent
+legacy preimage. Mathematical finalization and a second hash of
+that state give the selected legacy signature digest. This
+claim stops before the driver's two hash calls.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyMessageRV64`.
+
 [KeyHashFixture.rvLegacyTagWriter_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagWriterRV64.lean)
 The RV64 byte-order method stores the four lanes of the actual
 signing method in its allocated slice. The fast encoder link
