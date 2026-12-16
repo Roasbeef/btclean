@@ -2245,6 +2245,8 @@ import BtcLean.Impl.ISA.Core.LegacyRecordPoint
 import BtcLean.Impl.ISA.Core.LegacyRecordLength
 import BtcLean.Impl.ISA.Core.LegacyOutputStream
 import BtcLean.Impl.ISA.Core.LegacyTrailer
+import BtcLean.Impl.ISA.Core.LegacyOutputModes
+import BtcLean.Impl.ISA.Core.LegacyOutputProgress
 import BtcLean.Impl.ISA.Core.LegacyBody
 import BtcLean.Impl.ISA.Core.LegacyImage
 import BtcLean.Impl.ISA.Core.LegacyFinality
@@ -10911,6 +10913,10 @@ private def forEachClassifiedPath
     ``ISA.Core.Legacy.HeaderAt.lockTime_copy,
     ``ISA.Core.Legacy.method_copy,
     ``ISA.Core.Legacy.HeaderAt.finish,
+    ``ISA.Core.Legacy.output_start,
+    ``ISA.Core.Legacy.output_step,
+    ``ISA.Core.Legacy.output_take,
+    ``ISA.Core.Legacy.HeaderAt.finish_method,
     ``ISA.Core.Legacy.separated,
     ``ISA.Spend.TxLimits.of_weight,
     ``ISA.Spend.TxRecord.inputsAt,
@@ -11565,6 +11571,62 @@ private def forEachClassifiedPath
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.ShaReply.argument, ``ISA.SerializerWord.read32] do
         unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Core.Legacy.output_start then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Core.Legacy.inputCount_eq, ``ISA.Core.Legacy.outputCount_eq,
+            ``ISA.Spend.SerializerOutputs.start]),
+          (``ISA.Core.Legacy.outputCount_eq, [
+            ``ISA.Core.Legacy.outputCount, ``ISA.Spend.LegacyOutputs.selected])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.LegacyOutputs.signing, ``BtcLean.Script.Sighash.isNone,
+          ``BtcLean.Script.Sighash.isSingle] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.output_step then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Core.Legacy.outputCount_valid, ``ISA.Core.Legacy.outputValue,
+            ``ISA.Spend.SerializerOutputs.step, ``ISA.Spend.SerializerOutputs.fields]),
+          (``ISA.Core.Legacy.output_blank, [
+            ``ISA.Core.Legacy.outputValue]),
+          (``ISA.Core.Legacy.output_original, [
+            ``ISA.Core.Legacy.outputValue])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``BtcLean.Script.Sighash.blankOutput, ``BtcLean.CompactSize.encode] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.output_take then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Core.Legacy.output_complete, ``ISA.Core.Legacy.outputCount_eq]),
+          (``ISA.Core.Legacy.output_complete, [
+            ``ISA.Spend.LegacySigning.preimage, ``ISA.Spend.SerializerOutputs.complete])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.SerializerOutputs.step, ``ISA.Spend.LegacyOutputs.encode_signing] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.HeaderAt.finish_method then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Core.Legacy.HeaderAt.lockTime_copy, ``ISA.Core.Legacy.method_copy,
+            ``ISA.Core.Legacy.output_complete])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.SerializerWord.read32, ``ISA.Spend.LegacySigning.preimage] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Core.Legacy.HeaderAt.finish then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.Core.Legacy.HeaderAt.lockTime_copy, ``ISA.Core.Legacy.method_copy,

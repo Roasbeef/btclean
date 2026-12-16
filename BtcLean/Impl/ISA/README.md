@@ -2890,6 +2890,10 @@ Checked claims:
 * [Core.Legacy.outputs_take](Core/LegacyOutputStream.lean) identifies
   the signing prefix at every SIGHASH_ALL output. Lock time and the
   method word complete the preimage after the final script.
+* [Core.Legacy.output_step](Core/LegacyOutputModes.lean) selects the
+  amount and script at every effective position. The [prefix and
+  trailer](Core/LegacyOutputProgress.lean) agree with the independent
+  preimage for each regular method, including ANYONECANPAY.
 * [Core.Legacy.HeaderAt.finish](Core/LegacyTrailer.lean) proves
   the two four-byte SHA arguments complete the signing preimage
   when they hold the transaction lock time and method one.

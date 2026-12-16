@@ -12783,6 +12783,15 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.HeaderAt.lockTime_copy
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.method_copy
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.HeaderAt.finish
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.outputCount_valid
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.outputCount_eq
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.output_blank
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.output_original
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.output_start
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.output_step
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.output_complete
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.output_take
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.HeaderAt.finish_method
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.bodyAt
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.inRegion
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.kept

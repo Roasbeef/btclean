@@ -737,6 +737,15 @@ keeps the original amount and script of every output. Its count follows
 the last modified input, even when there are no outputs. These byte
 identities specify the target for each linked writer.
 
+The [output selection](../../BtcLean/Impl/ISA/Core/LegacyOutputModes.lean)
+counts zero outputs for NONE and ends at the selected output for
+in-range SINGLE. Earlier SINGLE positions encode blank outputs. The
+[complete stream](../../BtcLean/Impl/ISA/Core/LegacyOutputProgress.lean)
+uses the measured lock time and full method word even when ANYONECANPAY
+selects one input. These codec proofs require the caller to supply both
+reads and the regularity condition.
+Replay with `lake build BtcLean.Impl.ISA.Core.LegacyOutputProgress`.
+
 The [last two arguments](../../BtcLean/Impl/ISA/Core/LegacyTrailer.lean)
 may occupy different memories. Reading the copied lock time and
 the full method word after the outputs completes the independent
