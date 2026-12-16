@@ -2553,6 +2553,16 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyMessage_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyMessageX86.lean)
+covers the last x86-64 SHA update, the
+binary writer return and the serialization callback return.
+The full body and the actual method word have now reached the
+receiver at the saved RSP+88 slot. At +165 the driver sees a
+nil error. Finishing this stream and hashing its result again
+gives the independent legacy digest. This is a mathematical
+equality before either remaining hash call executes.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyMessageX86`.
+
 [Spend.KeyHashFixture.xLegacyTagWriter_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagWriterX86.lean)
 executes the four-byte store in the measured
 little-endian encoder. Both checked returns use the saved caller

@@ -3038,6 +3038,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.TagMethod.write
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XTagMethodThrough.advance
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyTagWriter
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.BodyReturned.methodRoom
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.TagWriter.request
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.TagWriter.transmit
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.TagWritten.exit
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.TagWriter.message
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.MessageReady.digest
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XTagWriterThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyMessage
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyMessage_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyTagWriter_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyTagMethod_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyTagBuffer_of_weight
