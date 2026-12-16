@@ -3271,6 +3271,9 @@ import BtcLean.Impl.ISA.RV64.ExecuteWireDigestCopy
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireDriverFirst
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireDriverLast
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireDriverReturn
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireSignerCopy
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireSignerReturn
+import BtcLean.Impl.ISA.Spend.KeyHashLegacySignerRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyDriverRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySecondRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySumRV64

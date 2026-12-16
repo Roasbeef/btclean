@@ -4118,6 +4118,16 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacySigner_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySignerRV64.lean)
+The RV64 signer reloads the result pointer at SP+232 and
+copies the driver's 32 bytes to it in four groups of eight
+checked byte transfers. The saved link at SP routes the return
+to the base verifier at +76. The returned slice contains the
+selected transaction's legacy digest, and the preserved frame
+still refers to the same driver entry. This proof stops before
+the signature check.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacySignerRV64`.
+
 [KeyHashFixture.rvLegacyDriver_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyDriverRV64.lean)
 The RV64 driver copies the one-shot SHA result to a temporary
 at SP+64, then to its caller at SP+112. Both copies run four
