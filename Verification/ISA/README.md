@@ -600,6 +600,21 @@ the actual signing or parser path and deliver all four public
 returns for the same selected input. Replay with
 `lake build BtcLean.Impl.ISA.Spend.KeyHashTwoPushPaths`.
 
+[SIGHASH_ALL](../../BtcLean/Impl/ISA/Spend/KeyHashTwoPushAll.lean)
+and [missing-output SINGLE](../../BtcLean/Impl/ISA/Spend/KeyHashTwoPushSingle.lean)
+now instantiate the four public paths for every twenty-byte
+commitment and every pushed key. Each statement needs a transaction
+in a block within the weight limit, ordered spent coins, the selected
+input and coin, two nonempty pushes, a P2PKH output, clear flags,
+the specified final signature byte and faithful crypto objects.
+If the key matches and parses, a nonempty signature body must be
+strict DER. A key parse failure allows any body. A method byte by
+itself is also covered. The two method-specific continuations
+supply checked parser or signature paths ending at the same states
+used for the four caller observations. Every x86-64 writer scratch
+assignment is admitted on ALL. Replay with
+`lake build BtcLean.Impl.ISA.Spend.KeyHashTwoPushAll BtcLean.Impl.ISA.Spend.KeyHashTwoPushSingle`.
+
 The [ordinary Core agreement](../../BtcLean/Impl/ISA/Spend/KeyHashAllCoreAgreement.lean)
 uses the same selected input, ordered coins and signature on both
 architectures. It covers a weighted transaction, clear flags, two

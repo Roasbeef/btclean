@@ -3060,6 +3060,10 @@ Checked claims:
 * [KeyHashFixture.twoPushPaths_of_weight](Spend/KeyHashTwoPushPaths.lean)
   handles both early key failures for all four targets. A signing proof
   only needs to handle matching keys with a recognized tag and length.
+* [KeyHashFixture.agree_all_two_push_four_of_weight](Spend/KeyHashTwoPushAll.lean)
+  and [the missing-output SINGLE theorem](Spend/KeyHashTwoPushSingle.lean)
+  cover every key and commitment. Only a matching parsed key with
+  a nonempty DER body requires a strict signature encoding.
 * [KeyHashFixture.agree_all_pair_core_of_weight](Spend/KeyHashAllCoreAgreement.lean)
   proves that both Core binaries return the independent Script
   verdict on the same parsed SIGHASH_ALL input with flags clear.
