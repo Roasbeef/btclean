@@ -4877,6 +4877,17 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+At the [RV64 signature hash call](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCheckerHashReach.lean)
+the original signature has been copied in full, either by the
+single-byte instruction path or by the resolved memmove. The checker
+reads the final byte, shortens the logical end by one and retains the
+complete capacity. Even a one-byte input has a readable mode and an
+empty payload. The call sets the actual return link and passes the
+script, mode and base version in registers. The transaction pointer,
+index and cache are reads from the same checker. HashArgs.selected
+identifies the values under the caller layout hypothesis. This step
+ends at the callee entry, before digest computation.
+
 The [RV64 signature allocation](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCheckerReach.lean)
 starts with the two original nonempty pushes and a matching HASH160.
 The checked method loads the second vector and calls the linked

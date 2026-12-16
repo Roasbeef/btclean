@@ -2591,6 +2591,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachSignatureHash](RV64/VerifyKeyHashCheckerHashReach.lean)
+  follows the one-byte and multi-byte RV64 signature copies,
+  removes the trailing mode and reaches the linked SignatureHash call.
 * [RV64.VerifySplitFixture.KeyHash.reachSignatureAllocation](RV64/VerifyKeyHashCheckerReach.lean)
   follows a well-sized matching key through the linked RV64 copy,
   both tag tests and the allocation of the signature vector.
