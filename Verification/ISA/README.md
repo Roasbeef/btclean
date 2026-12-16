@@ -5441,6 +5441,22 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 two-scalar parser](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubPairSingle.lean)
+continues the missing-output SINGLE path with the original key and
+the shortened signature. For a successful SEC1 parse and two in-range
+32-byte integers with nonzero heads, the checked instructions read the
+six header bytes and select two 32-byte copies. Each call reaches the
+resolved memcpy stub with its own return link and disjoint, accessible
+ranges. The copies fill the temporary array below the guard in order.
+
+The compact initializer and the populated call share one representation
+contract. Each of the three parser requests admits a response. For every
+admitted sequence, the reached DER return restores the saved frame and
+leaves one in x10 at CPubKey::Verify +140. The verifier can read back
+the original key object and both represented scalars. `signedPair`
+witnesses this path for the third input of the signed SINGLE example.
+Normalization, ECDSA verification and the public return follow this test.
+
 The [RV64 public parser-failure return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubWitness.lean)
 starts from the same selected transaction and two pushes. A matching
 key with recognized shape reaches the legacy hash return when the

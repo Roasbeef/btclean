@@ -2836,6 +2836,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachParsedPair_of_weight](RV64/VerifyKeyHashPubPairSingle.lean)
+  checks the three parser calls, both full-width scalar copies and the
+  RV64 verifier's two actual objects at the DER return.
 * [RV64.VerifySplitFixture.KeyHash.rejectSingle_of_weight](RV64/VerifyKeyHashPubWitness.lean)
   proves the RV64 public rejection after a matching key fails SEC1
   parsing or a SINGLE signature has only its method byte.
