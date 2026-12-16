@@ -6380,6 +6380,21 @@ in x18 and the complete prefix in the SHA receiver. Both examples
 have written 154 of 172 bytes here. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterOutputExamples`.
 
+The [RV64 output loop](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterOutputRows.lean)
+starts at +1126. It skips an empty vector and advances both the
+index and the 40-byte offset before each call. The [linked writer](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterOutputThrough.lean)
+copies the amount into its own frame, reads the script length
+from the original record and calls the nested CompactSize writer.
+It reloads the length and submits the stored payload only for a
+nonempty script. Both paths compare the guard and restore the
+cursors before returning to +1168.
+
+At [the lock-time load](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterOutputsWitness.lean)
+the receiver contains all but the last eight signing bytes. The
+two examples both reach +710 after 164 bytes. This claim stops
+before the lock time, method and final hash calls. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterOutputsExamples`.
+
 The [RV64 hash decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyChoice.lean)
 starts at the selected checker call. The input vector has a 104-byte
 stride and the output vector has a 40-byte stride. The proof recovers

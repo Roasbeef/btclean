@@ -3188,6 +3188,10 @@ Checked claims:
   follows the loaded RV64 output addresses through the multiply
   and CompactSize call. [Both spends](RV64/VerifyKeyHashWriterOutputExamples.lean)
   return with the same 154 signing bytes and one output to write.
+* [LegacyWriter.reachOutputs_of_weight](RV64/VerifyKeyHashWriterOutputsReach.lean)
+  follows every original output through the RV64 Core writer and
+  back to the loop. [Both examples](RV64/VerifyKeyHashWriterOutputsExamples.lean)
+  reach lock time after the first 164 bytes of the same preimage.
 * [RV64.VerifySplitFixture.KeyHash.AtSignatureHash.choose](RV64/VerifyKeyHashLegacyChoice.lean)
   executes the RV64 Core hash prologue and selects the constant
   exactly for SINGLE without an output at the selected input index.
