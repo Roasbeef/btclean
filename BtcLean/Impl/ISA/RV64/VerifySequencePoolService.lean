@@ -80,7 +80,8 @@ OP_DUP reuses the reader pool after the first reader is released.
 OP_HASH160 reuses it after OP_DUP releases its temporary. A one-entry
 array resets the index to zero. At the P2PKH copy site, the
 third payload slot is free after deleting the duplicate. The Boolean
-copy can reuse the same slot once the digest has been released. -/
+copy can reuse the same slot once the digest has been released.
+CHECKSIG can reuse it again after the comparison result is consumed. -/
 def allocation (s : State) : Option State :=
   let n := (s.regs 10).toNat
   if s.regs 1 = coreRV64GetOpBase + 318 ∨
@@ -93,7 +94,8 @@ def allocation (s : State) : Option State :=
       s.regs 1 = coreRV64EvalScriptBase + 1214 then
     some (give s (payload (index s.mem)) (index s.mem + 1))
   else if (s.regs 1 = coreRV64EvalScriptBase + 1912 ∧ s.regs 10 = 20) ∨
-      (s.regs 1 = coreRV64EvalScriptBase + 6354 ∧ s.regs 10 = 1) then
+      (s.regs 1 = coreRV64EvalScriptBase + 6354 ∧ s.regs 10 = 1) ∨
+      (s.regs 1 = coreRV64EvalScriptBase + 7526 ∧ s.regs 10 = 1) then
     some (allocate s (payload 2))
   else if s.regs 1 = coreRV64CheckECDSASignatureBase + 224 ∧ 1 ≤ n ∧ n ≤ 520 then
     some (allocate s signatureBuffer)

@@ -59,7 +59,7 @@ theorem checkerNewReply (pc : s.pc = coreRV64OperatorNewBase)
   rw [VerifySequencePool.atNew pc, VerifySequencePool.allocation, link, count,
     ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_right (by decide),
     ite_eq_right (by
-      rintro (h | h) <;> have := h.1 <;> contradiction),
+      rintro (h | h | h) <;> have := h.1 <;> contradiction),
     ite_eq_left ⟨rfl, pos, bound⟩]
 
 /-- An allocation uses the linked checker request and returns a
