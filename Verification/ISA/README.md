@@ -11668,6 +11668,24 @@ of that measured key at Write. The [audit](SailExecuteKeyShaAudit.lean)
 follows the paired caller through that request. SHA-256 remains a
 service and no RIPEMD-160 response has occurred.
 
+[The paired RIPEMD-160 continuation](SailExecuteKeyRipemdThrough.lean)
+uses the existing Write and Sum services with independent scratch.
+The [linked Sum call](SailExecuteKeyRipemdSum.lean) uses the same
+buffered SHA-256 bytes and a fresh 20-byte destination. After its
+response, [both wrappers](SailExecuteKeyRipemdReturn.lean) return
+the digest to the opcode handler. [Publication](SailExecuteKeyRipemdPlace.lean)
+places those bytes in the original allocation. The handler,
+dispatcher and executeOpcode [return](SailExecuteKeyRipemdLeave.lean)
+to Step +214 with nil error.
+
+[The reached engine](SailExecuteKeyRipemdStep.lean) retains the
+selected transaction, both unlocking items and the new third
+slot. The [witness](SailExecuteKeyRipemdWitness.lean) follows the
+observed pointer and length of that slot for each assignment of
+the three scratch memories. The [general proof and two examples](SailExecuteKeyRipemdExamples.lean)
+stop before the locking commitment push. Equality and signature
+verification are outside this [dependency check](SailExecuteKeyRipemdAudit.lean).
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.
