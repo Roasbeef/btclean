@@ -5361,6 +5361,23 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 verifier rejection](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubReject.lean)
+starts at the same post-hash checker state. A failed SEC1 result returns
+zero directly. A successful parse followed by a signature containing
+only the method byte calls the lax DER parser with a zero length. The
+prologue stores eight zero doublewords, loads the relocated context and
+calls the compact parser with the whole 64-byte input. Its caller tests
+the length after that return and reads no signature byte on this branch.
+
+Each parser contract permits arbitrary volatile registers and bounded
+scratch. It specifies the input bytes, output object, integer result,
+link, nonvolatile registers and memory left unchanged. The caller proves
+the pinned entry, execution permissions, context, stack, buffer ranges
+and restoration on every admitted reply. `RejectsParse.witness` instantiates
+those replies and reaches checker offset 342 with zero in a0.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashPubReject`.
+
 The [RV64 public key verifier entry](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubEnter.lean)
 saves the caller in a 192-byte frame and reads the leading byte
 from the local key. Its three comparisons choose length 33 for

@@ -2796,6 +2796,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.CheckerResumed.rejectParse](RV64/VerifyKeyHashPubReject.lean)
+  returns zero to the RV64 checker for a failed SEC1 parse or an
+  empty DER body after the linked compact initializer.
 * [RV64.VerifySplitFixture.KeyHash.CheckerResumed.parse](RV64/VerifyKeyHashPubEnter.lean)
   checks the RV64 verifier prologue and follows all five key tags
   to the SEC1 parser with the exact bytes from the second push.
