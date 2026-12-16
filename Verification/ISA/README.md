@@ -9848,6 +9848,19 @@ and two in-range 32-byte scalars starting with nonzero bytes, with
 the original input bounds and clear flags.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockAllVerdicts`.
 
+The [two ordinary parser failures](../../BtcLean/Impl/ISA/X86/VerifyUnlockAllRejected.lean)
+start from the same reached hash continuation. If SEC1 parsing fails,
+the verifier takes the direct failure return. If the key parses and
+the signature consists only of method one, the compact initializer
+runs before the DER routine rejects the empty body. Neither path
+calls the scalar normalizer or signature verification service.
+Each permitted parser reply leads to the checker, which consumes
+the returned zero byte, releases the original copy and returns to
+the interpreter. The [public witness](../../BtcLean/Impl/ISA/X86/VerifyUnlockAllRejection.lean)
+retains the selected digest, restored caller and status two for any
+writer scratch family. Replay the matching-key examples with
+`lake build BtcLean.Impl.ISA.X86.VerifyUnlockAllRejectedExamples`.
+
 For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
 the two pinned loads and stores copy all thirty-two special digest
 bytes. A matching guard permits the shared epilogue to restore the

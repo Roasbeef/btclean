@@ -1982,6 +1982,9 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockAllResume
 import BtcLean.Impl.ISA.X86.VerifyUnlockAllPublic
 import BtcLean.Impl.ISA.X86.VerifyUnlockAllWitness
 import BtcLean.Impl.ISA.X86.VerifyUnlockAllVerdicts
+import BtcLean.Impl.ISA.X86.VerifyUnlockAllRejected
+import BtcLean.Impl.ISA.X86.VerifyUnlockAllRejection
+import BtcLean.Impl.ISA.X86.VerifyUnlockAllRejectedExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionExample
 import BtcLean.Impl.ISA.X86.EvalLegacyOne
 import BtcLean.Impl.ISA.X86.EvalLegacyConstant

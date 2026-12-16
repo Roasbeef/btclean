@@ -64,8 +64,9 @@ def EmptyVerified (encode : Point → Vector UInt8 64) (signature key : List UIn
 
 /-- The empty path reaches the proof's exact compact request and
 every initialization response resumes both linked callers. -/
-theorem LegacyHashReturn.emptyDer
-    (h : LegacyHashReturn tx i coin hash signature key ptr address array method v u t d y)
+theorem LegacyHashReturn.emptyDer {epilogue : Option State}
+    (h : LegacyHashReturn tx i coin hash signature key ptr address array method
+      v u t d y epilogue)
     (size : hash.length = 20) (bound : signature.length ≤ 520)
     (empty : signature.dropLast = []) (parsed : Spend.keyParses key = true)
     (call : AtPublicParser key y k) (reply : PublicReply encode k b) :
@@ -80,8 +81,9 @@ theorem LegacyHashReturn.emptyDer
 
 /-- After the legacy hash has returned, a method-only signature always
 leads to the public key verifier's checked zero result. -/
-theorem LegacyHashReturn.emptyVerified
-    (h : LegacyHashReturn tx i coin hash signature key ptr address array method v u t d y)
+theorem LegacyHashReturn.emptyVerified {epilogue : Option State}
+    (h : LegacyHashReturn tx i coin hash signature key ptr address array method
+      v u t d y epilogue)
     (size : hash.length = 20) (bound : signature.length ≤ 520)
     (shape : Spend.HasKeyShape key) (empty : signature.dropLast = [])
     (encode : Point → Vector UInt8 64) :

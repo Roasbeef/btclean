@@ -15,6 +15,8 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockDerCompact
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {deep : Bool}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64 (Span)
@@ -61,7 +63,8 @@ structure DerRejected (y e q out : State) : Prop where
 leads to a checked zero return to the public key verifier. -/
 theorem AtCompact.rejectEmpty [supplied : Core.CallerMemory (BitVec 64)]
     (h : AtCompact e w) (entry : AtDerEntry signature y b e)
-    (source : Source hash y.mem) (size : hash.length = 20)
+    (source : Source hash y.mem deep)
+    (size : hash.length = 20)
     (empty : signature.dropLast = []) (reply : CompactReply w q) :
     ∃ out, DerRejected y e q out := by
   have post := reply.zeroes
@@ -98,7 +101,8 @@ theorem AtCompact.rejectEmpty [supplied : Core.CallerMemory (BitVec 64)]
 /-- The verifier checks the actual DER return and itself returns zero
 to the checker at +432. -/
 theorem DerRejected.failed [supplied : Core.CallerMemory (BitVec 64)]
-    (h : DerRejected y e q out) (source : Source hash y.mem) (size : hash.length = 20) :
+    (h : DerRejected y e q out) (source : Source hash y.mem deep)
+    (size : hash.length = 20) :
     Returns permissions out (VerifyFailed y) :=
   h.test.failed source size (.inr rfl) (by rw [h.result]; rfl)
 

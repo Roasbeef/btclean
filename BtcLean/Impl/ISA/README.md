@@ -2612,6 +2612,10 @@ Checked claims:
 * [X86.Verify.SequencePool.KeyHash.existsTrailer_of_weight](X86/VerifyUnlockTrailerWitness.lean)
   follows the lock-time and method calls to `SignatureHash +1045`.
   The receiver contains the complete independent signing preimage.
+* [X86.Verify.SequencePool.KeyHash.rejectAll_of_weight](X86/VerifyUnlockAllRejected.lean)
+  proves the ordinary method-one P2PKH public rejection for either
+  a failed SEC1 key parse or an empty shortened signature. The caller
+  receives zero in RAX and status two for every writer scratch family.
 * [X86.Verify.SequencePool.KeyHash.reachPublicAll_of_weight](X86/VerifyUnlockAllPublic.lean)
   carries ordinary method-one P2PKH from the matched comparison
   through hashing and verification to the original public caller.

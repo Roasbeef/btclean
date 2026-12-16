@@ -11509,6 +11509,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.signedAllAccepted
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.invalidAllRejected
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AllPairResult.restored
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.rejectParser
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.rejectAll_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.rejectedAllExample
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.emptyAllRejected
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.failedKeyAllRejected
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.VerifyFailed.falseResult
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AllRejection.restored
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.RejectsAll.witness
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsAllRejection_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.PublicAll.witness
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsPublicAll_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Caller.afterScope

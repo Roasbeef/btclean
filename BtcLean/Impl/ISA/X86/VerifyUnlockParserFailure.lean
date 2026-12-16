@@ -16,6 +16,8 @@ import BtcLean.Impl.ISA.X86.EvalPubKeyLeave
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {deep : Bool}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64 (Span)
@@ -61,7 +63,8 @@ structure VerifyFailed (y z : State) : Prop where
 /-- At either test a zero parser result selects the checked epilogue
 which restores the verifier's caller and returns zero. -/
 theorem AtParserTest.failed [supplied : Core.CallerMemory (BitVec 64)] {off : Word}
-    (h : AtParserTest y b off) (source : Source hash y.mem) (size : hash.length = 20)
+    (h : AtParserTest y b off) (source : Source hash y.mem deep)
+    (size : hash.length = 20)
     (which : off = 138 ∨ off = 165) (result : (b.regs 0).truncate 32 = 0) :
     Returns permissions b (VerifyFailed y) := by
   obtain ⟨code, ex⟩ := ((source.afterVerifier h.frame).parsers size).verify
@@ -97,7 +100,8 @@ theorem AtParserTest.failed [supplied : Core.CallerMemory (BitVec 64)] {off : Wo
 /-- A failed public key parse returns to the actual checker for every
 admitted reply, without entering the DER routine. -/
 theorem AtPublicParser.failed [supplied : Core.CallerMemory (BitVec 64)]
-    (h : AtPublicParser key y k) (source : Source hash y.mem) (size : hash.length = 20)
+    (h : AtPublicParser key y k) (source : Source hash y.mem deep)
+    (size : hash.length = 20)
     (reply : PublicReply encode k b) (bad : Spend.keyParses key = false) :
     Returns permissions b (VerifyFailed y) := by
   obtain ⟨test, _, result⟩ := h.resume reply
