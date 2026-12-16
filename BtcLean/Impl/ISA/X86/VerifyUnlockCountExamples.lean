@@ -45,7 +45,8 @@ theorem compactBoundaryBytes (m heap : Memory) (link : Word) :
     tag ++ data 253 = [253, 253, 0] ∧ tag ++ data 32768 = [253, 0, 128] := by
   refine ⟨(compactDirect (n := 252) m link (by decide)).trans rfl, ?_⟩
   dsimp only
-  rw [compactMarker, compactPayload, compactPayload]
+  erw [compactMarker m link false, compactPayload heap link 253 false,
+    compactPayload heap link 32768 false]
   exact ⟨rfl, rfl⟩
 
 /-- The actual path on a fixture returns with its first five signing

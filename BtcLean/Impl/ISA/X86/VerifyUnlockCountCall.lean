@@ -80,10 +80,14 @@ theorem VersionWritten.countCall
   have images := (h.decision.memory size bound).source.compactImages size
   refine ⟨start, step, images.after delta, entry, ⟨sp, ?_⟩,
     ⟨tls.trans fs, step.path.direction.trans df⟩, ⟨obj.trans ctx, count⟩,
-    ⟨limits.inputs, ?_⟩, data.after step.frame (separate (by decide) (by decide) (by decide))⟩
-  · rw [mem, allCountFrame, writerLink, Scan.read_eight]
+    ⟨limits.inputs.trans (by decide), ?_⟩,
+    data.after step.frame (separate (by decide) (by decide) (by decide))⟩
+  · change (readLE start.mem writerLink 8).toNat < 2 ^ 47
+    rw [mem, allCountFrame, writerLink, Scan.read_eight]
     decide
   rw [versionPrefix, Core.Legacy.version_prefix]
+  rw [ite_eq_left (show tx.body.inputs.val.length < 65536 from
+    lt_of_le_of_lt limits.inputs (by decide))]
   exact show 4 + 3 < 2 ^ 64 by decide
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

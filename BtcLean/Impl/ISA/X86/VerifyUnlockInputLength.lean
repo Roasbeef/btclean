@@ -60,8 +60,10 @@ theorem InputCursor.compact (h : InputCursor body i coin hash signature j bytes 
         out := by
   obtain ⟨_, _, _, _, _, tls, df⟩ := h.regs
   have entry : CompactEntry call n bytes :=
-    ⟨h.source.writers.after frame.span, pc, ⟨top, by rw [back]; exact canonical⟩,
-      ⟨fs.trans tls, path.direction.trans df⟩, ⟨receiver, count⟩, ⟨bound, fits⟩,
+    ⟨h.source.writers.after frame.span, pc,
+      ⟨top, by change (readLE call.mem writerLink 8).toNat < 2 ^ 47; rwa [back]⟩,
+      ⟨fs.trans tls, path.direction.trans df⟩, ⟨receiver, count⟩,
+      ⟨bound.trans (by decide), by rw [ite_eq_left (show n < 65536 by omega)]; exact fits⟩,
       h.stream.after below (separate (by decide) (by decide) (by decide))⟩
   obtain ⟨out, run⟩ := entry.run first second
   obtain ⟨last, exit⟩ := run.exit

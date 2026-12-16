@@ -2511,6 +2511,10 @@ Checked claims:
   [The response proof](X86/VerifyUnlockAllWritten.lean) covers all
   admitted first writes and exhibits one for any scratch contents.
   The count, the rest of the preimage and the digest are subsequent steps.
+* [X86.Verify.SequencePool.KeyHash.CompactLive.wide](X86/VerifyUnlockCompactWide.lean)
+  extends the checked CompactSize helper to counts through 1,048,576.
+  It writes FE and four little-endian bytes in two calls and checks
+  the return for both the direct and nested stack locations.
 * [X86.Verify.SequencePool.KeyHash.existsCount_of_weight](X86/VerifyUnlockCountWitness.lean)
   follows that same caller to the input loop at `SignatureHash +2130`.
   The [CompactSize helper](X86/VerifyUnlockCompactRun.lean) writes

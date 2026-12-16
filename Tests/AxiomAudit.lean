@@ -10901,6 +10901,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.compactMarker
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.compactPayload
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.compactMedium
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Compact.marker32
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Compact.payload32
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.countWritable
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.compactMarker32
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.compactPayload32
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.compactWide
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CompactLive.wide
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.compactWideBoundaryBytes
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CompactLive.prepare
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CompactLive.finish
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CompactFrame.span

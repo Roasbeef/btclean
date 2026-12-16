@@ -64,7 +64,8 @@ structure WriterEntry (call : State) (slot link : Word) : Prop where
 /-- The fixed receiver and nested stack suffice for any checked
 writer call whose exact source and length are readable and separate. -/
 theorem writerEntry {slot link : Word}
-    (level : slot = writerLink ∨ slot = compactLink)
+    (level : slot = writerLink ∨ slot = compactLink ∨
+      slot = writerLink - 48 ∨ slot = compactLink - 48)
     (text : call.pc = coreAMD64Sha256WriteBase ∧
       Mapped coreAMD64Sha256WriteBase coreAMD64Sha256Write call.mem ∧
       UserSpan permissions.executable coreAMD64Sha256WriteBase coreAMD64Sha256Write.size)
@@ -78,13 +79,14 @@ theorem writerEntry {slot link : Word}
     WriterEntry call slot link := by
   refine ⟨text, ?_, by rw [top]; exact ⟨back, user⟩, thread, ?_, ?_, ?_⟩
   · rw [top]
-    rcases level with rfl | rfl <;> exact ⟨rfl, by decide, readable (by decide)⟩
+    rcases level with rfl | rfl | rfl | rfl
+    all_goals exact ⟨rfl, by decide, readable (by decide)⟩
   · rw [top]
-    rcases level with rfl | rfl
+    rcases level with rfl | rfl | rfl | rfl
     all_goals exact ⟨readable (by decide), writable (by decide) (by decide),
       separate (by decide) (by decide) (by decide)⟩
   · rw [top, obj]
-    rcases level with rfl | rfl
+    rcases level with rfl | rfl | rfl | rfl
     all_goals exact ⟨rfl, readable (by decide), writable (by decide) (by decide),
       separate (by decide) (by decide) (by decide)⟩
   rw [obj, top]

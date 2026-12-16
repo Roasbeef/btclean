@@ -61,7 +61,9 @@ theorem InputFrame.span (h : InputFrame m heap) :
 /-- Every CompactSize return leaves the loop's protected words intact. -/
 theorem InputFrame.compact (h : CompactFrame m heap) : InputFrame m heap := by
   intro a k lo _ hi
-  exact h a k (by simpa using lo.storeField 0 4160 (by decide))
+  have gap : DisjointRead (scratchAt compactLink) 4160 a k := by
+    simpa using lo.storeField 0 4160 (by decide)
+  exact h a k gap
     (hi.storeField 552 104 (by decide))
 
 /-- A direct SHA write may replace its entire private scratch and receiver. -/

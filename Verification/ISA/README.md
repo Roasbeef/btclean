@@ -9330,6 +9330,15 @@ here concerns the functional signing test. The machine has yet to write
 the input count, complete the hash or verify the signature.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockWriterWitness`.
 
+The [five-byte arm](../../BtcLean/Impl/ISA/X86/VerifyUnlockCompactWide.lean)
+extends the same CompactSize helper to the full range of output counts
+and script lengths. At 65536 the helper switches from FD with two bytes
+to FE with four. Both writes use the actual count and independent SHA
+scratch. The output writer calls the helper 48 bytes deeper than the
+direct caller, so the preserved interval includes that extra depth.
+The tests check 65535, 65536, 131072 and 1048576 at both stack locations.
+Entry into this helper remains a separate obligation for each caller.
+
 The [next checked call](../../BtcLean/Impl/ISA/X86/VerifyUnlockCountCall.lean)
 computes the input count from the reached transaction's two vector
 endpoints. [WriteCompactSize](../../BtcLean/Impl/ISA/X86/VerifyUnlockCompactRun.lean)

@@ -1787,6 +1787,7 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockCompactCall
 import BtcLean.Impl.ISA.X86.VerifyUnlockCompactReply
 import BtcLean.Impl.ISA.X86.VerifyUnlockCompactShort
 import BtcLean.Impl.ISA.X86.VerifyUnlockCompactMedium
+import BtcLean.Impl.ISA.X86.VerifyUnlockCompactWide
 import BtcLean.Impl.ISA.X86.VerifyUnlockCompactExit
 import BtcLean.Impl.ISA.X86.VerifyUnlockCompactRun
 import BtcLean.Impl.ISA.X86.VerifyUnlockCountCall

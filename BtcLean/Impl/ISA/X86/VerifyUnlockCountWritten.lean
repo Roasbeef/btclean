@@ -70,7 +70,8 @@ theorem CountWritten.result (h : CountWritten tx i hash signature s start out fi
   obtain ⟨rbx, rbp, _, r13, r14, r15⟩ := done.kept
   refine ⟨?_, done.caller.2, rbp.trans bp, r13.trans ctx, r14.trans index,
     r15.trans body, rbx.trans bx, done.thread.1, done.thread.2, ?_⟩
-  · rw [done.caller.1, h.request.mem, allCountFrame, writerLink, Scan.read_eight]
+  · have resume : out.pc = readLE start.mem writerLink 8 := done.caller.1
+    rw [resume, h.request.mem, allCountFrame, writerLink, Scan.read_eight]
   have data := done.data
   rw [versionPrefix, Core.Legacy.version_prefix] at data
   rw [Core.Legacy.inputPrefix_all]

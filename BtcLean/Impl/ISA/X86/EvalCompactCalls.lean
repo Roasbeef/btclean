@@ -7,7 +7,7 @@ import BtcLean.Impl.ISA.X86.EvalCompactWidth
   return address immediately below the compact frame.
 
   Checked claims:
-  * The one-byte, FD and two-byte calls reach the same SHA entry
+  * The direct, FD and FE calls reach the same SHA entry
     with their exact source, length, receiver and saved registers.
 -/
 
@@ -82,6 +82,42 @@ theorem payload (code : Mapped base coreAMD64WriteCompactSize m)
     (user : (base + 6545776).toNat < 2 ^ 47) :
     CheckedArrives p ⟨base + 164, r, f, m, fs⟩
       (AtWrite m base sp fs r (sp + 10) 2 (r 3) (base + 187)) := by
+  x86_block code
+  simp only [top, zeroAdd]
+  refine ⟨write, ?_⟩
+  have stored := Eval.mapStore (v := r 3) code ex write
+  x86_block stored
+  simp only [top, BitVec.reduceAdd]
+  exact ⟨link, user, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    rfl, rfl, rfl, rfl⟩
+
+/-- The large call writes the FE marker, then passes the address of
+that one byte to the SHA receiver. -/
+theorem marker32 (code : Mapped base coreAMD64WriteCompactSize m)
+    (ex : UserSpan p.executable base coreAMD64WriteCompactSize.size)
+    (top : r 4 = sp) (receiver : r 7 = r 5)
+    (write : UserSpan p.writable (sp + 9) 1) (link : UserSpan p.writable (sp - 8) 8)
+    (user : (base + 6545776).toNat < 2 ^ 47) :
+    CheckedArrives p ⟨base + 67, r, f, m, fs⟩
+      (AtWrite m base sp fs r (sp + 9) 1 254 (base + 87)) := by
+  x86_block code
+  simp only [top, zeroAdd]
+  refine ⟨write, ?_⟩
+  have stored := Eval.mapStore (v := 254) code ex write
+  x86_block stored
+  simp only [top, BitVec.reduceAdd]
+  exact ⟨link, user, _, .refl, rfl, rfl, rfl, rfl, receiver, rfl, rfl, rfl, rfl,
+    rfl, rfl, rfl, rfl⟩
+
+/-- The payload call recovers the receiver from RBP and passes the
+low four bytes of the saved count in RBX. -/
+theorem payload32 (code : Mapped base coreAMD64WriteCompactSize m)
+    (ex : UserSpan p.executable base coreAMD64WriteCompactSize.size)
+    (top : r 4 = sp)
+    (write : UserSpan p.writable (sp + 12) 4) (link : UserSpan p.writable (sp - 8) 8)
+    (user : (base + 6545776).toNat < 2 ^ 47) :
+    CheckedArrives p ⟨base + 87, r, f, m, fs⟩
+      (AtWrite m base sp fs r (sp + 12) 4 (r 3) (base + 109)) := by
   x86_block code
   simp only [top, zeroAdd]
   refine ⟨write, ?_⟩

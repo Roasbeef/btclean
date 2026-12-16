@@ -31,18 +31,40 @@ variable {hash signature key : List UInt8} {ptr address array : Word} {m heap : 
   {v u t d ctor back call out : State} {tx : Tx} {input : TxIn} {i : Nat} {coin : Coin}
   {n : Nat} {bytes data : List UInt8} {start s w next : State} {scratch : Memory}
 
+/-- The output writer's two pushes, local area and link place its nested
+CompactSize call 48 bytes below the direct caller. -/
+def countBase (nested : Bool) : Word :=
+  if nested then compactBase - 48 else compactBase
+
+/-- The SHA call pushes a link eight bytes below the helper's locals. -/
+def countLink (nested : Bool) : Word := countBase nested - 8
+
+/-- The interval from the bottom of the full SHA scratch space to
+the end of the receiver accounts for the optional output frame. -/
+def countSpan (nested : Bool) : Nat := if nested then 4944 else 4896
+
+/-- The full nested frame through the end of the receiver is writable. -/
+theorem countWritable (nested : Bool) :
+    UserSpan permissions.writable (scratchAt (countLink nested)) (countSpan nested) := by
+  cases nested <;> exact writable (by decide) (by decide)
+
+variable {nested : Bool}
+
 /-- Only the receiver, the helper's 56-byte frame, the nested link
 and the full nested scratch range can change inside CompactSize. -/
-def CompactFrame (m heap : Memory) : Prop :=
-  ∀ a k, DisjointRead (scratchAt compactLink) 4160 a k →
+def CompactFrame (m heap : Memory) (nested : Bool := false) : Prop :=
+  ∀ a k, DisjointRead (scratchAt (countLink nested)) 4160 a k →
     DisjointRead writerContext 104 a k → readLE heap a k = readLE m a k
 
 /-- The two writer ranges are inside the caller's reserved frame. -/
-theorem CompactFrame.span (h : CompactFrame m heap) :
-    Scan.Framed m heap (scratchAt compactLink) 4896 := by
+theorem CompactFrame.span (h : CompactFrame m heap nested) :
+    Scan.Framed m heap (scratchAt (countLink nested)) (countSpan nested) := by
   intro a k gap
-  exact h _ _ (by simpa using gap.storeField 0 4160 (by decide))
-    (gap.storeField 4792 104 (by decide))
+  refine h _ _ ?_ ?_
+  · simpa using gap.storeField 0 4160 (by cases nested <;> decide)
+  cases nested
+  · exact gap.storeField 4792 104 (by decide)
+  exact gap.storeField 4840 104 (by decide)
 
 /-- Both the CompactSize helper and its SHA writer have mapped and
 executable bodies in the same memory. -/
@@ -53,11 +75,10 @@ def CompactImages (m : Memory) : Prop :=
     UserSpan permissions.executable coreAMD64Sha256WriteBase coreAMD64Sha256Write.size)
 
 /-- A change inside the extended local frame preserves both linked bodies. -/
-theorem CompactImages.after (h : CompactImages m)
-    (frame : Scan.Framed m heap (scratchAt compactLink) 4896) :
+theorem CompactImages.after {lo : Word} {len : Nat} (h : CompactImages m)
+    (frame : Scan.Framed m heap lo len)
+    (wr : UserSpan permissions.writable lo len := by exact writable (by decide) (by decide)) :
     CompactImages heap := by
-  have wr : UserSpan permissions.writable (scratchAt compactLink) 4896 :=
-    writable (by decide) (by decide)
   exact ⟨⟨frame.mapped (Eval.Payload.textAway wr h.1.2) h.1.1, h.1.2⟩,
     frame.mapped (Eval.Payload.textAway wr h.2.2) h.2.1, h.2.2⟩
 
