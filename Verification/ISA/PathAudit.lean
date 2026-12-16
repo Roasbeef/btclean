@@ -1671,6 +1671,7 @@ import BtcLean.Impl.ISA.Core.LegacyRecords
 import BtcLean.Impl.ISA.Core.LegacyRead
 import BtcLean.Impl.ISA.Core.LegacyLayout
 import BtcLean.Impl.ISA.Core.LegacyHeader
+import BtcLean.Impl.ISA.Core.LegacyCount
 import BtcLean.Impl.ISA.Core.LegacyBody
 import BtcLean.Impl.ISA.Core.LegacyImage
 import BtcLean.Impl.ISA.Core.LegacyFinality
@@ -8411,6 +8412,12 @@ private def forEachCheckedPath
     ``ISA.Core.Legacy.BodyAt.finality,
     ``ISA.Core.Legacy.HeaderAt.sizes,
     ``ISA.Core.Legacy.aligned,
+    ``ISA.Core.Legacy.inputCount_eq,
+    ``ISA.Core.Legacy.inputPrefix_eq,
+    ``ISA.Core.Legacy.inputPrefix_take,
+    ``ISA.Core.Legacy.inputPrefix_all,
+    ``ISA.Core.Legacy.inputPrefix_bound,
+    ``ISA.Core.Legacy.records_take,
     ``ISA.Core.Legacy.separated,
     ``ISA.Spend.TxLimits.of_weight,
     ``ISA.Spend.TxRecord.inputsAt,
@@ -8861,6 +8868,25 @@ private def forEachCheckedPath
     if n == ``ISA.Core.Legacy.BodyAt.finality then
       for part in [``ISA.Core.Legacy.BodyAt.sequences, ``ISA.Core.Legacy.HeaderAt.sizes,
           ``ISA.Core.Heap, ``ISA.Core.Inputs] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.records_take then
+      for (caller, parts) in [
+          (``ISA.Core.Legacy.inputCount_eq, [
+            ``ISA.Spend.LegacyInputs.signing_single, ``ISA.Spend.LegacyInputs.patched_eq]),
+          (``ISA.Core.Legacy.inputPrefix_eq, [
+            ``ISA.Core.Legacy.inputCount_eq, ``ISA.Spend.SerializerInputs.start]),
+          (``ISA.Core.Legacy.inputPrefix_take, [
+            ``ISA.Core.Legacy.inputPrefix, ``BtcLean.Script.Sighash.legacyPreimage,
+            ``BtcLean.Script.Sighash.legacyInputs]),
+          (``ISA.Core.Legacy.inputPrefix_bound, [
+            ``BtcLean.CompactSize.encode_length_le]),
+          (n, [``ISA.Spend.LegacySigning.preimage, ``ISA.Spend.LegacyInputs.keyHash_encoded,
+            ``ISA.Spend.SerializerInputs.complete])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Spend.SerializerInputs.step, ``ISA.Spend.SerializerInputs.bytes,
+          ``ISA.Core.Legacy.inputCount_eq, ``BtcLean.Script.Sighash.legacyPreimage] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Core.Legacy.HeaderAt.sizes then
       for part in [``ISA.Core.Legacy.HeaderAt.inputEnd, ``ISA.Core.Legacy.HeaderAt.outputEnd] do

@@ -610,6 +610,14 @@ verdict. Each machine must still preserve the caller bytes and check
 its own accesses.
 Replay with `lake build BtcLean.Impl.ISA.Core.LegacyExample BtcLean.Impl.ISA.Core.LegacyFinality`.
 
+[The input count](../../BtcLean/Impl/ISA/Core/LegacyCount.lean) is one
+under ANYONECANPAY and the whole input count otherwise. For any valid
+input, the encoded version and canonical count give the start of the
+independent legacy preimage. For ordinary P2PKH signing, `records_take`
+also covers each prefix through the last input serialized so far. The
+machine proofs must still show which bytes reach each writer call.
+Replay with `lake build BtcLean.Impl.ISA.Core.LegacyCount`.
+
 [Core's transaction reader](../../BtcLean/Impl/ISA/Core/LegacyReadback.lean)
 takes only memory and a header address. It counts the records from the
 vector endpoints and reads each script from its prevector. For any

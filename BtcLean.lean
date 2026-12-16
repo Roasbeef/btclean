@@ -4382,6 +4382,7 @@ import BtcLean.Impl.ISA.Core.LegacyRecords
 import BtcLean.Impl.ISA.Core.LegacyRead
 import BtcLean.Impl.ISA.Core.LegacyLayout
 import BtcLean.Impl.ISA.Core.LegacyHeader
+import BtcLean.Impl.ISA.Core.LegacyCount
 import BtcLean.Impl.ISA.Core.LegacyBody
 import BtcLean.Impl.ISA.Core.LegacyImage
 import BtcLean.Impl.ISA.Core.LegacyFinality

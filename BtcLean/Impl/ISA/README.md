@@ -2631,6 +2631,10 @@ Checked claims:
 * [Core.Legacy.fields_of_weight](Core/LegacyImage.lean)
   recovers the checker arguments and the transaction's legacy fields
   from preserved caller bytes. Both targets use the same layout.
+* [Core.Legacy.inputPrefix_take](Core/LegacyCount.lean) identifies the
+  transaction version and CompactSize input count at the head of the
+  independent preimage. `records_take` extends that equality through
+  every completed input of the ordinary P2PKH projection.
 * [Core.Legacy.Readback.readBody](Core/LegacyReadback.lean) reconstructs
   the complete stripped transaction from Core's two vector headers and
   records. The [two functional readers](Core/LegacyEncodedAgreement.lean)

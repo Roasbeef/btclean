@@ -11203,6 +11203,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.ordered
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.headerAt
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.HeaderAt.sizes
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.inputCount_eq
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.inputPrefix_eq
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.inputPrefix_take
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.inputPrefix_all
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.inputPrefix_bound
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.records_take
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.bodyAt
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.inRegion
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.kept
