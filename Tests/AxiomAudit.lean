@@ -4764,6 +4764,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.variableSaved_frame
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.variableStart
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.variableLength
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ReleaseRequest.answer
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Sent.result
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Sent.frame
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ReleaseRequest.back
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.Released.finish
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ReleaseRequest.finish
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVDeferThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyReleased
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyReleased_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.wireDeferCall
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.wireDeferReturn
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.wireDeferStart

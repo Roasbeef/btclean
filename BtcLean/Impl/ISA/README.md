@@ -537,6 +537,9 @@ Checked claims:
   follows the exceptional digest and the original verifier through
   the nil-cache branch to the RV64 ECDSA verification primitive.
   Its three measured operands give the independent Script verdict.
+* [KeyHashFixture.rvLegacyReleased_of_weight](Spend/KeyHashLegacyReleasedRV64.lean)
+  follows the scoped private-channel send through both RV64 returns.
+  The callback retains the whole signing body and original signing method.
 * [KeyHashFixture.rvLegacyDefer_of_weight](Spend/KeyHashLegacyDeferRV64.lean)
   reaches the RV64 nonblocking send with the actual buffer
   and channel, preserving both nil results and the encoded body.

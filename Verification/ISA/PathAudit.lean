@@ -1485,6 +1485,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyExecuteRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPlacedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyVerdictRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyReleasedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyDeferRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyWrittenRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputsWrittenRV64
@@ -10723,6 +10724,7 @@ private def forEachClassifiedPath
     ``ISA.Spend.KeyHashFixture.rvLegacyPlaced_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyVerdict_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyCrypto_of_weight,
+    ``ISA.Spend.KeyHashFixture.rvLegacyReleased_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyDefer_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyBodyWritten_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyOutputsWritten_of_weight,
@@ -12793,6 +12795,61 @@ private def forEachClassifiedPath
           ``ISA.SpendImages.btcdRV64VerifySigCheck, ``ISA.SpendImages.btcdRV64CheckSignature,
           ``ISA.SpendImages.btcdRV64BaseSigVerifierVerify, ``ISA.Spend.ScriptCrypto.verify,
           ``ISA.Spend.ScriptCrypto.verify_reads, ``BtcLean.Secp256k1.Ecdsa.verifyEncoded,
+          ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvLegacyReleased_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyReleased, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvLegacyReleased, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyDefer,
+            ``ISA.Spend.KeyHashFixture.RVDeferThrough.advance,
+            ``ISA.RV64.EngineWitness.KeyHash.ReleaseRequest.finish]),
+          (``ISA.RV64.EngineWitness.KeyHash.ReleaseRequest.finish, [
+            ``ISA.RV64.EngineWitness.KeyHash.ReleaseRequest.answer,
+            ``ISA.RV64.EngineWitness.KeyHash.ReleaseRequest.back,
+            ``ISA.RV64.EngineWitness.KeyHash.Released.finish]),
+          (``ISA.RV64.EngineWitness.KeyHash.ReleaseRequest.answer, [
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.selectSend,
+            ``ISA.RV64.EngineWitness.KeyHash.sendReply, ``ISA.RV64.EngineWitness.KeyHash.Sent,
+            ``ISA.RV64.EngineWitness.KeyHash.streamPrivate]),
+          (``ISA.RV64.EngineWitness.KeyHash.Sent.result, [
+            ``ISA.RV64.EngineWitness.KeyHash.sendReply, ``ISA.SerializerChannel.Send.stored]),
+          (``ISA.RV64.EngineWitness.KeyHash.Sent.frame, [
+            ``ISA.RV64.EngineWitness.KeyHash.Sent.result,
+            ``ISA.RV64.EngineWitness.KeyHash.streamPrivate_frame]),
+          (``ISA.RV64.EngineWitness.KeyHash.ReleaseRequest.back, [
+            ``ISA.RV64.EngineWitness.KeyHash.Sent.frame,
+            ``ISA.RV64.EngineWitness.KeyHash.DeferSlots.keep,
+            ``ISA.RV64.EngineWitness.KeyHash.WireWriter.stack,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningSerial.release,
+            ``ISA.RV64.Execute.wireDeferBack]),
+          (``ISA.RV64.EngineWitness.KeyHash.Released.finish, [
+            ``ISA.RV64.EngineWitness.KeyHash.SigningSerial.encode,
+            ``ISA.RV64.Execute.wireDeferReturn])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.rvLegacyDefer,
+          ``ISA.RV64.EngineWitness.KeyHash.InputCursor.walk,
+          ``ISA.RV64.EngineWitness.KeyHash.OutputCursor.walk,
+          ``ISA.RV64.EngineWitness.KeyHash.OutputsComplete.transmit,
+          ``ISA.RV64.EngineWitness.KeyHash.PoolImages.initial,
+          ``ISA.RV64.EngineWitness.KeyHash.PoolImages.selectSend,
+          ``ISA.RV64.EngineWitness.KeyHash.ReleaseStack.request,
+          ``ISA.RV64.EngineWitness.KeyHash.ReleaseData.put,
+          ``ISA.RV64.EngineWitness.KeyHash.ReleaseRequest.answer,
+          ``ISA.RV64.EngineWitness.KeyHash.sendReply,
+          ``ISA.RV64.EngineWitness.KeyHash.streamPrivate_frame,
+          ``ISA.RV64.Execute.wireDeferCall, ``ISA.RV64.Execute.wireDeferStart,
+          ``ISA.RV64.Execute.wireDeferSend, ``ISA.RV64.Execute.wireDeferBack,
+          ``ISA.RV64.Execute.wireDeferReturn,
+          ``ISA.RV64.EngineWitness.KeyHash.ShaWriteRequest.grant, ``ISA.ShaStream.At.write,
+          ``ISA.SerializerChannel.put, ``ISA.SerializerChannel.Send.stored,
+          ``ISA.SpendImages.btcdRV64TxEncode, ``ISA.SpendImages.btcdRV64TxEncodeDefer,
+          ``ISA.SpendImages.btcdRV64SelectSendTrampoline, ``ISA.SpendImages.btcdRV64SelectSend,
           ``ISA.RV64.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyDefer_of_weight then
