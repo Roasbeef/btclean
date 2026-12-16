@@ -1605,6 +1605,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacyInputWritten_of_weight](Spend/KeyHashLegacyInputWrittenX86.lean)
+  follows the x86-64 serializer through the first complete input,
+  including its measured script payload and sequence.
 * [Spend.KeyHashFixture.xLegacyScriptLength_of_weight](Spend/KeyHashLegacyScriptLengthX86.lean)
   sends the length of the first effective script through the
   x86-64 variable writer and returns from the nested count call.
