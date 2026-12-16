@@ -11883,14 +11883,10 @@ run_cmd checkDirectEdges [
 
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
--- Classify each path once and pass its exact dependency set to the
--- per-client checks. Splitting the command keeps each part within
--- the same compiler heartbeat limit.
+-- Check the independent layouts before classifying the execution paths.
 set_option maxHeartbeats 800000 in
 set_option maxRecDepth 2048 in
-private def forEachClassifiedPath
-    (check : Environment → Name → Std.HashSet Name → Lean.Elab.Command.CommandElabM Unit) :
-    Lean.Elab.Command.CommandElabM Unit := do
+private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name × Name)) := do
   let env ← getEnv
   let deps := fun n => ((visit env n).run ({}, {})).2.1
   let original := [(``returns_isLockTimeSatisfied, ``decodedStep),
@@ -13175,6 +13171,18 @@ private def forEachClassifiedPath
       unless used.contains ``BtcLean.Impl.Btcd.RiscV.readLE_store64 do
         throwError "{n} omits the 64-bit record fields"
     logInfo m!"{n} checks the transaction layout independently of execution"
+  return original
+
+-- Classify each path once and pass its exact dependency set to the
+-- per-client checks. Splitting the command keeps each part within
+-- the same compiler heartbeat limit.
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+private def forEachClassifiedPath
+    (check : Environment → Name → Std.HashSet Name → Lean.Elab.Command.CommandElabM Unit) :
+    Lean.Elab.Command.CommandElabM Unit := do
+  let original ← checkIndependentLayouts
+  let env ← getEnv
   let rv := [``ISA.RV64.both_layouts, ``ISA.RV64.checked_both_layouts,
     ``ISA.RV64.Tokenizer.returns_one_of_barrier_disabled,
     ``ISA.RV64.Barrier.reserve,
