@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.Spend.TxSubset
 import BtcLean.Impl.ISA.SignatureImages
 import BtcLean.Impl.ISA.LegacyImages
 import BtcLean.Impl.ISA.LegacySerializerImages
+import BtcLean.Impl.ISA.SerializerChannel
 
 /-!
   # Adding the x86-64 verifier images to the selected transaction
@@ -119,10 +120,20 @@ def driverImages : List Segment :=
    .field (btcdAMD64EmptyAssertCache + 8) 0,
    .field (btcdAMD64EmptyAssertCache + 16) 0]
 
+/-- The channel methods and writer records use the linked addresses.
+The last field models the global after Go channel initialization. -/
+def channelImages : List Segment :=
+  [.image btcdAMD64SelectSendBase btcdAMD64SelectSend,
+   .image btcdAMD64SelectRecvBase btcdAMD64SelectRecv,
+   .image btcdAMD64BinaryWriteBase btcdAMD64BinaryWrite,
+   .image btcdAMD64Uint32TypeBase btcdAMD64Uint32Type,
+   .image btcdAMD64LittleEndianITabBase btcdAMD64LittleEndianITab,
+   .field btcdAMD64BinarySerializer SerializerChannel.channel]
+
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
   List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
-    (DigestLayout.images ++ ((verifierImages ++
+    ((channelImages ++ DigestLayout.images) ++ ((verifierImages ++
       (verifierExtras ++ (legacyImages ++ (signingImages ++
         (serializerImages ++ driverImages))))) ++ verifierData))
 
@@ -153,7 +164,7 @@ theorem verifierInstalled (valid : i < body.inputs.val.length)
     apply SplitFixture.parts_subset
     intro seg mem
     rw [verifierSegments, List.mem_insertionSort, List.mem_append]
-    exact Or.inl mem
+    exact Or.inl (List.mem_append_right _ mem)
   · apply all.subset (by decide +kernel)
     intro seg mem
     have seen : seg ∈ verifierSegments := by

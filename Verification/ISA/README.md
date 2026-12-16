@@ -2355,6 +2355,14 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyPool_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyPoolX86.lean)
+The x86-64 fixture loads three linked routines and two read-only records.
+The startup word models a channel already initialized by Go. This nonzero
+handle remains in memory with the writer, empty digest and measured
+transaction when the caller reaches BtcEncode. This proof stops before
+the first receive and assumes the initialized value.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyPoolX86`.
+
 [Spend.KeyHashFixture.xLegacyEncoder_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyEncoderX86.lean)
 The x86-64 callback saves both writer words, loads the edited
 transaction and hash type through DX and pushes the +60 return
@@ -3425,6 +3433,16 @@ link +158. From that continuation, [driverCallback](../../BtcLean/Impl/ISA/RV64/
 checks the indirect callback and +176 link given the loaded closure.
 These blocks do not provide a type assertion response.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSigningRequest BtcLean.Impl.ISA.RV64.ExecuteSigningCallback`.
+
+[KeyHashFixture.rvLegacyPool_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyPoolRV64.lean)
+The RV64 serializer fixture adds six callable helpers and two
+read-only records at their linked addresses. It models the nonzero
+channel word after Go initialization. All eight images and the
+handle remain readable through the same transaction edits and
+writer invocation. The receive target and trampoline have execute
+access under the existing permissions. The result still stops at
+encoder entry, before any runtime channel operation.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyPoolRV64`.
 
 [KeyHashFixture.rvLegacyEncoder_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyEncoderRV64.lean)
 The selected RV64 callback saves both writer words and loads the

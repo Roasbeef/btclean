@@ -516,6 +516,9 @@ Checked claims:
 * [RV64.Execute.driverRequest](RV64/ExecuteSigningRequest.lean)
   checks the RV64 driver's aligned LR.D.AQ, empty writer cache and
   type assertion call. The callback block starts from its return site.
+* [KeyHashFixture.rvLegacyPool_of_weight](Spend/KeyHashLegacyPoolRV64.lean)
+  retains the initialized RV64 pool handle and the linked channel
+  methods at the same encoder entry. Go initialization is assumed.
 * [KeyHashFixture.rvLegacyEncoder_of_weight](Spend/KeyHashLegacyEncoderRV64.lean)
   follows the checked RV64 callback to the linked protocol-zero
   base encoder with the edited body and measured signing method.
@@ -1519,6 +1522,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacyPool_of_weight](Spend/KeyHashLegacyPoolX86.lean)
+  retains the initialized x86-64 buffer pool and loaded receive
+  method alongside the signing preimage at the encoder entry.
 * [Spend.KeyHashFixture.xLegacyEncoder_of_weight](Spend/KeyHashLegacyEncoderX86.lean)
   checks the x86-64 callback’s BtcEncode call with the edited
   receiver, live writer, protocol version zero and base encoding.

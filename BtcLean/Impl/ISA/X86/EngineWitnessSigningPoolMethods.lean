@@ -1,0 +1,91 @@
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningPoolImages
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningEncoder
+import Batteries.Tactic.OpenPrivate
+
+/-!
+  # The x86-64 buffer pool at the reached encoder entry
+
+  Checked claims:
+  * All three routines retain their original execution permissions.
+  * The selected caller supplies the handle after all earlier edits.
+-/
+
+namespace BtcLean.Impl.ISA.X86.EngineWitness.KeyHash
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead storeLE readLE_store64)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer
+open BtcLean.Impl.ISA.RV64.EngineWitness (old live window separate outside interval)
+open BtcLean.Impl.ISA.X86.NewEngine BtcLean.Impl.ISA.X86.Execute
+open BtcLean.Impl.ISA.Spend
+open BtcLean.Impl.ISA.RV64 (Span Permissions)
+open BtcLean.Impl.ISA.RV64.NewEngine (Loaded)
+open BtcLean.Impl.ISA.Scan (Framed)
+
+set_option maxRecDepth 32768
+
+variable {body : TxBody} {i n : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
+  {m heap scratch first second third fourth : Memory}
+  {s t u v a b c d e f g j k x y z : State} {p : Permissions}
+
+open BtcLean.Impl.ISA.RV64.EngineWitness (Segment high)
+
+variable {hash sig h : List UInt8} {signature key : Script.Token}
+
+open private extend from BtcLean.Impl.ISA.X86.EngineWitnessSigningHashMethods
+
+/-- The linked SelectSend routine is executable at its loaded address. -/
+theorem PoolImages.selectSend (images : PoolImages m) :
+    Loaded live old m btcdAMD64SelectSendBase btcdAMD64SelectSend
+      (UserSpan (hashAccess permissions).executable btcdAMD64SelectSendBase
+        btcdAMD64SelectSend.size) := by
+  have lo : 0x400000 ≤ btcdAMD64SelectSendBase.toNat := by decide
+  have hi : btcdAMD64SelectSendBase.toNat + btcdAMD64SelectSend.size ≤ 0x800000 := by
+    decide +kernel
+  exact extend (images.symbol 0 rfl) fun _ a b => .inl ⟨lo.trans a, b.trans_le hi⟩
+
+/-- The linked SelectRecv routine is executable at its loaded address. -/
+theorem PoolImages.selectRecv (images : PoolImages m) :
+    Loaded live old m btcdAMD64SelectRecvBase btcdAMD64SelectRecv
+      (UserSpan (hashAccess permissions).executable btcdAMD64SelectRecvBase
+        btcdAMD64SelectRecv.size) := by
+  have lo : 0x400000 ≤ btcdAMD64SelectRecvBase.toNat := by decide
+  have hi : btcdAMD64SelectRecvBase.toNat + btcdAMD64SelectRecv.size ≤ 0x800000 := by
+    decide +kernel
+  exact extend (images.symbol 1 rfl) fun _ a b => .inl ⟨lo.trans a, b.trans_le hi⟩
+
+/-- The linked BinaryWrite routine is executable at its loaded address. -/
+theorem PoolImages.binaryWrite (images : PoolImages m) :
+    Loaded live old m btcdAMD64BinaryWriteBase btcdAMD64BinaryWrite
+      (UserSpan (hashAccess permissions).executable btcdAMD64BinaryWriteBase
+        btcdAMD64BinaryWrite.size) := by
+  have lo : 0x400000 ≤ btcdAMD64BinaryWriteBase.toNat := by decide
+  have hi : btcdAMD64BinaryWriteBase.toNat + btcdAMD64BinaryWrite.size ≤ 0x800000 := by
+    decide +kernel
+  exact extend (images.symbol 2 rfl) fun _ a b => .inl ⟨lo.trans a, b.trans_le hi⟩
+
+variable {tx : Tx} {w : State} {input : TxIn}
+
+/-- The actual transaction edits and driver leave the original channel
+and all five symbols readable at the checked serializer entry. -/
+theorem SigningEncoder.images
+    (enc : SigningEncoder tx i hash signature.data method x c y)
+    (writer : SigningWriter tx i hash signature.data method w g x)
+    (site : LegacyHashAt (verifierMemory tx.body i input input.scriptSig.code.val hash)
+      tx.body i hash signature.data method j s u)
+    (cut : SigningCut u v 107)
+    (exit : StripReturned (u.regs 0) (keyHashCode hash signature.data) v t)
+    (entry : CloneAt tx.body i method (u.regs 0) (keyHashCode hash signature.data) t a)
+    (start : CloneRequest tx.body a b)
+    (copy : CloneCopied tx.body i method (u.regs 0) (keyHashCode hash signature.data) a b z)
+    (ready : SigningReady tx.body i method (u.regs 0) (keyHashCode hash signature.data).length z w)
+    (unlock : PushSequence input.scriptSig.code.val [signature, key])
+    (size : hash.length = 20) : PoolImages y.mem := by
+  have fit := entry.tx.limits.inputs.trans (by decide : 2 ^ 15 ≤ 2 ^ 21)
+  have images := PoolImages.initial (poolPlaced entry.tx.valid fit unlock size input)
+  have keep := (site.kept.trans (entry.call.kept exit cut)).trans
+    ((start.kept copy.kept).trans (ready.frame.kept.trans
+      (writer.held.kept.trans (enc.frame.kept (by decide)))))
+  exact images.after keep
+
+end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

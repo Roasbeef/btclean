@@ -2486,6 +2486,9 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSigningEncoderCall
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningEncoderFrame
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningEncoderState
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningEncoder
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningPoolImages
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningPoolMethods
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyPoolRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyEncoderRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyTableRV64
@@ -3235,6 +3238,9 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSigningEncodeStack
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningEncodeCall
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningEncodeFrame
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningEncoder
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningPoolImages
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningPoolMethods
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyPoolX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyEncoderX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash

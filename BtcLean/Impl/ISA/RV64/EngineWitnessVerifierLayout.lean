@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.Spend.TxSubset
 import BtcLean.Impl.ISA.SignatureImages
 import BtcLean.Impl.ISA.LegacyImages
 import BtcLean.Impl.ISA.LegacySerializerImages
+import BtcLean.Impl.ISA.SerializerChannel
 
 /-!
   # Executable signature callees in the RV64 transaction fixture
@@ -123,11 +124,25 @@ def driverImages : List Segment :=
    .field (btcdRV64EmptyAssertCache + 8) 0,
    .field (btcdRV64EmptyAssertCache + 16) 0]
 
+/-- Six linked helpers, two mapped type records and the initialized
+pool variable accompany the transaction encoder. The final word models
+the open buffered channel after startup, separately from file bytes. -/
+def channelImages : List Segment :=
+  [.image btcdRV64SelectSendBase btcdRV64SelectSend,
+   .image btcdRV64SelectRecvBase btcdRV64SelectRecv,
+   .image btcdRV64BinaryWriteBase btcdRV64BinaryWrite,
+   .image btcdRV64SelectRecvTrampolineBase btcdRV64SelectRecvTrampoline,
+   .image btcdRV64SelectSendTrampolineBase btcdRV64SelectSendTrampoline,
+   .image btcdRV64BinaryWriteTrampolineBase btcdRV64BinaryWriteTrampoline,
+   .image btcdRV64Uint32TypeBase btcdRV64Uint32Type,
+   .image btcdRV64LittleEndianITabBase btcdRV64LittleEndianITab,
+   .field btcdRV64BinarySerializer SerializerChannel.channel]
+
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
   List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
     (((legacyImages ++ (signingImages ++ (serializerImages ++
-      (driverImages ++ DigestLayout.segments)))) ++
+      (driverImages ++ (channelImages ++ DigestLayout.segments))))) ++
       verifierExtras) ++
       (verifierImages ++ verifierData))
 
@@ -160,7 +175,7 @@ theorem verifierInstalled (valid : i < body.inputs.val.length)
     rw [verifierSegments, List.mem_insertionSort, List.mem_append]
     exact Or.inl (List.mem_append.mpr
       (.inl (List.mem_append_right _ (List.mem_append_right _
-        (List.mem_append_right _ (List.mem_append_right _ mem))))))
+        (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _ mem)))))))
   · apply all.subset (by decide +kernel)
     intro seg mem
     have seen : seg ∈ verifierSegments := by
