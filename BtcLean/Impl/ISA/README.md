@@ -2985,6 +2985,14 @@ Checked claims:
 * [RV64.VerifySplitFixture.KeyHash.CheckerResumed.dispatch](RV64/VerifyKeyHashPubDispatch.lean)
   follows the post-hash checker to the RV64 public key verifier.
   Its three argument pointers give the same expected test.
+* [LegacyWriter.reachVersion_of_weight](RV64/VerifyKeyHashWriterReach.lean)
+  follows RV64 Core from a selected matching P2PKH spend to the
+  version write for every ordinary legacy signing mode. Every
+  permitted reply leaves the four signing bytes in the SHA-256
+  receiver and reaches the count test.
+* [LegacyWriter.versionExamples](RV64/VerifyKeyHashWriterExamples.lean)
+  checks both SIGHASH_ALL calls. Each submits version one. Their
+  independent Script tests differ before the binary finishes hashing.
 * [RV64.VerifySplitFixture.KeyHash.reachSingle_of_weight](RV64/VerifyKeyHashLegacyReached.lean)
   follows RV64 Core through the linked missing-output SINGLE return.
   The three returned operands give the expected clear-flags test.

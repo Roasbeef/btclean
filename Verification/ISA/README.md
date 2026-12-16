@@ -5836,6 +5836,26 @@ and the 208-byte static context after relocation. The pointer chain
 and permissions are checked separately from the service contracts.
 The mapping alone establishes no result of a crypto routine.
 
+The [RV64 version write](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterReach.lean)
+starts with a matching two-push P2PKH input, a supported key shape
+and clear flags. For any mode outside missing-output SINGLE, the
+selected SignatureHash call takes the branch at +166, clears the
+receiver and calls the linked SHA-256 constructor. It resumes at +228
+and copies four bytes from the transaction at offset 48. The word
+load sign-extends the version. The store preserves its low 32 bits.
+
+The [write request](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterRequest.lean)
+checks the entry, link, receiver, stack, permissions and input slice.
+The service computes the new SHA-256 state from the measured input.
+It can change volatile registers and private scratch below the caller.
+Every reply reaches +254 with the version in the receiver, both mode
+words, the input stride inverse and the saved checker state. The
+[witness](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterWitness.lean)
+exhibits one such reply. The [two examples](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterExamples.lean)
+have opposite independent tests and the same four bytes. This proof
+stops before the input count and does not compute a binary verdict.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterExamples`.
+
 The [RV64 missing-output return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyReached.lean)
 uses the selected checker state all the way through SignatureHash.
 The branch at +1278 reads the checked relocation for uint256::ONE.

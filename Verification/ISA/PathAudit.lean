@@ -220,6 +220,21 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashCheckerHashReach
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashSelectedReach
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashLegacyChoice
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashLegacyExample
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterClear
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterInitial
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterInit
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterVersion
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterRequest
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterReply
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterSetup
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterLocal
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterArgument
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterFrame
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterContinuation
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPath
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterReach
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterWitness
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterExamples
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashLegacyReached
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubDispatch
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubEnter
@@ -9973,6 +9988,10 @@ private def forEachCheckedPath
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachSignatureAllocation,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachSignatureHash,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachSelected_of_weight,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachVersion_of_weight,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.submitVersion,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsVersion_of_weight,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.versionExamples,
     ``ISA.RV64.VerifySplitFixture.KeyHash.AtSignatureHash.choose,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachSingle_of_weight,
     ``ISA.RV64.VerifySplitFixture.KeyHash.CheckerResumed.dispatch,
@@ -25161,6 +25180,103 @@ run_cmd
             ``ISA.Core.Legacy.Readback.resultTest, ``ISA.RV64.EngineWitness.Segment.mappedWith,
             ``ISA.RV64.EngineWitness.Segment.readFieldWith] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachVersion_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.reachSelected_of_weight,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.extend,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.submitVersion]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.submitVersion, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtSignatureHash.choose,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtSignatureHash.selected,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.startVersion,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtVersion.request,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtVersion.argument,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reply_exists,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.afterVersion]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.startVersion, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.constructorCall,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.initReceiver,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.versionCall,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.signatureHash]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.initReceiver, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.shaPrologueAt,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.shaStoresAt,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.shaReturnAt,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.field]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtVersion.request, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.writeText,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtVersion.argument,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtVersion.initial,
+            ``ISA.Core.Legacy.version_prefix]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtVersion.initial, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.ready_initial,
+            ``ISA.Core.Sha.Initial.after]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtVersion.argument, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.ready_writes,
+            ``ISA.Core.Legacy.fields,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.keepsCaller,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.version_argument]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.version_argument, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.version_copy,
+            ``ISA.Core.Legacy.HeaderAt.version_copy]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.afterVersion, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Request.returned,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Request.changes,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Changes.saved,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Changes.writes,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Changes.modes,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtVersion.saved,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtVersion.modes,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtVersion.writes]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Request.returned, [
+            ``ISA.Core.Sha.Buffered.extend, ``ISA.Core.Sha.Buffered.after]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Reply, [
+            ``ISA.Core.Sha.extend, ``ISA.RV64.VerifySplitFixture.KeyHash.ParserKept]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.VersionThrough.extend, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.extend]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.VersionThrough.witness, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.witness]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsVersion_of_weight, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.VersionThrough.witness,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachVersion_of_weight]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.versionExamples, [
+            ``ISA.Spend.LegacyHashExample.signedAll_fields,
+            ``ISA.Spend.LegacyHashExample.invalidAll_fields,
+            ``ISA.Spend.LegacyHashExample.signedAll_accepts,
+            ``ISA.Spend.LegacyHashExample.invalidAll_rejects])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachVersion_of_weight ||
+        n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsVersion_of_weight ||
+        n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.versionExamples then
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.hashStart,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.hashSelect,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.hashInputCount,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.HashChosen,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtCount,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Live,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Request,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Reply,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.constructorCall,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.versionCall,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.initReceiver,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.version_argument,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Request.returned,
+          ``ISA.Core.Sha.Buffered.extend,
+          ``ISA.Core.Sha.extend,
+          ``ISA.EvalImages.coreRV64SignatureHash,
+          ``ISA.EvalImages.coreRV64Sha256Ctor,
+          ``ISA.EvalImages.coreRV64Sha256Write,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``BtcLean.Script.Sighash.legacyPreimage,
+          ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.versionExamples then
+      unless used.contains ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsVersion_of_weight do
+        throwError "{n} does not run the selected signing path"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reachSingle_of_weight then
       for (caller, parts) in [
           (n, [``ISA.RV64.VerifySplitFixture.KeyHash.reachSelected_of_weight,
