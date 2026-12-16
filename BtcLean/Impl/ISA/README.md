@@ -2884,6 +2884,11 @@ Checked claims:
   the signing prefixes after each transaction ID and output number in
   method one. [InputAt.txid](Core/LegacyOutpoint.lean) and the scalar
   copy lemmas give the corresponding bytes from each Core record.
+* [LegacyHash.modeSetup](X86/EvalLegacyModeSetup.lean) derives the
+  mode and ANYONECANPAY flag from the two saved words. The checked
+  [isolated count](X86/EvalLegacyIsolatedCount.lean) passes one and
+  [the loop entry](X86/EvalLegacyIsolatedStart.lean) uses the original
+  104-byte input stride.
 * [Core.Legacy.record_step](Core/LegacyInputModes.lean) selects the
   original outpoint, script and sequence at each effective input.
   [The prefix length](Core/LegacyInputProgress.lean) counts the

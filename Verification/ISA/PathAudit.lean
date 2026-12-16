@@ -1052,6 +1052,10 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyPreserved
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionTest
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionReach
 import BtcLean.Impl.ISA.X86.EvalLegacyAllCall
+import BtcLean.Impl.ISA.X86.EvalLegacyModeSetup
+import BtcLean.Impl.ISA.X86.EvalLegacyModeCall
+import BtcLean.Impl.ISA.X86.EvalLegacyIsolatedCount
+import BtcLean.Impl.ISA.X86.EvalLegacyIsolatedStart
 import BtcLean.Impl.ISA.X86.EvalLegacyAllSetup
 import BtcLean.Impl.ISA.X86.EvalLegacyVersionCall
 import BtcLean.Impl.ISA.X86.VerifyUnlockAllImages
@@ -13426,6 +13430,10 @@ private def forEachClassifiedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.outputsExamples,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsTrailer_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.trailerExamples,
+    ``ISA.X86.Eval.LegacyHash.modeSetup,
+    ``ISA.X86.Eval.LegacyHash.modeCall,
+    ``ISA.X86.Eval.LegacyHash.isolatedCount,
+    ``ISA.X86.Eval.LegacyHash.isolatedStart,
     ``ISA.X86.Verify.SequencePool.KeyHash.reachLegacyAll_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsLegacyAll_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.legacyAllExamples,
@@ -39262,6 +39270,62 @@ run_cmd
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.reachWideSingle_of_weight then
       for part in [``ISA.X86.Verify.SequencePool.KeyHash.reachShortCopySingle_of_weight,
           ``ISA.X86.Verify.SequencePool.KeyHash.reachLegacySingle_of_weight] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.LegacyHash.modeSetup then
+      for (caller, parts) in [
+          (``ISA.X86.Eval.LegacyHash.modeSetup, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.EvalImages.coreAMD64SignatureHash,
+            ``ISA.X86.Eval.LegacyHash.modeLocal,
+            ``ISA.X86.Eval.LegacyHash.payMask_eq]),
+          (``ISA.X86.Eval.LegacyHash.payMask_eq, [
+            ``ISA.X86.Eval.LegacyHash.payMask]),
+          (``ISA.X86.Eval.LegacyHash.modeLocal, [
+            ``ISA.X86.Eval.LegacyHash.modeWord])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``BtcLean.Script.Sighash.anyoneCanPay,
+          ``ISA.X86.Eval.LegacyHash.baseType] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.LegacyHash.modeCall then
+      for (caller, parts) in [
+          (``ISA.X86.Eval.LegacyHash.modeCall, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.EvalImages.coreAMD64SignatureHash,
+            ``ISA.X86.Eval.LegacyHash.modeCallFrame]),
+          (``ISA.X86.Eval.LegacyHash.modeCallFrame, [
+            ``ISA.X86.Eval.LegacyHash.payMask])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.X86.Eval.mapStore] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.LegacyHash.isolatedCount then
+      for (caller, parts) in [
+          (``ISA.X86.Eval.LegacyHash.isolatedCount, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.EvalImages.coreAMD64SignatureHash])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.X86.CheckedArrives] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.LegacyHash.isolatedStart then
+      for (caller, parts) in [
+          (``ISA.X86.Eval.LegacyHash.isolatedStart, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.EvalImages.coreAMD64SignatureHash,
+            ``ISA.X86.Eval.LegacyHash.inputOffset,
+            ``ISA.X86.Eval.LegacyHash.loopFrame])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.X86.Eval.mapStore] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.legacyAllExamples then
       for part in [``ISA.X86.Verify.SequencePool.KeyHash.existsLegacyAll_of_weight,

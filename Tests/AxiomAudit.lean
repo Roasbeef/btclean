@@ -11355,6 +11355,11 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.allCall
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.payMask_eq
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.modeSetup
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.modeCall
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.isolatedCount
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.isolatedStart
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.allSetup
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.versionCall
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.WriterInitialized.frame

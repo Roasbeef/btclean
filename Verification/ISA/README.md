@@ -729,6 +729,15 @@ number and sequence give their wire encodings. The linked callers must
 establish the pointer, actual copies and buffer updates separately.
 Replay with `lake build BtcLean.Impl.ISA.Core.LegacyOutpoint BtcLean.Impl.ISA.Core.LegacyRecordPoint`.
 
+The [x86-64 writer setup](../../BtcLean/Impl/ISA/X86/EvalLegacyModeSetup.lean)
+saves the base type minus two and the ANYONECANPAY bit from the actual
+arguments. Its [constructor call](../../BtcLean/Impl/ISA/X86/EvalLegacyModeCall.lean)
+retains the bit at offset 64. The separately checked [one-input call](../../BtcLean/Impl/ISA/X86/EvalLegacyIsolatedCount.lean)
+and [continuation](../../BtcLean/Impl/ISA/X86/EvalLegacyIsolatedStart.lean)
+store a count of one after the call and restore the original input
+offset at loop entry. These blocks require a caller and a count return.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalLegacyIsolatedStart`.
+
 The [effective input position](../../BtcLean/Impl/ISA/Core/LegacyInputModes.lean)
 selects the original transaction index for ANYONECANPAY. Only that
 position carries the signing script. NONE and SINGLE clear other
