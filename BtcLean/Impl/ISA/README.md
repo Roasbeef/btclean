@@ -3378,6 +3378,10 @@ Checked claims:
   derive the scalar lengths from strict DER and successful parsing
   on RV64. The [examples](RV64/VerifyKeyHashShortExamples.lean) check
   acceptance with sign padding and rejection with two one-byte fields.
+* [Strict.reachEncodedAll_of_weight and Strict.reachEncodedSingle_of_weight](RV64/VerifyKeyHashStrictEncoded.lean)
+  cover all values in a strict DER signature on RV64. The
+  [public rejections](RV64/VerifyKeyHashStrictExamples.lean)
+  include zero, the group order and an oversized field on either side.
 * [RV64.VerifySplitFixture.KeyHash.AtSignatureHash.choose](RV64/VerifyKeyHashLegacyChoice.lean)
   executes the RV64 Core hash prologue and selects the constant
   exactly for SINGLE without an output at the selected input index.

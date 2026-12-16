@@ -6897,6 +6897,28 @@ status word at 0x4000. With flags clear a sign-padded high-S partner
 passes and the two single-byte ones fail after parsing. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashShortExamples`.
 
+[The strict RV64 paths](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashStrictEncoded.lean)
+require a matching parsed key and strict DER. They cover method
+one and missing-output SINGLE with clear flags under the same block,
+coin, unlocking and service assumptions. Scalar values can be zero,
+at least the group order or longer than 32 significant bytes.
+
+[Both measured scans](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashStrictStaged.lean)
+reach the snapshot copy service with count zero when a field contains
+only its required zero. A wide field skips its copy. A wide first
+field also sets a marker that survives the second scan. Either
+width failure enters the clearing code directly. Two fitting fields
+first reach the normal compact call. Its zero response also selects
+the [eight clearing stores](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashStrictLinks.lean).
+The cleared pair uses a separate return link. Both routes preserve
+the original key and digest. A successful DER return still allows
+ECDSA to reject the retained values.
+
+[The four rejection examples](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashStrictExamples.lean)
+return zero in x10 and two in the status slot. They use one
+faithful representation and the same 172-byte signing message.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictExamples`.
+
 The [RV64 hash decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyChoice.lean)
 starts at the selected checker call. The input vector has a 104-byte
 stride and the output vector has a 40-byte stride. The proof recovers
