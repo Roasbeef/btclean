@@ -2553,6 +2553,17 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyTagMethod_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagMethodX86.lean)
+checks the call into the fast encoder and its two
+groups of argument saves. The actual descriptor hash selects
+cell 91 in the second table. Its target at +1145 checks the
+descriptor before loading the uint32 word at the callback's
+saved address. R8 receives the method from the original interface
+at +32. The +1187 continuation, receiver, 4/4 slice, full
+signing value and previous SHA state agree at entry to PutUint32.
+The method's receiver and length tests are checked separately.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyTagMethodX86`.
+
 [Spend.KeyHashFixture.xLegacyTagBuffer_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagBufferX86.lean)
 follows the actual uint32 hash through the shift, mask
 and loaded size table entry. Cell 91 reaches the +588 descriptor check

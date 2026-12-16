@@ -1643,6 +1643,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacyTagMethod_of_weight](Spend/KeyHashLegacyTagMethodX86.lean)
+  follows the x86-64 writer into PutUint32 with the measured
+  signing method and four-byte allocation.
 * [Spend.KeyHashFixture.xLegacyTagBuffer_of_weight](Spend/KeyHashLegacyTagBufferX86.lean)
   follows the measured x86-64 uint32 size table through the four-byte
   allocation with the complete transaction still in the running hash.
