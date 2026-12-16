@@ -29,7 +29,7 @@ def Instruction.Bounded : Instruction → Prop
   | .cmov _ d _ | .imul d _ | .shrOne32 d | .shlCl d | .cmova32 d _ => d < 16
   | _ => True
 
-open private Parser byte address extend modRM regular escape parseRemaining parse from BtcLean.Impl.ISA.X86.Decode
+open private Parser byte address extend modRM regular escape parseRemaining parse exactUsing parseWriter from BtcLean.Impl.ISA.X86.Decode
 
 private def Ensures {α : Type} (p : Parser α) (Q : α → Prop) :=
   ∀ s t v, p.run s = some (v, t) → Q v
@@ -181,8 +181,8 @@ private theorem safeParse : Ensures parse Instruction.Bounded := by
 /-- Each exact successful decode has an in-range destination. -/
 theorem decodeExact_bounded {bytes : List (BitVec 8)} {op : Instruction}
     (ok : decodeExact bytes = some op) : op.Bounded := by
-  unfold decodeExact at ok
-  cases h : parse.run bytes with
+  unfold decodeExact exactUsing at ok
+  cases h : parseWriter.run bytes with
   | none => simp [h] at ok
   | some p =>
     obtain ⟨inst, rest⟩ := p
@@ -192,7 +192,14 @@ theorem decodeExact_bounded {bytes : List (BitVec 8)} {op : Instruction}
       by_cases small : bytes.length ≤ 15
       · simp [h, guard, small] at ok
         subst op
-        exact safeParse bytes [] inst h
+        change parseWriter bytes = _ at h
+        unfold parseWriter at h
+        split at h
+        · have eq := congrArg Prod.fst (Option.some.inj h)
+          change Instruction.callReg 2 = inst at eq
+          rw [← eq]
+          trivial
+        · exact safeParse bytes [] inst h
       · simp [h, guard, small] at ok
         contradiction
 

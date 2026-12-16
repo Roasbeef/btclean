@@ -9440,6 +9440,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.movqStack_forms
 #assert_axioms BtcLean.Impl.ISA.X86.movqStack_allowed
 #assert_axioms BtcLean.Impl.ISA.X86.movqStack_execute
+#assert_axioms BtcLean.Impl.ISA.X86.decodeExact_preserved
+#assert_axioms BtcLean.Impl.ISA.X86.callRdx_forms
+#assert_axioms BtcLean.Impl.ISA.X86.callRdx_decode
+#assert_axioms BtcLean.Impl.ISA.X86.callRdx_records
+#assert_axioms BtcLean.Impl.ISA.X86.callRdx_lengths
+#assert_axioms BtcLean.Impl.ISA.X86.callRdx_binary
+#assert_axioms BtcLean.Impl.ISA.X86.callRdx_exit
+#assert_axioms BtcLean.Impl.ISA.X86.callRdx_allowed
+#assert_axioms BtcLean.Impl.ISA.X86.callRdx_execute
 #assert_axioms BtcLean.Impl.ISA.X86.callR11_decode
 #assert_axioms BtcLean.Impl.ISA.X86.callR11_exit
 #assert_axioms BtcLean.Impl.ISA.X86.callR11_forms

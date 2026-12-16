@@ -2256,6 +2256,9 @@ Checked claims:
   checks the ECX shift, forward word copy, cache push and comparison
   against tag 4 in the ECDSA method. The copy checks both spans and
   preserves every byte outside its destination.
+* [X86.callRdx_execute](X86/CallRdx.lean) checks the writer call through
+  RDX at fifteen linked offsets. [X86.decodeExact_preserved](X86/Decode.lean)
+  retains the restricted answer on every other exact slice.
 * [X86.movqStack_execute](X86/MovqStack.lean) and
   [X86.callR11_execute](X86/CallR11.lean) check the encoder's
   eight-byte XMM15 store and deferred call through R11.

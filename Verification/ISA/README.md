@@ -8174,6 +8174,16 @@ The cache push reads the original word at RBX +32 before writing
 below RSP.
 Replay with `lake build BtcLean.Impl.ISA.X86.CheckerInstructions`.
 
+The [writer transfer](../../BtcLean/Impl/ISA/X86/CallRdx.lean)
+takes the target from RDX and pushes the two-byte continuation.
+The proof checks fifteen offsets across the transaction body, outpoint,
+input, output, length, byte-slice and binary writers. The restricted
+decoder still rejects FF D2. The extended decoder preserves the result
+for every other exact slice, including CALL RCX, CALL R11 and the
+unsupported FF D3. Caller proofs must establish reachability and
+the actual target.
+Replay with `lake build BtcLean.Impl.ISA.X86.CallRdx`.
+
 The [MOVQ store](../../BtcLean/Impl/ISA/X86/MovqStack.lean) at
 BtcEncode +26 writes the low eight bytes of XMM15 to RSP+144.
 The [register call](../../BtcLean/Impl/ISA/X86/CallR11.lean) at

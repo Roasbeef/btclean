@@ -334,11 +334,39 @@ private def parse : Parser Instruction := do
     return .jmpReg target
   parseRemaining first
 
-/-- Decode a single instruction. An exact slice may have no trailing bytes. -/
-def decodeExact (bytes : List (BitVec 8)) : Option Instruction := do
+-- The writer's only extra opcode is unprefixed CALL RDX.
+private def parseWriter : Parser Instruction := fun bytes =>
+  if bytes.take 2 = [0xff, 0xd2] then some (.callReg 2, bytes.drop 2) else parse.run bytes
+
+private def exactUsing (parser : Parser Instruction) (bytes : List (BitVec 8)) : Option Instruction := do
   guard (bytes.length ≤ 15)
-  let (op, []) ← parse.run bytes | none
+  let (op, []) ← parser.run bytes | none
   return op
+
+/-- The original decoder for the RCX caller does not accept CALL RDX. -/
+def decodeRestricted (bytes : List (BitVec 8)) : Option Instruction := exactUsing parse bytes
+
+/-- Decode one complete instruction, including the selected writer call. -/
+def decodeExact (bytes : List (BitVec 8)) : Option Instruction := exactUsing parseWriter bytes
+
+/-- Every exact slice except the two-byte CALL RDX gives the same answer
+as the restricted decoder, including a rejected instruction with trailing bytes. -/
+theorem decodeExact_preserved {bytes : List (BitVec 8)} (other : bytes ≠ [0xff, 0xd2]) :
+    decodeExact bytes = decodeRestricted bytes := by
+  by_cases lead : bytes.take 2 = [0xff, 0xd2]
+  · have hh := List.take_append_drop 2 bytes
+    rw [lead] at hh
+    cases h : bytes.drop 2 with
+    | nil =>
+      rw [h] at hh
+      exact False.elim (other hh.symm)
+    | cons a as =>
+      rw [h] at hh
+      subst bytes
+      simp [decodeExact, decodeRestricted, exactUsing, StateT.run, parseWriter]
+      by_cases fits : as.length ≤ 12 <;> simp [guard, fits]
+      all_goals rfl
+  · simp only [decodeExact, decodeRestricted, exactUsing, StateT.run, parseWriter, ite_eq_right lead]
 
 -- Unprefixed AH and REX-prefixed SPL use distinct register encodings.
 example : decodeExact [0xf6, 0xc4, 1] = some (.testRegMask 0 true 1) ∧
@@ -425,7 +453,7 @@ theorem firstDecode_congr {a b : Nat → List (BitVec 8)} {n : Nat}
 The incremental fetch must reproduce the exact consumed slice. -/
 def decodeFrom (bytes : List (BitVec 8)) (off size : Nat) : Option (Instruction × Nat) :=
   let window := bytes.take 15
-  match parse.run window with
+  match parseWriter.run window with
   | none => none
   | some (op, rest) =>
     let n := window.length - rest.length

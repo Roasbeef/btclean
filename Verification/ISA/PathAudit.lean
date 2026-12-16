@@ -954,6 +954,7 @@ import BtcLean.Impl.ISA.X86.EvalCheckerHashCall
 import BtcLean.Impl.ISA.X86.EvalCheckerHashType
 import BtcLean.Impl.ISA.X86.EvalCheckerHashEntry
 import BtcLean.Impl.ISA.X86.MovqStack
+import BtcLean.Impl.ISA.X86.CallRdx
 import BtcLean.Impl.ISA.X86.CallR11
 import BtcLean.Impl.ISA.X86.CallRcx
 import BtcLean.Impl.ISA.X86.CallTable
@@ -4837,6 +4838,36 @@ run_cmd checkDirectEdges [
       (``ISA.X86.movqStack_execute, ``ISA.X86.Instruction.movqStack),
       (``ISA.X86.movqStack_execute, ``Btcd.RiscV.storeLE),
       (``ISA.X86.movqStack_execute, ``Btcd.RiscV.readLE_store64),
+      (``ISA.X86.decodeExact_preserved, ``ISA.X86.decodeRestricted),
+      (``ISA.X86.decodeExact_preserved, ``ISA.X86.decodeExact),
+      (``ISA.X86.callRcx_forms, ``ISA.X86.decodeRestricted),
+      (``ISA.X86.callRdx_forms, ``ISA.X86.decodeExact),
+      (``ISA.X86.callRdx_forms, ``ISA.X86.decodeRestricted),
+      (``ISA.X86.callRdx_forms, ``ISA.X86.Instruction.callReg),
+      (``ISA.X86.callRdx_forms, ``ISA.X86.Instruction.callRcx),
+      (``ISA.X86.callRdx_decode, ``ISA.X86.decodeAt),
+      (``ISA.X86.callRdx_decode, ``ISA.X86.Instruction.callReg),
+      (``ISA.X86.callRdx_decode, ``ISA.SpendImages.btcdAMD64TxEncodeBody),
+      (``ISA.X86.callRdx_records, ``ISA.X86.decodeAt),
+      (``ISA.X86.callRdx_records, ``ISA.X86.Instruction.callReg),
+      (``ISA.X86.callRdx_records, ``ISA.SpendImages.btcdAMD64WriteOutPointBuf),
+      (``ISA.X86.callRdx_records, ``ISA.SpendImages.btcdAMD64WriteTxInBuf),
+      (``ISA.X86.callRdx_records, ``ISA.SpendImages.btcdAMD64WriteTxOutBuf),
+      (``ISA.X86.callRdx_lengths, ``ISA.X86.decodeAt),
+      (``ISA.X86.callRdx_lengths, ``ISA.X86.Instruction.callReg),
+      (``ISA.X86.callRdx_lengths, ``ISA.SpendImages.btcdAMD64WriteVarIntBuf),
+      (``ISA.X86.callRdx_lengths, ``ISA.SpendImages.btcdAMD64WriteVarBytesBuf),
+      (``ISA.X86.callRdx_binary, ``ISA.X86.decodeAt),
+      (``ISA.X86.callRdx_binary, ``ISA.X86.Instruction.callReg),
+      (``ISA.X86.callRdx_binary, ``ISA.SpendImages.btcdAMD64BinaryWrite),
+      (``ISA.X86.callRdx_exit, ``ISA.X86.decodeBlock),
+      (``ISA.X86.callRdx_exit, ``ISA.X86.callRdx_decode),
+      (``ISA.X86.callRdx_allowed, ``ISA.X86.Allowed),
+      (``ISA.X86.callRdx_allowed, ``ISA.X86.UserSpan),
+      (``ISA.X86.callRdx_execute, ``ISA.X86.execute),
+      (``ISA.X86.callRdx_execute, ``ISA.X86.Instruction.callReg),
+      (``ISA.X86.callRdx_execute, ``Btcd.RiscV.storeLE),
+      (``ISA.X86.callRdx_execute, ``Btcd.RiscV.readLE_store64),
       (``ISA.X86.callR11_decode, ``ISA.X86.decodeAt),
       (``ISA.X86.callR11_decode, ``ISA.SpendImages.btcdAMD64TxEncode),
       (``ISA.X86.callR11_decode, ``ISA.X86.Instruction.callReg),

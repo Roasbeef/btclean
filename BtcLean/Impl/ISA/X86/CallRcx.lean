@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.LegacySerializerImages
 
   Checked claims:
   * The instruction at +163 is a two-byte register call and ends the block.
-  * The adjacent register forms and tested prefixes remain unsupported.
+  * The restricted decoder rejects the adjacent registers and tested prefixes.
   * The call writes exactly one link and preserves the flags and all
     registers except RSP.
 -/
@@ -31,7 +31,8 @@ theorem callRcx_exit :
   rw [decodeBlock, callRcx_decode]
   rfl
 
-/-- The tested prefixes, truncation and adjacent call operands fail.
+/-- The restricted decoder rejects both adjacent call operands. The extended
+decoder retains the RCX target and rejects the tested prefixes and truncation.
 The existing memory call and register jump retain their meanings. -/
 theorem callRcx_forms :
     decodeExact [0xff, 0xd1] = some .callRcx ∧
@@ -39,7 +40,9 @@ theorem callRcx_forms :
     decodeExact [0x66, 0xff, 0xd1] = none ∧ decodeExact [0x64, 0xff, 0xd1] = none ∧
     decodeExact [0x48, 0xff, 0xd1] = none ∧ decodeExact [0x41, 0xff, 0xd1] = none ∧
     decodeExact [0x3e, 0xff, 0xd1] = none ∧ decodeExact [0xff, 0xd0] = none ∧
-    decodeExact [0xff, 0xd2] = none ∧ decodeExact [0xff, 0x11] = none ∧
+    decodeRestricted [0xff, 0xd0] = none ∧ decodeRestricted [0xff, 0xd1] = some .callRcx ∧
+    decodeRestricted [0xff, 0xd2] = none ∧ decodeExact [0xff, 0xd2] ≠ some .callRcx ∧
+    decodeExact [0xff, 0x11] = none ∧
     decodeExact [0xff, 0x10] = some .callTable ∧
     decodeExact [0xff, 0xe1] = some (.jmpReg 1) := by decide +kernel
 
