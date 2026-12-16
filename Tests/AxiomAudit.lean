@@ -9380,6 +9380,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.caller
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.selectWithCaller
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.booleanAt
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.checkSigAt
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.checkSigAt_wrongSize
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Equal.sizeSlot
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Equal.requestSlot
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Equal.pickup

@@ -6,12 +6,14 @@ import BtcLean.Impl.ISA.X86.VerifySequencePoolLayout
   The linked return address distinguishes a reader or interpreter
   temporary, a header array and a payload. The private counter advances
   for each appended payload. The digest replacement reuses the third
-  payload slot. Deletion leaves the bytes unchanged and bulk copy reads
+  payload slot. The true CHECKSIG vector can reuse that slot after the
+  EQUALVERIFY byte has been released. Deletion preserves memory. Bulk copy reads
   the original source range before writing any destination byte.
 
   Checked claims:
   * The allocation sites and sized delete use the saved SysV link.
   * The payload response preserves every reserved caller byte.
+  * The CHECKSIG link accepts exactly a one-byte request.
   * Every permitted resolved memmove copies all requested bytes.
 -/
 
@@ -62,6 +64,8 @@ def respond (s : State) : Option State :=
       some (give s (issued s.mem))
     else if (link = coreAMD64EvalScriptBase + 2969 ∧ s.regs 7 = 20) ∨
         (link = coreAMD64EvalScriptBase + 17952 ∧ s.regs 7 = 1) then
+      some (resume s (payload 2))
+    else if link = coreAMD64EvalScriptBase + 13923 ∧ s.regs 7 = 1 then
       some (resume s (payload 2))
     else none
   else if s.pc = coreAMD64SizedDeleteBase then some (resume s 0)
@@ -129,6 +133,21 @@ theorem booleanAt (pc : s.pc = coreAMD64OperatorNewBase) (top : s.regs 4 = stack
     (ret : readLE s.mem stack 8 = coreAMD64EvalScriptBase + 17952) (length : s.regs 7 = 1) :
     respond s = some (resume s (payload 2)) := by
   simp only [respond, pc, top, ret, length, and_self, or_true, ↓reduceIte]
+  rfl
+
+/-- CHECKSIG requests the single byte of its true result. The
+caller must establish that the comparison has freed this slot. -/
+theorem checkSigAt (pc : s.pc = coreAMD64OperatorNewBase) (top : s.regs 4 = stack)
+    (ret : readLE s.mem stack 8 = coreAMD64EvalScriptBase + 13923) (length : s.regs 7 = 1) :
+    respond s = some (resume s (payload 2)) := by
+  simp only [respond, pc, top, ret, length]
+  rfl
+
+/-- Every other size at this CHECKSIG link has no allocation response. -/
+theorem checkSigAt_wrongSize (pc : s.pc = coreAMD64OperatorNewBase) (top : s.regs 4 = stack)
+    (ret : readLE s.mem stack 8 = coreAMD64EvalScriptBase + 13923) (bad : s.regs 7 ≠ 1) :
+    respond s = none := by
+  simp only [respond, pc, top, ret, bad, and_false]
   rfl
 
 /-- The runtime consumes a sized delete and preserves all memory. -/
