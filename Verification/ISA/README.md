@@ -2553,6 +2553,15 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyTagWriter_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagWriterX86.lean)
+executes the four-byte store in the measured
+little-endian encoder. Both checked returns use the saved caller
+links. The SHA method at slot +24 receives the complete uint32
+method in the allocated 4/4 slice. At the +215 call the receiver
+still holds the actual encoded transaction. The subsequent
+binary writer epilogue is checked separately.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyTagWriterX86`.
+
 [Spend.KeyHashFixture.xLegacyTagMethod_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagMethodX86.lean)
 checks the call into the fast encoder and its two
 groups of argument saves. The actual descriptor hash selects
