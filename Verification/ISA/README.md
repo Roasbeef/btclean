@@ -11544,6 +11544,22 @@ reach this state with different signatures. These proofs stop before
 the first handler instruction. The same `sail.sh` command checks
 the [dependencies](SailExecuteKeyAudit.lean).
 
+[The paired handler](SailExecuteKeyHashPair.lean) pops the
+duplicate through nipN and saves its actual slice header. The
+[type descriptors](SailExecuteKeyHashSource.lean) identify an
+array of twenty bytes at the reached allocation request. The
+[allocator response](SailExecuteKeyHashGrant.lean) zeroes the
+fresh object and [preserves the pinned images](SailLoadedKeep.lean).
+The service contract is unchanged.
+
+At [Hash160 entry](SailExecuteKeyHashSpend.lean), the original
+transaction and two lower stack slots are intact. The argument
+registers name the second push. The [two examples](SailExecuteKeyHashExamples.lean)
+read the same 65-byte key at `0xc049` and different signature
+bytes at `0xc046`. The claim ends before execution of Hash160.
+The [dependency check](SailExecuteKeyHashAudit.lean) runs under
+the same `sail.sh` command.
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.
