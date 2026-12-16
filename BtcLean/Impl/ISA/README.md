@@ -856,6 +856,8 @@ Checked claims:
   [modeled writer table](WriterTable.lean) changes only its four words.
 * [HashInitial.of_pairs](HashInitial.lean) recovers all eight
   SHA-256 initial words from the digest object's four packed reads.
+* [SerializerChannel](SerializerChannel.lean) models the empty
+  receive and the return of the measured eight-byte scratch slice.
 * [TxTypeInfo](TxTypeInfo.lean) checks the input and output record sizes
   and both pointer types for the Go transaction copy. The element field
   of each pointer descriptor names the record type in that executable.

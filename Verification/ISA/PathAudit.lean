@@ -1430,6 +1430,7 @@ import BtcLean.Impl.ISA.ShaTypeInfo
 import BtcLean.Impl.ISA.WriterInfo
 import BtcLean.Impl.ISA.WriterTable
 import BtcLean.Impl.ISA.HashInitial
+import BtcLean.Impl.ISA.SerializerChannel
 import BtcLean.Impl.ISA.TxTypeInfo
 import BtcLean.Impl.ISA.TrueInfo
 import BtcLean.Impl.ISA.Spend.KeyHashComparisons
@@ -2018,6 +2019,18 @@ run_cmd checkDirectEdges [
       (``ISA.HashInitial.of_pairs, ``ISA.HashInitial),
       (``ISA.HashInitial, ``BtcLean.Sha256.initialHash),
       (``ISA.HashInitial, ``Btcd.RiscV.readLE),
+      (``ISA.SerializerChannel.addresses, ``ISA.SerializerChannel.channel),
+      (``ISA.SerializerChannel.addresses, ``ISA.SerializerChannel.buffer),
+      (``ISA.SerializerChannel.uninitialized, ``ISA.SerializerChannel.addresses),
+      (``ISA.SerializerChannel.Receive, ``Btcd.RiscV.readLE),
+      (``ISA.SerializerChannel.Receive, ``ISA.SerializerChannel.channel),
+      (``ISA.SerializerChannel.Send, ``Btcd.RiscV.readLE),
+      (``ISA.SerializerChannel.Send, ``ISA.SerializerChannel.channel),
+      (``ISA.SerializerChannel.Send, ``ISA.SerializerChannel.buffer),
+      (``ISA.SerializerChannel.empty, ``ISA.SerializerChannel.Receive),
+      (``ISA.SerializerChannel.put, ``ISA.SerializerChannel.Send),
+      (``ISA.SerializerChannel.Receive.miss, ``ISA.SerializerChannel.Receive),
+      (``ISA.SerializerChannel.Send.stored, ``ISA.SerializerChannel.Send),
       (``ISA.TxTypeInfo.of_mapped, ``Text.readText),
       (``ISA.TxTypeInfo.rv64Input, ``ISA.TxTypeInfo.of_mapped),
       (``ISA.TxTypeInfo.rv64Input, ``ISA.SpendImages.btcdRV64TxInType),

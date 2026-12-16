@@ -2938,6 +2938,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.WriterTable.frame
 #assert_axioms BtcLean.Impl.ISA.WriterTable.fields
 #assert_axioms BtcLean.Impl.ISA.HashInitial.of_pairs
+#assert_axioms BtcLean.Impl.ISA.SerializerChannel.addresses
+#assert_axioms BtcLean.Impl.ISA.SerializerChannel.uninitialized
+#assert_axioms BtcLean.Impl.ISA.SerializerChannel.empty
+#assert_axioms BtcLean.Impl.ISA.SerializerChannel.Receive.miss
+#assert_axioms BtcLean.Impl.ISA.SerializerChannel.put
+#assert_axioms BtcLean.Impl.ISA.SerializerChannel.Send.stored
 #assert_axioms BtcLean.Impl.ISA.TxTypeInfo.of_mapped
 #assert_axioms BtcLean.Impl.ISA.TxTypeInfo.rv64Input
 #assert_axioms BtcLean.Impl.ISA.TxTypeInfo.rv64Output

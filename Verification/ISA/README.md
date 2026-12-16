@@ -929,6 +929,14 @@ This identifies an initial state. It leaves compression and the
 message bytes to separate proofs.
 Replay with `lake build BtcLean.Impl.ISA.HashInitial`.
 
+The [serializer channel](../../BtcLean/Impl/ISA/SerializerChannel.lean)
+models one open buffered channel with no concurrent activity, empty
+at the first nonblocking receive. The scratch slice has length and
+capacity eight when returned. The initialized pointer differs from
+the zero BSS value. Runtime initialization, channel internals and
+the machine caller are separate obligations.
+Replay with `lake build BtcLean.Impl.ISA.SerializerChannel`.
+
 [CoreSignatureImages](../../BtcLean/Impl/ISA/CoreSignatureImages.lean)
 binds the linked EvalChecksig helpers at 0x648b40 on RV64 (772 bytes)
 and 0x828f10 on x86-64 (1,029 bytes). The same pins cover the CScript
