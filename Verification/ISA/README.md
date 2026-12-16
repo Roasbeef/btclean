@@ -810,6 +810,15 @@ read every token and check the empty suffix. The earlier caller uses
 the equal-index special case. This result starts at the scanner head.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
 
+[The x86-64 effective output count](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeOutputCountReach.lean)
+comes from the saved mode and either the selected input index or the
+original vector length. NONE returns to +981 with a zero count. Other
+ordinary modes return to +1929 with R12 holding the measured count. The
+[examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeOutputCountExamples.lean)
+check 154 bytes on both paths, including SINGLE with three effective
+positions from four original outputs. No output record is submitted yet.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockModeOutputCountExamples`.
+
 [The x86-64 regular input loop](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeInputsReach.lean)
 consumes the measured count and chooses the original source row at each
 position. Unselected rows submit an empty script and, for NONE and SINGLE,

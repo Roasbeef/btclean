@@ -2903,6 +2903,10 @@ Checked claims:
 * [KeyHash.IndexedScan.complete](X86/VerifyUnlockScanWalk.lean)
   proves both x86-64 script traversals with distinct original and
   effective input indices. The earlier scan uses equal indices.
+* [KeyHash.reachModeOutputCount_of_weight](X86/VerifyUnlockModeOutputCountReach.lean)
+  checks the linked x86-64 count call after all effective inputs.
+  The [NONE and SINGLE examples](X86/VerifyUnlockModeOutputCountExamples.lean)
+  reach the two distinct returns with 154-byte signing prefixes.
 * [KeyHash.reachModeInputs_of_weight](X86/VerifyUnlockModeInputsReach.lean)
   checks all x86-64 input writes for every regular signing method.
   The [NONE example](X86/VerifyUnlockModeInputsExample.lean) reaches
