@@ -2265,9 +2265,14 @@ Checked claims:
   follows the linked SignatureHash prologue and vector comparisons.
   Only missing-output SINGLE reaches +2143. All other methods and
   available outputs reach +171. Both paths still expose the original
-  selection, operands, full method and spent amount. The test read
-  from those slots is functional. The two result computations and
-  the signature verdict remain open.
+  selection, operands, full method and spent amount.
+* [X86.Verify.SequencePool.KeyHash.existsLegacySingle_of_weight](X86/VerifyUnlockLegacySingleReach.lean)
+  follows the missing-output SINGLE through the linked constant
+  loads, stores, guard comparison, register restores and return.
+  At checker +393 the bytes addressed by RAX give the special digest.
+  The expected ECDSA test reads these bytes and the restored operands
+  and agrees with Script for this selected input. The ordinary writer
+  and execution of ECDSA remain open.
 * [X86.Verify.SequencePool.KeyHash.rejectKeyShape](X86/VerifyUnlockCheckerReject.lean)
   proves that a matching key hash with an inconsistent key
   tag or length gives an independent parse failure and an

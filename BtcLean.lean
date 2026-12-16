@@ -1611,6 +1611,16 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyPreserved
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionTest
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionReach
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionExample
+import BtcLean.Impl.ISA.X86.EvalLegacyOne
+import BtcLean.Impl.ISA.X86.EvalLegacyConstant
+import BtcLean.Impl.ISA.X86.EvalLegacyLeave
+import BtcLean.Impl.ISA.X86.EvalLegacyRestore
+import BtcLean.Impl.ISA.X86.EvalLegacyReturnOne
+import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyOne
+import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyReturned
+import BtcLean.Impl.ISA.X86.VerifyUnlockLegacySingle
+import BtcLean.Impl.ISA.X86.VerifyUnlockLegacySingleReach
+import BtcLean.Impl.ISA.X86.VerifyUnlockLegacySingleExample
 import BtcLean.Impl.ISA.X86.EvalCheckerSigRequest
 import BtcLean.Impl.ISA.X86.EvalCheckerSigHeader
 import BtcLean.Impl.ISA.X86.EvalCheckerSigTransfer

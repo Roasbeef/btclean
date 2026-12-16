@@ -8150,9 +8150,19 @@ reach +2143 for 0x83 and +171 for 0x81. Under the block weight and
 coin ordering conditions, the [functional check](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacyDecisionTest.lean)
 reads the saved checker, public key and signature pointers, current
 script and full local method. It agrees with the selected Script
-verdict with flags clear. Executing both result paths, returning
-the digest and executing ECDSA remain separate obligations.
-Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionExample`.
+verdict with flags clear.
+
+For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
+the two pinned loads and stores copy all thirty-two special digest
+bytes. A matching guard permits the shared epilogue to restore the
+saved registers and return to checker +393. The result, shortened
+signature and public key are read from the same returned memory.
+Their functional test agrees with the selected Script input.
+The [singleton example](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleExample.lean)
+checks that RAX addresses one followed by 31 zeros, R13 addresses an
+empty vector, and the functional test and Script both reject. Executing
+the ordinary hash writer and the linked verifier remains separate.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockLegacySingleExample`.
 
 The [x86-64 checker rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerReject.lean)
 uses the key at the second vector position. Every matched input
