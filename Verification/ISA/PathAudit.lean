@@ -1279,6 +1279,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyBlankedX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySequencesX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputSliceX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPreimageX86
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyBufferX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -7413,6 +7414,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacySequences_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyInputSlice_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyPreimage_of_weight,
+    ``ISA.Spend.KeyHashFixture.xLegacyBuffer_of_weight,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -15886,6 +15888,71 @@ private def forEachCheckedPath
           ``ISA.Spend.TxCopy.body_preimage, ``ISA.Spend.TxCopy.body_digest,
           ``ISA.Spend.TxCopy.InputPass.signing, ``ISA.Spend.TxCopy.OutputPass.signing,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xLegacyBuffer_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.KeyHashFixture.xLegacyBuffer, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.xLegacyBuffer, [
+            ``ISA.Spend.KeyHashFixture.XInputSliceThrough.advance,
+            ``ISA.Spend.KeyHashFixture.xLegacyPreimage,
+            ``ISA.X86.EngineWitness.KeyHash.signingCode,
+            ``ISA.X86.EngineWitness.KeyHash.signingInstalled,
+            ``ISA.X86.EngineWitness.KeyHash.SigningReady.request,
+            ``ISA.X86.EngineWitness.KeyHash.SigningRequest.grant,
+            ``ISA.X86.EngineWitness.KeyHash.SigningGrant.held,
+            ``ISA.X86.EngineWitness.KeyHash.SigningHeld.preimage]),
+          (``ISA.X86.EngineWitness.KeyHash.SigningReady.request, [``ISA.X86.Execute.signingResult,
+            ``ISA.X86.EngineWitness.KeyHash.SigningFrame.kept,
+            ``ISA.X86.EngineWitness.KeyHash.SigningImages.after,
+            ``ISA.X86.EngineWitness.KeyHash.signingPush]),
+          (``ISA.X86.EngineWitness.KeyHash.SigningRequest.grant, [
+            ``ISA.X86.EngineWitness.KeyHash.signingReply,
+            ``ISA.X86.EngineWitness.KeyHash.SigningImages.info,
+            ``ISA.X86.EngineWitness.KeyHash.singleSpace, ``ISA.LegacyBuffer.clear,
+            ``ISA.LegacyBuffer.clear_byte]),
+          (``ISA.X86.EngineWitness.KeyHash.signingReply, [``ISA.LegacyBuffer.clear,
+            ``ISA.SpendImages.btcdAMD64SingleTypeBase]),
+          (``ISA.X86.EngineWitness.KeyHash.SigningGrant.held, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningGrant.mem, ``ISA.LegacyBuffer.clear_frame,
+            ``ISA.X86.EngineWitness.KeyHash.SigningRequest.mem]),
+          (``ISA.X86.EngineWitness.KeyHash.SigningHeld.preimage, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningHeld.fields,
+            ``ISA.X86.EngineWitness.KeyHash.SigningHeld.methodWord, ``ISA.Spend.TxCopy.body_digest,
+            ``ISA.Spend.TxCopy.body_preimage]),
+          (``ISA.X86.EngineWitness.KeyHash.SigningHeld.fields, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningHeld.program,
+            ``ISA.X86.EngineWitness.KeyHash.SigningHeld.header,
+            ``ISA.X86.EngineWitness.KeyHash.SigningHeld.arrays,
+            ``ISA.X86.EngineWitness.KeyHash.SigningHeld.kept, ``ISA.Spend.TxFixture.bodyAt,
+            ``ISA.Spend.TxCopy.body_signing]),
+          (``ISA.X86.EngineWitness.KeyHash.SigningHeld.arrays, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningHeld.low, ``ISA.Spend.TxCopy.InputPass.after,
+            ``ISA.Spend.TxCopy.OutputPass.after]),
+          (``ISA.X86.Execute.signingResult, [``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64CalcSignatureHash])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Spend.KeyHashFixture.xLegacyPreimage,
+          ``ISA.Spend.KeyHashFixture.xLegacyInputSlice,
+          ``ISA.Spend.KeyHashFixture.xLegacySequences, ``ISA.Spend.KeyHashFixture.xLegacyCopied,
+          ``ISA.X86.EngineWitness.KeyHash.CloneInput.complete,
+          ``ISA.X86.EngineWitness.KeyHash.CloneOutput.complete,
+          ``ISA.X86.EngineWitness.KeyHash.SigningCursor.complete,
+          ``ISA.X86.EngineWitness.KeyHash.SigningWork.sequences,
+          ``ISA.X86.EngineWitness.KeyHash.SigningWork.ready,
+          ``ISA.X86.EngineWitness.KeyHash.SigningReady.preimage,
+          ``ISA.X86.EngineWitness.KeyHash.SigningReady.request, ``ISA.X86.Execute.signingResult,
+          ``ISA.X86.EngineWitness.KeyHash.SigningRequest.grant,
+          ``ISA.X86.EngineWitness.KeyHash.signingReply,
+          ``ISA.X86.EngineWitness.KeyHash.SigningGrant.held,
+          ``ISA.X86.EngineWitness.KeyHash.SigningHeld.fields,
+          ``ISA.X86.EngineWitness.KeyHash.SigningHeld.program,
+          ``ISA.X86.EngineWitness.KeyHash.SigningHeld.preimage,
+          ``ISA.X86.EngineWitness.KeyHash.SigningHeld.arrays, ``ISA.Spend.TxCopy.body_signing,
+          ``ISA.Spend.TxCopy.body_digest, ``ISA.LegacyBuffer.clear, ``ISA.LegacyBuffer.clear_byte,
+          ``ISA.LegacyBuffer.clear_frame, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [

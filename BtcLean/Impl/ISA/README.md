@@ -1457,6 +1457,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyPreimage_of_weight](Spend/KeyHashLegacyPreimageX86.lean)
   recovers the complete signing preimage and digest from the
   edited transaction and method at the x86-64 allocation site.
+* [Spend.KeyHashFixture.xLegacyBuffer_of_weight](Spend/KeyHashLegacyBufferX86.lean)
+  binds the ordinary x86-64 signing allocation to its array
+  descriptor and proves the preimage survives in the returned state.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

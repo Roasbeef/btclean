@@ -2216,6 +2216,15 @@ the reached memory. Execution of the linked serializer and hash
 driver remains a separate obligation.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyPreimageX86`.
 
+[Spend.KeyHashFixture.xLegacyBuffer_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBufferX86.lean)
+The x86-64 caller passes the mapped 32-byte array descriptor and
+pushes +605. The explicit allocator contract checks the actual
+type, stack guard and return word. Its reply clears the measured
+array and permits arbitrary private stack use. The checked caller's
+working message, all four copy arrays, script stores and method
+remain intact. Execution stops before setting up the hash writer.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBufferX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
