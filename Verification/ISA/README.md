@@ -7139,6 +7139,18 @@ memory. The proof isolates the result update to reuse the existing
 caller lemmas. A separate frame proof transfers those reads back
 to the actual state, which can also contain private stack writes.
 
+The [RV64 lax reader](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLaxLayout.lean)
+checks the SEQUENCE header, both INTEGER tags and their extended
+lengths on the original shortened signature. Each loop skips only
+leading zeros and accumulates up to three significant length bytes.
+For a [malformed signature](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLaxMalformed.lean)
+the parser and public-key verifier return zero after a successful key
+parse. A failed key takes the earlier rejection. The same verifier
+entry admits a response at each service. A valid field layout reaches
+the first scalar scan at +294. Scalar overflow and the final Script
+verdict are separate obligations.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxMalformed`.
+
 The [regular RV64 verifier](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashStrictRegular.lean)
 accepts a matching parsed key and the measured fields of a strict
 DER signature. The selected input belongs to a weight-bounded block

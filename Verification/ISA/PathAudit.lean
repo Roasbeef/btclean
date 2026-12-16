@@ -418,6 +418,29 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterHashCaller
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterLegacyAll
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicAll
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictRegular
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxInput
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxLive
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxHead
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxSequence
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxPrefix
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxTag
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxByte
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxAvailable
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxTrim
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxMeasured
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxBound
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxNonzero
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxDigits
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxDigit
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxFold
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxWidth
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxLength
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxInteger
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxPair
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxLayout
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxEntry
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxReject
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxMalformed
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictRegularReturn
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictRegularExamples
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicWitness
@@ -14097,6 +14120,8 @@ private def forEachClassifiedPath
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.resetReceiver,
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachPublicAll_of_weight,
     ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.reachRegular_of_weight,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.success,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.existsRejected,
     ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.existsRegular_of_weight,
     ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.regularExamples,
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachLegacyAll_of_weight,
@@ -37231,6 +37256,140 @@ private def forEachVerifierPath
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.hashExamples then
       for part in [
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsHash_of_weight] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.success then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.pair,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.layout]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.pair, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.sequence,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.integer,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Input.drop,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Pair]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.sequence, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.head,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.skip]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.head, [
+            ``ISA.RV64.checkedWindow, ``ISA.RV64.VerifySplitFixture.KeyHash.pairAccess]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.skip, [
+            ``ISA.RV64.checkedWindow, ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.negative,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Short.nonnegative,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.extended]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.extended, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Input.drop, ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.integer, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.emptyTag,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.testTag,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Positioned.read,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Sized.read]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Positioned.read, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.noLength,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.load,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Loaded.read]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.load, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.negative,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Short.nonnegative,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Input.access, ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Loaded.read, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Measured.check,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.available,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.trim]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.trim, [
+            ``ISA.Core.SecpParse.splitLaxDigits,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Trimming.strip,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.significant]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Trimming.strip, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.trimStep]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.significant, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.noDigits,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.nonzeroDigit,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.beginDigits,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.fold,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Measured.check,
+            ``BtcLean.Secp256k1.natOfBytes_lt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.beginDigits, [
+            ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.fold, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.digit,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Step.more,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Step.done]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.digit, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.shift,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Input.access, ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Measured.check, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.bound]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.bound, [
+            ``ISA.RV64.checkedWindow, ``ISA.RV64.checked_of_decodeAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.layout, [
+            ``ISA.Core.SecpParse.SequenceLength.skip,
+            ``ISA.Core.SecpParse.IntegerLength.integer])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Input,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Failed,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Field,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.trimStep,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.digit,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.nonzeroDigit,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.noDigits,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.bound, ``BtcLean.Secp256k1.Der.readInteger,
+          ``BtcLean.Secp256k1.Der.readIntegerLength,
+          ``BtcLean.Secp256k1.Der.skipSequenceLength, ``ISA.Core.ScriptRange.opcode,
+          ``ISA.RV64.checked_arrives_block, ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.Core.SecpParse.LaxFields] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.existsRejected then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.rejectParse,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.RejectsParse.witness]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.rejectParse, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckerResumed.parse,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtPubParse.request,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtPubParse.der,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtDer.initialize,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.rejected,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckerResumed.rejectParse]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.rejected, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.entry,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.failure,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.derReturn,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtPubParse.failedReturn]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.entry, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtCompact.resumed,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtPubParse.writesBelow,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.PubWrites.shorter]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Lax.failure, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.pair,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.malformed]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.RejectsParse.witness, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.PublicRequest.reply,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.compactReply])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Input,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Failed,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.Field,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.trimStep,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.digit,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.nonzeroDigit,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.noDigits,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Lax.bound, ``BtcLean.Secp256k1.Der.readInteger,
+          ``BtcLean.Secp256k1.Der.readIntegerLength,
+          ``BtcLean.Secp256k1.Der.skipSequenceLength, ``ISA.Core.ScriptRange.opcode,
+          ``ISA.RV64.checked_arrives_block, ``ISA.RV64.checked_of_decodeAt,
+          ``BtcLean.Secp256k1.Der.parseLax, ``ISA.RV64.VerifySplitFixture.KeyHash.RejectsParse,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.ParseRejection,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.PubFailed,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.AtDer,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.AtCompact] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.reachRegular_of_weight then
       for (caller, parts) in [

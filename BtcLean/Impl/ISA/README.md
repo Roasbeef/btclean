@@ -3475,6 +3475,11 @@ Checked claims:
   requests, the linked Reset, the intervening Write and the
   signing return. [Both examples](RV64/VerifyKeyHashWriterHashExamples.lean)
   read the same 32 digest bytes at the returned pointer.
+* [Lax.success](RV64/VerifyKeyHashLaxLayout.lean) identifies both
+  RV64 INTEGER slices in the shortened signature, including long-form
+  lengths and ignored trailing bytes.
+  [Lax.existsRejected](RV64/VerifyKeyHashLaxMalformed.lean) witnesses
+  the verifier return on malformed syntax or a failed public key.
 * [Strict.reachRegular_of_weight](RV64/VerifyKeyHashStrictRegular.lean)
   ties strict DER, a parsed key and each regular signing mode to
   the clear-flags RV64 public result.
