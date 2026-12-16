@@ -64,6 +64,10 @@ return and method remain readable after both runtime operations. -/
 theorem ScratchFrame.slots (held : ScratchFrame m heap) (prior : SerializerSlots method m) :
     SerializerSlots method heap := by
   constructor
+  case upper =>
+    unfold CallbackSlots
+    simp (disch := decide) only [held.read]
+    exact prior.upper
   all_goals rw [held.read (by decide) (by decide)]
   exacts [prior.saved, prior.link, prior.tx, prior.table, prior.receiver, prior.protocol,
     prior.mode, prior.tag]

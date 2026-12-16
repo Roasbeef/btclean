@@ -99,6 +99,10 @@ theorem WireBody.after (ctx : WireBody tx i hash sig method ptr q m)
     simp (disch := decide) only [keep]
     exact ctx.saved
   · constructor
+    case upper =>
+      unfold CallbackSlots
+      simp (disch := decide) only [keep]
+      exact ctx.slots.upper
     all_goals rw [keep (by decide) (by decide)]
     exacts [ctx.slots.saved, ctx.slots.link, ctx.slots.tx, ctx.slots.table, ctx.slots.receiver,
       ctx.slots.protocol, ctx.slots.mode, ctx.slots.tag]

@@ -2544,7 +2544,9 @@ from the retained working header at offset 56. The measured SHA
 call consumes its four bytes with link +771. The actual body
 return reaches TxEncode +319 with both errors nil. The stream
 matches the entire edited transaction codec. The same original
-entry supplies the pool handle and the active release. This
+entry supplies the pool handle and the active release. The
+upper frame retains the paired writer arguments, both driver
+links, the saved digest pointer and the result allocation. This
 precedes the deferred send, method suffix and final digest.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyWrittenX86`.
 

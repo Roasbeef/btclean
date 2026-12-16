@@ -80,6 +80,10 @@ remain intact as well. -/
 theorem VersionEffect.slots (frame : VersionEffect m heap) (slots : SerializerSlots method m) :
     SerializerSlots method heap := by
   constructor
+  case upper =>
+    unfold CallbackSlots
+    simp (disch := exact separate (by decide) (by decide) (by decide)) only [frame _ _]
+    exact slots.upper
   all_goals rw [frame _ _ (separate (by decide) (by decide) (by decide))
     (separate (by decide) (by decide) (by decide))
     (separate (by decide) (by decide) (by decide))]

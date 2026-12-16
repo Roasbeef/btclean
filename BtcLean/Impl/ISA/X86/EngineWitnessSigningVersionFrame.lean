@@ -70,6 +70,10 @@ remain above the last body spill. -/
 theorem VersionFrame.slots (frame : VersionFrame m heap) (slots : SerializerSlots method m) :
     SerializerSlots method heap := by
   constructor
+  case upper =>
+    unfold CallbackSlots
+    simp (disch := exact separate (by decide) (by decide) (by decide)) only [frame _ _]
+    exact slots.upper
   all_goals rw [frame _ _ (separate (by decide) (by decide) (by decide))
     (separate (by decide) (by decide) (by decide))]
   exacts [slots.saved, slots.link, slots.tx, slots.table, slots.receiver, slots.protocol,

@@ -67,6 +67,8 @@ structure SigningCallback (tx : Tx) (i : Nat) (hash sig : List UInt8) (method : 
     LegacySigning.modified tx.body i (LegacyInputs.keyHashScript hash sig h) method.toUInt32
   /-- The two captures reconstruct the independent preimage and digest. -/
   message : SigningMessage tx i hash sig method c.mem (c.regs 2)
+  /-- The driver has saved this digest receiver for its next hash. -/
+  driver : readLE c.mem (driverSP + 96) 8 = hashPtr
 
 /-- Every admitted writer reply reaches the actual callback with
 the selected message and initialized writer in the same memory. -/
@@ -91,7 +93,8 @@ theorem WriterGrant.invoke (grant : WriterGrant scratch d e) (state : TableState
     selected unlock size regular
   refine ⟨c, call, call.frame state, SigningSerial.after state.linked keep,
     state.methods.after keep, ?_, call.links state, call.buffer state writer,
-    call.capture state writer, call.table grant, ?_, fields, message⟩
+    call.capture state writer, call.table grant, ?_, fields, message,
+    (call.push.read (by decide) (by decide)).trans state.args.2⟩
   · exact (keep _ _ (RV64.EngineWitness.low (by decide))
       (separate (by decide) (by decide) (by decide))).trans state.guard
   rw [call.args.2]

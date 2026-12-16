@@ -23139,6 +23139,30 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.xLegacyBodyWritten_of_weight then
       for (caller, parts) in [
+          (``ISA.X86.EngineWitness.KeyHash.SigningCallback.upper, [
+            ``ISA.X86.EngineWitness.KeyHash.callbackStack_words,
+            ``ISA.X86.EngineWitness.KeyHash.callbackStack_frame,
+            ``ISA.X86.EngineWitness.KeyHash.SigningCallback.driver,
+            ``ISA.X86.EngineWitness.KeyHash.SigningCallback.links,
+            ``ISA.X86.EngineWitness.KeyHash.SigningCallback.buffer]),
+          (``ISA.X86.EngineWitness.KeyHash.SigningCallback.encode, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningCallback.upper]),
+          (``ISA.X86.EngineWitness.KeyHash.WriterGrant.invoke, [
+            ``ISA.X86.EngineWitness.KeyHash.TableState.args]),
+          (``ISA.X86.EngineWitness.KeyHash.ReceiveCall.slots, [
+            ``ISA.X86.EngineWitness.KeyHash.EncodeCall.upper]),
+          (``ISA.X86.EngineWitness.KeyHash.ScratchFrame.slots, [
+            ``ISA.X86.EngineWitness.KeyHash.SerializerSlots.upper]),
+          (``ISA.X86.EngineWitness.KeyHash.SerializerSlots.active, [
+            ``ISA.X86.EngineWitness.KeyHash.SerializerSlots.upper]),
+          (``ISA.X86.EngineWitness.KeyHash.SerializerSlots.pushed, [
+            ``ISA.X86.EngineWitness.KeyHash.SerializerSlots.upper]),
+          (``ISA.X86.EngineWitness.KeyHash.VersionFrame.slots, [
+            ``ISA.X86.EngineWitness.KeyHash.SerializerSlots.upper]),
+          (``ISA.X86.EngineWitness.KeyHash.VersionEffect.slots, [
+            ``ISA.X86.EngineWitness.KeyHash.SerializerSlots.upper]),
+          (``ISA.X86.EngineWitness.KeyHash.WireBody.after, [
+            ``ISA.X86.EngineWitness.KeyHash.SerializerSlots.upper]),
           (``ISA.X86.Execute.wireLockBytes, [
             ``ISA.X86.checked_arrives_block,
             ``ISA.SpendImages.btcdAMD64TxEncodeBody]),
@@ -23198,6 +23222,19 @@ private def forEachCheckedPath
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [
+          ``ISA.X86.EngineWitness.KeyHash.SigningCallback.upper,
+          ``ISA.X86.EngineWitness.KeyHash.SigningCallback.encode,
+          ``ISA.X86.EngineWitness.KeyHash.WriterGrant.invoke,
+          ``ISA.X86.EngineWitness.KeyHash.ReceiveCall.slots,
+          ``ISA.X86.EngineWitness.KeyHash.ScratchFrame.slots,
+          ``ISA.X86.EngineWitness.KeyHash.SerializerSlots.active,
+          ``ISA.X86.EngineWitness.KeyHash.SerializerSlots.pushed,
+          ``ISA.X86.EngineWitness.KeyHash.VersionFrame.slots,
+          ``ISA.X86.EngineWitness.KeyHash.VersionEffect.slots,
+          ``ISA.X86.EngineWitness.KeyHash.WireBody.after,
+          ``ISA.X86.EngineWitness.KeyHash.CallbackSlots,
+          ``ISA.X86.EngineWitness.KeyHash.SigningCallback.driver,
+          ``ISA.X86.EngineWitness.KeyHash.SerializerSlots.upper,
           ``ISA.Spend.KeyHashFixture.xLegacyOutputsWritten,
           ``ISA.X86.EngineWitness.KeyHash.InputCursor.walk,
           ``ISA.X86.EngineWitness.KeyHash.OutputCursor.walk,

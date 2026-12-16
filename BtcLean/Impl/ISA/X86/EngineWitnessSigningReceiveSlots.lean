@@ -49,6 +49,8 @@ structure SerializerSlots (method : UInt8) (m : Memory) : Prop where
   mode : (readLE m (serializerSP + 196) 4).truncate 32 = 1
   /-- The callback keeps the complete method outside these slots. -/
   tag : (readLE m (encodeSP + 56) 4).truncate 32 = method.toUInt32.toBitVec
+  /-- The higher driver and callback retain their original saved slots. -/
+  upper : CallbackSlots m
 
 /-- The nested receive cannot change bytes outside the caller frame. -/
 theorem ReceiveCall.frame (call : ReceiveCall y k) :
@@ -63,6 +65,10 @@ theorem ReceiveCall.slots (call : ReceiveCall y k) (enc : EncodeCall method c y)
   obtain ⟨link, tag, _⟩ := callbackStack_words c.mem method
   rw [← enc.mem] at link tag
   constructor
+  case upper =>
+    unfold CallbackSlots
+    simp (disch := exact separate (by decide) (by decide) (by decide)) only [call.frame _ _]
+    exact enc.upper
   case tag => rw [call.frame _ _ (separate (by decide) (by decide) (by decide)), tag]
   all_goals
     rw [call.mem]

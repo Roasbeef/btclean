@@ -59,6 +59,11 @@ the body call. -/
 theorem SerializerSlots.active (prior : SerializerSlots method m) :
     SerializerSlots method (serializerActive m) := by
   constructor
+  case upper =>
+    unfold CallbackSlots
+    simp (disch := exact separate (by decide) (by decide) (by decide)) only
+      [serializerActive_frame _ _ _]
+    exact prior.upper
   all_goals rw [serializerActive_frame _ _ _ (separate (by decide) (by decide) (by decide))]
   exacts [prior.saved, prior.link, prior.tx, prior.table, prior.receiver, prior.protocol,
     prior.mode, prior.tag]
@@ -67,6 +72,11 @@ theorem SerializerSlots.active (prior : SerializerSlots method m) :
 theorem SerializerSlots.pushed (prior : SerializerSlots method m) :
     SerializerSlots method (serializerStack m) := by
   constructor
+  case upper =>
+    unfold CallbackSlots
+    simp (disch := exact separate (by decide) (by decide) (by decide)) only
+      [serializerStack_frame _ _ _]
+    exact prior.upper
   all_goals rw [serializerStack_frame _ _ _ (separate (by decide) (by decide) (by decide))]
   exacts [prior.saved, prior.link, prior.tx, prior.table, prior.receiver, prior.protocol,
     prior.mode, prior.tag]

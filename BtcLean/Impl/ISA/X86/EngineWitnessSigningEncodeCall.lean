@@ -30,6 +30,26 @@ variable {tx : Tx} {hash sig : List UInt8} {w : State}
   {input : TxIn} {signature key : Script.Token}
 
 
+/-- The active callback and driver keep the two interface words, both
+callers, the hash receiver and the final result allocation above the encoder. -/
+def CallbackSlots (m : Memory) : Prop :=
+  readLE m (encodeSP + 64) 8 = driverSP + 104 ∧
+  readLE m driverSP 8 = btcdAMD64DoubleHashRawBase + 165 ∧
+  readLE m (encodeSP + 80) 8 = writerPtr ∧ readLE m (encodeSP + 88) 8 = hashPtr ∧
+  readLE m (driverSP + 96) 8 = hashPtr ∧
+  readLE m (driverSP + 104) 8 = signingSP + 240 ∧
+  readLE m signingSP 8 = btcdAMD64CalcSignatureHashBase + 668 ∧
+  readLE m (signingSP + 232) 8 = singlePtr
+
+/-- The callback spills put the two live writer words next to the
+linked return, below the retained driver slots. -/
+theorem SigningCallback.upper (atCall : SigningCallback tx i hash sig method x e c) :
+    CallbackSlots (callbackStack c.mem method) := by
+  obtain ⟨_, _, bp, link, table, receiver⟩ := callbackStack_words c.mem method
+  refine ⟨bp, link.trans atCall.links.1, table, receiver, ?_, ?_, ?_, ?_⟩
+  all_goals rw [callbackStack_frame _ _ _ _ (separate (by decide) (by decide) (by decide))]
+  exacts [atCall.driver, atCall.links.2.1, atCall.links.2.2, atCall.buffer]
+
 /-- The call reaches the linked BtcEncode with the current message
 and the same writer, protocol version zero and BaseEncoding. -/
 structure EncodeCall (method : UInt8) (c y : State) : Prop where
@@ -45,6 +65,8 @@ structure EncodeCall (method : UInt8) (c y : State) : Prop where
     y.regs 7 = 0 ∧ y.regs 6 = 1
   /-- The five stores include the caller's actual method. -/
   mem : y.mem = callbackStack c.mem method
+  /-- The earlier driver and callback retain all later return fields. -/
+  upper : CallbackSlots y.mem
 
 /-- The stack check uses the live guard. Three disjoint spills
 preserve both captures before the actual call with the base mode. -/
@@ -84,6 +106,6 @@ theorem SigningCallback.encode (atCall : SigningCallback tx i hash sig method x 
     ⟨stack, link.trans base, g.trans (gor.trans thread), segment.trans fs,
       low.trans (l.trans lo), high.trans (h.trans hi)⟩,
     ⟨tx, bx.trans (table.trans atCall.call.args.1),
-      cx.trans (obj.trans atCall.call.args.2), di, si⟩, out⟩
+      cx.trans (obj.trans atCall.call.args.2), di, si⟩, out, out.symm ▸ atCall.upper⟩
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

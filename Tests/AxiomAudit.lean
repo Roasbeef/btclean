@@ -2472,6 +2472,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.callbackSpills_frame
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.callbackStack_frame
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.callbackStack_words
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningCallback.upper
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningCallback.encode
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.EncodeCall.push
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.EncodeCall.frame
