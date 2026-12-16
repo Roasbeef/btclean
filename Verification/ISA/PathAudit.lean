@@ -14206,6 +14206,15 @@ private def forEachClassifiedPath
           ``ISA.RV64.Verify.returns_positive, ``ISA.X86.Verify.returns_positive,
           ``ISA.Spend.scriptCheck_positive] do
         unless used.contains part do throwError "{n} does not include {part}"
+    check env n used
+
+-- Check the spend and signing paths on the dependency sets already visited.
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+private def forEachSigningPath
+    (check : Environment → Name → Std.HashSet Name → Lean.Elab.Command.CommandElabM Unit) :
+    Lean.Elab.Command.CommandElabM Unit :=
+  forEachClassifiedPath fun env n used => do
     if n == ``ISA.Spend.agree_zeroOverLimit then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.Spend.scriptCheck_zeroOverLimit,
@@ -16488,7 +16497,7 @@ set_option maxRecDepth 2048 in
 private def forEachRV64Path
     (check : Environment → Name → Std.HashSet Name → Lean.Elab.Command.CommandElabM Unit) :
     Lean.Elab.Command.CommandElabM Unit :=
-  forEachClassifiedPath fun env n used => do
+  forEachSigningPath fun env n used => do
     let deps := fun n => ((visit env n).run ({}, {})).2.1
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyInputsWritten_of_weight then
       for (caller, parts) in [
