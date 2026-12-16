@@ -3007,6 +3007,11 @@ Checked claims:
   the signature has no bytes before the hash method.
   [Both examples](Spend/LegacyHashRejectedFour.lean) include the
   returned error observations.
+* [Two strict signatures](Spend/LegacyHashShort.lean) cover sign
+  padding and one-byte integers. The
+  [independent Script check](Spend/LegacyHashShortVerdict.lean)
+  accepts the high-S partner with flags clear and rejects the
+  pair of ones after both fields parse.
 * [Two ordinary P2PKH spends](Spend/LegacyHashAll.lean) change one
   unlocking byte. The three inputs and one output give the same
   172-byte signing preimage and double SHA-256. Both signatures

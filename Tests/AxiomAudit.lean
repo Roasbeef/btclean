@@ -3311,6 +3311,16 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedAll_verify
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidAll_verify
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.AllFields.verdict
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.paddedAll_shape
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.tinyAll_shape
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.short_preimages
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.paddedAll_fields
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.tinyAll_fields
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.paddedAll_verify
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.tinyAll_verify
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.ShortAllFields.verdict
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.paddedAll_accepts
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.tinyAll_rejects
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedAll_accepts
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidAll_rejects
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_rejects

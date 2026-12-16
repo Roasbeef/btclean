@@ -452,6 +452,17 @@ result on the [original bytes](../../BtcLean/Impl/ISA/Core/SecpShortReadback.lea
 These are independent byte and object facts. Each linked parser
 still needs to establish its reads, copies and call arguments.
 
+[Two more examples](../../BtcLean/Impl/ISA/Spend/LegacyHashShort.lean)
+vary the scalar lengths while preserving the full 172-byte signing
+preimage. The high-S partner uses one sign byte and a 72-byte
+signature including the method. The pair of ones fits in nine bytes.
+[Both parse](../../BtcLean/Impl/ISA/Spend/LegacyHashShortFields.lean).
+The [Script check](../../BtcLean/Impl/ISA/Spend/LegacyHashShortVerdict.lean)
+accepts the first with clear flags and rejects the second at ECDSA.
+These statements check the independent verdicts. The linked parsers
+also have to establish the exact bytes of both compact fields.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashShortVerdict`.
+
 [The ordinary examples](../../BtcLean/Impl/ISA/Spend/LegacyHashAll.lean)
 spend the third input with method one. The two unlocking scripts
 differ at byte 70. The kernel checks the 172-byte preimage and its

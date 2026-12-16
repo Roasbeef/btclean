@@ -2342,6 +2342,9 @@ import BtcLean.Impl.ISA.Spend.LegacyHashParsedSignature
 import BtcLean.Impl.ISA.Spend.LegacyHashSignedPair
 import BtcLean.Impl.ISA.Spend.LegacyHashAll
 import BtcLean.Impl.ISA.Spend.LegacyHashAllFields
+import BtcLean.Impl.ISA.Spend.LegacyHashShort
+import BtcLean.Impl.ISA.Spend.LegacyHashShortFields
+import BtcLean.Impl.ISA.Spend.LegacyHashShortVerdict
 import BtcLean.Impl.ISA.Spend.LegacyHashAllVerdict
 import BtcLean.Impl.ISA.Spend.LegacyHashInvalidPair
 import BtcLean.Impl.ISA.Spend.KeyHashVerdict
@@ -10854,6 +10857,8 @@ private def forEachClassifiedPath
     ``ISA.Spend.LegacyHashExample.signedAll_verify,
     ``ISA.Spend.LegacyHashExample.invalidAll_verify,
     ``ISA.Spend.LegacyHashExample.AllFields.verdict,
+    ``ISA.Spend.LegacyHashExample.paddedAll_accepts,
+    ``ISA.Spend.LegacyHashExample.tinyAll_rejects,
     ``ISA.Spend.LegacyHashExample.signedAll_accepts,
     ``ISA.Spend.LegacyHashExample.invalidAll_rejects,
     ``ISA.Spend.LegacyHashExample.signedSingle_responses,
@@ -11264,6 +11269,48 @@ private def forEachClassifiedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.LegacyHashExample.paddedAll_accepts then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.LegacyHashExample.paddedAll_verify,
+            ``ISA.Spend.LegacyHashExample.ShortAllFields.verdict,
+            ``ISA.Spend.LegacyHashExample.paddedAll_fields]),
+          (``ISA.Spend.LegacyHashExample.tinyAll_rejects, [
+            ``ISA.Spend.LegacyHashExample.tinyAll_verify,
+            ``ISA.Spend.LegacyHashExample.ShortAllFields.verdict,
+            ``ISA.Spend.LegacyHashExample.tinyAll_fields]),
+          (``ISA.Spend.LegacyHashExample.paddedAll_verify, [
+            ``BtcLean.Secp256k1.Ecdsa.verifyEncoded_eq_of_parseLax_sub,
+            ``ISA.Spend.LegacyHashExample.signedAll_verify]),
+          (``ISA.Spend.LegacyHashExample.tinyAll_verify, [
+            ``BtcLean.Secp256k1.Point.smul_eq_smulFast]),
+          (``ISA.Spend.LegacyHashExample.ShortAllFields.verdict, [
+            ``ISA.Spend.scriptCheck_keyHash, ``ISA.Spend.keyHashSignature_code]),
+          (``ISA.Spend.LegacyHashExample.ShortAllFields, [
+            ``ISA.Core.SecpParse.ShortPair, ``BtcLean.Secp256k1.Der.isStrict,
+            ``ISA.Spend.LegacyHashExample.allDigest])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.LegacyHashExample.paddedAll_accepts ||
+        n == ``ISA.Spend.LegacyHashExample.tinyAll_rejects then
+      for part in [
+          ``ISA.Spend.LegacyHashExample.short_preimages,
+          ``ISA.Spend.LegacyHashExample.all_digest,
+          ``ISA.Spend.KeyHashFixture.parsedShortFields,
+          ``BtcLean.Script.scriptCheck,
+          ``BtcLean.Script.Sighash.legacy_eq_digest,
+          ``BtcLean.Secp256k1.Der.parseLax] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.paddedAll_accepts then
+      for part in [
+          ``ISA.Spend.LegacyHashExample.paddedAll_shape,
+          ``ISA.Spend.LegacyHashExample.signedAll_signed] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.tinyAll_rejects then
+      for part in [
+          ``ISA.Spend.LegacyHashExample.tinyAll_shape] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.LegacyHashExample.signedAll_accepts then
       for (caller, parts) in [
           (n, [
