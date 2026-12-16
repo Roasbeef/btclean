@@ -3411,6 +3411,10 @@ Checked claims:
   requests, the linked Reset, the intervening Write and the
   signing return. [Both examples](RV64/VerifyKeyHashWriterHashExamples.lean)
   read the same 32 digest bytes at the returned pointer.
+* [Strict.reachRegular_of_weight](RV64/VerifyKeyHashStrictRegular.lean)
+  ties strict DER, a parsed key and each regular signing mode to
+  the clear-flags RV64 public result. [The examples](RV64/VerifyKeyHashStrictRegularExamples.lean)
+  cover opposite ALL results and a zero scalar under method 0x83.
 * [LegacyWriter.reachPublicAll_of_weight](RV64/VerifyKeyHashWriterPublicAll.lean)
   follows the ordinary RV64 hash return through the signature check
   and VerifyScript for a matching parsed key and two full-width

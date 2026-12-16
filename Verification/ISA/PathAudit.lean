@@ -417,6 +417,9 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCheckerReturn
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterHashCaller
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterLegacyAll
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicAll
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictRegular
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictRegularReturn
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictRegularExamples
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicWitness
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicExamples
 import BtcLean.Impl.ISA.Spend.LegacyHashAllRejected
@@ -13707,6 +13710,9 @@ private def forEachClassifiedPath
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.doubleHash,
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.resetReceiver,
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachPublicAll_of_weight,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.reachRegular_of_weight,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.PublicRegular.witness,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.regularExamples,
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachLegacyAll_of_weight,
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsLegacyAll_of_weight,
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.signedAllAccepted,
@@ -36602,6 +36608,143 @@ private def forEachVerifierPath
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.hashExamples then
       for part in [
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsHash_of_weight] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.reachRegular_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reachLegacy_of_weight,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashThrough.extend,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.MessagePost.resume,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.parse,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.Checked.verified,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.finishChecker,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtResult.publicExit]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Strict.PublicRegular, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashThrough,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashCaller,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.Continuation,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.returnedTest]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reachLegacy_of_weight, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reachHash_of_weight,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashThrough.extend,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.MessagePost.resume,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckerResumed.test]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.finishChecker, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtPubParse.release,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.MessagePost.project,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.below_trans,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.AtChecker.fullReads,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.finishHelper,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.HelperReturned.resumeFull])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashThrough,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reachHash_of_weight,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.MessageThrough,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.AtOutput.step,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Sending.doubleHash,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Request,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Reply,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestThrough,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.FinalRequest.returned,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestFrame.finishAt,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.hashReturn,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.MessagePost.digest,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.MessagePost.resume,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.CheckerResumed.test,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.parse,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.Checked.verified,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.AtResult.publicExit,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.finishChecker,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.AtChecker.fullReads,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.finishHelper] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.PublicRegular.witness then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashThrough.withCaller,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.witness,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.Continuation.witness]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Strict.RegularReturn, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashCaller,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.SelectedHash,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.MessagePost,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.Exit,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.returnedTest]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashThrough.withCaller, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.OperandsThrough.extend,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.FromHandler.reuse,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.FromHandler.booleanSpace,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactThrough.witness,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Rows.witness,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.WriteThrough.witness,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.OutputRows.witness,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestThrough.witness])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashThrough.withCaller,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.OutputRows.witness,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestThrough.witness,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.Continuation.witness,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.Verified.witness,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.RegularReturn,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Short.Readback] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.regularExamples then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.isolatedRegular,
+            ``ISA.Spend.LegacyHashExample.signedAll_fields,
+            ``ISA.Spend.LegacyHashExample.invalidAll_fields,
+            ``ISA.Spend.LegacyHashExample.signedAll_accepts,
+            ``ISA.Spend.LegacyHashExample.invalidAll_rejects]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Strict.isolatedRegular, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.reachRegular_of_weight,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.PublicRegular.witness,
+            ``ISA.Core.SecpParse.strictFields_of_strict,
+            ``ISA.Spend.LegacyHashExample.zeroIsolated_fields,
+            ``ISA.Spend.LegacyHashExample.zeroIsolated_rejects])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashThrough,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reachHash_of_weight,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.MessageThrough,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.AtOutput.step,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Sending.doubleHash,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Request,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Reply,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestThrough,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.FinalRequest.returned,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestFrame.finishAt,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.hashReturn,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.MessagePost.digest,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.MessagePost.resume,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.CheckerResumed.test,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.parse,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.Checked.verified,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.AtResult.publicExit,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.finishChecker,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.AtChecker.fullReads,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.finishHelper,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashThrough.withCaller,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.OutputRows.witness,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestThrough.witness,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.Continuation.witness,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.Verified.witness,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.RegularReturn,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Short.Readback,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.reachRegular_of_weight,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.PublicRegular.witness,
+          ``ISA.Core.SecpParse.faithful_example, ``ISA.Spend.LegacyHashExample.zeroIsolated] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachPublicAll_of_weight then
       for (caller, parts) in [

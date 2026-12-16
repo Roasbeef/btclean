@@ -873,6 +873,9 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCheckerReturn
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterHashCaller
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterLegacyAll
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicAll
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictRegular
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictRegularReturn
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictRegularExamples
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicWitness
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicExamples
 import BtcLean.Impl.ISA.Spend.LegacyHashAllRejected

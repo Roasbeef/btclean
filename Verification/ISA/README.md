@@ -6987,6 +6987,17 @@ memory. The proof isolates the result update to reuse the existing
 caller lemmas. A separate frame proof transfers those reads back
 to the actual state, which can also contain private stack writes.
 
+The [regular RV64 verifier](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashStrictRegular.lean)
+accepts a matching parsed key and the measured fields of a strict
+DER signature. The selected input belongs to a weight-bounded block
+and the supplied coins are in input order. Under the existing faithful
+representation and service contracts, every permitted run returns the
+independent clear-flags result. The [same path](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashStrictRegularReturn.lean)
+witnesses the measured digest, original CHECKSIG caller and public
+return at 0x6200. The examples include both method-one verdicts and
+the zero-scalar rejection under ANYONECANPAY with present SINGLE.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictRegularExamples`.
+
 [The public theorem](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterPublicAll.lean)
 keeps the original call, the two measured hash requests and the
 verifier replies together. It applies with flags clear, an ordered
