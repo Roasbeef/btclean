@@ -2903,6 +2903,10 @@ Checked claims:
 * [KeyHash.IndexedScan.complete](X86/VerifyUnlockScanWalk.lean)
   proves both x86-64 script traversals with distinct original and
   effective input indices. The earlier scan uses equal indices.
+* [KeyHash.reachModeInputs_of_weight](X86/VerifyUnlockModeInputsReach.lean)
+  checks all x86-64 input writes for every regular signing method.
+  The [NONE example](X86/VerifyUnlockModeInputsExample.lean) reaches
+  the output branch after two cleared sequence words and one preserved word.
 * [KeyHash.reachModeIsolated_of_weight](X86/VerifyUnlockModeIsolated.lean)
   reaches the x86-64 output test with the full ANYONECANPAY input prefix.
   The [0x81 example](X86/VerifyUnlockModeIsolatedExample.lean) consumes

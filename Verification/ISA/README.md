@@ -777,6 +777,14 @@ read every token and check the empty suffix. The earlier caller uses
 the equal-index special case. This result starts at the scanner head.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
 
+[The x86-64 regular input loop](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeInputsReach.lean)
+consumes the measured count and chooses the original source row at each
+position. Unselected rows submit an empty script and, for NONE and SINGLE,
+a zero sequence before the direct return to the outpoint loads. Each
+writer has its own scratch. The [NONE example](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeInputsExample.lean)
+selects index two and checks the 153-byte prefix at +960 before outputs.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockModeInputsExample`.
+
 [The x86-64 isolated input](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeIsolated.lean)
 uses both checked script scans and submits the selected sequence from
 the same original row. Five independent scratch memories cover the

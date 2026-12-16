@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.VerifyUnlockModePointAt
 import BtcLean.Impl.ISA.X86.VerifyUnlockModeChosenBytes
 
 /-!
@@ -40,12 +41,12 @@ open BtcLean.Script.Sighash (anyoneCanPay isSingle isNone)
 open Core.Legacy (inputCount inputSource selectedInput inputSource_selected inputSource_valid)
 variable {work : Fin 5 → Memory} {x : TxIn}
 
-/-- One selected iteration writes its outpoint, the checked script size
-and data, and the original sequence. Only the effective index increments. -/
-theorem ModeCursor.chosen (size : hash.length = 20)
+/-- Either active loop entry writes the complete selected record
+from its original source, advancing the effective cursor by one. -/
+theorem ModeCursor.chosenAt (size : hash.length = 20)
     (h : ModeCursor method body i coin hash signature j
       (modeBytes method body i hash signature size j) s)
-    (pc : s.pc = coreAMD64SignatureHashBase + 324)
+    (site : InputStartAt method s)
     (saved : anyoneCanPay method.toUInt32 → readLE s.mem (hashSP + 72) 8 = word (104 * i))
     (active : j < inputCount body method.toUInt32)
     (selected : j = selectedInput i method.toUInt32) (scratch : Fin 5 → Memory) :
@@ -56,7 +57,8 @@ theorem ModeCursor.chosen (size : hash.length = 20)
         (modeBytes method body i hash signature size (j + 1)) out := by
   intro prior
   let row := body.inputs.val[i]'h.source.valid
-  obtain ⟨mid, last, record, live⟩ := h.point size pc saved active (scratch 0) (scratch 1)
+  obtain ⟨mid, last, record, live⟩ :=
+    h.pointAt size site saved active (scratch 0) (scratch 1)
   obtain ⟨arm, path, site, frame, offset, ready⟩ := live.choose record.pc record.2.2 active
   have same := (inputSource_selected active).mpr selected
   simp only [same] at offset record ready
@@ -74,5 +76,21 @@ theorem ModeCursor.chosen (size : hash.length = 20)
     dst, sameMem⟩, ?_⟩
   rw [modeBytes_chosen h.source.valid size active selected]
   exact next
+
+/-- One selected iteration writes its outpoint, the checked script size
+and data, and the original sequence. Only the effective index increments. -/
+theorem ModeCursor.chosen (size : hash.length = 20)
+    (h : ModeCursor method body i coin hash signature j
+      (modeBytes method body i hash signature size j) s)
+    (pc : s.pc = coreAMD64SignatureHashBase + 324)
+    (saved : anyoneCanPay method.toUInt32 → readLE s.mem (hashSP + 72) 8 = word (104 * i))
+    (active : j < inputCount body method.toUInt32)
+    (selected : j = selectedInput i method.toUInt32) (scratch : Fin 5 → Memory) :
+    let prior := modeBytes method body i hash signature size j
+    ∃ out, ModeChosen method body i j prior (Spend.keyHashCode hash signature)
+      (body.inputs.val[i]'h.source.valid) scratch s out ∧
+      ModeCursor method body i coin hash signature (j + 1)
+        (modeBytes method body i hash signature size (j + 1)) out :=
+  h.chosenAt size (.inl pc) saved active selected scratch
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
