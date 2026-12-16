@@ -1323,6 +1323,7 @@ import BtcLean.Impl.ISA.Core.LegacyReadbackRecord
 import BtcLean.Impl.ISA.Core.LegacyReadback
 import BtcLean.Impl.ISA.Core.LegacyEncoded
 import BtcLean.Impl.ISA.Core.LegacyEncodedKeyHash
+import BtcLean.Impl.ISA.Core.LegacyLocal
 import BtcLean.Impl.ISA.Core.LegacyEncodedAgreement
 import BtcLean.Impl.ISA.Core.LegacyReadbackExample
 import BtcLean.Impl.ISA.Core.LegacyLoader
@@ -1338,6 +1339,7 @@ import BtcLean.Impl.ISA.Spend.SequenceFour
 import BtcLean.Impl.ISA.Spend.SequenceSpends
 import BtcLean.Impl.ISA.Spend.SplitFour
 import BtcLean.Impl.ISA.Spend.SplitBoundary
+import BtcLean.Impl.ISA.Spend.LegacyHashExample
 import BtcLean.Impl.ISA.Spend.DupSpends
 import BtcLean.Impl.ISA.Spend.DupFour
 import BtcLean.Impl.ISA.Spend.DupBoundary
@@ -6086,6 +6088,7 @@ private def forEachCheckedPath
     ``ISA.RV64.EngineWitness.Segment.Installed.subset,
     ``ISA.Core.Legacy.Readback.unique,
     ``ISA.Core.Legacy.Readback.agrees_of_weight,
+    ``ISA.Core.Legacy.Readback.checkLocal_eq,
     ``ISA.Core.Legacy.Readback.sameInputs,
     ``ISA.Core.Legacy.Readback.sameSignatureTest,
     ``ISA.Core.Legacy.Readback.Example.emptyVectors,
@@ -6099,6 +6102,8 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashLegacyCallers.Example.adjacent,
     ``ISA.Spend.KeyHashLegacyCallers.Example.lastInput,
     ``ISA.Spend.KeyHashLegacyCallers.Example.fullBuffers,
+    ``ISA.Spend.LegacyHashExample.singleton_fields,
+    ``ISA.Spend.LegacyHashExample.bulk_fields,
     ``ISA.Core.Legacy.fields_of_weight,
     ``ISA.Core.Legacy.Example.selected,
     ``ISA.Core.Legacy.Example.secondOutput,
@@ -6249,6 +6254,18 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Core.Legacy.Readback.checkLocal_eq then
+      for (caller, parts) in [
+          (n, [``ISA.Core.Legacy.Readback.readItem, ``ISA.Core.Legacy.Readback.readLocalKey,
+            ``ISA.Core.Legacy.Readback.checkLocal, ``ISA.Core.Legacy.Readback.checkSignature]),
+          (``ISA.Core.Legacy.Readback.readLocalKey, [``ISA.ShaReply.reads]),
+          (``ISA.Core.Legacy.Readback.checkLocal, [``ISA.Core.Legacy.Readback.localKey,
+            ``ISA.Core.Legacy.Readback.item, ``ISA.Core.Legacy.Readback.signingHash,
+            ``ISA.Core.Legacy.Readback.signingBytes, ``BtcLean.Secp256k1.Ecdsa.verifyEncoded]),
+          (``ISA.Core.Legacy.Readback.localKey, [``ISA.Spend.keySize, ``ISA.ShaReply.argument])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
     if n == ``ISA.Core.Legacy.Readback.agrees_of_weight then
       for (caller, parts) in [
           (n, [``ISA.Core.Legacy.fields, ``ISA.Spend.TxLimits.of_weight,
@@ -6335,6 +6352,12 @@ private def forEachCheckedPath
     if n == ``ISA.Spend.KeyHashLegacyCallers.Example.adjacent then
       unless used.contains ``ISA.Core.Legacy.Loader.clear do
         throwError "{n} omits the disjointness test"
+    if n == ``ISA.Spend.LegacyHashExample.singleton_fields ||
+        n == ``ISA.Spend.LegacyHashExample.bulk_fields then
+      for part in [``ISA.Spend.PushSequence.cons, ``ISA.Spend.SplitBoundary.tx,
+          ``ISA.Spend.SplitBoundary.input, ``ISA.Spend.HasKeyShape, ``ISA.Spend.TxLimits,
+          ``BtcLean.Script.Sighash.isSingle] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Core.Legacy.fields_of_weight then
       for (caller, parts) in [
           (n, [``ISA.Spend.TxLimits.of_weight, ``ISA.Core.Legacy.fields]),

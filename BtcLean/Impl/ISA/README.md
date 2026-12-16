@@ -2385,6 +2385,11 @@ Checked claims:
   targets. The [RV64](RV64/VerifyLegacyLoader.lean) and
   [x86-64](X86/VerifyLegacyLoader.lean) registers read the same legacy
   transaction and their respective ECDSA method addresses at entry.
+* [LegacyHashExample](Spend/LegacyHashExample.lean) gives both Core
+  targets the same two P2PKH inputs. A singleton signature ends in
+  0x83 with no corresponding output. A 520-byte signature ends in
+  0x81 and selects an ordinary preimage. Both select the third input
+  and a spent amount wider than 32 bits.
 * [TxFixture.bodyAt](Spend/TxBodyAt.lean) recovers every record and
   script byte of a stripped transaction in either btcd caller layout.
   [BodyAt.moved](Spend/TxView.lean) transfers this view to a copy

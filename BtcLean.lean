@@ -3047,6 +3047,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashBoundary
 import BtcLean.Impl.ISA.Spend.SplitSpends
 import BtcLean.Impl.ISA.Spend.SplitFour
 import BtcLean.Impl.ISA.Spend.SplitBoundary
+import BtcLean.Impl.ISA.Spend.LegacyHashExample
 import BtcLean.Impl.ISA.Spend.SequenceFour
 import BtcLean.Impl.ISA.Spend.SequenceWitnessFour
 import BtcLean.Impl.ISA.Spend.SequenceBoundary
@@ -3718,6 +3719,7 @@ import BtcLean.Impl.ISA.Core.LegacyReadbackRecord
 import BtcLean.Impl.ISA.Core.LegacyReadback
 import BtcLean.Impl.ISA.Core.LegacyEncoded
 import BtcLean.Impl.ISA.Core.LegacyEncodedKeyHash
+import BtcLean.Impl.ISA.Core.LegacyLocal
 import BtcLean.Impl.ISA.Core.LegacyEncodedAgreement
 import BtcLean.Impl.ISA.Core.LegacyReadbackExample
 import BtcLean.Impl.ISA.Core.LegacyLoader

@@ -2450,6 +2450,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.SplitFixture.agree_four_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.SplitBoundary.accepted
 #assert_axioms BtcLean.Impl.ISA.Spend.SplitBoundary.negativeZero
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.singleton_fields
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.bulk_fields
 #assert_axioms BtcLean.Impl.ISA.Spend.SequenceFixture.agree_four
 #assert_axioms BtcLean.Impl.ISA.Spend.SequenceFixture.agree_four_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.SequenceWitnessFields.agree_four
@@ -9767,6 +9769,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.readItem
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.keyHashDigest
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.agrees_of_weight
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.readLocalKey
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.checkLocal_eq
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.sameInputs
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.sameDigest
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.sameSignatureTest

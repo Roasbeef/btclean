@@ -35,6 +35,12 @@ Checked claims:
 * [Legacy.caller_kept](LegacyCaller.lean) shows that before installing
   the unlocking script, both targets can load their own linked images
   over the same transaction without changing its bytes or checker fields.
+* [Legacy.Readback.checkLocal_eq](LegacyLocal.lean) proves that the
+  copied SEC1 key, shortened signature and separate hash type give
+  exactly the test on the two original stack items. The first copied
+  byte determines how many key bytes to read. This result compares
+  functional tests at the hash call. Both linked callees and the
+  enclosing return still need execution proofs.
 * [Legacy.Loader.keeps](LegacyLoader.lean) preserves the checker
   arguments and transaction arena when the split caller loads its
   own segments and scriptSig page. A zero fallback gives the original
