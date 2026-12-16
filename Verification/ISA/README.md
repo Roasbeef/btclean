@@ -6784,6 +6784,26 @@ return zero with status two and the original saved registers.
 Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterRejectExamples`.
 
+[The RV64 short-form parser](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashShortPairTrace.lean)
+checks both length bytes and walks the original leading zeros.
+Each significant field occupies one to 32 bytes. The proof follows
+the linked memcpy stub to 0x5700 and uses the existing snapshot
+operation `move` on each measured request. The general copy contract
+[checks the spans, alignment and return link](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashShortCopy.lean)
+and agrees with every answer of the narrower `respond` table.
+That table alone does not supply all variable-length copies.
+
+[Both public results](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashShortStrict.lean)
+follow for a strict signature that parses and a matching parsed
+key under the same clear flags, block, input, coin, unlocking
+push and crypto assumptions. They cover method one and SINGLE
+without the corresponding output. The original two integers
+determine the compact object and the verification equation.
+The witnesses restore the caller at 0x6200 and read x10 and the
+status word at 0x4000. With flags clear a sign-padded high-S partner
+passes and the two single-byte ones fail after parsing. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashShortExamples`.
+
 The [RV64 hash decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyChoice.lean)
 starts at the selected checker call. The input vector has a 104-byte
 stride and the output vector has a 40-byte stride. The proof recovers

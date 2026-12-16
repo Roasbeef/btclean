@@ -3338,6 +3338,10 @@ Checked claims:
   DER body returns false after the full method-one signing path.
   [Both cases](RV64/VerifyKeyHashWriterRejectExamples.lean) have
   actual public returns with status two.
+* [Short.reachStrictAll_of_weight and Short.reachStrictSingle_of_weight](RV64/VerifyKeyHashShortStrict.lean)
+  derive the scalar lengths from strict DER and successful parsing
+  on RV64. The [examples](RV64/VerifyKeyHashShortExamples.lean) check
+  acceptance with sign padding and rejection with two one-byte fields.
 * [RV64.VerifySplitFixture.KeyHash.AtSignatureHash.choose](RV64/VerifyKeyHashLegacyChoice.lean)
   executes the RV64 Core hash prologue and selects the constant
   exactly for SINGLE without an output at the selected input index.
