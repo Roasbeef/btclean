@@ -9641,8 +9641,26 @@ stack displacement 44. The writer reads the four-byte copies at
 +136 and +128, returning to `SignatureHash +1013` and +1045.
 [Both examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockTrailerExamples.lean)
 reach the first Finalize setup with the same complete 172-byte
-preimage. The SHA digest and signature check still require later calls.
+preimage before the first Finalize call.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockTrailerExamples`.
+
+From `SignatureHash +1045` the
+[double SHA](../../BtcLean/Impl/ISA/X86/VerifyUnlockDigestWritten.lean)
+clears the saved 32-byte result, calls Finalize, executes the linked
+[Reset](../../BtcLean/Impl/ISA/X86/EvalHashReset.lean), writes the
+first digest and calls Finalize again. Both SHA services use the
+existing receiver contracts and all 4096 bytes of scratch per call.
+Reset reloads the original IV and returns its receiver in RAX.
+The [ordinary hash return](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacyAllReach.lean)
+keeps every earlier comparison response and every independent scratch
+choice. Its final linked trace starts at +1107 and retires the guard,
+six pops and RET to `CheckECDSASignature +393`. The restored pointers
+supply the key, shortened signature and complete method-one digest.
+[Both fixtures](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacyAllExamples.lean)
+read the fixed digest. The independent functional test gives opposite
+results there. The checked signature verifier and public return are
+separate obligations on this ordinary path.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockLegacyAllExamples`.
 
 For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
 the two pinned loads and stores copy all thirty-two special digest
