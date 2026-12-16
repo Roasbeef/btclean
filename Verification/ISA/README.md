@@ -12496,6 +12496,15 @@ empty unlocking script. The [two-script proof](SailVerifySplitJoint.lean)
 covers one nonempty push on each side with flags clear.
 The [OP_DUP proof](SailVerifyDupJoint.lean) pairs both RV64
 returns with one unlocking push and the single locking opcode.
+With two unlocking pushes, [Core's paired prefix](SailVerifyKeyHashEnter.lean)
+returns from the first interpreter and grows the array for the copied
+key in the second. The [19-byte fill](SailVerifyKeyHashFill.lean)
+uses the resolved import after a first byte store. The
+[constructor and Write call](SailVerifyKeyHashWrite.lean) use the
+same live key. The [signed ALL example](SailVerifyKeyHash.lean)
+checks the key bytes through the actual SHA-256 pointer and length.
+The [dependency audit](SailVerifyKeyHashAudit.lean) follows these
+steps through the Write request, before any hash response.
 Other paths still need their own access,
 runtime and Sail proofs. Open cases include stack growth on the
 fork and the full set of interpreter paths after `GetScriptOp`.

@@ -82,6 +82,13 @@ done
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifySequenceAudit.lean
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifySplitAudit.lean
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyDupAudit.lean
+for name in SailVerifyKeyHashDup SailVerifyKeyHashEnter SailVerifyKeyHashFill \
+    SailVerifyKeyHashWrite SailVerifyKeyHash; do
+    lake env lean -j1 -M3500 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashAudit.lean
+echo "Paired the RV64 VerifyScript caller through the copied key's SHA-256 Write request."
 lake env lean -R Verification/ISA Verification/ISA/SailFinality.lean
 lake env lean -R Verification/ISA -o "$work/SailScript.olean" Verification/ISA/SailScript.lean
 lake env lean -R Verification/ISA Verification/ISA/SailParserExample.lean
