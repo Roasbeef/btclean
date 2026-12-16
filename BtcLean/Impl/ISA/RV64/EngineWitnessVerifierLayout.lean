@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.Spend.TxBodyAt
 import BtcLean.Impl.ISA.Spend.TxSubset
 import BtcLean.Impl.ISA.SignatureImages
 import BtcLean.Impl.ISA.LegacyImages
+import BtcLean.Impl.ISA.LegacySerializerImages
 
 /-!
   # Executable signature callees in the RV64 transaction fixture
@@ -14,6 +15,7 @@ import BtcLean.Impl.ISA.LegacyImages
     trampoline, and the remaining bytes of the two target descriptors.
   * The same mapping installs both the legacy signing callees
     and the SINGLE and transaction copy descriptors.
+  * The serialization methods and both trampolines fit that mapping.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
@@ -84,10 +86,28 @@ def signingImages : List Segment :=
    .image btcdRV64TxOutTypeBase btcdRV64TxOutType,
    .image btcdRV64TxInTypeBase btcdRV64TxInType]
 
+/-- The hash driver, serialization callback, two call trampolines and
+wire methods occupy separate aligned parts of the executable image. -/
+def serializerImages : List Segment :=
+  [.image btcdRV64DoubleHashRawBase btcdRV64DoubleHashRaw,
+   .image btcdRV64ReturnBufferBase btcdRV64ReturnBuffer,
+   .image btcdRV64WriteVarIntBufBase btcdRV64WriteVarIntBuf,
+   .image btcdRV64WriteVarBytesBufBase btcdRV64WriteVarBytesBuf,
+   .image btcdRV64TxEncodeBase btcdRV64TxEncode,
+   .image btcdRV64TxEncodeDeferBase btcdRV64TxEncodeDefer,
+   .image btcdRV64TxEncodeBodyBase btcdRV64TxEncodeBody,
+   .image btcdRV64WriteOutPointBufBase btcdRV64WriteOutPointBuf,
+   .image btcdRV64WriteTxInBufBase btcdRV64WriteTxInBuf,
+   .image btcdRV64WriteTxOutBufBase btcdRV64WriteTxOutBuf,
+   .image btcdRV64CalcSignatureHashFuncBase btcdRV64CalcSignatureHashFunc,
+   .image btcdRV64DoubleHashRawTrampolineBase btcdRV64DoubleHashRawTrampoline,
+   .image btcdRV64TxEncodeTrampolineBase btcdRV64TxEncodeTrampoline]
+
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
   List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
-    (((legacyImages ++ (signingImages ++ DigestLayout.segments)) ++ verifierExtras) ++
+    (((legacyImages ++ (signingImages ++ (serializerImages ++ DigestLayout.segments))) ++
+      verifierExtras) ++
       (verifierImages ++ verifierData))
 
 /-- The linked segments are disjoint between the script storage and the input table. -/
@@ -118,7 +138,7 @@ theorem verifierInstalled (valid : i < body.inputs.val.length)
     intro seg mem
     rw [verifierSegments, List.mem_insertionSort, List.mem_append]
     exact Or.inl (List.mem_append.mpr
-      (.inl (List.mem_append_right _ (List.mem_append_right _ mem))))
+      (.inl (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _ mem)))))
   · apply all.subset (by decide +kernel)
     intro seg mem
     have seen : seg ∈ verifierSegments := by

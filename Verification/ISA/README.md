@@ -3275,6 +3275,16 @@ claims leave the initial type-size mapping and the loop body separate.
 They establish neither a complete transaction copy nor a signing digest.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish`.
 
+[KeyHashFixture.rvLegacyWriter_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyWriterRV64.lean)
+The checked signing caller saves its result pointer, captures the
+serialization callback, working transaction address and four-byte
+method, then calls DoubleHashRaw with link +502. Reading through x10
+recovers the ordinary signing preimage via the Lean codec. All
+thirteen serializer images are mapped, including both trampolines.
+This site uses a direct call. The driver and its callback have yet
+to run.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyWriterRV64`.
+
 [KeyHashFixture.rvLegacyBuffer_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBufferRV64.lean)
 The checked RV64 allocation passes the mapped 32-byte array type
 and sets the ordinary +472 link. An explicit no-growth allocator

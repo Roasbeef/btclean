@@ -1110,6 +1110,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteCloneRows
 import BtcLean.Impl.ISA.RV64.ExecuteCloneLoop
 import BtcLean.Impl.ISA.RV64.ExecuteCloneAfter
 import BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyWriterRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBufferRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPreimageRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputSliceRV64
@@ -6753,6 +6754,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.rvReject_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.CloneAt.beginInputs,
     ``ISA.RV64.EngineWitness.KeyHash.CloneInput.finish,
+    ``ISA.Spend.KeyHashFixture.rvLegacyWriter_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyBuffer_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyPreimage_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyInputSlice_of_weight,
@@ -8221,6 +8223,107 @@ private def forEachCheckedPath
           ``ISA.RV64.EngineWitness.KeyHash.CloneArray.returned,
           ``ISA.RV64.EngineWitness.KeyHash.CloneReply.localFields,
           ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvLegacyWriter_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyWriter, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvLegacyWriter, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyBuffer,
+            ``ISA.Spend.KeyHashFixture.RVInputSliceThrough.advance,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningGrant.writer,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningSerial.driver,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningCapture.callback]),
+          (``ISA.RV64.EngineWitness.KeyHash.SigningGrant.writer, [
+            ``ISA.RV64.EngineWitness.KeyHash.serializerPlaced,
+            ``ISA.RV64.EngineWitness.KeyHash.verifierFits,
+            ``ISA.RV64.EngineWitness.KeyHash.signingSerial,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningSerial.after,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningGrant.invoke,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningGrant.held,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningHeld.trans,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningInvocation.held,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningInvocation.capture,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningCapture.message,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningHeld.preimage,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningReady.kept]),
+          (``ISA.RV64.EngineWitness.KeyHash.SigningGrant.invoke, [
+            ``ISA.RV64.Execute.signingCapture, ``ISA.RV64.Execute.signingDriver,
+            ``ISA.RV64.EngineWitness.KeyHash.signingClosure_frame,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningGrant.held,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningGrant.ptr]),
+          (``ISA.RV64.EngineWitness.KeyHash.SigningInvocation.held, [
+            ``ISA.RV64.EngineWitness.KeyHash.SigningInvocation.mem,
+            ``ISA.RV64.Execute.signingTag,
+            ``ISA.RV64.EngineWitness.KeyHash.signingClosure_frame]),
+          (``ISA.RV64.EngineWitness.KeyHash.SigningInvocation.capture, [
+            ``ISA.RV64.EngineWitness.KeyHash.SigningInvocation.mem,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningInvocation.arg,
+            ``ISA.RV64.Execute.signingTag, ``ISA.RV64.Execute.signingClosure]),
+          (``ISA.RV64.EngineWitness.KeyHash.SigningCapture.callback, [
+            ``ISA.RV64.EngineWitness.KeyHash.SigningSerial.callback]),
+          (``ISA.RV64.Execute.signingCapture, [
+            ``ISA.SpendImages.btcdRV64CalcSignatureHash, ``ISA.RV64.Execute.signingClosure,
+            ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.signingClosure, [
+            ``ISA.SpendImages.btcdRV64CalcSignatureHashFuncBase]),
+          (``ISA.RV64.Execute.signingDriver, [
+            ``ISA.SpendImages.btcdRV64CalcSignatureHash,
+            ``ISA.SpendImages.btcdRV64DoubleHashRawBase, ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.EngineWitness.KeyHash.serializerPlaced, [
+            ``ISA.RV64.EngineWitness.KeyHash.serializerImages,
+            ``ISA.RV64.EngineWitness.Segment.Installed.subset,
+            ``ISA.RV64.EngineWitness.Segment.Installed.overlay]),
+          (``ISA.RV64.EngineWitness.KeyHash.verifierSegments, [
+            ``ISA.RV64.EngineWitness.KeyHash.serializerImages,
+            ``ISA.RV64.EngineWitness.KeyHash.signingImages]),
+          (``ISA.RV64.EngineWitness.KeyHash.signingSerial, [
+            ``ISA.RV64.EngineWitness.KeyHash.serializerCode]),
+          (``ISA.RV64.EngineWitness.KeyHash.serializerImages, [
+            ``ISA.SpendImages.btcdRV64CalcSignatureHashFunc,
+            ``ISA.SpendImages.btcdRV64DoubleHashRaw, ``ISA.SpendImages.btcdRV64TxEncode,
+            ``ISA.SpendImages.btcdRV64TxEncodeDefer, ``ISA.SpendImages.btcdRV64TxEncodeBody,
+            ``ISA.SpendImages.btcdRV64ReturnBuffer, ``ISA.SpendImages.btcdRV64WriteOutPointBuf,
+            ``ISA.SpendImages.btcdRV64WriteTxInBuf, ``ISA.SpendImages.btcdRV64WriteTxOutBuf,
+            ``ISA.SpendImages.btcdRV64WriteVarIntBuf,
+            ``ISA.SpendImages.btcdRV64WriteVarBytesBuf,
+            ``ISA.SpendImages.btcdRV64DoubleHashRawTrampoline,
+            ``ISA.SpendImages.btcdRV64TxEncodeTrampoline])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.rvLegacyBuffer,
+          ``ISA.Spend.KeyHashFixture.rvLegacyPreimage,
+          ``ISA.Spend.KeyHashFixture.rvLegacyInputSlice,
+          ``ISA.Spend.KeyHashFixture.rvLegacySequences,
+          ``ISA.Spend.KeyHashFixture.rvLegacyCopied,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningState.ready,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningReady.preimage,
+          ``ISA.RV64.Execute.signingBuffer,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningReady.request,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningRequest.grant,
+          ``ISA.RV64.EngineWitness.KeyHash.signingReply,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningGrant.held,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningGrant.invoke,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningGrant.writer,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningHeld.fields,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningHeld.preimage,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningInvocation.held,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningInvocation.capture,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningCapture.message,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningCapture.callback,
+          ``ISA.RV64.Execute.signingCapture, ``ISA.RV64.Execute.signingDriver,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningSerial.driver,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningSerial.callback,
+          ``ISA.RV64.EngineWitness.KeyHash.serializerCode,
+          ``ISA.RV64.EngineWitness.KeyHash.serializerPlaced,
+          ``ISA.RV64.EngineWitness.KeyHash.serializerImages,
+          ``ISA.SpendImages.btcdRV64DoubleHashRaw,
+          ``ISA.SpendImages.btcdRV64CalcSignatureHashFunc, ``ISA.Spend.TxCopy.body_signing,
+          ``ISA.Spend.TxCopy.body_digest, ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyBuffer_of_weight then
       for (caller, parts) in [
