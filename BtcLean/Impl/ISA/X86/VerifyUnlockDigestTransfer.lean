@@ -45,6 +45,23 @@ def DigestTransfer (s out : State) (bytes : List UInt8) (link : Word)
 
 /-- Pushing the actual link preserves both the receiver and the live
 caller before invoking Finalize. -/
+theorem DigestEntry.transfer (entry : DigestEntry call link)
+    (path : CheckedTrace permissions s call)
+    (step : DigestCall m hashSP s.fsBase s.regs coreAMD64Sha256FinalizeBase
+      link writerContext digestBuffer call)
+    (prior : Core.Sha.Buffered m writerContext bytes) (before : DigestWrites s.mem m)
+    (scratch : Memory) :
+    ∃ out, DigestTransfer s out bytes link scratch ∧ out.pc = link ∧ DigestRegs out ∧
+      DigestWrites s.mem out.mem ∧ DigestAt out.mem digestBuffer bytes := by
+  have push : DigestWrites m call.mem := by rw [step.2.2.1]; exact .push _ _
+  have stream : Core.Sha.Buffered call.mem writerContext bytes := by
+    rw [step.2.2.1]
+    exact prior.after (inputLinkFrame _ _).2 (separate (by decide) (by decide) (by decide))
+  obtain ⟨out, receipt⟩ := entry.finalize stream scratch
+  exact ⟨out, ⟨call, path, receipt⟩, receipt.pc, receipt.regs,
+    (before.trans push).trans receipt.frame, receipt.digest⟩
+
+/-- The measured method-one call reaches Finalize with the original receiver. -/
 theorem OutputSource.finalize (h : OutputSource body i coin s.mem)
     (thread : s.fsBase = 0x6000 ∧ s.directionFlag = false) (writer : s.regs 13 = writerContext)
     (path : CheckedTrace permissions s call)
@@ -54,15 +71,8 @@ theorem OutputSource.finalize (h : OutputSource body i coin s.mem)
     (prior : Core.Sha.Buffered m writerContext bytes) (before : DigestWrites s.mem m)
     (scratch : Memory) :
     ∃ out, DigestTransfer s out bytes link scratch ∧ out.pc = link ∧ DigestRegs out ∧
-      DigestWrites s.mem out.mem ∧ DigestAt out.mem digestBuffer bytes := by
-  have entry := digestEntry h thread writer path step dst user
-  have push : DigestWrites m call.mem := by rw [step.2.2.1]; exact .push _ _
-  have stream : Core.Sha.Buffered call.mem writerContext bytes := by
-    rw [step.2.2.1]
-    exact prior.after (inputLinkFrame _ _).2 (separate (by decide) (by decide) (by decide))
-  obtain ⟨out, receipt⟩ := entry.finalize stream scratch
-  exact ⟨out, ⟨call, path, receipt⟩, receipt.pc, receipt.regs,
-    (before.trans push).trans receipt.frame, receipt.digest⟩
+      DigestWrites s.mem out.mem ∧ DigestAt out.mem digestBuffer bytes :=
+  (digestEntry h thread writer path step dst user).transfer path step prior before scratch
 
 /-- The first Finalize receives the address stored before mode dispatch,
 after both vector stores. The restored RBX points at the digest. -/

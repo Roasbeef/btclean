@@ -2664,6 +2664,10 @@ Checked claims:
   The measured return reports the independent clear-flags Script
   verdict for a parsed key and two in-range, full-width scalars
   with nonzero first bytes.
+* [DigestEntry.transfer](X86/VerifyUnlockDigestTransfer.lean)
+  uses the checked Finalize call and the original receiver. The
+  loaded writer and reset images supply the same service sequence
+  without requiring a particular signing method.
 * [X86.Verify.SequencePool.KeyHash.existsLegacyAll_of_weight](X86/VerifyUnlockLegacyAllReach.lean)
   follows the double SHA through the ordinary signature hash return.
   The digest in RAX and both restored operands yield the independent

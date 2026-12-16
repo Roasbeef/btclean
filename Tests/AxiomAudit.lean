@@ -12100,6 +12100,10 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.DigestWrites.changes
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.DigestChanges.byte
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.DigestChanges.operands
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.OutputImages.digestEntry
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.DigestEntry.transfer
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.OutputImages.reset
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CompactImages.writeDigest
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.digestEntry
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.DigestWrites.trans
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.DigestWrites.push

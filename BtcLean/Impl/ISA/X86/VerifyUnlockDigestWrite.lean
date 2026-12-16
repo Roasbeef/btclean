@@ -56,7 +56,9 @@ theorem WriterReceipt.digestWrites
 /-- The call reads the original digest through the preserved RBX.
 Every scratch choice returns to +1096 with a 32-byte prefix and
 the same writer in RAX. -/
-theorem OutputSource.writeDigest (h : OutputSource body i coin s.mem)
+theorem CompactImages.writeDigest (h : CompactImages s.mem)
+    (text : Mapped coreAMD64SignatureHashBase coreAMD64SignatureHash s.mem ∧
+      UserSpan permissions.executable coreAMD64SignatureHashBase coreAMD64SignatureHash.size)
     (pc : s.pc = coreAMD64SignatureHashBase + 1080) (regs : DigestRegs s)
     (result : s.regs 0 = writerContext)
     (data : DigestAt s.mem digestBuffer bytes)
@@ -64,10 +66,10 @@ theorem OutputSource.writeDigest (h : OutputSource body i coin s.mem)
     ∃ out, DigestWrite s out bytes scratch ∧ out.pc = coreAMD64SignatureHashBase + 1096 ∧
       DigestRegs out ∧ out.regs 0 = writerContext ∧ DigestWrites s.mem out.mem ∧
       Core.Sha.Buffered out.mem writerContext (Sha256.sha256 bytes) := by
-  obtain ⟨code, ex⟩ := h.writers.2
+  obtain ⟨code, ex⟩ := h.2
   obtain ⟨top, buf, context, tls, df⟩ := regs
   obtain ⟨_, call, path, ⟨site, fs, mem, sp, bx, ctx, obj⟩, src, len⟩ :=
-    digestCall (f := s.flags) (fs := s.fsBase) h.text.1 h.text.2 top
+    digestCall (f := s.flags) (fs := s.fsBase) text.1 text.2 top
       (writable (by decide) (by decide)) (by decide)
   rw [← pc] at path
   have ready : WriterEntry call writerLink (coreAMD64SignatureHashBase + 1096) := by
@@ -92,5 +94,16 @@ theorem OutputSource.writeDigest (h : OutputSource body i coin s.mem)
   exact ⟨out, ⟨call, path, got⟩, got.pc, ⟨got.result.1, rbx.trans (bx.trans buf),
     writer.trans (ctx.trans context), got.thread⟩, got.result.2, frame.trans got.digestWrites,
     got.data⟩
+
+/-- The method-one caller supplies the checked Write and its original receiver. -/
+theorem OutputSource.writeDigest (h : OutputSource body i coin s.mem)
+    (pc : s.pc = coreAMD64SignatureHashBase + 1080) (regs : DigestRegs s)
+    (result : s.regs 0 = writerContext)
+    (data : DigestAt s.mem digestBuffer bytes)
+    (init : Core.Sha.Initial s.mem writerContext) (scratch : Memory) :
+    ∃ out, DigestWrite s out bytes scratch ∧ out.pc = coreAMD64SignatureHashBase + 1096 ∧
+      DigestRegs out ∧ out.regs 0 = writerContext ∧ DigestWrites s.mem out.mem ∧
+      Core.Sha.Buffered out.mem writerContext (Sha256.sha256 bytes) :=
+  h.writers.writeDigest h.text pc regs result data init scratch
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

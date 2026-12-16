@@ -61,17 +61,19 @@ def DigestReset (s out : State) : Prop :=
 
 /-- The linked Reset reads the original IV and returns its receiver
 with a zero count, preserving all 32 bytes produced by Finalize. -/
-theorem OutputSource.reset (h : OutputSource body i coin s.mem)
+theorem OutputImages.reset (h : OutputImages s.mem)
+    (text : Mapped coreAMD64SignatureHashBase coreAMD64SignatureHash s.mem ∧
+      UserSpan permissions.executable coreAMD64SignatureHashBase coreAMD64SignatureHash.size)
     (pc : s.pc = coreAMD64SignatureHashBase + 1072) (regs : DigestRegs s)
     (iv : Mapped coreAMD64Sha256IVBase coreAMD64Sha256IV s.mem)
     (data : DigestAt s.mem digestBuffer bytes) :
     ∃ out, DigestReset s out ∧ out.pc = coreAMD64SignatureHashBase + 1080 ∧
       DigestRegs out ∧ out.regs 0 = writerContext ∧ DigestWrites s.mem out.mem ∧
       DigestAt out.mem digestBuffer bytes ∧ Core.Sha.Initial out.mem writerContext := by
-  obtain ⟨code, ex⟩ := h.images.2.2
+  obtain ⟨code, ex⟩ := h.2.2
   obtain ⟨top, bx, ctx, tls, df⟩ := regs
   obtain ⟨_, call, path, site, fs, mem, sp, saved, writer, obj⟩ :=
-    resetCall (f := s.flags) (fs := s.fsBase) h.text.1 h.text.2 top
+    resetCall (f := s.flags) (fs := s.fsBase) text.1 text.2 top
       (writable (by decide) (by decide)) (by decide)
   rw [← pc] at path
   have push : DigestWrites s.mem call.mem := by rw [mem]; exact .push _ _
@@ -106,5 +108,15 @@ theorem OutputSource.reset (h : OutputSource body i coin s.mem)
     exact data.after (inputLinkFrame _ _).2 (separate (by decide) (by decide) (by decide))
   rw [heap]
   exact (Eval.Hash.initialAt ..).shared
+
+/-- The method-one caller supplies the checked Reset site and loaded IV. -/
+theorem OutputSource.reset (h : OutputSource body i coin s.mem)
+    (pc : s.pc = coreAMD64SignatureHashBase + 1072) (regs : DigestRegs s)
+    (iv : Mapped coreAMD64Sha256IVBase coreAMD64Sha256IV s.mem)
+    (data : DigestAt s.mem digestBuffer bytes) :
+    ∃ out, DigestReset s out ∧ out.pc = coreAMD64SignatureHashBase + 1080 ∧
+      DigestRegs out ∧ out.regs 0 = writerContext ∧ DigestWrites s.mem out.mem ∧
+      DigestAt out.mem digestBuffer bytes ∧ Core.Sha.Initial out.mem writerContext :=
+  h.images.reset h.text pc regs iv data
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

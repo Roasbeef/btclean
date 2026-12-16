@@ -10359,6 +10359,10 @@ clears the saved 32-byte result, calls Finalize, executes the linked
 first digest and calls Finalize again. Both SHA services use the
 existing receiver contracts and all 4096 bytes of scratch per call.
 Reset reloads the original IV and returns its receiver in RAX.
+The [shared SHA transfer](../../BtcLean/Impl/ISA/X86/VerifyUnlockDigestTransfer.lean)
+uses the same checked call and original receiver as the method-one
+proof. Reset and Write require their respective images, caller text,
+saved arguments and measured live ranges independently of the method.
 The [ordinary hash return](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacyAllReach.lean)
 keeps every earlier comparison response and every independent scratch
 choice. Its final linked trace starts at +1107 and retires the guard,

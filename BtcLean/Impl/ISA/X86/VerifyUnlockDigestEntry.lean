@@ -73,14 +73,14 @@ structure DigestEntry (call : State) (link : Word) : Prop where
 
 /-- The two measured Finalize sites supply the same accessible ranges
 and a return address read from the reached call's actual stack. -/
-theorem digestEntry (h : OutputSource body i coin s.mem)
+theorem OutputImages.digestEntry (h : OutputImages s.mem)
     (thread : s.fsBase = 0x6000 ∧ s.directionFlag = false) (writer : s.regs 13 = writerContext)
     (path : CheckedTrace permissions s call)
     (step : DigestCall m hashSP s.fsBase s.regs coreAMD64Sha256FinalizeBase
       link writerContext digestBuffer call)
     (dst : call.regs 6 = digestBuffer) (user : link.toNat < 2 ^ 47) :
     DigestEntry call link := by
-  obtain ⟨code, ex⟩ := h.images.2.1
+  obtain ⟨code, ex⟩ := h.2.1
   obtain ⟨pc, fs, mem, top, bx, ctx, obj⟩ := step
   refine ⟨⟨pc, Eval.preserve path code ex, ex⟩, ?_,
     ⟨fs.trans thread.1, path.direction.trans thread.2⟩, ?_, ?_, ?_,
@@ -96,5 +96,15 @@ theorem digestEntry (h : OutputSource body i coin s.mem)
   rw [top, obj, dst]
   exact ⟨rfl, writable (by decide) (by decide), separate (by decide) (by decide) (by decide),
     separate (by decide) (by decide) (by decide)⟩
+
+/-- The method-one caller supplies the measured Finalize images. -/
+theorem digestEntry (h : OutputSource body i coin s.mem)
+    (thread : s.fsBase = 0x6000 ∧ s.directionFlag = false) (writer : s.regs 13 = writerContext)
+    (path : CheckedTrace permissions s call)
+    (step : DigestCall m hashSP s.fsBase s.regs coreAMD64Sha256FinalizeBase
+      link writerContext digestBuffer call)
+    (dst : call.regs 6 = digestBuffer) (user : link.toNat < 2 ^ 47) :
+    DigestEntry call link :=
+  h.images.digestEntry thread writer path step dst user
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
