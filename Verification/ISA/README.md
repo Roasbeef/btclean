@@ -2483,6 +2483,15 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyInputWriter_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputWriterX86.lean)
+follows the count return through the signed cursor test and
+measured table read. The linked x86-64 input helper receives the
+effective record, version, writer and scratch slice with a +472 link.
+The record is the selected original row for ANYONECANPAY. Separate
+lemmas cover the next comparison after a successful input and the
+exhausted branch at +483. This result ends at helper entry.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputWriterX86`.
+
 [Spend.KeyHashFixture.xLegacyCountWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCountWrittenX86.lean)
 follows the x86-64 count call to the actual +325 continuation.
 The prior SHA state contains the version. The next Write uses the
