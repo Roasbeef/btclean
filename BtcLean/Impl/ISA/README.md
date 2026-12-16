@@ -3387,6 +3387,11 @@ Checked claims:
   [Both examples](RV64/VerifyKeyHashWriterMessageExamples.lean)
   reach the same 172-byte message. Finishing either receiver
   mathematically gives the expected legacy digest.
+* [Modes.reachHash_of_weight](RV64/VerifyKeyHashWriterModeHashReach.lean)
+  returns the independent digest to the RV64 checker for every regular
+  mode. [All three examples](RV64/VerifyKeyHashWriterModeHashExamples.lean)
+  recover the same 32 bytes from the actual returned address as computed
+  by the independent signing rule.
 * [LegacyWriter.reachHash_of_weight](RV64/VerifyKeyHashWriterHashReach.lean)
   follows Core RV64 through the resolved zero fill, two Finalize
   requests, the linked Reset, the intervening Write and the

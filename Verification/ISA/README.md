@@ -6901,6 +6901,16 @@ determines the independent digest. Both examples supply the same
 calls. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterMessageExamples`.
 
+The [regular RV64 digest path](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeDouble.lean)
+uses the saved result pointer and measured receiver for each signing
+mode outside missing-output SINGLE. The same guarded fill, two
+Finalize responses, checked reset and intervening write reach the
+checker at +316. [The returned pointer](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeHashExamples.lean)
+supplies all 32 bytes for 0x81, NONE and in-range SINGLE. This claim
+depends on the existing fill and SHA contracts. It ends before the
+checker consumes the digest.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterModeHashExamples`.
+
 At +740 [the RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterDigestClear.lean)
 loads the saved result pointer and calls the resolved memset stub.
 The existing fill service clears 32 bytes there. Each
