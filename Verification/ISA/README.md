@@ -5460,6 +5460,22 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 signature verdict](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubVerifySingle.lean)
+starts with the two parsed objects. The linked caller passes the same
+signature pointer for both normalization arguments. It ignores the
+changed-S status, reloads the context and passes the normalized pair,
+the original 32 digest bytes and the parsed key to verification. The
+contract relates the return code to those three objects. It allows
+arbitrary volatile registers and writes in the private scratch region.
+The normalization call may also write the signature object.
+
+Faithful representations force the service witnesses to describe the
+original point and scalars. Every admitted sequence through the five
+calls ends in the checked SLTU, guard and return to the checker at +342.
+The x10 value matches the independent input check, including a concrete
+one for `signedVerified`. This return precedes the interpreter's stack
+update and the public VerifyScript return.
+
 The [RV64 two-scalar parser](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubPairSingle.lean)
 continues the missing-output SINGLE path with the original key and
 the shortened signature. For a successful SEC1 parse and two in-range

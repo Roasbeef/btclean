@@ -2848,6 +2848,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachVerifiedPair_of_weight](RV64/VerifyKeyHashPubVerifySingle.lean)
+  follows the in-place normalization and verification calls on RV64
+  and reads the Script bit at the checker's continuation.
 * [RV64.VerifySplitFixture.KeyHash.reachParsedPair_of_weight](RV64/VerifyKeyHashPubPairSingle.lean)
   checks the three parser calls, both full-width scalar copies and the
   RV64 verifier's two actual objects at the DER return.
