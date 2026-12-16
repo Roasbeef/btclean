@@ -516,6 +516,10 @@ Checked claims:
 * [RV64.Execute.driverRequest](RV64/ExecuteSigningRequest.lean)
   checks the RV64 driver's aligned LR.D.AQ, empty writer cache and
   type assertion call. The callback block starts from its return site.
+* [KeyHashFixture.rvLegacyCrypto_of_weight](Spend/KeyHashLegacyCryptoRV64.lean)
+  follows the exceptional digest and the original verifier through
+  the nil-cache branch to the RV64 ECDSA verification primitive.
+  Its three measured operands give the independent Script verdict.
 * [KeyHashFixture.rvLegacyVersionWritten_of_weight](Spend/KeyHashLegacyVersionWrittenRV64.lean)
   returns to the transaction encoder after the first modeled SHA
   write. Its two counters agree with the four version bytes read

@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.Spend.TxBodyAt
 import BtcLean.Impl.ISA.Spend.TxSubset
 import BtcLean.Impl.ISA.SignatureImages
 import BtcLean.Impl.ISA.LegacyImages
+import BtcLean.Impl.ISA.LegacyCheckImages
 import BtcLean.Impl.ISA.LegacySerializerImages
 import BtcLean.Impl.ISA.SerializerChannel
 
@@ -138,11 +139,16 @@ def channelImages : List Segment :=
    .image btcdRV64LittleEndianITabBase btcdRV64LittleEndianITab,
    .field btcdRV64BinarySerializer SerializerChannel.channel]
 
+/-- The linked signature dispatcher and the crypto primitive it selects. -/
+def proofImages : List Segment :=
+  [.image btcdRV64ECDSAVerifyBase btcdRV64ECDSAVerify,
+   .image btcdRV64VerifySigCheckBase btcdRV64VerifySigCheck]
+
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
   List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
     (((legacyImages ++ (signingImages ++ (serializerImages ++
-      (driverImages ++ (channelImages ++ DigestLayout.segments))))) ++
+      (driverImages ++ (channelImages ++ (proofImages ++ DigestLayout.segments)))))) ++
       verifierExtras) ++
       (verifierImages ++ verifierData))
 
@@ -175,7 +181,8 @@ theorem verifierInstalled (valid : i < body.inputs.val.length)
     rw [verifierSegments, List.mem_insertionSort, List.mem_append]
     exact Or.inl (List.mem_append.mpr
       (.inl (List.mem_append_right _ (List.mem_append_right _
-        (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _ mem)))))))
+        (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
+          (List.mem_append_right _ mem))))))))
   · apply all.subset (by decide +kernel)
     intro seg mem
     have seen : seg ∈ verifierSegments := by

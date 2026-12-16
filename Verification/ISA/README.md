@@ -3580,6 +3580,16 @@ checks the indirect callback and +176 link given the loaded closure.
 These blocks do not provide a type assertion response.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSigningRequest BtcLean.Impl.ISA.RV64.ExecuteSigningCallback`.
 
+[KeyHashFixture.rvLegacyCrypto_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCryptoRV64.lean)
+After the exceptional SINGLE digest, RV64 btcd fills the 104-byte
+checker record from the actual verifier and the returned digest.
+The selected engine supplies a nil signature cache. Both checked
+helper calls reach ECDSAVerify with the measured public key, DER
+prefix and all 32 digest bytes. Evaluating the independent rule
+on these three slices agrees with Script. This result stops at
+primitive entry, before any service response or caller return.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
+
 [KeyHashFixture.rvLegacyVersionWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyVersionWrittenRV64.lean)
 The first RV64 SHA write reads the actual version slice, prior
 state and receiver counts. The scoped SHA service appends just
