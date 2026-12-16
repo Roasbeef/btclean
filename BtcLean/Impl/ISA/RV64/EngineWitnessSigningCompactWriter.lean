@@ -43,7 +43,7 @@ theorem WireWriter.stack (ready : WireWriter m prior) (step : Framed m heap sp n
   have kept : Core.Heap.Preserved live old 296 m heap := by
     intro a k access safe
     exact step a k (outside lo (hi.trans (by decide)) access safe)
-  refine ⟨SigningSerial.after ready.linked kept, ready.methods.after kept,
+  refine ⟨SigningSerial.after ready.linked kept, ready.methods.after kept, ready.pool.after kept,
     ?_, ?_, ready.fresh, ready.stream.after step ?_⟩
   · rw [step _ _ (separate (by omega) (by decide) (.inr (le_trans (by decide) lo))),
       ready.guard]
@@ -64,7 +64,7 @@ theorem WireWriter.buffered (ready : WireWriter m prior)
     have top : buffer.toNat + 8 ≤ 2 ^ 64 := by decide
     rw [BitVec.toNat_sub]
     omega
-  refine ⟨SigningSerial.after ready.linked kept, ready.methods.after kept,
+  refine ⟨SigningSerial.after ready.linked kept, ready.methods.after kept, ready.pool.after kept,
     ?_, ?_, ready.fresh, ready.stream.after step ?_⟩
   · rw [step _ _ (separate (by decide) (by decide) (by decide)), ready.guard]
   · rw [step _ _ (separate (by decide) (by decide) (by decide)), ready.table]

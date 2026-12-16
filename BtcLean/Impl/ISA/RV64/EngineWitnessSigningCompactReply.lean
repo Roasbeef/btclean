@@ -63,7 +63,7 @@ theorem WireWriter.afterWrite (ready : WireWriter s.mem prior)
     WireWriter t.mem (prior ++ payload) := by
   have frame := reply.driver top obj lo hi
   have kept := frame.kept
-  refine ⟨SigningSerial.after ready.linked kept, ready.methods.after kept,
+  refine ⟨SigningSerial.after ready.linked kept, ready.methods.after kept, ready.pool.after kept,
     ?_, ?_, ready.fresh, obj ▸ reply.stream⟩
   · rw [frame _ _ (separate (by decide) (by decide) (by decide))
       (separate (by decide) (by decide) (by decide)), ready.guard]

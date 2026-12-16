@@ -39,6 +39,8 @@ structure WireWriter (m : Memory) (prior : List UInt8) : Prop where
   linked : SigningSerial m
   /-- The digest routines and their loaded descriptors are available. -/
   methods : DriverImages m
+  /-- The original channel and its linked helpers remain installed. -/
+  pool : PoolImages m
   /-- The goroutine's original guard survives. -/
   guard : readLE m (0x6000 + 16) 8 = 0x7000
   /-- The live interface points at the SHA method. -/
@@ -67,7 +69,7 @@ theorem InputCountCall.ready {value : UInt32} (call : InputCountCall n u v)
     (state : VersionWritten method value t u) (fresh : ScratchGrant scratch a b) :
     WireWriter v.mem (Codec.encode value) := by
   have kept := call.version.kept
-  refine ⟨SigningSerial.after state.linked kept, state.methods.after kept,
+  refine ⟨SigningSerial.after state.linked kept, state.methods.after kept, state.pool.after kept,
     ?_, ?_, fresh.fresh, state.stream.after call.frame ?_⟩
   · rw [call.frame _ _ (separate (by decide) (by decide) (by decide)), state.guard]
   · rw [call.frame _ _ (separate (by decide) (by decide) (by decide)), state.table]

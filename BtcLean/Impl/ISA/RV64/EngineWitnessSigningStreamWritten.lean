@@ -52,6 +52,8 @@ structure VersionWritten (method : UInt8) (v : UInt32) (t u : State) : Prop wher
   linked : SigningSerial u.mem
   /-- The digest methods are still available. -/
   methods : DriverImages u.mem
+  /-- The original channel and its linked helpers remain installed. -/
+  pool : PoolImages u.mem
   /-- The goroutine guard remains intact. -/
   guard : readLE u.mem (0x6000 + 16) 8 = 0x7000
   /-- The method pointer is still installed. -/
@@ -76,7 +78,7 @@ theorem VersionAt.written {v : UInt32} (state : VersionAt method v d t) (scratch
   refine ⟨u, grant, grant.pc, ⟨grant.caller.1.trans sp, grant.caller.2.trans g⟩,
     ⟨grant.result.1.trans count, grant.result.2⟩, held, held.saved state.saved,
     held.slots state.slots, held.active state.active, SigningSerial.after state.linked kept,
-    state.methods.after kept, ?_, ?_, ?_, ?_⟩
+    state.methods.after kept, state.pool.after kept, ?_, ?_, ?_, ?_⟩
   · rw [held _ _ (separate (by decide) (by decide) (by decide))
       (separate (by decide) (by decide) (by decide)) (separate (by decide) (by decide) (by decide))]
     exact state.guard

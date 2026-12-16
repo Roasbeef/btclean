@@ -3935,7 +3935,9 @@ use the word at offset 56 in the working transaction. The same
 writer receives those bytes with link +548. Its guarded response
 and the checked body return reach TxEncode +202 with a nil error,
 the deferred buffer release still active and the complete edited
-transaction in the SHA stream. This result precedes the deferred
+transaction in the SHA stream. Each write preserves the original
+channel handle and linked release helpers under the caller’s
+existing assumptions. This result precedes the deferred
 release, four-byte hash type and final digest calculation.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyWrittenRV64`.
 

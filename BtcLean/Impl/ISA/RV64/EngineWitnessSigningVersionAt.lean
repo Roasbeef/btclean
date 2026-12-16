@@ -47,6 +47,8 @@ structure VersionAt (method : UInt8) (v : UInt32) (d t : State) : Prop where
   linked : SigningSerial t.mem
   /-- The hash methods and descriptors remain installed. -/
   methods : DriverImages t.mem
+  /-- The original channel and its linked helpers remain installed. -/
+  pool : PoolImages t.mem
   /-- The goroutine guard survives the prologue. -/
   guard : readLE t.mem (0x6000 + 16) 8 = 0x7000
   /-- The dynamic writer still holds this method. -/
@@ -65,7 +67,7 @@ theorem SerializerBody.version (state : SerializerBody tx i h sig method ptr b d
   have frame := call.frame
   have kept := frame.kept
   refine ⟨t, call, call.saved, call.slots state.slots, frame.active state.active,
-    SigningSerial.after state.linked kept, state.methods.after kept,
+    SigningSerial.after state.linked kept, state.methods.after kept, state.pool.after kept,
     (frame _ _ (separate (by decide) (by decide) (by decide))
       (separate (by decide) (by decide) (by decide))).trans state.guard,
     ?_, ?_, call.argument⟩

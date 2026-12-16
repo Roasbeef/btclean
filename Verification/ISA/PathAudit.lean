@@ -12741,6 +12741,18 @@ private def forEachCheckedPath
             ``ISA.RV64.EngineWitness.KeyHash.WireBody.written,
             ``ISA.RV64.EngineWitness.KeyHash.WireWriter.afterWrite,
             ``ISA.RV64.Execute.wireLockReturn, ``ISA.Spend.SerializerOutputs.complete]),
+          (``ISA.RV64.EngineWitness.KeyHash.SerializerBody.version, [
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.after]),
+          (``ISA.RV64.EngineWitness.KeyHash.VersionAt.written, [
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.after]),
+          (``ISA.RV64.EngineWitness.KeyHash.InputCountCall.ready, [
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.after]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireWriter.stack, [
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.after]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireWriter.buffered, [
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.after]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireWriter.afterWrite, [
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.after]),
           (``ISA.RV64.EngineWitness.KeyHash.WireBody.written, [
             ``ISA.RV64.EngineWitness.KeyHash.ShaWriteGrant.above,
             ``ISA.RV64.EngineWitness.KeyHash.ShaWriteGrant.savedLink,
@@ -12754,6 +12766,16 @@ private def forEachCheckedPath
           ``ISA.Spend.KeyHashFixture.rvLegacyOutputsWritten,
           ``ISA.RV64.EngineWitness.KeyHash.InputCursor.walk,
           ``ISA.RV64.EngineWitness.KeyHash.OutputCursor.walk,
+          ``ISA.RV64.EngineWitness.KeyHash.SerializerBody.version,
+          ``ISA.RV64.EngineWitness.KeyHash.VersionAt.written,
+          ``ISA.RV64.EngineWitness.KeyHash.InputCountCall.ready,
+          ``ISA.RV64.EngineWitness.KeyHash.WireWriter.stack,
+          ``ISA.RV64.EngineWitness.KeyHash.WireWriter.buffered,
+          ``ISA.RV64.EngineWitness.KeyHash.WireWriter.afterWrite,
+          ``ISA.RV64.EngineWitness.KeyHash.PoolImages.initial,
+          ``ISA.RV64.EngineWitness.KeyHash.PoolImages.after,
+          ``ISA.RV64.EngineWitness.KeyHash.EncoderAt.images,
+          ``ISA.RV64.EngineWitness.KeyHash.PoolImages,
           ``ISA.RV64.EngineWitness.KeyHash.OutputsComplete.transmit,
           ``ISA.RV64.EngineWitness.KeyHash.OutputsComplete.lockCall,
           ``ISA.RV64.Execute.wireLockBytes, ``ISA.RV64.Execute.wireLockCall,
